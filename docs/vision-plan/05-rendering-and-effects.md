@@ -1,0 +1,873 @@
+# PicoLED — Rendering, Effects & Palettes
+
+## Overview
+
+The rendering system is PicoLED's core visual engine. It manages the pipeline from effect computation to physical LED output. The design draws heavily from WLED's proven `Segment` + `WS2812FX` model but introduces cleaner abstractions, richer effect parameters, and thread-safe operation via FreeRTOS.
+
+Compatibility note: API examples that use `std::span` assume the project C++17 compatibility header `include/span.hpp`.
+
+### Key Design Principles
+
+- **Effects own their state.** All runtime data (heat maps, counters, accumulators) lives inside *effect instances*, not inside segments. Segments are pixel surfaces; effects are stateful renderers.
+- **Registration ≠ Instance.** An `Effect` is a *descriptor + factory* (registered once). An `EffectInstance` is a *live, stateful renderer* (created per segment assignment). Multiple segments can use the same effect type with independent state.
+- **Palettes are variable-size.** The `Palette` class stores an arbitrary number of gradient stops, not a fixed 16-entry array.
+
+---
+
+## Architecture
+
+```
+┌──────────────────────────────────────────────────────────────────┐
+│                       Render Task (Core 1)                       │
+│                                                                  │
+│   ┌────────────────────────────────────────────────────────┐     │
+│   │                   RenderPipeline                        │     │
+│   │                                                        │     │
+│   │   For each Segment:                                    │     │
+│   │     1. Check timing (instance.nextTime vs now)         │     │
+│   │     2. Prepare context (palette, transition colors)    │     │
+│   │     3. Call instance.render() → writes to seg buffer   │     │
+│   │     4. Apply transitions / crossfade blending          │     │
+│   │     5. Call module overlay hooks                       │     │
+│   │                                                        │     │
+│   │   After all segments:                                  │     │
+│   │     6. Apply power limiting / brightness scaling       │     │
+│   │     7. BusManager::show() → push to all buses          │     │
+│   │     8. Update FPS counters                             │     │
+│   └────────────────────────────────────────────────────────┘     │
+│                              │                                    │
+│                    ┌─────────┴──────────┐                        │
+│                    │    BusManager       │                        │
+│                    │  ┌───┐ ┌───┐ ┌───┐ │                        │
+│                    │  │Bus│ │Bus│ │Bus│  │                        │
+│                    │  │ 0 │ │ 1 │ │ 2 │  │                        │
+│                    │  └─┬─┘ └─┬─┘ └─┬─┘ │                        │
+│                    └────┼─────┼─────┼───┘                        │
+│                         │     │     │                             │
+│                    NeoPixelBus (PIO)                              │
+└──────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## Bus Layer
+
+### Bus Abstract Base
+
+```cpp
+namespace PicoLED
+{
+
+enum class BusType : uint8_t
+{
+    WS2812,
+    SK6812,
+    WS2811,
+    WS2813,
+    APA102,     // SPI-based
+    PWM,        // Analog output
+    OnOff,      // Simple relay
+    Virtual,    // Testing / network output
+};
+
+class Bus
+{
+public:
+    virtual ~Bus() = default;
+
+    virtual void begin() = 0;
+    virtual void show() = 0;
+    virtual void setPixelColor(uint16_t index, Color color) = 0;
+    [[nodiscard]] virtual Color getPixelColor(uint16_t index) const = 0;
+    virtual void setBrightness(uint8_t bri) = 0;
+    virtual void cleanup() = 0;
+    [[nodiscard]] virtual uint8_t getPins(std::span<uint8_t> pinBuf) const = 0;
+
+    [[nodiscard]] uint16_t start() const { return start_; }
+    [[nodiscard]] uint16_t length() const { return length_; }
+    [[nodiscard]] BusType type() const { return type_; }
+    [[nodiscard]] bool isValid() const { return valid_; }
+    [[nodiscard]] bool hasRgb() const;
+    [[nodiscard]] bool hasWhite() const;
+    [[nodiscard]] bool hasCct() const;
+
+protected:
+    BusType type_;
+    uint16_t start_ = 0;
+    uint16_t length_ = 0;
+    uint8_t brightness_ = 255;
+    bool valid_ = false;
+};
+
+} // namespace PicoLED
+```
+
+### BusDigital
+
+Wraps NeoPixelBus for addressable LED strips. Uses RP2040's PIO state machines for precise timing:
+
+```cpp
+class BusDigital : public Bus
+{
+public:
+    BusDigital(const BusConfig& config, PinManager& pins);
+    ~BusDigital() override;
+
+    void begin() override;
+    void show() override;
+    void setPixelColor(uint16_t index, Color color) override;
+    Color getPixelColor(uint16_t index) const override;
+    void setBrightness(uint8_t bri) override;
+    void cleanup() override;
+    uint8_t getPins(std::span<uint8_t> pinBuf) const override;
+
+private:
+    // NeoPixelBus instance — type determined at construction
+    // Uses NeoEsp8266DmaWs2812xMethod equivalent for RP2040:
+    // NeoRp2040x4Ws2812xMethod (PIO-based, 4 parallel channels)
+    void* busPtr_ = nullptr;    // Type-erased NeoPixelBus
+    uint8_t pin_;
+    ColorOrder colorOrder_;
+};
+```
+
+### BusConfig
+
+```cpp
+struct BusConfig
+{
+    BusType type = BusType::WS2812;
+    uint8_t pin = 16;
+    uint16_t start = 0;
+    uint16_t length = 60;
+    ColorOrder colorOrder = ColorOrder::GRB;
+    uint16_t frequencyKHz = 800;  // For SPI-based chips
+    bool reversed = false;
+};
+```
+
+### BusManager
+
+```cpp
+class BusManager
+{
+public:
+    BusManager(PinManager& pins);
+
+    /// Configure buses from config. Destroys existing buses.
+    void configure(std::span<const BusConfig> configs);
+
+    /// Push pixel data to all buses.
+    void show();
+
+    /// Set a pixel color across all buses (absolute index).
+    void setPixelColor(uint16_t index, Color color);
+
+    /// Read a pixel color (absolute index).
+    [[nodiscard]] Color getPixelColor(uint16_t index) const;
+
+    /// Set global brightness for all buses.
+    void setBrightness(uint8_t bri);
+
+    /// Total LED count across all buses.
+    [[nodiscard]] uint16_t totalLength() const;
+
+    /// Access a specific bus.
+    [[nodiscard]] Bus* getBus(uint8_t index) const;
+    [[nodiscard]] uint8_t busCount() const;
+
+private:
+    std::vector<std::unique_ptr<Bus>> buses_;
+    PinManager& pins_;
+
+    // Cache for fast bus lookup by pixel index
+    mutable Bus* lastBus_ = nullptr;
+    mutable uint16_t lastStart_ = 0;
+    mutable uint16_t lastEnd_ = 0;
+
+    Bus* findBus(uint16_t pixelIndex) const;
+};
+```
+
+---
+
+## Segment Model
+
+A `Segment` is a **pixel surface** — a contiguous range of physical LEDs with geometry options. It does **not** own any effect runtime state. That responsibility belongs to `EffectInstance` (see [Effect System](#effect-system)).
+
+```cpp
+class Segment
+{
+public:
+    // ─── Bounds ────────────────────────────────────────
+    uint16_t start = 0;
+    uint16_t stop = 0;
+
+    // ─── Visual Configuration ──────────────────────────
+    uint8_t paletteId = 0;
+    Color colors[3] = { Color::White, Color::Black, Color::Black };
+    uint8_t opacity = 255;
+
+    // ─── Geometry Options ──────────────────────────────
+    bool on = true;
+    bool reverse = false;
+    bool mirror = false;
+    uint8_t grouping = 1;
+    uint8_t spacing = 0;
+    int16_t offset = 0;
+
+    // ─── Active Effect Instance ────────────────────────
+    /// The live effect instance rendering into this segment.
+    /// Owned by the EffectManager; the segment holds a non-owning pointer.
+    EffectInstance* effectInstance = nullptr;
+
+    // ─── Pixel Access ──────────────────────────────────
+
+    /// Write a contiguous run of virtual pixels starting at baseIndex.
+    /// Applies grouping, spacing, mirror, reverse, and offset transforms.
+    /// This is the primary hot-path method — batch writes avoid per-pixel
+    /// virtual-call and transform overhead.
+    void setPixelColor(uint16_t baseIndex, std::span<const Color> pixels);
+
+    /// Read a contiguous run of virtual pixels starting at baseIndex
+    /// into the caller-provided buffer.
+    void getPixelColor(uint16_t baseIndex, std::span<Color> pixels) const;
+
+    /// Fill all pixels with a color.
+    void fill(Color color);
+
+    /// Number of virtual pixels (accounting for grouping, spacing, mirror).
+    [[nodiscard]] uint16_t virtualLength() const;
+
+    // ─── Transition ────────────────────────────────────
+
+    void startTransition(uint16_t durationMs);
+    [[nodiscard]] float transitionProgress() const;
+
+private:
+    BusManager& buses_;
+
+    // Transition state
+    uint32_t transitionStart_ = 0;
+    uint16_t transitionDuration_ = 0;
+    Color oldColors_[3]{};
+    EffectInstance* oldInstance_ = nullptr;  // Previous effect during crossfade
+};
+```
+
+### Key Improvements Over WLED Segments
+
+| Aspect | WLED | PicoLED |
+|--------|------|---------|
+| **Role** | Mixed pixel surface + effect state + params | Pure pixel surface — geometry and visual config only |
+| **Effect state** | `data`, `step`, `call`, `aux0`, `aux1` on segment | Owned by `EffectInstance`, not the segment |
+| **Parameters** | 2 sliders + 3 custom + 3 checkboxes (fixed) | Dynamic params on `EffectInstance`, per effect type |
+| **Effect binding** | Integer `effectId` indexes into a flat array | Pointer to a live `EffectInstance` object |
+| **Palette access** | Via static `_currentPalette` on Segment class | Via `PaletteManager&` in the Kernel |
+| **Thread safety** | Volatile flags and semaphores | Render task owns all segments exclusively |
+| **2D support** | Built into Segment with complex coordinate transforms | Reserved for a future Segment2D subclass |
+
+---
+
+## Effect System
+
+### Registration vs. Instance
+
+The effect system distinguishes between two roles:
+
+- **`Effect`** — A *registration*. Describes an effect type (name, id, parameter descriptors, tags) and acts as a factory for instances. Registered once at boot. Stateless and shared.
+- **`EffectInstance`** — A *live renderer*. Created by a registration's factory method and bound to a single segment at a time. Owns all runtime state: frame counters, timing, parameter values, and arbitrary working data (heat maps, accumulators, etc.). Destroyed when the segment switches to a different effect.
+
+This separation means multiple segments can run the same effect type with completely independent state, and effect state survives segment geometry changes.
+
+### Common Types
+
+```cpp
+namespace PicoLED
+{
+
+/// The return value from an effect instance's render function.
+struct EffectFrame
+{
+    uint16_t delayMs;   // Milliseconds until next frame
+};
+
+/// Describes a single configurable parameter exposed by an effect.
+struct EffectParameterDescriptor
+{
+    std::string_view name;          // Display name: "Wave Speed"
+    std::string_view id;            // JSON key: "wave_speed"
+    ParameterType type;             // Slider, Toggle, Select, Color, etc.
+    int32_t minValue = 0;
+    int32_t maxValue = 255;
+    int32_t defaultValue = 128;
+
+    // For Select type
+    std::span<const std::string_view> options = {};
+};
+
+enum class ParameterType : uint8_t
+{
+    Slider,
+    Toggle,
+    Select,
+    Color,
+    Range,      // min/max pair
+};
+
+/// The value of a parameter at runtime.
+struct EffectParameterValue
+{
+    std::string_view id;
+    int32_t value = 0;
+};
+
+} // namespace PicoLED
+```
+
+### EffectInstance (Live Renderer)
+
+`EffectInstance` is the base class for all running effect state. Each segment holds a pointer to exactly one instance. The instance owns all working data the effect needs across frames — as concrete member variables on the subclass, not a type-erased blob.
+
+The `RenderPipeline` tracks scheduling (`nextTime`) and frame counting (`call`) externally, passing the frame count into `render()`. This keeps the instance focused on rendering logic and avoids duplicating pipeline concerns inside every effect.
+
+```cpp
+class EffectInstance
+{
+public:
+    virtual ~EffectInstance() = default;
+
+    /// Render one frame into the segment's pixel buffer.
+    /// @param seg    The segment to write pixels into.
+    /// @param kernel Access to palettes, config, etc.
+    /// @param call   Frame counter for this instance (managed by RenderPipeline).
+    /// @return Frame timing info (delay until next frame).
+    virtual EffectFrame render(Segment& seg, const Kernel& kernel, uint32_t call) = 0;
+
+    /// Called once after creation, before the first render.
+    /// Use to allocate / initialise working data based on segment geometry.
+    virtual void setup(const Segment& seg, const Kernel& kernel) {}
+
+    /// Called when the segment's geometry changes (resize, re-group, etc.).
+    /// Lets the instance resize internal state without losing continuity.
+    virtual void onSegmentChanged(const Segment& seg) {}
+
+    // ─── Runtime State ─────────────────────────────────
+    bool frozen = false;
+
+    // ─── Parameter Values ──────────────────────────────
+    std::vector<EffectParameterValue> params;
+
+    /// Get a parameter value by id, or return a default.
+    [[nodiscard]] int32_t getParam(std::string_view id, int32_t defaultVal = 0) const;
+
+    /// Set a parameter value by id.
+    void setParam(std::string_view id, int32_t value);
+};
+```
+
+### Effect (Registration / Factory)
+
+`Effect` is stateless metadata plus a factory. Registered once at boot, never modified at runtime.
+
+```cpp
+class Effect
+{
+public:
+    virtual ~Effect() = default;
+
+    /// Human-readable name.
+    [[nodiscard]] virtual std::string_view name() const = 0;
+
+    /// Unique identifier for serialization (e.g. "fire", "rainbow_chase").
+    [[nodiscard]] virtual std::string_view id() const = 0;
+
+    /// Parameter descriptors — defines the UI controls this effect exposes.
+    [[nodiscard]] virtual std::span<const EffectParameterDescriptor> parameters() const
+    {
+        return {};
+    }
+
+    /// Tags for categorization and search.
+    [[nodiscard]] virtual std::span<const std::string_view> tags() const
+    {
+        return {};
+    }
+
+    /// Create a new live instance of this effect.
+    /// The returned instance owns its own state and is bound to one segment.
+    [[nodiscard]] virtual std::unique_ptr<EffectInstance> createInstance() const = 0;
+};
+```
+
+### Example: Fire Effect
+
+The registration and instance are separate classes. A convenience macro or CRTP base can reduce boilerplate, but the raw form is shown here for clarity.
+
+```cpp
+// ─── Instance (live state) ─────────────────────────────────────
+
+class FireInstance : public EffectInstance
+{
+public:
+    void setup(const Segment& seg, const Kernel& /*kernel*/) override
+    {
+        heat_.resize(seg.virtualLength(), 0);
+    }
+
+    void onSegmentChanged(const Segment& seg) override
+    {
+        heat_.resize(seg.virtualLength(), 0);
+    }
+
+    EffectFrame render(Segment& seg, const Kernel& kernel, uint32_t call) override
+    {
+        auto len = seg.virtualLength();
+        auto cooling = getParam("cooling", 55);
+        auto sparking = getParam("sparking", 120);
+        auto speed = getParam("speed", 128);
+
+        // Cool down
+        for (uint16_t i = 0; i < len; ++i)
+        {
+            heat_[i] = subtractSafe(heat_[i], random8(0, ((cooling * 10) / len) + 2));
+        }
+
+        // Drift up
+        for (uint16_t i = len - 1; i >= 2; --i)
+        {
+            heat_[i] = (heat_[i - 1] + heat_[i - 2] + heat_[i - 2]) / 3;
+        }
+
+        // Spark
+        if (random8() < sparking)
+        {
+            uint16_t y = random8(7);
+            heat_[y] = addSafe(heat_[y], random8(160, 255));
+        }
+
+        // Map to colors
+        std::vector<Color> pixels(len);
+        for (uint16_t i = 0; i < len; ++i)
+        {
+            pixels[i] = heatColor(heat_[i]);
+        }
+        seg.setPixelColor(0, pixels);
+
+        return EffectFrame{ static_cast<uint16_t>(255 - speed) / 4 };
+    }
+
+private:
+    std::vector<uint8_t> heat_;   // per-pixel heat map
+};
+
+// ─── Registration (metadata + factory) ─────────────────────────
+
+class FireEffect : public Effect
+{
+public:
+    std::string_view name() const override { return "Fire"; }
+    std::string_view id() const override { return "fire"; }
+
+    std::span<const EffectParameterDescriptor> parameters() const override
+    {
+        static constexpr EffectParameterDescriptor params[] = {
+            { "Cooling",   "cooling",   ParameterType::Slider, 20, 100, 55 },
+            { "Sparking",  "sparking",  ParameterType::Slider, 50, 200, 120 },
+            { "Speed",     "speed",     ParameterType::Slider, 0, 255, 128 },
+            { "Reversed",  "reversed",  ParameterType::Toggle, 0, 1, 0 },
+        };
+        return params;
+    }
+
+    std::span<const std::string_view> tags() const override
+    {
+        static constexpr std::string_view t[] = { "fire", "warm", "animated" };
+        return t;
+    }
+
+    std::unique_ptr<EffectInstance> createInstance() const override
+    {
+        return std::make_unique<FireInstance>();
+    }
+};
+```
+
+### EffectManager
+
+The `EffectManager` is responsible for both the **registry** of effect types and the **lifecycle** of live instances.
+
+```cpp
+class EffectManager
+{
+public:
+    // ═══════════════════════════════════════════════════
+    //  Registration (boot-time)
+    // ═══════════════════════════════════════════════════
+
+    /// Register an effect type. Takes ownership of the registration object.
+    void registerEffect(std::unique_ptr<Effect> effect);
+
+    /// Look up an effect registration by string id (e.g. "fire").
+    [[nodiscard]] const Effect* findRegistration(std::string_view id) const;
+
+    /// All registered effect types (for UI metadata).
+    [[nodiscard]] std::span<const std::unique_ptr<Effect>> registrations() const;
+
+    /// Total registered effect types.
+    [[nodiscard]] uint16_t registrationCount() const;
+
+    /// Serialize all effect metadata as JSON (names, ids, params, tags).
+    void serializeMetadata(JsonArray& out) const;
+
+    // ═══════════════════════════════════════════════════
+    //  Instance Lifecycle (runtime)
+    // ═══════════════════════════════════════════════════
+
+    /// Create a new live instance of an effect type.
+    /// Initialises parameter values from the registration's defaults.
+    /// Returns nullptr if the effect id is unknown.
+    [[nodiscard]] std::unique_ptr<EffectInstance> createInstance(
+        std::string_view effectId) const;
+
+    /// Convenience: create and bind an instance to a segment.
+    /// - Calls createInstance(effectId)
+    /// - Calls instance->setup(seg, kernel)
+    /// - Sets seg.effectInstance
+    /// - Returns the raw pointer (segment does not own it — caller manages lifetime).
+    EffectInstance* assignEffect(
+        Segment& seg, std::string_view effectId, const Kernel& kernel);
+
+private:
+    std::vector<std::unique_ptr<Effect>> registrations_;
+};
+```
+
+#### Instance Lifecycle
+
+```
+1. User selects effect "fire" for segment 2
+2. EffectManager::assignEffect(seg2, "fire", kernel)
+     a. findRegistration("fire") → FireEffect*
+     b. fireEffect->createInstance() → unique_ptr<FireInstance>
+     c. Populate instance.params from registration's parameter defaults
+     d. instance->setup(seg2, kernel) — initialise heat map
+     e. seg2.effectInstance = instance.get()
+     f. Store unique_ptr in the manager's active instance list
+     g. RenderPipeline records {nextTime=0, call=0} for the new instance
+3. On each render frame:
+     RenderPipeline checks nextTime, then calls:
+       seg2.effectInstance->render(seg2, kernel, call++)
+4. User switches to "rainbow" → old FireInstance is destroyed,
+   new RainbowInstance is created and assigned, call counter resets.
+```
+
+### Effect Parameter Advantages Over WLED
+
+WLED encodes effect metadata in cryptic PROGMEM strings like:
+
+```
+"Fire 2012@Cooling,Sparking;!,!;!;1"
+```
+
+This forces a fixed set of parameter slots, mixes metadata with rendering, and requires a parser to decode.
+
+PicoLED separates concerns cleanly:
+- **Registration vs. instance** — metadata is declared once on the `Effect` registration; runtime state lives in the `EffectInstance`. Multiple segments running the same effect type have independent state.
+- **Typed descriptors** — the web UI auto-generates controls of the correct type (slider, toggle, select dropdown) from `EffectParameterDescriptor`.
+- **Unlimited parameters** — effects can have any number of parameters, not just speed + intensity + 3 customs.
+- **Self-contained state** — the instance owns its working data as typed members and param values. Scheduling (nextTime, call) is managed by the RenderPipeline. Segments know nothing about effect internals.
+- **Default values** are declared on the registration's descriptors and copied into each new instance.
+- **Tags** allow filtering and categorization in the UI.
+
+---
+
+## Palette System
+
+### Palette Class
+
+PicoLED uses a variable-size `Palette` instead of the fixed-16-entry `CRGBPalette16` from FastLED. A palette is an ordered list of gradient stops at arbitrary positions in `[0, 255]`. This allows everything from 2-stop linear gradients to 256-stop hand-mapped color tables.
+
+```cpp
+/// A single color stop in a gradient.
+struct GradientStop
+{
+    uint8_t position;   // 0–255 along the gradient
+    Color color;
+
+    bool operator==(const GradientStop&) const = default;
+    bool operator!=(const GradientStop&) const = default;
+};
+
+/// A variable-size color palette defined by gradient stops.
+class Palette
+{
+public:
+    Palette() = default;
+
+    /// Construct from an initializer list of stops.
+    Palette(std::initializer_list<GradientStop> stops);
+
+    /// Construct from a span (e.g. constexpr arrays).
+    explicit Palette(std::span<const GradientStop> stops);
+
+    /// Add a stop. Maintains sorted order by position.
+    void addStop(GradientStop stop);
+
+    /// Remove the stop nearest to a position.
+    void removeStopNearest(uint8_t position);
+
+    /// Access all stops (sorted by position).
+    [[nodiscard]] std::span<const GradientStop> stops() const;
+
+    /// Number of stops.
+    [[nodiscard]] uint16_t size() const;
+
+    /// Sample the palette at a position [0..255].
+    /// Linearly interpolates between the two surrounding stops.
+    /// @param position  Position along the gradient (0–255).
+    /// @param brightness  Applied as a post-multiply (0–255).
+    /// @param wrap  If true, wraps around (stop 255 blends into stop 0).
+    [[nodiscard]] Color sample(uint8_t position,
+                                uint8_t brightness = 255,
+                                bool wrap = true) const;
+
+    /// Serialize to a JSON array of {"pos": N, "r": R, "g": G, "b": B, "w": W}.
+    void serialize(JsonArray& out) const;
+
+    /// Deserialize from a JSON array.
+    static Palette deserialize(const JsonArray& arr);
+
+private:
+    std::vector<GradientStop> stops_;   // sorted by position
+};
+```
+
+#### Design Rationale
+
+| Aspect | FastLED `CRGBPalette16` | PicoLED `Palette` |
+|--------|------------------------|-------------------|
+| **Entry count** | Fixed 16 | Any number of gradient stops |
+| **Memory** | 48 bytes always (16 × RGB) | `sizeof(GradientStop) × N` — scales with complexity |
+| **Interpolation** | Implicit 16-slot linear ramp | Explicit per-stop positions with linear interp |
+| **Serialization** | Custom binary PROGMEM format | Standard JSON array |
+| **Extensibility** | Only via FastLED API | Direct gradient editor in web UI |
+
+A palette with 16 evenly-spaced stops at positions `{0, 17, 34, ..., 255}` is equivalent to a `CRGBPalette16`, so there is no loss of expressiveness.
+
+#### Built-in Palette Examples
+
+```cpp
+// Two-stop gradient
+static const Palette PaletteOcean({
+    { 0,   Color{0, 0, 64} },
+    { 128, Color{0, 128, 255} },
+    { 255, Color{0, 255, 192} },
+});
+
+// Fine-grained lava palette (arbitrary stop count)
+static const Palette PaletteLava({
+    { 0,   Color{0, 0, 0} },
+    { 64,  Color{128, 0, 0} },
+    { 128, Color{255, 64, 0} },
+    { 192, Color{255, 200, 50} },
+    { 224, Color{255, 255, 200} },
+    { 255, Color{255, 255, 255} },
+});
+```
+
+### PaletteManager
+
+```cpp
+class PaletteManager
+{
+public:
+    PaletteManager();
+
+    /// Load built-in palettes (called at boot).
+    void loadBuiltins();
+
+    /// Load custom palettes from /palettes.json.
+    void loadCustom();
+
+    /// Get a palette by index.
+    [[nodiscard]] const Palette& get(uint8_t index) const;
+
+    /// Get palette name by index.
+    [[nodiscard]] std::string_view getName(uint8_t index) const;
+
+    /// Total palette count (built-in + custom).
+    [[nodiscard]] uint16_t count() const;
+
+    /// Add a custom palette. Returns its index.
+    uint8_t addCustom(std::string_view name, Palette palette);
+
+    /// Remove a custom palette.
+    void removeCustom(uint8_t index);
+
+    /// Serialize palette list as JSON (names + indices, for the UI).
+    void serializeList(JsonArray& out) const;
+
+    /// Build a palette from segment colors (derived palettes).
+    [[nodiscard]] Palette fromSegmentColors(std::span<const Color, 3> colors) const;
+
+    /// Sample a palette at a position [0..255] with 8-bit brightness.
+    /// Convenience wrapper around palette.sample().
+    [[nodiscard]] Color sample(const Palette& palette, uint8_t index,
+                                uint8_t brightness = 255, bool wrap = true) const;
+
+private:
+    struct PaletteEntry
+    {
+        std::string name;    // Mutable for custom palettes
+        Palette palette;
+        bool isBuiltin;
+    };
+
+    std::vector<PaletteEntry> palettes_;
+};
+```
+
+### Built-in Palettes
+
+Same rich set as WLED: Rainbow, Forest, Ocean, Lava, Party, Heat, Cloud, plus WLED's extended gradient palettes. Defined as `constexpr` `GradientStop` arrays and loaded at boot.
+
+### Custom Palettes
+
+Stored in `/palettes.json` on LittleFS. Users can create custom gradients via the web UI's visual gradient editor, and modules can register palettes programmatically.
+
+---
+
+## Render Pipeline
+
+```cpp
+class RenderPipeline
+{
+public:
+    RenderPipeline(BusManager& buses, EffectManager& effects,
+                   PaletteManager& palettes, ModuleManager& modules);
+
+    /// The main render loop — called continuously from the render FreeRTOS task.
+    void run(Kernel& kernel);
+
+    /// Access segments.
+    [[nodiscard]] std::vector<Segment>& segments();
+    [[nodiscard]] const std::vector<Segment>& segments() const;
+
+    /// Set target framerate.
+    void setTargetFps(uint16_t fps);
+
+    /// Get actual measured FPS.
+    [[nodiscard]] uint16_t measuredFps() const;
+
+    /// Global brightness.
+    void setBrightness(uint8_t bri);
+    [[nodiscard]] uint8_t brightness() const;
+
+private:
+    void renderFrame(Kernel& kernel);
+    void applyPowerLimit();
+
+    BusManager& buses_;
+    EffectManager& effects_;
+    PaletteManager& palettes_;
+    ModuleManager& modules_;
+
+    std::vector<Segment> segments_;
+    uint8_t brightness_ = 255;
+    uint16_t targetFps_ = 60;
+    uint32_t lastFrameTime_ = 0;
+    uint32_t frameCount_ = 0;
+
+    /// Per-instance scheduling state, keyed by EffectInstance pointer.
+    struct InstanceTiming
+    {
+        uint32_t nextTime = 0;   // millis timestamp of next update
+        uint32_t call = 0;       // frame counter for this instance
+    };
+    std::unordered_map<EffectInstance*, InstanceTiming> instanceTimings_;
+
+    SemaphoreHandle_t segmentMutex_;
+};
+```
+
+### Frame Rendering Flow
+
+```
+renderFrame(kernel):
+  1. now = millis()
+  2. For each segment where seg.on && seg.effectInstance != nullptr:
+       inst = seg.effectInstance
+       timing = instanceTimings_[inst]
+       if now < timing.nextTime: continue
+       if inst->frozen: continue
+       a. Load palette: palettes_.get(seg.paletteId)
+       b. Resolve transition colors (blend old ↔ new based on progress)
+       c. Call instance: frame = inst->render(seg, kernel, timing.call)
+       d. timing.nextTime = now + frame.delayMs
+       e. timing.call++
+  3. Call module overlay hooks: modules.onOverlayDraw(kernel)
+  4. applyPowerLimit() — scale brightness to stay under max power
+  5. buses_.show() — push all data to hardware
+  6. Update FPS counter
+```
+
+---
+
+## Color Type
+
+A unified color type replacing WLED's scattered `uint32_t` packing:
+
+```cpp
+struct Color
+{
+    uint8_t r = 0, g = 0, b = 0, w = 0;
+
+    constexpr Color() = default;
+    constexpr Color(uint8_t r, uint8_t g, uint8_t b, uint8_t w = 0)
+        : r(r), g(g), b(b), w(w) {}
+
+    /// Construct from packed 32-bit WRGB.
+    static constexpr Color fromU32(uint32_t packed);
+
+    /// Pack to 32-bit WRGB.
+    [[nodiscard]] constexpr uint32_t toU32() const;
+
+    /// Blend toward another color.
+    [[nodiscard]] constexpr Color blend(Color other, uint8_t amount) const;
+
+    /// Fade toward black.
+    [[nodiscard]] constexpr Color fade(uint8_t amount) const;
+
+    /// Additive blend with saturation clamping.
+    [[nodiscard]] constexpr Color add(Color other) const;
+
+    static constexpr Color Black   {0, 0, 0, 0};
+    static constexpr Color White   {255, 255, 255, 0};
+    static constexpr Color Red     {255, 0, 0, 0};
+    static constexpr Color Green   {0, 255, 0, 0};
+    static constexpr Color Blue    {0, 0, 255, 0};
+
+    bool operator==(const Color&) const = default;
+    bool operator!=(const Color&) const = default;
+};
+```
+
+---
+
+## Comparison: WLED vs. PicoLED Rendering
+
+| Aspect | WLED | PicoLED |
+|--------|------|---------|
+| **Task isolation** | Runs in main `loop()`, guarded by volatile flags | Dedicated FreeRTOS render task on Core 1 |
+| **Effect type** | `uint16_t (*)(void)` function pointer | `Effect` registration + `EffectInstance` live renderer |
+| **Effect metadata** | PROGMEM strings `"Name@s1,s2;c1,c2;pal;flags"` | `EffectParameterDescriptor` structs on registration |
+| **Effect state** | Spread across Segment fields (`data`, `aux0`, etc.) | Typed members on `EffectInstance` subclasses; scheduling in `RenderPipeline` |
+| **Effect params** | Fixed: speed, intensity, 3 custom, 3 check | Dynamic `std::vector<EffectParameterValue>` on instance |
+| **Colors** | `uint32_t` packed WRGB with helper macros | `Color` struct with named fields and methods |
+| **Palettes** | `CRGBPalette16` (fixed 16 entries) | `Palette` with variable-size `GradientStop` vector |
+| **Palette storage** | Mixed into `Segment` statics + `palettes.h` | Standalone `PaletteManager` service |
+| **Power limiting** | Inline in `show()` | Explicit `applyPowerLimit()` step |
+| **Bus abstraction** | `Bus` → `PolyBus` type-erased dispatch by int | `Bus` virtual hierarchy with NeoPixelBus PIO methods |
+| **Segment role** | Mixed pixel surface + effect state + params | Pure pixel surface — geometry and visual config only |
+| **2D support** | Baked into Segment with coordinate transforms | Deferred to `Segment2D` subclass |

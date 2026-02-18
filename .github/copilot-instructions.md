@@ -1,0 +1,56 @@
+# Copilot Instructions for PicoLED
+
+## Project Context
+
+- Firmware targets Raspberry Pi Pico 2 W with PlatformIO + Arduino core (Earlephilhower).
+- Language standard is locked to C++17 (`-std=gnu++17`).
+- Runtime architecture is modular around kernel services and modules.
+- Web UI uses Vite + vanilla JavaScript + standard HTML components (no Preact/React/TypeScript by default).
+
+## Source of Truth
+
+When generating or changing code, prefer consistency with these docs:
+
+- `docs/vision-plan/00-overview.md`
+- `docs/vision-plan/01-project-structure.md`
+- `docs/vision-plan/02-coding-guidelines.md`
+- `docs/vision-plan/06-web-and-http.md`
+- `docs/vision-plan/07-build-system.md`
+
+## C++ Rules
+
+- Use C++17 features only; do not introduce C++20/C++23-only constructs.
+- For C++20/23 library APIs, use project compatibility headers: `include/nanorange.hpp`, `include/span.hpp`, `include/expected.hpp`.
+- Follow Allman braces and 4-space indentation.
+- Use `#pragma once` in headers.
+- Prefer `std::optional`, `std::variant`, `std::array`, smart pointers, and `constexpr`.
+- Avoid exceptions and RTTI-heavy patterns unless explicitly requested.
+- Do not use global mutable state when avoidable.
+
+## Build and Configuration
+
+- Keep `platformio.ini` minimal and use `pio/*.ini` for environment-specific settings.
+- Preserve and extend `[env:pico2w]` in `pio/env_pico2w.ini`.
+- Keep shared flags/dependencies in `pio/common.ini`.
+- If adding environments, follow existing naming and composition patterns.
+
+## Module Expectations
+
+- Treat `src/modules/` entries as independently managed module directories.
+- Prefer adding new module code under `src/modules/<module-name>/` with clear boundaries.
+- Keep module registration changes centralized via `src/module/ModuleRegistry.h` (or generated equivalent).
+
+## Web UI Expectations
+
+- Keep frontend framework-free unless explicitly requested.
+- Use Vite for bundling and output to `data/www/`.
+- Prefer semantic HTML and native browser APIs.
+- Keep payload size small and embedded-friendly.
+
+## Editing Behavior
+
+- Make minimal, targeted changes.
+- Do not refactor unrelated files.
+- Preserve naming conventions from `docs/vision-plan/02-coding-guidelines.md`.
+- Update relevant docs when behavior or structure changes.
+- If a requirement is ambiguous, choose the simplest implementation consistent with existing docs.

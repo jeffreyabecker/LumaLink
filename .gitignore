@@ -1,0 +1,9 @@
+.pio/
+.vscode/
+
+# LittleFS build artifacts
+data/www/assets/
+data/www/manifest.json
+
+# Node artifacts
+web/node_modules/

@@ -1,0 +1,534 @@
+# PicoLED — Web Server & Web UI
+
+## Overview
+
+PicoLED replaces WLED's ESPAsyncWebServer with [HttpServerAdvanced](https://github.com/jeffreyabecker/adv-http) (`adv-http`), a pipeline-based HTTP server designed for the Pico Arduino platform. The web UI is rebuilt from scratch using modern frontend tooling (Vite + vanilla JavaScript), producing optimized bundles served from LittleFS.
+
+---
+
+## HTTP Server Architecture
+
+### HttpServerAdvanced Integration
+
+The `adv-http` library provides:
+- **Pipeline-based request handling** — inspired by ASP.NET/Express middleware patterns
+- **Typed handler types** — `GetRequest`, `Json`, `Form`, `Multipart`, `BufferedString`, `RawBody`
+- **Fluent route registration** — `server.cfg().on<GetRequest>("/path", handler)`
+- **Middleware** — interceptors, request filters, response filters
+- **Static file serving** — built-in `StaticFiles` handler for LittleFS
+- **JSON support** — `JsonResponse::create()` for ArduinoJson documents
+- **CORS** — built-in `CrossOriginRequestSharing` middleware
+- **Basic Auth** — built-in `BasicAuth` middleware
+- **Parameterized routes** — `/api/segments/:id` with typed extraction
+
+### HttpModule
+
+The HTTP server is itself a module:
+
+```cpp
+class HttpModule : public Module
+{
+public:
+    HttpModule() : Module("http") {}
+
+    void configure(Kernel& kernel) override
+    {
+        auto cfg = kernel.config().getModule(name());
+        port_ = cfg["port"] | 80;
+    }
+
+    void setup(Kernel& kernel) override
+    {
+        auto handlers = server_.cfg();
+
+        // ─── Static Files ──────────────────────────────────
+        handlers.use([](WebServerBuilder& builder) {
+            StaticFilesBuilder::configure(builder)
+                .serveFrom("/www")     // LittleFS path
+                .mountAt("/")          // URL prefix
+                .defaultFile("index.html")
+                .cacheControl("no-cache")
+                .build();
+        });
+
+        // ─── Core API Routes ───────────────────────────────
+        registerCoreRoutes(handlers, kernel);
+
+        // ─── Module Routes ─────────────────────────────────
+        for (auto& mod : kernel.modules().all())
+        {
+            if (mod->enabled())
+                mod->configureRoutes(kernel, handlers);
+        }
+
+        // ─── CORS ──────────────────────────────────────────
+        handlers.apply(CrossOriginRequestSharing::allowAll());
+
+        // ─── Fallback ──────────────────────────────────────
+        handlers.onNotFound([](HttpRequest& req) {
+            return StringResponse::create(HttpStatus::NotFound(),
+                "text/plain", "Not Found");
+        });
+
+        server_.begin();
+    }
+
+    void loop(Kernel& kernel) override
+    {
+        server_.handleClient();
+    }
+
+private:
+    WebServer server_;
+    uint16_t port_ = 80;
+
+    void registerCoreRoutes(WebServerConfig& handlers, Kernel& kernel);
+};
+```
+
+### FreeRTOS Threading
+
+The `HttpModule::loop()` runs on the **Network Task** (Core 0), while rendering runs on Core 1. Route handlers that modify segment state must go through the event queue or use the segment mutex.
+
+```
+Core 0 (Network Task):
+  └─ httpModule.loop()
+       └─ server.handleClient()
+            └─ Route handler executes
+                 └─ For state changes: kernel.modules().post(event)
+                    or: MutexGuard lock(segmentMutex)
+
+Core 1 (Render Task):
+  └─ renderPipeline.run()
+       └─ drainEventQueue() → apply state changes
+       └─ render segments
+       └─ show()
+```
+
+---
+
+## API Design
+
+### Core REST API
+
+The core API covers the rendering pipeline and discovery. Everything else — device info, network config, MQTT, buttons, OTA — is served by the owning module at its own `/api/<module>/...` prefix.
+
+| Method | Path | Description |
+|--------|------|-------------|
+| `GET` | `/api/state` | Current LED state (brightness, segments, effects) |
+| `POST` | `/api/state` | Update LED state |
+| `GET` | `/api/effects` | List of effects with full metadata |
+| `GET` | `/api/palettes` | List of palettes |
+| `GET` | `/api/presets` | List of presets |
+| `POST` | `/api/presets` | Create/update a preset |
+| `DELETE` | `/api/presets/:id` | Delete a preset |
+| `GET` | `/api/modules` | List of loaded modules with endpoint prefixes |
+
+### Module Endpoint Convention
+
+Every module that exposes an HTTP API registers its routes under `/api/<module>/...` in `configureRoutes()`. The `/api/modules` endpoint returns the list of active modules and their endpoint prefixes so the web UI can discover them at runtime.
+
+```json
+// GET /api/modules
+{
+    "modules": [
+        {
+            "name": "wifi",
+            "label": "WiFi",
+            "enabled": true,
+            "priority": -500,
+            "endpoints": ["/api/wifi/config", "/api/wifi/status"]
+        },
+        {
+            "name": "http",
+            "label": "HTTP Server",
+            "enabled": true,
+            "priority": -400,
+            "endpoints": []
+        },
+        {
+            "name": "mqtt",
+            "label": "MQTT",
+            "enabled": true,
+            "priority": 0,
+            "endpoints": ["/api/mqtt/config", "/api/mqtt/status"]
+        },
+        {
+            "name": "buttons",
+            "label": "Buttons",
+            "enabled": true,
+            "priority": 10,
+            "endpoints": ["/api/buttons/config", "/api/buttons/info"]
+        }
+    ]
+}
+```
+
+Typical module endpoints follow a consistent pattern:
+
+| Endpoint | Purpose |
+|----------|--------|
+| `GET /api/<module>/config` | Read the module's current configuration |
+| `POST /api/<module>/config` | Update the module's configuration |
+| `GET /api/<module>/status` | Read the module's runtime state / health |
+| `GET /api/<module>/info` | Static info (pin assignments, version, etc.) |
+
+Modules are free to add additional endpoints beyond these (e.g., `POST /api/ota/upload`).
+
+### State JSON Structure
+
+```json
+{
+    "on": true,
+    "bri": 128,
+    "transition": 700,
+    "segments": [
+        {
+            "id": 0,
+            "start": 0,
+            "stop": 60,
+            "effect": "fire",
+            "palette": 6,
+            "colors": ["FF6600", "000000", "000000"],
+            "params": {
+                "cooling": 55,
+                "sparking": 120,
+                "speed": 128,
+                "reversed": false
+            },
+            "on": true,
+            "bri": 255,
+            "mirror": false,
+            "reverse": false,
+            "grouping": 1,
+            "spacing": 0
+        }
+    ]
+}
+```
+
+Module-specific state and config are served by each module's own endpoints (e.g., `GET /api/mqtt/status`, `GET /api/buttons/info`) rather than being aggregated into a central state object.
+
+### Key Improvements Over WLED's API
+
+| Aspect | WLED | PicoLED |
+|--------|------|---------|
+| **Effect reference** | Numeric index (fragile, changes with builds) | String ID `"fire"` (stable) |
+| **Effect params** | Fixed keys `sx`, `ix`, `c1`, `c2`, `c3`, `o1`, `o2`, `o3` | Dynamic `params` object keyed by param ID |
+| **Colors** | Array `[r,g,b,w]` or hex string or Kelvin | Consistently hex strings `"FF6600"` |
+| **Config API** | Monolithic `/json/cfg` with every setting | Each module serves `/api/<module>/config` |
+| **Info API** | Monolithic `/json/info` | Modules serve `/api/<module>/status` or `/info` |
+| **Module state** | Modules inject into root state via `addToState()` callback | Each module owns its own `/api/<module>/...` endpoints |
+| **Discovery** | None — client must know all endpoints | `GET /api/modules` lists modules + endpoint prefixes |
+| **Errors** | Silent failure or 200 with no body | Proper HTTP status codes + JSON error body |
+
+### Route Handler Example
+
+```cpp
+void HttpModule::registerCoreRoutes(WebServerConfig& handlers, Kernel& kernel)
+{
+    // GET /api/state
+    handlers.on<GetRequest>("/api/state",
+        [&kernel](HttpRequest& req) -> Response
+        {
+            JsonDocument doc;
+            auto state = doc.to<JsonObject>();
+            auto& pipeline = kernel.rendering();
+
+            state["on"] = pipeline.brightness() > 0;
+            state["bri"] = pipeline.brightness();
+
+            auto segs = state["segments"].to<JsonArray>();
+            for (auto& seg : pipeline.segments())
+            {
+                auto s = segs.add<JsonObject>();
+                s["start"] = seg.start;
+                s["stop"] = seg.stop;
+                if (seg.effectInstance)
+                {
+                    auto* reg = kernel.effects().findRegistration(/* instance's effect id */);
+                    s["effect"] = reg ? reg->id() : "";
+                    // Instance params serialized inline
+                    auto p = s["params"].to<JsonObject>();
+                    for (auto& pv : seg.effectInstance->params)
+                    {
+                        p[pv.id] = pv.value;
+                    }
+                }
+                s["palette"] = seg.paletteId;
+                // ...
+            }
+
+            // Module state is NOT aggregated here.
+            // Each module serves its own state via its own endpoints
+            // (e.g., GET /api/mqtt/status, GET /api/buttons/info).
+
+            return JsonResponse::create(doc);
+        });
+
+    // POST /api/state (JSON body)
+    handlers.on<Json>("/api/state",
+        [&kernel](HttpRequest& req, JsonDocument&& body) -> Response
+        {
+            auto state = body.as<JsonObject>();
+            // Apply brightness, segment changes, etc.
+            // ...
+            return JsonResponse::create(HttpStatus::Ok(), body);
+        });
+
+    // GET /api/modules — discovery endpoint
+    handlers.on<GetRequest>("/api/modules",
+        [&kernel](HttpRequest& req) -> Response
+        {
+            JsonDocument doc;
+            auto arr = doc["modules"].to<JsonArray>();
+            for (auto& mod : kernel.modules().all())
+            {
+                auto m = arr.add<JsonObject>();
+                m["name"] = mod->name();
+                m["enabled"] = mod->enabled();
+                m["priority"] = mod->priority();
+                // Endpoint list populated by module metadata
+            }
+            return JsonResponse::create(doc);
+        });
+}
+```
+
+### Module Route Registration
+
+Modules register their own routes via the `configureRoutes()` hook:
+
+```cpp
+class MqttModule : public Module
+{
+public:
+    void configureRoutes(Kernel& kernel, WebServerConfig& server) override
+    {
+        server.on<GetRequest>("/api/mqtt/status",
+            [this](HttpRequest& req) -> Response
+            {
+                JsonDocument doc;
+                doc["connected"] = connected_;
+                doc["broker"] = broker_;
+                doc["messages_sent"] = messagesSent_;
+                return JsonResponse::create(doc);
+            });
+
+        server.on<Json>("/api/mqtt/config",
+            [this, &kernel](HttpRequest& req, JsonDocument&& body) -> Response
+            {
+                broker_ = body["broker"] | broker_;
+                port_ = body["port"] | port_;
+                kernel.config().markDirty();
+                return StringResponse::create(HttpStatus::Ok(),
+                    "application/json", "{\"status\":\"ok\"}");
+            });
+    }
+};
+```
+
+---
+
+## Web UI Architecture
+
+### Build Toolchain
+
+| Tool | Role |
+|------|------|
+| **Vite** | Bundler — fast dev server, optimized production builds |
+| **Vanilla JS** | No framework — plain JavaScript with standard Web APIs |
+| **Web Components** | Native custom elements for reusable, encapsulated UI pieces |
+| **CSS Modules** | Scoped styles, no global pollution |
+
+### Why Vanilla JS + Web Components Over Raw HTML
+
+WLED's web UI is ~4000 lines of hand-crafted HTML/JS/CSS in a single `index.htm`. This makes:
+- Adding features painful (no component reuse)
+- Module UI integration impossible without source modification
+- Responsive design ad-hoc
+- State management manual
+
+Vanilla JS with Web Components gives us:
+- **Native component model** — standard custom elements for reusable, encapsulated UI pieces
+- **No framework overhead** — zero dependency weight, runs directly in the browser
+- **Module panels** — dynamically loaded from a manifest
+- **Tiny output** — no framework runtime to ship; only application code
+
+### Build Pipeline
+
+```
+web/src/**                          data/www/
+  ├── main.js           ──Vite──►   ├── index.html  (~1KB)
+  ├── app.js                        ├── assets/
+  ├── components/                   │   ├── index-[hash].js   (~20KB gzipped)
+  ├── pages/                        │   └── index-[hash].css  (~5KB gzipped)
+  └── modules/                      └── manifest.json
+```
+
+The output goes to `data/www/` which is packed into the LittleFS image at build time.
+
+### Vite Config
+
+```javascript
+// vite.config.js
+import { defineConfig } from 'vite';
+
+export default defineConfig({
+    build: {
+        outDir: '../data/www',
+        emptyOutDir: true,
+        rollupOptions: {
+            output: {
+                manualChunks: undefined, // single bundle for embedded
+            },
+        },
+        // Target small output
+        minify: 'terser',
+        terserOptions: {
+            compress: { passes: 2 },
+        },
+    },
+    server: {
+        proxy: {
+            '/api': 'http://picoled.local',  // Dev proxy to real device
+        },
+    },
+});
+```
+
+### Module UI Contribution
+
+Modules declare UI panels via a manifest system. The web UI discovers and renders them:
+
+```json
+// manifest.json (generated at build time from module metadata)
+{
+    "modules": [
+        {
+            "name": "mqtt",
+            "label": "MQTT",
+            "configEndpoint": "/api/mqtt/config",
+            "statusEndpoint": "/api/mqtt/status"
+        },
+        {
+            "name": "buttons",
+            "label": "Buttons",
+            "configEndpoint": "/api/buttons/config",
+            "infoEndpoint": "/api/buttons/info"
+        }
+    ]
+}
+```
+
+The web UI auto-generates settings panels by fetching each module's config endpoint and rendering form fields from the response. At runtime, the UI can also call `GET /api/modules` to discover modules dynamically. This replaces WLED's `settings_um.htm` approach with a data-driven UI.
+
+### Effect Parameter UI
+
+Because effects declare typed `EffectParameterDescriptor`s, the UI can auto-generate appropriate controls:
+
+```javascript
+// Auto-generated from effect metadata using standard HTML elements
+function renderEffectParams(container, effect, segment, onChange) {
+    container.innerHTML = '';
+    const wrapper = document.createElement('div');
+    wrapper.className = 'effect-params';
+
+    for (const param of effect.parameters) {
+        const label = document.createElement('label');
+        label.textContent = param.name;
+
+        switch (param.type) {
+            case 'slider': {
+                const input = document.createElement('input');
+                input.type = 'range';
+                input.min = param.min;
+                input.max = param.max;
+                input.value = segment.params[param.id];
+                input.addEventListener('input', () => onChange(param.id, Number(input.value)));
+                label.appendChild(input);
+                break;
+            }
+            case 'toggle': {
+                const input = document.createElement('input');
+                input.type = 'checkbox';
+                input.checked = segment.params[param.id];
+                input.addEventListener('change', () => onChange(param.id, input.checked));
+                label.appendChild(input);
+                break;
+            }
+            case 'select': {
+                const select = document.createElement('select');
+                for (const opt of param.options) {
+                    const option = document.createElement('option');
+                    option.value = opt;
+                    option.textContent = opt;
+                    select.appendChild(option);
+                }
+                select.value = segment.params[param.id];
+                select.addEventListener('change', () => onChange(param.id, select.value));
+                label.appendChild(select);
+                break;
+            }
+            case 'color': {
+                const input = document.createElement('input');
+                input.type = 'color';
+                input.value = '#' + segment.params[param.id];
+                input.addEventListener('input', () => onChange(param.id, input.value.slice(1)));
+                label.appendChild(input);
+                break;
+            }
+        }
+        wrapper.appendChild(label);
+    }
+    container.appendChild(wrapper);
+}
+```
+
+---
+
+## Static File Serving Strategy
+
+### WLED Approach (Replaced)
+- Web files compiled into PROGMEM as gzipped C byte arrays
+- Served from flash, with filesystem override for customization
+- Requires full firmware rebuild for any UI change
+
+### PicoLED Approach
+- Web files served from **LittleFS** via `adv-http`'s `StaticFiles` handler
+- UI updates only require uploading new files to the filesystem
+- No firmware rebuild needed for UI changes
+- Development mode: Vite dev server proxies API calls to the device
+
+### Caching
+
+```cpp
+StaticFilesBuilder::configure(builder)
+    .serveFrom("/www")
+    .mountAt("/")
+    .defaultFile("index.html")
+    .cacheControl("public, max-age=31536000, immutable")  // Hashed filenames
+    .addMimeType(".woff2", "font/woff2")
+    .build();
+```
+
+Files with content hashes in their names (e.g., `index-a1b2c3.js`) get long cache headers. `index.html` gets `no-cache` so it always fetches the latest entry point.
+
+---
+
+## Comparison: WLED vs. PicoLED Web Architecture
+
+| Aspect | WLED | PicoLED |
+|--------|------|---------|
+| **HTTP server** | ESPAsyncWebServer | HttpServerAdvanced (pipeline-based) |
+| **Web framework** | None (raw HTML/JS) | Vanilla JS + Web Components + Vite |
+| **Content serving** | PROGMEM gzip arrays + FS override | LittleFS via StaticFiles handler |
+| **UI rebuild** | Full firmware rebuild (`npm run build` + `pio run`) | `npm run build` only (or upload files) |
+| **Route registration** | Centralized in `wled_server.cpp` | Modules register via `configureRoutes()` |
+| **JSON handling** | Raw string building + ArduinoJson | `JsonResponse::create()` + ArduinoJson 7 |
+| **Settings pages** | 10+ separate HTML files with `GetV()` JS injection | Single SPA with data-driven forms |
+| **Module UI** | `appendConfigData()` appending raw HTML strings | Manifest-based auto-generated panels |
+| **Effect params UI** | Parsed from PROGMEM strings, fixed slider count | Auto-generated from typed descriptors |
+| **Dev experience** | Edit HTML → rebuild → flash → test | Vite HMR → proxy to device API |
+| **Auth** | OTA lock + PIN | Built-in `BasicAuth` middleware |
+| **CORS** | Manual headers in `initServer()` | Built-in `CrossOriginRequestSharing` filter |

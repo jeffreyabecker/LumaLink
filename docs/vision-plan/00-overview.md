@@ -1,0 +1,139 @@
+# PicoLED — Architecture Overview
+
+## Vision
+
+PicoLED is a from-scratch LED controller platform targeting the **Raspberry Pi Pico (RP2040/RP2350)** using the **Earlephilhower Arduino core**, **FreeRTOS**, and **C++17**. It draws inspiration from WLED's feature set but reimagines the architecture to be modular, type-safe, and maintainable.
+
+The project's core philosophy is **radical modularity**: the kernel is kept intentionally minimal, and all domain functionality is delivered through a first-class **Module** system. This allows the platform to be extended, customized, and tested in isolation.
+
+---
+
+## Lessons from WLED
+
+### What WLED Does Well
+| Strength | Detail |
+|----------|--------|
+| **Hardware abstraction** | `BusManager` / `PinManager` cleanly separate hardware from effects |
+| **UserMod extensibility** | The plugin pattern allows community contributions without forking |
+| **NeoPixelBus integration** | Supports a vast array of LED chipsets through a single library |
+| **ArduinoJson APIs** | Clean, self-describing JSON APIs for state and configuration |
+| **Palette system** | Rich palette library with smooth blending and transitions |
+
+### What WLED Gets Wrong
+| Problem | Detail |
+|---------|--------|
+| **200+ mutable globals** | `wled.h` uses a macro trick to define/extern ~200 global variables; no encapsulation |
+| **Monolithic main loop** | `wled.cpp::loop()` is ~200 lines of sequential calls with volatile flags for coordination |
+| **Compile-time-only plugins** | UserMods must be `#ifdef`-guarded and compiled in; no runtime discovery, max 4-6 |
+| **Massive platformio.ini** | 1600+ lines covering every ESP target; unmaintainable |
+| **Rigid effect parameters** | Effects limited to 2 sliders + 3 custom sliders + 3 checkboxes; metadata encoded in cryptic PROGMEM strings |
+| **Hand-coded web UI** | HTML/CSS/JS manually coded, embedded as gzipped C arrays; no framework, no component model |
+| **No task isolation** | All code runs on the main loop; long operations block rendering |
+| **Inconsistent code style** | Mix of C and C++ idioms, tabs and spaces, header-only and split implementations |
+
+---
+
+## Core Architecture
+
+The system is organized into five **kernel services** and an extensible **module layer**:
+
+```
+┌─────────────────────────────────────────────────────────┐
+│                     Module Layer                         │
+│  ┌─────────┐ ┌─────────┐ ┌─────────┐ ┌──────────────┐  │
+│  │  WiFi   │ │  HTTP   │ │  MQTT   │ │  Effects     │  │
+│  │ Module  │ │ Module  │ │ Module  │ │  Modules...  │  │
+│  └────┬────┘ └────┬────┘ └────┬────┘ └──────┬───────┘  │
+├───────┼──────────┼──────────┼──────────────┼────────────┤
+│       │     Kernel Services  │              │            │
+│  ┌────┴──────────┴──────────┴──────────────┴─────────┐  │
+│  │              ModuleManager                         │  │
+│  │   (lifecycle, events, typed data exchange)         │  │
+│  ├────────────────────────────────────────────────────┤  │
+│  │  ConfigManager  │  PinManager  │  PaletteManager  │  │
+│  │  (LittleFS r/w) │  (GPIO alloc) │  (palette store) │  │
+│  ├─────────────────┴──────────────┴──────────────────┤  │
+│  │              BusManager                            │  │
+│  │   (rendering pipeline, segment model, bus I/O)    │  │
+│  └────────────────────────────────────────────────────┘  │
+├──────────────────────────────────────────────────────────┤
+│  FreeRTOS  │  Earlephilhower Arduino Core  │  RP2040 HW │
+└──────────────────────────────────────────────────────────┘
+```
+
+### Kernel Services (5 total)
+
+| Service | Responsibility |
+|---------|---------------|
+| **ConfigurationManager** | Centralized read/write of all configuration to LittleFS as JSON. Modules register config schemas; the manager handles persistence, defaults, and change notification. |
+| **PinManager** | GPIO allocation with ownership tracking. Prevents pin conflicts between modules. Adapted from WLED's design but simplified for RP2040's pin set. |
+| **BusManager** | Owns the LED output buses (via NeoPixelBus), the segment model, and the rendering pipeline. Provides the `Segment` as the rendering target abstraction. |
+| **ModuleManager** | Lifecycle orchestration, event bus, and typed inter-module data exchange. The backbone of extensibility. |
+| **PaletteManager** | Centralized palette storage, loading, blending. Decoupled from the segment/effect code so modules can define and share palettes. |
+
+### Everything Else Is a Module
+
+WiFi, HTTP server, mDNS, MQTT, Alexa, buttons, IR, presets, OTA updates, DMX — all implemented as modules. The kernel boots, initializes the five services, then hands off to modules for all domain behavior.
+
+---
+
+## FreeRTOS Task Model
+
+Unlike WLED's single-loop architecture, PicoLED uses FreeRTOS tasks to isolate concerns:
+
+| Task | Core | Priority | Purpose |
+|------|------|----------|---------|
+| **Render** | Core 1 | High | Runs the rendering pipeline: iterates segments, calls effect functions, pushes to buses |
+| **Network** | Core 0 | Medium | Handles HTTP server (`handleClient()`), WebSocket, MQTT, mDNS |
+| **Module Loop** | Core 0 | Low | Calls `Module::loop()` for all registered modules (sensor polling, button debounce, etc.) |
+
+Inter-task communication uses FreeRTOS queues and event groups — no volatile flags or busy-wait loops.
+
+---
+
+## Key Design Decisions
+
+### 1. C++17 Throughout
+- `std::array` and `std::vector` for safer container access instead of raw arrays
+- `std::optional` for nullable returns instead of sentinel values
+- `std::string_view` for non-owning string references
+- `if constexpr` and type traits for template constraints
+- `constexpr` for compile-time constants and LUT generation
+- Structured bindings where they improve readability
+
+### 2. No Global State
+Every service is instantiated in `main()` and passed by reference to modules. No singletons, no `extern` globals, no macro tricks.
+
+### 3. ArduinoJson 7
+All configuration, state APIs, and inter-module data exchange use ArduinoJson 7's `JsonDocument` with stack-friendly `StaticJsonDocument` where sizes are known.
+
+### 4. NeoPixelBus as the Only LED Library
+No FastLED, no Adafruit NeoPixel. NeoPixelBus is the sole LED driver, accessed through `BusManager`'s bus abstraction. The RP2040's PIO state machines provide excellent timing for WS2812-family protocols.
+
+### 5. HttpServerAdvanced for HTTP
+The [`adv-http`](https://github.com/jeffreyabecker/adv-http) library provides a pipeline-based HTTP server with:
+- Fluent route registration (`server.cfg().on<GetRequest>("/api/state", handler)`)
+- Typed handler types (GET, JSON POST, Form POST, Multipart, Raw)
+- Middleware/interceptor pattern for auth, CORS, logging
+- Static file serving from LittleFS
+- ArduinoJson integration for JSON request/response
+
+Modules register their own routes through a `configureRoutes()` lifecycle hook.
+
+### 6. Modern Web UI
+The web UI uses a proper build toolchain (Vite + vanilla JavaScript) producing optimized bundles served from LittleFS. Modules can contribute UI components that are discovered and loaded at runtime.
+
+---
+
+## Document Index
+
+| Document | Contents |
+|----------|----------|
+| [01-project-structure.md](01-project-structure.md) | Directory layout, platformio configuration, build targets |
+| [02-coding-guidelines.md](02-coding-guidelines.md) | C++17 style guide, naming conventions, patterns |
+| [03-module-system.md](03-module-system.md) | Module base class, lifecycle, events, data exchange |
+| [04-configuration-system.md](04-configuration-system.md) | ConfigurationManager design, schema registration, persistence |
+| [05-rendering-and-effects.md](05-rendering-and-effects.md) | BusManager, segments, effect registration/instances, variable-size palette |
+| [06-web-and-http.md](06-web-and-http.md) | HTTP server integration, API design, web UI build system |
+| [07-build-system.md](07-build-system.md) | PlatformIO configuration, modular builds, CI/CD |
+| [08-roadmap.md](08-roadmap.md) | Implementation phases and milestones |

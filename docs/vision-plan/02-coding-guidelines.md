@@ -1,0 +1,240 @@
+# PicoLED — Coding Guidelines
+
+## Language Standard
+
+PicoLED targets **C++17** compiled with `-std=gnu++17` (GNU extensions for Arduino compatibility). Use modern C++ idioms everywhere — this is not a C-with-classes project.
+
+For C++20/23 library features used in APIs, use the project compatibility headers in `include/`:
+- `include/nanorange.hpp` for ranges support (`std::ranges`-style algorithms/views)
+- `include/span.hpp` for `std::span`
+- `include/expected.hpp` for `std::expected`
+
+---
+
+## Formatting
+
+| Rule | Convention |
+|------|-----------|
+| **Indentation** | 4 spaces. No tabs anywhere. |
+| **Line length** | Soft limit 120 characters. Hard limit 160. |
+| **Braces** | Allman style (opening brace on its own line) |
+| **Includes** | Grouped: system → Arduino/platform → libraries → project, separated by blank lines |
+| **Header guards** | `#pragma once` (all target compilers support it) |
+| **Clang-format** | A `.clang-format` file is provided and enforced in CI |
+
+### Brace Style Example
+
+```cpp
+namespace PicoLED
+{
+
+class MyModule : public Module
+{
+public:
+    void setup(Kernel& kernel) override
+    {
+        if (kernel.config().getBool("my_module.enabled", true))
+        {
+            initialize();
+        }
+    }
+
+private:
+    void initialize();
+};
+
+} // namespace PicoLED
+```
+
+---
+
+## Naming Conventions
+
+| Entity | Style | Example |
+|--------|-------|---------|
+| **Namespaces** | `PascalCase` | `PicoLED`, `PicoLED::Rendering` |
+| **Classes / Structs** | `PascalCase` | `BusManager`, `EffectParameter` |
+| **Methods** | `camelCase` | `setPixelColor()`, `getConfig()` |
+| **Local variables** | `camelCase` | `segmentCount`, `frameDelay` |
+| **Member variables** | `camelCase_` with trailing underscore | `brightness_`, `busPtr_` |
+| **Constants / Enums** | `PascalCase` enum type, `PascalCase` values | `enum class PinOwner { BusDigital, Button }` |
+| **Macros** | `UPPER_SNAKE_CASE` | `MODULE_DISABLE_MQTT` |
+| **Template parameters** | `PascalCase` | `template <typename THandler>` |
+| **File names** | `PascalCase.h` / `PascalCase.cpp` | `BusManager.h`, `WiFiModule.cpp` |
+
+---
+
+## Modern C++ Usage
+
+### Prefer This → Over This
+
+| Modern | Legacy | Why |
+|--------|--------|-----|
+| `std::string_view` | `const char*` | Non-owning, bounds-aware, no allocation |
+| `std::optional<T>` | Sentinel values (`-1`, `nullptr`) | Self-documenting nullability |
+| `std::variant<A,B>` | `union` + type tag | Type-safe discriminated unions |
+| `enum class` | Plain `enum` / `#define` | Scoped, strongly typed |
+| `constexpr` | `#define` for constants | Type-safe, debuggable |
+| `auto` (where clear) | Explicit types for iterators | Reduces noise |
+| Range-based `for` | Index-based loops | Intent is clear |
+| `std::array<T,N>` | C arrays `T[N]` | Bounds-checked, `.size()`, no decay |
+| `[[nodiscard]]` | Comments saying "check return" | Compiler-enforced |
+| Smart pointers | Raw `new`/`delete` | Ownership is explicit |
+
+### C++17 Features to Use
+
+#### Standard Library Compatibility Headers
+
+When using these types in project code, include the compatibility headers instead of C++20/23 standard headers:
+
+```cpp
+#include "nanorange.hpp"  // ranges support on C++17
+#include "span.hpp"       // std::span on C++17
+#include "expected.hpp"   // std::expected on C++17
+```
+
+Prefer these headers over `<ranges>`, `<span>`, and `<expected>` in firmware code to keep toolchain behavior consistent.
+
+```cpp
+// if constexpr for compile-time branching
+template <typename T>
+void registerIfModule(ModuleManager& mm)
+{
+    if constexpr (std::is_base_of_v<Module, T>)
+    {
+        mm.add<T>();
+    }
+}
+
+// Structured bindings
+for (const auto& [id, value] : effectParams)
+{
+    applyParam(id, value);
+}
+
+// constexpr for compile-time computation
+constexpr std::array<uint8_t, 256> buildGammaTable(float gamma)
+{
+    std::array<uint8_t, 256> table{};
+    for (int i = 0; i < 256; ++i)
+        table[i] = static_cast<uint8_t>(std::pow(i / 255.0f, gamma) * 255.0f + 0.5f);
+    return table;
+}
+static constexpr auto gammaLUT = buildGammaTable(2.8f);
+
+// std::optional for fallible lookups
+std::optional<ModuleRef> ModuleManager::find(std::string_view name) const;
+```
+
+---
+
+## Ownership & Memory
+
+### Rules
+
+1. **No raw `new`/`delete`** — Use `std::unique_ptr` for owned heap objects, `std::shared_ptr` only when genuine shared ownership exists.
+2. **Prefer stack allocation** — Use `std::array`, local variables, and `StaticJsonDocument` over heap allocation where possible.
+3. **No global mutable state** — All state lives in kernel services or modules, passed by reference.
+4. **RAII for all resources** — Mutexes (`std::lock_guard` / FreeRTOS wrapper), pins (allocate in constructor, release in destructor), file handles.
+
+### FreeRTOS RAII Wrappers
+
+```cpp
+// util/FreeRTOS.h
+class MutexGuard
+{
+public:
+    explicit MutexGuard(SemaphoreHandle_t mutex, TickType_t timeout = portMAX_DELAY)
+        : mutex_(mutex), acquired_(xSemaphoreTake(mutex, timeout) == pdTRUE)
+    {}
+
+    ~MutexGuard()
+    {
+        if (acquired_) xSemaphoreGive(mutex_);
+    }
+
+    [[nodiscard]] bool acquired() const { return acquired_; }
+
+    MutexGuard(const MutexGuard&) = delete;
+    MutexGuard& operator=(const MutexGuard&) = delete;
+
+private:
+    SemaphoreHandle_t mutex_;
+    bool acquired_;
+};
+```
+
+---
+
+## Error Handling
+
+- **No exceptions** — Disabled via `-fno-exceptions` (standard for embedded Arduino).
+- Use `std::optional<T>` for "might not have a value."
+- Use `enum class Error` + result types for operations that can fail meaningfully.
+- Use `assert()` / `configASSERT()` for invariant violations in debug builds.
+- Log errors via the structured logging utility; never silently swallow failures.
+
+```cpp
+enum class ConfigError
+{
+    FileNotFound,
+    ParseFailed,
+    WriteFailed,
+};
+
+using ConfigResult = std::expected<JsonDocument, ConfigError>; // via include/expected.hpp polyfill
+```
+
+---
+
+## Documentation
+
+- Every public class and method gets a Doxygen-style doc comment (`///` or `/** */`).
+- Use `@brief`, `@param`, `@return`, `@note` tags.
+- Complex algorithms get inline comments explaining *why*, not *what*.
+
+```cpp
+/// Blends two RGBW colors using 8-bit interpolation.
+/// @param c1 First color (returned when blend == 0)
+/// @param c2 Second color (returned when blend == 255)
+/// @param blend Interpolation factor [0..255]
+/// @return The blended color
+[[nodiscard]] constexpr Color colorBlend(Color c1, Color c2, uint8_t blend);
+```
+
+---
+
+## File Organization Rules
+
+1. **One class per file** — `BusManager.h` declares `BusManager`, `BusManager.cpp` implements it.
+2. **Headers are self-contained** — Every `.h` includes everything it needs. Never rely on transitive includes.
+3. **Forward-declare when possible** — In headers, prefer forward declarations over `#include` to reduce compile times.
+4. **Namespace everything** — All project code lives under `namespace PicoLED`. Sub-namespaces for domains: `PicoLED::Rendering`, `PicoLED::Effects`, etc.
+5. **No implementation in headers** — Unless `constexpr`, `inline`, or template. Keep headers lightweight.
+
+---
+
+## Thread Safety
+
+| Guideline | Detail |
+|-----------|--------|
+| **Document thread safety** | Every public method documents which task context it's safe to call from |
+| **Minimize shared state** | Prefer message passing (queues) over shared mutexes |
+| **Use `MutexGuard`** | Never raw `xSemaphoreTake`/`Give` — always RAII |
+| **Mark non-thread-safe** | Use `// NOT THREAD SAFE — call only from render task` comments |
+| **Const correctness** | `const` methods are implicitly safe for concurrent reads |
+
+---
+
+## Commit Messages
+
+Follow [Conventional Commits](https://www.conventionalcommits.org/):
+
+```
+feat(modules): add MQTT module with auto-discovery
+fix(rendering): correct gamma table for values near zero
+refactor(kernel): extract PinManager from BusManager
+docs(effects): add guide for creating custom effects
+test(config): add roundtrip serialization tests
+chore(build): update NeoPixelBus to 2.8.3
+```
