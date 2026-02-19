@@ -16,7 +16,7 @@ The project is built in four phases. Each phase produces a working system that c
 
 - [ ] **Project scaffold** — Directory structure, `platformio.ini` split, `package.json`, CI workflow
 - [ ] **`ConfigurationManager`** — Load/save JSON config from LittleFS, atomic writes
-- [ ] **`Color`, `Pallet` and `PalletManager` type** — RGBW struct with blend/fade/gamma
+- [ ] **`Color`, `Palette` and `PaletteManager` type** — RGBW struct with blend/fade/gamma
 - [ ] **`PinManager`** — GPIO allocation with ownership tracking (RP2040 pin set)
 - [ ] **`BusManager`** — Single `BusDigital` implementation wrapping NeoPixelBus with PIO
 - [ ] **`ModuleManager`** — Registration, lifecycle dispatch (configure → setup → loop → teardown)

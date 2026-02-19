@@ -3,7 +3,7 @@
 ## Project Context
 
 - Firmware targets Raspberry Pi Pico 2 W with PlatformIO + Arduino core (Earlephilhower).
-- Language standard is locked to C++17 (`-std=gnu++17`).
+- Language standard is locked to C++23 (`-std=gnu++23`).
 - Runtime architecture is modular around kernel services and modules.
 - Web UI uses Vite + vanilla JavaScript + standard HTML components (no Preact/React/TypeScript by default).
 
@@ -19,13 +19,21 @@ When generating or changing code, prefer consistency with these docs:
 
 ## C++ Rules
 
-- Use C++17 features only; do not introduce C++20/C++23-only constructs.
+- Use C++23 features as supported by the project toolchain.
 - For C++20/23 library APIs, use project compatibility headers: `include/nanorange.hpp`, `include/span.hpp`, `include/expected.hpp`.
 - Follow Allman braces and 4-space indentation.
 - Use `#pragma once` in headers.
 - Prefer `std::optional`, `std::variant`, `std::array`, smart pointers, and `constexpr`.
 - Avoid exceptions and RTTI-heavy patterns unless explicitly requested.
 - Do not use global mutable state when avoidable.
+- Use `Palette` spelling consistently for rendering color-ramp types and managers; never use `Pallet`.
+
+## Manager Class Conventions
+
+- For classes named `*Manager`, constructor should accept `ConfigurationManager&` and store it as a reference member.
+- For classes named `*Manager`, provide `begin()` and initialize cached/derived data there (not in constructor).
+- Keep manager constructors lightweight: dependency capture only.
+- Exception: `ConfigurationManager` itself is the root provider and does not take `ConfigurationManager&`.
 
 ## Compiler Constants and Macros
 

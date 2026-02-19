@@ -3,10 +3,15 @@
 namespace PicoLED
 {
 
-    HardwareManager::HardwareManager() = default;
+    HardwareManager::HardwareManager(ConfigurationManager &configManager)
+        : configManager_(configManager)
+    {
+    }
 
     bool HardwareManager::begin()
     {
+        (void)configManager_;
+        initialized_ = true;
         return true;
     }
 

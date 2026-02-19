@@ -82,6 +82,19 @@ static constexpr <type> [CompilerConstant] = PICOLED_[COMPILER_CONSTANT];
 
 ---
 
+## Manager Class Conventions
+
+For classes named `*Manager`:
+
+1. **Constructor injection of config manager** — Accept `ConfigurationManager&` in the constructor and store it as a reference member.
+2. **`begin()` is required** — Provide a `begin()` method and perform cache/data initialization there, not in the constructor.
+3. **Constructors stay lightweight** — Constructors should only capture dependencies and initialize trivial members.
+4. **Cache lifecycle starts in `begin()`** — Any cached/derived data (indexes, in-memory copies, defaults loaded from config) is initialized or refreshed inside `begin()`.
+
+Exception: `ConfigurationManager` itself is the root provider and therefore does not take a `ConfigurationManager&` constructor parameter.
+
+---
+
 ## Modern C++ Usage
 
 ### Prefer This → Over This

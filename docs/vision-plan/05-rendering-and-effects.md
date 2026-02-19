@@ -11,6 +11,7 @@ Compatibility note: API examples that use `std::span` assume the project C++23 c
 - **Effects own their state.** All runtime data (heat maps, counters, accumulators) lives inside *effect instances*, not inside segments. Segments are pixel surfaces; effects are stateful renderers.
 - **Registration ≠ Instance.** An `Effect` is a *descriptor + factory* (registered once). An `EffectInstance` is a *live, stateful renderer* (created per segment assignment). Multiple segments can use the same effect type with independent state.
 - **Palettes are variable-size.** The `Palette` class stores an arbitrary number of gradient stops, not a fixed 16-entry array.
+- **Safe defaults per segment.** Every segment always has a palette and an effect instance: default palette is a single-color palette, and default effect is `SolidEffect`.
 
 ---
 
@@ -25,9 +26,9 @@ Compatibility note: API examples that use `std::span` assume the project C++23 c
 │   │                                                        │     │
 │   │   For each Segment:                                    │     │
 │   │     1. Check timing (instance.nextTime vs now)         │     │
-│   │     2. Prepare context (palette, transition colors)    │     │
+│   │     2. Prepare context (palette, brightness)           │     │
 │   │     3. Call instance.render() → writes to seg buffer   │     │
-│   │     4. Apply transitions / crossfade blending          │     │
+│   │     4. Apply module overlays                           │     │
 │   │     5. Call module overlay hooks                       │     │
 │   │                                                        │     │
 │   │   After all segments:                                  │     │
@@ -193,19 +194,24 @@ private:
 
 ## Segment Model
 
-A `Segment` is a **pixel surface** — a contiguous range of physical LEDs with geometry options. It does **not** own any effect runtime state. That responsibility belongs to `EffectInstance` (see [Effect System](#effect-system)).
+A `Segment` is a **pixel surface** mapped onto the global LED index space managed by `BusManager`. Segments may span one bus or multiple buses, as long as the absolute pixel range `[start, stop)` is valid.
+
+Each segment always owns:
+- a palette value used for color sampling,
+- a `std::unique_ptr<EffectInstance>` that is never null.
+
+The default segment state is a single-color palette and a `SolidEffect` instance that fills all pixels with that palette color.
 
 ```cpp
 class Segment
 {
 public:
-    // ─── Bounds ────────────────────────────────────────
+    // ─── Bounds (global absolute LED index space) ──────
     uint16_t start = 0;
     uint16_t stop = 0;
 
     // ─── Visual Configuration ──────────────────────────
-    uint8_t paletteId = 0;
-    Color colors[3] = { Color::White, Color::Black, Color::Black };
+    Palette palette = Palette::single(Color::White);
     uint8_t opacity = 255;
 
     // ─── Geometry Options ──────────────────────────────
@@ -218,20 +224,22 @@ public:
 
     // ─── Active Effect Instance ────────────────────────
     /// The live effect instance rendering into this segment.
-    /// Owned by the EffectManager; the segment holds a non-owning pointer.
-    EffectInstance* effectInstance = nullptr;
+    /// Segment owns the instance and guarantees it is never null.
+    std::unique_ptr<EffectInstance> effectInstance =
+        std::make_unique<SolidEffect>();
 
     // ─── Pixel Access ──────────────────────────────────
 
     /// Write a contiguous run of virtual pixels starting at baseIndex.
     /// Applies grouping, spacing, mirror, reverse, and offset transforms.
     /// This is the primary hot-path method — batch writes avoid per-pixel
-    /// virtual-call and transform overhead.
-    void setPixelColor(uint16_t baseIndex, std::span<const Color> pixels);
+    /// virtual-call and transform overhead. Under the hood, absolute indices
+    /// may map to one or more physical buses.
+    void setPixelColor(uint16_t baseIndex, std::range<const Color> pixels);
 
     /// Read a contiguous run of virtual pixels starting at baseIndex
     /// into the caller-provided buffer.
-    void getPixelColor(uint16_t baseIndex, std::span<Color> pixels) const;
+    void getPixelColor(uint16_t baseIndex, std::range<Color> pixels) const;
 
     /// Fill all pixels with a color.
     void fill(Color color);
@@ -239,19 +247,8 @@ public:
     /// Number of virtual pixels (accounting for grouping, spacing, mirror).
     [[nodiscard]] uint16_t virtualLength() const;
 
-    // ─── Transition ────────────────────────────────────
-
-    void startTransition(uint16_t durationMs);
-    [[nodiscard]] float transitionProgress() const;
-
 private:
     BusManager& buses_;
-
-    // Transition state
-    uint32_t transitionStart_ = 0;
-    uint16_t transitionDuration_ = 0;
-    Color oldColors_[3]{};
-    EffectInstance* oldInstance_ = nullptr;  // Previous effect during crossfade
 };
 ```
 
@@ -260,11 +257,12 @@ private:
 | Aspect | WLED | PicoLED |
 |--------|------|---------|
 | **Role** | Mixed pixel surface + effect state + params | Pure pixel surface — geometry and visual config only |
-| **Effect state** | `data`, `step`, `call`, `aux0`, `aux1` on segment | Owned by `EffectInstance`, not the segment |
+| **Effect state** | `data`, `step`, `call`, `aux0`, `aux1` on segment | Owned by `EffectInstance` subclasses, with ownership held by Segment |
 | **Parameters** | 2 sliders + 3 custom + 3 checkboxes (fixed) | Dynamic params on `EffectInstance`, per effect type |
-| **Effect binding** | Integer `effectId` indexes into a flat array | Pointer to a live `EffectInstance` object |
-| **Palette access** | Via static `_currentPalette` on Segment class | Via `PaletteManager&` in the Kernel |
+| **Effect binding** | Integer `effectId` indexes into a flat array | `std::unique_ptr<EffectInstance>` on each segment (never null) |
+| **Palette access** | Via static `_currentPalette` on Segment class | Palette value owned directly by Segment |
 | **Thread safety** | Volatile flags and semaphores | Render task owns all segments exclusively |
+| **Bus coverage** | Segment mostly assumed within one bus mapping path | Segment range is absolute and may cross bus boundaries |
 | **2D support** | Built into Segment with complex coordinate transforms | Reserved for a future Segment2D subclass |
 
 ---
@@ -327,7 +325,7 @@ struct EffectParameterValue
 
 ### EffectInstance (Live Renderer)
 
-`EffectInstance` is the base class for all running effect state. Each segment holds a pointer to exactly one instance. The instance owns all working data the effect needs across frames — as concrete member variables on the subclass, not a type-erased blob.
+`EffectInstance` is the base class for all running effect state. Each segment owns exactly one instance via `std::unique_ptr<EffectInstance>`. The pointer is never null: default construction uses `SolidEffect`.
 
 The `RenderPipeline` tracks scheduling (`nextTime`) and frame counting (`call`) externally, passing the frame count into `render()`. This keeps the instance focused on rendering logic and avoids duplicating pipeline concerns inside every effect.
 
@@ -533,8 +531,8 @@ public:
     /// Convenience: create and bind an instance to a segment.
     /// - Calls createInstance(effectId)
     /// - Calls instance->setup(seg, kernel)
-    /// - Sets seg.effectInstance
-    /// - Returns the raw pointer (segment does not own it — caller manages lifetime).
+    /// - Replaces seg.effectInstance via move-assignment
+    /// - Returns a non-owning pointer/reference for immediate use.
     EffectInstance* assignEffect(
         Segment& seg, std::string_view effectId, const Kernel& kernel);
 
@@ -552,8 +550,7 @@ private:
      b. fireEffect->createInstance() → unique_ptr<FireInstance>
      c. Populate instance.params from registration's parameter defaults
      d. instance->setup(seg2, kernel) — initialise heat map
-     e. seg2.effectInstance = instance.get()
-     f. Store unique_ptr in the manager's active instance list
+    e. seg2.effectInstance = std::move(instance)
      g. RenderPipeline records {nextTime=0, call=0} for the new instance
 3. On each render frame:
      RenderPipeline checks nextTime, then calls:
@@ -796,16 +793,15 @@ private:
 ```
 renderFrame(kernel):
   1. now = millis()
-  2. For each segment where seg.on && seg.effectInstance != nullptr:
-       inst = seg.effectInstance
+  2. For each segment where seg.on:
+             inst = seg.effectInstance.get()
        timing = instanceTimings_[inst]
        if now < timing.nextTime: continue
        if inst->frozen: continue
-       a. Load palette: palettes_.get(seg.paletteId)
-       b. Resolve transition colors (blend old ↔ new based on progress)
-       c. Call instance: frame = inst->render(seg, kernel, timing.call)
-       d. timing.nextTime = now + frame.delayMs
-       e. timing.call++
+             a. Use seg.palette as the active palette for this segment
+             b. Call instance: frame = inst->render(seg, kernel, timing.call)
+             c. timing.nextTime = now + frame.delayMs
+             d. timing.call++
   3. Call module overlay hooks: modules.onOverlayDraw(kernel)
   4. applyPowerLimit() — scale brightness to stay under max power
   5. buses_.show() — push all data to hardware

@@ -58,9 +58,8 @@ picoled/
 │   │   ├── PaletteManager.cpp
 │   │   ├── RenderPipeline.h    # Orchestrates frame rendering
 │   │   ├── RenderPipeline.cpp
-│   │   ├── Transition.h        # Crossfade / transition logic
 │   │   ├── Color.h             # Blend, fade, gamma utilities
-│   │   ├── Pallet.h            # Pallets, 
+│   │   ├── Palette.h            #Palettes, 
 │   │   ├── Effect.h            # Effect base class / concept
 │   │   ├── EffectManager.h     # Effect registration + instance lifecycle
 │   │   ├── EffectManager.cpp
