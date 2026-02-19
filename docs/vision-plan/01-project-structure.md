@@ -36,18 +36,14 @@ picoled/
 │   ├── kernel/                 # The 5 core services
 │   │   ├── ConfigurationManager.h
 │   │   ├── ConfigurationManager.cpp
-│   │   ├── PinManager.h
-│   │   ├── PinManager.cpp
-│   │   ├── BusManager.h
-│   │   ├── BusManager.cpp
-│   │   ├── ModuleManager.h
-│   │   ├── ModuleManager.cpp
-│   │   ├── PaletteManager.h
-│   │   ├── PaletteManager.cpp
+│   │   ├── HardwareManager.h   # Coordinates which System Components and Modules have access to which pieces of hardware (pins, pios, DMAs, etc)
+│   │   ├── HardwareManager.cpp
 │   │   └── Kernel.h            # Forward-declares + aggregates kernel refs
 │   │
 │   ├── bus/                    # LED bus abstraction layer
 │   │   ├── Bus.h               # Abstract base
+│   │   ├── BusManager.h
+│   │   ├── BusManager.cpp
 │   │   ├── BusDigital.h        # NeoPixelBus-backed digital bus
 │   │   ├── BusDigital.cpp
 │   │   ├── BusPwm.h            # Analog PWM output
@@ -58,12 +54,13 @@ picoled/
 │   ├── rendering/              # Rendering pipeline
 │   │   ├── Segment.h
 │   │   ├── Segment.cpp
+│   │   ├── PaletteManager.h
+│   │   ├── PaletteManager.cpp
 │   │   ├── RenderPipeline.h    # Orchestrates frame rendering
 │   │   ├── RenderPipeline.cpp
 │   │   ├── Transition.h        # Crossfade / transition logic
-│   │   └── ColorUtils.h        # Blend, fade, gamma utilities
-│   │
-│   ├── effects/                # Effect system
+│   │   ├── Color.h             # Blend, fade, gamma utilities
+│   │   ├── Pallet.h            # Pallets, 
 │   │   ├── Effect.h            # Effect base class / concept
 │   │   ├── EffectManager.h     # Effect registration + instance lifecycle
 │   │   ├── EffectManager.cpp
@@ -78,6 +75,8 @@ picoled/
 │   │       └── ...
 │   │
 │   ├── module/                 # Module framework
+│   │   ├── ModuleManager.h
+│   │   ├── ModuleManager.cpp
 │   │   ├── Module.h            # Abstract base class
 │   │   ├── ModuleEvent.h       # Event types and bus
 │   │   ├── ModuleData.h        # Typed data exchange
@@ -205,7 +204,7 @@ platform = https://github.com/maxgerhardt/platform-raspberrypi.git
 platform_packages = framework-arduinopico @ https://github.com/earlephilhower/arduino-pico.git
 
 build_flags =
-    -std=gnu++17
+    -std=gnu++23
     -DARDUINO_ARCH_RP2040
     -DUSE_FREERTOS
     -DPIO_FRAMEWORK_ARDUINO_ENABLE_RTTI

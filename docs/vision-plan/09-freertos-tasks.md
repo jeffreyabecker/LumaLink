@@ -12,23 +12,23 @@ Inter-task communication uses FreeRTOS queues and mutexes — never volatile fla
 
 ```
      Core 0                                     Core 1
-┌──────────────────────────────────┐   ┌───────────────────────────────┐
-│                                  │   │                               │
-│   ┌────────────────────────┐     │   │   ┌───────────────────────┐   │
-│   │     Network Task       │     │   │   │    Render Task        │   │
-│   │     Priority: 3        │     │   │   │    Priority: 5        │   │
-│   │                        │     │   │   │                       │   │
-│   │  • HTTP handleClient() │     │   │   │  • Drain state queue  │   │
-│   │  • WebSocket frames    │     │   │   │  • Iterate segments   │   │
-│   │  • MQTT client loop    │     │   │   │  • Call effect render │   │
-│   │  • mDNS processing     │     │   │   │  • Apply transitions  │   │
-│   └────────────────────────┘     │   │   │  • Module overlays    │   │
-│                                  │   │   │  • Power limiting     │   │
-│   ┌────────────────────────┐     │   │   │  • BusManager::show() │   │
-│   │    Module Loop Task    │     │   │   │  • FPS tracking       │   │
-│   │    Priority: 1         │     │   │   └───────────────────────┘   │
-│   │                        │     │   │                               │
-│   │  • drainEventQueue()   │     │   └───────────────────────────────┘
+┌──────────────────────────────────┐   ┌───────────────────────────────────────────┐
+│                                  │   │                                           │
+│   ┌────────────────────────┐     │   │   ┌───────────────────────────────────┐   │
+│   │     Network Task       │     │   │   │    Render Task                    │   │
+│   │     Priority: 3        │     │   │   │    Priority: 5                    │   │
+│   │                        │     │   │   │                                   │   │
+│   │  • HTTP handleClient() │     │   │   │  • Drain RenderCommand queue      │   │
+│   │  • WebSocket frames    │     │   │   │  • Iterate segments               │   │
+│   │  • MQTT client loop    │     │   │   │  • Call EffectInstance::render()  │   │
+│   │  • mDNS processing     │     │   │   │  • Apply transitions              │   │
+│   └────────────────────────┘     │   │   │  • Module overlays                │   │
+│                                  │   │   │  • Power limiting                 │   │
+│   ┌────────────────────────┐     │   │   │  • BusManager::show()             │   │
+│   │    Module Loop Task    │     │   │   │  • FPS tracking                   │   │
+│   │    Priority: 1         │     │   │   └───────────────────────────────────┘   │
+│   │                        │     │   │                                           │
+│   │  • drainEventQueue()   │     │   └───────────────────────────────────────────┘
 │   │  • Module::loop() ×N   │     │
 │   │  • Sensor polling      │     │
 │   │  • Button debounce     │     │
@@ -324,6 +324,24 @@ Module Task  ──enqueue──►                                    │
 #endif
 static constexpr uint32_t RenderQueueDepth = PICOLED_RENDER_QUEUE_DEPTH;
 ```
+
+### Render Task Ingress Queues (Explicit)
+
+The Render task has **one direct cross-task ingress queue** for state mutations:
+
+| Queue | Producer Tasks | Consumer | Payload | Purpose |
+|------|-----------------|----------|---------|---------|
+| **Render State Queue** | Network Task, Module Loop Task | Render Task (`pipeline.drainStateQueue()`) | `RenderCommand` | Apply state changes before frame render |
+
+Render-task queue contract:
+
+1. **Single writer API:** non-render tasks enqueue through `kernel.renderPipeline().enqueueCommand(...)`.
+2. **Single consumer:** only the Render task drains this queue.
+3. **Frame boundary apply:** commands are applied at the start of each render iteration before `EffectInstance::render()` calls.
+4. **FIFO ordering:** commands are processed in enqueue order.
+5. **Best-effort delivery:** queue overflow drops newest command and logs a warning.
+
+The `ModuleManager` event queue is **not** a direct render-task queue; it feeds the Module Loop task (`drainEventQueue()`), and modules then enqueue render commands as needed.
 
 ### Mutexes
 

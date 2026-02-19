@@ -340,6 +340,7 @@ public:
 | **Vanilla JS** | No framework — plain JavaScript with standard Web APIs |
 | **Web Components** | Native custom elements for reusable, encapsulated UI pieces |
 | **CSS Modules** | Scoped styles, no global pollution |
+| **Service Worker** | installable as an app via service-worker |
 
 ### Why Vanilla JS + Web Components Over Raw HTML
 

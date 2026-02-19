@@ -4,8 +4,7 @@
 #include <ArduinoJson.h>
 #include <FS.h>
 
-#include "PicoLedConfig.h"
-#include "util/Json.h"
+#include <Util.h>
 
 namespace PicoLED
 {
