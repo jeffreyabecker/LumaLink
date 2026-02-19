@@ -2,7 +2,12 @@
 
 namespace PicoLED
 {
+    namespace
+    {
 
+        static constexpr const char *PlatformModuleName = "platform";
+        static constexpr const char *HardwareModuleName = "hardware";
+    }
     HardwareManager::HardwareManager(ConfigurationManager &configManager)
         : configManager_(configManager)
     {

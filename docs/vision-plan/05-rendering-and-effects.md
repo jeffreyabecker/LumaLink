@@ -33,12 +33,12 @@ Compatibility note: API examples that use `std::span` assume the project C++23 c
 │   │                                                        │     │
 │   │   After all segments:                                  │     │
 │   │     6. Apply power limiting / brightness scaling       │     │
-│   │     7. BusManager::show() → push to all buses          │     │
+│   │     7. RenderingController::show() → push to all buses   │     │
 │   │     8. Update FPS counters                             │     │
 │   └────────────────────────────────────────────────────────┘     │
 │                              │                                    │
 │                    ┌─────────┴──────────┐                        │
-│                    │    BusManager       │                        │
+│                    │ RenderingController │                        │
 │                    │  ┌───┐ ┌───┐ ┌───┐ │                        │
 │                    │  │Bus│ │Bus│ │Bus│  │                        │
 │                    │  │ 0 │ │ 1 │ │ 2 │  │                        │
@@ -71,6 +71,20 @@ enum class BusType : uint8_t
     Virtual,    // Testing / network output
 };
 
+struct BusConfig
+{
+    BusType type = BusType::WS2812;
+    uint8_t pin = 16;
+    uint16_t start = 0;
+    uint16_t length = 60;
+    ColorOrder colorOrder = ColorOrder::GRB;
+    uint16_t frequencyKHz = 800;  // For SPI-based chips
+    bool reversed = false;
+
+    bool operator==(const BusConfig&) const = default;
+    bool operator!=(const BusConfig&) const = default;
+};
+
 class Bus
 {
 public:
@@ -82,20 +96,18 @@ public:
     [[nodiscard]] virtual Color getPixelColor(uint16_t index) const = 0;
     virtual void setBrightness(uint8_t bri) = 0;
     virtual void cleanup() = 0;
-    [[nodiscard]] virtual uint8_t getPins(std::span<uint8_t> pinBuf) const = 0;
 
-    [[nodiscard]] uint16_t start() const { return start_; }
-    [[nodiscard]] uint16_t length() const { return length_; }
-    [[nodiscard]] BusType type() const { return type_; }
     [[nodiscard]] bool isValid() const { return valid_; }
     [[nodiscard]] bool hasRgb() const;
     [[nodiscard]] bool hasWhite() const;
     [[nodiscard]] bool hasCct() const;
 
+    /// The config this bus was created from.
+    /// Use config().start, config().length, config().type, etc.
+    [[nodiscard]] const BusConfig& config() const { return config_; }
+
 protected:
-    BusType type_;
-    uint16_t start_ = 0;
-    uint16_t length_ = 0;
+    BusConfig config_;
     uint8_t brightness_ = 255;
     bool valid_ = false;
 };
@@ -111,7 +123,10 @@ Wraps NeoPixelBus for addressable LED strips. Uses RP2040's PIO state machines f
 class BusDigital : public Bus
 {
 public:
-    BusDigital(const BusConfig& config, PinManager& pins);
+    explicit BusDigital(const BusConfig& config);
+
+    /// Destructor deletes the type-erased busPtr_ via a typed cast,
+    /// ensuring the correct NeoPixelBus destructor runs.
     ~BusDigital() override;
 
     void begin() override;
@@ -120,73 +135,43 @@ public:
     Color getPixelColor(uint16_t index) const override;
     void setBrightness(uint8_t bri) override;
     void cleanup() override;
-    uint8_t getPins(std::span<uint8_t> pinBuf) const override;
 
 private:
-    // NeoPixelBus instance — type determined at construction
-    // Uses NeoEsp8266DmaWs2812xMethod equivalent for RP2040:
-    // NeoRp2040x4Ws2812xMethod (PIO-based, 4 parallel channels)
-    void* busPtr_ = nullptr;    // Type-erased NeoPixelBus
-    uint8_t pin_;
-    ColorOrder colorOrder_;
+    /// Owned, type-erased NeoPixelBus instance allocated in begin().
+    /// The concrete type is determined from config_.type at construction.
+    /// Deleted via typed cast in the destructor.
+    /// Uses NeoRp2040x4Ws2812xMethod (PIO-based, 4 parallel channels).
+    void* busPtr_ = nullptr;
 };
 ```
 
-### BusConfig
+### RenderingController
+
+`RenderingController` owns the live `Bus` instances and drives the render output. It is not a `*Manager` — it does not own configuration state; it receives `BusConfig` values from the configuration layer and manages the hardware lifetime that results.
 
 ```cpp
-struct BusConfig
-{
-    BusType type = BusType::WS2812;
-    uint8_t pin = 16;
-    uint16_t start = 0;
-    uint16_t length = 60;
-    ColorOrder colorOrder = ColorOrder::GRB;
-    uint16_t frequencyKHz = 800;  // For SPI-based chips
-    bool reversed = false;
-};
-```
-
-### BusManager
-
-```cpp
-class BusManager
+class RenderingController
 {
 public:
-    BusManager(PinManager& pins);
+    explicit RenderingController();
 
-    /// Configure buses from config. Destroys existing buses.
+    /// Reconcile running buses against a new config list.
+    /// Buses whose BusConfig is unchanged are kept as-is.
+    /// Buses whose config has changed are torn down and recreated.
+    /// Buses not present in the new list are destroyed.
+    /// New entries are constructed and begin()-ed.
     void configure(std::span<const BusConfig> configs);
 
     /// Push pixel data to all buses.
     void show();
 
-    /// Set a pixel color across all buses (absolute index).
-    void setPixelColor(uint16_t index, Color color);
 
-    /// Read a pixel color (absolute index).
-    [[nodiscard]] Color getPixelColor(uint16_t index) const;
-
-    /// Set global brightness for all buses.
-    void setBrightness(uint8_t bri);
-
-    /// Total LED count across all buses.
-    [[nodiscard]] uint16_t totalLength() const;
-
-    /// Access a specific bus.
-    [[nodiscard]] Bus* getBus(uint8_t index) const;
+    /// Access a specific bus. Returns nullptr if index is out of range.
+    [[nodiscard]] std::shared_ptr<Bus> getBus(uint8_t index) const;
     [[nodiscard]] uint8_t busCount() const;
 
 private:
-    std::vector<std::unique_ptr<Bus>> buses_;
-    PinManager& pins_;
-
-    // Cache for fast bus lookup by pixel index
-    mutable Bus* lastBus_ = nullptr;
-    mutable uint16_t lastStart_ = 0;
-    mutable uint16_t lastEnd_ = 0;
-
-    Bus* findBus(uint16_t pixelIndex) const;
+    std::vector<std::shared_ptr<Bus>> buses_;
 };
 ```
 
@@ -194,7 +179,7 @@ private:
 
 ## Segment Model
 
-A `Segment` is a **pixel surface** mapped onto the global LED index space managed by `BusManager`. Segments may span one bus or multiple buses, as long as the absolute pixel range `[start, stop)` is valid.
+A `Segment` is a **pixel surface** mapped onto the global LED index space managed by `RenderingController`. Segments may span one bus or multiple buses, as long as the absolute pixel range `[start, stop)` is valid.
 
 Each segment always owns:
 - a palette value used for color sampling,
@@ -248,7 +233,7 @@ public:
     [[nodiscard]] uint16_t virtualLength() const;
 
 private:
-    BusManager& buses_;
+    RenderingController& buses_;
 };
 ```
 
@@ -741,7 +726,7 @@ Stored in `/palettes.json` on LittleFS. Users can create custom gradients via th
 class RenderPipeline
 {
 public:
-    RenderPipeline(BusManager& buses, EffectManager& effects,
+    RenderPipeline(RenderingController& buses, EffectManager& effects,
                    PaletteManager& palettes, ModuleManager& modules);
 
     /// The main render loop — called continuously from the render FreeRTOS task.
@@ -765,7 +750,7 @@ private:
     void renderFrame(Kernel& kernel);
     void applyPowerLimit();
 
-    BusManager& buses_;
+    RenderingController& buses_;
     EffectManager& effects_;
     PaletteManager& palettes_;
     ModuleManager& modules_;
