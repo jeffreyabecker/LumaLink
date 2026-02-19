@@ -15,10 +15,10 @@ The project is built in four phases. Each phase produces a working system that c
 ### Deliverables
 
 - [ ] **Project scaffold** — Directory structure, `platformio.ini` split, `package.json`, CI workflow
-- [ ] **`Color` type** — RGBW struct with blend/fade/gamma
+- [ ] **`ConfigurationManager`** — Load/save JSON config from LittleFS, atomic writes
+- [ ] **`Color`, `Pallet` and `PalletManager` type** — RGBW struct with blend/fade/gamma
 - [ ] **`PinManager`** — GPIO allocation with ownership tracking (RP2040 pin set)
 - [ ] **`BusManager`** — Single `BusDigital` implementation wrapping NeoPixelBus with PIO
-- [ ] **`ConfigurationManager`** — Load/save JSON config from LittleFS, atomic writes
 - [ ] **`ModuleManager`** — Registration, lifecycle dispatch (configure → setup → loop → teardown)
 - [ ] **`Kernel` aggregate** — Holds references to all 5 services, passed to modules
 - [ ] **`main.cpp`** — Boots kernel, registers modules, starts FreeRTOS tasks
@@ -180,7 +180,7 @@ The RP2350 (Pico 2) improves to 520KB SRAM and runs at 150MHz, providing more he
 | **FreeRTOS complexity** | Start with 2 tasks (render + everything else), add the third only when needed. |
 | **SRAM pressure** | Profile from Phase 1. Use `uxTaskGetStackHighWaterMark()` and `xPortGetFreeHeapSize()`. |
 | **Web UI size** | Vanilla JS + Vite produces small bundles. Budget 50KB gzipped. Treeshake aggressively. |
-| **C++17 compiler lock** | Lock project builds to C++17 for consistency across toolchains. Verify with `-std=gnu++17`. |
+| **C++23 compiler lock** | Lock project builds to C++23 for consistency across toolchains. Verify with `-std=gnu++23`. |
 
 ---
 

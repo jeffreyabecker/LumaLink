@@ -173,7 +173,7 @@ Modules handle their own config endpoints. A typical pattern:
 3. Module writes back to config: kernel.config().getModuleForWrite(name())
 4. kernel.config().markDirty()
 5. ConfigurationManager detects dirty flag and saves on next loop iteration
-6. Optional: module broadcasts EventType::ConfigChanged
+6. Optional: module broadcasts EventId::ConfigChanged
 ```
 
 ---
@@ -276,7 +276,7 @@ void WiFiModule::configureRoutes(Kernel& kernel, WebServerConfig& server)
 | **Serialization** | ~500-line `serializeConfig()` manually listing every var | Modules serialize in their own route handlers |
 | **Deserialization** | ~500-line `deserializeConfig()` with `CJSON()` macro | Modules deserialize in their own route handlers |
 | **Secrets** | WiFi PSK in separate `/wsec.json` | Same pattern, generalized to any secure value |
-| **Change notification** | Flag `doSerializeConfig` checked in main loop | `EventType::ConfigChanged` broadcast |
+| **Change notification** | Flag `doSerializeConfig` checked in main loop | `EventId::ConfigChanged` broadcast |
 | **Defaults** | Hardcoded in variable declarations, re-applied by deserialize | Codified in `configure()` with `|` operator |
 | **Access pattern** | Any code reads/writes globals directly | Module reads its section via `kernel.config().getModule(name())` |
 | **API pattern** | Centralized `addToConfig`/`readFromConfig` callbacks | Each module owns its `/api/<module>/config` endpoints |

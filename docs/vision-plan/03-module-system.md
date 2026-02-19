@@ -70,8 +70,8 @@ public:
     /// Called when any event is broadcast on the event bus.
     /// Network and button events are delivered here — there are no
     /// separate hooks. Filter on event.type:
-    ///   EventType::WiFiConnected / WiFiDisconnected
-    ///   EventType::ButtonPressed / ButtonLongPressed
+    ///   EventId::WiFiConnected / EventId::WiFiDisconnected
+    ///   EventId::ButtonPressed / EventId::ButtonLongPressed
     virtual void onEvent(Kernel& kernel, const ModuleEvent& event) {}
 
     // ─── Web Integration ───────────────────────────────────────
@@ -207,36 +207,36 @@ Modules communicate through a lightweight event bus. Events are value types disp
 namespace PicoLED
 {
 
-enum class EventType : uint16_t
+namespace EventId
 {
     // Kernel events
-    ConfigChanged,
-    StateChanged,
-    PresetApplied,
-    RebootRequested,
+    static constexpr uint32_t ConfigChanged = 1;
+    static constexpr uint32_t StateChanged = 2;
+    static constexpr uint32_t PresetApplied = 3;
+    static constexpr uint32_t RebootRequested = 4;
 
     // Network events
-    WiFiConnected,
-    WiFiDisconnected,
-    MqttConnected,
-    MqttMessage,
+    static constexpr uint32_t WiFiConnected = 100;
+    static constexpr uint32_t WiFiDisconnected = 101;
+    static constexpr uint32_t MqttConnected = 102;
+    static constexpr uint32_t MqttMessage = 103;
 
     // Rendering events
-    FrameRendered,
-    SegmentsChanged,
-    BusesChanged,
+    static constexpr uint32_t FrameRendered = 200;
+    static constexpr uint32_t SegmentsChanged = 201;
+    static constexpr uint32_t BusesChanged = 202;
 
     // User interaction
-    ButtonPressed,
-    ButtonLongPressed,
+    static constexpr uint32_t ButtonPressed = 300;
+    static constexpr uint32_t ButtonLongPressed = 301;
 
     // Module-defined events start here
-    UserDefined = 1000,
-};
+    static constexpr uint32_t UserDefined = 1000;
+}
 
 struct ModuleEvent
 {
-    EventType type;
+    uint32_t type;
     std::string_view source;      // Name of the module that emitted it
 
     // Optional payload — small inline storage
@@ -259,7 +259,7 @@ struct ModuleEvent
 void WiFiModule::onConnect()
 {
     kernel.modules().broadcast(ModuleEvent {
-        .type = EventType::WiFiConnected,
+        .type = EventId::WiFiConnected,
         .source = name(),
     });
 }
@@ -267,7 +267,7 @@ void WiFiModule::onConnect()
 // Receiving an event:
 void MqttModule::onEvent(Kernel& kernel, const ModuleEvent& event)
 {
-    if (event.type == EventType::WiFiConnected)
+    if (event.type == EventId::WiFiConnected)
     {
         reconnectMqtt();
     }
@@ -360,7 +360,7 @@ private:
 
 ## Lifecycle Sequencing
 
-Compatibility note: API examples that use `std::span` assume the project C++17 compatibility header `include/span.hpp`.
+Compatibility note: API examples that use `std::span` assume the project C++23 compatibility header `include/span.hpp`.
 
 ```
 Boot
@@ -402,7 +402,7 @@ Boot
          │
          ├─ On config save:
          │    • ConfigurationManager::save() — persists dirty sections
-         │    • Broadcast EventType::ConfigChanged
+         │    • Broadcast EventId::ConfigChanged
          │    • Modules react in onEvent() if needed (e.g., reconnect MQTT)
          │
          └─ On shutdown/reboot:
@@ -459,12 +459,12 @@ public:
         else if (!pressed && wasPressed_)
         {
             uint32_t duration = millis() - pressStart_;
-            auto eventType = (duration >= longPressMs_)
-                ? EventType::ButtonLongPressed
-                : EventType::ButtonPressed;
+            auto eventId = (duration >= longPressMs_)
+                ? EventId::ButtonLongPressed
+                : EventId::ButtonPressed;
 
             kernel.modules().broadcast(ModuleEvent {
-                .type = eventType,
+                .type = eventId,
                 .source = name(),
                 .payload = { .u32 = 0 }, // button index
             });

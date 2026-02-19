@@ -4,7 +4,7 @@
 
 The rendering system is PicoLED's core visual engine. It manages the pipeline from effect computation to physical LED output. The design draws heavily from WLED's proven `Segment` + `WS2812FX` model but introduces cleaner abstractions, richer effect parameters, and thread-safe operation via FreeRTOS.
 
-Compatibility note: API examples that use `std::span` assume the project C++17 compatibility header `include/span.hpp`.
+Compatibility note: API examples that use `std::span` assume the project C++23 compatibility header `include/span.hpp`.
 
 ### Key Design Principles
 

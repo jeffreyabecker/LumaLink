@@ -27,6 +27,22 @@ When generating or changing code, prefer consistency with these docs:
 - Avoid exceptions and RTTI-heavy patterns unless explicitly requested.
 - Do not use global mutable state when avoidable.
 
+## Compiler Constants and Macros
+
+- Prefer `static constexpr` constants in C++ code over direct macro usage whenever possible.
+- Use macros primarily as compile-time override hooks for PlatformIO/build flags.
+- Define every overrideable compiler constant using this pattern:
+
+```cpp
+#ifndef PICOLED_[COMPILER_CONSTANT]
+#define PICOLED_[COMPILER_CONSTANT] (default value)
+#endif
+static constexpr <type> [CompilerConstant] = PICOLED_[COMPILER_CONSTANT];
+```
+
+- Code should read/use the `static constexpr` variable (`[CompilerConstant]`) rather than the raw `PICOLED_*` macro, except where preprocessor logic is explicitly required (`#if`, `#ifdef`).
+- Keep macro names `UPPER_SNAKE_CASE` with `PICOLED_` prefix; keep constexpr names `PascalCase` or existing project style for constants.
+
 ## Build and Configuration
 
 - Keep `platformio.ini` minimal and use `pio/*.ini` for environment-specific settings.

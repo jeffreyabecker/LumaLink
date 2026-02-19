@@ -2,7 +2,7 @@
 
 ## Language Standard
 
-PicoLED targets **C++17** compiled with `-std=gnu++17` (GNU extensions for Arduino compatibility). Use modern C++ idioms everywhere — this is not a C-with-classes project.
+PicoLED targets **C++23** compiled with `-std=gnu++23` (GNU extensions for Arduino compatibility). Use modern C++ idioms everywhere — this is not a C-with-classes project.
 
 For C++20/23 library features used in APIs, use the project compatibility headers in `include/`:
 - `include/nanorange.hpp` for ranges support (`std::ranges`-style algorithms/views)
@@ -64,6 +64,24 @@ private:
 
 ---
 
+## Compiler Constants and Macros
+
+- Prefer `static constexpr` constants in C++ code over direct macro usage whenever possible.
+- Use macros primarily as compile-time override hooks for PlatformIO/build flags.
+- Define every overrideable compiler constant using this pattern:
+
+```cpp
+#ifndef PICOLED_[COMPILER_CONSTANT]
+#define PICOLED_[COMPILER_CONSTANT] (default value)
+#endif
+static constexpr <type> [CompilerConstant] = PICOLED_[COMPILER_CONSTANT];
+```
+
+- Code should read/use the `static constexpr` variable (`[CompilerConstant]`) rather than the raw `PICOLED_*` macro, except where preprocessor logic is explicitly required (`#if`, `#ifdef`).
+- Keep macro names `UPPER_SNAKE_CASE` with `PICOLED_` prefix; keep constexpr names `PascalCase` or existing project style for constants.
+
+---
+
 ## Modern C++ Usage
 
 ### Prefer This → Over This
@@ -81,16 +99,16 @@ private:
 | `[[nodiscard]]` | Comments saying "check return" | Compiler-enforced |
 | Smart pointers | Raw `new`/`delete` | Ownership is explicit |
 
-### C++17 Features to Use
+### C++23 Features to Use
 
 #### Standard Library Compatibility Headers
 
 When using these types in project code, include the compatibility headers instead of C++20/23 standard headers:
 
 ```cpp
-#include "nanorange.hpp"  // ranges support on C++17
-#include "span.hpp"       // std::span on C++17
-#include "expected.hpp"   // std::expected on C++17
+#include "nanorange.hpp"  // ranges support on C++23
+#include "span.hpp"       // std::span on C++23
+#include "expected.hpp"   // std::expected on C++23
 ```
 
 Prefer these headers over `<ranges>`, `<span>`, and `<expected>` in firmware code to keep toolchain behavior consistent.
@@ -211,6 +229,9 @@ using ConfigResult = std::expected<JsonDocument, ConfigError>; // via include/ex
 3. **Forward-declare when possible** — In headers, prefer forward declarations over `#include` to reduce compile times.
 4. **Namespace everything** — All project code lives under `namespace PicoLED`. Sub-namespaces for domains: `PicoLED::Rendering`, `PicoLED::Effects`, etc.
 5. **No implementation in headers** — Unless `constexpr`, `inline`, or template. Keep headers lightweight.
+6. **Project headers live in `src/`** — Place firmware-owned `.h/.hpp` files alongside their `.cpp` in `src/**`.
+7. **`include/` is for imported/compatibility headers** — Use `include/` for external/imported headers or compatibility shims (`expected.hpp`, `span.hpp`, `nanorange.hpp`).
+8. **Prefer path-stable includes** — Use explicit project-relative includes for firmware headers (example: `#include "module/ModuleRegistry.h"`).
 
 ---
 

@@ -21,16 +21,16 @@ picoled/
 │   ├── env_test.ini            # Test/native target
 │   └── common.ini              # Shared flags, lib_deps, build settings
 │
-├── include/                    # Public headers + C++17 compatibility shims
+├── include/                    # Imported/external headers + C++23 compatibility shims
 │   ├── user_config.h           # User compile-time overrides (optional)
-│   ├── nanorange.hpp           # std::ranges-compatible polyfill for C++17 builds
-│   ├── span.hpp                # std::span polyfill for C++17 builds
-│   └── expected.hpp            # std::expected polyfill for C++17 builds
+│   ├── nanorange.hpp           # std::ranges-compatible polyfill for C++23 builds
+│   ├── span.hpp                # std::span polyfill for C++23 builds
+│   └── expected.hpp            # std::expected polyfill for C++23 builds
 │
 ├── lib/                        # Local libraries (PlatformIO lib convention)
 │   └── README.md
 │
-├── src/                        # Firmware source
+├── src/                        # Firmware source (including project-owned .h/.hpp headers)
 │   ├── main.cpp                # Entry point — wires up kernel and boots modules
 │   │
 │   ├── kernel/                 # The 5 core services
@@ -173,6 +173,12 @@ picoled/
 | **Generated files** | `html_*.h` headers in source tree | `data/www/` build output, gitignored |
 | **Tests** | Single `tools/cdata-test.js` | `test/` directory with native unit tests |
 
+## Header Placement Convention
+
+- Place firmware-owned headers (`.h` / `.hpp`) under `src/**`, typically next to their `.cpp` files.
+- Reserve `include/` for imported/external headers and compatibility shims (`expected.hpp`, `span.hpp`, `nanorange.hpp`).
+- Prefer explicit project-relative include paths for firmware code (example: `#include "module/ModuleRegistry.h"`).
+
 ## PlatformIO Configuration Strategy
 
 ### Root `platformio.ini`
@@ -180,6 +186,8 @@ picoled/
 ```ini
 [platformio]
 default_envs = pico_w
+src_dir = src
+include_dir = include
 extra_configs =
     pio/common.ini
     pio/env_pico_w.ini
@@ -201,6 +209,8 @@ build_flags =
     -DARDUINO_ARCH_RP2040
     -DUSE_FREERTOS
     -DPIO_FRAMEWORK_ARDUINO_ENABLE_RTTI
+    -Isrc
+    -Iinclude
     -Wall
     -Wextra
     -Wno-unused-parameter

@@ -2,7 +2,7 @@
 
 ## Vision
 
-PicoLED is a from-scratch LED controller platform targeting the **Raspberry Pi Pico (RP2040/RP2350)** using the **Earlephilhower Arduino core**, **FreeRTOS**, and **C++17**. It draws inspiration from WLED's feature set but reimagines the architecture to be modular, type-safe, and maintainable.
+PicoLED is a from-scratch LED controller platform targeting the **Raspberry Pi Pico (RP2040/RP2350)** using the **Earlephilhower Arduino core**, **FreeRTOS**, and **C++23**. It draws inspiration from WLED's feature set but reimagines the architecture to be modular, type-safe, and maintainable.
 
 The project's core philosophy is **radical modularity**: the kernel is kept intentionally minimal, and all domain functionality is delivered through a first-class **Module** system. This allows the platform to be extended, customized, and tested in isolation.
 
@@ -93,7 +93,7 @@ Inter-task communication uses FreeRTOS queues and event groups — no volatile f
 
 ## Key Design Decisions
 
-### 1. C++17 Throughout
+### 1. C++23 Throughout
 - `std::array` and `std::vector` for safer container access instead of raw arrays
 - `std::optional` for nullable returns instead of sentinel values
 - `std::string_view` for non-owning string references
@@ -130,10 +130,11 @@ The web UI uses a proper build toolchain (Vite + vanilla JavaScript) producing o
 | Document | Contents |
 |----------|----------|
 | [01-project-structure.md](01-project-structure.md) | Directory layout, platformio configuration, build targets |
-| [02-coding-guidelines.md](02-coding-guidelines.md) | C++17 style guide, naming conventions, patterns |
+| [02-coding-guidelines.md](02-coding-guidelines.md) | C++23 style guide, naming conventions, patterns |
 | [03-module-system.md](03-module-system.md) | Module base class, lifecycle, events, data exchange |
 | [04-configuration-system.md](04-configuration-system.md) | ConfigurationManager design, schema registration, persistence |
 | [05-rendering-and-effects.md](05-rendering-and-effects.md) | BusManager, segments, effect registration/instances, variable-size palette |
 | [06-web-and-http.md](06-web-and-http.md) | HTTP server integration, API design, web UI build system |
 | [07-build-system.md](07-build-system.md) | PlatformIO configuration, modular builds, CI/CD |
 | [08-roadmap.md](08-roadmap.md) | Implementation phases and milestones |
+| [09-freertos-tasks.md](09-freertos-tasks.md) | FreeRTOS task architecture, inter-task communication, thread safety |

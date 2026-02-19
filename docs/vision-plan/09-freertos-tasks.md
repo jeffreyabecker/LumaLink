@@ -1,0 +1,526 @@
+# PicoLED — FreeRTOS Task Architecture
+
+## Overview
+
+PicoLED uses FreeRTOS to isolate concerns into dedicated tasks, replacing WLED's single-loop model where all code runs sequentially on one core. The RP2350 (Pico 2 W) provides two Cortex-M33 cores; PicoLED pins time-critical rendering to Core 1 and shares Core 0 between networking and module logic.
+
+Inter-task communication uses FreeRTOS queues and mutexes — never volatile flags, busy-wait loops, or bare shared globals.
+
+---
+
+## Task Map
+
+```
+     Core 0                                     Core 1
+┌──────────────────────────────────┐   ┌───────────────────────────────┐
+│                                  │   │                               │
+│   ┌────────────────────────┐     │   │   ┌───────────────────────┐   │
+│   │     Network Task       │     │   │   │    Render Task        │   │
+│   │     Priority: 3        │     │   │   │    Priority: 5        │   │
+│   │                        │     │   │   │                       │   │
+│   │  • HTTP handleClient() │     │   │   │  • Drain state queue  │   │
+│   │  • WebSocket frames    │     │   │   │  • Iterate segments   │   │
+│   │  • MQTT client loop    │     │   │   │  • Call effect render │   │
+│   │  • mDNS processing     │     │   │   │  • Apply transitions  │   │
+│   └────────────────────────┘     │   │   │  • Module overlays    │   │
+│                                  │   │   │  • Power limiting     │   │
+│   ┌────────────────────────┐     │   │   │  • BusManager::show() │   │
+│   │    Module Loop Task    │     │   │   │  • FPS tracking       │   │
+│   │    Priority: 1         │     │   │   └───────────────────────┘   │
+│   │                        │     │   │                               │
+│   │  • drainEventQueue()   │     │   └───────────────────────────────┘
+│   │  • Module::loop() ×N   │     │
+│   │  • Sensor polling      │     │
+│   │  • Button debounce     │     │
+│   └────────────────────────┘     │
+│                                  │
+└──────────────────────────────────┘
+```
+
+---
+
+## Task Definitions
+
+### Render Task
+
+| Property         | Value            |
+|------------------|------------------|
+| **Core**         | 1                |
+| **Priority**     | 5 (highest)      |
+| **Stack**        | 4096 bytes       |
+| **Entry point**  | `renderTaskFn()` |
+
+The render task owns the entire rendering pipeline and runs exclusively on Core 1. This guarantees deterministic frame timing — no network stall or module logic can preempt a frame in progress.
+
+**Responsibilities:**
+
+1. Drain the render state queue (segment changes, effect assignments posted from other tasks).
+2. For each active segment:
+   - Check if the effect instance is due for a frame (`nextTime` vs `xTaskGetTickCount()`).
+   - Call `EffectInstance::render()` to write pixels into the segment buffer.
+   - Apply transition crossfade blending if a transition is active.
+3. Invoke module overlay hooks (`Module::onOverlayDraw()`).
+4. Apply global power limiting / brightness scaling.
+5. Call `BusManager::show()` to push pixel data to NeoPixelBus output channels.
+6. Update FPS counters and yield until the next frame period.
+
+**Timing:**
+
+The task targets a configurable frame rate (default 60 FPS). After each render pass it uses `vTaskDelayUntil()` (or equivalent `vTaskDelay()`) to sleep for the remainder of the frame period. If rendering takes longer than the frame budget, the task runs back-to-back without sleeping — it never drops frames, but FPS may dip.
+
+```cpp
+#ifndef PICOLED_RENDER_TASK_STACK_SIZE
+#define PICOLED_RENDER_TASK_STACK_SIZE (4096)
+#endif
+static constexpr uint32_t RenderTaskStackSize = PICOLED_RENDER_TASK_STACK_SIZE;
+
+#ifndef PICOLED_RENDER_TASK_PRIORITY
+#define PICOLED_RENDER_TASK_PRIORITY (5)
+#endif
+static constexpr UBaseType_t RenderTaskPriority = PICOLED_RENDER_TASK_PRIORITY;
+
+#ifndef PICOLED_TARGET_FPS
+#define PICOLED_TARGET_FPS (60)
+#endif
+static constexpr uint16_t TargetFps = PICOLED_TARGET_FPS;
+
+void renderTaskFn(void *param)
+{
+    auto *kernel = static_cast<Kernel *>(param);
+    auto &pipeline = kernel->renderPipeline();
+
+    TickType_t lastWake = xTaskGetTickCount();
+    const TickType_t framePeriod = pdMS_TO_TICKS(1000 / TargetFps);
+
+    for (;;)
+    {
+        pipeline.drainStateQueue();
+        pipeline.renderFrame(*kernel);
+
+        vTaskDelayUntil(&lastWake, framePeriod);
+    }
+}
+```
+
+---
+
+### Network Task
+
+| Property         | Value             |
+|------------------|-------------------|
+| **Core**         | 0                 |
+| **Priority**     | 3 (medium)        |
+| **Stack**        | 8192 bytes        |
+| **Entry point**  | `networkTaskFn()` |
+
+The network task handles all IP-level I/O. It runs at medium priority on Core 0, yielding to the system idle task and the CYW43 WiFi driver task managed by the Pico SDK.
+
+**Responsibilities:**
+
+1. Call `httpServer.handleClient()` to accept and process HTTP requests.
+2. Service WebSocket connections (ping/pong, frame dispatch).
+3. Run the MQTT client loop (if the MQTT module is enabled).
+4. Process mDNS queries (if the mDNS module is enabled).
+5. Post events to other tasks via `ModuleManager::post()` when network-triggered state changes occur (e.g., a POST to `/api/state`).
+
+**Thread safety rule:** Route handlers execute inside this task. Any handler that modifies rendering state (segments, effects, brightness) **must not** write directly to shared structures. Instead, it posts a `ModuleEvent` or enqueues a state change for the render task to pick up on its next iteration.
+
+```cpp
+#ifndef PICOLED_NETWORK_TASK_STACK_SIZE
+#define PICOLED_NETWORK_TASK_STACK_SIZE (8192)
+#endif
+static constexpr uint32_t NetworkTaskStackSize = PICOLED_NETWORK_TASK_STACK_SIZE;
+
+#ifndef PICOLED_NETWORK_TASK_PRIORITY
+#define PICOLED_NETWORK_TASK_PRIORITY (3)
+#endif
+static constexpr UBaseType_t NetworkTaskPriority = PICOLED_NETWORK_TASK_PRIORITY;
+
+void networkTaskFn(void *param)
+{
+    auto *kernel = static_cast<Kernel *>(param);
+
+    for (;;)
+    {
+        kernel->http().handleClient();
+        // MQTT, mDNS, WebSocket servicing delegated to their
+        // respective modules' loop() calls on the Module Loop task,
+        // or handled inline here if latency-sensitive.
+
+        vTaskDelay(pdMS_TO_TICKS(1));
+    }
+}
+```
+
+---
+
+### Module Loop Task
+
+| Property         | Value               |
+|------------------|----------------------|
+| **Core**         | 0                    |
+| **Priority**     | 1 (low)              |
+| **Stack**        | 4096 bytes           |
+| **Entry point**  | `moduleLoopTaskFn()` |
+
+The module loop task is the workhorse for all non-rendering, non-networking periodic work. It runs at the lowest application priority on Core 0, ensuring network I/O always gets CPU time first.
+
+**Responsibilities:**
+
+1. Call `ModuleManager::drainEventQueue()` to deliver cross-task events to module `onEvent()` handlers.
+2. Call `Module::loop()` on every enabled module in priority order.
+3. Typical module work executed here:
+   - Sensor reads (temperature, light, audio ADC).
+   - Button debounce and press detection.
+   - NTP time synchronization.
+   - Preset cycling timers.
+   - Configuration auto-save (dirty check + persist).
+
+**Timing:**
+
+Modules control their own pacing inside `loop()` (e.g., checking `millis()` deltas). The task itself yields with a short `vTaskDelay(pdMS_TO_TICKS(1))` after each full iteration to avoid starving lower-priority work.
+
+```cpp
+#ifndef PICOLED_MODULE_TASK_STACK_SIZE
+#define PICOLED_MODULE_TASK_STACK_SIZE (4096)
+#endif
+static constexpr uint32_t ModuleTaskStackSize = PICOLED_MODULE_TASK_STACK_SIZE;
+
+#ifndef PICOLED_MODULE_TASK_PRIORITY
+#define PICOLED_MODULE_TASK_PRIORITY (1)
+#endif
+static constexpr UBaseType_t ModuleTaskPriority = PICOLED_MODULE_TASK_PRIORITY;
+
+void moduleLoopTaskFn(void *param)
+{
+    auto *kernel = static_cast<Kernel *>(param);
+    auto &modules = kernel->modules();
+
+    for (;;)
+    {
+        modules.drainEventQueue(*kernel);
+        modules.loop(*kernel);
+
+        vTaskDelay(pdMS_TO_TICKS(1));
+    }
+}
+```
+
+---
+
+## Task Creation
+
+All three tasks are created after the kernel boot sequence completes (services constructed, modules registered, configured, and set up). The `Kernel` or `main.cpp` owns the task handles for shutdown.
+
+```cpp
+void startTasks(Kernel &kernel)
+{
+    xTaskCreatePinnedToCore(
+        renderTaskFn,
+        "render",
+        RenderTaskStackSize,
+        &kernel,
+        RenderTaskPriority,
+        &kernel.renderTaskHandle_,
+        1   // Core 1
+    );
+
+    xTaskCreatePinnedToCore(
+        networkTaskFn,
+        "network",
+        NetworkTaskStackSize,
+        &kernel,
+        NetworkTaskPriority,
+        &kernel.networkTaskHandle_,
+        0   // Core 0
+    );
+
+    xTaskCreatePinnedToCore(
+        moduleLoopTaskFn,
+        "modules",
+        ModuleTaskStackSize,
+        &kernel,
+        ModuleTaskPriority,
+        &kernel.moduleTaskHandle_,
+        0   // Core 0
+    );
+}
+```
+
+### Boot Sequence Integration
+
+The full boot-to-running sequence with task creation:
+
+```
+Boot (runs on Core 0, Arduino setup())
+  │
+  ├─ 1. Kernel services constructed
+  │     ConfigurationManager, PinManager, BusManager,
+  │     PaletteManager, ModuleManager, RenderPipeline
+  │
+  ├─ 2. registerModules(moduleManager, kernel)
+  │
+  ├─ 3. ConfigurationManager::begin()
+  │
+  ├─ 4. moduleManager.configure(kernel)
+  │
+  ├─ 5. moduleManager.setup(kernel)
+  │
+  ├─ 5b. httpServer.configureModuleRoutes(kernel)
+  │
+  ├─ 6. startTasks(kernel)            ← tasks begin executing
+  │     ├─ Render task  → Core 1
+  │     ├─ Network task → Core 0
+  │     └─ Module task  → Core 0
+  │
+  └─ 7. Arduino loop() becomes idle
+        (FreeRTOS scheduler owns execution from here)
+```
+
+After `startTasks()`, the Arduino `loop()` function effectively becomes idle. All meaningful work runs inside the three FreeRTOS tasks. The `loop()` function may optionally call `vTaskDelay()` to yield its time slice, or perform low-priority housekeeping like heap monitoring.
+
+---
+
+## Inter-Task Communication
+
+### Event Queue (ModuleManager)
+
+The primary cross-task communication channel. Any task can call `ModuleManager::post(event)` to enqueue a `ModuleEvent`. The Module Loop task drains the queue at the start of each iteration, delivering events to module `onEvent()` handlers.
+
+```
+Network Task ──post(event)──► [FreeRTOS Queue] ──drain──► Module Loop Task
+                                                              │
+                                                              └─ module.onEvent()
+```
+
+- **Queue depth**: 16 events (configurable via `PICOLED_EVENT_QUEUE_DEPTH`).
+- **Overflow policy**: If the queue is full, `post()` drops the event and logs a warning. Events are not critical-path — a dropped config-change notification is retriable.
+- **ISR safety**: `postFromISR()` variant available for interrupt handlers (e.g., GPIO button ISR).
+
+```cpp
+#ifndef PICOLED_EVENT_QUEUE_DEPTH
+#define PICOLED_EVENT_QUEUE_DEPTH (16)
+#endif
+static constexpr uint32_t EventQueueDepth = PICOLED_EVENT_QUEUE_DEPTH;
+```
+
+### Render State Queue
+
+State changes that affect the rendering pipeline (effect assignment, segment creation, brightness change) are posted to a separate queue consumed by the render task. This avoids the render task needing to lock shared segment data.
+
+```
+Network Task ──enqueue──► [Render State Queue] ──drain──► Render Task
+Module Task  ──enqueue──►                                    │
+                                                             └─ apply changes to
+                                                                segments/effects
+```
+
+- **Queue depth**: 8 entries (configurable via `PICOLED_RENDER_QUEUE_DEPTH`).
+- **Payload**: A `RenderCommand` variant (enum tag + union of change types).
+
+```cpp
+#ifndef PICOLED_RENDER_QUEUE_DEPTH
+#define PICOLED_RENDER_QUEUE_DEPTH (8)
+#endif
+static constexpr uint32_t RenderQueueDepth = PICOLED_RENDER_QUEUE_DEPTH;
+```
+
+### Mutexes
+
+Mutexes guard shared resources that cannot be communicated purely through queues:
+
+| Mutex              | Protects                                     | Held by                  |
+|--------------------|----------------------------------------------|--------------------------|
+| **Config Mutex**   | `ConfigurationManager` read/write operations | Module Task, Network Task |
+| **Bus Mutex**      | `BusManager` reconfiguration (add/remove bus)| Render Task, Module Task  |
+
+Use the RAII `MutexGuard` from `util/FreeRTOS.h` — never call `xSemaphoreTake` / `xSemaphoreGive` directly:
+
+```cpp
+{
+    MutexGuard lock(kernel.configMutex());
+    auto cfg = kernel.config().read("device");
+    // ... safe to read/write config
+}   // mutex released automatically
+```
+
+**Rule:** Hold mutexes for the shortest possible duration. Never hold a mutex while calling `vTaskDelay()`, blocking on a queue, or performing I/O.
+
+### Direct Broadcast (Same-Task)
+
+`ModuleManager::broadcast(event)` dispatches synchronously to all module `onEvent()` handlers within the calling task. No queue involved — the caller blocks until all handlers return. Use this only when you know the event producer and consumers are on the same task.
+
+---
+
+## Thread Safety Rules
+
+### Ownership Model
+
+Each task has exclusive ownership of specific data structures. Other tasks interact only through queues or mutex-guarded accessors.
+
+| Data                         | Owner Task   | Other Tasks Access Via        |
+|------------------------------|--------------|-------------------------------|
+| Segment pixel buffers        | Render       | Render State Queue            |
+| EffectInstance state          | Render       | Render State Queue            |
+| BusManager pixel output      | Render       | Bus Mutex (reconfigure only)  |
+| HTTP server state            | Network      | — (internal only)             |
+| WebSocket connections        | Network      | — (internal only)             |
+| Module runtime state         | Module Loop  | Event Queue / module methods  |
+| ConfigurationManager storage | Shared       | Config Mutex                  |
+
+### Guidelines
+
+1. **Never read or write segment/effect data from the Network or Module tasks.** Post a `RenderCommand` to the render state queue instead.
+2. **Never call `BusManager::show()` from outside the Render task.** The render task is the sole caller.
+3. **Route handlers (Network task) that change LED state** must post events or enqueue render commands — not modify data directly.
+4. **Module `loop()` runs on the Module Loop task.** If a module needs to change rendering state, use `kernel.renderPipeline().enqueueCommand(...)`.
+5. **ISR handlers** must use the `FromISR` queue variants (`postFromISR`, `xQueueSendFromISR`). Never take a mutex from an ISR.
+6. **Avoid priority inversion.** The Render task (priority 5) should never block on a mutex held by the Module Loop task (priority 1). If both tasks need a resource, prefer queue-based communication.
+
+---
+
+## Stack Sizing
+
+Stack sizes are tuned for typical workloads. Use `uxTaskGetStackHighWaterMark()` to monitor actual usage and adjust.
+
+| Task         | Default Stack | Rationale                                                                    |
+|--------------|---------------|------------------------------------------------------------------------------|
+| Render       | 4096 bytes    | Effect rendering with moderate locals; pixel buffers are heap-allocated       |
+| Network      | 8192 bytes    | HTTP parsing, JSON serialization, TLS (if enabled) all need deep stacks      |
+| Module Loop  | 4096 bytes    | Module `loop()` calls are typically lightweight; heavy work should use heap   |
+
+### Monitoring
+
+Add periodic stack watermark logging in development builds:
+
+```cpp
+#ifdef PICOLED_DEBUG_STACK
+void logStackWatermarks(const Kernel &kernel)
+{
+    Serial.printf("[stack] render:  %u words free\n",
+        uxTaskGetStackHighWaterMark(kernel.renderTaskHandle_));
+    Serial.printf("[stack] network: %u words free\n",
+        uxTaskGetStackHighWaterMark(kernel.networkTaskHandle_));
+    Serial.printf("[stack] modules: %u words free\n",
+        uxTaskGetStackHighWaterMark(kernel.moduleTaskHandle_));
+    Serial.printf("[heap]  free: %u bytes\n",
+        xPortGetFreeHeapSize());
+}
+#endif
+```
+
+---
+
+## FreeRTOS Configuration
+
+The project's FreeRTOS configuration is set via build flags in `pio/common.ini`:
+
+| Flag                         | Value   | Purpose                                                     |
+|------------------------------|---------|-------------------------------------------------------------|
+| `-DUSE_FREERTOS`             | —       | Enable FreeRTOS in the Earlephilhower Arduino core          |
+| `-DFREE_RTOS`                | —       | Alternate define checked by some libraries                  |
+| `-DconfigUSE_PREEMPTION=1`   | 1       | Preemptive scheduling — higher-priority tasks preempt lower |
+| `-DconfigMAX_PRIORITIES=8`   | 8       | Priority levels 0–7 available                               |
+| `-DconfigMINIMAL_STACK_SIZE` | 256     | Minimum stack in **words** (1024 bytes on 32-bit ARM)       |
+| `-DconfigTOTAL_HEAP_SIZE`    | 196608  | 192KB FreeRTOS heap (from 520KB RP2350 SRAM)                |
+| `-DCYW43_ARCH_FREERTOS`      | —       | WiFi driver uses FreeRTOS for background processing         |
+
+### Priority Allocation
+
+```
+Priority 7 ─── (reserved / system)
+Priority 6 ─── (reserved)
+Priority 5 ─── Render Task
+Priority 4 ─── (available for future high-priority work)
+Priority 3 ─── Network Task
+Priority 2 ─── (available for future medium-priority work)
+Priority 1 ─── Module Loop Task
+Priority 0 ─── FreeRTOS Idle Task (system)
+```
+
+Priorities 2, 4, 6, and 7 are intentionally left open for future tasks (e.g., an audio sampling task at priority 4, or a dedicated filesystem I/O task at priority 2).
+
+---
+
+## Phased Rollout
+
+Per the [roadmap](08-roadmap.md), FreeRTOS tasks are introduced incrementally:
+
+| Phase   | Tasks                   | Notes                                                        |
+|---------|-------------------------|--------------------------------------------------------------|
+| Phase 1 | Render + Combined       | A single "main" task handles both networking and module loops. `Module::loop()` and `httpServer.handleClient()` run sequentially on Core 0. Render task runs on Core 1. |
+| Phase 2 | Render + Combined       | Same two-task model. Render pipeline formalized with frame timing. |
+| Phase 3 | Render + Network + Module | Split Core 0 into separate Network and Module Loop tasks when the module ecosystem is large enough to benefit from the separation. |
+| Phase 4 | (no change)             | Profile and tune stack sizes, priorities. Add optional audio task if needed. |
+
+### Phase 1 Combined Task
+
+During Phase 1, a single task on Core 0 handles everything except rendering:
+
+```cpp
+void combinedTaskFn(void *param)
+{
+    auto *kernel = static_cast<Kernel *>(param);
+
+    for (;;)
+    {
+        // Network I/O
+        kernel->http().handleClient();
+
+        // Module lifecycle
+        kernel->modules().drainEventQueue(*kernel);
+        kernel->modules().loop(*kernel);
+
+        vTaskDelay(pdMS_TO_TICKS(1));
+    }
+}
+```
+
+This simplifies early development while preserving the task-isolation architecture. Splitting into two tasks later requires no changes to module or HTTP handler code — only the task creation in `main.cpp`.
+
+---
+
+## RAII Wrappers
+
+PicoLED provides RAII wrappers in `src/util/FreeRTOS.h` to prevent resource leaks and simplify FreeRTOS usage:
+
+| Wrapper        | Wraps                         | Purpose                                            |
+|----------------|-------------------------------|-----------------------------------------------------|
+| `Mutex`        | `SemaphoreHandle_t` (mutex)   | Owning wrapper with move support, `lock()`/`unlock()` |
+| `MutexGuard`   | `Mutex&` or raw handle        | Scoped RAII lock — releases on destruction           |
+| `Queue<T>`     | `QueueHandle_t`               | Typed queue with `send()`, `receive()`, `peek()`     |
+
+**Always use `MutexGuard` instead of manual `lock()`/`unlock()`.** This guarantees the mutex is released even if the guarded scope exits via early return.
+
+```cpp
+// Correct
+{
+    MutexGuard lock(configMutex_);
+    auto cfg = config_.read("device");
+    if (!cfg) return;       // mutex released automatically
+    // ... use cfg
+}   // mutex released automatically
+
+// WRONG — do not do this
+configMutex_.lock();
+auto cfg = config_.read("device");
+if (!cfg) return;           // LEAKED — mutex never unlocked
+configMutex_.unlock();
+```
+
+---
+
+## Summary Table
+
+| Task         | Core | Priority | Stack  | Entry Function       | Primary Responsibility           |
+|--------------|------|----------|--------|----------------------|----------------------------------|
+| Render       | 1    | 5        | 4096 B | `renderTaskFn()`     | Effect rendering, bus output     |
+| Network      | 0    | 3        | 8192 B | `networkTaskFn()`    | HTTP, WebSocket, MQTT, mDNS     |
+| Module Loop  | 0    | 1        | 4096 B | `moduleLoopTaskFn()` | Module `loop()`, event delivery  |
+
+Communication channels:
+- **Event Queue** — cross-task `ModuleEvent` delivery (any → Module Loop)
+- **Render State Queue** — rendering changes (any → Render)
+- **Config Mutex** — guarded `ConfigurationManager` access
+- **Bus Mutex** — guarded bus reconfiguration
+- **`broadcast()`** — same-task synchronous event dispatch

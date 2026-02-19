@@ -53,6 +53,7 @@ pio/
 [platformio]
 default_envs = pico_w
 src_dir = src
+include_dir = include
 data_dir = data
 extra_configs =
     pio/common.ini
@@ -75,6 +76,8 @@ build_flags =
     -std=gnu++17
     -DARDUINO_ARCH_RP2040
     -DUSE_TINYUSB
+    -Isrc
+    -Iinclude
     -Wall
     -Wextra
     -Wno-unused-parameter
@@ -106,6 +109,12 @@ build_flags_freertos =
     -DconfigMINIMAL_STACK_SIZE=256
     -DconfigTOTAL_HEAP_SIZE=196608
 ```
+
+### Header Search Paths
+
+- Firmware-owned headers (`.h` / `.hpp`) may live under `src/**`.
+- The `include/` directory is reserved for imported/external headers and compatibility shims.
+- `pio/common.ini` sets `-Isrc` and `-Iinclude` so both locations are available to all environments.
 
 ### `pio/env_pico_w.ini`
 
@@ -185,7 +194,7 @@ framework =
 test_framework = unity
 
 build_flags =
-    -std=c++17
+    -std=c++23
     -DUNIT_TEST
     -DNATIVE_BUILD
 
