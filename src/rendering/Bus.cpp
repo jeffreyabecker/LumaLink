@@ -8,8 +8,7 @@ namespace PicoLED
 // ─── Construction ──────────────────────────────────────────────
 
 Bus::Bus(BusConfig config)
-    : config_(config)
-    , impl_(createImpl(config_))
+    : config_(std::move(config))
 {
 }
 
@@ -17,33 +16,21 @@ Bus::Bus(BusConfig config)
 
 void Bus::begin()
 {
-    if (impl_)
-    {
-        impl_->begin();
-    }
-}
-
-void Bus::show()
-{
-    if (impl_)
-    {
-        impl_->show();
-    }
+    pixels_.assign(config_.length, Color::black());
+    valid_ = true;
 }
 
 void Bus::cleanup()
 {
-    if (impl_)
-    {
-        impl_->cleanup();
-    }
+    pixels_.clear();
+    valid_ = false;
 }
 
 // ─── Pixel access ──────────────────────────────────────────────
 
-void Bus::setPixelColor(uint16_t index, Color color)
+void Bus::setPixel(uint16_t index, Color color)
 {
-    if (!impl_)
+    if (index >= config_.length)
     {
         return;
     }
@@ -54,36 +41,30 @@ void Bus::setPixelColor(uint16_t index, Color color)
         color = color.withBrightness(brightness_);
     }
 
-    impl_->setPixelColor(index, color);
+    const uint16_t physIndex = config_.reversed
+        ? static_cast<uint16_t>(config_.length - 1 - index)
+        : index;
+
+    pixels_[physIndex] = color;
 }
 
-Color Bus::getPixelColor(uint16_t index) const
+Color Bus::getPixel(uint16_t index) const
 {
-    if (!impl_)
+    if (index >= config_.length)
     {
         return Color::black();
     }
 
-    return impl_->getPixelColor(index);
-}
+    const uint16_t physIndex = config_.reversed
+        ? static_cast<uint16_t>(config_.length - 1 - index)
+        : index;
 
-// ─── Brightness ────────────────────────────────────────────────
-
-void Bus::setBrightness(uint8_t bri)
-{
-    brightness_ = bri;
-}
-
-// ─── Queries ───────────────────────────────────────────────────
-
-bool Bus::isValid() const
-{
-    return impl_ && impl_->isValid();
+    return pixels_[physIndex];
 }
 
 // ─── Factory ───────────────────────────────────────────────────
 
-std::unique_ptr<BusBase> Bus::createImpl(const BusConfig& config)
+std::unique_ptr<Bus> Bus::create(BusConfig config)
 {
     switch (config.type)
     {
@@ -92,12 +73,12 @@ std::unique_ptr<BusBase> Bus::createImpl(const BusConfig& config)
         case BusType::WS2811:
         case BusType::WS2813:
         case BusType::APA102:
-            return std::make_unique<BusDigital>(config);
+            return std::make_unique<BusDigital>(std::move(config));
 
         case BusType::PWM_RGB:
         case BusType::OnOff:
         case BusType::DDP_RGB:
-            // Not yet implemented — return nullptr so Bus reports !isValid().
+            // Not yet implemented — return nullptr.
             return nullptr;
     }
 

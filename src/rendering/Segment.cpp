@@ -62,7 +62,7 @@ void Segment::writePhysical(uint16_t segLocalIndex, Color color)
         {
             const uint16_t busIndex = static_cast<uint16_t>(
                 mapping.busLocalStart + (segLocalIndex - mapping.segmentLocalStart));
-            mapping.bus->setPixelColor(busIndex, color);
+            mapping.bus->setPixel(busIndex, color);
             return;
         }
     }
@@ -77,7 +77,7 @@ Color Segment::readPhysical(uint16_t segLocalIndex) const
         {
             const uint16_t busIndex = static_cast<uint16_t>(
                 mapping.busLocalStart + (segLocalIndex - mapping.segmentLocalStart));
-            return mapping.bus->getPixelColor(busIndex);
+            return mapping.bus->getPixel(busIndex);
         }
     }
 

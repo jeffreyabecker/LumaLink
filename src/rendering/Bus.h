@@ -3,61 +3,68 @@
 #include <Arduino.h>
 #include <memory>
 #include <stdint.h>
+#include <vector>
 
-#include "rendering/BusBase.h"
 #include "rendering/BusConfig.h"
 #include "rendering/Color.h"
 
 namespace PicoLED
 {
 
-/// Pixel-transform wrapper around a BusBase implementation.
-/// Owns both the BusConfig and the BusBase instance.
-/// RenderingController creates and owns Bus instances.
+/// Base class for all LED bus types.
 ///
-/// Bus intercepts pixel writes to apply per-bus transforms
-/// (currently brightness scaling) before forwarding to the
-/// underlying hardware bus.  Additional transforms (gamma,
-/// white balance, power capping) can be added here without
-/// touching BusBase subclasses.
+/// Bus owns a BusConfig, an in-memory pixel buffer, and brightness
+/// state.  Pixel reads/writes go through the buffer.  The virtual
+/// show() method flushes the buffer to the physical hardware.
+///
+/// Subclasses (BusDigital, etc.) implement begin(), show(), and
+/// cleanup() for a specific protocol.
+///
+/// RenderingController creates Bus instances via the static factory
+/// Bus::create() and owns them through std::unique_ptr<Bus>.
 class Bus
 {
 public:
-    /// Constructs the appropriate BusBase implementation internally
-    /// via type dispatch.  config_ is initialised before impl_ is
-    /// created, so the reference passed to BusBase is always stable.
     explicit Bus(BusConfig config);
+    virtual ~Bus() = default;
 
-    // Non-copyable: BusBase holds a reference to config_.
+    // Non-copyable, non-movable (owned via unique_ptr).
     Bus(const Bus&) = delete;
     Bus& operator=(const Bus&) = delete;
-
-    // Movable only via pointer (std::unique_ptr<Bus>).
     Bus(Bus&&) = delete;
     Bus& operator=(Bus&&) = delete;
 
-    /// Initialise the underlying hardware bus.
-    void begin();
+    // ─── Lifecycle ─────────────────────────────────────
 
-    /// Flush pixel data to the physical bus.
-    void show();
+    /// Initialise the hardware bus and allocate the pixel buffer.
+    /// Subclasses must call Bus::begin() to size the buffer.
+    virtual void begin();
+
+    /// Flush the pixel buffer to the physical bus.
+    virtual void show() = 0;
 
     /// Release hardware resources.
-    void cleanup();
+    virtual void cleanup();
 
-    /// Write a pixel color through the transformation pipeline.
-    /// Applies brightness scaling before forwarding to impl_.
-    void setPixelColor(uint16_t index, Color color);
+    // ─── Pixel access (buffer) ─────────────────────────
 
-    /// Read back a raw pixel color from the underlying bus.
-    [[nodiscard]] Color getPixelColor(uint16_t index) const;
+    /// Write a pixel color into the buffer.
+    /// Applies per-bus brightness scaling and reversed-index mapping.
+    void setPixel(uint16_t index, Color color);
+
+    /// Read a pixel color from the buffer.
+    [[nodiscard]] Color getPixel(uint16_t index) const;
+
+    // ─── Brightness ────────────────────────────────────
 
     /// Per-bus brightness scalar applied to all pixel writes (0–255).
-    void setBrightness(uint8_t bri);
+    void setBrightness(uint8_t bri) { brightness_ = bri; }
     [[nodiscard]] uint8_t brightness() const { return brightness_; }
 
+    // ─── Queries ───────────────────────────────────────
+
     /// True after a successful begin().
-    [[nodiscard]] bool isValid() const;
+    [[nodiscard]] bool isValid() const { return valid_; }
 
     /// True if the bus type carries RGB channels.
     [[nodiscard]] bool hasRgb() const { return busHasRgb(config_.type); }
@@ -71,15 +78,20 @@ public:
     /// The config used to create this bus.
     [[nodiscard]] const BusConfig& config() const { return config_; }
 
-    /// Direct access to the underlying BusBase (diagnostics / testing only).
-    [[nodiscard]] BusBase* impl() const { return impl_.get(); }
+    /// Direct access to the pixel buffer.
+    [[nodiscard]] const std::vector<Color>& pixels() const { return pixels_; }
+
+    // ─── Factory ───────────────────────────────────────
+
+    /// Create the appropriate Bus subclass for the given config.
+    [[nodiscard]] static std::unique_ptr<Bus> create(BusConfig config);
+
+protected:
+    BusConfig config_;
+    std::vector<Color> pixels_;
+    bool valid_ = false;
 
 private:
-    /// Factory: create the right BusBase subclass for config_.type.
-    [[nodiscard]] static std::unique_ptr<BusBase> createImpl(const BusConfig& config);
-
-    BusConfig config_;
-    std::unique_ptr<BusBase> impl_;
     uint8_t brightness_ = 255;
 };
 

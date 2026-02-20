@@ -7,7 +7,7 @@
 
 namespace PicoLED
 {
-
+    
     /// Hardware bus type identifier.
     enum class BusType : uint8_t
     {
@@ -37,18 +37,21 @@ namespace PicoLED
 
         // ─── Hardware ──────────────────────────────────────────
         BusType type = BusType::WS2812;
-        uint8_t pin = 16;
+        uint8_t pins[5] = {16, 255, 255, 255, 255}; // Up to 5 output pins (e.g. PWM_RGBCCT). 255 = unused.
         uint16_t length = 60;
         ColorOrder colorOrder = ColorOrder::GRB;
         uint16_t frequencyKHz = 800; // Relevant for SPI-based chips
         bool reversed = false;
+
+        // ─── Power ─────────────────────────────────────────────
+        uint32_t milliAmpsPerPixel = 0; // milliwatts consumed per pixel at all cha
 
         bool operator==(const BusConfig &) const = default;
         bool operator!=(const BusConfig &) const = default;
     };
 
     /// True if the bus type uses addressable (digital) LEDs.
-    [[nodiscard]] constexpr bool isDigitalBus(BusType type)
+    [[nodiscard]] constexpr bool isAddressableBus(BusType type)
     {
         switch (type)
         {

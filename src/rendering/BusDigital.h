@@ -1,29 +1,28 @@
 #pragma once
 
-#include "rendering/BusBase.h"
+#include "rendering/Bus.h"
 
 namespace PicoLED
 {
 
 /// Digital addressable LED bus backed by NeoPixelBus.
 /// Uses RP2040 PIO state machines for precise timing.
-class BusDigital : public BusBase
+///
+/// The pixel buffer lives in the base Bus class.  BusDigital
+/// owns the NeoPixelBus driver and flushes the buffer to
+/// hardware in show().
+class BusDigital : public Bus
 {
 public:
-    /// @param config  Reference to the BusConfig owned by the wrapping Bus.
-    explicit BusDigital(const BusConfig& config);
+    explicit BusDigital(BusConfig config);
     ~BusDigital() override;
 
     void begin() override;
     void show() override;
-    void setPixelColor(uint16_t index, Color color) override;
-    [[nodiscard]] Color getPixelColor(uint16_t index) const override;
     void cleanup() override;
 
 private:
     /// Type-erased NeoPixelBus instance allocated in begin().
-    /// The concrete template type depends on config_.type and config_.colorOrder.
-    /// Deleted via typed dispatch in cleanup() / destructor.
     void* busPtr_ = nullptr;
 };
 

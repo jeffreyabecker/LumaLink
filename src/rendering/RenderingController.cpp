@@ -34,8 +34,11 @@ void RenderingController::configureBuses(std::span<const BusConfig> configs)
         }
         else
         {
-            auto bus = std::make_unique<Bus>(cfg);
-            bus->begin();
+            auto bus = Bus::create(cfg);
+            if (bus)
+            {
+                bus->begin();
+            }
             newBuses.push_back(std::move(bus));
         }
     }
