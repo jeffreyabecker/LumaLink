@@ -8,8 +8,8 @@ namespace PicoLED
 // ─── Construction ──────────────────────────────────────────────
 
 Segment::Segment(const SegmentConfig& config, std::vector<BusMapping> resolvedMappings)
-    : config_(config)
-    , resolvedMappings_(std::move(resolvedMappings))
+    : resolvedMappings_(std::move(resolvedMappings))
+    , config_(config)
 {
     physicalLength_ = 0;
     for (const auto& m : resolvedMappings_)

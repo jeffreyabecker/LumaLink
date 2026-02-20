@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <string_view>
 #include <utility>
 #include <variant>
@@ -23,6 +24,27 @@ namespace PicoLED
         LOGGER,     // Internal-only bus type for logging pixel data to Serial
     };
 
+    [[nodiscard]] constexpr bool busHasRgb(BusType type)
+    {
+        switch (type)
+        {
+        case BusType::Addressable:
+        case BusType::PWM:
+        case BusType::DDP:
+            return true;
+
+        case BusType::OnOff:
+        case BusType::LOGGER:
+        default:
+            return false;
+        }
+    }
+
+    [[nodiscard]] constexpr uint8_t busWhiteChannels([[maybe_unused]] BusType type)
+    {
+        return 0;
+    }
+
     // ─── Parameter value type aliases ──────────────────────────────────────────
     // Extend ParamValue and these aliases when new parameter types are needed.
 
@@ -34,14 +56,14 @@ namespace PicoLED
     using ParamUInt32 = uint32_t;
     using ParamFloat = float;
     using ParamString = String;            ///< Arduino String — owns its storage; safe to copy into BusConfig.
-    using ParamPinNumber = uint8_t;        ///< GPIO pin number (0-29 on RP2040).
-    using ParamPins_2 = ParamPinNumber[2]; ///< Two GPIO pin numbers for dual-pin buses (e.g. APA102).
-    using ParamPins_3 = ParamPinNumber[3]; ///< Three GPIO pin numbers for triple-pin buses (eg: PWM_RGB).
-    using ParamPins_4 = ParamPinNumber[4]; ///< Four GPIO pin numbers for quad-pin buses (eg: PWM_RGBW).
-    using ParamPins_5 = ParamPinNumber[5]; ///< Five GPIO pin numbers for quint-pin buses (eg: PWM_RGBCCT).
+    using ParamPinNumber = uint8_t;                     ///< GPIO pin number (0-29 on RP2040).
+    using ParamPins_2 = std::array<ParamPinNumber, 2>; ///< Two GPIO pin numbers for dual-pin buses (e.g. APA102).
+    using ParamPins_3 = std::array<ParamPinNumber, 3>; ///< Three GPIO pin numbers for triple-pin buses (eg: PWM_RGB).
+    using ParamPins_4 = std::array<ParamPinNumber, 4>; ///< Four GPIO pin numbers for quad-pin buses (eg: PWM_RGBW).
+    using ParamPins_5 = std::array<ParamPinNumber, 5>; ///< Five GPIO pin numbers for quint-pin buses (eg: PWM_RGBCCT).
 
     /// A single parameter value — exactly one of the supported primitive types.
-    using ParamValue = std::variant<ParamBool, ParamUInt8, ParamInt16, ParamUInt16, ParamInt32, ParamUInt32, ParamFloat, ParamString, ParamPinNumber, ParamPins_2, ParamPins_3, ParamPins_4, ParamPins_5>;
+    using ParamValue = std::variant<ParamBool, ParamUInt8, ParamInt16, ParamUInt16, ParamInt32, ParamUInt32, ParamFloat, ParamString, ParamPins_2, ParamPins_3, ParamPins_4, ParamPins_5>;
 
     /// A key/value parameter entry.
     /// The key is std::string_view over a constexpr const char* literal (use BusParam::* constants).

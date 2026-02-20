@@ -1,6 +1,6 @@
 #include "rendering/Bus.h"
 
-#include "rendering/BusDigital.h"
+#include "Ws2812xBus.h"
 
 namespace PicoLED
 {
@@ -71,16 +71,13 @@ namespace PicoLED
     {
         switch (config.type)
         {
-        case BusType::WS2812:
-        case BusType::SK6812:
-        case BusType::WS2811:
-        case BusType::WS2813:
-        case BusType::APA102:
-            return std::make_unique<BusDigital>(std::move(config), std::move(transform));
+        case BusType::Addressable:
+            return std::make_unique<Ws2812xBus>(std::move(config), std::move(transform));
 
-        case BusType::PWM_RGB:
         case BusType::OnOff:
-        case BusType::DDP_RGB:
+        case BusType::PWM:
+        case BusType::DDP:
+        case BusType::LOGGER:
             // Not yet implemented — return nullptr.
             return nullptr;
         }

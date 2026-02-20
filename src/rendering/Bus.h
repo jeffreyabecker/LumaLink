@@ -21,7 +21,7 @@ namespace PicoLED
     /// color transform.  Pixel reads/writes go through the buffer.  The
     /// virtual show() method flushes the buffer to the physical hardware.
     ///
-    /// Subclasses (BusDigital, etc.) implement begin(), show(), and
+    /// Subclasses (Ws2812xBus, etc.) implement begin(), show(), and
     /// cleanup() for a specific protocol.
     ///
     /// RenderingController creates Bus instances via the static factory
