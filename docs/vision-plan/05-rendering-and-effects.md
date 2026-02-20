@@ -53,7 +53,9 @@ Compatibility note: API examples that use `std::span` assume the project C++23 c
 
 ## Bus Layer
 
-### Bus Abstract Base
+### BusBase
+
+Pure-virtual base for hardware bus implementations. Concrete subclasses (`BusDigital`, etc.) handle the physical protocol. `BusBase` carries no brightness state — that concern lives in the `Bus` wrapper.
 
 ```cpp
 namespace PicoLED
@@ -85,16 +87,18 @@ struct BusConfig
     bool operator!=(const BusConfig&) const = default;
 };
 
-class Bus
+class BusBase
 {
 public:
-    virtual ~Bus() = default;
+    /// @param config  Reference to the BusConfig owned by the wrapping Bus.
+    ///                The reference must remain valid for the lifetime of this object.
+    explicit BusBase(const BusConfig& config) : config_(config) {}
+    virtual ~BusBase() = default;
 
     virtual void begin() = 0;
     virtual void show() = 0;
     virtual void setPixelColor(uint16_t index, Color color) = 0;
     [[nodiscard]] virtual Color getPixelColor(uint16_t index) const = 0;
-    virtual void setBrightness(uint8_t bri) = 0;
     virtual void cleanup() = 0;
 
     [[nodiscard]] bool isValid() const { return valid_; }
@@ -102,13 +106,8 @@ public:
     [[nodiscard]] bool hasWhite() const;
     [[nodiscard]] bool hasCct() const;
 
-    /// The config this bus was created from.
-    /// Use config().start, config().length, config().type, etc.
-    [[nodiscard]] const BusConfig& config() const { return config_; }
-
 protected:
-    BusConfig config_;
-    uint8_t brightness_ = 255;
+    const BusConfig& config_;   // owned by the enclosing Bus
     bool valid_ = false;
 };
 
@@ -120,9 +119,10 @@ protected:
 Wraps NeoPixelBus for addressable LED strips. Uses RP2040's PIO state machines for precise timing:
 
 ```cpp
-class BusDigital : public Bus
+class BusDigital : public BusBase
 {
 public:
+    /// @param config  Reference to the BusConfig owned by the wrapping Bus.
     explicit BusDigital(const BusConfig& config);
 
     /// Destructor deletes the type-erased busPtr_ via a typed cast,
@@ -133,7 +133,6 @@ public:
     void show() override;
     void setPixelColor(uint16_t index, Color color) override;
     Color getPixelColor(uint16_t index) const override;
-    void setBrightness(uint8_t bri) override;
     void cleanup() override;
 
 private:
@@ -145,15 +144,69 @@ private:
 };
 ```
 
+### Bus
+
+`Bus` wraps an owned `BusBase` implementation and is the type exposed to the rest of the system. It intercepts pixel writes to apply transformations — currently brightness scaling — before forwarding to the underlying hardware bus. Additional per-bus transforms (gamma correction, white balance, power capping) can be added here without touching `BusBase` subclasses.
+
+```cpp
+/// Pixel-transform wrapper around a BusBase implementation.
+/// Owns both the BusConfig and the BusBase instance.
+/// RenderingController creates and owns Bus instances.
+class Bus
+{
+public:
+    /// Takes ownership of the config and constructs the BusBase implementation
+    /// internally via a type-dispatch factory. config_ is initialised before
+    /// impl_ is created, so the reference passed to BusBase is always stable.
+    explicit Bus(BusConfig config);
+
+    // Non-copyable: BusBase holds a reference to config_.
+    Bus(const Bus&) = delete;
+    Bus& operator=(const Bus&) = delete;
+
+    void begin();
+    void show();
+    void cleanup();
+
+    /// Write a pixel color through the transformation pipeline.
+    /// Applies brightness scaling before forwarding to impl_.
+    void setPixelColor(uint16_t index, Color color);
+
+    /// Read back a raw pixel color from the underlying bus.
+    [[nodiscard]] Color getPixelColor(uint16_t index) const;
+
+    /// Per-bus brightness scalar applied to all pixel writes (0–255).
+    void setBrightness(uint8_t bri);
+    [[nodiscard]] uint8_t brightness() const { return brightness_; }
+
+    [[nodiscard]] bool isValid() const;
+
+    /// The config that was used to create this bus.
+    [[nodiscard]] const BusConfig& config() const { return config_; }
+
+    /// Direct access to the underlying BusBase (diagnostics / testing only).
+    [[nodiscard]] BusBase* impl() const { return impl_.get(); }
+
+private:
+    BusConfig config_;               // owned here; referenced by impl_
+    std::unique_ptr<BusBase> impl_;
+    uint8_t brightness_ = 255;
+};
+```
+
 ### RenderingController
 
-`RenderingController` owns the live `Bus` instances and drives the render output. It is not a `*Manager` — it does not own configuration state; it receives `BusConfig` values from the configuration layer and manages the hardware lifetime that results.
+`RenderingController` is the central runtime state owner. It holds the live `Bus` instances **and** the `Segment` list, making it the single authoritative source for what hardware exists and what is being rendered onto it. It is not a `*Manager` — it does not own configuration state; it receives `BusConfig` values from the configuration layer and manages the hardware lifetime that results.
 
 ```cpp
 class RenderingController
 {
 public:
     explicit RenderingController();
+
+    // ═══════════════════════════════════════════════════
+    //  Bus management
+    // ═══════════════════════════════════════════════════
 
     /// Reconcile running buses against a new config list.
     /// Buses whose BusConfig is unchanged are kept as-is.
@@ -165,13 +218,33 @@ public:
     /// Push pixel data to all buses.
     void show();
 
-
     /// Access a specific bus. Returns nullptr if index is out of range.
-    [[nodiscard]] std::shared_ptr<Bus> getBus(uint8_t index) const;
+    [[nodiscard]] Bus* getBus(uint8_t index) const;
     [[nodiscard]] uint8_t busCount() const;
 
+    // ═══════════════════════════════════════════════════
+    //  Segment management
+    // ═══════════════════════════════════════════════════
+
+    /// Access all segments. The render task is the sole writer during
+    /// normal operation; other tasks must hold segmentMutex_ to modify.
+    [[nodiscard]] std::vector<Segment>& segments();
+    [[nodiscard]] const std::vector<Segment>& segments() const;
+
+    /// Append a segment. Returns the index of the new segment.
+    uint8_t addSegment(Segment seg);
+
+    /// Remove a segment by index. Segments at higher indices shift down.
+    void removeSegment(uint8_t index);
+
+    /// Mutex guarding structural changes to segments_ (add/remove).
+    /// The render task holds this only when mutating the vector, not
+    /// during per-frame rendering.
+    SemaphoreHandle_t segmentMutex_;
+
 private:
-    std::vector<std::shared_ptr<Bus>> buses_;
+    std::vector<std::unique_ptr<Bus>> buses_;
+    std::vector<Segment> segments_;
 };
 ```
 
@@ -179,7 +252,7 @@ private:
 
 ## Segment Model
 
-A `Segment` is a **pixel surface** mapped onto the global LED index space managed by `RenderingController`. Segments may span one bus or multiple buses, as long as the absolute pixel range `[start, stop)` is valid.
+A `Segment` is a **pixel surface** mapped onto the global LED index space. Segments are owned by `RenderingController` and may span one bus or multiple buses, as long as the absolute pixel range `[start, stop)` is valid.
 
 Each segment always owns:
 - a palette value used for color sampling,
@@ -726,15 +799,11 @@ Stored in `/palettes.json` on LittleFS. Users can create custom gradients via th
 class RenderPipeline
 {
 public:
-    RenderPipeline(RenderingController& buses, EffectManager& effects,
+    RenderPipeline(RenderingController& controller, EffectManager& effects,
                    PaletteManager& palettes, ModuleManager& modules);
 
     /// The main render loop — called continuously from the render FreeRTOS task.
     void run(Kernel& kernel);
-
-    /// Access segments.
-    [[nodiscard]] std::vector<Segment>& segments();
-    [[nodiscard]] const std::vector<Segment>& segments() const;
 
     /// Set target framerate.
     void setTargetFps(uint16_t fps);
@@ -750,12 +819,11 @@ private:
     void renderFrame(Kernel& kernel);
     void applyPowerLimit();
 
-    RenderingController& buses_;
+    RenderingController& controller_;   // owns buses and segments
     EffectManager& effects_;
     PaletteManager& palettes_;
     ModuleManager& modules_;
 
-    std::vector<Segment> segments_;
     uint8_t brightness_ = 255;
     uint16_t targetFps_ = 60;
     uint32_t lastFrameTime_ = 0;
@@ -768,8 +836,6 @@ private:
         uint32_t call = 0;       // frame counter for this instance
     };
     std::unordered_map<EffectInstance*, InstanceTiming> instanceTimings_;
-
-    SemaphoreHandle_t segmentMutex_;
 };
 ```
 
@@ -778,8 +844,8 @@ private:
 ```
 renderFrame(kernel):
   1. now = millis()
-  2. For each segment where seg.on:
-             inst = seg.effectInstance.get()
+  2. For each segment in controller_.segments() where seg.on:
+       inst = seg.effectInstance.get()
        timing = instanceTimings_[inst]
        if now < timing.nextTime: continue
        if inst->frozen: continue
@@ -789,7 +855,7 @@ renderFrame(kernel):
              d. timing.call++
   3. Call module overlay hooks: modules.onOverlayDraw(kernel)
   4. applyPowerLimit() — scale brightness to stay under max power
-  5. buses_.show() — push all data to hardware
+  5. controller_.show() — push all data to hardware
   6. Update FPS counter
 ```
 
@@ -849,6 +915,6 @@ struct Color
 | **Palettes** | `CRGBPalette16` (fixed 16 entries) | `Palette` with variable-size `GradientStop` vector |
 | **Palette storage** | Mixed into `Segment` statics + `palettes.h` | Standalone `PaletteManager` service |
 | **Power limiting** | Inline in `show()` | Explicit `applyPowerLimit()` step |
-| **Bus abstraction** | `Bus` → `PolyBus` type-erased dispatch by int | `Bus` virtual hierarchy with NeoPixelBus PIO methods |
+| **Bus abstraction** | `Bus` → `PolyBus` type-erased dispatch by int | `Bus` wrapper over `BusBase` hierarchy; brightness and transforms in wrapper |
 | **Segment role** | Mixed pixel surface + effect state + params | Pure pixel surface — geometry and visual config only |
 | **2D support** | Baked into Segment with coordinate transforms | Deferred to `Segment2D` subclass |
