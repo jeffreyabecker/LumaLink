@@ -1,14 +1,14 @@
 #include "rendering/BusDigital.h"
 
 #include <Arduino.h>
-#include <NeoPixelBusLg.h>
+#include "AddressableBuses.h"
 
 namespace PicoLED
 {
 
     // ─── Type aliases for the PIO-based NeoPixelBus variants ───────
-    using NeoPixelBusRgb = NeoPixelBusLg<NeoGrbFeature, NeoWs2812xMethod, NeoGammaTableMethod>;
-    using NeoPixelBusRgbw = NeoPixelBusLg<NeoGrbwFeature, NeoWs2812xMethod, NeoGammaTableMethod>;
+    using NeoPixelBusRgb = NeoPixelBus<NeoGrbFeature, NeoWs2812xMethod>;
+    using NeoPixelBusRgbw = NeoPixelBus<NeoGrbwFeature, NeoWs2812xMethod>;
 
     // ─── Construction / destruction ────────────────────────────────
 

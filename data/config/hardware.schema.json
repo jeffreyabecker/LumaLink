@@ -1,0 +1,530 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://picoled.local/schemas/bus.schema.json",
+    "title": "PicoLED Bus Configuration",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+        "buses"
+    ],
+    "properties": {
+        "buses": {
+            "type": "array",
+            "maxItems": 12,
+            "items": {
+                "$ref": "#/$defs/bus"
+            }
+        }
+    },
+    "$defs": {
+        "busType": {
+            "type": "string",
+            "enum": [
+                "Ws2812x",
+                "Tm1814",
+                "Tm1829",
+                "Ucs8903",
+                "Ucs8904",
+                "DotStar",
+                "Lpd8806",
+                "Lpd6803",
+                "Ws2801",
+                "P9813"
+            ]
+        },
+        "autoWhiteLevel": {
+            "type": "string",
+            "default": "none",
+            "oneOf": [
+                {
+                    "const": "none",
+                    "description": "No automatic white calculation. Manual white channel slider only."
+                },
+                {
+                    "const": "brighter",
+                    "description": "Adds as much white as the darkest RGB channel (brightens output)."
+                },
+                {
+                    "const": "accurate",
+                    "description": "Adds as much white as the darkest RGB channel, then subtracts it from each RGB channel (preserves color accuracy)."
+                },
+                {
+                    "const": "max",
+                    "description": "Sets white to the brightest RGB channel (good for white-only LEDs without RGB)."
+                }
+            ]
+        },
+        "gammaMethod": {
+            "type": "string",
+            "enum": [
+                "none",
+                "table"
+            ],
+            "default": "none"
+        },
+        "rgbOrders": {
+            "type": "string",
+            "description": "Valid RGB orders for RGB-only chips and bus types that reference rgbOrders: GRB, RGB, BRG, RBG, BGR, GBR.",
+            "enum": [
+                "GRB",
+                "RGB",
+                "BRG",
+                "RBG",
+                "BGR",
+                "GBR"
+            ]
+        },
+        "rgbwOrders": {
+            "type": "string",
+            "description": "Valid RGBW orders for RGBW chips and bus types that reference rgbwOrders: GRBW, RGBW, BRGW, RBGW, BGRW, GBRW, WRGB.",
+            "enum": [
+                "GRBW",
+                "RGBW",
+                "BRGW",
+                "RBGW",
+                "BGRW",
+                "GBRW",
+                "WRGB"
+            ]
+        },
+        "ws2812xOrders": {
+            "type": "string",
+            "description": "Valid Ws2812x orders (RGB + RGBW): GRB, RGB, BRG, RBG, BGR, GBR, GRBW, RGBW, BRGW, RBGW, BGRW, GBRW, WRGB.",
+            "enum": [
+                "GRB",
+                "RGB",
+                "BRG",
+                "RBG",
+                "BGR",
+                "GBR",
+                "GRBW",
+                "RGBW",
+                "BRGW",
+                "RBGW",
+                "BGRW",
+                "GBRW",
+                "WRGB"
+            ]
+        },
+        "gpioPin": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+        },
+        "bus": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "key",
+                "type",
+                "length"
+            ],
+            "properties": {
+                "key": {
+                    "type": "string",
+                    "minLength": 1
+                },
+                "type": {
+                    "$ref": "#/$defs/busType"
+                },
+                "length": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 65535
+                },
+                "reversed": {
+                    "type": "boolean",
+                    "default": false
+                },
+                "invertedOutput": {
+                    "type": "boolean",
+                    "default": false
+                },
+                "invertGamma": {
+                    "type": "boolean",
+                    "default": false
+                },
+                "gammaMethod": {
+                    "$ref": "#/$defs/gammaMethod"
+                },
+                "autoWhiteLevel": {
+                    "$ref": "#/$defs/autoWhiteLevel"
+                },
+                "colorOrder": {
+                    "type": "string"
+                },
+                "pin": {
+                    "$ref": "#/$defs/gpioPin"
+                },
+                "pins": {
+                    "type": "array",
+                    "minItems": 2,
+                    "maxItems": 2,
+                    "items": {
+                        "$ref": "#/$defs/gpioPin"
+                    }
+                },
+                "pioUnit": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 2,
+                    "default": 0
+                },
+                "frequencyKHz": {
+                    "type": "integer",
+                    "minimum": 1
+                }
+            },
+            "allOf": [
+                {
+                    "if": {
+                        "properties": {
+                            "type": {
+                                "enum": [
+                                    "Ws2812x"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "type"
+                        ]
+                    },
+                    "then": {
+                        "required": [
+                            "pin"
+                        ],
+                        "not": {
+                            "required": [
+                                "pins"
+                            ]
+                        },
+                        "properties": {
+                            "colorOrder": {
+                                "$ref": "#/$defs/ws2812xOrders",
+                                "description": "Ws2812x valid orders: GRB, RGB, BRG, RBG, BGR, GBR, GRBW, RGBW, BRGW, RBGW, BGRW, GBRW, WRGB.",
+                                "default": "GRB"
+                            },
+                            "frequencyKHz": {
+                                "type": "integer",
+                                "enum": [
+                                    400,
+                                    800
+                                ],
+                                "default": 800
+                            }
+                        }
+                    }
+                },
+                {
+                    "if": {
+                        "properties": {
+                            "type": {
+                                "const": "Tm1814"
+                            }
+                        },
+                        "required": [
+                            "type"
+                        ]
+                    },
+                    "then": {
+                        "required": [
+                            "pin"
+                        ],
+                        "not": {
+                            "required": [
+                                "pins"
+                            ]
+                        },
+                        "properties": {
+                            "colorOrder": {
+                                "type": "string",
+                                "const": "WRGB",
+                                "description": "Tm1814 color order is fixed to WRGB.",
+                                "default": "WRGB"
+                            },
+                            "frequencyKHz": {
+                                "type": "integer",
+                                "enum": [
+                                    800
+                                ],
+                                "default": 800
+                            }
+                        }
+                    }
+                },
+                {
+                    "if": {
+                        "properties": {
+                            "type": {
+                                "const": "Tm1829"
+                            }
+                        },
+                        "required": [
+                            "type"
+                        ]
+                    },
+                    "then": {
+                        "required": [
+                            "pin"
+                        ],
+                        "not": {
+                            "required": [
+                                "pins"
+                            ]
+                        },
+                        "properties": {
+                            "colorOrder": {
+                                "type": "string",
+                                "const": "BRG",
+                                "description": "Tm1829 color order is fixed to BRG.",
+                                "default": "BRG"
+                            },
+                            "frequencyKHz": {
+                                "type": "integer",
+                                "enum": [
+                                    800
+                                ],
+                                "default": 800
+                            }
+                        }
+                    }
+                },
+                {
+                    "if": {
+                        "properties": {
+                            "type": {
+                                "const": "Ucs8903"
+                            }
+                        },
+                        "required": [
+                            "type"
+                        ]
+                    },
+                    "then": {
+                        "required": [
+                            "pin"
+                        ],
+                        "not": {
+                            "required": [
+                                "pins"
+                            ]
+                        },
+                        "properties": {
+                            "colorOrder": {
+                                "type": "string",
+                                "const": "RGB",
+                                "description": "Ucs8903 color order is fixed to RGB.",
+                                "default": "RGB"
+                            },
+                            "frequencyKHz": {
+                                "type": "integer",
+                                "enum": [
+                                    800
+                                ],
+                                "default": 800
+                            }
+                        }
+                    }
+                },
+                {
+                    "if": {
+                        "properties": {
+                            "type": {
+                                "const": "Ucs8904"
+                            }
+                        },
+                        "required": [
+                            "type"
+                        ]
+                    },
+                    "then": {
+                        "required": [
+                            "pin"
+                        ],
+                        "not": {
+                            "required": [
+                                "pins"
+                            ]
+                        },
+                        "properties": {
+                            "colorOrder": {
+                                "type": "string",
+                                "const": "RGBW",
+                                "description": "Ucs8904 color order is fixed to RGBW.",
+                                "default": "RGBW"
+                            },
+                            "frequencyKHz": {
+                                "type": "integer",
+                                "enum": [
+                                    800
+                                ],
+                                "default": 800
+                            }
+                        }
+                    }
+                },
+                {
+                    "if": {
+                        "properties": {
+                            "type": {
+                                "const": "DotStar"
+                            }
+                        },
+                        "required": [
+                            "type"
+                        ]
+                    },
+                    "then": {
+                        "required": [
+                            "pins",
+                            "frequencyKHz"
+                        ],
+                        "not": {
+                            "required": [
+                                "pin"
+                            ]
+                        },
+                        "properties": {
+                            "colorOrder": {
+                                "$ref": "#/$defs/rgbOrders",
+                                "description": "DotStar valid orders: GRB, RGB, BRG, RBG, BGR, GBR.",
+                                "default": "BGR"
+                            }
+                        }
+                    }
+                },
+                {
+                    "if": {
+                        "properties": {
+                            "type": {
+                                "const": "Lpd8806"
+                            }
+                        },
+                        "required": [
+                            "type"
+                        ]
+                    },
+                    "then": {
+                        "required": [
+                            "pins",
+                            "frequencyKHz"
+                        ],
+                        "not": {
+                            "required": [
+                                "pin"
+                            ]
+                        },
+                        "properties": {
+                            "colorOrder": {
+                                "type": "string",
+                                "description": "Lpd8806 valid orders: GRB, BRG.",
+                                "enum": [
+                                    "GRB",
+                                    "BRG"
+                                ],
+                                "default": "GRB"
+                            }
+                        }
+                    }
+                },
+                {
+                    "if": {
+                        "properties": {
+                            "type": {
+                                "const": "Lpd6803"
+                            }
+                        },
+                        "required": [
+                            "type"
+                        ]
+                    },
+                    "then": {
+                        "required": [
+                            "pins",
+                            "frequencyKHz"
+                        ],
+                        "not": {
+                            "required": [
+                                "pin"
+                            ]
+                        },
+                        "properties": {
+                            "colorOrder": {
+                                "type": "string",
+                                "description": "Lpd6803 valid orders: RGB, GRB, GBR, BRG.",
+                                "enum": [
+                                    "RGB",
+                                    "GRB",
+                                    "GBR",
+                                    "BRG"
+                                ],
+                                "default": "GRB"
+                            }
+                        }
+                    }
+                },
+                {
+                    "if": {
+                        "properties": {
+                            "type": {
+                                "const": "Ws2801"
+                            }
+                        },
+                        "required": [
+                            "type"
+                        ]
+                    },
+                    "then": {
+                        "required": [
+                            "pins",
+                            "frequencyKHz"
+                        ],
+                        "not": {
+                            "required": [
+                                "pin"
+                            ]
+                        },
+                        "properties": {
+                            "colorOrder": {
+                                "$ref": "#/$defs/rgbOrders",
+                                "description": "Ws2801 valid orders: GRB, RGB, BRG, RBG, BGR, GBR.",
+                                "default": "RBG"
+                            }
+                        }
+                    }
+                },
+                {
+                    "if": {
+                        "properties": {
+                            "type": {
+                                "const": "P9813"
+                            }
+                        },
+                        "required": [
+                            "type"
+                        ]
+                    },
+                    "then": {
+                        "required": [
+                            "pins",
+                            "frequencyKHz"
+                        ],
+                        "not": {
+                            "required": [
+                                "pin"
+                            ]
+                        },
+                        "properties": {
+                            "colorOrder": {
+                                "type": "string",
+                                "const": "BGR",
+                                "description": "P9813 color order is fixed to BGR.",
+                                "default": "BGR"
+                            }
+                        }
+                    }
+                }
+            ]
+        }
+    }
+}

@@ -16,20 +16,10 @@ namespace PicoLED
     /// Hardware bus type identifier.
     enum class BusType : uint8_t
     {
-        WS2812,
-        SK6812,
-        WS2811,
-        WS2813,
-        APA102,     // SPI-based (2-pin)
-        PWM_RGB,    // Analog output
-        PWM_RGBW,   // Analog output with separate white channel
-        PWM_RGBCCT, // Analog output with separate warm/cool white channels
-        PWM_WHITE,  // Analog output for single-channel white strips
-        PWM_CCT,
-        OnOff,      // Simple relay
-        DDP_RGB,    // Testing / network output
-        DDP_RGBW,   // Testing / network output with white channel
-        DDP_RGBCCT, // Testing / network output with warm/cool white channels
+        Addressable,
+        PWM,
+        OnOff,
+        DDP,
         LOGGER,     // Internal-only bus type for logging pixel data to Serial
     };
 
@@ -74,6 +64,7 @@ namespace PicoLED
         inline constexpr const char *MilliAmpsPerPixel = "milliAmpsPerPixel";
         inline constexpr const char *InvertGamma = "invertGamma";
         inline constexpr const char *GammaMethod = "gammaMethod";
+        inline constexpr const char *ColorOrder = "colorOrder";
     } // namespace BusParam
 
     /// Configuration for a single hardware LED bus.
@@ -94,8 +85,8 @@ namespace PicoLED
         String key;
 
         // ─── Hardware ──────────────────────────────────────────
-        BusType type = BusType::WS2812;
-        ColorOrder colorOrder = ColorOrder::GRB;
+        BusType type = BusType::Addressable;
+
 
         /// Type-specific bus parameters (pin assignments, length, frequency, etc.).
         /// Keys must be constexpr const char* with static lifetime (use BusParam::*).
@@ -124,71 +115,5 @@ namespace PicoLED
         bool operator!=(const BusConfig &) const = default;
     };
 
-    /// True if the bus type uses addressable (digital) LEDs.
-    [[nodiscard]] constexpr bool isAddressableBus(BusType type)
-    {
-        switch (type)
-        {
-        case BusType::WS2812:
-        case BusType::SK6812:
-        case BusType::WS2811:
-        case BusType::WS2813:
-        case BusType::APA102:
-            return true;
-        default:
-            return false;
-        }
-    }
-
-    /// Number of white channels the bus type carries (0, 1, or 2).
-    [[nodiscard]] constexpr uint8_t busWhiteChannels(BusType type)
-    {
-        switch (type)
-        {
-        case BusType::SK6812:
-            return 1;
-        case BusType::PWM_RGBW:
-            return 1;
-        case BusType::PWM_RGBCCT:
-            return 2;
-        case BusType::DDP_RGBW:
-            return 1;
-        case BusType::DDP_RGBCCT:
-            return 2;
-        case BusType::LOGGER:
-            return 2; // Log RGBWW colors
-        case BusType::PWM_WHITE:
-            return 1;
-        case BusType::PWM_CCT:
-            return 2;
-
-        default:
-            return 0;
-        }
-    }
-
-    /// True if the bus type has RGB channels.
-    [[nodiscard]] constexpr bool busHasRgb(BusType type)
-    {
-        switch (type)
-        {
-        case BusType::WS2812:
-        case BusType::SK6812:
-        case BusType::WS2811:
-        case BusType::WS2813:
-        case BusType::APA102:
-        case BusType::PWM_RGB:
-        case BusType::PWM_RGBW:
-        case BusType::PWM_RGBCCT:
-        case BusType::DDP_RGB:
-        case BusType::DDP_RGBW:
-        case BusType::DDP_RGBCCT:
-            return true;
-        case BusType::PWM_WHITE:
-        case BusType::PWM_CCT:
-        default:
-            return false;
-        }
-    }
 
 } // namespace PicoLED
