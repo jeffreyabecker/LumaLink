@@ -1,6 +1,7 @@
 #pragma once
 
 #include <stdint.h>
+#include <string_view>
 
 namespace PicoLED
 {
@@ -59,6 +60,106 @@ static constexpr uint8_t ColorOrderCount = 13;
         case ColorOrder::WRGB: return "WRGB";
     }
     return "GRB";
+}
+
+[[nodiscard]] constexpr char colorOrderAsciiUpper(char character)
+{
+    if (character >= 'a' && character <= 'z')
+    {
+        return static_cast<char>(character - ('a' - 'A'));
+    }
+
+    return character;
+}
+
+[[nodiscard]] constexpr bool colorOrderAsciiEqualsIgnoreCase(std::string_view left, std::string_view right)
+{
+    if (left.size() != right.size())
+    {
+        return false;
+    }
+
+    for (size_t index = 0; index < left.size(); ++index)
+    {
+        if (colorOrderAsciiUpper(left[index]) != colorOrderAsciiUpper(right[index]))
+        {
+            return false;
+        }
+    }
+
+    return true;
+}
+
+/// Parses a color order name (for example: "GRB", "rgbw").
+/// Returns fallback when the input is not recognized.
+[[nodiscard]] constexpr ColorOrder parseColorOrder(std::string_view value, ColorOrder fallback = ColorOrder::GRB)
+{
+    if (colorOrderAsciiEqualsIgnoreCase(value, "GRB"))
+    {
+        return ColorOrder::GRB;
+    }
+
+    if (colorOrderAsciiEqualsIgnoreCase(value, "RGB"))
+    {
+        return ColorOrder::RGB;
+    }
+
+    if (colorOrderAsciiEqualsIgnoreCase(value, "BRG"))
+    {
+        return ColorOrder::BRG;
+    }
+
+    if (colorOrderAsciiEqualsIgnoreCase(value, "RBG"))
+    {
+        return ColorOrder::RBG;
+    }
+
+    if (colorOrderAsciiEqualsIgnoreCase(value, "BGR"))
+    {
+        return ColorOrder::BGR;
+    }
+
+    if (colorOrderAsciiEqualsIgnoreCase(value, "GBR"))
+    {
+        return ColorOrder::GBR;
+    }
+
+    if (colorOrderAsciiEqualsIgnoreCase(value, "GRBW"))
+    {
+        return ColorOrder::GRBW;
+    }
+
+    if (colorOrderAsciiEqualsIgnoreCase(value, "RGBW"))
+    {
+        return ColorOrder::RGBW;
+    }
+
+    if (colorOrderAsciiEqualsIgnoreCase(value, "BRGW"))
+    {
+        return ColorOrder::BRGW;
+    }
+
+    if (colorOrderAsciiEqualsIgnoreCase(value, "RBGW"))
+    {
+        return ColorOrder::RBGW;
+    }
+
+    if (colorOrderAsciiEqualsIgnoreCase(value, "BGRW"))
+    {
+        return ColorOrder::BGRW;
+    }
+
+    if (colorOrderAsciiEqualsIgnoreCase(value, "GBRW"))
+    {
+        return ColorOrder::GBRW;
+    }
+
+    if (colorOrderAsciiEqualsIgnoreCase(value, "WRGB"))
+    {
+        return ColorOrder::WRGB;
+    }
+
+    return fallback;
 }
 
 } // namespace PicoLED

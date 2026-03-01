@@ -20,7 +20,6 @@ When generating or changing code, prefer consistency with these docs:
 ## C++ Rules
 
 - Use C++23 features as supported by the project toolchain.
-- For C++20/23 library APIs, use project compatibility headers: `include/nanorange.hpp`, `include/span.hpp`, `include/expected.hpp`.
 - Follow Allman braces and 4-space indentation.
 - Use `#pragma once` in headers.
 - Prefer `std::optional`, `std::variant`, `std::array`, smart pointers, and `constexpr`.
