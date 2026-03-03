@@ -48,7 +48,7 @@ pio/
 ```ini
 ; PicoLED — Root PlatformIO Configuration
 ; Target-specific settings are in pio/*.ini
-; See docs/07-build-system.md for build instructions.
+; See docs/08-build-system.md for build instructions.
 
 [platformio]
 default_envs = pico_w

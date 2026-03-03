@@ -278,7 +278,7 @@ void MqttModule::onEvent(Kernel& kernel, const ModuleEvent& event)
 
 Events that need to cross task boundaries (e.g., from the network task to the render task) are sent via a FreeRTOS queue:
 
-For the explicit render-task queue contract (producer tasks, payload, FIFO/overflow behavior), see [09-freertos-tasks.md](09-freertos-tasks.md#render-task-ingress-queues-explicit).
+For the explicit render-task queue contract (producer tasks, payload, FIFO/overflow behavior), see [10-freertos-tasks.md](10-freertos-tasks.md#render-task-ingress-queues-explicit).
 
 ```cpp
 class ModuleManager

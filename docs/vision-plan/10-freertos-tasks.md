@@ -462,7 +462,7 @@ Priorities 2, 4, 6, and 7 are intentionally left open for future tasks (e.g., an
 
 ## Phased Rollout
 
-Per the [roadmap](08-roadmap.md), FreeRTOS tasks are introduced incrementally:
+Per the [roadmap](09-roadmap.md), FreeRTOS tasks are introduced incrementally:
 
 | Phase   | Tasks                   | Notes                                                        |
 |---------|-------------------------|--------------------------------------------------------------|

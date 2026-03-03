@@ -127,16 +127,20 @@ The web UI uses a proper build toolchain (Vite + vanilla JavaScript) producing o
 
 ---
 
-## Document Index
+## Table of Contents
 
 | Document | Contents |
 |----------|----------|
+| [00-overview.md](00-overview.md) | Architecture vision, kernel services, and design principles |
 | [01-project-structure.md](01-project-structure.md) | Directory layout, platformio configuration, build targets |
 | [02-coding-guidelines.md](02-coding-guidelines.md) | C++23 style guide, naming conventions, patterns |
 | [03-module-system.md](03-module-system.md) | Module base class, lifecycle, events, data exchange |
 | [04-configuration-system.md](04-configuration-system.md) | ConfigurationManager design, schema registration, persistence |
-| [05-rendering-and-effects.md](05-rendering-and-effects.md) | BusManager, segments, effect registration/instances, variable-size palette |
-| [06-web-and-http.md](06-web-and-http.md) | HTTP server integration, API design, web UI build system |
-| [07-build-system.md](07-build-system.md) | PlatformIO configuration, modular builds, CI/CD |
-| [08-roadmap.md](08-roadmap.md) | Implementation phases and milestones |
-| [09-freertos-tasks.md](09-freertos-tasks.md) | FreeRTOS task architecture, inter-task communication, thread safety |
+| [05-output-management.md](05-output-management.md) | OutputManager architecture, output surfaces, aggregation, and color policy |
+| [06-rendering-and-effects.md](06-rendering-and-effects.md) | Rendering pipeline, segments, effect registration/instances, variable-size palette |
+| [07-web-and-http.md](07-web-and-http.md) | HTTP server integration, API design, web UI build system |
+| [08-build-system.md](08-build-system.md) | PlatformIO configuration, modular builds, CI/CD |
+| [09-roadmap.md](09-roadmap.md) | Implementation phases and milestones |
+| [10-freertos-tasks.md](10-freertos-tasks.md) | FreeRTOS task architecture, inter-task communication, thread safety |
+| [11-effects-implementation-reference.md](11-effects-implementation-reference.md) | Detailed effect implementation references and patterns |
+| [12-power-limiting-abl.md](12-power-limiting-abl.md) | ABL/power-limiting model and PicoLED mapping |

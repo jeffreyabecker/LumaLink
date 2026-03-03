@@ -27,7 +27,7 @@ These flags follow the LumaWave guidance in `C:\ode\NpbNext\docs\usage\compilati
 Non-goals:
 
 - Reproducing WLED's integer bus-type table, macros, or NeoPixelBus-specific call paths.
-- Defining effect logic (covered in `05-rendering-and-effects.md`).
+- Defining effect logic (covered in `06-rendering-and-effects.md`).
 
 ---
 
