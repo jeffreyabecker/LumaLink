@@ -45,7 +45,7 @@ Compatibility note: API examples that use `std::span` assume the project C++23 c
 │                    │ └──┬───┴──┬───┴───┘│                        │
 │                    └────┼──────┼────────┘                        │
 │                         │      │                                  │
-│               LumaWave IPixelBus<TColor> buses                    │
+│                LumaWave IPixelBus<Color> buses                     │
 └──────────────────────────────────────────────────────────────────┘
 ```
 
@@ -57,20 +57,20 @@ Compatibility note: API examples that use `std::span` assume the project C++23 c
 
 PicoLED's output path is built directly on LumaWave's runtime interfaces:
 
-- `IPixelBus<TColor>` (`begin()`, `show()`, `isReadyToUpdate()`, `pixelBuffer()`, `topologyOrNull()`).
-- `PixelBus<TColor>` composition of per-strand:
-  - `IProtocol<TColor>` for color-to-wire encoding,
+- `IPixelBus<Color>` (`begin()`, `show()`, `isReadyToUpdate()`, `pixelBuffer()`, `topologyOrNull()`).
+- `PixelBus<Color>` composition of per-strand:
+    - `IProtocol<Color>` for color-to-wire encoding,
   - `ITransport` for hardware output,
-  - optional `IShader<TColor>` for frame-stage transforms.
+    - optional `IShader<Color>` for frame-stage transforms.
 
 Design implication: PicoLED should orchestrate bus lifecycle and mapping, not re-implement protocol/transport logic.
 
-PicoLED should expose a local wrapper layer (for example `IOutputSurface<TColor>`) so render code targets one normalized output contract while still leveraging LumaWave for addressable transport/protocol execution.
+PicoLED should expose a local wrapper layer (for example `IOutputSurface`) so render code targets one normalized output contract while still leveraging LumaWave for addressable transport/protocol execution.
 
 Interface color policy:
 
-- PicoLED uses `lw::Rgbcw16Color` as its canonical internal/output-surface color type.
-- Addressable writes flow through `span<lw::Rgbcw16Color>`.
+- PicoLED uses `using Color = lw::Color` as its canonical internal/output-surface type.
+- Addressable writes flow through `span<Color>`.
 - LumaWave performs protocol-specific narrowing/remapping to strip wire color formats.
 - This intentionally relies on LumaWave conversion behavior instead of per-output manual narrowing in PicoLED.
 
@@ -105,7 +105,7 @@ private:
         std::string key;
         uint32_t start = 0;
         uint32_t length = 0;
-        std::unique_ptr<IOutputSurface<lw::Rgbcw16Color>> output;
+        std::unique_ptr<IOutputSurface> output;
         bool enabled = true;
     };
 
@@ -120,9 +120,9 @@ The previous `BusBase`/`BusDigital`/`Bus` layering reflected a NeoPixelBus-era d
 
 - transform stages are naturally shader-based (`IShader`),
 - protocol and transport are already modular seams,
-- buffer ownership and dirty/always-update behavior are in `PixelBus<TColor>`.
+- buffer ownership and dirty/always-update behavior are in `PixelBus<Color>`.
 
-PicoLED therefore stays thinner and more maintainable by using `IPixelBus<TColor>` as its primary hardware abstraction.
+PicoLED therefore stays thinner and more maintainable by using `IPixelBus<Color>` as its primary hardware abstraction.
 
 ### Render-time behavior
 
@@ -805,6 +805,6 @@ struct Color
 | **Palettes** | `CRGBPalette16` (fixed 16 entries) | `Palette` with variable-size `GradientStop` vector |
 | **Palette storage** | Mixed into `Segment` statics + `palettes.h` | Standalone `PaletteManager` service |
 | **Power limiting** | Inline in `show()` | LumaWave shader stage (`CurrentLimiterShader`) in bus composition |
-| **Bus abstraction** | `Bus` → `PolyBus` type-erased dispatch by int | `OutputManager` over `IPixelBus<TColor>` instances with per-strand `IProtocol`/`ITransport`/`IShader` composition |
+| **Bus abstraction** | `Bus` → `PolyBus` type-erased dispatch by int | `OutputManager` over `IPixelBus<Color>` instances with per-strand `IProtocol`/`ITransport`/`IShader` composition |
 | **Segment role** | Mixed pixel surface + effect state + params | Pure pixel surface — geometry and visual config only |
 | **2D support** | Baked into Segment with coordinate transforms | Deferred to `Segment2D` subclass |

@@ -15,7 +15,7 @@ The project's core philosophy is **radical modularity**: the kernel is kept inte
 |----------|--------|
 | **Hardware abstraction** | `BusManager` / `PinManager` cleanly separate hardware from effects |
 | **UserMod extensibility** | The plugin pattern allows community contributions without forking |
-| **LumaWave integration** | Supports a vast array of LED chipsets through a single bus interface (`IPixelBus<TColor>`), with protocol/transport/shader composition |
+| **LumaWave integration** | Supports a vast array of LED chipsets through a single bus interface (`IPixelBus<Color>`), with protocol/transport/shader composition |
 | **ArduinoJson APIs** | Clean, self-describing JSON APIs for state and configuration |
 | **Palette system** | Rich palette library with smooth blending and transitions |
 
@@ -67,7 +67,7 @@ The system is organized into five **kernel services** and an extensible **module
 |---------|---------------|
 | **ConfigurationManager** | Centralized read/write of all configuration to LittleFS as JSON. Modules register config schemas; the manager handles persistence, defaults, and change notification. |
 | **PinManager** | GPIO allocation with ownership tracking. Prevents pin conflicts between modules. Adapted from WLED's design but simplified for RP2040's pin set. |
-| **BusManager** | Owns the LED output buses (via LumaWave `IPixelBus<TColor>` implementations), the segment model, and the rendering pipeline. Provides the `Segment` as the rendering target abstraction. |
+| **BusManager** | Owns the LED output buses (via LumaWave `IPixelBus<Color>` implementations), the segment model, and the rendering pipeline. Provides the `Segment` as the rendering target abstraction. |
 | **ModuleManager** | Lifecycle orchestration, event bus, and typed inter-module data exchange. The backbone of extensibility. |
 | **PaletteManager** | Centralized palette storage, loading, blending. Decoupled from the segment/effect code so modules can define and share palettes. |
 
@@ -108,7 +108,7 @@ Every service is instantiated in `main()` and passed by reference to modules. No
 All configuration, state APIs, and inter-module data exchange use ArduinoJson 7's `JsonDocument` with stack-friendly `StaticJsonDocument` where sizes are known.
 
 ### 4. LumaWave as the LED Bus Layer
-No FastLED, no Adafruit NeoPixel. LumaWave is the LED bus layer, accessed through `BusManager` via `IPixelBus<TColor>`. The concrete `PixelBus<TColor>` composes per-strand protocol (`IProtocol`), transport (`ITransport`), and optional shader (`IShader`) stages, with explicit readiness gating (`isReadyToUpdate()`) and optional 2D topology metadata (`topologyOrNull()`).
+No FastLED, no Adafruit NeoPixel. LumaWave is the LED bus layer, accessed through `BusManager` via `IPixelBus<Color>`. The concrete `PixelBus<Color>` composes per-strand protocol (`IProtocol`), transport (`ITransport`), and optional shader (`IShader`) stages, with explicit readiness gating (`isReadyToUpdate()`) and optional 2D topology metadata (`topologyOrNull()`).
 
 For RP2040 targets, PIO-backed transports remain the primary path for WS2812-family timing.
 

@@ -4,17 +4,25 @@ This document defines PicoLED's output-management architecture for the LumaWave 
 
 Scope:
 
-- Addressable LED output buses built on `lw::IPixelBus<TColor>`.
+- Addressable LED output buses built on `lw::IPixelBus<Color>`.
 - Clear separation between addressable strip outputs and non-addressable light outputs.
 - Bus configuration loading, validation, allocation, lifecycle, and runtime telemetry.
 - Integration points with rendering (`RenderPipeline`) and hardware ownership (`HardwareManager`).
 
 Color policy:
 
-- PicoLED interface color type is fixed to `lw::Rgbcw16Color` for internal rendering and output surfaces.
-- Output surfaces expose `span<lw::Rgbcw16Color>` for addressable writes.
+- PicoLED uses a project color alias: `using Color = lw::Color`.
+- Build flags set LumaWave defaults so `lw::Color` resolves to `lw::Rgbcw16Color`.
+- Output surfaces expose `span<Color>` for addressable writes.
 - LumaWave protocol descriptors perform narrowing/remapping to wire formats (`RGB`, `RGBW`, etc.) as needed.
 - PicoLED does not pre-narrow to per-strip component widths before handing data to LumaWave.
+
+Required compile flags (PlatformIO `build_flags`):
+
+- `-D LW_COLOR_MINIMUM_COMPONENT_COUNT=5`
+- `-D LW_COLOR_MINIMUM_COMPONENT_SIZE=16`
+
+These flags follow the LumaWave guidance in `C:\ode\NpbNext\docs\usage\compilation-flags.md`.
 
 Non-goals:
 
@@ -27,12 +35,13 @@ Non-goals:
 
 ### 1. OutputManager owns logical outputs, not protocol internals
 
-`OutputManager` owns a list of configured outputs. Each addressable output wraps one LumaWave `IPixelBus<TColor>` instance plus metadata needed by PicoLED.
+`OutputManager` owns a list of configured outputs. Each addressable output wraps one LumaWave `IPixelBus<Color>` instance plus metadata needed by PicoLED.
 
 To normalize access across output kinds while preserving the preferred span-based write model, PicoLED should introduce a local wrapper interface above LumaWave:
 
 ```cpp
-template<typename TColor>
+using Color = lw::Color;
+
 class IOutputSurface
 {
 public:
@@ -43,8 +52,8 @@ public:
 
 		/// Addressable outputs return writable pixels.
 		/// Non-addressable outputs return an empty span.
-		virtual span<TColor> pixels() = 0;
-		virtual span<const TColor> pixels() const = 0;
+		virtual span<Color> pixels() = 0;
+		virtual span<const Color> pixels() const = 0;
 
 		virtual bool isReadyToUpdate() const = 0;
 		virtual void show() = 0;
@@ -60,7 +69,7 @@ struct OutputRuntime
 		uint16_t start = 0;
 		uint16_t length = 0;
 
-		std::unique_ptr<IOutputSurface<lw::Rgbcw16Color>> output;
+		std::unique_ptr<IOutputSurface> output;
 
 		bool enabled = true;
 		bool ready = false;
@@ -82,7 +91,7 @@ Output classes must remain explicit:
 
 Wrapper mapping:
 
-- `AddressableStripOutputSurface` adapts `lw::IPixelBus<lw::Rgbcw16Color>` and forwards `pixels()` to LumaWave's pixel span.
+- `AddressableStripOutputSurface` adapts `lw::IPixelBus<Color>` and forwards `pixels()` to LumaWave's pixel span.
 - `NonAddressableLightOutputSurface` adapts scalar/channel endpoints and intentionally returns an empty pixel span.
 
 Do not coerce `NonAddressableLight` into a `length=1` addressable strip. That shortcut caused UI/API ambiguity in WLED-derived models and should be treated as a design anti-pattern.
@@ -91,9 +100,11 @@ Do not coerce `NonAddressableLight` into a `length=1` addressable strip. That sh
 
 PicoLED does not duplicate protocol logic. It uses LumaWave's stack:
 
-- `IProtocol<TColor>`: color span → wire-byte span.
+- `IProtocol<Color>`: color span → wire-byte span.
 - `ITransport`: wire-byte transmission (RP2040 PIO/SPI/UART, etc.).
-- `IShader<TColor>`: optional per-frame transforms (gamma/current limit/white balance).
+- `IShader<Color>`: optional per-frame transforms (gamma/current limit/white balance).
+
+In PicoLED docs/code, treat those internal generic seams as `Color`-bound (`lw::Color` configured to `Rgbcw16` via flags above).
 
 This preserves one clean seam: PicoLED configures and schedules buses; LumaWave performs protocol and transport work.
 
@@ -156,7 +167,7 @@ Selection policy:
 1. Choose protocol descriptor from `type` and validated settings.
 2. Choose transport from pin model (one-wire/two-wire) and platform capabilities.
 3. Compose optional shader chain (`Gamma`, `CurrentLimiter`, `WhiteBalance`) from config.
-4. Construct final `IPixelBus<TColor>` instance and call `begin()`.
+4. Construct final `IPixelBus<Color>` instance and call `begin()`.
 5. Wrap the bus in `AddressableStripOutputSurface` and register it in `OutputManager`.
 
 ---
@@ -218,7 +229,7 @@ A user has four separate physical strips (for example: shelf-left, shelf-right, 
 
 ### Design approach
 
-`OutputManager` should support an aggregate output entry that references multiple addressable members and presents one logical `IOutputSurface<TColor>` surface to the render path.
+`OutputManager` should support an aggregate output entry that references multiple addressable members and presents one logical `IOutputSurface` surface to the render path.
 
 Conceptually:
 
@@ -292,4 +303,4 @@ UI/API shape should expose output class explicitly so clients can render the cor
 - Treat brightness/gamma/power limiting as shader stages where possible.
 - Keep protocol and transport details inside LumaWave interfaces.
 
-The design center is now `IPixelBus<TColor>` orchestration and configuration-driven composition.
+The design center is now `IPixelBus<Color>` orchestration and configuration-driven composition.

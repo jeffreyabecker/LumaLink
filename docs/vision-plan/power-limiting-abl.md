@@ -25,9 +25,9 @@ PicoLED should implement power limiting through LumaWave's shader pipeline, not 
 
 Relevant LumaWave primitives:
 
-- `IPixelBus<TColor>` / `PixelBus<TColor>` as the bus contract.
-- Per-strand composition: `IProtocol<TColor>` + `ITransport` + optional `IShader<TColor>`.
-- `CurrentLimiterShader<TColor>` for current estimation and scaling.
+- `IPixelBus<Color>` / `PixelBus<Color>` as the bus contract.
+- Per-strand composition: `IProtocol<Color>` + `ITransport` + optional `IShader<Color>`.
+- `CurrentLimiterShader<Color>` for current estimation and scaling.
 
 ### Per-frame flow in PicoLED
 
@@ -35,8 +35,8 @@ Relevant LumaWave primitives:
 RenderPipeline
   └─ writes pixels into bus pixel buffer
   └─ BusManager::show()
-       └─ IPixelBus<TColor>::show()
-            └─ PixelBus<TColor>::show()
+       └─ IPixelBus<Color>::show()
+            └─ PixelBus<Color>::show()
                  └─ for each strand:
                       1) check transport readiness
                       2) copy/apply optional shader (CurrentLimiterShader)
@@ -50,7 +50,7 @@ Because shader application happens during `show()`, limiting naturally applies t
 
 ## CurrentLimiterShader Settings Mapping
 
-Use `CurrentLimiterShaderSettings<TColor>` to model ABL-style behavior:
+Use `CurrentLimiterShaderSettings<Color>` to model ABL-style behavior:
 
 - `maxMilliamps`: total PSU budget (`0` disables limiting).
 - `milliampsPerChannel`: per-channel draw model (R/G/B/W/C).
