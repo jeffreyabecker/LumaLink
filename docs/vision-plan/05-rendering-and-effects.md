@@ -12,6 +12,7 @@ Compatibility note: API examples that use `std::span` assume the project C++23 c
 - **Registration ≠ Instance.** An `Effect` is a *descriptor + factory* (registered once). An `EffectInstance` is a *live, stateful renderer* (created per segment assignment). Multiple segments can use the same effect type with independent state.
 - **Palettes are variable-size.** The `Palette` class stores an arbitrary number of gradient stops, not a fixed 16-entry array.
 - **Safe defaults per segment.** Every segment always has a palette and an effect instance: default palette is a single-color palette, and default effect is `SolidEffect`.
+- **Output classes are explicit.** Addressable strips (pixel surfaces) and non-addressable lights (single logical channels) are different runtime/UI models. Non-addressable outputs must never be represented as 1-pixel strips.
 
 ---
 
@@ -32,238 +33,116 @@ Compatibility note: API examples that use `std::span` assume the project C++23 c
 │   │     5. Call module overlay hooks                       │     │
 │   │                                                        │     │
 │   │   After all segments:                                  │     │
-│   │     6. Apply power limiting / brightness scaling       │     │
-│   │     7. RenderingController::show() → push to all buses   │     │
+│   │     6. Apply render-stage overlays / global controls   │     │
+│   │     7. OutputManager::show() → push to all outputs     │     │
 │   │     8. Update FPS counters                             │     │
 │   └────────────────────────────────────────────────────────┘     │
 │                              │                                    │
 │                    ┌─────────┴──────────┐                        │
-│                    │ RenderingController │                        │
-│                    │  ┌───┐ ┌───┐ ┌───┐ │                        │
-│                    │  │Bus│ │Bus│ │Bus│  │                        │
-│                    │  │ 0 │ │ 1 │ │ 2 │  │                        │
-│                    │  └─┬─┘ └─┬─┘ └─┬─┘ │                        │
-│                    └────┼─────┼─────┼───┘                        │
-│                         │     │     │                             │
-│                    LumaWave IPixelBus (PIO)                       │
+│                    │    OutputManager    │                        │
+│                    │ ┌──────┬──────┬───┐│                        │
+│                    │ │ Bus0 │ Bus1 │…  ││                        │
+│                    │ └──┬───┴──┬───┴───┘│                        │
+│                    └────┼──────┼────────┘                        │
+│                         │      │                                  │
+│               LumaWave IPixelBus<TColor> buses                    │
 └──────────────────────────────────────────────────────────────────┘
 ```
 
 ---
 
-## Bus Layer
+## Bus and Output Model
 
-### LumaWave Driver Contract (NpbNext)
+### LumaWave Driver Contract
 
-PicoLED's digital bus path should align with the current LumaWave runtime contract:
+PicoLED's output path is built directly on LumaWave's runtime interfaces:
 
-- `IPixelBus<TColor>` is the top-level interface (`begin()`, `show()`, `isReadyToUpdate()`, `pixelBuffer()`, `topologyOrNull()`).
-- `PixelBus<TColor>` owns strand orchestration and delegates each strand to:
-    - `IProtocol<TColor>` for color → wire-byte encoding,
-    - `ITransport` for byte transmission,
-    - optional `IShader<TColor>` for per-frame transforms.
-- `show()` is dirty-aware and may skip work unless pixels changed or a protocol reports `alwaysUpdate()`.
-- Transport readiness is explicit (`isReadyToUpdate()`), so render scheduling can avoid writing while DMA/PIO is still busy.
+- `IPixelBus<TColor>` (`begin()`, `show()`, `isReadyToUpdate()`, `pixelBuffer()`, `topologyOrNull()`).
+- `PixelBus<TColor>` composition of per-strand:
+  - `IProtocol<TColor>` for color-to-wire encoding,
+  - `ITransport` for hardware output,
+  - optional `IShader<TColor>` for frame-stage transforms.
 
-This keeps protocol logic, hardware transport, and frame transforms orthogonal and testable.
+Design implication: PicoLED should orchestrate bus lifecycle and mapping, not re-implement protocol/transport logic.
 
-### BusBase
+PicoLED should expose a local wrapper layer (for example `IOutputSurface<TColor>`) so render code targets one normalized output contract while still leveraging LumaWave for addressable transport/protocol execution.
 
-Pure-virtual base for hardware bus implementations. Concrete subclasses (`BusDigital`, etc.) handle the physical protocol. `BusBase` carries no brightness state — that concern lives in the `Bus` wrapper.
+Interface color policy:
 
-```cpp
-namespace PicoLED
-{
+- PicoLED uses `lw::Rgbcw16Color` as its canonical internal/output-surface color type.
+- Addressable writes flow through `span<lw::Rgbcw16Color>`.
+- LumaWave performs protocol-specific narrowing/remapping to strip wire color formats.
+- This intentionally relies on LumaWave conversion behavior instead of per-output manual narrowing in PicoLED.
 
-enum class BusType : uint8_t
-{
-    WS2812,
-    SK6812,
-    WS2811,
-    WS2813,
-    APA102,     // SPI-based
-    PWM,        // Analog output
-    OnOff,      // Simple relay
-    Virtual,    // Testing / network output
-};
+### OutputManager
 
-struct BusConfig
-{
-    BusType type = BusType::WS2812;
-    uint8_t pin = 16;
-    uint16_t start = 0;
-    uint16_t length = 60;
-    ColorOrder colorOrder = ColorOrder::GRB;
-    uint16_t frequencyKHz = 800;  // For SPI-based chips
-    bool reversed = false;
-
-    bool operator==(const BusConfig&) const = default;
-    bool operator!=(const BusConfig&) const = default;
-};
-
-class BusBase
-{
-public:
-    /// @param config  Reference to the BusConfig owned by the wrapping Bus.
-    ///                The reference must remain valid for the lifetime of this object.
-    explicit BusBase(const BusConfig& config) : config_(config) {}
-    virtual ~BusBase() = default;
-
-    virtual void begin() = 0;
-    virtual void show() = 0;
-    virtual void setPixelColor(uint16_t index, Color color) = 0;
-    [[nodiscard]] virtual Color getPixelColor(uint16_t index) const = 0;
-    virtual void cleanup() = 0;
-
-    [[nodiscard]] bool isValid() const { return valid_; }
-    [[nodiscard]] bool hasRgb() const;
-    [[nodiscard]] bool hasWhite() const;
-    [[nodiscard]] bool hasCct() const;
-
-protected:
-    const BusConfig& config_;   // owned by the enclosing Bus
-    bool valid_ = false;
-};
-
-} // namespace PicoLED
-```
-
-### BusDigital
-
-Wraps LumaWave's `IPixelBus` for addressable LED strips. Uses RP2040's PIO state machines for precise timing:
+`OutputManager` is the runtime owner of configured outputs and segment-to-output mapping.
 
 ```cpp
-class BusDigital : public BusBase
+class OutputManager
 {
 public:
-    /// @param config  Reference to the BusConfig owned by the wrapping Bus.
-    explicit BusDigital(const BusConfig& config);
-
-    /// Destructor releases the owned LumaWave bus implementation.
-    ~BusDigital() override;
-
-    void begin() override;
-    void show() override;
-    void setPixelColor(uint16_t index, Color color) override;
-    Color getPixelColor(uint16_t index) const override;
-    void cleanup() override;
-
-private:
-    /// Owned LumaWave bus interface allocated in begin().
-    /// The concrete implementation is selected from config_.type.
-    std::unique_ptr<lw::IPixelBus<lw::Rgb8Color>> bus_;
-};
-```
-
-### Bus
-
-`Bus` wraps an owned `BusBase` implementation and is the type exposed to the rest of the system. It intercepts pixel writes to apply transformations — currently brightness scaling — before forwarding to the underlying hardware bus. Additional per-bus transforms (gamma correction, white balance, power capping) can be added here without touching `BusBase` subclasses.
-
-```cpp
-/// Pixel-transform wrapper around a BusBase implementation.
-/// Owns both the BusConfig and the BusBase instance.
-/// RenderingController creates and owns Bus instances.
-class Bus
-{
-public:
-    /// Takes ownership of the config and constructs the BusBase implementation
-    /// internally via a type-dispatch factory. config_ is initialised before
-    /// impl_ is created, so the reference passed to BusBase is always stable.
-    explicit Bus(BusConfig config);
-
-    // Non-copyable: BusBase holds a reference to config_.
-    Bus(const Bus&) = delete;
-    Bus& operator=(const Bus&) = delete;
+    explicit OutputManager(ConfigurationManager& config);
 
     void begin();
+    bool reconfigureFromHardwareConfig();
+
+    /// Render task only.
     void show();
-    void cleanup();
 
-    /// Write a pixel color through the transformation pipeline.
-    /// Applies brightness scaling before forwarding to impl_.
-    void setPixelColor(uint16_t index, Color color);
+    [[nodiscard]] size_t outputCount() const;
+    [[nodiscard]] bool isAnyOutputBusy() const;
 
-    /// Read back a raw pixel color from the underlying bus.
-    [[nodiscard]] Color getPixelColor(uint16_t index) const;
+    /// Addressable path only: resolve a global pixel index to output + local offset.
+    [[nodiscard]] std::optional<BusPixelRef> resolvePixel(uint32_t globalIndex);
 
-    /// Per-bus brightness scalar applied to all pixel writes (0–255).
-    void setBrightness(uint8_t bri);
-    [[nodiscard]] uint8_t brightness() const { return brightness_; }
-
-    [[nodiscard]] bool isValid() const;
-
-    /// The config that was used to create this bus.
-    [[nodiscard]] const BusConfig& config() const { return config_; }
-
-    /// Direct access to the underlying BusBase (diagnostics / testing only).
-    [[nodiscard]] BusBase* impl() const { return impl_.get(); }
+    /// Non-addressable path: resolve a logical light channel endpoint.
+    [[nodiscard]] std::optional<LightChannelRef> resolveLight(std::string_view key);
 
 private:
-    BusConfig config_;               // owned here; referenced by impl_
-    std::unique_ptr<BusBase> impl_;
-    uint8_t brightness_ = 255;
+    struct OutputRuntime
+    {
+        std::string key;
+        uint32_t start = 0;
+        uint32_t length = 0;
+        std::unique_ptr<IOutputSurface<lw::Rgbcw16Color>> output;
+        bool enabled = true;
+    };
+
+    ConfigurationManager& _config;
+    std::vector<OutputRuntime> _outputs;
 };
 ```
 
-### RenderingController
+### Why this replaces the old wrapper model
 
-`RenderingController` is the central runtime state owner. It holds the live `Bus` instances **and** the `Segment` list, making it the single authoritative source for what hardware exists and what is being rendered onto it. It is not a `*Manager` — it does not own configuration state; it receives `BusConfig` values from the configuration layer and manages the hardware lifetime that results.
+The previous `BusBase`/`BusDigital`/`Bus` layering reflected a NeoPixelBus-era design where PicoLED owned most pixel transforms itself. With LumaWave:
 
-```cpp
-class RenderingController
-{
-public:
-    explicit RenderingController();
+- transform stages are naturally shader-based (`IShader`),
+- protocol and transport are already modular seams,
+- buffer ownership and dirty/always-update behavior are in `PixelBus<TColor>`.
 
-    // ═══════════════════════════════════════════════════
-    //  Bus management
-    // ═══════════════════════════════════════════════════
+PicoLED therefore stays thinner and more maintainable by using `IPixelBus<TColor>` as its primary hardware abstraction.
 
-    /// Reconcile running buses against a new config list.
-    /// Buses whose BusConfig is unchanged are kept as-is.
-    /// Buses whose config has changed are torn down and recreated.
-    /// Buses not present in the new list are destroyed.
-    /// New entries are constructed and begin()-ed.
-    void configure(std::span<const BusConfig> configs);
+### Render-time behavior
 
-    /// Push pixel data to all buses.
-    void show();
+Per frame:
 
-    /// Access a specific bus. Returns nullptr if index is out of range.
-    [[nodiscard]] Bus* getBus(uint8_t index) const;
-    [[nodiscard]] uint8_t busCount() const;
+1. Effects write into global segment surfaces.
+2. Segment mapping updates each affected addressable surface `pixels()` span.
+3. `OutputManager::show()` calls each addressable output surface `show()` when ready.
 
-    // ═══════════════════════════════════════════════════
-    //  Segment management
-    // ═══════════════════════════════════════════════════
+Power limiting, gamma, and similar pixel-domain transforms should be attached as shader stages in the LumaWave composition path.
 
-    /// Access all segments. The render task is the sole writer during
-    /// normal operation; other tasks must hold segmentMutex_ to modify.
-    [[nodiscard]] std::vector<Segment>& segments();
-    [[nodiscard]] const std::vector<Segment>& segments() const;
-
-    /// Append a segment. Returns the index of the new segment.
-    uint8_t addSegment(Segment seg);
-
-    /// Remove a segment by index. Segments at higher indices shift down.
-    void removeSegment(uint8_t index);
-
-    /// Mutex guarding structural changes to segments_ (add/remove).
-    /// The render task holds this only when mutating the vector, not
-    /// during per-frame rendering.
-    SemaphoreHandle_t segmentMutex_;
-
-private:
-    std::vector<std::unique_ptr<Bus>> buses_;
-    std::vector<Segment> segments_;
-};
-```
+Non-addressable lights are not part of segment pixel mapping. They use a dedicated light-channel path (for example: on/off, scalar dimmer, CCT, fixed RGBW tuple) with output-class-specific controls.
 
 ---
 
 ## Segment Model
 
-A `Segment` is a **pixel surface** mapped onto the global LED index space. Segments are owned by `RenderingController` and may span one bus or multiple buses, as long as the absolute pixel range `[start, stop)` is valid.
+A `Segment` is a **pixel surface** mapped onto the global LED index space. Segments are owned by the render domain (`RenderPipeline` + segment store) and may span one bus or multiple buses, as long as the absolute pixel range `[start, stop)` is valid.
+
+Important: this segment model is for addressable outputs only. Non-addressable lights are modeled separately and do not participate in virtual pixel geometry (`grouping`, `spacing`, `mirror`, etc.).
 
 Each segment always owns:
 - a palette value used for color sampling,
@@ -317,7 +196,7 @@ public:
     [[nodiscard]] uint16_t virtualLength() const;
 
 private:
-    RenderingController& buses_;
+    OutputManager& outputs_;
 };
 ```
 
@@ -810,7 +689,7 @@ Stored in `/palettes.json` on LittleFS. Users can create custom gradients via th
 class RenderPipeline
 {
 public:
-    RenderPipeline(RenderingController& controller, EffectManager& effects,
+    RenderPipeline(OutputManager& outputs, EffectManager& effects,
                    PaletteManager& palettes, ModuleManager& modules);
 
     /// The main render loop — called continuously from the render FreeRTOS task.
@@ -828,9 +707,9 @@ public:
 
 private:
     void renderFrame(Kernel& kernel);
-    void applyPowerLimit();
+    void applyGlobalOutputPolicies();
 
-    RenderingController& controller_;   // owns buses and segments
+    OutputManager& outputs_;
     EffectManager& effects_;
     PaletteManager& palettes_;
     ModuleManager& modules_;
@@ -855,7 +734,7 @@ private:
 ```
 renderFrame(kernel):
   1. now = millis()
-  2. For each segment in controller_.segments() where seg.on:
+    2. For each segment in segmentStore where seg.on:
        inst = seg.effectInstance.get()
        timing = instanceTimings_[inst]
        if now < timing.nextTime: continue
@@ -865,8 +744,8 @@ renderFrame(kernel):
              c. timing.nextTime = now + frame.delayMs
              d. timing.call++
   3. Call module overlay hooks: modules.onOverlayDraw(kernel)
-  4. applyPowerLimit() — scale brightness to stay under max power
-  5. controller_.show() — push all data to hardware
+    4. applyGlobalOutputPolicies() — optional global policy updates (no per-pixel mutation)
+    5. outputs_.show() — push all data to hardware
   6. Update FPS counter
 ```
 
@@ -925,7 +804,7 @@ struct Color
 | **Colors** | `uint32_t` packed WRGB with helper macros | `Color` struct with named fields and methods |
 | **Palettes** | `CRGBPalette16` (fixed 16 entries) | `Palette` with variable-size `GradientStop` vector |
 | **Palette storage** | Mixed into `Segment` statics + `palettes.h` | Standalone `PaletteManager` service |
-| **Power limiting** | Inline in `show()` | Explicit `applyPowerLimit()` step |
-| **Bus abstraction** | `Bus` → `PolyBus` type-erased dispatch by int | `IPixelBus<TColor>` + `PixelBus<TColor>` with per-strand `IProtocol`/`ITransport`/`IShader` composition |
+| **Power limiting** | Inline in `show()` | LumaWave shader stage (`CurrentLimiterShader`) in bus composition |
+| **Bus abstraction** | `Bus` → `PolyBus` type-erased dispatch by int | `OutputManager` over `IPixelBus<TColor>` instances with per-strand `IProtocol`/`ITransport`/`IShader` composition |
 | **Segment role** | Mixed pixel surface + effect state + params | Pure pixel surface — geometry and visual config only |
 | **2D support** | Baked into Segment with coordinate transforms | Deferred to `Segment2D` subclass |

@@ -1,140 +1,295 @@
-# WLED Bus Types and Configuration Parameters
+# PicoLED — Output Management (LumaWave-Centered)
 
-Sources: `wled00/const.h`, `wled00/bus_manager.h`, `wled00/data/settings_leds.htm`, `wled00/xml.cpp`, `wled00/cfg.cpp`
+This document defines PicoLED's output-management architecture for the LumaWave runtime model.
 
----
+Scope:
 
-## Bus Types
+- Addressable LED output buses built on `lw::IPixelBus<TColor>`.
+- Clear separation between addressable strip outputs and non-addressable light outputs.
+- Bus configuration loading, validation, allocation, lifecycle, and runtime telemetry.
+- Integration points with rendering (`RenderPipeline`) and hardware ownership (`HardwareManager`).
 
-### Digital Clockless (1-pin) — types 16–31
+Color policy:
 
-| Value | Constant | UI Label | Channels |
-|-------|----------|----------|----------|
-| 18 | `TYPE_WS2812_1CH` | *(unused)* | 1ch White |
-| 19 | `TYPE_WS2812_1CH_X3` | WS2811 White | White ×3/IC |
-| 20 | `TYPE_WS2812_2CH_X3` | *(internal)* | CCT ×3-zone |
-| 21 | `TYPE_WS2812_WWA` | *(internal)* | Amber+WW+CW |
-| 22 | `TYPE_WS2812_RGB` | WS281x *(default)* | RGB |
-| 23 | `TYPE_GS8608` | *(internal)* | RGB |
-| 24 | `TYPE_WS2811_400KHZ` | 400kHz | RGB |
-| 25 | `TYPE_TM1829` | TM1829 | RGB |
-| 26 | `TYPE_UCS8903` | UCS8903 | RGB (16-bit) |
-| 29 | `TYPE_UCS8904` | UCS8904 RGBW | RGBW (16-bit) |
-| 30 | `TYPE_SK6812_RGBW` | SK6812/WS2814 RGBW | RGBW |
-| 31 | `TYPE_TM1814` | TM1814 | RGBW, always-refresh |
+- PicoLED interface color type is fixed to `lw::Rgbcw16Color` for internal rendering and output surfaces.
+- Output surfaces expose `span<lw::Rgbcw16Color>` for addressable writes.
+- LumaWave protocol descriptors perform narrowing/remapping to wire formats (`RGB`, `RGBW`, etc.) as needed.
+- PicoLED does not pre-narrow to per-strip component widths before handing data to LumaWave.
 
-### Analog / PWM — types 40–45
+Non-goals:
 
-| Value | Constant | UI Label | # Pins |
-|-------|----------|----------|--------|
-| 40 | `TYPE_ONOFF` | On/Off | 1 |
-| 41 | `TYPE_ANALOG_1CH` | PWM White | 1 |
-| 42 | `TYPE_ANALOG_2CH` | PWM CCT | 2 |
-| 43 | `TYPE_ANALOG_3CH` | PWM RGB | 3 |
-| 44 | `TYPE_ANALOG_4CH` | PWM RGBW | 4 |
-| 45 | `TYPE_ANALOG_5CH` | PWM RGB+CCT | 5 |
-
-### Digital SPI / 2-pin (data + clock) — types 50–54
-
-| Value | Constant | UI Label |
-|-------|----------|----------|
-| 50 | `TYPE_WS2801` | WS2801 |
-| 51 | `TYPE_APA102` | APA102 |
-| 52 | `TYPE_LPD8806` | LPD8806 |
-| 53 | `TYPE_P9813` | P9813 |
-| 54 | `TYPE_LPD6803` | LPD6803 |
-
-### Network Virtual — types 80–88
-
-| Value | Constant | UI Label |
-|-------|----------|----------|
-| 80 | `TYPE_NET_DDP_RGB` | DDP RGB (network) |
-| 81 | `TYPE_NET_E131_RGB` | E1.31 RGB *(hidden in UI)* |
-| 82 | `TYPE_NET_ARTNET_RGB` | Art-Net RGB (network) |
-| 83 | `TYPE_NET_ARTNET_RGBW` | Art-Net RGBW (network) |
-| 88 | `TYPE_NET_DDP_RGBW` | DDP RGBW (network) |
-
-### HUB75 Matrix (ESP32 only) — types 101–108
-
-| Value | UI Label |
-|-------|----------|
-| 101 | Hub75Matrix 32×32 |
-| 102 | Hub75Matrix 64×32 |
-| 103 | Hub75Matrix 64×64 |
-| 104 | Hub75Matrix 128×64 |
-| 105 | Hub75Matrix 32×32 (Outdoor 8S) |
-| 106 | Hub75Matrix 64×32 (Outdoor 8S) |
-| 107 | Hub75Matrix 64×64 (Outdoor 16S) |
-| 108 | Hub75Matrix 128×64 (Outdoor 16S) |
+- Reproducing WLED's integer bus-type table, macros, or NeoPixelBus-specific call paths.
+- Defining effect logic (covered in `05-rendering-and-effects.md`).
 
 ---
 
-## Configuration Parameters
+## Core Design
 
-Each bus entry is stored in `cfg.json` under `hw.led.ins[]`. The corresponding UI form fields are named `{KEY}{busIndex}` (e.g. `LT0`, `LT1`, …).
+### 1. OutputManager owns logical outputs, not protocol internals
 
-### Universal parameters (all bus types)
+`OutputManager` owns a list of configured outputs. Each addressable output wraps one LumaWave `IPixelBus<TColor>` instance plus metadata needed by PicoLED.
 
-| JSON key | Form field | Type | Description |
-|----------|------------|------|-------------|
-| `type` | `LT{n}` | uint8 | Bus type ID (values above) |
-| `start` | `LS{n}` | uint16 | Start LED index in the global strip |
-| `len` | `LC{n}` | uint16 | LED count (1 for analog; omitted for HUB75) |
-| `pin` | `L0{n}`–`L4{n}` | array | GPIO pins — count varies by type (see table below) |
-| `order` | `CO{n}` / `WO{n}` | uint8 | Color order in lower nibble (0=GRB … 5=GBR); white-swap option in upper nibble |
-| `rev` | `CV{n}` | bool | Reversed / rotated 180° *(analog: inverted output; HUB75: inverted clock phase)* |
-| `skip` | `SL{n}` | uint8 | Skip N first LEDs *(hidden for virtual/analog)* |
-| `ref` | `RF{n}` | bool | Off-refresh required *(forced on for TM1814; relabeled "Single-cycle latch blanking" for HUB75)* |
-| `rgbwm` | `AW{n}` | uint8 | RGBW auto-white mode: 0=None, 1=Brighter, 2=Accurate, 3=Dual, 4=Max |
-| `freq` | `SP{n}` | uint16 | Clock/frequency — **kHz for SPI** (index 0=1 MHz, 1=2 MHz, 2=5 MHz, 3=10 MHz, 4=20 MHz, 5=40 MHz MAX, 6=60 MHz overspeed); **index for PWM** (0=÷3, 1=÷2, 2=×1, 3=×2, 4=×3 of `WLED_PWM_FREQ`) |
+To normalize access across output kinds while preserving the preferred span-based write model, PicoLED should introduce a local wrapper interface above LumaWave:
 
-### Art-Net only (type 82 or 83)
+```cpp
+template<typename TColor>
+class IOutputSurface
+{
+public:
+		virtual ~IOutputSurface() = default;
 
-| JSON key | Form field | Type | Description |
-|----------|------------|------|-------------|
-| `artnet_outputs` | `AO{n}` | uint8 | Number of Art-Net outputs (≥1) |
-| `artnet_leds_per_output` | `AL{n}` | uint16 | LEDs per output |
-| `artnet_fps_limit` | `AF{n}` | uint8 | FPS limit (default 30) |
+		virtual std::string_view key() const = 0;
+		virtual bool isAddressable() const = 0;
 
-### Color order values
+		/// Addressable outputs return writable pixels.
+		/// Non-addressable outputs return an empty span.
+		virtual span<TColor> pixels() = 0;
+		virtual span<const TColor> pixels() const = 0;
 
-| Value | Order |
-|-------|-------|
-| 0 | GRB *(default)* |
-| 1 | RGB |
-| 2 | BRG |
-| 3 | RBG |
-| 4 | BGR |
-| 5 | GBR |
-
-### White channel swap values (upper nibble of `order`)
-
-| Value | Swap |
-|-------|------|
-| 0 | None |
-| 1 | W & B |
-| 2 | W & G |
-| 3 | W & R |
-
-### Pin count per bus category
-
-| Category | `pin[]` length | Meaning |
-|----------|---------------|---------|
-| Digital clockless (16–31) | 1 | Data GPIO |
-| Digital SPI (50–54) | 2 | `[data, clock]` GPIO |
-| PWM analog (41–45) | 1–5 | One GPIO per channel (`type − 40`) |
-| Network virtual (80–95) | 4 | Four octets of destination IP address |
-| HUB75 matrix (100–110) | 1 | Chain length (1–6 panels; GPIO pins are hardcoded per board in firmware) |
-
----
-
-## Macro helpers (from `const.h`)
-
-```c
-#define IS_DIGITAL(t)     (((t) & 0x10) || ((t) == TYPE_HUB75MATRIX))  // 16–31 and 48–63, plus HUB75
-#define IS_PWM(t)         ((t) > 40 && (t) < 46)
-#define NUM_PWM_PINS(t)   ((t) - 40)   // for TYPE_ANALOG_1CH–5CH only
-#define IS_2PIN(t)        ((t) > 47)
-#define IS_VIRTUAL(t)     ((t) <= TYPE_RESERVED || ((t) >= TYPE_NET_DDP_RGB && (t) < (TYPE_NET_DDP_RGB + 16)))
-#define EXCLUDE_FROM_ABL(t) (IS_VIRTUAL(t) || ((t) >= TYPE_HUB75MATRIX && (t) < (TYPE_HUB75MATRIX + 10)))
+		virtual bool isReadyToUpdate() const = 0;
+		virtual void show() = 0;
+};
 ```
+
+This keeps LumaWave untouched while giving PicoLED one normalized output surface contract.
+
+```cpp
+struct OutputRuntime
+{
+		std::string key;
+		uint16_t start = 0;
+		uint16_t length = 0;
+
+		std::unique_ptr<IOutputSurface<lw::Rgbcw16Color>> output;
+
+		bool enabled = true;
+		bool ready = false;
+};
+```
+
+`OutputManager` responsibilities:
+
+- Build/rebuild outputs from persisted hardware configuration.
+- Validate pin/protocol combinations before claiming hardware resources.
+- Provide safe render-time output-surface access by key/index.
+- Call `show()` on active output surfaces from the render task only.
+- Expose diagnostics (`ready`, estimated mA, dropped frames, transport stalls).
+
+Output classes must remain explicit:
+
+- **AddressableStrip**: pixel-addressable surface, segment/effect/palette capable.
+- **NonAddressableLight**: single logical light endpoint (on/off, brightness, CCT, RGBW value), no pixel index space.
+
+Wrapper mapping:
+
+- `AddressableStripOutputSurface` adapts `lw::IPixelBus<lw::Rgbcw16Color>` and forwards `pixels()` to LumaWave's pixel span.
+- `NonAddressableLightOutputSurface` adapts scalar/channel endpoints and intentionally returns an empty pixel span.
+
+Do not coerce `NonAddressableLight` into a `length=1` addressable strip. That shortcut caused UI/API ambiguity in WLED-derived models and should be treated as a design anti-pattern.
+
+### 2. LumaWave owns encoding + transport
+
+PicoLED does not duplicate protocol logic. It uses LumaWave's stack:
+
+- `IProtocol<TColor>`: color span → wire-byte span.
+- `ITransport`: wire-byte transmission (RP2040 PIO/SPI/UART, etc.).
+- `IShader<TColor>`: optional per-frame transforms (gamma/current limit/white balance).
+
+This preserves one clean seam: PicoLED configures and schedules buses; LumaWave performs protocol and transport work.
+
+### 3. Readiness-aware frame push
+
+Before transmit, render flow respects `isReadyToUpdate()` to avoid overlap with in-flight DMA/PIO transfers.
+
+---
+
+## Configuration Model (Source of Truth)
+
+Bus configuration is defined by [data/config/hardware.schema.json](../../data/config/hardware.schema.json).
+
+Top-level shape:
+
+```json
+{
+	"buses": [
+		{
+			"key": "main",
+			"type": "Ws2812x",
+			"length": 300,
+			"pin": 2,
+			"colorOrder": "GRB",
+			"frequencyKHz": 800,
+			"pioUnit": 1
+		}
+	]
+}
+```
+
+Key fields:
+
+- `key`: unique bus identifier.
+- `type`: logical protocol family (`Ws2812x`, `Tm1814`, `DotStar`, `Ws2801`, etc.).
+- `length`: logical pixel length.
+- `pin` or `pins`: one-wire uses `pin`; two-wire uses `pins: [data, clock]`.
+- `colorOrder`: validated per bus type.
+- `frequencyKHz`: transport/protocol timing selection.
+- `reversed`, `invertedOutput`, `gammaMethod`, `invertGamma`, `autoWhiteLevel`, `pioUnit`.
+
+Validation rules are schema-enforced first, then hardware-enforced by `OutputManager` and `HardwareManager`.
+
+When non-addressable outputs are introduced in schema, they should be represented as a distinct object kind (for example `"kind": "nonAddressableLight"`) rather than overloading strip fields (`length`, `colorOrder`, pixel indexing).
+
+---
+
+## Descriptor Mapping Strategy
+
+PicoLED maps each configured addressable output into a LumaWave descriptor + transport pair.
+
+Examples:
+
+- `Ws2812x` + `pin` → `Ws2812` protocol descriptor + RP2040 SPI/PIO transport.
+- `Tm1814` + fixed `WRGB` order → `Tm1814` descriptor + RP2040 SPI/PIO transport.
+- `DotStar` + `pins[2]` + `frequencyKHz` → `APA102`-class descriptor + RP2040 SPI/PIO clocked transport.
+
+Selection policy:
+
+1. Choose protocol descriptor from `type` and validated settings.
+2. Choose transport from pin model (one-wire/two-wire) and platform capabilities.
+3. Compose optional shader chain (`Gamma`, `CurrentLimiter`, `WhiteBalance`) from config.
+4. Construct final `IPixelBus<TColor>` instance and call `begin()`.
+5. Wrap the bus in `AddressableStripOutputSurface` and register it in `OutputManager`.
+
+---
+
+## Lifecycle
+
+### Boot
+
+1. Load `hardware.json` via `ConfigurationManager`.
+2. Validate against schema.
+3. Build output runtimes and claim resources through `HardwareManager`.
+4. Initialize each output surface.
+
+### Reconfigure
+
+`OutputManager::reconfigure(...)` performs a diff:
+
+- Unchanged output entries remain live.
+- Changed entries are rebuilt atomically.
+- Removed entries are shut down and resources released.
+- New entries are created and initialized.
+
+Reconfigure is serialized against render-time `show()` calls with a dedicated bus mutex.
+
+### Render-time
+
+- Render writes colors into each addressable output surface `pixels()`.
+- Render stage invokes `OutputManager::show()` once per frame.
+- `OutputManager` calls `output->show()` only for enabled, ready outputs.
+
+---
+
+## Global Pixel Addressing
+
+PicoLED keeps a global logical LED space for segments. `OutputManager` owns the mapping between global ranges and per-bus local offsets.
+
+This section applies only to `AddressableStrip` outputs.
+
+Mapping invariant:
+
+- For a bus `B` with `[start, start + length)`, global index `g` maps to local `g - start`.
+
+If buses overlap, policy is explicit and deterministic (default: last-writer-wins during composition). Overlap should be warned in diagnostics.
+
+---
+
+## Use Case: Aggregate Multiple Lights into One Logical Bus
+
+### Scenario
+
+A user has four separate physical strips (for example: shelf-left, shelf-right, desk-back, monitor-back) but wants them to behave as one logical lighting zone in UI and effects.
+
+### Desired behavior
+
+- Expose one logical output key (for example `"ambient"`) instead of four independent strip controls.
+- Run one segment/effect assignment across the combined pixel length.
+- Preserve per-member hardware details (pins, timing, protocol) internally.
+- Keep deterministic pixel ordering across members.
+
+### Design approach
+
+`OutputManager` should support an aggregate output entry that references multiple addressable members and presents one logical `IOutputSurface<TColor>` surface to the render path.
+
+Conceptually:
+
+1. Member outputs are created and validated normally.
+2. Aggregate output builds a composed addressable surface over members (linear by default; tiled topology optional).
+3. Segment mapping targets the aggregate output key; per-member routing is internal.
+
+### Example conceptual config shape
+
+```json
+{
+	"key": "ambient",
+	"kind": "aggregateAddressable",
+	"members": ["shelf-left", "shelf-right", "desk-back", "monitor-back"],
+	"topology": "linear"
+}
+```
+
+Notes:
+
+- This is an output-model use case, not a non-addressable-light use case.
+- Non-addressable lights remain separate (`NonAddressableLight`) and are not aggregate pixel surfaces.
+- UI should treat aggregate addressable outputs as one strip-like zone (effects/palettes/segments) while hiding member complexity by default.
+
+---
+
+## Resource and Performance Constraints
+
+RP2040/Pico2W constraints to enforce:
+
+- PIO state machines are finite (8 total across both PIO blocks).
+- DMA channels are finite and shared.
+- LumaWave color/protocol buffers are the dominant SRAM cost.
+
+OutputManager must fail safe on over-allocation:
+
+- Reject invalid or impossible bus configs.
+- Keep existing running buses alive if a hot-reload attempt fails.
+- Surface actionable error details to logs/API.
+
+---
+
+## Telemetry and Diagnostics
+
+Expose per-bus runtime diagnostics for API/UI:
+
+- `key`, `type`, `length`, transport kind, pin assignment.
+- `ready` / stalled state.
+- Frame counters (`framesPushed`, `framesSkippedNotReady`).
+- Optional limiter telemetry (last estimated mA) when `CurrentLimiterShader` is attached.
+
+UI/API shape should expose output class explicitly so clients can render the correct controls:
+
+- Addressable outputs: segments, palettes, effects, pixel count.
+- Non-addressable outputs: channel controls (power/brightness/CCT/color) without segment/effect UI.
+
+---
+
+## Concurrency Rules
+
+- Render task is the only caller of `OutputManager::show()`.
+- Reconfigure path acquires bus-structure mutex; render path may only read immutable bus list snapshot.
+- Non-render tasks never mutate pixel buffers directly.
+
+---
+
+## Migration Notes (from NeoPixelBus-era thinking)
+
+- Do not model buses as WLED integer type IDs.
+- Do not depend on `PolyBus`-style immediate brightness mutations.
+- Treat brightness/gamma/power limiting as shader stages where possible.
+- Keep protocol and transport details inside LumaWave interfaces.
+
+The design center is now `IPixelBus<TColor>` orchestration and configuration-driven composition.
