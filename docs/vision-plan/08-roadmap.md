@@ -164,7 +164,7 @@ WLED targets ESP32 which has:
 The RP2040 has less SRAM (264KB) but no PSRAM. This means:
 - JSON documents must use `StaticJsonDocument` with bounded sizes
 - Effect data buffers must be kept small
-- LumaWave pixel buffers are the largest consumer (~3 bytes/pixel × strip length)
+- LumaWave pixel buffers are typically the largest consumer (default internal color storage is RGBW-like, often ~4 bytes/pixel for 8-bit RGB interfaces, plus optional shader/protocol scratch regions)
 - Web UI is served from flash (LittleFS) not compiled into SRAM
 
 The RP2350 (Pico 2) improves to 520KB SRAM and runs at 150MHz, providing more headroom.

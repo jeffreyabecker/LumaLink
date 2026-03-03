@@ -53,6 +53,20 @@ Compatibility note: API examples that use `std::span` assume the project C++23 c
 
 ## Bus Layer
 
+### LumaWave Driver Contract (NpbNext)
+
+PicoLED's digital bus path should align with the current LumaWave runtime contract:
+
+- `IPixelBus<TColor>` is the top-level interface (`begin()`, `show()`, `isReadyToUpdate()`, `pixelBuffer()`, `topologyOrNull()`).
+- `PixelBus<TColor>` owns strand orchestration and delegates each strand to:
+    - `IProtocol<TColor>` for color → wire-byte encoding,
+    - `ITransport` for byte transmission,
+    - optional `IShader<TColor>` for per-frame transforms.
+- `show()` is dirty-aware and may skip work unless pixels changed or a protocol reports `alwaysUpdate()`.
+- Transport readiness is explicit (`isReadyToUpdate()`), so render scheduling can avoid writing while DMA/PIO is still busy.
+
+This keeps protocol logic, hardware transport, and frame transforms orthogonal and testable.
+
 ### BusBase
 
 Pure-virtual base for hardware bus implementations. Concrete subclasses (`BusDigital`, etc.) handle the physical protocol. `BusBase` carries no brightness state — that concern lives in the `Bus` wrapper.
@@ -137,7 +151,7 @@ public:
 private:
     /// Owned LumaWave bus interface allocated in begin().
     /// The concrete implementation is selected from config_.type.
-    std::unique_ptr<IPixelBus> bus_;
+    std::unique_ptr<lw::IPixelBus<lw::Rgb8Color>> bus_;
 };
 ```
 
@@ -912,6 +926,6 @@ struct Color
 | **Palettes** | `CRGBPalette16` (fixed 16 entries) | `Palette` with variable-size `GradientStop` vector |
 | **Palette storage** | Mixed into `Segment` statics + `palettes.h` | Standalone `PaletteManager` service |
 | **Power limiting** | Inline in `show()` | Explicit `applyPowerLimit()` step |
-| **Bus abstraction** | `Bus` → `PolyBus` type-erased dispatch by int | `Bus` wrapper over LumaWave `IPixelBus` implementations; brightness and transforms in wrapper |
+| **Bus abstraction** | `Bus` → `PolyBus` type-erased dispatch by int | `IPixelBus<TColor>` + `PixelBus<TColor>` with per-strand `IProtocol`/`ITransport`/`IShader` composition |
 | **Segment role** | Mixed pixel surface + effect state + params | Pure pixel surface — geometry and visual config only |
 | **2D support** | Baked into Segment with coordinate transforms | Deferred to `Segment2D` subclass |
