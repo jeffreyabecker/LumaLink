@@ -139,8 +139,9 @@ The web UI uses a proper build toolchain (Vite + vanilla JavaScript) producing o
 | [05-output-management.md](05-output-management.md) | OutputManager architecture, output surfaces, aggregation, and color policy |
 | [06-rendering-and-effects.md](06-rendering-and-effects.md) | Rendering pipeline, segments, effect registration/instances, variable-size palette |
 | [07-web-and-http.md](07-web-and-http.md) | HTTP server integration, API design, web UI build system |
-| [08-build-system.md](08-build-system.md) | PlatformIO configuration, modular builds, CI/CD |
-| [09-roadmap.md](09-roadmap.md) | Implementation phases and milestones |
-| [10-freertos-tasks.md](10-freertos-tasks.md) | FreeRTOS task architecture, inter-task communication, thread safety |
-| [11-effects-implementation-reference.md](11-effects-implementation-reference.md) | Detailed effect implementation references and patterns |
-| [12-power-limiting-abl.md](12-power-limiting-abl.md) | ABL/power-limiting model and PicoLED mapping |
+| [08-control-interfaces.md](08-control-interfaces.md) | Peer-level control interfaces (REST, Serial, DDP) and CQRS control model |
+| [09-build-system.md](09-build-system.md) | PlatformIO configuration, modular builds, CI/CD |
+| [10-roadmap.md](10-roadmap.md) | Implementation phases and milestones |
+| [11-freertos-tasks.md](11-freertos-tasks.md) | FreeRTOS task architecture, inter-task communication, thread safety |
+| [12-effects-implementation-reference.md](12-effects-implementation-reference.md) | Detailed effect implementation references and patterns |
+| [13-power-limiting-abl.md](13-power-limiting-abl.md) | ABL/power-limiting model and PicoLED mapping |

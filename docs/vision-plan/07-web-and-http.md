@@ -356,6 +356,10 @@ Vanilla JS with Web Components gives us:
 - **Module panels** — dynamically loaded from a manifest
 - **Tiny output** — no framework runtime to ship; only application code
 
+WLED's active UI is also often hard to use in practice. Interactions between effects, palettes, segments, and per-effect settings can feel coupled in ways that are not obvious to users, which increases trial-and-error and makes quick edits frustrating on small screens.
+
+PicoLED should treat this as a primary UX problem to solve, not just a cosmetic issue.
+
 ### Build Pipeline
 
 ```
@@ -425,6 +429,31 @@ Modules declare UI panels via a manifest system. The web UI discovers and render
 The web UI auto-generates settings panels by fetching each module's config endpoint and rendering form fields from the response. At runtime, the UI can also call `GET /api/modules` to discover modules dynamically. This replaces WLED's `settings_um.htm` approach with a data-driven UI.
 
 ### Effect Parameter UI
+
+WLED's model of routing all effects through a shared, fixed control surface (speed/intensity + a small fixed set of generic sliders/toggles) is a major design problem. It forces unrelated effects into the same parameter shape, creates ambiguous labels, and limits UI expressiveness.
+
+PicoLED must avoid this model.
+
+Design rule:
+
+- Every effect defines its own UI contract via metadata, and the UI renderer builds controls from that contract.
+- There is no global hard cap based on a fixed shared slot model.
+
+The effect UI contract should be richer than WLED and support (at minimum):
+
+- Typed controls (`slider`, `toggle`, `select`, `color`, `range`, and effect-specific extensions).
+- Display metadata (label, description, units, precision, step, category/group).
+- Conditional visibility/enabling (show/hide/disable based on other parameter values).
+- Validation metadata (min/max, enums, required/default, soft vs hard limits).
+- Layout hints (section/group ordering and compact/expanded presentation).
+
+To reduce confusion from cross-cutting state (effect/palette/segment/settings), the UI should also follow these rules:
+
+- Prefer explicit ownership in the UI (clearly indicate whether a change applies globally, per segment, or per effect instance).
+- Keep dependency chains visible (show when one setting constrains or overrides another).
+- Minimize hidden coupling (avoid implicit side effects when switching effects or palettes).
+- Default to phone-first interaction patterns (single-column layouts, large touch targets, and short interaction paths).
+- Prioritize fast “common edits” flows (power, brightness, segment select, effect select, palette select) with advanced controls progressively disclosed.
 
 Because effects declare typed `EffectParameterDescriptor`s, the UI can auto-generate appropriate controls:
 
@@ -529,7 +558,8 @@ Files with content hashes in their names (e.g., `index-a1b2c3.js`) get long cach
 | **JSON handling** | Raw string building + ArduinoJson | `JsonResponse::create()` + ArduinoJson 7 |
 | **Settings pages** | 10+ separate HTML files with `GetV()` JS injection | Single SPA with data-driven forms |
 | **Module UI** | `appendConfigData()` appending raw HTML strings | Manifest-based auto-generated panels |
-| **Effect params UI** | Parsed from PROGMEM strings, fixed slider count | Auto-generated from typed descriptors |
+| **Effect params UI** | Shared fixed control model (speed/intensity + limited generic slots) parsed from PROGMEM strings | Per-effect metadata-driven controls with rich parameter schemas |
+| **Active UX clarity** | Confusing cross-dependencies between effects, palettes, segments, and settings | Explicit ownership + visible dependencies + phone-first simplified flows |
 | **Dev experience** | Edit HTML → rebuild → flash → test | Vite HMR → proxy to device API |
 | **Auth** | OTA lock + PIN | Built-in `BasicAuth` middleware |
 | **CORS** | Manual headers in `initServer()` | Built-in `CrossOriginRequestSharing` filter |

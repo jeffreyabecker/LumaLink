@@ -15,7 +15,8 @@ When generating or changing code, prefer consistency with these docs:
 - `docs/vision-plan/01-project-structure.md`
 - `docs/vision-plan/02-coding-guidelines.md`
 - `docs/vision-plan/07-web-and-http.md`
-- `docs/vision-plan/08-build-system.md`
+- `docs/vision-plan/08-control-interfaces.md`
+- `docs/vision-plan/09-build-system.md`
 
 ## C++ Rules
 
