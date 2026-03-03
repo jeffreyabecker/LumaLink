@@ -15,7 +15,7 @@ The project's core philosophy is **radical modularity**: the kernel is kept inte
 |----------|--------|
 | **Hardware abstraction** | `BusManager` / `PinManager` cleanly separate hardware from effects |
 | **UserMod extensibility** | The plugin pattern allows community contributions without forking |
-| **NeoPixelBus integration** | Supports a vast array of LED chipsets through a single library |
+| **LumaWave integration** | Supports a vast array of LED chipsets through a single bus interface (`IPixelBus`) |
 | **ArduinoJson APIs** | Clean, self-describing JSON APIs for state and configuration |
 | **Palette system** | Rich palette library with smooth blending and transitions |
 
@@ -67,7 +67,7 @@ The system is organized into five **kernel services** and an extensible **module
 |---------|---------------|
 | **ConfigurationManager** | Centralized read/write of all configuration to LittleFS as JSON. Modules register config schemas; the manager handles persistence, defaults, and change notification. |
 | **PinManager** | GPIO allocation with ownership tracking. Prevents pin conflicts between modules. Adapted from WLED's design but simplified for RP2040's pin set. |
-| **BusManager** | Owns the LED output buses (via NeoPixelBus), the segment model, and the rendering pipeline. Provides the `Segment` as the rendering target abstraction. |
+| **BusManager** | Owns the LED output buses (via LumaWave `IPixelBus` implementations), the segment model, and the rendering pipeline. Provides the `Segment` as the rendering target abstraction. |
 | **ModuleManager** | Lifecycle orchestration, event bus, and typed inter-module data exchange. The backbone of extensibility. |
 | **PaletteManager** | Centralized palette storage, loading, blending. Decoupled from the segment/effect code so modules can define and share palettes. |
 
@@ -107,8 +107,8 @@ Every service is instantiated in `main()` and passed by reference to modules. No
 ### 3. ArduinoJson 7
 All configuration, state APIs, and inter-module data exchange use ArduinoJson 7's `JsonDocument` with stack-friendly `StaticJsonDocument` where sizes are known.
 
-### 4. NeoPixelBus as the Only LED Library
-No FastLED, no Adafruit NeoPixel. NeoPixelBus is the sole LED driver, accessed through `BusManager`'s bus abstraction. The RP2040's PIO state machines provide excellent timing for WS2812-family protocols.
+### 4. LumaWave as the LED Bus Layer
+No FastLED, no Adafruit NeoPixel. LumaWave is the LED bus layer, accessed through `BusManager` via `IPixelBus`. The RP2040's PIO state machines provide excellent timing for WS2812-family protocols.
 
 ### 5. HttpServerAdvanced for HTTP
 The [`adv-http`](https://github.com/jeffreyabecker/adv-http) library provides a pipeline-based HTTP server with:

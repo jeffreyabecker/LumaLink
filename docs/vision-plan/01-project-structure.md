@@ -44,7 +44,7 @@ picoled/
 │   │   ├── Bus.h               # Abstract base
 │   │   ├── BusManager.h
 │   │   ├── BusManager.cpp
-│   │   ├── BusDigital.h        # NeoPixelBus-backed digital bus
+│   │   ├── BusDigital.h        # LumaWave IPixelBus-backed digital bus
 │   │   ├── BusDigital.cpp
 │   │   ├── BusPwm.h            # Analog PWM output
 │   │   ├── BusPwm.cpp
@@ -214,7 +214,7 @@ build_flags =
     -Wno-unused-parameter
 
 lib_deps =
-    makuna/NeoPixelBus @ ^2.8.0
+    C:\\ode\\NpbNext
     bblanchon/ArduinoJson @ ^7.0.0
     https://github.com/jeffreyabecker/adv-http.git
 

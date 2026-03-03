@@ -39,7 +39,7 @@ powerBudget -= puPerMilliamp * physicalLedCount   // 1 mA standby per LED
 - For each bus, iterate every pixel: `busPowerSum += R + G + B + W`.
 - **WS2815 model**: uses `max(R, G, B) * 3` instead (single dominant channel per cluster).
 - **RGBW busses**: `busPowerSum *= 3 / 4` (four channels share the same ~50 mA total).
-- `powerSum *= 255` — NeoPixelBus-LightGadget already applies brightness internally, so the sum is taken at full scale.
+- `powerSum *= 255` — WLED's NeoPixelBus-LightGadget backend already applies brightness internally, so the sum is taken at full scale.
 
 ### 4. Scale brightness if over budget
 
@@ -49,7 +49,7 @@ scaleB = clamp(scale * 255, 0, 255)      (uint8_t)
 newBri = scale8(_brightness, scaleB)
 ```
 
-- `busses.setBrightness(scaleB, immediate=true)` — applies the reduction to NeoPixelBus **right now**,
+- `busses.setBrightness(scaleB, immediate=true)` — applies the reduction to the active strip backend **right now**,
   calling `ApplyPostAdjustments()` on every pixel in the current rendered frame.
 - `busses.setBrightness(newBri, immediate=false)` — sets `_bri` for the **next** frame so the driver
   applies brightness during the next render pass.
@@ -93,7 +93,7 @@ flash on the current frame before the new budget takes effect next frame.
 
 - ABL is an **estimate**, not a measurement. It is not guaranteed to stay within `ablMilliampsMax`.
 - `BusOnOff` and `BusNetwork` ignore `_bri` entirely (`getPixelColorRestored` bypasses scaling).
-- `BusHub75Matrix` uses `MatrixPanel_I2S_DMA::setBrightness()` directly rather than NeoPixelBus.
+- `BusHub75Matrix` uses `MatrixPanel_I2S_DMA::setBrightness()` directly rather than the addressable-strip backend.
 - The `EXCLUDE_FROM_ABL` macro (defined in `const.h`) skips virtual and HUB75 busses from the power sum:
 
 ```cpp

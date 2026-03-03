@@ -90,7 +90,7 @@ build_unflags =
     -std=gnu++11
 
 lib_deps =
-    makuna/NeoPixelBus @ ^2.8.0
+    C:\\ode\\NpbNext
     bblanchon/ArduinoJson @ ^7.0.0
     https://github.com/jeffreyabecker/adv-http.git
 
@@ -358,7 +358,7 @@ Tests live in `test/` and use the Unity framework. They test:
 
 ### On-Device Integration Tests
 
-For testing actual hardware (GPIO, NeoPixelBus, WiFi):
+For testing actual hardware (GPIO, LumaWave `IPixelBus`, WiFi):
 
 ```
 pio test -e pico_w

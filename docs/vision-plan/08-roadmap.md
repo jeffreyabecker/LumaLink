@@ -18,7 +18,7 @@ The project is built in four phases. Each phase produces a working system that c
 - [ ] **`ConfigurationManager`** — Load/save JSON config from LittleFS, atomic writes
 - [ ] **`Color`, `Palette` and `PaletteManager` type** — RGBW struct with blend/fade/gamma
 - [ ] **`PinManager`** — GPIO allocation with ownership tracking (RP2040 pin set)
-- [ ] **`BusManager`** — Single `BusDigital` implementation wrapping NeoPixelBus with PIO
+- [ ] **`BusManager`** — Single `BusDigital` implementation wrapping LumaWave `IPixelBus` with PIO
 - [ ] **`ModuleManager`** — Registration, lifecycle dispatch (configure → setup → loop → teardown)
 - [ ] **`Kernel` aggregate** — Holds references to all 5 services, passed to modules
 - [ ] **`main.cpp`** — Boots kernel, registers modules, starts FreeRTOS tasks
@@ -151,8 +151,8 @@ The project is built in four phases. Each phase produces a working system that c
 | Resource | Budget | Notes |
 |----------|--------|-------|
 | **Flash** | 2MB total | ~1MB firmware + ~1MB LittleFS |
-| **SRAM** | 264KB total | ~50KB FreeRTOS + stacks, ~100KB NeoPixelBus buffers, ~114KB application |
-| **PIO state machines** | 8 total (2 PIO × 4 SM) | Each NeoPixelBus channel uses 1 SM |
+| **SRAM** | 264KB total | ~50KB FreeRTOS + stacks, ~100KB LumaWave pixel buffers, ~114KB application |
+| **PIO state machines** | 8 total (2 PIO × 4 SM) | Each LumaWave output channel uses 1 SM |
 | **CPU** | Dual-core 133MHz | Core 0: network + modules, Core 1: rendering |
 
 ### Memory Constraints vs. WLED
@@ -164,7 +164,7 @@ WLED targets ESP32 which has:
 The RP2040 has less SRAM (264KB) but no PSRAM. This means:
 - JSON documents must use `StaticJsonDocument` with bounded sizes
 - Effect data buffers must be kept small
-- NeoPixelBus pixel buffers are the largest consumer (~3 bytes/pixel × strip length)
+- LumaWave pixel buffers are the largest consumer (~3 bytes/pixel × strip length)
 - Web UI is served from flash (LittleFS) not compiled into SRAM
 
 The RP2350 (Pico 2) improves to 520KB SRAM and runs at 150MHz, providing more headroom.
@@ -175,7 +175,7 @@ The RP2350 (Pico 2) improves to 520KB SRAM and runs at 150MHz, providing more he
 
 | Risk | Mitigation |
 |------|------------|
-| **NeoPixelBus RP2040 support** | NeoPixelBus 2.8+ has RP2040 PIO support. Test early with physical hardware. |
+| **LumaWave RP2040 support** | LumaWave `IPixelBus` backends use RP2040 PIO support. Test early with physical hardware. |
 | **adv-http stability** | The library is authored by the project owner; issues can be fixed directly. |
 | **FreeRTOS complexity** | Start with 2 tasks (render + everything else), add the third only when needed. |
 | **SRAM pressure** | Profile from Phase 1. Use `uxTaskGetStackHighWaterMark()` and `xPortGetFreeHeapSize()`. |

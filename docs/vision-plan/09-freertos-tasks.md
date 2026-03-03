@@ -61,7 +61,7 @@ The render task owns the entire rendering pipeline and runs exclusively on Core 
    - Apply transition crossfade blending if a transition is active.
 3. Invoke module overlay hooks (`Module::onOverlayDraw()`).
 4. Apply global power limiting / brightness scaling.
-5. Call `BusManager::show()` to push pixel data to NeoPixelBus output channels.
+5. Call `BusManager::show()` to push pixel data to LumaWave `IPixelBus` output channels.
 6. Update FPS counters and yield until the next frame period.
 
 **Timing:**

@@ -45,7 +45,7 @@ Compatibility note: API examples that use `std::span` assume the project C++23 c
 │                    │  └─┬─┘ └─┬─┘ └─┬─┘ │                        │
 │                    └────┼─────┼─────┼───┘                        │
 │                         │     │     │                             │
-│                    NeoPixelBus (PIO)                              │
+│                    LumaWave IPixelBus (PIO)                       │
 └──────────────────────────────────────────────────────────────────┘
 ```
 
@@ -116,7 +116,7 @@ protected:
 
 ### BusDigital
 
-Wraps NeoPixelBus for addressable LED strips. Uses RP2040's PIO state machines for precise timing:
+Wraps LumaWave's `IPixelBus` for addressable LED strips. Uses RP2040's PIO state machines for precise timing:
 
 ```cpp
 class BusDigital : public BusBase
@@ -125,8 +125,7 @@ public:
     /// @param config  Reference to the BusConfig owned by the wrapping Bus.
     explicit BusDigital(const BusConfig& config);
 
-    /// Destructor deletes the type-erased busPtr_ via a typed cast,
-    /// ensuring the correct NeoPixelBus destructor runs.
+    /// Destructor releases the owned LumaWave bus implementation.
     ~BusDigital() override;
 
     void begin() override;
@@ -136,11 +135,9 @@ public:
     void cleanup() override;
 
 private:
-    /// Owned, type-erased NeoPixelBus instance allocated in begin().
-    /// The concrete type is determined from config_.type at construction.
-    /// Deleted via typed cast in the destructor.
-    /// Uses NeoRp2040x4Ws2812xMethod (PIO-based, 4 parallel channels).
-    void* busPtr_ = nullptr;
+    /// Owned LumaWave bus interface allocated in begin().
+    /// The concrete implementation is selected from config_.type.
+    std::unique_ptr<IPixelBus> bus_;
 };
 ```
 
@@ -915,6 +912,6 @@ struct Color
 | **Palettes** | `CRGBPalette16` (fixed 16 entries) | `Palette` with variable-size `GradientStop` vector |
 | **Palette storage** | Mixed into `Segment` statics + `palettes.h` | Standalone `PaletteManager` service |
 | **Power limiting** | Inline in `show()` | Explicit `applyPowerLimit()` step |
-| **Bus abstraction** | `Bus` → `PolyBus` type-erased dispatch by int | `Bus` wrapper over `BusBase` hierarchy; brightness and transforms in wrapper |
+| **Bus abstraction** | `Bus` → `PolyBus` type-erased dispatch by int | `Bus` wrapper over LumaWave `IPixelBus` implementations; brightness and transforms in wrapper |
 | **Segment role** | Mixed pixel surface + effect state + params | Pure pixel surface — geometry and visual config only |
 | **2D support** | Baked into Segment with coordinate transforms | Deferred to `Segment2D` subclass |

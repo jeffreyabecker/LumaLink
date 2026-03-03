@@ -270,5 +270,5 @@ fix(rendering): correct gamma table for values near zero
 refactor(kernel): extract PinManager from BusManager
 docs(effects): add guide for creating custom effects
 test(config): add roundtrip serialization tests
-chore(build): update NeoPixelBus to 2.8.3
+chore(build): point local LED bus dependency to NpbNext
 ```
