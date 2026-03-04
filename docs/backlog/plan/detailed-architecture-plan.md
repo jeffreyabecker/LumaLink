@@ -42,6 +42,27 @@ It is intentionally implementation-oriented:
 
 ---
 
+## Split Document Set (Primary Backlog Inputs)
+
+Use the following section plans as the authoritative backlog-seeding documents for implementation grooming:
+
+| Section | Detailed Plan |
+|---------|---------------|
+| A1 | [architecture/A1-kernel-composition-and-lifecycle.md](architecture/A1-kernel-composition-and-lifecycle.md) |
+| A2 | [architecture/A2-configuration-and-cqrs-control-core.md](architecture/A2-configuration-and-cqrs-control-core.md) |
+| A3 | [architecture/A3-output-runtime-lumawave-integration.md](architecture/A3-output-runtime-lumawave-integration.md) |
+| A4 | [architecture/A4-rendering-domain-effects-and-palettes.md](architecture/A4-rendering-domain-effects-and-palettes.md) |
+| A5 | [architecture/A5-control-adapters-rest-serial-ddp.md](architecture/A5-control-adapters-rest-serial-ddp.md) |
+| A6 | [architecture/A6-web-ui-runtime-and-ux-contract.md](architecture/A6-web-ui-runtime-and-ux-contract.md) |
+| A7 | [architecture/A7-module-ecosystem-and-extension-model.md](architecture/A7-module-ecosystem-and-extension-model.md) |
+| A8 | [architecture/A8-observability-diagnostics-and-operational-safety.md](architecture/A8-observability-diagnostics-and-operational-safety.md) |
+| A8-L | [architecture/A8-structured-logging.md](architecture/A8-structured-logging.md) |
+| A9 | [architecture/A9-build-test-and-delivery-architecture.md](architecture/A9-build-test-and-delivery-architecture.md) |
+
+This document remains the master index and cross-section integration map.
+
+---
+
 ## Architectural Decomposition (Implementation Sections)
 
 | Section | Goal | Primary Owners | Key Dependencies |
@@ -53,7 +74,7 @@ It is intentionally implementation-oriented:
 | A5 Control Adapters | Peer-level REST/Serial/DDP ingress | HTTP + Serial + DDP | CQRS services |
 | A6 Web UI Runtime | Metadata-driven, phone-first control UX | Web | REST/query contracts |
 | A7 Module Ecosystem | Modular capabilities and route/event contribution | ModuleManager | Config + CQRS |
-| A8 Observability | Uniform diagnostics and source-aware mutation tracing | Core + Interfaces | Event bus, control adapters |
+| A8 Observability | Uniform diagnostics, structured logging, and source-aware mutation tracing | Core + Interfaces | Event bus, control adapters |
 | A9 Build/Test Delivery | Reproducible builds + architectural conformance checks | Build + CI | All sections |
 
 ---
@@ -462,6 +483,7 @@ public:
 - `A8.1` Diagnostics service and event schema.
 - `A8.2` Metrics aggregation and reporting endpoints.
 - `A8.3` Runtime health dashboard data model.
+- `A8.4` Structured logging schema, sinks, and retention policy.
 
 ---
 
