@@ -145,3 +145,4 @@ The web UI uses a proper build toolchain (Vite + vanilla JavaScript) producing o
 | [11-freertos-tasks.md](11-freertos-tasks.md) | FreeRTOS task architecture, inter-task communication, thread safety |
 | [12-effects-implementation-reference.md](12-effects-implementation-reference.md) | Detailed effect implementation references and patterns |
 | [13-power-limiting-abl.md](13-power-limiting-abl.md) | ABL/power-limiting model and PicoLED mapping |
+| [docs/backlog/plan/detailed-architecture-plan.md](../backlog/plan/detailed-architecture-plan.md) | Low-level architectural decomposition, interfaces, integration points, and backlog seed |

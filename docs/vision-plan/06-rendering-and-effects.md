@@ -11,6 +11,7 @@ Compatibility note: API examples that use `std::span` assume the project C++23 c
 - **Effects own their state.** All runtime data (heat maps, counters, accumulators) lives inside *effect instances*, not inside segments. Segments are pixel surfaces; effects are stateful renderers.
 - **Registration ≠ Instance.** An `Effect` is a *descriptor + factory* (registered once). An `EffectInstance` is a *live, stateful renderer* (created per segment assignment). Multiple segments can use the same effect type with independent state.
 - **Palettes are variable-size.** The `Palette` class stores an arbitrary number of gradient stops, not a fixed 16-entry array.
+- **Effect/palette contract is explicit.** Segments own the active palette selection; effects declare how they consume palettes (required, optional, or ignored) and must not rely on hidden global palette state.
 - **Safe defaults per segment.** Every segment always has a palette and an effect instance: default palette is a single-color palette, and default effect is `SolidEffect`.
 - **Output classes are explicit.** Addressable strips (pixel surfaces) and non-addressable lights (single logical channels) are different runtime/UI models. Non-addressable outputs must never be represented as 1-pixel strips.
 
@@ -681,6 +682,41 @@ Same rich set as WLED: Rainbow, Forest, Ocean, Lava, Party, Heat, Cloud, plus WL
 
 Stored in `/palettes.json` on LittleFS. Users can create custom gradients via the web UI's visual gradient editor, and modules can register palettes programmatically.
 
+### Effect ↔ Palette Interaction Contract
+
+Palettes are a first-class capability in the LumaWave-era architecture, so effect/palette behavior must be deterministic and uniform across APIs.
+
+Rules:
+
+1. Segment owns palette selection.
+    - The segment's palette choice is the default color source for effects.
+    - Switching effects does not implicitly change the segment palette.
+
+2. Effects declare palette usage mode.
+    - `required`: effect output is palette-driven; palette must be sampled during render.
+    - `optional`: effect can sample palette but can also render from other params.
+    - `ignored`: effect does not use palette (for example static color/math-only effects).
+
+3. Palette changes do not recreate effect instances.
+    - Updating a segment palette should affect subsequent frames of the same `EffectInstance`.
+    - Effect instance lifetime is tied to effect assignment, not palette edits.
+
+4. No hidden global palette state.
+    - Effects read palette context through segment/kernel inputs only.
+    - Global/static "current palette" pointers are not allowed.
+
+5. Color parameters compose with palette explicitly.
+    - If an effect has explicit color params and also uses a palette, blend/override behavior must be documented by that effect's metadata.
+    - UI should surface this interaction so users understand which control is dominant.
+
+Recommended metadata additions on `Effect` registrations:
+
+- `usesPalette` (bool) for basic UI filtering.
+- `paletteMode` (`required|optional|ignored`) for behavior clarity.
+- `paletteBlendPolicy` (for example `replace`, `multiply`, `add`, `lerp`) when both palette and explicit color params are present.
+
+This prevents the confusing WLED-style coupling where effect, palette, and control semantics are partially implicit.
+
 ---
 
 ## Render Pipeline
@@ -801,6 +837,7 @@ struct Color
 | **Effect metadata** | PROGMEM strings `"Name@s1,s2;c1,c2;pal;flags"` | `EffectParameterDescriptor` structs on registration |
 | **Effect state** | Spread across Segment fields (`data`, `aux0`, etc.) | Typed members on `EffectInstance` subclasses; scheduling in `RenderPipeline` |
 | **Effect params** | Fixed: speed, intensity, 3 custom, 3 check | Dynamic `std::vector<EffectParameterValue>` on instance |
+| **Effect/palette interaction** | Often implicit and effect-specific with shared global assumptions | Explicit per-effect palette usage contract (`required/optional/ignored`) with segment-owned palette selection |
 | **Colors** | `uint32_t` packed WRGB with helper macros | `Color` struct with named fields and methods |
 | **Palettes** | `CRGBPalette16` (fixed 16 entries) | `Palette` with variable-size `GradientStop` vector |
 | **Palette storage** | Mixed into `Segment` statics + `palettes.h` | Standalone `PaletteManager` service |
