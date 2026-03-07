@@ -56,7 +56,6 @@ Use the following section plans as the authoritative backlog-seeding documents f
 | A6 | [architecture/A6-web-ui-runtime-and-ux-contract.md](architecture/A6-web-ui-runtime-and-ux-contract.md) |
 | A7 | [architecture/A7-module-ecosystem-and-extension-model.md](architecture/A7-module-ecosystem-and-extension-model.md) |
 | A8 | [architecture/A8-observability-diagnostics-and-operational-safety.md](architecture/A8-observability-diagnostics-and-operational-safety.md) |
-| A8-L | [architecture/A8-structured-logging.md](architecture/A8-structured-logging.md) |
 | A9 | [architecture/A9-build-test-and-delivery-architecture.md](architecture/A9-build-test-and-delivery-architecture.md) |
 
 This document remains the master index and cross-section integration map.
