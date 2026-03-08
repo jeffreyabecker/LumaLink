@@ -1,5 +1,8 @@
 #include "kernel/Kernel.h"
 
+#include "module/Module.h"
+#include "module/ModuleRegistry.h"
+
 namespace PicoLED
 {
 
@@ -14,12 +17,20 @@ constexpr std::string_view KernelInvalidPhaseTransition = "KERNEL_INVALID_PHASE_
 constexpr std::string_view ConfigLoadFailed = "CFG_LOAD_FAILED";
 constexpr std::string_view ServiceNotReady = "SERVICE_NOT_READY";
 constexpr std::string_view HardwareSetupFailed = "HARDWARE_SETUP_FAILED";
+constexpr std::string_view ModuleManagerInitFailed = "MODULE_MANAGER_INIT_FAILED";
+constexpr std::string_view ModuleConfigureFailed = "MODULE_CONFIGURE_FAILED";
+constexpr std::string_view ModuleSetupFailed = "MODULE_SETUP_FAILED";
+constexpr std::string_view ModuleCommandRegistrationFailed = "MODULE_COMMAND_REGISTRATION_FAILED";
+constexpr std::string_view ModuleBeginFailed = "MODULE_BEGIN_FAILED";
 
 } // namespace
 
-Kernel::Kernel(ConfigurationManager& configurationManager, HardwareManager& hardwareManager)
+Kernel::Kernel(ConfigurationManager& configurationManager,
+           HardwareManager& hardwareManager,
+           ModuleManager& moduleManager)
     : configurationManager_(configurationManager),
-      hardwareManager_(hardwareManager)
+    hardwareManager_(hardwareManager),
+    moduleManager_(moduleManager)
 {
 }
 
@@ -81,6 +92,51 @@ bool Kernel::setup()
         return false;
     }
 
+    registerModules(moduleManager_, *this);
+
+    if (!moduleManager_.begin())
+    {
+        addIssue(KernelSubsystem, ModuleManagerInitFailed, "Module manager failed to initialize", true);
+        (void)transitionTo(KernelPhase::Faulted);
+        return false;
+    }
+
+    for (Module* module : moduleManager_.modules())
+    {
+        if (!module->isEnabled())
+        {
+            continue;
+        }
+
+        if (!module->configure(*this) && !handleModuleFailure(*module, ModuleConfigureFailed, "Module configure failed"))
+        {
+            return false;
+        }
+
+        if (!module->isEnabled())
+        {
+            continue;
+        }
+
+        if (!module->setup(*this) && !handleModuleFailure(*module, ModuleSetupFailed, "Module setup failed"))
+        {
+            return false;
+        }
+
+        if (!module->isEnabled())
+        {
+            continue;
+        }
+
+        if (!module->registerCommandHandlers(commandBus_) &&
+            !handleModuleFailure(*module,
+                                 ModuleCommandRegistrationFailed,
+                                 "Module command registration failed"))
+        {
+            return false;
+        }
+    }
+
     return true;
 }
 
@@ -108,11 +164,48 @@ bool Kernel::begin()
         return false;
     }
 
-    return transitionTo(KernelPhase::Running);
+    for (Module* module : moduleManager_.modules())
+    {
+        if (!module->isEnabled())
+        {
+            continue;
+        }
+
+        if (!module->begin(*this) && !handleModuleFailure(*module, ModuleBeginFailed, "Module begin failed"))
+        {
+            return false;
+        }
+    }
+
+    if (!transitionTo(KernelPhase::Running))
+    {
+        return false;
+    }
+
+    if (degradedStartup_)
+    {
+        return transitionTo(KernelPhase::Degraded);
+    }
+
+    return true;
 }
 
 void Kernel::loop()
 {
+    if (phase_ != KernelPhase::Running && phase_ != KernelPhase::Degraded)
+    {
+        return;
+    }
+
+    for (Module* module : moduleManager_.modules())
+    {
+        if (!module->isEnabled())
+        {
+            continue;
+        }
+
+        module->loop(*this);
+    }
 }
 
 KernelPhase Kernel::phase() const
@@ -135,6 +228,26 @@ bool Kernel::isFaulted() const
     return phase_ == KernelPhase::Faulted;
 }
 
+CommandBus& Kernel::commands()
+{
+    return commandBus_;
+}
+
+const CommandBus& Kernel::commands() const
+{
+    return commandBus_;
+}
+
+ModuleManager& Kernel::modules()
+{
+    return moduleManager_;
+}
+
+const ModuleManager& Kernel::modules() const
+{
+    return moduleManager_;
+}
+
 bool Kernel::handleInvalidTransition(KernelPhase expectedPhase, std::string_view attemptedAction)
 {
     if (phase_ == KernelPhase::Faulted)
@@ -150,6 +263,22 @@ bool Kernel::handleInvalidTransition(KernelPhase expectedPhase, std::string_view
              true);
     (void)transitionTo(KernelPhase::Faulted);
     return false;
+}
+
+bool Kernel::handleModuleFailure(const Module& module, std::string_view code, std::string_view message)
+{
+    commandBus_.unregisterOwner(module.name());
+    addIssue(module.name(), code, message, module.isCritical());
+
+    if (module.isCritical())
+    {
+        (void)transitionTo(KernelPhase::Faulted);
+        return false;
+    }
+
+    moduleManager_.find(module.name())->setEnabled(false);
+    degradedStartup_ = true;
+    return true;
 }
 
 bool Kernel::transitionTo(KernelPhase nextPhase)

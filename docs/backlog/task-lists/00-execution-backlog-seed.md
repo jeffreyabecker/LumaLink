@@ -39,8 +39,8 @@ Status legend:
 |---|---|---|---|---|---|
 | P1-01 | done | Implement boot phase state machine (`configure/setup/begin`) | A1 | P0-18 | Kernel exposes deterministic phase transitions |
 | P1-02 | done | Add service dependency validation at boot | A1 | P1-01 | Miswired dependencies fail with stable startup codes |
-| P1-03 | todo | Implement module fault isolation policy in startup path | A1, A7 | P1-01 | Optional module failures degrade, rank-0 failures block startup as designed |
-| P1-04 | todo | Add CQRS command bus base interfaces and registration | A2 | P1-01 | Command handlers can register and execute via shared bus |
+| P1-03 | done | Implement module fault isolation policy in startup path | A1, A7 | P1-01 | Optional module failures degrade, rank-0 failures block startup as designed |
+| P1-04 | done | Add CQRS command bus base interfaces and registration | A2 | P1-01 | Command handlers can register and execute via shared bus |
 | P1-05 | todo | Add CQRS query bus base interfaces and registration | A2 | P1-01 | Query handlers can register and execute without mutation |
 | P1-06 | todo | Add shared validation pipeline for all adapters | A2, A5 | P1-04 | Validation behavior is source-consistent (http/serial/ddp) |
 | P1-07 | todo | Add versioned read-model DTO baseline | A2 | P1-05 | DTO includes `schemaVersion` and state version metadata |
@@ -62,6 +62,13 @@ Status legend:
 | P2-08 | todo | Implement effect catalog and parameter schema contracts | A4, A6 | P2-06 | `/api/effects` metadata parity with runtime effect bindings |
 | P2-09 | todo | Implement module add/remove behavior for effects/palettes | A4, A7 | P2-07, P2-08 | Removal triggers fallback/rebind without crash |
 | P2-10 | todo | Add native tests for output builder resolution order | A3, A9 | P2-03 | Tests cover explicit id, built-in, and module provider ambiguity |
+
+Implementation note for `P2-02`:
+
+- Treat built-in bus `type` values as protocol-family identifiers, not materialized protocol aliases.
+- For protocol families with meaningful type parameters, the config must specify the full parameter set needed to choose the concrete LumaWave descriptor/builder.
+- For `Ws2812x`, use one config shape and always specify channel order, timing profile, protocol color model, and idle-high behavior rather than creating separate config types for each alias/materialization.
+- Built-in builders should map that explicit family + parameter set to the concrete stock LumaWave bus implementation during validation/build, keeping schema/runtime naming stable even if the underlying descriptor aliases change.
 
 ## Phase 3 - Serial-First Control Adapter (A5)
 

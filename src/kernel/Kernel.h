@@ -5,8 +5,10 @@
 #include <span>
 #include <string_view>
 
+#include "control/CommandBus.h"
 #include "kernel/ConfigurationManager.h"
 #include "kernel/HardwareManager.h"
+#include "module/ModuleManager.h"
 
 namespace PicoLED
 {
@@ -33,7 +35,9 @@ struct StartupIssue
 class Kernel
 {
 public:
-    Kernel(ConfigurationManager& configurationManager, HardwareManager& hardwareManager);
+    Kernel(ConfigurationManager& configurationManager,
+           HardwareManager& hardwareManager,
+           ModuleManager& moduleManager);
 
     bool configure();
     bool setup();
@@ -44,19 +48,29 @@ public:
     [[nodiscard]] std::span<const StartupIssue> startupIssues() const;
     [[nodiscard]] bool isDegraded() const;
     [[nodiscard]] bool isFaulted() const;
+    [[nodiscard]] CommandBus& commands();
+    [[nodiscard]] const CommandBus& commands() const;
+    [[nodiscard]] ModuleManager& modules();
+    [[nodiscard]] const ModuleManager& modules() const;
 
 private:
     static constexpr std::size_t MaxStartupIssues = 8;
 
     [[nodiscard]] bool handleInvalidTransition(KernelPhase expectedPhase, std::string_view attemptedAction);
+    [[nodiscard]] bool handleModuleFailure(const class Module& module,
+                                          std::string_view code,
+                                          std::string_view message);
     [[nodiscard]] bool transitionTo(KernelPhase nextPhase);
     void addIssue(std::string_view subsystem, std::string_view code, std::string_view message, bool isCritical);
 
     ConfigurationManager& configurationManager_;
     HardwareManager& hardwareManager_;
+    ModuleManager& moduleManager_;
+    CommandBus commandBus_{};
     KernelPhase phase_ = KernelPhase::Constructed;
     std::array<StartupIssue, MaxStartupIssues> startupIssues_{};
     std::size_t startupIssueCount_ = 0;
+    bool degradedStartup_ = false;
 };
 
 } // namespace PicoLED

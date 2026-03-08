@@ -3,14 +3,59 @@
 #include "kernel/ConfigurationManager.h"
 #include "kernel/HardwareManager.h"
 #include "kernel/Kernel.h"
+#include "module/Module.h"
+#include "module/ModuleManager.h"
 #include "HostFsFixture.h"
 
 using PicoLED::ConfigurationManager;
 using PicoLED::HardwareManager;
 using PicoLED::Kernel;
 using PicoLED::KernelPhase;
+using PicoLED::Module;
+using PicoLED::ModuleManager;
 using PicoLED::StartupIssue;
 using PicoLED::Test::HostFsFixture;
+
+namespace
+{
+
+class RecordingModule : public Module
+{
+public:
+    explicit RecordingModule(std::string_view name,
+                             uint16_t rank = 100,
+                             bool critical = false)
+        : Module(name, rank, critical)
+    {
+    }
+
+    bool configure(Kernel&) override
+    {
+        configureCalls += 1;
+        return configureResult;
+    }
+
+    bool setup(Kernel&) override
+    {
+        setupCalls += 1;
+        return setupResult;
+    }
+
+    bool begin(Kernel&) override
+    {
+        beginCalls += 1;
+        return beginResult;
+    }
+
+    int configureCalls = 0;
+    int setupCalls = 0;
+    int beginCalls = 0;
+    bool configureResult = true;
+    bool setupResult = true;
+    bool beginResult = true;
+};
+
+} // namespace
 
 void setUp()
 {
@@ -25,7 +70,8 @@ void test_kernel_reaches_running_phase_through_ordered_lifecycle()
     HostFsFixture fixture;
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     HardwareManager hardwareManager(configurationManager);
-    Kernel kernel(configurationManager, hardwareManager);
+    ModuleManager moduleManager(configurationManager);
+    Kernel kernel(configurationManager, hardwareManager, moduleManager);
 
     TEST_ASSERT_TRUE(kernel.configure());
     TEST_ASSERT_EQUAL(KernelPhase::Configuring, kernel.phase());
@@ -46,7 +92,8 @@ void test_kernel_rejects_invalid_lifecycle_transition_with_stable_code()
     HostFsFixture fixture;
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     HardwareManager hardwareManager(configurationManager);
-    Kernel kernel(configurationManager, hardwareManager);
+    ModuleManager moduleManager(configurationManager);
+    Kernel kernel(configurationManager, hardwareManager, moduleManager);
 
     TEST_ASSERT_FALSE(kernel.setup());
     TEST_ASSERT_TRUE(kernel.isFaulted());
@@ -60,7 +107,8 @@ void test_kernel_reports_config_load_failure_with_stable_code()
     FS filesystem;
     ConfigurationManager configurationManager(filesystem, "/config");
     HardwareManager hardwareManager(configurationManager);
-    Kernel kernel(configurationManager, hardwareManager);
+    ModuleManager moduleManager(configurationManager);
+    Kernel kernel(configurationManager, hardwareManager, moduleManager);
 
     TEST_ASSERT_FALSE(kernel.configure());
     TEST_ASSERT_TRUE(kernel.isFaulted());
@@ -73,11 +121,82 @@ void test_kernel_reports_config_load_failure_with_stable_code()
     TEST_ASSERT_TRUE(issue.isCritical);
 }
 
+void test_kernel_degrades_when_optional_module_fails_during_setup()
+{
+    HostFsFixture fixture;
+    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    HardwareManager hardwareManager(configurationManager);
+    ModuleManager moduleManager(configurationManager);
+    RecordingModule optionalModule("optional.module", 50, false);
+    RecordingModule healthyModule("healthy.module", 10, false);
+    Kernel kernel(configurationManager, hardwareManager, moduleManager);
+
+    optionalModule.setupResult = false;
+
+    TEST_ASSERT_TRUE(moduleManager.registerModule(optionalModule));
+    TEST_ASSERT_TRUE(moduleManager.registerModule(healthyModule));
+
+    TEST_ASSERT_TRUE(kernel.configure());
+    TEST_ASSERT_TRUE(kernel.setup());
+    TEST_ASSERT_TRUE(kernel.begin());
+
+    TEST_ASSERT_TRUE(kernel.isDegraded());
+    TEST_ASSERT_FALSE(kernel.isFaulted());
+    TEST_ASSERT_FALSE(optionalModule.isEnabled());
+    TEST_ASSERT_EQUAL_INT(1, optionalModule.configureCalls);
+    TEST_ASSERT_EQUAL_INT(1, optionalModule.setupCalls);
+    TEST_ASSERT_EQUAL_INT(0, optionalModule.beginCalls);
+    TEST_ASSERT_EQUAL_INT(1, healthyModule.configureCalls);
+    TEST_ASSERT_EQUAL_INT(1, healthyModule.setupCalls);
+    TEST_ASSERT_EQUAL_INT(1, healthyModule.beginCalls);
+    TEST_ASSERT_EQUAL_UINT32(1, kernel.startupIssues().size());
+    TEST_ASSERT_EQUAL_STRING("optional.module", kernel.startupIssues().front().subsystem.data());
+    TEST_ASSERT_EQUAL_STRING("MODULE_SETUP_FAILED", kernel.startupIssues().front().code.data());
+    TEST_ASSERT_FALSE(kernel.startupIssues().front().isCritical);
+}
+
+void test_kernel_faults_when_critical_module_fails_during_begin()
+{
+    HostFsFixture fixture;
+    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    HardwareManager hardwareManager(configurationManager);
+    ModuleManager moduleManager(configurationManager);
+    RecordingModule criticalModule("critical.module", 0, true);
+    RecordingModule healthyModule("healthy.module", 10, false);
+    Kernel kernel(configurationManager, hardwareManager, moduleManager);
+
+    criticalModule.beginResult = false;
+
+    TEST_ASSERT_TRUE(moduleManager.registerModule(criticalModule));
+    TEST_ASSERT_TRUE(moduleManager.registerModule(healthyModule));
+
+    TEST_ASSERT_TRUE(kernel.configure());
+    TEST_ASSERT_TRUE(kernel.setup());
+    TEST_ASSERT_FALSE(kernel.begin());
+
+    TEST_ASSERT_TRUE(kernel.isFaulted());
+    TEST_ASSERT_EQUAL(KernelPhase::Faulted, kernel.phase());
+    TEST_ASSERT_EQUAL_INT(1, criticalModule.configureCalls);
+    TEST_ASSERT_EQUAL_INT(1, criticalModule.setupCalls);
+    TEST_ASSERT_EQUAL_INT(1, criticalModule.beginCalls);
+    TEST_ASSERT_EQUAL_INT(1, healthyModule.configureCalls);
+    TEST_ASSERT_EQUAL_INT(1, healthyModule.setupCalls);
+    TEST_ASSERT_EQUAL_INT(0, healthyModule.beginCalls);
+    TEST_ASSERT_EQUAL_UINT32(1, kernel.startupIssues().size());
+
+    const StartupIssue& issue = kernel.startupIssues().front();
+    TEST_ASSERT_EQUAL_STRING("critical.module", issue.subsystem.data());
+    TEST_ASSERT_EQUAL_STRING("MODULE_BEGIN_FAILED", issue.code.data());
+    TEST_ASSERT_TRUE(issue.isCritical);
+}
+
 int main(int, char**)
 {
     UNITY_BEGIN();
     RUN_TEST(test_kernel_reaches_running_phase_through_ordered_lifecycle);
     RUN_TEST(test_kernel_rejects_invalid_lifecycle_transition_with_stable_code);
     RUN_TEST(test_kernel_reports_config_load_failure_with_stable_code);
+    RUN_TEST(test_kernel_degrades_when_optional_module_fails_during_setup);
+    RUN_TEST(test_kernel_faults_when_critical_module_fails_during_begin);
     return UNITY_END();
 }

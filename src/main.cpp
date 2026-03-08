@@ -4,6 +4,7 @@
 #include "kernel/ConfigurationManager.h"
 #include "kernel/HardwareManager.h"
 #include "kernel/Kernel.h"
+#include "module/ModuleManager.h"
 
 namespace PicoLED
 {
@@ -80,7 +81,8 @@ public:
 private:
     ConfigurationManager config_{LittleFS, "/config"};
     HardwareManager hardware_{config_};
-    Kernel kernel_{config_, hardware_};
+    ModuleManager moduleManager_{config_};
+    Kernel kernel_{config_, hardware_, moduleManager_};
 };
 
 App app;
