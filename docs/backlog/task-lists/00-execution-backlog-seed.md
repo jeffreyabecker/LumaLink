@@ -12,22 +12,22 @@ Status legend:
 
 | ID | Status | Task | Source | Depends On | Definition of Done |
 |---|---|---|---|---|---|
-| P0-01 | todo | Create PlatformIO native environment (`[env:native]`) in `pio/` composition | A9 | none | `pio test -e native` executes and discovers tests |
-| P0-02 | todo | Add host-safe compile flags/includes for native lane in `pio/common.ini` | A9 | P0-01 | Native build compiles core services without MCU-only headers |
+| P0-01 | done | Create PlatformIO native environment (`[env:native]`) in `pio/` composition | A9 | none | `pio test -e native` executes and discovers tests |
+| P0-02 | done | Add host-safe compile flags/includes for native lane in `pio/common.ini` | A9 | P0-01 | Native build compiles core services without MCU-only headers |
 | P0-03 | todo | Add native shims for clock/timing abstractions used by tests | A9, A8 | P0-01 | Unity tests can use deterministic fake time in native lane |
-| P0-04 | todo | Add native shims for storage/config filesystem touchpoints | A9, A2 | P0-01 | Config-related tests run on host without Pico FS dependencies |
+| P0-04 | done | Add native shims for storage/config filesystem touchpoints | A9, A2 | P0-01 | Config-related tests run on host without Pico FS dependencies |
 | P0-05 | todo | Add native shims for adapter transport boundaries (serial/ddp/http ingress stubs) | A9, A5 | P0-02 | Parity tests can invoke transport-neutral handlers on host |
-| P0-06 | todo | Define Unity test folder convention (`test/a1_*` through `test/a9_*`) | A9 | none | Folder skeleton and naming guide committed |
-| P0-07 | todo | Add baseline Unity test utilities (`fixtures`, fake clock, fake bus) | A9 | P0-03, P0-06 | Reusable utilities used by at least 2 test files |
-| P0-08 | todo | Add baseline native smoke test (`test_smoke_native`) | A9 | P0-01, P0-07 | `pio test -e native -f test_smoke_native` passes |
+| P0-06 | done | Define Unity test folder convention (`test/a1_*` through `test/a9_*`) | A9 | none | Folder skeleton and naming guide committed |
+| P0-07 | done | Add baseline Unity test utilities (`fixtures`, fake clock, fake bus) | A9 | P0-03, P0-06 | Reusable utilities used by at least 2 test files |
+| P0-08 | done | Add baseline native smoke test (`test_smoke_native`) | A9 | P0-01, P0-07 | `pio test -e native -f test_smoke_native` passes |
 | P0-09 | todo | Add parity contract test scaffold for A2/A5 commands (no transport execution assertions yet) | A9, A2, A5 | P0-05, P0-07 | Test scaffold compiles in native lane with placeholder/skipped transport parity cases |
 | P0-10 | todo | Add A8 schema golden test scaffold (diagnostics/log event shape) | A9, A8 | P0-07 | Golden schema test runs in native lane |
-| P0-11 | todo | Add VS Code task: `pio run -e pico2w` | A9 | none | `.vscode/tasks.json` runs firmware build from command palette |
-| P0-12 | todo | Add VS Code task: `pio run -e native` | A9 | P0-01 | Host build task available and successful |
-| P0-13 | todo | Add VS Code task: `pio test -e native` | A9 | P0-01, P0-06 | Native test task available and successful |
-| P0-14 | todo | Add VS Code task: `pio test -e pico2w -f test_smoke` | A9 | none | Device smoke task available |
-| P0-15 | todo | Add VS Code launch profile for native test debugging | A9 | P0-01, P0-13 | Can debug a selected native Unity test in VS Code |
-| P0-16 | todo | Update `.vscode/extensions.json` recommendations for PlatformIO/C++ test workflow | A9 | none | Recommended extensions include build/test/debug essentials |
+| P0-11 | done | Add VS Code task: `pio run -e pico2w` | A9 | none | `.vscode/tasks.json` runs firmware build from command palette |
+| P0-12 | done | Add VS Code task: `pio run -e native` | A9 | P0-01 | Host build task available and successful |
+| P0-13 | done | Add VS Code task: `pio test -e native` | A9 | P0-01, P0-06 | Native test task available and successful |
+| P0-14 | done | Add VS Code task: `pio test -e pico2w -f test_smoke` | A9 | none | Device smoke task available |
+| P0-15 | done | Add VS Code launch profile for native test debugging | A9 | P0-01, P0-13 | Can debug a selected native Unity test in VS Code |
+| P0-16 | done | Update `.vscode/extensions.json` recommendations for PlatformIO/C++ test workflow | A9 | none | Recommended extensions include build/test/debug essentials |
 | P0-17 | todo | Add CI job for `pio test -e native` on PRs | A9 | P0-08, P0-09, P0-10 | PR fails when native tests fail |
 | P0-18 | todo | Add CI build job for `pio run -e pico2w` | A9 | none | PR fails when firmware build fails |
 | P0-19 | todo | Add CI summary artifact for test results and schema snapshots | A9, A8 | P0-17 | CI uploads test report artifacts |

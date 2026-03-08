@@ -1,5 +1,7 @@
 #include "ConfigurationManager.h"
 
+#include <string>
+
 namespace PicoLED
 {
 
@@ -42,7 +44,12 @@ JsonObject ConfigurationManager::read(const char* moduleName)
         return doc_.to<JsonObject>();
     }
 
+#if defined(NATIVE_BUILD)
+    const std::string content = file.readString();
+    DeserializationError error = deserializeJson(doc_, content.c_str());
+#else
     DeserializationError error = deserializeJson(doc_, file);
+#endif
     file.close();
 
     if (error)
@@ -72,25 +79,32 @@ bool ConfigurationManager::write(const char* moduleName, JsonObject moduleConfig
         return false;
     }
 
+#if defined(NATIVE_BUILD)
+    std::string content;
+    const size_t bytesWritten = serializeJson(moduleConfig, content);
+    const bool writeSucceeded = tempFile.write(content) == bytesWritten;
+#else
     const size_t bytesWritten = serializeJson(moduleConfig, tempFile);
+    const bool writeSucceeded = true;
+#endif
     tempFile.flush();
     tempFile.close();
 
-    if (bytesWritten == 0)
+    if (bytesWritten == 0 || !writeSucceeded)
     {
-        filesystem_.remove(tempPath);
+        (void)filesystem_.remove(tempPath);
         return false;
     }
 
     if (filesystem_.exists(finalPath) && !filesystem_.remove(finalPath))
     {
-        filesystem_.remove(tempPath);
+        (void)filesystem_.remove(tempPath);
         return false;
     }
 
     if (!filesystem_.rename(tempPath, finalPath))
     {
-        filesystem_.remove(tempPath);
+        (void)filesystem_.remove(tempPath);
         return false;
     }
 
