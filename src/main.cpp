@@ -40,8 +40,8 @@ public:
             return;
         }
 
-        const DeviceConfig defaultDeviceConfig{};
-        const DeviceConfig deviceConfig = config_.read("device", defaultDeviceConfig);
+        
+        const DeviceConfig deviceConfig = config_.read<DeviceConfig>("device");
 
         if (!config_.write("device", deviceConfig))
         {
