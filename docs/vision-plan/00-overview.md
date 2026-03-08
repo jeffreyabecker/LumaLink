@@ -50,8 +50,8 @@ The system is organized into five **kernel services** and an extensible **module
 │  │              ModuleManager                         │  │
 │  │   (lifecycle, events, typed data exchange)         │  │
 │  ├────────────────────────────────────────────────────┤  │
-│  │  ConfigManager  │  PinManager  │  PaletteManager  │  │
-│  │  (LittleFS r/w) │  (GPIO alloc) │  (palette store) │  │
+│  │  ConfigManager  │ HardwareManager │ PaletteManager │  │
+│  │  (LittleFS r/w) │ (resource alloc) │ (palette store) │  │
 │  ├─────────────────┴──────────────┴──────────────────┤  │
 │  │              BusManager                            │  │
 │  │   (rendering pipeline, segment model, bus I/O)    │  │
@@ -66,7 +66,7 @@ The system is organized into five **kernel services** and an extensible **module
 | Service | Responsibility |
 |---------|---------------|
 | **ConfigurationManager** | Centralized read/write of all configuration to LittleFS as JSON. Modules register config schemas; the manager handles persistence, defaults, and change notification. |
-| **PinManager** | GPIO allocation with ownership tracking. Prevents pin conflicts between modules. Adapted from WLED's design but simplified for RP2040's pin set. |
+| **HardwareManager** | Enumerates platform resources, tracks current allocations, and arbitrates ownership across modules and system components to prevent GPIO/PIO/DMA/bus contention. |
 | **BusManager** | Owns the LED output buses (via LumaWave `IPixelBus<Color>` implementations), the segment model, and the rendering pipeline. Provides the `Segment` as the rendering target abstraction. |
 | **ModuleManager** | Lifecycle orchestration, event bus, and typed inter-module data exchange. The backbone of extensibility. |
 | **PaletteManager** | Centralized palette storage, loading, blending. Decoupled from the segment/effect code so modules can define and share palettes. |
