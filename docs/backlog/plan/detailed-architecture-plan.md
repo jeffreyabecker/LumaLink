@@ -60,6 +60,10 @@ Use the following section plans as the authoritative backlog-seeding documents f
 
 This document remains the master index and cross-section integration map.
 
+Fine-grained execution tasks are tracked in:
+
+- [../task-lists/00-execution-backlog-seed.md](../task-lists/00-execution-backlog-seed.md)
+
 ---
 
 ## Architectural Decomposition (Implementation Sections)

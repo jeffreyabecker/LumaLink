@@ -1,0 +1,121 @@
+# PicoLED Execution Backlog Seed
+
+Purpose: convert A1-A9 architecture plans into fine-grained, sequence-aware tasks.
+
+Status legend:
+- `todo`: not started
+- `doing`: active
+- `done`: completed
+- `blocked`: waiting on dependency
+
+## Phase 0 - Testing Suite + VS Code Integration (Start Here)
+
+| ID | Status | Task | Source | Depends On | Definition of Done |
+|---|---|---|---|---|---|
+| P0-01 | todo | Create PlatformIO native environment (`[env:native]`) in `pio/` composition | A9 | none | `pio test -e native` executes and discovers tests |
+| P0-02 | todo | Add host-safe compile flags/includes for native lane in `pio/common.ini` | A9 | P0-01 | Native build compiles core services without MCU-only headers |
+| P0-03 | todo | Add native shims for clock/timing abstractions used by tests | A9, A8 | P0-01 | Unity tests can use deterministic fake time in native lane |
+| P0-04 | todo | Add native shims for storage/config filesystem touchpoints | A9, A2 | P0-01 | Config-related tests run on host without Pico FS dependencies |
+| P0-05 | todo | Add native shims for adapter transport boundaries (serial/ddp/http ingress stubs) | A9, A5 | P0-02 | Parity tests can invoke transport-neutral handlers on host |
+| P0-06 | todo | Define Unity test folder convention (`test/a1_*` through `test/a9_*`) | A9 | none | Folder skeleton and naming guide committed |
+| P0-07 | todo | Add baseline Unity test utilities (`fixtures`, fake clock, fake bus) | A9 | P0-03, P0-06 | Reusable utilities used by at least 2 test files |
+| P0-08 | todo | Add baseline native smoke test (`test_smoke_native`) | A9 | P0-01, P0-07 | `pio test -e native -f test_smoke_native` passes |
+| P0-09 | todo | Add parity contract test scaffold for A2/A5 commands (no transport execution assertions yet) | A9, A2, A5 | P0-05, P0-07 | Test scaffold compiles in native lane with placeholder/skipped transport parity cases |
+| P0-10 | todo | Add A8 schema golden test scaffold (diagnostics/log event shape) | A9, A8 | P0-07 | Golden schema test runs in native lane |
+| P0-11 | todo | Add VS Code task: `pio run -e pico2w` | A9 | none | `.vscode/tasks.json` runs firmware build from command palette |
+| P0-12 | todo | Add VS Code task: `pio run -e native` | A9 | P0-01 | Host build task available and successful |
+| P0-13 | todo | Add VS Code task: `pio test -e native` | A9 | P0-01, P0-06 | Native test task available and successful |
+| P0-14 | todo | Add VS Code task: `pio test -e pico2w -f test_smoke` | A9 | none | Device smoke task available |
+| P0-15 | todo | Add VS Code launch profile for native test debugging | A9 | P0-01, P0-13 | Can debug a selected native Unity test in VS Code |
+| P0-16 | todo | Update `.vscode/extensions.json` recommendations for PlatformIO/C++ test workflow | A9 | none | Recommended extensions include build/test/debug essentials |
+| P0-17 | todo | Add CI job for `pio test -e native` on PRs | A9 | P0-08, P0-09, P0-10 | PR fails when native tests fail |
+| P0-18 | todo | Add CI build job for `pio run -e pico2w` | A9 | none | PR fails when firmware build fails |
+| P0-19 | todo | Add CI summary artifact for test results and schema snapshots | A9, A8 | P0-17 | CI uploads test report artifacts |
+| P0-20 | todo | Document local dev loop for build/test/debug in `docs/usage/` | A9 | P0-11, P0-13, P0-15 | New usage doc gives copy-paste commands and expected outputs |
+
+## Phase 1 - Core Bring-Up (A1 + A2)
+
+| ID | Status | Task | Source | Depends On | Definition of Done |
+|---|---|---|---|---|---|
+| P1-01 | todo | Implement boot phase state machine (`configure/setup/begin`) | A1 | P0-18 | Kernel exposes deterministic phase transitions |
+| P1-02 | todo | Add service dependency validation at boot | A1 | P1-01 | Miswired dependencies fail with stable startup codes |
+| P1-03 | todo | Implement module fault isolation policy in startup path | A1, A7 | P1-01 | Optional module failures degrade, rank-0 failures block startup as designed |
+| P1-04 | todo | Add CQRS command bus base interfaces and registration | A2 | P1-01 | Command handlers can register and execute via shared bus |
+| P1-05 | todo | Add CQRS query bus base interfaces and registration | A2 | P1-01 | Query handlers can register and execute without mutation |
+| P1-06 | todo | Add shared validation pipeline for all adapters | A2, A5 | P1-04 | Validation behavior is source-consistent (http/serial/ddp) |
+| P1-07 | todo | Add versioned read-model DTO baseline | A2 | P1-05 | DTO includes `schemaVersion` and state version metadata |
+| P1-08 | todo | Add atomic config persistence batching/debouncing | A2 | P1-04 | Burst updates result in bounded writes with correct final state |
+| P1-09 | todo | Add command correlation id propagation contract | A2, A8 | P1-04 | Correlation id appears in command result and diagnostics |
+| P1-10 | todo | Add native tests for command/query invariants | A2, A9 | P1-04, P1-05 | Tests enforce no query mutation and deterministic command ordering |
+
+## Phase 2 - Output + Rendering Foundations (A3 + A4)
+
+| ID | Status | Task | Source | Depends On | Definition of Done |
+|---|---|---|---|---|---|
+| P2-01 | todo | Implement output descriptor validation pipeline | A3 | P1-04 | Invalid descriptors return stable error codes |
+| P2-02 | todo | Implement built-in output builders for stock LumaWave buses | A3 | P2-01 | Strip/light/aggregate descriptors build without module providers |
+| P2-03 | todo | Implement builder provider registry for module extensions | A3, A7 | P2-02 | Module providers can register/unregister safely |
+| P2-04 | todo | Implement resolve-pixel address map with deterministic lookup | A3 | P2-02 | `resolvePixel` semantics pass contract tests |
+| P2-05 | todo | Implement show-cycle skip/busy policy and counters | A3, A8 | P2-02 | Busy outputs increment metrics and preserve runtime stability |
+| P2-06 | todo | Implement render pipeline frame loop contract | A4 | P2-02 | Render loop drives outputs with deterministic frame cadence |
+| P2-07 | todo | Implement palette source registry + generator integration | A4, A7 | P2-06 | Static and generated palettes are queryable/runtime-selectable |
+| P2-08 | todo | Implement effect catalog and parameter schema contracts | A4, A6 | P2-06 | `/api/effects` metadata parity with runtime effect bindings |
+| P2-09 | todo | Implement module add/remove behavior for effects/palettes | A4, A7 | P2-07, P2-08 | Removal triggers fallback/rebind without crash |
+| P2-10 | todo | Add native tests for output builder resolution order | A3, A9 | P2-03 | Tests cover explicit id, built-in, and module provider ambiguity |
+
+## Phase 3 - Serial-First Control Adapter (A5)
+
+| ID | Status | Task | Source | Depends On | Definition of Done |
+|---|---|---|---|---|---|
+| P3-01 | todo | Implement adapter result envelope contract | A5, A2 | P1-04, P1-05 | All adapters return shared envelope shape |
+| P3-02 | todo | Implement Serial adapter dispatch via CQRS | A5 | P3-01 | Serial commands/queries map to CQRS services only |
+| P3-03 | todo | Implement serial adapter command set baseline (state/apply/query) | A5, A2 | P3-02 | Core control flows available over serial without web/network stack |
+| P3-04 | todo | Implement serial adapter diagnostics/error envelope parity | A5, A8 | P3-02 | Serial failures emit stable codes and diagnostics events |
+| P3-05 | todo | Implement adapter discovery/catalog projection endpoint (serial-first) | A5, A7 | P3-02 | Discovery returns serial adapter capability and version metadata |
+| P3-06 | todo | Add serial adapter contract tests (request parsing, validation, responses) | A5, A9 | P3-02, P3-04 | Native tests cover happy/error paths for serial ingress |
+| P3-07 | todo | Add serial-only parity assertions vs CQRS baseline handlers | A5, A9 | P0-09, P3-03 | Serial outcomes match direct CQRS execution for covered operations |
+
+## Deferred Track - Web + Network Control Adapters and UI Runtime (A5 + A6)
+
+Deferred policy:
+
+- This entire track is deferred until module system bootstrap is complete.
+- Unblock gate: `P5-03` done (baseline module wave established).
+
+| ID | Status | Task | Source | Depends On | Definition of Done |
+|---|---|---|---|---|---|
+| P4-01 | blocked | Implement REST adapter dispatch via CQRS | A5 | P5-03, P3-01 | REST commands/queries map to CQRS services only |
+| P4-02 | blocked | Implement DDP control adapter dispatch via CQRS | A5 | P5-03, P3-01 | DDP control operations map to CQRS services only |
+| P4-03 | blocked | Extend adapter discovery/catalog projection for REST/DDP/network adapters | A5, A7 | P5-03, P4-01, P4-02 | Discovery includes serial/rest/ddp capabilities consistently |
+| P4-04 | blocked | Implement UI bootstrap contract for metadata-driven startup | A6 | P5-03, P4-01, P1-07 | Web app can bootstrap from runtime metadata |
+| P4-05 | blocked | Implement UI extension descriptor endpoint and mount rules | A6, A7 | P5-03, P4-04 | Module-provided settings/effect/editor extensions render correctly |
+| P4-06 | blocked | Implement conflict/override UX diagnostics projection | A6, A8 | P5-03, P4-04 | UI can display active overrides and reasons |
+| P4-07 | blocked | Add adapter parity tests across REST/Serial/DDP | A5, A9 | P5-03, P0-09, P3-02, P4-01, P4-02 | Shared operations produce equivalent status/state outcomes |
+| P4-08 | blocked | Add web runtime contract tests for bootstrap payloads | A6, A9 | P5-03, P4-04 | Payload schema changes fail contract tests |
+
+## Phase 5 - Module Ecosystem + Observability + Delivery Hardening (A7 + A8 + A9)
+
+| ID | Status | Task | Source | Depends On | Definition of Done |
+|---|---|---|---|---|---|
+| P5-01 | todo | Implement module capability DTO and `/api/modules` projection | A7 | P1-01 | Module catalog includes rank/status/contracts/endpoints |
+| P5-02 | todo | Implement rank-aware startup ordering policy | A7, A1 | P5-01 | Startup honors rank with documented failure behavior |
+| P5-03 | todo | Implement baseline module wave: serial.control, effects.*, ota | A7 | P5-02, P3-03 | Modules register and report healthy status |
+| P5-04 | todo | Implement next module wave: wifi, preset, mdns, ntp, http | A7 | P5-03 | Modules initialize in expected order and expose contracts |
+| P5-05 | todo | Implement subsequent control module wave: ddp.control | A7, A5 | P5-04 | DDP module registration and adapter behavior are integrated and discoverable |
+| P5-06 | todo | Implement protocol module split: dmx, e131, artnet | A7 | P5-04 | Each protocol has independent capability and config/status route |
+| P5-07 | todo | Implement diagnostics service ring buffer + drop accounting | A8 | P1-09 | Diagnostics snapshot includes dropped event counters |
+| P5-08 | todo | Implement logger core + redaction + rate limiting | A8 | P5-07 | Logs obey schema, redaction rules, and suppression metrics |
+| P5-09 | todo | Implement observability config model + CQRS update commands | A8, A2 | P5-07 | Runtime config updates validate and apply safely |
+| P5-10 | todo | Implement cross-core event handoff telemetry (`stateVersionLag`) | A8, A2, A3 | P5-07 | Snapshot reports commit/apply lag and queue pressure |
+| P5-11 | todo | Add CI schema golden checks for A8 logs/diagnostics | A8, A9 | P5-08 | Schema drift fails CI with actionable diff |
+| P5-12 | todo | Add hardware smoke flow (`boot -> render -> show -> diagnostics`) | A9 | P5-04, P5-07 | Release candidate requires green smoke result |
+| P5-13 | todo | Enforce PlatformIO-only CI command policy | A9 | P0-17, P0-18 | CI templates contain only PlatformIO build/test entrypoints |
+
+## Sequencing Notes
+
+- Do not start Phase 1 until Phase 0 baseline tasks (`P0-01` to `P0-18`) are complete.
+- Native test coverage should be expanded in every phase; avoid deferring tests to end of project.
+- Keep module and adapter features behind documented capability contracts to preserve parity testing.
+- Command transport execution-path parity assertions are intentionally deferred until control adapters/modules are implemented (Phase 3).
+- Adapter rollout policy: implement `serial` control adapter first; defer network/web adapters (REST/DDP/UI-dependent paths) to later phases.
+- Deferred track policy: keep all `P4-*` items `blocked` until module bootstrap gate `P5-03` is complete.
