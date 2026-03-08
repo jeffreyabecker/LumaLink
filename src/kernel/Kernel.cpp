@@ -22,6 +22,7 @@ constexpr std::string_view ModuleManagerInitFailed = "MODULE_MANAGER_INIT_FAILED
 constexpr std::string_view ModuleConfigureFailed = "MODULE_CONFIGURE_FAILED";
 constexpr std::string_view ModuleSetupFailed = "MODULE_SETUP_FAILED";
 constexpr std::string_view ModuleCommandRegistrationFailed = "MODULE_COMMAND_REGISTRATION_FAILED";
+constexpr std::string_view ModuleQueryRegistrationFailed = "MODULE_QUERY_REGISTRATION_FAILED";
 constexpr std::string_view ModuleBeginFailed = "MODULE_BEGIN_FAILED";
 
 } // namespace
@@ -138,6 +139,19 @@ bool Kernel::setup()
         {
             return false;
         }
+
+        if (!module->isEnabled())
+        {
+            continue;
+        }
+
+        if (!module->registerQueryHandlers(queryBus_) &&
+            !handleModuleFailure(*module,
+                                 ModuleQueryRegistrationFailed,
+                                 "Module query registration failed"))
+        {
+            return false;
+        }
     }
 
     return true;
@@ -241,6 +255,16 @@ const CommandBus& Kernel::commands() const
     return commandBus_;
 }
 
+QueryBus& Kernel::queries()
+{
+    return queryBus_;
+}
+
+const QueryBus& Kernel::queries() const
+{
+    return queryBus_;
+}
+
 Logger& Kernel::logger()
 {
     return logger_;
@@ -281,6 +305,7 @@ bool Kernel::handleInvalidTransition(KernelPhase expectedPhase, std::string_view
 bool Kernel::handleModuleFailure(const Module& module, std::string_view code, std::string_view message)
 {
     commandBus_.unregisterOwner(module.name());
+    queryBus_.unregisterOwner(module.name());
     addIssue(module.name(), code, message, module.isCritical());
 
     if (module.isCritical())

@@ -6,6 +6,7 @@
 #include <string_view>
 
 #include "control/CommandBus.h"
+#include "control/QueryBus.h"
 #include "kernel/ConfigurationManager.h"
 #include "kernel/HardwareManager.h"
 #include "module/ModuleManager.h"
@@ -53,6 +54,8 @@ public:
     [[nodiscard]] bool isFaulted() const;
     [[nodiscard]] CommandBus& commands();
     [[nodiscard]] const CommandBus& commands() const;
+    [[nodiscard]] QueryBus& queries();
+    [[nodiscard]] const QueryBus& queries() const;
     [[nodiscard]] Logger& logger();
     [[nodiscard]] const Logger& logger() const;
     [[nodiscard]] ModuleManager& modules();
@@ -73,6 +76,7 @@ private:
     ModuleManager& moduleManager_;
     Logger& logger_;
     CommandBus commandBus_{};
+    QueryBus queryBus_{};
     KernelPhase phase_ = KernelPhase::Constructed;
     std::array<StartupIssue, MaxStartupIssues> startupIssues_{};
     std::size_t startupIssueCount_ = 0;
