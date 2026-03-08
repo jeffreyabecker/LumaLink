@@ -15,6 +15,7 @@ namespace PicoLED
         explicit ConfigurationManager(FS &filesystem, const char *configPath);
 
         bool begin();
+        [[nodiscard]] bool ready() const;
         [[nodiscard]] JsonObject read(const char *moduleName);
 
         template <typename T, typename = std::enable_if_t<IsJsonSerializable<T>::value>>
@@ -44,6 +45,7 @@ namespace PicoLED
         JsonDocument doc_;
         FS &filesystem_;
         const char *configPath_;
+        bool initialized_ = false;
     };
 
 } // namespace PicoLED

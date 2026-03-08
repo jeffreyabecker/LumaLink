@@ -12,6 +12,7 @@ namespace PicoLED
     public:
         explicit HardwareManager(ConfigurationManager &configManager);
         bool begin();
+        [[nodiscard]] bool ready() const;
 
     private:
         ConfigurationManager &configManager_;

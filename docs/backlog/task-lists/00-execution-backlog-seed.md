@@ -37,8 +37,8 @@ Status legend:
 
 | ID | Status | Task | Source | Depends On | Definition of Done |
 |---|---|---|---|---|---|
-| P1-01 | todo | Implement boot phase state machine (`configure/setup/begin`) | A1 | P0-18 | Kernel exposes deterministic phase transitions |
-| P1-02 | todo | Add service dependency validation at boot | A1 | P1-01 | Miswired dependencies fail with stable startup codes |
+| P1-01 | done | Implement boot phase state machine (`configure/setup/begin`) | A1 | P0-18 | Kernel exposes deterministic phase transitions |
+| P1-02 | done | Add service dependency validation at boot | A1 | P1-01 | Miswired dependencies fail with stable startup codes |
 | P1-03 | todo | Implement module fault isolation policy in startup path | A1, A7 | P1-01 | Optional module failures degrade, rank-0 failures block startup as designed |
 | P1-04 | todo | Add CQRS command bus base interfaces and registration | A2 | P1-01 | Command handlers can register and execute via shared bus |
 | P1-05 | todo | Add CQRS query bus base interfaces and registration | A2 | P1-01 | Query handlers can register and execute without mutation |

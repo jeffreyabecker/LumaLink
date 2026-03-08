@@ -2,6 +2,8 @@
 #include <LittleFS.h>
 
 #include "kernel/ConfigurationManager.h"
+#include "kernel/HardwareManager.h"
+#include "kernel/Kernel.h"
 
 namespace PicoLED
 {
@@ -16,9 +18,20 @@ public:
         pinMode(LED_BUILTIN, OUTPUT);
         digitalWrite(LED_BUILTIN, HIGH);
 
-        if (!config_.begin())
+        if (!kernel_.configure() || !kernel_.setup() || !kernel_.begin())
         {
-            Serial.println("[config] LittleFS mount failed");
+            Serial.println("[kernel] startup failed");
+
+            for (const StartupIssue& issue : kernel_.startupIssues())
+            {
+                Serial.print("[startup] ");
+                Serial.print(issue.subsystem.data());
+                Serial.print(" ");
+                Serial.print(issue.code.data());
+                Serial.print(" ");
+                Serial.println(issue.message.data());
+            }
+
             return;
         }
 
@@ -44,6 +57,13 @@ public:
 
     void loop()
     {
+        kernel_.loop();
+
+        if (kernel_.isFaulted())
+        {
+            return;
+        }
+
         static uint32_t lastToggleMs = 0;
         static bool on = true;
 
@@ -59,6 +79,8 @@ public:
 
 private:
     ConfigurationManager config_{LittleFS, "/config"};
+    HardwareManager hardware_{config_};
+    Kernel kernel_{config_, hardware_};
 };
 
 App app;

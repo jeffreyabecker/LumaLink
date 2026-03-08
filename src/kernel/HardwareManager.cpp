@@ -15,9 +15,23 @@ namespace PicoLED
 
     bool HardwareManager::begin()
     {
-        (void)configManager_;
+        if (initialized_)
+        {
+            return true;
+        }
+
+        if (!configManager_.ready())
+        {
+            return false;
+        }
+
         initialized_ = true;
         return true;
+    }
+
+    bool HardwareManager::ready() const
+    {
+        return initialized_;
     }
 
 } // namespace PicoLED

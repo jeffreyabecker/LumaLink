@@ -13,6 +13,11 @@ ConfigurationManager::ConfigurationManager(FS& filesystem, const char* configPat
 
 bool ConfigurationManager::begin()
 {
+    if (initialized_)
+    {
+        return true;
+    }
+
     if (!filesystem_.begin())
     {
         return false;
@@ -20,10 +25,17 @@ bool ConfigurationManager::begin()
 
     if (!filesystem_.exists(configPath_))
     {
-        return filesystem_.mkdir(configPath_);
+        initialized_ = filesystem_.mkdir(configPath_);
+        return initialized_;
     }
 
+    initialized_ = true;
     return true;
+}
+
+bool ConfigurationManager::ready() const
+{
+    return initialized_;
 }
 //TODO: guard fs operations  
 JsonObject ConfigurationManager::read(const char* moduleName)
