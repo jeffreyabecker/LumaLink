@@ -137,9 +137,40 @@ bool ConfigurationManager::write(const char* moduleName, JsonObject moduleConfig
 }
 ```
 
+Typed config preference:
+
+- When a config slice has a stable, named shape, model it as a dedicated class or struct that implements `IsJsonSerializable`.
+- Prefer `ConfigurationManager::read<T>(...)` and `write<T>(...)` for those typed configs instead of open-coded `JsonObject` field access.
+- Reserve direct `JsonObject` reads and writes for genuinely dynamic or schema-less payloads.
+
 ---
 
 ## Config Defaults Pattern
+
+Prefer typed config objects for stable config slices:
+
+```cpp
+struct DeviceConfig
+{
+    String name = "picoled";
+    String version = ProjectVersion;
+
+    [[nodiscard]] static DeviceConfig fromJsonObject(const JsonObject& json)
+    {
+        DeviceConfig config;
+        config.name = json["name"] | "picoled";
+        config.version = json["version"] | ProjectVersion;
+        return config;
+    }
+
+    [[nodiscard]] JsonObject toJsonObject() const;
+};
+
+DeviceConfig deviceConfig = kernel.config().read("device", DeviceConfig{});
+kernel.config().write("device", deviceConfig);
+```
+
+Use raw `JsonObject` access only when the schema is intentionally dynamic.
 
 Modules read their config in `configure()` and write it back in their route handlers using the `value | default` pattern:
 

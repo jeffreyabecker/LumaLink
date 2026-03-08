@@ -2,6 +2,7 @@
 
 #include "module/Module.h"
 #include "module/ModuleRegistry.h"
+#include "observability/Logger.h"
 
 namespace PicoLED
 {
@@ -26,11 +27,13 @@ constexpr std::string_view ModuleBeginFailed = "MODULE_BEGIN_FAILED";
 } // namespace
 
 Kernel::Kernel(ConfigurationManager& configurationManager,
-           HardwareManager& hardwareManager,
-           ModuleManager& moduleManager)
+               HardwareManager& hardwareManager,
+               ModuleManager& moduleManager,
+               Logger& logger)
     : configurationManager_(configurationManager),
-    hardwareManager_(hardwareManager),
-    moduleManager_(moduleManager)
+      hardwareManager_(hardwareManager),
+      moduleManager_(moduleManager),
+      logger_(logger)
 {
 }
 
@@ -238,6 +241,16 @@ const CommandBus& Kernel::commands() const
     return commandBus_;
 }
 
+Logger& Kernel::logger()
+{
+    return logger_;
+}
+
+const Logger& Kernel::logger() const
+{
+    return logger_;
+}
+
 ModuleManager& Kernel::modules()
 {
     return moduleManager_;
@@ -330,6 +343,22 @@ bool Kernel::transitionTo(KernelPhase nextPhase)
 
 void Kernel::addIssue(std::string_view subsystem, std::string_view code, std::string_view message, bool isCritical)
 {
+    std::string formattedMessage;
+    formattedMessage.reserve(code.size() + message.size() + 2);
+    formattedMessage.append(code.data(), code.size());
+    formattedMessage.append(": ");
+    formattedMessage.append(message.data(), message.size());
+
+    std::optional<std::string> scope = std::string(subsystem);
+    if (isCritical)
+    {
+        logger_.critical(std::move(formattedMessage), std::move(scope));
+    }
+    else
+    {
+        logger_.error(std::move(formattedMessage), std::move(scope));
+    }
+
     if (startupIssueCount_ >= startupIssues_.size())
     {
         return;

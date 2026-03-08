@@ -5,16 +5,28 @@
 #include "kernel/Kernel.h"
 #include "module/Module.h"
 #include "module/ModuleManager.h"
+#include "observability/Logger.h"
 #include "HostFsFixture.h"
 
 using PicoLED::ConfigurationManager;
 using PicoLED::HardwareManager;
 using PicoLED::Kernel;
 using PicoLED::KernelPhase;
+using PicoLED::Logger;
 using PicoLED::Module;
 using PicoLED::ModuleManager;
 using PicoLED::StartupIssue;
 using PicoLED::Test::HostFsFixture;
+
+namespace
+{
+
+uint32_t testNow()
+{
+    return 100;
+}
+
+}
 
 namespace
 {
@@ -71,7 +83,8 @@ void test_kernel_reaches_running_phase_through_ordered_lifecycle()
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     HardwareManager hardwareManager(configurationManager);
     ModuleManager moduleManager(configurationManager);
-    Kernel kernel(configurationManager, hardwareManager, moduleManager);
+    Logger logger(testNow, 8);
+    Kernel kernel(configurationManager, hardwareManager, moduleManager, logger);
 
     TEST_ASSERT_TRUE(kernel.configure());
     TEST_ASSERT_EQUAL(KernelPhase::Configuring, kernel.phase());
@@ -93,7 +106,8 @@ void test_kernel_rejects_invalid_lifecycle_transition_with_stable_code()
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     HardwareManager hardwareManager(configurationManager);
     ModuleManager moduleManager(configurationManager);
-    Kernel kernel(configurationManager, hardwareManager, moduleManager);
+    Logger logger(testNow, 8);
+    Kernel kernel(configurationManager, hardwareManager, moduleManager, logger);
 
     TEST_ASSERT_FALSE(kernel.setup());
     TEST_ASSERT_TRUE(kernel.isFaulted());
@@ -108,7 +122,8 @@ void test_kernel_reports_config_load_failure_with_stable_code()
     ConfigurationManager configurationManager(filesystem, "/config");
     HardwareManager hardwareManager(configurationManager);
     ModuleManager moduleManager(configurationManager);
-    Kernel kernel(configurationManager, hardwareManager, moduleManager);
+    Logger logger(testNow, 8);
+    Kernel kernel(configurationManager, hardwareManager, moduleManager, logger);
 
     TEST_ASSERT_FALSE(kernel.configure());
     TEST_ASSERT_TRUE(kernel.isFaulted());
@@ -129,7 +144,8 @@ void test_kernel_degrades_when_optional_module_fails_during_setup()
     ModuleManager moduleManager(configurationManager);
     RecordingModule optionalModule("optional.module", 50, false);
     RecordingModule healthyModule("healthy.module", 10, false);
-    Kernel kernel(configurationManager, hardwareManager, moduleManager);
+    Logger logger(testNow, 8);
+    Kernel kernel(configurationManager, hardwareManager, moduleManager, logger);
 
     optionalModule.setupResult = false;
 
@@ -163,7 +179,8 @@ void test_kernel_faults_when_critical_module_fails_during_begin()
     ModuleManager moduleManager(configurationManager);
     RecordingModule criticalModule("critical.module", 0, true);
     RecordingModule healthyModule("healthy.module", 10, false);
-    Kernel kernel(configurationManager, hardwareManager, moduleManager);
+    Logger logger(testNow, 8);
+    Kernel kernel(configurationManager, hardwareManager, moduleManager, logger);
 
     criticalModule.beginResult = false;
 
@@ -190,6 +207,28 @@ void test_kernel_faults_when_critical_module_fails_during_begin()
     TEST_ASSERT_TRUE(issue.isCritical);
 }
 
+void test_kernel_records_startup_issue_in_logger()
+{
+    HostFsFixture fixture;
+    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    HardwareManager hardwareManager(configurationManager);
+    ModuleManager moduleManager(configurationManager);
+    Logger logger(testNow, 8);
+    Kernel kernel(configurationManager, hardwareManager, moduleManager, logger);
+    std::array<PicoLED::LogEvent, 4> snapshot{};
+
+    TEST_ASSERT_FALSE(kernel.setup());
+    TEST_ASSERT_EQUAL_UINT32(1, logger.size());
+
+    const std::size_t copied = logger.snapshot(snapshot);
+    TEST_ASSERT_EQUAL_UINT32(1, copied);
+    TEST_ASSERT_EQUAL(PicoLED::LogLevel::Critical, snapshot[0].level);
+    TEST_ASSERT_TRUE(snapshot[0].scope.has_value());
+    TEST_ASSERT_EQUAL_STRING("kernel", snapshot[0].scope->c_str());
+    TEST_ASSERT_EQUAL_STRING("KERNEL_INVALID_PHASE_TRANSITION: Lifecycle call attempted in the wrong kernel phase",
+                             snapshot[0].message.c_str());
+}
+
 int main(int, char**)
 {
     UNITY_BEGIN();
@@ -198,5 +237,6 @@ int main(int, char**)
     RUN_TEST(test_kernel_reports_config_load_failure_with_stable_code);
     RUN_TEST(test_kernel_degrades_when_optional_module_fails_during_setup);
     RUN_TEST(test_kernel_faults_when_critical_module_fails_during_begin);
+    RUN_TEST(test_kernel_records_startup_issue_in_logger);
     return UNITY_END();
 }

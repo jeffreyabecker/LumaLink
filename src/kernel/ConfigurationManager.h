@@ -4,6 +4,8 @@
 #include <ArduinoJson.h>
 #include <FS.h>
 
+#include <concepts>
+
 #include "util/Json.h"
 
 namespace PicoLED
@@ -18,7 +20,7 @@ namespace PicoLED
         [[nodiscard]] bool ready() const;
         [[nodiscard]] JsonObject read(const char *moduleName);
 
-        template <typename T, typename = std::enable_if_t<IsJsonSerializable<T>::value>>
+        template <IsJsonSerializable T>
         [[nodiscard]] T read(const char *moduleName, const T &defaultValue)
         {
             JsonObject moduleConfig = read(moduleName);
@@ -30,9 +32,16 @@ namespace PicoLED
             return fromJsonObject<T>(moduleConfig);
         }
 
+        template <IsJsonSerializable T>
+            requires std::default_initializable<T>
+        [[nodiscard]] T read(const char *moduleName)
+        {
+            return read(moduleName, T{});
+        }
+
         bool write(const char *moduleName, JsonObject moduleConfig);
 
-        template <typename T, typename = std::enable_if_t<IsJsonSerializable<T>::value>>
+        template <IsJsonSerializable T>
         bool write(const char *moduleName, const T &configInstance)
         {
             JsonObject moduleConfig = toJsonObject(configInstance);

@@ -6,6 +6,7 @@
 #include "kernel/Kernel.h"
 #include "module/Module.h"
 #include "module/ModuleManager.h"
+#include "observability/Logger.h"
 #include "HostFsFixture.h"
 
 using PicoLED::CommandBus;
@@ -16,6 +17,7 @@ using PicoLED::ControlSource;
 using PicoLED::HardwareManager;
 using PicoLED::ICommandHandler;
 using PicoLED::Kernel;
+using PicoLED::Logger;
 using PicoLED::Module;
 using PicoLED::ModuleManager;
 using PicoLED::Test::HostFsFixture;
@@ -32,6 +34,11 @@ struct TogglePowerCommand
 {
     bool enabled = false;
 };
+
+uint32_t testNow()
+{
+    return 200;
+}
 
 class BrightnessHandler : public ICommandHandler<SetBrightnessCommand>
 {
@@ -172,7 +179,8 @@ void test_kernel_registers_module_command_handlers_during_setup()
     HardwareManager hardwareManager(configurationManager);
     ModuleManager moduleManager(configurationManager);
     CommandModule commandModule("command.module");
-    Kernel kernel(configurationManager, hardwareManager, moduleManager);
+    Logger logger(testNow, 8);
+    Kernel kernel(configurationManager, hardwareManager, moduleManager, logger);
     const CommandContext context{
         .source = ControlSource::Module,
         .correlationId = 99,
@@ -205,7 +213,8 @@ void test_optional_module_registration_failure_degrades_and_unregisters_handlers
     ModuleManager moduleManager(configurationManager);
     CommandModule firstModule("first.module");
     DuplicateRegistrationModule secondModule("second.module", false);
-    Kernel kernel(configurationManager, hardwareManager, moduleManager);
+    Logger logger(testNow, 8);
+    Kernel kernel(configurationManager, hardwareManager, moduleManager, logger);
 
     TEST_ASSERT_TRUE(moduleManager.registerModule(firstModule));
     TEST_ASSERT_TRUE(moduleManager.registerModule(secondModule));

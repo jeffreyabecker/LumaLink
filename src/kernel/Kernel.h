@@ -13,6 +13,8 @@
 namespace PicoLED
 {
 
+class Logger;
+
 enum class KernelPhase : uint8_t
 {
     Constructed,
@@ -37,7 +39,8 @@ class Kernel
 public:
     Kernel(ConfigurationManager& configurationManager,
            HardwareManager& hardwareManager,
-           ModuleManager& moduleManager);
+            ModuleManager& moduleManager,
+            Logger& logger);
 
     bool configure();
     bool setup();
@@ -50,6 +53,8 @@ public:
     [[nodiscard]] bool isFaulted() const;
     [[nodiscard]] CommandBus& commands();
     [[nodiscard]] const CommandBus& commands() const;
+    [[nodiscard]] Logger& logger();
+    [[nodiscard]] const Logger& logger() const;
     [[nodiscard]] ModuleManager& modules();
     [[nodiscard]] const ModuleManager& modules() const;
 
@@ -66,6 +71,7 @@ private:
     ConfigurationManager& configurationManager_;
     HardwareManager& hardwareManager_;
     ModuleManager& moduleManager_;
+    Logger& logger_;
     CommandBus commandBus_{};
     KernelPhase phase_ = KernelPhase::Constructed;
     std::array<StartupIssue, MaxStartupIssues> startupIssues_{};

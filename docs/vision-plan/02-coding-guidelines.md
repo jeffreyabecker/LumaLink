@@ -216,6 +216,13 @@ enum class ConfigError
 using ConfigResult = std::expected<JsonDocument, ConfigError>; // via include/expected.hpp polyfill
 ```
 
+## Typed Config Models
+
+- If a configuration slice has a dedicated shape, represent it with a dedicated class or struct instead of manipulating `JsonObject` fields inline at the call site.
+- Typed config classes should implement the `IsJsonSerializable` contract through `static fromJsonObject(const JsonObject&)` and `toJsonObject() const`.
+- Prefer `ConfigurationManager::read<T>(...)` and `write<T>(...)` whenever a typed config exists.
+- Use raw `JsonObject` access only for dynamic, pass-through, or intentionally schema-less data.
+
 ---
 
 ## Documentation

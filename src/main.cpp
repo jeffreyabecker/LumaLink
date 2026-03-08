@@ -1,13 +1,26 @@
 #include <Arduino.h>
 #include <LittleFS.h>
 
+#include "config/DeviceConfig.h"
 #include "kernel/ConfigurationManager.h"
 #include "kernel/HardwareManager.h"
 #include "kernel/Kernel.h"
 #include "module/ModuleManager.h"
+#include "observability/BootLog.h"
+#include "observability/Logger.h"
 
 namespace PicoLED
 {
+
+namespace
+{
+
+uint32_t platformMillis()
+{
+    return millis();
+}
+
+} // namespace
 
 class App
 {
@@ -15,45 +28,28 @@ public:
     void setup()
     {
         Serial.begin(115200);
+        installBootLogSink(logger_);
 
         pinMode(LED_BUILTIN, OUTPUT);
         digitalWrite(LED_BUILTIN, HIGH);
 
         if (!kernel_.configure() || !kernel_.setup() || !kernel_.begin())
         {
-            Serial.println("[kernel] startup failed");
-
-            for (const StartupIssue& issue : kernel_.startupIssues())
-            {
-                Serial.print("[startup] ");
-                Serial.print(issue.subsystem.data());
-                Serial.print(" ");
-                Serial.print(issue.code.data());
-                Serial.print(" ");
-                Serial.println(issue.message.data());
-            }
+            logger_.critical("Kernel startup failed", std::string("kernel"));
 
             return;
         }
 
-        JsonObject deviceConfig = config_.read("device");
-        if (!deviceConfig["name"].is<const char*>())
-        {
-            deviceConfig["name"] = "picoled";
-        }
-
-        if (!deviceConfig["version"].is<const char*>())
-        {
-            deviceConfig["version"] = "0.1.0";
-        }
+        const DeviceConfig defaultDeviceConfig{};
+        const DeviceConfig deviceConfig = config_.read("device", defaultDeviceConfig);
 
         if (!config_.write("device", deviceConfig))
         {
-            Serial.println("[config] failed to write device module config");
+            logger_.error("Failed to write device module config", std::string("config:device"));
         }
 
-        Serial.print("[config] device name: ");
-        Serial.println(deviceConfig["name"] | "picoled");
+        logger_.info(std::string("Device name: ") + deviceConfig.name.c_str(),
+                     std::string("config:device"));
     }
 
     void loop()
@@ -82,7 +78,8 @@ private:
     ConfigurationManager config_{LittleFS, "/config"};
     HardwareManager hardware_{config_};
     ModuleManager moduleManager_{config_};
-    Kernel kernel_{config_, hardware_, moduleManager_};
+    Logger logger_{platformMillis};
+    Kernel kernel_{config_, hardware_, moduleManager_, logger_};
 };
 
 App app;

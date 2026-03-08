@@ -1,39 +1,12 @@
 #include <unity.h>
 
+#include "config/DeviceConfig.h"
 #include "kernel/ConfigurationManager.h"
 #include "HostFsFixture.h"
 
 using PicoLED::ConfigurationManager;
+using PicoLED::DeviceConfig;
 using PicoLED::Test::HostFsFixture;
-
-namespace
-{
-
-struct DeviceConfig
-{
-    String name;
-    bool enabled = false;
-
-    [[nodiscard]] static DeviceConfig fromJsonObject(const JsonObject& json)
-    {
-        DeviceConfig config;
-        config.name = json["name"] | "picoled";
-        config.enabled = json["enabled"] | false;
-        return config;
-    }
-
-    [[nodiscard]] JsonObject toJsonObject() const
-    {
-        static JsonDocument doc;
-        doc.clear();
-        JsonObject json = doc.to<JsonObject>();
-        json["name"] = name.c_str();
-        json["enabled"] = enabled;
-        return json;
-    }
-};
-
-} // namespace
 
 void setUp()
 {
@@ -69,14 +42,36 @@ void test_roundtrip_write_and_read_typed_config()
 
     DeviceConfig written;
     written.name = "beta";
-    written.enabled = true;
+    written.version = "1.2.3";
 
     TEST_ASSERT_TRUE(manager.write("device", written));
 
-    const DeviceConfig fallback{String("fallback"), false};
+    DeviceConfig fallback;
+    fallback.name = "fallback";
+    fallback.version = "9.9.9";
     const DeviceConfig readBack = manager.read("device", fallback);
     TEST_ASSERT_EQUAL_STRING("beta", readBack.name.c_str());
-    TEST_ASSERT_TRUE(readBack.enabled);
+    TEST_ASSERT_EQUAL_STRING("1.2.3", readBack.version.c_str());
+}
+
+void test_roundtrip_read_typed_config_uses_default_constructed_fallback()
+{
+    HostFsFixture fixture;
+    ConfigurationManager manager(fixture.filesystem(), "/config");
+    TEST_ASSERT_TRUE(manager.begin());
+
+    const DeviceConfig missingConfig = manager.read<DeviceConfig>("device");
+    TEST_ASSERT_EQUAL_STRING("picoled", missingConfig.name.c_str());
+    TEST_ASSERT_EQUAL_STRING(ProjectVersion, missingConfig.version.c_str());
+
+    DeviceConfig written;
+    written.name = "gamma";
+    written.version = "2.0.0";
+    TEST_ASSERT_TRUE(manager.write("device", written));
+
+    const DeviceConfig readBack = manager.read<DeviceConfig>("device");
+    TEST_ASSERT_EQUAL_STRING("gamma", readBack.name.c_str());
+    TEST_ASSERT_EQUAL_STRING("2.0.0", readBack.version.c_str());
 }
 
 int main(int, char**)
@@ -84,5 +79,6 @@ int main(int, char**)
     UNITY_BEGIN();
     RUN_TEST(test_roundtrip_write_and_read_json_object);
     RUN_TEST(test_roundtrip_write_and_read_typed_config);
+    RUN_TEST(test_roundtrip_read_typed_config_uses_default_constructed_fallback);
     return UNITY_END();
 }
