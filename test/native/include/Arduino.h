@@ -77,3 +77,19 @@ inline bool operator==(const String& left, const char* right)
 {
     return left.stdString() == (right != nullptr ? right : "");
 }
+
+inline unsigned long& arduinoMillisStorage()
+{
+    static unsigned long currentMillis = 0;
+    return currentMillis;
+}
+
+inline unsigned long millis()
+{
+    return arduinoMillisStorage();
+}
+
+inline void setMillis(unsigned long value)
+{
+    arduinoMillisStorage() = value;
+}

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <algorithm>
+#include <atomic>
 #include <concepts>
 #include <cstdint>
 #include <optional>
@@ -8,6 +9,8 @@
 #include <string_view>
 #include <utility>
 #include <vector>
+
+#include <Arduino.h>
 
 #include "util/Json.h"
 
@@ -222,8 +225,8 @@ class CommandBus
     {
         return execute(command, CommandContext{
                                     .source = source,
-                                    .correlationId = 0,
-                                    .timestampMs = 0,
+                                    .correlationId = nextCorrelationId(),
+                                    .timestampMs = static_cast<uint32_t>(millis()),
                                     .actor = std::move(actor),
                                 });
     }
@@ -244,6 +247,12 @@ class CommandBus
     [[nodiscard]] std::size_t handlerCount() const { return handlers_.size(); }
 
   private:
+    [[nodiscard]] static uint32_t nextCorrelationId()
+    {
+        static std::atomic<uint32_t> nextId{1};
+        return nextId.fetch_add(1, std::memory_order_relaxed);
+    }
+
     struct CommandRegistration
     {
         std::string_view typeKey;

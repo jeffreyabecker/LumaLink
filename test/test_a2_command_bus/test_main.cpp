@@ -90,6 +90,7 @@ class BrightnessHandler : public ICommandHandler<SetBrightnessCommand>
     {
         lastValue = command.value;
         lastCorrelationId = context.correlationId;
+        lastTimestampMs = context.timestampMs;
         lastSource = context.source;
         lastActor = context.actor;
         return CommandResult::success(context.correlationId, 10, 11, "Brightness updated");
@@ -97,6 +98,7 @@ class BrightnessHandler : public ICommandHandler<SetBrightnessCommand>
 
     uint8_t lastValue = 0;
     uint32_t lastCorrelationId = 0;
+    uint32_t lastTimestampMs = 0;
     ControlSource lastSource = ControlSource::Module;
     std::string lastActor;
 };
@@ -283,13 +285,16 @@ void test_command_bus_execute_overload_builds_default_context_from_source_and_ac
 
     TEST_ASSERT_TRUE(bus.registerHandler<SetBrightnessCommand>("brightness", handler));
 
+    setMillis(4321);
+
     const CommandResult result = bus.execute(command, ControlSource::Serial, "serial:shortcut");
 
     TEST_ASSERT_TRUE(result.ok);
     TEST_ASSERT_EQUAL_STRING("CMD_OK", result.code.c_str());
-    TEST_ASSERT_EQUAL_UINT32(0, result.correlationId);
+    TEST_ASSERT_NOT_EQUAL(0, result.correlationId);
     TEST_ASSERT_EQUAL_UINT8(25, handler.lastValue);
-    TEST_ASSERT_EQUAL_UINT32(0, handler.lastCorrelationId);
+    TEST_ASSERT_EQUAL_UINT32(result.correlationId, handler.lastCorrelationId);
+    TEST_ASSERT_EQUAL_UINT32(4321, handler.lastTimestampMs);
     TEST_ASSERT_EQUAL(ControlSource::Serial, handler.lastSource);
     TEST_ASSERT_EQUAL_STRING("serial:shortcut", handler.lastActor.c_str());
 }
