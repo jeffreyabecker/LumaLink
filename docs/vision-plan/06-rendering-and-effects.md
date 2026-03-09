@@ -79,6 +79,8 @@ Interface color policy:
 
 `OutputManager` is the runtime owner of configured outputs and segment-to-output mapping.
 
+For addressable rendering, the preferred seam is a precomputed range-to-`PixelView` mapping rather than a per-pixel lookup API. PicoLED should stay thin here and let LumaWave's view slicing/chunk composition represent subranges and aggregates directly.
+
 ```cpp
 class OutputManager
 {
@@ -94,8 +96,9 @@ public:
     [[nodiscard]] size_t outputCount() const;
     [[nodiscard]] bool isAnyOutputBusy() const;
 
-    /// Addressable path only: resolve a global pixel index to output + local offset.
-    [[nodiscard]] std::optional<BusPixelRef> resolvePixel(uint32_t globalIndex);
+    /// Addressable path only: expose a global range as a LumaWave PixelView.
+    [[nodiscard]] std::optional<lw::PixelView<Color>> pixelsForRange(uint32_t globalStart,
+                                                                     uint32_t length);
 
     /// Non-addressable path: resolve a logical light channel endpoint.
     [[nodiscard]] std::optional<LightChannelRef> resolveLight(std::string_view key);

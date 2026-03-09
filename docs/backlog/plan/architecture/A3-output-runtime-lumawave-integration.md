@@ -7,7 +7,7 @@ Implement robust output orchestration directly on top of LumaWave buses (`IPixel
 ## Scope
 
 - Output descriptor parsing/validation.
-- Addressable surface mapping and global index resolution.
+- Addressable surface mapping and precomputed view/window resolution.
 - Show cycle orchestration with readiness gating.
 - Runtime reconfiguration transactions.
 - Module-contributed `IPixelBus` builders for custom protocol/transport stacks.
@@ -16,14 +16,14 @@ Implement robust output orchestration directly on top of LumaWave buses (`IPixel
 
 1. Descriptor-driven output construction from hardware config.
 2. `Strip` and `Light` outputs represented by distinct descriptor classes, but consumable through one runtime bus seam.
-3. Stable global index resolver for segment writes.
+3. Stable precomputed mapping views for segment writes.
 4. `isReadyToUpdate()` aware staged `show()` calls.
 5. Aggregated output groups supported as first-class mapping targets via LumaWave aggregate/composite buses.
 6. Segment/window mapping supported via `PixelView` chunk/slice semantics.
 7. Topology consumed directly by runtime mapping services, not via `PixelView` 2D helpers.
 8. Modules may register bus builder providers that construct `IPixelBus` from descriptor-driven protocol/transport settings.
 9. Builder provider add/remove is applied atomically at safe reconfigure boundaries.
-10. Output runtime application (`show`, bus swap, resolver visibility) executes on Core 1 render context; Core 0 interacts via command/reconfigure handoff.
+10. Output runtime application (`show`, bus swap, mapping-view visibility) executes on Core 1 render context; Core 0 interacts via command/reconfigure handoff.
 
 ## Core Interfaces
 
@@ -40,19 +40,14 @@ public:
     virtual const PixelView<TColor>& pixels() const = 0;
 };
 
-struct BusPixelRef
-{
-    lw::IPixelBus<Color>* bus;
-    uint32_t localIndex;
-};
-
 class OutputManager
 {
 public:
     explicit OutputManager(ConfigurationManager& config);
     void begin();
     bool reconfigureFromHardwareConfig();
-    std::optional<BusPixelRef> resolvePixel(uint32_t globalIndex);
+    std::optional<lw::PixelView<Color>> pixelsForRange(uint32_t globalStart,
+                                                       uint32_t length);
     void show();
     [[nodiscard]] uint32_t totalAddressablePixels() const;
 };
@@ -123,7 +118,7 @@ Note: current LumaWave exports segment behavior through view slicing/windowing; 
 
 - A logical strip may target `baseOffset + length` within `bus->pixels()`.
 - Segment views should be implemented using `PixelView::slice(start, end)` and/or chunk-level offsets.
-- Resolver maps global index -> `(bus, localIndex)` where `localIndex` is segment-local.
+- OutputManager should precompute the relevant windows/chunks so the render path can ask for a range view rather than resolving individual pixels.
 
 ### 2) Output surfaces that span multiple `IPixelBus`es
 
@@ -202,13 +197,15 @@ Iterator/view decision:
 
 ## Address Mapping Contract
 
-- `resolvePixel(globalIndex)` must be deterministic and side-effect free.
+- `pixelsForRange(globalStart, length)` must be deterministic and side-effect free.
 - Mapping semantics:
-    - If no output owns the index -> return `nullopt`.
-    - If output disabled -> return `nullopt` and increment `resolve_disabled_count`.
-    - Otherwise return `(bus, localIndex)`.
+    - If no addressable output coverage exists for the requested range -> return `nullopt`.
+    - If the covered output is disabled -> return `nullopt` and increment `mapping_disabled_count`.
+    - Otherwise return a LumaWave `PixelView` spanning one or more precomputed chunks/windows.
 - Preferred implementation:
-    - contiguous address table built at configure/reconfigure time for O(1) lookup.
+    - contiguous interval or chunk table built at configure/reconfigure time,
+    - render-time resolution that reuses `PixelView::slice(...)` and aggregate/composite chunk composition,
+    - no PicoLED hot-path per-pixel lookup when a cached range mapping is sufficient.
 
 ## Show Cycle Semantics (Normative)
 
@@ -261,7 +258,7 @@ Minimum counters:
 - `outputs_addressable_total`
 - `show_calls_total`
 - `show_skipped_busy_total`
-- `resolve_miss_total`
+- `mapping_miss_total`
 - `reconfigure_success_total`
 - `reconfigure_failure_total`
 - `surface_span_members_total`         // logical strips spanning multiple buses
@@ -285,7 +282,7 @@ Minimum timing metrics:
 
 ## Integration Contracts
 
-- A3→A4: render writes call `resolvePixel()` only in render task.
+- A3→A4: render writes obtain `PixelView` windows/chunks only in render task.
 - A3→A2: reconfigure operation exposed as command handler.
 - A3→A8: counters for busy outputs, skipped shows, reconfigure failures.
 
@@ -316,7 +313,7 @@ Rationale:
 
 Allowed PicoLED wrappers:
 
-- Metadata-only wrappers for descriptor provenance, diagnostics keys, and resolver intervals.
+- Metadata-only wrappers for descriptor provenance, diagnostics keys, and mapping intervals.
 - No wrapper should duplicate pixel-access or readiness/show APIs already present on `IPixelBus`.
 
 Builder-provider decision:
@@ -328,13 +325,13 @@ Builder-provider decision:
 ## Performance and Safety Constraints
 
 - No dynamic allocation in render hot path except pre-allocated buffers.
-- Aggregated output mapping must be O(1) or amortized O(log n) lookup.
+- Aggregated output mapping must be O(1) or amortized O(log n) range lookup.
 - Busy outputs must not block entire frame indefinitely; apply skip budget.
 
 ## Backlog Breakdown
 
 - A3.1 Descriptor schema and parser.
-- A3.2 Addressable resolver data structure.
+- A3.2 Addressable mapping-view table.
 - A3.3 Reconfigure transaction + rollback.
 - A3.4 Output telemetry and diagnostic snapshots.
 - A3.5 Aggregated output conformance tests.
@@ -353,16 +350,16 @@ Builder-provider decision:
 - DoD:
     - invalid descriptors rejected with stable error codes.
 
-### A3-T2 Address Resolver Table
+### A3-T2 Addressable Mapping Views
 
-- Story: Build deterministic global index resolver for addressable outputs.
+- Story: Build deterministic precomputed mapping views for addressable outputs.
 - Depends on: A3-T1.
 - Deliverables:
-    - resolver data structure,
-    - O(1) lookup path,
+    - mapping interval/chunk table,
+    - range-to-`PixelView` lookup path,
     - disabled/miss accounting.
 - DoD:
-    - cross-bus index tests pass for contiguous and aggregated mappings.
+    - cross-bus range tests pass for contiguous, sliced, and aggregated mappings.
 
 ### A3-T3 Show Scheduler and Busy Skip Policy
 

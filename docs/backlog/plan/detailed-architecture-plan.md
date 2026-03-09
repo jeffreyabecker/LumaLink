@@ -213,7 +213,7 @@ public:
 ### Required Features
 
 1. Descriptor-driven output creation (addressable + non-addressable models are explicit).
-2. Global pixel address mapping for addressable surfaces.
+2. Deterministic segment-to-output mapping views for addressable surfaces.
 3. `isReadyToUpdate()` gating and staged `show()` behavior.
 4. Output reconfiguration on hardware config change.
 5. Aggregated addressable outputs as a first-class use case.
@@ -232,33 +232,28 @@ public:
     virtual void show() = 0;
 };
 
-struct BusPixelRef
-{
-    IOutputSurface* output;
-    uint32_t localIndex;
-};
-
 class OutputManager
 {
 public:
     explicit OutputManager(ConfigurationManager& config);
     void begin();
     bool reconfigureFromHardwareConfig();
-    std::optional<BusPixelRef> resolvePixel(uint32_t globalIndex);
+    std::optional<lw::PixelView<Color>> pixelsForRange(uint32_t globalStart,
+                                                       uint32_t length);
     void show();
 };
 ```
 
 ### Integration Points
 
-- A3→A4: Segment writes resolve against `OutputManager` mapping.
+- A3→A4: Segment writes obtain precomputed `PixelView` windows/chunks from `OutputManager` mapping.
 - A3→A2: Output descriptors read from config query model; reconfigure via command path.
 - A3→A8: Expose per-output readiness, dropped frame counters, update latency.
 
 ### Backlog Slices
 
 - `A3.1` Output descriptor parser + validation.
-- `A3.2` Global index resolver.
+- `A3.2` Addressable mapping-view table.
 - `A3.3` Reconfiguration transaction model.
 - `A3.4` Output telemetry endpoint.
 

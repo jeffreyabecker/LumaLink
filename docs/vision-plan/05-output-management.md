@@ -202,13 +202,19 @@ Reconfigure is serialized against render-time `show()` calls with a dedicated bu
 
 ## Global Pixel Addressing
 
-PicoLED keeps a global logical LED space for segments. `OutputManager` owns the mapping between global ranges and per-bus local offsets.
+PicoLED keeps a global logical LED space for segments. `OutputManager` owns the mapping between global ranges and the corresponding LumaWave `PixelView` windows/chunks needed to render those ranges.
 
 This section applies only to `AddressableStrip` outputs.
 
 Mapping invariant:
 
 - For a bus `B` with `[start, start + length)`, global index `g` maps to local `g - start`.
+
+Implementation preference:
+
+- Build mapping tables at configure/reconfigure time.
+- Use LumaWave `PixelView::slice(...)` and aggregate/composite chunk composition for render-time access.
+- Avoid a PicoLED hot-path per-pixel resolver when a precomputed view/window can be used instead.
 
 If buses overlap, policy is explicit and deterministic (default: last-writer-wins during composition). Overlap should be warned in diagnostics.
 
