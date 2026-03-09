@@ -86,11 +86,15 @@ public:
     {
         lastValue = command.value;
         lastCorrelationId = context.correlationId;
+        lastSource = context.source;
+        lastActor = context.actor;
         return CommandResult::success(context.correlationId, 10, 11, "Brightness updated");
     }
 
     uint8_t lastValue = 0;
     uint32_t lastCorrelationId = 0;
+    ControlSource lastSource = ControlSource::Module;
+    std::string lastActor;
 };
 
 class DuplicateBrightnessHandler : public ICommandHandler<SetBrightnessCommand>
@@ -274,6 +278,26 @@ void test_command_bus_returns_stable_code_for_unknown_command()
     TEST_ASSERT_EQUAL_UINT32(77, result.correlationId);
 }
 
+void test_command_bus_execute_overload_builds_default_context_from_source_and_actor()
+{
+    CommandBus bus;
+    BrightnessHandler handler;
+    SetBrightnessCommand command;
+    command.value = 25;
+
+    TEST_ASSERT_TRUE(bus.registerHandler<SetBrightnessCommand>("brightness", handler));
+
+    const CommandResult result = bus.execute(command, ControlSource::Serial, "serial:shortcut");
+
+    TEST_ASSERT_TRUE(result.ok);
+    TEST_ASSERT_EQUAL_STRING("CMD_OK", result.code.c_str());
+    TEST_ASSERT_EQUAL_UINT32(0, result.correlationId);
+    TEST_ASSERT_EQUAL_UINT8(25, handler.lastValue);
+    TEST_ASSERT_EQUAL_UINT32(0, handler.lastCorrelationId);
+    TEST_ASSERT_EQUAL(ControlSource::Serial, handler.lastSource);
+    TEST_ASSERT_EQUAL_STRING("serial:shortcut", handler.lastActor.c_str());
+}
+
 void test_command_bus_runs_validation_before_handler_execution()
 {
     CommandBus bus;
@@ -450,6 +474,7 @@ int main(int, char**)
     UNITY_BEGIN();
     RUN_TEST(test_command_bus_registers_and_executes_typed_handler);
     RUN_TEST(test_command_bus_returns_stable_code_for_unknown_command);
+    RUN_TEST(test_command_bus_execute_overload_builds_default_context_from_source_and_actor);
     RUN_TEST(test_command_bus_runs_validation_before_handler_execution);
     RUN_TEST(test_command_validation_behavior_is_source_consistent_for_shared_validator);
     RUN_TEST(test_command_validation_policy_stage_can_use_source_context);

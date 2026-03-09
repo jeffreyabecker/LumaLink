@@ -38,8 +38,7 @@ struct CommandResult
     std::optional<uint32_t> previousStateVersion;
     std::optional<uint32_t> newStateVersion;
 
-    static CommandResult success(uint32_t correlationId,
-                                 std::optional<uint32_t> previousStateVersion = std::nullopt,
+    static CommandResult success(uint32_t correlationId, std::optional<uint32_t> previousStateVersion = std::nullopt,
                                  std::optional<uint32_t> newStateVersion = std::nullopt,
                                  std::string message = "Command executed")
     {
@@ -53,9 +52,7 @@ struct CommandResult
         };
     }
 
-    static CommandResult failure(uint32_t correlationId,
-                                 std::string code,
-                                 std::string message)
+    static CommandResult failure(uint32_t correlationId, std::string code, std::string message)
     {
         return CommandResult{
             .ok = false,
@@ -90,8 +87,7 @@ struct CommandValidationResult
         };
     }
 
-    static CommandValidationResult failure(std::string code,
-                                           std::string message)
+    static CommandValidationResult failure(std::string code, std::string message)
     {
         return CommandValidationResult{
             .ok = false,
@@ -103,33 +99,31 @@ struct CommandValidationResult
 
 class ICommandHandlerBase
 {
-public:
+  public:
     virtual ~ICommandHandlerBase() = default;
 };
 
 class ICommandValidatorBase
 {
-public:
+  public:
     virtual ~ICommandValidatorBase() = default;
 };
 
-template <IsJsonSerializable TCommand>
-class ICommandHandler : public ICommandHandlerBase
+template <IsJsonSerializable TCommand> class ICommandHandler : public ICommandHandlerBase
 {
-public:
+  public:
     virtual CommandResult execute(const TCommand& command, const CommandContext& context) = 0;
 };
 
-template <IsJsonSerializable TCommand>
-class ICommandValidator : public ICommandValidatorBase
+template <IsJsonSerializable TCommand> class ICommandValidator : public ICommandValidatorBase
 {
-public:
+  public:
     virtual CommandValidationResult validate(const TCommand& command, const CommandContext& context) = 0;
 };
 
 class CommandBus
 {
-public:
+  public:
     template <IsJsonSerializable TCommand>
     [[nodiscard]] bool registerHandler(std::string_view owner, ICommandHandler<TCommand>& handler)
     {
@@ -148,8 +142,7 @@ public:
     }
 
     template <IsJsonSerializable TCommand>
-    bool registerValidator(std::string_view owner,
-                           ICommandValidator<TCommand>& validator,
+    bool registerValidator(std::string_view owner, ICommandValidator<TCommand>& validator,
                            CommandValidationStage stage = CommandValidationStage::Semantic)
     {
         validators_.push_back(CommandValidatorRegistration{
@@ -161,8 +154,7 @@ public:
         return true;
     }
 
-    template <IsJsonSerializable TCommand>
-    [[nodiscard]] bool hasHandler() const
+    template <IsJsonSerializable TCommand> [[nodiscard]] bool hasHandler() const
     {
         return findRegistration(commandTypeKey<TCommand>()) != nullptr;
     }
@@ -173,17 +165,16 @@ public:
         const CommandRegistration* registration = findRegistration(commandTypeKey<TCommand>());
         if (registration == nullptr)
         {
-            return CommandResult::failure(context.correlationId,
-                                          "CMD_NOT_SUPPORTED",
+            return CommandResult::failure(context.correlationId, "CMD_NOT_SUPPORTED",
                                           "No handler registered for command");
         }
 
         const CommandValidationResult validation = validate(command, context);
         if (!validation.ok)
         {
-            return CommandResult::failure(context.correlationId,
-                                          validation.code.empty() ? std::string("CMD_VALIDATION_FAILED") : validation.code,
-                                          validation.message.empty() ? std::string("Command validation failed") : validation.message);
+            return CommandResult::failure(
+                context.correlationId, validation.code.empty() ? std::string("CMD_VALIDATION_FAILED") : validation.code,
+                validation.message.empty() ? std::string("Command validation failed") : validation.message);
         }
 
         auto* handler = static_cast<ICommandHandler<TCommand>*>(registration->handler);
@@ -203,33 +194,34 @@ public:
         return result;
     }
 
+    template <IsJsonSerializable TCommand>
+    [[nodiscard]] CommandResult execute(const TCommand& command, ControlSource source, std::string actor) const
+    {
+        return execute(command, CommandContext{
+                                    .source = source,
+                                    .correlationId = 0,
+                                    .timestampMs = 0,
+                                    .actor = std::move(actor),
+                                });
+    }
+
     void unregisterOwner(std::string_view owner)
     {
-        handlers_.erase(std::remove_if(handlers_.begin(),
-                                       handlers_.end(),
+        handlers_.erase(std::remove_if(handlers_.begin(), handlers_.end(),
                                        [owner](const CommandRegistration& registration)
-                                       {
-                                           return registration.owner == owner;
-                                       }),
+                                       { return registration.owner == owner; }),
                         handlers_.end());
 
-        validators_.erase(std::remove_if(validators_.begin(),
-                                         validators_.end(),
+        validators_.erase(std::remove_if(validators_.begin(), validators_.end(),
                                          [owner](const CommandValidatorRegistration& registration)
-                                         {
-                                             return registration.owner == owner;
-                                         }),
+                                         { return registration.owner == owner; }),
                           validators_.end());
     }
 
-    [[nodiscard]] std::size_t handlerCount() const
-    {
-        return handlers_.size();
-    }
+    [[nodiscard]] std::size_t handlerCount() const { return handlers_.size(); }
 
-private:
-    template <IsJsonSerializable TCommand>
-    static const void* commandTypeKey()
+  private:
+    template <IsJsonSerializable TCommand> static const void* commandTypeKey()
     {
         static constexpr int TypeToken = 0;
         return &TypeToken;
@@ -253,9 +245,8 @@ private:
     template <IsJsonSerializable TCommand>
     [[nodiscard]] CommandValidationResult validate(const TCommand& command, const CommandContext& context) const
     {
-        for (CommandValidationStage stage : {CommandValidationStage::Schema,
-                                             CommandValidationStage::Semantic,
-                                             CommandValidationStage::Policy})
+        for (CommandValidationStage stage :
+             {CommandValidationStage::Schema, CommandValidationStage::Semantic, CommandValidationStage::Policy})
         {
             for (const CommandValidatorRegistration& registration : validators_)
             {
