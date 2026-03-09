@@ -20,7 +20,7 @@ Status legend:
 | P0-06 | done | Define Unity test folder convention (`test/a1_*` through `test/a9_*`) | A9 | none | Folder skeleton and naming guide committed |
 | P0-07 | done | Add baseline Unity test utilities (`fixtures`, fake clock, fake bus) | A9 | P0-03, P0-06 | Reusable utilities used by at least 2 test files |
 | P0-08 | done | Add baseline native smoke test (`test_smoke_native`) | A9 | P0-01, P0-07 | `pio test -e native -f test_smoke_native` passes |
-| P0-09 | todo | Add parity contract test scaffold for A2/A5 commands (no transport execution assertions yet) | A9, A2, A5 | P0-05, P0-07 | Test scaffold compiles in native lane with placeholder/skipped transport parity cases |
+| P0-09 | done | Add parity contract test scaffold for A2/A5 commands (no transport execution assertions yet) | A9, A2, A5 | P0-05, P0-07 | Test scaffold compiles in native lane with placeholder/skipped transport parity cases |
 | P0-10 | todo | Add A8 schema golden test scaffold (diagnostics/log event shape) | A9, A8 | P0-07 | Golden schema test runs in native lane |
 | P0-11 | done | Add VS Code task: `pio run -e pico2w` | A9 | none | `.vscode/tasks.json` runs firmware build from command palette |
 | P0-12 | done | Add VS Code task: `pio run -e native` | A9 | P0-01 | Host build task available and successful |
