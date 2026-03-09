@@ -214,9 +214,9 @@ void test_simple_query_handler_returns_referenced_value()
     TEST_ASSERT_EQUAL_STRING("Query executed", result.message.c_str());
     TEST_ASSERT_EQUAL_UINT32(123, result.correlationId);
     TEST_ASSERT_TRUE(result.response.has_value());
-    TEST_ASSERT_EQUAL_UINT8(77, result.response->get().get().brightness);
-    TEST_ASSERT_EQUAL_UINT32(33, result.response->get().get().stateVersion);
-    TEST_ASSERT_EQUAL_PTR(&brightnessReadModel, &result.response->get().get());
+    TEST_ASSERT_EQUAL_UINT8(77, result.response->get().brightness);
+    TEST_ASSERT_EQUAL_UINT32(33, result.response->get().stateVersion);
+    TEST_ASSERT_EQUAL_PTR(&brightnessReadModel, &result.response->get());
 }
 
 void test_kernel_registers_module_query_handlers_during_setup()

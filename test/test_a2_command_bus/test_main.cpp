@@ -12,10 +12,13 @@
 using PicoLED::CommandBus;
 using PicoLED::CommandContext;
 using PicoLED::CommandResult;
+using PicoLED::CommandValidationResult;
+using PicoLED::CommandValidationStage;
 using PicoLED::ConfigurationManager;
 using PicoLED::ControlSource;
 using PicoLED::HardwareManager;
 using PicoLED::ICommandHandler;
+using PicoLED::ICommandValidator;
 using PicoLED::Kernel;
 using PicoLED::Logger;
 using PicoLED::Module;
@@ -61,6 +64,63 @@ public:
     {
         return CommandResult::success(context.correlationId);
     }
+};
+
+class BrightnessSchemaValidator : public ICommandValidator<SetBrightnessCommand>
+{
+public:
+    CommandValidationResult validate(const SetBrightnessCommand& command, const CommandContext&) override
+    {
+        validationCalls += 1;
+        if (command.value > 200)
+        {
+            return CommandValidationResult::failure("CMD_SCHEMA_INVALID",
+                                                   "Brightness payload exceeds supported range");
+        }
+
+        return CommandValidationResult::success();
+    }
+
+    int validationCalls = 0;
+};
+
+class BrightnessSemanticValidator : public ICommandValidator<SetBrightnessCommand>
+{
+public:
+    CommandValidationResult validate(const SetBrightnessCommand& command, const CommandContext&) override
+    {
+        validationCalls += 1;
+        if (command.value > 100)
+        {
+            return CommandValidationResult::failure("CMD_SEMANTIC_INVALID",
+                                                   "Brightness must be between 0 and 100");
+        }
+
+        return CommandValidationResult::success();
+    }
+
+    int validationCalls = 0;
+};
+
+class SourceAwarePolicyValidator : public ICommandValidator<SetBrightnessCommand>
+{
+public:
+    CommandValidationResult validate(const SetBrightnessCommand&, const CommandContext& context) override
+    {
+        validationCalls += 1;
+        lastSource = context.source;
+
+        if (context.source == ControlSource::Ddp)
+        {
+            return CommandValidationResult::failure("CMD_POLICY_DENIED",
+                                                   "DDP source may not issue brightness commands");
+        }
+
+        return CommandValidationResult::success();
+    }
+
+    int validationCalls = 0;
+    ControlSource lastSource = ControlSource::Module;
 };
 
 class ModuleCommandHandler : public ICommandHandler<TogglePowerCommand>
@@ -172,6 +232,104 @@ void test_command_bus_returns_stable_code_for_unknown_command()
     TEST_ASSERT_EQUAL_UINT32(77, result.correlationId);
 }
 
+void test_command_bus_runs_validation_before_handler_execution()
+{
+    CommandBus bus;
+    BrightnessHandler handler;
+    BrightnessSchemaValidator schemaValidator;
+    BrightnessSemanticValidator semanticValidator;
+    const CommandContext context{
+        .source = ControlSource::Serial,
+        .correlationId = 78,
+        .timestampMs = 2001,
+        .actor = "serial:test",
+    };
+
+    TEST_ASSERT_TRUE(bus.registerValidator<SetBrightnessCommand>("brightness", schemaValidator, CommandValidationStage::Schema));
+    TEST_ASSERT_TRUE(bus.registerValidator<SetBrightnessCommand>("brightness", semanticValidator, CommandValidationStage::Semantic));
+    TEST_ASSERT_TRUE(bus.registerHandler<SetBrightnessCommand>("brightness", handler));
+
+    const CommandResult result = bus.execute(SetBrightnessCommand{.value = 150}, context);
+
+    TEST_ASSERT_FALSE(result.ok);
+    TEST_ASSERT_EQUAL_STRING("CMD_SEMANTIC_INVALID", result.code.c_str());
+    TEST_ASSERT_EQUAL_STRING("Brightness must be between 0 and 100", result.message.c_str());
+    TEST_ASSERT_EQUAL_UINT32(78, result.correlationId);
+    TEST_ASSERT_EQUAL_INT(1, schemaValidator.validationCalls);
+    TEST_ASSERT_EQUAL_INT(1, semanticValidator.validationCalls);
+    TEST_ASSERT_EQUAL_INT(0, handler.lastValue);
+    TEST_ASSERT_EQUAL_UINT32(0, handler.lastCorrelationId);
+}
+
+void test_command_validation_behavior_is_source_consistent_for_shared_validator()
+{
+    CommandBus bus;
+    BrightnessHandler handler;
+    BrightnessSemanticValidator semanticValidator;
+
+    TEST_ASSERT_TRUE(bus.registerValidator<SetBrightnessCommand>("brightness", semanticValidator, CommandValidationStage::Semantic));
+    TEST_ASSERT_TRUE(bus.registerHandler<SetBrightnessCommand>("brightness", handler));
+
+    const CommandContext httpContext{
+        .source = ControlSource::Http,
+        .correlationId = 90,
+        .timestampMs = 1000,
+        .actor = "http:test",
+    };
+    const CommandContext serialContext{
+        .source = ControlSource::Serial,
+        .correlationId = 91,
+        .timestampMs = 1001,
+        .actor = "serial:test",
+    };
+    const CommandContext ddpContext{
+        .source = ControlSource::Ddp,
+        .correlationId = 92,
+        .timestampMs = 1002,
+        .actor = "ddp:test",
+    };
+
+    const CommandResult httpResult = bus.execute(SetBrightnessCommand{.value = 150}, httpContext);
+    const CommandResult serialResult = bus.execute(SetBrightnessCommand{.value = 150}, serialContext);
+    const CommandResult ddpResult = bus.execute(SetBrightnessCommand{.value = 150}, ddpContext);
+
+    TEST_ASSERT_FALSE(httpResult.ok);
+    TEST_ASSERT_FALSE(serialResult.ok);
+    TEST_ASSERT_FALSE(ddpResult.ok);
+    TEST_ASSERT_EQUAL_STRING("CMD_SEMANTIC_INVALID", httpResult.code.c_str());
+    TEST_ASSERT_EQUAL_STRING("CMD_SEMANTIC_INVALID", serialResult.code.c_str());
+    TEST_ASSERT_EQUAL_STRING("CMD_SEMANTIC_INVALID", ddpResult.code.c_str());
+    TEST_ASSERT_EQUAL_STRING(httpResult.message.c_str(), serialResult.message.c_str());
+    TEST_ASSERT_EQUAL_STRING(httpResult.message.c_str(), ddpResult.message.c_str());
+    TEST_ASSERT_EQUAL_INT(3, semanticValidator.validationCalls);
+    TEST_ASSERT_EQUAL_UINT8(0, handler.lastValue);
+}
+
+void test_command_validation_policy_stage_can_use_source_context()
+{
+    CommandBus bus;
+    BrightnessHandler handler;
+    SourceAwarePolicyValidator policyValidator;
+    const CommandContext context{
+        .source = ControlSource::Ddp,
+        .correlationId = 93,
+        .timestampMs = 1003,
+        .actor = "ddp:test",
+    };
+
+    TEST_ASSERT_TRUE(bus.registerValidator<SetBrightnessCommand>("brightness", policyValidator, CommandValidationStage::Policy));
+    TEST_ASSERT_TRUE(bus.registerHandler<SetBrightnessCommand>("brightness", handler));
+
+    const CommandResult result = bus.execute(SetBrightnessCommand{.value = 75}, context);
+
+    TEST_ASSERT_FALSE(result.ok);
+    TEST_ASSERT_EQUAL_STRING("CMD_POLICY_DENIED", result.code.c_str());
+    TEST_ASSERT_EQUAL_STRING("DDP source may not issue brightness commands", result.message.c_str());
+    TEST_ASSERT_EQUAL_INT(1, policyValidator.validationCalls);
+    TEST_ASSERT_EQUAL(ControlSource::Ddp, policyValidator.lastSource);
+    TEST_ASSERT_EQUAL_UINT32(0, handler.lastCorrelationId);
+}
+
 void test_kernel_registers_module_command_handlers_during_setup()
 {
     HostFsFixture fixture;
@@ -238,6 +396,9 @@ int main(int, char**)
     UNITY_BEGIN();
     RUN_TEST(test_command_bus_registers_and_executes_typed_handler);
     RUN_TEST(test_command_bus_returns_stable_code_for_unknown_command);
+    RUN_TEST(test_command_bus_runs_validation_before_handler_execution);
+    RUN_TEST(test_command_validation_behavior_is_source_consistent_for_shared_validator);
+    RUN_TEST(test_command_validation_policy_stage_can_use_source_context);
     RUN_TEST(test_kernel_registers_module_command_handlers_during_setup);
     RUN_TEST(test_optional_module_registration_failure_degrades_and_unregisters_handlers);
     return UNITY_END();
