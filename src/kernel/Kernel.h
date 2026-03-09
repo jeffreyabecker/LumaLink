@@ -65,6 +65,7 @@ class Kernel
     [[nodiscard]] bool handleInvalidTransition(KernelPhase expectedPhase, std::string_view attemptedAction);
     [[nodiscard]] bool handleModuleFailure(const class Module& module, std::string_view code, std::string_view message);
     [[nodiscard]] bool transitionTo(KernelPhase nextPhase);
+    void logCommandExecution(std::string_view typeKey, const CommandContext& context, const CommandResult& result);
     void addIssue(std::string_view subsystem, std::string_view code, std::string_view message, bool isCritical);
 
     ConfigurationManager& configurationManager_;

@@ -1,3 +1,5 @@
+#include <cstring>
+
 #include <unity.h>
 
 #include "control/CommandBus.h"
@@ -453,6 +455,44 @@ void test_kernel_registers_module_command_handlers_during_setup()
     TEST_ASSERT_TRUE(commandModule.handler_.lastEnabled);
 }
 
+void test_kernel_command_execution_logs_correlation_id_to_diagnostics()
+{
+    HostFsFixture fixture;
+    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    HardwareManager hardwareManager(configurationManager);
+    ModuleManager moduleManager(configurationManager);
+    CommandModule commandModule("command.module");
+    Logger logger(testNow, 8);
+    Kernel kernel(configurationManager, hardwareManager, moduleManager, logger);
+    std::array<PicoLED::LogEvent, 8> snapshot{};
+    const CommandContext context{
+        .source = ControlSource::Serial,
+        .correlationId = 1234,
+        .timestampMs = 5000,
+        .actor = "serial:test",
+    };
+
+    TEST_ASSERT_TRUE(moduleManager.registerModule(commandModule));
+    TEST_ASSERT_TRUE(kernel.configure());
+    TEST_ASSERT_TRUE(kernel.setup());
+
+    TogglePowerCommand command;
+    command.enabled = true;
+
+    const CommandResult result = kernel.commands().execute(command, context);
+    const std::size_t copied = logger.snapshot(snapshot);
+
+    TEST_ASSERT_TRUE(result.ok);
+    TEST_ASSERT_EQUAL_UINT32(1234, result.correlationId);
+    TEST_ASSERT_EQUAL_UINT32(1, copied);
+    TEST_ASSERT_EQUAL_UINT32(1234, snapshot[0].correlationId);
+    TEST_ASSERT_EQUAL(PicoLED::LogLevel::Info, snapshot[0].level);
+    TEST_ASSERT_TRUE(snapshot[0].scope.has_value());
+    TEST_ASSERT_EQUAL_STRING("command:command.toggle-power", snapshot[0].scope->c_str());
+    TEST_ASSERT_NOT_EQUAL(nullptr, std::strstr(snapshot[0].message.c_str(), "code=CMD_OK"));
+    TEST_ASSERT_NOT_EQUAL(nullptr, std::strstr(snapshot[0].message.c_str(), "source=serial"));
+}
+
 void test_optional_module_registration_failure_degrades_and_unregisters_handlers()
 {
     HostFsFixture fixture;
@@ -491,6 +531,7 @@ int main(int, char**)
     RUN_TEST(test_command_validation_behavior_is_source_consistent_for_shared_validator);
     RUN_TEST(test_command_validation_policy_stage_can_use_source_context);
     RUN_TEST(test_kernel_registers_module_command_handlers_during_setup);
+    RUN_TEST(test_kernel_command_execution_logs_correlation_id_to_diagnostics);
     RUN_TEST(test_optional_module_registration_failure_degrades_and_unregisters_handlers);
     return UNITY_END();
 }

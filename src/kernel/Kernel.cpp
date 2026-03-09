@@ -25,6 +25,23 @@ constexpr std::string_view ModuleCommandRegistrationFailed = "MODULE_COMMAND_REG
 constexpr std::string_view ModuleQueryRegistrationFailed = "MODULE_QUERY_REGISTRATION_FAILED";
 constexpr std::string_view ModuleBeginFailed = "MODULE_BEGIN_FAILED";
 
+[[nodiscard]] const char* controlSourceName(ControlSource source)
+{
+    switch (source)
+    {
+        case ControlSource::Http:
+            return "http";
+        case ControlSource::Serial:
+            return "serial";
+        case ControlSource::Ddp:
+            return "ddp";
+        case ControlSource::Module:
+            return "module";
+    }
+
+    return "module";
+}
+
 } // namespace
 
 Kernel::Kernel(ConfigurationManager& configurationManager, HardwareManager& hardwareManager,
@@ -32,6 +49,9 @@ Kernel::Kernel(ConfigurationManager& configurationManager, HardwareManager& hard
     : configurationManager_(configurationManager), hardwareManager_(hardwareManager), moduleManager_(moduleManager),
       logger_(logger)
 {
+    commandBus_.setExecutionObserver(
+        [this](std::string_view typeKey, const CommandContext& context, const CommandResult& result)
+        { logCommandExecution(typeKey, context, result); });
 }
 
 bool Kernel::configure()
@@ -290,6 +310,39 @@ bool Kernel::handleInvalidTransition(KernelPhase expectedPhase, std::string_view
     addIssue(KernelSubsystem, KernelInvalidPhaseTransition, "Lifecycle call attempted in the wrong kernel phase", true);
     (void)transitionTo(KernelPhase::Faulted);
     return false;
+}
+
+void Kernel::logCommandExecution(std::string_view typeKey, const CommandContext& context, const CommandResult& result)
+{
+    std::string message = result.ok ? "Command succeeded" : "Command failed";
+    message += ": type=";
+    message += typeKey;
+    message += ", code=";
+    message += result.code;
+    message += ", source=";
+    message += controlSourceName(context.source);
+
+    if (!context.actor.empty())
+    {
+        message += ", actor=";
+        message += context.actor;
+    }
+
+    if (!result.message.empty())
+    {
+        message += ", message=";
+        message += result.message;
+    }
+
+    std::string scope = std::string("command:") + std::string(typeKey);
+
+    if (result.ok)
+    {
+        logger_.info(std::move(message), std::move(scope), result.correlationId);
+        return;
+    }
+
+    logger_.warn(std::move(message), std::move(scope), result.correlationId);
 }
 
 bool Kernel::handleModuleFailure(const Module& module, std::string_view code, std::string_view message)

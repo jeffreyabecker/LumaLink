@@ -4,6 +4,7 @@
 #include <atomic>
 #include <concepts>
 #include <cstdint>
+#include <functional>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -147,6 +148,9 @@ class ICommandValidator : public ICommandValidatorBase
 class CommandBus
 {
   public:
+    using ExecutionObserver =
+        std::function<void(std::string_view typeKey, const CommandContext& context, const CommandResult& result)>;
+
     template <typename TCommand>
         requires IsCommandContract<TCommand>
     [[nodiscard]] bool registerHandler(std::string_view owner, ICommandHandler<TCommand>& handler)
@@ -190,19 +194,24 @@ class CommandBus
         requires IsCommandContract<TCommand>
     [[nodiscard]] CommandResult execute(const TCommand& command, const CommandContext& context) const
     {
-        const CommandRegistration* registration = findRegistration(busTypeKey<TCommand>());
+        const std::string_view typeKey = busTypeKey<TCommand>();
+        const CommandRegistration* registration = findRegistration(typeKey);
         if (registration == nullptr)
         {
-            return CommandResult::failure(context.correlationId, "CMD_NOT_SUPPORTED",
-                                          "No handler registered for command");
+            const CommandResult result =
+                CommandResult::failure(context.correlationId, "CMD_NOT_SUPPORTED", "No handler registered for command");
+            notifyExecution(typeKey, context, result);
+            return result;
         }
 
         const CommandValidationResult validation = validate(command, context);
         if (!validation.ok)
         {
-            return CommandResult::failure(
+            const CommandResult result = CommandResult::failure(
                 context.correlationId, validation.code.empty() ? std::string("CMD_VALIDATION_FAILED") : validation.code,
                 validation.message.empty() ? std::string("Command validation failed") : validation.message);
+            notifyExecution(typeKey, context, result);
+            return result;
         }
 
         auto* handler = static_cast<ICommandHandler<TCommand>*>(registration->handler);
@@ -218,6 +227,8 @@ class CommandBus
         {
             result.message = "Command executed";
         }
+
+        notifyExecution(typeKey, context, result);
 
         return result;
     }
@@ -248,6 +259,10 @@ class CommandBus
     }
 
     [[nodiscard]] std::size_t handlerCount() const { return handlers_.size(); }
+
+    void setExecutionObserver(ExecutionObserver observer) { executionObserver_ = std::move(observer); }
+
+    void clearExecutionObserver() { executionObserver_ = {}; }
 
   private:
     [[nodiscard]] static uint32_t nextCorrelationId()
@@ -297,6 +312,14 @@ class CommandBus
         return CommandValidationResult::success();
     }
 
+    void notifyExecution(std::string_view typeKey, const CommandContext& context, const CommandResult& result) const
+    {
+        if (executionObserver_)
+        {
+            executionObserver_(typeKey, context, result);
+        }
+    }
+
     [[nodiscard]] CommandRegistration* findRegistration(std::string_view typeKey)
     {
         for (CommandRegistration& registration : handlers_)
@@ -325,6 +348,7 @@ class CommandBus
 
     std::vector<CommandRegistration> handlers_;
     std::vector<CommandValidatorRegistration> validators_;
+    ExecutionObserver executionObserver_{};
 };
 
 } // namespace PicoLED
