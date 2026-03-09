@@ -31,11 +31,47 @@ namespace
 struct SetBrightnessCommand
 {
     uint8_t value = 0;
+
+    [[nodiscard]] static SetBrightnessCommand fromJsonObject(const JsonObject& json)
+    {
+        SetBrightnessCommand command;
+        command.value = json["value"] | 0;
+        return command;
+    }
+
+    [[nodiscard]] JsonObject toJsonObject() const
+    {
+        jsonDocument_.clear();
+        JsonObject json = jsonDocument_.to<JsonObject>();
+        json["value"] = value;
+        return json;
+    }
+
+private:
+    mutable JsonDocument jsonDocument_;
 };
 
 struct TogglePowerCommand
 {
     bool enabled = false;
+
+    [[nodiscard]] static TogglePowerCommand fromJsonObject(const JsonObject& json)
+    {
+        TogglePowerCommand command;
+        command.enabled = json["enabled"] | false;
+        return command;
+    }
+
+    [[nodiscard]] JsonObject toJsonObject() const
+    {
+        jsonDocument_.clear();
+        JsonObject json = jsonDocument_.to<JsonObject>();
+        json["enabled"] = enabled;
+        return json;
+    }
+
+private:
+    mutable JsonDocument jsonDocument_;
 };
 
 uint32_t testNow()
@@ -200,7 +236,10 @@ void test_command_bus_registers_and_executes_typed_handler()
     TEST_ASSERT_TRUE(bus.hasHandler<SetBrightnessCommand>());
     TEST_ASSERT_EQUAL_UINT32(1, bus.handlerCount());
 
-    const CommandResult result = bus.execute(SetBrightnessCommand{.value = 128}, context);
+    SetBrightnessCommand command;
+    command.value = 128;
+
+    const CommandResult result = bus.execute(command, context);
 
     TEST_ASSERT_TRUE(result.ok);
     TEST_ASSERT_EQUAL_STRING("CMD_OK", result.code.data());
@@ -224,7 +263,10 @@ void test_command_bus_returns_stable_code_for_unknown_command()
         .actor = "http:test",
     };
 
-    const CommandResult result = bus.execute(SetBrightnessCommand{.value = 64}, context);
+    SetBrightnessCommand command;
+    command.value = 64;
+
+    const CommandResult result = bus.execute(command, context);
 
     TEST_ASSERT_FALSE(result.ok);
     TEST_ASSERT_EQUAL_STRING("CMD_NOT_SUPPORTED", result.code.data());
@@ -249,7 +291,10 @@ void test_command_bus_runs_validation_before_handler_execution()
     TEST_ASSERT_TRUE(bus.registerValidator<SetBrightnessCommand>("brightness", semanticValidator, CommandValidationStage::Semantic));
     TEST_ASSERT_TRUE(bus.registerHandler<SetBrightnessCommand>("brightness", handler));
 
-    const CommandResult result = bus.execute(SetBrightnessCommand{.value = 150}, context);
+    SetBrightnessCommand command;
+    command.value = 150;
+
+    const CommandResult result = bus.execute(command, context);
 
     TEST_ASSERT_FALSE(result.ok);
     TEST_ASSERT_EQUAL_STRING("CMD_SEMANTIC_INVALID", result.code.c_str());
@@ -289,9 +334,12 @@ void test_command_validation_behavior_is_source_consistent_for_shared_validator(
         .actor = "ddp:test",
     };
 
-    const CommandResult httpResult = bus.execute(SetBrightnessCommand{.value = 150}, httpContext);
-    const CommandResult serialResult = bus.execute(SetBrightnessCommand{.value = 150}, serialContext);
-    const CommandResult ddpResult = bus.execute(SetBrightnessCommand{.value = 150}, ddpContext);
+    SetBrightnessCommand command;
+    command.value = 150;
+
+    const CommandResult httpResult = bus.execute(command, httpContext);
+    const CommandResult serialResult = bus.execute(command, serialContext);
+    const CommandResult ddpResult = bus.execute(command, ddpContext);
 
     TEST_ASSERT_FALSE(httpResult.ok);
     TEST_ASSERT_FALSE(serialResult.ok);
@@ -320,7 +368,10 @@ void test_command_validation_policy_stage_can_use_source_context()
     TEST_ASSERT_TRUE(bus.registerValidator<SetBrightnessCommand>("brightness", policyValidator, CommandValidationStage::Policy));
     TEST_ASSERT_TRUE(bus.registerHandler<SetBrightnessCommand>("brightness", handler));
 
-    const CommandResult result = bus.execute(SetBrightnessCommand{.value = 75}, context);
+    SetBrightnessCommand command;
+    command.value = 75;
+
+    const CommandResult result = bus.execute(command, context);
 
     TEST_ASSERT_FALSE(result.ok);
     TEST_ASSERT_EQUAL_STRING("CMD_POLICY_DENIED", result.code.c_str());
@@ -353,7 +404,10 @@ void test_kernel_registers_module_command_handlers_during_setup()
     TEST_ASSERT_TRUE(kernel.commands().hasHandler<TogglePowerCommand>());
     TEST_ASSERT_EQUAL_INT(1, commandModule.registrationCalls);
 
-    const CommandResult result = kernel.commands().execute(TogglePowerCommand{.enabled = true}, context);
+    TogglePowerCommand command;
+    command.enabled = true;
+
+    const CommandResult result = kernel.commands().execute(command, context);
 
     TEST_ASSERT_TRUE(result.ok);
     TEST_ASSERT_EQUAL_UINT32(99, result.correlationId);

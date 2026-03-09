@@ -28,6 +28,20 @@ namespace
 
 struct GetBrightnessQuery
 {
+    [[nodiscard]] static GetBrightnessQuery fromJsonObject(const JsonObject& json)
+    {
+        (void)json;
+        return GetBrightnessQuery{};
+    }
+
+    [[nodiscard]] JsonObject toJsonObject() const
+    {
+        jsonDocument_.clear();
+        return jsonDocument_.to<JsonObject>();
+    }
+
+private:
+    mutable JsonDocument jsonDocument_;
 };
 
 struct BrightnessReadModel
@@ -38,6 +52,20 @@ struct BrightnessReadModel
 
 struct GetPowerQuery
 {
+    [[nodiscard]] static GetPowerQuery fromJsonObject(const JsonObject& json)
+    {
+        (void)json;
+        return GetPowerQuery{};
+    }
+
+    [[nodiscard]] JsonObject toJsonObject() const
+    {
+        jsonDocument_.clear();
+        return jsonDocument_.to<JsonObject>();
+    }
+
+private:
+    mutable JsonDocument jsonDocument_;
 };
 
 struct PowerReadModel

@@ -8,6 +8,8 @@
 #include <utility>
 #include <vector>
 
+#include "util/Json.h"
+
 namespace PicoLED
 {
 
@@ -111,14 +113,14 @@ public:
     virtual ~ICommandValidatorBase() = default;
 };
 
-template <typename TCommand>
+template <IsJsonSerializable TCommand>
 class ICommandHandler : public ICommandHandlerBase
 {
 public:
     virtual CommandResult execute(const TCommand& command, const CommandContext& context) = 0;
 };
 
-template <typename TCommand>
+template <IsJsonSerializable TCommand>
 class ICommandValidator : public ICommandValidatorBase
 {
 public:
@@ -128,7 +130,7 @@ public:
 class CommandBus
 {
 public:
-    template <typename TCommand>
+    template <IsJsonSerializable TCommand>
     [[nodiscard]] bool registerHandler(std::string_view owner, ICommandHandler<TCommand>& handler)
     {
         const void* typeKey = commandTypeKey<TCommand>();
@@ -145,7 +147,7 @@ public:
         return true;
     }
 
-    template <typename TCommand>
+    template <IsJsonSerializable TCommand>
     bool registerValidator(std::string_view owner,
                            ICommandValidator<TCommand>& validator,
                            CommandValidationStage stage = CommandValidationStage::Semantic)
@@ -159,13 +161,13 @@ public:
         return true;
     }
 
-    template <typename TCommand>
+    template <IsJsonSerializable TCommand>
     [[nodiscard]] bool hasHandler() const
     {
         return findRegistration(commandTypeKey<TCommand>()) != nullptr;
     }
 
-    template <typename TCommand>
+    template <IsJsonSerializable TCommand>
     [[nodiscard]] CommandResult execute(const TCommand& command, const CommandContext& context) const
     {
         const CommandRegistration* registration = findRegistration(commandTypeKey<TCommand>());
@@ -226,7 +228,7 @@ public:
     }
 
 private:
-    template <typename TCommand>
+    template <IsJsonSerializable TCommand>
     static const void* commandTypeKey()
     {
         static constexpr int TypeToken = 0;
@@ -248,7 +250,7 @@ private:
         ICommandValidatorBase* validator = nullptr;
     };
 
-    template <typename TCommand>
+    template <IsJsonSerializable TCommand>
     [[nodiscard]] CommandValidationResult validate(const TCommand& command, const CommandContext& context) const
     {
         for (CommandValidationStage stage : {CommandValidationStage::Schema,

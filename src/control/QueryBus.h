@@ -58,14 +58,14 @@ public:
     virtual ~IQueryHandlerBase() = default;
 };
 
-template <typename TQuery, typename TResponse>
+template <IsJsonSerializable TQuery, typename TResponse>
 class IQueryHandler : public IQueryHandlerBase
 {
 public:
     virtual QueryResult<TResponse> execute(const TQuery& query, const QueryContext& context) = 0;
 };
 
-template <typename TQuery, typename TResponse>
+template <IsJsonSerializable TQuery, typename TResponse>
 class SimpleQueryHandler : public IQueryHandler<TQuery, std::reference_wrapper<const TResponse>>
 {
 public:
@@ -88,7 +88,7 @@ private:
 class QueryBus
 {
 public:
-    template <typename TQuery, typename TResponse>
+    template <IsJsonSerializable TQuery, typename TResponse>
     [[nodiscard]] bool registerHandler(std::string_view owner, IQueryHandler<TQuery, TResponse>& handler)
     {
         const void* typeKey = queryTypeKey<TQuery, TResponse>();
@@ -105,13 +105,13 @@ public:
         return true;
     }
 
-    template <typename TQuery, typename TResponse>
+    template <IsJsonSerializable TQuery, typename TResponse>
     [[nodiscard]] bool hasHandler() const
     {
         return findRegistration(queryTypeKey<TQuery, TResponse>()) != nullptr;
     }
 
-    template <typename TQuery, typename TResponse>
+    template <IsJsonSerializable TQuery, typename TResponse>
     [[nodiscard]] QueryResult<TResponse> execute(const TQuery& query, const QueryContext& context) const
     {
         const QueryRegistration* registration = findRegistration(queryTypeKey<TQuery, TResponse>());
@@ -156,7 +156,7 @@ public:
     }
 
 private:
-    template <typename TQuery, typename TResponse>
+    template <IsJsonSerializable TQuery, typename TResponse>
     static const void* queryTypeKey()
     {
         static constexpr int TypeToken = 0;
