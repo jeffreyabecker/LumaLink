@@ -20,6 +20,7 @@ using PicoLED::ModuleManager;
 using PicoLED::QueryBus;
 using PicoLED::QueryContext;
 using PicoLED::QueryResult;
+using PicoLED::SimpleQueryHandler;
 using PicoLED::Test::HostFsFixture;
 
 namespace
@@ -187,6 +188,37 @@ void test_query_bus_returns_stable_code_for_unknown_query()
     TEST_ASSERT_FALSE(result.response.has_value());
 }
 
+void test_simple_query_handler_returns_referenced_value()
+{
+    QueryBus bus;
+    const BrightnessReadModel brightnessReadModel{
+        .brightness = 77,
+        .stateVersion = 33,
+    };
+    SimpleQueryHandler<GetBrightnessQuery, BrightnessReadModel> handler(brightnessReadModel);
+    const QueryContext context{
+        .source = ControlSource::Module,
+        .correlationId = 123,
+        .timestampMs = 5000,
+        .actor = "module:test",
+    };
+
+    const bool registered = bus.registerHandler<GetBrightnessQuery, std::reference_wrapper<const BrightnessReadModel>>("simple.query", handler);
+    TEST_ASSERT_TRUE(registered);
+
+    const QueryResult<std::reference_wrapper<const BrightnessReadModel>> result =
+        bus.execute<GetBrightnessQuery, std::reference_wrapper<const BrightnessReadModel>>(GetBrightnessQuery{}, context);
+
+    TEST_ASSERT_TRUE(result.ok);
+    TEST_ASSERT_EQUAL_STRING("QRY_OK", result.code.c_str());
+    TEST_ASSERT_EQUAL_STRING("Query executed", result.message.c_str());
+    TEST_ASSERT_EQUAL_UINT32(123, result.correlationId);
+    TEST_ASSERT_TRUE(result.response.has_value());
+    TEST_ASSERT_EQUAL_UINT8(77, result.response->get().get().brightness);
+    TEST_ASSERT_EQUAL_UINT32(33, result.response->get().get().stateVersion);
+    TEST_ASSERT_EQUAL_PTR(&brightnessReadModel, &result.response->get().get());
+}
+
 void test_kernel_registers_module_query_handlers_during_setup()
 {
     HostFsFixture fixture;
@@ -257,6 +289,7 @@ int main(int, char**)
     UNITY_BEGIN();
     RUN_TEST(test_query_bus_registers_and_executes_typed_handler);
     RUN_TEST(test_query_bus_returns_stable_code_for_unknown_query);
+    RUN_TEST(test_simple_query_handler_returns_referenced_value);
     RUN_TEST(test_kernel_registers_module_query_handlers_during_setup);
     RUN_TEST(test_optional_module_query_registration_failure_degrades_and_unregisters_handlers);
     return UNITY_END();

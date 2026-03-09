@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <functional>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -62,6 +63,26 @@ class IQueryHandler : public IQueryHandlerBase
 {
 public:
     virtual QueryResult<TResponse> execute(const TQuery& query, const QueryContext& context) = 0;
+};
+
+template <typename TQuery, typename TResponse>
+class SimpleQueryHandler : public IQueryHandler<TQuery, std::reference_wrapper<const TResponse>>
+{
+public:
+    explicit SimpleQueryHandler(const TResponse& value)
+        : value_(value)
+    {
+    }
+
+    QueryResult<std::reference_wrapper<const TResponse>> execute(const TQuery& query, const QueryContext& context) override
+    {
+        (void)query;
+        return QueryResult<std::reference_wrapper<const TResponse>>::success(std::cref(value_),
+                                                                             context.correlationId);
+    }
+
+private:
+    const TResponse& value_;
 };
 
 class QueryBus
