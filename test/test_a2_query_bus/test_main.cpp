@@ -29,6 +29,7 @@ namespace
 struct GetBrightnessQuery
 {
     static constexpr std::string_view TypeKey = "query.get-brightness";
+    static constexpr std::string_view JsonSchema = R"json({"type":"object","properties":{}})json";
 
     [[nodiscard]] static GetBrightnessQuery fromJsonObject(const JsonObject& json)
     {
@@ -48,13 +49,40 @@ struct GetBrightnessQuery
 
 struct BrightnessReadModel
 {
+    static constexpr std::string_view JsonSchema =
+        R"json({"type":"object","required":["schemaVersion","brightness","stateVersion"],"properties":{"schemaVersion":{"type":"integer"},"brightness":{"type":"integer"},"stateVersion":{"type":"integer"}}})json";
+
+    uint32_t schemaVersion = 1;
     uint8_t brightness = 0;
     uint32_t stateVersion = 0;
+
+    [[nodiscard]] static BrightnessReadModel fromJsonObject(const JsonObject& json)
+    {
+        BrightnessReadModel model;
+        model.schemaVersion = json["schemaVersion"] | 1;
+        model.brightness = json["brightness"] | 0;
+        model.stateVersion = json["stateVersion"] | 0;
+        return model;
+    }
+
+    [[nodiscard]] JsonObject toJsonObject() const
+    {
+        jsonDocument_.clear();
+        JsonObject json = jsonDocument_.to<JsonObject>();
+        json["schemaVersion"] = schemaVersion;
+        json["brightness"] = brightness;
+        json["stateVersion"] = stateVersion;
+        return json;
+    }
+
+  private:
+    mutable JsonDocument jsonDocument_;
 };
 
 struct GetPowerQuery
 {
     static constexpr std::string_view TypeKey = "query.get-power";
+    static constexpr std::string_view JsonSchema = R"json({"type":"object","properties":{}})json";
 
     [[nodiscard]] static GetPowerQuery fromJsonObject(const JsonObject& json)
     {
@@ -74,8 +102,34 @@ struct GetPowerQuery
 
 struct PowerReadModel
 {
+    static constexpr std::string_view JsonSchema =
+        R"json({"type":"object","required":["schemaVersion","enabled","stateVersion"],"properties":{"schemaVersion":{"type":"integer"},"enabled":{"type":"boolean"},"stateVersion":{"type":"integer"}}})json";
+
+    uint32_t schemaVersion = 1;
     bool enabled = false;
     uint32_t stateVersion = 0;
+
+    [[nodiscard]] static PowerReadModel fromJsonObject(const JsonObject& json)
+    {
+        PowerReadModel model;
+        model.schemaVersion = json["schemaVersion"] | 1;
+        model.enabled = json["enabled"] | false;
+        model.stateVersion = json["stateVersion"] | 0;
+        return model;
+    }
+
+    [[nodiscard]] JsonObject toJsonObject() const
+    {
+        jsonDocument_.clear();
+        JsonObject json = jsonDocument_.to<JsonObject>();
+        json["schemaVersion"] = schemaVersion;
+        json["enabled"] = enabled;
+        json["stateVersion"] = stateVersion;
+        return json;
+    }
+
+  private:
+    mutable JsonDocument jsonDocument_;
 };
 
 uint32_t testNow()
@@ -90,8 +144,12 @@ class BrightnessQueryHandler : public IQueryHandler<GetBrightnessQuery, Brightne
     {
         executions += 1;
         lastCorrelationId = context.correlationId;
-        return QueryResult<BrightnessReadModel>::success(BrightnessReadModel{.brightness = 128, .stateVersion = 12},
-                                                         context.correlationId, "Brightness snapshot");
+
+        BrightnessReadModel readModel;
+        readModel.brightness = 128;
+        readModel.stateVersion = 12;
+
+        return QueryResult<BrightnessReadModel>::success(readModel, context.correlationId, "Brightness snapshot");
     }
 
     int executions = 0;
@@ -113,8 +171,12 @@ class ModulePowerQueryHandler : public IQueryHandler<GetPowerQuery, PowerReadMod
     QueryResult<PowerReadModel> execute(const GetPowerQuery&, const QueryContext& context) override
     {
         executions += 1;
-        return QueryResult<PowerReadModel>::success(PowerReadModel{.enabled = true, .stateVersion = 21},
-                                                    context.correlationId, "Power snapshot");
+
+        PowerReadModel readModel;
+        readModel.enabled = true;
+        readModel.stateVersion = 21;
+
+        return QueryResult<PowerReadModel>::success(readModel, context.correlationId, "Power snapshot");
     }
 
     int executions = 0;
@@ -151,6 +213,13 @@ class DuplicateQueryRegistrationModule : public Module
 };
 
 } // namespace
+
+static_assert(PicoLED::IsCommandContract<GetBrightnessQuery>);
+static_assert(PicoLED::IsCommandContract<GetPowerQuery>);
+static_assert(PicoLED::IsReadModelContract<BrightnessReadModel>);
+static_assert(PicoLED::IsReadModelContract<PowerReadModel>);
+static_assert(PicoLED::IsQueryResponseContract<BrightnessReadModel>);
+static_assert(PicoLED::IsQueryResponseContract<std::reference_wrapper<const BrightnessReadModel>>);
 
 void setUp()
 {
@@ -189,6 +258,7 @@ void test_query_bus_registers_and_executes_typed_handler()
     TEST_ASSERT_EQUAL_STRING("Brightness snapshot", result.message.c_str());
     TEST_ASSERT_EQUAL_UINT32(52, result.correlationId);
     TEST_ASSERT_TRUE(result.response.has_value());
+    TEST_ASSERT_EQUAL_UINT32(1, result.response->schemaVersion);
     TEST_ASSERT_EQUAL_UINT8(128, result.response->brightness);
     TEST_ASSERT_EQUAL_UINT32(12, result.response->stateVersion);
     TEST_ASSERT_EQUAL_INT(1, handler.executions);
@@ -218,10 +288,9 @@ void test_query_bus_returns_stable_code_for_unknown_query()
 void test_simple_query_handler_returns_referenced_value()
 {
     QueryBus bus;
-    const BrightnessReadModel brightnessReadModel{
-        .brightness = 77,
-        .stateVersion = 33,
-    };
+    BrightnessReadModel brightnessReadModel;
+    brightnessReadModel.brightness = 77;
+    brightnessReadModel.stateVersion = 33;
     SimpleQueryHandler<GetBrightnessQuery, BrightnessReadModel> handler(brightnessReadModel);
     const QueryContext context{
         .source = ControlSource::Module,
@@ -243,6 +312,7 @@ void test_simple_query_handler_returns_referenced_value()
     TEST_ASSERT_EQUAL_STRING("Query executed", result.message.c_str());
     TEST_ASSERT_EQUAL_UINT32(123, result.correlationId);
     TEST_ASSERT_TRUE(result.response.has_value());
+    TEST_ASSERT_EQUAL_UINT32(1, result.response->get().schemaVersion);
     TEST_ASSERT_EQUAL_UINT8(77, result.response->get().brightness);
     TEST_ASSERT_EQUAL_UINT32(33, result.response->get().stateVersion);
     TEST_ASSERT_EQUAL_PTR(&brightnessReadModel, &result.response->get());
@@ -279,6 +349,7 @@ void test_kernel_registers_module_query_handlers_during_setup()
     TEST_ASSERT_TRUE(result.ok);
     TEST_ASSERT_EQUAL_UINT32(101, result.correlationId);
     TEST_ASSERT_TRUE(result.response.has_value());
+    TEST_ASSERT_EQUAL_UINT32(1, result.response->schemaVersion);
     TEST_ASSERT_TRUE(result.response->enabled);
     TEST_ASSERT_EQUAL_UINT32(21, result.response->stateVersion);
     TEST_ASSERT_EQUAL_INT(1, queryModule.handler_.executions);

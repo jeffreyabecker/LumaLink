@@ -23,6 +23,9 @@ concept HasBusTypeKey = requires {
 };
 
 template <typename TType>
+concept IsCommandContract = IsJsonSchemaSerializable<TType> && HasBusTypeKey<TType>;
+
+template <typename TType>
     requires HasBusTypeKey<TType>
 [[nodiscard]] constexpr std::string_view busTypeKey()
 {
@@ -125,16 +128,16 @@ class ICommandValidatorBase
     virtual ~ICommandValidatorBase() = default;
 };
 
-template <IsJsonSerializable TCommand>
-    requires HasBusTypeKey<TCommand>
+template <typename TCommand>
+    requires IsCommandContract<TCommand>
 class ICommandHandler : public ICommandHandlerBase
 {
   public:
     virtual CommandResult execute(const TCommand& command, const CommandContext& context) = 0;
 };
 
-template <IsJsonSerializable TCommand>
-    requires HasBusTypeKey<TCommand>
+template <typename TCommand>
+    requires IsCommandContract<TCommand>
 class ICommandValidator : public ICommandValidatorBase
 {
   public:
@@ -144,8 +147,8 @@ class ICommandValidator : public ICommandValidatorBase
 class CommandBus
 {
   public:
-    template <IsJsonSerializable TCommand>
-        requires HasBusTypeKey<TCommand>
+    template <typename TCommand>
+        requires IsCommandContract<TCommand>
     [[nodiscard]] bool registerHandler(std::string_view owner, ICommandHandler<TCommand>& handler)
     {
         const std::string_view typeKey = busTypeKey<TCommand>();
@@ -162,8 +165,8 @@ class CommandBus
         return true;
     }
 
-    template <IsJsonSerializable TCommand>
-        requires HasBusTypeKey<TCommand>
+    template <typename TCommand>
+        requires IsCommandContract<TCommand>
     bool registerValidator(std::string_view owner, ICommandValidator<TCommand>& validator,
                            CommandValidationStage stage = CommandValidationStage::Semantic)
     {
@@ -176,15 +179,15 @@ class CommandBus
         return true;
     }
 
-    template <IsJsonSerializable TCommand>
-        requires HasBusTypeKey<TCommand>
+    template <typename TCommand>
+        requires IsCommandContract<TCommand>
     [[nodiscard]] bool hasHandler() const
     {
         return findRegistration(busTypeKey<TCommand>()) != nullptr;
     }
 
-    template <IsJsonSerializable TCommand>
-        requires HasBusTypeKey<TCommand>
+    template <typename TCommand>
+        requires IsCommandContract<TCommand>
     [[nodiscard]] CommandResult execute(const TCommand& command, const CommandContext& context) const
     {
         const CommandRegistration* registration = findRegistration(busTypeKey<TCommand>());
@@ -219,8 +222,8 @@ class CommandBus
         return result;
     }
 
-    template <IsJsonSerializable TCommand>
-        requires HasBusTypeKey<TCommand>
+    template <typename TCommand>
+        requires IsCommandContract<TCommand>
     [[nodiscard]] CommandResult execute(const TCommand& command, ControlSource source, std::string actor) const
     {
         return execute(command, CommandContext{
@@ -268,8 +271,8 @@ class CommandBus
         ICommandValidatorBase* validator = nullptr;
     };
 
-    template <IsJsonSerializable TCommand>
-        requires HasBusTypeKey<TCommand>
+    template <typename TCommand>
+        requires IsCommandContract<TCommand>
     [[nodiscard]] CommandValidationResult validate(const TCommand& command, const CommandContext& context) const
     {
         for (CommandValidationStage stage :

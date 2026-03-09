@@ -4,6 +4,9 @@
 #include <ArduinoJson.h>
 
 #include <concepts>
+#include <functional>
+#include <string_view>
+#include <type_traits>
 #include <utility>
 
 namespace PicoLED
@@ -16,6 +19,47 @@ concept IsJsonSerializable = requires(const JsonObject json, T& instance) {
     { T::fromJsonObject(json) } -> std::same_as<T>;
     { instance.toJsonObject() } -> std::same_as<JsonObject>;
 };
+
+template <typename T>
+concept HasJsonSchema = requires {
+    { T::JsonSchema } -> std::convertible_to<std::string_view>;
+};
+
+template <typename T>
+concept HasSchemaVersionField = requires(T& instance) {
+    { instance.schemaVersion } -> std::convertible_to<uint32_t>;
+};
+
+template <typename T>
+concept HasStateVersionField = requires(T& instance) {
+    { instance.stateVersion } -> std::convertible_to<uint32_t>;
+};
+
+template <typename T> struct UnwrapReferenceWrapper
+{
+    using type = std::remove_cvref_t<T>;
+};
+
+template <typename T> struct UnwrapReferenceWrapper<std::reference_wrapper<T>>
+{
+    using type = std::remove_cvref_t<T>;
+};
+
+template <typename T> using UnwrapReferenceWrapperT = typename UnwrapReferenceWrapper<std::remove_cvref_t<T>>::type;
+
+template <typename T>
+concept IsJsonSchemaSerializable = IsJsonSerializable<T> && HasJsonSchema<T>;
+
+template <typename T>
+concept IsReadModelContract = IsJsonSchemaSerializable<T> && HasSchemaVersionField<T> && HasStateVersionField<T>;
+
+template <typename TResponse>
+concept IsQueryResponseContract = IsReadModelContract<UnwrapReferenceWrapperT<TResponse>>;
+
+template <HasJsonSchema T> [[nodiscard]] constexpr std::string_view jsonSchema()
+{
+    return std::string_view(T::JsonSchema);
+}
 
 template <IsJsonSerializable T> [[nodiscard]] T fromJsonObject(const JsonObject& json)
 {

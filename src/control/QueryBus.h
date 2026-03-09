@@ -53,13 +53,16 @@ class IQueryHandlerBase
     virtual ~IQueryHandlerBase() = default;
 };
 
-template <IsJsonSerializable TQuery, typename TResponse> class IQueryHandler : public IQueryHandlerBase
+template <typename TQuery, typename TResponse>
+    requires IsCommandContract<TQuery> && IsQueryResponseContract<TResponse>
+class IQueryHandler : public IQueryHandlerBase
 {
   public:
     virtual QueryResult<TResponse> execute(const TQuery& query, const QueryContext& context) = 0;
 };
 
-template <IsJsonSerializable TQuery, typename TResponse>
+template <typename TQuery, typename TResponse>
+    requires IsCommandContract<TQuery> && IsReadModelContract<TResponse>
 class SimpleQueryHandler : public IQueryHandler<TQuery, std::reference_wrapper<const TResponse>>
 {
   public:
@@ -79,8 +82,8 @@ class SimpleQueryHandler : public IQueryHandler<TQuery, std::reference_wrapper<c
 class QueryBus
 {
   public:
-    template <IsJsonSerializable TQuery, typename TResponse>
-        requires HasBusTypeKey<TQuery>
+    template <typename TQuery, typename TResponse>
+        requires IsCommandContract<TQuery> && IsQueryResponseContract<TResponse>
     [[nodiscard]] bool registerHandler(std::string_view owner, IQueryHandler<TQuery, TResponse>& handler)
     {
         const std::string_view typeKey = busTypeKey<TQuery>();
@@ -97,15 +100,15 @@ class QueryBus
         return true;
     }
 
-    template <IsJsonSerializable TQuery, typename TResponse>
-        requires HasBusTypeKey<TQuery>
+    template <typename TQuery, typename TResponse>
+        requires IsCommandContract<TQuery> && IsQueryResponseContract<TResponse>
     [[nodiscard]] bool hasHandler() const
     {
         return findRegistration(busTypeKey<TQuery>()) != nullptr;
     }
 
-    template <IsJsonSerializable TQuery, typename TResponse>
-        requires HasBusTypeKey<TQuery>
+    template <typename TQuery, typename TResponse>
+        requires IsCommandContract<TQuery> && IsQueryResponseContract<TResponse>
     [[nodiscard]] QueryResult<TResponse> execute(const TQuery& query, const QueryContext& context) const
     {
         const QueryRegistration* registration = findRegistration(busTypeKey<TQuery>());

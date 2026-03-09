@@ -31,6 +31,8 @@ namespace
 struct SetBrightnessCommand
 {
     static constexpr std::string_view TypeKey = "command.set-brightness";
+    static constexpr std::string_view JsonSchema =
+        R"json({"type":"object","required":["value"],"properties":{"value":{"type":"integer","minimum":0,"maximum":255}}})json";
 
     uint8_t value = 0;
 
@@ -56,6 +58,8 @@ struct SetBrightnessCommand
 struct TogglePowerCommand
 {
     static constexpr std::string_view TypeKey = "command.toggle-power";
+    static constexpr std::string_view JsonSchema =
+        R"json({"type":"object","required":["enabled"],"properties":{"enabled":{"type":"boolean"}}})json";
 
     bool enabled = false;
 
@@ -212,6 +216,9 @@ class DuplicateRegistrationModule : public Module
 };
 
 } // namespace
+
+static_assert(PicoLED::IsCommandContract<SetBrightnessCommand>);
+static_assert(PicoLED::IsCommandContract<TogglePowerCommand>);
 
 void setUp()
 {
