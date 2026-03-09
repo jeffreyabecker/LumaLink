@@ -43,7 +43,7 @@ Status legend:
 | P1-04 | done | Add CQRS command bus base interfaces and registration | A2 | P1-01 | Command handlers can register and execute via shared bus |
 | P1-05 | done | Add CQRS query bus base interfaces and registration | A2 | P1-01 | Query handlers can register and execute without mutation |
 | P1-06 | done | Add shared validation pipeline for all adapters | A2, A5 | P1-04 | Validation behavior is source-consistent (http/serial/ddp) |
-| P1-07 | todo | Add versioned read-model DTO baseline | A2 | P1-05 | DTO includes `schemaVersion` and state version metadata |
+| P1-07 | todo | Add versioned CQRS schema metadata baseline | A2 | P1-05 | Read models include `schemaVersion` and `stateVersion`; JSON-serializable commands and queries expose per-type JSON schema metadata |
 | P1-08 | todo | Add atomic config persistence batching/debouncing | A2 | P1-04 | Burst updates result in bounded writes with correct final state |
 | P1-09 | todo | Add command correlation id propagation contract | A2, A8 | P1-04 | Correlation id appears in command result and diagnostics |
 | P1-10 | todo | Add native tests for command/query invariants | A2, A9 | P1-04, P1-05 | Tests enforce no query mutation and deterministic command ordering |

@@ -80,9 +80,10 @@ class QueryBus
 {
   public:
     template <IsJsonSerializable TQuery, typename TResponse>
+        requires HasBusTypeKey<TQuery>
     [[nodiscard]] bool registerHandler(std::string_view owner, IQueryHandler<TQuery, TResponse>& handler)
     {
-        const void* typeKey = queryTypeKey<TQuery, TResponse>();
+        const std::string_view typeKey = busTypeKey<TQuery>();
         if (findRegistration(typeKey) != nullptr)
         {
             return false;
@@ -96,15 +97,18 @@ class QueryBus
         return true;
     }
 
-    template <IsJsonSerializable TQuery, typename TResponse> [[nodiscard]] bool hasHandler() const
+    template <IsJsonSerializable TQuery, typename TResponse>
+        requires HasBusTypeKey<TQuery>
+    [[nodiscard]] bool hasHandler() const
     {
-        return findRegistration(queryTypeKey<TQuery, TResponse>()) != nullptr;
+        return findRegistration(busTypeKey<TQuery>()) != nullptr;
     }
 
     template <IsJsonSerializable TQuery, typename TResponse>
+        requires HasBusTypeKey<TQuery>
     [[nodiscard]] QueryResult<TResponse> execute(const TQuery& query, const QueryContext& context) const
     {
-        const QueryRegistration* registration = findRegistration(queryTypeKey<TQuery, TResponse>());
+        const QueryRegistration* registration = findRegistration(busTypeKey<TQuery>());
         if (registration == nullptr)
         {
             return QueryResult<TResponse>::failure(context.correlationId, "QRY_NOT_SUPPORTED",
@@ -139,20 +143,14 @@ class QueryBus
     [[nodiscard]] std::size_t handlerCount() const { return handlers_.size(); }
 
   private:
-    template <IsJsonSerializable TQuery, typename TResponse> static const void* queryTypeKey()
-    {
-        static constexpr int TypeToken = 0;
-        return &TypeToken;
-    }
-
     struct QueryRegistration
     {
-        const void* typeKey = nullptr;
+        std::string_view typeKey;
         std::string_view owner;
         IQueryHandlerBase* handler = nullptr;
     };
 
-    [[nodiscard]] QueryRegistration* findRegistration(const void* typeKey)
+    [[nodiscard]] QueryRegistration* findRegistration(std::string_view typeKey)
     {
         for (QueryRegistration& registration : handlers_)
         {
@@ -165,7 +163,7 @@ class QueryBus
         return nullptr;
     }
 
-    [[nodiscard]] const QueryRegistration* findRegistration(const void* typeKey) const
+    [[nodiscard]] const QueryRegistration* findRegistration(std::string_view typeKey) const
     {
         for (const QueryRegistration& registration : handlers_)
         {

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <algorithm>
+#include <concepts>
 #include <cstdint>
 #include <optional>
 #include <string>
@@ -12,6 +13,18 @@
 
 namespace PicoLED
 {
+
+template <typename TType>
+concept HasBusTypeKey = requires {
+    { TType::TypeKey } -> std::convertible_to<std::string_view>;
+};
+
+template <typename TType>
+    requires HasBusTypeKey<TType>
+[[nodiscard]] constexpr std::string_view busTypeKey()
+{
+    return std::string_view(TType::TypeKey);
+}
 
 enum class ControlSource : uint8_t
 {
@@ -109,13 +122,17 @@ class ICommandValidatorBase
     virtual ~ICommandValidatorBase() = default;
 };
 
-template <IsJsonSerializable TCommand> class ICommandHandler : public ICommandHandlerBase
+template <IsJsonSerializable TCommand>
+    requires HasBusTypeKey<TCommand>
+class ICommandHandler : public ICommandHandlerBase
 {
   public:
     virtual CommandResult execute(const TCommand& command, const CommandContext& context) = 0;
 };
 
-template <IsJsonSerializable TCommand> class ICommandValidator : public ICommandValidatorBase
+template <IsJsonSerializable TCommand>
+    requires HasBusTypeKey<TCommand>
+class ICommandValidator : public ICommandValidatorBase
 {
   public:
     virtual CommandValidationResult validate(const TCommand& command, const CommandContext& context) = 0;
@@ -125,9 +142,10 @@ class CommandBus
 {
   public:
     template <IsJsonSerializable TCommand>
+        requires HasBusTypeKey<TCommand>
     [[nodiscard]] bool registerHandler(std::string_view owner, ICommandHandler<TCommand>& handler)
     {
-        const void* typeKey = commandTypeKey<TCommand>();
+        const std::string_view typeKey = busTypeKey<TCommand>();
         if (findRegistration(typeKey) != nullptr)
         {
             return false;
@@ -142,11 +160,12 @@ class CommandBus
     }
 
     template <IsJsonSerializable TCommand>
+        requires HasBusTypeKey<TCommand>
     bool registerValidator(std::string_view owner, ICommandValidator<TCommand>& validator,
                            CommandValidationStage stage = CommandValidationStage::Semantic)
     {
         validators_.push_back(CommandValidatorRegistration{
-            .typeKey = commandTypeKey<TCommand>(),
+            .typeKey = busTypeKey<TCommand>(),
             .owner = owner,
             .stage = stage,
             .validator = &validator,
@@ -154,15 +173,18 @@ class CommandBus
         return true;
     }
 
-    template <IsJsonSerializable TCommand> [[nodiscard]] bool hasHandler() const
+    template <IsJsonSerializable TCommand>
+        requires HasBusTypeKey<TCommand>
+    [[nodiscard]] bool hasHandler() const
     {
-        return findRegistration(commandTypeKey<TCommand>()) != nullptr;
+        return findRegistration(busTypeKey<TCommand>()) != nullptr;
     }
 
     template <IsJsonSerializable TCommand>
+        requires HasBusTypeKey<TCommand>
     [[nodiscard]] CommandResult execute(const TCommand& command, const CommandContext& context) const
     {
-        const CommandRegistration* registration = findRegistration(commandTypeKey<TCommand>());
+        const CommandRegistration* registration = findRegistration(busTypeKey<TCommand>());
         if (registration == nullptr)
         {
             return CommandResult::failure(context.correlationId, "CMD_NOT_SUPPORTED",
@@ -195,6 +217,7 @@ class CommandBus
     }
 
     template <IsJsonSerializable TCommand>
+        requires HasBusTypeKey<TCommand>
     [[nodiscard]] CommandResult execute(const TCommand& command, ControlSource source, std::string actor) const
     {
         return execute(command, CommandContext{
@@ -221,28 +244,23 @@ class CommandBus
     [[nodiscard]] std::size_t handlerCount() const { return handlers_.size(); }
 
   private:
-    template <IsJsonSerializable TCommand> static const void* commandTypeKey()
-    {
-        static constexpr int TypeToken = 0;
-        return &TypeToken;
-    }
-
     struct CommandRegistration
     {
-        const void* typeKey = nullptr;
+        std::string_view typeKey;
         std::string_view owner;
         ICommandHandlerBase* handler = nullptr;
     };
 
     struct CommandValidatorRegistration
     {
-        const void* typeKey = nullptr;
+        std::string_view typeKey;
         std::string_view owner;
         CommandValidationStage stage = CommandValidationStage::Semantic;
         ICommandValidatorBase* validator = nullptr;
     };
 
     template <IsJsonSerializable TCommand>
+        requires HasBusTypeKey<TCommand>
     [[nodiscard]] CommandValidationResult validate(const TCommand& command, const CommandContext& context) const
     {
         for (CommandValidationStage stage :
@@ -250,7 +268,7 @@ class CommandBus
         {
             for (const CommandValidatorRegistration& registration : validators_)
             {
-                if (registration.typeKey != commandTypeKey<TCommand>() || registration.stage != stage)
+                if (registration.typeKey != busTypeKey<TCommand>() || registration.stage != stage)
                 {
                     continue;
                 }
@@ -267,7 +285,7 @@ class CommandBus
         return CommandValidationResult::success();
     }
 
-    [[nodiscard]] CommandRegistration* findRegistration(const void* typeKey)
+    [[nodiscard]] CommandRegistration* findRegistration(std::string_view typeKey)
     {
         for (CommandRegistration& registration : handlers_)
         {
@@ -280,7 +298,7 @@ class CommandBus
         return nullptr;
     }
 
-    [[nodiscard]] const CommandRegistration* findRegistration(const void* typeKey) const
+    [[nodiscard]] const CommandRegistration* findRegistration(std::string_view typeKey) const
     {
         for (const CommandRegistration& registration : handlers_)
         {

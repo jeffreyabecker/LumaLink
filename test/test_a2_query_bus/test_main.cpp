@@ -28,6 +28,8 @@ namespace
 
 struct GetBrightnessQuery
 {
+    static constexpr std::string_view TypeKey = "query.get-brightness";
+
     [[nodiscard]] static GetBrightnessQuery fromJsonObject(const JsonObject& json)
     {
         (void)json;
@@ -52,6 +54,8 @@ struct BrightnessReadModel
 
 struct GetPowerQuery
 {
+    static constexpr std::string_view TypeKey = "query.get-power";
+
     [[nodiscard]] static GetPowerQuery fromJsonObject(const JsonObject& json)
     {
         (void)json;

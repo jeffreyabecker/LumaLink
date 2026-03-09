@@ -30,6 +30,8 @@ namespace
 
 struct SetBrightnessCommand
 {
+    static constexpr std::string_view TypeKey = "command.set-brightness";
+
     uint8_t value = 0;
 
     [[nodiscard]] static SetBrightnessCommand fromJsonObject(const JsonObject& json)
@@ -53,6 +55,8 @@ struct SetBrightnessCommand
 
 struct TogglePowerCommand
 {
+    static constexpr std::string_view TypeKey = "command.toggle-power";
+
     bool enabled = false;
 
     [[nodiscard]] static TogglePowerCommand fromJsonObject(const JsonObject& json)
