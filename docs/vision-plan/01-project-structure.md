@@ -40,15 +40,15 @@ picoled/
 │   │   ├── HardwareManager.cpp
 │   │   └── Kernel.h            # Forward-declares + aggregates kernel refs
 │   │
-│   ├── bus/                    # LED bus abstraction layer
-│   │   ├── Bus.h               # Abstract base
-│   │   ├── BusManager.h
-│   │   ├── BusManager.cpp
-│   │   ├── BusDigital.h        # LumaWave IPixelBus-backed digital bus
-│   │   ├── BusDigital.cpp
-│   │   ├── BusPwm.h            # Analog PWM output
-│   │   ├── BusPwm.cpp
-│   │   ├── BusConfig.h         # Configuration struct
+│   ├── output/                 # LED strip/light output layer
+│   │   ├── OutputSurface.h     # Abstract output surface base
+│   │   ├── OutputManager.h
+│   │   ├── OutputManager.cpp
+│   │   ├── DigitalStripOutput.h # LumaWave IPixelBus-backed strip output
+│   │   ├── DigitalStripOutput.cpp
+│   │   ├── LightOutputPwm.h    # Analog PWM light output
+│   │   ├── LightOutputPwm.cpp
+│   │   ├── OutputConfig.h      # Output configuration structs
 │   │   └── ColorOrder.h        # Color order mapping
 │   │
 │   ├── rendering/              # Rendering pipeline
@@ -163,7 +163,7 @@ picoled/
 | Aspect | WLED | PicoLED |
 |--------|------|---------|
 | **Source root** | `wled00/` (Arduino sketch folder) | `src/` (PlatformIO standard) |
-| **Includes** | Everything in one flat directory | Organized by domain (`kernel/`, `bus/`, `rendering/`, etc.) |
+| **Includes** | Everything in one flat directory | Organized by domain (`kernel/`, `output/`, `rendering/`, etc.) |
 | **Modules** | `usermods/` outside main source tree | `src/modules/` — first-class, inside the build, expected as Git submodules |
 | **Web UI source** | `wled00/data/` (raw HTML/JS) | `web/` (TypeScript project with its own build) |
 | **Web UI output** | `wled00/html_*.h` (compiled-in PROGMEM) | `data/www/` (LittleFS filesystem) |

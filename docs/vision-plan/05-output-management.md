@@ -4,9 +4,9 @@ This document defines PicoLED's output-management architecture for the LumaWave 
 
 Scope:
 
-- Addressable LED output buses built on `lw::IPixelBus<Color>`.
+- Addressable strip outputs built on `lw::IPixelBus<Color>`.
 - Clear separation between addressable strip outputs and non-addressable light outputs.
-- Bus configuration loading, validation, allocation, lifecycle, and runtime telemetry.
+- Output configuration loading, validation, allocation, lifecycle, and runtime telemetry.
 - Integration points with rendering (`RenderPipeline`) and hardware ownership (`HardwareManager`).
 
 Color policy:
@@ -106,7 +106,7 @@ PicoLED does not duplicate protocol logic. It uses LumaWave's stack:
 
 In PicoLED docs/code, treat those internal generic seams as `Color`-bound (`lw::Color` configured to `Rgbcw16` via flags above).
 
-This preserves one clean seam: PicoLED configures and schedules buses; LumaWave performs protocol and transport work.
+This preserves one clean seam: PicoLED configures and schedules strip/light outputs; LumaWave performs protocol and transport work.
 
 ### 3. Readiness-aware frame push
 
@@ -116,13 +116,13 @@ Before transmit, render flow respects `isReadyToUpdate()` to avoid overlap with 
 
 ## Configuration Model (Source of Truth)
 
-Bus configuration is defined by [data/config/hardware.schema.json](../../data/config/hardware.schema.json).
+Output configuration is defined by [data/config/hardware.schema.json](../../data/config/hardware.schema.json).
 
 Top-level shape:
 
 ```json
 {
-	"buses": [
+	"outputs": [
 		{
 			"key": "main",
 			"type": "Ws2812x",
@@ -138,11 +138,11 @@ Top-level shape:
 
 Key fields:
 
-- `key`: unique bus identifier.
+- `key`: unique output identifier.
 - `type`: logical protocol family (`Ws2812x`, `Tm1814`, `DotStar`, `Ws2801`, etc.).
 - `length`: logical pixel length.
 - `pin` or `pins`: one-wire uses `pin`; two-wire uses `pins: [data, clock]`.
-- `colorOrder`: validated per bus type.
+- `colorOrder`: validated per output type.
 - `frequencyKHz`: transport/protocol timing selection.
 - `reversed`, `invertedOutput`, `gammaMethod`, `invertGamma`, `autoWhiteLevel`, `pioUnit`.
 
@@ -168,7 +168,7 @@ Selection policy:
 2. Choose transport from pin model (one-wire/two-wire) and platform capabilities.
 3. Compose optional shader chain (`Gamma`, `CurrentLimiter`, `WhiteBalance`) from config.
 4. Construct final `IPixelBus<Color>` instance and call `begin()`.
-5. Wrap the bus in `AddressableStripOutputSurface` and register it in `OutputManager`.
+5. Wrap the strip output in `AddressableStripOutputSurface` and register it in `OutputManager`.
 
 ---
 
@@ -190,7 +190,7 @@ Selection policy:
 - Removed entries are shut down and resources released.
 - New entries are created and initialized.
 
-Reconfigure is serialized against render-time `show()` calls with a dedicated bus mutex.
+Reconfigure is serialized against render-time `show()` calls with a dedicated output mutex.
 
 ### Render-time
 
@@ -208,7 +208,7 @@ This section applies only to `AddressableStrip` outputs.
 
 Mapping invariant:
 
-- For a bus `B` with `[start, start + length)`, global index `g` maps to local `g - start`.
+- For an addressable strip output `S` with `[start, start + length)`, global index `g` maps to local `g - start`.
 
 Implementation preference:
 
@@ -216,11 +216,11 @@ Implementation preference:
 - Use LumaWave `PixelView::slice(...)` and aggregate/composite chunk composition for render-time access.
 - Avoid a PicoLED hot-path per-pixel resolver when a precomputed view/window can be used instead.
 
-If buses overlap, policy is explicit and deterministic (default: last-writer-wins during composition). Overlap should be warned in diagnostics.
+If outputs overlap, policy is explicit and deterministic (default: last-writer-wins during composition). Overlap should be warned in diagnostics.
 
 ---
 
-## Use Case: Aggregate Multiple Lights into One Logical Bus
+## Use Case: Aggregate Multiple Strips into One Logical Output
 
 ### Scenario
 
@@ -272,15 +272,15 @@ RP2040/Pico2W constraints to enforce:
 
 OutputManager must fail safe on over-allocation:
 
-- Reject invalid or impossible bus configs.
-- Keep existing running buses alive if a hot-reload attempt fails.
+- Reject invalid or impossible output configs.
+- Keep existing running outputs alive if a hot-reload attempt fails.
 - Surface actionable error details to logs/API.
 
 ---
 
 ## Telemetry and Diagnostics
 
-Expose per-bus runtime diagnostics for API/UI:
+Expose per-output runtime diagnostics for API/UI:
 
 - `key`, `type`, `length`, transport kind, pin assignment.
 - `ready` / stalled state.
@@ -297,14 +297,14 @@ UI/API shape should expose output class explicitly so clients can render the cor
 ## Concurrency Rules
 
 - Render task is the only caller of `OutputManager::show()`.
-- Reconfigure path acquires bus-structure mutex; render path may only read immutable bus list snapshot.
+- Reconfigure path acquires output-structure mutex; render path may only read immutable output list snapshot.
 - Non-render tasks never mutate pixel buffers directly.
 
 ---
 
 ## Migration Notes (from NeoPixelBus-era thinking)
 
-- Do not model buses as WLED integer type IDs.
+- Do not model outputs as WLED integer type IDs.
 - Do not depend on `PolyBus`-style immediate brightness mutations.
 - Treat brightness/gamma/power limiting as shader stages where possible.
 - Keep protocol and transport details inside LumaWave interfaces.

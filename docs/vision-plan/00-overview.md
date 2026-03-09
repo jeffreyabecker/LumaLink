@@ -13,7 +13,7 @@ The project's core philosophy is **radical modularity**: the kernel is kept inte
 ### What WLED Does Well
 | Strength | Detail |
 |----------|--------|
-| **Hardware abstraction** | `BusManager` / `PinManager` cleanly separate hardware from effects |
+| **Hardware abstraction** | `OutputManager` / `PinManager` cleanly separate hardware from effects |
 | **UserMod extensibility** | The plugin pattern allows community contributions without forking |
 | **LumaWave integration** | Supports a vast array of LED chipsets through a single bus interface (`IPixelBus<Color>`), with protocol/transport/shader composition |
 | **ArduinoJson APIs** | Clean, self-describing JSON APIs for state and configuration |
@@ -53,8 +53,8 @@ The system is organized into five **kernel services** and an extensible **module
 │  │  ConfigManager  │ HardwareManager │ PaletteManager │  │
 │  │  (LittleFS r/w) │ (resource alloc) │ (palette store) │  │
 │  ├─────────────────┴──────────────┴──────────────────┤  │
-│  │              BusManager                            │  │
-│  │   (rendering pipeline, segment model, bus I/O)    │  │
+│  │             OutputManager                          │  │
+│  │  (rendering pipeline, segment model, output I/O)  │  │
 │  └────────────────────────────────────────────────────┘  │
 ├──────────────────────────────────────────────────────────┤
 │  FreeRTOS  │  Earlephilhower Arduino Core  │  RP2040 HW │
@@ -67,7 +67,7 @@ The system is organized into five **kernel services** and an extensible **module
 |---------|---------------|
 | **ConfigurationManager** | Centralized read/write of all configuration to LittleFS as JSON. Modules register config schemas; the manager handles persistence, defaults, and change notification. |
 | **HardwareManager** | Enumerates platform resources, tracks current allocations, and arbitrates ownership across modules and system components to prevent GPIO/PIO/DMA/bus contention. |
-| **BusManager** | Owns the LED output buses (via LumaWave `IPixelBus<Color>` implementations), the segment model, and the rendering pipeline. Provides the `Segment` as the rendering target abstraction. |
+| **OutputManager** | Owns the LED strip/light outputs (via LumaWave `IPixelBus<Color>` implementations where applicable), the segment model, and the rendering pipeline. Provides the `Segment` as the rendering target abstraction. |
 | **ModuleManager** | Lifecycle orchestration, event bus, and typed inter-module data exchange. The backbone of extensibility. |
 | **PaletteManager** | Centralized palette storage, loading, blending. Decoupled from the segment/effect code so modules can define and share palettes. |
 
@@ -83,7 +83,7 @@ Unlike WLED's single-loop architecture, PicoLED uses FreeRTOS tasks to isolate c
 
 | Task | Core | Priority | Purpose |
 |------|------|----------|---------|
-| **Render** | Core 1 | High | Runs the rendering pipeline: iterates segments, calls effect functions, pushes to buses |
+| **Render** | Core 1 | High | Runs the rendering pipeline: iterates segments, calls effect functions, pushes to strip/light outputs |
 | **Network** | Core 0 | Medium | Handles HTTP server (`handleClient()`), WebSocket, MQTT, mDNS |
 | **Module Loop** | Core 0 | Low | Calls `Module::loop()` for all registered modules (sensor polling, button debounce, etc.) |
 
@@ -107,8 +107,8 @@ Every service is instantiated in `main()` and passed by reference to modules. No
 ### 3. ArduinoJson 7
 All configuration, state APIs, and inter-module data exchange use ArduinoJson 7's `JsonDocument` with stack-friendly `StaticJsonDocument` where sizes are known.
 
-### 4. LumaWave as the LED Bus Layer
-No FastLED, no Adafruit NeoPixel. LumaWave is the LED bus layer, accessed through `BusManager` via `IPixelBus<Color>`. The concrete `PixelBus<Color>` composes per-strand protocol (`IProtocol`), transport (`ITransport`), and optional shader (`IShader`) stages, with explicit readiness gating (`isReadyToUpdate()`) and optional 2D topology metadata (`topologyOrNull()`).
+### 4. LumaWave as the LED Output Layer
+No FastLED, no Adafruit NeoPixel. LumaWave is the LED output layer, accessed through `OutputManager` via `IPixelBus<Color>`. The concrete `PixelBus<Color>` composes per-strand protocol (`IProtocol`), transport (`ITransport`), and optional shader (`IShader`) stages, with explicit readiness gating (`isReadyToUpdate()`) and optional 2D topology metadata (`topologyOrNull()`).
 
 For RP2040 targets, PIO-backed transports remain the primary path for WS2812-family timing.
 

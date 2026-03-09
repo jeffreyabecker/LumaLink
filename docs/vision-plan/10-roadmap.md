@@ -18,7 +18,7 @@ The project is built in four phases. Each phase produces a working system that c
 - [ ] **`ConfigurationManager`** — Load/save JSON config from LittleFS, atomic writes
 - [ ] **`Color`, `Palette` and `PaletteManager` type** — RGBW struct with blend/fade/gamma
 - [ ] **`PinManager`** — GPIO allocation with ownership tracking (RP2040 pin set)
-- [ ] **`BusManager`** — Single `BusDigital` implementation wrapping LumaWave `IPixelBus` with PIO
+- [ ] **`OutputManager`** — Single digital strip output implementation wrapping LumaWave `IPixelBus` with PIO
 - [ ] **`ModuleManager`** — Registration, lifecycle dispatch (configure → setup → loop → teardown)
 - [ ] **`Kernel` aggregate** — Holds references to all 5 services, passed to modules
 - [ ] **`main.cpp`** — Boots kernel, registers modules, starts FreeRTOS tasks
@@ -98,7 +98,7 @@ The project is built in four phases. Each phase produces a working system that c
 - [ ] **`/api/modules`** — Module list with status
 - [ ] **Web UI v2** — Full settings pages:
   - WiFi configuration
-  - LED hardware configuration (bus setup)
+  - LED hardware configuration (strip/light output setup)
   - Module-specific settings (auto-generated from config schemas)
   - Preset manager
   - Device info page

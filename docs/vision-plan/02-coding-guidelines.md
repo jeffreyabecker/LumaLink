@@ -53,14 +53,14 @@ private:
 | Entity | Style | Example |
 |--------|-------|---------|
 | **Namespaces** | `PascalCase` | `PicoLED`, `PicoLED::Rendering` |
-| **Classes / Structs** | `PascalCase` | `BusManager`, `EffectParameter` |
+| **Classes / Structs** | `PascalCase` | `OutputManager`, `EffectParameter` |
 | **Methods** | `camelCase` | `setPixelColor()`, `getConfig()` |
 | **Local variables** | `camelCase` | `segmentCount`, `frameDelay` |
-| **Member variables** | `camelCase_` with trailing underscore | `brightness_`, `busPtr_` |
-| **Constants / Enums** | `PascalCase` enum type, `PascalCase` values | `enum class PinOwner { BusDigital, Button }` |
+| **Member variables** | `camelCase_` with trailing underscore | `brightness_`, `stripView_` |
+| **Constants / Enums** | `PascalCase` enum type, `PascalCase` values | `enum class PinOwner { StripOutput, Button }` |
 | **Macros** | `UPPER_SNAKE_CASE` | `MODULE_DISABLE_MQTT` |
 | **Template parameters** | `PascalCase` | `template <typename THandler>` |
-| **File names** | `PascalCase.h` / `PascalCase.cpp` | `BusManager.h`, `WiFiModule.cpp` |
+| **File names** | `PascalCase.h` / `PascalCase.cpp` | `OutputManager.h`, `WiFiModule.cpp` |
 
 ---
 
@@ -244,7 +244,7 @@ using ConfigResult = std::expected<JsonDocument, ConfigError>; // via include/ex
 
 ## File Organization Rules
 
-1. **One class per file** — `BusManager.h` declares `BusManager`, `BusManager.cpp` implements it.
+1. **One class per file** — `OutputManager.h` declares `OutputManager`, `OutputManager.cpp` implements it.
 2. **Headers are self-contained** — Every `.h` includes everything it needs. Never rely on transitive includes.
 3. **Forward-declare when possible** — In headers, prefer forward declarations over `#include` to reduce compile times.
 4. **Namespace everything** — All project code lives under `namespace PicoLED`. Sub-namespaces for domains: `PicoLED::Rendering`, `PicoLED::Effects`, etc.
@@ -274,8 +274,8 @@ Follow [Conventional Commits](https://www.conventionalcommits.org/):
 ```
 feat(modules): add MQTT module with auto-discovery
 fix(rendering): correct gamma table for values near zero
-refactor(kernel): extract PinManager from BusManager
+refactor(kernel): extract PinManager from OutputManager
 docs(effects): add guide for creating custom effects
 test(config): add roundtrip serialization tests
-chore(build): point local LED bus dependency to NpbNext
+chore(build): point local LED output dependency to NpbNext
 ```

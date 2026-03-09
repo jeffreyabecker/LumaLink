@@ -41,18 +41,18 @@ Compatibility note: API examples that use `std::span` assume the project C++23 c
 │                              │                                    │
 │                    ┌─────────┴──────────┐                        │
 │                    │    OutputManager    │                        │
-│                    │ ┌──────┬──────┬───┐│                        │
-│                    │ │ Bus0 │ Bus1 │…  ││                        │
+│                    │ ┌────────┬────────┬───┐│                     │
+│                    │ │ Strip0 │ Strip1 │…  ││                     │
 │                    │ └──┬───┴──┬───┴───┘│                        │
 │                    └────┼──────┼────────┘                        │
 │                         │      │                                  │
-│                LumaWave IPixelBus<Color> buses                     │
+│            LumaWave IPixelBus<Color> strip outputs                 │
 └──────────────────────────────────────────────────────────────────┘
 ```
 
 ---
 
-## Bus and Output Model
+## Strip, Light, and Output Model
 
 ### LumaWave Driver Contract
 
@@ -64,7 +64,7 @@ PicoLED's output path is built directly on LumaWave's runtime interfaces:
   - `ITransport` for hardware output,
     - optional `IShader<Color>` for frame-stage transforms.
 
-Design implication: PicoLED should orchestrate bus lifecycle and mapping, not re-implement protocol/transport logic.
+Design implication: PicoLED should orchestrate output lifecycle and mapping, not re-implement protocol/transport logic.
 
 PicoLED should expose a local wrapper layer (for example `IOutputSurface`) so render code targets one normalized output contract while still leveraging LumaWave for addressable transport/protocol execution.
 
@@ -120,7 +120,7 @@ private:
 
 ### Why this replaces the old wrapper model
 
-The previous `BusBase`/`BusDigital`/`Bus` layering reflected a NeoPixelBus-era design where PicoLED owned most pixel transforms itself. With LumaWave:
+The previous `BusBase`/`BusDigital`/`Bus` layering reflected a NeoPixelBus-era design where PicoLED owned most pixel transforms itself. In the updated strip/light output model with LumaWave:
 
 - transform stages are naturally shader-based (`IShader`),
 - protocol and transport are already modular seams,
@@ -144,7 +144,7 @@ Non-addressable lights are not part of segment pixel mapping. They use a dedicat
 
 ## Segment Model
 
-A `Segment` is a **pixel surface** mapped onto the global LED index space. Segments are owned by the render domain (`RenderPipeline` + segment store) and may span one bus or multiple buses, as long as the absolute pixel range `[start, stop)` is valid.
+A `Segment` is a **pixel surface** mapped onto the global LED index space. Segments are owned by the render domain (`RenderPipeline` + segment store) and may span one strip output or multiple strip outputs, as long as the absolute pixel range `[start, stop)` is valid.
 
 Important: this segment model is for addressable outputs only. Non-addressable lights are modeled separately and do not participate in virtual pixel geometry (`grouping`, `spacing`, `mirror`, etc.).
 
@@ -186,7 +186,7 @@ public:
     /// Applies grouping, spacing, mirror, reverse, and offset transforms.
     /// This is the primary hot-path method — batch writes avoid per-pixel
     /// virtual-call and transform overhead. Under the hood, absolute indices
-    /// may map to one or more physical buses.
+    /// may map to one or more physical strip outputs.
     void setPixelColor(uint16_t baseIndex, std::range<const Color> pixels);
 
     /// Read a contiguous run of virtual pixels starting at baseIndex
@@ -214,7 +214,7 @@ private:
 | **Effect binding** | Integer `effectId` indexes into a flat array | `std::unique_ptr<EffectInstance>` on each segment (never null) |
 | **Palette access** | Via static `_currentPalette` on Segment class | Palette value owned directly by Segment |
 | **Thread safety** | Volatile flags and semaphores | Render task owns all segments exclusively |
-| **Bus coverage** | Segment mostly assumed within one bus mapping path | Segment range is absolute and may cross bus boundaries |
+| **Strip/output coverage** | Segment mostly assumed within one strip mapping path | Segment range is absolute and may cross output boundaries |
 | **2D support** | Built into Segment with complex coordinate transforms | Reserved for a future Segment2D subclass |
 
 ---
@@ -844,7 +844,7 @@ struct Color
 | **Colors** | `uint32_t` packed WRGB with helper macros | `Color` struct with named fields and methods |
 | **Palettes** | `CRGBPalette16` (fixed 16 entries) | `Palette` with variable-size `GradientStop` vector |
 | **Palette storage** | Mixed into `Segment` statics + `palettes.h` | Standalone `PaletteManager` service |
-| **Power limiting** | Inline in `show()` | LumaWave shader stage (`CurrentLimiterShader`) in bus composition |
-| **Bus abstraction** | `Bus` → `PolyBus` type-erased dispatch by int | `OutputManager` over `IPixelBus<Color>` instances with per-strand `IProtocol`/`ITransport`/`IShader` composition |
+| **Power limiting** | Inline in `show()` | LumaWave shader stage (`CurrentLimiterShader`) in output composition |
+| **Output abstraction** | `Bus` → `PolyBus` type-erased dispatch by int | `OutputManager` over `IPixelBus<Color>` instances with per-strand `IProtocol`/`ITransport`/`IShader` composition |
 | **Segment role** | Mixed pixel surface + effect state + params | Pure pixel surface — geometry and visual config only |
 | **2D support** | Baked into Segment with coordinate transforms | Deferred to `Segment2D` subclass |

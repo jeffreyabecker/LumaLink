@@ -95,7 +95,7 @@ Ranking semantics:
 | `dmx` | Planned | 6 | DMX protocol ingress/egress interoperability and control integration | `/api/dmx/config`, `/api/dmx/status`; mapped command/query bindings |
 | `e131` | Planned | 6 | E1.31/sACN ingress hosting and control-plane mapping | `/api/e131/config`, `/api/e131/status`; hosted adapter: `e131` |
 | `artnet` | Planned | 6 | Art-Net ingress hosting and control-plane mapping | `/api/artnet/config`, `/api/artnet/status`; hosted adapter: `artnet` |
-| `output.builder.*` (family) | Planned | 7 | Custom protocol/transport builders for `IPixelBus` | A3 builder provider registrations + descriptor support for custom pixel bus implementations |
+| `output.builder.*` (family) | Planned | 7 | Custom protocol/transport builders for `IPixelBus` | A3 output-builder registrations + descriptor support for custom pixel output implementations |
 
 
 Notes:
@@ -134,7 +134,7 @@ Adapter conformance rule:
 - A7→A5: route and adapter visibility derived from capability metadata.
 - A7→A8: module health, error counts, and readiness exported diagnostically.
 - A7→A1: module rank informs startup ordering defaults and operator-facing importance.
-- A7→A3: module families may register output bus builder providers.
+- A7→A3: module families may register output builder providers.
 - A7→A4: modules may register effect and palette/generator catalog entries.
 - A7→A6: module capability metadata includes UI extension descriptors for runtime mounting.
 

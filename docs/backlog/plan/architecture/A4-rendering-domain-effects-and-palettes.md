@@ -19,7 +19,7 @@ Deliver deterministic rendering with strict ownership, explicit effect/palette s
 3. Effect metadata includes palette usage (`required|optional|ignored`).
 4. Variable-size palettes represented as LumaWave `PaletteStop` sequences.
 5. Palette generators are first-class runtime sources (`StaticStops`, `Solid`, `Rainbow`, `RandomSmooth`, `RandomCycle`).
-6. Deterministic sampling from palette sources into bus pixel views via `samplePalette(...)`.
+6. Deterministic sampling from palette sources into strip/light pixel views via `samplePalette(...)`.
 7. Stable frame scheduling (`delayMs`, `call` counters) for both effects and palette generators.
 8. Blend/wrap/sampling policy is explicit and serializable in segment render config.
 9. Modules may add/remove effect descriptors and palette/generator sources through a controlled registry seam.
@@ -200,7 +200,7 @@ Core-affinity contract:
 
 ## Sampling and Policy Contract
 
-- Render code samples directly into `bus->pixels()`/segment pixel windows using `samplePalette(...)`.
+- Render code samples directly into output `PixelView` windows using `samplePalette(...)`.
 - Default policy baseline:
     - blend: linear contiguous,
     - wrap: clamp,
@@ -228,7 +228,7 @@ Core-affinity contract:
 
 Additional contracts:
 
-- A4→A3: palette sampling writes target A3-provided bus/view mappings only.
+- A4→A3: palette sampling writes target A3-provided strip/light view mappings only.
 - A4→A2: palette source and generator parameter updates are commandable/configurable entities.
 - A4→A7: module lifecycle events drive effect/palette catalog registration and revocation.
 - A4→A2: publish `renderAppliedStateVersion` progress for adapter/read-model projection.

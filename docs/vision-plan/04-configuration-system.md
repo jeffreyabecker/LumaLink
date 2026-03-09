@@ -46,7 +46,7 @@ Example module file (`/config/wifi.json`):
 - **WiFi credentials** are stored in the same module config file (`/config/wifi.json`). They are not exposed over HTTP because the web server serves only `/www/`, while `ConfigurationManager` reads/writes only `/config/`.
 - `WiFiModule` is responsible for redacting sensitive fields (for example `password`) from API responses.
 - There is no shared root `cfg.json` object; each module file is independent.
-- Hardware-related settings are stored in the owning module's file (for example bus settings in the hardware/LED module file).
+- Hardware-related settings are stored in the owning module's file (for example strip/light output settings in the hardware/LED module file).
 
 ---
 

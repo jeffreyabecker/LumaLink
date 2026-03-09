@@ -53,7 +53,7 @@ Status legend:
 | ID | Status | Task | Source | Depends On | Definition of Done |
 |---|---|---|---|---|---|
 | P2-01 | todo | Implement output descriptor validation pipeline | A3 | P1-04 | Invalid descriptors return stable error codes |
-| P2-02 | todo | Implement built-in output builders for stock LumaWave buses | A3 | P2-01 | Strip/light/aggregate descriptors build without module providers |
+| P2-02 | todo | Implement built-in output builders for stock LumaWave strip/light outputs | A3 | P2-01 | Strip/light/aggregate descriptors build without module providers |
 | P2-03 | todo | Implement builder provider registry for module extensions | A3, A7 | P2-02 | Module providers can register/unregister safely |
 | P2-04 | todo | Implement deterministic segment-to-output mapping views | A3 | P2-02 | Precomputed mapping windows/chunks pass contract tests for contiguous, sliced, and aggregated outputs |
 | P2-05 | todo | Implement show-cycle skip/busy policy and counters | A3, A8 | P2-02 | Busy outputs increment metrics and preserve runtime stability |
@@ -65,10 +65,10 @@ Status legend:
 
 Implementation note for `P2-02`:
 
-- Treat built-in bus `type` values as protocol-family identifiers, not materialized protocol aliases.
+- Treat built-in output `type` values as protocol-family identifiers, not materialized protocol aliases.
 - For protocol families with meaningful type parameters, the config must specify the full parameter set needed to choose the concrete LumaWave descriptor/builder.
 - For `Ws2812x`, use one config shape and always specify channel order, timing profile, protocol color model, and idle-high behavior rather than creating separate config types for each alias/materialization.
-- Built-in builders should map that explicit family + parameter set to the concrete stock LumaWave bus implementation during validation/build, keeping schema/runtime naming stable even if the underlying descriptor aliases change.
+- Built-in builders should map that explicit family + parameter set to the concrete stock LumaWave strip/light implementation during validation/build, keeping schema/runtime naming stable even if the underlying descriptor aliases change.
 
 ## Phase 3 - Serial-First Control Adapter (A5)
 

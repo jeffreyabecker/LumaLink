@@ -2,7 +2,7 @@
 
 ## Objective
 
-Implement robust output orchestration directly on top of LumaWave buses (`IPixelBus`) while preserving explicit `Strip` vs `Light` intent in configuration and diagnostics, including module-provided bus construction for custom protocols/transports.
+Implement robust output orchestration directly on top of LumaWave strip/light primitives (`IPixelBus` where applicable) while preserving explicit `Strip` vs `Light` intent in configuration and diagnostics, including module-provided output construction for custom protocols/transports.
 
 ## Scope
 
@@ -15,15 +15,15 @@ Implement robust output orchestration directly on top of LumaWave buses (`IPixel
 ## Required Capabilities
 
 1. Descriptor-driven output construction from hardware config.
-2. `Strip` and `Light` outputs represented by distinct descriptor classes, but consumable through one runtime bus seam.
+2. `Strip` and `Light` outputs represented by distinct descriptor classes, but consumable through one runtime output seam.
 3. Stable precomputed mapping views for segment writes.
 4. `isReadyToUpdate()` aware staged `show()` calls.
-5. Aggregated output groups supported as first-class mapping targets via LumaWave aggregate/composite buses.
+5. Aggregated output groups supported as first-class mapping targets via LumaWave aggregate/composite strip groups.
 6. Segment/window mapping supported via `PixelView` chunk/slice semantics.
 7. Topology consumed directly by runtime mapping services, not via `PixelView` 2D helpers.
-8. Modules may register bus builder providers that construct `IPixelBus` from descriptor-driven protocol/transport settings.
+8. Modules may register output builder providers that construct `IPixelBus` from descriptor-driven protocol/transport settings.
 9. Builder provider add/remove is applied atomically at safe reconfigure boundaries.
-10. Output runtime application (`show`, bus swap, mapping-view visibility) executes on Core 1 render context; Core 0 interacts via command/reconfigure handoff.
+10. Output runtime application (`show`, output swap, mapping-view visibility) executes on Core 1 render context; Core 0 interacts via command/reconfigure handoff.
 
 ## Core Interfaces
 
@@ -95,7 +95,7 @@ struct OutputDescriptor
 struct OutputRuntime
 {
     OutputDescriptor descriptor;
-    lw::IPixelBus<Color>* bus = nullptr;       // non-owning runtime seam pointer
+    lw::IPixelBus<Color>* output = nullptr;    // non-owning runtime seam pointer for strip outputs
     uint32_t globalStart = 0;                  // addressable only
     uint32_t globalStop = 0;                   // addressable only
 };
@@ -112,11 +112,11 @@ struct OutputRuntime
 
 ### 1) Output surfaces that are sub-segments of `IPixelBus`es
 
-Covered with bus-native windows over `PixelView`.
+Covered with LumaWave-native windows over `PixelView`.
 
 Note: current LumaWave exports segment behavior through view slicing/windowing; it does not require a distinct `SegmentBus` seam to model segment outputs in PicoLED.
 
-- A logical strip may target `baseOffset + length` within `bus->pixels()`.
+- A logical strip may target `baseOffset + length` within an output's `pixels()` view.
 - Segment views should be implemented using `PixelView::slice(start, end)` and/or chunk-level offsets.
 - OutputManager should precompute the relevant windows/chunks so the render path can ask for a range view rather than resolving individual pixels.
 
@@ -141,13 +141,13 @@ Covered via direct topology consumption (not `PixelView` 2D helpers).
 ```cpp
 struct SurfaceSlice
 {
-    uint32_t baseOffset;   // offset into underlying bus buffer
+    uint32_t baseOffset;   // offset into underlying output buffer
     uint32_t length;
 };
 
 struct SurfaceMember
 {
-    lw::IPixelBus<Color>* bus;
+    lw::IPixelBus<Color>* output;
     SurfaceSlice slice;
 };
 
@@ -261,8 +261,8 @@ Minimum counters:
 - `mapping_miss_total`
 - `reconfigure_success_total`
 - `reconfigure_failure_total`
-- `surface_span_members_total`         // logical strips spanning multiple buses
-- `surface_subsegment_total`           // strip windows into larger bus buffers
+- `surface_span_members_total`         // logical strips spanning multiple output members
+- `surface_subsegment_total`           // strip windows into larger output buffers
 - `output_reconfigure_queue_depth_max`
 - `output_reconfigure_apply_lag_frames`
 
@@ -290,17 +290,17 @@ Additional integration constraints:
 
 - A3→A1: reconfiguration is blocked during non-running kernel phases unless explicitly allowed.
 - A3→A5: adapter-triggered reconfigure commands must return transaction result and resulting state version.
-- A3→A7: module lifecycle hooks register/revoke `IBusBuilderProvider` implementations for custom protocol/transport support.
+- A3→A7: module lifecycle hooks register/revoke `IOutputBuilderProvider` implementations for custom protocol/transport support.
 - A3→A2: expose output-runtime applied version so adapters can report `renderAppliedStateVersion` where supported.
 
 Buffering integration note (LumaWave):
 
 - Runtime output access should prefer `IPixelBus::pixels()` directly.
-- Reconfiguration swaps must invalidate prior bus pointers/views by generation change.
+- Reconfiguration swaps must invalidate prior output pointers/views by generation change.
 - Any staged copy/back-buffer strategy must preserve `PixelView` chunk/reference validity for the active frame only.
-- `show()` scheduling remains gated by `isReadyToUpdate()` at the bus level.
+- `show()` scheduling remains gated by `isReadyToUpdate()` at the output primitive level.
 
-## Bus-First Runtime Decision
+## Strip/Light-First Runtime Decision
 
 Decision: consume raw `lw::IPixelBus<Color>` in the runtime core, not a parallel PicoLED output-surface virtual hierarchy.
 
@@ -308,7 +308,7 @@ Rationale:
 
 - `IPixelBus` now exposes the full runtime seam needed by A3 (`begin`, `show`, `isReadyToUpdate`, `pixels`).
 - `PixelView` moved into LumaWave and already supports chunked iteration and segmentation (`slice`), reducing adapter code.
-- Aggregate composition exists natively (`AggregateBus`, `CompositeBus`), so orchestration can remain bus-native.
+- Aggregate composition exists natively (`AggregateBus`, `CompositeBus`), so orchestration can remain LumaWave-native.
 - `LightBus` is now first-class and compatible with the same seam while still preserving a dedicated-light descriptor path.
 
 Allowed PicoLED wrappers:
@@ -335,7 +335,7 @@ Builder-provider decision:
 - A3.3 Reconfigure transaction + rollback.
 - A3.4 Output telemetry and diagnostic snapshots.
 - A3.5 Aggregated output conformance tests.
-- A3.6 Module bus-builder provider catalog.
+- A3.6 Module output-builder provider catalog.
 
 ## Ticket Seeds (Ready for Tracking)
 
@@ -359,7 +359,7 @@ Builder-provider decision:
     - range-to-`PixelView` lookup path,
     - disabled/miss accounting.
 - DoD:
-    - cross-bus range tests pass for contiguous, sliced, and aggregated mappings.
+    - cross-output range tests pass for contiguous, sliced, and aggregated mappings.
 
 ### A3-T3 Show Scheduler and Busy Skip Policy
 
@@ -406,18 +406,18 @@ Builder-provider decision:
 
 ### A3-T7 Sub-Segment Surface Windows
 
-- Story: Implement strip windows into larger bus views (`PixelView::slice`) with stable local indexing.
+- Story: Implement strip windows into larger output views (`PixelView::slice`) with stable local indexing.
 - Depends on: A3-T2.
 - Deliverables:
     - windowed view mapping,
     - bounds validation,
     - resolver integration tests.
 - DoD:
-    - sub-segment writes mutate only intended bus range.
+    - sub-segment writes mutate only intended output range.
 
-### A3-T8 Multi-Bus Spanning Surfaces
+### A3-T8 Multi-Output Spanning Surfaces
 
-- Story: Implement logical strip surfaces composed of multiple physical bus members.
+- Story: Implement logical strip surfaces composed of multiple physical output members.
 - Depends on: A3-T2, A3-T3.
 - Deliverables:
     - member mapping table,
@@ -448,9 +448,9 @@ Builder-provider decision:
 - DoD:
     - palette operations run on LumaWave `PixelView` without requiring contiguous single-buffer backing.
 
-### A3-T11 Bus Builder Provider Registry
+### A3-T11 Output Builder Provider Registry
 
-- Story: Add registry for built-in and module-contributed `IBusBuilderProvider` implementations.
+- Story: Add registry for built-in and module-contributed `IOutputBuilderProvider` implementations.
 - Depends on: A3-T1, A7.2.
 - Deliverables:
     - provider registration/revocation API,
@@ -472,7 +472,7 @@ Builder-provider decision:
 
 ## Acceptance Criteria
 
-- Resolver correctness proven with cross-bus segment tests.
+- Resolver correctness proven with cross-output segment tests.
 - Reconfigure preserves system responsiveness and does not corrupt buffers.
 - `show()` behavior remains deterministic under mixed ready/busy outputs.
 - Module-provided protocol/transport builders can add new output types without changes to core A3 orchestration code.

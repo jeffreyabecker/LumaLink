@@ -24,7 +24,7 @@ Inter-task communication uses FreeRTOS queues and mutexes — never volatile fla
 │   │  • mDNS processing     │     │   │   │  • Apply transitions              │   │
 │   └────────────────────────┘     │   │   │  • Module overlays                │   │
 │                                  │   │   │  • Power limiting                 │   │
-│   ┌────────────────────────┐     │   │   │  • BusManager::show()             │   │
+│   ┌────────────────────────┐     │   │   │  • OutputManager::show()          │   │
 │   │    Module Loop Task    │     │   │   │  • FPS tracking                   │   │
 │   │    Priority: 1         │     │   │   └───────────────────────────────────┘   │
 │   │                        │     │   │                                           │
@@ -61,7 +61,7 @@ The render task owns the entire rendering pipeline and runs exclusively on Core 
    - Apply transition crossfade blending if a transition is active.
 3. Invoke module overlay hooks (`Module::onOverlayDraw()`).
 4. Apply global power limiting / brightness scaling.
-5. Call `BusManager::show()` to push pixel data to LumaWave `IPixelBus` output channels.
+5. Call `OutputManager::show()` to push pixel data to LumaWave `IPixelBus` output channels.
 6. Update FPS counters and yield until the next frame period.
 
 **Timing:**
@@ -255,7 +255,7 @@ The full boot-to-running sequence with task creation:
 Boot (runs on Core 0, Arduino setup())
   │
   ├─ 1. Kernel services constructed
-  │     ConfigurationManager, PinManager, BusManager,
+    │     ConfigurationManager, PinManager, OutputManager,
   │     PaletteManager, ModuleManager, RenderPipeline
   │
   ├─ 2. registerModules(moduleManager, kernel)
@@ -350,7 +350,7 @@ Mutexes guard shared resources that cannot be communicated purely through queues
 | Mutex              | Protects                                     | Held by                  |
 |--------------------|----------------------------------------------|--------------------------|
 | **Config Mutex**   | `ConfigurationManager` read/write operations | Module Task, Network Task |
-| **Bus Mutex**      | `BusManager` reconfiguration (add/remove bus)| Render Task, Module Task  |
+| **Output Mutex**   | `OutputManager` reconfiguration (add/remove output) | Render Task, Module Task |
 
 Use the RAII `MutexGuard` from `util/FreeRTOS.h` — never call `xSemaphoreTake` / `xSemaphoreGive` directly:
 
@@ -380,7 +380,7 @@ Each task has exclusive ownership of specific data structures. Other tasks inter
 |------------------------------|--------------|-------------------------------|
 | Segment pixel buffers        | Render       | Render State Queue            |
 | EffectInstance state          | Render       | Render State Queue            |
-| BusManager pixel output      | Render       | Bus Mutex (reconfigure only)  |
+| OutputManager pixel output   | Render       | Output Mutex (reconfigure only) |
 | HTTP server state            | Network      | — (internal only)             |
 | WebSocket connections        | Network      | — (internal only)             |
 | Module runtime state         | Module Loop  | Event Queue / module methods  |
@@ -389,7 +389,7 @@ Each task has exclusive ownership of specific data structures. Other tasks inter
 ### Guidelines
 
 1. **Never read or write segment/effect data from the Network or Module tasks.** Post a `RenderCommand` to the render state queue instead.
-2. **Never call `BusManager::show()` from outside the Render task.** The render task is the sole caller.
+2. **Never call `OutputManager::show()` from outside the Render task.** The render task is the sole caller.
 3. **Route handlers (Network task) that change LED state** must post events or enqueue render commands — not modify data directly.
 4. **Module `loop()` runs on the Module Loop task.** If a module needs to change rendering state, use `kernel.renderPipeline().enqueueCommand(...)`.
 5. **ISR handlers** must use the `FromISR` queue variants (`postFromISR`, `xQueueSendFromISR`). Never take a mutex from an ISR.
@@ -532,7 +532,7 @@ configMutex_.unlock();
 
 | Task         | Core | Priority | Stack  | Entry Function       | Primary Responsibility           |
 |--------------|------|----------|--------|----------------------|----------------------------------|
-| Render       | 1    | 5        | 4096 B | `renderTaskFn()`     | Effect rendering, bus output     |
+| Render       | 1    | 5        | 4096 B | `renderTaskFn()`     | Effect rendering, strip/light output |
 | Network      | 0    | 3        | 8192 B | `networkTaskFn()`    | HTTP, WebSocket, MQTT, mDNS     |
 | Module Loop  | 0    | 1        | 4096 B | `moduleLoopTaskFn()` | Module `loop()`, event delivery  |
 
@@ -540,5 +540,5 @@ Communication channels:
 - **Event Queue** — cross-task `ModuleEvent` delivery (any → Module Loop)
 - **Render State Queue** — rendering changes (any → Render)
 - **Config Mutex** — guarded `ConfigurationManager` access
-- **Bus Mutex** — guarded bus reconfiguration
+- **Output Mutex** — guarded output reconfiguration
 - **`broadcast()`** — same-task synchronous event dispatch

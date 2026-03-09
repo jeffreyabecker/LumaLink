@@ -85,7 +85,7 @@ public:
 
     // ─── Rendering Hooks ───────────────────────────────────────
 
-    /// Called after effects render but before bus output. Use for overlays.
+    /// Called after effects render but before strip/light output. Use for overlays.
     virtual void onOverlayDraw(Kernel& kernel) {}
 
     // ─── Typed Data Exchange ───────────────────────────────────
@@ -367,7 +367,7 @@ Compatibility note: API examples that use `std::span` assume the project C++23 c
 ```
 Boot
   │
-  ├─ 1. Kernel services constructed (Config, Pin, Bus, Palette, Module managers)
+    ├─ 1. Kernel services constructed (Config, Pin, Output, Palette, Module managers)
   │
   ├─ 2. registerModules(moduleManager, kernel)  // from ModuleRegistry.h
   │
@@ -381,7 +381,7 @@ Boot
   │          │
   │          └─ Each enabled module: setup()
   │                 • Pin allocation
-  │                 • Bus configuration  
+    │                 • Strip/light output configuration  
   │                 • Effect registration
   │
   ├─ 5b. httpServer.configureModuleRoutes(kernel) // modules register endpoints

@@ -33,8 +33,8 @@ Relevant LumaWave primitives:
 
 ```
 RenderPipeline
-  └─ writes pixels into bus pixel buffer
-  └─ BusManager::show()
+     └─ writes pixels into output pixel buffer
+     └─ OutputManager::show()
        └─ IPixelBus<Color>::show()
             └─ PixelBus<Color>::show()
                  └─ for each strand:
@@ -65,7 +65,7 @@ The shader computes estimated draw, scales channels uniformly if needed, and rec
 ## Design Notes for PicoLED
 
 - Power limiting remains an estimate, not a physical current measurement.
-- Exclusion of outputs is structural: only buses/strands that attach `CurrentLimiterShader` are limited.
+- Exclusion of outputs is structural: only outputs/strands that attach `CurrentLimiterShader` are limited.
 - No WLED-only call paths should be documented for PicoLED (`BusDigital::setBrightness(..., immediate)`, `PolyBus`, `EXCLUDE_FROM_ABL`, etc.).
 - If PicoLED adds non-addressable outputs (for example relay/network/HUB-style), those should either:
   - have their own limiter model, or
@@ -75,6 +75,6 @@ The shader computes estimated draw, scales channels uniformly if needed, and rec
 
 ## Migration Summary (WLED → PicoLED)
 
-- Replace global bus brightness clamping with per-bus/per-strand shader limiting.
+- Replace global output brightness clamping with per-output/per-strand shader limiting.
 - Replace immediate/deferred brightness dual writes with one frame-stage limiter pass in `show()`.
 - Replace WLED-specific bus exclusion macros with explicit limiter attachment policy.
