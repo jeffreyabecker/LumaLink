@@ -212,6 +212,35 @@ class DuplicateQueryRegistrationModule : public Module
     ModulePowerQueryHandler handler_;
 };
 
+struct QueryState
+{
+    uint32_t mutationCount = 0;
+    uint32_t stateVersion = 0;
+    uint8_t brightness = 0;
+};
+
+class NonMutatingBrightnessQueryHandler : public IQueryHandler<GetBrightnessQuery, BrightnessReadModel>
+{
+  public:
+    explicit NonMutatingBrightnessQueryHandler(QueryState& state) : state_(state) {}
+
+    QueryResult<BrightnessReadModel> execute(const GetBrightnessQuery&, const QueryContext& context) override
+    {
+        executionCount += 1;
+
+        BrightnessReadModel readModel;
+        readModel.brightness = state_.brightness;
+        readModel.stateVersion = state_.stateVersion;
+
+        return QueryResult<BrightnessReadModel>::success(readModel, context.correlationId, "Brightness read");
+    }
+
+    int executionCount = 0;
+
+  private:
+    QueryState& state_;
+};
+
 } // namespace
 
 static_assert(PicoLED::IsCommandContract<GetBrightnessQuery>);
@@ -385,6 +414,38 @@ void test_optional_module_query_registration_failure_degrades_and_unregisters_ha
     TEST_ASSERT_FALSE(kernel.startupIssues().front().isCritical);
 }
 
+void test_query_bus_execution_does_not_mutate_backing_state()
+{
+    QueryBus bus;
+    QueryState state{
+        .mutationCount = 4,
+        .stateVersion = 33,
+        .brightness = 91,
+    };
+    NonMutatingBrightnessQueryHandler handler(state);
+    const QueryContext context{
+        .source = ControlSource::Http,
+        .correlationId = 144,
+        .timestampMs = 6000,
+        .actor = "http:test",
+    };
+
+    const bool registered = bus.registerHandler<GetBrightnessQuery, BrightnessReadModel>("brightness", handler);
+    TEST_ASSERT_TRUE(registered);
+
+    const QueryResult<BrightnessReadModel> result =
+        bus.execute<GetBrightnessQuery, BrightnessReadModel>(GetBrightnessQuery{}, context);
+
+    TEST_ASSERT_TRUE(result.ok);
+    TEST_ASSERT_EQUAL_UINT32(4, state.mutationCount);
+    TEST_ASSERT_EQUAL_UINT32(33, state.stateVersion);
+    TEST_ASSERT_EQUAL_UINT8(91, state.brightness);
+    TEST_ASSERT_EQUAL_INT(1, handler.executionCount);
+    TEST_ASSERT_TRUE(result.response.has_value());
+    TEST_ASSERT_EQUAL_UINT8(91, result.response->brightness);
+    TEST_ASSERT_EQUAL_UINT32(33, result.response->stateVersion);
+}
+
 int main(int, char**)
 {
     UNITY_BEGIN();
@@ -393,5 +454,6 @@ int main(int, char**)
     RUN_TEST(test_simple_query_handler_returns_referenced_value);
     RUN_TEST(test_kernel_registers_module_query_handlers_during_setup);
     RUN_TEST(test_optional_module_query_registration_failure_degrades_and_unregisters_handlers);
+    RUN_TEST(test_query_bus_execution_does_not_mutate_backing_state);
     return UNITY_END();
 }

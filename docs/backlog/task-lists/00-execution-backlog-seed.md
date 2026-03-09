@@ -46,7 +46,7 @@ Status legend:
 | P1-07 | todo | Enforce CQRS serialization and schema contracts | A2 | P1-05 | Commands, queries, and read models satisfy JSON-serializable contracts and expose per-type JSON schema metadata; read models also include `schemaVersion` and `stateVersion` |
 | P1-08 | blocked | Defer atomic config persistence batching/debouncing for now | A2 | P1-04 | Deferred until later CQRS/config workload justifies batching complexity |
 | P1-09 | done | Add command correlation id propagation contract | A2, A8 | P1-04 | Correlation id appears in command result and diagnostics |
-| P1-10 | todo | Add native tests for command/query invariants | A2, A9 | P1-04, P1-05 | Tests enforce no query mutation and deterministic command ordering |
+| P1-10 | done | Add native tests for command/query invariants | A2, A9 | P1-04, P1-05 | Tests enforce no query mutation and deterministic command ordering |
 
 ## Phase 2 - Output + Rendering Foundations (A3 + A4)
 

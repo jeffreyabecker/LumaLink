@@ -1,4 +1,5 @@
 #include <cstring>
+#include <vector>
 
 #include <unity.h>
 
@@ -215,6 +216,24 @@ class DuplicateRegistrationModule : public Module
 
     int registrationCalls = 0;
     ModuleCommandHandler handler_;
+};
+
+class OrderedBrightnessHandler : public ICommandHandler<SetBrightnessCommand>
+{
+  public:
+    CommandResult execute(const SetBrightnessCommand& command, const CommandContext& context) override
+    {
+        const uint32_t previousVersion = stateVersion;
+        appliedValues.push_back(command.value);
+        stateVersion += 1;
+        correlationHistory.push_back(context.correlationId);
+
+        return CommandResult::success(context.correlationId, previousVersion, stateVersion, "Brightness ordered");
+    }
+
+    std::vector<uint8_t> appliedValues;
+    std::vector<uint32_t> correlationHistory;
+    uint32_t stateVersion = 0;
 };
 
 } // namespace
@@ -493,6 +512,64 @@ void test_kernel_command_execution_logs_correlation_id_to_diagnostics()
     TEST_ASSERT_NOT_EQUAL(nullptr, std::strstr(snapshot[0].message.c_str(), "source=serial"));
 }
 
+void test_command_bus_preserves_deterministic_command_ordering()
+{
+    CommandBus bus;
+    OrderedBrightnessHandler handler;
+
+    TEST_ASSERT_TRUE(bus.registerHandler<SetBrightnessCommand>("brightness", handler));
+
+    SetBrightnessCommand firstCommand;
+    firstCommand.value = 10;
+
+    SetBrightnessCommand secondCommand;
+    secondCommand.value = 20;
+
+    SetBrightnessCommand thirdCommand;
+    thirdCommand.value = 30;
+
+    const CommandContext firstContext{
+        .source = ControlSource::Serial,
+        .correlationId = 201,
+        .timestampMs = 1000,
+        .actor = "serial:first",
+    };
+    const CommandContext secondContext{
+        .source = ControlSource::Serial,
+        .correlationId = 202,
+        .timestampMs = 1001,
+        .actor = "serial:second",
+    };
+    const CommandContext thirdContext{
+        .source = ControlSource::Serial,
+        .correlationId = 203,
+        .timestampMs = 1002,
+        .actor = "serial:third",
+    };
+
+    const CommandResult firstResult = bus.execute(firstCommand, firstContext);
+    const CommandResult secondResult = bus.execute(secondCommand, secondContext);
+    const CommandResult thirdResult = bus.execute(thirdCommand, thirdContext);
+
+    TEST_ASSERT_TRUE(firstResult.ok);
+    TEST_ASSERT_TRUE(secondResult.ok);
+    TEST_ASSERT_TRUE(thirdResult.ok);
+    TEST_ASSERT_EQUAL_UINT32(0, firstResult.previousStateVersion.value());
+    TEST_ASSERT_EQUAL_UINT32(1, firstResult.newStateVersion.value());
+    TEST_ASSERT_EQUAL_UINT32(1, secondResult.previousStateVersion.value());
+    TEST_ASSERT_EQUAL_UINT32(2, secondResult.newStateVersion.value());
+    TEST_ASSERT_EQUAL_UINT32(2, thirdResult.previousStateVersion.value());
+    TEST_ASSERT_EQUAL_UINT32(3, thirdResult.newStateVersion.value());
+    TEST_ASSERT_EQUAL_UINT32(3, handler.appliedValues.size());
+    TEST_ASSERT_EQUAL_UINT8(10, handler.appliedValues[0]);
+    TEST_ASSERT_EQUAL_UINT8(20, handler.appliedValues[1]);
+    TEST_ASSERT_EQUAL_UINT8(30, handler.appliedValues[2]);
+    TEST_ASSERT_EQUAL_UINT32(3, handler.correlationHistory.size());
+    TEST_ASSERT_EQUAL_UINT32(201, handler.correlationHistory[0]);
+    TEST_ASSERT_EQUAL_UINT32(202, handler.correlationHistory[1]);
+    TEST_ASSERT_EQUAL_UINT32(203, handler.correlationHistory[2]);
+}
+
 void test_optional_module_registration_failure_degrades_and_unregisters_handlers()
 {
     HostFsFixture fixture;
@@ -532,6 +609,7 @@ int main(int, char**)
     RUN_TEST(test_command_validation_policy_stage_can_use_source_context);
     RUN_TEST(test_kernel_registers_module_command_handlers_during_setup);
     RUN_TEST(test_kernel_command_execution_logs_correlation_id_to_diagnostics);
+    RUN_TEST(test_command_bus_preserves_deterministic_command_ordering);
     RUN_TEST(test_optional_module_registration_failure_degrades_and_unregisters_handlers);
     return UNITY_END();
 }
