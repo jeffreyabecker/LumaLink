@@ -26,17 +26,15 @@ uint32_t testNow()
     return 100;
 }
 
-}
+} // namespace
 
 namespace
 {
 
 class RecordingModule : public Module
 {
-public:
-    explicit RecordingModule(std::string_view name,
-                             uint16_t rank = 100,
-                             bool critical = false)
+  public:
+    explicit RecordingModule(std::string_view name, uint16_t rank = 100, bool critical = false)
         : Module(name, rank, critical)
     {
     }

@@ -11,7 +11,7 @@
 
 class File
 {
-public:
+  public:
     File() = default;
 
     explicit File(std::filesystem::path path, std::ios::openmode mode)
@@ -19,10 +19,7 @@ public:
     {
     }
 
-    explicit operator bool() const
-    {
-        return stream_.is_open();
-    }
+    explicit operator bool() const { return stream_.is_open(); }
 
     [[nodiscard]] std::string readString()
     {
@@ -37,10 +34,7 @@ public:
         return stream_ ? content.size() : 0;
     }
 
-    void flush()
-    {
-        stream_.flush();
-    }
+    void flush() { stream_.flush(); }
 
     void close()
     {
@@ -50,24 +44,18 @@ public:
         }
     }
 
-private:
+  private:
     std::fstream stream_;
 };
 
 class FS
 {
-public:
+  public:
     FS() = default;
 
-    explicit FS(std::filesystem::path rootPath)
-        : rootPath_(std::move(rootPath))
-    {
-    }
+    explicit FS(std::filesystem::path rootPath) : rootPath_(std::move(rootPath)) {}
 
-    void setRootPath(std::filesystem::path rootPath)
-    {
-        rootPath_ = std::move(rootPath);
-    }
+    void setRootPath(std::filesystem::path rootPath) { rootPath_ = std::move(rootPath); }
 
     [[nodiscard]] bool begin()
     {
@@ -81,15 +69,9 @@ public:
         return !errorCode;
     }
 
-    [[nodiscard]] bool exists(const char* path) const
-    {
-        return std::filesystem::exists(resolve(path));
-    }
+    [[nodiscard]] bool exists(const char* path) const { return std::filesystem::exists(resolve(path)); }
 
-    [[nodiscard]] bool exists(const String& path) const
-    {
-        return std::filesystem::exists(resolve(path));
-    }
+    [[nodiscard]] bool exists(const String& path) const { return std::filesystem::exists(resolve(path)); }
 
     [[nodiscard]] bool mkdir(const char* path)
     {
@@ -98,15 +80,9 @@ public:
         return !errorCode;
     }
 
-    [[nodiscard]] File open(const String& path, const char* mode)
-    {
-        return open(resolve(path), mode);
-    }
+    [[nodiscard]] File open(const String& path, const char* mode) { return open(resolve(path), mode); }
 
-    [[nodiscard]] File open(const char* path, const char* mode)
-    {
-        return open(resolve(path), mode);
-    }
+    [[nodiscard]] File open(const char* path, const char* mode) { return open(resolve(path), mode); }
 
     [[nodiscard]] bool remove(const String& path)
     {
@@ -130,7 +106,7 @@ public:
         return !errorCode;
     }
 
-private:
+  private:
     [[nodiscard]] File open(const std::filesystem::path& path, const char* mode)
     {
         std::error_code errorCode;
@@ -153,10 +129,7 @@ private:
         return File(path, openMode);
     }
 
-    [[nodiscard]] std::filesystem::path resolve(const String& path) const
-    {
-        return resolve(path.c_str());
-    }
+    [[nodiscard]] std::filesystem::path resolve(const String& path) const { return resolve(path.c_str()); }
 
     [[nodiscard]] std::filesystem::path resolve(const char* path) const
     {

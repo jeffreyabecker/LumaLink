@@ -47,7 +47,7 @@ struct SetBrightnessCommand
         return json;
     }
 
-private:
+  private:
     mutable JsonDocument jsonDocument_;
 };
 
@@ -70,7 +70,7 @@ struct TogglePowerCommand
         return json;
     }
 
-private:
+  private:
     mutable JsonDocument jsonDocument_;
 };
 
@@ -81,7 +81,7 @@ uint32_t testNow()
 
 class BrightnessHandler : public ICommandHandler<SetBrightnessCommand>
 {
-public:
+  public:
     CommandResult execute(const SetBrightnessCommand& command, const CommandContext& context) override
     {
         lastValue = command.value;
@@ -99,7 +99,7 @@ public:
 
 class DuplicateBrightnessHandler : public ICommandHandler<SetBrightnessCommand>
 {
-public:
+  public:
     CommandResult execute(const SetBrightnessCommand&, const CommandContext& context) override
     {
         return CommandResult::success(context.correlationId);
@@ -108,14 +108,13 @@ public:
 
 class BrightnessSchemaValidator : public ICommandValidator<SetBrightnessCommand>
 {
-public:
+  public:
     CommandValidationResult validate(const SetBrightnessCommand& command, const CommandContext&) override
     {
         validationCalls += 1;
         if (command.value > 200)
         {
-            return CommandValidationResult::failure("CMD_SCHEMA_INVALID",
-                                                   "Brightness payload exceeds supported range");
+            return CommandValidationResult::failure("CMD_SCHEMA_INVALID", "Brightness payload exceeds supported range");
         }
 
         return CommandValidationResult::success();
@@ -126,14 +125,13 @@ public:
 
 class BrightnessSemanticValidator : public ICommandValidator<SetBrightnessCommand>
 {
-public:
+  public:
     CommandValidationResult validate(const SetBrightnessCommand& command, const CommandContext&) override
     {
         validationCalls += 1;
         if (command.value > 100)
         {
-            return CommandValidationResult::failure("CMD_SEMANTIC_INVALID",
-                                                   "Brightness must be between 0 and 100");
+            return CommandValidationResult::failure("CMD_SEMANTIC_INVALID", "Brightness must be between 0 and 100");
         }
 
         return CommandValidationResult::success();
@@ -144,7 +142,7 @@ public:
 
 class SourceAwarePolicyValidator : public ICommandValidator<SetBrightnessCommand>
 {
-public:
+  public:
     CommandValidationResult validate(const SetBrightnessCommand&, const CommandContext& context) override
     {
         validationCalls += 1;
@@ -153,7 +151,7 @@ public:
         if (context.source == ControlSource::Ddp)
         {
             return CommandValidationResult::failure("CMD_POLICY_DENIED",
-                                                   "DDP source may not issue brightness commands");
+                                                    "DDP source may not issue brightness commands");
         }
 
         return CommandValidationResult::success();
@@ -165,7 +163,7 @@ public:
 
 class ModuleCommandHandler : public ICommandHandler<TogglePowerCommand>
 {
-public:
+  public:
     CommandResult execute(const TogglePowerCommand& command, const CommandContext& context) override
     {
         lastEnabled = command.enabled;
@@ -179,11 +177,8 @@ public:
 
 class CommandModule : public Module
 {
-public:
-    explicit CommandModule(std::string_view name)
-        : Module(name)
-    {
-    }
+  public:
+    explicit CommandModule(std::string_view name) : Module(name) {}
 
     bool registerCommandHandlers(PicoLED::CommandBus& commands) override
     {
@@ -197,11 +192,8 @@ public:
 
 class DuplicateRegistrationModule : public Module
 {
-public:
-    explicit DuplicateRegistrationModule(std::string_view name, bool critical)
-        : Module(name, 100, critical)
-    {
-    }
+  public:
+    explicit DuplicateRegistrationModule(std::string_view name, bool critical) : Module(name, 100, critical) {}
 
     bool registerCommandHandlers(PicoLED::CommandBus& commands) override
     {
@@ -311,8 +303,10 @@ void test_command_bus_runs_validation_before_handler_execution()
         .actor = "serial:test",
     };
 
-    TEST_ASSERT_TRUE(bus.registerValidator<SetBrightnessCommand>("brightness", schemaValidator, CommandValidationStage::Schema));
-    TEST_ASSERT_TRUE(bus.registerValidator<SetBrightnessCommand>("brightness", semanticValidator, CommandValidationStage::Semantic));
+    TEST_ASSERT_TRUE(
+        bus.registerValidator<SetBrightnessCommand>("brightness", schemaValidator, CommandValidationStage::Schema));
+    TEST_ASSERT_TRUE(
+        bus.registerValidator<SetBrightnessCommand>("brightness", semanticValidator, CommandValidationStage::Semantic));
     TEST_ASSERT_TRUE(bus.registerHandler<SetBrightnessCommand>("brightness", handler));
 
     SetBrightnessCommand command;
@@ -336,7 +330,8 @@ void test_command_validation_behavior_is_source_consistent_for_shared_validator(
     BrightnessHandler handler;
     BrightnessSemanticValidator semanticValidator;
 
-    TEST_ASSERT_TRUE(bus.registerValidator<SetBrightnessCommand>("brightness", semanticValidator, CommandValidationStage::Semantic));
+    TEST_ASSERT_TRUE(
+        bus.registerValidator<SetBrightnessCommand>("brightness", semanticValidator, CommandValidationStage::Semantic));
     TEST_ASSERT_TRUE(bus.registerHandler<SetBrightnessCommand>("brightness", handler));
 
     const CommandContext httpContext{
@@ -389,7 +384,8 @@ void test_command_validation_policy_stage_can_use_source_context()
         .actor = "ddp:test",
     };
 
-    TEST_ASSERT_TRUE(bus.registerValidator<SetBrightnessCommand>("brightness", policyValidator, CommandValidationStage::Policy));
+    TEST_ASSERT_TRUE(
+        bus.registerValidator<SetBrightnessCommand>("brightness", policyValidator, CommandValidationStage::Policy));
     TEST_ASSERT_TRUE(bus.registerHandler<SetBrightnessCommand>("brightness", handler));
 
     SetBrightnessCommand command;

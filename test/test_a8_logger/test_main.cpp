@@ -5,8 +5,8 @@
 #include "observability/Logger.h"
 
 using PicoLED::LogEvent;
-using PicoLED::LogLevel;
 using PicoLED::Logger;
+using PicoLED::LogLevel;
 
 namespace
 {

@@ -13,10 +13,8 @@ namespace PicoLED::Test
 
 class HostFsFixture
 {
-public:
-    HostFsFixture()
-        : rootPath_(std::filesystem::temp_directory_path() / uniqueDirectoryName()),
-          filesystem_(rootPath_)
+  public:
+    HostFsFixture() : rootPath_(std::filesystem::temp_directory_path() / uniqueDirectoryName()), filesystem_(rootPath_)
     {
         std::error_code errorCode;
         std::filesystem::remove_all(rootPath_, errorCode);
@@ -31,17 +29,11 @@ public:
     HostFsFixture(const HostFsFixture&) = delete;
     HostFsFixture& operator=(const HostFsFixture&) = delete;
 
-    [[nodiscard]] FS& filesystem()
-    {
-        return filesystem_;
-    }
+    [[nodiscard]] FS& filesystem() { return filesystem_; }
 
-    [[nodiscard]] const std::filesystem::path& rootPath() const
-    {
-        return rootPath_;
-    }
+    [[nodiscard]] const std::filesystem::path& rootPath() const { return rootPath_; }
 
-private:
+  private:
     [[nodiscard]] static std::string uniqueDirectoryName()
     {
         static std::atomic<std::uint32_t> counter = 0;

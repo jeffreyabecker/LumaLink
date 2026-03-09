@@ -47,7 +47,7 @@ static constexpr std::size_t LogRingMaxCapacity = PICOLED_LOG_RING_MAX_CAPACITY;
 
 class Logger
 {
-public:
+  public:
     using TimestampProvider = uint32_t (*)();
     using SinkCallback = std::function<void(const LogEvent& event)>;
 
@@ -67,36 +67,21 @@ public:
 
     void log(LogEvent event);
 
-    void trace(std::string message,
-               std::optional<std::string> scope = std::nullopt,
-               uint32_t correlationId = 0);
-    void debug(std::string message,
-               std::optional<std::string> scope = std::nullopt,
-               uint32_t correlationId = 0);
-    void info(std::string message,
-              std::optional<std::string> scope = std::nullopt,
-              uint32_t correlationId = 0);
-    void warn(std::string message,
-              std::optional<std::string> scope = std::nullopt,
-              uint32_t correlationId = 0);
-    void error(std::string message,
-               std::optional<std::string> scope = std::nullopt,
-               uint32_t correlationId = 0);
-    void critical(std::string message,
-                  std::optional<std::string> scope = std::nullopt,
-                  uint32_t correlationId = 0);
+    void trace(std::string message, std::optional<std::string> scope = std::nullopt, uint32_t correlationId = 0);
+    void debug(std::string message, std::optional<std::string> scope = std::nullopt, uint32_t correlationId = 0);
+    void info(std::string message, std::optional<std::string> scope = std::nullopt, uint32_t correlationId = 0);
+    void warn(std::string message, std::optional<std::string> scope = std::nullopt, uint32_t correlationId = 0);
+    void error(std::string message, std::optional<std::string> scope = std::nullopt, uint32_t correlationId = 0);
+    void critical(std::string message, std::optional<std::string> scope = std::nullopt, uint32_t correlationId = 0);
 
     [[nodiscard]] std::size_t snapshot(std::span<LogEvent> destination) const;
 
-private:
+  private:
     static constexpr std::size_t LevelCount = 6;
 
     [[nodiscard]] bool shouldLog(LogLevel level) const;
     [[nodiscard]] uint32_t timestampNow() const;
-    static constexpr std::size_t levelIndex(LogLevel level)
-    {
-        return static_cast<std::size_t>(level);
-    }
+    static constexpr std::size_t levelIndex(LogLevel level) { return static_cast<std::size_t>(level); }
 
     TimestampProvider timestampProvider_ = nullptr;
     SinkCallback sinkCallback_{};

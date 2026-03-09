@@ -7,23 +7,14 @@
 
 class String
 {
-public:
+  public:
     String() = default;
 
-    String(const char* value)
-        : value_(value != nullptr ? value : "")
-    {
-    }
+    String(const char* value) : value_(value != nullptr ? value : "") {}
 
-    String(const std::string& value)
-        : value_(value)
-    {
-    }
+    String(const std::string& value) : value_(value) {}
 
-    String(std::string&& value)
-        : value_(std::move(value))
-    {
-    }
+    String(std::string&& value) : value_(std::move(value)) {}
 
     String& operator+=(const char* value)
     {
@@ -63,27 +54,15 @@ public:
         return std::equal(suffixString.rbegin(), suffixString.rend(), value_.rbegin());
     }
 
-    [[nodiscard]] const char* c_str() const
-    {
-        return value_.c_str();
-    }
+    [[nodiscard]] const char* c_str() const { return value_.c_str(); }
 
-    [[nodiscard]] std::size_t length() const
-    {
-        return value_.size();
-    }
+    [[nodiscard]] std::size_t length() const { return value_.size(); }
 
-    [[nodiscard]] bool empty() const
-    {
-        return value_.empty();
-    }
+    [[nodiscard]] bool empty() const { return value_.empty(); }
 
-    [[nodiscard]] const std::string& stdString() const
-    {
-        return value_;
-    }
+    [[nodiscard]] const std::string& stdString() const { return value_; }
 
-private:
+  private:
     std::string value_;
 };
 

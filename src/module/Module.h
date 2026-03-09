@@ -12,15 +12,9 @@ class QueryBus;
 
 class Module
 {
-public:
-    explicit Module(std::string_view name,
-                    uint16_t rank = 100,
-                    bool critical = false,
-                    bool enabledByDefault = true)
-        : name_(name),
-          rank_(rank),
-          critical_(critical),
-          enabled_(enabledByDefault)
+  public:
+    explicit Module(std::string_view name, uint16_t rank = 100, bool critical = false, bool enabledByDefault = true)
+        : name_(name), rank_(rank), critical_(critical), enabled_(enabledByDefault)
     {
     }
 
@@ -29,30 +23,15 @@ public:
     Module(const Module&) = delete;
     Module& operator=(const Module&) = delete;
 
-    [[nodiscard]] std::string_view name() const
-    {
-        return name_;
-    }
+    [[nodiscard]] std::string_view name() const { return name_; }
 
-    [[nodiscard]] uint16_t rank() const
-    {
-        return rank_;
-    }
+    [[nodiscard]] uint16_t rank() const { return rank_; }
 
-    [[nodiscard]] bool isCritical() const
-    {
-        return critical_;
-    }
+    [[nodiscard]] bool isCritical() const { return critical_; }
 
-    [[nodiscard]] bool isEnabled() const
-    {
-        return enabled_;
-    }
+    [[nodiscard]] bool isEnabled() const { return enabled_; }
 
-    void setEnabled(bool enabled)
-    {
-        enabled_ = enabled;
-    }
+    void setEnabled(bool enabled) { enabled_ = enabled; }
 
     virtual bool configure(Kernel& kernel)
     {
@@ -84,12 +63,9 @@ public:
         return true;
     }
 
-    virtual void loop(Kernel& kernel)
-    {
-        (void)kernel;
-    }
+    virtual void loop(Kernel& kernel) { (void)kernel; }
 
-private:
+  private:
     std::string_view name_;
     uint16_t rank_ = 100;
     bool critical_ = false;

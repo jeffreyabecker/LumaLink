@@ -21,8 +21,7 @@ constexpr std::array<HardwareResourcePool, 8> DefaultResourcePools = {{
 
 } // namespace
 
-HardwareManager::HardwareManager(ConfigurationManager& configManager)
-    : configManager_(configManager)
+HardwareManager::HardwareManager(ConfigurationManager& configManager) : configManager_(configManager)
 {
 }
 
@@ -109,8 +108,7 @@ std::size_t HardwareManager::allocationCountFor(HardwareOwner owner, std::string
     return count;
 }
 
-std::size_t HardwareManager::allocationsFor(HardwareOwner owner,
-                                            std::string_view ownerKey,
+std::size_t HardwareManager::allocationsFor(HardwareOwner owner, std::string_view ownerKey,
                                             std::span<HardwareAllocation> destination) const
 {
     std::size_t writeCount = 0;
@@ -164,10 +162,7 @@ bool HardwareManager::allocate(const HardwareClaimRequest& request)
     return true;
 }
 
-bool HardwareManager::release(HardwareResourceType type,
-                              uint16_t index,
-                              HardwareOwner owner,
-                              std::string_view ownerKey)
+bool HardwareManager::release(HardwareResourceType type, uint16_t index, HardwareOwner owner, std::string_view ownerKey)
 {
     if (!initialized_)
     {
@@ -186,7 +181,8 @@ bool HardwareManager::release(HardwareResourceType type,
         return false;
     }
 
-    for (std::size_t shiftIndex = static_cast<std::size_t>(allocationIndex); shiftIndex + 1 < allocationCount_; ++shiftIndex)
+    for (std::size_t shiftIndex = static_cast<std::size_t>(allocationIndex); shiftIndex + 1 < allocationCount_;
+         ++shiftIndex)
     {
         allocations_[shiftIndex] = allocations_[shiftIndex + 1];
     }
@@ -246,7 +242,8 @@ void HardwareManager::reservePlatformResources()
 #endif
 }
 
-bool HardwareManager::isOwnedBy(const HardwareAllocation& allocation, HardwareOwner owner, std::string_view ownerKey) const
+bool HardwareManager::isOwnedBy(const HardwareAllocation& allocation, HardwareOwner owner,
+                                std::string_view ownerKey) const
 {
     return allocation.owner == owner && std::string_view(allocation.ownerKey.data()) == ownerKey;
 }

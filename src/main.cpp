@@ -24,7 +24,7 @@ uint32_t platformMillis()
 
 class App
 {
-public:
+  public:
     void setup()
     {
         Serial.begin(115200);
@@ -40,7 +40,6 @@ public:
             return;
         }
 
-        
         const DeviceConfig deviceConfig = config_.read<DeviceConfig>("device");
 
         if (!config_.write("device", deviceConfig))
@@ -48,8 +47,7 @@ public:
             logger_.error("Failed to write device module config", std::string("config:device"));
         }
 
-        logger_.info(std::string("Device name: ") + deviceConfig.name.c_str(),
-                     std::string("config:device"));
+        logger_.info(std::string("Device name: ") + deviceConfig.name.c_str(), std::string("config:device"));
     }
 
     void loop()
@@ -71,10 +69,9 @@ public:
             digitalWrite(LED_BUILTIN, on ? HIGH : LOW);
             lastToggleMs = now;
         }
-
     }
 
-private:
+  private:
     ConfigurationManager config_{LittleFS, "/config"};
     HardwareManager hardware_{config_};
     ModuleManager moduleManager_{config_};

@@ -13,11 +13,8 @@ namespace PicoLED
 
 class ModuleManager
 {
-public:
-    explicit ModuleManager(ConfigurationManager& configurationManager)
-        : configurationManager_(configurationManager)
-    {
-    }
+  public:
+    explicit ModuleManager(ConfigurationManager& configurationManager) : configurationManager_(configurationManager) {}
 
     [[nodiscard]] bool registerModule(Module& module)
     {
@@ -42,8 +39,7 @@ public:
             return false;
         }
 
-        std::sort(modules_.begin(),
-                  modules_.end(),
+        std::sort(modules_.begin(), modules_.end(),
                   [](const Module* left, const Module* right)
                   {
                       if (left->rank() == right->rank())
@@ -58,10 +54,7 @@ public:
         return true;
     }
 
-    [[nodiscard]] bool ready() const
-    {
-        return initialized_;
-    }
+    [[nodiscard]] bool ready() const { return initialized_; }
 
     [[nodiscard]] std::span<Module* const> modules() const
     {
@@ -81,7 +74,7 @@ public:
         return nullptr;
     }
 
-private:
+  private:
     ConfigurationManager& configurationManager_;
     bool initialized_ = false;
     std::vector<Module*> modules_;

@@ -9,242 +9,212 @@
 namespace PicoLED
 {
 
-    class Mutex
+class Mutex
+{
+  public:
+    Mutex() : handle_(xSemaphoreCreateMutex()) // Use static allocation to avoid dynamic memory usage in the core
     {
-    public:
-        Mutex()
-            : handle_(xSemaphoreCreateMutex()) // Use static allocation to avoid dynamic memory usage in the core
+    }
+
+    ~Mutex()
+    {
+        if (handle_ != nullptr)
         {
+            vSemaphoreDelete(handle_);
         }
+    }
 
-        ~Mutex()
+    Mutex(const Mutex&) = delete;
+    Mutex& operator=(const Mutex&) = delete;
+
+    Mutex(Mutex&& other) noexcept : handle_(other.handle_) { other.handle_ = nullptr; }
+
+    Mutex& operator=(Mutex&& other) noexcept
+    {
+        if (this == &other)
         {
-            if (handle_ != nullptr)
-            {
-                vSemaphoreDelete(handle_);
-            }
-        }
-
-        Mutex(const Mutex &) = delete;
-        Mutex &operator=(const Mutex &) = delete;
-
-        Mutex(Mutex &&other) noexcept
-            : handle_(other.handle_)
-        {
-            other.handle_ = nullptr;
-        }
-
-        Mutex &operator=(Mutex &&other) noexcept
-        {
-            if (this == &other)
-            {
-                return *this;
-            }
-
-            if (handle_ != nullptr)
-            {
-                vSemaphoreDelete(handle_);
-            }
-
-            handle_ = other.handle_;
-            other.handle_ = nullptr;
             return *this;
         }
 
-        [[nodiscard]] bool lock(TickType_t timeout = portMAX_DELAY)
+        if (handle_ != nullptr)
         {
-            if (handle_ == nullptr)
-            {
-                return false;
-            }
-
-            return xSemaphoreTake(handle_, timeout) == pdTRUE;
+            vSemaphoreDelete(handle_);
         }
 
-        void unlock()
-        {
-            if (handle_ != nullptr)
-            {
-                xSemaphoreGive(handle_);
-            }
-        }
+        handle_ = other.handle_;
+        other.handle_ = nullptr;
+        return *this;
+    }
 
-        [[nodiscard]] SemaphoreHandle_t nativeHandle() const
-        {
-            return handle_;
-        }
-
-        [[nodiscard]] bool valid() const
-        {
-            return handle_ != nullptr;
-        }
-
-    private:
-        SemaphoreHandle_t handle_;
-        StaticSemaphore_t storage_;
-    };
-
-    class MutexGuard
+    [[nodiscard]] bool lock(TickType_t timeout = portMAX_DELAY)
     {
-    public:
-        explicit MutexGuard(Mutex &mutex, TickType_t timeout = portMAX_DELAY)
-            : mutex_(&mutex),
-              locked_(mutex_->lock(timeout))
+        if (handle_ == nullptr)
         {
+            return false;
         }
 
-        explicit MutexGuard(SemaphoreHandle_t mutexHandle, TickType_t timeout = portMAX_DELAY)
-            : mutexHandle_(mutexHandle),
-              locked_(mutexHandle_ != nullptr && xSemaphoreTake(mutexHandle_, timeout) == pdTRUE)
-        {
-        }
+        return xSemaphoreTake(handle_, timeout) == pdTRUE;
+    }
 
-        ~MutexGuard()
-        {
-            if (!locked_)
-            {
-                return;
-            }
-
-            if (mutexHandle_ != nullptr)
-            {
-                xSemaphoreGive(mutexHandle_);
-                return;
-            }
-
-            if (mutex_ != nullptr)
-            {
-                mutex_->unlock();
-            }
-        }
-
-        MutexGuard(const MutexGuard &) = delete;
-        MutexGuard &operator=(const MutexGuard &) = delete;
-
-        [[nodiscard]] bool locked() const
-        {
-            return locked_;
-        }
-
-    private:
-        Mutex *mutex_ = nullptr;
-        SemaphoreHandle_t mutexHandle_ = nullptr;
-        bool locked_ = false;
-    };
-
-    template <typename T>
-    class Queue
+    void unlock()
     {
-    public:
-        explicit Queue(UBaseType_t length)
-            : handle_(xQueueCreate(length, sizeof(T)))
+        if (handle_ != nullptr)
         {
+            xSemaphoreGive(handle_);
+        }
+    }
+
+    [[nodiscard]] SemaphoreHandle_t nativeHandle() const { return handle_; }
+
+    [[nodiscard]] bool valid() const { return handle_ != nullptr; }
+
+  private:
+    SemaphoreHandle_t handle_;
+    StaticSemaphore_t storage_;
+};
+
+class MutexGuard
+{
+  public:
+    explicit MutexGuard(Mutex& mutex, TickType_t timeout = portMAX_DELAY)
+        : mutex_(&mutex), locked_(mutex_->lock(timeout))
+    {
+    }
+
+    explicit MutexGuard(SemaphoreHandle_t mutexHandle, TickType_t timeout = portMAX_DELAY)
+        : mutexHandle_(mutexHandle), locked_(mutexHandle_ != nullptr && xSemaphoreTake(mutexHandle_, timeout) == pdTRUE)
+    {
+    }
+
+    ~MutexGuard()
+    {
+        if (!locked_)
+        {
+            return;
         }
 
-        ~Queue()
+        if (mutexHandle_ != nullptr)
         {
-            if (handle_ != nullptr)
-            {
-                vQueueDelete(handle_);
-            }
+            xSemaphoreGive(mutexHandle_);
+            return;
         }
 
-        Queue(const Queue &) = delete;
-        Queue &operator=(const Queue &) = delete;
-
-        Queue(Queue &&other) noexcept
-            : handle_(other.handle_)
+        if (mutex_ != nullptr)
         {
-            other.handle_ = nullptr;
+            mutex_->unlock();
         }
+    }
 
-        Queue &operator=(Queue &&other) noexcept
+    MutexGuard(const MutexGuard&) = delete;
+    MutexGuard& operator=(const MutexGuard&) = delete;
+
+    [[nodiscard]] bool locked() const { return locked_; }
+
+  private:
+    Mutex* mutex_ = nullptr;
+    SemaphoreHandle_t mutexHandle_ = nullptr;
+    bool locked_ = false;
+};
+
+template <typename T> class Queue
+{
+  public:
+    explicit Queue(UBaseType_t length) : handle_(xQueueCreate(length, sizeof(T))) {}
+
+    ~Queue()
+    {
+        if (handle_ != nullptr)
         {
-            if (this == &other)
-            {
-                return *this;
-            }
+            vQueueDelete(handle_);
+        }
+    }
 
-            if (handle_ != nullptr)
-            {
-                vQueueDelete(handle_);
-            }
+    Queue(const Queue&) = delete;
+    Queue& operator=(const Queue&) = delete;
 
-            handle_ = other.handle_;
-            other.handle_ = nullptr;
+    Queue(Queue&& other) noexcept : handle_(other.handle_) { other.handle_ = nullptr; }
+
+    Queue& operator=(Queue&& other) noexcept
+    {
+        if (this == &other)
+        {
             return *this;
         }
 
-        [[nodiscard]] bool send(const T &item, TickType_t timeout = 0)
+        if (handle_ != nullptr)
         {
-            if (handle_ == nullptr)
-            {
-                return false;
-            }
-
-            return xQueueSend(handle_, &item, timeout) == pdTRUE;
+            vQueueDelete(handle_);
         }
 
-        [[nodiscard]] bool sendFromIsr(const T &item, BaseType_t *higherPriorityTaskWoken)
-        {
-            if (handle_ == nullptr)
-            {
-                return false;
-            }
+        handle_ = other.handle_;
+        other.handle_ = nullptr;
+        return *this;
+    }
 
-            return xQueueSendFromISR(handle_, &item, higherPriorityTaskWoken) == pdTRUE;
+    [[nodiscard]] bool send(const T& item, TickType_t timeout = 0)
+    {
+        if (handle_ == nullptr)
+        {
+            return false;
         }
 
-        [[nodiscard]] bool receive(T &outItem, TickType_t timeout = portMAX_DELAY)
-        {
-            if (handle_ == nullptr)
-            {
-                return false;
-            }
+        return xQueueSend(handle_, &item, timeout) == pdTRUE;
+    }
 
-            return xQueueReceive(handle_, &outItem, timeout) == pdTRUE;
+    [[nodiscard]] bool sendFromIsr(const T& item, BaseType_t* higherPriorityTaskWoken)
+    {
+        if (handle_ == nullptr)
+        {
+            return false;
         }
 
-        [[nodiscard]] bool peek(T &outItem, TickType_t timeout = 0) const
-        {
-            if (handle_ == nullptr)
-            {
-                return false;
-            }
+        return xQueueSendFromISR(handle_, &item, higherPriorityTaskWoken) == pdTRUE;
+    }
 
-            return xQueuePeek(handle_, &outItem, timeout) == pdTRUE;
+    [[nodiscard]] bool receive(T& outItem, TickType_t timeout = portMAX_DELAY)
+    {
+        if (handle_ == nullptr)
+        {
+            return false;
         }
 
-        [[nodiscard]] UBaseType_t count() const
-        {
-            if (handle_ == nullptr)
-            {
-                return 0;
-            }
+        return xQueueReceive(handle_, &outItem, timeout) == pdTRUE;
+    }
 
-            return uxQueueMessagesWaiting(handle_);
+    [[nodiscard]] bool peek(T& outItem, TickType_t timeout = 0) const
+    {
+        if (handle_ == nullptr)
+        {
+            return false;
         }
 
-        void reset()
+        return xQueuePeek(handle_, &outItem, timeout) == pdTRUE;
+    }
+
+    [[nodiscard]] UBaseType_t count() const
+    {
+        if (handle_ == nullptr)
         {
-            if (handle_ != nullptr)
-            {
-                xQueueReset(handle_);
-            }
+            return 0;
         }
 
-        [[nodiscard]] QueueHandle_t nativeHandle() const
-        {
-            return handle_;
-        }
+        return uxQueueMessagesWaiting(handle_);
+    }
 
-        [[nodiscard]] bool valid() const
+    void reset()
+    {
+        if (handle_ != nullptr)
         {
-            return handle_ != nullptr;
+            xQueueReset(handle_);
         }
+    }
 
-    private:
-        QueueHandle_t handle_;
-    };
+    [[nodiscard]] QueueHandle_t nativeHandle() const { return handle_; }
+
+    [[nodiscard]] bool valid() const { return handle_ != nullptr; }
+
+  private:
+    QueueHandle_t handle_;
+};
 
 } // namespace PicoLED

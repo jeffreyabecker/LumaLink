@@ -6,8 +6,7 @@ namespace PicoLED
 {
 
 ConfigurationManager::ConfigurationManager(FS& filesystem, const char* configPath)
-    : filesystem_(filesystem),
-      configPath_(configPath)
+    : filesystem_(filesystem), configPath_(configPath)
 {
 }
 
@@ -37,7 +36,7 @@ bool ConfigurationManager::ready() const
 {
     return initialized_;
 }
-//TODO: guard fs operations  
+//TODO: guard fs operations
 JsonObject ConfigurationManager::read(const char* moduleName)
 {
     doc_.clear();

@@ -37,11 +37,9 @@ struct StartupIssue
 
 class Kernel
 {
-public:
-    Kernel(ConfigurationManager& configurationManager,
-           HardwareManager& hardwareManager,
-            ModuleManager& moduleManager,
-            Logger& logger);
+  public:
+    Kernel(ConfigurationManager& configurationManager, HardwareManager& hardwareManager, ModuleManager& moduleManager,
+           Logger& logger);
 
     bool configure();
     bool setup();
@@ -61,13 +59,11 @@ public:
     [[nodiscard]] ModuleManager& modules();
     [[nodiscard]] const ModuleManager& modules() const;
 
-private:
+  private:
     static constexpr std::size_t MaxStartupIssues = 8;
 
     [[nodiscard]] bool handleInvalidTransition(KernelPhase expectedPhase, std::string_view attemptedAction);
-    [[nodiscard]] bool handleModuleFailure(const class Module& module,
-                                          std::string_view code,
-                                          std::string_view message);
+    [[nodiscard]] bool handleModuleFailure(const class Module& module, std::string_view code, std::string_view message);
     [[nodiscard]] bool transitionTo(KernelPhase nextPhase);
     void addIssue(std::string_view subsystem, std::string_view code, std::string_view message, bool isCritical);
 

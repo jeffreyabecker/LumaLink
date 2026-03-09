@@ -92,8 +92,10 @@ void test_hardware_manager_releases_by_owner()
         .purpose = "ws2812-transport",
     }));
 
-    TEST_ASSERT_FALSE(hardwareManager.release(HardwareResourceType::GpioPin, 3, HardwareOwner::ModuleInstance, "other"));
-    TEST_ASSERT_TRUE(hardwareManager.release(HardwareResourceType::GpioPin, 3, HardwareOwner::ModuleInstance, "buttons"));
+    TEST_ASSERT_FALSE(
+        hardwareManager.release(HardwareResourceType::GpioPin, 3, HardwareOwner::ModuleInstance, "other"));
+    TEST_ASSERT_TRUE(
+        hardwareManager.release(HardwareResourceType::GpioPin, 3, HardwareOwner::ModuleInstance, "buttons"));
     TEST_ASSERT_FALSE(hardwareManager.isAllocated(HardwareResourceType::GpioPin, 3));
     TEST_ASSERT_TRUE(hardwareManager.isAllocated(HardwareResourceType::PioStateMachine, 1));
 
@@ -135,9 +137,8 @@ void test_hardware_manager_can_query_allocations_for_specific_owner()
     }));
 
     std::array<PicoLED::HardwareAllocation, 4> ownerAllocations{};
-    const std::size_t copiedCount = hardwareManager.allocationsFor(HardwareOwner::ModuleInstance,
-                                                                   "buttons",
-                                                                   std::span<PicoLED::HardwareAllocation>(ownerAllocations));
+    const std::size_t copiedCount = hardwareManager.allocationsFor(
+        HardwareOwner::ModuleInstance, "buttons", std::span<PicoLED::HardwareAllocation>(ownerAllocations));
 
     TEST_ASSERT_EQUAL_UINT32(2, hardwareManager.allocationCountFor(HardwareOwner::ModuleInstance, "buttons"));
     TEST_ASSERT_EQUAL_UINT32(2, copiedCount);

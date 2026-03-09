@@ -30,7 +30,7 @@ struct DeviceConfig
         return json;
     }
 
-private:
+  private:
     mutable JsonDocument jsonDocument_;
 };
 

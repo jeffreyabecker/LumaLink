@@ -27,13 +27,9 @@ constexpr std::string_view ModuleBeginFailed = "MODULE_BEGIN_FAILED";
 
 } // namespace
 
-Kernel::Kernel(ConfigurationManager& configurationManager,
-               HardwareManager& hardwareManager,
-               ModuleManager& moduleManager,
-               Logger& logger)
-    : configurationManager_(configurationManager),
-      hardwareManager_(hardwareManager),
-      moduleManager_(moduleManager),
+Kernel::Kernel(ConfigurationManager& configurationManager, HardwareManager& hardwareManager,
+               ModuleManager& moduleManager, Logger& logger)
+    : configurationManager_(configurationManager), hardwareManager_(hardwareManager), moduleManager_(moduleManager),
       logger_(logger)
 {
 }
@@ -112,7 +108,8 @@ bool Kernel::setup()
             continue;
         }
 
-        if (!module->configure(*this) && !handleModuleFailure(*module, ModuleConfigureFailed, "Module configure failed"))
+        if (!module->configure(*this) &&
+            !handleModuleFailure(*module, ModuleConfigureFailed, "Module configure failed"))
         {
             return false;
         }
@@ -133,9 +130,7 @@ bool Kernel::setup()
         }
 
         if (!module->registerCommandHandlers(commandBus_) &&
-            !handleModuleFailure(*module,
-                                 ModuleCommandRegistrationFailed,
-                                 "Module command registration failed"))
+            !handleModuleFailure(*module, ModuleCommandRegistrationFailed, "Module command registration failed"))
         {
             return false;
         }
@@ -146,9 +141,7 @@ bool Kernel::setup()
         }
 
         if (!module->registerQueryHandlers(queryBus_) &&
-            !handleModuleFailure(*module,
-                                 ModuleQueryRegistrationFailed,
-                                 "Module query registration failed"))
+            !handleModuleFailure(*module, ModuleQueryRegistrationFailed, "Module query registration failed"))
         {
             return false;
         }
@@ -294,10 +287,7 @@ bool Kernel::handleInvalidTransition(KernelPhase expectedPhase, std::string_view
 
     (void)expectedPhase;
     (void)attemptedAction;
-    addIssue(KernelSubsystem,
-             KernelInvalidPhaseTransition,
-             "Lifecycle call attempted in the wrong kernel phase",
-             true);
+    addIssue(KernelSubsystem, KernelInvalidPhaseTransition, "Lifecycle call attempted in the wrong kernel phase", true);
     (void)transitionTo(KernelPhase::Faulted);
     return false;
 }

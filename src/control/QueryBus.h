@@ -16,8 +16,7 @@ namespace PicoLED
 
 using QueryContext = CommandContext;
 
-template <typename TResponse>
-struct QueryResult
+template <typename TResponse> struct QueryResult
 {
     bool ok = false;
     std::string code;
@@ -25,9 +24,7 @@ struct QueryResult
     uint32_t correlationId = 0;
     std::optional<TResponse> response;
 
-    static QueryResult success(TResponse response,
-                               uint32_t correlationId,
-                               std::string message = "Query executed")
+    static QueryResult success(TResponse response, uint32_t correlationId, std::string message = "Query executed")
     {
         return QueryResult{
             .ok = true,
@@ -38,9 +35,7 @@ struct QueryResult
         };
     }
 
-    static QueryResult failure(uint32_t correlationId,
-                               std::string code,
-                               std::string message)
+    static QueryResult failure(uint32_t correlationId, std::string code, std::string message)
     {
         return QueryResult{
             .ok = false,
@@ -54,40 +49,36 @@ struct QueryResult
 
 class IQueryHandlerBase
 {
-public:
+  public:
     virtual ~IQueryHandlerBase() = default;
 };
 
-template <IsJsonSerializable TQuery, typename TResponse>
-class IQueryHandler : public IQueryHandlerBase
+template <IsJsonSerializable TQuery, typename TResponse> class IQueryHandler : public IQueryHandlerBase
 {
-public:
+  public:
     virtual QueryResult<TResponse> execute(const TQuery& query, const QueryContext& context) = 0;
 };
 
 template <IsJsonSerializable TQuery, typename TResponse>
 class SimpleQueryHandler : public IQueryHandler<TQuery, std::reference_wrapper<const TResponse>>
 {
-public:
-    explicit SimpleQueryHandler(const TResponse& value)
-        : value_(value)
-    {
-    }
+  public:
+    explicit SimpleQueryHandler(const TResponse& value) : value_(value) {}
 
-    QueryResult<std::reference_wrapper<const TResponse>> execute(const TQuery& query, const QueryContext& context) override
+    QueryResult<std::reference_wrapper<const TResponse>> execute(const TQuery& query,
+                                                                 const QueryContext& context) override
     {
         (void)query;
-        return QueryResult<std::reference_wrapper<const TResponse>>::success(std::cref(value_),
-                                                                             context.correlationId);
+        return QueryResult<std::reference_wrapper<const TResponse>>::success(std::cref(value_), context.correlationId);
     }
 
-private:
+  private:
     const TResponse& value_;
 };
 
 class QueryBus
 {
-public:
+  public:
     template <IsJsonSerializable TQuery, typename TResponse>
     [[nodiscard]] bool registerHandler(std::string_view owner, IQueryHandler<TQuery, TResponse>& handler)
     {
@@ -105,8 +96,7 @@ public:
         return true;
     }
 
-    template <IsJsonSerializable TQuery, typename TResponse>
-    [[nodiscard]] bool hasHandler() const
+    template <IsJsonSerializable TQuery, typename TResponse> [[nodiscard]] bool hasHandler() const
     {
         return findRegistration(queryTypeKey<TQuery, TResponse>()) != nullptr;
     }
@@ -117,9 +107,8 @@ public:
         const QueryRegistration* registration = findRegistration(queryTypeKey<TQuery, TResponse>());
         if (registration == nullptr)
         {
-            return QueryResult<TResponse>::failure(context.correlationId,
-                                                  "QRY_NOT_SUPPORTED",
-                                                  "No handler registered for query");
+            return QueryResult<TResponse>::failure(context.correlationId, "QRY_NOT_SUPPORTED",
+                                                   "No handler registered for query");
         }
 
         auto* handler = static_cast<IQueryHandler<TQuery, TResponse>*>(registration->handler);
@@ -141,23 +130,16 @@ public:
 
     void unregisterOwner(std::string_view owner)
     {
-        handlers_.erase(std::remove_if(handlers_.begin(),
-                                       handlers_.end(),
+        handlers_.erase(std::remove_if(handlers_.begin(), handlers_.end(),
                                        [owner](const QueryRegistration& registration)
-                                       {
-                                           return registration.owner == owner;
-                                       }),
+                                       { return registration.owner == owner; }),
                         handlers_.end());
     }
 
-    [[nodiscard]] std::size_t handlerCount() const
-    {
-        return handlers_.size();
-    }
+    [[nodiscard]] std::size_t handlerCount() const { return handlers_.size(); }
 
-private:
-    template <IsJsonSerializable TQuery, typename TResponse>
-    static const void* queryTypeKey()
+  private:
+    template <IsJsonSerializable TQuery, typename TResponse> static const void* queryTypeKey()
     {
         static constexpr int TypeToken = 0;
         return &TypeToken;

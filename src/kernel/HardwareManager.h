@@ -125,7 +125,7 @@ static constexpr uint16_t PwmSliceCount = PICOLED_PWM_SLICE_COUNT;
 
 class HardwareManager
 {
-public:
+  public:
     explicit HardwareManager(ConfigurationManager& configManager);
     bool begin();
     [[nodiscard]] bool ready() const;
@@ -136,20 +136,21 @@ public:
     [[nodiscard]] uint16_t allocatedCount(HardwareResourceType type) const;
     [[nodiscard]] uint16_t availableCount(HardwareResourceType type) const;
     [[nodiscard]] std::size_t allocationCountFor(HardwareOwner owner, std::string_view ownerKey) const;
-    [[nodiscard]] std::size_t allocationsFor(HardwareOwner owner,
-                                             std::string_view ownerKey,
+    [[nodiscard]] std::size_t allocationsFor(HardwareOwner owner, std::string_view ownerKey,
                                              std::span<HardwareAllocation> destination) const;
     [[nodiscard]] bool isAllocated(HardwareResourceType type, uint16_t index) const;
     [[nodiscard]] bool allocate(const HardwareClaimRequest& request);
-    [[nodiscard]] bool release(HardwareResourceType type, uint16_t index, HardwareOwner owner, std::string_view ownerKey);
+    [[nodiscard]] bool release(HardwareResourceType type, uint16_t index, HardwareOwner owner,
+                               std::string_view ownerKey);
     void releaseAll(HardwareOwner owner, std::string_view ownerKey);
 
-private:
+  private:
     static constexpr std::size_t MaxResourcePools = 8;
     static constexpr std::size_t MaxAllocations = 64;
 
     void reservePlatformResources();
-    [[nodiscard]] bool isOwnedBy(const HardwareAllocation& allocation, HardwareOwner owner, std::string_view ownerKey) const;
+    [[nodiscard]] bool isOwnedBy(const HardwareAllocation& allocation, HardwareOwner owner,
+                                 std::string_view ownerKey) const;
     [[nodiscard]] bool supports(HardwareResourceType type, uint16_t index) const;
     [[nodiscard]] int findAllocation(HardwareResourceType type, uint16_t index) const;
     static void copyLabel(std::array<char, 32>& destination, std::string_view source);

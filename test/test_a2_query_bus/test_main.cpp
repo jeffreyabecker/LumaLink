@@ -40,7 +40,7 @@ struct GetBrightnessQuery
         return jsonDocument_.to<JsonObject>();
     }
 
-private:
+  private:
     mutable JsonDocument jsonDocument_;
 };
 
@@ -64,7 +64,7 @@ struct GetPowerQuery
         return jsonDocument_.to<JsonObject>();
     }
 
-private:
+  private:
     mutable JsonDocument jsonDocument_;
 };
 
@@ -81,14 +81,13 @@ uint32_t testNow()
 
 class BrightnessQueryHandler : public IQueryHandler<GetBrightnessQuery, BrightnessReadModel>
 {
-public:
+  public:
     QueryResult<BrightnessReadModel> execute(const GetBrightnessQuery&, const QueryContext& context) override
     {
         executions += 1;
         lastCorrelationId = context.correlationId;
         return QueryResult<BrightnessReadModel>::success(BrightnessReadModel{.brightness = 128, .stateVersion = 12},
-                                                         context.correlationId,
-                                                         "Brightness snapshot");
+                                                         context.correlationId, "Brightness snapshot");
     }
 
     int executions = 0;
@@ -97,7 +96,7 @@ public:
 
 class DuplicateBrightnessQueryHandler : public IQueryHandler<GetBrightnessQuery, BrightnessReadModel>
 {
-public:
+  public:
     QueryResult<BrightnessReadModel> execute(const GetBrightnessQuery&, const QueryContext& context) override
     {
         return QueryResult<BrightnessReadModel>::success(BrightnessReadModel{}, context.correlationId);
@@ -106,13 +105,12 @@ public:
 
 class ModulePowerQueryHandler : public IQueryHandler<GetPowerQuery, PowerReadModel>
 {
-public:
+  public:
     QueryResult<PowerReadModel> execute(const GetPowerQuery&, const QueryContext& context) override
     {
         executions += 1;
         return QueryResult<PowerReadModel>::success(PowerReadModel{.enabled = true, .stateVersion = 21},
-                                                    context.correlationId,
-                                                    "Power snapshot");
+                                                    context.correlationId, "Power snapshot");
     }
 
     int executions = 0;
@@ -120,11 +118,8 @@ public:
 
 class QueryModule : public Module
 {
-public:
-    explicit QueryModule(std::string_view name)
-        : Module(name)
-    {
-    }
+  public:
+    explicit QueryModule(std::string_view name) : Module(name) {}
 
     bool registerQueryHandlers(PicoLED::QueryBus& queries) override
     {
@@ -138,11 +133,8 @@ public:
 
 class DuplicateQueryRegistrationModule : public Module
 {
-public:
-    explicit DuplicateQueryRegistrationModule(std::string_view name, bool critical)
-        : Module(name, 100, critical)
-    {
-    }
+  public:
+    explicit DuplicateQueryRegistrationModule(std::string_view name, bool critical) : Module(name, 100, critical) {}
 
     bool registerQueryHandlers(PicoLED::QueryBus& queries) override
     {
@@ -176,7 +168,8 @@ void test_query_bus_registers_and_executes_typed_handler()
         .actor = "serial:test",
     };
     const bool registered = bus.registerHandler<GetBrightnessQuery, BrightnessReadModel>("brightness", handler);
-    const bool duplicateRegistered = bus.registerHandler<GetBrightnessQuery, BrightnessReadModel>("brightness-duplicate", duplicateHandler);
+    const bool duplicateRegistered =
+        bus.registerHandler<GetBrightnessQuery, BrightnessReadModel>("brightness-duplicate", duplicateHandler);
     const bool hasHandler = bus.hasHandler<GetBrightnessQuery, BrightnessReadModel>();
 
     TEST_ASSERT_TRUE(registered);
@@ -184,7 +177,8 @@ void test_query_bus_registers_and_executes_typed_handler()
     TEST_ASSERT_TRUE(hasHandler);
     TEST_ASSERT_EQUAL_UINT32(1, bus.handlerCount());
 
-    const QueryResult<BrightnessReadModel> result = bus.execute<GetBrightnessQuery, BrightnessReadModel>(GetBrightnessQuery{}, context);
+    const QueryResult<BrightnessReadModel> result =
+        bus.execute<GetBrightnessQuery, BrightnessReadModel>(GetBrightnessQuery{}, context);
 
     TEST_ASSERT_TRUE(result.ok);
     TEST_ASSERT_EQUAL_STRING("QRY_OK", result.code.c_str());
@@ -207,7 +201,8 @@ void test_query_bus_returns_stable_code_for_unknown_query()
         .actor = "http:test",
     };
 
-    const QueryResult<BrightnessReadModel> result = bus.execute<GetBrightnessQuery, BrightnessReadModel>(GetBrightnessQuery{}, context);
+    const QueryResult<BrightnessReadModel> result =
+        bus.execute<GetBrightnessQuery, BrightnessReadModel>(GetBrightnessQuery{}, context);
 
     TEST_ASSERT_FALSE(result.ok);
     TEST_ASSERT_EQUAL_STRING("QRY_NOT_SUPPORTED", result.code.c_str());
@@ -231,11 +226,13 @@ void test_simple_query_handler_returns_referenced_value()
         .actor = "module:test",
     };
 
-    const bool registered = bus.registerHandler<GetBrightnessQuery, std::reference_wrapper<const BrightnessReadModel>>("simple.query", handler);
+    const bool registered = bus.registerHandler<GetBrightnessQuery, std::reference_wrapper<const BrightnessReadModel>>(
+        "simple.query", handler);
     TEST_ASSERT_TRUE(registered);
 
     const QueryResult<std::reference_wrapper<const BrightnessReadModel>> result =
-        bus.execute<GetBrightnessQuery, std::reference_wrapper<const BrightnessReadModel>>(GetBrightnessQuery{}, context);
+        bus.execute<GetBrightnessQuery, std::reference_wrapper<const BrightnessReadModel>>(GetBrightnessQuery{},
+                                                                                           context);
 
     TEST_ASSERT_TRUE(result.ok);
     TEST_ASSERT_EQUAL_STRING("QRY_OK", result.code.c_str());
@@ -272,7 +269,8 @@ void test_kernel_registers_module_query_handlers_during_setup()
     TEST_ASSERT_TRUE(hasQueryHandler);
     TEST_ASSERT_EQUAL_INT(1, queryModule.registrationCalls);
 
-    const QueryResult<PowerReadModel> result = kernel.queries().execute<GetPowerQuery, PowerReadModel>(GetPowerQuery{}, context);
+    const QueryResult<PowerReadModel> result =
+        kernel.queries().execute<GetPowerQuery, PowerReadModel>(GetPowerQuery{}, context);
 
     TEST_ASSERT_TRUE(result.ok);
     TEST_ASSERT_EQUAL_UINT32(101, result.correlationId);

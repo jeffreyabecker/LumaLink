@@ -9,10 +9,7 @@ namespace PicoLED
 namespace
 {
 
-LogEvent makeEvent(LogLevel level,
-                   std::string message,
-                   std::optional<std::string> scope,
-                   uint32_t correlationId)
+LogEvent makeEvent(LogLevel level, std::string message, std::optional<std::string> scope, uint32_t correlationId)
 {
     return LogEvent{
         .correlationId = correlationId,
@@ -52,8 +49,7 @@ void nilLogSink(const LogEvent& event)
 }
 
 Logger::Logger(TimestampProvider timestampProvider, std::size_t capacity)
-    : timestampProvider_(timestampProvider),
-      capacity_(std::clamp<std::size_t>(capacity, 1, LogRingMaxCapacity))
+    : timestampProvider_(timestampProvider), capacity_(std::clamp<std::size_t>(capacity, 1, LogRingMaxCapacity))
 {
 }
 
