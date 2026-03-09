@@ -74,20 +74,24 @@ public:
 Recommended runtime model expansion:
 
 ```cpp
-enum class OutputClass : uint8_t
+enum class OutputKind : uint8_t
 {
     Strip,
     Light,
+    AggregateStrip,
 };
 
 struct OutputDescriptor
 {
     std::string key;
-    OutputClass cls;
+    OutputKind kind;
     bool enabled = true;
     uint32_t length = 0;                   // addressable only
     std::string protocol;
     std::string transport;
+    std::optional<std::string> lightType;  // light only
+    std::vector<std::string> members;      // aggregateStrip only
+    std::optional<std::string> topology;   // aggregateStrip only
     std::optional<std::string> builderProviderId;  // explicit module provider selection when required
     std::optional<std::string> shader;
 };
@@ -185,7 +189,10 @@ Iterator/view decision:
 
 - Every output must have a unique `key`.
 - `Strip` outputs require `length > 0` and valid protocol/transport pair.
-- `Light` outputs map to `LightBus` and expose a single-pixel view (`pixels().size() == 1`) plus optional `pixel()` convenience APIs.
+- `Light` outputs represent a single logical endpoint and must not gain strip semantics merely because their implementation uses `LightBus` or a one-pixel `IPixelBus`.
+- Direct `Light` control is exposed through light-channel APIs, not through segment pixel mapping.
+- `AggregateStrip` outputs require at least one referenced member and expose strip semantics only at the aggregate surface.
+- Multiple `Light` members may participate in an explicit aggregate strip descriptor, but each member remains logically a `Light`.
 - Protocol/transport resolution order:
     - explicit `builderProviderId` (if provided),
     - built-in providers,
@@ -309,7 +316,7 @@ Rationale:
 - `IPixelBus` now exposes the full runtime seam needed by A3 (`begin`, `show`, `isReadyToUpdate`, `pixels`).
 - `PixelView` moved into LumaWave and already supports chunked iteration and segmentation (`slice`), reducing adapter code.
 - Aggregate composition exists natively (`AggregateBus`, `CompositeBus`), so orchestration can remain LumaWave-native.
-- `LightBus` is now first-class and compatible with the same seam while still preserving a dedicated-light descriptor path.
+- `LightBus` and one-pixel `IPixelBus` implementations can back `Light` outputs while still preserving a dedicated logical-light descriptor path.
 
 Allowed PicoLED wrappers:
 
@@ -321,6 +328,7 @@ Builder-provider decision:
 - Preserve one runtime seam (`IPixelBus`) while allowing many construction strategies via pluggable providers.
 - Built-in providers cover stock LumaWave strips/lights/aggregates.
 - Module providers extend protocol/transport support without changing A3 runtime orchestration logic.
+- Logical output class (`Strip` vs `Light`) remains a PicoLED semantic decision independent of the specific LumaWave primitive used underneath.
 
 ## Performance and Safety Constraints
 

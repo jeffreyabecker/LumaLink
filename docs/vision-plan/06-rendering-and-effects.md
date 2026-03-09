@@ -13,7 +13,7 @@ Compatibility note: API examples that use `std::span` assume the project C++23 c
 - **Palettes are variable-size.** The `Palette` class stores an arbitrary number of gradient stops, not a fixed 16-entry array.
 - **Effect/palette contract is explicit.** Segments own the active palette selection; effects declare how they consume palettes (required, optional, or ignored) and must not rely on hidden global palette state.
 - **Safe defaults per segment.** Every segment always has a palette and an effect instance: default palette is a single-color palette, and default effect is `SolidEffect`.
-- **Output classes are explicit.** Addressable strips (pixel surfaces) and non-addressable lights (single logical channels) are different runtime/UI models. Non-addressable outputs must never be represented as 1-pixel strips.
+- **Output classes are explicit.** Addressable strips (pixel surfaces) and lights (single logical channels/endpoints) are different runtime/UI models. Single-point outputs must never be represented as 1-pixel strips just because the underlying transport can expose one pixel.
 
 ---
 
@@ -138,7 +138,7 @@ Per frame:
 
 Power limiting, gamma, and similar pixel-domain transforms should be attached as shader stages in the LumaWave composition path.
 
-Non-addressable lights are not part of segment pixel mapping. They use a dedicated light-channel path (for example: on/off, scalar dimmer, CCT, fixed RGBW tuple) with output-class-specific controls.
+Lights are not part of segment pixel mapping unless an explicit aggregate strip surface composes them. Direct light control uses a dedicated light-channel path (for example: on/off, scalar dimmer, CCT, fixed RGBW tuple) with output-class-specific controls.
 
 ---
 
@@ -146,7 +146,7 @@ Non-addressable lights are not part of segment pixel mapping. They use a dedicat
 
 A `Segment` is a **pixel surface** mapped onto the global LED index space. Segments are owned by the render domain (`RenderPipeline` + segment store) and may span one strip output or multiple strip outputs, as long as the absolute pixel range `[start, stop)` is valid.
 
-Important: this segment model is for addressable outputs only. Non-addressable lights are modeled separately and do not participate in virtual pixel geometry (`grouping`, `spacing`, `mirror`, etc.).
+Important: this segment model is for strips and explicit strip aggregates only. Single-point lights are modeled separately and do not participate in virtual pixel geometry (`grouping`, `spacing`, `mirror`, etc.) unless first composed into an aggregate strip surface.
 
 Each segment always owns:
 - a palette value used for color sampling,

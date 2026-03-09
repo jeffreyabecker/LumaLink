@@ -250,6 +250,17 @@ public:
 - A3→A2: Output descriptors read from config query model; reconfigure via command path.
 - A3→A8: Expose per-output readiness, dropped frame counters, update latency.
 
+Classification rule:
+
+- Single-point endpoints are `Light` outputs, not `Strip` outputs.
+- This remains true even when a light is implemented with `LightBus` or a one-pixel `IPixelBus<Color>`.
+- Multiple lights may be composed into an explicit aggregate strip surface for A4 rendering, but member lights remain logically distinct from strips.
+
+Concrete config rule:
+
+- Hardware config uses `outputs[]` with explicit `kind: "strip" | "light" | "aggregateStrip"` entries.
+- Typed config DTOs should mirror that split directly (`HardwareConfig`, `StripOutputConfig`, `LightOutputConfig`, `AggregateStripOutputConfig`).
+
 ### Backlog Slices
 
 - `A3.1` Output descriptor parser + validation.

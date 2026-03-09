@@ -24,6 +24,7 @@ Configuration is stored as one file per module under `/config`:
 | Module | Path | Example Fields |
 |--------|------|----------------|
 | Device | `/config/device.json` | `name`, `version` |
+| Hardware | `/config/hardware.json` | `outputs[]` with `kind: "strip" | "light" | "aggregateStrip"` |
 | WiFi | `/config/wifi.json` | `ssid`, `hostname`, `channel`, `hidden` |
 | MQTT | `/config/mqtt.json` | `enabled`, `broker`, `port`, `topic` |
 | Buttons | `/config/buttons.json` | `enabled`, `pin`, `long_press_ms` |
@@ -142,6 +143,7 @@ Typed config preference:
 - When a config slice has a stable, named shape, model it as a dedicated class or struct that implements `IsJsonSerializable`.
 - Prefer `ConfigurationManager::read<T>(...)` and `write<T>(...)` for those typed configs instead of open-coded `JsonObject` field access.
 - Reserve direct `JsonObject` reads and writes for genuinely dynamic or schema-less payloads.
+- Hardware/output config falls into the typed category: prefer `HardwareConfig`, `StripOutputConfig`, `LightOutputConfig`, and `AggregateStripOutputConfig` over ad-hoc field access.
 
 ---
 

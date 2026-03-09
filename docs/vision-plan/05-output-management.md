@@ -5,7 +5,7 @@ This document defines PicoLED's output-management architecture for the LumaWave 
 Scope:
 
 - Addressable strip outputs built on `lw::IPixelBus<Color>`.
-- Clear separation between addressable strip outputs and non-addressable light outputs.
+- Clear separation between addressable strip outputs and light outputs.
 - Output configuration loading, validation, allocation, lifecycle, and runtime telemetry.
 - Integration points with rendering (`RenderPipeline`) and hardware ownership (`HardwareManager`).
 
@@ -50,8 +50,8 @@ public:
 		virtual std::string_view key() const = 0;
 		virtual bool isAddressable() const = 0;
 
-		/// Addressable outputs return writable pixels.
-		/// Non-addressable outputs return an empty span.
+		/// Strip outputs return writable pixels.
+		/// Light outputs return an empty span.
 		virtual span<Color> pixels() = 0;
 		virtual span<const Color> pixels() const = 0;
 
@@ -87,14 +87,21 @@ struct OutputRuntime
 Output classes must remain explicit:
 
 - **AddressableStrip**: pixel-addressable surface, segment/effect/palette capable.
-- **NonAddressableLight**: single logical light endpoint (on/off, brightness, CCT, RGBW value), no pixel index space.
+- **Light**: single logical light endpoint (on/off, brightness, CCT, RGBW value), no segment index space.
+
+Classification rule:
+
+- A single-point endpoint is a `Light`, not a `Strip`.
+- This is a logical/UI/control distinction, not an implementation detail.
+- A `Light` may be backed by scalar channels, `LightBus`, or even a one-pixel `IPixelBus<Color>` implementation.
+- PicoLED must not promote a `Light` to `Strip` semantics merely because the underlying transport happens to expose one pixel.
 
 Wrapper mapping:
 
 - `AddressableStripOutputSurface` adapts `lw::IPixelBus<Color>` and forwards `pixels()` to LumaWave's pixel span.
-- `NonAddressableLightOutputSurface` adapts scalar/channel endpoints and intentionally returns an empty pixel span.
+- `LightOutputSurface` adapts a single logical light endpoint and intentionally does not expose strip semantics, even when backed by a single-pixel transport.
 
-Do not coerce `NonAddressableLight` into a `length=1` addressable strip. That shortcut caused UI/API ambiguity in WLED-derived models and should be treated as a design anti-pattern.
+Do not coerce `Light` into a `length=1` addressable strip. That shortcut caused UI/API ambiguity in WLED-derived models and should be treated as a design anti-pattern.
 
 ### 2. LumaWave owns encoding + transport
 
@@ -124,6 +131,7 @@ Top-level shape:
 {
 	"outputs": [
 		{
+			"kind": "strip",
 			"key": "main",
 			"type": "Ws2812x",
 			"length": 300,
@@ -138,17 +146,32 @@ Top-level shape:
 
 Key fields:
 
+- `kind`: explicit logical output class: `strip`, `light`, or `aggregateStrip`.
 - `key`: unique output identifier.
-- `type`: logical protocol family (`Ws2812x`, `Tm1814`, `DotStar`, `Ws2801`, etc.).
-- `length`: logical pixel length.
-- `pin` or `pins`: one-wire uses `pin`; two-wire uses `pins: [data, clock]`.
-- `colorOrder`: validated per output type.
-- `frequencyKHz`: transport/protocol timing selection.
+- `type`: strip protocol family (`Ws2812x`, `Tm1814`, `DotStar`, `Ws2801`, etc.) for `kind: "strip"`.
+- `length`: logical pixel length for `kind: "strip"`.
+- `pin` or `pins`: one-wire uses `pin`; two-wire uses `pins: [data, clock]` for transport-backed outputs.
+- `colorOrder`: validated per strip output type.
+- `frequencyKHz`: transport/protocol timing selection for strip outputs.
+- `lightType`: logical single-point light class for `kind: "light"`.
+- `members`: referenced output keys for `kind: "aggregateStrip"`.
+- `topology`: aggregate member ordering/topology policy.
 - `reversed`, `invertedOutput`, `gammaMethod`, `invertGamma`, `autoWhiteLevel`, `pioUnit`.
 
 Validation rules are schema-enforced first, then hardware-enforced by `OutputManager` and `HardwareManager`.
 
-When non-addressable outputs are introduced in schema, they should be represented as a distinct object kind (for example `"kind": "nonAddressableLight"`) rather than overloading strip fields (`length`, `colorOrder`, pixel indexing).
+Schema rule: lights are represented as `kind: "light"`, strips as `kind: "strip"`, and aggregate render surfaces as `kind: "aggregateStrip"`. Do not overload strip fields (`length`, `colorOrder`, pixel indexing) to represent a light.
+
+Representative light config shape:
+
+```json
+{
+	"kind": "light",
+	"key": "desk-lamp",
+	"lightType": "rgbw",
+	"providerId": "builtin.light.rgbw"
+}
+```
 
 ---
 
@@ -220,7 +243,7 @@ If outputs overlap, policy is explicit and deterministic (default: last-writer-w
 
 ---
 
-## Use Case: Aggregate Multiple Strips into One Logical Output
+## Use Case: Aggregate Multiple Members into One Logical Strip
 
 ### Scenario
 
@@ -235,7 +258,7 @@ A user has four separate physical strips (for example: shelf-left, shelf-right, 
 
 ### Design approach
 
-`OutputManager` should support an aggregate output entry that references multiple addressable members and presents one logical `IOutputSurface` surface to the render path.
+`OutputManager` should support an aggregate output entry that references multiple members and presents one logical strip-like `IOutputSurface` surface to the render path.
 
 Conceptually:
 
@@ -243,12 +266,18 @@ Conceptually:
 2. Aggregate output builds a composed addressable surface over members (linear by default; tiled topology optional).
 3. Segment mapping targets the aggregate output key; per-member routing is internal.
 
+Semantic rule:
+
+- Individual member lights remain `Light` outputs for direct control/UI purposes.
+- An aggregate may expose multiple lights as one logical strip-like surface for segment/effect rendering.
+- That aggregate does not retroactively make each member light a strip.
+
 ### Example conceptual config shape
 
 ```json
 {
 	"key": "ambient",
-	"kind": "aggregateAddressable",
+	"kind": "aggregateStrip",
 	"members": ["shelf-left", "shelf-right", "desk-back", "monitor-back"],
 	"topology": "linear"
 }
@@ -256,9 +285,10 @@ Conceptually:
 
 Notes:
 
-- This is an output-model use case, not a non-addressable-light use case.
-- Non-addressable lights remain separate (`NonAddressableLight`) and are not aggregate pixel surfaces.
-- UI should treat aggregate addressable outputs as one strip-like zone (effects/palettes/segments) while hiding member complexity by default.
+- This is an output-model use case, not a reclassification of member outputs.
+- A strip aggregate may be composed from strip members and, when explicitly modeled, from point-light members.
+- Member lights remain `Light` outputs in direct control surfaces even when they also participate in an aggregate strip.
+- UI should treat the aggregate as one strip-like zone (effects/palettes/segments) while still treating the underlying individual light members as lights where they are exposed directly.
 
 ---
 
@@ -290,7 +320,7 @@ Expose per-output runtime diagnostics for API/UI:
 UI/API shape should expose output class explicitly so clients can render the correct controls:
 
 - Addressable outputs: segments, palettes, effects, pixel count.
-- Non-addressable outputs: channel controls (power/brightness/CCT/color) without segment/effect UI.
+- Light outputs: channel controls (power/brightness/CCT/color) without segment/effect UI.
 
 ---
 

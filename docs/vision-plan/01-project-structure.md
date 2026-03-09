@@ -33,6 +33,10 @@ picoled/
 ├── src/                        # Firmware source (including project-owned .h/.hpp headers)
 │   ├── main.cpp                # Entry point — wires up kernel and boots modules
 │   │
+│   ├── config/                 # Typed configuration DTOs
+│   │   ├── DeviceConfig.h
+│   │   └── HardwareConfig.h
+│   │
 │   ├── kernel/                 # The 5 core services
 │   │   ├── ConfigurationManager.h
 │   │   ├── ConfigurationManager.cpp
