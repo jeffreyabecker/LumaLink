@@ -30,11 +30,11 @@ Non-goals for this backlog:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| PAL-01 | todo | Add `default-palettes.json` to the firmware config payload | none | Firmware image ships an immutable default palette catalog using the documented `version + palettes[]` shape |
-| PAL-02 | todo | Replace the legacy active `palettes.json` shape with the documented catalog format | PAL-01 | Active palette file uses `id`, `displayName`, `sortOrder`, and `source` instead of the legacy flat map |
-| PAL-03 | todo | Add JSON schema files for `default-palettes.json` and active `palettes.json` | PAL-01, PAL-02 | Schema files validate both fixed-stop and generator-backed palette definitions |
-| PAL-04 | todo | Add legacy palette migration from flat map to catalog entries | PAL-02 | Existing installs with legacy `palettes.json` are upgraded in place without losing palette content |
-| PAL-05 | todo | Define stable validation rules for palette ids, display names, sort order, and source discrimination | PAL-02 | Invalid duplicate ids, malformed stop strings, and ambiguous source objects fail with stable validation results |
+| PAL-01 | done | Add `default-palettes.json` to the firmware config payload | none | Firmware image ships an immutable default palette catalog using the documented `version + palettes[]` shape |
+| PAL-02 | done | Replace the legacy active `palettes.json` shape with the documented catalog format | PAL-01 | Active palette file uses `id`, `displayName`, `sortOrder`, and `source` instead of the legacy flat map |
+| PAL-03 | done | Add JSON schema files for `default-palettes.json` and active `palettes.json` | PAL-01, PAL-02 | Schema files validate both fixed-stop and generator-backed palette definitions |
+| PAL-04 | deferred | Keep legacy flat-map palette migration out of the greenfield repo | PAL-02 | Runtime and tests assume catalog-shaped palette files only; no compatibility path for the old flat map remains in the codebase |
+| PAL-05 | done | Define stable validation rules for palette ids, display names, sort order, and source discrimination | PAL-02 | Invalid duplicate ids, malformed stop strings, and ambiguous source objects fail with stable validation results |
 
 ## Phase B - Core Palette Domain Model
 

@@ -1,0 +1,106 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://picoled.local/schemas/default-palettes.schema.json",
+    "title": "PicoLED Default Palette Catalog",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+        "version",
+        "palettes"
+    ],
+    "properties": {
+        "$schema": {
+            "type": "string"
+        },
+        "version": {
+            "type": "integer",
+            "const": 1
+        },
+        "palettes": {
+            "type": "array",
+            "items": {
+                "$ref": "#/$defs/palette"
+            }
+        }
+    },
+    "$defs": {
+        "paletteId": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+        },
+        "displayName": {
+            "type": "string",
+            "minLength": 1
+        },
+        "sortOrder": {
+            "type": "number"
+        },
+        "stopString": {
+            "type": "string",
+            "pattern": "^(?:[0-9]{1,3},[0-9A-Fa-f]{6}(?:[0-9A-Fa-f]{2}){0,2})(?:\\|[0-9]{1,3},[0-9A-Fa-f]{6}(?:[0-9A-Fa-f]{2}){0,2})*$"
+        },
+        "stopsSource": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "stops"
+            ],
+            "properties": {
+                "stops": {
+                    "$ref": "#/$defs/stopString"
+                }
+            }
+        },
+        "generatorSource": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "generatorId",
+                "params"
+            ],
+            "properties": {
+                "generatorId": {
+                    "type": "string",
+                    "minLength": 1
+                },
+                "params": {
+                    "type": "object"
+                }
+            }
+        },
+        "source": {
+            "oneOf": [
+                {
+                    "$ref": "#/$defs/stopsSource"
+                },
+                {
+                    "$ref": "#/$defs/generatorSource"
+                }
+            ]
+        },
+        "palette": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "id",
+                "displayName",
+                "sortOrder",
+                "source"
+            ],
+            "properties": {
+                "id": {
+                    "$ref": "#/$defs/paletteId"
+                },
+                "displayName": {
+                    "$ref": "#/$defs/displayName"
+                },
+                "sortOrder": {
+                    "$ref": "#/$defs/sortOrder"
+                },
+                "source": {
+                    "$ref": "#/$defs/source"
+                }
+            }
+        }
+    }
+}

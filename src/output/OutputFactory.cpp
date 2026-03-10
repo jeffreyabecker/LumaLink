@@ -11,12 +11,14 @@ namespace
 {
 
 #if defined(NATIVE_BUILD) || defined(UNIT_TEST) || defined(ARDUINO_ARCH_NATIVE)
-class NativePixelBus : public lw::IPixelBus<Color>
+class NativePixelBus : public lw::IPixelBus<OutputSurfaceColor>
 {
   public:
     explicit NativePixelBus(const std::size_t pixelCount)
-        : pixelsStorage_(pixelCount), pixelChunks_{std::span<Color>{pixelsStorage_.data(), pixelsStorage_.size()}},
-          pixels_(std::span<typename lw::PixelView<Color>::ChunkType>{pixelChunks_.data(), pixelChunks_.size()})
+        : pixelsStorage_(pixelCount),
+          pixelChunks_{std::span<OutputSurfaceColor>{pixelsStorage_.data(), pixelsStorage_.size()}},
+          pixels_(std::span<typename lw::PixelView<OutputSurfaceColor>::ChunkType>{pixelChunks_.data(),
+                                                                                   pixelChunks_.size()})
     {
     }
 
@@ -26,28 +28,28 @@ class NativePixelBus : public lw::IPixelBus<Color>
 
     [[nodiscard]] bool isReadyToUpdate() const override { return true; }
 
-    lw::PixelView<Color>& pixels() override { return pixels_; }
+    lw::PixelView<OutputSurfaceColor>& pixels() override { return pixels_; }
 
-    const lw::PixelView<Color>& pixels() const override { return pixels_; }
+    const lw::PixelView<OutputSurfaceColor>& pixels() const override { return pixels_; }
 
   private:
-    std::vector<Color> pixelsStorage_;
-    std::array<typename lw::PixelView<Color>::ChunkType, 1> pixelChunks_;
-    lw::PixelView<Color> pixels_;
+    std::vector<OutputSurfaceColor> pixelsStorage_;
+    std::array<typename lw::PixelView<OutputSurfaceColor>::ChunkType, 1> pixelChunks_;
+    lw::PixelView<OutputSurfaceColor> pixels_;
     bool begun_ = false;
     bool shown_ = false;
 };
 #else
-using OneWireRgbProtocol = lw::protocols::Ws2812xProtocol<Color, lw::Rgb8Color>;
-using OneWireRgbwProtocol = lw::protocols::Ws2812xProtocol<Color, lw::Rgbw8Color>;
-using OneWireRgbcwProtocol = lw::protocols::Ws2812xProtocol<Color, lw::Rgbcw8Color>;
+using OneWireRgbProtocol = lw::protocols::Ws2812xProtocol<OutputSurfaceColor, lw::Rgb8Color>;
+using OneWireRgbwProtocol = lw::protocols::Ws2812xProtocol<OutputSurfaceColor, lw::Rgbw8Color>;
+using OneWireRgbcwProtocol = lw::protocols::Ws2812xProtocol<OutputSurfaceColor, lw::Rgbcw8Color>;
 
 #if defined(ARDUINO_ARCH_RP2040)
 using BuiltinStripTransport = lw::transports::rp2040::RpPioTransport;
-using BuiltinLightDriver = lw::transports::rp2040::RpPwmLightDriver<Color>;
+using BuiltinLightDriver = lw::transports::rp2040::RpPwmLightDriver<OutputSurfaceColor>;
 #else
 using BuiltinStripTransport = lw::transports::NilTransport;
-using BuiltinLightDriver = lw::transports::NilLightDriver<Color>;
+using BuiltinLightDriver = lw::transports::NilLightDriver<OutputSurfaceColor>;
 #endif
 
 using BuiltinStripTransportSettings = typename BuiltinStripTransport::TransportSettingsType;
@@ -418,8 +420,8 @@ void validateAggregateDescriptor(const OutputDescriptor& descriptor, std::span<c
 }
 
 template <typename TProtocol>
-[[nodiscard]] std::unique_ptr<lw::IPixelBus<Color>> makeStripBus(const OutputDescriptor& descriptor,
-                                                                 typename TProtocol::SettingsType settings)
+[[nodiscard]] std::unique_ptr<lw::IPixelBus<OutputSurfaceColor>> makeStripBus(const OutputDescriptor& descriptor,
+                                                                              typename TProtocol::SettingsType settings)
 {
     auto bus = std::make_unique<lw::busses::PixelBus<TProtocol, BuiltinStripTransport>>(
         descriptor.length, std::move(settings), makeStripTransportSettings(descriptor));
@@ -427,7 +429,7 @@ template <typename TProtocol>
     return bus;
 }
 
-[[nodiscard]] std::unique_ptr<lw::IPixelBus<Color>> buildStripOutput(const OutputDescriptor& descriptor)
+[[nodiscard]] std::unique_ptr<lw::IPixelBus<OutputSurfaceColor>> buildStripOutput(const OutputDescriptor& descriptor)
 {
     if (descriptor.type == "Ws2812x" || descriptor.type == "Tm1829")
     {
@@ -456,41 +458,41 @@ template <typename TProtocol>
         lw::protocols::Tm1814ProtocolSettings settings{};
         settings.channelOrder = descriptor.colorOrder.c_str();
         settings.timing = lw::transports::timing::Tm1814;
-        return makeStripBus<lw::protocols::Tm1814ProtocolT<Color>>(descriptor, settings);
+        return makeStripBus<lw::protocols::Tm1814ProtocolT<OutputSurfaceColor>>(descriptor, settings);
     }
 
     if (descriptor.type == "DotStar")
     {
         lw::protocols::Apa102ProtocolSettings settings{};
         settings.channelOrder = descriptor.colorOrder.c_str();
-        return makeStripBus<lw::protocols::Apa102Protocol<Color, lw::Rgb8Color>>(descriptor, settings);
+        return makeStripBus<lw::protocols::Apa102Protocol<OutputSurfaceColor, lw::Rgb8Color>>(descriptor, settings);
     }
 
     if (descriptor.type == "Lpd8806")
     {
         lw::protocols::Lpd8806ProtocolSettings settings{};
         settings.channelOrder = descriptor.colorOrder.c_str();
-        return makeStripBus<lw::protocols::Lpd8806ProtocolT<Color>>(descriptor, settings);
+        return makeStripBus<lw::protocols::Lpd8806ProtocolT<OutputSurfaceColor>>(descriptor, settings);
     }
 
     if (descriptor.type == "Lpd6803")
     {
         lw::protocols::Lpd6803ProtocolSettings settings{};
         settings.channelOrder = descriptor.colorOrder.c_str();
-        return makeStripBus<lw::protocols::Lpd6803ProtocolT<Color>>(descriptor, settings);
+        return makeStripBus<lw::protocols::Lpd6803ProtocolT<OutputSurfaceColor>>(descriptor, settings);
     }
 
     if (descriptor.type == "Ws2801")
     {
         lw::protocols::Ws2801ProtocolSettings settings{};
         settings.channelOrder = descriptor.colorOrder.c_str();
-        return makeStripBus<lw::protocols::Ws2801ProtocolT<Color, lw::Rgb8Color>>(descriptor, settings);
+        return makeStripBus<lw::protocols::Ws2801ProtocolT<OutputSurfaceColor, lw::Rgb8Color>>(descriptor, settings);
     }
 
     if (descriptor.type == "P9813")
     {
         lw::protocols::P9813ProtocolSettings settings{};
-        return makeStripBus<lw::protocols::P9813ProtocolT<Color>>(descriptor, settings);
+        return makeStripBus<lw::protocols::P9813ProtocolT<OutputSurfaceColor>>(descriptor, settings);
     }
 
     return nullptr;
@@ -519,21 +521,22 @@ template <typename TProtocol>
     return settings;
 }
 
-[[nodiscard]] std::unique_ptr<lw::IPixelBus<Color>> buildLightOutput(const OutputDescriptor& descriptor)
+[[nodiscard]] std::unique_ptr<lw::IPixelBus<OutputSurfaceColor>> buildLightOutput(const OutputDescriptor& descriptor)
 {
-    auto bus = std::make_unique<lw::busses::LightBus<Color, BuiltinLightDriver>>(makeLightDriverSettings(descriptor));
+    auto bus = std::make_unique<lw::busses::LightBus<OutputSurfaceColor, BuiltinLightDriver>>(
+        makeLightDriverSettings(descriptor));
     bus->begin();
     return bus;
 }
 #else
-[[nodiscard]] std::unique_ptr<lw::IPixelBus<Color>> buildStripOutput(const OutputDescriptor& descriptor)
+[[nodiscard]] std::unique_ptr<lw::IPixelBus<OutputSurfaceColor>> buildStripOutput(const OutputDescriptor& descriptor)
 {
     auto bus = std::make_unique<NativePixelBus>(descriptor.length);
     bus->begin();
     return bus;
 }
 
-[[nodiscard]] std::unique_ptr<lw::IPixelBus<Color>> buildLightOutput(const OutputDescriptor&)
+[[nodiscard]] std::unique_ptr<lw::IPixelBus<OutputSurfaceColor>> buildLightOutput(const OutputDescriptor&)
 {
     auto bus = std::make_unique<NativePixelBus>(1U);
     bus->begin();
@@ -751,7 +754,7 @@ OutputBuildResult OutputFactory::build(std::span<const OutputDescriptor> descrip
             continue;
         }
 
-        std::unique_ptr<lw::IPixelBus<Color>> output;
+        std::unique_ptr<lw::IPixelBus<OutputSurfaceColor>> output;
 
         if (descriptor.kind == OutputKind::Strip)
         {
@@ -786,7 +789,7 @@ OutputBuildResult OutputFactory::build(std::span<const OutputDescriptor> descrip
             continue;
         }
 
-        std::vector<lw::IPixelBus<Color>*> memberOutputs;
+        std::vector<lw::IPixelBus<OutputSurfaceColor>*> memberOutputs;
         memberOutputs.reserve(descriptor.members.size());
 
         for (const std::string& memberKey : descriptor.members)
@@ -806,8 +809,8 @@ OutputBuildResult OutputFactory::build(std::span<const OutputDescriptor> descrip
             memberOutputs.push_back(member->output.get());
         }
 
-        std::span<lw::IPixelBus<Color>*> memberSpan(memberOutputs.data(), memberOutputs.size());
-        auto aggregate = std::make_unique<lw::busses::AggregateBus<Color>>(memberSpan);
+        std::span<lw::IPixelBus<OutputSurfaceColor>*> memberSpan(memberOutputs.data(), memberOutputs.size());
+        auto aggregate = std::make_unique<lw::busses::AggregateBus<OutputSurfaceColor>>(memberSpan);
         aggregate->begin();
 
         result.outputs.push_back(BuiltOutput{
