@@ -8,6 +8,7 @@
 
 #include "colors/Color.h"
 #include "config/HardwareConfig.h"
+#include "core/IPixelBus.h"
 #include "core/PixelView.h"
 
 namespace PicoLED
@@ -77,6 +78,7 @@ struct BuiltOutput
     std::unique_ptr<OutputRuntime> output;
 
     BuiltOutput();
+    static BuiltOutput fromBus(OutputDescriptor descriptor, std::unique_ptr<lw::IPixelBus<OutputSurfaceColor>> bus);
     BuiltOutput(BuiltOutput&& other) noexcept;
     BuiltOutput& operator=(BuiltOutput&& other) noexcept;
     ~BuiltOutput();
@@ -86,6 +88,8 @@ struct BuiltOutput
 
     [[nodiscard]] bool isAddressable() const;
     [[nodiscard]] uint32_t addressableLength() const;
+    [[nodiscard]] bool isReadyToUpdate() const;
+    void show();
     [[nodiscard]] lw::PixelView<OutputSurfaceColor>* pixelsOrNull();
     [[nodiscard]] const lw::PixelView<OutputSurfaceColor>* pixelsOrNull() const;
 };

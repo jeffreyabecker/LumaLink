@@ -1,0 +1,168 @@
+#include <unity.h>
+
+#include <memory>
+#include <vector>
+
+#include "HostFsFixture.h"
+#include "kernel/ConfigurationManager.h"
+#include "output/OutputFactory.h"
+#include "output/OutputManager.h"
+
+using PicoLED::BuiltOutput;
+using PicoLED::ConfigurationManager;
+using PicoLED::OutputBuildResult;
+using PicoLED::OutputDescriptor;
+using PicoLED::OutputKind;
+using PicoLED::OutputManager;
+using PicoLED::OutputSurfaceColor;
+using PicoLED::Test::HostFsFixture;
+
+namespace
+{
+
+class FakePixelBus : public lw::IPixelBus<OutputSurfaceColor>
+{
+  public:
+    explicit FakePixelBus(const uint32_t length) : pixels_(length), chunks_{makeChunk()}, view_(makeChunkSpan()) {}
+
+    void begin() override { began_ = true; }
+
+    void show() override { ++showCount_; }
+
+    [[nodiscard]] bool isReadyToUpdate() const override { return ready_; }
+
+    lw::PixelView<OutputSurfaceColor>& pixels() override { return view_; }
+
+    const lw::PixelView<OutputSurfaceColor>& pixels() const override { return view_; }
+
+    void setReady(const bool ready) { ready_ = ready; }
+
+    [[nodiscard]] uint32_t showCount() const { return showCount_; }
+
+    [[nodiscard]] bool began() const { return began_; }
+
+  private:
+    [[nodiscard]] lw::PixelView<OutputSurfaceColor>::ChunkType makeChunk() { return {pixels_.data(), pixels_.size()}; }
+
+    [[nodiscard]] std::span<lw::PixelView<OutputSurfaceColor>::ChunkType> makeChunkSpan()
+    {
+        return {chunks_.data(), chunks_.size()};
+    }
+
+    std::vector<OutputSurfaceColor> pixels_;
+    std::vector<lw::PixelView<OutputSurfaceColor>::ChunkType> chunks_;
+    lw::PixelView<OutputSurfaceColor> view_;
+    bool began_ = false;
+    bool ready_ = true;
+    uint32_t showCount_ = 0;
+};
+
+OutputDescriptor makeDescriptor(const char* key, const uint32_t length)
+{
+    OutputDescriptor descriptor;
+    descriptor.kind = OutputKind::Strip;
+    descriptor.key = key;
+    descriptor.length = length;
+    descriptor.enabled = true;
+    return descriptor;
+}
+
+} // namespace
+
+void setUp()
+{
+}
+
+void tearDown()
+{
+}
+
+void test_output_manager_show_skips_busy_outputs_without_blocking_ready_outputs()
+{
+    HostFsFixture fixture;
+    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    OutputManager outputManager(configurationManager);
+
+    TEST_ASSERT_TRUE(configurationManager.begin());
+    TEST_ASSERT_TRUE(outputManager.begin());
+
+    auto readyBus = std::make_unique<FakePixelBus>(8);
+    auto busyBus = std::make_unique<FakePixelBus>(4);
+    FakePixelBus* readyBusPtr = readyBus.get();
+    FakePixelBus* busyBusPtr = busyBus.get();
+    busyBusPtr->setReady(false);
+
+    OutputBuildResult buildResult;
+    buildResult.outputs.push_back(BuiltOutput::fromBus(makeDescriptor("ready", 8), std::move(readyBus)));
+    buildResult.outputs.push_back(BuiltOutput::fromBus(makeDescriptor("busy", 4), std::move(busyBus)));
+
+    TEST_ASSERT_TRUE(outputManager.adoptBuildResult(std::move(buildResult)));
+    TEST_ASSERT_TRUE(outputManager.show());
+    TEST_ASSERT_EQUAL_UINT32(1, readyBusPtr->showCount());
+    TEST_ASSERT_EQUAL_UINT32(0, busyBusPtr->showCount());
+    TEST_ASSERT_TRUE(outputManager.isAnyOutputBusy());
+
+    const PicoLED::OutputTelemetrySnapshot telemetry = outputManager.telemetry();
+    TEST_ASSERT_EQUAL_UINT32(2, telemetry.outputsTotal);
+    TEST_ASSERT_EQUAL_UINT32(2, telemetry.outputsAddressableTotal);
+    TEST_ASSERT_EQUAL_UINT32(1, telemetry.showCallsTotal);
+    TEST_ASSERT_EQUAL_UINT32(1, telemetry.showSkippedBusyTotal);
+}
+
+void test_output_manager_emits_busy_warning_after_skip_budget_is_exceeded()
+{
+    HostFsFixture fixture;
+    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    OutputManager outputManager(configurationManager);
+
+    TEST_ASSERT_TRUE(configurationManager.begin());
+    TEST_ASSERT_TRUE(outputManager.begin());
+
+    auto busyBus = std::make_unique<FakePixelBus>(6);
+    FakePixelBus* busyBusPtr = busyBus.get();
+    busyBusPtr->setReady(false);
+
+    OutputBuildResult buildResult;
+    buildResult.outputs.push_back(BuiltOutput::fromBus(makeDescriptor("busy", 6), std::move(busyBus)));
+    TEST_ASSERT_TRUE(outputManager.adoptBuildResult(std::move(buildResult)));
+
+    for (uint32_t index = 0; index <= PicoLED::OutputBusySkipBudget; ++index)
+    {
+        TEST_ASSERT_TRUE(outputManager.show());
+    }
+
+    const PicoLED::OutputTelemetrySnapshot telemetry = outputManager.telemetry();
+    TEST_ASSERT_EQUAL_UINT32(0, busyBusPtr->showCount());
+    TEST_ASSERT_EQUAL_UINT32(PicoLED::OutputBusySkipBudget + 1U, telemetry.showSkippedBusyTotal);
+    TEST_ASSERT_EQUAL_UINT32(1, telemetry.busyWarningTotal);
+}
+
+void test_output_manager_counts_mapping_misses_for_invalid_ranges()
+{
+    HostFsFixture fixture;
+    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    OutputManager outputManager(configurationManager);
+
+    TEST_ASSERT_TRUE(configurationManager.begin());
+    TEST_ASSERT_TRUE(outputManager.begin());
+
+    auto bus = std::make_unique<FakePixelBus>(5);
+    OutputBuildResult buildResult;
+    buildResult.outputs.push_back(BuiltOutput::fromBus(makeDescriptor("main", 5), std::move(bus)));
+    TEST_ASSERT_TRUE(outputManager.adoptBuildResult(std::move(buildResult)));
+
+    TEST_ASSERT_FALSE(outputManager.pixelsForOutputRange("missing", 0, 1).has_value());
+    TEST_ASSERT_FALSE(outputManager.pixelsForOutputRange("main", 5, 1).has_value());
+
+    const PicoLED::OutputTelemetrySnapshot telemetry = outputManager.telemetry();
+    TEST_ASSERT_EQUAL_UINT32(2, telemetry.mappingMissTotal);
+}
+
+int main(int, char**)
+{
+    UNITY_BEGIN();
+    RUN_TEST(test_output_manager_show_skips_busy_outputs_without_blocking_ready_outputs);
+    RUN_TEST(test_output_manager_emits_busy_warning_after_skip_budget_is_exceeded);
+    RUN_TEST(test_output_manager_counts_mapping_misses_for_invalid_ranges);
+    return UNITY_END();
+}

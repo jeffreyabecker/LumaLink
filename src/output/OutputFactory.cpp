@@ -500,6 +500,14 @@ template <typename TProtocol>
 
 BuiltOutput::BuiltOutput() = default;
 
+BuiltOutput BuiltOutput::fromBus(OutputDescriptor descriptor, std::unique_ptr<lw::IPixelBus<OutputSurfaceColor>> bus)
+{
+    BuiltOutput builtOutput;
+    builtOutput.descriptor = std::move(descriptor);
+    builtOutput.output = std::make_unique<OutputRuntime>(std::move(bus));
+    return builtOutput;
+}
+
 BuiltOutput::BuiltOutput(BuiltOutput&& other) noexcept = default;
 
 BuiltOutput& BuiltOutput::operator=(BuiltOutput&& other) noexcept = default;
@@ -548,6 +556,31 @@ bool BuiltOutput::isAddressable() const
 uint32_t BuiltOutput::addressableLength() const
 {
     return output == nullptr ? 0U : output->addressableLength();
+}
+
+bool BuiltOutput::isReadyToUpdate() const
+{
+    if (output == nullptr)
+    {
+        return false;
+    }
+
+    const lw::IPixelBus<OutputSurfaceColor>* bus = output->bus();
+    return bus != nullptr && bus->isReadyToUpdate();
+}
+
+void BuiltOutput::show()
+{
+    if (output == nullptr)
+    {
+        return;
+    }
+
+    lw::IPixelBus<OutputSurfaceColor>* bus = output->bus();
+    if (bus != nullptr)
+    {
+        bus->show();
+    }
 }
 
 lw::PixelView<OutputSurfaceColor>* BuiltOutput::pixelsOrNull()
