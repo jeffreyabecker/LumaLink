@@ -13,6 +13,7 @@ using PicoLED::PaletteCatalogConfig;
 using PicoLED::PaletteDefinitionConfig;
 using PicoLED::PaletteManager;
 using PicoLED::PaletteSourceKind;
+using PicoLED::ResolvedPalette;
 using PicoLED::Test::HostFsFixture;
 
 namespace
@@ -37,6 +38,21 @@ PaletteDefinitionConfig makeStopPalette(const char* id, const char* displayName,
     return palette;
 }
 
+PaletteDefinitionConfig makeGeneratorPalette(const char* id, const char* displayName, double sortOrder,
+                                             const char* generatorId, const char* paramsJson)
+{
+    PaletteDefinitionConfig palette;
+    palette.id = id;
+    palette.displayName = displayName;
+    palette.sortOrder = sortOrder;
+    palette.source.kind = PaletteSourceKind::Generator;
+    palette.source.generatorId = generatorId;
+    palette.source.paramsJson = paramsJson;
+    palette.source.hasGeneratorField = true;
+    palette.source.hasParamsField = true;
+    return palette;
+}
+
 void writeDefaultCatalog(HostFsFixture& fixture)
 {
     writeFile(fixture.rootPath() / "config" / "default-palettes.json", R"({
@@ -57,6 +73,65 @@ void writeDefaultCatalog(HostFsFixture& fixture)
       "sortOrder": 10.0,
       "source": {
         "stops": "0,000033|255,00FFCC"
+      }
+    }
+  ]
+})");
+}
+
+void writeGeneratorCatalog(HostFsFixture& fixture)
+{
+    writeFile(fixture.rootPath() / "config" / "default-palettes.json", R"({
+  "$schema": "./default-palettes.schema.json",
+  "version": 1,
+  "palettes": [
+    {
+      "id": "static-base",
+      "displayName": "Static Base",
+      "sortOrder": 10.0,
+      "source": {
+        "stops": "0,000000|255,FFFFFF"
+      }
+    },
+    {
+      "id": "rainbow",
+      "displayName": "Rainbow",
+      "sortOrder": 20.0,
+      "source": {
+        "generatorId": "lw.rainbow",
+        "params": {
+          "stopCount": 4,
+          "saturation": 1.0,
+          "brightness": 1.0,
+          "hueOffset": 0,
+          "updateStep": 1
+        }
+      }
+    },
+    {
+      "id": "smooth",
+      "displayName": "Smooth",
+      "sortOrder": 30.0,
+      "source": {
+        "generatorId": "lw.random-smooth",
+        "params": {
+          "stopCount": 4,
+          "seed": 1234,
+          "progressStep": 12
+        }
+      }
+    },
+    {
+      "id": "cycle",
+      "displayName": "Cycle",
+      "sortOrder": 40.0,
+      "source": {
+        "generatorId": "lw.random-cycle",
+        "params": {
+          "stopCount": 4,
+          "seed": 5678,
+          "cycleStep": 8
+        }
       }
     }
   ]
@@ -185,6 +260,99 @@ void test_palette_manager_resolves_missing_palette_ids_to_fallback_palette()
     TEST_ASSERT_EQUAL_STRING("aurora", resolved.id.c_str());
 }
 
+void test_palette_manager_registers_documented_generator_ids_and_resolves_generator_palettes()
+{
+    HostFsFixture fixture;
+    writeGeneratorCatalog(fixture);
+
+    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    PaletteManager paletteManager(configurationManager);
+
+    TEST_ASSERT_TRUE(configurationManager.begin());
+    TEST_ASSERT_TRUE(paletteManager.begin());
+
+    TEST_ASSERT_EQUAL_UINT32(3, paletteManager.supportedGeneratorIds().size());
+    TEST_ASSERT_EQUAL_STRING("lw.rainbow", paletteManager.supportedGeneratorIds()[0].c_str());
+    TEST_ASSERT_EQUAL_STRING("lw.random-smooth", paletteManager.supportedGeneratorIds()[1].c_str());
+    TEST_ASSERT_EQUAL_STRING("lw.random-cycle", paletteManager.supportedGeneratorIds()[2].c_str());
+
+    TEST_ASSERT_EQUAL_UINT32(4, paletteManager.resolvedPalettes().size());
+
+    const ResolvedPalette* rainbow = paletteManager.findResolvedPalette("rainbow");
+    TEST_ASSERT_NOT_NULL(rainbow);
+    TEST_ASSERT_EQUAL(PaletteSourceKind::Generator, rainbow->sourceKind);
+    TEST_ASSERT_EQUAL_STRING("lw.rainbow", rainbow->sourceId.c_str());
+    TEST_ASSERT_EQUAL_UINT32(4, rainbow->stops.size());
+    TEST_ASSERT_EQUAL_UINT8(0, rainbow->stops[0].position);
+    TEST_ASSERT_EQUAL_UINT8(255, rainbow->stops[3].position);
+
+    const ResolvedPalette* smooth = paletteManager.findResolvedPalette("smooth");
+    TEST_ASSERT_NOT_NULL(smooth);
+    TEST_ASSERT_EQUAL_STRING("lw.random-smooth", smooth->sourceId.c_str());
+
+    const ResolvedPalette* cycle = paletteManager.findResolvedPalette("cycle");
+    TEST_ASSERT_NOT_NULL(cycle);
+    TEST_ASSERT_EQUAL_STRING("lw.random-cycle", cycle->sourceId.c_str());
+}
+
+void test_palette_manager_refreshes_generator_palettes_without_mutating_static_stops()
+{
+    HostFsFixture fixture;
+    writeGeneratorCatalog(fixture);
+
+    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    PaletteManager paletteManager(configurationManager);
+
+    TEST_ASSERT_TRUE(configurationManager.begin());
+    TEST_ASSERT_TRUE(paletteManager.begin());
+
+    const ResolvedPalette staticBefore = paletteManager.resolveResolvedPalette("static-base");
+    const ResolvedPalette rainbowBefore = paletteManager.resolveResolvedPalette("rainbow");
+
+    TEST_ASSERT_TRUE(paletteManager.refreshGeneratedPalettes());
+
+    const ResolvedPalette staticAfter = paletteManager.resolveResolvedPalette("static-base");
+    const ResolvedPalette rainbowAfter = paletteManager.resolveResolvedPalette("rainbow");
+
+    TEST_ASSERT_EQUAL_UINT32(staticBefore.stops.size(), staticAfter.stops.size());
+    TEST_ASSERT_TRUE(staticBefore.stops == staticAfter.stops);
+    TEST_ASSERT_FALSE(rainbowBefore.stops == rainbowAfter.stops);
+
+    ConfigurationManager secondConfigurationManager(fixture.filesystem(), "/config");
+    PaletteManager secondPaletteManager(secondConfigurationManager);
+
+    TEST_ASSERT_TRUE(secondConfigurationManager.begin());
+    TEST_ASSERT_TRUE(secondPaletteManager.begin());
+    TEST_ASSERT_TRUE(secondPaletteManager.refreshGeneratedPalettes());
+
+    const ResolvedPalette rainbowAfterReplay = secondPaletteManager.resolveResolvedPalette("rainbow");
+    TEST_ASSERT_TRUE(rainbowAfter.stops == rainbowAfterReplay.stops);
+}
+
+void test_palette_manager_rejects_invalid_or_unsupported_generator_updates()
+{
+    HostFsFixture fixture;
+    writeDefaultCatalog(fixture);
+
+    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    PaletteManager paletteManager(configurationManager);
+
+    TEST_ASSERT_TRUE(configurationManager.begin());
+    TEST_ASSERT_TRUE(paletteManager.begin());
+
+    const std::size_t beforeCount = paletteManager.palettes().size();
+
+    const PaletteDefinitionConfig unknownGenerator =
+        makeGeneratorPalette("unknown", "Unknown", 30.0, "lw.unknown", "{\"stopCount\":4}");
+    TEST_ASSERT_FALSE(paletteManager.upsertPalette(unknownGenerator));
+
+    const PaletteDefinitionConfig invalidRainbow =
+        makeGeneratorPalette("bad-rainbow", "Bad Rainbow", 40.0, "lw.rainbow", "{\"stopCount\":1,\"saturation\":2.0}");
+    TEST_ASSERT_FALSE(paletteManager.upsertPalette(invalidRainbow));
+
+    TEST_ASSERT_EQUAL_UINT32(beforeCount, paletteManager.palettes().size());
+}
+
 int main(int, char**)
 {
     UNITY_BEGIN();
@@ -192,5 +360,8 @@ int main(int, char**)
     RUN_TEST(test_palette_manager_filters_invalid_active_entries_and_keeps_valid_palettes);
     RUN_TEST(test_palette_manager_supports_update_remove_and_reorder_persistence);
     RUN_TEST(test_palette_manager_resolves_missing_palette_ids_to_fallback_palette);
+    RUN_TEST(test_palette_manager_registers_documented_generator_ids_and_resolves_generator_palettes);
+    RUN_TEST(test_palette_manager_refreshes_generator_palettes_without_mutating_static_stops);
+    RUN_TEST(test_palette_manager_rejects_invalid_or_unsupported_generator_updates);
     return UNITY_END();
 }
