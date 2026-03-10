@@ -1,0 +1,233 @@
+#include <fstream>
+
+#include <unity.h>
+
+#include "control/CommandBus.h"
+#include "control/QueryBus.h"
+#include "kernel/ConfigurationManager.h"
+#include "kernel/HardwareManager.h"
+#include "kernel/Kernel.h"
+#include "kernel/PaletteManager.h"
+#include "module/ModuleManager.h"
+#include "modules/palette_control/PaletteControlContracts.h"
+#include "observability/Logger.h"
+#include "HostFsFixture.h"
+
+using PicoLED::CommandContext;
+using PicoLED::CommandResult;
+using PicoLED::ConfigurationManager;
+using PicoLED::ControlSource;
+using PicoLED::HardwareManager;
+using PicoLED::Kernel;
+using PicoLED::Logger;
+using PicoLED::ModuleManager;
+using PicoLED::PaletteManager;
+using PicoLED::QueryContext;
+using PicoLED::Test::HostFsFixture;
+
+using PicoLED::PaletteControl::GetPaletteCatalogQuery;
+using PicoLED::PaletteControl::GetPaletteQuery;
+using PicoLED::PaletteControl::PaletteCatalogReadModel;
+using PicoLED::PaletteControl::PaletteReadModel;
+using PicoLED::PaletteControl::RemovePaletteCommand;
+using PicoLED::PaletteControl::ReorderPalettesCommand;
+using PicoLED::PaletteControl::UpsertPaletteCommand;
+
+namespace
+{
+
+void writeDefaultPalettes(HostFsFixture& fixture)
+{
+    std::filesystem::create_directories(fixture.rootPath() / "config");
+    std::ofstream file(fixture.rootPath() / "config" / "default-palettes.json", std::ios::binary | std::ios::trunc);
+    file << R"({
+  "$schema": "./default-palettes.schema.json",
+  "version": 1,
+  "palettes": [
+    {
+      "id": "fallback",
+      "displayName": "Fallback",
+      "sortOrder": 20.0,
+      "source": {
+        "stops": "0,000000|255,FFFFFF"
+      }
+    },
+    {
+      "id": "aurora",
+      "displayName": "Aurora",
+      "sortOrder": 10.0,
+      "source": {
+        "stops": "0,000033|255,00FFCC"
+      }
+    }
+  ]
+})";
+}
+
+uint32_t testNow()
+{
+    return 400;
+}
+
+struct KernelFixture
+{
+    HostFsFixture filesystemFixture{};
+    ConfigurationManager configurationManager{filesystemFixture.filesystem(), "/config"};
+    HardwareManager hardwareManager{configurationManager};
+    PaletteManager paletteManager{configurationManager};
+    ModuleManager moduleManager{configurationManager};
+    Logger logger{testNow, 8};
+    Kernel kernel{configurationManager, hardwareManager, paletteManager, moduleManager, logger};
+
+    bool boot() { return kernel.configure() && kernel.setup(); }
+};
+
+[[nodiscard]] CommandContext serialCommandContext(const uint32_t correlationId = 77)
+{
+    return CommandContext{
+        .source = ControlSource::Serial,
+        .correlationId = correlationId,
+        .timestampMs = testNow(),
+        .actor = "serial-test",
+    };
+}
+
+[[nodiscard]] QueryContext serialQueryContext(const uint32_t correlationId = 88)
+{
+    return QueryContext{
+        .source = ControlSource::Serial,
+        .correlationId = correlationId,
+        .timestampMs = testNow(),
+        .actor = "serial-test",
+    };
+}
+
+} // namespace
+
+void setUp()
+{
+}
+
+void tearDown()
+{
+}
+
+void test_palette_control_module_registers_palette_contract_handlers_during_kernel_setup()
+{
+    KernelFixture fixture;
+    writeDefaultPalettes(fixture.filesystemFixture);
+
+    TEST_ASSERT_TRUE(fixture.boot());
+
+    TEST_ASSERT_TRUE(fixture.kernel.commands().hasHandler<UpsertPaletteCommand>());
+    TEST_ASSERT_TRUE(fixture.kernel.commands().hasHandler<RemovePaletteCommand>());
+    TEST_ASSERT_TRUE(fixture.kernel.commands().hasHandler<ReorderPalettesCommand>());
+    TEST_ASSERT_TRUE((fixture.kernel.queries().hasHandler<GetPaletteCatalogQuery, PaletteCatalogReadModel>()));
+    TEST_ASSERT_TRUE((fixture.kernel.queries().hasHandler<GetPaletteQuery, PaletteReadModel>()));
+}
+
+void test_palette_catalog_query_returns_serial_friendly_read_model()
+{
+    KernelFixture fixture;
+    writeDefaultPalettes(fixture.filesystemFixture);
+
+    TEST_ASSERT_TRUE(fixture.boot());
+
+    const auto result = fixture.kernel.queries().execute<GetPaletteCatalogQuery, PaletteCatalogReadModel>(
+        GetPaletteCatalogQuery{}, serialQueryContext());
+
+    TEST_ASSERT_TRUE(result.ok);
+    TEST_ASSERT_EQUAL_STRING("QRY_OK", result.code.c_str());
+    TEST_ASSERT_TRUE(result.response.has_value());
+    TEST_ASSERT_EQUAL_UINT32(1, result.response->schemaVersion);
+    TEST_ASSERT_EQUAL_STRING("aurora", result.response->fallbackPaletteId.c_str());
+    TEST_ASSERT_EQUAL_UINT32(3, result.response->supportedGeneratorIds.size());
+    TEST_ASSERT_EQUAL_UINT32(2, result.response->palettes.size());
+    TEST_ASSERT_EQUAL_STRING("aurora", result.response->palettes[0].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("stops", result.response->palettes[0].sourceKind.c_str());
+}
+
+void test_palette_commands_mutate_catalog_and_get_query_reads_updated_palette()
+{
+    KernelFixture fixture;
+    writeDefaultPalettes(fixture.filesystemFixture);
+
+    TEST_ASSERT_TRUE(fixture.boot());
+
+    UpsertPaletteCommand upsertCommand;
+    upsertCommand.palette.id = "twilight";
+    upsertCommand.palette.displayName = "Twilight";
+    upsertCommand.palette.sortOrder = 30.0;
+    upsertCommand.palette.source.kind = PicoLED::PaletteSourceKind::Stops;
+    upsertCommand.palette.source.stops = "0,220044|255,FF66AA";
+    upsertCommand.palette.source.hasStopsField = true;
+
+    const CommandResult upsertResult = fixture.kernel.commands().execute(upsertCommand, serialCommandContext(91));
+
+    TEST_ASSERT_TRUE(upsertResult.ok);
+    TEST_ASSERT_EQUAL_STRING("CMD_OK", upsertResult.code.c_str());
+    TEST_ASSERT_TRUE(upsertResult.previousStateVersion.has_value());
+    TEST_ASSERT_TRUE(upsertResult.newStateVersion.has_value());
+    TEST_ASSERT_TRUE(*upsertResult.newStateVersion > *upsertResult.previousStateVersion);
+
+    GetPaletteQuery getPaletteQuery;
+    getPaletteQuery.paletteId = "twilight";
+
+    const auto getResult =
+        fixture.kernel.queries().execute<GetPaletteQuery, PaletteReadModel>(getPaletteQuery, serialQueryContext(92));
+
+    TEST_ASSERT_TRUE(getResult.ok);
+    TEST_ASSERT_TRUE(getResult.response.has_value());
+    TEST_ASSERT_EQUAL_STRING("twilight", getResult.response->palette.id.c_str());
+    TEST_ASSERT_EQUAL_STRING("Twilight", getResult.response->palette.displayName.c_str());
+    TEST_ASSERT_EQUAL_STRING("0,220044|255,FF66AA", getResult.response->palette.stops.c_str());
+}
+
+void test_palette_remove_and_reorder_commands_update_catalog_via_kernel_bus()
+{
+    KernelFixture fixture;
+    writeDefaultPalettes(fixture.filesystemFixture);
+
+    TEST_ASSERT_TRUE(fixture.boot());
+
+    UpsertPaletteCommand upsertCommand;
+    upsertCommand.palette.id = "twilight";
+    upsertCommand.palette.displayName = "Twilight";
+    upsertCommand.palette.sortOrder = 30.0;
+    upsertCommand.palette.source.kind = PicoLED::PaletteSourceKind::Stops;
+    upsertCommand.palette.source.stops = "0,220044|255,FF66AA";
+    upsertCommand.palette.source.hasStopsField = true;
+    TEST_ASSERT_TRUE(fixture.kernel.commands().execute(upsertCommand, serialCommandContext(101)).ok);
+
+    ReorderPalettesCommand reorderCommand;
+    reorderCommand.orderedIds = {"fallback", "aurora", "twilight"};
+    const CommandResult reorderResult = fixture.kernel.commands().execute(reorderCommand, serialCommandContext(102));
+    TEST_ASSERT_TRUE(reorderResult.ok);
+
+    const auto reorderedCatalog = fixture.kernel.queries().execute<GetPaletteCatalogQuery, PaletteCatalogReadModel>(
+        GetPaletteCatalogQuery{}, serialQueryContext(103));
+    TEST_ASSERT_TRUE(reorderedCatalog.ok);
+    TEST_ASSERT_EQUAL_STRING("fallback", reorderedCatalog.response->palettes[0].id.c_str());
+
+    RemovePaletteCommand removeCommand;
+    removeCommand.paletteId = "aurora";
+    const CommandResult removeResult = fixture.kernel.commands().execute(removeCommand, serialCommandContext(104));
+    TEST_ASSERT_TRUE(removeResult.ok);
+
+    GetPaletteQuery getRemovedQuery;
+    getRemovedQuery.paletteId = "aurora";
+    const auto removedResult =
+        fixture.kernel.queries().execute<GetPaletteQuery, PaletteReadModel>(getRemovedQuery, serialQueryContext(105));
+    TEST_ASSERT_FALSE(removedResult.ok);
+    TEST_ASSERT_EQUAL_STRING("PALETTE_NOT_FOUND", removedResult.code.c_str());
+}
+
+int main(int, char**)
+{
+    UNITY_BEGIN();
+    RUN_TEST(test_palette_control_module_registers_palette_contract_handlers_during_kernel_setup);
+    RUN_TEST(test_palette_catalog_query_returns_serial_friendly_read_model);
+    RUN_TEST(test_palette_commands_mutate_catalog_and_get_query_reads_updated_palette);
+    RUN_TEST(test_palette_remove_and_reorder_commands_update_catalog_via_kernel_bus);
+    return UNITY_END();
+}

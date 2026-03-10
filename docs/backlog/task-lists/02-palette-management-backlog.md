@@ -13,11 +13,11 @@ Status legend:
 
 The current codebase is not yet using the palette model defined in the rendering and palette vision docs:
 
-- `data/config/palettes.json` is still a legacy flat `displayName -> stop-string` map.
-- The two-file model from `docs/vision-plan/14-palette-catalog-and-storage.md` is not present yet.
-- `HardwareOwner` already reserves a `PaletteManager` owner slot, but no concrete `PaletteManager` implementation exists under `src/`.
+- `default-palettes.json` and active `palettes.json` use the documented catalog shape.
+- `PaletteManager` exists under `src/kernel/` and is integrated into kernel startup.
 - A runtime palette manager and render-facing palette sampling seam exist, but no segment/effect render pipeline consumes resolved palettes yet.
-- No adapter/API/UI contract currently exposes palette catalog browse/select/create/update flows.
+- Palette catalog CQRS contracts and kernel-bus handlers now support serial-first browse/get/create/update/delete/reorder flows.
+- No transport adapter or UI consumes the palette catalog contracts yet.
 - Display completion is blocked on palette management because effects and segment rendering need a stable palette catalog and selection path.
 
 Non-goals for this backlog:
@@ -72,8 +72,8 @@ Non-goals for this backlog:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| PAL-23 | todo | Define CQRS read models and command contracts for palette catalog operations | PAL-13, PAL-14 | Browse, get, create, update, delete, and reorder flows use shared command/query contracts |
-| PAL-24 | todo | Expose adapter/API palette catalog endpoints and result envelopes | PAL-23 | Serial-first control path can enumerate and mutate the active palette catalog with stable result shapes |
+| PAL-23 | done | Define CQRS read models and command contracts for palette catalog operations | PAL-13, PAL-14 | Browse, get, create, update, delete, and reorder flows use shared command/query contracts |
+| PAL-24 | done | Expose adapter/API palette catalog endpoints and result envelopes | PAL-23 | Serial-first control path can enumerate and mutate the active palette catalog with stable result shapes |
 | PAL-25 | blocked | Add REST/web palette catalog endpoints once web adapters are unblocked | PAL-24 | HTTP adapter exposes palette catalog data using the same CQRS contracts as serial |
 | PAL-26 | blocked | Build a web palette browser and selector tied to runtime catalog data | PAL-25 | UI can list palettes, inspect metadata, and select active palettes without hard-coded catalogs |
 | PAL-27 | blocked | Build a web editor for fixed-stop palettes with create/update/delete flows | PAL-26 | UI edits round-trip through firmware contracts and persist to active `palettes.json` |
