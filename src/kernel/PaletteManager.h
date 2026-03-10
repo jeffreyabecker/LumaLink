@@ -2,6 +2,7 @@
 
 #include <memory>
 #include <span>
+#include <cstdint>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -27,6 +28,7 @@ class PaletteManager
     [[nodiscard]] std::span<const std::string> supportedGeneratorIds() const;
     [[nodiscard]] std::span<const PaletteDefinitionConfig> palettes() const;
     [[nodiscard]] std::span<const ResolvedPalette> resolvedPalettes() const;
+    [[nodiscard]] uint64_t resolvedPaletteVersion() const;
     [[nodiscard]] const PaletteDefinitionConfig* findPalette(std::string_view paletteId) const;
     [[nodiscard]] const ResolvedPalette* findResolvedPalette(std::string_view paletteId) const;
     [[nodiscard]] const PaletteDefinitionConfig* fallbackPalette() const;

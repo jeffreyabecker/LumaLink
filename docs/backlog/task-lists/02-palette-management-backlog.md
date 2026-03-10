@@ -65,7 +65,7 @@ Non-goals for this backlog:
 | PAL-18 | done | Add generator registry bindings for `lw.rainbow`, `lw.random-smooth`, and `lw.random-cycle` | PAL-17 | All documented generator ids resolve to concrete runtime builders with validated params |
 | PAL-19 | done | Integrate `PaletteManager` into kernel bring-up and resource ownership | PAL-11 | Palette service begins during kernel startup and can claim/report any hardware/runtime ownership it needs |
 | PAL-20 | doing | Integrate palette resolution into the render/effect path for segment palette selection | PAL-15, PAL-17 | Render code consumes resolved runtime palettes by stable identifier instead of ad hoc config blobs |
-| PAL-21 | todo | Add runtime rebind behavior when a selected palette is edited or removed | PAL-14, PAL-20 | Segments/effects rebind safely to updated or fallback palettes without crashes or stale references |
+| PAL-21 | done | Add runtime rebind behavior when a selected palette is edited or removed | PAL-14, PAL-20 | Segments/effects rebind safely to updated or fallback palettes without crashes or stale references |
 | PAL-22 | todo | Complete execution-backlog item `P2-07` with this subsystem | PAL-18, PAL-20 | Static and generated palettes are queryable and runtime-selectable through the actual render pipeline |
 
 ## Phase E - Control Contracts, API, and Web UI

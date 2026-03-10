@@ -432,6 +432,7 @@ struct PaletteManager::RuntimeState
     std::unordered_map<std::string, std::size_t> resolvedPaletteIndexById{};
     std::unordered_map<std::string, RuntimeBuildResult::GeneratorBinding> generatorsByPaletteId{};
     std::size_t fallbackResolvedPaletteIndex = 0;
+    uint64_t resolvedPaletteVersion = 0;
 };
 
 PaletteManager::PaletteManager(ConfigurationManager& configurationManager)
@@ -541,6 +542,11 @@ std::span<const ResolvedPalette> PaletteManager::resolvedPalettes() const
                                             runtimeState_->resolvedPalettes.size());
 }
 
+uint64_t PaletteManager::resolvedPaletteVersion() const
+{
+    return runtimeState_->resolvedPaletteVersion;
+}
+
 const PaletteDefinitionConfig* PaletteManager::findPalette(std::string_view paletteId) const
 {
     const auto iterator = paletteIndexById_.find(std::string(paletteId));
@@ -600,6 +606,8 @@ bool PaletteManager::refreshGeneratedPalettes(uint8_t stepOverride)
         return false;
     }
 
+    bool updatedAny = false;
+
     for (auto& [paletteId, binding] : runtimeState_->generatorsByPaletteId)
     {
         const uint8_t step = (stepOverride == 0) ? binding.updateStep : stepOverride;
@@ -612,6 +620,12 @@ bool PaletteManager::refreshGeneratedPalettes(uint8_t stepOverride)
         }
 
         runtimeState_->resolvedPalettes[resolvedIterator->second].stops = copyStops(binding.palette->stops(), true);
+        updatedAny = true;
+    }
+
+    if (updatedAny)
+    {
+        ++runtimeState_->resolvedPaletteVersion;
     }
 
     return true;
@@ -648,6 +662,7 @@ bool PaletteManager::replaceActiveCatalog(const PaletteCatalogConfig& catalog)
 
     fallbackPaletteIndex_ = 0;
     runtimeState_->fallbackResolvedPaletteIndex = 0;
+    ++runtimeState_->resolvedPaletteVersion;
 
     return persistActiveCatalog();
 }
@@ -754,6 +769,7 @@ bool PaletteManager::rebuildState(const bool allowPartial, bool* catalogChanged)
     runtimeState_->resolvedPaletteIndexById = std::move(buildResult.resolvedPaletteIndexById);
     runtimeState_->generatorsByPaletteId = std::move(buildResult.generatorsByPaletteId);
     runtimeState_->fallbackResolvedPaletteIndex = 0;
+    ++runtimeState_->resolvedPaletteVersion;
 
     if (catalogChanged != nullptr)
     {
