@@ -12,10 +12,10 @@ namespace
 
 struct DeviceConfig
 {
-    String name;
+    std::string name;
     bool enabled = false;
 
-    [[nodiscard]] static DeviceConfig fromJsonObject(const JsonObject& json)
+    [[nodiscard]] static DeviceConfig fromJsonObject(const JsonObjectConst& json)
     {
         DeviceConfig config;
         config.name = json["name"] | "fallback";
@@ -50,7 +50,7 @@ void test_missing_typed_config_returns_default_value()
     ConfigurationManager manager(fixture.filesystem(), "/config");
     TEST_ASSERT_TRUE(manager.begin());
 
-    const DeviceConfig fallback{String("fallback"), true};
+    const DeviceConfig fallback{"fallback", true};
     const DeviceConfig readBack = manager.read("missing", fallback);
 
     TEST_ASSERT_EQUAL_STRING("fallback", readBack.name.c_str());

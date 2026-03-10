@@ -24,7 +24,7 @@ bool ConfigurationManager::begin()
 
     if (!filesystem_.exists(configPath_))
     {
-        initialized_ = filesystem_.mkdir(configPath_);
+        initialized_ = filesystem_.mkdir(configPath_.c_str());
         return initialized_;
     }
 
@@ -42,13 +42,13 @@ JsonObject ConfigurationManager::read(const char* moduleName)
     doc_.clear();
     JsonObject rootObject = doc_.to<JsonObject>();
 
-    const String path = moduleFilePath(moduleName);
-    if (!filesystem_.exists(path))
+    const std::string path = moduleFilePath(moduleName);
+    if (!filesystem_.exists(path.c_str()))
     {
         return rootObject;
     }
 
-    File file = filesystem_.open(path, "r");
+    File file = filesystem_.open(path.c_str(), "r");
     if (!file)
     {
         doc_.clear();
@@ -81,10 +81,10 @@ JsonObject ConfigurationManager::read(const char* moduleName)
 
 bool ConfigurationManager::write(const char* moduleName, JsonObject moduleConfig)
 {
-    const String finalPath = moduleFilePath(moduleName);
-    const String tempPath = finalPath + ".tmp";
+    const std::string finalPath = moduleFilePath(moduleName);
+    const std::string tempPath = finalPath + ".tmp";
 
-    File tempFile = filesystem_.open(tempPath, "w");
+    File tempFile = filesystem_.open(tempPath.c_str(), "w");
     if (!tempFile)
     {
         return false;
@@ -103,31 +103,31 @@ bool ConfigurationManager::write(const char* moduleName, JsonObject moduleConfig
 
     if (bytesWritten == 0 || !writeSucceeded)
     {
-        (void)filesystem_.remove(tempPath);
+        (void)filesystem_.remove(tempPath.c_str());
         return false;
     }
 
-    if (filesystem_.exists(finalPath) && !filesystem_.remove(finalPath))
+    if (filesystem_.exists(finalPath.c_str()) && !filesystem_.remove(finalPath.c_str()))
     {
-        (void)filesystem_.remove(tempPath);
+        (void)filesystem_.remove(tempPath.c_str());
         return false;
     }
 
-    if (!filesystem_.rename(tempPath, finalPath))
+    if (!filesystem_.rename(tempPath.c_str(), finalPath.c_str()))
     {
-        (void)filesystem_.remove(tempPath);
+        (void)filesystem_.remove(tempPath.c_str());
         return false;
     }
 
     return true;
 }
 
-String ConfigurationManager::moduleFilePath(const char* moduleName) const
+std::string ConfigurationManager::moduleFilePath(const char* moduleName) const
 {
-    String path = configPath_;
-    if (!path.endsWith("/"))
+    std::string path = configPath_;
+    if (path.empty() || path.back() != '/')
     {
-        path += "/";
+        path += '/';
     }
 
     path += moduleName;

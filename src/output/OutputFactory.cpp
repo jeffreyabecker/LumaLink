@@ -66,11 +66,6 @@ constexpr std::array<const char*, 12> Ws2812xTimingProfiles = {"generic400", "ge
     return left == right;
 }
 
-[[nodiscard]] std::string toStdString(const String& value)
-{
-    return std::string(value.c_str());
-}
-
 [[nodiscard]] bool isOneWireStripType(std::string_view type)
 {
     return type == "Ws2812x" || type == "Tm1814" || type == "Tm1829" || type == "Ucs8903" || type == "Ucs8904";
@@ -104,24 +99,6 @@ constexpr std::array<const char*, 12> Ws2812xTimingProfiles = {"generic400", "ge
 {
     return isValidOrder(timingProfile,
                         std::span<const char* const>(Ws2812xTimingProfiles.data(), Ws2812xTimingProfiles.size()));
-}
-
-[[nodiscard]] std::size_t requiredPinsForLight(const LightType lightType)
-{
-    switch (lightType)
-    {
-        case LightType::Switch:
-        case LightType::Dimmer:
-            return 1;
-        case LightType::Cct:
-            return 2;
-        case LightType::Rgb:
-            return 3;
-        case LightType::Rgbw:
-            return 4;
-    }
-
-    return 1;
 }
 
 [[nodiscard]] const BuiltOutput* findDescriptorByKey(std::span<const BuiltOutput> outputs, std::string_view key)
@@ -278,12 +255,21 @@ void validateLightDescriptor(const OutputDescriptor& descriptor, OutputValidatio
                         "Pixel-backed light builders are deferred in the built-in catalog");
     }
 
-    const std::size_t requiredPinCount = requiredPinsForLight(descriptor.lightType);
-    if (descriptor.pins.size() != requiredPinCount)
+    if (descriptor.driver.empty())
     {
-        const std::string message =
-            "Light output requires " + std::to_string(requiredPinCount) + " pin(s) for the selected lightType";
-        result.addIssue(descriptor.key, OutputErrorCode::DescriptorInvalid, message);
+        result.addIssue(descriptor.key, OutputErrorCode::DescriptorInvalid, "Light output requires a driver");
+    }
+
+    if (descriptor.driver != "pwm")
+    {
+        result.addIssue(descriptor.key, OutputErrorCode::BuilderNotFound,
+                        "No built-in light builder matches the configured driver");
+    }
+
+    if (descriptor.channelPins.empty())
+    {
+        result.addIssue(descriptor.key, OutputErrorCode::DescriptorInvalid,
+                        "Light output requires at least one mapped color channel pin");
     }
 }
 
@@ -521,27 +507,10 @@ template <typename TProtocol>
     settings.pins['W'] = -1;
     settings.pins['C'] = -1;
 
-    if (descriptor.lightType == LightType::Switch || descriptor.lightType == LightType::Dimmer)
+    for (const char channel : Detail::LightChannels)
     {
-        settings.pins['W'] = descriptor.pins.empty() ? -1 : descriptor.pins[0];
-    }
-    else if (descriptor.lightType == LightType::Cct)
-    {
-        settings.pins['W'] = descriptor.pins.size() > 0 ? descriptor.pins[0] : -1;
-        settings.pins['C'] = descriptor.pins.size() > 1 ? descriptor.pins[1] : -1;
-    }
-    else if (descriptor.lightType == LightType::Rgb)
-    {
-        settings.pins['R'] = descriptor.pins.size() > 0 ? descriptor.pins[0] : -1;
-        settings.pins['G'] = descriptor.pins.size() > 1 ? descriptor.pins[1] : -1;
-        settings.pins['B'] = descriptor.pins.size() > 2 ? descriptor.pins[2] : -1;
-    }
-    else if (descriptor.lightType == LightType::Rgbw)
-    {
-        settings.pins['R'] = descriptor.pins.size() > 0 ? descriptor.pins[0] : -1;
-        settings.pins['G'] = descriptor.pins.size() > 1 ? descriptor.pins[1] : -1;
-        settings.pins['B'] = descriptor.pins.size() > 2 ? descriptor.pins[2] : -1;
-        settings.pins['W'] = descriptor.pins.size() > 3 ? descriptor.pins[3] : -1;
+        const std::optional<uint8_t> pin = descriptor.channelPins.get(channel);
+        settings.pins[channel] = pin.has_value() ? static_cast<int>(*pin) : -1;
     }
 #else
     (void)descriptor;
@@ -656,18 +625,18 @@ std::vector<OutputDescriptor> OutputFactory::descriptorsFromHardwareConfig(const
             case OutputKind::Strip:
             {
                 const StripOutputConfig& strip = std::get<StripOutputConfig>(outputConfig.value);
-                descriptor.key = toStdString(strip.key);
+                descriptor.key = strip.key;
                 descriptor.enabled = strip.enabled;
-                descriptor.type = toStdString(strip.type);
+                descriptor.type = strip.type;
                 descriptor.length = strip.length;
                 descriptor.reversed = strip.reversed;
                 descriptor.invertedOutput = strip.invertedOutput;
                 descriptor.invertGamma = strip.invertGamma;
-                descriptor.gammaMethod = toStdString(strip.gammaMethod);
-                descriptor.autoWhiteLevel = toStdString(strip.autoWhiteLevel);
-                descriptor.colorOrder = toStdString(strip.colorOrder);
-                descriptor.protocolColorModel = toStdString(strip.protocolColorModel);
-                descriptor.timingProfile = toStdString(strip.timingProfile);
+                descriptor.gammaMethod = strip.gammaMethod;
+                descriptor.autoWhiteLevel = strip.autoWhiteLevel;
+                descriptor.colorOrder = strip.colorOrder;
+                descriptor.protocolColorModel = strip.protocolColorModel;
+                descriptor.timingProfile = strip.timingProfile;
                 descriptor.idleHigh = strip.idleHigh;
                 descriptor.pioUnit = strip.pioUnit;
                 descriptor.frequencyKHz = strip.frequencyKHz;
@@ -685,26 +654,26 @@ std::vector<OutputDescriptor> OutputFactory::descriptorsFromHardwareConfig(const
             case OutputKind::Light:
             {
                 const LightOutputConfig& light = std::get<LightOutputConfig>(outputConfig.value);
-                descriptor.key = toStdString(light.key);
+                descriptor.key = light.key;
                 descriptor.enabled = light.enabled;
-                descriptor.lightType = light.lightType;
-                descriptor.providerId = toStdString(light.providerId);
+                descriptor.driver = light.driver;
+                descriptor.providerId = light.providerId;
+                descriptor.channelPins = light.channelPins;
                 descriptor.pixelBacked = light.pixelBacked;
-                descriptor.pins = light.pins;
                 break;
             }
 
             case OutputKind::AggregateStrip:
             {
                 const AggregateStripOutputConfig& aggregate = std::get<AggregateStripOutputConfig>(outputConfig.value);
-                descriptor.key = toStdString(aggregate.key);
+                descriptor.key = aggregate.key;
                 descriptor.enabled = aggregate.enabled;
                 descriptor.members.reserve(aggregate.members.size());
-                for (const String& member : aggregate.members)
+                for (const std::string& member : aggregate.members)
                 {
-                    descriptor.members.push_back(toStdString(member));
+                    descriptor.members.push_back(member);
                 }
-                descriptor.topology = toStdString(aggregate.topology);
+                descriptor.topology = aggregate.topology;
                 break;
             }
         }

@@ -1,6 +1,5 @@
 #include "observability/BootLog.h"
 
-#include <Arduino.h>
 #include <ArduinoJson.h>
 
 #include "PicoLedConfig.h"

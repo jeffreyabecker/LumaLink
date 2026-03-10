@@ -1,10 +1,11 @@
 #pragma once
 
-#include <Arduino.h>
 #include <ArduinoJson.h>
 
 #include <array>
 #include <optional>
+#include <string>
+#include <string_view>
 #include <variant>
 #include <vector>
 
@@ -18,17 +19,10 @@ enum class OutputKind : uint8_t
     AggregateStrip,
 };
 
-enum class LightType : uint8_t
-{
-    Switch,
-    Dimmer,
-    Cct,
-    Rgb,
-    Rgbw,
-};
-
 namespace Detail
 {
+
+static constexpr std::array<char, 5> LightChannels = {'R', 'G', 'B', 'W', 'C'};
 
 [[nodiscard]] inline const char* outputKindToString(const OutputKind kind)
 {
@@ -45,7 +39,7 @@ namespace Detail
     return "strip";
 }
 
-[[nodiscard]] inline OutputKind outputKindFromString(const String& kind)
+[[nodiscard]] inline OutputKind outputKindFromString(const std::string_view kind)
 {
     if (kind == "light")
     {
@@ -60,48 +54,77 @@ namespace Detail
     return OutputKind::Strip;
 }
 
-[[nodiscard]] inline const char* lightTypeToString(const LightType type)
+[[nodiscard]] inline std::size_t lightChannelIndex(const char channel)
 {
-    switch (type)
+    switch (channel)
     {
-        case LightType::Switch:
-            return "switch";
-        case LightType::Dimmer:
-            return "dimmer";
-        case LightType::Cct:
-            return "cct";
-        case LightType::Rgb:
-            return "rgb";
-        case LightType::Rgbw:
-            return "rgbw";
+        case 'R':
+            return 0;
+        case 'G':
+            return 1;
+        case 'B':
+            return 2;
+        case 'W':
+            return 3;
+        case 'C':
+            return 4;
     }
 
-    return "dimmer";
+    return 0;
 }
 
-[[nodiscard]] inline LightType lightTypeFromString(const String& type)
+[[nodiscard]] inline const char* lightChannelKey(const char channel)
 {
-    if (type == "switch")
+    switch (channel)
     {
-        return LightType::Switch;
+        case 'R':
+            return "R";
+        case 'G':
+            return "G";
+        case 'B':
+            return "B";
+        case 'W':
+            return "W";
+        case 'C':
+            return "C";
+    }
+
+    return "W";
+}
+
+[[nodiscard]] inline std::size_t legacyLightChannelOrder(const std::string_view type, std::array<char, 5>& channels)
+{
+    if (type == "switch" || type == "dimmer")
+    {
+        channels[0] = 'W';
+        return 1;
     }
 
     if (type == "cct")
     {
-        return LightType::Cct;
+        channels[0] = 'W';
+        channels[1] = 'C';
+        return 2;
     }
 
     if (type == "rgb")
     {
-        return LightType::Rgb;
+        channels[0] = 'R';
+        channels[1] = 'G';
+        channels[2] = 'B';
+        return 3;
     }
 
     if (type == "rgbw")
     {
-        return LightType::Rgbw;
+        channels[0] = 'R';
+        channels[1] = 'G';
+        channels[2] = 'B';
+        channels[3] = 'W';
+        return 4;
     }
 
-    return LightType::Dimmer;
+    return 0;
 }
 
 template <typename TValue> void writeOptional(JsonObject& json, const char* key, const std::optional<TValue>& value)
@@ -114,20 +137,59 @@ template <typename TValue> void writeOptional(JsonObject& json, const char* key,
 
 } // namespace Detail
 
+struct LightChannelPinMap
+{
+    std::array<std::optional<uint8_t>, Detail::LightChannels.size()> values{};
+
+    void set(const char channel, const uint8_t pin) { values[Detail::lightChannelIndex(channel)] = pin; }
+
+    [[nodiscard]] std::optional<uint8_t> get(const char channel) const
+    {
+        return values[Detail::lightChannelIndex(channel)];
+    }
+
+    [[nodiscard]] bool empty() const
+    {
+        for (const std::optional<uint8_t>& pin : values)
+        {
+            if (pin.has_value())
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    [[nodiscard]] std::size_t size() const
+    {
+        std::size_t count = 0;
+        for (const std::optional<uint8_t>& pin : values)
+        {
+            if (pin.has_value())
+            {
+                ++count;
+            }
+        }
+
+        return count;
+    }
+};
+
 struct StripOutputConfig
 {
-    String key;
+    std::string key;
     bool enabled = true;
-    String type = "Ws2812x";
+    std::string type = "Ws2812x";
     uint32_t length = 1;
     bool reversed = false;
     bool invertedOutput = false;
     bool invertGamma = false;
-    String gammaMethod = "none";
-    String autoWhiteLevel = "none";
-    String colorOrder = "GRB";
-    String protocolColorModel = "rgb";
-    String timingProfile = "generic800";
+    std::string gammaMethod = "none";
+    std::string autoWhiteLevel = "none";
+    std::string colorOrder = "GRB";
+    std::string protocolColorModel = "rgb";
+    std::string timingProfile = "generic800";
     bool idleHigh = false;
     std::optional<uint8_t> pin;
     std::optional<std::array<uint8_t, 2>> pins;
@@ -203,11 +265,11 @@ struct StripOutputConfig
 
 struct LightOutputConfig
 {
-    String key;
+    std::string key;
     bool enabled = true;
-    LightType lightType = LightType::Dimmer;
-    String providerId;
-    std::vector<uint8_t> pins;
+    std::string driver = "pwm";
+    std::string providerId;
+    LightChannelPinMap channelPins;
     bool pixelBacked = false;
 
     [[nodiscard]] static LightOutputConfig fromJsonObject(const JsonObjectConst& json)
@@ -215,23 +277,41 @@ struct LightOutputConfig
         LightOutputConfig config;
         config.key = json["key"] | "";
         config.enabled = json["enabled"] | true;
-        config.lightType = Detail::lightTypeFromString(json["lightType"] | "dimmer");
+        config.driver = json["driver"] | "pwm";
         config.providerId = json["providerId"] | "";
         config.pixelBacked = json["pixelBacked"] | false;
 
-        if (!json["pin"].isNull())
+        JsonObjectConst channelPinsJson = json["channelPins"].as<JsonObjectConst>();
+        if (!channelPinsJson.isNull())
         {
-            config.pins.emplace_back(static_cast<uint8_t>(json["pin"].as<uint32_t>()));
-        }
-
-        JsonArrayConst pinArray = json["pins"].as<JsonArrayConst>();
-        if (!pinArray.isNull())
-        {
-            config.pins.clear();
-
-            for (JsonVariantConst pinValue : pinArray)
+            for (const char channel : Detail::LightChannels)
             {
-                config.pins.emplace_back(static_cast<uint8_t>(pinValue.as<uint32_t>()));
+                if (!channelPinsJson[Detail::lightChannelKey(channel)].isNull())
+                {
+                    config.channelPins.set(
+                        channel,
+                        static_cast<uint8_t>(channelPinsJson[Detail::lightChannelKey(channel)].as<uint32_t>()));
+                }
+            }
+        }
+        else
+        {
+            std::array<char, 5> legacyChannels{};
+            const std::size_t legacyChannelCount =
+                Detail::legacyLightChannelOrder(json["lightType"] | "", legacyChannels);
+
+            if (!json["pin"].isNull() && legacyChannelCount > 0)
+            {
+                config.channelPins.set(legacyChannels[0], static_cast<uint8_t>(json["pin"].as<uint32_t>()));
+            }
+
+            JsonArrayConst pinArray = json["pins"].as<JsonArrayConst>();
+            if (!pinArray.isNull())
+            {
+                for (std::size_t index = 0; index < pinArray.size() && index < legacyChannelCount; ++index)
+                {
+                    config.channelPins.set(legacyChannels[index], static_cast<uint8_t>(pinArray[index].as<uint32_t>()));
+                }
             }
         }
 
@@ -243,7 +323,7 @@ struct LightOutputConfig
         json["kind"] = Detail::outputKindToString(OutputKind::Light);
         json["key"] = key.c_str();
         json["enabled"] = enabled;
-        json["lightType"] = Detail::lightTypeToString(lightType);
+        json["driver"] = driver.c_str();
         json["pixelBacked"] = pixelBacked;
 
         if (providerId.length() > 0)
@@ -251,16 +331,13 @@ struct LightOutputConfig
             json["providerId"] = providerId.c_str();
         }
 
-        if (pins.size() == 1)
+        JsonObject jsonChannelPins = json["channelPins"].to<JsonObject>();
+        for (const char channel : Detail::LightChannels)
         {
-            json["pin"] = pins.front();
-        }
-        else if (!pins.empty())
-        {
-            JsonArray jsonPins = json["pins"].to<JsonArray>();
-            for (const uint8_t pinValue : pins)
+            const std::optional<uint8_t> pin = channelPins.get(channel);
+            if (pin.has_value())
             {
-                jsonPins.add(pinValue);
+                jsonChannelPins[Detail::lightChannelKey(channel)] = *pin;
             }
         }
     }
@@ -268,10 +345,10 @@ struct LightOutputConfig
 
 struct AggregateStripOutputConfig
 {
-    String key;
+    std::string key;
     bool enabled = true;
-    std::vector<String> members;
-    String topology = "linear";
+    std::vector<std::string> members;
+    std::string topology = "linear";
 
     [[nodiscard]] static AggregateStripOutputConfig fromJsonObject(const JsonObjectConst& json)
     {
@@ -297,7 +374,7 @@ struct AggregateStripOutputConfig
         json["topology"] = topology.c_str();
 
         JsonArray jsonMembers = json["members"].to<JsonArray>();
-        for (const String& member : members)
+        for (const std::string& member : members)
         {
             jsonMembers.add(member.c_str());
         }

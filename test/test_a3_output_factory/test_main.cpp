@@ -9,7 +9,6 @@ using PicoLED::AggregateStripOutputConfig;
 using PicoLED::BuiltOutput;
 using PicoLED::HardwareConfig;
 using PicoLED::LightOutputConfig;
-using PicoLED::LightType;
 using PicoLED::OutputBuildResult;
 using PicoLED::OutputConfig;
 using PicoLED::OutputFactory;
@@ -64,8 +63,9 @@ void test_output_factory_rejects_invalid_descriptors_with_stable_codes()
 
     LightOutputConfig invalidLight;
     invalidLight.key = "dup";
-    invalidLight.lightType = LightType::Rgbw;
-    invalidLight.pins = {1, 2};
+    invalidLight.driver = "pwm";
+    invalidLight.channelPins.set('R', 1);
+    invalidLight.channelPins.set('G', 2);
 
     config.outputs.push_back(OutputConfig{OutputKind::Strip, invalidStrip});
     config.outputs.push_back(OutputConfig{OutputKind::Light, invalidLight});
@@ -113,8 +113,9 @@ void test_output_factory_builds_builtin_strip_light_and_aggregate_outputs()
 
     LightOutputConfig light;
     light.key = "lamp";
-    light.lightType = LightType::Cct;
-    light.pins = {4, 5};
+    light.driver = "pwm";
+    light.channelPins.set('W', 4);
+    light.channelPins.set('C', 5);
 
     AggregateStripOutputConfig aggregate;
     aggregate.key = "ambient";

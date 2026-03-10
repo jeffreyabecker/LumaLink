@@ -24,6 +24,7 @@ When generating or changing code, prefer consistency with these docs:
 - Follow Allman braces and 4-space indentation.
 - Use `#pragma once` in headers.
 - Prefer `std::optional`, `std::variant`, `std::array`, smart pointers, and `constexpr`.
+- Prefer `std::string` over Arduino `String`; only use `String` when required by an external Arduino API or an established interface that already depends on it.
 - Avoid exceptions and RTTI-heavy patterns unless explicitly requested.
 - Do not use global mutable state when avoidable.
 - Use `Palette` spelling consistently for rendering color-ramp types and managers; never use `Pallet`.

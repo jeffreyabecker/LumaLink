@@ -11,8 +11,6 @@
 #include <utility>
 #include <vector>
 
-#include <Arduino.h>
-
 #include "util/Json.h"
 
 namespace PicoLED

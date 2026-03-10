@@ -153,7 +153,8 @@ Key fields:
 - `pin` or `pins`: one-wire uses `pin`; two-wire uses `pins: [data, clock]` for transport-backed outputs.
 - `colorOrder`: validated per strip output type.
 - `frequencyKHz`: transport/protocol timing selection for strip outputs.
-- `lightType`: logical single-point light class for `kind: "light"`.
+- `driver`: light driver selection for `kind: "light"`; built-in support currently uses `pwm`.
+- `channelPins`: per-channel GPIO mapping for `kind: "light"`; only define the channels the light exposes.
 - `members`: referenced output keys for `kind: "aggregateStrip"`.
 - `topology`: aggregate member ordering/topology policy.
 - `reversed`, `invertedOutput`, `gammaMethod`, `invertGamma`, `autoWhiteLevel`, `pioUnit`.
@@ -168,10 +169,18 @@ Representative light config shape:
 {
 	"kind": "light",
 	"key": "desk-lamp",
-	"lightType": "rgbw",
+	"driver": "pwm",
+	"channelPins": {
+		"R": 18,
+		"G": 19,
+		"B": 20,
+		"W": 21
+	},
 	"providerId": "builtin.light.rgbw"
 }
 ```
+
+Legacy `lightType` plus positional `pin` or `pins` arrays are still accepted by the runtime for compatibility, but new configs should use `driver` and `channelPins`.
 
 ---
 

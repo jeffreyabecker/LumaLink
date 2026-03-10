@@ -1,7 +1,8 @@
 #pragma once
 
-#include <Arduino.h>
 #include <ArduinoJson.h>
+
+#include <string>
 
 #include "PicoLedConfig.h"
 
@@ -10,10 +11,10 @@ namespace PicoLED
 
 struct DeviceConfig
 {
-    String name = "picoled";
-    String version = ProjectVersion;
+    std::string name = "picoled";
+    std::string version = ProjectVersion;
 
-    [[nodiscard]] static DeviceConfig fromJsonObject(const JsonObject& json)
+    [[nodiscard]] static DeviceConfig fromJsonObject(const JsonObjectConst& json)
     {
         DeviceConfig config;
         config.name = json["name"] | "picoled";

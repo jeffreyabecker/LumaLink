@@ -47,7 +47,7 @@ class App
             logger_.error("Failed to write device module config", std::string("config:device"));
         }
 
-        logger_.info(std::string("Device name: ") + deviceConfig.name.c_str(), std::string("config:device"));
+        logger_.info(std::string("Device name: ") + deviceConfig.name, std::string("config:device"));
     }
 
     void loop()

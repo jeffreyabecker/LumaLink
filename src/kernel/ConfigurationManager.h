@@ -1,10 +1,10 @@
 #pragma once
 
-#include <Arduino.h>
 #include <ArduinoJson.h>
 #include <FS.h>
 
 #include <concepts>
+#include <string>
 
 #include "util/Json.h"
 
@@ -47,11 +47,11 @@ class ConfigurationManager
     }
 
   private:
-    [[nodiscard]] String moduleFilePath(const char* moduleName) const;
+    [[nodiscard]] std::string moduleFilePath(const char* moduleName) const;
 
     JsonDocument doc_;
     FS& filesystem_;
-    const char* configPath_;
+    std::string configPath_;
     bool initialized_ = false;
 };
 

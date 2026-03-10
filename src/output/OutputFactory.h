@@ -1,7 +1,5 @@
 #pragma once
 
-#include <Arduino.h>
-
 #include <memory>
 #include <span>
 #include <string>
@@ -60,8 +58,9 @@ struct OutputDescriptor
     std::vector<uint8_t> pins;
     uint8_t pioUnit = 0;
     std::optional<uint32_t> frequencyKHz;
-    LightType lightType = LightType::Dimmer;
+    std::string driver = "pwm";
     std::string providerId;
+    LightChannelPinMap channelPins;
     bool pixelBacked = false;
     std::vector<std::string> members;
     std::string topology;

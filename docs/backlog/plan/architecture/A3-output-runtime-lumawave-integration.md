@@ -89,7 +89,7 @@ struct OutputDescriptor
     uint32_t length = 0;                   // addressable only
     std::string protocol;
     std::string transport;
-    std::optional<std::string> lightType;  // light only
+    std::optional<std::string> driver;     // light only
     std::vector<std::string> members;      // aggregateStrip only
     std::optional<std::string> topology;   // aggregateStrip only
     std::optional<std::string> builderProviderId;  // explicit module provider selection when required
