@@ -1,9 +1,19 @@
 #pragma once
 
 #include <algorithm>
+#include <cstddef>
 #include <cstdint>
+
 #include <string>
 #include <utility>
+
+class Print
+{
+  public:
+    virtual std::size_t write(uint8_t value) { return write(&value, 1); }
+
+    virtual std::size_t write(const uint8_t* buffer, std::size_t size) = 0;
+};
 
 class String
 {

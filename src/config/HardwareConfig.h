@@ -126,12 +126,15 @@ struct StripOutputConfig
     String gammaMethod = "none";
     String autoWhiteLevel = "none";
     String colorOrder = "GRB";
+    String protocolColorModel = "rgb";
+    String timingProfile = "generic800";
+    bool idleHigh = false;
     std::optional<uint8_t> pin;
     std::optional<std::array<uint8_t, 2>> pins;
     uint8_t pioUnit = 0;
     std::optional<uint32_t> frequencyKHz;
 
-    [[nodiscard]] static StripOutputConfig fromJsonObject(const JsonObject& json)
+    [[nodiscard]] static StripOutputConfig fromJsonObject(const JsonObjectConst& json)
     {
         StripOutputConfig config;
         config.key = json["key"] | "";
@@ -144,6 +147,9 @@ struct StripOutputConfig
         config.gammaMethod = json["gammaMethod"] | "none";
         config.autoWhiteLevel = json["autoWhiteLevel"] | "none";
         config.colorOrder = json["colorOrder"] | "GRB";
+        config.protocolColorModel = json["protocolColorModel"] | "rgb";
+        config.timingProfile = json["timingProfile"] | "generic800";
+        config.idleHigh = json["idleHigh"] | false;
         config.pioUnit = static_cast<uint8_t>(json["pioUnit"] | 0);
 
         if (!json["pin"].isNull())
@@ -179,6 +185,9 @@ struct StripOutputConfig
         json["gammaMethod"] = gammaMethod.c_str();
         json["autoWhiteLevel"] = autoWhiteLevel.c_str();
         json["colorOrder"] = colorOrder.c_str();
+        json["protocolColorModel"] = protocolColorModel.c_str();
+        json["timingProfile"] = timingProfile.c_str();
+        json["idleHigh"] = idleHigh;
         json["pioUnit"] = pioUnit;
 
         Detail::writeOptional(json, "pin", pin);
@@ -198,11 +207,10 @@ struct LightOutputConfig
     bool enabled = true;
     LightType lightType = LightType::Dimmer;
     String providerId;
-    std::optional<uint8_t> pin;
-    std::optional<std::array<uint8_t, 2>> pins;
+    std::vector<uint8_t> pins;
     bool pixelBacked = false;
 
-    [[nodiscard]] static LightOutputConfig fromJsonObject(const JsonObject& json)
+    [[nodiscard]] static LightOutputConfig fromJsonObject(const JsonObjectConst& json)
     {
         LightOutputConfig config;
         config.key = json["key"] | "";
@@ -213,14 +221,18 @@ struct LightOutputConfig
 
         if (!json["pin"].isNull())
         {
-            config.pin = static_cast<uint8_t>(json["pin"].as<uint32_t>());
+            config.pins.emplace_back(static_cast<uint8_t>(json["pin"].as<uint32_t>()));
         }
 
         JsonArrayConst pinArray = json["pins"].as<JsonArrayConst>();
-        if (!pinArray.isNull() && pinArray.size() == 2)
+        if (!pinArray.isNull())
         {
-            config.pins = std::array<uint8_t, 2>{static_cast<uint8_t>(pinArray[0].as<uint32_t>()),
-                                                 static_cast<uint8_t>(pinArray[1].as<uint32_t>())};
+            config.pins.clear();
+
+            for (JsonVariantConst pinValue : pinArray)
+            {
+                config.pins.emplace_back(static_cast<uint8_t>(pinValue.as<uint32_t>()));
+            }
         }
 
         return config;
@@ -239,12 +251,17 @@ struct LightOutputConfig
             json["providerId"] = providerId.c_str();
         }
 
-        Detail::writeOptional(json, "pin", pin);
-        if (pins.has_value())
+        if (pins.size() == 1)
+        {
+            json["pin"] = pins.front();
+        }
+        else if (!pins.empty())
         {
             JsonArray jsonPins = json["pins"].to<JsonArray>();
-            jsonPins.add((*pins)[0]);
-            jsonPins.add((*pins)[1]);
+            for (const uint8_t pinValue : pins)
+            {
+                jsonPins.add(pinValue);
+            }
         }
     }
 };
@@ -256,7 +273,7 @@ struct AggregateStripOutputConfig
     std::vector<String> members;
     String topology = "linear";
 
-    [[nodiscard]] static AggregateStripOutputConfig fromJsonObject(const JsonObject& json)
+    [[nodiscard]] static AggregateStripOutputConfig fromJsonObject(const JsonObjectConst& json)
     {
         AggregateStripOutputConfig config;
         config.key = json["key"] | "";
@@ -292,19 +309,32 @@ struct OutputConfig
     OutputKind kind = OutputKind::Strip;
     std::variant<StripOutputConfig, LightOutputConfig, AggregateStripOutputConfig> value = StripOutputConfig{};
 
-    [[nodiscard]] static OutputConfig fromJsonObject(const JsonObject& json)
+    OutputConfig() = default;
+    OutputConfig(OutputKind kindValue,
+                 std::variant<StripOutputConfig, LightOutputConfig, AggregateStripOutputConfig> valueValue)
+        : kind(kindValue), value(std::move(valueValue))
+    {
+    }
+
+    [[nodiscard]] static OutputConfig fromJsonObject(const JsonObjectConst& json)
     {
         const OutputKind parsedKind = Detail::outputKindFromString(json["kind"] | "strip");
 
         switch (parsedKind)
         {
             case OutputKind::Light:
-                return OutputConfig{parsedKind, LightOutputConfig::fromJsonObject(json)};
+                return OutputConfig{parsedKind,
+                                    std::variant<StripOutputConfig, LightOutputConfig, AggregateStripOutputConfig>(
+                                        LightOutputConfig::fromJsonObject(json))};
             case OutputKind::AggregateStrip:
-                return OutputConfig{parsedKind, AggregateStripOutputConfig::fromJsonObject(json)};
+                return OutputConfig{parsedKind,
+                                    std::variant<StripOutputConfig, LightOutputConfig, AggregateStripOutputConfig>(
+                                        AggregateStripOutputConfig::fromJsonObject(json))};
             case OutputKind::Strip:
             default:
-                return OutputConfig{parsedKind, StripOutputConfig::fromJsonObject(json)};
+                return OutputConfig{parsedKind,
+                                    std::variant<StripOutputConfig, LightOutputConfig, AggregateStripOutputConfig>(
+                                        StripOutputConfig::fromJsonObject(json))};
         }
     }
 
