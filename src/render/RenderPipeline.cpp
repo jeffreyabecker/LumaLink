@@ -5,13 +5,14 @@
 namespace PicoLED
 {
 
-RenderPipeline::RenderPipeline(OutputManager& outputManager) : outputManager_(outputManager)
+RenderPipeline::RenderPipeline(OutputManager& outputManager, PaletteManager& paletteManager)
+    : outputManager_(outputManager), paletteManager_(paletteManager)
 {
 }
 
 bool RenderPipeline::begin()
 {
-    initialized_ = outputManager_.ready();
+    initialized_ = outputManager_.ready() && paletteManager_.ready();
     return initialized_;
 }
 
@@ -54,10 +55,12 @@ RenderPipelineTelemetry RenderPipeline::telemetry() const
 bool RenderPipeline::renderDueFrame(uint32_t nowMs)
 {
     const uint32_t frameIntervalMs = std::max(renderer_->frameIntervalMs(), uint32_t{1});
-    renderer_->renderFrame(outputManager_, telemetry_.renderedFramesTotal);
+    (void)paletteManager_.refreshGeneratedPalettes();
+    renderer_->renderFrame(outputManager_, paletteManager_, telemetry_.renderedFramesTotal);
     outputManager_.show();
 
     telemetry_.lastFrameStartedAtMs = nowMs;
+    telemetry_.renderAppliedStateVersion = static_cast<uint32_t>(paletteManager_.resolvedPaletteVersion());
     ++telemetry_.renderedFramesTotal;
 
     if (telemetry_.nextFrameDueAtMs == 0)

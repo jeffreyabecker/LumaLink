@@ -1,12 +1,16 @@
 #include <unity.h>
 
 #include <memory>
+#include <fstream>
 #include <vector>
 
+#include "config/PaletteConfig.h"
 #include "HostFsFixture.h"
 #include "kernel/ConfigurationManager.h"
+#include "kernel/PaletteManager.h"
 #include "output/OutputFactory.h"
 #include "output/OutputManager.h"
+#include "render/PaletteFillRenderer.h"
 #include "render/RenderPipeline.h"
 
 using PicoLED::BuiltOutput;
@@ -17,7 +21,10 @@ using PicoLED::OutputDescriptor;
 using PicoLED::OutputKind;
 using PicoLED::OutputManager;
 using PicoLED::OutputSurfaceColor;
+using PicoLED::PaletteManager;
 using PicoLED::RenderPipeline;
+using PicoLED::Render::PaletteFillRenderer;
+using PicoLED::Render::samplePaletteById;
 using PicoLED::Test::HostFsFixture;
 
 namespace
@@ -62,7 +69,7 @@ class CountingRenderer : public IRenderFrameRenderer
   public:
     [[nodiscard]] uint32_t frameIntervalMs() const override { return 10; }
 
-    void renderFrame(OutputManager& outputManager, const uint32_t frameNumber) override
+    void renderFrame(OutputManager& outputManager, PaletteManager&, const uint32_t frameNumber) override
     {
         ++renderCount;
         lastFrameNumber = frameNumber;
@@ -75,6 +82,72 @@ class CountingRenderer : public IRenderFrameRenderer
     uint32_t renderCount = 0;
     uint32_t lastFrameNumber = 0;
 };
+
+void writeFile(const std::filesystem::path& path, const char* content)
+{
+        std::filesystem::create_directories(path.parent_path());
+        std::ofstream file(path, std::ios::binary | std::ios::trunc);
+        file << content;
+}
+
+void writeDefaultCatalog(HostFsFixture& fixture)
+{
+        writeFile(fixture.rootPath() / "config" / "default-palettes.json", R"({
+    "$schema": "./default-palettes.schema.json",
+    "version": 1,
+    "palettes": [
+        {
+            "id": "fallback",
+            "displayName": "Fallback",
+            "sortOrder": 20.0,
+            "source": {
+                "stops": "0,000000|255,FFFFFF"
+            }
+        },
+        {
+            "id": "aurora",
+            "displayName": "Aurora",
+            "sortOrder": 10.0,
+            "source": {
+                "stops": "0,000033|255,00FFCC"
+            }
+        }
+    ]
+})");
+}
+
+void writeGeneratorCatalog(HostFsFixture& fixture)
+{
+        writeFile(fixture.rootPath() / "config" / "default-palettes.json", R"({
+    "$schema": "./default-palettes.schema.json",
+    "version": 1,
+    "palettes": [
+        {
+            "id": "fallback",
+            "displayName": "Fallback",
+            "sortOrder": 10.0,
+            "source": {
+                "stops": "0,000000|255,FFFFFF"
+            }
+        },
+        {
+            "id": "rainbow",
+            "displayName": "Rainbow",
+            "sortOrder": 20.0,
+            "source": {
+                "generatorId": "lw.rainbow",
+                "params": {
+                    "stopCount": 4,
+                    "saturation": 1.0,
+                    "brightness": 1.0,
+                    "hueOffset": 0,
+                    "updateStep": 1
+                }
+            }
+        }
+    ]
+})");
+}
 
 OutputDescriptor makeDescriptor(const char* key, const uint32_t length)
 {
@@ -99,10 +172,13 @@ void tearDown()
 void test_render_pipeline_renders_on_fixed_frame_cadence()
 {
     HostFsFixture fixture;
+    writeDefaultCatalog(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    PaletteManager paletteManager(configurationManager);
     OutputManager outputManager(configurationManager);
 
     TEST_ASSERT_TRUE(configurationManager.begin());
+    TEST_ASSERT_TRUE(paletteManager.begin());
     TEST_ASSERT_TRUE(outputManager.begin());
 
     auto bus = std::make_unique<FakePixelBus>(3);
@@ -111,7 +187,7 @@ void test_render_pipeline_renders_on_fixed_frame_cadence()
     buildResult.outputs.push_back(BuiltOutput::fromBus(makeDescriptor("main", 3), std::move(bus)));
     TEST_ASSERT_TRUE(outputManager.adoptBuildResult(std::move(buildResult)));
 
-    RenderPipeline pipeline(outputManager);
+    RenderPipeline pipeline(outputManager, paletteManager);
     CountingRenderer renderer;
     pipeline.setRenderer(&renderer);
     TEST_ASSERT_TRUE(pipeline.begin());
@@ -133,10 +209,13 @@ void test_render_pipeline_renders_on_fixed_frame_cadence()
 void test_render_pipeline_keeps_rendering_when_output_is_busy()
 {
     HostFsFixture fixture;
+    writeDefaultCatalog(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    PaletteManager paletteManager(configurationManager);
     OutputManager outputManager(configurationManager);
 
     TEST_ASSERT_TRUE(configurationManager.begin());
+    TEST_ASSERT_TRUE(paletteManager.begin());
     TEST_ASSERT_TRUE(outputManager.begin());
 
     auto bus = std::make_unique<FakePixelBus>(2);
@@ -147,7 +226,7 @@ void test_render_pipeline_keeps_rendering_when_output_is_busy()
     buildResult.outputs.push_back(BuiltOutput::fromBus(makeDescriptor("main", 2), std::move(bus)));
     TEST_ASSERT_TRUE(outputManager.adoptBuildResult(std::move(buildResult)));
 
-    RenderPipeline pipeline(outputManager);
+    RenderPipeline pipeline(outputManager, paletteManager);
     CountingRenderer renderer;
     pipeline.setRenderer(&renderer);
     TEST_ASSERT_TRUE(pipeline.begin());
@@ -161,10 +240,83 @@ void test_render_pipeline_keeps_rendering_when_output_is_busy()
     TEST_ASSERT_EQUAL_UINT32(2, outputTelemetry.showSkippedBusyTotal);
 }
 
+void test_render_pipeline_samples_selected_static_palette_through_palette_fill_renderer()
+{
+    HostFsFixture fixture;
+    writeDefaultCatalog(fixture);
+    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    PaletteManager paletteManager(configurationManager);
+    OutputManager outputManager(configurationManager);
+
+    TEST_ASSERT_TRUE(configurationManager.begin());
+    TEST_ASSERT_TRUE(paletteManager.begin());
+    TEST_ASSERT_TRUE(outputManager.begin());
+
+    auto bus = std::make_unique<FakePixelBus>(3);
+    FakePixelBus* busPtr = bus.get();
+    OutputBuildResult buildResult;
+    buildResult.outputs.push_back(BuiltOutput::fromBus(makeDescriptor("main", 3), std::move(bus)));
+    TEST_ASSERT_TRUE(outputManager.adoptBuildResult(std::move(buildResult)));
+
+    RenderPipeline pipeline(outputManager, paletteManager);
+    PaletteFillRenderer renderer("main", "aurora", 10);
+    pipeline.setRenderer(&renderer);
+    TEST_ASSERT_TRUE(pipeline.begin());
+
+    TEST_ASSERT_TRUE(pipeline.loop(0));
+
+    std::array<std::size_t, 3> indexes{0u, 127u, 255u};
+    std::array<OutputSurfaceColor, 3> expected{};
+    TEST_ASSERT_EQUAL_UINT32(3, samplePaletteById(paletteManager, "aurora", indexes, expected));
+    TEST_ASSERT_TRUE(busPtr->pixels()[0] == expected[0]);
+    TEST_ASSERT_TRUE(busPtr->pixels()[1] == expected[1]);
+    TEST_ASSERT_TRUE(busPtr->pixels()[2] == expected[2]);
+    TEST_ASSERT_EQUAL_UINT32(static_cast<uint32_t>(paletteManager.resolvedPaletteVersion()),
+                             pipeline.telemetry().renderAppliedStateVersion);
+}
+
+void test_render_pipeline_refreshes_generator_backed_palette_between_frames()
+{
+    HostFsFixture fixture;
+    writeGeneratorCatalog(fixture);
+    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    PaletteManager paletteManager(configurationManager);
+    OutputManager outputManager(configurationManager);
+
+    TEST_ASSERT_TRUE(configurationManager.begin());
+    TEST_ASSERT_TRUE(paletteManager.begin());
+    TEST_ASSERT_TRUE(outputManager.begin());
+
+    auto bus = std::make_unique<FakePixelBus>(4);
+    FakePixelBus* busPtr = bus.get();
+    OutputBuildResult buildResult;
+    buildResult.outputs.push_back(BuiltOutput::fromBus(makeDescriptor("main", 4), std::move(bus)));
+    TEST_ASSERT_TRUE(outputManager.adoptBuildResult(std::move(buildResult)));
+
+    RenderPipeline pipeline(outputManager, paletteManager);
+    PaletteFillRenderer renderer("main", "rainbow", 10);
+    pipeline.setRenderer(&renderer);
+    TEST_ASSERT_TRUE(pipeline.begin());
+
+    TEST_ASSERT_TRUE(pipeline.loop(0));
+    const std::array<OutputSurfaceColor, 4> firstFrame{busPtr->pixels()[0], busPtr->pixels()[1], busPtr->pixels()[2],
+                                                       busPtr->pixels()[3]};
+    const uint32_t firstAppliedVersion = pipeline.telemetry().renderAppliedStateVersion;
+
+    TEST_ASSERT_TRUE(pipeline.loop(10));
+    const std::array<OutputSurfaceColor, 4> secondFrame{busPtr->pixels()[0], busPtr->pixels()[1], busPtr->pixels()[2],
+                                                        busPtr->pixels()[3]};
+
+    TEST_ASSERT_FALSE(firstFrame == secondFrame);
+    TEST_ASSERT_TRUE(pipeline.telemetry().renderAppliedStateVersion >= firstAppliedVersion);
+}
+
 int main(int, char**)
 {
     UNITY_BEGIN();
     RUN_TEST(test_render_pipeline_renders_on_fixed_frame_cadence);
     RUN_TEST(test_render_pipeline_keeps_rendering_when_output_is_busy);
+    RUN_TEST(test_render_pipeline_samples_selected_static_palette_through_palette_fill_renderer);
+    RUN_TEST(test_render_pipeline_refreshes_generator_backed_palette_between_frames);
     return UNITY_END();
 }

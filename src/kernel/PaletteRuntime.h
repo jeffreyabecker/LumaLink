@@ -10,7 +10,7 @@
 namespace PicoLED
 {
 
-using PaletteRuntimeColor = lw::colors::Color;
+using PaletteRuntimeColor = lw::Rgbcw16Color;
 
 struct GradientStop
 {

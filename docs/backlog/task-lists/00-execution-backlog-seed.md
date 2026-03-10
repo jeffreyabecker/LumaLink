@@ -58,7 +58,7 @@ Status legend:
 | P2-04 | done | Implement deterministic segment-to-output mapping views | A3 | P2-02 | Precomputed mapping windows/chunks pass contract tests for contiguous, sliced, and aggregated outputs |
 | P2-05 | done | Implement show-cycle skip/busy policy and counters | A3, A8 | P2-02 | Busy outputs increment metrics and preserve runtime stability |
 | P2-06 | done | Implement render pipeline frame loop contract | A4 | P2-02 | Render loop drives outputs with deterministic frame cadence |
-| P2-07 | todo | Implement palette source registry + generator integration | A4, A7 | P2-06 | Static and generated palettes are queryable/runtime-selectable |
+| P2-07 | done | Implement palette source registry + generator integration | A4, A7 | P2-06 | Static and generated palettes are queryable/runtime-selectable |
 | P2-08 | todo | Implement effect catalog and parameter schema contracts | A4, A6 | P2-06 | `/api/effects` metadata parity with runtime effect bindings |
 | P2-09 | todo | Implement module add/remove behavior for effects/palettes | A4, A7 | P2-07, P2-08 | Removal triggers fallback/rebind without crash |
 | P2-10 | blocked | Defer native tests for output builder resolution order until module provider registry exists | A3, A9 | P2-03 | Deferred until module provider registration is implemented |
