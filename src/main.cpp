@@ -8,19 +8,10 @@
 #include "module/ModuleManager.h"
 #include "observability/BootLog.h"
 #include "observability/Logger.h"
+#include "util/Time.h"
 
 namespace PicoLED
 {
-
-namespace
-{
-
-uint32_t platformMillis()
-{
-    return millis();
-}
-
-} // namespace
 
 class App
 {
@@ -62,7 +53,7 @@ class App
         static uint32_t lastToggleMs = 0;
         static bool on = true;
 
-        uint32_t now = millis();
+        uint32_t now = currentTimeMs();
         if ((now - lastToggleMs) >= 500)
         {
             on = !on;
@@ -75,7 +66,7 @@ class App
     ConfigurationManager config_{LittleFS, "/config"};
     HardwareManager hardware_{config_};
     ModuleManager moduleManager_{config_};
-    Logger logger_{platformMillis};
+    Logger logger_{currentTimeMs};
     Kernel kernel_{config_, hardware_, moduleManager_, logger_};
 };
 

@@ -11,6 +11,7 @@
 #include <utility>
 #include <vector>
 
+#include "util/Time.h"
 #include "util/Json.h"
 
 namespace PicoLED
@@ -238,7 +239,7 @@ class CommandBus
         return execute(command, CommandContext{
                                     .source = source,
                                     .correlationId = nextCorrelationId(),
-                                    .timestampMs = static_cast<uint32_t>(millis()),
+                                    .timestampMs = currentTimeMs(),
                                     .actor = std::move(actor),
                                 });
     }

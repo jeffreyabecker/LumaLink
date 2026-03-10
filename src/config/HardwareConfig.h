@@ -9,6 +9,8 @@
 #include <variant>
 #include <vector>
 
+#include "util/Json.h"
+
 namespace PicoLED
 {
 
@@ -54,25 +56,6 @@ static constexpr std::array<char, 5> LightChannels = {'R', 'G', 'B', 'W', 'C'};
     return OutputKind::Strip;
 }
 
-[[nodiscard]] inline std::size_t lightChannelIndex(const char channel)
-{
-    switch (channel)
-    {
-        case 'R':
-            return 0;
-        case 'G':
-            return 1;
-        case 'B':
-            return 2;
-        case 'W':
-            return 3;
-        case 'C':
-            return 4;
-    }
-
-    return 0;
-}
-
 [[nodiscard]] inline const char* lightChannelKey(const char channel)
 {
     switch (channel)
@@ -92,81 +75,68 @@ static constexpr std::array<char, 5> LightChannels = {'R', 'G', 'B', 'W', 'C'};
     return "W";
 }
 
-[[nodiscard]] inline std::size_t legacyLightChannelOrder(const std::string_view type, std::array<char, 5>& channels)
-{
-    if (type == "switch" || type == "dimmer")
-    {
-        channels[0] = 'W';
-        return 1;
-    }
-
-    if (type == "cct")
-    {
-        channels[0] = 'W';
-        channels[1] = 'C';
-        return 2;
-    }
-
-    if (type == "rgb")
-    {
-        channels[0] = 'R';
-        channels[1] = 'G';
-        channels[2] = 'B';
-        return 3;
-    }
-
-    if (type == "rgbw")
-    {
-        channels[0] = 'R';
-        channels[1] = 'G';
-        channels[2] = 'B';
-        channels[3] = 'W';
-        return 4;
-    }
-
-    return 0;
-}
-
-template <typename TValue> void writeOptional(JsonObject& json, const char* key, const std::optional<TValue>& value)
-{
-    if (value.has_value())
-    {
-        json[key] = *value;
-    }
-}
-
 } // namespace Detail
 
 struct LightChannelPinMap
 {
-    std::array<std::optional<uint8_t>, Detail::LightChannels.size()> values{};
+    std::optional<uint8_t> r;
+    std::optional<uint8_t> g;
+    std::optional<uint8_t> b;
+    std::optional<uint8_t> w;
+    std::optional<uint8_t> c;
 
-    void set(const char channel, const uint8_t pin) { values[Detail::lightChannelIndex(channel)] = pin; }
+    void set(const char channel, const uint8_t pin)
+    {
+        switch (channel)
+        {
+            case 'R':
+                r = pin;
+                return;
+            case 'G':
+                g = pin;
+                return;
+            case 'B':
+                b = pin;
+                return;
+            case 'W':
+                w = pin;
+                return;
+            case 'C':
+                c = pin;
+                return;
+        }
+    }
 
     [[nodiscard]] std::optional<uint8_t> get(const char channel) const
     {
-        return values[Detail::lightChannelIndex(channel)];
+        switch (channel)
+        {
+            case 'R':
+                return r;
+            case 'G':
+                return g;
+            case 'B':
+                return b;
+            case 'W':
+                return w;
+            case 'C':
+                return c;
+        }
+
+        return std::nullopt;
     }
 
     [[nodiscard]] bool empty() const
     {
-        for (const std::optional<uint8_t>& pin : values)
-        {
-            if (pin.has_value())
-            {
-                return false;
-            }
-        }
-
-        return true;
+        return !r.has_value() && !g.has_value() && !b.has_value() && !w.has_value() && !c.has_value();
     }
 
     [[nodiscard]] std::size_t size() const
     {
         std::size_t count = 0;
-        for (const std::optional<uint8_t>& pin : values)
+        for (const std::optional<uint8_t>* pin : {&r, &g, &b, &w, &c})
         {
-            if (pin.has_value())
+            if (pin->has_value())
             {
                 ++count;
             }
@@ -252,14 +222,14 @@ struct StripOutputConfig
         json["idleHigh"] = idleHigh;
         json["pioUnit"] = pioUnit;
 
-        Detail::writeOptional(json, "pin", pin);
+        writeOptional(json, "pin", pin);
         if (pins.has_value())
         {
             JsonArray jsonPins = json["pins"].to<JsonArray>();
             jsonPins.add((*pins)[0]);
             jsonPins.add((*pins)[1]);
         }
-        Detail::writeOptional(json, "frequencyKHz", frequencyKHz);
+        writeOptional(json, "frequencyKHz", frequencyKHz);
     }
 };
 
@@ -291,26 +261,6 @@ struct LightOutputConfig
                     config.channelPins.set(
                         channel,
                         static_cast<uint8_t>(channelPinsJson[Detail::lightChannelKey(channel)].as<uint32_t>()));
-                }
-            }
-        }
-        else
-        {
-            std::array<char, 5> legacyChannels{};
-            const std::size_t legacyChannelCount =
-                Detail::legacyLightChannelOrder(json["lightType"] | "", legacyChannels);
-
-            if (!json["pin"].isNull() && legacyChannelCount > 0)
-            {
-                config.channelPins.set(legacyChannels[0], static_cast<uint8_t>(json["pin"].as<uint32_t>()));
-            }
-
-            JsonArrayConst pinArray = json["pins"].as<JsonArrayConst>();
-            if (!pinArray.isNull())
-            {
-                for (std::size_t index = 0; index < pinArray.size() && index < legacyChannelCount; ++index)
-                {
-                    config.channelPins.set(legacyChannels[index], static_cast<uint8_t>(pinArray[index].as<uint32_t>()));
                 }
             }
         }

@@ -13,8 +13,6 @@
 namespace PicoLED
 {
 
-using Color = lw::Color;
-
 namespace OutputErrorCode
 {
 
@@ -72,7 +70,7 @@ struct OutputDescriptor
 struct BuiltOutput
 {
     OutputDescriptor descriptor;
-    std::unique_ptr<lw::IPixelBus<Color>> output;
+    std::unique_ptr<lw::IPixelBus<lw::Rgbcw16Color>> output;
 
     [[nodiscard]] bool isAddressable() const;
     [[nodiscard]] uint32_t addressableLength() const;

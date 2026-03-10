@@ -11,8 +11,8 @@ Scope:
 
 Color policy:
 
-- PicoLED uses a project color alias: `using Color = lw::Color`.
-- Build flags set LumaWave defaults so `lw::Color` resolves to `lw::Rgbcw16Color`.
+- PicoLED uses a project color alias: `using Color = lw::Rgbcw16Color`.
+- PicoLED interface/output surfaces always operate in 16-bit 5-channel color.
 - Output surfaces expose `span<Color>` for addressable writes.
 - LumaWave protocol descriptors perform narrowing/remapping to wire formats (`RGB`, `RGBW`, etc.) as needed.
 - PicoLED does not pre-narrow to per-strip component widths before handing data to LumaWave.
@@ -22,7 +22,7 @@ Required compile flags (PlatformIO `build_flags`):
 - `-D LW_COLOR_MINIMUM_COMPONENT_COUNT=5`
 - `-D LW_COLOR_MINIMUM_COMPONENT_SIZE=16`
 
-These flags follow the LumaWave guidance in `C:\ode\NpbNext\docs\usage\compilation-flags.md`.
+These flags keep the broader LumaWave color floor aligned with PicoLED's explicit interface color policy and follow the LumaWave guidance in `C:\ode\NpbNext\docs\usage\compilation-flags.md`.
 
 Non-goals:
 

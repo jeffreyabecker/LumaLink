@@ -70,7 +70,8 @@ PicoLED should expose a local wrapper layer (for example `IOutputSurface`) so re
 
 Interface color policy:
 
-- PicoLED uses `using Color = lw::Color` as its canonical internal/output-surface type.
+- PicoLED uses `using Color = lw::Rgbcw16Color` as its canonical internal/output-surface type.
+- All rendering and output-surface work is done in 16-bit 5-channel color.
 - Addressable writes flow through `span<Color>`.
 - LumaWave performs protocol-specific narrowing/remapping to strip wire color formats.
 - This intentionally relies on LumaWave conversion behavior instead of per-output manual narrowing in PicoLED.

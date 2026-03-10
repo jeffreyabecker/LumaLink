@@ -84,4 +84,12 @@ template <IsJsonSerializable T> [[nodiscard]] JsonDocument toJsonDocument(const 
     return doc;
 }
 
+template <typename TValue> void writeOptional(JsonObject& json, const char* key, const std::optional<TValue>& value)
+{
+    if (value.has_value())
+    {
+        json[key] = *value;
+    }
+}
+
 } // namespace PicoLED
