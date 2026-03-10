@@ -4,6 +4,11 @@
 
 Implement robust output orchestration directly on top of LumaWave strip/light primitives (`IPixelBus` where applicable) while preserving explicit `Strip` vs `Light` intent in configuration and diagnostics, including module-provided output construction for custom protocols/transports.
 
+Include policy:
+
+- PicoLED public headers for this architecture should avoid exposing LumaWave types when practical.
+- Output implementation files may include the narrow LumaWave headers required for the buses, protocols, and transports they instantiate.
+
 ## Scope
 
 - Output descriptor parsing/validation.

@@ -4,6 +4,11 @@ This document defines the palette definition and palette storage model that will
 
 The goal is to align PicoLED's palette persistence model with the LumaWave palette subsystem under `C:/ode/NpbNext/src/colors/palette/` instead of carrying forward the old WLED-style `name -> stop-string` map, while keeping the persisted catalog fully PicoLED-owned.
 
+Implementation note:
+
+- PicoLED may model itself on LumaWave palette internals, but PicoLED public headers should avoid exposing LumaWave types when practical.
+- Internal LumaWave paths mentioned in this document are valid reference material, and private implementation files may include the narrow LumaWave headers they require.
+
 ---
 
 ## Design Goals

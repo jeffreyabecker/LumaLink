@@ -4,64 +4,53 @@
 #include <array>
 #include <utility>
 
+#include "buses/AggregateBus.h"
+#include "buses/LightBus.h"
+#include "buses/PixelBus.h"
+#include "colors/Color.h"
+#include "core/IPixelBus.h"
+#include "protocols/DotStarProtocol.h"
+#include "protocols/Lpd6803Protocol.h"
+#include "protocols/Lpd8806Protocol.h"
+#include "protocols/P9813Protocol.h"
+#include "protocols/Tm1814Protocol.h"
+#include "protocols/Ws2801Protocol.h"
+#include "protocols/Ws2812xProtocol.h"
+#include "transports/Transports.h"
+
 namespace PicoLED
 {
+
+using OutputSurfaceColor = lw::Rgbcw16Color;
+using BuiltinStripTransport = lw::busses::PlatformDefaultTransport;
+using BuiltinStripTransportSettings = lw::busses::PlatformDefaultTransportSettings;
+using BuiltinLightDriver = lw::transports::PlatformDefaultLightDriver<OutputSurfaceColor>;
+using BuiltinLightDriverSettings = typename BuiltinLightDriver::LightDriverSettingsType;
+
+class OutputRuntime
+{
+  public:
+    explicit OutputRuntime(std::unique_ptr<lw::IPixelBus<OutputSurfaceColor>> bus) : bus_(std::move(bus)) {}
+
+    [[nodiscard]] bool isAddressable() const { return bus_ != nullptr; }
+
+    [[nodiscard]] uint32_t addressableLength() const { return bus_ == nullptr ? 0U : bus_->pixels().size(); }
+
+    [[nodiscard]] lw::IPixelBus<OutputSurfaceColor>* bus() { return bus_.get(); }
+
+  private:
+    std::unique_ptr<lw::IPixelBus<OutputSurfaceColor>> bus_;
+};
 
 namespace
 {
 
-#if defined(NATIVE_BUILD) || defined(UNIT_TEST) || defined(ARDUINO_ARCH_NATIVE)
-class NativePixelBus : public lw::IPixelBus<OutputSurfaceColor>
-{
-  public:
-    explicit NativePixelBus(const std::size_t pixelCount)
-        : pixelsStorage_(pixelCount),
-          pixelChunks_{std::span<OutputSurfaceColor>{pixelsStorage_.data(), pixelsStorage_.size()}},
-          pixels_(std::span<typename lw::PixelView<OutputSurfaceColor>::ChunkType>{pixelChunks_.data(),
-                                                                                   pixelChunks_.size()})
-    {
-    }
-
-    void begin() override { begun_ = true; }
-
-    void show() override { shown_ = begun_; }
-
-    [[nodiscard]] bool isReadyToUpdate() const override { return true; }
-
-    lw::PixelView<OutputSurfaceColor>& pixels() override { return pixels_; }
-
-    const lw::PixelView<OutputSurfaceColor>& pixels() const override { return pixels_; }
-
-  private:
-    std::vector<OutputSurfaceColor> pixelsStorage_;
-    std::array<typename lw::PixelView<OutputSurfaceColor>::ChunkType, 1> pixelChunks_;
-    lw::PixelView<OutputSurfaceColor> pixels_;
-    bool begun_ = false;
-    bool shown_ = false;
-};
-#else
 using OneWireRgbProtocol = lw::protocols::Ws2812xProtocol<OutputSurfaceColor, lw::Rgb8Color>;
 using OneWireRgbwProtocol = lw::protocols::Ws2812xProtocol<OutputSurfaceColor, lw::Rgbw8Color>;
 using OneWireRgbcwProtocol = lw::protocols::Ws2812xProtocol<OutputSurfaceColor, lw::Rgbcw8Color>;
-
-#if defined(ARDUINO_ARCH_RP2040)
-using BuiltinStripTransport = lw::transports::rp2040::RpPioTransport;
-using BuiltinLightDriver = lw::transports::rp2040::RpPwmLightDriver<OutputSurfaceColor>;
-#else
-using BuiltinStripTransport = lw::transports::NilTransport;
-using BuiltinLightDriver = lw::transports::NilLightDriver<OutputSurfaceColor>;
-#endif
-
-using BuiltinStripTransportSettings = typename BuiltinStripTransport::TransportSettingsType;
-using BuiltinLightDriverSettings = typename BuiltinLightDriver::LightDriverSettingsType;
-#endif
-
 constexpr std::array<const char*, 6> RgbOrders = {"GRB", "RGB", "BRG", "RBG", "BGR", "GBR"};
 constexpr std::array<const char*, 7> RgbwOrders = {"GRBW", "RGBW", "BRGW", "RBGW", "BGRW", "GBRW", "WRGB"};
 constexpr std::array<const char*, 3> RgbcwOrders = {"RGBCW", "GRBCW", "BGRCW"};
-constexpr std::array<const char*, 12> Ws2812xTimingProfiles = {"generic400", "generic800", "ws2811", "ws2813",
-                                                               "sk6812",     "lc8812",     "ws2816", "ws2818",
-                                                               "apa106",     "tx1812",     "gs1903", "tm1829"};
 
 [[nodiscard]] bool stringEquals(std::string_view left, std::string_view right)
 {
@@ -97,10 +86,35 @@ constexpr std::array<const char*, 12> Ws2812xTimingProfiles = {"generic400", "ge
     return false;
 }
 
-[[nodiscard]] bool isSupportedTimingProfile(std::string_view timingProfile)
+[[nodiscard]] lw::transports::OneWireTiming toLumaWireTiming(const OneWireTimingConfig& timing)
 {
-    return isValidOrder(timingProfile,
-                        std::span<const char* const>(Ws2812xTimingProfiles.data(), Ws2812xTimingProfiles.size()));
+    return lw::transports::OneWireTiming{
+        timing.t0hNs,
+        timing.t0lNs,
+        timing.t1hNs,
+        timing.t1lNs,
+        timing.resetNs,
+        timing.cadence == OneWireCadence::FourStep ? lw::transports::EncodedClockDataBitPattern::FourStep
+                                                   : lw::transports::EncodedClockDataBitPattern::ThreeStep,
+    };
+}
+
+[[nodiscard]] bool isValidOneWireTiming(const OneWireTimingConfig& timing)
+{
+    const auto cadence = timing.cadence;
+    return timing.t0hNs > 0 && timing.t0lNs > 0 && timing.t1hNs > 0 && timing.t1lNs > 0 && timing.resetNs > 0 &&
+           (cadence == OneWireCadence::ThreeStep || cadence == OneWireCadence::FourStep);
+}
+
+[[nodiscard]] bool usesUnsupportedStripOptions(const OutputDescriptor& descriptor)
+{
+    return descriptor.reversed || descriptor.invertGamma || descriptor.gammaMethod != "none" ||
+           descriptor.autoWhiteLevel != "none";
+}
+
+[[nodiscard]] lw::IPixelBus<OutputSurfaceColor>* outputBusOrNull(BuiltOutput& output)
+{
+    return output.output == nullptr ? nullptr : output.output->bus();
 }
 
 [[nodiscard]] const BuiltOutput* findDescriptorByKey(std::span<const BuiltOutput> outputs, std::string_view key)
@@ -159,15 +173,27 @@ void validateStripDescriptor(const OutputDescriptor& descriptor, OutputValidatio
                         "One-wire strip outputs require exactly one data pin");
     }
 
+    if (isOneWireStripType(descriptor.type) && !isValidOneWireTiming(descriptor.timing))
+    {
+        result.addIssue(descriptor.key, OutputErrorCode::DescriptorInvalid,
+                        "One-wire strip outputs require a fully specified valid timing object");
+    }
+
     if (isClockedStripType(descriptor.type) && descriptor.pins.size() != 2)
     {
         result.addIssue(descriptor.key, OutputErrorCode::DescriptorInvalid,
                         "Clocked strip outputs require exactly two pins [data, clock]");
     }
 
+    if (usesUnsupportedStripOptions(descriptor))
+    {
+        result.addIssue(descriptor.key, OutputErrorCode::DescriptorInvalid,
+                        "Built-in strip outputs do not yet support reversed, gamma, or autoWhiteLevel options");
+    }
+
     if (descriptor.protocolColorModel == "rgb")
     {
-        if (!isValidOrder(descriptor.colorOrder, std::span<const char* const>(RgbOrders.data(), RgbOrders.size())))
+        if (!isValidOrder(descriptor.colorOrder, std::span<const char* const>{RgbOrders.data(), RgbOrders.size()}))
         {
             result.addIssue(descriptor.key, OutputErrorCode::DescriptorInvalid,
                             "RGB strip outputs require a valid 3-channel color order");
@@ -175,7 +201,7 @@ void validateStripDescriptor(const OutputDescriptor& descriptor, OutputValidatio
     }
     else if (descriptor.protocolColorModel == "rgbw")
     {
-        if (!isValidOrder(descriptor.colorOrder, std::span<const char* const>(RgbwOrders.data(), RgbwOrders.size())))
+        if (!isValidOrder(descriptor.colorOrder, std::span<const char* const>{RgbwOrders.data(), RgbwOrders.size()}))
         {
             result.addIssue(descriptor.key, OutputErrorCode::DescriptorInvalid,
                             "RGBW strip outputs require a valid 4-channel color order");
@@ -183,7 +209,7 @@ void validateStripDescriptor(const OutputDescriptor& descriptor, OutputValidatio
     }
     else if (descriptor.protocolColorModel == "rgbcw")
     {
-        if (!isValidOrder(descriptor.colorOrder, std::span<const char* const>(RgbcwOrders.data(), RgbcwOrders.size())))
+        if (!isValidOrder(descriptor.colorOrder, std::span<const char* const>{RgbcwOrders.data(), RgbcwOrders.size()}))
         {
             result.addIssue(descriptor.key, OutputErrorCode::DescriptorInvalid,
                             "RGBCW strip outputs require a valid 5-channel color order");
@@ -195,31 +221,21 @@ void validateStripDescriptor(const OutputDescriptor& descriptor, OutputValidatio
                         "Unsupported protocolColorModel for strip output");
     }
 
-    if (descriptor.type == "Ws2812x")
-    {
-        if (!isSupportedTimingProfile(descriptor.timingProfile))
-        {
-            result.addIssue(descriptor.key, OutputErrorCode::DescriptorInvalid,
-                            "Ws2812x requires a supported timingProfile");
-        }
-    }
-
     if (descriptor.type == "Tm1814")
     {
-        if (descriptor.protocolColorModel != "rgbw" || descriptor.colorOrder != "WRGB" ||
-            descriptor.timingProfile != "tm1814" || !descriptor.idleHigh)
+        if (descriptor.protocolColorModel != "rgbw" || descriptor.colorOrder != "WRGB" || !descriptor.idleHigh)
         {
             result.addIssue(descriptor.key, OutputErrorCode::DescriptorInvalid,
-                            "Tm1814 requires rgbw, WRGB, tm1814 timing, and idleHigh=true");
+                            "Tm1814 requires rgbw, WRGB, and idleHigh=true");
         }
     }
 
     if (descriptor.type == "Tm1829")
     {
-        if (descriptor.protocolColorModel != "rgb" || descriptor.timingProfile != "tm1829" || !descriptor.idleHigh)
+        if (descriptor.protocolColorModel != "rgb" || !descriptor.idleHigh)
         {
             result.addIssue(descriptor.key, OutputErrorCode::DescriptorInvalid,
-                            "Tm1829 requires rgb, tm1829 timing, and idleHigh=true");
+                            "Tm1829 requires rgb and idleHigh=true");
         }
     }
 
@@ -340,7 +356,6 @@ void validateAggregateDescriptor(const OutputDescriptor& descriptor, std::span<c
     }
 }
 
-#if !defined(NATIVE_BUILD) && !defined(UNIT_TEST) && !defined(ARDUINO_ARCH_NATIVE)
 [[nodiscard]] BuiltinStripTransportSettings makeStripTransportSettings(const OutputDescriptor& descriptor)
 {
     BuiltinStripTransportSettings settings{};
@@ -365,56 +380,8 @@ void validateAggregateDescriptor(const OutputDescriptor& descriptor, std::span<c
 {
     lw::protocols::Ws2812xProtocolSettings settings{};
     settings.channelOrder = descriptor.colorOrder.c_str();
+    settings.timing = toLumaWireTiming(descriptor.timing);
     settings.idleHigh = descriptor.idleHigh;
-
-    if (descriptor.timingProfile == "generic400")
-    {
-        settings.timing = lw::transports::timing::Generic400;
-    }
-    else if (descriptor.timingProfile == "ws2811")
-    {
-        settings.timing = lw::transports::timing::Ws2811;
-    }
-    else if (descriptor.timingProfile == "ws2813")
-    {
-        settings.timing = lw::transports::timing::Ws2813;
-    }
-    else if (descriptor.timingProfile == "sk6812")
-    {
-        settings.timing = lw::transports::timing::Sk6812;
-    }
-    else if (descriptor.timingProfile == "lc8812")
-    {
-        settings.timing = lw::transports::timing::Lc8812;
-    }
-    else if (descriptor.timingProfile == "ws2816")
-    {
-        settings.timing = lw::transports::timing::Ws2816;
-    }
-    else if (descriptor.timingProfile == "ws2818")
-    {
-        settings.timing = lw::transports::timing::Ws2818;
-    }
-    else if (descriptor.timingProfile == "apa106")
-    {
-        settings.timing = lw::transports::timing::Apa106;
-    }
-    else if (descriptor.timingProfile == "tx1812")
-    {
-        settings.timing = lw::transports::timing::Tx1812;
-    }
-    else if (descriptor.timingProfile == "gs1903")
-    {
-        settings.timing = lw::transports::timing::Gs1903;
-    }
-    else if (descriptor.timingProfile == "tm1829")
-    {
-        settings.timing = lw::transports::timing::Tm1829;
-    }
-    else
-    {
-        settings.timing = lw::transports::timing::Generic800;
-    }
 
     return settings;
 }
@@ -457,7 +424,7 @@ template <typename TProtocol>
     {
         lw::protocols::Tm1814ProtocolSettings settings{};
         settings.channelOrder = descriptor.colorOrder.c_str();
-        settings.timing = lw::transports::timing::Tm1814;
+        settings.timing = toLumaWireTiming(descriptor.timing);
         return makeStripBus<lw::protocols::Tm1814ProtocolT<OutputSurfaceColor>>(descriptor, settings);
     }
 
@@ -528,23 +495,16 @@ template <typename TProtocol>
     bus->begin();
     return bus;
 }
-#else
-[[nodiscard]] std::unique_ptr<lw::IPixelBus<OutputSurfaceColor>> buildStripOutput(const OutputDescriptor& descriptor)
-{
-    auto bus = std::make_unique<NativePixelBus>(descriptor.length);
-    bus->begin();
-    return bus;
-}
-
-[[nodiscard]] std::unique_ptr<lw::IPixelBus<OutputSurfaceColor>> buildLightOutput(const OutputDescriptor&)
-{
-    auto bus = std::make_unique<NativePixelBus>(1U);
-    bus->begin();
-    return bus;
-}
-#endif
 
 } // namespace
+
+BuiltOutput::BuiltOutput() = default;
+
+BuiltOutput::BuiltOutput(BuiltOutput&& other) noexcept = default;
+
+BuiltOutput& BuiltOutput::operator=(BuiltOutput&& other) noexcept = default;
+
+BuiltOutput::~BuiltOutput() = default;
 
 bool OutputValidationResult::ok() const
 {
@@ -582,12 +542,12 @@ uint32_t OutputDescriptor::addressableLength() const
 
 bool BuiltOutput::isAddressable() const
 {
-    return output != nullptr;
+    return output != nullptr && output->isAddressable();
 }
 
 uint32_t BuiltOutput::addressableLength() const
 {
-    return output == nullptr ? 0U : output->pixels().size();
+    return output == nullptr ? 0U : output->addressableLength();
 }
 
 bool OutputBuildResult::ok() const
@@ -639,7 +599,7 @@ std::vector<OutputDescriptor> OutputFactory::descriptorsFromHardwareConfig(const
                 descriptor.autoWhiteLevel = strip.autoWhiteLevel;
                 descriptor.colorOrder = strip.colorOrder;
                 descriptor.protocolColorModel = strip.protocolColorModel;
-                descriptor.timingProfile = strip.timingProfile;
+                descriptor.timing = strip.timing;
                 descriptor.idleHigh = strip.idleHigh;
                 descriptor.pioUnit = strip.pioUnit;
                 descriptor.frequencyKHz = strip.frequencyKHz;
@@ -776,10 +736,10 @@ OutputBuildResult OutputFactory::build(std::span<const OutputDescriptor> descrip
             return result;
         }
 
-        result.outputs.push_back(BuiltOutput{
-            .descriptor = descriptor,
-            .output = std::move(output),
-        });
+        BuiltOutput builtOutput;
+        builtOutput.descriptor = descriptor;
+        builtOutput.output = std::make_unique<OutputRuntime>(std::move(output));
+        result.outputs.push_back(std::move(builtOutput));
     }
 
     for (const OutputDescriptor& descriptor : descriptors)
@@ -806,17 +766,29 @@ OutputBuildResult OutputFactory::build(std::span<const OutputDescriptor> descrip
                 return result;
             }
 
-            memberOutputs.push_back(member->output.get());
+            lw::IPixelBus<OutputSurfaceColor>* bus = outputBusOrNull(*member);
+            if (bus == nullptr)
+            {
+                result.issues.push_back(OutputIssue{
+                    .key = descriptor.key,
+                    .code = OutputErrorCode::DescriptorInvalid,
+                    .message = "Aggregate output member runtime is unavailable during build",
+                });
+                result.outputs.clear();
+                return result;
+            }
+
+            memberOutputs.push_back(bus);
         }
 
         std::span<lw::IPixelBus<OutputSurfaceColor>*> memberSpan(memberOutputs.data(), memberOutputs.size());
         auto aggregate = std::make_unique<lw::busses::AggregateBus<OutputSurfaceColor>>(memberSpan);
         aggregate->begin();
 
-        result.outputs.push_back(BuiltOutput{
-            .descriptor = descriptor,
-            .output = std::move(aggregate),
-        });
+        BuiltOutput builtOutput;
+        builtOutput.descriptor = descriptor;
+        builtOutput.output = std::make_unique<OutputRuntime>(std::move(aggregate));
+        result.outputs.push_back(std::move(builtOutput));
     }
 
     return result;

@@ -6,14 +6,12 @@
 #include <string_view>
 #include <vector>
 
-#include <LumaWave.h>
-
 #include "config/HardwareConfig.h"
 
 namespace PicoLED
 {
 
-using OutputSurfaceColor = lw::Rgbcw16Color;
+class OutputRuntime;
 
 namespace OutputErrorCode
 {
@@ -53,7 +51,7 @@ struct OutputDescriptor
     std::string autoWhiteLevel;
     std::string colorOrder;
     std::string protocolColorModel;
-    std::string timingProfile;
+    OneWireTimingConfig timing{};
     bool idleHigh = false;
     std::vector<uint8_t> pins;
     uint8_t pioUnit = 0;
@@ -72,7 +70,15 @@ struct OutputDescriptor
 struct BuiltOutput
 {
     OutputDescriptor descriptor;
-    std::unique_ptr<lw::IPixelBus<OutputSurfaceColor>> output;
+    std::unique_ptr<OutputRuntime> output;
+
+    BuiltOutput();
+    BuiltOutput(BuiltOutput&& other) noexcept;
+    BuiltOutput& operator=(BuiltOutput&& other) noexcept;
+    ~BuiltOutput();
+
+    BuiltOutput(const BuiltOutput&) = delete;
+    BuiltOutput& operator=(const BuiltOutput&) = delete;
 
     [[nodiscard]] bool isAddressable() const;
     [[nodiscard]] uint32_t addressableLength() const;

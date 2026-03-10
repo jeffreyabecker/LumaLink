@@ -123,6 +123,51 @@
             ],
             "default": "none"
         },
+        "oneWireCadence": {
+            "type": "string",
+            "enum": [
+                "threeStep",
+                "fourStep"
+            ],
+            "default": "threeStep"
+        },
+        "oneWireTiming": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "t0hNs",
+                "t0lNs",
+                "t1hNs",
+                "t1lNs",
+                "resetNs",
+                "cadence"
+            ],
+            "properties": {
+                "t0hNs": {
+                    "type": "integer",
+                    "minimum": 1
+                },
+                "t0lNs": {
+                    "type": "integer",
+                    "minimum": 1
+                },
+                "t1hNs": {
+                    "type": "integer",
+                    "minimum": 1
+                },
+                "t1lNs": {
+                    "type": "integer",
+                    "minimum": 1
+                },
+                "resetNs": {
+                    "type": "integer",
+                    "minimum": 1
+                },
+                "cadence": {
+                    "$ref": "#/$defs/oneWireCadence"
+                }
+            }
+        },
         "rgbOrders": {
             "type": "string",
             "description": "Valid RGB orders for RGB-only chips and output types that reference rgbOrders: GRB, RGB, BRG, RBG, BGR, GBR.",
@@ -229,8 +274,8 @@
                     ],
                     "default": "rgb"
                 },
-                "timingProfile": {
-                    "type": "string"
+                "timing": {
+                    "$ref": "#/$defs/oneWireTiming"
                 },
                 "idleHigh": {
                     "type": "boolean",
@@ -272,7 +317,8 @@
                     },
                     "then": {
                         "required": [
-                            "pin"
+                            "pin",
+                            "timing"
                         ],
                         "not": {
                             "required": [
@@ -293,23 +339,16 @@
                                 ],
                                 "default": "rgb"
                             },
-                            "timingProfile": {
-                                "type": "string",
-                                "enum": [
-                                    "generic400",
-                                    "generic800",
-                                    "ws2811",
-                                    "ws2813",
-                                    "sk6812",
-                                    "lc8812",
-                                    "ws2816",
-                                    "ws2818",
-                                    "apa106",
-                                    "tx1812",
-                                    "gs1903",
-                                    "tm1829"
-                                ],
-                                "default": "generic800"
+                            "timing": {
+                                "$ref": "#/$defs/oneWireTiming",
+                                "default": {
+                                    "t0hNs": 400,
+                                    "t0lNs": 850,
+                                    "t1hNs": 800,
+                                    "t1lNs": 450,
+                                    "resetNs": 50000,
+                                    "cadence": "threeStep"
+                                }
                             },
                             "idleHigh": {
                                 "type": "boolean",
@@ -339,7 +378,8 @@
                     },
                     "then": {
                         "required": [
-                            "pin"
+                            "pin",
+                            "timing"
                         ],
                         "not": {
                             "required": [
@@ -357,10 +397,16 @@
                                 "const": "rgbw",
                                 "default": "rgbw"
                             },
-                            "timingProfile": {
-                                "type": "string",
-                                "const": "tm1814",
-                                "default": "tm1814"
+                            "timing": {
+                                "$ref": "#/$defs/oneWireTiming",
+                                "default": {
+                                    "t0hNs": 360,
+                                    "t0lNs": 720,
+                                    "t1hNs": 720,
+                                    "t1lNs": 360,
+                                    "resetNs": 200000,
+                                    "cadence": "threeStep"
+                                }
                             },
                             "idleHigh": {
                                 "type": "boolean",
@@ -390,7 +436,8 @@
                     },
                     "then": {
                         "required": [
-                            "pin"
+                            "pin",
+                            "timing"
                         ],
                         "not": {
                             "required": [
@@ -408,10 +455,16 @@
                                 "const": "rgb",
                                 "default": "rgb"
                             },
-                            "timingProfile": {
-                                "type": "string",
-                                "const": "tm1829",
-                                "default": "tm1829"
+                            "timing": {
+                                "$ref": "#/$defs/oneWireTiming",
+                                "default": {
+                                    "t0hNs": 300,
+                                    "t0lNs": 800,
+                                    "t1hNs": 800,
+                                    "t1lNs": 300,
+                                    "resetNs": 500000,
+                                    "cadence": "threeStep"
+                                }
                             },
                             "idleHigh": {
                                 "type": "boolean",

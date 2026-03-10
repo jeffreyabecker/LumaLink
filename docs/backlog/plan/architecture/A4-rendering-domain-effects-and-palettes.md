@@ -4,6 +4,11 @@
 
 Deliver deterministic rendering with strict ownership, explicit effect/palette semantics, direct reuse of LumaWave palette/generator primitives, and module-extensible effect/palette registries.
 
+Include policy:
+
+- PicoLED public headers for this architecture should avoid exposing LumaWave types when practical.
+- References here to palette and generator primitives describe runtime behavior; private implementation files may include the narrow LumaWave headers they need.
+
 ## Scope
 
 - Segment model and render task ownership.

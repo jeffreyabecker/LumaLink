@@ -18,6 +18,16 @@ using PicoLED::StripOutputConfig;
 using PicoLED::OutputErrorCode::BuilderNotFound;
 using PicoLED::OutputErrorCode::DescriptorInvalid;
 
+namespace
+{
+
+PicoLED::OneWireTimingConfig makeGeneric800Timing()
+{
+    return PicoLED::OneWireTimingConfig{400, 850, 800, 450, 50000, PicoLED::OneWireCadence::ThreeStep};
+}
+
+} // namespace
+
 void setUp()
 {
 }
@@ -39,11 +49,25 @@ static const PicoLED::OutputIssue* findIssue(const OutputValidationResult& resul
     return nullptr;
 }
 
+static const PicoLED::OutputIssue* findIssueContaining(const OutputValidationResult& result, std::string_view code,
+                                                       std::string_view messageFragment)
+{
+    for (const PicoLED::OutputIssue& issue : result.issues)
+    {
+        if (issue.code == code.data() && issue.message.find(messageFragment) != std::string::npos)
+        {
+            return &issue;
+        }
+    }
+
+    return nullptr;
+}
+
 static const BuiltOutput* requireOutput(const OutputBuildResult& result, std::string_view key)
 {
     const BuiltOutput* output = result.findByKey(key);
     TEST_ASSERT_NOT_NULL(output);
-    TEST_ASSERT_NOT_NULL(output->output.get());
+    TEST_ASSERT_TRUE(output->isAddressable());
     return output;
 }
 
@@ -58,7 +82,7 @@ void test_output_factory_rejects_invalid_descriptors_with_stable_codes()
     invalidStrip.pin = 2;
     invalidStrip.colorOrder = "WRGB";
     invalidStrip.protocolColorModel = "rgb";
-    invalidStrip.timingProfile = "generic800";
+    invalidStrip.timing = makeGeneric800Timing();
     invalidStrip.idleHigh = false;
 
     LightOutputConfig invalidLight;
@@ -86,7 +110,7 @@ void test_output_factory_reports_builder_not_found_for_unsupported_stock_type()
     strip.pin = 3;
     strip.colorOrder = "RGB";
     strip.protocolColorModel = "rgb";
-    strip.timingProfile = "generic800";
+    strip.timing = makeGeneric800Timing();
     strip.idleHigh = false;
 
     config.outputs.push_back(OutputConfig{OutputKind::Strip, strip});
@@ -107,7 +131,7 @@ void test_output_factory_builds_builtin_strip_light_and_aggregate_outputs()
     strip.pin = 2;
     strip.colorOrder = "GRB";
     strip.protocolColorModel = "rgb";
-    strip.timingProfile = "generic800";
+    strip.timing = makeGeneric800Timing();
     strip.idleHigh = false;
     strip.frequencyKHz = 800;
 
@@ -134,9 +158,9 @@ void test_output_factory_builds_builtin_strip_light_and_aggregate_outputs()
     const BuiltOutput* builtLight = requireOutput(build, "lamp");
     const BuiltOutput* builtAggregate = requireOutput(build, "ambient");
 
-    const uint32_t stripLength = builtStrip->output->pixels().size();
-    const uint32_t lightLength = builtLight->output->pixels().size();
-    const uint32_t aggregateLength = builtAggregate->output->pixels().size();
+    const uint32_t stripLength = builtStrip->addressableLength();
+    const uint32_t lightLength = builtLight->addressableLength();
+    const uint32_t aggregateLength = builtAggregate->addressableLength();
 
     TEST_ASSERT_EQUAL_UINT32(8, stripLength);
     TEST_ASSERT_EQUAL_UINT32(1, lightLength);
@@ -158,6 +182,27 @@ void test_output_factory_rejects_missing_aggregate_members()
     TEST_ASSERT_NOT_NULL(findIssue(validation, DescriptorInvalid));
 }
 
+void test_output_factory_rejects_unsupported_strip_runtime_options()
+{
+    HardwareConfig config;
+
+    StripOutputConfig strip;
+    strip.key = "main";
+    strip.type = "Ws2812x";
+    strip.length = 8;
+    strip.pin = 2;
+    strip.colorOrder = "GRB";
+    strip.protocolColorModel = "rgb";
+    strip.timing = makeGeneric800Timing();
+    strip.gammaMethod = "srgb";
+
+    config.outputs.push_back(OutputConfig{OutputKind::Strip, strip});
+
+    const OutputValidationResult validation = OutputFactory::validate(config);
+    TEST_ASSERT_FALSE(validation.ok());
+    TEST_ASSERT_NOT_NULL(findIssueContaining(validation, DescriptorInvalid, "do not yet support"));
+}
+
 int main(int, char**)
 {
     UNITY_BEGIN();
@@ -165,5 +210,6 @@ int main(int, char**)
     RUN_TEST(test_output_factory_reports_builder_not_found_for_unsupported_stock_type);
     RUN_TEST(test_output_factory_builds_builtin_strip_light_and_aggregate_outputs);
     RUN_TEST(test_output_factory_rejects_missing_aggregate_members);
+    RUN_TEST(test_output_factory_rejects_unsupported_strip_runtime_options);
     return UNITY_END();
 }

@@ -11,6 +11,9 @@
 #include <utility>
 #include <vector>
 
+#include "colors/Color.h"
+#include "colors/palette/Types.h"
+
 #include "util/Json.h"
 
 namespace PicoLED
@@ -155,11 +158,6 @@ namespace Detail
     return value >= 'A' && value <= 'Z';
 }
 
-[[nodiscard]] inline bool isAsciiHexDigit(const char value)
-{
-    return isAsciiDigit(value) || (value >= 'a' && value <= 'f') || (value >= 'A' && value <= 'F');
-}
-
 [[nodiscard]] inline char toAsciiLower(const char value)
 {
     if (isAsciiUpper(value))
@@ -203,84 +201,15 @@ namespace Detail
     return true;
 }
 
-[[nodiscard]] inline bool isValidHexColor(const std::string_view color)
-{
-    if (color.size() != 6 && color.size() != 8 && color.size() != 10)
-    {
-        return false;
-    }
-
-    for (const char character : color)
-    {
-        if (!isAsciiHexDigit(character))
-        {
-            return false;
-        }
-    }
-
-    return true;
-}
-
-[[nodiscard]] inline bool isValidStopToken(const std::string_view token)
-{
-    const std::size_t comma = token.find(',');
-    if (comma == std::string_view::npos || comma == 0 || comma + 1 >= token.size())
-    {
-        return false;
-    }
-
-    if (token.find(',', comma + 1) != std::string_view::npos)
-    {
-        return false;
-    }
-
-    uint16_t indexValue = 0;
-    for (std::size_t index = 0; index < comma; ++index)
-    {
-        const char character = token[index];
-        if (!isAsciiDigit(character))
-        {
-            return false;
-        }
-
-        indexValue = static_cast<uint16_t>((indexValue * 10U) + static_cast<uint16_t>(character - '0'));
-        if (indexValue > 255U)
-        {
-            return false;
-        }
-    }
-
-    return isValidHexColor(token.substr(comma + 1));
-}
-
-[[nodiscard]] inline bool isValidStopString(const std::string_view stops)
+[[nodiscard]] inline bool canParseStopsSpec(const std::string& stops)
 {
     if (stops.empty())
     {
         return false;
     }
 
-    std::size_t segmentStart = 0;
-    while (segmentStart < stops.size())
-    {
-        const std::size_t separator = stops.find('|', segmentStart);
-        const std::size_t segmentEnd = separator == std::string_view::npos ? stops.size() : separator;
-        const std::string_view token = stops.substr(segmentStart, segmentEnd - segmentStart);
-
-        if (token.empty() || !isValidStopToken(token))
-        {
-            return false;
-        }
-
-        if (separator == std::string_view::npos)
-        {
-            break;
-        }
-
-        segmentStart = separator + 1;
-    }
-
-    return true;
+    const auto parsedPalette = lw::colors::palettes::Palette<lw::Rgbcw16Color>::parse(stops.c_str());
+    return !parsedPalette.stops().empty();
 }
 
 template <typename TCatalog> void populatePaletteCatalog(TCatalog& catalog, const JsonObject& json)
@@ -366,7 +295,7 @@ validatePaletteCatalog(const std::vector<PaletteDefinitionConfig>& palettes)
             {
                 issues.push_back({PaletteConfigIssueCode::MissingStops, index});
             }
-            else if (!isValidStopString(palette.source.stops))
+            else if (!canParseStopsSpec(palette.source.stops))
             {
                 issues.push_back({PaletteConfigIssueCode::InvalidStops, index});
             }

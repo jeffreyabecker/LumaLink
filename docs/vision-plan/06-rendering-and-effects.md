@@ -680,6 +680,11 @@ private:
 
 ### Built-in Palettes
 
+Implementation note:
+
+- Firmware code that consumes LumaWave palette support should avoid exposing LumaWave types from PicoLED public headers.
+- In private implementation files, prefer the narrowest LumaWave headers needed for palette types and parsing helpers.
+
 Same rich set as WLED: Rainbow, Forest, Ocean, Lava, Party, Heat, Cloud, plus WLED's extended gradient palettes. Defined as `constexpr` `GradientStop` arrays and loaded at boot.
 
 ### Custom Palettes

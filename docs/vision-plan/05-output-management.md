@@ -2,6 +2,11 @@
 
 This document defines PicoLED's output-management architecture for the LumaWave runtime model.
 
+Implementation note:
+
+- Keep LumaWave types out of PicoLED public output headers when practical.
+- In output implementation files, prefer the narrowest LumaWave headers needed for the concrete buses, protocols, and transports in use.
+
 Scope:
 
 - Addressable strip outputs built on `lw::IPixelBus<Color>`.

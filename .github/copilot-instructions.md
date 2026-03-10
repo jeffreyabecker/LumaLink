@@ -23,6 +23,8 @@ When generating or changing code, prefer consistency with these docs:
 - Use C++23 features as supported by the project toolchain.
 - Follow Allman braces and 4-space indentation.
 - Use `#pragma once` in headers.
+- For LumaWave dependencies, do not expose LumaWave types from PicoLED public headers when avoidable.
+- In `.cpp` files or other private implementation seams, prefer the narrowest LumaWave headers needed for the concrete types in use.
 - Prefer `std::optional`, `std::variant`, `std::array`, smart pointers, and `constexpr`.
 - Prefer `std::string` over Arduino `String`; only use `String` when required by an external Arduino API or an established interface that already depends on it.
 - Avoid exceptions and RTTI-heavy patterns unless explicitly requested.

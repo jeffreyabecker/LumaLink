@@ -21,6 +21,22 @@ enum class OutputKind : uint8_t
     AggregateStrip,
 };
 
+enum class OneWireCadence : uint8_t
+{
+    ThreeStep = 3,
+    FourStep = 4,
+};
+
+struct OneWireTimingConfig
+{
+    uint32_t t0hNs = 400;
+    uint32_t t0lNs = 850;
+    uint32_t t1hNs = 800;
+    uint32_t t1lNs = 450;
+    uint32_t resetNs = 50000;
+    OneWireCadence cadence = OneWireCadence::ThreeStep;
+};
+
 namespace Detail
 {
 
@@ -73,6 +89,70 @@ static constexpr std::array<char, 5> LightChannels = {'R', 'G', 'B', 'W', 'C'};
     }
 
     return "W";
+}
+
+[[nodiscard]] inline const char* oneWireCadenceToString(const OneWireCadence cadence)
+{
+    return cadence == OneWireCadence::FourStep ? "fourStep" : "threeStep";
+}
+
+[[nodiscard]] inline OneWireCadence oneWireCadenceFromString(const std::string_view cadence,
+                                                             const OneWireCadence fallback = OneWireCadence::ThreeStep)
+{
+    if (cadence == "fourStep")
+    {
+        return OneWireCadence::FourStep;
+    }
+
+    if (cadence == "threeStep")
+    {
+        return OneWireCadence::ThreeStep;
+    }
+
+    return fallback;
+}
+
+[[nodiscard]] inline OneWireTimingConfig defaultOneWireTimingForType(const std::string_view type)
+{
+    if (type == "Tm1814")
+    {
+        return OneWireTimingConfig{360, 720, 720, 360, 200000, OneWireCadence::ThreeStep};
+    }
+
+    if (type == "Tm1829")
+    {
+        return OneWireTimingConfig{300, 800, 800, 300, 500000, OneWireCadence::ThreeStep};
+    }
+
+    return OneWireTimingConfig{};
+}
+
+[[nodiscard]] inline OneWireTimingConfig oneWireTimingFromJsonObject(const JsonObjectConst& json,
+                                                                     const OneWireTimingConfig fallback)
+{
+    if (json.isNull())
+    {
+        return fallback;
+    }
+
+    OneWireTimingConfig timing = fallback;
+    timing.t0hNs = json["t0hNs"] | timing.t0hNs;
+    timing.t0lNs = json["t0lNs"] | timing.t0lNs;
+    timing.t1hNs = json["t1hNs"] | timing.t1hNs;
+    timing.t1lNs = json["t1lNs"] | timing.t1lNs;
+    timing.resetNs = json["resetNs"] | timing.resetNs;
+    timing.cadence = oneWireCadenceFromString(json["cadence"] | "", timing.cadence);
+    return timing;
+}
+
+inline void writeOneWireTimingJson(JsonObject& json, const OneWireTimingConfig& timing)
+{
+    json["t0hNs"] = timing.t0hNs;
+    json["t0lNs"] = timing.t0lNs;
+    json["t1hNs"] = timing.t1hNs;
+    json["t1lNs"] = timing.t1lNs;
+    json["resetNs"] = timing.resetNs;
+    json["cadence"] = oneWireCadenceToString(timing.cadence);
 }
 
 } // namespace Detail
@@ -159,7 +239,7 @@ struct StripOutputConfig
     std::string autoWhiteLevel = "none";
     std::string colorOrder = "GRB";
     std::string protocolColorModel = "rgb";
-    std::string timingProfile = "generic800";
+    OneWireTimingConfig timing{};
     bool idleHigh = false;
     std::optional<uint8_t> pin;
     std::optional<std::array<uint8_t, 2>> pins;
@@ -180,9 +260,12 @@ struct StripOutputConfig
         config.autoWhiteLevel = json["autoWhiteLevel"] | "none";
         config.colorOrder = json["colorOrder"] | "GRB";
         config.protocolColorModel = json["protocolColorModel"] | "rgb";
-        config.timingProfile = json["timingProfile"] | "generic800";
         config.idleHigh = json["idleHigh"] | false;
         config.pioUnit = static_cast<uint8_t>(json["pioUnit"] | 0);
+        config.timing = Detail::defaultOneWireTimingForType(config.type);
+
+        JsonObjectConst timingJson = json["timing"].as<JsonObjectConst>();
+        config.timing = Detail::oneWireTimingFromJsonObject(timingJson, config.timing);
 
         if (!json["pin"].isNull())
         {
@@ -218,9 +301,11 @@ struct StripOutputConfig
         json["autoWhiteLevel"] = autoWhiteLevel.c_str();
         json["colorOrder"] = colorOrder.c_str();
         json["protocolColorModel"] = protocolColorModel.c_str();
-        json["timingProfile"] = timingProfile.c_str();
         json["idleHigh"] = idleHigh;
         json["pioUnit"] = pioUnit;
+
+        JsonObject timingJson = json["timing"].to<JsonObject>();
+        Detail::writeOneWireTimingJson(timingJson, timing);
 
         writeOptional(json, "pin", pin);
         if (pins.has_value())

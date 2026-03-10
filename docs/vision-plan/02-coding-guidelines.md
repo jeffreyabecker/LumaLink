@@ -22,6 +22,11 @@ For C++20/23 library features used in APIs, use the project compatibility header
 | **Header guards** | `#pragma once` (all target compilers support it) |
 | **Clang-format** | A `.clang-format` file is provided and enforced in CI |
 
+LumaWave include policy:
+
+- Do not expose LumaWave types from PicoLED public headers when avoidable.
+- In `.cpp` files and other private implementation seams, prefer the narrowest LumaWave headers needed for the concrete types in use.
+
 ### Brace Style Example
 
 ```cpp
@@ -252,6 +257,7 @@ using ConfigResult = std::expected<JsonDocument, ConfigError>; // via include/ex
 6. **Project headers live in `src/`** — Place firmware-owned `.h/.hpp` files alongside their `.cpp` in `src/**`.
 7. **`include/` is for imported/compatibility headers** — Use `include/` for external/imported headers or compatibility shims (`expected.hpp`, `span.hpp`, `nanorange.hpp`).
 8. **Prefer path-stable includes** — Use explicit project-relative includes for firmware headers (example: `#include "module/ModuleRegistry.h"`).
+9. **Contain LumaWave dependencies** — Keep LumaWave types out of PicoLED public headers when practical, and prefer narrow LumaWave includes inside `.cpp` files.
 
 ---
 
