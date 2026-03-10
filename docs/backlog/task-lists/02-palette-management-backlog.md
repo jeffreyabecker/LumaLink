@@ -50,12 +50,12 @@ Non-goals for this backlog:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| PAL-11 | todo | Add `PaletteManager.h/.cpp` as a kernel-owned manager service | PAL-06 | Concrete service exists under `src/` and follows manager conventions (`ConfigurationManager&`, lightweight constructor, `begin()`) |
-| PAL-12 | todo | Load immutable defaults from `default-palettes.json` and seed active catalog on first boot | PAL-01, PAL-11 | Missing active catalog is created from defaults without mutating the shipped defaults file |
-| PAL-13 | todo | Build in-memory indexes by palette id and ordered catalog view | PAL-11 | Runtime lookups by stable id and UI-friendly ordered enumeration are both supported |
-| PAL-14 | todo | Implement active catalog persistence for add/update/remove/reorder operations | PAL-02, PAL-11 | Palette edits persist atomically through the existing config filesystem path |
-| PAL-15 | todo | Add stable fallback behavior for missing/invalid palette references | PAL-12, PAL-13 | Runtime can always resolve a valid fallback palette for segments and effects |
-| PAL-16 | todo | Add native tests for first-boot seeding, persistence, fallback resolution, and migration | PAL-11, PAL-12, PAL-14, PAL-15 | `pio test -e native` covers the manager lifecycle and storage edge cases |
+| PAL-11 | done | Add `PaletteManager.h/.cpp` as a kernel-owned manager service | PAL-06 | Concrete service exists under `src/` and follows manager conventions (`ConfigurationManager&`, lightweight constructor, `begin()`) |
+| PAL-12 | done | Load immutable defaults from `default-palettes.json` and seed active catalog on first boot | PAL-01, PAL-11 | Missing active catalog is created from defaults without mutating the shipped defaults file |
+| PAL-13 | done | Build in-memory indexes by palette id and ordered catalog view | PAL-11 | Runtime lookups by stable id and UI-friendly ordered enumeration are both supported |
+| PAL-14 | done | Implement active catalog persistence for add/update/remove/reorder operations | PAL-02, PAL-11 | Palette edits persist atomically through the existing config filesystem path |
+| PAL-15 | done | Add stable fallback behavior for missing/invalid palette references | PAL-12, PAL-13 | Runtime can always resolve a valid fallback palette for segments and effects |
+| PAL-16 | done | Add native tests for first-boot seeding, persistence, fallback resolution, and migration | PAL-11, PAL-12, PAL-14, PAL-15 | `pio test -e native` covers the manager lifecycle and storage edge cases |
 
 ## Phase D - Runtime Registry and Rendering Integration
 
@@ -63,7 +63,7 @@ Non-goals for this backlog:
 |---|---|---|---|---|
 | PAL-17 | todo | Implement a stable palette source registry for fixed-stop and generator-backed sources | PAL-09, PAL-11 | Runtime can resolve palette definitions by source kind and source id without hard-coded call sites |
 | PAL-18 | todo | Add generator registry bindings for `lw.rainbow`, `lw.random-smooth`, and `lw.random-cycle` | PAL-17 | All documented generator ids resolve to concrete runtime builders with validated params |
-| PAL-19 | todo | Integrate `PaletteManager` into kernel bring-up and resource ownership | PAL-11 | Palette service begins during kernel startup and can claim/report any hardware/runtime ownership it needs |
+| PAL-19 | done | Integrate `PaletteManager` into kernel bring-up and resource ownership | PAL-11 | Palette service begins during kernel startup and can claim/report any hardware/runtime ownership it needs |
 | PAL-20 | todo | Integrate palette resolution into the render/effect path for segment palette selection | PAL-15, PAL-17 | Render code consumes resolved runtime palettes by stable identifier instead of ad hoc config blobs |
 | PAL-21 | todo | Add runtime rebind behavior when a selected palette is edited or removed | PAL-14, PAL-20 | Segments/effects rebind safely to updated or fallback palettes without crashes or stale references |
 | PAL-22 | todo | Complete execution-backlog item `P2-07` with this subsystem | PAL-18, PAL-20 | Static and generated palettes are queryable and runtime-selectable through the actual render pipeline |

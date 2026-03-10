@@ -1,9 +1,12 @@
+#include <fstream>
+
 #include <unity.h>
 
 #include "control/QueryBus.h"
 #include "kernel/ConfigurationManager.h"
 #include "kernel/HardwareManager.h"
 #include "kernel/Kernel.h"
+#include "kernel/PaletteManager.h"
 #include "module/Module.h"
 #include "module/ModuleManager.h"
 #include "observability/Logger.h"
@@ -17,6 +20,7 @@ using PicoLED::Kernel;
 using PicoLED::Logger;
 using PicoLED::Module;
 using PicoLED::ModuleManager;
+using PicoLED::PaletteManager;
 using PicoLED::QueryBus;
 using PicoLED::QueryContext;
 using PicoLED::QueryResult;
@@ -25,6 +29,26 @@ using PicoLED::Test::HostFsFixture;
 
 namespace
 {
+
+void writeDefaultPalettes(HostFsFixture& fixture)
+{
+    std::filesystem::create_directories(fixture.rootPath() / "config");
+    std::ofstream file(fixture.rootPath() / "config" / "default-palettes.json", std::ios::binary | std::ios::trunc);
+    file << R"({
+    "$schema": "./default-palettes.schema.json",
+    "version": 1,
+    "palettes": [
+        {
+            "id": "sunset",
+            "displayName": "Sunset",
+            "sortOrder": 10.0,
+            "source": {
+                "stops": "0,000000|255,FFFFFF"
+            }
+        }
+    ]
+})";
+}
 
 struct GetBrightnessQuery
 {
@@ -350,12 +374,14 @@ void test_simple_query_handler_returns_referenced_value()
 void test_kernel_registers_module_query_handlers_during_setup()
 {
     HostFsFixture fixture;
+    writeDefaultPalettes(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     HardwareManager hardwareManager(configurationManager);
+    PaletteManager paletteManager(configurationManager);
     ModuleManager moduleManager(configurationManager);
     QueryModule queryModule("query.module");
     Logger logger(testNow, 8);
-    Kernel kernel(configurationManager, hardwareManager, moduleManager, logger);
+    Kernel kernel(configurationManager, hardwareManager, paletteManager, moduleManager, logger);
     const QueryContext context{
         .source = ControlSource::Module,
         .correlationId = 101,
@@ -387,13 +413,15 @@ void test_kernel_registers_module_query_handlers_during_setup()
 void test_optional_module_query_registration_failure_degrades_and_unregisters_handlers()
 {
     HostFsFixture fixture;
+    writeDefaultPalettes(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     HardwareManager hardwareManager(configurationManager);
+    PaletteManager paletteManager(configurationManager);
     ModuleManager moduleManager(configurationManager);
     QueryModule firstModule("first.module");
     DuplicateQueryRegistrationModule secondModule("second.module", false);
     Logger logger(testNow, 8);
-    Kernel kernel(configurationManager, hardwareManager, moduleManager, logger);
+    Kernel kernel(configurationManager, hardwareManager, paletteManager, moduleManager, logger);
 
     TEST_ASSERT_TRUE(moduleManager.registerModule(firstModule));
     TEST_ASSERT_TRUE(moduleManager.registerModule(secondModule));

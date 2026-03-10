@@ -1,3 +1,4 @@
+#include <fstream>
 #include <cstring>
 #include <vector>
 
@@ -7,6 +8,7 @@
 #include "kernel/ConfigurationManager.h"
 #include "kernel/HardwareManager.h"
 #include "kernel/Kernel.h"
+#include "kernel/PaletteManager.h"
 #include "module/Module.h"
 #include "module/ModuleManager.h"
 #include "observability/Logger.h"
@@ -26,10 +28,31 @@ using PicoLED::Kernel;
 using PicoLED::Logger;
 using PicoLED::Module;
 using PicoLED::ModuleManager;
+using PicoLED::PaletteManager;
 using PicoLED::Test::HostFsFixture;
 
 namespace
 {
+
+void writeDefaultPalettes(HostFsFixture& fixture)
+{
+    std::filesystem::create_directories(fixture.rootPath() / "config");
+    std::ofstream file(fixture.rootPath() / "config" / "default-palettes.json", std::ios::binary | std::ios::trunc);
+    file << R"({
+    "$schema": "./default-palettes.schema.json",
+    "version": 1,
+    "palettes": [
+        {
+            "id": "sunset",
+            "displayName": "Sunset",
+            "sortOrder": 10.0,
+            "source": {
+                "stops": "0,000000|255,FFFFFF"
+            }
+        }
+    ]
+})";
+}
 
 struct SetBrightnessCommand
 {
@@ -441,12 +464,14 @@ void test_command_validation_policy_stage_can_use_source_context()
 void test_kernel_registers_module_command_handlers_during_setup()
 {
     HostFsFixture fixture;
+    writeDefaultPalettes(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     HardwareManager hardwareManager(configurationManager);
+    PaletteManager paletteManager(configurationManager);
     ModuleManager moduleManager(configurationManager);
     CommandModule commandModule("command.module");
     Logger logger(testNow, 8);
-    Kernel kernel(configurationManager, hardwareManager, moduleManager, logger);
+    Kernel kernel(configurationManager, hardwareManager, paletteManager, moduleManager, logger);
     const CommandContext context{
         .source = ControlSource::Module,
         .correlationId = 99,
@@ -477,12 +502,14 @@ void test_kernel_registers_module_command_handlers_during_setup()
 void test_kernel_command_execution_logs_correlation_id_to_diagnostics()
 {
     HostFsFixture fixture;
+    writeDefaultPalettes(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     HardwareManager hardwareManager(configurationManager);
+    PaletteManager paletteManager(configurationManager);
     ModuleManager moduleManager(configurationManager);
     CommandModule commandModule("command.module");
     Logger logger(testNow, 8);
-    Kernel kernel(configurationManager, hardwareManager, moduleManager, logger);
+    Kernel kernel(configurationManager, hardwareManager, paletteManager, moduleManager, logger);
     std::array<PicoLED::LogEvent, 8> snapshot{};
     const CommandContext context{
         .source = ControlSource::Serial,
@@ -573,13 +600,15 @@ void test_command_bus_preserves_deterministic_command_ordering()
 void test_optional_module_registration_failure_degrades_and_unregisters_handlers()
 {
     HostFsFixture fixture;
+    writeDefaultPalettes(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     HardwareManager hardwareManager(configurationManager);
+    PaletteManager paletteManager(configurationManager);
     ModuleManager moduleManager(configurationManager);
     CommandModule firstModule("first.module");
     DuplicateRegistrationModule secondModule("second.module", false);
     Logger logger(testNow, 8);
-    Kernel kernel(configurationManager, hardwareManager, moduleManager, logger);
+    Kernel kernel(configurationManager, hardwareManager, paletteManager, moduleManager, logger);
 
     TEST_ASSERT_TRUE(moduleManager.registerModule(firstModule));
     TEST_ASSERT_TRUE(moduleManager.registerModule(secondModule));

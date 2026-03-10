@@ -13,11 +13,13 @@ namespace
 constexpr std::string_view KernelSubsystem = "kernel";
 constexpr std::string_view ConfigSubsystem = "config";
 constexpr std::string_view HardwareSubsystem = "hardware";
+constexpr std::string_view PaletteSubsystem = "palette";
 
 constexpr std::string_view KernelInvalidPhaseTransition = "KERNEL_INVALID_PHASE_TRANSITION";
 constexpr std::string_view ConfigLoadFailed = "CFG_LOAD_FAILED";
 constexpr std::string_view ServiceNotReady = "SERVICE_NOT_READY";
 constexpr std::string_view HardwareSetupFailed = "HARDWARE_SETUP_FAILED";
+constexpr std::string_view PaletteSetupFailed = "PALETTE_SETUP_FAILED";
 constexpr std::string_view ModuleManagerInitFailed = "MODULE_MANAGER_INIT_FAILED";
 constexpr std::string_view ModuleConfigureFailed = "MODULE_CONFIGURE_FAILED";
 constexpr std::string_view ModuleSetupFailed = "MODULE_SETUP_FAILED";
@@ -45,9 +47,9 @@ constexpr std::string_view ModuleBeginFailed = "MODULE_BEGIN_FAILED";
 } // namespace
 
 Kernel::Kernel(ConfigurationManager& configurationManager, HardwareManager& hardwareManager,
-               ModuleManager& moduleManager, Logger& logger)
-    : configurationManager_(configurationManager), hardwareManager_(hardwareManager), moduleManager_(moduleManager),
-      logger_(logger)
+               PaletteManager& paletteManager, ModuleManager& moduleManager, Logger& logger)
+    : configurationManager_(configurationManager), hardwareManager_(hardwareManager), paletteManager_(paletteManager),
+      moduleManager_(moduleManager), logger_(logger)
 {
     commandBus_.setExecutionObserver(
         [this](std::string_view typeKey, const CommandContext& context, const CommandResult& result)
@@ -108,6 +110,13 @@ bool Kernel::setup()
     if (!hardwareManager_.begin())
     {
         addIssue(HardwareSubsystem, HardwareSetupFailed, "Hardware manager failed to initialize", true);
+        (void)transitionTo(KernelPhase::Faulted);
+        return false;
+    }
+
+    if (!paletteManager_.begin())
+    {
+        addIssue(PaletteSubsystem, PaletteSetupFailed, "Palette manager failed to initialize", true);
         (void)transitionTo(KernelPhase::Faulted);
         return false;
     }
@@ -286,6 +295,16 @@ Logger& Kernel::logger()
 const Logger& Kernel::logger() const
 {
     return logger_;
+}
+
+PaletteManager& Kernel::palettes()
+{
+    return paletteManager_;
+}
+
+const PaletteManager& Kernel::palettes() const
+{
+    return paletteManager_;
 }
 
 ModuleManager& Kernel::modules()

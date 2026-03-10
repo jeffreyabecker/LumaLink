@@ -1,8 +1,11 @@
+#include <fstream>
+
 #include <unity.h>
 
 #include "kernel/ConfigurationManager.h"
 #include "kernel/HardwareManager.h"
 #include "kernel/Kernel.h"
+#include "kernel/PaletteManager.h"
 #include "module/Module.h"
 #include "module/ModuleManager.h"
 #include "observability/Logger.h"
@@ -15,11 +18,32 @@ using PicoLED::KernelPhase;
 using PicoLED::Logger;
 using PicoLED::Module;
 using PicoLED::ModuleManager;
+using PicoLED::PaletteManager;
 using PicoLED::StartupIssue;
 using PicoLED::Test::HostFsFixture;
 
 namespace
 {
+
+void writeDefaultPalettes(HostFsFixture& fixture)
+{
+    std::filesystem::create_directories(fixture.rootPath() / "config");
+    std::ofstream file(fixture.rootPath() / "config" / "default-palettes.json", std::ios::binary | std::ios::trunc);
+    file << R"({
+    "$schema": "./default-palettes.schema.json",
+    "version": 1,
+    "palettes": [
+        {
+            "id": "sunset",
+            "displayName": "Sunset",
+            "sortOrder": 10.0,
+            "source": {
+                "stops": "0,000000|255,FFFFFF"
+            }
+        }
+    ]
+})";
+}
 
 uint32_t testNow()
 {
@@ -78,11 +102,13 @@ void tearDown()
 void test_kernel_reaches_running_phase_through_ordered_lifecycle()
 {
     HostFsFixture fixture;
+    writeDefaultPalettes(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     HardwareManager hardwareManager(configurationManager);
+    PaletteManager paletteManager(configurationManager);
     ModuleManager moduleManager(configurationManager);
     Logger logger(testNow, 8);
-    Kernel kernel(configurationManager, hardwareManager, moduleManager, logger);
+    Kernel kernel(configurationManager, hardwareManager, paletteManager, moduleManager, logger);
 
     TEST_ASSERT_TRUE(kernel.configure());
     TEST_ASSERT_EQUAL(KernelPhase::Configuring, kernel.phase());
@@ -91,6 +117,7 @@ void test_kernel_reaches_running_phase_through_ordered_lifecycle()
     TEST_ASSERT_TRUE(kernel.setup());
     TEST_ASSERT_EQUAL(KernelPhase::SettingUp, kernel.phase());
     TEST_ASSERT_TRUE(hardwareManager.ready());
+    TEST_ASSERT_TRUE(paletteManager.ready());
 
     TEST_ASSERT_TRUE(kernel.begin());
     TEST_ASSERT_EQUAL(KernelPhase::Running, kernel.phase());
@@ -101,11 +128,13 @@ void test_kernel_reaches_running_phase_through_ordered_lifecycle()
 void test_kernel_rejects_invalid_lifecycle_transition_with_stable_code()
 {
     HostFsFixture fixture;
+    writeDefaultPalettes(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     HardwareManager hardwareManager(configurationManager);
+    PaletteManager paletteManager(configurationManager);
     ModuleManager moduleManager(configurationManager);
     Logger logger(testNow, 8);
-    Kernel kernel(configurationManager, hardwareManager, moduleManager, logger);
+    Kernel kernel(configurationManager, hardwareManager, paletteManager, moduleManager, logger);
 
     TEST_ASSERT_FALSE(kernel.setup());
     TEST_ASSERT_TRUE(kernel.isFaulted());
@@ -119,9 +148,10 @@ void test_kernel_reports_config_load_failure_with_stable_code()
     FS filesystem;
     ConfigurationManager configurationManager(filesystem, "/config");
     HardwareManager hardwareManager(configurationManager);
+    PaletteManager paletteManager(configurationManager);
     ModuleManager moduleManager(configurationManager);
     Logger logger(testNow, 8);
-    Kernel kernel(configurationManager, hardwareManager, moduleManager, logger);
+    Kernel kernel(configurationManager, hardwareManager, paletteManager, moduleManager, logger);
 
     TEST_ASSERT_FALSE(kernel.configure());
     TEST_ASSERT_TRUE(kernel.isFaulted());
@@ -137,13 +167,15 @@ void test_kernel_reports_config_load_failure_with_stable_code()
 void test_kernel_degrades_when_optional_module_fails_during_setup()
 {
     HostFsFixture fixture;
+    writeDefaultPalettes(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     HardwareManager hardwareManager(configurationManager);
+    PaletteManager paletteManager(configurationManager);
     ModuleManager moduleManager(configurationManager);
     RecordingModule optionalModule("optional.module", 50, false);
     RecordingModule healthyModule("healthy.module", 10, false);
     Logger logger(testNow, 8);
-    Kernel kernel(configurationManager, hardwareManager, moduleManager, logger);
+    Kernel kernel(configurationManager, hardwareManager, paletteManager, moduleManager, logger);
 
     optionalModule.setupResult = false;
 
@@ -172,13 +204,15 @@ void test_kernel_degrades_when_optional_module_fails_during_setup()
 void test_kernel_faults_when_critical_module_fails_during_begin()
 {
     HostFsFixture fixture;
+    writeDefaultPalettes(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     HardwareManager hardwareManager(configurationManager);
+    PaletteManager paletteManager(configurationManager);
     ModuleManager moduleManager(configurationManager);
     RecordingModule criticalModule("critical.module", 0, true);
     RecordingModule healthyModule("healthy.module", 10, false);
     Logger logger(testNow, 8);
-    Kernel kernel(configurationManager, hardwareManager, moduleManager, logger);
+    Kernel kernel(configurationManager, hardwareManager, paletteManager, moduleManager, logger);
 
     criticalModule.beginResult = false;
 
@@ -208,11 +242,13 @@ void test_kernel_faults_when_critical_module_fails_during_begin()
 void test_kernel_records_startup_issue_in_logger()
 {
     HostFsFixture fixture;
+    writeDefaultPalettes(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     HardwareManager hardwareManager(configurationManager);
+    PaletteManager paletteManager(configurationManager);
     ModuleManager moduleManager(configurationManager);
     Logger logger(testNow, 8);
-    Kernel kernel(configurationManager, hardwareManager, moduleManager, logger);
+    Kernel kernel(configurationManager, hardwareManager, paletteManager, moduleManager, logger);
     std::array<PicoLED::LogEvent, 4> snapshot{};
 
     TEST_ASSERT_FALSE(kernel.setup());

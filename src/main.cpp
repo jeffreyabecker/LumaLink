@@ -5,6 +5,7 @@
 #include "kernel/ConfigurationManager.h"
 #include "kernel/HardwareManager.h"
 #include "kernel/Kernel.h"
+#include "kernel/PaletteManager.h"
 #include "module/ModuleManager.h"
 #include "observability/BootLog.h"
 #include "observability/Logger.h"
@@ -65,9 +66,10 @@ class App
   private:
     ConfigurationManager config_{LittleFS, "/config"};
     HardwareManager hardware_{config_};
+    PaletteManager paletteManager_{config_};
     ModuleManager moduleManager_{config_};
     Logger logger_{currentTimeMs};
-    Kernel kernel_{config_, hardware_, moduleManager_, logger_};
+    Kernel kernel_{config_, hardware_, paletteManager_, moduleManager_, logger_};
 };
 
 App app;
