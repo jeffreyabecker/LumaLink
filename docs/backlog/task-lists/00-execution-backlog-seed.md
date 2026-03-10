@@ -52,10 +52,10 @@ Status legend:
 
 | ID | Status | Task | Source | Depends On | Definition of Done |
 |---|---|---|---|---|---|
-| P2-01 | todo | Implement output descriptor validation pipeline | A3 | P1-04 | Invalid descriptors return stable error codes |
-| P2-02 | todo | Implement built-in output builders for stock LumaWave strip/light outputs | A3 | P2-01 | Strip/light/aggregate descriptors build without module providers |
+| P2-01 | done | Implement output descriptor validation pipeline | A3 | P1-04 | Invalid descriptors return stable error codes |
+| P2-02 | done | Implement built-in output builders for stock LumaWave strip/light outputs | A3 | P2-01 | Strip/light/aggregate descriptors build without module providers |
 | P2-03 | blocked | Defer builder provider registry for module extensions for now | A3, A7 | P2-02 | Deferred until built-in output builders and core output runtime contracts justify module provider complexity |
-| P2-04 | todo | Implement deterministic segment-to-output mapping views | A3 | P2-02 | Precomputed mapping windows/chunks pass contract tests for contiguous, sliced, and aggregated outputs |
+| P2-04 | done | Implement deterministic segment-to-output mapping views | A3 | P2-02 | Precomputed mapping windows/chunks pass contract tests for contiguous, sliced, and aggregated outputs |
 | P2-05 | todo | Implement show-cycle skip/busy policy and counters | A3, A8 | P2-02 | Busy outputs increment metrics and preserve runtime stability |
 | P2-06 | todo | Implement render pipeline frame loop contract | A4 | P2-02 | Render loop drives outputs with deterministic frame cadence |
 | P2-07 | todo | Implement palette source registry + generator integration | A4, A7 | P2-06 | Static and generated palettes are queryable/runtime-selectable |

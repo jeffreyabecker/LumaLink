@@ -1,0 +1,102 @@
+#pragma once
+
+#include <cstdint>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <vector>
+
+#include "output/OutputFactory.h"
+
+namespace PicoLED
+{
+
+struct OutputSurfaceMapping
+{
+    std::string key;
+    bool enabled = true;
+    uint32_t logicalLength = 0;
+};
+
+class OutputRangeResolver
+{
+  public:
+    explicit OutputRangeResolver(OutputBuildResult& buildResult)
+    {
+        mappings_.reserve(buildResult.outputs.size());
+        entries_.reserve(buildResult.outputs.size());
+
+        for (BuiltOutput& output : buildResult.outputs)
+        {
+            if (!output.isAddressable())
+            {
+                continue;
+            }
+
+            mappings_.push_back(OutputSurfaceMapping{
+                .key = output.descriptor.key,
+                .enabled = output.descriptor.enabled,
+                .logicalLength = output.addressableLength(),
+            });
+            entries_.push_back(Entry{
+                .mapping = &mappings_.back(),
+                .output = &output,
+            });
+        }
+    }
+
+    [[nodiscard]] std::span<const OutputSurfaceMapping> mappings() const
+    {
+        return {mappings_.data(), mappings_.size()};
+    }
+
+    [[nodiscard]] std::optional<lw::PixelView<OutputSurfaceColor>>
+    pixelsForOutputRange(std::string_view key, uint32_t start, uint32_t length) const
+    {
+        const Entry* entry = findEntry(key);
+        if (entry == nullptr || !entry->mapping->enabled || length == 0)
+        {
+            return std::nullopt;
+        }
+
+        const uint64_t end = static_cast<uint64_t>(start) + static_cast<uint64_t>(length);
+        if (start >= entry->mapping->logicalLength || end > entry->mapping->logicalLength)
+        {
+            return std::nullopt;
+        }
+
+        lw::PixelView<OutputSurfaceColor>* pixels = entry->output->pixelsOrNull();
+        if (pixels == nullptr)
+        {
+            return std::nullopt;
+        }
+
+        return pixels->slice(start, static_cast<uint32_t>(end));
+    }
+
+  private:
+    struct Entry
+    {
+        const OutputSurfaceMapping* mapping = nullptr;
+        BuiltOutput* output = nullptr;
+    };
+
+    [[nodiscard]] const Entry* findEntry(std::string_view key) const
+    {
+        for (const Entry& entry : entries_)
+        {
+            if (entry.mapping != nullptr && entry.mapping->key == key)
+            {
+                return &entry;
+            }
+        }
+
+        return nullptr;
+    }
+
+    std::vector<OutputSurfaceMapping> mappings_;
+    std::vector<Entry> entries_;
+};
+
+} // namespace PicoLED

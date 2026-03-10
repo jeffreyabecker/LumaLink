@@ -6,12 +6,16 @@
 #include <string_view>
 #include <vector>
 
+#include "colors/Color.h"
 #include "config/HardwareConfig.h"
+#include "core/PixelView.h"
 
 namespace PicoLED
 {
 
 class OutputRuntime;
+
+using OutputSurfaceColor = lw::Rgbcw16Color;
 
 namespace OutputErrorCode
 {
@@ -82,6 +86,8 @@ struct BuiltOutput
 
     [[nodiscard]] bool isAddressable() const;
     [[nodiscard]] uint32_t addressableLength() const;
+    [[nodiscard]] lw::PixelView<OutputSurfaceColor>* pixelsOrNull();
+    [[nodiscard]] const lw::PixelView<OutputSurfaceColor>* pixelsOrNull() const;
 };
 
 struct OutputBuildResult

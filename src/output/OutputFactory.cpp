@@ -21,7 +21,6 @@
 namespace PicoLED
 {
 
-using OutputSurfaceColor = lw::Rgbcw16Color;
 using BuiltinStripTransport = lw::busses::PlatformDefaultTransport;
 using BuiltinStripTransportSettings = lw::busses::PlatformDefaultTransportSettings;
 using BuiltinLightDriver = lw::transports::PlatformDefaultLightDriver<OutputSurfaceColor>;
@@ -37,6 +36,7 @@ class OutputRuntime
     [[nodiscard]] uint32_t addressableLength() const { return bus_ == nullptr ? 0U : bus_->pixels().size(); }
 
     [[nodiscard]] lw::IPixelBus<OutputSurfaceColor>* bus() { return bus_.get(); }
+    [[nodiscard]] const lw::IPixelBus<OutputSurfaceColor>* bus() const { return bus_.get(); }
 
   private:
     std::unique_ptr<lw::IPixelBus<OutputSurfaceColor>> bus_;
@@ -548,6 +548,28 @@ bool BuiltOutput::isAddressable() const
 uint32_t BuiltOutput::addressableLength() const
 {
     return output == nullptr ? 0U : output->addressableLength();
+}
+
+lw::PixelView<OutputSurfaceColor>* BuiltOutput::pixelsOrNull()
+{
+    if (output == nullptr)
+    {
+        return nullptr;
+    }
+
+    lw::IPixelBus<OutputSurfaceColor>* bus = output->bus();
+    return bus == nullptr ? nullptr : &bus->pixels();
+}
+
+const lw::PixelView<OutputSurfaceColor>* BuiltOutput::pixelsOrNull() const
+{
+    if (output == nullptr)
+    {
+        return nullptr;
+    }
+
+    const lw::IPixelBus<OutputSurfaceColor>* bus = output->bus();
+    return bus == nullptr ? nullptr : &bus->pixels();
 }
 
 bool OutputBuildResult::ok() const
