@@ -51,6 +51,7 @@ Status legend:
 Implementation note for `P1-07`:
 
 - Use [../../usage/cqrs-contract-boundaries.md](../../usage/cqrs-contract-boundaries.md) as the boundary guide for separating CQRS contract DTOs from control subsystem implementation and transport support DTOs.
+- Use [04-cqrs-json-simplification-backlog.md](04-cqrs-json-simplification-backlog.md) to evaluate whether `P1-07` should keep typed CQRS contracts as-is, move to external codecs, or adopt more JSON-owned command flow.
 
 ## Phase 2 - Output + Rendering Foundations (A3 + A4)
 
