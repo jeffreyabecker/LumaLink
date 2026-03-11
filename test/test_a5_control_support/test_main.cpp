@@ -2,11 +2,16 @@
 
 #include <unity.h>
 
+#include "control/ControlCatalogProvider.h"
 #include "control/ControlSupport.h"
 
 using PicoLED::CommandResult;
+using PicoLED::ControlCatalogProvider;
+using PicoLED::ControlCatalogQueryHandler;
+using PicoLED::ControlCatalogReadModel;
 using PicoLED::ControlContractKind;
 using PicoLED::ControlResponseEnvelope;
+using PicoLED::GetControlCatalogQuery;
 using PicoLED::makeCommandContractDescriptor;
 using PicoLED::makeCommandResponseEnvelope;
 using PicoLED::makeQueryContractDescriptor;
@@ -174,6 +179,70 @@ void test_query_response_envelope_serializes_payload_and_state_version()
     TEST_ASSERT_NOT_NULL(strstr(envelope.payloadJson.c_str(), "\"enabled\":true"));
 }
 
+void test_control_catalog_provider_registers_contracts_and_builds_snapshot()
+{
+    ControlCatalogProvider provider;
+
+    TEST_ASSERT_TRUE(provider.registerCommandContract<ApplyStateCommand>("serial.control"));
+    TEST_ASSERT_TRUE((provider.registerQueryContract<GetStateQuery, StateReadModel>("kernel")));
+    TEST_ASSERT_TRUE(provider.hasContract("command.state.apply"));
+    TEST_ASSERT_TRUE(provider.hasContract("query.state.get"));
+
+    const ControlCatalogReadModel snapshot = provider.snapshot();
+
+    TEST_ASSERT_EQUAL_UINT32(1, snapshot.schemaVersion);
+    TEST_ASSERT_EQUAL_UINT32(2, snapshot.catalogGeneration);
+    TEST_ASSERT_EQUAL_UINT32(2, snapshot.stateVersion);
+    TEST_ASSERT_EQUAL_UINT32(2, snapshot.contracts.size());
+    TEST_ASSERT_EQUAL_STRING("command.state.apply", snapshot.contracts[0].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("serial.control", snapshot.contracts[0].provider.c_str());
+    TEST_ASSERT_EQUAL_STRING("query.state.get", snapshot.contracts[1].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("kernel", snapshot.contracts[1].provider.c_str());
+}
+
+void test_control_catalog_provider_unregisters_provider_and_bumps_generation()
+{
+    ControlCatalogProvider provider;
+
+    TEST_ASSERT_TRUE(provider.registerCommandContract<ApplyStateCommand>("serial.control"));
+    TEST_ASSERT_TRUE((provider.registerQueryContract<GetStateQuery, StateReadModel>("serial.control")));
+    TEST_ASSERT_TRUE((provider.registerQueryContract<GetControlCatalogQuery, ControlCatalogReadModel>("kernel")));
+
+    const uint32_t beforeUnregisterGeneration = provider.catalogGeneration();
+
+    TEST_ASSERT_TRUE(provider.unregisterProvider("serial.control"));
+    TEST_ASSERT_TRUE(provider.catalogGeneration() > beforeUnregisterGeneration);
+
+    const ControlCatalogReadModel snapshot = provider.snapshot(44);
+    TEST_ASSERT_EQUAL_UINT32(44, snapshot.stateVersion);
+    TEST_ASSERT_EQUAL_UINT32(1, snapshot.contracts.size());
+    TEST_ASSERT_EQUAL_STRING("query.control.catalog", snapshot.contracts[0].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("kernel", snapshot.contracts[0].provider.c_str());
+}
+
+void test_control_catalog_query_handler_returns_snapshot_from_provider()
+{
+    ControlCatalogProvider provider;
+    ControlCatalogQueryHandler handler;
+    handler.bind(provider);
+
+    TEST_ASSERT_TRUE((provider.registerQueryContract<GetStateQuery, StateReadModel>("serial.control")));
+
+    const QueryResult<ControlCatalogReadModel> result =
+        handler.execute(GetControlCatalogQuery{}, PicoLED::QueryContext{
+                                                      .source = PicoLED::ControlSource::Module,
+                                                      .correlationId = 91,
+                                                      .timestampMs = 0,
+                                                      .actor = {},
+                                                  });
+
+    TEST_ASSERT_TRUE(result.ok);
+    TEST_ASSERT_TRUE(result.response.has_value());
+    TEST_ASSERT_EQUAL_UINT32(91, result.correlationId);
+    TEST_ASSERT_EQUAL_UINT32(1, result.response->contracts.size());
+    TEST_ASSERT_EQUAL_STRING("query.state.get", result.response->contracts[0].id.c_str());
+}
+
 int main(int, char**)
 {
     UNITY_BEGIN();
@@ -181,5 +250,8 @@ int main(int, char**)
     RUN_TEST(test_query_contract_descriptor_infers_request_and_response_schemas);
     RUN_TEST(test_command_response_envelope_uses_new_state_version_and_catalog_generation);
     RUN_TEST(test_query_response_envelope_serializes_payload_and_state_version);
+    RUN_TEST(test_control_catalog_provider_registers_contracts_and_builds_snapshot);
+    RUN_TEST(test_control_catalog_provider_unregisters_provider_and_bumps_generation);
+    RUN_TEST(test_control_catalog_query_handler_returns_snapshot_from_provider);
     return UNITY_END();
 }

@@ -5,6 +5,7 @@
 #include <span>
 #include <string_view>
 
+#include "control/ControlCatalogProvider.h"
 #include "control/CommandBus.h"
 #include "control/QueryBus.h"
 #include "kernel/ConfigurationManager.h"
@@ -56,6 +57,8 @@ class Kernel
     [[nodiscard]] const CommandBus& commands() const;
     [[nodiscard]] QueryBus& queries();
     [[nodiscard]] const QueryBus& queries() const;
+    [[nodiscard]] ControlCatalogProvider& controlCatalog();
+    [[nodiscard]] const ControlCatalogProvider& controlCatalog() const;
     [[nodiscard]] Logger& logger();
     [[nodiscard]] const Logger& logger() const;
     [[nodiscard]] PaletteManager& palettes();
@@ -80,6 +83,8 @@ class Kernel
     Logger& logger_;
     CommandBus commandBus_{};
     QueryBus queryBus_{};
+    ControlCatalogProvider controlCatalogProvider_{};
+    ControlCatalogQueryHandler controlCatalogQueryHandler_{};
     ModuleCatalogQueryHandler moduleCatalogQueryHandler_{};
     bool baselineQueriesRegistered_ = false;
     KernelPhase phase_ = KernelPhase::Constructed;

@@ -3,6 +3,7 @@
 #include <functional>
 #include <memory>
 
+#include "control/ControlCatalogProvider.h"
 #include "control/CommandBus.h"
 #include "control/QueryBus.h"
 #include "kernel/Kernel.h"
@@ -244,12 +245,24 @@ bool PaletteControlModule::setup(Kernel& kernel)
 {
     state_->bind(kernel.palettes());
 
-    return kernel.commands().registerHandler<UpsertPaletteCommand>(name(), state_->upsertCommandHandler) &&
-           kernel.commands().registerHandler<RemovePaletteCommand>(name(), state_->removeCommandHandler) &&
-           kernel.commands().registerHandler<ReorderPalettesCommand>(name(), state_->reorderCommandHandler) &&
-           kernel.queries().registerHandler<GetPaletteCatalogQuery, PaletteCatalogReadModel>(
-               name(), state_->catalogQueryHandler) &&
-           kernel.queries().registerHandler<GetPaletteQuery, PaletteReadModel>(name(), state_->paletteQueryHandler);
+    const bool busRegistrationOk =
+        kernel.commands().registerHandler<UpsertPaletteCommand>(name(), state_->upsertCommandHandler) &&
+        kernel.commands().registerHandler<RemovePaletteCommand>(name(), state_->removeCommandHandler) &&
+        kernel.commands().registerHandler<ReorderPalettesCommand>(name(), state_->reorderCommandHandler) &&
+        kernel.queries().registerHandler<GetPaletteCatalogQuery, PaletteCatalogReadModel>(
+            name(), state_->catalogQueryHandler) &&
+        kernel.queries().registerHandler<GetPaletteQuery, PaletteReadModel>(name(), state_->paletteQueryHandler);
+
+    if (!busRegistrationOk)
+    {
+        return false;
+    }
+
+    return kernel.controlCatalog().registerCommandContract<UpsertPaletteCommand>(name()) &&
+           kernel.controlCatalog().registerCommandContract<RemovePaletteCommand>(name()) &&
+           kernel.controlCatalog().registerCommandContract<ReorderPalettesCommand>(name()) &&
+           kernel.controlCatalog().registerQueryContract<GetPaletteCatalogQuery, PaletteCatalogReadModel>(name()) &&
+           kernel.controlCatalog().registerQueryContract<GetPaletteQuery, PaletteReadModel>(name());
 }
 
 } // namespace PicoLED

@@ -1,5 +1,6 @@
 #include "kernel/Kernel.h"
 
+#include "control/ControlCatalogProvider.h"
 #include "module/Module.h"
 #include "module/ModuleCatalogContracts.h"
 #include "module/ModuleRegistry.h"
@@ -294,6 +295,16 @@ const QueryBus& Kernel::queries() const
     return queryBus_;
 }
 
+ControlCatalogProvider& Kernel::controlCatalog()
+{
+    return controlCatalogProvider_;
+}
+
+const ControlCatalogProvider& Kernel::controlCatalog() const
+{
+    return controlCatalogProvider_;
+}
+
 Logger& Kernel::logger()
 {
     return logger_;
@@ -329,6 +340,24 @@ bool Kernel::registerBaselineQueries()
     if (baselineQueriesRegistered_)
     {
         return true;
+    }
+
+    if (!controlCatalogProvider_.registerQueryContract<GetControlCatalogQuery, ControlCatalogReadModel>(
+            KernelSubsystem) ||
+        !controlCatalogProvider_.registerQueryContract<GetModuleCatalogQuery, ModuleCatalogReadModel>(KernelSubsystem))
+    {
+        addIssue(KernelSubsystem, KernelQueryRegistrationFailed, "Baseline control catalog registration failed", true);
+        (void)transitionTo(KernelPhase::Faulted);
+        return false;
+    }
+
+    controlCatalogQueryHandler_.bind(controlCatalogProvider_);
+    if (!queryBus_.registerHandler<GetControlCatalogQuery, ControlCatalogReadModel>(KernelSubsystem,
+                                                                                    controlCatalogQueryHandler_))
+    {
+        addIssue(KernelSubsystem, KernelQueryRegistrationFailed, "Baseline query registration failed", true);
+        (void)transitionTo(KernelPhase::Faulted);
+        return false;
     }
 
     moduleCatalogQueryHandler_.bind(moduleManager_, commandBus_, queryBus_);
@@ -395,6 +424,7 @@ bool Kernel::handleModuleFailure(const Module& module, std::string_view code, st
 {
     commandBus_.unregisterOwner(module.name());
     queryBus_.unregisterOwner(module.name());
+    (void)controlCatalogProvider_.unregisterProvider(module.name());
     addIssue(module.name(), code, message, module.isCritical());
 
     if (module.isCritical())

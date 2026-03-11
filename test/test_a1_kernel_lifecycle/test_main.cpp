@@ -8,6 +8,8 @@
 #include "kernel/HardwareManager.h"
 #include "kernel/Kernel.h"
 #include "kernel/PaletteManager.h"
+#include "control/ControlCatalogProvider.h"
+#include "control/ControlSupport.h"
 #include "module/ModuleCatalogContracts.h"
 #include "module/Module.h"
 #include "module/ModuleManager.h"
@@ -15,7 +17,9 @@
 #include "HostFsFixture.h"
 
 using PicoLED::ConfigurationManager;
+using PicoLED::ControlCatalogReadModel;
 using PicoLED::ControlSource;
+using PicoLED::GetControlCatalogQuery;
 using PicoLED::GetModuleCatalogQuery;
 using PicoLED::HardwareManager;
 using PicoLED::Kernel;
@@ -233,6 +237,33 @@ void test_kernel_registers_module_catalog_query_as_baseline_contract_during_conf
     TEST_ASSERT_EQUAL_UINT32(0, result.response->modules.size());
 }
 
+void test_kernel_registers_control_catalog_query_as_baseline_contract_during_configure()
+{
+    HostFsFixture fixture;
+    writeDefaultPalettes(fixture);
+    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    HardwareManager hardwareManager(configurationManager);
+    PaletteManager paletteManager(configurationManager);
+    ModuleManager moduleManager(configurationManager);
+    Logger logger(testNow, 8);
+    Kernel kernel(configurationManager, hardwareManager, paletteManager, moduleManager, logger);
+
+    TEST_ASSERT_TRUE(kernel.configure());
+    TEST_ASSERT_TRUE((kernel.queries().hasHandler<GetControlCatalogQuery, ControlCatalogReadModel>()));
+
+    const auto result = kernel.queries().execute<GetControlCatalogQuery, ControlCatalogReadModel>(
+        GetControlCatalogQuery{}, serialQueryContext(1001));
+
+    TEST_ASSERT_TRUE(result.ok);
+    TEST_ASSERT_TRUE(result.response.has_value());
+    TEST_ASSERT_EQUAL_UINT32(1, result.response->schemaVersion);
+    TEST_ASSERT_EQUAL_UINT32(kernel.controlCatalog().catalogGeneration(), result.response->stateVersion);
+    TEST_ASSERT_EQUAL_UINT32(kernel.controlCatalog().catalogGeneration(), result.response->catalogGeneration);
+    TEST_ASSERT_EQUAL_UINT32(2, result.response->contracts.size());
+    TEST_ASSERT_EQUAL_STRING("query.control.catalog", result.response->contracts[0].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("query.module.catalog", result.response->contracts[1].id.c_str());
+}
+
 void test_kernel_rejects_invalid_lifecycle_transition_with_stable_code()
 {
     HostFsFixture fixture;
@@ -447,6 +478,7 @@ int main(int, char**)
     RUN_TEST(test_kernel_reaches_running_phase_through_ordered_lifecycle);
     RUN_TEST(test_kernel_runs_module_lifecycle_in_rank_then_name_order);
     RUN_TEST(test_kernel_registers_module_catalog_query_as_baseline_contract_during_configure);
+    RUN_TEST(test_kernel_registers_control_catalog_query_as_baseline_contract_during_configure);
     RUN_TEST(test_kernel_rejects_invalid_lifecycle_transition_with_stable_code);
     RUN_TEST(test_kernel_reports_config_load_failure_with_stable_code);
     RUN_TEST(test_kernel_degrades_when_optional_module_fails_during_setup);
