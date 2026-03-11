@@ -65,8 +65,6 @@ struct OutputDescriptor
     std::string providerId;
     LightChannelPinMap channelPins;
     bool pixelBacked = false;
-    std::vector<std::string> members;
-    std::string topology;
 
     [[nodiscard]] bool isAddressable() const;
     [[nodiscard]] uint32_t addressableLength() const;

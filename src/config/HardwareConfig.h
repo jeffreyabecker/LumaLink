@@ -18,7 +18,6 @@ enum class OutputKind : uint8_t
 {
     Strip,
     Light,
-    AggregateStrip,
 };
 
 enum class OneWireCadence : uint8_t
@@ -50,8 +49,6 @@ static constexpr std::array<char, 5> LightChannels = {'R', 'G', 'B', 'W', 'C'};
             return "strip";
         case OutputKind::Light:
             return "light";
-        case OutputKind::AggregateStrip:
-            return "aggregateStrip";
     }
 
     return "strip";
@@ -62,11 +59,6 @@ static constexpr std::array<char, 5> LightChannels = {'R', 'G', 'B', 'W', 'C'};
     if (kind == "light")
     {
         return OutputKind::Light;
-    }
-
-    if (kind == "aggregateStrip")
-    {
-        return OutputKind::AggregateStrip;
     }
 
     return OutputKind::Strip;
@@ -378,52 +370,13 @@ struct LightOutputConfig
     }
 };
 
-struct AggregateStripOutputConfig
-{
-    std::string key;
-    bool enabled = true;
-    std::vector<std::string> members;
-    std::string topology = "linear";
-
-    [[nodiscard]] static AggregateStripOutputConfig fromJsonObject(const JsonObjectConst& json)
-    {
-        AggregateStripOutputConfig config;
-        config.key = json["key"] | "";
-        config.enabled = json["enabled"] | true;
-        config.topology = json["topology"] | "linear";
-
-        JsonArrayConst members = json["members"].as<JsonArrayConst>();
-        for (JsonVariantConst member : members)
-        {
-            config.members.emplace_back(member.as<const char*>());
-        }
-
-        return config;
-    }
-
-    void writeJsonObject(JsonObject& json) const
-    {
-        json["kind"] = Detail::outputKindToString(OutputKind::AggregateStrip);
-        json["key"] = key.c_str();
-        json["enabled"] = enabled;
-        json["topology"] = topology.c_str();
-
-        JsonArray jsonMembers = json["members"].to<JsonArray>();
-        for (const std::string& member : members)
-        {
-            jsonMembers.add(member.c_str());
-        }
-    }
-};
-
 struct OutputConfig
 {
     OutputKind kind = OutputKind::Strip;
-    std::variant<StripOutputConfig, LightOutputConfig, AggregateStripOutputConfig> value = StripOutputConfig{};
+    std::variant<StripOutputConfig, LightOutputConfig> value = StripOutputConfig{};
 
     OutputConfig() = default;
-    OutputConfig(OutputKind kindValue,
-                 std::variant<StripOutputConfig, LightOutputConfig, AggregateStripOutputConfig> valueValue)
+    OutputConfig(OutputKind kindValue, std::variant<StripOutputConfig, LightOutputConfig> valueValue)
         : kind(kindValue), value(std::move(valueValue))
     {
     }
@@ -435,18 +388,12 @@ struct OutputConfig
         switch (parsedKind)
         {
             case OutputKind::Light:
-                return OutputConfig{parsedKind,
-                                    std::variant<StripOutputConfig, LightOutputConfig, AggregateStripOutputConfig>(
-                                        LightOutputConfig::fromJsonObject(json))};
-            case OutputKind::AggregateStrip:
-                return OutputConfig{parsedKind,
-                                    std::variant<StripOutputConfig, LightOutputConfig, AggregateStripOutputConfig>(
-                                        AggregateStripOutputConfig::fromJsonObject(json))};
+                return OutputConfig{parsedKind, std::variant<StripOutputConfig, LightOutputConfig>(
+                                                    LightOutputConfig::fromJsonObject(json))};
             case OutputKind::Strip:
             default:
-                return OutputConfig{parsedKind,
-                                    std::variant<StripOutputConfig, LightOutputConfig, AggregateStripOutputConfig>(
-                                        StripOutputConfig::fromJsonObject(json))};
+                return OutputConfig{parsedKind, std::variant<StripOutputConfig, LightOutputConfig>(
+                                                    StripOutputConfig::fromJsonObject(json))};
         }
     }
 

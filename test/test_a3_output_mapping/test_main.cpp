@@ -6,7 +6,6 @@
 #include "output/OutputFactory.h"
 #include "output/OutputMapping.h"
 
-using PicoLED::AggregateStripOutputConfig;
 using PicoLED::BuiltOutput;
 using PicoLED::HardwareConfig;
 using PicoLED::LightOutputConfig;
@@ -45,14 +44,8 @@ HardwareConfig makeMappingConfig()
     light.driver = "pwm";
     light.channelPins.set('W', 4);
 
-    AggregateStripOutputConfig aggregate;
-    aggregate.key = "ambient";
-    aggregate.members = {"main", "lamp"};
-    aggregate.topology = "linear";
-
     config.outputs.push_back(OutputConfig{OutputKind::Strip, strip});
     config.outputs.push_back(OutputConfig{OutputKind::Light, light});
-    config.outputs.push_back(OutputConfig{OutputKind::AggregateStrip, aggregate});
     return config;
 }
 
@@ -80,16 +73,13 @@ void test_output_range_resolver_precomputes_addressable_surface_lengths()
     TEST_ASSERT_TRUE(build.ok());
 
     OutputRangeResolver resolver(build);
-    TEST_ASSERT_EQUAL_UINT32(3, resolver.segments().size());
+    TEST_ASSERT_EQUAL_UINT32(2, resolver.segments().size());
     TEST_ASSERT_EQUAL_STRING("main", resolver.segments()[0].key.c_str());
     TEST_ASSERT_EQUAL_STRING("main", resolver.segments()[0].outputKey.c_str());
     TEST_ASSERT_EQUAL_UINT32(8, resolver.segments()[0].logicalLength);
     TEST_ASSERT_EQUAL_STRING("lamp", resolver.segments()[1].key.c_str());
     TEST_ASSERT_EQUAL_STRING("lamp", resolver.segments()[1].outputKey.c_str());
     TEST_ASSERT_EQUAL_UINT32(1, resolver.segments()[1].logicalLength);
-    TEST_ASSERT_EQUAL_STRING("ambient", resolver.segments()[2].key.c_str());
-    TEST_ASSERT_EQUAL_STRING("ambient", resolver.segments()[2].outputKey.c_str());
-    TEST_ASSERT_EQUAL_UINT32(9, resolver.segments()[2].logicalLength);
 }
 
 void test_output_range_resolver_returns_contiguous_strip_slice()
@@ -118,28 +108,6 @@ void test_output_range_resolver_returns_contiguous_strip_slice()
     TEST_ASSERT_TRUE((*pixels)[4] == expected2);
 }
 
-void test_output_range_resolver_spans_aggregate_member_boundary()
-{
-    OutputBuildResult build = OutputFactory::build(makeMappingConfig());
-    TEST_ASSERT_TRUE(build.ok());
-
-    OutputRangeResolver resolver(build);
-    auto segment = resolver.pixelsForSegment("ambient");
-    TEST_ASSERT_TRUE(segment.has_value());
-    auto view = segment->slice(7, 9);
-    TEST_ASSERT_EQUAL_UINT32(2, view.size());
-
-    const OutputSurfaceColor stripTail{21, 22, 23, 24, 25};
-    const OutputSurfaceColor lampPixel{31, 32, 33, 34, 35};
-    view[0] = stripTail;
-    view[1] = lampPixel;
-
-    const BuiltOutput* mainOutput = requireOutput(build, "main");
-    const BuiltOutput* lampOutput = requireOutput(build, "lamp");
-    TEST_ASSERT_TRUE((*mainOutput->pixelsOrNull())[7] == stripTail);
-    TEST_ASSERT_TRUE((*lampOutput->pixelsOrNull())[0] == lampPixel);
-}
-
 void test_output_range_resolver_rejects_disabled_or_missing_segments()
 {
     HardwareConfig config = makeMappingConfig();
@@ -158,7 +126,6 @@ int main(int, char**)
     UNITY_BEGIN();
     RUN_TEST(test_output_range_resolver_precomputes_addressable_surface_lengths);
     RUN_TEST(test_output_range_resolver_returns_contiguous_strip_slice);
-    RUN_TEST(test_output_range_resolver_spans_aggregate_member_boundary);
     RUN_TEST(test_output_range_resolver_rejects_disabled_or_missing_segments);
     return UNITY_END();
 }

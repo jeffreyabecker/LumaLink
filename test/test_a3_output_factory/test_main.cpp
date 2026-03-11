@@ -5,7 +5,6 @@
 #include "config/HardwareConfig.h"
 #include "output/OutputFactory.h"
 
-using PicoLED::AggregateStripOutputConfig;
 using PicoLED::BuiltOutput;
 using PicoLED::HardwareConfig;
 using PicoLED::LightOutputConfig;
@@ -120,7 +119,7 @@ void test_output_factory_reports_builder_not_found_for_unsupported_stock_type()
     TEST_ASSERT_NOT_NULL(findIssue(validation, BuilderNotFound));
 }
 
-void test_output_factory_builds_builtin_strip_light_and_aggregate_outputs()
+void test_output_factory_builds_builtin_strip_and_light_outputs()
 {
     HardwareConfig config;
 
@@ -141,45 +140,21 @@ void test_output_factory_builds_builtin_strip_light_and_aggregate_outputs()
     light.channelPins.set('W', 4);
     light.channelPins.set('C', 5);
 
-    AggregateStripOutputConfig aggregate;
-    aggregate.key = "ambient";
-    aggregate.members = {"main", "lamp"};
-    aggregate.topology = "linear";
-
     config.outputs.push_back(OutputConfig{OutputKind::Strip, strip});
     config.outputs.push_back(OutputConfig{OutputKind::Light, light});
-    config.outputs.push_back(OutputConfig{OutputKind::AggregateStrip, aggregate});
 
     const OutputBuildResult build = OutputFactory::build(config);
     TEST_ASSERT_TRUE(build.ok());
-    TEST_ASSERT_EQUAL_UINT32(3, build.outputs.size());
+    TEST_ASSERT_EQUAL_UINT32(2, build.outputs.size());
 
     const BuiltOutput* builtStrip = requireOutput(build, "main");
     const BuiltOutput* builtLight = requireOutput(build, "lamp");
-    const BuiltOutput* builtAggregate = requireOutput(build, "ambient");
 
     const uint32_t stripLength = builtStrip->addressableLength();
     const uint32_t lightLength = builtLight->addressableLength();
-    const uint32_t aggregateLength = builtAggregate->addressableLength();
 
     TEST_ASSERT_EQUAL_UINT32(8, stripLength);
     TEST_ASSERT_EQUAL_UINT32(1, lightLength);
-    TEST_ASSERT_EQUAL_UINT32(9, aggregateLength);
-}
-
-void test_output_factory_rejects_missing_aggregate_members()
-{
-    HardwareConfig config;
-
-    AggregateStripOutputConfig aggregate;
-    aggregate.key = "ambient";
-    aggregate.members = {"missing"};
-
-    config.outputs.push_back(OutputConfig{OutputKind::AggregateStrip, aggregate});
-
-    const OutputValidationResult validation = OutputFactory::validate(config);
-    TEST_ASSERT_FALSE(validation.ok());
-    TEST_ASSERT_NOT_NULL(findIssue(validation, DescriptorInvalid));
 }
 
 void test_output_factory_rejects_unsupported_strip_runtime_options()
@@ -208,8 +183,7 @@ int main(int, char**)
     UNITY_BEGIN();
     RUN_TEST(test_output_factory_rejects_invalid_descriptors_with_stable_codes);
     RUN_TEST(test_output_factory_reports_builder_not_found_for_unsupported_stock_type);
-    RUN_TEST(test_output_factory_builds_builtin_strip_light_and_aggregate_outputs);
-    RUN_TEST(test_output_factory_rejects_missing_aggregate_members);
+    RUN_TEST(test_output_factory_builds_builtin_strip_and_light_outputs);
     RUN_TEST(test_output_factory_rejects_unsupported_strip_runtime_options);
     return UNITY_END();
 }

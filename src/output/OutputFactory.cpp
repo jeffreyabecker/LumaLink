@@ -6,7 +6,6 @@
 #include <type_traits>
 #include <utility>
 
-#include "buses/AggregateBus.h"
 #include "buses/PixelBus.h"
 #include "buses/ReferenceBus.h"
 #include "buses/ReferenceLightBus.h"
@@ -277,11 +276,6 @@ makeProtocol(const uint32_t pixelCount, typename TProtocol::SettingsType setting
            descriptor.autoWhiteLevel != "none";
 }
 
-[[nodiscard]] lw::IPixelBus<OutputSurfaceColor>* outputBusOrNull(BuiltOutput& output)
-{
-    return output.output == nullptr ? nullptr : output.output->bus();
-}
-
 [[nodiscard]] const BuiltOutput* findDescriptorByKey(std::span<const BuiltOutput> outputs, std::string_view key)
 {
     for (const BuiltOutput& output : outputs)
@@ -293,22 +287,6 @@ makeProtocol(const uint32_t pixelCount, typename TProtocol::SettingsType setting
     }
 
     return nullptr;
-}
-
-[[nodiscard]] bool hasDuplicateMember(const std::vector<std::string>& members)
-{
-    for (std::size_t index = 0; index < members.size(); ++index)
-    {
-        for (std::size_t otherIndex = index + 1; otherIndex < members.size(); ++otherIndex)
-        {
-            if (stringEquals(members[index], members[otherIndex]))
-            {
-                return true;
-            }
-        }
-    }
-
-    return false;
 }
 
 void appendCommonDescriptorIssues(const OutputDescriptor& descriptor, OutputValidationResult& result)
@@ -453,71 +431,6 @@ void validateLightDescriptor(const OutputDescriptor& descriptor, OutputValidatio
     {
         result.addIssue(descriptor.key, OutputErrorCode::DescriptorInvalid,
                         "Light output requires at least one mapped color channel pin");
-    }
-}
-
-void validateAggregateDescriptor(const OutputDescriptor& descriptor, std::span<const OutputDescriptor> descriptors,
-                                 OutputValidationResult& result)
-{
-    if (descriptor.members.empty())
-    {
-        result.addIssue(descriptor.key, OutputErrorCode::DescriptorInvalid,
-                        "Aggregate strip outputs require at least one member");
-        return;
-    }
-
-    if (descriptor.topology != "linear")
-    {
-        result.addIssue(descriptor.key, OutputErrorCode::DescriptorInvalid,
-                        "Only linear aggregate topology is currently supported");
-    }
-
-    if (hasDuplicateMember(descriptor.members))
-    {
-        result.addIssue(descriptor.key, OutputErrorCode::DescriptorInvalid, "Aggregate strip members must be unique");
-    }
-
-    uint32_t totalLength = 0;
-    for (const std::string& memberKey : descriptor.members)
-    {
-        if (stringEquals(memberKey, descriptor.key))
-        {
-            result.addIssue(descriptor.key, OutputErrorCode::DescriptorInvalid,
-                            "Aggregate strip outputs cannot reference themselves");
-            continue;
-        }
-
-        const OutputDescriptor* memberDescriptor = nullptr;
-        for (const OutputDescriptor& candidate : descriptors)
-        {
-            if (stringEquals(candidate.key, memberKey))
-            {
-                memberDescriptor = &candidate;
-                break;
-            }
-        }
-
-        if (memberDescriptor == nullptr)
-        {
-            const std::string message = "Aggregate strip member not found: " + memberKey;
-            result.addIssue(descriptor.key, OutputErrorCode::DescriptorInvalid, message);
-            continue;
-        }
-
-        if (memberDescriptor->kind == OutputKind::AggregateStrip)
-        {
-            result.addIssue(descriptor.key, OutputErrorCode::DescriptorInvalid,
-                            "Aggregate strip members must reference strip or light outputs only");
-            continue;
-        }
-
-        totalLength += memberDescriptor->addressableLength();
-    }
-
-    if (totalLength == 0)
-    {
-        result.addIssue(descriptor.key, OutputErrorCode::DescriptorInvalid,
-                        "Aggregate strip outputs require members with non-zero effective length");
     }
 }
 
@@ -701,7 +614,7 @@ void OutputValidationResult::addIssue(std::string_view key, std::string_view cod
 
 bool OutputDescriptor::isAddressable() const
 {
-    return kind != OutputKind::AggregateStrip ? (kind == OutputKind::Strip || kind == OutputKind::Light) : true;
+    return kind == OutputKind::Strip || kind == OutputKind::Light;
 }
 
 uint32_t OutputDescriptor::addressableLength() const
@@ -712,8 +625,6 @@ uint32_t OutputDescriptor::addressableLength() const
             return length;
         case OutputKind::Light:
             return 1;
-        case OutputKind::AggregateStrip:
-            return 0;
     }
 
     return 0;
@@ -851,20 +762,6 @@ std::vector<OutputDescriptor> OutputFactory::descriptorsFromHardwareConfig(const
                 descriptor.pixelBacked = light.pixelBacked;
                 break;
             }
-
-            case OutputKind::AggregateStrip:
-            {
-                const AggregateStripOutputConfig& aggregate = std::get<AggregateStripOutputConfig>(outputConfig.value);
-                descriptor.key = aggregate.key;
-                descriptor.enabled = aggregate.enabled;
-                descriptor.members.reserve(aggregate.members.size());
-                for (const std::string& member : aggregate.members)
-                {
-                    descriptor.members.push_back(member);
-                }
-                descriptor.topology = aggregate.topology;
-                break;
-            }
         }
 
         descriptors.push_back(std::move(descriptor));
@@ -905,9 +802,6 @@ OutputValidationResult OutputFactory::validate(std::span<const OutputDescriptor>
             case OutputKind::Light:
                 validateLightDescriptor(descriptor, result);
                 break;
-            case OutputKind::AggregateStrip:
-                validateAggregateDescriptor(descriptor, descriptors, result);
-                break;
         }
     }
 
@@ -935,11 +829,6 @@ OutputBuildResult OutputFactory::build(std::span<const OutputDescriptor> descrip
 
     for (const OutputDescriptor& descriptor : descriptors)
     {
-        if (descriptor.kind == OutputKind::AggregateStrip)
-        {
-            continue;
-        }
-
         std::unique_ptr<lw::IPixelBus<OutputSurfaceColor>> output;
 
         if (descriptor.kind == OutputKind::Strip)
@@ -965,55 +854,6 @@ OutputBuildResult OutputFactory::build(std::span<const OutputDescriptor> descrip
         BuiltOutput builtOutput;
         builtOutput.descriptor = descriptor;
         builtOutput.output = std::make_unique<OutputRuntime>(std::move(output));
-        result.outputs.push_back(std::move(builtOutput));
-    }
-
-    for (const OutputDescriptor& descriptor : descriptors)
-    {
-        if (descriptor.kind != OutputKind::AggregateStrip)
-        {
-            continue;
-        }
-
-        std::vector<lw::IPixelBus<OutputSurfaceColor>*> memberOutputs;
-        memberOutputs.reserve(descriptor.members.size());
-
-        for (const std::string& memberKey : descriptor.members)
-        {
-            BuiltOutput* member = result.findByKey(memberKey);
-            if (member == nullptr || member->output == nullptr)
-            {
-                result.issues.push_back(OutputIssue{
-                    .key = descriptor.key,
-                    .code = OutputErrorCode::DescriptorInvalid,
-                    .message = "Aggregate output member resolution failed during build",
-                });
-                result.outputs.clear();
-                return result;
-            }
-
-            lw::IPixelBus<OutputSurfaceColor>* bus = outputBusOrNull(*member);
-            if (bus == nullptr)
-            {
-                result.issues.push_back(OutputIssue{
-                    .key = descriptor.key,
-                    .code = OutputErrorCode::DescriptorInvalid,
-                    .message = "Aggregate output member runtime is unavailable during build",
-                });
-                result.outputs.clear();
-                return result;
-            }
-
-            memberOutputs.push_back(bus);
-        }
-
-        std::span<lw::IPixelBus<OutputSurfaceColor>*> memberSpan(memberOutputs.data(), memberOutputs.size());
-        auto aggregate = std::make_unique<lw::busses::ReferenceAggregateBus<OutputSurfaceColor>>(memberSpan);
-        aggregate->begin();
-
-        BuiltOutput builtOutput;
-        builtOutput.descriptor = descriptor;
-        builtOutput.output = std::make_unique<OutputRuntime>(std::move(aggregate));
         result.outputs.push_back(std::move(builtOutput));
     }
 

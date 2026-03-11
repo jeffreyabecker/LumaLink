@@ -151,7 +151,7 @@ Top-level shape:
 
 Key fields:
 
-- `kind`: explicit logical output class: `strip`, `light`, or `aggregateStrip`.
+- `kind`: explicit logical output class: `strip` or `light`.
 - `key`: unique output identifier.
 - `type`: strip protocol family (`Ws2812x`, `Tm1814`, `DotStar`, `Ws2801`, etc.) for `kind: "strip"`.
 - `length`: logical pixel length for `kind: "strip"`.
@@ -160,13 +160,11 @@ Key fields:
 - `frequencyKHz`: transport/protocol timing selection for strip outputs.
 - `driver`: light driver selection for `kind: "light"`; built-in support currently uses `pwm`.
 - `channelPins`: per-channel GPIO mapping for `kind: "light"`; only define the channels the light exposes.
-- `members`: referenced output keys for `kind: "aggregateStrip"`.
-- `topology`: aggregate member ordering/topology policy.
 - `reversed`, `invertedOutput`, `gammaMethod`, `invertGamma`, `autoWhiteLevel`, `pioUnit`.
 
 Validation rules are schema-enforced first, then hardware-enforced by `OutputManager` and `HardwareManager`.
 
-Schema rule: lights are represented as `kind: "light"`, strips as `kind: "strip"`, and aggregate render surfaces as `kind: "aggregateStrip"`. Do not overload strip fields (`length`, `colorOrder`, pixel indexing) to represent a light.
+Schema rule: lights are represented as `kind: "light"` and strips as `kind: "strip"`. Do not overload strip fields (`length`, `colorOrder`, pixel indexing) to represent a light.
 
 Representative light config shape:
 
@@ -257,52 +255,7 @@ If outputs overlap, policy is explicit and deterministic (default: last-writer-w
 
 ---
 
-## Use Case: Aggregate Multiple Members into One Logical Strip
-
-### Scenario
-
-A user has four separate physical strips (for example: shelf-left, shelf-right, desk-back, monitor-back) but wants them to behave as one logical lighting zone in UI and effects.
-
-### Desired behavior
-
-- Expose one logical output key (for example `"ambient"`) instead of four independent strip controls.
-- Run one segment/effect assignment across the combined pixel length.
-- Preserve per-member hardware details (pins, timing, protocol) internally.
-- Keep deterministic pixel ordering across members.
-
-### Design approach
-
-`OutputManager` should support an aggregate output entry that references multiple members and presents one logical strip-like `IOutputSurface` surface to the render path.
-
-Conceptually:
-
-1. Member outputs are created and validated normally.
-2. Aggregate output builds a composed addressable surface over members (linear by default; tiled topology optional).
-3. Segment mapping targets the aggregate output key; per-member routing is internal.
-
-Semantic rule:
-
-- Individual member lights remain `Light` outputs for direct control/UI purposes.
-- An aggregate may expose multiple lights as one logical strip-like surface for segment/effect rendering.
-- That aggregate does not retroactively make each member light a strip.
-
-### Example conceptual config shape
-
-```json
-{
-	"key": "ambient",
-	"kind": "aggregateStrip",
-	"members": ["shelf-left", "shelf-right", "desk-back", "monitor-back"],
-	"topology": "linear"
-}
-```
-
-Notes:
-
-- This is an output-model use case, not a reclassification of member outputs.
-- A strip aggregate may be composed from strip members and, when explicitly modeled, from point-light members.
-- Member lights remain `Light` outputs in direct control surfaces even when they also participate in an aggregate strip.
-- UI should treat the aggregate as one strip-like zone (effects/palettes/segments) while still treating the underlying individual light members as lights where they are exposed directly.
+Logical composition across multiple outputs belongs in the segments layer, not in output descriptors. `OutputManager` owns physical strip and light endpoints only; any multi-output grouping, ordering, or topology-aware composition should be expressed above the output layer.
 
 ---
 

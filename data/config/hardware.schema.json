@@ -27,9 +27,6 @@
                 },
                 {
                     "$ref": "#/$defs/lightOutput"
-                },
-                {
-                    "$ref": "#/$defs/aggregateStripOutput"
                 }
             ]
         },
@@ -85,13 +82,6 @@
                     "$ref": "#/$defs/gpioPin"
                 }
             }
-        },
-        "topology": {
-            "type": "string",
-            "enum": [
-                "linear"
-            ],
-            "default": "linear"
         },
         "autoWhiteLevel": {
             "type": "string",
@@ -744,37 +734,6 @@
                     "type": "boolean",
                     "default": false,
                     "description": "Implementation hint only. A pixel-backed light remains logically a light."
-                }
-            }
-        },
-        "aggregateStripOutput": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-                "kind",
-                "key",
-                "members"
-            ],
-            "properties": {
-                "kind": {
-                    "const": "aggregateStrip"
-                },
-                "key": {
-                    "$ref": "#/$defs/outputKey"
-                },
-                "enabled": {
-                    "$ref": "#/$defs/enabled"
-                },
-                "members": {
-                    "type": "array",
-                    "minItems": 1,
-                    "maxItems": 32,
-                    "items": {
-                        "$ref": "#/$defs/outputKey"
-                    }
-                },
-                "topology": {
-                    "$ref": "#/$defs/topology"
                 }
             }
         }
