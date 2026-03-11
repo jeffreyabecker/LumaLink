@@ -82,14 +82,15 @@ Implementation note:
 Design note:
 
 - Do not introduce a monolithic `base.control` module that future transport modules inherit from or route through as a second module layer.
-- Instead, keep transport ownership in each adapter module (`serial.control`, later `ddp.control`, later `http`) and add a shared control-support layer under the core control domain for reusable request parsing, envelope formatting, discovery projection, and CQRS dispatch helpers.
-- Future modules should map commands and queries through shared control-support helpers and the central command/query buses, not through an extra runtime module hop.
+- Instead, keep transport ownership in each adapter module (`serial.control`, later `ddp.control`, later `http`) and add a shared control-support layer under the core control domain for reusable request parsing, envelope formatting, discovery projection, and a kernel-owned control dispatcher/registry over the CQRS buses.
+- Future modules should map commands and queries through shared control-support helpers and the central dispatcher over the command/query buses, not through an extra runtime module hop or per-adapter command/query switch statements.
 
 Checklist for `serial.control` to fully work:
 
 - Shared adapter result envelope DTOs must exist for command success/failure, query success/failure, `stateVersion`, and `catalogGeneration` reporting.
 - Shared serial-safe JSON framing rules must be defined for requests and responses so native tests and device code use one bounded message format.
 - Shared control-support helpers must exist for parsing request envelopes, validating required fields, mapping transport requests to command/query dispatch, and formatting response envelopes.
+- Shared control dispatch registration must exist so adapters can invoke contracts by id/kind without each transport adapter hardcoding every command/query type.
 - A transport-agnostic control catalog projection must exist so `serial.control`, `http`, and `ddp.control` can all advertise the same command/query surface.
 - Module state slice conventions must exist so module-owned state can be queried without adapter-specific special casing.
 - A first baseline core control contract set must exist for state/apply/query flows; `serial.control` cannot be useful if the only CQRS contracts available are palette-management and module-catalog internals.
@@ -104,12 +105,14 @@ Checklist for `serial.control` to fully work:
 | ID | Status | Task | Source | Depends On | Definition of Done |
 |---|---|---|---|---|---|
 | P3-01 | todo | Implement adapter result envelope contract | A5, A2 | P1-04, P1-05 | All adapters return shared envelope shape |
-| P3-02 | todo | Implement `serial.control` module dispatch via CQRS | A5, A7 | P3-01 | Serial commands/queries map to CQRS services only through the module-hosted adapter, using the configured Arduino serial interface on device |
-| P3-03 | todo | Implement `serial.control` command set baseline (state/apply/query) | A5, A2 | P3-02 | Core control flows available over serial without web/network stack |
-| P3-04 | todo | Implement `serial.control` diagnostics/error envelope parity | A5, A8 | P3-02 | Serial failures emit stable codes and diagnostics events |
-| P3-05 | todo | Implement adapter discovery/catalog projection endpoint (serial-first) | A5, A7 | P3-02 | Discovery returns `serial.control` capability and version metadata |
-| P3-06 | todo | Add `serial.control` contract tests (request parsing, validation, responses) | A5, A9 | P3-02, P3-04 | Native tests cover happy/error paths for serial ingress while device builds run through the configured Arduino serial interface |
-| P3-07 | todo | Add serial-only parity assertions vs CQRS baseline handlers | A5, A9 | P0-09, P3-03 | `serial.control` outcomes match direct CQRS execution for covered operations |
+| P3-02 | todo | Add kernel-owned control dispatcher registry over CQRS buses | A5, A2 | P3-01 | Core can invoke command/query contracts by id and kind without transport-specific switch statements |
+| P3-03 | todo | Register core and module contracts with the shared control dispatcher | A5, A7 | P3-02, P5-01 | Adding a contract updates dispatcher and catalog registration through one control-core path |
+| P3-04 | todo | Refactor `serial.control` to framing/context only over shared dispatcher | A5, A7 | P3-03 | Serial adapter owns transport framing, correlation, actor/source tagging, and Arduino serial binding without hardcoded contract dispatch |
+| P3-05 | todo | Implement `serial.control` command set baseline (state/apply/query) through dispatcher | A5, A2 | P3-04 | Core control flows available over serial without web/network stack |
+| P3-06 | todo | Implement `serial.control` diagnostics/error envelope parity | A5, A8 | P3-04 | Serial failures emit stable codes and diagnostics events |
+| P3-07 | todo | Implement adapter discovery/catalog projection endpoint (serial-first) | A5, A7 | P3-03 | Discovery returns `serial.control` capability and version metadata |
+| P3-08 | todo | Add `serial.control` contract tests (request parsing, validation, responses) | A5, A9 | P3-04, P3-06 | Native tests cover happy/error paths for serial ingress while device builds run through the configured Arduino serial interface |
+| P3-09 | todo | Add dispatcher and serial parity assertions vs direct CQRS execution | A5, A9 | P0-09, P3-05, P3-08 | Shared dispatcher and `serial.control` outcomes match direct CQRS execution for covered operations |
 
 ## Deferred Track - Web + Network Control Adapters and UI Runtime (A5 + A6)
 
@@ -120,13 +123,13 @@ Deferred policy:
 
 | ID | Status | Task | Source | Depends On | Definition of Done |
 |---|---|---|---|---|---|
-| P4-01 | blocked | Implement `http` module REST control dispatch via CQRS | A5, A7 | P5-03, P3-01 | REST commands/queries map to CQRS services only through the `http` module |
-| P4-02 | blocked | Implement `ddp.control` module dispatch via CQRS | A5, A7 | P5-03, P3-01 | DDP control operations map to CQRS services only through the module-hosted adapter |
+| P4-01 | blocked | Implement `http` module REST control dispatch via shared dispatcher | A5, A7 | P5-03, P3-03, P3-01 | REST commands/queries map to CQRS services only through the `http` module and shared control dispatcher |
+| P4-02 | blocked | Implement `ddp.control` module dispatch via shared dispatcher | A5, A7 | P5-03, P3-03, P3-01 | DDP control operations map to CQRS services only through the module-hosted adapter and shared control dispatcher |
 | P4-03 | blocked | Extend adapter discovery/catalog projection for `http` and `ddp.control` | A5, A7 | P5-03, P4-01, P4-02 | Discovery includes `serial.control`, `http`, and `ddp.control` capabilities consistently |
 | P4-04 | blocked | Implement web runtime bootstrap contract for metadata-driven startup through the `http` module | A6, A7 | P5-03, P4-01, P1-07 | Web app can bootstrap from runtime metadata served by the module-hosted HTTP surface |
 | P4-05 | blocked | Implement `ui.extensions.*` descriptor endpoint and mount rules | A6, A7 | P5-03, P4-04 | Module-provided settings/effect/editor extensions render correctly |
 | P4-06 | blocked | Implement conflict/override UX diagnostics projection | A6, A8 | P5-03, P4-04 | UI can display active overrides and reasons |
-| P4-07 | blocked | Add adapter parity tests across REST/Serial/DDP | A5, A9 | P5-03, P0-09, P3-02, P4-01, P4-02 | Shared operations produce equivalent status/state outcomes |
+| P4-07 | blocked | Add adapter parity tests across REST/Serial/DDP | A5, A9 | P5-03, P0-09, P3-09, P4-01, P4-02 | Shared operations produce equivalent status/state outcomes |
 | P4-08 | blocked | Add web runtime contract tests for bootstrap payloads | A6, A9 | P5-03, P4-04 | Payload schema changes fail contract tests |
 
 ## Phase 5 - Module Ecosystem + Observability + Delivery Hardening (A7 + A8 + A9)
