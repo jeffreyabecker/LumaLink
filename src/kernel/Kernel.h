@@ -66,6 +66,7 @@ class Kernel
   private:
     static constexpr std::size_t MaxStartupIssues = 8;
 
+    [[nodiscard]] bool registerBaselineQueries();
     [[nodiscard]] bool handleInvalidTransition(KernelPhase expectedPhase, std::string_view attemptedAction);
     [[nodiscard]] bool handleModuleFailure(const class Module& module, std::string_view code, std::string_view message);
     [[nodiscard]] bool transitionTo(KernelPhase nextPhase);
@@ -80,6 +81,7 @@ class Kernel
     CommandBus commandBus_{};
     QueryBus queryBus_{};
     ModuleCatalogQueryHandler moduleCatalogQueryHandler_{};
+    bool baselineQueriesRegistered_ = false;
     KernelPhase phase_ = KernelPhase::Constructed;
     std::array<StartupIssue, MaxStartupIssues> startupIssues_{};
     std::size_t startupIssueCount_ = 0;

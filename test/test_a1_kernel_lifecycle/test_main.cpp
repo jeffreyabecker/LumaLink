@@ -6,19 +6,24 @@
 #include "kernel/HardwareManager.h"
 #include "kernel/Kernel.h"
 #include "kernel/PaletteManager.h"
+#include "module/ModuleCatalogContracts.h"
 #include "module/Module.h"
 #include "module/ModuleManager.h"
 #include "observability/Logger.h"
 #include "HostFsFixture.h"
 
 using PicoLED::ConfigurationManager;
+using PicoLED::ControlSource;
+using PicoLED::GetModuleCatalogQuery;
 using PicoLED::HardwareManager;
 using PicoLED::Kernel;
 using PicoLED::KernelPhase;
 using PicoLED::Logger;
 using PicoLED::Module;
+using PicoLED::ModuleCatalogReadModel;
 using PicoLED::ModuleManager;
 using PicoLED::PaletteManager;
+using PicoLED::QueryContext;
 using PicoLED::StartupIssue;
 using PicoLED::Test::HostFsFixture;
 
@@ -49,6 +54,16 @@ void writeDefaultPalettes(HostFsFixture& fixture)
 uint32_t testNow()
 {
     return 100;
+}
+
+[[nodiscard]] QueryContext serialQueryContext(const uint32_t correlationId = 1000)
+{
+    return QueryContext{
+        .source = ControlSource::Serial,
+        .correlationId = correlationId,
+        .timestampMs = testNow(),
+        .actor = "serial-test",
+    };
 }
 
 } // namespace
@@ -124,6 +139,30 @@ void test_kernel_reaches_running_phase_through_ordered_lifecycle()
     TEST_ASSERT_EQUAL(KernelPhase::Running, kernel.phase());
     TEST_ASSERT_FALSE(kernel.isFaulted());
     TEST_ASSERT_EQUAL_UINT32(0, kernel.startupIssues().size());
+}
+
+void test_kernel_registers_module_catalog_query_as_baseline_contract_during_configure()
+{
+    HostFsFixture fixture;
+    writeDefaultPalettes(fixture);
+    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    HardwareManager hardwareManager(configurationManager);
+    PaletteManager paletteManager(configurationManager);
+    ModuleManager moduleManager(configurationManager);
+    Logger logger(testNow, 8);
+    Kernel kernel(configurationManager, hardwareManager, paletteManager, moduleManager, logger);
+
+    TEST_ASSERT_TRUE(kernel.configure());
+    TEST_ASSERT_TRUE((kernel.queries().hasHandler<GetModuleCatalogQuery, ModuleCatalogReadModel>()));
+
+    const auto result = kernel.queries().execute<GetModuleCatalogQuery, ModuleCatalogReadModel>(
+        GetModuleCatalogQuery{}, serialQueryContext());
+
+    TEST_ASSERT_TRUE(result.ok);
+    TEST_ASSERT_TRUE(result.response.has_value());
+    TEST_ASSERT_EQUAL_UINT32(1, result.response->schemaVersion);
+    TEST_ASSERT_EQUAL_UINT32(moduleManager.catalogGeneration(), result.response->stateVersion);
+    TEST_ASSERT_EQUAL_UINT32(0, result.response->modules.size());
 }
 
 void test_kernel_rejects_invalid_lifecycle_transition_with_stable_code()
@@ -268,6 +307,7 @@ int main(int, char**)
 {
     UNITY_BEGIN();
     RUN_TEST(test_kernel_reaches_running_phase_through_ordered_lifecycle);
+    RUN_TEST(test_kernel_registers_module_catalog_query_as_baseline_contract_during_configure);
     RUN_TEST(test_kernel_rejects_invalid_lifecycle_transition_with_stable_code);
     RUN_TEST(test_kernel_reports_config_load_failure_with_stable_code);
     RUN_TEST(test_kernel_degrades_when_optional_module_fails_during_setup);

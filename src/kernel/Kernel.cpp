@@ -27,6 +27,7 @@ constexpr std::string_view ModuleSetupFailed = "MODULE_SETUP_FAILED";
 constexpr std::string_view ModuleCommandRegistrationFailed = "MODULE_COMMAND_REGISTRATION_FAILED";
 constexpr std::string_view ModuleQueryRegistrationFailed = "MODULE_QUERY_REGISTRATION_FAILED";
 constexpr std::string_view ModuleBeginFailed = "MODULE_BEGIN_FAILED";
+constexpr std::string_view KernelQueryRegistrationFailed = "KERNEL_QUERY_REGISTRATION_FAILED";
 
 [[nodiscard]] const char* controlSourceName(ControlSource source)
 {
@@ -78,6 +79,11 @@ bool Kernel::configure()
     {
         addIssue(ConfigSubsystem, ConfigLoadFailed, "Configuration manager failed to initialize", true);
         (void)transitionTo(KernelPhase::Faulted);
+        return false;
+    }
+
+    if (!registerBaselineQueries())
+    {
         return false;
     }
 
@@ -175,15 +181,6 @@ bool Kernel::setup()
         {
             return false;
         }
-    }
-
-    moduleCatalogQueryHandler_.bind(moduleManager_, commandBus_, queryBus_);
-    if (!queryBus_.registerHandler<GetModuleCatalogQuery, ModuleCatalogReadModel>(KernelSubsystem,
-                                                                                  moduleCatalogQueryHandler_))
-    {
-        addIssue(KernelSubsystem, ModuleQueryRegistrationFailed, "Module catalog query registration failed", true);
-        (void)transitionTo(KernelPhase::Faulted);
-        return false;
     }
 
     return true;
@@ -325,6 +322,26 @@ ModuleManager& Kernel::modules()
 const ModuleManager& Kernel::modules() const
 {
     return moduleManager_;
+}
+
+bool Kernel::registerBaselineQueries()
+{
+    if (baselineQueriesRegistered_)
+    {
+        return true;
+    }
+
+    moduleCatalogQueryHandler_.bind(moduleManager_, commandBus_, queryBus_);
+    if (!queryBus_.registerHandler<GetModuleCatalogQuery, ModuleCatalogReadModel>(KernelSubsystem,
+                                                                                  moduleCatalogQueryHandler_))
+    {
+        addIssue(KernelSubsystem, KernelQueryRegistrationFailed, "Baseline query registration failed", true);
+        (void)transitionTo(KernelPhase::Faulted);
+        return false;
+    }
+
+    baselineQueriesRegistered_ = true;
+    return true;
 }
 
 bool Kernel::handleInvalidTransition(KernelPhase expectedPhase, std::string_view attemptedAction)
