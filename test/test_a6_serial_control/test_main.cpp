@@ -3,21 +3,26 @@
 #include <unity.h>
 
 #include "control/ControlCatalogProvider.h"
+#include "control/SystemControlContracts.h"
 #include "kernel/ConfigurationManager.h"
 #include "kernel/HardwareManager.h"
 #include "kernel/Kernel.h"
 #include "kernel/PaletteManager.h"
 #include "module/ModuleCatalogContracts.h"
 #include "module/ModuleManager.h"
+#include "modules/serial_control/SerialControlAdapter.h"
 #include "modules/serial_control/SerialControlContracts.h"
 #include "observability/Logger.h"
 #include "HostFsFixture.h"
 
 using PicoLED::ConfigurationManager;
 using PicoLED::ControlCatalogReadModel;
+using PicoLED::ControlRequestEnvelope;
+using PicoLED::ControlResponseEnvelope;
 using PicoLED::ControlSource;
 using PicoLED::GetControlCatalogQuery;
 using PicoLED::GetModuleCatalogQuery;
+using PicoLED::GetSystemStateQuery;
 using PicoLED::HardwareManager;
 using PicoLED::Kernel;
 using PicoLED::Logger;
@@ -25,6 +30,8 @@ using PicoLED::ModuleCatalogReadModel;
 using PicoLED::ModuleManager;
 using PicoLED::PaletteManager;
 using PicoLED::QueryContext;
+using PicoLED::SerialControlAdapter;
+using PicoLED::SystemStateReadModel;
 using PicoLED::SerialControl::GetSerialControlStatusQuery;
 using PicoLED::SerialControl::SerialControlStatusReadModel;
 using PicoLED::Test::HostFsFixture;
@@ -131,10 +138,91 @@ void test_serial_control_module_is_visible_in_module_and_control_catalogs()
     TEST_ASSERT_EQUAL_STRING("query.serial.control.status", controlCatalog.response->contracts[8].id.c_str());
 }
 
+void test_serial_control_adapter_dispatches_system_state_query_request()
+{
+    HostFsFixture fixture;
+    writeDefaultPalettes(fixture);
+    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    HardwareManager hardwareManager(configurationManager);
+    PaletteManager paletteManager(configurationManager);
+    ModuleManager moduleManager(configurationManager);
+    Logger logger(testNow, 8);
+    Kernel kernel(configurationManager, hardwareManager, paletteManager, moduleManager, logger);
+
+    TEST_ASSERT_TRUE(kernel.configure());
+    TEST_ASSERT_TRUE(kernel.setup());
+
+    SerialControlAdapter adapter(kernel);
+    const ControlResponseEnvelope response = adapter.handleJsonRequest(
+        R"json({"kind":"query","id":"query.system.state","correlationId":701,"payload":{}})json");
+
+    TEST_ASSERT_TRUE(response.ok);
+    TEST_ASSERT_EQUAL_STRING("QRY_OK", response.code.c_str());
+    TEST_ASSERT_EQUAL_UINT32(701, response.correlationId);
+    TEST_ASSERT_FALSE(response.payloadJson.empty());
+    TEST_ASSERT_NOT_NULL(strstr(response.payloadJson.c_str(), "\"powerEnabled\":true"));
+    TEST_ASSERT_NOT_NULL(strstr(response.payloadJson.c_str(), "\"brightness\":255"));
+}
+
+void test_serial_control_adapter_dispatches_system_state_command_and_followup_query()
+{
+    HostFsFixture fixture;
+    writeDefaultPalettes(fixture);
+    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    HardwareManager hardwareManager(configurationManager);
+    PaletteManager paletteManager(configurationManager);
+    ModuleManager moduleManager(configurationManager);
+    Logger logger(testNow, 8);
+    Kernel kernel(configurationManager, hardwareManager, paletteManager, moduleManager, logger);
+
+    TEST_ASSERT_TRUE(kernel.configure());
+    TEST_ASSERT_TRUE(kernel.setup());
+
+    SerialControlAdapter adapter(kernel);
+    const ControlResponseEnvelope commandResponse = adapter.handleJsonRequest(
+        R"json({"kind":"command","id":"command.system.state.apply","correlationId":702,"actor":"host-cli","payload":{"powerEnabled":false,"brightness":21}})json");
+
+    TEST_ASSERT_TRUE(commandResponse.ok);
+    TEST_ASSERT_EQUAL_STRING("CMD_OK", commandResponse.code.c_str());
+    TEST_ASSERT_TRUE(commandResponse.stateVersion.has_value());
+    TEST_ASSERT_EQUAL_UINT32(1, *commandResponse.stateVersion);
+
+    const auto queryResult = kernel.queries().execute<GetSystemStateQuery, SystemStateReadModel>(
+        GetSystemStateQuery{}, serialQueryContext(703));
+    TEST_ASSERT_TRUE(queryResult.ok);
+    TEST_ASSERT_TRUE(queryResult.response.has_value());
+    TEST_ASSERT_FALSE(queryResult.response->powerEnabled);
+    TEST_ASSERT_EQUAL_UINT8(21, queryResult.response->brightness);
+}
+
+void test_serial_control_adapter_reports_parse_failure_with_stable_code()
+{
+    HostFsFixture fixture;
+    writeDefaultPalettes(fixture);
+    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    HardwareManager hardwareManager(configurationManager);
+    PaletteManager paletteManager(configurationManager);
+    ModuleManager moduleManager(configurationManager);
+    Logger logger(testNow, 8);
+    Kernel kernel(configurationManager, hardwareManager, paletteManager, moduleManager, logger);
+
+    TEST_ASSERT_TRUE(kernel.configure());
+    TEST_ASSERT_TRUE(kernel.setup());
+
+    SerialControlAdapter adapter(kernel);
+    const ControlResponseEnvelope response = adapter.handleJsonRequest("{not-json}");
+
+    TEST_ASSERT_FALSE(response.ok);
+    TEST_ASSERT_EQUAL_STRING("CTL_PARSE_FAILED", response.code.c_str());
+}
+
 int main(int, char**)
 {
     UNITY_BEGIN();
     RUN_TEST(test_serial_control_module_registers_status_query_and_returns_healthy_snapshot);
     RUN_TEST(test_serial_control_module_is_visible_in_module_and_control_catalogs);
+    RUN_TEST(test_serial_control_adapter_dispatches_system_state_query_request);
+    RUN_TEST(test_serial_control_adapter_dispatches_system_state_command_and_followup_query);
+    RUN_TEST(test_serial_control_adapter_reports_parse_failure_with_stable_code);
     return UNITY_END();
 }

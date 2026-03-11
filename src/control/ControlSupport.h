@@ -144,6 +144,69 @@ struct ControlCatalogReadModel
     mutable JsonDocument jsonDocument_;
 };
 
+struct ControlRequestEnvelope
+{
+    static constexpr std::string_view JsonSchema =
+        R"json({"type":"object","required":["kind","id","correlationId"],"properties":{"kind":{"type":"string"},"id":{"type":"string"},"correlationId":{"type":"integer"},"actor":{"type":"string"},"payload":{"type":["object","array"]},"payloadJson":{"type":"string"}}})json";
+
+    ControlContractKind kind = ControlContractKind::Command;
+    std::string id;
+    uint32_t correlationId = 0;
+    std::string actor;
+    std::string payloadJson;
+
+    [[nodiscard]] static ControlRequestEnvelope fromJsonObject(const JsonObjectConst& json)
+    {
+        ControlRequestEnvelope envelope;
+        envelope.kind = controlContractKindFromString(json["kind"] | "command");
+        envelope.id = json["id"] | "";
+        envelope.correlationId = json["correlationId"] | 0;
+        envelope.actor = json["actor"] | "";
+
+        if (!json["payloadJson"].isNull())
+        {
+            envelope.payloadJson = json["payloadJson"] | "";
+        }
+        else if (!json["payload"].isNull())
+        {
+            serializeJson(json["payload"], envelope.payloadJson);
+        }
+
+        return envelope;
+    }
+
+    [[nodiscard]] JsonObject toJsonObject() const
+    {
+        jsonDocument_.clear();
+        JsonObject json = jsonDocument_.to<JsonObject>();
+        json["kind"] = controlContractKindName(kind);
+        json["id"] = id.c_str();
+        json["correlationId"] = correlationId;
+        if (!actor.empty())
+        {
+            json["actor"] = actor.c_str();
+        }
+
+        if (!payloadJson.empty())
+        {
+            JsonDocument payloadDocument;
+            if (deserializeJson(payloadDocument, payloadJson) == DeserializationError::Ok)
+            {
+                json["payload"] = payloadDocument.as<JsonVariantConst>();
+            }
+            else
+            {
+                json["payloadJson"] = payloadJson.c_str();
+            }
+        }
+
+        return json;
+    }
+
+  private:
+    mutable JsonDocument jsonDocument_;
+};
+
 struct ControlResponseEnvelope
 {
     static constexpr std::string_view JsonSchema =
@@ -254,6 +317,19 @@ makeCommandResponseEnvelope(const CommandResult& result,
     return envelope;
 }
 
+[[nodiscard]] inline ControlResponseEnvelope
+makeErrorResponseEnvelope(uint32_t correlationId, std::string code, std::string message,
+                          const std::optional<uint32_t> catalogGeneration = std::nullopt)
+{
+    ControlResponseEnvelope envelope;
+    envelope.ok = false;
+    envelope.code = std::move(code);
+    envelope.message = std::move(message);
+    envelope.correlationId = correlationId;
+    envelope.catalogGeneration = catalogGeneration;
+    return envelope;
+}
+
 template <typename TValue> [[nodiscard]] const TValue& unwrapControlPayloadValue(const TValue& value)
 {
     return value;
@@ -263,6 +339,26 @@ template <typename TValue>
 [[nodiscard]] const TValue& unwrapControlPayloadValue(const std::reference_wrapper<const TValue>& value)
 {
     return value.get();
+}
+
+template <typename TPayload>
+    requires IsCommandContract<TPayload>
+[[nodiscard]] std::optional<TPayload> parseControlPayload(const ControlRequestEnvelope& envelope)
+{
+    JsonDocument payloadDocument;
+    if (!envelope.payloadJson.empty())
+    {
+        if (deserializeJson(payloadDocument, envelope.payloadJson) != DeserializationError::Ok)
+        {
+            return std::nullopt;
+        }
+    }
+    else
+    {
+        payloadDocument.to<JsonObject>();
+    }
+
+    return TPayload::fromJsonObject(payloadDocument.as<JsonObjectConst>());
 }
 
 template <typename TResponse>

@@ -10,6 +10,7 @@ using PicoLED::ControlCatalogProvider;
 using PicoLED::ControlCatalogQueryHandler;
 using PicoLED::ControlCatalogReadModel;
 using PicoLED::ControlContractKind;
+using PicoLED::ControlRequestEnvelope;
 using PicoLED::ControlResponseEnvelope;
 using PicoLED::GetControlCatalogQuery;
 using PicoLED::makeCommandContractDescriptor;
@@ -243,6 +244,27 @@ void test_control_catalog_query_handler_returns_snapshot_from_provider()
     TEST_ASSERT_EQUAL_STRING("query.state.get", result.response->contracts[0].id.c_str());
 }
 
+void test_control_request_envelope_reads_payload_object_and_actor()
+{
+    JsonDocument requestDocument;
+    JsonObject request = requestDocument.to<JsonObject>();
+    request["kind"] = "command";
+    request["id"] = "command.state.apply";
+    request["correlationId"] = 11;
+    request["actor"] = "serial-test";
+    JsonObject payload = request["payload"].to<JsonObject>();
+    payload["enabled"] = true;
+
+    const ControlRequestEnvelope envelope = ControlRequestEnvelope::fromJsonObject(request);
+
+    TEST_ASSERT_EQUAL(static_cast<int>(ControlContractKind::Command), static_cast<int>(envelope.kind));
+    TEST_ASSERT_EQUAL_STRING("command.state.apply", envelope.id.c_str());
+    TEST_ASSERT_EQUAL_UINT32(11, envelope.correlationId);
+    TEST_ASSERT_EQUAL_STRING("serial-test", envelope.actor.c_str());
+    TEST_ASSERT_FALSE(envelope.payloadJson.empty());
+    TEST_ASSERT_NOT_NULL(strstr(envelope.payloadJson.c_str(), "\"enabled\":true"));
+}
+
 int main(int, char**)
 {
     UNITY_BEGIN();
@@ -253,5 +275,6 @@ int main(int, char**)
     RUN_TEST(test_control_catalog_provider_registers_contracts_and_builds_snapshot);
     RUN_TEST(test_control_catalog_provider_unregisters_provider_and_bumps_generation);
     RUN_TEST(test_control_catalog_query_handler_returns_snapshot_from_provider);
+    RUN_TEST(test_control_request_envelope_reads_payload_object_and_actor);
     return UNITY_END();
 }

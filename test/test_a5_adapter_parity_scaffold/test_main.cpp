@@ -1,3 +1,4 @@
+#include <fstream>
 #include <string>
 
 #include <unity.h>
@@ -5,6 +6,14 @@
 #include "control/CommandBus.h"
 #include "control/QueryBus.h"
 #include "control/SystemControlService.h"
+#include "kernel/ConfigurationManager.h"
+#include "kernel/HardwareManager.h"
+#include "kernel/Kernel.h"
+#include "kernel/PaletteManager.h"
+#include "module/ModuleManager.h"
+#include "modules/serial_control/SerialControlAdapter.h"
+#include "observability/Logger.h"
+#include "HostFsFixture.h"
 
 using PicoLED::ApplySystemStateCommand;
 using PicoLED::ApplySystemStateCommandHandler;
@@ -12,15 +21,23 @@ using PicoLED::CommandBus;
 using PicoLED::CommandContext;
 using PicoLED::CommandResult;
 using PicoLED::ControlSource;
+using PicoLED::ConfigurationManager;
 using PicoLED::GetSystemStateQuery;
 using PicoLED::GetSystemStateQueryHandler;
+using PicoLED::HardwareManager;
 using PicoLED::ICommandHandler;
 using PicoLED::IQueryHandler;
+using PicoLED::Kernel;
+using PicoLED::Logger;
+using PicoLED::ModuleManager;
+using PicoLED::PaletteManager;
 using PicoLED::QueryBus;
 using PicoLED::QueryContext;
 using PicoLED::QueryResult;
+using PicoLED::SerialControlAdapter;
 using PicoLED::SystemControlService;
 using PicoLED::SystemStateReadModel;
+using PicoLED::Test::HostFsFixture;
 
 namespace
 {
@@ -60,6 +77,59 @@ class ControlParityScaffoldFixture
     GetSystemStateQueryHandler queryHandler;
     CommandBus commands;
     QueryBus queries;
+};
+
+void writeDefaultPalettes(HostFsFixture& fixture)
+{
+        std::filesystem::create_directories(fixture.rootPath() / "config");
+        const std::string palettePath = (fixture.rootPath() / "config" / "default-palettes.json").string();
+        std::ofstream file(palettePath, std::ios::binary | std::ios::trunc);
+        file << R"({
+    "$schema": "./default-palettes.schema.json",
+    "version": 1,
+    "palettes": [
+        {
+            "id": "fallback",
+            "displayName": "Fallback",
+            "sortOrder": 20.0,
+            "source": {
+                "stops": "0,000000|255,FFFFFF"
+            }
+        }
+    ]
+})";
+}
+
+uint32_t testNow()
+{
+        return 1234;
+}
+
+class SerialParityScaffoldFixture
+{
+    public:
+        SerialParityScaffoldFixture()
+                : configurationManager(hostFs.filesystem(), "/config")
+                , hardwareManager(configurationManager)
+                , paletteManager(configurationManager)
+                , moduleManager(configurationManager)
+                , logger(testNow, 8)
+                , kernel(configurationManager, hardwareManager, paletteManager, moduleManager, logger)
+                , adapter(kernel)
+        {
+                writeDefaultPalettes(hostFs);
+                TEST_ASSERT_TRUE(kernel.configure());
+                TEST_ASSERT_TRUE(kernel.setup());
+        }
+
+        HostFsFixture hostFs;
+        ConfigurationManager configurationManager;
+        HardwareManager hardwareManager;
+        PaletteManager paletteManager;
+        ModuleManager moduleManager;
+        Logger logger;
+        Kernel kernel;
+        SerialControlAdapter adapter;
 };
 
 void ignore_placeholder(const char* adapterName, const char* contractName)
@@ -122,9 +192,17 @@ void test_parity_scaffold_direct_query_baseline_executes_through_query_bus()
     TEST_ASSERT_EQUAL(1, result.response->stateVersion);
 }
 
-void test_parity_scaffold_serial_command_case_is_placeholder_until_adapter_exists()
+void test_parity_scaffold_serial_command_case_executes_through_serial_adapter()
 {
-    ignore_placeholder("Serial", "command.system.state.apply");
+    SerialParityScaffoldFixture fixture;
+
+    const auto commandResponse = fixture.adapter.handleJsonRequest(
+        R"json({"kind":"command","id":"command.system.state.apply","correlationId":81,"payload":{"powerEnabled":false,"brightness":64}})json");
+
+    TEST_ASSERT_TRUE(commandResponse.ok);
+    TEST_ASSERT_EQUAL_STRING("CMD_OK", commandResponse.code.c_str());
+    TEST_ASSERT_TRUE(commandResponse.stateVersion.has_value());
+    TEST_ASSERT_EQUAL_UINT32(1, *commandResponse.stateVersion);
 }
 
 void test_parity_scaffold_http_command_case_is_placeholder_until_adapter_exists()
@@ -137,9 +215,22 @@ void test_parity_scaffold_ddp_command_case_is_placeholder_until_adapter_exists()
     ignore_placeholder("DDP", "command.system.state.apply");
 }
 
-void test_parity_scaffold_serial_query_case_is_placeholder_until_adapter_exists()
+void test_parity_scaffold_serial_query_case_executes_through_serial_adapter()
 {
-    ignore_placeholder("Serial", "query.system.state");
+    SerialParityScaffoldFixture fixture;
+
+    TEST_ASSERT_TRUE(fixture.adapter.handleJsonRequest(
+                           R"json({"kind":"command","id":"command.system.state.apply","correlationId":82,"payload":{"powerEnabled":false,"brightness":19}})json")
+                           .ok);
+
+    const auto queryResponse = fixture.adapter.handleJsonRequest(
+        R"json({"kind":"query","id":"query.system.state","correlationId":83,"payload":{}})json");
+
+    TEST_ASSERT_TRUE(queryResponse.ok);
+    TEST_ASSERT_EQUAL_STRING("QRY_OK", queryResponse.code.c_str());
+    TEST_ASSERT_EQUAL_UINT32(83, queryResponse.correlationId);
+    TEST_ASSERT_NOT_NULL(strstr(queryResponse.payloadJson.c_str(), "\"powerEnabled\":false"));
+    TEST_ASSERT_NOT_NULL(strstr(queryResponse.payloadJson.c_str(), "\"brightness\":19"));
 }
 
 void test_parity_scaffold_http_query_case_is_placeholder_until_adapter_exists()
@@ -158,10 +249,10 @@ int main()
 
     RUN_TEST(test_parity_scaffold_direct_command_baseline_executes_through_command_bus);
     RUN_TEST(test_parity_scaffold_direct_query_baseline_executes_through_query_bus);
-    RUN_TEST(test_parity_scaffold_serial_command_case_is_placeholder_until_adapter_exists);
+    RUN_TEST(test_parity_scaffold_serial_command_case_executes_through_serial_adapter);
     RUN_TEST(test_parity_scaffold_http_command_case_is_placeholder_until_adapter_exists);
     RUN_TEST(test_parity_scaffold_ddp_command_case_is_placeholder_until_adapter_exists);
-    RUN_TEST(test_parity_scaffold_serial_query_case_is_placeholder_until_adapter_exists);
+    RUN_TEST(test_parity_scaffold_serial_query_case_executes_through_serial_adapter);
     RUN_TEST(test_parity_scaffold_http_query_case_is_placeholder_until_adapter_exists);
     RUN_TEST(test_parity_scaffold_ddp_query_case_is_placeholder_until_adapter_exists);
 
