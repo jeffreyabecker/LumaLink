@@ -4,9 +4,9 @@
 
 #include "control/CommandBus.h"
 #include "control/ControlCatalogProvider.h"
+#include "control/PaletteControlContracts.h"
 #include "control/QueryBus.h"
 #include "kernel/PaletteManager.h"
-#include "modules/palette_control/PaletteControlContracts.h"
 
 namespace PicoLED
 {

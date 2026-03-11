@@ -20,8 +20,8 @@ using PicoLED::ApplySystemStateCommandHandler;
 using PicoLED::CommandBus;
 using PicoLED::CommandContext;
 using PicoLED::CommandResult;
-using PicoLED::ControlSource;
 using PicoLED::ConfigurationManager;
+using PicoLED::ControlSource;
 using PicoLED::GetSystemStateQuery;
 using PicoLED::GetSystemStateQueryHandler;
 using PicoLED::HardwareManager;
@@ -81,10 +81,10 @@ class ControlParityScaffoldFixture
 
 void writeDefaultPalettes(HostFsFixture& fixture)
 {
-        std::filesystem::create_directories(fixture.rootPath() / "config");
-        const std::string palettePath = (fixture.rootPath() / "config" / "default-palettes.json").string();
-        std::ofstream file(palettePath, std::ios::binary | std::ios::trunc);
-        file << R"({
+    std::filesystem::create_directories(fixture.rootPath() / "config");
+    const std::string palettePath = (fixture.rootPath() / "config" / "default-palettes.json").string();
+    std::ofstream file(palettePath, std::ios::binary | std::ios::trunc);
+    file << R"({
     "$schema": "./default-palettes.schema.json",
     "version": 1,
     "palettes": [
@@ -102,34 +102,30 @@ void writeDefaultPalettes(HostFsFixture& fixture)
 
 uint32_t testNow()
 {
-        return 1234;
+    return 1234;
 }
 
 class SerialParityScaffoldFixture
 {
-    public:
-        SerialParityScaffoldFixture()
-                : configurationManager(hostFs.filesystem(), "/config")
-                , hardwareManager(configurationManager)
-                , paletteManager(configurationManager)
-                , moduleManager(configurationManager)
-                , logger(testNow, 8)
-                , kernel(configurationManager, hardwareManager, paletteManager, moduleManager, logger)
-                , adapter(kernel)
-        {
-                writeDefaultPalettes(hostFs);
-                TEST_ASSERT_TRUE(kernel.configure());
-                TEST_ASSERT_TRUE(kernel.setup());
-        }
+  public:
+    SerialParityScaffoldFixture()
+        : configurationManager(hostFs.filesystem(), "/config"), hardwareManager(configurationManager),
+          paletteManager(configurationManager), moduleManager(configurationManager), logger(testNow, 8),
+          kernel(configurationManager, hardwareManager, paletteManager, moduleManager, logger), adapter(kernel)
+    {
+        writeDefaultPalettes(hostFs);
+        TEST_ASSERT_TRUE(kernel.configure());
+        TEST_ASSERT_TRUE(kernel.setup());
+    }
 
-        HostFsFixture hostFs;
-        ConfigurationManager configurationManager;
-        HardwareManager hardwareManager;
-        PaletteManager paletteManager;
-        ModuleManager moduleManager;
-        Logger logger;
-        Kernel kernel;
-        SerialControlAdapter adapter;
+    HostFsFixture hostFs;
+    ConfigurationManager configurationManager;
+    HardwareManager hardwareManager;
+    PaletteManager paletteManager;
+    ModuleManager moduleManager;
+    Logger logger;
+    Kernel kernel;
+    SerialControlAdapter adapter;
 };
 
 void ignore_placeholder(const char* adapterName, const char* contractName)
@@ -219,9 +215,11 @@ void test_parity_scaffold_serial_query_case_executes_through_serial_adapter()
 {
     SerialParityScaffoldFixture fixture;
 
-    TEST_ASSERT_TRUE(fixture.adapter.handleJsonRequest(
-                           R"json({"kind":"command","id":"command.system.state.apply","correlationId":82,"payload":{"powerEnabled":false,"brightness":19}})json")
-                           .ok);
+    TEST_ASSERT_TRUE(
+        fixture.adapter
+            .handleJsonRequest(
+                R"json({"kind":"command","id":"command.system.state.apply","correlationId":82,"payload":{"powerEnabled":false,"brightness":19}})json")
+            .ok);
 
     const auto queryResponse = fixture.adapter.handleJsonRequest(
         R"json({"kind":"query","id":"query.system.state","correlationId":83,"payload":{}})json");

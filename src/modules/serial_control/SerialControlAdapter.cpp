@@ -2,10 +2,10 @@
 
 #include <utility>
 
+#include "control/PaletteControlContracts.h"
 #include "control/SystemControlContracts.h"
 #include "kernel/Kernel.h"
 #include "module/ModuleCatalogContracts.h"
-#include "modules/palette_control/PaletteControlContracts.h"
 #include "modules/serial_control/SerialControlContracts.h"
 
 namespace PicoLED

@@ -4,13 +4,13 @@
 
 #include "control/ControlCatalogProvider.h"
 #include "control/CommandBus.h"
+#include "control/PaletteControlContracts.h"
 #include "control/QueryBus.h"
 #include "kernel/ConfigurationManager.h"
 #include "kernel/HardwareManager.h"
 #include "kernel/Kernel.h"
 #include "kernel/PaletteManager.h"
 #include "module/ModuleManager.h"
-#include "modules/palette_control/PaletteControlContracts.h"
 #include "observability/Logger.h"
 #include "HostFsFixture.h"
 
