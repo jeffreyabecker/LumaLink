@@ -79,7 +79,7 @@ Ranking semantics:
 
 | Module | Status | Rank | Primary Responsibility | Typical Control Surface |
 |---|---|---|---|---|
-| `serial.control` | Planned | 0 | Serial control ingress adapter hosting | Serial adapter commands/queries over compact framing; hosted adapter: `serial` |
+| `serial.control` | Planned | 0 | Serial control ingress adapter hosting | Serial adapter commands/queries over compact framing on configured Arduino `Serial`/`Serial1`/`Serial2`; hosted adapter: `serial` |
 | `effects.*` (family) | Planned | 1 | Additional effect packs contributed as modules | Effect catalog entries (`/api/effects` via A4), effect params contracts |
 | `ddp.control` | Planned | 2 | DDP control ingress adapter hosting and precedence integration | DDP control-plane intents + override signaling; hosted adapter: `ddp` |
 | `ota` | Planned | 3 | Firmware upload/update flow, safety checks (transport-agnostic: HTTP/serial/UDP ingress options) | `/api/ota/*`; `ota.begin`, `ota.commit` |

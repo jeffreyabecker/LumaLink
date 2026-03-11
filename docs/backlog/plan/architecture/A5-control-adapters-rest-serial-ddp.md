@@ -130,7 +130,7 @@ Module-related conflict rules:
 Serialization expectations:
 
 - REST: full JSON catalog with schema references and provider metadata.
-- Serial: JSON payloads and envelopes using a serial-appropriate framing layer, with compact projections allowed inside the JSON document when needed.
+- Serial: JSON payloads and envelopes using a serial-appropriate framing layer over the configured Arduino serial interface, with compact projections allowed inside the JSON document when needed.
 - DDP: JSON payloads and envelopes for the control plane, with minimal command/query maps plus generation ids for cache invalidation where appropriate.
 
 Implementation note:
@@ -138,6 +138,8 @@ Implementation note:
 - Treat JSON as the canonical control serialization format across all control adapters.
 - HTTP/REST uses JSON directly as the wire contract.
 - `serial.control` should not invent a second ad hoc command language; it should carry the same command/query and envelope semantics in JSON, differing only in framing.
+- On device, `serial.control` should bind directly to one configured Arduino serial global instead of adding a second UART abstraction layer.
+- On RP Pico targets, that binding should be configurable as `Serial`, `Serial1`, or `Serial2`, with `Serial` as the default when unspecified.
 - `ddp.control` should use JSON for control-plane messages and envelopes; this does not apply to DDP's binary pixel-stream transport when used for raw frame data.
 - If payload size becomes a concern on Serial or DDP control-plane paths, reduce verbosity via field selection, paging, or schema/version references instead of replacing JSON with a different semantic format.
 - Discovery, command, query, and error-envelope shapes should stay semantically aligned across REST, Serial, and DDP so parity testing can compare decoded JSON meaning rather than transport-specific bespoke grammars.
@@ -179,7 +181,7 @@ State consistency expectations:
 
 Implementation order note: deliver control adapters in this sequence — **Serial first, DDP second, Web/REST third**.
 
-- A5.1 Serial protocol framing spec + parser implementation.
+- A5.1 Serial protocol framing spec + parser implementation over the configured Arduino serial interface.
 - A5.2 DDP control-plane mapping and precedence manager.
 - A5.3 REST adapter CQRS migration.
 - A5.4 Interface parity test matrix and golden cases.

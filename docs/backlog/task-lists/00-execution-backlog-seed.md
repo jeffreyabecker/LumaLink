@@ -76,6 +76,8 @@ Implementation note:
 
 - Treat the serial control interface as the `serial.control` module hosting a thin serial adapter over the shared CQRS control core.
 - Treat JSON as the canonical command/query payload model for `serial.control`, matching HTTP/REST and the planned `ddp.control` control-plane semantics, with transport-specific framing only.
+- On device, `serial.control` should use the native Arduino serial interface directly rather than adding a second transport abstraction; on RP Pico targets this means binding to one configured serial global such as `Serial`, `Serial1`, or `Serial2`.
+- Add an optional `serial.control` configuration field for RP Pico targets that selects which Arduino serial interface the module binds to; default to `Serial`, and only require explicit selection when a deployment needs `Serial1` or `Serial2`.
 
 Design note:
 
@@ -92,7 +94,8 @@ Checklist for `serial.control` to fully work:
 - Module state slice conventions must exist so module-owned state can be queried without adapter-specific special casing.
 - A first baseline core control contract set must exist for state/apply/query flows; `serial.control` cannot be useful if the only CQRS contracts available are palette-management and module-catalog internals.
 - `serial.control` must register as a rank-0 module and expose its hosted-adapter identity and health through the module catalog.
-- A native-safe serial ingress shim must exist so adapter parsing and dispatch can be exercised without MCU UART dependencies.
+- Device builds should read and write through the configured Arduino serial global (`Serial`, `Serial1`, or `Serial2` on RP Pico) instead of a serial-specific adapter layer.
+- Native tests still need a host ingress shim or fake stream boundary so framing, parsing, and dispatch can be exercised without MCU UART dependencies.
 - `serial.control` must translate request envelopes into central command/query bus calls using `ControlSource::Serial` and preserve correlation ids and actor/source tagging.
 - `serial.control` must expose discovery/catalog responses derived from the shared control catalog rather than hand-maintained serial-only lists.
 - Serial diagnostics and parse/validation failures must emit stable envelope codes and observability events consistent with later HTTP/DDP adapters.
@@ -101,11 +104,11 @@ Checklist for `serial.control` to fully work:
 | ID | Status | Task | Source | Depends On | Definition of Done |
 |---|---|---|---|---|---|
 | P3-01 | todo | Implement adapter result envelope contract | A5, A2 | P1-04, P1-05 | All adapters return shared envelope shape |
-| P3-02 | todo | Implement `serial.control` module dispatch via CQRS | A5, A7 | P3-01 | Serial commands/queries map to CQRS services only through the module-hosted adapter |
+| P3-02 | todo | Implement `serial.control` module dispatch via CQRS | A5, A7 | P3-01 | Serial commands/queries map to CQRS services only through the module-hosted adapter, using the configured Arduino serial interface on device |
 | P3-03 | todo | Implement `serial.control` command set baseline (state/apply/query) | A5, A2 | P3-02 | Core control flows available over serial without web/network stack |
 | P3-04 | todo | Implement `serial.control` diagnostics/error envelope parity | A5, A8 | P3-02 | Serial failures emit stable codes and diagnostics events |
 | P3-05 | todo | Implement adapter discovery/catalog projection endpoint (serial-first) | A5, A7 | P3-02 | Discovery returns `serial.control` capability and version metadata |
-| P3-06 | todo | Add `serial.control` contract tests (request parsing, validation, responses) | A5, A9 | P3-02, P3-04 | Native tests cover happy/error paths for serial ingress |
+| P3-06 | todo | Add `serial.control` contract tests (request parsing, validation, responses) | A5, A9 | P3-02, P3-04 | Native tests cover happy/error paths for serial ingress while device builds run through the configured Arduino serial interface |
 | P3-07 | todo | Add serial-only parity assertions vs CQRS baseline handlers | A5, A9 | P0-09, P3-03 | `serial.control` outcomes match direct CQRS execution for covered operations |
 
 ## Deferred Track - Web + Network Control Adapters and UI Runtime (A5 + A6)

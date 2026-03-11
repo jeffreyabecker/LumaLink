@@ -179,12 +179,19 @@ This should integrate with task/queue architecture from [11-freertos-tasks.md](1
 - Module-provided controls should register command/query contracts once and be available through all interfaces.
 - The web control experience should be hosted by the `http` module and extended through `ui.extensions.*` descriptors rather than a separate non-module UI control path.
 
+Serial hosting note:
+
+- `serial.control` should use the Arduino serial interface directly on device rather than introducing a second runtime transport abstraction for UART/USB serial.
+- On RP Pico targets, `serial.control` should support an optional configuration field that selects `Serial`, `Serial1`, or `Serial2` as the bound interface.
+- Default to `Serial` when no explicit selection is configured.
+- Native tests may still use a fake or shimmed stream implementation so framing and CQRS dispatch can be exercised on host builds.
+
 Implementation note:
 
 - All control interfaces should use JSON as the canonical command/query payload model.
 - HTTP/REST already treats JSON as part of the external contract.
 - DDP control-plane messages should also use JSON for command/query payloads and envelopes; this note does not change the separate binary pixel-streaming side of DDP when that is in use.
-- The serial control interface should use JSON as well, with transport-specific framing such as line-delimited JSON, length-prefixed JSON, or another bounded framing format chosen for reliability.
+- The serial control interface should use JSON as well, with transport-specific framing such as line-delimited JSON, length-prefixed JSON, or another bounded framing format chosen for reliability, layered directly over the configured Arduino serial interface.
 - Transport differences should be limited to framing, auth, delivery, and payload-size constraints, not to semantic payload shape.
 - Command ids, query ids, parameter objects, error envelopes, and discovery payloads should retain the same JSON meaning across HTTP, serial, and DDP control surfaces.
 
