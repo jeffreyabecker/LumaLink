@@ -7,3 +7,5 @@ data/www/manifest.json
 
 # Node artifacts
 web/node_modules/
+
+.tmp-link
