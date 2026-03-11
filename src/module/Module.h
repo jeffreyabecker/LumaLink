@@ -13,6 +13,8 @@ class QueryBus;
 class Module
 {
   public:
+    static constexpr uint16_t StartupRequiredRank = 0;
+
     explicit Module(std::string_view name, uint16_t rank = 100, bool critical = false, bool enabledByDefault = true)
         : name_(name), rank_(rank), critical_(critical), enabled_(enabledByDefault)
     {
@@ -27,7 +29,7 @@ class Module
 
     [[nodiscard]] uint16_t rank() const { return rank_; }
 
-    [[nodiscard]] bool isCritical() const { return critical_; }
+    [[nodiscard]] bool isCritical() const { return critical_ || rank_ == StartupRequiredRank; }
 
     [[nodiscard]] bool isEnabled() const { return enabled_; }
 

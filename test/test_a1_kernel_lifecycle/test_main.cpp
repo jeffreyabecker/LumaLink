@@ -2,6 +2,8 @@
 
 #include <unity.h>
 
+#include <vector>
+
 #include "kernel/ConfigurationManager.h"
 #include "kernel/HardwareManager.h"
 #include "kernel/Kernel.h"
@@ -105,6 +107,36 @@ class RecordingModule : public Module
     bool beginResult = true;
 };
 
+class OrderedRecordingModule : public Module
+{
+  public:
+    OrderedRecordingModule(std::string_view name, uint16_t rank, std::vector<std::string>& events)
+        : Module(name, rank, false), events_(events)
+    {
+    }
+
+    bool configure(Kernel&) override
+    {
+        events_.push_back(std::string("configure:") + std::string(name()));
+        return true;
+    }
+
+    bool setup(Kernel&) override
+    {
+        events_.push_back(std::string("setup:") + std::string(name()));
+        return true;
+    }
+
+    bool begin(Kernel&) override
+    {
+        events_.push_back(std::string("begin:") + std::string(name()));
+        return true;
+    }
+
+  private:
+    std::vector<std::string>& events_;
+};
+
 } // namespace
 
 void setUp()
@@ -141,6 +173,42 @@ void test_kernel_reaches_running_phase_through_ordered_lifecycle()
     TEST_ASSERT_EQUAL_UINT32(0, kernel.startupIssues().size());
 }
 
+void test_kernel_runs_module_lifecycle_in_rank_then_name_order()
+{
+    HostFsFixture fixture;
+    writeDefaultPalettes(fixture);
+    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    HardwareManager hardwareManager(configurationManager);
+    PaletteManager paletteManager(configurationManager);
+    ModuleManager moduleManager(configurationManager);
+    Logger logger(testNow, 8);
+    Kernel kernel(configurationManager, hardwareManager, paletteManager, moduleManager, logger);
+    std::vector<std::string> events;
+    OrderedRecordingModule zebra("zebra.module", 50, events);
+    OrderedRecordingModule alpha("alpha.module", 10, events);
+    OrderedRecordingModule beta("beta.module", 10, events);
+
+    TEST_ASSERT_TRUE(moduleManager.registerModule(zebra));
+    TEST_ASSERT_TRUE(moduleManager.registerModule(alpha));
+    TEST_ASSERT_TRUE(moduleManager.registerModule(beta));
+
+    TEST_ASSERT_TRUE(kernel.configure());
+    TEST_ASSERT_TRUE(kernel.setup());
+    TEST_ASSERT_TRUE(kernel.begin());
+
+    const std::vector<std::string> expectedEvents = {
+        "configure:alpha.module", "setup:alpha.module",     "configure:beta.module",
+        "setup:beta.module",      "configure:zebra.module", "setup:zebra.module",
+        "begin:alpha.module",     "begin:beta.module",      "begin:zebra.module",
+    };
+
+    TEST_ASSERT_EQUAL_UINT32(expectedEvents.size(), events.size());
+    for (std::size_t index = 0; index < expectedEvents.size(); ++index)
+    {
+        TEST_ASSERT_EQUAL_STRING(expectedEvents[index].c_str(), events[index].c_str());
+    }
+}
+
 void test_kernel_registers_module_catalog_query_as_baseline_contract_during_configure()
 {
     HostFsFixture fixture;
@@ -155,8 +223,8 @@ void test_kernel_registers_module_catalog_query_as_baseline_contract_during_conf
     TEST_ASSERT_TRUE(kernel.configure());
     TEST_ASSERT_TRUE((kernel.queries().hasHandler<GetModuleCatalogQuery, ModuleCatalogReadModel>()));
 
-    const auto result = kernel.queries().execute<GetModuleCatalogQuery, ModuleCatalogReadModel>(
-        GetModuleCatalogQuery{}, serialQueryContext());
+    const auto result = kernel.queries().execute<GetModuleCatalogQuery, ModuleCatalogReadModel>(GetModuleCatalogQuery{},
+                                                                                                serialQueryContext());
 
     TEST_ASSERT_TRUE(result.ok);
     TEST_ASSERT_TRUE(result.response.has_value());
@@ -279,6 +347,76 @@ void test_kernel_faults_when_critical_module_fails_during_begin()
     TEST_ASSERT_TRUE(issue.isCritical);
 }
 
+void test_kernel_faults_when_rank_zero_module_fails_without_explicit_critical_flag()
+{
+    HostFsFixture fixture;
+    writeDefaultPalettes(fixture);
+    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    HardwareManager hardwareManager(configurationManager);
+    PaletteManager paletteManager(configurationManager);
+    ModuleManager moduleManager(configurationManager);
+    RecordingModule rankZeroModule("rank.zero.module", 0, false);
+    RecordingModule healthyModule("healthy.module", 10, false);
+    Logger logger(testNow, 8);
+    Kernel kernel(configurationManager, hardwareManager, paletteManager, moduleManager, logger);
+
+    rankZeroModule.beginResult = false;
+
+    TEST_ASSERT_TRUE(moduleManager.registerModule(rankZeroModule));
+    TEST_ASSERT_TRUE(moduleManager.registerModule(healthyModule));
+
+    TEST_ASSERT_TRUE(kernel.configure());
+    TEST_ASSERT_TRUE(kernel.setup());
+    TEST_ASSERT_FALSE(kernel.begin());
+
+    TEST_ASSERT_TRUE(kernel.isFaulted());
+    TEST_ASSERT_EQUAL(KernelPhase::Faulted, kernel.phase());
+    TEST_ASSERT_EQUAL_INT(1, rankZeroModule.configureCalls);
+    TEST_ASSERT_EQUAL_INT(1, rankZeroModule.setupCalls);
+    TEST_ASSERT_EQUAL_INT(1, rankZeroModule.beginCalls);
+    TEST_ASSERT_EQUAL_INT(1, healthyModule.configureCalls);
+    TEST_ASSERT_EQUAL_INT(1, healthyModule.setupCalls);
+    TEST_ASSERT_EQUAL_INT(0, healthyModule.beginCalls);
+    TEST_ASSERT_EQUAL_UINT32(1, kernel.startupIssues().size());
+
+    const StartupIssue& issue = kernel.startupIssues().front();
+    TEST_ASSERT_EQUAL_STRING("rank.zero.module", issue.subsystem.data());
+    TEST_ASSERT_EQUAL_STRING("MODULE_BEGIN_FAILED", issue.code.data());
+    TEST_ASSERT_TRUE(issue.isCritical);
+}
+
+void test_kernel_faults_when_nonzero_rank_module_is_explicitly_critical()
+{
+    HostFsFixture fixture;
+    writeDefaultPalettes(fixture);
+    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    HardwareManager hardwareManager(configurationManager);
+    PaletteManager paletteManager(configurationManager);
+    ModuleManager moduleManager(configurationManager);
+    RecordingModule explicitCriticalModule("explicit.critical.module", 25, true);
+    RecordingModule healthyModule("healthy.module", 10, false);
+    Logger logger(testNow, 8);
+    Kernel kernel(configurationManager, hardwareManager, paletteManager, moduleManager, logger);
+
+    explicitCriticalModule.beginResult = false;
+
+    TEST_ASSERT_TRUE(moduleManager.registerModule(explicitCriticalModule));
+    TEST_ASSERT_TRUE(moduleManager.registerModule(healthyModule));
+
+    TEST_ASSERT_TRUE(kernel.configure());
+    TEST_ASSERT_TRUE(kernel.setup());
+    TEST_ASSERT_FALSE(kernel.begin());
+
+    TEST_ASSERT_TRUE(kernel.isFaulted());
+    TEST_ASSERT_EQUAL(KernelPhase::Faulted, kernel.phase());
+    TEST_ASSERT_EQUAL_UINT32(1, kernel.startupIssues().size());
+
+    const StartupIssue& issue = kernel.startupIssues().front();
+    TEST_ASSERT_EQUAL_STRING("explicit.critical.module", issue.subsystem.data());
+    TEST_ASSERT_EQUAL_STRING("MODULE_BEGIN_FAILED", issue.code.data());
+    TEST_ASSERT_TRUE(issue.isCritical);
+}
+
 void test_kernel_records_startup_issue_in_logger()
 {
     HostFsFixture fixture;
@@ -307,11 +445,14 @@ int main(int, char**)
 {
     UNITY_BEGIN();
     RUN_TEST(test_kernel_reaches_running_phase_through_ordered_lifecycle);
+    RUN_TEST(test_kernel_runs_module_lifecycle_in_rank_then_name_order);
     RUN_TEST(test_kernel_registers_module_catalog_query_as_baseline_contract_during_configure);
     RUN_TEST(test_kernel_rejects_invalid_lifecycle_transition_with_stable_code);
     RUN_TEST(test_kernel_reports_config_load_failure_with_stable_code);
     RUN_TEST(test_kernel_degrades_when_optional_module_fails_during_setup);
     RUN_TEST(test_kernel_faults_when_critical_module_fails_during_begin);
+    RUN_TEST(test_kernel_faults_when_rank_zero_module_fails_without_explicit_critical_flag);
+    RUN_TEST(test_kernel_faults_when_nonzero_rank_module_is_explicitly_critical);
     RUN_TEST(test_kernel_records_startup_issue_in_logger);
     return UNITY_END();
 }

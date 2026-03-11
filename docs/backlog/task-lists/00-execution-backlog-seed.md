@@ -109,19 +109,32 @@ Deferred policy:
 
 | ID | Status | Task | Source | Depends On | Definition of Done |
 |---|---|---|---|---|---|
-| P5-01 | todo | Implement module capability DTO and `/api/modules` projection | A7 | P1-01 | Module catalog includes rank/status/contracts/endpoints |
-| P5-02 | todo | Implement rank-aware startup ordering policy | A7, A1 | P5-01 | Startup honors rank with documented failure behavior |
-| P5-03 | todo | Implement baseline module wave: serial.control, effects.*, ota | A7 | P5-02, P3-03 | Modules register and report healthy status |
-| P5-04 | todo | Implement next module wave: wifi, preset, mdns, ntp, http, ui.extensions.* | A7 | P5-03 | Modules initialize in expected order and expose contracts |
-| P5-05 | todo | Implement subsequent control module wave: ddp.control | A7, A5 | P5-04 | `ddp.control` registration and adapter behavior are integrated and discoverable |
-| P5-06 | todo | Implement protocol module split: dmx, e131, artnet | A7 | P5-04 | Each protocol has independent capability and config/status route |
+| P5-01 | done | Implement module capability DTO and `/api/modules` projection | A7 | P1-01 | Module catalog includes rank/status/contracts/endpoints |
+| P5-02 | done | Implement rank-aware startup ordering policy | A7, A1 | P5-01 | Startup honors rank with documented failure behavior |
+| P5-03 | todo | Bootstrap `serial.control` module registration and health reporting | A7, A5 | P5-02, P3-03 | `serial.control` is registered as a rank-0 module and reports healthy status through the module catalog |
+| P5-04 | todo | Bootstrap `effects.*` module family registration and health reporting | A7, A4 | P5-03 | First-party `effects.*` modules register through the module system and report healthy status |
+| P5-05 | todo | Bootstrap `ota` module registration and health reporting | A7 | P5-04 | `ota` registers in the expected rank slot and exposes healthy/status metadata even before transport-specific flows are complete |
+| P5-06 | todo | Bootstrap `wifi` module registration and health reporting | A7 | P5-05 | `wifi` registers in the expected rank slot and exposes healthy/status metadata and planned config/status routes |
 | P5-07 | todo | Implement diagnostics service ring buffer + drop accounting | A8 | P1-09 | Diagnostics snapshot includes dropped event counters |
 | P5-08 | todo | Implement logger core + redaction + rate limiting | A8 | P5-07 | Logs obey schema, redaction rules, and suppression metrics |
 | P5-09 | todo | Implement observability config model + CQRS update commands | A8, A2 | P5-07 | Runtime config updates validate and apply safely |
 | P5-10 | todo | Implement cross-core event handoff telemetry (`stateVersionLag`) | A8, A2, A3 | P5-07 | Snapshot reports commit/apply lag and queue pressure |
 | P5-11 | todo | Add CI schema golden checks for A8 logs/diagnostics | A8, A9 | P5-08 | Schema drift fails CI with actionable diff |
-| P5-12 | todo | Add hardware smoke flow (`boot -> render -> show -> diagnostics`) | A9 | P5-04, P5-07 | Release candidate requires green smoke result |
+| P5-12 | todo | Add hardware smoke flow (`boot -> render -> show -> diagnostics`) | A9 | P5-18, P5-07 | Release candidate requires green smoke result |
 | P5-13 | todo | Enforce PlatformIO-only CI command policy | A9 | P0-17, P0-18 | CI templates contain only PlatformIO build/test entrypoints |
+| P5-14 | todo | Bootstrap `preset` module registration and health reporting | A7, A2 | P5-06 | `preset` registers in the expected rank slot and exposes healthy/status metadata and planned preset contracts |
+| P5-15 | todo | Bootstrap `mqtt` module registration and health reporting | A7, A5 | P5-14 | `mqtt` registers in the expected rank slot and exposes healthy/status metadata and planned MQTT contract surfaces |
+| P5-16 | todo | Bootstrap `mdns` module registration and health reporting | A7 | P5-15 | `mdns` registers in the expected rank slot and exposes healthy/status metadata and planned route surface |
+| P5-17 | todo | Bootstrap `ntp` module registration and health reporting | A7 | P5-16 | `ntp` registers in the expected rank slot and exposes healthy/status metadata and planned route surface |
+| P5-18 | todo | Bootstrap `http` module registration, route host shell, and health reporting | A7, A5, A6 | P5-17 | `http` registers as the HTTP route host module, exposes healthy/status metadata, and can consume the baseline module catalog query without owning it |
+| P5-19 | todo | Bootstrap `ui.extensions.*` module family registration and health reporting | A7, A6 | P5-18 | `ui.extensions.*` family modules register through the module system and expose planned extension descriptors in module metadata |
+| P5-20 | todo | Bootstrap `ddp.control` module registration and health reporting | A7, A5 | P5-19 | `ddp.control` registers in the expected rank slot and exposes healthy/status metadata and planned DDP adapter contracts |
+| P5-21 | todo | Bootstrap `dmx` module registration and health reporting | A7 | P5-20 | `dmx` registers independently and exposes healthy/status metadata and planned config/status routes |
+| P5-22 | todo | Bootstrap `e131` module registration and health reporting | A7, A5 | P5-21 | `e131` registers independently and exposes healthy/status metadata and planned ingress/config surfaces |
+| P5-23 | todo | Bootstrap `artnet` module registration and health reporting | A7, A5 | P5-22 | `artnet` registers independently and exposes healthy/status metadata and planned ingress/config surfaces |
+| P5-24 | todo | Bootstrap `sensors.*` module family registration and health reporting | A7 | P5-19 | `sensors.*` family modules register through the module system and expose healthy/status metadata for sensor-owned state routes |
+| P5-25 | todo | Bootstrap `ir` module registration and health reporting | A7, A5 | P5-19 | `ir` registers independently and exposes healthy/status metadata and planned IR control contracts |
+| P5-26 | blocked | Bootstrap `output.builder.*` module family registration and health reporting | A7, A3 | P2-03 | Deferred until module-provided output builders are unblocked by the provider-registry work |
 
 ## Sequencing Notes
 
@@ -129,5 +142,5 @@ Deferred policy:
 - Native test coverage should be expanded in every phase; avoid deferring tests to end of project.
 - Keep module and adapter features behind documented capability contracts to preserve parity testing.
 - Command transport execution-path parity assertions are intentionally deferred until control adapters/modules are implemented (Phase 3).
-- Adapter rollout policy: implement `serial.control` first; defer `http`, `ddp.control`, and `ui.extensions.*` web-facing control work to later phases.
-- Deferred track policy: keep all `P4-*` items `blocked` until module bootstrap gate `P5-03` is complete.
+- Adapter rollout policy: bootstrap `serial.control` first; keep `http`, `ddp.control`, and `ui.extensions.*` focused on registration/health shells here and defer their transport-complete behavior to the later adapter/UI tracks.
+- Deferred track policy: keep all `P4-*` items `blocked` until the `http` bootstrap task `P5-18` is complete.
