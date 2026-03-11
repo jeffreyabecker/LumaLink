@@ -37,8 +37,8 @@ class OutputManager
 
     bool begin();
     [[nodiscard]] bool ready() const;
-    bool reconfigureFromHardwareConfig();
-    bool adoptBuildResult(OutputBuildResult buildResult);
+    bool reconfigureFromOutputsConfig();
+    bool adoptOutputsBuildResult(OutputBuildResult buildResult);
     bool show();
 
     [[nodiscard]] bool isAnyOutputBusy() const;

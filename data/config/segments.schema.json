@@ -1,0 +1,78 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://picoled.local/schemas/segments.schema.json",
+    "title": "PicoLED Segment Mapping Configuration",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+        "segments"
+    ],
+    "properties": {
+        "$schema": {
+            "type": "string"
+        },
+        "segments": {
+            "type": "array",
+            "items": {
+                "$ref": "#/$defs/segment"
+            }
+        }
+    },
+    "$defs": {
+        "segmentKey": {
+            "type": "string",
+            "minLength": 1
+        },
+        "segmentTitle": {
+            "type": "string",
+            "minLength": 1
+        },
+        "segmentRun": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "outputKey",
+                "physicalStart",
+                "physicalLength"
+            ],
+            "properties": {
+                "outputKey": {
+                    "type": "string",
+                    "minLength": 1
+                },
+                "physicalStart": {
+                    "type": "integer",
+                    "minimum": 0
+                },
+                "physicalLength": {
+                    "type": "integer",
+                    "minimum": 1
+                }
+            }
+        },
+        "segment": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "title",
+                "key",
+                "runs"
+            ],
+            "properties": {
+                "title": {
+                    "$ref": "#/$defs/segmentTitle"
+                },
+                "key": {
+                    "$ref": "#/$defs/segmentKey"
+                },
+                "runs": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                        "$ref": "#/$defs/segmentRun"
+                    }
+                }
+            }
+        }
+    }
+}

@@ -7,7 +7,7 @@
 #include <vector>
 
 #include "colors/Color.h"
-#include "config/HardwareConfig.h"
+#include "config/OutputsConfig.h"
 #include "core/IPixelBus.h"
 #include "core/PixelView.h"
 
@@ -105,10 +105,10 @@ struct OutputBuildResult
 class OutputFactory
 {
   public:
-    [[nodiscard]] static std::vector<OutputDescriptor> descriptorsFromHardwareConfig(const HardwareConfig& config);
-    [[nodiscard]] static OutputValidationResult validate(const HardwareConfig& config);
+    [[nodiscard]] static std::vector<OutputDescriptor> descriptorsFromOutputsConfig(const OutputsConfig& config);
+    [[nodiscard]] static OutputValidationResult validate(const OutputsConfig& config);
     [[nodiscard]] static OutputValidationResult validate(std::span<const OutputDescriptor> descriptors);
-    [[nodiscard]] static OutputBuildResult build(const HardwareConfig& config);
+    [[nodiscard]] static OutputBuildResult build(const OutputsConfig& config);
     [[nodiscard]] static OutputBuildResult build(std::span<const OutputDescriptor> descriptors);
 };
 

@@ -1,6 +1,8 @@
 #include <unity.h>
 
+#include <filesystem>
 #include <memory>
+#include <fstream>
 #include <vector>
 
 #include "HostFsFixture.h"
@@ -96,7 +98,7 @@ void test_output_manager_show_skips_busy_outputs_without_blocking_ready_outputs(
     buildResult.outputs.push_back(BuiltOutput::fromBus(makeDescriptor("ready", 8), std::move(readyBus)));
     buildResult.outputs.push_back(BuiltOutput::fromBus(makeDescriptor("busy", 4), std::move(busyBus)));
 
-    TEST_ASSERT_TRUE(outputManager.adoptBuildResult(std::move(buildResult)));
+    TEST_ASSERT_TRUE(outputManager.adoptOutputsBuildResult(std::move(buildResult)));
     TEST_ASSERT_TRUE(outputManager.show());
     TEST_ASSERT_EQUAL_UINT32(1, readyBusPtr->showCount());
     TEST_ASSERT_EQUAL_UINT32(0, busyBusPtr->showCount());
@@ -124,7 +126,7 @@ void test_output_manager_emits_busy_warning_after_skip_budget_is_exceeded()
 
     OutputBuildResult buildResult;
     buildResult.outputs.push_back(BuiltOutput::fromBus(makeDescriptor("busy", 6), std::move(busyBus)));
-    TEST_ASSERT_TRUE(outputManager.adoptBuildResult(std::move(buildResult)));
+    TEST_ASSERT_TRUE(outputManager.adoptOutputsBuildResult(std::move(buildResult)));
 
     for (uint32_t index = 0; index <= PicoLED::OutputBusySkipBudget; ++index)
     {
@@ -149,7 +151,7 @@ void test_output_manager_counts_mapping_misses_for_missing_segments()
     auto bus = std::make_unique<FakePixelBus>(5);
     OutputBuildResult buildResult;
     buildResult.outputs.push_back(BuiltOutput::fromBus(makeDescriptor("main", 5), std::move(bus)));
-    TEST_ASSERT_TRUE(outputManager.adoptBuildResult(std::move(buildResult)));
+    TEST_ASSERT_TRUE(outputManager.adoptOutputsBuildResult(std::move(buildResult)));
 
     TEST_ASSERT_EQUAL_UINT32(1, outputManager.segmentKeys().size());
     TEST_ASSERT_EQUAL_STRING("main", std::string(outputManager.segmentKeys()[0]).c_str());
@@ -165,11 +167,61 @@ void test_output_manager_counts_mapping_misses_for_missing_segments()
     TEST_ASSERT_EQUAL_UINT32(1, telemetry.mappingMissTotal);
 }
 
+void test_output_manager_loads_segment_mapping_from_configuration()
+{
+    HostFsFixture fixture;
+    std::filesystem::create_directories(fixture.rootPath() / "config");
+    std::ofstream segmentsFile(fixture.rootPath() / "config" / "segments.json", std::ios::binary | std::ios::trunc);
+    segmentsFile << R"({
+    "segments": [
+        {
+            "title": "Combined",
+            "key": "combo",
+            "runs": [
+                {
+                    "outputKey": "main",
+                    "physicalStart": 1,
+                    "physicalLength": 2
+                },
+                {
+                    "outputKey": "aux",
+                    "physicalStart": 0,
+                    "physicalLength": 2
+                }
+            ]
+        }
+    ]
+})";
+    segmentsFile.close();
+
+    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    OutputManager outputManager(configurationManager);
+
+    TEST_ASSERT_TRUE(configurationManager.begin());
+    TEST_ASSERT_TRUE(outputManager.begin());
+
+    auto mainBus = std::make_unique<FakePixelBus>(5);
+    auto auxBus = std::make_unique<FakePixelBus>(3);
+
+    OutputBuildResult buildResult;
+    buildResult.outputs.push_back(BuiltOutput::fromBus(makeDescriptor("main", 5), std::move(mainBus)));
+    buildResult.outputs.push_back(BuiltOutput::fromBus(makeDescriptor("aux", 3), std::move(auxBus)));
+
+    TEST_ASSERT_TRUE(outputManager.adoptOutputsBuildResult(std::move(buildResult)));
+    TEST_ASSERT_EQUAL_UINT32(1, outputManager.segmentKeys().size());
+    TEST_ASSERT_EQUAL_STRING("combo", std::string(outputManager.segmentKeys()[0]).c_str());
+
+    std::optional<lw::PixelView<PicoLED::OutputSurfaceColor>> pixels = outputManager.pixelsForSegment("combo");
+    TEST_ASSERT_TRUE(pixels.has_value());
+    TEST_ASSERT_EQUAL_UINT32(4, static_cast<uint32_t>(pixels->size()));
+}
+
 int main(int, char**)
 {
     UNITY_BEGIN();
     RUN_TEST(test_output_manager_show_skips_busy_outputs_without_blocking_ready_outputs);
     RUN_TEST(test_output_manager_emits_busy_warning_after_skip_budget_is_exceeded);
     RUN_TEST(test_output_manager_counts_mapping_misses_for_missing_segments);
+    RUN_TEST(test_output_manager_loads_segment_mapping_from_configuration);
     return UNITY_END();
 }

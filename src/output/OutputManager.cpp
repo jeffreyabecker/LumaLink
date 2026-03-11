@@ -1,6 +1,7 @@
 #include "output/OutputManager.h"
 
-#include "config/HardwareConfig.h"
+#include "config/OutputsConfig.h"
+#include "config/SegmentConfig.h"
 
 namespace PicoLED
 {
@@ -8,7 +9,8 @@ namespace PicoLED
 namespace
 {
 
-constexpr const char* HardwareModuleName = "hardware";
+constexpr const char* OutputsModuleName = "outputs";
+constexpr const char* SegmentModuleName = "segments";
 
 } // namespace
 
@@ -28,7 +30,7 @@ bool OutputManager::begin()
         return false;
     }
 
-    initialized_ = reconfigureFromHardwareConfig();
+    initialized_ = reconfigureFromOutputsConfig();
     return initialized_;
 }
 
@@ -37,19 +39,19 @@ bool OutputManager::ready() const
     return initialized_;
 }
 
-bool OutputManager::reconfigureFromHardwareConfig()
+bool OutputManager::reconfigureFromOutputsConfig()
 {
-    const HardwareConfig hardwareConfig = configurationManager_.read<HardwareConfig>(HardwareModuleName);
-    OutputBuildResult candidate = OutputFactory::build(hardwareConfig);
+    const OutputsConfig outputsConfig = configurationManager_.read<OutputsConfig>(OutputsModuleName);
+    OutputBuildResult candidate = OutputFactory::build(outputsConfig);
     if (!candidate.ok())
     {
         return false;
     }
 
-    return adoptBuildResult(std::move(candidate));
+    return adoptOutputsBuildResult(std::move(candidate));
 }
 
-bool OutputManager::adoptBuildResult(OutputBuildResult buildResult)
+bool OutputManager::adoptOutputsBuildResult(OutputBuildResult buildResult)
 {
     if (!buildResult.ok())
     {
@@ -157,7 +159,9 @@ uint32_t OutputManager::renderAppliedStateVersion() const
 
 void OutputManager::rebuildResolver()
 {
-    resolver_ = std::make_unique<OutputRangeResolver>(buildResult_);
+    const SegmentConfig segmentConfig =
+        configurationManager_.ready() ? configurationManager_.read<SegmentConfig>(SegmentModuleName) : SegmentConfig{};
+    resolver_ = std::make_unique<OutputRangeResolver>(buildResult_, segmentConfig);
 }
 
 void OutputManager::refreshTotals()

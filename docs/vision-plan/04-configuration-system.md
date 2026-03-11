@@ -24,7 +24,7 @@ Configuration is stored as one file per module under `/config`:
 | Module | Path | Example Fields |
 |--------|------|----------------|
 | Device | `/config/device.json` | `name`, `version` |
-| Hardware | `/config/hardware.json` | `outputs[]` with `kind: "strip" | "light"` |
+| Outputs | `/config/outputs.json` | `outputs[]` with `kind: "strip" | "light"` |
 | WiFi | `/config/wifi.json` | `ssid`, `hostname`, `channel`, `hidden` |
 | MQTT | `/config/mqtt.json` | `enabled`, `broker`, `port`, `topic` |
 | Buttons | `/config/buttons.json` | `enabled`, `pin`, `long_press_ms` |
@@ -47,7 +47,7 @@ Example module file (`/config/wifi.json`):
 - **WiFi credentials** are stored in the same module config file (`/config/wifi.json`). They are not exposed over HTTP because the web server serves only `/www/`, while `ConfigurationManager` reads/writes only `/config/`.
 - `WiFiModule` is responsible for redacting sensitive fields (for example `password`) from API responses.
 - There is no shared root `cfg.json` object; each module file is independent.
-- Hardware-related settings are stored in the owning module's file (for example strip/light output settings in the hardware/LED module file).
+- Hardware-related settings are stored in the owning module's file, while logical output endpoint definitions live in the outputs module file.
 
 ---
 

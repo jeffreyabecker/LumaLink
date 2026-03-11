@@ -178,7 +178,7 @@ void initializePipelineFixture(PipelineFixture& fixture, const uint32_t length)
     auto bus = std::make_unique<FakePixelBus>(length);
     OutputBuildResult buildResult;
     buildResult.outputs.push_back(BuiltOutput::fromBus(makeDescriptor("main", length), std::move(bus)));
-    TEST_ASSERT_TRUE(fixture.outputManager.adoptBuildResult(std::move(buildResult)));
+    TEST_ASSERT_TRUE(fixture.outputManager.adoptOutputsBuildResult(std::move(buildResult)));
     TEST_ASSERT_TRUE(fixture.pipeline.registerSegment("main", fixture.selectedPaletteId,
                                                       std::make_unique<DefaultEffect>(fixture.frameIntervalMs)));
     TEST_ASSERT_TRUE(fixture.pipeline.begin());

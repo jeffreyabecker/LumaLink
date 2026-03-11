@@ -1,0 +1,330 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://picoled.local/schemas/outputs.schema.json",
+    "title": "PicoLED Output Configuration",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+        "outputs"
+    ],
+    "properties": {
+        "$schema": {
+            "type": "string"
+        },
+        "outputs": {
+            "type": "array",
+            "maxItems": 12,
+            "items": {
+                "$ref": "#/$defs/output"
+            }
+        }
+    },
+    "$defs": {
+        "output": {
+            "oneOf": [
+                {
+                    "$ref": "#/$defs/stripOutput"
+                },
+                {
+                    "$ref": "#/$defs/lightOutput"
+                }
+            ]
+        },
+        "outputKey": {
+            "type": "string",
+            "minLength": 1
+        },
+        "enabled": {
+            "type": "boolean",
+            "default": true
+        },
+        "stripType": {
+            "type": "string",
+            "enum": [
+                "Ws2812x",
+                "Tm1814",
+                "Tm1829",
+                "Ucs8903",
+                "Ucs8904",
+                "DotStar",
+                "Lpd8806",
+                "Lpd6803",
+                "Ws2801",
+                "P9813"
+            ]
+        },
+        "lightDriver": {
+            "type": "string",
+            "description": "Logical light driver implementation. Built-in support currently accepts pwm.",
+            "enum": [
+                "pwm"
+            ]
+        },
+        "lightChannelPins": {
+            "type": "object",
+            "description": "Optional per-channel GPIO mapping for single-point lights. Only map the channels the light actually exposes.",
+            "additionalProperties": false,
+            "minProperties": 1,
+            "properties": {
+                "R": {
+                    "$ref": "#/$defs/gpioPin"
+                },
+                "G": {
+                    "$ref": "#/$defs/gpioPin"
+                },
+                "B": {
+                    "$ref": "#/$defs/gpioPin"
+                },
+                "W": {
+                    "$ref": "#/$defs/gpioPin"
+                },
+                "C": {
+                    "$ref": "#/$defs/gpioPin"
+                }
+            }
+        },
+        "autoWhiteLevel": {
+            "type": "string",
+            "default": "none",
+            "oneOf": [
+                {
+                    "const": "none",
+                    "description": "No automatic white calculation. Manual white channel slider only."
+                },
+                {
+                    "const": "brighter",
+                    "description": "Adds as much white as the darkest RGB channel (brightens output)."
+                },
+                {
+                    "const": "accurate",
+                    "description": "Adds as much white as the darkest RGB channel, then subtracts it from each RGB channel (preserves color accuracy)."
+                },
+                {
+                    "const": "max",
+                    "description": "Sets white to the brightest RGB channel (good for white-only LEDs without RGB)."
+                }
+            ]
+        },
+        "gammaMethod": {
+            "type": "string",
+            "enum": [
+                "none",
+                "table"
+            ],
+            "default": "none"
+        },
+        "oneWireCadence": {
+            "type": "string",
+            "enum": [
+                "threeStep",
+                "fourStep"
+            ],
+            "default": "threeStep"
+        },
+        "oneWireTiming": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "t0hNs",
+                "t0lNs",
+                "t1hNs",
+                "t1lNs",
+                "resetNs",
+                "cadence"
+            ],
+            "properties": {
+                "t0hNs": {
+                    "type": "integer",
+                    "minimum": 1
+                },
+                "t0lNs": {
+                    "type": "integer",
+                    "minimum": 1
+                },
+                "t1hNs": {
+                    "type": "integer",
+                    "minimum": 1
+                },
+                "t1lNs": {
+                    "type": "integer",
+                    "minimum": 1
+                },
+                "resetNs": {
+                    "type": "integer",
+                    "minimum": 1
+                },
+                "cadence": {
+                    "$ref": "#/$defs/oneWireCadence"
+                }
+            }
+        },
+        "rgbOrders": {
+            "type": "string",
+            "description": "Valid RGB orders for RGB-only chips and output types that reference rgbOrders: GRB, RGB, BRG, RBG, BGR, GBR.",
+            "enum": [
+                "GRB",
+                "RGB",
+                "BRG",
+                "RBG",
+                "BGR",
+                "GBR"
+            ]
+        },
+        "rgbwOrders": {
+            "type": "string",
+            "description": "Valid RGBW orders for RGBW chips and output types that reference rgbwOrders: GRBW, RGBW, BRGW, RBGW, BGRW, GBRW, WRGB.",
+            "enum": [
+                "GRBW",
+                "RGBW",
+                "BRGW",
+                "RBGW",
+                "BGRW",
+                "GBRW",
+                "WRGB"
+            ]
+        },
+        "ws2812xOrders": {
+            "type": "string",
+            "description": "Valid Ws2812x orders (RGB + RGBW): GRB, RGB, BRG, RBG, BGR, GBR, GRBW, RGBW, BRGW, RBGW, BGRW, GBRW, WRGB.",
+            "enum": [
+                "GRB",
+                "RGB",
+                "BRG",
+                "RBG",
+                "BGR",
+                "GBR",
+                "GRBW",
+                "RGBW",
+                "BRGW",
+                "RBGW",
+                "BGRW",
+                "GBRW",
+                "WRGB"
+            ]
+        },
+        "gpioPin": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+        },
+        "stripOutput": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "kind",
+                "key",
+                "type",
+                "length"
+            ],
+            "properties": {
+                "kind": {
+                    "const": "strip"
+                },
+                "key": {
+                    "$ref": "#/$defs/outputKey"
+                },
+                "enabled": {
+                    "$ref": "#/$defs/enabled"
+                },
+                "type": {
+                    "$ref": "#/$defs/stripType"
+                },
+                "length": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 65535
+                },
+                "reversed": {
+                    "type": "boolean",
+                    "default": false
+                },
+                "invertedOutput": {
+                    "type": "boolean",
+                    "default": false
+                },
+                "invertGamma": {
+                    "type": "boolean",
+                    "default": false
+                },
+                "gammaMethod": {
+                    "$ref": "#/$defs/gammaMethod"
+                },
+                "autoWhiteLevel": {
+                    "$ref": "#/$defs/autoWhiteLevel"
+                },
+                "colorOrder": {
+                    "type": "string"
+                },
+                "protocolColorModel": {
+                    "type": "string",
+                    "enum": [
+                        "rgb",
+                        "rgbw",
+                        "rgbcw"
+                    ]
+                },
+                "timing": {
+                    "$ref": "#/$defs/oneWireTiming"
+                },
+                "idleHigh": {
+                    "type": "boolean",
+                    "default": false
+                },
+                "pin": {
+                    "$ref": "#/$defs/gpioPin"
+                },
+                "pins": {
+                    "type": "array",
+                    "minItems": 2,
+                    "maxItems": 2,
+                    "items": {
+                        "$ref": "#/$defs/gpioPin"
+                    }
+                },
+                "pioUnit": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "default": 0
+                },
+                "frequencyKHz": {
+                    "type": "integer",
+                    "minimum": 1
+                }
+            }
+        },
+        "lightOutput": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "kind",
+                "key",
+                "driver"
+            ],
+            "properties": {
+                "kind": {
+                    "const": "light"
+                },
+                "key": {
+                    "$ref": "#/$defs/outputKey"
+                },
+                "enabled": {
+                    "$ref": "#/$defs/enabled"
+                },
+                "driver": {
+                    "$ref": "#/$defs/lightDriver"
+                },
+                "providerId": {
+                    "type": "string"
+                },
+                "pixelBacked": {
+                    "type": "boolean",
+                    "default": false
+                },
+                "channelPins": {
+                    "$ref": "#/$defs/lightChannelPins"
+                }
+            }
+        }
+    }
+}

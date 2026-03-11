@@ -411,15 +411,15 @@ struct OutputConfig
     mutable JsonDocument jsonDocument_;
 };
 
-struct HardwareConfig
+struct OutputsConfig
 {
-    static constexpr const char* JsonSchema = "./hardware.schema.json";
+    static constexpr const char* JsonSchema = "./outputs.schema.json";
 
     std::vector<OutputConfig> outputs;
 
-    [[nodiscard]] static HardwareConfig fromJsonObject(const JsonObject& json)
+    [[nodiscard]] static OutputsConfig fromJsonObject(const JsonObject& json)
     {
-        HardwareConfig config;
+        OutputsConfig config;
 
         JsonArrayConst outputsJson = json["outputs"].as<JsonArrayConst>();
         for (JsonVariantConst outputValue : outputsJson)

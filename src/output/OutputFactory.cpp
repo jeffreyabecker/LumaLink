@@ -710,7 +710,7 @@ BuiltOutput* OutputBuildResult::findByKey(std::string_view key)
     return nullptr;
 }
 
-std::vector<OutputDescriptor> OutputFactory::descriptorsFromHardwareConfig(const HardwareConfig& config)
+std::vector<OutputDescriptor> OutputFactory::descriptorsFromOutputsConfig(const OutputsConfig& config)
 {
     std::vector<OutputDescriptor> descriptors;
     descriptors.reserve(config.outputs.size());
@@ -770,9 +770,9 @@ std::vector<OutputDescriptor> OutputFactory::descriptorsFromHardwareConfig(const
     return descriptors;
 }
 
-OutputValidationResult OutputFactory::validate(const HardwareConfig& config)
+OutputValidationResult OutputFactory::validate(const OutputsConfig& config)
 {
-    const std::vector<OutputDescriptor> descriptors = descriptorsFromHardwareConfig(config);
+    const std::vector<OutputDescriptor> descriptors = descriptorsFromOutputsConfig(config);
     return validate(descriptors);
 }
 
@@ -808,9 +808,9 @@ OutputValidationResult OutputFactory::validate(std::span<const OutputDescriptor>
     return result;
 }
 
-OutputBuildResult OutputFactory::build(const HardwareConfig& config)
+OutputBuildResult OutputFactory::build(const OutputsConfig& config)
 {
-    const std::vector<OutputDescriptor> descriptors = descriptorsFromHardwareConfig(config);
+    const std::vector<OutputDescriptor> descriptors = descriptorsFromOutputsConfig(config);
     return build(descriptors);
 }
 

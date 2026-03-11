@@ -128,7 +128,9 @@ Before transmit, render flow respects `isReadyToUpdate()` to avoid overlap with 
 
 ## Configuration Model (Source of Truth)
 
-Output configuration is defined by [data/config/hardware.schema.json](../../data/config/hardware.schema.json).
+Output configuration is defined by [data/config/outputs.schema.json](../../data/config/outputs.schema.json).
+
+Segment-to-output composition is defined separately by [data/config/segments.schema.json](../../data/config/segments.schema.json).
 
 Top-level shape:
 
@@ -144,6 +146,31 @@ Top-level shape:
 			"colorOrder": "GRB",
 			"frequencyKHz": 800,
 			"pioUnit": 1
+		}
+	]
+}
+```
+
+Segment top-level shape:
+
+```json
+{
+	"segments": [
+		{
+			"title": "Front Edge",
+			"key": "front-edge",
+			"runs": [
+				{
+					"outputKey": "main",
+					"physicalStart": 0,
+					"physicalLength": 60
+				},
+				{
+					"outputKey": "accent",
+					"physicalStart": 0,
+					"physicalLength": 12
+				}
+			]
 		}
 	]
 }
@@ -211,7 +238,7 @@ Selection policy:
 
 ### Boot
 
-1. Load `hardware.json` via `ConfigurationManager`.
+1. Load `outputs.json` via `ConfigurationManager`.
 2. Validate against schema.
 3. Build output runtimes and claim resources through `HardwareManager`.
 4. Initialize each output surface.
@@ -244,6 +271,11 @@ This section applies only to `AddressableStrip` outputs.
 Mapping invariant:
 
 - For an addressable strip output `S` with `[start, start + length)`, global index `g` maps to local `g - start`.
+- A segment key is the stable lookup id; `title` is display metadata and does not need to match any output key.
+- A segment is composed from one or more physical runs.
+- The same output may appear in multiple segments.
+- The same output may appear multiple times inside a segment only when the referenced physical ranges do not overlap.
+- Single-point outputs participate as fixed-length one-pixel surfaces.
 
 Implementation preference:
 

@@ -2,16 +2,16 @@
 
 #include <string_view>
 
-#include "config/HardwareConfig.h"
+#include "config/OutputsConfig.h"
 #include "output/OutputFactory.h"
 
 using PicoLED::BuiltOutput;
-using PicoLED::HardwareConfig;
 using PicoLED::LightOutputConfig;
 using PicoLED::OutputBuildResult;
 using PicoLED::OutputConfig;
 using PicoLED::OutputFactory;
 using PicoLED::OutputKind;
+using PicoLED::OutputsConfig;
 using PicoLED::OutputValidationResult;
 using PicoLED::StripOutputConfig;
 using PicoLED::OutputErrorCode::BuilderNotFound;
@@ -72,7 +72,7 @@ static const BuiltOutput* requireOutput(const OutputBuildResult& result, std::st
 
 void test_output_factory_rejects_invalid_descriptors_with_stable_codes()
 {
-    HardwareConfig config;
+    OutputsConfig config;
 
     StripOutputConfig invalidStrip;
     invalidStrip.key = "dup";
@@ -100,7 +100,7 @@ void test_output_factory_rejects_invalid_descriptors_with_stable_codes()
 
 void test_output_factory_reports_builder_not_found_for_unsupported_stock_type()
 {
-    HardwareConfig config;
+    OutputsConfig config;
 
     StripOutputConfig strip;
     strip.key = "ucs";
@@ -121,7 +121,7 @@ void test_output_factory_reports_builder_not_found_for_unsupported_stock_type()
 
 void test_output_factory_builds_builtin_strip_and_light_outputs()
 {
-    HardwareConfig config;
+    OutputsConfig config;
 
     StripOutputConfig strip;
     strip.key = "main";
@@ -159,7 +159,7 @@ void test_output_factory_builds_builtin_strip_and_light_outputs()
 
 void test_output_factory_rejects_unsupported_strip_runtime_options()
 {
-    HardwareConfig config;
+    OutputsConfig config;
 
     StripOutputConfig strip;
     strip.key = "main";
