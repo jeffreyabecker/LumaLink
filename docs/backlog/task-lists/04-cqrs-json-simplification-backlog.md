@@ -39,8 +39,8 @@ Non-goals for this backlog:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| JQ-01 | doing | Inventory current DTO, schema, and validation overhead in the control path | none | One document identifies where DTO boilerplate, payload reparsing, and duplicated validation live today |
-| JQ-02 | todo | Classify validation responsibilities into structural, semantic, and policy layers | JQ-01 | The repo has a concrete map of which validation should live at adapter edge, dispatcher layer, or service layer |
+| JQ-01 | done | Inventory current DTO, schema, and validation overhead in the control path | none | One document identifies where DTO boilerplate, payload reparsing, and duplicated validation live today |
+| JQ-02 | doing | Classify validation responsibilities into structural, semantic, and policy layers | JQ-01 | The repo has a concrete map of which validation should live at adapter edge, dispatcher layer, or service layer |
 | JQ-03 | todo | Compare typed-contract, hybrid-codec, and JSON-owned command models against current requirements | JQ-01, JQ-02 | A written tradeoff review covers transport parity, read-model stability, ownership/lifetime safety, test ergonomics, and firmware cost |
 | JQ-04 | todo | Record the architecture decision for `P1-07` follow-on work | JQ-03 | One chosen direction is documented with explicit rejected alternatives and migration guardrails |
 
