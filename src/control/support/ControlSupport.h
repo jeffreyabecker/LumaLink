@@ -229,7 +229,7 @@ template <typename TPayload>
         payloadDocument.to<JsonObject>();
     }
 
-    return TPayload::fromJsonObject(payloadDocument.as<JsonObjectConst>());
+    return fromJsonObject<TPayload>(payloadDocument.as<JsonObjectConst>());
 }
 
 template <typename TResponse>

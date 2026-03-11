@@ -11,18 +11,40 @@
 namespace PicoLED
 {
 
+template <typename T> struct JsonContractTraits;
+
 // Contract: T::fromJsonObject(...) is expected to handle null/missing fields
 // and return an instance populated with sensible default values.
 template <typename T>
-concept IsJsonSerializable = requires(const JsonObject json, T& instance) {
-    { T::fromJsonObject(json) } -> std::same_as<T>;
-    { instance.toJsonObject() } -> std::same_as<JsonObject>;
+concept HasMemberJsonSerializable = (requires(const JsonObjectConst json, const T& instance) {
+                                        { T::fromJsonObject(json) } -> std::same_as<T>;
+                                        { instance.toJsonObject() } -> std::same_as<JsonObject>;
+                                    }) || (requires(const JsonObject json, const T& instance) {
+                                        { T::fromJsonObject(json) } -> std::same_as<T>;
+                                        { instance.toJsonObject() } -> std::same_as<JsonObject>;
+                                    });
+
+template <typename T>
+concept HasJsonContractTraitsCodec = requires(const JsonObjectConst json, const T& instance) {
+    { JsonContractTraits<T>::fromJsonObject(json) } -> std::same_as<T>;
+    { JsonContractTraits<T>::toJsonDocument(instance) } -> std::same_as<JsonDocument>;
 };
 
 template <typename T>
-concept HasJsonSchema = requires {
+concept IsJsonSerializable = HasMemberJsonSerializable<T> || HasJsonContractTraitsCodec<T>;
+
+template <typename T>
+concept HasMemberJsonSchema = requires {
     { T::JsonSchema } -> std::convertible_to<std::string_view>;
 };
+
+template <typename T>
+concept HasJsonContractTraitsSchema = requires {
+    { JsonContractTraits<T>::JsonSchema } -> std::convertible_to<std::string_view>;
+};
+
+template <typename T>
+concept HasJsonSchema = HasMemberJsonSchema<T> || HasJsonContractTraitsSchema<T>;
 
 template <typename T>
 concept HasSchemaVersionField = requires(T& instance) {
@@ -57,31 +79,61 @@ concept IsQueryResponseContract = IsReadModelContract<UnwrapReferenceWrapperT<TR
 
 template <HasJsonSchema T> [[nodiscard]] constexpr std::string_view jsonSchema()
 {
-    return std::string_view(T::JsonSchema);
+    if constexpr (HasMemberJsonSchema<T>)
+    {
+        return std::string_view(T::JsonSchema);
+    }
+    else
+    {
+        return std::string_view(JsonContractTraits<T>::JsonSchema);
+    }
 }
 
-template <IsJsonSerializable T> [[nodiscard]] T fromJsonObject(const JsonObject& json)
+template <IsJsonSerializable T> [[nodiscard]] T fromJsonObject(const JsonObjectConst& json)
 {
-    // Contract: T::fromJsonObject(...) is expected to handle null/missing fields
-    // and return an instance populated with sensible default values.
-    return T::fromJsonObject(json);
+    if constexpr (HasMemberJsonSerializable<T>)
+    {
+        if constexpr (requires { T::fromJsonObject(json); })
+        {
+            // Contract: T::fromJsonObject(...) is expected to handle null/missing fields
+            // and return an instance populated with sensible default values.
+            return T::fromJsonObject(json);
+        }
+        else
+        {
+            JsonDocument jsonDocument;
+            jsonDocument.set(json);
+            return T::fromJsonObject(jsonDocument.as<JsonObject>());
+        }
+    }
+    else
+    {
+        return JsonContractTraits<T>::fromJsonObject(json);
+    }
 }
 
 template <IsJsonSerializable T> [[nodiscard]] T fromJsonDocument(const JsonDocument& doc)
 {
-    return fromJsonObject<T>(doc.as<JsonObject>());
+    return fromJsonObject<T>(doc.as<JsonObjectConst>());
 }
 
-template <IsJsonSerializable T> [[nodiscard]] JsonObject toJsonObject(const T& instance)
+template <HasMemberJsonSerializable T> [[nodiscard]] JsonObject toJsonObject(const T& instance)
 {
     return instance.toJsonObject();
 }
 
 template <IsJsonSerializable T> [[nodiscard]] JsonDocument toJsonDocument(const T& instance)
 {
-    JsonDocument doc;
-    doc.set(toJsonObject(instance));
-    return doc;
+    if constexpr (HasMemberJsonSerializable<T>)
+    {
+        JsonDocument doc;
+        doc.set(toJsonObject(instance));
+        return doc;
+    }
+    else
+    {
+        return JsonContractTraits<T>::toJsonDocument(instance);
+    }
 }
 
 template <typename TValue> void writeOptional(JsonObject& json, const char* key, const std::optional<TValue>& value)
