@@ -257,6 +257,21 @@ class CommandBus
                           validators_.end());
     }
 
+    [[nodiscard]] std::vector<std::string> registeredTypeKeysForOwner(std::string_view owner) const
+    {
+        std::vector<std::string> typeKeys;
+        for (const CommandRegistration& registration : handlers_)
+        {
+            if (registration.owner == owner)
+            {
+                typeKeys.emplace_back(registration.typeKey);
+            }
+        }
+
+        std::sort(typeKeys.begin(), typeKeys.end());
+        return typeKeys;
+    }
+
     [[nodiscard]] std::size_t handlerCount() const { return handlers_.size(); }
 
     void setExecutionObserver(ExecutionObserver observer) { executionObserver_ = std::move(observer); }

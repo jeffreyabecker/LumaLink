@@ -243,21 +243,13 @@ PaletteControlModule::~PaletteControlModule() = default;
 bool PaletteControlModule::setup(Kernel& kernel)
 {
     state_->bind(kernel.palettes());
-    return true;
-}
 
-bool PaletteControlModule::registerCommandHandlers(CommandBus& commands)
-{
-    return commands.registerHandler<UpsertPaletteCommand>(name(), state_->upsertCommandHandler) &&
-           commands.registerHandler<RemovePaletteCommand>(name(), state_->removeCommandHandler) &&
-           commands.registerHandler<ReorderPalettesCommand>(name(), state_->reorderCommandHandler);
-}
-
-bool PaletteControlModule::registerQueryHandlers(QueryBus& queries)
-{
-    return queries.registerHandler<GetPaletteCatalogQuery, PaletteCatalogReadModel>(name(),
-                                                                                    state_->catalogQueryHandler) &&
-           queries.registerHandler<GetPaletteQuery, PaletteReadModel>(name(), state_->paletteQueryHandler);
+    return kernel.commands().registerHandler<UpsertPaletteCommand>(name(), state_->upsertCommandHandler) &&
+           kernel.commands().registerHandler<RemovePaletteCommand>(name(), state_->removeCommandHandler) &&
+           kernel.commands().registerHandler<ReorderPalettesCommand>(name(), state_->reorderCommandHandler) &&
+           kernel.queries().registerHandler<GetPaletteCatalogQuery, PaletteCatalogReadModel>(
+               name(), state_->catalogQueryHandler) &&
+           kernel.queries().registerHandler<GetPaletteQuery, PaletteReadModel>(name(), state_->paletteQueryHandler);
 }
 
 } // namespace PicoLED

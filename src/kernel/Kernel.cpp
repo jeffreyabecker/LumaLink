@@ -1,6 +1,7 @@
 #include "kernel/Kernel.h"
 
 #include "module/Module.h"
+#include "module/ModuleCatalogContracts.h"
 #include "module/ModuleRegistry.h"
 #include "observability/Logger.h"
 
@@ -174,6 +175,15 @@ bool Kernel::setup()
         {
             return false;
         }
+    }
+
+    moduleCatalogQueryHandler_.bind(moduleManager_, commandBus_, queryBus_);
+    if (!queryBus_.registerHandler<GetModuleCatalogQuery, ModuleCatalogReadModel>(KernelSubsystem,
+                                                                                  moduleCatalogQueryHandler_))
+    {
+        addIssue(KernelSubsystem, ModuleQueryRegistrationFailed, "Module catalog query registration failed", true);
+        (void)transitionTo(KernelPhase::Faulted);
+        return false;
     }
 
     return true;
@@ -376,7 +386,7 @@ bool Kernel::handleModuleFailure(const Module& module, std::string_view code, st
         return false;
     }
 
-    moduleManager_.find(module.name())->setEnabled(false);
+    (void)moduleManager_.disableModule(module.name());
     degradedStartup_ = true;
     return true;
 }

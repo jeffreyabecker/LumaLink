@@ -14,8 +14,6 @@ class PaletteControlModule : public Module
     ~PaletteControlModule() override;
 
     bool setup(Kernel& kernel) override;
-    bool registerCommandHandlers(CommandBus& commands) override;
-    bool registerQueryHandlers(QueryBus& queries) override;
 
   private:
     class State;

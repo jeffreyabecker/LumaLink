@@ -9,6 +9,7 @@
 #include "control/QueryBus.h"
 #include "kernel/ConfigurationManager.h"
 #include "kernel/HardwareManager.h"
+#include "module/ModuleCatalogQuery.h"
 #include "kernel/PaletteManager.h"
 #include "module/ModuleManager.h"
 
@@ -78,6 +79,7 @@ class Kernel
     Logger& logger_;
     CommandBus commandBus_{};
     QueryBus queryBus_{};
+    ModuleCatalogQueryHandler moduleCatalogQueryHandler_{};
     KernelPhase phase_ = KernelPhase::Constructed;
     std::array<StartupIssue, MaxStartupIssues> startupIssues_{};
     std::size_t startupIssueCount_ = 0;
