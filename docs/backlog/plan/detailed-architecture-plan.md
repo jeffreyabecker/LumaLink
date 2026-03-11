@@ -276,26 +276,18 @@ Concrete config rule:
 
 1. Render task as exclusive owner of segment/effect runtime state.
 2. Non-null `EffectInstance` assignment per segment.
-3. Effect↔palette explicit contract (`required|optional|ignored`).
+3. Effect↔palette explicit contract where every effect is palette-backed.
 4. Variable-size palettes and deterministic sampling.
 5. Frame scheduling per instance with stable delay semantics.
 
 ### Core Interfaces
 
 ```cpp
-enum class PaletteMode : uint8_t
-{
-    Required,
-    Optional,
-    Ignored,
-};
-
 struct EffectDescriptor
 {
     std::string_view id;
     std::string_view name;
     std::span<const EffectParameterDescriptor> parameters;
-    PaletteMode paletteMode = PaletteMode::Optional;
     std::string_view paletteBlendPolicy = "replace";
 };
 
@@ -550,7 +542,7 @@ public:
 
 ### Epic E3 — Rendering and Palette Contract Completion
 
-- E3-S1: Add `paletteMode` metadata to effect descriptors.
+- E3-S1: Add palette interaction metadata to effect descriptors.
 - E3-S2: Implement palette/effect conformance tests.
 - E3-S3: Expose palette blend policy in effect metadata API.
 

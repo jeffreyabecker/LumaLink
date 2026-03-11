@@ -21,7 +21,7 @@ Include policy:
 
 1. Render task owns all segment/effect mutable runtime state.
 2. Every segment always has a non-null effect instance.
-3. Effect metadata includes palette usage (`required|optional|ignored`).
+3. Effect metadata assumes palette participation and describes blend/sampling behavior rather than opt-in usage modes.
 4. Variable-size palettes represented as LumaWave `PaletteStop` sequences.
 5. Palette generators are first-class runtime sources (`StaticStops`, `Solid`, `Rainbow`, `RandomSmooth`, `RandomCycle`).
 6. Deterministic sampling from palette sources into strip/light pixel views via `samplePalette(...)`.
@@ -35,19 +35,11 @@ Include policy:
 ## Core Interfaces
 
 ```cpp
-enum class PaletteMode : uint8_t
-{
-    Required,
-    Optional,
-    Ignored,
-};
-
 struct EffectDescriptor
 {
     std::string_view id;
     std::string_view name;
     std::span<const EffectParameterDescriptor> parameters;
-    PaletteMode paletteMode = PaletteMode::Optional;
     std::string_view paletteBlendPolicy = "replace";
 };
 
@@ -185,8 +177,8 @@ Core-affinity contract:
 - Palette changes do not recreate effect instance.
 - Effects must not depend on hidden global palette pointers.
 - If explicit color params coexist with palette sampling, blend policy is declared in descriptor metadata.
-- Effects that advertise `PaletteMode::Required` must fail validation if no palette source is bound.
-- Effects with `PaletteMode::Ignored` must not invoke palette sampling.
+- Effects assume a palette source is always bound through the segment assignment model.
+- If an effect combines sampled palette colors with explicit color params, that blend policy is declared in descriptor metadata.
 - Palette source mutation (generator params/seed/speed) must not replace effect instance.
 - If an active effect definition is removed by a module, affected segments are rebound to a configured fallback effect in the next safe swap.
 - If an active palette/generator source is removed by a module, affected segments are rebound to a configured fallback palette source in the next safe swap.
@@ -296,7 +288,7 @@ Additional contracts:
 
 ### A4-T5 Effect Metadata and Validation
 
-- Story: Enforce `PaletteMode` contracts at assignment and render-time validation.
+- Story: Enforce mandatory palette binding and palette interaction validation at assignment and render-time.
 - Depends on: A4-T1.
 - Deliverables:
     - validator rules,

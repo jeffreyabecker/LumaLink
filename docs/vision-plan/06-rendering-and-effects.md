@@ -11,8 +11,8 @@ Compatibility note: API examples that use `std::span` assume the project C++23 c
 - **Effects own their state.** All runtime data (heat maps, counters, accumulators) lives inside *effect instances*, not inside segments. Segments are pixel surfaces; effects are stateful renderers.
 - **Registration ≠ Instance.** An `Effect` is a *descriptor + factory* (registered once). An `EffectInstance` is a *live, stateful renderer* (created per segment assignment). Multiple segments can use the same effect type with independent state.
 - **Palettes are variable-size.** The `Palette` class stores an arbitrary number of gradient stops, not a fixed 16-entry array.
-- **Effect/palette contract is explicit.** Segments own the active palette selection; effects declare how they consume palettes (required, optional, or ignored) and must not rely on hidden global palette state.
-- **Safe defaults per segment.** Every segment always has a palette and an effect instance: default palette is a single-color palette, and default effect is `SolidEffect`.
+- **Effect/palette contract is explicit.** Segments own the active palette selection; every effect renders against that palette and must not rely on hidden global palette state.
+- **Safe defaults per segment.** Every segment always has a palette and an effect instance: default palette is a single-color palette, and default effect is `DefaultEffect`.
 - **Output classes are explicit.** Addressable strips (pixel surfaces) and lights (single logical channels/endpoints) are different runtime/UI models. Single-point outputs must never be represented as 1-pixel strips just because the underlying transport can expose one pixel.
 
 ---
@@ -153,7 +153,7 @@ Each segment always owns:
 - a palette value used for color sampling,
 - a `std::unique_ptr<EffectInstance>` that is never null.
 
-The default segment state is a single-color palette and a `SolidEffect` instance that fills all pixels with that palette color.
+The default segment state is a single-color palette and a `DefaultEffect` instance that fills all pixels with that palette color.
 
 ```cpp
 class Segment
@@ -179,7 +179,7 @@ public:
     /// The live effect instance rendering into this segment.
     /// Segment owns the instance and guarantees it is never null.
     std::unique_ptr<EffectInstance> effectInstance =
-        std::make_unique<SolidEffect>();
+        std::make_unique<DefaultEffect>();
 
     // ─── Pixel Access ──────────────────────────────────
 
@@ -278,7 +278,7 @@ struct EffectParameterValue
 
 ### EffectInstance (Live Renderer)
 
-`EffectInstance` is the base class for all running effect state. Each segment owns exactly one instance via `std::unique_ptr<EffectInstance>`. The pointer is never null: default construction uses `SolidEffect`.
+`EffectInstance` is the base class for all running effect state. Each segment owns exactly one instance via `std::unique_ptr<EffectInstance>`. The pointer is never null: default construction uses `DefaultEffect`.
 
 The `RenderPipeline` tracks scheduling (`nextTime`) and frame counting (`call`) externally, passing the frame count into `render()`. This keeps the instance focused on rendering logic and avoids duplicating pipeline concerns inside every effect.
 
@@ -701,10 +701,9 @@ Rules:
     - The segment's palette choice is the default color source for effects.
     - Switching effects does not implicitly change the segment palette.
 
-2. Effects declare palette usage mode.
-    - `required`: effect output is palette-driven; palette must be sampled during render.
-    - `optional`: effect can sample palette but can also render from other params.
-    - `ignored`: effect does not use palette (for example static color/math-only effects).
+2. Every effect uses the segment palette.
+    - Palette sampling is part of the effect contract, not an optional capability bit.
+    - Effects may still declare how sampled palette colors combine with explicit params or internal math.
 
 3. Palette changes do not recreate effect instances.
     - Updating a segment palette should affect subsequent frames of the same `EffectInstance`.
@@ -720,9 +719,8 @@ Rules:
 
 Recommended metadata additions on `Effect` registrations:
 
-- `usesPalette` (bool) for basic UI filtering.
-- `paletteMode` (`required|optional|ignored`) for behavior clarity.
-- `paletteBlendPolicy` (for example `replace`, `multiply`, `add`, `lerp`) when both palette and explicit color params are present.
+- `paletteBlendPolicy` (for example `replace`, `multiply`, `add`, `lerp`) when sampled palette colors are combined with explicit color params.
+- `paletteSamplingNotes` or equivalent descriptive metadata when the effect uses the segment palette in a non-obvious way.
 
 This prevents the confusing WLED-style coupling where effect, palette, and control semantics are partially implicit.
 
@@ -846,7 +844,7 @@ struct Color
 | **Effect metadata** | PROGMEM strings `"Name@s1,s2;c1,c2;pal;flags"` | `EffectParameterDescriptor` structs on registration |
 | **Effect state** | Spread across Segment fields (`data`, `aux0`, etc.) | Typed members on `EffectInstance` subclasses; scheduling in `RenderPipeline` |
 | **Effect params** | Fixed: speed, intensity, 3 custom, 3 check | Dynamic `std::vector<EffectParameterValue>` on instance |
-| **Effect/palette interaction** | Often implicit and effect-specific with shared global assumptions | Explicit per-effect palette usage contract (`required/optional/ignored`) with segment-owned palette selection |
+| **Effect/palette interaction** | Often implicit and effect-specific with shared global assumptions | Explicit contract that every effect uses the segment-owned palette, with per-effect blend semantics when needed |
 | **Colors** | `uint32_t` packed WRGB with helper macros | `Color` struct with named fields and methods |
 | **Palettes** | `CRGBPalette16` (fixed 16 entries) | `Palette` with variable-size `GradientStop` vector |
 | **Palette storage** | Mixed into `Segment` statics + `palettes.h` | Standalone `PaletteManager` service |

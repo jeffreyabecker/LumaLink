@@ -70,7 +70,7 @@ picoled/
 │   │   ├── EffectInstance.h     # Base class for live effect state
 │   │   ├── EffectParameter.h   # Rich parameter descriptors
 │   │   └── builtin/            # Built-in effects
-│   │       ├── SolidEffect.h
+│   │       ├── DefaultEffect.h
 │   │       ├── BlinkEffect.h
 │   │       ├── RainbowEffect.h
 │   │       ├── FireEffect.h

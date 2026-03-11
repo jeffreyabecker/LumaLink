@@ -155,7 +155,7 @@ These are good candidates for a PicoLED preset/overlay model rather than direct 
 The WLED catalog is broader than the number of distinct rendering engines it actually contains. PicoLED should therefore favor this decomposition:
 
 1. **Core algorithms**: a small number of real effect engines
-2. **Registrations**: human-facing entries with ids, labels, typed params, and palette-usage metadata
+2. **Registrations**: human-facing entries with ids, labels, typed params, and palette interaction metadata
 3. **Presets**: named combinations of effect id, parameter defaults, and recommended palette
 4. **Overlays**: additive sparkle/glitter-style layers that can sit on top of a base effect
 

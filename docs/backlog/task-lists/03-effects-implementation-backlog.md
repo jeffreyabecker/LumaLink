@@ -47,11 +47,11 @@ Non-goals for this backlog:
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
 | FX-01 | todo | Introduce core effect registration types (`EffectId`, registration DTO, factory seam) | none | Shared types can describe an effect independently from a live instance and without transport-specific JSON code |
-| FX-02 | todo | Define typed effect parameter descriptors and value schema DTOs | FX-01 | Effects can declare arbitrary typed parameters with ids, defaults, ranges, enum options, and palette usage metadata |
-| FX-03 | todo | Add palette-usage declaration to effect registrations (`required`, `optional`, `ignored`) | FX-01, FX-02 | Runtime and future UI can tell whether an effect expects palette sampling, optional palette tinting, or no palette at all |
+| FX-02 | todo | Define typed effect parameter descriptors and value schema DTOs | FX-01 | Effects can declare arbitrary typed parameters with ids, defaults, ranges, enum options, and palette interaction metadata |
+| FX-03 | todo | Make palette participation mandatory in effect registrations and assignment models | FX-01, FX-02 | Runtime and future UI can assume every effect is palette-backed while still exposing explicit blend/tint behavior where effects combine sampled palette colors with other params |
 | FX-04 | todo | Implement kernel-owned `EffectManager` with registration lookup, instance factory lifecycle, and catalog versioning | FX-01, FX-02, FX-03 | Kernel/runtime can enumerate effect registrations, instantiate effects by stable id, and track catalog changes caused by modules |
 | FX-05 | todo | Integrate `EffectManager` into kernel composition and startup ordering before module setup | FX-04 | Modules can register effect definitions during their configure/setup lifecycle through a ready kernel-owned service |
-| FX-06 | todo | Add native tests for registration identity, duplicate rejection, factory creation, palette-usage metadata, and catalog version bumps | FX-04, FX-05 | Native tests fail on duplicate ids, broken instance creation, or missing version/census updates |
+| FX-06 | todo | Add native tests for registration identity, duplicate rejection, factory creation, palette metadata, and catalog version bumps | FX-04, FX-05 | Native tests fail on duplicate ids, broken instance creation, or missing version/census updates |
 
 ## Phase B - Module Contribution Path and Default-Built Effect Packs
 
@@ -133,7 +133,7 @@ Target clone set:
 |---|---|---|---|---|
 | FX-21 | todo | Implement reusable motion primitives for dot travel, bidirectional bounce, and trail decay | FX-19 | Scanner/chase/sinelon-style effects share common math instead of reimplementing position logic repeatedly |
 | FX-22 | todo | Create a default-built `effects.motion` module for scan/chase/scanner/sinelon-style families | FX-09, FX-21 | Motion-oriented effects are grouped into a first-party module with clear boundaries and shared helpers |
-| FX-23 | todo | Implement the motion-focused clone set (`Scan` through `Juggle`) in `effects.motion` | FX-22 | The moving-dot and chase family register with stable ids, typed params, and expected palette usage |
+| FX-23 | todo | Implement the motion-focused clone set (`Scan` through `Juggle`) in `effects.motion` | FX-22 | The moving-dot and chase family register with stable ids, typed params, and documented palette interaction behavior |
 | FX-24 | todo | Create a default-built `effects.sparkle` module for sparkle, twinkle, glitter, and overlay-style families | FX-09, FX-21 | Twinkle/sparkle effects live in a dedicated first-party module rather than being mixed into unrelated packs |
 | FX-25 | todo | Implement the sparkle/twinkle clone set (`Twinkle` through `Twinkleup`) in `effects.sparkle` | FX-24 | Randomized sparkle family uses per-instance RNG/state and produces deterministic outputs under test seeds |
 | FX-26 | todo | Add native tests for motion-path correctness, twinkle density, seeded randomness, trail decay, and per-module registration census | FX-23, FX-25 | Motion and sparkle effects are validated without depending on visual/manual inspection |
@@ -186,7 +186,7 @@ Target clone set:
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
 | FX-32 | todo | Define CQRS read models for effect catalog listing, effect detail, active segment effect state, and source module metadata | FX-04, FX-12 | Runtime can project effect metadata, active assignment state, and owning module identity without exposing internal class details |
-| FX-33 | todo | Implement metadata serialization contract for `/api/effects` parity | FX-02, FX-32 | Effect ids, display names, parameter descriptors, palette usage, owning module, and versioned schema fields serialize consistently |
+| FX-33 | todo | Implement metadata serialization contract for `/api/effects` parity | FX-02, FX-32 | Effect ids, display names, parameter descriptors, palette interaction metadata, owning module, and versioned schema fields serialize consistently |
 | FX-34 | todo | Add serial-first control commands/queries for effect assignment and parameter updates | FX-14, FX-32 | Serial adapter can list effects, assign one by id, and update params using the shared CQRS contracts |
 | FX-35 | blocked | Add REST/web effect catalog and effect assignment endpoints | FX-33, FX-34 | HTTP adapter exposes the same effect catalog and assignment flows once the deferred web/network track is unblocked |
 | FX-36 | blocked | Build metadata-driven web controls for effect parameters and module-provided effect grouping | FX-35 | UI renders typed controls from effect metadata rather than hard-coded per-effect widgets |
@@ -237,7 +237,7 @@ This backlog is complete when:
 - The runtime has a real kernel-owned `EffectManager` with stable registration ids, instance factories, and module-aware catalog versioning.
 - First-party default-built effects are contributed through `effects.*` modules, not ad hoc hard-coded bootstrap paths.
 - The first-wave and second-wave 1D non-audio WLED clone set is available through default-built effect modules with PicoLED-native parameter descriptors.
-- Render assignment, fallback, and palette usage behavior are deterministic and covered by native tests.
+- Render assignment, fallback, and palette interaction behavior are deterministic and covered by native tests.
 - Serial-first control surfaces can enumerate effects and assign/update them through shared contracts.
 - Module-provided effects can be added and removed safely.
 - `/api/effects` metadata parity is ready for the later web/UI track.
