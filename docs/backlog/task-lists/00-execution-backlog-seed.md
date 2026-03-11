@@ -48,6 +48,10 @@ Status legend:
 | P1-09 | done | Add command correlation id propagation contract | A2, A8 | P1-04 | Correlation id appears in command result and diagnostics |
 | P1-10 | done | Add native tests for command/query invariants | A2, A9 | P1-04, P1-05 | Tests enforce no query mutation and deterministic command ordering |
 
+Implementation note for `P1-07`:
+
+- Use [../../usage/cqrs-contract-boundaries.md](../../usage/cqrs-contract-boundaries.md) as the boundary guide for separating CQRS contract DTOs from control subsystem implementation and transport support DTOs.
+
 ## Phase 2 - Output + Rendering Foundations (A3 + A4)
 
 | ID | Status | Task | Source | Depends On | Definition of Done |

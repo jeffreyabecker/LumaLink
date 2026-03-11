@@ -1,0 +1,236 @@
+# CQRS Contract Boundaries
+
+## Purpose
+
+This note defines where CQRS contract DTOs should live in PicoLED, what they are allowed to depend on, and what must remain inside the control subsystem implementation.
+
+The immediate goal is to make `P1-07` actionable:
+
+- command DTOs,
+- query DTOs,
+- read-model DTOs,
+- JSON schema metadata,
+
+should remain transport-agnostic contract types rather than gradually becoming wrappers around control services, adapter envelopes, or subsystem internals.
+
+This document complements:
+
+- [08-control-interfaces.md](../vision-plan/08-control-interfaces.md)
+- [A2-configuration-and-cqrs-control-core.md](../backlog/plan/architecture/A2-configuration-and-cqrs-control-core.md)
+- [00-execution-backlog-seed.md](../backlog/task-lists/00-execution-backlog-seed.md)
+
+## The Boundary
+
+There are three separate concerns that should not collapse into one layer.
+
+### 1. CQRS Contract DTOs
+
+These are the public control-model types that describe intent and state shape:
+
+- commands,
+- queries,
+- read models,
+- per-type JSON schema metadata,
+- schema version fields,
+- state version fields on read models.
+
+Examples in the current tree:
+
+- [src/control/SystemControlContracts.h](../../src/control/SystemControlContracts.h)
+- [src/control/PaletteControlContracts.h](../../src/control/PaletteControlContracts.h)
+
+These types are the stable contract seen by adapters, tests, and dynamic clients.
+
+### 2. Control Subsystem Implementation
+
+These are the executable application-layer pieces that apply policy and mutate state:
+
+- command handlers,
+- query handlers,
+- control services,
+- dispatcher registration,
+- catalog publication,
+- validation pipeline orchestration.
+
+Examples in the current tree:
+
+- [src/control/SystemControlService.h](../../src/control/SystemControlService.h)
+- [src/control/SystemControlService.cpp](../../src/control/SystemControlService.cpp)
+- [src/control/PaletteControlService.h](../../src/control/PaletteControlService.h)
+- [src/control/PaletteControlService.cpp](../../src/control/PaletteControlService.cpp)
+- [src/control/ControlDispatcher.h](../../src/control/ControlDispatcher.h)
+
+These files may depend on CQRS DTOs, but CQRS DTO headers must not depend back on these service or dispatcher types.
+
+### 3. Transport and Adapter Support DTOs
+
+These are not CQRS commands or queries. They are transport-facing wrappers used to move CQRS contracts across serial, HTTP, or DDP:
+
+- request envelopes,
+- response envelopes,
+- contract catalog descriptors,
+- framing/parsing helpers,
+- transport-neutral dispatch helpers.
+
+Example in the current tree:
+
+- [src/control/ControlSupport.h](../../src/control/ControlSupport.h)
+
+This layer may reference contract schemas and type ids, but it should not become the place where domain command/query/read-model DTOs are defined.
+
+## What `P1-07` Should Enforce
+
+Completing `P1-07` should mean the following rules are true across the codebase.
+
+### Rules for command DTOs
+
+- A command type represents intent only.
+- A command type must not contain transport metadata such as `actor`, `source`, `correlationId`, framing data, or envelope status fields.
+- A command type may contain JSON serialization helpers and JSON schema metadata.
+- A command type may depend on value/config DTOs when those values are part of the contract.
+- A command type must not depend on `Kernel`, services, dispatcher classes, adapter classes, or module runtime objects.
+
+### Rules for query DTOs
+
+- A query type represents request shape only.
+- A query type must stay side-effect free by design.
+- A query type may expose JSON schema metadata and serialization helpers.
+- A query type must not include adapter or subsystem implementation details.
+
+### Rules for read models
+
+- A read model represents the client-facing projection of state.
+- A read model must include `schemaVersion`.
+- A read model must include `stateVersion` where applicable.
+- A read model must not expose internal handler/service state that only exists to implement mutation logic.
+- A read model should not be reused as the mutable storage structure owned by a subsystem.
+
+### Rules for transport support types
+
+- Envelope DTOs belong to adapter/control-support code, not CQRS contract headers.
+- Transport support types may wrap command/query/read-model payloads, but they are not substitutes for them.
+- A transport support type may include `correlationId`, `actor`, `kind`, envelope `code`, or `payloadJson`.
+- A CQRS contract type must not acquire those fields just because one adapter needs them.
+
+## Recommended Dependency Direction
+
+Use this dependency rule everywhere:
+
+`adapters -> control support -> CQRS contracts -> control services/runtime`
+
+More precisely:
+
+- adapters may depend on control support and CQRS contract headers,
+- control support may depend on CQRS contract metadata,
+- control services may depend on CQRS contract headers,
+- CQRS contract headers must not depend on adapters or control services.
+
+If a DTO header needs to include `Kernel`, `ControlDispatcher`, `Serial`, or a service implementation header, the boundary is already being violated.
+
+## Physical Layout Guidance
+
+### Near-term rule
+
+The current `*Contracts.h` pattern is acceptable and does not need a large refactor just to satisfy `P1-07`.
+
+That means this is fine for now:
+
+- `SystemControlContracts.h`
+- `PaletteControlContracts.h`
+- other future `*Contracts.h` headers
+
+as long as those headers stay contract-only.
+
+### Preferred longer-term layout
+
+If the number of control domains grows, move toward an explicit contracts subtree:
+
+```text
+src/control/
+  contracts/
+    system/
+      SystemCommands.h
+      SystemQueries.h
+      SystemReadModels.h
+    palette/
+      PaletteCommands.h
+      PaletteQueries.h
+      PaletteReadModels.h
+    module/
+      ModuleCatalogQueries.h
+      ModuleCatalogReadModels.h
+  support/
+    ControlEnvelopes.h
+    ControlContractDescriptor.h
+    ControlSchemaSupport.h
+  services/
+    SystemControlService.h
+    PaletteControlService.h
+  ControlDispatcher.h
+  ControlCatalogProvider.h
+```
+
+This is a recommendation, not a prerequisite for `P1-07`.
+
+The important part is the boundary, not the rename.
+
+## Current Repo Guidance
+
+Given the current codebase, the practical split should be:
+
+- `src/control/*Contracts.h`
+  - owns commands, queries, read models, and per-type schema metadata.
+- `src/control/ControlSupport.h`
+  - owns request/response envelopes, descriptor DTOs, parsing/formatting helpers, and transport-facing shared support.
+- `src/control/*Service.*`
+  - owns handler execution and mutation/query logic.
+- `src/control/ControlDispatcher.*` and `src/control/ControlCatalogProvider.*`
+  - own contract registration, lookup, and adapter dispatch orchestration.
+
+For example:
+
+- `ApplySystemStateCommand` belongs in a contracts header.
+- `SystemStateReadModel` belongs in a contracts header.
+- `ControlRequestEnvelope` does not belong in a contracts header for the system domain; it belongs in control support.
+- `ApplySystemStateCommandHandler` belongs in the service layer, not in a contract header.
+
+## Smells That Mean the Boundary Is Slipping
+
+Treat these as refactor triggers:
+
+- A command/query/read-model type includes transport-only fields.
+- A read model is reused as the mutable internal storage object for a subsystem.
+- A contracts header includes dispatcher, adapter, or service implementation headers.
+- A service header starts defining JSON envelope DTOs.
+- An adapter header starts defining domain command or read-model types because "it only uses them here".
+- A read model exposes fields whose only purpose is to help a handler perform mutation.
+
+## What This Means for `P1-07`
+
+If `P1-07` is implemented well, it should do two things at once:
+
+1. Enforce serialization and schema metadata for CQRS DTOs.
+2. Freeze the boundary between CQRS contract types, transport support types, and control subsystem implementation.
+
+So the success condition for `P1-07` is not just "every DTO has JSON helpers".
+
+It is also:
+
+- clients can consume DTOs without knowing control-service internals,
+- adapters can wrap CQRS contracts without redefining them,
+- handlers can evolve without forcing transport schema churn,
+- read models remain projections, not leaked subsystem state.
+
+## Suggested Review Checklist
+
+When adding a new command/query/read model, review it with these checks:
+
+- Is this type a contract DTO, a transport envelope, or a service/runtime type?
+- Does the file location match that role?
+- Does the type expose only contract fields?
+- Does it include schema metadata where required?
+- If it is a read model, does it include `schemaVersion` and `stateVersion`?
+- Can adapters consume it without including service headers?
+- Can handlers use it without pushing implementation-only fields into the contract?
+
+If all of those are true, the repo is preserving the CQRS boundary correctly.
