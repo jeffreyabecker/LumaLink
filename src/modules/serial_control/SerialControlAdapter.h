@@ -3,7 +3,7 @@
 #include <string>
 #include <string_view>
 
-#include "control/ControlSupport.h"
+#include "control/support/ControlSupport.h"
 
 namespace PicoLED
 {

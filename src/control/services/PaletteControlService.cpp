@@ -1,4 +1,4 @@
-#include "control/PaletteControlService.h"
+#include "control/services/PaletteControlService.h"
 
 #include <memory>
 

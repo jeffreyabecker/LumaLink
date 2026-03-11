@@ -5,7 +5,8 @@
 
 #include "control/ControlCatalogProvider.h"
 #include "control/ControlDispatcher.h"
-#include "control/ControlSupport.h"
+#include "control/contracts/catalog/ControlCatalogContracts.h"
+#include "control/support/ControlSupport.h"
 
 using PicoLED::CommandBus;
 using PicoLED::CommandResult;

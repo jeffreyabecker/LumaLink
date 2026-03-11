@@ -3,31 +3,11 @@
 #include <string_view>
 #include <vector>
 
-#include "control/ControlSupport.h"
+#include "control/contracts/catalog/ControlCatalogContracts.h"
+#include "control/support/ControlSupport.h"
 
 namespace PicoLED
 {
-
-struct GetControlCatalogQuery
-{
-    static constexpr std::string_view TypeKey = "query.control.catalog";
-    static constexpr std::string_view JsonSchema = R"json({"type":"object","properties":{}})json";
-
-    [[nodiscard]] static GetControlCatalogQuery fromJsonObject(const JsonObjectConst& json)
-    {
-        (void)json;
-        return GetControlCatalogQuery{};
-    }
-
-    [[nodiscard]] JsonObject toJsonObject() const
-    {
-        jsonDocument_.clear();
-        return jsonDocument_.to<JsonObject>();
-    }
-
-  private:
-    mutable JsonDocument jsonDocument_;
-};
 
 class ControlCatalogProvider
 {

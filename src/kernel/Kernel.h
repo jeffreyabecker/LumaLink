@@ -7,16 +7,16 @@
 #include <string_view>
 #include <vector>
 
+#include "control/CommandBus.h"
 #include "control/ControlCatalogProvider.h"
 #include "control/ControlDispatcher.h"
-#include "control/PaletteControlService.h"
-#include "control/CommandBus.h"
 #include "control/QueryBus.h"
-#include "control/SystemControlService.h"
+#include "control/services/PaletteControlService.h"
+#include "control/services/SystemControlService.h"
 #include "kernel/ConfigurationManager.h"
 #include "kernel/HardwareManager.h"
-#include "module/ModuleCatalogQuery.h"
 #include "kernel/PaletteManager.h"
+#include "module/ModuleCatalogQuery.h"
 #include "module/ModuleManager.h"
 
 namespace PicoLED

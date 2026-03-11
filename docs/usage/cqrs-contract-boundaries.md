@@ -36,8 +36,9 @@ These are the public control-model types that describe intent and state shape:
 
 Examples in the current tree:
 
-- [src/control/SystemControlContracts.h](../../src/control/SystemControlContracts.h)
-- [src/control/PaletteControlContracts.h](../../src/control/PaletteControlContracts.h)
+- [src/control/contracts/system/SystemControlContracts.h](../../src/control/contracts/system/SystemControlContracts.h)
+- [src/control/contracts/palette/PaletteControlContracts.h](../../src/control/contracts/palette/PaletteControlContracts.h)
+- [src/control/contracts/catalog/ControlCatalogContracts.h](../../src/control/contracts/catalog/ControlCatalogContracts.h)
 
 These types are the stable contract seen by adapters, tests, and dynamic clients.
 
@@ -54,10 +55,10 @@ These are the executable application-layer pieces that apply policy and mutate s
 
 Examples in the current tree:
 
-- [src/control/SystemControlService.h](../../src/control/SystemControlService.h)
-- [src/control/SystemControlService.cpp](../../src/control/SystemControlService.cpp)
-- [src/control/PaletteControlService.h](../../src/control/PaletteControlService.h)
-- [src/control/PaletteControlService.cpp](../../src/control/PaletteControlService.cpp)
+- [src/control/services/SystemControlService.h](../../src/control/services/SystemControlService.h)
+- [src/control/services/SystemControlService.cpp](../../src/control/services/SystemControlService.cpp)
+- [src/control/services/PaletteControlService.h](../../src/control/services/PaletteControlService.h)
+- [src/control/services/PaletteControlService.cpp](../../src/control/services/PaletteControlService.cpp)
 - [src/control/ControlDispatcher.h](../../src/control/ControlDispatcher.h)
 
 These files may depend on CQRS DTOs, but CQRS DTO headers must not depend back on these service or dispatcher types.
@@ -74,7 +75,7 @@ These are not CQRS commands or queries. They are transport-facing wrappers used 
 
 Example in the current tree:
 
-- [src/control/ControlSupport.h](../../src/control/ControlSupport.h)
+- [src/control/support/ControlSupport.h](../../src/control/support/ControlSupport.h)
 
 This layer may reference contract schemas and type ids, but it should not become the place where domain command/query/read-model DTOs are defined.
 
@@ -135,11 +136,10 @@ The current `*Contracts.h` pattern is acceptable and does not need a large refac
 
 That means this is fine for now:
 
-- `SystemControlContracts.h`
-- `PaletteControlContracts.h`
-- other future `*Contracts.h` headers
-
-as long as those headers stay contract-only.
+- `control/contracts/system/SystemControlContracts.h`
+- `control/contracts/palette/PaletteControlContracts.h`
+- `control/contracts/catalog/ControlCatalogContracts.h`
+- other future contract-only headers under `control/contracts/`
 
 ### Preferred longer-term layout
 
@@ -178,11 +178,11 @@ The important part is the boundary, not the rename.
 
 Given the current codebase, the practical split should be:
 
-- `src/control/*Contracts.h`
-  - owns commands, queries, read models, and per-type schema metadata.
-- `src/control/ControlSupport.h`
-  - owns request/response envelopes, descriptor DTOs, parsing/formatting helpers, and transport-facing shared support.
-- `src/control/*Service.*`
+- `src/control/contracts/**`
+  - owns commands, queries, read models, catalog descriptors, and per-type schema metadata.
+- `src/control/support/ControlSupport.h`
+  - owns request/response envelopes, parsing/formatting helpers, and transport-facing shared support.
+- `src/control/services/*Service.*`
   - owns handler execution and mutation/query logic.
 - `src/control/ControlDispatcher.*` and `src/control/ControlCatalogProvider.*`
   - own contract registration, lookup, and adapter dispatch orchestration.
@@ -191,6 +191,7 @@ For example:
 
 - `ApplySystemStateCommand` belongs in a contracts header.
 - `SystemStateReadModel` belongs in a contracts header.
+- `GetControlCatalogQuery` and `ControlCatalogReadModel` belong in a contracts header.
 - `ControlRequestEnvelope` does not belong in a contracts header for the system domain; it belongs in control support.
 - `ApplySystemStateCommandHandler` belongs in the service layer, not in a contract header.
 

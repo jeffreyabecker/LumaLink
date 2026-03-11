@@ -6,8 +6,9 @@
 #include <vector>
 
 #include "control/ControlCatalogProvider.h"
-#include "control/ControlSupport.h"
-#include "control/SystemControlContracts.h"
+#include "control/contracts/catalog/ControlCatalogContracts.h"
+#include "control/contracts/system/SystemControlContracts.h"
+#include "control/support/ControlSupport.h"
 #include "kernel/ConfigurationManager.h"
 #include "kernel/HardwareManager.h"
 #include "kernel/Kernel.h"

@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "control/ControlCatalogProvider.h"
+#include "control/support/ControlSupport.h"
 
 namespace PicoLED
 {

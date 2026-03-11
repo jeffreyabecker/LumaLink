@@ -2,7 +2,7 @@
 
 #include <utility>
 
-#include "control/ControlSupport.h"
+#include "control/support/ControlSupport.h"
 #include "control/ControlCatalogProvider.h"
 #include "control/QueryBus.h"
 #include "kernel/Kernel.h"

@@ -5,8 +5,8 @@
 #include "control/CommandBus.h"
 #include "control/ControlCatalogProvider.h"
 #include "control/ControlDispatcher.h"
-#include "control/PaletteControlContracts.h"
 #include "control/QueryBus.h"
+#include "control/contracts/palette/PaletteControlContracts.h"
 #include "kernel/PaletteManager.h"
 
 namespace PicoLED

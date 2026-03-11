@@ -4,7 +4,8 @@
 
 #include "control/ControlCatalogProvider.h"
 #include "control/CommandBus.h"
-#include "control/PaletteControlContracts.h"
+#include "control/contracts/catalog/ControlCatalogContracts.h"
+#include "control/contracts/palette/PaletteControlContracts.h"
 #include "control/QueryBus.h"
 #include "kernel/ConfigurationManager.h"
 #include "kernel/HardwareManager.h"

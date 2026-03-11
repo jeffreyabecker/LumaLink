@@ -8,8 +8,8 @@
 #endif
 
 #include "control/ControlCatalogProvider.h"
-#include "control/PaletteControlService.h"
-#include "control/SystemControlContracts.h"
+#include "control/contracts/catalog/ControlCatalogContracts.h"
+#include "control/services/PaletteControlService.h"
 #include "module/Module.h"
 #include "module/ModuleCatalogContracts.h"
 #include "module/ModuleRegistry.h"

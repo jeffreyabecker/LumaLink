@@ -4,7 +4,7 @@
 #include "control/ControlCatalogProvider.h"
 #include "control/ControlDispatcher.h"
 #include "control/QueryBus.h"
-#include "control/SystemControlContracts.h"
+#include "control/contracts/system/SystemControlContracts.h"
 
 namespace PicoLED
 {

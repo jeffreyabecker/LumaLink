@@ -5,7 +5,7 @@
 
 #include "control/CommandBus.h"
 #include "control/QueryBus.h"
-#include "control/SystemControlService.h"
+#include "control/services/SystemControlService.h"
 #include "kernel/ConfigurationManager.h"
 #include "kernel/HardwareManager.h"
 #include "kernel/Kernel.h"

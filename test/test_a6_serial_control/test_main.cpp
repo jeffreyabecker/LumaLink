@@ -3,7 +3,8 @@
 #include <unity.h>
 
 #include "control/ControlCatalogProvider.h"
-#include "control/SystemControlContracts.h"
+#include "control/contracts/catalog/ControlCatalogContracts.h"
+#include "control/contracts/system/SystemControlContracts.h"
 #include "kernel/ConfigurationManager.h"
 #include "kernel/HardwareManager.h"
 #include "kernel/Kernel.h"
