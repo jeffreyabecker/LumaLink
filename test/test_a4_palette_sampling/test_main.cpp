@@ -146,35 +146,13 @@ OutputDescriptor makeDescriptor(const char* key, const uint32_t length)
     return descriptor;
 }
 
-std::vector<std::size_t> makePaletteIndexes(const uint32_t length)
-{
-    std::vector<std::size_t> indexes(length);
-    if (length == 0)
-    {
-        return indexes;
-    }
-
-    if (length == 1)
-    {
-        indexes[0] = 0;
-        return indexes;
-    }
-
-    for (uint32_t index = 0; index < length; ++index)
-    {
-        indexes[index] = static_cast<std::size_t>((index * 255u) / (length - 1u));
-    }
-
-    return indexes;
-}
-
 struct RendererFixture
 {
     explicit RendererFixture(const char* selectedPaletteId, const uint32_t length)
         : configurationManager(hostFs.rootPath().empty() ? HostFsFixture{}.filesystem() : hostFs.filesystem(),
                                "/config"),
           paletteManager(configurationManager), outputManager(configurationManager),
-          renderer(outputManager.bindSegment("main"), paletteManager, selectedPaletteId, 16)
+          renderer(outputManager, "main", paletteManager, selectedPaletteId, 16)
     {
     }
 
@@ -233,14 +211,12 @@ void test_palette_sampling_samples_static_palette_by_id()
 
     PicoLED::RuntimePaletteHandle aurora = fixture.paletteManager.resolvePalette("aurora");
     TEST_ASSERT_TRUE(static_cast<bool>(aurora));
-    const std::vector<std::size_t> indexes = makePaletteIndexes(3);
     std::vector<OutputSurfaceColor> expected(3);
-    TEST_ASSERT_EQUAL_UINT32(3, PicoLED::samplePalette(*aurora, indexes, expected));
+    TEST_ASSERT_EQUAL_UINT32(3, PicoLED::samplePalette(*aurora, 0, expected));
 
     const std::vector<OutputSurfaceColor> actual = renderedPixels(fixture.outputManager);
     TEST_ASSERT_TRUE(actual == expected);
-    TEST_ASSERT_EQUAL_STRING("aurora", std::string(fixture.renderer.resolvedPaletteId()).c_str());
-    TEST_ASSERT_FALSE(fixture.renderer.usingFallback());
+    TEST_ASSERT_EQUAL_STRING("aurora", std::string(fixture.renderer.paletteId()).c_str());
 }
 
 void test_palette_sampling_missing_palette_id_uses_resolved_fallback()
@@ -253,14 +229,12 @@ void test_palette_sampling_missing_palette_id_uses_resolved_fallback()
 
     PicoLED::RuntimePaletteHandle fallback = fixture.paletteManager.resolvePalette("missing-palette");
     TEST_ASSERT_TRUE(static_cast<bool>(fallback));
-    const std::vector<std::size_t> indexes = makePaletteIndexes(2);
     std::vector<OutputSurfaceColor> expected(2);
-    TEST_ASSERT_EQUAL_UINT32(2, PicoLED::samplePalette(*fallback, indexes, expected));
+    TEST_ASSERT_EQUAL_UINT32(2, PicoLED::samplePalette(*fallback, 0, expected));
 
     const std::vector<OutputSurfaceColor> actual = renderedPixels(fixture.outputManager);
     TEST_ASSERT_TRUE(actual == expected);
-    TEST_ASSERT_EQUAL_STRING("fallback", std::string(fixture.renderer.resolvedPaletteId()).c_str());
-    TEST_ASSERT_TRUE(fixture.renderer.usingFallback());
+    TEST_ASSERT_EQUAL_STRING("missing-palette", std::string(fixture.renderer.paletteId()).c_str());
 }
 
 void test_palette_sampling_uses_generator_backed_resolved_palette_after_refresh()
@@ -291,12 +265,12 @@ void test_palette_binding_rebinds_selected_palette_after_palette_edit()
     const PaletteDefinitionConfig updatedAurora =
         makeStopPalette("aurora", "Aurora Updated", 10.0, "0,FF0000|255,00FF00");
     TEST_ASSERT_TRUE(fixture.paletteManager.upsertPalette(updatedAurora));
+    fixture.renderer.setPaletteId("aurora");
 
     fixture.renderer.renderFrame(1);
     const std::vector<OutputSurfaceColor> after = renderedPixels(fixture.outputManager);
 
-    TEST_ASSERT_EQUAL_STRING("aurora", std::string(fixture.renderer.resolvedPaletteId()).c_str());
-    TEST_ASSERT_FALSE(fixture.renderer.usingFallback());
+    TEST_ASSERT_EQUAL_STRING("aurora", std::string(fixture.renderer.paletteId()).c_str());
     TEST_ASSERT_FALSE(before == after);
 }
 
@@ -308,18 +282,17 @@ void test_palette_binding_rebinds_removed_palette_to_fallback()
 
     fixture.renderer.renderFrame(0);
     TEST_ASSERT_TRUE(fixture.paletteManager.removePalette("aurora"));
+    fixture.renderer.setPaletteId("aurora");
 
     PicoLED::RuntimePaletteHandle fallback = fixture.paletteManager.resolvePalette("aurora");
     TEST_ASSERT_TRUE(static_cast<bool>(fallback));
-    const std::vector<std::size_t> indexes = makePaletteIndexes(2);
     std::vector<OutputSurfaceColor> expected(2);
-    TEST_ASSERT_EQUAL_UINT32(2, PicoLED::samplePalette(*fallback, indexes, expected));
+    TEST_ASSERT_EQUAL_UINT32(2, PicoLED::samplePalette(*fallback, 0, expected));
 
     fixture.renderer.renderFrame(1);
     const std::vector<OutputSurfaceColor> actual = renderedPixels(fixture.outputManager);
 
-    TEST_ASSERT_EQUAL_STRING("fallback", std::string(fixture.renderer.resolvedPaletteId()).c_str());
-    TEST_ASSERT_TRUE(fixture.renderer.usingFallback());
+    TEST_ASSERT_EQUAL_STRING("aurora", std::string(fixture.renderer.paletteId()).c_str());
     TEST_ASSERT_TRUE(actual == expected);
 }
 

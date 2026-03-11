@@ -4,11 +4,10 @@
 #include <cstdint>
 #include <string>
 #include <string_view>
-#include <utility>
-#include <vector>
 
 #include "colors/palette/Sampling.h"
 #include "kernel/PaletteRuntime.h"
+#include "output/OutputManager.h"
 #include "render/RenderPipeline.h"
 
 namespace PicoLED::Render
@@ -17,130 +16,56 @@ namespace PicoLED::Render
 class PaletteFillRenderer : public IRenderFrameRenderer
 {
   public:
-    PaletteFillRenderer(SegmentBinding segment, PaletteManager& paletteManager, std::string_view paletteId,
-                        const uint32_t frameIntervalMs = 16)
-        : segment_(std::move(segment)), paletteManager_(paletteManager), binding_(paletteId),
-          frameIntervalMs_(frameIntervalMs)
+    PaletteFillRenderer(OutputManager& outputManager, std::string_view segmentKey, PaletteManager& paletteManager,
+                        std::string_view paletteId, const uint32_t frameIntervalMs = 16)
+        : outputManager_(outputManager), segmentKey_(segmentKey), paletteManager_(paletteManager),
+          paletteId_(paletteId), frameIntervalMs_(frameIntervalMs)
     {
     }
 
     [[nodiscard]] uint32_t frameIntervalMs() const override { return frameIntervalMs_; }
 
-    void setSelectedPaletteId(std::string_view paletteId) { binding_.setSelectedPaletteId(paletteId); }
+    void setSegmentKey(std::string_view segmentKey) { segmentKey_ = std::string(segmentKey); }
 
-    [[nodiscard]] std::string_view selectedPaletteId() const { return binding_.selectedPaletteId(); }
+    [[nodiscard]] std::string_view segmentKey() const { return segmentKey_; }
 
-    [[nodiscard]] std::string_view resolvedPaletteId() const { return binding_.resolvedPaletteId(); }
+    void setPaletteId(std::string_view paletteId)
+    {
+        paletteId_ = std::string(paletteId);
+        palette_ = paletteManager_.resolvePalette(paletteId_);
+    }
 
-    [[nodiscard]] bool usingFallback() const { return binding_.usingFallback(); }
+    [[nodiscard]] std::string_view paletteId() const { return paletteId_; }
 
     void renderFrame(uint32_t) override
     {
-        const uint32_t segmentLength = segment_.logicalLength();
-        if (segmentLength == 0)
-        {
-            return;
-        }
-
-        auto pixels = segment_.pixels();
+        auto pixels = outputManager_.pixelsForSegment(segmentKey_);
         if (!pixels.has_value())
         {
             return;
         }
 
-        resizeIndexes(segmentLength);
-        RuntimePaletteInterface* palette = binding_.resolve(paletteManager_);
-        if (palette == nullptr)
+        if (!palette_)
+        {
+            palette_ = paletteManager_.resolvePalette(paletteId_);
+        }
+
+        if (!palette_)
         {
             return;
         }
 
-        palette->update(1);
-        (void)PicoLED::samplePalette(*palette, paletteIndexes_, *pixels);
+        palette_->update(1);
+        (void)PicoLED::samplePalette(*palette_, 0, *pixels);
     }
 
   private:
-    class PaletteBinding
-    {
-      public:
-        PaletteBinding() = default;
-        explicit PaletteBinding(std::string_view selectedPaletteId) : selectedPaletteId_(selectedPaletteId) {}
-
-        void setSelectedPaletteId(std::string_view paletteId)
-        {
-            selectedPaletteId_ = std::string(paletteId);
-            resolvedPaletteId_.clear();
-            palette_.reset();
-            lastPaletteDefinitionVersion_ = 0;
-            usingFallback_ = false;
-        }
-
-        [[nodiscard]] std::string_view selectedPaletteId() const { return selectedPaletteId_; }
-
-        [[nodiscard]] std::string_view resolvedPaletteId() const { return resolvedPaletteId_; }
-
-        [[nodiscard]] bool usingFallback() const { return usingFallback_; }
-
-        RuntimePaletteInterface* resolve(const PaletteManager& paletteManager)
-        {
-            sync(paletteManager);
-            return palette_.get();
-        }
-
-      private:
-        void sync(const PaletteManager& paletteManager)
-        {
-            const uint64_t currentVersion = paletteManager.paletteDefinitionVersion();
-            if (lastPaletteDefinitionVersion_ == currentVersion && palette_ != nullptr)
-            {
-                return;
-            }
-
-            const ResolvedPalette& resolved = paletteManager.resolveResolvedPalette(selectedPaletteId_);
-            RuntimePaletteHandle palette = paletteManager.resolvePalette(selectedPaletteId_);
-            if (!palette)
-            {
-                return;
-            }
-
-            resolvedPaletteId_ = resolved.id;
-            usingFallback_ = (resolved.id != selectedPaletteId_);
-            palette_ = std::move(palette);
-            lastPaletteDefinitionVersion_ = currentVersion;
-        }
-
-        std::string selectedPaletteId_{};
-        std::string resolvedPaletteId_{};
-        RuntimePaletteHandle palette_{};
-        uint64_t lastPaletteDefinitionVersion_ = 0;
-        bool usingFallback_ = false;
-    };
-
-    void resizeIndexes(const uint32_t length)
-    {
-        paletteIndexes_.resize(length);
-        if (length == 0)
-        {
-            return;
-        }
-
-        if (length == 1)
-        {
-            paletteIndexes_[0] = 0;
-            return;
-        }
-
-        for (uint32_t index = 0; index < length; ++index)
-        {
-            paletteIndexes_[index] = static_cast<std::size_t>((index * 255u) / (length - 1u));
-        }
-    }
-
-    SegmentBinding segment_{};
+    OutputManager& outputManager_;
+    std::string segmentKey_{};
     PaletteManager& paletteManager_;
-    PaletteBinding binding_{};
-    uint32_t frameIntervalMs_ = 16;
-    std::vector<std::size_t> paletteIndexes_{};
+    std::string paletteId_{};
+    RuntimePaletteHandle palette_{};
+    uint32_t frameIntervalMs_ = 33;
 };
 
 } // namespace PicoLED::Render

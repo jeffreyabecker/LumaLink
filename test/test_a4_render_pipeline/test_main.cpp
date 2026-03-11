@@ -161,28 +161,6 @@ OutputDescriptor makeDescriptor(const char* key, const uint32_t length)
     return descriptor;
 }
 
-std::vector<std::size_t> makePaletteIndexes(const uint32_t length)
-{
-    std::vector<std::size_t> indexes(length);
-    if (length == 0)
-    {
-        return indexes;
-    }
-
-    if (length == 1)
-    {
-        indexes[0] = 0;
-        return indexes;
-    }
-
-    for (uint32_t index = 0; index < length; ++index)
-    {
-        indexes[index] = static_cast<std::size_t>((index * 255u) / (length - 1u));
-    }
-
-    return indexes;
-}
-
 } // namespace
 
 void setUp()
@@ -283,17 +261,16 @@ void test_render_pipeline_samples_selected_static_palette_through_palette_fill_r
     TEST_ASSERT_TRUE(outputManager.adoptBuildResult(std::move(buildResult)));
 
     RenderPipeline pipeline(outputManager, paletteManager);
-    PaletteFillRenderer renderer(outputManager.bindSegment("main"), paletteManager, "aurora", 10);
+    PaletteFillRenderer renderer(outputManager, "main", paletteManager, "aurora", 10);
     pipeline.setRenderer(&renderer);
     TEST_ASSERT_TRUE(pipeline.begin());
 
     TEST_ASSERT_TRUE(pipeline.loop(0));
 
-    const std::vector<std::size_t> indexes = makePaletteIndexes(3);
     std::array<OutputSurfaceColor, 3> expected{};
     PicoLED::RuntimePaletteHandle aurora = paletteManager.resolvePalette("aurora");
     TEST_ASSERT_TRUE(static_cast<bool>(aurora));
-    TEST_ASSERT_EQUAL_UINT32(3, PicoLED::samplePalette(*aurora, indexes, expected));
+    TEST_ASSERT_EQUAL_UINT32(3, PicoLED::samplePalette(*aurora, 0, expected));
     TEST_ASSERT_TRUE(busPtr->pixels()[0] == expected[0]);
     TEST_ASSERT_TRUE(busPtr->pixels()[1] == expected[1]);
     TEST_ASSERT_TRUE(busPtr->pixels()[2] == expected[2]);
@@ -320,7 +297,7 @@ void test_render_pipeline_refreshes_generator_backed_palette_between_frames()
     TEST_ASSERT_TRUE(outputManager.adoptBuildResult(std::move(buildResult)));
 
     RenderPipeline pipeline(outputManager, paletteManager);
-    PaletteFillRenderer renderer(outputManager.bindSegment("main"), paletteManager, "rainbow", 10);
+    PaletteFillRenderer renderer(outputManager, "main", paletteManager, "rainbow", 10);
     pipeline.setRenderer(&renderer);
     TEST_ASSERT_TRUE(pipeline.begin());
 
