@@ -7,6 +7,7 @@
 
 #include "colors/Color.h"
 #include "colors/palette/Palette.h"
+#include "colors/palette/Sampling.h"
 #include "config/PaletteConfig.h"
 
 namespace PicoLED
@@ -16,6 +17,7 @@ using PaletteRuntimeColor = lw::Rgbcw16Color;
 using RuntimePalette = lw::colors::palettes::Palette<PaletteRuntimeColor>;
 using RuntimePaletteInterface = lw::colors::palettes::IPalette<PaletteRuntimeColor>;
 using RuntimePaletteHandle = std::unique_ptr<RuntimePaletteInterface>;
+using lw::colors::palettes::samplePalette;
 
 struct GradientStop
 {

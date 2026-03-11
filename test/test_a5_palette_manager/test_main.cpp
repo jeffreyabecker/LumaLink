@@ -139,6 +139,40 @@ void writeGeneratorCatalog(HostFsFixture& fixture)
 })");
 }
 
+void writeMultiChannelStopCatalog(HostFsFixture& fixture)
+{
+    writeFile(fixture.rootPath() / "config" / "default-palettes.json", R"({
+  "$schema": "./default-palettes.schema.json",
+  "version": 1,
+  "palettes": [
+    {
+      "id": "rgb",
+      "displayName": "RGB",
+      "sortOrder": 10.0,
+      "source": {
+        "stops": "0,112233|255,AABBCC"
+      }
+    },
+    {
+      "id": "rgbw",
+      "displayName": "RGBW",
+      "sortOrder": 20.0,
+      "source": {
+        "stops": "0,11223344|255,AABBCCDD"
+      }
+    },
+    {
+      "id": "rgbcw",
+      "displayName": "RGBCW",
+      "sortOrder": 30.0,
+      "source": {
+        "stops": "0,1122334455|255,AABBCCDDEE"
+      }
+    }
+  ]
+})");
+}
+
 } // namespace
 
 void setUp()
@@ -253,11 +287,7 @@ void test_palette_manager_resolves_missing_palette_ids_to_fallback_palette()
     TEST_ASSERT_TRUE(configurationManager.begin());
     TEST_ASSERT_TRUE(paletteManager.begin());
 
-    const PicoLED::PaletteDefinitionConfig* fallback = paletteManager.fallbackPalette();
-    TEST_ASSERT_NOT_NULL(fallback);
-    TEST_ASSERT_EQUAL_STRING("fallback", fallback->id.c_str());
-
-    const PicoLED::PaletteDefinitionConfig& resolved = paletteManager.resolvePaletteDefinition("missing-palette");
+    const PicoLED::ResolvedPalette& resolved = paletteManager.resolveResolvedPalette("missing-palette");
     TEST_ASSERT_EQUAL_STRING("fallback", resolved.id.c_str());
 }
 
@@ -311,23 +341,18 @@ void test_palette_manager_registers_documented_generator_ids_and_resolves_genera
     TEST_ASSERT_EQUAL_STRING("lw.random-smooth", paletteManager.supportedGeneratorIds()[1].c_str());
     TEST_ASSERT_EQUAL_STRING("lw.random-cycle", paletteManager.supportedGeneratorIds()[2].c_str());
 
-    TEST_ASSERT_EQUAL_UINT32(4, paletteManager.resolvedPalettes().size());
+    const ResolvedPalette& rainbow = paletteManager.resolveResolvedPalette("rainbow");
+    TEST_ASSERT_EQUAL(PaletteSourceKind::Generator, rainbow.sourceKind);
+    TEST_ASSERT_EQUAL_STRING("lw.rainbow", rainbow.sourceId.c_str());
+    TEST_ASSERT_EQUAL_UINT32(4, rainbow.stops.size());
+    TEST_ASSERT_EQUAL_UINT8(0, rainbow.stops[0].position);
+    TEST_ASSERT_EQUAL_UINT8(255, rainbow.stops[3].position);
 
-    const ResolvedPalette* rainbow = paletteManager.findResolvedPalette("rainbow");
-    TEST_ASSERT_NOT_NULL(rainbow);
-    TEST_ASSERT_EQUAL(PaletteSourceKind::Generator, rainbow->sourceKind);
-    TEST_ASSERT_EQUAL_STRING("lw.rainbow", rainbow->sourceId.c_str());
-    TEST_ASSERT_EQUAL_UINT32(4, rainbow->stops.size());
-    TEST_ASSERT_EQUAL_UINT8(0, rainbow->stops[0].position);
-    TEST_ASSERT_EQUAL_UINT8(255, rainbow->stops[3].position);
+    const ResolvedPalette& smooth = paletteManager.resolveResolvedPalette("smooth");
+    TEST_ASSERT_EQUAL_STRING("lw.random-smooth", smooth.sourceId.c_str());
 
-    const ResolvedPalette* smooth = paletteManager.findResolvedPalette("smooth");
-    TEST_ASSERT_NOT_NULL(smooth);
-    TEST_ASSERT_EQUAL_STRING("lw.random-smooth", smooth->sourceId.c_str());
-
-    const ResolvedPalette* cycle = paletteManager.findResolvedPalette("cycle");
-    TEST_ASSERT_NOT_NULL(cycle);
-    TEST_ASSERT_EQUAL_STRING("lw.random-cycle", cycle->sourceId.c_str());
+    const ResolvedPalette& cycle = paletteManager.resolveResolvedPalette("cycle");
+    TEST_ASSERT_EQUAL_STRING("lw.random-cycle", cycle.sourceId.c_str());
 }
 
 void test_palette_manager_refreshes_generator_palettes_without_mutating_static_stops()
@@ -388,6 +413,28 @@ void test_palette_manager_rejects_invalid_or_unsupported_generator_updates()
     TEST_ASSERT_EQUAL_UINT32(beforeCount, paletteManager.palettes().size());
 }
 
+void test_palette_manager_resolves_documented_multichannel_stop_palettes()
+{
+    HostFsFixture fixture;
+    writeMultiChannelStopCatalog(fixture);
+
+    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    PaletteManager paletteManager(configurationManager);
+
+    TEST_ASSERT_TRUE(configurationManager.begin());
+    TEST_ASSERT_TRUE(paletteManager.begin());
+    TEST_ASSERT_EQUAL_UINT32(3, paletteManager.palettes().size());
+
+    const ResolvedPalette& rgb = paletteManager.resolveResolvedPalette("rgb");
+    TEST_ASSERT_EQUAL_UINT32(2, rgb.stops.size());
+
+    const ResolvedPalette& rgbw = paletteManager.resolveResolvedPalette("rgbw");
+    TEST_ASSERT_EQUAL_UINT32(2, rgbw.stops.size());
+
+    const ResolvedPalette& rgbcw = paletteManager.resolveResolvedPalette("rgbcw");
+    TEST_ASSERT_EQUAL_UINT32(2, rgbcw.stops.size());
+}
+
 int main(int, char**)
 {
     UNITY_BEGIN();
@@ -399,5 +446,6 @@ int main(int, char**)
     RUN_TEST(test_palette_manager_registers_documented_generator_ids_and_resolves_generator_palettes);
     RUN_TEST(test_palette_manager_refreshes_generator_palettes_without_mutating_static_stops);
     RUN_TEST(test_palette_manager_rejects_invalid_or_unsupported_generator_updates);
+    RUN_TEST(test_palette_manager_resolves_documented_multichannel_stop_palettes);
     return UNITY_END();
 }

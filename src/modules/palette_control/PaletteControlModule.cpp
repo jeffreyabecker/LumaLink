@@ -30,12 +30,26 @@ using namespace PaletteControl;
     return entry;
 }
 
+[[nodiscard]] const PaletteDefinitionConfig* findPaletteById(const PaletteManager& paletteManager,
+                                                             std::string_view paletteId)
+{
+    for (const PaletteDefinitionConfig& palette : paletteManager.palettes())
+    {
+        if (palette.id == paletteId)
+        {
+            return &palette;
+        }
+    }
+
+    return nullptr;
+}
+
 [[nodiscard]] PaletteCatalogReadModel buildCatalogReadModel(const PaletteManager& paletteManager)
 {
     PaletteCatalogReadModel model;
     model.stateVersion = static_cast<uint32_t>(paletteManager.resolvedPaletteVersion());
 
-    if (const PaletteDefinitionConfig* fallback = paletteManager.fallbackPalette())
+    if (const PaletteDefinitionConfig* fallback = findPaletteById(paletteManager, "fallback"))
     {
         model.fallbackPaletteId = fallback->id;
     }
@@ -96,7 +110,7 @@ class PaletteQueryHandler : public IQueryHandler<GetPaletteQuery, PaletteReadMod
                                                           "Palette query handler is not initialized");
         }
 
-        const PaletteDefinitionConfig* palette = paletteManager_->findPalette(query.paletteId);
+        const PaletteDefinitionConfig* palette = findPaletteById(*paletteManager_, query.paletteId);
         if (palette == nullptr)
         {
             return QueryResult<PaletteReadModel>::failure(context.correlationId, "PALETTE_NOT_FOUND",

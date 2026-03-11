@@ -3,6 +3,7 @@
 #include <memory>
 #include <span>
 #include <cstdint>
+#include <cstddef>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -23,17 +24,10 @@ class PaletteManager
 
     bool begin();
     [[nodiscard]] bool ready() const;
-    [[nodiscard]] const DefaultPaletteCatalogConfig& defaultCatalog() const;
-    [[nodiscard]] const PaletteCatalogConfig& activeCatalog() const;
     [[nodiscard]] std::span<const std::string> supportedGeneratorIds() const;
     [[nodiscard]] std::span<const PaletteDefinitionConfig> palettes() const;
-    [[nodiscard]] std::span<const ResolvedPalette> resolvedPalettes() const;
     [[nodiscard]] uint64_t paletteDefinitionVersion() const;
     [[nodiscard]] uint64_t resolvedPaletteVersion() const;
-    [[nodiscard]] const PaletteDefinitionConfig* findPalette(std::string_view paletteId) const;
-    [[nodiscard]] const ResolvedPalette* findResolvedPalette(std::string_view paletteId) const;
-    [[nodiscard]] const PaletteDefinitionConfig* fallbackPalette() const;
-    [[nodiscard]] const PaletteDefinitionConfig& resolvePaletteDefinition(std::string_view paletteId) const;
     [[nodiscard]] RuntimePaletteHandle resolvePalette(std::string_view paletteId) const;
     [[nodiscard]] const ResolvedPalette& resolveResolvedPalette(std::string_view paletteId) const;
     bool refreshGeneratedPalettes(uint8_t stepOverride = 0);

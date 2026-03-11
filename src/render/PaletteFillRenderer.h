@@ -56,7 +56,7 @@ class PaletteFillRenderer : public IRenderFrameRenderer
         }
 
         palette->update(1);
-        (void)sampleRuntimePalette(*palette, paletteIndexes_, *pixels);
+        (void)PicoLED::samplePalette(*palette, paletteIndexes_, *pixels);
     }
 
   private:
@@ -134,34 +134,6 @@ class PaletteFillRenderer : public IRenderFrameRenderer
         {
             paletteIndexes_[index] = static_cast<std::size_t>((index * 255u) / (length - 1u));
         }
-    }
-
-    [[nodiscard]] static RuntimePalette makeRuntimePalette(const RuntimePaletteInterface::StopsView stops)
-    {
-        RuntimePalette::StorageType runtimeStops;
-        runtimeStops.reserve(stops.size());
-
-        for (std::size_t index = 0; index < stops.size(); ++index)
-        {
-            runtimeStops.push_back(
-                lw::colors::palettes::PaletteStop<PaletteRuntimeColor>{stops[index].index, stops[index].color});
-        }
-
-        return RuntimePalette(std::move(runtimeStops));
-    }
-
-    [[nodiscard]] static lw::colors::palettes::PaletteSampleOptions<PaletteRuntimeColor> defaultSampleOptions()
-    {
-        return {};
-    }
-
-    [[nodiscard]] static std::size_t sampleRuntimePalette(const RuntimePaletteInterface& palette,
-                                                          const std::vector<std::size_t>& paletteIndexes,
-                                                          lw::PixelView<OutputSurfaceColor> outputColors)
-    {
-        const RuntimePalette runtimePalette = makeRuntimePalette(palette.stops());
-        return lw::colors::palettes::samplePalette(runtimePalette, paletteIndexes, outputColors,
-                                                   defaultSampleOptions());
     }
 
     SegmentBinding segment_{};

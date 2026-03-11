@@ -26,12 +26,8 @@ using PicoLED::RenderPipeline;
 using PicoLED::Render::PaletteFillRenderer;
 using PicoLED::Test::HostFsFixture;
 
-namespace lwcp = lw::colors::palettes;
-
 namespace
 {
-
-using RuntimePalette = lwcp::Palette<PicoLED::PaletteRuntimeColor>;
 
 class FakePixelBus : public lw::IPixelBus<OutputSurfaceColor>
 {
@@ -165,31 +161,6 @@ OutputDescriptor makeDescriptor(const char* key, const uint32_t length)
     return descriptor;
 }
 
-RuntimePalette makeRuntimePalette(const PicoLED::ResolvedPalette& palette)
-{
-    RuntimePalette::StorageType stops;
-    stops.reserve(palette.stops.size());
-
-    for (const PicoLED::GradientStop& stop : palette.stops)
-    {
-        stops.push_back(lwcp::PaletteStop<PicoLED::PaletteRuntimeColor>{stop.position, stop.color});
-    }
-
-    return RuntimePalette(std::move(stops));
-}
-
-lwcp::PaletteSampleOptions<PicoLED::PaletteRuntimeColor> defaultSampleOptions()
-{
-    return {};
-}
-
-std::size_t sampleResolvedPalette(const PicoLED::ResolvedPalette& palette, const std::vector<std::size_t>& indexes,
-                                  std::span<OutputSurfaceColor> output)
-{
-    const RuntimePalette runtimePalette = makeRuntimePalette(palette);
-    return lwcp::samplePalette(runtimePalette, indexes, output, defaultSampleOptions());
-}
-
 std::vector<std::size_t> makePaletteIndexes(const uint32_t length)
 {
     std::vector<std::size_t> indexes(length);
@@ -320,8 +291,9 @@ void test_render_pipeline_samples_selected_static_palette_through_palette_fill_r
 
     const std::vector<std::size_t> indexes = makePaletteIndexes(3);
     std::array<OutputSurfaceColor, 3> expected{};
-    TEST_ASSERT_EQUAL_UINT32(3,
-                             sampleResolvedPalette(paletteManager.resolveResolvedPalette("aurora"), indexes, expected));
+    PicoLED::RuntimePaletteHandle aurora = paletteManager.resolvePalette("aurora");
+    TEST_ASSERT_TRUE(static_cast<bool>(aurora));
+    TEST_ASSERT_EQUAL_UINT32(3, PicoLED::samplePalette(*aurora, indexes, expected));
     TEST_ASSERT_TRUE(busPtr->pixels()[0] == expected[0]);
     TEST_ASSERT_TRUE(busPtr->pixels()[1] == expected[1]);
     TEST_ASSERT_TRUE(busPtr->pixels()[2] == expected[2]);

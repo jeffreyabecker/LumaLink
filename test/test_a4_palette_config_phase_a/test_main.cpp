@@ -138,6 +138,17 @@ void test_palette_catalog_validation_reports_structural_issues()
     TEST_ASSERT_EQUAL_UINT32(1, countIssues(issues, PaletteConfigIssueCode::MissingGeneratorParams));
 }
 
+void test_palette_catalog_validation_accepts_documented_stop_color_widths()
+{
+    PaletteCatalogConfig catalog;
+    catalog.palettes.push_back(makeStopPalette("rgb", "RGB", 10.0, "0,112233|255,AABBCC"));
+    catalog.palettes.push_back(makeStopPalette("rgbw", "RGBW", 20.0, "0,11223344|255,AABBCCDD"));
+    catalog.palettes.push_back(makeStopPalette("rgbcw", "RGBCW", 30.0, "0,1122334455|255,AABBCCDDEE"));
+
+    const std::vector<PaletteConfigIssue> issues = catalog.validate();
+    TEST_ASSERT_TRUE(issues.empty());
+}
+
 void test_configuration_manager_roundtrips_palette_catalog()
 {
     HostFsFixture fixture;
@@ -165,6 +176,7 @@ int main(int, char**)
     RUN_TEST(test_palette_catalog_roundtrip_supports_stop_and_generator_sources);
     RUN_TEST(test_palette_catalog_without_palette_array_returns_empty_catalog);
     RUN_TEST(test_palette_catalog_validation_reports_structural_issues);
+    RUN_TEST(test_palette_catalog_validation_accepts_documented_stop_color_widths);
     RUN_TEST(test_configuration_manager_roundtrips_palette_catalog);
     return UNITY_END();
 }
