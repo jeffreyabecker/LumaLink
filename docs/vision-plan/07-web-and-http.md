@@ -4,6 +4,12 @@
 
 PicoLED replaces WLED's ESPAsyncWebServer with [HttpServerAdvanced](https://github.com/jeffreyabecker/adv-http) (`adv-http`), a pipeline-based HTTP server designed for the Pico Arduino platform. The web UI is rebuilt from scratch using modern frontend tooling (Vite + vanilla JavaScript), producing optimized bundles served from LittleFS.
 
+Architecture rule:
+
+- The HTTP/REST control surface is hosted by the `http` module.
+- The browser UI is a peer client of the same command/query contracts and should be extended through module metadata and `ui.extensions.*` contributions.
+- Serial, DDP, HTTP, and web-facing control surfaces all participate through the module system rather than through a special out-of-band control path.
+
 ---
 
 ## HTTP Server Architecture
@@ -113,6 +119,8 @@ Core 1 (Render Task):
 
 The core API covers the rendering pipeline and discovery. Everything else — device info, network config, MQTT, buttons, OTA — is served by the owning module at its own `/api/<module>/...` prefix.
 
+Even these core routes are hosted by the `http` module. They remain "core" in data ownership, but their transport surface is still module-hosted and should follow the same discovery, lifecycle, and enable/disable rules as other module APIs.
+
 | Method | Path | Description |
 |--------|------|-------------|
 | `GET` | `/api/state` | Current LED state (brightness, segments, effects) |
@@ -127,6 +135,12 @@ The core API covers the rendering pipeline and discovery. Everything else — de
 ### Module Endpoint Convention
 
 Every module that exposes an HTTP API registers its routes under `/api/<module>/...` in `configureRoutes()`. The `/api/modules` endpoint returns the list of active modules and their endpoint prefixes so the web UI can discover them at runtime.
+
+Control-interface implication:
+
+- `http` hosts the REST adapter and serves the web UI shell.
+- `serial.control` and `ddp.control` are peer module-hosted control surfaces, not second-class side channels.
+- `ui.extensions.*` modules should extend the web control experience through discovery metadata rather than by patching a monolithic page.
 
 ```json
 // GET /api/modules
@@ -426,7 +440,7 @@ Modules declare UI panels via a manifest system. The web UI discovers and render
 }
 ```
 
-The web UI auto-generates settings panels by fetching each module's config endpoint and rendering form fields from the response. At runtime, the UI can also call `GET /api/modules` to discover modules dynamically. This replaces WLED's `settings_um.htm` approach with a data-driven UI.
+The web UI auto-generates settings panels by fetching each module's config endpoint and rendering form fields from the response. At runtime, the UI can also call `GET /api/modules` to discover modules dynamically. This replaces WLED's `settings_um.htm` approach with a data-driven UI and keeps the web control experience aligned with the same module system that hosts serial, DDP, and HTTP control surfaces.
 
 ### Effect Parameter UI
 

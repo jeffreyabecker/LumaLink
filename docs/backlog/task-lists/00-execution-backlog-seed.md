@@ -72,15 +72,20 @@ Implementation note for `P2-02`:
 
 ## Phase 3 - Serial-First Control Adapter (A5)
 
+Implementation note:
+
+- Treat the serial control interface as the `serial.control` module hosting a thin serial adapter over the shared CQRS control core.
+- Treat JSON as the canonical command/query payload model for `serial.control`, matching HTTP/REST and the planned `ddp.control` control-plane semantics, with transport-specific framing only.
+
 | ID | Status | Task | Source | Depends On | Definition of Done |
 |---|---|---|---|---|---|
 | P3-01 | todo | Implement adapter result envelope contract | A5, A2 | P1-04, P1-05 | All adapters return shared envelope shape |
-| P3-02 | todo | Implement Serial adapter dispatch via CQRS | A5 | P3-01 | Serial commands/queries map to CQRS services only |
-| P3-03 | todo | Implement serial adapter command set baseline (state/apply/query) | A5, A2 | P3-02 | Core control flows available over serial without web/network stack |
-| P3-04 | todo | Implement serial adapter diagnostics/error envelope parity | A5, A8 | P3-02 | Serial failures emit stable codes and diagnostics events |
-| P3-05 | todo | Implement adapter discovery/catalog projection endpoint (serial-first) | A5, A7 | P3-02 | Discovery returns serial adapter capability and version metadata |
-| P3-06 | todo | Add serial adapter contract tests (request parsing, validation, responses) | A5, A9 | P3-02, P3-04 | Native tests cover happy/error paths for serial ingress |
-| P3-07 | todo | Add serial-only parity assertions vs CQRS baseline handlers | A5, A9 | P0-09, P3-03 | Serial outcomes match direct CQRS execution for covered operations |
+| P3-02 | todo | Implement `serial.control` module dispatch via CQRS | A5, A7 | P3-01 | Serial commands/queries map to CQRS services only through the module-hosted adapter |
+| P3-03 | todo | Implement `serial.control` command set baseline (state/apply/query) | A5, A2 | P3-02 | Core control flows available over serial without web/network stack |
+| P3-04 | todo | Implement `serial.control` diagnostics/error envelope parity | A5, A8 | P3-02 | Serial failures emit stable codes and diagnostics events |
+| P3-05 | todo | Implement adapter discovery/catalog projection endpoint (serial-first) | A5, A7 | P3-02 | Discovery returns `serial.control` capability and version metadata |
+| P3-06 | todo | Add `serial.control` contract tests (request parsing, validation, responses) | A5, A9 | P3-02, P3-04 | Native tests cover happy/error paths for serial ingress |
+| P3-07 | todo | Add serial-only parity assertions vs CQRS baseline handlers | A5, A9 | P0-09, P3-03 | `serial.control` outcomes match direct CQRS execution for covered operations |
 
 ## Deferred Track - Web + Network Control Adapters and UI Runtime (A5 + A6)
 
@@ -91,11 +96,11 @@ Deferred policy:
 
 | ID | Status | Task | Source | Depends On | Definition of Done |
 |---|---|---|---|---|---|
-| P4-01 | blocked | Implement REST adapter dispatch via CQRS | A5 | P5-03, P3-01 | REST commands/queries map to CQRS services only |
-| P4-02 | blocked | Implement DDP control adapter dispatch via CQRS | A5 | P5-03, P3-01 | DDP control operations map to CQRS services only |
-| P4-03 | blocked | Extend adapter discovery/catalog projection for REST/DDP/network adapters | A5, A7 | P5-03, P4-01, P4-02 | Discovery includes serial/rest/ddp capabilities consistently |
-| P4-04 | blocked | Implement UI bootstrap contract for metadata-driven startup | A6 | P5-03, P4-01, P1-07 | Web app can bootstrap from runtime metadata |
-| P4-05 | blocked | Implement UI extension descriptor endpoint and mount rules | A6, A7 | P5-03, P4-04 | Module-provided settings/effect/editor extensions render correctly |
+| P4-01 | blocked | Implement `http` module REST control dispatch via CQRS | A5, A7 | P5-03, P3-01 | REST commands/queries map to CQRS services only through the `http` module |
+| P4-02 | blocked | Implement `ddp.control` module dispatch via CQRS | A5, A7 | P5-03, P3-01 | DDP control operations map to CQRS services only through the module-hosted adapter |
+| P4-03 | blocked | Extend adapter discovery/catalog projection for `http` and `ddp.control` | A5, A7 | P5-03, P4-01, P4-02 | Discovery includes `serial.control`, `http`, and `ddp.control` capabilities consistently |
+| P4-04 | blocked | Implement web runtime bootstrap contract for metadata-driven startup through the `http` module | A6, A7 | P5-03, P4-01, P1-07 | Web app can bootstrap from runtime metadata served by the module-hosted HTTP surface |
+| P4-05 | blocked | Implement `ui.extensions.*` descriptor endpoint and mount rules | A6, A7 | P5-03, P4-04 | Module-provided settings/effect/editor extensions render correctly |
 | P4-06 | blocked | Implement conflict/override UX diagnostics projection | A6, A8 | P5-03, P4-04 | UI can display active overrides and reasons |
 | P4-07 | blocked | Add adapter parity tests across REST/Serial/DDP | A5, A9 | P5-03, P0-09, P3-02, P4-01, P4-02 | Shared operations produce equivalent status/state outcomes |
 | P4-08 | blocked | Add web runtime contract tests for bootstrap payloads | A6, A9 | P5-03, P4-04 | Payload schema changes fail contract tests |
@@ -107,8 +112,8 @@ Deferred policy:
 | P5-01 | todo | Implement module capability DTO and `/api/modules` projection | A7 | P1-01 | Module catalog includes rank/status/contracts/endpoints |
 | P5-02 | todo | Implement rank-aware startup ordering policy | A7, A1 | P5-01 | Startup honors rank with documented failure behavior |
 | P5-03 | todo | Implement baseline module wave: serial.control, effects.*, ota | A7 | P5-02, P3-03 | Modules register and report healthy status |
-| P5-04 | todo | Implement next module wave: wifi, preset, mdns, ntp, http | A7 | P5-03 | Modules initialize in expected order and expose contracts |
-| P5-05 | todo | Implement subsequent control module wave: ddp.control | A7, A5 | P5-04 | DDP module registration and adapter behavior are integrated and discoverable |
+| P5-04 | todo | Implement next module wave: wifi, preset, mdns, ntp, http, ui.extensions.* | A7 | P5-03 | Modules initialize in expected order and expose contracts |
+| P5-05 | todo | Implement subsequent control module wave: ddp.control | A7, A5 | P5-04 | `ddp.control` registration and adapter behavior are integrated and discoverable |
 | P5-06 | todo | Implement protocol module split: dmx, e131, artnet | A7 | P5-04 | Each protocol has independent capability and config/status route |
 | P5-07 | todo | Implement diagnostics service ring buffer + drop accounting | A8 | P1-09 | Diagnostics snapshot includes dropped event counters |
 | P5-08 | todo | Implement logger core + redaction + rate limiting | A8 | P5-07 | Logs obey schema, redaction rules, and suppression metrics |
@@ -124,5 +129,5 @@ Deferred policy:
 - Native test coverage should be expanded in every phase; avoid deferring tests to end of project.
 - Keep module and adapter features behind documented capability contracts to preserve parity testing.
 - Command transport execution-path parity assertions are intentionally deferred until control adapters/modules are implemented (Phase 3).
-- Adapter rollout policy: implement `serial` control adapter first; defer network/web adapters (REST/DDP/UI-dependent paths) to later phases.
+- Adapter rollout policy: implement `serial.control` first; defer `http`, `ddp.control`, and `ui.extensions.*` web-facing control work to later phases.
 - Deferred track policy: keep all `P4-*` items `blocked` until module bootstrap gate `P5-03` is complete.

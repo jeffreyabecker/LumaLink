@@ -12,6 +12,155 @@ Registry-based effect system — each mode is registered via `addEffect(id, &han
 - [`wled00/FX.h`](wled00/FX.h) — class definitions, `color_from_palette()` inline
 - [`wled00/palettes.h`](wled00/palettes.h) — static gradient palette table
 
+## WLED-to-PicoLED Mapping Notes
+
+These notes are intended to guide PicoLED implementation planning, not to preserve WLED's flat mode catalog one-to-one.
+
+### Important Naming Correction
+
+- `mode_rainbow()` is registered as **`Colorloop`**, not `Rainbow`.
+- `mode_rainbow_cycle()` is the effect registered as **`Rainbow`**.
+
+For PicoLED, these should remain separate registrations:
+
+- `colorloop`: whole-segment hue rotation
+- `rainbow`: spatial rainbow moving across the segment
+
+### Shared-Core Families Observed in WLED
+
+Many WLED modes are thin wrappers over a smaller set of core implementations.
+
+- **Blink/strobe family**: `Blink`, `Blink Rainbow`, `Strobe`, `Strobe Rainbow` all dispatch to the same `blink(...)` helper with different color sources and strobe timing flags.
+- **Wipe/sweep family**: `Wipe`, `Sweep`, `Wipe Random`, `Sweep Random` all dispatch to `color_wipe(rev, useRandomColors)`.
+- **Scan family**: `Scan` and `Scan Dual` share the same `scan(bool dual)` implementation.
+- **Theater/running family**: `Theater` and `Theater Rainbow` share the `running(...)` helper; `Running`, `Running Dual`, and `Saw` share `running_base(saw, dual)`.
+- **Scanner family**: `Scanner` and `Scanner Dual` share `larson_scanner(bool dual)`.
+- **Sinelon family**: `Sinelon`, `Sinelon Dual`, and `Sinelon Rainbow` share `sinelon_base(dual, rainbow)`.
+- **Meteor family**: `Meteor` and `Meteor Smooth` share `mode_meteor_core(bool smooth)`.
+- **Fireworks family**: `Fireworks` and `Fireworks audio` share `mode_fireworks_core(bool useaudio)`; `Rain` mutates the buffer motion path and then reuses `mode_fireworks()`.
+- **Popcorn family**: `Popcorn` and `Popcorn audio` share `mode_popcorn_core(bool useaudio)`.
+- **Starburst family**: `Fireworks Starburst` and `Fw Starburst audio` share `mode_starburst_core(bool useaudio)`.
+- **Twinklefox family**: `Twinklefox` and `Twinklecat` share `twinklefox_base(...)`.
+- **Noise family**: `Noise 1` through `Noise 4` are all palette-sampled Perlin/noise variants that mainly differ in coordinate motion and brightness/index mapping.
+- **Sparkle/background family**: `Sparkle`, `Sparkle Dark`, and `Sparkle+` all use the same palette-backed background idea plus a random highlight layer.
+
+### Palette-Default and Preset Observations
+
+Several WLED modes are differentiated as much by baked metadata defaults as by their core algorithm. In WLED this usually appears as `pal=...` in the metadata string.
+
+- `Palette` is very close to PicoLED's current palette-fill default effect concept: sample the active palette across the segment and optionally animate the offset.
+- `Glitter` is explicitly layered over a palette-filled background in the implementation; it is better modeled in PicoLED as an overlay or a preset over palette fill rather than as a completely separate base algorithm.
+- `Solid Glitter` is the same overlay idea over a solid background.
+- `Fire Flicker`, `Candle`, and `Candle Multi` look more like presets over a warm flicker family than three fundamentally different engines.
+- `Fireworks`, `Rain`, `Fireworks Starburst`, and `Fireworks 1D` are related enough that PicoLED should likely expose one or two simulation cores plus named presets rather than a fully separate implementation for each WLED label.
+- `Static Pattern` and `Solid Pattern Tri` fit a generic pattern-fill family better than they fit standalone effect identities.
+- `Pacifica`, `Aurora`, `Colorwaves`, and `Fire 2012` still appear to be real effect identities; the default palette matters, but the algorithm is not reducible to palette choice alone.
+
+### PicoLED Next-Pass Classification
+
+Scope note: this next-pass classification is intentionally limited to the **1D non-audio** WLED catalog. Audio-reactive, 2D, GIF/image, and particle-system-heavy effects should remain deferred.
+
+#### Unique Algorithms PicoLED Should Implement Directly
+
+These should be treated as real effect identities or core engines in PicoLED rather than mere WLED compatibility wrappers.
+
+- `Solid`
+- `Breathe`
+- `Fade`
+- `Random Colors`
+- `Dynamic`
+- `Colorloop` (`mode_rainbow`)
+- `Rainbow` (`mode_rainbow_cycle`)
+- `Twinkle`
+- `Dissolve`
+- `Traffic Light`
+- `Aurora`
+- `Fairy`
+- `Fairytwinkle`
+- `ICU`
+- `Pride 2015`
+- `Juggle`
+- `Fire 2012`
+- `Colorwaves`
+- `Bpm`
+- `Lake`
+- `Railway`
+- `Halloween Eyes`
+- `Bouncing Balls`
+- `Plasma`
+- `Percent`
+- `Heartbeat`
+- `Pacifica`
+- `Sunrise`
+- `Phased`
+- `Phased Noise`
+- `Flow`
+- `Dancing Shadows`
+- `Washing Machine`
+- `Blends`
+- `TV Simulator`
+
+#### Variants That Should Be Registrations Over Shared Cores
+
+These should generally be exposed as separate registrations or presets over a smaller number of PicoLED implementations.
+
+- **Blink/strobe core**:
+  `Blink`, `Blink Rainbow`, `Strobe`, `Strobe Rainbow`, `Strobe Mega`
+- **Wipe/sweep core**:
+  `Wipe`, `Sweep`, `Wipe Random`, `Sweep Random`
+- **Scan core**:
+  `Scan`, `Scan Dual`
+- **Theater/running core**:
+  `Theater`, `Theater Rainbow`, `Running`, `Running Dual`, `Saw`
+- **Chase core family**:
+  `Chase`, `Chase Random`, `Chase Rainbow`, `Chase 2`, `Chase 3`, `Rainbow Runner`
+- **Scanner core family**:
+  `Scanner`, `Scanner Dual`
+- **Sinelon core family**:
+  `Sinelon`, `Sinelon Dual`, `Sinelon Rainbow`
+- **Meteor core family**:
+  `Meteor`, `Meteor Smooth`
+- **Twinklefox core family**:
+  `Twinklefox`, `Twinklecat`
+- **Noise core family**:
+  `Noise 1`, `Noise 2`, `Noise 3`, `Noise 4`, `Noise Pal`
+- **Pattern-fill core family**:
+  `Solid Pattern`, `Solid Pattern Tri`
+- **Spot core family**:
+  `Spots`, `Spots Fade`
+- **Spark/fireworks simulation families**:
+  `Fireworks`, `Rain`, `Fireworks Starburst`, `Fireworks 1D`
+
+#### Names That Should Become Presets or Overlays Instead of Standalone Effects
+
+These are good candidates for a PicoLED preset/overlay model rather than direct one-class-per-name cloning.
+
+- `Palette`:
+  map to the PicoLED palette-fill default effect with optional motion offset
+- `Glitter`:
+  palette-fill background plus glitter overlay
+- `Solid Glitter`:
+  solid-fill background plus glitter overlay
+- `Sparkle`, `Sparkle Dark`, `Sparkle+`:
+  sparkle overlays or sparkle presets over either solid-fill or palette-fill backgrounds
+- `Fire Flicker`, `Candle`, `Candle Multi`:
+  warm-flicker presets over one shared flicker engine
+- `Static Pattern`, `Solid Pattern Tri`:
+  pattern-fill presets over a generic pattern effect
+- `Rain`:
+  best modeled as a preset/variant over the fireworks or falling-spark simulation family, not as a separate top-level engine
+
+### PicoLED Design Implication
+
+The WLED catalog is broader than the number of distinct rendering engines it actually contains. PicoLED should therefore favor this decomposition:
+
+1. **Core algorithms**: a small number of real effect engines
+2. **Registrations**: human-facing entries with ids, labels, typed params, and palette-usage metadata
+3. **Presets**: named combinations of effect id, parameter defaults, and recommended palette
+4. **Overlays**: additive sparkle/glitter-style layers that can sit on top of a base effect
+
+This is a better fit for PicoLED than cloning WLED's flat list mechanically, and it aligns with the project goal of replacing WLED's fixed metadata-string model with richer typed effect descriptors.
+
 ---
 
 ## 1D Effects (Non-Audio)

@@ -130,8 +130,17 @@ Module-related conflict rules:
 Serialization expectations:
 
 - REST: full JSON catalog with schema references and provider metadata.
-- Serial: compact projection with contract ids, kinds, enabled flags, and optional schema hash/version.
-- DDP: minimal command/query map plus generation id for cache invalidation.
+- Serial: JSON payloads and envelopes using a serial-appropriate framing layer, with compact projections allowed inside the JSON document when needed.
+- DDP: JSON payloads and envelopes for the control plane, with minimal command/query maps plus generation ids for cache invalidation where appropriate.
+
+Implementation note:
+
+- Treat JSON as the canonical control serialization format across all control adapters.
+- HTTP/REST uses JSON directly as the wire contract.
+- `serial.control` should not invent a second ad hoc command language; it should carry the same command/query and envelope semantics in JSON, differing only in framing.
+- `ddp.control` should use JSON for control-plane messages and envelopes; this does not apply to DDP's binary pixel-stream transport when used for raw frame data.
+- If payload size becomes a concern on Serial or DDP control-plane paths, reduce verbosity via field selection, paging, or schema/version references instead of replacing JSON with a different semantic format.
+- Discovery, command, query, and error-envelope shapes should stay semantically aligned across REST, Serial, and DDP so parity testing can compare decoded JSON meaning rather than transport-specific bespoke grammars.
 
 ## Module Integration Contract
 

@@ -14,6 +14,12 @@ can each fully control the system with comparable sophistication and correctness
 
 The architecture goal is capability parity at the command/query layer, with transport-specific differences only in framing, auth, and delivery semantics.
 
+Control-hosting rule:
+
+- Serial control, DDP control, and HTTP/REST control should all be hosted by modules.
+- The web control surface should be delivered through the `http` module plus `ui.extensions.*` runtime contributions rather than a special kernel-owned UI path.
+- Adapters remain thin, but their lifecycle, discovery metadata, and enable/disable behavior should follow the module system.
+
 ---
 
 ## Problem Statement
@@ -45,6 +51,9 @@ PicoLED should avoid this by defining one core control model and exposing it thr
 
 5. **UI is a client, not the authority**
    - Web UI consumes query APIs and emits commands like any other control client.
+
+6. **Transport hosts are modules**
+   - `serial.control`, `ddp.control`, and `http` own their ingress adapters as module-hosted control surfaces.
 
 ---
 
@@ -104,31 +113,34 @@ Query services should provide:
 
 ```
 Clients
-  ├─ Web UI (HTTP)
-  ├─ CLI/Tools (Serial)
-  └─ Controllers (DDP)
-           │
-           ▼
-Ingress Adapters (transport parsing + auth + framing)
-  ├─ HttpControlAdapter
-  ├─ SerialControlAdapter
-  └─ DdpControlAdapter
-           │
-           ▼
+   ├─ Web UI
+   ├─ CLI/Tools
+   └─ Controllers
+                │
+                ▼
+Module-Hosted Control Surfaces
+   ├─ http
+   │   └─ HttpControlAdapter
+   ├─ serial.control
+   │   └─ SerialControlAdapter
+   └─ ddp.control
+         └─ DdpControlAdapter
+                │
+                ▼
 Control Application Layer (transport-agnostic)
-  ├─ CommandBus / CommandHandlers
-  ├─ QueryServices / ReadModels
-  └─ Validation + Policy + Concurrency rules
-           │
-           ▼
+   ├─ CommandBus / CommandHandlers
+   ├─ QueryServices / ReadModels
+   └─ Validation + Policy + Concurrency rules
+                │
+                ▼
 Domain + Services
-  ├─ ConfigurationManager
-  ├─ OutputManager / Rendering services
-  ├─ ModuleManager
-  └─ Persistence + event queue
+   ├─ ConfigurationManager
+   ├─ OutputManager / Rendering services
+   ├─ EffectManager / ModuleManager
+   └─ Persistence + event queue
 ```
 
-Adapters should remain thin and never duplicate domain rules.
+Adapters should remain thin and never duplicate domain rules, but they should still be owned and surfaced by modules for lifecycle, discovery, and capability reporting.
 
 ---
 
@@ -161,10 +173,20 @@ This should integrate with task/queue architecture from [11-freertos-tasks.md](1
 
 ## API and Protocol Implications
 
-- REST routes should be an adapter over command/query services.
-- Serial protocol should expose the same command/query intents with compact framing.
-- DDP integration should map stream and control intents into the same internal command model where applicable.
+- REST routes in the `http` module should be an adapter over command/query services.
+- Serial protocol in the `serial.control` module should expose the same command/query intents with compact framing.
+- DDP integration in the `ddp.control` module should map stream and control intents into the same internal command model where applicable.
 - Module-provided controls should register command/query contracts once and be available through all interfaces.
+- The web control experience should be hosted by the `http` module and extended through `ui.extensions.*` descriptors rather than a separate non-module UI control path.
+
+Implementation note:
+
+- All control interfaces should use JSON as the canonical command/query payload model.
+- HTTP/REST already treats JSON as part of the external contract.
+- DDP control-plane messages should also use JSON for command/query payloads and envelopes; this note does not change the separate binary pixel-streaming side of DDP when that is in use.
+- The serial control interface should use JSON as well, with transport-specific framing such as line-delimited JSON, length-prefixed JSON, or another bounded framing format chosen for reliability.
+- Transport differences should be limited to framing, auth, delivery, and payload-size constraints, not to semantic payload shape.
+- Command ids, query ids, parameter objects, error envelopes, and discovery payloads should retain the same JSON meaning across HTTP, serial, and DDP control surfaces.
 
 ---
 
@@ -182,10 +204,11 @@ Because Web UI is a peer client, it should:
 ## Phased Adoption
 
 1. Define common command/query contracts for core rendering/config operations.
-2. Refactor HTTP handlers to call those services only.
-3. Add serial adapter with parity for core commands/queries.
-4. Add DDP control-plane integration for peer-level operation.
-5. Add cross-interface conformance tests for parity and conflict semantics.
+2. Refactor the `http` module's REST handlers to call those services only.
+3. Add `serial.control` module parity for core commands/queries.
+4. Add `ddp.control` module integration for peer-level operation.
+5. Add web runtime discovery and `ui.extensions.*` integration on top of the `http` module.
+6. Add cross-interface conformance tests for parity and conflict semantics.
 
 ---
 
