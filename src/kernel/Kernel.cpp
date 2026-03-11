@@ -1,6 +1,8 @@
 #include "kernel/Kernel.h"
 
 #include "control/ControlCatalogProvider.h"
+#include "control/PaletteControlService.h"
+#include "control/SystemControlContracts.h"
 #include "module/Module.h"
 #include "module/ModuleCatalogContracts.h"
 #include "module/ModuleRegistry.h"
@@ -28,6 +30,7 @@ constexpr std::string_view ModuleSetupFailed = "MODULE_SETUP_FAILED";
 constexpr std::string_view ModuleCommandRegistrationFailed = "MODULE_COMMAND_REGISTRATION_FAILED";
 constexpr std::string_view ModuleQueryRegistrationFailed = "MODULE_QUERY_REGISTRATION_FAILED";
 constexpr std::string_view ModuleBeginFailed = "MODULE_BEGIN_FAILED";
+constexpr std::string_view KernelCommandRegistrationFailed = "KERNEL_COMMAND_REGISTRATION_FAILED";
 constexpr std::string_view KernelQueryRegistrationFailed = "KERNEL_QUERY_REGISTRATION_FAILED";
 
 [[nodiscard]] const char* controlSourceName(ControlSource source)
@@ -83,7 +86,7 @@ bool Kernel::configure()
         return false;
     }
 
-    if (!registerBaselineQueries())
+    if (!registerBaselineContracts())
     {
         return false;
     }
@@ -335,16 +338,47 @@ const ModuleManager& Kernel::modules() const
     return moduleManager_;
 }
 
-bool Kernel::registerBaselineQueries()
+bool Kernel::registerBaselineContracts()
 {
-    if (baselineQueriesRegistered_)
+    if (baselineContractsRegistered_)
     {
         return true;
     }
 
-    if (!controlCatalogProvider_.registerQueryContract<GetControlCatalogQuery, ControlCatalogReadModel>(
+    applySystemStateCommandHandler_.bind(systemControlService_);
+    if (!commandBus_.registerHandler<ApplySystemStateCommand>(KernelSubsystem, applySystemStateCommandHandler_))
+    {
+        addIssue(KernelSubsystem, KernelCommandRegistrationFailed, "Baseline command registration failed", true);
+        (void)transitionTo(KernelPhase::Faulted);
+        return false;
+    }
+
+    (void)commandBus_.registerValidator<ApplySystemStateCommand>(KernelSubsystem, applySystemStateCommandHandler_);
+
+    getSystemStateQueryHandler_.bind(systemControlService_);
+    if (!queryBus_.registerHandler<GetSystemStateQuery, SystemStateReadModel>(KernelSubsystem,
+                                                                              getSystemStateQueryHandler_))
+    {
+        addIssue(KernelSubsystem, KernelQueryRegistrationFailed, "Baseline query registration failed", true);
+        (void)transitionTo(KernelPhase::Faulted);
+        return false;
+    }
+
+    paletteControlService_.bind(paletteManager_);
+    if (!paletteControlService_.registerHandlers(commandBus_, queryBus_, PaletteSubsystem))
+    {
+        addIssue(KernelSubsystem, KernelQueryRegistrationFailed, "Baseline palette contract registration failed", true);
+        (void)transitionTo(KernelPhase::Faulted);
+        return false;
+    }
+
+    if (!controlCatalogProvider_.registerCommandContract<ApplySystemStateCommand>(KernelSubsystem) ||
+        !paletteControlService_.registerCatalog(controlCatalogProvider_, PaletteSubsystem) ||
+        !controlCatalogProvider_.registerQueryContract<GetControlCatalogQuery, ControlCatalogReadModel>(
             KernelSubsystem) ||
-        !controlCatalogProvider_.registerQueryContract<GetModuleCatalogQuery, ModuleCatalogReadModel>(KernelSubsystem))
+        !controlCatalogProvider_.registerQueryContract<GetModuleCatalogQuery, ModuleCatalogReadModel>(
+            KernelSubsystem) ||
+        !controlCatalogProvider_.registerQueryContract<GetSystemStateQuery, SystemStateReadModel>(KernelSubsystem))
     {
         addIssue(KernelSubsystem, KernelQueryRegistrationFailed, "Baseline control catalog registration failed", true);
         (void)transitionTo(KernelPhase::Faulted);
@@ -369,7 +403,7 @@ bool Kernel::registerBaselineQueries()
         return false;
     }
 
-    baselineQueriesRegistered_ = true;
+    baselineContractsRegistered_ = true;
     return true;
 }
 

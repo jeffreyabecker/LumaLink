@@ -1,6 +1,6 @@
 #pragma once
 
-#include "modules/palette_control/PaletteControlModule.h"
+#include "modules/serial_control/SerialControlModule.h"
 
 namespace PicoLED
 {
@@ -10,8 +10,8 @@ class Kernel;
 
 inline void registerModules(ModuleManager& moduleManager, Kernel&)
 {
-    static PaletteControlModule paletteControlModule;
-    (void)moduleManager.registerModule(paletteControlModule);
+    static SerialControlModule serialControlModule;
+    (void)moduleManager.registerModule(serialControlModule);
 }
 
 } // namespace PicoLED

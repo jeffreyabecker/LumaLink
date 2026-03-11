@@ -4,23 +4,26 @@
 
 #include <vector>
 
+#include "control/ControlCatalogProvider.h"
+#include "control/ControlSupport.h"
+#include "control/SystemControlContracts.h"
 #include "kernel/ConfigurationManager.h"
 #include "kernel/HardwareManager.h"
 #include "kernel/Kernel.h"
 #include "kernel/PaletteManager.h"
-#include "control/ControlCatalogProvider.h"
-#include "control/ControlSupport.h"
 #include "module/ModuleCatalogContracts.h"
 #include "module/Module.h"
 #include "module/ModuleManager.h"
 #include "observability/Logger.h"
 #include "HostFsFixture.h"
 
+using PicoLED::ApplySystemStateCommand;
 using PicoLED::ConfigurationManager;
 using PicoLED::ControlCatalogReadModel;
 using PicoLED::ControlSource;
 using PicoLED::GetControlCatalogQuery;
 using PicoLED::GetModuleCatalogQuery;
+using PicoLED::GetSystemStateQuery;
 using PicoLED::HardwareManager;
 using PicoLED::Kernel;
 using PicoLED::KernelPhase;
@@ -31,6 +34,7 @@ using PicoLED::ModuleManager;
 using PicoLED::PaletteManager;
 using PicoLED::QueryContext;
 using PicoLED::StartupIssue;
+using PicoLED::SystemStateReadModel;
 using PicoLED::Test::HostFsFixture;
 
 namespace
@@ -259,9 +263,62 @@ void test_kernel_registers_control_catalog_query_as_baseline_contract_during_con
     TEST_ASSERT_EQUAL_UINT32(1, result.response->schemaVersion);
     TEST_ASSERT_EQUAL_UINT32(kernel.controlCatalog().catalogGeneration(), result.response->stateVersion);
     TEST_ASSERT_EQUAL_UINT32(kernel.controlCatalog().catalogGeneration(), result.response->catalogGeneration);
-    TEST_ASSERT_EQUAL_UINT32(2, result.response->contracts.size());
-    TEST_ASSERT_EQUAL_STRING("query.control.catalog", result.response->contracts[0].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("query.module.catalog", result.response->contracts[1].id.c_str());
+    TEST_ASSERT_EQUAL_UINT32(9, result.response->contracts.size());
+    TEST_ASSERT_EQUAL_STRING("command.palette.remove", result.response->contracts[0].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("command.palette.reorder", result.response->contracts[1].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("command.palette.upsert", result.response->contracts[2].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("command.system.state.apply", result.response->contracts[3].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("query.control.catalog", result.response->contracts[4].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("query.module.catalog", result.response->contracts[5].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("query.palette.catalog", result.response->contracts[6].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("query.palette.get", result.response->contracts[7].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("query.system.state", result.response->contracts[8].id.c_str());
+}
+
+void test_kernel_registers_and_executes_baseline_system_state_contracts_during_configure()
+{
+    HostFsFixture fixture;
+    writeDefaultPalettes(fixture);
+    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    HardwareManager hardwareManager(configurationManager);
+    PaletteManager paletteManager(configurationManager);
+    ModuleManager moduleManager(configurationManager);
+    Logger logger(testNow, 8);
+    Kernel kernel(configurationManager, hardwareManager, paletteManager, moduleManager, logger);
+
+    TEST_ASSERT_TRUE(kernel.configure());
+    TEST_ASSERT_TRUE(kernel.commands().hasHandler<ApplySystemStateCommand>());
+    TEST_ASSERT_TRUE((kernel.queries().hasHandler<GetSystemStateQuery, SystemStateReadModel>()));
+
+    const auto initialState = kernel.queries().execute<GetSystemStateQuery, SystemStateReadModel>(
+        GetSystemStateQuery{}, serialQueryContext(1002));
+
+    TEST_ASSERT_TRUE(initialState.ok);
+    TEST_ASSERT_TRUE(initialState.response.has_value());
+    TEST_ASSERT_TRUE(initialState.response->powerEnabled);
+    TEST_ASSERT_EQUAL_UINT8(255, initialState.response->brightness);
+    TEST_ASSERT_EQUAL_UINT32(100, initialState.response->generatedAtMs);
+    TEST_ASSERT_EQUAL_UINT32(0, initialState.response->stateVersion);
+
+    ApplySystemStateCommand command;
+    command.powerEnabled = false;
+    command.brightness = 32;
+
+    const auto commandResult = kernel.commands().execute(command, serialQueryContext(1003));
+
+    TEST_ASSERT_TRUE(commandResult.ok);
+    TEST_ASSERT_TRUE(commandResult.newStateVersion.has_value());
+    TEST_ASSERT_EQUAL_UINT32(1, *commandResult.newStateVersion);
+
+    const auto updatedState = kernel.queries().execute<GetSystemStateQuery, SystemStateReadModel>(
+        GetSystemStateQuery{}, serialQueryContext(1004));
+
+    TEST_ASSERT_TRUE(updatedState.ok);
+    TEST_ASSERT_TRUE(updatedState.response.has_value());
+    TEST_ASSERT_FALSE(updatedState.response->powerEnabled);
+    TEST_ASSERT_EQUAL_UINT8(32, updatedState.response->brightness);
+    TEST_ASSERT_EQUAL_UINT32(1, updatedState.response->stateVersion);
+    TEST_ASSERT_EQUAL_UINT32(1, updatedState.response->renderAppliedStateVersion);
 }
 
 void test_kernel_rejects_invalid_lifecycle_transition_with_stable_code()
@@ -479,6 +536,7 @@ int main(int, char**)
     RUN_TEST(test_kernel_runs_module_lifecycle_in_rank_then_name_order);
     RUN_TEST(test_kernel_registers_module_catalog_query_as_baseline_contract_during_configure);
     RUN_TEST(test_kernel_registers_control_catalog_query_as_baseline_contract_during_configure);
+    RUN_TEST(test_kernel_registers_and_executes_baseline_system_state_contracts_during_configure);
     RUN_TEST(test_kernel_rejects_invalid_lifecycle_transition_with_stable_code);
     RUN_TEST(test_kernel_reports_config_load_failure_with_stable_code);
     RUN_TEST(test_kernel_degrades_when_optional_module_fails_during_setup);

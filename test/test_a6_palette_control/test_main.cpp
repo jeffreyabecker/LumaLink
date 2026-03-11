@@ -2,6 +2,7 @@
 
 #include <unity.h>
 
+#include "control/ControlCatalogProvider.h"
 #include "control/CommandBus.h"
 #include "control/QueryBus.h"
 #include "kernel/ConfigurationManager.h"
@@ -16,7 +17,9 @@
 using PicoLED::CommandContext;
 using PicoLED::CommandResult;
 using PicoLED::ConfigurationManager;
+using PicoLED::ControlCatalogReadModel;
 using PicoLED::ControlSource;
+using PicoLED::GetControlCatalogQuery;
 using PicoLED::HardwareManager;
 using PicoLED::Kernel;
 using PicoLED::Logger;
@@ -113,7 +116,7 @@ void tearDown()
 {
 }
 
-void test_palette_control_module_registers_palette_contract_handlers_during_kernel_setup()
+void test_palette_control_contract_handlers_are_registered_during_kernel_setup()
 {
     KernelFixture fixture;
     writeDefaultPalettes(fixture.filesystemFixture);
@@ -125,6 +128,31 @@ void test_palette_control_module_registers_palette_contract_handlers_during_kern
     TEST_ASSERT_TRUE(fixture.kernel.commands().hasHandler<ReorderPalettesCommand>());
     TEST_ASSERT_TRUE((fixture.kernel.queries().hasHandler<GetPaletteCatalogQuery, PaletteCatalogReadModel>()));
     TEST_ASSERT_TRUE((fixture.kernel.queries().hasHandler<GetPaletteQuery, PaletteReadModel>()));
+}
+
+void test_palette_control_contracts_are_published_through_shared_control_catalog()
+{
+    KernelFixture fixture;
+    writeDefaultPalettes(fixture.filesystemFixture);
+
+    TEST_ASSERT_TRUE(fixture.boot());
+
+    const auto catalog = fixture.kernel.queries().execute<GetControlCatalogQuery, ControlCatalogReadModel>(
+        GetControlCatalogQuery{}, serialQueryContext(89));
+
+    TEST_ASSERT_TRUE(catalog.ok);
+    TEST_ASSERT_TRUE(catalog.response.has_value());
+    TEST_ASSERT_EQUAL_UINT32(10, catalog.response->contracts.size());
+    TEST_ASSERT_EQUAL_STRING("command.palette.remove", catalog.response->contracts[0].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("command.palette.reorder", catalog.response->contracts[1].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("command.palette.upsert", catalog.response->contracts[2].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("command.system.state.apply", catalog.response->contracts[3].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("query.control.catalog", catalog.response->contracts[4].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("query.module.catalog", catalog.response->contracts[5].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("query.palette.catalog", catalog.response->contracts[6].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("query.palette.get", catalog.response->contracts[7].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("query.serial.control.status", catalog.response->contracts[8].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("query.system.state", catalog.response->contracts[9].id.c_str());
 }
 
 void test_palette_catalog_query_returns_serial_friendly_read_model()
@@ -226,7 +254,8 @@ void test_palette_remove_and_reorder_commands_update_catalog_via_kernel_bus()
 int main(int, char**)
 {
     UNITY_BEGIN();
-    RUN_TEST(test_palette_control_module_registers_palette_contract_handlers_during_kernel_setup);
+    RUN_TEST(test_palette_control_contract_handlers_are_registered_during_kernel_setup);
+    RUN_TEST(test_palette_control_contracts_are_published_through_shared_control_catalog);
     RUN_TEST(test_palette_catalog_query_returns_serial_friendly_read_model);
     RUN_TEST(test_palette_commands_mutate_catalog_and_get_query_reads_updated_palette);
     RUN_TEST(test_palette_remove_and_reorder_commands_update_catalog_via_kernel_bus);

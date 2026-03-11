@@ -6,8 +6,10 @@
 #include <string_view>
 
 #include "control/ControlCatalogProvider.h"
+#include "control/PaletteControlService.h"
 #include "control/CommandBus.h"
 #include "control/QueryBus.h"
+#include "control/SystemControlService.h"
 #include "kernel/ConfigurationManager.h"
 #include "kernel/HardwareManager.h"
 #include "module/ModuleCatalogQuery.h"
@@ -69,7 +71,7 @@ class Kernel
   private:
     static constexpr std::size_t MaxStartupIssues = 8;
 
-    [[nodiscard]] bool registerBaselineQueries();
+    [[nodiscard]] bool registerBaselineContracts();
     [[nodiscard]] bool handleInvalidTransition(KernelPhase expectedPhase, std::string_view attemptedAction);
     [[nodiscard]] bool handleModuleFailure(const class Module& module, std::string_view code, std::string_view message);
     [[nodiscard]] bool transitionTo(KernelPhase nextPhase);
@@ -85,8 +87,12 @@ class Kernel
     QueryBus queryBus_{};
     ControlCatalogProvider controlCatalogProvider_{};
     ControlCatalogQueryHandler controlCatalogQueryHandler_{};
+    PaletteControlService paletteControlService_{};
+    SystemControlService systemControlService_{};
+    ApplySystemStateCommandHandler applySystemStateCommandHandler_{};
+    GetSystemStateQueryHandler getSystemStateQueryHandler_{};
     ModuleCatalogQueryHandler moduleCatalogQueryHandler_{};
-    bool baselineQueriesRegistered_ = false;
+    bool baselineContractsRegistered_ = false;
     KernelPhase phase_ = KernelPhase::Constructed;
     std::array<StartupIssue, MaxStartupIssues> startupIssues_{};
     std::size_t startupIssueCount_ = 0;

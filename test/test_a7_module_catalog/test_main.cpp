@@ -9,7 +9,7 @@
 #include "module/Module.h"
 #include "module/ModuleCatalogContracts.h"
 #include "module/ModuleManager.h"
-#include "modules/palette_control/PaletteControlContracts.h"
+#include "modules/serial_control/SerialControlContracts.h"
 #include "observability/Logger.h"
 #include "HostFsFixture.h"
 
@@ -24,6 +24,7 @@ using PicoLED::ModuleCatalogReadModel;
 using PicoLED::ModuleManager;
 using PicoLED::PaletteManager;
 using PicoLED::QueryContext;
+using PicoLED::SerialControl::GetSerialControlStatusQuery;
 using PicoLED::Test::HostFsFixture;
 
 namespace
@@ -113,13 +114,23 @@ void test_module_catalog_query_lists_registered_modules_and_runtime_contracts()
     TEST_ASSERT_TRUE(result.response->stateVersion >= 1);
     TEST_ASSERT_EQUAL_UINT32(2, result.response->modules.size());
 
-    const auto* disabledEntry = &result.response->modules[0];
-    const auto* paletteEntry = &result.response->modules[1];
-    if (disabledEntry->name == "palette.control")
+    const auto* serialEntry = &result.response->modules[0];
+    const auto* disabledEntry = &result.response->modules[1];
+
+    if (serialEntry->name == "disabled.query")
     {
-        disabledEntry = &result.response->modules[1];
-        paletteEntry = &result.response->modules[0];
+        serialEntry = &result.response->modules[1];
+        disabledEntry = &result.response->modules[0];
     }
+
+    TEST_ASSERT_EQUAL_STRING("serial.control", serialEntry->name.c_str());
+    TEST_ASSERT_EQUAL_UINT32(0, serialEntry->rank);
+    TEST_ASSERT_TRUE(serialEntry->enabled);
+    TEST_ASSERT_TRUE(serialEntry->critical);
+    TEST_ASSERT_EQUAL_STRING("enabled", serialEntry->status.c_str());
+    TEST_ASSERT_EQUAL_UINT32(0, serialEntry->commands.size());
+    TEST_ASSERT_EQUAL_UINT32(1, serialEntry->queries.size());
+    TEST_ASSERT_EQUAL_STRING(GetSerialControlStatusQuery::TypeKey.data(), serialEntry->queries[0].c_str());
 
     TEST_ASSERT_EQUAL_STRING("disabled.query", disabledEntry->name.c_str());
     TEST_ASSERT_EQUAL_UINT32(20, disabledEntry->rank);
@@ -127,17 +138,6 @@ void test_module_catalog_query_lists_registered_modules_and_runtime_contracts()
     TEST_ASSERT_EQUAL_STRING("disabled", disabledEntry->status.c_str());
     TEST_ASSERT_EQUAL_UINT32(0, disabledEntry->commands.size());
     TEST_ASSERT_EQUAL_UINT32(0, disabledEntry->queries.size());
-
-    TEST_ASSERT_EQUAL_STRING("palette.control", paletteEntry->name.c_str());
-    TEST_ASSERT_TRUE(paletteEntry->enabled);
-    TEST_ASSERT_EQUAL_STRING("enabled", paletteEntry->status.c_str());
-    TEST_ASSERT_EQUAL_UINT32(3, paletteEntry->commands.size());
-    TEST_ASSERT_EQUAL_UINT32(2, paletteEntry->queries.size());
-    TEST_ASSERT_EQUAL_STRING("command.palette.remove", paletteEntry->commands[0].c_str());
-    TEST_ASSERT_EQUAL_STRING("command.palette.reorder", paletteEntry->commands[1].c_str());
-    TEST_ASSERT_EQUAL_STRING("command.palette.upsert", paletteEntry->commands[2].c_str());
-    TEST_ASSERT_EQUAL_STRING("query.palette.catalog", paletteEntry->queries[0].c_str());
-    TEST_ASSERT_EQUAL_STRING("query.palette.get", paletteEntry->queries[1].c_str());
 }
 
 void test_module_catalog_state_version_increments_when_module_is_disabled_by_startup_failure()
