@@ -41,6 +41,53 @@ constexpr std::string_view KernelCommandRegistrationFailed = "KERNEL_COMMAND_REG
 constexpr std::string_view KernelQueryRegistrationFailed = "KERNEL_QUERY_REGISTRATION_FAILED";
 constexpr std::string_view KernelTaskStartFailed = "KERNEL_TASK_START_FAILED";
 
+[[nodiscard]] bool isValidTaskCoreAffinity(const KernelTaskCore coreAffinity)
+{
+    switch (coreAffinity)
+    {
+        case KernelTaskCore::Any:
+        case KernelTaskCore::Core0:
+        case KernelTaskCore::Core1:
+            return true;
+    }
+
+    return false;
+}
+
+#ifndef NATIVE_BUILD
+[[nodiscard]] BaseType_t startKernelTask(KernelTaskRegistration& task)
+{
+    TaskHandle_t handle = nullptr;
+
+#if (configNUMBER_OF_CORES > 1) && (configUSE_CORE_AFFINITY == 1)
+    UBaseType_t coreAffinityMask = tskNO_AFFINITY;
+    if (task.coreAffinity == KernelTaskCore::Core0)
+    {
+        coreAffinityMask = static_cast<UBaseType_t>(1U << 0);
+    }
+    else if (task.coreAffinity == KernelTaskCore::Core1)
+    {
+        coreAffinityMask = static_cast<UBaseType_t>(1U << 1);
+    }
+
+    const BaseType_t result = xTaskCreateAffinitySet(task.entryPoint, task.name.c_str(), task.stackSizeWords,
+                                                     task.context, task.priority, coreAffinityMask, &handle);
+#else
+    const BaseType_t result =
+        xTaskCreate(task.entryPoint, task.name.c_str(), task.stackSizeWords, task.context, task.priority, &handle);
+#endif
+
+    if (result != pdPASS)
+    {
+        return result;
+    }
+
+    task.started = true;
+    task.nativeHandle = handle;
+    return result;
+}
+#endif
+
 [[nodiscard]] const char* controlSourceName(ControlSource source)
 {
     switch (source)
@@ -288,6 +335,11 @@ bool Kernel::registerTask(KernelTaskRegistration task)
         return false;
     }
 
+    if (!isValidTaskCoreAffinity(task.coreAffinity))
+    {
+        return false;
+    }
+
     if (findTask(task.name) != nullptr)
     {
         return false;
@@ -307,16 +359,12 @@ bool Kernel::registerTask(KernelTaskRegistration task)
     registeredTask.nativeHandle = reinterpret_cast<void*>(1);
     return true;
 #else
-    TaskHandle_t handle = nullptr;
-    if (xTaskCreate(registeredTask.entryPoint, registeredTask.name.c_str(), registeredTask.stackSizeWords,
-                    registeredTask.context, registeredTask.priority, &handle) != pdPASS)
+    if (startKernelTask(registeredTask) != pdPASS)
     {
         tasks_.pop_back();
         return false;
     }
 
-    registeredTask.started = true;
-    registeredTask.nativeHandle = handle;
     return true;
 #endif
 }
@@ -425,15 +473,10 @@ bool Kernel::startRegisteredTasks()
         task.started = true;
         task.nativeHandle = reinterpret_cast<void*>(1);
 #else
-        TaskHandle_t handle = nullptr;
-        if (xTaskCreate(task.entryPoint, task.name.c_str(), task.stackSizeWords, task.context, task.priority,
-                        &handle) != pdPASS)
+        if (startKernelTask(task) != pdPASS)
         {
             return false;
         }
-
-        task.started = true;
-        task.nativeHandle = handle;
 #endif
     }
 

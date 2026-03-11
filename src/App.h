@@ -1,0 +1,31 @@
+#pragma once
+
+#include "kernel/ConfigurationManager.h"
+#include "kernel/HardwareManager.h"
+#include "kernel/Kernel.h"
+#include "kernel/PaletteManager.h"
+#include "module/ModuleManager.h"
+#include "observability/Logger.h"
+
+namespace PicoLED
+{
+
+class App
+{
+  public:
+    App();
+    void setup();
+    void loop();
+
+  private:
+    ConfigurationManager config_;
+    HardwareManager hardware_;
+    PaletteManager paletteManager_;
+    ModuleManager moduleManager_;
+    Logger logger_;
+    Kernel kernel_;
+};
+
+extern App app;
+
+} // namespace PicoLED

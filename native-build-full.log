@@ -1,0 +1,21 @@
+Processing native (platform: native; framework: ; test_framework: unity; test_build_src: True; test_ignore: test_smoke; extra_scripts: post:tools/native_runtime.py; build_unflags: -std=gnu++17; build_flags: -std=gnu++23, -DPIO_FRAMEWORK_ARDUINO_ENABLE_FREERTOS, -DPIO_FRAMEWORK_ARDUINO_ENABLE_RTTI, -DLW_DISABLE_TEMPLATE_COMBINATORIAL_TYPES=1, -IC:/ode/NpbNext/src, -Isrc, -Iinclude, -Wall, -Wextra, -Wno-unused-parameter, -fno-exceptions, -DUNIT_TEST, -DNATIVE_BUILD, -Itest/native/include, -Itest/support/include, -static, -static-libgcc, -static-libstdc++; build_src_filter: +<*>, -<main.cpp>; lib_deps: bblanchon/ArduinoJson @ ^7.0.0)
+--------------------------------------------------------------------------------
+LDF: Library Dependency Finder -> https://bit.ly/configure-pio-ldf
+LDF Modes: Finder ~ chain, Compatibility ~ soft
+Found 1 compatible libraries
+Scanning dependencies...
+Dependency Graph
+|-- ArduinoJson @ 7.4.3 (License: Unknown, Path: C:\ode\pled\.pio\libdeps\native\ArduinoJson)
+Building in release mode
+g++ -o .pio\build\native\src\kernel\Kernel.o -c -std=gnu++23 -Wall -Wextra -Wno-unused-parameter -fno-exceptions -static -static-libgcc -static-libstdc++ -DPLATFORMIO=60119 -DPIO_FRAMEWORK_ARDUINO_ENABLE_FREERTOS -DPIO_FRAMEWORK_ARDUINO_ENABLE_RTTI -DLW_DISABLE_TEMPLATE_COMBINATORIAL_TYPES=1 -DUNIT_TEST -DNATIVE_BUILD -I.pio\libdeps\native\ArduinoJson\src -IC:\ode\NpbNext\src -Isrc -Iinclude -Itest\native\include -Itest\support\include src\kernel\Kernel.cpp
+g++ -o .pio\build\native\src\modules\serial_control\SerialControlModule.o -c -std=gnu++23 -Wall -Wextra -Wno-unused-parameter -fno-exceptions -static -static-libgcc -static-libstdc++ -DPLATFORMIO=60119 -DPIO_FRAMEWORK_ARDUINO_ENABLE_FREERTOS -DPIO_FRAMEWORK_ARDUINO_ENABLE_RTTI -DLW_DISABLE_TEMPLATE_COMBINATORIAL_TYPES=1 -DUNIT_TEST -DNATIVE_BUILD -I.pio\libdeps\native\ArduinoJson\src -IC:\ode\NpbNext\src -Isrc -Iinclude -Itest\native\include -Itest\support\include src\modules\serial_control\SerialControlModule.cpp
+g++ -o .pio\build\native\program.exe .pio\build\native\src\control\ControlCatalogProvider.o .pio\build\native\src\control\ControlDispatcher.o .pio\build\native\src\control\PaletteControlService.o .pio\build\native\src\control\SystemControlService.o .pio\build\native\src\kernel\ConfigurationManager.o .pio\build\native\src\kernel\HardwareManager.o .pio\build\native\src\kernel\Kernel.o .pio\build\native\src\kernel\PaletteManager.o .pio\build\native\src\module\ModuleCatalogQuery.o .pio\build\native\src\modules\serial_control\SerialControlAdapter.o .pio\build\native\src\modules\serial_control\SerialControlModule.o .pio\build\native\src\observability\BootLog.o .pio\build\native\src\observability\Logger.o .pio\build\native\src\output\OutputFactory.o .pio\build\native\src\output\OutputManager.o .pio\build\native\src\render\RenderPipeline.o .pio\build\native\src\util\Time.o -L.pio\build\native
+collect2.exe: error: ld returned 5 exit status
+*** [.pio\build\native\program.exe] Error 1
+========================== [FAILED] Took 4.80 seconds ==========================
+
+Environment    Status    Duration
+-------------  --------  ------------
+pico2w         IGNORED
+native         FAILED    00:00:04.799
+==================== 1 failed, 0 succeeded in 00:00:04.799 ====================

@@ -43,13 +43,20 @@ struct StartupIssue
     bool isCritical;
 };
 
+enum class KernelTaskCore : int8_t
+{
+    Any = -1,
+    Core0 = 0,
+    Core1 = 1,
+};
+
 struct KernelTaskRegistration
 {
     std::string name;
     std::string owner;
     uint32_t stackSizeWords = 2048;
     uint32_t priority = 1;
-    int8_t coreAffinity = -1;
+    KernelTaskCore coreAffinity = KernelTaskCore::Any;
     void (*entryPoint)(void*) = nullptr;
     void* context = nullptr;
     bool started = false;

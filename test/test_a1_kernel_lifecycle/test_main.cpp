@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <fstream>
 
 #include <unity.h>
@@ -27,6 +28,7 @@ using PicoLED::GetSystemStateQuery;
 using PicoLED::HardwareManager;
 using PicoLED::Kernel;
 using PicoLED::KernelPhase;
+using PicoLED::KernelTaskCore;
 using PicoLED::Logger;
 using PicoLED::Module;
 using PicoLED::ModuleCatalogReadModel;
@@ -258,6 +260,19 @@ void test_kernel_starts_registered_tasks_during_begin()
     TEST_ASSERT_TRUE(kernel.isTaskStarted("task.module.worker"));
     TEST_ASSERT_TRUE(kernel.hasTask("serial.control.io"));
     TEST_ASSERT_TRUE(kernel.isTaskStarted("serial.control.io"));
+
+    const auto tasks = kernel.tasks();
+    TEST_ASSERT_EQUAL_UINT32(2, tasks.size());
+
+    const auto workerTask =
+        std::find_if(tasks.begin(), tasks.end(), [](const auto& task) { return task.name == "task.module.worker"; });
+    TEST_ASSERT_TRUE(workerTask != tasks.end());
+    TEST_ASSERT_EQUAL(static_cast<int>(KernelTaskCore::Any), static_cast<int>(workerTask->coreAffinity));
+
+    const auto serialTask =
+        std::find_if(tasks.begin(), tasks.end(), [](const auto& task) { return task.name == "serial.control.io"; });
+    TEST_ASSERT_TRUE(serialTask != tasks.end());
+    TEST_ASSERT_EQUAL(static_cast<int>(KernelTaskCore::Core0), static_cast<int>(serialTask->coreAffinity));
 }
 
 void test_kernel_registers_module_catalog_query_as_baseline_contract_during_configure()

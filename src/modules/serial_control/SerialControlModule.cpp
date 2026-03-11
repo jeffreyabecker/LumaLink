@@ -75,7 +75,7 @@ class SerialControlModule::State
         task.owner = std::string(owner);
         task.stackSizeWords = SerialControlTaskStackSize;
         task.priority = SerialControlTaskPriority;
-        task.coreAffinity = 0;
+        task.coreAffinity = KernelTaskCore::Core0;
         task.entryPoint = &State::taskEntryPoint;
         task.context = this;
         return kernel.registerTask(std::move(task));

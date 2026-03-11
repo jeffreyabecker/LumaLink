@@ -25,6 +25,7 @@ using PicoLED::GetModuleCatalogQuery;
 using PicoLED::GetSystemStateQuery;
 using PicoLED::HardwareManager;
 using PicoLED::Kernel;
+using PicoLED::KernelTaskCore;
 using PicoLED::Logger;
 using PicoLED::ModuleCatalogReadModel;
 using PicoLED::ModuleManager;
@@ -232,6 +233,11 @@ void test_serial_control_module_registers_serial_io_task_during_begin()
     TEST_ASSERT_TRUE(kernel.begin());
     TEST_ASSERT_TRUE(kernel.hasTask("serial.control.io"));
     TEST_ASSERT_TRUE(kernel.isTaskStarted("serial.control.io"));
+
+    const auto tasks = kernel.tasks();
+    TEST_ASSERT_EQUAL_UINT32(1, tasks.size());
+    TEST_ASSERT_EQUAL_STRING("serial.control.io", tasks[0].name.c_str());
+    TEST_ASSERT_EQUAL(static_cast<int>(KernelTaskCore::Core0), static_cast<int>(tasks[0].coreAffinity));
 }
 
 int main(int, char**)
