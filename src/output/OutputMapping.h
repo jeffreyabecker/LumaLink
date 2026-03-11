@@ -12,10 +12,12 @@
 namespace PicoLED
 {
 
-struct OutputSurfaceMapping
+struct SegmentSurfaceMapping
 {
     std::string key;
+    std::string outputKey;
     bool enabled = true;
+    uint32_t logicalStart = 0;
     uint32_t logicalLength = 0;
 };
 
@@ -34,9 +36,11 @@ class OutputRangeResolver
                 continue;
             }
 
-            mappings_.push_back(OutputSurfaceMapping{
+            mappings_.push_back(SegmentSurfaceMapping{
                 .key = output.descriptor.key,
+                .outputKey = output.descriptor.key,
                 .enabled = output.descriptor.enabled,
+                .logicalStart = 0,
                 .logicalLength = output.addressableLength(),
             });
             entries_.push_back(Entry{
@@ -46,39 +50,25 @@ class OutputRangeResolver
         }
     }
 
-    [[nodiscard]] std::span<const OutputSurfaceMapping> mappings() const
+    [[nodiscard]] std::span<const SegmentSurfaceMapping> segments() const
     {
         return {mappings_.data(), mappings_.size()};
     }
 
-    [[nodiscard]] std::optional<lw::PixelView<OutputSurfaceColor>>
-    pixelsForOutputRange(std::string_view key, uint32_t start, uint32_t length) const
+    [[nodiscard]] std::optional<lw::PixelView<OutputSurfaceColor>> pixelsForSegment(std::string_view key) const
     {
         const Entry* entry = findEntry(key);
-        if (entry == nullptr || !entry->mapping->enabled || length == 0)
+        if (entry == nullptr)
         {
             return std::nullopt;
         }
-
-        const uint64_t end = static_cast<uint64_t>(start) + static_cast<uint64_t>(length);
-        if (start >= entry->mapping->logicalLength || end > entry->mapping->logicalLength)
-        {
-            return std::nullopt;
-        }
-
-        lw::PixelView<OutputSurfaceColor>* pixels = entry->output->pixelsOrNull();
-        if (pixels == nullptr)
-        {
-            return std::nullopt;
-        }
-
-        return pixels->slice(start, static_cast<uint32_t>(end));
+        return sliceSegment(*entry, 0, entry->mapping->logicalLength);
     }
 
   private:
     struct Entry
     {
-        const OutputSurfaceMapping* mapping = nullptr;
+        const SegmentSurfaceMapping* mapping = nullptr;
         BuiltOutput* output = nullptr;
     };
 
@@ -95,7 +85,32 @@ class OutputRangeResolver
         return nullptr;
     }
 
-    std::vector<OutputSurfaceMapping> mappings_;
+    [[nodiscard]] std::optional<lw::PixelView<OutputSurfaceColor>> sliceSegment(const Entry& entry, uint32_t start,
+                                                                                uint32_t length) const
+    {
+        if (!entry.mapping->enabled || length == 0)
+        {
+            return std::nullopt;
+        }
+
+        const uint64_t end = static_cast<uint64_t>(start) + static_cast<uint64_t>(length);
+        if (start >= entry.mapping->logicalLength || end > entry.mapping->logicalLength)
+        {
+            return std::nullopt;
+        }
+
+        lw::PixelView<OutputSurfaceColor>* pixels = entry.output->pixelsOrNull();
+        if (pixels == nullptr)
+        {
+            return std::nullopt;
+        }
+
+        const uint32_t absoluteStart = entry.mapping->logicalStart + start;
+        const uint32_t absoluteEnd = entry.mapping->logicalStart + static_cast<uint32_t>(end);
+        return pixels->slice(absoluteStart, absoluteEnd);
+    }
+
+    std::vector<SegmentSurfaceMapping> mappings_;
     std::vector<Entry> entries_;
 };
 

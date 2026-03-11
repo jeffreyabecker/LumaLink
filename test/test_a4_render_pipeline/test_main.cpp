@@ -24,11 +24,14 @@ using PicoLED::OutputSurfaceColor;
 using PicoLED::PaletteManager;
 using PicoLED::RenderPipeline;
 using PicoLED::Render::PaletteFillRenderer;
-using PicoLED::Render::samplePaletteById;
 using PicoLED::Test::HostFsFixture;
+
+namespace lwcp = lw::colors::palettes;
 
 namespace
 {
+
+using RuntimePalette = lwcp::Palette<PicoLED::PaletteRuntimeColor>;
 
 class FakePixelBus : public lw::IPixelBus<OutputSurfaceColor>
 {
@@ -67,32 +70,35 @@ class FakePixelBus : public lw::IPixelBus<OutputSurfaceColor>
 class CountingRenderer : public IRenderFrameRenderer
 {
   public:
+    explicit CountingRenderer(PicoLED::SegmentBinding segment) : segment_(std::move(segment)) {}
+
     [[nodiscard]] uint32_t frameIntervalMs() const override { return 10; }
 
-    void renderFrame(OutputManager& outputManager, PaletteManager&, const uint32_t frameNumber) override
+    void renderFrame(const uint32_t frameNumber) override
     {
         ++renderCount;
         lastFrameNumber = frameNumber;
 
-        auto pixels = outputManager.pixelsForOutputRange("main", 0, 1);
+        auto pixels = segment_.pixels();
         TEST_ASSERT_TRUE(pixels.has_value());
         (*pixels)[0] = OutputSurfaceColor{static_cast<uint16_t>(frameNumber + 1U), 0, 0, 0, 0};
     }
 
+    PicoLED::SegmentBinding segment_{};
     uint32_t renderCount = 0;
     uint32_t lastFrameNumber = 0;
 };
 
 void writeFile(const std::filesystem::path& path, const char* content)
 {
-        std::filesystem::create_directories(path.parent_path());
-        std::ofstream file(path, std::ios::binary | std::ios::trunc);
-        file << content;
+    std::filesystem::create_directories(path.parent_path());
+    std::ofstream file(path.string(), std::ios::binary | std::ios::trunc);
+    file << content;
 }
 
 void writeDefaultCatalog(HostFsFixture& fixture)
 {
-        writeFile(fixture.rootPath() / "config" / "default-palettes.json", R"({
+    writeFile(fixture.rootPath() / "config" / "default-palettes.json", R"({
     "$schema": "./default-palettes.schema.json",
     "version": 1,
     "palettes": [
@@ -118,7 +124,7 @@ void writeDefaultCatalog(HostFsFixture& fixture)
 
 void writeGeneratorCatalog(HostFsFixture& fixture)
 {
-        writeFile(fixture.rootPath() / "config" / "default-palettes.json", R"({
+    writeFile(fixture.rootPath() / "config" / "default-palettes.json", R"({
     "$schema": "./default-palettes.schema.json",
     "version": 1,
     "palettes": [
@@ -159,6 +165,53 @@ OutputDescriptor makeDescriptor(const char* key, const uint32_t length)
     return descriptor;
 }
 
+RuntimePalette makeRuntimePalette(const PicoLED::ResolvedPalette& palette)
+{
+    RuntimePalette::StorageType stops;
+    stops.reserve(palette.stops.size());
+
+    for (const PicoLED::GradientStop& stop : palette.stops)
+    {
+        stops.push_back(lwcp::PaletteStop<PicoLED::PaletteRuntimeColor>{stop.position, stop.color});
+    }
+
+    return RuntimePalette(std::move(stops));
+}
+
+lwcp::PaletteSampleOptions<PicoLED::PaletteRuntimeColor> defaultSampleOptions()
+{
+    return {};
+}
+
+std::size_t sampleResolvedPalette(const PicoLED::ResolvedPalette& palette, const std::vector<std::size_t>& indexes,
+                                  std::span<OutputSurfaceColor> output)
+{
+    const RuntimePalette runtimePalette = makeRuntimePalette(palette);
+    return lwcp::samplePalette(runtimePalette, indexes, output, defaultSampleOptions());
+}
+
+std::vector<std::size_t> makePaletteIndexes(const uint32_t length)
+{
+    std::vector<std::size_t> indexes(length);
+    if (length == 0)
+    {
+        return indexes;
+    }
+
+    if (length == 1)
+    {
+        indexes[0] = 0;
+        return indexes;
+    }
+
+    for (uint32_t index = 0; index < length; ++index)
+    {
+        indexes[index] = static_cast<std::size_t>((index * 255u) / (length - 1u));
+    }
+
+    return indexes;
+}
+
 } // namespace
 
 void setUp()
@@ -188,7 +241,7 @@ void test_render_pipeline_renders_on_fixed_frame_cadence()
     TEST_ASSERT_TRUE(outputManager.adoptBuildResult(std::move(buildResult)));
 
     RenderPipeline pipeline(outputManager, paletteManager);
-    CountingRenderer renderer;
+    CountingRenderer renderer(outputManager.bindSegment("main"));
     pipeline.setRenderer(&renderer);
     TEST_ASSERT_TRUE(pipeline.begin());
 
@@ -227,7 +280,7 @@ void test_render_pipeline_keeps_rendering_when_output_is_busy()
     TEST_ASSERT_TRUE(outputManager.adoptBuildResult(std::move(buildResult)));
 
     RenderPipeline pipeline(outputManager, paletteManager);
-    CountingRenderer renderer;
+    CountingRenderer renderer(outputManager.bindSegment("main"));
     pipeline.setRenderer(&renderer);
     TEST_ASSERT_TRUE(pipeline.begin());
 
@@ -259,15 +312,16 @@ void test_render_pipeline_samples_selected_static_palette_through_palette_fill_r
     TEST_ASSERT_TRUE(outputManager.adoptBuildResult(std::move(buildResult)));
 
     RenderPipeline pipeline(outputManager, paletteManager);
-    PaletteFillRenderer renderer("main", "aurora", 10);
+    PaletteFillRenderer renderer(outputManager.bindSegment("main"), paletteManager, "aurora", 10);
     pipeline.setRenderer(&renderer);
     TEST_ASSERT_TRUE(pipeline.begin());
 
     TEST_ASSERT_TRUE(pipeline.loop(0));
 
-    std::array<std::size_t, 3> indexes{0u, 127u, 255u};
+    const std::vector<std::size_t> indexes = makePaletteIndexes(3);
     std::array<OutputSurfaceColor, 3> expected{};
-    TEST_ASSERT_EQUAL_UINT32(3, samplePaletteById(paletteManager, "aurora", indexes, expected));
+    TEST_ASSERT_EQUAL_UINT32(3,
+                             sampleResolvedPalette(paletteManager.resolveResolvedPalette("aurora"), indexes, expected));
     TEST_ASSERT_TRUE(busPtr->pixels()[0] == expected[0]);
     TEST_ASSERT_TRUE(busPtr->pixels()[1] == expected[1]);
     TEST_ASSERT_TRUE(busPtr->pixels()[2] == expected[2]);
@@ -294,7 +348,7 @@ void test_render_pipeline_refreshes_generator_backed_palette_between_frames()
     TEST_ASSERT_TRUE(outputManager.adoptBuildResult(std::move(buildResult)));
 
     RenderPipeline pipeline(outputManager, paletteManager);
-    PaletteFillRenderer renderer("main", "rainbow", 10);
+    PaletteFillRenderer renderer(outputManager.bindSegment("main"), paletteManager, "rainbow", 10);
     pipeline.setRenderer(&renderer);
     TEST_ASSERT_TRUE(pipeline.begin());
 

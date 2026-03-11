@@ -22,7 +22,7 @@ bool ConfigurationManager::begin()
         return false;
     }
 
-    if (!filesystem_.exists(configPath_))
+    if (!filesystem_.exists(configPath_.c_str()))
     {
         initialized_ = filesystem_.mkdir(configPath_.c_str());
         return initialized_;

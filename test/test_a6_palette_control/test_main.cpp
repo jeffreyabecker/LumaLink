@@ -39,7 +39,8 @@ namespace
 void writeDefaultPalettes(HostFsFixture& fixture)
 {
     std::filesystem::create_directories(fixture.rootPath() / "config");
-    std::ofstream file(fixture.rootPath() / "config" / "default-palettes.json", std::ios::binary | std::ios::trunc);
+    const std::string palettePath = (fixture.rootPath() / "config" / "default-palettes.json").string();
+    std::ofstream file(palettePath, std::ios::binary | std::ios::trunc);
     file << R"({
   "$schema": "./default-palettes.schema.json",
   "version": 1,
@@ -140,7 +141,7 @@ void test_palette_catalog_query_returns_serial_friendly_read_model()
     TEST_ASSERT_EQUAL_STRING("QRY_OK", result.code.c_str());
     TEST_ASSERT_TRUE(result.response.has_value());
     TEST_ASSERT_EQUAL_UINT32(1, result.response->schemaVersion);
-    TEST_ASSERT_EQUAL_STRING("aurora", result.response->fallbackPaletteId.c_str());
+    TEST_ASSERT_EQUAL_STRING("fallback", result.response->fallbackPaletteId.c_str());
     TEST_ASSERT_EQUAL_UINT32(3, result.response->supportedGeneratorIds.size());
     TEST_ASSERT_EQUAL_UINT32(2, result.response->palettes.size());
     TEST_ASSERT_EQUAL_STRING("aurora", result.response->palettes[0].id.c_str());

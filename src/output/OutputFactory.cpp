@@ -2,11 +2,14 @@
 
 #include <algorithm>
 #include <array>
+#include <limits>
+#include <type_traits>
 #include <utility>
 
 #include "buses/AggregateBus.h"
-#include "buses/LightBus.h"
 #include "buses/PixelBus.h"
+#include "buses/ReferenceBus.h"
+#include "buses/ReferenceLightBus.h"
 #include "colors/Color.h"
 #include "core/IPixelBus.h"
 #include "protocols/DotStarProtocol.h"
@@ -52,6 +55,66 @@ constexpr std::array<const char*, 6> RgbOrders = {"GRB", "RGB", "BRG", "RBG", "B
 constexpr std::array<const char*, 7> RgbwOrders = {"GRBW", "RGBW", "BRGW", "RBGW", "BGRW", "GBRW", "WRGB"};
 constexpr std::array<const char*, 3> RgbcwOrders = {"RGBCW", "GRBCW", "BGRCW"};
 
+template <typename TSettings, typename = void> struct SettingsHasNormalizeForColor : std::false_type
+{
+};
+
+template <typename TSettings>
+struct SettingsHasNormalizeForColor<
+    TSettings,
+    std::void_t<decltype(TSettings::template normalizeForColor<OutputSurfaceColor>(std::declval<TSettings>()))>>
+    : std::true_type
+{
+};
+
+template <typename TSettings, typename = void> struct SettingsHasNormalize : std::false_type
+{
+};
+
+template <typename TSettings>
+struct SettingsHasNormalize<TSettings, std::void_t<decltype(TSettings::normalize(std::declval<TSettings>()))>>
+    : std::true_type
+{
+};
+
+template <typename TSettings, typename = void> struct SettingsHasNormalizePixelCount : std::false_type
+{
+};
+
+template <typename TSettings>
+struct SettingsHasNormalizePixelCount<
+    TSettings, std::void_t<decltype(TSettings::normalize(std::declval<TSettings>(), std::declval<lw::PixelCount>()))>>
+    : std::true_type
+{
+};
+
+template <typename TProtocolSettings, typename TTransportSettings, typename = void>
+struct ProtocolSettingsHasApplyTransportDefaults : std::false_type
+{
+};
+
+template <typename TProtocolSettings, typename TTransportSettings>
+struct ProtocolSettingsHasApplyTransportDefaults<
+    TProtocolSettings, TTransportSettings,
+    std::void_t<decltype(TProtocolSettings::applyTransportDefaults(
+        std::declval<const TProtocolSettings&>(), std::declval<TTransportSettings&>()))>> : std::true_type
+{
+};
+
+template <typename TProtocol, typename TProtocolSettings, typename TTransportSettings, typename = void>
+struct ProtocolHasNormalizeTransportSettings : std::false_type
+{
+};
+
+template <typename TProtocol, typename TProtocolSettings, typename TTransportSettings>
+struct ProtocolHasNormalizeTransportSettings<
+    TProtocol, TProtocolSettings, TTransportSettings,
+    std::void_t<decltype(TProtocol::normalizeTransportSettings(std::declval<lw::PixelCount>(),
+                                                               std::declval<const TProtocolSettings&>(),
+                                                               std::declval<TTransportSettings&>()))>> : std::true_type
+{
+};
+
 [[nodiscard]] bool stringEquals(std::string_view left, std::string_view right)
 {
     return left == right;
@@ -84,6 +147,108 @@ constexpr std::array<const char*, 3> RgbcwOrders = {"RGBCW", "GRBCW", "BGRCW"};
     }
 
     return false;
+}
+
+[[nodiscard]] const char* stableOrderCString(std::string_view order, std::span<const char* const> validOrders)
+{
+    for (const char* candidate : validOrders)
+    {
+        if (order == candidate)
+        {
+            return candidate;
+        }
+    }
+
+    return nullptr;
+}
+
+[[nodiscard]] const char* stableColorOrderCString(const OutputDescriptor& descriptor)
+{
+    if (descriptor.protocolColorModel == "rgb")
+    {
+        return stableOrderCString(descriptor.colorOrder,
+                                  std::span<const char* const>{RgbOrders.data(), RgbOrders.size()});
+    }
+
+    if (descriptor.protocolColorModel == "rgbw")
+    {
+        return stableOrderCString(descriptor.colorOrder,
+                                  std::span<const char* const>{RgbwOrders.data(), RgbwOrders.size()});
+    }
+
+    if (descriptor.protocolColorModel == "rgbcw")
+    {
+        return stableOrderCString(descriptor.colorOrder,
+                                  std::span<const char* const>{RgbcwOrders.data(), RgbcwOrders.size()});
+    }
+
+    return nullptr;
+}
+
+template <typename TProtocol>
+[[nodiscard]] typename TProtocol::SettingsType normalizeProtocolSettings(typename TProtocol::SettingsType settings)
+{
+    using SettingsType = typename TProtocol::SettingsType;
+
+    if constexpr (requires(SettingsType value) { SettingsType::template normalizeForColor<OutputSurfaceColor>(value); })
+    {
+        return SettingsType::template normalizeForColor<OutputSurfaceColor>(std::move(settings));
+    }
+
+    return settings;
+}
+
+template <typename TProtocol>
+[[nodiscard]] BuiltinStripTransportSettings
+normalizeStripTransportSettings(BuiltinStripTransportSettings settings, const uint32_t pixelCount,
+                                const typename TProtocol::SettingsType& protocolSettings)
+{
+    using SettingsType = typename TProtocol::SettingsType;
+    const lw::PixelCount protocolPixelCount =
+        static_cast<lw::PixelCount>(std::min<uint32_t>(pixelCount, std::numeric_limits<lw::PixelCount>::max()));
+
+    if constexpr (requires(const SettingsType& protocol, BuiltinStripTransportSettings& transport) {
+                      TProtocol::normalizeTransportSettings(protocolPixelCount, protocol, transport);
+                  })
+    {
+        TProtocol::normalizeTransportSettings(protocolPixelCount, protocolSettings, settings);
+    }
+
+    if constexpr (requires(const SettingsType& protocol, BuiltinStripTransportSettings& transport) {
+                      SettingsType::applyTransportDefaults(protocol, transport);
+                  })
+    {
+        SettingsType::applyTransportDefaults(protocolSettings, settings);
+    }
+
+    return settings;
+}
+
+template <typename TProtocol>
+[[nodiscard]] std::unique_ptr<lw::protocols::IProtocol<OutputSurfaceColor>>
+makeProtocol(const uint32_t pixelCount, typename TProtocol::SettingsType settings, BuiltinStripTransport& transport)
+{
+    const uint16_t protocolPixelCount =
+        static_cast<uint16_t>(std::min<uint32_t>(pixelCount, std::numeric_limits<uint16_t>::max()));
+
+    if constexpr (std::is_constructible_v<TProtocol, uint16_t, typename TProtocol::SettingsType>)
+    {
+        return std::make_unique<TProtocol>(protocolPixelCount, std::move(settings));
+    }
+    else
+    {
+        return std::make_unique<TProtocol>(protocolPixelCount, std::move(settings), transport);
+    }
+}
+
+[[nodiscard]] BuiltinLightDriverSettings normalizeLightDriverSettings(BuiltinLightDriverSettings settings)
+{
+    if constexpr (requires(BuiltinLightDriverSettings value) { BuiltinLightDriverSettings::normalize(value); })
+    {
+        return BuiltinLightDriverSettings::normalize(std::move(settings));
+    }
+
+    return settings;
 }
 
 [[nodiscard]] lw::transports::OneWireTiming toLumaWireTiming(const OneWireTimingConfig& timing)
@@ -379,7 +544,7 @@ void validateAggregateDescriptor(const OutputDescriptor& descriptor, std::span<c
 [[nodiscard]] lw::protocols::Ws2812xProtocolSettings makeWs2812xSettings(const OutputDescriptor& descriptor)
 {
     lw::protocols::Ws2812xProtocolSettings settings{};
-    settings.channelOrder = descriptor.colorOrder.c_str();
+    settings.channelOrder = stableColorOrderCString(descriptor);
     settings.timing = toLumaWireTiming(descriptor.timing);
     settings.idleHigh = descriptor.idleHigh;
 
@@ -390,8 +555,13 @@ template <typename TProtocol>
 [[nodiscard]] std::unique_ptr<lw::IPixelBus<OutputSurfaceColor>> makeStripBus(const OutputDescriptor& descriptor,
                                                                               typename TProtocol::SettingsType settings)
 {
-    auto bus = std::make_unique<lw::busses::PixelBus<TProtocol, BuiltinStripTransport>>(
-        descriptor.length, std::move(settings), makeStripTransportSettings(descriptor));
+    const auto normalizedProtocolSettings = normalizeProtocolSettings<TProtocol>(std::move(settings));
+    const auto normalizedTransportSettings = normalizeStripTransportSettings<TProtocol>(
+        makeStripTransportSettings(descriptor), descriptor.length, normalizedProtocolSettings);
+    auto transport = std::make_unique<BuiltinStripTransport>(normalizedTransportSettings);
+    auto protocol = makeProtocol<TProtocol>(descriptor.length, normalizedProtocolSettings, *transport);
+    auto bus = std::make_unique<lw::busses::ReferenceBus<OutputSurfaceColor>>(descriptor.length, std::move(protocol),
+                                                                              std::move(transport));
     bus->begin();
     return bus;
 }
@@ -423,7 +593,7 @@ template <typename TProtocol>
     if (descriptor.type == "Tm1814")
     {
         lw::protocols::Tm1814ProtocolSettings settings{};
-        settings.channelOrder = descriptor.colorOrder.c_str();
+        settings.channelOrder = stableColorOrderCString(descriptor);
         settings.timing = toLumaWireTiming(descriptor.timing);
         return makeStripBus<lw::protocols::Tm1814ProtocolT<OutputSurfaceColor>>(descriptor, settings);
     }
@@ -431,28 +601,28 @@ template <typename TProtocol>
     if (descriptor.type == "DotStar")
     {
         lw::protocols::Apa102ProtocolSettings settings{};
-        settings.channelOrder = descriptor.colorOrder.c_str();
+        settings.channelOrder = stableColorOrderCString(descriptor);
         return makeStripBus<lw::protocols::Apa102Protocol<OutputSurfaceColor, lw::Rgb8Color>>(descriptor, settings);
     }
 
     if (descriptor.type == "Lpd8806")
     {
         lw::protocols::Lpd8806ProtocolSettings settings{};
-        settings.channelOrder = descriptor.colorOrder.c_str();
+        settings.channelOrder = stableColorOrderCString(descriptor);
         return makeStripBus<lw::protocols::Lpd8806ProtocolT<OutputSurfaceColor>>(descriptor, settings);
     }
 
     if (descriptor.type == "Lpd6803")
     {
         lw::protocols::Lpd6803ProtocolSettings settings{};
-        settings.channelOrder = descriptor.colorOrder.c_str();
+        settings.channelOrder = stableColorOrderCString(descriptor);
         return makeStripBus<lw::protocols::Lpd6803ProtocolT<OutputSurfaceColor>>(descriptor, settings);
     }
 
     if (descriptor.type == "Ws2801")
     {
         lw::protocols::Ws2801ProtocolSettings settings{};
-        settings.channelOrder = descriptor.colorOrder.c_str();
+        settings.channelOrder = stableColorOrderCString(descriptor);
         return makeStripBus<lw::protocols::Ws2801ProtocolT<OutputSurfaceColor, lw::Rgb8Color>>(descriptor, settings);
     }
 
@@ -490,8 +660,9 @@ template <typename TProtocol>
 
 [[nodiscard]] std::unique_ptr<lw::IPixelBus<OutputSurfaceColor>> buildLightOutput(const OutputDescriptor& descriptor)
 {
-    auto bus = std::make_unique<lw::busses::LightBus<OutputSurfaceColor, BuiltinLightDriver>>(
-        makeLightDriverSettings(descriptor));
+    auto driver =
+        std::make_unique<BuiltinLightDriver>(normalizeLightDriverSettings(makeLightDriverSettings(descriptor)));
+    auto bus = std::make_unique<lw::busses::ReferenceLightBus<OutputSurfaceColor>>(std::move(driver));
     bus->begin();
     return bus;
 }
@@ -837,7 +1008,7 @@ OutputBuildResult OutputFactory::build(std::span<const OutputDescriptor> descrip
         }
 
         std::span<lw::IPixelBus<OutputSurfaceColor>*> memberSpan(memberOutputs.data(), memberOutputs.size());
-        auto aggregate = std::make_unique<lw::busses::AggregateBus<OutputSurfaceColor>>(memberSpan);
+        auto aggregate = std::make_unique<lw::busses::ReferenceAggregateBus<OutputSurfaceColor>>(memberSpan);
         aggregate->begin();
 
         BuiltOutput builtOutput;

@@ -14,7 +14,7 @@ class IRenderFrameRenderer
     virtual ~IRenderFrameRenderer() = default;
 
     [[nodiscard]] virtual uint32_t frameIntervalMs() const = 0;
-    virtual void renderFrame(OutputManager& outputManager, PaletteManager& paletteManager, uint32_t frameNumber) = 0;
+    virtual void renderFrame(uint32_t frameNumber) = 0;
 };
 
 struct RenderPipelineTelemetry

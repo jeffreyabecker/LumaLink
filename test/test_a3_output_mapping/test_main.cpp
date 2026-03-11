@@ -80,13 +80,16 @@ void test_output_range_resolver_precomputes_addressable_surface_lengths()
     TEST_ASSERT_TRUE(build.ok());
 
     OutputRangeResolver resolver(build);
-    TEST_ASSERT_EQUAL_UINT32(3, resolver.mappings().size());
-    TEST_ASSERT_EQUAL_STRING("main", resolver.mappings()[0].key.c_str());
-    TEST_ASSERT_EQUAL_UINT32(8, resolver.mappings()[0].logicalLength);
-    TEST_ASSERT_EQUAL_STRING("lamp", resolver.mappings()[1].key.c_str());
-    TEST_ASSERT_EQUAL_UINT32(1, resolver.mappings()[1].logicalLength);
-    TEST_ASSERT_EQUAL_STRING("ambient", resolver.mappings()[2].key.c_str());
-    TEST_ASSERT_EQUAL_UINT32(9, resolver.mappings()[2].logicalLength);
+    TEST_ASSERT_EQUAL_UINT32(3, resolver.segments().size());
+    TEST_ASSERT_EQUAL_STRING("main", resolver.segments()[0].key.c_str());
+    TEST_ASSERT_EQUAL_STRING("main", resolver.segments()[0].outputKey.c_str());
+    TEST_ASSERT_EQUAL_UINT32(8, resolver.segments()[0].logicalLength);
+    TEST_ASSERT_EQUAL_STRING("lamp", resolver.segments()[1].key.c_str());
+    TEST_ASSERT_EQUAL_STRING("lamp", resolver.segments()[1].outputKey.c_str());
+    TEST_ASSERT_EQUAL_UINT32(1, resolver.segments()[1].logicalLength);
+    TEST_ASSERT_EQUAL_STRING("ambient", resolver.segments()[2].key.c_str());
+    TEST_ASSERT_EQUAL_STRING("ambient", resolver.segments()[2].outputKey.c_str());
+    TEST_ASSERT_EQUAL_UINT32(9, resolver.segments()[2].logicalLength);
 }
 
 void test_output_range_resolver_returns_contiguous_strip_slice()
@@ -95,13 +98,14 @@ void test_output_range_resolver_returns_contiguous_strip_slice()
     TEST_ASSERT_TRUE(build.ok());
 
     OutputRangeResolver resolver(build);
-    auto view = resolver.pixelsForOutputRange("main", 2, 3);
-    TEST_ASSERT_TRUE(view.has_value());
-    TEST_ASSERT_EQUAL_UINT32(3, view->size());
+    auto segment = resolver.pixelsForSegment("main");
+    TEST_ASSERT_TRUE(segment.has_value());
+    auto view = segment->slice(2, 5);
+    TEST_ASSERT_EQUAL_UINT32(3, view.size());
 
-    (*view)[0] = OutputSurfaceColor{1, 2, 3, 4, 5};
-    (*view)[1] = OutputSurfaceColor{6, 7, 8, 9, 10};
-    (*view)[2] = OutputSurfaceColor{11, 12, 13, 14, 15};
+    view[0] = OutputSurfaceColor{1, 2, 3, 4, 5};
+    view[1] = OutputSurfaceColor{6, 7, 8, 9, 10};
+    view[2] = OutputSurfaceColor{11, 12, 13, 14, 15};
 
     const BuiltOutput* mainOutput = requireOutput(build, "main");
     const auto* pixels = mainOutput->pixelsOrNull();
@@ -120,14 +124,15 @@ void test_output_range_resolver_spans_aggregate_member_boundary()
     TEST_ASSERT_TRUE(build.ok());
 
     OutputRangeResolver resolver(build);
-    auto view = resolver.pixelsForOutputRange("ambient", 7, 2);
-    TEST_ASSERT_TRUE(view.has_value());
-    TEST_ASSERT_EQUAL_UINT32(2, view->size());
+    auto segment = resolver.pixelsForSegment("ambient");
+    TEST_ASSERT_TRUE(segment.has_value());
+    auto view = segment->slice(7, 9);
+    TEST_ASSERT_EQUAL_UINT32(2, view.size());
 
     const OutputSurfaceColor stripTail{21, 22, 23, 24, 25};
     const OutputSurfaceColor lampPixel{31, 32, 33, 34, 35};
-    (*view)[0] = stripTail;
-    (*view)[1] = lampPixel;
+    view[0] = stripTail;
+    view[1] = lampPixel;
 
     const BuiltOutput* mainOutput = requireOutput(build, "main");
     const BuiltOutput* lampOutput = requireOutput(build, "lamp");
@@ -135,7 +140,7 @@ void test_output_range_resolver_spans_aggregate_member_boundary()
     TEST_ASSERT_TRUE((*lampOutput->pixelsOrNull())[0] == lampPixel);
 }
 
-void test_output_range_resolver_rejects_disabled_or_out_of_bounds_ranges()
+void test_output_range_resolver_rejects_disabled_or_missing_segments()
 {
     HardwareConfig config = makeMappingConfig();
     std::get<StripOutputConfig>(config.outputs[0].value).enabled = false;
@@ -144,9 +149,8 @@ void test_output_range_resolver_rejects_disabled_or_out_of_bounds_ranges()
     TEST_ASSERT_TRUE(build.ok());
 
     OutputRangeResolver resolver(build);
-    TEST_ASSERT_FALSE(resolver.pixelsForOutputRange("main", 0, 1).has_value());
-    TEST_ASSERT_FALSE(resolver.pixelsForOutputRange("ambient", 8, 2).has_value());
-    TEST_ASSERT_FALSE(resolver.pixelsForOutputRange("missing", 0, 1).has_value());
+    TEST_ASSERT_FALSE(resolver.pixelsForSegment("main").has_value());
+    TEST_ASSERT_FALSE(resolver.pixelsForSegment("missing").has_value());
 }
 
 int main(int, char**)
@@ -155,6 +159,6 @@ int main(int, char**)
     RUN_TEST(test_output_range_resolver_precomputes_addressable_surface_lengths);
     RUN_TEST(test_output_range_resolver_returns_contiguous_strip_slice);
     RUN_TEST(test_output_range_resolver_spans_aggregate_member_boundary);
-    RUN_TEST(test_output_range_resolver_rejects_disabled_or_out_of_bounds_ranges);
+    RUN_TEST(test_output_range_resolver_rejects_disabled_or_missing_segments);
     return UNITY_END();
 }

@@ -113,18 +113,22 @@ bool OutputManager::isAnyOutputBusy() const
     return false;
 }
 
-std::span<const OutputSurfaceMapping> OutputManager::mappings() const
+SegmentBinding OutputManager::bindSegment(std::string_view key)
+{
+    return SegmentBinding(*this, key);
+}
+
+std::span<const SegmentSurfaceMapping> OutputManager::segments() const
 {
     if (!resolver_)
     {
-        return std::span<const OutputSurfaceMapping>{};
+        return std::span<const SegmentSurfaceMapping>{};
     }
 
-    return resolver_->mappings();
+    return resolver_->segments();
 }
 
-std::optional<lw::PixelView<OutputSurfaceColor>> OutputManager::pixelsForOutputRange(std::string_view key,
-                                                                                     uint32_t start, uint32_t length)
+std::optional<lw::PixelView<OutputSurfaceColor>> OutputManager::pixelsForSegment(std::string_view key)
 {
     if (!resolver_)
     {
@@ -132,7 +136,7 @@ std::optional<lw::PixelView<OutputSurfaceColor>> OutputManager::pixelsForOutputR
         return std::nullopt;
     }
 
-    std::optional<lw::PixelView<OutputSurfaceColor>> pixels = resolver_->pixelsForOutputRange(key, start, length);
+    std::optional<lw::PixelView<OutputSurfaceColor>> pixels = resolver_->pixelsForSegment(key);
     if (!pixels.has_value())
     {
         ++telemetry_.mappingMissTotal;

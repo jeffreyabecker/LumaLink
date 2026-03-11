@@ -28,11 +28,13 @@ class PaletteManager
     [[nodiscard]] std::span<const std::string> supportedGeneratorIds() const;
     [[nodiscard]] std::span<const PaletteDefinitionConfig> palettes() const;
     [[nodiscard]] std::span<const ResolvedPalette> resolvedPalettes() const;
+    [[nodiscard]] uint64_t paletteDefinitionVersion() const;
     [[nodiscard]] uint64_t resolvedPaletteVersion() const;
     [[nodiscard]] const PaletteDefinitionConfig* findPalette(std::string_view paletteId) const;
     [[nodiscard]] const ResolvedPalette* findResolvedPalette(std::string_view paletteId) const;
     [[nodiscard]] const PaletteDefinitionConfig* fallbackPalette() const;
-    [[nodiscard]] const PaletteDefinitionConfig& resolvePalette(std::string_view paletteId) const;
+    [[nodiscard]] const PaletteDefinitionConfig& resolvePaletteDefinition(std::string_view paletteId) const;
+    [[nodiscard]] RuntimePaletteHandle resolvePalette(std::string_view paletteId) const;
     [[nodiscard]] const ResolvedPalette& resolveResolvedPalette(std::string_view paletteId) const;
     bool refreshGeneratedPalettes(uint8_t stepOverride = 0);
     bool replaceActiveCatalog(const PaletteCatalogConfig& catalog);
@@ -51,7 +53,7 @@ class PaletteManager
     PaletteCatalogConfig activeCatalog_{};
     std::unordered_map<std::string, std::size_t> paletteIndexById_{};
     std::size_t fallbackPaletteIndex_ = 0;
-    std::unique_ptr<RuntimeState> runtimeState_;
+    std::unique_ptr<RuntimeState> runtimeState_{};
     bool initialized_ = false;
 };
 

@@ -137,7 +137,7 @@ void test_output_manager_emits_busy_warning_after_skip_budget_is_exceeded()
     TEST_ASSERT_EQUAL_UINT32(1, telemetry.busyWarningTotal);
 }
 
-void test_output_manager_counts_mapping_misses_for_invalid_ranges()
+void test_output_manager_counts_mapping_misses_for_missing_segments()
 {
     HostFsFixture fixture;
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
@@ -151,11 +151,18 @@ void test_output_manager_counts_mapping_misses_for_invalid_ranges()
     buildResult.outputs.push_back(BuiltOutput::fromBus(makeDescriptor("main", 5), std::move(bus)));
     TEST_ASSERT_TRUE(outputManager.adoptBuildResult(std::move(buildResult)));
 
-    TEST_ASSERT_FALSE(outputManager.pixelsForOutputRange("missing", 0, 1).has_value());
-    TEST_ASSERT_FALSE(outputManager.pixelsForOutputRange("main", 5, 1).has_value());
+    TEST_ASSERT_EQUAL_UINT32(1, outputManager.segments().size());
+    TEST_ASSERT_EQUAL_STRING("main", outputManager.segments()[0].key.c_str());
+
+    PicoLED::SegmentBinding mainSegment = outputManager.bindSegment("main");
+    TEST_ASSERT_TRUE(mainSegment.available());
+    TEST_ASSERT_EQUAL_UINT32(5, mainSegment.logicalLength());
+
+    PicoLED::SegmentBinding missingSegment = outputManager.bindSegment("missing");
+    TEST_ASSERT_FALSE(missingSegment.pixels().has_value());
 
     const PicoLED::OutputTelemetrySnapshot telemetry = outputManager.telemetry();
-    TEST_ASSERT_EQUAL_UINT32(2, telemetry.mappingMissTotal);
+    TEST_ASSERT_EQUAL_UINT32(1, telemetry.mappingMissTotal);
 }
 
 int main(int, char**)
@@ -163,6 +170,6 @@ int main(int, char**)
     UNITY_BEGIN();
     RUN_TEST(test_output_manager_show_skips_busy_outputs_without_blocking_ready_outputs);
     RUN_TEST(test_output_manager_emits_busy_warning_after_skip_budget_is_exceeded);
-    RUN_TEST(test_output_manager_counts_mapping_misses_for_invalid_ranges);
+    RUN_TEST(test_output_manager_counts_mapping_misses_for_missing_segments);
     return UNITY_END();
 }

@@ -1,11 +1,10 @@
 #include "kernel/PaletteManager.h"
 
 #include <algorithm>
-#include <memory>
 #include <unordered_map>
 #include <unordered_set>
 
-#include "colors/palette/Generators.h"
+#include "kernel/PaletteManagerRuntime.h"
 
 namespace PicoLED
 {
@@ -13,300 +12,7 @@ namespace PicoLED
 namespace
 {
 
-using RuntimePalette = lw::colors::palettes::Palette<PaletteRuntimeColor>;
-using RuntimePaletteInterface = lw::colors::palettes::IPalette<PaletteRuntimeColor>;
-
-static constexpr std::size_t GeneratorMinimumStopCount = 2;
-static constexpr std::size_t GeneratorMaximumStopCount = 64;
-static constexpr uint32_t RandomSmoothDefaultSeed = 0xC0FFEE11u;
-static constexpr uint32_t RandomCycleDefaultSeed = 0x13579BDFu;
-
-struct RuntimeBuildResult
-{
-    std::vector<PaletteDefinitionConfig> resolvedDefinitions;
-    std::vector<ResolvedPalette> resolvedPalettes;
-    std::unordered_map<std::string, std::size_t> resolvedPaletteIndexById;
-
-    struct GeneratorBinding
-    {
-        std::unique_ptr<RuntimePaletteInterface> palette;
-        uint8_t updateStep = 0;
-    };
-
-    std::unordered_map<std::string, GeneratorBinding> generatorsByPaletteId;
-};
-
-[[nodiscard]] std::vector<GradientStop> copyStops(const RuntimePaletteInterface::StopsView stops,
-                                                  const bool normalizeGeneratorStops)
-{
-    std::vector<GradientStop> result;
-    result.reserve(stops.size());
-
-    for (std::size_t index = 0; index < stops.size(); ++index)
-    {
-        uint8_t position = 0;
-        if (normalizeGeneratorStops && stops.size() > 1)
-        {
-            position = static_cast<uint8_t>((index * 255u) / (stops.size() - 1u));
-        }
-        else
-        {
-            position = static_cast<uint8_t>(stops[index].index);
-        }
-
-        result.push_back(GradientStop{
-            .position = position,
-            .color = stops[index].color,
-        });
-    }
-
-    return result;
-}
-
-[[nodiscard]] bool tryReadUintParam(const JsonObjectConst& params, const char* key, const uint32_t defaultValue,
-                                    const uint32_t minimum, const uint32_t maximum, uint32_t& value)
-{
-    JsonVariantConst jsonValue = params[key];
-    const uint32_t candidate = jsonValue.isNull() ? defaultValue : (jsonValue | defaultValue);
-    if (candidate < minimum || candidate > maximum)
-    {
-        return false;
-    }
-
-    value = candidate;
-    return true;
-}
-
-[[nodiscard]] bool tryReadFloatParam(const JsonObjectConst& params, const char* key, const float defaultValue,
-                                     const float minimum, const float maximum, float& value)
-{
-    JsonVariantConst jsonValue = params[key];
-    const float candidate = jsonValue.isNull() ? defaultValue : (jsonValue | defaultValue);
-    if (!std::isfinite(candidate) || candidate < minimum || candidate > maximum)
-    {
-        return false;
-    }
-
-    value = candidate;
-    return true;
-}
-
-template <std::size_t TStopCount, typename TFactory>
-[[nodiscard]] std::unique_ptr<RuntimePaletteInterface> buildGeneratorForStopCount(const std::size_t stopCount,
-                                                                                  TFactory&& factory)
-{
-    if constexpr (TStopCount > GeneratorMaximumStopCount)
-    {
-        return nullptr;
-    }
-    else
-    {
-        if (stopCount == TStopCount)
-        {
-            return factory.template operator()<TStopCount>();
-        }
-
-        return buildGeneratorForStopCount<TStopCount + 1>(stopCount, std::forward<TFactory>(factory));
-    }
-}
-
-[[nodiscard]] bool tryCreateRainbowPalette(const PaletteSourceConfig& source,
-                                           std::unique_ptr<RuntimePaletteInterface>& palette, uint8_t& updateStep)
-{
-    JsonDocument paramsDocument;
-    if (deserializeJson(paramsDocument, source.paramsJson.c_str()) || !paramsDocument.is<JsonObjectConst>())
-    {
-        return false;
-    }
-
-    JsonObjectConst params = paramsDocument.as<JsonObjectConst>();
-
-    uint32_t stopCount = 16;
-    uint32_t hueOffset = 0;
-    uint32_t parsedUpdateStep = 1;
-    float saturation = 1.0f;
-    float brightness = 1.0f;
-
-    if (!tryReadUintParam(params, "stopCount", 16, GeneratorMinimumStopCount, GeneratorMaximumStopCount, stopCount) ||
-        !tryReadFloatParam(params, "saturation", 1.0f, 0.0f, 1.0f, saturation) ||
-        !tryReadFloatParam(params, "brightness", 1.0f, 0.0f, 1.0f, brightness) ||
-        !tryReadUintParam(params, "hueOffset", 0, 0, 255, hueOffset) ||
-        !tryReadUintParam(params, "updateStep", 1, 0, 255, parsedUpdateStep))
-    {
-        return false;
-    }
-
-    updateStep = static_cast<uint8_t>(parsedUpdateStep);
-    palette = buildGeneratorForStopCount<GeneratorMinimumStopCount>(
-        stopCount,
-        [&]<std::size_t TStopCount>()
-        {
-            return std::make_unique<lw::colors::palettes::RainbowPaletteGenerator<PaletteRuntimeColor, TStopCount>>(
-                saturation, brightness, static_cast<uint8_t>(hueOffset));
-        });
-    return palette != nullptr;
-}
-
-[[nodiscard]] bool tryCreateRandomSmoothPalette(const PaletteSourceConfig& source,
-                                                std::unique_ptr<RuntimePaletteInterface>& palette, uint8_t& updateStep)
-{
-    JsonDocument paramsDocument;
-    if (deserializeJson(paramsDocument, source.paramsJson.c_str()) || !paramsDocument.is<JsonObjectConst>())
-    {
-        return false;
-    }
-
-    JsonObjectConst params = paramsDocument.as<JsonObjectConst>();
-
-    uint32_t stopCount = 8;
-    uint32_t seed = RandomSmoothDefaultSeed;
-    uint32_t progressStep = 12;
-
-    if (!tryReadUintParam(params, "stopCount", 8, GeneratorMinimumStopCount, GeneratorMaximumStopCount, stopCount) ||
-        !tryReadUintParam(params, "seed", RandomSmoothDefaultSeed, 0, std::numeric_limits<uint32_t>::max(), seed) ||
-        !tryReadUintParam(params, "progressStep", 12, 1, 255, progressStep))
-    {
-        return false;
-    }
-
-    updateStep = static_cast<uint8_t>(progressStep);
-    palette = buildGeneratorForStopCount<GeneratorMinimumStopCount>(
-        stopCount,
-        [&]<std::size_t TStopCount>()
-        {
-            return std::make_unique<
-                lw::colors::palettes::RandomSmoothPaletteGenerator<PaletteRuntimeColor, TStopCount>>(
-                seed, static_cast<uint8_t>(progressStep));
-        });
-    return palette != nullptr;
-}
-
-[[nodiscard]] bool tryCreateRandomCyclePalette(const PaletteSourceConfig& source,
-                                               std::unique_ptr<RuntimePaletteInterface>& palette, uint8_t& updateStep)
-{
-    JsonDocument paramsDocument;
-    if (deserializeJson(paramsDocument, source.paramsJson.c_str()) || !paramsDocument.is<JsonObjectConst>())
-    {
-        return false;
-    }
-
-    JsonObjectConst params = paramsDocument.as<JsonObjectConst>();
-
-    uint32_t stopCount = 8;
-    uint32_t seed = RandomCycleDefaultSeed;
-    uint32_t cycleStep = 8;
-
-    if (!tryReadUintParam(params, "stopCount", 8, GeneratorMinimumStopCount, GeneratorMaximumStopCount, stopCount) ||
-        !tryReadUintParam(params, "seed", RandomCycleDefaultSeed, 0, std::numeric_limits<uint32_t>::max(), seed) ||
-        !tryReadUintParam(params, "cycleStep", 8, 1, 255, cycleStep))
-    {
-        return false;
-    }
-
-    updateStep = static_cast<uint8_t>(cycleStep);
-    palette = buildGeneratorForStopCount<GeneratorMinimumStopCount>(
-        stopCount,
-        [&]<std::size_t TStopCount>()
-        {
-            return std::make_unique<lw::colors::palettes::RandomCyclePaletteGenerator<PaletteRuntimeColor, TStopCount>>(
-                seed, static_cast<uint8_t>(cycleStep));
-        });
-    return palette != nullptr;
-}
-
-[[nodiscard]] bool tryResolvePaletteDefinition(const PaletteDefinitionConfig& definition, ResolvedPalette& resolved,
-                                               RuntimeBuildResult::GeneratorBinding* generatorBinding = nullptr)
-{
-    resolved.id = definition.id;
-    resolved.displayName = definition.displayName;
-    resolved.sortOrder = definition.sortOrder;
-    resolved.sourceKind = definition.source.kind;
-
-    if (definition.source.kind == PaletteSourceKind::Stops)
-    {
-        const RuntimePalette palette = RuntimePalette::parse(definition.source.stops.c_str());
-        if (palette.stops().empty())
-        {
-            return false;
-        }
-
-        resolved.sourceId = "stops";
-        resolved.stops = copyStops(palette.stops(), false);
-        return true;
-    }
-
-    if (definition.source.generatorId.empty())
-    {
-        return false;
-    }
-
-    std::unique_ptr<RuntimePaletteInterface> generator;
-    uint8_t updateStep = 0;
-    bool created = false;
-
-    if (definition.source.generatorId == "lw.rainbow")
-    {
-        created = tryCreateRainbowPalette(definition.source, generator, updateStep);
-    }
-    else if (definition.source.generatorId == "lw.random-smooth")
-    {
-        created = tryCreateRandomSmoothPalette(definition.source, generator, updateStep);
-    }
-    else if (definition.source.generatorId == "lw.random-cycle")
-    {
-        created = tryCreateRandomCyclePalette(definition.source, generator, updateStep);
-    }
-
-    if (!created || !generator)
-    {
-        return false;
-    }
-
-    resolved.sourceId = definition.source.generatorId;
-    resolved.stops = copyStops(generator->stops(), true);
-
-    if (generatorBinding != nullptr)
-    {
-        generatorBinding->palette = std::move(generator);
-        generatorBinding->updateStep = updateStep;
-    }
-
-    return true;
-}
-
-[[nodiscard]] bool buildRuntimeState(const std::vector<PaletteDefinitionConfig>& sourcePalettes,
-                                     const bool allowPartial, RuntimeBuildResult& result)
-{
-    result.resolvedDefinitions.clear();
-    result.resolvedPalettes.clear();
-    result.resolvedPaletteIndexById.clear();
-    result.generatorsByPaletteId.clear();
-
-    for (const PaletteDefinitionConfig& definition : sourcePalettes)
-    {
-        ResolvedPalette resolved;
-        RuntimeBuildResult::GeneratorBinding generatorBinding;
-        if (!tryResolvePaletteDefinition(definition, resolved, &generatorBinding))
-        {
-            if (!allowPartial)
-            {
-                return false;
-            }
-
-            continue;
-        }
-
-        result.resolvedDefinitions.push_back(definition);
-        result.resolvedPaletteIndexById[resolved.id] = result.resolvedPalettes.size();
-        result.resolvedPalettes.push_back(std::move(resolved));
-        if (generatorBinding.palette)
-        {
-            result.generatorsByPaletteId.emplace(definition.id, std::move(generatorBinding));
-        }
-    }
-
-    return !result.resolvedDefinitions.empty();
-}
+static constexpr std::string_view FallbackPaletteId = "fallback";
 
 [[nodiscard]] bool paletteLess(const PaletteDefinitionConfig& left, const PaletteDefinitionConfig& right)
 {
@@ -419,19 +125,29 @@ template <typename TCatalog> [[nodiscard]] bool catalogsEqual(const TCatalog& le
     return true;
 }
 
+template <typename TPalette> [[nodiscard]] std::size_t findFallbackIndex(const std::vector<TPalette>& palettes)
+{
+    for (std::size_t index = 0; index < palettes.size(); ++index)
+    {
+        if (palettes[index].id == FallbackPaletteId)
+        {
+            return index;
+        }
+    }
+
+    return 0;
+}
+
 } // namespace
 
 struct PaletteManager::RuntimeState
 {
-    std::vector<std::string> supportedGeneratorIds{
-        "lw.rainbow",
-        "lw.random-smooth",
-        "lw.random-cycle",
-    };
     std::vector<ResolvedPalette> resolvedPalettes{};
     std::unordered_map<std::string, std::size_t> resolvedPaletteIndexById{};
-    std::unordered_map<std::string, RuntimeBuildResult::GeneratorBinding> generatorsByPaletteId{};
+    std::unordered_map<std::string, detail::palette_manager::RuntimeBuildResult::GeneratorBinding>
+        generatorsByPaletteId{};
     std::size_t fallbackResolvedPaletteIndex = 0;
+    uint64_t paletteDefinitionVersion = 0;
     uint64_t resolvedPaletteVersion = 0;
 };
 
@@ -527,8 +243,7 @@ const PaletteCatalogConfig& PaletteManager::activeCatalog() const
 
 std::span<const std::string> PaletteManager::supportedGeneratorIds() const
 {
-    return std::span<const std::string>(runtimeState_->supportedGeneratorIds.data(),
-                                        runtimeState_->supportedGeneratorIds.size());
+    return detail::palette_manager::supportedGeneratorIds();
 }
 
 std::span<const PaletteDefinitionConfig> PaletteManager::palettes() const
@@ -540,6 +255,11 @@ std::span<const ResolvedPalette> PaletteManager::resolvedPalettes() const
 {
     return std::span<const ResolvedPalette>(runtimeState_->resolvedPalettes.data(),
                                             runtimeState_->resolvedPalettes.size());
+}
+
+uint64_t PaletteManager::paletteDefinitionVersion() const
+{
+    return runtimeState_->paletteDefinitionVersion;
 }
 
 uint64_t PaletteManager::resolvedPaletteVersion() const
@@ -579,7 +299,7 @@ const PaletteDefinitionConfig* PaletteManager::fallbackPalette() const
     return &activeCatalog_.palettes[fallbackPaletteIndex_];
 }
 
-const PaletteDefinitionConfig& PaletteManager::resolvePalette(std::string_view paletteId) const
+const PaletteDefinitionConfig& PaletteManager::resolvePaletteDefinition(std::string_view paletteId) const
 {
     if (const PaletteDefinitionConfig* palette = findPalette(paletteId))
     {
@@ -587,6 +307,11 @@ const PaletteDefinitionConfig& PaletteManager::resolvePalette(std::string_view p
     }
 
     return activeCatalog_.palettes[fallbackPaletteIndex_];
+}
+
+RuntimePaletteHandle PaletteManager::resolvePalette(std::string_view paletteId) const
+{
+    return detail::palette_manager::buildRuntimePaletteFromDefinition(resolvePaletteDefinition(paletteId));
 }
 
 const ResolvedPalette& PaletteManager::resolveResolvedPalette(std::string_view paletteId) const
@@ -619,7 +344,8 @@ bool PaletteManager::refreshGeneratedPalettes(uint8_t stepOverride)
             continue;
         }
 
-        runtimeState_->resolvedPalettes[resolvedIterator->second].stops = copyStops(binding.palette->stops(), true);
+        runtimeState_->resolvedPalettes[resolvedIterator->second].stops =
+            detail::palette_manager::copyStops(binding.palette->stops(), true);
         updatedAny = true;
     }
 
@@ -641,8 +367,8 @@ bool PaletteManager::replaceActiveCatalog(const PaletteCatalogConfig& catalog)
 
     sortCatalog(filteredCatalog);
 
-    RuntimeBuildResult buildResult;
-    if (!buildRuntimeState(filteredCatalog.palettes, false, buildResult))
+    detail::palette_manager::RuntimeBuildResult buildResult;
+    if (!detail::palette_manager::buildRuntimeState(filteredCatalog.palettes, false, buildResult))
     {
         return false;
     }
@@ -660,8 +386,9 @@ bool PaletteManager::replaceActiveCatalog(const PaletteCatalogConfig& catalog)
         paletteIndexById_[activeCatalog_.palettes[index].id] = index;
     }
 
-    fallbackPaletteIndex_ = 0;
-    runtimeState_->fallbackResolvedPaletteIndex = 0;
+    fallbackPaletteIndex_ = findFallbackIndex(activeCatalog_.palettes);
+    runtimeState_->fallbackResolvedPaletteIndex = findFallbackIndex(runtimeState_->resolvedPalettes);
+    ++runtimeState_->paletteDefinitionVersion;
     ++runtimeState_->resolvedPaletteVersion;
 
     return persistActiveCatalog();
@@ -746,8 +473,8 @@ bool PaletteManager::rebuildState(const bool allowPartial, bool* catalogChanged)
 {
     sortCatalog(activeCatalog_);
 
-    RuntimeBuildResult buildResult;
-    if (!buildRuntimeState(activeCatalog_.palettes, allowPartial, buildResult))
+    detail::palette_manager::RuntimeBuildResult buildResult;
+    if (!detail::palette_manager::buildRuntimeState(activeCatalog_.palettes, allowPartial, buildResult))
     {
         return false;
     }
@@ -763,12 +490,13 @@ bool PaletteManager::rebuildState(const bool allowPartial, bool* catalogChanged)
         paletteIndexById_[activeCatalog_.palettes[index].id] = index;
     }
 
-    fallbackPaletteIndex_ = 0;
+    fallbackPaletteIndex_ = findFallbackIndex(activeCatalog_.palettes);
 
     runtimeState_->resolvedPalettes = std::move(buildResult.resolvedPalettes);
     runtimeState_->resolvedPaletteIndexById = std::move(buildResult.resolvedPaletteIndexById);
     runtimeState_->generatorsByPaletteId = std::move(buildResult.generatorsByPaletteId);
-    runtimeState_->fallbackResolvedPaletteIndex = 0;
+    runtimeState_->fallbackResolvedPaletteIndex = findFallbackIndex(runtimeState_->resolvedPalettes);
+    ++runtimeState_->paletteDefinitionVersion;
     ++runtimeState_->resolvedPaletteVersion;
 
     if (catalogChanged != nullptr)

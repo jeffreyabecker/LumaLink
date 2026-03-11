@@ -14,6 +14,7 @@ using PicoLED::PaletteDefinitionConfig;
 using PicoLED::PaletteManager;
 using PicoLED::PaletteSourceKind;
 using PicoLED::ResolvedPalette;
+using PicoLED::RuntimePaletteHandle;
 using PicoLED::Test::HostFsFixture;
 
 namespace
@@ -22,7 +23,7 @@ namespace
 void writeFile(const std::filesystem::path& path, const char* content)
 {
     std::filesystem::create_directories(path.parent_path());
-    std::ofstream file(path, std::ios::binary | std::ios::trunc);
+    std::ofstream file(path.string(), std::ios::binary | std::ios::trunc);
     file << content;
 }
 
@@ -254,10 +255,44 @@ void test_palette_manager_resolves_missing_palette_ids_to_fallback_palette()
 
     const PicoLED::PaletteDefinitionConfig* fallback = paletteManager.fallbackPalette();
     TEST_ASSERT_NOT_NULL(fallback);
-    TEST_ASSERT_EQUAL_STRING("aurora", fallback->id.c_str());
+    TEST_ASSERT_EQUAL_STRING("fallback", fallback->id.c_str());
 
-    const PicoLED::PaletteDefinitionConfig& resolved = paletteManager.resolvePalette("missing-palette");
-    TEST_ASSERT_EQUAL_STRING("aurora", resolved.id.c_str());
+    const PicoLED::PaletteDefinitionConfig& resolved = paletteManager.resolvePaletteDefinition("missing-palette");
+    TEST_ASSERT_EQUAL_STRING("fallback", resolved.id.c_str());
+}
+
+void test_palette_manager_resolve_palette_returns_independent_runtime_instances()
+{
+    HostFsFixture fixture;
+    writeGeneratorCatalog(fixture);
+
+    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    PaletteManager paletteManager(configurationManager);
+
+    TEST_ASSERT_TRUE(configurationManager.begin());
+    TEST_ASSERT_TRUE(paletteManager.begin());
+
+    RuntimePaletteHandle first = paletteManager.resolvePalette("rainbow");
+    RuntimePaletteHandle second = paletteManager.resolvePalette("rainbow");
+    TEST_ASSERT_NOT_NULL(first.get());
+    TEST_ASSERT_NOT_NULL(second.get());
+    TEST_ASSERT_TRUE(first.get() != second.get());
+
+    first->update(1);
+
+    const auto firstStops = first->stops();
+    const auto secondStops = second->stops();
+    bool diverged = false;
+    for (std::size_t index = 0; index < firstStops.size() && index < secondStops.size(); ++index)
+    {
+        if (firstStops[index].index != secondStops[index].index || firstStops[index].color != secondStops[index].color)
+        {
+            diverged = true;
+            break;
+        }
+    }
+
+    TEST_ASSERT_TRUE(diverged);
 }
 
 void test_palette_manager_registers_documented_generator_ids_and_resolves_generator_palettes()
@@ -360,6 +395,7 @@ int main(int, char**)
     RUN_TEST(test_palette_manager_filters_invalid_active_entries_and_keeps_valid_palettes);
     RUN_TEST(test_palette_manager_supports_update_remove_and_reorder_persistence);
     RUN_TEST(test_palette_manager_resolves_missing_palette_ids_to_fallback_palette);
+    RUN_TEST(test_palette_manager_resolve_palette_returns_independent_runtime_instances);
     RUN_TEST(test_palette_manager_registers_documented_generator_ids_and_resolves_generator_palettes);
     RUN_TEST(test_palette_manager_refreshes_generator_palettes_without_mutating_static_stops);
     RUN_TEST(test_palette_manager_rejects_invalid_or_unsupported_generator_updates);

@@ -56,7 +56,7 @@ bool RenderPipeline::renderDueFrame(uint32_t nowMs)
 {
     const uint32_t frameIntervalMs = std::max(renderer_->frameIntervalMs(), uint32_t{1});
     (void)paletteManager_.refreshGeneratedPalettes();
-    renderer_->renderFrame(outputManager_, paletteManager_, telemetry_.renderedFramesTotal);
+    renderer_->renderFrame(telemetry_.renderedFramesTotal);
     outputManager_.show();
 
     telemetry_.lastFrameStartedAtMs = nowMs;
