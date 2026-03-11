@@ -216,6 +216,24 @@ void test_serial_control_adapter_reports_parse_failure_with_stable_code()
     TEST_ASSERT_EQUAL_STRING("CTL_PARSE_FAILED", response.code.c_str());
 }
 
+void test_serial_control_module_registers_serial_io_task_during_begin()
+{
+    HostFsFixture fixture;
+    writeDefaultPalettes(fixture);
+    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    HardwareManager hardwareManager(configurationManager);
+    PaletteManager paletteManager(configurationManager);
+    ModuleManager moduleManager(configurationManager);
+    Logger logger(testNow, 8);
+    Kernel kernel(configurationManager, hardwareManager, paletteManager, moduleManager, logger);
+
+    TEST_ASSERT_TRUE(kernel.configure());
+    TEST_ASSERT_TRUE(kernel.setup());
+    TEST_ASSERT_TRUE(kernel.begin());
+    TEST_ASSERT_TRUE(kernel.hasTask("serial.control.io"));
+    TEST_ASSERT_TRUE(kernel.isTaskStarted("serial.control.io"));
+}
+
 int main(int, char**)
 {
     UNITY_BEGIN();
@@ -224,5 +242,6 @@ int main(int, char**)
     RUN_TEST(test_serial_control_adapter_dispatches_system_state_query_request);
     RUN_TEST(test_serial_control_adapter_dispatches_system_state_command_and_followup_query);
     RUN_TEST(test_serial_control_adapter_reports_parse_failure_with_stable_code);
+    RUN_TEST(test_serial_control_module_registers_serial_io_task_during_begin);
     return UNITY_END();
 }

@@ -3,7 +3,9 @@
 #include <array>
 #include <cstdint>
 #include <span>
+#include <string>
 #include <string_view>
+#include <vector>
 
 #include "control/ControlCatalogProvider.h"
 #include "control/ControlDispatcher.h"
@@ -41,6 +43,19 @@ struct StartupIssue
     bool isCritical;
 };
 
+struct KernelTaskRegistration
+{
+    std::string name;
+    std::string owner;
+    uint32_t stackSizeWords = 2048;
+    uint32_t priority = 1;
+    int8_t coreAffinity = -1;
+    void (*entryPoint)(void*) = nullptr;
+    void* context = nullptr;
+    bool started = false;
+    void* nativeHandle = nullptr;
+};
+
 class Kernel
 {
   public:
@@ -56,6 +71,10 @@ class Kernel
     [[nodiscard]] std::span<const StartupIssue> startupIssues() const;
     [[nodiscard]] bool isDegraded() const;
     [[nodiscard]] bool isFaulted() const;
+    [[nodiscard]] bool registerTask(KernelTaskRegistration task);
+    [[nodiscard]] std::span<const KernelTaskRegistration> tasks() const;
+    [[nodiscard]] bool hasTask(std::string_view name) const;
+    [[nodiscard]] bool isTaskStarted(std::string_view name) const;
     [[nodiscard]] CommandBus& commands();
     [[nodiscard]] const CommandBus& commands() const;
     [[nodiscard]] QueryBus& queries();
@@ -75,6 +94,10 @@ class Kernel
     static constexpr std::size_t MaxStartupIssues = 8;
 
     [[nodiscard]] bool registerBaselineContracts();
+    [[nodiscard]] bool startRegisteredTasks();
+    [[nodiscard]] KernelTaskRegistration* findTask(std::string_view name);
+    [[nodiscard]] const KernelTaskRegistration* findTask(std::string_view name) const;
+    bool unregisterTasksByOwner(std::string_view owner);
     [[nodiscard]] bool handleInvalidTransition(KernelPhase expectedPhase, std::string_view attemptedAction);
     [[nodiscard]] bool handleModuleFailure(const class Module& module, std::string_view code, std::string_view message);
     [[nodiscard]] bool transitionTo(KernelPhase nextPhase);
@@ -101,6 +124,8 @@ class Kernel
     std::array<StartupIssue, MaxStartupIssues> startupIssues_{};
     std::size_t startupIssueCount_ = 0;
     bool degradedStartup_ = false;
+    bool tasksStarted_ = false;
+    std::vector<KernelTaskRegistration> tasks_{};
 };
 
 } // namespace PicoLED

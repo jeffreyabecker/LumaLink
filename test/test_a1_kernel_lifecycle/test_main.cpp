@@ -145,6 +145,26 @@ class OrderedRecordingModule : public Module
     std::vector<std::string>& events_;
 };
 
+class TaskRegisteringModule : public Module
+{
+  public:
+    explicit TaskRegisteringModule(std::string_view name) : Module(name, 10, false) {}
+
+    bool begin(Kernel& kernel) override
+    {
+        PicoLED::KernelTaskRegistration task;
+        task.name = std::string(name()) + ".worker";
+        task.owner = std::string(name());
+        task.stackSizeWords = 512;
+        task.priority = 2;
+        task.entryPoint = &TaskRegisteringModule::taskEntryPoint;
+        task.context = this;
+        return kernel.registerTask(std::move(task));
+    }
+
+    static void taskEntryPoint(void* context) { (void)context; }
+};
+
 } // namespace
 
 void setUp()
@@ -215,6 +235,29 @@ void test_kernel_runs_module_lifecycle_in_rank_then_name_order()
     {
         TEST_ASSERT_EQUAL_STRING(expectedEvents[index].c_str(), events[index].c_str());
     }
+}
+
+void test_kernel_starts_registered_tasks_during_begin()
+{
+    HostFsFixture fixture;
+    writeDefaultPalettes(fixture);
+    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    HardwareManager hardwareManager(configurationManager);
+    PaletteManager paletteManager(configurationManager);
+    ModuleManager moduleManager(configurationManager);
+    TaskRegisteringModule taskModule("task.module");
+    Logger logger(testNow, 8);
+    Kernel kernel(configurationManager, hardwareManager, paletteManager, moduleManager, logger);
+
+    TEST_ASSERT_TRUE(moduleManager.registerModule(taskModule));
+
+    TEST_ASSERT_TRUE(kernel.configure());
+    TEST_ASSERT_TRUE(kernel.setup());
+    TEST_ASSERT_TRUE(kernel.begin());
+    TEST_ASSERT_TRUE(kernel.hasTask("task.module.worker"));
+    TEST_ASSERT_TRUE(kernel.isTaskStarted("task.module.worker"));
+    TEST_ASSERT_TRUE(kernel.hasTask("serial.control.io"));
+    TEST_ASSERT_TRUE(kernel.isTaskStarted("serial.control.io"));
 }
 
 void test_kernel_registers_module_catalog_query_as_baseline_contract_during_configure()
@@ -534,6 +577,7 @@ int main(int, char**)
     UNITY_BEGIN();
     RUN_TEST(test_kernel_reaches_running_phase_through_ordered_lifecycle);
     RUN_TEST(test_kernel_runs_module_lifecycle_in_rank_then_name_order);
+    RUN_TEST(test_kernel_starts_registered_tasks_during_begin);
     RUN_TEST(test_kernel_registers_module_catalog_query_as_baseline_contract_during_configure);
     RUN_TEST(test_kernel_registers_control_catalog_query_as_baseline_contract_during_configure);
     RUN_TEST(test_kernel_registers_and_executes_baseline_system_state_contracts_during_configure);

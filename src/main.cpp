@@ -44,22 +44,15 @@ class App
 
     void loop()
     {
-        kernel_.loop();
 
-        if (kernel_.isFaulted())
+        while (true)
         {
-            return;
-        }
+            kernel_.loop();
 
-        static uint32_t lastToggleMs = 0;
-        static bool on = true;
-
-        uint32_t now = currentTimeMs();
-        if ((now - lastToggleMs) >= 500)
-        {
-            on = !on;
-            digitalWrite(LED_BUILTIN, on ? HIGH : LOW);
-            lastToggleMs = now;
+            if (kernel_.isFaulted())
+            {
+                return;
+            }
         }
     }
 

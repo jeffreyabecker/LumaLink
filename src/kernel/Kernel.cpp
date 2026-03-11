@@ -1,5 +1,12 @@
 #include "kernel/Kernel.h"
 
+#include <algorithm>
+
+#ifndef NATIVE_BUILD
+#include "util/FreeRTOS.h"
+#include <task.h>
+#endif
+
 #include "control/ControlCatalogProvider.h"
 #include "control/PaletteControlService.h"
 #include "control/SystemControlContracts.h"
@@ -32,6 +39,7 @@ constexpr std::string_view ModuleQueryRegistrationFailed = "MODULE_QUERY_REGISTR
 constexpr std::string_view ModuleBeginFailed = "MODULE_BEGIN_FAILED";
 constexpr std::string_view KernelCommandRegistrationFailed = "KERNEL_COMMAND_REGISTRATION_FAILED";
 constexpr std::string_view KernelQueryRegistrationFailed = "KERNEL_QUERY_REGISTRATION_FAILED";
+constexpr std::string_view KernelTaskStartFailed = "KERNEL_TASK_START_FAILED";
 
 [[nodiscard]] const char* controlSourceName(ControlSource source)
 {
@@ -228,6 +236,13 @@ bool Kernel::begin()
         }
     }
 
+    if (!startRegisteredTasks())
+    {
+        addIssue(KernelSubsystem, KernelTaskStartFailed, "Kernel task startup failed", true);
+        (void)transitionTo(KernelPhase::Faulted);
+        return false;
+    }
+
     if (!transitionTo(KernelPhase::Running))
     {
         return false;
@@ -243,20 +258,7 @@ bool Kernel::begin()
 
 void Kernel::loop()
 {
-    if (phase_ != KernelPhase::Running && phase_ != KernelPhase::Degraded)
-    {
-        return;
-    }
-
-    for (Module* module : moduleManager_.modules())
-    {
-        if (!module->isEnabled())
-        {
-            continue;
-        }
-
-        module->loop(*this);
-    }
+    (void)phase_;
 }
 
 KernelPhase Kernel::phase() const
@@ -277,6 +279,62 @@ bool Kernel::isDegraded() const
 bool Kernel::isFaulted() const
 {
     return phase_ == KernelPhase::Faulted;
+}
+
+bool Kernel::registerTask(KernelTaskRegistration task)
+{
+    if (task.name.empty() || task.owner.empty() || task.entryPoint == nullptr)
+    {
+        return false;
+    }
+
+    if (findTask(task.name) != nullptr)
+    {
+        return false;
+    }
+
+    tasks_.push_back(std::move(task));
+
+    if (!tasksStarted_)
+    {
+        return true;
+    }
+
+    KernelTaskRegistration& registeredTask = tasks_.back();
+
+#ifdef NATIVE_BUILD
+    registeredTask.started = true;
+    registeredTask.nativeHandle = reinterpret_cast<void*>(1);
+    return true;
+#else
+    TaskHandle_t handle = nullptr;
+    if (xTaskCreate(registeredTask.entryPoint, registeredTask.name.c_str(), registeredTask.stackSizeWords,
+                    registeredTask.context, registeredTask.priority, &handle) != pdPASS)
+    {
+        tasks_.pop_back();
+        return false;
+    }
+
+    registeredTask.started = true;
+    registeredTask.nativeHandle = handle;
+    return true;
+#endif
+}
+
+std::span<const KernelTaskRegistration> Kernel::tasks() const
+{
+    return std::span<const KernelTaskRegistration>(tasks_.data(), tasks_.size());
+}
+
+bool Kernel::hasTask(const std::string_view name) const
+{
+    return findTask(name) != nullptr;
+}
+
+bool Kernel::isTaskStarted(const std::string_view name) const
+{
+    const KernelTaskRegistration* task = findTask(name);
+    return task != nullptr && task->started;
 }
 
 CommandBus& Kernel::commands()
@@ -347,6 +405,75 @@ ModuleManager& Kernel::modules()
 const ModuleManager& Kernel::modules() const
 {
     return moduleManager_;
+}
+
+bool Kernel::startRegisteredTasks()
+{
+    if (tasksStarted_)
+    {
+        return true;
+    }
+
+    for (KernelTaskRegistration& task : tasks_)
+    {
+        if (task.started)
+        {
+            continue;
+        }
+
+#ifdef NATIVE_BUILD
+        task.started = true;
+        task.nativeHandle = reinterpret_cast<void*>(1);
+#else
+        TaskHandle_t handle = nullptr;
+        if (xTaskCreate(task.entryPoint, task.name.c_str(), task.stackSizeWords, task.context, task.priority,
+                        &handle) != pdPASS)
+        {
+            return false;
+        }
+
+        task.started = true;
+        task.nativeHandle = handle;
+#endif
+    }
+
+    tasksStarted_ = true;
+    return true;
+}
+
+KernelTaskRegistration* Kernel::findTask(const std::string_view name)
+{
+    for (KernelTaskRegistration& task : tasks_)
+    {
+        if (task.name == name)
+        {
+            return &task;
+        }
+    }
+
+    return nullptr;
+}
+
+const KernelTaskRegistration* Kernel::findTask(const std::string_view name) const
+{
+    for (const KernelTaskRegistration& task : tasks_)
+    {
+        if (task.name == name)
+        {
+            return &task;
+        }
+    }
+
+    return nullptr;
+}
+
+bool Kernel::unregisterTasksByOwner(const std::string_view owner)
+{
+    const std::size_t before = tasks_.size();
+    tasks_.erase(std::remove_if(tasks_.begin(), tasks_.end(), [owner](const KernelTaskRegistration& task)
+                                { return task.owner == owner && !task.started; }),
+                 tasks_.end());
+    return tasks_.size() != before;
 }
 
 bool Kernel::registerBaselineContracts()
@@ -464,6 +591,7 @@ bool Kernel::handleModuleFailure(const Module& module, std::string_view code, st
     queryBus_.unregisterOwner(module.name());
     (void)controlCatalogProvider_.unregisterProvider(module.name());
     (void)controlDispatcher_.unregisterProvider(module.name());
+    (void)unregisterTasksByOwner(module.name());
     addIssue(module.name(), code, message, module.isCritical());
 
     if (module.isCritical())
