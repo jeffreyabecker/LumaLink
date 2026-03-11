@@ -27,6 +27,7 @@ class OutputRangeResolver
     explicit OutputRangeResolver(OutputBuildResult& buildResult)
     {
         mappings_.reserve(buildResult.outputs.size());
+        segmentKeys_.reserve(buildResult.outputs.size());
         entries_.reserve(buildResult.outputs.size());
 
         for (BuiltOutput& output : buildResult.outputs)
@@ -43,11 +44,17 @@ class OutputRangeResolver
                 .logicalStart = 0,
                 .logicalLength = output.addressableLength(),
             });
+            segmentKeys_.push_back(mappings_.back().key);
             entries_.push_back(Entry{
                 .mapping = &mappings_.back(),
                 .output = &output,
             });
         }
+    }
+
+    [[nodiscard]] std::span<const std::string_view> segmentKeys() const
+    {
+        return {segmentKeys_.data(), segmentKeys_.size()};
     }
 
     [[nodiscard]] std::span<const SegmentSurfaceMapping> segments() const
@@ -111,6 +118,7 @@ class OutputRangeResolver
     }
 
     std::vector<SegmentSurfaceMapping> mappings_;
+    std::vector<std::string_view> segmentKeys_;
     std::vector<Entry> entries_;
 };
 

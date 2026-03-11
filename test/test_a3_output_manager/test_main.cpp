@@ -151,15 +151,15 @@ void test_output_manager_counts_mapping_misses_for_missing_segments()
     buildResult.outputs.push_back(BuiltOutput::fromBus(makeDescriptor("main", 5), std::move(bus)));
     TEST_ASSERT_TRUE(outputManager.adoptBuildResult(std::move(buildResult)));
 
-    TEST_ASSERT_EQUAL_UINT32(1, outputManager.segments().size());
-    TEST_ASSERT_EQUAL_STRING("main", outputManager.segments()[0].key.c_str());
+    TEST_ASSERT_EQUAL_UINT32(1, outputManager.segmentKeys().size());
+    TEST_ASSERT_EQUAL_STRING("main", std::string(outputManager.segmentKeys()[0]).c_str());
 
-    PicoLED::SegmentBinding mainSegment = outputManager.bindSegment("main");
-    TEST_ASSERT_TRUE(mainSegment.available());
-    TEST_ASSERT_EQUAL_UINT32(5, mainSegment.logicalLength());
+    std::optional<lw::PixelView<PicoLED::OutputSurfaceColor>> mainPixels = outputManager.pixelsForSegment("main");
+    TEST_ASSERT_TRUE(mainPixels.has_value());
+    TEST_ASSERT_EQUAL_UINT32(5, static_cast<uint32_t>(mainPixels->size()));
 
-    PicoLED::SegmentBinding missingSegment = outputManager.bindSegment("missing");
-    TEST_ASSERT_FALSE(missingSegment.pixels().has_value());
+    std::optional<lw::PixelView<PicoLED::OutputSurfaceColor>> missingPixels = outputManager.pixelsForSegment("missing");
+    TEST_ASSERT_FALSE(missingPixels.has_value());
 
     const PicoLED::OutputTelemetrySnapshot telemetry = outputManager.telemetry();
     TEST_ASSERT_EQUAL_UINT32(1, telemetry.mappingMissTotal);

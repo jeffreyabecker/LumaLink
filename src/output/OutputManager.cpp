@@ -113,19 +113,14 @@ bool OutputManager::isAnyOutputBusy() const
     return false;
 }
 
-SegmentBinding OutputManager::bindSegment(std::string_view key)
-{
-    return SegmentBinding(*this, key);
-}
-
-std::span<const SegmentSurfaceMapping> OutputManager::segments() const
+std::span<const std::string_view> OutputManager::segmentKeys() const
 {
     if (!resolver_)
     {
-        return std::span<const SegmentSurfaceMapping>{};
+        return std::span<const std::string_view>{};
     }
 
-    return resolver_->segments();
+    return resolver_->segmentKeys();
 }
 
 std::optional<lw::PixelView<OutputSurfaceColor>> OutputManager::pixelsForSegment(std::string_view key)

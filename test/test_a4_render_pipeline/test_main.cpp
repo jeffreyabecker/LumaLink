@@ -10,12 +10,12 @@
 #include "kernel/PaletteManager.h"
 #include "output/OutputFactory.h"
 #include "output/OutputManager.h"
-#include "render/PaletteFillRenderer.h"
+#include "render/BaseEffect.h"
+#include "render/DefaultEffect.h"
 #include "render/RenderPipeline.h"
 
 using PicoLED::BuiltOutput;
 using PicoLED::ConfigurationManager;
-using PicoLED::IRenderFrameRenderer;
 using PicoLED::OutputBuildResult;
 using PicoLED::OutputDescriptor;
 using PicoLED::OutputKind;
@@ -23,7 +23,9 @@ using PicoLED::OutputManager;
 using PicoLED::OutputSurfaceColor;
 using PicoLED::PaletteManager;
 using PicoLED::RenderPipeline;
-using PicoLED::Render::PaletteFillRenderer;
+using PicoLED::Render::BaseEffect;
+using PicoLED::Render::BaseEffectConfiguration;
+using PicoLED::Render::DefaultEffect;
 using PicoLED::Test::HostFsFixture;
 
 namespace
@@ -63,26 +65,76 @@ class FakePixelBus : public lw::IPixelBus<OutputSurfaceColor>
     uint32_t showCount_ = 0;
 };
 
-class CountingRenderer : public IRenderFrameRenderer
+class CountingEffect : public BaseEffect
 {
   public:
-    explicit CountingRenderer(PicoLED::SegmentBinding segment) : segment_(std::move(segment)) {}
+    explicit CountingEffect(const uint32_t frameIntervalMs = 10)
+        : BaseEffect(BaseEffectConfiguration{.frameIntervalMs = frameIntervalMs})
+    {
+    }
 
-    [[nodiscard]] uint32_t frameIntervalMs() const override { return 10; }
+    uint32_t renderCount = 0;
+    uint32_t lastFrameNumber = 0;
 
-    void renderFrame(const uint32_t frameNumber) override
+  protected:
+    void renderEffect(PixelView& pixels, PicoLED::RuntimePaletteInterface&, const uint32_t frameNumber) override
     {
         ++renderCount;
         lastFrameNumber = frameNumber;
 
-        auto pixels = segment_.pixels();
-        TEST_ASSERT_TRUE(pixels.has_value());
-        (*pixels)[0] = OutputSurfaceColor{static_cast<uint16_t>(frameNumber + 1U), 0, 0, 0, 0};
+        if (pixels.size() != 0)
+        {
+            pixels[0] = OutputSurfaceColor{static_cast<uint16_t>(frameNumber + 1U), 0, 0, 0, 0};
+        }
+    }
+};
+
+class LifecycleTrackingEffect : public BaseEffect
+{
+  public:
+    explicit LifecycleTrackingEffect(BaseEffectConfiguration configuration) : BaseEffect(std::move(configuration)) {}
+
+    uint32_t beginCalls = 0;
+    uint32_t resizeCalls = 0;
+    uint32_t lastPreviousLength = 0;
+
+  protected:
+    void onBegin(PixelView&, PicoLED::RuntimePaletteInterface&) override { ++beginCalls; }
+
+    void onPixelsChanged(PixelView&, PicoLED::RuntimePaletteInterface&, const uint32_t previousLogicalLength) override
+    {
+        ++resizeCalls;
+        lastPreviousLength = previousLogicalLength;
     }
 
-    PicoLED::SegmentBinding segment_{};
-    uint32_t renderCount = 0;
-    uint32_t lastFrameNumber = 0;
+    void renderEffect(PixelView& pixels, PicoLED::RuntimePaletteInterface&, const uint32_t frameNumber) override
+    {
+        if (pixels.size() != 0)
+        {
+            pixels[0] = OutputSurfaceColor{static_cast<uint16_t>(frameNumber + 1U), 0, 0, 0, 0};
+        }
+    }
+};
+
+class SolidColorEffect : public BaseEffect
+{
+  public:
+    SolidColorEffect(const OutputSurfaceColor color, const uint32_t frameIntervalMs = 16)
+        : BaseEffect(BaseEffectConfiguration{.frameIntervalMs = frameIntervalMs}), color_(color)
+    {
+    }
+
+  protected:
+    void renderEffect(PixelView& pixels, PicoLED::RuntimePaletteInterface&, const uint32_t) override
+    {
+        for (std::size_t index = 0; index < pixels.size(); ++index)
+        {
+            pixels[index] = color_;
+        }
+    }
+
+  private:
+    OutputSurfaceColor color_{};
 };
 
 void writeFile(const std::filesystem::path& path, const char* content)
@@ -190,8 +242,9 @@ void test_render_pipeline_renders_on_fixed_frame_cadence()
     TEST_ASSERT_TRUE(outputManager.adoptBuildResult(std::move(buildResult)));
 
     RenderPipeline pipeline(outputManager, paletteManager);
-    CountingRenderer renderer(outputManager.bindSegment("main"));
-    pipeline.setRenderer(&renderer);
+    auto countingEffect = std::make_unique<CountingEffect>(10);
+    CountingEffect* countingEffectPtr = countingEffect.get();
+    TEST_ASSERT_TRUE(pipeline.registerSegment("main", "aurora", std::move(countingEffect)));
     TEST_ASSERT_TRUE(pipeline.begin());
 
     TEST_ASSERT_TRUE(pipeline.loop(0));
@@ -201,11 +254,55 @@ void test_render_pipeline_renders_on_fixed_frame_cadence()
     TEST_ASSERT_TRUE(pipeline.loop(20));
 
     const PicoLED::RenderPipelineTelemetry telemetry = pipeline.telemetry();
-    TEST_ASSERT_EQUAL_UINT32(3, renderer.renderCount);
-    TEST_ASSERT_EQUAL_UINT32(2, renderer.lastFrameNumber);
+    TEST_ASSERT_EQUAL_UINT32(3, countingEffectPtr->renderCount);
+    TEST_ASSERT_EQUAL_UINT32(2, countingEffectPtr->lastFrameNumber);
     TEST_ASSERT_EQUAL_UINT32(3, busPtr->showCount());
     TEST_ASSERT_EQUAL_UINT32(3, telemetry.renderedFramesTotal);
     TEST_ASSERT_EQUAL_UINT32(30, telemetry.nextFrameDueAtMs);
+}
+
+void test_render_pipeline_renders_multiple_registered_segments_in_parallel()
+{
+    HostFsFixture fixture;
+    writeDefaultCatalog(fixture);
+    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    PaletteManager paletteManager(configurationManager);
+    OutputManager outputManager(configurationManager);
+
+    TEST_ASSERT_TRUE(configurationManager.begin());
+    TEST_ASSERT_TRUE(paletteManager.begin());
+    TEST_ASSERT_TRUE(outputManager.begin());
+
+    auto mainBus = std::make_unique<FakePixelBus>(2);
+    FakePixelBus* mainBusPtr = mainBus.get();
+    auto accentBus = std::make_unique<FakePixelBus>(2);
+    FakePixelBus* accentBusPtr = accentBus.get();
+    OutputBuildResult buildResult;
+    buildResult.outputs.push_back(BuiltOutput::fromBus(makeDescriptor("main", 2), std::move(mainBus)));
+    buildResult.outputs.push_back(BuiltOutput::fromBus(makeDescriptor("accent", 2), std::move(accentBus)));
+    TEST_ASSERT_TRUE(outputManager.adoptBuildResult(std::move(buildResult)));
+
+    RenderPipeline pipeline(outputManager, paletteManager);
+    auto mainEffect = std::make_unique<SolidColorEffect>(OutputSurfaceColor{1000, 0, 0, 0, 0}, 10);
+    auto accentEffect = std::make_unique<SolidColorEffect>(OutputSurfaceColor{0, 2000, 0, 0, 0}, 20);
+    TEST_ASSERT_TRUE(pipeline.registerSegment("main", "aurora", std::move(mainEffect)));
+    TEST_ASSERT_TRUE(pipeline.registerSegment("accent", "aurora", std::move(accentEffect)));
+    TEST_ASSERT_EQUAL_UINT32(2, static_cast<uint32_t>(pipeline.rendererCount()));
+    TEST_ASSERT_TRUE(pipeline.begin());
+
+    TEST_ASSERT_TRUE(pipeline.loop(0));
+
+    const OutputSurfaceColor mainColor{1000, 0, 0, 0, 0};
+    const OutputSurfaceColor accentColor{0, 2000, 0, 0, 0};
+    TEST_ASSERT_TRUE(mainBusPtr->pixels()[0] == mainColor);
+    TEST_ASSERT_TRUE(mainBusPtr->pixels()[1] == mainColor);
+    TEST_ASSERT_TRUE(accentBusPtr->pixels()[0] == accentColor);
+    TEST_ASSERT_TRUE(accentBusPtr->pixels()[1] == accentColor);
+
+    TEST_ASSERT_TRUE(pipeline.loop(10));
+    TEST_ASSERT_TRUE(mainBusPtr->pixels()[0] == mainColor);
+    TEST_ASSERT_TRUE(accentBusPtr->pixels()[0] == accentColor);
+    TEST_ASSERT_EQUAL_UINT32(20, pipeline.telemetry().nextFrameDueAtMs);
 }
 
 void test_render_pipeline_keeps_rendering_when_output_is_busy()
@@ -229,20 +326,21 @@ void test_render_pipeline_keeps_rendering_when_output_is_busy()
     TEST_ASSERT_TRUE(outputManager.adoptBuildResult(std::move(buildResult)));
 
     RenderPipeline pipeline(outputManager, paletteManager);
-    CountingRenderer renderer(outputManager.bindSegment("main"));
-    pipeline.setRenderer(&renderer);
+    auto countingEffect = std::make_unique<CountingEffect>(10);
+    CountingEffect* countingEffectPtr = countingEffect.get();
+    TEST_ASSERT_TRUE(pipeline.registerSegment("main", "aurora", std::move(countingEffect)));
     TEST_ASSERT_TRUE(pipeline.begin());
 
     TEST_ASSERT_TRUE(pipeline.loop(0));
     TEST_ASSERT_TRUE(pipeline.loop(10));
 
     const PicoLED::OutputTelemetrySnapshot outputTelemetry = outputManager.telemetry();
-    TEST_ASSERT_EQUAL_UINT32(2, renderer.renderCount);
+    TEST_ASSERT_EQUAL_UINT32(2, countingEffectPtr->renderCount);
     TEST_ASSERT_EQUAL_UINT32(0, busPtr->showCount());
     TEST_ASSERT_EQUAL_UINT32(2, outputTelemetry.showSkippedBusyTotal);
 }
 
-void test_render_pipeline_samples_selected_static_palette_through_palette_fill_renderer()
+void test_render_pipeline_samples_selected_static_palette_through_default_effect()
 {
     HostFsFixture fixture;
     writeDefaultCatalog(fixture);
@@ -261,8 +359,7 @@ void test_render_pipeline_samples_selected_static_palette_through_palette_fill_r
     TEST_ASSERT_TRUE(outputManager.adoptBuildResult(std::move(buildResult)));
 
     RenderPipeline pipeline(outputManager, paletteManager);
-    PaletteFillRenderer renderer(outputManager, "main", paletteManager, "aurora", 10);
-    pipeline.setRenderer(&renderer);
+    TEST_ASSERT_TRUE(pipeline.registerSegment("main", "aurora"));
     TEST_ASSERT_TRUE(pipeline.begin());
 
     TEST_ASSERT_TRUE(pipeline.loop(0));
@@ -297,8 +394,7 @@ void test_render_pipeline_refreshes_generator_backed_palette_between_frames()
     TEST_ASSERT_TRUE(outputManager.adoptBuildResult(std::move(buildResult)));
 
     RenderPipeline pipeline(outputManager, paletteManager);
-    PaletteFillRenderer renderer(outputManager, "main", paletteManager, "rainbow", 10);
-    pipeline.setRenderer(&renderer);
+    TEST_ASSERT_TRUE(pipeline.registerSegment("main", "rainbow", std::make_unique<DefaultEffect>(10)));
     TEST_ASSERT_TRUE(pipeline.begin());
 
     TEST_ASSERT_TRUE(pipeline.loop(0));
@@ -314,12 +410,103 @@ void test_render_pipeline_refreshes_generator_backed_palette_between_frames()
     TEST_ASSERT_TRUE(pipeline.telemetry().renderAppliedStateVersion >= firstAppliedVersion);
 }
 
+void test_render_pipeline_recreates_default_effect_when_segment_effect_is_reset()
+{
+    HostFsFixture fixture;
+    writeDefaultCatalog(fixture);
+    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    PaletteManager paletteManager(configurationManager);
+    OutputManager outputManager(configurationManager);
+
+    TEST_ASSERT_TRUE(configurationManager.begin());
+    TEST_ASSERT_TRUE(paletteManager.begin());
+    TEST_ASSERT_TRUE(outputManager.begin());
+
+    auto bus = std::make_unique<FakePixelBus>(3);
+    FakePixelBus* busPtr = bus.get();
+    OutputBuildResult buildResult;
+    buildResult.outputs.push_back(BuiltOutput::fromBus(makeDescriptor("main", 3), std::move(bus)));
+    TEST_ASSERT_TRUE(outputManager.adoptBuildResult(std::move(buildResult)));
+
+    RenderPipeline pipeline(outputManager, paletteManager);
+    TEST_ASSERT_TRUE(pipeline.registerSegment(
+        "main", "aurora", std::make_unique<SolidColorEffect>(OutputSurfaceColor{65535, 0, 0, 0, 0}, 10)));
+    TEST_ASSERT_TRUE(pipeline.begin());
+    TEST_ASSERT_TRUE(pipeline.loop(0));
+
+    const OutputSurfaceColor red{65535, 0, 0, 0, 0};
+    TEST_ASSERT_TRUE(busPtr->pixels()[0] == red);
+    TEST_ASSERT_TRUE(busPtr->pixels()[1] == red);
+    TEST_ASSERT_TRUE(busPtr->pixels()[2] == red);
+
+    TEST_ASSERT_TRUE(pipeline.setSegmentEffect("main", {}));
+    TEST_ASSERT_TRUE(pipeline.loop(10));
+
+    std::array<OutputSurfaceColor, 3> expected{};
+    PicoLED::RuntimePaletteHandle aurora = paletteManager.resolvePalette("aurora");
+    TEST_ASSERT_TRUE(static_cast<bool>(aurora));
+    aurora->update(1);
+    TEST_ASSERT_EQUAL_UINT32(3, PicoLED::samplePalette(*aurora, 0, expected));
+
+    TEST_ASSERT_TRUE(busPtr->pixels()[0] == expected[0]);
+    TEST_ASSERT_TRUE(busPtr->pixels()[1] == expected[1]);
+    TEST_ASSERT_TRUE(busPtr->pixels()[2] == expected[2]);
+}
+
+void test_base_effect_keeps_configuration_separate_from_runtime_state()
+{
+    HostFsFixture fixture;
+    writeDefaultCatalog(fixture);
+    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    PaletteManager paletteManager(configurationManager);
+
+    TEST_ASSERT_TRUE(configurationManager.begin());
+    TEST_ASSERT_TRUE(paletteManager.begin());
+
+    std::array<OutputSurfaceColor, 2> firstPixels{};
+    std::array<lw::PixelView<OutputSurfaceColor>::ChunkType, 1> firstChunks{{{firstPixels.data(), firstPixels.size()}}};
+    lw::PixelView<OutputSurfaceColor> firstView(
+        std::span<lw::PixelView<OutputSurfaceColor>::ChunkType>(firstChunks.data(), firstChunks.size()));
+    PicoLED::RuntimePaletteHandle palette = paletteManager.resolvePalette("aurora");
+    TEST_ASSERT_TRUE(static_cast<bool>(palette));
+
+    LifecycleTrackingEffect effect(BaseEffectConfiguration{.frameIntervalMs = 10});
+
+    effect.render(firstView, *palette, 0);
+
+    TEST_ASSERT_EQUAL_UINT32(10, effect.frameIntervalMs());
+    TEST_ASSERT_EQUAL_UINT32(1, effect.beginCalls);
+    TEST_ASSERT_EQUAL_UINT32(0, effect.resizeCalls);
+    TEST_ASSERT_TRUE(effect.state().initialized);
+    TEST_ASSERT_EQUAL_UINT32(1, effect.state().renderedFrames);
+    TEST_ASSERT_EQUAL_UINT32(0, effect.state().lastFrameNumber);
+    TEST_ASSERT_EQUAL_UINT32(2, effect.state().currentLogicalLength);
+
+    std::array<OutputSurfaceColor, 5> secondPixels{};
+    std::array<lw::PixelView<OutputSurfaceColor>::ChunkType, 1> secondChunks{
+        {{secondPixels.data(), secondPixels.size()}}};
+    lw::PixelView<OutputSurfaceColor> secondView(
+        std::span<lw::PixelView<OutputSurfaceColor>::ChunkType>(secondChunks.data(), secondChunks.size()));
+
+    effect.render(secondView, *palette, 1);
+
+    TEST_ASSERT_EQUAL_UINT32(1, effect.beginCalls);
+    TEST_ASSERT_EQUAL_UINT32(1, effect.resizeCalls);
+    TEST_ASSERT_EQUAL_UINT32(2, effect.lastPreviousLength);
+    TEST_ASSERT_EQUAL_UINT32(2, effect.state().renderedFrames);
+    TEST_ASSERT_EQUAL_UINT32(1, effect.state().lastFrameNumber);
+    TEST_ASSERT_EQUAL_UINT32(5, effect.state().currentLogicalLength);
+}
+
 int main(int, char**)
 {
     UNITY_BEGIN();
     RUN_TEST(test_render_pipeline_renders_on_fixed_frame_cadence);
+    RUN_TEST(test_render_pipeline_renders_multiple_registered_segments_in_parallel);
     RUN_TEST(test_render_pipeline_keeps_rendering_when_output_is_busy);
-    RUN_TEST(test_render_pipeline_samples_selected_static_palette_through_palette_fill_renderer);
+    RUN_TEST(test_render_pipeline_samples_selected_static_palette_through_default_effect);
     RUN_TEST(test_render_pipeline_refreshes_generator_backed_palette_between_frames);
+    RUN_TEST(test_render_pipeline_recreates_default_effect_when_segment_effect_is_reset);
+    RUN_TEST(test_base_effect_keeps_configuration_separate_from_runtime_state);
     return UNITY_END();
 }
