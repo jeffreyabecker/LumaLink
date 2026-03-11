@@ -1,11 +1,16 @@
 #pragma once
 
 #include "control/CommandBus.h"
+#include "control/ControlCatalogProvider.h"
+#include "control/ControlDispatcher.h"
 #include "control/QueryBus.h"
 #include "control/SystemControlContracts.h"
 
 namespace PicoLED
 {
+
+class ApplySystemStateCommandHandler;
+class GetSystemStateQueryHandler;
 
 class SystemControlService
 {
@@ -18,6 +23,12 @@ class SystemControlService
     [[nodiscard]] CommandValidationResult validate(const ApplySystemStateCommand& command) const;
     [[nodiscard]] CommandResult apply(const ApplySystemStateCommand& command, const CommandContext& context);
     [[nodiscard]] SystemStateReadModel snapshot(uint32_t generatedAtMs) const;
+    void bindHandlers(ApplySystemStateCommandHandler& commandHandler, GetSystemStateQueryHandler& queryHandler);
+    [[nodiscard]] bool registerHandlers(CommandBus& commands, QueryBus& queries, std::string_view owner,
+                                        ApplySystemStateCommandHandler& commandHandler,
+                                        GetSystemStateQueryHandler& queryHandler);
+    [[nodiscard]] bool registerCatalog(ControlCatalogProvider& catalog, std::string_view provider);
+    [[nodiscard]] bool registerDispatcher(ControlDispatcher& dispatcher, std::string_view provider);
 
   private:
     bool powerEnabled_ = true;

@@ -57,6 +57,7 @@ Kernel::Kernel(ConfigurationManager& configurationManager, HardwareManager& hard
     : configurationManager_(configurationManager), hardwareManager_(hardwareManager), paletteManager_(paletteManager),
       moduleManager_(moduleManager), logger_(logger)
 {
+    controlDispatcher_.bind(commandBus_, queryBus_, controlCatalogProvider_);
     commandBus_.setExecutionObserver(
         [this](std::string_view typeKey, const CommandContext& context, const CommandResult& result)
         { logCommandExecution(typeKey, context, result); });
@@ -308,6 +309,16 @@ const ControlCatalogProvider& Kernel::controlCatalog() const
     return controlCatalogProvider_;
 }
 
+ControlDispatcher& Kernel::controlDispatcher()
+{
+    return controlDispatcher_;
+}
+
+const ControlDispatcher& Kernel::controlDispatcher() const
+{
+    return controlDispatcher_;
+}
+
 Logger& Kernel::logger()
 {
     return logger_;
@@ -345,21 +356,11 @@ bool Kernel::registerBaselineContracts()
         return true;
     }
 
-    applySystemStateCommandHandler_.bind(systemControlService_);
-    if (!commandBus_.registerHandler<ApplySystemStateCommand>(KernelSubsystem, applySystemStateCommandHandler_))
+    systemControlService_.bindHandlers(applySystemStateCommandHandler_, getSystemStateQueryHandler_);
+    if (!systemControlService_.registerHandlers(commandBus_, queryBus_, KernelSubsystem,
+                                                applySystemStateCommandHandler_, getSystemStateQueryHandler_))
     {
         addIssue(KernelSubsystem, KernelCommandRegistrationFailed, "Baseline command registration failed", true);
-        (void)transitionTo(KernelPhase::Faulted);
-        return false;
-    }
-
-    (void)commandBus_.registerValidator<ApplySystemStateCommand>(KernelSubsystem, applySystemStateCommandHandler_);
-
-    getSystemStateQueryHandler_.bind(systemControlService_);
-    if (!queryBus_.registerHandler<GetSystemStateQuery, SystemStateReadModel>(KernelSubsystem,
-                                                                              getSystemStateQueryHandler_))
-    {
-        addIssue(KernelSubsystem, KernelQueryRegistrationFailed, "Baseline query registration failed", true);
         (void)transitionTo(KernelPhase::Faulted);
         return false;
     }
@@ -372,13 +373,16 @@ bool Kernel::registerBaselineContracts()
         return false;
     }
 
-    if (!controlCatalogProvider_.registerCommandContract<ApplySystemStateCommand>(KernelSubsystem) ||
+    if (!systemControlService_.registerCatalog(controlCatalogProvider_, KernelSubsystem) ||
+        !systemControlService_.registerDispatcher(controlDispatcher_, KernelSubsystem) ||
         !paletteControlService_.registerCatalog(controlCatalogProvider_, PaletteSubsystem) ||
+        !paletteControlService_.registerDispatcher(controlDispatcher_, PaletteSubsystem) ||
         !controlCatalogProvider_.registerQueryContract<GetControlCatalogQuery, ControlCatalogReadModel>(
             KernelSubsystem) ||
+        !controlDispatcher_.registerQuery<GetControlCatalogQuery, ControlCatalogReadModel>(KernelSubsystem) ||
         !controlCatalogProvider_.registerQueryContract<GetModuleCatalogQuery, ModuleCatalogReadModel>(
             KernelSubsystem) ||
-        !controlCatalogProvider_.registerQueryContract<GetSystemStateQuery, SystemStateReadModel>(KernelSubsystem))
+        !controlDispatcher_.registerQuery<GetModuleCatalogQuery, ModuleCatalogReadModel>(KernelSubsystem))
     {
         addIssue(KernelSubsystem, KernelQueryRegistrationFailed, "Baseline control catalog registration failed", true);
         (void)transitionTo(KernelPhase::Faulted);
@@ -459,6 +463,7 @@ bool Kernel::handleModuleFailure(const Module& module, std::string_view code, st
     commandBus_.unregisterOwner(module.name());
     queryBus_.unregisterOwner(module.name());
     (void)controlCatalogProvider_.unregisterProvider(module.name());
+    (void)controlDispatcher_.unregisterProvider(module.name());
     addIssue(module.name(), code, message, module.isCritical());
 
     if (module.isCritical())

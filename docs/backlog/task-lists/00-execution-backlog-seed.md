@@ -104,10 +104,10 @@ Checklist for `serial.control` to fully work:
 
 | ID | Status | Task | Source | Depends On | Definition of Done |
 |---|---|---|---|---|---|
-| P3-01 | todo | Implement adapter result envelope contract | A5, A2 | P1-04, P1-05 | All adapters return shared envelope shape |
-| P3-02 | todo | Add kernel-owned control dispatcher registry over CQRS buses | A5, A2 | P3-01 | Core can invoke command/query contracts by id and kind without transport-specific switch statements |
-| P3-03 | todo | Register core and module contracts with the shared control dispatcher | A5, A7 | P3-02, P5-01 | Adding a contract updates dispatcher and catalog registration through one control-core path |
-| P3-04 | todo | Refactor `serial.control` to framing/context only over shared dispatcher | A5, A7 | P3-03 | Serial adapter owns transport framing, correlation, actor/source tagging, and Arduino serial binding without hardcoded contract dispatch |
+| P3-01 | done | Implement adapter result envelope contract | A5, A2 | P1-04, P1-05 | All adapters return shared envelope shape |
+| P3-02 | done | Add kernel-owned control dispatcher registry over CQRS buses | A5, A2 | P3-01 | Core can invoke command/query contracts by id and kind without transport-specific switch statements |
+| P3-03 | done | Register core and module contracts with the shared control dispatcher | A5, A7 | P3-02, P5-01 | Adding a contract updates dispatcher and catalog registration through one control-core path |
+| P3-04 | done | Refactor `serial.control` to framing/context only over shared dispatcher | A5, A7 | P3-03 | Serial adapter owns transport framing, correlation, actor/source tagging, and Arduino serial binding without hardcoded contract dispatch |
 | P3-05 | todo | Implement `serial.control` command set baseline (state/apply/query) through dispatcher | A5, A2 | P3-04 | Core control flows available over serial without web/network stack |
 | P3-06 | todo | Implement `serial.control` diagnostics/error envelope parity | A5, A8 | P3-04 | Serial failures emit stable codes and diagnostics events |
 | P3-07 | todo | Implement adapter discovery/catalog projection endpoint (serial-first) | A5, A7 | P3-03 | Discovery returns `serial.control` capability and version metadata |
@@ -138,7 +138,7 @@ Deferred policy:
 |---|---|---|---|---|---|
 | P5-01 | done | Implement module capability DTO and `/api/modules` projection | A7 | P1-01 | Module catalog includes rank/status/contracts/endpoints |
 | P5-02 | done | Implement rank-aware startup ordering policy | A7, A1 | P5-01 | Startup honors rank with documented failure behavior |
-| P5-03 | todo | Bootstrap `serial.control` module registration and health reporting | A7, A5 | P5-02, P3-03 | `serial.control` is registered as a rank-0 module and reports healthy status through the module catalog |
+| P5-03 | done | Bootstrap `serial.control` module registration and health reporting | A7, A5 | P5-02, P3-03 | `serial.control` is registered as a rank-0 module and reports healthy status through the module catalog |
 | P5-04 | todo | Bootstrap `effects.*` module family registration and health reporting | A7, A4 | P5-03 | First-party `effects.*` modules register through the module system and report healthy status |
 | P5-05 | todo | Bootstrap `ota` module registration and health reporting | A7 | P5-04 | `ota` registers in the expected rank slot and exposes healthy/status metadata even before transport-specific flows are complete |
 | P5-06 | todo | Bootstrap `wifi` module registration and health reporting | A7 | P5-05 | `wifi` registers in the expected rank slot and exposes healthy/status metadata and planned config/status routes |

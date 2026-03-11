@@ -35,6 +35,8 @@ bool SerialControlModule::setup(Kernel& kernel)
 {
     return kernel.queries().registerHandler<GetSerialControlStatusQuery, SerialControlStatusReadModel>(name(),
                                                                                                        *handler_) &&
+           kernel.controlDispatcher().registerQuery<GetSerialControlStatusQuery, SerialControlStatusReadModel>(
+               name()) &&
            kernel.controlCatalog().registerQueryContract<GetSerialControlStatusQuery, SerialControlStatusReadModel>(
                name());
 }

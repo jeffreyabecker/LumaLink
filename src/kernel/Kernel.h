@@ -6,6 +6,7 @@
 #include <string_view>
 
 #include "control/ControlCatalogProvider.h"
+#include "control/ControlDispatcher.h"
 #include "control/PaletteControlService.h"
 #include "control/CommandBus.h"
 #include "control/QueryBus.h"
@@ -61,6 +62,8 @@ class Kernel
     [[nodiscard]] const QueryBus& queries() const;
     [[nodiscard]] ControlCatalogProvider& controlCatalog();
     [[nodiscard]] const ControlCatalogProvider& controlCatalog() const;
+    [[nodiscard]] ControlDispatcher& controlDispatcher();
+    [[nodiscard]] const ControlDispatcher& controlDispatcher() const;
     [[nodiscard]] Logger& logger();
     [[nodiscard]] const Logger& logger() const;
     [[nodiscard]] PaletteManager& palettes();
@@ -86,6 +89,7 @@ class Kernel
     CommandBus commandBus_{};
     QueryBus queryBus_{};
     ControlCatalogProvider controlCatalogProvider_{};
+    ControlDispatcher controlDispatcher_{};
     ControlCatalogQueryHandler controlCatalogQueryHandler_{};
     PaletteControlService paletteControlService_{};
     SystemControlService systemControlService_{};

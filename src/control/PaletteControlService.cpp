@@ -257,4 +257,14 @@ bool PaletteControlService::registerCatalog(ControlCatalogProvider& catalog, con
            catalog.registerQueryContract<PaletteControl::GetPaletteQuery, PaletteControl::PaletteReadModel>(provider);
 }
 
+bool PaletteControlService::registerDispatcher(ControlDispatcher& dispatcher, const std::string_view provider)
+{
+    return dispatcher.registerCommand<PaletteControl::UpsertPaletteCommand>(provider) &&
+           dispatcher.registerCommand<PaletteControl::RemovePaletteCommand>(provider) &&
+           dispatcher.registerCommand<PaletteControl::ReorderPalettesCommand>(provider) &&
+           dispatcher.registerQuery<PaletteControl::GetPaletteCatalogQuery, PaletteControl::PaletteCatalogReadModel>(
+               provider) &&
+           dispatcher.registerQuery<PaletteControl::GetPaletteQuery, PaletteControl::PaletteReadModel>(provider);
+}
+
 } // namespace PicoLED

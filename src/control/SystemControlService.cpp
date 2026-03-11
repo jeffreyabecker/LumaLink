@@ -82,6 +82,34 @@ SystemStateReadModel SystemControlService::snapshot(const uint32_t generatedAtMs
     return model;
 }
 
+void SystemControlService::bindHandlers(ApplySystemStateCommandHandler& commandHandler,
+                                        GetSystemStateQueryHandler& queryHandler)
+{
+    commandHandler.bind(*this);
+    queryHandler.bind(*this);
+}
+
+bool SystemControlService::registerHandlers(CommandBus& commands, QueryBus& queries, const std::string_view owner,
+                                            ApplySystemStateCommandHandler& commandHandler,
+                                            GetSystemStateQueryHandler& queryHandler)
+{
+    return commands.registerHandler<ApplySystemStateCommand>(owner, commandHandler) &&
+           commands.registerValidator<ApplySystemStateCommand>(owner, commandHandler) &&
+           queries.registerHandler<GetSystemStateQuery, SystemStateReadModel>(owner, queryHandler);
+}
+
+bool SystemControlService::registerCatalog(ControlCatalogProvider& catalog, const std::string_view provider)
+{
+    return catalog.registerCommandContract<ApplySystemStateCommand>(provider) &&
+           catalog.registerQueryContract<GetSystemStateQuery, SystemStateReadModel>(provider);
+}
+
+bool SystemControlService::registerDispatcher(ControlDispatcher& dispatcher, const std::string_view provider)
+{
+    return dispatcher.registerCommand<ApplySystemStateCommand>(provider) &&
+           dispatcher.registerQuery<GetSystemStateQuery, SystemStateReadModel>(provider);
+}
+
 void ApplySystemStateCommandHandler::bind(SystemControlService& service)
 {
     service_ = &service;

@@ -1,22 +1,29 @@
 #include <string>
 
+#include "control/CommandBus.h"
 #include <unity.h>
 
 #include "control/ControlCatalogProvider.h"
+#include "control/ControlDispatcher.h"
 #include "control/ControlSupport.h"
 
+using PicoLED::CommandBus;
 using PicoLED::CommandResult;
 using PicoLED::ControlCatalogProvider;
 using PicoLED::ControlCatalogQueryHandler;
 using PicoLED::ControlCatalogReadModel;
 using PicoLED::ControlContractKind;
+using PicoLED::ControlDispatcher;
 using PicoLED::ControlRequestEnvelope;
 using PicoLED::ControlResponseEnvelope;
 using PicoLED::GetControlCatalogQuery;
+using PicoLED::ICommandHandler;
+using PicoLED::IQueryHandler;
 using PicoLED::makeCommandContractDescriptor;
 using PicoLED::makeCommandResponseEnvelope;
 using PicoLED::makeQueryContractDescriptor;
 using PicoLED::makeQueryResponseEnvelope;
+using PicoLED::QueryBus;
 using PicoLED::QueryResult;
 
 namespace
@@ -100,6 +107,40 @@ struct StateReadModel
 
   private:
     mutable JsonDocument jsonDocument_;
+};
+
+class ApplyStateCommandHandler : public ICommandHandler<ApplyStateCommand>
+{
+  public:
+    CommandResult execute(const ApplyStateCommand& command, const PicoLED::CommandContext& context) override
+    {
+        enabled_ = command.enabled;
+        stateVersion_ += 1;
+        return CommandResult::success(context.correlationId, stateVersion_ - 1, stateVersion_, "Applied state");
+    }
+
+    [[nodiscard]] bool enabled() const { return enabled_; }
+
+  private:
+    bool enabled_ = false;
+    uint32_t stateVersion_ = 0;
+};
+
+class GetStateQueryHandler : public IQueryHandler<GetStateQuery, StateReadModel>
+{
+  public:
+    explicit GetStateQueryHandler(const ApplyStateCommandHandler& commandHandler) : commandHandler_(commandHandler) {}
+
+    QueryResult<StateReadModel> execute(const GetStateQuery&, const PicoLED::QueryContext& context) override
+    {
+        StateReadModel model;
+        model.stateVersion = 17;
+        model.enabled = commandHandler_.enabled();
+        return QueryResult<StateReadModel>::success(model, context.correlationId, "State snapshot");
+    }
+
+  private:
+    const ApplyStateCommandHandler& commandHandler_;
 };
 
 } // namespace
@@ -265,6 +306,83 @@ void test_control_request_envelope_reads_payload_object_and_actor()
     TEST_ASSERT_NOT_NULL(strstr(envelope.payloadJson.c_str(), "\"enabled\":true"));
 }
 
+void test_control_dispatcher_routes_registered_command_and_query_by_kind_and_id()
+{
+    CommandBus commands;
+    QueryBus queries;
+    ControlCatalogProvider catalog;
+    ControlDispatcher dispatcher;
+    ApplyStateCommandHandler commandHandler;
+    GetStateQueryHandler queryHandler(commandHandler);
+
+    dispatcher.bind(commands, queries, catalog);
+
+    TEST_ASSERT_TRUE(commands.registerHandler<ApplyStateCommand>("kernel", commandHandler));
+    TEST_ASSERT_TRUE((queries.registerHandler<GetStateQuery, StateReadModel>("kernel", queryHandler)));
+    TEST_ASSERT_TRUE(catalog.registerCommandContract<ApplyStateCommand>("kernel"));
+    TEST_ASSERT_TRUE((catalog.registerQueryContract<GetStateQuery, StateReadModel>("kernel")));
+    TEST_ASSERT_TRUE(dispatcher.registerCommand<ApplyStateCommand>("kernel"));
+    TEST_ASSERT_TRUE((dispatcher.registerQuery<GetStateQuery, StateReadModel>("kernel")));
+
+    ControlRequestEnvelope commandRequest;
+    commandRequest.kind = ControlContractKind::Command;
+    commandRequest.id = "command.state.apply";
+    commandRequest.correlationId = 51;
+    commandRequest.actor = "test";
+    commandRequest.payloadJson = R"json({"enabled":true})json";
+
+    const ControlResponseEnvelope commandResponse =
+        dispatcher.dispatch(commandRequest, PicoLED::CommandContext{
+                                                .source = PicoLED::ControlSource::Serial,
+                                                .correlationId = 51,
+                                                .timestampMs = 100,
+                                                .actor = "test",
+                                            });
+
+    TEST_ASSERT_TRUE(commandResponse.ok);
+    TEST_ASSERT_EQUAL_STRING("CMD_OK", commandResponse.code.c_str());
+    TEST_ASSERT_TRUE(commandResponse.stateVersion.has_value());
+    TEST_ASSERT_EQUAL_UINT32(1, *commandResponse.stateVersion);
+
+    ControlRequestEnvelope queryRequest;
+    queryRequest.kind = ControlContractKind::Query;
+    queryRequest.id = "query.state.get";
+    queryRequest.correlationId = 52;
+    queryRequest.actor = "test";
+    queryRequest.payloadJson = "{}";
+
+    const ControlResponseEnvelope queryResponse =
+        dispatcher.dispatch(queryRequest, PicoLED::QueryContext{
+                                              .source = PicoLED::ControlSource::Serial,
+                                              .correlationId = 52,
+                                              .timestampMs = 100,
+                                              .actor = "test",
+                                          });
+
+    TEST_ASSERT_TRUE(queryResponse.ok);
+    TEST_ASSERT_EQUAL_STRING("QRY_OK", queryResponse.code.c_str());
+    TEST_ASSERT_NOT_NULL(strstr(queryResponse.payloadJson.c_str(), "\"enabled\":true"));
+}
+
+void test_control_dispatcher_unregisters_provider_registrations()
+{
+    CommandBus commands;
+    QueryBus queries;
+    ControlCatalogProvider catalog;
+    ControlDispatcher dispatcher;
+
+    dispatcher.bind(commands, queries, catalog);
+
+    ApplyStateCommandHandler commandHandler;
+    TEST_ASSERT_TRUE(commands.registerHandler<ApplyStateCommand>("serial.control", commandHandler));
+    TEST_ASSERT_TRUE(catalog.registerCommandContract<ApplyStateCommand>("serial.control"));
+    TEST_ASSERT_TRUE(dispatcher.registerCommand<ApplyStateCommand>("serial.control"));
+    TEST_ASSERT_TRUE(dispatcher.hasRegistration(ControlContractKind::Command, "command.state.apply"));
+
+    TEST_ASSERT_TRUE(dispatcher.unregisterProvider("serial.control"));
+    TEST_ASSERT_FALSE(dispatcher.hasRegistration(ControlContractKind::Command, "command.state.apply"));
+}
+
 int main(int, char**)
 {
     UNITY_BEGIN();
@@ -276,5 +394,7 @@ int main(int, char**)
     RUN_TEST(test_control_catalog_provider_unregisters_provider_and_bumps_generation);
     RUN_TEST(test_control_catalog_query_handler_returns_snapshot_from_provider);
     RUN_TEST(test_control_request_envelope_reads_payload_object_and_actor);
+    RUN_TEST(test_control_dispatcher_routes_registered_command_and_query_by_kind_and_id);
+    RUN_TEST(test_control_dispatcher_unregisters_provider_registrations);
     return UNITY_END();
 }
