@@ -77,6 +77,27 @@ Implementation note:
 - Treat the serial control interface as the `serial.control` module hosting a thin serial adapter over the shared CQRS control core.
 - Treat JSON as the canonical command/query payload model for `serial.control`, matching HTTP/REST and the planned `ddp.control` control-plane semantics, with transport-specific framing only.
 
+Design note:
+
+- Do not introduce a monolithic `base.control` module that future transport modules inherit from or route through as a second module layer.
+- Instead, keep transport ownership in each adapter module (`serial.control`, later `ddp.control`, later `http`) and add a shared control-support layer under the core control domain for reusable request parsing, envelope formatting, discovery projection, and CQRS dispatch helpers.
+- Future modules should map commands and queries through shared control-support helpers and the central command/query buses, not through an extra runtime module hop.
+
+Checklist for `serial.control` to fully work:
+
+- Shared adapter result envelope DTOs must exist for command success/failure, query success/failure, `stateVersion`, and `catalogGeneration` reporting.
+- Shared serial-safe JSON framing rules must be defined for requests and responses so native tests and device code use one bounded message format.
+- Shared control-support helpers must exist for parsing request envelopes, validating required fields, mapping transport requests to command/query dispatch, and formatting response envelopes.
+- A transport-agnostic control catalog projection must exist so `serial.control`, `http`, and `ddp.control` can all advertise the same command/query surface.
+- Module state slice conventions must exist so module-owned state can be queried without adapter-specific special casing.
+- A first baseline core control contract set must exist for state/apply/query flows; `serial.control` cannot be useful if the only CQRS contracts available are palette-management and module-catalog internals.
+- `serial.control` must register as a rank-0 module and expose its hosted-adapter identity and health through the module catalog.
+- A native-safe serial ingress shim must exist so adapter parsing and dispatch can be exercised without MCU UART dependencies.
+- `serial.control` must translate request envelopes into central command/query bus calls using `ControlSource::Serial` and preserve correlation ids and actor/source tagging.
+- `serial.control` must expose discovery/catalog responses derived from the shared control catalog rather than hand-maintained serial-only lists.
+- Serial diagnostics and parse/validation failures must emit stable envelope codes and observability events consistent with later HTTP/DDP adapters.
+- Native tests must cover framing, parsing, dispatch, envelope formatting, discovery responses, and parity against direct command/query bus execution.
+
 | ID | Status | Task | Source | Depends On | Definition of Done |
 |---|---|---|---|---|---|
 | P3-01 | todo | Implement adapter result envelope contract | A5, A2 | P1-04, P1-05 | All adapters return shared envelope shape |
