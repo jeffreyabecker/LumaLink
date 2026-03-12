@@ -1,6 +1,6 @@
 # PicoLED Effects Implementation Backlog
 
-Purpose: build the effect subsystem from the current single-effect render seam into a kernel-owned, registry-backed `EffectManager` that integrates with the module system and ships its baseline effect catalog through default-built `effects.*` modules.
+Purpose: build the effect subsystem from the current single-effect render seam into a kernel-owned, registry-backed `EffectManager` that integrates with the module system and ships its baseline effect catalog through a default-built `effects.core` module, using effect-registration tags for UI organization.
 
 Status legend:
 - `todo`: not started
@@ -21,15 +21,16 @@ The current codebase now has the minimal render seams plus the completed kernel-
 - A shared `EffectModule` and `EffectRegistrar` contract now exists so `effects.*` modules can contribute their catalog slice during `configure` or `setup` while the kernel stamps stable source-module ownership.
 - There is still no effect metadata serialization path yet.
 - The current runtime model is still compiled-in and boot-registered: effect modules contribute their full catalog at boot, and individual effect definitions are not designed for runtime unload.
-- There is no stable default-built effect module layout yet; all concrete effect code is effectively represented by `DefaultEffect` plus ad hoc test doubles.
+- A default-built first-party `effects.core` scaffold now exists, and the earlier `effects.motion`/`effects.sparkle`/`effects.atmosphere` split has been collapsed into tag-driven organization within `effects.core`.
 - `/api/effects` and adapter discovery metadata are still unimplemented, so effect selection is not yet a contract-backed control surface.
 
 Module direction for this backlog:
 
 - `EffectManager` should be a kernel-owned service, not a per-module registry.
 - Effect definitions should be contributed through `effects.*` modules using one shared registration contract.
-- Several effect modules should be built by default so the firmware ships with a baseline catalog even before third-party extension work exists.
-- The default-built effect modules should be treated as first-party runtime extensions, not as a special non-module path that later has to be migrated.
+- The default firmware should ship one baseline `effects.core` module before any optional extension packs exist.
+- UI organization for first-party effect families should come from effect-registration tags, not from splitting the baseline catalog across multiple built-in modules.
+- The default-built effect module should be treated as a first-party runtime extension, not as a special non-module path that later has to be migrated.
 
 Clone source for this backlog:
 
@@ -62,8 +63,8 @@ Non-goals for this backlog:
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
 | FX-07 | done | Define the `effects.*` module contribution contract for boot-time registration and stable source-module ownership | FX-04, FX-05 | Effect modules register their catalog slice through one shared `EffectManager` API during boot without bypassing module lifecycle rules |
-| FX-08 | todo | Scaffold default-built first-party effect modules under `src/modules/` for baseline effect packs | FX-07 | The repo contains first-party `effects.*` modules that are compiled by default and clearly own their catalog slice |
-| FX-09 | todo | Create a baseline default-built module wave for effects such as `effects.core`, `effects.motion`, and `effects.atmosphere` | FX-08 | Multiple effect modules are registered by default, each with a documented responsibility boundary and stable module name |
+| FX-08 | done | Scaffold the default-built first-party `effects.core` module under `src/modules/` for the baseline effect catalog | FX-07 | The repo contains a first-party `effects.core` module that is compiled by default and clearly owns the shipped baseline catalog slice |
+| FX-09 | done | Add effect-registration tags and collapse the planned first-party effect families into `effects.core` | FX-08 | The shipped first-party catalog lives in `effects.core`, and effect registrations expose comma-separated tags that the UI can use to organize motion, sparkle, atmosphere, and related families without extra built-in modules |
 | FX-10 | todo | Add module-manager integration tests covering effect registration during configure/setup and stable module ordering | FX-05, FX-07, FX-09 | Default-built effect modules register predictably and produce one merged effect catalog at boot |
 
 ## Phase C - Render Integration and Assignment Model
@@ -101,7 +102,7 @@ Target first-wave effects to clone from WLED:
 | FX-19 | todo | Implement `Colorloop`, `Rainbow`, `Gradient`, and `Palette` as baseline palette-driven effects | FX-18 | At least one effect each exercises palette cycling, hue motion, direct gradient fill, and palette-sampled rendering |
 | FX-20 | todo | Add native golden tests for core-module frame evolution, resize behavior, and catalog registration | FX-17, FX-18, FX-19 | Frame-to-frame output for the core module is deterministic and boot registration is test-covered |
 
-## Phase E - Default-Built Motion and Sparkle Modules
+## Phase E - Core Module Motion and Sparkle Families
 
 Goal: cover the common WLED-style moving and twinkle effects that users expect first on strips.
 
@@ -136,13 +137,13 @@ Target clone set:
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
 | FX-21 | todo | Implement reusable motion primitives for dot travel, bidirectional bounce, and trail decay | FX-19 | Scanner/chase/sinelon-style effects share common math instead of reimplementing position logic repeatedly |
-| FX-22 | todo | Create a default-built `effects.motion` module for scan/chase/scanner/sinelon-style families | FX-09, FX-21 | Motion-oriented effects are grouped into a first-party module with clear boundaries and shared helpers |
-| FX-23 | todo | Implement the motion-focused clone set (`Scan` through `Juggle`) in `effects.motion` | FX-22 | The moving-dot and chase family register with stable ids, typed params, and documented palette interaction behavior |
-| FX-24 | todo | Create a default-built `effects.sparkle` module for sparkle, twinkle, glitter, and overlay-style families | FX-09, FX-21 | Twinkle/sparkle effects live in a dedicated first-party module rather than being mixed into unrelated packs |
-| FX-25 | todo | Implement the sparkle/twinkle clone set (`Twinkle` through `Twinkleup`) in `effects.sparkle` | FX-24 | Randomized sparkle family uses per-instance RNG/state and produces deterministic outputs under test seeds |
-| FX-26 | todo | Add native tests for motion-path correctness, twinkle density, seeded randomness, trail decay, and per-module registration census | FX-23, FX-25 | Motion and sparkle effects are validated without depending on visual/manual inspection |
+| FX-22 | todo | Define registration-tag conventions inside `effects.core` for scan/chase/scanner/sinelon-style families | FX-09, FX-21 | Motion-oriented effects in `effects.core` share stable UI tags and helper seams instead of being split into a separate built-in module |
+| FX-23 | todo | Implement the motion-focused clone set (`Scan` through `Juggle`) in `effects.core` | FX-22 | The moving-dot and chase family register with stable ids, typed params, documented palette interaction behavior, and consistent family tags |
+| FX-24 | todo | Define registration-tag conventions inside `effects.core` for sparkle, twinkle, glitter, and overlay-style families | FX-09, FX-21 | Twinkle/sparkle effects expose stable family tags inside `effects.core` rather than relying on a dedicated built-in module boundary |
+| FX-25 | todo | Implement the sparkle/twinkle clone set (`Twinkle` through `Twinkleup`) in `effects.core` | FX-24 | Randomized sparkle family uses per-instance RNG/state, deterministic test seeds, and consistent family tags |
+| FX-26 | todo | Add native tests for motion-path correctness, twinkle density, seeded randomness, trail decay, and tag-based catalog census | FX-23, FX-25 | Motion and sparkle effects are validated without depending on visual/manual inspection |
 
-## Phase F - Default-Built Atmosphere and Showcase Module
+## Phase F - Core Module Atmosphere and Showcase Families
 
 Goal: add the more recognizable WLED-style signature effects that exercise richer state, palette sampling, and simulation-lite behavior.
 
@@ -180,10 +181,10 @@ Target clone set:
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
 | FX-27 | todo | Implement reusable simulation helpers for heat maps, ripple waves, ballistic dots, and seeded noise | FX-21 | Stateful atmospheric effects build on shared helpers rather than custom per-effect containers only |
-| FX-28 | todo | Create a default-built `effects.atmosphere` module for fire, noise, water, and atmospheric palettes | FX-09, FX-27 | Atmospheric effects are grouped into a first-party module with documented scope and shared simulation helpers |
-| FX-29 | todo | Implement the atmosphere set (`Fire Flicker` through `Noise Pal`) in `effects.atmosphere` | FX-28 | Heat/noise/ocean-style effects run with per-instance state and documented parameter schemas |
-| FX-30 | todo | Implement the showcase/simulation-lite set (`Meteor` through `TV Simulator`) in `effects.atmosphere` or an adjacent default-built showcase pack as boundaries justify | FX-27, FX-29 | Recognizable WLED-style effects are available with PicoLED-native parameter descriptors and fallback behavior |
-| FX-31 | todo | Add native tests for seeded simulation effects, palette sampling invariants, long-run state stability, and per-module registration counts | FX-29, FX-30 | Tests catch state corruption, unbounded growth, and non-deterministic output regressions |
+| FX-28 | todo | Define registration-tag conventions inside `effects.core` for fire, noise, water, and atmospheric families | FX-09, FX-27 | Atmospheric effects in `effects.core` share documented tags and shared simulation helpers instead of a separate built-in module boundary |
+| FX-29 | todo | Implement the atmosphere set (`Fire Flicker` through `Noise Pal`) in `effects.core` | FX-28 | Heat/noise/ocean-style effects run with per-instance state, documented parameter schemas, and consistent family tags |
+| FX-30 | todo | Implement the showcase/simulation-lite set (`Meteor` through `TV Simulator`) in `effects.core` | FX-27, FX-29 | Recognizable WLED-style effects are available with PicoLED-native parameter descriptors, fallback behavior, and consistent family tags |
+| FX-31 | todo | Add native tests for seeded simulation effects, palette sampling invariants, long-run state stability, and tag-based registration counts | FX-29, FX-30 | Tests catch state corruption, unbounded growth, and non-deterministic output regressions |
 
 ## Phase G - Control Contracts and Discovery Surfaces
 
@@ -201,16 +202,16 @@ REST/web effect follow-on items `FX-35` and `FX-36` now live in [01-network-http
 |---|---|---|---|---|
 | FX-37 | todo | Implement fallback behavior for missing or unavailable module-provided effects | FX-13, FX-07 | If a configured effect id is absent from the boot-registered catalog, runtime rebinds the segment to a stable fallback without crashes |
 | FX-38 | todo | Add diagnostics/log events for effect registration failures, invalid assignments, module registration deltas, and runtime render faults | FX-04, FX-14, FX-37 | Effect subsystem failures and module-driven catalog changes are observable with stable event shapes and actionable reasons |
-| FX-39 | todo | Add native and smoke coverage for boot registration, catalog listing, effect switching, unavailable-effect fallback, and end-to-end render/show flows | FX-33, FX-34, FX-38 | Tests cover boot-to-render scenarios using multiple default-built effect modules and fallback cases |
+| FX-39 | todo | Add native and smoke coverage for boot registration, catalog listing, effect switching, unavailable-effect fallback, and end-to-end render/show flows | FX-33, FX-34, FX-38 | Tests cover boot-to-render scenarios using the default-built `effects.core` catalog and fallback cases |
 | FX-40 | todo | Complete execution-backlog item `P2-08` with this subsystem | FX-20, FX-33, FX-34 | Runtime exposes a stable effect catalog and parameter schema contract with parity to actual effect bindings |
 | FX-41 | todo | Complete execution-backlog item `P2-09` for effects once missing-effect fallback behavior exists | FX-37, FX-40 | Configured module-provided effect ids that are unavailable in the active firmware image resolve safely without leaving invalid live bindings |
-| FX-42 | todo | Feed the baseline module wave item `P5-03` with default-built `effects.*` modules from this backlog | FX-22, FX-24, FX-28, FX-40 | The baseline module wave includes healthy default-built effect modules instead of a one-off built-in effect registry |
+| FX-42 | todo | Feed the baseline module wave item `P5-03` with the shipped `effects.core` catalog from this backlog | FX-22, FX-24, FX-28, FX-40 | The baseline module wave includes a healthy default-built effect module and tag-organized catalog instead of a one-off built-in effect registry |
 
 ## Recommended Execution Order
 
 1. Land the kernel-owned `EffectManager` and module contribution contract before implementing more concrete effects.
-2. Scaffold default-built `effects.*` modules early so first-party effect packs use the same lifecycle as future extension modules.
-3. Use `effects.core` to prove the catalog and parameter model with simple effects first.
+2. Scaffold the default-built `effects.core` module early so the shipped first-party catalog uses the same lifecycle as future extension modules.
+3. Use `effects.core` to prove the catalog, parameter model, and tag taxonomy with simple effects first.
 4. Add shared motion and simulation helpers before cloning the larger WLED families.
 5. Do not start the extracted HTTP/web effect work until runtime registration ids, source-module metadata, and parameter schemas are stable.
 6. Keep audio-reactive, 2D, image, and particle-heavy effects deferred until the 1D default-built module wave is complete and well-tested.
@@ -231,7 +232,7 @@ These can become follow-on backlogs once the 1D non-audio effect catalog and met
 
 - `P2-08` is the execution slice that this backlog expands in detail and should be treated as complete only when `FX-32` through `FX-40` are done.
 - `P2-09` depends on `FX-37` because unavailable-effect fallback behavior must use the same safety rules as palette fallback.
-- `P5-03` should consume the results of `FX-22`, `FX-24`, `FX-28`, and `FX-42` for the `effects.*` module wave rather than introducing a second registration model.
+- `P5-03` should consume the results of `FX-22`, `FX-24`, `FX-28`, and `FX-42` for the shipped `effects.core` catalog wave rather than introducing a second registration model.
 - `PAL-20` and `PAL-21` are already the palette-side prerequisites for palette-aware effects and should be reused rather than bypassed.
 - Effect web/UI follow-on items now live in [01-network-http-web-backlog.md](01-network-http-web-backlog.md).
 
@@ -240,7 +241,7 @@ These can become follow-on backlogs once the 1D non-audio effect catalog and met
 This backlog is complete when:
 
 - The runtime has a real kernel-owned `EffectManager` with stable registration ids, instance factories, and module-aware catalog versioning.
-- First-party default-built effects are contributed through `effects.*` modules, not ad hoc hard-coded bootstrap paths.
+- First-party default-built effects are contributed through `effects.core` and any future optional `effects.*` extension modules, not ad hoc hard-coded bootstrap paths.
 - The first-wave and second-wave 1D non-audio WLED clone set is available through default-built effect modules with PicoLED-native parameter descriptors.
 - Render assignment, fallback, and palette interaction behavior are deterministic and covered by native tests.
 - Serial-first control surfaces can enumerate effects and assign/update them through shared contracts.

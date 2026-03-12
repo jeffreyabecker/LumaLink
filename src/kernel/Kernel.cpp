@@ -9,6 +9,7 @@
 
 #include "control/ControlCatalogProvider.h"
 #include "control/contracts/catalog/ControlCatalogContracts.h"
+#include "control/contracts/effects/EffectControlContracts.h"
 #include "control/services/PaletteControlService.h"
 #include "control/services/RenderingControlService.h"
 #include "module/Module.h"
@@ -607,6 +608,10 @@ bool Kernel::registerBaselineContracts()
         !controlCatalogProvider_.registerQueryContract<GetControlCatalogQuery, ControlCatalogReadModel>(
             KernelSubsystem) ||
         !controlDispatcher_.registerQuery<GetControlCatalogQuery, ControlCatalogReadModel>(KernelSubsystem) ||
+        !controlCatalogProvider_.registerQueryContract<EffectControl::GetEffectCatalogQuery,
+                                                       EffectControl::EffectCatalogReadModel>(EffectSubsystem) ||
+        !controlDispatcher_.registerQuery<EffectControl::GetEffectCatalogQuery, EffectControl::EffectCatalogReadModel>(
+            EffectSubsystem) ||
         !controlCatalogProvider_.registerQueryContract<GetModuleCatalogQuery, ModuleCatalogReadModel>(
             KernelSubsystem) ||
         !controlDispatcher_.registerQuery<GetModuleCatalogQuery, ModuleCatalogReadModel>(KernelSubsystem))
@@ -628,6 +633,15 @@ bool Kernel::registerBaselineContracts()
     moduleCatalogQueryHandler_.bind(moduleManager_, commandBus_, queryBus_);
     if (!queryBus_.registerHandler<GetModuleCatalogQuery, ModuleCatalogReadModel>(KernelSubsystem,
                                                                                   moduleCatalogQueryHandler_))
+    {
+        addIssue(KernelSubsystem, KernelQueryRegistrationFailed, "Baseline query registration failed", true);
+        (void)transitionTo(KernelPhase::Faulted);
+        return false;
+    }
+
+    effectCatalogQueryHandler_.bind(effectManager_);
+    if (!queryBus_.registerHandler<EffectControl::GetEffectCatalogQuery, EffectControl::EffectCatalogReadModel>(
+            EffectSubsystem, effectCatalogQueryHandler_))
     {
         addIssue(KernelSubsystem, KernelQueryRegistrationFailed, "Baseline query registration failed", true);
         (void)transitionTo(KernelPhase::Faulted);

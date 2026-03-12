@@ -19,6 +19,9 @@ When generating or changing code, prefer consistency with these docs:
 - `docs/vision-plan/08-control-interfaces.md`
 - `docs/vision-plan/09-build-system.md`
 
+When generating or changing code, documentation, or anything else, *IGNORE* the following files. they represent ideation which is not yet finalized:
+ - `docs/backlog/plan/architecture/Z99-Ideas.md`
+
 ## C++ Rules
 
 - Use C++23 features as supported by the project toolchain.

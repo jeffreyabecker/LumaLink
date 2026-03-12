@@ -16,6 +16,7 @@
 #include "control/services/RenderingControlService.h"
 #include "control/services/SystemControlService.h"
 #include "kernel/ConfigurationManager.h"
+#include "kernel/EffectCatalogQuery.h"
 #include "kernel/EffectManager.h"
 #include "kernel/HardwareManager.h"
 #include "kernel/PaletteManager.h"
@@ -139,6 +140,7 @@ class Kernel
     ApplySystemStateCommandHandler applySystemStateCommandHandler_{};
     GetSystemStateQueryHandler getSystemStateQueryHandler_{};
     ModuleCatalogQueryHandler moduleCatalogQueryHandler_{};
+    EffectCatalogQueryHandler effectCatalogQueryHandler_{};
     bool baselineContractsRegistered_ = false;
     KernelPhase phase_ = KernelPhase::Constructed;
     std::array<StartupIssue, MaxStartupIssues> startupIssues_{};

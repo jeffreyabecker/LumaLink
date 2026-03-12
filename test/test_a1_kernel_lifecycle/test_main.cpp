@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "control/ControlCatalogProvider.h"
+#include "control/contracts/effects/EffectControlContracts.h"
 #include "control/contracts/catalog/ControlCatalogContracts.h"
 #include "control/contracts/system/SystemControlContracts.h"
 #include "control/support/ControlSupport.h"
@@ -24,6 +25,8 @@
 using PicoLED::ApplySystemStateCommand;
 using PicoLED::ConfigurationManager;
 using PicoLED::ControlCatalogReadModel;
+using PicoLED::ControlContractKind;
+using PicoLED::ControlRequestEnvelope;
 using PicoLED::ControlSource;
 using PicoLED::EffectModule;
 using PicoLED::EffectModuleRegistrationPhase;
@@ -43,6 +46,8 @@ using PicoLED::PaletteManager;
 using PicoLED::QueryContext;
 using PicoLED::StartupIssue;
 using PicoLED::SystemStateReadModel;
+using PicoLED::EffectControl::EffectCatalogReadModel;
+using PicoLED::EffectControl::GetEffectCatalogQuery;
 using PicoLED::Test::HostFsFixture;
 
 namespace
@@ -231,6 +236,7 @@ class EffectRegisteringModule : public EffectModule
         registration.id = std::move(effectId);
         registration.displayName = registration.id;
         registration.description = "Kernel lifecycle registration test effect";
+        registration.tags = "test,lifecycle";
         registration.factory = []() -> PicoLED::Render::BaseEffectPtr { return std::make_unique<TestKernelEffect>(); };
         return registration;
     }
@@ -451,7 +457,7 @@ void test_kernel_registers_control_catalog_query_as_baseline_contract_during_con
     TEST_ASSERT_EQUAL_UINT32(1, result.response->schemaVersion);
     TEST_ASSERT_EQUAL_UINT32(kernel.controlCatalog().catalogGeneration(), result.response->stateVersion);
     TEST_ASSERT_EQUAL_UINT32(kernel.controlCatalog().catalogGeneration(), result.response->catalogGeneration);
-    TEST_ASSERT_EQUAL_UINT32(18, result.response->contracts.size());
+    TEST_ASSERT_EQUAL_UINT32(19, result.response->contracts.size());
     TEST_ASSERT_EQUAL_STRING("command.palette.remove", result.response->contracts[0].id.c_str());
     TEST_ASSERT_EQUAL_STRING("command.palette.reorder", result.response->contracts[1].id.c_str());
     TEST_ASSERT_EQUAL_STRING("command.palette.upsert", result.response->contracts[2].id.c_str());
@@ -463,13 +469,63 @@ void test_kernel_registers_control_catalog_query_as_baseline_contract_during_con
     TEST_ASSERT_EQUAL_STRING("command.rendering.state.replace", result.response->contracts[8].id.c_str());
     TEST_ASSERT_EQUAL_STRING("command.system.state.apply", result.response->contracts[9].id.c_str());
     TEST_ASSERT_EQUAL_STRING("query.control.catalog", result.response->contracts[10].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("query.module.catalog", result.response->contracts[11].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("query.palette.catalog", result.response->contracts[12].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("query.palette.get", result.response->contracts[13].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("query.rendering.outputs", result.response->contracts[14].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("query.rendering.segments", result.response->contracts[15].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("query.rendering.state", result.response->contracts[16].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("query.system.state", result.response->contracts[17].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("query.effect.catalog", result.response->contracts[11].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("query.module.catalog", result.response->contracts[12].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("query.palette.catalog", result.response->contracts[13].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("query.palette.get", result.response->contracts[14].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("query.rendering.outputs", result.response->contracts[15].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("query.rendering.segments", result.response->contracts[16].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("query.rendering.state", result.response->contracts[17].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("query.system.state", result.response->contracts[18].id.c_str());
+}
+
+void test_kernel_registers_effect_catalog_query_and_flows_tags()
+{
+    HostFsFixture fixture;
+    writeDefaultPalettes(fixture);
+    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    HardwareManager hardwareManager(configurationManager);
+    PaletteManager paletteManager(configurationManager);
+    ModuleManager moduleManager(configurationManager);
+    EffectRegisteringModule effectModule("effects.lifecycle.module");
+    Logger logger(testNow, 8);
+    Kernel kernel(configurationManager, hardwareManager, paletteManager, moduleManager, logger);
+
+    TEST_ASSERT_TRUE(moduleManager.registerModule(effectModule));
+
+    TEST_ASSERT_TRUE(kernel.configure());
+    TEST_ASSERT_TRUE(kernel.setup());
+    TEST_ASSERT_TRUE((kernel.queries().hasHandler<GetEffectCatalogQuery, EffectCatalogReadModel>()));
+
+    const auto result = kernel.queries().execute<GetEffectCatalogQuery, EffectCatalogReadModel>(
+        GetEffectCatalogQuery{}, serialQueryContext(1005));
+
+    TEST_ASSERT_TRUE(result.ok);
+    TEST_ASSERT_TRUE(result.response.has_value());
+    TEST_ASSERT_EQUAL_UINT32(1, result.response->schemaVersion);
+    TEST_ASSERT_EQUAL_UINT32(kernel.effects().catalogVersion(), result.response->stateVersion);
+    TEST_ASSERT_EQUAL_UINT32(kernel.effects().catalogVersion(), result.response->catalogVersion);
+    TEST_ASSERT_EQUAL_UINT32(1, result.response->effects.size());
+    TEST_ASSERT_EQUAL_STRING(effectModule.registeredEffectId.c_str(), result.response->effects[0].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("effects.lifecycle.module", result.response->effects[0].sourceModule.c_str());
+    TEST_ASSERT_EQUAL_STRING("test,lifecycle", result.response->effects[0].tags.c_str());
+
+    ControlRequestEnvelope request;
+    request.kind = ControlContractKind::Query;
+    request.id = std::string(GetEffectCatalogQuery::TypeKey);
+    request.correlationId = 1006;
+
+    const auto envelope = kernel.controlDispatcher().dispatch(request, serialQueryContext(1006));
+    TEST_ASSERT_TRUE(envelope.ok);
+    TEST_ASSERT_TRUE(envelope.stateVersion.has_value());
+    TEST_ASSERT_EQUAL_UINT32(kernel.effects().catalogVersion(), *envelope.stateVersion);
+
+    JsonDocument payloadDocument;
+    const DeserializationError payloadParseResult = deserializeJson(payloadDocument, envelope.payloadJson);
+    TEST_ASSERT_TRUE(payloadParseResult == DeserializationError::Ok);
+    const auto dispatchedModel = PicoLED::fromJsonObject<EffectCatalogReadModel>(payloadDocument.as<JsonObjectConst>());
+    TEST_ASSERT_EQUAL_UINT32(1, dispatchedModel.effects.size());
+    TEST_ASSERT_EQUAL_STRING("test,lifecycle", dispatchedModel.effects[0].tags.c_str());
 }
 
 void test_kernel_registers_and_executes_baseline_system_state_contracts_during_configure()
@@ -735,6 +791,7 @@ int main(int, char**)
     RUN_TEST(test_kernel_starts_registered_tasks_during_begin);
     RUN_TEST(test_kernel_registers_module_catalog_query_as_baseline_contract_during_configure);
     RUN_TEST(test_kernel_registers_control_catalog_query_as_baseline_contract_during_configure);
+    RUN_TEST(test_kernel_registers_effect_catalog_query_and_flows_tags);
     RUN_TEST(test_kernel_registers_and_executes_baseline_system_state_contracts_during_configure);
     RUN_TEST(test_kernel_rejects_invalid_lifecycle_transition_with_stable_code);
     RUN_TEST(test_kernel_reports_config_load_failure_with_stable_code);

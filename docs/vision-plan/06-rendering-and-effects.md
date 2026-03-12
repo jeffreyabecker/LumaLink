@@ -243,7 +243,7 @@ private:
 
 The effect system distinguishes between two roles:
 
-- **`Effect`** — A *registration*. Describes an effect type (name, id, parameter descriptors, tags) and acts as a factory for instances. Registered once at boot. Stateless and shared.
+- **`Effect`** — A *registration*. Describes an effect type (name, id, parameter descriptors, and UI tags) and acts as a factory for instances. Registered once at boot. Stateless and shared.
 - **`EffectInstance`** — A *live renderer*. Created by a registration's factory method and bound to a single segment at a time. Owns all runtime state: frame counters, timing, parameter values, and arbitrary working data (heat maps, accumulators, etc.). Destroyed when the segment switches to a different effect.
 
 Target ownership note:
@@ -557,7 +557,7 @@ PicoLED separates concerns cleanly:
 - **Unlimited parameters** — effects can have any number of parameters, not just speed + intensity + 3 customs.
 - **Self-contained state** — the instance owns its working data as typed members and param values. Scheduling (nextTime, call) is managed by the RenderPipeline. Segments know nothing about effect internals.
 - **Default values** are declared on the registration's descriptors and copied into each new instance.
-- **Tags** allow filtering and categorization in the UI.
+- **Tags** allow filtering and categorization in the UI. In the current registration DTO, they are stored as a comma-separated string so the shipped `effects.core` catalog can expose family groupings without being split into multiple built-in modules.
 
 ---
 

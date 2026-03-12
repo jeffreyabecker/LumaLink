@@ -112,16 +112,34 @@ void test_module_catalog_query_lists_registered_modules_and_runtime_contracts()
     TEST_ASSERT_TRUE(result.response.has_value());
     TEST_ASSERT_EQUAL_UINT32(1, result.response->schemaVersion);
     TEST_ASSERT_TRUE(result.response->stateVersion >= 1);
-    TEST_ASSERT_EQUAL_UINT32(2, result.response->modules.size());
+    TEST_ASSERT_EQUAL_UINT32(3, result.response->modules.size());
+    TEST_ASSERT_EQUAL_STRING("serial.control", result.response->modules[0].name.c_str());
+    TEST_ASSERT_EQUAL_STRING("disabled.query", result.response->modules[1].name.c_str());
+    TEST_ASSERT_EQUAL_STRING("effects.core", result.response->modules[2].name.c_str());
 
     const auto* serialEntry = &result.response->modules[0];
-    const auto* disabledEntry = &result.response->modules[1];
+    const auto* disabledEntry = &result.response->modules[0];
+    const auto* effectsCoreEntry = &result.response->modules[0];
 
-    if (serialEntry->name == "disabled.query")
+    for (const auto& module : result.response->modules)
     {
-        serialEntry = &result.response->modules[1];
-        disabledEntry = &result.response->modules[0];
+        if (module.name == "serial.control")
+        {
+            serialEntry = &module;
+        }
+        else if (module.name == "disabled.query")
+        {
+            disabledEntry = &module;
+        }
+        else if (module.name == "effects.core")
+        {
+            effectsCoreEntry = &module;
+        }
     }
+
+    TEST_ASSERT_EQUAL_STRING("serial.control", serialEntry->name.c_str());
+    TEST_ASSERT_EQUAL_STRING("disabled.query", disabledEntry->name.c_str());
+    TEST_ASSERT_EQUAL_STRING("effects.core", effectsCoreEntry->name.c_str());
 
     TEST_ASSERT_EQUAL_STRING("serial.control", serialEntry->name.c_str());
     TEST_ASSERT_EQUAL_UINT32(0, serialEntry->rank);
@@ -139,6 +157,12 @@ void test_module_catalog_query_lists_registered_modules_and_runtime_contracts()
     TEST_ASSERT_EQUAL_STRING("disabled", disabledEntry->status.c_str());
     TEST_ASSERT_EQUAL_UINT32(0, disabledEntry->commands.size());
     TEST_ASSERT_EQUAL_UINT32(0, disabledEntry->queries.size());
+
+    TEST_ASSERT_EQUAL_UINT32(20, effectsCoreEntry->rank);
+    TEST_ASSERT_TRUE(effectsCoreEntry->enabled);
+    TEST_ASSERT_EQUAL_STRING("enabled", effectsCoreEntry->status.c_str());
+    TEST_ASSERT_EQUAL_UINT32(0, effectsCoreEntry->commands.size());
+    TEST_ASSERT_EQUAL_UINT32(0, effectsCoreEntry->queries.size());
 }
 
 void test_module_catalog_state_version_increments_when_module_is_disabled_by_startup_failure()

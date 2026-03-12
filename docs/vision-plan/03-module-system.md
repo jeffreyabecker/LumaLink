@@ -113,8 +113,14 @@ Effect catalog ownership remains kernel-owned through `EffectManager`, but concr
 - `EffectModule` keeps contribution inside the normal module lifecycle and supports registration during either `configure` or `setup`.
 - Effect implementations should contribute registrations through `EffectRegistrar`, which stamps `sourceModule` from the owning module name before forwarding to `EffectManager`.
 - Boot-time effect packs should treat their module name as the stable ownership boundary for every effect id they contribute.
+- `EffectRegistration::tags` is a public comma-separated string used by the UI to organize and filter effect families inside a module's catalog slice.
 
 This keeps first-party and future extension effect packs on the same lifecycle path as every other PicoLED module.
+
+The initial default-built first-party effect-pack wave is a single `effects.core` module.
+
+- `effects.core` owns the shipped fallback/default effect plus the planned first-party 1D catalog.
+- Motion, sparkle, atmosphere, and showcase families should be organized for the UI with effect-registration tags rather than separate built-in module boundaries.
 
 ## Typed Data Exchange
 

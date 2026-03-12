@@ -63,6 +63,7 @@ struct EffectRegistration
     std::string displayName{};
     std::string sourceModule{};
     std::string description{};
+    std::string tags{};
     EffectPaletteDescriptor palette{};
     std::vector<EffectParameterDescriptor> parameters{};
     EffectInstanceFactory factory{};

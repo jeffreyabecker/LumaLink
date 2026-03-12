@@ -42,6 +42,7 @@ EffectRegistration makeRegistration()
     registration.displayName = "Test Solid";
     registration.sourceModule = "effects.test";
     registration.description = "Simple test registration";
+    registration.tags = "core,test,solid";
     registration.palette.required = true;
     registration.palette.applicationMode = EffectPaletteApplicationMode::BlendWithParameters;
     registration.palette.allowsPaletteSelection = true;
@@ -133,6 +134,7 @@ void test_effect_manager_registers_effects_and_exposes_factories()
     const EffectRegistration* stored = effectManager.find("effects.test.solid");
     TEST_ASSERT_NOT_NULL(stored);
     TEST_ASSERT_EQUAL_STRING("Test Solid", stored->displayName.c_str());
+    TEST_ASSERT_EQUAL_STRING("core,test,solid", stored->tags.c_str());
     TEST_ASSERT_TRUE(stored->palette.required);
     TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(EffectPaletteApplicationMode::BlendWithParameters),
                             static_cast<uint8_t>(stored->palette.applicationMode));
