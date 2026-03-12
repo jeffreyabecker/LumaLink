@@ -25,6 +25,7 @@ namespace
 constexpr std::string_view KernelSubsystem = "kernel";
 constexpr std::string_view ConfigSubsystem = "config";
 constexpr std::string_view HardwareSubsystem = "hardware";
+constexpr std::string_view EffectSubsystem = "effect";
 constexpr std::string_view PaletteSubsystem = "palette";
 constexpr std::string_view RenderingSubsystem = "rendering";
 
@@ -32,6 +33,7 @@ constexpr std::string_view KernelInvalidPhaseTransition = "KERNEL_INVALID_PHASE_
 constexpr std::string_view ConfigLoadFailed = "CFG_LOAD_FAILED";
 constexpr std::string_view ServiceNotReady = "SERVICE_NOT_READY";
 constexpr std::string_view HardwareSetupFailed = "HARDWARE_SETUP_FAILED";
+constexpr std::string_view EffectSetupFailed = "EFFECT_SETUP_FAILED";
 constexpr std::string_view PaletteSetupFailed = "PALETTE_SETUP_FAILED";
 constexpr std::string_view RenderingSetupFailed = "RENDERING_SETUP_FAILED";
 constexpr std::string_view ModuleManagerInitFailed = "MODULE_MANAGER_INIT_FAILED";
@@ -113,8 +115,10 @@ constexpr std::string_view KernelTaskStartFailed = "KERNEL_TASK_START_FAILED";
 Kernel::Kernel(ConfigurationManager& configurationManager, HardwareManager& hardwareManager,
                PaletteManager& paletteManager, RenderingManager& renderingManager, ModuleManager& moduleManager,
                Logger& logger)
-    : configurationManager_(configurationManager), hardwareManager_(hardwareManager), paletteManager_(paletteManager),
-      renderingManager_(renderingManager), moduleManager_(moduleManager), logger_(logger)
+    : ownedEffectManager_(std::make_unique<EffectManager>(configurationManager)),
+      configurationManager_(configurationManager), hardwareManager_(hardwareManager), paletteManager_(paletteManager),
+      effectManager_(*ownedEffectManager_), renderingManager_(renderingManager), moduleManager_(moduleManager),
+      logger_(logger)
 {
     controlDispatcher_.bind(commandBus_, queryBus_, controlCatalogProvider_);
     commandBus_.setExecutionObserver(
@@ -125,8 +129,10 @@ Kernel::Kernel(ConfigurationManager& configurationManager, HardwareManager& hard
 Kernel::Kernel(ConfigurationManager& configurationManager, HardwareManager& hardwareManager,
                PaletteManager& paletteManager, ModuleManager& moduleManager, Logger& logger)
     : ownedRenderingManager_(std::make_unique<RenderingManager>(configurationManager)),
+      ownedEffectManager_(std::make_unique<EffectManager>(configurationManager)),
       configurationManager_(configurationManager), hardwareManager_(hardwareManager), paletteManager_(paletteManager),
-      renderingManager_(*ownedRenderingManager_), moduleManager_(moduleManager), logger_(logger)
+      effectManager_(*ownedEffectManager_), renderingManager_(*ownedRenderingManager_), moduleManager_(moduleManager),
+      logger_(logger)
 {
     controlDispatcher_.bind(commandBus_, queryBus_, controlCatalogProvider_);
     commandBus_.setExecutionObserver(
@@ -193,6 +199,13 @@ bool Kernel::setup()
     if (!hardwareManager_.begin())
     {
         addIssue(HardwareSubsystem, HardwareSetupFailed, "Hardware manager failed to initialize", true);
+        (void)transitionTo(KernelPhase::Faulted);
+        return false;
+    }
+
+    if (!effectManager_.begin())
+    {
+        addIssue(EffectSubsystem, EffectSetupFailed, "Effect manager failed to initialize", true);
         (void)transitionTo(KernelPhase::Faulted);
         return false;
     }
@@ -466,6 +479,16 @@ PaletteManager& Kernel::palettes()
 const PaletteManager& Kernel::palettes() const
 {
     return paletteManager_;
+}
+
+EffectManager& Kernel::effects()
+{
+    return effectManager_;
+}
+
+const EffectManager& Kernel::effects() const
+{
+    return effectManager_;
 }
 
 ModuleManager& Kernel::modules()

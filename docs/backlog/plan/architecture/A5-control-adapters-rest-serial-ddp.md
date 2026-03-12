@@ -150,7 +150,7 @@ Implementation note:
 - Modules may contribute command handlers, query handlers, capability metadata, and optional adapter hints for discovery rendering.
 - Modules may optionally host adapter ingress loops (for example MQTT or Art-Net listeners) provided they conform to `IControlAdapter` semantics.
 - Adapters must treat module-contributed contracts exactly like core contracts.
-- Module unload/reload updates the catalog generation and invalidates stale adapter caches.
+- Catalog generation changes update adapter discovery state and invalidate stale adapter caches.
 
 ## Module State Management Model
 

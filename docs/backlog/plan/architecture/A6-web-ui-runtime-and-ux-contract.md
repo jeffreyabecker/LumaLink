@@ -112,7 +112,7 @@ Overriding default UI controls (example: color selector):
 - All writes go through command endpoints and reconcile via mutation events/read-model refresh.
 - Module UI should scope local transient state to view concerns only (draft fields, open panels, ephemeral validation).
 - On `catalogGeneration` change, runtime re-resolves extension mounts and revalidates active custom editors.
-- On module unload, affected extension mounts are removed and default UI is restored automatically.
+- When a previously available extension mount is absent from the active catalog, default UI is restored automatically.
 
 ## UI Dependency Model
 

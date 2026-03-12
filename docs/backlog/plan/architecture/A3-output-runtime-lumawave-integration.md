@@ -466,7 +466,7 @@ Builder-provider decision:
 - Story: Add registry for built-in and module-contributed `IOutputBuilderProvider` implementations.
 - Depends on: A3-T1, A7.2.
 - Deliverables:
-    - provider registration/revocation API,
+    - provider registration and ownership API,
     - deterministic provider resolution,
     - diagnostics surface for active providers.
 - DoD:

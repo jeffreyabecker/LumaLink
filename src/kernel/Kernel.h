@@ -16,6 +16,7 @@
 #include "control/services/RenderingControlService.h"
 #include "control/services/SystemControlService.h"
 #include "kernel/ConfigurationManager.h"
+#include "kernel/EffectManager.h"
 #include "kernel/HardwareManager.h"
 #include "kernel/PaletteManager.h"
 #include "kernel/RenderingManager.h"
@@ -99,6 +100,8 @@ class Kernel
     [[nodiscard]] const Logger& logger() const;
     [[nodiscard]] PaletteManager& palettes();
     [[nodiscard]] const PaletteManager& palettes() const;
+    [[nodiscard]] EffectManager& effects();
+    [[nodiscard]] const EffectManager& effects() const;
     [[nodiscard]] ModuleManager& modules();
     [[nodiscard]] const ModuleManager& modules() const;
 
@@ -117,9 +120,11 @@ class Kernel
     void addIssue(std::string_view subsystem, std::string_view code, std::string_view message, bool isCritical);
 
     std::unique_ptr<RenderingManager> ownedRenderingManager_{};
+    std::unique_ptr<EffectManager> ownedEffectManager_{};
     ConfigurationManager& configurationManager_;
     HardwareManager& hardwareManager_;
     PaletteManager& paletteManager_;
+    EffectManager& effectManager_;
     RenderingManager& renderingManager_;
     ModuleManager& moduleManager_;
     Logger& logger_;

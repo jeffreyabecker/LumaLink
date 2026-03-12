@@ -17,9 +17,10 @@ The current codebase now has the minimal render seams plus the completed kernel-
 - `RenderPipeline` can bind one effect instance per registered segment and already falls back to `DefaultEffect` when none is supplied.
 - Palette integration is already present through `PaletteManager` and `RuntimePaletteInterface`, so effect work should build on stable palette ids rather than inventing a second color source path.
 - Shared effect registration DTOs and typed parameter descriptor DTOs now exist as the starting point for the catalog/model work.
-- A kernel-owned `EffectManager` now exists with ready-state guards, registration lookup, factory-based instance creation, module-owned registration revocation, and catalog version tracking, but it is not yet wired into `App`/`Kernel` or module lifecycle.
+- A kernel-owned `EffectManager` now exists with ready-state guards, registration lookup, factory-based instance creation, source-module ownership tracking, catalog version tracking, kernel lifecycle integration, and native unit coverage.
 - There is still no effect metadata serialization path yet.
-- There is no module-integrated effect contribution path yet, even though the architecture expects `effects.*` modules to contribute effect catalog entries.
+- There is no shared `effects.*` module contribution contract yet, even though modules can now reach the ready kernel-owned `EffectManager` during `configure` and `setup`.
+- The current runtime model is still compiled-in and boot-registered: effect modules contribute their full catalog at boot, and individual effect definitions are not designed for runtime unload.
 - There is no stable default-built effect module layout yet; all concrete effect code is effectively represented by `DefaultEffect` plus ad hoc test doubles.
 - `/api/effects` and adapter discovery metadata are still unimplemented, so effect selection is not yet a contract-backed control surface.
 
@@ -43,6 +44,7 @@ Non-goals for this backlog:
 - Do not embed WLED segment-global mutable state patterns into PicoLED effect classes.
 - Do not introduce effect-specific palette side effects when switching effects.
 - Do not build a one-off built-in registration path that bypasses the module system for first-party effect packs.
+- Do not design effect packs around runtime unload or reload semantics.
 
 ## Phase A - Kernel EffectManager and Registration Contracts
 
@@ -52,14 +54,14 @@ Non-goals for this backlog:
 | FX-02 | done | Define typed effect parameter descriptors and value schema DTOs | FX-01 | Effects can declare arbitrary typed parameters with ids, defaults, ranges, enum options, and palette interaction metadata |
 | FX-03 | doing | Make palette participation mandatory in effect registrations and assignment models | FX-01, FX-02 | Runtime and future UI can assume every effect is palette-backed while still exposing explicit blend/tint behavior where effects combine sampled palette colors with other params |
 | FX-04 | done | Implement kernel-owned `EffectManager` with registration lookup, instance factory lifecycle, and catalog versioning | FX-01, FX-02, FX-03 | Kernel/runtime can enumerate effect registrations, instantiate effects by stable id, and track catalog changes caused by modules |
-| FX-05 | todo | Integrate `EffectManager` into kernel composition and startup ordering before module setup | FX-04 | Modules can register effect definitions during their configure/setup lifecycle through a ready kernel-owned service |
-| FX-06 | todo | Add native tests for registration identity, duplicate rejection, factory creation, palette metadata, and catalog version bumps | FX-04, FX-05 | Native tests fail on duplicate ids, broken instance creation, or missing version/census updates |
+| FX-05 | done | Integrate `EffectManager` into kernel composition and startup ordering before module setup | FX-04 | Modules can register effect definitions during their configure/setup lifecycle through a ready kernel-owned service |
+| FX-06 | done | Add native tests for registration identity, duplicate rejection, factory creation, palette metadata, and catalog version bumps | FX-04, FX-05 | Native tests fail on duplicate ids, broken instance creation, or missing version/census updates |
 
 ## Phase B - Module Contribution Path and Default-Built Effect Packs
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| FX-07 | todo | Define the `effects.*` module contribution contract for registering and revoking effect definitions | FX-04, FX-05 | Effect modules can contribute registrations through one shared `EffectManager` API without bypassing module lifecycle rules |
+| FX-07 | todo | Define the `effects.*` module contribution contract for boot-time registration and stable source-module ownership | FX-04, FX-05 | Effect modules register their catalog slice through one shared `EffectManager` API during boot without bypassing module lifecycle rules |
 | FX-08 | todo | Scaffold default-built first-party effect modules under `src/modules/` for baseline effect packs | FX-07 | The repo contains first-party `effects.*` modules that are compiled by default and clearly own their catalog slice |
 | FX-09 | todo | Create a baseline default-built module wave for effects such as `effects.core`, `effects.motion`, and `effects.atmosphere` | FX-08 | Multiple effect modules are registered by default, each with a documented responsibility boundary and stable module name |
 | FX-10 | todo | Add module-manager integration tests covering effect registration during configure/setup and stable module ordering | FX-05, FX-07, FX-09 | Default-built effect modules register predictably and produce one merged effect catalog at boot |
@@ -70,9 +72,9 @@ Non-goals for this backlog:
 |---|---|---|---|---|
 | FX-11 | todo | Refactor `RenderPipeline` to resolve effects by registration identity rather than only by injected pointer | FX-04 | Segments can bind an effect by stable id while still allowing direct test injection where needed |
 | FX-12 | todo | Add runtime effect assignment DTOs that separate registration id, parameter values, live instance state, and source module identity | FX-02, FX-11 | Effect selection and parameter updates can be represented without exposing concrete C++ types |
-| FX-13 | todo | Implement safe fallback/rebind behavior for missing, revoked, or invalid effect ids | FX-09, FX-11, FX-12 | Runtime always falls back to a stable default-built effect instead of leaving a segment unrendered |
+| FX-13 | todo | Implement safe fallback/rebind behavior for missing or invalid effect ids | FX-09, FX-11, FX-12 | Runtime always falls back to a stable default-built effect instead of leaving a segment unrendered |
 | FX-14 | todo | Add parameter application and validation flow for per-segment effect instances | FX-02, FX-12 | Invalid parameter payloads fail cleanly and valid payloads produce deterministic live instance updates |
-| FX-15 | todo | Add native tests for effect assignment, parameter validation, fallback, revocation, and instance reset-on-switch behavior | FX-11, FX-13, FX-14 | Tests cover switching between effects, resizing, invalid ids, and effect removal caused by module changes |
+| FX-15 | todo | Add native tests for effect assignment, parameter validation, fallback, and instance reset-on-switch behavior | FX-11, FX-13, FX-14 | Tests cover switching between effects, resizing, invalid ids, and fallback when configured effect ids are unavailable |
 
 ## Phase D - Default-Built Core Effect Module
 
@@ -193,15 +195,15 @@ Target clone set:
 
 REST/web effect follow-on items `FX-35` and `FX-36` now live in [01-network-http-web-backlog.md](01-network-http-web-backlog.md).
 
-## Phase H - Module Lifecycle, Revocation, and Completion Gates
+## Phase H - Missing-Effect Recovery and Completion Gates
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| FX-37 | todo | Implement add/remove fallback behavior for module-provided effects | FX-13, FX-07 | Removing a module-provided effect rebinds active segments to a stable fallback without crashes |
+| FX-37 | todo | Implement fallback behavior for missing or unavailable module-provided effects | FX-13, FX-07 | If a configured effect id is absent from the boot-registered catalog, runtime rebinds the segment to a stable fallback without crashes |
 | FX-38 | todo | Add diagnostics/log events for effect registration failures, invalid assignments, module registration deltas, and runtime render faults | FX-04, FX-14, FX-37 | Effect subsystem failures and module-driven catalog changes are observable with stable event shapes and actionable reasons |
-| FX-39 | todo | Add native and smoke coverage for boot registration, catalog listing, effect switching, module disable/re-enable, and end-to-end render/show flows | FX-33, FX-34, FX-38 | Tests cover boot-to-render scenarios using multiple default-built effect modules and fallback cases |
+| FX-39 | todo | Add native and smoke coverage for boot registration, catalog listing, effect switching, unavailable-effect fallback, and end-to-end render/show flows | FX-33, FX-34, FX-38 | Tests cover boot-to-render scenarios using multiple default-built effect modules and fallback cases |
 | FX-40 | todo | Complete execution-backlog item `P2-08` with this subsystem | FX-20, FX-33, FX-34 | Runtime exposes a stable effect catalog and parameter schema contract with parity to actual effect bindings |
-| FX-41 | todo | Complete execution-backlog item `P2-09` for effects once module removal and fallback behavior exist | FX-37, FX-40 | Module-provided effects can be added/removed without leaving invalid live bindings |
+| FX-41 | todo | Complete execution-backlog item `P2-09` for effects once missing-effect fallback behavior exists | FX-37, FX-40 | Configured module-provided effect ids that are unavailable in the active firmware image resolve safely without leaving invalid live bindings |
 | FX-42 | todo | Feed the baseline module wave item `P5-03` with default-built `effects.*` modules from this backlog | FX-22, FX-24, FX-28, FX-40 | The baseline module wave includes healthy default-built effect modules instead of a one-off built-in effect registry |
 
 ## Recommended Execution Order
@@ -228,7 +230,7 @@ These can become follow-on backlogs once the 1D non-audio effect catalog and met
 ## Dependencies on Existing Backlog
 
 - `P2-08` is the execution slice that this backlog expands in detail and should be treated as complete only when `FX-32` through `FX-40` are done.
-- `P2-09` depends on `FX-37` because effect removal/rebind behavior must use the same fallback rules as palette fallback.
+- `P2-09` depends on `FX-37` because unavailable-effect fallback behavior must use the same safety rules as palette fallback.
 - `P5-03` should consume the results of `FX-22`, `FX-24`, `FX-28`, and `FX-42` for the `effects.*` module wave rather than introducing a second registration model.
 - `PAL-20` and `PAL-21` are already the palette-side prerequisites for palette-aware effects and should be reused rather than bypassed.
 - Effect web/UI follow-on items now live in [01-network-http-web-backlog.md](01-network-http-web-backlog.md).
@@ -242,5 +244,5 @@ This backlog is complete when:
 - The first-wave and second-wave 1D non-audio WLED clone set is available through default-built effect modules with PicoLED-native parameter descriptors.
 - Render assignment, fallback, and palette interaction behavior are deterministic and covered by native tests.
 - Serial-first control surfaces can enumerate effects and assign/update them through shared contracts.
-- Module-provided effects can be added and removed safely.
+- Configured effect ids that are unavailable in the active firmware image resolve safely to a stable fallback.
 - `/api/effects` metadata parity is ready for the later web/UI track.

@@ -10,6 +10,7 @@
 #include "control/contracts/system/SystemControlContracts.h"
 #include "control/support/ControlSupport.h"
 #include "kernel/ConfigurationManager.h"
+#include "kernel/EffectRegistration.h"
 #include "kernel/HardwareManager.h"
 #include "kernel/Kernel.h"
 #include "kernel/PaletteManager.h"
@@ -118,6 +119,18 @@ class RecordingModule : public Module
     bool beginResult = true;
 };
 
+class TestKernelEffect : public PicoLED::Render::BaseEffect
+{
+  public:
+    TestKernelEffect() : BaseEffect(16) {}
+
+  protected:
+    uint32_t renderEffect(PicoLED::PixelView&, PicoLED::RuntimePaletteInterface&, uint32_t) override
+    {
+        return defaultFrameDelayMs();
+    }
+};
+
 class OrderedRecordingModule : public Module
 {
   public:
@@ -168,6 +181,43 @@ class TaskRegisteringModule : public Module
     static void taskEntryPoint(void* context) { (void)context; }
 };
 
+class EffectRegisteringModule : public Module
+{
+  public:
+    explicit EffectRegisteringModule(std::string_view name) : Module(name, 10, false) {}
+
+    bool configure(Kernel& kernel) override
+    {
+        configureSawReady = kernel.effects().ready();
+        configureRegistered = kernel.effects().registerEffect(makeRegistration(std::string(name()) + ".configure"));
+        return configureRegistered;
+    }
+
+    bool setup(Kernel& kernel) override
+    {
+        setupSawReady = kernel.effects().ready();
+        setupRegistered = kernel.effects().registerEffect(makeRegistration(std::string(name()) + ".setup"));
+        return setupRegistered;
+    }
+
+    bool configureSawReady = false;
+    bool setupSawReady = false;
+    bool configureRegistered = false;
+    bool setupRegistered = false;
+
+  private:
+    [[nodiscard]] static PicoLED::Render::EffectRegistration makeRegistration(std::string effectId)
+    {
+        PicoLED::Render::EffectRegistration registration;
+        registration.id = std::move(effectId);
+        registration.displayName = registration.id;
+        registration.sourceModule = "effects.test.module";
+        registration.description = "Kernel lifecycle registration test effect";
+        registration.factory = []() -> PicoLED::Render::BaseEffectPtr { return std::make_unique<TestKernelEffect>(); };
+        return registration;
+    }
+};
+
 } // namespace
 
 void setUp()
@@ -196,12 +246,40 @@ void test_kernel_reaches_running_phase_through_ordered_lifecycle()
     TEST_ASSERT_TRUE(kernel.setup());
     TEST_ASSERT_EQUAL(KernelPhase::SettingUp, kernel.phase());
     TEST_ASSERT_TRUE(hardwareManager.ready());
+    TEST_ASSERT_TRUE(kernel.effects().ready());
     TEST_ASSERT_TRUE(paletteManager.ready());
 
     TEST_ASSERT_TRUE(kernel.begin());
     TEST_ASSERT_EQUAL(KernelPhase::Running, kernel.phase());
     TEST_ASSERT_FALSE(kernel.isFaulted());
     TEST_ASSERT_EQUAL_UINT32(0, kernel.startupIssues().size());
+}
+
+void test_kernel_exposes_ready_effect_manager_during_module_configure_and_setup()
+{
+    HostFsFixture fixture;
+    writeDefaultPalettes(fixture);
+    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    HardwareManager hardwareManager(configurationManager);
+    PaletteManager paletteManager(configurationManager);
+    ModuleManager moduleManager(configurationManager);
+    EffectRegisteringModule effectModule("effects.lifecycle.module");
+    Logger logger(testNow, 8);
+    Kernel kernel(configurationManager, hardwareManager, paletteManager, moduleManager, logger);
+
+    TEST_ASSERT_TRUE(moduleManager.registerModule(effectModule));
+
+    TEST_ASSERT_TRUE(kernel.configure());
+    TEST_ASSERT_TRUE(kernel.setup());
+
+    TEST_ASSERT_TRUE(effectModule.configureSawReady);
+    TEST_ASSERT_TRUE(effectModule.setupSawReady);
+    TEST_ASSERT_TRUE(effectModule.configureRegistered);
+    TEST_ASSERT_TRUE(effectModule.setupRegistered);
+    TEST_ASSERT_TRUE(kernel.effects().ready());
+    TEST_ASSERT_EQUAL_UINT32(2, static_cast<uint32_t>(kernel.effects().registrationCount()));
+    TEST_ASSERT_NOT_NULL(kernel.effects().find("effects.lifecycle.module.configure"));
+    TEST_ASSERT_NOT_NULL(kernel.effects().find("effects.lifecycle.module.setup"));
 }
 
 void test_kernel_runs_module_lifecycle_in_rank_then_name_order()
@@ -600,6 +678,7 @@ int main(int, char**)
 {
     UNITY_BEGIN();
     RUN_TEST(test_kernel_reaches_running_phase_through_ordered_lifecycle);
+    RUN_TEST(test_kernel_exposes_ready_effect_manager_during_module_configure_and_setup);
     RUN_TEST(test_kernel_runs_module_lifecycle_in_rank_then_name_order);
     RUN_TEST(test_kernel_starts_registered_tasks_during_begin);
     RUN_TEST(test_kernel_registers_module_catalog_query_as_baseline_contract_during_configure);

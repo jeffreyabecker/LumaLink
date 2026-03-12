@@ -14,7 +14,7 @@ Include policy:
 - Segment model and render task ownership.
 - Effect registration/instance lifecycle.
 - Palette model, generator lifecycle, and sampling behavior.
-- Module-contributed effect and palette/generator source registration/removal.
+- Module-contributed effect and palette/generator source registration and ownership.
 - Effect↔palette interaction contract and testing.
 
 ## Required Capabilities
@@ -27,7 +27,7 @@ Include policy:
 6. Deterministic sampling from palette sources into strip/light pixel views via `samplePalette(...)`.
 7. Stable frame scheduling (`delayMs`, `call` counters) for both effects and palette generators.
 8. Blend/wrap/sampling policy is explicit and serializable in segment render config.
-9. Modules may add/remove effect descriptors and palette/generator sources through a controlled registry seam.
+9. Modules may contribute effect descriptors and palette/generator sources through a controlled registry seam.
 10. Registry mutations are atomic at safe frame/reconfigure boundaries and never mid-frame.
 11. Render/effect/palette runtime mutation is Core 1-owned; Core 0 contributes updates via A2 command handoff.
 12. Render catalog/state apply points are observable via `renderAppliedStateVersion`.
@@ -180,19 +180,19 @@ Core-affinity contract:
 - Effects assume a palette source is always bound through the segment assignment model.
 - If an effect combines sampled palette colors with explicit color params, that blend policy is declared in descriptor metadata.
 - Palette source mutation (generator params/seed/speed) must not replace effect instance.
-- If an active effect definition is removed by a module, affected segments are rebound to a configured fallback effect in the next safe swap.
-- If an active palette/generator source is removed by a module, affected segments are rebound to a configured fallback palette source in the next safe swap.
+- If an active effect id is unavailable in the current boot-registered catalog, affected segments are rebound to a configured fallback effect in the next safe swap.
+- If an active palette/generator source id is unavailable in the current boot-registered catalog, affected segments are rebound to a configured fallback palette source in the next safe swap.
 
 ## Module Extension Contract
 
 - Module contributions for effects and palette/generator sources are registered through A7 lifecycle hooks, not ad hoc global mutation.
-- Add/remove operations produce a new registry generation and apply atomically at render-safe boundary.
+- Boot-time catalog construction and configuration-driven catalog changes produce a new registry generation and apply atomically at render-safe boundary.
 - Registry generation id is exposed diagnostically so adapters can detect catalog changes.
 - Mid-frame registry mutation is disallowed.
-- Removal behavior must be explicit:
-    - `reject_if_in_use` rejects removal with stable error code,
-    - `rebind_to_fallback` remaps bindings during atomic swap.
-- Module unload/removal must cleanly revoke only entries owned by that module (`providerModule`) and leave other registry entries intact.
+- Unavailable-id behavior must be explicit:
+    - invalid or missing ids resolve to stable error/fallback behavior,
+    - fallback rebinding occurs during atomic swap.
+- Registry entries carry `providerModule` ownership metadata so runtime, diagnostics, and adapters can report where a catalog entry came from.
 - Registry generation changes are committed on Core 0 and applied on Core 1 with ordered handoff.
 
 ## Sampling and Policy Contract
@@ -227,7 +227,7 @@ Additional contracts:
 
 - A4→A3: palette sampling writes target A3-provided strip/light view mappings only.
 - A4→A2: palette source and generator parameter updates are commandable/configurable entities.
-- A4→A7: module lifecycle events drive effect/palette catalog registration and revocation.
+- A4→A7: module lifecycle events drive effect/palette catalog registration and ownership metadata.
 - A4→A2: publish `renderAppliedStateVersion` progress for adapter/read-model projection.
 
 ## Backlog Breakdown
@@ -299,25 +299,25 @@ Additional contracts:
 
 ### A4-T6 Module Effect Catalog Lifecycle
 
-- Story: Allow modules to add/remove effect definitions with safe rebinding semantics.
+- Story: Allow modules to contribute boot-time effect definitions with stable ownership metadata and safe fallback semantics for unavailable ids.
 - Depends on: A4-T1, A7.2.
 - Deliverables:
     - module-owned effect registry entries,
     - generation/version tracking,
-    - removal policy (`reject_if_in_use` vs `rebind_to_fallback`).
+    - unavailable-id fallback policy.
 - DoD:
-    - module unload never leaves dangling effect bindings.
+    - firmware images with missing effect ids never leave dangling effect bindings.
 
 ### A4-T7 Module Palette Source Catalog Lifecycle
 
-- Story: Allow modules to add/remove static and generator-backed palette sources safely.
+- Story: Allow modules to contribute boot-time static and generator-backed palette sources with stable ownership metadata and safe fallback semantics for unavailable ids.
 - Depends on: A4-T1, A4-T2, A7.2.
 - Deliverables:
     - module-owned palette source entries,
-    - fallback rebinding on source removal,
+    - fallback rebinding when configured source ids are unavailable,
     - diagnostics for catalog deltas.
 - DoD:
-    - removing a module palette source does not crash render loop and results in deterministic fallback.
+    - unavailable palette source ids do not crash render loop and result in deterministic fallback.
 
 ## Acceptance Criteria
 
@@ -326,5 +326,5 @@ Additional contracts:
 - Palette mode semantics are test-covered for all built-in effects.
 - LumaWave generator-backed palettes run in the same render loop as static palettes.
 - Blend/wrap policy choices are visible in config and reflected in sampled output behavior.
-- Module-provided effects and palette/generator sources can be added/removed without render instability.
+- Module-provided effects and palette/generator sources have stable ownership metadata and unavailable ids resolve without render instability.
 - Core 0 command commits converge on Core 1-applied render state in order, with observable version progress.
