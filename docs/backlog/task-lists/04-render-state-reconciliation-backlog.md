@@ -113,11 +113,22 @@ Phase A landed notes:
 | RS-08 | todo | Implement intrusive apply flow for output config, mapping, and topology-invalidating segment changes | RS-06 | Intrusive changes rebuild/reset affected renderers and views at safe boundaries before the next frame |
 | RS-09 | todo | Define effect reset/recreate rules across each change class | RS-03, RS-07, RS-08 | Palette changes preserve effect instance, effect changes recreate instance, and intrusive topology changes follow one documented reset policy |
 
+## Phase B2 - Runtime Surface Simplification
+
+| ID | Status | Task | Depends On | Definition of Done |
+|---|---|---|---|---|
+| RS-09A | todo | Introduce rendering-owned `PaletteFactory` and move runtime palette construction out of `PaletteManager` | RS-01 | `buildRuntimePaletteFromDefinition(...)` and `PaletteManager::resolvePalette()` behavior are replaced by a rendering-side factory that materializes live palettes from committed palette definitions |
+| RS-09B | todo | Introduce rendering-owned `EffectFactory` and move live effect creation out of `EffectManager::createEffect()` | RS-01, RS-02 | Rendering code constructs live effects through `EffectFactory` while `EffectManager` is reduced to registration/catalog responsibilities |
+| RS-09C | todo | Rename `OutputManager` to `RenderingManager` and move it into the kernel-owned rendering runtime surface | RS-05, RS-08 | Runtime output ownership is exposed as `RenderingManager`, wired as a kernel-owned render service rather than a separate `output` domain root |
+| RS-09D | todo | Move `OutputFactory` into the rendering domain and align build/adoption seams with `RenderingManager` | RS-09C | Output build logic lives under rendering ownership and no longer presents as a separate top-level `output` subsystem |
+| RS-09E | todo | Collapse the standalone `src/output/` domain into rendering-owned code | RS-09A, RS-09B, RS-09C, RS-09D | `src/output/` is removed after its remaining types are re-homed under rendering with includes, tests, and docs updated accordingly |
+| RS-09F | todo | Reduce the public `RenderPipeline` surface to a loop-centric runtime seam | RS-05, RS-06, RS-07, RS-08, RS-09A, RS-09B | Public `RenderPipeline` API is effectively limited to `loop()` and passive observation while configuration, build, effect creation, and palette resolution live outside the pipeline surface |
+
 ## Phase C - Control, Persistence, and Projection
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| RS-10 | todo | Add command-side mutation paths for render configuration that write committed configured state instead of mutating `RenderPipeline` directly | RS-01, RS-05 | Render-related commands update committed config/state metadata and never reach into applied render internals |
+| RS-10 | todo | Add command-side mutation paths for render configuration that write committed configured state instead of mutating `RenderPipeline` directly | RS-01, RS-05, RS-09F | Render-related commands update committed config/state metadata and never reach into applied render internals |
 | RS-11 | todo | Add read models that expose configured render state, applied render state metadata, and pending apply status | RS-05, RS-06 | Queries/adapters can differentiate committed state from applied state and surface drift cleanly |
 | RS-12 | todo | Persist render configuration with stable version/change metadata sufficient for replay after reboot | RS-01, RS-10 | Render config survives reboot and rehydrates into the same committed snapshot model |
 | RS-13 | todo | Add metadata fields for `stateVersion`, `renderAppliedStateVersion`, and last applied change classification to render-facing read models/telemetry | RS-11 | Control surfaces can report committed-vs-applied progress and the class of the last applied change |
