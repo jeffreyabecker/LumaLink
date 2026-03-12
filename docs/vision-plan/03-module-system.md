@@ -105,6 +105,17 @@ protected:
 
 ---
 
+## Effect Module Contribution Contract
+
+Effect catalog ownership remains kernel-owned through `EffectManager`, but concrete effect packs should be implemented as ordinary modules with names under the `effects.*` namespace.
+
+- Effect modules should derive from `EffectModule` rather than calling `kernel.effects().registerEffect(...)` directly.
+- `EffectModule` keeps contribution inside the normal module lifecycle and supports registration during either `configure` or `setup`.
+- Effect implementations should contribute registrations through `EffectRegistrar`, which stamps `sourceModule` from the owning module name before forwarding to `EffectManager`.
+- Boot-time effect packs should treat their module name as the stable ownership boundary for every effect id they contribute.
+
+This keeps first-party and future extension effect packs on the same lifecycle path as every other PicoLED module.
+
 ## Typed Data Exchange
 
 WLED's `um_data_t` uses a `void**` array with type tags — error-prone and untyped. PicoLED uses **a template method on ModuleManager** that returns a typed pointer:

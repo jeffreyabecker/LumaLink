@@ -36,6 +36,22 @@ bool EffectManager::registerEffect(Render::EffectRegistration registration)
     return true;
 }
 
+bool EffectManager::registerEffectFromModule(std::string_view sourceModule, Render::EffectRegistration registration)
+{
+    if (!initialized_ || sourceModule.empty())
+    {
+        return false;
+    }
+
+    if (!registration.sourceModule.empty() && registration.sourceModule != sourceModule)
+    {
+        return false;
+    }
+
+    registration.sourceModule = std::string(sourceModule);
+    return registerEffect(std::move(registration));
+}
+
 bool EffectManager::unregisterEffect(std::string_view effectId)
 {
     if (!initialized_)

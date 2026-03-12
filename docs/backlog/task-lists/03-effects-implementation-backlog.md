@@ -18,8 +18,8 @@ The current codebase now has the minimal render seams plus the completed kernel-
 - Palette integration is already present through `PaletteManager` and `RuntimePaletteInterface`, so effect work should build on stable palette ids rather than inventing a second color source path.
 - Shared effect registration DTOs and typed parameter descriptor DTOs now exist as the starting point for the catalog/model work.
 - A kernel-owned `EffectManager` now exists with ready-state guards, registration lookup, factory-based instance creation, source-module ownership tracking, catalog version tracking, kernel lifecycle integration, and native unit coverage.
+- A shared `EffectModule` and `EffectRegistrar` contract now exists so `effects.*` modules can contribute their catalog slice during `configure` or `setup` while the kernel stamps stable source-module ownership.
 - There is still no effect metadata serialization path yet.
-- There is no shared `effects.*` module contribution contract yet, even though modules can now reach the ready kernel-owned `EffectManager` during `configure` and `setup`.
 - The current runtime model is still compiled-in and boot-registered: effect modules contribute their full catalog at boot, and individual effect definitions are not designed for runtime unload.
 - There is no stable default-built effect module layout yet; all concrete effect code is effectively represented by `DefaultEffect` plus ad hoc test doubles.
 - `/api/effects` and adapter discovery metadata are still unimplemented, so effect selection is not yet a contract-backed control surface.
@@ -61,7 +61,7 @@ Non-goals for this backlog:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| FX-07 | todo | Define the `effects.*` module contribution contract for boot-time registration and stable source-module ownership | FX-04, FX-05 | Effect modules register their catalog slice through one shared `EffectManager` API during boot without bypassing module lifecycle rules |
+| FX-07 | done | Define the `effects.*` module contribution contract for boot-time registration and stable source-module ownership | FX-04, FX-05 | Effect modules register their catalog slice through one shared `EffectManager` API during boot without bypassing module lifecycle rules |
 | FX-08 | todo | Scaffold default-built first-party effect modules under `src/modules/` for baseline effect packs | FX-07 | The repo contains first-party `effects.*` modules that are compiled by default and clearly own their catalog slice |
 | FX-09 | todo | Create a baseline default-built module wave for effects such as `effects.core`, `effects.motion`, and `effects.atmosphere` | FX-08 | Multiple effect modules are registered by default, each with a documented responsibility boundary and stable module name |
 | FX-10 | todo | Add module-manager integration tests covering effect registration during configure/setup and stable module ordering | FX-05, FX-07, FX-09 | Default-built effect modules register predictably and produce one merged effect catalog at boot |

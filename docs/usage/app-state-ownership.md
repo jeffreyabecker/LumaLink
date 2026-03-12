@@ -99,6 +99,7 @@ Notes:
 | Kernel lifecycle phase, startup issues, degraded/faulted flags, registered task list | RAM     | `Kernel`                               | `App`, modules, tests                           | `Kernel::phase()`, `startupIssues()`, `tasks()`, `registerTask()` | Core 0                                                                                                   |
 | Hardware resource pools and allocation table                                         | RAM     | `HardwareManager`                      | Output builders, modules, diagnostics, tests    | `allocate()`, `release()`, `releaseAll()`, query methods   | Core 0                                                                                                   |
 | Registered module list, enable flags, catalog generation                             | RAM     | `ModuleManager`                        | `Kernel`, modules, query handlers, tests        | `registerModule()`, `modules()`, `find()`, `disableModule()` | Core 0                                                                                                   |
+| Registered effect catalog, stable effect ids, source-module ownership, and catalog version | RAM | `EffectManager` | `Kernel`, `EffectModule`-derived modules, render/effect queries, tests | `registerEffectFromModule()`, `registerEffect()`, `find()`, `registrations()`, `unregisterEffectsFromModule()` | Core 0; mutate only during boot-time kernel/module lifecycle or other explicitly controlled activation points |
 | Command handler registry and validator registry                                      | RAM     | `CommandBus`                           | `Kernel`, modules, `ControlDispatcher`          | Startup registration plus `execute()` at runtime           | Registration on Core 0 startup; runtime execution may be invoked by ingress tasks but mutation should stop after startup |
 | Query handler registry                                                               | RAM     | `QueryBus`                             | `Kernel`, modules, `ControlDispatcher`          | Startup registration plus `execute()` at runtime           | Registration on Core 0 startup; runtime execution may be invoked by ingress tasks but mutation should stop after startup |
 | Control contract catalog and catalog generation counter                              | RAM     | `ControlCatalogProvider`               | `Kernel`, modules, adapters, discovery queries  | `register*Contract()`, `snapshot()`, `catalogGeneration()` | Core 0; mutate at startup or controlled module activation points only                                    |
@@ -108,7 +109,7 @@ Notes:
 
 Notes:
 
-- `CommandBus`, `QueryBus`, `ControlCatalogProvider`, and `ControlDispatcher` use unsynchronized `std::vector` storage. They should be treated as startup-built registries that become read-mostly once `Kernel::begin()` completes.
+- `EffectManager`, `CommandBus`, `QueryBus`, `ControlCatalogProvider`, and `ControlDispatcher` use unsynchronized `std::vector` storage. They should be treated as startup-built registries that become read-mostly once `Kernel::begin()` completes.
 - `Logger` is currently an in-memory ring buffer with no visible locking. That implies either single-task ownership or a future synchronization wrapper if multiple tasks will log concurrently.
 
 ### Output and rendering state

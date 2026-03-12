@@ -153,6 +153,34 @@ void test_effect_manager_registers_effects_and_exposes_factories()
     TEST_ASSERT_NOT_EQUAL(effectA.get(), effectB.get());
 }
 
+void test_effect_manager_register_effect_from_module_stamps_source_module_and_rejects_mismatch()
+{
+    HostFsFixture fixture;
+    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    EffectManager effectManager(configurationManager);
+
+    TEST_ASSERT_TRUE(configurationManager.begin());
+    TEST_ASSERT_TRUE(effectManager.begin());
+
+    EffectRegistration registration = makeRegistration();
+    registration.id = "effects.test.module-owned";
+    registration.displayName = "Module Owned";
+    registration.sourceModule.clear();
+
+    TEST_ASSERT_TRUE(effectManager.registerEffectFromModule("effects.alpha", registration));
+
+    const EffectRegistration* stored = effectManager.find("effects.test.module-owned");
+    TEST_ASSERT_NOT_NULL(stored);
+    TEST_ASSERT_EQUAL_STRING("effects.alpha", stored->sourceModule.c_str());
+
+    EffectRegistration mismatched = makeRegistration();
+    mismatched.id = "effects.test.mismatch";
+    mismatched.displayName = "Mismatch";
+    mismatched.sourceModule = "effects.beta";
+    TEST_ASSERT_FALSE(effectManager.registerEffectFromModule("effects.alpha", std::move(mismatched)));
+    TEST_ASSERT_NULL(effectManager.find("effects.test.mismatch"));
+}
+
 void test_effect_manager_rejects_invalid_and_duplicate_registrations()
 {
     HostFsFixture fixture;
@@ -228,6 +256,7 @@ int main()
     UNITY_BEGIN();
     RUN_TEST(test_effect_manager_requires_configuration_manager_ready_before_begin);
     RUN_TEST(test_effect_manager_registers_effects_and_exposes_factories);
+    RUN_TEST(test_effect_manager_register_effect_from_module_stamps_source_module_and_rejects_mismatch);
     RUN_TEST(test_effect_manager_rejects_invalid_and_duplicate_registrations);
     RUN_TEST(test_effect_manager_unregister_updates_catalog_version);
     RUN_TEST(test_effect_manager_unregisters_module_slice_with_single_version_bump);

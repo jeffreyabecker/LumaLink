@@ -18,6 +18,7 @@ class EffectManager
     bool begin();
     [[nodiscard]] bool ready() const;
     [[nodiscard]] bool registerEffect(Render::EffectRegistration registration);
+    [[nodiscard]] bool registerEffectFromModule(std::string_view sourceModule, Render::EffectRegistration registration);
     [[nodiscard]] bool unregisterEffect(std::string_view effectId);
     [[nodiscard]] std::size_t unregisterEffectsFromModule(std::string_view sourceModule);
     [[nodiscard]] const Render::EffectRegistration* find(std::string_view effectId) const;
