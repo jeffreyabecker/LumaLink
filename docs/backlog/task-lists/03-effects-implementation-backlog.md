@@ -57,6 +57,7 @@ Use [12-effects-implementation-reference.md](../../vision-plan/12-effects-implem
 - Promote only user-meaningful controls into PicoLED parameter descriptors. If a WLED variant differs only by a hard-coded flag, palette default, or color source choice, model that as a registration preset rather than a new exposed parameter.
 - Use one stable parameter id per behavior across the entire catalog. A user should see the same id and display name for the same concept whether it appears in `blink`, `wipe`, `scan`, `meteor`, or later module packs.
 - Name parameters after what they do in the rendered output, not after WLED slider labels such as `speed`, `intensity`, `# of dots`, `Fade rate`, or `Overlay`.
+- Any registration whose rendered output does not materially respond to palette choice must be called out explicitly during design review; do not leave `allowsPaletteSelection=true` as an unexamined default.
 
 ## Canonical Parameter Vocabulary
 
@@ -177,7 +178,7 @@ This section defines the intended PicoLED consolidation beyond the exact helper-
 | `wipe_travel` | `wipe`, `sweep`, `wipe_random`, `sweep_random` | `travel_rate`, `edge_softness`, `background_mode`, `color_mode`, `mirror_mode` | `wipe` is one-way fill, `sweep` is bounce/refill, random variants lock `color_mode=random_per_pass` |
 | `hue_fill_cycle` | `colorloop` | `phase_rate`, `blend_amount` | WLED's `Saturation` slider is really desaturation toward white, so document this as color richness or white mix rather than saturation |
 | `spatial_rainbow` | `rainbow` | `phase_rate`, `field_scale` | `field_scale` controls stripe density across the segment |
-| `gradient_fill` | `gradient`, later `loading` | `travel_rate`, `edge_softness`, `background_mode` | `loading` is the hard-edge preset of the same gradient runner |
+| `gradient_transition` | `gradient`, later `loading` | `travel_rate`, `edge_softness`, `background_mode` | `loading` is the hard-edge preset of the same travelling transition runner |
 
 ### Phase E Motion And Sparkle Families
 
@@ -206,6 +207,20 @@ This section defines the intended PicoLED consolidation beyond the exact helper-
 | `pattern_fill` | `solid_pattern`, `solid_pattern_tri` | `segment_width`, `gap_width`, `color_mode`, `background_mode` | the tri-color variant differs by color layout preset, not by the pattern-fill concept |
 | `spot_field` | `spots`, `spots_fade` | `segment_count`, `segment_width`, `phase_rate`, `background_mode`, `trail_decay` | `spots_fade` is the animated-threshold preset of the same hotspot field |
 
+## Palette Selection Review Flags
+
+Every registration should still declare palette metadata, but the effects below should be treated as explicit review points when deciding whether `palette.required` stays true for contract consistency while `allowsPaletteSelection` is disabled in the UI.
+
+| Registration or family | Why palette selection may be misleading | Likely metadata posture |
+|---|---|---|
+| `colorloop` | Color is generated from procedural hue rotation rather than sampled from the active palette. | Review for `allowsPaletteSelection=false` unless PicoLED intentionally remaps hue through the selected palette. |
+| `rainbow` | The spatial hue field is procedurally generated and may ignore palette choice entirely. | Review for `allowsPaletteSelection=false` unless the implementation deliberately palette-remaps the rainbow field. |
+| `random_colors` and `dynamic` | Colors are synthesized or randomized rather than drawn from palette space. | Review for `allowsPaletteSelection=false` unless palette choice constrains the random color source. |
+| `traffic_light` | The user expectation is fixed semantic signal colors, not arbitrary palette substitution. | Likely `allowsPaletteSelection=false`. |
+| `flicker_family` registrations that lock `color_mode=warm_flicker` | Warm candle or fire presets may intentionally ignore arbitrary palette choice in favor of a constrained ember range. | Review for `allowsPaletteSelection=false` on warm-locked presets unless palette tinting is an intentional feature. |
+| `sunrise` | A semantic sunrise ramp may want a fixed solar gradient rather than arbitrary palette browsing. | Review carefully before exposing palette selection. |
+| `tv_simulator` | Output is scene-synthesized screen color, not normal palette browsing. | Likely `allowsPaletteSelection=false`. |
+
 ## Parameter Naming Guidance For Backlog Execution
 
 When implementing future tasks in this backlog:
@@ -215,6 +230,7 @@ When implementing future tasks in this backlog:
 - Keep hard-coded WLED compatibility quirks in registration defaults, not in the public parameter schema.
 - If two WLED effects differ only in default palette, default color source, or a hidden implementation flag, keep one PicoLED core and expose two registrations.
 - If a future effect needs an exact count rather than an approximate density, introduce a count parameter with an explicit behavioral name such as `wave_count` or `ball_count` rather than overloading `density`.
+- If palette choice does not materially affect the rendered result, set that expectation explicitly in the registration metadata review instead of silently inheriting `allowsPaletteSelection=true`.
 
 ## Phase A - Kernel EffectManager and Registration Contracts
 
@@ -222,7 +238,7 @@ When implementing future tasks in this backlog:
 |---|---|---|---|---|
 | FX-01 | done | Introduce core effect registration types (`EffectId`, registration DTO, factory seam) | none | Shared types can describe an effect independently from a live instance and without transport-specific JSON code |
 | FX-02 | done | Define typed effect parameter descriptors and value schema DTOs | FX-01 | Effects can declare arbitrary typed parameters with ids, defaults, ranges, enum options, and palette interaction metadata |
-| FX-03 | doing | Make palette participation mandatory in effect registrations and assignment models | FX-01, FX-02 | Runtime and future UI can assume every effect is palette-backed while still exposing explicit blend/tint behavior where effects combine sampled palette colors with other params |
+| FX-03 | doing | Make palette participation mandatory in effect registrations and assignment models | FX-01, FX-02 | Runtime and future UI can assume every effect declares palette metadata, while registrations that do not materially respond to palette choice explicitly disable UI palette picking via `allowsPaletteSelection=false` or document how palette still participates |
 | FX-04 | done | Implement kernel-owned `EffectManager` with registration lookup, instance factory lifecycle, and catalog versioning | FX-01, FX-02, FX-03 | Kernel/runtime can enumerate effect registrations, instantiate effects by stable id, and track catalog changes caused by modules |
 | FX-05 | done | Integrate `EffectManager` into kernel composition and startup ordering before module setup | FX-04 | Modules can register effect definitions during their configure/setup lifecycle through a ready kernel-owned service |
 | FX-06 | done | Add native tests for registration identity, duplicate rejection, factory creation, palette metadata, and catalog version bumps | FX-04, FX-05 | Native tests fail on duplicate ids, broken instance creation, or missing version/census updates |
@@ -314,7 +330,7 @@ Shared core: `hue_fill_cycle`
 | Parameter id | Display name | Type | Intent |
 |---|---|---|---|
 | `phase_rate` | Phase Rate | integer | Controls hue rotation speed. |
-| `blend_amount` | Color Richness | float or integer percent | Controls the amount of white mix or desaturation. Do not label this `saturation` in PicoLED even though WLED does. |
+| `blend_amount` | Color Richness | float or integer percent | Controls the amount of white mix or desaturation. Do not label this `saturation` in PicoLED even though WLED does. Review whether palette selection should be disabled if the final implementation is pure hue-wheel generation. |
 
 #### `rainbow`
 
@@ -323,11 +339,11 @@ Shared core: `spatial_rainbow`
 | Parameter id | Display name | Type | Intent |
 |---|---|---|---|
 | `phase_rate` | Phase Rate | integer | Controls how fast the rainbow scrolls. |
-| `field_scale` | Stripe Density | integer | Controls how many hue bands span the segment. |
+| `field_scale` | Stripe Density | integer | Controls how many hue bands span the segment. Review whether palette selection should be disabled if the final implementation is pure procedural rainbow. |
 
 #### `gradient`
 
-Shared core: `gradient_fill`
+Shared core: `gradient_transition`
 
 | Parameter id | Display name | Type | Intent |
 |---|---|---|---|

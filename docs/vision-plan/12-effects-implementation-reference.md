@@ -170,6 +170,12 @@ Fill-family implication:
 - WLED `Palette` is the same fill family with user-visible offset motion; zero offset motion collapses back to the `DefaultEffect` semantics.
 - WLED `Gradient` remains a separate travelling blend family and should not be merged into the default fill path.
 
+Palette-selection review implication:
+
+- PicoLED should keep palette metadata on every registration, but effects whose visible output does not materially change with palette choice should be reviewed explicitly instead of silently inheriting `allowsPaletteSelection=true`.
+- The clearest early candidates are `Colorloop`, `Rainbow`, `Random Colors`, `Dynamic`, `Traffic Light`, warm-locked flicker presets such as `Candle` and `Fire Flicker`, `Sunrise`, and `TV Simulator`.
+- For those candidates, either document the intentional palette influence or disable palette picking in the UI while still carrying palette metadata for contract consistency.
+
 This is a better fit for PicoLED than cloning WLED's flat list mechanically, and it aligns with the project goal of replacing WLED's fixed metadata-string model with richer typed effect descriptors.
 
 ### PicoLED Consolidation Rules
@@ -292,7 +298,7 @@ First-wave guidance:
 | `wipe_travel` | `wipe`, `sweep`, `wipe_random`, `sweep_random` | `travel_rate`, `edge_softness`, `background_mode`, `color_mode`, `mirror_mode` | `wipe` is one-way fill, `sweep` is bounce/refill, random variants lock `color_mode=random_per_pass` |
 | `hue_fill_cycle` | `colorloop` | `phase_rate`, `blend_amount` | WLED's `Saturation` slider is really desaturation toward white, so PicoLED should expose this as color richness or white mix instead |
 | `spatial_rainbow` | `rainbow` | `phase_rate`, `field_scale` | `field_scale` controls stripe density across the segment |
-| `gradient_fill` | `gradient`, later `loading` | `travel_rate`, `edge_softness`, `background_mode` | `loading` is the hard-edge preset of the same gradient runner |
+| `gradient_transition` | `gradient`, later `loading` | `travel_rate`, `edge_softness`, `background_mode` | `loading` is the hard-edge preset of the same travelling transition runner |
 
 #### Phase E Motion And Sparkle Families
 
@@ -336,9 +342,9 @@ The first `effects.core` wave should keep its parameter surface intentionally sm
 | `fade` | `pulse_mix` | `cycle_rate`, `blend_amount`, `background_mode` | Lock `waveform=triangle` or equivalent symmetric pulse. |
 | `wipe` | `wipe_travel` | `travel_rate`, `edge_softness`, `background_mode` | Lock `mirror_mode=one_way_reset`, `color_mode=palette`. |
 | `sweep` | `wipe_travel` | `travel_rate`, `edge_softness`, `background_mode` | Lock `mirror_mode=bounce_refill`, `color_mode=palette`. |
-| `colorloop` | `hue_fill_cycle` | `phase_rate`, `blend_amount` | Expose white-mix richness, not WLED's `Saturation` wording. |
-| `rainbow` | `spatial_rainbow` | `phase_rate`, `field_scale` | `field_scale` controls stripe density. |
-| `gradient` | `gradient_fill` | `travel_rate`, `edge_softness`, `background_mode` | Keep separate from any future hard-edge `loading` preset. |
+| `colorloop` | `hue_fill_cycle` | `phase_rate`, `blend_amount` | Expose white-mix richness, not WLED's `Saturation` wording. Review whether palette selection should be disabled if the final implementation is pure hue-wheel generation. |
+| `rainbow` | `spatial_rainbow` | `phase_rate`, `field_scale` | `field_scale` controls stripe density. Review whether palette selection should be disabled if the final implementation is pure procedural rainbow. |
+| `gradient` | `gradient_transition` | `travel_rate`, `edge_softness`, `background_mode` | Keep separate from any future hard-edge `loading` preset. |
 | `palette` | `palette_fill_baseline` | `phase_rate` | Nonzero `phase_rate` adds offset motion; zero collapses back to the `DefaultEffect` semantics. |
 
 Descriptor-shaping guidance:
