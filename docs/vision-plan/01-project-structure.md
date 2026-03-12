@@ -44,28 +44,32 @@ picoled/
 │   │   ├── HardwareManager.cpp
 │   │   └── Kernel.h            # Forward-declares + aggregates kernel refs
 │   │
-│   ├── output/                 # LED strip/light output layer
+│   ├── rendering/              # Rendering runtime and effect system
+│   │   ├── RenderingManager.h  # Kernel-owned render/output runtime owner
+│   │   ├── RenderingManager.cpp
+│   │   ├── OutputFactory.h     # Rendering-owned output build path
+│   │   ├── OutputFactory.cpp
+│   │   ├── PaletteFactory.h    # Rendering-owned palette runtime construction
+│   │   ├── PaletteFactory.cpp
 │   │   ├── OutputSurface.h     # Abstract output surface base
-│   │   ├── OutputManager.h
-│   │   ├── OutputManager.cpp
 │   │   ├── DigitalStripOutput.h # LumaWave IPixelBus-backed strip output
 │   │   ├── DigitalStripOutput.cpp
 │   │   ├── LightOutputPwm.h    # Analog PWM light output
 │   │   ├── LightOutputPwm.cpp
 │   │   ├── OutputConfig.h      # Output configuration structs
-│   │   └── ColorOrder.h        # Color order mapping
-│   │
-│   ├── rendering/              # Rendering pipeline
+│   │   ├── ColorOrder.h        # Color order mapping
 │   │   ├── Segment.h
 │   │   ├── Segment.cpp
-│   │   ├── PaletteManager.h
+│   │   ├── PaletteManager.h    # Palette catalog/config ownership only
 │   │   ├── PaletteManager.cpp
-│   │   ├── RenderPipeline.h    # Orchestrates frame rendering
+│   │   ├── RenderPipeline.h    # Minimal runtime entry surface; primarily loop()
 │   │   ├── RenderPipeline.cpp
 │   │   ├── Color.h             # Blend, fade, gamma utilities
 │   │   ├── Palette.h            #Palettes, 
 │   │   ├── Effect.h            # Effect base class / concept
-│   │   ├── EffectManager.h     # Effect registration + instance lifecycle
+│   │   ├── EffectFactory.h     # Rendering-owned effect instance creation
+│   │   ├── EffectFactory.cpp
+│   │   ├── EffectManager.h     # Effect registration/catalog only
 │   │   ├── EffectManager.cpp
 │   │   ├── EffectInstance.h     # Base class for live effect state
 │   │   ├── EffectParameter.h   # Rich parameter descriptors
@@ -161,6 +165,11 @@ picoled/
     ├── creating-effects.md
     └── api-reference.md
 ```
+
+Render/runtime convergence note:
+
+- The current repository still has a separate `src/output/` implementation area.
+- The intended end-state is to fold that area into the rendering domain, rename `OutputManager` to `RenderingManager`, move `OutputFactory` into rendering, move runtime palette construction into `PaletteFactory`, and keep `RenderPipeline`'s public runtime surface as small as possible.
 
 ## Key Differences from WLED Layout
 

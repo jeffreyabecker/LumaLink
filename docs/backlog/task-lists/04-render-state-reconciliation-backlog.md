@@ -50,6 +50,20 @@ That gap makes it hard to:
 6. Trivial changes update existing applied state without forcing output-topology rebuilds.
 7. Both committed and applied versions are observable so adapters and diagnostics can report lag and pending apply work.
 
+## End-State Simplification Goals
+
+The reconciliation work should converge on a substantially smaller and cleaner render/runtime surface than the current intermediate shape.
+
+- `OutputManager` should be renamed to `RenderingManager`.
+- `RenderingManager` should move under the kernel-owned runtime surface rather than remaining a separate `output/` domain root.
+- `OutputFactory` should move into the rendering domain.
+- `PaletteManager::resolvePalette()` and the runtime builder behind it should move out of `PaletteManager` and into a rendering-owned `PaletteFactory`.
+- `EffectManager::createEffect()` should stop being the instance-construction seam; effect creation should move to a rendering-owned `EffectFactory`.
+- The standalone `src/output/` domain should disappear once its responsibilities are absorbed into the rendering runtime surface.
+- The public `RenderPipeline` surface should collapse to essentially one runtime entrypoint: `loop()`.
+
+These are target-architecture constraints for the remaining phases, not a claim that every rename and file move is already complete in Phase A.
+
 ## State Model To Land
 
 Configured render state should ultimately include at least:
@@ -86,6 +100,8 @@ Phase A landed notes:
 - Applied render state is represented separately from configured state and is exposed as render-owned applied records rather than as the control mutation surface.
 - `RenderPipeline` now follows a pull model: it consumes configured snapshots from an `IConfiguredRenderStateSource` at `begin()` and frame boundaries instead of accepting direct per-segment mutation as its primary API.
 - Effect instance creation is routed through a render-side resolver seam so configured state can carry stable `effectId` values while applied state owns the live instances.
+- Palette runtime materialization is still transitional in the current code and should follow the same end-state move into a rendering-side `PaletteFactory`.
+- The remaining phases should use this pull-model seam to simplify the runtime surface further rather than re-expanding `RenderPipeline` or preserving the long-term `output/` split.
 
 ## Phase B - Snapshot, Diff, and Apply Pipeline
 

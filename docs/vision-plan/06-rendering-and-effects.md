@@ -19,6 +19,15 @@ Compatibility note: API examples that use `std::span` assume the project C++23 c
 
 ## Architecture
 
+Surface simplification rule:
+
+- The current code may still contain transitional seams such as `OutputManager`, `OutputFactory`, and effect-resolution adapters.
+- The target architecture should collapse these toward a kernel-owned `RenderingManager` inside the rendering domain.
+- `RenderPipeline` should end up with a minimal public surface, effectively just `loop()`.
+- Runtime palette construction should live in a rendering-side `PaletteFactory`, not behind `PaletteManager::resolvePalette()`.
+- Effect instance creation should live in a rendering-side `EffectFactory`, not behind `EffectManager::createEffect()`.
+- The standalone `src/output/` domain is transitional and should disappear once rendering owns output build/runtime concerns directly.
+
 ```
 ┌──────────────────────────────────────────────────────────────────┐
 │                       Render Task (Core 1)                       │
@@ -35,12 +44,12 @@ Compatibility note: API examples that use `std::span` assume the project C++23 c
 │   │                                                        │     │
 │   │   After all segments:                                  │     │
 │   │     6. Apply render-stage overlays / global controls   │     │
-│   │     7. OutputManager::show() → push to all outputs     │     │
+│   │     7. RenderingManager::show() → push to all outputs  │     │
 │   │     8. Update FPS counters                             │     │
 │   └────────────────────────────────────────────────────────┘     │
 │                              │                                    │
 │                    ┌─────────┴──────────┐                        │
-│                    │    OutputManager    │                        │
+│                    │   RenderingManager  │                        │
 │                    │ ┌────────┬────────┬───┐│                     │
 │                    │ │ Strip0 │ Strip1 │…  ││                     │
 │                    │ └──┬───┴──┬───┴───┘│                        │
@@ -76,17 +85,23 @@ Interface color policy:
 - LumaWave performs protocol-specific narrowing/remapping to strip wire color formats.
 - This intentionally relies on LumaWave conversion behavior instead of per-output manual narrowing in PicoLED.
 
-### OutputManager
+Palette ownership split:
 
-`OutputManager` is the runtime owner of configured outputs and segment-to-output mapping.
+- `PaletteManager` should own the committed palette catalog and persistence-facing validation.
+- A rendering-side `PaletteFactory` should turn committed palette definitions into live runtime palette objects.
+- That means `PaletteManager::resolvePalette()` and helpers such as `buildRuntimePaletteFromDefinition(...)` are transitional and should move out of the control-side manager.
+
+### RenderingManager
+
+The end-state `RenderingManager` is the runtime owner of configured outputs, segment-to-output mapping, and the rendering-side adoption of built output runtime state.
 
 For addressable rendering, the preferred seam is a precomputed range-to-`PixelView` mapping rather than a per-pixel lookup API. PicoLED should stay thin here and let LumaWave's view slicing/chunk composition represent subranges and aggregates directly.
 
 ```cpp
-class OutputManager
+class RenderingManager
 {
 public:
-    explicit OutputManager(ConfigurationManager& config);
+    explicit RenderingManager(ConfigurationManager& config);
 
     void begin();
     bool reconfigureFromHardwareConfig();
@@ -129,13 +144,15 @@ The previous `BusBase`/`BusDigital`/`Bus` layering reflected a NeoPixelBus-era d
 
 PicoLED therefore stays thinner and more maintainable by using `IPixelBus<Color>` as its primary hardware abstraction.
 
+This manager should be kernel-owned in the long-term runtime graph. The current `OutputManager` name and separate `output/` folder are transitional implementation details, not the intended steady-state architecture.
+
 ### Render-time behavior
 
 Per frame:
 
 1. Effects write into global segment surfaces.
 2. Segment mapping updates each affected addressable surface `pixels()` span.
-3. `OutputManager::show()` calls each addressable output surface `show()` when ready.
+3. `RenderingManager::show()` calls each addressable output surface `show()` when ready.
 
 Power limiting, gamma, and similar pixel-domain transforms should be attached as shader stages in the LumaWave composition path.
 
@@ -201,7 +218,7 @@ public:
     [[nodiscard]] uint16_t virtualLength() const;
 
 private:
-    OutputManager& outputs_;
+    RenderingManager& outputs_;
 };
 ```
 
@@ -228,6 +245,18 @@ The effect system distinguishes between two roles:
 
 - **`Effect`** — A *registration*. Describes an effect type (name, id, parameter descriptors, tags) and acts as a factory for instances. Registered once at boot. Stateless and shared.
 - **`EffectInstance`** — A *live renderer*. Created by a registration's factory method and bound to a single segment at a time. Owns all runtime state: frame counters, timing, parameter values, and arbitrary working data (heat maps, accumulators, etc.). Destroyed when the segment switches to a different effect.
+
+Target ownership note:
+
+- Effect registration/catalog concerns may remain elsewhere, but live instance creation for rendering should converge on a rendering-side `EffectFactory` rather than staying on `EffectManager::createEffect()`.
+
+### PaletteFactory
+
+Palette definitions and palette runtime objects should follow the same split as effect registration versus effect instances.
+
+- `PaletteManager` owns catalog state, ordering, persistence, and validation.
+- `PaletteFactory` owns runtime palette construction from committed palette definitions.
+- Render-owned code should depend on `PaletteFactory` for live palette handles instead of treating `PaletteManager` as both catalog owner and runtime constructor.
 
 This separation means multiple segments can run the same effect type with completely independent state, and effect state survives segment geometry changes.
 
