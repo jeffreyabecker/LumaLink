@@ -18,11 +18,6 @@ uint32_t SystemControlService::stateVersion() const
     return stateVersion_;
 }
 
-uint32_t SystemControlService::renderAppliedStateVersion() const
-{
-    return renderAppliedStateVersion_;
-}
-
 CommandValidationResult SystemControlService::validate(const ApplySystemStateCommand& command) const
 {
     if (!command.powerEnabled.has_value() && !command.brightness.has_value())
@@ -63,7 +58,6 @@ CommandResult SystemControlService::apply(const ApplySystemStateCommand& command
     if (changed)
     {
         stateVersion_ += 1;
-        renderAppliedStateVersion_ = stateVersion_;
         return CommandResult::success(context.correlationId, previousStateVersion, stateVersion_,
                                       "System state applied");
     }
@@ -78,7 +72,6 @@ SystemStateReadModel SystemControlService::snapshot(const uint32_t generatedAtMs
     model.generatedAtMs = generatedAtMs;
     model.powerEnabled = powerEnabled_;
     model.brightness = brightness_;
-    model.renderAppliedStateVersion = renderAppliedStateVersion_;
     return model;
 }
 

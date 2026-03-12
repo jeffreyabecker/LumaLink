@@ -138,10 +138,10 @@ Phase A landed notes:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| RS-10 | todo | Add command-side mutation paths for render configuration that write committed configured state instead of mutating `RenderPipeline` directly | RS-01, RS-05, RS-09F | Render-related commands update committed config/state metadata and never reach into applied render internals |
-| RS-11 | todo | Add read models that expose configured render state, applied render state metadata, and pending apply status | RS-05, RS-06 | Queries/adapters can differentiate committed state from applied state and surface drift cleanly |
-| RS-12 | todo | Persist render configuration with stable version/change metadata sufficient for replay after reboot | RS-01, RS-10 | Render config survives reboot and rehydrates into the same committed snapshot model |
-| RS-13 | todo | Add metadata fields for `stateVersion`, `renderAppliedStateVersion`, and last applied change classification to render-facing read models/telemetry | RS-11 | Control surfaces can report committed-vs-applied progress and the class of the last applied change |
+| RS-10 | done | Add command-side mutation paths for render configuration that write committed configured state instead of mutating `RenderPipeline` directly | RS-01, RS-05, RS-09F | Render-related commands update committed config/state metadata and never reach into applied render internals |
+| RS-11 | done | Add read models that expose committed render configuration without projecting transient applied runtime state | RS-05, RS-06 | Queries/adapters can read committed render intent cleanly without depending on hot-loop applied-state internals |
+| RS-12 | todo | Persist committed render configuration sufficient to replay render intent after reboot | RS-01, RS-10 | Render intent survives reboot and rehydrates into the same committed configuration shape without persisting transient snapshot/change metadata |
+| RS-13 | todo | Add only the minimal render-facing metadata that remains worth exposing after keeping applied-state progress transient and internal | RS-11 | Render-facing telemetry/read models expose only durable or operationally useful fields rather than hot-loop apply-version churn |
 
 ## Phase D - Diagnostics, Tests, and Completion Gates
 
@@ -155,7 +155,7 @@ Phase A landed notes:
 
 - This backlog is the missing state/reconciliation substrate underneath `P2-08`, `P2-09`, `FX-11`, `FX-12`, `FX-13`, and `FX-14`.
 - `FX-11` through `FX-15` should build on the configured/applied render state model from this backlog rather than growing a second effect-assignment state path inside `RenderPipeline`.
-- `P5-10` observability work should consume the versioning/lag outputs created here rather than inventing a parallel render-lag counter model.
+- `P5-10` observability work should consume the stable rendering metadata exposed here rather than inventing a parallel render-lag counter model.
 
 ## Exit Criteria
 
@@ -164,5 +164,5 @@ This backlog is complete when:
 - render configuration intent is stored separately from applied render runtime state,
 - the render loop reconciles configured vs applied metadata before rendering,
 - intrusive and trivial changes follow documented and test-covered apply paths,
-- adapters/read models can expose both committed and applied render progress,
+- adapters/read models expose committed render intent without coupling to transient applied runtime state,
 - direct ad hoc mutation of live applied render state is no longer the primary integration path for control-side updates.

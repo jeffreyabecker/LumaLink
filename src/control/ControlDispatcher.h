@@ -103,7 +103,7 @@ class ControlDispatcher
         }
 
         const auto result = commands_->execute(*decodeResult.payload, context);
-        return makeCommandResponseEnvelope(result, std::nullopt, catalogGeneration());
+        return makeCommandResponseEnvelope(result, catalogGeneration());
     }
 
     template <typename TQuery, typename TResponse>

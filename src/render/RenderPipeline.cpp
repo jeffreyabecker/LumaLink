@@ -303,7 +303,6 @@ bool RenderPipeline::reconcileConfiguredState()
     appliedState_.lastAppliedChangeMask = aggregateChangeMask;
     appliedState_.lastAppliedChangeClass = classifyRenderStateChange(aggregateChangeMask);
 
-    telemetry_.renderAppliedStateVersion = appliedState_.appliedStateVersion;
     telemetry_.lastAppliedChangeMask = appliedState_.lastAppliedChangeMask;
     telemetry_.lastAppliedChangeClass = appliedState_.lastAppliedChangeClass;
     return true;

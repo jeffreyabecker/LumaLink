@@ -102,7 +102,7 @@ template <> struct JsonContractTraits<GetSystemStateQuery>
 template <> struct JsonContractTraits<SystemStateReadModel>
 {
     static constexpr std::string_view JsonSchema =
-        R"json({"type":"object","required":["schemaVersion","stateVersion","generatedAtMs","powerEnabled","brightness","renderAppliedStateVersion"],"properties":{"schemaVersion":{"type":"integer"},"stateVersion":{"type":"integer"},"generatedAtMs":{"type":"integer"},"powerEnabled":{"type":"boolean"},"brightness":{"type":"integer","minimum":0,"maximum":255},"renderAppliedStateVersion":{"type":"integer"}}})json";
+        R"json({"type":"object","required":["schemaVersion","stateVersion","generatedAtMs","powerEnabled","brightness"],"properties":{"schemaVersion":{"type":"integer"},"stateVersion":{"type":"integer"},"generatedAtMs":{"type":"integer"},"powerEnabled":{"type":"boolean"},"brightness":{"type":"integer","minimum":0,"maximum":255}}})json";
 
     [[nodiscard]] static SystemStateReadModel fromJsonObject(const JsonObjectConst& json)
     {
@@ -112,7 +112,6 @@ template <> struct JsonContractTraits<SystemStateReadModel>
         model.generatedAtMs = json["generatedAtMs"] | 0;
         model.powerEnabled = json["powerEnabled"] | true;
         model.brightness = static_cast<uint8_t>(std::min<uint32_t>(json["brightness"] | 255, 255));
-        model.renderAppliedStateVersion = json["renderAppliedStateVersion"] | 0;
         return model;
     }
 
@@ -125,7 +124,6 @@ template <> struct JsonContractTraits<SystemStateReadModel>
         json["generatedAtMs"] = model.generatedAtMs;
         json["powerEnabled"] = model.powerEnabled;
         json["brightness"] = model.brightness;
-        json["renderAppliedStateVersion"] = model.renderAppliedStateVersion;
         return document;
     }
 };

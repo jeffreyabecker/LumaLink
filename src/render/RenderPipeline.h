@@ -34,7 +34,6 @@ struct RenderPipelineTelemetry
     uint32_t renderedFramesTotal = 0;
     uint32_t lastFrameStartedAtMs = 0;
     uint32_t nextFrameDueAtMs = 0;
-    uint32_t renderAppliedStateVersion = 0;
     RenderStateChange lastAppliedChangeMask = RenderStateChange::None;
     RenderChangeClass lastAppliedChangeClass = RenderChangeClass::None;
 };

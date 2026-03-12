@@ -462,7 +462,6 @@ void test_render_pipeline_samples_selected_static_palette_through_default_effect
     TEST_ASSERT_TRUE(busPtr->pixels()[0] == expected[0]);
     TEST_ASSERT_TRUE(busPtr->pixels()[1] == expected[1]);
     TEST_ASSERT_TRUE(busPtr->pixels()[2] == expected[2]);
-    TEST_ASSERT_EQUAL_UINT32(1, pipeline.telemetry().renderAppliedStateVersion);
 }
 
 void test_render_pipeline_refreshes_generator_backed_palette_between_frames()
@@ -492,14 +491,12 @@ void test_render_pipeline_refreshes_generator_backed_palette_between_frames()
     TEST_ASSERT_TRUE(pipeline.loop(0));
     const std::array<PicoLED::Color, 4> firstFrame{busPtr->pixels()[0], busPtr->pixels()[1], busPtr->pixels()[2],
                                                    busPtr->pixels()[3]};
-    const uint32_t firstAppliedVersion = pipeline.telemetry().renderAppliedStateVersion;
 
     TEST_ASSERT_TRUE(pipeline.loop(10));
     const std::array<PicoLED::Color, 4> secondFrame{busPtr->pixels()[0], busPtr->pixels()[1], busPtr->pixels()[2],
                                                     busPtr->pixels()[3]};
 
     TEST_ASSERT_FALSE(firstFrame == secondFrame);
-    TEST_ASSERT_TRUE(pipeline.telemetry().renderAppliedStateVersion >= firstAppliedVersion);
 }
 
 void test_render_pipeline_recreates_default_effect_when_segment_effect_is_reset()

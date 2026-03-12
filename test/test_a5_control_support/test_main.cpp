@@ -183,7 +183,7 @@ void test_query_contract_descriptor_infers_request_and_response_schemas()
 void test_command_response_envelope_uses_new_state_version_and_catalog_generation()
 {
     const CommandResult result = CommandResult::success(41, 3, 4, "Applied");
-    const ControlResponseEnvelope envelope = makeCommandResponseEnvelope(result, 22, 9);
+    const ControlResponseEnvelope envelope = makeCommandResponseEnvelope(result, 9);
 
     TEST_ASSERT_TRUE(envelope.ok);
     TEST_ASSERT_EQUAL_STRING("CMD_OK", envelope.code.c_str());
@@ -191,8 +191,6 @@ void test_command_response_envelope_uses_new_state_version_and_catalog_generatio
     TEST_ASSERT_EQUAL_UINT32(41, envelope.correlationId);
     TEST_ASSERT_TRUE(envelope.stateVersion.has_value());
     TEST_ASSERT_EQUAL_UINT32(4, *envelope.stateVersion);
-    TEST_ASSERT_TRUE(envelope.renderAppliedStateVersion.has_value());
-    TEST_ASSERT_EQUAL_UINT32(22, *envelope.renderAppliedStateVersion);
     TEST_ASSERT_TRUE(envelope.catalogGeneration.has_value());
     TEST_ASSERT_EQUAL_UINT32(9, *envelope.catalogGeneration);
     TEST_ASSERT_TRUE(envelope.payloadJson.empty());
@@ -205,7 +203,7 @@ void test_query_response_envelope_serializes_payload_and_state_version()
     model.enabled = true;
 
     const QueryResult<StateReadModel> result = QueryResult<StateReadModel>::success(model, 73, "Snapshot");
-    const ControlResponseEnvelope envelope = makeQueryResponseEnvelope(result, 12, 88);
+    const ControlResponseEnvelope envelope = makeQueryResponseEnvelope(result, 12);
 
     TEST_ASSERT_TRUE(envelope.ok);
     TEST_ASSERT_EQUAL_STRING("QRY_OK", envelope.code.c_str());
@@ -215,8 +213,6 @@ void test_query_response_envelope_serializes_payload_and_state_version()
     TEST_ASSERT_EQUAL_UINT32(17, *envelope.stateVersion);
     TEST_ASSERT_TRUE(envelope.catalogGeneration.has_value());
     TEST_ASSERT_EQUAL_UINT32(12, *envelope.catalogGeneration);
-    TEST_ASSERT_TRUE(envelope.renderAppliedStateVersion.has_value());
-    TEST_ASSERT_EQUAL_UINT32(88, *envelope.renderAppliedStateVersion);
     TEST_ASSERT_FALSE(envelope.payloadJson.empty());
     TEST_ASSERT_NOT_NULL(strstr(envelope.payloadJson.c_str(), "\"stateVersion\":17"));
     TEST_ASSERT_NOT_NULL(strstr(envelope.payloadJson.c_str(), "\"enabled\":true"));

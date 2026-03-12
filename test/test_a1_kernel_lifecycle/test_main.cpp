@@ -386,7 +386,6 @@ void test_kernel_registers_and_executes_baseline_system_state_contracts_during_c
     TEST_ASSERT_FALSE(updatedState.response->powerEnabled);
     TEST_ASSERT_EQUAL_UINT8(32, updatedState.response->brightness);
     TEST_ASSERT_EQUAL_UINT32(1, updatedState.response->stateVersion);
-    TEST_ASSERT_EQUAL_UINT32(1, updatedState.response->renderAppliedStateVersion);
 }
 
 void test_kernel_rejects_invalid_lifecycle_transition_with_stable_code()

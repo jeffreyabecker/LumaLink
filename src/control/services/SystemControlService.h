@@ -18,7 +18,6 @@ class SystemControlService
     [[nodiscard]] bool powerEnabled() const;
     [[nodiscard]] uint8_t brightness() const;
     [[nodiscard]] uint32_t stateVersion() const;
-    [[nodiscard]] uint32_t renderAppliedStateVersion() const;
 
     [[nodiscard]] CommandValidationResult validate(const ApplySystemStateCommand& command) const;
     [[nodiscard]] CommandResult apply(const ApplySystemStateCommand& command, const CommandContext& context);
@@ -34,7 +33,6 @@ class SystemControlService
     bool powerEnabled_ = true;
     uint8_t brightness_ = 255;
     uint32_t stateVersion_ = 0;
-    uint32_t renderAppliedStateVersion_ = 0;
 };
 
 class ApplySystemStateCommandHandler : public ICommandHandler<ApplySystemStateCommand>,

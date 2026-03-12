@@ -81,14 +81,13 @@ struct ControlRequestEnvelope
 struct ControlResponseEnvelope
 {
     static constexpr std::string_view JsonSchema =
-        R"json({"type":"object","required":["ok","code","message","correlationId"],"properties":{"ok":{"type":"boolean"},"code":{"type":"string"},"message":{"type":"string"},"correlationId":{"type":"integer"},"stateVersion":{"type":"integer"},"renderAppliedStateVersion":{"type":"integer"},"catalogGeneration":{"type":"integer"},"payloadJson":{"type":"string"}}})json";
+        R"json({"type":"object","required":["ok","code","message","correlationId"],"properties":{"ok":{"type":"boolean"},"code":{"type":"string"},"message":{"type":"string"},"correlationId":{"type":"integer"},"stateVersion":{"type":"integer"},"catalogGeneration":{"type":"integer"},"payloadJson":{"type":"string"}}})json";
 
     bool ok = false;
     std::string code;
     std::string message;
     uint32_t correlationId = 0;
     std::optional<uint32_t> stateVersion;
-    std::optional<uint32_t> renderAppliedStateVersion;
     std::optional<uint32_t> catalogGeneration;
     std::string payloadJson;
 
@@ -103,11 +102,6 @@ struct ControlResponseEnvelope
         if (!json["stateVersion"].isNull())
         {
             envelope.stateVersion = json["stateVersion"].as<uint32_t>();
-        }
-
-        if (!json["renderAppliedStateVersion"].isNull())
-        {
-            envelope.renderAppliedStateVersion = json["renderAppliedStateVersion"].as<uint32_t>();
         }
 
         if (!json["catalogGeneration"].isNull())
@@ -128,7 +122,6 @@ struct ControlResponseEnvelope
         json["message"] = message.c_str();
         json["correlationId"] = correlationId;
         writeOptional(json, "stateVersion", stateVersion);
-        writeOptional(json, "renderAppliedStateVersion", renderAppliedStateVersion);
         writeOptional(json, "catalogGeneration", catalogGeneration);
         if (!payloadJson.empty())
         {
@@ -265,9 +258,7 @@ template <typename TQuery, typename TResponse>
 }
 
 [[nodiscard]] inline ControlResponseEnvelope
-makeCommandResponseEnvelope(const CommandResult& result,
-                            const std::optional<uint32_t> renderAppliedStateVersion = std::nullopt,
-                            const std::optional<uint32_t> catalogGeneration = std::nullopt)
+makeCommandResponseEnvelope(const CommandResult& result, const std::optional<uint32_t> catalogGeneration = std::nullopt)
 {
     ControlResponseEnvelope envelope;
     envelope.ok = result.ok;
@@ -275,7 +266,6 @@ makeCommandResponseEnvelope(const CommandResult& result,
     envelope.message = result.message;
     envelope.correlationId = result.correlationId;
     envelope.stateVersion = result.newStateVersion;
-    envelope.renderAppliedStateVersion = renderAppliedStateVersion;
     envelope.catalogGeneration = catalogGeneration;
     return envelope;
 }
@@ -364,8 +354,7 @@ template <typename TResponse>
     requires IsQueryResponseContract<TResponse>
 [[nodiscard]] ControlResponseEnvelope
 makeQueryResponseEnvelope(const QueryResult<TResponse>& result,
-                          const std::optional<uint32_t> catalogGeneration = std::nullopt,
-                          const std::optional<uint32_t> renderAppliedStateVersion = std::nullopt)
+                          const std::optional<uint32_t> catalogGeneration = std::nullopt)
 {
     ControlResponseEnvelope envelope;
     envelope.ok = result.ok;
@@ -373,7 +362,6 @@ makeQueryResponseEnvelope(const QueryResult<TResponse>& result,
     envelope.message = result.message;
     envelope.correlationId = result.correlationId;
     envelope.catalogGeneration = catalogGeneration;
-    envelope.renderAppliedStateVersion = renderAppliedStateVersion;
 
     if (result.response.has_value())
     {
