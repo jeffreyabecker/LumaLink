@@ -6,6 +6,7 @@
 
 #include "config/OutputsConfig.h"
 #include "config/SegmentConfig.h"
+#include "modules/effects_core/EffectsCoreModule.h"
 #include "render/DefaultEffect.h"
 
 namespace PicoLED
@@ -15,8 +16,10 @@ namespace
 {
 
 static constexpr std::string_view FallbackPaletteId = "fallback";
-static constexpr std::string_view FallbackEffectId = "render.default";
-static constexpr std::string_view FallbackEffectSourceModule = "render.pipeline";
+static constexpr std::string_view FallbackEffectId = EffectsCoreModule::DefaultEffectId;
+static constexpr std::string_view FallbackEffectSourceModule = EffectsCoreModule::ModuleName;
+static constexpr std::string_view EmergencyFallbackEffectId = "render.default";
+static constexpr std::string_view EmergencyFallbackEffectSourceModule = "render.pipeline";
 
 } // namespace
 
@@ -163,6 +166,23 @@ RenderPipeline::resolveEffectAssignment(const ConfiguredRenderEffectAssignment& 
         resolved.state.fallbackReason = "catalog-unavailable";
     }
 
+    if (effectManager_ != nullptr)
+    {
+        const Render::EffectRegistration* fallbackRegistration = effectManager_->find(FallbackEffectId);
+        if (fallbackRegistration != nullptr)
+        {
+            resolved.state.resolvedEffectId = fallbackRegistration->id;
+            resolved.state.resolvedSourceModule = fallbackRegistration->sourceModule;
+            resolved.state.instance = fallbackRegistration->createInstance();
+            if (resolved.state.instance != nullptr)
+            {
+                return resolved;
+            }
+        }
+    }
+
+    resolved.state.resolvedEffectId = std::string(EmergencyFallbackEffectId);
+    resolved.state.resolvedSourceModule = std::string(EmergencyFallbackEffectSourceModule);
     resolved.state.instance = std::make_unique<Render::DefaultEffect>();
     return resolved;
 }

@@ -19,6 +19,7 @@
 #include "module/ModuleCatalogContracts.h"
 #include "module/Module.h"
 #include "module/ModuleManager.h"
+#include "modules/effects_core/EffectsCoreModule.h"
 #include "observability/Logger.h"
 #include "HostFsFixture.h"
 
@@ -31,6 +32,7 @@ using PicoLED::ControlSource;
 using PicoLED::EffectModule;
 using PicoLED::EffectModuleRegistrationPhase;
 using PicoLED::EffectRegistrar;
+using PicoLED::EffectsCoreModule;
 using PicoLED::GetControlCatalogQuery;
 using PicoLED::GetModuleCatalogQuery;
 using PicoLED::GetSystemStateQuery;
@@ -302,11 +304,15 @@ void test_kernel_exposes_ready_effect_manager_during_module_configure_and_setup(
     TEST_ASSERT_TRUE(effectModule.registered);
     TEST_ASSERT_EQUAL(1, effectModule.registerCalls);
     TEST_ASSERT_TRUE(kernel.effects().ready());
-    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(kernel.effects().registrationCount()));
+    TEST_ASSERT_EQUAL_UINT32(2, static_cast<uint32_t>(kernel.effects().registrationCount()));
 
     const PicoLED::Render::EffectRegistration* stored = kernel.effects().find(effectModule.registeredEffectId);
     TEST_ASSERT_NOT_NULL(stored);
     TEST_ASSERT_EQUAL_STRING("effects.lifecycle.module", stored->sourceModule.c_str());
+
+    const PicoLED::Render::EffectRegistration* fallback = kernel.effects().find(EffectsCoreModule::DefaultEffectId);
+    TEST_ASSERT_NOT_NULL(fallback);
+    TEST_ASSERT_EQUAL_STRING("effects.core", fallback->sourceModule.c_str());
 }
 
 void test_effect_module_can_register_during_setup_phase()
@@ -332,7 +338,7 @@ void test_effect_module_can_register_during_setup_phase()
     TEST_ASSERT_TRUE(effectModule.sawRegistrarSourceModule);
     TEST_ASSERT_TRUE(effectModule.registered);
     TEST_ASSERT_EQUAL(1, effectModule.registerCalls);
-    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(kernel.effects().registrationCount()));
+    TEST_ASSERT_EQUAL_UINT32(2, static_cast<uint32_t>(kernel.effects().registrationCount()));
 
     const PicoLED::Render::EffectRegistration* stored = kernel.effects().find(effectModule.registeredEffectId);
     TEST_ASSERT_NOT_NULL(stored);
@@ -505,10 +511,20 @@ void test_kernel_registers_effect_catalog_query_and_flows_tags()
     TEST_ASSERT_EQUAL_UINT32(1, result.response->schemaVersion);
     TEST_ASSERT_EQUAL_UINT32(kernel.effects().catalogVersion(), result.response->stateVersion);
     TEST_ASSERT_EQUAL_UINT32(kernel.effects().catalogVersion(), result.response->catalogVersion);
-    TEST_ASSERT_EQUAL_UINT32(1, result.response->effects.size());
-    TEST_ASSERT_EQUAL_STRING(effectModule.registeredEffectId.c_str(), result.response->effects[0].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("effects.lifecycle.module", result.response->effects[0].sourceModule.c_str());
-    TEST_ASSERT_EQUAL_STRING("test,lifecycle", result.response->effects[0].tags.c_str());
+
+    const auto lifecycleIterator =
+        std::find_if(result.response->effects.begin(), result.response->effects.end(),
+                     [&effectModule](const auto& effect) { return effect.id == effectModule.registeredEffectId; });
+    TEST_ASSERT_TRUE(lifecycleIterator != result.response->effects.end());
+    TEST_ASSERT_EQUAL_STRING("effects.lifecycle.module", lifecycleIterator->sourceModule.c_str());
+    TEST_ASSERT_EQUAL_STRING("test,lifecycle", lifecycleIterator->tags.c_str());
+
+    const auto fallbackIterator =
+        std::find_if(result.response->effects.begin(), result.response->effects.end(),
+                     [](const auto& effect) { return effect.id == EffectsCoreModule::DefaultEffectId; });
+    TEST_ASSERT_TRUE(fallbackIterator != result.response->effects.end());
+    TEST_ASSERT_EQUAL_STRING("effects.core", fallbackIterator->sourceModule.c_str());
+    TEST_ASSERT_EQUAL_STRING("core,default,fallback,palette", fallbackIterator->tags.c_str());
 
     ControlRequestEnvelope request;
     request.kind = ControlContractKind::Query;
@@ -524,8 +540,11 @@ void test_kernel_registers_effect_catalog_query_and_flows_tags()
     const DeserializationError payloadParseResult = deserializeJson(payloadDocument, envelope.payloadJson);
     TEST_ASSERT_TRUE(payloadParseResult == DeserializationError::Ok);
     const auto dispatchedModel = PicoLED::fromJsonObject<EffectCatalogReadModel>(payloadDocument.as<JsonObjectConst>());
-    TEST_ASSERT_EQUAL_UINT32(1, dispatchedModel.effects.size());
-    TEST_ASSERT_EQUAL_STRING("test,lifecycle", dispatchedModel.effects[0].tags.c_str());
+    const auto dispatchedLifecycleIterator =
+        std::find_if(dispatchedModel.effects.begin(), dispatchedModel.effects.end(),
+                     [&effectModule](const auto& effect) { return effect.id == effectModule.registeredEffectId; });
+    TEST_ASSERT_TRUE(dispatchedLifecycleIterator != dispatchedModel.effects.end());
+    TEST_ASSERT_EQUAL_STRING("test,lifecycle", dispatchedLifecycleIterator->tags.c_str());
 }
 
 void test_kernel_registers_and_executes_baseline_system_state_contracts_during_configure()

@@ -110,6 +110,7 @@ class Kernel
     static constexpr std::size_t MaxStartupIssues = 8;
 
     [[nodiscard]] bool registerBaselineContracts();
+    [[nodiscard]] bool registerBuiltInModules();
     [[nodiscard]] bool startRegisteredTasks();
     [[nodiscard]] KernelTaskRegistration* findTask(std::string_view name);
     [[nodiscard]] const KernelTaskRegistration* findTask(std::string_view name) const;
@@ -148,6 +149,7 @@ class Kernel
     bool degradedStartup_ = false;
     bool tasksStarted_ = false;
     std::vector<KernelTaskRegistration> tasks_{};
+    std::vector<std::unique_ptr<Module>> builtInModules_{};
 };
 
 } // namespace PicoLED

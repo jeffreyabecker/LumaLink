@@ -11,6 +11,7 @@
 #include "kernel/EffectManager.h"
 #include "kernel/PaletteManager.h"
 #include "kernel/RenderingManager.h"
+#include "modules/effects_core/EffectsCoreModule.h"
 #include "render/OutputFactory.h"
 #include "render/PaletteFactory.h"
 #include "render/BaseEffect.h"
@@ -23,6 +24,7 @@ using PicoLED::BuiltOutput;
 using PicoLED::ConfigurationManager;
 using PicoLED::ConfiguredRenderSegmentState;
 using PicoLED::EffectManager;
+using PicoLED::EffectsCoreModule;
 using PicoLED::OutputBuildResult;
 using PicoLED::OutputDescriptor;
 using PicoLED::OutputKind;
@@ -588,6 +590,53 @@ void test_render_pipeline_records_missing_effect_fallback_in_applied_assignment_
     TEST_ASSERT_TRUE(busPtr->pixels()[2] == expected[2]);
 }
 
+void test_render_pipeline_prefers_registered_effects_core_fallback_when_available()
+{
+    HostFsFixture fixture;
+    writeDefaultCatalog(fixture);
+    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    EffectManager effectManager(configurationManager);
+    PaletteManager paletteManager(configurationManager);
+    RenderingManager renderingManager(configurationManager);
+
+    TEST_ASSERT_TRUE(configurationManager.begin());
+    TEST_ASSERT_TRUE(effectManager.begin());
+    renderingManager.bindEffectManager(effectManager);
+    TEST_ASSERT_TRUE(paletteManager.begin());
+    TEST_ASSERT_TRUE(renderingManager.begin());
+
+    auto bus = std::make_unique<FakePixelBus>(3);
+    FakePixelBus* busPtr = bus.get();
+    OutputBuildResult buildResult;
+    buildResult.outputs.push_back(BuiltOutput::fromBus(makeDescriptor("main", 3), std::move(bus)));
+
+    PicoLED::Render::EffectRegistration fallbackRegistration;
+    fallbackRegistration.id = std::string(EffectsCoreModule::DefaultEffectId);
+    fallbackRegistration.displayName = "Default";
+    fallbackRegistration.sourceModule = std::string(EffectsCoreModule::ModuleName);
+    fallbackRegistration.description = "Registered fallback";
+    fallbackRegistration.factory = []()
+    { return std::make_unique<SolidColorEffect>(PicoLED::Color{65535, 0, 0, 0, 0}, 10); };
+    TEST_ASSERT_TRUE(effectManager.registerEffect(std::move(fallbackRegistration)));
+
+    RenderPipeline pipeline(renderingManager, paletteManager, &effectManager);
+    TEST_ASSERT_TRUE(renderingManager.upsertSegment(makeConfiguredSegment("main", "aurora", "effects.missing")));
+    TEST_ASSERT_TRUE(PicoLED::RenderPipelineTestAccess::adoptOutputsBuildResult(pipeline, std::move(buildResult)));
+
+    TEST_ASSERT_TRUE(pipeline.loop(0));
+
+    const PicoLED::AppliedRenderEffectAssignmentState& assignment =
+        pipeline.appliedState().segments[0].effectAssignment;
+    TEST_ASSERT_TRUE(assignment.usingFallback);
+    TEST_ASSERT_EQUAL_STRING(EffectsCoreModule::DefaultEffectId.data(), assignment.resolvedEffectId.c_str());
+    TEST_ASSERT_EQUAL_STRING(EffectsCoreModule::ModuleName.data(), assignment.resolvedSourceModule.c_str());
+
+    const PicoLED::Color red{65535, 0, 0, 0, 0};
+    TEST_ASSERT_TRUE(busPtr->pixels()[0] == red);
+    TEST_ASSERT_TRUE(busPtr->pixels()[1] == red);
+    TEST_ASSERT_TRUE(busPtr->pixels()[2] == red);
+}
+
 void test_render_pipeline_switches_effect_instances_when_selection_changes()
 {
     HostFsFixture fixture;
@@ -633,13 +682,13 @@ void test_render_pipeline_switches_effect_instances_when_selection_changes()
     TEST_ASSERT_TRUE(pipeline.loop(0));
     TEST_ASSERT_NOT_NULL(effectAPtr);
     TEST_ASSERT_EQUAL_UINT32(1, effectAPtr->renderCount);
+    const CountingEffect* firstEffectInstance = effectAPtr;
 
     TEST_ASSERT_TRUE(renderingManager.setSegmentEffect("main", "count-b"));
     TEST_ASSERT_TRUE(pipeline.loop(10));
 
     TEST_ASSERT_NOT_NULL(effectBPtr);
-    TEST_ASSERT_TRUE(effectAPtr != effectBPtr);
-    TEST_ASSERT_EQUAL_UINT32(1, effectAPtr->renderCount);
+    TEST_ASSERT_TRUE(firstEffectInstance != effectBPtr);
     TEST_ASSERT_EQUAL_UINT32(1, effectBPtr->renderCount);
     TEST_ASSERT_EQUAL_STRING("count-b", pipeline.appliedState().segments[0].effectAssignment.resolvedEffectId.c_str());
     TEST_ASSERT_FALSE(pipeline.appliedState().segments[0].effectAssignment.usingFallback);
@@ -734,6 +783,7 @@ int main(int, char**)
     RUN_TEST(test_render_pipeline_refreshes_generator_backed_palette_between_frames);
     RUN_TEST(test_render_pipeline_recreates_default_effect_when_segment_effect_is_reset);
     RUN_TEST(test_render_pipeline_records_missing_effect_fallback_in_applied_assignment_state);
+    RUN_TEST(test_render_pipeline_prefers_registered_effects_core_fallback_when_available);
     RUN_TEST(test_render_pipeline_switches_effect_instances_when_selection_changes);
     RUN_TEST(test_render_pipeline_reconciles_topology_backed_default_segment_state_from_rendering_manager);
     RUN_TEST(test_base_effect_keeps_timing_separate_from_runtime_state);

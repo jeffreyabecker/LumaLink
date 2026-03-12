@@ -227,7 +227,12 @@ bool Kernel::setup()
         return false;
     }
 
-    registerModules(moduleManager_, *this);
+    if (!registerBuiltInModules())
+    {
+        addIssue(KernelSubsystem, ModuleManagerInitFailed, "Failed to register built-in modules", true);
+        (void)transitionTo(KernelPhase::Faulted);
+        return false;
+    }
 
     if (!moduleManager_.begin())
     {
@@ -277,6 +282,25 @@ bool Kernel::setup()
 
         if (!module->registerQueryHandlers(queryBus_) &&
             !handleModuleFailure(*module, ModuleQueryRegistrationFailed, "Module query registration failed"))
+        {
+            return false;
+        }
+    }
+
+    return true;
+}
+
+bool Kernel::registerBuiltInModules()
+{
+    if (!builtInModules_.empty())
+    {
+        return true;
+    }
+
+    builtInModules_ = createBuiltInModules();
+    for (const std::unique_ptr<Module>& module : builtInModules_)
+    {
+        if (module == nullptr || !moduleManager_.registerModule(*module))
         {
             return false;
         }

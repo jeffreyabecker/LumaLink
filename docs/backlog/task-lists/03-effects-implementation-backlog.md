@@ -21,7 +21,7 @@ The current codebase now has the minimal render seams plus the completed kernel-
 - A shared `EffectModule` and `EffectRegistrar` contract now exists so `effects.*` modules can contribute their catalog slice during `configure` or `setup` while the kernel stamps stable source-module ownership.
 - A baseline effect metadata query/read-model path now exists through `query.effect.catalog`, but active assignment/detail projection is still pending follow-on work.
 - The current runtime model is still compiled-in and boot-registered: effect modules contribute their full catalog at boot, and individual effect definitions are not designed for runtime unload.
-- A default-built first-party `effects.core` scaffold now exists, and the earlier `effects.motion`/`effects.sparkle`/`effects.atmosphere` split has been collapsed into tag-driven organization within `effects.core`.
+- A default-built first-party `effects.core` module now registers the shipped fallback/default effect, and the earlier `effects.motion`/`effects.sparkle`/`effects.atmosphere` split has been collapsed into tag-driven organization within `effects.core`.
 - Configured render state now stores requested effect assignments separately from applied render state, and the render pipeline records resolved effect identity, source-module metadata, and fallback status for each live segment binding.
 - `/api/effects` and adapter discovery metadata are still unimplemented, so effect selection is not yet a contract-backed control surface.
 
@@ -97,7 +97,7 @@ Target first-wave effects to clone from WLED:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| FX-16 | todo | Create the default-built `effects.core` module and move the current fallback/default effect into its catalog shape | FX-09, FX-13 | The fallback effect is contributed by a real first-party effect module instead of a special render-only path |
+| FX-16 | done | Create the default-built `effects.core` module and move the current fallback/default effect into its catalog shape | FX-09, FX-13 | The fallback effect is contributed by a real first-party effect module instead of a special render-only path |
 | FX-17 | todo | Implement `Solid`, `Blink`, and `Breathe` in `effects.core` | FX-14, FX-16 | These effects register cleanly through the module path, expose typed params, and pass deterministic native render tests |
 | FX-18 | todo | Implement `Fade`, `Wipe`, and `Sweep` with consistent motion math and palette handling | FX-17 | Core transition effects share reusable timing/color interpolation seams where appropriate |
 | FX-19 | todo | Implement `Colorloop`, `Rainbow`, `Gradient`, and `Palette` as baseline palette-driven effects | FX-18 | At least one effect each exercises palette cycling, hue motion, direct gradient fill, and palette-sampled rendering |

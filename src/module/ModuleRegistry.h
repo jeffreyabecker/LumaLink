@@ -1,21 +1,21 @@
 #pragma once
 
+#include <memory>
+#include <vector>
+
+#include "module/Module.h"
 #include "modules/effects_core/EffectsCoreModule.h"
 #include "modules/serial_control/SerialControlModule.h"
 
 namespace PicoLED
 {
 
-class ModuleManager;
-class Kernel;
-
-inline void registerModules(ModuleManager& moduleManager, Kernel&)
+inline std::vector<std::unique_ptr<Module>> createBuiltInModules()
 {
-    static EffectsCoreModule effectsCoreModule;
-    static SerialControlModule serialControlModule;
-
-    (void)moduleManager.registerModule(effectsCoreModule);
-    (void)moduleManager.registerModule(serialControlModule);
+    std::vector<std::unique_ptr<Module>> modules;
+    modules.push_back(std::make_unique<EffectsCoreModule>());
+    modules.push_back(std::make_unique<SerialControlModule>());
+    return modules;
 }
 
 } // namespace PicoLED
