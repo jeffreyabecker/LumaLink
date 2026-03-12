@@ -3,6 +3,7 @@
 
 #include <unity.h>
 
+#include "control/contracts/catalog/ControlCatalogContracts.h"
 #include "control/CommandBus.h"
 #include "control/QueryBus.h"
 #include "control/services/SystemControlService.h"
@@ -21,7 +22,9 @@ using PicoLED::CommandBus;
 using PicoLED::CommandContext;
 using PicoLED::CommandResult;
 using PicoLED::ConfigurationManager;
+using PicoLED::ControlCatalogReadModel;
 using PicoLED::ControlSource;
+using PicoLED::GetControlCatalogQuery;
 using PicoLED::GetSystemStateQuery;
 using PicoLED::GetSystemStateQueryHandler;
 using PicoLED::HardwareManager;
@@ -135,6 +138,22 @@ void ignore_placeholder(const char* adapterName, const char* contractName)
     TEST_IGNORE_MESSAGE(message.c_str());
 }
 
+[[nodiscard]] SystemStateReadModel parseSystemStatePayload(const std::string& payloadJson)
+{
+    JsonDocument document;
+    const auto error = deserializeJson(document, payloadJson.c_str());
+    TEST_ASSERT_FALSE(error);
+    return PicoLED::fromJsonObject<SystemStateReadModel>(document.as<JsonObjectConst>());
+}
+
+[[nodiscard]] ControlCatalogReadModel parseControlCatalogPayload(const std::string& payloadJson)
+{
+    JsonDocument document;
+    const auto error = deserializeJson(document, payloadJson.c_str());
+    TEST_ASSERT_FALSE(error);
+    return PicoLED::fromJsonObject<ControlCatalogReadModel>(document.as<JsonObjectConst>());
+}
+
 } // namespace
 
 static_assert(PicoLED::IsCommandContract<ApplySystemStateCommand>);
@@ -201,6 +220,29 @@ void test_parity_scaffold_serial_command_case_executes_through_serial_adapter()
     TEST_ASSERT_EQUAL_UINT32(1, *commandResponse.stateVersion);
 }
 
+void test_parity_scaffold_serial_command_matches_direct_command_execution()
+{
+    ControlParityScaffoldFixture directFixture;
+    SerialParityScaffoldFixture serialFixture;
+
+    ApplySystemStateCommand directCommand;
+    directCommand.powerEnabled = false;
+    directCommand.brightness = 64;
+
+    const CommandResult directResult = directFixture.commands.execute(
+        directCommand, ControlParityScaffoldFixture::makeContext(ControlSource::Serial, 181));
+
+    const auto serialResponse = serialFixture.adapter.handleJsonRequest(
+        R"json({"kind":"command","id":"command.system.state.apply","correlationId":181,"payload":{"powerEnabled":false,"brightness":64}})json");
+
+    TEST_ASSERT_EQUAL(directResult.ok, serialResponse.ok);
+    TEST_ASSERT_EQUAL_STRING(directResult.code.c_str(), serialResponse.code.c_str());
+    TEST_ASSERT_EQUAL_UINT32(directResult.correlationId, serialResponse.correlationId);
+    TEST_ASSERT_TRUE(directResult.newStateVersion.has_value());
+    TEST_ASSERT_TRUE(serialResponse.stateVersion.has_value());
+    TEST_ASSERT_EQUAL_UINT32(*directResult.newStateVersion, *serialResponse.stateVersion);
+}
+
 void test_parity_scaffold_http_command_case_is_placeholder_until_adapter_exists()
 {
     ignore_placeholder("HTTP", "command.system.state.apply");
@@ -231,6 +273,64 @@ void test_parity_scaffold_serial_query_case_executes_through_serial_adapter()
     TEST_ASSERT_NOT_NULL(strstr(queryResponse.payloadJson.c_str(), "\"brightness\":19"));
 }
 
+void test_parity_scaffold_serial_query_matches_direct_query_execution()
+{
+    ControlParityScaffoldFixture directFixture;
+    SerialParityScaffoldFixture serialFixture;
+
+    ApplySystemStateCommand directCommand;
+    directCommand.powerEnabled = false;
+    directCommand.brightness = 19;
+    TEST_ASSERT_TRUE(directFixture.commands
+                         .execute(directCommand, ControlParityScaffoldFixture::makeContext(ControlSource::Serial, 182))
+                         .ok);
+
+    TEST_ASSERT_TRUE(
+        serialFixture.adapter
+            .handleJsonRequest(
+                R"json({"kind":"command","id":"command.system.state.apply","correlationId":182,"payload":{"powerEnabled":false,"brightness":19}})json")
+            .ok);
+
+    const QueryResult<SystemStateReadModel> directQuery =
+        directFixture.queries.execute<GetSystemStateQuery, SystemStateReadModel>(
+            GetSystemStateQuery{}, ControlParityScaffoldFixture::makeContext(ControlSource::Serial, 183));
+    const auto serialQuery = serialFixture.adapter.handleJsonRequest(
+        R"json({"kind":"query","id":"query.system.state","correlationId":183,"payload":{}})json");
+
+    TEST_ASSERT_TRUE(directQuery.ok);
+    TEST_ASSERT_TRUE(directQuery.response.has_value());
+    TEST_ASSERT_TRUE(serialQuery.ok);
+    const SystemStateReadModel serialModel = parseSystemStatePayload(serialQuery.payloadJson);
+
+    TEST_ASSERT_EQUAL(directQuery.response->powerEnabled, serialModel.powerEnabled);
+    TEST_ASSERT_EQUAL(directQuery.response->brightness, serialModel.brightness);
+    TEST_ASSERT_EQUAL_UINT32(directQuery.response->stateVersion, serialModel.stateVersion);
+}
+
+void test_parity_scaffold_serial_catalog_query_matches_direct_query_execution()
+{
+    SerialParityScaffoldFixture serialFixture;
+
+    const QueryResult<ControlCatalogReadModel> directQuery =
+        serialFixture.kernel.queries().execute<GetControlCatalogQuery, ControlCatalogReadModel>(
+            GetControlCatalogQuery{}, QueryContext{
+                                          .source = ControlSource::Serial,
+                                          .correlationId = 184,
+                                          .timestampMs = 1234,
+                                          .actor = "parity-scaffold",
+                                      });
+    const auto serialQuery = serialFixture.adapter.handleJsonRequest(
+        R"json({"kind":"query","id":"query.control.catalog","correlationId":184,"payload":{}})json");
+
+    TEST_ASSERT_TRUE(directQuery.ok);
+    TEST_ASSERT_TRUE(directQuery.response.has_value());
+    TEST_ASSERT_TRUE(serialQuery.ok);
+    const ControlCatalogReadModel serialModel = parseControlCatalogPayload(serialQuery.payloadJson);
+
+    TEST_ASSERT_EQUAL_UINT32(directQuery.response->catalogGeneration, serialModel.catalogGeneration);
+    TEST_ASSERT_EQUAL_UINT32(directQuery.response->contracts.size(), serialModel.contracts.size());
+}
+
 void test_parity_scaffold_http_query_case_is_placeholder_until_adapter_exists()
 {
     ignore_placeholder("HTTP", "query.system.state");
@@ -248,9 +348,12 @@ int main()
     RUN_TEST(test_parity_scaffold_direct_command_baseline_executes_through_command_bus);
     RUN_TEST(test_parity_scaffold_direct_query_baseline_executes_through_query_bus);
     RUN_TEST(test_parity_scaffold_serial_command_case_executes_through_serial_adapter);
+    RUN_TEST(test_parity_scaffold_serial_command_matches_direct_command_execution);
     RUN_TEST(test_parity_scaffold_http_command_case_is_placeholder_until_adapter_exists);
     RUN_TEST(test_parity_scaffold_ddp_command_case_is_placeholder_until_adapter_exists);
     RUN_TEST(test_parity_scaffold_serial_query_case_executes_through_serial_adapter);
+    RUN_TEST(test_parity_scaffold_serial_query_matches_direct_query_execution);
+    RUN_TEST(test_parity_scaffold_serial_catalog_query_matches_direct_query_execution);
     RUN_TEST(test_parity_scaffold_http_query_case_is_placeholder_until_adapter_exists);
     RUN_TEST(test_parity_scaffold_ddp_query_case_is_placeholder_until_adapter_exists);
 

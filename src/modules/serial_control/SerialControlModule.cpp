@@ -1,5 +1,6 @@
 #include "modules/serial_control/SerialControlModule.h"
 
+#include <array>
 #include <utility>
 
 #include "control/support/ControlSupport.h"
@@ -8,6 +9,7 @@
 #include "kernel/Kernel.h"
 #include "modules/serial_control/SerialControlAdapter.h"
 #include "modules/serial_control/SerialControlContracts.h"
+#include "observability/Logger.h"
 
 #ifndef NATIVE_BUILD
 #include <Arduino.h>
@@ -36,6 +38,44 @@ static constexpr uint32_t SerialControlTaskPriority = PICOLED_SERIAL_CONTROL_TAS
 #endif
 static constexpr std::size_t SerialControlMaxFrameBytes = PICOLED_SERIAL_CONTROL_MAX_FRAME_BYTES;
 
+static constexpr std::string_view SerialControlModuleName = "serial.control";
+static constexpr std::string_view SerialControlAdapterId = "serial";
+static constexpr std::string_view SerialControlBoundInterface = "Serial";
+static constexpr std::string_view SerialControlTransport = "arduino.serial";
+
+[[nodiscard]] uint32_t serialControlStateVersion(Kernel& kernel)
+{
+    const uint32_t controlCatalogGeneration = kernel.controlCatalog().catalogGeneration();
+    const uint32_t moduleCatalogGeneration = kernel.modules().catalogGeneration();
+    return controlCatalogGeneration > moduleCatalogGeneration ? controlCatalogGeneration : moduleCatalogGeneration;
+}
+
+[[nodiscard]] bool serialControlHealthy(Kernel& kernel)
+{
+    Module* module = kernel.modules().find(SerialControlModuleName);
+    return module != nullptr && module->isEnabled();
+}
+
+[[nodiscard]] std::string serialControlModuleStatus(Kernel& kernel)
+{
+    return serialControlHealthy(kernel) ? std::string("healthy") : std::string("disabled");
+}
+
+[[maybe_unused]] void logSerialTransportFailure(Kernel* kernel, std::string_view code, std::string_view message,
+                                                uint32_t correlationId)
+{
+    if (kernel == nullptr)
+    {
+        return;
+    }
+
+    std::string formattedMessage = "Serial control transport failure: code=";
+    formattedMessage += code;
+    formattedMessage += ", message=";
+    formattedMessage += message;
+    kernel->logger().warn(std::move(formattedMessage), std::string("adapter:serial.control"), correlationId);
+}
+
 } // namespace
 
 using namespace SerialControl;
@@ -44,13 +84,67 @@ class SerialControlModule::StatusQueryHandler
     : public IQueryHandler<GetSerialControlStatusQuery, SerialControlStatusReadModel>
 {
   public:
+    void bind(Kernel& kernel) { kernel_ = &kernel; }
+
     QueryResult<SerialControlStatusReadModel> execute(const GetSerialControlStatusQuery&,
                                                       const QueryContext& context) override
     {
         SerialControlStatusReadModel model;
+        if (kernel_ != nullptr)
+        {
+            model.stateVersion = serialControlStateVersion(*kernel_);
+            model.healthy = serialControlHealthy(*kernel_);
+            model.adapterId = std::string(SerialControlAdapterId);
+            model.boundInterface = std::string(SerialControlBoundInterface);
+            model.moduleStatus = serialControlModuleStatus(*kernel_);
+        }
+
         return QueryResult<SerialControlStatusReadModel>::success(model, context.correlationId,
                                                                   "Serial control status");
     }
+
+  private:
+    Kernel* kernel_ = nullptr;
+};
+
+class SerialControlModule::DiscoveryQueryHandler
+    : public IQueryHandler<GetSerialControlDiscoveryQuery, SerialControlDiscoveryReadModel>
+{
+  public:
+    void bind(Kernel& kernel) { kernel_ = &kernel; }
+
+    QueryResult<SerialControlDiscoveryReadModel> execute(const GetSerialControlDiscoveryQuery&,
+                                                         const QueryContext& context) override
+    {
+        if (kernel_ == nullptr)
+        {
+            return QueryResult<SerialControlDiscoveryReadModel>::failure(
+                context.correlationId, "SERIAL_CONTROL_UNAVAILABLE", "Serial control discovery is not initialized");
+        }
+
+        SerialControlDiscoveryReadModel model;
+        model.stateVersion = serialControlStateVersion(*kernel_);
+        model.healthy = serialControlHealthy(*kernel_);
+        model.adapterId = std::string(SerialControlAdapterId);
+        model.moduleName = std::string(SerialControlModuleName);
+        model.boundInterface = std::string(SerialControlBoundInterface);
+        model.transport = std::string(SerialControlTransport);
+        model.moduleStatus = serialControlModuleStatus(*kernel_);
+        model.controlCatalogGeneration = kernel_->controlCatalog().catalogGeneration();
+        model.moduleCatalogGeneration = kernel_->modules().catalogGeneration();
+        model.capabilities = {
+            "dispatch.command", "dispatch.query",  "catalog.query",
+            "status.query",     "discovery.query", "line-delimited-json",
+        };
+        model.commands = kernel_->commands().registeredTypeKeysForOwner(SerialControlModuleName);
+        model.queries = kernel_->queries().registeredTypeKeysForOwner(SerialControlModuleName);
+
+        return QueryResult<SerialControlDiscoveryReadModel>::success(model, context.correlationId,
+                                                                     "Serial control discovery");
+    }
+
+  private:
+    Kernel* kernel_ = nullptr;
 };
 
 class SerialControlModule::State
@@ -138,10 +232,12 @@ class SerialControlModule::State
             {
                 buffer_.clear();
                 droppingFrame_ = true;
-                writeResponse(makeErrorResponseEnvelope(
+                const ControlResponseEnvelope response = makeErrorResponseEnvelope(
                     0, "CTL_FRAME_TOO_LARGE", "Serial control frame exceeded the configured maximum size",
                     kernel_ != nullptr ? std::optional<uint32_t>(kernel_->controlCatalog().catalogGeneration())
-                                       : std::nullopt));
+                                       : std::nullopt);
+                logSerialTransportFailure(kernel_, response.code, response.message, response.correlationId);
+                writeResponse(response);
                 continue;
             }
 
@@ -182,20 +278,31 @@ class SerialControlModule::State
 
 SerialControlModule::SerialControlModule() : Module("serial.control", 0, false, true), state_(std::make_unique<State>())
 {
-    static StatusQueryHandler handler;
-    handler_ = &handler;
+    static StatusQueryHandler statusHandler;
+    static DiscoveryQueryHandler discoveryHandler;
+    statusHandler_ = &statusHandler;
+    discoveryHandler_ = &discoveryHandler;
 }
 
 SerialControlModule::~SerialControlModule() = default;
 
 bool SerialControlModule::setup(Kernel& kernel)
 {
-    return kernel.queries().registerHandler<GetSerialControlStatusQuery, SerialControlStatusReadModel>(name(),
-                                                                                                       *handler_) &&
+    statusHandler_->bind(kernel);
+    discoveryHandler_->bind(kernel);
+
+    return kernel.queries().registerHandler<GetSerialControlStatusQuery, SerialControlStatusReadModel>(
+               name(), *statusHandler_) &&
+           kernel.queries().registerHandler<GetSerialControlDiscoveryQuery, SerialControlDiscoveryReadModel>(
+               name(), *discoveryHandler_) &&
            kernel.controlDispatcher().registerQuery<GetSerialControlStatusQuery, SerialControlStatusReadModel>(
                name()) &&
+           kernel.controlDispatcher().registerQuery<GetSerialControlDiscoveryQuery, SerialControlDiscoveryReadModel>(
+               name()) &&
            kernel.controlCatalog().registerQueryContract<GetSerialControlStatusQuery, SerialControlStatusReadModel>(
-               name());
+               name()) &&
+           kernel.controlCatalog()
+               .registerQueryContract<GetSerialControlDiscoveryQuery, SerialControlDiscoveryReadModel>(name());
 }
 
 bool SerialControlModule::begin(Kernel& kernel)

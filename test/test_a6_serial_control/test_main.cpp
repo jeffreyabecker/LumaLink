@@ -1,4 +1,5 @@
 #include <fstream>
+#include <array>
 
 #include <unity.h>
 
@@ -27,6 +28,7 @@ using PicoLED::GetSystemStateQuery;
 using PicoLED::HardwareManager;
 using PicoLED::Kernel;
 using PicoLED::KernelTaskCore;
+using PicoLED::LogEvent;
 using PicoLED::Logger;
 using PicoLED::ModuleCatalogReadModel;
 using PicoLED::ModuleManager;
@@ -34,7 +36,9 @@ using PicoLED::PaletteManager;
 using PicoLED::QueryContext;
 using PicoLED::SerialControlAdapter;
 using PicoLED::SystemStateReadModel;
+using PicoLED::SerialControl::GetSerialControlDiscoveryQuery;
 using PicoLED::SerialControl::GetSerialControlStatusQuery;
+using PicoLED::SerialControl::SerialControlDiscoveryReadModel;
 using PicoLED::SerialControl::SerialControlStatusReadModel;
 using PicoLED::Test::HostFsFixture;
 
@@ -77,6 +81,48 @@ uint32_t testNow()
     };
 }
 
+[[nodiscard]] const PicoLED::ControlContractDescriptor* findContract(const ControlCatalogReadModel& catalog,
+                                                                     const char* id)
+{
+    for (const auto& contract : catalog.contracts)
+    {
+        if (contract.id == id)
+        {
+            return &contract;
+        }
+    }
+
+    return nullptr;
+}
+
+[[nodiscard]] bool containsString(const std::vector<std::string>& values, const char* expected)
+{
+    for (const std::string& value : values)
+    {
+        if (value == expected)
+        {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+[[nodiscard]] bool hasLogEventContaining(const Logger& logger, const char* needle, const uint32_t correlationId)
+{
+    std::array<LogEvent, 16> events{};
+    const std::size_t count = logger.snapshot(events);
+    for (std::size_t index = 0; index < count && index < events.size(); ++index)
+    {
+        if (events[index].correlationId == correlationId && events[index].message.find(needle) != std::string::npos)
+        {
+            return true;
+        }
+    }
+
+    return false;
+}
+
 } // namespace
 
 void setUp()
@@ -111,6 +157,7 @@ void test_serial_control_module_registers_status_query_and_returns_healthy_snaps
     TEST_ASSERT_EQUAL_STRING("serial", result.response->adapterId.c_str());
     TEST_ASSERT_EQUAL_STRING("Serial", result.response->boundInterface.c_str());
     TEST_ASSERT_EQUAL_STRING("healthy", result.response->moduleStatus.c_str());
+    TEST_ASSERT_TRUE(result.response->stateVersion > 0);
 }
 
 void test_serial_control_module_is_visible_in_module_and_control_catalogs()
@@ -137,7 +184,39 @@ void test_serial_control_module_is_visible_in_module_and_control_catalogs()
         GetControlCatalogQuery{}, serialQueryContext(612));
     TEST_ASSERT_TRUE(controlCatalog.ok);
     TEST_ASSERT_TRUE(controlCatalog.response.has_value());
-    TEST_ASSERT_EQUAL_STRING("query.serial.control.status", controlCatalog.response->contracts[8].id.c_str());
+    TEST_ASSERT_NOT_NULL(findContract(*controlCatalog.response, "query.serial.control.status"));
+    TEST_ASSERT_NOT_NULL(findContract(*controlCatalog.response, "query.serial.control.discovery"));
+}
+
+void test_serial_control_module_registers_discovery_query_and_returns_metadata_snapshot()
+{
+    HostFsFixture fixture;
+    writeDefaultPalettes(fixture);
+    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    HardwareManager hardwareManager(configurationManager);
+    PaletteManager paletteManager(configurationManager);
+    ModuleManager moduleManager(configurationManager);
+    Logger logger(testNow, 8);
+    Kernel kernel(configurationManager, hardwareManager, paletteManager, moduleManager, logger);
+
+    TEST_ASSERT_TRUE(kernel.configure());
+    TEST_ASSERT_TRUE(kernel.setup());
+
+    const auto result = kernel.queries().execute<GetSerialControlDiscoveryQuery, SerialControlDiscoveryReadModel>(
+        GetSerialControlDiscoveryQuery{}, serialQueryContext(613));
+
+    TEST_ASSERT_TRUE(result.ok);
+    TEST_ASSERT_TRUE(result.response.has_value());
+    TEST_ASSERT_TRUE(result.response->healthy);
+    TEST_ASSERT_EQUAL_STRING("serial", result.response->adapterId.c_str());
+    TEST_ASSERT_EQUAL_STRING("serial.control", result.response->moduleName.c_str());
+    TEST_ASSERT_EQUAL_STRING("Serial", result.response->boundInterface.c_str());
+    TEST_ASSERT_EQUAL_STRING("arduino.serial", result.response->transport.c_str());
+    TEST_ASSERT_TRUE(result.response->controlCatalogGeneration > 0);
+    TEST_ASSERT_TRUE(result.response->moduleCatalogGeneration > 0);
+    TEST_ASSERT_TRUE(containsString(result.response->capabilities, "discovery.query"));
+    TEST_ASSERT_TRUE(containsString(result.response->queries, "query.serial.control.discovery"));
+    TEST_ASSERT_TRUE(containsString(result.response->queries, "query.serial.control.status"));
 }
 
 void test_serial_control_adapter_dispatches_system_state_query_request()
@@ -216,6 +295,7 @@ void test_serial_control_adapter_reports_parse_failure_with_stable_code()
 
     TEST_ASSERT_FALSE(response.ok);
     TEST_ASSERT_EQUAL_STRING("CTL_PARSE_FAILED", response.code.c_str());
+    TEST_ASSERT_TRUE(hasLogEventContaining(logger, "CTL_PARSE_FAILED", 0));
 }
 
 void test_serial_control_adapter_rejects_invalid_request_envelope_shape()
@@ -238,6 +318,7 @@ void test_serial_control_adapter_rejects_invalid_request_envelope_shape()
 
     TEST_ASSERT_FALSE(response.ok);
     TEST_ASSERT_EQUAL_STRING("CTL_REQUEST_INVALID", response.code.c_str());
+    TEST_ASSERT_TRUE(hasLogEventContaining(logger, "CTL_REQUEST_INVALID", 0));
 }
 
 void test_serial_control_adapter_rejects_structurally_invalid_system_payload_without_mutation()
@@ -260,6 +341,7 @@ void test_serial_control_adapter_rejects_structurally_invalid_system_payload_wit
 
     TEST_ASSERT_FALSE(commandResponse.ok);
     TEST_ASSERT_EQUAL_STRING("CTL_PAYLOAD_INVALID", commandResponse.code.c_str());
+    TEST_ASSERT_TRUE(hasLogEventContaining(logger, "CTL_PAYLOAD_INVALID", 705));
 
     const auto queryResult = kernel.queries().execute<GetSystemStateQuery, SystemStateReadModel>(
         GetSystemStateQuery{}, serialQueryContext(706));
@@ -294,6 +376,55 @@ void test_serial_control_adapter_dispatches_control_catalog_query_request()
     TEST_ASSERT_NOT_NULL(strstr(response.payloadJson.c_str(), "\"catalogGeneration\":"));
 }
 
+void test_serial_control_adapter_dispatches_discovery_query_request()
+{
+    HostFsFixture fixture;
+    writeDefaultPalettes(fixture);
+    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    HardwareManager hardwareManager(configurationManager);
+    PaletteManager paletteManager(configurationManager);
+    ModuleManager moduleManager(configurationManager);
+    Logger logger(testNow, 8);
+    Kernel kernel(configurationManager, hardwareManager, paletteManager, moduleManager, logger);
+
+    TEST_ASSERT_TRUE(kernel.configure());
+    TEST_ASSERT_TRUE(kernel.setup());
+
+    SerialControlAdapter adapter(kernel);
+    const ControlResponseEnvelope response = adapter.handleJsonRequest(
+        R"json({"kind":"query","id":"query.serial.control.discovery","correlationId":708,"payload":{}})json");
+
+    TEST_ASSERT_TRUE(response.ok);
+    TEST_ASSERT_EQUAL_STRING("QRY_OK", response.code.c_str());
+    TEST_ASSERT_FALSE(response.payloadJson.empty());
+    TEST_ASSERT_NOT_NULL(strstr(response.payloadJson.c_str(), "\"adapterId\":\"serial\""));
+    TEST_ASSERT_NOT_NULL(strstr(response.payloadJson.c_str(), "\"moduleName\":\"serial.control\""));
+    TEST_ASSERT_NOT_NULL(strstr(response.payloadJson.c_str(), "\"controlCatalogGeneration\":"));
+}
+
+void test_serial_control_adapter_rejects_event_dispatch_with_diagnostics_log()
+{
+    HostFsFixture fixture;
+    writeDefaultPalettes(fixture);
+    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    HardwareManager hardwareManager(configurationManager);
+    PaletteManager paletteManager(configurationManager);
+    ModuleManager moduleManager(configurationManager);
+    Logger logger(testNow, 8);
+    Kernel kernel(configurationManager, hardwareManager, paletteManager, moduleManager, logger);
+
+    TEST_ASSERT_TRUE(kernel.configure());
+    TEST_ASSERT_TRUE(kernel.setup());
+
+    SerialControlAdapter adapter(kernel);
+    const ControlResponseEnvelope response = adapter.handleJsonRequest(
+        R"json({"kind":"event","id":"event.serial.ignored","correlationId":709,"payload":{}})json");
+
+    TEST_ASSERT_FALSE(response.ok);
+    TEST_ASSERT_EQUAL_STRING("CTL_NOT_SUPPORTED", response.code.c_str());
+    TEST_ASSERT_TRUE(hasLogEventContaining(logger, "CTL_NOT_SUPPORTED", 709));
+}
+
 void test_serial_control_module_registers_serial_io_task_during_begin()
 {
     HostFsFixture fixture;
@@ -322,12 +453,15 @@ int main(int, char**)
     UNITY_BEGIN();
     RUN_TEST(test_serial_control_module_registers_status_query_and_returns_healthy_snapshot);
     RUN_TEST(test_serial_control_module_is_visible_in_module_and_control_catalogs);
+    RUN_TEST(test_serial_control_module_registers_discovery_query_and_returns_metadata_snapshot);
     RUN_TEST(test_serial_control_adapter_dispatches_system_state_query_request);
     RUN_TEST(test_serial_control_adapter_dispatches_system_state_command_and_followup_query);
     RUN_TEST(test_serial_control_adapter_reports_parse_failure_with_stable_code);
     RUN_TEST(test_serial_control_adapter_rejects_invalid_request_envelope_shape);
     RUN_TEST(test_serial_control_adapter_rejects_structurally_invalid_system_payload_without_mutation);
     RUN_TEST(test_serial_control_adapter_dispatches_control_catalog_query_request);
+    RUN_TEST(test_serial_control_adapter_dispatches_discovery_query_request);
+    RUN_TEST(test_serial_control_adapter_rejects_event_dispatch_with_diagnostics_log);
     RUN_TEST(test_serial_control_module_registers_serial_io_task_during_begin);
     return UNITY_END();
 }

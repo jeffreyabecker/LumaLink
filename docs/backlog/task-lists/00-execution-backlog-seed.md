@@ -113,11 +113,11 @@ Checklist for `serial.control` to fully work:
 | P3-02 | done | Add kernel-owned control dispatcher registry over CQRS buses | A5, A2 | P3-01 | Core can invoke command/query contracts by id and kind without transport-specific switch statements |
 | P3-03 | done | Register core and module contracts with the shared control dispatcher | A5, A7 | P3-02, P5-01 | Adding a contract updates dispatcher and catalog registration through one control-core path |
 | P3-04 | done | Refactor `serial.control` to framing/context only over shared dispatcher | A5, A7 | P3-03 | Serial adapter owns transport framing, correlation, actor/source tagging, and Arduino serial binding without hardcoded contract dispatch |
-| P3-05 | todo | Implement `serial.control` command set baseline (state/apply/query) through dispatcher | A5, A2 | P3-04 | Core control flows available over serial without web/network stack |
-| P3-06 | todo | Implement `serial.control` diagnostics/error envelope parity | A5, A8 | P3-04 | Serial failures emit stable codes and diagnostics events |
-| P3-07 | todo | Implement adapter discovery/catalog projection endpoint (serial-first) | A5, A7 | P3-03 | Discovery returns `serial.control` capability and version metadata |
-| P3-08 | todo | Add `serial.control` contract tests (request parsing, validation, responses) | A5, A9 | P3-04, P3-06 | Native tests cover happy/error paths for serial ingress while device builds run through the configured Arduino serial interface |
-| P3-09 | todo | Add dispatcher and serial parity assertions vs direct CQRS execution | A5, A9 | P0-09, P3-05, P3-08 | Shared dispatcher and `serial.control` outcomes match direct CQRS execution for covered operations |
+| P3-05 | done | Implement `serial.control` command set baseline (state/apply/query) through dispatcher | A5, A2 | P3-04 | Core control flows available over serial without web/network stack |
+| P3-06 | done | Implement `serial.control` diagnostics/error envelope parity | A5, A8 | P3-04 | Serial failures emit stable codes and diagnostics events |
+| P3-07 | done | Implement adapter discovery/catalog projection endpoint (serial-first) | A5, A7 | P3-03 | Discovery returns `serial.control` capability and version metadata |
+| P3-08 | done | Add `serial.control` contract tests (request parsing, validation, responses) | A5, A9 | P3-04, P3-06 | Native tests cover happy/error paths for serial ingress while device builds run through the configured Arduino serial interface |
+| P3-09 | done | Add dispatcher and serial parity assertions vs direct CQRS execution | A5, A9 | P0-09, P3-05, P3-08 | Shared dispatcher and `serial.control` outcomes match direct CQRS execution for covered operations |
 
 ## Deferred Track - Web + Network Control Adapters and UI Runtime (A5 + A6)
 

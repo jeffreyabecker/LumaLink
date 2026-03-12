@@ -18,8 +18,10 @@ class SerialControlModule : public Module
 
   private:
     class StatusQueryHandler;
+    class DiscoveryQueryHandler;
     class State;
-    StatusQueryHandler* handler_ = nullptr;
+    StatusQueryHandler* statusHandler_ = nullptr;
+    DiscoveryQueryHandler* discoveryHandler_ = nullptr;
     std::unique_ptr<State> state_;
 };
 
