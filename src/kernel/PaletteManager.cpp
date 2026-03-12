@@ -12,6 +12,12 @@ namespace PicoLED
 namespace
 {
 
+static const std::array<std::string, 3> SupportedGeneratorIds{
+    "lw.rainbow",
+    "lw.random-smooth",
+    "lw.random-cycle",
+};
+
 struct RuntimeBuildResult
 {
     std::vector<PaletteDefinitionConfig> resolvedDefinitions;
@@ -234,7 +240,7 @@ bool PaletteManager::ready() const
 
 std::span<const std::string> PaletteManager::supportedGeneratorIds() const
 {
-    return PicoLED::supportedGeneratorIds();
+    return std::span<const std::string>(SupportedGeneratorIds.data(), SupportedGeneratorIds.size());
 }
 
 std::span<const PaletteDefinitionConfig> PaletteManager::palettes() const

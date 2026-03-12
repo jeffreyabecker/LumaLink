@@ -13,16 +13,10 @@ namespace PicoLED
 namespace
 {
 
-static constexpr std::string_view FallbackPaletteId = "fallback";
 static constexpr std::size_t GeneratorMinimumStopCount = 2;
 static constexpr std::size_t GeneratorMaximumStopCount = 64;
 static constexpr uint32_t RandomSmoothDefaultSeed = 0xC0FFEE11u;
 static constexpr uint32_t RandomCycleDefaultSeed = 0x13579BDFu;
-static const std::array<std::string, 3> SupportedGeneratorIds{
-    "lw.rainbow",
-    "lw.random-smooth",
-    "lw.random-cycle",
-};
 
 class SteppedPalette final : public RuntimePaletteInterface
 {
@@ -168,37 +162,6 @@ class SteppedPalette final : public RuntimePaletteInterface
 }
 
 } // namespace
-
-std::span<const std::string> supportedGeneratorIds()
-{
-    return std::span<const std::string>(SupportedGeneratorIds.data(), SupportedGeneratorIds.size());
-}
-
-RuntimePaletteHandle resolvePalette(std::span<const PaletteDefinitionConfig> palettes, std::string_view paletteId)
-{
-    if (palettes.empty())
-    {
-        return nullptr;
-    }
-
-    const PaletteDefinitionConfig* fallback = &palettes.front();
-    const PaletteDefinitionConfig* selected = nullptr;
-
-    for (const PaletteDefinitionConfig& palette : palettes)
-    {
-        if (palette.id == FallbackPaletteId)
-        {
-            fallback = &palette;
-        }
-
-        if (palette.id == paletteId)
-        {
-            selected = &palette;
-        }
-    }
-
-    return buildRuntimePaletteFromDefinition(selected == nullptr ? *fallback : *selected);
-}
 
 RuntimePaletteHandle buildRuntimePaletteFromDefinition(const PaletteDefinitionConfig& definition)
 {

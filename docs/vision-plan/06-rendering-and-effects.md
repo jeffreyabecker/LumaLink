@@ -24,7 +24,7 @@ Surface simplification rule:
 - Configured render state is owned by the kernel-side `RenderingManager`.
 - `RenderPipeline` owns runtime output adoption, mapping resolution, palette/effect application, and frame execution.
 - `RenderPipeline` should keep a minimal public surface centered on `loop()` plus passive observation.
-- Runtime palette construction lives in rendering-side palette utility functions declared in `render/PaletteFactory.h`, not in `PaletteManager`.
+- Runtime palette construction lives behind `buildRuntimePaletteFromDefinition(...)` in `render/PaletteFactory.h`, while palette-id selection stays inside render-owned runtime code rather than on `PaletteManager`.
 - Effect registrations live next to `EffectManager`; live instance creation currently flows through `EffectManager::createEffect()` or injected `IRenderEffectResolver` implementations.
 - Output build and range-resolution code live under `src/render/`; the standalone `src/output/` domain is gone.
 
@@ -255,8 +255,8 @@ Target ownership note:
 Palette definitions and palette runtime objects should follow the same split as effect registration versus effect instances.
 
 - `PaletteManager` owns catalog state, ordering, persistence, and validation.
-- `render/PaletteFactory.h` provides stateless runtime palette construction and palette resolution helpers from committed palette definitions.
-- Render-owned code should depend on these helpers for live palette handles instead of treating `PaletteManager` as both catalog owner and runtime constructor.
+- `render/PaletteFactory.h` provides shared runtime palette types plus `buildRuntimePaletteFromDefinition(...)` for materializing a live palette from a committed definition.
+- Render-owned code should keep palette-id selection local and use `buildRuntimePaletteFromDefinition(...)` once the target definition is chosen, instead of treating `PaletteManager` as both catalog owner and runtime constructor.
 
 This separation means multiple segments can run the same effect type with completely independent state, and effect state survives segment geometry changes.
 

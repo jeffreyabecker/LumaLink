@@ -7,12 +7,13 @@
 #include <string_view>
 #include <vector>
 
+#include "kernel/EffectManager.h"
 #include "kernel/PaletteManager.h"
 #include "kernel/RenderingManager.h"
 #include "render/OutputFactory.h"
 #include "render/OutputRangeResolver.h"
 #include "render/PaletteFactory.h"
-#include "render/RenderState.h"
+#include "render/RenderStateTypes.h"
 
 namespace PicoLED
 {
@@ -42,7 +43,7 @@ class RenderPipeline
 {
   public:
     RenderPipeline(RenderingManager& renderingManager, PaletteManager& paletteManager,
-                   const IRenderEffectResolver* effectResolver = nullptr);
+                   const EffectManager* effectManager = nullptr);
 
     [[nodiscard]] bool loop(uint32_t nowMs);
     [[nodiscard]] RenderPipelineTelemetry telemetry() const;
@@ -54,15 +55,17 @@ class RenderPipeline
     [[nodiscard]] RenderStateChange determineAppliedChangeMask(const ConfiguredRenderSegmentState& configuredSegment,
                                                                const AppliedRenderSegmentState& appliedSegment) const;
     [[nodiscard]] Render::BaseEffectPtr createEffect(std::string_view effectId) const;
+    [[nodiscard]] RuntimePaletteHandle resolvePalette(std::string_view paletteId) const;
     [[nodiscard]] bool reconfigureFromOutputsConfig();
     [[nodiscard]] bool adoptOutputsBuildResult(OutputBuildResult buildResult);
     void rebuildResolver();
     void refreshRuntimeTotals();
     void ensureEffect(AppliedRenderSegmentState& renderer, std::string_view effectId);
     void refreshPalette(AppliedRenderSegmentState& renderer);
-    void applyEffectParameters(AppliedRenderSegmentState& renderer);
-    void populateConfiguredFields(AppliedRenderSegmentState& renderer,
-                                  const ConfiguredRenderSegmentState& configuredSegment) const;
+    void applyEffectParameters(AppliedRenderSegmentState& renderer,
+                               std::span<const RenderEffectParameterDto> effectParameters);
+    void updateAppliedConfigSummary(AppliedRenderSegmentState& renderer,
+                                    const ConfiguredRenderSegmentState& configuredSegment) const;
     [[nodiscard]] bool reconcileConfiguredState();
     [[nodiscard]] std::optional<PixelView> pixelsForSegment(std::string_view key);
     [[nodiscard]] const OutputBuildResult& outputs() const;
@@ -72,7 +75,7 @@ class RenderPipeline
 
     RenderingManager& renderingManager_;
     PaletteManager& paletteManager_;
-    const IRenderEffectResolver* effectResolver_ = nullptr;
+    const EffectManager* effectManager_ = nullptr;
     OutputBuildResult buildResult_{};
     std::unique_ptr<OutputRangeResolver> resolver_{};
     std::vector<uint32_t> consecutiveBusySkips_{};

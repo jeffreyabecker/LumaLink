@@ -20,6 +20,8 @@ using PicoLED::Test::HostFsFixture;
 namespace
 {
 
+static constexpr std::string_view FallbackPaletteId = "fallback";
+
 void writeFile(const std::filesystem::path& path, const char* content)
 {
     std::filesystem::create_directories(path.parent_path());
@@ -173,6 +175,32 @@ void writeMultiChannelStopCatalog(HostFsFixture& fixture)
 })");
 }
 
+RuntimePaletteHandle buildResolvedPalette(std::span<const PaletteDefinitionConfig> palettes, std::string_view paletteId)
+{
+    if (palettes.empty())
+    {
+        return nullptr;
+    }
+
+    const PaletteDefinitionConfig* fallback = &palettes.front();
+    const PaletteDefinitionConfig* selected = nullptr;
+
+    for (const PaletteDefinitionConfig& palette : palettes)
+    {
+        if (palette.id == FallbackPaletteId)
+        {
+            fallback = &palette;
+        }
+
+        if (palette.id == paletteId)
+        {
+            selected = &palette;
+        }
+    }
+
+    return PicoLED::buildRuntimePaletteFromDefinition(selected == nullptr ? *fallback : *selected);
+}
+
 } // namespace
 
 void setUp()
@@ -287,8 +315,8 @@ void test_palette_manager_resolves_missing_palette_ids_to_fallback_palette()
     TEST_ASSERT_TRUE(configurationManager.begin());
     TEST_ASSERT_TRUE(paletteManager.begin());
 
-    RuntimePaletteHandle fallback = resolvePalette(paletteManager.palettes(), "fallback");
-    RuntimePaletteHandle resolved = resolvePalette(paletteManager.palettes(), "missing-palette");
+    RuntimePaletteHandle fallback = buildResolvedPalette(paletteManager.palettes(), "fallback");
+    RuntimePaletteHandle resolved = buildResolvedPalette(paletteManager.palettes(), "missing-palette");
     TEST_ASSERT_NOT_NULL(fallback.get());
     TEST_ASSERT_NOT_NULL(resolved.get());
 
@@ -313,8 +341,8 @@ void test_palette_manager_resolve_palette_returns_independent_runtime_instances(
     TEST_ASSERT_TRUE(configurationManager.begin());
     TEST_ASSERT_TRUE(paletteManager.begin());
 
-    RuntimePaletteHandle first = resolvePalette(paletteManager.palettes(), "rainbow");
-    RuntimePaletteHandle second = resolvePalette(paletteManager.palettes(), "rainbow");
+    RuntimePaletteHandle first = buildResolvedPalette(paletteManager.palettes(), "rainbow");
+    RuntimePaletteHandle second = buildResolvedPalette(paletteManager.palettes(), "rainbow");
     TEST_ASSERT_NOT_NULL(first.get());
     TEST_ASSERT_NOT_NULL(second.get());
     TEST_ASSERT_TRUE(first.get() != second.get());
@@ -352,9 +380,9 @@ void test_palette_manager_registers_documented_generator_ids_and_resolves_genera
     TEST_ASSERT_EQUAL_STRING("lw.random-smooth", paletteManager.supportedGeneratorIds()[1].c_str());
     TEST_ASSERT_EQUAL_STRING("lw.random-cycle", paletteManager.supportedGeneratorIds()[2].c_str());
 
-    RuntimePaletteHandle rainbow = resolvePalette(paletteManager.palettes(), "rainbow");
-    RuntimePaletteHandle smooth = resolvePalette(paletteManager.palettes(), "smooth");
-    RuntimePaletteHandle cycle = resolvePalette(paletteManager.palettes(), "cycle");
+    RuntimePaletteHandle rainbow = buildResolvedPalette(paletteManager.palettes(), "rainbow");
+    RuntimePaletteHandle smooth = buildResolvedPalette(paletteManager.palettes(), "smooth");
+    RuntimePaletteHandle cycle = buildResolvedPalette(paletteManager.palettes(), "cycle");
     TEST_ASSERT_NOT_NULL(rainbow.get());
     TEST_ASSERT_NOT_NULL(smooth.get());
     TEST_ASSERT_NOT_NULL(cycle.get());
@@ -378,8 +406,8 @@ void test_palette_manager_refreshes_generator_palettes_without_mutating_static_s
     TEST_ASSERT_TRUE(configurationManager.begin());
     TEST_ASSERT_TRUE(paletteManager.begin());
 
-    RuntimePaletteHandle staticPalette = resolvePalette(paletteManager.palettes(), "static-base");
-    RuntimePaletteHandle animatedPalette = resolvePalette(paletteManager.palettes(), "cycle");
+    RuntimePaletteHandle staticPalette = buildResolvedPalette(paletteManager.palettes(), "static-base");
+    RuntimePaletteHandle animatedPalette = buildResolvedPalette(paletteManager.palettes(), "cycle");
     TEST_ASSERT_NOT_NULL(staticPalette.get());
     TEST_ASSERT_NOT_NULL(animatedPalette.get());
 
@@ -408,7 +436,7 @@ void test_palette_manager_refreshes_generator_palettes_without_mutating_static_s
     TEST_ASSERT_TRUE(secondConfigurationManager.begin());
     TEST_ASSERT_TRUE(secondPaletteManager.begin());
 
-    RuntimePaletteHandle replayPalette = resolvePalette(secondPaletteManager.palettes(), "cycle");
+    RuntimePaletteHandle replayPalette = buildResolvedPalette(secondPaletteManager.palettes(), "cycle");
     TEST_ASSERT_NOT_NULL(replayPalette.get());
     for (uint8_t step = 0; step < 4; ++step)
     {
@@ -456,9 +484,9 @@ void test_palette_manager_resolves_documented_multichannel_stop_palettes()
     TEST_ASSERT_TRUE(paletteManager.begin());
     TEST_ASSERT_EQUAL_UINT32(3, paletteManager.palettes().size());
 
-    RuntimePaletteHandle rgb = resolvePalette(paletteManager.palettes(), "rgb");
-    RuntimePaletteHandle rgbw = resolvePalette(paletteManager.palettes(), "rgbw");
-    RuntimePaletteHandle rgbcw = resolvePalette(paletteManager.palettes(), "rgbcw");
+    RuntimePaletteHandle rgb = buildResolvedPalette(paletteManager.palettes(), "rgb");
+    RuntimePaletteHandle rgbw = buildResolvedPalette(paletteManager.palettes(), "rgbw");
+    RuntimePaletteHandle rgbcw = buildResolvedPalette(paletteManager.palettes(), "rgbcw");
     TEST_ASSERT_NOT_NULL(rgb.get());
     TEST_ASSERT_NOT_NULL(rgbw.get());
     TEST_ASSERT_NOT_NULL(rgbcw.get());

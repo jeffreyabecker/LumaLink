@@ -111,12 +111,11 @@ void test_effect_manager_requires_configuration_manager_ready_before_begin()
     TEST_ASSERT_FALSE(effectManager.registerEffect(makeRegistration()));
     TEST_ASSERT_EQUAL_UINT32(0, static_cast<uint32_t>(effectManager.registrationCount()));
     TEST_ASSERT_NULL(effectManager.find("effects.test.solid"));
-    TEST_ASSERT_NULL(effectManager.createEffect("effects.test.solid").get());
     TEST_ASSERT_FALSE(effectManager.unregisterEffect("effects.test.solid"));
     TEST_ASSERT_EQUAL_UINT32(0, static_cast<uint32_t>(effectManager.unregisterEffectsFromModule("effects.test")));
 }
 
-void test_effect_manager_registers_effects_and_exposes_factory_instances()
+void test_effect_manager_registers_effects_and_exposes_factories()
 {
     HostFsFixture fixture;
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
@@ -147,8 +146,8 @@ void test_effect_manager_registers_effects_and_exposes_factory_instances()
     TEST_ASSERT_FLOAT_WITHIN(0.0001F, 0.0F, std::get<float>(stored->parameters[1].minValue));
     TEST_ASSERT_FLOAT_WITHIN(0.0001F, 1.0F, std::get<float>(stored->parameters[1].maxValue));
 
-    auto effectA = effectManager.createEffect("effects.test.solid");
-    auto effectB = effectManager.createEffect("effects.test.solid");
+    auto effectA = stored->createInstance();
+    auto effectB = stored->createInstance();
     TEST_ASSERT_NOT_NULL(effectA.get());
     TEST_ASSERT_NOT_NULL(effectB.get());
     TEST_ASSERT_NOT_EQUAL(effectA.get(), effectB.get());
@@ -228,7 +227,7 @@ int main()
 {
     UNITY_BEGIN();
     RUN_TEST(test_effect_manager_requires_configuration_manager_ready_before_begin);
-    RUN_TEST(test_effect_manager_registers_effects_and_exposes_factory_instances);
+    RUN_TEST(test_effect_manager_registers_effects_and_exposes_factories);
     RUN_TEST(test_effect_manager_rejects_invalid_and_duplicate_registrations);
     RUN_TEST(test_effect_manager_unregister_updates_catalog_version);
     RUN_TEST(test_effect_manager_unregisters_module_slice_with_single_version_bump);

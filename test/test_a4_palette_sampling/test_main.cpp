@@ -31,6 +31,8 @@ using PicoLED::Test::HostFsFixture;
 namespace
 {
 
+static constexpr std::string_view FallbackPaletteId = "fallback";
+
 void writeFile(const std::filesystem::path& path, const char* content)
 {
     std::filesystem::create_directories(path.parent_path());
@@ -166,7 +168,6 @@ ConfiguredRenderSegmentState makeConfiguredSegment(std::string key, std::string 
 {
     ConfiguredRenderSegmentState segment;
     segment.segmentKey = std::move(key);
-    segment.outputBindingKey = segment.segmentKey;
     segment.paletteId = std::move(paletteId);
     return segment;
 }
@@ -201,6 +202,33 @@ std::vector<PicoLED::Color> renderedPixels(const RenderPipeline& pipeline)
     return result;
 }
 
+PicoLED::RuntimePaletteHandle buildResolvedPalette(std::span<const PaletteDefinitionConfig> palettes,
+                                                   std::string_view paletteId)
+{
+    if (palettes.empty())
+    {
+        return nullptr;
+    }
+
+    const PaletteDefinitionConfig* fallback = &palettes.front();
+    const PaletteDefinitionConfig* selected = nullptr;
+
+    for (const PaletteDefinitionConfig& palette : palettes)
+    {
+        if (palette.id == FallbackPaletteId)
+        {
+            fallback = &palette;
+        }
+
+        if (palette.id == paletteId)
+        {
+            selected = &palette;
+        }
+    }
+
+    return PicoLED::buildRuntimePaletteFromDefinition(selected == nullptr ? *fallback : *selected);
+}
+
 } // namespace
 
 void setUp()
@@ -219,7 +247,7 @@ void test_palette_sampling_samples_static_palette_by_id()
 
     TEST_ASSERT_TRUE(fixture.pipeline.loop(0));
 
-    PicoLED::RuntimePaletteHandle aurora = resolvePalette(fixture.paletteManager.palettes(), "aurora");
+    PicoLED::RuntimePaletteHandle aurora = buildResolvedPalette(fixture.paletteManager.palettes(), "aurora");
     TEST_ASSERT_TRUE(static_cast<bool>(aurora));
     std::vector<PicoLED::Color> expected(3);
     TEST_ASSERT_EQUAL_UINT32(3, lw::colors::palettes::samplePalette(*aurora, 0, expected));
@@ -236,7 +264,7 @@ void test_palette_sampling_missing_palette_id_uses_resolved_fallback()
 
     TEST_ASSERT_TRUE(fixture.pipeline.loop(0));
 
-    PicoLED::RuntimePaletteHandle fallback = resolvePalette(fixture.paletteManager.palettes(), "missing-palette");
+    PicoLED::RuntimePaletteHandle fallback = buildResolvedPalette(fixture.paletteManager.palettes(), "missing-palette");
     TEST_ASSERT_TRUE(static_cast<bool>(fallback));
     std::vector<PicoLED::Color> expected(2);
     TEST_ASSERT_EQUAL_UINT32(2, lw::colors::palettes::samplePalette(*fallback, 0, expected));
@@ -288,7 +316,7 @@ void test_palette_binding_rebinds_removed_palette_to_fallback()
     TEST_ASSERT_TRUE(fixture.pipeline.loop(0));
     TEST_ASSERT_TRUE(fixture.paletteManager.removePalette("aurora"));
 
-    PicoLED::RuntimePaletteHandle fallback = resolvePalette(fixture.paletteManager.palettes(), "aurora");
+    PicoLED::RuntimePaletteHandle fallback = buildResolvedPalette(fixture.paletteManager.palettes(), "aurora");
     TEST_ASSERT_TRUE(static_cast<bool>(fallback));
     std::vector<PicoLED::Color> expected(2);
     TEST_ASSERT_EQUAL_UINT32(2, lw::colors::palettes::samplePalette(*fallback, 0, expected));

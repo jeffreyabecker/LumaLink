@@ -3,19 +3,19 @@
 #include "config/OutputsConfig.h"
 #include "config/SegmentConfig.h"
 #include "kernel/ConfigurationManager.h"
-#include "render/RenderState.h"
+#include "render/ConfiguredRenderStateStore.h"
 
 namespace PicoLED
 {
 
-class RenderingManager : public IConfiguredRenderStateSource
+class RenderingManager
 {
   public:
     explicit RenderingManager(ConfigurationManager& configurationManager);
 
     bool begin();
     [[nodiscard]] bool ready() const;
-    [[nodiscard]] ConfiguredRenderStateSnapshot snapshot() const override;
+    [[nodiscard]] ConfiguredRenderStateSnapshot snapshot() const;
     [[nodiscard]] const OutputsConfig& outputsConfig() const;
     [[nodiscard]] const SegmentConfig& segmentConfig() const;
 

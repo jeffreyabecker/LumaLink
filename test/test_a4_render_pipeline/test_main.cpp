@@ -7,6 +7,7 @@
 #include "config/PaletteConfig.h"
 #include "HostFsFixture.h"
 #include "kernel/ConfigurationManager.h"
+#include "kernel/EffectManager.h"
 #include "kernel/PaletteManager.h"
 #include "kernel/RenderingManager.h"
 #include "render/OutputFactory.h"
@@ -14,13 +15,13 @@
 #include "render/BaseEffect.h"
 #include "render/DefaultEffect.h"
 #include "render/RenderPipeline.h"
-#include "render/RenderState.h"
+#include "render/RenderStateTypes.h"
 #include "RenderPipelineTestAccess.h"
 
 using PicoLED::BuiltOutput;
 using PicoLED::ConfigurationManager;
 using PicoLED::ConfiguredRenderSegmentState;
-using PicoLED::IRenderEffectResolver;
+using PicoLED::EffectManager;
 using PicoLED::OutputBuildResult;
 using PicoLED::OutputDescriptor;
 using PicoLED::OutputKind;
@@ -29,11 +30,12 @@ using PicoLED::PixelView;
 using PicoLED::RenderingManager;
 using PicoLED::RenderPipeline;
 using PicoLED::Render::BaseEffect;
-using PicoLED::Render::DefaultEffect;
 using PicoLED::Test::HostFsFixture;
 
 namespace
 {
+
+static constexpr std::string_view FallbackPaletteId = "fallback";
 
 class FakePixelBus : public lw::IPixelBus<PicoLED::Color>
 {
@@ -145,44 +147,10 @@ class SolidColorEffect : public BaseEffect
     PicoLED::Color color_{};
 };
 
-class TestEffectResolver : public IRenderEffectResolver
-{
-  public:
-    using Factory = std::function<PicoLED::Render::BaseEffectPtr()>;
-
-    void registerFactory(std::string effectId, Factory factory)
-    {
-        registrations_.push_back(Registration{.effectId = std::move(effectId), .factory = std::move(factory)});
-    }
-
-    [[nodiscard]] PicoLED::Render::BaseEffectPtr createEffect(std::string_view effectId) const override
-    {
-        for (const Registration& registration : registrations_)
-        {
-            if (registration.effectId == effectId)
-            {
-                return registration.factory();
-            }
-        }
-
-        return {};
-    }
-
-  private:
-    struct Registration
-    {
-        std::string effectId;
-        Factory factory;
-    };
-
-    std::vector<Registration> registrations_{};
-};
-
 ConfiguredRenderSegmentState makeConfiguredSegment(std::string key, std::string paletteId, std::string effectId = "")
 {
     ConfiguredRenderSegmentState segment;
     segment.segmentKey = std::move(key);
-    segment.outputBindingKey = segment.segmentKey;
     segment.paletteId = std::move(paletteId);
     segment.effectId = std::move(effectId);
     return segment;
@@ -264,6 +232,45 @@ OutputDescriptor makeDescriptor(const char* key, const uint32_t length)
     return descriptor;
 }
 
+PicoLED::Render::EffectRegistration makeEffectRegistration(const char* effectId,
+                                                           PicoLED::Render::EffectInstanceFactory factory)
+{
+    PicoLED::Render::EffectRegistration registration;
+    registration.id = effectId;
+    registration.displayName = effectId;
+    registration.sourceModule = "test.render-pipeline";
+    registration.description = effectId;
+    registration.factory = std::move(factory);
+    return registration;
+}
+
+PicoLED::RuntimePaletteHandle buildResolvedPalette(std::span<const PicoLED::PaletteDefinitionConfig> palettes,
+                                                   std::string_view paletteId)
+{
+    if (palettes.empty())
+    {
+        return nullptr;
+    }
+
+    const PicoLED::PaletteDefinitionConfig* fallback = &palettes.front();
+    const PicoLED::PaletteDefinitionConfig* selected = nullptr;
+
+    for (const PicoLED::PaletteDefinitionConfig& palette : palettes)
+    {
+        if (palette.id == FallbackPaletteId)
+        {
+            fallback = &palette;
+        }
+
+        if (palette.id == paletteId)
+        {
+            selected = &palette;
+        }
+    }
+
+    return PicoLED::buildRuntimePaletteFromDefinition(selected == nullptr ? *fallback : *selected);
+}
+
 } // namespace
 
 void setUp()
@@ -279,10 +286,12 @@ void test_render_pipeline_renders_on_fixed_frame_cadence()
     HostFsFixture fixture;
     writeDefaultCatalog(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    EffectManager effectManager(configurationManager);
     PaletteManager paletteManager(configurationManager);
     RenderingManager renderingManager(configurationManager);
 
     TEST_ASSERT_TRUE(configurationManager.begin());
+    TEST_ASSERT_TRUE(effectManager.begin());
     TEST_ASSERT_TRUE(paletteManager.begin());
     TEST_ASSERT_TRUE(renderingManager.begin());
 
@@ -291,17 +300,17 @@ void test_render_pipeline_renders_on_fixed_frame_cadence()
     OutputBuildResult buildResult;
     buildResult.outputs.push_back(BuiltOutput::fromBus(makeDescriptor("main", 3), std::move(bus)));
 
-    TestEffectResolver effectResolver;
     CountingEffect* countingEffectPtr = nullptr;
-    effectResolver.registerFactory("counting",
-                                   [&countingEffectPtr]()
-                                   {
-                                       auto effect = std::make_unique<CountingEffect>(10);
-                                       countingEffectPtr = effect.get();
-                                       return effect;
-                                   });
+    TEST_ASSERT_TRUE(effectManager.registerEffect(makeEffectRegistration("counting",
+                                                                         [&countingEffectPtr]()
+                                                                         {
+                                                                             auto effect =
+                                                                                 std::make_unique<CountingEffect>(10);
+                                                                             countingEffectPtr = effect.get();
+                                                                             return effect;
+                                                                         })));
 
-    RenderPipeline pipeline(renderingManager, paletteManager, &effectResolver);
+    RenderPipeline pipeline(renderingManager, paletteManager, &effectManager);
     TEST_ASSERT_TRUE(renderingManager.upsertSegment(makeConfiguredSegment("main", "aurora", "counting")));
     TEST_ASSERT_TRUE(PicoLED::RenderPipelineTestAccess::adoptOutputsBuildResult(pipeline, std::move(buildResult)));
 
@@ -324,10 +333,12 @@ void test_render_pipeline_renders_multiple_registered_segments_in_parallel()
     HostFsFixture fixture;
     writeDefaultCatalog(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    EffectManager effectManager(configurationManager);
     PaletteManager paletteManager(configurationManager);
     RenderingManager renderingManager(configurationManager);
 
     TEST_ASSERT_TRUE(configurationManager.begin());
+    TEST_ASSERT_TRUE(effectManager.begin());
     TEST_ASSERT_TRUE(paletteManager.begin());
     TEST_ASSERT_TRUE(renderingManager.begin());
 
@@ -339,13 +350,12 @@ void test_render_pipeline_renders_multiple_registered_segments_in_parallel()
     buildResult.outputs.push_back(BuiltOutput::fromBus(makeDescriptor("main", 2), std::move(mainBus)));
     buildResult.outputs.push_back(BuiltOutput::fromBus(makeDescriptor("accent", 2), std::move(accentBus)));
 
-    TestEffectResolver effectResolver;
-    effectResolver.registerFactory(
-        "main-solid", []() { return std::make_unique<SolidColorEffect>(PicoLED::Color{1000, 0, 0, 0, 0}, 10); });
-    effectResolver.registerFactory(
-        "accent-solid", []() { return std::make_unique<SolidColorEffect>(PicoLED::Color{0, 2000, 0, 0, 0}, 20); });
+    TEST_ASSERT_TRUE(effectManager.registerEffect(makeEffectRegistration(
+        "main-solid", []() { return std::make_unique<SolidColorEffect>(PicoLED::Color{1000, 0, 0, 0, 0}, 10); })));
+    TEST_ASSERT_TRUE(effectManager.registerEffect(makeEffectRegistration(
+        "accent-solid", []() { return std::make_unique<SolidColorEffect>(PicoLED::Color{0, 2000, 0, 0, 0}, 20); })));
 
-    RenderPipeline pipeline(renderingManager, paletteManager, &effectResolver);
+    RenderPipeline pipeline(renderingManager, paletteManager, &effectManager);
     TEST_ASSERT_TRUE(renderingManager.upsertSegment(makeConfiguredSegment("main", "aurora", "main-solid")));
     TEST_ASSERT_TRUE(renderingManager.upsertSegment(makeConfiguredSegment("accent", "aurora", "accent-solid")));
     TEST_ASSERT_TRUE(PicoLED::RenderPipelineTestAccess::adoptOutputsBuildResult(pipeline, std::move(buildResult)));
@@ -370,10 +380,12 @@ void test_render_pipeline_keeps_rendering_when_output_is_busy()
     HostFsFixture fixture;
     writeDefaultCatalog(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    EffectManager effectManager(configurationManager);
     PaletteManager paletteManager(configurationManager);
     RenderingManager renderingManager(configurationManager);
 
     TEST_ASSERT_TRUE(configurationManager.begin());
+    TEST_ASSERT_TRUE(effectManager.begin());
     TEST_ASSERT_TRUE(paletteManager.begin());
     TEST_ASSERT_TRUE(renderingManager.begin());
 
@@ -383,17 +395,17 @@ void test_render_pipeline_keeps_rendering_when_output_is_busy()
 
     OutputBuildResult buildResult;
     buildResult.outputs.push_back(BuiltOutput::fromBus(makeDescriptor("main", 2), std::move(bus)));
-    TestEffectResolver effectResolver;
     CountingEffect* countingEffectPtr = nullptr;
-    effectResolver.registerFactory("counting",
-                                   [&countingEffectPtr]()
-                                   {
-                                       auto effect = std::make_unique<CountingEffect>(10);
-                                       countingEffectPtr = effect.get();
-                                       return effect;
-                                   });
+    TEST_ASSERT_TRUE(effectManager.registerEffect(makeEffectRegistration("counting",
+                                                                         [&countingEffectPtr]()
+                                                                         {
+                                                                             auto effect =
+                                                                                 std::make_unique<CountingEffect>(10);
+                                                                             countingEffectPtr = effect.get();
+                                                                             return effect;
+                                                                         })));
 
-    RenderPipeline pipeline(renderingManager, paletteManager, &effectResolver);
+    RenderPipeline pipeline(renderingManager, paletteManager, &effectManager);
     TEST_ASSERT_TRUE(renderingManager.upsertSegment(makeConfiguredSegment("main", "aurora", "counting")));
     TEST_ASSERT_TRUE(PicoLED::RenderPipelineTestAccess::adoptOutputsBuildResult(pipeline, std::move(buildResult)));
 
@@ -428,7 +440,7 @@ void test_render_pipeline_samples_selected_static_palette_through_default_effect
     TEST_ASSERT_TRUE(pipeline.loop(0));
 
     std::array<PicoLED::Color, 3> expected{};
-    PicoLED::RuntimePaletteHandle aurora = resolvePalette(paletteManager.palettes(), "aurora");
+    PicoLED::RuntimePaletteHandle aurora = buildResolvedPalette(paletteManager.palettes(), "aurora");
     TEST_ASSERT_TRUE(static_cast<bool>(aurora));
     TEST_ASSERT_EQUAL_UINT32(3, lw::colors::palettes::samplePalette(*aurora, 0, expected));
     TEST_ASSERT_TRUE(busPtr->pixels()[0] == expected[0]);
@@ -442,10 +454,12 @@ void test_render_pipeline_refreshes_generator_backed_palette_between_frames()
     HostFsFixture fixture;
     writeGeneratorCatalog(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    EffectManager effectManager(configurationManager);
     PaletteManager paletteManager(configurationManager);
     RenderingManager renderingManager(configurationManager);
 
     TEST_ASSERT_TRUE(configurationManager.begin());
+    TEST_ASSERT_TRUE(effectManager.begin());
     TEST_ASSERT_TRUE(paletteManager.begin());
     TEST_ASSERT_TRUE(renderingManager.begin());
 
@@ -453,9 +467,9 @@ void test_render_pipeline_refreshes_generator_backed_palette_between_frames()
     FakePixelBus* busPtr = bus.get();
     OutputBuildResult buildResult;
     buildResult.outputs.push_back(BuiltOutput::fromBus(makeDescriptor("main", 4), std::move(bus)));
-    TestEffectResolver effectResolver;
-    effectResolver.registerFactory("default-10", []() { return std::make_unique<DefaultEffect>(10); });
-    RenderPipeline pipeline(renderingManager, paletteManager, &effectResolver);
+    TEST_ASSERT_TRUE(effectManager.registerEffect(
+        makeEffectRegistration("default-10", []() { return std::make_unique<PicoLED::Render::DefaultEffect>(10); })));
+    RenderPipeline pipeline(renderingManager, paletteManager, &effectManager);
     TEST_ASSERT_TRUE(renderingManager.upsertSegment(makeConfiguredSegment("main", "rainbow", "default-10")));
     TEST_ASSERT_TRUE(PicoLED::RenderPipelineTestAccess::adoptOutputsBuildResult(pipeline, std::move(buildResult)));
 
@@ -477,10 +491,12 @@ void test_render_pipeline_recreates_default_effect_when_segment_effect_is_reset(
     HostFsFixture fixture;
     writeDefaultCatalog(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    EffectManager effectManager(configurationManager);
     PaletteManager paletteManager(configurationManager);
     RenderingManager renderingManager(configurationManager);
 
     TEST_ASSERT_TRUE(configurationManager.begin());
+    TEST_ASSERT_TRUE(effectManager.begin());
     TEST_ASSERT_TRUE(paletteManager.begin());
     TEST_ASSERT_TRUE(renderingManager.begin());
 
@@ -488,11 +504,10 @@ void test_render_pipeline_recreates_default_effect_when_segment_effect_is_reset(
     FakePixelBus* busPtr = bus.get();
     OutputBuildResult buildResult;
     buildResult.outputs.push_back(BuiltOutput::fromBus(makeDescriptor("main", 3), std::move(bus)));
-    TestEffectResolver effectResolver;
-    effectResolver.registerFactory(
-        "solid-red", []() { return std::make_unique<SolidColorEffect>(PicoLED::Color{65535, 0, 0, 0, 0}, 10); });
+    TEST_ASSERT_TRUE(effectManager.registerEffect(makeEffectRegistration(
+        "solid-red", []() { return std::make_unique<SolidColorEffect>(PicoLED::Color{65535, 0, 0, 0, 0}, 10); })));
 
-    RenderPipeline pipeline(renderingManager, paletteManager, &effectResolver);
+    RenderPipeline pipeline(renderingManager, paletteManager, &effectManager);
     TEST_ASSERT_TRUE(renderingManager.upsertSegment(makeConfiguredSegment("main", "aurora", "solid-red")));
     TEST_ASSERT_TRUE(PicoLED::RenderPipelineTestAccess::adoptOutputsBuildResult(pipeline, std::move(buildResult)));
     TEST_ASSERT_TRUE(pipeline.loop(0));
@@ -506,7 +521,7 @@ void test_render_pipeline_recreates_default_effect_when_segment_effect_is_reset(
     TEST_ASSERT_TRUE(pipeline.loop(10));
 
     std::vector<PicoLED::Color> expected(3);
-    PicoLED::RuntimePaletteHandle aurora = resolvePalette(paletteManager.palettes(), "aurora");
+    PicoLED::RuntimePaletteHandle aurora = buildResolvedPalette(paletteManager.palettes(), "aurora");
     TEST_ASSERT_TRUE(static_cast<bool>(aurora));
     aurora->update(1);
     TEST_ASSERT_EQUAL_UINT32(3, lw::colors::palettes::samplePalette(*aurora, 0, expected));
@@ -530,7 +545,7 @@ void test_base_effect_keeps_timing_separate_from_runtime_state()
     std::array<lw::PixelView<PicoLED::Color>::ChunkType, 1> firstChunks{{{firstPixels.data(), firstPixels.size()}}};
     lw::PixelView<PicoLED::Color> firstView(
         std::span<lw::PixelView<PicoLED::Color>::ChunkType>(firstChunks.data(), firstChunks.size()));
-    PicoLED::RuntimePaletteHandle palette = resolvePalette(paletteManager.palettes(), "aurora");
+    PicoLED::RuntimePaletteHandle palette = buildResolvedPalette(paletteManager.palettes(), "aurora");
     TEST_ASSERT_TRUE(static_cast<bool>(palette));
 
     LifecycleTrackingEffect effect(10);

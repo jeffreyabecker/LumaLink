@@ -57,7 +57,7 @@ The reconciliation work should converge on a substantially smaller and cleaner r
 - `OutputManager` should be renamed to `RenderingManager`.
 - `RenderingManager` should move under the kernel-owned runtime surface rather than remaining a separate `output/` domain root.
 - `OutputFactory` should move into the rendering domain.
-- `PaletteManager::resolvePalette()` and the runtime builder behind it should move out of `PaletteManager` and into a rendering-owned `PaletteFactory`.
+- `PaletteManager::resolvePalette()` should stay gone; render-owned code should select a committed palette definition locally and then call `buildRuntimePaletteFromDefinition(...)`.
 - `EffectManager::createEffect()` should stop being the instance-construction seam; effect creation should move to a rendering-owned `EffectFactory`.
 - The standalone `src/output/` domain should disappear once its responsibilities are absorbed into the rendering runtime surface.
 - The public `RenderPipeline` surface should collapse to essentially one runtime entrypoint: `loop()`.
@@ -79,11 +79,12 @@ Configured render state should ultimately include at least:
 
 - global render configuration metadata/version
 - per-segment identity and enabled flag
-- segment-to-output binding identity
 - selected palette id
 - selected effect id
 - effect parameter values/configuration payload
 - per-segment change metadata sufficient to classify pending apply work
+
+Segment topology and output-run mapping should live in descriptor configuration (`segments`) rather than be duplicated in configured render state.
 
 Applied render state should ultimately include at least:
 
@@ -126,7 +127,7 @@ Phase A landed notes:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| RS-09A | done | Introduce rendering-owned `PaletteFactory` and move runtime palette construction out of `PaletteManager` | RS-01 | `buildRuntimePaletteFromDefinition(...)` and `PaletteManager::resolvePalette()` behavior are replaced by a rendering-side factory that materializes live palettes from committed palette definitions |
+| RS-09A | done | Introduce rendering-owned palette runtime helpers and move runtime palette construction out of `PaletteManager` | RS-01 | `buildRuntimePaletteFromDefinition(...)` owns live palette materialization, while render-owned code now keeps palette-id selection local instead of exposing a public resolve helper |
 | RS-09B | done | Introduce rendering-owned `EffectFactory` and move live effect creation out of `EffectManager::createEffect()` | RS-01, RS-02 | Rendering code constructs live effects through `EffectFactory` while `EffectManager` is reduced to registration/catalog responsibilities |
 | RS-09C | done | Rename `OutputManager` to `RenderingManager` and move it into the kernel-owned rendering runtime surface | RS-05, RS-08 | Runtime output ownership is exposed as `RenderingManager`, wired as a kernel-owned render service rather than a separate `output` domain root |
 | RS-09D | done | Move `OutputFactory` into the rendering domain and align build/adoption seams with `RenderingManager` | RS-09C | Output build logic lives under rendering ownership and no longer presents as a separate top-level `output` subsystem |

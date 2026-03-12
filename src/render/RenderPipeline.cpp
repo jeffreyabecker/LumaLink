@@ -14,11 +14,13 @@ namespace PicoLED
 namespace
 {
 
+static constexpr std::string_view FallbackPaletteId = "fallback";
+
 } // namespace
 
 RenderPipeline::RenderPipeline(RenderingManager& renderingManager, PaletteManager& paletteManager,
-                               const IRenderEffectResolver* effectResolver)
-    : renderingManager_(renderingManager), paletteManager_(paletteManager), effectResolver_(effectResolver)
+                               const EffectManager* effectManager)
+    : renderingManager_(renderingManager), paletteManager_(paletteManager), effectManager_(effectManager)
 {
 }
 
@@ -81,6 +83,12 @@ const AppliedRenderStateSnapshot& RenderPipeline::appliedState() const
 RenderStateChange RenderPipeline::determineAppliedChangeMask(const ConfiguredRenderSegmentState& configuredSegment,
                                                              const AppliedRenderSegmentState& appliedSegment) const
 {
+    const uint64_t configuredFingerprint = fingerprintConfiguredRenderSegment(configuredSegment);
+    if (configuredFingerprint == appliedSegment.appliedConfigFingerprint)
+    {
+        return RenderStateChange::None;
+    }
+
     RenderStateChange changeMask = RenderStateChange::None;
 
     if (configuredSegment.enabled != appliedSegment.enabled)
@@ -88,22 +96,19 @@ RenderStateChange RenderPipeline::determineAppliedChangeMask(const ConfiguredRen
         changeMask |= RenderStateChange::Enabled;
     }
 
-    if (configuredSegment.outputBindingKey != appliedSegment.outputBindingKey)
-    {
-        changeMask |= RenderStateChange::OutputBinding;
-    }
-
-    if (configuredSegment.paletteId != appliedSegment.paletteId)
+    if (configuredSegment.paletteId != appliedSegment.selectedPaletteId)
     {
         changeMask |= RenderStateChange::PaletteSelection;
     }
 
-    if (configuredSegment.effectId != appliedSegment.effectId)
+    if (fingerprintRenderEffectSelection(configuredSegment.effectId) !=
+        appliedSegment.appliedEffectSelectionFingerprint)
     {
         changeMask |= RenderStateChange::EffectSelection;
     }
 
-    if (configuredSegment.effectParameters != appliedSegment.effectParameters)
+    if (fingerprintRenderEffectParameters(configuredSegment.effectParameters) !=
+        appliedSegment.appliedEffectParametersFingerprint)
     {
         changeMask |= RenderStateChange::EffectParameters;
     }
@@ -113,16 +118,47 @@ RenderStateChange RenderPipeline::determineAppliedChangeMask(const ConfiguredRen
 
 Render::BaseEffectPtr RenderPipeline::createEffect(std::string_view effectId) const
 {
-    if (effectResolver_ != nullptr && !effectId.empty())
+    if (effectManager_ != nullptr && !effectId.empty())
     {
-        Render::BaseEffectPtr effect = effectResolver_->createEffect(effectId);
-        if (effect != nullptr)
+        const Render::EffectRegistration* registration = effectManager_->find(effectId);
+        if (registration != nullptr)
         {
-            return effect;
+            Render::BaseEffectPtr effect = registration->createInstance();
+            if (effect != nullptr)
+            {
+                return effect;
+            }
         }
     }
 
     return std::make_unique<Render::DefaultEffect>();
+}
+
+RuntimePaletteHandle RenderPipeline::resolvePalette(std::string_view paletteId) const
+{
+    const std::span<const PaletteDefinitionConfig> palettes = paletteManager_.palettes();
+    if (palettes.empty())
+    {
+        return nullptr;
+    }
+
+    const PaletteDefinitionConfig* fallback = &palettes.front();
+    const PaletteDefinitionConfig* selected = nullptr;
+
+    for (const PaletteDefinitionConfig& palette : palettes)
+    {
+        if (palette.id == FallbackPaletteId)
+        {
+            fallback = &palette;
+        }
+
+        if (palette.id == paletteId)
+        {
+            selected = &palette;
+        }
+    }
+
+    return buildRuntimePaletteFromDefinition(selected == nullptr ? *fallback : *selected);
 }
 
 void RenderPipeline::ensureEffect(AppliedRenderSegmentState& renderer, std::string_view effectId)
@@ -138,12 +174,13 @@ void RenderPipeline::refreshPalette(AppliedRenderSegmentState& renderer)
     const uint64_t paletteCatalogVersion = paletteManager_.catalogVersion();
     if (!renderer.palette || renderer.paletteVersion != paletteCatalogVersion)
     {
-        renderer.palette = resolvePalette(paletteManager_.palettes(), renderer.paletteId);
+        renderer.palette = resolvePalette(renderer.selectedPaletteId);
         renderer.paletteVersion = paletteCatalogVersion;
     }
 }
 
-void RenderPipeline::applyEffectParameters(AppliedRenderSegmentState& renderer)
+void RenderPipeline::applyEffectParameters(AppliedRenderSegmentState& renderer,
+                                           const std::span<const RenderEffectParameterDto> effectParameters)
 {
     if (renderer.effect == nullptr)
     {
@@ -151,8 +188,8 @@ void RenderPipeline::applyEffectParameters(AppliedRenderSegmentState& renderer)
     }
 
     std::vector<std::pair<std::string_view, Render::EffectParameterValue>> parameters;
-    parameters.reserve(renderer.effectParameters.size());
-    for (const RenderEffectParameterDto& parameter : renderer.effectParameters)
+    parameters.reserve(effectParameters.size());
+    for (const RenderEffectParameterDto& parameter : effectParameters)
     {
         parameters.emplace_back(parameter.id, parameter.value);
     }
@@ -160,15 +197,15 @@ void RenderPipeline::applyEffectParameters(AppliedRenderSegmentState& renderer)
     renderer.effect->setParameters(parameters);
 }
 
-void RenderPipeline::populateConfiguredFields(AppliedRenderSegmentState& renderer,
-                                              const ConfiguredRenderSegmentState& configuredSegment) const
+void RenderPipeline::updateAppliedConfigSummary(AppliedRenderSegmentState& renderer,
+                                                const ConfiguredRenderSegmentState& configuredSegment) const
 {
     renderer.segmentKey = configuredSegment.segmentKey;
     renderer.enabled = configuredSegment.enabled;
-    renderer.outputBindingKey = configuredSegment.outputBindingKey;
-    renderer.paletteId = configuredSegment.paletteId;
-    renderer.effectId = configuredSegment.effectId;
-    renderer.effectParameters = configuredSegment.effectParameters;
+    renderer.selectedPaletteId = configuredSegment.paletteId;
+    renderer.appliedConfigFingerprint = fingerprintConfiguredRenderSegment(configuredSegment);
+    renderer.appliedEffectSelectionFingerprint = fingerprintRenderEffectSelection(configuredSegment.effectId);
+    renderer.appliedEffectParametersFingerprint = fingerprintRenderEffectParameters(configuredSegment.effectParameters);
 }
 
 bool RenderPipeline::reconcileConfiguredState()
@@ -202,21 +239,21 @@ bool RenderPipeline::reconcileConfiguredState()
             changeMask = determineAppliedChangeMask(configuredSegment, nextSegment);
         }
 
-        populateConfiguredFields(nextSegment, configuredSegment);
+        updateAppliedConfigSummary(nextSegment, configuredSegment);
 
         if (changeMask == RenderStateChange::SegmentAdded ||
             hasAnyRenderStateChange(changeMask, RenderStateChange::EffectSelection))
         {
-            nextSegment.effect = createEffect(nextSegment.effectId);
-            ensureEffect(nextSegment, nextSegment.effectId);
-            applyEffectParameters(nextSegment);
+            nextSegment.effect = createEffect(configuredSegment.effectId);
+            ensureEffect(nextSegment, configuredSegment.effectId);
+            applyEffectParameters(nextSegment, configuredSegment.effectParameters);
             nextSegment.effect->resetRuntimeState();
             nextSegment.renderedFrames = 0;
             nextSegment.nextFrameDueAtMs = 0;
         }
         else if (hasAnyRenderStateChange(changeMask, RenderStateChange::EffectParameters))
         {
-            applyEffectParameters(nextSegment);
+            applyEffectParameters(nextSegment, configuredSegment.effectParameters);
         }
 
         if (changeMask == RenderStateChange::SegmentAdded ||
@@ -227,8 +264,7 @@ bool RenderPipeline::reconcileConfiguredState()
         }
 
         if (changeMask == RenderStateChange::SegmentAdded ||
-            hasAnyRenderStateChange(changeMask, RenderStateChange::OutputBinding | RenderStateChange::OutputTopology |
-                                                    RenderStateChange::SegmentTopology))
+            hasAnyRenderStateChange(changeMask, RenderStateChange::OutputTopology | RenderStateChange::SegmentTopology))
         {
             nextSegment.renderedFrames = 0;
             nextSegment.nextFrameDueAtMs = 0;
@@ -239,7 +275,7 @@ bool RenderPipeline::reconcileConfiguredState()
             }
         }
 
-        ensureEffect(nextSegment, nextSegment.effectId);
+        ensureEffect(nextSegment, configuredSegment.effectId);
         refreshPalette(nextSegment);
 
         nextSegment.lastAppliedChangeMask = changeMask;
@@ -405,7 +441,7 @@ bool RenderPipeline::renderDueFrame(uint32_t nowMs)
 
         refreshPalette(renderer);
 
-        auto pixels = pixelsForSegment(renderer.outputBindingKey);
+        auto pixels = pixelsForSegment(renderer.segmentKey);
         if (!pixels.has_value() || !renderer.palette)
         {
             scheduleNextFrame(renderer, nowMs, ResourceRetryDelayMs);

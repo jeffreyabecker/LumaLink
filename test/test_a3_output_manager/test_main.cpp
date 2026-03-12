@@ -90,7 +90,7 @@ void test_rendering_manager_requires_configuration_manager_ready_before_begin()
     TEST_ASSERT_FALSE(renderingManager.upsertSegment(makeSegment("main", "aurora")));
 }
 
-void test_rendering_manager_upsert_segment_defaults_output_binding_and_versions_state()
+void test_rendering_manager_upsert_segment_versions_state()
 {
     HostFsFixture fixture;
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
@@ -109,7 +109,6 @@ void test_rendering_manager_upsert_segment_defaults_output_binding_and_versions_
     TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(RenderChangeClass::Intrusive),
                             static_cast<uint8_t>(snapshot.lastCommittedChangeClass));
     TEST_ASSERT_EQUAL_STRING("main", snapshot.segments[0].segmentKey.c_str());
-    TEST_ASSERT_EQUAL_STRING("main", snapshot.segments[0].outputBindingKey.c_str());
     TEST_ASSERT_EQUAL_STRING("aurora", snapshot.segments[0].paletteId.c_str());
 }
 
@@ -196,7 +195,7 @@ int main(int, char**)
 {
     UNITY_BEGIN();
     RUN_TEST(test_rendering_manager_requires_configuration_manager_ready_before_begin);
-    RUN_TEST(test_rendering_manager_upsert_segment_defaults_output_binding_and_versions_state);
+    RUN_TEST(test_rendering_manager_upsert_segment_versions_state);
     RUN_TEST(test_rendering_manager_updates_segment_properties_through_public_accessors);
     RUN_TEST(test_rendering_manager_tracks_topology_generations_and_segment_removal);
     RUN_TEST(test_rendering_manager_owns_and_persists_descriptor_configurations);
