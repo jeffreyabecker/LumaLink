@@ -157,7 +157,7 @@ These are good candidates for a PicoLED preset/overlay model rather than direct 
 The WLED catalog is broader than the number of distinct rendering engines it actually contains. PicoLED should therefore favor this decomposition:
 
 1. **Core algorithms**: a small number of real effect engines
-2. **Registrations**: human-facing entries with ids, labels, typed params, and palette interaction metadata
+2. **Registrations**: human-facing entries with ids, labels, typed params, and clear palette participation semantics
 3. **Presets**: named combinations of effect id, parameter defaults, and recommended palette
 4. **Overlays**: additive sparkle/glitter-style layers that can sit on top of a base effect
 
@@ -169,11 +169,11 @@ Fill-family implication:
 - WLED `Palette` is the same fill family with user-visible offset motion; zero offset motion collapses back to the `DefaultEffect` semantics.
 - WLED `Gradient` should also collapse into that same fill family as a parameterized moving transition mode rather than remain a separate top-level effect identity.
 
-Palette-selection review implication:
+Palette-participation review implication:
 
-- PicoLED should keep palette metadata on every registration, but effects whose visible output does not materially change with palette choice should be reviewed explicitly instead of silently inheriting `allowsPaletteSelection=true`.
-- The clearest early candidates are `Colorloop`, `Rainbow`, `Random Colors`, `Dynamic`, `Traffic Light`, warm-locked flicker presets such as `Candle` and `Fire Flicker`, `Sunrise`, and `TV Simulator`.
-- For those candidates, either document the intentional palette influence or disable palette picking in the UI while still carrying palette metadata for contract consistency.
+- PicoLED should keep palette selection globally available rather than carrying a per-registration palette-selection flag.
+- The clearest early candidates for better palette participation are `Colorloop`, `Rainbow`, `Random Colors`, `Dynamic`, warm-locked flicker presets such as `Candle` and `Fire Flicker`, `Sunrise`, and `TV Simulator`.
+- For those candidates, prefer palette remappers, palette generators, or clearer palette-role sampling rather than disabling palette interaction or internalizing all color logic inside the effect.
 
 This is a better fit for PicoLED than cloning WLED's flat list mechanically, and it aligns with the project goal of replacing WLED's fixed metadata-string model with richer typed effect descriptors.
 

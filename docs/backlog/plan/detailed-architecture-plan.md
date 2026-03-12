@@ -389,7 +389,7 @@ export function applyMutationEvent(store, evt) {
 ### Integration Points
 
 - A6→A5: REST routes and optional event stream.
-- A6→A4: Effect/palette metadata and parameter descriptors.
+- A6→A4: effect registrations, palette participation semantics, and parameter descriptors.
 - A6→A8: Client-visible diagnostics for conflicts/overrides.
 
 ### Backlog Slices
@@ -542,9 +542,9 @@ public:
 
 ### Epic E3 — Rendering and Palette Contract Completion
 
-- E3-S1: Add palette interaction metadata to effect descriptors.
+- E3-S1: Add clear palette participation semantics to effect descriptors.
 - E3-S2: Implement palette/effect conformance tests.
-- E3-S3: Expose palette blend policy in effect metadata API.
+- E3-S3: Expose palette participation and blend behavior through the effect contract API.
 
 ### Epic E4 — Mobile-First UX Reliability
 

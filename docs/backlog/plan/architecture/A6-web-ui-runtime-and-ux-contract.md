@@ -130,7 +130,7 @@ Custom extension visibility rules:
 ## Integration Contracts
 
 - A6→A5: consumes REST adapter and optional mutation stream endpoint.
-- A6→A4: renders effect and palette metadata (`blendPolicy`, sampling notes, parameter descriptors).
+- A6→A4: renders effect registration data plus palette participation guidance such as sampling notes and parameter descriptors.
 - A6→A8: surfaces conflict and diagnostic information in user-readable form.
 - A6→A7: module lifecycle and capability metadata drive extension availability.
 - A6→A2: uses command/query schemas as the source of truth for both default and custom UI payloads.
