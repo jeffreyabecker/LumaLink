@@ -37,8 +37,6 @@ class OutputManager
 
     bool begin();
     [[nodiscard]] bool ready() const;
-    bool reconfigureFromOutputsConfig();
-    bool adoptOutputsBuildResult(OutputBuildResult buildResult);
     bool show();
 
     [[nodiscard]] bool isAnyOutputBusy() const;
@@ -46,9 +44,12 @@ class OutputManager
     [[nodiscard]] std::optional<lw::PixelView<Color>> pixelsForSegment(std::string_view key);
     [[nodiscard]] const OutputBuildResult& outputs() const;
     [[nodiscard]] OutputTelemetrySnapshot telemetry() const;
-    [[nodiscard]] uint32_t renderAppliedStateVersion() const;
 
   private:
+    friend struct OutputManagerTestAccess;
+
+    bool reconfigureFromOutputsConfig();
+    bool adoptOutputsBuildResult(OutputBuildResult buildResult);
     void rebuildResolver();
     void refreshTotals();
 
@@ -57,7 +58,6 @@ class OutputManager
     std::unique_ptr<OutputRangeResolver> resolver_{};
     std::vector<uint32_t> consecutiveBusySkips_{};
     OutputTelemetrySnapshot telemetry_{};
-    uint32_t renderAppliedStateVersion_ = 0;
     bool initialized_ = false;
 };
 

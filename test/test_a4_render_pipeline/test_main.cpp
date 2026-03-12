@@ -13,6 +13,7 @@
 #include "render/BaseEffect.h"
 #include "render/DefaultEffect.h"
 #include "render/RenderPipeline.h"
+#include "OutputManagerTestAccess.h"
 
 using PicoLED::BuiltOutput;
 using PicoLED::ConfigurationManager;
@@ -238,7 +239,7 @@ void test_render_pipeline_renders_on_fixed_frame_cadence()
     FakePixelBus* busPtr = bus.get();
     OutputBuildResult buildResult;
     buildResult.outputs.push_back(BuiltOutput::fromBus(makeDescriptor("main", 3), std::move(bus)));
-    TEST_ASSERT_TRUE(outputManager.adoptOutputsBuildResult(std::move(buildResult)));
+    TEST_ASSERT_TRUE(PicoLED::OutputManagerTestAccess::adoptOutputsBuildResult(outputManager, std::move(buildResult)));
 
     RenderPipeline pipeline(outputManager, paletteManager);
     auto countingEffect = std::make_unique<CountingEffect>(10);
@@ -279,7 +280,7 @@ void test_render_pipeline_renders_multiple_registered_segments_in_parallel()
     OutputBuildResult buildResult;
     buildResult.outputs.push_back(BuiltOutput::fromBus(makeDescriptor("main", 2), std::move(mainBus)));
     buildResult.outputs.push_back(BuiltOutput::fromBus(makeDescriptor("accent", 2), std::move(accentBus)));
-    TEST_ASSERT_TRUE(outputManager.adoptOutputsBuildResult(std::move(buildResult)));
+    TEST_ASSERT_TRUE(PicoLED::OutputManagerTestAccess::adoptOutputsBuildResult(outputManager, std::move(buildResult)));
 
     RenderPipeline pipeline(outputManager, paletteManager);
     auto mainEffect = std::make_unique<SolidColorEffect>(PicoLED::Color{1000, 0, 0, 0, 0}, 10);
@@ -322,7 +323,7 @@ void test_render_pipeline_keeps_rendering_when_output_is_busy()
 
     OutputBuildResult buildResult;
     buildResult.outputs.push_back(BuiltOutput::fromBus(makeDescriptor("main", 2), std::move(bus)));
-    TEST_ASSERT_TRUE(outputManager.adoptOutputsBuildResult(std::move(buildResult)));
+    TEST_ASSERT_TRUE(PicoLED::OutputManagerTestAccess::adoptOutputsBuildResult(outputManager, std::move(buildResult)));
 
     RenderPipeline pipeline(outputManager, paletteManager);
     auto countingEffect = std::make_unique<CountingEffect>(10);
@@ -355,7 +356,7 @@ void test_render_pipeline_samples_selected_static_palette_through_default_effect
     FakePixelBus* busPtr = bus.get();
     OutputBuildResult buildResult;
     buildResult.outputs.push_back(BuiltOutput::fromBus(makeDescriptor("main", 3), std::move(bus)));
-    TEST_ASSERT_TRUE(outputManager.adoptOutputsBuildResult(std::move(buildResult)));
+    TEST_ASSERT_TRUE(PicoLED::OutputManagerTestAccess::adoptOutputsBuildResult(outputManager, std::move(buildResult)));
 
     RenderPipeline pipeline(outputManager, paletteManager);
     TEST_ASSERT_TRUE(pipeline.registerSegment("main", "aurora"));
@@ -390,7 +391,7 @@ void test_render_pipeline_refreshes_generator_backed_palette_between_frames()
     FakePixelBus* busPtr = bus.get();
     OutputBuildResult buildResult;
     buildResult.outputs.push_back(BuiltOutput::fromBus(makeDescriptor("main", 4), std::move(bus)));
-    TEST_ASSERT_TRUE(outputManager.adoptOutputsBuildResult(std::move(buildResult)));
+    TEST_ASSERT_TRUE(PicoLED::OutputManagerTestAccess::adoptOutputsBuildResult(outputManager, std::move(buildResult)));
 
     RenderPipeline pipeline(outputManager, paletteManager);
     TEST_ASSERT_TRUE(pipeline.registerSegment("main", "rainbow", std::make_unique<DefaultEffect>(10)));
@@ -425,7 +426,7 @@ void test_render_pipeline_recreates_default_effect_when_segment_effect_is_reset(
     FakePixelBus* busPtr = bus.get();
     OutputBuildResult buildResult;
     buildResult.outputs.push_back(BuiltOutput::fromBus(makeDescriptor("main", 3), std::move(bus)));
-    TEST_ASSERT_TRUE(outputManager.adoptOutputsBuildResult(std::move(buildResult)));
+    TEST_ASSERT_TRUE(PicoLED::OutputManagerTestAccess::adoptOutputsBuildResult(outputManager, std::move(buildResult)));
 
     RenderPipeline pipeline(outputManager, paletteManager);
     TEST_ASSERT_TRUE(pipeline.registerSegment(

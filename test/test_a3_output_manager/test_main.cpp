@@ -9,6 +9,7 @@
 #include "kernel/ConfigurationManager.h"
 #include "output/OutputFactory.h"
 #include "output/OutputManager.h"
+#include "OutputManagerTestAccess.h"
 
 using PicoLED::BuiltOutput;
 using PicoLED::ConfigurationManager;
@@ -97,7 +98,7 @@ void test_output_manager_show_skips_busy_outputs_without_blocking_ready_outputs(
     buildResult.outputs.push_back(BuiltOutput::fromBus(makeDescriptor("ready", 8), std::move(readyBus)));
     buildResult.outputs.push_back(BuiltOutput::fromBus(makeDescriptor("busy", 4), std::move(busyBus)));
 
-    TEST_ASSERT_TRUE(outputManager.adoptOutputsBuildResult(std::move(buildResult)));
+    TEST_ASSERT_TRUE(PicoLED::OutputManagerTestAccess::adoptOutputsBuildResult(outputManager, std::move(buildResult)));
     TEST_ASSERT_TRUE(outputManager.show());
     TEST_ASSERT_EQUAL_UINT32(1, readyBusPtr->showCount());
     TEST_ASSERT_EQUAL_UINT32(0, busyBusPtr->showCount());
@@ -125,7 +126,7 @@ void test_output_manager_emits_busy_warning_after_skip_budget_is_exceeded()
 
     OutputBuildResult buildResult;
     buildResult.outputs.push_back(BuiltOutput::fromBus(makeDescriptor("busy", 6), std::move(busyBus)));
-    TEST_ASSERT_TRUE(outputManager.adoptOutputsBuildResult(std::move(buildResult)));
+    TEST_ASSERT_TRUE(PicoLED::OutputManagerTestAccess::adoptOutputsBuildResult(outputManager, std::move(buildResult)));
 
     for (uint32_t index = 0; index <= PicoLED::OutputBusySkipBudget; ++index)
     {
@@ -150,7 +151,7 @@ void test_output_manager_counts_mapping_misses_for_missing_segments()
     auto bus = std::make_unique<FakePixelBus>(5);
     OutputBuildResult buildResult;
     buildResult.outputs.push_back(BuiltOutput::fromBus(makeDescriptor("main", 5), std::move(bus)));
-    TEST_ASSERT_TRUE(outputManager.adoptOutputsBuildResult(std::move(buildResult)));
+    TEST_ASSERT_TRUE(PicoLED::OutputManagerTestAccess::adoptOutputsBuildResult(outputManager, std::move(buildResult)));
 
     TEST_ASSERT_EQUAL_UINT32(1, outputManager.segmentKeys().size());
     TEST_ASSERT_EQUAL_STRING("main", std::string(outputManager.segmentKeys()[0]).c_str());
@@ -206,7 +207,7 @@ void test_output_manager_loads_segment_mapping_from_configuration()
     buildResult.outputs.push_back(BuiltOutput::fromBus(makeDescriptor("main", 5), std::move(mainBus)));
     buildResult.outputs.push_back(BuiltOutput::fromBus(makeDescriptor("aux", 3), std::move(auxBus)));
 
-    TEST_ASSERT_TRUE(outputManager.adoptOutputsBuildResult(std::move(buildResult)));
+    TEST_ASSERT_TRUE(PicoLED::OutputManagerTestAccess::adoptOutputsBuildResult(outputManager, std::move(buildResult)));
     TEST_ASSERT_EQUAL_UINT32(1, outputManager.segmentKeys().size());
     TEST_ASSERT_EQUAL_STRING("combo", std::string(outputManager.segmentKeys()[0]).c_str());
 

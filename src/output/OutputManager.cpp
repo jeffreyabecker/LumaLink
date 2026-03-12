@@ -62,7 +62,6 @@ bool OutputManager::adoptOutputsBuildResult(OutputBuildResult buildResult)
     consecutiveBusySkips_.assign(buildResult_.outputs.size(), 0U);
     rebuildResolver();
     refreshTotals();
-    ++renderAppliedStateVersion_;
     initialized_ = true;
     return true;
 }
@@ -150,11 +149,6 @@ const OutputBuildResult& OutputManager::outputs() const
 OutputTelemetrySnapshot OutputManager::telemetry() const
 {
     return telemetry_;
-}
-
-uint32_t OutputManager::renderAppliedStateVersion() const
-{
-    return renderAppliedStateVersion_;
 }
 
 void OutputManager::rebuildResolver()
