@@ -17,6 +17,7 @@ const demoCatalog = {
         {
           id: 'speed',
           displayName: 'Speed',
+          icon: 'gauge',
           valueType: 'integer',
           controlType: 'slider',
           initialValue: 64,
@@ -28,6 +29,7 @@ const demoCatalog = {
         {
           id: 'bias',
           displayName: 'Bias',
+          icon: 'blend',
           valueType: 'float',
           controlType: 'numeric',
           initialValue: 0.45,
@@ -39,6 +41,7 @@ const demoCatalog = {
         {
           id: 'accentColor',
           displayName: 'Accent Color',
+          icon: 'palette',
           valueType: 'color',
           controlType: 'color-picker',
           initialValue: '#ff7a00',
@@ -49,6 +52,7 @@ const demoCatalog = {
         {
           id: 'mode',
           displayName: 'Mode',
+          icon: 'switches',
           valueType: 'enum',
           controlType: 'radio',
           initialValue: 'steady',
@@ -77,6 +81,7 @@ const demoCatalog = {
         {
           id: 'hueStep',
           displayName: 'Hue Step',
+          icon: 'sun',
           valueType: 'integer',
           controlType: 'slider',
           initialValue: 12,
@@ -88,6 +93,7 @@ const demoCatalog = {
         {
           id: 'mirrorMode',
           displayName: 'Mirror Mode',
+          icon: 'flip-horizontal',
           valueType: 'enum',
           controlType: 'select',
           initialValue: 'none',
@@ -103,6 +109,7 @@ const demoCatalog = {
         {
           id: 'reverse',
           displayName: 'Reverse',
+          icon: 'arrow-left-right',
           valueType: 'boolean',
           controlType: 'auto',
           initialValue: false,
@@ -120,6 +127,7 @@ function normalizeParameter(parameter)
   return {
     id: parameter.id || '',
     displayName: parameter.displayName || parameter.id || 'Parameter',
+    icon: parameter.icon || '',
     valueType: parameter.valueType || 'integer',
     controlType: parameter.controlType || 'auto',
     initialValue: parameter.initialValue,

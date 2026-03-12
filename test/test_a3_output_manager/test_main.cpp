@@ -110,6 +110,7 @@ EffectRegistration makeRegisteredEffect()
     EffectParameterDescriptor speed;
     speed.id = "speed";
     speed.displayName = "Speed";
+    speed.icon = "gauge";
     speed.valueType = EffectParameterValueType::Integer;
     speed.initialValue = int32_t{4};
     speed.minValue = int32_t{1};
@@ -118,6 +119,7 @@ EffectRegistration makeRegisteredEffect()
     EffectParameterDescriptor mode;
     mode.id = "mode";
     mode.displayName = "Mode";
+    mode.icon = "switches";
     mode.valueType = EffectParameterValueType::Enum;
     mode.initialValue = std::string{"steady"};
     mode.options = {

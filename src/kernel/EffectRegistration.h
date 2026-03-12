@@ -53,6 +53,7 @@ struct EffectParameterDescriptor
 {
     std::string id{};
     std::string displayName{};
+    std::string icon{};
     EffectParameterValueType valueType = EffectParameterValueType::Integer;
     EffectParameterControlType controlType = EffectParameterControlType::Auto;
     EffectParameterValue initialValue = int32_t{0};

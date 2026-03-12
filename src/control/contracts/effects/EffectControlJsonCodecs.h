@@ -99,6 +99,7 @@ template <> struct JsonContractTraits<Render::EffectParameterDescriptor>
         Render::EffectParameterDescriptor descriptor;
         descriptor.id = json["id"] | "";
         descriptor.displayName = json["displayName"] | "";
+        descriptor.icon = json["icon"] | "";
         descriptor.valueType = EffectControl::effectParameterValueTypeFromString(json["valueType"] | "integer");
         descriptor.controlType = EffectControl::effectParameterControlTypeFromString(json["controlType"] | "auto");
         descriptor.initialValue =
@@ -126,6 +127,7 @@ template <> struct JsonContractTraits<Render::EffectParameterDescriptor>
         JsonObject json = document.to<JsonObject>();
         json["id"] = descriptor.id.c_str();
         json["displayName"] = descriptor.displayName.c_str();
+        json["icon"] = descriptor.icon.c_str();
         json["valueType"] = EffectControl::effectParameterValueTypeName(descriptor.valueType);
         json["controlType"] = EffectControl::effectParameterControlTypeName(descriptor.controlType);
         EffectControl::Detail::writeEffectParameterValue(json["initialValue"], descriptor.initialValue);

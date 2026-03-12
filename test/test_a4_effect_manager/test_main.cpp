@@ -51,6 +51,7 @@ EffectRegistration makeRegistration()
     EffectParameterDescriptor speed;
     speed.id = "speed";
     speed.displayName = "Speed";
+    speed.icon = "gauge";
     speed.valueType = EffectParameterValueType::Integer;
     speed.controlType = EffectParameterControlType::Slider;
     speed.initialValue = EffectParameterValue{int32_t{64}};
@@ -61,6 +62,7 @@ EffectRegistration makeRegistration()
     EffectParameterDescriptor blendAmount;
     blendAmount.id = "blendAmount";
     blendAmount.displayName = "Blend Amount";
+    blendAmount.icon = "blend";
     blendAmount.valueType = EffectParameterValueType::Float;
     blendAmount.controlType = EffectParameterControlType::Numeric;
     blendAmount.initialValue = EffectParameterValue{0.5F};
@@ -71,6 +73,7 @@ EffectRegistration makeRegistration()
     EffectParameterDescriptor mode;
     mode.id = "mode";
     mode.displayName = "Mode";
+    mode.icon = "switches";
     mode.valueType = EffectParameterValueType::Enum;
     mode.controlType = EffectParameterControlType::Select;
     mode.initialValue = EffectParameterValue{std::string{"steady"}};
@@ -82,6 +85,7 @@ EffectRegistration makeRegistration()
     EffectParameterDescriptor accentColor;
     accentColor.id = "accentColor";
     accentColor.displayName = "Accent Color";
+    accentColor.icon = "palette";
     accentColor.valueType = EffectParameterValueType::Color;
     accentColor.controlType = EffectParameterControlType::ColorPicker;
     accentColor.initialValue = EffectParameterValue{std::string{"#FF8800"}};
@@ -151,6 +155,7 @@ void test_effect_manager_registers_effects_and_exposes_factories()
     TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(EffectPaletteApplicationMode::BlendWithParameters),
                             static_cast<uint8_t>(stored->palette.applicationMode));
     TEST_ASSERT_EQUAL_UINT32(4, static_cast<uint32_t>(stored->parameters.size()));
+    TEST_ASSERT_EQUAL_STRING("gauge", stored->parameters[0].icon.c_str());
     TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(EffectParameterControlType::Slider),
                             static_cast<uint8_t>(stored->parameters[0].controlType));
     TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(EffectParameterValueType::Float),
@@ -169,6 +174,7 @@ void test_effect_manager_registers_effects_and_exposes_factories()
                             static_cast<uint8_t>(stored->parameters[3].valueType));
     TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(EffectParameterControlType::ColorPicker),
                             static_cast<uint8_t>(stored->parameters[3].controlType));
+    TEST_ASSERT_EQUAL_STRING("palette", stored->parameters[3].icon.c_str());
     TEST_ASSERT_TRUE(std::holds_alternative<std::string>(stored->parameters[3].initialValue));
     TEST_ASSERT_EQUAL_STRING("#FF8800", std::get<std::string>(stored->parameters[3].initialValue).c_str());
 

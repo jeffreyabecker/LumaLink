@@ -456,7 +456,7 @@ Design rule:
 The effect UI contract should be richer than WLED and support (at minimum):
 
 - Typed controls (`slider`, `toggle`, `select`, `color`, `range`, and effect-specific extensions).
-- Display metadata (label, description, units, precision, step, category/group).
+- Display metadata (label, description, icon, units, precision, step, category/group).
 - Conditional visibility/enabling (show/hide/disable based on other parameter values).
 - Validation metadata (min/max, enums, required/default, soft vs hard limits).
 - Layout hints (section/group ordering and compact/expanded presentation).

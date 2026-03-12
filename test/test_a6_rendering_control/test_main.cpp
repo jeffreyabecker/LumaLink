@@ -238,6 +238,7 @@ EffectRegistration makeValidatedEffectRegistration()
     EffectParameterDescriptor speed;
     speed.id = "speed";
     speed.displayName = "Speed";
+    speed.icon = "gauge";
     speed.valueType = EffectParameterValueType::Integer;
     speed.controlType = EffectParameterControlType::Slider;
     speed.initialValue = int32_t{5};
@@ -247,6 +248,7 @@ EffectRegistration makeValidatedEffectRegistration()
     EffectParameterDescriptor mode;
     mode.id = "mode";
     mode.displayName = "Mode";
+    mode.icon = "switches";
     mode.valueType = EffectParameterValueType::Enum;
     mode.controlType = EffectParameterControlType::Select;
     mode.initialValue = std::string{"steady"};
@@ -258,6 +260,7 @@ EffectRegistration makeValidatedEffectRegistration()
     EffectParameterDescriptor accentColor;
     accentColor.id = "accentColor";
     accentColor.displayName = "Accent Color";
+    accentColor.icon = "palette";
     accentColor.valueType = EffectParameterValueType::Color;
     accentColor.controlType = EffectParameterControlType::ColorPicker;
     accentColor.initialValue = std::string{"#3366FF"};
@@ -509,9 +512,11 @@ void test_rendering_control_validates_known_effect_assignments_through_command_p
     SetSegmentEffectCommand invalidColorCommand;
     invalidColorCommand.segmentKey = "front";
     invalidColorCommand.effectId = "effects.test.validated";
-    invalidColorCommand.effectParameters.push_back(RenderEffectParameterConfig{.id = "accentColor", .value = std::string{"blue"}});
+    invalidColorCommand.effectParameters.push_back(
+        RenderEffectParameterConfig{.id = "accentColor", .value = std::string{"blue"}});
 
-    const CommandResult invalidColorResult = fixture.kernel.commands().execute(invalidColorCommand, serialCommandContext(905));
+    const CommandResult invalidColorResult =
+        fixture.kernel.commands().execute(invalidColorCommand, serialCommandContext(905));
     TEST_ASSERT_FALSE(invalidColorResult.ok);
     TEST_ASSERT_EQUAL_STRING("SEGMENT_EFFECT_SET_FAILED", invalidColorResult.code.c_str());
 }

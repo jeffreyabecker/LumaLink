@@ -245,6 +245,7 @@ class EffectRegisteringModule : public EffectModule
         PicoLED::Render::EffectParameterDescriptor accentColor;
         accentColor.id = "accentColor";
         accentColor.displayName = "Accent Color";
+        accentColor.icon = "palette";
         accentColor.valueType = PicoLED::Render::EffectParameterValueType::Color;
         accentColor.controlType = PicoLED::Render::EffectParameterControlType::ColorPicker;
         accentColor.initialValue = std::string{"#3366FF"};
@@ -530,6 +531,7 @@ void test_kernel_registers_effect_catalog_query_and_flows_tags()
     TEST_ASSERT_EQUAL_STRING("effects.lifecycle.module", lifecycleIterator->sourceModule.c_str());
     TEST_ASSERT_EQUAL_STRING("test,lifecycle", lifecycleIterator->tags.c_str());
     TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(lifecycleIterator->parameters.size()));
+    TEST_ASSERT_EQUAL_STRING("palette", lifecycleIterator->parameters[0].icon.c_str());
     TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(EffectParameterValueType::Color),
                             static_cast<uint8_t>(lifecycleIterator->parameters[0].valueType));
     TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(EffectParameterControlType::ColorPicker),
@@ -562,6 +564,7 @@ void test_kernel_registers_effect_catalog_query_and_flows_tags()
     TEST_ASSERT_TRUE(dispatchedLifecycleIterator != dispatchedModel.effects.end());
     TEST_ASSERT_EQUAL_STRING("test,lifecycle", dispatchedLifecycleIterator->tags.c_str());
     TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(dispatchedLifecycleIterator->parameters.size()));
+    TEST_ASSERT_EQUAL_STRING("palette", dispatchedLifecycleIterator->parameters[0].icon.c_str());
     TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(EffectParameterValueType::Color),
                             static_cast<uint8_t>(dispatchedLifecycleIterator->parameters[0].valueType));
     TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(EffectParameterControlType::ColorPicker),

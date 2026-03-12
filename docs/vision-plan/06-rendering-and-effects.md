@@ -277,6 +277,7 @@ struct EffectParameterDescriptor
 {
     std::string_view name;          // Display name: "Wave Speed"
     std::string_view id;            // JSON key: "wave_speed"
+    std::string_view icon;          // Optional icon token: "gauge"
     ParameterType type;             // Slider, Toggle, Select, Color, etc.
     int32_t minValue = 0;
     int32_t maxValue = 255;
