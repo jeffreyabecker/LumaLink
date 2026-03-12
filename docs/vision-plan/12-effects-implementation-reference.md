@@ -215,6 +215,8 @@ These rules summarize how the WLED inventory should be translated into PicoLED e
 | `mirror_mode` | Mirror Mode | Enum describing single-ended, mirrored, dual-opposed, or bounce-reflected motion. |
 | `color_mode` | Color Mode | Enum describing how the active color is produced. |
 | `background_mode` | Background Mode | Enum describing how the background layer is filled. |
+| `wrap_mode` | Wrap Mode | Enum describing how palette-space sampling behaves when an effect samples beyond palette bounds. |
+| `blend_mode` | Blend Mode | Enum describing how palette stops are interpolated when an effect samples between them. |
 | `foreground_anchor` | Foreground Anchor | Palette-space anchor position for families that need one stable accent sample from the selected palette. |
 | `background_anchor` | Background Anchor | Palette-space anchor position for families that need a second stable palette-derived role distinct from the foreground. |
 
@@ -236,6 +238,31 @@ These option ids should be reused across effect registrations so the web UI and 
 | `off` | Off | No persistent background layer; inactive pixels are black. |
 | `palette_fill` | Palette Fill | Background samples the active palette across the segment using the family's normal palette-space mapping. |
 | `palette_accent` | Palette Accent | Background uses one anchored accent sample from the active palette rather than a full-segment palette field. |
+
+#### `wrap_mode`
+
+| Option id | Display name | Meaning |
+|---|---|---|
+| `clamp` | Clamp | Clamp palette-space sampling to the palette edges. |
+| `circular` | Circular | Wrap palette-space sampling around the palette continuously. |
+| `mirror` | Mirror | Reflect palette-space sampling back through the palette range. |
+| `hold_first` | Hold First | Hold the first palette sample outside the lower bound. |
+| `hold_last` | Hold Last | Hold the last palette sample outside the upper bound. |
+| `blackout` | Blackout | Return black when sampling outside the palette range. |
+
+#### `blend_mode`
+
+| Option id | Display name | Meaning |
+|---|---|---|
+| `linear` | Linear | Linearly interpolate between adjacent palette stops. |
+| `nearest` | Nearest | Use the nearest palette stop without interpolation. |
+| `step` | Step | Switch abruptly between palette stops at their boundaries. |
+| `hold_midpoint` | Hold Midpoint | Hold each stop until the midpoint before changing to the next. |
+| `smoothstep` | Smoothstep | Use a smoothstep easing curve between palette stops. |
+| `cubic` | Cubic | Use cubic interpolation between palette stops. |
+| `cosine` | Cosine | Use cosine easing between palette stops. |
+| `gamma_linear` | Gamma Linear | Blend in a gamma-aware linearized space. |
+| `dithered_linear` | Dithered Linear | Use linear blending with dithering behavior. |
 
 #### `color_mode`
 
@@ -304,7 +331,7 @@ First-wave guidance:
 
 | PicoLED core | Registrations to expose | Canonical parameters | Registration-level presets |
 |---|---|---|---|
-| `fill` | `fill` this is the default registration but the catalog needs an exposed selectable instance | `phase_rate`, `travel_rate`, `edge_softness`, `background_mode` when those behaviors are exposed | `DefaultEffect`  whould be renamed to `FillEffect` and updated with all the appropriate parameters; a solid look comes from choosing a solid palette; palette-scroll behavior is the same family with nonzero `phase_rate`; gradient behavior is the same family with travelling transition parameters; do not add separate `solid`, `palette`, or `gradient` registrations |
+| `fill` | `fill` this is the default registration but the catalog needs an exposed selectable instance | `phase_rate`, `travel_rate`, `edge_softness`, `background_mode`, `wrap_mode`, `blend_mode` when those behaviors are exposed | `DefaultEffect`  whould be renamed to `FillEffect` and updated with all the appropriate parameters; a solid look comes from choosing a solid palette; palette-scroll behavior is the same family with nonzero `phase_rate`; gradient behavior is the same family with travelling transition parameters; explicit wrap and blend controls should follow the runtime palette sampling contract; do not add separate `solid`, `palette`, or `gradient` registrations |
 | `blink_gate` | one parameterized `blink` registration | `cycle_rate`, `lit_fraction`, `color_mode`, `background_mode` | rainbow blink and strobe-like behavior should come from parameter choices or presets, not separate first-wave registrations |
 | `pulse_mix` | one parameterized `pulse` family, with optional curated `breathe` and `fade` presets if the catalog needs them | `cycle_rate`, `background_mode`, `blend_amount`, `waveform` | `breathe` and `fade` differ by waveform and floor behavior, not by a different engine |
 | `wipe_travel` | one parameterized `wipe` family | `travel_rate`, `edge_softness`, `background_mode`, `color_mode`, `mirror_mode` | sweep, refill, and random-per-pass variants should come from parameters or presets rather than separate ids |
@@ -344,8 +371,8 @@ The first `effects.core` wave should keep its parameter surface intentionally sm
 
 | Registration | Shared core | Planned parameters | Notes |
 |---|---|---|---|
-| `fill` | `fill` | `phase_rate`, `travel_rate`, `edge_softness`, `background_mode` as needed | One fill-style registration is enough if the catalog needs an explicit selectable entry at all. Zero motion is the default/fallback fill behavior; a solid look comes from palette choice; palette-scroll and gradient-like motion are parameterized forms of the same registration. |
-| `blink` | `blink_gate` | `cycle_rate`, `lit_fraction`, `color_mode`, `background_mode` | Foreground color and strobe-like behavior should come from parameters or presets, not duplicate ids. In PicoLED, those color choices must be palette-derived or procedural, not tied to global primary/secondary slots. |
+| `fill` | `fill` | `phase_rate`, `travel_rate`, `edge_softness`, `background_mode`, `wrap_mode`, `blend_mode` as needed | One fill-style registration is enough if the catalog needs an explicit selectable entry at all. Zero motion is the default/fallback fill behavior; a solid look comes from palette choice; palette-scroll and gradient-like motion are parameterized forms of the same registration, and palette sampling should use explicit wrap and blend policies rather than implicit defaults. |
+| `blink` | `blink_gate` | `cycle_rate`, `lit_fraction`, `color_mode`, `background_mode` | Foreground color and strobe-like behavior should come from parameters or presets, not duplicate ids. In PicoLED, those color choices must be palette-derived or procedural, not tied to global primary/secondary slots. `background_mode` should use the shared fill-style enum: `off`, `palette_fill`, or `palette_accent`. |
 | `breathe` | `pulse_mix` | `cycle_rate`, `blend_amount`, `background_mode` | Lock `waveform=eased_breathe`. |
 | `fade` | `pulse_mix` | `cycle_rate`, `blend_amount`, `background_mode` | Lock `waveform=triangle` or equivalent symmetric pulse. |
 | `wipe` | `wipe_travel` | `travel_rate`, `edge_softness`, `background_mode` | Lock `mirror_mode=one_way_reset`, `color_mode=palette`. |

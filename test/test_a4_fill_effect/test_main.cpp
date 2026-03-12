@@ -85,7 +85,7 @@ void test_fill_effect_phase_rate_scrolls_palette_sampling_over_time()
 {
     PicoLED::Render::FillEffect effect(16);
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::FillEffect::PhaseRateParameterId, makeIntValue(255)},
+        {PicoLED::Render::EffectParmeterHelper::PhaseRateParameterId, makeIntValue(255)},
     };
     effect.setParameters(parameters);
 
@@ -93,7 +93,7 @@ void test_fill_effect_phase_rate_scrolls_palette_sampling_over_time()
     PixelSurface surface(4);
 
     const uint32_t frameNumber = PicoLED::Render::FillEffect::AnimationTimeScaleMs;
-    effect.render(surface.view(), palette, frameNumber);
+    (void)effect.render(surface.view(), palette, frameNumber);
 
     std::vector<PicoLED::Color> expected(4);
     lw::colors::palettes::PaletteSampleOptions<PicoLED::Color> sampleOptions;
@@ -108,17 +108,17 @@ void test_fill_effect_travel_rate_can_wipe_into_black_background()
 {
     PicoLED::Render::FillEffect effect(16);
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::FillEffect::TravelRateParameterId, makeIntValue(255)},
-        {PicoLED::Render::FillEffect::EdgeSoftnessParameterId, makeFloatValue(0.0f)},
-        {PicoLED::Render::FillEffect::BackgroundModeParameterId,
-         makeEnumValue(PicoLED::Render::FillEffect::BackgroundModeOff.data())},
+        {PicoLED::Render::EffectParmeterHelper::TravelRateParameterId, makeIntValue(255)},
+        {PicoLED::Render::EffectParmeterHelper::EdgeSoftnessParameterId, makeFloatValue(0.0f)},
+        {PicoLED::Render::EffectParmeterHelper::BackgroundModeParameterId,
+         makeEnumValue(PicoLED::Render::EffectParmeterHelper::BackgroundModeOff.data())},
     };
     effect.setParameters(parameters);
 
     PicoLED::RuntimePalette palette = PicoLED::RuntimePalette::color1(PicoLED::Color{65535, 65535, 65535, 0, 0});
     PixelSurface surface(4);
 
-    effect.render(surface.view(), palette, PicoLED::Render::FillEffect::AnimationTimeScaleMs / 2);
+    (void)effect.render(surface.view(), palette, PicoLED::Render::FillEffect::AnimationTimeScaleMs / 2);
 
     const PicoLED::Color white{65535, 65535, 65535, 0, 0};
     const PicoLED::Color black{};
@@ -132,17 +132,17 @@ void test_fill_effect_edge_softness_blends_across_the_travel_seam()
 {
     PicoLED::Render::FillEffect effect(16);
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::FillEffect::TravelRateParameterId, makeIntValue(255)},
-        {PicoLED::Render::FillEffect::EdgeSoftnessParameterId, makeFloatValue(0.5f)},
-        {PicoLED::Render::FillEffect::BackgroundModeParameterId,
-         makeEnumValue(PicoLED::Render::FillEffect::BackgroundModeOff.data())},
+        {PicoLED::Render::EffectParmeterHelper::TravelRateParameterId, makeIntValue(255)},
+        {PicoLED::Render::EffectParmeterHelper::EdgeSoftnessParameterId, makeFloatValue(0.5f)},
+        {PicoLED::Render::EffectParmeterHelper::BackgroundModeParameterId,
+         makeEnumValue(PicoLED::Render::EffectParmeterHelper::BackgroundModeOff.data())},
     };
     effect.setParameters(parameters);
 
     PicoLED::RuntimePalette palette = PicoLED::RuntimePalette::color1(PicoLED::Color{65535, 65535, 65535, 0, 0});
     PixelSurface surface(5);
 
-    effect.render(surface.view(), palette, PicoLED::Render::FillEffect::AnimationTimeScaleMs / 2);
+    (void)effect.render(surface.view(), palette, PicoLED::Render::FillEffect::AnimationTimeScaleMs / 2);
 
     const PicoLED::Color white{65535, 65535, 65535, 0, 0};
     const PicoLED::Color black{};
@@ -152,6 +152,36 @@ void test_fill_effect_edge_softness_blends_across_the_travel_seam()
     TEST_ASSERT_FALSE(surface.pixels()[2] == black);
 }
 
+void test_fill_effect_parameter_updates_preserve_existing_sampling_settings()
+{
+    PicoLED::Render::FillEffect effect(16);
+    std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
+        {PicoLED::Render::EffectParmeterHelper::PhaseRateParameterId, makeIntValue(255)},
+        {PicoLED::Render::EffectParmeterHelper::WrapModeParameterId,
+         makeEnumValue(PicoLED::Render::EffectParmeterHelper::WrapModeClamp.data())},
+    };
+    effect.setParameters(parameters);
+
+    parameters = {
+        {PicoLED::Render::EffectParmeterHelper::EdgeSoftnessParameterId, makeFloatValue(0.5f)},
+    };
+    effect.setParameters(parameters);
+
+    PicoLED::RuntimePalette palette = PicoLED::RuntimePalette::parse("0,000000|127,FF0000|255,FFFFFF");
+    PixelSurface surface(4);
+
+    const uint32_t frameNumber = PicoLED::Render::FillEffect::AnimationTimeScaleMs;
+    (void)effect.render(surface.view(), palette, frameNumber);
+
+    std::vector<PicoLED::Color> expected(4);
+    lw::colors::palettes::PaletteSampleOptions<PicoLED::Color> sampleOptions;
+    sampleOptions.wrapMode = lw::colors::palettes::WrapMode::Clamp;
+    const size_t written =
+        lw::colors::palettes::samplePalette(palette, static_cast<size_t>(255), expected, sampleOptions);
+    TEST_ASSERT_EQUAL_UINT32(4, static_cast<uint32_t>(written));
+    assertPixelsEqual(surface.pixels(), expected);
+}
+
 int main()
 {
     UNITY_BEGIN();
@@ -159,5 +189,6 @@ int main()
     RUN_TEST(test_fill_effect_phase_rate_scrolls_palette_sampling_over_time);
     RUN_TEST(test_fill_effect_travel_rate_can_wipe_into_black_background);
     RUN_TEST(test_fill_effect_edge_softness_blends_across_the_travel_seam);
+    RUN_TEST(test_fill_effect_parameter_updates_preserve_existing_sampling_settings);
     return UNITY_END();
 }

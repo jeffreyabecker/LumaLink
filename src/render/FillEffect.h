@@ -10,6 +10,7 @@
 #include "colors/ColorMath.h"
 #include "colors/palette/Sampling.h"
 #include "render/BaseEffect.h"
+#include "render/FillEffectParameters.h"
 
 namespace PicoLED::Render
 {
@@ -17,100 +18,13 @@ namespace PicoLED::Render
 class FillEffect : public BaseEffect
 {
   public:
-    static constexpr std::string_view PhaseRateParameterId = "phase_rate";
-    static constexpr std::string_view TravelRateParameterId = "travel_rate";
-    static constexpr std::string_view EdgeSoftnessParameterId = "edge_softness";
-    static constexpr std::string_view BackgroundModeParameterId = "background_mode";
-    static constexpr std::string_view WrapModeParameterId = "wrap_mode";
-    static constexpr std::string_view BlendModeParameterId = "blend_mode";
-
-    static constexpr std::string_view BackgroundModeOff = "off";
-    static constexpr std::string_view BackgroundModePaletteFill = "palette_fill";
-    static constexpr std::string_view BackgroundModePaletteAccent = "palette_accent";
-
-    static constexpr std::string_view WrapModeClamp = "clamp";
-    static constexpr std::string_view WrapModeCircular = "circular";
-    static constexpr std::string_view WrapModeMirror = "mirror";
-    static constexpr std::string_view WrapModeHoldFirst = "hold_first";
-    static constexpr std::string_view WrapModeHoldLast = "hold_last";
-    static constexpr std::string_view WrapModeBlackout = "blackout";
-
-    static constexpr std::string_view BlendModeLinear = "linear";
-    static constexpr std::string_view BlendModeNearest = "nearest";
-    static constexpr std::string_view BlendModeStep = "step";
-    static constexpr std::string_view BlendModeHoldMidpoint = "hold_midpoint";
-    static constexpr std::string_view BlendModeSmoothstep = "smoothstep";
-    static constexpr std::string_view BlendModeCubic = "cubic";
-    static constexpr std::string_view BlendModeCosine = "cosine";
-    static constexpr std::string_view BlendModeGammaLinear = "gamma_linear";
-    static constexpr std::string_view BlendModeDitheredLinear = "dithered_linear";
-
     static constexpr uint32_t AnimationTimeScaleMs = 64;
 
     explicit FillEffect(const uint32_t defaultFrameDelayMs = 16) : BaseEffect(defaultFrameDelayMs) {}
 
     void setParameters(const std::span<std::pair<std::string_view, EffectParameterValue>>& parameters) override
     {
-        for (const auto& [parameterId, value] : parameters)
-        {
-            if (parameterId == PhaseRateParameterId)
-            {
-                if (const int32_t* concreteValue = std::get_if<int32_t>(&value))
-                {
-                    phaseRate_ = sanitizeByte(*concreteValue);
-                }
-
-                continue;
-            }
-
-            if (parameterId == TravelRateParameterId)
-            {
-                if (const int32_t* concreteValue = std::get_if<int32_t>(&value))
-                {
-                    travelRate_ = sanitizeByte(*concreteValue);
-                }
-
-                continue;
-            }
-
-            if (parameterId == EdgeSoftnessParameterId)
-            {
-                if (const float* concreteValue = std::get_if<float>(&value))
-                {
-                    edgeSoftness_ = sanitizeUnitInterval(*concreteValue);
-                }
-
-                continue;
-            }
-
-            if (parameterId == BackgroundModeParameterId)
-            {
-                if (const std::string* concreteValue = std::get_if<std::string>(&value))
-                {
-                    backgroundMode_ = parseBackgroundMode(*concreteValue);
-                }
-
-                continue;
-            }
-
-            if (parameterId == WrapModeParameterId)
-            {
-                if (const std::string* concreteValue = std::get_if<std::string>(&value))
-                {
-                    wrapMode_ = parseWrapMode(*concreteValue);
-                }
-
-                continue;
-            }
-
-            if (parameterId == BlendModeParameterId)
-            {
-                if (const std::string* concreteValue = std::get_if<std::string>(&value))
-                {
-                    blendMode_ = parseBlendMode(*concreteValue);
-                }
-            }
-        }
+        settings_ = EffectParmeterHelper::fillSettingsFromParameters(parameters, settings_);
     }
 
   protected:
@@ -123,16 +37,15 @@ class FillEffect : public BaseEffect
             return defaultFrameDelayMs();
         }
 
-        const size_t phaseOffset = computeAnimatedPaletteIndex(frameNumber, phaseRate_);
+        const size_t phaseOffset = computeAnimatedPaletteIndex(frameNumber, settings_.phaseRate);
         const auto sampleOptions = makePaletteSampleOptions();
-        if (travelRate_ == 0)
+        if (settings_.travelRate == 0)
         {
             (void)lw::colors::palettes::samplePalette(palette, phaseOffset, pixels, sampleOptions);
             return defaultFrameDelayMs();
         }
 
-        auto sampler = FillEffectSampler(palette, pixels.size(), frameNumber, phaseRate_, travelRate_, edgeSoftness_,
-                                         backgroundMode_, sampleOptions);
+        auto sampler = FillEffectSampler(palette, pixels.size(), frameNumber, settings_, sampleOptions);
         auto sampleRange = lw::colors::palettes::PaletteSampleRangeT<Color, FillEffectSampler, lw::IndexRange>(
             sampler, lw::IndexRange::fromCount(pixels.size()));
 
@@ -142,12 +55,18 @@ class FillEffect : public BaseEffect
     }
 
   private:
-    enum class BackgroundMode : uint8_t
+    using BackgroundMode = EffectParmeterHelper::BackgroundMode;
+
+    struct ParameterSettings
     {
-        Off,
-        PaletteFill,
-        PaletteAccent,
+        uint8_t phaseRate = 0;
+        uint8_t travelRate = 0;
+        float edgeSoftness = 0.15f;
+        BackgroundMode backgroundMode = BackgroundMode::PaletteFill;
+        lw::colors::palettes::WrapMode wrapMode = lw::colors::palettes::WrapMode::Circular;
+        lw::colors::palettes::BlendMode blendMode = lw::colors::palettes::BlendMode::Linear;
     };
+
     class BackgroundColorSampler
     {
       public:
@@ -185,16 +104,16 @@ class FillEffect : public BaseEffect
     {
       public:
         FillEffectSampler(RuntimePaletteInterface& palette, const size_t pixelCount, const uint32_t frameNumber,
-                          const uint8_t phaseRate, const uint8_t travelRate, const float edgeSoftness,
-                          const BackgroundMode backgroundMode,
-                          lw::colors::palettes::PaletteSampleOptions<Color> options)
-            : _paletteFrom(palette, options, FillEffect::computeAnimatedPaletteIndex(frameNumber, phaseRate)),
-              _paletteTo(palette, FillEffect::computeAnimatedPaletteIndex(frameNumber, phaseRate),
-                         FillEffect::computeAnimatedPaletteIndex(frameNumber, travelRate), backgroundMode, options),
+                          const ParameterSettings& settings, lw::colors::palettes::PaletteSampleOptions<Color> options)
+            : _paletteFrom(palette, options, FillEffect::computeAnimatedPaletteIndex(frameNumber, settings.phaseRate)),
+              _paletteTo(palette, FillEffect::computeAnimatedPaletteIndex(frameNumber, settings.phaseRate),
+                         FillEffect::computeAnimatedPaletteIndex(frameNumber, settings.travelRate),
+                         settings.backgroundMode, options),
               _pixelCount(pixelCount),
-              _seamPosition(static_cast<float>(FillEffect::computeAnimatedPaletteIndex(frameNumber, travelRate)) /
-                            255.0f),
-              _halfSoftness(edgeSoftness * 0.5f)
+              _seamPosition(
+                  static_cast<float>(FillEffect::computeAnimatedPaletteIndex(frameNumber, settings.travelRate)) /
+                  255.0f),
+              _halfSoftness(settings.edgeSoftness * 0.5f)
         {
         }
 
@@ -256,106 +175,9 @@ class FillEffect : public BaseEffect
     [[nodiscard]] lw::colors::palettes::PaletteSampleOptions<Color> makePaletteSampleOptions() const
     {
         lw::colors::palettes::PaletteSampleOptions<Color> options = makeDefaultSampleOptions();
-        options.wrapMode = wrapMode_;
-        options.blendMode = blendMode_;
+        options.wrapMode = settings_.wrapMode;
+        options.blendMode = settings_.blendMode;
         return options;
-    }
-
-    [[nodiscard]] static uint8_t sanitizeByte(const int32_t value)
-    {
-        return static_cast<uint8_t>(std::clamp(value, int32_t{0}, int32_t{255}));
-    }
-
-    [[nodiscard]] static float sanitizeUnitInterval(const float value) { return std::clamp(value, 0.0f, 1.0f); }
-
-    [[nodiscard]] static BackgroundMode parseBackgroundMode(const std::string_view value)
-    {
-        if (value == BackgroundModeOff)
-        {
-            return BackgroundMode::Off;
-        }
-
-        if (value == BackgroundModePaletteAccent)
-        {
-            return BackgroundMode::PaletteAccent;
-        }
-
-        return BackgroundMode::PaletteFill;
-    }
-
-    [[nodiscard]] static lw::colors::palettes::WrapMode parseWrapMode(const std::string_view value)
-    {
-        if (value == WrapModeClamp)
-        {
-            return lw::colors::palettes::WrapMode::Clamp;
-        }
-
-        if (value == WrapModeMirror)
-        {
-            return lw::colors::palettes::WrapMode::Mirror;
-        }
-
-        if (value == WrapModeHoldFirst)
-        {
-            return lw::colors::palettes::WrapMode::HoldFirst;
-        }
-
-        if (value == WrapModeHoldLast)
-        {
-            return lw::colors::palettes::WrapMode::HoldLast;
-        }
-
-        if (value == WrapModeBlackout)
-        {
-            return lw::colors::palettes::WrapMode::Blackout;
-        }
-
-        return lw::colors::palettes::WrapMode::Circular;
-    }
-
-    [[nodiscard]] static lw::colors::palettes::BlendMode parseBlendMode(const std::string_view value)
-    {
-        if (value == BlendModeNearest)
-        {
-            return lw::colors::palettes::BlendMode::Nearest;
-        }
-
-        if (value == BlendModeStep)
-        {
-            return lw::colors::palettes::BlendMode::Step;
-        }
-
-        if (value == BlendModeHoldMidpoint)
-        {
-            return lw::colors::palettes::BlendMode::HoldMidpoint;
-        }
-
-        if (value == BlendModeSmoothstep)
-        {
-            return lw::colors::palettes::BlendMode::Smoothstep;
-        }
-
-        if (value == BlendModeCubic)
-        {
-            return lw::colors::palettes::BlendMode::Cubic;
-        }
-
-        if (value == BlendModeCosine)
-        {
-            return lw::colors::palettes::BlendMode::Cosine;
-        }
-
-        if (value == BlendModeGammaLinear)
-        {
-            return lw::colors::palettes::BlendMode::GammaLinear;
-        }
-
-        if (value == BlendModeDitheredLinear)
-        {
-            return lw::colors::palettes::BlendMode::DitheredLinear;
-        }
-
-        return lw::colors::palettes::BlendMode::Linear;
     }
 
     [[nodiscard]] static size_t computeAnimatedPaletteIndex(const uint32_t frameNumber, const uint8_t rate)
@@ -370,12 +192,7 @@ class FillEffect : public BaseEffect
         return static_cast<size_t>(scaled & 0xFFu);
     }
 
-    uint8_t phaseRate_ = 0;
-    uint8_t travelRate_ = 0;
-    float edgeSoftness_ = 0.15f;
-    BackgroundMode backgroundMode_ = BackgroundMode::PaletteFill;
-    lw::colors::palettes::WrapMode wrapMode_ = lw::colors::palettes::WrapMode::Circular;
-    lw::colors::palettes::BlendMode blendMode_ = lw::colors::palettes::BlendMode::Linear;
+    ParameterSettings settings_{};
 };
 
 } // namespace PicoLED::Render

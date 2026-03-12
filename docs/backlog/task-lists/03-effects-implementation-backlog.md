@@ -186,7 +186,7 @@ This section defines the intended PicoLED consolidation beyond the exact helper-
 
 | PicoLED core | Registrations to expose | Canonical parameters | Registration-level presets |
 |---|---|---|---|
-| `fill` | `fill` this is the default registration but the catalog needs an exposed selectable instance | `phase_rate`, `travel_rate`, `edge_softness`, `background_mode` when those behaviors are exposed | `DefaultEffect`  whould be renamed to `FillEffect` and updated with all the appropriate parameters; a solid look comes from choosing a solid palette; palette-scroll behavior is the same family with nonzero `phase_rate`; gradient behavior is the same family with travelling transition parameters; do not add separate `solid`, `palette`, or `gradient` registrations |
+| `fill` | `fill` this is the default registration but the catalog needs an exposed selectable instance | `phase_rate`, `travel_rate`, `edge_softness`, `background_mode`, `wrap_mode`, `blend_mode` when those behaviors are exposed | `DefaultEffect`  whould be renamed to `FillEffect` and updated with all the appropriate parameters; a solid look comes from choosing a solid palette; palette-scroll behavior is the same family with nonzero `phase_rate`; gradient behavior is the same family with travelling transition parameters; explicit wrap and blend controls should follow the runtime palette sampling contract; do not add separate `solid`, `palette`, or `gradient` registrations |
 | `blink_gate` | one parameterized `blink` registration | `cycle_rate`, `lit_fraction`, `color_mode`, `background_mode` | rainbow blink and strobe-like behavior should come from parameter choices or presets, not separate first-wave registrations |
 | `pulse_mix` | one parameterized `pulse` family, with optional curated `breathe` and `fade` presets if the catalog needs them | `cycle_rate`, `background_mode`, `blend_amount`, `waveform` | `breathe` and `fade` differ by waveform and floor behavior, not by a different engine |
 | `wipe_travel` | one parameterized `wipe` family | `travel_rate`, `edge_softness`, `background_mode`, `color_mode`, `mirror_mode` | sweep, refill, and random-per-pass variants should come from parameters or presets rather than separate ids |
@@ -280,7 +280,7 @@ Goal: land the smallest credible first-party effect module that proves the regis
 
 Target first-wave effects to clone from WLED:
 
-- `Fill` semantics via the existing fallback/default fill path, with solid-versus-gradient appearance determined by palette choice plus optional `phase_rate`, `travel_rate`, and `edge_softness`
+- `Fill` semantics via the existing fallback/default fill path, with solid-versus-gradient appearance determined by palette choice plus optional `phase_rate`, `travel_rate`, `edge_softness`, `background_mode`, `wrap_mode`, and `blend_mode`
 - `Blink`
 - `Breathe`
 - `Fade`
@@ -300,7 +300,9 @@ The first shipped `effects.core` registrations should use a small, stable descri
 | `phase_rate` | Phase Rate | integer | Controls palette-offset motion when the fill field scrolls without changing its overall composition model. |
 | `travel_rate` | Travel Rate | integer | Controls travelling transition or seam motion when the fill family is used in a gradient-like presentation. |
 | `edge_softness` | Edge Softness | float or integer percent | Controls whether the fill family presents a hard boundary or a soft blend region. |
-| `background_mode` | Background Mode | enum | Controls how the non-dominant portion of the fill is composed when the family is used as a travelling transition rather than a full-field sample. One fill registration backed by `DefaultEffect` semantics plus these optional controls is enough; a solid look should come from selecting a solid palette, not from adding separate `solid`, `palette`, or `gradient` ids. |
+| `background_mode` | Background Mode | enum | Controls how the non-dominant portion of the fill is composed when the family is used as a travelling transition rather than a full-field sample. Use the shared enum values `off` (black), `palette_fill` (sampled across the palette), and `palette_accent` (one anchored accent sample). One fill registration backed by `DefaultEffect` semantics plus these optional controls is enough; a solid look should come from selecting a solid palette, not from adding separate `solid`, `palette`, or `gradient` ids. |
+| `wrap_mode` | Wrap Mode | enum | Controls how palette-space sampling behaves when fill offsets move beyond palette bounds. Match the runtime sampling options rather than relying on implicit library defaults. |
+| `blend_mode` | Blend Mode | enum | Controls how adjacent palette stops are interpolated for fill sampling. Match the runtime sampling options exposed by the palette layer. |
 
 #### `blink`
 
@@ -311,7 +313,7 @@ Shared core: `blink_gate`
 | `cycle_rate` | Cycle Rate | integer | Controls how often the gate repeats. |
 | `lit_fraction` | Lit Fraction | float or integer percent | Controls how long the foreground stays active during each cycle. Lower values should cover strobe-like behavior without requiring a separate `strobe` registration. |
 | `color_mode` | Color Mode | enum | `palette`, `palette_accent`, or `rainbow_time`. Rainbow blink behavior should come from parameter choice or preset, not a separate `blink_rainbow` registration. |
-| `background_mode` | Background Mode | enum | Usually `off` or `palette_fill`. A two-tone look must come from palette-derived roles, not a separate secondary-color slot. |
+| `background_mode` | Background Mode | enum | Use the same shared enum as fill: `off` (black), `palette_fill` (sampled from the palette), or `palette_accent` (calculated from one anchored palette index). A two-tone look must come from palette-derived roles, not a separate secondary-color slot. |
 
 #### `breathe`, `fade`
 
@@ -383,6 +385,8 @@ Initial enum option sets for `effects.core`:
 | Parameter id | Control type | Options |
 |---|---|---|
 | `background_mode` | `radio` or `select` depending on subset size | `off` (`Off`), `palette_fill` (`Palette Fill`), `palette_accent` (`Palette Accent`) |
+| `wrap_mode` | `select` | `clamp` (`Clamp`), `circular` (`Circular`), `mirror` (`Mirror`), `hold_first` (`Hold First`), `hold_last` (`Hold Last`), `blackout` (`Blackout`) |
+| `blend_mode` | `select` | `linear` (`Linear`), `nearest` (`Nearest`), `step` (`Step`), `hold_midpoint` (`Hold Midpoint`), `smoothstep` (`Smoothstep`), `cubic` (`Cubic`), `cosine` (`Cosine`), `gamma_linear` (`Gamma Linear`), `dithered_linear` (`Dithered Linear`) |
 | `color_mode` | `radio` or `select` depending on subset size | `palette` (`Palette`), `palette_accent` (`Palette Accent`), `rainbow_time` (`Rainbow Over Time`), `rainbow_space` (`Rainbow Across Segment`), `random_per_pass` (`Random Per Pass`), `random_per_event` (`Random Per Event`), `warm_flicker` (`Warm Flicker`) |
 | `mirror_mode` | `radio` or `select` depending on subset size | `single` (`Single`), `dual_opposed` (`Dual Opposed`), `bounce_reflect` (`Bounce Reflect`), `one_way_reset` (`One-Way Reset`), `bounce_refill` (`Bounce Refill`) |
 | `waveform` | `radio` or `select` depending on subset size | `sine` (`Sine`), `triangle` (`Triangle`), `saw` (`Saw`), `pulse` (`Pulse`), `eased_breathe` (`Eased Breathe`) |
@@ -392,8 +396,8 @@ Concrete Phase D registration shapes for `effects.core`:
 
 | Registration id | Display name | Tags | Public parameter descriptors |
 |---|---|---|---|
-| `effects.core.default` | `Fill` | `core,default,fallback,fill,palette` | `phase_rate`: integer/slider, initial `0`, range `0..255`; `travel_rate`: integer/slider, initial `0`, range `0..255`; `edge_softness`: float/slider, initial `0.15`, range `0.0..1.0`; `background_mode`: enum/radio, initial `palette_fill`, options `off`, `palette_fill`, `palette_accent` |
-| `effects.core.blink` | `Blink` | `core,gate,blink,palette` | `cycle_rate`: integer/slider, initial `96`, range `0..255`; `lit_fraction`: float/slider, initial `0.50`, range `0.05..0.95`; `color_mode`: enum/radio, initial `palette`, options `palette`, `palette_accent`, `rainbow_time`; `background_mode`: enum/radio, initial `off`, options `off`, `palette_fill` |
+| `effects.core.default` | `Fill` | `core,default,fallback,fill,palette` | `phase_rate`: integer/slider, initial `0`, range `0..255`; `travel_rate`: integer/slider, initial `0`, range `0..255`; `edge_softness`: float/slider, initial `0.15`, range `0.0..1.0`; `background_mode`: enum/radio, initial `palette_fill`, options `off`, `palette_fill`, `palette_accent`; `wrap_mode`: enum/select, initial `circular`, options `clamp`, `circular`, `mirror`, `hold_first`, `hold_last`, `blackout`; `blend_mode`: enum/select, initial `linear`, options `linear`, `nearest`, `step`, `hold_midpoint`, `smoothstep`, `cubic`, `cosine`, `gamma_linear`, `dithered_linear` |
+| `effects.core.blink` | `Blink` | `core,gate,blink,palette` | `cycle_rate`: integer/slider, initial `96`, range `0..255`; `lit_fraction`: float/slider, initial `0.50`, range `0.05..0.95`; `color_mode`: enum/radio, initial `palette`, options `palette`, `palette_accent`, `rainbow_time`; `background_mode`: enum/radio, initial `off`, options `off`, `palette_fill`, `palette_accent` |
 | `effects.core.breathe` | `Breathe` | `core,pulse,breathe,palette` | Fixed preset: `waveform=eased_breathe`; `cycle_rate`: integer/slider, initial `72`, range `0..255`; `blend_amount`: float/slider, initial `1.0`, range `0.0..1.0`; `background_mode`: enum/radio, initial `palette_fill`, options `off`, `palette_fill` |
 | `effects.core.fade` | `Fade` | `core,pulse,fade,palette` | Fixed preset: `waveform=sine`; `cycle_rate`: integer/slider, initial `96`, range `0..255`; `blend_amount`: float/slider, initial `1.0`, range `0.0..1.0`; `background_mode`: enum/radio, initial `palette_fill`, options `off`, `palette_fill` |
 | `effects.core.wipe` | `Wipe` | `core,motion,transition,wipe,palette` | Fixed preset: `mirror_mode=one_way_reset`; `travel_rate`: integer/slider, initial `96`, range `0..255`; `edge_softness`: float/slider, initial `0.0`, range `0.0..1.0`; `color_mode`: enum/radio, initial `palette`, options `palette`, `random_per_pass`; `background_mode`: enum/radio, initial `off`, options `off`, `palette_fill` |

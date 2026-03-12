@@ -1,0 +1,241 @@
+#pragma once
+
+#include <algorithm>
+#include <cstdint>
+#include <span>
+#include <string_view>
+#include <utility>
+
+#include "colors/palette/Sampling.h"
+#include "render/BaseEffect.h"
+
+namespace PicoLED::Render::EffectParmeterHelper
+{
+
+inline constexpr std::string_view PhaseRateParameterId = "phase_rate";
+inline constexpr std::string_view TravelRateParameterId = "travel_rate";
+inline constexpr std::string_view EdgeSoftnessParameterId = "edge_softness";
+inline constexpr std::string_view BackgroundModeParameterId = "background_mode";
+inline constexpr std::string_view WrapModeParameterId = "wrap_mode";
+inline constexpr std::string_view BlendModeParameterId = "blend_mode";
+
+inline constexpr std::string_view BackgroundModeOff = "off";
+inline constexpr std::string_view BackgroundModePaletteFill = "palette_fill";
+inline constexpr std::string_view BackgroundModePaletteAccent = "palette_accent";
+
+inline constexpr std::string_view WrapModeClamp = "clamp";
+inline constexpr std::string_view WrapModeCircular = "circular";
+inline constexpr std::string_view WrapModeMirror = "mirror";
+inline constexpr std::string_view WrapModeHoldFirst = "hold_first";
+inline constexpr std::string_view WrapModeHoldLast = "hold_last";
+inline constexpr std::string_view WrapModeBlackout = "blackout";
+
+inline constexpr std::string_view BlendModeLinear = "linear";
+inline constexpr std::string_view BlendModeNearest = "nearest";
+inline constexpr std::string_view BlendModeStep = "step";
+inline constexpr std::string_view BlendModeHoldMidpoint = "hold_midpoint";
+inline constexpr std::string_view BlendModeSmoothstep = "smoothstep";
+inline constexpr std::string_view BlendModeCubic = "cubic";
+inline constexpr std::string_view BlendModeCosine = "cosine";
+inline constexpr std::string_view BlendModeGammaLinear = "gamma_linear";
+inline constexpr std::string_view BlendModeDitheredLinear = "dithered_linear";
+
+enum class BackgroundMode : uint8_t
+{
+    Off,
+    PaletteFill,
+    PaletteAccent,
+};
+
+[[nodiscard]] inline uint8_t sanitizeByte(const int32_t value)
+{
+    return static_cast<uint8_t>(std::clamp(value, int32_t{0}, int32_t{255}));
+}
+
+[[nodiscard]] inline float sanitizeUnitInterval(const float value)
+{
+    return std::clamp(value, 0.0f, 1.0f);
+}
+
+[[nodiscard]] inline BackgroundMode parseBackgroundMode(const std::string_view value)
+{
+    if (value == BackgroundModeOff)
+    {
+        return BackgroundMode::Off;
+    }
+
+    if (value == BackgroundModePaletteAccent)
+    {
+        return BackgroundMode::PaletteAccent;
+    }
+
+    return BackgroundMode::PaletteFill;
+}
+
+[[nodiscard]] inline lw::colors::palettes::WrapMode parseWrapMode(const std::string_view value)
+{
+    if (value == WrapModeClamp)
+    {
+        return lw::colors::palettes::WrapMode::Clamp;
+    }
+
+    if (value == WrapModeMirror)
+    {
+        return lw::colors::palettes::WrapMode::Mirror;
+    }
+
+    if (value == WrapModeHoldFirst)
+    {
+        return lw::colors::palettes::WrapMode::HoldFirst;
+    }
+
+    if (value == WrapModeHoldLast)
+    {
+        return lw::colors::palettes::WrapMode::HoldLast;
+    }
+
+    if (value == WrapModeBlackout)
+    {
+        return lw::colors::palettes::WrapMode::Blackout;
+    }
+
+    return lw::colors::palettes::WrapMode::Circular;
+}
+
+[[nodiscard]] inline lw::colors::palettes::BlendMode parseBlendMode(const std::string_view value)
+{
+    if (value == BlendModeNearest)
+    {
+        return lw::colors::palettes::BlendMode::Nearest;
+    }
+
+    if (value == BlendModeStep)
+    {
+        return lw::colors::palettes::BlendMode::Step;
+    }
+
+    if (value == BlendModeHoldMidpoint)
+    {
+        return lw::colors::palettes::BlendMode::HoldMidpoint;
+    }
+
+    if (value == BlendModeSmoothstep)
+    {
+        return lw::colors::palettes::BlendMode::Smoothstep;
+    }
+
+    if (value == BlendModeCubic)
+    {
+        return lw::colors::palettes::BlendMode::Cubic;
+    }
+
+    if (value == BlendModeCosine)
+    {
+        return lw::colors::palettes::BlendMode::Cosine;
+    }
+
+    if (value == BlendModeGammaLinear)
+    {
+        return lw::colors::palettes::BlendMode::GammaLinear;
+    }
+
+    if (value == BlendModeDitheredLinear)
+    {
+        return lw::colors::palettes::BlendMode::DitheredLinear;
+    }
+
+    return lw::colors::palettes::BlendMode::Linear;
+}
+
+template <typename TSettings>
+[[nodiscard]] TSettings
+fillSettingsFromParameters(const std::span<std::pair<std::string_view, EffectParameterValue>>& parameters,
+                           TSettings settings = {})
+{
+    for (const auto& [parameterId, value] : parameters)
+    {
+        if constexpr (requires(TSettings candidate, const uint8_t parsed) { candidate.phaseRate = parsed; })
+        {
+            if (parameterId == PhaseRateParameterId)
+            {
+                if (const int32_t* concreteValue = std::get_if<int32_t>(&value))
+                {
+                    settings.phaseRate = sanitizeByte(*concreteValue);
+                }
+
+                continue;
+            }
+        }
+
+        if constexpr (requires(TSettings candidate, const uint8_t parsed) { candidate.travelRate = parsed; })
+        {
+            if (parameterId == TravelRateParameterId)
+            {
+                if (const int32_t* concreteValue = std::get_if<int32_t>(&value))
+                {
+                    settings.travelRate = sanitizeByte(*concreteValue);
+                }
+
+                continue;
+            }
+        }
+
+        if constexpr (requires(TSettings candidate, const float parsed) { candidate.edgeSoftness = parsed; })
+        {
+            if (parameterId == EdgeSoftnessParameterId)
+            {
+                if (const float* concreteValue = std::get_if<float>(&value))
+                {
+                    settings.edgeSoftness = sanitizeUnitInterval(*concreteValue);
+                }
+
+                continue;
+            }
+        }
+
+        if constexpr (requires(TSettings candidate, const BackgroundMode parsed) { candidate.backgroundMode = parsed; })
+        {
+            if (parameterId == BackgroundModeParameterId)
+            {
+                if (const std::string* concreteValue = std::get_if<std::string>(&value))
+                {
+                    settings.backgroundMode = parseBackgroundMode(*concreteValue);
+                }
+
+                continue;
+            }
+        }
+
+        if constexpr (requires(TSettings candidate, const lw::colors::palettes::WrapMode parsed) {
+                          candidate.wrapMode = parsed;
+                      })
+        {
+            if (parameterId == WrapModeParameterId)
+            {
+                if (const std::string* concreteValue = std::get_if<std::string>(&value))
+                {
+                    settings.wrapMode = parseWrapMode(*concreteValue);
+                }
+
+                continue;
+            }
+        }
+
+        if constexpr (requires(TSettings candidate, const lw::colors::palettes::BlendMode parsed) {
+                          candidate.blendMode = parsed;
+                      })
+        {
+            if (parameterId == BlendModeParameterId)
+            {
+                if (const std::string* concreteValue = std::get_if<std::string>(&value))
+                {
+                    settings.blendMode = parseBlendMode(*concreteValue);
+                }
+            }
+        }
+    }
+
+    return settings;
+}
+
+} // namespace PicoLED::Render::EffectParmeterHelper
