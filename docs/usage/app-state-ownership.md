@@ -118,11 +118,15 @@ Notes:
 | Built output descriptors, output runtime objects, segment resolver, output telemetry | RAM                                 | `OutputManager`                                   | Rendering code, diagnostics, tests | `begin()`, `show()`, `pixelsForSegment()`, `outputs()`, `telemetry()` | Target Core 1 render ownership                                                      |
 | Output descriptor validation/build results                                           | RAM, derived from filesystem config | `OutputFactory` during construction, then `OutputManager` after adoption | `OutputManager`, tests     | `OutputFactory::build()` then `OutputManager::adoptOutputsBuildResult()` | Core 1 after startup handoff; build may start on Core 0 if initialization remains serialized |
 | Segment-to-output mapping                                                            | RAM                                 | `OutputRangeResolver` owned by `OutputManager`    | Rendering code             | `pixelsForSegment()` and `segmentKeys()`                              | Target Core 1 render ownership                                                      |
+| Configured render state (segment enabled flag, palette id, effect id, effect parameters, and change metadata) | RAM, with persistent backing once implemented | Target control-side render state owner (kernel/app-owned command domain service; not `RenderPipeline`) | Commands, queries, adapters, boot/reconfigure code | CQRS mutation/read-model path plus immutable snapshot handoff to render owner | Core 0 authoritative writer; Core 1 consumes immutable snapshots only |
+| Applied render state (live effect instances, resolved palette handles, per-segment scheduling state, apply generations, and last applied change classification) | RAM | `RenderPipeline` | Render task, diagnostics, tests | `RenderPipeline` loop/apply path and render telemetry/read-model projection | Core 1 render ownership |
 
 Notes:
 
 - `OutputManager` exists and has a clear ownership model, but it is not yet part of the top-level `App` object graph in the current implementation.
 - This document treats `OutputManager` as the intended owner for output runtime state once the render pipeline is fully wired.
+- The current codebase still mixes some configured render intent and applied render state inside `RenderPipeline::ManagedSegmentRenderer`; the target model is a versioned configured snapshot owned on Core 0 plus an applied render projection owned on Core 1.
+- Render apply work should classify changes explicitly: intrusive changes such as output configuration or segment-to-output mapping rebuilds versus trivial changes such as segment on/off, palette selection, effect selection, and effect parameter updates.
 
 ### Module-local adapter state
 
@@ -181,6 +185,11 @@ The key boundary is this:
 - Core 0 owns intent and persistence.
 - Core 1 owns frame production and output mutation.
 
+For render state specifically:
+
+- Core 0 commits configured segment render state and publishes monotonic state/change metadata.
+- Core 1 compares configured metadata against applied metadata at safe frame boundaries and performs the necessary reconcile/apply work before rendering.
+
 That implies a command from HTTP, serial, or DDP should not directly rewrite render-owned structures. It should be translated into a handoff that the render owner applies.
 
 ## State Placement Guidance
@@ -235,6 +244,7 @@ These are the main places where concurrency work can go wrong if ownership is no
 - `Logger` is currently unsynchronized and should not silently become a cross-core shared mutable structure.
 - Control registries are mutable vectors today and should be treated as startup-built state, not hot-reloaded shared state, until synchronization rules exist.
 - `OutputManager` has a good ownership shape but is not yet the wired top-level authority in the live app graph.
+- Render pipeline state is not yet cleanly separated into configured versus applied domains; until that split exists, version tracking and safe apply classification remain under-specified.
 
 ## Review Checklist
 

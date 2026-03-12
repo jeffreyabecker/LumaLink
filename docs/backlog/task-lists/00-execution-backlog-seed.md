@@ -67,6 +67,9 @@ Implementation note for `P1-07`:
 | P2-08 | todo | Implement effect catalog and parameter schema contracts | A4, A6 | P2-06 | `/api/effects` metadata parity with runtime effect bindings |
 | P2-09 | todo | Implement module add/remove behavior for effects/palettes | A4, A7 | P2-07, P2-08 | Removal triggers fallback/rebind without crash |
 | P2-10 | blocked | Defer native tests for output builder resolution order until module provider registry exists | A3, A9 | P2-03 | Deferred until module provider registration is implemented |
+| P2-11 | todo | Implement configured-vs-applied render state reconciliation with change classification | A4, A2, A3 | P2-06, P2-07 | Render pipeline consumes versioned configured snapshots, distinguishes intrusive vs trivial updates, and exposes committed-vs-applied apply metadata |
+
+Detailed render configured/applied state work now lives in [04-render-state-reconciliation-backlog.md](04-render-state-reconciliation-backlog.md).
 
 Implementation note for `P2-02`:
 
