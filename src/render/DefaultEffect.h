@@ -12,15 +12,14 @@ namespace PicoLED::Render
 class DefaultEffect : public BaseEffect
 {
   public:
-    explicit DefaultEffect(const uint32_t frameIntervalMs = 16) : BaseEffect(BaseEffectConfiguration{frameIntervalMs})
-    {
-    }
+    explicit DefaultEffect(const uint32_t defaultFrameDelayMs = 16) : BaseEffect(defaultFrameDelayMs) {}
 
   protected:
-    void renderEffect(PixelView& pixels, RuntimePaletteInterface& palette, uint32_t) override
+    uint32_t renderEffect(PixelView& pixels, RuntimePaletteInterface& palette, uint32_t) override
     {
         palette.update(1);
         (void)lw::colors::palettes::samplePalette(palette, 0, pixels);
+        return defaultFrameDelayMs();
     }
 };
 

@@ -251,7 +251,7 @@ struct EffectParameterDescriptor
     ParameterType type;             // Slider, Toggle, Select, Color, etc.
     int32_t minValue = 0;
     int32_t maxValue = 255;
-    int32_t defaultValue = 128;
+    int32_t initialValue = 128;
 
     // For Select type
     std::span<const std::string_view> options = {};

@@ -41,7 +41,7 @@ class OutputManager
 
     [[nodiscard]] bool isAnyOutputBusy() const;
     [[nodiscard]] std::span<const std::string_view> segmentKeys() const;
-    [[nodiscard]] std::optional<lw::PixelView<Color>> pixelsForSegment(std::string_view key);
+    [[nodiscard]] std::optional<PixelView> pixelsForSegment(std::string_view key);
     [[nodiscard]] const OutputBuildResult& outputs() const;
     [[nodiscard]] OutputTelemetrySnapshot telemetry() const;
 

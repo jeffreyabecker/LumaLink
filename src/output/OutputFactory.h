@@ -86,8 +86,8 @@ struct BuiltOutput
     [[nodiscard]] uint32_t addressableLength() const;
     [[nodiscard]] bool isReadyToUpdate() const;
     void show();
-    [[nodiscard]] lw::PixelView<Color>* pixelsOrNull();
-    [[nodiscard]] const lw::PixelView<Color>* pixelsOrNull() const;
+    [[nodiscard]] PixelView* pixelsOrNull();
+    [[nodiscard]] const PixelView* pixelsOrNull() const;
 };
 
 struct OutputBuildResult

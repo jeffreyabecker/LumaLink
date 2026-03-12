@@ -143,22 +143,16 @@ void RenderPipeline::refreshPalette(ManagedSegmentRenderer& renderer)
     }
 }
 
-uint32_t RenderPipeline::rendererFrameIntervalMs(ManagedSegmentRenderer& renderer)
-{
-    ensureEffect(renderer);
-    return std::max(renderer.effect->frameIntervalMs(), uint32_t{1});
-}
-
 void RenderPipeline::scheduleNextFrame(ManagedSegmentRenderer& renderer, const uint32_t nowMs,
-                                       const uint32_t frameIntervalMs)
+                                       const uint32_t nextFrameDueInMs)
 {
     if (renderer.nextFrameDueAtMs == 0)
     {
-        renderer.nextFrameDueAtMs = nowMs + frameIntervalMs;
+        renderer.nextFrameDueAtMs = nowMs + nextFrameDueInMs;
     }
     else
     {
-        renderer.nextFrameDueAtMs += frameIntervalMs;
+        renderer.nextFrameDueAtMs += nextFrameDueInMs;
     }
 }
 
@@ -179,13 +173,14 @@ RenderPipelineTelemetry RenderPipeline::telemetry() const
 
 bool RenderPipeline::renderDueFrame(uint32_t nowMs)
 {
+    static constexpr uint32_t ResourceRetryDelayMs = 1;
+
     bool renderedAny = false;
     uint32_t nextFrameDueAtMs = 0;
     const uint64_t paletteVersion = paletteManager_.resolvedPaletteVersion();
 
     for (ManagedSegmentRenderer& renderer : renderers_)
     {
-        const uint32_t frameIntervalMs = rendererFrameIntervalMs(renderer);
         if (renderer.nextFrameDueAtMs != 0 && nowMs < renderer.nextFrameDueAtMs)
         {
             nextFrameDueAtMs = nextFrameDueAtMs == 0 ? renderer.nextFrameDueAtMs
@@ -201,15 +196,15 @@ bool RenderPipeline::renderDueFrame(uint32_t nowMs)
         auto pixels = outputManager_.pixelsForSegment(renderer.segmentKey);
         if (!pixels.has_value() || !renderer.palette)
         {
-            scheduleNextFrame(renderer, nowMs, frameIntervalMs);
+            scheduleNextFrame(renderer, nowMs, ResourceRetryDelayMs);
             nextFrameDueAtMs = nextFrameDueAtMs == 0 ? renderer.nextFrameDueAtMs
                                                      : std::min(nextFrameDueAtMs, renderer.nextFrameDueAtMs);
             continue;
         }
 
-        renderer.effect->render(*pixels, *renderer.palette, renderer.renderedFrames);
+        const uint32_t nextFrameDueInMs = renderer.effect->render(*pixels, *renderer.palette, renderer.renderedFrames);
         ++renderer.renderedFrames;
-        scheduleNextFrame(renderer, nowMs, frameIntervalMs);
+        scheduleNextFrame(renderer, nowMs, nextFrameDueInMs);
         nextFrameDueAtMs =
             nextFrameDueAtMs == 0 ? renderer.nextFrameDueAtMs : std::min(nextFrameDueAtMs, renderer.nextFrameDueAtMs);
         renderedAny = true;

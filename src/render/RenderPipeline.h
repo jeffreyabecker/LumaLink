@@ -53,8 +53,7 @@ class RenderPipeline
     [[nodiscard]] const ManagedSegmentRenderer* findRenderer(std::string_view segmentKey) const;
     void ensureEffect(ManagedSegmentRenderer& renderer);
     void refreshPalette(ManagedSegmentRenderer& renderer);
-    [[nodiscard]] uint32_t rendererFrameIntervalMs(ManagedSegmentRenderer& renderer);
-    void scheduleNextFrame(ManagedSegmentRenderer& renderer, uint32_t nowMs, uint32_t frameIntervalMs);
+    void scheduleNextFrame(ManagedSegmentRenderer& renderer, uint32_t nowMs, uint32_t nextFrameDueInMs);
     [[nodiscard]] bool renderDueFrame(uint32_t nowMs);
 
     OutputManager& outputManager_;

@@ -22,9 +22,9 @@ using PicoLED::OutputDescriptor;
 using PicoLED::OutputKind;
 using PicoLED::OutputManager;
 using PicoLED::PaletteManager;
+using PicoLED::PixelView;
 using PicoLED::RenderPipeline;
 using PicoLED::Render::BaseEffect;
-using PicoLED::Render::BaseEffectConfiguration;
 using PicoLED::Render::DefaultEffect;
 using PicoLED::Test::HostFsFixture;
 
@@ -68,16 +68,13 @@ class FakePixelBus : public lw::IPixelBus<PicoLED::Color>
 class CountingEffect : public BaseEffect
 {
   public:
-    explicit CountingEffect(const uint32_t frameIntervalMs = 10)
-        : BaseEffect(BaseEffectConfiguration{.frameIntervalMs = frameIntervalMs})
-    {
-    }
+    explicit CountingEffect(const uint32_t defaultFrameDelayMs = 10) : BaseEffect(defaultFrameDelayMs) {}
 
     uint32_t renderCount = 0;
     uint32_t lastFrameNumber = 0;
 
   protected:
-    void renderEffect(PixelView& pixels, PicoLED::RuntimePaletteInterface&, const uint32_t frameNumber) override
+    uint32_t renderEffect(PixelView& pixels, PicoLED::RuntimePaletteInterface&, const uint32_t frameNumber) override
     {
         ++renderCount;
         lastFrameNumber = frameNumber;
@@ -86,51 +83,58 @@ class CountingEffect : public BaseEffect
         {
             pixels[0] = PicoLED::Color{static_cast<uint16_t>(frameNumber + 1U), 0, 0, 0, 0};
         }
+
+        return defaultFrameDelayMs();
     }
 };
 
 class LifecycleTrackingEffect : public BaseEffect
 {
   public:
-    explicit LifecycleTrackingEffect(BaseEffectConfiguration configuration) : BaseEffect(std::move(configuration)) {}
+    explicit LifecycleTrackingEffect(const uint32_t defaultFrameDelayMs) : BaseEffect(defaultFrameDelayMs) {}
 
     uint32_t beginCalls = 0;
-    uint32_t resizeCalls = 0;
-    uint32_t lastPreviousLength = 0;
+    uint32_t renderCalls = 0;
+    uint32_t lastRenderedFrameNumber = 0;
+    uint32_t lastRenderedLength = 0;
+    uint32_t lastReturnedFrameDelayMs = 0;
 
   protected:
     void onBegin(PixelView&, PicoLED::RuntimePaletteInterface&) override { ++beginCalls; }
 
-    void onPixelsChanged(PixelView&, PicoLED::RuntimePaletteInterface&, const uint32_t previousLogicalLength) override
+    uint32_t renderEffect(PixelView& pixels, PicoLED::RuntimePaletteInterface&, const uint32_t frameNumber) override
     {
-        ++resizeCalls;
-        lastPreviousLength = previousLogicalLength;
-    }
+        ++renderCalls;
+        lastRenderedFrameNumber = frameNumber;
+        lastRenderedLength = static_cast<uint32_t>(pixels.size());
 
-    void renderEffect(PixelView& pixels, PicoLED::RuntimePaletteInterface&, const uint32_t frameNumber) override
-    {
         if (pixels.size() != 0)
         {
             pixels[0] = PicoLED::Color{static_cast<uint16_t>(frameNumber + 1U), 0, 0, 0, 0};
         }
+
+        lastReturnedFrameDelayMs = defaultFrameDelayMs();
+        return lastReturnedFrameDelayMs;
     }
 };
 
 class SolidColorEffect : public BaseEffect
 {
   public:
-    SolidColorEffect(const PicoLED::Color color, const uint32_t frameIntervalMs = 16)
-        : BaseEffect(BaseEffectConfiguration{.frameIntervalMs = frameIntervalMs}), color_(color)
+    SolidColorEffect(const PicoLED::Color color, const uint32_t defaultFrameDelayMs = 16)
+        : BaseEffect(defaultFrameDelayMs), color_(color)
     {
     }
 
   protected:
-    void renderEffect(PixelView& pixels, PicoLED::RuntimePaletteInterface&, const uint32_t) override
+    uint32_t renderEffect(PixelView& pixels, PicoLED::RuntimePaletteInterface&, const uint32_t) override
     {
         for (std::size_t index = 0; index < pixels.size(); ++index)
         {
             pixels[index] = color_;
         }
+
+        return defaultFrameDelayMs();
     }
 
   private:
@@ -453,7 +457,7 @@ void test_render_pipeline_recreates_default_effect_when_segment_effect_is_reset(
     TEST_ASSERT_TRUE(busPtr->pixels()[2] == expected[2]);
 }
 
-void test_base_effect_keeps_configuration_separate_from_runtime_state()
+void test_base_effect_keeps_timing_separate_from_runtime_state()
 {
     HostFsFixture fixture;
     writeDefaultCatalog(fixture);
@@ -470,31 +474,30 @@ void test_base_effect_keeps_configuration_separate_from_runtime_state()
     PicoLED::RuntimePaletteHandle palette = paletteManager.resolvePalette("aurora");
     TEST_ASSERT_TRUE(static_cast<bool>(palette));
 
-    LifecycleTrackingEffect effect(BaseEffectConfiguration{.frameIntervalMs = 10});
+    LifecycleTrackingEffect effect(10);
 
-    effect.render(firstView, *palette, 0);
+    const uint32_t firstFrameDelayMs = effect.render(firstView, *palette, 0);
 
-    TEST_ASSERT_EQUAL_UINT32(10, effect.frameIntervalMs());
+    TEST_ASSERT_EQUAL_UINT32(10, firstFrameDelayMs);
     TEST_ASSERT_EQUAL_UINT32(1, effect.beginCalls);
-    TEST_ASSERT_EQUAL_UINT32(0, effect.resizeCalls);
-    TEST_ASSERT_TRUE(effect.state().initialized);
-    TEST_ASSERT_EQUAL_UINT32(1, effect.state().renderedFrames);
-    TEST_ASSERT_EQUAL_UINT32(0, effect.state().lastFrameNumber);
-    TEST_ASSERT_EQUAL_UINT32(2, effect.state().currentLogicalLength);
+    TEST_ASSERT_EQUAL_UINT32(1, effect.renderCalls);
+    TEST_ASSERT_EQUAL_UINT32(0, effect.lastRenderedFrameNumber);
+    TEST_ASSERT_EQUAL_UINT32(2, effect.lastRenderedLength);
+    TEST_ASSERT_EQUAL_UINT32(10, effect.lastReturnedFrameDelayMs);
 
     std::array<PicoLED::Color, 5> secondPixels{};
     std::array<lw::PixelView<PicoLED::Color>::ChunkType, 1> secondChunks{{{secondPixels.data(), secondPixels.size()}}};
     lw::PixelView<PicoLED::Color> secondView(
         std::span<lw::PixelView<PicoLED::Color>::ChunkType>(secondChunks.data(), secondChunks.size()));
 
-    effect.render(secondView, *palette, 1);
+    const uint32_t secondFrameDelayMs = effect.render(secondView, *palette, 1);
 
     TEST_ASSERT_EQUAL_UINT32(1, effect.beginCalls);
-    TEST_ASSERT_EQUAL_UINT32(1, effect.resizeCalls);
-    TEST_ASSERT_EQUAL_UINT32(2, effect.lastPreviousLength);
-    TEST_ASSERT_EQUAL_UINT32(2, effect.state().renderedFrames);
-    TEST_ASSERT_EQUAL_UINT32(1, effect.state().lastFrameNumber);
-    TEST_ASSERT_EQUAL_UINT32(5, effect.state().currentLogicalLength);
+    TEST_ASSERT_EQUAL_UINT32(2, effect.renderCalls);
+    TEST_ASSERT_EQUAL_UINT32(1, effect.lastRenderedFrameNumber);
+    TEST_ASSERT_EQUAL_UINT32(5, effect.lastRenderedLength);
+    TEST_ASSERT_EQUAL_UINT32(10, secondFrameDelayMs);
+    TEST_ASSERT_EQUAL_UINT32(10, effect.lastReturnedFrameDelayMs);
 }
 
 int main(int, char**)
@@ -506,6 +509,6 @@ int main(int, char**)
     RUN_TEST(test_render_pipeline_samples_selected_static_palette_through_default_effect);
     RUN_TEST(test_render_pipeline_refreshes_generator_backed_palette_between_frames);
     RUN_TEST(test_render_pipeline_recreates_default_effect_when_segment_effect_is_reset);
-    RUN_TEST(test_base_effect_keeps_configuration_separate_from_runtime_state);
+    RUN_TEST(test_base_effect_keeps_timing_separate_from_runtime_state);
     return UNITY_END();
 }
