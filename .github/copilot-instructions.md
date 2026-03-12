@@ -14,6 +14,7 @@ When generating or changing code, prefer consistency with these docs:
 - `docs/vision-plan/00-overview.md`
 - `docs/vision-plan/01-project-structure.md`
 - `docs/vision-plan/02-coding-guidelines.md`
+- `docs/usage/app-state-ownership.md`
 - `docs/vision-plan/07-web-and-http.md`
 - `docs/vision-plan/08-control-interfaces.md`
 - `docs/vision-plan/09-build-system.md`
@@ -79,5 +80,6 @@ static constexpr <type> [CompilerConstant] = PICOLED_[COMPILER_CONSTANT];
 - Make minimal, targeted changes.
 - Do not refactor unrelated files.
 - Preserve naming conventions from `docs/vision-plan/02-coding-guidelines.md`.
+- When making design decisions that affect state shape, state ownership, task boundaries, storage location, cross-core access, or persistence flow, consult `docs/usage/app-state-ownership.md` and keep it up to date with the implemented design.
 - Update relevant docs when behavior or structure changes.
 - If a requirement is ambiguous, choose the simplest implementation consistent with existing docs.
