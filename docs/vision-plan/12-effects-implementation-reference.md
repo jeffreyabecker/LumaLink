@@ -304,7 +304,7 @@ First-wave guidance:
 
 | PicoLED core | Registrations to expose | Canonical parameters | Registration-level presets |
 |---|---|---|---|
-| `fill_compositor` | `fill` this is the default registration but the catalog needs an exposed selectable instance | `phase_rate`, `travel_rate`, `edge_softness`, `background_mode` when those behaviors are exposed | `DefaultEffect`  whould be renamed to `FillEffect` and updated with all the appropriate parameters; a solid look comes from choosing a solid palette; palette-scroll behavior is the same family with nonzero `phase_rate`; gradient behavior is the same family with travelling transition parameters; do not add separate `solid`, `palette`, or `gradient` registrations |
+| `fill` | `fill` this is the default registration but the catalog needs an exposed selectable instance | `phase_rate`, `travel_rate`, `edge_softness`, `background_mode` when those behaviors are exposed | `DefaultEffect`  whould be renamed to `FillEffect` and updated with all the appropriate parameters; a solid look comes from choosing a solid palette; palette-scroll behavior is the same family with nonzero `phase_rate`; gradient behavior is the same family with travelling transition parameters; do not add separate `solid`, `palette`, or `gradient` registrations |
 | `blink_gate` | one parameterized `blink` registration | `cycle_rate`, `lit_fraction`, `color_mode`, `background_mode` | rainbow blink and strobe-like behavior should come from parameter choices or presets, not separate first-wave registrations |
 | `pulse_mix` | one parameterized `pulse` family, with optional curated `breathe` and `fade` presets if the catalog needs them | `cycle_rate`, `background_mode`, `blend_amount`, `waveform` | `breathe` and `fade` differ by waveform and floor behavior, not by a different engine |
 | `wipe_travel` | one parameterized `wipe` family | `travel_rate`, `edge_softness`, `background_mode`, `color_mode`, `mirror_mode` | sweep, refill, and random-per-pass variants should come from parameters or presets rather than separate ids |
@@ -344,7 +344,7 @@ The first `effects.core` wave should keep its parameter surface intentionally sm
 
 | Registration | Shared core | Planned parameters | Notes |
 |---|---|---|---|
-| `fill` | `fill_compositor` | `phase_rate`, `travel_rate`, `edge_softness`, `background_mode` as needed | One fill-style registration is enough if the catalog needs an explicit selectable entry at all. Zero motion is the default/fallback fill behavior; a solid look comes from palette choice; palette-scroll and gradient-like motion are parameterized forms of the same registration. |
+| `fill` | `fill` | `phase_rate`, `travel_rate`, `edge_softness`, `background_mode` as needed | One fill-style registration is enough if the catalog needs an explicit selectable entry at all. Zero motion is the default/fallback fill behavior; a solid look comes from palette choice; palette-scroll and gradient-like motion are parameterized forms of the same registration. |
 | `blink` | `blink_gate` | `cycle_rate`, `lit_fraction`, `color_mode`, `background_mode` | Foreground color and strobe-like behavior should come from parameters or presets, not duplicate ids. In PicoLED, those color choices must be palette-derived or procedural, not tied to global primary/secondary slots. |
 | `breathe` | `pulse_mix` | `cycle_rate`, `blend_amount`, `background_mode` | Lock `waveform=eased_breathe`. |
 | `fade` | `pulse_mix` | `cycle_rate`, `blend_amount`, `background_mode` | Lock `waveform=triangle` or equivalent symmetric pulse. |

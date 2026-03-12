@@ -10,7 +10,7 @@ class EffectsCoreModule : public EffectModule
   public:
     static constexpr std::string_view ModuleName = "effects.core";
     static constexpr std::string_view DefaultEffectId = "effects.core.default";
-    static constexpr std::string_view DefaultEffectDisplayName = "Default";
+    static constexpr std::string_view DefaultEffectDisplayName = "Fill";
     static constexpr std::string_view DefaultEffectTags = "core,default,fallback,palette";
     static constexpr std::string_view CatalogBoundary =
         "Baseline fallback plus all planned first-party 1D effects, organized in the UI by registration tags";

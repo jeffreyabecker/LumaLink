@@ -28,7 +28,7 @@ class SteppedPalette final : public RuntimePaletteInterface
 
     [[nodiscard]] StopsView stops() const override { return palette_->stops(); }
 
-    void update(const uint8_t step) override
+    void update(const uint32_t step) override
     {
         if (step == 0)
         {
@@ -36,8 +36,8 @@ class SteppedPalette final : public RuntimePaletteInterface
             return;
         }
 
-        const uint16_t effectiveStep = static_cast<uint16_t>(step) * static_cast<uint16_t>(defaultUpdateStep_);
-        palette_->update(static_cast<uint8_t>(std::min<uint16_t>(effectiveStep, 255u)));
+        const uint32_t effectiveStep = step * static_cast<uint32_t>(defaultUpdateStep_);
+        palette_->update(effectiveStep);
     }
 
   private:

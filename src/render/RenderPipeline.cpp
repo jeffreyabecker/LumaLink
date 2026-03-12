@@ -7,7 +7,7 @@
 #include "config/OutputsConfig.h"
 #include "config/SegmentConfig.h"
 #include "modules/effects_core/EffectsCoreModule.h"
-#include "render/DefaultEffect.h"
+#include "render/FillEffect.h"
 
 namespace PicoLED
 {
@@ -183,7 +183,7 @@ RenderPipeline::resolveEffectAssignment(const ConfiguredRenderEffectAssignment& 
 
     resolved.state.resolvedEffectId = std::string(EmergencyFallbackEffectId);
     resolved.state.resolvedSourceModule = std::string(EmergencyFallbackEffectSourceModule);
-    resolved.state.instance = std::make_unique<Render::DefaultEffect>();
+    resolved.state.instance = std::make_unique<Render::FillEffect>();
     return resolved;
 }
 

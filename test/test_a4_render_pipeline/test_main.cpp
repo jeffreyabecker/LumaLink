@@ -15,7 +15,7 @@
 #include "render/OutputFactory.h"
 #include "render/PaletteFactory.h"
 #include "render/BaseEffect.h"
-#include "render/DefaultEffect.h"
+#include "render/FillEffect.h"
 #include "render/RenderPipeline.h"
 #include "render/RenderStateTypes.h"
 #include "RenderPipelineTestAccess.h"
@@ -485,7 +485,7 @@ void test_render_pipeline_refreshes_generator_backed_palette_between_frames()
     OutputBuildResult buildResult;
     buildResult.outputs.push_back(BuiltOutput::fromBus(makeDescriptor("main", 4), std::move(bus)));
     TEST_ASSERT_TRUE(effectManager.registerEffect(
-        makeEffectRegistration("default-10", []() { return std::make_unique<PicoLED::Render::DefaultEffect>(10); })));
+        makeEffectRegistration("default-10", []() { return std::make_unique<PicoLED::Render::FillEffect>(10); })));
     RenderPipeline pipeline(renderingManager, paletteManager, &effectManager);
     TEST_ASSERT_TRUE(renderingManager.upsertSegment(makeConfiguredSegment("main", "rainbow", "default-10")));
     TEST_ASSERT_TRUE(PicoLED::RenderPipelineTestAccess::adoptOutputsBuildResult(pipeline, std::move(buildResult)));

@@ -46,12 +46,12 @@ using PicoLED::ModuleCatalogReadModel;
 using PicoLED::ModuleManager;
 using PicoLED::PaletteManager;
 using PicoLED::QueryContext;
-using PicoLED::Render::EffectParameterControlType;
-using PicoLED::Render::EffectParameterValueType;
 using PicoLED::StartupIssue;
 using PicoLED::SystemStateReadModel;
 using PicoLED::EffectControl::EffectCatalogReadModel;
 using PicoLED::EffectControl::GetEffectCatalogQuery;
+using PicoLED::Render::EffectParameterControlType;
+using PicoLED::Render::EffectParameterValueType;
 using PicoLED::Test::HostFsFixture;
 
 namespace
@@ -541,8 +541,16 @@ void test_kernel_registers_effect_catalog_query_and_flows_tags()
         std::find_if(result.response->effects.begin(), result.response->effects.end(),
                      [](const auto& effect) { return effect.id == EffectsCoreModule::DefaultEffectId; });
     TEST_ASSERT_TRUE(fallbackIterator != result.response->effects.end());
+    TEST_ASSERT_EQUAL_STRING("Fill", fallbackIterator->displayName.c_str());
     TEST_ASSERT_EQUAL_STRING("effects.core", fallbackIterator->sourceModule.c_str());
     TEST_ASSERT_EQUAL_STRING("core,default,fallback,palette", fallbackIterator->tags.c_str());
+    TEST_ASSERT_EQUAL_UINT32(6, static_cast<uint32_t>(fallbackIterator->parameters.size()));
+    TEST_ASSERT_EQUAL_STRING("phase_rate", fallbackIterator->parameters[0].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("travel_rate", fallbackIterator->parameters[1].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("edge_softness", fallbackIterator->parameters[2].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("background_mode", fallbackIterator->parameters[3].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("wrap_mode", fallbackIterator->parameters[4].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("blend_mode", fallbackIterator->parameters[5].id.c_str());
 
     ControlRequestEnvelope request;
     request.kind = ControlContractKind::Query;
@@ -569,6 +577,17 @@ void test_kernel_registers_effect_catalog_query_and_flows_tags()
                             static_cast<uint8_t>(dispatchedLifecycleIterator->parameters[0].valueType));
     TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(EffectParameterControlType::ColorPicker),
                             static_cast<uint8_t>(dispatchedLifecycleIterator->parameters[0].controlType));
+
+    const auto dispatchedFallbackIterator =
+        std::find_if(dispatchedModel.effects.begin(), dispatchedModel.effects.end(),
+                     [](const auto& effect) { return effect.id == EffectsCoreModule::DefaultEffectId; });
+    TEST_ASSERT_TRUE(dispatchedFallbackIterator != dispatchedModel.effects.end());
+    TEST_ASSERT_EQUAL_STRING("Fill", dispatchedFallbackIterator->displayName.c_str());
+    TEST_ASSERT_EQUAL_UINT32(6, static_cast<uint32_t>(dispatchedFallbackIterator->parameters.size()));
+    TEST_ASSERT_EQUAL_STRING("phase_rate", dispatchedFallbackIterator->parameters[0].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("background_mode", dispatchedFallbackIterator->parameters[3].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("wrap_mode", dispatchedFallbackIterator->parameters[4].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("blend_mode", dispatchedFallbackIterator->parameters[5].id.c_str());
 }
 
 void test_kernel_registers_and_executes_baseline_system_state_contracts_during_configure()
