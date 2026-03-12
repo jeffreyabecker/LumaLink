@@ -1,0 +1,408 @@
+#include <fstream>
+
+#include <unity.h>
+
+#include "control/contracts/catalog/ControlCatalogContracts.h"
+#include "control/contracts/rendering/RenderingControlContracts.h"
+#include "config/RenderStateConfig.h"
+#include "kernel/ConfigurationManager.h"
+#include "kernel/HardwareManager.h"
+#include "kernel/Kernel.h"
+#include "kernel/PaletteManager.h"
+#include "kernel/RenderingManager.h"
+#include "module/ModuleManager.h"
+#include "modules/serial_control/SerialControlAdapter.h"
+#include "observability/Logger.h"
+#include "HostFsFixture.h"
+
+using PicoLED::CommandContext;
+using PicoLED::CommandResult;
+using PicoLED::ConfigurationManager;
+using PicoLED::ControlCatalogReadModel;
+using PicoLED::ControlResponseEnvelope;
+using PicoLED::ControlSource;
+using PicoLED::GetControlCatalogQuery;
+using PicoLED::HardwareManager;
+using PicoLED::Kernel;
+using PicoLED::LightOutputConfig;
+using PicoLED::Logger;
+using PicoLED::ModuleManager;
+using PicoLED::OutputConfig;
+using PicoLED::OutputKind;
+using PicoLED::OutputsConfig;
+using PicoLED::PaletteManager;
+using PicoLED::QueryContext;
+using PicoLED::RenderEffectParameterConfig;
+using PicoLED::RenderingManager;
+using PicoLED::RenderStateConfig;
+using PicoLED::SegmentConfig;
+using PicoLED::SegmentDefinitionConfig;
+using PicoLED::SegmentRenderStateConfig;
+using PicoLED::SegmentRunConfig;
+using PicoLED::SerialControlAdapter;
+using PicoLED::StripOutputConfig;
+using PicoLED::Test::HostFsFixture;
+
+using PicoLED::RenderingControl::GetOutputsConfigQuery;
+using PicoLED::RenderingControl::GetRenderStateConfigQuery;
+using PicoLED::RenderingControl::GetSegmentConfigQuery;
+using PicoLED::RenderingControl::OutputsConfigReadModel;
+using PicoLED::RenderingControl::RenderStateConfigReadModel;
+using PicoLED::RenderingControl::ReplaceOutputsConfigCommand;
+using PicoLED::RenderingControl::ReplaceRenderStateConfigCommand;
+using PicoLED::RenderingControl::ReplaceSegmentConfigCommand;
+using PicoLED::RenderingControl::SegmentConfigReadModel;
+using PicoLED::RenderingControl::SetSegmentEffectCommand;
+using PicoLED::RenderingControl::SetSegmentEnabledCommand;
+using PicoLED::RenderingControl::SetSegmentPaletteCommand;
+
+namespace
+{
+
+void writeDefaultPalettes(HostFsFixture& fixture)
+{
+    std::filesystem::create_directories(fixture.rootPath() / "config");
+    const std::string palettePath = (fixture.rootPath() / "config" / "default-palettes.json").string();
+    std::ofstream file(palettePath, std::ios::binary | std::ios::trunc);
+    file << R"({
+  "$schema": "./default-palettes.schema.json",
+  "version": 1,
+  "palettes": [
+    {
+      "id": "fallback",
+      "displayName": "Fallback",
+      "sortOrder": 10.0,
+      "source": {
+        "stops": "0,000000|255,FFFFFF"
+      }
+    }
+  ]
+})";
+}
+
+uint32_t testNow()
+{
+    return 510;
+}
+
+struct KernelFixture
+{
+    HostFsFixture filesystemFixture{};
+    ConfigurationManager configurationManager{filesystemFixture.filesystem(), "/config"};
+    HardwareManager hardwareManager{configurationManager};
+    PaletteManager paletteManager{configurationManager};
+    RenderingManager renderingManager{configurationManager};
+    ModuleManager moduleManager{configurationManager};
+    Logger logger{testNow, 8};
+    Kernel kernel{configurationManager, hardwareManager, paletteManager, renderingManager, moduleManager, logger};
+    SerialControlAdapter adapter{kernel};
+
+    bool boot() { return kernel.configure() && kernel.setup(); }
+};
+
+[[nodiscard]] CommandContext serialCommandContext(const uint32_t correlationId = 501)
+{
+    return CommandContext{
+        .source = ControlSource::Serial,
+        .correlationId = correlationId,
+        .timestampMs = testNow(),
+        .actor = "serial-test",
+    };
+}
+
+[[nodiscard]] QueryContext serialQueryContext(const uint32_t correlationId = 601)
+{
+    return QueryContext{
+        .source = ControlSource::Serial,
+        .correlationId = correlationId,
+        .timestampMs = testNow(),
+        .actor = "serial-test",
+    };
+}
+
+[[nodiscard]] const PicoLED::ControlContractDescriptor* findContract(const ControlCatalogReadModel& catalog,
+                                                                     const char* id)
+{
+    for (const auto& contract : catalog.contracts)
+    {
+        if (contract.id == id)
+        {
+            return &contract;
+        }
+    }
+
+    return nullptr;
+}
+
+OutputsConfig makeOutputsConfig()
+{
+    OutputsConfig outputsConfig;
+
+    StripOutputConfig strip;
+    strip.key = "main";
+    strip.length = 24;
+    strip.pin = 2;
+    outputsConfig.outputs.emplace_back(OutputKind::Strip, strip);
+
+    LightOutputConfig light;
+    light.key = "accent";
+    light.driver = "pwm";
+    light.channelPins.r = 3;
+    outputsConfig.outputs.emplace_back(OutputKind::Light, light);
+
+    return outputsConfig;
+}
+
+SegmentConfig makeSegmentConfig()
+{
+    SegmentConfig segmentConfig;
+
+    SegmentDefinitionConfig segment;
+    segment.title = "Front";
+    segment.key = "front";
+    segment.runs.push_back(SegmentRunConfig{
+        .outputKey = "main",
+        .physicalStart = 4,
+        .physicalLength = 8,
+    });
+
+    segmentConfig.segments.push_back(std::move(segment));
+    return segmentConfig;
+}
+
+[[nodiscard]] OutputsConfigReadModel parseOutputsPayload(const ControlResponseEnvelope& response)
+{
+    JsonDocument document;
+    const auto error = deserializeJson(document, response.payloadJson.c_str());
+    TEST_ASSERT_FALSE(error);
+    return PicoLED::fromJsonObject<OutputsConfigReadModel>(document.as<JsonObjectConst>());
+}
+
+[[nodiscard]] SegmentConfigReadModel parseSegmentsPayload(const ControlResponseEnvelope& response)
+{
+    JsonDocument document;
+    const auto error = deserializeJson(document, response.payloadJson.c_str());
+    TEST_ASSERT_FALSE(error);
+    return PicoLED::fromJsonObject<SegmentConfigReadModel>(document.as<JsonObjectConst>());
+}
+
+[[nodiscard]] RenderStateConfigReadModel parseRenderStatePayload(const ControlResponseEnvelope& response)
+{
+    JsonDocument document;
+    const auto error = deserializeJson(document, response.payloadJson.c_str());
+    TEST_ASSERT_FALSE(error);
+    return PicoLED::fromJsonObject<RenderStateConfigReadModel>(document.as<JsonObjectConst>());
+}
+
+RenderStateConfig makeRenderStateConfig()
+{
+    RenderStateConfig renderStateConfig;
+    renderStateConfig.segments.push_back(SegmentRenderStateConfig{
+        .segmentKey = "front",
+        .enabled = false,
+        .paletteId = "fallback",
+        .effectId = "solid",
+        .effectParameters = {RenderEffectParameterConfig{.id = "speed", .value = int32_t{7}}},
+    });
+    return renderStateConfig;
+}
+
+} // namespace
+
+void setUp()
+{
+}
+
+void tearDown()
+{
+}
+
+void test_rendering_control_contract_handlers_are_registered_during_kernel_setup()
+{
+    KernelFixture fixture;
+    writeDefaultPalettes(fixture.filesystemFixture);
+
+    TEST_ASSERT_TRUE(fixture.boot());
+
+    TEST_ASSERT_TRUE(fixture.kernel.commands().hasHandler<ReplaceOutputsConfigCommand>());
+    TEST_ASSERT_TRUE(fixture.kernel.commands().hasHandler<ReplaceRenderStateConfigCommand>());
+    TEST_ASSERT_TRUE(fixture.kernel.commands().hasHandler<SetSegmentEnabledCommand>());
+    TEST_ASSERT_TRUE(fixture.kernel.commands().hasHandler<SetSegmentPaletteCommand>());
+    TEST_ASSERT_TRUE(fixture.kernel.commands().hasHandler<SetSegmentEffectCommand>());
+    TEST_ASSERT_TRUE(fixture.kernel.commands().hasHandler<ReplaceSegmentConfigCommand>());
+    TEST_ASSERT_TRUE((fixture.kernel.queries().hasHandler<GetOutputsConfigQuery, OutputsConfigReadModel>()));
+    TEST_ASSERT_TRUE((fixture.kernel.queries().hasHandler<GetSegmentConfigQuery, SegmentConfigReadModel>()));
+    TEST_ASSERT_TRUE((fixture.kernel.queries().hasHandler<GetRenderStateConfigQuery, RenderStateConfigReadModel>()));
+}
+
+void test_rendering_control_contracts_are_published_through_shared_control_catalog()
+{
+    KernelFixture fixture;
+    writeDefaultPalettes(fixture.filesystemFixture);
+
+    TEST_ASSERT_TRUE(fixture.boot());
+
+    const auto catalog = fixture.kernel.queries().execute<GetControlCatalogQuery, ControlCatalogReadModel>(
+        GetControlCatalogQuery{}, serialQueryContext(602));
+
+    TEST_ASSERT_TRUE(catalog.ok);
+    TEST_ASSERT_TRUE(catalog.response.has_value());
+    TEST_ASSERT_NOT_NULL(findContract(*catalog.response, "command.rendering.outputs.replace"));
+    TEST_ASSERT_NOT_NULL(findContract(*catalog.response, "command.rendering.segment.effect.set"));
+    TEST_ASSERT_NOT_NULL(findContract(*catalog.response, "command.rendering.segment.enabled.set"));
+    TEST_ASSERT_NOT_NULL(findContract(*catalog.response, "command.rendering.segment.palette.set"));
+    TEST_ASSERT_NOT_NULL(findContract(*catalog.response, "command.rendering.segments.replace"));
+    TEST_ASSERT_NOT_NULL(findContract(*catalog.response, "command.rendering.state.replace"));
+    TEST_ASSERT_NOT_NULL(findContract(*catalog.response, "query.rendering.outputs"));
+    TEST_ASSERT_NOT_NULL(findContract(*catalog.response, "query.rendering.segments"));
+    TEST_ASSERT_NOT_NULL(findContract(*catalog.response, "query.rendering.state"));
+}
+
+void test_rendering_control_commands_mutate_descriptor_and_render_state_and_queries_return_read_models()
+{
+    KernelFixture fixture;
+    writeDefaultPalettes(fixture.filesystemFixture);
+
+    TEST_ASSERT_TRUE(fixture.boot());
+
+    ReplaceOutputsConfigCommand outputsCommand;
+    outputsCommand.outputsConfig = makeOutputsConfig();
+    const CommandResult outputsResult = fixture.kernel.commands().execute(outputsCommand, serialCommandContext(701));
+
+    TEST_ASSERT_TRUE(outputsResult.ok);
+    TEST_ASSERT_TRUE(outputsResult.newStateVersion.has_value());
+
+    ReplaceSegmentConfigCommand segmentsCommand;
+    segmentsCommand.segmentConfig = makeSegmentConfig();
+    const CommandResult segmentsResult = fixture.kernel.commands().execute(segmentsCommand, serialCommandContext(702));
+
+    TEST_ASSERT_TRUE(segmentsResult.ok);
+    TEST_ASSERT_TRUE(segmentsResult.newStateVersion.has_value());
+    TEST_ASSERT_TRUE(*segmentsResult.newStateVersion > *outputsResult.newStateVersion);
+
+    ReplaceRenderStateConfigCommand renderStateCommand;
+    renderStateCommand.renderStateConfig = makeRenderStateConfig();
+    const CommandResult renderStateResult =
+        fixture.kernel.commands().execute(renderStateCommand, serialCommandContext(703));
+
+    TEST_ASSERT_TRUE(renderStateResult.ok);
+    TEST_ASSERT_TRUE(renderStateResult.newStateVersion.has_value());
+
+    const CommandResult enabledResult = fixture.kernel.commands().execute(
+        SetSegmentEnabledCommand{.segmentKey = "front", .enabled = true}, serialCommandContext(704));
+    TEST_ASSERT_TRUE(enabledResult.ok);
+
+    const CommandResult paletteResult = fixture.kernel.commands().execute(
+        SetSegmentPaletteCommand{.segmentKey = "front", .paletteId = "aurora"}, serialCommandContext(705));
+    TEST_ASSERT_TRUE(paletteResult.ok);
+
+    SetSegmentEffectCommand effectCommand;
+    effectCommand.segmentKey = "front";
+    effectCommand.effectId = "blink";
+    effectCommand.effectParameters.push_back(RenderEffectParameterConfig{.id = "speed", .value = int32_t{9}});
+    const CommandResult effectResult = fixture.kernel.commands().execute(effectCommand, serialCommandContext(706));
+    TEST_ASSERT_TRUE(effectResult.ok);
+
+    const auto outputsQuery = fixture.kernel.queries().execute<GetOutputsConfigQuery, OutputsConfigReadModel>(
+        GetOutputsConfigQuery{}, serialQueryContext(707));
+    TEST_ASSERT_TRUE(outputsQuery.ok);
+    TEST_ASSERT_TRUE(outputsQuery.response.has_value());
+    TEST_ASSERT_EQUAL_UINT32(1, outputsQuery.response->outputGeneration);
+    TEST_ASSERT_EQUAL_UINT32(2, static_cast<uint32_t>(outputsQuery.response->outputsConfig.outputs.size()));
+
+    const auto segmentsQuery = fixture.kernel.queries().execute<GetSegmentConfigQuery, SegmentConfigReadModel>(
+        GetSegmentConfigQuery{}, serialQueryContext(708));
+    TEST_ASSERT_TRUE(segmentsQuery.ok);
+    TEST_ASSERT_TRUE(segmentsQuery.response.has_value());
+    TEST_ASSERT_EQUAL_UINT32(1, segmentsQuery.response->mappingGeneration);
+    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(segmentsQuery.response->segmentConfig.segments.size()));
+    TEST_ASSERT_EQUAL_STRING("front", segmentsQuery.response->segmentConfig.segments[0].key.c_str());
+
+    const auto renderStateQuery =
+        fixture.kernel.queries().execute<GetRenderStateConfigQuery, RenderStateConfigReadModel>(
+            GetRenderStateConfigQuery{}, serialQueryContext(709));
+    TEST_ASSERT_TRUE(renderStateQuery.ok);
+    TEST_ASSERT_TRUE(renderStateQuery.response.has_value());
+    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(renderStateQuery.response->renderStateConfig.segments.size()));
+    TEST_ASSERT_TRUE(renderStateQuery.response->renderStateConfig.segments[0].enabled);
+    TEST_ASSERT_EQUAL_STRING("aurora", renderStateQuery.response->renderStateConfig.segments[0].paletteId.c_str());
+    TEST_ASSERT_EQUAL_STRING("blink", renderStateQuery.response->renderStateConfig.segments[0].effectId.c_str());
+    TEST_ASSERT_EQUAL_UINT32(
+        1, static_cast<uint32_t>(renderStateQuery.response->renderStateConfig.segments[0].effectParameters.size()));
+    TEST_ASSERT_EQUAL_STRING("speed",
+                             renderStateQuery.response->renderStateConfig.segments[0].effectParameters[0].id.c_str());
+
+    const OutputsConfig persistedOutputs = fixture.configurationManager.read<OutputsConfig>("outputs");
+    const SegmentConfig persistedSegments = fixture.configurationManager.read<SegmentConfig>("segments");
+    const RenderStateConfig persistedRenderState = fixture.configurationManager.read<RenderStateConfig>("render-state");
+    TEST_ASSERT_EQUAL_UINT32(2, static_cast<uint32_t>(persistedOutputs.outputs.size()));
+    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(persistedSegments.segments.size()));
+    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(persistedRenderState.segments.size()));
+    TEST_ASSERT_EQUAL_STRING("aurora", persistedRenderState.segments[0].paletteId.c_str());
+    TEST_ASSERT_EQUAL_STRING("blink", persistedRenderState.segments[0].effectId.c_str());
+}
+
+void test_rendering_control_serial_adapter_dispatches_descriptor_and_render_state_requests()
+{
+    KernelFixture fixture;
+    writeDefaultPalettes(fixture.filesystemFixture);
+
+    TEST_ASSERT_TRUE(fixture.boot());
+
+    const ControlResponseEnvelope outputsCommandResponse = fixture.adapter.handleJsonRequest(
+        R"json({"kind":"command","id":"command.rendering.outputs.replace","correlationId":801,"payload":{"outputsConfig":{"$schema":"./outputs.schema.json","outputs":[{"kind":"strip","key":"main","enabled":true,"type":"Ws2812x","length":16,"pin":2}]}}})json");
+    TEST_ASSERT_TRUE(outputsCommandResponse.ok);
+    TEST_ASSERT_TRUE(outputsCommandResponse.stateVersion.has_value());
+
+    const ControlResponseEnvelope outputsQueryResponse = fixture.adapter.handleJsonRequest(
+        R"json({"kind":"query","id":"query.rendering.outputs","correlationId":802,"payload":{}})json");
+    TEST_ASSERT_TRUE(outputsQueryResponse.ok);
+    const OutputsConfigReadModel outputsModel = parseOutputsPayload(outputsQueryResponse);
+    TEST_ASSERT_EQUAL_UINT32(1, outputsModel.outputGeneration);
+    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(outputsModel.outputsConfig.outputs.size()));
+
+    const ControlResponseEnvelope segmentsCommandResponse = fixture.adapter.handleJsonRequest(
+        R"json({"kind":"command","id":"command.rendering.segments.replace","correlationId":803,"payload":{"segmentConfig":{"$schema":"./segments.schema.json","segments":[{"title":"Front","key":"front","runs":[{"outputKey":"main","physicalStart":1,"physicalLength":6}]}]}}})json");
+    TEST_ASSERT_TRUE(segmentsCommandResponse.ok);
+    TEST_ASSERT_TRUE(segmentsCommandResponse.stateVersion.has_value());
+
+    const ControlResponseEnvelope segmentsQueryResponse = fixture.adapter.handleJsonRequest(
+        R"json({"kind":"query","id":"query.rendering.segments","correlationId":804,"payload":{}})json");
+    TEST_ASSERT_TRUE(segmentsQueryResponse.ok);
+    const SegmentConfigReadModel segmentModel = parseSegmentsPayload(segmentsQueryResponse);
+    TEST_ASSERT_EQUAL_UINT32(1, segmentModel.mappingGeneration);
+    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(segmentModel.segmentConfig.segments.size()));
+    TEST_ASSERT_EQUAL_STRING("front", segmentModel.segmentConfig.segments[0].key.c_str());
+
+    const ControlResponseEnvelope renderStateCommandResponse = fixture.adapter.handleJsonRequest(
+        R"json({"kind":"command","id":"command.rendering.state.replace","correlationId":805,"payload":{"renderStateConfig":{"$schema":"./render-state.schema.json","segments":[{"segmentKey":"front","enabled":false,"paletteId":"fallback","effectId":"solid","effectParameters":[{"id":"speed","valueType":"integer","value":5}]}]}}})json");
+    TEST_ASSERT_TRUE(renderStateCommandResponse.ok);
+
+    const ControlResponseEnvelope enabledCommandResponse = fixture.adapter.handleJsonRequest(
+        R"json({"kind":"command","id":"command.rendering.segment.enabled.set","correlationId":806,"payload":{"segmentKey":"front","enabled":true}})json");
+    TEST_ASSERT_TRUE(enabledCommandResponse.ok);
+
+    const ControlResponseEnvelope effectCommandResponse = fixture.adapter.handleJsonRequest(
+        R"json({"kind":"command","id":"command.rendering.segment.effect.set","correlationId":807,"payload":{"segmentKey":"front","effectId":"blink","effectParameters":[{"id":"speed","valueType":"integer","value":11}]}})json");
+    TEST_ASSERT_TRUE(effectCommandResponse.ok);
+
+    const ControlResponseEnvelope renderStateQueryResponse = fixture.adapter.handleJsonRequest(
+        R"json({"kind":"query","id":"query.rendering.state","correlationId":808,"payload":{}})json");
+    TEST_ASSERT_TRUE(renderStateQueryResponse.ok);
+    const RenderStateConfigReadModel renderStateModel = parseRenderStatePayload(renderStateQueryResponse);
+    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(renderStateModel.renderStateConfig.segments.size()));
+    TEST_ASSERT_TRUE(renderStateModel.renderStateConfig.segments[0].enabled);
+    TEST_ASSERT_EQUAL_STRING("blink", renderStateModel.renderStateConfig.segments[0].effectId.c_str());
+    TEST_ASSERT_EQUAL_UINT32(
+        1, static_cast<uint32_t>(renderStateModel.renderStateConfig.segments[0].effectParameters.size()));
+}
+
+int main(int, char**)
+{
+    UNITY_BEGIN();
+    RUN_TEST(test_rendering_control_contract_handlers_are_registered_during_kernel_setup);
+    RUN_TEST(test_rendering_control_contracts_are_published_through_shared_control_catalog);
+    RUN_TEST(test_rendering_control_commands_mutate_descriptor_and_render_state_and_queries_return_read_models);
+    RUN_TEST(test_rendering_control_serial_adapter_dispatches_descriptor_and_render_state_requests);
+    return UNITY_END();
+}

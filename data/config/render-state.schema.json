@@ -1,0 +1,67 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://picoled.local/schemas/render-state.schema.json",
+    "title": "PicoLED Render State Configuration",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+        "segments"
+    ],
+    "properties": {
+        "$schema": {
+            "type": "string"
+        },
+        "segments": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                    "segmentKey",
+                    "enabled",
+                    "paletteId",
+                    "effectId",
+                    "effectParameters"
+                ],
+                "properties": {
+                    "segmentKey": {
+                        "type": "string",
+                        "minLength": 1
+                    },
+                    "enabled": {
+                        "type": "boolean"
+                    },
+                    "paletteId": {
+                        "type": "string"
+                    },
+                    "effectId": {
+                        "type": "string"
+                    },
+                    "effectParameters": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                                "id",
+                                "valueType",
+                                "value"
+                            ],
+                            "properties": {
+                                "id": {
+                                    "type": "string",
+                                    "minLength": 1
+                                },
+                                "valueType": {
+                                    "type": "string",
+                                    "enum": ["integer", "float", "boolean", "string"]
+                                },
+                                "value": {}
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

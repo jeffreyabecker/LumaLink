@@ -59,6 +59,8 @@ Examples in the current tree:
 - [src/control/services/SystemControlService.cpp](../../src/control/services/SystemControlService.cpp)
 - [src/control/services/PaletteControlService.h](../../src/control/services/PaletteControlService.h)
 - [src/control/services/PaletteControlService.cpp](../../src/control/services/PaletteControlService.cpp)
+- [src/control/services/RenderingControlService.h](../../src/control/services/RenderingControlService.h)
+- [src/control/services/RenderingControlService.cpp](../../src/control/services/RenderingControlService.cpp)
 - [src/control/ControlDispatcher.h](../../src/control/ControlDispatcher.h)
 
 These files may depend on CQRS DTOs, but CQRS DTO headers must not depend back on these service or dispatcher types.
@@ -78,6 +80,7 @@ Example in the current tree:
 - [src/control/support/ControlSupport.h](../../src/control/support/ControlSupport.h)
 
 This layer may reference contract schemas and type ids, but it should not become the place where domain command/query/read-model DTOs are defined.
+- [src/control/contracts/rendering/RenderingControlContracts.h](../../src/control/contracts/rendering/RenderingControlContracts.h)
 
 ## What `P1-07` Should Enforce
 
@@ -191,9 +194,18 @@ For example:
 
 - `ApplySystemStateCommand` belongs in a contracts header.
 - `SystemStateReadModel` belongs in a contracts header.
+- `ReplaceOutputsConfigCommand`, `ReplaceSegmentConfigCommand`, `ReplaceRenderStateConfigCommand`, `SetSegmentEnabledCommand`, `SetSegmentPaletteCommand`, `SetSegmentEffectCommand`, `GetOutputsConfigQuery`, `GetSegmentConfigQuery`, and `GetRenderStateConfigQuery` belong in rendering contracts headers.
 - `GetControlCatalogQuery` and `ControlCatalogReadModel` belong in a contracts header.
 - `ControlRequestEnvelope` does not belong in a contracts header for the system domain; it belongs in control support.
 - `ApplySystemStateCommandHandler` belongs in the service layer, not in a contract header.
+
+For rendering specifically:
+
+- output and segment descriptor mutation belongs behind rendering CQRS handlers rather than direct adapter access to `RenderingManager`,
+- configured per-segment render intent (`enabled`, palette id, effect id, effect parameters) belongs behind rendering CQRS handlers as a separate `render-state` contract surface rather than being smuggled through topology DTOs,
+- read models such as `OutputsConfigReadModel` and `SegmentConfigReadModel` are projections over manager-owned state, not the mutable store itself,
+- `RenderStateConfigReadModel` is the projection for committed render intent and remains separate from the descriptor `segments` read model,
+- transport adapters should only see rendering contract ids, schemas, and JSON payloads, not `RenderingManager` implementation details.
 
 ## Smells That Mean the Boundary Is Slipping
 

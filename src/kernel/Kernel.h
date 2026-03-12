@@ -2,6 +2,7 @@
 
 #include <array>
 #include <cstdint>
+#include <memory>
 #include <span>
 #include <string>
 #include <string_view>
@@ -12,10 +13,12 @@
 #include "control/ControlDispatcher.h"
 #include "control/QueryBus.h"
 #include "control/services/PaletteControlService.h"
+#include "control/services/RenderingControlService.h"
 #include "control/services/SystemControlService.h"
 #include "kernel/ConfigurationManager.h"
 #include "kernel/HardwareManager.h"
 #include "kernel/PaletteManager.h"
+#include "kernel/RenderingManager.h"
 #include "module/ModuleCatalogQuery.h"
 #include "module/ModuleManager.h"
 
@@ -67,6 +70,8 @@ class Kernel
 {
   public:
     Kernel(ConfigurationManager& configurationManager, HardwareManager& hardwareManager, PaletteManager& paletteManager,
+           RenderingManager& renderingManager, ModuleManager& moduleManager, Logger& logger);
+    Kernel(ConfigurationManager& configurationManager, HardwareManager& hardwareManager, PaletteManager& paletteManager,
            ModuleManager& moduleManager, Logger& logger);
 
     bool configure();
@@ -111,9 +116,11 @@ class Kernel
     void logCommandExecution(std::string_view typeKey, const CommandContext& context, const CommandResult& result);
     void addIssue(std::string_view subsystem, std::string_view code, std::string_view message, bool isCritical);
 
+    std::unique_ptr<RenderingManager> ownedRenderingManager_{};
     ConfigurationManager& configurationManager_;
     HardwareManager& hardwareManager_;
     PaletteManager& paletteManager_;
+    RenderingManager& renderingManager_;
     ModuleManager& moduleManager_;
     Logger& logger_;
     CommandBus commandBus_{};
@@ -122,6 +129,7 @@ class Kernel
     ControlDispatcher controlDispatcher_{};
     ControlCatalogQueryHandler controlCatalogQueryHandler_{};
     PaletteControlService paletteControlService_{};
+    RenderingControlService renderingControlService_{};
     SystemControlService systemControlService_{};
     ApplySystemStateCommandHandler applySystemStateCommandHandler_{};
     GetSystemStateQueryHandler getSystemStateQueryHandler_{};

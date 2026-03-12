@@ -10,6 +10,7 @@
 #include "control/ControlCatalogProvider.h"
 #include "control/contracts/catalog/ControlCatalogContracts.h"
 #include "control/services/PaletteControlService.h"
+#include "control/services/RenderingControlService.h"
 #include "module/Module.h"
 #include "module/ModuleCatalogContracts.h"
 #include "module/ModuleRegistry.h"
@@ -25,12 +26,14 @@ constexpr std::string_view KernelSubsystem = "kernel";
 constexpr std::string_view ConfigSubsystem = "config";
 constexpr std::string_view HardwareSubsystem = "hardware";
 constexpr std::string_view PaletteSubsystem = "palette";
+constexpr std::string_view RenderingSubsystem = "rendering";
 
 constexpr std::string_view KernelInvalidPhaseTransition = "KERNEL_INVALID_PHASE_TRANSITION";
 constexpr std::string_view ConfigLoadFailed = "CFG_LOAD_FAILED";
 constexpr std::string_view ServiceNotReady = "SERVICE_NOT_READY";
 constexpr std::string_view HardwareSetupFailed = "HARDWARE_SETUP_FAILED";
 constexpr std::string_view PaletteSetupFailed = "PALETTE_SETUP_FAILED";
+constexpr std::string_view RenderingSetupFailed = "RENDERING_SETUP_FAILED";
 constexpr std::string_view ModuleManagerInitFailed = "MODULE_MANAGER_INIT_FAILED";
 constexpr std::string_view ModuleConfigureFailed = "MODULE_CONFIGURE_FAILED";
 constexpr std::string_view ModuleSetupFailed = "MODULE_SETUP_FAILED";
@@ -108,9 +111,22 @@ constexpr std::string_view KernelTaskStartFailed = "KERNEL_TASK_START_FAILED";
 } // namespace
 
 Kernel::Kernel(ConfigurationManager& configurationManager, HardwareManager& hardwareManager,
-               PaletteManager& paletteManager, ModuleManager& moduleManager, Logger& logger)
+               PaletteManager& paletteManager, RenderingManager& renderingManager, ModuleManager& moduleManager,
+               Logger& logger)
     : configurationManager_(configurationManager), hardwareManager_(hardwareManager), paletteManager_(paletteManager),
-      moduleManager_(moduleManager), logger_(logger)
+      renderingManager_(renderingManager), moduleManager_(moduleManager), logger_(logger)
+{
+    controlDispatcher_.bind(commandBus_, queryBus_, controlCatalogProvider_);
+    commandBus_.setExecutionObserver(
+        [this](std::string_view typeKey, const CommandContext& context, const CommandResult& result)
+        { logCommandExecution(typeKey, context, result); });
+}
+
+Kernel::Kernel(ConfigurationManager& configurationManager, HardwareManager& hardwareManager,
+               PaletteManager& paletteManager, ModuleManager& moduleManager, Logger& logger)
+    : ownedRenderingManager_(std::make_unique<RenderingManager>(configurationManager)),
+      configurationManager_(configurationManager), hardwareManager_(hardwareManager), paletteManager_(paletteManager),
+      renderingManager_(*ownedRenderingManager_), moduleManager_(moduleManager), logger_(logger)
 {
     controlDispatcher_.bind(commandBus_, queryBus_, controlCatalogProvider_);
     commandBus_.setExecutionObserver(
@@ -184,6 +200,13 @@ bool Kernel::setup()
     if (!paletteManager_.begin())
     {
         addIssue(PaletteSubsystem, PaletteSetupFailed, "Palette manager failed to initialize", true);
+        (void)transitionTo(KernelPhase::Faulted);
+        return false;
+    }
+
+    if (!renderingManager_.begin())
+    {
+        addIssue(RenderingSubsystem, RenderingSetupFailed, "Rendering manager failed to initialize", true);
         (void)transitionTo(KernelPhase::Faulted);
         return false;
     }
@@ -543,10 +566,21 @@ bool Kernel::registerBaselineContracts()
         return false;
     }
 
+    renderingControlService_.bind(renderingManager_);
+    if (!renderingControlService_.registerHandlers(commandBus_, queryBus_, RenderingSubsystem))
+    {
+        addIssue(KernelSubsystem, KernelQueryRegistrationFailed, "Baseline rendering contract registration failed",
+                 true);
+        (void)transitionTo(KernelPhase::Faulted);
+        return false;
+    }
+
     if (!systemControlService_.registerCatalog(controlCatalogProvider_, KernelSubsystem) ||
         !systemControlService_.registerDispatcher(controlDispatcher_, KernelSubsystem) ||
         !paletteControlService_.registerCatalog(controlCatalogProvider_, PaletteSubsystem) ||
         !paletteControlService_.registerDispatcher(controlDispatcher_, PaletteSubsystem) ||
+        !renderingControlService_.registerCatalog(controlCatalogProvider_, RenderingSubsystem) ||
+        !renderingControlService_.registerDispatcher(controlDispatcher_, RenderingSubsystem) ||
         !controlCatalogProvider_.registerQueryContract<GetControlCatalogQuery, ControlCatalogReadModel>(
             KernelSubsystem) ||
         !controlDispatcher_.registerQuery<GetControlCatalogQuery, ControlCatalogReadModel>(KernelSubsystem) ||

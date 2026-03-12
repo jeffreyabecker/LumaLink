@@ -1,5 +1,9 @@
 #pragma once
 
+#include <span>
+#include <string_view>
+
+#include "config/RenderStateConfig.h"
 #include "config/OutputsConfig.h"
 #include "config/SegmentConfig.h"
 #include "kernel/ConfigurationManager.h"
@@ -16,6 +20,7 @@ class RenderingManager
     bool begin();
     [[nodiscard]] bool ready() const;
     [[nodiscard]] ConfiguredRenderStateSnapshot snapshot() const;
+    [[nodiscard]] RenderStateConfig renderStateConfig() const;
     [[nodiscard]] const OutputsConfig& outputsConfig() const;
     [[nodiscard]] const SegmentConfig& segmentConfig() const;
 
@@ -26,11 +31,15 @@ class RenderingManager
     [[nodiscard]] bool setSegmentPalette(std::string_view segmentKey, std::string paletteId);
     [[nodiscard]] bool setSegmentEffect(std::string_view segmentKey, std::string effectId,
                                         std::vector<RenderEffectParameterDto> effectParameters = {});
+    [[nodiscard]] bool replaceRenderStateConfig(RenderStateConfig renderStateConfig);
     [[nodiscard]] bool replaceOutputsConfig(OutputsConfig outputsConfig);
     [[nodiscard]] bool replaceSegmentConfig(SegmentConfig segmentConfig);
     [[nodiscard]] bool setTopologyGenerations(uint32_t outputGeneration, uint32_t mappingGeneration);
 
   private:
+    [[nodiscard]] bool hasSegmentDefinition(std::string_view segmentKey) const;
+    [[nodiscard]] bool persistConfiguredState(const ConfiguredRenderStateSnapshot& snapshot);
+
     ConfigurationManager& configurationManager_;
     OutputsConfig outputsConfig_{};
     SegmentConfig segmentConfig_{};

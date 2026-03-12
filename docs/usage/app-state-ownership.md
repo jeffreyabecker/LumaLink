@@ -61,7 +61,7 @@ The current object graph starts in `App`.
 
 Current concrete roots in code:
 
-- `App`: `ConfigurationManager`, `HardwareManager`, `PaletteManager`, `ModuleManager`, `Logger`, `Kernel`
+- `App`: `ConfigurationManager`, `HardwareManager`, `PaletteManager`, `RenderingManager`, `ModuleManager`, `Logger`, `Kernel`
 - `Kernel`: `CommandBus`, `QueryBus`, `ControlCatalogProvider`, `ControlDispatcher`, baseline control services and handlers
 
 ## State Inventory
@@ -115,17 +115,18 @@ Notes:
 
 | State domain                                                                         | Storage                             | Authoritative owner                               | Accessors                  | Access path                                                           | Expected core ownership                                                             |
 | ------------------------------------------------------------------                   | ----------------------------------- | ------------------------------------------------- | -------------------------- | --------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| Output and segment descriptor configuration (`outputs`, `segments`)                  | RAM plus persisted filesystem copy  | `RenderingManager`                                | Control services, boot/reconfigure code, tests | `RenderingManager` descriptor getters/mutation API plus persistence through `ConfigurationManager` | Core 0 authoritative writer; Core 1 consumes immutable descriptor snapshots/configs |
+| Output and segment descriptor configuration (`outputs`, `segments`)                  | RAM plus persisted filesystem copy  | `RenderingManager`                                | `RenderingControlService`, boot/reconfigure code, tests | explicit rendering CQRS handlers backed by `RenderingManager` plus persistence through `ConfigurationManager` | Core 0 authoritative writer; Core 1 consumes immutable descriptor snapshots/configs |
 | Built output descriptors, output runtime objects, segment resolver, output telemetry | RAM                                 | `RenderPipeline`                                  | Rendering code, diagnostics, tests | `RenderPipeline` runtime ownership of adopted outputs, show activity, and output telemetry | Target Core 1 render ownership                                                      |
 | Output descriptor validation/build results                                           | RAM, derived from manager-owned descriptor config | rendering-owned `OutputFactory` during construction, then `RenderPipeline` after adoption | `RenderPipeline`, tests  | rendering build/adopt path from `RenderingManager`-owned descriptor config | Core 1 after startup handoff; build may start on Core 0 if initialization remains serialized |
 | Segment-to-output mapping runtime resolver                                           | RAM                                 | `RenderPipeline`-owned mapping resolver           | Rendering code           | `RenderPipeline` segment/view lookup path using manager-owned segment descriptors | Target Core 1 render ownership                                                      |
 | Runtime palette materialization from committed palette definitions                    | RAM, derived from committed palette definitions      | rendering-owned palette runtime helpers           | Rendering code, tests    | render-owned palette-id selection plus `buildRuntimePaletteFromDefinition(...)` | Core 1 render ownership with control side publishing definitions only               |
-| Configured render state (segment enabled flag, palette id, effect id, effect parameters, and change metadata) | RAM, with persistent backing once implemented | `RenderingManager` | Commands, queries, adapters, boot/reconfigure code | `RenderingManager` mutation API plus immutable snapshot handoff to `RenderPipeline` | Core 0 authoritative writer; Core 1 consumes immutable snapshots only |
+| Configured render state (segment enabled flag, palette id, effect id, effect parameters, and change metadata) | RAM plus persisted filesystem copy (`render-state`) | `RenderingManager` | Commands, queries, adapters, boot/reconfigure code | `RenderingManager` mutation API plus separate persisted render-state config handoff to `RenderPipeline` | Core 0 authoritative writer; Core 1 consumes immutable snapshots only |
 | Applied render state (live effect instances, resolved palette handles, per-segment scheduling state, apply generations, and last applied change classification) | RAM | `RenderPipeline` | Render task, diagnostics, tests | `RenderPipeline` loop/apply path and render telemetry/read-model projection | Core 1 render ownership |
 
 Notes:
 
 - `RenderingManager` is now the kernel-owned owner of configured render state plus persisted output and segment descriptor configuration; runtime output ownership and render execution live in `RenderPipeline`.
+- Output and segment descriptor mutations now cross the control boundary through explicit rendering CQRS contracts and `RenderingControlService`; the separate persisted `render-state` document carries per-segment render intent (`enabled`, palette id, effect id, effect parameters), and adapters should not mutate `RenderingManager` directly.
 - `OutputFactory` now lives under the rendering domain rather than as a top-level sibling subsystem.
 - `PaletteManager` remains the control-side owner of palette catalog/configuration state and documented generator ids, while render-owned code materializes runtime palettes from committed definitions.
 - The current codebase now separates configured render intent from applied render state through `ConfiguredRenderStateSnapshot` and `AppliedRenderStateSnapshot`; the render pipeline consumes configured snapshots rather than acting as the control-side mutation surface.
@@ -174,7 +175,7 @@ Today, the codebase is only partially at the target task architecture.
 - Boot, configuration, setup, and baseline registration are effectively Core 0 owned.
 - `SerialControlModule` already registers an I/O task pinned to Core 0.
 - `Kernel` tracks task registrations and start state in RAM.
-- Render-task ownership exists in design docs, but the full render state owner is not yet wired through `App` and `Kernel`.
+- `App` owns `RenderingManager` and passes it into `Kernel`, which begins it during setup and exposes output/segment descriptor mutation through baseline rendering CQRS handlers.
 
 ### Target ownership model
 

@@ -4,6 +4,7 @@
 #include <fstream>
 #include <vector>
 
+#include "config/SegmentConfig.h"
 #include "config/PaletteConfig.h"
 #include "HostFsFixture.h"
 #include "kernel/ConfigurationManager.h"
@@ -29,6 +30,9 @@ using PicoLED::PaletteManager;
 using PicoLED::PixelView;
 using PicoLED::RenderingManager;
 using PicoLED::RenderPipeline;
+using PicoLED::SegmentConfig;
+using PicoLED::SegmentDefinitionConfig;
+using PicoLED::SegmentRunConfig;
 using PicoLED::Render::BaseEffect;
 using PicoLED::Test::HostFsFixture;
 
@@ -220,6 +224,18 @@ void writeGeneratorCatalog(HostFsFixture& fixture)
         }
     ]
 })");
+}
+
+SegmentConfig makeSegmentTopologyConfig(const char* key, const char* outputKey, const uint32_t start,
+                                        const uint32_t length)
+{
+    SegmentConfig segmentConfig;
+    segmentConfig.segments.push_back(SegmentDefinitionConfig{
+        .title = key,
+        .key = key,
+        .runs = {SegmentRunConfig{.outputKey = outputKey, .physicalStart = start, .physicalLength = length}},
+    });
+    return segmentConfig;
 }
 
 OutputDescriptor makeDescriptor(const char* key, const uint32_t length)
@@ -531,6 +547,42 @@ void test_render_pipeline_recreates_default_effect_when_segment_effect_is_reset(
     TEST_ASSERT_TRUE(busPtr->pixels()[2] == expected[2]);
 }
 
+void test_render_pipeline_reconciles_topology_backed_default_segment_state_from_rendering_manager()
+{
+    HostFsFixture fixture;
+    writeDefaultCatalog(fixture);
+    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    PaletteManager paletteManager(configurationManager);
+    RenderingManager renderingManager(configurationManager);
+
+    TEST_ASSERT_TRUE(configurationManager.begin());
+    TEST_ASSERT_TRUE(paletteManager.begin());
+    TEST_ASSERT_TRUE(renderingManager.begin());
+    TEST_ASSERT_TRUE(renderingManager.replaceSegmentConfig(makeSegmentTopologyConfig("main", "main", 0, 3)));
+    TEST_ASSERT_TRUE(renderingManager.setSegmentPalette("main", "aurora"));
+
+    auto bus = std::make_unique<FakePixelBus>(3);
+    FakePixelBus* busPtr = bus.get();
+    OutputBuildResult buildResult;
+    buildResult.outputs.push_back(BuiltOutput::fromBus(makeDescriptor("main", 3), std::move(bus)));
+
+    RenderPipeline pipeline(renderingManager, paletteManager);
+    TEST_ASSERT_TRUE(PicoLED::RenderPipelineTestAccess::adoptOutputsBuildResult(pipeline, std::move(buildResult)));
+    TEST_ASSERT_TRUE(pipeline.loop(0));
+
+    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(pipeline.appliedState().segments.size()));
+    TEST_ASSERT_EQUAL_STRING("main", pipeline.appliedState().segments[0].segmentKey.c_str());
+    TEST_ASSERT_EQUAL_STRING("aurora", pipeline.appliedState().segments[0].selectedPaletteId.c_str());
+
+    std::array<PicoLED::Color, 3> expected{};
+    PicoLED::RuntimePaletteHandle aurora = buildResolvedPalette(paletteManager.palettes(), "aurora");
+    TEST_ASSERT_TRUE(static_cast<bool>(aurora));
+    TEST_ASSERT_EQUAL_UINT32(3, lw::colors::palettes::samplePalette(*aurora, 0, expected));
+    TEST_ASSERT_TRUE(busPtr->pixels()[0] == expected[0]);
+    TEST_ASSERT_TRUE(busPtr->pixels()[1] == expected[1]);
+    TEST_ASSERT_TRUE(busPtr->pixels()[2] == expected[2]);
+}
+
 void test_base_effect_keeps_timing_separate_from_runtime_state()
 {
     HostFsFixture fixture;
@@ -583,6 +635,7 @@ int main(int, char**)
     RUN_TEST(test_render_pipeline_samples_selected_static_palette_through_default_effect);
     RUN_TEST(test_render_pipeline_refreshes_generator_backed_palette_between_frames);
     RUN_TEST(test_render_pipeline_recreates_default_effect_when_segment_effect_is_reset);
+    RUN_TEST(test_render_pipeline_reconciles_topology_backed_default_segment_state_from_rendering_manager);
     RUN_TEST(test_base_effect_keeps_timing_separate_from_runtime_state);
     return UNITY_END();
 }
