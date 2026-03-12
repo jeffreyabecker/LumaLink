@@ -28,3 +28,8 @@ cadence as configured.
 =======
 The effect documentation talks about overlays which are not currently part of the effects system. we need to write a document about implementing that.
 The effect system keeps bringing up the topic of presets now that effects are more parameterized. 
+
+
+===========
+
+Consider exposing a service that UI's can use for rich preset storage. Rather than having the presets be managed device-side we could add a structured storage mechanism that a client could query for arbitrary values which it would then use to issue commands to the device to configure state.

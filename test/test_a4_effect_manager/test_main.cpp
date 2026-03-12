@@ -240,6 +240,13 @@ void test_effect_manager_rejects_invalid_and_duplicate_registrations()
     TEST_ASSERT_FALSE(effectManager.registerEffect(std::move(invalidControlMetadata)));
     TEST_ASSERT_EQUAL_UINT32(0, effectManager.catalogVersion());
 
+    EffectRegistration missingPaletteParticipation = makeRegistration();
+    missingPaletteParticipation.id = "effects.invalid.palette";
+    missingPaletteParticipation.displayName = "Invalid Palette";
+    missingPaletteParticipation.palette.required = false;
+    TEST_ASSERT_FALSE(effectManager.registerEffect(std::move(missingPaletteParticipation)));
+    TEST_ASSERT_EQUAL_UINT32(0, effectManager.catalogVersion());
+
     EffectRegistration registration = makeRegistration();
     TEST_ASSERT_TRUE(effectManager.registerEffect(registration));
     TEST_ASSERT_FALSE(effectManager.registerEffect(std::move(registration)));

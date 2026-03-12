@@ -148,6 +148,11 @@ struct EffectRegistration
             return false;
         }
 
+        if (!palette.required)
+        {
+            return false;
+        }
+
         for (const EffectParameterDescriptor& parameter : parameters)
         {
             if (!parameter.isValid())
