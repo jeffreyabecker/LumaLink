@@ -362,6 +362,46 @@ Descriptor-shaping guidance for Phase D:
 - Keep the first-wave registrations small; prove naming consistency before adding exact-count controls or secondary modulation parameters.
 - If implementation pressure forces one extra control, prefer one that exposes a visible family behavior such as `edge_softness` or `lit_fraction`, not a WLED compatibility artifact.
 
+### Concrete `effects.core` Descriptor Baseline
+
+Use the current runtime `EffectRegistration` surface directly when shaping the initial `effects.core` catalog.
+
+Descriptor constraints for the current runtime DTO:
+
+- `EffectRegistration` does not yet support hidden, locked, or preset-only parameters.
+- When a family needs a fixed preset such as `breathe.waveform=eased_breathe` or `sweep.mirror_mode=bounce_refill`, model that as a separate registration with a smaller public parameter list rather than a visible-but-immutable enum descriptor.
+- Use `radio` for enum parameters with 2 or 3 options and `select` for enum parameters with 4 or more options.
+- Keep the stable fallback registration id at `effects.core.default` for now. The descriptor surface below treats it as the user-facing fill family shape so the fallback path and the catalog-backed fill path stay aligned.
+
+First-pass numeric conventions for `effects.core` descriptors:
+
+- Temporal rates use `valueType=integer`, `controlType=slider`, and `minValue=0`, `maxValue=255`.
+- Segment-relative widths, fractions, blends, and decay amounts use `valueType=float`, `controlType=slider`, and normalized `0.0..1.0` ranges.
+- Small discrete counts use `valueType=integer`, `controlType=slider`, and compact ranges such as `1..16`.
+
+Initial enum option sets for `effects.core`:
+
+| Parameter id | Control type | Options |
+|---|---|---|
+| `background_mode` | `radio` or `select` depending on subset size | `off` (`Off`), `palette_fill` (`Palette Fill`), `palette_accent` (`Palette Accent`) |
+| `color_mode` | `radio` or `select` depending on subset size | `palette` (`Palette`), `palette_accent` (`Palette Accent`), `rainbow_time` (`Rainbow Over Time`), `rainbow_space` (`Rainbow Across Segment`), `random_per_pass` (`Random Per Pass`), `random_per_event` (`Random Per Event`), `warm_flicker` (`Warm Flicker`) |
+| `mirror_mode` | `radio` or `select` depending on subset size | `single` (`Single`), `dual_opposed` (`Dual Opposed`), `bounce_reflect` (`Bounce Reflect`), `one_way_reset` (`One-Way Reset`), `bounce_refill` (`Bounce Refill`) |
+| `waveform` | `radio` or `select` depending on subset size | `sine` (`Sine`), `triangle` (`Triangle`), `saw` (`Saw`), `pulse` (`Pulse`), `eased_breathe` (`Eased Breathe`) |
+| `smoothing` | `radio` | `stepped` (`Stepped`), `smoothed` (`Smoothed`) |
+
+Concrete Phase D registration shapes for `effects.core`:
+
+| Registration id | Display name | Tags | Palette descriptor | Public parameter descriptors |
+|---|---|---|---|---|
+| `effects.core.default` | `Fill` | `core,default,fallback,fill,palette` | `required=true`, `applicationMode=blend-with-parameters`, `allowsPaletteSelection=true` | `phase_rate`: integer/slider, initial `0`, range `0..255`; `travel_rate`: integer/slider, initial `0`, range `0..255`; `edge_softness`: float/slider, initial `0.15`, range `0.0..1.0`; `background_mode`: enum/radio, initial `palette_fill`, options `off`, `palette_fill`, `palette_accent` |
+| `effects.core.blink` | `Blink` | `core,gate,blink,palette` | `required=true`, `applicationMode=blend-with-parameters`, `allowsPaletteSelection=true` | `cycle_rate`: integer/slider, initial `96`, range `0..255`; `lit_fraction`: float/slider, initial `0.50`, range `0.05..0.95`; `color_mode`: enum/radio, initial `palette`, options `palette`, `palette_accent`, `rainbow_time`; `background_mode`: enum/radio, initial `off`, options `off`, `palette_fill` |
+| `effects.core.breathe` | `Breathe` | `core,pulse,breathe,palette` | `required=true`, `applicationMode=blend-with-parameters`, `allowsPaletteSelection=true` | Fixed preset: `waveform=eased_breathe`; `cycle_rate`: integer/slider, initial `72`, range `0..255`; `blend_amount`: float/slider, initial `1.0`, range `0.0..1.0`; `background_mode`: enum/radio, initial `palette_fill`, options `off`, `palette_fill` |
+| `effects.core.fade` | `Fade` | `core,pulse,fade,palette` | `required=true`, `applicationMode=blend-with-parameters`, `allowsPaletteSelection=true` | Fixed preset: `waveform=sine`; `cycle_rate`: integer/slider, initial `96`, range `0..255`; `blend_amount`: float/slider, initial `1.0`, range `0.0..1.0`; `background_mode`: enum/radio, initial `palette_fill`, options `off`, `palette_fill` |
+| `effects.core.wipe` | `Wipe` | `core,motion,transition,wipe,palette` | `required=true`, `applicationMode=blend-with-parameters`, `allowsPaletteSelection=true` | Fixed preset: `mirror_mode=one_way_reset`; `travel_rate`: integer/slider, initial `96`, range `0..255`; `edge_softness`: float/slider, initial `0.0`, range `0.0..1.0`; `color_mode`: enum/radio, initial `palette`, options `palette`, `random_per_pass`; `background_mode`: enum/radio, initial `off`, options `off`, `palette_fill` |
+| `effects.core.sweep` | `Sweep` | `core,motion,transition,sweep,palette` | `required=true`, `applicationMode=blend-with-parameters`, `allowsPaletteSelection=true` | Fixed preset: `mirror_mode=bounce_refill`; `travel_rate`: integer/slider, initial `96`, range `0..255`; `edge_softness`: float/slider, initial `0.10`, range `0.0..1.0`; `color_mode`: enum/radio, initial `palette`, options `palette`, `random_per_pass`; `background_mode`: enum/radio, initial `palette_fill`, options `off`, `palette_fill` |
+| `effects.core.colorloop` | `Colorloop` | `core,color,cycle,procedural` | `required=true`, `applicationMode=tint`, `allowsPaletteSelection=false` | `phase_rate`: integer/slider, initial `96`, range `0..255`; `blend_amount`: float/slider, initial `1.0`, range `0.0..1.0`, label `Color Richness` |
+| `effects.core.rainbow` | `Rainbow` | `core,color,rainbow,procedural` | `required=true`, `applicationMode=tint`, `allowsPaletteSelection=false` | `phase_rate`: integer/slider, initial `96`, range `0..255`; `field_scale`: integer/slider, initial `4`, range `1..16`, label `Stripe Density` |
+
 ### Phase E Motion And Sparkle Descriptor Proposal
 
 These families are the next point where palette-role vocabulary needs to stay explicit rather than falling back into WLED-style implicit color slots.
@@ -377,6 +417,22 @@ These families are the next point where palette-role vocabulary needs to stay ex
 | `sparkle` | `sparkle_overlay` | `spawn_rate`, `density`, `color_mode`, `background_mode`, `background_level` | Background should default to `palette_fill`; sparkles should default to `palette_accent` or `random_per_event` | `Glitter` and `Solid Glitter` should remain presets; a solid-looking preset should come from a single-color palette, not a separate solid-color state |
 | `twinkle` | `twinkle_decay` | `spawn_rate`, `trail_decay`, `density`, `color_mode`, `background_mode` | Twinkles should default to `palette_accent`; background should default to `off` or `palette_fill` | `Colortwinkles` should differ by palette-role or random-event policy, not by a new engine |
 | `twinklefox` | `twinklefox_family` | `twinkle_rate`, `density`, `smoothing`, `color_mode`, `background_mode` | Twinkle envelopes should default to `palette_accent`; background should default to `palette_fill` | Reverse or sharper-envelope forms should come from presets; if a second stable role is needed, use `background_anchor` rather than fixed secondary color semantics |
+
+### Phase E Concrete `effects.core` Descriptor Shapes
+
+Concrete Phase E registration shapes for `effects.core` should stay parameterized unless a preset cannot be represented cleanly without hidden or locked values.
+
+| Registration id | Display name | Tags | Palette descriptor | Public parameter descriptors |
+|---|---|---|---|---|
+| `effects.core.scan` | `Scan` | `core,motion,scan,palette` | `required=true`, `applicationMode=blend-with-parameters`, `allowsPaletteSelection=true` | Fixed palette-role preset: active band samples `palette_accent`; `travel_rate`: integer/slider, initial `96`, range `0..255`; `band_width`: float/slider, initial `0.12`, range `0.02..0.50`; `mirror_mode`: enum/radio, initial `single`, options `single`, `dual_opposed`; `background_mode`: enum/radio, initial `off`, options `off`, `palette_fill` |
+| `effects.core.theater` | `Theater` | `core,motion,theater,pattern,palette` | `required=true`, `applicationMode=blend-with-parameters`, `allowsPaletteSelection=true` | `travel_rate`: integer/slider, initial `96`, range `0..255`; `band_width`: float/slider, initial `0.10`, range `0.02..0.30`; `gap_width`: float/slider, initial `0.20`, range `0.02..0.50`; `color_mode`: enum/radio, initial `palette_accent`, options `palette_accent`, `rainbow_space`; `background_mode`: enum/radio, initial `off`, options `off`, `palette_fill` |
+| `effects.core.running` | `Running` | `core,motion,wave,palette` | `required=true`, `applicationMode=blend-with-parameters`, `allowsPaletteSelection=true` | `travel_rate`: integer/slider, initial `96`, range `0..255`; `field_scale`: integer/slider, initial `4`, range `1..16`; `waveform`: enum/select, initial `sine`, options `sine`, `triangle`, `saw`; `mirror_mode`: enum/radio, initial `single`, options `single`, `dual_opposed`; `background_mode`: enum/radio, initial `palette_fill`, options `off`, `palette_fill` |
+| `effects.core.chase` | `Chase` | `core,motion,chase,palette` | `required=true`, `applicationMode=blend-with-parameters`, `allowsPaletteSelection=true` | `travel_rate`: integer/slider, initial `112`, range `0..255`; `band_width`: float/slider, initial `0.08`, range `0.02..0.25`; `segment_count`: integer/slider, initial `4`, range `1..16`; `color_mode`: enum/select, initial `palette_accent`, options `palette_accent`, `random_per_pass`, `rainbow_space`; `background_mode`: enum/radio, initial `off`, options `off`, `palette_fill` |
+| `effects.core.scanner` | `Scanner` | `core,motion,scanner,trail,palette` | `required=true`, `applicationMode=blend-with-parameters`, `allowsPaletteSelection=true` | `travel_rate`: integer/slider, initial `112`, range `0..255`; `trail_decay`: float/slider, initial `0.70`, range `0.05..1.0`; `mirror_mode`: enum/radio, initial `single`, options `single`, `dual_opposed`; `color_mode`: enum/radio, initial `palette_accent`, options `palette_accent`, `rainbow_time`; `background_mode`: enum/radio, initial `off`, options `off`, `palette_fill` |
+| `effects.core.sinelon` | `Sinelon` | `core,motion,trail,sinelon,palette` | `required=true`, `applicationMode=blend-with-parameters`, `allowsPaletteSelection=true` | `travel_rate`: integer/slider, initial `112`, range `0..255`; `trail_decay`: float/slider, initial `0.75`, range `0.05..1.0`; `mirror_mode`: enum/radio, initial `single`, options `single`, `dual_opposed`; `density`: float/slider, initial `0.15`, range `0.05..1.0`; `color_mode`: enum/radio, initial `palette_accent`, options `palette_accent`, `rainbow_time` |
+| `effects.core.sparkle` | `Sparkle` | `core,sparkle,overlay,palette` | `required=true`, `applicationMode=blend-with-parameters`, `allowsPaletteSelection=true` | `spawn_rate`: integer/slider, initial `96`, range `0..255`; `density`: float/slider, initial `0.12`, range `0.01..1.0`; `color_mode`: enum/radio, initial `palette_accent`, options `palette_accent`, `random_per_event`; `background_mode`: enum/radio, initial `palette_fill`, options `off`, `palette_fill`; `background_level`: float/slider, initial `0.20`, range `0.0..1.0` |
+| `effects.core.twinkle` | `Twinkle` | `core,twinkle,sparkle,palette` | `required=true`, `applicationMode=blend-with-parameters`, `allowsPaletteSelection=true` | `spawn_rate`: integer/slider, initial `96`, range `0..255`; `trail_decay`: float/slider, initial `0.65`, range `0.05..1.0`; `density`: float/slider, initial `0.20`, range `0.05..1.0`; `color_mode`: enum/radio, initial `palette_accent`, options `palette_accent`, `random_per_event`; `background_mode`: enum/radio, initial `off`, options `off`, `palette_fill` |
+| `effects.core.twinklefox` | `Twinklefox` | `core,twinkle,showcase,palette` | `required=true`, `applicationMode=blend-with-parameters`, `allowsPaletteSelection=true` | `twinkle_rate`: integer/slider, initial `112`, range `0..255`; `density`: float/slider, initial `0.25`, range `0.05..1.0`; `smoothing`: enum/radio, initial `smoothed`, options `stepped`, `smoothed`; `color_mode`: enum/radio, initial `palette_accent`, options `palette`, `palette_accent`; `background_mode`: enum/radio, initial `palette_fill`, options `off`, `palette_fill` |
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
