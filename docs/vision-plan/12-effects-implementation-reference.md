@@ -49,7 +49,8 @@ Many WLED modes are thin wrappers over a smaller set of core implementations.
 Several WLED modes are differentiated as much by baked metadata defaults as by their core algorithm. In WLED this usually appears as `pal=...` in the metadata string.
 
 - `Palette` is very close to PicoLED's current palette-fill default effect concept: sample the active palette across the segment and optionally animate the offset.
-- PicoLED `DefaultEffect` should be treated as the zero-motion palette-fill baseline, not as a separate visual family from WLED `Palette`. A single-color palette preset over `DefaultEffect` covers the classic semantic idea of `Solid`.
+- PicoLED `DefaultEffect` should be treated as the zero-motion palette-fill baseline, not as a separate visual family from WLED `Palette`.
+- PicoLED should not expose separate `palette` and `solid` registrations for that family. If the catalog needs a selectable fill effect at all, it should be one fill-style registration whose visible result comes from palette choice and optional `phase_rate` motion.
 - `Glitter` is explicitly layered over a palette-filled background in the implementation; it is better modeled in PicoLED as an overlay or a preset over palette fill rather than as a completely separate base algorithm.
 - `Solid Glitter` is the same overlay idea over a solid background.
 - `Fire Flicker`, `Candle`, and `Candle Multi` look more like presets over a warm flicker family than three fundamentally different engines.
@@ -101,12 +102,12 @@ These should be treated as real effect identities or core engines in PicoLED rat
 - `Blends`
 - `TV Simulator`
 
-#### Variants That Should Be Registrations Over Shared Cores
+#### Variants That Should Primarily Be Parameterized Families Or Presets
 
-These should generally be exposed as separate registrations or presets over a smaller number of PicoLED implementations.
+These should generally collapse into one registration per family, with parameter choices or presets covering WLED's named variants unless a materially different user mental model justifies a second id.
 
 - **Blink/strobe core**:
-  `Blink`, `Blink Rainbow`, `Strobe`, `Strobe Rainbow`, `Strobe Mega`
+  one parameterized `Blink` family; `Blink Rainbow`, `Strobe`, `Strobe Rainbow`, and `Strobe Mega` are presets or parameter ranges, not first-wave registrations
 - **Wipe/sweep core**:
   `Wipe`, `Sweep`, `Wipe Random`, `Sweep Random`
 - **Scan core**:
@@ -137,9 +138,9 @@ These should generally be exposed as separate registrations or presets over a sm
 These are good candidates for a PicoLED preset/overlay model rather than direct one-class-per-name cloning.
 
 - `Palette`:
-  map to the PicoLED palette-fill default effect with optional motion offset
+  collapse into the fallback/default fill path or one optional `fill` registration rather than a separate effect id
 - `Solid`:
-  map to a single-color palette preset over `DefaultEffect` rather than a distinct effect engine
+  map to choosing a solid palette over the same fill path rather than to a distinct effect id
 - `Glitter`:
   palette-fill background plus glitter overlay
 - `Solid Glitter`:
@@ -166,8 +167,8 @@ Fill-family implication:
 
 - PicoLED should not carry both a `solid_fill` engine and a `DefaultEffect` engine if both mean static palette sampling with no motion.
 - `DefaultEffect` should remain the runtime's fallback/default implementation and also act as the static palette-fill baseline for catalog design.
-- A user-facing `solid` concept should be modeled as a single-color palette preset over that baseline rather than as a duplicate effect implementation.
-- WLED `Palette` is the same fill family with user-visible offset motion; zero offset motion collapses back to the `DefaultEffect` semantics.
+- A user-facing solid look should come from choosing a solid palette over that baseline rather than from a duplicate effect implementation.
+- WLED `Palette` is the same fill family with user-visible offset motion; zero offset motion collapses back to the `DefaultEffect` semantics, so PicoLED should not create separate `palette` and `solid` registrations for that family.
 - WLED `Gradient` remains a separate travelling blend family and should not be merged into the default fill path.
 
 Palette-selection review implication:
@@ -292,8 +293,8 @@ First-wave guidance:
 
 | PicoLED core | Registrations to expose | Canonical parameters | Registration-level presets |
 |---|---|---|---|
-| `palette_fill_baseline` | fallback/default fill, `palette`, and `solid` as a single-color palette preset | `phase_rate` when motion is exposed | `DefaultEffect` is the zero-motion implementation; `solid` is a palette preset, not a separate engine; `palette` is the same fill family with user-visible offset motion |
-| `blink_gate` | `blink`, `blink_rainbow`, `strobe`, `strobe_rainbow`, later `strobe_mega` | `cycle_rate`, `lit_fraction`, `color_mode`, `background_mode` | rainbow variants lock `color_mode`; strobe variants lock a shorter lit window or burst behavior |
+| `palette_fill_baseline` | fallback/default fill, optionally one user-facing `fill` registration if the catalog needs an explicit selectable entry | `phase_rate` when motion is exposed | `DefaultEffect` is the zero-motion implementation; a solid look comes from choosing a solid palette; palette-scroll behavior is the same fill family with nonzero `phase_rate`; do not add separate `solid` or `palette` registrations |
+| `blink_gate` | one parameterized `blink` registration | `cycle_rate`, `lit_fraction`, `color_mode`, `background_mode` | rainbow blink and strobe-like behavior should come from parameter choices or presets, not separate first-wave registrations |
 | `pulse_mix` | `breathe`, `fade` | `cycle_rate`, `background_mode`, `blend_amount`, `waveform` | `breathe` uses an eased inhale/exhale waveform and nonzero floor; `fade` uses a symmetric pulse |
 | `wipe_travel` | `wipe`, `sweep`, `wipe_random`, `sweep_random` | `travel_rate`, `edge_softness`, `background_mode`, `color_mode`, `mirror_mode` | `wipe` is one-way fill, `sweep` is bounce/refill, random variants lock `color_mode=random_per_pass` |
 | `hue_fill_cycle` | `colorloop` | `phase_rate`, `blend_amount` | WLED's `Saturation` slider is really desaturation toward white, so PicoLED should expose this as color richness or white mix instead |
@@ -333,11 +334,8 @@ The first `effects.core` wave should keep its parameter surface intentionally sm
 
 | Registration | Shared core | Planned parameters | Notes |
 |---|---|---|---|
-| `solid` | `palette_fill_baseline` | none | This should be satisfied by a single-color palette preset over `DefaultEffect`, not by a separate effect engine. |
-| `blink` | `blink_gate` | `cycle_rate`, `lit_fraction`, `background_mode` | Foreground color comes from the active palette. |
-| `blink_rainbow` | `blink_gate` | `cycle_rate`, `lit_fraction`, `background_mode` | Lock `color_mode=rainbow_time`. |
-| `strobe` | `blink_gate` | `cycle_rate`, `background_mode` | Lock a short `lit_fraction` preset rather than exposing a second public name for the same behavior. |
-| `strobe_rainbow` | `blink_gate` | `cycle_rate`, `background_mode` | Same core with `color_mode=rainbow_time`. |
+| `fill` | `palette_fill_baseline` | `phase_rate` when exposed | One fill-style registration is enough if the catalog needs an explicit selectable entry at all. Zero `phase_rate` is the default/fallback fill behavior; a solid look comes from palette choice. |
+| `blink` | `blink_gate` | `cycle_rate`, `lit_fraction`, `color_mode`, `background_mode` | Foreground color and strobe-like behavior should come from parameters or presets, not duplicate ids. |
 | `breathe` | `pulse_mix` | `cycle_rate`, `blend_amount`, `background_mode` | Lock `waveform=eased_breathe`. |
 | `fade` | `pulse_mix` | `cycle_rate`, `blend_amount`, `background_mode` | Lock `waveform=triangle` or equivalent symmetric pulse. |
 | `wipe` | `wipe_travel` | `travel_rate`, `edge_softness`, `background_mode` | Lock `mirror_mode=one_way_reset`, `color_mode=palette`. |
@@ -345,7 +343,6 @@ The first `effects.core` wave should keep its parameter surface intentionally sm
 | `colorloop` | `hue_fill_cycle` | `phase_rate`, `blend_amount` | Expose white-mix richness, not WLED's `Saturation` wording. Review whether palette selection should be disabled if the final implementation is pure hue-wheel generation. |
 | `rainbow` | `spatial_rainbow` | `phase_rate`, `field_scale` | `field_scale` controls stripe density. Review whether palette selection should be disabled if the final implementation is pure procedural rainbow. |
 | `gradient` | `gradient_transition` | `travel_rate`, `edge_softness`, `background_mode` | Keep separate from any future hard-edge `loading` preset. |
-| `palette` | `palette_fill_baseline` | `phase_rate` | Nonzero `phase_rate` adds offset motion; zero collapses back to the `DefaultEffect` semantics. |
 
 Descriptor-shaping guidance:
 

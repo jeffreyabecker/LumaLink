@@ -54,6 +54,7 @@ Use [12-effects-implementation-reference.md](../../vision-plan/12-effects-implem
 
 - Treat WLED names as user-facing registrations, not as proof that each name deserves its own PicoLED engine class.
 - Prefer one reusable implementation per motion or simulation pattern, with multiple registrations supplying fixed flags, fixed color-source modes, and different default parameter values.
+- Prefer one user-facing registration per effect family when a small, understandable parameter set can express the meaningful variants. Add extra registrations only when they represent a genuinely different user mental model rather than a different default.
 - Promote only user-meaningful controls into PicoLED parameter descriptors. If a WLED variant differs only by a hard-coded flag, palette default, or color source choice, model that as a registration preset rather than a new exposed parameter.
 - Use one stable parameter id per behavior across the entire catalog. A user should see the same id and display name for the same concept whether it appears in `blink`, `wipe`, `scan`, `meteor`, or later module packs.
 - Name parameters after what they do in the rendered output, not after WLED slider labels such as `speed`, `intensity`, `# of dots`, `Fade rate`, or `Overlay`.
@@ -172,8 +173,8 @@ This section defines the intended PicoLED consolidation beyond the exact helper-
 
 | PicoLED core | Registrations to expose | Canonical parameters | Registration-level presets |
 |---|---|---|---|
-| `palette_fill_baseline` | fallback/default fill, `palette`, and `solid` as a single-color palette preset | `phase_rate` when motion is exposed | `DefaultEffect` is the zero-motion implementation; `solid` is a palette preset, not a separate engine; `palette` is the same fill family with user-visible offset motion |
-| `blink_gate` | `blink`, `blink_rainbow`, `strobe`, `strobe_rainbow`, later `strobe_mega` | `cycle_rate`, `lit_fraction`, `color_mode`, `background_mode` | rainbow variants lock `color_mode`; strobe variants lock a shorter lit window or burst behavior |
+| `palette_fill_baseline` | fallback/default fill, optionally one user-facing `fill` registration if the catalog needs an explicit selectable entry | `phase_rate` when motion is exposed | `DefaultEffect` is the zero-motion implementation; a solid look comes from choosing a solid palette; palette-scroll behavior is the same fill family with nonzero `phase_rate`; do not add separate `solid` or `palette` registrations |
+| `blink_gate` | one parameterized `blink` registration | `cycle_rate`, `lit_fraction`, `color_mode`, `background_mode` | rainbow blink and strobe-like behavior should come from parameter choices or presets, not separate first-wave registrations |
 | `pulse_mix` | `breathe`, `fade` | `cycle_rate`, `background_mode`, `blend_amount`, `waveform` | `breathe` uses an eased inhale/exhale waveform and nonzero floor; `fade` uses a symmetric triangle/sine blend |
 | `wipe_travel` | `wipe`, `sweep`, `wipe_random`, `sweep_random` | `travel_rate`, `edge_softness`, `background_mode`, `color_mode`, `mirror_mode` | `wipe` is one-way fill, `sweep` is bounce/refill, random variants lock `color_mode=random_per_pass` |
 | `hue_fill_cycle` | `colorloop` | `phase_rate`, `blend_amount` | WLED's `Saturation` slider is really desaturation toward white, so document this as color richness or white mix rather than saturation |
@@ -268,7 +269,7 @@ Goal: land the smallest credible first-party effect module that proves the regis
 
 Target first-wave effects to clone from WLED:
 
-- `Solid` semantics via `DefaultEffect` plus a single-color palette preset rather than a separate engine
+- `Fill` semantics via the existing fallback/default fill path, with solid-versus-gradient appearance determined by palette choice and optional `phase_rate`
 - `Blink`
 - `Breathe`
 - `Fade`
@@ -277,27 +278,26 @@ Target first-wave effects to clone from WLED:
 - `Colorloop`
 - `Rainbow`
 - `Gradient`
-- `Palette`
 
 ### Phase D First-Wave Registration Descriptor Plan
 
 The first shipped `effects.core` registrations should use a small, stable descriptor surface that proves the catalog model without carrying forward WLED's slider naming.
 
-#### fallback/default fill and `solid` preset
+#### fallback/default fill or one catalog `fill` entry
 
 | Parameter id | Display name | Type | Intent |
 |---|---|---|---|
-| none | none | none | `DefaultEffect` should remain the zero-motion palette-fill baseline. The user-facing semantic idea of `solid` should be satisfied by pairing that baseline with a single-color palette preset rather than by adding a duplicate effect engine. |
+| `phase_rate` | Phase Rate | integer | If the catalog exposes a selectable fill entry at all, use one fill registration backed by `DefaultEffect` semantics plus optional palette-offset motion. A solid look should come from selecting a solid palette, not from adding a separate `solid` or `palette` effect id. |
 
-#### `blink`, `blink_rainbow`, `strobe`, `strobe_rainbow`
+#### `blink`
 
 Shared core: `blink_gate`
 
 | Parameter id | Display name | Type | Intent |
 |---|---|---|---|
 | `cycle_rate` | Cycle Rate | integer | Controls how often the gate repeats. |
-| `lit_fraction` | Lit Fraction | float or integer percent | Controls how long the foreground stays active during each cycle. `strobe`-style registrations should clamp or hide this and use a shorter fixed default. |
-| `color_mode` | Color Mode | enum | `palette`, `solid_primary`, or `rainbow_time`. Rainbow registrations should lock this rather than exposing it. |
+| `lit_fraction` | Lit Fraction | float or integer percent | Controls how long the foreground stays active during each cycle. Lower values should cover strobe-like behavior without requiring a separate `strobe` registration. |
+| `color_mode` | Color Mode | enum | `palette`, `solid_primary`, or `rainbow_time`. Rainbow blink behavior should come from parameter choice or preset, not a separate `blink_rainbow` registration. |
 | `background_mode` | Background Mode | enum | `solid_secondary` or `off`. |
 
 #### `breathe`, `fade`
@@ -351,14 +351,6 @@ Shared core: `gradient_transition`
 | `edge_softness` | Edge Softness | integer | Controls the spread of the blend region. |
 | `background_mode` | Background Mode | enum | Usually `palette_fill` or `solid_secondary`, depending on the final implementation seam. This remains distinct from `DefaultEffect`; it is a moving transition effect, not the static fill baseline. |
 
-#### `palette`
-
-Shared core: `palette_fill_baseline`
-
-| Parameter id | Display name | Type | Intent |
-|---|---|---|---|
-| `phase_rate` | Phase Rate | integer | Controls palette offset scrolling. Zero should produce the same visual semantics as `DefaultEffect`. |
-
 Descriptor-shaping guidance for Phase D:
 
 - Prefer `EffectParameterValueType::Enum` for `color_mode`, `background_mode`, `mirror_mode`, and `waveform`.
@@ -369,9 +361,9 @@ Descriptor-shaping guidance for Phase D:
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
 | FX-16 | done | Create the default-built `effects.core` module and move the current fallback/default effect into its catalog shape | FX-09, FX-13 | The fallback effect is contributed by a real first-party effect module instead of a special render-only path |
-| FX-17 | todo | Implement `Blink` and `Breathe` in `effects.core`, and formalize `solid` semantics as a single-color palette preset over `DefaultEffect` | FX-14, FX-16 | `Blink` and `Breathe` register cleanly through the module path, `solid` is not duplicated as a separate engine, and the baseline fill semantics remain deterministic and catalog-backed |
+| FX-17 | todo | Implement parameterized `Blink` and `Breathe` in `effects.core`, and keep fill semantics collapsed into the existing default/fill path | FX-14, FX-16 | `Blink` and `Breathe` register cleanly through the module path, `Blink Rainbow` and `Strobe`-like behavior are achieved through parameters or presets rather than duplicate ids, and the baseline fill semantics remain deterministic and catalog-backed |
 | FX-18 | todo | Implement `Fade`, `Wipe`, and `Sweep` with consistent motion math and palette handling | FX-17 | Core transition effects share reusable timing/color interpolation seams where appropriate |
-| FX-19 | todo | Implement `Colorloop`, `Rainbow`, `Gradient`, and `Palette` as baseline palette-driven effects | FX-18 | At least one effect each exercises palette cycling, hue motion, moving gradient fill, and palette-sampled rendering while reusing `DefaultEffect` as the zero-motion fill baseline |
+| FX-19 | todo | Implement `Colorloop`, `Rainbow`, and `Gradient` as baseline palette-driven effects while keeping fill behavior in the existing default/fill path | FX-18 | At least one effect each exercises hue motion, moving rainbow fields, and moving gradient transitions while reusing `DefaultEffect` as the zero-motion fill baseline instead of adding duplicate `palette` or `solid` registrations |
 | FX-20 | todo | Add native golden tests for core-module frame evolution, resize behavior, and catalog registration | FX-17, FX-18, FX-19 | Frame-to-frame output for the core module is deterministic and boot registration is test-covered |
 
 ## Phase E - Core Module Motion and Sparkle Families
