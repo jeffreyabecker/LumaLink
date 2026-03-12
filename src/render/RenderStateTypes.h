@@ -41,13 +41,32 @@ struct RenderEffectParameterDto
     [[nodiscard]] bool operator==(const RenderEffectParameterDto& other) const = default;
 };
 
+struct ConfiguredRenderEffectAssignment
+{
+    std::string requestedEffectId{};
+    std::vector<RenderEffectParameterDto> parameterValues{};
+
+    [[nodiscard]] bool operator==(const ConfiguredRenderEffectAssignment& other) const = default;
+};
+
+struct AppliedRenderEffectAssignmentState
+{
+    ConfiguredRenderEffectAssignment configured{};
+    std::string resolvedEffectId{};
+    std::string resolvedSourceModule{};
+    std::string fallbackReason{};
+    Render::BaseEffectPtr instance{};
+    uint32_t resolvedCatalogVersion = 0;
+    bool requestedEffectAvailable = false;
+    bool usingFallback = true;
+};
+
 struct ConfiguredRenderSegmentState
 {
     std::string segmentKey{};
     bool enabled = true;
     std::string paletteId{};
-    std::string effectId{};
-    std::vector<RenderEffectParameterDto> effectParameters{};
+    ConfiguredRenderEffectAssignment effectAssignment{};
     RenderStateChange pendingChangeMask = RenderStateChange::None;
     uint32_t lastChangedStateVersion = 0;
 };
@@ -71,7 +90,7 @@ struct AppliedRenderSegmentState
     uint64_t appliedEffectSelectionFingerprint = 0;
     uint64_t appliedEffectParametersFingerprint = 0;
     RuntimePaletteHandle palette{};
-    Render::BaseEffectPtr effect{};
+    AppliedRenderEffectAssignmentState effectAssignment{};
     uint64_t paletteVersion = 0;
     uint32_t renderedFrames = 0;
     uint32_t nextFrameDueAtMs = 0;

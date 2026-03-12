@@ -6,6 +6,7 @@
 #include "control/contracts/rendering/RenderingControlContracts.h"
 #include "config/RenderStateConfig.h"
 #include "kernel/ConfigurationManager.h"
+#include "kernel/EffectManager.h"
 #include "kernel/HardwareManager.h"
 #include "kernel/Kernel.h"
 #include "kernel/PaletteManager.h"
@@ -21,6 +22,7 @@ using PicoLED::ConfigurationManager;
 using PicoLED::ControlCatalogReadModel;
 using PicoLED::ControlResponseEnvelope;
 using PicoLED::ControlSource;
+using PicoLED::EffectManager;
 using PicoLED::GetControlCatalogQuery;
 using PicoLED::HardwareManager;
 using PicoLED::Kernel;
@@ -41,6 +43,11 @@ using PicoLED::SegmentRenderStateConfig;
 using PicoLED::SegmentRunConfig;
 using PicoLED::SerialControlAdapter;
 using PicoLED::StripOutputConfig;
+using PicoLED::Render::BaseEffect;
+using PicoLED::Render::EffectParameterDescriptor;
+using PicoLED::Render::EffectParameterOption;
+using PicoLED::Render::EffectParameterValueType;
+using PicoLED::Render::EffectRegistration;
 using PicoLED::Test::HostFsFixture;
 
 using PicoLED::RenderingControl::GetOutputsConfigQuery;
@@ -58,6 +65,18 @@ using PicoLED::RenderingControl::SetSegmentPaletteCommand;
 
 namespace
 {
+
+class TestControlEffect : public BaseEffect
+{
+  public:
+    explicit TestControlEffect(const uint32_t defaultFrameDelayMs = 17) : BaseEffect(defaultFrameDelayMs) {}
+
+  protected:
+    uint32_t renderEffect(PicoLED::PixelView&, PicoLED::RuntimePaletteInterface&, uint32_t) override
+    {
+        return defaultFrameDelayMs();
+    }
+};
 
 void writeDefaultPalettes(HostFsFixture& fixture)
 {
@@ -205,6 +224,38 @@ RenderStateConfig makeRenderStateConfig()
         .effectParameters = {RenderEffectParameterConfig{.id = "speed", .value = int32_t{7}}},
     });
     return renderStateConfig;
+}
+
+EffectRegistration makeValidatedEffectRegistration()
+{
+    EffectRegistration registration;
+    registration.id = "effects.test.validated";
+    registration.displayName = "Validated";
+    registration.sourceModule = "effects.test";
+    registration.description = "Validated control test effect";
+
+    EffectParameterDescriptor speed;
+    speed.id = "speed";
+    speed.displayName = "Speed";
+    speed.valueType = EffectParameterValueType::Integer;
+    speed.initialValue = int32_t{5};
+    speed.minValue = int32_t{1};
+    speed.maxValue = int32_t{10};
+
+    EffectParameterDescriptor mode;
+    mode.id = "mode";
+    mode.displayName = "Mode";
+    mode.valueType = EffectParameterValueType::Enum;
+    mode.initialValue = std::string{"steady"};
+    mode.options = {
+        EffectParameterOption{.id = "steady", .displayName = "Steady"},
+        EffectParameterOption{.id = "pulse", .displayName = "Pulse"},
+    };
+
+    registration.parameters.push_back(std::move(speed));
+    registration.parameters.push_back(std::move(mode));
+    registration.factory = []() -> PicoLED::Render::BaseEffectPtr { return std::make_unique<TestControlEffect>(); };
+    return registration;
 }
 
 } // namespace
@@ -397,6 +448,50 @@ void test_rendering_control_serial_adapter_dispatches_descriptor_and_render_stat
         1, static_cast<uint32_t>(renderStateModel.renderStateConfig.segments[0].effectParameters.size()));
 }
 
+void test_rendering_control_validates_known_effect_assignments_through_command_path()
+{
+    KernelFixture fixture;
+    writeDefaultPalettes(fixture.filesystemFixture);
+
+    TEST_ASSERT_TRUE(fixture.boot());
+    TEST_ASSERT_TRUE(fixture.kernel.effects().registerEffect(makeValidatedEffectRegistration()));
+
+    ReplaceSegmentConfigCommand segmentsCommand;
+    segmentsCommand.segmentConfig = makeSegmentConfig();
+    TEST_ASSERT_TRUE(fixture.kernel.commands().execute(segmentsCommand, serialCommandContext(901)).ok);
+
+    SetSegmentEffectCommand validCommand;
+    validCommand.segmentKey = "front";
+    validCommand.effectId = "effects.test.validated";
+    validCommand.effectParameters.push_back(RenderEffectParameterConfig{.id = "speed", .value = int32_t{8}});
+
+    const CommandResult validResult = fixture.kernel.commands().execute(validCommand, serialCommandContext(902));
+    TEST_ASSERT_TRUE(validResult.ok);
+
+    const auto renderStateQuery =
+        fixture.kernel.queries().execute<GetRenderStateConfigQuery, RenderStateConfigReadModel>(
+            GetRenderStateConfigQuery{}, serialQueryContext(903));
+    TEST_ASSERT_TRUE(renderStateQuery.ok);
+    TEST_ASSERT_TRUE(renderStateQuery.response.has_value());
+    TEST_ASSERT_EQUAL_STRING("effects.test.validated",
+                             renderStateQuery.response->renderStateConfig.segments[0].effectId.c_str());
+    TEST_ASSERT_EQUAL_UINT32(
+        2, static_cast<uint32_t>(renderStateQuery.response->renderStateConfig.segments[0].effectParameters.size()));
+    TEST_ASSERT_EQUAL_STRING(
+        "steady",
+        std::get<std::string>(renderStateQuery.response->renderStateConfig.segments[0].effectParameters[1].value)
+            .c_str());
+
+    SetSegmentEffectCommand invalidCommand;
+    invalidCommand.segmentKey = "front";
+    invalidCommand.effectId = "effects.test.validated";
+    invalidCommand.effectParameters.push_back(RenderEffectParameterConfig{.id = "speed", .value = int32_t{99}});
+
+    const CommandResult invalidResult = fixture.kernel.commands().execute(invalidCommand, serialCommandContext(904));
+    TEST_ASSERT_FALSE(invalidResult.ok);
+    TEST_ASSERT_EQUAL_STRING("SEGMENT_EFFECT_SET_FAILED", invalidResult.code.c_str());
+}
+
 int main(int, char**)
 {
     UNITY_BEGIN();
@@ -404,5 +499,6 @@ int main(int, char**)
     RUN_TEST(test_rendering_control_contracts_are_published_through_shared_control_catalog);
     RUN_TEST(test_rendering_control_commands_mutate_descriptor_and_render_state_and_queries_return_read_models);
     RUN_TEST(test_rendering_control_serial_adapter_dispatches_descriptor_and_render_state_requests);
+    RUN_TEST(test_rendering_control_validates_known_effect_assignments_through_command_path);
     return UNITY_END();
 }

@@ -1,6 +1,10 @@
 #include "kernel/RenderingManager.h"
 
 #include <algorithm>
+#include <functional>
+#include <utility>
+
+#include "kernel/EffectManager.h"
 
 namespace
 {
@@ -21,23 +25,6 @@ makeDefaultConfiguredRenderSegment(const std::string_view segmentKey)
 {
     PicoLED::ConfiguredRenderSegmentState segment;
     segment.segmentKey = segmentKey;
-    return segment;
-}
-
-[[nodiscard]] PicoLED::ConfiguredRenderSegmentState
-toConfiguredRenderSegment(const PicoLED::SegmentRenderStateConfig& config)
-{
-    PicoLED::ConfiguredRenderSegmentState segment;
-    segment.segmentKey = config.segmentKey;
-    segment.enabled = config.enabled;
-    segment.paletteId = config.paletteId;
-    segment.effectId = config.effectId;
-    segment.effectParameters.reserve(config.effectParameters.size());
-    for (const PicoLED::RenderEffectParameterConfig& parameter : config.effectParameters)
-    {
-        segment.effectParameters.push_back(PicoLED::RenderEffectParameterDto{parameter.id, parameter.value});
-    }
-
     return segment;
 }
 
@@ -72,26 +59,17 @@ toConfiguredRenderSegment(const PicoLED::SegmentRenderStateConfig& config)
     return normalized;
 }
 
-[[nodiscard]] PicoLED::RenderStateConfig buildRenderStateConfig(const PicoLED::ConfiguredRenderStateSnapshot& snapshot)
+[[nodiscard]] PicoLED::RenderStateConfig buildRenderStateConfig(
+    const PicoLED::ConfiguredRenderStateSnapshot& snapshot,
+    const std::function<PicoLED::SegmentRenderStateConfig(const PicoLED::ConfiguredRenderSegmentState&)>&
+        convertSegment)
 {
     PicoLED::RenderStateConfig config;
     config.segments.reserve(snapshot.segments.size());
 
     for (const PicoLED::ConfiguredRenderSegmentState& segment : snapshot.segments)
     {
-        PicoLED::SegmentRenderStateConfig entry;
-        entry.segmentKey = segment.segmentKey;
-        entry.enabled = segment.enabled;
-        entry.paletteId = segment.paletteId;
-        entry.effectId = segment.effectId;
-        entry.effectParameters.reserve(segment.effectParameters.size());
-
-        for (const PicoLED::RenderEffectParameterDto& parameter : segment.effectParameters)
-        {
-            entry.effectParameters.push_back(PicoLED::RenderEffectParameterConfig{parameter.id, parameter.value});
-        }
-
-        config.segments.push_back(std::move(entry));
+        config.segments.push_back(convertSegment(segment));
     }
 
     return config;
@@ -113,6 +91,11 @@ namespace PicoLED
 RenderingManager::RenderingManager(ConfigurationManager& configurationManager)
     : configurationManager_(configurationManager)
 {
+}
+
+void RenderingManager::bindEffectManager(const EffectManager& effectManager)
+{
+    effectManager_ = &effectManager;
 }
 
 bool RenderingManager::begin()
@@ -159,7 +142,9 @@ bool RenderingManager::begin()
         }
     }
 
-    const RenderStateConfig normalizedRenderState = buildRenderStateConfig(candidate.snapshot());
+    const RenderStateConfig normalizedRenderState =
+        buildRenderStateConfig(candidate.snapshot(), [this](const ConfiguredRenderSegmentState& segment)
+                               { return toSegmentRenderStateConfig(segment); });
     if (!(normalizedRenderState == persistedRenderState) &&
         !configurationManager_.write(RenderStateModuleName, normalizedRenderState))
     {
@@ -183,7 +168,8 @@ ConfiguredRenderStateSnapshot RenderingManager::snapshot() const
 
 RenderStateConfig RenderingManager::renderStateConfig() const
 {
-    return buildRenderStateConfig(configuredState_.snapshot());
+    return buildRenderStateConfig(configuredState_.snapshot(), [this](const ConfiguredRenderSegmentState& segment)
+                                  { return toSegmentRenderStateConfig(segment); });
 }
 
 const OutputsConfig& RenderingManager::outputsConfig() const
@@ -329,8 +315,15 @@ bool RenderingManager::setSegmentEffect(std::string_view segmentKey, std::string
         return false;
     }
 
+    ConfiguredRenderEffectAssignment normalizedAssignment;
+    if (!normalizeEffectAssignment(std::move(effectId), std::move(effectParameters), normalizedAssignment))
+    {
+        return false;
+    }
+
     ConfiguredRenderStateStore candidate = configuredState_;
-    if (!candidate.setSegmentEffect(segmentKey, std::move(effectId), std::move(effectParameters)))
+    if (!candidate.setSegmentEffect(segmentKey, std::move(normalizedAssignment.requestedEffectId),
+                                    std::move(normalizedAssignment.parameterValues)))
     {
         return false;
     }
@@ -368,7 +361,8 @@ bool RenderingManager::replaceRenderStateConfig(RenderStateConfig renderStateCon
 
     for (const SegmentRenderStateConfig& segment : normalizedConfig.segments)
     {
-        (void)candidate.upsertSegment(toConfiguredRenderSegment(segment));
+        const ConfiguredRenderSegmentState configuredSegment = toConfiguredRenderSegment(segment);
+        (void)candidate.upsertSegment(configuredSegment);
     }
 
     if (!persistConfiguredState(candidate.snapshot()))
@@ -469,7 +463,190 @@ bool RenderingManager::hasSegmentDefinition(const std::string_view segmentKey) c
 
 bool RenderingManager::persistConfiguredState(const ConfiguredRenderStateSnapshot& snapshot)
 {
-    return configurationManager_.write(RenderStateModuleName, buildRenderStateConfig(snapshot));
+    return configurationManager_.write(
+        RenderStateModuleName, buildRenderStateConfig(snapshot, [this](const ConfiguredRenderSegmentState& segment)
+                                                      { return toSegmentRenderStateConfig(segment); }));
+}
+
+bool RenderingManager::normalizeEffectAssignment(std::string effectId,
+                                                 std::vector<RenderEffectParameterDto> effectParameters,
+                                                 ConfiguredRenderEffectAssignment& normalizedAssignment) const
+{
+    normalizedAssignment.requestedEffectId = std::move(effectId);
+
+    if (normalizedAssignment.requestedEffectId.empty() || effectManager_ == nullptr || !effectManager_->ready())
+    {
+        normalizedAssignment.parameterValues = std::move(effectParameters);
+        return true;
+    }
+
+    const Render::EffectRegistration* registration = effectManager_->find(normalizedAssignment.requestedEffectId);
+    if (registration == nullptr)
+    {
+        normalizedAssignment.parameterValues = std::move(effectParameters);
+        return true;
+    }
+
+    normalizedAssignment.parameterValues.reserve(registration->parameters.size());
+
+    for (const Render::EffectParameterDescriptor& descriptor : registration->parameters)
+    {
+        const auto suppliedIterator = std::find_if(effectParameters.begin(), effectParameters.end(),
+                                                   [&descriptor](const RenderEffectParameterDto& parameter)
+                                                   { return parameter.id == descriptor.id; });
+
+        Render::EffectParameterValue normalizedValue = descriptor.initialValue;
+        if (suppliedIterator != effectParameters.end())
+        {
+            if (!canonicalizeParameterValue(descriptor, suppliedIterator->value, normalizedValue))
+            {
+                return false;
+            }
+        }
+
+        normalizedAssignment.parameterValues.push_back(
+            RenderEffectParameterDto{descriptor.id, std::move(normalizedValue)});
+    }
+
+    for (const RenderEffectParameterDto& parameter : effectParameters)
+    {
+        const auto descriptorIterator = std::find_if(registration->parameters.begin(), registration->parameters.end(),
+                                                     [&parameter](const Render::EffectParameterDescriptor& descriptor)
+                                                     { return descriptor.id == parameter.id; });
+        if (descriptorIterator == registration->parameters.end())
+        {
+            return false;
+        }
+    }
+
+    return true;
+}
+
+bool RenderingManager::canonicalizeParameterValue(const Render::EffectParameterDescriptor& descriptor,
+                                                  const Render::EffectParameterValue& value,
+                                                  Render::EffectParameterValue& normalizedValue) const
+{
+    switch (descriptor.valueType)
+    {
+        case Render::EffectParameterValueType::Integer:
+        {
+            if (!std::holds_alternative<int32_t>(value))
+            {
+                return false;
+            }
+
+            const int32_t concreteValue = std::get<int32_t>(value);
+            const int32_t minValue = std::holds_alternative<int32_t>(descriptor.minValue)
+                                         ? std::get<int32_t>(descriptor.minValue)
+                                         : static_cast<int32_t>(std::get<float>(descriptor.minValue));
+            const int32_t maxValue = std::holds_alternative<int32_t>(descriptor.maxValue)
+                                         ? std::get<int32_t>(descriptor.maxValue)
+                                         : static_cast<int32_t>(std::get<float>(descriptor.maxValue));
+            if (concreteValue < minValue || concreteValue > maxValue)
+            {
+                return false;
+            }
+
+            normalizedValue = concreteValue;
+            return true;
+        }
+
+        case Render::EffectParameterValueType::Float:
+        {
+            if (!std::holds_alternative<float>(value))
+            {
+                return false;
+            }
+
+            const float concreteValue = std::get<float>(value);
+            const float minValue = std::holds_alternative<float>(descriptor.minValue)
+                                       ? std::get<float>(descriptor.minValue)
+                                       : static_cast<float>(std::get<int32_t>(descriptor.minValue));
+            const float maxValue = std::holds_alternative<float>(descriptor.maxValue)
+                                       ? std::get<float>(descriptor.maxValue)
+                                       : static_cast<float>(std::get<int32_t>(descriptor.maxValue));
+            if (concreteValue < minValue || concreteValue > maxValue)
+            {
+                return false;
+            }
+
+            normalizedValue = concreteValue;
+            return true;
+        }
+
+        case Render::EffectParameterValueType::Boolean:
+            if (!std::holds_alternative<bool>(value))
+            {
+                return false;
+            }
+
+            normalizedValue = std::get<bool>(value);
+            return true;
+
+        case Render::EffectParameterValueType::Enum:
+        {
+            if (!std::holds_alternative<std::string>(value))
+            {
+                return false;
+            }
+
+            const std::string& concreteValue = std::get<std::string>(value);
+            const auto optionIterator = std::find_if(descriptor.options.begin(), descriptor.options.end(),
+                                                     [&concreteValue](const Render::EffectParameterOption& option)
+                                                     { return option.id == concreteValue; });
+            if (optionIterator == descriptor.options.end())
+            {
+                return false;
+            }
+
+            normalizedValue = concreteValue;
+            return true;
+        }
+    }
+
+    return false;
+}
+
+ConfiguredRenderSegmentState RenderingManager::toConfiguredRenderSegment(const SegmentRenderStateConfig& config) const
+{
+    ConfiguredRenderSegmentState segment;
+    segment.segmentKey = config.segmentKey;
+    segment.enabled = config.enabled;
+    segment.paletteId = config.paletteId;
+
+    std::vector<RenderEffectParameterDto> effectParameters;
+    effectParameters.reserve(config.effectParameters.size());
+    for (const RenderEffectParameterConfig& parameter : config.effectParameters)
+    {
+        effectParameters.push_back(RenderEffectParameterDto{parameter.id, parameter.value});
+    }
+
+    ConfiguredRenderEffectAssignment normalizedAssignment;
+    if (!normalizeEffectAssignment(config.effectId, std::move(effectParameters), normalizedAssignment))
+    {
+        normalizedAssignment.requestedEffectId = config.effectId;
+        normalizedAssignment.parameterValues.clear();
+    }
+
+    segment.effectAssignment = std::move(normalizedAssignment);
+    return segment;
+}
+
+SegmentRenderStateConfig RenderingManager::toSegmentRenderStateConfig(const ConfiguredRenderSegmentState& segment) const
+{
+    SegmentRenderStateConfig entry;
+    entry.segmentKey = segment.segmentKey;
+    entry.enabled = segment.enabled;
+    entry.paletteId = segment.paletteId;
+    entry.effectId = segment.effectAssignment.requestedEffectId;
+    entry.effectParameters.reserve(segment.effectAssignment.parameterValues.size());
+
+    for (const RenderEffectParameterDto& parameter : segment.effectAssignment.parameterValues)
+    {
+        entry.effectParameters.push_back(RenderEffectParameterConfig{parameter.id, parameter.value});
+    }
+
+    return entry;
 }
 
 } // namespace PicoLED

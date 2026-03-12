@@ -15,8 +15,15 @@ namespace
 {
 
 static constexpr std::string_view FallbackPaletteId = "fallback";
+static constexpr std::string_view FallbackEffectId = "render.default";
+static constexpr std::string_view FallbackEffectSourceModule = "render.pipeline";
 
 } // namespace
+
+struct RenderPipeline::ResolvedEffectAssignment
+{
+    AppliedRenderEffectAssignmentState state{};
+};
 
 RenderPipeline::RenderPipeline(RenderingManager& renderingManager, PaletteManager& paletteManager,
                                const EffectManager* effectManager)
@@ -101,13 +108,13 @@ RenderStateChange RenderPipeline::determineAppliedChangeMask(const ConfiguredRen
         changeMask |= RenderStateChange::PaletteSelection;
     }
 
-    if (fingerprintRenderEffectSelection(configuredSegment.effectId) !=
+    if (fingerprintRenderEffectSelection(configuredSegment.effectAssignment.requestedEffectId) !=
         appliedSegment.appliedEffectSelectionFingerprint)
     {
         changeMask |= RenderStateChange::EffectSelection;
     }
 
-    if (fingerprintRenderEffectParameters(configuredSegment.effectParameters) !=
+    if (fingerprintRenderEffectParameters(configuredSegment.effectAssignment.parameterValues) !=
         appliedSegment.appliedEffectParametersFingerprint)
     {
         changeMask |= RenderStateChange::EffectParameters;
@@ -116,22 +123,48 @@ RenderStateChange RenderPipeline::determineAppliedChangeMask(const ConfiguredRen
     return changeMask;
 }
 
-Render::BaseEffectPtr RenderPipeline::createEffect(std::string_view effectId) const
+RenderPipeline::ResolvedEffectAssignment
+RenderPipeline::resolveEffectAssignment(const ConfiguredRenderEffectAssignment& assignment) const
 {
-    if (effectManager_ != nullptr && !effectId.empty())
+    ResolvedEffectAssignment resolved;
+    resolved.state.configured = assignment;
+    resolved.state.resolvedEffectId = std::string(FallbackEffectId);
+    resolved.state.resolvedSourceModule = std::string(FallbackEffectSourceModule);
+    resolved.state.resolvedCatalogVersion = effectManager_ == nullptr ? 0 : effectManager_->catalogVersion();
+
+    if (effectManager_ != nullptr && !assignment.requestedEffectId.empty())
     {
-        const Render::EffectRegistration* registration = effectManager_->find(effectId);
+        const Render::EffectRegistration* registration = effectManager_->find(assignment.requestedEffectId);
         if (registration != nullptr)
         {
-            Render::BaseEffectPtr effect = registration->createInstance();
-            if (effect != nullptr)
+            resolved.state.requestedEffectAvailable = true;
+            resolved.state.resolvedEffectId = registration->id;
+            resolved.state.resolvedSourceModule = registration->sourceModule;
+            resolved.state.instance = registration->createInstance();
+            if (resolved.state.instance != nullptr)
             {
-                return effect;
+                resolved.state.usingFallback = false;
+                return resolved;
             }
+
+            resolved.state.fallbackReason = "factory-failed";
+        }
+        else
+        {
+            resolved.state.fallbackReason = "missing-effect";
         }
     }
+    else if (assignment.requestedEffectId.empty())
+    {
+        resolved.state.fallbackReason = "empty-request";
+    }
+    else
+    {
+        resolved.state.fallbackReason = "catalog-unavailable";
+    }
 
-    return std::make_unique<Render::DefaultEffect>();
+    resolved.state.instance = std::make_unique<Render::DefaultEffect>();
+    return resolved;
 }
 
 RuntimePaletteHandle RenderPipeline::resolvePalette(std::string_view paletteId) const
@@ -161,11 +194,24 @@ RuntimePaletteHandle RenderPipeline::resolvePalette(std::string_view paletteId) 
     return buildRuntimePaletteFromDefinition(selected == nullptr ? *fallback : *selected);
 }
 
-void RenderPipeline::ensureEffect(AppliedRenderSegmentState& renderer, std::string_view effectId)
+void RenderPipeline::applyEffectAssignment(AppliedRenderSegmentState& renderer,
+                                           const ConfiguredRenderEffectAssignment& configuredAssignment,
+                                           const bool resetRuntimeState)
 {
-    if (renderer.effect == nullptr)
+    if (renderer.effectAssignment.instance == nullptr)
     {
-        renderer.effect = createEffect(effectId);
+        renderer.effectAssignment = resolveEffectAssignment(configuredAssignment).state;
+    }
+    else
+    {
+        renderer.effectAssignment.configured = configuredAssignment;
+    }
+
+    applyEffectParameters(renderer, renderer.effectAssignment.configured.parameterValues);
+
+    if (resetRuntimeState && renderer.effectAssignment.instance != nullptr)
+    {
+        renderer.effectAssignment.instance->resetRuntimeState();
     }
 }
 
@@ -182,7 +228,7 @@ void RenderPipeline::refreshPalette(AppliedRenderSegmentState& renderer)
 void RenderPipeline::applyEffectParameters(AppliedRenderSegmentState& renderer,
                                            const std::span<const RenderEffectParameterDto> effectParameters)
 {
-    if (renderer.effect == nullptr)
+    if (renderer.effectAssignment.instance == nullptr)
     {
         return;
     }
@@ -194,7 +240,7 @@ void RenderPipeline::applyEffectParameters(AppliedRenderSegmentState& renderer,
         parameters.emplace_back(parameter.id, parameter.value);
     }
 
-    renderer.effect->setParameters(parameters);
+    renderer.effectAssignment.instance->setParameters(parameters);
 }
 
 void RenderPipeline::updateAppliedConfigSummary(AppliedRenderSegmentState& renderer,
@@ -203,9 +249,12 @@ void RenderPipeline::updateAppliedConfigSummary(AppliedRenderSegmentState& rende
     renderer.segmentKey = configuredSegment.segmentKey;
     renderer.enabled = configuredSegment.enabled;
     renderer.selectedPaletteId = configuredSegment.paletteId;
+    renderer.effectAssignment.configured = configuredSegment.effectAssignment;
     renderer.appliedConfigFingerprint = fingerprintConfiguredRenderSegment(configuredSegment);
-    renderer.appliedEffectSelectionFingerprint = fingerprintRenderEffectSelection(configuredSegment.effectId);
-    renderer.appliedEffectParametersFingerprint = fingerprintRenderEffectParameters(configuredSegment.effectParameters);
+    renderer.appliedEffectSelectionFingerprint =
+        fingerprintRenderEffectSelection(configuredSegment.effectAssignment.requestedEffectId);
+    renderer.appliedEffectParametersFingerprint =
+        fingerprintRenderEffectParameters(configuredSegment.effectAssignment.parameterValues);
 }
 
 bool RenderPipeline::reconcileConfiguredState()
@@ -244,16 +293,14 @@ bool RenderPipeline::reconcileConfiguredState()
         if (changeMask == RenderStateChange::SegmentAdded ||
             hasAnyRenderStateChange(changeMask, RenderStateChange::EffectSelection))
         {
-            nextSegment.effect = createEffect(configuredSegment.effectId);
-            ensureEffect(nextSegment, configuredSegment.effectId);
-            applyEffectParameters(nextSegment, configuredSegment.effectParameters);
-            nextSegment.effect->resetRuntimeState();
+            nextSegment.effectAssignment = resolveEffectAssignment(configuredSegment.effectAssignment).state;
+            applyEffectAssignment(nextSegment, configuredSegment.effectAssignment, true);
             nextSegment.renderedFrames = 0;
             nextSegment.nextFrameDueAtMs = 0;
         }
         else if (hasAnyRenderStateChange(changeMask, RenderStateChange::EffectParameters))
         {
-            applyEffectParameters(nextSegment, configuredSegment.effectParameters);
+            applyEffectParameters(nextSegment, configuredSegment.effectAssignment.parameterValues);
         }
 
         if (changeMask == RenderStateChange::SegmentAdded ||
@@ -269,13 +316,13 @@ bool RenderPipeline::reconcileConfiguredState()
             nextSegment.renderedFrames = 0;
             nextSegment.nextFrameDueAtMs = 0;
 
-            if (nextSegment.effect != nullptr)
+            if (nextSegment.effectAssignment.instance != nullptr)
             {
-                nextSegment.effect->resetRuntimeState();
+                nextSegment.effectAssignment.instance->resetRuntimeState();
             }
         }
 
-        ensureEffect(nextSegment, configuredSegment.effectId);
+        applyEffectAssignment(nextSegment, configuredSegment.effectAssignment, false);
         refreshPalette(nextSegment);
 
         nextSegment.lastAppliedChangeMask = changeMask;
@@ -449,7 +496,8 @@ bool RenderPipeline::renderDueFrame(uint32_t nowMs)
             continue;
         }
 
-        const uint32_t nextFrameDueInMs = renderer.effect->render(*pixels, *renderer.palette, renderer.renderedFrames);
+        const uint32_t nextFrameDueInMs =
+            renderer.effectAssignment.instance->render(*pixels, *renderer.palette, renderer.renderedFrames);
         ++renderer.renderedFrames;
         scheduleNextFrame(renderer, nowMs, nextFrameDueInMs);
         nextFrameDueAtMs =

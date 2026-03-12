@@ -121,6 +121,7 @@ Kernel::Kernel(ConfigurationManager& configurationManager, HardwareManager& hard
       effectManager_(*ownedEffectManager_), renderingManager_(renderingManager), moduleManager_(moduleManager),
       logger_(logger)
 {
+    renderingManager_.bindEffectManager(effectManager_);
     controlDispatcher_.bind(commandBus_, queryBus_, controlCatalogProvider_);
     commandBus_.setExecutionObserver(
         [this](std::string_view typeKey, const CommandContext& context, const CommandResult& result)
@@ -135,6 +136,7 @@ Kernel::Kernel(ConfigurationManager& configurationManager, HardwareManager& hard
       effectManager_(*ownedEffectManager_), renderingManager_(*ownedRenderingManager_), moduleManager_(moduleManager),
       logger_(logger)
 {
+    renderingManager_.bindEffectManager(effectManager_);
     controlDispatcher_.bind(commandBus_, queryBus_, controlCatalogProvider_);
     commandBus_.setExecutionObserver(
         [this](std::string_view typeKey, const CommandContext& context, const CommandResult& result)

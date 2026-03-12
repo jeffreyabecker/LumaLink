@@ -19,9 +19,10 @@ The current codebase now has the minimal render seams plus the completed kernel-
 - Shared effect registration DTOs and typed parameter descriptor DTOs now exist as the starting point for the catalog/model work.
 - A kernel-owned `EffectManager` now exists with ready-state guards, registration lookup, factory-based instance creation, source-module ownership tracking, catalog version tracking, kernel lifecycle integration, and native unit coverage.
 - A shared `EffectModule` and `EffectRegistrar` contract now exists so `effects.*` modules can contribute their catalog slice during `configure` or `setup` while the kernel stamps stable source-module ownership.
-- There is still no effect metadata serialization path yet.
+- A baseline effect metadata query/read-model path now exists through `query.effect.catalog`, but active assignment/detail projection is still pending follow-on work.
 - The current runtime model is still compiled-in and boot-registered: effect modules contribute their full catalog at boot, and individual effect definitions are not designed for runtime unload.
 - A default-built first-party `effects.core` scaffold now exists, and the earlier `effects.motion`/`effects.sparkle`/`effects.atmosphere` split has been collapsed into tag-driven organization within `effects.core`.
+- Configured render state now stores requested effect assignments separately from applied render state, and the render pipeline records resolved effect identity, source-module metadata, and fallback status for each live segment binding.
 - `/api/effects` and adapter discovery metadata are still unimplemented, so effect selection is not yet a contract-backed control surface.
 
 Module direction for this backlog:
@@ -71,11 +72,11 @@ Non-goals for this backlog:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| FX-11 | todo | Refactor `RenderPipeline` to resolve effects by registration identity rather than only by injected pointer | FX-04 | Segments can bind an effect by stable id while still allowing direct test injection where needed |
-| FX-12 | todo | Add runtime effect assignment DTOs that separate registration id, parameter values, live instance state, and source module identity | FX-02, FX-11 | Effect selection and parameter updates can be represented without exposing concrete C++ types |
-| FX-13 | todo | Implement safe fallback/rebind behavior for missing or invalid effect ids | FX-09, FX-11, FX-12 | Runtime always falls back to a stable default-built effect instead of leaving a segment unrendered |
-| FX-14 | todo | Add parameter application and validation flow for per-segment effect instances | FX-02, FX-12 | Invalid parameter payloads fail cleanly and valid payloads produce deterministic live instance updates |
-| FX-15 | todo | Add native tests for effect assignment, parameter validation, fallback, and instance reset-on-switch behavior | FX-11, FX-13, FX-14 | Tests cover switching between effects, resizing, invalid ids, and fallback when configured effect ids are unavailable |
+| FX-11 | done | Refactor `RenderPipeline` to resolve effects by registration identity rather than only by injected pointer | FX-04 | Segments can bind an effect by stable id while still allowing direct test injection where needed |
+| FX-12 | done | Add runtime effect assignment DTOs that separate registration id, parameter values, live instance state, and source module identity | FX-02, FX-11 | Effect selection and parameter updates can be represented without exposing concrete C++ types |
+| FX-13 | done | Implement safe fallback/rebind behavior for missing or invalid effect ids | FX-09, FX-11, FX-12 | Runtime always falls back to a stable default-built effect instead of leaving a segment unrendered |
+| FX-14 | done | Add parameter application and validation flow for per-segment effect instances | FX-02, FX-12 | Invalid parameter payloads fail cleanly and valid payloads produce deterministic live instance updates |
+| FX-15 | done | Add native tests for effect assignment, parameter validation, fallback, and instance reset-on-switch behavior | FX-11, FX-13, FX-14 | Tests cover switching between effects, resizing, invalid ids, and fallback when configured effect ids are unavailable |
 
 ## Phase D - Default-Built Core Effect Module
 

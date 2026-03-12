@@ -51,15 +51,19 @@ class RenderPipeline
   private:
     friend struct RenderPipelineTestAccess;
 
+    struct ResolvedEffectAssignment;
+
     [[nodiscard]] RenderStateChange determineAppliedChangeMask(const ConfiguredRenderSegmentState& configuredSegment,
                                                                const AppliedRenderSegmentState& appliedSegment) const;
-    [[nodiscard]] Render::BaseEffectPtr createEffect(std::string_view effectId) const;
+    [[nodiscard]] ResolvedEffectAssignment
+    resolveEffectAssignment(const ConfiguredRenderEffectAssignment& assignment) const;
     [[nodiscard]] RuntimePaletteHandle resolvePalette(std::string_view paletteId) const;
     [[nodiscard]] bool reconfigureFromOutputsConfig();
     [[nodiscard]] bool adoptOutputsBuildResult(OutputBuildResult buildResult);
     void rebuildResolver();
     void refreshRuntimeTotals();
-    void ensureEffect(AppliedRenderSegmentState& renderer, std::string_view effectId);
+    void applyEffectAssignment(AppliedRenderSegmentState& renderer,
+                               const ConfiguredRenderEffectAssignment& configuredAssignment, bool resetRuntimeState);
     void refreshPalette(AppliedRenderSegmentState& renderer);
     void applyEffectParameters(AppliedRenderSegmentState& renderer,
                                std::span<const RenderEffectParameterDto> effectParameters);

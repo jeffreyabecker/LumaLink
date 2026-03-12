@@ -738,11 +738,15 @@ Rules:
     - Updating a segment palette should affect subsequent frames of the same `EffectInstance`.
     - Effect instance lifetime is tied to effect assignment, not palette edits.
 
-4. No hidden global palette state.
+4. Configured and applied effect assignment state are distinct.
+    - Control-side configured render state stores the requested effect id plus validated parameter values.
+    - Render-side applied state stores the resolved effect id, source-module ownership, fallback reason when needed, and the live effect instance.
+
+5. No hidden global palette state.
     - Effects read palette context through segment/kernel inputs only.
     - Global/static "current palette" pointers are not allowed.
 
-5. Color parameters compose with palette explicitly.
+6. Color parameters compose with palette explicitly.
     - If an effect has explicit color params and also uses a palette, blend/override behavior must be documented by that effect's metadata.
     - UI should surface this interaction so users understand which control is dominant.
 

@@ -71,12 +71,12 @@ inline RenderStateChange determineConfiguredSegmentChange(const ConfiguredRender
         changeMask |= RenderStateChange::PaletteSelection;
     }
 
-    if (current.effectId != updated.effectId)
+    if (current.effectAssignment.requestedEffectId != updated.effectAssignment.requestedEffectId)
     {
         changeMask |= RenderStateChange::EffectSelection;
     }
 
-    if (current.effectParameters != updated.effectParameters)
+    if (current.effectAssignment.parameterValues != updated.effectAssignment.parameterValues)
     {
         changeMask |= RenderStateChange::EffectParameters;
     }
@@ -182,8 +182,9 @@ inline uint64_t fingerprintConfiguredRenderSegment(const ConfiguredRenderSegment
     appendRenderStateFingerprintString(fingerprint, configuredSegment.segmentKey);
     appendRenderStateFingerprintBool(fingerprint, configuredSegment.enabled);
     appendRenderStateFingerprintString(fingerprint, configuredSegment.paletteId);
-    appendRenderStateFingerprintString(fingerprint, configuredSegment.effectId);
-    appendRenderStateFingerprintU64(fingerprint, fingerprintRenderEffectParameters(configuredSegment.effectParameters));
+    appendRenderStateFingerprintString(fingerprint, configuredSegment.effectAssignment.requestedEffectId);
+    appendRenderStateFingerprintU64(
+        fingerprint, fingerprintRenderEffectParameters(configuredSegment.effectAssignment.parameterValues));
     return fingerprint;
 }
 

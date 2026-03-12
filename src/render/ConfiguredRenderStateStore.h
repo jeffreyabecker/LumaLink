@@ -41,8 +41,7 @@ class ConfiguredRenderStateStore
 
         existing->enabled = segment.enabled;
         existing->paletteId = std::move(segment.paletteId);
-        existing->effectId = std::move(segment.effectId);
-        existing->effectParameters = std::move(segment.effectParameters);
+        existing->effectAssignment = std::move(segment.effectAssignment);
 
         const uint32_t nextVersion = snapshot_.stateVersion + 1U;
         existing->pendingChangeMask = changeMask;
@@ -115,8 +114,8 @@ class ConfiguredRenderStateStore
         }
 
         ConfiguredRenderSegmentState updated = *segment;
-        updated.effectId = std::move(effectId);
-        updated.effectParameters = std::move(effectParameters);
+        updated.effectAssignment.requestedEffectId = std::move(effectId);
+        updated.effectAssignment.parameterValues = std::move(effectParameters);
         return upsertSegment(std::move(updated));
     }
 

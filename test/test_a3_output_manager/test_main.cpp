@@ -5,10 +5,12 @@
 #include "config/SegmentConfig.h"
 #include "HostFsFixture.h"
 #include "kernel/ConfigurationManager.h"
+#include "kernel/EffectManager.h"
 #include "kernel/RenderingManager.h"
 
 using PicoLED::ConfigurationManager;
 using PicoLED::ConfiguredRenderSegmentState;
+using PicoLED::EffectManager;
 using PicoLED::LightOutputConfig;
 using PicoLED::OutputConfig;
 using PicoLED::OutputKind;
@@ -23,17 +25,34 @@ using PicoLED::SegmentDefinitionConfig;
 using PicoLED::SegmentRenderStateConfig;
 using PicoLED::SegmentRunConfig;
 using PicoLED::StripOutputConfig;
+using PicoLED::Render::BaseEffect;
+using PicoLED::Render::EffectParameterDescriptor;
+using PicoLED::Render::EffectParameterOption;
+using PicoLED::Render::EffectParameterValueType;
+using PicoLED::Render::EffectRegistration;
 using PicoLED::Test::HostFsFixture;
 
 namespace
 {
+
+class TestAssignmentEffect : public BaseEffect
+{
+  public:
+    explicit TestAssignmentEffect(const uint32_t defaultFrameDelayMs = 17) : BaseEffect(defaultFrameDelayMs) {}
+
+  protected:
+    uint32_t renderEffect(PicoLED::PixelView&, PicoLED::RuntimePaletteInterface&, uint32_t) override
+    {
+        return defaultFrameDelayMs();
+    }
+};
 
 ConfiguredRenderSegmentState makeSegment(const char* key, const char* paletteId, const char* effectId = "")
 {
     ConfiguredRenderSegmentState segment;
     segment.segmentKey = key;
     segment.paletteId = paletteId;
-    segment.effectId = effectId;
+    segment.effectAssignment.requestedEffectId = effectId;
     return segment;
 }
 
@@ -79,6 +98,38 @@ SegmentConfig makeSegmentConfig()
 }
 
 } // namespace
+
+EffectRegistration makeRegisteredEffect()
+{
+    EffectRegistration registration;
+    registration.id = "effects.test.validated";
+    registration.displayName = "Validated";
+    registration.sourceModule = "effects.test";
+    registration.description = "Validated assignment test effect";
+
+    EffectParameterDescriptor speed;
+    speed.id = "speed";
+    speed.displayName = "Speed";
+    speed.valueType = EffectParameterValueType::Integer;
+    speed.initialValue = int32_t{4};
+    speed.minValue = int32_t{1};
+    speed.maxValue = int32_t{10};
+
+    EffectParameterDescriptor mode;
+    mode.id = "mode";
+    mode.displayName = "Mode";
+    mode.valueType = EffectParameterValueType::Enum;
+    mode.initialValue = std::string{"steady"};
+    mode.options = {
+        EffectParameterOption{.id = "steady", .displayName = "Steady"},
+        EffectParameterOption{.id = "pulse", .displayName = "Pulse"},
+    };
+
+    registration.parameters.push_back(std::move(speed));
+    registration.parameters.push_back(std::move(mode));
+    registration.factory = []() -> PicoLED::Render::BaseEffectPtr { return std::make_unique<TestAssignmentEffect>(); };
+    return registration;
+}
 
 void setUp()
 {
@@ -139,7 +190,7 @@ void test_rendering_manager_updates_segment_properties_through_public_accessors(
     TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(snapshot.segments.size()));
     TEST_ASSERT_FALSE(snapshot.segments[0].enabled);
     TEST_ASSERT_EQUAL_STRING("fallback", snapshot.segments[0].paletteId.c_str());
-    TEST_ASSERT_EQUAL_STRING("solid", snapshot.segments[0].effectId.c_str());
+    TEST_ASSERT_EQUAL_STRING("solid", snapshot.segments[0].effectAssignment.requestedEffectId.c_str());
     TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(RenderStateChange::EffectSelection),
                             static_cast<uint8_t>(snapshot.lastCommittedChangeMask));
 }
@@ -261,8 +312,8 @@ void test_rendering_manager_restores_and_syncs_segment_render_state_to_topology_
     TEST_ASSERT_EQUAL_STRING("front", snapshot.segments[0].segmentKey.c_str());
     TEST_ASSERT_FALSE(snapshot.segments[0].enabled);
     TEST_ASSERT_EQUAL_STRING("aurora", snapshot.segments[0].paletteId.c_str());
-    TEST_ASSERT_EQUAL_STRING("solid", snapshot.segments[0].effectId.c_str());
-    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(snapshot.segments[0].effectParameters.size()));
+    TEST_ASSERT_EQUAL_STRING("solid", snapshot.segments[0].effectAssignment.requestedEffectId.c_str());
+    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(snapshot.segments[0].effectAssignment.parameterValues.size()));
     TEST_ASSERT_TRUE(snapshot.stateVersion > 0);
 
     SegmentConfig expandedConfig = segmentConfig;
@@ -280,7 +331,39 @@ void test_rendering_manager_restores_and_syncs_segment_render_state_to_topology_
     TEST_ASSERT_EQUAL_STRING("aurora", expandedSnapshot.segments[0].paletteId.c_str());
     TEST_ASSERT_TRUE(expandedSnapshot.segments[1].enabled);
     TEST_ASSERT_TRUE(expandedSnapshot.segments[1].paletteId.empty());
-    TEST_ASSERT_TRUE(expandedSnapshot.segments[1].effectId.empty());
+    TEST_ASSERT_TRUE(expandedSnapshot.segments[1].effectAssignment.requestedEffectId.empty());
+}
+
+void test_rendering_manager_validates_known_effect_assignments_and_applies_defaults()
+{
+    HostFsFixture fixture;
+    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    EffectManager effectManager(configurationManager);
+    RenderingManager renderingManager(configurationManager);
+
+    TEST_ASSERT_TRUE(configurationManager.begin());
+    TEST_ASSERT_TRUE(effectManager.begin());
+    renderingManager.bindEffectManager(effectManager);
+    TEST_ASSERT_TRUE(renderingManager.begin());
+    TEST_ASSERT_TRUE(effectManager.registerEffect(makeRegisteredEffect()));
+    TEST_ASSERT_TRUE(renderingManager.upsertSegment(makeSegment("main", "aurora")));
+
+    TEST_ASSERT_TRUE(
+        renderingManager.setSegmentEffect("main", "effects.test.validated", {makeIntegerParameter("speed", 7)}));
+
+    const PicoLED::ConfiguredRenderStateSnapshot snapshot = renderingManager.snapshot();
+    TEST_ASSERT_EQUAL_STRING("effects.test.validated", snapshot.segments[0].effectAssignment.requestedEffectId.c_str());
+    TEST_ASSERT_EQUAL_UINT32(2, static_cast<uint32_t>(snapshot.segments[0].effectAssignment.parameterValues.size()));
+    TEST_ASSERT_EQUAL_STRING("speed", snapshot.segments[0].effectAssignment.parameterValues[0].id.c_str());
+    TEST_ASSERT_EQUAL_INT32(7, std::get<int32_t>(snapshot.segments[0].effectAssignment.parameterValues[0].value));
+    TEST_ASSERT_EQUAL_STRING("mode", snapshot.segments[0].effectAssignment.parameterValues[1].id.c_str());
+    TEST_ASSERT_EQUAL_STRING(
+        "steady", std::get<std::string>(snapshot.segments[0].effectAssignment.parameterValues[1].value).c_str());
+
+    TEST_ASSERT_FALSE(
+        renderingManager.setSegmentEffect("main", "effects.test.validated", {makeIntegerParameter("speed", 99)}));
+    TEST_ASSERT_FALSE(renderingManager.setSegmentEffect(
+        "main", "effects.test.validated", {RenderEffectParameterDto{.id = "unknown", .value = int32_t{1}}}));
 }
 
 int main(int, char**)
@@ -293,5 +376,6 @@ int main(int, char**)
     RUN_TEST(test_rendering_manager_owns_and_persists_descriptor_configurations);
     RUN_TEST(test_rendering_manager_persists_segment_render_state_separately_from_topology);
     RUN_TEST(test_rendering_manager_restores_and_syncs_segment_render_state_to_topology_keys);
+    RUN_TEST(test_rendering_manager_validates_known_effect_assignments_and_applies_defaults);
     return UNITY_END();
 }

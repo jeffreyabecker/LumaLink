@@ -156,7 +156,7 @@ ConfiguredRenderSegmentState makeConfiguredSegment(std::string key, std::string 
     ConfiguredRenderSegmentState segment;
     segment.segmentKey = std::move(key);
     segment.paletteId = std::move(paletteId);
-    segment.effectId = std::move(effectId);
+    segment.effectAssignment.requestedEffectId = std::move(effectId);
     return segment;
 }
 
@@ -544,6 +544,107 @@ void test_render_pipeline_recreates_default_effect_when_segment_effect_is_reset(
     TEST_ASSERT_TRUE(busPtr->pixels()[2] == expected[2]);
 }
 
+void test_render_pipeline_records_missing_effect_fallback_in_applied_assignment_state()
+{
+    HostFsFixture fixture;
+    writeDefaultCatalog(fixture);
+    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    EffectManager effectManager(configurationManager);
+    PaletteManager paletteManager(configurationManager);
+    RenderingManager renderingManager(configurationManager);
+
+    TEST_ASSERT_TRUE(configurationManager.begin());
+    TEST_ASSERT_TRUE(effectManager.begin());
+    renderingManager.bindEffectManager(effectManager);
+    TEST_ASSERT_TRUE(paletteManager.begin());
+    TEST_ASSERT_TRUE(renderingManager.begin());
+
+    auto bus = std::make_unique<FakePixelBus>(3);
+    FakePixelBus* busPtr = bus.get();
+    OutputBuildResult buildResult;
+    buildResult.outputs.push_back(BuiltOutput::fromBus(makeDescriptor("main", 3), std::move(bus)));
+
+    RenderPipeline pipeline(renderingManager, paletteManager, &effectManager);
+    TEST_ASSERT_TRUE(renderingManager.upsertSegment(makeConfiguredSegment("main", "aurora", "effects.missing")));
+    TEST_ASSERT_TRUE(PicoLED::RenderPipelineTestAccess::adoptOutputsBuildResult(pipeline, std::move(buildResult)));
+
+    TEST_ASSERT_TRUE(pipeline.loop(0));
+
+    const PicoLED::AppliedRenderEffectAssignmentState& assignment =
+        pipeline.appliedState().segments[0].effectAssignment;
+    TEST_ASSERT_TRUE(assignment.usingFallback);
+    TEST_ASSERT_FALSE(assignment.requestedEffectAvailable);
+    TEST_ASSERT_EQUAL_STRING("effects.missing", assignment.configured.requestedEffectId.c_str());
+    TEST_ASSERT_EQUAL_STRING("render.default", assignment.resolvedEffectId.c_str());
+    TEST_ASSERT_EQUAL_STRING("render.pipeline", assignment.resolvedSourceModule.c_str());
+    TEST_ASSERT_EQUAL_STRING("missing-effect", assignment.fallbackReason.c_str());
+
+    std::array<PicoLED::Color, 3> expected{};
+    PicoLED::RuntimePaletteHandle aurora = buildResolvedPalette(paletteManager.palettes(), "aurora");
+    TEST_ASSERT_TRUE(static_cast<bool>(aurora));
+    TEST_ASSERT_EQUAL_UINT32(3, lw::colors::palettes::samplePalette(*aurora, 0, expected));
+    TEST_ASSERT_TRUE(busPtr->pixels()[0] == expected[0]);
+    TEST_ASSERT_TRUE(busPtr->pixels()[1] == expected[1]);
+    TEST_ASSERT_TRUE(busPtr->pixels()[2] == expected[2]);
+}
+
+void test_render_pipeline_switches_effect_instances_when_selection_changes()
+{
+    HostFsFixture fixture;
+    writeDefaultCatalog(fixture);
+    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    EffectManager effectManager(configurationManager);
+    PaletteManager paletteManager(configurationManager);
+    RenderingManager renderingManager(configurationManager);
+
+    TEST_ASSERT_TRUE(configurationManager.begin());
+    TEST_ASSERT_TRUE(effectManager.begin());
+    renderingManager.bindEffectManager(effectManager);
+    TEST_ASSERT_TRUE(paletteManager.begin());
+    TEST_ASSERT_TRUE(renderingManager.begin());
+
+    auto bus = std::make_unique<FakePixelBus>(2);
+    OutputBuildResult buildResult;
+    buildResult.outputs.push_back(BuiltOutput::fromBus(makeDescriptor("main", 2), std::move(bus)));
+
+    CountingEffect* effectAPtr = nullptr;
+    CountingEffect* effectBPtr = nullptr;
+    TEST_ASSERT_TRUE(effectManager.registerEffect(makeEffectRegistration("count-a",
+                                                                         [&effectAPtr]()
+                                                                         {
+                                                                             auto effect =
+                                                                                 std::make_unique<CountingEffect>(10);
+                                                                             effectAPtr = effect.get();
+                                                                             return effect;
+                                                                         })));
+    TEST_ASSERT_TRUE(effectManager.registerEffect(makeEffectRegistration("count-b",
+                                                                         [&effectBPtr]()
+                                                                         {
+                                                                             auto effect =
+                                                                                 std::make_unique<CountingEffect>(10);
+                                                                             effectBPtr = effect.get();
+                                                                             return effect;
+                                                                         })));
+
+    RenderPipeline pipeline(renderingManager, paletteManager, &effectManager);
+    TEST_ASSERT_TRUE(renderingManager.upsertSegment(makeConfiguredSegment("main", "aurora", "count-a")));
+    TEST_ASSERT_TRUE(PicoLED::RenderPipelineTestAccess::adoptOutputsBuildResult(pipeline, std::move(buildResult)));
+
+    TEST_ASSERT_TRUE(pipeline.loop(0));
+    TEST_ASSERT_NOT_NULL(effectAPtr);
+    TEST_ASSERT_EQUAL_UINT32(1, effectAPtr->renderCount);
+
+    TEST_ASSERT_TRUE(renderingManager.setSegmentEffect("main", "count-b"));
+    TEST_ASSERT_TRUE(pipeline.loop(10));
+
+    TEST_ASSERT_NOT_NULL(effectBPtr);
+    TEST_ASSERT_TRUE(effectAPtr != effectBPtr);
+    TEST_ASSERT_EQUAL_UINT32(1, effectAPtr->renderCount);
+    TEST_ASSERT_EQUAL_UINT32(1, effectBPtr->renderCount);
+    TEST_ASSERT_EQUAL_STRING("count-b", pipeline.appliedState().segments[0].effectAssignment.resolvedEffectId.c_str());
+    TEST_ASSERT_FALSE(pipeline.appliedState().segments[0].effectAssignment.usingFallback);
+}
+
 void test_render_pipeline_reconciles_topology_backed_default_segment_state_from_rendering_manager()
 {
     HostFsFixture fixture;
@@ -632,6 +733,8 @@ int main(int, char**)
     RUN_TEST(test_render_pipeline_samples_selected_static_palette_through_default_effect);
     RUN_TEST(test_render_pipeline_refreshes_generator_backed_palette_between_frames);
     RUN_TEST(test_render_pipeline_recreates_default_effect_when_segment_effect_is_reset);
+    RUN_TEST(test_render_pipeline_records_missing_effect_fallback_in_applied_assignment_state);
+    RUN_TEST(test_render_pipeline_switches_effect_instances_when_selection_changes);
     RUN_TEST(test_render_pipeline_reconciles_topology_backed_default_segment_state_from_rendering_manager);
     RUN_TEST(test_base_effect_keeps_timing_separate_from_runtime_state);
     return UNITY_END();
