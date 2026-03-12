@@ -161,6 +161,182 @@ The WLED catalog is broader than the number of distinct rendering engines it act
 
 This is a better fit for PicoLED than cloning WLED's flat list mechanically, and it aligns with the project goal of replacing WLED's fixed metadata-string model with richer typed effect descriptors.
 
+### PicoLED Consolidation Rules
+
+These rules summarize how the WLED inventory should be translated into PicoLED effect registrations and parameter descriptors.
+
+- Treat WLED names as user-facing registrations, not as proof that each name needs its own PicoLED engine class.
+- Prefer one reusable implementation per motion or simulation pattern, with multiple registrations supplying fixed flags, fixed color-source modes, and different default values.
+- Promote only user-meaningful controls into PicoLED parameter descriptors. If a WLED variant differs only by a hard-coded flag, palette default, or color source choice, model that as a preset registration rather than as a new public parameter.
+- Use one stable parameter id per behavior across the catalog. The same rendering concept should keep the same id and display name across families.
+- Name parameters after rendered behavior, not after WLED slider labels such as `speed`, `intensity`, `# of dots`, or `Fade rate`.
+
+### Canonical Parameter Vocabulary
+
+| Parameter id | Display name | Meaning |
+|---|---|---|
+| `cycle_rate` | Cycle Rate | Repetition speed for pulsing or gating effects that do not move a feature across space. |
+| `travel_rate` | Travel Rate | Positional movement speed for wipes, scans, chases, scanners, and meteors. |
+| `phase_rate` | Phase Rate | Palette, hue, or waveform phase advance over time. |
+| `lit_fraction` | Lit Fraction | Fraction of each cycle spent visibly active in gate or strobe families. |
+| `band_width` | Band Width | Width of a lit band, moving head, or active region. |
+| `gap_width` | Gap Width | Spacing between repeated lit bands or theater windows. |
+| `edge_softness` | Edge Softness | Softness of the transition boundary between two fills. |
+| `trail_decay` | Trail Decay | How quickly prior pixels fade behind a moving element. |
+| `spawn_rate` | Spawn Rate | Average rate at which random events are born. |
+| `density` | Density | Approximate number of concurrent active elements. |
+| `fill_level` | Fill Level | Fraction or percentage of the segment considered active. |
+| `segment_count` | Segment Count | Number of repeated logical groups or zones. |
+| `segment_width` | Segment Width | Width of each repeated logical group or pattern slice. |
+| `blend_amount` | Blend Amount | Strength of blending between the palette-driven foreground and another layer. |
+| `background_level` | Background Level | Contribution of the background layer when the foreground is sparse. |
+| `twinkle_rate` | Twinkle Rate | Temporal speed for independent twinkle envelopes. |
+| `flicker_depth` | Flicker Depth | Amplitude of random brightness variation in warm-flicker families. |
+| `wave_count` | Wave Count | Number of simultaneous ripple or wavefront instances allowed. |
+| `field_scale` | Field Scale | Spatial scale of a procedural field such as noise or broad palette waves. |
+| `smoothing` | Smoothing | Toggle or enum controlling stepped versus interpolated motion or decay. |
+| `waveform` | Waveform | Enum describing the envelope or oscillator shape, such as sine, triangle, saw, pulse, or eased breathe. |
+| `mirror_mode` | Mirror Mode | Enum describing single-ended, mirrored, dual-opposed, or bounce-reflected motion. |
+| `color_mode` | Color Mode | Enum describing how the active color is produced. |
+| `background_mode` | Background Mode | Enum describing how the background layer is filled. |
+
+### Recommended Enum Option Sets
+
+These option ids should be reused across effect registrations so the web UI and control contracts do not learn a different vocabulary per effect family.
+
+#### `background_mode`
+
+| Option id | Display name | Meaning |
+|---|---|---|
+| `off` | Off | No persistent background layer; inactive pixels are black. |
+| `solid_secondary` | Secondary Color | Background uses the configured secondary color. |
+| `palette_fill` | Palette Fill | Background samples the active palette across the segment. |
+| `solid_primary` | Primary Color | Background uses the configured primary color where that makes semantic sense. |
+
+#### `color_mode`
+
+| Option id | Display name | Meaning |
+|---|---|---|
+| `palette` | Palette | Active color comes from the active palette sampled in segment space. |
+| `solid_primary` | Primary Color | Active color uses the configured primary color. |
+| `solid_secondary` | Secondary Color | Active color uses the configured secondary color. |
+| `rainbow_time` | Rainbow Over Time | Active color advances through the hue wheel over time. |
+| `rainbow_space` | Rainbow Across Segment | Active color varies spatially across the segment. |
+| `random_per_pass` | Random Per Pass | A new random color is chosen for each wipe, sweep, or comparable full-cycle traversal. |
+| `random_per_event` | Random Per Event | Each sparkle, burst, or spawn event can choose its own random color. |
+| `warm_flicker` | Warm Flicker | Active color stays in a warm candle or fire-like range. |
+
+#### `mirror_mode`
+
+| Option id | Display name | Meaning |
+|---|---|---|
+| `single` | Single | One active band or head moves without mirrored partners. |
+| `dual_opposed` | Dual Opposed | Two active bands or heads move as mirrored opposites. |
+| `bounce_reflect` | Bounce Reflect | Motion reverses direction at the segment ends. |
+| `one_way_reset` | One-Way Reset | Motion runs in one direction and restarts at the origin. |
+| `bounce_refill` | Bounce Refill | A travelling boundary sweeps forward and then returns using the opposite fill state. |
+
+#### `waveform`
+
+| Option id | Display name | Meaning |
+|---|---|---|
+| `sine` | Sine | Smooth symmetric oscillation. |
+| `triangle` | Triangle | Linear rise and linear fall. |
+| `saw` | Saw | Ramped rise with stepped reset or equivalent sawtooth motion. |
+| `pulse` | Pulse | Hard gated on/off envelope. |
+| `eased_breathe` | Eased Breathe | Slower inhale/exhale-style pulse with softened ends. |
+
+First-wave guidance:
+
+- Phase D effects should use only the subset they actually need and should lock hidden preset choices instead of exposing mode enums prematurely.
+- The ids above should still be treated as the canonical shared vocabulary once the corresponding parameters become user-visible.
+
+### Confirmed WLED Shared-Core Families
+
+| PicoLED core | WLED registrations sharing the core | Consolidation note |
+|---|---|---|
+| `blink_gate` | `Blink`, `Blink Rainbow`, `Strobe`, `Strobe Rainbow` | One gated on/off engine. WLED varies foreground color source and lit-window style. |
+| `wipe_travel` | `Wipe`, `Sweep`, `Wipe Random`, `Sweep Random` | One travelling boundary engine. WLED varies direction behavior and random per-pass color choice. |
+| `scan_bounce` | `Scan`, `Scan Dual` | One bouncing band engine with optional mirrored partner. |
+| `theater_crawl` | `Theater`, `Theater Rainbow` | One stepped crawl engine with different foreground color sources. |
+| `running_wave` | `Running`, `Running Dual`, `Saw` | One repeated-wave engine with different waveform and mirroring presets. |
+| `scanner_trail` | `Scanner`, `Scanner Dual` | One bouncing scanner-head engine with fade-out trail. |
+| `fireworks_burst` | `Fireworks`, `Fireworks audio` | One burst-and-blur engine; audio remains deferred work. |
+| `meteor_trail` | `Meteor`, `Meteor Smooth` | One moving-head trail engine with different decay/smoothing rules. |
+| `ripple_field` | `Ripple`, `Ripple Rainbow` | One ripple propagation engine with different background strategies. |
+| `twinklefox_family` | `Twinklefox`, `Twinklecat` | One seeded twinkle-envelope engine with different envelope presets. |
+| `pattern_fill` | `Solid Pattern`, `Solid Pattern Tri` | One repeated-pattern concept with different color layouts. |
+| `spot_field` | `Spots`, `Spots Fade` | One hotspot field with static versus time-modulated thresholding. |
+| `flicker_family` | `Candle`, `Candle Multi` | One candle-flicker engine with different numbers of independent flicker instances. |
+
+### PicoLED Family Design Map
+
+#### Phase D Baseline Families
+
+| PicoLED core | Registrations to expose | Canonical parameters | Registration-level presets |
+|---|---|---|---|
+| `solid_fill` | `solid` | none beyond the mandatory palette contract | none |
+| `blink_gate` | `blink`, `blink_rainbow`, `strobe`, `strobe_rainbow`, later `strobe_mega` | `cycle_rate`, `lit_fraction`, `color_mode`, `background_mode` | rainbow variants lock `color_mode`; strobe variants lock a shorter lit window or burst behavior |
+| `pulse_mix` | `breathe`, `fade` | `cycle_rate`, `background_mode`, `blend_amount`, `waveform` | `breathe` uses an eased inhale/exhale waveform and nonzero floor; `fade` uses a symmetric pulse |
+| `wipe_travel` | `wipe`, `sweep`, `wipe_random`, `sweep_random` | `travel_rate`, `edge_softness`, `background_mode`, `color_mode`, `mirror_mode` | `wipe` is one-way fill, `sweep` is bounce/refill, random variants lock `color_mode=random_per_pass` |
+| `hue_fill_cycle` | `colorloop` | `phase_rate`, `blend_amount` | WLED's `Saturation` slider is really desaturation toward white, so PicoLED should expose this as color richness or white mix instead |
+| `spatial_rainbow` | `rainbow` | `phase_rate`, `field_scale` | `field_scale` controls stripe density across the segment |
+| `gradient_fill` | `gradient`, later `loading` | `travel_rate`, `edge_softness`, `background_mode` | `loading` is the hard-edge preset of the same gradient runner |
+| `palette_scroll` | `palette` | `phase_rate` | zero-rate is a static palette fill |
+
+#### Phase E Motion And Sparkle Families
+
+| PicoLED core | Registrations to expose | Canonical parameters | Registration-level presets |
+|---|---|---|---|
+| `scan_bounce` | `scan`, `scan_dual` | `travel_rate`, `band_width`, `background_mode`, `mirror_mode` | `scan_dual` locks `mirror_mode=dual_opposed` |
+| `theater_crawl` | `theater`, `theater_rainbow` | `travel_rate`, `band_width`, `gap_width`, `color_mode`, `background_mode` | rainbow preset locks `color_mode=rainbow_time` |
+| `running_wave` | `running`, `running_dual`, `saw` | `travel_rate`, `field_scale`, `waveform`, `mirror_mode`, `background_mode` | `saw` locks `waveform=saw`; dual locks mirrored counter-wave rendering |
+| `chase_runner` | `chase`, `chase_random`, `chase_rainbow`, `chase_2`, `chase_3`, `rainbow_runner` | `travel_rate`, `band_width`, `color_mode`, `background_mode`, `segment_count` | color variants should be presets over one runner with multiple adjacent lit bands |
+| `scanner_trail` | `scanner`, `scanner_dual`, `lighthouse` | `travel_rate`, `trail_decay`, `mirror_mode`, `background_mode`, `color_mode` | `lighthouse` is the non-bouncing preset |
+| `sinelon_trail` | `sinelon`, `sinelon_dual`, `sinelon_rainbow`, `juggle` | `travel_rate`, `trail_decay`, `mirror_mode`, `color_mode`, `density` | `juggle` is effectively a multi-head sinelon preset |
+| `sparkle_overlay` | `sparkle`, `sparkle_dark`, `sparkle_plus`, `glitter`, `solid_glitter` | `spawn_rate`, `density`, `background_mode`, `color_mode`, `background_level` | the visible difference is mostly background choice and spawn multiplicity |
+| `twinkle_decay` | `twinkle`, `fairytwinkle`, `colortwinkles`, `twinkleup` | `spawn_rate`, `trail_decay`, `density`, `color_mode`, `background_mode` | shared seeded spawn and decay helpers should back these registrations |
+| `twinklefox_family` | `twinklefox`, `twinklecat` | `twinkle_rate`, `density`, `background_mode`, `color_mode`, `smoothing` | `twinklecat` is a sharper envelope preset with optional reverse fade direction |
+
+#### Phase F Atmosphere And Showcase Families
+
+| PicoLED core | Registrations to expose | Canonical parameters | Registration-level presets |
+|---|---|---|---|
+| `flicker_family` | `fire_flicker`, `candle`, `candle_multi` | `cycle_rate`, `flicker_depth`, `density`, `background_mode`, `color_mode` | `candle_multi` differs by independent per-pixel or per-zone flicker instances |
+| `fireworks_burst` | `fireworks`, `rain`, later `fireworks_audio` | `spawn_rate`, `trail_decay`, `background_mode`, `color_mode` | `rain` adds directional buffer motion on top of the same burst core |
+| `ballistic_dots` | `bouncing_balls`, `rolling_balls`, `fireworks_1d` | `spawn_rate`, `density`, `trail_decay`, `mirror_mode`, `color_mode` | these can share motion integrators even if they remain separate registrations |
+| `ripple_field` | `ripple`, `ripple_rainbow`, `lake` | `spawn_rate`, `wave_count`, `travel_rate`, `trail_decay`, `background_mode`, `color_mode` | `lake` should stay separate only if its shading proves materially different |
+| `noise_field` | `noise_1`, `noise_2`, `noise_3`, `noise_4`, `noise_pal` | `phase_rate`, `field_scale`, `blend_amount`, `color_mode` | the main differences are coordinate motion and palette-index mapping |
+| `percent_fill` | `percent` | `fill_level`, `travel_rate`, `background_mode`, `color_mode` | WLED's `One color` checkbox is a fill-color mode choice, not a unique algorithm |
+| `pattern_fill` | `solid_pattern`, `solid_pattern_tri` | `segment_width`, `gap_width`, `color_mode`, `background_mode` | the tri-color variant differs by color-layout preset |
+| `spot_field` | `spots`, `spots_fade` | `segment_count`, `segment_width`, `phase_rate`, `background_mode`, `trail_decay` | `spots_fade` is the animated-threshold preset of the same hotspot field |
+
+### Phase D First-Wave Descriptor Plan
+
+The first `effects.core` wave should keep its parameter surface intentionally small and use it to prove naming consistency.
+
+| Registration | Shared core | Planned parameters | Notes |
+|---|---|---|---|
+| `solid` | `solid_fill` | none | Minimal palette-backed baseline. |
+| `blink` | `blink_gate` | `cycle_rate`, `lit_fraction`, `background_mode` | Foreground color comes from the active palette. |
+| `blink_rainbow` | `blink_gate` | `cycle_rate`, `lit_fraction`, `background_mode` | Lock `color_mode=rainbow_time`. |
+| `strobe` | `blink_gate` | `cycle_rate`, `background_mode` | Lock a short `lit_fraction` preset rather than exposing a second public name for the same behavior. |
+| `strobe_rainbow` | `blink_gate` | `cycle_rate`, `background_mode` | Same core with `color_mode=rainbow_time`. |
+| `breathe` | `pulse_mix` | `cycle_rate`, `blend_amount`, `background_mode` | Lock `waveform=eased_breathe`. |
+| `fade` | `pulse_mix` | `cycle_rate`, `blend_amount`, `background_mode` | Lock `waveform=triangle` or equivalent symmetric pulse. |
+| `wipe` | `wipe_travel` | `travel_rate`, `edge_softness`, `background_mode` | Lock `mirror_mode=one_way_reset`, `color_mode=palette`. |
+| `sweep` | `wipe_travel` | `travel_rate`, `edge_softness`, `background_mode` | Lock `mirror_mode=bounce_refill`, `color_mode=palette`. |
+| `colorloop` | `hue_fill_cycle` | `phase_rate`, `blend_amount` | Expose white-mix richness, not WLED's `Saturation` wording. |
+| `rainbow` | `spatial_rainbow` | `phase_rate`, `field_scale` | `field_scale` controls stripe density. |
+| `gradient` | `gradient_fill` | `travel_rate`, `edge_softness`, `background_mode` | Keep separate from any future hard-edge `loading` preset. |
+| `palette` | `palette_scroll` | `phase_rate` | Zero should render a static palette fill. |
+
+Descriptor-shaping guidance:
+
+- Prefer enums for `background_mode`, `color_mode`, `mirror_mode`, and `waveform`.
+- Prefer registration presets over public booleans for WLED variant quirks.
+- If one extra first-wave control is needed, prefer a visible family behavior such as `edge_softness` or `lit_fraction`, not a compatibility artifact.
+
 ---
 
 ## 1D Effects (Non-Audio)

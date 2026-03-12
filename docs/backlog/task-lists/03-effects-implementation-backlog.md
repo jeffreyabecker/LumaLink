@@ -67,6 +67,7 @@ The parameter ids below should be preferred across the effect backlog unless a l
 | `cycle_rate` | Cycle Rate | Repetition speed for whole-effect temporal loops that do not move a feature across space, such as blink, breathe, fade, or candle flicker. |
 | `travel_rate` | Travel Rate | Positional movement speed for wipes, scans, chases, meteors, scanners, and similar moving-head effects. |
 | `phase_rate` | Phase Rate | Palette, hue, or waveform phase advance where the effect shape stays the same but the sampled color position moves. |
+| `lit_fraction` | Lit Fraction | Fraction of each cycle spent in the active or visibly lit state for gate or strobe families. |
 | `band_width` | Band Width | Width of a lit band, moving head, or active region measured over the segment. Use instead of `size`, `width`, or `# of dots` when the effect draws one contiguous band. |
 | `gap_width` | Gap Width | Distance between repeated lit bands or theater blocks. |
 | `edge_softness` | Edge Softness | Transition softness at the leading or trailing boundary between two fills. Use for blended wipes and gradients. |
@@ -83,6 +84,7 @@ The parameter ids below should be preferred across the effect backlog unless a l
 | `wave_count` | Wave Count | Number of simultaneous ripple or wavefront instances allowed at once. |
 | `field_scale` | Field Scale | Spatial scale of a procedural field such as noise or broad palette waves. |
 | `smoothing` | Smoothing | Toggle or enum controlling stepped versus interpolated motion or decay where both forms are meaningful variants. |
+| `waveform` | Waveform | Enum describing the envelope or oscillator shape, such as sine, triangle, saw, pulse, or eased breathe. |
 | `mirror_mode` | Mirror Mode | Enum describing whether motion is single-ended, mirrored, dual-opposed, or bounce-reflected. |
 | `color_mode` | Color Mode | Enum describing how the active color is produced, such as palette, solid, rainbow, random, or warm-flicker. |
 | `background_mode` | Background Mode | Enum describing whether the background is off, solid secondary, palette fill, or another derived layer. |
@@ -94,6 +96,52 @@ Notes on vocabulary use:
 - Prefer `band_width`, `segment_width`, or `fill_level` instead of generic `size`.
 - Prefer `density` only when the user is controlling approximate concurrency rather than a hard exact count.
 - Use enum parameters for mode switches that change rendering semantics, not extra booleans with ambiguous names.
+
+### Recommended Enum Option Sets
+
+These option ids should be reused when Phase D and later effects start exposing enum-valued descriptors.
+
+#### `background_mode`
+
+| Option id | Display name | Meaning |
+|---|---|---|
+| `off` | Off | No persistent background layer; inactive pixels are black. |
+| `solid_secondary` | Secondary Color | Background uses the configured secondary color. |
+| `palette_fill` | Palette Fill | Background samples the active palette across the segment. |
+| `solid_primary` | Primary Color | Background uses the configured primary color where that makes semantic sense. |
+
+#### `color_mode`
+
+| Option id | Display name | Meaning |
+|---|---|---|
+| `palette` | Palette | Active color comes from the active palette sampled in segment space. |
+| `solid_primary` | Primary Color | Active color uses the configured primary color. |
+| `solid_secondary` | Secondary Color | Active color uses the configured secondary color. |
+| `rainbow_time` | Rainbow Over Time | Active color advances through the hue wheel over time. |
+| `rainbow_space` | Rainbow Across Segment | Active color varies spatially across the segment. |
+| `random_per_pass` | Random Per Pass | A new random color is chosen for each wipe, sweep, or comparable full-cycle traversal. |
+| `random_per_event` | Random Per Event | Each sparkle, burst, or spawn event can choose its own random color. |
+| `warm_flicker` | Warm Flicker | Active color stays in a warm candle or fire-like range. |
+
+#### `mirror_mode`
+
+| Option id | Display name | Meaning |
+|---|---|---|
+| `single` | Single | One active band or head moves without mirrored partners. |
+| `dual_opposed` | Dual Opposed | Two active bands or heads move as mirrored opposites. |
+| `bounce_reflect` | Bounce Reflect | Motion reverses direction at the segment ends. |
+| `one_way_reset` | One-Way Reset | Motion runs in one direction and restarts at the origin. |
+| `bounce_refill` | Bounce Refill | A travelling boundary sweeps forward and then returns using the opposite fill state. |
+
+#### `waveform`
+
+| Option id | Display name | Meaning |
+|---|---|---|
+| `sine` | Sine | Smooth symmetric oscillation. |
+| `triangle` | Triangle | Linear rise and linear fall. |
+| `saw` | Saw | Ramped rise with stepped reset or equivalent sawtooth motion. |
+| `pulse` | Pulse | Hard gated on/off envelope. |
+| `eased_breathe` | Eased Breathe | Slower inhale/exhale-style pulse with softened ends. |
 
 ## Verified WLED Shared-Core Families
 
@@ -215,6 +263,93 @@ Target first-wave effects to clone from WLED:
 - `Rainbow`
 - `Gradient`
 - `Palette`
+
+### Phase D First-Wave Registration Descriptor Plan
+
+The first shipped `effects.core` registrations should use a small, stable descriptor surface that proves the catalog model without carrying forward WLED's slider naming.
+
+#### `solid`
+
+| Parameter id | Display name | Type | Intent |
+|---|---|---|---|
+| none | none | none | `solid` should remain the minimal palette-backed baseline and exercise the mandatory palette contract without extra controls. |
+
+#### `blink`, `blink_rainbow`, `strobe`, `strobe_rainbow`
+
+Shared core: `blink_gate`
+
+| Parameter id | Display name | Type | Intent |
+|---|---|---|---|
+| `cycle_rate` | Cycle Rate | integer | Controls how often the gate repeats. |
+| `lit_fraction` | Lit Fraction | float or integer percent | Controls how long the foreground stays active during each cycle. `strobe`-style registrations should clamp or hide this and use a shorter fixed default. |
+| `color_mode` | Color Mode | enum | `palette`, `solid_primary`, or `rainbow_time`. Rainbow registrations should lock this rather than exposing it. |
+| `background_mode` | Background Mode | enum | `solid_secondary` or `off`. |
+
+#### `breathe`, `fade`
+
+Shared core: `pulse_mix`
+
+| Parameter id | Display name | Type | Intent |
+|---|---|---|---|
+| `cycle_rate` | Cycle Rate | integer | Controls pulse repetition speed. |
+| `blend_amount` | Blend Amount | float or integer percent | Controls how strongly the palette-sampled foreground overtakes the background color. |
+| `background_mode` | Background Mode | enum | Usually `solid_secondary`. |
+| `waveform` | Waveform | enum | `eased_breathe`, `triangle`, or `sine`. The `breathe` registration should lock the eased envelope; `fade` should default to a symmetric pulse. |
+
+#### `wipe`, `sweep`, `wipe_random`, `sweep_random`
+
+Shared core: `wipe_travel`
+
+| Parameter id | Display name | Type | Intent |
+|---|---|---|---|
+| `travel_rate` | Travel Rate | integer | Controls boundary travel speed. |
+| `edge_softness` | Edge Softness | float or integer percent | Controls whether the boundary is hard or blended. |
+| `color_mode` | Color Mode | enum | `palette` or `random_per_pass`. Random variants should lock `random_per_pass`. |
+| `background_mode` | Background Mode | enum | Usually `solid_secondary`. |
+| `mirror_mode` | Mirror Mode | enum | `one_way_reset` for wipe, `bounce_refill` for sweep. |
+
+#### `colorloop`
+
+Shared core: `hue_fill_cycle`
+
+| Parameter id | Display name | Type | Intent |
+|---|---|---|---|
+| `phase_rate` | Phase Rate | integer | Controls hue rotation speed. |
+| `blend_amount` | Color Richness | float or integer percent | Controls the amount of white mix or desaturation. Do not label this `saturation` in PicoLED even though WLED does. |
+
+#### `rainbow`
+
+Shared core: `spatial_rainbow`
+
+| Parameter id | Display name | Type | Intent |
+|---|---|---|---|
+| `phase_rate` | Phase Rate | integer | Controls how fast the rainbow scrolls. |
+| `field_scale` | Stripe Density | integer | Controls how many hue bands span the segment. |
+
+#### `gradient`
+
+Shared core: `gradient_fill`
+
+| Parameter id | Display name | Type | Intent |
+|---|---|---|---|
+| `travel_rate` | Travel Rate | integer | Controls gradient center or seam motion. |
+| `edge_softness` | Edge Softness | integer | Controls the spread of the blend region. |
+| `background_mode` | Background Mode | enum | Usually `palette_fill` or `solid_secondary`, depending on the final implementation seam. |
+
+#### `palette`
+
+Shared core: `palette_scroll`
+
+| Parameter id | Display name | Type | Intent |
+|---|---|---|---|
+| `phase_rate` | Phase Rate | integer | Controls palette offset scrolling. Zero should produce a static palette fill. |
+
+Descriptor-shaping guidance for Phase D:
+
+- Prefer `EffectParameterValueType::Enum` for `color_mode`, `background_mode`, `mirror_mode`, and `waveform`.
+- Prefer hiding or locking parameters per registration over exposing WLED variant flags directly.
+- Keep the first-wave registrations small; prove naming consistency before adding exact-count controls or secondary modulation parameters.
+- If implementation pressure forces one extra control, prefer one that exposes a visible family behavior such as `edge_softness` or `lit_fraction`, not a WLED compatibility artifact.
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
