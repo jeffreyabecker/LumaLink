@@ -12,6 +12,7 @@ using PicoLED::EffectManager;
 using PicoLED::PixelView;
 using PicoLED::Render::BaseEffect;
 using PicoLED::Render::EffectPaletteApplicationMode;
+using PicoLED::Render::EffectParameterControlType;
 using PicoLED::Render::EffectParameterDescriptor;
 using PicoLED::Render::EffectParameterNumericValue;
 using PicoLED::Render::EffectParameterOption;
@@ -51,6 +52,7 @@ EffectRegistration makeRegistration()
     speed.id = "speed";
     speed.displayName = "Speed";
     speed.valueType = EffectParameterValueType::Integer;
+    speed.controlType = EffectParameterControlType::Slider;
     speed.initialValue = EffectParameterValue{int32_t{64}};
     speed.minValue = 1;
     speed.maxValue = 255;
@@ -60,6 +62,7 @@ EffectRegistration makeRegistration()
     blendAmount.id = "blendAmount";
     blendAmount.displayName = "Blend Amount";
     blendAmount.valueType = EffectParameterValueType::Float;
+    blendAmount.controlType = EffectParameterControlType::Numeric;
     blendAmount.initialValue = EffectParameterValue{0.5F};
     blendAmount.minValue = EffectParameterNumericValue{0.0F};
     blendAmount.maxValue = EffectParameterNumericValue{1.0F};
@@ -69,15 +72,24 @@ EffectRegistration makeRegistration()
     mode.id = "mode";
     mode.displayName = "Mode";
     mode.valueType = EffectParameterValueType::Enum;
+    mode.controlType = EffectParameterControlType::Select;
     mode.initialValue = EffectParameterValue{std::string{"steady"}};
     mode.options = {
         EffectParameterOption{.id = "steady", .displayName = "Steady"},
         EffectParameterOption{.id = "pulse", .displayName = "Pulse"},
     };
 
+    EffectParameterDescriptor accentColor;
+    accentColor.id = "accentColor";
+    accentColor.displayName = "Accent Color";
+    accentColor.valueType = EffectParameterValueType::Color;
+    accentColor.controlType = EffectParameterControlType::ColorPicker;
+    accentColor.initialValue = EffectParameterValue{std::string{"#FF8800"}};
+
     registration.parameters.push_back(std::move(speed));
     registration.parameters.push_back(std::move(blendAmount));
     registration.parameters.push_back(std::move(mode));
+    registration.parameters.push_back(std::move(accentColor));
     registration.factory = []() -> PicoLED::Render::BaseEffectPtr { return std::make_unique<TestEffect>(17); };
     return registration;
 }
@@ -138,15 +150,27 @@ void test_effect_manager_registers_effects_and_exposes_factories()
     TEST_ASSERT_TRUE(stored->palette.required);
     TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(EffectPaletteApplicationMode::BlendWithParameters),
                             static_cast<uint8_t>(stored->palette.applicationMode));
-    TEST_ASSERT_EQUAL_UINT32(3, static_cast<uint32_t>(stored->parameters.size()));
+    TEST_ASSERT_EQUAL_UINT32(4, static_cast<uint32_t>(stored->parameters.size()));
+    TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(EffectParameterControlType::Slider),
+                            static_cast<uint8_t>(stored->parameters[0].controlType));
     TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(EffectParameterValueType::Float),
                             static_cast<uint8_t>(stored->parameters[1].valueType));
+    TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(EffectParameterControlType::Numeric),
+                            static_cast<uint8_t>(stored->parameters[1].controlType));
     TEST_ASSERT_TRUE(std::holds_alternative<float>(stored->parameters[1].initialValue));
     TEST_ASSERT_FLOAT_WITHIN(0.0001F, 0.5F, std::get<float>(stored->parameters[1].initialValue));
     TEST_ASSERT_TRUE(std::holds_alternative<float>(stored->parameters[1].minValue));
     TEST_ASSERT_TRUE(std::holds_alternative<float>(stored->parameters[1].maxValue));
     TEST_ASSERT_FLOAT_WITHIN(0.0001F, 0.0F, std::get<float>(stored->parameters[1].minValue));
     TEST_ASSERT_FLOAT_WITHIN(0.0001F, 1.0F, std::get<float>(stored->parameters[1].maxValue));
+    TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(EffectParameterControlType::Select),
+                            static_cast<uint8_t>(stored->parameters[2].controlType));
+    TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(EffectParameterValueType::Color),
+                            static_cast<uint8_t>(stored->parameters[3].valueType));
+    TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(EffectParameterControlType::ColorPicker),
+                            static_cast<uint8_t>(stored->parameters[3].controlType));
+    TEST_ASSERT_TRUE(std::holds_alternative<std::string>(stored->parameters[3].initialValue));
+    TEST_ASSERT_EQUAL_STRING("#FF8800", std::get<std::string>(stored->parameters[3].initialValue).c_str());
 
     auto effectA = stored->createInstance();
     auto effectB = stored->createInstance();
@@ -201,6 +225,13 @@ void test_effect_manager_rejects_invalid_and_duplicate_registrations()
     EffectRegistration missingSourceModule = makeRegistration();
     missingSourceModule.sourceModule.clear();
     TEST_ASSERT_FALSE(effectManager.registerEffect(std::move(missingSourceModule)));
+    TEST_ASSERT_EQUAL_UINT32(0, effectManager.catalogVersion());
+
+    EffectRegistration invalidControlMetadata = makeRegistration();
+    invalidControlMetadata.id = "effects.invalid.control";
+    invalidControlMetadata.displayName = "Invalid Control";
+    invalidControlMetadata.parameters[0].controlType = EffectParameterControlType::ColorPicker;
+    TEST_ASSERT_FALSE(effectManager.registerEffect(std::move(invalidControlMetadata)));
     TEST_ASSERT_EQUAL_UINT32(0, effectManager.catalogVersion());
 
     EffectRegistration registration = makeRegistration();

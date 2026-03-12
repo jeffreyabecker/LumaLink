@@ -44,6 +44,7 @@ using PicoLED::SegmentRunConfig;
 using PicoLED::SerialControlAdapter;
 using PicoLED::StripOutputConfig;
 using PicoLED::Render::BaseEffect;
+using PicoLED::Render::EffectParameterControlType;
 using PicoLED::Render::EffectParameterDescriptor;
 using PicoLED::Render::EffectParameterOption;
 using PicoLED::Render::EffectParameterValueType;
@@ -238,6 +239,7 @@ EffectRegistration makeValidatedEffectRegistration()
     speed.id = "speed";
     speed.displayName = "Speed";
     speed.valueType = EffectParameterValueType::Integer;
+    speed.controlType = EffectParameterControlType::Slider;
     speed.initialValue = int32_t{5};
     speed.minValue = int32_t{1};
     speed.maxValue = int32_t{10};
@@ -246,14 +248,23 @@ EffectRegistration makeValidatedEffectRegistration()
     mode.id = "mode";
     mode.displayName = "Mode";
     mode.valueType = EffectParameterValueType::Enum;
+    mode.controlType = EffectParameterControlType::Select;
     mode.initialValue = std::string{"steady"};
     mode.options = {
         EffectParameterOption{.id = "steady", .displayName = "Steady"},
         EffectParameterOption{.id = "pulse", .displayName = "Pulse"},
     };
 
+    EffectParameterDescriptor accentColor;
+    accentColor.id = "accentColor";
+    accentColor.displayName = "Accent Color";
+    accentColor.valueType = EffectParameterValueType::Color;
+    accentColor.controlType = EffectParameterControlType::ColorPicker;
+    accentColor.initialValue = std::string{"#3366FF"};
+
     registration.parameters.push_back(std::move(speed));
     registration.parameters.push_back(std::move(mode));
+    registration.parameters.push_back(std::move(accentColor));
     registration.factory = []() -> PicoLED::Render::BaseEffectPtr { return std::make_unique<TestControlEffect>(); };
     return registration;
 }
@@ -476,10 +487,14 @@ void test_rendering_control_validates_known_effect_assignments_through_command_p
     TEST_ASSERT_EQUAL_STRING("effects.test.validated",
                              renderStateQuery.response->renderStateConfig.segments[0].effectId.c_str());
     TEST_ASSERT_EQUAL_UINT32(
-        2, static_cast<uint32_t>(renderStateQuery.response->renderStateConfig.segments[0].effectParameters.size()));
+        3, static_cast<uint32_t>(renderStateQuery.response->renderStateConfig.segments[0].effectParameters.size()));
     TEST_ASSERT_EQUAL_STRING(
         "steady",
         std::get<std::string>(renderStateQuery.response->renderStateConfig.segments[0].effectParameters[1].value)
+            .c_str());
+    TEST_ASSERT_EQUAL_STRING(
+        "#3366FF",
+        std::get<std::string>(renderStateQuery.response->renderStateConfig.segments[0].effectParameters[2].value)
             .c_str());
 
     SetSegmentEffectCommand invalidCommand;
@@ -490,6 +505,15 @@ void test_rendering_control_validates_known_effect_assignments_through_command_p
     const CommandResult invalidResult = fixture.kernel.commands().execute(invalidCommand, serialCommandContext(904));
     TEST_ASSERT_FALSE(invalidResult.ok);
     TEST_ASSERT_EQUAL_STRING("SEGMENT_EFFECT_SET_FAILED", invalidResult.code.c_str());
+
+    SetSegmentEffectCommand invalidColorCommand;
+    invalidColorCommand.segmentKey = "front";
+    invalidColorCommand.effectId = "effects.test.validated";
+    invalidColorCommand.effectParameters.push_back(RenderEffectParameterConfig{.id = "accentColor", .value = std::string{"blue"}});
+
+    const CommandResult invalidColorResult = fixture.kernel.commands().execute(invalidColorCommand, serialCommandContext(905));
+    TEST_ASSERT_FALSE(invalidColorResult.ok);
+    TEST_ASSERT_EQUAL_STRING("SEGMENT_EFFECT_SET_FAILED", invalidColorResult.code.c_str());
 }
 
 int main(int, char**)

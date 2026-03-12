@@ -243,7 +243,7 @@ private:
 
 The effect system distinguishes between two roles:
 
-- **`Effect`** — A *registration*. Describes an effect type (name, id, parameter descriptors, and UI tags) and acts as a factory for instances. Registered once at boot. Stateless and shared.
+- **`Effect`** — A *registration*. Describes an effect type (name, id, parameter descriptors, palette behavior, and UI control hints) and acts as a factory for instances. Registered once at boot. Stateless and shared.
 - **`EffectInstance`** — A *live renderer*. Created by a registration's factory method and bound to a single segment at a time. Owns all runtime state: frame counters, timing, parameter values, and arbitrary working data (heat maps, accumulators, etc.). Destroyed when the segment switches to a different effect.
 
 Target ownership note:
@@ -553,7 +553,7 @@ This forces a fixed set of parameter slots, mixes metadata with rendering, and r
 
 PicoLED separates concerns cleanly:
 - **Registration vs. instance** — metadata is declared once on the `Effect` registration; runtime state lives in the `EffectInstance`. Multiple segments running the same effect type have independent state.
-- **Typed descriptors** — the web UI auto-generates controls of the correct type (slider, toggle, select dropdown) from `EffectParameterDescriptor`.
+- **Typed descriptors** — the web UI auto-generates controls of the correct type from `EffectParameterDescriptor`, including explicit form-control hints such as `slider`, `numeric`, `color-picker`, `radio`, and `select`.
 - **Unlimited parameters** — effects can have any number of parameters, not just speed + intensity + 3 customs.
 - **Self-contained state** — the instance owns its working data as typed members and param values. Scheduling (nextTime, call) is managed by the RenderPipeline. Segments know nothing about effect internals.
 - **Default values** are declared on the registration's descriptors and copied into each new instance.

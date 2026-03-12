@@ -83,6 +83,21 @@ makeDefaultConfiguredRenderSegment(const std::string_view segmentKey)
                        { return segment.segmentKey == segmentKey; });
 }
 
+[[nodiscard]] bool isHexColorString(const std::string& value)
+{
+    if (value.size() != 7 || value[0] != '#')
+    {
+        return false;
+    }
+
+    return std::all_of(value.begin() + 1, value.end(),
+                       [](const char character)
+                       {
+                           return (character >= '0' && character <= '9') || (character >= 'a' && character <= 'f') ||
+                                  (character >= 'A' && character <= 'F');
+                       });
+}
+
 } // namespace
 
 namespace PicoLED
@@ -595,6 +610,23 @@ bool RenderingManager::canonicalizeParameterValue(const Render::EffectParameterD
                                                      [&concreteValue](const Render::EffectParameterOption& option)
                                                      { return option.id == concreteValue; });
             if (optionIterator == descriptor.options.end())
+            {
+                return false;
+            }
+
+            normalizedValue = concreteValue;
+            return true;
+        }
+
+        case Render::EffectParameterValueType::Color:
+        {
+            if (!std::holds_alternative<std::string>(value))
+            {
+                return false;
+            }
+
+            const std::string& concreteValue = std::get<std::string>(value);
+            if (!isHexColorString(concreteValue))
             {
                 return false;
             }

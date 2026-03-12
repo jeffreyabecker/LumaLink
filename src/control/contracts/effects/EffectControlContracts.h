@@ -25,6 +25,8 @@ namespace EffectControl
             return "boolean";
         case Render::EffectParameterValueType::Enum:
             return "enum";
+        case Render::EffectParameterValueType::Color:
+            return "color";
     }
 
     return "integer";
@@ -47,7 +49,64 @@ namespace EffectControl
         return Render::EffectParameterValueType::Enum;
     }
 
+    if (type == "color")
+    {
+        return Render::EffectParameterValueType::Color;
+    }
+
     return Render::EffectParameterValueType::Integer;
+}
+
+[[nodiscard]] inline const char* effectParameterControlTypeName(const Render::EffectParameterControlType type)
+{
+    switch (type)
+    {
+        case Render::EffectParameterControlType::Auto:
+            return "auto";
+        case Render::EffectParameterControlType::Slider:
+            return "slider";
+        case Render::EffectParameterControlType::Numeric:
+            return "numeric";
+        case Render::EffectParameterControlType::ColorPicker:
+            return "color-picker";
+        case Render::EffectParameterControlType::Radio:
+            return "radio";
+        case Render::EffectParameterControlType::Select:
+            return "select";
+    }
+
+    return "auto";
+}
+
+[[nodiscard]] inline Render::EffectParameterControlType effectParameterControlTypeFromString(
+    const std::string_view type)
+{
+    if (type == "slider")
+    {
+        return Render::EffectParameterControlType::Slider;
+    }
+
+    if (type == "numeric")
+    {
+        return Render::EffectParameterControlType::Numeric;
+    }
+
+    if (type == "color-picker")
+    {
+        return Render::EffectParameterControlType::ColorPicker;
+    }
+
+    if (type == "radio")
+    {
+        return Render::EffectParameterControlType::Radio;
+    }
+
+    if (type == "select")
+    {
+        return Render::EffectParameterControlType::Select;
+    }
+
+    return Render::EffectParameterControlType::Auto;
 }
 
 [[nodiscard]] inline const char* effectPaletteApplicationModeName(const Render::EffectPaletteApplicationMode mode)

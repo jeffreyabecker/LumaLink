@@ -23,6 +23,17 @@ enum class EffectParameterValueType : uint8_t
     Float,
     Boolean,
     Enum,
+    Color,
+};
+
+enum class EffectParameterControlType : uint8_t
+{
+    Auto,
+    Slider,
+    Numeric,
+    ColorPicker,
+    Radio,
+    Select,
 };
 
 enum class EffectPaletteApplicationMode : uint8_t
@@ -43,11 +54,72 @@ struct EffectParameterDescriptor
     std::string id{};
     std::string displayName{};
     EffectParameterValueType valueType = EffectParameterValueType::Integer;
+    EffectParameterControlType controlType = EffectParameterControlType::Auto;
     EffectParameterValue initialValue = int32_t{0};
     EffectParameterNumericValue minValue = int32_t{0};
     EffectParameterNumericValue maxValue = int32_t{255};
     std::vector<EffectParameterOption> options{};
     std::optional<std::string> unit{};
+
+    [[nodiscard]] bool isValid() const
+    {
+        if (id.empty() || displayName.empty())
+        {
+            return false;
+        }
+
+        switch (controlType)
+        {
+            case EffectParameterControlType::Auto:
+                break;
+
+            case EffectParameterControlType::Slider:
+            case EffectParameterControlType::Numeric:
+                if (valueType != EffectParameterValueType::Integer && valueType != EffectParameterValueType::Float)
+                {
+                    return false;
+                }
+                break;
+
+            case EffectParameterControlType::ColorPicker:
+                if (valueType != EffectParameterValueType::Color)
+                {
+                    return false;
+                }
+                break;
+
+            case EffectParameterControlType::Radio:
+            case EffectParameterControlType::Select:
+                if (valueType != EffectParameterValueType::Enum || options.empty())
+                {
+                    return false;
+                }
+                break;
+        }
+
+        if (valueType == EffectParameterValueType::Enum && options.empty())
+        {
+            return false;
+        }
+
+        switch (valueType)
+        {
+            case EffectParameterValueType::Integer:
+                return std::holds_alternative<int32_t>(initialValue);
+
+            case EffectParameterValueType::Float:
+                return std::holds_alternative<float>(initialValue);
+
+            case EffectParameterValueType::Boolean:
+                return std::holds_alternative<bool>(initialValue);
+
+            case EffectParameterValueType::Enum:
+            case EffectParameterValueType::Color:
+                return std::holds_alternative<std::string>(initialValue);
+        }
+
+        return false;
+    }
 };
 
 struct EffectPaletteDescriptor
@@ -70,7 +142,20 @@ struct EffectRegistration
 
     [[nodiscard]] bool isValid() const
     {
-        return !id.empty() && !displayName.empty() && !sourceModule.empty() && static_cast<bool>(factory);
+        if (id.empty() || displayName.empty() || sourceModule.empty() || !static_cast<bool>(factory))
+        {
+            return false;
+        }
+
+        for (const EffectParameterDescriptor& parameter : parameters)
+        {
+            if (!parameter.isValid())
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     [[nodiscard]] BaseEffectPtr createInstance() const

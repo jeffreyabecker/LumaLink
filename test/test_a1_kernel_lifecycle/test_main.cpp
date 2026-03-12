@@ -46,6 +46,8 @@ using PicoLED::ModuleCatalogReadModel;
 using PicoLED::ModuleManager;
 using PicoLED::PaletteManager;
 using PicoLED::QueryContext;
+using PicoLED::Render::EffectParameterControlType;
+using PicoLED::Render::EffectParameterValueType;
 using PicoLED::StartupIssue;
 using PicoLED::SystemStateReadModel;
 using PicoLED::EffectControl::EffectCatalogReadModel;
@@ -239,6 +241,15 @@ class EffectRegisteringModule : public EffectModule
         registration.displayName = registration.id;
         registration.description = "Kernel lifecycle registration test effect";
         registration.tags = "test,lifecycle";
+
+        PicoLED::Render::EffectParameterDescriptor accentColor;
+        accentColor.id = "accentColor";
+        accentColor.displayName = "Accent Color";
+        accentColor.valueType = PicoLED::Render::EffectParameterValueType::Color;
+        accentColor.controlType = PicoLED::Render::EffectParameterControlType::ColorPicker;
+        accentColor.initialValue = std::string{"#3366FF"};
+        registration.parameters.push_back(std::move(accentColor));
+
         registration.factory = []() -> PicoLED::Render::BaseEffectPtr { return std::make_unique<TestKernelEffect>(); };
         return registration;
     }
@@ -518,6 +529,11 @@ void test_kernel_registers_effect_catalog_query_and_flows_tags()
     TEST_ASSERT_TRUE(lifecycleIterator != result.response->effects.end());
     TEST_ASSERT_EQUAL_STRING("effects.lifecycle.module", lifecycleIterator->sourceModule.c_str());
     TEST_ASSERT_EQUAL_STRING("test,lifecycle", lifecycleIterator->tags.c_str());
+    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(lifecycleIterator->parameters.size()));
+    TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(EffectParameterValueType::Color),
+                            static_cast<uint8_t>(lifecycleIterator->parameters[0].valueType));
+    TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(EffectParameterControlType::ColorPicker),
+                            static_cast<uint8_t>(lifecycleIterator->parameters[0].controlType));
 
     const auto fallbackIterator =
         std::find_if(result.response->effects.begin(), result.response->effects.end(),
@@ -545,6 +561,11 @@ void test_kernel_registers_effect_catalog_query_and_flows_tags()
                      [&effectModule](const auto& effect) { return effect.id == effectModule.registeredEffectId; });
     TEST_ASSERT_TRUE(dispatchedLifecycleIterator != dispatchedModel.effects.end());
     TEST_ASSERT_EQUAL_STRING("test,lifecycle", dispatchedLifecycleIterator->tags.c_str());
+    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(dispatchedLifecycleIterator->parameters.size()));
+    TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(EffectParameterValueType::Color),
+                            static_cast<uint8_t>(dispatchedLifecycleIterator->parameters[0].valueType));
+    TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(EffectParameterControlType::ColorPicker),
+                            static_cast<uint8_t>(dispatchedLifecycleIterator->parameters[0].controlType));
 }
 
 void test_kernel_registers_and_executes_baseline_system_state_contracts_during_configure()

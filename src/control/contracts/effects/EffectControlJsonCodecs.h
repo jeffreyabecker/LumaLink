@@ -41,6 +41,7 @@ inline void writeEffectParameterValue(JsonVariant valueJson, const Render::Effec
         case Render::EffectParameterValueType::Boolean:
             return Render::EffectParameterValue{valueJson | false};
         case Render::EffectParameterValueType::Enum:
+        case Render::EffectParameterValueType::Color:
             return Render::EffectParameterValue{std::string(valueJson | "")};
         case Render::EffectParameterValueType::Integer:
         default:
@@ -99,6 +100,7 @@ template <> struct JsonContractTraits<Render::EffectParameterDescriptor>
         descriptor.id = json["id"] | "";
         descriptor.displayName = json["displayName"] | "";
         descriptor.valueType = EffectControl::effectParameterValueTypeFromString(json["valueType"] | "integer");
+        descriptor.controlType = EffectControl::effectParameterControlTypeFromString(json["controlType"] | "auto");
         descriptor.initialValue =
             EffectControl::Detail::readEffectParameterValue(json["initialValue"], descriptor.valueType);
         descriptor.minValue = EffectControl::Detail::readEffectNumericValue(json["minValue"]);
@@ -125,6 +127,7 @@ template <> struct JsonContractTraits<Render::EffectParameterDescriptor>
         json["id"] = descriptor.id.c_str();
         json["displayName"] = descriptor.displayName.c_str();
         json["valueType"] = EffectControl::effectParameterValueTypeName(descriptor.valueType);
+        json["controlType"] = EffectControl::effectParameterControlTypeName(descriptor.controlType);
         EffectControl::Detail::writeEffectParameterValue(json["initialValue"], descriptor.initialValue);
         EffectControl::Detail::writeEffectNumericValue(json["minValue"], descriptor.minValue);
         EffectControl::Detail::writeEffectNumericValue(json["maxValue"], descriptor.maxValue);
