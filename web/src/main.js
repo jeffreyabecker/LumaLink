@@ -1,3 +1,4 @@
+import './styles.css';
 import { renderApp } from './app.js';
 
 const root = document.getElementById('app');

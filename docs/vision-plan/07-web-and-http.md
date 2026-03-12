@@ -461,6 +461,12 @@ The effect UI contract should be richer than WLED and support (at minimum):
 - Validation metadata (min/max, enums, required/default, soft vs hard limits).
 - Layout hints (section/group ordering and compact/expanded presentation).
 
+Current frontend contract note:
+
+- `EffectParameterDescriptor.controlType` should map cleanly to standard HTML form primitives so the framework-free web UI can render controls without per-effect branching.
+- The baseline supported forms are `input[type=range]`, `input[type=number]`, `input[type=color]`, radio groups built from `input[type=radio]`, and `select` with `option` elements.
+- `controlType=auto` should remain legal so clients can fall back from `valueType` when explicit UI direction is not needed.
+
 To reduce confusion from cross-cutting state (effect/palette/segment/settings), the UI should also follow these rules:
 
 - Prefer explicit ownership in the UI (clearly indicate whether a change applies globally, per segment, or per effect instance).
