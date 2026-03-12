@@ -16,13 +16,12 @@ using PicoLED::OutputBuildResult;
 using PicoLED::OutputDescriptor;
 using PicoLED::OutputKind;
 using PicoLED::OutputManager;
-using PicoLED::OutputSurfaceColor;
 using PicoLED::Test::HostFsFixture;
 
 namespace
 {
 
-class FakePixelBus : public lw::IPixelBus<OutputSurfaceColor>
+class FakePixelBus : public lw::IPixelBus<PicoLED::Color>
 {
   public:
     explicit FakePixelBus(const uint32_t length) : pixels_(length), chunks_{makeChunk()}, view_(makeChunkSpan()) {}
@@ -33,9 +32,9 @@ class FakePixelBus : public lw::IPixelBus<OutputSurfaceColor>
 
     [[nodiscard]] bool isReadyToUpdate() const override { return ready_; }
 
-    lw::PixelView<OutputSurfaceColor>& pixels() override { return view_; }
+    lw::PixelView<PicoLED::Color>& pixels() override { return view_; }
 
-    const lw::PixelView<OutputSurfaceColor>& pixels() const override { return view_; }
+    const lw::PixelView<PicoLED::Color>& pixels() const override { return view_; }
 
     void setReady(const bool ready) { ready_ = ready; }
 
@@ -44,16 +43,16 @@ class FakePixelBus : public lw::IPixelBus<OutputSurfaceColor>
     [[nodiscard]] bool began() const { return began_; }
 
   private:
-    [[nodiscard]] lw::PixelView<OutputSurfaceColor>::ChunkType makeChunk() { return {pixels_.data(), pixels_.size()}; }
+    [[nodiscard]] lw::PixelView<PicoLED::Color>::ChunkType makeChunk() { return {pixels_.data(), pixels_.size()}; }
 
-    [[nodiscard]] std::span<lw::PixelView<OutputSurfaceColor>::ChunkType> makeChunkSpan()
+    [[nodiscard]] std::span<lw::PixelView<PicoLED::Color>::ChunkType> makeChunkSpan()
     {
         return {chunks_.data(), chunks_.size()};
     }
 
-    std::vector<OutputSurfaceColor> pixels_;
-    std::vector<lw::PixelView<OutputSurfaceColor>::ChunkType> chunks_;
-    lw::PixelView<OutputSurfaceColor> view_;
+    std::vector<PicoLED::Color> pixels_;
+    std::vector<lw::PixelView<PicoLED::Color>::ChunkType> chunks_;
+    lw::PixelView<PicoLED::Color> view_;
     bool began_ = false;
     bool ready_ = true;
     uint32_t showCount_ = 0;
@@ -156,11 +155,11 @@ void test_output_manager_counts_mapping_misses_for_missing_segments()
     TEST_ASSERT_EQUAL_UINT32(1, outputManager.segmentKeys().size());
     TEST_ASSERT_EQUAL_STRING("main", std::string(outputManager.segmentKeys()[0]).c_str());
 
-    std::optional<lw::PixelView<PicoLED::OutputSurfaceColor>> mainPixels = outputManager.pixelsForSegment("main");
+    std::optional<lw::PixelView<PicoLED::Color>> mainPixels = outputManager.pixelsForSegment("main");
     TEST_ASSERT_TRUE(mainPixels.has_value());
     TEST_ASSERT_EQUAL_UINT32(5, static_cast<uint32_t>(mainPixels->size()));
 
-    std::optional<lw::PixelView<PicoLED::OutputSurfaceColor>> missingPixels = outputManager.pixelsForSegment("missing");
+    std::optional<lw::PixelView<PicoLED::Color>> missingPixels = outputManager.pixelsForSegment("missing");
     TEST_ASSERT_FALSE(missingPixels.has_value());
 
     const PicoLED::OutputTelemetrySnapshot telemetry = outputManager.telemetry();
@@ -211,7 +210,7 @@ void test_output_manager_loads_segment_mapping_from_configuration()
     TEST_ASSERT_EQUAL_UINT32(1, outputManager.segmentKeys().size());
     TEST_ASSERT_EQUAL_STRING("combo", std::string(outputManager.segmentKeys()[0]).c_str());
 
-    std::optional<lw::PixelView<PicoLED::OutputSurfaceColor>> pixels = outputManager.pixelsForSegment("combo");
+    std::optional<lw::PixelView<PicoLED::Color>> pixels = outputManager.pixelsForSegment("combo");
     TEST_ASSERT_TRUE(pixels.has_value());
     TEST_ASSERT_EQUAL_UINT32(4, static_cast<uint32_t>(pixels->size()));
 }

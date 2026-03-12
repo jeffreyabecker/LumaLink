@@ -11,14 +11,14 @@ Status legend:
 
 ## Current Audit Summary
 
-The current codebase is not yet using the palette model defined in the rendering and palette vision docs:
+The current codebase now implements the palette model defined in the rendering and palette vision docs on the firmware/runtime side:
 
 - `default-palettes.json` and active `palettes.json` use the documented catalog shape.
 - `PaletteManager` exists under `src/kernel/` and is integrated into kernel startup.
-- A runtime palette manager and render-facing palette sampling seam exist, but no segment/effect render pipeline consumes resolved palettes yet.
-- Palette catalog CQRS contracts and kernel-bus handlers now support serial-first browse/get/create/update/delete/reorder flows.
-- No transport adapter or UI consumes the palette catalog contracts yet.
-- Display completion is blocked on palette management because effects and segment rendering need a stable palette catalog and selection path.
+- The render pipeline consumes resolved palettes by stable identifier for both fixed-stop and generator-backed palettes.
+- Palette catalog CQRS contracts and kernel-bus handlers support serial-first browse/get/create/update/delete/reorder flows.
+- Serial control consumes the shared palette catalog contracts; REST/web adapters remain blocked with the current web/network track.
+- The main remaining gap is end-user web UI and end-to-end completion-gate work, not the core palette subsystem itself.
 
 Non-goals for this backlog:
 
@@ -40,11 +40,11 @@ Non-goals for this backlog:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| PAL-06 | todo | Implement the core palette value types (`GradientStop`, palette source variants, palette definition DTOs) | PAL-05 | Shared runtime types match the vision docs and do not depend on ad hoc JSON-only structures |
-| PAL-07 | todo | Implement stop-string parser and serializer for compact persisted palettes | PAL-06 | Fixed-stop palettes round-trip between compact file storage and runtime stop arrays |
-| PAL-08 | todo | Implement color decoding for `RRGGBB`, `RRGGBBWW`, and `RRGGBBWWCC` palette stops | PAL-07 | Palette load path expands persisted hex colors into the project runtime color type consistently |
-| PAL-09 | todo | Implement palette generator parameter DTOs and validation | PAL-06 | Generator-backed palette definitions validate parameter ranges before runtime construction |
-| PAL-10 | todo | Add native tests for fixed-stop parsing, ordering, duplicate handling, and round-trip serialization | PAL-06, PAL-07, PAL-08 | Native tests cover valid, invalid, and boundary palette definitions |
+| PAL-06 | done | Implement the core palette value types (`GradientStop`, palette source variants, palette definition DTOs) | PAL-05 | Shared runtime types match the vision docs and do not depend on ad hoc JSON-only structures |
+| PAL-07 | done | Implement stop-string parser and serializer for compact persisted palettes | PAL-06 | Fixed-stop palettes round-trip between compact file storage and runtime stop arrays |
+| PAL-08 | done | Implement color decoding for `RRGGBB`, `RRGGBBWW`, and `RRGGBBWWCC` palette stops | PAL-07 | Palette load path expands persisted hex colors into the project runtime color type consistently |
+| PAL-09 | done | Implement palette generator parameter DTOs and validation | PAL-06 | Generator-backed palette definitions validate parameter ranges before runtime construction |
+| PAL-10 | done | Add native tests for fixed-stop parsing, ordering, duplicate handling, and round-trip serialization | PAL-06, PAL-07, PAL-08 | Native tests cover valid, invalid, and boundary palette definitions |
 
 ## Phase C - PaletteManager Service
 
@@ -84,21 +84,20 @@ Non-goals for this backlog:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| PAL-30 | todo | Add contract tests for palette catalog schemas and migration fixtures | PAL-03, PAL-04 | Schema drift or migration regressions fail in native test coverage |
-| PAL-31 | todo | Add runtime tests for generator-backed palette construction and sampling integration | PAL-18, PAL-20 | Native tests cover documented generator ids and render-path resolution |
-| PAL-32 | todo | Add adapter parity tests for palette catalog commands and queries | PAL-24, PAL-25 | Serial and REST return equivalent outcomes for shared palette operations |
+| PAL-30 | done | Add contract tests for palette catalog schemas and greenfield fixture expectations | PAL-03, PAL-04 | Schema drift or catalog-shape regressions fail in native test coverage |
+| PAL-31 | done | Add runtime tests for generator-backed palette construction and sampling integration | PAL-18, PAL-20 | Native tests cover documented generator ids and render-path resolution |
+| PAL-32 | blocked | Add adapter parity tests for palette catalog commands and queries | PAL-24, PAL-25 | Serial and REST return equivalent outcomes for shared palette operations |
 | PAL-33 | todo | Add diagnostics/log events for palette load, migration, validation, and persistence failures | PAL-12, PAL-14, PAL-24 | Palette failures are observable with stable event shapes and actionable reasons |
-| PAL-34 | todo | Add a smoke flow covering boot, palette load, palette selection, render, and show | PAL-20, PAL-29, PAL-33 | Device/native smoke tests prove palette management is integrated into the display path |
-| PAL-35 | todo | Define display completion gate for palettes and close this backlog only when met | PAL-22, PAL-29, PAL-34 | Display is not considered complete until palette storage, runtime selection, and UI assignment all work end to end |
+| PAL-34 | blocked | Add a smoke flow covering boot, palette load, palette selection, render, and show | PAL-20, PAL-29, PAL-33 | Device/native smoke tests prove palette management is integrated into the display path |
+| PAL-35 | blocked | Define display completion gate for palettes and close this backlog only when met | PAL-22, PAL-29, PAL-34 | Display is not considered complete until palette storage, runtime selection, and UI assignment all work end to end |
 
 ## Recommended Execution Order
 
-1. Land the storage model and migration path first so later runtime code does not build on the legacy flat map.
-2. Implement the core palette DTOs and parser/serializer logic before introducing the manager service.
-3. Add `PaletteManager` and first-boot seeding next, then wire in stable id-based runtime lookups.
-4. Complete runtime registry and render-path integration before building editor UI.
-5. Add adapter/API contracts before web UI so the browser/editor talks to real runtime surfaces.
-6. Close with parity tests, diagnostics, and a display smoke gate.
+1. Treat the firmware/runtime palette subsystem as complete through serial control and render-path integration.
+2. Keep the remaining work focused on web adapter parity, web UI, diagnostics, and completion gates.
+3. Do not reopen the storage/domain/runtime phases unless a concrete defect is found.
+4. Add adapter/API parity before building browser/editor UI so the web layer talks to real runtime surfaces.
+5. Close with diagnostics, a display smoke gate, and an explicit completion decision.
 
 ## Dependencies on Existing Backlog
 
@@ -111,9 +110,10 @@ Non-goals for this backlog:
 This backlog is complete when:
 
 - The project ships both `default-palettes.json` and mutable `palettes.json` in the documented catalog shape.
-- Legacy flat palette files migrate forward automatically.
+- The greenfield repo continues to assume catalog-shaped palette files only; no legacy flat-map compatibility path is required.
 - A real `PaletteManager` service owns palette loading, indexing, fallback, and persistence.
 - Static and generator-backed palettes resolve through a stable runtime registry.
 - The render/display path can select and use palettes by stable catalog identity.
 - Control adapters and the web UI can browse, edit, and assign palettes through shared contracts.
 - Native and smoke coverage prove the display path works end to end with palette management enabled.
+- The backlog should be treated as firmware/runtime complete today, but not fully closed until the blocked web/UI items are either delivered or explicitly removed from scope.

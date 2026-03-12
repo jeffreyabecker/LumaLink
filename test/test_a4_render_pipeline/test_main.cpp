@@ -20,7 +20,6 @@ using PicoLED::OutputBuildResult;
 using PicoLED::OutputDescriptor;
 using PicoLED::OutputKind;
 using PicoLED::OutputManager;
-using PicoLED::OutputSurfaceColor;
 using PicoLED::PaletteManager;
 using PicoLED::RenderPipeline;
 using PicoLED::Render::BaseEffect;
@@ -31,7 +30,7 @@ using PicoLED::Test::HostFsFixture;
 namespace
 {
 
-class FakePixelBus : public lw::IPixelBus<OutputSurfaceColor>
+class FakePixelBus : public lw::IPixelBus<PicoLED::Color>
 {
   public:
     explicit FakePixelBus(const uint32_t length) : pixels_(length), chunks_{makeChunk()}, view_(makeChunkSpan()) {}
@@ -42,25 +41,25 @@ class FakePixelBus : public lw::IPixelBus<OutputSurfaceColor>
 
     [[nodiscard]] bool isReadyToUpdate() const override { return ready_; }
 
-    lw::PixelView<OutputSurfaceColor>& pixels() override { return view_; }
+    lw::PixelView<PicoLED::Color>& pixels() override { return view_; }
 
-    const lw::PixelView<OutputSurfaceColor>& pixels() const override { return view_; }
+    const lw::PixelView<PicoLED::Color>& pixels() const override { return view_; }
 
     void setReady(const bool ready) { ready_ = ready; }
 
     [[nodiscard]] uint32_t showCount() const { return showCount_; }
 
   private:
-    [[nodiscard]] lw::PixelView<OutputSurfaceColor>::ChunkType makeChunk() { return {pixels_.data(), pixels_.size()}; }
+    [[nodiscard]] lw::PixelView<PicoLED::Color>::ChunkType makeChunk() { return {pixels_.data(), pixels_.size()}; }
 
-    [[nodiscard]] std::span<lw::PixelView<OutputSurfaceColor>::ChunkType> makeChunkSpan()
+    [[nodiscard]] std::span<lw::PixelView<PicoLED::Color>::ChunkType> makeChunkSpan()
     {
         return {chunks_.data(), chunks_.size()};
     }
 
-    std::vector<OutputSurfaceColor> pixels_;
-    std::vector<lw::PixelView<OutputSurfaceColor>::ChunkType> chunks_;
-    lw::PixelView<OutputSurfaceColor> view_;
+    std::vector<PicoLED::Color> pixels_;
+    std::vector<lw::PixelView<PicoLED::Color>::ChunkType> chunks_;
+    lw::PixelView<PicoLED::Color> view_;
     bool ready_ = true;
     uint32_t showCount_ = 0;
 };
@@ -84,7 +83,7 @@ class CountingEffect : public BaseEffect
 
         if (pixels.size() != 0)
         {
-            pixels[0] = OutputSurfaceColor{static_cast<uint16_t>(frameNumber + 1U), 0, 0, 0, 0};
+            pixels[0] = PicoLED::Color{static_cast<uint16_t>(frameNumber + 1U), 0, 0, 0, 0};
         }
     }
 };
@@ -111,7 +110,7 @@ class LifecycleTrackingEffect : public BaseEffect
     {
         if (pixels.size() != 0)
         {
-            pixels[0] = OutputSurfaceColor{static_cast<uint16_t>(frameNumber + 1U), 0, 0, 0, 0};
+            pixels[0] = PicoLED::Color{static_cast<uint16_t>(frameNumber + 1U), 0, 0, 0, 0};
         }
     }
 };
@@ -119,7 +118,7 @@ class LifecycleTrackingEffect : public BaseEffect
 class SolidColorEffect : public BaseEffect
 {
   public:
-    SolidColorEffect(const OutputSurfaceColor color, const uint32_t frameIntervalMs = 16)
+    SolidColorEffect(const PicoLED::Color color, const uint32_t frameIntervalMs = 16)
         : BaseEffect(BaseEffectConfiguration{.frameIntervalMs = frameIntervalMs}), color_(color)
     {
     }
@@ -134,7 +133,7 @@ class SolidColorEffect : public BaseEffect
     }
 
   private:
-    OutputSurfaceColor color_{};
+    PicoLED::Color color_{};
 };
 
 void writeFile(const std::filesystem::path& path, const char* content)
@@ -283,8 +282,8 @@ void test_render_pipeline_renders_multiple_registered_segments_in_parallel()
     TEST_ASSERT_TRUE(outputManager.adoptOutputsBuildResult(std::move(buildResult)));
 
     RenderPipeline pipeline(outputManager, paletteManager);
-    auto mainEffect = std::make_unique<SolidColorEffect>(OutputSurfaceColor{1000, 0, 0, 0, 0}, 10);
-    auto accentEffect = std::make_unique<SolidColorEffect>(OutputSurfaceColor{0, 2000, 0, 0, 0}, 20);
+    auto mainEffect = std::make_unique<SolidColorEffect>(PicoLED::Color{1000, 0, 0, 0, 0}, 10);
+    auto accentEffect = std::make_unique<SolidColorEffect>(PicoLED::Color{0, 2000, 0, 0, 0}, 20);
     TEST_ASSERT_TRUE(pipeline.registerSegment("main", "aurora", std::move(mainEffect)));
     TEST_ASSERT_TRUE(pipeline.registerSegment("accent", "aurora", std::move(accentEffect)));
     TEST_ASSERT_EQUAL_UINT32(2, static_cast<uint32_t>(pipeline.rendererCount()));
@@ -292,8 +291,8 @@ void test_render_pipeline_renders_multiple_registered_segments_in_parallel()
 
     TEST_ASSERT_TRUE(pipeline.loop(0));
 
-    const OutputSurfaceColor mainColor{1000, 0, 0, 0, 0};
-    const OutputSurfaceColor accentColor{0, 2000, 0, 0, 0};
+    const PicoLED::Color mainColor{1000, 0, 0, 0, 0};
+    const PicoLED::Color accentColor{0, 2000, 0, 0, 0};
     TEST_ASSERT_TRUE(mainBusPtr->pixels()[0] == mainColor);
     TEST_ASSERT_TRUE(mainBusPtr->pixels()[1] == mainColor);
     TEST_ASSERT_TRUE(accentBusPtr->pixels()[0] == accentColor);
@@ -364,10 +363,10 @@ void test_render_pipeline_samples_selected_static_palette_through_default_effect
 
     TEST_ASSERT_TRUE(pipeline.loop(0));
 
-    std::array<OutputSurfaceColor, 3> expected{};
+    std::array<PicoLED::Color, 3> expected{};
     PicoLED::RuntimePaletteHandle aurora = paletteManager.resolvePalette("aurora");
     TEST_ASSERT_TRUE(static_cast<bool>(aurora));
-    TEST_ASSERT_EQUAL_UINT32(3, PicoLED::samplePalette(*aurora, 0, expected));
+    TEST_ASSERT_EQUAL_UINT32(3, lw::colors::palettes::samplePalette(*aurora, 0, expected));
     TEST_ASSERT_TRUE(busPtr->pixels()[0] == expected[0]);
     TEST_ASSERT_TRUE(busPtr->pixels()[1] == expected[1]);
     TEST_ASSERT_TRUE(busPtr->pixels()[2] == expected[2]);
@@ -398,13 +397,13 @@ void test_render_pipeline_refreshes_generator_backed_palette_between_frames()
     TEST_ASSERT_TRUE(pipeline.begin());
 
     TEST_ASSERT_TRUE(pipeline.loop(0));
-    const std::array<OutputSurfaceColor, 4> firstFrame{busPtr->pixels()[0], busPtr->pixels()[1], busPtr->pixels()[2],
-                                                       busPtr->pixels()[3]};
+    const std::array<PicoLED::Color, 4> firstFrame{busPtr->pixels()[0], busPtr->pixels()[1], busPtr->pixels()[2],
+                                                   busPtr->pixels()[3]};
     const uint32_t firstAppliedVersion = pipeline.telemetry().renderAppliedStateVersion;
 
     TEST_ASSERT_TRUE(pipeline.loop(10));
-    const std::array<OutputSurfaceColor, 4> secondFrame{busPtr->pixels()[0], busPtr->pixels()[1], busPtr->pixels()[2],
-                                                        busPtr->pixels()[3]};
+    const std::array<PicoLED::Color, 4> secondFrame{busPtr->pixels()[0], busPtr->pixels()[1], busPtr->pixels()[2],
+                                                    busPtr->pixels()[3]};
 
     TEST_ASSERT_FALSE(firstFrame == secondFrame);
     TEST_ASSERT_TRUE(pipeline.telemetry().renderAppliedStateVersion >= firstAppliedVersion);
@@ -430,11 +429,11 @@ void test_render_pipeline_recreates_default_effect_when_segment_effect_is_reset(
 
     RenderPipeline pipeline(outputManager, paletteManager);
     TEST_ASSERT_TRUE(pipeline.registerSegment(
-        "main", "aurora", std::make_unique<SolidColorEffect>(OutputSurfaceColor{65535, 0, 0, 0, 0}, 10)));
+        "main", "aurora", std::make_unique<SolidColorEffect>(PicoLED::Color{65535, 0, 0, 0, 0}, 10)));
     TEST_ASSERT_TRUE(pipeline.begin());
     TEST_ASSERT_TRUE(pipeline.loop(0));
 
-    const OutputSurfaceColor red{65535, 0, 0, 0, 0};
+    const PicoLED::Color red{65535, 0, 0, 0, 0};
     TEST_ASSERT_TRUE(busPtr->pixels()[0] == red);
     TEST_ASSERT_TRUE(busPtr->pixels()[1] == red);
     TEST_ASSERT_TRUE(busPtr->pixels()[2] == red);
@@ -442,11 +441,11 @@ void test_render_pipeline_recreates_default_effect_when_segment_effect_is_reset(
     TEST_ASSERT_TRUE(pipeline.setSegmentEffect("main", {}));
     TEST_ASSERT_TRUE(pipeline.loop(10));
 
-    std::array<OutputSurfaceColor, 3> expected{};
+    std::vector<PicoLED::Color> expected(3);
     PicoLED::RuntimePaletteHandle aurora = paletteManager.resolvePalette("aurora");
     TEST_ASSERT_TRUE(static_cast<bool>(aurora));
     aurora->update(1);
-    TEST_ASSERT_EQUAL_UINT32(3, PicoLED::samplePalette(*aurora, 0, expected));
+    TEST_ASSERT_EQUAL_UINT32(3, lw::colors::palettes::samplePalette(*aurora, 0, expected));
 
     TEST_ASSERT_TRUE(busPtr->pixels()[0] == expected[0]);
     TEST_ASSERT_TRUE(busPtr->pixels()[1] == expected[1]);
@@ -463,10 +462,10 @@ void test_base_effect_keeps_configuration_separate_from_runtime_state()
     TEST_ASSERT_TRUE(configurationManager.begin());
     TEST_ASSERT_TRUE(paletteManager.begin());
 
-    std::array<OutputSurfaceColor, 2> firstPixels{};
-    std::array<lw::PixelView<OutputSurfaceColor>::ChunkType, 1> firstChunks{{{firstPixels.data(), firstPixels.size()}}};
-    lw::PixelView<OutputSurfaceColor> firstView(
-        std::span<lw::PixelView<OutputSurfaceColor>::ChunkType>(firstChunks.data(), firstChunks.size()));
+    std::array<PicoLED::Color, 2> firstPixels{};
+    std::array<lw::PixelView<PicoLED::Color>::ChunkType, 1> firstChunks{{{firstPixels.data(), firstPixels.size()}}};
+    lw::PixelView<PicoLED::Color> firstView(
+        std::span<lw::PixelView<PicoLED::Color>::ChunkType>(firstChunks.data(), firstChunks.size()));
     PicoLED::RuntimePaletteHandle palette = paletteManager.resolvePalette("aurora");
     TEST_ASSERT_TRUE(static_cast<bool>(palette));
 
@@ -482,11 +481,10 @@ void test_base_effect_keeps_configuration_separate_from_runtime_state()
     TEST_ASSERT_EQUAL_UINT32(0, effect.state().lastFrameNumber);
     TEST_ASSERT_EQUAL_UINT32(2, effect.state().currentLogicalLength);
 
-    std::array<OutputSurfaceColor, 5> secondPixels{};
-    std::array<lw::PixelView<OutputSurfaceColor>::ChunkType, 1> secondChunks{
-        {{secondPixels.data(), secondPixels.size()}}};
-    lw::PixelView<OutputSurfaceColor> secondView(
-        std::span<lw::PixelView<OutputSurfaceColor>::ChunkType>(secondChunks.data(), secondChunks.size()));
+    std::array<PicoLED::Color, 5> secondPixels{};
+    std::array<lw::PixelView<PicoLED::Color>::ChunkType, 1> secondChunks{{{secondPixels.data(), secondPixels.size()}}};
+    lw::PixelView<PicoLED::Color> secondView(
+        std::span<lw::PixelView<PicoLED::Color>::ChunkType>(secondChunks.data(), secondChunks.size()));
 
     effect.render(secondView, *palette, 1);
 

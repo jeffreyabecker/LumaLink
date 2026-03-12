@@ -4,7 +4,7 @@
 #include <memory>
 #include <utility>
 
-#include "kernel/PaletteRuntime.h"
+#include "kernel/PaletteManager.h"
 #include "output/OutputFactory.h"
 
 namespace PicoLED::Render
@@ -26,7 +26,7 @@ struct BaseEffectState
 class BaseEffect
 {
   public:
-    using PixelView = lw::PixelView<OutputSurfaceColor>;
+    using PixelView = lw::PixelView<Color>;
 
     explicit BaseEffect(BaseEffectConfiguration configuration = {}) : configuration_(std::move(configuration))
     {

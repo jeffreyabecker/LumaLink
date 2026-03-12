@@ -6,7 +6,7 @@
 #include <string_view>
 #include <vector>
 
-#include "colors/Color.h"
+#include "ColorTypes.h"
 #include "config/OutputsConfig.h"
 #include "core/IPixelBus.h"
 #include "core/PixelView.h"
@@ -15,8 +15,6 @@ namespace PicoLED
 {
 
 class OutputRuntime;
-
-using OutputSurfaceColor = lw::Rgbcw16Color;
 
 namespace OutputErrorCode
 {
@@ -76,7 +74,7 @@ struct BuiltOutput
     std::unique_ptr<OutputRuntime> output;
 
     BuiltOutput();
-    static BuiltOutput fromBus(OutputDescriptor descriptor, std::unique_ptr<lw::IPixelBus<OutputSurfaceColor>> bus);
+    static BuiltOutput fromBus(OutputDescriptor descriptor, std::unique_ptr<lw::IPixelBus<Color>> bus);
     BuiltOutput(BuiltOutput&& other) noexcept;
     BuiltOutput& operator=(BuiltOutput&& other) noexcept;
     ~BuiltOutput();
@@ -88,8 +86,8 @@ struct BuiltOutput
     [[nodiscard]] uint32_t addressableLength() const;
     [[nodiscard]] bool isReadyToUpdate() const;
     void show();
-    [[nodiscard]] lw::PixelView<OutputSurfaceColor>* pixelsOrNull();
-    [[nodiscard]] const lw::PixelView<OutputSurfaceColor>* pixelsOrNull() const;
+    [[nodiscard]] lw::PixelView<Color>* pixelsOrNull();
+    [[nodiscard]] const lw::PixelView<Color>* pixelsOrNull() const;
 };
 
 struct OutputBuildResult

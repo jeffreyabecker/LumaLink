@@ -3,7 +3,7 @@
 #include <cstdint>
 
 #include "colors/palette/Sampling.h"
-#include "kernel/PaletteRuntime.h"
+#include "kernel/PaletteManager.h"
 #include "render/BaseEffect.h"
 
 namespace PicoLED::Render
@@ -20,7 +20,7 @@ class DefaultEffect : public BaseEffect
     void renderEffect(PixelView& pixels, RuntimePaletteInterface& palette, uint32_t) override
     {
         palette.update(1);
-        (void)PicoLED::samplePalette(palette, 0, pixels);
+        (void)lw::colors::palettes::samplePalette(palette, 0, pixels);
     }
 };
 

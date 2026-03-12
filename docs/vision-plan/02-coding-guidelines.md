@@ -27,6 +27,12 @@ LumaWave include policy:
 - Do not expose LumaWave types from PicoLED public headers when avoidable.
 - In `.cpp` files and other private implementation seams, prefer the narrowest LumaWave headers needed for the concrete types in use.
 
+Canonical color alias policy:
+
+- Use `PicoLED::Color` as the single project alias for `lw::Rgbcw16Color`.
+- Do not introduce subsystem-specific aliases for the same type such as output-only or palette-only color names.
+- If a file needs a convenience alias, reserve aliases for composed/template types such as `RuntimePalette`, not for the underlying color type itself.
+
 ### Brace Style Example
 
 ```cpp

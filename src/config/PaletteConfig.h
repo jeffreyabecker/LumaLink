@@ -11,7 +11,7 @@
 #include <utility>
 #include <vector>
 
-#include "colors/Color.h"
+#include "ColorTypes.h"
 #include "colors/palette/Types.h"
 
 #include "util/Json.h"
@@ -208,7 +208,7 @@ namespace Detail
         return false;
     }
 
-    const auto parsedPalette = lw::colors::palettes::Palette<lw::Rgbcw16Color>::parse(stops.c_str());
+    const auto parsedPalette = lw::colors::palettes::Palette<Color>::parse(stops.c_str());
     return !parsedPalette.stops().empty();
 }
 

@@ -13,7 +13,6 @@ using PicoLED::PaletteCatalogConfig;
 using PicoLED::PaletteDefinitionConfig;
 using PicoLED::PaletteManager;
 using PicoLED::PaletteSourceKind;
-using PicoLED::ResolvedPalette;
 using PicoLED::RuntimePaletteHandle;
 using PicoLED::Test::HostFsFixture;
 
@@ -287,8 +286,19 @@ void test_palette_manager_resolves_missing_palette_ids_to_fallback_palette()
     TEST_ASSERT_TRUE(configurationManager.begin());
     TEST_ASSERT_TRUE(paletteManager.begin());
 
-    const PicoLED::ResolvedPalette& resolved = paletteManager.resolveResolvedPalette("missing-palette");
-    TEST_ASSERT_EQUAL_STRING("fallback", resolved.id.c_str());
+    RuntimePaletteHandle fallback = paletteManager.resolvePalette("fallback");
+    RuntimePaletteHandle resolved = paletteManager.resolvePalette("missing-palette");
+    TEST_ASSERT_NOT_NULL(fallback.get());
+    TEST_ASSERT_NOT_NULL(resolved.get());
+
+    const auto fallbackStops = fallback->stops();
+    const auto resolvedStops = resolved->stops();
+    TEST_ASSERT_EQUAL_UINT32(fallbackStops.size(), resolvedStops.size());
+    for (std::size_t index = 0; index < fallbackStops.size() && index < resolvedStops.size(); ++index)
+    {
+        TEST_ASSERT_EQUAL_UINT32(fallbackStops[index].index, resolvedStops[index].index);
+        TEST_ASSERT_TRUE(fallbackStops[index].color == resolvedStops[index].color);
+    }
 }
 
 void test_palette_manager_resolve_palette_returns_independent_runtime_instances()
@@ -341,18 +351,19 @@ void test_palette_manager_registers_documented_generator_ids_and_resolves_genera
     TEST_ASSERT_EQUAL_STRING("lw.random-smooth", paletteManager.supportedGeneratorIds()[1].c_str());
     TEST_ASSERT_EQUAL_STRING("lw.random-cycle", paletteManager.supportedGeneratorIds()[2].c_str());
 
-    const ResolvedPalette& rainbow = paletteManager.resolveResolvedPalette("rainbow");
-    TEST_ASSERT_EQUAL(PaletteSourceKind::Generator, rainbow.sourceKind);
-    TEST_ASSERT_EQUAL_STRING("lw.rainbow", rainbow.sourceId.c_str());
-    TEST_ASSERT_EQUAL_UINT32(4, rainbow.stops.size());
-    TEST_ASSERT_EQUAL_UINT8(0, rainbow.stops[0].position);
-    TEST_ASSERT_EQUAL_UINT8(255, rainbow.stops[3].position);
+    RuntimePaletteHandle rainbow = paletteManager.resolvePalette("rainbow");
+    RuntimePaletteHandle smooth = paletteManager.resolvePalette("smooth");
+    RuntimePaletteHandle cycle = paletteManager.resolvePalette("cycle");
+    TEST_ASSERT_NOT_NULL(rainbow.get());
+    TEST_ASSERT_NOT_NULL(smooth.get());
+    TEST_ASSERT_NOT_NULL(cycle.get());
 
-    const ResolvedPalette& smooth = paletteManager.resolveResolvedPalette("smooth");
-    TEST_ASSERT_EQUAL_STRING("lw.random-smooth", smooth.sourceId.c_str());
-
-    const ResolvedPalette& cycle = paletteManager.resolveResolvedPalette("cycle");
-    TEST_ASSERT_EQUAL_STRING("lw.random-cycle", cycle.sourceId.c_str());
+    const auto rainbowStops = rainbow->stops();
+    TEST_ASSERT_EQUAL_UINT32(4, rainbowStops.size());
+    TEST_ASSERT_EQUAL_UINT8(0, rainbowStops[0].index);
+    TEST_ASSERT_EQUAL_UINT8(3, rainbowStops[3].index);
+    TEST_ASSERT_EQUAL_UINT32(4, smooth->stops().size());
+    TEST_ASSERT_EQUAL_UINT32(4, cycle->stops().size());
 }
 
 void test_palette_manager_refreshes_generator_palettes_without_mutating_static_stops()
@@ -366,27 +377,46 @@ void test_palette_manager_refreshes_generator_palettes_without_mutating_static_s
     TEST_ASSERT_TRUE(configurationManager.begin());
     TEST_ASSERT_TRUE(paletteManager.begin());
 
-    const ResolvedPalette staticBefore = paletteManager.resolveResolvedPalette("static-base");
-    const ResolvedPalette rainbowBefore = paletteManager.resolveResolvedPalette("rainbow");
+    RuntimePaletteHandle staticPalette = paletteManager.resolvePalette("static-base");
+    RuntimePaletteHandle animatedPalette = paletteManager.resolvePalette("cycle");
+    TEST_ASSERT_NOT_NULL(staticPalette.get());
+    TEST_ASSERT_NOT_NULL(animatedPalette.get());
 
-    TEST_ASSERT_TRUE(paletteManager.refreshGeneratedPalettes());
+    std::vector<PicoLED::Color> staticBefore(8);
+    std::vector<PicoLED::Color> staticAfter(8);
+    std::vector<PicoLED::Color> animatedBefore(8);
+    std::vector<PicoLED::Color> animatedAfter(8);
 
-    const ResolvedPalette staticAfter = paletteManager.resolveResolvedPalette("static-base");
-    const ResolvedPalette rainbowAfter = paletteManager.resolveResolvedPalette("rainbow");
+    TEST_ASSERT_EQUAL_UINT32(8, lw::colors::palettes::samplePalette(*staticPalette, 0, staticBefore));
+    TEST_ASSERT_EQUAL_UINT32(8, lw::colors::palettes::samplePalette(*animatedPalette, 0, animatedBefore));
 
-    TEST_ASSERT_EQUAL_UINT32(staticBefore.stops.size(), staticAfter.stops.size());
-    TEST_ASSERT_TRUE(staticBefore.stops == staticAfter.stops);
-    TEST_ASSERT_FALSE(rainbowBefore.stops == rainbowAfter.stops);
+    for (uint8_t step = 0; step < 4; ++step)
+    {
+        animatedPalette->update(1);
+    }
+
+    TEST_ASSERT_EQUAL_UINT32(8, lw::colors::palettes::samplePalette(*staticPalette, 0, staticAfter));
+    TEST_ASSERT_EQUAL_UINT32(8, lw::colors::palettes::samplePalette(*animatedPalette, 0, animatedAfter));
+
+    TEST_ASSERT_TRUE(staticBefore == staticAfter);
+    TEST_ASSERT_FALSE(animatedBefore == animatedAfter);
 
     ConfigurationManager secondConfigurationManager(fixture.filesystem(), "/config");
     PaletteManager secondPaletteManager(secondConfigurationManager);
 
     TEST_ASSERT_TRUE(secondConfigurationManager.begin());
     TEST_ASSERT_TRUE(secondPaletteManager.begin());
-    TEST_ASSERT_TRUE(secondPaletteManager.refreshGeneratedPalettes());
 
-    const ResolvedPalette rainbowAfterReplay = secondPaletteManager.resolveResolvedPalette("rainbow");
-    TEST_ASSERT_TRUE(rainbowAfter.stops == rainbowAfterReplay.stops);
+    RuntimePaletteHandle replayPalette = secondPaletteManager.resolvePalette("cycle");
+    TEST_ASSERT_NOT_NULL(replayPalette.get());
+    for (uint8_t step = 0; step < 4; ++step)
+    {
+        replayPalette->update(1);
+    }
+
+    std::vector<PicoLED::Color> animatedReplay(8);
+    TEST_ASSERT_EQUAL_UINT32(8, lw::colors::palettes::samplePalette(*replayPalette, 0, animatedReplay));
+    TEST_ASSERT_TRUE(animatedAfter == animatedReplay);
 }
 
 void test_palette_manager_rejects_invalid_or_unsupported_generator_updates()
@@ -425,14 +455,15 @@ void test_palette_manager_resolves_documented_multichannel_stop_palettes()
     TEST_ASSERT_TRUE(paletteManager.begin());
     TEST_ASSERT_EQUAL_UINT32(3, paletteManager.palettes().size());
 
-    const ResolvedPalette& rgb = paletteManager.resolveResolvedPalette("rgb");
-    TEST_ASSERT_EQUAL_UINT32(2, rgb.stops.size());
-
-    const ResolvedPalette& rgbw = paletteManager.resolveResolvedPalette("rgbw");
-    TEST_ASSERT_EQUAL_UINT32(2, rgbw.stops.size());
-
-    const ResolvedPalette& rgbcw = paletteManager.resolveResolvedPalette("rgbcw");
-    TEST_ASSERT_EQUAL_UINT32(2, rgbcw.stops.size());
+    RuntimePaletteHandle rgb = paletteManager.resolvePalette("rgb");
+    RuntimePaletteHandle rgbw = paletteManager.resolvePalette("rgbw");
+    RuntimePaletteHandle rgbcw = paletteManager.resolvePalette("rgbcw");
+    TEST_ASSERT_NOT_NULL(rgb.get());
+    TEST_ASSERT_NOT_NULL(rgbw.get());
+    TEST_ASSERT_NOT_NULL(rgbcw.get());
+    TEST_ASSERT_EQUAL_UINT32(2, rgb->stops().size());
+    TEST_ASSERT_EQUAL_UINT32(2, rgbw->stops().size());
+    TEST_ASSERT_EQUAL_UINT32(2, rgbcw->stops().size());
 }
 
 int main(int, char**)

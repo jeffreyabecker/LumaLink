@@ -30,16 +30,6 @@ static const std::array<std::string, 3> SupportedGeneratorIds{
 struct RuntimeBuildResult
 {
     std::vector<PaletteDefinitionConfig> resolvedDefinitions;
-    std::vector<ResolvedPalette> resolvedPalettes;
-    std::unordered_map<std::string, std::size_t> resolvedPaletteIndexById;
-
-    struct GeneratorBinding
-    {
-        std::unique_ptr<RuntimePaletteInterface> palette;
-        uint8_t updateStep = 0;
-    };
-
-    std::unordered_map<std::string, GeneratorBinding> generatorsByPaletteId;
 };
 
 class SteppedPalette final : public RuntimePaletteInterface
@@ -248,8 +238,8 @@ template <typename TPalette> [[nodiscard]] std::size_t findFallbackIndex(const s
     }
 
     updateStep = static_cast<uint8_t>(parsedUpdateStep);
-    palette = std::make_unique<lw::colors::palettes::RainbowPaletteGenerator<PaletteRuntimeColor>>(
-        stopCount, saturation, brightness, static_cast<uint8_t>(hueOffset));
+    palette = std::make_unique<lw::colors::palettes::RainbowPaletteGenerator<Color>>(stopCount, saturation, brightness,
+                                                                                     static_cast<uint8_t>(hueOffset));
     return palette != nullptr;
 }
 
@@ -276,7 +266,7 @@ template <typename TPalette> [[nodiscard]] std::size_t findFallbackIndex(const s
     }
 
     updateStep = static_cast<uint8_t>(progressStep);
-    palette = std::make_unique<lw::colors::palettes::RandomSmoothPaletteGenerator<PaletteRuntimeColor>>(
+    palette = std::make_unique<lw::colors::palettes::RandomSmoothPaletteGenerator<Color>>(
         stopCount, seed, static_cast<uint8_t>(progressStep));
     return palette != nullptr;
 }
@@ -304,119 +294,14 @@ template <typename TPalette> [[nodiscard]] std::size_t findFallbackIndex(const s
     }
 
     updateStep = static_cast<uint8_t>(cycleStep);
-    palette = std::make_unique<lw::colors::palettes::RandomCyclePaletteGenerator<PaletteRuntimeColor>>(
+    palette = std::make_unique<lw::colors::palettes::RandomCyclePaletteGenerator<Color>>(
         stopCount, seed, static_cast<uint8_t>(cycleStep));
     return palette != nullptr;
-}
-
-[[nodiscard]] bool tryResolvePaletteDefinition(const PaletteDefinitionConfig& definition, ResolvedPalette& resolved,
-                                               RuntimeBuildResult::GeneratorBinding* generatorBinding = nullptr)
-{
-    resolved.id = definition.id;
-    resolved.displayName = definition.displayName;
-    resolved.sortOrder = definition.sortOrder;
-    resolved.sourceKind = definition.source.kind;
-
-    if (definition.source.kind == PaletteSourceKind::Stops)
-    {
-        const RuntimePalette palette = RuntimePalette::parse(definition.source.stops.c_str());
-        if (palette.stops().empty())
-        {
-            return false;
-        }
-
-        resolved.sourceId = "stops";
-        resolved.stops = std::vector<GradientStop>{};
-        resolved.stops.reserve(palette.stops().size());
-        for (const auto& stop : palette.stops())
-        {
-            resolved.stops.push_back(GradientStop{
-                .position = static_cast<uint8_t>(stop.index),
-                .color = stop.color,
-            });
-        }
-        return true;
-    }
-
-    if (definition.source.generatorId.empty())
-    {
-        return false;
-    }
-
-    std::unique_ptr<RuntimePaletteInterface> generator;
-    uint8_t updateStep = 0;
-    bool created = false;
-
-    if (definition.source.generatorId == "lw.rainbow")
-    {
-        created = tryCreateRainbowPalette(definition.source, generator, updateStep);
-    }
-    else if (definition.source.generatorId == "lw.random-smooth")
-    {
-        created = tryCreateRandomSmoothPalette(definition.source, generator, updateStep);
-    }
-    else if (definition.source.generatorId == "lw.random-cycle")
-    {
-        created = tryCreateRandomCyclePalette(definition.source, generator, updateStep);
-    }
-
-    if (!created || !generator)
-    {
-        return false;
-    }
-
-    resolved.sourceId = definition.source.generatorId;
-    resolved.stops.reserve(generator->stops().size());
-    for (std::size_t index = 0; index < generator->stops().size(); ++index)
-    {
-        const uint8_t position = (generator->stops().size() > 1)
-                                     ? static_cast<uint8_t>((index * 255u) / (generator->stops().size() - 1u))
-                                     : 0;
-        resolved.stops.push_back(GradientStop{
-            .position = position,
-            .color = generator->stops()[index].color,
-        });
-    }
-
-    if (generatorBinding != nullptr)
-    {
-        generatorBinding->palette = std::move(generator);
-        generatorBinding->updateStep = updateStep;
-    }
-
-    return true;
 }
 
 [[nodiscard]] std::span<const std::string> supportedGeneratorIdsView()
 {
     return std::span<const std::string>(SupportedGeneratorIds.data(), SupportedGeneratorIds.size());
-}
-
-[[nodiscard]] std::vector<GradientStop> copyStops(const RuntimePaletteInterface::StopsView stops,
-                                                  const bool normalizeGeneratorStops)
-{
-    std::vector<GradientStop> result;
-    result.reserve(stops.size());
-
-    for (std::size_t index = 0; index < stops.size(); ++index)
-    {
-        uint8_t position = 0;
-        if (normalizeGeneratorStops && stops.size() > 1)
-        {
-            position = static_cast<uint8_t>((index * 255u) / (stops.size() - 1u));
-        }
-        else
-        {
-            position = static_cast<uint8_t>(stops[index].index);
-        }
-
-        result.push_back(GradientStop{
-            .position = position,
-            .color = stops[index].color,
-        });
-    }
-
-    return result;
 }
 
 [[nodiscard]] RuntimePaletteHandle buildRuntimePaletteFromDefinition(const PaletteDefinitionConfig& definition)
@@ -466,15 +351,10 @@ template <typename TPalette> [[nodiscard]] std::size_t findFallbackIndex(const s
                                      const bool allowPartial, RuntimeBuildResult& result)
 {
     result.resolvedDefinitions.clear();
-    result.resolvedPalettes.clear();
-    result.resolvedPaletteIndexById.clear();
-    result.generatorsByPaletteId.clear();
 
     for (const PaletteDefinitionConfig& definition : sourcePalettes)
     {
-        ResolvedPalette resolved;
-        RuntimeBuildResult::GeneratorBinding generatorBinding;
-        if (!tryResolvePaletteDefinition(definition, resolved, &generatorBinding))
+        if (!buildRuntimePaletteFromDefinition(definition))
         {
             if (!allowPartial)
             {
@@ -485,12 +365,6 @@ template <typename TPalette> [[nodiscard]] std::size_t findFallbackIndex(const s
         }
 
         result.resolvedDefinitions.push_back(definition);
-        result.resolvedPaletteIndexById[resolved.id] = result.resolvedPalettes.size();
-        result.resolvedPalettes.push_back(std::move(resolved));
-        if (generatorBinding.palette)
-        {
-            result.generatorsByPaletteId.emplace(definition.id, std::move(generatorBinding));
-        }
     }
 
     return !result.resolvedDefinitions.empty();
@@ -500,10 +374,6 @@ template <typename TPalette> [[nodiscard]] std::size_t findFallbackIndex(const s
 
 struct PaletteManager::RuntimeState
 {
-    std::vector<ResolvedPalette> resolvedPalettes{};
-    std::unordered_map<std::string, std::size_t> resolvedPaletteIndexById{};
-    std::unordered_map<std::string, RuntimeBuildResult::GeneratorBinding> generatorsByPaletteId{};
-    std::size_t fallbackResolvedPaletteIndex = 0;
     uint64_t paletteDefinitionVersion = 0;
     uint64_t resolvedPaletteVersion = 0;
 };
@@ -615,49 +485,6 @@ RuntimePaletteHandle PaletteManager::resolvePalette(std::string_view paletteId) 
     return buildRuntimePaletteFromDefinition(activeCatalog_.palettes[resolvedIndex]);
 }
 
-const ResolvedPalette& PaletteManager::resolveResolvedPalette(std::string_view paletteId) const
-{
-    const auto iterator = runtimeState_->resolvedPaletteIndexById.find(std::string(paletteId));
-    if (iterator != runtimeState_->resolvedPaletteIndexById.end())
-    {
-        return runtimeState_->resolvedPalettes[iterator->second];
-    }
-
-    return runtimeState_->resolvedPalettes[runtimeState_->fallbackResolvedPaletteIndex];
-}
-
-bool PaletteManager::refreshGeneratedPalettes(uint8_t stepOverride)
-{
-    if (!initialized_)
-    {
-        return false;
-    }
-
-    bool updatedAny = false;
-
-    for (auto& [paletteId, binding] : runtimeState_->generatorsByPaletteId)
-    {
-        const uint8_t step = (stepOverride == 0) ? binding.updateStep : stepOverride;
-        binding.palette->update(step);
-
-        const auto resolvedIterator = runtimeState_->resolvedPaletteIndexById.find(paletteId);
-        if (resolvedIterator == runtimeState_->resolvedPaletteIndexById.end())
-        {
-            continue;
-        }
-
-        runtimeState_->resolvedPalettes[resolvedIterator->second].stops = copyStops(binding.palette->stops(), true);
-        updatedAny = true;
-    }
-
-    if (updatedAny)
-    {
-        ++runtimeState_->resolvedPaletteVersion;
-    }
-
-    return true;
-}
-
 bool PaletteManager::replaceActiveCatalog(const PaletteCatalogConfig& catalog)
 {
     PaletteCatalogConfig filteredCatalog = filterValidCatalog(catalog);
@@ -676,9 +503,6 @@ bool PaletteManager::replaceActiveCatalog(const PaletteCatalogConfig& catalog)
 
     activeCatalog_ = std::move(filteredCatalog);
     activeCatalog_.palettes = std::move(buildResult.resolvedDefinitions);
-    runtimeState_->resolvedPalettes = std::move(buildResult.resolvedPalettes);
-    runtimeState_->resolvedPaletteIndexById = std::move(buildResult.resolvedPaletteIndexById);
-    runtimeState_->generatorsByPaletteId = std::move(buildResult.generatorsByPaletteId);
 
     paletteIndexById_.clear();
     paletteIndexById_.reserve(activeCatalog_.palettes.size());
@@ -688,7 +512,6 @@ bool PaletteManager::replaceActiveCatalog(const PaletteCatalogConfig& catalog)
     }
 
     fallbackPaletteIndex_ = findFallbackIndex(activeCatalog_.palettes);
-    runtimeState_->fallbackResolvedPaletteIndex = findFallbackIndex(runtimeState_->resolvedPalettes);
     ++runtimeState_->paletteDefinitionVersion;
     ++runtimeState_->resolvedPaletteVersion;
 
@@ -792,11 +615,6 @@ bool PaletteManager::rebuildState(const bool allowPartial, bool* catalogChanged)
     }
 
     fallbackPaletteIndex_ = findFallbackIndex(activeCatalog_.palettes);
-
-    runtimeState_->resolvedPalettes = std::move(buildResult.resolvedPalettes);
-    runtimeState_->resolvedPaletteIndexById = std::move(buildResult.resolvedPaletteIndexById);
-    runtimeState_->generatorsByPaletteId = std::move(buildResult.generatorsByPaletteId);
-    runtimeState_->fallbackResolvedPaletteIndex = findFallbackIndex(runtimeState_->resolvedPalettes);
     ++runtimeState_->paletteDefinitionVersion;
     ++runtimeState_->resolvedPaletteVersion;
 

@@ -25,31 +25,31 @@ namespace PicoLED
 
 using BuiltinStripTransport = lw::busses::PlatformDefaultTransport;
 using BuiltinStripTransportSettings = lw::busses::PlatformDefaultTransportSettings;
-using BuiltinLightDriver = lw::transports::PlatformDefaultLightDriver<OutputSurfaceColor>;
+using BuiltinLightDriver = lw::transports::PlatformDefaultLightDriver<Color>;
 using BuiltinLightDriverSettings = typename BuiltinLightDriver::LightDriverSettingsType;
 
 class OutputRuntime
 {
   public:
-    explicit OutputRuntime(std::unique_ptr<lw::IPixelBus<OutputSurfaceColor>> bus) : bus_(std::move(bus)) {}
+    explicit OutputRuntime(std::unique_ptr<lw::IPixelBus<Color>> bus) : bus_(std::move(bus)) {}
 
     [[nodiscard]] bool isAddressable() const { return bus_ != nullptr; }
 
     [[nodiscard]] uint32_t addressableLength() const { return bus_ == nullptr ? 0U : bus_->pixels().size(); }
 
-    [[nodiscard]] lw::IPixelBus<OutputSurfaceColor>* bus() { return bus_.get(); }
-    [[nodiscard]] const lw::IPixelBus<OutputSurfaceColor>* bus() const { return bus_.get(); }
+    [[nodiscard]] lw::IPixelBus<Color>* bus() { return bus_.get(); }
+    [[nodiscard]] const lw::IPixelBus<Color>* bus() const { return bus_.get(); }
 
   private:
-    std::unique_ptr<lw::IPixelBus<OutputSurfaceColor>> bus_;
+    std::unique_ptr<lw::IPixelBus<Color>> bus_;
 };
 
 namespace
 {
 
-using OneWireRgbProtocol = lw::protocols::Ws2812xProtocol<OutputSurfaceColor, lw::Rgb8Color>;
-using OneWireRgbwProtocol = lw::protocols::Ws2812xProtocol<OutputSurfaceColor, lw::Rgbw8Color>;
-using OneWireRgbcwProtocol = lw::protocols::Ws2812xProtocol<OutputSurfaceColor, lw::Rgbcw8Color>;
+using OneWireRgbProtocol = lw::protocols::Ws2812xProtocol<Color, lw::Rgb8Color>;
+using OneWireRgbwProtocol = lw::protocols::Ws2812xProtocol<Color, lw::Rgbw8Color>;
+using OneWireRgbcwProtocol = lw::protocols::Ws2812xProtocol<Color, lw::Rgbcw8Color>;
 constexpr std::array<const char*, 6> RgbOrders = {"GRB", "RGB", "BRG", "RBG", "BGR", "GBR"};
 constexpr std::array<const char*, 7> RgbwOrders = {"GRBW", "RGBW", "BRGW", "RBGW", "BGRW", "GBRW", "WRGB"};
 constexpr std::array<const char*, 3> RgbcwOrders = {"RGBCW", "GRBCW", "BGRCW"};
@@ -60,8 +60,7 @@ template <typename TSettings, typename = void> struct SettingsHasNormalizeForCol
 
 template <typename TSettings>
 struct SettingsHasNormalizeForColor<
-    TSettings,
-    std::void_t<decltype(TSettings::template normalizeForColor<OutputSurfaceColor>(std::declval<TSettings>()))>>
+    TSettings, std::void_t<decltype(TSettings::template normalizeForColor<Color>(std::declval<TSettings>()))>>
     : std::true_type
 {
 };
@@ -189,9 +188,9 @@ template <typename TProtocol>
 {
     using SettingsType = typename TProtocol::SettingsType;
 
-    if constexpr (requires(SettingsType value) { SettingsType::template normalizeForColor<OutputSurfaceColor>(value); })
+    if constexpr (requires(SettingsType value) { SettingsType::template normalizeForColor<Color>(value); })
     {
-        return SettingsType::template normalizeForColor<OutputSurfaceColor>(std::move(settings));
+        return SettingsType::template normalizeForColor<Color>(std::move(settings));
     }
 
     return settings;
@@ -224,7 +223,7 @@ normalizeStripTransportSettings(BuiltinStripTransportSettings settings, const ui
 }
 
 template <typename TProtocol>
-[[nodiscard]] std::unique_ptr<lw::protocols::IProtocol<OutputSurfaceColor>>
+[[nodiscard]] std::unique_ptr<lw::protocols::IProtocol<Color>>
 makeProtocol(const uint32_t pixelCount, typename TProtocol::SettingsType settings, BuiltinStripTransport& transport)
 {
     const uint16_t protocolPixelCount =
@@ -465,21 +464,21 @@ void validateLightDescriptor(const OutputDescriptor& descriptor, OutputValidatio
 }
 
 template <typename TProtocol>
-[[nodiscard]] std::unique_ptr<lw::IPixelBus<OutputSurfaceColor>> makeStripBus(const OutputDescriptor& descriptor,
-                                                                              typename TProtocol::SettingsType settings)
+[[nodiscard]] std::unique_ptr<lw::IPixelBus<Color>> makeStripBus(const OutputDescriptor& descriptor,
+                                                                 typename TProtocol::SettingsType settings)
 {
     const auto normalizedProtocolSettings = normalizeProtocolSettings<TProtocol>(std::move(settings));
     const auto normalizedTransportSettings = normalizeStripTransportSettings<TProtocol>(
         makeStripTransportSettings(descriptor), descriptor.length, normalizedProtocolSettings);
     auto transport = std::make_unique<BuiltinStripTransport>(normalizedTransportSettings);
     auto protocol = makeProtocol<TProtocol>(descriptor.length, normalizedProtocolSettings, *transport);
-    auto bus = std::make_unique<lw::busses::ReferenceBus<OutputSurfaceColor>>(descriptor.length, std::move(protocol),
-                                                                              std::move(transport));
+    auto bus =
+        std::make_unique<lw::busses::ReferenceBus<Color>>(descriptor.length, std::move(protocol), std::move(transport));
     bus->begin();
     return bus;
 }
 
-[[nodiscard]] std::unique_ptr<lw::IPixelBus<OutputSurfaceColor>> buildStripOutput(const OutputDescriptor& descriptor)
+[[nodiscard]] std::unique_ptr<lw::IPixelBus<Color>> buildStripOutput(const OutputDescriptor& descriptor)
 {
     if (descriptor.type == "Ws2812x" || descriptor.type == "Tm1829")
     {
@@ -508,41 +507,41 @@ template <typename TProtocol>
         lw::protocols::Tm1814ProtocolSettings settings{};
         settings.channelOrder = stableColorOrderCString(descriptor);
         settings.timing = toLumaWireTiming(descriptor.timing);
-        return makeStripBus<lw::protocols::Tm1814ProtocolT<OutputSurfaceColor>>(descriptor, settings);
+        return makeStripBus<lw::protocols::Tm1814ProtocolT<Color>>(descriptor, settings);
     }
 
     if (descriptor.type == "DotStar")
     {
         lw::protocols::Apa102ProtocolSettings settings{};
         settings.channelOrder = stableColorOrderCString(descriptor);
-        return makeStripBus<lw::protocols::Apa102Protocol<OutputSurfaceColor, lw::Rgb8Color>>(descriptor, settings);
+        return makeStripBus<lw::protocols::Apa102Protocol<Color, lw::Rgb8Color>>(descriptor, settings);
     }
 
     if (descriptor.type == "Lpd8806")
     {
         lw::protocols::Lpd8806ProtocolSettings settings{};
         settings.channelOrder = stableColorOrderCString(descriptor);
-        return makeStripBus<lw::protocols::Lpd8806ProtocolT<OutputSurfaceColor>>(descriptor, settings);
+        return makeStripBus<lw::protocols::Lpd8806ProtocolT<Color>>(descriptor, settings);
     }
 
     if (descriptor.type == "Lpd6803")
     {
         lw::protocols::Lpd6803ProtocolSettings settings{};
         settings.channelOrder = stableColorOrderCString(descriptor);
-        return makeStripBus<lw::protocols::Lpd6803ProtocolT<OutputSurfaceColor>>(descriptor, settings);
+        return makeStripBus<lw::protocols::Lpd6803ProtocolT<Color>>(descriptor, settings);
     }
 
     if (descriptor.type == "Ws2801")
     {
         lw::protocols::Ws2801ProtocolSettings settings{};
         settings.channelOrder = stableColorOrderCString(descriptor);
-        return makeStripBus<lw::protocols::Ws2801ProtocolT<OutputSurfaceColor, lw::Rgb8Color>>(descriptor, settings);
+        return makeStripBus<lw::protocols::Ws2801ProtocolT<Color, lw::Rgb8Color>>(descriptor, settings);
     }
 
     if (descriptor.type == "P9813")
     {
         lw::protocols::P9813ProtocolSettings settings{};
-        return makeStripBus<lw::protocols::P9813ProtocolT<OutputSurfaceColor>>(descriptor, settings);
+        return makeStripBus<lw::protocols::P9813ProtocolT<Color>>(descriptor, settings);
     }
 
     return nullptr;
@@ -571,11 +570,11 @@ template <typename TProtocol>
     return settings;
 }
 
-[[nodiscard]] std::unique_ptr<lw::IPixelBus<OutputSurfaceColor>> buildLightOutput(const OutputDescriptor& descriptor)
+[[nodiscard]] std::unique_ptr<lw::IPixelBus<Color>> buildLightOutput(const OutputDescriptor& descriptor)
 {
     auto driver =
         std::make_unique<BuiltinLightDriver>(normalizeLightDriverSettings(makeLightDriverSettings(descriptor)));
-    auto bus = std::make_unique<lw::busses::ReferenceLightBus<OutputSurfaceColor>>(std::move(driver));
+    auto bus = std::make_unique<lw::busses::ReferenceLightBus<Color>>(std::move(driver));
     bus->begin();
     return bus;
 }
@@ -584,7 +583,7 @@ template <typename TProtocol>
 
 BuiltOutput::BuiltOutput() = default;
 
-BuiltOutput BuiltOutput::fromBus(OutputDescriptor descriptor, std::unique_ptr<lw::IPixelBus<OutputSurfaceColor>> bus)
+BuiltOutput BuiltOutput::fromBus(OutputDescriptor descriptor, std::unique_ptr<lw::IPixelBus<Color>> bus)
 {
     BuiltOutput builtOutput;
     builtOutput.descriptor = std::move(descriptor);
@@ -647,7 +646,7 @@ bool BuiltOutput::isReadyToUpdate() const
         return false;
     }
 
-    const lw::IPixelBus<OutputSurfaceColor>* bus = output->bus();
+    const lw::IPixelBus<Color>* bus = output->bus();
     return bus != nullptr && bus->isReadyToUpdate();
 }
 
@@ -658,32 +657,32 @@ void BuiltOutput::show()
         return;
     }
 
-    lw::IPixelBus<OutputSurfaceColor>* bus = output->bus();
+    lw::IPixelBus<Color>* bus = output->bus();
     if (bus != nullptr)
     {
         bus->show();
     }
 }
 
-lw::PixelView<OutputSurfaceColor>* BuiltOutput::pixelsOrNull()
+lw::PixelView<Color>* BuiltOutput::pixelsOrNull()
 {
     if (output == nullptr)
     {
         return nullptr;
     }
 
-    lw::IPixelBus<OutputSurfaceColor>* bus = output->bus();
+    lw::IPixelBus<Color>* bus = output->bus();
     return bus == nullptr ? nullptr : &bus->pixels();
 }
 
-const lw::PixelView<OutputSurfaceColor>* BuiltOutput::pixelsOrNull() const
+const lw::PixelView<Color>* BuiltOutput::pixelsOrNull() const
 {
     if (output == nullptr)
     {
         return nullptr;
     }
 
-    const lw::IPixelBus<OutputSurfaceColor>* bus = output->bus();
+    const lw::IPixelBus<Color>* bus = output->bus();
     return bus == nullptr ? nullptr : &bus->pixels();
 }
 
@@ -829,7 +828,7 @@ OutputBuildResult OutputFactory::build(std::span<const OutputDescriptor> descrip
 
     for (const OutputDescriptor& descriptor : descriptors)
     {
-        std::unique_ptr<lw::IPixelBus<OutputSurfaceColor>> output;
+        std::unique_ptr<lw::IPixelBus<Color>> output;
 
         if (descriptor.kind == OutputKind::Strip)
         {

@@ -125,7 +125,7 @@ std::span<const std::string_view> OutputManager::segmentKeys() const
     return resolver_->segmentKeys();
 }
 
-std::optional<lw::PixelView<OutputSurfaceColor>> OutputManager::pixelsForSegment(std::string_view key)
+std::optional<lw::PixelView<Color>> OutputManager::pixelsForSegment(std::string_view key)
 {
     if (!resolver_)
     {
@@ -133,7 +133,7 @@ std::optional<lw::PixelView<OutputSurfaceColor>> OutputManager::pixelsForSegment
         return std::nullopt;
     }
 
-    std::optional<lw::PixelView<OutputSurfaceColor>> pixels = resolver_->pixelsForSegment(key);
+    std::optional<lw::PixelView<Color>> pixels = resolver_->pixelsForSegment(key);
     if (!pixels.has_value())
     {
         ++telemetry_.mappingMissTotal;

@@ -117,7 +117,7 @@ class OutputRangeResolver
         return {mappings_.data(), mappings_.size()};
     }
 
-    [[nodiscard]] std::optional<lw::PixelView<OutputSurfaceColor>> pixelsForSegment(std::string_view key) const
+    [[nodiscard]] std::optional<lw::PixelView<Color>> pixelsForSegment(std::string_view key) const
     {
         const Entry* entry = findEntry(key);
         if (entry == nullptr)
@@ -225,8 +225,8 @@ class OutputRangeResolver
         return nullptr;
     }
 
-    [[nodiscard]] std::optional<lw::PixelView<OutputSurfaceColor>> sliceSegment(const Entry& entry, uint32_t start,
-                                                                                uint32_t length) const
+    [[nodiscard]] std::optional<lw::PixelView<Color>> sliceSegment(const Entry& entry, uint32_t start,
+                                                                   uint32_t length) const
     {
         if (entry.mapping == nullptr || !entry.mapping->enabled || length == 0)
         {
@@ -239,7 +239,7 @@ class OutputRangeResolver
             return std::nullopt;
         }
 
-        std::vector<lw::PixelView<OutputSurfaceColor>> slices;
+        std::vector<lw::PixelView<Color>> slices;
         slices.reserve(entry.runs.size());
 
         uint32_t logicalOffset = 0;
@@ -262,7 +262,7 @@ class OutputRangeResolver
                     return std::nullopt;
                 }
 
-                lw::PixelView<OutputSurfaceColor>* pixels = run.output->pixelsOrNull();
+                lw::PixelView<Color>* pixels = run.output->pixelsOrNull();
                 if (pixels == nullptr)
                 {
                     return std::nullopt;
@@ -291,16 +291,15 @@ class OutputRangeResolver
             return slices.front();
         }
 
-        std::vector<std::reference_wrapper<lw::PixelView<OutputSurfaceColor>>> sliceRefs;
+        std::vector<std::reference_wrapper<lw::PixelView<Color>>> sliceRefs;
         sliceRefs.reserve(slices.size());
-        for (lw::PixelView<OutputSurfaceColor>& slice : slices)
+        for (lw::PixelView<Color>& slice : slices)
         {
             sliceRefs.emplace_back(slice);
         }
 
-        return lw::PixelView<OutputSurfaceColor>::concatenate(
-            std::span<const std::reference_wrapper<lw::PixelView<OutputSurfaceColor>>>{sliceRefs.data(),
-                                                                                       sliceRefs.size()});
+        return lw::PixelView<Color>::concatenate(
+            std::span<const std::reference_wrapper<lw::PixelView<Color>>>{sliceRefs.data(), sliceRefs.size()});
     }
 
     std::vector<SegmentSurfaceMapping> mappings_;

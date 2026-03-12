@@ -179,8 +179,6 @@ RenderPipelineTelemetry RenderPipeline::telemetry() const
 
 bool RenderPipeline::renderDueFrame(uint32_t nowMs)
 {
-    (void)paletteManager_.refreshGeneratedPalettes();
-
     bool renderedAny = false;
     uint32_t nextFrameDueAtMs = 0;
     const uint64_t paletteVersion = paletteManager_.resolvedPaletteVersion();

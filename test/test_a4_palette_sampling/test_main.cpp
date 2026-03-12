@@ -19,13 +19,10 @@ using PicoLED::OutputBuildResult;
 using PicoLED::OutputDescriptor;
 using PicoLED::OutputKind;
 using PicoLED::OutputManager;
-using PicoLED::OutputSurfaceColor;
 using PicoLED::PaletteDefinitionConfig;
 using PicoLED::PaletteManager;
-using PicoLED::PaletteRuntimeColor;
 using PicoLED::PaletteSourceKind;
 using PicoLED::RenderPipeline;
-using PicoLED::ResolvedPalette;
 using PicoLED::Render::DefaultEffect;
 using PicoLED::Test::HostFsFixture;
 
@@ -80,17 +77,15 @@ void writeGeneratorCatalog(HostFsFixture& fixture)
       }
     },
     {
-      "id": "rainbow",
-      "displayName": "Rainbow",
+      "id": "cycle",
+      "displayName": "Cycle",
       "sortOrder": 20.0,
       "source": {
-        "generatorId": "lw.rainbow",
+        "generatorId": "lw.random-cycle",
         "params": {
           "stopCount": 4,
-          "saturation": 1.0,
-          "brightness": 1.0,
-          "hueOffset": 0,
-          "updateStep": 1
+          "seed": 1234,
+          "cycleStep": 8
         }
       }
     }
@@ -110,7 +105,7 @@ PaletteDefinitionConfig makeStopPalette(const char* id, const char* displayName,
     return palette;
 }
 
-class FakePixelBus : public lw::IPixelBus<OutputSurfaceColor>
+class FakePixelBus : public lw::IPixelBus<PicoLED::Color>
 {
   public:
     explicit FakePixelBus(const uint32_t length) : pixels_(length), chunks_{makeChunk()}, view_(makeChunkSpan()) {}
@@ -121,21 +116,21 @@ class FakePixelBus : public lw::IPixelBus<OutputSurfaceColor>
 
     [[nodiscard]] bool isReadyToUpdate() const override { return true; }
 
-    lw::PixelView<OutputSurfaceColor>& pixels() override { return view_; }
+    lw::PixelView<PicoLED::Color>& pixels() override { return view_; }
 
-    const lw::PixelView<OutputSurfaceColor>& pixels() const override { return view_; }
+    const lw::PixelView<PicoLED::Color>& pixels() const override { return view_; }
 
   private:
-    [[nodiscard]] lw::PixelView<OutputSurfaceColor>::ChunkType makeChunk() { return {pixels_.data(), pixels_.size()}; }
+    [[nodiscard]] lw::PixelView<PicoLED::Color>::ChunkType makeChunk() { return {pixels_.data(), pixels_.size()}; }
 
-    [[nodiscard]] std::span<lw::PixelView<OutputSurfaceColor>::ChunkType> makeChunkSpan()
+    [[nodiscard]] std::span<lw::PixelView<PicoLED::Color>::ChunkType> makeChunkSpan()
     {
         return {chunks_.data(), chunks_.size()};
     }
 
-    std::vector<OutputSurfaceColor> pixels_;
-    std::vector<lw::PixelView<OutputSurfaceColor>::ChunkType> chunks_;
-    lw::PixelView<OutputSurfaceColor> view_;
+    std::vector<PicoLED::Color> pixels_;
+    std::vector<lw::PixelView<PicoLED::Color>::ChunkType> chunks_;
+    lw::PixelView<PicoLED::Color> view_;
 };
 
 OutputDescriptor makeDescriptor(const char* key, const uint32_t length)
@@ -184,14 +179,14 @@ void initializePipelineFixture(PipelineFixture& fixture, const uint32_t length)
     TEST_ASSERT_TRUE(fixture.pipeline.begin());
 }
 
-std::vector<OutputSurfaceColor> renderedPixels(const OutputManager& outputManager)
+std::vector<PicoLED::Color> renderedPixels(const OutputManager& outputManager)
 {
     const PicoLED::BuiltOutput* output = outputManager.outputs().findByKey("main");
     TEST_ASSERT_NOT_NULL(output);
-    const lw::PixelView<OutputSurfaceColor>* pixels = output->pixelsOrNull();
+    const lw::PixelView<PicoLED::Color>* pixels = output->pixelsOrNull();
     TEST_ASSERT_NOT_NULL(pixels);
 
-    std::vector<OutputSurfaceColor> result(pixels->size());
+    std::vector<PicoLED::Color> result(pixels->size());
     for (std::size_t index = 0; index < pixels->size(); ++index)
     {
         result[index] = (*pixels)[index];
@@ -220,10 +215,10 @@ void test_palette_sampling_samples_static_palette_by_id()
 
     PicoLED::RuntimePaletteHandle aurora = fixture.paletteManager.resolvePalette("aurora");
     TEST_ASSERT_TRUE(static_cast<bool>(aurora));
-    std::vector<OutputSurfaceColor> expected(3);
-    TEST_ASSERT_EQUAL_UINT32(3, PicoLED::samplePalette(*aurora, 0, expected));
+    std::vector<PicoLED::Color> expected(3);
+    TEST_ASSERT_EQUAL_UINT32(3, lw::colors::palettes::samplePalette(*aurora, 0, expected));
 
-    const std::vector<OutputSurfaceColor> actual = renderedPixels(fixture.outputManager);
+    const std::vector<PicoLED::Color> actual = renderedPixels(fixture.outputManager);
     TEST_ASSERT_TRUE(actual == expected);
 }
 
@@ -237,25 +232,24 @@ void test_palette_sampling_missing_palette_id_uses_resolved_fallback()
 
     PicoLED::RuntimePaletteHandle fallback = fixture.paletteManager.resolvePalette("missing-palette");
     TEST_ASSERT_TRUE(static_cast<bool>(fallback));
-    std::vector<OutputSurfaceColor> expected(2);
-    TEST_ASSERT_EQUAL_UINT32(2, PicoLED::samplePalette(*fallback, 0, expected));
+    std::vector<PicoLED::Color> expected(2);
+    TEST_ASSERT_EQUAL_UINT32(2, lw::colors::palettes::samplePalette(*fallback, 0, expected));
 
-    const std::vector<OutputSurfaceColor> actual = renderedPixels(fixture.outputManager);
+    const std::vector<PicoLED::Color> actual = renderedPixels(fixture.outputManager);
     TEST_ASSERT_TRUE(actual == expected);
 }
 
-void test_palette_sampling_uses_generator_backed_resolved_palette_after_refresh()
+void test_palette_sampling_uses_generator_backed_palette_across_successive_frames()
 {
-    PipelineFixture fixture("rainbow", 4);
+    PipelineFixture fixture("cycle", 4);
     writeGeneratorCatalog(fixture.hostFs);
     initializePipelineFixture(fixture, 4);
 
     TEST_ASSERT_TRUE(fixture.pipeline.loop(0));
-    const std::vector<OutputSurfaceColor> before = renderedPixels(fixture.outputManager);
+    const std::vector<PicoLED::Color> before = renderedPixels(fixture.outputManager);
 
-    TEST_ASSERT_TRUE(fixture.paletteManager.refreshGeneratedPalettes());
     TEST_ASSERT_TRUE(fixture.pipeline.loop(16));
-    const std::vector<OutputSurfaceColor> after = renderedPixels(fixture.outputManager);
+    const std::vector<PicoLED::Color> after = renderedPixels(fixture.outputManager);
 
     TEST_ASSERT_FALSE(before == after);
 }
@@ -267,7 +261,7 @@ void test_palette_binding_rebinds_selected_palette_after_palette_edit()
     initializePipelineFixture(fixture, 2);
 
     TEST_ASSERT_TRUE(fixture.pipeline.loop(0));
-    const std::vector<OutputSurfaceColor> before = renderedPixels(fixture.outputManager);
+    const std::vector<PicoLED::Color> before = renderedPixels(fixture.outputManager);
 
     const PaletteDefinitionConfig updatedAurora =
         makeStopPalette("aurora", "Aurora Updated", 10.0, "0,FF0000|255,00FF00");
@@ -275,7 +269,7 @@ void test_palette_binding_rebinds_selected_palette_after_palette_edit()
     TEST_ASSERT_TRUE(fixture.pipeline.setSegmentPalette("main", "aurora"));
 
     TEST_ASSERT_TRUE(fixture.pipeline.loop(16));
-    const std::vector<OutputSurfaceColor> after = renderedPixels(fixture.outputManager);
+    const std::vector<PicoLED::Color> after = renderedPixels(fixture.outputManager);
 
     TEST_ASSERT_FALSE(before == after);
 }
@@ -292,11 +286,11 @@ void test_palette_binding_rebinds_removed_palette_to_fallback()
 
     PicoLED::RuntimePaletteHandle fallback = fixture.paletteManager.resolvePalette("aurora");
     TEST_ASSERT_TRUE(static_cast<bool>(fallback));
-    std::vector<OutputSurfaceColor> expected(2);
-    TEST_ASSERT_EQUAL_UINT32(2, PicoLED::samplePalette(*fallback, 0, expected));
+    std::vector<PicoLED::Color> expected(2);
+    TEST_ASSERT_EQUAL_UINT32(2, lw::colors::palettes::samplePalette(*fallback, 0, expected));
 
     TEST_ASSERT_TRUE(fixture.pipeline.loop(16));
-    const std::vector<OutputSurfaceColor> actual = renderedPixels(fixture.outputManager);
+    const std::vector<PicoLED::Color> actual = renderedPixels(fixture.outputManager);
 
     TEST_ASSERT_TRUE(actual == expected);
 }
@@ -306,7 +300,7 @@ int main(int, char**)
     UNITY_BEGIN();
     RUN_TEST(test_palette_sampling_samples_static_palette_by_id);
     RUN_TEST(test_palette_sampling_missing_palette_id_uses_resolved_fallback);
-    RUN_TEST(test_palette_sampling_uses_generator_backed_resolved_palette_after_refresh);
+    RUN_TEST(test_palette_sampling_uses_generator_backed_palette_across_successive_frames);
     RUN_TEST(test_palette_binding_rebinds_selected_palette_after_palette_edit);
     RUN_TEST(test_palette_binding_rebinds_removed_palette_to_fallback);
     return UNITY_END();

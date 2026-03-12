@@ -9,12 +9,19 @@
 #include <unordered_map>
 #include <vector>
 
+#include "ColorTypes.h"
+#include "colors/palette/Palette.h"
+#include "colors/palette/Sampling.h"
 #include "config/PaletteConfig.h"
 #include "kernel/ConfigurationManager.h"
-#include "kernel/PaletteRuntime.h"
 
 namespace PicoLED
 {
+
+using RuntimePalette = lw::colors::palettes::Palette<Color>;
+using RuntimePaletteInterface = lw::colors::palettes::IPalette<Color>;
+using RuntimePaletteHandle = std::unique_ptr<RuntimePaletteInterface>;
+using lw::colors::palettes::samplePalette;
 
 class PaletteManager
 {
@@ -29,8 +36,6 @@ class PaletteManager
     [[nodiscard]] uint64_t paletteDefinitionVersion() const;
     [[nodiscard]] uint64_t resolvedPaletteVersion() const;
     [[nodiscard]] RuntimePaletteHandle resolvePalette(std::string_view paletteId) const;
-    [[nodiscard]] const ResolvedPalette& resolveResolvedPalette(std::string_view paletteId) const;
-    bool refreshGeneratedPalettes(uint8_t stepOverride = 0);
     bool replaceActiveCatalog(const PaletteCatalogConfig& catalog);
     bool upsertPalette(const PaletteDefinitionConfig& palette);
     bool removePalette(std::string_view paletteId);
