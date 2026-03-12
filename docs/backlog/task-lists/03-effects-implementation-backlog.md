@@ -11,13 +11,13 @@ Status legend:
 
 ## Current Audit Summary
 
-The current codebase now has the minimal render seams plus the first registration-layer foundation needed to continue effect work:
+The current codebase now has the minimal render seams plus the completed kernel-owned registration-layer foundation needed to continue effect work:
 
 - `BaseEffect` exists and already owns per-instance runtime state (`renderedFrames`, resize hooks, frame interval).
 - `RenderPipeline` can bind one effect instance per registered segment and already falls back to `DefaultEffect` when none is supplied.
 - Palette integration is already present through `PaletteManager` and `RuntimePaletteInterface`, so effect work should build on stable palette ids rather than inventing a second color source path.
 - Shared effect registration DTOs and typed parameter descriptor DTOs now exist as the starting point for the catalog/model work.
-- A minimal `EffectManager` foundation now exists with duplicate rejection, registration lookup, factory-based instance creation, and catalog version tracking, but it is not yet wired into `App`/`Kernel` or module lifecycle.
+- A kernel-owned `EffectManager` now exists with ready-state guards, registration lookup, factory-based instance creation, module-owned registration revocation, and catalog version tracking, but it is not yet wired into `App`/`Kernel` or module lifecycle.
 - There is still no effect metadata serialization path yet.
 - There is no module-integrated effect contribution path yet, even though the architecture expects `effects.*` modules to contribute effect catalog entries.
 - There is no stable default-built effect module layout yet; all concrete effect code is effectively represented by `DefaultEffect` plus ad hoc test doubles.
@@ -51,7 +51,7 @@ Non-goals for this backlog:
 | FX-01 | done | Introduce core effect registration types (`EffectId`, registration DTO, factory seam) | none | Shared types can describe an effect independently from a live instance and without transport-specific JSON code |
 | FX-02 | done | Define typed effect parameter descriptors and value schema DTOs | FX-01 | Effects can declare arbitrary typed parameters with ids, defaults, ranges, enum options, and palette interaction metadata |
 | FX-03 | doing | Make palette participation mandatory in effect registrations and assignment models | FX-01, FX-02 | Runtime and future UI can assume every effect is palette-backed while still exposing explicit blend/tint behavior where effects combine sampled palette colors with other params |
-| FX-04 | doing | Implement kernel-owned `EffectManager` with registration lookup, instance factory lifecycle, and catalog versioning | FX-01, FX-02, FX-03 | Kernel/runtime can enumerate effect registrations, instantiate effects by stable id, and track catalog changes caused by modules |
+| FX-04 | done | Implement kernel-owned `EffectManager` with registration lookup, instance factory lifecycle, and catalog versioning | FX-01, FX-02, FX-03 | Kernel/runtime can enumerate effect registrations, instantiate effects by stable id, and track catalog changes caused by modules |
 | FX-05 | todo | Integrate `EffectManager` into kernel composition and startup ordering before module setup | FX-04 | Modules can register effect definitions during their configure/setup lifecycle through a ready kernel-owned service |
 | FX-06 | todo | Add native tests for registration identity, duplicate rejection, factory creation, palette metadata, and catalog version bumps | FX-04, FX-05 | Native tests fail on duplicate ids, broken instance creation, or missing version/census updates |
 

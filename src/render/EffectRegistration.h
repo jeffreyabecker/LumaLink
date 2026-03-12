@@ -67,7 +67,10 @@ struct EffectRegistration
     std::vector<EffectParameterDescriptor> parameters{};
     EffectFactory factory{};
 
-    [[nodiscard]] bool isValid() const { return !id.empty() && !displayName.empty() && static_cast<bool>(factory); }
+    [[nodiscard]] bool isValid() const
+    {
+        return !id.empty() && !displayName.empty() && !sourceModule.empty() && static_cast<bool>(factory);
+    }
 
     [[nodiscard]] BaseEffectPtr createInstance() const
     {
