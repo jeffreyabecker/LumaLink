@@ -75,10 +75,17 @@ Applied render state should ultimately include at least:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| RS-01 | todo | Define configured render-state DTOs for segment enabled state, output binding, palette id, effect id, and effect parameter values | none | One transport-neutral DTO set can represent the committed render configuration without live runtime objects |
-| RS-02 | todo | Define applied render-state DTOs/records for live segment bindings, effect instances, scheduling data, and applied version metadata | RS-01 | Render-owned state is represented separately from committed configuration and does not double as the control-side source of truth |
-| RS-03 | todo | Define render change metadata and change-classification rules (`intrusive` vs `trivial`) | RS-01, RS-02 | Every render-relevant mutation maps to a stable apply classification with documented examples and no ambiguous fallback behavior |
-| RS-04 | todo | Define the Core 0 authoritative owner for configured render state and the Core 1 authoritative owner for applied render state in code-facing docs/contracts | RS-01, RS-02 | Ownership and handoff rules are explicit in docs and in the service boundaries used by later implementation work |
+| RS-01 | done | Define configured render-state DTOs for segment enabled state, output binding, palette id, effect id, and effect parameter values | none | One transport-neutral DTO set can represent the committed render configuration without live runtime objects |
+| RS-02 | done | Define applied render-state DTOs/records for live segment bindings, effect instances, scheduling data, and applied version metadata | RS-01 | Render-owned state is represented separately from committed configuration and does not double as the control-side source of truth |
+| RS-03 | done | Define render change metadata and change-classification rules (`intrusive` vs `trivial`) | RS-01, RS-02 | Every render-relevant mutation maps to a stable apply classification with documented examples and no ambiguous fallback behavior |
+| RS-04 | done | Define the Core 0 authoritative owner for configured render state and the Core 1 authoritative owner for applied render state in code-facing docs/contracts | RS-01, RS-02 | Ownership and handoff rules are explicit in docs and in the service boundaries used by later implementation work |
+
+Phase A landed notes:
+
+- Configured render intent now has a transport-neutral DTO model in `src/render/RenderState.h`.
+- Applied render state is represented separately from configured state and is exposed as render-owned applied records rather than as the control mutation surface.
+- `RenderPipeline` now follows a pull model: it consumes configured snapshots from an `IConfiguredRenderStateSource` at `begin()` and frame boundaries instead of accepting direct per-segment mutation as its primary API.
+- Effect instance creation is routed through a render-side resolver seam so configured state can carry stable `effectId` values while applied state owns the live instances.
 
 ## Phase B - Snapshot, Diff, and Apply Pipeline
 

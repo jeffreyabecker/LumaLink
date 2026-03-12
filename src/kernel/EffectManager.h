@@ -6,11 +6,12 @@
 
 #include "kernel/ConfigurationManager.h"
 #include "render/EffectRegistration.h"
+#include "render/RenderState.h"
 
 namespace PicoLED
 {
 
-class EffectManager
+class EffectManager : public IRenderEffectResolver
 {
   public:
     explicit EffectManager(ConfigurationManager& configurationManager) : configurationManager_(configurationManager) {}
@@ -24,7 +25,7 @@ class EffectManager
     [[nodiscard]] std::span<const Render::EffectRegistration> registrations() const;
     [[nodiscard]] std::size_t registrationCount() const;
     [[nodiscard]] uint32_t catalogVersion() const;
-    [[nodiscard]] Render::BaseEffectPtr createEffect(std::string_view effectId) const;
+    [[nodiscard]] Render::BaseEffectPtr createEffect(std::string_view effectId) const override;
 
   private:
     ConfigurationManager& configurationManager_;

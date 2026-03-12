@@ -13,10 +13,14 @@
 #include "render/BaseEffect.h"
 #include "render/DefaultEffect.h"
 #include "render/RenderPipeline.h"
+#include "render/RenderState.h"
 #include "OutputManagerTestAccess.h"
 
 using PicoLED::BuiltOutput;
 using PicoLED::ConfigurationManager;
+using PicoLED::ConfiguredRenderSegmentState;
+using PicoLED::ConfiguredRenderStateStore;
+using PicoLED::IRenderEffectResolver;
 using PicoLED::OutputBuildResult;
 using PicoLED::OutputDescriptor;
 using PicoLED::OutputKind;
@@ -141,6 +145,49 @@ class SolidColorEffect : public BaseEffect
     PicoLED::Color color_{};
 };
 
+class TestEffectResolver : public IRenderEffectResolver
+{
+  public:
+    using Factory = std::function<PicoLED::Render::BaseEffectPtr()>;
+
+    void registerFactory(std::string effectId, Factory factory)
+    {
+        registrations_.push_back(Registration{.effectId = std::move(effectId), .factory = std::move(factory)});
+    }
+
+    [[nodiscard]] PicoLED::Render::BaseEffectPtr createEffect(std::string_view effectId) const override
+    {
+        for (const Registration& registration : registrations_)
+        {
+            if (registration.effectId == effectId)
+            {
+                return registration.factory();
+            }
+        }
+
+        return {};
+    }
+
+  private:
+    struct Registration
+    {
+        std::string effectId;
+        Factory factory;
+    };
+
+    std::vector<Registration> registrations_{};
+};
+
+ConfiguredRenderSegmentState makeConfiguredSegment(std::string key, std::string paletteId, std::string effectId = "")
+{
+    ConfiguredRenderSegmentState segment;
+    segment.segmentKey = std::move(key);
+    segment.outputBindingKey = segment.segmentKey;
+    segment.paletteId = std::move(paletteId);
+    segment.effectId = std::move(effectId);
+    return segment;
+}
+
 void writeFile(const std::filesystem::path& path, const char* content)
 {
     std::filesystem::create_directories(path.parent_path());
@@ -245,10 +292,19 @@ void test_render_pipeline_renders_on_fixed_frame_cadence()
     buildResult.outputs.push_back(BuiltOutput::fromBus(makeDescriptor("main", 3), std::move(bus)));
     TEST_ASSERT_TRUE(PicoLED::OutputManagerTestAccess::adoptOutputsBuildResult(outputManager, std::move(buildResult)));
 
-    RenderPipeline pipeline(outputManager, paletteManager);
-    auto countingEffect = std::make_unique<CountingEffect>(10);
-    CountingEffect* countingEffectPtr = countingEffect.get();
-    TEST_ASSERT_TRUE(pipeline.registerSegment("main", "aurora", std::move(countingEffect)));
+    ConfiguredRenderStateStore configuredState;
+    TestEffectResolver effectResolver;
+    CountingEffect* countingEffectPtr = nullptr;
+    effectResolver.registerFactory("counting",
+                                   [&countingEffectPtr]()
+                                   {
+                                       auto effect = std::make_unique<CountingEffect>(10);
+                                       countingEffectPtr = effect.get();
+                                       return effect;
+                                   });
+
+    TEST_ASSERT_TRUE(configuredState.upsertSegment(makeConfiguredSegment("main", "aurora", "counting")));
+    RenderPipeline pipeline(outputManager, paletteManager, configuredState, &effectResolver);
     TEST_ASSERT_TRUE(pipeline.begin());
 
     TEST_ASSERT_TRUE(pipeline.loop(0));
@@ -286,13 +342,18 @@ void test_render_pipeline_renders_multiple_registered_segments_in_parallel()
     buildResult.outputs.push_back(BuiltOutput::fromBus(makeDescriptor("accent", 2), std::move(accentBus)));
     TEST_ASSERT_TRUE(PicoLED::OutputManagerTestAccess::adoptOutputsBuildResult(outputManager, std::move(buildResult)));
 
-    RenderPipeline pipeline(outputManager, paletteManager);
-    auto mainEffect = std::make_unique<SolidColorEffect>(PicoLED::Color{1000, 0, 0, 0, 0}, 10);
-    auto accentEffect = std::make_unique<SolidColorEffect>(PicoLED::Color{0, 2000, 0, 0, 0}, 20);
-    TEST_ASSERT_TRUE(pipeline.registerSegment("main", "aurora", std::move(mainEffect)));
-    TEST_ASSERT_TRUE(pipeline.registerSegment("accent", "aurora", std::move(accentEffect)));
-    TEST_ASSERT_EQUAL_UINT32(2, static_cast<uint32_t>(pipeline.rendererCount()));
+    ConfiguredRenderStateStore configuredState;
+    TestEffectResolver effectResolver;
+    effectResolver.registerFactory(
+        "main-solid", []() { return std::make_unique<SolidColorEffect>(PicoLED::Color{1000, 0, 0, 0, 0}, 10); });
+    effectResolver.registerFactory(
+        "accent-solid", []() { return std::make_unique<SolidColorEffect>(PicoLED::Color{0, 2000, 0, 0, 0}, 20); });
+
+    TEST_ASSERT_TRUE(configuredState.upsertSegment(makeConfiguredSegment("main", "aurora", "main-solid")));
+    TEST_ASSERT_TRUE(configuredState.upsertSegment(makeConfiguredSegment("accent", "aurora", "accent-solid")));
+    RenderPipeline pipeline(outputManager, paletteManager, configuredState, &effectResolver);
     TEST_ASSERT_TRUE(pipeline.begin());
+    TEST_ASSERT_EQUAL_UINT32(2, static_cast<uint32_t>(pipeline.rendererCount()));
 
     TEST_ASSERT_TRUE(pipeline.loop(0));
 
@@ -329,10 +390,19 @@ void test_render_pipeline_keeps_rendering_when_output_is_busy()
     buildResult.outputs.push_back(BuiltOutput::fromBus(makeDescriptor("main", 2), std::move(bus)));
     TEST_ASSERT_TRUE(PicoLED::OutputManagerTestAccess::adoptOutputsBuildResult(outputManager, std::move(buildResult)));
 
-    RenderPipeline pipeline(outputManager, paletteManager);
-    auto countingEffect = std::make_unique<CountingEffect>(10);
-    CountingEffect* countingEffectPtr = countingEffect.get();
-    TEST_ASSERT_TRUE(pipeline.registerSegment("main", "aurora", std::move(countingEffect)));
+    ConfiguredRenderStateStore configuredState;
+    TestEffectResolver effectResolver;
+    CountingEffect* countingEffectPtr = nullptr;
+    effectResolver.registerFactory("counting",
+                                   [&countingEffectPtr]()
+                                   {
+                                       auto effect = std::make_unique<CountingEffect>(10);
+                                       countingEffectPtr = effect.get();
+                                       return effect;
+                                   });
+
+    TEST_ASSERT_TRUE(configuredState.upsertSegment(makeConfiguredSegment("main", "aurora", "counting")));
+    RenderPipeline pipeline(outputManager, paletteManager, configuredState, &effectResolver);
     TEST_ASSERT_TRUE(pipeline.begin());
 
     TEST_ASSERT_TRUE(pipeline.loop(0));
@@ -362,8 +432,9 @@ void test_render_pipeline_samples_selected_static_palette_through_default_effect
     buildResult.outputs.push_back(BuiltOutput::fromBus(makeDescriptor("main", 3), std::move(bus)));
     TEST_ASSERT_TRUE(PicoLED::OutputManagerTestAccess::adoptOutputsBuildResult(outputManager, std::move(buildResult)));
 
-    RenderPipeline pipeline(outputManager, paletteManager);
-    TEST_ASSERT_TRUE(pipeline.registerSegment("main", "aurora"));
+    ConfiguredRenderStateStore configuredState;
+    TEST_ASSERT_TRUE(configuredState.upsertSegment(makeConfiguredSegment("main", "aurora")));
+    RenderPipeline pipeline(outputManager, paletteManager, configuredState);
     TEST_ASSERT_TRUE(pipeline.begin());
 
     TEST_ASSERT_TRUE(pipeline.loop(0));
@@ -375,8 +446,7 @@ void test_render_pipeline_samples_selected_static_palette_through_default_effect
     TEST_ASSERT_TRUE(busPtr->pixels()[0] == expected[0]);
     TEST_ASSERT_TRUE(busPtr->pixels()[1] == expected[1]);
     TEST_ASSERT_TRUE(busPtr->pixels()[2] == expected[2]);
-    TEST_ASSERT_EQUAL_UINT32(static_cast<uint32_t>(paletteManager.resolvedPaletteVersion()),
-                             pipeline.telemetry().renderAppliedStateVersion);
+    TEST_ASSERT_EQUAL_UINT32(1, pipeline.telemetry().renderAppliedStateVersion);
 }
 
 void test_render_pipeline_refreshes_generator_backed_palette_between_frames()
@@ -397,8 +467,11 @@ void test_render_pipeline_refreshes_generator_backed_palette_between_frames()
     buildResult.outputs.push_back(BuiltOutput::fromBus(makeDescriptor("main", 4), std::move(bus)));
     TEST_ASSERT_TRUE(PicoLED::OutputManagerTestAccess::adoptOutputsBuildResult(outputManager, std::move(buildResult)));
 
-    RenderPipeline pipeline(outputManager, paletteManager);
-    TEST_ASSERT_TRUE(pipeline.registerSegment("main", "rainbow", std::make_unique<DefaultEffect>(10)));
+    ConfiguredRenderStateStore configuredState;
+    TestEffectResolver effectResolver;
+    effectResolver.registerFactory("default-10", []() { return std::make_unique<DefaultEffect>(10); });
+    TEST_ASSERT_TRUE(configuredState.upsertSegment(makeConfiguredSegment("main", "rainbow", "default-10")));
+    RenderPipeline pipeline(outputManager, paletteManager, configuredState, &effectResolver);
     TEST_ASSERT_TRUE(pipeline.begin());
 
     TEST_ASSERT_TRUE(pipeline.loop(0));
@@ -432,9 +505,13 @@ void test_render_pipeline_recreates_default_effect_when_segment_effect_is_reset(
     buildResult.outputs.push_back(BuiltOutput::fromBus(makeDescriptor("main", 3), std::move(bus)));
     TEST_ASSERT_TRUE(PicoLED::OutputManagerTestAccess::adoptOutputsBuildResult(outputManager, std::move(buildResult)));
 
-    RenderPipeline pipeline(outputManager, paletteManager);
-    TEST_ASSERT_TRUE(pipeline.registerSegment(
-        "main", "aurora", std::make_unique<SolidColorEffect>(PicoLED::Color{65535, 0, 0, 0, 0}, 10)));
+    ConfiguredRenderStateStore configuredState;
+    TestEffectResolver effectResolver;
+    effectResolver.registerFactory(
+        "solid-red", []() { return std::make_unique<SolidColorEffect>(PicoLED::Color{65535, 0, 0, 0, 0}, 10); });
+
+    TEST_ASSERT_TRUE(configuredState.upsertSegment(makeConfiguredSegment("main", "aurora", "solid-red")));
+    RenderPipeline pipeline(outputManager, paletteManager, configuredState, &effectResolver);
     TEST_ASSERT_TRUE(pipeline.begin());
     TEST_ASSERT_TRUE(pipeline.loop(0));
 
@@ -443,7 +520,7 @@ void test_render_pipeline_recreates_default_effect_when_segment_effect_is_reset(
     TEST_ASSERT_TRUE(busPtr->pixels()[1] == red);
     TEST_ASSERT_TRUE(busPtr->pixels()[2] == red);
 
-    TEST_ASSERT_TRUE(pipeline.setSegmentEffect("main", {}));
+    TEST_ASSERT_TRUE(configuredState.setSegmentEffect("main", ""));
     TEST_ASSERT_TRUE(pipeline.loop(10));
 
     std::vector<PicoLED::Color> expected(3);

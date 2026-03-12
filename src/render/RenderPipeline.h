@@ -1,14 +1,10 @@
 #pragma once
 
 #include <cstdint>
-#include <memory>
-#include <string>
-#include <string_view>
-#include <vector>
 
-#include "render/BaseEffect.h"
 #include "kernel/PaletteManager.h"
 #include "output/OutputManager.h"
+#include "render/RenderState.h"
 
 namespace PicoLED
 {
@@ -19,46 +15,42 @@ struct RenderPipelineTelemetry
     uint32_t lastFrameStartedAtMs = 0;
     uint32_t nextFrameDueAtMs = 0;
     uint32_t renderAppliedStateVersion = 0;
+    RenderStateChange lastAppliedChangeMask = RenderStateChange::None;
+    RenderChangeClass lastAppliedChangeClass = RenderChangeClass::None;
 };
 
 class RenderPipeline
 {
   public:
-    RenderPipeline(OutputManager& outputManager, PaletteManager& paletteManager);
+    RenderPipeline(OutputManager& outputManager, PaletteManager& paletteManager,
+                   const IConfiguredRenderStateSource& configuredStateSource,
+                   const IRenderEffectResolver* effectResolver = nullptr);
 
     bool begin();
     [[nodiscard]] bool ready() const;
-    bool registerSegment(std::string_view segmentKey, std::string_view paletteId, Render::BaseEffectPtr effect = {});
-    bool unregisterSegment(std::string_view segmentKey);
-    void clearSegments();
-    bool setSegmentPalette(std::string_view segmentKey, std::string_view paletteId);
-    bool setSegmentEffect(std::string_view segmentKey, Render::BaseEffectPtr effect);
     [[nodiscard]] std::size_t rendererCount() const;
     [[nodiscard]] bool loop(uint32_t nowMs);
     [[nodiscard]] RenderPipelineTelemetry telemetry() const;
+    [[nodiscard]] const AppliedRenderStateSnapshot& appliedState() const;
 
   private:
-    struct ManagedSegmentRenderer
-    {
-        std::string segmentKey{};
-        std::string paletteId{};
-        RuntimePaletteHandle palette{};
-        Render::BaseEffectPtr effect{};
-        uint64_t paletteVersion = 0;
-        uint32_t renderedFrames = 0;
-        uint32_t nextFrameDueAtMs = 0;
-    };
-
-    [[nodiscard]] ManagedSegmentRenderer* findRenderer(std::string_view segmentKey);
-    [[nodiscard]] const ManagedSegmentRenderer* findRenderer(std::string_view segmentKey) const;
-    void ensureEffect(ManagedSegmentRenderer& renderer);
-    void refreshPalette(ManagedSegmentRenderer& renderer);
-    void scheduleNextFrame(ManagedSegmentRenderer& renderer, uint32_t nowMs, uint32_t nextFrameDueInMs);
+    [[nodiscard]] RenderStateChange determineAppliedChangeMask(const ConfiguredRenderSegmentState& configuredSegment,
+                                                               const AppliedRenderSegmentState& appliedSegment) const;
+    [[nodiscard]] Render::BaseEffectPtr createEffect(std::string_view effectId) const;
+    void ensureEffect(AppliedRenderSegmentState& renderer, std::string_view effectId);
+    void refreshPalette(AppliedRenderSegmentState& renderer);
+    void applyEffectParameters(AppliedRenderSegmentState& renderer);
+    void populateConfiguredFields(AppliedRenderSegmentState& renderer,
+                                  const ConfiguredRenderSegmentState& configuredSegment) const;
+    [[nodiscard]] bool reconcileConfiguredState();
+    void scheduleNextFrame(AppliedRenderSegmentState& renderer, uint32_t nowMs, uint32_t nextFrameDueInMs);
     [[nodiscard]] bool renderDueFrame(uint32_t nowMs);
 
     OutputManager& outputManager_;
     PaletteManager& paletteManager_;
-    std::vector<ManagedSegmentRenderer> renderers_{};
+    const IConfiguredRenderStateSource& configuredStateSource_;
+    const IRenderEffectResolver* effectResolver_ = nullptr;
+    AppliedRenderStateSnapshot appliedState_{};
     RenderPipelineTelemetry telemetry_{};
     bool initialized_ = false;
 };

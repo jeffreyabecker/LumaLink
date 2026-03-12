@@ -1,20 +1,31 @@
 #include "render/RenderPipeline.h"
 
 #include <algorithm>
+#include <utility>
+#include <vector>
 
 #include "render/DefaultEffect.h"
 
 namespace PicoLED
 {
 
-RenderPipeline::RenderPipeline(OutputManager& outputManager, PaletteManager& paletteManager)
-    : outputManager_(outputManager), paletteManager_(paletteManager)
+RenderPipeline::RenderPipeline(OutputManager& outputManager, PaletteManager& paletteManager,
+                               const IConfiguredRenderStateSource& configuredStateSource,
+                               const IRenderEffectResolver* effectResolver)
+    : outputManager_(outputManager), paletteManager_(paletteManager), configuredStateSource_(configuredStateSource),
+      effectResolver_(effectResolver)
 {
 }
 
 bool RenderPipeline::begin()
 {
     initialized_ = outputManager_.ready() && paletteManager_.ready();
+
+    if (initialized_)
+    {
+        (void)reconcileConfiguredState();
+    }
+
     return initialized_;
 }
 
@@ -23,118 +34,77 @@ bool RenderPipeline::ready() const
     return initialized_;
 }
 
-bool RenderPipeline::registerSegment(std::string_view segmentKey, std::string_view paletteId,
-                                     Render::BaseEffectPtr effect)
-{
-    ManagedSegmentRenderer* renderer = findRenderer(segmentKey);
-    if (renderer == nullptr)
-    {
-        renderers_.push_back(ManagedSegmentRenderer{
-            .segmentKey = std::string(segmentKey),
-        });
-        renderer = &renderers_.back();
-    }
-
-    renderer->segmentKey = std::string(segmentKey);
-    renderer->paletteId = std::string(paletteId);
-    renderer->palette.reset();
-    renderer->paletteVersion = 0;
-    renderer->renderedFrames = 0;
-    renderer->nextFrameDueAtMs = 0;
-    renderer->effect = std::move(effect);
-    ensureEffect(*renderer);
-    renderer->effect->resetRuntimeState();
-    refreshPalette(*renderer);
-    return true;
-}
-
-bool RenderPipeline::unregisterSegment(std::string_view segmentKey)
-{
-    const auto originalSize = renderers_.size();
-    renderers_.erase(std::remove_if(renderers_.begin(), renderers_.end(),
-                                    [segmentKey](const ManagedSegmentRenderer& renderer)
-                                    { return renderer.segmentKey == segmentKey; }),
-                     renderers_.end());
-    return renderers_.size() != originalSize;
-}
-
-void RenderPipeline::clearSegments()
-{
-    renderers_.clear();
-    telemetry_.nextFrameDueAtMs = 0;
-}
-
-bool RenderPipeline::setSegmentPalette(std::string_view segmentKey, std::string_view paletteId)
-{
-    ManagedSegmentRenderer* renderer = findRenderer(segmentKey);
-    if (renderer == nullptr)
-    {
-        return false;
-    }
-
-    renderer->paletteId = std::string(paletteId);
-    renderer->palette.reset();
-    renderer->paletteVersion = 0;
-    refreshPalette(*renderer);
-    return true;
-}
-
-bool RenderPipeline::setSegmentEffect(std::string_view segmentKey, Render::BaseEffectPtr effect)
-{
-    ManagedSegmentRenderer* renderer = findRenderer(segmentKey);
-    if (renderer == nullptr)
-    {
-        return false;
-    }
-
-    renderer->effect = std::move(effect);
-    ensureEffect(*renderer);
-    renderer->effect->resetRuntimeState();
-    renderer->renderedFrames = 0;
-    renderer->nextFrameDueAtMs = 0;
-    return true;
-}
-
 std::size_t RenderPipeline::rendererCount() const
 {
-    return renderers_.size();
+    return appliedState_.segments.size();
 }
 
-RenderPipeline::ManagedSegmentRenderer* RenderPipeline::findRenderer(std::string_view segmentKey)
+RenderPipelineTelemetry RenderPipeline::telemetry() const
 {
-    for (ManagedSegmentRenderer& renderer : renderers_)
+    return telemetry_;
+}
+
+const AppliedRenderStateSnapshot& RenderPipeline::appliedState() const
+{
+    return appliedState_;
+}
+
+RenderStateChange RenderPipeline::determineAppliedChangeMask(const ConfiguredRenderSegmentState& configuredSegment,
+                                                             const AppliedRenderSegmentState& appliedSegment) const
+{
+    RenderStateChange changeMask = RenderStateChange::None;
+
+    if (configuredSegment.enabled != appliedSegment.enabled)
     {
-        if (renderer.segmentKey == segmentKey)
+        changeMask |= RenderStateChange::Enabled;
+    }
+
+    if (configuredSegment.outputBindingKey != appliedSegment.outputBindingKey)
+    {
+        changeMask |= RenderStateChange::OutputBinding;
+    }
+
+    if (configuredSegment.paletteId != appliedSegment.paletteId)
+    {
+        changeMask |= RenderStateChange::PaletteSelection;
+    }
+
+    if (configuredSegment.effectId != appliedSegment.effectId)
+    {
+        changeMask |= RenderStateChange::EffectSelection;
+    }
+
+    if (configuredSegment.effectParameters != appliedSegment.effectParameters)
+    {
+        changeMask |= RenderStateChange::EffectParameters;
+    }
+
+    return changeMask;
+}
+
+Render::BaseEffectPtr RenderPipeline::createEffect(std::string_view effectId) const
+{
+    if (effectResolver_ != nullptr && !effectId.empty())
+    {
+        Render::BaseEffectPtr effect = effectResolver_->createEffect(effectId);
+        if (effect != nullptr)
         {
-            return &renderer;
+            return effect;
         }
     }
 
-    return nullptr;
+    return std::make_unique<Render::DefaultEffect>();
 }
 
-const RenderPipeline::ManagedSegmentRenderer* RenderPipeline::findRenderer(std::string_view segmentKey) const
-{
-    for (const ManagedSegmentRenderer& renderer : renderers_)
-    {
-        if (renderer.segmentKey == segmentKey)
-        {
-            return &renderer;
-        }
-    }
-
-    return nullptr;
-}
-
-void RenderPipeline::ensureEffect(ManagedSegmentRenderer& renderer)
+void RenderPipeline::ensureEffect(AppliedRenderSegmentState& renderer, std::string_view effectId)
 {
     if (renderer.effect == nullptr)
     {
-        renderer.effect = std::make_unique<Render::DefaultEffect>();
+        renderer.effect = createEffect(effectId);
     }
 }
 
-void RenderPipeline::refreshPalette(ManagedSegmentRenderer& renderer)
+void RenderPipeline::refreshPalette(AppliedRenderSegmentState& renderer)
 {
     if (!renderer.palette)
     {
@@ -143,7 +113,137 @@ void RenderPipeline::refreshPalette(ManagedSegmentRenderer& renderer)
     }
 }
 
-void RenderPipeline::scheduleNextFrame(ManagedSegmentRenderer& renderer, const uint32_t nowMs,
+void RenderPipeline::applyEffectParameters(AppliedRenderSegmentState& renderer)
+{
+    if (renderer.effect == nullptr)
+    {
+        return;
+    }
+
+    std::vector<std::pair<std::string_view, Render::EffectParameterValue>> parameters;
+    parameters.reserve(renderer.effectParameters.size());
+    for (const RenderEffectParameterDto& parameter : renderer.effectParameters)
+    {
+        parameters.emplace_back(parameter.id, parameter.value);
+    }
+
+    renderer.effect->setParameters(parameters);
+}
+
+void RenderPipeline::populateConfiguredFields(AppliedRenderSegmentState& renderer,
+                                              const ConfiguredRenderSegmentState& configuredSegment) const
+{
+    renderer.segmentKey = configuredSegment.segmentKey;
+    renderer.enabled = configuredSegment.enabled;
+    renderer.outputBindingKey = configuredSegment.outputBindingKey;
+    renderer.paletteId = configuredSegment.paletteId;
+    renderer.effectId = configuredSegment.effectId;
+    renderer.effectParameters = configuredSegment.effectParameters;
+}
+
+bool RenderPipeline::reconcileConfiguredState()
+{
+    const ConfiguredRenderStateSnapshot configuredSnapshot = configuredStateSource_.snapshot();
+    if (configuredSnapshot.stateVersion == appliedState_.configuredStateVersion)
+    {
+        return false;
+    }
+
+    std::vector<AppliedRenderSegmentState> previousSegments = std::move(appliedState_.segments);
+    std::vector<AppliedRenderSegmentState> nextSegments;
+    nextSegments.reserve(configuredSnapshot.segments.size());
+
+    RenderStateChange aggregateChangeMask = RenderStateChange::None;
+
+    for (const ConfiguredRenderSegmentState& configuredSegment : configuredSnapshot.segments)
+    {
+        AppliedRenderSegmentState nextSegment{};
+        RenderStateChange changeMask = RenderStateChange::SegmentAdded;
+
+        const auto existingIterator =
+            std::find_if(previousSegments.begin(), previousSegments.end(),
+                         [&configuredSegment](const AppliedRenderSegmentState& appliedSegment)
+                         { return appliedSegment.segmentKey == configuredSegment.segmentKey; });
+
+        if (existingIterator != previousSegments.end())
+        {
+            nextSegment = std::move(*existingIterator);
+            previousSegments.erase(existingIterator);
+            changeMask = determineAppliedChangeMask(configuredSegment, nextSegment);
+        }
+
+        populateConfiguredFields(nextSegment, configuredSegment);
+
+        if (changeMask == RenderStateChange::SegmentAdded ||
+            hasAnyRenderStateChange(changeMask, RenderStateChange::EffectSelection))
+        {
+            nextSegment.effect = createEffect(nextSegment.effectId);
+            ensureEffect(nextSegment, nextSegment.effectId);
+            applyEffectParameters(nextSegment);
+            nextSegment.effect->resetRuntimeState();
+            nextSegment.renderedFrames = 0;
+            nextSegment.nextFrameDueAtMs = 0;
+        }
+        else if (hasAnyRenderStateChange(changeMask, RenderStateChange::EffectParameters))
+        {
+            applyEffectParameters(nextSegment);
+        }
+
+        if (changeMask == RenderStateChange::SegmentAdded ||
+            hasAnyRenderStateChange(changeMask, RenderStateChange::PaletteSelection))
+        {
+            nextSegment.palette.reset();
+            nextSegment.paletteVersion = 0;
+        }
+
+        if (changeMask == RenderStateChange::SegmentAdded ||
+            hasAnyRenderStateChange(changeMask, RenderStateChange::OutputBinding | RenderStateChange::OutputTopology |
+                                                    RenderStateChange::SegmentTopology))
+        {
+            nextSegment.renderedFrames = 0;
+            nextSegment.nextFrameDueAtMs = 0;
+
+            if (nextSegment.effect != nullptr)
+            {
+                nextSegment.effect->resetRuntimeState();
+            }
+        }
+
+        ensureEffect(nextSegment, nextSegment.effectId);
+        refreshPalette(nextSegment);
+
+        nextSegment.lastAppliedChangeMask = changeMask;
+        nextSegment.lastAppliedChangeClass = classifyRenderStateChange(changeMask);
+        nextSegment.appliedStateVersion = configuredSnapshot.stateVersion;
+        aggregateChangeMask |= changeMask;
+        nextSegments.push_back(std::move(nextSegment));
+    }
+
+    if (!previousSegments.empty())
+    {
+        aggregateChangeMask |= RenderStateChange::SegmentRemoved;
+    }
+
+    if (aggregateChangeMask == RenderStateChange::None)
+    {
+        aggregateChangeMask = configuredSnapshot.lastCommittedChangeMask;
+    }
+
+    appliedState_.segments = std::move(nextSegments);
+    appliedState_.configuredStateVersion = configuredSnapshot.stateVersion;
+    appliedState_.appliedStateVersion = configuredSnapshot.stateVersion;
+    appliedState_.outputGeneration = configuredSnapshot.outputGeneration;
+    appliedState_.mappingGeneration = configuredSnapshot.mappingGeneration;
+    appliedState_.lastAppliedChangeMask = aggregateChangeMask;
+    appliedState_.lastAppliedChangeClass = classifyRenderStateChange(aggregateChangeMask);
+
+    telemetry_.renderAppliedStateVersion = appliedState_.appliedStateVersion;
+    telemetry_.lastAppliedChangeMask = appliedState_.lastAppliedChangeMask;
+    telemetry_.lastAppliedChangeClass = appliedState_.lastAppliedChangeClass;
+    return true;
+}
+
+void RenderPipeline::scheduleNextFrame(AppliedRenderSegmentState& renderer, const uint32_t nowMs,
                                        const uint32_t nextFrameDueInMs)
 {
     if (renderer.nextFrameDueAtMs == 0)
@@ -158,17 +258,20 @@ void RenderPipeline::scheduleNextFrame(ManagedSegmentRenderer& renderer, const u
 
 bool RenderPipeline::loop(uint32_t nowMs)
 {
-    if (!initialized_ || renderers_.empty())
+    if (!initialized_)
     {
         return false;
     }
 
-    return renderDueFrame(nowMs);
-}
+    (void)reconcileConfiguredState();
 
-RenderPipelineTelemetry RenderPipeline::telemetry() const
-{
-    return telemetry_;
+    if (appliedState_.segments.empty())
+    {
+        telemetry_.nextFrameDueAtMs = 0;
+        return false;
+    }
+
+    return renderDueFrame(nowMs);
 }
 
 bool RenderPipeline::renderDueFrame(uint32_t nowMs)
@@ -177,10 +280,15 @@ bool RenderPipeline::renderDueFrame(uint32_t nowMs)
 
     bool renderedAny = false;
     uint32_t nextFrameDueAtMs = 0;
-    const uint64_t paletteVersion = paletteManager_.resolvedPaletteVersion();
 
-    for (ManagedSegmentRenderer& renderer : renderers_)
+    for (AppliedRenderSegmentState& renderer : appliedState_.segments)
     {
+        if (!renderer.enabled)
+        {
+            renderer.nextFrameDueAtMs = 0;
+            continue;
+        }
+
         if (renderer.nextFrameDueAtMs != 0 && nowMs < renderer.nextFrameDueAtMs)
         {
             nextFrameDueAtMs = nextFrameDueAtMs == 0 ? renderer.nextFrameDueAtMs
@@ -193,7 +301,7 @@ bool RenderPipeline::renderDueFrame(uint32_t nowMs)
             refreshPalette(renderer);
         }
 
-        auto pixels = outputManager_.pixelsForSegment(renderer.segmentKey);
+        auto pixels = outputManager_.pixelsForSegment(renderer.outputBindingKey);
         if (!pixels.has_value() || !renderer.palette)
         {
             scheduleNextFrame(renderer, nowMs, ResourceRetryDelayMs);
@@ -220,7 +328,6 @@ bool RenderPipeline::renderDueFrame(uint32_t nowMs)
     outputManager_.show();
 
     telemetry_.lastFrameStartedAtMs = nowMs;
-    telemetry_.renderAppliedStateVersion = static_cast<uint32_t>(paletteVersion);
     ++telemetry_.renderedFramesTotal;
 
     return true;

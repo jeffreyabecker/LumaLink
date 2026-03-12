@@ -125,7 +125,8 @@ Notes:
 
 - `OutputManager` exists and has a clear ownership model, but it is not yet part of the top-level `App` object graph in the current implementation.
 - This document treats `OutputManager` as the intended owner for output runtime state once the render pipeline is fully wired.
-- The current codebase still mixes some configured render intent and applied render state inside `RenderPipeline::ManagedSegmentRenderer`; the target model is a versioned configured snapshot owned on Core 0 plus an applied render projection owned on Core 1.
+- The current codebase now separates configured render intent from applied render state through `ConfiguredRenderStateSnapshot` and `AppliedRenderStateSnapshot`; the render pipeline consumes configured snapshots rather than acting as the control-side mutation surface.
+- `RenderPipeline` should be treated as a pull-side consumer: it pulls immutable configured render snapshots at frame boundaries and never acts as the control-side mutation surface.
 - Render apply work should classify changes explicitly: intrusive changes such as output configuration or segment-to-output mapping rebuilds versus trivial changes such as segment on/off, palette selection, effect selection, and effect parameter updates.
 
 ### Module-local adapter state
@@ -188,7 +189,7 @@ The key boundary is this:
 For render state specifically:
 
 - Core 0 commits configured segment render state and publishes monotonic state/change metadata.
-- Core 1 compares configured metadata against applied metadata at safe frame boundaries and performs the necessary reconcile/apply work before rendering.
+- Core 1 pulls configured snapshots, compares configured metadata against applied metadata at safe frame boundaries, and performs the necessary reconcile/apply work before rendering.
 
 That implies a command from HTTP, serial, or DDP should not directly rewrite render-owned structures. It should be translated into a handoff that the render owner applies.
 
