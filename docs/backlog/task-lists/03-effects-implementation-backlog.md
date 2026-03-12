@@ -188,8 +188,8 @@ Target clone set:
 | FX-32 | todo | Define CQRS read models for effect catalog listing, effect detail, active segment effect state, and source module metadata | FX-04, FX-12 | Runtime can project effect metadata, active assignment state, and owning module identity without exposing internal class details |
 | FX-33 | todo | Implement metadata serialization contract for `/api/effects` parity | FX-02, FX-32 | Effect ids, display names, parameter descriptors, palette interaction metadata, owning module, and versioned schema fields serialize consistently |
 | FX-34 | todo | Add serial-first control commands/queries for effect assignment and parameter updates | FX-14, FX-32 | Serial adapter can list effects, assign one by id, and update params using the shared CQRS contracts |
-| FX-35 | blocked | Add REST/web effect catalog and effect assignment endpoints | FX-33, FX-34 | HTTP adapter exposes the same effect catalog and assignment flows once the deferred web/network track is unblocked |
-| FX-36 | blocked | Build metadata-driven web controls for effect parameters and module-provided effect grouping | FX-35 | UI renders typed controls from effect metadata rather than hard-coded per-effect widgets |
+
+REST/web effect follow-on items `FX-35` and `FX-36` now live in [01-network-http-web-backlog.md](01-network-http-web-backlog.md).
 
 ## Phase H - Module Lifecycle, Revocation, and Completion Gates
 
@@ -208,7 +208,7 @@ Target clone set:
 2. Scaffold default-built `effects.*` modules early so first-party effect packs use the same lifecycle as future extension modules.
 3. Use `effects.core` to prove the catalog and parameter model with simple effects first.
 4. Add shared motion and simulation helpers before cloning the larger WLED families.
-5. Do not start effect API/UI work until runtime registration ids, source-module metadata, and parameter schemas are stable.
+5. Do not start the extracted HTTP/web effect work until runtime registration ids, source-module metadata, and parameter schemas are stable.
 6. Keep audio-reactive, 2D, image, and particle-heavy effects deferred until the 1D default-built module wave is complete and well-tested.
 
 ## Deferred Scope
@@ -229,6 +229,7 @@ These can become follow-on backlogs once the 1D non-audio effect catalog and met
 - `P2-09` depends on `FX-37` because effect removal/rebind behavior must use the same fallback rules as palette fallback.
 - `P5-03` should consume the results of `FX-22`, `FX-24`, `FX-28`, and `FX-42` for the `effects.*` module wave rather than introducing a second registration model.
 - `PAL-20` and `PAL-21` are already the palette-side prerequisites for palette-aware effects and should be reused rather than bypassed.
+- Effect web/UI follow-on items now live in [01-network-http-web-backlog.md](01-network-http-web-backlog.md).
 
 ## Exit Criteria
 

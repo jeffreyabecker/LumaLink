@@ -121,21 +121,13 @@ Checklist for `serial.control` to fully work:
 
 ## Deferred Track - Web + Network Control Adapters and UI Runtime (A5 + A6)
 
-Deferred policy:
+This track has been extracted to [01-network-http-web-backlog.md](01-network-http-web-backlog.md).
 
-- This entire track is deferred until module system bootstrap is complete.
-- Unblock gate: `P5-03` done (baseline module wave established).
+Moved items:
 
-| ID | Status | Task | Source | Depends On | Definition of Done |
-|---|---|---|---|---|---|
-| P4-01 | blocked | Implement `http` module REST control dispatch via shared dispatcher | A5, A7 | P5-03, P3-03, P3-01 | REST commands/queries map to CQRS services only through the `http` module and shared control dispatcher |
-| P4-02 | blocked | Implement `ddp.control` module dispatch via shared dispatcher | A5, A7 | P5-03, P3-03, P3-01 | DDP control operations map to CQRS services only through the module-hosted adapter and shared control dispatcher |
-| P4-03 | blocked | Extend adapter discovery/catalog projection for `http` and `ddp.control` | A5, A7 | P5-03, P4-01, P4-02 | Discovery includes `serial.control`, `http`, and `ddp.control` capabilities consistently |
-| P4-04 | blocked | Implement web runtime bootstrap contract for metadata-driven startup through the `http` module | A6, A7 | P5-03, P4-01, P1-07 | Web app can bootstrap from runtime metadata served by the module-hosted HTTP surface |
-| P4-05 | blocked | Implement `ui.extensions.*` descriptor endpoint and mount rules | A6, A7 | P5-03, P4-04 | Module-provided settings/effect/editor extensions render correctly |
-| P4-06 | blocked | Implement conflict/override UX diagnostics projection | A6, A8 | P5-03, P4-04 | UI can display active overrides and reasons |
-| P4-07 | blocked | Add adapter parity tests across REST/Serial/DDP | A5, A9 | P5-03, P0-09, P3-09, P4-01, P4-02 | Shared operations produce equivalent status/state outcomes |
-| P4-08 | blocked | Add web runtime contract tests for bootstrap payloads | A6, A9 | P5-03, P4-04 | Payload schema changes fail contract tests |
+- `P0-05`
+- `P4-01` through `P4-08`
+- `P5-06`, `P5-15` through `P5-20`, `P5-22`, and `P5-23`
 
 ## Phase 5 - Module Ecosystem + Observability + Delivery Hardening (A7 + A8 + A9)
 
@@ -146,27 +138,25 @@ Deferred policy:
 | P5-03 | done | Bootstrap `serial.control` module registration and health reporting | A7, A5 | P5-02, P3-03 | `serial.control` is registered as a rank-0 module and reports healthy status through the module catalog |
 | P5-04 | todo | Bootstrap `effects.*` module family registration and health reporting | A7, A4 | P5-03 | First-party `effects.*` modules register through the module system and report healthy status |
 | P5-05 | todo | Bootstrap `ota` module registration and health reporting | A7 | P5-04 | `ota` registers in the expected rank slot and exposes healthy/status metadata even before transport-specific flows are complete |
-| P5-06 | todo | Bootstrap `wifi` module registration and health reporting | A7 | P5-05 | `wifi` registers in the expected rank slot and exposes healthy/status metadata and planned config/status routes |
 | P5-07 | todo | Implement diagnostics service ring buffer + drop accounting | A8 | P1-09 | Diagnostics snapshot includes dropped event counters |
 | P5-08 | todo | Implement logger core + redaction + rate limiting | A8 | P5-07 | Logs obey schema, redaction rules, and suppression metrics |
 | P5-09 | todo | Implement observability config model + CQRS update commands | A8, A2 | P5-07 | Runtime config updates validate and apply safely |
 | P5-10 | todo | Implement cross-core event handoff telemetry (`stateVersionLag`) | A8, A2, A3 | P5-07 | Snapshot reports commit/apply lag and queue pressure |
+| PAL-33 | todo | Add diagnostics/log events for palette load, migration, validation, and persistence failures | A8, A4 | P5-07, P2-07 | Palette failures are observable with stable event shapes and actionable reasons |
 | P5-11 | todo | Add CI schema golden checks for A8 logs/diagnostics | A8, A9 | P5-08 | Schema drift fails CI with actionable diff |
 | P5-12 | todo | Add hardware smoke flow (`boot -> render -> show -> diagnostics`) | A9 | P5-18, P5-07 | Release candidate requires green smoke result |
+| PAL-34 | blocked | Add a smoke flow covering boot, palette load, palette selection, render, and show | A9, A4 | PAL-29, PAL-33, P5-12 | Device/native smoke tests prove palette management is integrated into the display path |
 | P5-13 | todo | Enforce PlatformIO-only CI command policy | A9 | P0-17, P0-18 | CI templates contain only PlatformIO build/test entrypoints |
 | P5-14 | todo | Bootstrap `preset` module registration and health reporting | A7, A2 | P5-06 | `preset` registers in the expected rank slot and exposes healthy/status metadata and planned preset contracts |
-| P5-15 | todo | Bootstrap `mqtt` module registration and health reporting | A7, A5 | P5-14 | `mqtt` registers in the expected rank slot and exposes healthy/status metadata and planned MQTT contract surfaces |
-| P5-16 | todo | Bootstrap `mdns` module registration and health reporting | A7 | P5-15 | `mdns` registers in the expected rank slot and exposes healthy/status metadata and planned route surface |
-| P5-17 | todo | Bootstrap `ntp` module registration and health reporting | A7 | P5-16 | `ntp` registers in the expected rank slot and exposes healthy/status metadata and planned route surface |
-| P5-18 | todo | Bootstrap `http` module registration, route host shell, and health reporting | A7, A5, A6 | P5-17 | `http` registers as the HTTP route host module, exposes healthy/status metadata, and can consume the baseline module catalog query without owning it |
-| P5-19 | todo | Bootstrap `ui.extensions.*` module family registration and health reporting | A7, A6 | P5-18 | `ui.extensions.*` family modules register through the module system and expose planned extension descriptors in module metadata |
-| P5-20 | todo | Bootstrap `ddp.control` module registration and health reporting | A7, A5 | P5-19 | `ddp.control` registers in the expected rank slot and exposes healthy/status metadata and planned DDP adapter contracts |
 | P5-21 | todo | Bootstrap `dmx` module registration and health reporting | A7 | P5-20 | `dmx` registers independently and exposes healthy/status metadata and planned config/status routes |
-| P5-22 | todo | Bootstrap `e131` module registration and health reporting | A7, A5 | P5-21 | `e131` registers independently and exposes healthy/status metadata and planned ingress/config surfaces |
-| P5-23 | todo | Bootstrap `artnet` module registration and health reporting | A7, A5 | P5-22 | `artnet` registers independently and exposes healthy/status metadata and planned ingress/config surfaces |
 | P5-24 | todo | Bootstrap `sensors.*` module family registration and health reporting | A7 | P5-19 | `sensors.*` family modules register through the module system and expose healthy/status metadata for sensor-owned state routes |
 | P5-25 | todo | Bootstrap `ir` module registration and health reporting | A7, A5 | P5-19 | `ir` registers independently and exposes healthy/status metadata and planned IR control contracts |
 | P5-26 | blocked | Bootstrap `output.builder.*` module family registration and health reporting | A7, A3 | P2-03 | Deferred until module-provided output builders are unblocked by the provider-registry work |
+| PAL-35 | blocked | Define display completion gate for palettes and close the palette runtime work only when met | A4, A9 | PAL-34 | Palette runtime is not considered fully closed until diagnostics, smoke coverage, and web-driven assignment flows are all proven end to end |
+
+Network, HTTP, and web-facing Phase 5 items now live in [01-network-http-web-backlog.md](01-network-http-web-backlog.md). Cross-backlog dependencies such as `P5-12 -> P5-18`, `P5-14 -> P5-06`, `P5-24 -> P5-19`, and `P5-25 -> P5-19` remain intentional.
+
+Remaining runtime palette follow-on items `PAL-33` through `PAL-35` were rolled into this execution backlog so it owns the final observability, smoke, and completion-gate work.
 
 ## Sequencing Notes
 
@@ -174,5 +164,5 @@ Deferred policy:
 - Native test coverage should be expanded in every phase; avoid deferring tests to end of project.
 - Keep module and adapter features behind documented capability contracts to preserve parity testing.
 - Command transport execution-path parity assertions are intentionally deferred until control adapters/modules are implemented (Phase 3).
-- Adapter rollout policy: bootstrap `serial.control` first; keep `http`, `ddp.control`, and `ui.extensions.*` focused on registration/health shells here and defer their transport-complete behavior to the later adapter/UI tracks.
-- Deferred track policy: keep all `P4-*` items `blocked` until the `http` bootstrap task `P5-18` is complete.
+- Adapter rollout policy for `http`, `ddp.control`, and `ui.extensions.*` now lives in [01-network-http-web-backlog.md](01-network-http-web-backlog.md).
+- Palette runtime completion now closes through `PAL-33` to `PAL-35` here, while palette REST/web follow-on work remains in [01-network-http-web-backlog.md](01-network-http-web-backlog.md).
