@@ -237,5 +237,13 @@ fillSettingsFromParameters(const std::span<std::pair<std::string_view, EffectPar
 
     return settings;
 }
-
+template <typename TSampler, typename TSettings>
+void writeEffectSamples(PixelView& pixels, RuntimePaletteInterface& palette, uint32_t frameNumber, TSettings& settings,
+                        lw::colors::palettes::PaletteSampleOptions<Color> options)
+{
+    auto sampler = TSampler(palette, pixels.size(), frameNumber, settings, options);
+    auto sampleRange = lw::colors::palettes::PaletteSampleRangeT<Color, TSampler, lw::IndexRange>(
+        sampler, lw::IndexRange::fromCount(pixels.size()));
+    writeSampleRange(sampleRange, pixels);
+}
 } // namespace PicoLED::Render::EffectsHelper

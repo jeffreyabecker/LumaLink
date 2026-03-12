@@ -44,12 +44,8 @@ class FillEffect : public BaseEffect
             (void)lw::colors::palettes::samplePalette(palette, phaseOffset, pixels, sampleOptions);
             return defaultFrameDelayMs();
         }
-
-        auto sampler = FillEffectSampler(palette, pixels.size(), frameNumber, settings_, sampleOptions);
-        auto sampleRange = lw::colors::palettes::PaletteSampleRangeT<Color, FillEffectSampler, lw::IndexRange>(
-            sampler, lw::IndexRange::fromCount(pixels.size()));
-
-        writeSampleRange(sampleRange, pixels);
+        (void)EffectsHelper::writeEffectSamples<FillEffectSampler>(pixels, palette, frameNumber, settings_,
+                                                                   sampleOptions);
 
         return defaultFrameDelayMs();
     }
