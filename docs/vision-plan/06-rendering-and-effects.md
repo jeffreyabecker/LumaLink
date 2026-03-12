@@ -12,7 +12,7 @@ Compatibility note: API examples that use `std::span` assume the project C++23 c
 - **Registration ≠ Instance.** An `Effect` is a *descriptor + factory* (registered once). An `EffectInstance` is a *live, stateful renderer* (created per segment assignment). Multiple segments can use the same effect type with independent state.
 - **Palettes are variable-size.** The `Palette` class stores an arbitrary number of gradient stops, not a fixed 16-entry array.
 - **Effect/palette contract is explicit.** Segments own the active palette selection; every effect renders against that palette and must not rely on hidden global palette state.
-- **Safe defaults per segment.** Every segment always has a palette and an effect instance: default palette is a single-color palette, and default effect is `DefaultEffect`.
+- **Safe defaults per segment.** Every segment always has a palette and an effect instance: default palette is a single-color palette, and default effect is `DefaultEffect`, which directly samples the active palette without adding extra motion or modulation.
 - **Output classes are explicit.** Addressable strips (pixel surfaces) and lights (single logical channels/endpoints) are different runtime/UI models. Single-point outputs must never be represented as 1-pixel strips just because the underlying transport can expose one pixel.
 
 ---
@@ -170,7 +170,7 @@ Each segment always owns:
 - a palette value used for color sampling,
 - a `std::unique_ptr<EffectInstance>` that is never null.
 
-The default segment state is a single-color palette and a `DefaultEffect` instance that fills all pixels with that palette color.
+The default segment state is a single-color palette and a `DefaultEffect` instance that directly samples the active palette across the segment with no extra motion. Because the default palette is single-color, the default visible result is a solid fill.
 
 ```cpp
 class Segment

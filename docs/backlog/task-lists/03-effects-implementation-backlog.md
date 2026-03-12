@@ -171,14 +171,13 @@ This section defines the intended PicoLED consolidation beyond the exact helper-
 
 | PicoLED core | Registrations to expose | Canonical parameters | Registration-level presets |
 |---|---|---|---|
-| `solid_fill` | `solid` | none beyond the mandatory palette contract | none |
+| `palette_fill_baseline` | fallback/default fill, `palette`, and `solid` as a single-color palette preset | `phase_rate` when motion is exposed | `DefaultEffect` is the zero-motion implementation; `solid` is a palette preset, not a separate engine; `palette` is the same fill family with user-visible offset motion |
 | `blink_gate` | `blink`, `blink_rainbow`, `strobe`, `strobe_rainbow`, later `strobe_mega` | `cycle_rate`, `lit_fraction`, `color_mode`, `background_mode` | rainbow variants lock `color_mode`; strobe variants lock a shorter lit window or burst behavior |
 | `pulse_mix` | `breathe`, `fade` | `cycle_rate`, `background_mode`, `blend_amount`, `waveform` | `breathe` uses an eased inhale/exhale waveform and nonzero floor; `fade` uses a symmetric triangle/sine blend |
 | `wipe_travel` | `wipe`, `sweep`, `wipe_random`, `sweep_random` | `travel_rate`, `edge_softness`, `background_mode`, `color_mode`, `mirror_mode` | `wipe` is one-way fill, `sweep` is bounce/refill, random variants lock `color_mode=random_per_pass` |
 | `hue_fill_cycle` | `colorloop` | `phase_rate`, `blend_amount` | WLED's `Saturation` slider is really desaturation toward white, so document this as color richness or white mix rather than saturation |
 | `spatial_rainbow` | `rainbow` | `phase_rate`, `field_scale` | `field_scale` controls stripe density across the segment |
 | `gradient_fill` | `gradient`, later `loading` | `travel_rate`, `edge_softness`, `background_mode` | `loading` is the hard-edge preset of the same gradient runner |
-| `palette_scroll` | `palette` | `phase_rate` | registration stays minimal; no extra mode booleans |
 
 ### Phase E Motion And Sparkle Families
 
@@ -253,7 +252,7 @@ Goal: land the smallest credible first-party effect module that proves the regis
 
 Target first-wave effects to clone from WLED:
 
-- `Solid`
+- `Solid` semantics via `DefaultEffect` plus a single-color palette preset rather than a separate engine
 - `Blink`
 - `Breathe`
 - `Fade`
@@ -268,11 +267,11 @@ Target first-wave effects to clone from WLED:
 
 The first shipped `effects.core` registrations should use a small, stable descriptor surface that proves the catalog model without carrying forward WLED's slider naming.
 
-#### `solid`
+#### fallback/default fill and `solid` preset
 
 | Parameter id | Display name | Type | Intent |
 |---|---|---|---|
-| none | none | none | `solid` should remain the minimal palette-backed baseline and exercise the mandatory palette contract without extra controls. |
+| none | none | none | `DefaultEffect` should remain the zero-motion palette-fill baseline. The user-facing semantic idea of `solid` should be satisfied by pairing that baseline with a single-color palette preset rather than by adding a duplicate effect engine. |
 
 #### `blink`, `blink_rainbow`, `strobe`, `strobe_rainbow`
 
@@ -334,15 +333,15 @@ Shared core: `gradient_fill`
 |---|---|---|---|
 | `travel_rate` | Travel Rate | integer | Controls gradient center or seam motion. |
 | `edge_softness` | Edge Softness | integer | Controls the spread of the blend region. |
-| `background_mode` | Background Mode | enum | Usually `palette_fill` or `solid_secondary`, depending on the final implementation seam. |
+| `background_mode` | Background Mode | enum | Usually `palette_fill` or `solid_secondary`, depending on the final implementation seam. This remains distinct from `DefaultEffect`; it is a moving transition effect, not the static fill baseline. |
 
 #### `palette`
 
-Shared core: `palette_scroll`
+Shared core: `palette_fill_baseline`
 
 | Parameter id | Display name | Type | Intent |
 |---|---|---|---|
-| `phase_rate` | Phase Rate | integer | Controls palette offset scrolling. Zero should produce a static palette fill. |
+| `phase_rate` | Phase Rate | integer | Controls palette offset scrolling. Zero should produce the same visual semantics as `DefaultEffect`. |
 
 Descriptor-shaping guidance for Phase D:
 
@@ -354,9 +353,9 @@ Descriptor-shaping guidance for Phase D:
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
 | FX-16 | done | Create the default-built `effects.core` module and move the current fallback/default effect into its catalog shape | FX-09, FX-13 | The fallback effect is contributed by a real first-party effect module instead of a special render-only path |
-| FX-17 | todo | Implement `Solid`, `Blink`, and `Breathe` in `effects.core` | FX-14, FX-16 | These effects register cleanly through the module path, expose typed params, and pass deterministic native render tests |
+| FX-17 | todo | Implement `Blink` and `Breathe` in `effects.core`, and formalize `solid` semantics as a single-color palette preset over `DefaultEffect` | FX-14, FX-16 | `Blink` and `Breathe` register cleanly through the module path, `solid` is not duplicated as a separate engine, and the baseline fill semantics remain deterministic and catalog-backed |
 | FX-18 | todo | Implement `Fade`, `Wipe`, and `Sweep` with consistent motion math and palette handling | FX-17 | Core transition effects share reusable timing/color interpolation seams where appropriate |
-| FX-19 | todo | Implement `Colorloop`, `Rainbow`, `Gradient`, and `Palette` as baseline palette-driven effects | FX-18 | At least one effect each exercises palette cycling, hue motion, direct gradient fill, and palette-sampled rendering |
+| FX-19 | todo | Implement `Colorloop`, `Rainbow`, `Gradient`, and `Palette` as baseline palette-driven effects | FX-18 | At least one effect each exercises palette cycling, hue motion, moving gradient fill, and palette-sampled rendering while reusing `DefaultEffect` as the zero-motion fill baseline |
 | FX-20 | todo | Add native golden tests for core-module frame evolution, resize behavior, and catalog registration | FX-17, FX-18, FX-19 | Frame-to-frame output for the core module is deterministic and boot registration is test-covered |
 
 ## Phase E - Core Module Motion and Sparkle Families
