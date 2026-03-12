@@ -131,25 +131,12 @@ class FillEffect : public BaseEffect
             return defaultFrameDelayMs();
         }
 
-        const size_t travelOffset = computeAnimatedPaletteIndex(frameNumber, travelRate_);
-        const float seamPosition = static_cast<float>(travelOffset) / 255.0f;
-        const float halfSoftness = edgeSoftness_ * 0.5f;
-        const size_t backgroundOffset = (phaseOffset + travelOffset + 128u) & 0xFFu;
-        const Color accentColor = samplePaletteColor(palette, (phaseOffset + 128u) & 0xFFu, sampleOptions);
+        auto sampler = FillEffectSampler(palette, pixels.size(), frameNumber, phaseRate_, travelRate_, edgeSoftness_,
+                                         backgroundMode_, sampleOptions);
+        auto sampleRange = lw::colors::palettes::PaletteSampleRangeT<Color, FillEffectSampler, lw::IndexRange>(
+            sampler, lw::IndexRange::fromCount(pixels.size()));
 
-        // const FillEffectSampler fillSampler(palette, pixels.size(), phaseOffset, travelOffset, backgroundMode_,
-        //                                    halfSoftness, sampleOptions);
-
-        for (size_t index = 0; index < pixels.size(); ++index)
-        {
-            const float pixelPosition =
-                pixels.size() <= 1 ? 0.0f : static_cast<float>(index) / static_cast<float>(pixels.size() - 1);
-            const float backgroundBlend = computeBlendAmount(pixelPosition, seamPosition, halfSoftness);
-            const Color foregroundColor = samplePaletteColor(palette, phaseOffset + index, sampleOptions);
-            const Color backgroundColor =
-                sampleBackgroundColor(palette, backgroundOffset, accentColor, index, sampleOptions);
-            pixels[index] = lw::linearBlend(foregroundColor, backgroundColor, backgroundBlend);
-        }
+        writeSampleRange(sampleRange, pixels);
 
         return defaultFrameDelayMs();
     }
@@ -197,12 +184,17 @@ class FillEffect : public BaseEffect
     class FillEffectSampler
     {
       public:
-        FillEffectSampler(RuntimePaletteInterface& palette, const size_t pixelCount, const size_t phaseOffset,
-                          const size_t travelOffset, const BackgroundMode backgroundMode, const float halfSoftness,
+        FillEffectSampler(RuntimePaletteInterface& palette, const size_t pixelCount, const uint32_t frameNumber,
+                          const uint8_t phaseRate, const uint8_t travelRate, const float edgeSoftness,
+                          const BackgroundMode backgroundMode,
                           lw::colors::palettes::PaletteSampleOptions<Color> options)
-            : _paletteFrom(palette, options, phaseOffset),
-              _paletteTo(palette, phaseOffset, travelOffset, backgroundMode, options), _pixelCount(pixelCount),
-              _seamPosition(static_cast<float>(travelOffset) / 255.0f), _halfSoftness(halfSoftness), _options(options)
+            : _paletteFrom(palette, options, FillEffect::computeAnimatedPaletteIndex(frameNumber, phaseRate)),
+              _paletteTo(palette, FillEffect::computeAnimatedPaletteIndex(frameNumber, phaseRate),
+                         FillEffect::computeAnimatedPaletteIndex(frameNumber, travelRate), backgroundMode, options),
+              _pixelCount(pixelCount),
+              _seamPosition(static_cast<float>(FillEffect::computeAnimatedPaletteIndex(frameNumber, travelRate)) /
+                            255.0f),
+              _halfSoftness(edgeSoftness * 0.5f)
         {
         }
 
@@ -252,12 +244,11 @@ class FillEffect : public BaseEffect
             return normalized * normalized * (3.0f - (2.0f * normalized));
         }
 
-        const lw::colors::palettes::detail::SinglePaletteSampler<Color> _paletteFrom;
+        const lw::colors::palettes::SinglePaletteSampler<Color> _paletteFrom;
         const BackgroundColorSampler _paletteTo;
         size_t _pixelCount = 0;
         float _seamPosition = 0.0f;
         float _halfSoftness = 0.0f;
-        lw::colors::palettes::PaletteSampleOptions<Color> _options;
     };
 
     [[nodiscard]] static lw::colors::palettes::PaletteSampleOptions<Color> makeDefaultSampleOptions() { return {}; }
@@ -377,62 +368,6 @@ class FillEffect : public BaseEffect
         const uint64_t scaled = (static_cast<uint64_t>(frameNumber) * static_cast<uint64_t>(rate)) /
                                 static_cast<uint64_t>(AnimationTimeScaleMs);
         return static_cast<size_t>(scaled & 0xFFu);
-    }
-
-    [[nodiscard]] static Color samplePaletteColor(RuntimePaletteInterface& palette, const size_t paletteIndex,
-                                                  const lw::colors::palettes::PaletteSampleOptions<Color>& options)
-    {
-        std::array<Color, 1> sample{};
-        (void)lw::colors::palettes::samplePalette(palette, paletteIndex, sample, options);
-        return sample.front();
-    }
-
-    [[nodiscard]] Color sampleBackgroundColor(RuntimePaletteInterface& palette, const size_t backgroundOffset,
-                                              const Color& accentColor, const size_t pixelIndex,
-                                              const lw::colors::palettes::PaletteSampleOptions<Color>& options) const
-    {
-        switch (backgroundMode_)
-        {
-            case BackgroundMode::Off:
-                return Color{};
-
-            case BackgroundMode::PaletteFill:
-                return samplePaletteColor(palette, backgroundOffset + pixelIndex, options);
-
-            case BackgroundMode::PaletteAccent:
-                return accentColor;
-        }
-
-        return Color{};
-    }
-
-    [[nodiscard]] static float computeBlendAmount(const float pixelPosition, const float seamPosition,
-                                                  const float halfSoftness)
-    {
-        if (halfSoftness <= 0.0f)
-        {
-            return pixelPosition >= seamPosition ? 1.0f : 0.0f;
-        }
-
-        const float lowerBound = std::clamp(seamPosition - halfSoftness, 0.0f, 1.0f);
-        const float upperBound = std::clamp(seamPosition + halfSoftness, 0.0f, 1.0f);
-        if (pixelPosition <= lowerBound)
-        {
-            return 0.0f;
-        }
-
-        if (pixelPosition >= upperBound)
-        {
-            return 1.0f;
-        }
-
-        if (upperBound <= lowerBound)
-        {
-            return pixelPosition >= seamPosition ? 1.0f : 0.0f;
-        }
-
-        const float normalized = (pixelPosition - lowerBound) / (upperBound - lowerBound);
-        return normalized * normalized * (3.0f - (2.0f * normalized));
     }
 
     uint8_t phaseRate_ = 0;
