@@ -14,8 +14,10 @@ we should support:
 ============
 we should move to a push oriented delta application interface for updating the rendering pipeline rather than having the rendering pipeline calculate its changes.
 in such a system the rendering pipeline would expose a queue of changes to be applied at the start of the next cycle. external systems (rendering manager, etc) would
-calculate the changes to be applied (add output, remove output, etc) *IN THE REQUIRED ORDER* and queue them up. At the top of the loop, the rendering manager would 
-dequeue all required changes and apply them to its internal state before beginning the render.
+calculate the changes to be applied (add output, remove output, etc) *IN THE REQUIRED ORDER* and add them to a dedicated rendering pipeline command queue. At the top of the loop, the rendering manager would 
+dequeue all commands and apply them to its internal state before beginning the render.
+
+This would be required for directly setting the state of the various segments
 
 
 =================
@@ -23,3 +25,6 @@ We should come up with a clear rendering loop lifecycle which is designed to par
 cadence as configured.
 
 
+=======
+The effect documentation talks about overlays which are not currently part of the effects system. we need to write a document about implementing that.
+The effect system keeps bringing up the topic of presets now that effects are more parameterized. 
