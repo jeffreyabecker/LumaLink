@@ -154,6 +154,11 @@ void test_palette_control_contracts_are_published_through_shared_control_catalog
     TEST_ASSERT_EQUAL_STRING("query.palette.get", catalog.response->contracts[7].id.c_str());
     TEST_ASSERT_EQUAL_STRING("query.serial.control.status", catalog.response->contracts[8].id.c_str());
     TEST_ASSERT_EQUAL_STRING("query.system.state", catalog.response->contracts[9].id.c_str());
+
+    TEST_ASSERT_NOT_NULL(strstr(catalog.response->contracts[2].requestSchema.c_str(), "\"palette\""));
+    TEST_ASSERT_NOT_NULL(strstr(catalog.response->contracts[6].responseSchema.c_str(), "\"fallbackPaletteId\""));
+    TEST_ASSERT_NOT_NULL(strstr(catalog.response->contracts[7].requestSchema.c_str(), "\"paletteId\""));
+    TEST_ASSERT_NOT_NULL(strstr(catalog.response->contracts[4].responseSchema.c_str(), "\"catalogGeneration\""));
 }
 
 void test_palette_catalog_query_returns_serial_friendly_read_model()

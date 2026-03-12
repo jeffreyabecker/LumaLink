@@ -141,6 +141,98 @@ struct ControlResponseEnvelope
     mutable JsonDocument jsonDocument_;
 };
 
+struct ControlRequestParseResult
+{
+    std::optional<ControlRequestEnvelope> envelope;
+    std::string code;
+    std::string message;
+};
+
+template <typename TPayload> struct ControlPayloadDecodeResult
+{
+    std::optional<TPayload> payload;
+    std::string code;
+    std::string message;
+};
+
+[[nodiscard]] inline ControlRequestParseResult parseControlRequestEnvelope(const JsonDocument& requestDocument)
+{
+    const JsonVariantConst root = requestDocument.as<JsonVariantConst>();
+    if (!root.is<JsonObjectConst>())
+    {
+        return ControlRequestParseResult{
+            .envelope = std::nullopt,
+            .code = "CTL_REQUEST_INVALID",
+            .message = "Request body must be a JSON object",
+        };
+    }
+
+    const JsonObjectConst json = root.as<JsonObjectConst>();
+    if (!json["kind"].is<const char*>())
+    {
+        return ControlRequestParseResult{
+            .envelope = std::nullopt,
+            .code = "CTL_REQUEST_INVALID",
+            .message = "Request field 'kind' must be a string",
+        };
+    }
+
+    if (!json["id"].is<const char*>())
+    {
+        return ControlRequestParseResult{
+            .envelope = std::nullopt,
+            .code = "CTL_REQUEST_INVALID",
+            .message = "Request field 'id' must be a string",
+        };
+    }
+
+    if (!json["correlationId"].is<uint32_t>())
+    {
+        return ControlRequestParseResult{
+            .envelope = std::nullopt,
+            .code = "CTL_REQUEST_INVALID",
+            .message = "Request field 'correlationId' must be an unsigned integer",
+        };
+    }
+
+    if (!json["actor"].isNull() && !json["actor"].is<const char*>())
+    {
+        return ControlRequestParseResult{
+            .envelope = std::nullopt,
+            .code = "CTL_REQUEST_INVALID",
+            .message = "Request field 'actor' must be a string when present",
+        };
+    }
+
+    if (!json["payloadJson"].isNull() && !json["payloadJson"].is<const char*>())
+    {
+        return ControlRequestParseResult{
+            .envelope = std::nullopt,
+            .code = "CTL_REQUEST_INVALID",
+            .message = "Request field 'payloadJson' must be a string when present",
+        };
+    }
+
+    if (!json["payload"].isNull())
+    {
+        const JsonVariantConst payload = json["payload"].as<JsonVariantConst>();
+        if (!payload.is<JsonObjectConst>() && !payload.is<JsonArrayConst>())
+        {
+            return ControlRequestParseResult{
+                .envelope = std::nullopt,
+                .code = "CTL_REQUEST_INVALID",
+                .message = "Request field 'payload' must be a JSON object or array when present",
+            };
+        }
+    }
+
+    return ControlRequestParseResult{
+        .envelope = ControlRequestEnvelope::fromJsonObject(json),
+        .code = {},
+        .message = {},
+    };
+}
+
 template <typename TCommand>
     requires IsCommandContract<TCommand>
 [[nodiscard]] ControlContractDescriptor makeCommandContractDescriptor(std::string_view provider,
@@ -214,14 +306,18 @@ template <typename TValue>
 
 template <typename TPayload>
     requires IsCommandContract<TPayload>
-[[nodiscard]] std::optional<TPayload> parseControlPayload(const ControlRequestEnvelope& envelope)
+[[nodiscard]] ControlPayloadDecodeResult<TPayload> decodeControlPayload(const ControlRequestEnvelope& envelope)
 {
     JsonDocument payloadDocument;
     if (!envelope.payloadJson.empty())
     {
         if (deserializeJson(payloadDocument, envelope.payloadJson) != DeserializationError::Ok)
         {
-            return std::nullopt;
+            return ControlPayloadDecodeResult<TPayload>{
+                .payload = std::nullopt,
+                .code = "CTL_PAYLOAD_INVALID",
+                .message = "Request payload JSON could not be parsed",
+            };
         }
     }
     else
@@ -229,7 +325,39 @@ template <typename TPayload>
         payloadDocument.to<JsonObject>();
     }
 
-    return fromJsonObject<TPayload>(payloadDocument.as<JsonObjectConst>());
+    const JsonVariantConst payloadVariant = payloadDocument.as<JsonVariantConst>();
+    if (!payloadVariant.is<JsonObjectConst>())
+    {
+        return ControlPayloadDecodeResult<TPayload>{
+            .payload = std::nullopt,
+            .code = "CTL_PAYLOAD_INVALID",
+            .message = "Request payload must be a JSON object",
+        };
+    }
+
+    const JsonObjectConst payloadObject = payloadVariant.as<JsonObjectConst>();
+    const JsonValidationResult validation = validateJsonObject<TPayload>(payloadObject);
+    if (!validation.ok)
+    {
+        return ControlPayloadDecodeResult<TPayload>{
+            .payload = std::nullopt,
+            .code = validation.code.empty() ? std::string("CTL_PAYLOAD_INVALID") : validation.code,
+            .message = validation.message.empty() ? std::string("Request payload is invalid") : validation.message,
+        };
+    }
+
+    return ControlPayloadDecodeResult<TPayload>{
+        .payload = fromJsonObject<TPayload>(payloadObject),
+        .code = {},
+        .message = {},
+    };
+}
+
+template <typename TPayload>
+    requires IsCommandContract<TPayload>
+[[nodiscard]] std::optional<TPayload> parseControlPayload(const ControlRequestEnvelope& envelope)
+{
+    return decodeControlPayload<TPayload>(envelope).payload;
 }
 
 template <typename TResponse>

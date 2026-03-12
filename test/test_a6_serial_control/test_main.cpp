@@ -218,6 +218,82 @@ void test_serial_control_adapter_reports_parse_failure_with_stable_code()
     TEST_ASSERT_EQUAL_STRING("CTL_PARSE_FAILED", response.code.c_str());
 }
 
+void test_serial_control_adapter_rejects_invalid_request_envelope_shape()
+{
+    HostFsFixture fixture;
+    writeDefaultPalettes(fixture);
+    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    HardwareManager hardwareManager(configurationManager);
+    PaletteManager paletteManager(configurationManager);
+    ModuleManager moduleManager(configurationManager);
+    Logger logger(testNow, 8);
+    Kernel kernel(configurationManager, hardwareManager, paletteManager, moduleManager, logger);
+
+    TEST_ASSERT_TRUE(kernel.configure());
+    TEST_ASSERT_TRUE(kernel.setup());
+
+    SerialControlAdapter adapter(kernel);
+    const ControlResponseEnvelope response =
+        adapter.handleJsonRequest(R"json({"kind":"query","id":99,"correlationId":704,"payload":{}})json");
+
+    TEST_ASSERT_FALSE(response.ok);
+    TEST_ASSERT_EQUAL_STRING("CTL_REQUEST_INVALID", response.code.c_str());
+}
+
+void test_serial_control_adapter_rejects_structurally_invalid_system_payload_without_mutation()
+{
+    HostFsFixture fixture;
+    writeDefaultPalettes(fixture);
+    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    HardwareManager hardwareManager(configurationManager);
+    PaletteManager paletteManager(configurationManager);
+    ModuleManager moduleManager(configurationManager);
+    Logger logger(testNow, 8);
+    Kernel kernel(configurationManager, hardwareManager, paletteManager, moduleManager, logger);
+
+    TEST_ASSERT_TRUE(kernel.configure());
+    TEST_ASSERT_TRUE(kernel.setup());
+
+    SerialControlAdapter adapter(kernel);
+    const ControlResponseEnvelope commandResponse = adapter.handleJsonRequest(
+        R"json({"kind":"command","id":"command.system.state.apply","correlationId":705,"payload":{"brightness":"high"}})json");
+
+    TEST_ASSERT_FALSE(commandResponse.ok);
+    TEST_ASSERT_EQUAL_STRING("CTL_PAYLOAD_INVALID", commandResponse.code.c_str());
+
+    const auto queryResult = kernel.queries().execute<GetSystemStateQuery, SystemStateReadModel>(
+        GetSystemStateQuery{}, serialQueryContext(706));
+    TEST_ASSERT_TRUE(queryResult.ok);
+    TEST_ASSERT_TRUE(queryResult.response.has_value());
+    TEST_ASSERT_TRUE(queryResult.response->powerEnabled);
+    TEST_ASSERT_EQUAL_UINT8(255, queryResult.response->brightness);
+}
+
+void test_serial_control_adapter_dispatches_control_catalog_query_request()
+{
+    HostFsFixture fixture;
+    writeDefaultPalettes(fixture);
+    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    HardwareManager hardwareManager(configurationManager);
+    PaletteManager paletteManager(configurationManager);
+    ModuleManager moduleManager(configurationManager);
+    Logger logger(testNow, 8);
+    Kernel kernel(configurationManager, hardwareManager, paletteManager, moduleManager, logger);
+
+    TEST_ASSERT_TRUE(kernel.configure());
+    TEST_ASSERT_TRUE(kernel.setup());
+
+    SerialControlAdapter adapter(kernel);
+    const ControlResponseEnvelope response = adapter.handleJsonRequest(
+        R"json({"kind":"query","id":"query.control.catalog","correlationId":707,"payload":{}})json");
+
+    TEST_ASSERT_TRUE(response.ok);
+    TEST_ASSERT_EQUAL_STRING("QRY_OK", response.code.c_str());
+    TEST_ASSERT_FALSE(response.payloadJson.empty());
+    TEST_ASSERT_NOT_NULL(strstr(response.payloadJson.c_str(), "\"query.palette.get\""));
+    TEST_ASSERT_NOT_NULL(strstr(response.payloadJson.c_str(), "\"catalogGeneration\":"));
+}
+
 void test_serial_control_module_registers_serial_io_task_during_begin()
 {
     HostFsFixture fixture;
@@ -249,6 +325,9 @@ int main(int, char**)
     RUN_TEST(test_serial_control_adapter_dispatches_system_state_query_request);
     RUN_TEST(test_serial_control_adapter_dispatches_system_state_command_and_followup_query);
     RUN_TEST(test_serial_control_adapter_reports_parse_failure_with_stable_code);
+    RUN_TEST(test_serial_control_adapter_rejects_invalid_request_envelope_shape);
+    RUN_TEST(test_serial_control_adapter_rejects_structurally_invalid_system_payload_without_mutation);
+    RUN_TEST(test_serial_control_adapter_dispatches_control_catalog_query_request);
     RUN_TEST(test_serial_control_module_registers_serial_io_task_during_begin);
     return UNITY_END();
 }

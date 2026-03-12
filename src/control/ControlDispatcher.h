@@ -92,14 +92,17 @@ class ControlDispatcher
     [[nodiscard]] ControlResponseEnvelope dispatchCommand(const ControlRequestEnvelope& request,
                                                           const ControlContext& context) const
     {
-        const std::optional<TCommand> command = parseControlPayload<TCommand>(request);
-        if (!command.has_value())
+        const auto decodeResult = decodeControlPayload<TCommand>(request);
+        if (!decodeResult.payload.has_value())
         {
-            return makeErrorResponseEnvelope(request.correlationId, "CTL_PAYLOAD_INVALID", "Request payload is invalid",
-                                             catalogGeneration());
+            return makeErrorResponseEnvelope(
+                request.correlationId,
+                decodeResult.code.empty() ? std::string("CTL_PAYLOAD_INVALID") : decodeResult.code,
+                decodeResult.message.empty() ? std::string("Request payload is invalid") : decodeResult.message,
+                catalogGeneration());
         }
 
-        const auto result = commands_->execute(*command, context);
+        const auto result = commands_->execute(*decodeResult.payload, context);
         return makeCommandResponseEnvelope(result, std::nullopt, catalogGeneration());
     }
 
@@ -108,14 +111,17 @@ class ControlDispatcher
     [[nodiscard]] ControlResponseEnvelope dispatchQuery(const ControlRequestEnvelope& request,
                                                         const ControlContext& context) const
     {
-        const std::optional<TQuery> query = parseControlPayload<TQuery>(request);
-        if (!query.has_value())
+        const auto decodeResult = decodeControlPayload<TQuery>(request);
+        if (!decodeResult.payload.has_value())
         {
-            return makeErrorResponseEnvelope(request.correlationId, "CTL_PAYLOAD_INVALID", "Request payload is invalid",
-                                             catalogGeneration());
+            return makeErrorResponseEnvelope(
+                request.correlationId,
+                decodeResult.code.empty() ? std::string("CTL_PAYLOAD_INVALID") : decodeResult.code,
+                decodeResult.message.empty() ? std::string("Request payload is invalid") : decodeResult.message,
+                catalogGeneration());
         }
 
-        const auto result = queries_->execute<TQuery, TResponse>(*query, context);
+        const auto result = queries_->execute<TQuery, TResponse>(*decodeResult.payload, context);
         return makeQueryResponseEnvelope(result, catalogGeneration());
     }
 

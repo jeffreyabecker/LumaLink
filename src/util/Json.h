@@ -4,6 +4,7 @@
 
 #include <concepts>
 #include <functional>
+#include <string>
 #include <string_view>
 #include <type_traits>
 #include <utility>
@@ -12,6 +13,31 @@ namespace PicoLED
 {
 
 template <typename T> struct JsonContractTraits;
+
+struct JsonValidationResult
+{
+    bool ok = true;
+    std::string code;
+    std::string message;
+
+    [[nodiscard]] static JsonValidationResult success()
+    {
+        return JsonValidationResult{
+            .ok = true,
+            .code = {},
+            .message = {},
+        };
+    }
+
+    [[nodiscard]] static JsonValidationResult failure(std::string code, std::string message)
+    {
+        return JsonValidationResult{
+            .ok = false,
+            .code = std::move(code),
+            .message = std::move(message),
+        };
+    }
+};
 
 // Contract: T::fromJsonObject(...) is expected to handle null/missing fields
 // and return an instance populated with sensible default values.
@@ -28,6 +54,11 @@ template <typename T>
 concept HasJsonContractTraitsCodec = requires(const JsonObjectConst json, const T& instance) {
     { JsonContractTraits<T>::fromJsonObject(json) } -> std::same_as<T>;
     { JsonContractTraits<T>::toJsonDocument(instance) } -> std::same_as<JsonDocument>;
+};
+
+template <typename T>
+concept HasJsonContractTraitsValidation = requires(const JsonObjectConst json) {
+    { JsonContractTraits<T>::validateJsonObject(json) } -> std::same_as<JsonValidationResult>;
 };
 
 template <typename T>
@@ -115,6 +146,16 @@ template <IsJsonSerializable T> [[nodiscard]] T fromJsonObject(const JsonObjectC
 template <IsJsonSerializable T> [[nodiscard]] T fromJsonDocument(const JsonDocument& doc)
 {
     return fromJsonObject<T>(doc.as<JsonObjectConst>());
+}
+
+template <IsJsonSerializable T> [[nodiscard]] JsonValidationResult validateJsonObject(const JsonObjectConst& json)
+{
+    if constexpr (HasJsonContractTraitsValidation<T>)
+    {
+        return JsonContractTraits<T>::validateJsonObject(json);
+    }
+
+    return JsonValidationResult::success();
 }
 
 template <HasMemberJsonSerializable T> [[nodiscard]] JsonObject toJsonObject(const T& instance)

@@ -45,7 +45,16 @@ ControlResponseEnvelope SerialControlAdapter::handleJsonRequest(const std::strin
                                          kernel_.controlCatalog().catalogGeneration());
     }
 
-    return handleRequest(ControlRequestEnvelope::fromJsonObject(requestDocument.as<JsonObjectConst>()));
+    const ControlRequestParseResult parseResult = parseControlRequestEnvelope(requestDocument);
+    if (!parseResult.envelope.has_value())
+    {
+        return makeErrorResponseEnvelope(
+            0, parseResult.code.empty() ? std::string("CTL_REQUEST_INVALID") : parseResult.code,
+            parseResult.message.empty() ? std::string("Request envelope is invalid") : parseResult.message,
+            kernel_.controlCatalog().catalogGeneration());
+    }
+
+    return handleRequest(*parseResult.envelope);
 }
 
 std::string SerialControlAdapter::handleJsonRequestAsJson(const std::string_view requestJson) const

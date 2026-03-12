@@ -47,7 +47,7 @@ Non-goals for this backlog:
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
 | JQ-05 | done | Prototype external contract codecs for the `system.state` command/query/read-model family | JQ-04 | The prototype removes embedded JSON methods from one representative contract family without changing behavior |
-| JQ-06 | doing | Prototype edge-owned structural validation before command/query dispatch | JQ-02, JQ-04 | One adapter/dispatcher path performs payload shape validation before business handlers run |
+| JQ-06 | done | Prototype edge-owned structural validation before command/query dispatch | JQ-02, JQ-04 | One adapter/dispatcher path performs payload shape validation before business handlers run |
 | JQ-07 | deferred | Prototype a JSON-owned command execution path for one representative command | JQ-04 | One command can flow from adapter to handler without a bespoke DTO, and the tradeoffs are documented |
 
 
@@ -55,10 +55,10 @@ Non-goals for this backlog:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| JQ-09 | todo | Extract JSON schema and codec responsibilities out of control DTO bodies along the chosen hybrid path | JQ-04, JQ-05, JQ-06 | Contracts no longer own parsing/serialization storage, and adapters/dispatch continue to work |
+| JQ-09 | done | Extract JSON schema and codec responsibilities out of control DTO bodies along the chosen hybrid path | JQ-04, JQ-05, JQ-06 | Contracts no longer own parsing/serialization storage, and adapters/dispatch continue to work |
 | JQ-10 | deferred | Redesign command dispatch around owned JSON payloads and typed read models | JQ-07 | Command flow can operate on JSON ownership safely while read-model/version contracts remain explicit |
-| JQ-11 | todo | Collapse duplicated structural validation paths after the hybrid model lands | JQ-09 | Structural validation logic has one primary home instead of being spread across DTOs and handlers |
-| JQ-12 | todo | Preserve or improve serial parity and control catalog behavior under the simplified model | JQ-09, JQ-11 | Serial control, dispatcher catalog metadata, and direct bus execution still agree on supported contract behavior |
+| JQ-11 | done | Collapse duplicated structural validation paths after the hybrid model lands | JQ-09 | Structural validation logic has one primary home instead of being spread across DTOs and handlers |
+| JQ-12 | done | Preserve or improve serial parity and control catalog behavior under the simplified model | JQ-09, JQ-11 | Serial control, dispatcher catalog metadata, and direct bus execution still agree on supported contract behavior |
 
 ## Phase D - Documentation and Completion Gates
 
@@ -74,7 +74,8 @@ Non-goals for this backlog:
 2. Decide whether read models remain typed before reconsidering command payload ownership.
 3. Prioritize the hybrid path on one small command family and keep any JSON-owned experiments explicitly non-blocking.
 4. Use native tests and firmware builds to verify each simplification step before expanding it across control domains.
-5. Update boundary docs only after the hybrid rollout shape is confirmed in code.
+5. Phase B and C are now complete for the current control families; remaining work is documentation and backlog alignment.
+6. Update boundary docs only after the hybrid rollout shape is confirmed in code.
 
 ## Exit Criteria
 

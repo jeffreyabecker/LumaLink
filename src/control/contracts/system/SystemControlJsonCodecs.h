@@ -12,6 +12,41 @@ template <> struct JsonContractTraits<ApplySystemStateCommand>
     static constexpr std::string_view JsonSchema =
         R"json({"type":"object","properties":{"powerEnabled":{"type":"boolean"},"brightness":{"type":"integer","minimum":0,"maximum":255}},"additionalProperties":false})json";
 
+    [[nodiscard]] static JsonValidationResult validateJsonObject(const JsonObjectConst& json)
+    {
+        for (JsonPairConst entry : json)
+        {
+            const std::string_view key = entry.key().c_str();
+            if (key != "powerEnabled" && key != "brightness")
+            {
+                return JsonValidationResult::failure("CTL_PAYLOAD_INVALID",
+                                                     "Unsupported system-state field in request payload");
+            }
+        }
+
+        if (!json["powerEnabled"].isNull() && !json["powerEnabled"].is<bool>())
+        {
+            return JsonValidationResult::failure("CTL_PAYLOAD_INVALID", "Field 'powerEnabled' must be a boolean");
+        }
+
+        if (!json["brightness"].isNull())
+        {
+            if (!json["brightness"].is<uint32_t>())
+            {
+                return JsonValidationResult::failure("CTL_PAYLOAD_INVALID",
+                                                     "Field 'brightness' must be an integer between 0 and 255");
+            }
+
+            if (json["brightness"].as<uint32_t>() > 255)
+            {
+                return JsonValidationResult::failure("CTL_PAYLOAD_INVALID",
+                                                     "Field 'brightness' must be an integer between 0 and 255");
+            }
+        }
+
+        return JsonValidationResult::success();
+    }
+
     [[nodiscard]] static ApplySystemStateCommand fromJsonObject(const JsonObjectConst& json)
     {
         ApplySystemStateCommand command;
@@ -42,6 +77,12 @@ template <> struct JsonContractTraits<ApplySystemStateCommand>
 template <> struct JsonContractTraits<GetSystemStateQuery>
 {
     static constexpr std::string_view JsonSchema = R"json({"type":"object","properties":{}})json";
+
+    [[nodiscard]] static JsonValidationResult validateJsonObject(const JsonObjectConst& json)
+    {
+        (void)json;
+        return JsonValidationResult::success();
+    }
 
     [[nodiscard]] static GetSystemStateQuery fromJsonObject(const JsonObjectConst& json)
     {
