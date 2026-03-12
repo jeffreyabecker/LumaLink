@@ -12,6 +12,9 @@ class EffectsCoreModule : public EffectModule
     static constexpr std::string_view DefaultEffectId = "effects.core.default";
     static constexpr std::string_view DefaultEffectDisplayName = "Fill";
     static constexpr std::string_view DefaultEffectTags = "core,default,fallback,palette";
+    static constexpr std::string_view BlinkEffectId = "effects.core.blink";
+    static constexpr std::string_view BlinkEffectDisplayName = "Blink";
+    static constexpr std::string_view BlinkEffectTags = "core,gate,blink,palette";
     static constexpr std::string_view CatalogBoundary =
         "Baseline fallback plus all planned first-party 1D effects, organized in the UI by registration tags";
 

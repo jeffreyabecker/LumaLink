@@ -10,7 +10,7 @@
 #include "colors/ColorMath.h"
 #include "colors/palette/Sampling.h"
 #include "render/BaseEffect.h"
-#include "render/EffectsHelper.h.h"
+#include "render/EffectsHelper.h"
 
 namespace PicoLED::Render
 {

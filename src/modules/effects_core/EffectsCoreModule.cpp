@@ -2,12 +2,13 @@
 
 #include <utility>
 
+#include "modules/effects_core/BlinkEffect.h"
 #include "render/FillEffect.h"
 
 namespace PicoLED
 {
 
-namespace FillParameters = Render::EffectsHelper;
+namespace EffectParameters = Render::EffectsHelper;
 
 namespace
 {
@@ -43,34 +44,41 @@ Render::EffectParameterDescriptor makeFloatSliderParameter(std::string_view id, 
 Render::EffectParameterDescriptor makeBackgroundModeParameter()
 {
     Render::EffectParameterDescriptor descriptor;
-    descriptor.id = std::string(FillParameters::BackgroundModeParameterId);
+    descriptor.id = std::string(EffectParameters::BackgroundModeParameterId);
     descriptor.displayName = "Background Mode";
     descriptor.valueType = Render::EffectParameterValueType::Enum;
     descriptor.controlType = Render::EffectParameterControlType::Radio;
-    descriptor.initialValue = std::string(FillParameters::BackgroundModePaletteFill);
+    descriptor.initialValue = std::string(EffectParameters::BackgroundModePaletteFill);
     descriptor.options = {
-        Render::EffectParameterOption{std::string(FillParameters::BackgroundModeOff), "Off"},
-        Render::EffectParameterOption{std::string(FillParameters::BackgroundModePaletteFill), "Palette Fill"},
-        Render::EffectParameterOption{std::string(FillParameters::BackgroundModePaletteAccent), "Palette Accent"},
+        Render::EffectParameterOption{std::string(EffectParameters::BackgroundModeOff), "Off"},
+        Render::EffectParameterOption{std::string(EffectParameters::BackgroundModePaletteFill), "Palette Fill"},
+        Render::EffectParameterOption{std::string(EffectParameters::BackgroundModePaletteAccent), "Palette Accent"},
     };
+    return descriptor;
+}
+
+Render::EffectParameterDescriptor makeBlinkBackgroundModeParameter()
+{
+    Render::EffectParameterDescriptor descriptor = makeBackgroundModeParameter();
+    descriptor.initialValue = std::string(EffectParameters::BackgroundModeOff);
     return descriptor;
 }
 
 Render::EffectParameterDescriptor makeWrapModeParameter()
 {
     Render::EffectParameterDescriptor descriptor;
-    descriptor.id = std::string(FillParameters::WrapModeParameterId);
+    descriptor.id = std::string(EffectParameters::WrapModeParameterId);
     descriptor.displayName = "Wrap Mode";
     descriptor.valueType = Render::EffectParameterValueType::Enum;
     descriptor.controlType = Render::EffectParameterControlType::Select;
-    descriptor.initialValue = std::string(FillParameters::WrapModeCircular);
+    descriptor.initialValue = std::string(EffectParameters::WrapModeCircular);
     descriptor.options = {
-        Render::EffectParameterOption{std::string(FillParameters::WrapModeClamp), "Clamp"},
-        Render::EffectParameterOption{std::string(FillParameters::WrapModeCircular), "Circular"},
-        Render::EffectParameterOption{std::string(FillParameters::WrapModeMirror), "Mirror"},
-        Render::EffectParameterOption{std::string(FillParameters::WrapModeHoldFirst), "Hold First"},
-        Render::EffectParameterOption{std::string(FillParameters::WrapModeHoldLast), "Hold Last"},
-        Render::EffectParameterOption{std::string(FillParameters::WrapModeBlackout), "Blackout"},
+        Render::EffectParameterOption{std::string(EffectParameters::WrapModeClamp), "Clamp"},
+        Render::EffectParameterOption{std::string(EffectParameters::WrapModeCircular), "Circular"},
+        Render::EffectParameterOption{std::string(EffectParameters::WrapModeMirror), "Mirror"},
+        Render::EffectParameterOption{std::string(EffectParameters::WrapModeHoldFirst), "Hold First"},
+        Render::EffectParameterOption{std::string(EffectParameters::WrapModeHoldLast), "Hold Last"},
+        Render::EffectParameterOption{std::string(EffectParameters::WrapModeBlackout), "Blackout"},
     };
     return descriptor;
 }
@@ -78,23 +86,82 @@ Render::EffectParameterDescriptor makeWrapModeParameter()
 Render::EffectParameterDescriptor makeBlendModeParameter()
 {
     Render::EffectParameterDescriptor descriptor;
-    descriptor.id = std::string(FillParameters::BlendModeParameterId);
+    descriptor.id = std::string(EffectParameters::BlendModeParameterId);
     descriptor.displayName = "Blend Mode";
     descriptor.valueType = Render::EffectParameterValueType::Enum;
     descriptor.controlType = Render::EffectParameterControlType::Select;
-    descriptor.initialValue = std::string(FillParameters::BlendModeLinear);
+    descriptor.initialValue = std::string(EffectParameters::BlendModeLinear);
     descriptor.options = {
-        Render::EffectParameterOption{std::string(FillParameters::BlendModeLinear), "Linear"},
-        Render::EffectParameterOption{std::string(FillParameters::BlendModeNearest), "Nearest"},
-        Render::EffectParameterOption{std::string(FillParameters::BlendModeStep), "Step"},
-        Render::EffectParameterOption{std::string(FillParameters::BlendModeHoldMidpoint), "Hold Midpoint"},
-        Render::EffectParameterOption{std::string(FillParameters::BlendModeSmoothstep), "Smoothstep"},
-        Render::EffectParameterOption{std::string(FillParameters::BlendModeCubic), "Cubic"},
-        Render::EffectParameterOption{std::string(FillParameters::BlendModeCosine), "Cosine"},
-        Render::EffectParameterOption{std::string(FillParameters::BlendModeGammaLinear), "Gamma Linear"},
-        Render::EffectParameterOption{std::string(FillParameters::BlendModeDitheredLinear), "Dithered Linear"},
+        Render::EffectParameterOption{std::string(EffectParameters::BlendModeLinear), "Linear"},
+        Render::EffectParameterOption{std::string(EffectParameters::BlendModeNearest), "Nearest"},
+        Render::EffectParameterOption{std::string(EffectParameters::BlendModeStep), "Step"},
+        Render::EffectParameterOption{std::string(EffectParameters::BlendModeHoldMidpoint), "Hold Midpoint"},
+        Render::EffectParameterOption{std::string(EffectParameters::BlendModeSmoothstep), "Smoothstep"},
+        Render::EffectParameterOption{std::string(EffectParameters::BlendModeCubic), "Cubic"},
+        Render::EffectParameterOption{std::string(EffectParameters::BlendModeCosine), "Cosine"},
+        Render::EffectParameterOption{std::string(EffectParameters::BlendModeGammaLinear), "Gamma Linear"},
+        Render::EffectParameterOption{std::string(EffectParameters::BlendModeDitheredLinear), "Dithered Linear"},
     };
     return descriptor;
+}
+
+Render::EffectParameterDescriptor makeColorModeParameter()
+{
+    Render::EffectParameterDescriptor descriptor;
+    descriptor.id = std::string(EffectParameters::ColorModeParameterId);
+    descriptor.displayName = "Color Mode";
+    descriptor.valueType = Render::EffectParameterValueType::Enum;
+    descriptor.controlType = Render::EffectParameterControlType::Radio;
+    descriptor.initialValue = std::string(EffectParameters::ColorModePalette);
+    descriptor.options = {
+        Render::EffectParameterOption{std::string(EffectParameters::ColorModePalette), "Palette"},
+        Render::EffectParameterOption{std::string(EffectParameters::ColorModePaletteAccent), "Palette Accent"},
+        Render::EffectParameterOption{std::string(EffectParameters::ColorModeRainbowTime), "Rainbow Time"},
+    };
+    return descriptor;
+}
+
+Render::EffectRegistration makeFillRegistration()
+{
+    Render::EffectRegistration registration;
+    registration.id = std::string(EffectsCoreModule::DefaultEffectId);
+    registration.displayName = std::string(EffectsCoreModule::DefaultEffectDisplayName);
+    registration.description =
+        "Parameterized palette-fill fallback/default effect contributed by the built-in effects.core module";
+    registration.tags = std::string(EffectsCoreModule::DefaultEffectTags);
+    registration.palette.required = true;
+    registration.palette.applicationMode = Render::EffectPaletteApplicationMode::BlendWithParameters;
+    registration.palette.allowsPaletteSelection = true;
+    registration.parameters = {
+        makeIntegerSliderParameter(EffectParameters::PhaseRateParameterId, "Phase Rate", 0, 0, 255),
+        makeIntegerSliderParameter(EffectParameters::TravelRateParameterId, "Travel Rate", 0, 0, 255),
+        makeFloatSliderParameter(EffectParameters::EdgeSoftnessParameterId, "Edge Softness", 0.15f, 0.0f, 1.0f),
+        makeBackgroundModeParameter(),
+        makeWrapModeParameter(),
+        makeBlendModeParameter(),
+    };
+    registration.factory = []() -> Render::BaseEffectPtr { return std::make_unique<Render::FillEffect>(); };
+    return registration;
+}
+
+Render::EffectRegistration makeBlinkRegistration()
+{
+    Render::EffectRegistration registration;
+    registration.id = std::string(EffectsCoreModule::BlinkEffectId);
+    registration.displayName = std::string(EffectsCoreModule::BlinkEffectDisplayName);
+    registration.description = "Parameterized blink-gate effect contributed by the built-in effects.core module";
+    registration.tags = std::string(EffectsCoreModule::BlinkEffectTags);
+    registration.palette.required = true;
+    registration.palette.applicationMode = Render::EffectPaletteApplicationMode::BlendWithParameters;
+    registration.palette.allowsPaletteSelection = true;
+    registration.parameters = {
+        makeIntegerSliderParameter(EffectParameters::CycleRateParameterId, "Cycle Rate", 96, 0, 255),
+        makeFloatSliderParameter(EffectParameters::LitFractionParameterId, "Lit Fraction", 0.50f, 0.05f, 0.95f),
+        makeColorModeParameter(),
+        makeBlinkBackgroundModeParameter(),
+    };
+    registration.factory = []() -> Render::BaseEffectPtr { return std::make_unique<Render::BlinkEffect>(); };
+    return registration;
 }
 
 } // namespace
@@ -106,25 +173,12 @@ EffectsCoreModule::EffectsCoreModule()
 
 bool EffectsCoreModule::registerEffects(EffectRegistrar& registrar)
 {
-    Render::EffectRegistration registration;
-    registration.id = std::string(DefaultEffectId);
-    registration.displayName = std::string(DefaultEffectDisplayName);
-    registration.description =
-        "Parameterized palette-fill fallback/default effect contributed by the built-in effects.core module";
-    registration.tags = std::string(DefaultEffectTags);
-    registration.palette.required = true;
-    registration.palette.applicationMode = Render::EffectPaletteApplicationMode::BlendWithParameters;
-    registration.palette.allowsPaletteSelection = true;
-    registration.parameters = {
-        makeIntegerSliderParameter(FillParameters::PhaseRateParameterId, "Phase Rate", 0, 0, 255),
-        makeIntegerSliderParameter(FillParameters::TravelRateParameterId, "Travel Rate", 0, 0, 255),
-        makeFloatSliderParameter(FillParameters::EdgeSoftnessParameterId, "Edge Softness", 0.15f, 0.0f, 1.0f),
-        makeBackgroundModeParameter(),
-        makeWrapModeParameter(),
-        makeBlendModeParameter(),
-    };
-    registration.factory = []() -> Render::BaseEffectPtr { return std::make_unique<Render::FillEffect>(); };
-    return registrar.registerEffect(std::move(registration));
+    if (!registrar.registerEffect(makeFillRegistration()))
+    {
+        return false;
+    }
+
+    return registrar.registerEffect(makeBlinkRegistration());
 }
 
 } // namespace PicoLED
