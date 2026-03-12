@@ -7,7 +7,7 @@
 namespace PicoLED
 {
 
-namespace FillParameters = Render::EffectParmeterHelper;
+namespace FillParameters = Render::EffectsHelper;
 
 namespace
 {

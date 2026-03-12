@@ -10,7 +10,7 @@
 #include "colors/ColorMath.h"
 #include "colors/palette/Sampling.h"
 #include "render/BaseEffect.h"
-#include "render/FillEffectParameters.h"
+#include "render/EffectsHelper.h.h"
 
 namespace PicoLED::Render
 {
@@ -24,7 +24,7 @@ class FillEffect : public BaseEffect
 
     void setParameters(const std::span<std::pair<std::string_view, EffectParameterValue>>& parameters) override
     {
-        settings_ = EffectParmeterHelper::fillSettingsFromParameters(parameters, settings_);
+        settings_ = EffectsHelper::fillSettingsFromParameters(parameters, settings_);
     }
 
   protected:
@@ -55,7 +55,7 @@ class FillEffect : public BaseEffect
     }
 
   private:
-    using BackgroundMode = EffectParmeterHelper::BackgroundMode;
+    using BackgroundMode = EffectsHelper::BackgroundMode;
 
     struct ParameterSettings
     {

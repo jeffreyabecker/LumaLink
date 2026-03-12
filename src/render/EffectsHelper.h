@@ -9,7 +9,7 @@
 #include "colors/palette/Sampling.h"
 #include "render/BaseEffect.h"
 
-namespace PicoLED::Render::EffectParmeterHelper
+namespace PicoLED::Render::EffectsHelper
 {
 
 inline constexpr std::string_view PhaseRateParameterId = "phase_rate";
@@ -238,4 +238,4 @@ fillSettingsFromParameters(const std::span<std::pair<std::string_view, EffectPar
     return settings;
 }
 
-} // namespace PicoLED::Render::EffectParmeterHelper
+} // namespace PicoLED::Render::EffectsHelper

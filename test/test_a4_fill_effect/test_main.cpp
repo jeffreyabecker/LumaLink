@@ -85,7 +85,7 @@ void test_fill_effect_phase_rate_scrolls_palette_sampling_over_time()
 {
     PicoLED::Render::FillEffect effect(16);
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::EffectParmeterHelper::PhaseRateParameterId, makeIntValue(255)},
+        {PicoLED::Render::EffectsHelper::PhaseRateParameterId, makeIntValue(255)},
     };
     effect.setParameters(parameters);
 
@@ -108,10 +108,10 @@ void test_fill_effect_travel_rate_can_wipe_into_black_background()
 {
     PicoLED::Render::FillEffect effect(16);
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::EffectParmeterHelper::TravelRateParameterId, makeIntValue(255)},
-        {PicoLED::Render::EffectParmeterHelper::EdgeSoftnessParameterId, makeFloatValue(0.0f)},
-        {PicoLED::Render::EffectParmeterHelper::BackgroundModeParameterId,
-         makeEnumValue(PicoLED::Render::EffectParmeterHelper::BackgroundModeOff.data())},
+        {PicoLED::Render::EffectsHelper::TravelRateParameterId, makeIntValue(255)},
+        {PicoLED::Render::EffectsHelper::EdgeSoftnessParameterId, makeFloatValue(0.0f)},
+        {PicoLED::Render::EffectsHelper::BackgroundModeParameterId,
+         makeEnumValue(PicoLED::Render::EffectsHelper::BackgroundModeOff.data())},
     };
     effect.setParameters(parameters);
 
@@ -132,10 +132,10 @@ void test_fill_effect_edge_softness_blends_across_the_travel_seam()
 {
     PicoLED::Render::FillEffect effect(16);
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::EffectParmeterHelper::TravelRateParameterId, makeIntValue(255)},
-        {PicoLED::Render::EffectParmeterHelper::EdgeSoftnessParameterId, makeFloatValue(0.5f)},
-        {PicoLED::Render::EffectParmeterHelper::BackgroundModeParameterId,
-         makeEnumValue(PicoLED::Render::EffectParmeterHelper::BackgroundModeOff.data())},
+        {PicoLED::Render::EffectsHelper::TravelRateParameterId, makeIntValue(255)},
+        {PicoLED::Render::EffectsHelper::EdgeSoftnessParameterId, makeFloatValue(0.5f)},
+        {PicoLED::Render::EffectsHelper::BackgroundModeParameterId,
+         makeEnumValue(PicoLED::Render::EffectsHelper::BackgroundModeOff.data())},
     };
     effect.setParameters(parameters);
 
@@ -156,14 +156,14 @@ void test_fill_effect_parameter_updates_preserve_existing_sampling_settings()
 {
     PicoLED::Render::FillEffect effect(16);
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::EffectParmeterHelper::PhaseRateParameterId, makeIntValue(255)},
-        {PicoLED::Render::EffectParmeterHelper::WrapModeParameterId,
-         makeEnumValue(PicoLED::Render::EffectParmeterHelper::WrapModeClamp.data())},
+        {PicoLED::Render::EffectsHelper::PhaseRateParameterId, makeIntValue(255)},
+        {PicoLED::Render::EffectsHelper::WrapModeParameterId,
+         makeEnumValue(PicoLED::Render::EffectsHelper::WrapModeClamp.data())},
     };
     effect.setParameters(parameters);
 
     parameters = {
-        {PicoLED::Render::EffectParmeterHelper::EdgeSoftnessParameterId, makeFloatValue(0.5f)},
+        {PicoLED::Render::EffectsHelper::EdgeSoftnessParameterId, makeFloatValue(0.5f)},
     };
     effect.setParameters(parameters);
 
