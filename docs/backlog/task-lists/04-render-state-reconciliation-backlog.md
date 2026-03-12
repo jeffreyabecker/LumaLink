@@ -62,6 +62,15 @@ The reconciliation work should converge on a substantially smaller and cleaner r
 - The standalone `src/output/` domain should disappear once its responsibilities are absorbed into the rendering runtime surface.
 - The public `RenderPipeline` surface should collapse to essentially one runtime entrypoint: `loop()`.
 
+Phase B2 landed notes:
+
+- `PaletteFactory` now owns runtime palette construction and palette resolution from committed definitions.
+- `EffectFactory` now owns live effect creation while `EffectManager` remains a registration/catalog owner.
+- `RenderingManager` is kernel-owned and owns configured render state rather than runtime output mutation.
+- `OutputFactory` and `OutputMapping` now live under `src/render/`.
+- The standalone `src/output/` domain has been removed.
+- The public `RenderPipeline` surface is now loop-centric with passive observation and test-only seams for injected runtime state.
+
 These are target-architecture constraints for the remaining phases, not a claim that every rename and file move is already complete in Phase A.
 
 ## State Model To Land
@@ -117,12 +126,12 @@ Phase A landed notes:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| RS-09A | todo | Introduce rendering-owned `PaletteFactory` and move runtime palette construction out of `PaletteManager` | RS-01 | `buildRuntimePaletteFromDefinition(...)` and `PaletteManager::resolvePalette()` behavior are replaced by a rendering-side factory that materializes live palettes from committed palette definitions |
-| RS-09B | todo | Introduce rendering-owned `EffectFactory` and move live effect creation out of `EffectManager::createEffect()` | RS-01, RS-02 | Rendering code constructs live effects through `EffectFactory` while `EffectManager` is reduced to registration/catalog responsibilities |
-| RS-09C | todo | Rename `OutputManager` to `RenderingManager` and move it into the kernel-owned rendering runtime surface | RS-05, RS-08 | Runtime output ownership is exposed as `RenderingManager`, wired as a kernel-owned render service rather than a separate `output` domain root |
-| RS-09D | todo | Move `OutputFactory` into the rendering domain and align build/adoption seams with `RenderingManager` | RS-09C | Output build logic lives under rendering ownership and no longer presents as a separate top-level `output` subsystem |
-| RS-09E | todo | Collapse the standalone `src/output/` domain into rendering-owned code | RS-09A, RS-09B, RS-09C, RS-09D | `src/output/` is removed after its remaining types are re-homed under rendering with includes, tests, and docs updated accordingly |
-| RS-09F | todo | Reduce the public `RenderPipeline` surface to a loop-centric runtime seam | RS-05, RS-06, RS-07, RS-08, RS-09A, RS-09B | Public `RenderPipeline` API is effectively limited to `loop()` and passive observation while configuration, build, effect creation, and palette resolution live outside the pipeline surface |
+| RS-09A | done | Introduce rendering-owned `PaletteFactory` and move runtime palette construction out of `PaletteManager` | RS-01 | `buildRuntimePaletteFromDefinition(...)` and `PaletteManager::resolvePalette()` behavior are replaced by a rendering-side factory that materializes live palettes from committed palette definitions |
+| RS-09B | done | Introduce rendering-owned `EffectFactory` and move live effect creation out of `EffectManager::createEffect()` | RS-01, RS-02 | Rendering code constructs live effects through `EffectFactory` while `EffectManager` is reduced to registration/catalog responsibilities |
+| RS-09C | done | Rename `OutputManager` to `RenderingManager` and move it into the kernel-owned rendering runtime surface | RS-05, RS-08 | Runtime output ownership is exposed as `RenderingManager`, wired as a kernel-owned render service rather than a separate `output` domain root |
+| RS-09D | done | Move `OutputFactory` into the rendering domain and align build/adoption seams with `RenderingManager` | RS-09C | Output build logic lives under rendering ownership and no longer presents as a separate top-level `output` subsystem |
+| RS-09E | done | Collapse the standalone `src/output/` domain into rendering-owned code | RS-09A, RS-09B, RS-09C, RS-09D | `src/output/` is removed after its remaining types are re-homed under rendering with includes, tests, and docs updated accordingly |
+| RS-09F | done | Reduce the public `RenderPipeline` surface to a loop-centric runtime seam | RS-05, RS-06, RS-07, RS-08, RS-09A, RS-09B | Public `RenderPipeline` API is effectively limited to `loop()` and passive observation while configuration, build, effect creation, and palette resolution live outside the pipeline surface |
 
 ## Phase C - Control, Persistence, and Projection
 

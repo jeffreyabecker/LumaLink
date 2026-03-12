@@ -6,25 +6,26 @@
 
 #include "kernel/ConfigurationManager.h"
 #include "kernel/PaletteManager.h"
+#include "kernel/RenderingManager.h"
 #include "config/PaletteConfig.h"
-#include "render/DefaultEffect.h"
+#include "render/PaletteFactory.h"
 #include "render/RenderPipeline.h"
-#include "output/OutputFactory.h"
-#include "output/OutputManager.h"
+#include "render/RenderState.h"
+#include "render/OutputFactory.h"
 #include "HostFsFixture.h"
-#include "OutputManagerTestAccess.h"
+#include "RenderPipelineTestAccess.h"
 
 using PicoLED::BuiltOutput;
 using PicoLED::ConfigurationManager;
+using PicoLED::ConfiguredRenderSegmentState;
 using PicoLED::OutputBuildResult;
 using PicoLED::OutputDescriptor;
 using PicoLED::OutputKind;
-using PicoLED::OutputManager;
 using PicoLED::PaletteDefinitionConfig;
 using PicoLED::PaletteManager;
 using PicoLED::PaletteSourceKind;
+using PicoLED::RenderingManager;
 using PicoLED::RenderPipeline;
-using PicoLED::Render::DefaultEffect;
 using PicoLED::Test::HostFsFixture;
 
 namespace
@@ -146,44 +147,47 @@ OutputDescriptor makeDescriptor(const char* key, const uint32_t length)
 
 struct PipelineFixture
 {
-    explicit PipelineFixture(const char* selectedPaletteId, const uint32_t length, const uint32_t frameIntervalMs = 16)
-        : configurationManager(hostFs.rootPath().empty() ? HostFsFixture{}.filesystem() : hostFs.filesystem(),
-                               "/config"),
-          paletteManager(configurationManager), outputManager(configurationManager),
-          pipeline(outputManager, paletteManager), selectedPaletteId(selectedPaletteId),
-          frameIntervalMs(frameIntervalMs)
+    explicit PipelineFixture(const char* selectedPaletteId)
+        : configurationManager(hostFs.filesystem(), "/config"), paletteManager(configurationManager),
+          renderingManager(configurationManager), pipeline(renderingManager, paletteManager),
+          selectedPaletteId(selectedPaletteId)
     {
-        (void)length;
     }
 
     HostFsFixture hostFs;
     ConfigurationManager configurationManager;
     PaletteManager paletteManager;
-    OutputManager outputManager;
+    RenderingManager renderingManager;
     RenderPipeline pipeline;
     std::string selectedPaletteId;
-    uint32_t frameIntervalMs = 16;
 };
+
+ConfiguredRenderSegmentState makeConfiguredSegment(std::string key, std::string paletteId)
+{
+    ConfiguredRenderSegmentState segment;
+    segment.segmentKey = std::move(key);
+    segment.outputBindingKey = segment.segmentKey;
+    segment.paletteId = std::move(paletteId);
+    return segment;
+}
 
 void initializePipelineFixture(PipelineFixture& fixture, const uint32_t length)
 {
     TEST_ASSERT_TRUE(fixture.configurationManager.begin());
     TEST_ASSERT_TRUE(fixture.paletteManager.begin());
-    TEST_ASSERT_TRUE(fixture.outputManager.begin());
+    TEST_ASSERT_TRUE(fixture.renderingManager.begin());
 
     auto bus = std::make_unique<FakePixelBus>(length);
     OutputBuildResult buildResult;
     buildResult.outputs.push_back(BuiltOutput::fromBus(makeDescriptor("main", length), std::move(bus)));
     TEST_ASSERT_TRUE(
-        PicoLED::OutputManagerTestAccess::adoptOutputsBuildResult(fixture.outputManager, std::move(buildResult)));
-    TEST_ASSERT_TRUE(fixture.pipeline.registerSegment("main", fixture.selectedPaletteId,
-                                                      std::make_unique<DefaultEffect>(fixture.frameIntervalMs)));
-    TEST_ASSERT_TRUE(fixture.pipeline.begin());
+        PicoLED::RenderPipelineTestAccess::adoptOutputsBuildResult(fixture.pipeline, std::move(buildResult)));
+    TEST_ASSERT_TRUE(fixture.renderingManager.upsertSegment(makeConfiguredSegment("main", fixture.selectedPaletteId)));
 }
 
-std::vector<PicoLED::Color> renderedPixels(const OutputManager& outputManager)
+std::vector<PicoLED::Color> renderedPixels(const RenderPipeline& pipeline)
 {
-    const PicoLED::BuiltOutput* output = outputManager.outputs().findByKey("main");
+    const PicoLED::BuiltOutput* output = PicoLED::RenderPipelineTestAccess::outputs(pipeline).findByKey("main");
     TEST_ASSERT_NOT_NULL(output);
     const lw::PixelView<PicoLED::Color>* pixels = output->pixelsOrNull();
     TEST_ASSERT_NOT_NULL(pixels);
@@ -209,90 +213,88 @@ void tearDown()
 
 void test_palette_sampling_samples_static_palette_by_id()
 {
-    PipelineFixture fixture("aurora", 3);
+    PipelineFixture fixture("aurora");
     writeDefaultCatalog(fixture.hostFs);
     initializePipelineFixture(fixture, 3);
 
     TEST_ASSERT_TRUE(fixture.pipeline.loop(0));
 
-    PicoLED::RuntimePaletteHandle aurora = fixture.paletteManager.resolvePalette("aurora");
+    PicoLED::RuntimePaletteHandle aurora = resolvePalette(fixture.paletteManager.palettes(), "aurora");
     TEST_ASSERT_TRUE(static_cast<bool>(aurora));
     std::vector<PicoLED::Color> expected(3);
     TEST_ASSERT_EQUAL_UINT32(3, lw::colors::palettes::samplePalette(*aurora, 0, expected));
 
-    const std::vector<PicoLED::Color> actual = renderedPixels(fixture.outputManager);
+    const std::vector<PicoLED::Color> actual = renderedPixels(fixture.pipeline);
     TEST_ASSERT_TRUE(actual == expected);
 }
 
 void test_palette_sampling_missing_palette_id_uses_resolved_fallback()
 {
-    PipelineFixture fixture("missing-palette", 2);
+    PipelineFixture fixture("missing-palette");
     writeDefaultCatalog(fixture.hostFs);
     initializePipelineFixture(fixture, 2);
 
     TEST_ASSERT_TRUE(fixture.pipeline.loop(0));
 
-    PicoLED::RuntimePaletteHandle fallback = fixture.paletteManager.resolvePalette("missing-palette");
+    PicoLED::RuntimePaletteHandle fallback = resolvePalette(fixture.paletteManager.palettes(), "missing-palette");
     TEST_ASSERT_TRUE(static_cast<bool>(fallback));
     std::vector<PicoLED::Color> expected(2);
     TEST_ASSERT_EQUAL_UINT32(2, lw::colors::palettes::samplePalette(*fallback, 0, expected));
 
-    const std::vector<PicoLED::Color> actual = renderedPixels(fixture.outputManager);
+    const std::vector<PicoLED::Color> actual = renderedPixels(fixture.pipeline);
     TEST_ASSERT_TRUE(actual == expected);
 }
 
 void test_palette_sampling_uses_generator_backed_palette_across_successive_frames()
 {
-    PipelineFixture fixture("cycle", 4);
+    PipelineFixture fixture("cycle");
     writeGeneratorCatalog(fixture.hostFs);
     initializePipelineFixture(fixture, 4);
 
     TEST_ASSERT_TRUE(fixture.pipeline.loop(0));
-    const std::vector<PicoLED::Color> before = renderedPixels(fixture.outputManager);
+    const std::vector<PicoLED::Color> before = renderedPixels(fixture.pipeline);
 
     TEST_ASSERT_TRUE(fixture.pipeline.loop(16));
-    const std::vector<PicoLED::Color> after = renderedPixels(fixture.outputManager);
+    const std::vector<PicoLED::Color> after = renderedPixels(fixture.pipeline);
 
     TEST_ASSERT_FALSE(before == after);
 }
 
 void test_palette_binding_rebinds_selected_palette_after_palette_edit()
 {
-    PipelineFixture fixture("aurora", 2);
+    PipelineFixture fixture("aurora");
     writeDefaultCatalog(fixture.hostFs);
     initializePipelineFixture(fixture, 2);
 
     TEST_ASSERT_TRUE(fixture.pipeline.loop(0));
-    const std::vector<PicoLED::Color> before = renderedPixels(fixture.outputManager);
+    const std::vector<PicoLED::Color> before = renderedPixels(fixture.pipeline);
 
     const PaletteDefinitionConfig updatedAurora =
         makeStopPalette("aurora", "Aurora Updated", 10.0, "0,FF0000|255,00FF00");
     TEST_ASSERT_TRUE(fixture.paletteManager.upsertPalette(updatedAurora));
-    TEST_ASSERT_TRUE(fixture.pipeline.setSegmentPalette("main", "aurora"));
 
     TEST_ASSERT_TRUE(fixture.pipeline.loop(16));
-    const std::vector<PicoLED::Color> after = renderedPixels(fixture.outputManager);
+    const std::vector<PicoLED::Color> after = renderedPixels(fixture.pipeline);
 
     TEST_ASSERT_FALSE(before == after);
 }
 
 void test_palette_binding_rebinds_removed_palette_to_fallback()
 {
-    PipelineFixture fixture("aurora", 2);
+    PipelineFixture fixture("aurora");
     writeDefaultCatalog(fixture.hostFs);
     initializePipelineFixture(fixture, 2);
 
     TEST_ASSERT_TRUE(fixture.pipeline.loop(0));
     TEST_ASSERT_TRUE(fixture.paletteManager.removePalette("aurora"));
-    TEST_ASSERT_TRUE(fixture.pipeline.setSegmentPalette("main", "aurora"));
 
-    PicoLED::RuntimePaletteHandle fallback = fixture.paletteManager.resolvePalette("aurora");
+    PicoLED::RuntimePaletteHandle fallback = resolvePalette(fixture.paletteManager.palettes(), "aurora");
     TEST_ASSERT_TRUE(static_cast<bool>(fallback));
     std::vector<PicoLED::Color> expected(2);
     TEST_ASSERT_EQUAL_UINT32(2, lw::colors::palettes::samplePalette(*fallback, 0, expected));
 
     TEST_ASSERT_TRUE(fixture.pipeline.loop(16));
-    const std::vector<PicoLED::Color> actual = renderedPixels(fixture.outputManager);
+    const std::vector<PicoLED::Color> actual = renderedPixels(fixture.pipeline);
 
     TEST_ASSERT_TRUE(actual == expected);
 }

@@ -14,7 +14,7 @@ namespace PicoLED::Render
 {
 
 using EffectId = std::string;
-using EffectFactory = std::function<BaseEffectPtr()>;
+using EffectInstanceFactory = std::function<BaseEffectPtr()>;
 using EffectParameterNumericValue = std::variant<int32_t, float>;
 
 enum class EffectParameterValueType : uint8_t
@@ -65,7 +65,7 @@ struct EffectRegistration
     std::string description{};
     EffectPaletteDescriptor palette{};
     std::vector<EffectParameterDescriptor> parameters{};
-    EffectFactory factory{};
+    EffectInstanceFactory factory{};
 
     [[nodiscard]] bool isValid() const
     {

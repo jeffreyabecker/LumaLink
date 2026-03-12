@@ -9,7 +9,7 @@
 #include <vector>
 
 #include "config/SegmentConfig.h"
-#include "output/OutputFactory.h"
+#include "render/OutputFactory.h"
 
 namespace PicoLED
 {
@@ -102,7 +102,6 @@ class OutputRangeResolver
 
             mappings_.push_back(std::move(mapping));
             segmentKeys_.push_back(mappings_.back().key);
-
             entries_.push_back(makeEntry(buildResult, mappings_.back()));
         }
     }
@@ -124,6 +123,7 @@ class OutputRangeResolver
         {
             return std::nullopt;
         }
+
         return sliceSegment(*entry, 0, entry->mapping->logicalLength);
     }
 

@@ -129,8 +129,9 @@ void test_module_catalog_query_lists_registered_modules_and_runtime_contracts()
     TEST_ASSERT_TRUE(serialEntry->critical);
     TEST_ASSERT_EQUAL_STRING("enabled", serialEntry->status.c_str());
     TEST_ASSERT_EQUAL_UINT32(0, serialEntry->commands.size());
-    TEST_ASSERT_EQUAL_UINT32(1, serialEntry->queries.size());
-    TEST_ASSERT_EQUAL_STRING(GetSerialControlStatusQuery::TypeKey.data(), serialEntry->queries[0].c_str());
+    TEST_ASSERT_EQUAL_UINT32(2, serialEntry->queries.size());
+    TEST_ASSERT_EQUAL_STRING("query.serial.control.discovery", serialEntry->queries[0].c_str());
+    TEST_ASSERT_EQUAL_STRING(GetSerialControlStatusQuery::TypeKey.data(), serialEntry->queries[1].c_str());
 
     TEST_ASSERT_EQUAL_STRING("disabled.query", disabledEntry->name.c_str());
     TEST_ASSERT_EQUAL_UINT32(20, disabledEntry->rank);

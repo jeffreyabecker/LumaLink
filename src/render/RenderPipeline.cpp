@@ -4,39 +4,68 @@
 #include <utility>
 #include <vector>
 
+#include "config/OutputsConfig.h"
+#include "config/SegmentConfig.h"
 #include "render/DefaultEffect.h"
 
 namespace PicoLED
 {
 
-RenderPipeline::RenderPipeline(OutputManager& outputManager, PaletteManager& paletteManager,
-                               const IConfiguredRenderStateSource& configuredStateSource,
+namespace
+{
+
+} // namespace
+
+RenderPipeline::RenderPipeline(RenderingManager& renderingManager, PaletteManager& paletteManager,
                                const IRenderEffectResolver* effectResolver)
-    : outputManager_(outputManager), paletteManager_(paletteManager), configuredStateSource_(configuredStateSource),
-      effectResolver_(effectResolver)
+    : renderingManager_(renderingManager), paletteManager_(paletteManager), effectResolver_(effectResolver)
 {
 }
 
-bool RenderPipeline::begin()
+bool RenderPipeline::reconfigureFromOutputsConfig()
 {
-    initialized_ = outputManager_.ready() && paletteManager_.ready();
-
-    if (initialized_)
+    const OutputsConfig& outputsConfig = renderingManager_.outputsConfig();
+    OutputBuildResult candidate = OutputFactory::build(outputsConfig);
+    if (!candidate.ok())
     {
-        (void)reconcileConfiguredState();
+        return false;
     }
 
-    return initialized_;
+    return adoptOutputsBuildResult(std::move(candidate));
 }
 
-bool RenderPipeline::ready() const
+bool RenderPipeline::adoptOutputsBuildResult(OutputBuildResult buildResult)
 {
-    return initialized_;
+    if (!buildResult.ok())
+    {
+        return false;
+    }
+
+    buildResult_ = std::move(buildResult);
+    consecutiveBusySkips_.assign(buildResult_.outputs.size(), 0U);
+    rebuildResolver();
+    refreshRuntimeTotals();
+    return true;
 }
 
-std::size_t RenderPipeline::rendererCount() const
+void RenderPipeline::rebuildResolver()
 {
-    return appliedState_.segments.size();
+    const SegmentConfig& segmentConfig = renderingManager_.segmentConfig();
+    resolver_ = std::make_unique<OutputRangeResolver>(buildResult_, segmentConfig);
+}
+
+void RenderPipeline::refreshRuntimeTotals()
+{
+    telemetry_.outputsTotal = static_cast<uint32_t>(buildResult_.outputs.size());
+    telemetry_.outputsAddressableTotal = 0;
+
+    for (const BuiltOutput& output : buildResult_.outputs)
+    {
+        if (output.isAddressable())
+        {
+            ++telemetry_.outputsAddressableTotal;
+        }
+    }
 }
 
 RenderPipelineTelemetry RenderPipeline::telemetry() const
@@ -106,10 +135,11 @@ void RenderPipeline::ensureEffect(AppliedRenderSegmentState& renderer, std::stri
 
 void RenderPipeline::refreshPalette(AppliedRenderSegmentState& renderer)
 {
-    if (!renderer.palette)
+    const uint64_t paletteCatalogVersion = paletteManager_.catalogVersion();
+    if (!renderer.palette || renderer.paletteVersion != paletteCatalogVersion)
     {
-        renderer.palette = paletteManager_.resolvePalette(renderer.paletteId);
-        renderer.paletteVersion = paletteManager_.resolvedPaletteVersion();
+        renderer.palette = resolvePalette(paletteManager_.palettes(), renderer.paletteId);
+        renderer.paletteVersion = paletteCatalogVersion;
     }
 }
 
@@ -143,7 +173,7 @@ void RenderPipeline::populateConfiguredFields(AppliedRenderSegmentState& rendere
 
 bool RenderPipeline::reconcileConfiguredState()
 {
-    const ConfiguredRenderStateSnapshot configuredSnapshot = configuredStateSource_.snapshot();
+    const ConfiguredRenderStateSnapshot configuredSnapshot = renderingManager_.snapshot();
     if (configuredSnapshot.stateVersion == appliedState_.configuredStateVersion)
     {
         return false;
@@ -258,9 +288,34 @@ void RenderPipeline::scheduleNextFrame(AppliedRenderSegmentState& renderer, cons
 
 bool RenderPipeline::loop(uint32_t nowMs)
 {
+    const ConfiguredRenderStateSnapshot configuredSnapshot = renderingManager_.snapshot();
+
+    if (configuredSnapshot.outputGeneration != outputGeneration_)
+    {
+        if (!reconfigureFromOutputsConfig())
+        {
+            return false;
+        }
+
+        outputGeneration_ = configuredSnapshot.outputGeneration;
+        mappingGeneration_ = configuredSnapshot.mappingGeneration;
+    }
+    else if (configuredSnapshot.mappingGeneration != mappingGeneration_)
+    {
+        rebuildResolver();
+        mappingGeneration_ = configuredSnapshot.mappingGeneration;
+    }
+
     if (!initialized_)
     {
-        return false;
+        initialized_ = renderingManager_.ready() && paletteManager_.ready() &&
+                       (resolver_ != nullptr || reconfigureFromOutputsConfig());
+        if (!initialized_)
+        {
+            return false;
+        }
+
+        (void)reconcileConfiguredState();
     }
 
     (void)reconcileConfiguredState();
@@ -272,6 +327,58 @@ bool RenderPipeline::loop(uint32_t nowMs)
     }
 
     return renderDueFrame(nowMs);
+}
+
+std::optional<PixelView> RenderPipeline::pixelsForSegment(std::string_view key)
+{
+    if (!resolver_)
+    {
+        ++telemetry_.mappingMissTotal;
+        return std::nullopt;
+    }
+
+    std::optional<PixelView> pixels = resolver_->pixelsForSegment(key);
+    if (!pixels.has_value())
+    {
+        ++telemetry_.mappingMissTotal;
+    }
+
+    return pixels;
+}
+
+const OutputBuildResult& RenderPipeline::outputs() const
+{
+    return buildResult_;
+}
+
+bool RenderPipeline::showOutputs()
+{
+    for (std::size_t index = 0; index < buildResult_.outputs.size(); ++index)
+    {
+        BuiltOutput& output = buildResult_.outputs[index];
+        if (!output.descriptor.enabled || !output.isAddressable())
+        {
+            consecutiveBusySkips_[index] = 0;
+            continue;
+        }
+
+        if (!output.isReadyToUpdate())
+        {
+            ++telemetry_.showSkippedBusyTotal;
+            ++consecutiveBusySkips_[index];
+            if (consecutiveBusySkips_[index] == (RenderingBusySkipBudget + 1U))
+            {
+                ++telemetry_.busyWarningTotal;
+            }
+            continue;
+        }
+
+        output.show();
+        ++telemetry_.showCallsTotal;
+        consecutiveBusySkips_[index] = 0;
+    }
+
+    return true;
 }
 
 bool RenderPipeline::renderDueFrame(uint32_t nowMs)
@@ -296,12 +403,9 @@ bool RenderPipeline::renderDueFrame(uint32_t nowMs)
             continue;
         }
 
-        if (!renderer.palette)
-        {
-            refreshPalette(renderer);
-        }
+        refreshPalette(renderer);
 
-        auto pixels = outputManager_.pixelsForSegment(renderer.outputBindingKey);
+        auto pixels = pixelsForSegment(renderer.outputBindingKey);
         if (!pixels.has_value() || !renderer.palette)
         {
             scheduleNextFrame(renderer, nowMs, ResourceRetryDelayMs);
@@ -325,7 +429,7 @@ bool RenderPipeline::renderDueFrame(uint32_t nowMs)
         return false;
     }
 
-    outputManager_.show();
+    showOutputs();
 
     telemetry_.lastFrameStartedAtMs = nowMs;
     ++telemetry_.renderedFramesTotal;

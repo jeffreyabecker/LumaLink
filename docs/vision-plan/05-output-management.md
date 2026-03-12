@@ -38,9 +38,9 @@ Non-goals:
 
 ## Core Design
 
-### 1. OutputManager owns logical outputs, not protocol internals
+### 1. Descriptor ownership vs runtime ownership
 
-`OutputManager` owns a list of configured outputs. Each addressable output wraps one LumaWave `IPixelBus<Color>` instance plus metadata needed by PicoLED.
+`RenderingManager` owns the committed output and segment descriptor configuration. `RenderPipeline` owns the live built outputs, resolver, and per-frame show path. Each addressable runtime output wraps one LumaWave `IPixelBus<Color>` instance plus metadata needed by PicoLED.
 
 To normalize access across output kinds while preserving the preferred span-based write model, PicoLED should introduce a local wrapper interface above LumaWave:
 
@@ -81,7 +81,12 @@ struct OutputRuntime
 };
 ```
 
-`OutputManager` responsibilities:
+`RenderingManager` responsibilities:
+
+- Own and persist `OutputsConfig` and `SegmentConfig` as the control-side descriptor source of truth.
+- Publish topology generations when output or mapping descriptors change.
+
+`RenderPipeline` responsibilities:
 
 - Build/rebuild outputs from persisted hardware configuration.
 - Validate pin/protocol combinations before claiming hardware resources.
@@ -189,7 +194,7 @@ Key fields:
 - `channelPins`: per-channel GPIO mapping for `kind: "light"`; only define the channels the light exposes.
 - `reversed`, `invertedOutput`, `gammaMethod`, `invertGamma`, `autoWhiteLevel`, `pioUnit`.
 
-Validation rules are schema-enforced first, then hardware-enforced by `OutputManager` and `HardwareManager`.
+Validation rules are schema-enforced first, then hardware-enforced by the rendering stack and `HardwareManager`.
 
 Schema rule: lights are represented as `kind: "light"` and strips as `kind: "strip"`. Do not overload strip fields (`length`, `colorOrder`, pixel indexing) to represent a light.
 
@@ -230,7 +235,7 @@ Selection policy:
 2. Choose transport from pin model (one-wire/two-wire) and platform capabilities.
 3. Compose optional shader chain (`Gamma`, `CurrentLimiter`, `WhiteBalance`) from config.
 4. Construct final `IPixelBus<Color>` instance and call `begin()`.
-5. Wrap the strip output in `AddressableStripOutputSurface` and register it in `OutputManager`.
+5. Wrap the strip output in the built runtime output surface set owned by `RenderPipeline`.
 
 ---
 
@@ -245,7 +250,7 @@ Selection policy:
 
 ### Reconfigure
 
-`OutputManager::reconfigure(...)` performs a diff:
+`RenderingManager` owns descriptor mutation, while `RenderPipeline` performs runtime rebuild/adoption when topology generations change.
 
 - Unchanged output entries remain live.
 - Changed entries are rebuilt atomically.
@@ -257,14 +262,14 @@ Reconfigure is serialized against render-time `show()` calls with a dedicated ou
 ### Render-time
 
 - Render writes colors into each addressable output surface `pixels()`.
-- Render stage invokes `OutputManager::show()` once per frame.
-- `OutputManager` calls `output->show()` only for enabled, ready outputs.
+- Render stage invokes the `RenderPipeline` show path once per frame.
+- `RenderPipeline` calls `output->show()` only for enabled, ready outputs.
 
 ---
 
 ## Global Pixel Addressing
 
-PicoLED keeps a global logical LED space for segments. `OutputManager` owns the mapping between global ranges and the corresponding LumaWave `PixelView` windows/chunks needed to render those ranges.
+PicoLED keeps a global logical LED space for segments. `RenderingManager` owns the segment descriptor configuration, and `RenderPipeline` owns the mapping runtime that resolves those descriptors into LumaWave `PixelView` windows/chunks.
 
 This section applies only to `AddressableStrip` outputs.
 
@@ -287,7 +292,7 @@ If outputs overlap, policy is explicit and deterministic (default: last-writer-w
 
 ---
 
-Logical composition across multiple outputs belongs in the segments layer, not in output descriptors. `OutputManager` owns physical strip and light endpoints only; any multi-output grouping, ordering, or topology-aware composition should be expressed above the output layer.
+Logical composition across multiple outputs belongs in the segments layer, not in output descriptors. `RenderingManager` owns the committed descriptor model, while `RenderPipeline` owns physical strip and light runtime endpoints; any multi-output grouping, ordering, or topology-aware composition should be expressed in the segment descriptor layer.
 
 ---
 
@@ -299,7 +304,7 @@ RP2040/Pico2W constraints to enforce:
 - DMA channels are finite and shared.
 - LumaWave color/protocol buffers are the dominant SRAM cost.
 
-OutputManager must fail safe on over-allocation:
+The rendering stack must fail safe on over-allocation:
 
 - Reject invalid or impossible output configs.
 - Keep existing running outputs alive if a hot-reload attempt fails.
@@ -325,7 +330,7 @@ UI/API shape should expose output class explicitly so clients can render the cor
 
 ## Concurrency Rules
 
-- Render task is the only caller of `OutputManager::show()`.
+- Render task is the only caller of the runtime output show path.
 - Reconfigure path acquires output-structure mutex; render path may only read immutable output list snapshot.
 - Non-render tasks never mutate pixel buffers directly.
 

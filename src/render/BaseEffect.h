@@ -8,8 +8,8 @@
 #include <utility>
 #include <variant>
 
-#include "kernel/PaletteManager.h"
-#include "output/OutputFactory.h"
+#include "ColorTypes.h"
+#include "render/PaletteFactory.h"
 
 namespace PicoLED::Render
 {

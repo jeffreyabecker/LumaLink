@@ -99,6 +99,17 @@ const Render::EffectRegistration* EffectManager::find(std::string_view effectId)
     return nullptr;
 }
 
+Render::BaseEffectPtr EffectManager::createEffect(std::string_view effectId) const
+{
+    const Render::EffectRegistration* registration = find(effectId);
+    if (registration == nullptr)
+    {
+        return {};
+    }
+
+    return registration->createInstance();
+}
+
 std::span<const Render::EffectRegistration> EffectManager::registrations() const
 {
     if (!initialized_)
@@ -122,22 +133,6 @@ std::size_t EffectManager::registrationCount() const
 uint32_t EffectManager::catalogVersion() const
 {
     return catalogVersion_;
-}
-
-Render::BaseEffectPtr EffectManager::createEffect(std::string_view effectId) const
-{
-    if (!initialized_)
-    {
-        return {};
-    }
-
-    const Render::EffectRegistration* registration = find(effectId);
-    if (registration == nullptr)
-    {
-        return {};
-    }
-
-    return registration->createInstance();
 }
 
 } // namespace PicoLED

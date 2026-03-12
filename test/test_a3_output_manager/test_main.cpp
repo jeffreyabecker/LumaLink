@@ -1,72 +1,72 @@
 #include <unity.h>
 
-#include <filesystem>
-#include <memory>
-#include <fstream>
-#include <vector>
-
+#include "config/OutputsConfig.h"
+#include "config/SegmentConfig.h"
 #include "HostFsFixture.h"
 #include "kernel/ConfigurationManager.h"
-#include "output/OutputFactory.h"
-#include "output/OutputManager.h"
-#include "OutputManagerTestAccess.h"
+#include "kernel/RenderingManager.h"
 
-using PicoLED::BuiltOutput;
 using PicoLED::ConfigurationManager;
-using PicoLED::OutputBuildResult;
-using PicoLED::OutputDescriptor;
+using PicoLED::ConfiguredRenderSegmentState;
+using PicoLED::LightOutputConfig;
+using PicoLED::OutputConfig;
 using PicoLED::OutputKind;
-using PicoLED::OutputManager;
+using PicoLED::OutputsConfig;
+using PicoLED::RenderChangeClass;
+using PicoLED::RenderingManager;
+using PicoLED::RenderStateChange;
+using PicoLED::SegmentConfig;
+using PicoLED::SegmentDefinitionConfig;
+using PicoLED::SegmentRunConfig;
+using PicoLED::StripOutputConfig;
 using PicoLED::Test::HostFsFixture;
 
 namespace
 {
 
-class FakePixelBus : public lw::IPixelBus<PicoLED::Color>
+ConfiguredRenderSegmentState makeSegment(const char* key, const char* paletteId, const char* effectId = "")
 {
-  public:
-    explicit FakePixelBus(const uint32_t length) : pixels_(length), chunks_{makeChunk()}, view_(makeChunkSpan()) {}
+    ConfiguredRenderSegmentState segment;
+    segment.segmentKey = key;
+    segment.paletteId = paletteId;
+    segment.effectId = effectId;
+    return segment;
+}
 
-    void begin() override { began_ = true; }
-
-    void show() override { ++showCount_; }
-
-    [[nodiscard]] bool isReadyToUpdate() const override { return ready_; }
-
-    lw::PixelView<PicoLED::Color>& pixels() override { return view_; }
-
-    const lw::PixelView<PicoLED::Color>& pixels() const override { return view_; }
-
-    void setReady(const bool ready) { ready_ = ready; }
-
-    [[nodiscard]] uint32_t showCount() const { return showCount_; }
-
-    [[nodiscard]] bool began() const { return began_; }
-
-  private:
-    [[nodiscard]] lw::PixelView<PicoLED::Color>::ChunkType makeChunk() { return {pixels_.data(), pixels_.size()}; }
-
-    [[nodiscard]] std::span<lw::PixelView<PicoLED::Color>::ChunkType> makeChunkSpan()
-    {
-        return {chunks_.data(), chunks_.size()};
-    }
-
-    std::vector<PicoLED::Color> pixels_;
-    std::vector<lw::PixelView<PicoLED::Color>::ChunkType> chunks_;
-    lw::PixelView<PicoLED::Color> view_;
-    bool began_ = false;
-    bool ready_ = true;
-    uint32_t showCount_ = 0;
-};
-
-OutputDescriptor makeDescriptor(const char* key, const uint32_t length)
+OutputsConfig makeOutputsConfig()
 {
-    OutputDescriptor descriptor;
-    descriptor.kind = OutputKind::Strip;
-    descriptor.key = key;
-    descriptor.length = length;
-    descriptor.enabled = true;
-    return descriptor;
+    OutputsConfig outputsConfig;
+
+    StripOutputConfig strip;
+    strip.key = "main";
+    strip.length = 12;
+    strip.pin = 2;
+    outputsConfig.outputs.emplace_back(OutputKind::Strip, strip);
+
+    LightOutputConfig light;
+    light.key = "accent";
+    light.driver = "pwm";
+    light.channelPins.r = 3;
+    outputsConfig.outputs.emplace_back(OutputKind::Light, light);
+
+    return outputsConfig;
+}
+
+SegmentConfig makeSegmentConfig()
+{
+    SegmentConfig segmentConfig;
+
+    SegmentDefinitionConfig segment;
+    segment.title = "Front";
+    segment.key = "front";
+    segment.runs.push_back(SegmentRunConfig{
+        .outputKey = "main",
+        .physicalStart = 2,
+        .physicalLength = 6,
+    });
+
+    segmentConfig.segments.push_back(std::move(segment));
+    return segmentConfig;
 }
 
 } // namespace
@@ -79,149 +79,126 @@ void tearDown()
 {
 }
 
-void test_output_manager_show_skips_busy_outputs_without_blocking_ready_outputs()
+void test_rendering_manager_requires_configuration_manager_ready_before_begin()
 {
     HostFsFixture fixture;
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
-    OutputManager outputManager(configurationManager);
+    RenderingManager renderingManager(configurationManager);
 
-    TEST_ASSERT_TRUE(configurationManager.begin());
-    TEST_ASSERT_TRUE(outputManager.begin());
-
-    auto readyBus = std::make_unique<FakePixelBus>(8);
-    auto busyBus = std::make_unique<FakePixelBus>(4);
-    FakePixelBus* readyBusPtr = readyBus.get();
-    FakePixelBus* busyBusPtr = busyBus.get();
-    busyBusPtr->setReady(false);
-
-    OutputBuildResult buildResult;
-    buildResult.outputs.push_back(BuiltOutput::fromBus(makeDescriptor("ready", 8), std::move(readyBus)));
-    buildResult.outputs.push_back(BuiltOutput::fromBus(makeDescriptor("busy", 4), std::move(busyBus)));
-
-    TEST_ASSERT_TRUE(PicoLED::OutputManagerTestAccess::adoptOutputsBuildResult(outputManager, std::move(buildResult)));
-    TEST_ASSERT_TRUE(outputManager.show());
-    TEST_ASSERT_EQUAL_UINT32(1, readyBusPtr->showCount());
-    TEST_ASSERT_EQUAL_UINT32(0, busyBusPtr->showCount());
-    TEST_ASSERT_TRUE(outputManager.isAnyOutputBusy());
-
-    const PicoLED::OutputTelemetrySnapshot telemetry = outputManager.telemetry();
-    TEST_ASSERT_EQUAL_UINT32(2, telemetry.outputsTotal);
-    TEST_ASSERT_EQUAL_UINT32(2, telemetry.outputsAddressableTotal);
-    TEST_ASSERT_EQUAL_UINT32(1, telemetry.showCallsTotal);
-    TEST_ASSERT_EQUAL_UINT32(1, telemetry.showSkippedBusyTotal);
+    TEST_ASSERT_FALSE(renderingManager.begin());
+    TEST_ASSERT_FALSE(renderingManager.ready());
+    TEST_ASSERT_FALSE(renderingManager.upsertSegment(makeSegment("main", "aurora")));
 }
 
-void test_output_manager_emits_busy_warning_after_skip_budget_is_exceeded()
+void test_rendering_manager_upsert_segment_defaults_output_binding_and_versions_state()
 {
     HostFsFixture fixture;
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
-    OutputManager outputManager(configurationManager);
+    RenderingManager renderingManager(configurationManager);
 
     TEST_ASSERT_TRUE(configurationManager.begin());
-    TEST_ASSERT_TRUE(outputManager.begin());
+    TEST_ASSERT_TRUE(renderingManager.begin());
 
-    auto busyBus = std::make_unique<FakePixelBus>(6);
-    FakePixelBus* busyBusPtr = busyBus.get();
-    busyBusPtr->setReady(false);
+    TEST_ASSERT_TRUE(renderingManager.upsertSegment(makeSegment("main", "aurora")));
 
-    OutputBuildResult buildResult;
-    buildResult.outputs.push_back(BuiltOutput::fromBus(makeDescriptor("busy", 6), std::move(busyBus)));
-    TEST_ASSERT_TRUE(PicoLED::OutputManagerTestAccess::adoptOutputsBuildResult(outputManager, std::move(buildResult)));
-
-    for (uint32_t index = 0; index <= PicoLED::OutputBusySkipBudget; ++index)
-    {
-        TEST_ASSERT_TRUE(outputManager.show());
-    }
-
-    const PicoLED::OutputTelemetrySnapshot telemetry = outputManager.telemetry();
-    TEST_ASSERT_EQUAL_UINT32(0, busyBusPtr->showCount());
-    TEST_ASSERT_EQUAL_UINT32(PicoLED::OutputBusySkipBudget + 1U, telemetry.showSkippedBusyTotal);
-    TEST_ASSERT_EQUAL_UINT32(1, telemetry.busyWarningTotal);
+    const PicoLED::ConfiguredRenderStateSnapshot snapshot = renderingManager.snapshot();
+    TEST_ASSERT_EQUAL_UINT32(1, snapshot.stateVersion);
+    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(snapshot.segments.size()));
+    TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(RenderStateChange::SegmentAdded),
+                            static_cast<uint8_t>(snapshot.lastCommittedChangeMask));
+    TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(RenderChangeClass::Intrusive),
+                            static_cast<uint8_t>(snapshot.lastCommittedChangeClass));
+    TEST_ASSERT_EQUAL_STRING("main", snapshot.segments[0].segmentKey.c_str());
+    TEST_ASSERT_EQUAL_STRING("main", snapshot.segments[0].outputBindingKey.c_str());
+    TEST_ASSERT_EQUAL_STRING("aurora", snapshot.segments[0].paletteId.c_str());
 }
 
-void test_output_manager_counts_mapping_misses_for_missing_segments()
+void test_rendering_manager_updates_segment_properties_through_public_accessors()
 {
     HostFsFixture fixture;
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
-    OutputManager outputManager(configurationManager);
+    RenderingManager renderingManager(configurationManager);
 
     TEST_ASSERT_TRUE(configurationManager.begin());
-    TEST_ASSERT_TRUE(outputManager.begin());
+    TEST_ASSERT_TRUE(renderingManager.begin());
+    TEST_ASSERT_TRUE(renderingManager.upsertSegment(makeSegment("main", "aurora", "spark")));
+    TEST_ASSERT_TRUE(renderingManager.setSegmentEnabled("main", false));
+    TEST_ASSERT_TRUE(renderingManager.setSegmentPalette("main", "fallback"));
+    TEST_ASSERT_TRUE(renderingManager.setSegmentEffect("main", "solid"));
 
-    auto bus = std::make_unique<FakePixelBus>(5);
-    OutputBuildResult buildResult;
-    buildResult.outputs.push_back(BuiltOutput::fromBus(makeDescriptor("main", 5), std::move(bus)));
-    TEST_ASSERT_TRUE(PicoLED::OutputManagerTestAccess::adoptOutputsBuildResult(outputManager, std::move(buildResult)));
-
-    TEST_ASSERT_EQUAL_UINT32(1, outputManager.segmentKeys().size());
-    TEST_ASSERT_EQUAL_STRING("main", std::string(outputManager.segmentKeys()[0]).c_str());
-
-    std::optional<lw::PixelView<PicoLED::Color>> mainPixels = outputManager.pixelsForSegment("main");
-    TEST_ASSERT_TRUE(mainPixels.has_value());
-    TEST_ASSERT_EQUAL_UINT32(5, static_cast<uint32_t>(mainPixels->size()));
-
-    std::optional<lw::PixelView<PicoLED::Color>> missingPixels = outputManager.pixelsForSegment("missing");
-    TEST_ASSERT_FALSE(missingPixels.has_value());
-
-    const PicoLED::OutputTelemetrySnapshot telemetry = outputManager.telemetry();
-    TEST_ASSERT_EQUAL_UINT32(1, telemetry.mappingMissTotal);
+    const PicoLED::ConfiguredRenderStateSnapshot snapshot = renderingManager.snapshot();
+    TEST_ASSERT_EQUAL_UINT32(4, snapshot.stateVersion);
+    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(snapshot.segments.size()));
+    TEST_ASSERT_FALSE(snapshot.segments[0].enabled);
+    TEST_ASSERT_EQUAL_STRING("fallback", snapshot.segments[0].paletteId.c_str());
+    TEST_ASSERT_EQUAL_STRING("solid", snapshot.segments[0].effectId.c_str());
+    TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(RenderStateChange::EffectSelection),
+                            static_cast<uint8_t>(snapshot.lastCommittedChangeMask));
 }
 
-void test_output_manager_loads_segment_mapping_from_configuration()
+void test_rendering_manager_tracks_topology_generations_and_segment_removal()
 {
     HostFsFixture fixture;
-    std::filesystem::create_directories(fixture.rootPath() / "config");
-    std::ofstream segmentsFile(fixture.rootPath() / "config" / "segments.json", std::ios::binary | std::ios::trunc);
-    segmentsFile << R"({
-    "segments": [
-        {
-            "title": "Combined",
-            "key": "combo",
-            "runs": [
-                {
-                    "outputKey": "main",
-                    "physicalStart": 1,
-                    "physicalLength": 2
-                },
-                {
-                    "outputKey": "aux",
-                    "physicalStart": 0,
-                    "physicalLength": 2
-                }
-            ]
-        }
-    ]
-})";
-    segmentsFile.close();
-
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
-    OutputManager outputManager(configurationManager);
+    RenderingManager renderingManager(configurationManager);
 
     TEST_ASSERT_TRUE(configurationManager.begin());
-    TEST_ASSERT_TRUE(outputManager.begin());
+    TEST_ASSERT_TRUE(renderingManager.begin());
+    TEST_ASSERT_TRUE(renderingManager.upsertSegment(makeSegment("main", "aurora")));
+    TEST_ASSERT_TRUE(renderingManager.setTopologyGenerations(1, 2));
 
-    auto mainBus = std::make_unique<FakePixelBus>(5);
-    auto auxBus = std::make_unique<FakePixelBus>(3);
+    PicoLED::ConfiguredRenderStateSnapshot snapshot = renderingManager.snapshot();
+    TEST_ASSERT_EQUAL_UINT32(2, snapshot.stateVersion);
+    TEST_ASSERT_EQUAL_UINT32(1, snapshot.outputGeneration);
+    TEST_ASSERT_EQUAL_UINT32(2, snapshot.mappingGeneration);
+    TEST_ASSERT_TRUE(renderingManager.removeSegment("main"));
 
-    OutputBuildResult buildResult;
-    buildResult.outputs.push_back(BuiltOutput::fromBus(makeDescriptor("main", 5), std::move(mainBus)));
-    buildResult.outputs.push_back(BuiltOutput::fromBus(makeDescriptor("aux", 3), std::move(auxBus)));
+    snapshot = renderingManager.snapshot();
+    TEST_ASSERT_EQUAL_UINT32(3, snapshot.stateVersion);
+    TEST_ASSERT_EQUAL_UINT32(0, static_cast<uint32_t>(snapshot.segments.size()));
+    TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(RenderStateChange::SegmentRemoved),
+                            static_cast<uint8_t>(snapshot.lastCommittedChangeMask));
+}
 
-    TEST_ASSERT_TRUE(PicoLED::OutputManagerTestAccess::adoptOutputsBuildResult(outputManager, std::move(buildResult)));
-    TEST_ASSERT_EQUAL_UINT32(1, outputManager.segmentKeys().size());
-    TEST_ASSERT_EQUAL_STRING("combo", std::string(outputManager.segmentKeys()[0]).c_str());
+void test_rendering_manager_owns_and_persists_descriptor_configurations()
+{
+    HostFsFixture fixture;
+    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    RenderingManager renderingManager(configurationManager);
 
-    std::optional<lw::PixelView<PicoLED::Color>> pixels = outputManager.pixelsForSegment("combo");
-    TEST_ASSERT_TRUE(pixels.has_value());
-    TEST_ASSERT_EQUAL_UINT32(4, static_cast<uint32_t>(pixels->size()));
+    TEST_ASSERT_TRUE(configurationManager.begin());
+    TEST_ASSERT_TRUE(renderingManager.begin());
+
+    OutputsConfig outputsConfig = makeOutputsConfig();
+    SegmentConfig segmentConfig = makeSegmentConfig();
+
+    TEST_ASSERT_TRUE(renderingManager.replaceOutputsConfig(outputsConfig));
+    TEST_ASSERT_TRUE(renderingManager.replaceSegmentConfig(segmentConfig));
+
+    TEST_ASSERT_EQUAL_UINT32(2, static_cast<uint32_t>(renderingManager.outputsConfig().outputs.size()));
+    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(renderingManager.segmentConfig().segments.size()));
+
+    const PicoLED::ConfiguredRenderStateSnapshot snapshot = renderingManager.snapshot();
+    TEST_ASSERT_EQUAL_UINT32(2, snapshot.stateVersion);
+    TEST_ASSERT_EQUAL_UINT32(1, snapshot.outputGeneration);
+    TEST_ASSERT_EQUAL_UINT32(1, snapshot.mappingGeneration);
+    TEST_ASSERT_EQUAL_UINT32(static_cast<uint32_t>(RenderStateChange::SegmentTopology),
+                             static_cast<uint32_t>(snapshot.lastCommittedChangeMask));
+
+    const OutputsConfig persistedOutputs = configurationManager.read<OutputsConfig>("outputs");
+    const SegmentConfig persistedSegments = configurationManager.read<SegmentConfig>("segments");
+    TEST_ASSERT_EQUAL_UINT32(2, static_cast<uint32_t>(persistedOutputs.outputs.size()));
+    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(persistedSegments.segments.size()));
+    TEST_ASSERT_EQUAL_STRING("front", persistedSegments.segments[0].key.c_str());
 }
 
 int main(int, char**)
 {
     UNITY_BEGIN();
-    RUN_TEST(test_output_manager_show_skips_busy_outputs_without_blocking_ready_outputs);
-    RUN_TEST(test_output_manager_emits_busy_warning_after_skip_budget_is_exceeded);
-    RUN_TEST(test_output_manager_counts_mapping_misses_for_missing_segments);
-    RUN_TEST(test_output_manager_loads_segment_mapping_from_configuration);
+    RUN_TEST(test_rendering_manager_requires_configuration_manager_ready_before_begin);
+    RUN_TEST(test_rendering_manager_upsert_segment_defaults_output_binding_and_versions_state);
+    RUN_TEST(test_rendering_manager_updates_segment_properties_through_public_accessors);
+    RUN_TEST(test_rendering_manager_tracks_topology_generations_and_segment_removal);
+    RUN_TEST(test_rendering_manager_owns_and_persists_descriptor_configurations);
     return UNITY_END();
 }

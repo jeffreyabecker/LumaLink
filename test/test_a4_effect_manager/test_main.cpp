@@ -116,7 +116,7 @@ void test_effect_manager_requires_configuration_manager_ready_before_begin()
     TEST_ASSERT_EQUAL_UINT32(0, static_cast<uint32_t>(effectManager.unregisterEffectsFromModule("effects.test")));
 }
 
-void test_effect_manager_registers_effects_and_creates_instances()
+void test_effect_manager_registers_effects_and_exposes_factory_instances()
 {
     HostFsFixture fixture;
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
@@ -228,7 +228,7 @@ int main()
 {
     UNITY_BEGIN();
     RUN_TEST(test_effect_manager_requires_configuration_manager_ready_before_begin);
-    RUN_TEST(test_effect_manager_registers_effects_and_creates_instances);
+    RUN_TEST(test_effect_manager_registers_effects_and_exposes_factory_instances);
     RUN_TEST(test_effect_manager_rejects_invalid_and_duplicate_registrations);
     RUN_TEST(test_effect_manager_unregister_updates_catalog_version);
     RUN_TEST(test_effect_manager_unregisters_module_slice_with_single_version_bump);

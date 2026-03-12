@@ -6,6 +6,7 @@
 #include "config/PaletteConfig.h"
 #include "kernel/ConfigurationManager.h"
 #include "kernel/PaletteManager.h"
+#include "render/PaletteFactory.h"
 #include "HostFsFixture.h"
 
 using PicoLED::ConfigurationManager;
@@ -286,8 +287,8 @@ void test_palette_manager_resolves_missing_palette_ids_to_fallback_palette()
     TEST_ASSERT_TRUE(configurationManager.begin());
     TEST_ASSERT_TRUE(paletteManager.begin());
 
-    RuntimePaletteHandle fallback = paletteManager.resolvePalette("fallback");
-    RuntimePaletteHandle resolved = paletteManager.resolvePalette("missing-palette");
+    RuntimePaletteHandle fallback = resolvePalette(paletteManager.palettes(), "fallback");
+    RuntimePaletteHandle resolved = resolvePalette(paletteManager.palettes(), "missing-palette");
     TEST_ASSERT_NOT_NULL(fallback.get());
     TEST_ASSERT_NOT_NULL(resolved.get());
 
@@ -312,8 +313,8 @@ void test_palette_manager_resolve_palette_returns_independent_runtime_instances(
     TEST_ASSERT_TRUE(configurationManager.begin());
     TEST_ASSERT_TRUE(paletteManager.begin());
 
-    RuntimePaletteHandle first = paletteManager.resolvePalette("rainbow");
-    RuntimePaletteHandle second = paletteManager.resolvePalette("rainbow");
+    RuntimePaletteHandle first = resolvePalette(paletteManager.palettes(), "rainbow");
+    RuntimePaletteHandle second = resolvePalette(paletteManager.palettes(), "rainbow");
     TEST_ASSERT_NOT_NULL(first.get());
     TEST_ASSERT_NOT_NULL(second.get());
     TEST_ASSERT_TRUE(first.get() != second.get());
@@ -351,9 +352,9 @@ void test_palette_manager_registers_documented_generator_ids_and_resolves_genera
     TEST_ASSERT_EQUAL_STRING("lw.random-smooth", paletteManager.supportedGeneratorIds()[1].c_str());
     TEST_ASSERT_EQUAL_STRING("lw.random-cycle", paletteManager.supportedGeneratorIds()[2].c_str());
 
-    RuntimePaletteHandle rainbow = paletteManager.resolvePalette("rainbow");
-    RuntimePaletteHandle smooth = paletteManager.resolvePalette("smooth");
-    RuntimePaletteHandle cycle = paletteManager.resolvePalette("cycle");
+    RuntimePaletteHandle rainbow = resolvePalette(paletteManager.palettes(), "rainbow");
+    RuntimePaletteHandle smooth = resolvePalette(paletteManager.palettes(), "smooth");
+    RuntimePaletteHandle cycle = resolvePalette(paletteManager.palettes(), "cycle");
     TEST_ASSERT_NOT_NULL(rainbow.get());
     TEST_ASSERT_NOT_NULL(smooth.get());
     TEST_ASSERT_NOT_NULL(cycle.get());
@@ -377,8 +378,8 @@ void test_palette_manager_refreshes_generator_palettes_without_mutating_static_s
     TEST_ASSERT_TRUE(configurationManager.begin());
     TEST_ASSERT_TRUE(paletteManager.begin());
 
-    RuntimePaletteHandle staticPalette = paletteManager.resolvePalette("static-base");
-    RuntimePaletteHandle animatedPalette = paletteManager.resolvePalette("cycle");
+    RuntimePaletteHandle staticPalette = resolvePalette(paletteManager.palettes(), "static-base");
+    RuntimePaletteHandle animatedPalette = resolvePalette(paletteManager.palettes(), "cycle");
     TEST_ASSERT_NOT_NULL(staticPalette.get());
     TEST_ASSERT_NOT_NULL(animatedPalette.get());
 
@@ -407,7 +408,7 @@ void test_palette_manager_refreshes_generator_palettes_without_mutating_static_s
     TEST_ASSERT_TRUE(secondConfigurationManager.begin());
     TEST_ASSERT_TRUE(secondPaletteManager.begin());
 
-    RuntimePaletteHandle replayPalette = secondPaletteManager.resolvePalette("cycle");
+    RuntimePaletteHandle replayPalette = resolvePalette(secondPaletteManager.palettes(), "cycle");
     TEST_ASSERT_NOT_NULL(replayPalette.get());
     for (uint8_t step = 0; step < 4; ++step)
     {
@@ -455,9 +456,9 @@ void test_palette_manager_resolves_documented_multichannel_stop_palettes()
     TEST_ASSERT_TRUE(paletteManager.begin());
     TEST_ASSERT_EQUAL_UINT32(3, paletteManager.palettes().size());
 
-    RuntimePaletteHandle rgb = paletteManager.resolvePalette("rgb");
-    RuntimePaletteHandle rgbw = paletteManager.resolvePalette("rgbw");
-    RuntimePaletteHandle rgbcw = paletteManager.resolvePalette("rgbcw");
+    RuntimePaletteHandle rgb = resolvePalette(paletteManager.palettes(), "rgb");
+    RuntimePaletteHandle rgbw = resolvePalette(paletteManager.palettes(), "rgbw");
+    RuntimePaletteHandle rgbcw = resolvePalette(paletteManager.palettes(), "rgbcw");
     TEST_ASSERT_NOT_NULL(rgb.get());
     TEST_ASSERT_NOT_NULL(rgbw.get());
     TEST_ASSERT_NOT_NULL(rgbcw.get());

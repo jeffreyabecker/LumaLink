@@ -143,7 +143,7 @@ void test_palette_control_contracts_are_published_through_shared_control_catalog
 
     TEST_ASSERT_TRUE(catalog.ok);
     TEST_ASSERT_TRUE(catalog.response.has_value());
-    TEST_ASSERT_EQUAL_UINT32(10, catalog.response->contracts.size());
+    TEST_ASSERT_EQUAL_UINT32(11, catalog.response->contracts.size());
     TEST_ASSERT_EQUAL_STRING("command.palette.remove", catalog.response->contracts[0].id.c_str());
     TEST_ASSERT_EQUAL_STRING("command.palette.reorder", catalog.response->contracts[1].id.c_str());
     TEST_ASSERT_EQUAL_STRING("command.palette.upsert", catalog.response->contracts[2].id.c_str());
@@ -152,13 +152,15 @@ void test_palette_control_contracts_are_published_through_shared_control_catalog
     TEST_ASSERT_EQUAL_STRING("query.module.catalog", catalog.response->contracts[5].id.c_str());
     TEST_ASSERT_EQUAL_STRING("query.palette.catalog", catalog.response->contracts[6].id.c_str());
     TEST_ASSERT_EQUAL_STRING("query.palette.get", catalog.response->contracts[7].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("query.serial.control.status", catalog.response->contracts[8].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("query.system.state", catalog.response->contracts[9].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("query.serial.control.discovery", catalog.response->contracts[8].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("query.serial.control.status", catalog.response->contracts[9].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("query.system.state", catalog.response->contracts[10].id.c_str());
 
     TEST_ASSERT_NOT_NULL(strstr(catalog.response->contracts[2].requestSchema.c_str(), "\"palette\""));
     TEST_ASSERT_NOT_NULL(strstr(catalog.response->contracts[6].responseSchema.c_str(), "\"fallbackPaletteId\""));
     TEST_ASSERT_NOT_NULL(strstr(catalog.response->contracts[7].requestSchema.c_str(), "\"paletteId\""));
     TEST_ASSERT_NOT_NULL(strstr(catalog.response->contracts[4].responseSchema.c_str(), "\"catalogGeneration\""));
+    TEST_ASSERT_NOT_NULL(strstr(catalog.response->contracts[8].responseSchema.c_str(), "\"moduleCatalogGeneration\""));
 }
 
 void test_palette_catalog_query_returns_serial_friendly_read_model()

@@ -3,7 +3,6 @@
 #include <cstdint>
 
 #include "colors/palette/Sampling.h"
-#include "kernel/PaletteManager.h"
 #include "render/BaseEffect.h"
 
 namespace PicoLED::Render

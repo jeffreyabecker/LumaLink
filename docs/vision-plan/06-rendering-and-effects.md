@@ -21,12 +21,12 @@ Compatibility note: API examples that use `std::span` assume the project C++23 c
 
 Surface simplification rule:
 
-- The current code may still contain transitional seams such as `OutputManager`, `OutputFactory`, and effect-resolution adapters.
-- The target architecture should collapse these toward a kernel-owned `RenderingManager` inside the rendering domain.
-- `RenderPipeline` should end up with a minimal public surface, effectively just `loop()`.
-- Runtime palette construction should live in a rendering-side `PaletteFactory`, not behind `PaletteManager::resolvePalette()`.
-- Effect instance creation should live in a rendering-side `EffectFactory`, not behind `EffectManager::createEffect()`.
-- The standalone `src/output/` domain is transitional and should disappear once rendering owns output build/runtime concerns directly.
+- Configured render state is owned by the kernel-side `RenderingManager`.
+- `RenderPipeline` owns runtime output adoption, mapping resolution, palette/effect application, and frame execution.
+- `RenderPipeline` should keep a minimal public surface centered on `loop()` plus passive observation.
+- Runtime palette construction lives in rendering-side palette utility functions declared in `render/PaletteFactory.h`, not in `PaletteManager`.
+- Effect registrations live next to `EffectManager`; live instance creation currently flows through `EffectManager::createEffect()` or injected `IRenderEffectResolver` implementations.
+- Output build and range-resolution code live under `src/render/`; the standalone `src/output/` domain is gone.
 
 ```
 ┌──────────────────────────────────────────────────────────────────┐
@@ -44,7 +44,7 @@ Surface simplification rule:
 │   │                                                        │     │
 │   │   After all segments:                                  │     │
 │   │     6. Apply render-stage overlays / global controls   │     │
-│   │     7. RenderingManager::show() → push to all outputs  │     │
+│   │     7. Show owned outputs → push to all outputs        │     │
 │   │     8. Update FPS counters                             │     │
 │   └────────────────────────────────────────────────────────┘     │
 │                              │                                    │
@@ -87,9 +87,9 @@ Interface color policy:
 
 Palette ownership split:
 
-- `PaletteManager` should own the committed palette catalog and persistence-facing validation.
-- A rendering-side `PaletteFactory` should turn committed palette definitions into live runtime palette objects.
-- That means `PaletteManager::resolvePalette()` and helpers such as `buildRuntimePaletteFromDefinition(...)` are transitional and should move out of the control-side manager.
+- `PaletteManager` owns the committed palette catalog and persistence-facing validation.
+- Rendering-side palette utility functions turn committed palette definitions into live runtime palette objects.
+- `PaletteManager` exposes committed palette definitions and catalog versioning; it does not construct live runtime palette instances.
 
 ### RenderingManager
 
@@ -248,15 +248,15 @@ The effect system distinguishes between two roles:
 
 Target ownership note:
 
-- Effect registration/catalog concerns may remain elsewhere, but live instance creation for rendering should converge on a rendering-side `EffectFactory` rather than staying on `EffectManager::createEffect()`.
+- Effect registration/catalog concerns live with `EffectManager`, while rendering still supports injected effect resolvers for tests or alternate runtime seams.
 
 ### PaletteFactory
 
 Palette definitions and palette runtime objects should follow the same split as effect registration versus effect instances.
 
 - `PaletteManager` owns catalog state, ordering, persistence, and validation.
-- `PaletteFactory` owns runtime palette construction from committed palette definitions.
-- Render-owned code should depend on `PaletteFactory` for live palette handles instead of treating `PaletteManager` as both catalog owner and runtime constructor.
+- `render/PaletteFactory.h` provides stateless runtime palette construction and palette resolution helpers from committed palette definitions.
+- Render-owned code should depend on these helpers for live palette handles instead of treating `PaletteManager` as both catalog owner and runtime constructor.
 
 This separation means multiple segments can run the same effect type with completely independent state, and effect state survives segment geometry changes.
 

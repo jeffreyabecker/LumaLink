@@ -3,7 +3,7 @@
 #include <string_view>
 
 #include "config/OutputsConfig.h"
-#include "output/OutputFactory.h"
+#include "render/OutputFactory.h"
 
 using PicoLED::BuiltOutput;
 using PicoLED::LightOutputConfig;

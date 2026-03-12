@@ -40,7 +40,7 @@ using namespace PaletteControl;
 [[nodiscard]] PaletteCatalogReadModel buildCatalogReadModel(const PaletteManager& paletteManager)
 {
     PaletteCatalogReadModel model;
-    model.stateVersion = static_cast<uint32_t>(paletteManager.resolvedPaletteVersion());
+    model.stateVersion = static_cast<uint32_t>(paletteManager.catalogVersion());
 
     if (const PaletteDefinitionConfig* fallback = findPaletteById(paletteManager, "fallback"))
     {
@@ -64,7 +64,7 @@ using namespace PaletteControl;
                                                      const PaletteDefinitionConfig& palette)
 {
     PaletteReadModel model;
-    model.stateVersion = static_cast<uint32_t>(paletteManager.resolvedPaletteVersion());
+    model.stateVersion = static_cast<uint32_t>(paletteManager.catalogVersion());
     model.palette = toEntryReadModel(palette);
     return model;
 }
@@ -137,7 +137,7 @@ class PaletteControlService::UpsertPaletteCommandHandler : public ICommandHandle
                                           "Palette command handler is not initialized");
         }
 
-        const uint32_t previousVersion = static_cast<uint32_t>(paletteManager_->resolvedPaletteVersion());
+        const uint32_t previousVersion = static_cast<uint32_t>(paletteManager_->catalogVersion());
         if (!paletteManager_->upsertPalette(command.palette))
         {
             return CommandResult::failure(context.correlationId, "PALETTE_UPSERT_FAILED",
@@ -145,8 +145,7 @@ class PaletteControlService::UpsertPaletteCommandHandler : public ICommandHandle
         }
 
         return CommandResult::success(context.correlationId, previousVersion,
-                                      static_cast<uint32_t>(paletteManager_->resolvedPaletteVersion()),
-                                      "Palette upserted");
+                                      static_cast<uint32_t>(paletteManager_->catalogVersion()), "Palette upserted");
     }
 
   private:
@@ -166,7 +165,7 @@ class PaletteControlService::RemovePaletteCommandHandler : public ICommandHandle
                                           "Palette command handler is not initialized");
         }
 
-        const uint32_t previousVersion = static_cast<uint32_t>(paletteManager_->resolvedPaletteVersion());
+        const uint32_t previousVersion = static_cast<uint32_t>(paletteManager_->catalogVersion());
         if (!paletteManager_->removePalette(command.paletteId))
         {
             return CommandResult::failure(context.correlationId, "PALETTE_REMOVE_FAILED",
@@ -174,8 +173,7 @@ class PaletteControlService::RemovePaletteCommandHandler : public ICommandHandle
         }
 
         return CommandResult::success(context.correlationId, previousVersion,
-                                      static_cast<uint32_t>(paletteManager_->resolvedPaletteVersion()),
-                                      "Palette removed");
+                                      static_cast<uint32_t>(paletteManager_->catalogVersion()), "Palette removed");
     }
 
   private:
@@ -196,7 +194,7 @@ class PaletteControlService::ReorderPalettesCommandHandler
                                           "Palette command handler is not initialized");
         }
 
-        const uint32_t previousVersion = static_cast<uint32_t>(paletteManager_->resolvedPaletteVersion());
+        const uint32_t previousVersion = static_cast<uint32_t>(paletteManager_->catalogVersion());
         if (!paletteManager_->reorderPalettes(command.orderedIds))
         {
             return CommandResult::failure(context.correlationId, "PALETTE_REORDER_FAILED",
@@ -204,7 +202,7 @@ class PaletteControlService::ReorderPalettesCommandHandler
         }
 
         return CommandResult::success(context.correlationId, previousVersion,
-                                      static_cast<uint32_t>(paletteManager_->resolvedPaletteVersion()),
+                                      static_cast<uint32_t>(paletteManager_->catalogVersion()),
                                       "Palette order updated");
     }
 

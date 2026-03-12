@@ -1,16 +1,35 @@
 #pragma once
 
 #include <cstdint>
+#include <memory>
+#include <optional>
+#include <span>
+#include <string_view>
+#include <vector>
 
 #include "kernel/PaletteManager.h"
-#include "output/OutputManager.h"
+#include "kernel/RenderingManager.h"
+#include "render/OutputFactory.h"
+#include "render/OutputRangeResolver.h"
+#include "render/PaletteFactory.h"
 #include "render/RenderState.h"
 
 namespace PicoLED
 {
 
+#ifndef PICOLED_RENDERING_BUSY_SKIP_BUDGET
+#define PICOLED_RENDERING_BUSY_SKIP_BUDGET 3
+#endif
+static constexpr uint32_t RenderingBusySkipBudget = PICOLED_RENDERING_BUSY_SKIP_BUDGET;
+
 struct RenderPipelineTelemetry
 {
+    uint32_t outputsTotal = 0;
+    uint32_t outputsAddressableTotal = 0;
+    uint32_t showCallsTotal = 0;
+    uint32_t showSkippedBusyTotal = 0;
+    uint32_t mappingMissTotal = 0;
+    uint32_t busyWarningTotal = 0;
     uint32_t renderedFramesTotal = 0;
     uint32_t lastFrameStartedAtMs = 0;
     uint32_t nextFrameDueAtMs = 0;
@@ -22,34 +41,43 @@ struct RenderPipelineTelemetry
 class RenderPipeline
 {
   public:
-    RenderPipeline(OutputManager& outputManager, PaletteManager& paletteManager,
-                   const IConfiguredRenderStateSource& configuredStateSource,
+    RenderPipeline(RenderingManager& renderingManager, PaletteManager& paletteManager,
                    const IRenderEffectResolver* effectResolver = nullptr);
 
-    bool begin();
-    [[nodiscard]] bool ready() const;
-    [[nodiscard]] std::size_t rendererCount() const;
     [[nodiscard]] bool loop(uint32_t nowMs);
     [[nodiscard]] RenderPipelineTelemetry telemetry() const;
     [[nodiscard]] const AppliedRenderStateSnapshot& appliedState() const;
 
   private:
+    friend struct RenderPipelineTestAccess;
+
     [[nodiscard]] RenderStateChange determineAppliedChangeMask(const ConfiguredRenderSegmentState& configuredSegment,
                                                                const AppliedRenderSegmentState& appliedSegment) const;
     [[nodiscard]] Render::BaseEffectPtr createEffect(std::string_view effectId) const;
+    [[nodiscard]] bool reconfigureFromOutputsConfig();
+    [[nodiscard]] bool adoptOutputsBuildResult(OutputBuildResult buildResult);
+    void rebuildResolver();
+    void refreshRuntimeTotals();
     void ensureEffect(AppliedRenderSegmentState& renderer, std::string_view effectId);
     void refreshPalette(AppliedRenderSegmentState& renderer);
     void applyEffectParameters(AppliedRenderSegmentState& renderer);
     void populateConfiguredFields(AppliedRenderSegmentState& renderer,
                                   const ConfiguredRenderSegmentState& configuredSegment) const;
     [[nodiscard]] bool reconcileConfiguredState();
+    [[nodiscard]] std::optional<PixelView> pixelsForSegment(std::string_view key);
+    [[nodiscard]] const OutputBuildResult& outputs() const;
+    bool showOutputs();
     void scheduleNextFrame(AppliedRenderSegmentState& renderer, uint32_t nowMs, uint32_t nextFrameDueInMs);
     [[nodiscard]] bool renderDueFrame(uint32_t nowMs);
 
-    OutputManager& outputManager_;
+    RenderingManager& renderingManager_;
     PaletteManager& paletteManager_;
-    const IConfiguredRenderStateSource& configuredStateSource_;
     const IRenderEffectResolver* effectResolver_ = nullptr;
+    OutputBuildResult buildResult_{};
+    std::unique_ptr<OutputRangeResolver> resolver_{};
+    std::vector<uint32_t> consecutiveBusySkips_{};
+    uint32_t outputGeneration_ = 0;
+    uint32_t mappingGeneration_ = 0;
     AppliedRenderStateSnapshot appliedState_{};
     RenderPipelineTelemetry telemetry_{};
     bool initialized_ = false;

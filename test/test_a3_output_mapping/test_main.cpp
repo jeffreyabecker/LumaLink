@@ -4,8 +4,8 @@
 
 #include "config/OutputsConfig.h"
 #include "config/SegmentConfig.h"
-#include "output/OutputFactory.h"
-#include "output/OutputMapping.h"
+#include "render/OutputFactory.h"
+#include "render/OutputRangeResolver.h"
 
 using PicoLED::BuiltOutput;
 using PicoLED::LightOutputConfig;

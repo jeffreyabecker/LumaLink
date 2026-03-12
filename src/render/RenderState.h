@@ -284,7 +284,7 @@ class ConfiguredRenderStateStore : public IConfiguredRenderStateSource
         if (snapshot_.mappingGeneration != mappingGeneration)
         {
             snapshot_.mappingGeneration = mappingGeneration;
-            changeMask |= RenderStateChange::OutputBinding;
+            changeMask |= RenderStateChange::SegmentTopology;
         }
 
         if (changeMask == RenderStateChange::None)
