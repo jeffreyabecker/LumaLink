@@ -12,7 +12,6 @@
 #include "kernel/EffectManager.h"
 #include "kernel/PaletteManager.h"
 #include "kernel/RenderingManager.h"
-#include "render/ConfiguredRenderStateStore.h"
 #include "render/OutputFactory.h"
 #include "render/OutputRangeResolver.h"
 #include "render/PaletteFactory.h"
@@ -50,15 +49,13 @@ class RenderPipeline
 
     [[nodiscard]] bool loop(uint32_t nowMs);
     [[nodiscard]] RenderPipelineTelemetry telemetry() const;
-    [[nodiscard]] const AppliedRenderStateSnapshot& appliedState() const;
+    [[nodiscard]] AppliedRenderStateSnapshot appliedState() const;
 
   private:
     friend struct RenderPipelineTestAccess;
 
     struct ResolvedEffectAssignment;
 
-    [[nodiscard]] RenderStateChange determineAppliedChangeMask(const ConfiguredRenderSegmentState& configuredSegment,
-                                                               const AppliedRenderSegmentState& appliedSegment) const;
     [[nodiscard]] ResolvedEffectAssignment
     resolveEffectAssignment(const ConfiguredRenderEffectAssignment& assignment) const;
     [[nodiscard]] RuntimePaletteHandle resolvePalette(const PaletteSourceConfig& paletteSource) const;
@@ -66,14 +63,10 @@ class RenderPipeline
     [[nodiscard]] bool adoptOutputsBuildResult(OutputBuildResult buildResult);
     void rebuildResolver();
     void refreshRuntimeTotals();
-    void applyEffectAssignment(AppliedRenderSegmentState& renderer,
-                               const ConfiguredRenderEffectAssignment& configuredAssignment, bool resetRuntimeState);
-    void refreshPalette(AppliedRenderSegmentState& renderer);
-    void applyEffectParameters(AppliedRenderSegmentState& renderer,
-                               std::span<const RenderEffectParameterDto> effectParameters);
-    void updateAppliedConfigSummary(AppliedRenderSegmentState& renderer,
-                                    const ConfiguredRenderSegmentState& configuredSegment) const;
-    [[nodiscard]] bool reconcileConfiguredState(const ConfiguredRenderStateSnapshot& configuredSnapshot);
+    [[nodiscard]] AppliedRenderStateSnapshot buildAppliedStateSnapshot() const;
+    static AppliedRenderEffectAssignmentState buildAppliedEffectAssignment(const RenderSegmentState& runtimeSegment);
+    void markPipelineChange(RenderStateChange changeMask);
+    void markRuntimeSegmentChange(RenderSegmentState& runtimeSegment, RenderStateChange changeMask);
     [[nodiscard]] bool addOrUpdateOutput(const AddOutputRenderCommand& command);
     [[nodiscard]] bool deleteOutput(const DeleteOutputRenderCommand& command);
     [[nodiscard]] bool addOrUpdateSegment(const AddSegmentRenderCommand& command);
@@ -92,10 +85,6 @@ class RenderPipeline
     [[nodiscard]] const lw::IPixelBus<Color>* findOutputBus(std::string_view key) const;
     [[nodiscard]] bool segmentDefinitionReferencesKnownOutputs(const SegmentDefinitionConfig& segmentDefinition) const;
     void adoptOutputOwnership(OutputBuildResult& buildResult);
-    [[nodiscard]] AppliedRenderSegmentState* findAppliedSegment(std::string_view key);
-    [[nodiscard]] const AppliedRenderSegmentState* findAppliedSegment(std::string_view key) const;
-    void syncAppliedSegmentRuntimeProjection(const RenderSegmentState& runtimeSegment);
-    void syncAppliedRuntimeProjection();
     [[nodiscard]] RenderSegmentState* findRuntimeSegment(std::string_view key);
     [[nodiscard]] const RenderSegmentState* findRuntimeSegment(std::string_view key) const;
     void refreshRuntimeSegmentPixels(RenderSegmentState& runtimeSegment);
@@ -121,7 +110,6 @@ class RenderPipeline
     const EffectManager* effectManager_ = nullptr;
     OutputsConfig outputsConfig_{};
     SegmentConfig segmentConfig_{};
-    ConfiguredRenderStateStore configuredState_{};
     OutputBuildResult buildResult_{};
     std::vector<OutputDescriptor> outputDescriptors_{};
     std::map<std::string, std::unique_ptr<lw::IPixelBus<Color>>> outputBuses_{};
@@ -129,8 +117,10 @@ class RenderPipeline
     std::vector<uint32_t> consecutiveBusySkips_{};
     uint32_t outputGeneration_ = 0;
     uint32_t mappingGeneration_ = 0;
+    uint32_t runtimeStateVersion_ = 0;
+    RenderStateChange lastAppliedChangeMask_ = RenderStateChange::None;
+    RenderChangeClass lastAppliedChangeClass_ = RenderChangeClass::None;
     std::map<std::string, RenderSegmentState> runtimeSegments_{};
-    AppliedRenderStateSnapshot appliedState_{};
     RenderPipelineTelemetry telemetry_{};
     bool initialized_ = false;
     bool pendingOutputShow_ = false;

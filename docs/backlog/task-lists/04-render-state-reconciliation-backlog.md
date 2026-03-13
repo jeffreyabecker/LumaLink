@@ -124,12 +124,18 @@ Phase C implementation note:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| RSM-13 | todo | Remove `pendingChangeMask` and `lastChangedStateVersion` from configured segment state if unused | RSM-12 | No renderer or manager behavior depends on these fields and they are deleted from configured render state types and stores |
-| RSM-14 | todo | Remove renderer-side fingerprint-based re-diffing | RSM-12 | `appliedConfigFingerprint`, `appliedEffectSelectionFingerprint`, and `appliedEffectParametersFingerprint` are deleted or reduced to a proven minimum, and Core 1 no longer relies on local diff hashes to decide what changed |
-| RSM-15 | todo | Remove renderer-side change classification based on local reconciliation | RSM-14 | Core 1 no longer computes local configured-vs-applied diff classifications as part of steady-state mutation; any remaining applied metadata is produced from command application outcomes instead |
-| RSM-16 | todo | Delete render-side `ConfiguredRenderStateStore` shadow state | RSM-08, RSM-12, RSM-15 | `RenderPipeline` no longer keeps a long-lived configured-state mirror and still handles add, update, delete, and topology changes correctly |
-| RSM-17 | todo | Replace `AppliedRenderSegmentState` with `RenderSegmentState` as the only long-lived per-segment runtime object | RSM-10, RSM-12, RSM-16 | The renderer's long-lived per-segment state is `RenderSegmentState` and no legacy applied runtime segment object remains |
-| RSM-18 | todo | Delete `AppliedRenderStateSnapshot` as a retained renderer-owned mirror | RSM-16, RSM-17 | `RenderPipeline` no longer stores `AppliedRenderStateSnapshot`; long-lived render state is limited to runtime segment/output state plus telemetry |
+| RSM-13 | done | Remove `pendingChangeMask` and `lastChangedStateVersion` from configured segment state if unused | RSM-12 | No renderer or manager behavior depends on these fields and they are deleted from configured render state types and stores |
+| RSM-14 | done | Remove renderer-side fingerprint-based re-diffing | RSM-12 | `appliedConfigFingerprint`, `appliedEffectSelectionFingerprint`, and `appliedEffectParametersFingerprint` are deleted or reduced to a proven minimum, and Core 1 no longer relies on local diff hashes to decide what changed |
+| RSM-15 | done | Remove renderer-side change classification based on local reconciliation | RSM-14 | Core 1 no longer computes local configured-vs-applied diff classifications as part of steady-state mutation; any remaining applied metadata is produced from command application outcomes instead |
+| RSM-16 | done | Delete render-side `ConfiguredRenderStateStore` shadow state | RSM-08, RSM-12, RSM-15 | `RenderPipeline` no longer keeps a long-lived configured-state mirror and still handles add, update, delete, and topology changes correctly |
+| RSM-17 | done | Replace `AppliedRenderSegmentState` with `RenderSegmentState` as the only long-lived per-segment runtime object | RSM-10, RSM-12, RSM-16 | The renderer's long-lived per-segment state is `RenderSegmentState` and no legacy applied runtime segment object remains |
+| RSM-18 | done | Delete `AppliedRenderStateSnapshot` as a retained renderer-owned mirror | RSM-16, RSM-17 | `RenderPipeline` no longer stores `AppliedRenderStateSnapshot`; long-lived render state is limited to runtime segment/output state plus telemetry |
+
+Phase D implementation note:
+
+- `RenderPipeline` no longer keeps a long-lived render-side `ConfiguredRenderStateStore` or retained `AppliedRenderStateSnapshot` member.
+- Direct command application updates runtime segment metadata and versioning without local fingerprint re-diffing.
+- `appliedState()` is now an on-demand projection over runtime segments, manager-owned configured state version, and renderer telemetry.
 
 ## Phase E - Rebuild Query Projection on Top of the New Core
 

@@ -122,8 +122,6 @@ struct ConfiguredRenderSegmentState
     SegmentRenderMode renderMode = SegmentRenderMode::Effect;
     PaletteSourceConfig paletteSource{};
     ConfiguredRenderEffectAssignment effectAssignment{};
-    RenderStateChange pendingChangeMask = RenderStateChange::None;
-    uint32_t lastChangedStateVersion = 0;
 };
 
 struct ConfiguredRenderStateSnapshot
@@ -141,9 +139,6 @@ struct AppliedRenderSegmentState
     std::string segmentKey{};
     SegmentRenderMode renderMode = SegmentRenderMode::Effect;
     PaletteSourceConfig selectedPaletteSource{};
-    uint64_t appliedConfigFingerprint = 0;
-    uint64_t appliedEffectSelectionFingerprint = 0;
-    uint64_t appliedEffectParametersFingerprint = 0;
     RuntimePaletteHandle palette{};
     AppliedRenderEffectAssignmentState effectAssignment{};
     uint32_t renderedFrames = 0;
@@ -172,6 +167,14 @@ struct RenderSegmentState
 {
     std::string segmentKey{};
     SegmentRenderMode renderMode = SegmentRenderMode::Effect;
+    PaletteSourceConfig selectedPaletteSource{};
+    ConfiguredRenderEffectAssignment configuredEffectAssignment{};
+    std::string resolvedEffectId{};
+    std::string resolvedSourceModule{};
+    std::string fallbackReason{};
+    uint32_t resolvedCatalogVersion = 0;
+    bool requestedEffectAvailable = false;
+    bool usingFallback = true;
     RuntimePaletteHandle palette{};
     Render::BaseEffectPtr instance{};
     std::vector<PixelView::ChunkType> pixelChunks{};
@@ -179,6 +182,9 @@ struct RenderSegmentState
     uint32_t renderedFrames = 0;
     uint32_t nextFrameDueAtMs = 0;
     bool offPixelsCleared = false;
+    RenderStateChange lastAppliedChangeMask = RenderStateChange::None;
+    RenderChangeClass lastAppliedChangeClass = RenderChangeClass::None;
+    uint32_t appliedStateVersion = 0;
 };
 
 } // namespace PicoLED

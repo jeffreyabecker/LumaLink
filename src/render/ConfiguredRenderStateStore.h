@@ -25,9 +25,6 @@ class ConfiguredRenderStateStore
         ConfiguredRenderSegmentState* existing = findSegmentMutable(segment.segmentKey);
         if (existing == nullptr)
         {
-            const uint32_t nextVersion = snapshot_.stateVersion + 1U;
-            segment.pendingChangeMask = RenderStateChange::SegmentAdded;
-            segment.lastChangedStateVersion = nextVersion;
             snapshot_.segments.push_back(std::move(segment));
             commitMutation(RenderStateChange::SegmentAdded);
             return true;
@@ -42,10 +39,6 @@ class ConfiguredRenderStateStore
         existing->renderMode = segment.renderMode;
         existing->paletteSource = std::move(segment.paletteSource);
         existing->effectAssignment = std::move(segment.effectAssignment);
-
-        const uint32_t nextVersion = snapshot_.stateVersion + 1U;
-        existing->pendingChangeMask = changeMask;
-        existing->lastChangedStateVersion = nextVersion;
         commitMutation(changeMask);
         return true;
     }
