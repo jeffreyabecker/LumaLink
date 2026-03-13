@@ -116,13 +116,13 @@ Notes:
 
 | State domain                                                                         | Storage                             | Authoritative owner                               | Accessors                  | Access path                                                           | Expected core ownership                                                             |
 | ------------------------------------------------------------------                   | ----------------------------------- | ------------------------------------------------- | -------------------------- | --------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| Output and segment descriptor configuration (`outputs`, `segments`)                  | RAM plus persisted filesystem copy  | `RenderingManager`                                | `RenderingControlService`, boot/reconfigure code, tests | explicit rendering CQRS handlers backed by `RenderingManager` plus persistence through `ConfigurationManager` | Core 0 authoritative writer; Core 1 consumes immutable descriptor snapshots/configs |
+| Output and segment descriptor configuration (`outputs`, `segments`)                  | RAM plus persisted filesystem copy  | `RenderingManager`                                | `RenderingControlService`, boot/reconfigure code, tests | explicit rendering CQRS handlers backed by `RenderingManager` plus persistence through `ConfigurationManager` | Core 0 authoritative writer; Core 1 receives ordered topology/runtime adoption commands derived from descriptor changes |
 | Built output descriptors, output runtime objects, segment resolver, output telemetry | RAM                                 | `RenderPipeline`                                  | Rendering code, diagnostics, tests | `RenderPipeline` runtime ownership of adopted outputs, show activity, and output telemetry | Target Core 1 render ownership                                                      |
 | Output descriptor validation/build results                                           | RAM, derived from manager-owned descriptor config | rendering-owned `OutputFactory` during construction, then `RenderPipeline` after adoption | `RenderPipeline`, tests  | rendering build/adopt path from `RenderingManager`-owned descriptor config | Core 1 after startup handoff; build may start on Core 0 if initialization remains serialized |
 | Segment-to-output mapping runtime resolver                                           | RAM                                 | `RenderPipeline`-owned mapping resolver           | Rendering code           | `RenderPipeline` segment/view lookup path using manager-owned segment descriptors | Target Core 1 render ownership                                                      |
 | Runtime palette materialization from committed palette definitions                    | RAM, derived from committed palette definitions      | rendering-owned palette runtime helpers           | Rendering code, tests    | render-owned palette-id selection plus `buildRuntimePaletteFromDefinition(...)` | Core 1 render ownership with control side publishing definitions only               |
-| Configured render state (segment enabled flag, palette id, requested effect assignment, validated parameter values, and change metadata) | RAM plus persisted filesystem copy (`render-state`) | `RenderingManager` | Commands, queries, adapters, boot/reconfigure code | `RenderingManager` mutation API plus separate persisted render-state config handoff to `RenderPipeline` | Core 0 authoritative writer; Core 1 consumes immutable snapshots only |
-| Applied render state (live effect instances, resolved effect id/source module, fallback status, resolved palette handles, per-segment scheduling state, apply generations, and last applied change classification) | RAM | `RenderPipeline` | Render task, diagnostics, tests | `RenderPipeline` loop/apply path and render telemetry/read-model projection | Core 1 render ownership |
+| Configured render state (segment enabled flag, palette id, requested effect assignment, validated parameter values, and change metadata) | RAM plus persisted filesystem copy (`render-state`) | `RenderingManager` | Commands, queries, adapters, boot/reconfigure code | `RenderingManager` mutation API plus persisted `render-state` config, followed by ordered render-command planning into the render queue | Core 0 authoritative writer; Core 1 consumes ordered render commands only |
+| Applied render state (live effect instances, resolved effect id/source module, fallback status, resolved palette handles, per-segment scheduling state, apply generations, and last applied change classification) | RAM | `RenderPipeline` | Render task, diagnostics, tests, passive read models | `RenderPipeline` loop/apply path plus read-only state snapshots/telemetry projection | Core 1 render ownership |
 
 Notes:
 
@@ -131,7 +131,10 @@ Notes:
 - `OutputFactory` now lives under the rendering domain rather than as a top-level sibling subsystem.
 - `PaletteManager` remains the control-side owner of palette catalog/configuration state and documented generator ids, while render-owned code materializes runtime palettes from committed definitions.
 - The current codebase now separates configured render intent from applied render state through `ConfiguredRenderStateSnapshot` and `AppliedRenderStateSnapshot`; configured effect assignments are validated/canonicalized by `RenderingManager`, while the render pipeline tracks the resolved effect id, source module, fallback reason, and live instance separately from the requested assignment.
-- `RenderPipeline` should be treated as a pull-side consumer: it pulls immutable configured render snapshots at frame boundaries and never acts as the control-side mutation surface.
+- `RenderPipeline` should be treated as the sole render-side applier: it drains ordered render commands at safe frame boundaries and never acts as the control-side mutation surface.
+- `RenderingManager` is responsible for turning committed control-side changes into ordered render commands; the queue, not shared mutable render structures, is the cross-core handoff.
+- Applied render state must remain publicly readable through passive snapshots/query projections so diagnostics and adapters can observe render truth without mutating it.
+- Queue ownership transfer must be explicit: once a render command is enqueued it becomes immutable producer output, and once dequeued it is owned exclusively by the render task until apply completes.
 - The target end-state is an intentionally tiny `RenderPipeline` public surface centered on `loop()`; configuration, build, effect construction, and mapping orchestration should live outside that public API.
 - Render apply work should classify changes explicitly: intrusive changes such as output configuration or segment-to-output mapping rebuilds versus trivial changes such as segment on/off, palette selection, effect selection, and effect parameter updates.
 
@@ -194,8 +197,9 @@ The key boundary is this:
 
 For render state specifically:
 
-- Core 0 commits configured segment render state and publishes monotonic state/change metadata.
-- Core 1 pulls configured snapshots, compares configured metadata against applied metadata at safe frame boundaries, and performs the necessary reconcile/apply work before rendering.
+- Core 0 commits configured segment render state and asks `RenderingManager` to derive the minimal ordered render-command sequence needed to realize that change.
+- Core 1 drains the dedicated render command queue at the top of the render loop, takes ownership of each dequeued command, applies it to render-owned runtime state, and only then renders the next frame.
+- Read-only render truth comes back across the boundary as passive applied-state snapshots or query projections, never by granting Core 0 direct mutation access to render-owned structures.
 
 That implies a command from HTTP, serial, or DDP should not directly rewrite render-owned structures. It should be translated into a handoff that the render owner applies.
 
@@ -251,7 +255,7 @@ These are the main places where concurrency work can go wrong if ownership is no
 - `Logger` is currently unsynchronized and should not silently become a cross-core shared mutable structure.
 - Control registries are mutable vectors today and should be treated as startup-built state, not hot-reloaded shared state, until synchronization rules exist.
 - `OutputManager` has a good ownership shape but is not yet the wired top-level authority in the live app graph.
-- Render pipeline state is not yet cleanly separated into configured versus applied domains; until that split exists, version tracking and safe apply classification remain under-specified.
+- The render command queue contract is not yet fully documented in code; enqueue/dequeue ownership transfer, bounded-queue overflow policy, and which changes collapse into one command sequence must remain explicit as implementation proceeds.
 
 ## Review Checklist
 

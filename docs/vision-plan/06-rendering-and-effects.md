@@ -22,11 +22,19 @@ Compatibility note: API examples that use `std::span` assume the project C++23 c
 Surface simplification rule:
 
 - Configured render state is owned by the kernel-side `RenderingManager`.
-- `RenderPipeline` owns runtime output adoption, mapping resolution, palette/effect application, and frame execution.
-- `RenderPipeline` should keep a minimal public surface centered on `loop()` plus passive observation.
+- `RenderingManager` is responsible for validating control-side changes, persisting them, and planning the ordered `RenderCommand` sequence needed to realize those changes on Core 1.
+- `RenderPipeline` owns runtime output adoption, mapping resolution, palette/effect application, applied-state truth, and frame execution.
+- `RenderPipeline` should keep a minimal public surface centered on `loop()` plus passive observation of applied render state.
 - Runtime palette construction lives behind `buildRuntimePaletteFromDefinition(...)` in `render/PaletteFactory.h`, while palette-id selection stays inside render-owned runtime code rather than on `PaletteManager`.
 - Effect registrations live next to `EffectManager`; live instance creation currently flows through `EffectManager::createEffect()` or injected `IRenderEffectResolver` implementations.
 - Output build and range-resolution code live under `src/render/`; the standalone `src/output/` domain is gone.
+
+Render handoff rule:
+
+- Cross-core render mutation happens through a dedicated render command queue, not by sharing mutable segment/effect structures and not by reusing the CQRS command bus as the render-task ingress.
+- `RenderCommand` entries are immutable after enqueue. Ownership transfers from the producer to the queue, then from the queue to the render task on dequeue.
+- Queue synchronization must protect only enqueue/dequeue. Command application happens after dequeue with no queue lock held.
+- Render-owned state must be externally readable through snapshots/query projections so control-side code can observe applied truth without taking ownership of render mutation.
 
 ```
 ┌──────────────────────────────────────────────────────────────────┐
@@ -93,7 +101,7 @@ Palette ownership split:
 
 ### RenderingManager
 
-The end-state `RenderingManager` is the runtime owner of configured outputs, segment-to-output mapping, and the rendering-side adoption of built output runtime state.
+The end-state `RenderingManager` is the control-side owner of configured outputs, segment-to-output mapping descriptors, and persisted render intent. It validates mutations, persists them, and emits the ordered render-command sequence that tells the render task exactly what to rebuild or update.
 
 For addressable rendering, the preferred seam is a precomputed range-to-`PixelView` mapping rather than a per-pixel lookup API. PicoLED should stay thin here and let LumaWave's view slicing/chunk composition represent subranges and aggregates directly.
 
@@ -104,35 +112,20 @@ public:
     explicit RenderingManager(ConfigurationManager& config);
 
     void begin();
-    bool reconfigureFromHardwareConfig();
+    bool applyConfiguredChange(const RenderingMutation& mutation);
+    bool enqueuePlannedCommands(IRenderCommandQueue& queue);
 
-    /// Render task only.
-    void show();
-
-    [[nodiscard]] size_t outputCount() const;
-    [[nodiscard]] bool isAnyOutputBusy() const;
-
-    /// Addressable path only: expose a global range as a LumaWave PixelView.
-    [[nodiscard]] std::optional<lw::PixelView<Color>> pixelsForRange(uint32_t globalStart,
-                                                                     uint32_t length);
-
-    /// Non-addressable path: resolve a logical light channel endpoint.
-    [[nodiscard]] std::optional<LightChannelRef> resolveLight(std::string_view key);
+    [[nodiscard]] ConfiguredRenderStateSnapshot configuredSnapshot() const;
 
 private:
-    struct OutputRuntime
-    {
-        std::string key;
-        uint32_t start = 0;
-        uint32_t length = 0;
-        std::unique_ptr<IOutputSurface> output;
-        bool enabled = true;
-    };
-
     ConfigurationManager& _config;
-    std::vector<OutputRuntime> _outputs;
+    OutputsConfig _outputs;
+    SegmentConfig _segments;
+    RenderStateConfig _renderState;
 };
 ```
+
+`RenderPipeline` owns the live outputs, mapping resolver, effect instances, palette handles, scheduling state, and per-frame execution on Core 1. `RenderingManager` does not directly mutate those runtime structures.
 
 ### Why this replaces the old wrapper model
 
@@ -767,22 +760,21 @@ class RenderPipeline
 {
 public:
     RenderPipeline(OutputManager& outputs, EffectManager& effects,
-                   PaletteManager& palettes, ModuleManager& modules);
+                   PaletteManager& palettes, ModuleManager& modules,
+                   IRenderCommandQueue& commandQueue);
 
     /// The main render loop — called continuously from the render FreeRTOS task.
-    void run(Kernel& kernel);
+    void loop(Kernel& kernel);
 
-    /// Set target framerate.
-    void setTargetFps(uint16_t fps);
+    /// Passive applied-state observation for diagnostics and queries.
+    [[nodiscard]] AppliedRenderStateSnapshot snapshot() const;
 
     /// Get actual measured FPS.
     [[nodiscard]] uint16_t measuredFps() const;
 
-    /// Global brightness.
-    void setBrightness(uint8_t bri);
-    [[nodiscard]] uint8_t brightness() const;
-
 private:
+    void drainCommandQueue();
+    void applyCommand(RenderCommand&& command);
     void renderFrame(Kernel& kernel);
     void applyGlobalOutputPolicies();
 
@@ -790,9 +782,8 @@ private:
     EffectManager& effects_;
     PaletteManager& palettes_;
     ModuleManager& modules_;
+    IRenderCommandQueue& commandQueue_;
 
-    uint8_t brightness_ = 255;
-    uint16_t targetFps_ = 60;
     uint32_t lastFrameTime_ = 0;
     uint32_t frameCount_ = 0;
 
@@ -809,9 +800,10 @@ private:
 ### Frame Rendering Flow
 
 ```
-renderFrame(kernel):
-  1. now = millis()
-    2. For each segment in segmentStore where seg.on:
+loop(kernel):
+    1. drainCommandQueue()
+    2. now = millis()
+    3. For each segment in segmentStore where seg.on:
        inst = seg.effectInstance.get()
        timing = instanceTimings_[inst]
        if now < timing.nextTime: continue
@@ -820,10 +812,10 @@ renderFrame(kernel):
              b. Call instance: frame = inst->render(seg, kernel, timing.call)
              c. timing.nextTime = now + frame.delayMs
              d. timing.call++
-  3. Call module overlay hooks: modules.onOverlayDraw(kernel)
-    4. applyGlobalOutputPolicies() — optional global policy updates (no per-pixel mutation)
-    5. outputs_.show() — push all data to hardware
-  6. Update FPS counter
+    4. Call module overlay hooks: modules.onOverlayDraw(kernel)
+    5. applyGlobalOutputPolicies() — optional global policy updates (no per-pixel mutation)
+    6. outputs_.show() — push all data to hardware
+    7. Update FPS counter
 ```
 
 ---

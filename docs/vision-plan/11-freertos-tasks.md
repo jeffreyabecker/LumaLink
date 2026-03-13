@@ -50,11 +50,11 @@ Inter-task communication uses FreeRTOS queues and mutexes — never volatile fla
 | **Stack**        | 4096 bytes       |
 | **Entry point**  | `renderTaskFn()` |
 
-The render task owns the entire rendering pipeline and runs exclusively on Core 1. This guarantees deterministic frame timing — no network stall or module logic can preempt a frame in progress.
+The render task owns the entire rendering pipeline and runs exclusively on Core 1. This guarantees deterministic frame timing: no network stall or module logic can preempt a frame in progress.
 
 **Responsibilities:**
 
-1. Drain the render state queue (segment changes, effect assignments posted from other tasks).
+1. Drain the dedicated render command queue and apply any queued render deltas planned by `RenderingManager`.
 2. For each active segment:
    - Check if the effect instance is due for a frame (`nextTime` vs `xTaskGetTickCount()`).
    - Call `EffectInstance::render()` to write pixels into the segment buffer.
@@ -94,7 +94,7 @@ void renderTaskFn(void *param)
 
     for (;;)
     {
-        pipeline.drainStateQueue();
+        pipeline.drainCommandQueue();
         pipeline.renderFrame(*kernel);
 
         vTaskDelayUntil(&lastWake, framePeriod);
@@ -304,19 +304,20 @@ Network Task ──post(event)──► [FreeRTOS Queue] ──drain──► Mo
 static constexpr uint32_t EventQueueDepth = PICOLED_EVENT_QUEUE_DEPTH;
 ```
 
-### Render State Queue
+### Render Command Queue
 
-State changes that affect the rendering pipeline (effect assignment, segment creation, brightness change) are posted to a separate queue consumed by the render task. This avoids the render task needing to lock shared segment data.
+State changes that affect the rendering pipeline are handed off through a dedicated render command queue consumed only by the render task. This queue is distinct from the CQRS command bus: CQRS mutates committed control-side intent, while the render command queue carries the ordered render deltas needed to realize that intent on Core 1.
 
 ```
-Network Task ──enqueue──► [Render State Queue] ──drain──► Render Task
-Module Task  ──enqueue──►                                    │
-                                                             └─ apply changes to
-                                                                segments/effects
+Network Task ──CQRS/manager call──► RenderingManager ──enqueue──► [Render Command Queue] ──drain──► Render Task
+Module Task  ──CQRS/manager call──►                                │
+                                                                                         └─ apply deltas to render-owned
+                                                                                             outputs, mappings, effects
 ```
 
 - **Queue depth**: 8 entries (configurable via `PICOLED_RENDER_QUEUE_DEPTH`).
-- **Payload**: A `RenderCommand` variant (enum tag + union of change types).
+- **Payload**: A `RenderCommand` variant (enum tag + owned payload for one render delta step).
+- **Implementation model**: use a queue abstraction with a FreeRTOS-backed implementation on device and a deterministic test/native implementation outside FreeRTOS.
 
 ```cpp
 #ifndef PICOLED_RENDER_QUEUE_DEPTH
@@ -331,17 +332,20 @@ The Render task has **one direct cross-task ingress queue** for state mutations:
 
 | Queue | Producer Tasks | Consumer | Payload | Purpose |
 |------|-----------------|----------|---------|---------|
-| **Render State Queue** | Network Task, Module Loop Task | Render Task (`pipeline.drainStateQueue()`) | `RenderCommand` | Apply state changes before frame render |
+| **Render Command Queue** | `RenderingManager` on behalf of control-side callers | Render Task (`pipeline.drainCommandQueue()`) | `RenderCommand` | Apply ordered render deltas before frame render |
 
 Render-task queue contract:
 
-1. **Single writer API:** non-render tasks enqueue through `kernel.renderPipeline().enqueueCommand(...)`.
+1. **Dedicated boundary:** this queue is the only direct mutable ingress into render-owned runtime state and is separate from the command bus/query bus.
 2. **Single consumer:** only the Render task drains this queue.
-3. **Frame boundary apply:** commands are applied at the start of each render iteration before `EffectInstance::render()` calls.
-4. **FIFO ordering:** commands are processed in enqueue order.
-5. **Best-effort delivery:** queue overflow drops newest command and logs a warning.
+3. **Manager-owned planning:** `RenderingManager` derives the ordered command sequence for a committed change and enqueues that sequence as producer-owned immutable entries.
+4. **Ownership transfer:** ownership moves to the queue on enqueue and to the render task on dequeue; producers must not retain mutable references to command payloads after enqueue returns.
+5. **Frame boundary apply:** commands are applied at the start of each render iteration before `EffectInstance::render()` calls.
+6. **FIFO ordering:** commands are processed in enqueue order.
+7. **Locking rule:** queue synchronization protects enqueue/dequeue only; the render task must not hold the queue lock while applying commands.
+8. **Bounded delivery policy:** overflow handling must be explicit and logged, with command classes designed so lossy coalescing is only used where behavior remains correct.
 
-The `ModuleManager` event queue is **not** a direct render-task queue; it feeds the Module Loop task (`drainEventQueue()`), and modules then enqueue render commands as needed.
+The `ModuleManager` event queue is **not** a direct render-task queue; it feeds the Module Loop task (`drainEventQueue()`), and any module-driven render mutation must still be committed through `RenderingManager` before render commands are queued.
 
 ### Mutexes
 
@@ -378,8 +382,8 @@ Each task has exclusive ownership of specific data structures. Other tasks inter
 
 | Data                         | Owner Task   | Other Tasks Access Via        |
 |------------------------------|--------------|-------------------------------|
-| Segment pixel buffers        | Render       | Render State Queue            |
-| EffectInstance state          | Render       | Render State Queue            |
+| Segment pixel buffers        | Render       | Render Command Queue          |
+| EffectInstance state         | Render       | Render Command Queue          |
 | OutputManager pixel output   | Render       | Output Mutex (reconfigure only) |
 | HTTP server state            | Network      | — (internal only)             |
 | WebSocket connections        | Network      | — (internal only)             |
@@ -388,11 +392,11 @@ Each task has exclusive ownership of specific data structures. Other tasks inter
 
 ### Guidelines
 
-1. **Never read or write segment/effect data from the Network or Module tasks.** Post a `RenderCommand` to the render state queue instead.
+1. **Never read or write segment/effect data from the Network or Module tasks.** Commit render intent through `RenderingManager` and let it enqueue the resulting `RenderCommand` sequence.
 2. **Never call `OutputManager::show()` from outside the Render task.** The render task is the sole caller.
 3. **Route handlers (Network task) that change LED state** must post events or enqueue render commands — not modify data directly.
-4. **Module `loop()` runs on the Module Loop task.** If a module needs to change rendering state, use `kernel.renderPipeline().enqueueCommand(...)`.
-5. **ISR handlers** must use the `FromISR` queue variants (`postFromISR`, `xQueueSendFromISR`). Never take a mutex from an ISR.
+4. **Module `loop()` runs on the Module Loop task.** If a module needs to change rendering state, go through the rendering control surface, not directly through `RenderPipeline` internals.
+5. **ISR handlers** must use the `FromISR` queue variants (`postFromISR`, `xQueueSendFromISR`) only for queues explicitly designed for ISR use. Never take a mutex from an ISR, and do not bypass `RenderingManager` by fabricating render commands in unrelated ISR code.
 6. **Avoid priority inversion.** The Render task (priority 5) should never block on a mutex held by the Module Loop task (priority 1). If both tasks need a resource, prefer queue-based communication.
 
 ---
@@ -538,7 +542,7 @@ configMutex_.unlock();
 
 Communication channels:
 - **Event Queue** — cross-task `ModuleEvent` delivery (any → Module Loop)
-- **Render State Queue** — rendering changes (any → Render)
+- **Render Command Queue** — ordered render deltas (`RenderingManager` → Render)
 - **Config Mutex** — guarded `ConfigurationManager` access
 - **Output Mutex** — guarded output reconfiguration
 - **`broadcast()`** — same-task synchronous event dispatch
