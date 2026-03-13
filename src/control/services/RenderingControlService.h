@@ -31,9 +31,10 @@ class RenderingControlService
     class ReplaceOutputsCommandHandler;
     class ReplaceSegmentsCommandHandler;
     class ReplaceRenderStateCommandHandler;
-    class SetSegmentEnabledCommandHandler;
+    class SetSegmentRenderModeCommandHandler;
     class SetSegmentPaletteCommandHandler;
     class SetSegmentEffectCommandHandler;
+    class SetSegmentDisplayCommandHandler;
 
     RenderingManager* renderingManager_ = nullptr;
     const RenderPipeline* renderPipeline_ = nullptr;
@@ -44,9 +45,10 @@ class RenderingControlService
     ReplaceOutputsCommandHandler* replaceOutputsCommandHandler_ = nullptr;
     ReplaceSegmentsCommandHandler* replaceSegmentsCommandHandler_ = nullptr;
     ReplaceRenderStateCommandHandler* replaceRenderStateCommandHandler_ = nullptr;
-    SetSegmentEnabledCommandHandler* setSegmentEnabledCommandHandler_ = nullptr;
+    SetSegmentRenderModeCommandHandler* setSegmentRenderModeCommandHandler_ = nullptr;
     SetSegmentPaletteCommandHandler* setSegmentPaletteCommandHandler_ = nullptr;
     SetSegmentEffectCommandHandler* setSegmentEffectCommandHandler_ = nullptr;
+    SetSegmentDisplayCommandHandler* setSegmentDisplayCommandHandler_ = nullptr;
 };
 
 } // namespace PicoLED

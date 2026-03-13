@@ -8,7 +8,9 @@
 #include <variant>
 #include <vector>
 
+#include "config/PaletteConfig.h"
 #include "render/BaseEffect.h"
+#include "render/RenderStateTypes.h"
 #include "util/Json.h"
 
 namespace PicoLED
@@ -115,8 +117,8 @@ struct RenderEffectParameterConfig
 struct SegmentRenderStateConfig
 {
     std::string segmentKey;
-    bool enabled = true;
-    std::string paletteId;
+    SegmentRenderMode renderMode = SegmentRenderMode::Effect;
+    PaletteSourceConfig paletteSource{};
     std::string effectId;
     std::vector<RenderEffectParameterConfig> effectParameters;
 
@@ -124,8 +126,13 @@ struct SegmentRenderStateConfig
     {
         SegmentRenderStateConfig config;
         config.segmentKey = json["segmentKey"] | "";
-        config.enabled = json["enabled"] | true;
-        config.paletteId = json["paletteId"] | "";
+        SegmentRenderMode renderMode = SegmentRenderMode::Effect;
+        if (!tryParseSegmentRenderMode(json["renderMode"] | "", renderMode))
+        {
+            renderMode = (json["enabled"] | true) ? SegmentRenderMode::Effect : SegmentRenderMode::Off;
+        }
+        config.renderMode = renderMode;
+        config.paletteSource = PaletteSourceConfig::fromJsonObject(json["paletteSource"].as<JsonObjectConst>());
         config.effectId = json["effectId"] | "";
 
         JsonArrayConst parametersJson = json["effectParameters"].as<JsonArrayConst>();
@@ -142,8 +149,9 @@ struct SegmentRenderStateConfig
     void writeJsonObject(JsonObject& json) const
     {
         json["segmentKey"] = segmentKey.c_str();
-        json["enabled"] = enabled;
-        json["paletteId"] = paletteId.c_str();
+        json["renderMode"] = toString(renderMode).data();
+        JsonObject paletteSourceJson = json["paletteSource"].to<JsonObject>();
+        paletteSource.writeJsonObject(paletteSourceJson);
         json["effectId"] = effectId.c_str();
 
         JsonArray parametersJson = json["effectParameters"].to<JsonArray>();
@@ -154,7 +162,11 @@ struct SegmentRenderStateConfig
         }
     }
 
-    [[nodiscard]] bool operator==(const SegmentRenderStateConfig& other) const = default;
+    [[nodiscard]] bool operator==(const SegmentRenderStateConfig& other) const
+    {
+        return segmentKey == other.segmentKey && renderMode == other.renderMode && paletteSource == other.paletteSource &&
+               effectId == other.effectId && effectParameters == other.effectParameters;
+    }
 };
 
 struct RenderStateConfig

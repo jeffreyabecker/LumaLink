@@ -20,6 +20,7 @@ static constexpr std::string_view FallbackEffectId = EffectsCoreModule::DefaultE
 static constexpr std::string_view FallbackEffectSourceModule = EffectsCoreModule::ModuleName;
 static constexpr std::string_view EmergencyFallbackEffectId = "render.default";
 static constexpr std::string_view EmergencyFallbackEffectSourceModule = "render.pipeline";
+static constexpr std::string_view EmergencyFallbackPaletteStops = "0,000000|255,FFFFFF";
 
 [[nodiscard]] std::string_view outputConfigKey(const OutputConfig& outputConfig)
 {
@@ -106,12 +107,15 @@ RenderStateChange RenderPipeline::determineAppliedChangeMask(const ConfiguredRen
 
     RenderStateChange changeMask = RenderStateChange::None;
 
-    if (configuredSegment.enabled != appliedSegment.enabled)
+    if (configuredSegment.renderMode != appliedSegment.renderMode)
     {
-        changeMask |= RenderStateChange::Enabled;
+        changeMask |= RenderStateChange::RenderMode;
     }
 
-    if (configuredSegment.paletteId != appliedSegment.selectedPaletteId)
+    if (configuredSegment.paletteSource.kind != appliedSegment.selectedPaletteSource.kind ||
+        configuredSegment.paletteSource.stops != appliedSegment.selectedPaletteSource.stops ||
+        configuredSegment.paletteSource.generatorId != appliedSegment.selectedPaletteSource.generatorId ||
+        configuredSegment.paletteSource.params != appliedSegment.selectedPaletteSource.params)
     {
         changeMask |= RenderStateChange::PaletteSelection;
     }
@@ -192,31 +196,18 @@ RenderPipeline::resolveEffectAssignment(const ConfiguredRenderEffectAssignment& 
     return resolved;
 }
 
-RuntimePaletteHandle RenderPipeline::resolvePalette(std::string_view paletteId) const
+RuntimePaletteHandle RenderPipeline::resolvePalette(const PaletteSourceConfig& paletteSource) const
 {
-    const std::span<const PaletteDefinitionConfig> palettes = paletteManager_.palettes();
-    if (palettes.empty())
+    RuntimePaletteHandle palette = buildRuntimePaletteFromDefinition(paletteSource);
+    if (palette)
     {
-        return nullptr;
+        return palette;
     }
 
-    const PaletteDefinitionConfig* fallback = &palettes.front();
-    const PaletteDefinitionConfig* selected = nullptr;
-
-    for (const PaletteDefinitionConfig& palette : palettes)
-    {
-        if (palette.id == FallbackPaletteId)
-        {
-            fallback = &palette;
-        }
-
-        if (palette.id == paletteId)
-        {
-            selected = &palette;
-        }
-    }
-
-    return buildRuntimePaletteFromDefinition(selected == nullptr ? *fallback : *selected);
+    PaletteSourceConfig fallbackSource;
+    fallbackSource.kind = PaletteSourceKind::Stops;
+    fallbackSource.stops = std::string(EmergencyFallbackPaletteStops);
+    return buildRuntimePaletteFromDefinition(fallbackSource);
 }
 
 void RenderPipeline::applyEffectAssignment(AppliedRenderSegmentState& renderer,
@@ -242,11 +233,9 @@ void RenderPipeline::applyEffectAssignment(AppliedRenderSegmentState& renderer,
 
 void RenderPipeline::refreshPalette(AppliedRenderSegmentState& renderer)
 {
-    const uint64_t paletteCatalogVersion = paletteManager_.catalogVersion();
-    if (!renderer.palette || renderer.paletteVersion != paletteCatalogVersion)
+    if (!renderer.palette)
     {
-        renderer.palette = resolvePalette(renderer.selectedPaletteId);
-        renderer.paletteVersion = paletteCatalogVersion;
+        renderer.palette = resolvePalette(renderer.selectedPaletteSource);
     }
 }
 
@@ -272,8 +261,8 @@ void RenderPipeline::updateAppliedConfigSummary(AppliedRenderSegmentState& rende
                                                 const ConfiguredRenderSegmentState& configuredSegment) const
 {
     renderer.segmentKey = configuredSegment.segmentKey;
-    renderer.enabled = configuredSegment.enabled;
-    renderer.selectedPaletteId = configuredSegment.paletteId;
+    renderer.renderMode = configuredSegment.renderMode;
+    renderer.selectedPaletteSource = configuredSegment.paletteSource;
     renderer.effectAssignment.configured = configuredSegment.effectAssignment;
     renderer.appliedConfigFingerprint = fingerprintConfiguredRenderSegment(configuredSegment);
     renderer.appliedEffectSelectionFingerprint =
@@ -331,7 +320,6 @@ bool RenderPipeline::reconcileConfiguredState(const ConfiguredRenderStateSnapsho
             hasAnyRenderStateChange(changeMask, RenderStateChange::PaletteSelection))
         {
             nextSegment.palette.reset();
-            nextSegment.paletteVersion = 0;
         }
 
         if (changeMask == RenderStateChange::SegmentAdded ||
@@ -346,8 +334,26 @@ bool RenderPipeline::reconcileConfiguredState(const ConfiguredRenderStateSnapsho
             }
         }
 
+        if (changeMask == RenderStateChange::SegmentAdded ||
+            hasAnyRenderStateChange(changeMask, RenderStateChange::RenderMode))
+        {
+            nextSegment.renderedFrames = 0;
+            nextSegment.nextFrameDueAtMs = 0;
+            nextSegment.offPixelsCleared = false;
+            nextSegment.externalDisplayPending =
+                nextSegment.renderMode == SegmentRenderMode::External && !nextSegment.externalDisplayBuffer.empty();
+
+            if (nextSegment.effectAssignment.instance != nullptr)
+            {
+                nextSegment.effectAssignment.instance->resetRuntimeState();
+            }
+        }
+
         applyEffectAssignment(nextSegment, configuredSegment.effectAssignment, false);
-        refreshPalette(nextSegment);
+        if (nextSegment.renderMode == SegmentRenderMode::Effect)
+        {
+            refreshPalette(nextSegment);
+        }
 
         nextSegment.lastAppliedChangeMask = changeMask;
         nextSegment.lastAppliedChangeClass = classifyRenderStateChange(changeMask);
@@ -493,13 +499,14 @@ bool RenderPipeline::deleteSegment(const DeleteSegmentRenderCommand& command)
     return true;
 }
 
-bool RenderPipeline::setSegmentEnabled(const SetSegmentEnabledRenderCommand& command)
+bool RenderPipeline::setSegmentRenderMode(const SetSegmentRenderModeRenderCommand& command)
 {
-    if (!configuredState_.setSegmentEnabled(command.segmentKey, command.enabled))
+    if (!configuredState_.setSegmentRenderMode(command.segmentKey, command.renderMode))
     {
-        return std::any_of(configuredState_.snapshot().segments.begin(), configuredState_.snapshot().segments.end(),
-                           [&command](const ConfiguredRenderSegmentState& segment)
-                           { return segment.segmentKey == command.segmentKey && segment.enabled == command.enabled; });
+        return std::any_of(
+            configuredState_.snapshot().segments.begin(), configuredState_.snapshot().segments.end(),
+            [&command](const ConfiguredRenderSegmentState& segment)
+            { return segment.segmentKey == command.segmentKey && segment.renderMode == command.renderMode; });
     }
 
     (void)reconcileConfiguredState(configuredState_.snapshot());
@@ -508,12 +515,17 @@ bool RenderPipeline::setSegmentEnabled(const SetSegmentEnabledRenderCommand& com
 
 bool RenderPipeline::setSegmentPalette(const SetSegmentPaletteRenderCommand& command)
 {
-    if (!configuredState_.setSegmentPalette(command.segmentKey, command.paletteId))
+    if (!configuredState_.setSegmentPalette(command.segmentKey, command.paletteSource))
     {
-        return std::any_of(
-            configuredState_.snapshot().segments.begin(), configuredState_.snapshot().segments.end(),
-            [&command](const ConfiguredRenderSegmentState& segment)
-            { return segment.segmentKey == command.segmentKey && segment.paletteId == command.paletteId; });
+        return std::any_of(configuredState_.snapshot().segments.begin(), configuredState_.snapshot().segments.end(),
+                           [&command](const ConfiguredRenderSegmentState& segment)
+                           {
+                               return segment.segmentKey == command.segmentKey &&
+                                      segment.paletteSource.kind == command.paletteSource.kind &&
+                                      segment.paletteSource.stops == command.paletteSource.stops &&
+                                      segment.paletteSource.generatorId == command.paletteSource.generatorId &&
+                                      segment.paletteSource.params == command.paletteSource.params;
+                           });
     }
 
     (void)reconcileConfiguredState(configuredState_.snapshot());
@@ -549,6 +561,26 @@ bool RenderPipeline::setSegmentEffectParameters(const SetSegmentEffectParameters
     }
 
     (void)reconcileConfiguredState(configuredState_.snapshot());
+    return true;
+}
+
+bool RenderPipeline::setSegmentDisplay(const SetSegmentDisplayRenderCommand& command)
+{
+    const auto iterator = std::find_if(appliedState_.segments.begin(), appliedState_.segments.end(),
+                                       [&command](const AppliedRenderSegmentState& segment)
+                                       { return segment.segmentKey == command.segmentKey; });
+    if (iterator == appliedState_.segments.end())
+    {
+        return false;
+    }
+
+    if (iterator->renderMode != SegmentRenderMode::External)
+    {
+        return true;
+    }
+
+    iterator->externalDisplayBuffer = command.colors;
+    iterator->externalDisplayPending = true;
     return true;
 }
 
@@ -627,8 +659,8 @@ bool RenderPipeline::applyCommand(const RenderCommand& command)
         case RenderCommandType::DeleteSegment:
             return deleteSegment(static_cast<const DeleteSegmentRenderCommand&>(command));
 
-        case RenderCommandType::SetSegmentEnabled:
-            return setSegmentEnabled(static_cast<const SetSegmentEnabledRenderCommand&>(command));
+        case RenderCommandType::SetSegmentRenderMode:
+            return setSegmentRenderMode(static_cast<const SetSegmentRenderModeRenderCommand&>(command));
 
         case RenderCommandType::SetSegmentPalette:
             return setSegmentPalette(static_cast<const SetSegmentPaletteRenderCommand&>(command));
@@ -638,6 +670,9 @@ bool RenderPipeline::applyCommand(const RenderCommand& command)
 
         case RenderCommandType::SetSegmentEffectParameters:
             return setSegmentEffectParameters(static_cast<const SetSegmentEffectParametersRenderCommand&>(command));
+
+        case RenderCommandType::SetSegmentDisplay:
+            return setSegmentDisplay(static_cast<const SetSegmentDisplayRenderCommand&>(command));
     }
 
     return false;
@@ -703,6 +738,28 @@ const OutputBuildResult& RenderPipeline::outputs() const
     return buildResult_;
 }
 
+void RenderPipeline::clearPixels(PixelView& pixels)
+{
+    for (std::size_t index = 0; index < pixels.size(); ++index)
+    {
+        pixels[index] = Color{};
+    }
+}
+
+void RenderPipeline::copyDisplayBufferToPixels(const std::span<const Color> colors, PixelView& pixels)
+{
+    const std::size_t copyCount = std::min(colors.size(), static_cast<std::size_t>(pixels.size()));
+    for (std::size_t index = 0; index < copyCount; ++index)
+    {
+        pixels[index] = colors[index];
+    }
+
+    for (std::size_t index = copyCount; index < pixels.size(); ++index)
+    {
+        pixels[index] = Color{};
+    }
+}
+
 bool RenderPipeline::showOutputs()
 {
     for (std::size_t index = 0; index < buildResult_.outputs.size(); ++index)
@@ -742,9 +799,37 @@ bool RenderPipeline::renderDueFrame(uint32_t nowMs)
 
     for (AppliedRenderSegmentState& renderer : appliedState_.segments)
     {
-        if (!renderer.enabled)
+        if (renderer.renderMode == SegmentRenderMode::Off)
         {
             renderer.nextFrameDueAtMs = 0;
+            if (!renderer.offPixelsCleared)
+            {
+                auto pixels = pixelsForSegment(renderer.segmentKey);
+                if (pixels.has_value())
+                {
+                    clearPixels(*pixels);
+                    renderer.offPixelsCleared = true;
+                    pendingOutputShow_ = true;
+                }
+            }
+            continue;
+        }
+
+        renderer.offPixelsCleared = false;
+
+        if (renderer.renderMode == SegmentRenderMode::External)
+        {
+            renderer.nextFrameDueAtMs = 0;
+            if (renderer.externalDisplayPending)
+            {
+                auto pixels = pixelsForSegment(renderer.segmentKey);
+                if (pixels.has_value())
+                {
+                    copyDisplayBufferToPixels(renderer.externalDisplayBuffer, *pixels);
+                    renderer.externalDisplayPending = false;
+                    pendingOutputShow_ = true;
+                }
+            }
             continue;
         }
 
@@ -777,16 +862,20 @@ bool RenderPipeline::renderDueFrame(uint32_t nowMs)
 
     telemetry_.nextFrameDueAtMs = nextFrameDueAtMs;
 
-    if (!renderedAny)
+    if (!renderedAny && !pendingOutputShow_)
     {
         return false;
     }
 
     showOutputs();
+    pendingOutputShow_ = false;
 
     telemetry_.lastFrameStartedAtMs = nowMs;
-    ++telemetry_.renderedFramesTotal;
-    appliedState_.renderedFramesTotal = telemetry_.renderedFramesTotal;
+    if (renderedAny)
+    {
+        ++telemetry_.renderedFramesTotal;
+        appliedState_.renderedFramesTotal = telemetry_.renderedFramesTotal;
+    }
 
     return true;
 }

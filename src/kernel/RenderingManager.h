@@ -33,10 +33,11 @@ class RenderingManager
     [[nodiscard]] bool upsertSegment(ConfiguredRenderSegmentState segment);
     [[nodiscard]] bool removeSegment(std::string_view segmentKey);
     [[nodiscard]] bool clear();
-    [[nodiscard]] bool setSegmentEnabled(std::string_view segmentKey, bool enabled);
-    [[nodiscard]] bool setSegmentPalette(std::string_view segmentKey, std::string paletteId);
+    [[nodiscard]] bool setSegmentRenderMode(std::string_view segmentKey, SegmentRenderMode renderMode);
+    [[nodiscard]] bool setSegmentPalette(std::string_view segmentKey, PaletteSourceConfig paletteSource);
     [[nodiscard]] bool setSegmentEffect(std::string_view segmentKey, std::string effectId,
                                         std::vector<RenderEffectParameterDto> effectParameters = {});
+    [[nodiscard]] bool setSegmentDisplay(std::string_view segmentKey, std::vector<Color> colors);
     [[nodiscard]] bool replaceRenderStateConfig(RenderStateConfig renderStateConfig);
     [[nodiscard]] bool replaceOutputsConfig(OutputsConfig outputsConfig);
     [[nodiscard]] bool replaceSegmentConfig(SegmentConfig segmentConfig);
@@ -59,6 +60,7 @@ class RenderingManager
     [[nodiscard]] bool canonicalizeParameterValue(const Render::EffectParameterDescriptor& descriptor,
                                                   const Render::EffectParameterValue& value,
                                                   Render::EffectParameterValue& normalizedValue) const;
+    [[nodiscard]] std::vector<std::string> resolveSegmentMutationTargets(std::string_view segmentKey) const;
     [[nodiscard]] ConfiguredRenderSegmentState toConfiguredRenderSegment(const SegmentRenderStateConfig& config) const;
     [[nodiscard]] SegmentRenderStateConfig
     toSegmentRenderStateConfig(const ConfiguredRenderSegmentState& segment) const;

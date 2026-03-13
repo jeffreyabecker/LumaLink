@@ -12,6 +12,7 @@ namespace
 constexpr const char* OutputsModuleName = "outputs";
 constexpr const char* SegmentModuleName = "segments";
 constexpr const char* RenderStateModuleName = "render-state";
+constexpr std::string_view AllSegmentsWildcard = "*";
 
 [[nodiscard]] std::string_view outputConfigKey(const PicoLED::OutputConfig& outputConfig)
 {
@@ -326,16 +327,28 @@ bool RenderingManager::clear()
     return true;
 }
 
-bool RenderingManager::setSegmentEnabled(std::string_view segmentKey, const bool enabled)
+bool RenderingManager::setSegmentRenderMode(std::string_view segmentKey, const SegmentRenderMode renderMode)
 {
     if (!initialized_)
     {
         return false;
     }
 
+    const std::vector<std::string> targets = resolveSegmentMutationTargets(segmentKey);
+    if (targets.empty())
+    {
+        return false;
+    }
+
     const ConfiguredRenderStateSnapshot previousSnapshot = configuredState_.snapshot();
     ConfiguredRenderStateStore candidate = configuredState_;
-    if (!candidate.setSegmentEnabled(segmentKey, enabled))
+    bool changed = false;
+    for (const std::string& target : targets)
+    {
+        changed = candidate.setSegmentRenderMode(target, renderMode) || changed;
+    }
+
+    if (!changed)
     {
         return false;
     }
@@ -350,16 +363,28 @@ bool RenderingManager::setSegmentEnabled(std::string_view segmentKey, const bool
     return true;
 }
 
-bool RenderingManager::setSegmentPalette(std::string_view segmentKey, std::string paletteId)
+bool RenderingManager::setSegmentPalette(std::string_view segmentKey, PaletteSourceConfig paletteSource)
 {
     if (!initialized_)
     {
         return false;
     }
 
+    const std::vector<std::string> targets = resolveSegmentMutationTargets(segmentKey);
+    if (targets.empty())
+    {
+        return false;
+    }
+
     const ConfiguredRenderStateSnapshot previousSnapshot = configuredState_.snapshot();
     ConfiguredRenderStateStore candidate = configuredState_;
-    if (!candidate.setSegmentPalette(segmentKey, std::move(paletteId)))
+    bool changed = false;
+    for (const std::string& target : targets)
+    {
+        changed = candidate.setSegmentPalette(target, paletteSource) || changed;
+    }
+
+    if (!changed)
     {
         return false;
     }
@@ -388,10 +413,23 @@ bool RenderingManager::setSegmentEffect(std::string_view segmentKey, std::string
         return false;
     }
 
+    const std::vector<std::string> targets = resolveSegmentMutationTargets(segmentKey);
+    if (targets.empty())
+    {
+        return false;
+    }
+
     const ConfiguredRenderStateSnapshot previousSnapshot = configuredState_.snapshot();
     ConfiguredRenderStateStore candidate = configuredState_;
-    if (!candidate.setSegmentEffect(segmentKey, std::move(normalizedAssignment.requestedEffectId),
-                                    std::move(normalizedAssignment.parameterValues)))
+    bool changed = false;
+    for (const std::string& target : targets)
+    {
+        changed = candidate.setSegmentEffect(target, normalizedAssignment.requestedEffectId,
+                                             normalizedAssignment.parameterValues) ||
+                  changed;
+    }
+
+    if (!changed)
     {
         return false;
     }
@@ -403,6 +441,30 @@ bool RenderingManager::setSegmentEffect(std::string_view segmentKey, std::string
 
     configuredState_ = std::move(candidate);
     publishConfiguredSegmentChanges(previousSnapshot, configuredState_.snapshot());
+    return true;
+}
+
+bool RenderingManager::setSegmentDisplay(std::string_view segmentKey, std::vector<Color> colors)
+{
+    if (!initialized_ || renderCommandQueue_ == nullptr)
+    {
+        return false;
+    }
+
+    const std::vector<std::string> targets = resolveSegmentMutationTargets(segmentKey);
+    if (targets.empty())
+    {
+        return false;
+    }
+
+    RenderCommandBatch commands;
+    commands.reserve(targets.size());
+    for (const std::string& target : targets)
+    {
+        commands.push_back(std::make_unique<SetSegmentDisplayRenderCommand>(target, colors));
+    }
+
+    publishRenderCommands(renderCommandQueue_, std::move(commands));
     return true;
 }
 
@@ -753,16 +815,19 @@ void RenderingManager::publishConfiguredSegmentChanges(const ConfiguredRenderSta
             continue;
         }
 
-        if (previousSegment->enabled != currentSegment.enabled)
+        if (previousSegment->renderMode != currentSegment.renderMode)
         {
-            commands.push_back(
-                std::make_unique<SetSegmentEnabledRenderCommand>(currentSegment.segmentKey, currentSegment.enabled));
+            commands.push_back(std::make_unique<SetSegmentRenderModeRenderCommand>(currentSegment.segmentKey,
+                                                                                   currentSegment.renderMode));
         }
 
-        if (previousSegment->paletteId != currentSegment.paletteId)
+        if (previousSegment->paletteSource.kind != currentSegment.paletteSource.kind ||
+            previousSegment->paletteSource.stops != currentSegment.paletteSource.stops ||
+            previousSegment->paletteSource.generatorId != currentSegment.paletteSource.generatorId ||
+            previousSegment->paletteSource.params != currentSegment.paletteSource.params)
         {
-            commands.push_back(
-                std::make_unique<SetSegmentPaletteRenderCommand>(currentSegment.segmentKey, currentSegment.paletteId));
+            commands.push_back(std::make_unique<SetSegmentPaletteRenderCommand>(currentSegment.segmentKey,
+                                                                                currentSegment.paletteSource));
         }
 
         const bool effectChanged =
@@ -954,12 +1019,36 @@ bool RenderingManager::canonicalizeParameterValue(const Render::EffectParameterD
     return false;
 }
 
+std::vector<std::string> RenderingManager::resolveSegmentMutationTargets(const std::string_view segmentKey) const
+{
+    std::vector<std::string> targets;
+    const ConfiguredRenderStateSnapshot snapshot = configuredState_.snapshot();
+
+    if (segmentKey == AllSegmentsWildcard)
+    {
+        targets.reserve(snapshot.segments.size());
+        for (const ConfiguredRenderSegmentState& segment : snapshot.segments)
+        {
+            targets.push_back(segment.segmentKey);
+        }
+
+        return targets;
+    }
+
+    if (containsConfiguredSegment(snapshot, segmentKey))
+    {
+        targets.emplace_back(segmentKey);
+    }
+
+    return targets;
+}
+
 ConfiguredRenderSegmentState RenderingManager::toConfiguredRenderSegment(const SegmentRenderStateConfig& config) const
 {
     ConfiguredRenderSegmentState segment;
     segment.segmentKey = config.segmentKey;
-    segment.enabled = config.enabled;
-    segment.paletteId = config.paletteId;
+    segment.renderMode = config.renderMode;
+    segment.paletteSource = config.paletteSource;
 
     std::vector<RenderEffectParameterDto> effectParameters;
     effectParameters.reserve(config.effectParameters.size());
@@ -983,8 +1072,8 @@ SegmentRenderStateConfig RenderingManager::toSegmentRenderStateConfig(const Conf
 {
     SegmentRenderStateConfig entry;
     entry.segmentKey = segment.segmentKey;
-    entry.enabled = segment.enabled;
-    entry.paletteId = segment.paletteId;
+    entry.renderMode = segment.renderMode;
+    entry.paletteSource = segment.paletteSource;
     entry.effectId = segment.effectAssignment.requestedEffectId;
     entry.effectParameters.reserve(segment.effectAssignment.parameterValues.size());
 

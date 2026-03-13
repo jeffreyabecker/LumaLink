@@ -39,7 +39,7 @@ inline constexpr RenderChangeClass classifyRenderStateChange(const RenderStateCh
                                                    RenderStateChange::OutputTopology |
                                                    RenderStateChange::SegmentTopology;
 
-    constexpr RenderStateChange TrivialChanges = RenderStateChange::Enabled | RenderStateChange::PaletteSelection |
+    constexpr RenderStateChange TrivialChanges = RenderStateChange::RenderMode | RenderStateChange::PaletteSelection |
                                                  RenderStateChange::EffectSelection |
                                                  RenderStateChange::EffectParameters;
 
@@ -61,12 +61,15 @@ inline RenderStateChange determineConfiguredSegmentChange(const ConfiguredRender
 {
     RenderStateChange changeMask = RenderStateChange::None;
 
-    if (current.enabled != updated.enabled)
+    if (current.renderMode != updated.renderMode)
     {
-        changeMask |= RenderStateChange::Enabled;
+        changeMask |= RenderStateChange::RenderMode;
     }
 
-    if (current.paletteId != updated.paletteId)
+    if (current.paletteSource.kind != updated.paletteSource.kind ||
+        current.paletteSource.stops != updated.paletteSource.stops ||
+        current.paletteSource.generatorId != updated.paletteSource.generatorId ||
+        current.paletteSource.params != updated.paletteSource.params)
     {
         changeMask |= RenderStateChange::PaletteSelection;
     }
@@ -180,8 +183,16 @@ inline uint64_t fingerprintConfiguredRenderSegment(const ConfiguredRenderSegment
 {
     uint64_t fingerprint = RenderStateFingerprintOffsetBasis;
     appendRenderStateFingerprintString(fingerprint, configuredSegment.segmentKey);
-    appendRenderStateFingerprintBool(fingerprint, configuredSegment.enabled);
-    appendRenderStateFingerprintString(fingerprint, configuredSegment.paletteId);
+    appendRenderStateFingerprintString(fingerprint, toString(configuredSegment.renderMode));
+    appendRenderStateFingerprintByte(fingerprint, static_cast<uint8_t>(configuredSegment.paletteSource.kind));
+    appendRenderStateFingerprintString(fingerprint, configuredSegment.paletteSource.stops);
+    appendRenderStateFingerprintString(fingerprint, configuredSegment.paletteSource.generatorId);
+    appendRenderStateFingerprintU64(fingerprint, static_cast<uint64_t>(configuredSegment.paletteSource.params.size()));
+    for (const auto& [key, value] : configuredSegment.paletteSource.params)
+    {
+        appendRenderStateFingerprintString(fingerprint, key);
+        appendRenderStateFingerprintString(fingerprint, value);
+    }
     appendRenderStateFingerprintString(fingerprint, configuredSegment.effectAssignment.requestedEffectId);
     appendRenderStateFingerprintU64(
         fingerprint, fingerprintRenderEffectParameters(configuredSegment.effectAssignment.parameterValues));

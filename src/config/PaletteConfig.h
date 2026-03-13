@@ -118,6 +118,13 @@ struct PaletteSourceConfig
     }
 
     [[nodiscard]] bool applyPaletteParams(const std::string& generatorId, RuntimePaletteHandle& palette) const;
+    [[nodiscard]] bool operator==(const PaletteSourceConfig& other) const
+    {
+        return kind == other.kind && stops == other.stops && generatorId == other.generatorId &&
+               params == other.params && hasStopsField == other.hasStopsField &&
+               hasGeneratorField == other.hasGeneratorField && hasParamsField == other.hasParamsField &&
+               hasParamsObject == other.hasParamsObject;
+    }
 };
 
 struct PaletteDefinitionConfig

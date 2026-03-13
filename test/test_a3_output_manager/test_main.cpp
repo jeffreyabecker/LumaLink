@@ -18,6 +18,8 @@ using PicoLED::LightOutputConfig;
 using PicoLED::OutputConfig;
 using PicoLED::OutputKind;
 using PicoLED::OutputsConfig;
+using PicoLED::PaletteSourceConfig;
+using PicoLED::PaletteSourceKind;
 using PicoLED::RenderChangeClass;
 using PicoLED::RenderEffectParameterDto;
 using PicoLED::RenderingManager;
@@ -25,6 +27,7 @@ using PicoLED::RenderStateChange;
 using PicoLED::RenderStateConfig;
 using PicoLED::SegmentConfig;
 using PicoLED::SegmentDefinitionConfig;
+using PicoLED::SegmentRenderMode;
 using PicoLED::SegmentRenderStateConfig;
 using PicoLED::SegmentRunConfig;
 using PicoLED::StripOutputConfig;
@@ -54,7 +57,14 @@ ConfiguredRenderSegmentState makeSegment(const char* key, const char* paletteId,
 {
     ConfiguredRenderSegmentState segment;
     segment.segmentKey = key;
-    segment.paletteId = paletteId;
+    segment.paletteSource = std::string_view(paletteId).empty() ? PaletteSourceConfig{} : [&paletteId]()
+    {
+        PaletteSourceConfig source;
+        source.kind = PaletteSourceKind::Stops;
+        source.hasStopsField = true;
+        source.stops = std::string_view(paletteId) == "aurora" ? "0,000033|255,00FFCC" : "0,000000|255,FFFFFF";
+        return source;
+    }();
     segment.effectAssignment.requestedEffectId = effectId;
     return segment;
 }
@@ -174,7 +184,7 @@ void test_rendering_manager_upsert_segment_versions_state()
     TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(RenderChangeClass::Intrusive),
                             static_cast<uint8_t>(snapshot.lastCommittedChangeClass));
     TEST_ASSERT_EQUAL_STRING("main", snapshot.segments[0].segmentKey.c_str());
-    TEST_ASSERT_EQUAL_STRING("aurora", snapshot.segments[0].paletteId.c_str());
+    TEST_ASSERT_TRUE(snapshot.segments[0].paletteSource == makeSegment("main", "aurora").paletteSource);
 }
 
 void test_rendering_manager_updates_segment_properties_through_public_accessors()
@@ -186,15 +196,16 @@ void test_rendering_manager_updates_segment_properties_through_public_accessors(
     TEST_ASSERT_TRUE(configurationManager.begin());
     TEST_ASSERT_TRUE(renderingManager.begin());
     TEST_ASSERT_TRUE(renderingManager.upsertSegment(makeSegment("main", "aurora", "spark")));
-    TEST_ASSERT_TRUE(renderingManager.setSegmentEnabled("main", false));
-    TEST_ASSERT_TRUE(renderingManager.setSegmentPalette("main", "fallback"));
+    TEST_ASSERT_TRUE(renderingManager.setSegmentRenderMode("main", SegmentRenderMode::Off));
+    TEST_ASSERT_TRUE(renderingManager.setSegmentPalette("main", makeSegment("main", "fallback").paletteSource));
     TEST_ASSERT_TRUE(renderingManager.setSegmentEffect("main", "solid"));
 
     const PicoLED::ConfiguredRenderStateSnapshot snapshot = renderingManager.snapshot();
     TEST_ASSERT_EQUAL_UINT32(4, snapshot.stateVersion);
     TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(snapshot.segments.size()));
-    TEST_ASSERT_FALSE(snapshot.segments[0].enabled);
-    TEST_ASSERT_EQUAL_STRING("fallback", snapshot.segments[0].paletteId.c_str());
+    TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(SegmentRenderMode::Off),
+                            static_cast<uint8_t>(snapshot.segments[0].renderMode));
+    TEST_ASSERT_TRUE(snapshot.segments[0].paletteSource == makeSegment("main", "fallback").paletteSource);
     TEST_ASSERT_EQUAL_STRING("solid", snapshot.segments[0].effectAssignment.requestedEffectId.c_str());
     TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(RenderStateChange::EffectSelection),
                             static_cast<uint8_t>(snapshot.lastCommittedChangeMask));
@@ -266,8 +277,8 @@ void test_rendering_manager_persists_segment_render_state_separately_from_topolo
     TEST_ASSERT_TRUE(renderingManager.begin());
     TEST_ASSERT_TRUE(renderingManager.replaceOutputsConfig(makeOutputsConfig()));
     TEST_ASSERT_TRUE(renderingManager.replaceSegmentConfig(makeSegmentConfig()));
-    TEST_ASSERT_TRUE(renderingManager.setSegmentEnabled("front", false));
-    TEST_ASSERT_TRUE(renderingManager.setSegmentPalette("front", "aurora"));
+    TEST_ASSERT_TRUE(renderingManager.setSegmentRenderMode("front", SegmentRenderMode::Off));
+    TEST_ASSERT_TRUE(renderingManager.setSegmentPalette("front", makeSegment("front", "aurora").paletteSource));
     TEST_ASSERT_TRUE(renderingManager.setSegmentEffect("front", "solid", {makeIntegerParameter("speed", 7)}));
 
     const RenderStateConfig persistedRenderState = configurationManager.read<RenderStateConfig>("render-state");
@@ -275,8 +286,9 @@ void test_rendering_manager_persists_segment_render_state_separately_from_topolo
 
     TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(persistedRenderState.segments.size()));
     TEST_ASSERT_EQUAL_STRING("front", persistedRenderState.segments[0].segmentKey.c_str());
-    TEST_ASSERT_FALSE(persistedRenderState.segments[0].enabled);
-    TEST_ASSERT_EQUAL_STRING("aurora", persistedRenderState.segments[0].paletteId.c_str());
+    TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(SegmentRenderMode::Off),
+                            static_cast<uint8_t>(persistedRenderState.segments[0].renderMode));
+    TEST_ASSERT_TRUE(persistedRenderState.segments[0].paletteSource == makeSegment("front", "aurora").paletteSource);
     TEST_ASSERT_EQUAL_STRING("solid", persistedRenderState.segments[0].effectId.c_str());
     TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(persistedRenderState.segments[0].effectParameters.size()));
     TEST_ASSERT_EQUAL_STRING("front", persistedSegments.segments[0].key.c_str());
@@ -297,15 +309,15 @@ void test_rendering_manager_restores_and_syncs_segment_render_state_to_topology_
     RenderStateConfig renderStateConfig;
     renderStateConfig.segments.push_back(SegmentRenderStateConfig{
         .segmentKey = "front",
-        .enabled = false,
-        .paletteId = "aurora",
+        .renderMode = SegmentRenderMode::Off,
+        .paletteSource = makeSegment("front", "aurora").paletteSource,
         .effectId = "solid",
         .effectParameters = {PicoLED::RenderEffectParameterConfig{.id = "speed", .value = int32_t{7}}},
     });
     renderStateConfig.segments.push_back(SegmentRenderStateConfig{
         .segmentKey = "orphan",
-        .enabled = true,
-        .paletteId = "fallback",
+        .renderMode = SegmentRenderMode::Effect,
+        .paletteSource = makeSegment("orphan", "fallback").paletteSource,
         .effectId = "spark",
         .effectParameters = {},
     });
@@ -317,8 +329,9 @@ void test_rendering_manager_restores_and_syncs_segment_render_state_to_topology_
     const PicoLED::ConfiguredRenderStateSnapshot snapshot = renderingManager.snapshot();
     TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(snapshot.segments.size()));
     TEST_ASSERT_EQUAL_STRING("front", snapshot.segments[0].segmentKey.c_str());
-    TEST_ASSERT_FALSE(snapshot.segments[0].enabled);
-    TEST_ASSERT_EQUAL_STRING("aurora", snapshot.segments[0].paletteId.c_str());
+    TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(SegmentRenderMode::Off),
+                            static_cast<uint8_t>(snapshot.segments[0].renderMode));
+    TEST_ASSERT_TRUE(snapshot.segments[0].paletteSource == makeSegment("front", "aurora").paletteSource);
     TEST_ASSERT_EQUAL_STRING("solid", snapshot.segments[0].effectAssignment.requestedEffectId.c_str());
     TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(snapshot.segments[0].effectAssignment.parameterValues.size()));
     TEST_ASSERT_TRUE(snapshot.stateVersion > 0);
@@ -335,9 +348,10 @@ void test_rendering_manager_restores_and_syncs_segment_render_state_to_topology_
     TEST_ASSERT_EQUAL_UINT32(2, static_cast<uint32_t>(expandedSnapshot.segments.size()));
     TEST_ASSERT_EQUAL_STRING("front", expandedSnapshot.segments[0].segmentKey.c_str());
     TEST_ASSERT_EQUAL_STRING("back", expandedSnapshot.segments[1].segmentKey.c_str());
-    TEST_ASSERT_EQUAL_STRING("aurora", expandedSnapshot.segments[0].paletteId.c_str());
-    TEST_ASSERT_TRUE(expandedSnapshot.segments[1].enabled);
-    TEST_ASSERT_TRUE(expandedSnapshot.segments[1].paletteId.empty());
+    TEST_ASSERT_TRUE(expandedSnapshot.segments[0].paletteSource == makeSegment("front", "aurora").paletteSource);
+    TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(SegmentRenderMode::Effect),
+                            static_cast<uint8_t>(expandedSnapshot.segments[1].renderMode));
+    TEST_ASSERT_TRUE(expandedSnapshot.segments[1].paletteSource == PaletteSourceConfig{});
     TEST_ASSERT_TRUE(expandedSnapshot.segments[1].effectAssignment.requestedEffectId.empty());
 }
 
@@ -364,7 +378,7 @@ void test_rendering_manager_deleting_output_prunes_mapped_segments_and_render_st
     TEST_ASSERT_TRUE(renderingManager.begin());
     TEST_ASSERT_TRUE(renderingManager.replaceOutputsConfig(makeOutputsConfig()));
     TEST_ASSERT_TRUE(renderingManager.replaceSegmentConfig(makeSegmentConfig()));
-    TEST_ASSERT_TRUE(renderingManager.setSegmentPalette("front", "aurora"));
+    TEST_ASSERT_TRUE(renderingManager.setSegmentPalette("front", makeSegment("front", "aurora").paletteSource));
 
     OutputsConfig outputsConfig = makeOutputsConfig();
     std::erase_if(outputsConfig.outputs, [](const OutputConfig& outputConfig)

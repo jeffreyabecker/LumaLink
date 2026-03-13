@@ -18,8 +18,8 @@
                 "additionalProperties": false,
                 "required": [
                     "segmentKey",
-                    "enabled",
-                    "paletteId",
+                    "renderMode",
+                    "paletteSource",
                     "effectId",
                     "effectParameters"
                 ],
@@ -28,11 +28,12 @@
                         "type": "string",
                         "minLength": 1
                     },
-                    "enabled": {
-                        "type": "boolean"
+                    "renderMode": {
+                        "type": "string",
+                        "enum": ["off", "effect", "external"]
                     },
-                    "paletteId": {
-                        "type": "string"
+                    "paletteSource": {
+                        "type": "object"
                     },
                     "effectId": {
                         "type": "string"

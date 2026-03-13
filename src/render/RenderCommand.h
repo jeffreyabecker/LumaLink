@@ -5,7 +5,9 @@
 #include <optional>
 #include <vector>
 
+#include "ColorTypes.h"
 #include "config/OutputsConfig.h"
+#include "config/PaletteConfig.h"
 #include "config/SegmentConfig.h"
 #include "render/RenderStateTypes.h"
 
@@ -18,10 +20,11 @@ enum class RenderCommandType : uint8_t
     DeleteOutput,
     AddSegment,
     DeleteSegment,
-    SetSegmentEnabled,
+    SetSegmentRenderMode,
     SetSegmentPalette,
     SetSegmentEffect,
     SetSegmentEffectParameters,
+    SetSegmentDisplay,
 };
 
 class RenderCommand
@@ -110,18 +113,19 @@ class DeleteSegmentRenderCommand final : public RenderCommand
     uint32_t mappingGeneration = 0;
 };
 
-class SetSegmentEnabledRenderCommand final : public RenderCommand
+class SetSegmentRenderModeRenderCommand final : public RenderCommand
 {
   public:
-    SetSegmentEnabledRenderCommand() : RenderCommand(RenderCommandType::SetSegmentEnabled) {}
+    SetSegmentRenderModeRenderCommand() : RenderCommand(RenderCommandType::SetSegmentRenderMode) {}
 
-    SetSegmentEnabledRenderCommand(std::string segmentKey, const bool enabled)
-        : RenderCommand(RenderCommandType::SetSegmentEnabled), segmentKey(std::move(segmentKey)), enabled(enabled)
+    SetSegmentRenderModeRenderCommand(std::string segmentKey, const SegmentRenderMode renderMode)
+        : RenderCommand(RenderCommandType::SetSegmentRenderMode), segmentKey(std::move(segmentKey)),
+          renderMode(renderMode)
     {
     }
 
     std::string segmentKey{};
-    bool enabled = true;
+    SegmentRenderMode renderMode = SegmentRenderMode::Effect;
 };
 
 class SetSegmentPaletteRenderCommand final : public RenderCommand
@@ -129,14 +133,14 @@ class SetSegmentPaletteRenderCommand final : public RenderCommand
   public:
     SetSegmentPaletteRenderCommand() : RenderCommand(RenderCommandType::SetSegmentPalette) {}
 
-    SetSegmentPaletteRenderCommand(std::string segmentKey, std::string paletteId)
+    SetSegmentPaletteRenderCommand(std::string segmentKey, PaletteSourceConfig paletteSource)
         : RenderCommand(RenderCommandType::SetSegmentPalette), segmentKey(std::move(segmentKey)),
-          paletteId(std::move(paletteId))
+          paletteSource(std::move(paletteSource))
     {
     }
 
     std::string segmentKey{};
-    std::string paletteId{};
+    PaletteSourceConfig paletteSource{};
 };
 
 class SetSegmentEffectRenderCommand final : public RenderCommand
@@ -168,6 +172,21 @@ class SetSegmentEffectParametersRenderCommand final : public RenderCommand
 
     std::string segmentKey{};
     std::vector<RenderEffectParameterDto> effectParameters{};
+};
+
+class SetSegmentDisplayRenderCommand final : public RenderCommand
+{
+  public:
+    SetSegmentDisplayRenderCommand() : RenderCommand(RenderCommandType::SetSegmentDisplay) {}
+
+    SetSegmentDisplayRenderCommand(std::string segmentKey, std::vector<Color> colors)
+        : RenderCommand(RenderCommandType::SetSegmentDisplay), segmentKey(std::move(segmentKey)),
+          colors(std::move(colors))
+    {
+    }
+
+    std::string segmentKey{};
+    std::vector<Color> colors{};
 };
 
 } // namespace PicoLED

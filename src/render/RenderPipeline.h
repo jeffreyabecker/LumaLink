@@ -59,7 +59,7 @@ class RenderPipeline
                                                                const AppliedRenderSegmentState& appliedSegment) const;
     [[nodiscard]] ResolvedEffectAssignment
     resolveEffectAssignment(const ConfiguredRenderEffectAssignment& assignment) const;
-    [[nodiscard]] RuntimePaletteHandle resolvePalette(std::string_view paletteId) const;
+    [[nodiscard]] RuntimePaletteHandle resolvePalette(const PaletteSourceConfig& paletteSource) const;
     [[nodiscard]] bool reconfigureFromOutputsConfig(const OutputsConfig& outputsConfig);
     [[nodiscard]] bool adoptOutputsBuildResult(OutputBuildResult buildResult);
     void rebuildResolver();
@@ -76,16 +76,19 @@ class RenderPipeline
     [[nodiscard]] bool deleteOutput(const DeleteOutputRenderCommand& command);
     [[nodiscard]] bool addOrUpdateSegment(const AddSegmentRenderCommand& command);
     [[nodiscard]] bool deleteSegment(const DeleteSegmentRenderCommand& command);
-    [[nodiscard]] bool setSegmentEnabled(const SetSegmentEnabledRenderCommand& command);
+    [[nodiscard]] bool setSegmentRenderMode(const SetSegmentRenderModeRenderCommand& command);
     [[nodiscard]] bool setSegmentPalette(const SetSegmentPaletteRenderCommand& command);
     [[nodiscard]] bool setSegmentEffect(const SetSegmentEffectRenderCommand& command);
     [[nodiscard]] bool setSegmentEffectParameters(const SetSegmentEffectParametersRenderCommand& command);
+    [[nodiscard]] bool setSegmentDisplay(const SetSegmentDisplayRenderCommand& command);
     [[nodiscard]] bool drainCommandQueue();
     [[nodiscard]] bool applyCommand(const RenderCommand& command);
     [[nodiscard]] std::optional<PixelView> pixelsForSegment(std::string_view key);
     [[nodiscard]] const OutputBuildResult& outputs() const;
     [[nodiscard]] bool segmentDefinitionReferencesKnownOutputs(const SegmentDefinitionConfig& segmentDefinition) const;
     void removeSegmentsMappedToOutput(std::string_view outputKey);
+    static void clearPixels(PixelView& pixels);
+    static void copyDisplayBufferToPixels(std::span<const Color> colors, PixelView& pixels);
     bool showOutputs();
     void scheduleNextFrame(AppliedRenderSegmentState& renderer, uint32_t nowMs, uint32_t nextFrameDueInMs);
     [[nodiscard]] bool renderDueFrame(uint32_t nowMs);
@@ -105,6 +108,7 @@ class RenderPipeline
     AppliedRenderStateSnapshot appliedState_{};
     RenderPipelineTelemetry telemetry_{};
     bool initialized_ = false;
+    bool pendingOutputShow_ = false;
 };
 
 } // namespace PicoLED

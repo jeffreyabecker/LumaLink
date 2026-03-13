@@ -39,8 +39,8 @@ class ConfiguredRenderStateStore
             return false;
         }
 
-        existing->enabled = segment.enabled;
-        existing->paletteId = std::move(segment.paletteId);
+        existing->renderMode = segment.renderMode;
+        existing->paletteSource = std::move(segment.paletteSource);
         existing->effectAssignment = std::move(segment.effectAssignment);
 
         const uint32_t nextVersion = snapshot_.stateVersion + 1U;
@@ -78,7 +78,7 @@ class ConfiguredRenderStateStore
         return true;
     }
 
-    [[nodiscard]] bool setSegmentEnabled(std::string_view segmentKey, const bool enabled)
+    [[nodiscard]] bool setSegmentRenderMode(std::string_view segmentKey, const SegmentRenderMode renderMode)
     {
         ConfiguredRenderSegmentState* segment = findSegmentMutable(segmentKey);
         if (segment == nullptr)
@@ -87,11 +87,11 @@ class ConfiguredRenderStateStore
         }
 
         ConfiguredRenderSegmentState updated = *segment;
-        updated.enabled = enabled;
+        updated.renderMode = renderMode;
         return upsertSegment(std::move(updated));
     }
 
-    [[nodiscard]] bool setSegmentPalette(std::string_view segmentKey, std::string paletteId)
+    [[nodiscard]] bool setSegmentPalette(std::string_view segmentKey, PaletteSourceConfig paletteSource)
     {
         ConfiguredRenderSegmentState* segment = findSegmentMutable(segmentKey);
         if (segment == nullptr)
@@ -100,7 +100,7 @@ class ConfiguredRenderStateStore
         }
 
         ConfiguredRenderSegmentState updated = *segment;
-        updated.paletteId = std::move(paletteId);
+        updated.paletteSource = std::move(paletteSource);
         return upsertSegment(std::move(updated));
     }
 

@@ -20,6 +20,29 @@ template <typename TConfig> void writeNestedConfig(JsonObject& json, const char*
     nested.set(configDocument.as<JsonObjectConst>());
 }
 
+[[nodiscard]] inline uint16_t readColorComponent(const JsonObjectConst& json, const char* lowerKey,
+                                                 const char* upperKey)
+{
+    return static_cast<uint16_t>(json[lowerKey] | json[upperKey] | 0);
+}
+
+[[nodiscard]] inline Color readColor(const JsonObjectConst& json)
+{
+    return Color{
+        readColorComponent(json, "r", "R"), readColorComponent(json, "g", "G"), readColorComponent(json, "b", "B"),
+        readColorComponent(json, "c", "C"), readColorComponent(json, "w", "W"),
+    };
+}
+
+inline void writeColor(JsonObject& json, const Color& color)
+{
+    json["r"] = color['R'];
+    json["g"] = color['G'];
+    json["b"] = color['B'];
+    json["c"] = color['C'];
+    json["w"] = color['W'];
+}
+
 } // namespace RenderingControl::Detail
 
 template <> struct JsonContractTraits<RenderingControl::OutputsConfigReadModel>
@@ -52,14 +75,15 @@ template <> struct JsonContractTraits<RenderingControl::OutputsConfigReadModel>
 template <> struct JsonContractTraits<RenderingControl::AppliedRenderSegmentReadModel>
 {
     static constexpr std::string_view JsonSchema =
-        R"json({"type":"object","required":["segmentKey","enabled","selectedPaletteId","requestedEffectId","resolvedEffectId","resolvedSourceModule","fallbackReason","requestedEffectAvailable","usingFallback","renderedFrames","nextFrameDueAtMs","lastAppliedChangeMask","lastAppliedChangeClass","appliedStateVersion"],"properties":{"segmentKey":{"type":"string"},"enabled":{"type":"boolean"},"selectedPaletteId":{"type":"string"},"requestedEffectId":{"type":"string"},"resolvedEffectId":{"type":"string"},"resolvedSourceModule":{"type":"string"},"fallbackReason":{"type":"string"},"requestedEffectAvailable":{"type":"boolean"},"usingFallback":{"type":"boolean"},"renderedFrames":{"type":"integer"},"nextFrameDueAtMs":{"type":"integer"},"lastAppliedChangeMask":{"type":"integer"},"lastAppliedChangeClass":{"type":"integer"},"appliedStateVersion":{"type":"integer"}}})json";
+        R"json({"type":"object","required":["segmentKey","renderMode","selectedPaletteSource","requestedEffectId","resolvedEffectId","resolvedSourceModule","fallbackReason","requestedEffectAvailable","usingFallback","renderedFrames","nextFrameDueAtMs","lastAppliedChangeMask","lastAppliedChangeClass","appliedStateVersion"],"properties":{"segmentKey":{"type":"string"},"renderMode":{"type":"string"},"selectedPaletteSource":{"type":"object"},"requestedEffectId":{"type":"string"},"resolvedEffectId":{"type":"string"},"resolvedSourceModule":{"type":"string"},"fallbackReason":{"type":"string"},"requestedEffectAvailable":{"type":"boolean"},"usingFallback":{"type":"boolean"},"renderedFrames":{"type":"integer"},"nextFrameDueAtMs":{"type":"integer"},"lastAppliedChangeMask":{"type":"integer"},"lastAppliedChangeClass":{"type":"integer"},"appliedStateVersion":{"type":"integer"}}})json";
 
     [[nodiscard]] static RenderingControl::AppliedRenderSegmentReadModel fromJsonObject(const JsonObjectConst& json)
     {
         RenderingControl::AppliedRenderSegmentReadModel model;
         model.segmentKey = json["segmentKey"] | "";
-        model.enabled = json["enabled"] | true;
-        model.selectedPaletteId = json["selectedPaletteId"] | "";
+        model.renderMode = json["renderMode"] | std::string(SegmentRenderModeEffect).c_str();
+        model.selectedPaletteSource =
+            PaletteSourceConfig::fromJsonObject(json["selectedPaletteSource"].as<JsonObjectConst>());
         model.requestedEffectId = json["requestedEffectId"] | "";
         model.resolvedEffectId = json["resolvedEffectId"] | "";
         model.resolvedSourceModule = json["resolvedSourceModule"] | "";
@@ -79,8 +103,9 @@ template <> struct JsonContractTraits<RenderingControl::AppliedRenderSegmentRead
         JsonDocument document;
         JsonObject json = document.to<JsonObject>();
         json["segmentKey"] = model.segmentKey.c_str();
-        json["enabled"] = model.enabled;
-        json["selectedPaletteId"] = model.selectedPaletteId.c_str();
+        json["renderMode"] = model.renderMode.c_str();
+        JsonObject paletteSourceJson = json["selectedPaletteSource"].to<JsonObject>();
+        model.selectedPaletteSource.writeJsonObject(paletteSourceJson);
         json["requestedEffectId"] = model.requestedEffectId.c_str();
         json["resolvedEffectId"] = model.resolvedEffectId.c_str();
         json["resolvedSourceModule"] = model.resolvedSourceModule.c_str();
@@ -116,8 +141,7 @@ template <> struct JsonContractTraits<RenderingControl::AppliedRenderStateReadMo
 
         for (JsonObjectConst segment : json["segments"].as<JsonArrayConst>())
         {
-            model.segments.push_back(
-                PicoLED::fromJsonObject<RenderingControl::AppliedRenderSegmentReadModel>(segment));
+            model.segments.push_back(PicoLED::fromJsonObject<RenderingControl::AppliedRenderSegmentReadModel>(segment));
         }
 
         return model;
@@ -395,10 +419,10 @@ template <> struct JsonContractTraits<RenderingControl::ReplaceRenderStateConfig
     }
 };
 
-template <> struct JsonContractTraits<RenderingControl::SetSegmentEnabledCommand>
+template <> struct JsonContractTraits<RenderingControl::SetSegmentRenderModeCommand>
 {
     static constexpr std::string_view JsonSchema =
-        R"json({"type":"object","required":["segmentKey","enabled"],"properties":{"segmentKey":{"type":"string"},"enabled":{"type":"boolean"}}})json";
+        R"json({"type":"object","required":["segmentKey","renderMode"],"properties":{"segmentKey":{"type":"string"},"renderMode":{"type":"string","enum":["off","effect","external"]}}})json";
 
     [[nodiscard]] static JsonValidationResult validateJsonObject(const JsonObjectConst& json)
     {
@@ -407,28 +431,35 @@ template <> struct JsonContractTraits<RenderingControl::SetSegmentEnabledCommand
             return RenderingControl::Detail::invalidPayload("Field 'segmentKey' must be a string");
         }
 
-        if (!json["enabled"].is<bool>())
+        if (!json["renderMode"].is<const char*>())
         {
-            return RenderingControl::Detail::invalidPayload("Field 'enabled' must be a boolean");
+            return RenderingControl::Detail::invalidPayload("Field 'renderMode' must be a string");
+        }
+
+        SegmentRenderMode renderMode = SegmentRenderMode::Effect;
+        if (!tryParseSegmentRenderMode(json["renderMode"] | "", renderMode))
+        {
+            return RenderingControl::Detail::invalidPayload(
+                "Field 'renderMode' must be one of off, effect, or external");
         }
 
         return JsonValidationResult::success();
     }
 
-    [[nodiscard]] static RenderingControl::SetSegmentEnabledCommand fromJsonObject(const JsonObjectConst& json)
+    [[nodiscard]] static RenderingControl::SetSegmentRenderModeCommand fromJsonObject(const JsonObjectConst& json)
     {
-        RenderingControl::SetSegmentEnabledCommand command;
+        RenderingControl::SetSegmentRenderModeCommand command;
         command.segmentKey = json["segmentKey"] | "";
-        command.enabled = json["enabled"] | true;
+        command.renderMode = json["renderMode"] | std::string(SegmentRenderModeEffect).c_str();
         return command;
     }
 
-    [[nodiscard]] static JsonDocument toJsonDocument(const RenderingControl::SetSegmentEnabledCommand& command)
+    [[nodiscard]] static JsonDocument toJsonDocument(const RenderingControl::SetSegmentRenderModeCommand& command)
     {
         JsonDocument document;
         JsonObject json = document.to<JsonObject>();
         json["segmentKey"] = command.segmentKey.c_str();
-        json["enabled"] = command.enabled;
+        json["renderMode"] = command.renderMode.c_str();
         return document;
     }
 };
@@ -436,7 +467,7 @@ template <> struct JsonContractTraits<RenderingControl::SetSegmentEnabledCommand
 template <> struct JsonContractTraits<RenderingControl::SetSegmentPaletteCommand>
 {
     static constexpr std::string_view JsonSchema =
-        R"json({"type":"object","required":["segmentKey","paletteId"],"properties":{"segmentKey":{"type":"string"},"paletteId":{"type":"string"}}})json";
+        R"json({"type":"object","required":["segmentKey","paletteSource"],"properties":{"segmentKey":{"type":"string"},"paletteSource":{"type":"object"}}})json";
 
     [[nodiscard]] static JsonValidationResult validateJsonObject(const JsonObjectConst& json)
     {
@@ -445,9 +476,9 @@ template <> struct JsonContractTraits<RenderingControl::SetSegmentPaletteCommand
             return RenderingControl::Detail::invalidPayload("Field 'segmentKey' must be a string");
         }
 
-        if (!json["paletteId"].is<const char*>())
+        if (!json["paletteSource"].is<JsonObjectConst>())
         {
-            return RenderingControl::Detail::invalidPayload("Field 'paletteId' must be a string");
+            return RenderingControl::Detail::invalidPayload("Field 'paletteSource' must be a JSON object");
         }
 
         return JsonValidationResult::success();
@@ -457,7 +488,7 @@ template <> struct JsonContractTraits<RenderingControl::SetSegmentPaletteCommand
     {
         RenderingControl::SetSegmentPaletteCommand command;
         command.segmentKey = json["segmentKey"] | "";
-        command.paletteId = json["paletteId"] | "";
+        command.paletteSource = PaletteSourceConfig::fromJsonObject(json["paletteSource"].as<JsonObjectConst>());
         return command;
     }
 
@@ -466,7 +497,8 @@ template <> struct JsonContractTraits<RenderingControl::SetSegmentPaletteCommand
         JsonDocument document;
         JsonObject json = document.to<JsonObject>();
         json["segmentKey"] = command.segmentKey.c_str();
-        json["paletteId"] = command.paletteId.c_str();
+        JsonObject paletteSourceJson = json["paletteSource"].to<JsonObject>();
+        command.paletteSource.writeJsonObject(paletteSourceJson);
         return document;
     }
 };
@@ -525,6 +557,66 @@ template <> struct JsonContractTraits<RenderingControl::SetSegmentEffectCommand>
         {
             JsonObject parameterJson = parametersJson.add<JsonObject>();
             parameter.writeJsonObject(parameterJson);
+        }
+
+        return document;
+    }
+};
+
+template <> struct JsonContractTraits<RenderingControl::SetSegmentDisplayCommand>
+{
+    static constexpr std::string_view JsonSchema =
+        R"json({"type":"object","required":["segmentKey","colors"],"properties":{"segmentKey":{"type":"string"},"colors":{"type":"array","items":{"type":"object"}}}})json";
+
+    [[nodiscard]] static JsonValidationResult validateJsonObject(const JsonObjectConst& json)
+    {
+        if (!json["segmentKey"].is<const char*>())
+        {
+            return RenderingControl::Detail::invalidPayload("Field 'segmentKey' must be a string");
+        }
+
+        if (!json["colors"].is<JsonArrayConst>())
+        {
+            return RenderingControl::Detail::invalidPayload("Field 'colors' must be an array");
+        }
+
+        for (JsonVariantConst colorValue : json["colors"].as<JsonArrayConst>())
+        {
+            if (!colorValue.is<JsonObjectConst>())
+            {
+                return RenderingControl::Detail::invalidPayload("Each color entry must be an object");
+            }
+        }
+
+        return JsonValidationResult::success();
+    }
+
+    [[nodiscard]] static RenderingControl::SetSegmentDisplayCommand fromJsonObject(const JsonObjectConst& json)
+    {
+        RenderingControl::SetSegmentDisplayCommand command;
+        command.segmentKey = json["segmentKey"] | "";
+
+        JsonArrayConst colorsJson = json["colors"].as<JsonArrayConst>();
+        command.colors.reserve(colorsJson.size());
+        for (JsonVariantConst colorValue : colorsJson)
+        {
+            command.colors.push_back(RenderingControl::Detail::readColor(colorValue.as<JsonObjectConst>()));
+        }
+
+        return command;
+    }
+
+    [[nodiscard]] static JsonDocument toJsonDocument(const RenderingControl::SetSegmentDisplayCommand& command)
+    {
+        JsonDocument document;
+        JsonObject json = document.to<JsonObject>();
+        json["segmentKey"] = command.segmentKey.c_str();
+
+        JsonArray colorsJson = json["colors"].to<JsonArray>();
+        for (const Color& color : command.colors)
+        {
+            JsonObject colorJson = colorsJson.add<JsonObject>();
+            RenderingControl::Detail::writeColor(colorJson, color);
         }
 
         return document;

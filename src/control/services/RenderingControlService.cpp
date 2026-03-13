@@ -61,8 +61,8 @@ using namespace RenderingControl;
     {
         AppliedRenderSegmentReadModel segmentModel;
         segmentModel.segmentKey = segment.segmentKey;
-        segmentModel.enabled = segment.enabled;
-        segmentModel.selectedPaletteId = segment.selectedPaletteId;
+        segmentModel.renderMode = std::string(toString(segment.renderMode));
+        segmentModel.selectedPaletteSource = segment.selectedPaletteSource;
         segmentModel.requestedEffectId = segment.effectAssignment.configured.requestedEffectId;
         segmentModel.resolvedEffectId = segment.effectAssignment.resolvedEffectId;
         segmentModel.resolvedSourceModule = segment.effectAssignment.resolvedSourceModule;
@@ -182,26 +182,27 @@ class RenderingControlService::RenderStateQueryHandler
 };
 
 class RenderingControlService::AppliedStateQueryHandler
-        : public IQueryHandler<RenderingControl::GetAppliedRenderStateQuery, RenderingControl::AppliedRenderStateReadModel>
+    : public IQueryHandler<RenderingControl::GetAppliedRenderStateQuery, RenderingControl::AppliedRenderStateReadModel>
 {
-    public:
-        void bind(const RenderPipeline* renderPipeline) { renderPipeline_ = renderPipeline; }
+  public:
+    void bind(const RenderPipeline* renderPipeline) { renderPipeline_ = renderPipeline; }
 
-        QueryResult<RenderingControl::AppliedRenderStateReadModel>
-        execute(const RenderingControl::GetAppliedRenderStateQuery&, const QueryContext& context) override
+    QueryResult<RenderingControl::AppliedRenderStateReadModel>
+    execute(const RenderingControl::GetAppliedRenderStateQuery&, const QueryContext& context) override
+    {
+        if (renderPipeline_ == nullptr)
         {
-                if (renderPipeline_ == nullptr)
-                {
-                        return QueryResult<RenderingControl::AppliedRenderStateReadModel>::failure(
-                                context.correlationId, "RENDERING_QUERY_UNAVAILABLE", "Applied render state query handler is not initialized");
-                }
-
-                return QueryResult<RenderingControl::AppliedRenderStateReadModel>::success(
-                        buildAppliedRenderStateReadModel(*renderPipeline_), context.correlationId, "Applied render state snapshot");
+            return QueryResult<RenderingControl::AppliedRenderStateReadModel>::failure(
+                context.correlationId, "RENDERING_QUERY_UNAVAILABLE",
+                "Applied render state query handler is not initialized");
         }
 
-    private:
-        const RenderPipeline* renderPipeline_ = nullptr;
+        return QueryResult<RenderingControl::AppliedRenderStateReadModel>::success(
+            buildAppliedRenderStateReadModel(*renderPipeline_), context.correlationId, "Applied render state snapshot");
+    }
+
+  private:
+    const RenderPipeline* renderPipeline_ = nullptr;
 };
 
 class RenderingControlService::ReplaceSegmentsCommandHandler
@@ -264,30 +265,37 @@ class RenderingControlService::ReplaceRenderStateCommandHandler
     RenderingManager* renderingManager_ = nullptr;
 };
 
-class RenderingControlService::SetSegmentEnabledCommandHandler
-    : public ICommandHandler<RenderingControl::SetSegmentEnabledCommand>
+class RenderingControlService::SetSegmentRenderModeCommandHandler
+    : public ICommandHandler<RenderingControl::SetSegmentRenderModeCommand>
 {
   public:
     void bind(RenderingManager* renderingManager) { renderingManager_ = renderingManager; }
 
-    CommandResult execute(const RenderingControl::SetSegmentEnabledCommand& command,
+    CommandResult execute(const RenderingControl::SetSegmentRenderModeCommand& command,
                           const CommandContext& context) override
     {
         if (renderingManager_ == nullptr || !renderingManager_->ready())
         {
             return CommandResult::failure(context.correlationId, "RENDERING_COMMAND_UNAVAILABLE",
-                                          "Segment enabled command handler is not initialized");
+                                          "Segment render mode command handler is not initialized");
+        }
+
+        SegmentRenderMode renderMode = SegmentRenderMode::Effect;
+        if (!tryParseSegmentRenderMode(command.renderMode, renderMode))
+        {
+            return CommandResult::failure(context.correlationId, "SEGMENT_RENDER_MODE_INVALID",
+                                          "Segment render mode update was rejected");
         }
 
         const uint32_t previousVersion = renderingManager_->snapshot().stateVersion;
-        if (!renderingManager_->setSegmentEnabled(command.segmentKey, command.enabled))
+        if (!renderingManager_->setSegmentRenderMode(command.segmentKey, renderMode))
         {
-            return CommandResult::failure(context.correlationId, "SEGMENT_ENABLED_SET_FAILED",
-                                          "Segment enabled update was rejected");
+            return CommandResult::failure(context.correlationId, "SEGMENT_RENDER_MODE_SET_FAILED",
+                                          "Segment render mode update was rejected");
         }
 
         return CommandResult::success(context.correlationId, previousVersion,
-                                      renderingManager_->snapshot().stateVersion, "Segment enabled updated");
+                                      renderingManager_->snapshot().stateVersion, "Segment render mode updated");
     }
 
   private:
@@ -310,7 +318,7 @@ class RenderingControlService::SetSegmentPaletteCommandHandler
         }
 
         const uint32_t previousVersion = renderingManager_->snapshot().stateVersion;
-        if (!renderingManager_->setSegmentPalette(command.segmentKey, command.paletteId))
+        if (!renderingManager_->setSegmentPalette(command.segmentKey, command.paletteSource))
         {
             return CommandResult::failure(context.correlationId, "SEGMENT_PALETTE_SET_FAILED",
                                           "Segment palette update was rejected");
@@ -318,6 +326,35 @@ class RenderingControlService::SetSegmentPaletteCommandHandler
 
         return CommandResult::success(context.correlationId, previousVersion,
                                       renderingManager_->snapshot().stateVersion, "Segment palette updated");
+    }
+
+  private:
+    RenderingManager* renderingManager_ = nullptr;
+};
+
+class RenderingControlService::SetSegmentDisplayCommandHandler
+    : public ICommandHandler<RenderingControl::SetSegmentDisplayCommand>
+{
+  public:
+    void bind(RenderingManager* renderingManager) { renderingManager_ = renderingManager; }
+
+    CommandResult execute(const RenderingControl::SetSegmentDisplayCommand& command,
+                          const CommandContext& context) override
+    {
+        if (renderingManager_ == nullptr || !renderingManager_->ready())
+        {
+            return CommandResult::failure(context.correlationId, "RENDERING_COMMAND_UNAVAILABLE",
+                                          "Segment display command handler is not initialized");
+        }
+
+        const uint32_t stateVersion = renderingManager_->snapshot().stateVersion;
+        if (!renderingManager_->setSegmentDisplay(command.segmentKey, command.colors))
+        {
+            return CommandResult::failure(context.correlationId, "SEGMENT_DISPLAY_SET_FAILED",
+                                          "Segment display update was rejected");
+        }
+
+        return CommandResult::success(context.correlationId, stateVersion, stateVersion, "Segment display updated");
     }
 
   private:
@@ -373,9 +410,10 @@ void RenderingControlService::bind(RenderingManager& renderingManager, const Ren
     static ReplaceOutputsCommandHandler replaceOutputsCommandHandler;
     static ReplaceSegmentsCommandHandler replaceSegmentsCommandHandler;
     static ReplaceRenderStateCommandHandler replaceRenderStateCommandHandler;
-    static SetSegmentEnabledCommandHandler setSegmentEnabledCommandHandler;
+    static SetSegmentRenderModeCommandHandler setSegmentRenderModeCommandHandler;
     static SetSegmentPaletteCommandHandler setSegmentPaletteCommandHandler;
     static SetSegmentEffectCommandHandler setSegmentEffectCommandHandler;
+    static SetSegmentDisplayCommandHandler setSegmentDisplayCommandHandler;
 
     outputsQueryHandler.bind(&renderingManager);
     segmentsQueryHandler.bind(&renderingManager);
@@ -384,9 +422,10 @@ void RenderingControlService::bind(RenderingManager& renderingManager, const Ren
     replaceOutputsCommandHandler.bind(&renderingManager);
     replaceSegmentsCommandHandler.bind(&renderingManager);
     replaceRenderStateCommandHandler.bind(&renderingManager);
-    setSegmentEnabledCommandHandler.bind(&renderingManager);
+    setSegmentRenderModeCommandHandler.bind(&renderingManager);
     setSegmentPaletteCommandHandler.bind(&renderingManager);
     setSegmentEffectCommandHandler.bind(&renderingManager);
+    setSegmentDisplayCommandHandler.bind(&renderingManager);
 
     outputsQueryHandler_ = &outputsQueryHandler;
     segmentsQueryHandler_ = &segmentsQueryHandler;
@@ -395,9 +434,10 @@ void RenderingControlService::bind(RenderingManager& renderingManager, const Ren
     replaceOutputsCommandHandler_ = &replaceOutputsCommandHandler;
     replaceSegmentsCommandHandler_ = &replaceSegmentsCommandHandler;
     replaceRenderStateCommandHandler_ = &replaceRenderStateCommandHandler;
-    setSegmentEnabledCommandHandler_ = &setSegmentEnabledCommandHandler;
+    setSegmentRenderModeCommandHandler_ = &setSegmentRenderModeCommandHandler;
     setSegmentPaletteCommandHandler_ = &setSegmentPaletteCommandHandler;
     setSegmentEffectCommandHandler_ = &setSegmentEffectCommandHandler;
+    setSegmentDisplayCommandHandler_ = &setSegmentDisplayCommandHandler;
 }
 
 bool RenderingControlService::registerHandlers(CommandBus& commands, QueryBus& queries, const std::string_view owner)
@@ -406,12 +446,14 @@ bool RenderingControlService::registerHandlers(CommandBus& commands, QueryBus& q
                                                                                    *replaceOutputsCommandHandler_) &&
            commands.registerHandler<RenderingControl::ReplaceRenderStateConfigCommand>(
                owner, *replaceRenderStateCommandHandler_) &&
-           commands.registerHandler<RenderingControl::SetSegmentEnabledCommand>(owner,
-                                                                                *setSegmentEnabledCommandHandler_) &&
+           commands.registerHandler<RenderingControl::SetSegmentRenderModeCommand>(
+               owner, *setSegmentRenderModeCommandHandler_) &&
            commands.registerHandler<RenderingControl::SetSegmentPaletteCommand>(owner,
                                                                                 *setSegmentPaletteCommandHandler_) &&
            commands.registerHandler<RenderingControl::SetSegmentEffectCommand>(owner,
                                                                                *setSegmentEffectCommandHandler_) &&
+           commands.registerHandler<RenderingControl::SetSegmentDisplayCommand>(owner,
+                                                                                *setSegmentDisplayCommandHandler_) &&
            commands.registerHandler<RenderingControl::ReplaceSegmentConfigCommand>(owner,
                                                                                    *replaceSegmentsCommandHandler_) &&
            queries.registerHandler<RenderingControl::GetOutputsConfigQuery, RenderingControl::OutputsConfigReadModel>(
@@ -428,9 +470,10 @@ bool RenderingControlService::registerCatalog(ControlCatalogProvider& catalog, c
 {
     return catalog.registerCommandContract<RenderingControl::ReplaceOutputsConfigCommand>(provider) &&
            catalog.registerCommandContract<RenderingControl::ReplaceRenderStateConfigCommand>(provider) &&
-           catalog.registerCommandContract<RenderingControl::SetSegmentEnabledCommand>(provider) &&
+           catalog.registerCommandContract<RenderingControl::SetSegmentRenderModeCommand>(provider) &&
            catalog.registerCommandContract<RenderingControl::SetSegmentPaletteCommand>(provider) &&
            catalog.registerCommandContract<RenderingControl::SetSegmentEffectCommand>(provider) &&
+           catalog.registerCommandContract<RenderingControl::SetSegmentDisplayCommand>(provider) &&
            catalog.registerCommandContract<RenderingControl::ReplaceSegmentConfigCommand>(provider) &&
            catalog.registerQueryContract<RenderingControl::GetOutputsConfigQuery,
                                          RenderingControl::OutputsConfigReadModel>(provider) &&
@@ -446,9 +489,10 @@ bool RenderingControlService::registerDispatcher(ControlDispatcher& dispatcher, 
 {
     return dispatcher.registerCommand<RenderingControl::ReplaceOutputsConfigCommand>(provider) &&
            dispatcher.registerCommand<RenderingControl::ReplaceRenderStateConfigCommand>(provider) &&
-           dispatcher.registerCommand<RenderingControl::SetSegmentEnabledCommand>(provider) &&
+           dispatcher.registerCommand<RenderingControl::SetSegmentRenderModeCommand>(provider) &&
            dispatcher.registerCommand<RenderingControl::SetSegmentPaletteCommand>(provider) &&
            dispatcher.registerCommand<RenderingControl::SetSegmentEffectCommand>(provider) &&
+           dispatcher.registerCommand<RenderingControl::SetSegmentDisplayCommand>(provider) &&
            dispatcher.registerCommand<RenderingControl::ReplaceSegmentConfigCommand>(provider) &&
            dispatcher.registerQuery<RenderingControl::GetOutputsConfigQuery, RenderingControl::OutputsConfigReadModel>(
                provider) &&

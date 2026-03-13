@@ -1,11 +1,14 @@
 #pragma once
 
 #include <cstdint>
+#include <map>
 #include <string>
 #include <string_view>
 #include <variant>
 #include <vector>
 
+#include "ColorTypes.h"
+#include "config/PaletteConfig.h"
 #include "render/BaseEffect.h"
 
 namespace PicoLED
@@ -16,13 +19,64 @@ enum class RenderStateChange : uint32_t
     None = 0,
     SegmentAdded = 1U << 0,
     SegmentRemoved = 1U << 1,
-    Enabled = 1U << 2,
+    RenderMode = 1U << 2,
     PaletteSelection = 1U << 4,
     EffectSelection = 1U << 5,
     EffectParameters = 1U << 6,
     OutputTopology = 1U << 7,
     SegmentTopology = 1U << 8,
 };
+
+enum class SegmentRenderMode : uint8_t
+{
+    Off,
+    Effect,
+    External,
+};
+
+inline constexpr std::string_view SegmentRenderModeOff = "off";
+inline constexpr std::string_view SegmentRenderModeEffect = "effect";
+inline constexpr std::string_view SegmentRenderModeExternal = "external";
+
+[[nodiscard]] inline std::string_view toString(const SegmentRenderMode renderMode)
+{
+    switch (renderMode)
+    {
+        case SegmentRenderMode::Off:
+            return SegmentRenderModeOff;
+
+        case SegmentRenderMode::Effect:
+            return SegmentRenderModeEffect;
+
+        case SegmentRenderMode::External:
+            return SegmentRenderModeExternal;
+    }
+
+    return SegmentRenderModeEffect;
+}
+
+[[nodiscard]] inline bool tryParseSegmentRenderMode(const std::string_view value, SegmentRenderMode& renderMode)
+{
+    if (value == SegmentRenderModeOff)
+    {
+        renderMode = SegmentRenderMode::Off;
+        return true;
+    }
+
+    if (value == SegmentRenderModeEffect)
+    {
+        renderMode = SegmentRenderMode::Effect;
+        return true;
+    }
+
+    if (value == SegmentRenderModeExternal)
+    {
+        renderMode = SegmentRenderMode::External;
+        return true;
+    }
+
+    return false;
+}
 
 enum class RenderChangeClass : uint8_t
 {
@@ -55,7 +109,7 @@ struct AppliedRenderEffectAssignmentState
     std::string resolvedEffectId{};
     std::string resolvedSourceModule{};
     std::string fallbackReason{};
-    Render::BaseEffectPtr instance{};
+
     uint32_t resolvedCatalogVersion = 0;
     bool requestedEffectAvailable = false;
     bool usingFallback = true;
@@ -64,8 +118,8 @@ struct AppliedRenderEffectAssignmentState
 struct ConfiguredRenderSegmentState
 {
     std::string segmentKey{};
-    bool enabled = true;
-    std::string paletteId{};
+    SegmentRenderMode renderMode = SegmentRenderMode::Effect;
+    PaletteSourceConfig paletteSource{};
     ConfiguredRenderEffectAssignment effectAssignment{};
     RenderStateChange pendingChangeMask = RenderStateChange::None;
     uint32_t lastChangedStateVersion = 0;
@@ -84,19 +138,21 @@ struct ConfiguredRenderStateSnapshot
 struct AppliedRenderSegmentState
 {
     std::string segmentKey{};
-    bool enabled = true;
-    std::string selectedPaletteId{};
+    SegmentRenderMode renderMode = SegmentRenderMode::Effect;
+    PaletteSourceConfig selectedPaletteSource{};
     uint64_t appliedConfigFingerprint = 0;
     uint64_t appliedEffectSelectionFingerprint = 0;
     uint64_t appliedEffectParametersFingerprint = 0;
     RuntimePaletteHandle palette{};
     AppliedRenderEffectAssignmentState effectAssignment{};
-    uint64_t paletteVersion = 0;
     uint32_t renderedFrames = 0;
     uint32_t nextFrameDueAtMs = 0;
     RenderStateChange lastAppliedChangeMask = RenderStateChange::None;
     RenderChangeClass lastAppliedChangeClass = RenderChangeClass::None;
     uint32_t appliedStateVersion = 0;
+    std::vector<Color> externalDisplayBuffer{};
+    bool externalDisplayPending = false;
+    bool offPixelsCleared = false;
 };
 
 struct AppliedRenderStateSnapshot
@@ -109,6 +165,17 @@ struct AppliedRenderStateSnapshot
     RenderStateChange lastAppliedChangeMask = RenderStateChange::None;
     RenderChangeClass lastAppliedChangeClass = RenderChangeClass::None;
     std::vector<AppliedRenderSegmentState> segments{};
+};
+
+struct RenderSegmentState
+{
+    std::string segmentKey{};
+    SegmentRenderMode renderMode = SegmentRenderMode::Effect;
+    RuntimePaletteHandle palette{};
+    Render::BaseEffectPtr instance{};
+    PicoLED::PixelView pixels;
+    uint32_t renderedFrames = 0;
+    uint32_t nextFrameDueAtMs = 0;
 };
 
 } // namespace PicoLED

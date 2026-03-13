@@ -33,6 +33,8 @@ using PicoLED::OutputDescriptor;
 using PicoLED::OutputKind;
 using PicoLED::OutputsConfig;
 using PicoLED::PaletteManager;
+using PicoLED::PaletteSourceConfig;
+using PicoLED::PaletteSourceKind;
 using PicoLED::PixelView;
 using PicoLED::RenderCommandBatch;
 using PicoLED::RenderCommandType;
@@ -170,7 +172,27 @@ ConfiguredRenderSegmentState makeConfiguredSegment(std::string key, std::string 
 {
     ConfiguredRenderSegmentState segment;
     segment.segmentKey = std::move(key);
-    segment.paletteId = std::move(paletteId);
+    if (!paletteId.empty())
+    {
+        segment.paletteSource.kind = paletteId == "rainbow" ? PaletteSourceKind::Generator : PaletteSourceKind::Stops;
+        if (segment.paletteSource.kind == PaletteSourceKind::Generator)
+        {
+            segment.paletteSource.generatorId = "lw.rainbow";
+            segment.paletteSource.params = {{"stopCount", "4"},
+                                            {"saturation", "1.0"},
+                                            {"brightness", "1.0"},
+                                            {"hueOffset", "0"},
+                                            {"updateStep", "1"}};
+            segment.paletteSource.hasGeneratorField = true;
+            segment.paletteSource.hasParamsField = true;
+            segment.paletteSource.hasParamsObject = true;
+        }
+        else
+        {
+            segment.paletteSource.stops = paletteId == "aurora" ? "0,000033|255,00FFCC" : "0,000000|255,FFFFFF";
+            segment.paletteSource.hasStopsField = true;
+        }
+    }
     segment.effectAssignment.requestedEffectId = std::move(effectId);
     return segment;
 }
@@ -783,12 +805,13 @@ void test_render_pipeline_reconciles_topology_backed_default_segment_state_from_
     RenderPipeline pipeline(renderingManager, paletteManager, renderQueue.queue);
     TEST_ASSERT_TRUE(PicoLED::RenderPipelineTestAccess::adoptOutputsBuildResult(pipeline, std::move(buildResult)));
     TEST_ASSERT_TRUE(renderingManager.replaceSegmentConfig(makeSegmentTopologyConfig("main", "main", 0, 3)));
-    TEST_ASSERT_TRUE(renderingManager.setSegmentPalette("main", "aurora"));
+    TEST_ASSERT_TRUE(renderingManager.setSegmentPalette("main", makeConfiguredSegment("main", "aurora").paletteSource));
     TEST_ASSERT_TRUE(pipeline.loop(0));
 
     TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(pipeline.appliedState().segments.size()));
     TEST_ASSERT_EQUAL_STRING("main", pipeline.appliedState().segments[0].segmentKey.c_str());
-    TEST_ASSERT_EQUAL_STRING("aurora", pipeline.appliedState().segments[0].selectedPaletteId.c_str());
+    TEST_ASSERT_TRUE(pipeline.appliedState().segments[0].selectedPaletteSource ==
+                     makeConfiguredSegment("main", "aurora").paletteSource);
 
     std::array<PicoLED::Color, 3> expected{};
     PicoLED::RuntimePaletteHandle aurora = buildResolvedPalette(paletteManager.palettes(), "aurora");

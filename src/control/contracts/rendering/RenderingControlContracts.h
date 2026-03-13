@@ -5,6 +5,8 @@
 #include <string_view>
 #include <vector>
 
+#include "ColorTypes.h"
+#include "config/PaletteConfig.h"
 #include "config/RenderStateConfig.h"
 #include "config/OutputsConfig.h"
 #include "config/SegmentConfig.h"
@@ -18,8 +20,8 @@ namespace RenderingControl
 struct AppliedRenderSegmentReadModel
 {
     std::string segmentKey;
-    bool enabled = true;
-    std::string selectedPaletteId;
+    std::string renderMode = std::string(SegmentRenderModeEffect);
+    PaletteSourceConfig selectedPaletteSource;
     std::string requestedEffectId;
     std::string resolvedEffectId;
     std::string resolvedSourceModule;
@@ -111,12 +113,12 @@ struct ReplaceRenderStateConfigCommand
     RenderStateConfig renderStateConfig;
 };
 
-struct SetSegmentEnabledCommand
+struct SetSegmentRenderModeCommand
 {
-    static constexpr std::string_view TypeKey = "command.rendering.segment.enabled.set";
+    static constexpr std::string_view TypeKey = "command.rendering.segment.render-mode.set";
 
     std::string segmentKey;
-    bool enabled = true;
+    std::string renderMode = std::string(SegmentRenderModeEffect);
 };
 
 struct SetSegmentPaletteCommand
@@ -124,7 +126,7 @@ struct SetSegmentPaletteCommand
     static constexpr std::string_view TypeKey = "command.rendering.segment.palette.set";
 
     std::string segmentKey;
-    std::string paletteId;
+    PaletteSourceConfig paletteSource;
 };
 
 struct SetSegmentEffectCommand
@@ -134,6 +136,14 @@ struct SetSegmentEffectCommand
     std::string segmentKey;
     std::string effectId;
     std::vector<RenderEffectParameterConfig> effectParameters;
+};
+
+struct SetSegmentDisplayCommand
+{
+    static constexpr std::string_view TypeKey = "command.rendering.segment.display.set";
+
+    std::string segmentKey;
+    std::vector<Color> colors;
 };
 
 } // namespace RenderingControl
