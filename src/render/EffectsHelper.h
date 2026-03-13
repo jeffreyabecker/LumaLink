@@ -16,6 +16,7 @@ inline constexpr std::string_view PhaseRateParameterId = "phase_rate";
 inline constexpr std::string_view TravelRateParameterId = "travel_rate";
 inline constexpr std::string_view EdgeSoftnessParameterId = "edge_softness";
 inline constexpr std::string_view CycleRateParameterId = "cycle_rate";
+inline constexpr std::string_view CycleTimeMsParameterId = "cycle_time_ms";
 inline constexpr std::string_view LitFractionParameterId = "lit_fraction";
 inline constexpr std::string_view BlendAmountParameterId = "blend_amount";
 inline constexpr std::string_view BackgroundModeParameterId = "background_mode";
@@ -81,6 +82,11 @@ enum class Waveform : uint8_t
 [[nodiscard]] inline uint8_t sanitizeByte(const int32_t value)
 {
     return static_cast<uint8_t>(std::clamp(value, int32_t{0}, int32_t{255}));
+}
+
+[[nodiscard]] inline uint32_t sanitizeMilliseconds(const int32_t value)
+{
+    return static_cast<uint32_t>(std::max(value, int32_t{0}));
 }
 
 [[nodiscard]] inline float sanitizeUnitInterval(const float value)
@@ -258,6 +264,19 @@ applySettingsFromParameters(const std::span<std::pair<std::string_view, EffectPa
                 if (const int32_t* concreteValue = std::get_if<int32_t>(&value))
                 {
                     settings.cycleRate = sanitizeByte(*concreteValue);
+                }
+
+                continue;
+            }
+        }
+
+        if constexpr (requires(TSettings candidate, const uint32_t parsed) { candidate.cycleTimeMs = parsed; })
+        {
+            if (parameterId == CycleTimeMsParameterId)
+            {
+                if (const int32_t* concreteValue = std::get_if<int32_t>(&value))
+                {
+                    settings.cycleTimeMs = sanitizeMilliseconds(*concreteValue);
                 }
 
                 continue;

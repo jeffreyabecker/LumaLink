@@ -15,8 +15,6 @@ namespace PicoLED::Render
 class BlinkEffect : public BaseEffect
 {
   public:
-    static constexpr uint32_t AnimationTimeScaleMs = 64;
-
     explicit BlinkEffect(const uint32_t defaultFrameDelayMs = 16) : BaseEffect(defaultFrameDelayMs) {}
 
     void setParameters(const std::span<std::pair<std::string_view, EffectParameterValue>>& parameters) override
@@ -44,7 +42,7 @@ class BlinkEffect : public BaseEffect
 
     struct ParameterSettings
     {
-        uint8_t cycleRate = 96;
+        uint32_t cycleTimeMs = 1000;
         float litFraction = 0.5f;
         ColorMode colorMode = ColorMode::Palette;
         BackgroundMode backgroundMode = BackgroundMode::Black;
@@ -138,7 +136,7 @@ class BlinkEffect : public BaseEffect
                            const ParameterSettings& settings, lw::colors::palettes::PaletteSampleOptions<Color> options)
             : foreground_(palette, frameNumber, settings, options),
               background_(palette, settings.backgroundMode, options),
-              cyclePhase_(BlinkEffect::computeAnimatedPaletteIndex(frameNumber, settings.cycleRate)),
+              cyclePhase_(computeCyclePhase(frameNumber, settings.cycleTimeMs)),
               litThreshold_(computeLitThreshold(settings.litFraction))
         {
         }
@@ -160,23 +158,23 @@ class BlinkEffect : public BaseEffect
             return static_cast<uint16_t>(clamped * 256.0f);
         }
 
-        const ForegroundColorSampler foreground_;
-        const BackgroundColorSampler background_;
-        size_t cyclePhase_ = 0;
-        uint16_t litThreshold_ = 128;
-    };
-
-    [[nodiscard]] static size_t computeAnimatedPaletteIndex(const uint32_t frameNumber, const uint8_t rate)
-    {
-        if (rate == 0)
+        [[nodiscard]] static uint16_t computeCyclePhase(const uint32_t frameNumber, const uint32_t cycleTimeMs)
         {
-            return 0;
+            if (cycleTimeMs == 0)
+            {
+                return 0;
+            }
+
+            const float normalizedPhase =
+                static_cast<float>(frameNumber % cycleTimeMs) / static_cast<float>(cycleTimeMs);
+            return static_cast<uint16_t>(normalizedPhase * 256.0f);
         }
 
-        const uint64_t scaled = (static_cast<uint64_t>(frameNumber) * static_cast<uint64_t>(rate)) /
-                                static_cast<uint64_t>(AnimationTimeScaleMs);
-        return static_cast<size_t>(scaled & 0xFFu);
-    }
+        const ForegroundColorSampler foreground_;
+        const BackgroundColorSampler background_;
+        uint16_t cyclePhase_ = 0;
+        uint16_t litThreshold_ = 128;
+    };
 
     ParameterSettings settings_{};
 };

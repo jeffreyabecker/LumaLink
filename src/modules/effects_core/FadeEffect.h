@@ -18,8 +18,6 @@ namespace PicoLED::Render
 class FadeEffect : public BaseEffect
 {
   public:
-    static constexpr uint32_t AnimationTimeScaleMs = 64;
-
     explicit FadeEffect(const uint32_t defaultFrameDelayMs = 16) : BaseEffect(defaultFrameDelayMs) {}
 
     void setParameters(const std::span<std::pair<std::string_view, EffectParameterValue>>& parameters) override
@@ -47,7 +45,7 @@ class FadeEffect : public BaseEffect
 
     struct ParameterSettings
     {
-        uint8_t cycleRate = 96;
+        uint32_t cycleTimeMs = 1000;
         float blendAmount = 1.0f;
         BackgroundMode backgroundMode = BackgroundMode::PaletteFill;
         Waveform waveform = Waveform::Sine;
@@ -139,13 +137,13 @@ class FadeEffect : public BaseEffect
                 return 0.0f;
             }
 
-            if (settings.cycleRate == 0)
+            if (settings.cycleTimeMs == 0)
             {
                 return settings.blendAmount;
             }
 
             const float cyclePhase =
-                static_cast<float>(FadeEffect::computeAnimatedPaletteIndex(frameNumber, settings.cycleRate)) / 256.0f;
+                static_cast<float>(frameNumber % settings.cycleTimeMs) / static_cast<float>(settings.cycleTimeMs);
             const float envelope = computeWaveformEnvelope(cyclePhase, settings.waveform);
             return std::clamp(envelope * settings.blendAmount, 0.0f, 1.0f);
         }
@@ -181,18 +179,6 @@ class FadeEffect : public BaseEffect
         const BackgroundColorSampler background_;
         float fadeAmount_ = 1.0f;
     };
-
-    [[nodiscard]] static size_t computeAnimatedPaletteIndex(const uint32_t frameNumber, const uint8_t rate)
-    {
-        if (rate == 0)
-        {
-            return 0;
-        }
-
-        const uint64_t scaled = (static_cast<uint64_t>(frameNumber) * static_cast<uint64_t>(rate)) /
-                                static_cast<uint64_t>(AnimationTimeScaleMs);
-        return static_cast<size_t>(scaled & 0xFFu);
-    }
 
     ParameterSettings settings_{};
 };

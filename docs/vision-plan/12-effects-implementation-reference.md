@@ -213,7 +213,7 @@ These rules summarize how the WLED inventory should be translated into PicoLED e
 | `smoothing` | Smoothing | Toggle or enum controlling stepped versus interpolated motion or decay. |
 | `waveform` | Waveform | Enum describing the envelope or oscillator shape, such as sine, triangle, saw, pulse, or eased breathe. |
 | `mirror_mode` | Mirror Mode | Enum describing single-ended, mirrored, dual-opposed, or bounce-reflected motion. |
-| `color_mode` | Color Mode | Enum describing how the active color is produced. |
+| `color_mode` | Color Mode | Enum describing procedural or event-driven color generation. Palette-derived foreground roles should be documented separately from `color_mode`. |
 | `background_mode` | Background Mode | Enum describing how the background layer is filled. |
 | `wrap_mode` | Wrap Mode | Enum describing how palette-space sampling behaves when an effect samples beyond palette bounds. |
 | `blend_mode` | Blend Mode | Enum describing how palette stops are interpolated when an effect samples between them. |
@@ -268,8 +268,6 @@ These option ids should be reused across effect registrations so the web UI and 
 
 | Option id | Display name | Meaning |
 |---|---|---|
-| `palette` | Palette | Active color comes from the active palette sampled in segment space. |
-| `palette_accent` | Palette Accent | Active color uses one anchored accent sample from the active palette instead of a full-segment palette field. |
 | `rainbow_time` | Rainbow Over Time | Active color advances through the hue wheel over time. |
 | `rainbow_space` | Rainbow Across Segment | Active color varies spatially across the segment. |
 | `random_per_pass` | Random Per Pass | A new random color is chosen for each wipe, sweep, or comparable full-cycle traversal. |
@@ -278,9 +276,9 @@ These option ids should be reused across effect registrations so the web UI and 
 
 Palette role note:
 
-- `palette` means the effect samples the currently selected palette directly.
-- `palette_accent` means the effect uses a single anchored sample or narrow window from the selected palette.
-- If a family eventually needs user-visible control over those anchors, add explicit palette-role parameters such as `foreground_anchor` or `background_anchor`; do not reintroduce global primary/secondary color slots.
+- Palette-derived looks are not `color_mode` values; they are the default behavior of palette-aware families.
+- If a family needs a stable accent or secondary palette role, document that through fixed palette-role defaults or explicit parameters such as `foreground_anchor` and `background_anchor`.
+- Keep `color_mode` for procedural or random color-generation choices only; do not reintroduce palette-valued enum options or global primary/secondary color slots.
 
 #### `mirror_mode`
 
@@ -372,17 +370,18 @@ The first `effects.core` wave should keep its parameter surface intentionally sm
 | Registration | Shared core | Planned parameters | Notes |
 |---|---|---|---|
 | `fill` | `fill` | `phase_rate`, `travel_rate`, `edge_softness`, `background_mode`, `wrap_mode`, `blend_mode` as needed | One fill-style registration is enough if the catalog needs an explicit selectable entry at all. Zero motion is the default/fallback fill behavior; a solid look comes from palette choice; palette-scroll and gradient-like motion are parameterized forms of the same registration, and palette sampling should use explicit wrap and blend policies rather than implicit defaults. |
-| `blink` | `blink_gate` | `cycle_rate`, `lit_fraction`, `color_mode`, `background_mode` | Foreground color and strobe-like behavior should come from parameters or presets, not duplicate ids. In PicoLED, those color choices must be palette-derived or procedural, not tied to global primary/secondary slots. `background_mode` should use the shared fill-style enum: `off`, `palette_fill`, or `palette_accent`. |
+| `blink` | `blink_gate` | `cycle_rate`, `lit_fraction`, `background_mode` | Foreground color and strobe-like behavior should come from parameters or presets, not duplicate ids. In PicoLED, palette-derived blink variants should stay fixed by registration or explicit anchor parameters rather than public `palette` or `palette_accent` color-mode options. `background_mode` should use the shared fill-style enum: `off`, `palette_fill`, or `palette_accent`. |
 | `breathe` | `pulse_mix` | `cycle_rate`, `blend_amount`, `background_mode` | Lock `waveform=eased_breathe`. |
 | `fade` | `pulse_mix` | `cycle_rate`, `blend_amount`, `background_mode` | Lock `waveform=triangle` or equivalent symmetric pulse. |
-| `wipe` | `wipe_travel` | `travel_rate`, `edge_softness`, `background_mode` | Lock `mirror_mode=one_way_reset`, `color_mode=palette`. |
-| `sweep` | `wipe_travel` | `travel_rate`, `edge_softness`, `background_mode` | Lock `mirror_mode=bounce_refill`, `color_mode=palette`. |
+| `wipe` | `wipe_travel` | `travel_rate`, `edge_softness`, `background_mode` | Lock `mirror_mode=one_way_reset`. The default foreground should stay palette-derived without a palette-valued `color_mode` enum. |
+| `sweep` | `wipe_travel` | `travel_rate`, `edge_softness`, `background_mode` | Lock `mirror_mode=bounce_refill`. The default foreground should stay palette-derived without a palette-valued `color_mode` enum. |
 | `colorloop` | `hue_fill_cycle` | `phase_rate`, `blend_amount` | Expose white-mix richness, not WLED's `Saturation` wording. Review whether palette selection should be disabled if the final implementation is pure hue-wheel generation. |
 | `rainbow` | `spatial_rainbow` | `phase_rate`, `field_scale` | `field_scale` controls stripe density. Review whether palette selection should be disabled if the final implementation is pure procedural rainbow. |
 
 Descriptor-shaping guidance:
 
 - Prefer enums for `background_mode`, `color_mode`, `mirror_mode`, and `waveform`.
+- Do not expose palette roles such as `palette` or `palette_accent` as `color_mode` options; keep those as fixed family defaults or explicit anchor parameters.
 - Prefer registration presets over public booleans for WLED variant quirks.
 - If one extra first-wave control is needed, prefer a visible family behavior such as `edge_softness` or `lit_fraction`, not a compatibility artifact.
 
@@ -390,15 +389,15 @@ Descriptor-shaping guidance:
 
 | Registration | Shared core | Proposed parameters | Palette-role defaults | Notes |
 |---|---|---|---|---|
-| `scan` | `scan_bounce` | `travel_rate`, `band_width`, `mirror_mode`, `background_mode` | Active band should default to `color_mode=palette_accent`; background should usually be `off` or `palette_fill` | `Scan Dual` should lock `mirror_mode=dual_opposed`; only add `foreground_anchor` later if one accent sample is not enough |
-| `theater` | `theater_crawl` | `travel_rate`, `band_width`, `gap_width`, `color_mode`, `background_mode` | Lit windows should default to `palette_accent`; gaps should default to `off` or `palette_fill` | Rainbow variants should lock `color_mode=rainbow_space`; non-rainbow forms should remain palette-derived |
-| `running` | `running_wave` | `travel_rate`, `field_scale`, `waveform`, `mirror_mode`, `background_mode` | The moving waveform should default to `color_mode=palette`; background should usually be `palette_fill` | `Saw` should be a locked `waveform=saw` preset; mirrored forms should come from `mirror_mode` |
-| `chase` | `chase_runner` | `travel_rate`, `band_width`, `segment_count`, `color_mode`, `background_mode` | Chase heads should default to `palette_accent`; background should usually be `off` or `palette_fill` | Random and rainbow forms should lock `color_mode=random_per_pass` or `rainbow_space`; multi-band forms should come from `segment_count` |
-| `scanner` | `scanner_trail` | `travel_rate`, `trail_decay`, `mirror_mode`, `color_mode`, `background_mode` | Scanner head should default to `palette_accent`; retained trail/background should default to `off` or a low-level `palette_fill` | `Lighthouse` should be a preset over the same family; add `background_level` only if retained fill needs separate intensity control |
-| `sinelon` | `sinelon_trail` | `travel_rate`, `trail_decay`, `mirror_mode`, `density`, `color_mode` | Moving heads should default to `palette_accent`; no persistent background is required by default | Dual and juggle-like forms should come from `mirror_mode` and `density`; rainbow forms should lock `color_mode=rainbow_time` |
-| `sparkle` | `sparkle_overlay` | `spawn_rate`, `density`, `color_mode`, `background_mode`, `background_level` | Background should default to `palette_fill`; sparkles should default to `palette_accent` or `random_per_event` | `Glitter` and `Solid Glitter` should remain presets; a solid-looking preset should come from a single-color palette, not a separate solid-color state |
-| `twinkle` | `twinkle_decay` | `spawn_rate`, `trail_decay`, `density`, `color_mode`, `background_mode` | Twinkles should default to `palette_accent`; background should default to `off` or `palette_fill` | `Colortwinkles` should differ by palette-role or random-event policy, not by a new engine |
-| `twinklefox` | `twinklefox_family` | `twinkle_rate`, `density`, `smoothing`, `color_mode`, `background_mode` | Twinkle envelopes should default to `palette_accent`; background should default to `palette_fill` | Reverse or sharper-envelope forms should come from presets; if a second stable role is needed, use `background_anchor` rather than fixed secondary color semantics |
+| `scan` | `scan_bounce` | `travel_rate`, `band_width`, `mirror_mode`, `background_mode` | Active band should default to a fixed `palette_accent` role; background should usually be `off` or `palette_fill` | `Scan Dual` should lock `mirror_mode=dual_opposed`; only add `foreground_anchor` later if one accent sample is not enough |
+| `theater` | `theater_crawl` | `travel_rate`, `band_width`, `gap_width`, `background_mode` | Lit windows should default to a fixed `palette_accent` role; gaps should default to `off` or `palette_fill` | Rainbow variants should be presets until locked or hidden parameters exist; non-rainbow forms should remain palette-derived |
+| `running` | `running_wave` | `travel_rate`, `field_scale`, `waveform`, `mirror_mode`, `background_mode` | The moving waveform should default to direct palette sampling; background should usually be `palette_fill` | `Saw` should be a locked `waveform=saw` preset; mirrored forms should come from `mirror_mode` |
+| `chase` | `chase_runner` | `travel_rate`, `band_width`, `segment_count`, `background_mode` | Chase heads should default to a fixed `palette_accent` role; background should usually be `off` or `palette_fill` | Random and rainbow forms should remain presets until locked or hidden procedural color-mode parameters exist; multi-band forms should come from `segment_count` |
+| `scanner` | `scanner_trail` | `travel_rate`, `trail_decay`, `mirror_mode`, `background_mode` | Scanner head should default to a fixed `palette_accent` role; retained trail/background should default to `off` or a low-level `palette_fill` | `Lighthouse` should be a preset over the same family; add `background_level` only if retained fill needs separate intensity control |
+| `sinelon` | `sinelon_trail` | `travel_rate`, `trail_decay`, `mirror_mode`, `density` | Moving heads should default to a fixed `palette_accent` role; no persistent background is required by default | Dual and juggle-like forms should come from `mirror_mode` and `density`; rainbow forms should remain presets until hidden parameter support exists |
+| `sparkle` | `sparkle_overlay` | `spawn_rate`, `density`, `background_mode`, `background_level` | Background should default to `palette_fill`; sparkles should default to a fixed `palette_accent` role | `Glitter`, `Solid Glitter`, and random-per-event variants should remain presets; a solid-looking preset should come from a single-color palette, not a separate solid-color state |
+| `twinkle` | `twinkle_decay` | `spawn_rate`, `trail_decay`, `density`, `background_mode` | Twinkles should default to a fixed `palette_accent` role; background should default to `off` or `palette_fill` | `Colortwinkles` should differ by palette-role or random-event policy, not by a new engine |
+| `twinklefox` | `twinklefox_family` | `twinkle_rate`, `density`, `smoothing`, `background_mode` | Twinkle envelopes should default to a fixed `palette_accent` role; background should default to `palette_fill` | Reverse or sharper-envelope forms should come from presets; if a second stable role is needed, use `background_anchor` rather than fixed secondary color semantics |
 
 ---
 

@@ -28,6 +28,22 @@ Render::EffectParameterDescriptor makeIntegerSliderParameter(std::string_view id
     return descriptor;
 }
 
+Render::EffectParameterDescriptor makeIntegerNumericParameter(std::string_view id, std::string_view displayName,
+                                                              int32_t initialValue, int32_t minValue, int32_t maxValue,
+                                                              std::string_view unit = {})
+{
+    Render::EffectParameterDescriptor descriptor;
+    descriptor.id = std::string(id);
+    descriptor.displayName = std::string(displayName);
+    descriptor.valueType = Render::EffectParameterValueType::Integer;
+    descriptor.controlType = Render::EffectParameterControlType::Numeric;
+    descriptor.initialValue = initialValue;
+    descriptor.minValue = minValue;
+    descriptor.maxValue = maxValue;
+    descriptor.unit = std::string(unit);
+    return descriptor;
+}
+
 Render::EffectParameterDescriptor makeFloatSliderParameter(std::string_view id, std::string_view displayName,
                                                            float initialValue, float minValue, float maxValue)
 {
@@ -190,7 +206,7 @@ Render::EffectRegistration makeBlinkRegistration()
     registration.palette.applicationMode = Render::EffectPaletteApplicationMode::BlendWithParameters;
     registration.palette.allowsPaletteSelection = true;
     registration.parameters = {
-        makeIntegerSliderParameter(EffectParameters::CycleRateParameterId, "Cycle Rate", 96, 0, 255),
+        makeIntegerNumericParameter(EffectParameters::CycleTimeMsParameterId, "Cycle Time", 1000, 0, 10000, "ms"),
         makeFloatSliderParameter(EffectParameters::LitFractionParameterId, "Lit Fraction", 0.50f, 0.05f, 0.95f),
         makeColorModeParameter(),
         makeBlinkBackgroundModeParameter(),
@@ -210,7 +226,7 @@ Render::EffectRegistration makeFadeRegistration()
     registration.palette.applicationMode = Render::EffectPaletteApplicationMode::BlendWithParameters;
     registration.palette.allowsPaletteSelection = true;
     registration.parameters = {
-        makeIntegerSliderParameter(EffectParameters::CycleRateParameterId, "Cycle Rate", 96, 0, 255),
+        makeIntegerNumericParameter(EffectParameters::CycleTimeMsParameterId, "Cycle Time", 1000, 0, 10000, "ms"),
         makeFloatSliderParameter(EffectParameters::BlendAmountParameterId, "Blend Amount", 1.0f, 0.0f, 1.0f),
         makePulseBackgroundModeParameter(),
         makeWaveformParameter(EffectParameters::WaveformSine),

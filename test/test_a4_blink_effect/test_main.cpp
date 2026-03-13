@@ -63,9 +63,14 @@ void tearDown()
 {
 }
 
-void test_blink_effect_with_zero_cycle_rate_holds_palette_foreground()
+void test_blink_effect_with_zero_cycle_time_holds_palette_foreground()
 {
     PicoLED::Render::BlinkEffect effect(16);
+    std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
+        {PicoLED::Render::EffectsHelper::CycleTimeMsParameterId, makeIntValue(0)},
+    };
+    effect.setParameters(parameters);
+
     PicoLED::RuntimePalette palette = PicoLED::RuntimePalette::parse("0,000033|255,00FFCC");
     PixelSurface surface(4);
 
@@ -82,7 +87,7 @@ void test_blink_effect_can_gate_to_black_background()
 {
     PicoLED::Render::BlinkEffect effect(16);
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::EffectsHelper::CycleRateParameterId, makeIntValue(255)},
+        {PicoLED::Render::EffectsHelper::CycleTimeMsParameterId, makeIntValue(1000)},
         {PicoLED::Render::EffectsHelper::LitFractionParameterId, makeFloatValue(0.25f)},
         {PicoLED::Render::EffectsHelper::BackgroundModeParameterId,
          makeEnumValue(PicoLED::Render::EffectsHelper::BackgroundModeBlack.data())},
@@ -92,7 +97,7 @@ void test_blink_effect_can_gate_to_black_background()
     PicoLED::RuntimePalette palette = PicoLED::RuntimePalette::color1(PicoLED::Color{65535, 65535, 65535, 0, 0});
     PixelSurface surface(4);
 
-    (void)effect.render(surface.view(), palette, PicoLED::Render::BlinkEffect::AnimationTimeScaleMs / 2);
+    (void)effect.render(surface.view(), palette, 500);
 
     for (const PicoLED::Color& pixel : surface.pixels())
     {
@@ -104,7 +109,7 @@ void test_blink_effect_palette_fill_background_is_used_when_unlit()
 {
     PicoLED::Render::BlinkEffect effect(16);
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::EffectsHelper::CycleRateParameterId, makeIntValue(255)},
+        {PicoLED::Render::EffectsHelper::CycleTimeMsParameterId, makeIntValue(1000)},
         {PicoLED::Render::EffectsHelper::LitFractionParameterId, makeFloatValue(0.25f)},
         {PicoLED::Render::EffectsHelper::BackgroundModeParameterId,
          makeEnumValue(PicoLED::Render::EffectsHelper::BackgroundModePaletteFill.data())},
@@ -114,7 +119,7 @@ void test_blink_effect_palette_fill_background_is_used_when_unlit()
     PicoLED::RuntimePalette palette = PicoLED::RuntimePalette::parse("0,000000|127,FF0000|255,FFFFFF");
     PixelSurface surface(5);
 
-    (void)effect.render(surface.view(), palette, PicoLED::Render::BlinkEffect::AnimationTimeScaleMs / 2);
+    (void)effect.render(surface.view(), palette, 500);
 
     std::vector<PicoLED::Color> expected(5);
     const size_t written = lw::colors::palettes::samplePalette(palette, static_cast<size_t>(0), expected);
@@ -148,7 +153,7 @@ void test_blink_effect_can_gate_to_white_background()
 {
     PicoLED::Render::BlinkEffect effect(16);
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::EffectsHelper::CycleRateParameterId, makeIntValue(255)},
+        {PicoLED::Render::EffectsHelper::CycleTimeMsParameterId, makeIntValue(1000)},
         {PicoLED::Render::EffectsHelper::LitFractionParameterId, makeFloatValue(0.25f)},
         {PicoLED::Render::EffectsHelper::BackgroundModeParameterId,
          makeEnumValue(PicoLED::Render::EffectsHelper::BackgroundModeWhite.data())},
@@ -158,7 +163,7 @@ void test_blink_effect_can_gate_to_white_background()
     PicoLED::RuntimePalette palette = PicoLED::RuntimePalette::color1(PicoLED::Color{0, 0, 0, 0, 0});
     PixelSurface surface(4);
 
-    (void)effect.render(surface.view(), palette, PicoLED::Render::BlinkEffect::AnimationTimeScaleMs / 2);
+    (void)effect.render(surface.view(), palette, 500);
 
     const PicoLED::Color white{65535, 65535, 65535, 0, 0};
     for (const PicoLED::Color& pixel : surface.pixels())
@@ -170,7 +175,7 @@ void test_blink_effect_can_gate_to_white_background()
 int main()
 {
     UNITY_BEGIN();
-    RUN_TEST(test_blink_effect_with_zero_cycle_rate_holds_palette_foreground);
+    RUN_TEST(test_blink_effect_with_zero_cycle_time_holds_palette_foreground);
     RUN_TEST(test_blink_effect_can_gate_to_black_background);
     RUN_TEST(test_blink_effect_palette_fill_background_is_used_when_unlit);
     RUN_TEST(test_blink_effect_palette_accent_uses_accent_color_foreground);

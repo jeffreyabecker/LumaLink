@@ -560,7 +560,7 @@ void test_kernel_registers_effect_catalog_query_and_flows_tags()
     TEST_ASSERT_EQUAL_STRING("effects.core", blinkIterator->sourceModule.c_str());
     TEST_ASSERT_EQUAL_STRING("core,gate,blink,palette", blinkIterator->tags.c_str());
     TEST_ASSERT_EQUAL_UINT32(4, static_cast<uint32_t>(blinkIterator->parameters.size()));
-    TEST_ASSERT_EQUAL_STRING("cycle_rate", blinkIterator->parameters[0].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("cycle_time_ms", blinkIterator->parameters[0].id.c_str());
     TEST_ASSERT_EQUAL_STRING("lit_fraction", blinkIterator->parameters[1].id.c_str());
     TEST_ASSERT_EQUAL_STRING("color_mode", blinkIterator->parameters[2].id.c_str());
     TEST_ASSERT_EQUAL_STRING("background_mode", blinkIterator->parameters[3].id.c_str());
@@ -573,7 +573,7 @@ void test_kernel_registers_effect_catalog_query_and_flows_tags()
     TEST_ASSERT_EQUAL_STRING("effects.core", fadeIterator->sourceModule.c_str());
     TEST_ASSERT_EQUAL_STRING("core,pulse,fade,palette", fadeIterator->tags.c_str());
     TEST_ASSERT_EQUAL_UINT32(4, static_cast<uint32_t>(fadeIterator->parameters.size()));
-    TEST_ASSERT_EQUAL_STRING("cycle_rate", fadeIterator->parameters[0].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("cycle_time_ms", fadeIterator->parameters[0].id.c_str());
     TEST_ASSERT_EQUAL_STRING("blend_amount", fadeIterator->parameters[1].id.c_str());
     TEST_ASSERT_EQUAL_STRING("background_mode", fadeIterator->parameters[2].id.c_str());
     TEST_ASSERT_EQUAL_STRING("waveform", fadeIterator->parameters[3].id.c_str());
@@ -621,7 +621,7 @@ void test_kernel_registers_effect_catalog_query_and_flows_tags()
     TEST_ASSERT_TRUE(dispatchedBlinkIterator != dispatchedModel.effects.end());
     TEST_ASSERT_EQUAL_STRING("Blink", dispatchedBlinkIterator->displayName.c_str());
     TEST_ASSERT_EQUAL_UINT32(4, static_cast<uint32_t>(dispatchedBlinkIterator->parameters.size()));
-    TEST_ASSERT_EQUAL_STRING("cycle_rate", dispatchedBlinkIterator->parameters[0].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("cycle_time_ms", dispatchedBlinkIterator->parameters[0].id.c_str());
     TEST_ASSERT_EQUAL_STRING("lit_fraction", dispatchedBlinkIterator->parameters[1].id.c_str());
     TEST_ASSERT_EQUAL_STRING("color_mode", dispatchedBlinkIterator->parameters[2].id.c_str());
     TEST_ASSERT_EQUAL_STRING("background_mode", dispatchedBlinkIterator->parameters[3].id.c_str());
@@ -632,7 +632,7 @@ void test_kernel_registers_effect_catalog_query_and_flows_tags()
     TEST_ASSERT_TRUE(dispatchedFadeIterator != dispatchedModel.effects.end());
     TEST_ASSERT_EQUAL_STRING("Fade", dispatchedFadeIterator->displayName.c_str());
     TEST_ASSERT_EQUAL_UINT32(4, static_cast<uint32_t>(dispatchedFadeIterator->parameters.size()));
-    TEST_ASSERT_EQUAL_STRING("cycle_rate", dispatchedFadeIterator->parameters[0].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("cycle_time_ms", dispatchedFadeIterator->parameters[0].id.c_str());
     TEST_ASSERT_EQUAL_STRING("blend_amount", dispatchedFadeIterator->parameters[1].id.c_str());
     TEST_ASSERT_EQUAL_STRING("background_mode", dispatchedFadeIterator->parameters[2].id.c_str());
     TEST_ASSERT_EQUAL_STRING("waveform", dispatchedFadeIterator->parameters[3].id.c_str());
