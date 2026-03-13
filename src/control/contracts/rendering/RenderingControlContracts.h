@@ -1,7 +1,9 @@
 #pragma once
 
 #include <cstdint>
+#include <string>
 #include <string_view>
+#include <vector>
 
 #include "config/RenderStateConfig.h"
 #include "config/OutputsConfig.h"
@@ -12,6 +14,38 @@ namespace PicoLED
 
 namespace RenderingControl
 {
+
+struct AppliedRenderSegmentReadModel
+{
+    std::string segmentKey;
+    bool enabled = true;
+    std::string selectedPaletteId;
+    std::string requestedEffectId;
+    std::string resolvedEffectId;
+    std::string resolvedSourceModule;
+    std::string fallbackReason;
+    bool requestedEffectAvailable = false;
+    bool usingFallback = true;
+    uint32_t renderedFrames = 0;
+    uint32_t nextFrameDueAtMs = 0;
+    uint32_t lastAppliedChangeMask = 0;
+    uint8_t lastAppliedChangeClass = 0;
+    uint32_t appliedStateVersion = 0;
+};
+
+struct AppliedRenderStateReadModel
+{
+    uint32_t schemaVersion = 1;
+    uint32_t stateVersion = 0;
+    uint32_t configuredStateVersion = 0;
+    uint32_t appliedStateVersion = 0;
+    uint32_t outputGeneration = 0;
+    uint32_t mappingGeneration = 0;
+    uint32_t renderedFramesTotal = 0;
+    uint32_t lastAppliedChangeMask = 0;
+    uint8_t lastAppliedChangeClass = 0;
+    std::vector<AppliedRenderSegmentReadModel> segments;
+};
 
 struct OutputsConfigReadModel
 {
@@ -49,6 +83,11 @@ struct GetSegmentConfigQuery
 struct GetRenderStateConfigQuery
 {
     static constexpr std::string_view TypeKey = "query.rendering.state";
+};
+
+struct GetAppliedRenderStateQuery
+{
+    static constexpr std::string_view TypeKey = "query.rendering.applied";
 };
 
 struct ReplaceOutputsConfigCommand

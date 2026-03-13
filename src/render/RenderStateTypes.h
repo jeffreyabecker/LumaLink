@@ -105,6 +105,7 @@ struct AppliedRenderStateSnapshot
     uint32_t appliedStateVersion = 0;
     uint32_t outputGeneration = 0;
     uint32_t mappingGeneration = 0;
+    uint32_t renderedFramesTotal = 0;
     RenderStateChange lastAppliedChangeMask = RenderStateChange::None;
     RenderChangeClass lastAppliedChangeClass = RenderChangeClass::None;
     std::vector<AppliedRenderSegmentState> segments{};

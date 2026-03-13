@@ -29,14 +29,15 @@ struct RenderPipeline::ResolvedEffectAssignment
 };
 
 RenderPipeline::RenderPipeline(RenderingManager& renderingManager, PaletteManager& paletteManager,
+                                                             IRenderCommandQueue& renderCommandQueue,
                                const EffectManager* effectManager)
-    : renderingManager_(renderingManager), paletteManager_(paletteManager), effectManager_(effectManager)
+        : renderingManager_(renderingManager), paletteManager_(paletteManager), renderCommandQueue_(renderCommandQueue),
+            effectManager_(effectManager)
 {
 }
 
-bool RenderPipeline::reconfigureFromOutputsConfig()
+bool RenderPipeline::reconfigureFromOutputsConfig(const OutputsConfig& outputsConfig)
 {
-    const OutputsConfig& outputsConfig = renderingManager_.outputsConfig();
     OutputBuildResult candidate = OutputFactory::build(outputsConfig);
     if (!candidate.ok())
     {
@@ -55,14 +56,13 @@ bool RenderPipeline::adoptOutputsBuildResult(OutputBuildResult buildResult)
 
     buildResult_ = std::move(buildResult);
     consecutiveBusySkips_.assign(buildResult_.outputs.size(), 0U);
-    rebuildResolver();
+    rebuildResolver(renderingManager_.segmentConfig());
     refreshRuntimeTotals();
     return true;
 }
 
-void RenderPipeline::rebuildResolver()
+void RenderPipeline::rebuildResolver(const SegmentConfig& segmentConfig)
 {
-    const SegmentConfig& segmentConfig = renderingManager_.segmentConfig();
     resolver_ = std::make_unique<OutputRangeResolver>(buildResult_, segmentConfig);
 }
 
@@ -277,9 +277,8 @@ void RenderPipeline::updateAppliedConfigSummary(AppliedRenderSegmentState& rende
         fingerprintRenderEffectParameters(configuredSegment.effectAssignment.parameterValues);
 }
 
-bool RenderPipeline::reconcileConfiguredState()
+bool RenderPipeline::reconcileConfiguredState(const ConfiguredRenderStateSnapshot& configuredSnapshot)
 {
-    const ConfiguredRenderStateSnapshot configuredSnapshot = renderingManager_.snapshot();
     if (configuredSnapshot.stateVersion == appliedState_.configuredStateVersion)
     {
         return false;
@@ -390,37 +389,19 @@ void RenderPipeline::scheduleNextFrame(AppliedRenderSegmentState& renderer, cons
 
 bool RenderPipeline::loop(uint32_t nowMs)
 {
-    const ConfiguredRenderStateSnapshot configuredSnapshot = renderingManager_.snapshot();
-
-    if (configuredSnapshot.outputGeneration != outputGeneration_)
+    if (!drainCommandQueue())
     {
-        if (!reconfigureFromOutputsConfig())
-        {
-            return false;
-        }
-
-        outputGeneration_ = configuredSnapshot.outputGeneration;
-        mappingGeneration_ = configuredSnapshot.mappingGeneration;
-    }
-    else if (configuredSnapshot.mappingGeneration != mappingGeneration_)
-    {
-        rebuildResolver();
-        mappingGeneration_ = configuredSnapshot.mappingGeneration;
+        return false;
     }
 
     if (!initialized_)
     {
-        initialized_ = renderingManager_.ready() && paletteManager_.ready() &&
-                       (resolver_ != nullptr || reconfigureFromOutputsConfig());
+        initialized_ = renderingManager_.ready() && paletteManager_.ready() && resolver_ != nullptr;
         if (!initialized_)
         {
             return false;
         }
-
-        (void)reconcileConfiguredState();
     }
-
-    (void)reconcileConfiguredState();
 
     if (appliedState_.segments.empty())
     {
@@ -429,6 +410,55 @@ bool RenderPipeline::loop(uint32_t nowMs)
     }
 
     return renderDueFrame(nowMs);
+}
+
+bool RenderPipeline::drainCommandQueue()
+{
+    RenderCommand command;
+    while (renderCommandQueue_.tryDequeue(command))
+    {
+        if (!applyCommand(command))
+        {
+            return false;
+        }
+    }
+
+    return true;
+}
+
+bool RenderPipeline::applyCommand(const RenderCommand& command)
+{
+    switch (command.kind)
+    {
+        case RenderCommandKind::ReplaceConfiguredState:
+            (void)reconcileConfiguredState(command.configuredState);
+            return true;
+
+        case RenderCommandKind::SyncTopology:
+        {
+            const bool needsInitialBuild = buildResult_.outputs.empty() && !command.outputsConfig.outputs.empty();
+            if (command.configuredState.outputGeneration != outputGeneration_ || needsInitialBuild)
+            {
+                if (!reconfigureFromOutputsConfig(command.outputsConfig))
+                {
+                    return false;
+                }
+
+                outputGeneration_ = command.configuredState.outputGeneration;
+            }
+
+            if (command.configuredState.mappingGeneration != mappingGeneration_ || resolver_ == nullptr)
+            {
+                rebuildResolver(command.segmentConfig);
+                mappingGeneration_ = command.configuredState.mappingGeneration;
+            }
+
+            (void)reconcileConfiguredState(command.configuredState);
+            return true;
+        }
+    }
+
+    return false;
 }
 
 std::optional<PixelView> RenderPipeline::pixelsForSegment(std::string_view key)
@@ -536,6 +566,7 @@ bool RenderPipeline::renderDueFrame(uint32_t nowMs)
 
     telemetry_.lastFrameStartedAtMs = nowMs;
     ++telemetry_.renderedFramesTotal;
+    appliedState_.renderedFramesTotal = telemetry_.renderedFramesTotal;
 
     return true;
 }

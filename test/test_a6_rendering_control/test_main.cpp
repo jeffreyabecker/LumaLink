@@ -52,8 +52,10 @@ using PicoLED::Render::EffectRegistration;
 using PicoLED::Test::HostFsFixture;
 
 using PicoLED::RenderingControl::GetOutputsConfigQuery;
+using PicoLED::RenderingControl::GetAppliedRenderStateQuery;
 using PicoLED::RenderingControl::GetRenderStateConfigQuery;
 using PicoLED::RenderingControl::GetSegmentConfigQuery;
+using PicoLED::RenderingControl::AppliedRenderStateReadModel;
 using PicoLED::RenderingControl::OutputsConfigReadModel;
 using PicoLED::RenderingControl::RenderStateConfigReadModel;
 using PicoLED::RenderingControl::ReplaceOutputsConfigCommand;
@@ -214,6 +216,14 @@ SegmentConfig makeSegmentConfig()
     return PicoLED::fromJsonObject<RenderStateConfigReadModel>(document.as<JsonObjectConst>());
 }
 
+[[nodiscard]] AppliedRenderStateReadModel parseAppliedRenderStatePayload(const ControlResponseEnvelope& response)
+{
+    JsonDocument document;
+    const auto error = deserializeJson(document, response.payloadJson.c_str());
+    TEST_ASSERT_FALSE(error);
+    return PicoLED::fromJsonObject<AppliedRenderStateReadModel>(document.as<JsonObjectConst>());
+}
+
 RenderStateConfig makeRenderStateConfig()
 {
     RenderStateConfig renderStateConfig;
@@ -298,6 +308,7 @@ void test_rendering_control_contract_handlers_are_registered_during_kernel_setup
     TEST_ASSERT_TRUE((fixture.kernel.queries().hasHandler<GetOutputsConfigQuery, OutputsConfigReadModel>()));
     TEST_ASSERT_TRUE((fixture.kernel.queries().hasHandler<GetSegmentConfigQuery, SegmentConfigReadModel>()));
     TEST_ASSERT_TRUE((fixture.kernel.queries().hasHandler<GetRenderStateConfigQuery, RenderStateConfigReadModel>()));
+    TEST_ASSERT_TRUE((fixture.kernel.queries().hasHandler<GetAppliedRenderStateQuery, AppliedRenderStateReadModel>()));
 }
 
 void test_rendering_control_contracts_are_published_through_shared_control_catalog()
@@ -321,6 +332,7 @@ void test_rendering_control_contracts_are_published_through_shared_control_catal
     TEST_ASSERT_NOT_NULL(findContract(*catalog.response, "query.rendering.outputs"));
     TEST_ASSERT_NOT_NULL(findContract(*catalog.response, "query.rendering.segments"));
     TEST_ASSERT_NOT_NULL(findContract(*catalog.response, "query.rendering.state"));
+    TEST_ASSERT_NOT_NULL(findContract(*catalog.response, "query.rendering.applied"));
 }
 
 void test_rendering_control_commands_mutate_descriptor_and_render_state_and_queries_return_read_models()
@@ -397,6 +409,14 @@ void test_rendering_control_commands_mutate_descriptor_and_render_state_and_quer
     TEST_ASSERT_EQUAL_STRING("speed",
                              renderStateQuery.response->renderStateConfig.segments[0].effectParameters[0].id.c_str());
 
+    fixture.kernel.loop();
+    const auto appliedStateQuery =
+        fixture.kernel.queries().execute<GetAppliedRenderStateQuery, AppliedRenderStateReadModel>(
+            GetAppliedRenderStateQuery{}, serialQueryContext(710));
+    TEST_ASSERT_TRUE(appliedStateQuery.ok);
+    TEST_ASSERT_TRUE(appliedStateQuery.response.has_value());
+    TEST_ASSERT_EQUAL_UINT32(appliedStateQuery.response->appliedStateVersion, appliedStateQuery.response->stateVersion);
+
     const OutputsConfig persistedOutputs = fixture.configurationManager.read<OutputsConfig>("outputs");
     const SegmentConfig persistedSegments = fixture.configurationManager.read<SegmentConfig>("segments");
     const RenderStateConfig persistedRenderState = fixture.configurationManager.read<RenderStateConfig>("render-state");
@@ -460,6 +480,13 @@ void test_rendering_control_serial_adapter_dispatches_descriptor_and_render_stat
     TEST_ASSERT_EQUAL_STRING("blink", renderStateModel.renderStateConfig.segments[0].effectId.c_str());
     TEST_ASSERT_EQUAL_UINT32(
         1, static_cast<uint32_t>(renderStateModel.renderStateConfig.segments[0].effectParameters.size()));
+
+    fixture.kernel.loop();
+    const ControlResponseEnvelope appliedStateQueryResponse = fixture.adapter.handleJsonRequest(
+        R"json({"kind":"query","id":"query.rendering.applied","correlationId":809,"payload":{}})json");
+    TEST_ASSERT_TRUE(appliedStateQueryResponse.ok);
+    const AppliedRenderStateReadModel appliedStateModel = parseAppliedRenderStatePayload(appliedStateQueryResponse);
+    TEST_ASSERT_EQUAL_UINT32(appliedStateModel.appliedStateVersion, appliedStateModel.stateVersion);
 }
 
 void test_rendering_control_validates_known_effect_assignments_through_command_path()

@@ -23,6 +23,8 @@
 #include "kernel/RenderingManager.h"
 #include "module/ModuleCatalogQuery.h"
 #include "module/ModuleManager.h"
+#include "render/RenderCommandQueue.h"
+#include "render/RenderPipeline.h"
 
 namespace PicoLED
 {
@@ -123,6 +125,8 @@ class Kernel
 
     std::unique_ptr<RenderingManager> ownedRenderingManager_{};
     std::unique_ptr<EffectManager> ownedEffectManager_{};
+    std::unique_ptr<InMemoryRenderCommandQueue> ownedRenderCommandQueue_{};
+    std::unique_ptr<RenderPipeline> ownedRenderPipeline_{};
     ConfigurationManager& configurationManager_;
     HardwareManager& hardwareManager_;
     PaletteManager& paletteManager_;

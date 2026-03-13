@@ -16,6 +16,7 @@
 #include "module/ModuleCatalogContracts.h"
 #include "module/ModuleRegistry.h"
 #include "observability/Logger.h"
+#include "util/Time.h"
 
 namespace PicoLED
 {
@@ -122,6 +123,10 @@ Kernel::Kernel(ConfigurationManager& configurationManager, HardwareManager& hard
       logger_(logger)
 {
     renderingManager_.bindEffectManager(effectManager_);
+    ownedRenderCommandQueue_ = std::make_unique<InMemoryRenderCommandQueue>();
+    renderingManager_.bindRenderCommandQueue(*ownedRenderCommandQueue_);
+    ownedRenderPipeline_ =
+        std::make_unique<RenderPipeline>(renderingManager_, paletteManager_, *ownedRenderCommandQueue_, &effectManager_);
     controlDispatcher_.bind(commandBus_, queryBus_, controlCatalogProvider_);
     commandBus_.setExecutionObserver(
         [this](std::string_view typeKey, const CommandContext& context, const CommandResult& result)
@@ -137,6 +142,10 @@ Kernel::Kernel(ConfigurationManager& configurationManager, HardwareManager& hard
       logger_(logger)
 {
     renderingManager_.bindEffectManager(effectManager_);
+    ownedRenderCommandQueue_ = std::make_unique<InMemoryRenderCommandQueue>();
+    renderingManager_.bindRenderCommandQueue(*ownedRenderCommandQueue_);
+    ownedRenderPipeline_ =
+        std::make_unique<RenderPipeline>(renderingManager_, paletteManager_, *ownedRenderCommandQueue_, &effectManager_);
     controlDispatcher_.bind(commandBus_, queryBus_, controlCatalogProvider_);
     commandBus_.setExecutionObserver(
         [this](std::string_view typeKey, const CommandContext& context, const CommandResult& result)
@@ -368,7 +377,10 @@ bool Kernel::begin()
 
 void Kernel::loop()
 {
-    (void)phase_;
+    if (ownedRenderPipeline_ != nullptr && (phase_ == KernelPhase::Running || phase_ == KernelPhase::Degraded))
+    {
+        (void)ownedRenderPipeline_->loop(currentTimeMs());
+    }
 }
 
 KernelPhase Kernel::phase() const
@@ -616,7 +628,7 @@ bool Kernel::registerBaselineContracts()
         return false;
     }
 
-    renderingControlService_.bind(renderingManager_);
+    renderingControlService_.bind(renderingManager_, *ownedRenderPipeline_);
     if (!renderingControlService_.registerHandlers(commandBus_, queryBus_, RenderingSubsystem))
     {
         addIssue(KernelSubsystem, KernelQueryRegistrationFailed, "Baseline rendering contract registration failed",

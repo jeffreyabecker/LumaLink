@@ -11,6 +11,7 @@
 #include "kernel/PaletteManager.h"
 #include "kernel/RenderingManager.h"
 #include "render/OutputFactory.h"
+#include "render/RenderCommandQueue.h"
 #include "render/OutputRangeResolver.h"
 #include "render/PaletteFactory.h"
 #include "render/RenderStateTypes.h"
@@ -42,6 +43,7 @@ class RenderPipeline
 {
   public:
     RenderPipeline(RenderingManager& renderingManager, PaletteManager& paletteManager,
+                   IRenderCommandQueue& renderCommandQueue,
                    const EffectManager* effectManager = nullptr);
 
     [[nodiscard]] bool loop(uint32_t nowMs);
@@ -58,9 +60,9 @@ class RenderPipeline
     [[nodiscard]] ResolvedEffectAssignment
     resolveEffectAssignment(const ConfiguredRenderEffectAssignment& assignment) const;
     [[nodiscard]] RuntimePaletteHandle resolvePalette(std::string_view paletteId) const;
-    [[nodiscard]] bool reconfigureFromOutputsConfig();
+    [[nodiscard]] bool reconfigureFromOutputsConfig(const OutputsConfig& outputsConfig);
     [[nodiscard]] bool adoptOutputsBuildResult(OutputBuildResult buildResult);
-    void rebuildResolver();
+    void rebuildResolver(const SegmentConfig& segmentConfig);
     void refreshRuntimeTotals();
     void applyEffectAssignment(AppliedRenderSegmentState& renderer,
                                const ConfiguredRenderEffectAssignment& configuredAssignment, bool resetRuntimeState);
@@ -69,7 +71,9 @@ class RenderPipeline
                                std::span<const RenderEffectParameterDto> effectParameters);
     void updateAppliedConfigSummary(AppliedRenderSegmentState& renderer,
                                     const ConfiguredRenderSegmentState& configuredSegment) const;
-    [[nodiscard]] bool reconcileConfiguredState();
+    [[nodiscard]] bool reconcileConfiguredState(const ConfiguredRenderStateSnapshot& configuredSnapshot);
+    [[nodiscard]] bool drainCommandQueue();
+    [[nodiscard]] bool applyCommand(const RenderCommand& command);
     [[nodiscard]] std::optional<PixelView> pixelsForSegment(std::string_view key);
     [[nodiscard]] const OutputBuildResult& outputs() const;
     bool showOutputs();
@@ -78,6 +82,7 @@ class RenderPipeline
 
     RenderingManager& renderingManager_;
     PaletteManager& paletteManager_;
+    IRenderCommandQueue& renderCommandQueue_;
     const EffectManager* effectManager_ = nullptr;
     OutputBuildResult buildResult_{};
     std::unique_ptr<OutputRangeResolver> resolver_{};

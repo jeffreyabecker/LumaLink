@@ -157,7 +157,7 @@ void test_palette_control_contracts_are_published_through_shared_control_catalog
 
     TEST_ASSERT_TRUE(catalog.ok);
     TEST_ASSERT_TRUE(catalog.response.has_value());
-    TEST_ASSERT_EQUAL_UINT32(21, catalog.response->contracts.size());
+    TEST_ASSERT_EQUAL_UINT32(22, catalog.response->contracts.size());
     TEST_ASSERT_EQUAL_STRING("command.palette.remove", catalog.response->contracts[0].id.c_str());
     TEST_ASSERT_EQUAL_STRING("command.palette.reorder", catalog.response->contracts[1].id.c_str());
     TEST_ASSERT_EQUAL_STRING("command.palette.upsert", catalog.response->contracts[2].id.c_str());
@@ -173,12 +173,13 @@ void test_palette_control_contracts_are_published_through_shared_control_catalog
     TEST_ASSERT_EQUAL_STRING("query.module.catalog", catalog.response->contracts[12].id.c_str());
     TEST_ASSERT_EQUAL_STRING("query.palette.catalog", catalog.response->contracts[13].id.c_str());
     TEST_ASSERT_EQUAL_STRING("query.palette.get", catalog.response->contracts[14].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("query.rendering.outputs", catalog.response->contracts[15].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("query.rendering.segments", catalog.response->contracts[16].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("query.rendering.state", catalog.response->contracts[17].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("query.serial.control.discovery", catalog.response->contracts[18].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("query.serial.control.status", catalog.response->contracts[19].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("query.system.state", catalog.response->contracts[20].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("query.rendering.applied", catalog.response->contracts[15].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("query.rendering.outputs", catalog.response->contracts[16].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("query.rendering.segments", catalog.response->contracts[17].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("query.rendering.state", catalog.response->contracts[18].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("query.serial.control.discovery", catalog.response->contracts[19].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("query.serial.control.status", catalog.response->contracts[20].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("query.system.state", catalog.response->contracts[21].id.c_str());
 
     const auto* upsertContract = findContract(*catalog.response, "command.palette.upsert");
     const auto* paletteCatalogContract = findContract(*catalog.response, "query.palette.catalog");
@@ -186,6 +187,7 @@ void test_palette_control_contracts_are_published_through_shared_control_catalog
     const auto* removeContract = findContract(*catalog.response, "command.palette.remove");
     const auto* outputsContract = findContract(*catalog.response, "query.rendering.outputs");
     const auto* renderStateContract = findContract(*catalog.response, "query.rendering.state");
+    const auto* appliedRenderStateContract = findContract(*catalog.response, "query.rendering.applied");
     const auto* serialDiscoveryContract = findContract(*catalog.response, "query.serial.control.discovery");
 
     TEST_ASSERT_NOT_NULL(upsertContract);
@@ -194,6 +196,7 @@ void test_palette_control_contracts_are_published_through_shared_control_catalog
     TEST_ASSERT_NOT_NULL(removeContract);
     TEST_ASSERT_NOT_NULL(outputsContract);
     TEST_ASSERT_NOT_NULL(renderStateContract);
+    TEST_ASSERT_NOT_NULL(appliedRenderStateContract);
     TEST_ASSERT_NOT_NULL(serialDiscoveryContract);
 
     TEST_ASSERT_NOT_NULL(strstr(upsertContract->requestSchema.c_str(), "\"palette\""));
@@ -202,6 +205,7 @@ void test_palette_control_contracts_are_published_through_shared_control_catalog
     TEST_ASSERT_NOT_NULL(strstr(removeContract->requestSchema.c_str(), "\"paletteId\""));
     TEST_ASSERT_NOT_NULL(strstr(outputsContract->responseSchema.c_str(), "\"outputsConfig\""));
     TEST_ASSERT_NOT_NULL(strstr(renderStateContract->responseSchema.c_str(), "\"renderStateConfig\""));
+    TEST_ASSERT_NOT_NULL(strstr(appliedRenderStateContract->responseSchema.c_str(), "\"renderedFramesTotal\""));
     TEST_ASSERT_NOT_NULL(strstr(serialDiscoveryContract->responseSchema.c_str(), "\"moduleCatalogGeneration\""));
 }
 

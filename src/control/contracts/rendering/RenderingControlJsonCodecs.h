@@ -49,6 +49,105 @@ template <> struct JsonContractTraits<RenderingControl::OutputsConfigReadModel>
     }
 };
 
+template <> struct JsonContractTraits<RenderingControl::AppliedRenderSegmentReadModel>
+{
+    static constexpr std::string_view JsonSchema =
+        R"json({"type":"object","required":["segmentKey","enabled","selectedPaletteId","requestedEffectId","resolvedEffectId","resolvedSourceModule","fallbackReason","requestedEffectAvailable","usingFallback","renderedFrames","nextFrameDueAtMs","lastAppliedChangeMask","lastAppliedChangeClass","appliedStateVersion"],"properties":{"segmentKey":{"type":"string"},"enabled":{"type":"boolean"},"selectedPaletteId":{"type":"string"},"requestedEffectId":{"type":"string"},"resolvedEffectId":{"type":"string"},"resolvedSourceModule":{"type":"string"},"fallbackReason":{"type":"string"},"requestedEffectAvailable":{"type":"boolean"},"usingFallback":{"type":"boolean"},"renderedFrames":{"type":"integer"},"nextFrameDueAtMs":{"type":"integer"},"lastAppliedChangeMask":{"type":"integer"},"lastAppliedChangeClass":{"type":"integer"},"appliedStateVersion":{"type":"integer"}}})json";
+
+    [[nodiscard]] static RenderingControl::AppliedRenderSegmentReadModel fromJsonObject(const JsonObjectConst& json)
+    {
+        RenderingControl::AppliedRenderSegmentReadModel model;
+        model.segmentKey = json["segmentKey"] | "";
+        model.enabled = json["enabled"] | true;
+        model.selectedPaletteId = json["selectedPaletteId"] | "";
+        model.requestedEffectId = json["requestedEffectId"] | "";
+        model.resolvedEffectId = json["resolvedEffectId"] | "";
+        model.resolvedSourceModule = json["resolvedSourceModule"] | "";
+        model.fallbackReason = json["fallbackReason"] | "";
+        model.requestedEffectAvailable = json["requestedEffectAvailable"] | false;
+        model.usingFallback = json["usingFallback"] | true;
+        model.renderedFrames = json["renderedFrames"] | 0;
+        model.nextFrameDueAtMs = json["nextFrameDueAtMs"] | 0;
+        model.lastAppliedChangeMask = json["lastAppliedChangeMask"] | 0;
+        model.lastAppliedChangeClass = json["lastAppliedChangeClass"] | 0;
+        model.appliedStateVersion = json["appliedStateVersion"] | 0;
+        return model;
+    }
+
+    [[nodiscard]] static JsonDocument toJsonDocument(const RenderingControl::AppliedRenderSegmentReadModel& model)
+    {
+        JsonDocument document;
+        JsonObject json = document.to<JsonObject>();
+        json["segmentKey"] = model.segmentKey.c_str();
+        json["enabled"] = model.enabled;
+        json["selectedPaletteId"] = model.selectedPaletteId.c_str();
+        json["requestedEffectId"] = model.requestedEffectId.c_str();
+        json["resolvedEffectId"] = model.resolvedEffectId.c_str();
+        json["resolvedSourceModule"] = model.resolvedSourceModule.c_str();
+        json["fallbackReason"] = model.fallbackReason.c_str();
+        json["requestedEffectAvailable"] = model.requestedEffectAvailable;
+        json["usingFallback"] = model.usingFallback;
+        json["renderedFrames"] = model.renderedFrames;
+        json["nextFrameDueAtMs"] = model.nextFrameDueAtMs;
+        json["lastAppliedChangeMask"] = model.lastAppliedChangeMask;
+        json["lastAppliedChangeClass"] = model.lastAppliedChangeClass;
+        json["appliedStateVersion"] = model.appliedStateVersion;
+        return document;
+    }
+};
+
+template <> struct JsonContractTraits<RenderingControl::AppliedRenderStateReadModel>
+{
+    static constexpr std::string_view JsonSchema =
+        R"json({"type":"object","required":["schemaVersion","stateVersion","configuredStateVersion","appliedStateVersion","outputGeneration","mappingGeneration","renderedFramesTotal","lastAppliedChangeMask","lastAppliedChangeClass","segments"],"properties":{"schemaVersion":{"type":"integer"},"stateVersion":{"type":"integer"},"configuredStateVersion":{"type":"integer"},"appliedStateVersion":{"type":"integer"},"outputGeneration":{"type":"integer"},"mappingGeneration":{"type":"integer"},"renderedFramesTotal":{"type":"integer"},"lastAppliedChangeMask":{"type":"integer"},"lastAppliedChangeClass":{"type":"integer"},"segments":{"type":"array","items":{"type":"object"}}}})json";
+
+    [[nodiscard]] static RenderingControl::AppliedRenderStateReadModel fromJsonObject(const JsonObjectConst& json)
+    {
+        RenderingControl::AppliedRenderStateReadModel model;
+        model.schemaVersion = json["schemaVersion"] | 1;
+        model.stateVersion = json["stateVersion"] | 0;
+        model.configuredStateVersion = json["configuredStateVersion"] | 0;
+        model.appliedStateVersion = json["appliedStateVersion"] | 0;
+        model.outputGeneration = json["outputGeneration"] | 0;
+        model.mappingGeneration = json["mappingGeneration"] | 0;
+        model.renderedFramesTotal = json["renderedFramesTotal"] | 0;
+        model.lastAppliedChangeMask = json["lastAppliedChangeMask"] | 0;
+        model.lastAppliedChangeClass = json["lastAppliedChangeClass"] | 0;
+
+        for (JsonObjectConst segment : json["segments"].as<JsonArrayConst>())
+        {
+            model.segments.push_back(
+                PicoLED::fromJsonObject<RenderingControl::AppliedRenderSegmentReadModel>(segment));
+        }
+
+        return model;
+    }
+
+    [[nodiscard]] static JsonDocument toJsonDocument(const RenderingControl::AppliedRenderStateReadModel& model)
+    {
+        JsonDocument document;
+        JsonObject json = document.to<JsonObject>();
+        json["schemaVersion"] = model.schemaVersion;
+        json["stateVersion"] = model.stateVersion;
+        json["configuredStateVersion"] = model.configuredStateVersion;
+        json["appliedStateVersion"] = model.appliedStateVersion;
+        json["outputGeneration"] = model.outputGeneration;
+        json["mappingGeneration"] = model.mappingGeneration;
+        json["renderedFramesTotal"] = model.renderedFramesTotal;
+        json["lastAppliedChangeMask"] = model.lastAppliedChangeMask;
+        json["lastAppliedChangeClass"] = model.lastAppliedChangeClass;
+
+        JsonArray segments = json["segments"].to<JsonArray>();
+        for (const RenderingControl::AppliedRenderSegmentReadModel& segmentModel : model.segments)
+        {
+            JsonDocument segmentDocument = PicoLED::toJsonDocument(segmentModel);
+            segments.add(segmentDocument.as<JsonObjectConst>());
+        }
+
+        return document;
+    }
+};
+
 template <> struct JsonContractTraits<RenderingControl::SegmentConfigReadModel>
 {
     static constexpr std::string_view JsonSchema =
@@ -169,6 +268,31 @@ template <> struct JsonContractTraits<RenderingControl::GetRenderStateConfigQuer
     }
 
     [[nodiscard]] static JsonDocument toJsonDocument(const RenderingControl::GetRenderStateConfigQuery& query)
+    {
+        (void)query;
+        JsonDocument document;
+        document.to<JsonObject>();
+        return document;
+    }
+};
+
+template <> struct JsonContractTraits<RenderingControl::GetAppliedRenderStateQuery>
+{
+    static constexpr std::string_view JsonSchema = R"json({"type":"object","properties":{}})json";
+
+    [[nodiscard]] static JsonValidationResult validateJsonObject(const JsonObjectConst& json)
+    {
+        (void)json;
+        return JsonValidationResult::success();
+    }
+
+    [[nodiscard]] static RenderingControl::GetAppliedRenderStateQuery fromJsonObject(const JsonObjectConst& json)
+    {
+        (void)json;
+        return RenderingControl::GetAppliedRenderStateQuery{};
+    }
+
+    [[nodiscard]] static JsonDocument toJsonDocument(const RenderingControl::GetAppliedRenderStateQuery& query)
     {
         (void)query;
         JsonDocument document;

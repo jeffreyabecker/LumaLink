@@ -8,6 +8,7 @@
 #include "config/SegmentConfig.h"
 #include "kernel/ConfigurationManager.h"
 #include "kernel/EffectRegistration.h"
+#include "render/RenderCommandQueue.h"
 #include "render/ConfiguredRenderStateStore.h"
 
 namespace PicoLED
@@ -21,6 +22,7 @@ class RenderingManager
     explicit RenderingManager(ConfigurationManager& configurationManager);
 
     void bindEffectManager(const EffectManager& effectManager);
+    void bindRenderCommandQueue(IRenderCommandQueue& renderCommandQueue);
     bool begin();
     [[nodiscard]] bool ready() const;
     [[nodiscard]] ConfiguredRenderStateSnapshot snapshot() const;
@@ -42,6 +44,8 @@ class RenderingManager
 
   private:
     [[nodiscard]] bool hasSegmentDefinition(std::string_view segmentKey) const;
+    void publishConfiguredState(const ConfiguredRenderStateSnapshot& snapshot);
+    void publishTopologyState(const ConfiguredRenderStateSnapshot& snapshot);
     [[nodiscard]] bool persistConfiguredState(const ConfiguredRenderStateSnapshot& snapshot);
     [[nodiscard]] bool normalizeEffectAssignment(std::string effectId,
                                                  std::vector<RenderEffectParameterDto> effectParameters,
@@ -55,6 +59,7 @@ class RenderingManager
 
     ConfigurationManager& configurationManager_;
     const EffectManager* effectManager_ = nullptr;
+    IRenderCommandQueue* renderCommandQueue_ = nullptr;
     OutputsConfig outputsConfig_{};
     SegmentConfig segmentConfig_{};
     ConfiguredRenderStateStore configuredState_{};

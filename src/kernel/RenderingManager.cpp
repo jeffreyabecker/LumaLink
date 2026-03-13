@@ -113,6 +113,16 @@ void RenderingManager::bindEffectManager(const EffectManager& effectManager)
     effectManager_ = &effectManager;
 }
 
+void RenderingManager::bindRenderCommandQueue(IRenderCommandQueue& renderCommandQueue)
+{
+    renderCommandQueue_ = &renderCommandQueue;
+
+    if (initialized_)
+    {
+        publishTopologyState(configuredState_.snapshot());
+    }
+}
+
 bool RenderingManager::begin()
 {
     if (initialized_)
@@ -168,6 +178,7 @@ bool RenderingManager::begin()
 
     configuredState_ = std::move(candidate);
     initialized_ = true;
+    publishTopologyState(configuredState_.snapshot());
     return initialized_;
 }
 
@@ -221,6 +232,7 @@ bool RenderingManager::upsertSegment(ConfiguredRenderSegmentState segment)
     }
 
     configuredState_ = std::move(candidate);
+    publishConfiguredState(configuredState_.snapshot());
     return true;
 }
 
@@ -248,6 +260,7 @@ bool RenderingManager::removeSegment(std::string_view segmentKey)
     }
 
     configuredState_ = std::move(candidate);
+    publishConfiguredState(configuredState_.snapshot());
     return true;
 }
 
@@ -275,6 +288,7 @@ bool RenderingManager::clear()
     }
 
     configuredState_ = std::move(candidate);
+    publishConfiguredState(configuredState_.snapshot());
     return true;
 }
 
@@ -297,6 +311,7 @@ bool RenderingManager::setSegmentEnabled(std::string_view segmentKey, const bool
     }
 
     configuredState_ = std::move(candidate);
+    publishConfiguredState(configuredState_.snapshot());
     return true;
 }
 
@@ -319,6 +334,7 @@ bool RenderingManager::setSegmentPalette(std::string_view segmentKey, std::strin
     }
 
     configuredState_ = std::move(candidate);
+    publishConfiguredState(configuredState_.snapshot());
     return true;
 }
 
@@ -349,6 +365,7 @@ bool RenderingManager::setSegmentEffect(std::string_view segmentKey, std::string
     }
 
     configuredState_ = std::move(candidate);
+    publishConfiguredState(configuredState_.snapshot());
     return true;
 }
 
@@ -386,6 +403,7 @@ bool RenderingManager::replaceRenderStateConfig(RenderStateConfig renderStateCon
     }
 
     configuredState_ = std::move(candidate);
+    publishConfiguredState(configuredState_.snapshot());
     return true;
 }
 
@@ -403,7 +421,13 @@ bool RenderingManager::replaceOutputsConfig(OutputsConfig outputsConfig)
 
     outputsConfig_ = std::move(outputsConfig);
     ++outputGeneration_;
-    return configuredState_.setTopologyGenerations(outputGeneration_, mappingGeneration_);
+    if (!configuredState_.setTopologyGenerations(outputGeneration_, mappingGeneration_))
+    {
+        return false;
+    }
+
+    publishTopologyState(configuredState_.snapshot());
+    return true;
 }
 
 bool RenderingManager::replaceSegmentConfig(SegmentConfig segmentConfig)
@@ -447,6 +471,7 @@ bool RenderingManager::replaceSegmentConfig(SegmentConfig segmentConfig)
     ++mappingGeneration_;
     (void)candidate.setTopologyGenerations(outputGeneration_, mappingGeneration_);
     configuredState_ = std::move(candidate);
+    publishTopologyState(configuredState_.snapshot());
     return true;
 }
 
@@ -466,7 +491,36 @@ bool RenderingManager::setTopologyGenerations(const uint32_t outputGeneration, c
     }
 
     configuredState_ = std::move(candidate);
+    publishTopologyState(configuredState_.snapshot());
     return true;
+}
+
+void RenderingManager::publishConfiguredState(const ConfiguredRenderStateSnapshot& snapshot)
+{
+    if (renderCommandQueue_ == nullptr)
+    {
+        return;
+    }
+
+    RenderCommand command;
+    command.kind = RenderCommandKind::ReplaceConfiguredState;
+    command.configuredState = snapshot;
+    (void)renderCommandQueue_->enqueue(std::move(command));
+}
+
+void RenderingManager::publishTopologyState(const ConfiguredRenderStateSnapshot& snapshot)
+{
+    if (renderCommandQueue_ == nullptr)
+    {
+        return;
+    }
+
+    RenderCommand command;
+    command.kind = RenderCommandKind::SyncTopology;
+    command.outputsConfig = outputsConfig_;
+    command.segmentConfig = segmentConfig_;
+    command.configuredState = snapshot;
+    (void)renderCommandQueue_->enqueue(std::move(command));
 }
 
 bool RenderingManager::hasSegmentDefinition(const std::string_view segmentKey) const
