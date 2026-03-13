@@ -34,6 +34,8 @@ using PicoLED::OutputKind;
 using PicoLED::OutputsConfig;
 using PicoLED::PaletteManager;
 using PicoLED::PixelView;
+using PicoLED::RenderCommandBatch;
+using PicoLED::RenderCommandType;
 using PicoLED::RenderingManager;
 using PicoLED::RenderPipeline;
 using PicoLED::SegmentConfig;
@@ -726,6 +728,38 @@ void test_render_pipeline_switches_effect_instances_when_selection_changes()
     TEST_ASSERT_FALSE(pipeline.appliedState().segments[0].effectAssignment.usingFallback);
 }
 
+void test_rendering_manager_publishes_related_segment_mutations_as_single_batch()
+{
+    HostFsFixture fixture;
+    writeDefaultCatalog(fixture);
+    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    PaletteManager paletteManager(configurationManager);
+    RenderingManager renderingManager(configurationManager);
+    RenderQueueFixture renderQueue(renderingManager);
+
+    TEST_ASSERT_TRUE(configurationManager.begin());
+    TEST_ASSERT_TRUE(paletteManager.begin());
+    TEST_ASSERT_TRUE(renderingManager.begin());
+    TEST_ASSERT_TRUE(renderingManager.upsertSegment(makeConfiguredSegment("main", "aurora")));
+
+    renderQueue.queue.clear();
+
+    std::vector<PicoLED::RenderEffectParameterDto> parameters;
+    parameters.push_back(PicoLED::RenderEffectParameterDto{.id = "speed", .value = int32_t{42}});
+
+    TEST_ASSERT_TRUE(renderingManager.setSegmentEffect("main", "effects.custom", parameters));
+    TEST_ASSERT_EQUAL_UINT32(2, static_cast<uint32_t>(renderQueue.queue.count()));
+
+    RenderCommandBatch commands;
+    TEST_ASSERT_TRUE(renderQueue.queue.tryDequeue(commands));
+    TEST_ASSERT_EQUAL_UINT32(2, static_cast<uint32_t>(commands.size()));
+    TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(RenderCommandType::SetSegmentEffect),
+                            static_cast<uint8_t>(commands[0]->typeCode()));
+    TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(RenderCommandType::SetSegmentEffectParameters),
+                            static_cast<uint8_t>(commands[1]->typeCode()));
+    TEST_ASSERT_FALSE(renderQueue.queue.tryDequeue(commands));
+}
+
 void test_render_pipeline_reconciles_topology_backed_default_segment_state_from_rendering_manager()
 {
     HostFsFixture fixture;
@@ -820,6 +854,7 @@ int main(int, char**)
     RUN_TEST(test_render_pipeline_records_missing_effect_fallback_in_applied_assignment_state);
     RUN_TEST(test_render_pipeline_prefers_registered_effects_core_fallback_when_available);
     RUN_TEST(test_render_pipeline_switches_effect_instances_when_selection_changes);
+    RUN_TEST(test_rendering_manager_publishes_related_segment_mutations_as_single_batch);
     RUN_TEST(test_render_pipeline_reconciles_topology_backed_default_segment_state_from_rendering_manager);
     RUN_TEST(test_base_effect_keeps_timing_separate_from_runtime_state);
     return UNITY_END();

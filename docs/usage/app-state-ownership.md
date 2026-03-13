@@ -133,10 +133,10 @@ Notes:
 - The current codebase now separates configured render intent from applied render state through `ConfiguredRenderStateSnapshot` and `AppliedRenderStateSnapshot`; configured effect assignments are validated/canonicalized by `RenderingManager`, while the render pipeline tracks the resolved effect id, source module, fallback reason, and live instance separately from the requested assignment.
 - `RenderPipeline` should be treated as the sole render-side applier: it drains ordered render commands at safe frame boundaries and never acts as the control-side mutation surface.
 - `RenderingManager` is responsible for turning committed control-side changes into ordered render commands; the queue, not shared mutable render structures, is the cross-core handoff.
-- The render queue contract is now granular by design: output mutations use keyed add or delete commands, segment topology uses keyed add or delete commands, and configured render intent changes are handed off as explicit per-segment updates such as enabled, palette, effect selection, and effect-parameter changes.
+- The render queue contract is granular in command shape but batch-atomic in publication: output mutations use keyed add or delete commands, segment topology uses keyed add or delete commands, and configured render intent changes are handed off as explicit per-segment updates such as enabled, palette, effect selection, and effect-parameter changes, but each logical control-side commit should publish one ordered command batch so Core 1 never observes a half-published transition.
 - `DeleteOutput` is the render-side cascade boundary for output removal: applying it must prune any mapped segments from render-owned topology state, while `AddSegment` must reject segment definitions that reference unknown outputs.
 - Applied render state must remain publicly readable through passive snapshots/query projections so diagnostics and adapters can observe render truth without mutating it.
-- Queue ownership transfer must be explicit: once a render command is enqueued it becomes immutable producer output, and once dequeued it is owned exclusively by the render task until apply completes.
+- Queue ownership transfer must be explicit: once a render command batch is enqueued it becomes immutable producer output, and once dequeued the batch is owned exclusively by the render task until apply completes.
 - The target end-state is an intentionally tiny `RenderPipeline` public surface centered on `loop()`; configuration, build, effect construction, and mapping orchestration should live outside that public API.
 - Render apply work should classify changes explicitly: intrusive changes such as output configuration or segment-to-output mapping rebuilds versus trivial changes such as segment on/off, palette selection, effect selection, and effect parameter updates.
 
@@ -199,8 +199,8 @@ The key boundary is this:
 
 For render state specifically:
 
-- Core 0 commits configured segment render state and asks `RenderingManager` to derive the minimal ordered render-command sequence needed to realize that change.
-- Core 1 drains the dedicated render command queue at the top of the render loop, takes ownership of each dequeued command, applies it to render-owned runtime state, and only then renders the next frame.
+- Core 0 commits configured segment render state and asks `RenderingManager` to derive the minimal ordered render-command batch needed to realize that change.
+- Core 1 drains the dedicated render command queue at the top of the render loop, takes ownership of each dequeued batch, applies it to render-owned runtime state, and only then renders the next frame.
 - Read-only render truth comes back across the boundary as passive applied-state snapshots or query projections, never by granting Core 0 direct mutation access to render-owned structures.
 
 That implies a command from HTTP, serial, or DDP should not directly rewrite render-owned structures. It should be translated into a handoff that the render owner applies.

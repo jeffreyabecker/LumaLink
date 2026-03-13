@@ -592,15 +592,20 @@ bool RenderPipeline::loop(uint32_t nowMs)
 
 bool RenderPipeline::drainCommandQueue()
 {
-    RenderCommandPtr command;
-    while (renderCommandQueue_.tryDequeue(command))
+    RenderCommandBatch commands;
+    while (renderCommandQueue_.tryDequeue(commands))
     {
-        if (command == nullptr || !applyCommand(*command))
+        for (RenderCommandPtr& command : commands)
         {
-            return false;
+            if (command == nullptr || !applyCommand(*command))
+            {
+                return false;
+            }
+
+            command.reset();
         }
 
-        command.reset();
+        commands.clear();
     }
 
     return true;

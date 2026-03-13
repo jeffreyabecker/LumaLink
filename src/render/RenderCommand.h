@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <memory>
 #include <optional>
+#include <vector>
 
 #include "config/OutputsConfig.h"
 #include "config/SegmentConfig.h"
@@ -40,6 +41,7 @@ class RenderCommand
 inline RenderCommand::~RenderCommand() = default;
 
 using RenderCommandPtr = std::unique_ptr<RenderCommand>;
+using RenderCommandBatch = std::vector<RenderCommandPtr>;
 
 class AddOutputRenderCommand final : public RenderCommand
 {

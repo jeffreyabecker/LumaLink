@@ -49,7 +49,7 @@ class RenderingManager
     void removeSegmentsMappedToOutput(std::string_view outputKey, SegmentConfig& segmentConfig,
                                       ConfiguredRenderStateStore& configuredState) const;
     void publishFullState();
-    void publishSegmentSnapshot(const ConfiguredRenderSegmentState& segment);
+    void appendSegmentSnapshot(const ConfiguredRenderSegmentState& segment, RenderCommandBatch& commands) const;
     void publishConfiguredSegmentChanges(const ConfiguredRenderStateSnapshot& previousSnapshot,
                                          const ConfiguredRenderStateSnapshot& currentSnapshot);
     [[nodiscard]] bool persistConfiguredState(const ConfiguredRenderStateSnapshot& snapshot);

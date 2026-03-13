@@ -4,6 +4,7 @@
 #include <deque>
 #include <memory>
 #include <utility>
+#include <vector>
 
 #include "render/RenderCommand.h"
 
@@ -20,8 +21,8 @@ class IRenderCommandQueue
   public:
     virtual ~IRenderCommandQueue() = default;
 
-    [[nodiscard]] virtual bool enqueue(RenderCommandPtr command) = 0;
-    [[nodiscard]] virtual bool tryDequeue(RenderCommandPtr& command) = 0;
+    [[nodiscard]] virtual bool enqueue(RenderCommandBatch commands) = 0;
+    [[nodiscard]] virtual bool tryDequeue(RenderCommandBatch& commands) = 0;
     [[nodiscard]] virtual std::size_t count() const = 0;
     virtual void clear() = 0;
 };
@@ -31,36 +32,56 @@ class InMemoryRenderCommandQueue final : public IRenderCommandQueue
   public:
     explicit InMemoryRenderCommandQueue(const std::size_t capacity = RenderCommandQueueDepth) : capacity_(capacity) {}
 
-    [[nodiscard]] bool enqueue(RenderCommandPtr command) override
+    [[nodiscard]] bool enqueue(RenderCommandBatch commands) override
     {
-        if (command == nullptr || commands_.size() >= capacity_)
+        if (commands.empty())
         {
             return false;
         }
 
-        commands_.push_back(std::move(command));
+        for (const RenderCommandPtr& command : commands)
+        {
+            if (command == nullptr)
+            {
+                return false;
+            }
+        }
+
+        if ((queuedCommandCount_ + commands.size()) > capacity_)
+        {
+            return false;
+        }
+
+        queuedCommandCount_ += commands.size();
+        commands_.push_back(std::move(commands));
         return true;
     }
 
-    [[nodiscard]] bool tryDequeue(RenderCommandPtr& command) override
+    [[nodiscard]] bool tryDequeue(RenderCommandBatch& commands) override
     {
         if (commands_.empty())
         {
             return false;
         }
 
-        command = std::move(commands_.front());
+        commands = std::move(commands_.front());
+        queuedCommandCount_ -= commands.size();
         commands_.pop_front();
         return true;
     }
 
-    [[nodiscard]] std::size_t count() const override { return commands_.size(); }
+    [[nodiscard]] std::size_t count() const override { return queuedCommandCount_; }
 
-    void clear() override { commands_.clear(); }
+    void clear() override
+    {
+        commands_.clear();
+        queuedCommandCount_ = 0;
+    }
 
   private:
     std::size_t capacity_ = 0;
-    std::deque<RenderCommandPtr> commands_{};
+    std::size_t queuedCommandCount_ = 0;
+    std::deque<RenderCommandBatch> commands_{};
 };
 
 } // namespace PicoLED
