@@ -17,12 +17,14 @@ inline constexpr std::string_view TravelRateParameterId = "travel_rate";
 inline constexpr std::string_view EdgeSoftnessParameterId = "edge_softness";
 inline constexpr std::string_view CycleRateParameterId = "cycle_rate";
 inline constexpr std::string_view LitFractionParameterId = "lit_fraction";
+inline constexpr std::string_view BlendAmountParameterId = "blend_amount";
 inline constexpr std::string_view BackgroundModeParameterId = "background_mode";
 inline constexpr std::string_view ColorModeParameterId = "color_mode";
 inline constexpr std::string_view WrapModeParameterId = "wrap_mode";
 inline constexpr std::string_view BlendModeParameterId = "blend_mode";
 
-inline constexpr std::string_view BackgroundModeOff = "off";
+inline constexpr std::string_view BackgroundModeBlack = "black";
+inline constexpr std::string_view BackgroundModeWhite = "white";
 inline constexpr std::string_view BackgroundModePaletteFill = "palette_fill";
 inline constexpr std::string_view BackgroundModePaletteAccent = "palette_accent";
 
@@ -48,7 +50,8 @@ inline constexpr std::string_view BlendModeDitheredLinear = "dithered_linear";
 
 enum class BackgroundMode : uint8_t
 {
-    Off,
+    Black,
+    White,
     PaletteFill,
     PaletteAccent,
 };
@@ -71,9 +74,14 @@ enum class ColorMode : uint8_t
 
 [[nodiscard]] inline BackgroundMode parseBackgroundMode(const std::string_view value)
 {
-    if (value == BackgroundModeOff)
+    if (value == BackgroundModeBlack)
     {
-        return BackgroundMode::Off;
+        return BackgroundMode::Black;
+    }
+
+    if (value == BackgroundModeWhite)
+    {
+        return BackgroundMode::White;
     }
 
     if (value == BackgroundModePaletteAccent)
@@ -222,6 +230,19 @@ applySettingsFromParameters(const std::span<std::pair<std::string_view, EffectPa
                 if (const float* concreteValue = std::get_if<float>(&value))
                 {
                     settings.litFraction = sanitizeUnitInterval(*concreteValue);
+                }
+
+                continue;
+            }
+        }
+
+        if constexpr (requires(TSettings candidate, const float parsed) { candidate.blendAmount = parsed; })
+        {
+            if (parameterId == BlendAmountParameterId)
+            {
+                if (const float* concreteValue = std::get_if<float>(&value))
+                {
+                    settings.blendAmount = sanitizeUnitInterval(*concreteValue);
                 }
 
                 continue;

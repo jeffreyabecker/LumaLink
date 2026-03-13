@@ -47,7 +47,7 @@ class BlinkEffect : public BaseEffect
         uint8_t cycleRate = 96;
         float litFraction = 0.5f;
         ColorMode colorMode = ColorMode::Palette;
-        BackgroundMode backgroundMode = BackgroundMode::Off;
+        BackgroundMode backgroundMode = BackgroundMode::Black;
         lw::colors::palettes::PaletteSampleOptions<Color> samplingOptions = {};
     };
 
@@ -59,6 +59,11 @@ class BlinkEffect : public BaseEffect
                                lw::colors::palettes::PaletteSampleOptions<Color> options)
             : palette_(palette), backgroundMode_(backgroundMode), options_(options)
         {
+            if (backgroundMode_ == BackgroundMode::White)
+            {
+                backgroundColor_ = Color{65535, 65535, 65535, 0, 0};
+            }
+
             if (backgroundMode_ == BackgroundMode::PaletteAccent)
             {
                 backgroundColor_ =
@@ -68,12 +73,12 @@ class BlinkEffect : public BaseEffect
 
         [[nodiscard]] Color operator()(const size_t paletteIndex) const
         {
-            if (backgroundMode_ == BackgroundMode::Off)
+            if (backgroundMode_ == BackgroundMode::Black)
             {
                 return {};
             }
 
-            if (backgroundMode_ == BackgroundMode::PaletteAccent)
+            if (backgroundMode_ != BackgroundMode::PaletteFill)
             {
                 return backgroundColor_;
             }
@@ -85,7 +90,7 @@ class BlinkEffect : public BaseEffect
         static constexpr size_t PaletteAccentIndex = 128;
 
         const lw::colors::palettes::IPalette<Color>& palette_;
-        BackgroundMode backgroundMode_ = BackgroundMode::Off;
+        BackgroundMode backgroundMode_ = BackgroundMode::Black;
         Color backgroundColor_{};
         lw::colors::palettes::PaletteSampleOptions<Color> options_;
     };

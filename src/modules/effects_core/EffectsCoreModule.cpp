@@ -3,6 +3,7 @@
 #include <utility>
 
 #include "modules/effects_core/BlinkEffect.h"
+#include "modules/effects_core/FadeEffect.h"
 #include "render/FillEffect.h"
 
 namespace PicoLED
@@ -50,7 +51,8 @@ Render::EffectParameterDescriptor makeBackgroundModeParameter()
     descriptor.controlType = Render::EffectParameterControlType::Radio;
     descriptor.initialValue = std::string(EffectParameters::BackgroundModePaletteFill);
     descriptor.options = {
-        Render::EffectParameterOption{std::string(EffectParameters::BackgroundModeOff), "Off"},
+        Render::EffectParameterOption{std::string(EffectParameters::BackgroundModeBlack), "Black"},
+        Render::EffectParameterOption{std::string(EffectParameters::BackgroundModeWhite), "White"},
         Render::EffectParameterOption{std::string(EffectParameters::BackgroundModePaletteFill), "Palette Fill"},
         Render::EffectParameterOption{std::string(EffectParameters::BackgroundModePaletteAccent), "Palette Accent"},
     };
@@ -60,7 +62,7 @@ Render::EffectParameterDescriptor makeBackgroundModeParameter()
 Render::EffectParameterDescriptor makeBlinkBackgroundModeParameter()
 {
     Render::EffectParameterDescriptor descriptor = makeBackgroundModeParameter();
-    descriptor.initialValue = std::string(EffectParameters::BackgroundModeOff);
+    descriptor.initialValue = std::string(EffectParameters::BackgroundModeBlack);
     return descriptor;
 }
 
@@ -120,6 +122,22 @@ Render::EffectParameterDescriptor makeColorModeParameter()
     return descriptor;
 }
 
+Render::EffectParameterDescriptor makePulseBackgroundModeParameter()
+{
+    Render::EffectParameterDescriptor descriptor;
+    descriptor.id = std::string(EffectParameters::BackgroundModeParameterId);
+    descriptor.displayName = "Background Mode";
+    descriptor.valueType = Render::EffectParameterValueType::Enum;
+    descriptor.controlType = Render::EffectParameterControlType::Radio;
+    descriptor.initialValue = std::string(EffectParameters::BackgroundModePaletteFill);
+    descriptor.options = {
+        Render::EffectParameterOption{std::string(EffectParameters::BackgroundModeBlack), "Black"},
+        Render::EffectParameterOption{std::string(EffectParameters::BackgroundModeWhite), "White"},
+        Render::EffectParameterOption{std::string(EffectParameters::BackgroundModePaletteFill), "Palette Fill"},
+    };
+    return descriptor;
+}
+
 Render::EffectRegistration makeFillRegistration()
 {
     Render::EffectRegistration registration;
@@ -163,6 +181,25 @@ Render::EffectRegistration makeBlinkRegistration()
     return registration;
 }
 
+Render::EffectRegistration makeFadeRegistration()
+{
+    Render::EffectRegistration registration;
+    registration.id = std::string(EffectsCoreModule::FadeEffectId);
+    registration.displayName = std::string(EffectsCoreModule::FadeEffectDisplayName);
+    registration.description = "Parameterized pulse-mix fade effect contributed by the built-in effects.core module";
+    registration.tags = std::string(EffectsCoreModule::FadeEffectTags);
+    registration.palette.required = true;
+    registration.palette.applicationMode = Render::EffectPaletteApplicationMode::BlendWithParameters;
+    registration.palette.allowsPaletteSelection = true;
+    registration.parameters = {
+        makeIntegerSliderParameter(EffectParameters::CycleRateParameterId, "Cycle Rate", 96, 0, 255),
+        makeFloatSliderParameter(EffectParameters::BlendAmountParameterId, "Blend Amount", 1.0f, 0.0f, 1.0f),
+        makePulseBackgroundModeParameter(),
+    };
+    registration.factory = []() -> Render::BaseEffectPtr { return std::make_unique<Render::FadeEffect>(); };
+    return registration;
+}
+
 } // namespace
 
 EffectsCoreModule::EffectsCoreModule()
@@ -177,7 +214,12 @@ bool EffectsCoreModule::registerEffects(EffectRegistrar& registrar)
         return false;
     }
 
-    return registrar.registerEffect(makeBlinkRegistration());
+    if (!registrar.registerEffect(makeBlinkRegistration()))
+    {
+        return false;
+    }
+
+    return registrar.registerEffect(makeFadeRegistration());
 }
 
 } // namespace PicoLED

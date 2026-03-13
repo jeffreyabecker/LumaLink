@@ -111,7 +111,7 @@ void test_fill_effect_travel_rate_can_wipe_into_black_background()
         {PicoLED::Render::EffectsHelper::TravelRateParameterId, makeIntValue(255)},
         {PicoLED::Render::EffectsHelper::EdgeSoftnessParameterId, makeFloatValue(0.0f)},
         {PicoLED::Render::EffectsHelper::BackgroundModeParameterId,
-         makeEnumValue(PicoLED::Render::EffectsHelper::BackgroundModeOff.data())},
+         makeEnumValue(PicoLED::Render::EffectsHelper::BackgroundModeBlack.data())},
     };
     effect.setParameters(parameters);
 
@@ -135,7 +135,7 @@ void test_fill_effect_edge_softness_blends_across_the_travel_seam()
         {PicoLED::Render::EffectsHelper::TravelRateParameterId, makeIntValue(255)},
         {PicoLED::Render::EffectsHelper::EdgeSoftnessParameterId, makeFloatValue(0.5f)},
         {PicoLED::Render::EffectsHelper::BackgroundModeParameterId,
-         makeEnumValue(PicoLED::Render::EffectsHelper::BackgroundModeOff.data())},
+         makeEnumValue(PicoLED::Render::EffectsHelper::BackgroundModeBlack.data())},
     };
     effect.setParameters(parameters);
 

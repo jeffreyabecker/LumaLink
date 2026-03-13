@@ -70,6 +70,11 @@ class FillEffect : public BaseEffect
             : _palette(palette), _backgroundOffset((phaseOffset + travelOffset + 128u) & 0xFFu),
               _backgroundMode(backgroundMode), _options(options)
         {
+            if (_backgroundMode == BackgroundMode::White)
+            {
+                _backgroundColor = Color{65535, 65535, 65535, 0, 0};
+            }
+
             if (_backgroundMode == BackgroundMode::PaletteAccent)
             {
                 _backgroundColor = lw::colors::palettes::samplePaletteAt<Color>(_palette.stops(),

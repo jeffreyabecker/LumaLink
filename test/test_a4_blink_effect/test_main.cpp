@@ -85,7 +85,7 @@ void test_blink_effect_can_gate_to_black_background()
         {PicoLED::Render::EffectsHelper::CycleRateParameterId, makeIntValue(255)},
         {PicoLED::Render::EffectsHelper::LitFractionParameterId, makeFloatValue(0.25f)},
         {PicoLED::Render::EffectsHelper::BackgroundModeParameterId,
-         makeEnumValue(PicoLED::Render::EffectsHelper::BackgroundModeOff.data())},
+         makeEnumValue(PicoLED::Render::EffectsHelper::BackgroundModeBlack.data())},
     };
     effect.setParameters(parameters);
 
@@ -144,6 +144,29 @@ void test_blink_effect_palette_accent_uses_accent_color_foreground()
     }
 }
 
+void test_blink_effect_can_gate_to_white_background()
+{
+    PicoLED::Render::BlinkEffect effect(16);
+    std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
+        {PicoLED::Render::EffectsHelper::CycleRateParameterId, makeIntValue(255)},
+        {PicoLED::Render::EffectsHelper::LitFractionParameterId, makeFloatValue(0.25f)},
+        {PicoLED::Render::EffectsHelper::BackgroundModeParameterId,
+         makeEnumValue(PicoLED::Render::EffectsHelper::BackgroundModeWhite.data())},
+    };
+    effect.setParameters(parameters);
+
+    PicoLED::RuntimePalette palette = PicoLED::RuntimePalette::color1(PicoLED::Color{0, 0, 0, 0, 0});
+    PixelSurface surface(4);
+
+    (void)effect.render(surface.view(), palette, PicoLED::Render::BlinkEffect::AnimationTimeScaleMs / 2);
+
+    const PicoLED::Color white{65535, 65535, 65535, 0, 0};
+    for (const PicoLED::Color& pixel : surface.pixels())
+    {
+        TEST_ASSERT_TRUE(pixel == white);
+    }
+}
+
 int main()
 {
     UNITY_BEGIN();
@@ -151,5 +174,6 @@ int main()
     RUN_TEST(test_blink_effect_can_gate_to_black_background);
     RUN_TEST(test_blink_effect_palette_fill_background_is_used_when_unlit);
     RUN_TEST(test_blink_effect_palette_accent_uses_accent_color_foreground);
+    RUN_TEST(test_blink_effect_can_gate_to_white_background);
     return UNITY_END();
 }
