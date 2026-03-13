@@ -182,6 +182,29 @@ void test_fill_effect_parameter_updates_preserve_existing_sampling_settings()
     assertPixelsEqual(surface.pixels(), expected);
 }
 
+void test_effects_helper_parses_palette_sample_options_when_settings_expose_sampling_options()
+{
+    struct SamplingSettings
+    {
+        lw::colors::palettes::PaletteSampleOptions<PicoLED::Color> samplingOptions{};
+    };
+
+    std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
+        {PicoLED::Render::EffectsHelper::WrapModeParameterId,
+         makeEnumValue(PicoLED::Render::EffectsHelper::WrapModeMirror.data())},
+        {PicoLED::Render::EffectsHelper::BlendModeParameterId,
+         makeEnumValue(PicoLED::Render::EffectsHelper::BlendModeCosine.data())},
+    };
+
+    const SamplingSettings settings = PicoLED::Render::EffectsHelper::fillSettingsFromParameters<SamplingSettings>(
+        std::span<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>>(parameters));
+
+    TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(lw::colors::palettes::WrapMode::Mirror),
+                            static_cast<uint8_t>(settings.samplingOptions.wrapMode));
+    TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(lw::colors::palettes::BlendMode::Cosine),
+                            static_cast<uint8_t>(settings.samplingOptions.blendMode));
+}
+
 int main()
 {
     UNITY_BEGIN();
@@ -190,5 +213,6 @@ int main()
     RUN_TEST(test_fill_effect_travel_rate_can_wipe_into_black_background);
     RUN_TEST(test_fill_effect_edge_softness_blends_across_the_travel_seam);
     RUN_TEST(test_fill_effect_parameter_updates_preserve_existing_sampling_settings);
+    RUN_TEST(test_effects_helper_parses_palette_sample_options_when_settings_expose_sampling_options);
     return UNITY_END();
 }

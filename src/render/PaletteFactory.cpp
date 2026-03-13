@@ -105,6 +105,30 @@ class SteppedPalette final : public RuntimePaletteInterface
     return palette != nullptr;
 }
 
+[[nodiscard]] bool tryCreateTemporalRainbowPalette(const PaletteSourceConfig& source,
+                                                   std::unique_ptr<RuntimePaletteInterface>& palette,
+                                                   uint8_t& updateStep)
+{
+    JsonDocument paramsDocument;
+    if (deserializeJson(paramsDocument, source.paramsJson.c_str()) || !paramsDocument.is<JsonObjectConst>())
+    {
+        return false;
+    }
+
+    JsonObjectConst params = paramsDocument.as<JsonObjectConst>();
+
+    uint32_t parsedUpdateStep = 1;
+
+    if (!tryReadUintParam(params, "updateStep", 1, 0, 255, parsedUpdateStep))
+    {
+        return false;
+    }
+
+    updateStep = static_cast<uint8_t>(parsedUpdateStep);
+    palette = std::make_unique<lw::colors::palettes::TemporalRainbowPaletteGenerator<Color>>();
+    return palette != nullptr;
+}
+
 [[nodiscard]] bool tryCreateRandomSmoothPalette(const PaletteSourceConfig& source,
                                                 std::unique_ptr<RuntimePaletteInterface>& palette, uint8_t& updateStep)
 {
@@ -188,6 +212,10 @@ RuntimePaletteHandle buildRuntimePaletteFromDefinition(const PaletteDefinitionCo
     if (definition.source.generatorId == "lw.rainbow")
     {
         created = tryCreateRainbowPalette(definition.source, generator, updateStep);
+    }
+    else if (definition.source.generatorId == "lw.temporal-rainbow")
+    {
+        created = tryCreateTemporalRainbowPalette(definition.source, generator, updateStep);
     }
     else if (definition.source.generatorId == "lw.random-smooth")
     {

@@ -116,7 +116,6 @@ Render::EffectParameterDescriptor makeColorModeParameter()
     descriptor.options = {
         Render::EffectParameterOption{std::string(EffectParameters::ColorModePalette), "Palette"},
         Render::EffectParameterOption{std::string(EffectParameters::ColorModePaletteAccent), "Palette Accent"},
-        Render::EffectParameterOption{std::string(EffectParameters::ColorModeRainbowTime), "Rainbow Time"},
     };
     return descriptor;
 }

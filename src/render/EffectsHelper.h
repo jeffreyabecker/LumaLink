@@ -28,7 +28,6 @@ inline constexpr std::string_view BackgroundModePaletteAccent = "palette_accent"
 
 inline constexpr std::string_view ColorModePalette = "palette";
 inline constexpr std::string_view ColorModePaletteAccent = "palette_accent";
-inline constexpr std::string_view ColorModeRainbowTime = "rainbow_time";
 
 inline constexpr std::string_view WrapModeClamp = "clamp";
 inline constexpr std::string_view WrapModeCircular = "circular";
@@ -58,7 +57,6 @@ enum class ColorMode : uint8_t
 {
     Palette,
     PaletteAccent,
-    RainbowTime,
 };
 
 [[nodiscard]] inline uint8_t sanitizeByte(const int32_t value)
@@ -91,11 +89,6 @@ enum class ColorMode : uint8_t
     if (value == ColorModePaletteAccent)
     {
         return ColorMode::PaletteAccent;
-    }
-
-    if (value == ColorModeRainbowTime)
-    {
-        return ColorMode::RainbowTime;
     }
 
     return ColorMode::Palette;
@@ -289,6 +282,21 @@ applySettingsFromParameters(const std::span<std::pair<std::string_view, EffectPa
             }
         }
 
+        if constexpr (requires(TSettings candidate, const lw::colors::palettes::WrapMode parsed) {
+                          candidate.samplingOptions.wrapMode = parsed;
+                      })
+        {
+            if (parameterId == WrapModeParameterId)
+            {
+                if (const std::string* concreteValue = std::get_if<std::string>(&value))
+                {
+                    settings.samplingOptions.wrapMode = parseWrapMode(*concreteValue);
+                }
+
+                continue;
+            }
+        }
+
         if constexpr (requires(TSettings candidate, const lw::colors::palettes::BlendMode parsed) {
                           candidate.blendMode = parsed;
                       })
@@ -298,6 +306,21 @@ applySettingsFromParameters(const std::span<std::pair<std::string_view, EffectPa
                 if (const std::string* concreteValue = std::get_if<std::string>(&value))
                 {
                     settings.blendMode = parseBlendMode(*concreteValue);
+                }
+
+                continue;
+            }
+        }
+
+        if constexpr (requires(TSettings candidate, const lw::colors::palettes::BlendMode parsed) {
+                          candidate.samplingOptions.blendMode = parsed;
+                      })
+        {
+            if (parameterId == BlendModeParameterId)
+            {
+                if (const std::string* concreteValue = std::get_if<std::string>(&value))
+                {
+                    settings.samplingOptions.blendMode = parseBlendMode(*concreteValue);
                 }
             }
         }
@@ -314,10 +337,22 @@ fillSettingsFromParameters(const std::span<std::pair<std::string_view, EffectPar
     return applySettingsFromParameters(parameters, std::move(settings));
 }
 
+template <typename TSettings>
+[[nodiscard]] lw::colors::palettes::PaletteSampleOptions<Color> samplingOptionsFromSettings(const TSettings& settings)
+{
+    if constexpr (requires(const TSettings candidate) { candidate.samplingOptions; })
+    {
+        return settings.samplingOptions;
+    }
+
+    return {};
+}
+
 template <typename TSampler, typename TSettings>
 void writeEffectSamples(PixelView& pixels, RuntimePaletteInterface& palette, uint32_t frameNumber,
-                        const TSettings& settings, lw::colors::palettes::PaletteSampleOptions<Color> options)
+                        const TSettings& settings)
 {
+    const auto options = samplingOptionsFromSettings(settings);
     auto sampler = TSampler(palette, pixels.size(), frameNumber, settings, options);
     auto sampleRange = lw::colors::palettes::PaletteSampleRangeT<Color, TSampler, lw::IndexRange>(
         sampler, lw::IndexRange::fromCount(pixels.size()));

@@ -122,26 +122,26 @@ void test_blink_effect_palette_fill_background_is_used_when_unlit()
     assertPixelsEqual(surface.pixels(), expected);
 }
 
-void test_blink_effect_rainbow_time_changes_foreground_over_time()
+void test_blink_effect_palette_accent_uses_accent_color_foreground()
 {
     PicoLED::Render::BlinkEffect effect(16);
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::EffectsHelper::CycleRateParameterId, makeIntValue(96)},
         {PicoLED::Render::EffectsHelper::ColorModeParameterId,
-         makeEnumValue(PicoLED::Render::EffectsHelper::ColorModeRainbowTime.data())},
+         makeEnumValue(PicoLED::Render::EffectsHelper::ColorModePaletteAccent.data())},
     };
     effect.setParameters(parameters);
 
-    PicoLED::RuntimePalette palette = PicoLED::RuntimePalette::color1(PicoLED::Color{65535, 65535, 65535, 0, 0});
-    PixelSurface firstSurface(6);
-    PixelSurface secondSurface(6);
+    PicoLED::RuntimePalette palette = PicoLED::RuntimePalette::parse("0,000000|127,00FF00|255,FFFFFF");
+    PixelSurface surface(6);
 
-    (void)effect.render(firstSurface.view(), palette, 0);
-    (void)effect.render(secondSurface.view(), palette, PicoLED::Render::BlinkEffect::AnimationTimeScaleMs);
+    (void)effect.render(surface.view(), palette, 0);
 
-    TEST_ASSERT_FALSE(firstSurface.pixels()[0] == secondSurface.pixels()[0]);
-    TEST_ASSERT_FALSE(firstSurface.pixels()[3] == PicoLED::Color{});
-    TEST_ASSERT_FALSE(secondSurface.pixels()[3] == PicoLED::Color{});
+    const PicoLED::Color accent =
+        lw::colors::palettes::samplePaletteAt<PicoLED::Color>(palette.stops(), static_cast<size_t>(128), {});
+    for (const PicoLED::Color& pixel : surface.pixels())
+    {
+        TEST_ASSERT_TRUE(pixel == accent);
+    }
 }
 
 int main()
@@ -150,6 +150,6 @@ int main()
     RUN_TEST(test_blink_effect_with_zero_cycle_rate_holds_palette_foreground);
     RUN_TEST(test_blink_effect_can_gate_to_black_background);
     RUN_TEST(test_blink_effect_palette_fill_background_is_used_when_unlit);
-    RUN_TEST(test_blink_effect_rainbow_time_changes_foreground_over_time);
+    RUN_TEST(test_blink_effect_palette_accent_uses_accent_color_foreground);
     return UNITY_END();
 }

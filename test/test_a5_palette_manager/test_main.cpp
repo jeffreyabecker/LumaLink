@@ -125,6 +125,17 @@ void writeGeneratorCatalog(HostFsFixture& fixture)
       }
     },
     {
+      "id": "temporal-rainbow",
+      "displayName": "Temporal Rainbow",
+      "sortOrder": 35.0,
+      "source": {
+        "generatorId": "lw.temporal-rainbow",
+        "params": {
+          "updateStep": 3
+        }
+      }
+    },
+    {
       "id": "cycle",
       "displayName": "Cycle",
       "sortOrder": 40.0,
@@ -375,15 +386,18 @@ void test_palette_manager_registers_documented_generator_ids_and_resolves_genera
     TEST_ASSERT_TRUE(configurationManager.begin());
     TEST_ASSERT_TRUE(paletteManager.begin());
 
-    TEST_ASSERT_EQUAL_UINT32(3, paletteManager.supportedGeneratorIds().size());
+    TEST_ASSERT_EQUAL_UINT32(4, paletteManager.supportedGeneratorIds().size());
     TEST_ASSERT_EQUAL_STRING("lw.rainbow", paletteManager.supportedGeneratorIds()[0].c_str());
-    TEST_ASSERT_EQUAL_STRING("lw.random-smooth", paletteManager.supportedGeneratorIds()[1].c_str());
-    TEST_ASSERT_EQUAL_STRING("lw.random-cycle", paletteManager.supportedGeneratorIds()[2].c_str());
+    TEST_ASSERT_EQUAL_STRING("lw.temporal-rainbow", paletteManager.supportedGeneratorIds()[1].c_str());
+    TEST_ASSERT_EQUAL_STRING("lw.random-smooth", paletteManager.supportedGeneratorIds()[2].c_str());
+    TEST_ASSERT_EQUAL_STRING("lw.random-cycle", paletteManager.supportedGeneratorIds()[3].c_str());
 
     RuntimePaletteHandle rainbow = buildResolvedPalette(paletteManager.palettes(), "rainbow");
+    RuntimePaletteHandle temporalRainbow = buildResolvedPalette(paletteManager.palettes(), "temporal-rainbow");
     RuntimePaletteHandle smooth = buildResolvedPalette(paletteManager.palettes(), "smooth");
     RuntimePaletteHandle cycle = buildResolvedPalette(paletteManager.palettes(), "cycle");
     TEST_ASSERT_NOT_NULL(rainbow.get());
+    TEST_ASSERT_NOT_NULL(temporalRainbow.get());
     TEST_ASSERT_NOT_NULL(smooth.get());
     TEST_ASSERT_NOT_NULL(cycle.get());
 
@@ -391,6 +405,10 @@ void test_palette_manager_registers_documented_generator_ids_and_resolves_genera
     TEST_ASSERT_EQUAL_UINT32(4, rainbowStops.size());
     TEST_ASSERT_EQUAL_UINT8(0, rainbowStops[0].index);
     TEST_ASSERT_EQUAL_UINT8(3, rainbowStops[3].index);
+    const auto temporalStops = temporalRainbow->stops();
+    TEST_ASSERT_EQUAL_UINT32(2, temporalStops.size());
+    TEST_ASSERT_EQUAL_UINT8(0, temporalStops[0].index);
+    TEST_ASSERT_EQUAL_UINT8(255, temporalStops[1].index);
     TEST_ASSERT_EQUAL_UINT32(4, smooth->stops().size());
     TEST_ASSERT_EQUAL_UINT32(4, cycle->stops().size());
 }
@@ -407,27 +425,35 @@ void test_palette_manager_refreshes_generator_palettes_without_mutating_static_s
     TEST_ASSERT_TRUE(paletteManager.begin());
 
     RuntimePaletteHandle staticPalette = buildResolvedPalette(paletteManager.palettes(), "static-base");
+    RuntimePaletteHandle temporalRainbow = buildResolvedPalette(paletteManager.palettes(), "temporal-rainbow");
     RuntimePaletteHandle animatedPalette = buildResolvedPalette(paletteManager.palettes(), "cycle");
     TEST_ASSERT_NOT_NULL(staticPalette.get());
+    TEST_ASSERT_NOT_NULL(temporalRainbow.get());
     TEST_ASSERT_NOT_NULL(animatedPalette.get());
 
     std::vector<PicoLED::Color> staticBefore(8);
     std::vector<PicoLED::Color> staticAfter(8);
+    std::vector<PicoLED::Color> temporalBefore(8);
+    std::vector<PicoLED::Color> temporalAfter(8);
     std::vector<PicoLED::Color> animatedBefore(8);
     std::vector<PicoLED::Color> animatedAfter(8);
 
     TEST_ASSERT_EQUAL_UINT32(8, lw::colors::palettes::samplePalette(*staticPalette, 0, staticBefore));
+    TEST_ASSERT_EQUAL_UINT32(8, lw::colors::palettes::samplePalette(*temporalRainbow, 0, temporalBefore));
     TEST_ASSERT_EQUAL_UINT32(8, lw::colors::palettes::samplePalette(*animatedPalette, 0, animatedBefore));
 
     for (uint8_t step = 0; step < 4; ++step)
     {
+        temporalRainbow->update(1);
         animatedPalette->update(1);
     }
 
     TEST_ASSERT_EQUAL_UINT32(8, lw::colors::palettes::samplePalette(*staticPalette, 0, staticAfter));
+    TEST_ASSERT_EQUAL_UINT32(8, lw::colors::palettes::samplePalette(*temporalRainbow, 0, temporalAfter));
     TEST_ASSERT_EQUAL_UINT32(8, lw::colors::palettes::samplePalette(*animatedPalette, 0, animatedAfter));
 
     TEST_ASSERT_TRUE(staticBefore == staticAfter);
+    TEST_ASSERT_FALSE(temporalBefore == temporalAfter);
     TEST_ASSERT_FALSE(animatedBefore == animatedAfter);
 
     ConfigurationManager secondConfigurationManager(fixture.filesystem(), "/config");
@@ -468,6 +494,10 @@ void test_palette_manager_rejects_invalid_or_unsupported_generator_updates()
     const PaletteDefinitionConfig invalidRainbow =
         makeGeneratorPalette("bad-rainbow", "Bad Rainbow", 40.0, "lw.rainbow", "{\"stopCount\":1,\"saturation\":2.0}");
     TEST_ASSERT_FALSE(paletteManager.upsertPalette(invalidRainbow));
+
+    const PaletteDefinitionConfig invalidTemporalRainbow = makeGeneratorPalette(
+        "bad-temporal-rainbow", "Bad Temporal Rainbow", 41.0, "lw.temporal-rainbow", "{\"updateStep\":300}");
+    TEST_ASSERT_FALSE(paletteManager.upsertPalette(invalidTemporalRainbow));
 
     TEST_ASSERT_EQUAL_UINT32(beforeCount, paletteManager.palettes().size());
 }

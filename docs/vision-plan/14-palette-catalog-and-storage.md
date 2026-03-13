@@ -168,6 +168,7 @@ PicoLED should define a stable generator registry independent of C++ type names.
 Recommended initial generator identifiers:
 
 - `lw.rainbow`
+- `lw.temporal-rainbow`
 - `lw.random-smooth`
 - `lw.random-cycle`
 
@@ -207,6 +208,25 @@ Recommended params:
 - `stopCount`: integer, default `8`
 - `seed`: uint32, default implementation-specific
 - `progressStep`: integer in `1..255`, default `12`
+
+### `lw.temporal-rainbow`
+
+Maps to `TemporalRainbowPaletteGenerator`.
+
+Recommended params:
+
+- `updateStep`: integer in `0..255`, optional runtime animation hint
+
+Example:
+
+```json
+{
+  "generatorId": "lw.temporal-rainbow",
+  "params": {
+    "updateStep": 3
+  }
+}
+```
 
 ### `lw.random-cycle`
 

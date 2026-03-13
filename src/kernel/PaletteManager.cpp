@@ -12,8 +12,9 @@ namespace PicoLED
 namespace
 {
 
-static const std::array<std::string, 3> SupportedGeneratorIds{
+static const std::array<std::string, 4> SupportedGeneratorIds{
     "lw.rainbow",
+    "lw.temporal-rainbow",
     "lw.random-smooth",
     "lw.random-cycle",
 };

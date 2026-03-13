@@ -5,7 +5,6 @@
 #include <string_view>
 #include <utility>
 
-#include "colors/palette/Generators.h"
 #include "colors/palette/Sampling.h"
 #include "render/BaseEffect.h"
 #include "render/EffectsHelper.h"
@@ -35,8 +34,7 @@ class BlinkEffect : public BaseEffect
             return defaultFrameDelayMs();
         }
 
-        (void)EffectsHelper::writeEffectSamples<BlinkEffectSampler>(pixels, palette, frameNumber, settings_,
-                                                                    makePaletteSampleOptions());
+        (void)EffectsHelper::writeEffectSamples<BlinkEffectSampler>(pixels, palette, frameNumber, settings_);
         return defaultFrameDelayMs();
     }
 
@@ -50,6 +48,7 @@ class BlinkEffect : public BaseEffect
         float litFraction = 0.5f;
         ColorMode colorMode = ColorMode::Palette;
         BackgroundMode backgroundMode = BackgroundMode::Off;
+        lw::colors::palettes::PaletteSampleOptions<Color> samplingOptions = {};
     };
 
     class BackgroundColorSampler
@@ -97,15 +96,12 @@ class BlinkEffect : public BaseEffect
         ForegroundColorSampler(RuntimePaletteInterface& palette, const uint32_t frameNumber,
                                const ParameterSettings& settings,
                                lw::colors::palettes::PaletteSampleOptions<Color> options)
-            : paletteModeSampler_(palette, options, 0), colorMode_(settings.colorMode), options_(options),
-              rainbowPalette_(
-                  RainbowStopCount, 1.0f, 1.0f,
-                  static_cast<uint8_t>(BlinkEffect::computeAnimatedPaletteIndex(frameNumber, settings.cycleRate)))
+            : paletteModeSampler_(palette, options, 0), colorMode_(settings.colorMode)
         {
             if (colorMode_ == ColorMode::PaletteAccent)
             {
                 accentColor_ =
-                    lw::colors::palettes::samplePaletteAt<Color>(palette.stops(), PaletteAccentIndex, options_);
+                    lw::colors::palettes::samplePaletteAt<Color>(palette.stops(), PaletteAccentIndex, options);
             }
         }
 
@@ -116,10 +112,6 @@ class BlinkEffect : public BaseEffect
                 case ColorMode::PaletteAccent:
                     return accentColor_;
 
-                case ColorMode::RainbowTime:
-                    return lw::colors::palettes::samplePaletteAt<Color>(rainbowPalette_.stops(), paletteIndex,
-                                                                        options_);
-
                 case ColorMode::Palette:
                 default:
                     return paletteModeSampler_(paletteIndex);
@@ -128,13 +120,10 @@ class BlinkEffect : public BaseEffect
 
       private:
         static constexpr size_t PaletteAccentIndex = 128;
-        static constexpr std::size_t RainbowStopCount = 16;
 
         lw::colors::palettes::SinglePaletteSampler<Color> paletteModeSampler_;
         ColorMode colorMode_ = ColorMode::Palette;
         Color accentColor_{};
-        lw::colors::palettes::PaletteSampleOptions<Color> options_;
-        lw::colors::palettes::RainbowPaletteGenerator<Color> rainbowPalette_;
     };
 
     class BlinkEffectSampler
@@ -171,8 +160,6 @@ class BlinkEffect : public BaseEffect
         size_t cyclePhase_ = 0;
         uint16_t litThreshold_ = 128;
     };
-
-    [[nodiscard]] static lw::colors::palettes::PaletteSampleOptions<Color> makePaletteSampleOptions() { return {}; }
 
     [[nodiscard]] static size_t computeAnimatedPaletteIndex(const uint32_t frameNumber, const uint8_t rate)
     {

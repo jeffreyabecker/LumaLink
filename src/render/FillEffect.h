@@ -24,7 +24,7 @@ class FillEffect : public BaseEffect
 
     void setParameters(const std::span<std::pair<std::string_view, EffectParameterValue>>& parameters) override
     {
-        settings_ = EffectsHelper::fillSettingsFromParameters(parameters, settings_);
+        settings_ = EffectsHelper::applySettingsFromParameters(parameters, settings_);
     }
 
   protected:
@@ -38,14 +38,13 @@ class FillEffect : public BaseEffect
         }
 
         const size_t phaseOffset = computeAnimatedPaletteIndex(frameNumber, settings_.phaseRate);
-        const auto sampleOptions = makePaletteSampleOptions();
         if (settings_.travelRate == 0)
         {
-            (void)lw::colors::palettes::samplePalette(palette, phaseOffset, pixels, sampleOptions);
+            (void)lw::colors::palettes::samplePalette(palette, phaseOffset, pixels,
+                                                      EffectsHelper::samplingOptionsFromSettings(settings_));
             return defaultFrameDelayMs();
         }
-        (void)EffectsHelper::writeEffectSamples<FillEffectSampler>(pixels, palette, frameNumber, settings_,
-                                                                   sampleOptions);
+        (void)EffectsHelper::writeEffectSamples<FillEffectSampler>(pixels, palette, frameNumber, settings_);
 
         return defaultFrameDelayMs();
     }
@@ -59,8 +58,7 @@ class FillEffect : public BaseEffect
         uint8_t travelRate = 0;
         float edgeSoftness = 0.15f;
         BackgroundMode backgroundMode = BackgroundMode::PaletteFill;
-        lw::colors::palettes::WrapMode wrapMode = lw::colors::palettes::WrapMode::Circular;
-        lw::colors::palettes::BlendMode blendMode = lw::colors::palettes::BlendMode::Linear;
+        lw::colors::palettes::PaletteSampleOptions<Color> samplingOptions = makeDefaultSampleOptions();
     };
 
     class BackgroundColorSampler
@@ -166,13 +164,11 @@ class FillEffect : public BaseEffect
         float _halfSoftness = 0.0f;
     };
 
-    [[nodiscard]] static lw::colors::palettes::PaletteSampleOptions<Color> makeDefaultSampleOptions() { return {}; }
-
-    [[nodiscard]] lw::colors::palettes::PaletteSampleOptions<Color> makePaletteSampleOptions() const
+    [[nodiscard]] static lw::colors::palettes::PaletteSampleOptions<Color> makeDefaultSampleOptions()
     {
-        lw::colors::palettes::PaletteSampleOptions<Color> options = makeDefaultSampleOptions();
-        options.wrapMode = settings_.wrapMode;
-        options.blendMode = settings_.blendMode;
+        lw::colors::palettes::PaletteSampleOptions<Color> options;
+        options.wrapMode = lw::colors::palettes::WrapMode::Circular;
+        options.blendMode = lw::colors::palettes::BlendMode::Linear;
         return options;
     }
 
