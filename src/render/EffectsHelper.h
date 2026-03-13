@@ -20,6 +20,7 @@ inline constexpr std::string_view LitFractionParameterId = "lit_fraction";
 inline constexpr std::string_view BlendAmountParameterId = "blend_amount";
 inline constexpr std::string_view BackgroundModeParameterId = "background_mode";
 inline constexpr std::string_view ColorModeParameterId = "color_mode";
+inline constexpr std::string_view WaveformParameterId = "waveform";
 inline constexpr std::string_view WrapModeParameterId = "wrap_mode";
 inline constexpr std::string_view BlendModeParameterId = "blend_mode";
 
@@ -30,6 +31,12 @@ inline constexpr std::string_view BackgroundModePaletteAccent = "palette_accent"
 
 inline constexpr std::string_view ColorModePalette = "palette";
 inline constexpr std::string_view ColorModePaletteAccent = "palette_accent";
+
+inline constexpr std::string_view WaveformSine = "sine";
+inline constexpr std::string_view WaveformTriangle = "triangle";
+inline constexpr std::string_view WaveformSaw = "saw";
+inline constexpr std::string_view WaveformPulse = "pulse";
+inline constexpr std::string_view WaveformEasedBreathe = "eased_breathe";
 
 inline constexpr std::string_view WrapModeClamp = "clamp";
 inline constexpr std::string_view WrapModeCircular = "circular";
@@ -60,6 +67,15 @@ enum class ColorMode : uint8_t
 {
     Palette,
     PaletteAccent,
+};
+
+enum class Waveform : uint8_t
+{
+    Sine,
+    Triangle,
+    Saw,
+    Pulse,
+    EasedBreathe,
 };
 
 [[nodiscard]] inline uint8_t sanitizeByte(const int32_t value)
@@ -100,6 +116,31 @@ enum class ColorMode : uint8_t
     }
 
     return ColorMode::Palette;
+}
+
+[[nodiscard]] inline Waveform parseWaveform(const std::string_view value)
+{
+    if (value == WaveformTriangle)
+    {
+        return Waveform::Triangle;
+    }
+
+    if (value == WaveformSaw)
+    {
+        return Waveform::Saw;
+    }
+
+    if (value == WaveformPulse)
+    {
+        return Waveform::Pulse;
+    }
+
+    if (value == WaveformEasedBreathe)
+    {
+        return Waveform::EasedBreathe;
+    }
+
+    return Waveform::Sine;
 }
 
 [[nodiscard]] inline lw::colors::palettes::WrapMode parseWrapMode(const std::string_view value)
@@ -282,6 +323,19 @@ applySettingsFromParameters(const std::span<std::pair<std::string_view, EffectPa
                 if (const std::string* concreteValue = std::get_if<std::string>(&value))
                 {
                     settings.backgroundMode = parseBackgroundMode(*concreteValue);
+                }
+
+                continue;
+            }
+        }
+
+        if constexpr (requires(TSettings candidate, const Waveform parsed) { candidate.waveform = parsed; })
+        {
+            if (parameterId == WaveformParameterId)
+            {
+                if (const std::string* concreteValue = std::get_if<std::string>(&value))
+                {
+                    settings.waveform = parseWaveform(*concreteValue);
                 }
 
                 continue;

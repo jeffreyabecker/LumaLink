@@ -172,6 +172,116 @@ void test_fade_effect_with_white_background_returns_white_at_low_point()
     }
 }
 
+void test_fade_effect_triangle_waveform_reaches_background_at_half_cycle()
+{
+    PicoLED::Render::FadeEffect effect(16);
+    std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
+        {PicoLED::Render::EffectsHelper::CycleRateParameterId, makeIntValue(128)},
+        {PicoLED::Render::EffectsHelper::BlendAmountParameterId, makeFloatValue(1.0f)},
+        {PicoLED::Render::EffectsHelper::BackgroundModeParameterId,
+         makeEnumValue(PicoLED::Render::EffectsHelper::BackgroundModeBlack.data())},
+        {PicoLED::Render::EffectsHelper::WaveformParameterId,
+         makeEnumValue(PicoLED::Render::EffectsHelper::WaveformTriangle.data())},
+    };
+    effect.setParameters(parameters);
+
+    PicoLED::RuntimePalette palette = PicoLED::RuntimePalette::parse("0,000000|127,FF0000|255,FFFFFF");
+    PixelSurface surface(3);
+
+    (void)effect.render(surface.view(), palette, PicoLED::Render::FadeEffect::AnimationTimeScaleMs);
+
+    for (const PicoLED::Color& pixel : surface.pixels())
+    {
+        TEST_ASSERT_TRUE(pixel == PicoLED::Color{});
+    }
+}
+
+void test_fade_effect_saw_waveform_ramps_down_between_cycle_start_and_half_cycle()
+{
+    PicoLED::Render::FadeEffect effect(16);
+    std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
+        {PicoLED::Render::EffectsHelper::CycleRateParameterId, makeIntValue(128)},
+        {PicoLED::Render::EffectsHelper::BlendAmountParameterId, makeFloatValue(1.0f)},
+        {PicoLED::Render::EffectsHelper::BackgroundModeParameterId,
+         makeEnumValue(PicoLED::Render::EffectsHelper::BackgroundModeBlack.data())},
+        {PicoLED::Render::EffectsHelper::WaveformParameterId,
+         makeEnumValue(PicoLED::Render::EffectsHelper::WaveformSaw.data())},
+    };
+    effect.setParameters(parameters);
+
+    PicoLED::RuntimePalette palette = PicoLED::RuntimePalette::parse("0,000000|127,808080|255,FFFFFF");
+    PixelSurface surface(1);
+
+    (void)effect.render(surface.view(), palette, PicoLED::Render::FadeEffect::AnimationTimeScaleMs / 2);
+
+    const PicoLED::Color accent =
+        lw::colors::palettes::samplePaletteAt<PicoLED::Color>(palette.stops(), static_cast<size_t>(128), {});
+    TEST_ASSERT_FALSE(surface.pixels()[0] == accent);
+    TEST_ASSERT_FALSE(surface.pixels()[0] == PicoLED::Color{});
+}
+
+void test_fade_effect_pulse_waveform_holds_foreground_then_drops_to_background()
+{
+    PicoLED::Render::FadeEffect effect(16);
+    std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
+        {PicoLED::Render::EffectsHelper::CycleRateParameterId, makeIntValue(128)},
+        {PicoLED::Render::EffectsHelper::BlendAmountParameterId, makeFloatValue(1.0f)},
+        {PicoLED::Render::EffectsHelper::BackgroundModeParameterId,
+         makeEnumValue(PicoLED::Render::EffectsHelper::BackgroundModeBlack.data())},
+        {PicoLED::Render::EffectsHelper::WaveformParameterId,
+         makeEnumValue(PicoLED::Render::EffectsHelper::WaveformPulse.data())},
+    };
+    effect.setParameters(parameters);
+
+    PicoLED::RuntimePalette palette = PicoLED::RuntimePalette::parse("0,000000|127,00FF00|255,FFFFFF");
+    PixelSurface earlySurface(1);
+    PixelSurface lateSurface(1);
+
+    (void)effect.render(earlySurface.view(), palette, 0);
+    (void)effect.render(lateSurface.view(), palette, PicoLED::Render::FadeEffect::AnimationTimeScaleMs);
+
+    const PicoLED::Color accent =
+        lw::colors::palettes::samplePaletteAt<PicoLED::Color>(palette.stops(), static_cast<size_t>(128), {});
+    TEST_ASSERT_TRUE(earlySurface.pixels()[0] == accent);
+    TEST_ASSERT_TRUE(lateSurface.pixels()[0] == PicoLED::Color{});
+}
+
+void test_fade_effect_eased_breathe_waveform_differs_from_linear_triangle_mid_cycle()
+{
+    PicoLED::Render::FadeEffect triangleEffect(16);
+    PicoLED::Render::FadeEffect breatheEffect(16);
+    std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> triangleParameters = {
+        {PicoLED::Render::EffectsHelper::CycleRateParameterId, makeIntValue(128)},
+        {PicoLED::Render::EffectsHelper::BlendAmountParameterId, makeFloatValue(1.0f)},
+        {PicoLED::Render::EffectsHelper::BackgroundModeParameterId,
+         makeEnumValue(PicoLED::Render::EffectsHelper::BackgroundModeBlack.data())},
+        {PicoLED::Render::EffectsHelper::WaveformParameterId,
+         makeEnumValue(PicoLED::Render::EffectsHelper::WaveformTriangle.data())},
+    };
+    std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> breatheParameters = {
+        {PicoLED::Render::EffectsHelper::CycleRateParameterId, makeIntValue(128)},
+        {PicoLED::Render::EffectsHelper::BlendAmountParameterId, makeFloatValue(1.0f)},
+        {PicoLED::Render::EffectsHelper::BackgroundModeParameterId,
+         makeEnumValue(PicoLED::Render::EffectsHelper::BackgroundModeBlack.data())},
+        {PicoLED::Render::EffectsHelper::WaveformParameterId,
+         makeEnumValue(PicoLED::Render::EffectsHelper::WaveformEasedBreathe.data())},
+    };
+    triangleEffect.setParameters(triangleParameters);
+    breatheEffect.setParameters(breatheParameters);
+
+    PicoLED::RuntimePalette trianglePalette = PicoLED::RuntimePalette::parse("0,000000|127,808080|255,FFFFFF");
+    PicoLED::RuntimePalette breathePalette = PicoLED::RuntimePalette::parse("0,000000|127,808080|255,FFFFFF");
+    PixelSurface triangleSurface(1);
+    PixelSurface breatheSurface(1);
+
+    (void)triangleEffect.render(triangleSurface.view(), trianglePalette,
+                                PicoLED::Render::FadeEffect::AnimationTimeScaleMs / 4);
+    (void)breatheEffect.render(breatheSurface.view(), breathePalette,
+                               PicoLED::Render::FadeEffect::AnimationTimeScaleMs / 4);
+
+    TEST_ASSERT_FALSE(triangleSurface.pixels()[0] == breatheSurface.pixels()[0]);
+}
+
 int main()
 {
     UNITY_BEGIN();
@@ -180,5 +290,9 @@ int main()
     RUN_TEST(test_fade_effect_blend_amount_scales_foreground_strength);
     RUN_TEST(test_fade_effect_with_palette_fill_background_returns_background_at_low_point);
     RUN_TEST(test_fade_effect_with_white_background_returns_white_at_low_point);
+    RUN_TEST(test_fade_effect_triangle_waveform_reaches_background_at_half_cycle);
+    RUN_TEST(test_fade_effect_saw_waveform_ramps_down_between_cycle_start_and_half_cycle);
+    RUN_TEST(test_fade_effect_pulse_waveform_holds_foreground_then_drops_to_background);
+    RUN_TEST(test_fade_effect_eased_breathe_waveform_differs_from_linear_triangle_mid_cycle);
     return UNITY_END();
 }

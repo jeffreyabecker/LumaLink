@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <numbers>
@@ -42,12 +43,14 @@ class FadeEffect : public BaseEffect
 
   private:
     using BackgroundMode = EffectsHelper::BackgroundMode;
+    using Waveform = EffectsHelper::Waveform;
 
     struct ParameterSettings
     {
         uint8_t cycleRate = 96;
         float blendAmount = 1.0f;
         BackgroundMode backgroundMode = BackgroundMode::PaletteFill;
+        Waveform waveform = Waveform::Sine;
         lw::colors::palettes::PaletteSampleOptions<Color> samplingOptions = {};
     };
 
@@ -143,8 +146,35 @@ class FadeEffect : public BaseEffect
 
             const float cyclePhase =
                 static_cast<float>(FadeEffect::computeAnimatedPaletteIndex(frameNumber, settings.cycleRate)) / 256.0f;
-            const float envelope = 0.5f * (1.0f + std::cos(cyclePhase * 2.0f * std::numbers::pi_v<float>));
+            const float envelope = computeWaveformEnvelope(cyclePhase, settings.waveform);
             return std::clamp(envelope * settings.blendAmount, 0.0f, 1.0f);
+        }
+
+        [[nodiscard]] static float computeWaveformEnvelope(const float cyclePhase, const Waveform waveform)
+        {
+            const float normalizedPhase = cyclePhase - std::floor(cyclePhase);
+
+            switch (waveform)
+            {
+                case Waveform::Triangle:
+                    return 2.0f * std::abs(normalizedPhase - 0.5f);
+
+                case Waveform::Saw:
+                    return 1.0f - normalizedPhase;
+
+                case Waveform::Pulse:
+                    return normalizedPhase < 0.5f ? 1.0f : 0.0f;
+
+                case Waveform::EasedBreathe:
+                {
+                    const float triangle = 2.0f * std::abs(normalizedPhase - 0.5f);
+                    return triangle * triangle * triangle * (triangle * ((triangle * 6.0f) - 15.0f) + 10.0f);
+                }
+
+                case Waveform::Sine:
+                default:
+                    return 0.5f * (1.0f + std::cos(normalizedPhase * 2.0f * std::numbers::pi_v<float>));
+            }
         }
 
         const ForegroundColorSampler foreground_;

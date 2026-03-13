@@ -572,10 +572,11 @@ void test_kernel_registers_effect_catalog_query_and_flows_tags()
     TEST_ASSERT_EQUAL_STRING("Fade", fadeIterator->displayName.c_str());
     TEST_ASSERT_EQUAL_STRING("effects.core", fadeIterator->sourceModule.c_str());
     TEST_ASSERT_EQUAL_STRING("core,pulse,fade,palette", fadeIterator->tags.c_str());
-    TEST_ASSERT_EQUAL_UINT32(3, static_cast<uint32_t>(fadeIterator->parameters.size()));
+    TEST_ASSERT_EQUAL_UINT32(4, static_cast<uint32_t>(fadeIterator->parameters.size()));
     TEST_ASSERT_EQUAL_STRING("cycle_rate", fadeIterator->parameters[0].id.c_str());
     TEST_ASSERT_EQUAL_STRING("blend_amount", fadeIterator->parameters[1].id.c_str());
     TEST_ASSERT_EQUAL_STRING("background_mode", fadeIterator->parameters[2].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("waveform", fadeIterator->parameters[3].id.c_str());
 
     ControlRequestEnvelope request;
     request.kind = ControlContractKind::Query;
@@ -630,10 +631,11 @@ void test_kernel_registers_effect_catalog_query_and_flows_tags()
                      [](const auto& effect) { return effect.id == EffectsCoreModule::FadeEffectId; });
     TEST_ASSERT_TRUE(dispatchedFadeIterator != dispatchedModel.effects.end());
     TEST_ASSERT_EQUAL_STRING("Fade", dispatchedFadeIterator->displayName.c_str());
-    TEST_ASSERT_EQUAL_UINT32(3, static_cast<uint32_t>(dispatchedFadeIterator->parameters.size()));
+    TEST_ASSERT_EQUAL_UINT32(4, static_cast<uint32_t>(dispatchedFadeIterator->parameters.size()));
     TEST_ASSERT_EQUAL_STRING("cycle_rate", dispatchedFadeIterator->parameters[0].id.c_str());
     TEST_ASSERT_EQUAL_STRING("blend_amount", dispatchedFadeIterator->parameters[1].id.c_str());
     TEST_ASSERT_EQUAL_STRING("background_mode", dispatchedFadeIterator->parameters[2].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("waveform", dispatchedFadeIterator->parameters[3].id.c_str());
 }
 
 void test_kernel_registers_and_executes_baseline_system_state_contracts_during_configure()

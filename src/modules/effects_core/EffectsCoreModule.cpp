@@ -122,6 +122,24 @@ Render::EffectParameterDescriptor makeColorModeParameter()
     return descriptor;
 }
 
+Render::EffectParameterDescriptor makeWaveformParameter(std::string_view initialValue)
+{
+    Render::EffectParameterDescriptor descriptor;
+    descriptor.id = std::string(EffectParameters::WaveformParameterId);
+    descriptor.displayName = "Waveform";
+    descriptor.valueType = Render::EffectParameterValueType::Enum;
+    descriptor.controlType = Render::EffectParameterControlType::Select;
+    descriptor.initialValue = std::string(initialValue);
+    descriptor.options = {
+        Render::EffectParameterOption{std::string(EffectParameters::WaveformSine), "Sine"},
+        Render::EffectParameterOption{std::string(EffectParameters::WaveformTriangle), "Triangle"},
+        Render::EffectParameterOption{std::string(EffectParameters::WaveformSaw), "Saw"},
+        Render::EffectParameterOption{std::string(EffectParameters::WaveformPulse), "Pulse"},
+        Render::EffectParameterOption{std::string(EffectParameters::WaveformEasedBreathe), "Eased Breathe"},
+    };
+    return descriptor;
+}
+
 Render::EffectParameterDescriptor makePulseBackgroundModeParameter()
 {
     Render::EffectParameterDescriptor descriptor;
@@ -195,6 +213,7 @@ Render::EffectRegistration makeFadeRegistration()
         makeIntegerSliderParameter(EffectParameters::CycleRateParameterId, "Cycle Rate", 96, 0, 255),
         makeFloatSliderParameter(EffectParameters::BlendAmountParameterId, "Blend Amount", 1.0f, 0.0f, 1.0f),
         makePulseBackgroundModeParameter(),
+        makeWaveformParameter(EffectParameters::WaveformSine),
     };
     registration.factory = []() -> Render::BaseEffectPtr { return std::make_unique<Render::FadeEffect>(); };
     return registration;
