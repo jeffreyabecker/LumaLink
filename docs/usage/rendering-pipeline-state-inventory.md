@@ -17,6 +17,8 @@ This is based on the current implementation in:
 - `src/render/RenderStateTypes.h`
 - `src/config/RenderStateConfig.h`
 
+The rewrite boundary and target runtime contract derived from this inventory are documented in [render-runtime-rewrite-boundary.md](./render-runtime-rewrite-boundary.md).
+
 ## High-Level Shape
 
 Today the rendering stack keeps state in five distinct layers:

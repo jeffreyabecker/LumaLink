@@ -21,6 +21,7 @@
 #include "render/RenderStateTypes.h"
 #include "RenderPipelineTestAccess.h"
 
+using PicoLED::AddSegmentRenderCommand;
 using PicoLED::BuiltOutput;
 using PicoLED::ConfigurationManager;
 using PicoLED::ConfiguredRenderSegmentState;
@@ -43,6 +44,7 @@ using PicoLED::RenderPipeline;
 using PicoLED::SegmentConfig;
 using PicoLED::SegmentDefinitionConfig;
 using PicoLED::SegmentRunConfig;
+using PicoLED::SetSegmentDisplayRenderCommand;
 using PicoLED::Render::BaseEffect;
 using PicoLED::Test::HostFsFixture;
 
@@ -779,7 +781,75 @@ void test_rendering_manager_publishes_related_segment_mutations_as_single_batch(
                             static_cast<uint8_t>(commands[0]->typeCode()));
     TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(RenderCommandType::SetSegmentEffectParameters),
                             static_cast<uint8_t>(commands[1]->typeCode()));
+
+    const auto* effectCommand = static_cast<const PicoLED::SetSegmentEffectRenderCommand*>(commands[0].get());
+    TEST_ASSERT_EQUAL_STRING("main", effectCommand->segmentKey.c_str());
+    TEST_ASSERT_EQUAL_STRING("effects.custom", effectCommand->effectId.c_str());
+
+    const auto* parametersCommand =
+        static_cast<const PicoLED::SetSegmentEffectParametersRenderCommand*>(commands[1].get());
+    TEST_ASSERT_EQUAL_STRING("main", parametersCommand->segmentKey.c_str());
+    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(parametersCommand->effectParameters.size()));
+    TEST_ASSERT_EQUAL_STRING("speed", parametersCommand->effectParameters[0].id.c_str());
     TEST_ASSERT_FALSE(renderQueue.queue.tryDequeue(commands));
+}
+
+void test_rendering_manager_emits_self_sufficient_runtime_mutation_commands()
+{
+    HostFsFixture fixture;
+    writeDefaultCatalog(fixture);
+    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    PaletteManager paletteManager(configurationManager);
+    RenderingManager renderingManager(configurationManager);
+    RenderQueueFixture renderQueue(renderingManager);
+
+    TEST_ASSERT_TRUE(configurationManager.begin());
+    TEST_ASSERT_TRUE(paletteManager.begin());
+    TEST_ASSERT_TRUE(renderingManager.begin());
+    TEST_ASSERT_TRUE(renderingManager.replaceOutputsConfig(makeOutputsConfig("main", 4)));
+    TEST_ASSERT_TRUE(renderingManager.replaceSegmentConfig(makeSegmentTopologyConfig("front", "main", 1, 3)));
+
+    renderQueue.queue.clear();
+
+    const ConfiguredRenderSegmentState configuredSegment = makeConfiguredSegment("front", "aurora", "effects.demo");
+    TEST_ASSERT_TRUE(renderingManager.upsertSegment(configuredSegment));
+    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(renderQueue.queue.count()));
+
+    RenderCommandBatch commands;
+    TEST_ASSERT_TRUE(renderQueue.queue.tryDequeue(commands));
+    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(commands.size()));
+    TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(RenderCommandType::AddSegment),
+                            static_cast<uint8_t>(commands[0]->typeCode()));
+
+    const auto* addSegmentCommand = static_cast<const AddSegmentRenderCommand*>(commands[0].get());
+    TEST_ASSERT_EQUAL_STRING("front", addSegmentCommand->configuredSegment.segmentKey.c_str());
+    TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(configuredSegment.renderMode),
+                            static_cast<uint8_t>(addSegmentCommand->configuredSegment.renderMode));
+    TEST_ASSERT_TRUE(addSegmentCommand->configuredSegment.paletteSource == configuredSegment.paletteSource);
+    TEST_ASSERT_EQUAL_STRING("effects.demo",
+                             addSegmentCommand->configuredSegment.effectAssignment.requestedEffectId.c_str());
+    TEST_ASSERT_TRUE(addSegmentCommand->segmentDefinition.has_value());
+    TEST_ASSERT_EQUAL_STRING("front", addSegmentCommand->segmentDefinition->key.c_str());
+    TEST_ASSERT_EQUAL_UINT32(1, addSegmentCommand->mappingGeneration);
+
+    const std::vector<PicoLED::Color> colors{
+        PicoLED::Color{1, 2, 3, 0, 0},
+        PicoLED::Color{4, 5, 6, 0, 0},
+        PicoLED::Color{7, 8, 9, 0, 0},
+    };
+
+    TEST_ASSERT_TRUE(renderingManager.setSegmentDisplay("front", colors));
+    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(renderQueue.queue.count()));
+    TEST_ASSERT_TRUE(renderQueue.queue.tryDequeue(commands));
+    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(commands.size()));
+    TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(RenderCommandType::SetSegmentDisplay),
+                            static_cast<uint8_t>(commands[0]->typeCode()));
+
+    const auto* displayCommand = static_cast<const SetSegmentDisplayRenderCommand*>(commands[0].get());
+    TEST_ASSERT_EQUAL_STRING("front", displayCommand->segmentKey.c_str());
+    TEST_ASSERT_EQUAL_UINT32(static_cast<uint32_t>(colors.size()),
+                             static_cast<uint32_t>(displayCommand->colors.size()));
+    TEST_ASSERT_TRUE(displayCommand->colors == colors);
 }
 
 void test_render_pipeline_reconciles_topology_backed_default_segment_state_from_rendering_manager()
@@ -878,6 +948,7 @@ int main(int, char**)
     RUN_TEST(test_render_pipeline_prefers_registered_effects_core_fallback_when_available);
     RUN_TEST(test_render_pipeline_switches_effect_instances_when_selection_changes);
     RUN_TEST(test_rendering_manager_publishes_related_segment_mutations_as_single_batch);
+    RUN_TEST(test_rendering_manager_emits_self_sufficient_runtime_mutation_commands);
     RUN_TEST(test_render_pipeline_reconciles_topology_backed_default_segment_state_from_rendering_manager);
     RUN_TEST(test_base_effect_keeps_timing_separate_from_runtime_state);
     return UNITY_END();

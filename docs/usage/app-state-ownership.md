@@ -18,6 +18,7 @@ This document complements:
 - [11-freertos-tasks.md](../vision-plan/11-freertos-tasks.md)
 - [cqrs-contract-boundaries.md](./cqrs-contract-boundaries.md)
 - [rendering-pipeline-state-inventory.md](./rendering-pipeline-state-inventory.md)
+- [render-runtime-rewrite-boundary.md](./render-runtime-rewrite-boundary.md)
 
 ## Ownership Rules
 

@@ -109,6 +109,7 @@ struct AppliedRenderEffectAssignmentState
     std::string resolvedEffectId{};
     std::string resolvedSourceModule{};
     std::string fallbackReason{};
+    Render::BaseEffectPtr instance{};
 
     uint32_t resolvedCatalogVersion = 0;
     bool requestedEffectAvailable = false;

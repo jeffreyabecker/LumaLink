@@ -85,11 +85,17 @@ The highest-value work is:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| RSM-01 | todo | Define explicit keep-vs-replace boundary for the renderer rewrite | none | A design note or code-level target shape states exactly which render seams remain stable and which internal storage/reconcile pieces are being replaced |
-| RSM-02 | todo | Define explicit runtime container around `RenderSegmentState` | RSM-01 | `RenderSegmentState` is documented as the canonical per-segment runtime object and clearly separated from read-model projection data |
-| RSM-03 | todo | Define command sufficiency contract for direct renderer mutation | RSM-01, RSM-02 | Each `RenderCommand` type is documented as carrying the full payload needed for direct Core 1 mutation without consulting a render-side configured snapshot |
-| RSM-04 | todo | Define applied read-model projection boundary | RSM-02 | The code/design boundary states that applied CQRS/read-model DTOs are projections over runtime state rather than the runtime storage type itself |
-| RSM-05 | todo | Add tests that lock the rewrite boundary and no-local-rediff direction | RSM-03, RSM-04 | Native tests or design assertions exist that fail if new renderer-side reconciliation or configured-shadow dependencies are introduced |
+| RSM-01 | done | Define explicit keep-vs-replace boundary for the renderer rewrite | none | A design note or code-level target shape states exactly which render seams remain stable and which internal storage/reconcile pieces are being replaced |
+| RSM-02 | done | Define explicit runtime container around `RenderSegmentState` | RSM-01 | `RenderSegmentState` is documented as the canonical per-segment runtime object and clearly separated from read-model projection data |
+| RSM-03 | done | Define command sufficiency contract for direct renderer mutation | RSM-01, RSM-02 | Each `RenderCommand` type is documented as carrying the full payload needed for direct Core 1 mutation without consulting a render-side configured snapshot |
+| RSM-04 | done | Define applied read-model projection boundary | RSM-02 | The code/design boundary states that applied CQRS/read-model DTOs are projections over runtime state rather than the runtime storage type itself |
+| RSM-05 | done | Add tests that lock the rewrite boundary and no-local-rediff direction | RSM-03, RSM-04 | Native tests or design assertions exist that fail if new renderer-side reconciliation or configured-shadow dependencies are introduced |
+
+Phase A completion artifacts:
+
+- `docs/usage/render-runtime-rewrite-boundary.md`
+- `docs/usage/rendering-pipeline-state-inventory.md`
+- `test/test_a4_render_pipeline/test_main.cpp`
 
 ## Phase B - Build the New Runtime Core Beside the Old One
 
