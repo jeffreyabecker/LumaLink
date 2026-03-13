@@ -92,6 +92,10 @@ class RenderPipeline
     [[nodiscard]] const lw::IPixelBus<Color>* findOutputBus(std::string_view key) const;
     [[nodiscard]] bool segmentDefinitionReferencesKnownOutputs(const SegmentDefinitionConfig& segmentDefinition) const;
     void adoptOutputOwnership(OutputBuildResult& buildResult);
+    [[nodiscard]] AppliedRenderSegmentState* findAppliedSegment(std::string_view key);
+    [[nodiscard]] const AppliedRenderSegmentState* findAppliedSegment(std::string_view key) const;
+    void syncAppliedSegmentRuntimeProjection(const RenderSegmentState& runtimeSegment);
+    void syncAppliedRuntimeProjection();
     [[nodiscard]] RenderSegmentState* findRuntimeSegment(std::string_view key);
     [[nodiscard]] const RenderSegmentState* findRuntimeSegment(std::string_view key) const;
     void refreshRuntimeSegmentPixels(RenderSegmentState& runtimeSegment);
@@ -108,7 +112,7 @@ class RenderPipeline
     static void clearPixels(PixelView& pixels);
     static void copyDisplayBufferToPixels(std::span<const Color> colors, PixelView& pixels);
     bool showOutputs();
-    void scheduleNextFrame(AppliedRenderSegmentState& renderer, uint32_t nowMs, uint32_t nextFrameDueInMs);
+    static void scheduleNextFrame(RenderSegmentState& runtimeSegment, uint32_t nowMs, uint32_t nextFrameDueInMs);
     [[nodiscard]] bool renderDueFrame(uint32_t nowMs);
 
     RenderingManager& renderingManager_;

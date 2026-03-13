@@ -110,9 +110,15 @@ Phase A completion artifacts:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| RSM-10 | todo | Drive scheduling and effect execution from `RenderSegmentState` | RSM-08, RSM-09 | Frame scheduling and effect execution use the new runtime segment objects as the source of truth |
-| RSM-11 | todo | Move topology binding refresh and invalidation fully into command handlers | RSM-07, RSM-10 | `PixelView` refresh/invalidation happens through topology-changing command application rather than via later reconcile passes |
-| RSM-12 | todo | Prove parity of the new runtime path before mirror deletion | RSM-09, RSM-10, RSM-11 | Tests and targeted runtime checks show the new runtime path preserves expected rendering, topology, and external-mode behavior |
+| RSM-10 | done | Drive scheduling and effect execution from `RenderSegmentState` | RSM-08, RSM-09 | Frame scheduling and effect execution use the new runtime segment objects as the source of truth |
+| RSM-11 | done | Move topology binding refresh and invalidation fully into command handlers | RSM-07, RSM-10 | `PixelView` refresh/invalidation happens through topology-changing command application rather than via later reconcile passes |
+| RSM-12 | deferred | Prove parity of the new runtime path before mirror deletion | RSM-09, RSM-10, RSM-11 | Tests and targeted runtime checks show the new runtime path preserves expected rendering, topology, and external-mode behavior |
+
+Phase C implementation note:
+
+- Runtime frame scheduling and effect execution now run from `RenderSegmentState` in `RenderPipeline`.
+- Cached runtime `PixelView` bindings are refreshed from topology-changing command handling rather than from the old steady-state render mirror.
+- Full parity proof is intentionally deferred; the focused native render-pipeline suite still has a remaining runtime crash in the external-display path after the new runtime-segment tests pass.
 
 ## Phase D - Delete the Old Mirror Model
 

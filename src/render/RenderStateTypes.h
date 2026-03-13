@@ -178,6 +178,7 @@ struct RenderSegmentState
     PicoLED::PixelView pixels;
     uint32_t renderedFrames = 0;
     uint32_t nextFrameDueAtMs = 0;
+    bool offPixelsCleared = false;
 };
 
 } // namespace PicoLED
