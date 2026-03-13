@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <map>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -44,7 +45,7 @@ struct PaletteCatalogEntryReadModel
     std::string sourceKind = "stops";
     std::string stops;
     std::string generatorId;
-    std::string paramsJson = "{}";
+    std::map<std::string, std::string> params;
 };
 
 struct PaletteCatalogReadModel

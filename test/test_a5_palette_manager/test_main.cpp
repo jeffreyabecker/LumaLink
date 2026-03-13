@@ -22,6 +22,18 @@ namespace
 
 static constexpr std::string_view FallbackPaletteId = "fallback";
 
+std::map<std::string, std::string> parseParams(const char* paramsJson)
+{
+    JsonDocument document;
+    const DeserializationError error = deserializeJson(document, paramsJson);
+    if (error || !document.is<JsonObjectConst>())
+    {
+        return {};
+    }
+
+    return PicoLED::Detail::readPaletteParamsMap(document.as<JsonObjectConst>());
+}
+
 void writeFile(const std::filesystem::path& path, const char* content)
 {
     std::filesystem::create_directories(path.parent_path());
@@ -50,9 +62,10 @@ PaletteDefinitionConfig makeGeneratorPalette(const char* id, const char* display
     palette.sortOrder = sortOrder;
     palette.source.kind = PaletteSourceKind::Generator;
     palette.source.generatorId = generatorId;
-    palette.source.paramsJson = paramsJson;
+    palette.source.params = parseParams(paramsJson);
     palette.source.hasGeneratorField = true;
     palette.source.hasParamsField = true;
+    palette.source.hasParamsObject = true;
     return palette;
 }
 

@@ -18,6 +18,18 @@ using PicoLED::Test::HostFsFixture;
 namespace
 {
 
+std::map<std::string, std::string> parseParams(const char* paramsJson)
+{
+    JsonDocument document;
+    const DeserializationError error = deserializeJson(document, paramsJson);
+    if (error || !document.is<JsonObjectConst>())
+    {
+        return {};
+    }
+
+    return PicoLED::Detail::readPaletteParamsMap(document.as<JsonObjectConst>());
+}
+
 std::size_t countIssues(const std::vector<PaletteConfigIssue>& issues, const PaletteConfigIssueCode code)
 {
     std::size_t count = 0;
@@ -54,9 +66,10 @@ PaletteDefinitionConfig makeGeneratorPalette(const char* id, const char* display
     palette.sortOrder = sortOrder;
     palette.source.kind = PaletteSourceKind::Generator;
     palette.source.generatorId = generatorId;
-    palette.source.paramsJson = paramsJson;
+    palette.source.params = parseParams(paramsJson);
     palette.source.hasGeneratorField = true;
     palette.source.hasParamsField = true;
+    palette.source.hasParamsObject = true;
     return palette;
 }
 
@@ -120,7 +133,8 @@ void test_palette_catalog_validation_reports_structural_issues()
     conflicting.source.generatorId = "lw.rainbow";
     conflicting.source.hasGeneratorField = true;
     conflicting.source.hasParamsField = true;
-    conflicting.source.paramsJson = "{\"stopCount\":16}";
+    conflicting.source.hasParamsObject = true;
+    conflicting.source.params = parseParams("{\"stopCount\":16}");
     catalog.palettes.push_back(conflicting);
 
     PaletteDefinitionConfig missingGenerator = makeGeneratorPalette("generator", "Generator", 50.0, "", "{}");

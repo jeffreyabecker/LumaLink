@@ -74,9 +74,10 @@ inline void writePaletteCatalogEntryJson(JsonObject& json, const PaletteCatalogE
     {
         json["generatorId"] = model.generatorId.c_str();
     }
-    if (!model.paramsJson.empty())
+    if (!model.params.empty())
     {
-        json["paramsJson"] = model.paramsJson.c_str();
+        JsonObject paramsJson = json["params"].to<JsonObject>();
+        PicoLED::Detail::writePaletteParamsJson(paramsJson, model.params);
     }
 }
 
@@ -93,7 +94,10 @@ template <> struct JsonContractTraits<PaletteControl::PaletteCatalogEntryReadMod
         model.sourceKind = json["sourceKind"] | "stops";
         model.stops = json["stops"] | "";
         model.generatorId = json["generatorId"] | "";
-        model.paramsJson = json["paramsJson"] | "{}";
+        if (json["params"].is<JsonObjectConst>())
+        {
+            model.params = PicoLED::Detail::readPaletteParamsMap(json["params"].as<JsonObjectConst>());
+        }
         return model;
     }
 

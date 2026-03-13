@@ -79,8 +79,9 @@ template <typename TCatalog> [[nodiscard]] TCatalog filterValidCatalog(const TCa
 [[nodiscard]] bool sourcesEqual(const PaletteSourceConfig& left, const PaletteSourceConfig& right)
 {
     return left.kind == right.kind && left.stops == right.stops && left.generatorId == right.generatorId &&
-           left.paramsJson == right.paramsJson && left.hasStopsField == right.hasStopsField &&
-           left.hasGeneratorField == right.hasGeneratorField && left.hasParamsField == right.hasParamsField;
+           left.params == right.params && left.hasStopsField == right.hasStopsField &&
+           left.hasGeneratorField == right.hasGeneratorField && left.hasParamsField == right.hasParamsField &&
+           left.hasParamsObject == right.hasParamsObject;
 }
 
 [[nodiscard]] bool definitionsEqual(const PaletteDefinitionConfig& left, const PaletteDefinitionConfig& right)

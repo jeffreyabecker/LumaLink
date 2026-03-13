@@ -2,7 +2,9 @@
 
 #include <algorithm>
 #include <array>
+#include <cerrno>
 #include <cmath>
+#include <cstdlib>
 #include <limits>
 
 #include "colors/palette/Generators.h"
@@ -30,26 +32,76 @@ class SteppedPalette final : public RuntimePaletteInterface
 
     void update(const uint32_t step) override
     {
-        if (step == 0)
-        {
-            palette_->update(0);
-            return;
-        }
-
         const uint32_t effectiveStep = step * static_cast<uint32_t>(defaultUpdateStep_);
         palette_->update(effectiveStep);
     }
+
+    void setDefaultUpdateStep(const uint8_t defaultUpdateStep)
+    {
+        defaultUpdateStep_ = std::max<uint8_t>(defaultUpdateStep, 1u);
+    }
+
+    [[nodiscard]] RuntimePaletteInterface* innerPalette() { return palette_.get(); }
 
   private:
     RuntimePaletteHandle palette_{};
     uint8_t defaultUpdateStep_ = 1;
 };
 
-[[nodiscard]] bool tryReadUintParam(const JsonObjectConst& params, const char* key, const uint32_t defaultValue,
+[[nodiscard]] bool tryParseUint32(const std::string& text, uint32_t& value)
+{
+    if (text.empty())
+    {
+        return false;
+    }
+
+    errno = 0;
+    char* end = nullptr;
+    const unsigned long long candidate = std::strtoull(text.c_str(), &end, 10);
+    if (errno != 0 || end != text.c_str() + text.size() || candidate > std::numeric_limits<uint32_t>::max())
+    {
+        return false;
+    }
+
+    value = static_cast<uint32_t>(candidate);
+    return true;
+}
+
+[[nodiscard]] bool tryParseFloat(const std::string& text, float& value)
+{
+    if (text.empty())
+    {
+        return false;
+    }
+
+    errno = 0;
+    char* end = nullptr;
+    const float candidate = std::strtof(text.c_str(), &end);
+    if (errno != 0 || end != text.c_str() + text.size() || !std::isfinite(candidate))
+    {
+        return false;
+    }
+
+    value = candidate;
+    return true;
+}
+
+[[nodiscard]] bool tryReadUintParam(const PaletteSourceConfig& source, const char* key, const uint32_t defaultValue,
                                     const uint32_t minimum, const uint32_t maximum, uint32_t& value)
 {
-    JsonVariantConst jsonValue = params[key];
-    const uint32_t candidate = jsonValue.isNull() ? defaultValue : (jsonValue | defaultValue);
+    const auto iterator = source.params.find(key);
+    if (iterator == source.params.end())
+    {
+        value = defaultValue;
+        return true;
+    }
+
+    uint32_t candidate = 0;
+    if (!tryParseUint32(iterator->second, candidate))
+    {
+        return false;
+    }
+
     if (candidate < minimum || candidate > maximum)
     {
         return false;
@@ -59,12 +111,17 @@ class SteppedPalette final : public RuntimePaletteInterface
     return true;
 }
 
-[[nodiscard]] bool tryReadFloatParam(const JsonObjectConst& params, const char* key, const float defaultValue,
-                                     const float minimum, const float maximum, float& value)
+[[nodiscard]] bool tryReadExplicitUintParam(const PaletteSourceConfig& source, const char* key, const uint32_t minimum,
+                                            const uint32_t maximum, uint32_t& value)
 {
-    JsonVariantConst jsonValue = params[key];
-    const float candidate = jsonValue.isNull() ? defaultValue : (jsonValue | defaultValue);
-    if (!std::isfinite(candidate) || candidate < minimum || candidate > maximum)
+    const auto iterator = source.params.find(key);
+    if (iterator == source.params.end())
+    {
+        return true;
+    }
+
+    uint32_t candidate = 0;
+    if (!tryParseUint32(iterator->second, candidate) || candidate < minimum || candidate > maximum)
     {
         return false;
     }
@@ -73,53 +130,73 @@ class SteppedPalette final : public RuntimePaletteInterface
     return true;
 }
 
-[[nodiscard]] bool tryCreateRainbowPalette(const PaletteSourceConfig& source,
-                                           std::unique_ptr<RuntimePaletteInterface>& palette, uint8_t& updateStep)
+[[nodiscard]] bool tryReadExplicitFloatParam(const PaletteSourceConfig& source, const char* key, const float minimum,
+                                             const float maximum, float& value)
 {
-    JsonDocument paramsDocument;
-    if (deserializeJson(paramsDocument, source.paramsJson.c_str()) || !paramsDocument.is<JsonObjectConst>())
+    const auto iterator = source.params.find(key);
+    if (iterator == source.params.end())
+    {
+        return true;
+    }
+
+    float candidate = 0.0f;
+    if (!tryParseFloat(iterator->second, candidate) || candidate < minimum || candidate > maximum)
     {
         return false;
     }
 
-    JsonObjectConst params = paramsDocument.as<JsonObjectConst>();
+    value = candidate;
+    return true;
+}
 
+[[nodiscard]] bool tryReadRainbowConstructionParams(const PaletteSourceConfig& source, uint32_t& stopCount)
+{
+    return tryReadUintParam(source, "stopCount", 16, GeneratorMinimumStopCount, GeneratorMaximumStopCount, stopCount);
+}
+
+[[nodiscard]] bool tryReadRandomSmoothConstructionParams(const PaletteSourceConfig& source, uint32_t& stopCount,
+                                                         uint32_t& seed)
+{
+    return tryReadUintParam(source, "stopCount", 8, GeneratorMinimumStopCount, GeneratorMaximumStopCount, stopCount) &&
+           tryReadUintParam(source, "seed", RandomSmoothDefaultSeed, 0, std::numeric_limits<uint32_t>::max(), seed);
+}
+
+[[nodiscard]] bool tryReadRandomCycleConstructionParams(const PaletteSourceConfig& source, uint32_t& stopCount,
+                                                        uint32_t& seed)
+{
+    return tryReadUintParam(source, "stopCount", 8, GeneratorMinimumStopCount, GeneratorMaximumStopCount, stopCount) &&
+           tryReadUintParam(source, "seed", RandomCycleDefaultSeed, 0, std::numeric_limits<uint32_t>::max(), seed);
+}
+
+[[nodiscard]] bool tryCreateRainbowPalette(const PaletteSourceConfig& source,
+                                           std::unique_ptr<RuntimePaletteInterface>& palette, uint8_t& updateStep)
+{
     uint32_t stopCount = 16;
-    uint32_t hueOffset = 0;
-    uint32_t parsedUpdateStep = 1;
-    float saturation = 1.0f;
-    float brightness = 1.0f;
+    if (!tryReadRainbowConstructionParams(source, stopCount))
+    {
+        return false;
+    }
 
-    if (!tryReadUintParam(params, "stopCount", 16, GeneratorMinimumStopCount, GeneratorMaximumStopCount, stopCount) ||
-        !tryReadFloatParam(params, "saturation", 1.0f, 0.0f, 1.0f, saturation) ||
-        !tryReadFloatParam(params, "brightness", 1.0f, 0.0f, 1.0f, brightness) ||
-        !tryReadUintParam(params, "hueOffset", 0, 0, 255, hueOffset) ||
-        !tryReadUintParam(params, "updateStep", 1, 0, 255, parsedUpdateStep))
+    palette = std::make_unique<lw::colors::palettes::RainbowPaletteGenerator<Color>>(stopCount);
+
+    uint32_t parsedUpdateStep = 1;
+
+    if (!tryReadUintParam(source, "updateStep", 1, 0, 255, parsedUpdateStep))
     {
         return false;
     }
 
     updateStep = static_cast<uint8_t>(parsedUpdateStep);
-    palette = std::make_unique<lw::colors::palettes::RainbowPaletteGenerator<Color>>(stopCount, saturation, brightness,
-                                                                                     static_cast<uint8_t>(hueOffset));
-    return palette != nullptr;
+    return palette != nullptr && source.applyPaletteParams(source.generatorId, palette);
 }
 
 [[nodiscard]] bool tryCreateTemporalRainbowPalette(const PaletteSourceConfig& source,
                                                    std::unique_ptr<RuntimePaletteInterface>& palette,
                                                    uint8_t& updateStep)
 {
-    JsonDocument paramsDocument;
-    if (deserializeJson(paramsDocument, source.paramsJson.c_str()) || !paramsDocument.is<JsonObjectConst>())
-    {
-        return false;
-    }
-
-    JsonObjectConst params = paramsDocument.as<JsonObjectConst>();
-
     uint32_t parsedUpdateStep = 1;
 
-    if (!tryReadUintParam(params, "updateStep", 1, 0, 255, parsedUpdateStep))
+    if (!tryReadUintParam(source, "updateStep", 1, 0, 255, parsedUpdateStep))
     {
         return false;
     }
@@ -132,21 +209,12 @@ class SteppedPalette final : public RuntimePaletteInterface
 [[nodiscard]] bool tryCreateRandomSmoothPalette(const PaletteSourceConfig& source,
                                                 std::unique_ptr<RuntimePaletteInterface>& palette, uint8_t& updateStep)
 {
-    JsonDocument paramsDocument;
-    if (deserializeJson(paramsDocument, source.paramsJson.c_str()) || !paramsDocument.is<JsonObjectConst>())
-    {
-        return false;
-    }
-
-    JsonObjectConst params = paramsDocument.as<JsonObjectConst>();
-
     uint32_t stopCount = 8;
     uint32_t seed = RandomSmoothDefaultSeed;
     uint32_t progressStep = 12;
 
-    if (!tryReadUintParam(params, "stopCount", 8, GeneratorMinimumStopCount, GeneratorMaximumStopCount, stopCount) ||
-        !tryReadUintParam(params, "seed", RandomSmoothDefaultSeed, 0, std::numeric_limits<uint32_t>::max(), seed) ||
-        !tryReadUintParam(params, "progressStep", 12, 1, 255, progressStep))
+    if (!tryReadRandomSmoothConstructionParams(source, stopCount, seed) ||
+        !tryReadUintParam(source, "progressStep", 12, 1, 255, progressStep))
     {
         return false;
     }
@@ -160,21 +228,12 @@ class SteppedPalette final : public RuntimePaletteInterface
 [[nodiscard]] bool tryCreateRandomCyclePalette(const PaletteSourceConfig& source,
                                                std::unique_ptr<RuntimePaletteInterface>& palette, uint8_t& updateStep)
 {
-    JsonDocument paramsDocument;
-    if (deserializeJson(paramsDocument, source.paramsJson.c_str()) || !paramsDocument.is<JsonObjectConst>())
-    {
-        return false;
-    }
-
-    JsonObjectConst params = paramsDocument.as<JsonObjectConst>();
-
     uint32_t stopCount = 8;
     uint32_t seed = RandomCycleDefaultSeed;
     uint32_t cycleStep = 8;
 
-    if (!tryReadUintParam(params, "stopCount", 8, GeneratorMinimumStopCount, GeneratorMaximumStopCount, stopCount) ||
-        !tryReadUintParam(params, "seed", RandomCycleDefaultSeed, 0, std::numeric_limits<uint32_t>::max(), seed) ||
-        !tryReadUintParam(params, "cycleStep", 8, 1, 255, cycleStep))
+    if (!tryReadRandomCycleConstructionParams(source, stopCount, seed) ||
+        !tryReadUintParam(source, "cycleStep", 8, 1, 255, cycleStep))
     {
         return false;
     }
@@ -187,11 +246,173 @@ class SteppedPalette final : public RuntimePaletteInterface
 
 } // namespace
 
-RuntimePaletteHandle buildRuntimePaletteFromDefinition(const PaletteDefinitionConfig& definition)
+bool PaletteSourceConfig::applyPaletteParams(const std::string& generatorId, RuntimePaletteHandle& palette) const
 {
-    if (definition.source.kind == PaletteSourceKind::Stops)
+    RuntimePaletteInterface* runtimePalette = palette.get();
+    SteppedPalette* steppedPalette = dynamic_cast<SteppedPalette*>(runtimePalette);
+    if (steppedPalette != nullptr)
     {
-        const RuntimePalette palette = RuntimePalette::parse(definition.source.stops.c_str());
+        runtimePalette = steppedPalette->innerPalette();
+    }
+
+    if (generatorId == "lw.rainbow")
+    {
+        auto* rainbow = dynamic_cast<lw::colors::palettes::RainbowPaletteGenerator<Color>*>(runtimePalette);
+        if (rainbow == nullptr)
+        {
+            return false;
+        }
+
+        float saturation = 0.0f;
+        if (tryReadExplicitFloatParam(*this, "saturation", 0.0f, 1.0f, saturation))
+        {
+            if (params.contains("saturation"))
+            {
+                rainbow->setSaturation(saturation);
+            }
+        }
+        else
+        {
+            return false;
+        }
+
+        float brightness = 0.0f;
+        if (tryReadExplicitFloatParam(*this, "brightness", 0.0f, 1.0f, brightness))
+        {
+            if (params.contains("brightness"))
+            {
+                rainbow->setBrightness(brightness);
+            }
+        }
+        else
+        {
+            return false;
+        }
+
+        uint32_t hueOffset = 0;
+        if (tryReadExplicitUintParam(*this, "hueOffset", 0, 255, hueOffset))
+        {
+            if (params.contains("hueOffset"))
+            {
+                rainbow->setHueOffset(static_cast<uint8_t>(hueOffset));
+            }
+        }
+        else
+        {
+            return false;
+        }
+
+        uint32_t updateStep = 0;
+        if (tryReadExplicitUintParam(*this, "updateStep", 0, 255, updateStep))
+        {
+            if (params.contains("updateStep") && steppedPalette != nullptr)
+            {
+                steppedPalette->setDefaultUpdateStep(static_cast<uint8_t>(updateStep));
+            }
+        }
+        else
+        {
+            return false;
+        }
+
+        return true;
+    }
+
+    if (generatorId == "lw.temporal-rainbow")
+    {
+        if (dynamic_cast<lw::colors::palettes::TemporalRainbowPaletteGenerator<Color>*>(runtimePalette) == nullptr)
+        {
+            return false;
+        }
+
+        uint32_t updateStep = 0;
+        if (!tryReadExplicitUintParam(*this, "updateStep", 0, 255, updateStep))
+        {
+            return false;
+        }
+
+        if (params.contains("updateStep") && steppedPalette != nullptr)
+        {
+            steppedPalette->setDefaultUpdateStep(static_cast<uint8_t>(updateStep));
+        }
+
+        return true;
+    }
+
+    if (generatorId == "lw.random-smooth")
+    {
+        auto* randomSmooth = dynamic_cast<lw::colors::palettes::RandomSmoothPaletteGenerator<Color>*>(runtimePalette);
+        if (randomSmooth == nullptr)
+        {
+            return false;
+        }
+
+        uint32_t seed = 0;
+        if (!tryReadExplicitUintParam(*this, "seed", 0, std::numeric_limits<uint32_t>::max(), seed))
+        {
+            return false;
+        }
+
+        if (params.contains("seed"))
+        {
+            randomSmooth->setSeed(seed);
+        }
+
+        uint32_t progressStep = 0;
+        if (!tryReadExplicitUintParam(*this, "progressStep", 1, 255, progressStep))
+        {
+            return false;
+        }
+
+        if (params.contains("progressStep") && steppedPalette != nullptr)
+        {
+            steppedPalette->setDefaultUpdateStep(static_cast<uint8_t>(progressStep));
+        }
+
+        return true;
+    }
+
+    if (generatorId == "lw.random-cycle")
+    {
+        auto* randomCycle = dynamic_cast<lw::colors::palettes::RandomCyclePaletteGenerator<Color>*>(runtimePalette);
+        if (randomCycle == nullptr)
+        {
+            return false;
+        }
+
+        uint32_t seed = 0;
+        if (!tryReadExplicitUintParam(*this, "seed", 0, std::numeric_limits<uint32_t>::max(), seed))
+        {
+            return false;
+        }
+
+        if (params.contains("seed"))
+        {
+            randomCycle->setSeed(seed);
+        }
+
+        uint32_t cycleStep = 0;
+        if (!tryReadExplicitUintParam(*this, "cycleStep", 1, 255, cycleStep))
+        {
+            return false;
+        }
+
+        if (params.contains("cycleStep") && steppedPalette != nullptr)
+        {
+            steppedPalette->setDefaultUpdateStep(static_cast<uint8_t>(cycleStep));
+        }
+
+        return true;
+    }
+
+    return false;
+}
+
+RuntimePaletteHandle buildRuntimePaletteFromDefinition(const PaletteSourceConfig& source)
+{
+    if (source.kind == PaletteSourceKind::Stops)
+    {
+        const RuntimePalette palette = RuntimePalette::parse(source.stops.c_str());
         if (palette.stops().empty())
         {
             return nullptr;
@@ -200,7 +421,7 @@ RuntimePaletteHandle buildRuntimePaletteFromDefinition(const PaletteDefinitionCo
         return std::make_unique<RuntimePalette>(palette);
     }
 
-    if (definition.source.generatorId.empty())
+    if (source.generatorId.empty())
     {
         return nullptr;
     }
@@ -209,21 +430,21 @@ RuntimePaletteHandle buildRuntimePaletteFromDefinition(const PaletteDefinitionCo
     uint8_t updateStep = 0;
     bool created = false;
 
-    if (definition.source.generatorId == "lw.rainbow")
+    if (source.generatorId == "lw.rainbow")
     {
-        created = tryCreateRainbowPalette(definition.source, generator, updateStep);
+        created = tryCreateRainbowPalette(source, generator, updateStep);
     }
-    else if (definition.source.generatorId == "lw.temporal-rainbow")
+    else if (source.generatorId == "lw.temporal-rainbow")
     {
-        created = tryCreateTemporalRainbowPalette(definition.source, generator, updateStep);
+        created = tryCreateTemporalRainbowPalette(source, generator, updateStep);
     }
-    else if (definition.source.generatorId == "lw.random-smooth")
+    else if (source.generatorId == "lw.random-smooth")
     {
-        created = tryCreateRandomSmoothPalette(definition.source, generator, updateStep);
+        created = tryCreateRandomSmoothPalette(source, generator, updateStep);
     }
-    else if (definition.source.generatorId == "lw.random-cycle")
+    else if (source.generatorId == "lw.random-cycle")
     {
-        created = tryCreateRandomCyclePalette(definition.source, generator, updateStep);
+        created = tryCreateRandomCyclePalette(source, generator, updateStep);
     }
 
     if (!created || !generator)
@@ -232,6 +453,11 @@ RuntimePaletteHandle buildRuntimePaletteFromDefinition(const PaletteDefinitionCo
     }
 
     return std::make_unique<SteppedPalette>(std::move(generator), std::max<uint8_t>(updateStep, 1u));
+}
+
+RuntimePaletteHandle buildRuntimePaletteFromDefinition(const PaletteDefinitionConfig& definition)
+{
+    return buildRuntimePaletteFromDefinition(definition.source);
 }
 
 } // namespace PicoLED

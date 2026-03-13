@@ -4,7 +4,8 @@
 
 #include <cmath>
 #include <cstdint>
-#include <limits>
+#include <map>
+#include <memory>
 #include <string>
 #include <string_view>
 #include <unordered_set>
@@ -18,6 +19,9 @@
 
 namespace PicoLED
 {
+
+using RuntimePaletteInterface = ::lw::colors::palettes::IPalette<Color>;
+using RuntimePaletteHandle = std::unique_ptr<RuntimePaletteInterface>;
 
 enum class PaletteSourceKind : uint8_t
 {
@@ -47,15 +51,24 @@ struct PaletteConfigIssue
     std::size_t paletteIndex = 0;
 };
 
+namespace Detail
+{
+
+[[nodiscard]] std::map<std::string, std::string> readPaletteParamsMap(const JsonObjectConst& json);
+void writePaletteParamsJson(JsonObject& json, const std::map<std::string, std::string>& params);
+
+} // namespace Detail
+
 struct PaletteSourceConfig
 {
     PaletteSourceKind kind = PaletteSourceKind::Stops;
     std::string stops;
     std::string generatorId;
-    std::string paramsJson = "{}";
+    std::map<std::string, std::string> params;
     bool hasStopsField = false;
     bool hasGeneratorField = false;
     bool hasParamsField = false;
+    bool hasParamsObject = false;
 
     [[nodiscard]] static PaletteSourceConfig fromJsonObject(const JsonObjectConst& json)
     {
@@ -76,9 +89,11 @@ struct PaletteSourceConfig
 
         if (source.hasParamsField)
         {
-            JsonVariantConst params = json["params"].as<JsonVariantConst>();
-            source.paramsJson.clear();
-            serializeJson(params, source.paramsJson);
+            source.hasParamsObject = json["params"].is<JsonObjectConst>();
+            if (source.hasParamsObject)
+            {
+                source.params = Detail::readPaletteParamsMap(json["params"].as<JsonObjectConst>());
+            }
         }
 
         if (source.hasGeneratorField && !source.hasStopsField)
@@ -98,18 +113,11 @@ struct PaletteSourceConfig
         }
 
         json["generatorId"] = generatorId.c_str();
-
-        JsonDocument paramsDocument;
-        DeserializationError error = deserializeJson(paramsDocument, paramsJson.c_str());
-        if (!error && paramsDocument.is<JsonObject>())
-        {
-            JsonObject params = json["params"].to<JsonObject>();
-            params.set(paramsDocument.as<JsonObjectConst>());
-            return;
-        }
-
-        (void)json["params"].to<JsonObject>();
+        JsonObject paramsJson = json["params"].to<JsonObject>();
+        Detail::writePaletteParamsJson(paramsJson, params);
     }
+
+    [[nodiscard]] bool applyPaletteParams(const std::string& generatorId, RuntimePaletteHandle& palette) const;
 };
 
 struct PaletteDefinitionConfig
@@ -142,6 +150,46 @@ struct PaletteDefinitionConfig
 
 namespace Detail
 {
+
+[[nodiscard]] inline std::map<std::string, std::string> readPaletteParamsMap(const JsonObjectConst& json)
+{
+    std::map<std::string, std::string> params;
+
+    for (JsonPairConst pair : json)
+    {
+        std::string value;
+        JsonVariantConst jsonValue = pair.value();
+        const char* stringValue = jsonValue.as<const char*>();
+        if (stringValue != nullptr)
+        {
+            value = stringValue;
+        }
+        else
+        {
+            serializeJson(jsonValue, value);
+        }
+
+        params.emplace(std::string(pair.key().c_str()), std::move(value));
+    }
+
+    return params;
+}
+
+inline void writePaletteParamsJson(JsonObject& json, const std::map<std::string, std::string>& params)
+{
+    for (const auto& [key, value] : params)
+    {
+        JsonDocument valueDocument;
+        const DeserializationError error = deserializeJson(valueDocument, value.c_str());
+        if (!error)
+        {
+            json[key.c_str()].set(valueDocument.as<JsonVariantConst>());
+            continue;
+        }
+
+        json[key.c_str()] = value.c_str();
+    }
+}
 
 [[nodiscard]] inline bool isAsciiDigit(const char value)
 {
@@ -208,7 +256,7 @@ namespace Detail
         return false;
     }
 
-    const auto parsedPalette = lw::colors::palettes::Palette<Color>::parse(stops.c_str());
+    const auto parsedPalette = ::lw::colors::palettes::Palette<Color>::parse(stops.c_str());
     return !parsedPalette.stops().empty();
 }
 
@@ -314,9 +362,7 @@ validatePaletteCatalog(const std::vector<PaletteDefinitionConfig>& palettes)
             continue;
         }
 
-        JsonDocument paramsDocument;
-        const DeserializationError error = deserializeJson(paramsDocument, palette.source.paramsJson.c_str());
-        if (error || !paramsDocument.is<JsonObject>())
+        if (!palette.source.hasParamsObject)
         {
             issues.push_back({PaletteConfigIssueCode::InvalidGeneratorParams, index});
         }

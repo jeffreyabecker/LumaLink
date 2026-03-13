@@ -19,7 +19,7 @@ using namespace PaletteControl;
     entry.sourceKind = paletteSourceKindName(palette.source.kind);
     entry.stops = palette.source.stops;
     entry.generatorId = palette.source.generatorId;
-    entry.paramsJson = palette.source.paramsJson;
+    entry.params = palette.source.params;
     return entry;
 }
 
