@@ -21,8 +21,14 @@ class IRenderCommandQueue
   public:
     virtual ~IRenderCommandQueue() = default;
 
-    [[nodiscard]] virtual bool enqueue(RenderCommandBatch commands) = 0;
-    [[nodiscard]] virtual bool tryDequeue(RenderCommandBatch& commands) = 0;
+    IRenderCommandQueue() = default;
+    IRenderCommandQueue(const IRenderCommandQueue&) = delete;
+    IRenderCommandQueue& operator=(const IRenderCommandQueue&) = delete;
+    IRenderCommandQueue(IRenderCommandQueue&&) = default;
+    IRenderCommandQueue& operator=(IRenderCommandQueue&&) = default;
+
+    [[nodiscard]] virtual bool enqueue(RenderCommandBatch&& commandBatch) = 0;
+    [[nodiscard]] virtual bool tryDequeue(RenderCommandBatch& commandBatch) = 0;
     [[nodiscard]] virtual std::size_t count() const = 0;
     virtual void clear() = 0;
 };
@@ -32,40 +38,38 @@ class InMemoryRenderCommandQueue final : public IRenderCommandQueue
   public:
     explicit InMemoryRenderCommandQueue(const std::size_t capacity = RenderCommandQueueDepth) : capacity_(capacity) {}
 
-    [[nodiscard]] bool enqueue(RenderCommandBatch commands) override
+    InMemoryRenderCommandQueue(const InMemoryRenderCommandQueue&) = delete;
+    InMemoryRenderCommandQueue& operator=(const InMemoryRenderCommandQueue&) = delete;
+    InMemoryRenderCommandQueue(InMemoryRenderCommandQueue&&) = default;
+    InMemoryRenderCommandQueue& operator=(InMemoryRenderCommandQueue&&) = default;
+
+    [[nodiscard]] bool enqueue(RenderCommandBatch&& commandBatch) override
     {
-        if (commands.empty())
+        if (commandBatch.empty())
         {
             return false;
         }
 
-        for (const RenderCommandPtr& command : commands)
-        {
-            if (command == nullptr)
-            {
-                return false;
-            }
-        }
-
-        if ((queuedCommandCount_ + commands.size()) > capacity_)
+        const std::size_t batchSize = commandBatch.size();
+        if ((queuedCommandCount_ + batchSize) > capacity_)
         {
             return false;
         }
 
-        queuedCommandCount_ += commands.size();
-        commands_.push_back(std::move(commands));
+        queuedCommandCount_ += batchSize;
+        commands_.push_back(std::move(commandBatch));
         return true;
     }
 
-    [[nodiscard]] bool tryDequeue(RenderCommandBatch& commands) override
+    [[nodiscard]] bool tryDequeue(RenderCommandBatch& commandBatch) override
     {
         if (commands_.empty())
         {
             return false;
         }
 
-        commands = std::move(commands_.front());
-        queuedCommandCount_ -= commands.size();
+        commandBatch = std::move(commands_.front());
+        queuedCommandCount_ -= commandBatch.size();
         commands_.pop_front();
         return true;
     }

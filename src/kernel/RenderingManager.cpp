@@ -119,14 +119,14 @@ findConfiguredSegment(const PicoLED::ConfiguredRenderStateSnapshot& snapshot, co
                        });
 }
 
-void publishRenderCommands(PicoLED::IRenderCommandQueue* renderCommandQueue, PicoLED::RenderCommandBatch commands)
+void publishRenderCommands(PicoLED::IRenderCommandQueue* renderCommandQueue, PicoLED::RenderCommandBatch&& commandBatch)
 {
-    if (renderCommandQueue == nullptr || commands.empty())
+    if (renderCommandQueue == nullptr || commandBatch.empty())
     {
         return;
     }
 
-    (void)renderCommandQueue->enqueue(std::move(commands));
+    (void)renderCommandQueue->enqueue(std::move(commandBatch));
 }
 
 } // namespace
