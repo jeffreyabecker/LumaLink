@@ -119,6 +119,34 @@ class ConfiguredRenderStateStore
         return upsertSegment(std::move(updated));
     }
 
+    [[nodiscard]] bool setSegmentEffectId(std::string_view segmentKey, std::string effectId)
+    {
+        ConfiguredRenderSegmentState* segment = findSegmentMutable(segmentKey);
+        if (segment == nullptr)
+        {
+            return false;
+        }
+
+        ConfiguredRenderSegmentState updated = *segment;
+        updated.effectAssignment.requestedEffectId = std::move(effectId);
+        updated.effectAssignment.parameterValues.clear();
+        return upsertSegment(std::move(updated));
+    }
+
+    [[nodiscard]] bool setSegmentEffectParameters(std::string_view segmentKey,
+                                                  std::vector<RenderEffectParameterDto> effectParameters)
+    {
+        ConfiguredRenderSegmentState* segment = findSegmentMutable(segmentKey);
+        if (segment == nullptr)
+        {
+            return false;
+        }
+
+        ConfiguredRenderSegmentState updated = *segment;
+        updated.effectAssignment.parameterValues = std::move(effectParameters);
+        return upsertSegment(std::move(updated));
+    }
+
     [[nodiscard]] bool setTopologyGenerations(const uint32_t outputGeneration, const uint32_t mappingGeneration)
     {
         RenderStateChange changeMask = RenderStateChange::None;

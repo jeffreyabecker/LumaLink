@@ -26,13 +26,15 @@ using PicoLED::ConfigurationManager;
 using PicoLED::ConfiguredRenderSegmentState;
 using PicoLED::EffectManager;
 using PicoLED::EffectsCoreModule;
+using PicoLED::InMemoryRenderCommandQueue;
 using PicoLED::OutputBuildResult;
+using PicoLED::OutputConfig;
 using PicoLED::OutputDescriptor;
 using PicoLED::OutputKind;
+using PicoLED::OutputsConfig;
 using PicoLED::PaletteManager;
 using PicoLED::PixelView;
 using PicoLED::RenderingManager;
-using PicoLED::InMemoryRenderCommandQueue;
 using PicoLED::RenderPipeline;
 using PicoLED::SegmentConfig;
 using PicoLED::SegmentDefinitionConfig;
@@ -257,6 +259,17 @@ OutputDescriptor makeDescriptor(const char* key, const uint32_t length)
     descriptor.length = length;
     descriptor.enabled = true;
     return descriptor;
+}
+
+OutputsConfig makeOutputsConfig(const char* key, const uint32_t length)
+{
+    OutputsConfig outputsConfig;
+    PicoLED::StripOutputConfig strip;
+    strip.key = key;
+    strip.length = length;
+    strip.pin = 2;
+    outputsConfig.outputs.emplace_back(OutputKind::Strip, strip);
+    return outputsConfig;
 }
 
 PicoLED::Render::EffectRegistration makeEffectRegistration(const char* effectId,
@@ -725,8 +738,8 @@ void test_render_pipeline_reconciles_topology_backed_default_segment_state_from_
     TEST_ASSERT_TRUE(configurationManager.begin());
     TEST_ASSERT_TRUE(paletteManager.begin());
     TEST_ASSERT_TRUE(renderingManager.begin());
-    TEST_ASSERT_TRUE(renderingManager.replaceSegmentConfig(makeSegmentTopologyConfig("main", "main", 0, 3)));
-    TEST_ASSERT_TRUE(renderingManager.setSegmentPalette("main", "aurora"));
+    TEST_ASSERT_TRUE(renderingManager.replaceOutputsConfig(makeOutputsConfig("main", 3)));
+    renderQueue.queue.clear();
 
     auto bus = std::make_unique<FakePixelBus>(3);
     FakePixelBus* busPtr = bus.get();
@@ -735,6 +748,8 @@ void test_render_pipeline_reconciles_topology_backed_default_segment_state_from_
 
     RenderPipeline pipeline(renderingManager, paletteManager, renderQueue.queue);
     TEST_ASSERT_TRUE(PicoLED::RenderPipelineTestAccess::adoptOutputsBuildResult(pipeline, std::move(buildResult)));
+    TEST_ASSERT_TRUE(renderingManager.replaceSegmentConfig(makeSegmentTopologyConfig("main", "main", 0, 3)));
+    TEST_ASSERT_TRUE(renderingManager.setSegmentPalette("main", "aurora"));
     TEST_ASSERT_TRUE(pipeline.loop(0));
 
     TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(pipeline.appliedState().segments.size()));

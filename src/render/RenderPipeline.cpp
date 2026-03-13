@@ -21,6 +21,12 @@ static constexpr std::string_view FallbackEffectSourceModule = EffectsCoreModule
 static constexpr std::string_view EmergencyFallbackEffectId = "render.default";
 static constexpr std::string_view EmergencyFallbackEffectSourceModule = "render.pipeline";
 
+[[nodiscard]] std::string_view outputConfigKey(const OutputConfig& outputConfig)
+{
+    return std::visit([](const auto& concreteConfig) -> std::string_view { return concreteConfig.key; },
+                      outputConfig.value);
+}
+
 } // namespace
 
 struct RenderPipeline::ResolvedEffectAssignment
@@ -29,10 +35,9 @@ struct RenderPipeline::ResolvedEffectAssignment
 };
 
 RenderPipeline::RenderPipeline(RenderingManager& renderingManager, PaletteManager& paletteManager,
-                                                             IRenderCommandQueue& renderCommandQueue,
-                               const EffectManager* effectManager)
-        : renderingManager_(renderingManager), paletteManager_(paletteManager), renderCommandQueue_(renderCommandQueue),
-            effectManager_(effectManager)
+                               IRenderCommandQueue& renderCommandQueue, const EffectManager* effectManager)
+    : renderingManager_(renderingManager), paletteManager_(paletteManager), renderCommandQueue_(renderCommandQueue),
+      effectManager_(effectManager)
 {
 }
 
@@ -56,14 +61,14 @@ bool RenderPipeline::adoptOutputsBuildResult(OutputBuildResult buildResult)
 
     buildResult_ = std::move(buildResult);
     consecutiveBusySkips_.assign(buildResult_.outputs.size(), 0U);
-    rebuildResolver(renderingManager_.segmentConfig());
+    rebuildResolver();
     refreshRuntimeTotals();
     return true;
 }
 
-void RenderPipeline::rebuildResolver(const SegmentConfig& segmentConfig)
+void RenderPipeline::rebuildResolver()
 {
-    resolver_ = std::make_unique<OutputRangeResolver>(buildResult_, segmentConfig);
+    resolver_ = std::make_unique<OutputRangeResolver>(buildResult_, segmentConfig_);
 }
 
 void RenderPipeline::refreshRuntimeTotals()
@@ -374,6 +379,179 @@ bool RenderPipeline::reconcileConfiguredState(const ConfiguredRenderStateSnapsho
     return true;
 }
 
+bool RenderPipeline::addOrUpdateOutput(const AddOutputRenderCommand& command)
+{
+    const std::string_view outputKey = outputConfigKey(command.outputConfig);
+    if (outputKey.empty())
+    {
+        return false;
+    }
+
+    const auto existingIterator = std::find_if(outputsConfig_.outputs.begin(), outputsConfig_.outputs.end(),
+                                               [outputKey](const OutputConfig& outputConfig)
+                                               { return outputConfigKey(outputConfig) == outputKey; });
+
+    if (existingIterator == outputsConfig_.outputs.end())
+    {
+        outputsConfig_.outputs.push_back(command.outputConfig);
+    }
+    else
+    {
+        *existingIterator = command.outputConfig;
+    }
+
+    (void)configuredState_.setTopologyGenerations(command.outputGeneration, command.mappingGeneration);
+    outputGeneration_ = command.outputGeneration;
+    mappingGeneration_ = command.mappingGeneration;
+
+    if (!reconfigureFromOutputsConfig(outputsConfig_))
+    {
+        return false;
+    }
+
+    (void)reconcileConfiguredState(configuredState_.snapshot());
+    return true;
+}
+
+bool RenderPipeline::deleteOutput(const DeleteOutputRenderCommand& command)
+{
+    std::erase_if(outputsConfig_.outputs, [&command](const OutputConfig& outputConfig)
+                  { return outputConfigKey(outputConfig) == command.outputKey; });
+
+    removeSegmentsMappedToOutput(command.outputKey);
+    (void)configuredState_.setTopologyGenerations(command.outputGeneration, command.mappingGeneration);
+    outputGeneration_ = command.outputGeneration;
+    mappingGeneration_ = command.mappingGeneration;
+
+    if (!reconfigureFromOutputsConfig(outputsConfig_))
+    {
+        return false;
+    }
+
+    (void)reconcileConfiguredState(configuredState_.snapshot());
+    return true;
+}
+
+bool RenderPipeline::addOrUpdateSegment(const AddSegmentRenderCommand& command)
+{
+    if (command.configuredSegment.segmentKey.empty())
+    {
+        return false;
+    }
+
+    if (command.segmentDefinition.has_value())
+    {
+        if (!segmentDefinitionReferencesKnownOutputs(*command.segmentDefinition))
+        {
+            return false;
+        }
+
+        const auto existingIterator =
+            std::find_if(segmentConfig_.segments.begin(), segmentConfig_.segments.end(),
+                         [&command](const SegmentDefinitionConfig& segmentDefinition)
+                         { return segmentDefinition.key == command.configuredSegment.segmentKey; });
+
+        if (existingIterator == segmentConfig_.segments.end())
+        {
+            segmentConfig_.segments.push_back(*command.segmentDefinition);
+        }
+        else
+        {
+            *existingIterator = *command.segmentDefinition;
+        }
+
+        (void)configuredState_.setTopologyGenerations(outputGeneration_, command.mappingGeneration);
+        mappingGeneration_ = command.mappingGeneration;
+        rebuildResolver();
+    }
+    else if (!segmentConfig_.segments.empty())
+    {
+        const bool segmentDefinitionExists =
+            std::any_of(segmentConfig_.segments.begin(), segmentConfig_.segments.end(),
+                        [&command](const SegmentDefinitionConfig& segmentDefinition)
+                        { return segmentDefinition.key == command.configuredSegment.segmentKey; });
+        if (!segmentDefinitionExists)
+        {
+            return false;
+        }
+    }
+
+    (void)configuredState_.upsertSegment(command.configuredSegment);
+    (void)reconcileConfiguredState(configuredState_.snapshot());
+    return true;
+}
+
+bool RenderPipeline::deleteSegment(const DeleteSegmentRenderCommand& command)
+{
+    std::erase_if(segmentConfig_.segments, [&command](const SegmentDefinitionConfig& segmentDefinition)
+                  { return segmentDefinition.key == command.segmentKey; });
+    (void)configuredState_.removeSegment(command.segmentKey);
+    (void)configuredState_.setTopologyGenerations(outputGeneration_, command.mappingGeneration);
+    mappingGeneration_ = command.mappingGeneration;
+    rebuildResolver();
+    (void)reconcileConfiguredState(configuredState_.snapshot());
+    return true;
+}
+
+bool RenderPipeline::setSegmentEnabled(const SetSegmentEnabledRenderCommand& command)
+{
+    if (!configuredState_.setSegmentEnabled(command.segmentKey, command.enabled))
+    {
+        return std::any_of(configuredState_.snapshot().segments.begin(), configuredState_.snapshot().segments.end(),
+                           [&command](const ConfiguredRenderSegmentState& segment)
+                           { return segment.segmentKey == command.segmentKey && segment.enabled == command.enabled; });
+    }
+
+    (void)reconcileConfiguredState(configuredState_.snapshot());
+    return true;
+}
+
+bool RenderPipeline::setSegmentPalette(const SetSegmentPaletteRenderCommand& command)
+{
+    if (!configuredState_.setSegmentPalette(command.segmentKey, command.paletteId))
+    {
+        return std::any_of(
+            configuredState_.snapshot().segments.begin(), configuredState_.snapshot().segments.end(),
+            [&command](const ConfiguredRenderSegmentState& segment)
+            { return segment.segmentKey == command.segmentKey && segment.paletteId == command.paletteId; });
+    }
+
+    (void)reconcileConfiguredState(configuredState_.snapshot());
+    return true;
+}
+
+bool RenderPipeline::setSegmentEffect(const SetSegmentEffectRenderCommand& command)
+{
+    if (!configuredState_.setSegmentEffectId(command.segmentKey, command.effectId))
+    {
+        return std::any_of(configuredState_.snapshot().segments.begin(), configuredState_.snapshot().segments.end(),
+                           [&command](const ConfiguredRenderSegmentState& segment)
+                           {
+                               return segment.segmentKey == command.segmentKey &&
+                                      segment.effectAssignment.requestedEffectId == command.effectId;
+                           });
+    }
+
+    (void)reconcileConfiguredState(configuredState_.snapshot());
+    return true;
+}
+
+bool RenderPipeline::setSegmentEffectParameters(const SetSegmentEffectParametersRenderCommand& command)
+{
+    if (!configuredState_.setSegmentEffectParameters(command.segmentKey, command.effectParameters))
+    {
+        return std::any_of(configuredState_.snapshot().segments.begin(), configuredState_.snapshot().segments.end(),
+                           [&command](const ConfiguredRenderSegmentState& segment)
+                           {
+                               return segment.segmentKey == command.segmentKey &&
+                                      segment.effectAssignment.parameterValues == command.effectParameters;
+                           });
+    }
+
+    (void)reconcileConfiguredState(configuredState_.snapshot());
+    return true;
+}
+
 void RenderPipeline::scheduleNextFrame(AppliedRenderSegmentState& renderer, const uint32_t nowMs,
                                        const uint32_t nextFrameDueInMs)
 {
@@ -414,13 +592,15 @@ bool RenderPipeline::loop(uint32_t nowMs)
 
 bool RenderPipeline::drainCommandQueue()
 {
-    RenderCommand command;
+    RenderCommandPtr command;
     while (renderCommandQueue_.tryDequeue(command))
     {
-        if (!applyCommand(command))
+        if (command == nullptr || !applyCommand(*command))
         {
             return false;
         }
+
+        command.reset();
     }
 
     return true;
@@ -428,37 +608,72 @@ bool RenderPipeline::drainCommandQueue()
 
 bool RenderPipeline::applyCommand(const RenderCommand& command)
 {
-    switch (command.kind)
+    switch (command.typeCode())
     {
-        case RenderCommandKind::ReplaceConfiguredState:
-            (void)reconcileConfiguredState(command.configuredState);
-            return true;
+        case RenderCommandType::AddOutput:
+            return addOrUpdateOutput(static_cast<const AddOutputRenderCommand&>(command));
 
-        case RenderCommandKind::SyncTopology:
-        {
-            const bool needsInitialBuild = buildResult_.outputs.empty() && !command.outputsConfig.outputs.empty();
-            if (command.configuredState.outputGeneration != outputGeneration_ || needsInitialBuild)
-            {
-                if (!reconfigureFromOutputsConfig(command.outputsConfig))
-                {
-                    return false;
-                }
+        case RenderCommandType::DeleteOutput:
+            return deleteOutput(static_cast<const DeleteOutputRenderCommand&>(command));
 
-                outputGeneration_ = command.configuredState.outputGeneration;
-            }
+        case RenderCommandType::AddSegment:
+            return addOrUpdateSegment(static_cast<const AddSegmentRenderCommand&>(command));
 
-            if (command.configuredState.mappingGeneration != mappingGeneration_ || resolver_ == nullptr)
-            {
-                rebuildResolver(command.segmentConfig);
-                mappingGeneration_ = command.configuredState.mappingGeneration;
-            }
+        case RenderCommandType::DeleteSegment:
+            return deleteSegment(static_cast<const DeleteSegmentRenderCommand&>(command));
 
-            (void)reconcileConfiguredState(command.configuredState);
-            return true;
-        }
+        case RenderCommandType::SetSegmentEnabled:
+            return setSegmentEnabled(static_cast<const SetSegmentEnabledRenderCommand&>(command));
+
+        case RenderCommandType::SetSegmentPalette:
+            return setSegmentPalette(static_cast<const SetSegmentPaletteRenderCommand&>(command));
+
+        case RenderCommandType::SetSegmentEffect:
+            return setSegmentEffect(static_cast<const SetSegmentEffectRenderCommand&>(command));
+
+        case RenderCommandType::SetSegmentEffectParameters:
+            return setSegmentEffectParameters(static_cast<const SetSegmentEffectParametersRenderCommand&>(command));
     }
 
     return false;
+}
+
+bool RenderPipeline::segmentDefinitionReferencesKnownOutputs(const SegmentDefinitionConfig& segmentDefinition) const
+{
+    return std::all_of(segmentDefinition.runs.begin(), segmentDefinition.runs.end(),
+                       [this](const SegmentRunConfig& run)
+                       {
+                           return std::any_of(outputsConfig_.outputs.begin(), outputsConfig_.outputs.end(),
+                                              [&run](const OutputConfig& outputConfig)
+                                              { return outputConfigKey(outputConfig) == run.outputKey; }) ||
+                                  buildResult_.findByKey(run.outputKey) != nullptr;
+                       });
+}
+
+void RenderPipeline::removeSegmentsMappedToOutput(std::string_view outputKey)
+{
+    std::vector<std::string> removedSegmentKeys;
+
+    std::erase_if(segmentConfig_.segments,
+                  [&removedSegmentKeys, outputKey](const SegmentDefinitionConfig& segmentDefinition)
+                  {
+                      const bool referencesOutput =
+                          std::any_of(segmentDefinition.runs.begin(), segmentDefinition.runs.end(),
+                                      [outputKey](const SegmentRunConfig& run) { return run.outputKey == outputKey; });
+                      if (referencesOutput)
+                      {
+                          removedSegmentKeys.push_back(segmentDefinition.key);
+                      }
+
+                      return referencesOutput;
+                  });
+
+    for (const std::string& segmentKey : removedSegmentKeys)
+    {
+        (void)configuredState_.removeSegment(segmentKey);
+    }
+
+    rebuildResolver();
 }
 
 std::optional<PixelView> RenderPipeline::pixelsForSegment(std::string_view key)

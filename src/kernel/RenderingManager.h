@@ -43,9 +43,15 @@ class RenderingManager
     [[nodiscard]] bool setTopologyGenerations(uint32_t outputGeneration, uint32_t mappingGeneration);
 
   private:
+    [[nodiscard]] bool hasOutputDefinition(std::string_view outputKey) const;
     [[nodiscard]] bool hasSegmentDefinition(std::string_view segmentKey) const;
-    void publishConfiguredState(const ConfiguredRenderStateSnapshot& snapshot);
-    void publishTopologyState(const ConfiguredRenderStateSnapshot& snapshot);
+    [[nodiscard]] bool segmentDefinitionReferencesKnownOutputs(const SegmentDefinitionConfig& definition) const;
+    void removeSegmentsMappedToOutput(std::string_view outputKey, SegmentConfig& segmentConfig,
+                                      ConfiguredRenderStateStore& configuredState) const;
+    void publishFullState();
+    void publishSegmentSnapshot(const ConfiguredRenderSegmentState& segment);
+    void publishConfiguredSegmentChanges(const ConfiguredRenderStateSnapshot& previousSnapshot,
+                                         const ConfiguredRenderStateSnapshot& currentSnapshot);
     [[nodiscard]] bool persistConfiguredState(const ConfiguredRenderStateSnapshot& snapshot);
     [[nodiscard]] bool normalizeEffectAssignment(std::string effectId,
                                                  std::vector<RenderEffectParameterDto> effectParameters,

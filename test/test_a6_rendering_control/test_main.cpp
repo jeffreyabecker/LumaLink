@@ -51,11 +51,11 @@ using PicoLED::Render::EffectParameterValueType;
 using PicoLED::Render::EffectRegistration;
 using PicoLED::Test::HostFsFixture;
 
-using PicoLED::RenderingControl::GetOutputsConfigQuery;
+using PicoLED::RenderingControl::AppliedRenderStateReadModel;
 using PicoLED::RenderingControl::GetAppliedRenderStateQuery;
+using PicoLED::RenderingControl::GetOutputsConfigQuery;
 using PicoLED::RenderingControl::GetRenderStateConfigQuery;
 using PicoLED::RenderingControl::GetSegmentConfigQuery;
-using PicoLED::RenderingControl::AppliedRenderStateReadModel;
 using PicoLED::RenderingControl::OutputsConfigReadModel;
 using PicoLED::RenderingControl::RenderStateConfigReadModel;
 using PicoLED::RenderingControl::ReplaceOutputsConfigCommand;
@@ -496,6 +496,10 @@ void test_rendering_control_validates_known_effect_assignments_through_command_p
 
     TEST_ASSERT_TRUE(fixture.boot());
     TEST_ASSERT_TRUE(fixture.kernel.effects().registerEffect(makeValidatedEffectRegistration()));
+
+    ReplaceOutputsConfigCommand outputsCommand;
+    outputsCommand.outputsConfig = makeOutputsConfig();
+    TEST_ASSERT_TRUE(fixture.kernel.commands().execute(outputsCommand, serialCommandContext(900)).ok);
 
     ReplaceSegmentConfigCommand segmentsCommand;
     segmentsCommand.segmentConfig = makeSegmentConfig();

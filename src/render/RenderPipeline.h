@@ -10,10 +10,11 @@
 #include "kernel/EffectManager.h"
 #include "kernel/PaletteManager.h"
 #include "kernel/RenderingManager.h"
+#include "render/ConfiguredRenderStateStore.h"
 #include "render/OutputFactory.h"
-#include "render/RenderCommandQueue.h"
 #include "render/OutputRangeResolver.h"
 #include "render/PaletteFactory.h"
+#include "render/RenderCommandQueue.h"
 #include "render/RenderStateTypes.h"
 
 namespace PicoLED
@@ -43,8 +44,7 @@ class RenderPipeline
 {
   public:
     RenderPipeline(RenderingManager& renderingManager, PaletteManager& paletteManager,
-                   IRenderCommandQueue& renderCommandQueue,
-                   const EffectManager* effectManager = nullptr);
+                   IRenderCommandQueue& renderCommandQueue, const EffectManager* effectManager = nullptr);
 
     [[nodiscard]] bool loop(uint32_t nowMs);
     [[nodiscard]] RenderPipelineTelemetry telemetry() const;
@@ -62,7 +62,7 @@ class RenderPipeline
     [[nodiscard]] RuntimePaletteHandle resolvePalette(std::string_view paletteId) const;
     [[nodiscard]] bool reconfigureFromOutputsConfig(const OutputsConfig& outputsConfig);
     [[nodiscard]] bool adoptOutputsBuildResult(OutputBuildResult buildResult);
-    void rebuildResolver(const SegmentConfig& segmentConfig);
+    void rebuildResolver();
     void refreshRuntimeTotals();
     void applyEffectAssignment(AppliedRenderSegmentState& renderer,
                                const ConfiguredRenderEffectAssignment& configuredAssignment, bool resetRuntimeState);
@@ -72,10 +72,20 @@ class RenderPipeline
     void updateAppliedConfigSummary(AppliedRenderSegmentState& renderer,
                                     const ConfiguredRenderSegmentState& configuredSegment) const;
     [[nodiscard]] bool reconcileConfiguredState(const ConfiguredRenderStateSnapshot& configuredSnapshot);
+    [[nodiscard]] bool addOrUpdateOutput(const AddOutputRenderCommand& command);
+    [[nodiscard]] bool deleteOutput(const DeleteOutputRenderCommand& command);
+    [[nodiscard]] bool addOrUpdateSegment(const AddSegmentRenderCommand& command);
+    [[nodiscard]] bool deleteSegment(const DeleteSegmentRenderCommand& command);
+    [[nodiscard]] bool setSegmentEnabled(const SetSegmentEnabledRenderCommand& command);
+    [[nodiscard]] bool setSegmentPalette(const SetSegmentPaletteRenderCommand& command);
+    [[nodiscard]] bool setSegmentEffect(const SetSegmentEffectRenderCommand& command);
+    [[nodiscard]] bool setSegmentEffectParameters(const SetSegmentEffectParametersRenderCommand& command);
     [[nodiscard]] bool drainCommandQueue();
     [[nodiscard]] bool applyCommand(const RenderCommand& command);
     [[nodiscard]] std::optional<PixelView> pixelsForSegment(std::string_view key);
     [[nodiscard]] const OutputBuildResult& outputs() const;
+    [[nodiscard]] bool segmentDefinitionReferencesKnownOutputs(const SegmentDefinitionConfig& segmentDefinition) const;
+    void removeSegmentsMappedToOutput(std::string_view outputKey);
     bool showOutputs();
     void scheduleNextFrame(AppliedRenderSegmentState& renderer, uint32_t nowMs, uint32_t nextFrameDueInMs);
     [[nodiscard]] bool renderDueFrame(uint32_t nowMs);
@@ -84,6 +94,9 @@ class RenderPipeline
     PaletteManager& paletteManager_;
     IRenderCommandQueue& renderCommandQueue_;
     const EffectManager* effectManager_ = nullptr;
+    OutputsConfig outputsConfig_{};
+    SegmentConfig segmentConfig_{};
+    ConfiguredRenderStateStore configuredState_{};
     OutputBuildResult buildResult_{};
     std::unique_ptr<OutputRangeResolver> resolver_{};
     std::vector<uint32_t> consecutiveBusySkips_{};

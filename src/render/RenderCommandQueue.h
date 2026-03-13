@@ -2,6 +2,7 @@
 
 #include <cstddef>
 #include <deque>
+#include <memory>
 #include <utility>
 
 #include "render/RenderCommand.h"
@@ -19,8 +20,8 @@ class IRenderCommandQueue
   public:
     virtual ~IRenderCommandQueue() = default;
 
-    [[nodiscard]] virtual bool enqueue(RenderCommand command) = 0;
-    [[nodiscard]] virtual bool tryDequeue(RenderCommand& command) = 0;
+    [[nodiscard]] virtual bool enqueue(RenderCommandPtr command) = 0;
+    [[nodiscard]] virtual bool tryDequeue(RenderCommandPtr& command) = 0;
     [[nodiscard]] virtual std::size_t count() const = 0;
     virtual void clear() = 0;
 };
@@ -30,9 +31,9 @@ class InMemoryRenderCommandQueue final : public IRenderCommandQueue
   public:
     explicit InMemoryRenderCommandQueue(const std::size_t capacity = RenderCommandQueueDepth) : capacity_(capacity) {}
 
-    [[nodiscard]] bool enqueue(RenderCommand command) override
+    [[nodiscard]] bool enqueue(RenderCommandPtr command) override
     {
-        if (commands_.size() >= capacity_)
+        if (command == nullptr || commands_.size() >= capacity_)
         {
             return false;
         }
@@ -41,7 +42,7 @@ class InMemoryRenderCommandQueue final : public IRenderCommandQueue
         return true;
     }
 
-    [[nodiscard]] bool tryDequeue(RenderCommand& command) override
+    [[nodiscard]] bool tryDequeue(RenderCommandPtr& command) override
     {
         if (commands_.empty())
         {
@@ -59,7 +60,7 @@ class InMemoryRenderCommandQueue final : public IRenderCommandQueue
 
   private:
     std::size_t capacity_ = 0;
-    std::deque<RenderCommand> commands_{};
+    std::deque<RenderCommandPtr> commands_{};
 };
 
 } // namespace PicoLED

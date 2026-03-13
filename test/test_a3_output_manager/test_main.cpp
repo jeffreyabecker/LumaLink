@@ -1,5 +1,8 @@
 #include <unity.h>
 
+#include <algorithm>
+#include <variant>
+
 #include "config/OutputsConfig.h"
 #include "config/RenderStateConfig.h"
 #include "config/SegmentConfig.h"
@@ -261,6 +264,7 @@ void test_rendering_manager_persists_segment_render_state_separately_from_topolo
 
     TEST_ASSERT_TRUE(configurationManager.begin());
     TEST_ASSERT_TRUE(renderingManager.begin());
+    TEST_ASSERT_TRUE(renderingManager.replaceOutputsConfig(makeOutputsConfig()));
     TEST_ASSERT_TRUE(renderingManager.replaceSegmentConfig(makeSegmentConfig()));
     TEST_ASSERT_TRUE(renderingManager.setSegmentEnabled("front", false));
     TEST_ASSERT_TRUE(renderingManager.setSegmentPalette("front", "aurora"));
@@ -287,6 +291,7 @@ void test_rendering_manager_restores_and_syncs_segment_render_state_to_topology_
     TEST_ASSERT_TRUE(configurationManager.begin());
 
     SegmentConfig segmentConfig = makeSegmentConfig();
+    TEST_ASSERT_TRUE(configurationManager.write("outputs", makeOutputsConfig()));
     TEST_ASSERT_TRUE(configurationManager.write("segments", segmentConfig));
 
     RenderStateConfig renderStateConfig;
@@ -336,6 +341,49 @@ void test_rendering_manager_restores_and_syncs_segment_render_state_to_topology_
     TEST_ASSERT_TRUE(expandedSnapshot.segments[1].effectAssignment.requestedEffectId.empty());
 }
 
+void test_rendering_manager_rejects_segment_definitions_for_unknown_outputs()
+{
+    HostFsFixture fixture;
+    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    RenderingManager renderingManager(configurationManager);
+
+    TEST_ASSERT_TRUE(configurationManager.begin());
+    TEST_ASSERT_TRUE(renderingManager.begin());
+
+    TEST_ASSERT_FALSE(renderingManager.replaceSegmentConfig(makeSegmentConfig()));
+    TEST_ASSERT_TRUE(renderingManager.segmentConfig().segments.empty());
+}
+
+void test_rendering_manager_deleting_output_prunes_mapped_segments_and_render_state()
+{
+    HostFsFixture fixture;
+    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    RenderingManager renderingManager(configurationManager);
+
+    TEST_ASSERT_TRUE(configurationManager.begin());
+    TEST_ASSERT_TRUE(renderingManager.begin());
+    TEST_ASSERT_TRUE(renderingManager.replaceOutputsConfig(makeOutputsConfig()));
+    TEST_ASSERT_TRUE(renderingManager.replaceSegmentConfig(makeSegmentConfig()));
+    TEST_ASSERT_TRUE(renderingManager.setSegmentPalette("front", "aurora"));
+
+    OutputsConfig outputsConfig = makeOutputsConfig();
+    std::erase_if(outputsConfig.outputs, [](const OutputConfig& outputConfig)
+                  { return std::holds_alternative<StripOutputConfig>(outputConfig.value); });
+
+    TEST_ASSERT_TRUE(renderingManager.replaceOutputsConfig(outputsConfig));
+
+    const PicoLED::ConfiguredRenderStateSnapshot snapshot = renderingManager.snapshot();
+    TEST_ASSERT_TRUE(renderingManager.segmentConfig().segments.empty());
+    TEST_ASSERT_TRUE(snapshot.segments.empty());
+    TEST_ASSERT_EQUAL_UINT32(2, snapshot.outputGeneration);
+    TEST_ASSERT_EQUAL_UINT32(2, snapshot.mappingGeneration);
+
+    const SegmentConfig persistedSegments = configurationManager.read<SegmentConfig>("segments");
+    const RenderStateConfig persistedRenderState = configurationManager.read<RenderStateConfig>("render-state");
+    TEST_ASSERT_TRUE(persistedSegments.segments.empty());
+    TEST_ASSERT_TRUE(persistedRenderState.segments.empty());
+}
+
 void test_rendering_manager_validates_known_effect_assignments_and_applies_defaults()
 {
     HostFsFixture fixture;
@@ -378,6 +426,8 @@ int main(int, char**)
     RUN_TEST(test_rendering_manager_owns_and_persists_descriptor_configurations);
     RUN_TEST(test_rendering_manager_persists_segment_render_state_separately_from_topology);
     RUN_TEST(test_rendering_manager_restores_and_syncs_segment_render_state_to_topology_keys);
+    RUN_TEST(test_rendering_manager_rejects_segment_definitions_for_unknown_outputs);
+    RUN_TEST(test_rendering_manager_deleting_output_prunes_mapped_segments_and_render_state);
     RUN_TEST(test_rendering_manager_validates_known_effect_assignments_and_applies_defaults);
     return UNITY_END();
 }

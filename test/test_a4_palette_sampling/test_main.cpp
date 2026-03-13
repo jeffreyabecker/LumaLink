@@ -9,6 +9,7 @@
 #include "kernel/RenderingManager.h"
 #include "config/PaletteConfig.h"
 #include "render/PaletteFactory.h"
+#include "render/RenderCommandQueue.h"
 #include "render/RenderPipeline.h"
 #include "render/RenderState.h"
 #include "render/OutputFactory.h"
@@ -18,6 +19,7 @@
 using PicoLED::BuiltOutput;
 using PicoLED::ConfigurationManager;
 using PicoLED::ConfiguredRenderSegmentState;
+using PicoLED::InMemoryRenderCommandQueue;
 using PicoLED::OutputBuildResult;
 using PicoLED::OutputDescriptor;
 using PicoLED::OutputKind;
@@ -151,15 +153,17 @@ struct PipelineFixture
 {
     explicit PipelineFixture(const char* selectedPaletteId)
         : configurationManager(hostFs.filesystem(), "/config"), paletteManager(configurationManager),
-          renderingManager(configurationManager), pipeline(renderingManager, paletteManager),
+          renderingManager(configurationManager), pipeline(renderingManager, paletteManager, renderCommandQueue),
           selectedPaletteId(selectedPaletteId)
     {
+        renderingManager.bindRenderCommandQueue(renderCommandQueue);
     }
 
     HostFsFixture hostFs;
     ConfigurationManager configurationManager;
     PaletteManager paletteManager;
     RenderingManager renderingManager;
+    InMemoryRenderCommandQueue renderCommandQueue{};
     RenderPipeline pipeline;
     std::string selectedPaletteId;
 };

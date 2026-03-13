@@ -133,6 +133,8 @@ Notes:
 - The current codebase now separates configured render intent from applied render state through `ConfiguredRenderStateSnapshot` and `AppliedRenderStateSnapshot`; configured effect assignments are validated/canonicalized by `RenderingManager`, while the render pipeline tracks the resolved effect id, source module, fallback reason, and live instance separately from the requested assignment.
 - `RenderPipeline` should be treated as the sole render-side applier: it drains ordered render commands at safe frame boundaries and never acts as the control-side mutation surface.
 - `RenderingManager` is responsible for turning committed control-side changes into ordered render commands; the queue, not shared mutable render structures, is the cross-core handoff.
+- The render queue contract is now granular by design: output mutations use keyed add or delete commands, segment topology uses keyed add or delete commands, and configured render intent changes are handed off as explicit per-segment updates such as enabled, palette, effect selection, and effect-parameter changes.
+- `DeleteOutput` is the render-side cascade boundary for output removal: applying it must prune any mapped segments from render-owned topology state, while `AddSegment` must reject segment definitions that reference unknown outputs.
 - Applied render state must remain publicly readable through passive snapshots/query projections so diagnostics and adapters can observe render truth without mutating it.
 - Queue ownership transfer must be explicit: once a render command is enqueued it becomes immutable producer output, and once dequeued it is owned exclusively by the render task until apply completes.
 - The target end-state is an intentionally tiny `RenderPipeline` public surface centered on `loop()`; configuration, build, effect construction, and mapping orchestration should live outside that public API.
@@ -255,7 +257,7 @@ These are the main places where concurrency work can go wrong if ownership is no
 - `Logger` is currently unsynchronized and should not silently become a cross-core shared mutable structure.
 - Control registries are mutable vectors today and should be treated as startup-built state, not hot-reloaded shared state, until synchronization rules exist.
 - `OutputManager` has a good ownership shape but is not yet the wired top-level authority in the live app graph.
-- The render command queue contract is not yet fully documented in code; enqueue/dequeue ownership transfer, bounded-queue overflow policy, and which changes collapse into one command sequence must remain explicit as implementation proceeds.
+- The remaining render command queue risks are around bounded-queue overflow policy and whether future batching or coalescing rules are allowed; ownership transfer and the current granular command vocabulary should remain explicit in code and docs.
 
 ## Review Checklist
 
