@@ -17,6 +17,7 @@ This document complements:
 - [07-web-and-http.md](../vision-plan/07-web-and-http.md)
 - [11-freertos-tasks.md](../vision-plan/11-freertos-tasks.md)
 - [cqrs-contract-boundaries.md](./cqrs-contract-boundaries.md)
+- [rendering-pipeline-state-inventory.md](./rendering-pipeline-state-inventory.md)
 
 ## Ownership Rules
 
