@@ -33,13 +33,21 @@ struct SegmentSurfaceMapping
 class OutputRangeResolver
 {
   public:
-    explicit OutputRangeResolver(OutputBuildResult& buildResult) { buildDefaultMappings(buildResult); }
+    using PixelBusLookup = std::function<lw::IPixelBus<Color>*(std::string_view)>;
 
-    OutputRangeResolver(OutputBuildResult& buildResult, const SegmentConfig& config)
+    OutputRangeResolver(std::span<const OutputDescriptor> outputs, PixelBusLookup pixelBusLookup)
+        : pixelBusLookup_(std::move(pixelBusLookup))
+    {
+        buildDefaultMappings(outputs);
+    }
+
+    OutputRangeResolver(std::span<const OutputDescriptor> outputs, PixelBusLookup pixelBusLookup,
+                        const SegmentConfig& config)
+        : pixelBusLookup_(std::move(pixelBusLookup))
     {
         if (config.segments.empty())
         {
-            buildDefaultMappings(buildResult);
+            buildDefaultMappings(outputs);
             return;
         }
 
@@ -73,7 +81,7 @@ class OutputRangeResolver
                     mapping.enabled = false;
                 }
 
-                BuiltOutput* output = buildResult.findByKey(run.outputKey);
+                const OutputDescriptor* output = findDescriptorByKey(outputs, run.outputKey);
                 if (output == nullptr)
                 {
                     mapping.enabled = false;
@@ -86,7 +94,7 @@ class OutputRangeResolver
                         mapping.enabled = false;
                     }
 
-                    if (!output->descriptor.enabled)
+                    if (!output->enabled)
                     {
                         mapping.enabled = false;
                     }
@@ -102,7 +110,7 @@ class OutputRangeResolver
 
             mappings_.push_back(std::move(mapping));
             segmentKeys_.push_back(mappings_.back().key);
-            entries_.push_back(makeEntry(buildResult, mappings_.back()));
+            entries_.push_back(makeEntry(mappings_.back()));
         }
     }
 
@@ -131,7 +139,6 @@ class OutputRangeResolver
     struct ResolvedRun
     {
         const SegmentSurfaceRunMapping* mapping = nullptr;
-        BuiltOutput* output = nullptr;
     };
 
     struct Entry
@@ -165,13 +172,26 @@ class OutputRangeResolver
         return false;
     }
 
-    void buildDefaultMappings(OutputBuildResult& buildResult)
+    static const OutputDescriptor* findDescriptorByKey(std::span<const OutputDescriptor> outputs, std::string_view key)
     {
-        mappings_.reserve(buildResult.outputs.size());
-        segmentKeys_.reserve(buildResult.outputs.size());
-        entries_.reserve(buildResult.outputs.size());
+        for (const OutputDescriptor& output : outputs)
+        {
+            if (output.key == key)
+            {
+                return &output;
+            }
+        }
 
-        for (BuiltOutput& output : buildResult.outputs)
+        return nullptr;
+    }
+
+    void buildDefaultMappings(std::span<const OutputDescriptor> outputs)
+    {
+        mappings_.reserve(outputs.size());
+        segmentKeys_.reserve(outputs.size());
+        entries_.reserve(outputs.size());
+
+        for (const OutputDescriptor& output : outputs)
         {
             if (!output.isAddressable())
             {
@@ -179,23 +199,23 @@ class OutputRangeResolver
             }
 
             SegmentSurfaceMapping mapping{};
-            mapping.title = output.descriptor.key;
-            mapping.key = output.descriptor.key;
-            mapping.enabled = output.descriptor.enabled;
+            mapping.title = output.key;
+            mapping.key = output.key;
+            mapping.enabled = output.enabled;
             mapping.logicalLength = output.addressableLength();
             mapping.runs.push_back(SegmentSurfaceRunMapping{
-                .outputKey = output.descriptor.key,
+                .outputKey = output.key,
                 .physicalStart = 0,
                 .physicalLength = output.addressableLength(),
             });
 
             mappings_.push_back(std::move(mapping));
             segmentKeys_.push_back(mappings_.back().key);
-            entries_.push_back(makeEntry(buildResult, mappings_.back()));
+            entries_.push_back(makeEntry(mappings_.back()));
         }
     }
 
-    [[nodiscard]] Entry makeEntry(OutputBuildResult& buildResult, const SegmentSurfaceMapping& mapping) const
+    [[nodiscard]] Entry makeEntry(const SegmentSurfaceMapping& mapping) const
     {
         Entry entry{};
         entry.mapping = &mapping;
@@ -205,7 +225,6 @@ class OutputRangeResolver
         {
             entry.runs.push_back(ResolvedRun{
                 .mapping = &run,
-                .output = buildResult.findByKey(run.outputKey),
             });
         }
 
@@ -256,21 +275,23 @@ class OutputRangeResolver
             const uint32_t intersectionEnd = std::min(static_cast<uint32_t>(end), runLogicalEnd);
             if (intersectionStart < intersectionEnd)
             {
-                if (run.output == nullptr)
+                if (!pixelBusLookup_)
                 {
                     return std::nullopt;
                 }
 
-                PixelView* pixels = run.output->pixelsOrNull();
-                if (pixels == nullptr)
+                lw::IPixelBus<Color>* bus = pixelBusLookup_(run.mapping->outputKey);
+                if (bus == nullptr)
                 {
                     return std::nullopt;
                 }
+
+                PixelView& pixels = bus->pixels();
 
                 const uint32_t localStart = intersectionStart - runLogicalStart;
                 const uint32_t sliceStart = run.mapping->physicalStart + localStart;
                 const uint32_t sliceEnd = sliceStart + (intersectionEnd - intersectionStart);
-                slices.push_back(pixels->slice(sliceStart, sliceEnd));
+                slices.push_back(pixels.slice(sliceStart, sliceEnd));
             }
 
             logicalOffset = runLogicalEnd;
@@ -304,6 +325,7 @@ class OutputRangeResolver
     std::vector<SegmentSurfaceMapping> mappings_;
     std::vector<std::string_view> segmentKeys_;
     std::vector<Entry> entries_;
+    PixelBusLookup pixelBusLookup_{};
 };
 
 } // namespace PicoLED

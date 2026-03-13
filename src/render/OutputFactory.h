@@ -88,6 +88,8 @@ struct BuiltOutput
     void show();
     [[nodiscard]] PixelView* pixelsOrNull();
     [[nodiscard]] const PixelView* pixelsOrNull() const;
+    [[nodiscard]] std::unique_ptr<lw::IPixelBus<Color>> releaseBus();
+    void bindBus(lw::IPixelBus<Color>* bus);
 };
 
 struct OutputBuildResult

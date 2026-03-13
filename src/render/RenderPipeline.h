@@ -1,9 +1,11 @@
 #pragma once
 
 #include <cstdint>
+#include <map>
 #include <memory>
 #include <optional>
 #include <span>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -85,7 +87,23 @@ class RenderPipeline
     [[nodiscard]] bool applyCommand(const RenderCommand& command);
     [[nodiscard]] std::optional<PixelView> pixelsForSegment(std::string_view key);
     [[nodiscard]] const OutputBuildResult& outputs() const;
+    [[nodiscard]] const std::map<std::string, RenderSegmentState>& runtimeSegments() const;
+    [[nodiscard]] lw::IPixelBus<Color>* findOutputBus(std::string_view key);
+    [[nodiscard]] const lw::IPixelBus<Color>* findOutputBus(std::string_view key) const;
     [[nodiscard]] bool segmentDefinitionReferencesKnownOutputs(const SegmentDefinitionConfig& segmentDefinition) const;
+    void adoptOutputOwnership(OutputBuildResult& buildResult);
+    [[nodiscard]] RenderSegmentState* findRuntimeSegment(std::string_view key);
+    [[nodiscard]] const RenderSegmentState* findRuntimeSegment(std::string_view key) const;
+    void refreshRuntimeSegmentPixels(RenderSegmentState& runtimeSegment);
+    void refreshAllRuntimeSegmentPixels();
+    [[nodiscard]] bool upsertRuntimeSegment(const ConfiguredRenderSegmentState& configuredSegment);
+    [[nodiscard]] bool deleteRuntimeSegment(std::string_view segmentKey);
+    [[nodiscard]] bool setRuntimeSegmentRenderMode(std::string_view segmentKey, SegmentRenderMode renderMode);
+    [[nodiscard]] bool setRuntimeSegmentPalette(std::string_view segmentKey, const PaletteSourceConfig& paletteSource);
+    [[nodiscard]] bool setRuntimeSegmentEffect(std::string_view segmentKey, const std::string& effectId);
+    [[nodiscard]] bool setRuntimeSegmentEffectParameters(std::string_view segmentKey,
+                                                         std::span<const RenderEffectParameterDto> effectParameters);
+    [[nodiscard]] bool setRuntimeSegmentDisplay(std::string_view segmentKey, std::span<const Color> colors);
     void removeSegmentsMappedToOutput(std::string_view outputKey);
     static void clearPixels(PixelView& pixels);
     static void copyDisplayBufferToPixels(std::span<const Color> colors, PixelView& pixels);
@@ -101,10 +119,13 @@ class RenderPipeline
     SegmentConfig segmentConfig_{};
     ConfiguredRenderStateStore configuredState_{};
     OutputBuildResult buildResult_{};
+    std::vector<OutputDescriptor> outputDescriptors_{};
+    std::map<std::string, std::unique_ptr<lw::IPixelBus<Color>>> outputBuses_{};
     std::unique_ptr<OutputRangeResolver> resolver_{};
     std::vector<uint32_t> consecutiveBusySkips_{};
     uint32_t outputGeneration_ = 0;
     uint32_t mappingGeneration_ = 0;
+    std::map<std::string, RenderSegmentState> runtimeSegments_{};
     AppliedRenderStateSnapshot appliedState_{};
     RenderPipelineTelemetry telemetry_{};
     bool initialized_ = false;

@@ -174,6 +174,7 @@ struct RenderSegmentState
     SegmentRenderMode renderMode = SegmentRenderMode::Effect;
     RuntimePaletteHandle palette{};
     Render::BaseEffectPtr instance{};
+    std::vector<PixelView::ChunkType> pixelChunks{};
     PicoLED::PixelView pixels;
     uint32_t renderedFrames = 0;
     uint32_t nextFrameDueAtMs = 0;

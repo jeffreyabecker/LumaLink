@@ -1,5 +1,7 @@
 #pragma once
 
+#include <map>
+
 #include "render/RenderPipeline.h"
 
 namespace PicoLED
@@ -12,9 +14,11 @@ struct RenderPipelineTestAccess
         return pipeline.adoptOutputsBuildResult(std::move(buildResult));
     }
 
-    static const OutputBuildResult& outputs(const RenderPipeline& pipeline)
+    static const OutputBuildResult& outputs(const RenderPipeline& pipeline) { return pipeline.outputs(); }
+
+    static const std::map<std::string, RenderSegmentState>& runtimeSegments(const RenderPipeline& pipeline)
     {
-        return pipeline.outputs();
+        return pipeline.runtimeSegments();
     }
 };
 

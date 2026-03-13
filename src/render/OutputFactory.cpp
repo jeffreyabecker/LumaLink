@@ -31,17 +31,30 @@ using BuiltinLightDriverSettings = typename BuiltinLightDriver::LightDriverSetti
 class OutputRuntime
 {
   public:
-    explicit OutputRuntime(std::unique_ptr<lw::IPixelBus<Color>> bus) : bus_(std::move(bus)) {}
+    explicit OutputRuntime(std::unique_ptr<lw::IPixelBus<Color>> bus) : ownedBus_(std::move(bus)), bus_(ownedBus_.get())
+    {
+    }
+
+    explicit OutputRuntime(lw::IPixelBus<Color>* bus) : bus_(bus) {}
 
     [[nodiscard]] bool isAddressable() const { return bus_ != nullptr; }
 
     [[nodiscard]] uint32_t addressableLength() const { return bus_ == nullptr ? 0U : bus_->pixels().size(); }
 
-    [[nodiscard]] lw::IPixelBus<Color>* bus() { return bus_.get(); }
-    [[nodiscard]] const lw::IPixelBus<Color>* bus() const { return bus_.get(); }
+    [[nodiscard]] lw::IPixelBus<Color>* bus() { return bus_; }
+    [[nodiscard]] const lw::IPixelBus<Color>* bus() const { return bus_; }
+
+    [[nodiscard]] std::unique_ptr<lw::IPixelBus<Color>> releaseBus()
+    {
+        bus_ = nullptr;
+        return std::move(ownedBus_);
+    }
+
+    void bindBus(lw::IPixelBus<Color>* bus) { bus_ = bus; }
 
   private:
-    std::unique_ptr<lw::IPixelBus<Color>> bus_;
+    std::unique_ptr<lw::IPixelBus<Color>> ownedBus_{};
+    lw::IPixelBus<Color>* bus_ = nullptr;
 };
 
 namespace
@@ -684,6 +697,27 @@ const lw::PixelView<Color>* BuiltOutput::pixelsOrNull() const
 
     const lw::IPixelBus<Color>* bus = output->bus();
     return bus == nullptr ? nullptr : &bus->pixels();
+}
+
+std::unique_ptr<lw::IPixelBus<Color>> BuiltOutput::releaseBus()
+{
+    if (output == nullptr)
+    {
+        return nullptr;
+    }
+
+    return output->releaseBus();
+}
+
+void BuiltOutput::bindBus(lw::IPixelBus<Color>* bus)
+{
+    if (output == nullptr)
+    {
+        output = std::make_unique<OutputRuntime>(bus);
+        return;
+    }
+
+    output->bindBus(bus);
 }
 
 bool OutputBuildResult::ok() const

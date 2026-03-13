@@ -61,23 +61,27 @@ bool RenderPipeline::adoptOutputsBuildResult(OutputBuildResult buildResult)
     }
 
     buildResult_ = std::move(buildResult);
-    consecutiveBusySkips_.assign(buildResult_.outputs.size(), 0U);
+    adoptOutputOwnership(buildResult_);
+    consecutiveBusySkips_.assign(outputDescriptors_.size(), 0U);
     rebuildResolver();
+    refreshAllRuntimeSegmentPixels();
     refreshRuntimeTotals();
     return true;
 }
 
 void RenderPipeline::rebuildResolver()
 {
-    resolver_ = std::make_unique<OutputRangeResolver>(buildResult_, segmentConfig_);
+    resolver_ = std::make_unique<OutputRangeResolver>(
+        std::span<const OutputDescriptor>{outputDescriptors_.data(), outputDescriptors_.size()},
+        [this](std::string_view key) { return findOutputBus(key); }, segmentConfig_);
 }
 
 void RenderPipeline::refreshRuntimeTotals()
 {
-    telemetry_.outputsTotal = static_cast<uint32_t>(buildResult_.outputs.size());
+    telemetry_.outputsTotal = static_cast<uint32_t>(outputDescriptors_.size());
     telemetry_.outputsAddressableTotal = 0;
 
-    for (const BuiltOutput& output : buildResult_.outputs)
+    for (const OutputDescriptor& output : outputDescriptors_)
     {
         if (output.isAddressable())
         {
@@ -91,9 +95,210 @@ RenderPipelineTelemetry RenderPipeline::telemetry() const
     return telemetry_;
 }
 
+const std::map<std::string, RenderSegmentState>& RenderPipeline::runtimeSegments() const
+{
+    return runtimeSegments_;
+}
+
 const AppliedRenderStateSnapshot& RenderPipeline::appliedState() const
 {
     return appliedState_;
+}
+
+RenderSegmentState* RenderPipeline::findRuntimeSegment(const std::string_view key)
+{
+    const auto iterator = runtimeSegments_.find(std::string(key));
+    if (iterator == runtimeSegments_.end())
+    {
+        return nullptr;
+    }
+
+    return &iterator->second;
+}
+
+const RenderSegmentState* RenderPipeline::findRuntimeSegment(const std::string_view key) const
+{
+    const auto iterator = runtimeSegments_.find(std::string(key));
+    if (iterator == runtimeSegments_.end())
+    {
+        return nullptr;
+    }
+
+    return &iterator->second;
+}
+
+void RenderPipeline::refreshRuntimeSegmentPixels(RenderSegmentState& runtimeSegment)
+{
+    const std::optional<PixelView> pixels = pixelsForSegment(runtimeSegment.segmentKey);
+    if (!pixels.has_value())
+    {
+        runtimeSegment.pixelChunks.clear();
+        runtimeSegment.pixels = PixelView{};
+        return;
+    }
+
+    const auto chunks = pixels->chunks();
+    runtimeSegment.pixelChunks.assign(chunks.begin(), chunks.end());
+    runtimeSegment.pixels = PixelView(
+        std::span<PixelView::ChunkType>(runtimeSegment.pixelChunks.data(), runtimeSegment.pixelChunks.size()));
+}
+
+void RenderPipeline::refreshAllRuntimeSegmentPixels()
+{
+    for (auto& [segmentKey, runtimeSegment] : runtimeSegments_)
+    {
+        (void)segmentKey;
+        refreshRuntimeSegmentPixels(runtimeSegment);
+    }
+}
+
+bool RenderPipeline::upsertRuntimeSegment(const ConfiguredRenderSegmentState& configuredSegment)
+{
+    if (configuredSegment.segmentKey.empty())
+    {
+        return false;
+    }
+
+    RenderSegmentState& runtimeSegment = runtimeSegments_[configuredSegment.segmentKey];
+    runtimeSegment.segmentKey = configuredSegment.segmentKey;
+    runtimeSegment.renderMode = configuredSegment.renderMode;
+    runtimeSegment.palette = resolvePalette(configuredSegment.paletteSource);
+
+    ResolvedEffectAssignment resolved = resolveEffectAssignment(configuredSegment.effectAssignment);
+    runtimeSegment.instance = std::move(resolved.state.instance);
+    if (runtimeSegment.instance != nullptr)
+    {
+        std::vector<std::pair<std::string_view, Render::EffectParameterValue>> parameters;
+        parameters.reserve(configuredSegment.effectAssignment.parameterValues.size());
+        for (const RenderEffectParameterDto& parameter : configuredSegment.effectAssignment.parameterValues)
+        {
+            parameters.emplace_back(parameter.id, parameter.value);
+        }
+
+        runtimeSegment.instance->setParameters(parameters);
+        runtimeSegment.instance->resetRuntimeState();
+    }
+
+    runtimeSegment.renderedFrames = 0;
+    runtimeSegment.nextFrameDueAtMs = 0;
+    refreshRuntimeSegmentPixels(runtimeSegment);
+    return true;
+}
+
+bool RenderPipeline::deleteRuntimeSegment(const std::string_view segmentKey)
+{
+    return runtimeSegments_.erase(std::string(segmentKey)) != 0;
+}
+
+bool RenderPipeline::setRuntimeSegmentRenderMode(const std::string_view segmentKey, const SegmentRenderMode renderMode)
+{
+    RenderSegmentState* runtimeSegment = findRuntimeSegment(segmentKey);
+    if (runtimeSegment == nullptr)
+    {
+        return false;
+    }
+
+    runtimeSegment->renderMode = renderMode;
+    runtimeSegment->renderedFrames = 0;
+    runtimeSegment->nextFrameDueAtMs = 0;
+    if (runtimeSegment->instance != nullptr)
+    {
+        runtimeSegment->instance->resetRuntimeState();
+    }
+
+    return true;
+}
+
+bool RenderPipeline::setRuntimeSegmentPalette(std::string_view segmentKey, const PaletteSourceConfig& paletteSource)
+{
+    RenderSegmentState* runtimeSegment = findRuntimeSegment(segmentKey);
+    if (runtimeSegment == nullptr)
+    {
+        return false;
+    }
+
+    runtimeSegment->palette = resolvePalette(paletteSource);
+    runtimeSegment->renderedFrames = 0;
+    runtimeSegment->nextFrameDueAtMs = 0;
+    return true;
+}
+
+bool RenderPipeline::setRuntimeSegmentEffect(std::string_view segmentKey, const std::string& effectId)
+{
+    RenderSegmentState* runtimeSegment = findRuntimeSegment(segmentKey);
+    if (runtimeSegment == nullptr)
+    {
+        return false;
+    }
+
+    ConfiguredRenderEffectAssignment assignment;
+    assignment.requestedEffectId = effectId;
+    ResolvedEffectAssignment resolved = resolveEffectAssignment(assignment);
+    runtimeSegment->instance = std::move(resolved.state.instance);
+    runtimeSegment->renderedFrames = 0;
+    runtimeSegment->nextFrameDueAtMs = 0;
+    if (runtimeSegment->instance != nullptr)
+    {
+        runtimeSegment->instance->resetRuntimeState();
+    }
+
+    return true;
+}
+
+bool RenderPipeline::setRuntimeSegmentEffectParameters(std::string_view segmentKey,
+                                                       const std::span<const RenderEffectParameterDto> effectParameters)
+{
+    RenderSegmentState* runtimeSegment = findRuntimeSegment(segmentKey);
+    if (runtimeSegment == nullptr)
+    {
+        return false;
+    }
+
+    if (runtimeSegment->instance == nullptr)
+    {
+        return true;
+    }
+
+    std::vector<std::pair<std::string_view, Render::EffectParameterValue>> parameters;
+    parameters.reserve(effectParameters.size());
+    for (const RenderEffectParameterDto& parameter : effectParameters)
+    {
+        parameters.emplace_back(parameter.id, parameter.value);
+    }
+
+    runtimeSegment->instance->setParameters(parameters);
+    runtimeSegment->instance->resetRuntimeState();
+    runtimeSegment->renderedFrames = 0;
+    runtimeSegment->nextFrameDueAtMs = 0;
+    return true;
+}
+
+bool RenderPipeline::setRuntimeSegmentDisplay(std::string_view segmentKey, const std::span<const Color> colors)
+{
+    RenderSegmentState* runtimeSegment = findRuntimeSegment(segmentKey);
+    if (runtimeSegment == nullptr)
+    {
+        return false;
+    }
+
+    if (runtimeSegment->renderMode != SegmentRenderMode::External)
+    {
+        return true;
+    }
+
+    if (runtimeSegment->pixels.size() == 0)
+    {
+        refreshRuntimeSegmentPixels(*runtimeSegment);
+    }
+
+    if (runtimeSegment->pixels.size() == 0)
+    {
+        return true;
+    }
+
+    copyDisplayBufferToPixels(colors, runtimeSegment->pixels);
+    pendingOutputShow_ = true;
+    return true;
 }
 
 RenderStateChange RenderPipeline::determineAppliedChangeMask(const ConfiguredRenderSegmentState& configuredSegment,
@@ -415,6 +620,7 @@ bool RenderPipeline::addOrUpdateOutput(const AddOutputRenderCommand& command)
         return false;
     }
 
+    refreshAllRuntimeSegmentPixels();
     (void)reconcileConfiguredState(configuredState_.snapshot());
     return true;
 }
@@ -434,6 +640,7 @@ bool RenderPipeline::deleteOutput(const DeleteOutputRenderCommand& command)
         return false;
     }
 
+    refreshAllRuntimeSegmentPixels();
     (void)reconcileConfiguredState(configuredState_.snapshot());
     return true;
 }
@@ -469,6 +676,7 @@ bool RenderPipeline::addOrUpdateSegment(const AddSegmentRenderCommand& command)
         (void)configuredState_.setTopologyGenerations(outputGeneration_, command.mappingGeneration);
         mappingGeneration_ = command.mappingGeneration;
         rebuildResolver();
+        refreshAllRuntimeSegmentPixels();
     }
     else if (!segmentConfig_.segments.empty())
     {
@@ -482,6 +690,11 @@ bool RenderPipeline::addOrUpdateSegment(const AddSegmentRenderCommand& command)
         }
     }
 
+    if (!upsertRuntimeSegment(command.configuredSegment))
+    {
+        return false;
+    }
+
     (void)configuredState_.upsertSegment(command.configuredSegment);
     (void)reconcileConfiguredState(configuredState_.snapshot());
     return true;
@@ -491,16 +704,23 @@ bool RenderPipeline::deleteSegment(const DeleteSegmentRenderCommand& command)
 {
     std::erase_if(segmentConfig_.segments, [&command](const SegmentDefinitionConfig& segmentDefinition)
                   { return segmentDefinition.key == command.segmentKey; });
+    (void)deleteRuntimeSegment(command.segmentKey);
     (void)configuredState_.removeSegment(command.segmentKey);
     (void)configuredState_.setTopologyGenerations(outputGeneration_, command.mappingGeneration);
     mappingGeneration_ = command.mappingGeneration;
     rebuildResolver();
+    refreshAllRuntimeSegmentPixels();
     (void)reconcileConfiguredState(configuredState_.snapshot());
     return true;
 }
 
 bool RenderPipeline::setSegmentRenderMode(const SetSegmentRenderModeRenderCommand& command)
 {
+    if (!setRuntimeSegmentRenderMode(command.segmentKey, command.renderMode))
+    {
+        return false;
+    }
+
     if (!configuredState_.setSegmentRenderMode(command.segmentKey, command.renderMode))
     {
         return std::any_of(
@@ -515,6 +735,11 @@ bool RenderPipeline::setSegmentRenderMode(const SetSegmentRenderModeRenderComman
 
 bool RenderPipeline::setSegmentPalette(const SetSegmentPaletteRenderCommand& command)
 {
+    if (!setRuntimeSegmentPalette(command.segmentKey, command.paletteSource))
+    {
+        return false;
+    }
+
     if (!configuredState_.setSegmentPalette(command.segmentKey, command.paletteSource))
     {
         return std::any_of(configuredState_.snapshot().segments.begin(), configuredState_.snapshot().segments.end(),
@@ -534,6 +759,11 @@ bool RenderPipeline::setSegmentPalette(const SetSegmentPaletteRenderCommand& com
 
 bool RenderPipeline::setSegmentEffect(const SetSegmentEffectRenderCommand& command)
 {
+    if (!setRuntimeSegmentEffect(command.segmentKey, command.effectId))
+    {
+        return false;
+    }
+
     if (!configuredState_.setSegmentEffectId(command.segmentKey, command.effectId))
     {
         return std::any_of(configuredState_.snapshot().segments.begin(), configuredState_.snapshot().segments.end(),
@@ -550,6 +780,11 @@ bool RenderPipeline::setSegmentEffect(const SetSegmentEffectRenderCommand& comma
 
 bool RenderPipeline::setSegmentEffectParameters(const SetSegmentEffectParametersRenderCommand& command)
 {
+    if (!setRuntimeSegmentEffectParameters(command.segmentKey, command.effectParameters))
+    {
+        return false;
+    }
+
     if (!configuredState_.setSegmentEffectParameters(command.segmentKey, command.effectParameters))
     {
         return std::any_of(configuredState_.snapshot().segments.begin(), configuredState_.snapshot().segments.end(),
@@ -566,6 +801,11 @@ bool RenderPipeline::setSegmentEffectParameters(const SetSegmentEffectParameters
 
 bool RenderPipeline::setSegmentDisplay(const SetSegmentDisplayRenderCommand& command)
 {
+    if (!setRuntimeSegmentDisplay(command.segmentKey, command.colors))
+    {
+        return false;
+    }
+
     const auto iterator = std::find_if(appliedState_.segments.begin(), appliedState_.segments.end(),
                                        [&command](const AppliedRenderSegmentState& segment)
                                        { return segment.segmentKey == command.segmentKey; });
@@ -579,8 +819,8 @@ bool RenderPipeline::setSegmentDisplay(const SetSegmentDisplayRenderCommand& com
         return true;
     }
 
-    iterator->externalDisplayBuffer = command.colors;
-    iterator->externalDisplayPending = true;
+    iterator->externalDisplayBuffer.clear();
+    iterator->externalDisplayPending = false;
     return true;
 }
 
@@ -686,7 +926,9 @@ bool RenderPipeline::segmentDefinitionReferencesKnownOutputs(const SegmentDefini
                            return std::any_of(outputsConfig_.outputs.begin(), outputsConfig_.outputs.end(),
                                               [&run](const OutputConfig& outputConfig)
                                               { return outputConfigKey(outputConfig) == run.outputKey; }) ||
-                                  buildResult_.findByKey(run.outputKey) != nullptr;
+                                  std::any_of(outputDescriptors_.begin(), outputDescriptors_.end(),
+                                              [&run](const OutputDescriptor& descriptor)
+                                              { return descriptor.key == run.outputKey; });
                        });
 }
 
@@ -710,10 +952,12 @@ void RenderPipeline::removeSegmentsMappedToOutput(std::string_view outputKey)
 
     for (const std::string& segmentKey : removedSegmentKeys)
     {
+        (void)deleteRuntimeSegment(segmentKey);
         (void)configuredState_.removeSegment(segmentKey);
     }
 
     rebuildResolver();
+    refreshAllRuntimeSegmentPixels();
 }
 
 std::optional<PixelView> RenderPipeline::pixelsForSegment(std::string_view key)
@@ -736,6 +980,49 @@ std::optional<PixelView> RenderPipeline::pixelsForSegment(std::string_view key)
 const OutputBuildResult& RenderPipeline::outputs() const
 {
     return buildResult_;
+}
+
+lw::IPixelBus<Color>* RenderPipeline::findOutputBus(std::string_view key)
+{
+    const auto iterator = outputBuses_.find(std::string(key));
+    if (iterator == outputBuses_.end())
+    {
+        return nullptr;
+    }
+
+    return iterator->second.get();
+}
+
+const lw::IPixelBus<Color>* RenderPipeline::findOutputBus(std::string_view key) const
+{
+    const auto iterator = outputBuses_.find(std::string(key));
+    if (iterator == outputBuses_.end())
+    {
+        return nullptr;
+    }
+
+    return iterator->second.get();
+}
+
+void RenderPipeline::adoptOutputOwnership(OutputBuildResult& buildResult)
+{
+    outputDescriptors_.clear();
+    outputBuses_.clear();
+    outputDescriptors_.reserve(buildResult.outputs.size());
+
+    for (BuiltOutput& output : buildResult.outputs)
+    {
+        outputDescriptors_.push_back(output.descriptor);
+
+        std::unique_ptr<lw::IPixelBus<Color>> bus = output.releaseBus();
+        lw::IPixelBus<Color>* busPtr = bus.get();
+        if (bus != nullptr && !output.descriptor.key.empty())
+        {
+            outputBuses_[output.descriptor.key] = std::move(bus);
+        }
+
+        output.bindBus(busPtr);
+    }
 }
 
 void RenderPipeline::clearPixels(PixelView& pixels)
@@ -762,16 +1049,17 @@ void RenderPipeline::copyDisplayBufferToPixels(const std::span<const Color> colo
 
 bool RenderPipeline::showOutputs()
 {
-    for (std::size_t index = 0; index < buildResult_.outputs.size(); ++index)
+    for (std::size_t index = 0; index < outputDescriptors_.size(); ++index)
     {
-        BuiltOutput& output = buildResult_.outputs[index];
-        if (!output.descriptor.enabled || !output.isAddressable())
+        const OutputDescriptor& output = outputDescriptors_[index];
+        lw::IPixelBus<Color>* bus = findOutputBus(output.key);
+        if (!output.enabled || !output.isAddressable() || bus == nullptr)
         {
             consecutiveBusySkips_[index] = 0;
             continue;
         }
 
-        if (!output.isReadyToUpdate())
+        if (!bus->isReadyToUpdate())
         {
             ++telemetry_.showSkippedBusyTotal;
             ++consecutiveBusySkips_[index];
@@ -782,7 +1070,7 @@ bool RenderPipeline::showOutputs()
             continue;
         }
 
-        output.show();
+        bus->show();
         ++telemetry_.showCallsTotal;
         consecutiveBusySkips_[index] = 0;
     }

@@ -101,10 +101,10 @@ Phase A completion artifacts:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| RSM-06 | todo | Introduce new runtime segment/output containers beside legacy renderer state | RSM-02, RSM-03 | `RenderPipeline` can host the new runtime containers without yet deleting the old configured/applied mirrors |
-| RSM-07 | todo | Implement direct command application for topology and output mutations | RSM-03, RSM-06 | `AddOutput`, `DeleteOutput`, `AddSegment`, and `DeleteSegment` mutate the new runtime containers directly and refresh topology-derived bindings there |
-| RSM-08 | todo | Implement direct command application for segment render state mutations | RSM-03, RSM-06 | `SetSegmentRenderMode`, `SetSegmentPalette`, `SetSegmentEffect`, and `SetSegmentEffectParameters` mutate runtime segment state directly without consulting `configuredState_` |
-| RSM-09 | todo | Implement direct external display mutation during queue drain | RSM-07, RSM-08 | `SetSegmentDisplay` writes directly into the segment `PixelView` for external-mode segments and does not require a retained deferred display buffer |
+| RSM-06 | done | Introduce new runtime segment/output containers beside legacy renderer state | RSM-02, RSM-03 | `RenderPipeline` can host the new runtime containers without yet deleting the old configured/applied mirrors |
+| RSM-07 | done | Implement direct command application for topology and output mutations | RSM-03, RSM-06 | `AddOutput`, `DeleteOutput`, `AddSegment`, and `DeleteSegment` mutate the new runtime containers directly and refresh topology-derived bindings there |
+| RSM-08 | done | Implement direct command application for segment render state mutations | RSM-03, RSM-06 | `SetSegmentRenderMode`, `SetSegmentPalette`, `SetSegmentEffect`, and `SetSegmentEffectParameters` mutate runtime segment state directly without consulting `configuredState_` |
+| RSM-09 | done | Implement direct external display mutation during queue drain | RSM-07, RSM-08 | `SetSegmentDisplay` writes directly into the segment `PixelView` for external-mode segments and does not require a retained deferred display buffer |
 
 ## Phase C - Cut the Render Loop Over to the New Core
 
