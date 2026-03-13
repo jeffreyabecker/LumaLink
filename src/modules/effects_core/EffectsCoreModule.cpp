@@ -65,12 +65,22 @@ Render::EffectParameterDescriptor makeBackgroundModeParameter()
     descriptor.displayName = "Background Mode";
     descriptor.valueType = Render::EffectParameterValueType::Enum;
     descriptor.controlType = Render::EffectParameterControlType::Radio;
-    descriptor.initialValue = std::string(EffectParameters::BackgroundModePaletteFill);
+    descriptor.initialValue = std::string(EffectParameters::BackgroundModeFill);
     descriptor.options = {
         Render::EffectParameterOption{std::string(EffectParameters::BackgroundModeBlack), "Black"},
         Render::EffectParameterOption{std::string(EffectParameters::BackgroundModeWhite), "White"},
-        Render::EffectParameterOption{std::string(EffectParameters::BackgroundModePaletteFill), "Palette Fill"},
-        Render::EffectParameterOption{std::string(EffectParameters::BackgroundModePaletteAccent), "Palette Accent"},
+        Render::EffectParameterOption{std::string(EffectParameters::BackgroundModeFill), "Fill"},
+        Render::EffectParameterOption{std::string(EffectParameters::BackgroundModeFillComplimentary),
+                                      "Fill Complimentary"},
+        Render::EffectParameterOption{std::string(EffectParameters::BackgroundModeBrightest), "Brightest"},
+        Render::EffectParameterOption{std::string(EffectParameters::BackgroundModeDarkest), "Darkest"},
+        Render::EffectParameterOption{std::string(EffectParameters::BackgroundModeAverage), "Average"},
+        Render::EffectParameterOption{std::string(EffectParameters::BackgroundModeBrightestComplimentary),
+                                      "Brightest Complimentary"},
+        Render::EffectParameterOption{std::string(EffectParameters::BackgroundModeDarkestComplimentary),
+                                      "Darkest Complimentary"},
+        Render::EffectParameterOption{std::string(EffectParameters::BackgroundModeAverageComplimentary),
+                                      "Average Complimentary"},
     };
     return descriptor;
 }
@@ -123,21 +133,6 @@ Render::EffectParameterDescriptor makeBlendModeParameter()
     return descriptor;
 }
 
-Render::EffectParameterDescriptor makeColorModeParameter()
-{
-    Render::EffectParameterDescriptor descriptor;
-    descriptor.id = std::string(EffectParameters::ColorModeParameterId);
-    descriptor.displayName = "Color Mode";
-    descriptor.valueType = Render::EffectParameterValueType::Enum;
-    descriptor.controlType = Render::EffectParameterControlType::Radio;
-    descriptor.initialValue = std::string(EffectParameters::ColorModePalette);
-    descriptor.options = {
-        Render::EffectParameterOption{std::string(EffectParameters::ColorModePalette), "Palette"},
-        Render::EffectParameterOption{std::string(EffectParameters::ColorModePaletteAccent), "Palette Accent"},
-    };
-    return descriptor;
-}
-
 Render::EffectParameterDescriptor makeWaveformParameter(std::string_view initialValue)
 {
     Render::EffectParameterDescriptor descriptor;
@@ -158,17 +153,7 @@ Render::EffectParameterDescriptor makeWaveformParameter(std::string_view initial
 
 Render::EffectParameterDescriptor makePulseBackgroundModeParameter()
 {
-    Render::EffectParameterDescriptor descriptor;
-    descriptor.id = std::string(EffectParameters::BackgroundModeParameterId);
-    descriptor.displayName = "Background Mode";
-    descriptor.valueType = Render::EffectParameterValueType::Enum;
-    descriptor.controlType = Render::EffectParameterControlType::Radio;
-    descriptor.initialValue = std::string(EffectParameters::BackgroundModePaletteFill);
-    descriptor.options = {
-        Render::EffectParameterOption{std::string(EffectParameters::BackgroundModeBlack), "Black"},
-        Render::EffectParameterOption{std::string(EffectParameters::BackgroundModeWhite), "White"},
-        Render::EffectParameterOption{std::string(EffectParameters::BackgroundModePaletteFill), "Palette Fill"},
-    };
+    Render::EffectParameterDescriptor descriptor = makeBackgroundModeParameter();
     return descriptor;
 }
 
@@ -208,7 +193,6 @@ Render::EffectRegistration makeBlinkRegistration()
     registration.parameters = {
         makeIntegerNumericParameter(EffectParameters::CycleTimeMsParameterId, "Cycle Time", 1000, 0, 10000, "ms"),
         makeFloatSliderParameter(EffectParameters::LitFractionParameterId, "Lit Fraction", 0.50f, 0.05f, 0.95f),
-        makeColorModeParameter(),
         makeBlinkBackgroundModeParameter(),
     };
     registration.factory = []() -> Render::BaseEffectPtr { return std::make_unique<Render::BlinkEffect>(); };

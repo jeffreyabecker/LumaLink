@@ -53,6 +53,30 @@ void assertPixelsEqual(const std::vector<PicoLED::Color>& actual, const std::vec
     }
 }
 
+PicoLED::Color darkestColor(const PicoLED::RuntimePalette& palette)
+{
+    const auto stops = palette.stops();
+    PicoLED::Color darkest = stops.front().color;
+    for (const auto& stop : stops)
+    {
+        if (stop.color < darkest)
+        {
+            darkest = stop.color;
+        }
+    }
+
+    return darkest;
+}
+
+PicoLED::Color complimentaryColor(const PicoLED::Color& color)
+{
+    return PicoLED::Color{static_cast<PicoLED::Color::ComponentType>(PicoLED::Color::MaxComponent - color['R']),
+                          static_cast<PicoLED::Color::ComponentType>(PicoLED::Color::MaxComponent - color['G']),
+                          static_cast<PicoLED::Color::ComponentType>(PicoLED::Color::MaxComponent - color['B']),
+                          static_cast<PicoLED::Color::ComponentType>(PicoLED::Color::MaxComponent - color['C']),
+                          static_cast<PicoLED::Color::ComponentType>(PicoLED::Color::MaxComponent - color['W'])};
+}
+
 } // namespace
 
 void setUp()
@@ -132,14 +156,14 @@ void test_fade_effect_blend_amount_scales_foreground_strength()
     }
 }
 
-void test_fade_effect_with_palette_fill_background_returns_background_at_low_point()
+void test_fade_effect_with_fill_background_returns_background_at_low_point()
 {
     PicoLED::Render::FadeEffect effect(16);
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
         {PicoLED::Render::EffectsHelper::CycleTimeMsParameterId, makeIntValue(1000)},
         {PicoLED::Render::EffectsHelper::BlendAmountParameterId, makeFloatValue(1.0f)},
         {PicoLED::Render::EffectsHelper::BackgroundModeParameterId,
-         makeEnumValue(PicoLED::Render::EffectsHelper::BackgroundModePaletteFill.data())},
+         makeEnumValue(PicoLED::Render::EffectsHelper::BackgroundModeFill.data())},
     };
     effect.setParameters(parameters);
 
@@ -152,6 +176,29 @@ void test_fade_effect_with_palette_fill_background_returns_background_at_low_poi
     const size_t written = lw::colors::palettes::samplePalette(palette, static_cast<size_t>(0), expected);
     TEST_ASSERT_EQUAL_UINT32(5, static_cast<uint32_t>(written));
     assertPixelsEqual(surface.pixels(), expected);
+}
+
+void test_fade_effect_with_darkest_complimentary_background_returns_reducer_at_low_point()
+{
+    PicoLED::Render::FadeEffect effect(16);
+    std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
+        {PicoLED::Render::EffectsHelper::CycleTimeMsParameterId, makeIntValue(1000)},
+        {PicoLED::Render::EffectsHelper::BlendAmountParameterId, makeFloatValue(1.0f)},
+        {PicoLED::Render::EffectsHelper::BackgroundModeParameterId,
+         makeEnumValue(PicoLED::Render::EffectsHelper::BackgroundModeDarkestComplimentary.data())},
+    };
+    effect.setParameters(parameters);
+
+    PicoLED::RuntimePalette palette = PicoLED::RuntimePalette::parse("0,300000|127,000005|255,200200");
+    PixelSurface surface(5);
+
+    (void)effect.render(surface.view(), palette, 500);
+
+    const PicoLED::Color expected = complimentaryColor(darkestColor(palette));
+    for (const PicoLED::Color& pixel : surface.pixels())
+    {
+        TEST_ASSERT_TRUE(pixel == expected);
+    }
 }
 
 void test_fade_effect_with_white_background_returns_white_at_low_point()
@@ -291,7 +338,8 @@ int main()
     RUN_TEST(test_fade_effect_with_zero_cycle_time_holds_full_palette_accent_foreground);
     RUN_TEST(test_fade_effect_can_fade_to_black_background_at_half_cycle);
     RUN_TEST(test_fade_effect_blend_amount_scales_foreground_strength);
-    RUN_TEST(test_fade_effect_with_palette_fill_background_returns_background_at_low_point);
+    RUN_TEST(test_fade_effect_with_fill_background_returns_background_at_low_point);
+    RUN_TEST(test_fade_effect_with_darkest_complimentary_background_returns_reducer_at_low_point);
     RUN_TEST(test_fade_effect_with_white_background_returns_white_at_low_point);
     RUN_TEST(test_fade_effect_triangle_waveform_reaches_background_at_half_cycle);
     RUN_TEST(test_fade_effect_saw_waveform_ramps_down_between_cycle_start_and_half_cycle);

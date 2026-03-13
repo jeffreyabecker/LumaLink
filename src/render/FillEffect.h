@@ -57,57 +57,22 @@ class FillEffect : public BaseEffect
         uint8_t phaseRate = 0;
         uint8_t travelRate = 0;
         float edgeSoftness = 0.15f;
-        BackgroundMode backgroundMode = BackgroundMode::PaletteFill;
+        BackgroundMode backgroundMode = BackgroundMode::Fill;
         lw::colors::palettes::PaletteSampleOptions<Color> samplingOptions = makeDefaultSampleOptions();
     };
 
-    class BackgroundColorSampler
-    {
-      public:
-        BackgroundColorSampler(const lw::colors::palettes::IPalette<Color>& palette, const size_t phaseOffset,
-                               const size_t travelOffset, BackgroundMode backgroundMode,
-                               lw::colors::palettes::PaletteSampleOptions<Color> options)
-            : _palette(palette), _backgroundOffset((phaseOffset + travelOffset + 128u) & 0xFFu),
-              _backgroundMode(backgroundMode), _options(options)
-        {
-            if (_backgroundMode == BackgroundMode::White)
-            {
-                _backgroundColor = Color{65535, 65535, 65535, 0, 0};
-            }
-
-            if (_backgroundMode == BackgroundMode::PaletteAccent)
-            {
-                _backgroundColor = lw::colors::palettes::samplePaletteAt<Color>(_palette.stops(),
-                                                                                (phaseOffset + 128u) & 0xFFu, _options);
-            }
-        }
-
-        Color operator()(size_t paletteIndex) const
-        {
-            if (_backgroundMode != BackgroundMode::PaletteFill)
-            {
-                return _backgroundColor;
-            }
-            return lw::colors::palettes::samplePaletteAt<Color>(_palette.stops(), _backgroundOffset + paletteIndex,
-                                                                _options);
-        }
-
-      private:
-        const lw::colors::palettes::IPalette<Color>& _palette;
-        size_t _backgroundOffset;
-        Color _backgroundColor{};
-        BackgroundMode _backgroundMode = BackgroundMode::PaletteFill;
-        lw::colors::palettes::PaletteSampleOptions<Color> _options;
-    };
     class FillEffectSampler
     {
       public:
         FillEffectSampler(RuntimePaletteInterface& palette, const size_t pixelCount, const uint32_t frameNumber,
                           const ParameterSettings& settings, lw::colors::palettes::PaletteSampleOptions<Color> options)
             : _paletteFrom(palette, options, FillEffect::computeAnimatedPaletteIndex(frameNumber, settings.phaseRate)),
-              _paletteTo(palette, FillEffect::computeAnimatedPaletteIndex(frameNumber, settings.phaseRate),
-                         FillEffect::computeAnimatedPaletteIndex(frameNumber, settings.travelRate),
-                         settings.backgroundMode, options),
+              _paletteTo(palette, settings.backgroundMode, options,
+                         computeBackgroundAccentPaletteIndex(
+                             FillEffect::computeAnimatedPaletteIndex(frameNumber, settings.phaseRate)),
+                         computeBackgroundPaletteFillOffset(
+                             FillEffect::computeAnimatedPaletteIndex(frameNumber, settings.phaseRate),
+                             FillEffect::computeAnimatedPaletteIndex(frameNumber, settings.travelRate))),
               _pixelCount(pixelCount),
               _seamPosition(
                   static_cast<float>(FillEffect::computeAnimatedPaletteIndex(frameNumber, settings.travelRate)) /
@@ -124,6 +89,17 @@ class FillEffect : public BaseEffect
         }
 
       private:
+        [[nodiscard]] static size_t computeBackgroundAccentPaletteIndex(const size_t phaseOffset)
+        {
+            return (phaseOffset + 128u) & 0xFFu;
+        }
+
+        [[nodiscard]] static size_t computeBackgroundPaletteFillOffset(const size_t phaseOffset,
+                                                                       const size_t travelOffset)
+        {
+            return (phaseOffset + travelOffset + 128u) & 0xFFu;
+        }
+
         [[nodiscard]] float computePixelPosition(const size_t paletteIndex) const
         {
             if (_pixelCount <= 1)
@@ -163,7 +139,7 @@ class FillEffect : public BaseEffect
         }
 
         const lw::colors::palettes::SinglePaletteSampler<Color> _paletteFrom;
-        const BackgroundColorSampler _paletteTo;
+        const EffectsHelper::BackgroundColorSampler _paletteTo;
         size_t _pixelCount = 0;
         float _seamPosition = 0.0f;
         float _halfSoftness = 0.0f;

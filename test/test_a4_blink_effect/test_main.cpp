@@ -53,6 +53,41 @@ void assertPixelsEqual(const std::vector<PicoLED::Color>& actual, const std::vec
     }
 }
 
+PicoLED::Color averageColor(const PicoLED::RuntimePalette& palette)
+{
+    const auto stops = palette.stops();
+    uint64_t red = 0;
+    uint64_t green = 0;
+    uint64_t blue = 0;
+    uint64_t coolWhite = 0;
+    uint64_t warmWhite = 0;
+
+    for (const auto& stop : stops)
+    {
+        red += static_cast<uint64_t>(stop.color['R']);
+        green += static_cast<uint64_t>(stop.color['G']);
+        blue += static_cast<uint64_t>(stop.color['B']);
+        coolWhite += static_cast<uint64_t>(stop.color['C']);
+        warmWhite += static_cast<uint64_t>(stop.color['W']);
+    }
+
+    const uint64_t count = static_cast<uint64_t>(stops.size());
+    return PicoLED::Color{static_cast<PicoLED::Color::ComponentType>(red / count),
+                          static_cast<PicoLED::Color::ComponentType>(green / count),
+                          static_cast<PicoLED::Color::ComponentType>(blue / count),
+                          static_cast<PicoLED::Color::ComponentType>(coolWhite / count),
+                          static_cast<PicoLED::Color::ComponentType>(warmWhite / count)};
+}
+
+PicoLED::Color complimentaryColor(const PicoLED::Color& color)
+{
+    return PicoLED::Color{static_cast<PicoLED::Color::ComponentType>(PicoLED::Color::MaxComponent - color['R']),
+                          static_cast<PicoLED::Color::ComponentType>(PicoLED::Color::MaxComponent - color['G']),
+                          static_cast<PicoLED::Color::ComponentType>(PicoLED::Color::MaxComponent - color['B']),
+                          static_cast<PicoLED::Color::ComponentType>(PicoLED::Color::MaxComponent - color['C']),
+                          static_cast<PicoLED::Color::ComponentType>(PicoLED::Color::MaxComponent - color['W'])};
+}
+
 } // namespace
 
 void setUp()
@@ -77,10 +112,12 @@ void test_blink_effect_with_zero_cycle_time_holds_palette_foreground()
     const uint32_t delayMs = effect.render(surface.view(), palette, 0);
     TEST_ASSERT_EQUAL_UINT32(16, delayMs);
 
-    std::vector<PicoLED::Color> expected(4);
-    const size_t written = lw::colors::palettes::samplePalette(palette, static_cast<size_t>(0), expected);
-    TEST_ASSERT_EQUAL_UINT32(4, static_cast<uint32_t>(written));
-    assertPixelsEqual(surface.pixels(), expected);
+    const PicoLED::Color accent =
+        lw::colors::palettes::samplePaletteAt<PicoLED::Color>(palette.stops(), static_cast<size_t>(128), {});
+    for (const PicoLED::Color& pixel : surface.pixels())
+    {
+        TEST_ASSERT_TRUE(pixel == accent);
+    }
 }
 
 void test_blink_effect_can_gate_to_black_background()
@@ -105,14 +142,14 @@ void test_blink_effect_can_gate_to_black_background()
     }
 }
 
-void test_blink_effect_palette_fill_background_is_used_when_unlit()
+void test_blink_effect_fill_background_is_used_when_unlit()
 {
     PicoLED::Render::BlinkEffect effect(16);
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
         {PicoLED::Render::EffectsHelper::CycleTimeMsParameterId, makeIntValue(1000)},
         {PicoLED::Render::EffectsHelper::LitFractionParameterId, makeFloatValue(0.25f)},
         {PicoLED::Render::EffectsHelper::BackgroundModeParameterId,
-         makeEnumValue(PicoLED::Render::EffectsHelper::BackgroundModePaletteFill.data())},
+         makeEnumValue(PicoLED::Render::EffectsHelper::BackgroundModeFill.data())},
     };
     effect.setParameters(parameters);
 
@@ -127,25 +164,26 @@ void test_blink_effect_palette_fill_background_is_used_when_unlit()
     assertPixelsEqual(surface.pixels(), expected);
 }
 
-void test_blink_effect_palette_accent_uses_accent_color_foreground()
+void test_blink_effect_average_complimentary_background_is_used_when_unlit()
 {
     PicoLED::Render::BlinkEffect effect(16);
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::EffectsHelper::ColorModeParameterId,
-         makeEnumValue(PicoLED::Render::EffectsHelper::ColorModePaletteAccent.data())},
+        {PicoLED::Render::EffectsHelper::CycleTimeMsParameterId, makeIntValue(1000)},
+        {PicoLED::Render::EffectsHelper::LitFractionParameterId, makeFloatValue(0.25f)},
+        {PicoLED::Render::EffectsHelper::BackgroundModeParameterId,
+         makeEnumValue(PicoLED::Render::EffectsHelper::BackgroundModeAverageComplimentary.data())},
     };
     effect.setParameters(parameters);
 
-    PicoLED::RuntimePalette palette = PicoLED::RuntimePalette::parse("0,000000|127,00FF00|255,FFFFFF");
-    PixelSurface surface(6);
+    PicoLED::RuntimePalette palette = PicoLED::RuntimePalette::parse("0,100000|127,002000|255,000004");
+    PixelSurface surface(4);
 
-    (void)effect.render(surface.view(), palette, 0);
+    (void)effect.render(surface.view(), palette, 500);
 
-    const PicoLED::Color accent =
-        lw::colors::palettes::samplePaletteAt<PicoLED::Color>(palette.stops(), static_cast<size_t>(128), {});
+    const PicoLED::Color expected = complimentaryColor(averageColor(palette));
     for (const PicoLED::Color& pixel : surface.pixels())
     {
-        TEST_ASSERT_TRUE(pixel == accent);
+        TEST_ASSERT_TRUE(pixel == expected);
     }
 }
 
@@ -177,8 +215,8 @@ int main()
     UNITY_BEGIN();
     RUN_TEST(test_blink_effect_with_zero_cycle_time_holds_palette_foreground);
     RUN_TEST(test_blink_effect_can_gate_to_black_background);
-    RUN_TEST(test_blink_effect_palette_fill_background_is_used_when_unlit);
-    RUN_TEST(test_blink_effect_palette_accent_uses_accent_color_foreground);
+    RUN_TEST(test_blink_effect_fill_background_is_used_when_unlit);
+    RUN_TEST(test_blink_effect_average_complimentary_background_is_used_when_unlit);
     RUN_TEST(test_blink_effect_can_gate_to_white_background);
     return UNITY_END();
 }

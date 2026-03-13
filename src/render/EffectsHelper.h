@@ -20,18 +20,20 @@ inline constexpr std::string_view CycleTimeMsParameterId = "cycle_time_ms";
 inline constexpr std::string_view LitFractionParameterId = "lit_fraction";
 inline constexpr std::string_view BlendAmountParameterId = "blend_amount";
 inline constexpr std::string_view BackgroundModeParameterId = "background_mode";
-inline constexpr std::string_view ColorModeParameterId = "color_mode";
 inline constexpr std::string_view WaveformParameterId = "waveform";
 inline constexpr std::string_view WrapModeParameterId = "wrap_mode";
 inline constexpr std::string_view BlendModeParameterId = "blend_mode";
 
 inline constexpr std::string_view BackgroundModeBlack = "black";
 inline constexpr std::string_view BackgroundModeWhite = "white";
-inline constexpr std::string_view BackgroundModePaletteFill = "palette_fill";
-inline constexpr std::string_view BackgroundModePaletteAccent = "palette_accent";
-
-inline constexpr std::string_view ColorModePalette = "palette";
-inline constexpr std::string_view ColorModePaletteAccent = "palette_accent";
+inline constexpr std::string_view BackgroundModeFill = "fill";
+inline constexpr std::string_view BackgroundModeFillComplimentary = "fill_complimentary";
+inline constexpr std::string_view BackgroundModeBrightest = "brightest";
+inline constexpr std::string_view BackgroundModeDarkest = "darkest";
+inline constexpr std::string_view BackgroundModeAverage = "average";
+inline constexpr std::string_view BackgroundModeBrightestComplimentary = "brightest_complimentary";
+inline constexpr std::string_view BackgroundModeDarkestComplimentary = "darkest_complimentary";
+inline constexpr std::string_view BackgroundModeAverageComplimentary = "average_complimentary";
 
 inline constexpr std::string_view WaveformSine = "sine";
 inline constexpr std::string_view WaveformTriangle = "triangle";
@@ -60,14 +62,14 @@ enum class BackgroundMode : uint8_t
 {
     Black,
     White,
-    PaletteFill,
-    PaletteAccent,
-};
-
-enum class ColorMode : uint8_t
-{
-    Palette,
-    PaletteAccent,
+    Fill,
+    FillComplimentary,
+    Brightest,
+    Darkest,
+    Average,
+    BrightestComplimentary,
+    DarkestComplimentary,
+    AverageComplimentary,
 };
 
 enum class Waveform : uint8_t
@@ -77,6 +79,160 @@ enum class Waveform : uint8_t
     Saw,
     Pulse,
     EasedBreathe,
+};
+
+class BackgroundColorSampler
+{
+  public:
+    BackgroundColorSampler(const lw::colors::palettes::IPalette<Color>& palette, const BackgroundMode backgroundMode,
+                           lw::colors::palettes::PaletteSampleOptions<Color> options, const size_t accentPaletteIndex,
+                           const size_t paletteFillOffset = 0)
+        : palette_(palette), backgroundMode_(backgroundMode), backgroundColor_{}, options_(options),
+          accentPaletteIndex_(accentPaletteIndex), paletteFillOffset_(paletteFillOffset)
+    {
+        if (backgroundMode_ != BackgroundMode::Fill && backgroundMode_ != BackgroundMode::FillComplimentary)
+        {
+            backgroundColor_ = computeFixedBackgroundColor();
+        }
+    }
+
+    [[nodiscard]] Color operator()(const size_t paletteIndex) const
+    {
+        if (backgroundMode_ == BackgroundMode::Black)
+        {
+            return {};
+        }
+
+        if (backgroundMode_ == BackgroundMode::Fill)
+        {
+            return sampleFillColor(paletteIndex);
+        }
+
+        if (backgroundMode_ == BackgroundMode::FillComplimentary)
+        {
+            return invertColor(sampleFillColor(paletteIndex));
+        }
+
+        if (backgroundMode_ != BackgroundMode::Black)
+        {
+            return backgroundColor_;
+        }
+
+        return {};
+    }
+
+  private:
+    [[nodiscard]] Color computeFixedBackgroundColor() const
+    {
+        switch (backgroundMode_)
+        {
+            case BackgroundMode::White:
+                return Color{Color::MaxComponent, Color::MaxComponent, Color::MaxComponent, 0, 0};
+
+            case BackgroundMode::Brightest:
+                return computeExtremeStopColor(true);
+
+            case BackgroundMode::Darkest:
+                return computeExtremeStopColor(false);
+
+            case BackgroundMode::Average:
+                return computeAverageStopColor();
+
+            case BackgroundMode::BrightestComplimentary:
+                return invertColor(computeExtremeStopColor(true));
+
+            case BackgroundMode::DarkestComplimentary:
+                return invertColor(computeExtremeStopColor(false));
+
+            case BackgroundMode::AverageComplimentary:
+                return invertColor(computeAverageStopColor());
+
+            case BackgroundMode::Black:
+            case BackgroundMode::Fill:
+            case BackgroundMode::FillComplimentary:
+            default:
+                return {};
+        }
+    }
+
+    [[nodiscard]] Color sampleFillColor(const size_t paletteIndex) const
+    {
+        return lw::colors::palettes::samplePaletteAt<Color>(palette_.stops(), paletteFillOffset_ + paletteIndex,
+                                                            options_);
+    }
+
+    [[nodiscard]] Color computeExtremeStopColor(const bool preferBrightest) const
+    {
+        const auto stops = palette_.stops();
+        if (stops.empty())
+        {
+            return {};
+        }
+
+        Color selected = stops.front().color;
+        for (const auto& stop : stops)
+        {
+            if (preferBrightest)
+            {
+                if (stop.color > selected)
+                {
+                    selected = stop.color;
+                }
+            }
+            else if (stop.color < selected)
+            {
+                selected = stop.color;
+            }
+        }
+
+        return selected;
+    }
+
+    [[nodiscard]] Color computeAverageStopColor() const
+    {
+        const auto stops = palette_.stops();
+        if (stops.empty())
+        {
+            return {};
+        }
+
+        uint64_t red = 0;
+        uint64_t green = 0;
+        uint64_t blue = 0;
+        uint64_t coolWhite = 0;
+        uint64_t warmWhite = 0;
+
+        for (const auto& stop : stops)
+        {
+            red += static_cast<uint64_t>(stop.color['R']);
+            green += static_cast<uint64_t>(stop.color['G']);
+            blue += static_cast<uint64_t>(stop.color['B']);
+            coolWhite += static_cast<uint64_t>(stop.color['C']);
+            warmWhite += static_cast<uint64_t>(stop.color['W']);
+        }
+
+        const uint64_t count = static_cast<uint64_t>(stops.size());
+        return Color{static_cast<Color::ComponentType>(red / count), static_cast<Color::ComponentType>(green / count),
+                     static_cast<Color::ComponentType>(blue / count),
+                     static_cast<Color::ComponentType>(coolWhite / count),
+                     static_cast<Color::ComponentType>(warmWhite / count)};
+    }
+
+    [[nodiscard]] static Color invertColor(const Color& color)
+    {
+        return Color{static_cast<Color::ComponentType>(Color::MaxComponent - color['R']),
+                     static_cast<Color::ComponentType>(Color::MaxComponent - color['G']),
+                     static_cast<Color::ComponentType>(Color::MaxComponent - color['B']),
+                     static_cast<Color::ComponentType>(Color::MaxComponent - color['C']),
+                     static_cast<Color::ComponentType>(Color::MaxComponent - color['W'])};
+    }
+
+    const lw::colors::palettes::IPalette<Color>& palette_;
+    BackgroundMode backgroundMode_ = BackgroundMode::Black;
+    Color backgroundColor_{};
+    lw::colors::palettes::PaletteSampleOptions<Color> options_{};
+    size_t accentPaletteIndex_ = 0;
+    size_t paletteFillOffset_ = 0;
 };
 
 [[nodiscard]] inline uint8_t sanitizeByte(const int32_t value)
@@ -106,22 +262,42 @@ enum class Waveform : uint8_t
         return BackgroundMode::White;
     }
 
-    if (value == BackgroundModePaletteAccent)
+    if (value == BackgroundModeFillComplimentary)
     {
-        return BackgroundMode::PaletteAccent;
+        return BackgroundMode::FillComplimentary;
     }
 
-    return BackgroundMode::PaletteFill;
-}
-
-[[nodiscard]] inline ColorMode parseColorMode(const std::string_view value)
-{
-    if (value == ColorModePaletteAccent)
+    if (value == BackgroundModeBrightest)
     {
-        return ColorMode::PaletteAccent;
+        return BackgroundMode::Brightest;
     }
 
-    return ColorMode::Palette;
+    if (value == BackgroundModeDarkest)
+    {
+        return BackgroundMode::Darkest;
+    }
+
+    if (value == BackgroundModeAverage)
+    {
+        return BackgroundMode::Average;
+    }
+
+    if (value == BackgroundModeBrightestComplimentary)
+    {
+        return BackgroundMode::BrightestComplimentary;
+    }
+
+    if (value == BackgroundModeDarkestComplimentary)
+    {
+        return BackgroundMode::DarkestComplimentary;
+    }
+
+    if (value == BackgroundModeAverageComplimentary)
+    {
+        return BackgroundMode::AverageComplimentary;
+    }
+
+    return BackgroundMode::Fill;
 }
 
 [[nodiscard]] inline Waveform parseWaveform(const std::string_view value)
@@ -316,19 +492,6 @@ applySettingsFromParameters(const std::span<std::pair<std::string_view, EffectPa
                 if (const float* concreteValue = std::get_if<float>(&value))
                 {
                     settings.edgeSoftness = sanitizeUnitInterval(*concreteValue);
-                }
-
-                continue;
-            }
-        }
-
-        if constexpr (requires(TSettings candidate, const ColorMode parsed) { candidate.colorMode = parsed; })
-        {
-            if (parameterId == ColorModeParameterId)
-            {
-                if (const std::string* concreteValue = std::get_if<std::string>(&value))
-                {
-                    settings.colorMode = parseColorMode(*concreteValue);
                 }
 
                 continue;

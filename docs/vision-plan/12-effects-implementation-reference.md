@@ -213,7 +213,6 @@ These rules summarize how the WLED inventory should be translated into PicoLED e
 | `smoothing` | Smoothing | Toggle or enum controlling stepped versus interpolated motion or decay. |
 | `waveform` | Waveform | Enum describing the envelope or oscillator shape, such as sine, triangle, saw, pulse, or eased breathe. |
 | `mirror_mode` | Mirror Mode | Enum describing single-ended, mirrored, dual-opposed, or bounce-reflected motion. |
-| `color_mode` | Color Mode | Enum describing procedural or event-driven color generation. Palette-derived foreground roles should be documented separately from `color_mode`. |
 | `background_mode` | Background Mode | Enum describing how the background layer is filled. |
 | `wrap_mode` | Wrap Mode | Enum describing how palette-space sampling behaves when an effect samples beyond palette bounds. |
 | `blend_mode` | Blend Mode | Enum describing how palette stops are interpolated when an effect samples between them. |
@@ -235,9 +234,16 @@ These option ids should be reused across effect registrations so the web UI and 
 
 | Option id | Display name | Meaning |
 |---|---|---|
-| `off` | Off | No persistent background layer; inactive pixels are black. |
-| `palette_fill` | Palette Fill | Background samples the active palette across the segment using the family's normal palette-space mapping. |
-| `palette_accent` | Palette Accent | Background uses one anchored accent sample from the active palette rather than a full-segment palette field. |
+| `black` | Black | Background is solid black. |
+| `white` | White | Background is solid white. |
+| `fill` | Fill | Background samples the active palette across the segment using the family's normal palette-space mapping. |
+| `fill_complimentary` | Fill Complimentary | Background samples the active palette across the segment, then inverts each supported channel of that sampled color. |
+| `brightest` | Brightest | Background uses the brightest palette stop color. |
+| `darkest` | Darkest | Background uses the darkest palette stop color. |
+| `average` | Average | Background averages the palette stop colors component-wise. |
+| `brightest_complimentary` | Brightest Complimentary | Background inverts the brightest palette stop color. |
+| `darkest_complimentary` | Darkest Complimentary | Background inverts the darkest palette stop color. |
+| `average_complimentary` | Average Complimentary | Background inverts the component-wise average of the palette stop colors. |
 
 #### `wrap_mode`
 
@@ -263,22 +269,6 @@ These option ids should be reused across effect registrations so the web UI and 
 | `cosine` | Cosine | Use cosine easing between palette stops. |
 | `gamma_linear` | Gamma Linear | Blend in a gamma-aware linearized space. |
 | `dithered_linear` | Dithered Linear | Use linear blending with dithering behavior. |
-
-#### `color_mode`
-
-| Option id | Display name | Meaning |
-|---|---|---|
-| `rainbow_time` | Rainbow Over Time | Active color advances through the hue wheel over time. |
-| `rainbow_space` | Rainbow Across Segment | Active color varies spatially across the segment. |
-| `random_per_pass` | Random Per Pass | A new random color is chosen for each wipe, sweep, or comparable full-cycle traversal. |
-| `random_per_event` | Random Per Event | Each sparkle, burst, or spawn event can choose its own random color. |
-| `warm_flicker` | Warm Flicker | Active color stays in a warm candle or fire-like range. |
-
-Palette role note:
-
-- Palette-derived looks are not `color_mode` values; they are the default behavior of palette-aware families.
-- If a family needs a stable accent or secondary palette role, document that through fixed palette-role defaults or explicit parameters such as `foreground_anchor` and `background_anchor`.
-- Keep `color_mode` for procedural or random color-generation choices only; do not reintroduce palette-valued enum options or global primary/secondary color slots.
 
 #### `mirror_mode`
 
@@ -330,9 +320,9 @@ First-wave guidance:
 | PicoLED core | Registrations to expose | Canonical parameters | Registration-level presets |
 |---|---|---|---|
 | `fill` | `fill` this is the default registration but the catalog needs an exposed selectable instance | `phase_rate`, `travel_rate`, `edge_softness`, `background_mode`, `wrap_mode`, `blend_mode` when those behaviors are exposed | `DefaultEffect`  whould be renamed to `FillEffect` and updated with all the appropriate parameters; a solid look comes from choosing a solid palette; palette-scroll behavior is the same family with nonzero `phase_rate`; gradient behavior is the same family with travelling transition parameters; explicit wrap and blend controls should follow the runtime palette sampling contract; do not add separate `solid`, `palette`, or `gradient` registrations |
-| `blink_gate` | one parameterized `blink` registration | `cycle_rate`, `lit_fraction`, `color_mode`, `background_mode` | rainbow blink and strobe-like behavior should come from parameter choices or presets, not separate first-wave registrations |
+| `blink_gate` | one parameterized `blink` registration | `cycle_rate`, `lit_fraction`, `background_mode` | palette-derived foreground roles should stay locked by registration or explicit anchor parameters rather than a public mode switch |
 | `pulse_mix` | one parameterized `pulse` family, with optional curated `breathe` and `fade` presets if the catalog needs them | `cycle_rate`, `background_mode`, `blend_amount`, `waveform` | `breathe` and `fade` differ by waveform and floor behavior, not by a different engine |
-| `wipe_travel` | one parameterized `wipe` family | `travel_rate`, `edge_softness`, `background_mode`, `color_mode`, `mirror_mode` | sweep, refill, and random-per-pass variants should come from parameters or presets rather than separate ids |
+| `wipe_travel` | one parameterized `wipe` family | `travel_rate`, `edge_softness`, `background_mode`, `mirror_mode` | sweep and refill variants should come from parameters or presets rather than separate ids |
 | `hue_fill_cycle` | `colorloop` | `phase_rate`, `blend_amount` | WLED's `Saturation` slider is really desaturation toward white, so PicoLED should expose this as color richness or white mix instead |
 | `spatial_rainbow` | `rainbow` | `phase_rate`, `field_scale` | `field_scale` controls stripe density across the segment |
 
@@ -341,26 +331,26 @@ First-wave guidance:
 | PicoLED core | Registrations to expose | Canonical parameters | Registration-level presets |
 |---|---|---|---|
 | `scan_bounce` | one parameterized `scan` family | `travel_rate`, `band_width`, `background_mode`, `mirror_mode` | mirrored or dual behavior should come from `mirror_mode`, not a second id |
-| `theater_crawl` | one parameterized `theater` family | `travel_rate`, `band_width`, `gap_width`, `color_mode`, `background_mode` | rainbow behavior should come from `color_mode` or a preset, not a second id; non-rainbow forms should stay palette-derived via `palette` or `palette_accent` roles |
+| `theater_crawl` | one parameterized `theater` family | `travel_rate`, `band_width`, `gap_width`, `background_mode` | rainbow and non-rainbow forms should be distinct registrations or hidden presets rather than a shared mode switch |
 | `running_wave` | one parameterized `running` family | `travel_rate`, `field_scale`, `waveform`, `mirror_mode`, `background_mode` | saw and dual-counter-wave behavior should come from waveform or mirroring parameters rather than separate ids |
-| `chase_runner` | one parameterized `chase` family | `travel_rate`, `band_width`, `color_mode`, `background_mode`, `segment_count` | random, rainbow, and multi-band variants should come from parameters or presets rather than separate ids; palette-driven variants should differ by sampling role, not by nonexistent fixed colors |
-| `scanner_trail` | one parameterized `scanner` family | `travel_rate`, `trail_decay`, `mirror_mode`, `background_mode`, `color_mode` | lighthouse and dual behavior should come from parameters or presets rather than separate ids; the head and any retained background should stay palette-derived unless the family is explicitly procedural |
-| `sinelon_trail` | one parameterized `sinelon` family | `travel_rate`, `trail_decay`, `mirror_mode`, `color_mode`, `density` | dual, rainbow, and juggle-like multi-head behavior should come from parameters or presets rather than separate ids |
-| `sparkle_overlay` | one parameterized sparkle/glitter overlay family | `spawn_rate`, `density`, `background_mode`, `color_mode`, `background_level` | sparkle-dark, sparkle-plus, glitter, and solid-glitter behavior should come from parameters, palette-derived background choices, or presets rather than separate ids |
-| `twinkle_decay` | one parameterized `twinkle` family | `spawn_rate`, `trail_decay`, `density`, `color_mode`, `background_mode` | fairytwinkle, colortwinkles, and twinkleup behavior should come from parameters or presets rather than separate ids; palette-aware forms should vary by accent sampling strategy rather than fixed color slots |
-| `twinklefox_family` | one parameterized `twinklefox` family | `twinkle_rate`, `density`, `background_mode`, `color_mode`, `smoothing` | sharper envelopes and reverse fades should come from parameters or presets rather than separate ids |
+| `chase_runner` | one parameterized `chase` family | `travel_rate`, `band_width`, `background_mode`, `segment_count` | random, rainbow, and multi-band variants should come from dedicated registrations, presets, or palette-role defaults rather than a shared mode switch |
+| `scanner_trail` | one parameterized `scanner` family | `travel_rate`, `trail_decay`, `mirror_mode`, `background_mode` | lighthouse and dual behavior should come from parameters or presets rather than separate ids; the head and any retained background should stay palette-derived unless the family is explicitly procedural |
+| `sinelon_trail` | one parameterized `sinelon` family | `travel_rate`, `trail_decay`, `mirror_mode`, `density` | dual, rainbow, and juggle-like multi-head behavior should come from separate registrations or presets rather than a shared mode switch |
+| `sparkle_overlay` | one parameterized sparkle/glitter overlay family | `spawn_rate`, `density`, `background_mode`, `background_level` | sparkle-dark, sparkle-plus, glitter, and solid-glitter behavior should come from parameters, palette-derived background choices, or presets rather than separate ids |
+| `twinkle_decay` | one parameterized `twinkle` family | `spawn_rate`, `trail_decay`, `density`, `background_mode` | fairytwinkle, colortwinkles, and twinkleup behavior should come from parameters, presets, or event-policy choices rather than a shared mode switch |
+| `twinklefox_family` | one parameterized `twinklefox` family | `twinkle_rate`, `density`, `background_mode`, `smoothing` | sharper envelopes and reverse fades should come from parameters or presets rather than separate ids |
 
 #### Phase F Atmosphere And Showcase Families
 
 | PicoLED core | Registrations to expose | Canonical parameters | Registration-level presets |
 |---|---|---|---|
-| `flicker_family` | one parameterized warm-flicker family | `cycle_rate`, `flicker_depth`, `density`, `background_mode`, `color_mode` | fire-flicker, candle, and candle-multi behavior should come from parameters or presets rather than separate ids |
-| `fireworks_burst` | one parameterized burst family | `spawn_rate`, `trail_decay`, `background_mode`, `color_mode` | rain-like directional drift and later audio-reactive behavior should layer on through parameters or adjacent presets rather than separate ids |
-| `ballistic_dots` | one parameterized ballistic-dots family | `spawn_rate`, `density`, `trail_decay`, `mirror_mode`, `color_mode` | bouncing-balls, rolling-balls, and fireworks-1d behavior should come from shared motion parameters or presets rather than separate ids |
-| `ripple_field` | one parameterized ripple/wave family | `spawn_rate`, `wave_count`, `travel_rate`, `trail_decay`, `background_mode`, `color_mode` | ripple-rainbow and lake-like presentations should come from parameters or presets unless lake proves visually distinct enough to justify its own id |
-| `noise_field` | one parameterized `noise` family | `phase_rate`, `field_scale`, `blend_amount`, `color_mode` | the main differences are coordinate motion and palette-index mapping, which should be expressed as parameters or presets rather than separate ids |
-| `percent_fill` | `percent` | `fill_level`, `travel_rate`, `background_mode`, `color_mode` | WLED's `One color` checkbox is a fill-color mode choice, not a unique algorithm |
-| `pattern_fill` | one parameterized `pattern_fill` family | `segment_width`, `gap_width`, `color_mode`, `background_mode` | tri-color and comparable layout variants should come from parameters or presets rather than separate ids; if multiple stable palette roles are needed, prefer `foreground_anchor` and `background_anchor` over ad hoc color slots |
+| `flicker_family` | one parameterized warm-flicker family | `cycle_rate`, `flicker_depth`, `density`, `background_mode` | fire-flicker, candle, and candle-multi behavior should come from dedicated registrations, presets, or palette generators rather than a shared mode switch |
+| `fireworks_burst` | one parameterized burst family | `spawn_rate`, `trail_decay`, `background_mode` | rain-like directional drift and later audio-reactive behavior should layer on through parameters or adjacent presets rather than separate ids |
+| `ballistic_dots` | one parameterized ballistic-dots family | `spawn_rate`, `density`, `trail_decay`, `mirror_mode` | bouncing-balls, rolling-balls, and fireworks-1d behavior should come from shared motion parameters and registration defaults rather than a shared mode switch |
+| `ripple_field` | one parameterized ripple/wave family | `spawn_rate`, `wave_count`, `travel_rate`, `trail_decay`, `background_mode` | ripple-rainbow and lake-like presentations should come from presets or dedicated registrations unless lake proves visually distinct enough to justify its own id |
+| `noise_field` | one parameterized `noise` family | `phase_rate`, `field_scale`, `blend_amount` | the main differences are coordinate motion and palette-index mapping, which should be expressed as parameters or presets rather than separate ids |
+| `percent_fill` | `percent` | `fill_level`, `travel_rate`, `background_mode` | WLED's `One color` checkbox should become a dedicated fill-role or preset choice, not a shared mode switch |
+| `pattern_fill` | one parameterized `pattern_fill` family | `segment_width`, `gap_width`, `background_mode` | tri-color and comparable layout variants should come from parameters or presets rather than separate ids; if multiple stable palette roles are needed, prefer `foreground_anchor` and `background_anchor` over ad hoc color slots |
 | `spot_field` | one parameterized `spots` family | `segment_count`, `segment_width`, `phase_rate`, `background_mode`, `trail_decay` | fade and animated-threshold behavior should come from parameters or presets rather than separate ids |
 
 ### Phase D First-Wave Descriptor Plan
@@ -370,18 +360,18 @@ The first `effects.core` wave should keep its parameter surface intentionally sm
 | Registration | Shared core | Planned parameters | Notes |
 |---|---|---|---|
 | `fill` | `fill` | `phase_rate`, `travel_rate`, `edge_softness`, `background_mode`, `wrap_mode`, `blend_mode` as needed | One fill-style registration is enough if the catalog needs an explicit selectable entry at all. Zero motion is the default/fallback fill behavior; a solid look comes from palette choice; palette-scroll and gradient-like motion are parameterized forms of the same registration, and palette sampling should use explicit wrap and blend policies rather than implicit defaults. |
-| `blink` | `blink_gate` | `cycle_rate`, `lit_fraction`, `background_mode` | Foreground color and strobe-like behavior should come from parameters or presets, not duplicate ids. In PicoLED, palette-derived blink variants should stay fixed by registration or explicit anchor parameters rather than public `palette` or `palette_accent` color-mode options. `background_mode` should use the shared fill-style enum: `off`, `palette_fill`, or `palette_accent`. |
+| `blink` | `blink_gate` | `cycle_rate`, `lit_fraction`, `background_mode` | Foreground color and strobe-like behavior should come from parameters or presets, not duplicate ids. In PicoLED, palette-derived blink variants should stay fixed by registration or explicit anchor parameters rather than public `palette` or `palette_accent` color-mode options. `background_mode` should use the shared palette-derived background enum rather than anchored accent semantics. |
 | `breathe` | `pulse_mix` | `cycle_rate`, `blend_amount`, `background_mode` | Lock `waveform=eased_breathe`. |
 | `fade` | `pulse_mix` | `cycle_rate`, `blend_amount`, `background_mode` | Lock `waveform=triangle` or equivalent symmetric pulse. |
-| `wipe` | `wipe_travel` | `travel_rate`, `edge_softness`, `background_mode` | Lock `mirror_mode=one_way_reset`. The default foreground should stay palette-derived without a palette-valued `color_mode` enum. |
-| `sweep` | `wipe_travel` | `travel_rate`, `edge_softness`, `background_mode` | Lock `mirror_mode=bounce_refill`. The default foreground should stay palette-derived without a palette-valued `color_mode` enum. |
+| `wipe` | `wipe_travel` | `travel_rate`, `edge_softness`, `background_mode` | Lock `mirror_mode=one_way_reset`. The default foreground should stay palette-derived without a public mode switch. |
+| `sweep` | `wipe_travel` | `travel_rate`, `edge_softness`, `background_mode` | Lock `mirror_mode=bounce_refill`. The default foreground should stay palette-derived without a public mode switch. |
 | `colorloop` | `hue_fill_cycle` | `phase_rate`, `blend_amount` | Expose white-mix richness, not WLED's `Saturation` wording. Review whether palette selection should be disabled if the final implementation is pure hue-wheel generation. |
 | `rainbow` | `spatial_rainbow` | `phase_rate`, `field_scale` | `field_scale` controls stripe density. Review whether palette selection should be disabled if the final implementation is pure procedural rainbow. |
 
 Descriptor-shaping guidance:
 
-- Prefer enums for `background_mode`, `color_mode`, `mirror_mode`, and `waveform`.
-- Do not expose palette roles such as `palette` or `palette_accent` as `color_mode` options; keep those as fixed family defaults or explicit anchor parameters.
+- Prefer enums for `background_mode`, `mirror_mode`, and `waveform`.
+- Do not expose palette-role selection as a shared mode parameter; keep those choices in fixed family defaults, explicit anchors, or dedicated registrations.
 - Prefer registration presets over public booleans for WLED variant quirks.
 - If one extra first-wave control is needed, prefer a visible family behavior such as `edge_softness` or `lit_fraction`, not a compatibility artifact.
 

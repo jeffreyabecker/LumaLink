@@ -56,6 +56,15 @@ void assertPixelsEqual(const std::vector<PicoLED::Color>& actual, const std::vec
     }
 }
 
+PicoLED::Color complimentaryColor(const PicoLED::Color& color)
+{
+    return PicoLED::Color{static_cast<PicoLED::Color::ComponentType>(PicoLED::Color::MaxComponent - color['R']),
+                          static_cast<PicoLED::Color::ComponentType>(PicoLED::Color::MaxComponent - color['G']),
+                          static_cast<PicoLED::Color::ComponentType>(PicoLED::Color::MaxComponent - color['B']),
+                          static_cast<PicoLED::Color::ComponentType>(PicoLED::Color::MaxComponent - color['C']),
+                          static_cast<PicoLED::Color::ComponentType>(PicoLED::Color::MaxComponent - color['W'])};
+}
+
 } // namespace
 
 void setUp()
@@ -152,6 +161,35 @@ void test_fill_effect_edge_softness_blends_across_the_travel_seam()
     TEST_ASSERT_FALSE(surface.pixels()[2] == black);
 }
 
+void test_fill_effect_fill_complimentary_background_inverts_fill_sampling()
+{
+    PicoLED::Render::FillEffect effect(16);
+    std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
+        {PicoLED::Render::EffectsHelper::TravelRateParameterId, makeIntValue(255)},
+        {PicoLED::Render::EffectsHelper::EdgeSoftnessParameterId, makeFloatValue(0.0f)},
+        {PicoLED::Render::EffectsHelper::BackgroundModeParameterId,
+         makeEnumValue(PicoLED::Render::EffectsHelper::BackgroundModeFillComplimentary.data())},
+    };
+    effect.setParameters(parameters);
+
+    PicoLED::RuntimePalette palette = PicoLED::RuntimePalette::parse("0,000000|127,400020|255,008080");
+    PixelSurface surface(4);
+
+    (void)effect.render(surface.view(), palette, PicoLED::Render::FillEffect::AnimationTimeScaleMs / 2);
+
+    lw::colors::palettes::PaletteSampleOptions<PicoLED::Color> options;
+    options.wrapMode = lw::colors::palettes::WrapMode::Circular;
+    options.blendMode = lw::colors::palettes::BlendMode::Linear;
+
+    const PicoLED::Color backgroundTwo = complimentaryColor(
+        lw::colors::palettes::samplePaletteAt<PicoLED::Color>(palette.stops(), static_cast<size_t>(257), options));
+    const PicoLED::Color backgroundThree = complimentaryColor(
+        lw::colors::palettes::samplePaletteAt<PicoLED::Color>(palette.stops(), static_cast<size_t>(258), options));
+
+    TEST_ASSERT_TRUE(surface.pixels()[2] == backgroundTwo);
+    TEST_ASSERT_TRUE(surface.pixels()[3] == backgroundThree);
+}
+
 void test_fill_effect_parameter_updates_preserve_existing_sampling_settings()
 {
     PicoLED::Render::FillEffect effect(16);
@@ -212,6 +250,7 @@ int main()
     RUN_TEST(test_fill_effect_phase_rate_scrolls_palette_sampling_over_time);
     RUN_TEST(test_fill_effect_travel_rate_can_wipe_into_black_background);
     RUN_TEST(test_fill_effect_edge_softness_blends_across_the_travel_seam);
+    RUN_TEST(test_fill_effect_fill_complimentary_background_inverts_fill_sampling);
     RUN_TEST(test_fill_effect_parameter_updates_preserve_existing_sampling_settings);
     RUN_TEST(test_effects_helper_parses_palette_sample_options_when_settings_expose_sampling_options);
     return UNITY_END();

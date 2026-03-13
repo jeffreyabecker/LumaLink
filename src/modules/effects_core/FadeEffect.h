@@ -47,62 +47,18 @@ class FadeEffect : public BaseEffect
     {
         uint32_t cycleTimeMs = 1000;
         float blendAmount = 1.0f;
-        BackgroundMode backgroundMode = BackgroundMode::PaletteFill;
+        BackgroundMode backgroundMode = BackgroundMode::Fill;
         Waveform waveform = Waveform::Sine;
         lw::colors::palettes::PaletteSampleOptions<Color> samplingOptions = {};
-    };
-
-    class BackgroundColorSampler
-    {
-      public:
-        BackgroundColorSampler(const lw::colors::palettes::IPalette<Color>& palette,
-                               const BackgroundMode backgroundMode,
-                               lw::colors::palettes::PaletteSampleOptions<Color> options)
-            : palette_(palette), backgroundMode_(backgroundMode), options_(options)
-        {
-            if (backgroundMode_ == BackgroundMode::White)
-            {
-                backgroundColor_ = Color{65535, 65535, 65535, 0, 0};
-            }
-
-            if (backgroundMode_ == BackgroundMode::PaletteAccent)
-            {
-                backgroundColor_ =
-                    lw::colors::palettes::samplePaletteAt<Color>(palette_.stops(), AccentPaletteIndex, options_);
-            }
-        }
-
-        [[nodiscard]] Color operator()(const size_t paletteIndex) const
-        {
-            if (backgroundMode_ == BackgroundMode::Black)
-            {
-                return {};
-            }
-
-            if (backgroundMode_ != BackgroundMode::PaletteFill)
-            {
-                return backgroundColor_;
-            }
-
-            return lw::colors::palettes::samplePaletteAt<Color>(palette_.stops(), paletteIndex, options_);
-        }
-
-      private:
-        static constexpr size_t AccentPaletteIndex = 128;
-
-        const lw::colors::palettes::IPalette<Color>& palette_;
-        BackgroundMode backgroundMode_ = BackgroundMode::PaletteFill;
-        Color backgroundColor_{};
-        lw::colors::palettes::PaletteSampleOptions<Color> options_{};
     };
 
     class ForegroundColorSampler
     {
       public:
-        ForegroundColorSampler(const lw::colors::palettes::IPalette<Color>& palette,
+        ForegroundColorSampler(const lw::colors::palettes::IPalette<Color>& palette, const size_t accentPaletteIndex,
                                lw::colors::palettes::PaletteSampleOptions<Color> options)
             : foregroundColor_(
-                  lw::colors::palettes::samplePaletteAt<Color>(palette.stops(), AccentPaletteIndex, options))
+                  lw::colors::palettes::samplePaletteAt<Color>(palette.stops(), accentPaletteIndex, options))
         {
         }
 
@@ -119,7 +75,8 @@ class FadeEffect : public BaseEffect
       public:
         FadeEffectSampler(RuntimePaletteInterface& palette, const size_t, const uint32_t frameNumber,
                           const ParameterSettings& settings, lw::colors::palettes::PaletteSampleOptions<Color> options)
-            : foreground_(palette, options), background_(palette, settings.backgroundMode, options),
+            : foreground_(palette, computeAccentPaletteIndex(), options),
+              background_(palette, settings.backgroundMode, options, computeAccentPaletteIndex()),
               fadeAmount_(computeFadeAmount(frameNumber, settings))
         {
         }
@@ -130,6 +87,8 @@ class FadeEffect : public BaseEffect
         }
 
       private:
+        [[nodiscard]] static constexpr size_t computeAccentPaletteIndex() { return 128; }
+
         [[nodiscard]] static float computeFadeAmount(const uint32_t frameNumber, const ParameterSettings& settings)
         {
             if (settings.blendAmount <= 0.0f)
@@ -176,7 +135,7 @@ class FadeEffect : public BaseEffect
         }
 
         const ForegroundColorSampler foreground_;
-        const BackgroundColorSampler background_;
+        const EffectsHelper::BackgroundColorSampler background_;
         float fadeAmount_ = 1.0f;
     };
 
