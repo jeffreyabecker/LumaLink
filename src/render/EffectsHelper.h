@@ -900,8 +900,6 @@ void writeEffectSamples(PixelView& pixels, RuntimePaletteInterface& palette, uin
 {
     const auto options = samplingOptionsForRender(settings, pixels.size());
     auto sampler = TSampler(palette, pixels.size(), frameNumber, settings, options);
-    auto sampleRange = lw::colors::palettes::PaletteSampleRangeT<Color, TSampler, lw::IndexRange>(
-        sampler, lw::IndexRange::fromCount(pixels.size()));
-    writeSampleRange(sampleRange, pixels);
+    (void)writeSampleRange(sampler, pixels);
 }
 } // namespace PicoLED::Render::EffectsHelper

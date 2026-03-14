@@ -16,6 +16,7 @@ class FillEffect : public BaseEffect
 {
   public:
     static constexpr uint32_t SyncTypeCode = 0x46494C4Cu;
+    static constexpr uint32_t DefaultPhaseTimeMs = 8415;
 
     explicit FillEffect(const uint32_t defaultFrameDelayMs = 16) : BaseEffect(defaultFrameDelayMs) {}
 
@@ -46,7 +47,7 @@ class FillEffect : public BaseEffect
   private:
     struct ParameterSettings
     {
-        uint32_t phaseTimeMs = 0;
+        uint32_t phaseTimeMs = DefaultPhaseTimeMs;
         lw::colors::palettes::PaletteSampleOptions<Color> samplingOptions = makeDefaultSampleOptions();
         bool scalePalette = false;
     };

@@ -182,7 +182,7 @@ Render::EffectParameterDescriptor makePhaseOffsetFractionParameter()
     return makeFloatSliderParameter(EffectParameters::PhaseOffsetFractionParameterId, "Phase Offset", 0.0f, 0.0f, 1.0f);
 }
 
-Render::EffectParameterDescriptor makePhaseTimeParameter(int32_t initialValue = 1000)
+Render::EffectParameterDescriptor makePhaseTimeParameter(int32_t initialValue = Render::FillEffect::DefaultPhaseTimeMs)
 {
     return makeIntegerNumericParameter(EffectParameters::PhaseTimeMsParameterId, "Phase Time", initialValue, 0, 10000,
                                        "ms");
@@ -207,7 +207,7 @@ Render::EffectRegistration makeFillRegistration()
     registration.palette.applicationMode = Render::EffectPaletteApplicationMode::BlendWithParameters;
     registration.palette.allowsPaletteSelection = true;
     registration.parameters = {
-        makePhaseTimeParameter(0),
+        makePhaseTimeParameter(Render::FillEffect::DefaultPhaseTimeMs),
         makeWrapModeParameter(),
         makeBlendModeParameter(),
         makeScalePaletteParameter(),
@@ -229,7 +229,8 @@ Render::EffectRegistration makeIntensityInTimeOverlayRegistration()
     registration.palette.applicationMode = Render::EffectPaletteApplicationMode::BlendWithParameters;
     registration.palette.allowsPaletteSelection = true;
     registration.parameters = {
-        makeIntegerNumericParameter(EffectParameters::CycleTimeMsParameterId, "Cycle Time", 1000, 0, 10000, "ms"),
+        makeIntegerNumericParameter(EffectParameters::CycleTimeMsParameterId, "Cycle Time",
+                                    Render::IntensityInTimeOverlay::DefaultCycleTimeMs, 0, 10000, "ms"),
         makePhaseOffsetFractionParameter(),
         makePhaseSkewParameter(),
         makeFloatSliderParameter(EffectParameters::MinimumLevelParameterId, "Minimum Level", 0.0f, 0.0f, 1.0f),
@@ -277,7 +278,7 @@ Render::EffectRegistration makeColorLoopRegistration()
     registration.palette.applicationMode = Render::EffectPaletteApplicationMode::BlendWithParameters;
     registration.palette.allowsPaletteSelection = true;
     registration.parameters = {
-        makePhaseTimeParameter(),
+        makePhaseTimeParameter(Render::ColorLoopEffect::DefaultPhaseTimeMs),
         makePhaseOffsetFractionParameter(),
         makeScalePaletteParameter(),
     };
@@ -298,7 +299,8 @@ Render::EffectRegistration makeIntensityInSpaceOverlayRegistration()
     registration.palette.applicationMode = Render::EffectPaletteApplicationMode::BlendWithParameters;
     registration.palette.allowsPaletteSelection = true;
     registration.parameters = {
-        makeIntegerNumericParameter(EffectParameters::PhaseTimeMsParameterId, "Phase Time", 0, 0, 10000, "ms"),
+        makeIntegerNumericParameter(EffectParameters::PhaseTimeMsParameterId, "Phase Time",
+                                    Render::IntensityInSpaceOverlay::DefaultPhaseTimeMs, 0, 10000, "ms"),
         makePhaseOffsetFractionParameter(),
         makePhaseSkewParameter(),
         makeMinimumLevelParameter(),

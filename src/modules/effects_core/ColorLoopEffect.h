@@ -21,6 +21,7 @@ class ColorLoopEffect : public BaseEffect
 {
   public:
     static constexpr uint32_t SyncTypeCode = 0x434C4F4Fu;
+    static constexpr uint32_t DefaultPhaseTimeMs = 8415;
 
     explicit ColorLoopEffect(const uint32_t defaultFrameDelayMs = 16) : BaseEffect(defaultFrameDelayMs) {}
 
@@ -41,7 +42,9 @@ class ColorLoopEffect : public BaseEffect
             return defaultFrameDelayMs();
         }
 
-        (void)EffectsHelper::writeEffectSamples<ColorLoopSampler>(pixels, palette, frameNumber, settings_);
+        auto sampler =
+            ColorLoopSampler(palette, pixels.size(), frameNumber, settings_, samplingOptionsForRender(pixels.size()));
+        (void)writeSampleRange(sampler, pixels);
         return defaultFrameDelayMs();
     }
 
@@ -50,12 +53,11 @@ class ColorLoopEffect : public BaseEffect
     {
         // Time for one full rotation through palette space. Zero freezes the
         // loop at the current offset.
-        uint32_t phaseTimeMs = 1000;
+        uint32_t phaseTimeMs = DefaultPhaseTimeMs;
 
         // Starting point within the palette expressed as a normalized fraction
         // of the full palette span.
         float phaseOffsetFraction = 0.0f;
-        lw::colors::palettes::PaletteSampleOptions<Color> samplingOptions = makeDefaultSampleOptions();
         bool scalePalette = false;
     };
 
@@ -82,11 +84,13 @@ class ColorLoopEffect : public BaseEffect
         size_t phaseIndex_ = 0U;
     };
 
-    [[nodiscard]] static lw::colors::palettes::PaletteSampleOptions<Color> makeDefaultSampleOptions()
+    [[nodiscard]] lw::colors::palettes::PaletteSampleOptions<Color>
+    samplingOptionsForRender(const size_t pixelCount) const
     {
         lw::colors::palettes::PaletteSampleOptions<Color> options;
         options.wrapMode = lw::colors::palettes::WrapMode::Circular;
         options.blendMode = lw::colors::palettes::BlendMode::Linear;
+        options.scaledSampleCount = settings_.scalePalette ? pixelCount : 0U;
         return options;
     }
 

@@ -18,6 +18,7 @@ class IntensityInSpaceOverlay : public BaseEffect
 {
   public:
     static constexpr uint32_t SyncTypeCode = 0x4949534Fu;
+    static constexpr uint32_t DefaultPhaseTimeMs = 8415;
 
     explicit IntensityInSpaceOverlay(const uint32_t defaultFrameDelayMs = 16) : BaseEffect(defaultFrameDelayMs) {}
 
@@ -38,7 +39,7 @@ class IntensityInSpaceOverlay : public BaseEffect
 
         palette.update(1);
 
-        const auto options = EffectsHelper::samplingOptionsForRender(settings_, pixels.size());
+        const auto options = makeSamplingOptions();
         const auto sampler =
             lw::colors::palettes::TransitionSampler<Color, EffectsHelper::PixelViewSampler,
                                                     EffectsHelper::BackgroundColorSampler, ProgressSampler, uint16_t>(
@@ -46,10 +47,7 @@ class IntensityInSpaceOverlay : public BaseEffect
                 EffectsHelper::BackgroundColorSampler(palette, settings_.backgroundMode, options),
                 ProgressSampler(makeWaveformSettings(), settings_.phaseTimeMs, pixels.size(), frameNumber));
 
-        for (std::size_t index = 0; index < pixels.size(); ++index)
-        {
-            pixels[index] = sampler(index);
-        }
+        (void)writeSampleRange(sampler, pixels);
 
         return defaultFrameDelayMs();
     }
@@ -92,17 +90,16 @@ class IntensityInSpaceOverlay : public BaseEffect
 
     struct ParameterSettings
     {
-        uint32_t phaseTimeMs = 0;
+        uint32_t phaseTimeMs = DefaultPhaseTimeMs;
         uint16_t phaseOffsetFraction = 0U;
         uint16_t phaseSkew = WaveformEngine::SymmetricPhaseSkewU16;
         uint16_t minimumLevel = 13107U;
         uint16_t maximumLevel = WaveformEngine::UnitIntervalMax;
         WaveformEngine::Waveform waveform = WaveformEngine::Waveform::Sine;
         EffectsHelper::BackgroundMode backgroundMode = EffectsHelper::BackgroundMode::Black;
-        lw::colors::palettes::PaletteSampleOptions<Color> samplingOptions = makeDefaultSampleOptions();
     };
 
-    [[nodiscard]] static lw::colors::palettes::PaletteSampleOptions<Color> makeDefaultSampleOptions()
+    [[nodiscard]] static lw::colors::palettes::PaletteSampleOptions<Color> makeSamplingOptions()
     {
         lw::colors::palettes::PaletteSampleOptions<Color> options;
         options.wrapMode = lw::colors::palettes::WrapMode::Circular;
