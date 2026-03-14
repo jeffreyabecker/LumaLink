@@ -70,6 +70,7 @@ Implementation note for `P1-07`:
 | P2-11 | todo | Implement configured-vs-applied render state reconciliation with change classification | A4, A2, A3 | P2-06, P2-07 | Render pipeline consumes versioned configured snapshots, distinguishes intrusive vs trivial updates, and exposes committed-vs-applied apply metadata |
 
 Detailed render configured/applied state work now lives in [04-render-state-reconciliation-backlog.md](04-render-state-reconciliation-backlog.md).
+Detailed fixed-cadence render-loop work now lives in [05-render-loop-lifecycle-backlog.md](05-render-loop-lifecycle-backlog.md).
 
 Implementation note for `P2-02`:
 

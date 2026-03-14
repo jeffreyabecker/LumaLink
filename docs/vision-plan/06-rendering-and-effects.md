@@ -44,7 +44,7 @@ Render handoff rule:
 │   │                   RenderPipeline                        │     │
 │   │                                                        │     │
 │   │   For each Segment:                                    │     │
-│   │     1. Check timing (instance.nextTime vs now)         │     │
+│   │     1. Check cadence-slot eligibility                  │     │
 │   │     2. Prepare context (palette, brightness)           │     │
 │   │     3. Call instance.render() → writes to seg buffer   │     │
 │   │     4. Apply module overlays                           │     │
@@ -141,11 +141,17 @@ This manager should be kernel-owned in the long-term runtime graph. The current 
 
 ### Render-time behavior
 
-Per frame:
+The render loop should be treated as a fixed-cadence lifecycle, not as an unconstrained "render whenever due" loop.
 
-1. Effects write into global segment surfaces.
-2. Segment mapping updates each affected addressable surface `pixels()` span.
-3. `RenderingManager::show()` calls each addressable output surface `show()` when ready.
+Per cadence slot:
+
+1. Drain and apply queued render-command batches at the frame boundary.
+2. Scan runtime segments and render only those whose next eligible update falls on the current cadence slot.
+3. Apply overlay and frame-wide output policies.
+4. Attempt `show()` on dirty outputs that report ready, without blocking on busy outputs.
+5. Publish telemetry and wait for the next scheduled cadence boundary.
+
+Detailed timing and phase rules live in [../usage/render-loop-lifecycle.md](../usage/render-loop-lifecycle.md).
 
 Power limiting, gamma, and similar pixel-domain transforms should be attached as shader stages in the LumaWave composition path.
 
@@ -303,7 +309,7 @@ struct EffectParameterValue
 
 `EffectInstance` is the base class for all running effect state. Each segment owns exactly one instance via `std::unique_ptr<EffectInstance>`. The pointer is never null: default construction uses `DefaultEffect`.
 
-The `RenderPipeline` tracks scheduling (`nextTime`) and frame counting (`call`) externally, passing the frame count into `render()`. This keeps the instance focused on rendering logic and avoids duplicating pipeline concerns inside every effect.
+The `RenderPipeline` tracks cadence-slot eligibility and frame counting externally, passing the frame count into `render()`. This keeps the instance focused on rendering logic and avoids duplicating pipeline concerns inside every effect.
 
 ```cpp
 class EffectInstance
@@ -527,9 +533,9 @@ private:
      c. Populate instance.params from registration's parameter defaults
      d. instance->setup(seg2, kernel) — initialise heat map
     e. seg2.effectInstance = std::move(instance)
-     g. RenderPipeline records {nextTime=0, call=0} for the new instance
+    g. RenderPipeline records {nextEligibleFrameIndex=currentFrame, call=0} for the new instance
 3. On each render frame:
-     RenderPipeline checks nextTime, then calls:
+    RenderPipeline checks cadence-slot eligibility, then calls:
        seg2.effectInstance->render(seg2, kernel, call++)
 4. User switches to "rainbow" → old FireInstance is destroyed,
    new RainbowInstance is created and assigned, call counter resets.
@@ -549,7 +555,7 @@ PicoLED separates concerns cleanly:
 - **Registration vs. instance** — metadata is declared once on the `Effect` registration; runtime state lives in the `EffectInstance`. Multiple segments running the same effect type have independent state.
 - **Typed descriptors** — the web UI auto-generates controls of the correct type from `EffectParameterDescriptor`, including explicit form-control hints such as `slider`, `numeric`, `color-picker`, `radio`, and `select`.
 - **Unlimited parameters** — effects can have any number of parameters, not just speed + intensity + 3 customs.
-- **Self-contained state** — the instance owns its working data as typed members and param values. Scheduling (nextTime, call) is managed by the RenderPipeline. Segments know nothing about effect internals.
+- **Self-contained state** — the instance owns its working data as typed members and param values. Scheduling (`nextEligibleFrameIndex`, `call`) is managed by the RenderPipeline. Segments know nothing about effect internals.
 - **Default values** are declared on the registration's descriptors and copied into each new instance.
 - **Tags** allow filtering and categorization in the UI. In the current registration DTO, they are stored as a comma-separated string so the shipped `effects.core` catalog can expose family groupings without being split into multiple built-in modules.
 
@@ -784,14 +790,14 @@ private:
     ModuleManager& modules_;
     IRenderCommandQueue& commandQueue_;
 
-    uint32_t lastFrameTime_ = 0;
-    uint32_t frameCount_ = 0;
+    uint32_t cadenceAnchorMs_ = 0;
+    uint32_t frameIndex_ = 0;
 
     /// Per-instance scheduling state, keyed by EffectInstance pointer.
     struct InstanceTiming
     {
-        uint32_t nextTime = 0;   // millis timestamp of next update
-        uint32_t call = 0;       // frame counter for this instance
+        uint32_t nextEligibleFrameIndex = 0;
+        uint32_t call = 0;
     };
     std::unordered_map<EffectInstance*, InstanceTiming> instanceTimings_;
 };
@@ -801,22 +807,24 @@ private:
 
 ```
 loop(kernel):
-    1. drainCommandQueue()
-    2. now = millis()
-    3. For each segment in segmentStore where seg.on:
-       inst = seg.effectInstance.get()
-       timing = instanceTimings_[inst]
-       if now < timing.nextTime: continue
-       if inst->frozen: continue
-             a. Use seg.palette as the active palette for this segment
-             b. Call instance: frame = inst->render(seg, kernel, timing.call)
-             c. timing.nextTime = now + frame.delayMs
-             d. timing.call++
-    4. Call module overlay hooks: modules.onOverlayDraw(kernel)
-    5. applyGlobalOutputPolicies() — optional global policy updates (no per-pixel mutation)
-    6. outputs_.show() — push all data to hardware
-    7. Update FPS counter
+    1. waitUntil(nextCadenceBoundary)
+    2. drainCommandQueue()
+    3. frameIndex = computeScheduledFrameIndex()
+    4. for each runtime segment:
+         if segment is off: clear once if needed
+         else if segment is external: keep external pixels
+         else if segment.nextEligibleFrameIndex <= frameIndex:
+             a. render effect into the segment pixel view
+             b. quantize requested delay onto cadence slots
+             c. update segment.nextEligibleFrameIndex
+    5. call overlay and frame-wide policy passes
+    6. for each dirty output:
+         if output.isReadyToUpdate(): output.show()
+         else: keep output dirty and record busy skip
+    7. publish telemetry and sleep until the next cadence slot
 ```
+
+Effects may still request lower update rates, but the scheduler should translate those delays onto cadence slots rather than storing free-running wall-clock deadlines. That keeps animation pacing and frame pacing separate.
 
 ---
 

@@ -54,19 +54,18 @@ The render task owns the entire rendering pipeline and runs exclusively on Core 
 
 **Responsibilities:**
 
-1. Drain the dedicated render command queue and apply any queued render deltas planned by `RenderingManager`.
-2. For each active segment:
-   - Check if the effect instance is due for a frame (`nextTime` vs `xTaskGetTickCount()`).
-   - Call `EffectInstance::render()` to write pixels into the segment buffer.
-   - Apply transition crossfade blending if a transition is active.
-3. Invoke module overlay hooks (`Module::onOverlayDraw()`).
-4. Apply global power limiting / brightness scaling.
-5. Call `OutputManager::show()` to push pixel data to LumaWave `IPixelBus` output channels.
-6. Update FPS counters and yield until the next frame period.
+1. Wake on the next scheduled cadence boundary.
+2. Drain the dedicated render command queue and apply any queued render deltas planned by `RenderingManager`.
+3. Render only the segments whose next eligible update falls on the current cadence slot.
+4. Invoke overlay or frame-wide render policy passes.
+5. Attempt `show()` on dirty outputs that report ready, without blocking on busy outputs.
+6. Update frame telemetry and sleep until the next cadence boundary.
 
 **Timing:**
 
-The task targets a configurable frame rate (default 60 FPS). After each render pass it uses `vTaskDelayUntil()` (or equivalent `vTaskDelay()`) to sleep for the remainder of the frame period. If rendering takes longer than the frame budget, the task runs back-to-back without sleeping — it never drops frames, but FPS may dip.
+The task targets a configurable frame rate (default 60 FPS) and treats that cadence as the authoritative frame clock. Segment-local effect timing is quantized onto cadence slots rather than being allowed to free-run from wall-clock `millis()` checks. If a slot overruns, the renderer records the miss, advances to the current scheduled slot, and continues from that cadence anchor rather than sliding the schedule forward. Output readiness via `isReadyToUpdate()` only gates transmit for that output and must never stall the render task.
+
+The detailed phase contract is documented in [../usage/render-loop-lifecycle.md](../usage/render-loop-lifecycle.md).
 
 ```cpp
 #ifndef PICOLED_RENDER_TASK_STACK_SIZE
@@ -94,8 +93,8 @@ void renderTaskFn(void *param)
 
     for (;;)
     {
-        pipeline.drainCommandQueue();
-        pipeline.renderFrame(*kernel);
+        const uint32_t nowMs = millis();
+        pipeline.loop(nowMs);
 
         vTaskDelayUntil(&lastWake, framePeriod);
     }
