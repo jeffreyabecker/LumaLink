@@ -44,7 +44,7 @@ class ColorLoopEffect : public BaseEffect
 
         auto sampler =
             ColorLoopSampler(palette, pixels.size(), frameNumber, settings_, samplingOptionsForRender(pixels.size()));
-        (void)writeSampleRange(sampler, pixels);
+          (void)lw::colors::palettes::writeSampleRange(sampler, pixels);
         return defaultFrameDelayMs();
     }
 

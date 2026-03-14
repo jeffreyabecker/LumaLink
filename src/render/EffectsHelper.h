@@ -49,8 +49,10 @@ inline constexpr std::string_view WaveformSaw = "saw";
 inline constexpr std::string_view WaveformPulse = "pulse";
 inline constexpr std::string_view WaveformEasedBreathe = "eased_breathe";
 
-inline constexpr std::string_view MirrorModeOneWayReset = "one_way_reset";
-inline constexpr std::string_view MirrorModeBounceRefill = "bounce_refill";
+inline constexpr std::string_view TravelModeOneWayReset = "one_way_reset";
+inline constexpr std::string_view TravelModeBounceRefill = "bounce_refill";
+inline constexpr std::string_view MirrorModeOneWayReset = TravelModeOneWayReset;
+inline constexpr std::string_view MirrorModeBounceRefill = TravelModeBounceRefill;
 
 inline constexpr std::string_view WrapModeClamp = "clamp";
 inline constexpr std::string_view WrapModeCircular = "circular";
@@ -93,6 +95,12 @@ enum class Waveform : uint8_t
     Saw,
     Pulse,
     EasedBreathe,
+};
+
+enum class TravelMode : uint8_t
+{
+    OneWayReset,
+    BounceRefill,
 };
 
 class PixelViewSampler
@@ -556,9 +564,9 @@ struct TravelBlendState
     return value == ScalePaletteOn;
 }
 
-[[nodiscard]] inline bool parseBounceRefill(const std::string_view value)
+[[nodiscard]] inline TravelMode parseTravelMode(const std::string_view value)
 {
-    return value == MirrorModeBounceRefill;
+    return value == TravelModeBounceRefill ? TravelMode::BounceRefill : TravelMode::OneWayReset;
 }
 
 template <typename TSettings>
@@ -840,17 +848,17 @@ applySettingsFromParameters(const std::span<std::pair<std::string_view, EffectPa
             }
         }
 
-        if constexpr (requires(TSettings candidate, const bool parsed) { candidate.bounceRefill = parsed; })
+        if constexpr (requires(TSettings candidate, const TravelMode parsed) { candidate.travelMode = parsed; })
         {
             if (parameterId == TravelModeParameterId)
             {
                 if (const bool* concreteValue = std::get_if<bool>(&value))
                 {
-                    settings.bounceRefill = *concreteValue;
+                    settings.travelMode = *concreteValue ? TravelMode::BounceRefill : TravelMode::OneWayReset;
                 }
                 else if (const std::string* concreteValue = std::get_if<std::string>(&value))
                 {
-                    settings.bounceRefill = parseBounceRefill(*concreteValue);
+                    settings.travelMode = parseTravelMode(*concreteValue);
                 }
 
                 continue;
@@ -900,6 +908,6 @@ void writeEffectSamples(PixelView& pixels, RuntimePaletteInterface& palette, uin
 {
     const auto options = samplingOptionsForRender(settings, pixels.size());
     auto sampler = TSampler(palette, pixels.size(), frameNumber, settings, options);
-    (void)writeSampleRange(sampler, pixels);
+    (void)lw::colors::palettes::writeSampleRange(sampler, pixels);
 }
 } // namespace PicoLED::Render::EffectsHelper

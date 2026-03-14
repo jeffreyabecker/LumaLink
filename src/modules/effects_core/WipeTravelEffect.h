@@ -24,6 +24,7 @@ class WipeTravelEffect : public BaseEffect
     static constexpr uint32_t SyncTypeCode = 0x5452464Cu;
 
     using BackgroundMode = EffectsHelper::BackgroundMode;
+    using TravelMode = EffectsHelper::TravelMode;
 
     explicit WipeTravelEffect(const uint32_t defaultFrameDelayMs = 16) : BaseEffect(defaultFrameDelayMs) {}
 
@@ -62,9 +63,9 @@ class WipeTravelEffect : public BaseEffect
         // Selects the field revealed after the seam passes each pixel.
         BackgroundMode backgroundMode = BackgroundMode::Black;
 
-        // When true, the seam travels to the end of the segment and then
-        // returns, refilling back toward the background state.
-        bool bounceRefill = false;
+        // Controls whether the seam resets after crossing the segment or
+        // returns in a bounce-refill pass.
+        TravelMode travelMode = TravelMode::OneWayReset;
         lw::colors::palettes::PaletteSampleOptions<Color> samplingOptions = makeDefaultSampleOptions();
         bool scalePalette = false;
     };
@@ -76,9 +77,10 @@ class WipeTravelEffect : public BaseEffect
                           const ParameterSettings& settings,
                           const lw::colors::palettes::PaletteSampleOptions<Color>& options)
             : foreground_(palette, options, 0), background_(palette, settings.backgroundMode, options, 0),
-              pixelCount_(pixelCount), seamPosition_(EffectsHelper::computeTravelBlendState(
-                                                         frameNumber, settings.travelTimeMs, settings.bounceRefill)
-                                                         .seamPosition),
+              pixelCount_(pixelCount),
+              seamPosition_(EffectsHelper::computeTravelBlendState(frameNumber, settings.travelTimeMs,
+                                                                   settings.travelMode == TravelMode::BounceRefill)
+                                .seamPosition),
               halfSoftness_(settings.edgeSoftness * 0.5f)
         {
         }

@@ -84,8 +84,8 @@ Render::EffectParameterDescriptor makeTravelModeParameter(std::string_view initi
     descriptor.controlType = Render::EffectParameterControlType::Radio;
     descriptor.initialValue = std::string(initialValue);
     descriptor.options = {
-        Render::EffectParameterOption{std::string(EffectParameters::MirrorModeOneWayReset), "One-Way Reset"},
-        Render::EffectParameterOption{std::string(EffectParameters::MirrorModeBounceRefill), "Bounce Refill"},
+        Render::EffectParameterOption{std::string(EffectParameters::TravelModeOneWayReset), "One-Way Reset"},
+        Render::EffectParameterOption{std::string(EffectParameters::TravelModeBounceRefill), "Bounce Refill"},
     };
     return descriptor;
 }
@@ -258,7 +258,7 @@ Render::EffectRegistration makeWipeTravelRegistration()
         makeTravelTimeParameter(),
         makeFloatSliderParameter(EffectParameters::EdgeSoftnessParameterId, "Edge Softness", 0.0f, 0.0f, 1.0f),
         makeBackgroundModeParameter(EffectParameters::BackgroundModeBlack),
-        makeTravelModeParameter(EffectParameters::MirrorModeOneWayReset),
+        makeTravelModeParameter(EffectParameters::TravelModeOneWayReset),
         makeScalePaletteParameter(),
     };
     registration.factory = []() -> Render::BaseEffectPtr { return std::make_unique<Render::WipeTravelEffect>(); };
