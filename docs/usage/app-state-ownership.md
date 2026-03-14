@@ -16,6 +16,7 @@ This document complements:
 - [08-control-interfaces.md](../vision-plan/08-control-interfaces.md)
 - [07-web-and-http.md](../vision-plan/07-web-and-http.md)
 - [11-freertos-tasks.md](../vision-plan/11-freertos-tasks.md)
+- [render-loop-lifecycle.md](./render-loop-lifecycle.md)
 - [cqrs-contract-boundaries.md](./cqrs-contract-boundaries.md)
 - [rendering-pipeline-state-inventory.md](./rendering-pipeline-state-inventory.md)
 - [render-runtime-rewrite-boundary.md](./render-runtime-rewrite-boundary.md)
@@ -87,12 +88,14 @@ Notes:
 | Module configuration documents such as `device`, `outputs`, `segments`, `palettes`, `default-palettes` | Filesystem (`LittleFS` on device, temp FS on native) | `ConfigurationManager` as persistence gateway; logical domain owner depends on the module or manager using the file | `App`, `PaletteManager`, `RenderingManager`, modules, tests | Typed `read<T>()` and `write<T>()` or raw `read()`/`write()` on `ConfigurationManager`      | Core 0 policy; do not mutate from multiple tasks concurrently                   |
 | Active palette catalog                                                                                 | RAM plus persisted filesystem copy                   | `PaletteManager`                                                                                        | Palette control service, rendering palette factory inputs, tests | `PaletteManager` methods such as `palettes()`, `upsertPalette()`, `removePalette()`, `reorderPalettes()` | Core 0 today; long-term control-side ownership on Core 0 with render using immutable palette definitions |
 | Default palette catalog seed                                                                           | Filesystem today via `default-palettes` config file  | `PaletteManager` consumes it; `ConfigurationManager` mediates storage                                   | `PaletteManager` only in current code                | `ConfigurationManager::read("default-palettes")` during `PaletteManager::begin()`             | Core 0 startup                                                                   |
+| Planned client preset key/value store                                                                  | Filesystem directory tree plus RAM metadata cache    | Planned `PresetStoreManager` as authoritative owner for opaque client-owned preset entries              | preset CQRS handlers, adapters, tests                | preset CQRS handlers backed by `PresetStoreManager`; clients fetch values and apply them via normal commands | Core 0 policy; persistence and versioning stay on Core 0                        |
 
 Notes:
 
 - `ConfigurationManager` currently contains a single mutable `JsonDocument doc_` scratch buffer. That makes raw `JsonObject` results ephemeral and unsuitable for retention across tasks or cores.
 - Callers should materialize typed DTOs immediately and must not hold a `JsonObject` returned by `ConfigurationManager::read()` beyond that immediate use.
 - The `ConfigurationManager.cpp` file already contains `//TODO: guard fs operations`; this is a real concurrency boundary, not a cosmetic note.
+- The planned preset store is intentionally a client-owned opaque value domain: the device persists and returns string values, supports hierarchical `/`-separated keys, and clients still apply device state through the canonical CQRS command path.
 
 ### Runtime service and manager state in RAM
 
