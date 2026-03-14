@@ -18,7 +18,7 @@ Today the stack is structurally limited to two effect slots per segment:
 - `RenderPipeline` keeps one `instance` plus one `overlayInstance`,
 - the render loop executes at most two effect instances in fixed order.
 
-That shape is sufficient for `fill + intensity overlay`, but it blocks any segment composition such as:
+That shape is sufficient for `fill + intensity-in-time overlay`, but it blocks any segment composition such as:
 
 - `fill + sparkle + intensity modulation`,
 - `wipe + twinkle + brightness gate`,
@@ -107,8 +107,8 @@ First-rollout interpretation:
 
 This keeps the existing `BaseEffect` render signature usable for the first delivery. Current mappings would be:
 
-- `fill`, `blink`, `fade`, `wipe`, `sweep`, `colorloop` -> `Source`
-- `intensity_overlay` -> `Filter`
+- `fill`, `wipe`, `sweep`, `colorloop` -> `Source`
+- `intensity_in_time_overlay`, `intensity_in_space_overlay` -> `Filter`
 
 ### 3. Validation rules stay strict
 
@@ -197,7 +197,7 @@ Suggested JSON shape:
     {
       "stageKey": "filter.intensity",
       "enabled": true,
-      "effectId": "intensity_overlay",
+        "effectId": "intensity_in_time_overlay",
       "parameters": []
     }
   ]

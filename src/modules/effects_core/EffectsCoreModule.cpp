@@ -2,13 +2,13 @@
 
 #include <utility>
 
-#include "modules/effects_core/BlinkEffect.h"
 #include "modules/effects_core/ColorloopEffect.h"
-#include "modules/effects_core/FadeEffect.h"
-#include "modules/effects_core/IntensityOverlayEffect.h"
+#include "modules/effects_core/IntensityInSpaceOverlay.h"
+#include "modules/effects_core/IntensityInTimeOverlay.h"
 #include "modules/effects_core/SweepEffect.h"
 #include "modules/effects_core/WipeEffect.h"
 #include "render/FillEffect.h"
+#include "render/WaveformEngine.h"
 
 namespace PicoLED
 {
@@ -62,14 +62,15 @@ Render::EffectParameterDescriptor makeFloatSliderParameter(std::string_view id, 
     return descriptor;
 }
 
-Render::EffectParameterDescriptor makeBackgroundModeParameter()
+Render::EffectParameterDescriptor
+makeBackgroundModeParameter(std::string_view initialValue = EffectParameters::BackgroundModeFill)
 {
     Render::EffectParameterDescriptor descriptor;
     descriptor.id = std::string(EffectParameters::BackgroundModeParameterId);
     descriptor.displayName = "Background Mode";
     descriptor.valueType = Render::EffectParameterValueType::Enum;
     descriptor.controlType = Render::EffectParameterControlType::Radio;
-    descriptor.initialValue = std::string(EffectParameters::BackgroundModeFill);
+    descriptor.initialValue = std::string(initialValue);
     descriptor.options = {
         Render::EffectParameterOption{std::string(EffectParameters::BackgroundModeBlack), "Black"},
         Render::EffectParameterOption{std::string(EffectParameters::BackgroundModeWhite), "White"},
@@ -86,13 +87,6 @@ Render::EffectParameterDescriptor makeBackgroundModeParameter()
         Render::EffectParameterOption{std::string(EffectParameters::BackgroundModeAverageComplimentary),
                                       "Average Complimentary"},
     };
-    return descriptor;
-}
-
-Render::EffectParameterDescriptor makeBlinkBackgroundModeParameter()
-{
-    Render::EffectParameterDescriptor descriptor = makeBackgroundModeParameter();
-    descriptor.initialValue = std::string(EffectParameters::BackgroundModeBlack);
     return descriptor;
 }
 
@@ -185,10 +179,11 @@ Render::EffectParameterDescriptor makeWaveformParameter(std::string_view initial
     return descriptor;
 }
 
-Render::EffectParameterDescriptor makePulseBackgroundModeParameter()
+Render::EffectParameterDescriptor
+makePhaseSkewParameter(float initialValue = Render::WaveformEngine::SymmetricPhaseSkew)
 {
-    Render::EffectParameterDescriptor descriptor = makeBackgroundModeParameter();
-    return descriptor;
+    return makeFloatSliderParameter(Render::WaveformEngine::PhaseSkewParameterId, "Phase Skew", initialValue, 0.0f,
+                                    1.0f);
 }
 
 Render::EffectParameterDescriptor makeMinimumLevelParameter()
@@ -248,46 +243,28 @@ Render::EffectRegistration makeFillRegistration()
     return registration;
 }
 
-Render::EffectRegistration makeBlinkRegistration()
+Render::EffectRegistration makeIntensityInTimeOverlayRegistration()
 {
     Render::EffectRegistration registration;
-    registration.id = std::string(EffectsCoreModule::BlinkEffectId);
-    registration.displayName = std::string(EffectsCoreModule::BlinkEffectDisplayName);
-    registration.description = "Parameterized blink-gate effect contributed by the built-in effects.core module";
-    registration.tags = std::string(EffectsCoreModule::BlinkEffectTags);
-    registration.stageKind = Render::EffectStageKind::Source;
+    registration.id = std::string(EffectsCoreModule::IntensityInTimeOverlayEffectId);
+    registration.displayName = std::string(EffectsCoreModule::IntensityInTimeOverlayEffectDisplayName);
+    registration.description =
+        "Waveform-driven time-domain intensity filter overlay contributed by the built-in effects.core module";
+    registration.tags = std::string(EffectsCoreModule::IntensityInTimeOverlayEffectTags);
+    registration.stageKind = Render::EffectStageKind::Filter;
     registration.palette.required = true;
     registration.palette.applicationMode = Render::EffectPaletteApplicationMode::BlendWithParameters;
     registration.palette.allowsPaletteSelection = true;
     registration.parameters = {
         makeIntegerNumericParameter(EffectParameters::CycleTimeMsParameterId, "Cycle Time", 1000, 0, 10000, "ms"),
-        makeFloatSliderParameter(EffectParameters::LitFractionParameterId, "Lit Fraction", 0.50f, 0.05f, 0.95f),
-        makeBlinkBackgroundModeParameter(),
-        makeScalePaletteParameter(),
-    };
-    registration.factory = []() -> Render::BaseEffectPtr { return std::make_unique<Render::BlinkEffect>(); };
-    return registration;
-}
-
-Render::EffectRegistration makeFadeRegistration()
-{
-    Render::EffectRegistration registration;
-    registration.id = std::string(EffectsCoreModule::FadeEffectId);
-    registration.displayName = std::string(EffectsCoreModule::FadeEffectDisplayName);
-    registration.description = "Parameterized pulse-mix fade effect contributed by the built-in effects.core module";
-    registration.tags = std::string(EffectsCoreModule::FadeEffectTags);
-    registration.stageKind = Render::EffectStageKind::Source;
-    registration.palette.required = true;
-    registration.palette.applicationMode = Render::EffectPaletteApplicationMode::BlendWithParameters;
-    registration.palette.allowsPaletteSelection = true;
-    registration.parameters = {
-        makeIntegerNumericParameter(EffectParameters::CycleTimeMsParameterId, "Cycle Time", 1000, 0, 10000, "ms"),
-        makeFloatSliderParameter(EffectParameters::BlendAmountParameterId, "Blend Amount", 1.0f, 0.0f, 1.0f),
-        makePulseBackgroundModeParameter(),
+        makePhaseOffsetFractionParameter(),
+        makePhaseSkewParameter(),
+        makeFloatSliderParameter(EffectParameters::MinimumLevelParameterId, "Minimum Level", 0.0f, 0.0f, 1.0f),
+        makeMaximumLevelParameter(),
         makeWaveformParameter(EffectParameters::WaveformSine),
-        makeScalePaletteParameter(),
+        makeBackgroundModeParameter(EffectParameters::BackgroundModeBlack),
     };
-    registration.factory = []() -> Render::BaseEffectPtr { return std::make_unique<Render::FadeEffect>(); };
+    registration.factory = []() -> Render::BaseEffectPtr { return std::make_unique<Render::IntensityInTimeOverlay>(); };
     return registration;
 }
 
@@ -357,26 +334,29 @@ Render::EffectRegistration makeColorloopRegistration()
     return registration;
 }
 
-Render::EffectRegistration makeIntensityOverlayRegistration()
+Render::EffectRegistration makeIntensityInSpaceOverlayRegistration()
 {
     Render::EffectRegistration registration;
-    registration.id = std::string(EffectsCoreModule::IntensityOverlayEffectId);
-    registration.displayName = std::string(EffectsCoreModule::IntensityOverlayEffectDisplayName);
+    registration.id = std::string(EffectsCoreModule::IntensityInSpaceOverlayEffectId);
+    registration.displayName = std::string(EffectsCoreModule::IntensityInSpaceOverlayEffectDisplayName);
     registration.description =
-        "Waveform-driven intensity filter overlay contributed by the built-in effects.core module";
-    registration.tags = std::string(EffectsCoreModule::IntensityOverlayEffectTags);
+        "Waveform-driven space-domain intensity filter overlay contributed by the built-in effects.core module";
+    registration.tags = std::string(EffectsCoreModule::IntensityInSpaceOverlayEffectTags);
     registration.stageKind = Render::EffectStageKind::Filter;
     registration.palette.required = true;
     registration.palette.applicationMode = Render::EffectPaletteApplicationMode::BlendWithParameters;
     registration.palette.allowsPaletteSelection = true;
     registration.parameters = {
-        makeIntegerNumericParameter(EffectParameters::CycleTimeMsParameterId, "Cycle Time", 1000, 0, 10000, "ms"),
+        makeIntegerNumericParameter(EffectParameters::PhaseTimeMsParameterId, "Phase Time", 0, 0, 10000, "ms"),
         makePhaseOffsetFractionParameter(),
+        makePhaseSkewParameter(),
         makeMinimumLevelParameter(),
         makeMaximumLevelParameter(),
         makeWaveformParameter(EffectParameters::WaveformSine),
+        makeBackgroundModeParameter(EffectParameters::BackgroundModeBlack),
     };
-    registration.factory = []() -> Render::BaseEffectPtr { return std::make_unique<Render::IntensityOverlayEffect>(); };
+    registration.factory = []() -> Render::BaseEffectPtr
+    { return std::make_unique<Render::IntensityInSpaceOverlay>(); };
     return registration;
 }
 
@@ -394,12 +374,7 @@ bool EffectsCoreModule::registerEffects(EffectRegistrar& registrar)
         return false;
     }
 
-    if (!registrar.registerEffect(makeBlinkRegistration()))
-    {
-        return false;
-    }
-
-    if (!registrar.registerEffect(makeFadeRegistration()))
+    if (!registrar.registerEffect(makeIntensityInTimeOverlayRegistration()))
     {
         return false;
     }
@@ -419,7 +394,7 @@ bool EffectsCoreModule::registerEffects(EffectRegistrar& registrar)
         return false;
     }
 
-    return registrar.registerEffect(makeIntensityOverlayRegistration());
+    return registrar.registerEffect(makeIntensityInSpaceOverlayRegistration());
 }
 
 } // namespace PicoLED

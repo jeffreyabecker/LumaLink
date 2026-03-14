@@ -12,7 +12,8 @@
 #include "kernel/PaletteManager.h"
 #include "kernel/RenderingManager.h"
 #include "modules/effects_core/EffectsCoreModule.h"
-#include "modules/effects_core/IntensityOverlayEffect.h"
+#include "modules/effects_core/IntensityInSpaceOverlay.h"
+#include "modules/effects_core/IntensityInTimeOverlay.h"
 #include "render/PaletteFactory.h"
 #include "render/BaseEffect.h"
 #include "render/RenderCommandQueue.h"
@@ -761,7 +762,7 @@ void test_render_pipeline_applies_overlay_after_base_effect()
     TEST_ASSERT_TRUE(effectManager.registerEffect(makeEffectRegistration(
         "solid-red", []() { return std::make_unique<SolidColorEffect>(PicoLED::Color{2000, 0, 0, 0, 0}, 16); })));
     auto overlayHalf = makeEffectRegistration(
-        "overlay-half", []() { return std::make_unique<PicoLED::Render::IntensityOverlayEffect>(16); });
+        "overlay-half", []() { return std::make_unique<PicoLED::Render::IntensityInTimeOverlay>(16); });
     overlayHalf.stageKind = PicoLED::Render::EffectStageKind::Filter;
     TEST_ASSERT_TRUE(effectManager.registerEffect(std::move(overlayHalf)));
 
@@ -807,7 +808,7 @@ void test_render_pipeline_applies_overlay_phase_offset_fraction()
     TEST_ASSERT_TRUE(effectManager.registerEffect(makeEffectRegistration(
         "solid-red", []() { return std::make_unique<SolidColorEffect>(PicoLED::Color{2000, 0, 0, 0, 0}, 16); })));
     auto overlayShifted = makeEffectRegistration(
-        "overlay-shifted", []() { return std::make_unique<PicoLED::Render::IntensityOverlayEffect>(16); });
+        "overlay-shifted", []() { return std::make_unique<PicoLED::Render::IntensityInSpaceOverlay>(16); });
     overlayShifted.stageKind = PicoLED::Render::EffectStageKind::Filter;
     TEST_ASSERT_TRUE(effectManager.registerEffect(std::move(overlayShifted)));
 
@@ -819,7 +820,7 @@ void test_render_pipeline_applies_overlay_phase_offset_fraction()
         .requestedEffectId = "overlay-shifted",
         .parameterValues =
             {
-                PicoLED::RenderEffectParameterDto{.id = "cycle_time_ms", .value = int32_t{1000}},
+                PicoLED::RenderEffectParameterDto{.id = "phase_time_ms", .value = int32_t{0}},
                 PicoLED::RenderEffectParameterDto{.id = "phase_offset_fraction", .value = 0.5f},
                 PicoLED::RenderEffectParameterDto{.id = "minimum_level", .value = 0.0f},
                 PicoLED::RenderEffectParameterDto{.id = "maximum_level", .value = 1.0f},
@@ -831,9 +832,10 @@ void test_render_pipeline_applies_overlay_phase_offset_fraction()
     TEST_ASSERT_TRUE(renderingManager.upsertSegment(configuredSegment));
     TEST_ASSERT_TRUE(pipeline.loop(0));
 
-    const PicoLED::Color expected{};
-    TEST_ASSERT_TRUE(busPtr->pixels()[0] == expected);
-    TEST_ASSERT_TRUE(busPtr->pixels()[1] == expected);
+    const PicoLED::Color expectedLow{2000, 0, 0, 0, 0};
+    const PicoLED::Color expectedHigh{};
+    TEST_ASSERT_TRUE(busPtr->pixels()[0] == expectedLow);
+    TEST_ASSERT_TRUE(busPtr->pixels()[1] == expectedHigh);
 }
 
 void test_rendering_manager_publishes_related_segment_mutations_as_single_batch()

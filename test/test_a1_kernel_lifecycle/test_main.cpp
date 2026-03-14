@@ -320,7 +320,7 @@ void test_kernel_exposes_ready_effect_manager_during_module_configure_and_setup(
     TEST_ASSERT_TRUE(effectModule.registered);
     TEST_ASSERT_EQUAL(1, effectModule.registerCalls);
     TEST_ASSERT_TRUE(kernel.effects().ready());
-    TEST_ASSERT_EQUAL_UINT32(8, static_cast<uint32_t>(kernel.effects().registrationCount()));
+    TEST_ASSERT_EQUAL_UINT32(7, static_cast<uint32_t>(kernel.effects().registrationCount()));
 
     const PicoLED::Render::EffectRegistration* stored = kernel.effects().find(effectModule.registeredEffectId);
     TEST_ASSERT_NOT_NULL(stored);
@@ -354,7 +354,7 @@ void test_effect_module_can_register_during_setup_phase()
     TEST_ASSERT_TRUE(effectModule.sawRegistrarSourceModule);
     TEST_ASSERT_TRUE(effectModule.registered);
     TEST_ASSERT_EQUAL(1, effectModule.registerCalls);
-    TEST_ASSERT_EQUAL_UINT32(8, static_cast<uint32_t>(kernel.effects().registrationCount()));
+    TEST_ASSERT_EQUAL_UINT32(7, static_cast<uint32_t>(kernel.effects().registrationCount()));
 
     const PicoLED::Render::EffectRegistration* stored = kernel.effects().find(effectModule.registeredEffectId);
     TEST_ASSERT_NOT_NULL(stored);
@@ -561,32 +561,21 @@ void test_kernel_registers_effect_catalog_query_and_flows_tags()
     TEST_ASSERT_EQUAL_STRING("blend_mode", fallbackIterator->parameters[5].id.c_str());
     TEST_ASSERT_EQUAL_STRING("scale_palette", fallbackIterator->parameters[6].id.c_str());
 
-    const auto blinkIterator =
+    const auto timeOverlayIterator =
         std::find_if(result.response->effects.begin(), result.response->effects.end(),
-                     [](const auto& effect) { return effect.id == EffectsCoreModule::BlinkEffectId; });
-    TEST_ASSERT_TRUE(blinkIterator != result.response->effects.end());
-    TEST_ASSERT_EQUAL_STRING("Blink", blinkIterator->displayName.c_str());
-    TEST_ASSERT_EQUAL_STRING("effects.core", blinkIterator->sourceModule.c_str());
-    TEST_ASSERT_EQUAL_STRING("core,gate,blink", blinkIterator->tags.c_str());
-    TEST_ASSERT_EQUAL_UINT32(4, static_cast<uint32_t>(blinkIterator->parameters.size()));
-    TEST_ASSERT_EQUAL_STRING("cycle_time_ms", blinkIterator->parameters[0].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("lit_fraction", blinkIterator->parameters[1].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("background_mode", blinkIterator->parameters[2].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("scale_palette", blinkIterator->parameters[3].id.c_str());
-
-    const auto fadeIterator =
-        std::find_if(result.response->effects.begin(), result.response->effects.end(),
-                     [](const auto& effect) { return effect.id == EffectsCoreModule::FadeEffectId; });
-    TEST_ASSERT_TRUE(fadeIterator != result.response->effects.end());
-    TEST_ASSERT_EQUAL_STRING("Fade", fadeIterator->displayName.c_str());
-    TEST_ASSERT_EQUAL_STRING("effects.core", fadeIterator->sourceModule.c_str());
-    TEST_ASSERT_EQUAL_STRING("core,pulse,fade", fadeIterator->tags.c_str());
-    TEST_ASSERT_EQUAL_UINT32(5, static_cast<uint32_t>(fadeIterator->parameters.size()));
-    TEST_ASSERT_EQUAL_STRING("cycle_time_ms", fadeIterator->parameters[0].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("blend_amount", fadeIterator->parameters[1].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("background_mode", fadeIterator->parameters[2].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("waveform", fadeIterator->parameters[3].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("scale_palette", fadeIterator->parameters[4].id.c_str());
+                     [](const auto& effect) { return effect.id == EffectsCoreModule::IntensityInTimeOverlayEffectId; });
+    TEST_ASSERT_TRUE(timeOverlayIterator != result.response->effects.end());
+    TEST_ASSERT_EQUAL_STRING("Intensity In Time Overlay", timeOverlayIterator->displayName.c_str());
+    TEST_ASSERT_EQUAL_STRING("effects.core", timeOverlayIterator->sourceModule.c_str());
+    TEST_ASSERT_EQUAL_STRING("core,overlay,intensity,time,waveform", timeOverlayIterator->tags.c_str());
+    TEST_ASSERT_EQUAL_UINT32(7, static_cast<uint32_t>(timeOverlayIterator->parameters.size()));
+    TEST_ASSERT_EQUAL_STRING("cycle_time_ms", timeOverlayIterator->parameters[0].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("phase_offset_fraction", timeOverlayIterator->parameters[1].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("phase_skew", timeOverlayIterator->parameters[2].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("minimum_level", timeOverlayIterator->parameters[3].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("maximum_level", timeOverlayIterator->parameters[4].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("waveform", timeOverlayIterator->parameters[5].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("background_mode", timeOverlayIterator->parameters[6].id.c_str());
 
     const auto wipeIterator =
         std::find_if(result.response->effects.begin(), result.response->effects.end(),
@@ -627,19 +616,21 @@ void test_kernel_registers_effect_catalog_query_and_flows_tags()
     TEST_ASSERT_EQUAL_STRING("blend_amount", colorloopIterator->parameters[2].id.c_str());
     TEST_ASSERT_EQUAL_STRING("scale_palette", colorloopIterator->parameters[3].id.c_str());
 
-    const auto overlayIterator =
-        std::find_if(result.response->effects.begin(), result.response->effects.end(),
-                     [](const auto& effect) { return effect.id == EffectsCoreModule::IntensityOverlayEffectId; });
-    TEST_ASSERT_TRUE(overlayIterator != result.response->effects.end());
-    TEST_ASSERT_EQUAL_STRING("Intensity Overlay", overlayIterator->displayName.c_str());
-    TEST_ASSERT_EQUAL_STRING("effects.core", overlayIterator->sourceModule.c_str());
-    TEST_ASSERT_EQUAL_STRING("core,overlay,intensity,waveform", overlayIterator->tags.c_str());
-    TEST_ASSERT_EQUAL_UINT32(5, static_cast<uint32_t>(overlayIterator->parameters.size()));
-    TEST_ASSERT_EQUAL_STRING("cycle_time_ms", overlayIterator->parameters[0].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("phase_offset_fraction", overlayIterator->parameters[1].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("minimum_level", overlayIterator->parameters[2].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("maximum_level", overlayIterator->parameters[3].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("waveform", overlayIterator->parameters[4].id.c_str());
+    const auto spaceOverlayIterator =
+        std::find_if(result.response->effects.begin(), result.response->effects.end(), [](const auto& effect)
+                     { return effect.id == EffectsCoreModule::IntensityInSpaceOverlayEffectId; });
+    TEST_ASSERT_TRUE(spaceOverlayIterator != result.response->effects.end());
+    TEST_ASSERT_EQUAL_STRING("Intensity In Space Overlay", spaceOverlayIterator->displayName.c_str());
+    TEST_ASSERT_EQUAL_STRING("effects.core", spaceOverlayIterator->sourceModule.c_str());
+    TEST_ASSERT_EQUAL_STRING("core,overlay,intensity,space,waveform", spaceOverlayIterator->tags.c_str());
+    TEST_ASSERT_EQUAL_UINT32(7, static_cast<uint32_t>(spaceOverlayIterator->parameters.size()));
+    TEST_ASSERT_EQUAL_STRING("phase_time_ms", spaceOverlayIterator->parameters[0].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("phase_offset_fraction", spaceOverlayIterator->parameters[1].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("phase_skew", spaceOverlayIterator->parameters[2].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("minimum_level", spaceOverlayIterator->parameters[3].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("maximum_level", spaceOverlayIterator->parameters[4].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("waveform", spaceOverlayIterator->parameters[5].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("background_mode", spaceOverlayIterator->parameters[6].id.c_str());
 
     ControlRequestEnvelope request;
     request.kind = ControlContractKind::Query;
@@ -679,28 +670,19 @@ void test_kernel_registers_effect_catalog_query_and_flows_tags()
     TEST_ASSERT_EQUAL_STRING("blend_mode", dispatchedFallbackIterator->parameters[5].id.c_str());
     TEST_ASSERT_EQUAL_STRING("scale_palette", dispatchedFallbackIterator->parameters[6].id.c_str());
 
-    const auto dispatchedBlinkIterator =
+    const auto dispatchedTimeOverlayIterator =
         std::find_if(dispatchedModel.effects.begin(), dispatchedModel.effects.end(),
-                     [](const auto& effect) { return effect.id == EffectsCoreModule::BlinkEffectId; });
-    TEST_ASSERT_TRUE(dispatchedBlinkIterator != dispatchedModel.effects.end());
-    TEST_ASSERT_EQUAL_STRING("Blink", dispatchedBlinkIterator->displayName.c_str());
-    TEST_ASSERT_EQUAL_UINT32(4, static_cast<uint32_t>(dispatchedBlinkIterator->parameters.size()));
-    TEST_ASSERT_EQUAL_STRING("cycle_time_ms", dispatchedBlinkIterator->parameters[0].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("lit_fraction", dispatchedBlinkIterator->parameters[1].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("background_mode", dispatchedBlinkIterator->parameters[2].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("scale_palette", dispatchedBlinkIterator->parameters[3].id.c_str());
-
-    const auto dispatchedFadeIterator =
-        std::find_if(dispatchedModel.effects.begin(), dispatchedModel.effects.end(),
-                     [](const auto& effect) { return effect.id == EffectsCoreModule::FadeEffectId; });
-    TEST_ASSERT_TRUE(dispatchedFadeIterator != dispatchedModel.effects.end());
-    TEST_ASSERT_EQUAL_STRING("Fade", dispatchedFadeIterator->displayName.c_str());
-    TEST_ASSERT_EQUAL_UINT32(5, static_cast<uint32_t>(dispatchedFadeIterator->parameters.size()));
-    TEST_ASSERT_EQUAL_STRING("cycle_time_ms", dispatchedFadeIterator->parameters[0].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("blend_amount", dispatchedFadeIterator->parameters[1].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("background_mode", dispatchedFadeIterator->parameters[2].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("waveform", dispatchedFadeIterator->parameters[3].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("scale_palette", dispatchedFadeIterator->parameters[4].id.c_str());
+                     [](const auto& effect) { return effect.id == EffectsCoreModule::IntensityInTimeOverlayEffectId; });
+    TEST_ASSERT_TRUE(dispatchedTimeOverlayIterator != dispatchedModel.effects.end());
+    TEST_ASSERT_EQUAL_STRING("Intensity In Time Overlay", dispatchedTimeOverlayIterator->displayName.c_str());
+    TEST_ASSERT_EQUAL_UINT32(7, static_cast<uint32_t>(dispatchedTimeOverlayIterator->parameters.size()));
+    TEST_ASSERT_EQUAL_STRING("cycle_time_ms", dispatchedTimeOverlayIterator->parameters[0].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("phase_offset_fraction", dispatchedTimeOverlayIterator->parameters[1].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("phase_skew", dispatchedTimeOverlayIterator->parameters[2].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("minimum_level", dispatchedTimeOverlayIterator->parameters[3].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("maximum_level", dispatchedTimeOverlayIterator->parameters[4].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("waveform", dispatchedTimeOverlayIterator->parameters[5].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("background_mode", dispatchedTimeOverlayIterator->parameters[6].id.c_str());
 
     const auto dispatchedWipeIterator =
         std::find_if(dispatchedModel.effects.begin(), dispatchedModel.effects.end(),
@@ -735,17 +717,19 @@ void test_kernel_registers_effect_catalog_query_and_flows_tags()
     TEST_ASSERT_EQUAL_STRING("blend_amount", dispatchedColorloopIterator->parameters[2].id.c_str());
     TEST_ASSERT_EQUAL_STRING("scale_palette", dispatchedColorloopIterator->parameters[3].id.c_str());
 
-    const auto dispatchedOverlayIterator =
-        std::find_if(dispatchedModel.effects.begin(), dispatchedModel.effects.end(),
-                     [](const auto& effect) { return effect.id == EffectsCoreModule::IntensityOverlayEffectId; });
-    TEST_ASSERT_TRUE(dispatchedOverlayIterator != dispatchedModel.effects.end());
-    TEST_ASSERT_EQUAL_STRING("Intensity Overlay", dispatchedOverlayIterator->displayName.c_str());
-    TEST_ASSERT_EQUAL_UINT32(5, static_cast<uint32_t>(dispatchedOverlayIterator->parameters.size()));
-    TEST_ASSERT_EQUAL_STRING("cycle_time_ms", dispatchedOverlayIterator->parameters[0].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("phase_offset_fraction", dispatchedOverlayIterator->parameters[1].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("minimum_level", dispatchedOverlayIterator->parameters[2].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("maximum_level", dispatchedOverlayIterator->parameters[3].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("waveform", dispatchedOverlayIterator->parameters[4].id.c_str());
+    const auto dispatchedSpaceOverlayIterator =
+        std::find_if(dispatchedModel.effects.begin(), dispatchedModel.effects.end(), [](const auto& effect)
+                     { return effect.id == EffectsCoreModule::IntensityInSpaceOverlayEffectId; });
+    TEST_ASSERT_TRUE(dispatchedSpaceOverlayIterator != dispatchedModel.effects.end());
+    TEST_ASSERT_EQUAL_STRING("Intensity In Space Overlay", dispatchedSpaceOverlayIterator->displayName.c_str());
+    TEST_ASSERT_EQUAL_UINT32(7, static_cast<uint32_t>(dispatchedSpaceOverlayIterator->parameters.size()));
+    TEST_ASSERT_EQUAL_STRING("phase_time_ms", dispatchedSpaceOverlayIterator->parameters[0].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("phase_offset_fraction", dispatchedSpaceOverlayIterator->parameters[1].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("phase_skew", dispatchedSpaceOverlayIterator->parameters[2].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("minimum_level", dispatchedSpaceOverlayIterator->parameters[3].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("maximum_level", dispatchedSpaceOverlayIterator->parameters[4].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("waveform", dispatchedSpaceOverlayIterator->parameters[5].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("background_mode", dispatchedSpaceOverlayIterator->parameters[6].id.c_str());
 }
 
 void test_kernel_registers_and_executes_baseline_system_state_contracts_during_configure()

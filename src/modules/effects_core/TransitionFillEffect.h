@@ -54,20 +54,20 @@ class TransitionFillEffect : public BaseEffect
   private:
     struct ParameterSettings
     {
-                // Time for the seam to cross the segment once. Sweep-style effects use
-                // the same duration for each leg of the out-and-back motion.
+        // Time for the seam to cross the segment once. Sweep-style effects use
+        // the same duration for each leg of the out-and-back motion.
         uint32_t travelTimeMs = 1000;
 
-                // Width of the blended transition band around the seam. Zero produces a
-                // hard edge, larger values soften the handoff between foreground and
-                // background.
+        // Width of the blended transition band around the seam. Zero produces a
+        // hard edge, larger values soften the handoff between foreground and
+        // background.
         float edgeSoftness = 0.0f;
 
-                // Selects the field revealed after the seam passes each pixel.
+        // Selects the field revealed after the seam passes each pixel.
         BackgroundMode backgroundMode = BackgroundMode::Black;
 
-                // When true, the seam travels to the end of the segment and then
-                // returns, refilling back toward the background state.
+        // When true, the seam travels to the end of the segment and then
+        // returns, refilling back toward the background state.
         bool bounceRefill = false;
         lw::colors::palettes::PaletteSampleOptions<Color> samplingOptions = makeDefaultSampleOptions();
         bool scalePalette = false;
@@ -79,8 +79,7 @@ class TransitionFillEffect : public BaseEffect
         TransitionFillSampler(RuntimePaletteInterface& palette, const size_t pixelCount, const uint32_t frameNumber,
                               const ParameterSettings& settings,
                               const lw::colors::palettes::PaletteSampleOptions<Color>& options)
-            : foreground_(palette, options, 0),
-              background_(palette, settings.backgroundMode, options, computeAccentPaletteIndex(), 0),
+            : foreground_(palette, options, 0), background_(palette, settings.backgroundMode, options, 0),
               pixelCount_(pixelCount), seamPosition_(EffectsHelper::computeTravelBlendState(
                                                          frameNumber, settings.travelTimeMs, settings.bounceRefill)
                                                          .seamPosition),
@@ -94,12 +93,11 @@ class TransitionFillEffect : public BaseEffect
             const Color background = background_(paletteIndex);
             // Blend amount represents how far past the seam this pixel is, so
             // 0 keeps the foreground and 1 fully switches to the background.
-            return lw::linearBlend(foreground, background, computeBlendAmount(computePixelPosition(paletteIndex)));
+            return lw::linearBlendProgress16(foreground, background,
+                                             computeBlendAmount(computePixelPosition(paletteIndex)));
         }
 
       private:
-        [[nodiscard]] static constexpr size_t computeAccentPaletteIndex() { return 128U; }
-
         [[nodiscard]] float computePixelPosition(const size_t paletteIndex) const
         {
             if (pixelCount_ <= 1U)

@@ -91,7 +91,7 @@ class ColorloopEffect : public BaseEffect
                               Color::MaxComponent};
             // Lower blend amounts mix the sampled color toward white to match
             // the intended "color richness" control surface.
-            return lw::linearBlend(white, sampled, blendAmount_);
+            return lw::linearBlendUnitFloat(white, sampled, blendAmount_);
         }
 
       private:

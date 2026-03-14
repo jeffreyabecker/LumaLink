@@ -1,10 +1,7 @@
 #pragma once
 
 #include <algorithm>
-#include <array>
-#include <cmath>
 #include <cstdint>
-#include <numbers>
 #include <span>
 #include <string_view>
 #include <utility>
@@ -27,6 +24,7 @@ inline constexpr std::string_view BlendAmountParameterId = "blend_amount";
 inline constexpr std::string_view PhaseOffsetFractionParameterId = "phase_offset_fraction";
 inline constexpr std::string_view MinimumLevelParameterId = "minimum_level";
 inline constexpr std::string_view MaximumLevelParameterId = "maximum_level";
+inline constexpr std::string_view PhaseSkewParameterId = "phase_skew";
 inline constexpr std::string_view BackgroundModeParameterId = "background_mode";
 inline constexpr std::string_view WaveformParameterId = "waveform";
 inline constexpr std::string_view WrapModeParameterId = "wrap_mode";
@@ -93,14 +91,24 @@ enum class Waveform : uint8_t
     EasedBreathe,
 };
 
+class PixelViewSampler
+{
+  public:
+    PixelViewSampler(PixelView& pixels) : pixels_(pixels) {}
+
+    [[nodiscard]] Color operator()(const size_t index) const { return pixels_[index]; }
+
+  private:
+    PixelView& pixels_;
+};
 class BackgroundColorSampler
 {
   public:
     BackgroundColorSampler(const lw::colors::palettes::IPalette<Color>& palette, const BackgroundMode backgroundMode,
-                           lw::colors::palettes::PaletteSampleOptions<Color> options, const size_t accentPaletteIndex,
+                           lw::colors::palettes::PaletteSampleOptions<Color> options,
                            const size_t paletteFillOffset = 0)
         : palette_(palette), backgroundMode_(backgroundMode), backgroundColor_{}, options_(options),
-          accentPaletteIndex_(accentPaletteIndex), paletteFillOffset_(paletteFillOffset)
+          paletteFillOffset_(paletteFillOffset)
     {
         if (backgroundMode_ != BackgroundMode::Fill && backgroundMode_ != BackgroundMode::FillComplimentary)
         {
@@ -243,7 +251,6 @@ class BackgroundColorSampler
     BackgroundMode backgroundMode_ = BackgroundMode::Black;
     Color backgroundColor_{};
     lw::colors::palettes::PaletteSampleOptions<Color> options_{};
-    size_t accentPaletteIndex_ = 0;
     size_t paletteFillOffset_ = 0;
 };
 
@@ -374,122 +381,6 @@ struct TravelBlendState
 
     const uint32_t reversePhaseMs = cyclePhaseMs - travelTimeMs;
     return TravelBlendState{1.0f - (static_cast<float>(reversePhaseMs) / static_cast<float>(travelTimeMs))};
-}
-
-[[nodiscard]] inline uint16_t sampleEnvelopeLut(const std::array<uint16_t, 257>& lut, const uint16_t phase)
-{
-    const uint16_t segmentIndex = static_cast<uint16_t>(phase >> 8);
-    const uint16_t fraction = static_cast<uint16_t>(static_cast<uint32_t>(phase & 0xFFU) * 257U);
-    return interpolateUnitU16(lut[segmentIndex], lut[segmentIndex + 1U], fraction);
-}
-
-[[nodiscard]] inline const std::array<uint16_t, 257>& sineEnvelopeLut()
-{
-    static const std::array<uint16_t, 257> lut = []()
-    {
-        std::array<uint16_t, 257> values{};
-        for (size_t index = 0; index < values.size(); ++index)
-        {
-            const float normalizedPhase = static_cast<float>(index) / 256.0f;
-            values[index] =
-                sanitizeUnitIntervalU16(0.5f * (1.0f + std::cos(normalizedPhase * 2.0f * std::numbers::pi_v<float>)));
-        }
-
-        return values;
-    }();
-
-    return lut;
-}
-
-[[nodiscard]] inline const std::array<uint16_t, 257>& easedBreatheEnvelopeLut()
-{
-    static const std::array<uint16_t, 257> lut = []()
-    {
-        std::array<uint16_t, 257> values{};
-        for (size_t index = 0; index < values.size(); ++index)
-        {
-            const float normalizedPhase = static_cast<float>(index) / 256.0f;
-            const float triangle = 2.0f * std::abs(normalizedPhase - 0.5f);
-            values[index] = sanitizeUnitIntervalU16(triangle * triangle * triangle *
-                                                    (triangle * ((triangle * 6.0f) - 15.0f) + 10.0f));
-        }
-
-        return values;
-    }();
-
-    return lut;
-}
-
-[[nodiscard]] inline float computeWaveformEnvelope(const float cyclePhase, const Waveform waveform)
-{
-    const float normalizedPhase = cyclePhase - std::floor(cyclePhase);
-
-    switch (waveform)
-    {
-        case Waveform::Triangle:
-            return 2.0f * std::abs(normalizedPhase - 0.5f);
-
-        case Waveform::Saw:
-            return 1.0f - normalizedPhase;
-
-        case Waveform::Pulse:
-            return normalizedPhase < 0.5f ? 1.0f : 0.0f;
-
-        case Waveform::EasedBreathe:
-        {
-            const float triangle = 2.0f * std::abs(normalizedPhase - 0.5f);
-            return triangle * triangle * triangle * (triangle * ((triangle * 6.0f) - 15.0f) + 10.0f);
-        }
-
-        case Waveform::Sine:
-        default:
-            return 0.5f * (1.0f + std::cos(normalizedPhase * 2.0f * std::numbers::pi_v<float>));
-    }
-}
-
-[[nodiscard]] inline uint16_t computeWaveformEnvelopeU16(const uint16_t phase, const Waveform waveform)
-{
-    switch (waveform)
-    {
-        case Waveform::Triangle:
-        {
-            const uint32_t distance =
-                phase > 32768U ? static_cast<uint32_t>(phase - 32768U) : static_cast<uint32_t>(32768U - phase);
-            return static_cast<uint16_t>(std::min<uint32_t>(65535U, distance * 2U));
-        }
-
-        case Waveform::Saw:
-            return static_cast<uint16_t>(65535U - phase);
-
-        case Waveform::Pulse:
-            return phase < 32768U ? 65535U : 0U;
-
-        case Waveform::EasedBreathe:
-            return sampleEnvelopeLut(easedBreatheEnvelopeLut(), phase);
-
-        case Waveform::Sine:
-        default:
-            return sampleEnvelopeLut(sineEnvelopeLut(), phase);
-    }
-}
-
-[[nodiscard]] inline uint16_t computeWaveformLevel(const uint32_t frameNumber, const uint32_t cycleTimeMs,
-                                                   const Waveform waveform, const float minimumLevel,
-                                                   const float maximumLevel, const float phaseOffsetFraction = 0.0f)
-{
-    const uint16_t lowerLevel = sanitizeUnitIntervalU16(std::min(minimumLevel, maximumLevel));
-    const uint16_t upperLevel = sanitizeUnitIntervalU16(std::max(minimumLevel, maximumLevel));
-
-    if (cycleTimeMs == 0)
-    {
-        return upperLevel;
-    }
-
-    const uint16_t cyclePhase = computeCyclePhaseU16(frameNumber, cycleTimeMs);
-    const uint16_t phaseOffset = sanitizeUnitIntervalU16(phaseOffsetFraction);
-    const uint16_t shiftedPhase = static_cast<uint16_t>(cyclePhase + phaseOffset);
-    const uint16_t envelope = computeWaveformEnvelopeU16(shiftedPhase, waveform);
-    return interpolateUnitU16(lowerLevel, upperLevel, envelope);
 }
 
 [[nodiscard]] inline BackgroundMode parseBackgroundMode(const std::string_view value)
@@ -791,6 +682,19 @@ applySettingsFromParameters(const std::span<std::pair<std::string_view, EffectPa
                 if (const float* concreteValue = std::get_if<float>(&value))
                 {
                     settings.maximumLevel = sanitizeUnitInterval(*concreteValue);
+                }
+
+                continue;
+            }
+        }
+
+        if constexpr (requires(TSettings candidate, const float parsed) { candidate.phaseSkew = parsed; })
+        {
+            if (parameterId == PhaseSkewParameterId)
+            {
+                if (const float* concreteValue = std::get_if<float>(&value))
+                {
+                    settings.phaseSkew = sanitizeUnitInterval(*concreteValue);
                 }
 
                 continue;

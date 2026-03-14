@@ -15,7 +15,7 @@ namespace PicoLED::Render::WaveformEngine
 
 using Waveform = EffectsHelper::Waveform;
 
-inline constexpr std::string_view PhaseSkewParameterId = "phase_skew";
+inline constexpr std::string_view PhaseSkewParameterId = EffectsHelper::PhaseSkewParameterId;
 static constexpr float SymmetricPhaseSkew = 0.5f;
 
 struct Settings
@@ -114,8 +114,8 @@ struct Settings
         for (size_t index = 0; index < values.size(); ++index)
         {
             const float normalizedPhase = static_cast<float>(index) / 256.0f;
-            values[index] = sanitizeUnitIntervalU16(
-                0.5f * (1.0f + std::cos(normalizedPhase * 2.0f * std::numbers::pi_v<float>)));
+            values[index] =
+                sanitizeUnitIntervalU16(0.5f * (1.0f + std::cos(normalizedPhase * 2.0f * std::numbers::pi_v<float>)));
         }
 
         return values;
@@ -149,8 +149,8 @@ struct Settings
     {
         case Waveform::Triangle:
         {
-            const uint32_t distance = phase > 32768U ? static_cast<uint32_t>(phase - 32768U)
-                                                     : static_cast<uint32_t>(32768U - phase);
+            const uint32_t distance =
+                phase > 32768U ? static_cast<uint32_t>(phase - 32768U) : static_cast<uint32_t>(32768U - phase);
             return static_cast<uint16_t>(std::min<uint32_t>(65535U, distance * 2U));
         }
 
@@ -167,6 +167,21 @@ struct Settings
         default:
             return sampleEnvelopeLut(sineEnvelopeLut(), phase);
     }
+}
+
+[[nodiscard]] inline float applyPhaseSkew(const float normalizedPhase, const float phaseSkew);
+
+[[nodiscard]] inline uint16_t computeLevelForPhaseU16(const uint16_t phase, const Settings& settings)
+{
+    const uint16_t lowerLevel = sanitizeUnitIntervalU16(std::min(settings.minimumLevel, settings.maximumLevel));
+    const uint16_t upperLevel = sanitizeUnitIntervalU16(std::max(settings.minimumLevel, settings.maximumLevel));
+    const uint16_t phaseOffset = sanitizeUnitIntervalU16(settings.phaseOffsetFraction);
+    const uint16_t shiftedPhase = static_cast<uint16_t>(phase + phaseOffset);
+    const float normalizedPhase = static_cast<float>(shiftedPhase) / 65535.0f;
+    const float skewedPhase = applyPhaseSkew(normalizedPhase, settings.phaseSkew);
+    const uint16_t skewedPhaseU16 = sanitizeUnitIntervalU16(skewedPhase);
+    const uint16_t envelope = computeEnvelopeU16(skewedPhaseU16, settings.waveform);
+    return interpolateUnitU16(lowerLevel, upperLevel, envelope);
 }
 
 [[nodiscard]] inline float applyPhaseSkew(const float normalizedPhase, const float phaseSkew)
@@ -194,7 +209,6 @@ struct Settings
 
 [[nodiscard]] inline uint16_t computeLevelU16(const uint32_t frameNumber, const Settings& settings)
 {
-    const uint16_t lowerLevel = sanitizeUnitIntervalU16(std::min(settings.minimumLevel, settings.maximumLevel));
     const uint16_t upperLevel = sanitizeUnitIntervalU16(std::max(settings.minimumLevel, settings.maximumLevel));
 
     if (settings.cycleTimeMs == 0U)
@@ -203,18 +217,26 @@ struct Settings
     }
 
     const uint16_t cyclePhase = computeCyclePhaseU16(frameNumber, settings.cycleTimeMs);
-    const uint16_t phaseOffset = sanitizeUnitIntervalU16(settings.phaseOffsetFraction);
-    const uint16_t shiftedPhase = static_cast<uint16_t>(cyclePhase + phaseOffset);
-    const float normalizedPhase = static_cast<float>(shiftedPhase) / 65535.0f;
-    const float skewedPhase = applyPhaseSkew(normalizedPhase, settings.phaseSkew);
-    const uint16_t skewedPhaseU16 = sanitizeUnitIntervalU16(skewedPhase);
-    const uint16_t envelope = computeEnvelopeU16(skewedPhaseU16, settings.waveform);
-    return interpolateUnitU16(lowerLevel, upperLevel, envelope);
+    return computeLevelForPhaseU16(cyclePhase, settings);
 }
 
 [[nodiscard]] inline float computeLevel(const uint32_t frameNumber, const Settings& settings)
 {
     return static_cast<float>(computeLevelU16(frameNumber, settings)) / 65535.0f;
 }
+
+class WaveFormSampler
+{
+  public:
+    explicit constexpr WaveFormSampler(WaveformEngine::Settings settings) : _settings(settings) {}
+
+    constexpr uint16_t operator()(size_t frameNumber) const
+    {
+        return WaveformEngine::computeLevelU16(frameNumber, _settings);
+    }
+
+  private:
+    WaveformEngine::Settings _settings;
+};
 
 } // namespace PicoLED::Render::WaveformEngine

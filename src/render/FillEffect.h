@@ -72,8 +72,6 @@ class FillEffect : public BaseEffect
                           const ParameterSettings& settings, lw::colors::palettes::PaletteSampleOptions<Color> options)
             : _paletteFrom(palette, options, FillEffect::computeAnimatedPaletteIndex(frameNumber, settings.phaseRate)),
               _paletteTo(palette, settings.backgroundMode, options,
-                         computeBackgroundAccentPaletteIndex(
-                             FillEffect::computeAnimatedPaletteIndex(frameNumber, settings.phaseRate)),
                          computeBackgroundPaletteFillOffset(
                              FillEffect::computeAnimatedPaletteIndex(frameNumber, settings.phaseRate),
                              FillEffect::computeAnimatedPaletteIndex(frameNumber, settings.travelRate))),
@@ -89,15 +87,10 @@ class FillEffect : public BaseEffect
         {
             const Color from = _paletteFrom(paletteIndex);
             const Color to = _paletteTo(paletteIndex);
-            return lw::linearBlend(from, to, computeBlendAmount(computePixelPosition(paletteIndex)));
+            return lw::linearBlendUnitFloat(from, to, computeBlendAmount(computePixelPosition(paletteIndex)));
         }
 
       private:
-        [[nodiscard]] static size_t computeBackgroundAccentPaletteIndex(const size_t phaseOffset)
-        {
-            return (phaseOffset + 128u) & 0xFFu;
-        }
-
         [[nodiscard]] static size_t computeBackgroundPaletteFillOffset(const size_t phaseOffset,
                                                                        const size_t travelOffset)
         {

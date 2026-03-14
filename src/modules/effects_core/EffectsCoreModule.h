@@ -12,12 +12,9 @@ class EffectsCoreModule : public EffectModule
     static constexpr std::string_view DefaultEffectId = "effects.core.default";
     static constexpr std::string_view DefaultEffectDisplayName = "Fill";
     static constexpr std::string_view DefaultEffectTags = "core,default,fallback,fill";
-    static constexpr std::string_view BlinkEffectId = "effects.core.blink";
-    static constexpr std::string_view BlinkEffectDisplayName = "Blink";
-    static constexpr std::string_view BlinkEffectTags = "core,gate,blink";
-    static constexpr std::string_view FadeEffectId = "effects.core.fade";
-    static constexpr std::string_view FadeEffectDisplayName = "Fade";
-    static constexpr std::string_view FadeEffectTags = "core,pulse,fade";
+    static constexpr std::string_view IntensityInTimeOverlayEffectId = "effects.core.intensity-in-time-overlay";
+    static constexpr std::string_view IntensityInTimeOverlayEffectDisplayName = "Intensity In Time Overlay";
+    static constexpr std::string_view IntensityInTimeOverlayEffectTags = "core,overlay,intensity,time,waveform";
     static constexpr std::string_view WipeEffectId = "effects.core.wipe";
     static constexpr std::string_view WipeEffectDisplayName = "Wipe";
     static constexpr std::string_view WipeEffectTags = "core,motion,transition,wipe";
@@ -27,9 +24,9 @@ class EffectsCoreModule : public EffectModule
     static constexpr std::string_view ColorloopEffectId = "effects.core.colorloop";
     static constexpr std::string_view ColorloopEffectDisplayName = "Colorloop";
     static constexpr std::string_view ColorloopEffectTags = "core,color,cycle";
-    static constexpr std::string_view IntensityOverlayEffectId = "effects.core.intensity-overlay";
-    static constexpr std::string_view IntensityOverlayEffectDisplayName = "Intensity Overlay";
-    static constexpr std::string_view IntensityOverlayEffectTags = "core,overlay,intensity,waveform";
+    static constexpr std::string_view IntensityInSpaceOverlayEffectId = "effects.core.intensity-in-space-overlay";
+    static constexpr std::string_view IntensityInSpaceOverlayEffectDisplayName = "Intensity In Space Overlay";
+    static constexpr std::string_view IntensityInSpaceOverlayEffectTags = "core,overlay,intensity,space,waveform";
     static constexpr std::string_view CatalogBoundary =
         "Baseline fallback plus all planned first-party 1D effects, organized in the UI by registration tags";
 
