@@ -127,6 +127,14 @@ struct SetSegmentEffectCommand
     std::vector<RenderEffectParameterConfig> effectParameters;
 };
 
+struct ReplaceSegmentEffectStagesCommand
+{
+    static constexpr std::string_view TypeKey = "command.rendering.segment.effects.replace";
+
+    std::string segmentKey;
+    std::vector<RenderEffectStageConfig> effectStages;
+};
+
 struct SetSegmentOverlayCommand
 {
     static constexpr std::string_view TypeKey = "command.rendering.segment.overlay.set";

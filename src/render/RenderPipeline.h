@@ -27,12 +27,18 @@ static constexpr uint32_t RenderingBusySkipBudget = PICOLED_RENDERING_BUSY_SKIP_
 
 struct RenderSegmentState
 {
+  struct EffectStageRuntime
+  {
+    std::string requestedEffectId{};
+    RenderEffectStageKind stageKind = RenderEffectStageKind::Source;
+    Render::BaseEffectPtr instance{};
+  };
+
     std::string segmentKey{};
     std::vector<std::string_view> outputKeys{};
     SegmentRenderMode renderMode = SegmentRenderMode::Effect;
     RuntimePaletteHandle palette{};
-    Render::BaseEffectPtr instance{};
-    Render::BaseEffectPtr overlayInstance{};
+  std::vector<EffectStageRuntime> effectStages{};
     PicoLED::PixelView pixels;
     uint32_t renderedFrames = 0;
     uint32_t nextFrameDueAtMs = 0;
@@ -80,8 +86,7 @@ class RenderPipeline
     [[nodiscard]] bool deleteSegment(const DeleteSegmentRenderCommand& command);
     [[nodiscard]] bool setSegmentRenderMode(const SetSegmentRenderModeRenderCommand& command);
     [[nodiscard]] bool setSegmentPalette(const SetSegmentPaletteRenderCommand& command);
-    [[nodiscard]] bool setSegmentEffect(const SetSegmentEffectRenderCommand& command);
-    [[nodiscard]] bool setSegmentEffectParameters(const SetSegmentEffectParametersRenderCommand& command);
+    [[nodiscard]] bool setSegmentEffectStages(const SetSegmentEffectStagesRenderCommand& command);
     [[nodiscard]] bool setSegmentDisplay(const SetSegmentDisplayRenderCommand& command);
     [[nodiscard]] bool syncPaletteStates();
     [[nodiscard]] bool syncEffectStates();
@@ -91,7 +96,9 @@ class RenderPipeline
                          const std::optional<SegmentDefinitionConfig>& segmentDefinition);
     [[nodiscard]] RuntimePaletteHandle resolvePalette(const PaletteSourceConfig& paletteSource) const;
     [[nodiscard]] Render::BaseEffectPtr resolveEffect(std::string_view effectId) const;
-    [[nodiscard]] Render::BaseEffectPtr resolveOverlay(std::string_view effectId) const;
+    [[nodiscard]] Render::BaseEffectPtr resolveFilter(std::string_view effectId) const;
+    void buildEffectStages(RenderSegmentState& runtimeSegment,
+                 std::span<const ConfiguredRenderEffectStage> configuredStages) const;
     void applyEffectParameters(Render::BaseEffect* effect,
                    std::span<const RenderEffectParameterDto> effectParameters) const;
     void resetSegmentRuntime(RenderSegmentState& runtimeSegment) const;

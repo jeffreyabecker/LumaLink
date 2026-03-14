@@ -539,6 +539,58 @@ template <> struct JsonContractTraits<RenderingControl::SetSegmentEffectCommand>
     }
 };
 
+template <> struct JsonContractTraits<RenderingControl::ReplaceSegmentEffectStagesCommand>
+{
+    static constexpr std::string_view JsonSchema =
+        R"json({"type":"object","required":["segmentKey","effectStages"],"properties":{"segmentKey":{"type":"string"},"effectStages":{"type":"array","items":{"type":"object"}}}})json";
+
+    [[nodiscard]] static JsonValidationResult validateJsonObject(const JsonObjectConst& json)
+    {
+        if (!json["segmentKey"].is<const char*>())
+        {
+            return RenderingControl::Detail::invalidPayload("Field 'segmentKey' must be a string");
+        }
+
+        if (!json["effectStages"].is<JsonArrayConst>())
+        {
+            return RenderingControl::Detail::invalidPayload("Field 'effectStages' must be an array");
+        }
+
+        return JsonValidationResult::success();
+    }
+
+    [[nodiscard]] static RenderingControl::ReplaceSegmentEffectStagesCommand fromJsonObject(const JsonObjectConst& json)
+    {
+        RenderingControl::ReplaceSegmentEffectStagesCommand command;
+        command.segmentKey = json["segmentKey"] | "";
+
+        JsonArrayConst stagesJson = json["effectStages"].as<JsonArrayConst>();
+        command.effectStages.reserve(stagesJson.size());
+        for (JsonVariantConst stageValue : stagesJson)
+        {
+            command.effectStages.push_back(RenderEffectStageConfig::fromJsonObject(stageValue.as<JsonObjectConst>()));
+        }
+
+        return command;
+    }
+
+    [[nodiscard]] static JsonDocument toJsonDocument(const RenderingControl::ReplaceSegmentEffectStagesCommand& command)
+    {
+        JsonDocument document;
+        JsonObject json = document.to<JsonObject>();
+        json["segmentKey"] = command.segmentKey.c_str();
+
+        JsonArray stagesJson = json["effectStages"].to<JsonArray>();
+        for (const RenderEffectStageConfig& stageConfig : command.effectStages)
+        {
+            JsonObject stageJson = stagesJson.add<JsonObject>();
+            stageConfig.writeJsonObject(stageJson);
+        }
+
+        return document;
+    }
+};
+
 template <> struct JsonContractTraits<RenderingControl::SetSegmentOverlayCommand>
 {
     static constexpr std::string_view JsonSchema =

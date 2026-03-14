@@ -43,8 +43,7 @@ class ConfiguredRenderStateStore
 
         existing->renderMode = segment.renderMode;
         existing->paletteSource = std::move(segment.paletteSource);
-        existing->effectAssignment = std::move(segment.effectAssignment);
-        existing->overlayAssignment = std::move(segment.overlayAssignment);
+        existing->effectStages = std::move(segment.effectStages);
         commitMutation(changeMask);
         return true;
     }
@@ -113,8 +112,14 @@ class ConfiguredRenderStateStore
         }
 
         ConfiguredRenderSegmentState updated = *segment;
-        updated.effectAssignment.requestedEffectId = std::move(effectId);
-        updated.effectAssignment.parameterValues = std::move(effectParameters);
+        if (updated.effectStages.empty())
+        {
+            updated.effectStages.push_back(makeConfiguredRenderEffectStage());
+        }
+
+        updated.effectStages[0].requestedEffectId = std::move(effectId);
+        updated.effectStages[0].parameterValues = std::move(effectParameters);
+        updated.effectStages[0].enabled = true;
         return upsertSegment(std::move(updated));
     }
 
@@ -127,8 +132,14 @@ class ConfiguredRenderStateStore
         }
 
         ConfiguredRenderSegmentState updated = *segment;
-        updated.effectAssignment.requestedEffectId = std::move(effectId);
-        updated.effectAssignment.parameterValues.clear();
+        if (updated.effectStages.empty())
+        {
+            updated.effectStages.push_back(makeConfiguredRenderEffectStage());
+        }
+
+        updated.effectStages[0].requestedEffectId = std::move(effectId);
+        updated.effectStages[0].parameterValues.clear();
+        updated.effectStages[0].enabled = true;
         return upsertSegment(std::move(updated));
     }
 
@@ -142,7 +153,13 @@ class ConfiguredRenderStateStore
         }
 
         ConfiguredRenderSegmentState updated = *segment;
-        updated.effectAssignment.parameterValues = std::move(effectParameters);
+        if (updated.effectStages.empty())
+        {
+            updated.effectStages.push_back(makeConfiguredRenderEffectStage());
+        }
+
+        updated.effectStages[0].parameterValues = std::move(effectParameters);
+        updated.effectStages[0].enabled = true;
         return upsertSegment(std::move(updated));
     }
 
@@ -156,8 +173,14 @@ class ConfiguredRenderStateStore
         }
 
         ConfiguredRenderSegmentState updated = *segment;
-        updated.overlayAssignment.requestedEffectId = std::move(effectId);
-        updated.overlayAssignment.parameterValues = std::move(effectParameters);
+        if (updated.effectStages.size() < 2U)
+        {
+            updated.effectStages.resize(2U);
+        }
+
+        updated.effectStages[1].requestedEffectId = std::move(effectId);
+        updated.effectStages[1].parameterValues = std::move(effectParameters);
+        updated.effectStages[1].enabled = true;
         return upsertSegment(std::move(updated));
     }
 
@@ -171,7 +194,27 @@ class ConfiguredRenderStateStore
         }
 
         ConfiguredRenderSegmentState updated = *segment;
-        updated.overlayAssignment.parameterValues = std::move(effectParameters);
+        if (updated.effectStages.size() < 2U)
+        {
+            updated.effectStages.resize(2U);
+        }
+
+        updated.effectStages[1].parameterValues = std::move(effectParameters);
+        updated.effectStages[1].enabled = true;
+        return upsertSegment(std::move(updated));
+    }
+
+    [[nodiscard]] bool setSegmentEffectStages(std::string_view segmentKey,
+                                              std::vector<ConfiguredRenderEffectStage> effectStages)
+    {
+        ConfiguredRenderSegmentState* segment = findSegmentMutable(segmentKey);
+        if (segment == nullptr)
+        {
+            return false;
+        }
+
+        ConfiguredRenderSegmentState updated = *segment;
+        updated.effectStages = std::move(effectStages);
         return upsertSegment(std::move(updated));
     }
 

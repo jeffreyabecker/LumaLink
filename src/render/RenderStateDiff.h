@@ -70,23 +70,11 @@ inline RenderStateChange determineConfiguredSegmentChange(const ConfiguredRender
         changeMask |= RenderStateChange::PaletteSelection;
     }
 
-    if (current.effectAssignment.requestedEffectId != updated.effectAssignment.requestedEffectId)
+    if (current.effectStages != updated.effectStages)
     {
         changeMask |= RenderStateChange::EffectSelection;
-    }
-
-    if (current.effectAssignment.parameterValues != updated.effectAssignment.parameterValues)
-    {
         changeMask |= RenderStateChange::EffectParameters;
-    }
-
-    if (current.overlayAssignment.requestedEffectId != updated.overlayAssignment.requestedEffectId)
-    {
         changeMask |= RenderStateChange::OverlaySelection;
-    }
-
-    if (current.overlayAssignment.parameterValues != updated.overlayAssignment.parameterValues)
-    {
         changeMask |= RenderStateChange::OverlayParameters;
     }
 

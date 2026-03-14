@@ -34,6 +34,7 @@ class RenderingControlService
     class SetSegmentRenderModeCommandHandler;
     class SetSegmentPaletteCommandHandler;
     class SetSegmentEffectCommandHandler;
+    class ReplaceSegmentEffectStagesCommandHandler;
     class SetSegmentOverlayCommandHandler;
     class SetSegmentDisplayCommandHandler;
 
@@ -59,6 +60,7 @@ class RenderingControlService
     SetSegmentRenderModeCommandHandler* setSegmentRenderModeCommandHandler_ = nullptr;
     SetSegmentPaletteCommandHandler* setSegmentPaletteCommandHandler_ = nullptr;
     SetSegmentEffectCommandHandler* setSegmentEffectCommandHandler_ = nullptr;
+    ReplaceSegmentEffectStagesCommandHandler* replaceSegmentEffectStagesCommandHandler_ = nullptr;
     SetSegmentOverlayCommandHandler* setSegmentOverlayCommandHandler_ = nullptr;
     SetSegmentDisplayCommandHandler* setSegmentDisplayCommandHandler_ = nullptr;
 };

@@ -89,6 +89,12 @@ enum class RenderChangeClass : uint8_t
 
 using RenderEffectParameterValue = Render::EffectParameterValue;
 
+enum class RenderEffectStageKind : uint8_t
+{
+    Source,
+    Filter,
+};
+
 struct RenderEffectParameterDto
 {
     std::string id{};
@@ -97,12 +103,13 @@ struct RenderEffectParameterDto
     [[nodiscard]] bool operator==(const RenderEffectParameterDto& other) const = default;
 };
 
-struct ConfiguredRenderEffectAssignment
+struct ConfiguredRenderEffectStage
 {
     std::string requestedEffectId{};
     std::vector<RenderEffectParameterDto> parameterValues{};
+    bool enabled = true;
 
-    [[nodiscard]] bool operator==(const ConfiguredRenderEffectAssignment& other) const = default;
+    [[nodiscard]] bool operator==(const ConfiguredRenderEffectStage& other) const = default;
 };
 
 struct ConfiguredRenderSegmentState
@@ -110,8 +117,31 @@ struct ConfiguredRenderSegmentState
     std::string segmentKey{};
     SegmentRenderMode renderMode = SegmentRenderMode::Effect;
     PaletteSourceConfig paletteSource{};
-    ConfiguredRenderEffectAssignment effectAssignment{};
-    ConfiguredRenderEffectAssignment overlayAssignment{};
+    std::vector<ConfiguredRenderEffectStage> effectStages{};
 };
+
+[[nodiscard]] inline ConfiguredRenderEffectStage
+makeConfiguredRenderEffectStage(std::string requestedEffectId = {},
+                                std::vector<RenderEffectParameterDto> parameterValues = {}, const bool enabled = true)
+{
+    ConfiguredRenderEffectStage stage;
+    stage.requestedEffectId = std::move(requestedEffectId);
+    stage.parameterValues = std::move(parameterValues);
+    stage.enabled = enabled;
+    return stage;
+}
+
+[[nodiscard]] inline bool hasEnabledConfiguredRenderSourceStage(const ConfiguredRenderSegmentState& segment)
+{
+    for (const ConfiguredRenderEffectStage& stage : segment.effectStages)
+    {
+        if (stage.enabled)
+        {
+            return true;
+        }
+    }
+
+    return false;
+}
 
 } // namespace PicoLED

@@ -36,6 +36,8 @@ class RenderingManager
                                         std::vector<RenderEffectParameterDto> effectParameters = {});
     [[nodiscard]] bool setSegmentOverlay(std::string_view segmentKey, std::string overlayId,
                                          std::vector<RenderEffectParameterDto> overlayParameters = {});
+    [[nodiscard]] bool setSegmentEffectStages(std::string_view segmentKey,
+                          std::vector<ConfiguredRenderEffectStage> effectStages);
     [[nodiscard]] bool setSegmentDisplay(std::string_view segmentKey, std::vector<Color> colors);
     [[nodiscard]] bool replaceRenderStateConfig(RenderStateConfig renderStateConfig);
     [[nodiscard]] bool replaceOutputsConfig(OutputsConfig outputsConfig);
@@ -60,9 +62,11 @@ class RenderingManager
     void publishConfiguredSegmentChanges(const std::vector<ConfiguredRenderSegmentState>& previousSegments,
                                          const std::vector<ConfiguredRenderSegmentState>& currentSegments);
     [[nodiscard]] bool persistConfiguredState(const ConfiguredRenderStateStore& configuredState);
-    [[nodiscard]] bool normalizeEffectAssignment(std::string effectId,
-                                                 std::vector<RenderEffectParameterDto> effectParameters,
-                                                 ConfiguredRenderEffectAssignment& normalizedAssignment) const;
+    [[nodiscard]] bool normalizeEffectStage(std::string effectId,
+                        std::vector<RenderEffectParameterDto> effectParameters,
+                        ConfiguredRenderEffectStage& normalizedStage) const;
+    [[nodiscard]] bool normalizeEffectStages(std::vector<ConfiguredRenderEffectStage> effectStages,
+                         std::vector<ConfiguredRenderEffectStage>& normalizedStages) const;
     [[nodiscard]] bool canonicalizeParameterValue(const Render::EffectParameterDescriptor& descriptor,
                                                   const Render::EffectParameterValue& value,
                                                   Render::EffectParameterValue& normalizedValue) const;

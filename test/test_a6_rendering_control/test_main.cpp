@@ -37,6 +37,7 @@ using PicoLED::PaletteSourceConfig;
 using PicoLED::PaletteSourceKind;
 using PicoLED::QueryContext;
 using PicoLED::RenderEffectParameterConfig;
+using PicoLED::RenderEffectStageConfig;
 using PicoLED::RenderingManager;
 using PicoLED::RenderStateConfig;
 using PicoLED::SegmentConfig;
@@ -63,6 +64,7 @@ using PicoLED::RenderingControl::RenderStateConfigReadModel;
 using PicoLED::RenderingControl::ReplaceOutputsConfigCommand;
 using PicoLED::RenderingControl::ReplaceRenderStateConfigCommand;
 using PicoLED::RenderingControl::ReplaceSegmentConfigCommand;
+using PicoLED::RenderingControl::ReplaceSegmentEffectStagesCommand;
 using PicoLED::RenderingControl::SegmentConfigReadModel;
 using PicoLED::RenderingControl::SetSegmentDisplayCommand;
 using PicoLED::RenderingControl::SetSegmentEffectCommand;
@@ -256,21 +258,30 @@ RenderStateConfig makeRenderStateConfig()
             source.stops = "0,000000|255,FFFFFF";
             return source;
         }(),
-        .effectId = "solid",
-        .effectParameters = {RenderEffectParameterConfig{.id = "speed", .value = int32_t{7}}},
-        .overlayId = "overlay.wave",
-        .overlayParameters = {RenderEffectParameterConfig{.id = "minimum_level", .value = 0.5f}},
+        .effectStages =
+            {
+                RenderEffectStageConfig{.effectId = "solid",
+                                        .parameters = {RenderEffectParameterConfig{.id = "speed", .value = int32_t{7}}},
+                                        .enabled = true},
+                RenderEffectStageConfig{
+                    .effectId = "overlay.wave",
+                    .parameters = {RenderEffectParameterConfig{.id = "minimum_level", .value = 0.5f}},
+                    .enabled = true},
+            },
     });
     return renderStateConfig;
 }
 
-EffectRegistration makeValidatedEffectRegistration()
+EffectRegistration
+makeValidatedEffectRegistration(const char* effectId = "effects.test.validated",
+                                PicoLED::Render::EffectStageKind stageKind = PicoLED::Render::EffectStageKind::Source)
 {
     EffectRegistration registration;
-    registration.id = "effects.test.validated";
+    registration.id = effectId;
     registration.displayName = "Validated";
     registration.sourceModule = "effects.test";
     registration.description = "Validated control test effect";
+    registration.stageKind = stageKind;
 
     EffectParameterDescriptor speed;
     speed.id = "speed";
@@ -332,6 +343,7 @@ void test_rendering_control_contract_handlers_are_registered_during_kernel_setup
     TEST_ASSERT_TRUE(fixture.kernel.commands().hasHandler<SetSegmentPaletteCommand>());
     TEST_ASSERT_TRUE(fixture.kernel.commands().hasHandler<SetSegmentEffectCommand>());
     TEST_ASSERT_TRUE(fixture.kernel.commands().hasHandler<SetSegmentOverlayCommand>());
+    TEST_ASSERT_TRUE(fixture.kernel.commands().hasHandler<ReplaceSegmentEffectStagesCommand>());
     TEST_ASSERT_TRUE(fixture.kernel.commands().hasHandler<SetSegmentDisplayCommand>());
     TEST_ASSERT_TRUE(fixture.kernel.commands().hasHandler<ReplaceSegmentConfigCommand>());
     TEST_ASSERT_TRUE((fixture.kernel.queries().hasHandler<GetOutputsConfigQuery, OutputsConfigReadModel>()));
@@ -355,6 +367,7 @@ void test_rendering_control_contracts_are_published_through_shared_control_catal
     TEST_ASSERT_NOT_NULL(findContract(*catalog.response, "command.rendering.outputs.replace"));
     TEST_ASSERT_NOT_NULL(findContract(*catalog.response, "command.rendering.segment.effect.set"));
     TEST_ASSERT_NOT_NULL(findContract(*catalog.response, "command.rendering.segment.overlay.set"));
+    TEST_ASSERT_NOT_NULL(findContract(*catalog.response, "command.rendering.segment.effects.replace"));
     TEST_ASSERT_NOT_NULL(findContract(*catalog.response, "command.rendering.segment.render-mode.set"));
     TEST_ASSERT_NOT_NULL(findContract(*catalog.response, "command.rendering.segment.display.set"));
     TEST_ASSERT_NOT_NULL(findContract(*catalog.response, "command.rendering.segment.palette.set"));
@@ -447,15 +460,20 @@ void test_rendering_control_commands_mutate_descriptor_and_render_state_and_quer
         "effect", PicoLED::toString(renderStateQuery.response->renderStateConfig.segments[0].renderMode).data());
     TEST_ASSERT_TRUE(renderStateQuery.response->renderStateConfig.segments[0].paletteSource ==
                      makeUpdatedPaletteSource());
-    TEST_ASSERT_EQUAL_STRING("blink", renderStateQuery.response->renderStateConfig.segments[0].effectId.c_str());
     TEST_ASSERT_EQUAL_UINT32(
-        1, static_cast<uint32_t>(renderStateQuery.response->renderStateConfig.segments[0].effectParameters.size()));
-    TEST_ASSERT_EQUAL_STRING("speed",
-                             renderStateQuery.response->renderStateConfig.segments[0].effectParameters[0].id.c_str());
+        2, static_cast<uint32_t>(renderStateQuery.response->renderStateConfig.segments[0].effectStages.size()));
+    TEST_ASSERT_EQUAL_STRING("blink",
+                             renderStateQuery.response->renderStateConfig.segments[0].effectStages[0].effectId.c_str());
+    TEST_ASSERT_EQUAL_UINT32(
+        1, static_cast<uint32_t>(
+               renderStateQuery.response->renderStateConfig.segments[0].effectStages[0].parameters.size()));
+    TEST_ASSERT_EQUAL_STRING(
+        "speed", renderStateQuery.response->renderStateConfig.segments[0].effectStages[0].parameters[0].id.c_str());
     TEST_ASSERT_EQUAL_STRING("overlay.wave",
-                             renderStateQuery.response->renderStateConfig.segments[0].overlayId.c_str());
+                             renderStateQuery.response->renderStateConfig.segments[0].effectStages[1].effectId.c_str());
     TEST_ASSERT_EQUAL_UINT32(
-        1, static_cast<uint32_t>(renderStateQuery.response->renderStateConfig.segments[0].overlayParameters.size()));
+        1, static_cast<uint32_t>(
+               renderStateQuery.response->renderStateConfig.segments[0].effectStages[1].parameters.size()));
 
     fixture.kernel.loop();
     const auto appliedStateQuery =
@@ -483,8 +501,9 @@ void test_rendering_control_commands_mutate_descriptor_and_render_state_and_quer
     TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(persistedSegments.segments.size()));
     TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(persistedRenderState.segments.size()));
     TEST_ASSERT_TRUE(persistedRenderState.segments[0].paletteSource == makeUpdatedPaletteSource());
-    TEST_ASSERT_EQUAL_STRING("blink", persistedRenderState.segments[0].effectId.c_str());
-    TEST_ASSERT_EQUAL_STRING("overlay.wave", persistedRenderState.segments[0].overlayId.c_str());
+    TEST_ASSERT_EQUAL_UINT32(2, static_cast<uint32_t>(persistedRenderState.segments[0].effectStages.size()));
+    TEST_ASSERT_EQUAL_STRING("blink", persistedRenderState.segments[0].effectStages[0].effectId.c_str());
+    TEST_ASSERT_EQUAL_STRING("overlay.wave", persistedRenderState.segments[0].effectStages[1].effectId.c_str());
 }
 
 void test_rendering_control_serial_adapter_dispatches_descriptor_and_render_state_requests()
@@ -542,12 +561,15 @@ void test_rendering_control_serial_adapter_dispatches_descriptor_and_render_stat
     TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(renderStateModel.renderStateConfig.segments.size()));
     TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(PicoLED::SegmentRenderMode::Effect),
                             static_cast<uint8_t>(renderStateModel.renderStateConfig.segments[0].renderMode));
-    TEST_ASSERT_EQUAL_STRING("blink", renderStateModel.renderStateConfig.segments[0].effectId.c_str());
+    TEST_ASSERT_EQUAL_UINT32(2,
+                             static_cast<uint32_t>(renderStateModel.renderStateConfig.segments[0].effectStages.size()));
+    TEST_ASSERT_EQUAL_STRING("blink", renderStateModel.renderStateConfig.segments[0].effectStages[0].effectId.c_str());
     TEST_ASSERT_EQUAL_UINT32(
-        1, static_cast<uint32_t>(renderStateModel.renderStateConfig.segments[0].effectParameters.size()));
-    TEST_ASSERT_EQUAL_STRING("overlay.wave", renderStateModel.renderStateConfig.segments[0].overlayId.c_str());
+        1, static_cast<uint32_t>(renderStateModel.renderStateConfig.segments[0].effectStages[0].parameters.size()));
+    TEST_ASSERT_EQUAL_STRING("overlay.wave",
+                             renderStateModel.renderStateConfig.segments[0].effectStages[1].effectId.c_str());
     TEST_ASSERT_EQUAL_UINT32(
-        1, static_cast<uint32_t>(renderStateModel.renderStateConfig.segments[0].overlayParameters.size()));
+        1, static_cast<uint32_t>(renderStateModel.renderStateConfig.segments[0].effectStages[1].parameters.size()));
 
     fixture.kernel.loop();
     const ControlResponseEnvelope appliedStateQueryResponse = fixture.adapter.handleJsonRequest(
@@ -564,6 +586,8 @@ void test_rendering_control_validates_known_effect_assignments_through_command_p
 
     TEST_ASSERT_TRUE(fixture.boot());
     TEST_ASSERT_TRUE(fixture.kernel.effects().registerEffect(makeValidatedEffectRegistration()));
+    TEST_ASSERT_TRUE(fixture.kernel.effects().registerEffect(
+        makeValidatedEffectRegistration("effects.test.validated.filter", PicoLED::Render::EffectStageKind::Filter)));
 
     ReplaceOutputsConfigCommand outputsCommand;
     outputsCommand.outputsConfig = makeOutputsConfig();
@@ -583,7 +607,7 @@ void test_rendering_control_validates_known_effect_assignments_through_command_p
 
     SetSegmentOverlayCommand validOverlayCommand;
     validOverlayCommand.segmentKey = "front";
-    validOverlayCommand.overlayId = "effects.test.validated";
+    validOverlayCommand.overlayId = "effects.test.validated.filter";
     validOverlayCommand.overlayParameters.push_back(RenderEffectParameterConfig{.id = "speed", .value = int32_t{8}});
 
     const CommandResult validOverlayResult =
@@ -595,22 +619,26 @@ void test_rendering_control_validates_known_effect_assignments_through_command_p
             GetRenderStateConfigQuery{}, serialQueryContext(903));
     TEST_ASSERT_TRUE(renderStateQuery.ok);
     TEST_ASSERT_TRUE(renderStateQuery.response.has_value());
-    TEST_ASSERT_EQUAL_STRING("effects.test.validated",
-                             renderStateQuery.response->renderStateConfig.segments[0].effectId.c_str());
     TEST_ASSERT_EQUAL_UINT32(
-        3, static_cast<uint32_t>(renderStateQuery.response->renderStateConfig.segments[0].effectParameters.size()));
-    TEST_ASSERT_EQUAL_STRING(
-        "steady",
-        std::get<std::string>(renderStateQuery.response->renderStateConfig.segments[0].effectParameters[1].value)
-            .c_str());
-    TEST_ASSERT_EQUAL_STRING(
-        "#3366FF",
-        std::get<std::string>(renderStateQuery.response->renderStateConfig.segments[0].effectParameters[2].value)
-            .c_str());
+        2, static_cast<uint32_t>(renderStateQuery.response->renderStateConfig.segments[0].effectStages.size()));
     TEST_ASSERT_EQUAL_STRING("effects.test.validated",
-                             renderStateQuery.response->renderStateConfig.segments[0].overlayId.c_str());
+                             renderStateQuery.response->renderStateConfig.segments[0].effectStages[0].effectId.c_str());
     TEST_ASSERT_EQUAL_UINT32(
-        3, static_cast<uint32_t>(renderStateQuery.response->renderStateConfig.segments[0].overlayParameters.size()));
+        3, static_cast<uint32_t>(
+               renderStateQuery.response->renderStateConfig.segments[0].effectStages[0].parameters.size()));
+    TEST_ASSERT_EQUAL_STRING(
+        "steady", std::get<std::string>(
+                      renderStateQuery.response->renderStateConfig.segments[0].effectStages[0].parameters[1].value)
+                      .c_str());
+    TEST_ASSERT_EQUAL_STRING(
+        "#3366FF", std::get<std::string>(
+                       renderStateQuery.response->renderStateConfig.segments[0].effectStages[0].parameters[2].value)
+                       .c_str());
+    TEST_ASSERT_EQUAL_STRING("effects.test.validated.filter",
+                             renderStateQuery.response->renderStateConfig.segments[0].effectStages[1].effectId.c_str());
+    TEST_ASSERT_EQUAL_UINT32(
+        3, static_cast<uint32_t>(
+               renderStateQuery.response->renderStateConfig.segments[0].effectStages[1].parameters.size()));
 
     SetSegmentEffectCommand invalidCommand;
     invalidCommand.segmentKey = "front";
@@ -634,7 +662,7 @@ void test_rendering_control_validates_known_effect_assignments_through_command_p
 
     SetSegmentOverlayCommand invalidOverlayCommand;
     invalidOverlayCommand.segmentKey = "front";
-    invalidOverlayCommand.overlayId = "effects.test.validated";
+    invalidOverlayCommand.overlayId = "effects.test.validated.filter";
     invalidOverlayCommand.overlayParameters.push_back(RenderEffectParameterConfig{.id = "speed", .value = int32_t{99}});
 
     const CommandResult invalidOverlayResult =

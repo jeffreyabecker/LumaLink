@@ -22,8 +22,7 @@ enum class RenderCommandType : uint8_t
     DeleteSegment,
     SetSegmentRenderMode,
     SetSegmentPalette,
-    SetSegmentEffect,
-    SetSegmentEffectParameters,
+    SetSegmentEffectStages,
     SetSegmentDisplay,
     SyncPaletteStates,
     SyncEffectStates,
@@ -145,35 +144,19 @@ class SetSegmentPaletteRenderCommand final : public RenderCommand
     PaletteSourceConfig paletteSource{};
 };
 
-class SetSegmentEffectRenderCommand final : public RenderCommand
+class SetSegmentEffectStagesRenderCommand final : public RenderCommand
 {
   public:
-    SetSegmentEffectRenderCommand() : RenderCommand(RenderCommandType::SetSegmentEffect) {}
+    SetSegmentEffectStagesRenderCommand() : RenderCommand(RenderCommandType::SetSegmentEffectStages) {}
 
-    SetSegmentEffectRenderCommand(std::string segmentKey, std::string effectId)
-        : RenderCommand(RenderCommandType::SetSegmentEffect), segmentKey(std::move(segmentKey)),
-          effectId(std::move(effectId))
+    SetSegmentEffectStagesRenderCommand(std::string segmentKey, std::vector<ConfiguredRenderEffectStage> effectStages)
+        : RenderCommand(RenderCommandType::SetSegmentEffectStages), segmentKey(std::move(segmentKey)),
+          effectStages(std::move(effectStages))
     {
     }
 
     std::string segmentKey{};
-    std::string effectId{};
-};
-
-class SetSegmentEffectParametersRenderCommand final : public RenderCommand
-{
-  public:
-    SetSegmentEffectParametersRenderCommand() : RenderCommand(RenderCommandType::SetSegmentEffectParameters) {}
-
-    SetSegmentEffectParametersRenderCommand(std::string segmentKey,
-                                            std::vector<RenderEffectParameterDto> effectParameters)
-        : RenderCommand(RenderCommandType::SetSegmentEffectParameters), segmentKey(std::move(segmentKey)),
-          effectParameters(std::move(effectParameters))
-    {
-    }
-
-    std::string segmentKey{};
-    std::vector<RenderEffectParameterDto> effectParameters{};
+    std::vector<ConfiguredRenderEffectStage> effectStages{};
 };
 
 class SetSegmentDisplayRenderCommand final : public RenderCommand

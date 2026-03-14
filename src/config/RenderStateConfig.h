@@ -114,15 +114,51 @@ struct RenderEffectParameterConfig
     [[nodiscard]] bool operator==(const RenderEffectParameterConfig& other) const = default;
 };
 
+struct RenderEffectStageConfig
+{
+    std::string effectId;
+    std::vector<RenderEffectParameterConfig> parameters;
+    bool enabled = true;
+
+    [[nodiscard]] static RenderEffectStageConfig fromJsonObject(const JsonObjectConst& json)
+    {
+        RenderEffectStageConfig config;
+        config.effectId = json["effectId"] | "";
+        config.enabled = json["enabled"].isNull() ? true : static_cast<bool>(json["enabled"] | true);
+
+        JsonArrayConst parametersJson = json["parameters"].as<JsonArrayConst>();
+        config.parameters.reserve(parametersJson.size());
+        for (JsonVariantConst parameterValue : parametersJson)
+        {
+            config.parameters.push_back(
+                RenderEffectParameterConfig::fromJsonObject(parameterValue.as<JsonObjectConst>()));
+        }
+
+        return config;
+    }
+
+    void writeJsonObject(JsonObject& json) const
+    {
+        json["effectId"] = effectId.c_str();
+        json["enabled"] = enabled;
+
+        JsonArray parametersJson = json["parameters"].to<JsonArray>();
+        for (const RenderEffectParameterConfig& parameter : parameters)
+        {
+            JsonObject parameterJson = parametersJson.add<JsonObject>();
+            parameter.writeJsonObject(parameterJson);
+        }
+    }
+
+    [[nodiscard]] bool operator==(const RenderEffectStageConfig& other) const = default;
+};
+
 struct SegmentRenderStateConfig
 {
     std::string segmentKey;
     SegmentRenderMode renderMode = SegmentRenderMode::Effect;
     PaletteSourceConfig paletteSource{};
-    std::string effectId;
-    std::vector<RenderEffectParameterConfig> effectParameters;
-    std::string overlayId;
-    std::vector<RenderEffectParameterConfig> overlayParameters;
+    std::vector<RenderEffectStageConfig> effectStages;
 
     [[nodiscard]] static SegmentRenderStateConfig fromJsonObject(const JsonObjectConst& json)
     {
@@ -135,24 +171,47 @@ struct SegmentRenderStateConfig
         }
         config.renderMode = renderMode;
         config.paletteSource = PaletteSourceConfig::fromJsonObject(json["paletteSource"].as<JsonObjectConst>());
-        config.effectId = json["effectId"] | "";
-
-        JsonArrayConst parametersJson = json["effectParameters"].as<JsonArrayConst>();
-        config.effectParameters.reserve(parametersJson.size());
-        for (JsonVariantConst parameterValue : parametersJson)
+        if (json["effectStages"].is<JsonArrayConst>())
         {
-            config.effectParameters.push_back(
-                RenderEffectParameterConfig::fromJsonObject(parameterValue.as<JsonObjectConst>()));
+            JsonArrayConst stagesJson = json["effectStages"].as<JsonArrayConst>();
+            config.effectStages.reserve(stagesJson.size());
+            for (JsonVariantConst stageValue : stagesJson)
+            {
+                config.effectStages.push_back(
+                    RenderEffectStageConfig::fromJsonObject(stageValue.as<JsonObjectConst>()));
+            }
         }
-
-        config.overlayId = json["overlayId"] | "";
-
-        JsonArrayConst overlayParametersJson = json["overlayParameters"].as<JsonArrayConst>();
-        config.overlayParameters.reserve(overlayParametersJson.size());
-        for (JsonVariantConst parameterValue : overlayParametersJson)
+        else
         {
-            config.overlayParameters.push_back(
-                RenderEffectParameterConfig::fromJsonObject(parameterValue.as<JsonObjectConst>()));
+            RenderEffectStageConfig baseStage;
+            baseStage.effectId = json["effectId"] | "";
+            JsonArrayConst parametersJson = json["effectParameters"].as<JsonArrayConst>();
+            baseStage.parameters.reserve(parametersJson.size());
+            for (JsonVariantConst parameterValue : parametersJson)
+            {
+                baseStage.parameters.push_back(
+                    RenderEffectParameterConfig::fromJsonObject(parameterValue.as<JsonObjectConst>()));
+            }
+
+            if (!baseStage.effectId.empty() || !baseStage.parameters.empty())
+            {
+                config.effectStages.push_back(std::move(baseStage));
+            }
+
+            RenderEffectStageConfig overlayStage;
+            overlayStage.effectId = json["overlayId"] | "";
+            JsonArrayConst overlayParametersJson = json["overlayParameters"].as<JsonArrayConst>();
+            overlayStage.parameters.reserve(overlayParametersJson.size());
+            for (JsonVariantConst parameterValue : overlayParametersJson)
+            {
+                overlayStage.parameters.push_back(
+                    RenderEffectParameterConfig::fromJsonObject(parameterValue.as<JsonObjectConst>()));
+            }
+
+            if (!overlayStage.effectId.empty() || !overlayStage.parameters.empty())
+            {
+                config.effectStages.push_back(std::move(overlayStage));
+            }
         }
 
         return config;
@@ -164,30 +223,18 @@ struct SegmentRenderStateConfig
         json["renderMode"] = toString(renderMode).data();
         JsonObject paletteSourceJson = json["paletteSource"].to<JsonObject>();
         paletteSource.writeJsonObject(paletteSourceJson);
-        json["effectId"] = effectId.c_str();
-
-        JsonArray parametersJson = json["effectParameters"].to<JsonArray>();
-        for (const RenderEffectParameterConfig& parameter : effectParameters)
+        JsonArray effectStagesJson = json["effectStages"].to<JsonArray>();
+        for (const RenderEffectStageConfig& effectStage : effectStages)
         {
-            JsonObject parameterJson = parametersJson.add<JsonObject>();
-            parameter.writeJsonObject(parameterJson);
-        }
-
-        json["overlayId"] = overlayId.c_str();
-        JsonArray overlayParametersJson = json["overlayParameters"].to<JsonArray>();
-        for (const RenderEffectParameterConfig& parameter : overlayParameters)
-        {
-            JsonObject parameterJson = overlayParametersJson.add<JsonObject>();
-            parameter.writeJsonObject(parameterJson);
+            JsonObject effectStageJson = effectStagesJson.add<JsonObject>();
+            effectStage.writeJsonObject(effectStageJson);
         }
     }
 
     [[nodiscard]] bool operator==(const SegmentRenderStateConfig& other) const
     {
         return segmentKey == other.segmentKey && renderMode == other.renderMode &&
-               paletteSource == other.paletteSource && effectId == other.effectId &&
-               effectParameters == other.effectParameters && overlayId == other.overlayId &&
-               overlayParameters == other.overlayParameters;
+               paletteSource == other.paletteSource && effectStages == other.effectStages;
     }
 };
 

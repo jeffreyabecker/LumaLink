@@ -418,8 +418,8 @@ bool RenderingManager::setSegmentEffect(std::string_view segmentKey, std::string
         return false;
     }
 
-    ConfiguredRenderEffectAssignment normalizedAssignment;
-    if (!normalizeEffectAssignment(std::move(effectId), std::move(effectParameters), normalizedAssignment))
+    ConfiguredRenderEffectStage normalizedStage;
+    if (!normalizeEffectStage(std::move(effectId), std::move(effectParameters), normalizedStage))
     {
         return false;
     }
@@ -435,8 +435,8 @@ bool RenderingManager::setSegmentEffect(std::string_view segmentKey, std::string
     bool changed = false;
     for (const std::string& target : targets)
     {
-        changed = candidate.setSegmentEffect(target, normalizedAssignment.requestedEffectId,
-                                             normalizedAssignment.parameterValues) ||
+        changed = candidate.setSegmentEffect(target, normalizedStage.requestedEffectId,
+                                             normalizedStage.parameterValues) ||
                   changed;
     }
 
@@ -463,8 +463,8 @@ bool RenderingManager::setSegmentOverlay(std::string_view segmentKey, std::strin
         return false;
     }
 
-    ConfiguredRenderEffectAssignment normalizedAssignment;
-    if (!normalizeEffectAssignment(std::move(overlayId), std::move(overlayParameters), normalizedAssignment))
+    ConfiguredRenderEffectStage normalizedStage;
+    if (!normalizeEffectStage(std::move(overlayId), std::move(overlayParameters), normalizedStage))
     {
         return false;
     }
@@ -480,9 +480,52 @@ bool RenderingManager::setSegmentOverlay(std::string_view segmentKey, std::strin
     bool changed = false;
     for (const std::string& target : targets)
     {
-        changed = candidate.setSegmentOverlay(target, normalizedAssignment.requestedEffectId,
-                                              normalizedAssignment.parameterValues) ||
+        changed = candidate.setSegmentOverlay(target, normalizedStage.requestedEffectId,
+                                              normalizedStage.parameterValues) ||
                   changed;
+    }
+
+    if (!changed)
+    {
+        return false;
+    }
+
+    if (!persistConfiguredState(candidate))
+    {
+        return false;
+    }
+
+    configuredState_ = std::move(candidate);
+    publishConfiguredSegmentChanges(previousSegments, configuredState_.segments());
+    return true;
+}
+
+bool RenderingManager::setSegmentEffectStages(std::string_view segmentKey,
+                                              std::vector<ConfiguredRenderEffectStage> effectStages)
+{
+    if (!initialized_)
+    {
+        return false;
+    }
+
+    std::vector<ConfiguredRenderEffectStage> normalizedStages;
+    if (!normalizeEffectStages(std::move(effectStages), normalizedStages))
+    {
+        return false;
+    }
+
+    const std::vector<std::string> targets = resolveSegmentMutationTargets(segmentKey);
+    if (targets.empty())
+    {
+        return false;
+    }
+
+    const std::vector<ConfiguredRenderSegmentState> previousSegments = configuredState_.segments();
+    ConfiguredRenderStateStore candidate = configuredState_;
+    bool changed = false;
+    for (const std::string& target : targets)
+    {
+        changed = candidate.setSegmentEffectStages(target, normalizedStages) || changed;
     }
 
     if (!changed)
@@ -833,7 +876,7 @@ void RenderingManager::publishConfiguredSegmentChanges(
     }
 
     RenderCommandBatch commands;
-    commands.reserve(previousSegments.size() + (currentSegments.size() * 6U));
+    commands.reserve(previousSegments.size() + (currentSegments.size() * 4U));
 
     for (const ConfiguredRenderSegmentState& previousSegment : previousSegments)
     {
@@ -860,23 +903,9 @@ void RenderingManager::publishConfiguredSegmentChanges(
             previousSegment->paletteSource.stops != currentSegment.paletteSource.stops ||
             previousSegment->paletteSource.generatorId != currentSegment.paletteSource.generatorId ||
             previousSegment->paletteSource.params != currentSegment.paletteSource.params;
-        const bool effectChanged =
-            previousSegment->effectAssignment.requestedEffectId != currentSegment.effectAssignment.requestedEffectId;
-        const bool effectParametersChanged =
-            previousSegment->effectAssignment.parameterValues != currentSegment.effectAssignment.parameterValues;
-        const bool overlayChanged =
-            previousSegment->overlayAssignment.requestedEffectId != currentSegment.overlayAssignment.requestedEffectId;
-        const bool overlayParametersChanged =
-            previousSegment->overlayAssignment.parameterValues != currentSegment.overlayAssignment.parameterValues;
+        const bool effectStagesChanged = previousSegment->effectStages != currentSegment.effectStages;
         const bool hasTopologyDefinition = hasSegmentDefinition(currentSegment.segmentKey);
-        if (hasTopologyDefinition && (renderModeChanged || paletteChanged || effectChanged || effectParametersChanged ||
-                                      overlayChanged || overlayParametersChanged))
-        {
-            appendSegmentSnapshot(currentSegment, commands);
-            continue;
-        }
-
-        if (overlayChanged || overlayParametersChanged)
+        if (hasTopologyDefinition && (renderModeChanged || paletteChanged || effectStagesChanged))
         {
             appendSegmentSnapshot(currentSegment, commands);
             continue;
@@ -894,16 +923,10 @@ void RenderingManager::publishConfiguredSegmentChanges(
                                                                                 currentSegment.paletteSource));
         }
 
-        if (effectChanged)
+        if (effectStagesChanged)
         {
-            commands.push_back(std::make_unique<SetSegmentEffectRenderCommand>(
-                currentSegment.segmentKey, currentSegment.effectAssignment.requestedEffectId));
-        }
-
-        if (effectChanged || effectParametersChanged)
-        {
-            commands.push_back(std::make_unique<SetSegmentEffectParametersRenderCommand>(
-                currentSegment.segmentKey, currentSegment.effectAssignment.parameterValues));
+            commands.push_back(
+                std::make_unique<SetSegmentEffectStagesRenderCommand>(currentSegment.segmentKey, currentSegment.effectStages));
         }
     }
 
@@ -925,26 +948,27 @@ bool RenderingManager::persistConfiguredState(const ConfiguredRenderStateStore& 
                                                               { return toSegmentRenderStateConfig(segment); }));
 }
 
-bool RenderingManager::normalizeEffectAssignment(std::string effectId,
-                                                 std::vector<RenderEffectParameterDto> effectParameters,
-                                                 ConfiguredRenderEffectAssignment& normalizedAssignment) const
+bool RenderingManager::normalizeEffectStage(std::string effectId,
+                                            std::vector<RenderEffectParameterDto> effectParameters,
+                                            ConfiguredRenderEffectStage& normalizedStage) const
 {
-    normalizedAssignment.requestedEffectId = std::move(effectId);
+    normalizedStage.requestedEffectId = std::move(effectId);
+    normalizedStage.enabled = true;
 
-    if (normalizedAssignment.requestedEffectId.empty() || effectManager_ == nullptr || !effectManager_->ready())
+    if (normalizedStage.requestedEffectId.empty() || effectManager_ == nullptr || !effectManager_->ready())
     {
-        normalizedAssignment.parameterValues = std::move(effectParameters);
+        normalizedStage.parameterValues = std::move(effectParameters);
         return true;
     }
 
-    const Render::EffectRegistration* registration = effectManager_->find(normalizedAssignment.requestedEffectId);
+    const Render::EffectRegistration* registration = effectManager_->find(normalizedStage.requestedEffectId);
     if (registration == nullptr)
     {
-        normalizedAssignment.parameterValues = std::move(effectParameters);
+        normalizedStage.parameterValues = std::move(effectParameters);
         return true;
     }
 
-    normalizedAssignment.parameterValues.reserve(registration->parameters.size());
+    normalizedStage.parameterValues.reserve(registration->parameters.size());
 
     for (const Render::EffectParameterDescriptor& descriptor : registration->parameters)
     {
@@ -961,7 +985,7 @@ bool RenderingManager::normalizeEffectAssignment(std::string effectId,
             }
         }
 
-        normalizedAssignment.parameterValues.push_back(
+        normalizedStage.parameterValues.push_back(
             RenderEffectParameterDto{descriptor.id, std::move(normalizedValue)});
     }
 
@@ -974,6 +998,68 @@ bool RenderingManager::normalizeEffectAssignment(std::string effectId,
         {
             return false;
         }
+    }
+
+    return true;
+}
+
+bool RenderingManager::normalizeEffectStages(std::vector<ConfiguredRenderEffectStage> effectStages,
+                                             std::vector<ConfiguredRenderEffectStage>& normalizedStages) const
+{
+    normalizedStages.clear();
+    normalizedStages.reserve(effectStages.size());
+
+    bool foundEnabledSource = false;
+    bool foundFilter = false;
+
+    for (ConfiguredRenderEffectStage& effectStage : effectStages)
+    {
+        ConfiguredRenderEffectStage normalizedStage;
+        normalizedStage.enabled = effectStage.enabled;
+
+        if (!normalizeEffectStage(std::move(effectStage.requestedEffectId), std::move(effectStage.parameterValues),
+                                  normalizedStage))
+        {
+            return false;
+        }
+
+        normalizedStage.enabled = effectStage.enabled;
+
+        if (!normalizedStage.enabled)
+        {
+            normalizedStages.push_back(std::move(normalizedStage));
+            continue;
+        }
+
+        Render::EffectStageKind stageKind = Render::EffectStageKind::Source;
+        if (effectManager_ != nullptr && effectManager_->ready() && !normalizedStage.requestedEffectId.empty())
+        {
+            const Render::EffectRegistration* registration = effectManager_->find(normalizedStage.requestedEffectId);
+            if (registration != nullptr)
+            {
+                stageKind = registration->stageKind;
+            }
+        }
+
+        if (stageKind == Render::EffectStageKind::Source)
+        {
+            if (foundEnabledSource || foundFilter)
+            {
+                return false;
+            }
+
+            foundEnabledSource = true;
+        }
+        else
+        {
+            foundFilter = true;
+            if (!foundEnabledSource)
+            {
+                return false;
+            }
+        }
+
+        normalizedStages.push_back(std::move(normalizedStage));
     }
 
     return true;
@@ -1112,37 +1198,28 @@ ConfiguredRenderSegmentState RenderingManager::toConfiguredRenderSegment(const S
     segment.renderMode = config.renderMode;
     segment.paletteSource = config.paletteSource;
 
-    std::vector<RenderEffectParameterDto> effectParameters;
-    effectParameters.reserve(config.effectParameters.size());
-    for (const RenderEffectParameterConfig& parameter : config.effectParameters)
+    segment.effectStages.reserve(config.effectStages.size());
+    for (const RenderEffectStageConfig& effectStageConfig : config.effectStages)
     {
-        effectParameters.push_back(RenderEffectParameterDto{parameter.id, parameter.value});
+        std::vector<RenderEffectParameterDto> effectParameters;
+        effectParameters.reserve(effectStageConfig.parameters.size());
+        for (const RenderEffectParameterConfig& parameter : effectStageConfig.parameters)
+        {
+            effectParameters.push_back(RenderEffectParameterDto{parameter.id, parameter.value});
+        }
+
+        ConfiguredRenderEffectStage normalizedStage;
+        normalizedStage.enabled = effectStageConfig.enabled;
+        if (!normalizeEffectStage(effectStageConfig.effectId, std::move(effectParameters), normalizedStage))
+        {
+            normalizedStage.requestedEffectId = effectStageConfig.effectId;
+            normalizedStage.parameterValues.clear();
+            normalizedStage.enabled = effectStageConfig.enabled;
+        }
+
+        segment.effectStages.push_back(std::move(normalizedStage));
     }
 
-    ConfiguredRenderEffectAssignment normalizedAssignment;
-    if (!normalizeEffectAssignment(config.effectId, std::move(effectParameters), normalizedAssignment))
-    {
-        normalizedAssignment.requestedEffectId = config.effectId;
-        normalizedAssignment.parameterValues.clear();
-    }
-
-    segment.effectAssignment = std::move(normalizedAssignment);
-
-    std::vector<RenderEffectParameterDto> overlayParameters;
-    overlayParameters.reserve(config.overlayParameters.size());
-    for (const RenderEffectParameterConfig& parameter : config.overlayParameters)
-    {
-        overlayParameters.push_back(RenderEffectParameterDto{parameter.id, parameter.value});
-    }
-
-    ConfiguredRenderEffectAssignment normalizedOverlayAssignment;
-    if (!normalizeEffectAssignment(config.overlayId, std::move(overlayParameters), normalizedOverlayAssignment))
-    {
-        normalizedOverlayAssignment.requestedEffectId = config.overlayId;
-        normalizedOverlayAssignment.parameterValues.clear();
-    }
-
-    segment.overlayAssignment = std::move(normalizedOverlayAssignment);
     return segment;
 }
 
@@ -1152,20 +1229,19 @@ SegmentRenderStateConfig RenderingManager::toSegmentRenderStateConfig(const Conf
     entry.segmentKey = segment.segmentKey;
     entry.renderMode = segment.renderMode;
     entry.paletteSource = segment.paletteSource;
-    entry.effectId = segment.effectAssignment.requestedEffectId;
-    entry.effectParameters.reserve(segment.effectAssignment.parameterValues.size());
-
-    for (const RenderEffectParameterDto& parameter : segment.effectAssignment.parameterValues)
+    entry.effectStages.reserve(segment.effectStages.size());
+    for (const ConfiguredRenderEffectStage& effectStage : segment.effectStages)
     {
-        entry.effectParameters.push_back(RenderEffectParameterConfig{parameter.id, parameter.value});
-    }
+        RenderEffectStageConfig stageConfig;
+        stageConfig.effectId = effectStage.requestedEffectId;
+        stageConfig.enabled = effectStage.enabled;
+        stageConfig.parameters.reserve(effectStage.parameterValues.size());
+        for (const RenderEffectParameterDto& parameter : effectStage.parameterValues)
+        {
+            stageConfig.parameters.push_back(RenderEffectParameterConfig{parameter.id, parameter.value});
+        }
 
-    entry.overlayId = segment.overlayAssignment.requestedEffectId;
-    entry.overlayParameters.reserve(segment.overlayAssignment.parameterValues.size());
-
-    for (const RenderEffectParameterDto& parameter : segment.overlayAssignment.parameterValues)
-    {
-        entry.overlayParameters.push_back(RenderEffectParameterConfig{parameter.id, parameter.value});
+        entry.effectStages.push_back(std::move(stageConfig));
     }
 
     return entry;

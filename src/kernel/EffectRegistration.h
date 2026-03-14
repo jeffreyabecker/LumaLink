@@ -43,6 +43,12 @@ enum class EffectPaletteApplicationMode : uint8_t
     Tint,
 };
 
+enum class EffectStageKind : uint8_t
+{
+    Source,
+    Filter,
+};
+
 struct EffectParameterOption
 {
     std::string id{};
@@ -137,6 +143,7 @@ struct EffectRegistration
     std::string sourceModule{};
     std::string description{};
     std::string tags{};
+    EffectStageKind stageKind = EffectStageKind::Source;
     EffectPaletteDescriptor palette{};
     std::vector<EffectParameterDescriptor> parameters{};
     EffectInstanceFactory factory{};

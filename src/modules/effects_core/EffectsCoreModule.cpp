@@ -231,6 +231,7 @@ Render::EffectRegistration makeFillRegistration()
     registration.description =
         "Parameterized palette-fill fallback/default effect contributed by the built-in effects.core module";
     registration.tags = std::string(EffectsCoreModule::DefaultEffectTags);
+    registration.stageKind = Render::EffectStageKind::Source;
     registration.palette.required = true;
     registration.palette.applicationMode = Render::EffectPaletteApplicationMode::BlendWithParameters;
     registration.palette.allowsPaletteSelection = true;
@@ -254,6 +255,7 @@ Render::EffectRegistration makeBlinkRegistration()
     registration.displayName = std::string(EffectsCoreModule::BlinkEffectDisplayName);
     registration.description = "Parameterized blink-gate effect contributed by the built-in effects.core module";
     registration.tags = std::string(EffectsCoreModule::BlinkEffectTags);
+    registration.stageKind = Render::EffectStageKind::Source;
     registration.palette.required = true;
     registration.palette.applicationMode = Render::EffectPaletteApplicationMode::BlendWithParameters;
     registration.palette.allowsPaletteSelection = true;
@@ -274,6 +276,7 @@ Render::EffectRegistration makeFadeRegistration()
     registration.displayName = std::string(EffectsCoreModule::FadeEffectDisplayName);
     registration.description = "Parameterized pulse-mix fade effect contributed by the built-in effects.core module";
     registration.tags = std::string(EffectsCoreModule::FadeEffectTags);
+    registration.stageKind = Render::EffectStageKind::Source;
     registration.palette.required = true;
     registration.palette.applicationMode = Render::EffectPaletteApplicationMode::BlendWithParameters;
     registration.palette.allowsPaletteSelection = true;
@@ -296,6 +299,7 @@ Render::EffectRegistration makeWipeRegistration()
     registration.description =
         "Parameterized one-way travelling transition effect contributed by the built-in effects.core module";
     registration.tags = std::string(EffectsCoreModule::WipeEffectTags);
+    registration.stageKind = Render::EffectStageKind::Source;
     registration.palette.required = true;
     registration.palette.applicationMode = Render::EffectPaletteApplicationMode::BlendWithParameters;
     registration.palette.allowsPaletteSelection = true;
@@ -317,6 +321,7 @@ Render::EffectRegistration makeSweepRegistration()
     registration.description =
         "Parameterized bounce-refill travelling transition effect contributed by the built-in effects.core module";
     registration.tags = std::string(EffectsCoreModule::SweepEffectTags);
+    registration.stageKind = Render::EffectStageKind::Source;
     registration.palette.required = true;
     registration.palette.applicationMode = Render::EffectPaletteApplicationMode::BlendWithParameters;
     registration.palette.allowsPaletteSelection = true;
@@ -338,6 +343,7 @@ Render::EffectRegistration makeColorloopRegistration()
     registration.description =
         "Parameterized palette-space color cycling effect contributed by the built-in effects.core module";
     registration.tags = std::string(EffectsCoreModule::ColorloopEffectTags);
+    registration.stageKind = Render::EffectStageKind::Source;
     registration.palette.required = true;
     registration.palette.applicationMode = Render::EffectPaletteApplicationMode::BlendWithParameters;
     registration.palette.allowsPaletteSelection = true;
@@ -359,6 +365,7 @@ Render::EffectRegistration makeIntensityOverlayRegistration()
     registration.description =
         "Waveform-driven intensity filter overlay contributed by the built-in effects.core module";
     registration.tags = std::string(EffectsCoreModule::IntensityOverlayEffectTags);
+    registration.stageKind = Render::EffectStageKind::Filter;
     registration.palette.required = true;
     registration.palette.applicationMode = Render::EffectPaletteApplicationMode::BlendWithParameters;
     registration.palette.allowsPaletteSelection = true;

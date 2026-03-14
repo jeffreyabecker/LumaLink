@@ -20,8 +20,7 @@
                     "segmentKey",
                     "renderMode",
                     "paletteSource",
-                    "effectId",
-                    "effectParameters"
+                    "effectStages"
                 ],
                 "properties": {
                     "segmentKey": {
@@ -35,55 +34,46 @@
                     "paletteSource": {
                         "type": "object"
                     },
-                    "effectId": {
-                        "type": "string"
-                    },
-                    "effectParameters": {
+                    "effectStages": {
                         "type": "array",
                         "items": {
                             "type": "object",
                             "additionalProperties": false,
                             "required": [
-                                "id",
-                                "valueType",
-                                "value"
+                                "effectId",
+                                "parameters",
+                                "enabled"
                             ],
                             "properties": {
-                                "id": {
-                                    "type": "string",
-                                    "minLength": 1
+                                "effectId": {
+                                    "type": "string"
                                 },
-                                "valueType": {
-                                    "type": "string",
-                                    "enum": ["integer", "float", "boolean", "string"]
+                                "enabled": {
+                                    "type": "boolean"
                                 },
-                                "value": {}
-                            }
-                        }
-                    },
-                    "overlayId": {
-                        "type": "string"
-                    },
-                    "overlayParameters": {
-                        "type": "array",
-                        "items": {
-                            "type": "object",
-                            "additionalProperties": false,
-                            "required": [
-                                "id",
-                                "valueType",
-                                "value"
-                            ],
-                            "properties": {
-                                "id": {
-                                    "type": "string",
-                                    "minLength": 1
-                                },
-                                "valueType": {
-                                    "type": "string",
-                                    "enum": ["integer", "float", "boolean", "string"]
-                                },
-                                "value": {}
+                                "parameters": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object",
+                                        "additionalProperties": false,
+                                        "required": [
+                                            "id",
+                                            "valueType",
+                                            "value"
+                                        ],
+                                        "properties": {
+                                            "id": {
+                                                "type": "string",
+                                                "minLength": 1
+                                            },
+                                            "valueType": {
+                                                "type": "string",
+                                                "enum": ["integer", "float", "boolean", "string"]
+                                            },
+                                            "value": {}
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
