@@ -17,6 +17,8 @@ namespace PicoLED::Render::EffectsHelper
 
 inline constexpr std::string_view PhaseRateParameterId = "phase_rate";
 inline constexpr std::string_view TravelRateParameterId = "travel_rate";
+inline constexpr std::string_view PhaseTimeMsParameterId = "phase_time_ms";
+inline constexpr std::string_view TravelTimeMsParameterId = "travel_time_ms";
 inline constexpr std::string_view EdgeSoftnessParameterId = "edge_softness";
 inline constexpr std::string_view CycleRateParameterId = "cycle_rate";
 inline constexpr std::string_view CycleTimeMsParameterId = "cycle_time_ms";
@@ -322,6 +324,54 @@ class BackgroundColorSampler
     return scaleRatioToU16(remainder, cycleTimeMs);
 }
 
+struct TravelBlendState
+{
+    float seamPosition = 1.0f;
+};
+
+[[nodiscard]] inline float computeNormalizedCyclePosition(const uint32_t frameNumber, const uint32_t cycleTimeMs)
+{
+    if (cycleTimeMs == 0)
+    {
+        return 0.0f;
+    }
+
+    return static_cast<float>(frameNumber % cycleTimeMs) / static_cast<float>(cycleTimeMs);
+}
+
+[[nodiscard]] inline size_t computePalettePhaseIndex(const uint32_t frameNumber, const uint32_t phaseTimeMs,
+                                                     const float phaseOffsetFraction = 0.0f)
+{
+    const uint16_t phaseOffset = sanitizeUnitIntervalU16(phaseOffsetFraction);
+    const uint16_t animatedPhase = phaseTimeMs == 0 ? 0U : computeCyclePhaseU16(frameNumber, phaseTimeMs);
+    return static_cast<size_t>(static_cast<uint16_t>(animatedPhase + phaseOffset) >> 8U);
+}
+
+[[nodiscard]] inline TravelBlendState computeTravelBlendState(const uint32_t frameNumber, const uint32_t travelTimeMs,
+                                                              const bool bounceRefill)
+{
+    if (travelTimeMs == 0)
+    {
+        return TravelBlendState{};
+    }
+
+    if (!bounceRefill)
+    {
+        return TravelBlendState{computeNormalizedCyclePosition(frameNumber, travelTimeMs)};
+    }
+
+    const uint32_t cycleLengthMs = travelTimeMs * 2U;
+    const uint32_t cyclePhaseMs = cycleLengthMs == 0 ? 0U : frameNumber % cycleLengthMs;
+
+    if (cyclePhaseMs <= travelTimeMs)
+    {
+        return TravelBlendState{static_cast<float>(cyclePhaseMs) / static_cast<float>(travelTimeMs)};
+    }
+
+    const uint32_t reversePhaseMs = cyclePhaseMs - travelTimeMs;
+    return TravelBlendState{1.0f - (static_cast<float>(reversePhaseMs) / static_cast<float>(travelTimeMs))};
+}
+
 [[nodiscard]] inline uint16_t sampleEnvelopeLut(const std::array<uint16_t, 257>& lut, const uint16_t phase)
 {
     const uint16_t segmentIndex = static_cast<uint16_t>(phase >> 8);
@@ -615,6 +665,32 @@ applySettingsFromParameters(const std::span<std::pair<std::string_view, EffectPa
                 if (const int32_t* concreteValue = std::get_if<int32_t>(&value))
                 {
                     settings.travelRate = sanitizeByte(*concreteValue);
+                }
+
+                continue;
+            }
+        }
+
+        if constexpr (requires(TSettings candidate, const uint32_t parsed) { candidate.phaseTimeMs = parsed; })
+        {
+            if (parameterId == PhaseTimeMsParameterId)
+            {
+                if (const int32_t* concreteValue = std::get_if<int32_t>(&value))
+                {
+                    settings.phaseTimeMs = sanitizeMilliseconds(*concreteValue);
+                }
+
+                continue;
+            }
+        }
+
+        if constexpr (requires(TSettings candidate, const uint32_t parsed) { candidate.travelTimeMs = parsed; })
+        {
+            if (parameterId == TravelTimeMsParameterId)
+            {
+                if (const int32_t* concreteValue = std::get_if<int32_t>(&value))
+                {
+                    settings.travelTimeMs = sanitizeMilliseconds(*concreteValue);
                 }
 
                 continue;

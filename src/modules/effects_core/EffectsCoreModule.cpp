@@ -3,8 +3,11 @@
 #include <utility>
 
 #include "modules/effects_core/BlinkEffect.h"
+#include "modules/effects_core/ColorloopEffect.h"
 #include "modules/effects_core/FadeEffect.h"
 #include "modules/effects_core/IntensityOverlayEffect.h"
+#include "modules/effects_core/SweepEffect.h"
+#include "modules/effects_core/WipeEffect.h"
 #include "render/FillEffect.h"
 
 namespace PicoLED
@@ -93,6 +96,21 @@ Render::EffectParameterDescriptor makeBlinkBackgroundModeParameter()
     return descriptor;
 }
 
+Render::EffectParameterDescriptor makeTransitionBackgroundModeParameter(std::string_view initialValue)
+{
+    Render::EffectParameterDescriptor descriptor;
+    descriptor.id = std::string(EffectParameters::BackgroundModeParameterId);
+    descriptor.displayName = "Background Mode";
+    descriptor.valueType = Render::EffectParameterValueType::Enum;
+    descriptor.controlType = Render::EffectParameterControlType::Radio;
+    descriptor.initialValue = std::string(initialValue);
+    descriptor.options = {
+        Render::EffectParameterOption{std::string(EffectParameters::BackgroundModeBlack), "Black"},
+        Render::EffectParameterOption{std::string(EffectParameters::BackgroundModeFill), "Fill"},
+    };
+    return descriptor;
+}
+
 Render::EffectParameterDescriptor makeWrapModeParameter()
 {
     Render::EffectParameterDescriptor descriptor;
@@ -173,6 +191,23 @@ Render::EffectParameterDescriptor makePhaseOffsetFractionParameter()
     return makeFloatSliderParameter(EffectParameters::PhaseOffsetFractionParameterId, "Phase Offset", 0.0f, 0.0f, 1.0f);
 }
 
+Render::EffectParameterDescriptor makePhaseTimeParameter(int32_t initialValue = 1000)
+{
+    return makeIntegerNumericParameter(EffectParameters::PhaseTimeMsParameterId, "Phase Time", initialValue, 0, 10000,
+                                       "ms");
+}
+
+Render::EffectParameterDescriptor makeTravelTimeParameter(int32_t initialValue = 1000)
+{
+    return makeIntegerNumericParameter(EffectParameters::TravelTimeMsParameterId, "Travel Time", initialValue, 0, 10000,
+                                       "ms");
+}
+
+Render::EffectParameterDescriptor makeColorRichnessParameter()
+{
+    return makeFloatSliderParameter(EffectParameters::BlendAmountParameterId, "Color Richness", 1.0f, 0.0f, 1.0f);
+}
+
 Render::EffectRegistration makeFillRegistration()
 {
     Render::EffectRegistration registration;
@@ -235,6 +270,66 @@ Render::EffectRegistration makeFadeRegistration()
     return registration;
 }
 
+Render::EffectRegistration makeWipeRegistration()
+{
+    Render::EffectRegistration registration;
+    registration.id = std::string(EffectsCoreModule::WipeEffectId);
+    registration.displayName = std::string(EffectsCoreModule::WipeEffectDisplayName);
+    registration.description =
+        "Parameterized one-way travelling transition effect contributed by the built-in effects.core module";
+    registration.tags = std::string(EffectsCoreModule::WipeEffectTags);
+    registration.palette.required = true;
+    registration.palette.applicationMode = Render::EffectPaletteApplicationMode::BlendWithParameters;
+    registration.palette.allowsPaletteSelection = true;
+    registration.parameters = {
+        makeTravelTimeParameter(),
+        makeFloatSliderParameter(EffectParameters::EdgeSoftnessParameterId, "Edge Softness", 0.0f, 0.0f, 1.0f),
+        makeTransitionBackgroundModeParameter(EffectParameters::BackgroundModeBlack),
+    };
+    registration.factory = []() -> Render::BaseEffectPtr { return std::make_unique<Render::WipeEffect>(); };
+    return registration;
+}
+
+Render::EffectRegistration makeSweepRegistration()
+{
+    Render::EffectRegistration registration;
+    registration.id = std::string(EffectsCoreModule::SweepEffectId);
+    registration.displayName = std::string(EffectsCoreModule::SweepEffectDisplayName);
+    registration.description =
+        "Parameterized bounce-refill travelling transition effect contributed by the built-in effects.core module";
+    registration.tags = std::string(EffectsCoreModule::SweepEffectTags);
+    registration.palette.required = true;
+    registration.palette.applicationMode = Render::EffectPaletteApplicationMode::BlendWithParameters;
+    registration.palette.allowsPaletteSelection = true;
+    registration.parameters = {
+        makeTravelTimeParameter(),
+        makeFloatSliderParameter(EffectParameters::EdgeSoftnessParameterId, "Edge Softness", 0.10f, 0.0f, 1.0f),
+        makeTransitionBackgroundModeParameter(EffectParameters::BackgroundModeFill),
+    };
+    registration.factory = []() -> Render::BaseEffectPtr { return std::make_unique<Render::SweepEffect>(); };
+    return registration;
+}
+
+Render::EffectRegistration makeColorloopRegistration()
+{
+    Render::EffectRegistration registration;
+    registration.id = std::string(EffectsCoreModule::ColorloopEffectId);
+    registration.displayName = std::string(EffectsCoreModule::ColorloopEffectDisplayName);
+    registration.description =
+        "Parameterized palette-space color cycling effect contributed by the built-in effects.core module";
+    registration.tags = std::string(EffectsCoreModule::ColorloopEffectTags);
+    registration.palette.required = true;
+    registration.palette.applicationMode = Render::EffectPaletteApplicationMode::BlendWithParameters;
+    registration.palette.allowsPaletteSelection = true;
+    registration.parameters = {
+        makePhaseTimeParameter(),
+        makePhaseOffsetFractionParameter(),
+        makeColorRichnessParameter(),
+    };
+    registration.factory = []() -> Render::BaseEffectPtr { return std::make_unique<Render::ColorloopEffect>(); };
+    return registration;
+}
+
 Render::EffectRegistration makeIntensityOverlayRegistration()
 {
     Render::EffectRegistration registration;
@@ -277,6 +372,21 @@ bool EffectsCoreModule::registerEffects(EffectRegistrar& registrar)
     }
 
     if (!registrar.registerEffect(makeFadeRegistration()))
+    {
+        return false;
+    }
+
+    if (!registrar.registerEffect(makeWipeRegistration()))
+    {
+        return false;
+    }
+
+    if (!registrar.registerEffect(makeSweepRegistration()))
+    {
+        return false;
+    }
+
+    if (!registrar.registerEffect(makeColorloopRegistration()))
     {
         return false;
     }
