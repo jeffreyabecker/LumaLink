@@ -552,14 +552,11 @@ void test_kernel_registers_effect_catalog_query_and_flows_tags()
     TEST_ASSERT_EQUAL_STRING("Fill", fallbackIterator->displayName.c_str());
     TEST_ASSERT_EQUAL_STRING("effects.core", fallbackIterator->sourceModule.c_str());
     TEST_ASSERT_EQUAL_STRING("core,default,fallback,fill", fallbackIterator->tags.c_str());
-    TEST_ASSERT_EQUAL_UINT32(7, static_cast<uint32_t>(fallbackIterator->parameters.size()));
+    TEST_ASSERT_EQUAL_UINT32(4, static_cast<uint32_t>(fallbackIterator->parameters.size()));
     TEST_ASSERT_EQUAL_STRING("phase_rate", fallbackIterator->parameters[0].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("travel_rate", fallbackIterator->parameters[1].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("edge_softness", fallbackIterator->parameters[2].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("background_mode", fallbackIterator->parameters[3].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("wrap_mode", fallbackIterator->parameters[4].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("blend_mode", fallbackIterator->parameters[5].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("scale_palette", fallbackIterator->parameters[6].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("wrap_mode", fallbackIterator->parameters[1].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("blend_mode", fallbackIterator->parameters[2].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("scale_palette", fallbackIterator->parameters[3].id.c_str());
 
     const auto timeOverlayIterator =
         std::find_if(result.response->effects.begin(), result.response->effects.end(),
@@ -665,12 +662,11 @@ void test_kernel_registers_effect_catalog_query_and_flows_tags()
                      [](const auto& effect) { return effect.id == EffectsCoreModule::DefaultEffectId; });
     TEST_ASSERT_TRUE(dispatchedFallbackIterator != dispatchedModel.effects.end());
     TEST_ASSERT_EQUAL_STRING("Fill", dispatchedFallbackIterator->displayName.c_str());
-    TEST_ASSERT_EQUAL_UINT32(7, static_cast<uint32_t>(dispatchedFallbackIterator->parameters.size()));
+    TEST_ASSERT_EQUAL_UINT32(4, static_cast<uint32_t>(dispatchedFallbackIterator->parameters.size()));
     TEST_ASSERT_EQUAL_STRING("phase_rate", dispatchedFallbackIterator->parameters[0].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("background_mode", dispatchedFallbackIterator->parameters[3].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("wrap_mode", dispatchedFallbackIterator->parameters[4].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("blend_mode", dispatchedFallbackIterator->parameters[5].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("scale_palette", dispatchedFallbackIterator->parameters[6].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("wrap_mode", dispatchedFallbackIterator->parameters[1].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("blend_mode", dispatchedFallbackIterator->parameters[2].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("scale_palette", dispatchedFallbackIterator->parameters[3].id.c_str());
 
     const auto dispatchedTimeOverlayIterator =
         std::find_if(dispatchedModel.effects.begin(), dispatchedModel.effects.end(),

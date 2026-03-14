@@ -231,9 +231,6 @@ Render::EffectRegistration makeFillRegistration()
     registration.palette.allowsPaletteSelection = true;
     registration.parameters = {
         makeIntegerSliderParameter(EffectParameters::PhaseRateParameterId, "Phase Rate", 0, 0, 255),
-        makeIntegerSliderParameter(EffectParameters::TravelRateParameterId, "Travel Rate", 0, 0, 255),
-        makeFloatSliderParameter(EffectParameters::EdgeSoftnessParameterId, "Edge Softness", 0.15f, 0.0f, 1.0f),
-        makeBackgroundModeParameter(),
         makeWrapModeParameter(),
         makeBlendModeParameter(),
         makeScalePaletteParameter(),
