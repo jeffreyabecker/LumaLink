@@ -203,6 +203,22 @@ Render::BaseEffectPtr RenderPipeline::resolveEffect(const std::string_view effec
     return std::make_unique<Render::FillEffect>();
 }
 
+Render::BaseEffectPtr RenderPipeline::resolveOverlay(const std::string_view effectId) const
+{
+    if (effectManager_ == nullptr || effectId.empty())
+    {
+        return nullptr;
+    }
+
+    const Render::EffectRegistration* registration = effectManager_->find(effectId);
+    if (registration == nullptr)
+    {
+        return nullptr;
+    }
+
+    return registration->createInstance();
+}
+
 void RenderPipeline::applyEffectParameters(Render::BaseEffect* effect,
                                            const std::span<const RenderEffectParameterDto> effectParameters) const
 {
@@ -229,6 +245,11 @@ void RenderPipeline::resetSegmentRuntime(RenderSegmentState& runtimeSegment) con
     if (runtimeSegment.instance != nullptr)
     {
         runtimeSegment.instance->resetRuntimeState();
+    }
+
+    if (runtimeSegment.overlayInstance != nullptr)
+    {
+        runtimeSegment.overlayInstance->resetRuntimeState();
     }
 
     bumpSegmentVersion(runtimeSegment);
@@ -322,6 +343,8 @@ bool RenderPipeline::upsertRuntimeSegment(const ConfiguredRenderSegmentState& co
     runtimeSegment.palette = resolvePalette(configuredSegment.paletteSource);
     runtimeSegment.instance = resolveEffect(configuredSegment.effectAssignment.requestedEffectId);
     applyEffectParameters(runtimeSegment.instance.get(), configuredSegment.effectAssignment.parameterValues);
+    runtimeSegment.overlayInstance = resolveOverlay(configuredSegment.overlayAssignment.requestedEffectId);
+    applyEffectParameters(runtimeSegment.overlayInstance.get(), configuredSegment.overlayAssignment.parameterValues);
 
     if (!resolveSegmentPixels(runtimeSegment, segmentDefinition))
     {
@@ -604,8 +627,16 @@ bool RenderPipeline::renderDueFrame(const uint32_t nowMs)
             continue;
         }
 
-        const uint32_t nextFrameDelayMs = runtimeSegment.instance->render(
-            runtimeSegment.pixels, *runtimeSegment.palette, runtimeSegment.renderedFrames);
+        const uint32_t frameNumber = runtimeSegment.renderedFrames;
+        uint32_t nextFrameDelayMs =
+            runtimeSegment.instance->render(runtimeSegment.pixels, *runtimeSegment.palette, frameNumber);
+        if (runtimeSegment.overlayInstance != nullptr)
+        {
+            nextFrameDelayMs = std::min(
+                nextFrameDelayMs,
+                runtimeSegment.overlayInstance->render(runtimeSegment.pixels, *runtimeSegment.palette, frameNumber));
+        }
+
         ++runtimeSegment.renderedFrames;
         runtimeSegment.nextFrameDueAtMs = nowMs + std::max<uint32_t>(1U, nextFrameDelayMs);
         pendingOutputShow_ = true;

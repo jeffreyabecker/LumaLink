@@ -39,6 +39,7 @@ class ConfiguredRenderStateStore
         existing->renderMode = segment.renderMode;
         existing->paletteSource = std::move(segment.paletteSource);
         existing->effectAssignment = std::move(segment.effectAssignment);
+        existing->overlayAssignment = std::move(segment.overlayAssignment);
         commitMutation(changeMask);
         return true;
     }
@@ -137,6 +138,35 @@ class ConfiguredRenderStateStore
 
         ConfiguredRenderSegmentState updated = *segment;
         updated.effectAssignment.parameterValues = std::move(effectParameters);
+        return upsertSegment(std::move(updated));
+    }
+
+    [[nodiscard]] bool setSegmentOverlay(std::string_view segmentKey, std::string effectId,
+                                         std::vector<RenderEffectParameterDto> effectParameters = {})
+    {
+        ConfiguredRenderSegmentState* segment = findSegmentMutable(segmentKey);
+        if (segment == nullptr)
+        {
+            return false;
+        }
+
+        ConfiguredRenderSegmentState updated = *segment;
+        updated.overlayAssignment.requestedEffectId = std::move(effectId);
+        updated.overlayAssignment.parameterValues = std::move(effectParameters);
+        return upsertSegment(std::move(updated));
+    }
+
+    [[nodiscard]] bool setSegmentOverlayParameters(std::string_view segmentKey,
+                                                   std::vector<RenderEffectParameterDto> effectParameters)
+    {
+        ConfiguredRenderSegmentState* segment = findSegmentMutable(segmentKey);
+        if (segment == nullptr)
+        {
+            return false;
+        }
+
+        ConfiguredRenderSegmentState updated = *segment;
+        updated.overlayAssignment.parameterValues = std::move(effectParameters);
         return upsertSegment(std::move(updated));
     }
 

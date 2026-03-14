@@ -121,6 +121,8 @@ struct SegmentRenderStateConfig
     PaletteSourceConfig paletteSource{};
     std::string effectId;
     std::vector<RenderEffectParameterConfig> effectParameters;
+    std::string overlayId;
+    std::vector<RenderEffectParameterConfig> overlayParameters;
 
     [[nodiscard]] static SegmentRenderStateConfig fromJsonObject(const JsonObjectConst& json)
     {
@@ -143,6 +145,16 @@ struct SegmentRenderStateConfig
                 RenderEffectParameterConfig::fromJsonObject(parameterValue.as<JsonObjectConst>()));
         }
 
+        config.overlayId = json["overlayId"] | "";
+
+        JsonArrayConst overlayParametersJson = json["overlayParameters"].as<JsonArrayConst>();
+        config.overlayParameters.reserve(overlayParametersJson.size());
+        for (JsonVariantConst parameterValue : overlayParametersJson)
+        {
+            config.overlayParameters.push_back(
+                RenderEffectParameterConfig::fromJsonObject(parameterValue.as<JsonObjectConst>()));
+        }
+
         return config;
     }
 
@@ -160,12 +172,22 @@ struct SegmentRenderStateConfig
             JsonObject parameterJson = parametersJson.add<JsonObject>();
             parameter.writeJsonObject(parameterJson);
         }
+
+        json["overlayId"] = overlayId.c_str();
+        JsonArray overlayParametersJson = json["overlayParameters"].to<JsonArray>();
+        for (const RenderEffectParameterConfig& parameter : overlayParameters)
+        {
+            JsonObject parameterJson = overlayParametersJson.add<JsonObject>();
+            parameter.writeJsonObject(parameterJson);
+        }
     }
 
     [[nodiscard]] bool operator==(const SegmentRenderStateConfig& other) const
     {
-        return segmentKey == other.segmentKey && renderMode == other.renderMode && paletteSource == other.paletteSource &&
-               effectId == other.effectId && effectParameters == other.effectParameters;
+        return segmentKey == other.segmentKey && renderMode == other.renderMode &&
+               paletteSource == other.paletteSource && effectId == other.effectId &&
+               effectParameters == other.effectParameters && overlayId == other.overlayId &&
+               overlayParameters == other.overlayParameters;
     }
 };
 

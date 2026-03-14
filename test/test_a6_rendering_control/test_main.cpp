@@ -66,6 +66,7 @@ using PicoLED::RenderingControl::ReplaceSegmentConfigCommand;
 using PicoLED::RenderingControl::SegmentConfigReadModel;
 using PicoLED::RenderingControl::SetSegmentDisplayCommand;
 using PicoLED::RenderingControl::SetSegmentEffectCommand;
+using PicoLED::RenderingControl::SetSegmentOverlayCommand;
 using PicoLED::RenderingControl::SetSegmentPaletteCommand;
 using PicoLED::RenderingControl::SetSegmentRenderModeCommand;
 
@@ -253,6 +254,8 @@ RenderStateConfig makeRenderStateConfig()
         }(),
         .effectId = "solid",
         .effectParameters = {RenderEffectParameterConfig{.id = "speed", .value = int32_t{7}}},
+        .overlayId = "overlay.wave",
+        .overlayParameters = {RenderEffectParameterConfig{.id = "minimum_level", .value = 0.5f}},
     });
     return renderStateConfig;
 }
@@ -324,6 +327,7 @@ void test_rendering_control_contract_handlers_are_registered_during_kernel_setup
     TEST_ASSERT_TRUE(fixture.kernel.commands().hasHandler<SetSegmentRenderModeCommand>());
     TEST_ASSERT_TRUE(fixture.kernel.commands().hasHandler<SetSegmentPaletteCommand>());
     TEST_ASSERT_TRUE(fixture.kernel.commands().hasHandler<SetSegmentEffectCommand>());
+    TEST_ASSERT_TRUE(fixture.kernel.commands().hasHandler<SetSegmentOverlayCommand>());
     TEST_ASSERT_TRUE(fixture.kernel.commands().hasHandler<SetSegmentDisplayCommand>());
     TEST_ASSERT_TRUE(fixture.kernel.commands().hasHandler<ReplaceSegmentConfigCommand>());
     TEST_ASSERT_TRUE((fixture.kernel.queries().hasHandler<GetOutputsConfigQuery, OutputsConfigReadModel>()));
@@ -346,6 +350,7 @@ void test_rendering_control_contracts_are_published_through_shared_control_catal
     TEST_ASSERT_TRUE(catalog.response.has_value());
     TEST_ASSERT_NOT_NULL(findContract(*catalog.response, "command.rendering.outputs.replace"));
     TEST_ASSERT_NOT_NULL(findContract(*catalog.response, "command.rendering.segment.effect.set"));
+    TEST_ASSERT_NOT_NULL(findContract(*catalog.response, "command.rendering.segment.overlay.set"));
     TEST_ASSERT_NOT_NULL(findContract(*catalog.response, "command.rendering.segment.render-mode.set"));
     TEST_ASSERT_NOT_NULL(findContract(*catalog.response, "command.rendering.segment.display.set"));
     TEST_ASSERT_NOT_NULL(findContract(*catalog.response, "command.rendering.segment.palette.set"));
@@ -406,6 +411,13 @@ void test_rendering_control_commands_mutate_descriptor_and_render_state_and_quer
     const CommandResult effectResult = fixture.kernel.commands().execute(effectCommand, serialCommandContext(706));
     TEST_ASSERT_TRUE(effectResult.ok);
 
+    SetSegmentOverlayCommand overlayCommand;
+    overlayCommand.segmentKey = "front";
+    overlayCommand.overlayId = "overlay.wave";
+    overlayCommand.overlayParameters.push_back(RenderEffectParameterConfig{.id = "minimum_level", .value = 0.4f});
+    const CommandResult overlayResult = fixture.kernel.commands().execute(overlayCommand, serialCommandContext(7061));
+    TEST_ASSERT_TRUE(overlayResult.ok);
+
     const auto outputsQuery = fixture.kernel.queries().execute<GetOutputsConfigQuery, OutputsConfigReadModel>(
         GetOutputsConfigQuery{}, serialQueryContext(707));
     TEST_ASSERT_TRUE(outputsQuery.ok);
@@ -436,6 +448,10 @@ void test_rendering_control_commands_mutate_descriptor_and_render_state_and_quer
         1, static_cast<uint32_t>(renderStateQuery.response->renderStateConfig.segments[0].effectParameters.size()));
     TEST_ASSERT_EQUAL_STRING("speed",
                              renderStateQuery.response->renderStateConfig.segments[0].effectParameters[0].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("overlay.wave",
+                             renderStateQuery.response->renderStateConfig.segments[0].overlayId.c_str());
+    TEST_ASSERT_EQUAL_UINT32(
+        1, static_cast<uint32_t>(renderStateQuery.response->renderStateConfig.segments[0].overlayParameters.size()));
 
     fixture.kernel.loop();
     const auto appliedStateQuery =
@@ -464,6 +480,7 @@ void test_rendering_control_commands_mutate_descriptor_and_render_state_and_quer
     TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(persistedRenderState.segments.size()));
     TEST_ASSERT_TRUE(persistedRenderState.segments[0].paletteSource == makeUpdatedPaletteSource());
     TEST_ASSERT_EQUAL_STRING("blink", persistedRenderState.segments[0].effectId.c_str());
+    TEST_ASSERT_EQUAL_STRING("overlay.wave", persistedRenderState.segments[0].overlayId.c_str());
 }
 
 void test_rendering_control_serial_adapter_dispatches_descriptor_and_render_state_requests()
@@ -510,6 +527,10 @@ void test_rendering_control_serial_adapter_dispatches_descriptor_and_render_stat
         R"json({"kind":"command","id":"command.rendering.segment.effect.set","correlationId":807,"payload":{"segmentKey":"front","effectId":"blink","effectParameters":[{"id":"speed","valueType":"integer","value":11}]}})json");
     TEST_ASSERT_TRUE(effectCommandResponse.ok);
 
+    const ControlResponseEnvelope overlayCommandResponse = fixture.adapter.handleJsonRequest(
+        R"json({"kind":"command","id":"command.rendering.segment.overlay.set","correlationId":8071,"payload":{"segmentKey":"front","overlayId":"overlay.wave","overlayParameters":[{"id":"minimum_level","valueType":"float","value":0.4}]}})json");
+    TEST_ASSERT_TRUE(overlayCommandResponse.ok);
+
     const ControlResponseEnvelope renderStateQueryResponse = fixture.adapter.handleJsonRequest(
         R"json({"kind":"query","id":"query.rendering.state","correlationId":808,"payload":{}})json");
     TEST_ASSERT_TRUE(renderStateQueryResponse.ok);
@@ -520,6 +541,9 @@ void test_rendering_control_serial_adapter_dispatches_descriptor_and_render_stat
     TEST_ASSERT_EQUAL_STRING("blink", renderStateModel.renderStateConfig.segments[0].effectId.c_str());
     TEST_ASSERT_EQUAL_UINT32(
         1, static_cast<uint32_t>(renderStateModel.renderStateConfig.segments[0].effectParameters.size()));
+    TEST_ASSERT_EQUAL_STRING("overlay.wave", renderStateModel.renderStateConfig.segments[0].overlayId.c_str());
+    TEST_ASSERT_EQUAL_UINT32(
+        1, static_cast<uint32_t>(renderStateModel.renderStateConfig.segments[0].overlayParameters.size()));
 
     fixture.kernel.loop();
     const ControlResponseEnvelope appliedStateQueryResponse = fixture.adapter.handleJsonRequest(
@@ -553,6 +577,15 @@ void test_rendering_control_validates_known_effect_assignments_through_command_p
     const CommandResult validResult = fixture.kernel.commands().execute(validCommand, serialCommandContext(902));
     TEST_ASSERT_TRUE(validResult.ok);
 
+    SetSegmentOverlayCommand validOverlayCommand;
+    validOverlayCommand.segmentKey = "front";
+    validOverlayCommand.overlayId = "effects.test.validated";
+    validOverlayCommand.overlayParameters.push_back(RenderEffectParameterConfig{.id = "speed", .value = int32_t{8}});
+
+    const CommandResult validOverlayResult =
+        fixture.kernel.commands().execute(validOverlayCommand, serialCommandContext(9021));
+    TEST_ASSERT_TRUE(validOverlayResult.ok);
+
     const auto renderStateQuery =
         fixture.kernel.queries().execute<GetRenderStateConfigQuery, RenderStateConfigReadModel>(
             GetRenderStateConfigQuery{}, serialQueryContext(903));
@@ -570,6 +603,10 @@ void test_rendering_control_validates_known_effect_assignments_through_command_p
         "#3366FF",
         std::get<std::string>(renderStateQuery.response->renderStateConfig.segments[0].effectParameters[2].value)
             .c_str());
+    TEST_ASSERT_EQUAL_STRING("effects.test.validated",
+                             renderStateQuery.response->renderStateConfig.segments[0].overlayId.c_str());
+    TEST_ASSERT_EQUAL_UINT32(
+        3, static_cast<uint32_t>(renderStateQuery.response->renderStateConfig.segments[0].overlayParameters.size()));
 
     SetSegmentEffectCommand invalidCommand;
     invalidCommand.segmentKey = "front";
@@ -590,6 +627,16 @@ void test_rendering_control_validates_known_effect_assignments_through_command_p
         fixture.kernel.commands().execute(invalidColorCommand, serialCommandContext(905));
     TEST_ASSERT_FALSE(invalidColorResult.ok);
     TEST_ASSERT_EQUAL_STRING("SEGMENT_EFFECT_SET_FAILED", invalidColorResult.code.c_str());
+
+    SetSegmentOverlayCommand invalidOverlayCommand;
+    invalidOverlayCommand.segmentKey = "front";
+    invalidOverlayCommand.overlayId = "effects.test.validated";
+    invalidOverlayCommand.overlayParameters.push_back(RenderEffectParameterConfig{.id = "speed", .value = int32_t{99}});
+
+    const CommandResult invalidOverlayResult =
+        fixture.kernel.commands().execute(invalidOverlayCommand, serialCommandContext(906));
+    TEST_ASSERT_FALSE(invalidOverlayResult.ok);
+    TEST_ASSERT_EQUAL_STRING("SEGMENT_OVERLAY_SET_FAILED", invalidOverlayResult.code.c_str());
 }
 
 int main(int, char**)

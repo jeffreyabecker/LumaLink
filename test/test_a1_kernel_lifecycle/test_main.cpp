@@ -316,7 +316,7 @@ void test_kernel_exposes_ready_effect_manager_during_module_configure_and_setup(
     TEST_ASSERT_TRUE(effectModule.registered);
     TEST_ASSERT_EQUAL(1, effectModule.registerCalls);
     TEST_ASSERT_TRUE(kernel.effects().ready());
-    TEST_ASSERT_EQUAL_UINT32(4, static_cast<uint32_t>(kernel.effects().registrationCount()));
+    TEST_ASSERT_EQUAL_UINT32(5, static_cast<uint32_t>(kernel.effects().registrationCount()));
 
     const PicoLED::Render::EffectRegistration* stored = kernel.effects().find(effectModule.registeredEffectId);
     TEST_ASSERT_NOT_NULL(stored);
@@ -350,7 +350,7 @@ void test_effect_module_can_register_during_setup_phase()
     TEST_ASSERT_TRUE(effectModule.sawRegistrarSourceModule);
     TEST_ASSERT_TRUE(effectModule.registered);
     TEST_ASSERT_EQUAL(1, effectModule.registerCalls);
-    TEST_ASSERT_EQUAL_UINT32(4, static_cast<uint32_t>(kernel.effects().registrationCount()));
+    TEST_ASSERT_EQUAL_UINT32(5, static_cast<uint32_t>(kernel.effects().registrationCount()));
 
     const PicoLED::Render::EffectRegistration* stored = kernel.effects().find(effectModule.registeredEffectId);
     TEST_ASSERT_NOT_NULL(stored);
@@ -475,28 +475,29 @@ void test_kernel_registers_control_catalog_query_as_baseline_contract_during_con
     TEST_ASSERT_EQUAL_UINT32(1, result.response->schemaVersion);
     TEST_ASSERT_EQUAL_UINT32(kernel.controlCatalog().catalogGeneration(), result.response->stateVersion);
     TEST_ASSERT_EQUAL_UINT32(kernel.controlCatalog().catalogGeneration(), result.response->catalogGeneration);
-    TEST_ASSERT_EQUAL_UINT32(21, result.response->contracts.size());
+    TEST_ASSERT_EQUAL_UINT32(22, result.response->contracts.size());
     TEST_ASSERT_EQUAL_STRING("command.palette.remove", result.response->contracts[0].id.c_str());
     TEST_ASSERT_EQUAL_STRING("command.palette.reorder", result.response->contracts[1].id.c_str());
     TEST_ASSERT_EQUAL_STRING("command.palette.upsert", result.response->contracts[2].id.c_str());
     TEST_ASSERT_EQUAL_STRING("command.rendering.outputs.replace", result.response->contracts[3].id.c_str());
     TEST_ASSERT_EQUAL_STRING("command.rendering.segment.display.set", result.response->contracts[4].id.c_str());
     TEST_ASSERT_EQUAL_STRING("command.rendering.segment.effect.set", result.response->contracts[5].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("command.rendering.segment.palette.set", result.response->contracts[6].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("command.rendering.segment.render-mode.set", result.response->contracts[7].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("command.rendering.segments.replace", result.response->contracts[8].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("command.rendering.state.replace", result.response->contracts[9].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("command.system.state.apply", result.response->contracts[10].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("query.control.catalog", result.response->contracts[11].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("query.effect.catalog", result.response->contracts[12].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("query.module.catalog", result.response->contracts[13].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("query.palette.catalog", result.response->contracts[14].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("query.palette.get", result.response->contracts[15].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("query.rendering.applied", result.response->contracts[16].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("query.rendering.outputs", result.response->contracts[17].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("query.rendering.segments", result.response->contracts[18].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("query.rendering.state", result.response->contracts[19].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("query.system.state", result.response->contracts[20].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("command.rendering.segment.overlay.set", result.response->contracts[6].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("command.rendering.segment.palette.set", result.response->contracts[7].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("command.rendering.segment.render-mode.set", result.response->contracts[8].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("command.rendering.segments.replace", result.response->contracts[9].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("command.rendering.state.replace", result.response->contracts[10].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("command.system.state.apply", result.response->contracts[11].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("query.control.catalog", result.response->contracts[12].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("query.effect.catalog", result.response->contracts[13].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("query.module.catalog", result.response->contracts[14].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("query.palette.catalog", result.response->contracts[15].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("query.palette.get", result.response->contracts[16].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("query.rendering.applied", result.response->contracts[17].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("query.rendering.outputs", result.response->contracts[18].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("query.rendering.segments", result.response->contracts[19].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("query.rendering.state", result.response->contracts[20].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("query.system.state", result.response->contracts[21].id.c_str());
 }
 
 void test_kernel_registers_effect_catalog_query_and_flows_tags()
@@ -579,6 +580,19 @@ void test_kernel_registers_effect_catalog_query_and_flows_tags()
     TEST_ASSERT_EQUAL_STRING("background_mode", fadeIterator->parameters[2].id.c_str());
     TEST_ASSERT_EQUAL_STRING("waveform", fadeIterator->parameters[3].id.c_str());
 
+    const auto overlayIterator =
+        std::find_if(result.response->effects.begin(), result.response->effects.end(),
+                     [](const auto& effect) { return effect.id == EffectsCoreModule::IntensityOverlayEffectId; });
+    TEST_ASSERT_TRUE(overlayIterator != result.response->effects.end());
+    TEST_ASSERT_EQUAL_STRING("Intensity Overlay", overlayIterator->displayName.c_str());
+    TEST_ASSERT_EQUAL_STRING("effects.core", overlayIterator->sourceModule.c_str());
+    TEST_ASSERT_EQUAL_STRING("core,overlay,intensity,waveform", overlayIterator->tags.c_str());
+    TEST_ASSERT_EQUAL_UINT32(4, static_cast<uint32_t>(overlayIterator->parameters.size()));
+    TEST_ASSERT_EQUAL_STRING("cycle_time_ms", overlayIterator->parameters[0].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("minimum_level", overlayIterator->parameters[1].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("maximum_level", overlayIterator->parameters[2].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("waveform", overlayIterator->parameters[3].id.c_str());
+
     ControlRequestEnvelope request;
     request.kind = ControlContractKind::Query;
     request.id = std::string(GetEffectCatalogQuery::TypeKey);
@@ -636,6 +650,17 @@ void test_kernel_registers_effect_catalog_query_and_flows_tags()
     TEST_ASSERT_EQUAL_STRING("blend_amount", dispatchedFadeIterator->parameters[1].id.c_str());
     TEST_ASSERT_EQUAL_STRING("background_mode", dispatchedFadeIterator->parameters[2].id.c_str());
     TEST_ASSERT_EQUAL_STRING("waveform", dispatchedFadeIterator->parameters[3].id.c_str());
+
+    const auto dispatchedOverlayIterator =
+        std::find_if(dispatchedModel.effects.begin(), dispatchedModel.effects.end(),
+                     [](const auto& effect) { return effect.id == EffectsCoreModule::IntensityOverlayEffectId; });
+    TEST_ASSERT_TRUE(dispatchedOverlayIterator != dispatchedModel.effects.end());
+    TEST_ASSERT_EQUAL_STRING("Intensity Overlay", dispatchedOverlayIterator->displayName.c_str());
+    TEST_ASSERT_EQUAL_UINT32(4, static_cast<uint32_t>(dispatchedOverlayIterator->parameters.size()));
+    TEST_ASSERT_EQUAL_STRING("cycle_time_ms", dispatchedOverlayIterator->parameters[0].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("minimum_level", dispatchedOverlayIterator->parameters[1].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("maximum_level", dispatchedOverlayIterator->parameters[2].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("waveform", dispatchedOverlayIterator->parameters[3].id.c_str());
 }
 
 void test_kernel_registers_and_executes_baseline_system_state_contracts_during_configure()

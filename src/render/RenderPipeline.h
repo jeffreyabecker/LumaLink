@@ -32,6 +32,7 @@ struct RenderSegmentState
     SegmentRenderMode renderMode = SegmentRenderMode::Effect;
     RuntimePaletteHandle palette{};
     Render::BaseEffectPtr instance{};
+    Render::BaseEffectPtr overlayInstance{};
     PicoLED::PixelView pixels;
     uint32_t renderedFrames = 0;
     uint32_t nextFrameDueAtMs = 0;
@@ -88,6 +89,7 @@ class RenderPipeline
                          const std::optional<SegmentDefinitionConfig>& segmentDefinition);
     [[nodiscard]] RuntimePaletteHandle resolvePalette(const PaletteSourceConfig& paletteSource) const;
     [[nodiscard]] Render::BaseEffectPtr resolveEffect(std::string_view effectId) const;
+    [[nodiscard]] Render::BaseEffectPtr resolveOverlay(std::string_view effectId) const;
     void applyEffectParameters(Render::BaseEffect* effect,
                    std::span<const RenderEffectParameterDto> effectParameters) const;
     void resetSegmentRuntime(RenderSegmentState& runtimeSegment) const;

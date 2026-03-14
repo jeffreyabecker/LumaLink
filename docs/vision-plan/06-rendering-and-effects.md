@@ -733,7 +733,7 @@ Rules:
     - Effect instance lifetime is tied to effect assignment, not palette edits.
 
 4. Configured and applied effect assignment state are distinct.
-    - Control-side configured render state stores the requested effect id plus validated parameter values.
+    - Control-side configured render state stores the requested base effect id plus validated parameter values, and may also store an optional overlay effect assignment that post-processes the rendered segment colors before output.
     - Render-side applied state stores the resolved effect id, source-module ownership, fallback reason when needed, and the live effect instance.
 
 5. No hidden global palette state.

@@ -18,6 +18,9 @@ class EffectsCoreModule : public EffectModule
     static constexpr std::string_view FadeEffectId = "effects.core.fade";
     static constexpr std::string_view FadeEffectDisplayName = "Fade";
     static constexpr std::string_view FadeEffectTags = "core,pulse,fade,palette";
+    static constexpr std::string_view IntensityOverlayEffectId = "effects.core.intensity-overlay";
+    static constexpr std::string_view IntensityOverlayEffectDisplayName = "Intensity Overlay";
+    static constexpr std::string_view IntensityOverlayEffectTags = "core,overlay,intensity,waveform";
     static constexpr std::string_view CatalogBoundary =
         "Baseline fallback plus all planned first-party 1D effects, organized in the UI by registration tags";
 

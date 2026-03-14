@@ -12,6 +12,7 @@
 #include "kernel/PaletteManager.h"
 #include "kernel/RenderingManager.h"
 #include "modules/effects_core/EffectsCoreModule.h"
+#include "modules/effects_core/IntensityOverlayEffect.h"
 #include "render/PaletteFactory.h"
 #include "render/BaseEffect.h"
 #include "render/RenderCommandQueue.h"
@@ -702,6 +703,46 @@ void test_render_pipeline_switches_effect_instances_when_selection_changes()
     TEST_ASSERT_EQUAL_UINT32(1, effectBPtr->renderCount);
 }
 
+void test_render_pipeline_applies_overlay_after_base_effect()
+{
+    HostFsFixture fixture;
+    writeDefaultCatalog(fixture);
+    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    EffectManager effectManager(configurationManager);
+    PaletteManager paletteManager(configurationManager);
+    RenderingManager renderingManager(configurationManager);
+    RenderQueueFixture renderQueue(renderingManager);
+
+    TEST_ASSERT_TRUE(configurationManager.begin());
+    TEST_ASSERT_TRUE(effectManager.begin());
+    TEST_ASSERT_TRUE(paletteManager.begin());
+    TEST_ASSERT_TRUE(renderingManager.begin());
+
+    TEST_ASSERT_TRUE(effectManager.registerEffect(makeEffectRegistration(
+        "solid-red", []() { return std::make_unique<SolidColorEffect>(PicoLED::Color{2000, 0, 0, 0, 0}, 16); })));
+    TEST_ASSERT_TRUE(effectManager.registerEffect(makeEffectRegistration(
+        "overlay-half", []() { return std::make_unique<PicoLED::Render::IntensityOverlayEffect>(16); })));
+
+    RenderPipeline pipeline(renderQueue.queue, &effectManager);
+    FakePixelBus* busPtr = adoptFakeBus(pipeline, "main", 2);
+
+    ConfiguredRenderSegmentState configuredSegment = makeConfiguredSegment("main", "aurora", "solid-red");
+    configuredSegment.overlayAssignment.requestedEffectId = "overlay-half";
+    configuredSegment.overlayAssignment.parameterValues = {
+        PicoLED::RenderEffectParameterDto{.id = "cycle_time_ms", .value = int32_t{0}},
+        PicoLED::RenderEffectParameterDto{.id = "minimum_level", .value = 0.5f},
+        PicoLED::RenderEffectParameterDto{.id = "maximum_level", .value = 0.5f},
+        PicoLED::RenderEffectParameterDto{.id = "waveform", .value = std::string{"sine"}},
+    };
+
+    TEST_ASSERT_TRUE(renderingManager.upsertSegment(configuredSegment));
+    TEST_ASSERT_TRUE(pipeline.loop(0));
+
+    const PicoLED::Color expected{1000, 0, 0, 0, 0};
+    TEST_ASSERT_TRUE(busPtr->pixels()[0] == expected);
+    TEST_ASSERT_TRUE(busPtr->pixels()[1] == expected);
+}
+
 void test_rendering_manager_publishes_related_segment_mutations_as_single_batch()
 {
     HostFsFixture fixture;
@@ -742,6 +783,42 @@ void test_rendering_manager_publishes_related_segment_mutations_as_single_batch(
     TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(parametersCommand->effectParameters.size()));
     TEST_ASSERT_EQUAL_STRING("speed", parametersCommand->effectParameters[0].id.c_str());
     TEST_ASSERT_FALSE(renderQueue.queue.tryDequeue(commands));
+}
+
+void test_rendering_manager_publishes_overlay_mutations_as_segment_snapshots()
+{
+    HostFsFixture fixture;
+    writeDefaultCatalog(fixture);
+    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    PaletteManager paletteManager(configurationManager);
+    RenderingManager renderingManager(configurationManager);
+    RenderQueueFixture renderQueue(renderingManager);
+
+    TEST_ASSERT_TRUE(configurationManager.begin());
+    TEST_ASSERT_TRUE(paletteManager.begin());
+    TEST_ASSERT_TRUE(renderingManager.begin());
+    TEST_ASSERT_TRUE(renderingManager.upsertSegment(makeConfiguredSegment("main", "aurora", "effects.custom")));
+
+    renderQueue.queue.clear();
+
+    std::vector<PicoLED::RenderEffectParameterDto> parameters;
+    parameters.push_back(PicoLED::RenderEffectParameterDto{.id = "minimum_level", .value = 0.25f});
+
+    TEST_ASSERT_TRUE(renderingManager.setSegmentOverlay("main", "effects.overlay", parameters));
+    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(renderQueue.queue.count()));
+
+    RenderCommandBatch commands;
+    TEST_ASSERT_TRUE(renderQueue.queue.tryDequeue(commands));
+    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(commands.size()));
+    TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(RenderCommandType::AddSegment),
+                            static_cast<uint8_t>(commands[0]->typeCode()));
+
+    const auto* addSegmentCommand = static_cast<const AddSegmentRenderCommand*>(commands[0].get());
+    TEST_ASSERT_EQUAL_STRING("main", addSegmentCommand->configuredSegment.segmentKey.c_str());
+    TEST_ASSERT_EQUAL_STRING("effects.overlay",
+                             addSegmentCommand->configuredSegment.overlayAssignment.requestedEffectId.c_str());
+    TEST_ASSERT_EQUAL_UINT32(
+        1, static_cast<uint32_t>(addSegmentCommand->configuredSegment.overlayAssignment.parameterValues.size()));
 }
 
 void test_rendering_manager_emits_self_sufficient_runtime_mutation_commands()
@@ -1044,7 +1121,9 @@ int main(int, char**)
     RUN_TEST(test_render_pipeline_refreshes_generator_backed_palette_between_frames);
     RUN_TEST(test_render_pipeline_recreates_default_effect_when_segment_effect_is_reset);
     RUN_TEST(test_render_pipeline_switches_effect_instances_when_selection_changes);
+    RUN_TEST(test_render_pipeline_applies_overlay_after_base_effect);
     RUN_TEST(test_rendering_manager_publishes_related_segment_mutations_as_single_batch);
+    RUN_TEST(test_rendering_manager_publishes_overlay_mutations_as_segment_snapshots);
     RUN_TEST(test_rendering_manager_emits_self_sufficient_runtime_mutation_commands);
     RUN_TEST(test_render_pipeline_consumes_external_display_during_queue_drain);
     RUN_TEST(test_render_pipeline_reconciles_topology_backed_default_segment_state_from_rendering_manager);

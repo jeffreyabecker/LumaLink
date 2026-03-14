@@ -397,6 +397,43 @@ class RenderingControlService::SetSegmentEffectCommandHandler
     RenderingManager* renderingManager_ = nullptr;
 };
 
+class RenderingControlService::SetSegmentOverlayCommandHandler
+    : public ICommandHandler<RenderingControl::SetSegmentOverlayCommand>
+{
+  public:
+    void bind(RenderingManager* renderingManager) { renderingManager_ = renderingManager; }
+
+    CommandResult execute(const RenderingControl::SetSegmentOverlayCommand& command,
+                          const CommandContext& context) override
+    {
+        if (renderingManager_ == nullptr || !renderingManager_->ready())
+        {
+            return CommandResult::failure(context.correlationId, "RENDERING_COMMAND_UNAVAILABLE",
+                                          "Segment overlay command handler is not initialized");
+        }
+
+        std::vector<RenderEffectParameterDto> overlayParameters;
+        overlayParameters.reserve(command.overlayParameters.size());
+        for (const RenderEffectParameterConfig& parameter : command.overlayParameters)
+        {
+            overlayParameters.push_back(RenderEffectParameterDto{parameter.id, parameter.value});
+        }
+
+        const uint32_t previousVersion = renderingManager_->snapshot().stateVersion;
+        if (!renderingManager_->setSegmentOverlay(command.segmentKey, command.overlayId, std::move(overlayParameters)))
+        {
+            return CommandResult::failure(context.correlationId, "SEGMENT_OVERLAY_SET_FAILED",
+                                          "Segment overlay update was rejected");
+        }
+
+        return CommandResult::success(context.correlationId, previousVersion,
+                                      renderingManager_->snapshot().stateVersion, "Segment overlay updated");
+    }
+
+  private:
+    RenderingManager* renderingManager_ = nullptr;
+};
+
 void RenderingControlService::bind(RenderingManager& renderingManager, const RenderPipeline& renderPipeline)
 {
     renderingManager_ = &renderingManager;
@@ -412,6 +449,7 @@ void RenderingControlService::bind(RenderingManager& renderingManager, const Ren
     static SetSegmentRenderModeCommandHandler setSegmentRenderModeCommandHandler;
     static SetSegmentPaletteCommandHandler setSegmentPaletteCommandHandler;
     static SetSegmentEffectCommandHandler setSegmentEffectCommandHandler;
+    static SetSegmentOverlayCommandHandler setSegmentOverlayCommandHandler;
     static SetSegmentDisplayCommandHandler setSegmentDisplayCommandHandler;
 
     outputsQueryHandler.bind(&renderingManager);
@@ -424,6 +462,7 @@ void RenderingControlService::bind(RenderingManager& renderingManager, const Ren
     setSegmentRenderModeCommandHandler.bind(&renderingManager);
     setSegmentPaletteCommandHandler.bind(&renderingManager);
     setSegmentEffectCommandHandler.bind(&renderingManager);
+    setSegmentOverlayCommandHandler.bind(&renderingManager);
     setSegmentDisplayCommandHandler.bind(&renderingManager);
 
     outputsQueryHandler_ = &outputsQueryHandler;
@@ -436,6 +475,7 @@ void RenderingControlService::bind(RenderingManager& renderingManager, const Ren
     setSegmentRenderModeCommandHandler_ = &setSegmentRenderModeCommandHandler;
     setSegmentPaletteCommandHandler_ = &setSegmentPaletteCommandHandler;
     setSegmentEffectCommandHandler_ = &setSegmentEffectCommandHandler;
+    setSegmentOverlayCommandHandler_ = &setSegmentOverlayCommandHandler;
     setSegmentDisplayCommandHandler_ = &setSegmentDisplayCommandHandler;
 }
 
@@ -451,6 +491,8 @@ bool RenderingControlService::registerHandlers(CommandBus& commands, QueryBus& q
                                                                                 *setSegmentPaletteCommandHandler_) &&
            commands.registerHandler<RenderingControl::SetSegmentEffectCommand>(owner,
                                                                                *setSegmentEffectCommandHandler_) &&
+           commands.registerHandler<RenderingControl::SetSegmentOverlayCommand>(owner,
+                                                                                *setSegmentOverlayCommandHandler_) &&
            commands.registerHandler<RenderingControl::SetSegmentDisplayCommand>(owner,
                                                                                 *setSegmentDisplayCommandHandler_) &&
            commands.registerHandler<RenderingControl::ReplaceSegmentConfigCommand>(owner,
@@ -472,6 +514,7 @@ bool RenderingControlService::registerCatalog(ControlCatalogProvider& catalog, c
            catalog.registerCommandContract<RenderingControl::SetSegmentRenderModeCommand>(provider) &&
            catalog.registerCommandContract<RenderingControl::SetSegmentPaletteCommand>(provider) &&
            catalog.registerCommandContract<RenderingControl::SetSegmentEffectCommand>(provider) &&
+           catalog.registerCommandContract<RenderingControl::SetSegmentOverlayCommand>(provider) &&
            catalog.registerCommandContract<RenderingControl::SetSegmentDisplayCommand>(provider) &&
            catalog.registerCommandContract<RenderingControl::ReplaceSegmentConfigCommand>(provider) &&
            catalog.registerQueryContract<RenderingControl::GetOutputsConfigQuery,
@@ -491,6 +534,7 @@ bool RenderingControlService::registerDispatcher(ControlDispatcher& dispatcher, 
            dispatcher.registerCommand<RenderingControl::SetSegmentRenderModeCommand>(provider) &&
            dispatcher.registerCommand<RenderingControl::SetSegmentPaletteCommand>(provider) &&
            dispatcher.registerCommand<RenderingControl::SetSegmentEffectCommand>(provider) &&
+           dispatcher.registerCommand<RenderingControl::SetSegmentOverlayCommand>(provider) &&
            dispatcher.registerCommand<RenderingControl::SetSegmentDisplayCommand>(provider) &&
            dispatcher.registerCommand<RenderingControl::ReplaceSegmentConfigCommand>(provider) &&
            dispatcher.registerQuery<RenderingControl::GetOutputsConfigQuery, RenderingControl::OutputsConfigReadModel>(

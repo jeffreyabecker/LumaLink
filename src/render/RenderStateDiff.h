@@ -34,9 +34,10 @@ inline constexpr RenderChangeClass classifyRenderStateChange(const RenderStateCh
                                                    RenderStateChange::OutputTopology |
                                                    RenderStateChange::SegmentTopology;
 
-    constexpr RenderStateChange TrivialChanges = RenderStateChange::RenderMode | RenderStateChange::PaletteSelection |
-                                                 RenderStateChange::EffectSelection |
-                                                 RenderStateChange::EffectParameters;
+    constexpr RenderStateChange TrivialChanges =
+        RenderStateChange::RenderMode | RenderStateChange::PaletteSelection | RenderStateChange::EffectSelection |
+        RenderStateChange::EffectParameters | RenderStateChange::OverlaySelection |
+        RenderStateChange::OverlayParameters;
 
     if (hasAnyRenderStateChange(changeMask, IntrusiveChanges))
     {
@@ -77,6 +78,16 @@ inline RenderStateChange determineConfiguredSegmentChange(const ConfiguredRender
     if (current.effectAssignment.parameterValues != updated.effectAssignment.parameterValues)
     {
         changeMask |= RenderStateChange::EffectParameters;
+    }
+
+    if (current.overlayAssignment.requestedEffectId != updated.overlayAssignment.requestedEffectId)
+    {
+        changeMask |= RenderStateChange::OverlaySelection;
+    }
+
+    if (current.overlayAssignment.parameterValues != updated.overlayAssignment.parameterValues)
+    {
+        changeMask |= RenderStateChange::OverlayParameters;
     }
 
     return changeMask;

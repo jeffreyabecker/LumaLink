@@ -23,8 +23,10 @@ enum class RenderStateChange : uint32_t
     PaletteSelection = 1U << 4,
     EffectSelection = 1U << 5,
     EffectParameters = 1U << 6,
-    OutputTopology = 1U << 7,
-    SegmentTopology = 1U << 8,
+    OverlaySelection = 1U << 7,
+    OverlayParameters = 1U << 8,
+    OutputTopology = 1U << 9,
+    SegmentTopology = 1U << 10,
 };
 
 inline constexpr std::string_view SegmentRenderModeOff = "off";
@@ -109,6 +111,7 @@ struct ConfiguredRenderSegmentState
     SegmentRenderMode renderMode = SegmentRenderMode::Effect;
     PaletteSourceConfig paletteSource{};
     ConfiguredRenderEffectAssignment effectAssignment{};
+    ConfiguredRenderEffectAssignment overlayAssignment{};
 };
 
 struct ConfiguredRenderStateSnapshot

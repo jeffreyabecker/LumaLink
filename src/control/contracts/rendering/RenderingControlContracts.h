@@ -127,6 +127,15 @@ struct SetSegmentEffectCommand
     std::vector<RenderEffectParameterConfig> effectParameters;
 };
 
+struct SetSegmentOverlayCommand
+{
+    static constexpr std::string_view TypeKey = "command.rendering.segment.overlay.set";
+
+    std::string segmentKey;
+    std::string overlayId;
+    std::vector<RenderEffectParameterConfig> overlayParameters;
+};
+
 struct SetSegmentDisplayCommand
 {
     static constexpr std::string_view TypeKey = "command.rendering.segment.display.set";

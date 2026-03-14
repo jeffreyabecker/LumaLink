@@ -4,6 +4,7 @@
 
 #include "modules/effects_core/BlinkEffect.h"
 #include "modules/effects_core/FadeEffect.h"
+#include "modules/effects_core/IntensityOverlayEffect.h"
 #include "render/FillEffect.h"
 
 namespace PicoLED
@@ -157,6 +158,16 @@ Render::EffectParameterDescriptor makePulseBackgroundModeParameter()
     return descriptor;
 }
 
+Render::EffectParameterDescriptor makeMinimumLevelParameter()
+{
+    return makeFloatSliderParameter(EffectParameters::MinimumLevelParameterId, "Minimum Level", 0.20f, 0.0f, 1.0f);
+}
+
+Render::EffectParameterDescriptor makeMaximumLevelParameter()
+{
+    return makeFloatSliderParameter(EffectParameters::MaximumLevelParameterId, "Maximum Level", 1.0f, 0.0f, 1.0f);
+}
+
 Render::EffectRegistration makeFillRegistration()
 {
     Render::EffectRegistration registration;
@@ -219,6 +230,27 @@ Render::EffectRegistration makeFadeRegistration()
     return registration;
 }
 
+Render::EffectRegistration makeIntensityOverlayRegistration()
+{
+    Render::EffectRegistration registration;
+    registration.id = std::string(EffectsCoreModule::IntensityOverlayEffectId);
+    registration.displayName = std::string(EffectsCoreModule::IntensityOverlayEffectDisplayName);
+    registration.description =
+        "Waveform-driven intensity filter overlay contributed by the built-in effects.core module";
+    registration.tags = std::string(EffectsCoreModule::IntensityOverlayEffectTags);
+    registration.palette.required = true;
+    registration.palette.applicationMode = Render::EffectPaletteApplicationMode::BlendWithParameters;
+    registration.palette.allowsPaletteSelection = true;
+    registration.parameters = {
+        makeIntegerNumericParameter(EffectParameters::CycleTimeMsParameterId, "Cycle Time", 1000, 0, 10000, "ms"),
+        makeMinimumLevelParameter(),
+        makeMaximumLevelParameter(),
+        makeWaveformParameter(EffectParameters::WaveformSine),
+    };
+    registration.factory = []() -> Render::BaseEffectPtr { return std::make_unique<Render::IntensityOverlayEffect>(); };
+    return registration;
+}
+
 } // namespace
 
 EffectsCoreModule::EffectsCoreModule()
@@ -238,7 +270,12 @@ bool EffectsCoreModule::registerEffects(EffectRegistrar& registrar)
         return false;
     }
 
-    return registrar.registerEffect(makeFadeRegistration());
+    if (!registrar.registerEffect(makeFadeRegistration()))
+    {
+        return false;
+    }
+
+    return registrar.registerEffect(makeIntensityOverlayRegistration());
 }
 
 } // namespace PicoLED

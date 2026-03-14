@@ -444,6 +444,51 @@ bool RenderingManager::setSegmentEffect(std::string_view segmentKey, std::string
     return true;
 }
 
+bool RenderingManager::setSegmentOverlay(std::string_view segmentKey, std::string overlayId,
+                                         std::vector<RenderEffectParameterDto> overlayParameters)
+{
+    if (!initialized_)
+    {
+        return false;
+    }
+
+    ConfiguredRenderEffectAssignment normalizedAssignment;
+    if (!normalizeEffectAssignment(std::move(overlayId), std::move(overlayParameters), normalizedAssignment))
+    {
+        return false;
+    }
+
+    const std::vector<std::string> targets = resolveSegmentMutationTargets(segmentKey);
+    if (targets.empty())
+    {
+        return false;
+    }
+
+    const ConfiguredRenderStateSnapshot previousSnapshot = configuredState_.snapshot();
+    ConfiguredRenderStateStore candidate = configuredState_;
+    bool changed = false;
+    for (const std::string& target : targets)
+    {
+        changed = candidate.setSegmentOverlay(target, normalizedAssignment.requestedEffectId,
+                                              normalizedAssignment.parameterValues) ||
+                  changed;
+    }
+
+    if (!changed)
+    {
+        return false;
+    }
+
+    if (!persistConfiguredState(candidate.snapshot()))
+    {
+        return false;
+    }
+
+    configuredState_ = std::move(candidate);
+    publishConfiguredSegmentChanges(previousSnapshot, configuredState_.snapshot());
+    return true;
+}
+
 bool RenderingManager::setSegmentDisplay(std::string_view segmentKey, std::vector<Color> colors)
 {
     if (!initialized_ || renderCommandQueue_ == nullptr)
@@ -825,8 +870,19 @@ void RenderingManager::publishConfiguredSegmentChanges(const ConfiguredRenderSta
             previousSegment->effectAssignment.requestedEffectId != currentSegment.effectAssignment.requestedEffectId;
         const bool effectParametersChanged =
             previousSegment->effectAssignment.parameterValues != currentSegment.effectAssignment.parameterValues;
+        const bool overlayChanged =
+            previousSegment->overlayAssignment.requestedEffectId != currentSegment.overlayAssignment.requestedEffectId;
+        const bool overlayParametersChanged =
+            previousSegment->overlayAssignment.parameterValues != currentSegment.overlayAssignment.parameterValues;
         const bool hasTopologyDefinition = hasSegmentDefinition(currentSegment.segmentKey);
-        if (hasTopologyDefinition && (renderModeChanged || paletteChanged || effectChanged || effectParametersChanged))
+        if (hasTopologyDefinition && (renderModeChanged || paletteChanged || effectChanged || effectParametersChanged ||
+                                      overlayChanged || overlayParametersChanged))
+        {
+            appendSegmentSnapshot(currentSegment, commands);
+            continue;
+        }
+
+        if (overlayChanged || overlayParametersChanged)
         {
             appendSegmentSnapshot(currentSegment, commands);
             continue;
@@ -1076,6 +1132,22 @@ ConfiguredRenderSegmentState RenderingManager::toConfiguredRenderSegment(const S
     }
 
     segment.effectAssignment = std::move(normalizedAssignment);
+
+    std::vector<RenderEffectParameterDto> overlayParameters;
+    overlayParameters.reserve(config.overlayParameters.size());
+    for (const RenderEffectParameterConfig& parameter : config.overlayParameters)
+    {
+        overlayParameters.push_back(RenderEffectParameterDto{parameter.id, parameter.value});
+    }
+
+    ConfiguredRenderEffectAssignment normalizedOverlayAssignment;
+    if (!normalizeEffectAssignment(config.overlayId, std::move(overlayParameters), normalizedOverlayAssignment))
+    {
+        normalizedOverlayAssignment.requestedEffectId = config.overlayId;
+        normalizedOverlayAssignment.parameterValues.clear();
+    }
+
+    segment.overlayAssignment = std::move(normalizedOverlayAssignment);
     return segment;
 }
 
@@ -1091,6 +1163,14 @@ SegmentRenderStateConfig RenderingManager::toSegmentRenderStateConfig(const Conf
     for (const RenderEffectParameterDto& parameter : segment.effectAssignment.parameterValues)
     {
         entry.effectParameters.push_back(RenderEffectParameterConfig{parameter.id, parameter.value});
+    }
+
+    entry.overlayId = segment.overlayAssignment.requestedEffectId;
+    entry.overlayParameters.reserve(segment.overlayAssignment.parameterValues.size());
+
+    for (const RenderEffectParameterDto& parameter : segment.overlayAssignment.parameterValues)
+    {
+        entry.overlayParameters.push_back(RenderEffectParameterConfig{parameter.id, parameter.value});
     }
 
     return entry;

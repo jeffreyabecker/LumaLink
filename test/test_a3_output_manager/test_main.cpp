@@ -74,6 +74,11 @@ RenderEffectParameterDto makeIntegerParameter(const char* id, const int32_t valu
     return RenderEffectParameterDto{.id = id, .value = value};
 }
 
+RenderEffectParameterDto makeFloatParameter(const char* id, const float value)
+{
+    return RenderEffectParameterDto{.id = id, .value = value};
+}
+
 OutputsConfig makeOutputsConfig()
 {
     OutputsConfig outputsConfig;
@@ -199,16 +204,18 @@ void test_rendering_manager_updates_segment_properties_through_public_accessors(
     TEST_ASSERT_TRUE(renderingManager.setSegmentRenderMode("main", SegmentRenderMode::Off));
     TEST_ASSERT_TRUE(renderingManager.setSegmentPalette("main", makeSegment("main", "fallback").paletteSource));
     TEST_ASSERT_TRUE(renderingManager.setSegmentEffect("main", "solid"));
+    TEST_ASSERT_TRUE(
+        renderingManager.setSegmentOverlay("main", "overlay.wave", {makeFloatParameter("minimum_level", 0.25f)}));
 
     const PicoLED::ConfiguredRenderStateSnapshot snapshot = renderingManager.snapshot();
-    TEST_ASSERT_EQUAL_UINT32(4, snapshot.stateVersion);
+    TEST_ASSERT_EQUAL_UINT32(5, snapshot.stateVersion);
     TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(snapshot.segments.size()));
     TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(SegmentRenderMode::Off),
                             static_cast<uint8_t>(snapshot.segments[0].renderMode));
     TEST_ASSERT_TRUE(snapshot.segments[0].paletteSource == makeSegment("main", "fallback").paletteSource);
     TEST_ASSERT_EQUAL_STRING("solid", snapshot.segments[0].effectAssignment.requestedEffectId.c_str());
-    TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(RenderStateChange::EffectSelection),
-                            static_cast<uint8_t>(snapshot.lastCommittedChangeMask));
+    TEST_ASSERT_EQUAL_STRING("overlay.wave", snapshot.segments[0].overlayAssignment.requestedEffectId.c_str());
+    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(snapshot.segments[0].overlayAssignment.parameterValues.size()));
 }
 
 void test_rendering_manager_tracks_topology_generations_and_segment_removal()
@@ -280,6 +287,8 @@ void test_rendering_manager_persists_segment_render_state_separately_from_topolo
     TEST_ASSERT_TRUE(renderingManager.setSegmentRenderMode("front", SegmentRenderMode::Off));
     TEST_ASSERT_TRUE(renderingManager.setSegmentPalette("front", makeSegment("front", "aurora").paletteSource));
     TEST_ASSERT_TRUE(renderingManager.setSegmentEffect("front", "solid", {makeIntegerParameter("speed", 7)}));
+    TEST_ASSERT_TRUE(
+        renderingManager.setSegmentOverlay("front", "overlay.wave", {makeFloatParameter("minimum_level", 0.5f)}));
 
     const RenderStateConfig persistedRenderState = configurationManager.read<RenderStateConfig>("render-state");
     const SegmentConfig persistedSegments = configurationManager.read<SegmentConfig>("segments");
@@ -291,6 +300,8 @@ void test_rendering_manager_persists_segment_render_state_separately_from_topolo
     TEST_ASSERT_TRUE(persistedRenderState.segments[0].paletteSource == makeSegment("front", "aurora").paletteSource);
     TEST_ASSERT_EQUAL_STRING("solid", persistedRenderState.segments[0].effectId.c_str());
     TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(persistedRenderState.segments[0].effectParameters.size()));
+    TEST_ASSERT_EQUAL_STRING("overlay.wave", persistedRenderState.segments[0].overlayId.c_str());
+    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(persistedRenderState.segments[0].overlayParameters.size()));
     TEST_ASSERT_EQUAL_STRING("front", persistedSegments.segments[0].key.c_str());
     TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(persistedSegments.segments[0].runs.size()));
 }
@@ -313,6 +324,8 @@ void test_rendering_manager_restores_and_syncs_segment_render_state_to_topology_
         .paletteSource = makeSegment("front", "aurora").paletteSource,
         .effectId = "solid",
         .effectParameters = {PicoLED::RenderEffectParameterConfig{.id = "speed", .value = int32_t{7}}},
+        .overlayId = "overlay.wave",
+        .overlayParameters = {PicoLED::RenderEffectParameterConfig{.id = "minimum_level", .value = 0.5f}},
     });
     renderStateConfig.segments.push_back(SegmentRenderStateConfig{
         .segmentKey = "orphan",
@@ -320,6 +333,8 @@ void test_rendering_manager_restores_and_syncs_segment_render_state_to_topology_
         .paletteSource = makeSegment("orphan", "fallback").paletteSource,
         .effectId = "spark",
         .effectParameters = {},
+        .overlayId = "",
+        .overlayParameters = {},
     });
     TEST_ASSERT_TRUE(configurationManager.write("render-state", renderStateConfig));
 
@@ -334,6 +349,8 @@ void test_rendering_manager_restores_and_syncs_segment_render_state_to_topology_
     TEST_ASSERT_TRUE(snapshot.segments[0].paletteSource == makeSegment("front", "aurora").paletteSource);
     TEST_ASSERT_EQUAL_STRING("solid", snapshot.segments[0].effectAssignment.requestedEffectId.c_str());
     TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(snapshot.segments[0].effectAssignment.parameterValues.size()));
+    TEST_ASSERT_EQUAL_STRING("overlay.wave", snapshot.segments[0].overlayAssignment.requestedEffectId.c_str());
+    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(snapshot.segments[0].overlayAssignment.parameterValues.size()));
     TEST_ASSERT_TRUE(snapshot.stateVersion > 0);
 
     SegmentConfig expandedConfig = segmentConfig;
@@ -353,6 +370,7 @@ void test_rendering_manager_restores_and_syncs_segment_render_state_to_topology_
                             static_cast<uint8_t>(expandedSnapshot.segments[1].renderMode));
     TEST_ASSERT_TRUE(expandedSnapshot.segments[1].paletteSource == PaletteSourceConfig{});
     TEST_ASSERT_TRUE(expandedSnapshot.segments[1].effectAssignment.requestedEffectId.empty());
+    TEST_ASSERT_TRUE(expandedSnapshot.segments[1].overlayAssignment.requestedEffectId.empty());
 }
 
 void test_rendering_manager_rejects_segment_definitions_for_unknown_outputs()
@@ -414,6 +432,8 @@ void test_rendering_manager_validates_known_effect_assignments_and_applies_defau
 
     TEST_ASSERT_TRUE(
         renderingManager.setSegmentEffect("main", "effects.test.validated", {makeIntegerParameter("speed", 7)}));
+    TEST_ASSERT_TRUE(
+        renderingManager.setSegmentOverlay("main", "effects.test.validated", {makeIntegerParameter("speed", 6)}));
 
     const PicoLED::ConfiguredRenderStateSnapshot snapshot = renderingManager.snapshot();
     TEST_ASSERT_EQUAL_STRING("effects.test.validated", snapshot.segments[0].effectAssignment.requestedEffectId.c_str());
@@ -423,11 +443,16 @@ void test_rendering_manager_validates_known_effect_assignments_and_applies_defau
     TEST_ASSERT_EQUAL_STRING("mode", snapshot.segments[0].effectAssignment.parameterValues[1].id.c_str());
     TEST_ASSERT_EQUAL_STRING(
         "steady", std::get<std::string>(snapshot.segments[0].effectAssignment.parameterValues[1].value).c_str());
+    TEST_ASSERT_EQUAL_STRING("effects.test.validated",
+                             snapshot.segments[0].overlayAssignment.requestedEffectId.c_str());
+    TEST_ASSERT_EQUAL_UINT32(2, static_cast<uint32_t>(snapshot.segments[0].overlayAssignment.parameterValues.size()));
 
     TEST_ASSERT_FALSE(
         renderingManager.setSegmentEffect("main", "effects.test.validated", {makeIntegerParameter("speed", 99)}));
     TEST_ASSERT_FALSE(renderingManager.setSegmentEffect(
         "main", "effects.test.validated", {RenderEffectParameterDto{.id = "unknown", .value = int32_t{1}}}));
+    TEST_ASSERT_FALSE(
+        renderingManager.setSegmentOverlay("main", "effects.test.validated", {makeIntegerParameter("speed", 99)}));
 }
 
 int main(int, char**)

@@ -539,6 +539,66 @@ template <> struct JsonContractTraits<RenderingControl::SetSegmentEffectCommand>
     }
 };
 
+template <> struct JsonContractTraits<RenderingControl::SetSegmentOverlayCommand>
+{
+    static constexpr std::string_view JsonSchema =
+        R"json({"type":"object","required":["segmentKey","overlayId","overlayParameters"],"properties":{"segmentKey":{"type":"string"},"overlayId":{"type":"string"},"overlayParameters":{"type":"array","items":{"type":"object"}}}})json";
+
+    [[nodiscard]] static JsonValidationResult validateJsonObject(const JsonObjectConst& json)
+    {
+        if (!json["segmentKey"].is<const char*>())
+        {
+            return RenderingControl::Detail::invalidPayload("Field 'segmentKey' must be a string");
+        }
+
+        if (!json["overlayId"].is<const char*>())
+        {
+            return RenderingControl::Detail::invalidPayload("Field 'overlayId' must be a string");
+        }
+
+        if (!json["overlayParameters"].is<JsonArrayConst>())
+        {
+            return RenderingControl::Detail::invalidPayload("Field 'overlayParameters' must be an array");
+        }
+
+        return JsonValidationResult::success();
+    }
+
+    [[nodiscard]] static RenderingControl::SetSegmentOverlayCommand fromJsonObject(const JsonObjectConst& json)
+    {
+        RenderingControl::SetSegmentOverlayCommand command;
+        command.segmentKey = json["segmentKey"] | "";
+        command.overlayId = json["overlayId"] | "";
+
+        JsonArrayConst parametersJson = json["overlayParameters"].as<JsonArrayConst>();
+        command.overlayParameters.reserve(parametersJson.size());
+        for (JsonVariantConst parameterValue : parametersJson)
+        {
+            command.overlayParameters.push_back(
+                PicoLED::RenderEffectParameterConfig::fromJsonObject(parameterValue.as<JsonObjectConst>()));
+        }
+
+        return command;
+    }
+
+    [[nodiscard]] static JsonDocument toJsonDocument(const RenderingControl::SetSegmentOverlayCommand& command)
+    {
+        JsonDocument document;
+        JsonObject json = document.to<JsonObject>();
+        json["segmentKey"] = command.segmentKey.c_str();
+        json["overlayId"] = command.overlayId.c_str();
+
+        JsonArray parametersJson = json["overlayParameters"].to<JsonArray>();
+        for (const PicoLED::RenderEffectParameterConfig& parameter : command.overlayParameters)
+        {
+            JsonObject parameterJson = parametersJson.add<JsonObject>();
+            parameter.writeJsonObject(parameterJson);
+        }
+
+        return document;
+    }
+};
+
 template <> struct JsonContractTraits<RenderingControl::SetSegmentDisplayCommand>
 {
     static constexpr std::string_view JsonSchema =

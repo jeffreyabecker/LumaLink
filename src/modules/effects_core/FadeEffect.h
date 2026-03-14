@@ -1,9 +1,7 @@
 #pragma once
 
 #include <algorithm>
-#include <cmath>
 #include <cstdint>
-#include <numbers>
 #include <span>
 #include <string_view>
 #include <utility>
@@ -103,35 +101,8 @@ class FadeEffect : public BaseEffect
 
             const float cyclePhase =
                 static_cast<float>(frameNumber % settings.cycleTimeMs) / static_cast<float>(settings.cycleTimeMs);
-            const float envelope = computeWaveformEnvelope(cyclePhase, settings.waveform);
+            const float envelope = EffectsHelper::computeWaveformEnvelope(cyclePhase, settings.waveform);
             return std::clamp(envelope * settings.blendAmount, 0.0f, 1.0f);
-        }
-
-        [[nodiscard]] static float computeWaveformEnvelope(const float cyclePhase, const Waveform waveform)
-        {
-            const float normalizedPhase = cyclePhase - std::floor(cyclePhase);
-
-            switch (waveform)
-            {
-                case Waveform::Triangle:
-                    return 2.0f * std::abs(normalizedPhase - 0.5f);
-
-                case Waveform::Saw:
-                    return 1.0f - normalizedPhase;
-
-                case Waveform::Pulse:
-                    return normalizedPhase < 0.5f ? 1.0f : 0.0f;
-
-                case Waveform::EasedBreathe:
-                {
-                    const float triangle = 2.0f * std::abs(normalizedPhase - 0.5f);
-                    return triangle * triangle * triangle * (triangle * ((triangle * 6.0f) - 15.0f) + 10.0f);
-                }
-
-                case Waveform::Sine:
-                default:
-                    return 0.5f * (1.0f + std::cos(normalizedPhase * 2.0f * std::numbers::pi_v<float>));
-            }
         }
 
         const ForegroundColorSampler foreground_;

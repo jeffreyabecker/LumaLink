@@ -60,6 +60,32 @@
                                 "value": {}
                             }
                         }
+                    },
+                    "overlayId": {
+                        "type": "string"
+                    },
+                    "overlayParameters": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                                "id",
+                                "valueType",
+                                "value"
+                            ],
+                            "properties": {
+                                "id": {
+                                    "type": "string",
+                                    "minLength": 1
+                                },
+                                "valueType": {
+                                    "type": "string",
+                                    "enum": ["integer", "float", "boolean", "string"]
+                                },
+                                "value": {}
+                            }
+                        }
                     }
                 }
             }

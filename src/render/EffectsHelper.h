@@ -1,7 +1,9 @@
 #pragma once
 
 #include <algorithm>
+#include <cmath>
 #include <cstdint>
+#include <numbers>
 #include <span>
 #include <string_view>
 #include <utility>
@@ -19,6 +21,8 @@ inline constexpr std::string_view CycleRateParameterId = "cycle_rate";
 inline constexpr std::string_view CycleTimeMsParameterId = "cycle_time_ms";
 inline constexpr std::string_view LitFractionParameterId = "lit_fraction";
 inline constexpr std::string_view BlendAmountParameterId = "blend_amount";
+inline constexpr std::string_view MinimumLevelParameterId = "minimum_level";
+inline constexpr std::string_view MaximumLevelParameterId = "maximum_level";
 inline constexpr std::string_view BackgroundModeParameterId = "background_mode";
 inline constexpr std::string_view WaveformParameterId = "waveform";
 inline constexpr std::string_view WrapModeParameterId = "wrap_mode";
@@ -250,6 +254,50 @@ class BackgroundColorSampler
     return std::clamp(value, 0.0f, 1.0f);
 }
 
+[[nodiscard]] inline float computeWaveformEnvelope(const float cyclePhase, const Waveform waveform)
+{
+    const float normalizedPhase = cyclePhase - std::floor(cyclePhase);
+
+    switch (waveform)
+    {
+        case Waveform::Triangle:
+            return 2.0f * std::abs(normalizedPhase - 0.5f);
+
+        case Waveform::Saw:
+            return 1.0f - normalizedPhase;
+
+        case Waveform::Pulse:
+            return normalizedPhase < 0.5f ? 1.0f : 0.0f;
+
+        case Waveform::EasedBreathe:
+        {
+            const float triangle = 2.0f * std::abs(normalizedPhase - 0.5f);
+            return triangle * triangle * triangle * (triangle * ((triangle * 6.0f) - 15.0f) + 10.0f);
+        }
+
+        case Waveform::Sine:
+        default:
+            return 0.5f * (1.0f + std::cos(normalizedPhase * 2.0f * std::numbers::pi_v<float>));
+    }
+}
+
+[[nodiscard]] inline float computeWaveformLevel(const uint32_t frameNumber, const uint32_t cycleTimeMs,
+                                                const Waveform waveform, const float minimumLevel,
+                                                const float maximumLevel)
+{
+    const float lowerLevel = sanitizeUnitInterval(std::min(minimumLevel, maximumLevel));
+    const float upperLevel = sanitizeUnitInterval(std::max(minimumLevel, maximumLevel));
+
+    if (cycleTimeMs == 0)
+    {
+        return upperLevel;
+    }
+
+    const float cyclePhase = static_cast<float>(frameNumber % cycleTimeMs) / static_cast<float>(cycleTimeMs);
+    const float envelope = computeWaveformEnvelope(cyclePhase, waveform);
+    return std::clamp(lowerLevel + ((upperLevel - lowerLevel) * envelope), 0.0f, 1.0f);
+}
+
 [[nodiscard]] inline BackgroundMode parseBackgroundMode(const std::string_view value)
 {
     if (value == BackgroundModeBlack)
@@ -479,6 +527,32 @@ applySettingsFromParameters(const std::span<std::pair<std::string_view, EffectPa
                 if (const float* concreteValue = std::get_if<float>(&value))
                 {
                     settings.blendAmount = sanitizeUnitInterval(*concreteValue);
+                }
+
+                continue;
+            }
+        }
+
+        if constexpr (requires(TSettings candidate, const float parsed) { candidate.minimumLevel = parsed; })
+        {
+            if (parameterId == MinimumLevelParameterId)
+            {
+                if (const float* concreteValue = std::get_if<float>(&value))
+                {
+                    settings.minimumLevel = sanitizeUnitInterval(*concreteValue);
+                }
+
+                continue;
+            }
+        }
+
+        if constexpr (requires(TSettings candidate, const float parsed) { candidate.maximumLevel = parsed; })
+        {
+            if (parameterId == MaximumLevelParameterId)
+            {
+                if (const float* concreteValue = std::get_if<float>(&value))
+                {
+                    settings.maximumLevel = sanitizeUnitInterval(*concreteValue);
                 }
 
                 continue;
