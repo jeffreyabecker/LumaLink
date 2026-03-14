@@ -83,6 +83,8 @@ class RenderPipeline
     [[nodiscard]] bool setSegmentEffect(const SetSegmentEffectRenderCommand& command);
     [[nodiscard]] bool setSegmentEffectParameters(const SetSegmentEffectParametersRenderCommand& command);
     [[nodiscard]] bool setSegmentDisplay(const SetSegmentDisplayRenderCommand& command);
+    [[nodiscard]] bool syncPaletteStates();
+    [[nodiscard]] bool syncEffectStates();
     [[nodiscard]] bool upsertRuntimeSegment(const ConfiguredRenderSegmentState& configuredSegment,
                          const std::optional<SegmentDefinitionConfig>& segmentDefinition);
     [[nodiscard]] bool resolveSegmentPixels(RenderSegmentState& runtimeSegment,

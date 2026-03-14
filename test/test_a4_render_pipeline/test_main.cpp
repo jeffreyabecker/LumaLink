@@ -106,7 +106,11 @@ FakePixelBus* adoptFakeBus(RenderPipeline& pipeline, const char* key, const uint
 class CountingEffect : public BaseEffect
 {
   public:
+    static constexpr uint32_t SyncTypeCode = 0x43544E47u;
+
     explicit CountingEffect(const uint32_t defaultFrameDelayMs = 10) : BaseEffect(defaultFrameDelayMs) {}
+
+    [[nodiscard]] uint32_t typeCode() const override { return SyncTypeCode; }
 
     uint32_t renderCount = 0;
     uint32_t lastFrameNumber = 0;
@@ -129,7 +133,11 @@ class CountingEffect : public BaseEffect
 class LifecycleTrackingEffect : public BaseEffect
 {
   public:
+    static constexpr uint32_t SyncTypeCode = 0x4C594645u;
+
     explicit LifecycleTrackingEffect(const uint32_t defaultFrameDelayMs) : BaseEffect(defaultFrameDelayMs) {}
+
+    [[nodiscard]] uint32_t typeCode() const override { return SyncTypeCode; }
 
     uint32_t beginCalls = 0;
     uint32_t renderCalls = 0;
@@ -159,10 +167,14 @@ class LifecycleTrackingEffect : public BaseEffect
 class SolidColorEffect : public BaseEffect
 {
   public:
+    static constexpr uint32_t SyncTypeCode = 0x534F4C44u;
+
     SolidColorEffect(const PicoLED::Color color, const uint32_t defaultFrameDelayMs = 16)
         : BaseEffect(defaultFrameDelayMs), color_(color)
     {
     }
+
+    [[nodiscard]] uint32_t typeCode() const override { return SyncTypeCode; }
 
   protected:
     uint32_t renderEffect(PixelView& pixels, PicoLED::RuntimePaletteInterface&, const uint32_t) override
@@ -177,6 +189,32 @@ class SolidColorEffect : public BaseEffect
 
   private:
     PicoLED::Color color_{};
+};
+
+class SyncTrackingEffect : public BaseEffect
+{
+  public:
+    static constexpr uint32_t SyncTypeCode = 0x53594E43u;
+
+    [[nodiscard]] uint32_t typeCode() const override { return SyncTypeCode; }
+
+    uint32_t syncState = 0;
+    uint32_t syncCalls = 0;
+
+    void syncTo(BaseEffect& target) const override
+    {
+        BaseEffect::syncTo(target);
+
+        auto& typedTarget = static_cast<SyncTrackingEffect&>(target);
+        typedTarget.syncState = syncState;
+        ++typedTarget.syncCalls;
+    }
+
+  protected:
+    uint32_t renderEffect(PixelView&, PicoLED::RuntimePaletteInterface&, const uint32_t) override
+    {
+        return defaultFrameDelayMs();
+    }
 };
 
 ConfiguredRenderSegmentState makeConfiguredSegment(std::string key, std::string paletteId, std::string effectId = "")
@@ -763,15 +801,17 @@ void test_rendering_manager_publishes_related_segment_mutations_as_single_batch(
     parameters.push_back(PicoLED::RenderEffectParameterDto{.id = "speed", .value = int32_t{42}});
 
     TEST_ASSERT_TRUE(renderingManager.setSegmentEffect("main", "effects.custom", parameters));
-    TEST_ASSERT_EQUAL_UINT32(2, static_cast<uint32_t>(renderQueue.queue.count()));
+    TEST_ASSERT_EQUAL_UINT32(3, static_cast<uint32_t>(renderQueue.queue.count()));
 
     RenderCommandBatch commands;
     TEST_ASSERT_TRUE(renderQueue.queue.tryDequeue(commands));
-    TEST_ASSERT_EQUAL_UINT32(2, static_cast<uint32_t>(commands.size()));
+    TEST_ASSERT_EQUAL_UINT32(3, static_cast<uint32_t>(commands.size()));
     TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(RenderCommandType::SetSegmentEffect),
                             static_cast<uint8_t>(commands[0]->typeCode()));
     TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(RenderCommandType::SetSegmentEffectParameters),
                             static_cast<uint8_t>(commands[1]->typeCode()));
+    TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(RenderCommandType::SyncEffectStates),
+                            static_cast<uint8_t>(commands[2]->typeCode()));
 
     const auto* effectCommand = static_cast<const PicoLED::SetSegmentEffectRenderCommand*>(commands[0].get());
     TEST_ASSERT_EQUAL_STRING("main", effectCommand->segmentKey.c_str());
@@ -783,6 +823,98 @@ void test_rendering_manager_publishes_related_segment_mutations_as_single_batch(
     TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(parametersCommand->effectParameters.size()));
     TEST_ASSERT_EQUAL_STRING("speed", parametersCommand->effectParameters[0].id.c_str());
     TEST_ASSERT_FALSE(renderQueue.queue.tryDequeue(commands));
+}
+
+void test_render_pipeline_sync_palette_command_aligns_runtime_palette_state_by_type()
+{
+    InMemoryRenderCommandQueue queue;
+    RenderPipeline pipeline(queue);
+
+    PaletteSourceConfig paletteSource;
+    paletteSource.kind = PaletteSourceKind::Generator;
+    paletteSource.generatorId = "lw.rainbow";
+    paletteSource.params = {
+        {"stopCount", "4"}, {"saturation", "1.0"}, {"brightness", "1.0"}, {"hueOffset", "0"}, {"updateStep", "1"}};
+    paletteSource.hasGeneratorField = true;
+    paletteSource.hasParamsField = true;
+    paletteSource.hasParamsObject = true;
+
+    auto paletteA = PicoLED::buildRuntimePaletteFromDefinition(paletteSource);
+    auto paletteB = PicoLED::buildRuntimePaletteFromDefinition(paletteSource);
+    TEST_ASSERT_TRUE(static_cast<bool>(paletteA));
+    TEST_ASSERT_TRUE(static_cast<bool>(paletteB));
+
+    paletteA->update(5);
+    paletteB->update(1);
+
+    std::array<PicoLED::Color, 4> firstBefore{};
+    std::array<PicoLED::Color, 4> secondBefore{};
+    TEST_ASSERT_EQUAL_UINT32(4, lw::colors::palettes::samplePalette(*paletteA, 0, firstBefore));
+    TEST_ASSERT_EQUAL_UINT32(4, lw::colors::palettes::samplePalette(*paletteB, 0, secondBefore));
+    TEST_ASSERT_FALSE(firstBefore == secondBefore);
+
+    PicoLED::RenderSegmentState firstSegment;
+    firstSegment.segmentKey = "first";
+    firstSegment.palette = std::move(paletteA);
+
+    PicoLED::RenderSegmentState secondSegment;
+    secondSegment.segmentKey = "second";
+    secondSegment.palette = std::move(paletteB);
+
+    auto& runtimeSegments = PicoLED::RenderPipelineTestAccess::runtimeSegments(pipeline);
+    runtimeSegments.emplace(firstSegment.segmentKey, std::move(firstSegment));
+    runtimeSegments.emplace(secondSegment.segmentKey, std::move(secondSegment));
+
+    PicoLED::SyncPaletteStatesRenderCommand syncCommand;
+    TEST_ASSERT_TRUE(PicoLED::RenderPipelineTestAccess::applyCommand(pipeline, syncCommand));
+
+    const auto& syncedSegments = PicoLED::RenderPipelineTestAccess::runtimeSegments(pipeline);
+    const auto firstIterator = syncedSegments.find("first");
+    const auto secondIterator = syncedSegments.find("second");
+    TEST_ASSERT_TRUE(firstIterator != syncedSegments.end());
+    TEST_ASSERT_TRUE(secondIterator != syncedSegments.end());
+
+    std::array<PicoLED::Color, 4> firstAfter{};
+    std::array<PicoLED::Color, 4> secondAfter{};
+    TEST_ASSERT_EQUAL_UINT32(4, lw::colors::palettes::samplePalette(*firstIterator->second.palette, 0, firstAfter));
+    TEST_ASSERT_EQUAL_UINT32(4, lw::colors::palettes::samplePalette(*secondIterator->second.palette, 0, secondAfter));
+    TEST_ASSERT_TRUE(firstAfter == secondAfter);
+}
+
+void test_render_pipeline_sync_effect_command_aligns_runtime_effect_state_by_type()
+{
+    InMemoryRenderCommandQueue queue;
+    RenderPipeline pipeline(queue);
+
+    auto sourceEffect = std::make_unique<SyncTrackingEffect>();
+    sourceEffect->syncState = 77;
+
+    auto targetEffect = std::make_unique<SyncTrackingEffect>();
+    targetEffect->syncState = 12;
+
+    PicoLED::RenderSegmentState firstSegment;
+    firstSegment.segmentKey = "first";
+    firstSegment.instance = std::move(sourceEffect);
+
+    PicoLED::RenderSegmentState secondSegment;
+    secondSegment.segmentKey = "second";
+    secondSegment.instance = std::move(targetEffect);
+
+    auto& runtimeSegments = PicoLED::RenderPipelineTestAccess::runtimeSegments(pipeline);
+    runtimeSegments.emplace(firstSegment.segmentKey, std::move(firstSegment));
+    runtimeSegments.emplace(secondSegment.segmentKey, std::move(secondSegment));
+
+    PicoLED::SyncEffectStatesRenderCommand syncCommand;
+    TEST_ASSERT_TRUE(PicoLED::RenderPipelineTestAccess::applyCommand(pipeline, syncCommand));
+
+    const auto& syncedSegments = PicoLED::RenderPipelineTestAccess::runtimeSegments(pipeline);
+    const auto secondIterator = syncedSegments.find("second");
+    TEST_ASSERT_TRUE(secondIterator != syncedSegments.end());
+
+    auto* syncedEffect = static_cast<SyncTrackingEffect*>(secondIterator->second.instance.get());
+    TEST_ASSERT_NOT_NULL(syncedEffect);
+    TEST_ASSERT_EQUAL_UINT32(77, syncedEffect->syncState);
+    TEST_ASSERT_EQUAL_UINT32(1, syncedEffect->syncCalls);
 }
 
 void test_rendering_manager_publishes_overlay_mutations_as_segment_snapshots()
@@ -805,13 +937,17 @@ void test_rendering_manager_publishes_overlay_mutations_as_segment_snapshots()
     parameters.push_back(PicoLED::RenderEffectParameterDto{.id = "minimum_level", .value = 0.25f});
 
     TEST_ASSERT_TRUE(renderingManager.setSegmentOverlay("main", "effects.overlay", parameters));
-    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(renderQueue.queue.count()));
+    TEST_ASSERT_EQUAL_UINT32(3, static_cast<uint32_t>(renderQueue.queue.count()));
 
     RenderCommandBatch commands;
     TEST_ASSERT_TRUE(renderQueue.queue.tryDequeue(commands));
-    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(commands.size()));
+    TEST_ASSERT_EQUAL_UINT32(3, static_cast<uint32_t>(commands.size()));
     TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(RenderCommandType::AddSegment),
                             static_cast<uint8_t>(commands[0]->typeCode()));
+    TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(RenderCommandType::SyncPaletteStates),
+                            static_cast<uint8_t>(commands[1]->typeCode()));
+    TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(RenderCommandType::SyncEffectStates),
+                            static_cast<uint8_t>(commands[2]->typeCode()));
 
     const auto* addSegmentCommand = static_cast<const AddSegmentRenderCommand*>(commands[0].get());
     TEST_ASSERT_EQUAL_STRING("main", addSegmentCommand->configuredSegment.segmentKey.c_str());
@@ -1130,5 +1266,7 @@ int main(int, char**)
     RUN_TEST(test_render_pipeline_concatenates_segment_runs_into_external_surface);
     RUN_TEST(test_render_pipeline_rejects_overlapping_segment_runs);
     RUN_TEST(test_base_effect_keeps_timing_separate_from_runtime_state);
+    RUN_TEST(test_render_pipeline_sync_palette_command_aligns_runtime_palette_state_by_type);
+    RUN_TEST(test_render_pipeline_sync_effect_command_aligns_runtime_effect_state_by_type);
     return UNITY_END();
 }

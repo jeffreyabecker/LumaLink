@@ -27,7 +27,11 @@ namespace
 class TestEffect : public BaseEffect
 {
   public:
+    static constexpr uint32_t SyncTypeCode = 0x54454646u;
+
     explicit TestEffect(const uint32_t defaultFrameDelayMs) : BaseEffect(defaultFrameDelayMs) {}
+
+    [[nodiscard]] uint32_t typeCode() const override { return SyncTypeCode; }
 
   protected:
     uint32_t renderEffect(PixelView&, PicoLED::RuntimePaletteInterface&, uint32_t) override

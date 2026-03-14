@@ -23,6 +23,16 @@ struct RenderPipelineTestAccess
     {
         return pipeline.runtimeSegments();
     }
+
+    static std::map<std::string, RenderSegmentState>& runtimeSegments(RenderPipeline& pipeline)
+    {
+        return pipeline.runtimeSegments_;
+    }
+
+    static bool applyCommand(RenderPipeline& pipeline, const RenderCommand& command)
+    {
+        return pipeline.applyCommand(command);
+    }
 };
 
 } // namespace PicoLED

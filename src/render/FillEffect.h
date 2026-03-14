@@ -19,8 +19,11 @@ class FillEffect : public BaseEffect
 {
   public:
     static constexpr uint32_t AnimationTimeScaleMs = 64;
+    static constexpr uint32_t SyncTypeCode = 0x46494C4Cu;
 
     explicit FillEffect(const uint32_t defaultFrameDelayMs = 16) : BaseEffect(defaultFrameDelayMs) {}
+
+    [[nodiscard]] uint32_t typeCode() const override { return SyncTypeCode; }
 
     void setParameters(const std::span<std::pair<std::string_view, EffectParameterValue>>& parameters) override
     {

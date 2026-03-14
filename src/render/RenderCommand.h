@@ -25,6 +25,8 @@ enum class RenderCommandType : uint8_t
     SetSegmentEffect,
     SetSegmentEffectParameters,
     SetSegmentDisplay,
+    SyncPaletteStates,
+    SyncEffectStates,
 };
 
 class RenderCommand
@@ -187,6 +189,18 @@ class SetSegmentDisplayRenderCommand final : public RenderCommand
 
     std::string segmentKey{};
     std::vector<Color> colors{};
+};
+
+class SyncPaletteStatesRenderCommand final : public RenderCommand
+{
+  public:
+    SyncPaletteStatesRenderCommand() : RenderCommand(RenderCommandType::SyncPaletteStates) {}
+};
+
+class SyncEffectStatesRenderCommand final : public RenderCommand
+{
+  public:
+    SyncEffectStatesRenderCommand() : RenderCommand(RenderCommandType::SyncEffectStates) {}
 };
 
 } // namespace PicoLED

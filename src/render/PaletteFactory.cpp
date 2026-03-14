@@ -24,7 +24,8 @@ class SteppedPalette final : public RuntimePaletteInterface
 {
   public:
     SteppedPalette(RuntimePaletteHandle palette, const uint8_t defaultUpdateStep)
-        : palette_(std::move(palette)), defaultUpdateStep_(defaultUpdateStep)
+        : RuntimePaletteInterface(palette != nullptr ? palette->typeCode() : 0U), palette_(std::move(palette)),
+          defaultUpdateStep_(defaultUpdateStep)
     {
     }
 
@@ -34,6 +35,23 @@ class SteppedPalette final : public RuntimePaletteInterface
     {
         const uint32_t effectiveStep = step * static_cast<uint32_t>(defaultUpdateStep_);
         palette_->update(effectiveStep);
+    }
+
+    void syncTo(RuntimePaletteInterface* that) override
+    {
+        if (that == nullptr || palette_ == nullptr)
+        {
+            return;
+        }
+
+        if (auto* steppedPalette = dynamic_cast<SteppedPalette*>(that))
+        {
+            palette_->syncTo(steppedPalette->palette_.get());
+            steppedPalette->defaultUpdateStep_ = defaultUpdateStep_;
+            return;
+        }
+
+        palette_->syncTo(that);
     }
 
     void setDefaultUpdateStep(const uint8_t defaultUpdateStep)

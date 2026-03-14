@@ -85,7 +85,11 @@ PaletteSourceConfig makeUpdatedPaletteSource()
 class TestControlEffect : public BaseEffect
 {
   public:
+    static constexpr uint32_t SyncTypeCode = 0x5443544Cu;
+
     explicit TestControlEffect(const uint32_t defaultFrameDelayMs = 17) : BaseEffect(defaultFrameDelayMs) {}
+
+    [[nodiscard]] uint32_t typeCode() const override { return SyncTypeCode; }
 
   protected:
     uint32_t renderEffect(PicoLED::PixelView&, PicoLED::RuntimePaletteInterface&, uint32_t) override

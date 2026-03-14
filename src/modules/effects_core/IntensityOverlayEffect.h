@@ -15,7 +15,11 @@ namespace PicoLED::Render
 class IntensityOverlayEffect : public BaseEffect
 {
   public:
+    static constexpr uint32_t SyncTypeCode = 0x494F564Cu;
+
     explicit IntensityOverlayEffect(const uint32_t defaultFrameDelayMs = 16) : BaseEffect(defaultFrameDelayMs) {}
+
+    [[nodiscard]] uint32_t typeCode() const override { return SyncTypeCode; }
 
     void setParameters(const std::span<std::pair<std::string_view, EffectParameterValue>>& parameters) override
     {

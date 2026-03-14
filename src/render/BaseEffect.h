@@ -26,12 +26,15 @@ class BaseEffect
 
     virtual ~BaseEffect() = default;
 
+    [[nodiscard]] virtual uint32_t typeCode() const = 0;
+
     virtual void resetRuntimeState()
     {
         renderedFrames_ = 0;
         lastFrameNumber_ = 0;
         initialized_ = false;
     }
+    virtual void syncTo(BaseEffect& target) const { syncRuntimeStateTo(target); }
     virtual void setParameters(const std::span<std::pair<std::string_view, EffectParameterValue>>& parameters) {}
 
     [[nodiscard]] uint32_t render(PixelView& pixels, RuntimePaletteInterface& palette, const uint32_t frameNumber)
@@ -51,6 +54,18 @@ class BaseEffect
 
   protected:
     [[nodiscard]] uint32_t defaultFrameDelayMs() const { return defaultFrameDelayMs_; }
+
+    void syncRuntimeStateTo(BaseEffect& target) const
+    {
+        if (this == &target)
+        {
+            return;
+        }
+
+        target.renderedFrames_ = renderedFrames_;
+        target.lastFrameNumber_ = lastFrameNumber_;
+        target.initialized_ = initialized_;
+    }
 
     virtual void onBegin(PixelView&, RuntimePaletteInterface&) {}
 

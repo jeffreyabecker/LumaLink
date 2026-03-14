@@ -481,6 +481,88 @@ bool RenderPipeline::setSegmentDisplay(const SetSegmentDisplayRenderCommand& com
     return true;
 }
 
+bool RenderPipeline::syncPaletteStates()
+{
+    std::map<uint32_t, std::vector<RuntimePaletteInterface*>> palettesByTypeCode;
+
+    for (auto& [segmentKey, runtimeSegment] : runtimeSegments_)
+    {
+        (void)segmentKey;
+        if (!runtimeSegment.palette)
+        {
+            continue;
+        }
+
+        palettesByTypeCode[runtimeSegment.palette->typeCode()].push_back(runtimeSegment.palette.get());
+    }
+
+    for (auto& [typeCode, paletteGroup] : palettesByTypeCode)
+    {
+        (void)typeCode;
+        if (paletteGroup.size() <= 1U || paletteGroup.front() == nullptr)
+        {
+            continue;
+        }
+
+        RuntimePaletteInterface* sourcePalette = paletteGroup.front();
+        for (std::size_t index = 1; index < paletteGroup.size(); ++index)
+        {
+            RuntimePaletteInterface* targetPalette = paletteGroup[index];
+            if (targetPalette == nullptr || targetPalette == sourcePalette)
+            {
+                continue;
+            }
+
+            sourcePalette->syncTo(targetPalette);
+        }
+    }
+
+    return true;
+}
+
+bool RenderPipeline::syncEffectStates()
+{
+    std::map<uint32_t, std::vector<Render::BaseEffect*>> effectsByTypeCode;
+
+    for (auto& [segmentKey, runtimeSegment] : runtimeSegments_)
+    {
+        (void)segmentKey;
+        if (runtimeSegment.instance != nullptr)
+        {
+            effectsByTypeCode[runtimeSegment.instance->typeCode()].push_back(runtimeSegment.instance.get());
+        }
+
+        if (runtimeSegment.overlayInstance != nullptr)
+        {
+            effectsByTypeCode[runtimeSegment.overlayInstance->typeCode()].push_back(
+                runtimeSegment.overlayInstance.get());
+        }
+    }
+
+    for (auto& [typeCode, effectGroup] : effectsByTypeCode)
+    {
+        (void)typeCode;
+        if (effectGroup.size() <= 1U || effectGroup.front() == nullptr)
+        {
+            continue;
+        }
+
+        Render::BaseEffect* sourceEffect = effectGroup.front();
+        for (std::size_t index = 1; index < effectGroup.size(); ++index)
+        {
+            Render::BaseEffect* targetEffect = effectGroup[index];
+            if (targetEffect == nullptr || targetEffect == sourceEffect)
+            {
+                continue;
+            }
+
+            sourceEffect->syncTo(*targetEffect);
+        }
+    }
+
+    return true;
+}
+
 bool RenderPipeline::drainCommandQueue()
 {
     RenderCommandBatch commands;
@@ -532,6 +614,12 @@ bool RenderPipeline::applyCommand(const RenderCommand& command)
 
         case RenderCommandType::SetSegmentDisplay:
             return setSegmentDisplay(static_cast<const SetSegmentDisplayRenderCommand&>(command));
+
+        case RenderCommandType::SyncPaletteStates:
+            return syncPaletteStates();
+
+        case RenderCommandType::SyncEffectStates:
+            return syncEffectStates();
     }
 
     return false;
