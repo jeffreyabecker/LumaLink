@@ -18,14 +18,14 @@ namespace PicoLED::Render
 //
 // The effect samples the active palette as the foreground field and blends
 // toward a configurable background field after the travelling seam.
-class TransitionFillEffect : public BaseEffect
+class WipeTravelEffect : public BaseEffect
 {
   public:
     static constexpr uint32_t SyncTypeCode = 0x5452464Cu;
 
     using BackgroundMode = EffectsHelper::BackgroundMode;
 
-    explicit TransitionFillEffect(const uint32_t defaultFrameDelayMs = 16) : BaseEffect(defaultFrameDelayMs) {}
+    explicit WipeTravelEffect(const uint32_t defaultFrameDelayMs = 16) : BaseEffect(defaultFrameDelayMs) {}
 
     [[nodiscard]] uint32_t typeCode() const override { return SyncTypeCode; }
 
@@ -43,7 +43,7 @@ class TransitionFillEffect : public BaseEffect
             return defaultFrameDelayMs();
         }
 
-        (void)EffectsHelper::writeEffectSamples<TransitionFillSampler>(pixels, palette, frameNumber, settings_);
+        (void)EffectsHelper::writeEffectSamples<WipeTravelSampler>(pixels, palette, frameNumber, settings_);
         return defaultFrameDelayMs();
     }
 
@@ -69,12 +69,12 @@ class TransitionFillEffect : public BaseEffect
         bool scalePalette = false;
     };
 
-    class TransitionFillSampler
+    class WipeTravelSampler
     {
       public:
-        TransitionFillSampler(RuntimePaletteInterface& palette, const size_t pixelCount, const uint32_t frameNumber,
-                              const ParameterSettings& settings,
-                              const lw::colors::palettes::PaletteSampleOptions<Color>& options)
+        WipeTravelSampler(RuntimePaletteInterface& palette, const size_t pixelCount, const uint32_t frameNumber,
+                          const ParameterSettings& settings,
+                          const lw::colors::palettes::PaletteSampleOptions<Color>& options)
             : foreground_(palette, options, 0), background_(palette, settings.backgroundMode, options, 0),
               pixelCount_(pixelCount), seamPosition_(EffectsHelper::computeTravelBlendState(
                                                          frameNumber, settings.travelTimeMs, settings.bounceRefill)

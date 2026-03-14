@@ -553,7 +553,7 @@ void test_kernel_registers_effect_catalog_query_and_flows_tags()
     TEST_ASSERT_EQUAL_STRING("effects.core", fallbackIterator->sourceModule.c_str());
     TEST_ASSERT_EQUAL_STRING("core,default,fallback,fill", fallbackIterator->tags.c_str());
     TEST_ASSERT_EQUAL_UINT32(4, static_cast<uint32_t>(fallbackIterator->parameters.size()));
-    TEST_ASSERT_EQUAL_STRING("phase_rate", fallbackIterator->parameters[0].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("phase_time_ms", fallbackIterator->parameters[0].id.c_str());
     TEST_ASSERT_EQUAL_STRING("wrap_mode", fallbackIterator->parameters[1].id.c_str());
     TEST_ASSERT_EQUAL_STRING("blend_mode", fallbackIterator->parameters[2].id.c_str());
     TEST_ASSERT_EQUAL_STRING("scale_palette", fallbackIterator->parameters[3].id.c_str());
@@ -574,46 +574,31 @@ void test_kernel_registers_effect_catalog_query_and_flows_tags()
     TEST_ASSERT_EQUAL_STRING("waveform", timeOverlayIterator->parameters[5].id.c_str());
     TEST_ASSERT_EQUAL_STRING("background_mode", timeOverlayIterator->parameters[6].id.c_str());
 
-    const auto wipeIterator =
+    const auto wipeTravelIterator =
         std::find_if(result.response->effects.begin(), result.response->effects.end(),
-                     [](const auto& effect) { return effect.id == EffectsCoreModule::WipeEffectId; });
-    TEST_ASSERT_TRUE(wipeIterator != result.response->effects.end());
-    TEST_ASSERT_EQUAL_STRING("Wipe", wipeIterator->displayName.c_str());
-    TEST_ASSERT_EQUAL_STRING("effects.core", wipeIterator->sourceModule.c_str());
-    TEST_ASSERT_EQUAL_STRING("core,motion,transition,wipe", wipeIterator->tags.c_str());
-    TEST_ASSERT_EQUAL_UINT32(5, static_cast<uint32_t>(wipeIterator->parameters.size()));
-    TEST_ASSERT_EQUAL_STRING("travel_time_ms", wipeIterator->parameters[0].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("edge_softness", wipeIterator->parameters[1].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("background_mode", wipeIterator->parameters[2].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("mirror_mode", wipeIterator->parameters[3].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("scale_palette", wipeIterator->parameters[4].id.c_str());
+                     [](const auto& effect) { return effect.id == EffectsCoreModule::WipeTravelEffectId; });
+    TEST_ASSERT_TRUE(wipeTravelIterator != result.response->effects.end());
+    TEST_ASSERT_EQUAL_STRING("Wipe Travel", wipeTravelIterator->displayName.c_str());
+    TEST_ASSERT_EQUAL_STRING("effects.core", wipeTravelIterator->sourceModule.c_str());
+    TEST_ASSERT_EQUAL_STRING("core,motion,transition,wipe,travel", wipeTravelIterator->tags.c_str());
+    TEST_ASSERT_EQUAL_UINT32(5, static_cast<uint32_t>(wipeTravelIterator->parameters.size()));
+    TEST_ASSERT_EQUAL_STRING("travel_time_ms", wipeTravelIterator->parameters[0].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("edge_softness", wipeTravelIterator->parameters[1].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("background_mode", wipeTravelIterator->parameters[2].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("travel_mode", wipeTravelIterator->parameters[3].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("scale_palette", wipeTravelIterator->parameters[4].id.c_str());
 
-    const auto sweepIterator =
+    const auto colorLoopIterator =
         std::find_if(result.response->effects.begin(), result.response->effects.end(),
-                     [](const auto& effect) { return effect.id == EffectsCoreModule::SweepEffectId; });
-    TEST_ASSERT_TRUE(sweepIterator != result.response->effects.end());
-    TEST_ASSERT_EQUAL_STRING("Sweep", sweepIterator->displayName.c_str());
-    TEST_ASSERT_EQUAL_STRING("effects.core", sweepIterator->sourceModule.c_str());
-    TEST_ASSERT_EQUAL_STRING("core,motion,transition,sweep", sweepIterator->tags.c_str());
-    TEST_ASSERT_EQUAL_UINT32(5, static_cast<uint32_t>(sweepIterator->parameters.size()));
-    TEST_ASSERT_EQUAL_STRING("travel_time_ms", sweepIterator->parameters[0].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("edge_softness", sweepIterator->parameters[1].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("background_mode", sweepIterator->parameters[2].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("mirror_mode", sweepIterator->parameters[3].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("scale_palette", sweepIterator->parameters[4].id.c_str());
-
-    const auto colorloopIterator =
-        std::find_if(result.response->effects.begin(), result.response->effects.end(),
-                     [](const auto& effect) { return effect.id == EffectsCoreModule::ColorloopEffectId; });
-    TEST_ASSERT_TRUE(colorloopIterator != result.response->effects.end());
-    TEST_ASSERT_EQUAL_STRING("Colorloop", colorloopIterator->displayName.c_str());
-    TEST_ASSERT_EQUAL_STRING("effects.core", colorloopIterator->sourceModule.c_str());
-    TEST_ASSERT_EQUAL_STRING("core,color,cycle", colorloopIterator->tags.c_str());
-    TEST_ASSERT_EQUAL_UINT32(4, static_cast<uint32_t>(colorloopIterator->parameters.size()));
-    TEST_ASSERT_EQUAL_STRING("phase_time_ms", colorloopIterator->parameters[0].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("phase_offset_fraction", colorloopIterator->parameters[1].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("blend_amount", colorloopIterator->parameters[2].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("scale_palette", colorloopIterator->parameters[3].id.c_str());
+                     [](const auto& effect) { return effect.id == EffectsCoreModule::ColorLoopEffectId; });
+    TEST_ASSERT_TRUE(colorLoopIterator != result.response->effects.end());
+    TEST_ASSERT_EQUAL_STRING("ColorLoop", colorLoopIterator->displayName.c_str());
+    TEST_ASSERT_EQUAL_STRING("effects.core", colorLoopIterator->sourceModule.c_str());
+    TEST_ASSERT_EQUAL_STRING("core,color,cycle", colorLoopIterator->tags.c_str());
+    TEST_ASSERT_EQUAL_UINT32(3, static_cast<uint32_t>(colorLoopIterator->parameters.size()));
+    TEST_ASSERT_EQUAL_STRING("phase_time_ms", colorLoopIterator->parameters[0].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("phase_offset_fraction", colorLoopIterator->parameters[1].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("scale_palette", colorLoopIterator->parameters[2].id.c_str());
 
     const auto spaceOverlayIterator =
         std::find_if(result.response->effects.begin(), result.response->effects.end(), [](const auto& effect)
@@ -663,7 +648,7 @@ void test_kernel_registers_effect_catalog_query_and_flows_tags()
     TEST_ASSERT_TRUE(dispatchedFallbackIterator != dispatchedModel.effects.end());
     TEST_ASSERT_EQUAL_STRING("Fill", dispatchedFallbackIterator->displayName.c_str());
     TEST_ASSERT_EQUAL_UINT32(4, static_cast<uint32_t>(dispatchedFallbackIterator->parameters.size()));
-    TEST_ASSERT_EQUAL_STRING("phase_rate", dispatchedFallbackIterator->parameters[0].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("phase_time_ms", dispatchedFallbackIterator->parameters[0].id.c_str());
     TEST_ASSERT_EQUAL_STRING("wrap_mode", dispatchedFallbackIterator->parameters[1].id.c_str());
     TEST_ASSERT_EQUAL_STRING("blend_mode", dispatchedFallbackIterator->parameters[2].id.c_str());
     TEST_ASSERT_EQUAL_STRING("scale_palette", dispatchedFallbackIterator->parameters[3].id.c_str());
@@ -682,40 +667,27 @@ void test_kernel_registers_effect_catalog_query_and_flows_tags()
     TEST_ASSERT_EQUAL_STRING("waveform", dispatchedTimeOverlayIterator->parameters[5].id.c_str());
     TEST_ASSERT_EQUAL_STRING("background_mode", dispatchedTimeOverlayIterator->parameters[6].id.c_str());
 
-    const auto dispatchedWipeIterator =
+    const auto dispatchedWipeTravelIterator =
         std::find_if(dispatchedModel.effects.begin(), dispatchedModel.effects.end(),
-                     [](const auto& effect) { return effect.id == EffectsCoreModule::WipeEffectId; });
-    TEST_ASSERT_TRUE(dispatchedWipeIterator != dispatchedModel.effects.end());
-    TEST_ASSERT_EQUAL_STRING("Wipe", dispatchedWipeIterator->displayName.c_str());
-    TEST_ASSERT_EQUAL_UINT32(5, static_cast<uint32_t>(dispatchedWipeIterator->parameters.size()));
-    TEST_ASSERT_EQUAL_STRING("travel_time_ms", dispatchedWipeIterator->parameters[0].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("edge_softness", dispatchedWipeIterator->parameters[1].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("background_mode", dispatchedWipeIterator->parameters[2].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("mirror_mode", dispatchedWipeIterator->parameters[3].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("scale_palette", dispatchedWipeIterator->parameters[4].id.c_str());
+                     [](const auto& effect) { return effect.id == EffectsCoreModule::WipeTravelEffectId; });
+    TEST_ASSERT_TRUE(dispatchedWipeTravelIterator != dispatchedModel.effects.end());
+    TEST_ASSERT_EQUAL_STRING("Wipe Travel", dispatchedWipeTravelIterator->displayName.c_str());
+    TEST_ASSERT_EQUAL_UINT32(5, static_cast<uint32_t>(dispatchedWipeTravelIterator->parameters.size()));
+    TEST_ASSERT_EQUAL_STRING("travel_time_ms", dispatchedWipeTravelIterator->parameters[0].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("edge_softness", dispatchedWipeTravelIterator->parameters[1].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("background_mode", dispatchedWipeTravelIterator->parameters[2].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("travel_mode", dispatchedWipeTravelIterator->parameters[3].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("scale_palette", dispatchedWipeTravelIterator->parameters[4].id.c_str());
 
-    const auto dispatchedSweepIterator =
+    const auto dispatchedColorLoopIterator =
         std::find_if(dispatchedModel.effects.begin(), dispatchedModel.effects.end(),
-                     [](const auto& effect) { return effect.id == EffectsCoreModule::SweepEffectId; });
-    TEST_ASSERT_TRUE(dispatchedSweepIterator != dispatchedModel.effects.end());
-    TEST_ASSERT_EQUAL_STRING("Sweep", dispatchedSweepIterator->displayName.c_str());
-    TEST_ASSERT_EQUAL_UINT32(5, static_cast<uint32_t>(dispatchedSweepIterator->parameters.size()));
-    TEST_ASSERT_EQUAL_STRING("travel_time_ms", dispatchedSweepIterator->parameters[0].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("edge_softness", dispatchedSweepIterator->parameters[1].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("background_mode", dispatchedSweepIterator->parameters[2].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("mirror_mode", dispatchedSweepIterator->parameters[3].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("scale_palette", dispatchedSweepIterator->parameters[4].id.c_str());
-
-    const auto dispatchedColorloopIterator =
-        std::find_if(dispatchedModel.effects.begin(), dispatchedModel.effects.end(),
-                     [](const auto& effect) { return effect.id == EffectsCoreModule::ColorloopEffectId; });
-    TEST_ASSERT_TRUE(dispatchedColorloopIterator != dispatchedModel.effects.end());
-    TEST_ASSERT_EQUAL_STRING("Colorloop", dispatchedColorloopIterator->displayName.c_str());
-    TEST_ASSERT_EQUAL_UINT32(4, static_cast<uint32_t>(dispatchedColorloopIterator->parameters.size()));
-    TEST_ASSERT_EQUAL_STRING("phase_time_ms", dispatchedColorloopIterator->parameters[0].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("phase_offset_fraction", dispatchedColorloopIterator->parameters[1].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("blend_amount", dispatchedColorloopIterator->parameters[2].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("scale_palette", dispatchedColorloopIterator->parameters[3].id.c_str());
+                     [](const auto& effect) { return effect.id == EffectsCoreModule::ColorLoopEffectId; });
+    TEST_ASSERT_TRUE(dispatchedColorLoopIterator != dispatchedModel.effects.end());
+    TEST_ASSERT_EQUAL_STRING("ColorLoop", dispatchedColorLoopIterator->displayName.c_str());
+    TEST_ASSERT_EQUAL_UINT32(3, static_cast<uint32_t>(dispatchedColorLoopIterator->parameters.size()));
+    TEST_ASSERT_EQUAL_STRING("phase_time_ms", dispatchedColorLoopIterator->parameters[0].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("phase_offset_fraction", dispatchedColorLoopIterator->parameters[1].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("scale_palette", dispatchedColorLoopIterator->parameters[2].id.c_str());
 
     const auto dispatchedSpaceOverlayIterator =
         std::find_if(dispatchedModel.effects.begin(), dispatchedModel.effects.end(), [](const auto& effect)

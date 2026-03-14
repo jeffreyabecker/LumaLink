@@ -13,9 +13,8 @@
 namespace PicoLED::Render::EffectsHelper
 {
 
-inline constexpr std::string_view PhaseRateParameterId = "phase_rate";
-inline constexpr std::string_view TravelRateParameterId = "travel_rate";
 inline constexpr std::string_view PhaseTimeMsParameterId = "phase_time_ms";
+inline constexpr std::string_view TravelRateParameterId = "travel_rate";
 inline constexpr std::string_view TravelTimeMsParameterId = "travel_time_ms";
 inline constexpr std::string_view EdgeSoftnessParameterId = "edge_softness";
 inline constexpr std::string_view CycleRateParameterId = "cycle_rate";
@@ -26,7 +25,7 @@ inline constexpr std::string_view PhaseOffsetFractionParameterId = "phase_offset
 inline constexpr std::string_view MinimumLevelParameterId = "minimum_level";
 inline constexpr std::string_view MaximumLevelParameterId = "maximum_level";
 inline constexpr std::string_view PhaseSkewParameterId = "phase_skew";
-inline constexpr std::string_view MirrorModeParameterId = "mirror_mode";
+inline constexpr std::string_view TravelModeParameterId = "travel_mode";
 inline constexpr std::string_view BackgroundModeParameterId = "background_mode";
 inline constexpr std::string_view WaveformParameterId = "waveform";
 inline constexpr std::string_view WrapModeParameterId = "wrap_mode";
@@ -569,13 +568,13 @@ applySettingsFromParameters(const std::span<std::pair<std::string_view, EffectPa
 {
     for (const auto& [parameterId, value] : parameters)
     {
-        if constexpr (requires(TSettings candidate, const uint8_t parsed) { candidate.phaseRate = parsed; })
+        if constexpr (requires(TSettings candidate, const uint32_t parsed) { candidate.phaseTimeMs = parsed; })
         {
-            if (parameterId == PhaseRateParameterId)
+            if (parameterId == PhaseTimeMsParameterId)
             {
                 if (const int32_t* concreteValue = std::get_if<int32_t>(&value))
                 {
-                    settings.phaseRate = sanitizeByte(*concreteValue);
+                    settings.phaseTimeMs = sanitizeMilliseconds(*concreteValue);
                 }
 
                 continue;
@@ -595,13 +594,13 @@ applySettingsFromParameters(const std::span<std::pair<std::string_view, EffectPa
             }
         }
 
-        if constexpr (requires(TSettings candidate, const uint32_t parsed) { candidate.phaseTimeMs = parsed; })
+        if constexpr (requires(TSettings candidate, const uint8_t parsed) { candidate.phaseRate = parsed; })
         {
             if (parameterId == PhaseTimeMsParameterId)
             {
                 if (const int32_t* concreteValue = std::get_if<int32_t>(&value))
                 {
-                    settings.phaseTimeMs = sanitizeMilliseconds(*concreteValue);
+                    settings.phaseRate = sanitizeByte(*concreteValue);
                 }
 
                 continue;
@@ -843,7 +842,7 @@ applySettingsFromParameters(const std::span<std::pair<std::string_view, EffectPa
 
         if constexpr (requires(TSettings candidate, const bool parsed) { candidate.bounceRefill = parsed; })
         {
-            if (parameterId == MirrorModeParameterId)
+            if (parameterId == TravelModeParameterId)
             {
                 if (const bool* concreteValue = std::get_if<bool>(&value))
                 {

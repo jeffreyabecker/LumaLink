@@ -5,7 +5,7 @@
 
 #include "ColorTypes.h"
 #include "colors/palette/Sampling.h"
-#include "modules/effects_core/ColorloopEffect.h"
+#include "modules/effects_core/ColorLoopEffect.h"
 
 namespace
 {
@@ -44,6 +44,11 @@ PicoLED::Render::EffectParameterValue makeEnumValue(const char* value)
     return PicoLED::Render::EffectParameterValue{std::string(value)};
 }
 
+PicoLED::Render::EffectParameterValue makeBoolValue(const bool value)
+{
+    return PicoLED::Render::EffectParameterValue{value};
+}
+
 } // namespace
 
 void setUp()
@@ -56,11 +61,10 @@ void tearDown()
 
 void test_colorloop_effect_applies_phase_offset_fraction_to_palette_scroll()
 {
-    PicoLED::Render::ColorloopEffect effect(16);
+    PicoLED::Render::ColorLoopEffect effect(16);
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
         {PicoLED::Render::EffectsHelper::PhaseTimeMsParameterId, makeIntValue(0)},
         {PicoLED::Render::EffectsHelper::PhaseOffsetFractionParameterId, makeFloatValue(0.5f)},
-        {PicoLED::Render::EffectsHelper::BlendAmountParameterId, makeFloatValue(1.0f)},
     };
     effect.setParameters(parameters);
 
@@ -77,34 +81,13 @@ void test_colorloop_effect_applies_phase_offset_fraction_to_palette_scroll()
     TEST_ASSERT_TRUE(surface.pixels()[0] == expected);
 }
 
-void test_colorloop_effect_blend_amount_desaturates_toward_white()
-{
-    PicoLED::Render::ColorloopEffect effect(16);
-    std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::EffectsHelper::PhaseTimeMsParameterId, makeIntValue(0)},
-        {PicoLED::Render::EffectsHelper::BlendAmountParameterId, makeFloatValue(0.0f)},
-    };
-    effect.setParameters(parameters);
-
-    PicoLED::RuntimePalette palette = PicoLED::RuntimePalette::parse("0,000000|127,204080|255,FFFFFF");
-    PixelSurface surface(2);
-
-    (void)effect.render(surface.view(), palette, 0);
-
-    const PicoLED::Color white{65535, 65535, 65535, 65535, 65535};
-    TEST_ASSERT_TRUE(surface.pixels()[0] == white);
-    TEST_ASSERT_TRUE(surface.pixels()[1] == white);
-}
-
 void test_colorloop_effect_scale_palette_applies_render_length_to_sampling_domain()
 {
-    PicoLED::Render::ColorloopEffect effect(16);
+    PicoLED::Render::ColorLoopEffect effect(16);
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
         {PicoLED::Render::EffectsHelper::PhaseTimeMsParameterId, makeIntValue(0)},
         {PicoLED::Render::EffectsHelper::PhaseOffsetFractionParameterId, makeFloatValue(1.0f)},
-        {PicoLED::Render::EffectsHelper::BlendAmountParameterId, makeFloatValue(1.0f)},
-        {PicoLED::Render::EffectsHelper::ScalePaletteParameterId,
-         makeEnumValue(PicoLED::Render::EffectsHelper::ScalePaletteOn.data())},
+        {PicoLED::Render::EffectsHelper::ScalePaletteParameterId, makeBoolValue(true)},
     };
     effect.setParameters(parameters);
 
@@ -131,7 +114,6 @@ int main()
 {
     UNITY_BEGIN();
     RUN_TEST(test_colorloop_effect_applies_phase_offset_fraction_to_palette_scroll);
-    RUN_TEST(test_colorloop_effect_blend_amount_desaturates_toward_white);
     RUN_TEST(test_colorloop_effect_scale_palette_applies_render_length_to_sampling_domain);
     return UNITY_END();
 }

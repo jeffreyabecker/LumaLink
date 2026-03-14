@@ -178,14 +178,10 @@ This section defines the intended PicoLED consolidation beyond the exact helper-
 | `blink_gate` | one parameterized `blink` registration | `cycle_time_ms`, `lit_fraction`, `background_mode` | palette-derived foreground roles should stay locked by registration or explicit anchor parameters rather than a public mode switch |
 | `pulse_mix` | one parameterized `pulse` family, with optional curated `breathe` and `fade` presets if the catalog needs them | `cycle_time_ms`, `background_mode`, `blend_amount`, `waveform` | `breathe` and `fade` differ by waveform and floor behavior, not by a different engine |
 | `wipe_travel` | one parameterized `wipe` family | `travel_time_ms`, `edge_softness`, `background_mode`, `mirror_mode` | sweep and refill variants should come from parameters or presets rather than separate ids |
-| `hue_fill_cycle` | `colorloop` | `phase_time_ms`, `blend_amount` | WLED's `Saturation` slider is really desaturation toward white, so document this as color richness or white mix rather than saturation |
+| `hue_fill_cycle` | `ColorLoop` | `phase_time_ms`, `phase_offset_fraction` | Treat `ColorLoop` as a palette-phase scroll source; any extra color treatment should come from separate filters or palette-side work rather than a built-in white-mix control |
+| `sparkle_overlay` | overlay-only sparkle/glitter family surfaced through overlay assignment | `spawn_time_ms`, `density`, `background_mode`, `background_level` | Land the overlay family in Phase D so the first-wave overlay presets and stage interactions are validated before the broader motion-family expansion |
 
-### Phase E Motion And Sparkle Families
-
-Overlay note for this phase:
-
-- Sparkle/glitter behavior should be modeled as an optional overlay assignment layered over a base effect or fill field, not as a standalone base-effect registration in the primary `effects.core` catalog.
-- `Sparkle`, `Sparkle Dark`, `Sparkle+`, `Glitter`, and `Solid Glitter` should survive as overlay presets or named overlay defaults over the same shared sparkle/glitter overlay behavior.
+### Phase E Motion And Twinkle Families
 
 | PicoLED core | Registrations to expose | Canonical parameters | Registration-level presets |
 |---|---|---|---|
@@ -195,7 +191,6 @@ Overlay note for this phase:
 | `chase_runner` | one parameterized `chase` family | `travel_time_ms`, `band_width`, `background_mode`, `segment_count` | random, rainbow, and multi-band variants should come from dedicated registrations, presets, or palette-role defaults rather than a shared mode switch |
 | `scanner_trail` | one parameterized `scanner` family | `travel_time_ms`, `trail_decay`, `mirror_mode`, `background_mode` | lighthouse and dual behavior should come from parameters or presets rather than separate ids; the head and any retained background should stay palette-derived unless the family is explicitly procedural |
 | `sinelon_trail` | one parameterized `sinelon` family | `travel_time_ms`, `trail_decay`, `mirror_mode`, `density` | dual, rainbow, and juggle-like multi-head behavior should come from separate registrations or presets rather than a shared mode switch |
-| `sparkle_overlay` | overlay-only sparkle/glitter family, not a standalone base-effect registration | `spawn_time_ms`, `density`, `background_mode`, `background_level` | sparkle-dark, sparkle-plus, glitter, and solid-glitter behavior should come from overlay parameters, palette-derived background choices, or overlay presets rather than separate ids |
 | `twinkle_decay` | one parameterized `twinkle` family | `spawn_time_ms`, `trail_decay`, `density`, `background_mode` | fairytwinkle, colortwinkles, and twinkleup behavior should come from parameters, presets, or event-policy choices rather than a shared mode switch |
 | `twinklefox_family` | one parameterized `twinklefox` family | `twinkle_time_ms`, `density`, `background_mode`, `smoothing` | sharper envelopes and reverse fades should come from parameters or presets rather than separate ids |
 
@@ -277,7 +272,8 @@ Target first-wave effects to clone from WLED:
 - `Fade`
 - `Wipe`
 - `Sweep`
-- `Colorloop`
+- `ColorLoop`
+- parameterized sparkle/glitter overlay family through overlay assignment
 
 Rainbow-style multiband color fields should no longer be planned as standalone effects in this backlog. They belong on the palette side through palette generators, remappers, or other palette-driven sampling strategies.
 
@@ -328,14 +324,14 @@ Shared core: `wipe_travel`
 | `background_mode` | Background Mode | enum | Usually `off` or `palette_fill`, depending on whether the family wipes into black or over an existing palette field. |
 | `mirror_mode` | Mirror Mode | enum | `one_way_reset` for wipe, `bounce_refill` for sweep. |
 
-#### `colorloop`
+#### `ColorLoop`
 
 Shared core: `hue_fill_cycle`
 
 | Parameter id | Display name | Type | Intent |
 |---|---|---|---|
 | `phase_time_ms` | Phase Time | integer milliseconds | Controls the duration of one hue rotation cycle. Lower values rotate faster. |
-| `blend_amount` | Color Richness | float or integer percent | Controls the amount of white mix or desaturation. Do not label this `saturation` in PicoLED even though WLED does. If the first implementation is still hue-wheel based, treat palette-remapping or palette-generator work as a follow-on requirement rather than disabling palette selection. |
+| `phase_offset_fraction` | Phase Offset | float or integer percent | Controls the starting point of the palette-phase scroll as a normalized fraction of the palette span. |
 
 Descriptor-shaping guidance for Phase D:
 
@@ -380,10 +376,12 @@ Concrete Phase D registration shapes for `effects.core`:
 | `effects.core.intensity-in-time-overlay` | `Intensity In Time Overlay` - frame-wide waveform filter applied after the source stage | `core,overlay,intensity,time,waveform` | `cycle_time_ms`: integer/numeric, initial `1000`, range `0..10000`, unit `ms`; `phase_offset_fraction`: float/slider, initial `0.0`, range `0.0..1.0`; `phase_skew`: float/slider, initial `0.5`, range `0.0..1.0`; `minimum_level`: float/slider, initial `0.0`, range `0.0..1.0`; `maximum_level`: float/slider, initial `1.0`, range `0.0..1.0`; `waveform`: enum/select, initial `sine`, options `sine`, `triangle`, `saw`, `pulse`, `eased_breathe`; `background_mode`: enum/radio, initial `black`, options `black`, `white`, `fill`, `fill_complimentary`, `brightest`, `darkest`, `average`, `brightest_complimentary`, `darkest_complimentary`, `average_complimentary` |
 | `effects.core.wipe` | `Wipe` - transition fill preset with a one-way travelling boundary | `core,motion,transition,wipe` | `travel_time_ms`: integer/numeric, initial `1000`, range `0..10000`, unit `ms`; `edge_softness`: float/slider, initial `0.0`, range `0.0..1.0`; `background_mode`: enum/radio, initial `black`, options `black`, `white`, `fill`, `fill_complimentary`, `brightest`, `darkest`, `average`, `brightest_complimentary`, `darkest_complimentary`, `average_complimentary`; `mirror_mode`: enum/radio, initial `one_way_reset`, options `one_way_reset`, `bounce_refill` |
 | `effects.core.sweep` | `Sweep` - transition fill preset with bounce-refill motion defaults | `core,motion,transition,sweep` | `travel_time_ms`: integer/numeric, initial `1000`, range `0..10000`, unit `ms`; `edge_softness`: float/slider, initial `0.10`, range `0.0..1.0`; `background_mode`: enum/radio, initial `fill`, options `black`, `white`, `fill`, `fill_complimentary`, `brightest`, `darkest`, `average`, `brightest_complimentary`, `darkest_complimentary`, `average_complimentary`; `mirror_mode`: enum/radio, initial `bounce_refill`, options `one_way_reset`, `bounce_refill` |
-| `effects.core.colorloop` | `Colorloop` - full-field color cycling through palette or hue phase | `core,color,cycle` | `phase_time_ms`: integer/numeric, initial `1000`, range `0..10000`, unit `ms`; `blend_amount`: float/slider, initial `1.0`, range `0.0..1.0`, label `Color Richness` |
+| `effects.core.colorloop` | `ColorLoop` - full-field color cycling through palette phase | `core,color,cycle` | `phase_time_ms`: integer/numeric, initial `1000`, range `0..10000`, unit `ms`; `phase_offset_fraction`: float/slider, initial `0.0`, range `0.0..1.0`; `scale_palette`: enum/radio, initial `off`, options `off`, `on` |
 | `effects.core.intensity-in-space-overlay` | `Intensity In Space Overlay` - segment-space waveform filter that can optionally scroll over time | `core,overlay,intensity,space,waveform` | `phase_time_ms`: integer/numeric, initial `0`, range `0..10000`, unit `ms`; `phase_offset_fraction`: float/slider, initial `0.0`, range `0.0..1.0`; `phase_skew`: float/slider, initial `0.5`, range `0.0..1.0`; `minimum_level`: float/slider, initial `0.20`, range `0.0..1.0`; `maximum_level`: float/slider, initial `1.0`, range `0.0..1.0`; `waveform`: enum/select, initial `sine`, options `sine`, `triangle`, `saw`, `pulse`, `eased_breathe`; `background_mode`: enum/radio, initial `black`, options `black`, `white`, `fill`, `fill_complimentary`, `brightest`, `darkest`, `average`, `brightest_complimentary`, `darkest_complimentary`, `average_complimentary` |
 
-### Phase E Motion And Sparkle Descriptor Proposal
+Phase D also owns the sparkle/glitter overlay family. It should be surfaced through overlay assignment rather than the base-effect registration table above, but the first-wave delivery should still define its shared parameter vocabulary and preset taxonomy.
+
+### Phase E Motion And Twinkle Descriptor Proposal
 
 These families are the next point where palette-role vocabulary needs to stay explicit rather than falling back into WLED-style implicit color slots.
 
@@ -395,7 +393,6 @@ These families are the next point where palette-role vocabulary needs to stay ex
 | `chase` | `chase_runner` | `travel_time_ms`, `band_width`, `segment_count`, `background_mode` | Chase heads should default to a fixed `palette_accent` role; background should usually be `off` or `palette_fill` | Random and rainbow forms should remain presets until locked or hidden procedural color-mode parameters exist; multi-band forms should come from `segment_count` |
 | `scanner` | `scanner_trail` | `travel_time_ms`, `trail_decay`, `mirror_mode`, `background_mode` | Scanner head should default to a fixed `palette_accent` role; retained trail/background should default to `off` or a low-level `palette_fill` | `Lighthouse` should be a preset over the same family; add `background_level` only if retained fill needs separate intensity control |
 | `sinelon` | `sinelon_trail` | `travel_time_ms`, `trail_decay`, `mirror_mode`, `density` | Moving heads should default to a fixed `palette_accent` role; no persistent background is required by default | Dual and juggle-like forms should come from `mirror_mode` and `density`; rainbow forms should remain presets until hidden parameter support exists |
-| `sparkle_overlay` | `sparkle_overlay` | `spawn_time_ms`, `density`, `background_mode`, `background_level` | Background should default to `palette_fill`; sparkles should default to a fixed `palette_accent` role | This family should be surfaced through overlay assignment, not as an explicit base-effect registration. `Glitter`, `Solid Glitter`, and random-per-event variants should remain overlay presets; a solid-looking preset should come from a single-color palette, not a separate solid-color state |
 | `twinkle` | `twinkle_decay` | `spawn_time_ms`, `trail_decay`, `density`, `background_mode` | Twinkles should default to a fixed `palette_accent` role; background should default to `off` or `palette_fill` | `Colortwinkles` should differ by palette-role or random-event policy, not by a new engine |
 | `twinklefox` | `twinklefox_family` | `twinkle_time_ms`, `density`, `smoothing`, `background_mode` | Twinkle envelopes should default to a fixed `palette_accent` role; background should default to `palette_fill` | Reverse or sharper-envelope forms should come from presets; if a second stable role is needed, use `background_anchor` rather than fixed secondary color semantics |
 
@@ -403,7 +400,7 @@ These families are the next point where palette-role vocabulary needs to stay ex
 
 Concrete Phase E registration shapes for `effects.core` should stay parameterized unless a preset cannot be represented cleanly without hidden or locked values.
 
-Sparkle/glitter is intentionally excluded from the base-effect registration table below. It should be represented through an overlay-assignment catalog or equivalent overlay descriptor surface rather than a standalone `effects.core` effect id.
+Sparkle/glitter was moved into Phase D. It should be represented through an overlay-assignment catalog or equivalent overlay descriptor surface rather than a standalone `effects.core` effect id.
 
 | Registration id | Display name | Tags | Public parameter descriptors |
 |---|---|---|---|
@@ -420,13 +417,13 @@ Sparkle/glitter is intentionally excluded from the base-effect registration tabl
 |---|---|---|---|---|
 | FX-16 | done | Create the default-built `effects.core` module and move the current fallback/default effect into its catalog shape | FX-09, FX-13 | The fallback effect is contributed by a real first-party effect module instead of a special render-only path |
 | FX-17 | todo | Implement parameterized `Blink` and `Breathe` in `effects.core`, and keep fill semantics collapsed into the existing default/fill path | FX-14, FX-16 | `Blink` and `Breathe` register cleanly through the module path, `Blink Rainbow` and `Strobe`-like behavior are achieved through parameters or presets rather than duplicate ids, and the baseline fill semantics remain deterministic and catalog-backed |
-| FX-18 | todo | Implement `Fade`, `Wipe`, and `Sweep` with consistent motion math and palette handling | FX-17 | Core transition effects share reusable timing/color interpolation seams where appropriate |
-| FX-19 | todo | Implement `Colorloop` and the parameterized `fill` family behaviors in `effects.core`, and route rainbow-style multiband work to palette-side follow-ons | FX-18 | `Colorloop` exercises hue motion, the parameterized fill family reuses `DefaultEffect` as the zero-motion baseline without duplicate `palette`, `solid`, or `gradient` registrations, and rainbow-like multiband presentation is tracked as palette-generator or palette-remap work rather than a standalone effect |
+| FX-18 | todo | Implement `Fade`, `Wipe`, and `Sweep` with consistent motion math and palette handling | FX-17 | `Wipe` and `Sweep` stay as registrations over one shared `WipeTravelEffect` seam engine with reusable timing and interpolation seams |
+| FX-19 | todo | Implement `ColorLoop`, the parameterized `fill` family behaviors, and the first sparkle/glitter overlay family surfaces in `effects.core` | FX-18 | `ColorLoop` exercises palette-phase motion, the parameterized fill family reuses `DefaultEffect` as the zero-motion baseline without duplicate `palette`, `solid`, or `gradient` registrations, the sparkle/glitter overlay family lands through overlay assignment rather than a standalone source registration, and rainbow-like multiband presentation is tracked as palette-generator or palette-remap work rather than a standalone effect |
 | FX-20 | todo | Add native golden tests for core-module frame evolution, resize behavior, and catalog registration | FX-17, FX-18, FX-19 | Frame-to-frame output for the core module is deterministic and boot registration is test-covered |
 
-## Phase E - Core Module Motion and Sparkle Families
+## Phase E - Core Module Motion and Twinkle Families
 
-Goal: cover the common WLED-style moving and twinkle effects that users expect first on strips.
+Goal: cover the common WLED-style moving and twinkle effects that users expect first on strips after the Phase D overlay baseline is in place.
 
 Target family wave:
 
@@ -436,7 +433,6 @@ Target family wave:
 - parameterized `chase`
 - parameterized `scanner`
 - parameterized `sinelon`
-- parameterized sparkle/glitter overlay family through overlay assignment, not a standalone effect registration
 - parameterized `twinkle`
 - parameterized `twinklefox`
 
@@ -445,8 +441,8 @@ Target family wave:
 | FX-21 | todo | Implement reusable motion primitives for dot travel, bidirectional bounce, and trail decay | FX-19 | Scanner/chase/sinelon-style effects share common math instead of reimplementing position logic repeatedly |
 | FX-22 | todo | Define registration-tag conventions inside `effects.core` for scan/chase/scanner/sinelon-style families | FX-09, FX-21 | Motion-oriented effects in `effects.core` share stable UI tags and helper seams instead of being split into a separate built-in module |
 | FX-23 | todo | Implement the motion-focused parameterized families in `effects.core` (`scan`, `theater`, `running`, `chase`, `scanner`, and `sinelon`) | FX-22 | The moving-dot and chase families register with stable ids, typed params, documented palette interaction behavior, and consistent family tags without duplicating WLED preset names as separate ids |
-| FX-24 | todo | Define registration-tag conventions inside `effects.core` for twinkle families and define overlay-tag conventions for sparkle/glitter overlay families | FX-09, FX-21 | Twinkle effects keep stable family tags inside `effects.core`, while sparkle/glitter overlay behavior gets a parallel overlay taxonomy instead of being forced into a standalone effect registration |
-| FX-25 | todo | Implement the sparkle/glitter overlay family plus the parameterized twinkle families | FX-24 | Randomized sparkle/glitter overlay behavior and twinkle families use per-instance RNG/state, deterministic test seeds, and consistent tag taxonomy without duplicating preset names as separate ids |
+| FX-24 | todo | Define registration-tag conventions inside `effects.core` for twinkle families | FX-09, FX-21 | Twinkle effects keep stable family tags inside `effects.core` and align cleanly with the overlay taxonomy already established for the earlier sparkle/glitter family |
+| FX-25 | todo | Implement the parameterized twinkle families | FX-24 | Twinkle families use per-instance RNG/state, deterministic test seeds, and consistent tag taxonomy without duplicating preset names as separate ids |
 | FX-26 | todo | Add native tests for motion-path correctness, twinkle density, seeded randomness, trail decay, and tag-based catalog census | FX-23, FX-25 | Motion and sparkle effects are validated without depending on visual/manual inspection |
 
 ## Phase F - Core Module Atmosphere and Showcase Families

@@ -41,6 +41,11 @@ PicoLED::Render::EffectParameterValue makeFloatValue(const float value)
     return PicoLED::Render::EffectParameterValue{value};
 }
 
+PicoLED::Render::EffectParameterValue makeBoolValue(const bool value)
+{
+    return PicoLED::Render::EffectParameterValue{value};
+}
+
 PicoLED::Render::EffectParameterValue makeEnumValue(const char* value)
 {
     return PicoLED::Render::EffectParameterValue{std::string(value)};
@@ -80,18 +85,18 @@ void test_fill_effect_matches_legacy_default_fill_when_motion_is_zero()
     assertPixelsEqual(surface.pixels(), expected);
 }
 
-void test_fill_effect_phase_rate_scrolls_palette_sampling_over_time()
+void test_fill_effect_phase_time_scrolls_palette_sampling_over_time()
 {
     PicoLED::Render::FillEffect effect(16);
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::EffectsHelper::PhaseRateParameterId, makeIntValue(255)},
+        {PicoLED::Render::EffectsHelper::PhaseTimeMsParameterId, makeIntValue(256)},
     };
     effect.setParameters(parameters);
 
     PicoLED::RuntimePalette palette = PicoLED::RuntimePalette::parse("0,000000|127,FF0000|255,FFFFFF");
     PixelSurface surface(4);
 
-    const uint32_t frameNumber = PicoLED::Render::FillEffect::AnimationTimeScaleMs;
+    const uint32_t frameNumber = 255;
     (void)effect.render(surface.view(), palette, frameNumber);
 
     std::vector<PicoLED::Color> expected(4);
@@ -107,21 +112,21 @@ void test_fill_effect_parameter_updates_preserve_existing_sampling_settings()
 {
     PicoLED::Render::FillEffect effect(16);
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::EffectsHelper::PhaseRateParameterId, makeIntValue(255)},
+        {PicoLED::Render::EffectsHelper::PhaseTimeMsParameterId, makeIntValue(256)},
         {PicoLED::Render::EffectsHelper::WrapModeParameterId,
          makeEnumValue(PicoLED::Render::EffectsHelper::WrapModeClamp.data())},
     };
     effect.setParameters(parameters);
 
     parameters = {
-        {PicoLED::Render::EffectsHelper::PhaseRateParameterId, makeIntValue(128)},
+        {PicoLED::Render::EffectsHelper::PhaseTimeMsParameterId, makeIntValue(256)},
     };
     effect.setParameters(parameters);
 
     PicoLED::RuntimePalette palette = PicoLED::RuntimePalette::parse("0,000000|127,FF0000|255,FFFFFF");
     PixelSurface surface(4);
 
-    const uint32_t frameNumber = (PicoLED::Render::FillEffect::AnimationTimeScaleMs * 128U) / 255U;
+    const uint32_t frameNumber = 128;
     (void)effect.render(surface.view(), palette, frameNumber);
 
     std::vector<PicoLED::Color> expected(4);
@@ -137,16 +142,15 @@ void test_fill_effect_scale_palette_sets_scaled_sample_count_for_direct_fill_sam
 {
     PicoLED::Render::FillEffect effect(16);
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::EffectsHelper::PhaseRateParameterId, makeIntValue(255)},
-        {PicoLED::Render::EffectsHelper::ScalePaletteParameterId,
-         makeEnumValue(PicoLED::Render::EffectsHelper::ScalePaletteOn.data())},
+        {PicoLED::Render::EffectsHelper::PhaseTimeMsParameterId, makeIntValue(256)},
+        {PicoLED::Render::EffectsHelper::ScalePaletteParameterId, makeBoolValue(true)},
     };
     effect.setParameters(parameters);
 
     PicoLED::RuntimePalette palette = PicoLED::RuntimePalette::parse("0,000000|127,FF0000|255,FFFFFF");
     PixelSurface surface(4);
 
-    const uint32_t frameNumber = PicoLED::Render::FillEffect::AnimationTimeScaleMs;
+    const uint32_t frameNumber = 255;
     (void)effect.render(surface.view(), palette, frameNumber);
 
     std::vector<PicoLED::Color> expected(4);
@@ -173,8 +177,7 @@ void test_effects_helper_parses_palette_sample_options_when_settings_expose_samp
          makeEnumValue(PicoLED::Render::EffectsHelper::WrapModeMirror.data())},
         {PicoLED::Render::EffectsHelper::BlendModeParameterId,
          makeEnumValue(PicoLED::Render::EffectsHelper::BlendModeCosine.data())},
-        {PicoLED::Render::EffectsHelper::ScalePaletteParameterId,
-         makeEnumValue(PicoLED::Render::EffectsHelper::ScalePaletteOn.data())},
+        {PicoLED::Render::EffectsHelper::ScalePaletteParameterId, makeBoolValue(true)},
     };
 
     const SamplingSettings settings = PicoLED::Render::EffectsHelper::fillSettingsFromParameters<SamplingSettings>(
@@ -191,7 +194,7 @@ int main()
 {
     UNITY_BEGIN();
     RUN_TEST(test_fill_effect_matches_legacy_default_fill_when_motion_is_zero);
-    RUN_TEST(test_fill_effect_phase_rate_scrolls_palette_sampling_over_time);
+    RUN_TEST(test_fill_effect_phase_time_scrolls_palette_sampling_over_time);
     RUN_TEST(test_fill_effect_parameter_updates_preserve_existing_sampling_settings);
     RUN_TEST(test_fill_effect_scale_palette_sets_scaled_sample_count_for_direct_fill_sampling);
     RUN_TEST(test_effects_helper_parses_palette_sample_options_when_settings_expose_sampling_options);

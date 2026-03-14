@@ -68,7 +68,7 @@ const demoCatalog = {
     },
     {
       id: 'effects.core.colorloop',
-      displayName: 'Colorloop',
+      displayName: 'ColorLoop',
       sourceModule: 'effects.core',
       description: 'Second demo entry showing select and boolean auto-mapped to radio controls.',
       tags: 'core,colorloop,palette',

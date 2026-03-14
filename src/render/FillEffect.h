@@ -15,9 +15,7 @@ namespace PicoLED::Render
 class FillEffect : public BaseEffect
 {
   public:
-    static constexpr uint32_t AnimationTimeScaleMs = 64;
     static constexpr uint32_t SyncTypeCode = 0x46494C4Cu;
-    static constexpr uint8_t PalettePhaseMask = 0xFFu;
 
     explicit FillEffect(const uint32_t defaultFrameDelayMs = 16) : BaseEffect(defaultFrameDelayMs) {}
 
@@ -38,7 +36,7 @@ class FillEffect : public BaseEffect
             return defaultFrameDelayMs();
         }
 
-        const uint8_t phaseOffset = computeAnimatedPaletteIndex(frameNumber, settings_.phaseRate);
+        const size_t phaseOffset = EffectsHelper::computePalettePhaseIndex(frameNumber, settings_.phaseTimeMs);
         (void)lw::colors::palettes::samplePalette(palette, static_cast<size_t>(phaseOffset), pixels,
                                                   EffectsHelper::samplingOptionsForRender(settings_, pixels.size()));
 
@@ -48,7 +46,7 @@ class FillEffect : public BaseEffect
   private:
     struct ParameterSettings
     {
-        uint8_t phaseRate = 0;
+        uint32_t phaseTimeMs = 0;
         lw::colors::palettes::PaletteSampleOptions<Color> samplingOptions = makeDefaultSampleOptions();
         bool scalePalette = false;
     };
@@ -59,18 +57,6 @@ class FillEffect : public BaseEffect
         options.wrapMode = lw::colors::palettes::WrapMode::Circular;
         options.blendMode = lw::colors::palettes::BlendMode::Linear;
         return options;
-    }
-
-    [[nodiscard]] static uint8_t computeAnimatedPaletteIndex(const uint32_t frameNumber, const uint8_t rate)
-    {
-        if (rate == 0)
-        {
-            return 0;
-        }
-
-        const uint64_t scaled = (static_cast<uint64_t>(frameNumber) * static_cast<uint64_t>(rate)) /
-                                static_cast<uint64_t>(AnimationTimeScaleMs);
-        return static_cast<uint8_t>(scaled & PalettePhaseMask);
     }
 
     ParameterSettings settings_{};

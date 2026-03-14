@@ -5,7 +5,7 @@
 
 #include "ColorTypes.h"
 #include "colors/palette/Sampling.h"
-#include "modules/effects_core/TransitionFillEffect.h"
+#include "modules/effects_core/WipeTravelEffect.h"
 
 namespace
 {
@@ -56,13 +56,13 @@ void tearDown()
 
 void test_sweep_effect_reaches_full_foreground_at_travel_time_peak()
 {
-    PicoLED::Render::TransitionFillEffect effect(16);
+    PicoLED::Render::WipeTravelEffect effect(16);
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
         {PicoLED::Render::EffectsHelper::TravelTimeMsParameterId, makeIntValue(1000)},
         {PicoLED::Render::EffectsHelper::EdgeSoftnessParameterId, makeFloatValue(0.0f)},
         {PicoLED::Render::EffectsHelper::BackgroundModeParameterId,
          makeEnumValue(PicoLED::Render::EffectsHelper::BackgroundModeBlack.data())},
-        {PicoLED::Render::EffectsHelper::MirrorModeParameterId,
+        {PicoLED::Render::EffectsHelper::TravelModeParameterId,
          makeEnumValue(PicoLED::Render::EffectsHelper::MirrorModeBounceRefill.data())},
     };
     effect.setParameters(parameters);
@@ -81,13 +81,13 @@ void test_sweep_effect_reaches_full_foreground_at_travel_time_peak()
 
 void test_sweep_effect_refills_back_toward_background_on_return_leg()
 {
-    PicoLED::Render::TransitionFillEffect effect(16);
+    PicoLED::Render::WipeTravelEffect effect(16);
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
         {PicoLED::Render::EffectsHelper::TravelTimeMsParameterId, makeIntValue(1000)},
         {PicoLED::Render::EffectsHelper::EdgeSoftnessParameterId, makeFloatValue(0.0f)},
         {PicoLED::Render::EffectsHelper::BackgroundModeParameterId,
          makeEnumValue(PicoLED::Render::EffectsHelper::BackgroundModeBlack.data())},
-        {PicoLED::Render::EffectsHelper::MirrorModeParameterId,
+        {PicoLED::Render::EffectsHelper::TravelModeParameterId,
          makeEnumValue(PicoLED::Render::EffectsHelper::MirrorModeBounceRefill.data())},
     };
     effect.setParameters(parameters);
