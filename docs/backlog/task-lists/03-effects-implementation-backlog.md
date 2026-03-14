@@ -503,14 +503,32 @@ REST/web effect follow-on items `FX-35` and `FX-36` now live in [01-network-http
 | FX-41 | todo | Complete execution-backlog item `P2-09` for effects once missing-effect fallback behavior exists | FX-37, FX-40 | Configured module-provided effect ids that are unavailable in the active firmware image resolve safely without leaving invalid live bindings |
 | FX-42 | todo | Feed the baseline module wave item `P5-03` with the shipped `effects.core` catalog from this backlog | FX-22, FX-24, FX-28, FX-40 | The baseline module wave includes a healthy default-built effect module and tag-organized catalog instead of a one-off built-in effect registry |
 
+## Phase I - Multi-Effect Segment Composition
+
+Design reference: [../plan/architecture/A4-segment-multi-effect-composition.md](../plan/architecture/A4-segment-multi-effect-composition.md).
+
+Goal: replace the fixed `base effect + optional overlay` segment model with an ordered effect-stage list addressed by index, so execution order is explicit and supports one source stage plus multiple filter stages in the first rollout.
+
+| ID | Status | Task | Depends On | Definition of Done |
+|---|---|---|---|---|
+| FX-43 | todo | Replace fixed base-plus-overlay assignment DTOs and persisted render-state fields with an ordered index-addressed `effectStages[]` model plus legacy migration | FX-14 | Legacy configs with `effectId` and `overlayId` normalize into canonical ordered stage lists without manual repair |
+| FX-44 | todo | Extend `EffectRegistration` metadata with `Source` vs `Filter` stage semantics and validate stage ordering on the Core 0 write path | FX-43 | Invalid chains such as filter-only or post-filter source insertion are rejected before persistence |
+| FX-45 | todo | Refactor `ConfiguredRenderStateStore`, diff classification, and `RenderingManager` planning around stage-list changes instead of fixed effect and overlay slots | FX-43, FX-44 | Stage additions, removals, reorder, and parameter edits produce stable normalized configured state and one coherent change classification path |
+| FX-46 | todo | Replace slot-specific render commands with one atomic per-segment effect-pipeline update handoff | FX-45 | Core 1 receives full normalized stage-list updates rather than separate base and overlay commands |
+| FX-47 | todo | Refactor `RenderPipeline` runtime segment state from `instance + overlayInstance` to ordered stage runtime and sequential execution | FX-44, FX-46 | A segment can execute `source + filter + filter` deterministically, with next-frame cadence derived from the active stage set |
+| FX-48 | todo | Add canonical CQRS contracts and read models for index-addressed stage-list assignment, while keeping temporary shims for legacy `effect.set` and `overlay.set` commands | FX-45, FX-46 | Adapters can read and write the full ordered stage list using explicit stage indexes, and legacy callers continue to work during migration |
+| FX-49 | todo | Add native coverage for schema migration, stage validation, runtime execution order, fallback behavior, and diagnostics | FX-47, FX-48 | CI fails if a regression reintroduces the hard two-slot assumption or breaks legacy migration |
+| FX-50 | todo | Rebase overlay-family follow-on work onto the stage-list pipeline and remove remaining fixed-overlay assumptions from effect taxonomy and docs | FX-47, FX-48 | Sparkle/glitter and future filter families expand through the stage-list model instead of requiring another schema change |
+
 ## Recommended Execution Order
 
 1. Land the kernel-owned `EffectManager` and module contribution contract before implementing more concrete effects.
 2. Scaffold the default-built `effects.core` module early so the shipped first-party catalog uses the same lifecycle as future extension modules.
 3. Use `effects.core` to prove the catalog, parameter model, and tag taxonomy with simple effects first.
-4. Add shared motion and simulation helpers before cloning the larger WLED families.
-5. Do not start the extracted HTTP/web effect work until runtime registration ids, source-module metadata, and parameter schemas are stable.
-6. Keep audio-reactive, 2D, image, and particle-heavy effects deferred until the 1D default-built module wave is complete and well-tested.
+4. Land the multi-effect stage-list model before expanding overlay-family work beyond the current single optional overlay slot.
+5. Add shared motion and simulation helpers before cloning the larger WLED families.
+6. Do not start the extracted HTTP/web effect work until runtime registration ids, source-module metadata, parameter schemas, and the canonical stage-list shape are stable.
+7. Keep audio-reactive, 2D, image, and particle-heavy effects deferred until the 1D default-built module wave is complete and well-tested.
 
 ## Deferred Scope
 
@@ -520,7 +538,7 @@ The following effect families are intentionally deferred out of this backlog's i
 - WLED 2D effects (`Matrix`, `Game Of Life`, `Polar Lights`, and related matrix-only modes)
 - WLED particle-system families (`PS Volcano`, `PS Fireworks`, `PS GEQ`, and related variants)
 - Image/GIF-style or asset-backed effects
-- Transition systems between two live effects at once
+- Multi-source blended transitions between two live generator layers
 
 These can become follow-on backlogs once the 1D non-audio effect catalog and metadata contracts are complete.
 
