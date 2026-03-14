@@ -815,31 +815,42 @@ void RenderingManager::publishConfiguredSegmentChanges(const ConfiguredRenderSta
             continue;
         }
 
-        if (previousSegment->renderMode != currentSegment.renderMode)
+        const bool renderModeChanged = previousSegment->renderMode != currentSegment.renderMode;
+        const bool paletteChanged =
+            previousSegment->paletteSource.kind != currentSegment.paletteSource.kind ||
+            previousSegment->paletteSource.stops != currentSegment.paletteSource.stops ||
+            previousSegment->paletteSource.generatorId != currentSegment.paletteSource.generatorId ||
+            previousSegment->paletteSource.params != currentSegment.paletteSource.params;
+        const bool effectChanged =
+            previousSegment->effectAssignment.requestedEffectId != currentSegment.effectAssignment.requestedEffectId;
+        const bool effectParametersChanged =
+            previousSegment->effectAssignment.parameterValues != currentSegment.effectAssignment.parameterValues;
+        const bool hasTopologyDefinition = hasSegmentDefinition(currentSegment.segmentKey);
+        if (hasTopologyDefinition && (renderModeChanged || paletteChanged || effectChanged || effectParametersChanged))
+        {
+            appendSegmentSnapshot(currentSegment, commands);
+            continue;
+        }
+
+        if (renderModeChanged)
         {
             commands.push_back(std::make_unique<SetSegmentRenderModeRenderCommand>(currentSegment.segmentKey,
                                                                                    currentSegment.renderMode));
         }
 
-        if (previousSegment->paletteSource.kind != currentSegment.paletteSource.kind ||
-            previousSegment->paletteSource.stops != currentSegment.paletteSource.stops ||
-            previousSegment->paletteSource.generatorId != currentSegment.paletteSource.generatorId ||
-            previousSegment->paletteSource.params != currentSegment.paletteSource.params)
+        if (paletteChanged)
         {
             commands.push_back(std::make_unique<SetSegmentPaletteRenderCommand>(currentSegment.segmentKey,
                                                                                 currentSegment.paletteSource));
         }
 
-        const bool effectChanged =
-            previousSegment->effectAssignment.requestedEffectId != currentSegment.effectAssignment.requestedEffectId;
         if (effectChanged)
         {
             commands.push_back(std::make_unique<SetSegmentEffectRenderCommand>(
                 currentSegment.segmentKey, currentSegment.effectAssignment.requestedEffectId));
         }
 
-        if (effectChanged ||
-            previousSegment->effectAssignment.parameterValues != currentSegment.effectAssignment.parameterValues)
+        if (effectChanged || effectParametersChanged)
         {
             commands.push_back(std::make_unique<SetSegmentEffectParametersRenderCommand>(
                 currentSegment.segmentKey, currentSegment.effectAssignment.parameterValues));

@@ -42,44 +42,37 @@ using namespace RenderingControl;
     return model;
 }
 
-[[nodiscard]] AppliedRenderStateReadModel buildAppliedRenderStateReadModel(const RenderPipeline& renderPipeline)
+[[nodiscard]] AppliedRenderStateReadModel buildAppliedRenderStateReadModel(const RenderingManager& renderingManager,
+                                                                           const RenderPipeline& renderPipeline)
 {
-    const AppliedRenderStateSnapshot& snapshot = renderPipeline.appliedState();
+    const ConfiguredRenderStateSnapshot configuredSnapshot = renderingManager.snapshot();
+    const std::map<std::string, RenderSegmentState>& runtimeSegments = renderPipeline.runtimeSegments();
 
     AppliedRenderStateReadModel model;
-    model.stateVersion = snapshot.appliedStateVersion;
-    model.configuredStateVersion = snapshot.configuredStateVersion;
-    model.appliedStateVersion = snapshot.appliedStateVersion;
-    model.outputGeneration = snapshot.outputGeneration;
-    model.mappingGeneration = snapshot.mappingGeneration;
-    model.renderedFramesTotal = snapshot.renderedFramesTotal;
-    model.lastAppliedChangeMask = static_cast<uint32_t>(snapshot.lastAppliedChangeMask);
-    model.lastAppliedChangeClass = static_cast<uint8_t>(snapshot.lastAppliedChangeClass);
-    model.segments.reserve(snapshot.segments.size());
+    model.configuredStateVersion = configuredSnapshot.stateVersion;
+    model.outputGeneration = configuredSnapshot.outputGeneration;
+    model.mappingGeneration = configuredSnapshot.mappingGeneration;
+    model.segments.reserve(runtimeSegments.size());
 
-    for (const AppliedRenderSegmentState& segment : snapshot.segments)
+    for (const auto& [segmentKey, runtimeSegment] : runtimeSegments)
     {
+        (void)segmentKey;
+
         AppliedRenderSegmentReadModel segmentModel;
-        segmentModel.segmentKey = segment.segmentKey;
-        segmentModel.renderMode = std::string(toString(segment.renderMode));
-        segmentModel.selectedPaletteSource = segment.selectedPaletteSource;
-        segmentModel.requestedEffectId = segment.effectAssignment.configured.requestedEffectId;
-        segmentModel.resolvedEffectId = segment.effectAssignment.resolvedEffectId;
-        segmentModel.resolvedSourceModule = segment.effectAssignment.resolvedSourceModule;
-        segmentModel.fallbackReason = segment.effectAssignment.fallbackReason;
-        segmentModel.requestedEffectAvailable = segment.effectAssignment.requestedEffectAvailable;
-        segmentModel.usingFallback = segment.effectAssignment.usingFallback;
-        segmentModel.renderedFrames = segment.renderedFrames;
-        segmentModel.nextFrameDueAtMs = segment.nextFrameDueAtMs;
-        segmentModel.lastAppliedChangeMask = static_cast<uint32_t>(segment.lastAppliedChangeMask);
-        segmentModel.lastAppliedChangeClass = static_cast<uint8_t>(segment.lastAppliedChangeClass);
-        segmentModel.appliedStateVersion = segment.appliedStateVersion;
+        segmentModel.segmentKey = runtimeSegment.segmentKey;
+        segmentModel.renderMode = std::string(toString(runtimeSegment.renderMode));
+        segmentModel.renderedFrames = runtimeSegment.renderedFrames;
+        segmentModel.nextFrameDueAtMs = runtimeSegment.nextFrameDueAtMs;
+        segmentModel.appliedStateVersion = runtimeSegment.appliedStateVersion;
+        model.renderedFramesTotal += runtimeSegment.renderedFrames;
+        model.appliedStateVersion = std::max(model.appliedStateVersion, runtimeSegment.appliedStateVersion);
         model.segments.push_back(std::move(segmentModel));
     }
 
+    model.stateVersion = model.appliedStateVersion;
+
     return model;
 }
-
 } // namespace
 
 class RenderingControlService::OutputsQueryHandler
@@ -185,12 +178,16 @@ class RenderingControlService::AppliedStateQueryHandler
     : public IQueryHandler<RenderingControl::GetAppliedRenderStateQuery, RenderingControl::AppliedRenderStateReadModel>
 {
   public:
-    void bind(const RenderPipeline* renderPipeline) { renderPipeline_ = renderPipeline; }
+    void bind(RenderingManager* renderingManager, const RenderPipeline* renderPipeline)
+    {
+        renderingManager_ = renderingManager;
+        renderPipeline_ = renderPipeline;
+    }
 
     QueryResult<RenderingControl::AppliedRenderStateReadModel>
     execute(const RenderingControl::GetAppliedRenderStateQuery&, const QueryContext& context) override
     {
-        if (renderPipeline_ == nullptr)
+        if (renderingManager_ == nullptr || renderPipeline_ == nullptr)
         {
             return QueryResult<RenderingControl::AppliedRenderStateReadModel>::failure(
                 context.correlationId, "RENDERING_QUERY_UNAVAILABLE",
@@ -198,10 +195,12 @@ class RenderingControlService::AppliedStateQueryHandler
         }
 
         return QueryResult<RenderingControl::AppliedRenderStateReadModel>::success(
-            buildAppliedRenderStateReadModel(*renderPipeline_), context.correlationId, "Applied render state snapshot");
+            buildAppliedRenderStateReadModel(*renderingManager_, *renderPipeline_), context.correlationId,
+            "Applied render state snapshot");
     }
 
   private:
+    RenderingManager* renderingManager_ = nullptr;
     const RenderPipeline* renderPipeline_ = nullptr;
 };
 
@@ -418,7 +417,7 @@ void RenderingControlService::bind(RenderingManager& renderingManager, const Ren
     outputsQueryHandler.bind(&renderingManager);
     segmentsQueryHandler.bind(&renderingManager);
     renderStateQueryHandler.bind(&renderingManager);
-    appliedStateQueryHandler.bind(&renderPipeline);
+    appliedStateQueryHandler.bind(&renderingManager, &renderPipeline);
     replaceOutputsCommandHandler.bind(&renderingManager);
     replaceSegmentsCommandHandler.bind(&renderingManager);
     replaceRenderStateCommandHandler.bind(&renderingManager);

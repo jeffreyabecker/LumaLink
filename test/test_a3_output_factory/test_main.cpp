@@ -5,9 +5,7 @@
 #include "config/OutputsConfig.h"
 #include "render/OutputFactory.h"
 
-using PicoLED::BuiltOutput;
 using PicoLED::LightOutputConfig;
-using PicoLED::OutputBuildResult;
 using PicoLED::OutputConfig;
 using PicoLED::OutputFactory;
 using PicoLED::OutputKind;
@@ -62,14 +60,6 @@ static const PicoLED::OutputIssue* findIssueContaining(const OutputValidationRes
     return nullptr;
 }
 
-static const BuiltOutput* requireOutput(const OutputBuildResult& result, std::string_view key)
-{
-    const BuiltOutput* output = result.findByKey(key);
-    TEST_ASSERT_NOT_NULL(output);
-    TEST_ASSERT_TRUE(output->isAddressable());
-    return output;
-}
-
 void test_output_factory_rejects_invalid_descriptors_with_stable_codes()
 {
     OutputsConfig config;
@@ -121,8 +111,6 @@ void test_output_factory_reports_builder_not_found_for_unsupported_stock_type()
 
 void test_output_factory_builds_builtin_strip_and_light_outputs()
 {
-    OutputsConfig config;
-
     StripOutputConfig strip;
     strip.key = "main";
     strip.type = "Ws2812x";
@@ -140,21 +128,15 @@ void test_output_factory_builds_builtin_strip_and_light_outputs()
     light.channelPins.set('W', 4);
     light.channelPins.set('C', 5);
 
-    config.outputs.push_back(OutputConfig{OutputKind::Strip, strip});
-    config.outputs.push_back(OutputConfig{OutputKind::Light, light});
+    std::unique_ptr<lw::IPixelBus<PicoLED::Color>> stripBus =
+        OutputFactory::buildBus(OutputConfig{OutputKind::Strip, strip});
+    std::unique_ptr<lw::IPixelBus<PicoLED::Color>> lightBus =
+        OutputFactory::buildBus(OutputConfig{OutputKind::Light, light});
 
-    const OutputBuildResult build = OutputFactory::build(config);
-    TEST_ASSERT_TRUE(build.ok());
-    TEST_ASSERT_EQUAL_UINT32(2, build.outputs.size());
-
-    const BuiltOutput* builtStrip = requireOutput(build, "main");
-    const BuiltOutput* builtLight = requireOutput(build, "lamp");
-
-    const uint32_t stripLength = builtStrip->addressableLength();
-    const uint32_t lightLength = builtLight->addressableLength();
-
-    TEST_ASSERT_EQUAL_UINT32(8, stripLength);
-    TEST_ASSERT_EQUAL_UINT32(1, lightLength);
+    TEST_ASSERT_NOT_NULL(stripBus.get());
+    TEST_ASSERT_NOT_NULL(lightBus.get());
+    TEST_ASSERT_EQUAL_UINT32(8, stripBus->pixels().size());
+    TEST_ASSERT_EQUAL_UINT32(1, lightBus->pixels().size());
 }
 
 void test_output_factory_rejects_unsupported_strip_runtime_options()

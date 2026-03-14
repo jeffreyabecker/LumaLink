@@ -135,15 +135,21 @@ Phase D implementation note:
 
 - `RenderPipeline` no longer keeps a long-lived render-side `ConfiguredRenderStateStore` or retained `AppliedRenderStateSnapshot` member.
 - Direct command application updates runtime segment metadata and versioning without local fingerprint re-diffing.
-- `appliedState()` is now an on-demand projection over runtime segments, manager-owned configured state version, and renderer telemetry.
+- The applied query is now projected in `RenderingControlService` directly from runtime segments, configured-state version, and renderer telemetry; `RenderPipeline` no longer exposes an `AppliedRenderStateSnapshot` helper.
 
 ## Phase E - Rebuild Query Projection on Top of the New Core
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| RSM-19 | todo | Build any remaining applied-state query response directly from runtime state and telemetry | RSM-17, RSM-18 | If `query.rendering.applied` remains, it is materialized on demand from runtime state and does not depend on a retained applied snapshot mirror |
-| RSM-20 | todo | Remove duplicate requested palette/effect copies that only existed for the old mirror/query model | RSM-19 | Requested palette/effect configuration is no longer stored in runtime state unless a remaining query or runtime behavior explicitly requires it |
-| RSM-21 | todo | Update rendering CQRS/read-model contracts to reflect the rewritten runtime model | RSM-19, RSM-20 | Control contracts and JSON codecs expose only intentionally retained runtime-facing data and do not preserve removed resolved-effect, fallback, or mirror-only metadata |
+| RSM-19 | done | Build any remaining applied-state query response directly from runtime state and telemetry | RSM-17, RSM-18 | If `query.rendering.applied` remains, it is materialized on demand from runtime state and does not depend on a retained applied snapshot mirror |
+| RSM-20 | done | Remove duplicate requested palette/effect copies that only existed for the old mirror/query model | RSM-19 | Requested palette/effect configuration is no longer stored in runtime state unless a remaining query or runtime behavior explicitly requires it |
+| RSM-21 | done | Update rendering CQRS/read-model contracts to reflect the rewritten runtime model | RSM-19, RSM-20 | Control contracts and JSON codecs expose only intentionally retained runtime-facing data and do not preserve removed resolved-effect, fallback, or mirror-only metadata |
+
+Phase E implementation note:
+
+- `RenderSegmentState` no longer stores configured palette selection or requested effect configuration solely to feed the applied query path.
+- `query.rendering.applied` now reports runtime-facing segment fields only; configured palette/effect intent stays on the configured-state query surfaces.
+- Rendering control tests now assert the published applied-query schema no longer exposes `selectedPaletteSource` or `requestedEffectId`.
 
 ## Phase F - Validation and Cleanup
 

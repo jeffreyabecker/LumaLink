@@ -12,17 +12,12 @@
 #include "render/RenderCommandQueue.h"
 #include "render/RenderPipeline.h"
 #include "render/RenderState.h"
-#include "render/OutputFactory.h"
 #include "HostFsFixture.h"
 #include "RenderPipelineTestAccess.h"
 
-using PicoLED::BuiltOutput;
 using PicoLED::ConfigurationManager;
 using PicoLED::ConfiguredRenderSegmentState;
 using PicoLED::InMemoryRenderCommandQueue;
-using PicoLED::OutputBuildResult;
-using PicoLED::OutputDescriptor;
-using PicoLED::OutputKind;
 using PicoLED::PaletteDefinitionConfig;
 using PicoLED::PaletteManager;
 using PicoLED::PaletteSourceConfig;
@@ -50,19 +45,19 @@ PaletteSourceConfig makePaletteSourceForSelection(std::string_view selection)
     {
         source.kind = PaletteSourceKind::Generator;
         source.generatorId = "lw.random-cycle";
-      source.hasGeneratorField = true;
-      source.hasParamsField = true;
-      source.hasParamsObject = true;
-      source.params["stopCount"] = "4";
-      source.params["seed"] = "1234";
-      source.params["cycleStep"] = "8";
+        source.hasGeneratorField = true;
+        source.hasParamsField = true;
+        source.hasParamsObject = true;
+        source.params["stopCount"] = "4";
+        source.params["seed"] = "1234";
+        source.params["cycleStep"] = "8";
         return source;
     }
 
     return source;
 }
 
-  PicoLED::RuntimePaletteHandle buildPaletteFromSource(const PaletteSourceConfig& source)
+PicoLED::RuntimePaletteHandle buildPaletteFromSource(const PaletteSourceConfig& source)
 {
     return PicoLED::buildRuntimePaletteFromDefinition(source);
 }
@@ -171,21 +166,11 @@ class FakePixelBus : public lw::IPixelBus<PicoLED::Color>
     lw::PixelView<PicoLED::Color> view_;
 };
 
-OutputDescriptor makeDescriptor(const char* key, const uint32_t length)
-{
-    OutputDescriptor descriptor;
-    descriptor.kind = OutputKind::Strip;
-    descriptor.key = key;
-    descriptor.length = length;
-    descriptor.enabled = true;
-    return descriptor;
-}
-
 struct PipelineFixture
 {
     explicit PipelineFixture(PaletteSourceConfig selectedPaletteSource)
         : configurationManager(hostFs.filesystem(), "/config"), paletteManager(configurationManager),
-          renderingManager(configurationManager), pipeline(renderingManager, paletteManager, renderCommandQueue),
+          renderingManager(configurationManager), pipeline(renderCommandQueue),
           selectedPaletteSource(std::move(selectedPaletteSource))
     {
         renderingManager.bindRenderCommandQueue(renderCommandQueue);
@@ -215,25 +200,21 @@ void initializePipelineFixture(PipelineFixture& fixture, const uint32_t length)
     TEST_ASSERT_TRUE(fixture.renderingManager.begin());
 
     auto bus = std::make_unique<FakePixelBus>(length);
-    OutputBuildResult buildResult;
-    buildResult.outputs.push_back(BuiltOutput::fromBus(makeDescriptor("main", length), std::move(bus)));
-    TEST_ASSERT_TRUE(
-        PicoLED::RenderPipelineTestAccess::adoptOutputsBuildResult(fixture.pipeline, std::move(buildResult)));
+    TEST_ASSERT_TRUE(PicoLED::RenderPipelineTestAccess::adoptOutputBus(fixture.pipeline, "main", std::move(bus)));
     TEST_ASSERT_TRUE(
         fixture.renderingManager.upsertSegment(makeConfiguredSegment("main", fixture.selectedPaletteSource)));
 }
 
 std::vector<PicoLED::Color> renderedPixels(const RenderPipeline& pipeline)
 {
-    const PicoLED::BuiltOutput* output = PicoLED::RenderPipelineTestAccess::outputs(pipeline).findByKey("main");
-    TEST_ASSERT_NOT_NULL(output);
-    const lw::PixelView<PicoLED::Color>* pixels = output->pixelsOrNull();
-    TEST_ASSERT_NOT_NULL(pixels);
+    const lw::IPixelBus<PicoLED::Color>* bus = PicoLED::RenderPipelineTestAccess::findOutputBus(pipeline, "main");
+    TEST_ASSERT_NOT_NULL(bus);
+    const lw::PixelView<PicoLED::Color>& pixels = bus->pixels();
 
-    std::vector<PicoLED::Color> result(pixels->size());
-    for (std::size_t index = 0; index < pixels->size(); ++index)
+    std::vector<PicoLED::Color> result(pixels.size());
+    for (std::size_t index = 0; index < pixels.size(); ++index)
     {
-        result[index] = (*pixels)[index];
+        result[index] = pixels[index];
     }
 
     return result;

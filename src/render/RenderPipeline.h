@@ -9,11 +9,10 @@
 #include <string_view>
 #include <vector>
 
+#include "config/OutputsConfig.h"
+#include "config/SegmentConfig.h"
+#include "core/IPixelBus.h"
 #include "kernel/EffectManager.h"
-#include "kernel/PaletteManager.h"
-#include "kernel/RenderingManager.h"
-#include "render/OutputFactory.h"
-#include "render/OutputRangeResolver.h"
 #include "render/PaletteFactory.h"
 #include "render/RenderCommandQueue.h"
 #include "render/RenderStateTypes.h"
@@ -26,47 +25,54 @@ namespace PicoLED
 #endif
 static constexpr uint32_t RenderingBusySkipBudget = PICOLED_RENDERING_BUSY_SKIP_BUDGET;
 
-struct RenderPipelineTelemetry
+struct RenderSegmentState
 {
-    uint32_t outputsTotal = 0;
-    uint32_t outputsAddressableTotal = 0;
-    uint32_t showCallsTotal = 0;
-    uint32_t showSkippedBusyTotal = 0;
-    uint32_t mappingMissTotal = 0;
-    uint32_t busyWarningTotal = 0;
-    uint32_t renderedFramesTotal = 0;
-    uint32_t lastFrameStartedAtMs = 0;
+    std::string segmentKey{};
+    std::vector<std::string_view> outputKeys{};
+    SegmentRenderMode renderMode = SegmentRenderMode::Effect;
+    RuntimePaletteHandle palette{};
+    Render::BaseEffectPtr instance{};
+    PicoLED::PixelView pixels;
+    uint32_t renderedFrames = 0;
     uint32_t nextFrameDueAtMs = 0;
-    RenderStateChange lastAppliedChangeMask = RenderStateChange::None;
-    RenderChangeClass lastAppliedChangeClass = RenderChangeClass::None;
+    bool offPixelsCleared = false;
+
+    uint32_t appliedStateVersion = 0;
 };
 
 class RenderPipeline
 {
   public:
-    RenderPipeline(RenderingManager& renderingManager, PaletteManager& paletteManager,
-                   IRenderCommandQueue& renderCommandQueue, const EffectManager* effectManager = nullptr);
+    RenderPipeline(IRenderCommandQueue& renderCommandQueue, const EffectManager* effectManager = nullptr);
 
     [[nodiscard]] bool loop(uint32_t nowMs);
-    [[nodiscard]] RenderPipelineTelemetry telemetry() const;
-    [[nodiscard]] AppliedRenderStateSnapshot appliedState() const;
+
+    [[nodiscard]] const std::map<std::string, RenderSegmentState>& runtimeSegments() const;
 
   private:
     friend struct RenderPipelineTestAccess;
 
-    struct ResolvedEffectAssignment;
+    struct OutputRuntimeState
+    {
+        std::string key{};
+        std::unique_ptr<lw::IPixelBus<Color>> bus{};
+        uint32_t busySkipCount = 0;
+    };
 
-    [[nodiscard]] ResolvedEffectAssignment
-    resolveEffectAssignment(const ConfiguredRenderEffectAssignment& assignment) const;
-    [[nodiscard]] RuntimePaletteHandle resolvePalette(const PaletteSourceConfig& paletteSource) const;
-    [[nodiscard]] bool reconfigureFromOutputsConfig(const OutputsConfig& outputsConfig);
-    [[nodiscard]] bool adoptOutputsBuildResult(OutputBuildResult buildResult);
-    void rebuildResolver();
-    void refreshRuntimeTotals();
-    [[nodiscard]] AppliedRenderStateSnapshot buildAppliedStateSnapshot() const;
-    static AppliedRenderEffectAssignmentState buildAppliedEffectAssignment(const RenderSegmentState& runtimeSegment);
-    void markPipelineChange(RenderStateChange changeMask);
-    void markRuntimeSegmentChange(RenderSegmentState& runtimeSegment, RenderStateChange changeMask);
+    IRenderCommandQueue& renderCommandQueue_;
+    const EffectManager* effectManager_ = nullptr;
+    std::map<std::string, OutputRuntimeState> outputs_{};
+    std::map<std::string, RenderSegmentState> runtimeSegments_{};
+
+    bool pendingOutputShow_ = false;
+
+    [[nodiscard]] bool adoptOutputBus(std::string key, std::unique_ptr<lw::IPixelBus<Color>> bus);
+    [[nodiscard]] lw::IPixelBus<Color>* findOutputBus(std::string_view key);
+    [[nodiscard]] const lw::IPixelBus<Color>* findOutputBus(std::string_view key) const;
+    [[nodiscard]] RenderSegmentState* findRuntimeSegment(std::string_view key);
+    [[nodiscard]] const RenderSegmentState* findRuntimeSegment(std::string_view key) const;
+    [[nodiscard]] bool drainCommandQueue();
+    [[nodiscard]] bool applyCommand(const RenderCommand& command);
     [[nodiscard]] bool addOrUpdateOutput(const AddOutputRenderCommand& command);
     [[nodiscard]] bool deleteOutput(const DeleteOutputRenderCommand& command);
     [[nodiscard]] bool addOrUpdateSegment(const AddSegmentRenderCommand& command);
@@ -76,54 +82,19 @@ class RenderPipeline
     [[nodiscard]] bool setSegmentEffect(const SetSegmentEffectRenderCommand& command);
     [[nodiscard]] bool setSegmentEffectParameters(const SetSegmentEffectParametersRenderCommand& command);
     [[nodiscard]] bool setSegmentDisplay(const SetSegmentDisplayRenderCommand& command);
-    [[nodiscard]] bool drainCommandQueue();
-    [[nodiscard]] bool applyCommand(const RenderCommand& command);
-    [[nodiscard]] std::optional<PixelView> pixelsForSegment(std::string_view key);
-    [[nodiscard]] const OutputBuildResult& outputs() const;
-    [[nodiscard]] const std::map<std::string, RenderSegmentState>& runtimeSegments() const;
-    [[nodiscard]] lw::IPixelBus<Color>* findOutputBus(std::string_view key);
-    [[nodiscard]] const lw::IPixelBus<Color>* findOutputBus(std::string_view key) const;
-    [[nodiscard]] bool segmentDefinitionReferencesKnownOutputs(const SegmentDefinitionConfig& segmentDefinition) const;
-    void adoptOutputOwnership(OutputBuildResult& buildResult);
-    [[nodiscard]] RenderSegmentState* findRuntimeSegment(std::string_view key);
-    [[nodiscard]] const RenderSegmentState* findRuntimeSegment(std::string_view key) const;
-    void refreshRuntimeSegmentPixels(RenderSegmentState& runtimeSegment);
-    void refreshAllRuntimeSegmentPixels();
-    [[nodiscard]] bool upsertRuntimeSegment(const ConfiguredRenderSegmentState& configuredSegment);
-    [[nodiscard]] bool deleteRuntimeSegment(std::string_view segmentKey);
-    [[nodiscard]] bool setRuntimeSegmentRenderMode(std::string_view segmentKey, SegmentRenderMode renderMode);
-    [[nodiscard]] bool setRuntimeSegmentPalette(std::string_view segmentKey, const PaletteSourceConfig& paletteSource);
-    [[nodiscard]] bool setRuntimeSegmentEffect(std::string_view segmentKey, const std::string& effectId);
-    [[nodiscard]] bool setRuntimeSegmentEffectParameters(std::string_view segmentKey,
-                                                         std::span<const RenderEffectParameterDto> effectParameters);
-    [[nodiscard]] bool setRuntimeSegmentDisplay(std::string_view segmentKey, std::span<const Color> colors);
-    void removeSegmentsMappedToOutput(std::string_view outputKey);
-    static void clearPixels(PixelView& pixels);
-    static void copyDisplayBufferToPixels(std::span<const Color> colors, PixelView& pixels);
-    bool showOutputs();
-    static void scheduleNextFrame(RenderSegmentState& runtimeSegment, uint32_t nowMs, uint32_t nextFrameDueInMs);
+    [[nodiscard]] bool upsertRuntimeSegment(const ConfiguredRenderSegmentState& configuredSegment,
+                         const std::optional<SegmentDefinitionConfig>& segmentDefinition);
+    [[nodiscard]] bool resolveSegmentPixels(RenderSegmentState& runtimeSegment,
+                         const std::optional<SegmentDefinitionConfig>& segmentDefinition);
+    [[nodiscard]] RuntimePaletteHandle resolvePalette(const PaletteSourceConfig& paletteSource) const;
+    [[nodiscard]] Render::BaseEffectPtr resolveEffect(std::string_view effectId) const;
+    void applyEffectParameters(Render::BaseEffect* effect,
+                   std::span<const RenderEffectParameterDto> effectParameters) const;
+    void resetSegmentRuntime(RenderSegmentState& runtimeSegment) const;
     [[nodiscard]] bool renderDueFrame(uint32_t nowMs);
-
-    RenderingManager& renderingManager_;
-    PaletteManager& paletteManager_;
-    IRenderCommandQueue& renderCommandQueue_;
-    const EffectManager* effectManager_ = nullptr;
-    OutputsConfig outputsConfig_{};
-    SegmentConfig segmentConfig_{};
-    OutputBuildResult buildResult_{};
-    std::vector<OutputDescriptor> outputDescriptors_{};
-    std::map<std::string, std::unique_ptr<lw::IPixelBus<Color>>> outputBuses_{};
-    std::unique_ptr<OutputRangeResolver> resolver_{};
-    std::vector<uint32_t> consecutiveBusySkips_{};
-    uint32_t outputGeneration_ = 0;
-    uint32_t mappingGeneration_ = 0;
-    uint32_t runtimeStateVersion_ = 0;
-    RenderStateChange lastAppliedChangeMask_ = RenderStateChange::None;
-    RenderChangeClass lastAppliedChangeClass_ = RenderChangeClass::None;
-    std::map<std::string, RenderSegmentState> runtimeSegments_{};
-    RenderPipelineTelemetry telemetry_{};
-    bool initialized_ = false;
-    bool pendingOutputShow_ = false;
+    [[nodiscard]] bool showOutputs();
+    void clearPixels(PixelView& pixels) const;
+    void copyDisplayBufferToPixels(std::span<const Color> colors, PixelView& pixels) const;
 };
 
 } // namespace PicoLED

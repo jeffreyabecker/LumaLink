@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <array>
 #include <limits>
+#include <span>
 #include <type_traits>
 #include <utility>
 
@@ -10,7 +11,6 @@
 #include "buses/ReferenceBus.h"
 #include "buses/ReferenceLightBus.h"
 #include "colors/Color.h"
-#include "core/IPixelBus.h"
 #include "protocols/DotStarProtocol.h"
 #include "protocols/Lpd6803Protocol.h"
 #include "protocols/Lpd8806Protocol.h"
@@ -28,37 +28,33 @@ using BuiltinStripTransportSettings = lw::busses::PlatformDefaultTransportSettin
 using BuiltinLightDriver = lw::transports::PlatformDefaultLightDriver<Color>;
 using BuiltinLightDriverSettings = typename BuiltinLightDriver::LightDriverSettingsType;
 
-class OutputRuntime
-{
-  public:
-    explicit OutputRuntime(std::unique_ptr<lw::IPixelBus<Color>> bus) : ownedBus_(std::move(bus)), bus_(ownedBus_.get())
-    {
-    }
-
-    explicit OutputRuntime(lw::IPixelBus<Color>* bus) : bus_(bus) {}
-
-    [[nodiscard]] bool isAddressable() const { return bus_ != nullptr; }
-
-    [[nodiscard]] uint32_t addressableLength() const { return bus_ == nullptr ? 0U : bus_->pixels().size(); }
-
-    [[nodiscard]] lw::IPixelBus<Color>* bus() { return bus_; }
-    [[nodiscard]] const lw::IPixelBus<Color>* bus() const { return bus_; }
-
-    [[nodiscard]] std::unique_ptr<lw::IPixelBus<Color>> releaseBus()
-    {
-        bus_ = nullptr;
-        return std::move(ownedBus_);
-    }
-
-    void bindBus(lw::IPixelBus<Color>* bus) { bus_ = bus; }
-
-  private:
-    std::unique_ptr<lw::IPixelBus<Color>> ownedBus_{};
-    lw::IPixelBus<Color>* bus_ = nullptr;
-};
-
 namespace
 {
+
+struct OutputDescriptor
+{
+    OutputKind kind = OutputKind::Strip;
+    std::string key;
+    bool enabled = true;
+    std::string type;
+    uint32_t length = 0;
+    bool reversed = false;
+    bool invertedOutput = false;
+    bool invertGamma = false;
+    std::string gammaMethod;
+    std::string autoWhiteLevel;
+    std::string colorOrder;
+    std::string protocolColorModel;
+    OneWireTimingConfig timing{};
+    bool idleHigh = false;
+    std::vector<uint8_t> pins;
+    uint8_t pioUnit = 0;
+    std::optional<uint32_t> frequencyKHz;
+    std::string driver = "pwm";
+    std::string providerId;
+    LightChannelPinMap channelPins;
+    bool pixelBacked = false;
+};
 
 using OneWireRgbProtocol = lw::protocols::Ws2812xProtocol<Color, lw::Rgb8Color>;
 using OneWireRgbwProtocol = lw::protocols::Ws2812xProtocol<Color, lw::Rgbw8Color>;
@@ -67,87 +63,28 @@ constexpr std::array<const char*, 6> RgbOrders = {"GRB", "RGB", "BRG", "RBG", "B
 constexpr std::array<const char*, 7> RgbwOrders = {"GRBW", "RGBW", "BRGW", "RBGW", "BGRW", "GBRW", "WRGB"};
 constexpr std::array<const char*, 3> RgbcwOrders = {"RGBCW", "GRBCW", "BGRCW"};
 
-template <typename TSettings, typename = void> struct SettingsHasNormalizeForColor : std::false_type
-{
-};
-
-template <typename TSettings>
-struct SettingsHasNormalizeForColor<
-    TSettings, std::void_t<decltype(TSettings::template normalizeForColor<Color>(std::declval<TSettings>()))>>
-    : std::true_type
-{
-};
-
-template <typename TSettings, typename = void> struct SettingsHasNormalize : std::false_type
-{
-};
-
-template <typename TSettings>
-struct SettingsHasNormalize<TSettings, std::void_t<decltype(TSettings::normalize(std::declval<TSettings>()))>>
-    : std::true_type
-{
-};
-
-template <typename TSettings, typename = void> struct SettingsHasNormalizePixelCount : std::false_type
-{
-};
-
-template <typename TSettings>
-struct SettingsHasNormalizePixelCount<
-    TSettings, std::void_t<decltype(TSettings::normalize(std::declval<TSettings>(), std::declval<lw::PixelCount>()))>>
-    : std::true_type
-{
-};
-
-template <typename TProtocolSettings, typename TTransportSettings, typename = void>
-struct ProtocolSettingsHasApplyTransportDefaults : std::false_type
-{
-};
-
-template <typename TProtocolSettings, typename TTransportSettings>
-struct ProtocolSettingsHasApplyTransportDefaults<
-    TProtocolSettings, TTransportSettings,
-    std::void_t<decltype(TProtocolSettings::applyTransportDefaults(
-        std::declval<const TProtocolSettings&>(), std::declval<TTransportSettings&>()))>> : std::true_type
-{
-};
-
-template <typename TProtocol, typename TProtocolSettings, typename TTransportSettings, typename = void>
-struct ProtocolHasNormalizeTransportSettings : std::false_type
-{
-};
-
-template <typename TProtocol, typename TProtocolSettings, typename TTransportSettings>
-struct ProtocolHasNormalizeTransportSettings<
-    TProtocol, TProtocolSettings, TTransportSettings,
-    std::void_t<decltype(TProtocol::normalizeTransportSettings(std::declval<lw::PixelCount>(),
-                                                               std::declval<const TProtocolSettings&>(),
-                                                               std::declval<TTransportSettings&>()))>> : std::true_type
-{
-};
-
-[[nodiscard]] bool stringEquals(std::string_view left, std::string_view right)
+[[nodiscard]] bool stringEquals(const std::string_view left, const std::string_view right)
 {
     return left == right;
 }
 
-[[nodiscard]] bool isOneWireStripType(std::string_view type)
+[[nodiscard]] bool isOneWireStripType(const std::string_view type)
 {
     return type == "Ws2812x" || type == "Tm1814" || type == "Tm1829" || type == "Ucs8903" || type == "Ucs8904";
 }
 
-[[nodiscard]] bool isClockedStripType(std::string_view type)
+[[nodiscard]] bool isClockedStripType(const std::string_view type)
 {
     return type == "DotStar" || type == "Lpd8806" || type == "Lpd6803" || type == "Ws2801" || type == "P9813";
 }
 
-[[nodiscard]] bool isBuiltinStripType(std::string_view type)
+[[nodiscard]] bool isBuiltinStripType(const std::string_view type)
 {
     return type == "Ws2812x" || type == "Tm1814" || type == "Tm1829" || type == "DotStar" || type == "Lpd8806" ||
            type == "Lpd6803" || type == "Ws2801" || type == "P9813";
 }
 
-[[nodiscard]] bool isValidOrder(std::string_view order, std::span<const char* const> validOrders)
+[[nodiscard]] bool isValidOrder(const std::string_view order, const std::span<const char* const> validOrders)
 {
     for (const char* candidate : validOrders)
     {
@@ -160,7 +97,8 @@ struct ProtocolHasNormalizeTransportSettings<
     return false;
 }
 
-[[nodiscard]] const char* stableOrderCString(std::string_view order, std::span<const char* const> validOrders)
+[[nodiscard]] const char* stableOrderCString(const std::string_view order,
+                                             const std::span<const char* const> validOrders)
 {
     for (const char* candidate : validOrders)
     {
@@ -246,10 +184,14 @@ makeProtocol(const uint32_t pixelCount, typename TProtocol::SettingsType setting
     {
         return std::make_unique<TProtocol>(protocolPixelCount, std::move(settings));
     }
-    else
+
+    if constexpr (std::is_constructible_v<TProtocol, uint16_t, typename TProtocol::SettingsType,
+                                          BuiltinStripTransport&>)
     {
         return std::make_unique<TProtocol>(protocolPixelCount, std::move(settings), transport);
     }
+
+    return nullptr;
 }
 
 [[nodiscard]] BuiltinLightDriverSettings normalizeLightDriverSettings(BuiltinLightDriverSettings settings)
@@ -286,19 +228,6 @@ makeProtocol(const uint32_t pixelCount, typename TProtocol::SettingsType setting
 {
     return descriptor.reversed || descriptor.invertGamma || descriptor.gammaMethod != "none" ||
            descriptor.autoWhiteLevel != "none";
-}
-
-[[nodiscard]] const BuiltOutput* findDescriptorByKey(std::span<const BuiltOutput> outputs, std::string_view key)
-{
-    for (const BuiltOutput& output : outputs)
-    {
-        if (stringEquals(key, output.descriptor.key))
-        {
-            return &output;
-        }
-    }
-
-    return nullptr;
 }
 
 void appendCommonDescriptorIssues(const OutputDescriptor& descriptor, OutputValidationResult& result)
@@ -446,6 +375,58 @@ void validateLightDescriptor(const OutputDescriptor& descriptor, OutputValidatio
     }
 }
 
+[[nodiscard]] OutputDescriptor makeDescriptor(const OutputConfig& outputConfig)
+{
+    OutputDescriptor descriptor{};
+    descriptor.kind = outputConfig.kind;
+
+    switch (outputConfig.kind)
+    {
+        case OutputKind::Strip:
+        {
+            const StripOutputConfig& strip = std::get<StripOutputConfig>(outputConfig.value);
+            descriptor.key = strip.key;
+            descriptor.enabled = strip.enabled;
+            descriptor.type = strip.type;
+            descriptor.length = strip.length;
+            descriptor.reversed = strip.reversed;
+            descriptor.invertedOutput = strip.invertedOutput;
+            descriptor.invertGamma = strip.invertGamma;
+            descriptor.gammaMethod = strip.gammaMethod;
+            descriptor.autoWhiteLevel = strip.autoWhiteLevel;
+            descriptor.colorOrder = strip.colorOrder;
+            descriptor.protocolColorModel = strip.protocolColorModel;
+            descriptor.timing = strip.timing;
+            descriptor.idleHigh = strip.idleHigh;
+            descriptor.pioUnit = strip.pioUnit;
+            descriptor.frequencyKHz = strip.frequencyKHz;
+            if (strip.pin.has_value())
+            {
+                descriptor.pins.push_back(*strip.pin);
+            }
+            if (strip.pins.has_value())
+            {
+                descriptor.pins.assign(strip.pins->begin(), strip.pins->end());
+            }
+            break;
+        }
+
+        case OutputKind::Light:
+        {
+            const LightOutputConfig& light = std::get<LightOutputConfig>(outputConfig.value);
+            descriptor.key = light.key;
+            descriptor.enabled = light.enabled;
+            descriptor.driver = light.driver;
+            descriptor.providerId = light.providerId;
+            descriptor.channelPins = light.channelPins;
+            descriptor.pixelBacked = light.pixelBacked;
+            break;
+        }
+    }
+
+    return descriptor;
+}
+
 [[nodiscard]] BuiltinStripTransportSettings makeStripTransportSettings(const OutputDescriptor& descriptor)
 {
     BuiltinStripTransportSettings settings{};
@@ -472,7 +453,6 @@ void validateLightDescriptor(const OutputDescriptor& descriptor, OutputValidatio
     settings.channelOrder = stableColorOrderCString(descriptor);
     settings.timing = toLumaWireTiming(descriptor.timing);
     settings.idleHigh = descriptor.idleHigh;
-
     return settings;
 }
 
@@ -594,22 +574,6 @@ template <typename TProtocol>
 
 } // namespace
 
-BuiltOutput::BuiltOutput() = default;
-
-BuiltOutput BuiltOutput::fromBus(OutputDescriptor descriptor, std::unique_ptr<lw::IPixelBus<Color>> bus)
-{
-    BuiltOutput builtOutput;
-    builtOutput.descriptor = std::move(descriptor);
-    builtOutput.output = std::make_unique<OutputRuntime>(std::move(bus));
-    return builtOutput;
-}
-
-BuiltOutput::BuiltOutput(BuiltOutput&& other) noexcept = default;
-
-BuiltOutput& BuiltOutput::operator=(BuiltOutput&& other) noexcept = default;
-
-BuiltOutput::~BuiltOutput() = default;
-
 bool OutputValidationResult::ok() const
 {
     return issues.empty();
@@ -624,194 +588,16 @@ void OutputValidationResult::addIssue(std::string_view key, std::string_view cod
     });
 }
 
-bool OutputDescriptor::isAddressable() const
+OutputValidationResult OutputFactory::validate(const OutputsConfig& config)
 {
-    return kind == OutputKind::Strip || kind == OutputKind::Light;
-}
-
-uint32_t OutputDescriptor::addressableLength() const
-{
-    switch (kind)
-    {
-        case OutputKind::Strip:
-            return length;
-        case OutputKind::Light:
-            return 1;
-    }
-
-    return 0;
-}
-
-bool BuiltOutput::isAddressable() const
-{
-    return output != nullptr && output->isAddressable();
-}
-
-uint32_t BuiltOutput::addressableLength() const
-{
-    return output == nullptr ? 0U : output->addressableLength();
-}
-
-bool BuiltOutput::isReadyToUpdate() const
-{
-    if (output == nullptr)
-    {
-        return false;
-    }
-
-    const lw::IPixelBus<Color>* bus = output->bus();
-    return bus != nullptr && bus->isReadyToUpdate();
-}
-
-void BuiltOutput::show()
-{
-    if (output == nullptr)
-    {
-        return;
-    }
-
-    lw::IPixelBus<Color>* bus = output->bus();
-    if (bus != nullptr)
-    {
-        bus->show();
-    }
-}
-
-lw::PixelView<Color>* BuiltOutput::pixelsOrNull()
-{
-    if (output == nullptr)
-    {
-        return nullptr;
-    }
-
-    lw::IPixelBus<Color>* bus = output->bus();
-    return bus == nullptr ? nullptr : &bus->pixels();
-}
-
-const lw::PixelView<Color>* BuiltOutput::pixelsOrNull() const
-{
-    if (output == nullptr)
-    {
-        return nullptr;
-    }
-
-    const lw::IPixelBus<Color>* bus = output->bus();
-    return bus == nullptr ? nullptr : &bus->pixels();
-}
-
-std::unique_ptr<lw::IPixelBus<Color>> BuiltOutput::releaseBus()
-{
-    if (output == nullptr)
-    {
-        return nullptr;
-    }
-
-    return output->releaseBus();
-}
-
-void BuiltOutput::bindBus(lw::IPixelBus<Color>* bus)
-{
-    if (output == nullptr)
-    {
-        output = std::make_unique<OutputRuntime>(bus);
-        return;
-    }
-
-    output->bindBus(bus);
-}
-
-bool OutputBuildResult::ok() const
-{
-    return issues.empty();
-}
-
-const BuiltOutput* OutputBuildResult::findByKey(std::string_view key) const
-{
-    return findDescriptorByKey(outputs, key);
-}
-
-BuiltOutput* OutputBuildResult::findByKey(std::string_view key)
-{
-    for (BuiltOutput& output : outputs)
-    {
-        if (stringEquals(key, output.descriptor.key))
-        {
-            return &output;
-        }
-    }
-
-    return nullptr;
-}
-
-std::vector<OutputDescriptor> OutputFactory::descriptorsFromOutputsConfig(const OutputsConfig& config)
-{
+    OutputValidationResult result{};
     std::vector<OutputDescriptor> descriptors;
     descriptors.reserve(config.outputs.size());
 
     for (const OutputConfig& outputConfig : config.outputs)
     {
-        OutputDescriptor descriptor{};
-        descriptor.kind = outputConfig.kind;
-
-        switch (outputConfig.kind)
-        {
-            case OutputKind::Strip:
-            {
-                const StripOutputConfig& strip = std::get<StripOutputConfig>(outputConfig.value);
-                descriptor.key = strip.key;
-                descriptor.enabled = strip.enabled;
-                descriptor.type = strip.type;
-                descriptor.length = strip.length;
-                descriptor.reversed = strip.reversed;
-                descriptor.invertedOutput = strip.invertedOutput;
-                descriptor.invertGamma = strip.invertGamma;
-                descriptor.gammaMethod = strip.gammaMethod;
-                descriptor.autoWhiteLevel = strip.autoWhiteLevel;
-                descriptor.colorOrder = strip.colorOrder;
-                descriptor.protocolColorModel = strip.protocolColorModel;
-                descriptor.timing = strip.timing;
-                descriptor.idleHigh = strip.idleHigh;
-                descriptor.pioUnit = strip.pioUnit;
-                descriptor.frequencyKHz = strip.frequencyKHz;
-                if (strip.pin.has_value())
-                {
-                    descriptor.pins.push_back(*strip.pin);
-                }
-                if (strip.pins.has_value())
-                {
-                    descriptor.pins.assign(strip.pins->begin(), strip.pins->end());
-                }
-                break;
-            }
-
-            case OutputKind::Light:
-            {
-                const LightOutputConfig& light = std::get<LightOutputConfig>(outputConfig.value);
-                descriptor.key = light.key;
-                descriptor.enabled = light.enabled;
-                descriptor.driver = light.driver;
-                descriptor.providerId = light.providerId;
-                descriptor.channelPins = light.channelPins;
-                descriptor.pixelBacked = light.pixelBacked;
-                break;
-            }
-        }
-
-        descriptors.push_back(std::move(descriptor));
+        descriptors.push_back(makeDescriptor(outputConfig));
     }
-
-    return descriptors;
-}
-
-OutputValidationResult OutputFactory::validate(const OutputsConfig& config)
-{
-    const std::vector<OutputDescriptor> descriptors = descriptorsFromOutputsConfig(config);
-    return validate(descriptors);
-}
-
-OutputValidationResult OutputFactory::validate(std::span<const OutputDescriptor> descriptors)
-{
-    OutputValidationResult result{};
 
     for (std::size_t index = 0; index < descriptors.size(); ++index)
     {
@@ -822,8 +608,8 @@ OutputValidationResult OutputFactory::validate(std::span<const OutputDescriptor>
         {
             if (!descriptor.key.empty() && stringEquals(descriptor.key, descriptors[otherIndex].key))
             {
-                const std::string message = "Duplicate output key: " + descriptor.key;
-                result.addIssue(descriptor.key, OutputErrorCode::DescriptorInvalid, message);
+                result.addIssue(descriptor.key, OutputErrorCode::DescriptorInvalid,
+                                "Duplicate output key: " + descriptor.key);
             }
         }
 
@@ -832,6 +618,7 @@ OutputValidationResult OutputFactory::validate(std::span<const OutputDescriptor>
             case OutputKind::Strip:
                 validateStripDescriptor(descriptor, result);
                 break;
+
             case OutputKind::Light:
                 validateLightDescriptor(descriptor, result);
                 break;
@@ -841,56 +628,26 @@ OutputValidationResult OutputFactory::validate(std::span<const OutputDescriptor>
     return result;
 }
 
-OutputBuildResult OutputFactory::build(const OutputsConfig& config)
+std::unique_ptr<lw::IPixelBus<Color>> OutputFactory::buildBus(const OutputConfig& config)
 {
-    const std::vector<OutputDescriptor> descriptors = descriptorsFromOutputsConfig(config);
-    return build(descriptors);
-}
-
-OutputBuildResult OutputFactory::build(std::span<const OutputDescriptor> descriptors)
-{
-    OutputBuildResult result{};
-
-    const OutputValidationResult validation = validate(descriptors);
-    if (!validation.ok())
+    OutputsConfig validationConfig;
+    validationConfig.outputs.push_back(config);
+    if (!validate(validationConfig).ok())
     {
-        result.issues = validation.issues;
-        return result;
+        return nullptr;
     }
 
-    result.outputs.reserve(descriptors.size());
-
-    for (const OutputDescriptor& descriptor : descriptors)
+    const OutputDescriptor descriptor = makeDescriptor(config);
+    switch (descriptor.kind)
     {
-        std::unique_ptr<lw::IPixelBus<Color>> output;
+        case OutputKind::Strip:
+            return buildStripOutput(descriptor);
 
-        if (descriptor.kind == OutputKind::Strip)
-        {
-            output = buildStripOutput(descriptor);
-        }
-        else if (descriptor.kind == OutputKind::Light)
-        {
-            output = buildLightOutput(descriptor);
-        }
-
-        if (output == nullptr)
-        {
-            result.issues.push_back(OutputIssue{
-                .key = descriptor.key,
-                .code = OutputErrorCode::BuilderNotFound,
-                .message = "Built-in output builder could not construct the requested output",
-            });
-            result.outputs.clear();
-            return result;
-        }
-
-        BuiltOutput builtOutput;
-        builtOutput.descriptor = descriptor;
-        builtOutput.output = std::make_unique<OutputRuntime>(std::move(output));
-        result.outputs.push_back(std::move(builtOutput));
+        case OutputKind::Light:
+            return buildLightOutput(descriptor);
     }
 
-    return result;
+    return nullptr;
 }
 
 } // namespace PicoLED

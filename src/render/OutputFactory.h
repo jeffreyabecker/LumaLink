@@ -1,7 +1,6 @@
 #pragma once
 
 #include <memory>
-#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -9,12 +8,9 @@
 #include "ColorTypes.h"
 #include "config/OutputsConfig.h"
 #include "core/IPixelBus.h"
-#include "core/PixelView.h"
 
 namespace PicoLED
 {
-
-class OutputRuntime;
 
 namespace OutputErrorCode
 {
@@ -40,76 +36,11 @@ struct OutputValidationResult
     void addIssue(std::string_view key, std::string_view code, std::string_view message);
 };
 
-struct OutputDescriptor
-{
-    OutputKind kind = OutputKind::Strip;
-    std::string key;
-    bool enabled = true;
-    std::string type;
-    uint32_t length = 0;
-    bool reversed = false;
-    bool invertedOutput = false;
-    bool invertGamma = false;
-    std::string gammaMethod;
-    std::string autoWhiteLevel;
-    std::string colorOrder;
-    std::string protocolColorModel;
-    OneWireTimingConfig timing{};
-    bool idleHigh = false;
-    std::vector<uint8_t> pins;
-    uint8_t pioUnit = 0;
-    std::optional<uint32_t> frequencyKHz;
-    std::string driver = "pwm";
-    std::string providerId;
-    LightChannelPinMap channelPins;
-    bool pixelBacked = false;
-
-    [[nodiscard]] bool isAddressable() const;
-    [[nodiscard]] uint32_t addressableLength() const;
-};
-
-struct BuiltOutput
-{
-    OutputDescriptor descriptor;
-    std::unique_ptr<OutputRuntime> output;
-
-    BuiltOutput();
-    static BuiltOutput fromBus(OutputDescriptor descriptor, std::unique_ptr<lw::IPixelBus<Color>> bus);
-    BuiltOutput(BuiltOutput&& other) noexcept;
-    BuiltOutput& operator=(BuiltOutput&& other) noexcept;
-    ~BuiltOutput();
-
-    BuiltOutput(const BuiltOutput&) = delete;
-    BuiltOutput& operator=(const BuiltOutput&) = delete;
-
-    [[nodiscard]] bool isAddressable() const;
-    [[nodiscard]] uint32_t addressableLength() const;
-    [[nodiscard]] bool isReadyToUpdate() const;
-    void show();
-    [[nodiscard]] PixelView* pixelsOrNull();
-    [[nodiscard]] const PixelView* pixelsOrNull() const;
-    [[nodiscard]] std::unique_ptr<lw::IPixelBus<Color>> releaseBus();
-    void bindBus(lw::IPixelBus<Color>* bus);
-};
-
-struct OutputBuildResult
-{
-    std::vector<BuiltOutput> outputs;
-    std::vector<OutputIssue> issues;
-
-    [[nodiscard]] bool ok() const;
-    [[nodiscard]] const BuiltOutput* findByKey(std::string_view key) const;
-    [[nodiscard]] BuiltOutput* findByKey(std::string_view key);
-};
-
 class OutputFactory
 {
   public:
-    [[nodiscard]] static std::vector<OutputDescriptor> descriptorsFromOutputsConfig(const OutputsConfig& config);
     [[nodiscard]] static OutputValidationResult validate(const OutputsConfig& config);
-    [[nodiscard]] static OutputValidationResult validate(std::span<const OutputDescriptor> descriptors);
-    [[nodiscard]] static OutputBuildResult build(const OutputsConfig& config);
-    [[nodiscard]] static OutputBuildResult build(std::span<const OutputDescriptor> descriptors);
+    [[nodiscard]] static std::unique_ptr<lw::IPixelBus<Color>> buildBus(const OutputConfig& config);
 };
 
 } // namespace PicoLED

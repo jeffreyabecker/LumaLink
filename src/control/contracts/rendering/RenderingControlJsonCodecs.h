@@ -75,25 +75,15 @@ template <> struct JsonContractTraits<RenderingControl::OutputsConfigReadModel>
 template <> struct JsonContractTraits<RenderingControl::AppliedRenderSegmentReadModel>
 {
     static constexpr std::string_view JsonSchema =
-        R"json({"type":"object","required":["segmentKey","renderMode","selectedPaletteSource","requestedEffectId","resolvedEffectId","resolvedSourceModule","fallbackReason","requestedEffectAvailable","usingFallback","renderedFrames","nextFrameDueAtMs","lastAppliedChangeMask","lastAppliedChangeClass","appliedStateVersion"],"properties":{"segmentKey":{"type":"string"},"renderMode":{"type":"string"},"selectedPaletteSource":{"type":"object"},"requestedEffectId":{"type":"string"},"resolvedEffectId":{"type":"string"},"resolvedSourceModule":{"type":"string"},"fallbackReason":{"type":"string"},"requestedEffectAvailable":{"type":"boolean"},"usingFallback":{"type":"boolean"},"renderedFrames":{"type":"integer"},"nextFrameDueAtMs":{"type":"integer"},"lastAppliedChangeMask":{"type":"integer"},"lastAppliedChangeClass":{"type":"integer"},"appliedStateVersion":{"type":"integer"}}})json";
+        R"json({"type":"object","required":["segmentKey","renderMode","renderedFrames","nextFrameDueAtMs","appliedStateVersion"],"properties":{"segmentKey":{"type":"string"},"renderMode":{"type":"string"},"renderedFrames":{"type":"integer"},"nextFrameDueAtMs":{"type":"integer"},"appliedStateVersion":{"type":"integer"}}})json";
 
     [[nodiscard]] static RenderingControl::AppliedRenderSegmentReadModel fromJsonObject(const JsonObjectConst& json)
     {
         RenderingControl::AppliedRenderSegmentReadModel model;
         model.segmentKey = json["segmentKey"] | "";
         model.renderMode = json["renderMode"] | std::string(SegmentRenderModeEffect).c_str();
-        model.selectedPaletteSource =
-            PaletteSourceConfig::fromJsonObject(json["selectedPaletteSource"].as<JsonObjectConst>());
-        model.requestedEffectId = json["requestedEffectId"] | "";
-        model.resolvedEffectId = json["resolvedEffectId"] | "";
-        model.resolvedSourceModule = json["resolvedSourceModule"] | "";
-        model.fallbackReason = json["fallbackReason"] | "";
-        model.requestedEffectAvailable = json["requestedEffectAvailable"] | false;
-        model.usingFallback = json["usingFallback"] | true;
         model.renderedFrames = json["renderedFrames"] | 0;
         model.nextFrameDueAtMs = json["nextFrameDueAtMs"] | 0;
-        model.lastAppliedChangeMask = json["lastAppliedChangeMask"] | 0;
-        model.lastAppliedChangeClass = json["lastAppliedChangeClass"] | 0;
         model.appliedStateVersion = json["appliedStateVersion"] | 0;
         return model;
     }
@@ -104,18 +94,8 @@ template <> struct JsonContractTraits<RenderingControl::AppliedRenderSegmentRead
         JsonObject json = document.to<JsonObject>();
         json["segmentKey"] = model.segmentKey.c_str();
         json["renderMode"] = model.renderMode.c_str();
-        JsonObject paletteSourceJson = json["selectedPaletteSource"].to<JsonObject>();
-        model.selectedPaletteSource.writeJsonObject(paletteSourceJson);
-        json["requestedEffectId"] = model.requestedEffectId.c_str();
-        json["resolvedEffectId"] = model.resolvedEffectId.c_str();
-        json["resolvedSourceModule"] = model.resolvedSourceModule.c_str();
-        json["fallbackReason"] = model.fallbackReason.c_str();
-        json["requestedEffectAvailable"] = model.requestedEffectAvailable;
-        json["usingFallback"] = model.usingFallback;
         json["renderedFrames"] = model.renderedFrames;
         json["nextFrameDueAtMs"] = model.nextFrameDueAtMs;
-        json["lastAppliedChangeMask"] = model.lastAppliedChangeMask;
-        json["lastAppliedChangeClass"] = model.lastAppliedChangeClass;
         json["appliedStateVersion"] = model.appliedStateVersion;
         return document;
     }
@@ -124,7 +104,7 @@ template <> struct JsonContractTraits<RenderingControl::AppliedRenderSegmentRead
 template <> struct JsonContractTraits<RenderingControl::AppliedRenderStateReadModel>
 {
     static constexpr std::string_view JsonSchema =
-        R"json({"type":"object","required":["schemaVersion","stateVersion","configuredStateVersion","appliedStateVersion","outputGeneration","mappingGeneration","renderedFramesTotal","lastAppliedChangeMask","lastAppliedChangeClass","segments"],"properties":{"schemaVersion":{"type":"integer"},"stateVersion":{"type":"integer"},"configuredStateVersion":{"type":"integer"},"appliedStateVersion":{"type":"integer"},"outputGeneration":{"type":"integer"},"mappingGeneration":{"type":"integer"},"renderedFramesTotal":{"type":"integer"},"lastAppliedChangeMask":{"type":"integer"},"lastAppliedChangeClass":{"type":"integer"},"segments":{"type":"array","items":{"type":"object"}}}})json";
+        R"json({"type":"object","required":["schemaVersion","stateVersion","configuredStateVersion","appliedStateVersion","outputGeneration","mappingGeneration","renderedFramesTotal","segments"],"properties":{"schemaVersion":{"type":"integer"},"stateVersion":{"type":"integer"},"configuredStateVersion":{"type":"integer"},"appliedStateVersion":{"type":"integer"},"outputGeneration":{"type":"integer"},"mappingGeneration":{"type":"integer"},"renderedFramesTotal":{"type":"integer"},"segments":{"type":"array","items":{"type":"object"}}}})json";
 
     [[nodiscard]] static RenderingControl::AppliedRenderStateReadModel fromJsonObject(const JsonObjectConst& json)
     {
@@ -136,8 +116,6 @@ template <> struct JsonContractTraits<RenderingControl::AppliedRenderStateReadMo
         model.outputGeneration = json["outputGeneration"] | 0;
         model.mappingGeneration = json["mappingGeneration"] | 0;
         model.renderedFramesTotal = json["renderedFramesTotal"] | 0;
-        model.lastAppliedChangeMask = json["lastAppliedChangeMask"] | 0;
-        model.lastAppliedChangeClass = json["lastAppliedChangeClass"] | 0;
 
         for (JsonObjectConst segment : json["segments"].as<JsonArrayConst>())
         {
@@ -158,8 +136,6 @@ template <> struct JsonContractTraits<RenderingControl::AppliedRenderStateReadMo
         json["outputGeneration"] = model.outputGeneration;
         json["mappingGeneration"] = model.mappingGeneration;
         json["renderedFramesTotal"] = model.renderedFramesTotal;
-        json["lastAppliedChangeMask"] = model.lastAppliedChangeMask;
-        json["lastAppliedChangeClass"] = model.lastAppliedChangeClass;
 
         JsonArray segments = json["segments"].to<JsonArray>();
         for (const RenderingControl::AppliedRenderSegmentReadModel& segmentModel : model.segments)

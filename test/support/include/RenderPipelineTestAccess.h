@@ -9,12 +9,15 @@ namespace PicoLED
 
 struct RenderPipelineTestAccess
 {
-    static bool adoptOutputsBuildResult(RenderPipeline& pipeline, OutputBuildResult buildResult)
+    static bool adoptOutputBus(RenderPipeline& pipeline, std::string key, std::unique_ptr<lw::IPixelBus<Color>> bus)
     {
-        return pipeline.adoptOutputsBuildResult(std::move(buildResult));
+        return pipeline.adoptOutputBus(std::move(key), std::move(bus));
     }
 
-    static const OutputBuildResult& outputs(const RenderPipeline& pipeline) { return pipeline.outputs(); }
+    static const lw::IPixelBus<Color>* findOutputBus(const RenderPipeline& pipeline, const std::string_view key)
+    {
+        return pipeline.findOutputBus(key);
+    }
 
     static const std::map<std::string, RenderSegmentState>& runtimeSegments(const RenderPipeline& pipeline)
     {

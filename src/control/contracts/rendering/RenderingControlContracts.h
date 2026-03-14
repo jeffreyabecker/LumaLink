@@ -21,17 +21,8 @@ struct AppliedRenderSegmentReadModel
 {
     std::string segmentKey;
     std::string renderMode = std::string(SegmentRenderModeEffect);
-    PaletteSourceConfig selectedPaletteSource;
-    std::string requestedEffectId;
-    std::string resolvedEffectId;
-    std::string resolvedSourceModule;
-    std::string fallbackReason;
-    bool requestedEffectAvailable = false;
-    bool usingFallback = true;
     uint32_t renderedFrames = 0;
     uint32_t nextFrameDueAtMs = 0;
-    uint32_t lastAppliedChangeMask = 0;
-    uint8_t lastAppliedChangeClass = 0;
     uint32_t appliedStateVersion = 0;
 };
 
@@ -44,8 +35,6 @@ struct AppliedRenderStateReadModel
     uint32_t outputGeneration = 0;
     uint32_t mappingGeneration = 0;
     uint32_t renderedFramesTotal = 0;
-    uint32_t lastAppliedChangeMask = 0;
-    uint8_t lastAppliedChangeClass = 0;
     std::vector<AppliedRenderSegmentReadModel> segments;
 };
 

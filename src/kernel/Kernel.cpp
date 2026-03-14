@@ -125,8 +125,7 @@ Kernel::Kernel(ConfigurationManager& configurationManager, HardwareManager& hard
     renderingManager_.bindEffectManager(effectManager_);
     ownedRenderCommandQueue_ = std::make_unique<InMemoryRenderCommandQueue>();
     renderingManager_.bindRenderCommandQueue(*ownedRenderCommandQueue_);
-    ownedRenderPipeline_ =
-        std::make_unique<RenderPipeline>(renderingManager_, paletteManager_, *ownedRenderCommandQueue_, &effectManager_);
+    ownedRenderPipeline_ = std::make_unique<RenderPipeline>(*ownedRenderCommandQueue_, &effectManager_);
     controlDispatcher_.bind(commandBus_, queryBus_, controlCatalogProvider_);
     commandBus_.setExecutionObserver(
         [this](std::string_view typeKey, const CommandContext& context, const CommandResult& result)
@@ -144,8 +143,7 @@ Kernel::Kernel(ConfigurationManager& configurationManager, HardwareManager& hard
     renderingManager_.bindEffectManager(effectManager_);
     ownedRenderCommandQueue_ = std::make_unique<InMemoryRenderCommandQueue>();
     renderingManager_.bindRenderCommandQueue(*ownedRenderCommandQueue_);
-    ownedRenderPipeline_ =
-        std::make_unique<RenderPipeline>(renderingManager_, paletteManager_, *ownedRenderCommandQueue_, &effectManager_);
+    ownedRenderPipeline_ = std::make_unique<RenderPipeline>(*ownedRenderCommandQueue_, &effectManager_);
     controlDispatcher_.bind(commandBus_, queryBus_, controlCatalogProvider_);
     commandBus_.setExecutionObserver(
         [this](std::string_view typeKey, const CommandContext& context, const CommandResult& result)

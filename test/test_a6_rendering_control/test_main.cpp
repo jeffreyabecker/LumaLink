@@ -354,7 +354,10 @@ void test_rendering_control_contracts_are_published_through_shared_control_catal
     TEST_ASSERT_NOT_NULL(findContract(*catalog.response, "query.rendering.outputs"));
     TEST_ASSERT_NOT_NULL(findContract(*catalog.response, "query.rendering.segments"));
     TEST_ASSERT_NOT_NULL(findContract(*catalog.response, "query.rendering.state"));
-    TEST_ASSERT_NOT_NULL(findContract(*catalog.response, "query.rendering.applied"));
+    const auto* appliedContract = findContract(*catalog.response, "query.rendering.applied");
+    TEST_ASSERT_NOT_NULL(appliedContract);
+    TEST_ASSERT_NULL(strstr(appliedContract->responseSchema.c_str(), "\"selectedPaletteSource\""));
+    TEST_ASSERT_NULL(strstr(appliedContract->responseSchema.c_str(), "\"requestedEffectId\""));
 }
 
 void test_rendering_control_commands_mutate_descriptor_and_render_state_and_queries_return_read_models()
@@ -441,6 +444,17 @@ void test_rendering_control_commands_mutate_descriptor_and_render_state_and_quer
     TEST_ASSERT_TRUE(appliedStateQuery.ok);
     TEST_ASSERT_TRUE(appliedStateQuery.response.has_value());
     TEST_ASSERT_EQUAL_UINT32(appliedStateQuery.response->appliedStateVersion, appliedStateQuery.response->stateVersion);
+
+    JsonDocument appliedStateDocument = PicoLED::toJsonDocument(*appliedStateQuery.response);
+    JsonObjectConst appliedStateJson = appliedStateDocument.as<JsonObjectConst>();
+    TEST_ASSERT_TRUE(appliedStateJson["segments"].is<JsonArrayConst>());
+    JsonArrayConst appliedSegments = appliedStateJson["segments"].as<JsonArrayConst>();
+    if (!appliedSegments.isNull() && appliedSegments.size() > 0)
+    {
+        JsonObjectConst appliedSegmentJson = appliedSegments[0].as<JsonObjectConst>();
+        TEST_ASSERT_TRUE(appliedSegmentJson["selectedPaletteSource"].isNull());
+        TEST_ASSERT_TRUE(appliedSegmentJson["requestedEffectId"].isNull());
+    }
 
     const OutputsConfig persistedOutputs = fixture.configurationManager.read<OutputsConfig>("outputs");
     const SegmentConfig persistedSegments = fixture.configurationManager.read<SegmentConfig>("segments");
