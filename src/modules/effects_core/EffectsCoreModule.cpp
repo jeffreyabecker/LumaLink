@@ -168,6 +168,11 @@ Render::EffectParameterDescriptor makeMaximumLevelParameter()
     return makeFloatSliderParameter(EffectParameters::MaximumLevelParameterId, "Maximum Level", 1.0f, 0.0f, 1.0f);
 }
 
+Render::EffectParameterDescriptor makePhaseOffsetFractionParameter()
+{
+    return makeFloatSliderParameter(EffectParameters::PhaseOffsetFractionParameterId, "Phase Offset", 0.0f, 0.0f, 1.0f);
+}
+
 Render::EffectRegistration makeFillRegistration()
 {
     Render::EffectRegistration registration;
@@ -243,6 +248,7 @@ Render::EffectRegistration makeIntensityOverlayRegistration()
     registration.palette.allowsPaletteSelection = true;
     registration.parameters = {
         makeIntegerNumericParameter(EffectParameters::CycleTimeMsParameterId, "Cycle Time", 1000, 0, 10000, "ms"),
+        makePhaseOffsetFractionParameter(),
         makeMinimumLevelParameter(),
         makeMaximumLevelParameter(),
         makeWaveformParameter(EffectParameters::WaveformSine),

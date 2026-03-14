@@ -22,6 +22,7 @@ inline constexpr std::string_view CycleRateParameterId = "cycle_rate";
 inline constexpr std::string_view CycleTimeMsParameterId = "cycle_time_ms";
 inline constexpr std::string_view LitFractionParameterId = "lit_fraction";
 inline constexpr std::string_view BlendAmountParameterId = "blend_amount";
+inline constexpr std::string_view PhaseOffsetFractionParameterId = "phase_offset_fraction";
 inline constexpr std::string_view MinimumLevelParameterId = "minimum_level";
 inline constexpr std::string_view MaximumLevelParameterId = "maximum_level";
 inline constexpr std::string_view BackgroundModeParameterId = "background_mode";
@@ -420,7 +421,7 @@ class BackgroundColorSampler
 
 [[nodiscard]] inline uint16_t computeWaveformLevel(const uint32_t frameNumber, const uint32_t cycleTimeMs,
                                                    const Waveform waveform, const float minimumLevel,
-                                                   const float maximumLevel)
+                                                   const float maximumLevel, const float phaseOffsetFraction = 0.0f)
 {
     const uint16_t lowerLevel = sanitizeUnitIntervalU16(std::min(minimumLevel, maximumLevel));
     const uint16_t upperLevel = sanitizeUnitIntervalU16(std::max(minimumLevel, maximumLevel));
@@ -431,7 +432,9 @@ class BackgroundColorSampler
     }
 
     const uint16_t cyclePhase = computeCyclePhaseU16(frameNumber, cycleTimeMs);
-    const uint16_t envelope = computeWaveformEnvelopeU16(cyclePhase, waveform);
+    const uint16_t phaseOffset = sanitizeUnitIntervalU16(phaseOffsetFraction);
+    const uint16_t shiftedPhase = static_cast<uint16_t>(cyclePhase + phaseOffset);
+    const uint16_t envelope = computeWaveformEnvelopeU16(shiftedPhase, waveform);
     return interpolateUnitU16(lowerLevel, upperLevel, envelope);
 }
 
@@ -664,6 +667,19 @@ applySettingsFromParameters(const std::span<std::pair<std::string_view, EffectPa
                 if (const float* concreteValue = std::get_if<float>(&value))
                 {
                     settings.blendAmount = sanitizeUnitInterval(*concreteValue);
+                }
+
+                continue;
+            }
+        }
+
+        if constexpr (requires(TSettings candidate, const float parsed) { candidate.phaseOffsetFraction = parsed; })
+        {
+            if (parameterId == PhaseOffsetFractionParameterId)
+            {
+                if (const float* concreteValue = std::get_if<float>(&value))
+                {
+                    settings.phaseOffsetFraction = sanitizeUnitInterval(*concreteValue);
                 }
 
                 continue;

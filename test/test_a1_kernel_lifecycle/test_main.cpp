@@ -591,11 +591,12 @@ void test_kernel_registers_effect_catalog_query_and_flows_tags()
     TEST_ASSERT_EQUAL_STRING("Intensity Overlay", overlayIterator->displayName.c_str());
     TEST_ASSERT_EQUAL_STRING("effects.core", overlayIterator->sourceModule.c_str());
     TEST_ASSERT_EQUAL_STRING("core,overlay,intensity,waveform", overlayIterator->tags.c_str());
-    TEST_ASSERT_EQUAL_UINT32(4, static_cast<uint32_t>(overlayIterator->parameters.size()));
+    TEST_ASSERT_EQUAL_UINT32(5, static_cast<uint32_t>(overlayIterator->parameters.size()));
     TEST_ASSERT_EQUAL_STRING("cycle_time_ms", overlayIterator->parameters[0].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("minimum_level", overlayIterator->parameters[1].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("maximum_level", overlayIterator->parameters[2].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("waveform", overlayIterator->parameters[3].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("phase_offset_fraction", overlayIterator->parameters[1].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("minimum_level", overlayIterator->parameters[2].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("maximum_level", overlayIterator->parameters[3].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("waveform", overlayIterator->parameters[4].id.c_str());
 
     ControlRequestEnvelope request;
     request.kind = ControlContractKind::Query;
@@ -660,11 +661,12 @@ void test_kernel_registers_effect_catalog_query_and_flows_tags()
                      [](const auto& effect) { return effect.id == EffectsCoreModule::IntensityOverlayEffectId; });
     TEST_ASSERT_TRUE(dispatchedOverlayIterator != dispatchedModel.effects.end());
     TEST_ASSERT_EQUAL_STRING("Intensity Overlay", dispatchedOverlayIterator->displayName.c_str());
-    TEST_ASSERT_EQUAL_UINT32(4, static_cast<uint32_t>(dispatchedOverlayIterator->parameters.size()));
+    TEST_ASSERT_EQUAL_UINT32(5, static_cast<uint32_t>(dispatchedOverlayIterator->parameters.size()));
     TEST_ASSERT_EQUAL_STRING("cycle_time_ms", dispatchedOverlayIterator->parameters[0].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("minimum_level", dispatchedOverlayIterator->parameters[1].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("maximum_level", dispatchedOverlayIterator->parameters[2].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("waveform", dispatchedOverlayIterator->parameters[3].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("phase_offset_fraction", dispatchedOverlayIterator->parameters[1].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("minimum_level", dispatchedOverlayIterator->parameters[2].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("maximum_level", dispatchedOverlayIterator->parameters[3].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("waveform", dispatchedOverlayIterator->parameters[4].id.c_str());
 }
 
 void test_kernel_registers_and_executes_baseline_system_state_contracts_during_configure()

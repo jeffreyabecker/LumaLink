@@ -781,6 +781,47 @@ void test_render_pipeline_applies_overlay_after_base_effect()
     TEST_ASSERT_TRUE(busPtr->pixels()[1] == expected);
 }
 
+void test_render_pipeline_applies_overlay_phase_offset_fraction()
+{
+    HostFsFixture fixture;
+    writeDefaultCatalog(fixture);
+    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    EffectManager effectManager(configurationManager);
+    PaletteManager paletteManager(configurationManager);
+    RenderingManager renderingManager(configurationManager);
+    RenderQueueFixture renderQueue(renderingManager);
+
+    TEST_ASSERT_TRUE(configurationManager.begin());
+    TEST_ASSERT_TRUE(effectManager.begin());
+    TEST_ASSERT_TRUE(paletteManager.begin());
+    TEST_ASSERT_TRUE(renderingManager.begin());
+
+    TEST_ASSERT_TRUE(effectManager.registerEffect(makeEffectRegistration(
+        "solid-red", []() { return std::make_unique<SolidColorEffect>(PicoLED::Color{2000, 0, 0, 0, 0}, 16); })));
+    TEST_ASSERT_TRUE(effectManager.registerEffect(makeEffectRegistration(
+        "overlay-shifted", []() { return std::make_unique<PicoLED::Render::IntensityOverlayEffect>(16); })));
+
+    RenderPipeline pipeline(renderQueue.queue, &effectManager);
+    FakePixelBus* busPtr = adoptFakeBus(pipeline, "main", 2);
+
+    ConfiguredRenderSegmentState configuredSegment = makeConfiguredSegment("main", "aurora", "solid-red");
+    configuredSegment.overlayAssignment.requestedEffectId = "overlay-shifted";
+    configuredSegment.overlayAssignment.parameterValues = {
+        PicoLED::RenderEffectParameterDto{.id = "cycle_time_ms", .value = int32_t{1000}},
+        PicoLED::RenderEffectParameterDto{.id = "phase_offset_fraction", .value = 0.5f},
+        PicoLED::RenderEffectParameterDto{.id = "minimum_level", .value = 0.0f},
+        PicoLED::RenderEffectParameterDto{.id = "maximum_level", .value = 1.0f},
+        PicoLED::RenderEffectParameterDto{.id = "waveform", .value = std::string{"triangle"}},
+    };
+
+    TEST_ASSERT_TRUE(renderingManager.upsertSegment(configuredSegment));
+    TEST_ASSERT_TRUE(pipeline.loop(0));
+
+    const PicoLED::Color expected{};
+    TEST_ASSERT_TRUE(busPtr->pixels()[0] == expected);
+    TEST_ASSERT_TRUE(busPtr->pixels()[1] == expected);
+}
+
 void test_rendering_manager_publishes_related_segment_mutations_as_single_batch()
 {
     HostFsFixture fixture;
@@ -1258,6 +1299,7 @@ int main(int, char**)
     RUN_TEST(test_render_pipeline_recreates_default_effect_when_segment_effect_is_reset);
     RUN_TEST(test_render_pipeline_switches_effect_instances_when_selection_changes);
     RUN_TEST(test_render_pipeline_applies_overlay_after_base_effect);
+    RUN_TEST(test_render_pipeline_applies_overlay_phase_offset_fraction);
     RUN_TEST(test_rendering_manager_publishes_related_segment_mutations_as_single_batch);
     RUN_TEST(test_rendering_manager_publishes_overlay_mutations_as_segment_snapshots);
     RUN_TEST(test_rendering_manager_emits_self_sufficient_runtime_mutation_commands);

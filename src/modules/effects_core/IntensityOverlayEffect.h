@@ -40,7 +40,8 @@ class IntensityOverlayEffect : public BaseEffect
         }
 
         const uint16_t intensity = EffectsHelper::computeWaveformLevel(
-            frameNumber, settings_.cycleTimeMs, settings_.waveform, settings_.minimumLevel, settings_.maximumLevel);
+            frameNumber, settings_.cycleTimeMs, settings_.waveform, settings_.minimumLevel, settings_.maximumLevel,
+            settings_.phaseOffsetFraction);
 
         for (std::size_t index = 0; index < pixels.size(); ++index)
         {
@@ -56,6 +57,7 @@ class IntensityOverlayEffect : public BaseEffect
     struct ParameterSettings
     {
         uint32_t cycleTimeMs = 1000;
+        float phaseOffsetFraction = 0.0f;
         float minimumLevel = 0.20f;
         float maximumLevel = 1.0f;
         Waveform waveform = Waveform::Sine;
