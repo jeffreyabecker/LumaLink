@@ -47,7 +47,7 @@ class IntensityInSpaceOverlay : public BaseEffect
                 EffectsHelper::BackgroundColorSampler(palette, settings_.backgroundMode, options),
                 ProgressSampler(makeWaveformSettings(), settings_.phaseTimeMs, pixels.size(), frameNumber));
 
-            (void)lw::colors::palettes::writeSampleRange(sampler, pixels);
+        (void)lw::colors::palettes::writeSampleRange(sampler, pixels);
 
         return defaultFrameDelayMs();
     }

@@ -48,7 +48,7 @@ class IntensityInTimeOverlay : public BaseEffect
                 EffectsHelper::BackgroundColorSampler(palette, settings_.backgroundMode, options),
                 lw::colors::palettes::ConstantSampler<uint16_t>(progress));
 
-            (void)lw::colors::palettes::writeSampleRange(sampler, pixels);
+        (void)lw::colors::palettes::writeSampleRange(sampler, pixels);
 
         return defaultFrameDelayMs();
     }
