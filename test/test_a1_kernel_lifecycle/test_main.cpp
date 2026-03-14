@@ -135,7 +135,11 @@ class RecordingModule : public Module
 class TestKernelEffect : public PicoLED::Render::BaseEffect
 {
   public:
+    static constexpr uint32_t SyncTypeCode = 0x544B4546u;
+
     TestKernelEffect() : BaseEffect(16) {}
+
+    [[nodiscard]] uint32_t typeCode() const override { return SyncTypeCode; }
 
   protected:
     uint32_t renderEffect(PicoLED::PixelView&, PicoLED::RuntimePaletteInterface&, uint32_t) override

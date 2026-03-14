@@ -34,7 +34,16 @@ class BaseEffect
         lastFrameNumber_ = 0;
         initialized_ = false;
     }
-    virtual void syncTo(BaseEffect& target) const { syncRuntimeStateTo(target); }
+    virtual void syncTo(BaseEffect& target) const
+    {
+        if (this == &target || typeCode() != target.typeCode())
+        {
+            return;
+        }
+
+        target.defaultFrameDelayMs_ = defaultFrameDelayMs_;
+        syncRuntimeStateTo(target);
+    }
     virtual void setParameters(const std::span<std::pair<std::string_view, EffectParameterValue>>& parameters) {}
 
     [[nodiscard]] uint32_t render(PixelView& pixels, RuntimePaletteInterface& palette, const uint32_t frameNumber)
@@ -57,11 +66,6 @@ class BaseEffect
 
     void syncRuntimeStateTo(BaseEffect& target) const
     {
-        if (this == &target)
-        {
-            return;
-        }
-
         target.renderedFrames_ = renderedFrames_;
         target.lastFrameNumber_ = lastFrameNumber_;
         target.initialized_ = initialized_;
