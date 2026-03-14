@@ -66,22 +66,22 @@ The parameter ids below should be preferred across the effect backlog unless a l
 
 | Parameter id | Display name | Meaning |
 |---|---|---|
-| `cycle_rate` | Cycle Rate | Repetition speed for whole-effect temporal loops that do not move a feature across space, such as blink, breathe, fade, or candle flicker. |
-| `travel_rate` | Travel Rate | Positional movement speed for wipes, scans, chases, meteors, scanners, and similar moving-head effects. |
-| `phase_rate` | Phase Rate | Palette, hue, or waveform phase advance where the effect shape stays the same but the sampled color position moves. |
+| `cycle_time_ms` | Cycle Time | Duration in milliseconds for one whole-effect temporal loop that does not move a feature across space, such as blink, breathe, fade, or candle flicker. Lower values repeat faster. |
+| `travel_time_ms` | Travel Time | Duration in milliseconds for a moving boundary, head, or band to complete one travel path. Lower values move faster. |
+| `phase_time_ms` | Phase Time | Duration in milliseconds for one palette, hue, or waveform phase cycle where the effect shape stays the same but the sampled color position moves. Lower values advance phase faster. |
 | `lit_fraction` | Lit Fraction | Fraction of each cycle spent in the active or visibly lit state for gate or strobe families. |
 | `band_width` | Band Width | Width of a lit band, moving head, or active region measured over the segment. Use instead of `size`, `width`, or `# of dots` when the effect draws one contiguous band. |
 | `gap_width` | Gap Width | Distance between repeated lit bands or theater blocks. |
 | `edge_softness` | Edge Softness | Transition softness at the leading or trailing boundary between two fills. Use for blended wipes and gradients. |
 | `trail_decay` | Trail Decay | How quickly prior pixels fade behind a moving element. Lower values persist longer; higher values clear faster. |
-| `spawn_rate` | Spawn Rate | Average rate at which random events are born, such as sparks, ripples, fireworks, or glitter flashes. |
+| `spawn_time_ms` | Spawn Time | Average time in milliseconds between random events such as sparks, ripples, fireworks, or glitter flashes. Lower values spawn events more frequently. |
 | `density` | Density | Approximate number of concurrent active elements, such as twinkles, spots, sparkles, or balls. |
 | `fill_level` | Fill Level | Fraction or percentage of the segment that should be considered active or filled. |
 | `segment_count` | Segment Count | Number of repeated logical groups, zones, or pattern slices across the segment. |
 | `segment_width` | Segment Width | Width of each repeated logical group or pattern slice. |
 | `blend_amount` | Blend Amount | Strength of blending between the palette-sampled foreground and a second color or background. |
 | `background_level` | Background Level | Brightness or contribution of the background layer when the foreground is sparse or intermittent. |
-| `twinkle_rate` | Twinkle Rate | Temporal speed specifically for independent twinkle envelopes, separate from twinkle count. |
+| `twinkle_time_ms` | Twinkle Time | Duration in milliseconds of one twinkle envelope cycle, separate from twinkle count. Lower values twinkle faster. |
 | `flicker_depth` | Flicker Depth | Amplitude of random brightness variation for fire, candle, or warm-flicker families. |
 | `wave_count` | Wave Count | Number of simultaneous ripple or wavefront instances allowed at once. |
 | `field_scale` | Field Scale | Spatial scale of a procedural field such as noise or broad palette waves. |
@@ -101,8 +101,8 @@ Palette-only color model:
 
 Notes on vocabulary use:
 
-- Prefer `travel_rate` for visible motion across the strip and `cycle_rate` for global pulsing.
-- Prefer `phase_rate` when the animation is a color-index scroll over a static shape.
+- Prefer `travel_time_ms` for visible motion across the strip and `cycle_time_ms` for global pulsing.
+- Prefer `phase_time_ms` when the animation is a color-index scroll over a static shape.
 - Prefer `band_width`, `segment_width`, or `fill_level` instead of generic `size`.
 - Prefer `density` only when the user is controlling approximate concurrency rather than a hard exact count.
 - Use enum parameters for mode switches that change rendering semantics, not extra booleans with ambiguous names.
@@ -174,39 +174,39 @@ This section defines the intended PicoLED consolidation beyond the exact helper-
 
 | PicoLED core | Registrations to expose | Canonical parameters | Registration-level presets |
 |---|---|---|---|
-| `fill` | `fill` this is the default registration but the catalog needs an exposed selectable instance | `phase_rate`, `travel_rate`, `edge_softness`, `background_mode`, `wrap_mode`, `blend_mode` when those behaviors are exposed | `DefaultEffect`  whould be renamed to `FillEffect` and updated with all the appropriate parameters; a solid look comes from choosing a solid palette; palette-scroll behavior is the same family with nonzero `phase_rate`; gradient behavior is the same family with travelling transition parameters; explicit wrap and blend controls should follow the runtime palette sampling contract; do not add separate `solid`, `palette`, or `gradient` registrations |
-| `blink_gate` | one parameterized `blink` registration | `cycle_rate`, `lit_fraction`, `background_mode` | palette-derived foreground roles should stay locked by registration or explicit anchor parameters rather than a public mode switch |
-| `pulse_mix` | one parameterized `pulse` family, with optional curated `breathe` and `fade` presets if the catalog needs them | `cycle_rate`, `background_mode`, `blend_amount`, `waveform` | `breathe` and `fade` differ by waveform and floor behavior, not by a different engine |
-| `wipe_travel` | one parameterized `wipe` family | `travel_rate`, `edge_softness`, `background_mode`, `mirror_mode` | sweep and refill variants should come from parameters or presets rather than separate ids |
-| `hue_fill_cycle` | `colorloop` | `phase_rate`, `blend_amount` | WLED's `Saturation` slider is really desaturation toward white, so document this as color richness or white mix rather than saturation |
-| `spatial_rainbow` | `rainbow` | `phase_rate`, `field_scale` | `field_scale` controls stripe density across the segment |
+| `fill` | `fill` this is the default registration but the catalog needs an exposed selectable instance | `phase_time_ms`, `travel_time_ms`, `edge_softness`, `background_mode`, `wrap_mode`, `blend_mode` when those behaviors are exposed | `DefaultEffect`  whould be renamed to `FillEffect` and updated with all the appropriate parameters; a solid look comes from choosing a solid palette; palette-scroll behavior is the same family with nonzero `phase_time_ms`; gradient behavior is the same family with travelling transition parameters; explicit wrap and blend controls should follow the runtime palette sampling contract; do not add separate `solid`, `palette`, or `gradient` registrations |
+| `blink_gate` | one parameterized `blink` registration | `cycle_time_ms`, `lit_fraction`, `background_mode` | palette-derived foreground roles should stay locked by registration or explicit anchor parameters rather than a public mode switch |
+| `pulse_mix` | one parameterized `pulse` family, with optional curated `breathe` and `fade` presets if the catalog needs them | `cycle_time_ms`, `background_mode`, `blend_amount`, `waveform` | `breathe` and `fade` differ by waveform and floor behavior, not by a different engine |
+| `wipe_travel` | one parameterized `wipe` family | `travel_time_ms`, `edge_softness`, `background_mode`, `mirror_mode` | sweep and refill variants should come from parameters or presets rather than separate ids |
+| `hue_fill_cycle` | `colorloop` | `phase_time_ms`, `blend_amount` | WLED's `Saturation` slider is really desaturation toward white, so document this as color richness or white mix rather than saturation |
+| `spatial_rainbow` | `rainbow` | `phase_time_ms`, `field_scale` | `field_scale` controls stripe density across the segment |
 
 ### Phase E Motion And Sparkle Families
 
 | PicoLED core | Registrations to expose | Canonical parameters | Registration-level presets |
 |---|---|---|---|
-| `scan_bounce` | one parameterized `scan` family | `travel_rate`, `band_width`, `background_mode`, `mirror_mode` | mirrored or dual behavior should come from `mirror_mode`, not a second id |
-| `theater_crawl` | one parameterized `theater` family | `travel_rate`, `band_width`, `gap_width`, `background_mode` | rainbow and non-rainbow forms should be distinct registrations or hidden presets rather than a shared mode switch |
-| `running_wave` | one parameterized `running` family | `travel_rate`, `field_scale`, `waveform`, `mirror_mode`, `background_mode` | saw and dual-counter-wave behavior should come from waveform or mirroring parameters rather than separate ids |
-| `chase_runner` | one parameterized `chase` family | `travel_rate`, `band_width`, `background_mode`, `segment_count` | random, rainbow, and multi-band variants should come from dedicated registrations, presets, or palette-role defaults rather than a shared mode switch |
-| `scanner_trail` | one parameterized `scanner` family | `travel_rate`, `trail_decay`, `mirror_mode`, `background_mode` | lighthouse and dual behavior should come from parameters or presets rather than separate ids; the head and any retained background should stay palette-derived unless the family is explicitly procedural |
-| `sinelon_trail` | one parameterized `sinelon` family | `travel_rate`, `trail_decay`, `mirror_mode`, `density` | dual, rainbow, and juggle-like multi-head behavior should come from separate registrations or presets rather than a shared mode switch |
-| `sparkle_overlay` | one parameterized sparkle/glitter overlay family | `spawn_rate`, `density`, `background_mode`, `background_level` | sparkle-dark, sparkle-plus, glitter, and solid-glitter behavior should come from parameters, palette-derived background choices, or presets rather than separate ids |
-| `twinkle_decay` | one parameterized `twinkle` family | `spawn_rate`, `trail_decay`, `density`, `background_mode` | fairytwinkle, colortwinkles, and twinkleup behavior should come from parameters, presets, or event-policy choices rather than a shared mode switch |
-| `twinklefox_family` | one parameterized `twinklefox` family | `twinkle_rate`, `density`, `background_mode`, `smoothing` | sharper envelopes and reverse fades should come from parameters or presets rather than separate ids |
+| `scan_bounce` | one parameterized `scan` family | `travel_time_ms`, `band_width`, `background_mode`, `mirror_mode` | mirrored or dual behavior should come from `mirror_mode`, not a second id |
+| `theater_crawl` | one parameterized `theater` family | `travel_time_ms`, `band_width`, `gap_width`, `background_mode` | rainbow and non-rainbow forms should be distinct registrations or hidden presets rather than a shared mode switch |
+| `running_wave` | one parameterized `running` family | `travel_time_ms`, `field_scale`, `waveform`, `mirror_mode`, `background_mode` | saw and dual-counter-wave behavior should come from waveform or mirroring parameters rather than separate ids |
+| `chase_runner` | one parameterized `chase` family | `travel_time_ms`, `band_width`, `background_mode`, `segment_count` | random, rainbow, and multi-band variants should come from dedicated registrations, presets, or palette-role defaults rather than a shared mode switch |
+| `scanner_trail` | one parameterized `scanner` family | `travel_time_ms`, `trail_decay`, `mirror_mode`, `background_mode` | lighthouse and dual behavior should come from parameters or presets rather than separate ids; the head and any retained background should stay palette-derived unless the family is explicitly procedural |
+| `sinelon_trail` | one parameterized `sinelon` family | `travel_time_ms`, `trail_decay`, `mirror_mode`, `density` | dual, rainbow, and juggle-like multi-head behavior should come from separate registrations or presets rather than a shared mode switch |
+| `sparkle_overlay` | one parameterized sparkle/glitter overlay family | `spawn_time_ms`, `density`, `background_mode`, `background_level` | sparkle-dark, sparkle-plus, glitter, and solid-glitter behavior should come from parameters, palette-derived background choices, or presets rather than separate ids |
+| `twinkle_decay` | one parameterized `twinkle` family | `spawn_time_ms`, `trail_decay`, `density`, `background_mode` | fairytwinkle, colortwinkles, and twinkleup behavior should come from parameters, presets, or event-policy choices rather than a shared mode switch |
+| `twinklefox_family` | one parameterized `twinklefox` family | `twinkle_time_ms`, `density`, `background_mode`, `smoothing` | sharper envelopes and reverse fades should come from parameters or presets rather than separate ids |
 
 ### Phase F Atmosphere And Showcase Families
 
 | PicoLED core | Registrations to expose | Canonical parameters | Registration-level presets |
 |---|---|---|---|
-| `flicker_family` | one parameterized warm-flicker family | `cycle_rate`, `flicker_depth`, `density`, `background_mode` | fire-flicker, candle, and candle-multi behavior should come from dedicated registrations, presets, or palette generators rather than a shared mode switch |
-| `fireworks_burst` | one parameterized burst family | `spawn_rate`, `trail_decay`, `background_mode` | rain-like directional drift and later audio-reactive behavior should layer on through parameters or adjacent presets rather than separate ids |
-| `ballistic_dots` | one parameterized ballistic-dots family | `spawn_rate`, `density`, `trail_decay`, `mirror_mode` | bouncing-balls, rolling-balls, and fireworks-1d behavior should come from shared motion parameters and registration defaults rather than a shared mode switch |
-| `ripple_field` | one parameterized ripple/wave family | `spawn_rate`, `wave_count`, `travel_rate`, `trail_decay`, `background_mode` | ripple-rainbow and lake-like presentations should come from presets or dedicated registrations unless lake proves visually distinct enough to justify its own id |
-| `noise_field` | one parameterized `noise` family | `phase_rate`, `field_scale`, `blend_amount` | the main differences are coordinate motion and palette-index mapping, which should be expressed as parameters or presets rather than separate ids |
-| `percent_fill` | `percent` | `fill_level`, `travel_rate`, `background_mode` | WLED's `One color` checkbox should become a dedicated fill-role or preset choice, not a shared mode switch |
+| `flicker_family` | one parameterized warm-flicker family | `cycle_time_ms`, `flicker_depth`, `density`, `background_mode` | fire-flicker, candle, and candle-multi behavior should come from dedicated registrations, presets, or palette generators rather than a shared mode switch |
+| `fireworks_burst` | one parameterized burst family | `spawn_time_ms`, `trail_decay`, `background_mode` | rain-like directional drift and later audio-reactive behavior should layer on through parameters or adjacent presets rather than separate ids |
+| `ballistic_dots` | one parameterized ballistic-dots family | `spawn_time_ms`, `density`, `trail_decay`, `mirror_mode` | bouncing-balls, rolling-balls, and fireworks-1d behavior should come from shared motion parameters and registration defaults rather than a shared mode switch |
+| `ripple_field` | one parameterized ripple/wave family | `spawn_time_ms`, `wave_count`, `travel_time_ms`, `trail_decay`, `background_mode` | ripple-rainbow and lake-like presentations should come from presets or dedicated registrations unless lake proves visually distinct enough to justify its own id |
+| `noise_field` | one parameterized `noise` family | `phase_time_ms`, `field_scale`, `blend_amount` | the main differences are coordinate motion and palette-index mapping, which should be expressed as parameters or presets rather than separate ids |
+| `percent_fill` | `percent` | `fill_level`, `travel_time_ms`, `background_mode` | WLED's `One color` checkbox should become a dedicated fill-role or preset choice, not a shared mode switch |
 | `pattern_fill` | one parameterized `pattern_fill` family | `segment_width`, `gap_width`, `background_mode` | tri-color and comparable layout variants should come from parameters or presets rather than separate ids; if multiple stable palette roles are needed, prefer `foreground_anchor` and `background_anchor` over ad hoc color slots |
-| `spot_field` | one parameterized `spots` family | `segment_count`, `segment_width`, `phase_rate`, `background_mode`, `trail_decay` | fade and animated-threshold behavior should come from parameters or presets rather than separate ids |
+| `spot_field` | one parameterized `spots` family | `segment_count`, `segment_width`, `phase_time_ms`, `background_mode`, `trail_decay` | fade and animated-threshold behavior should come from parameters or presets rather than separate ids |
 
 ## Palette Participation Review Flags
 
@@ -268,7 +268,7 @@ Goal: land the smallest credible first-party effect module that proves the regis
 
 Target first-wave effects to clone from WLED:
 
-- `Fill` semantics via the existing fallback/default fill path, with solid-versus-gradient appearance determined by palette choice plus optional `phase_rate`, `travel_rate`, `edge_softness`, `background_mode`, `wrap_mode`, and `blend_mode`
+- `Fill` semantics via the existing fallback/default fill path, with solid-versus-gradient appearance determined by palette choice plus optional `phase_time_ms`, `travel_time_ms`, `edge_softness`, `background_mode`, `wrap_mode`, and `blend_mode`
 - `Blink`
 - `Breathe`
 - `Fade`
@@ -285,8 +285,8 @@ The first shipped `effects.core` registrations should use a small, stable descri
 
 | Parameter id | Display name | Type | Intent |
 |---|---|---|---|
-| `phase_rate` | Phase Rate | integer | Controls palette-offset motion when the fill field scrolls without changing its overall composition model. |
-| `travel_rate` | Travel Rate | integer | Controls travelling transition or seam motion when the fill family is used in a gradient-like presentation. |
+| `phase_time_ms` | Phase Time | integer milliseconds | Controls the duration of one palette-offset motion cycle when the fill field scrolls without changing its overall composition model. Lower values scroll faster. |
+| `travel_time_ms` | Travel Time | integer milliseconds | Controls the duration of one travelling transition or seam motion cycle when the fill family is used in a gradient-like presentation. Lower values move faster. |
 | `edge_softness` | Edge Softness | float or integer percent | Controls whether the fill family presents a hard boundary or a soft blend region. |
 | `background_mode` | Background Mode | enum | Controls how the non-dominant portion of the fill is composed when the family is used as a travelling transition rather than a full-field sample. Use the shared palette-derived background enum rather than anchored accent semantics. One fill registration backed by `DefaultEffect` semantics plus these optional controls is enough; a solid look should come from selecting a solid palette, not from adding separate `solid`, `palette`, or `gradient` ids. |
 | `wrap_mode` | Wrap Mode | enum | Controls how palette-space sampling behaves when fill offsets move beyond palette bounds. Match the runtime sampling options rather than relying on implicit library defaults. |
@@ -298,7 +298,7 @@ Shared core: `blink_gate`
 
 | Parameter id | Display name | Type | Intent |
 |---|---|---|---|
-| `cycle_rate` | Cycle Rate | integer | Controls how often the gate repeats. |
+| `cycle_time_ms` | Cycle Time | integer milliseconds | Controls the duration of one gate cycle. Lower values repeat faster. |
 | `lit_fraction` | Lit Fraction | float or integer percent | Controls how long the foreground stays active during each cycle. Lower values should cover strobe-like behavior without requiring a separate `strobe` registration. |
 | `background_mode` | Background Mode | enum | Use the same shared palette-derived background enum as fill. A two-tone look must come from palette-derived roles, not a separate secondary-color slot or a public mode switch. |
 
@@ -308,7 +308,7 @@ Shared core: `pulse_mix`
 
 | Parameter id | Display name | Type | Intent |
 |---|---|---|---|
-| `cycle_rate` | Cycle Rate | integer | Controls pulse repetition speed. |
+| `cycle_time_ms` | Cycle Time | integer milliseconds | Controls the duration of one pulse cycle. Lower values pulse faster. |
 | `blend_amount` | Blend Amount | float or integer percent | Controls how strongly the palette-sampled foreground overtakes the background color. |
 | `background_mode` | Background Mode | enum | Usually `palette_fill`, potentially with `background_level` or a locked accent anchor if the family needs contrast. |
 | `waveform` | Waveform | enum | `eased_breathe`, `triangle`, or `sine`. The `breathe` registration should lock the eased envelope; `fade` should default to a symmetric pulse. |
@@ -319,7 +319,7 @@ Shared core: `wipe_travel`
 
 | Parameter id | Display name | Type | Intent |
 |---|---|---|---|
-| `travel_rate` | Travel Rate | integer | Controls boundary travel speed. |
+| `travel_time_ms` | Travel Time | integer milliseconds | Controls the duration of one boundary travel path. Lower values move faster. |
 | `edge_softness` | Edge Softness | float or integer percent | Controls whether the boundary is hard or blended. |
 | `background_mode` | Background Mode | enum | Usually `off` or `palette_fill`, depending on whether the family wipes into black or over an existing palette field. |
 | `mirror_mode` | Mirror Mode | enum | `one_way_reset` for wipe, `bounce_refill` for sweep. |
@@ -330,7 +330,7 @@ Shared core: `hue_fill_cycle`
 
 | Parameter id | Display name | Type | Intent |
 |---|---|---|---|
-| `phase_rate` | Phase Rate | integer | Controls hue rotation speed. |
+| `phase_time_ms` | Phase Time | integer milliseconds | Controls the duration of one hue rotation cycle. Lower values rotate faster. |
 | `blend_amount` | Color Richness | float or integer percent | Controls the amount of white mix or desaturation. Do not label this `saturation` in PicoLED even though WLED does. If the first implementation is still hue-wheel based, treat palette-remapping or palette-generator work as a follow-on requirement rather than disabling palette selection. |
 
 #### `rainbow`
@@ -339,7 +339,7 @@ Shared core: `spatial_rainbow`
 
 | Parameter id | Display name | Type | Intent |
 |---|---|---|---|
-| `phase_rate` | Phase Rate | integer | Controls how fast the rainbow scrolls. |
+| `phase_time_ms` | Phase Time | integer milliseconds | Controls the duration of one rainbow scroll cycle. Lower values scroll faster. |
 | `field_scale` | Stripe Density | integer | Controls how many hue bands span the segment. If the first implementation still starts from procedural hue bands, treat palette-remapping or rainbow-oriented palette generators as follow-on work rather than disabling palette selection. |
 
 Descriptor-shaping guidance for Phase D:
@@ -362,7 +362,7 @@ Descriptor constraints for the current runtime DTO:
 
 First-pass numeric conventions for `effects.core` descriptors:
 
-- Temporal rates use `valueType=integer`, `controlType=slider`, and `minValue=0`, `maxValue=255`.
+- Temporal timing parameters use `valueType=integer`, `controlType=numeric` or `slider`, and a millisecond range such as `minValue=0`, `maxValue=10000`, with `0` reserved for disabled or static behavior where that family supports it.
 - Segment-relative widths, fractions, blends, and decay amounts use `valueType=float`, `controlType=slider`, and normalized `0.0..1.0` ranges.
 - Small discrete counts use `valueType=integer`, `controlType=slider`, and compact ranges such as `1..16`.
 
@@ -381,14 +381,14 @@ Concrete Phase D registration shapes for `effects.core`:
 
 | Registration id | Display name | Tags | Public parameter descriptors |
 |---|---|---|---|
-| `effects.core.default` | `Fill` | `core,default,fallback,fill,palette` | `phase_rate`: integer/slider, initial `0`, range `0..255`; `travel_rate`: integer/slider, initial `0`, range `0..255`; `edge_softness`: float/slider, initial `0.15`, range `0.0..1.0`; `background_mode`: enum/radio, initial `fill`, options `black`, `white`, `fill`, `fill_complimentary`, `brightest`, `darkest`, `average`, `brightest_complimentary`, `darkest_complimentary`, `average_complimentary`; `wrap_mode`: enum/select, initial `circular`, options `clamp`, `circular`, `mirror`, `hold_first`, `hold_last`, `blackout`; `blend_mode`: enum/select, initial `linear`, options `linear`, `nearest`, `step`, `hold_midpoint`, `smoothstep`, `cubic`, `cosine`, `gamma_linear`, `dithered_linear` |
-| `effects.core.blink` | `Blink` | `core,gate,blink,palette` | Fixed palette-role preset: lit phase samples `palette_accent`; `cycle_time_ms`: integer/numeric, initial `1000`, range `0..10000`, unit `ms`; `lit_fraction`: float/slider, initial `0.50`, range `0.05..0.95`; `background_mode`: enum/radio, initial `black`, options `black`, `white`, `fill`, `fill_complimentary`, `brightest`, `darkest`, `average`, `brightest_complimentary`, `darkest_complimentary`, `average_complimentary` |
-| `effects.core.breathe` | `Breathe` | `core,pulse,breathe,palette` | Fixed preset: `waveform=eased_breathe`; `cycle_rate`: integer/slider, initial `72`, range `0..255`; `blend_amount`: float/slider, initial `1.0`, range `0.0..1.0`; `background_mode`: enum/radio, initial `fill`, options `black`, `white`, `fill`, `fill_complimentary`, `brightest`, `darkest`, `average`, `brightest_complimentary`, `darkest_complimentary`, `average_complimentary` |
-| `effects.core.fade` | `Fade` | `core,pulse,fade,palette` | `cycle_time_ms`: integer/numeric, initial `1000`, range `0..10000`, unit `ms`; `blend_amount`: float/slider, initial `1.0`, range `0.0..1.0`; `background_mode`: enum/radio, initial `fill`, options `black`, `white`, `fill`, `fill_complimentary`, `brightest`, `darkest`, `average`, `brightest_complimentary`, `darkest_complimentary`, `average_complimentary`; `waveform`: enum/select, initial `sine`, options `sine`, `triangle`, `saw`, `pulse`, `eased_breathe` |
-| `effects.core.wipe` | `Wipe` | `core,motion,transition,wipe,palette` | Fixed presets: `mirror_mode=one_way_reset`; foreground samples the segment palette field. `travel_rate`: integer/slider, initial `96`, range `0..255`; `edge_softness`: float/slider, initial `0.0`, range `0.0..1.0`; `background_mode`: enum/radio, initial `off`, options `off`, `palette_fill` |
-| `effects.core.sweep` | `Sweep` | `core,motion,transition,sweep,palette` | Fixed presets: `mirror_mode=bounce_refill`; foreground samples the segment palette field. `travel_rate`: integer/slider, initial `96`, range `0..255`; `edge_softness`: float/slider, initial `0.10`, range `0.0..1.0`; `background_mode`: enum/radio, initial `palette_fill`, options `off`, `palette_fill` |
-| `effects.core.colorloop` | `Colorloop` | `core,color,cycle,procedural,palette` | `phase_rate`: integer/slider, initial `96`, range `0..255`; `blend_amount`: float/slider, initial `1.0`, range `0.0..1.0`, label `Color Richness` |
-| `effects.core.rainbow` | `Rainbow` | `core,color,rainbow,procedural,palette` | `phase_rate`: integer/slider, initial `96`, range `0..255`; `field_scale`: integer/slider, initial `4`, range `1..16`, label `Stripe Density` |
+| `effects.core.default` | `Fill` - full-segment palette field with optional scroll or travelling seam | `core,default,fallback,fill,palette` | `phase_time_ms`: integer/numeric, initial `0`, range `0..10000`, unit `ms`; `travel_time_ms`: integer/numeric, initial `0`, range `0..10000`, unit `ms`; `edge_softness`: float/slider, initial `0.15`, range `0.0..1.0`; `background_mode`: enum/radio, initial `fill`, options `black`, `white`, `fill`, `fill_complimentary`, `brightest`, `darkest`, `average`, `brightest_complimentary`, `darkest_complimentary`, `average_complimentary`; `wrap_mode`: enum/select, initial `circular`, options `clamp`, `circular`, `mirror`, `hold_first`, `hold_last`, `blackout`; `blend_mode`: enum/select, initial `linear`, options `linear`, `nearest`, `step`, `hold_midpoint`, `smoothstep`, `cubic`, `cosine`, `gamma_linear`, `dithered_linear` |
+| `effects.core.blink` | `Blink` - hard gate between lit and background phases | `core,gate,blink,palette` | Fixed palette-role preset: lit phase samples `palette_accent`; `cycle_time_ms`: integer/numeric, initial `1000`, range `0..10000`, unit `ms`; `lit_fraction`: float/slider, initial `0.50`, range `0.05..0.95`; `background_mode`: enum/radio, initial `black`, options `black`, `white`, `fill`, `fill_complimentary`, `brightest`, `darkest`, `average`, `brightest_complimentary`, `darkest_complimentary`, `average_complimentary` |
+| `effects.core.breathe` | `Breathe` - eased pulse that swells in and out over the whole segment | `core,pulse,breathe,palette` | Fixed preset: `waveform=eased_breathe`; `cycle_time_ms`: integer/numeric, initial `2000`, range `0..10000`, unit `ms`; `blend_amount`: float/slider, initial `1.0`, range `0.0..1.0`; `background_mode`: enum/radio, initial `fill`, options `black`, `white`, `fill`, `fill_complimentary`, `brightest`, `darkest`, `average`, `brightest_complimentary`, `darkest_complimentary`, `average_complimentary` |
+| `effects.core.fade` | `Fade` - symmetric full-segment pulse between foreground and background | `core,pulse,fade,palette` | `cycle_time_ms`: integer/numeric, initial `1000`, range `0..10000`, unit `ms`; `blend_amount`: float/slider, initial `1.0`, range `0.0..1.0`; `background_mode`: enum/radio, initial `fill`, options `black`, `white`, `fill`, `fill_complimentary`, `brightest`, `darkest`, `average`, `brightest_complimentary`, `darkest_complimentary`, `average_complimentary`; `waveform`: enum/select, initial `sine`, options `sine`, `triangle`, `saw`, `pulse`, `eased_breathe` |
+| `effects.core.wipe` | `Wipe` - one-way moving boundary that replaces one field with another | `core,motion,transition,wipe,palette` | Fixed presets: `mirror_mode=one_way_reset`; foreground samples the segment palette field. `travel_time_ms`: integer/numeric, initial `1000`, range `0..10000`, unit `ms`; `edge_softness`: float/slider, initial `0.0`, range `0.0..1.0`; `background_mode`: enum/radio, initial `off`, options `off`, `palette_fill` |
+| `effects.core.sweep` | `Sweep` - bouncing travelling boundary that returns with the opposite fill state | `core,motion,transition,sweep,palette` | Fixed presets: `mirror_mode=bounce_refill`; foreground samples the segment palette field. `travel_time_ms`: integer/numeric, initial `1000`, range `0..10000`, unit `ms`; `edge_softness`: float/slider, initial `0.10`, range `0.0..1.0`; `background_mode`: enum/radio, initial `palette_fill`, options `off`, `palette_fill` |
+| `effects.core.colorloop` | `Colorloop` - full-field color cycling through palette or hue phase | `core,color,cycle,procedural,palette` | `phase_time_ms`: integer/numeric, initial `1000`, range `0..10000`, unit `ms`; `blend_amount`: float/slider, initial `1.0`, range `0.0..1.0`, label `Color Richness` |
+| `effects.core.rainbow` | `Rainbow` - scrolling multi-band color field across the segment | `core,color,rainbow,procedural,palette` | `phase_time_ms`: integer/numeric, initial `1000`, range `0..10000`, unit `ms`; `field_scale`: integer/slider, initial `4`, range `1..16`, label `Stripe Density` |
 
 ### Phase E Motion And Sparkle Descriptor Proposal
 
@@ -396,15 +396,15 @@ These families are the next point where palette-role vocabulary needs to stay ex
 
 | Registration | Shared core | Proposed parameters | Palette-role defaults | Notes |
 |---|---|---|---|---|
-| `scan` | `scan_bounce` | `travel_rate`, `band_width`, `mirror_mode`, `background_mode` | Active band should default to a fixed `palette_accent` role; background should usually be `off` or `palette_fill` | `Scan Dual` should lock `mirror_mode=dual_opposed`; only add `foreground_anchor` later if one accent sample is not enough |
-| `theater` | `theater_crawl` | `travel_rate`, `band_width`, `gap_width`, `background_mode` | Lit windows should default to a fixed `palette_accent` role; gaps should default to `off` or `palette_fill` | Rainbow variants should be presets until locked or hidden parameters exist; non-rainbow forms should remain palette-derived |
-| `running` | `running_wave` | `travel_rate`, `field_scale`, `waveform`, `mirror_mode`, `background_mode` | The moving waveform should default to direct palette sampling; background should usually be `palette_fill` | `Saw` should be a locked `waveform=saw` preset; mirrored forms should come from `mirror_mode` |
-| `chase` | `chase_runner` | `travel_rate`, `band_width`, `segment_count`, `background_mode` | Chase heads should default to a fixed `palette_accent` role; background should usually be `off` or `palette_fill` | Random and rainbow forms should remain presets until locked or hidden procedural color-mode parameters exist; multi-band forms should come from `segment_count` |
-| `scanner` | `scanner_trail` | `travel_rate`, `trail_decay`, `mirror_mode`, `background_mode` | Scanner head should default to a fixed `palette_accent` role; retained trail/background should default to `off` or a low-level `palette_fill` | `Lighthouse` should be a preset over the same family; add `background_level` only if retained fill needs separate intensity control |
-| `sinelon` | `sinelon_trail` | `travel_rate`, `trail_decay`, `mirror_mode`, `density` | Moving heads should default to a fixed `palette_accent` role; no persistent background is required by default | Dual and juggle-like forms should come from `mirror_mode` and `density`; rainbow forms should remain presets until hidden parameter support exists |
-| `sparkle` | `sparkle_overlay` | `spawn_rate`, `density`, `background_mode`, `background_level` | Background should default to `palette_fill`; sparkles should default to a fixed `palette_accent` role | `Glitter`, `Solid Glitter`, and random-per-event variants should remain presets; a solid-looking preset should come from a single-color palette, not a separate solid-color state |
-| `twinkle` | `twinkle_decay` | `spawn_rate`, `trail_decay`, `density`, `background_mode` | Twinkles should default to a fixed `palette_accent` role; background should default to `off` or `palette_fill` | `Colortwinkles` should differ by palette-role or random-event policy, not by a new engine |
-| `twinklefox` | `twinklefox_family` | `twinkle_rate`, `density`, `smoothing`, `background_mode` | Twinkle envelopes should default to a fixed `palette_accent` role; background should default to `palette_fill` | Reverse or sharper-envelope forms should come from presets; if a second stable role is needed, use `background_anchor` rather than fixed secondary color semantics |
+| `scan` | `scan_bounce` | `travel_time_ms`, `band_width`, `mirror_mode`, `background_mode` | Active band should default to a fixed `palette_accent` role; background should usually be `off` or `palette_fill` | `Scan Dual` should lock `mirror_mode=dual_opposed`; only add `foreground_anchor` later if one accent sample is not enough |
+| `theater` | `theater_crawl` | `travel_time_ms`, `band_width`, `gap_width`, `background_mode` | Lit windows should default to a fixed `palette_accent` role; gaps should default to `off` or `palette_fill` | Rainbow variants should be presets until locked or hidden parameters exist; non-rainbow forms should remain palette-derived |
+| `running` | `running_wave` | `travel_time_ms`, `field_scale`, `waveform`, `mirror_mode`, `background_mode` | The moving waveform should default to direct palette sampling; background should usually be `palette_fill` | `Saw` should be a locked `waveform=saw` preset; mirrored forms should come from `mirror_mode` |
+| `chase` | `chase_runner` | `travel_time_ms`, `band_width`, `segment_count`, `background_mode` | Chase heads should default to a fixed `palette_accent` role; background should usually be `off` or `palette_fill` | Random and rainbow forms should remain presets until locked or hidden procedural color-mode parameters exist; multi-band forms should come from `segment_count` |
+| `scanner` | `scanner_trail` | `travel_time_ms`, `trail_decay`, `mirror_mode`, `background_mode` | Scanner head should default to a fixed `palette_accent` role; retained trail/background should default to `off` or a low-level `palette_fill` | `Lighthouse` should be a preset over the same family; add `background_level` only if retained fill needs separate intensity control |
+| `sinelon` | `sinelon_trail` | `travel_time_ms`, `trail_decay`, `mirror_mode`, `density` | Moving heads should default to a fixed `palette_accent` role; no persistent background is required by default | Dual and juggle-like forms should come from `mirror_mode` and `density`; rainbow forms should remain presets until hidden parameter support exists |
+| `sparkle` | `sparkle_overlay` | `spawn_time_ms`, `density`, `background_mode`, `background_level` | Background should default to `palette_fill`; sparkles should default to a fixed `palette_accent` role | `Glitter`, `Solid Glitter`, and random-per-event variants should remain presets; a solid-looking preset should come from a single-color palette, not a separate solid-color state |
+| `twinkle` | `twinkle_decay` | `spawn_time_ms`, `trail_decay`, `density`, `background_mode` | Twinkles should default to a fixed `palette_accent` role; background should default to `off` or `palette_fill` | `Colortwinkles` should differ by palette-role or random-event policy, not by a new engine |
+| `twinklefox` | `twinklefox_family` | `twinkle_time_ms`, `density`, `smoothing`, `background_mode` | Twinkle envelopes should default to a fixed `palette_accent` role; background should default to `palette_fill` | Reverse or sharper-envelope forms should come from presets; if a second stable role is needed, use `background_anchor` rather than fixed secondary color semantics |
 
 ### Phase E Concrete `effects.core` Descriptor Shapes
 
@@ -412,15 +412,15 @@ Concrete Phase E registration shapes for `effects.core` should stay parameterize
 
 | Registration id | Display name | Tags | Public parameter descriptors |
 |---|---|---|---|
-| `effects.core.scan` | `Scan` | `core,motion,scan,palette` | Fixed palette-role preset: active band samples `palette_accent`; `travel_rate`: integer/slider, initial `96`, range `0..255`; `band_width`: float/slider, initial `0.12`, range `0.02..0.50`; `mirror_mode`: enum/radio, initial `single`, options `single`, `dual_opposed`; `background_mode`: enum/radio, initial `off`, options `off`, `palette_fill` |
-| `effects.core.theater` | `Theater` | `core,motion,theater,pattern,palette` | Fixed palette-role preset: lit windows sample `palette_accent`; `travel_rate`: integer/slider, initial `96`, range `0..255`; `band_width`: float/slider, initial `0.10`, range `0.02..0.30`; `gap_width`: float/slider, initial `0.20`, range `0.02..0.50`; `background_mode`: enum/radio, initial `off`, options `off`, `palette_fill` |
-| `effects.core.running` | `Running` | `core,motion,wave,palette` | `travel_rate`: integer/slider, initial `96`, range `0..255`; `field_scale`: integer/slider, initial `4`, range `1..16`; `waveform`: enum/select, initial `sine`, options `sine`, `triangle`, `saw`; `mirror_mode`: enum/radio, initial `single`, options `single`, `dual_opposed`; `background_mode`: enum/radio, initial `palette_fill`, options `off`, `palette_fill` |
-| `effects.core.chase` | `Chase` | `core,motion,chase,palette` | Fixed palette-role preset: chase heads sample `palette_accent`; `travel_rate`: integer/slider, initial `112`, range `0..255`; `band_width`: float/slider, initial `0.08`, range `0.02..0.25`; `segment_count`: integer/slider, initial `4`, range `1..16`; `background_mode`: enum/radio, initial `off`, options `off`, `palette_fill` |
-| `effects.core.scanner` | `Scanner` | `core,motion,scanner,trail,palette` | Fixed palette-role preset: scanner head samples `palette_accent`; `travel_rate`: integer/slider, initial `112`, range `0..255`; `trail_decay`: float/slider, initial `0.70`, range `0.05..1.0`; `mirror_mode`: enum/radio, initial `single`, options `single`, `dual_opposed`; `background_mode`: enum/radio, initial `off`, options `off`, `palette_fill` |
-| `effects.core.sinelon` | `Sinelon` | `core,motion,trail,sinelon,palette` | Fixed palette-role preset: moving heads sample `palette_accent`; `travel_rate`: integer/slider, initial `112`, range `0..255`; `trail_decay`: float/slider, initial `0.75`, range `0.05..1.0`; `mirror_mode`: enum/radio, initial `single`, options `single`, `dual_opposed`; `density`: float/slider, initial `0.15`, range `0.05..1.0` |
-| `effects.core.sparkle` | `Sparkle` | `core,sparkle,overlay,palette` | Fixed palette-role preset: sparkles sample `palette_accent`; `spawn_rate`: integer/slider, initial `96`, range `0..255`; `density`: float/slider, initial `0.12`, range `0.01..1.0`; `background_mode`: enum/radio, initial `palette_fill`, options `off`, `palette_fill`; `background_level`: float/slider, initial `0.20`, range `0.0..1.0` |
-| `effects.core.twinkle` | `Twinkle` | `core,twinkle,sparkle,palette` | Fixed palette-role preset: twinkles sample `palette_accent`; `spawn_rate`: integer/slider, initial `96`, range `0..255`; `trail_decay`: float/slider, initial `0.65`, range `0.05..1.0`; `density`: float/slider, initial `0.20`, range `0.05..1.0`; `background_mode`: enum/radio, initial `off`, options `off`, `palette_fill` |
-| `effects.core.twinklefox` | `Twinklefox` | `core,twinkle,showcase,palette` | Fixed palette-role preset: twinkle envelopes sample `palette_accent`; `twinkle_rate`: integer/slider, initial `112`, range `0..255`; `density`: float/slider, initial `0.25`, range `0.05..1.0`; `smoothing`: enum/radio, initial `smoothed`, options `stepped`, `smoothed`; `background_mode`: enum/radio, initial `palette_fill`, options `off`, `palette_fill` |
+| `effects.core.scan` | `Scan` - bouncing or mirrored active band over a background field | `core,motion,scan,palette` | Fixed palette-role preset: active band samples `palette_accent`; `travel_time_ms`: integer/numeric, initial `1000`, range `0..10000`, unit `ms`; `band_width`: float/slider, initial `0.12`, range `0.02..0.50`; `mirror_mode`: enum/radio, initial `single`, options `single`, `dual_opposed`; `background_mode`: enum/radio, initial `off`, options `off`, `palette_fill` |
+| `effects.core.theater` | `Theater` - repeating lit windows that crawl across the segment | `core,motion,theater,pattern,palette` | Fixed palette-role preset: lit windows sample `palette_accent`; `travel_time_ms`: integer/numeric, initial `1000`, range `0..10000`, unit `ms`; `band_width`: float/slider, initial `0.10`, range `0.02..0.30`; `gap_width`: float/slider, initial `0.20`, range `0.02..0.50`; `background_mode`: enum/radio, initial `off`, options `off`, `palette_fill` |
+| `effects.core.running` | `Running` - repeated wave pattern travelling through the palette field | `core,motion,wave,palette` | `travel_time_ms`: integer/numeric, initial `1000`, range `0..10000`, unit `ms`; `field_scale`: integer/slider, initial `4`, range `1..16`; `waveform`: enum/select, initial `sine`, options `sine`, `triangle`, `saw`; `mirror_mode`: enum/radio, initial `single`, options `single`, `dual_opposed`; `background_mode`: enum/radio, initial `palette_fill`, options `off`, `palette_fill` |
+| `effects.core.chase` | `Chase` - one or more lit heads pursuing each other along the segment | `core,motion,chase,palette` | Fixed palette-role preset: chase heads sample `palette_accent`; `travel_time_ms`: integer/numeric, initial `850`, range `0..10000`, unit `ms`; `band_width`: float/slider, initial `0.08`, range `0.02..0.25`; `segment_count`: integer/slider, initial `4`, range `1..16`; `background_mode`: enum/radio, initial `off`, options `off`, `palette_fill` |
+| `effects.core.scanner` | `Scanner` - moving head with a fading trail behind it | `core,motion,scanner,trail,palette` | Fixed palette-role preset: scanner head samples `palette_accent`; `travel_time_ms`: integer/numeric, initial `850`, range `0..10000`, unit `ms`; `trail_decay`: float/slider, initial `0.70`, range `0.05..1.0`; `mirror_mode`: enum/radio, initial `single`, options `single`, `dual_opposed`; `background_mode`: enum/radio, initial `off`, options `off`, `palette_fill` |
+| `effects.core.sinelon` | `Sinelon` - smooth moving head with persistent fading motion trails | `core,motion,trail,sinelon,palette` | Fixed palette-role preset: moving heads sample `palette_accent`; `travel_time_ms`: integer/numeric, initial `850`, range `0..10000`, unit `ms`; `trail_decay`: float/slider, initial `0.75`, range `0.05..1.0`; `mirror_mode`: enum/radio, initial `single`, options `single`, `dual_opposed`; `density`: float/slider, initial `0.15`, range `0.05..1.0` |
+| `effects.core.sparkle` | `Sparkle` - brief bright sparkle events over a retained background field | `core,sparkle,overlay,palette` | Fixed palette-role preset: sparkles sample `palette_accent`; `spawn_time_ms`: integer/numeric, initial `120`, range `0..10000`, unit `ms`; `density`: float/slider, initial `0.12`, range `0.01..1.0`; `background_mode`: enum/radio, initial `palette_fill`, options `off`, `palette_fill`; `background_level`: float/slider, initial `0.20`, range `0.0..1.0` |
+| `effects.core.twinkle` | `Twinkle` - independent light-up events that fade back into the background | `core,twinkle,sparkle,palette` | Fixed palette-role preset: twinkles sample `palette_accent`; `spawn_time_ms`: integer/numeric, initial `140`, range `0..10000`, unit `ms`; `trail_decay`: float/slider, initial `0.65`, range `0.05..1.0`; `density`: float/slider, initial `0.20`, range `0.05..1.0`; `background_mode`: enum/radio, initial `off`, options `off`, `palette_fill` |
+| `effects.core.twinklefox` | `Twinklefox` - richer twinkle envelopes with smoother showcase-style fading | `core,twinkle,showcase,palette` | Fixed palette-role preset: twinkle envelopes sample `palette_accent`; `twinkle_time_ms`: integer/numeric, initial `900`, range `0..10000`, unit `ms`; `density`: float/slider, initial `0.25`, range `0.05..1.0`; `smoothing`: enum/radio, initial `smoothed`, options `stepped`, `smoothed`; `background_mode`: enum/radio, initial `palette_fill`, options `off`, `palette_fill` |
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
