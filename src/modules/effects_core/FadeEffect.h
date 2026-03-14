@@ -81,33 +81,37 @@ class FadeEffect : public BaseEffect
 
         [[nodiscard]] Color operator()(const size_t paletteIndex) const
         {
-            return lw::linearBlend(background_(paletteIndex), foreground_(paletteIndex), fadeAmount_);
+            return blendColor(background_(paletteIndex), foreground_(paletteIndex), fadeAmount_);
         }
 
       private:
         [[nodiscard]] static constexpr size_t computeAccentPaletteIndex() { return 128; }
 
-        [[nodiscard]] static float computeFadeAmount(const uint32_t frameNumber, const ParameterSettings& settings)
+        [[nodiscard]] static uint16_t computeFadeAmount(const uint32_t frameNumber, const ParameterSettings& settings)
         {
             if (settings.blendAmount <= 0.0f)
             {
-                return 0.0f;
+                return 0U;
             }
 
-            if (settings.cycleTimeMs == 0)
-            {
-                return settings.blendAmount;
-            }
+            return EffectsHelper::computeWaveformLevel(frameNumber, settings.cycleTimeMs, settings.waveform, 0.0f,
+                                                       settings.blendAmount);
+        }
 
-            const float cyclePhase =
-                static_cast<float>(frameNumber % settings.cycleTimeMs) / static_cast<float>(settings.cycleTimeMs);
-            const float envelope = EffectsHelper::computeWaveformEnvelope(cyclePhase, settings.waveform);
-            return std::clamp(envelope * settings.blendAmount, 0.0f, 1.0f);
+        [[nodiscard]] static Color blendColor(const Color& background, const Color& foreground, const uint16_t amount)
+        {
+            return Color{
+                EffectsHelper::interpolateUnitU16(background['R'], foreground['R'], amount),
+                EffectsHelper::interpolateUnitU16(background['G'], foreground['G'], amount),
+                EffectsHelper::interpolateUnitU16(background['B'], foreground['B'], amount),
+                EffectsHelper::interpolateUnitU16(background['C'], foreground['C'], amount),
+                EffectsHelper::interpolateUnitU16(background['W'], foreground['W'], amount),
+            };
         }
 
         const ForegroundColorSampler foreground_;
         const EffectsHelper::BackgroundColorSampler background_;
-        float fadeAmount_ = 1.0f;
+        uint16_t fadeAmount_ = 65535U;
     };
 
     ParameterSettings settings_{};

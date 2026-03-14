@@ -1,7 +1,6 @@
 #pragma once
 
 #include <algorithm>
-#include <cmath>
 #include <cstdint>
 #include <span>
 #include <string_view>
@@ -36,7 +35,7 @@ class IntensityOverlayEffect : public BaseEffect
             return defaultFrameDelayMs();
         }
 
-        const float intensity = EffectsHelper::computeWaveformLevel(
+        const uint16_t intensity = EffectsHelper::computeWaveformLevel(
             frameNumber, settings_.cycleTimeMs, settings_.waveform, settings_.minimumLevel, settings_.maximumLevel);
 
         for (std::size_t index = 0; index < pixels.size(); ++index)
@@ -58,7 +57,7 @@ class IntensityOverlayEffect : public BaseEffect
         Waveform waveform = Waveform::Sine;
     };
 
-    [[nodiscard]] static Color scaleColor(const Color& color, const float intensity)
+    [[nodiscard]] static Color scaleColor(const Color& color, const uint16_t intensity)
     {
         return Color{
             scaleComponent(color['R'], intensity), scaleComponent(color['G'], intensity),
@@ -68,11 +67,10 @@ class IntensityOverlayEffect : public BaseEffect
     }
 
     [[nodiscard]] static Color::ComponentType scaleComponent(const Color::ComponentType component,
-                                                             const float intensity)
+                                                             const uint16_t intensity)
     {
-        const float scaled =
-            std::clamp(static_cast<float>(component) * intensity, 0.0f, static_cast<float>(Color::MaxComponent));
-        return static_cast<Color::ComponentType>(std::lround(scaled));
+        const uint32_t scaled = (static_cast<uint32_t>(component) * static_cast<uint32_t>(intensity) + 32767U) / 65535U;
+        return static_cast<Color::ComponentType>(std::min<uint32_t>(scaled, Color::MaxComponent));
     }
 
     ParameterSettings settings_{};

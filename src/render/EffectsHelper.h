@@ -1,6 +1,7 @@
 #pragma once
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <numbers>
@@ -254,6 +255,116 @@ class BackgroundColorSampler
     return std::clamp(value, 0.0f, 1.0f);
 }
 
+[[nodiscard]] inline uint16_t sanitizeUnitIntervalU16(const float value)
+{
+    const float clamped = sanitizeUnitInterval(value);
+    return static_cast<uint16_t>(clamped * 65535.0f);
+}
+
+[[nodiscard]] inline uint16_t scaleUnitU16(const uint16_t value, const uint16_t factor)
+{
+    return static_cast<uint16_t>((static_cast<uint32_t>(value) * static_cast<uint32_t>(factor) + 32767U) / 65535U);
+}
+
+[[nodiscard]] inline uint16_t interpolateUnitU16(const uint16_t start, const uint16_t end, const uint16_t factor)
+{
+    if (start == end)
+    {
+        return start;
+    }
+
+    if (start < end)
+    {
+        return static_cast<uint16_t>(start + scaleUnitU16(static_cast<uint16_t>(end - start), factor));
+    }
+
+    return static_cast<uint16_t>(start - scaleUnitU16(static_cast<uint16_t>(start - end), factor));
+}
+
+[[nodiscard]] inline uint16_t scaleRatioToU16(const uint32_t numerator, const uint32_t denominator)
+{
+    if (denominator == 0 || numerator == 0)
+    {
+        return 0;
+    }
+
+    uint32_t remainder = numerator % denominator;
+    uint16_t scaled = 0;
+
+    for (uint8_t bit = 0; bit < 16; ++bit)
+    {
+        scaled = static_cast<uint16_t>(scaled << 1U);
+
+        const uint32_t gap = denominator - remainder;
+        if (remainder >= gap)
+        {
+            remainder -= gap;
+            scaled = static_cast<uint16_t>(scaled | 0x0001U);
+        }
+        else
+        {
+            remainder += remainder;
+        }
+    }
+
+    return scaled;
+}
+
+[[nodiscard]] inline uint16_t computeCyclePhaseU16(const uint32_t frameNumber, const uint32_t cycleTimeMs)
+{
+    if (cycleTimeMs == 0)
+    {
+        return 0;
+    }
+
+    const uint32_t remainder = frameNumber % cycleTimeMs;
+    return scaleRatioToU16(remainder, cycleTimeMs);
+}
+
+[[nodiscard]] inline uint16_t sampleEnvelopeLut(const std::array<uint16_t, 257>& lut, const uint16_t phase)
+{
+    const uint16_t segmentIndex = static_cast<uint16_t>(phase >> 8);
+    const uint16_t fraction = static_cast<uint16_t>(static_cast<uint32_t>(phase & 0xFFU) * 257U);
+    return interpolateUnitU16(lut[segmentIndex], lut[segmentIndex + 1U], fraction);
+}
+
+[[nodiscard]] inline const std::array<uint16_t, 257>& sineEnvelopeLut()
+{
+    static const std::array<uint16_t, 257> lut = []()
+    {
+        std::array<uint16_t, 257> values{};
+        for (size_t index = 0; index < values.size(); ++index)
+        {
+            const float normalizedPhase = static_cast<float>(index) / 256.0f;
+            values[index] =
+                sanitizeUnitIntervalU16(0.5f * (1.0f + std::cos(normalizedPhase * 2.0f * std::numbers::pi_v<float>)));
+        }
+
+        return values;
+    }();
+
+    return lut;
+}
+
+[[nodiscard]] inline const std::array<uint16_t, 257>& easedBreatheEnvelopeLut()
+{
+    static const std::array<uint16_t, 257> lut = []()
+    {
+        std::array<uint16_t, 257> values{};
+        for (size_t index = 0; index < values.size(); ++index)
+        {
+            const float normalizedPhase = static_cast<float>(index) / 256.0f;
+            const float triangle = 2.0f * std::abs(normalizedPhase - 0.5f);
+            values[index] = sanitizeUnitIntervalU16(triangle * triangle * triangle *
+                                                    (triangle * ((triangle * 6.0f) - 15.0f) + 10.0f));
+        }
+
+        return values;
+    }();
+
+    return lut;
+}
+
 [[nodiscard]] inline float computeWaveformEnvelope(const float cyclePhase, const Waveform waveform)
 {
     const float normalizedPhase = cyclePhase - std::floor(cyclePhase);
@@ -281,21 +392,47 @@ class BackgroundColorSampler
     }
 }
 
-[[nodiscard]] inline float computeWaveformLevel(const uint32_t frameNumber, const uint32_t cycleTimeMs,
-                                                const Waveform waveform, const float minimumLevel,
-                                                const float maximumLevel)
+[[nodiscard]] inline uint16_t computeWaveformEnvelopeU16(const uint16_t phase, const Waveform waveform)
 {
-    const float lowerLevel = sanitizeUnitInterval(std::min(minimumLevel, maximumLevel));
-    const float upperLevel = sanitizeUnitInterval(std::max(minimumLevel, maximumLevel));
+    switch (waveform)
+    {
+        case Waveform::Triangle:
+        {
+            const uint32_t distance =
+                phase > 32768U ? static_cast<uint32_t>(phase - 32768U) : static_cast<uint32_t>(32768U - phase);
+            return static_cast<uint16_t>(std::min<uint32_t>(65535U, distance * 2U));
+        }
+
+        case Waveform::Saw:
+            return static_cast<uint16_t>(65535U - phase);
+
+        case Waveform::Pulse:
+            return phase < 32768U ? 65535U : 0U;
+
+        case Waveform::EasedBreathe:
+            return sampleEnvelopeLut(easedBreatheEnvelopeLut(), phase);
+
+        case Waveform::Sine:
+        default:
+            return sampleEnvelopeLut(sineEnvelopeLut(), phase);
+    }
+}
+
+[[nodiscard]] inline uint16_t computeWaveformLevel(const uint32_t frameNumber, const uint32_t cycleTimeMs,
+                                                   const Waveform waveform, const float minimumLevel,
+                                                   const float maximumLevel)
+{
+    const uint16_t lowerLevel = sanitizeUnitIntervalU16(std::min(minimumLevel, maximumLevel));
+    const uint16_t upperLevel = sanitizeUnitIntervalU16(std::max(minimumLevel, maximumLevel));
 
     if (cycleTimeMs == 0)
     {
         return upperLevel;
     }
 
-    const float cyclePhase = static_cast<float>(frameNumber % cycleTimeMs) / static_cast<float>(cycleTimeMs);
-    const float envelope = computeWaveformEnvelope(cyclePhase, waveform);
-    return std::clamp(lowerLevel + ((upperLevel - lowerLevel) * envelope), 0.0f, 1.0f);
+    const uint16_t cyclePhase = computeCyclePhaseU16(frameNumber, cycleTimeMs);
+    const uint16_t envelope = computeWaveformEnvelopeU16(cyclePhase, waveform);
+    return interpolateUnitU16(lowerLevel, upperLevel, envelope);
 }
 
 [[nodiscard]] inline BackgroundMode parseBackgroundMode(const std::string_view value)
