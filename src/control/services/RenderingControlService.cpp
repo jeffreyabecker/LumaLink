@@ -10,48 +10,44 @@ namespace
 
 using namespace RenderingControl;
 
-[[nodiscard]] OutputsConfigReadModel buildOutputsReadModel(const RenderingManager& renderingManager)
-{
-    const ConfiguredRenderStateSnapshot snapshot = renderingManager.snapshot();
+} // namespace
 
+OutputsConfigReadModel RenderingControlService::buildOutputsReadModel(const RenderingManager& renderingManager)
+{
     OutputsConfigReadModel model;
-    model.stateVersion = snapshot.stateVersion;
-    model.outputGeneration = snapshot.outputGeneration;
-    model.outputsConfig = renderingManager.outputsConfig();
+    model.stateVersion = renderingManager.stateVersion();
+    model.outputGeneration = renderingManager.outputGeneration();
+    model.outputsConfig = renderingManager.configuredOutputs();
     return model;
 }
 
-[[nodiscard]] SegmentConfigReadModel buildSegmentReadModel(const RenderingManager& renderingManager)
+SegmentConfigReadModel RenderingControlService::buildSegmentReadModel(const RenderingManager& renderingManager)
 {
-    const ConfiguredRenderStateSnapshot snapshot = renderingManager.snapshot();
-
     SegmentConfigReadModel model;
-    model.stateVersion = snapshot.stateVersion;
-    model.mappingGeneration = snapshot.mappingGeneration;
-    model.segmentConfig = renderingManager.segmentConfig();
+    model.stateVersion = renderingManager.stateVersion();
+    model.mappingGeneration = renderingManager.mappingGeneration();
+    model.segmentConfig = renderingManager.configuredSegments();
     return model;
 }
 
-[[nodiscard]] RenderStateConfigReadModel buildRenderStateReadModel(const RenderingManager& renderingManager)
+RenderStateConfigReadModel RenderingControlService::buildRenderStateReadModel(const RenderingManager& renderingManager)
 {
-    const ConfiguredRenderStateSnapshot snapshot = renderingManager.snapshot();
-
     RenderStateConfigReadModel model;
-    model.stateVersion = snapshot.stateVersion;
-    model.renderStateConfig = renderingManager.renderStateConfig();
+    model.stateVersion = renderingManager.stateVersion();
+    model.renderStateConfig = renderingManager.configuredRenderState();
     return model;
 }
 
-[[nodiscard]] AppliedRenderStateReadModel buildAppliedRenderStateReadModel(const RenderingManager& renderingManager,
-                                                                           const RenderPipeline& renderPipeline)
+AppliedRenderStateReadModel
+RenderingControlService::buildAppliedRenderStateReadModel(const RenderingManager& renderingManager,
+                                                          const RenderPipeline& renderPipeline)
 {
-    const ConfiguredRenderStateSnapshot configuredSnapshot = renderingManager.snapshot();
     const std::map<std::string, RenderSegmentState>& runtimeSegments = renderPipeline.runtimeSegments();
 
     AppliedRenderStateReadModel model;
-    model.configuredStateVersion = configuredSnapshot.stateVersion;
-    model.outputGeneration = configuredSnapshot.outputGeneration;
-    model.mappingGeneration = configuredSnapshot.mappingGeneration;
+    model.configuredStateVersion = renderingManager.stateVersion();
+    model.outputGeneration = renderingManager.outputGeneration();
+    model.mappingGeneration = renderingManager.mappingGeneration();
     model.segments.reserve(runtimeSegments.size());
 
     for (const auto& [segmentKey, runtimeSegment] : runtimeSegments)
@@ -73,7 +69,11 @@ using namespace RenderingControl;
 
     return model;
 }
-} // namespace
+
+uint32_t RenderingControlService::configuredStateVersion(const RenderingManager& renderingManager)
+{
+    return renderingManager.stateVersion();
+}
 
 class RenderingControlService::OutputsQueryHandler
     : public IQueryHandler<RenderingControl::GetOutputsConfigQuery, RenderingControl::OutputsConfigReadModel>
@@ -91,7 +91,8 @@ class RenderingControlService::OutputsQueryHandler
         }
 
         return QueryResult<RenderingControl::OutputsConfigReadModel>::success(
-            buildOutputsReadModel(*renderingManager_), context.correlationId, "Outputs config snapshot");
+            RenderingControlService::buildOutputsReadModel(*renderingManager_), context.correlationId,
+            "Outputs config snapshot");
     }
 
   private:
@@ -114,7 +115,8 @@ class RenderingControlService::SegmentsQueryHandler
         }
 
         return QueryResult<RenderingControl::SegmentConfigReadModel>::success(
-            buildSegmentReadModel(*renderingManager_), context.correlationId, "Segment config snapshot");
+            RenderingControlService::buildSegmentReadModel(*renderingManager_), context.correlationId,
+            "Segment config snapshot");
     }
 
   private:
@@ -136,7 +138,7 @@ class RenderingControlService::ReplaceOutputsCommandHandler
                                           "Outputs command handler is not initialized");
         }
 
-        const uint32_t previousVersion = renderingManager_->snapshot().stateVersion;
+        const uint32_t previousVersion = RenderingControlService::configuredStateVersion(*renderingManager_);
         if (!renderingManager_->replaceOutputsConfig(command.outputsConfig))
         {
             return CommandResult::failure(context.correlationId, "OUTPUTS_REPLACE_FAILED",
@@ -144,7 +146,8 @@ class RenderingControlService::ReplaceOutputsCommandHandler
         }
 
         return CommandResult::success(context.correlationId, previousVersion,
-                                      renderingManager_->snapshot().stateVersion, "Outputs config replaced");
+                                      RenderingControlService::configuredStateVersion(*renderingManager_),
+                                      "Outputs config replaced");
     }
 
   private:
@@ -167,7 +170,8 @@ class RenderingControlService::RenderStateQueryHandler
         }
 
         return QueryResult<RenderingControl::RenderStateConfigReadModel>::success(
-            buildRenderStateReadModel(*renderingManager_), context.correlationId, "Render state snapshot");
+            RenderingControlService::buildRenderStateReadModel(*renderingManager_), context.correlationId,
+            "Render state snapshot");
     }
 
   private:
@@ -195,8 +199,8 @@ class RenderingControlService::AppliedStateQueryHandler
         }
 
         return QueryResult<RenderingControl::AppliedRenderStateReadModel>::success(
-            buildAppliedRenderStateReadModel(*renderingManager_, *renderPipeline_), context.correlationId,
-            "Applied render state snapshot");
+            RenderingControlService::buildAppliedRenderStateReadModel(*renderingManager_, *renderPipeline_),
+            context.correlationId, "Applied render state snapshot");
     }
 
   private:
@@ -219,7 +223,7 @@ class RenderingControlService::ReplaceSegmentsCommandHandler
                                           "Segment command handler is not initialized");
         }
 
-        const uint32_t previousVersion = renderingManager_->snapshot().stateVersion;
+        const uint32_t previousVersion = RenderingControlService::configuredStateVersion(*renderingManager_);
         if (!renderingManager_->replaceSegmentConfig(command.segmentConfig))
         {
             return CommandResult::failure(context.correlationId, "SEGMENTS_REPLACE_FAILED",
@@ -227,7 +231,8 @@ class RenderingControlService::ReplaceSegmentsCommandHandler
         }
 
         return CommandResult::success(context.correlationId, previousVersion,
-                                      renderingManager_->snapshot().stateVersion, "Segment config replaced");
+                                      RenderingControlService::configuredStateVersion(*renderingManager_),
+                                      "Segment config replaced");
     }
 
   private:
@@ -249,7 +254,7 @@ class RenderingControlService::ReplaceRenderStateCommandHandler
                                           "Render state command handler is not initialized");
         }
 
-        const uint32_t previousVersion = renderingManager_->snapshot().stateVersion;
+        const uint32_t previousVersion = RenderingControlService::configuredStateVersion(*renderingManager_);
         if (!renderingManager_->replaceRenderStateConfig(command.renderStateConfig))
         {
             return CommandResult::failure(context.correlationId, "RENDER_STATE_REPLACE_FAILED",
@@ -257,7 +262,8 @@ class RenderingControlService::ReplaceRenderStateCommandHandler
         }
 
         return CommandResult::success(context.correlationId, previousVersion,
-                                      renderingManager_->snapshot().stateVersion, "Render state replaced");
+                                      RenderingControlService::configuredStateVersion(*renderingManager_),
+                                      "Render state replaced");
     }
 
   private:
@@ -286,7 +292,7 @@ class RenderingControlService::SetSegmentRenderModeCommandHandler
                                           "Segment render mode update was rejected");
         }
 
-        const uint32_t previousVersion = renderingManager_->snapshot().stateVersion;
+        const uint32_t previousVersion = RenderingControlService::configuredStateVersion(*renderingManager_);
         if (!renderingManager_->setSegmentRenderMode(command.segmentKey, renderMode))
         {
             return CommandResult::failure(context.correlationId, "SEGMENT_RENDER_MODE_SET_FAILED",
@@ -294,7 +300,8 @@ class RenderingControlService::SetSegmentRenderModeCommandHandler
         }
 
         return CommandResult::success(context.correlationId, previousVersion,
-                                      renderingManager_->snapshot().stateVersion, "Segment render mode updated");
+                                      RenderingControlService::configuredStateVersion(*renderingManager_),
+                                      "Segment render mode updated");
     }
 
   private:
@@ -316,7 +323,7 @@ class RenderingControlService::SetSegmentPaletteCommandHandler
                                           "Segment palette command handler is not initialized");
         }
 
-        const uint32_t previousVersion = renderingManager_->snapshot().stateVersion;
+        const uint32_t previousVersion = RenderingControlService::configuredStateVersion(*renderingManager_);
         if (!renderingManager_->setSegmentPalette(command.segmentKey, command.paletteSource))
         {
             return CommandResult::failure(context.correlationId, "SEGMENT_PALETTE_SET_FAILED",
@@ -324,7 +331,8 @@ class RenderingControlService::SetSegmentPaletteCommandHandler
         }
 
         return CommandResult::success(context.correlationId, previousVersion,
-                                      renderingManager_->snapshot().stateVersion, "Segment palette updated");
+                                      RenderingControlService::configuredStateVersion(*renderingManager_),
+                                      "Segment palette updated");
     }
 
   private:
@@ -346,7 +354,7 @@ class RenderingControlService::SetSegmentDisplayCommandHandler
                                           "Segment display command handler is not initialized");
         }
 
-        const uint32_t stateVersion = renderingManager_->snapshot().stateVersion;
+        const uint32_t stateVersion = RenderingControlService::configuredStateVersion(*renderingManager_);
         if (!renderingManager_->setSegmentDisplay(command.segmentKey, command.colors))
         {
             return CommandResult::failure(context.correlationId, "SEGMENT_DISPLAY_SET_FAILED",
@@ -382,7 +390,7 @@ class RenderingControlService::SetSegmentEffectCommandHandler
             effectParameters.push_back(RenderEffectParameterDto{parameter.id, parameter.value});
         }
 
-        const uint32_t previousVersion = renderingManager_->snapshot().stateVersion;
+        const uint32_t previousVersion = RenderingControlService::configuredStateVersion(*renderingManager_);
         if (!renderingManager_->setSegmentEffect(command.segmentKey, command.effectId, std::move(effectParameters)))
         {
             return CommandResult::failure(context.correlationId, "SEGMENT_EFFECT_SET_FAILED",
@@ -390,7 +398,8 @@ class RenderingControlService::SetSegmentEffectCommandHandler
         }
 
         return CommandResult::success(context.correlationId, previousVersion,
-                                      renderingManager_->snapshot().stateVersion, "Segment effect updated");
+                                      RenderingControlService::configuredStateVersion(*renderingManager_),
+                                      "Segment effect updated");
     }
 
   private:
@@ -419,7 +428,7 @@ class RenderingControlService::SetSegmentOverlayCommandHandler
             overlayParameters.push_back(RenderEffectParameterDto{parameter.id, parameter.value});
         }
 
-        const uint32_t previousVersion = renderingManager_->snapshot().stateVersion;
+        const uint32_t previousVersion = RenderingControlService::configuredStateVersion(*renderingManager_);
         if (!renderingManager_->setSegmentOverlay(command.segmentKey, command.overlayId, std::move(overlayParameters)))
         {
             return CommandResult::failure(context.correlationId, "SEGMENT_OVERLAY_SET_FAILED",
@@ -427,7 +436,8 @@ class RenderingControlService::SetSegmentOverlayCommandHandler
         }
 
         return CommandResult::success(context.correlationId, previousVersion,
-                                      renderingManager_->snapshot().stateVersion, "Segment overlay updated");
+                                      RenderingControlService::configuredStateVersion(*renderingManager_),
+                                      "Segment overlay updated");
     }
 
   private:

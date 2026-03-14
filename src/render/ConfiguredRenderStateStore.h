@@ -13,7 +13,12 @@ namespace PicoLED
 class ConfiguredRenderStateStore
 {
   public:
-    [[nodiscard]] ConfiguredRenderStateSnapshot snapshot() const { return snapshot_; }
+    [[nodiscard]] uint32_t stateVersion() const { return stateVersion_; }
+    [[nodiscard]] uint32_t outputGeneration() const { return outputGeneration_; }
+    [[nodiscard]] uint32_t mappingGeneration() const { return mappingGeneration_; }
+    [[nodiscard]] RenderStateChange lastCommittedChangeMask() const { return lastCommittedChangeMask_; }
+    [[nodiscard]] RenderChangeClass lastCommittedChangeClass() const { return lastCommittedChangeClass_; }
+    [[nodiscard]] const std::vector<ConfiguredRenderSegmentState>& segments() const { return segments_; }
 
     [[nodiscard]] bool upsertSegment(ConfiguredRenderSegmentState segment)
     {
@@ -25,7 +30,7 @@ class ConfiguredRenderStateStore
         ConfiguredRenderSegmentState* existing = findSegmentMutable(segment.segmentKey);
         if (existing == nullptr)
         {
-            snapshot_.segments.push_back(std::move(segment));
+            segments_.push_back(std::move(segment));
             commitMutation(RenderStateChange::SegmentAdded);
             return true;
         }
@@ -46,28 +51,28 @@ class ConfiguredRenderStateStore
 
     [[nodiscard]] bool removeSegment(std::string_view segmentKey)
     {
-        const auto iterator = std::find_if(snapshot_.segments.begin(), snapshot_.segments.end(),
-                                           [segmentKey](const ConfiguredRenderSegmentState& segment)
-                                           { return segment.segmentKey == segmentKey; });
+        const auto iterator =
+            std::find_if(segments_.begin(), segments_.end(), [segmentKey](const ConfiguredRenderSegmentState& segment)
+                         { return segment.segmentKey == segmentKey; });
 
-        if (iterator == snapshot_.segments.end())
+        if (iterator == segments_.end())
         {
             return false;
         }
 
-        snapshot_.segments.erase(iterator);
+        segments_.erase(iterator);
         commitMutation(RenderStateChange::SegmentRemoved);
         return true;
     }
 
     [[nodiscard]] bool clear()
     {
-        if (snapshot_.segments.empty())
+        if (segments_.empty())
         {
             return false;
         }
 
-        snapshot_.segments.clear();
+        segments_.clear();
         commitMutation(RenderStateChange::SegmentRemoved);
         return true;
     }
@@ -174,15 +179,15 @@ class ConfiguredRenderStateStore
     {
         RenderStateChange changeMask = RenderStateChange::None;
 
-        if (snapshot_.outputGeneration != outputGeneration)
+        if (outputGeneration_ != outputGeneration)
         {
-            snapshot_.outputGeneration = outputGeneration;
+            outputGeneration_ = outputGeneration;
             changeMask |= RenderStateChange::OutputTopology;
         }
 
-        if (snapshot_.mappingGeneration != mappingGeneration)
+        if (mappingGeneration_ != mappingGeneration)
         {
-            snapshot_.mappingGeneration = mappingGeneration;
+            mappingGeneration_ = mappingGeneration;
             changeMask |= RenderStateChange::SegmentTopology;
         }
 
@@ -198,11 +203,11 @@ class ConfiguredRenderStateStore
   private:
     [[nodiscard]] ConfiguredRenderSegmentState* findSegmentMutable(std::string_view segmentKey)
     {
-        const auto iterator = std::find_if(snapshot_.segments.begin(), snapshot_.segments.end(),
-                                           [segmentKey](const ConfiguredRenderSegmentState& segment)
-                                           { return segment.segmentKey == segmentKey; });
+        const auto iterator =
+            std::find_if(segments_.begin(), segments_.end(), [segmentKey](const ConfiguredRenderSegmentState& segment)
+                         { return segment.segmentKey == segmentKey; });
 
-        if (iterator == snapshot_.segments.end())
+        if (iterator == segments_.end())
         {
             return nullptr;
         }
@@ -212,12 +217,17 @@ class ConfiguredRenderStateStore
 
     void commitMutation(const RenderStateChange changeMask)
     {
-        snapshot_.stateVersion += 1U;
-        snapshot_.lastCommittedChangeMask = changeMask;
-        snapshot_.lastCommittedChangeClass = classifyRenderStateChange(changeMask);
+        stateVersion_ += 1U;
+        lastCommittedChangeMask_ = changeMask;
+        lastCommittedChangeClass_ = classifyRenderStateChange(changeMask);
     }
 
-    ConfiguredRenderStateSnapshot snapshot_{};
+    uint32_t stateVersion_ = 0;
+    uint32_t outputGeneration_ = 0;
+    uint32_t mappingGeneration_ = 0;
+    RenderStateChange lastCommittedChangeMask_ = RenderStateChange::None;
+    RenderChangeClass lastCommittedChangeClass_ = RenderChangeClass::None;
+    std::vector<ConfiguredRenderSegmentState> segments_{};
 };
 
 } // namespace PicoLED

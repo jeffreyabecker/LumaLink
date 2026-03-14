@@ -114,14 +114,4 @@ struct ConfiguredRenderSegmentState
     ConfiguredRenderEffectAssignment overlayAssignment{};
 };
 
-struct ConfiguredRenderStateSnapshot
-{
-    uint32_t stateVersion = 0;
-    uint32_t outputGeneration = 0;
-    uint32_t mappingGeneration = 0;
-    RenderStateChange lastCommittedChangeMask = RenderStateChange::None;
-    RenderChangeClass lastCommittedChangeClass = RenderChangeClass::None;
-    std::vector<ConfiguredRenderSegmentState> segments{};
-};
-
 } // namespace PicoLED

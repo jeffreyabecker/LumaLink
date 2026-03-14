@@ -15,6 +15,7 @@ namespace PicoLED
 {
 
 class EffectManager;
+class RenderingControlService;
 
 class RenderingManager
 {
@@ -25,10 +26,6 @@ class RenderingManager
     void bindRenderCommandQueue(IRenderCommandQueue& renderCommandQueue);
     bool begin();
     [[nodiscard]] bool ready() const;
-    [[nodiscard]] ConfiguredRenderStateSnapshot snapshot() const;
-    [[nodiscard]] RenderStateConfig renderStateConfig() const;
-    [[nodiscard]] const OutputsConfig& outputsConfig() const;
-    [[nodiscard]] const SegmentConfig& segmentConfig() const;
 
     [[nodiscard]] bool upsertSegment(ConfiguredRenderSegmentState segment);
     [[nodiscard]] bool removeSegment(std::string_view segmentKey);
@@ -43,9 +40,16 @@ class RenderingManager
     [[nodiscard]] bool replaceRenderStateConfig(RenderStateConfig renderStateConfig);
     [[nodiscard]] bool replaceOutputsConfig(OutputsConfig outputsConfig);
     [[nodiscard]] bool replaceSegmentConfig(SegmentConfig segmentConfig);
-    [[nodiscard]] bool setTopologyGenerations(uint32_t outputGeneration, uint32_t mappingGeneration);
 
   private:
+    friend class RenderingControlService;
+
+    [[nodiscard]] uint32_t stateVersion() const;
+    [[nodiscard]] uint32_t outputGeneration() const;
+    [[nodiscard]] uint32_t mappingGeneration() const;
+    [[nodiscard]] RenderStateConfig configuredRenderState() const;
+    [[nodiscard]] const OutputsConfig& configuredOutputs() const;
+    [[nodiscard]] const SegmentConfig& configuredSegments() const;
     [[nodiscard]] bool hasOutputDefinition(std::string_view outputKey) const;
     [[nodiscard]] bool hasSegmentDefinition(std::string_view segmentKey) const;
     [[nodiscard]] bool segmentDefinitionReferencesKnownOutputs(const SegmentDefinitionConfig& definition) const;
@@ -53,9 +57,9 @@ class RenderingManager
                                       ConfiguredRenderStateStore& configuredState) const;
     void publishFullState();
     void appendSegmentSnapshot(const ConfiguredRenderSegmentState& segment, RenderCommandBatch& commands) const;
-    void publishConfiguredSegmentChanges(const ConfiguredRenderStateSnapshot& previousSnapshot,
-                                         const ConfiguredRenderStateSnapshot& currentSnapshot);
-    [[nodiscard]] bool persistConfiguredState(const ConfiguredRenderStateSnapshot& snapshot);
+    void publishConfiguredSegmentChanges(const std::vector<ConfiguredRenderSegmentState>& previousSegments,
+                                         const std::vector<ConfiguredRenderSegmentState>& currentSegments);
+    [[nodiscard]] bool persistConfiguredState(const ConfiguredRenderStateStore& configuredState);
     [[nodiscard]] bool normalizeEffectAssignment(std::string effectId,
                                                  std::vector<RenderEffectParameterDto> effectParameters,
                                                  ConfiguredRenderEffectAssignment& normalizedAssignment) const;
@@ -73,8 +77,6 @@ class RenderingManager
     OutputsConfig outputsConfig_{};
     SegmentConfig segmentConfig_{};
     ConfiguredRenderStateStore configuredState_{};
-    uint32_t outputGeneration_ = 0;
-    uint32_t mappingGeneration_ = 0;
     bool initialized_ = false;
 };
 

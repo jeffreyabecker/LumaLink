@@ -67,14 +67,14 @@ makeDefaultConfiguredRenderSegment(const std::string_view segmentKey)
 }
 
 [[nodiscard]] PicoLED::RenderStateConfig buildRenderStateConfig(
-    const PicoLED::ConfiguredRenderStateSnapshot& snapshot,
+    const std::span<const PicoLED::ConfiguredRenderSegmentState> segments,
     const std::function<PicoLED::SegmentRenderStateConfig(const PicoLED::ConfiguredRenderSegmentState&)>&
         convertSegment)
 {
     PicoLED::RenderStateConfig config;
-    config.segments.reserve(snapshot.segments.size());
+    config.segments.reserve(segments.size());
 
-    for (const PicoLED::ConfiguredRenderSegmentState& segment : snapshot.segments)
+    for (const PicoLED::ConfiguredRenderSegmentState& segment : segments)
     {
         config.segments.push_back(convertSegment(segment));
     }
@@ -82,22 +82,23 @@ makeDefaultConfiguredRenderSegment(const std::string_view segmentKey)
     return config;
 }
 
-[[nodiscard]] bool containsConfiguredSegment(const PicoLED::ConfiguredRenderStateSnapshot& snapshot,
+[[nodiscard]] bool containsConfiguredSegment(const std::span<const PicoLED::ConfiguredRenderSegmentState> segments,
                                              const std::string_view segmentKey)
 {
-    return std::any_of(snapshot.segments.begin(), snapshot.segments.end(),
+    return std::any_of(segments.begin(), segments.end(),
                        [segmentKey](const PicoLED::ConfiguredRenderSegmentState& segment)
                        { return segment.segmentKey == segmentKey; });
 }
 
 [[nodiscard]] const PicoLED::ConfiguredRenderSegmentState*
-findConfiguredSegment(const PicoLED::ConfiguredRenderStateSnapshot& snapshot, const std::string_view segmentKey)
+findConfiguredSegment(const std::span<const PicoLED::ConfiguredRenderSegmentState> segments,
+                      const std::string_view segmentKey)
 {
-    const auto iterator = std::find_if(snapshot.segments.begin(), snapshot.segments.end(),
+    const auto iterator = std::find_if(segments.begin(), segments.end(),
                                        [segmentKey](const PicoLED::ConfiguredRenderSegmentState& segment)
                                        { return segment.segmentKey == segmentKey; });
 
-    if (iterator == snapshot.segments.end())
+    if (iterator == segments.end())
     {
         return nullptr;
     }
@@ -200,7 +201,7 @@ bool RenderingManager::begin()
     }
 
     const RenderStateConfig normalizedRenderState =
-        buildRenderStateConfig(candidate.snapshot(), [this](const ConfiguredRenderSegmentState& segment)
+        buildRenderStateConfig(candidate.segments(), [this](const ConfiguredRenderSegmentState& segment)
                                { return toSegmentRenderStateConfig(segment); });
     if (!(normalizedRenderState == persistedRenderState) &&
         !configurationManager_.write(RenderStateModuleName, normalizedRenderState))
@@ -219,23 +220,33 @@ bool RenderingManager::ready() const
     return initialized_;
 }
 
-ConfiguredRenderStateSnapshot RenderingManager::snapshot() const
+uint32_t RenderingManager::stateVersion() const
 {
-    return configuredState_.snapshot();
+    return configuredState_.stateVersion();
 }
 
-RenderStateConfig RenderingManager::renderStateConfig() const
+uint32_t RenderingManager::outputGeneration() const
 {
-    return buildRenderStateConfig(configuredState_.snapshot(), [this](const ConfiguredRenderSegmentState& segment)
+    return configuredState_.outputGeneration();
+}
+
+uint32_t RenderingManager::mappingGeneration() const
+{
+    return configuredState_.mappingGeneration();
+}
+
+RenderStateConfig RenderingManager::configuredRenderState() const
+{
+    return buildRenderStateConfig(configuredState_.segments(), [this](const ConfiguredRenderSegmentState& segment)
                                   { return toSegmentRenderStateConfig(segment); });
 }
 
-const OutputsConfig& RenderingManager::outputsConfig() const
+const OutputsConfig& RenderingManager::configuredOutputs() const
 {
     return outputsConfig_;
 }
 
-const SegmentConfig& RenderingManager::segmentConfig() const
+const SegmentConfig& RenderingManager::configuredSegments() const
 {
     return segmentConfig_;
 }
@@ -252,20 +263,20 @@ bool RenderingManager::upsertSegment(ConfiguredRenderSegmentState segment)
         return false;
     }
 
-    const ConfiguredRenderStateSnapshot previousSnapshot = configuredState_.snapshot();
+    const std::vector<ConfiguredRenderSegmentState> previousSegments = configuredState_.segments();
     ConfiguredRenderStateStore candidate = configuredState_;
     if (!candidate.upsertSegment(std::move(segment)))
     {
         return false;
     }
 
-    if (!persistConfiguredState(candidate.snapshot()))
+    if (!persistConfiguredState(candidate))
     {
         return false;
     }
 
     configuredState_ = std::move(candidate);
-    publishConfiguredSegmentChanges(previousSnapshot, configuredState_.snapshot());
+    publishConfiguredSegmentChanges(previousSegments, configuredState_.segments());
     return true;
 }
 
@@ -281,20 +292,20 @@ bool RenderingManager::removeSegment(std::string_view segmentKey)
         return false;
     }
 
-    const ConfiguredRenderStateSnapshot previousSnapshot = configuredState_.snapshot();
+    const std::vector<ConfiguredRenderSegmentState> previousSegments = configuredState_.segments();
     ConfiguredRenderStateStore candidate = configuredState_;
     if (!candidate.removeSegment(segmentKey))
     {
         return false;
     }
 
-    if (!persistConfiguredState(candidate.snapshot()))
+    if (!persistConfiguredState(candidate))
     {
         return false;
     }
 
     configuredState_ = std::move(candidate);
-    publishConfiguredSegmentChanges(previousSnapshot, configuredState_.snapshot());
+    publishConfiguredSegmentChanges(previousSegments, configuredState_.segments());
     return true;
 }
 
@@ -310,20 +321,20 @@ bool RenderingManager::clear()
         return false;
     }
 
-    const ConfiguredRenderStateSnapshot previousSnapshot = configuredState_.snapshot();
+    const std::vector<ConfiguredRenderSegmentState> previousSegments = configuredState_.segments();
     ConfiguredRenderStateStore candidate = configuredState_;
     if (!candidate.clear())
     {
         return false;
     }
 
-    if (!persistConfiguredState(candidate.snapshot()))
+    if (!persistConfiguredState(candidate))
     {
         return false;
     }
 
     configuredState_ = std::move(candidate);
-    publishConfiguredSegmentChanges(previousSnapshot, configuredState_.snapshot());
+    publishConfiguredSegmentChanges(previousSegments, configuredState_.segments());
     return true;
 }
 
@@ -340,7 +351,7 @@ bool RenderingManager::setSegmentRenderMode(std::string_view segmentKey, const S
         return false;
     }
 
-    const ConfiguredRenderStateSnapshot previousSnapshot = configuredState_.snapshot();
+    const std::vector<ConfiguredRenderSegmentState> previousSegments = configuredState_.segments();
     ConfiguredRenderStateStore candidate = configuredState_;
     bool changed = false;
     for (const std::string& target : targets)
@@ -353,13 +364,13 @@ bool RenderingManager::setSegmentRenderMode(std::string_view segmentKey, const S
         return false;
     }
 
-    if (!persistConfiguredState(candidate.snapshot()))
+    if (!persistConfiguredState(candidate))
     {
         return false;
     }
 
     configuredState_ = std::move(candidate);
-    publishConfiguredSegmentChanges(previousSnapshot, configuredState_.snapshot());
+    publishConfiguredSegmentChanges(previousSegments, configuredState_.segments());
     return true;
 }
 
@@ -376,7 +387,7 @@ bool RenderingManager::setSegmentPalette(std::string_view segmentKey, PaletteSou
         return false;
     }
 
-    const ConfiguredRenderStateSnapshot previousSnapshot = configuredState_.snapshot();
+    const std::vector<ConfiguredRenderSegmentState> previousSegments = configuredState_.segments();
     ConfiguredRenderStateStore candidate = configuredState_;
     bool changed = false;
     for (const std::string& target : targets)
@@ -389,13 +400,13 @@ bool RenderingManager::setSegmentPalette(std::string_view segmentKey, PaletteSou
         return false;
     }
 
-    if (!persistConfiguredState(candidate.snapshot()))
+    if (!persistConfiguredState(candidate))
     {
         return false;
     }
 
     configuredState_ = std::move(candidate);
-    publishConfiguredSegmentChanges(previousSnapshot, configuredState_.snapshot());
+    publishConfiguredSegmentChanges(previousSegments, configuredState_.segments());
     return true;
 }
 
@@ -419,7 +430,7 @@ bool RenderingManager::setSegmentEffect(std::string_view segmentKey, std::string
         return false;
     }
 
-    const ConfiguredRenderStateSnapshot previousSnapshot = configuredState_.snapshot();
+    const std::vector<ConfiguredRenderSegmentState> previousSegments = configuredState_.segments();
     ConfiguredRenderStateStore candidate = configuredState_;
     bool changed = false;
     for (const std::string& target : targets)
@@ -434,13 +445,13 @@ bool RenderingManager::setSegmentEffect(std::string_view segmentKey, std::string
         return false;
     }
 
-    if (!persistConfiguredState(candidate.snapshot()))
+    if (!persistConfiguredState(candidate))
     {
         return false;
     }
 
     configuredState_ = std::move(candidate);
-    publishConfiguredSegmentChanges(previousSnapshot, configuredState_.snapshot());
+    publishConfiguredSegmentChanges(previousSegments, configuredState_.segments());
     return true;
 }
 
@@ -464,7 +475,7 @@ bool RenderingManager::setSegmentOverlay(std::string_view segmentKey, std::strin
         return false;
     }
 
-    const ConfiguredRenderStateSnapshot previousSnapshot = configuredState_.snapshot();
+    const std::vector<ConfiguredRenderSegmentState> previousSegments = configuredState_.segments();
     ConfiguredRenderStateStore candidate = configuredState_;
     bool changed = false;
     for (const std::string& target : targets)
@@ -479,13 +490,13 @@ bool RenderingManager::setSegmentOverlay(std::string_view segmentKey, std::strin
         return false;
     }
 
-    if (!persistConfiguredState(candidate.snapshot()))
+    if (!persistConfiguredState(candidate))
     {
         return false;
     }
 
     configuredState_ = std::move(candidate);
-    publishConfiguredSegmentChanges(previousSnapshot, configuredState_.snapshot());
+    publishConfiguredSegmentChanges(previousSegments, configuredState_.segments());
     return true;
 }
 
@@ -521,11 +532,11 @@ bool RenderingManager::replaceRenderStateConfig(RenderStateConfig renderStateCon
     }
 
     const RenderStateConfig normalizedConfig = normalizeRenderStateConfig(segmentConfig_, renderStateConfig);
-    const ConfiguredRenderStateSnapshot previousSnapshot = configuredState_.snapshot();
+    const std::vector<ConfiguredRenderSegmentState> previousSegments = configuredState_.segments();
     ConfiguredRenderStateStore candidate = configuredState_;
-    const ConfiguredRenderStateSnapshot currentSnapshot = configuredState_.snapshot();
+    const std::span<const ConfiguredRenderSegmentState> currentSegments = configuredState_.segments();
 
-    for (const ConfiguredRenderSegmentState& configuredSegment : currentSnapshot.segments)
+    for (const ConfiguredRenderSegmentState& configuredSegment : currentSegments)
     {
         const bool stillPresent = std::any_of(normalizedConfig.segments.begin(), normalizedConfig.segments.end(),
                                               [&configuredSegment](const SegmentRenderStateConfig& segment)
@@ -542,13 +553,13 @@ bool RenderingManager::replaceRenderStateConfig(RenderStateConfig renderStateCon
         (void)candidate.upsertSegment(configuredSegment);
     }
 
-    if (!persistConfiguredState(candidate.snapshot()))
+    if (!persistConfiguredState(candidate))
     {
         return false;
     }
 
     configuredState_ = std::move(candidate);
-    publishConfiguredSegmentChanges(previousSnapshot, configuredState_.snapshot());
+    publishConfiguredSegmentChanges(previousSegments, configuredState_.segments());
     return true;
 }
 
@@ -576,9 +587,10 @@ bool RenderingManager::replaceOutputsConfig(OutputsConfig outputsConfig)
         }
     }
 
-    const uint32_t nextOutputGeneration = outputGeneration_ + 1U;
+    const uint32_t nextOutputGeneration = configuredState_.outputGeneration() + 1U;
     const uint32_t nextMappingGeneration =
-        mappingGeneration_ + (nextSegmentConfig.segments.size() == segmentConfig_.segments.size() ? 0U : 1U);
+        configuredState_.mappingGeneration() +
+        (nextSegmentConfig.segments.size() == segmentConfig_.segments.size() ? 0U : 1U);
     (void)nextConfiguredState.setTopologyGenerations(nextOutputGeneration, nextMappingGeneration);
 
     if (!configurationManager_.write(OutputsModuleName, outputsConfig))
@@ -592,7 +604,7 @@ bool RenderingManager::replaceOutputsConfig(OutputsConfig outputsConfig)
         return false;
     }
 
-    if (!persistConfiguredState(nextConfiguredState.snapshot()))
+    if (!persistConfiguredState(nextConfiguredState))
     {
         return false;
     }
@@ -600,8 +612,6 @@ bool RenderingManager::replaceOutputsConfig(OutputsConfig outputsConfig)
     outputsConfig_ = std::move(outputsConfig);
     segmentConfig_ = std::move(nextSegmentConfig);
     configuredState_ = std::move(nextConfiguredState);
-    outputGeneration_ = nextOutputGeneration;
-    mappingGeneration_ = nextMappingGeneration;
 
     if (renderCommandQueue_ != nullptr)
     {
@@ -610,14 +620,14 @@ bool RenderingManager::replaceOutputsConfig(OutputsConfig outputsConfig)
 
         for (const std::string& outputKey : removedOutputs)
         {
-            commands.push_back(
-                std::make_unique<DeleteOutputRenderCommand>(outputKey, outputGeneration_, mappingGeneration_));
+            commands.push_back(std::make_unique<DeleteOutputRenderCommand>(
+                outputKey, configuredState_.outputGeneration(), configuredState_.mappingGeneration()));
         }
 
         for (const OutputConfig& outputConfigEntry : outputsConfig_.outputs)
         {
-            commands.push_back(
-                std::make_unique<AddOutputRenderCommand>(outputConfigEntry, outputGeneration_, mappingGeneration_));
+            commands.push_back(std::make_unique<AddOutputRenderCommand>(
+                outputConfigEntry, configuredState_.outputGeneration(), configuredState_.mappingGeneration()));
         }
 
         publishRenderCommands(renderCommandQueue_, std::move(commands));
@@ -648,7 +658,7 @@ bool RenderingManager::replaceSegmentConfig(SegmentConfig segmentConfig)
 
     const SegmentConfig previousSegmentConfig = segmentConfig_;
     ConfiguredRenderStateStore candidate = configuredState_;
-    for (const ConfiguredRenderSegmentState& configuredSegment : configuredState_.snapshot().segments)
+    for (const ConfiguredRenderSegmentState& configuredSegment : configuredState_.segments())
     {
         const bool stillDefined = std::any_of(segmentConfig.segments.begin(), segmentConfig.segments.end(),
                                               [&configuredSegment](const SegmentDefinitionConfig& definition)
@@ -661,20 +671,20 @@ bool RenderingManager::replaceSegmentConfig(SegmentConfig segmentConfig)
 
     for (const SegmentDefinitionConfig& definition : segmentConfig.segments)
     {
-        if (!containsConfiguredSegment(candidate.snapshot(), definition.key))
+        if (!containsConfiguredSegment(candidate.segments(), definition.key))
         {
             (void)candidate.upsertSegment(makeDefaultConfiguredRenderSegment(definition.key));
         }
     }
 
-    if (!persistConfiguredState(candidate.snapshot()))
+    if (!persistConfiguredState(candidate))
     {
         return false;
     }
 
     segmentConfig_ = std::move(segmentConfig);
-    ++mappingGeneration_;
-    (void)candidate.setTopologyGenerations(outputGeneration_, mappingGeneration_);
+    (void)candidate.setTopologyGenerations(configuredState_.outputGeneration(),
+                                           configuredState_.mappingGeneration() + 1U);
     configuredState_ = std::move(candidate);
 
     if (renderCommandQueue_ != nullptr)
@@ -689,47 +699,28 @@ bool RenderingManager::replaceSegmentConfig(SegmentConfig segmentConfig)
                                                   { return definition.key == previousDefinition.key; });
             if (!stillPresent)
             {
-                commands.push_back(
-                    std::make_unique<DeleteSegmentRenderCommand>(previousDefinition.key, mappingGeneration_));
+                commands.push_back(std::make_unique<DeleteSegmentRenderCommand>(previousDefinition.key,
+                                                                                configuredState_.mappingGeneration()));
             }
         }
 
-        const ConfiguredRenderStateSnapshot snapshot = configuredState_.snapshot();
+        const std::span<const ConfiguredRenderSegmentState> segments = configuredState_.segments();
         for (const SegmentDefinitionConfig& definition : segmentConfig_.segments)
         {
-            const ConfiguredRenderSegmentState* configuredSegment = findConfiguredSegment(snapshot, definition.key);
+            const ConfiguredRenderSegmentState* configuredSegment = findConfiguredSegment(segments, definition.key);
             if (configuredSegment == nullptr)
             {
                 continue;
             }
 
             commands.push_back(std::make_unique<AddSegmentRenderCommand>(
-                *configuredSegment, std::optional<SegmentDefinitionConfig>(definition), mappingGeneration_));
+                *configuredSegment, std::optional<SegmentDefinitionConfig>(definition),
+                configuredState_.mappingGeneration()));
         }
 
         publishRenderCommands(renderCommandQueue_, std::move(commands));
     }
 
-    return true;
-}
-
-bool RenderingManager::setTopologyGenerations(const uint32_t outputGeneration, const uint32_t mappingGeneration)
-{
-    if (!initialized_)
-    {
-        return false;
-    }
-
-    outputGeneration_ = outputGeneration;
-    mappingGeneration_ = mappingGeneration;
-    ConfiguredRenderStateStore candidate = configuredState_;
-    if (!candidate.setTopologyGenerations(outputGeneration, mappingGeneration))
-    {
-        return false;
-    }
-
-    configuredState_ = std::move(candidate);
-    publishFullState();
     return true;
 }
 
@@ -778,22 +769,22 @@ void RenderingManager::publishFullState()
         return;
     }
 
-    const ConfiguredRenderStateSnapshot snapshot = configuredState_.snapshot();
+    const std::span<const ConfiguredRenderSegmentState> segments = configuredState_.segments();
     RenderCommandBatch commands;
-    commands.reserve(outputsConfig_.outputs.size() + snapshot.segments.size());
+    commands.reserve(outputsConfig_.outputs.size() + segments.size());
 
     for (const OutputConfig& outputConfigEntry : outputsConfig_.outputs)
     {
-        commands.push_back(
-            std::make_unique<AddOutputRenderCommand>(outputConfigEntry, outputGeneration_, mappingGeneration_));
+        commands.push_back(std::make_unique<AddOutputRenderCommand>(
+            outputConfigEntry, configuredState_.outputGeneration(), configuredState_.mappingGeneration()));
     }
 
     if (segmentConfig_.segments.empty())
     {
-        for (const ConfiguredRenderSegmentState& configuredSegment : snapshot.segments)
+        for (const ConfiguredRenderSegmentState& configuredSegment : segments)
         {
-            commands.push_back(
-                std::make_unique<AddSegmentRenderCommand>(configuredSegment, std::nullopt, mappingGeneration_));
+            commands.push_back(std::make_unique<AddSegmentRenderCommand>(configuredSegment, std::nullopt,
+                                                                         configuredState_.mappingGeneration()));
         }
 
         publishRenderCommands(renderCommandQueue_, std::move(commands));
@@ -802,14 +793,15 @@ void RenderingManager::publishFullState()
 
     for (const SegmentDefinitionConfig& definition : segmentConfig_.segments)
     {
-        const ConfiguredRenderSegmentState* configuredSegment = findConfiguredSegment(snapshot, definition.key);
+        const ConfiguredRenderSegmentState* configuredSegment = findConfiguredSegment(segments, definition.key);
         if (configuredSegment == nullptr)
         {
             continue;
         }
 
-        commands.push_back(std::make_unique<AddSegmentRenderCommand>(
-            *configuredSegment, std::optional<SegmentDefinitionConfig>(definition), mappingGeneration_));
+        commands.push_back(std::make_unique<AddSegmentRenderCommand>(*configuredSegment,
+                                                                     std::optional<SegmentDefinitionConfig>(definition),
+                                                                     configuredState_.mappingGeneration()));
     }
 
     publishRenderCommands(renderCommandQueue_, std::move(commands));
@@ -827,11 +819,13 @@ void RenderingManager::appendSegmentSnapshot(const ConfiguredRenderSegmentState&
         definition = *iterator;
     }
 
-    commands.push_back(std::make_unique<AddSegmentRenderCommand>(segment, std::move(definition), mappingGeneration_));
+    commands.push_back(std::make_unique<AddSegmentRenderCommand>(segment, std::move(definition),
+                                                                 configuredState_.mappingGeneration()));
 }
 
-void RenderingManager::publishConfiguredSegmentChanges(const ConfiguredRenderStateSnapshot& previousSnapshot,
-                                                       const ConfiguredRenderStateSnapshot& currentSnapshot)
+void RenderingManager::publishConfiguredSegmentChanges(
+    const std::vector<ConfiguredRenderSegmentState>& previousSegments,
+    const std::vector<ConfiguredRenderSegmentState>& currentSegments)
 {
     if (renderCommandQueue_ == nullptr)
     {
@@ -839,21 +833,21 @@ void RenderingManager::publishConfiguredSegmentChanges(const ConfiguredRenderSta
     }
 
     RenderCommandBatch commands;
-    commands.reserve(previousSnapshot.segments.size() + (currentSnapshot.segments.size() * 4U));
+    commands.reserve(previousSegments.size() + (currentSegments.size() * 4U));
 
-    for (const ConfiguredRenderSegmentState& previousSegment : previousSnapshot.segments)
+    for (const ConfiguredRenderSegmentState& previousSegment : previousSegments)
     {
-        if (!containsConfiguredSegment(currentSnapshot, previousSegment.segmentKey))
+        if (!containsConfiguredSegment(currentSegments, previousSegment.segmentKey))
         {
-            commands.push_back(
-                std::make_unique<DeleteSegmentRenderCommand>(previousSegment.segmentKey, mappingGeneration_));
+            commands.push_back(std::make_unique<DeleteSegmentRenderCommand>(previousSegment.segmentKey,
+                                                                            configuredState_.mappingGeneration()));
         }
     }
 
-    for (const ConfiguredRenderSegmentState& currentSegment : currentSnapshot.segments)
+    for (const ConfiguredRenderSegmentState& currentSegment : currentSegments)
     {
         const ConfiguredRenderSegmentState* previousSegment =
-            findConfiguredSegment(previousSnapshot, currentSegment.segmentKey);
+            findConfiguredSegment(previousSegments, currentSegment.segmentKey);
         if (previousSegment == nullptr)
         {
             appendSegmentSnapshot(currentSegment, commands);
@@ -923,11 +917,12 @@ bool RenderingManager::hasSegmentDefinition(const std::string_view segmentKey) c
                        { return definition.key == segmentKey; });
 }
 
-bool RenderingManager::persistConfiguredState(const ConfiguredRenderStateSnapshot& snapshot)
+bool RenderingManager::persistConfiguredState(const ConfiguredRenderStateStore& configuredState)
 {
-    return configurationManager_.write(
-        RenderStateModuleName, buildRenderStateConfig(snapshot, [this](const ConfiguredRenderSegmentState& segment)
-                                                      { return toSegmentRenderStateConfig(segment); }));
+    return configurationManager_.write(RenderStateModuleName,
+                                       buildRenderStateConfig(configuredState.segments(),
+                                                              [this](const ConfiguredRenderSegmentState& segment)
+                                                              { return toSegmentRenderStateConfig(segment); }));
 }
 
 bool RenderingManager::normalizeEffectAssignment(std::string effectId,
@@ -1089,12 +1084,12 @@ bool RenderingManager::canonicalizeParameterValue(const Render::EffectParameterD
 std::vector<std::string> RenderingManager::resolveSegmentMutationTargets(const std::string_view segmentKey) const
 {
     std::vector<std::string> targets;
-    const ConfiguredRenderStateSnapshot snapshot = configuredState_.snapshot();
+    const std::span<const ConfiguredRenderSegmentState> segments = configuredState_.segments();
 
     if (segmentKey == AllSegmentsWildcard)
     {
-        targets.reserve(snapshot.segments.size());
-        for (const ConfiguredRenderSegmentState& segment : snapshot.segments)
+        targets.reserve(segments.size());
+        for (const ConfiguredRenderSegmentState& segment : segments)
         {
             targets.push_back(segment.segmentKey);
         }
@@ -1102,7 +1097,7 @@ std::vector<std::string> RenderingManager::resolveSegmentMutationTargets(const s
         return targets;
     }
 
-    if (containsConfiguredSegment(snapshot, segmentKey))
+    if (containsConfiguredSegment(segments, segmentKey))
     {
         targets.emplace_back(segmentKey);
     }

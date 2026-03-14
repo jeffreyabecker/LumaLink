@@ -37,6 +37,16 @@ class RenderingControlService
     class SetSegmentOverlayCommandHandler;
     class SetSegmentDisplayCommandHandler;
 
+    [[nodiscard]] static RenderingControl::OutputsConfigReadModel
+    buildOutputsReadModel(const RenderingManager& renderingManager);
+    [[nodiscard]] static RenderingControl::SegmentConfigReadModel
+    buildSegmentReadModel(const RenderingManager& renderingManager);
+    [[nodiscard]] static RenderingControl::RenderStateConfigReadModel
+    buildRenderStateReadModel(const RenderingManager& renderingManager);
+    [[nodiscard]] static RenderingControl::AppliedRenderStateReadModel
+    buildAppliedRenderStateReadModel(const RenderingManager& renderingManager, const RenderPipeline& renderPipeline);
+    [[nodiscard]] static uint32_t configuredStateVersion(const RenderingManager& renderingManager);
+
     RenderingManager* renderingManager_ = nullptr;
     const RenderPipeline* renderPipeline_ = nullptr;
     OutputsQueryHandler* outputsQueryHandler_ = nullptr;
