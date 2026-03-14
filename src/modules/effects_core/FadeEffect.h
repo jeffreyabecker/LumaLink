@@ -52,6 +52,7 @@ class FadeEffect : public BaseEffect
         BackgroundMode backgroundMode = BackgroundMode::Fill;
         Waveform waveform = Waveform::Sine;
         lw::colors::palettes::PaletteSampleOptions<Color> samplingOptions = {};
+        bool scalePalette = false;
     };
 
     class ForegroundColorSampler

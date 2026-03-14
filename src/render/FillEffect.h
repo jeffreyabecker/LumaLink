@@ -43,8 +43,8 @@ class FillEffect : public BaseEffect
         const size_t phaseOffset = computeAnimatedPaletteIndex(frameNumber, settings_.phaseRate);
         if (settings_.travelRate == 0)
         {
-            (void)lw::colors::palettes::samplePalette(palette, phaseOffset, pixels,
-                                                      EffectsHelper::samplingOptionsFromSettings(settings_));
+            (void)lw::colors::palettes::samplePalette(
+                palette, phaseOffset, pixels, EffectsHelper::samplingOptionsForRender(settings_, pixels.size()));
             return defaultFrameDelayMs();
         }
         (void)EffectsHelper::writeEffectSamples<FillEffectSampler>(pixels, palette, frameNumber, settings_);
@@ -62,6 +62,7 @@ class FillEffect : public BaseEffect
         float edgeSoftness = 0.15f;
         BackgroundMode backgroundMode = BackgroundMode::Fill;
         lw::colors::palettes::PaletteSampleOptions<Color> samplingOptions = makeDefaultSampleOptions();
+        bool scalePalette = false;
     };
 
     class FillEffectSampler

@@ -787,8 +787,6 @@ void RenderingManager::publishFullState()
                                                                          configuredState_.mappingGeneration()));
         }
 
-        appendRuntimeSyncCommands(commands, !segments.empty(), !segments.empty());
-
         publishRenderCommands(renderCommandQueue_, std::move(commands));
         return;
     }
@@ -806,28 +804,7 @@ void RenderingManager::publishFullState()
                                                                      configuredState_.mappingGeneration()));
     }
 
-    appendRuntimeSyncCommands(commands, !segments.empty(), !segments.empty());
-
     publishRenderCommands(renderCommandQueue_, std::move(commands));
-}
-
-void RenderingManager::appendRuntimeSyncCommands(RenderCommandBatch& commands, const bool syncPalettes,
-                                                 const bool syncEffects) const
-{
-    if (commands.empty())
-    {
-        return;
-    }
-
-    if (syncPalettes)
-    {
-        commands.push_back(std::make_unique<SyncPaletteStatesRenderCommand>());
-    }
-
-    if (syncEffects)
-    {
-        commands.push_back(std::make_unique<SyncEffectStatesRenderCommand>());
-    }
 }
 
 void RenderingManager::appendSegmentSnapshot(const ConfiguredRenderSegmentState& segment,
@@ -858,17 +835,12 @@ void RenderingManager::publishConfiguredSegmentChanges(
     RenderCommandBatch commands;
     commands.reserve(previousSegments.size() + (currentSegments.size() * 6U));
 
-    bool syncPalettes = false;
-    bool syncEffects = false;
-
     for (const ConfiguredRenderSegmentState& previousSegment : previousSegments)
     {
         if (!containsConfiguredSegment(currentSegments, previousSegment.segmentKey))
         {
             commands.push_back(std::make_unique<DeleteSegmentRenderCommand>(previousSegment.segmentKey,
                                                                             configuredState_.mappingGeneration()));
-            syncPalettes = true;
-            syncEffects = true;
         }
     }
 
@@ -879,8 +851,6 @@ void RenderingManager::publishConfiguredSegmentChanges(
         if (previousSegment == nullptr)
         {
             appendSegmentSnapshot(currentSegment, commands);
-            syncPalettes = true;
-            syncEffects = true;
             continue;
         }
 
@@ -903,16 +873,12 @@ void RenderingManager::publishConfiguredSegmentChanges(
                                       overlayChanged || overlayParametersChanged))
         {
             appendSegmentSnapshot(currentSegment, commands);
-            syncPalettes = true;
-            syncEffects = true;
             continue;
         }
 
         if (overlayChanged || overlayParametersChanged)
         {
             appendSegmentSnapshot(currentSegment, commands);
-            syncPalettes = true;
-            syncEffects = true;
             continue;
         }
 
@@ -926,25 +892,20 @@ void RenderingManager::publishConfiguredSegmentChanges(
         {
             commands.push_back(std::make_unique<SetSegmentPaletteRenderCommand>(currentSegment.segmentKey,
                                                                                 currentSegment.paletteSource));
-            syncPalettes = true;
         }
 
         if (effectChanged)
         {
             commands.push_back(std::make_unique<SetSegmentEffectRenderCommand>(
                 currentSegment.segmentKey, currentSegment.effectAssignment.requestedEffectId));
-            syncEffects = true;
         }
 
         if (effectChanged || effectParametersChanged)
         {
             commands.push_back(std::make_unique<SetSegmentEffectParametersRenderCommand>(
                 currentSegment.segmentKey, currentSegment.effectAssignment.parameterValues));
-            syncEffects = true;
         }
     }
-
-    appendRuntimeSyncCommands(commands, syncPalettes, syncEffects);
 
     publishRenderCommands(renderCommandQueue_, std::move(commands));
 }

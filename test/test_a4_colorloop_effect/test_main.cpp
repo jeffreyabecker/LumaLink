@@ -39,6 +39,11 @@ PicoLED::Render::EffectParameterValue makeFloatValue(const float value)
     return PicoLED::Render::EffectParameterValue{value};
 }
 
+PicoLED::Render::EffectParameterValue makeEnumValue(const char* value)
+{
+    return PicoLED::Render::EffectParameterValue{std::string(value)};
+}
+
 } // namespace
 
 void setUp()
@@ -91,10 +96,42 @@ void test_colorloop_effect_blend_amount_desaturates_toward_white()
     TEST_ASSERT_TRUE(surface.pixels()[1] == white);
 }
 
+void test_colorloop_effect_scale_palette_applies_render_length_to_sampling_domain()
+{
+    PicoLED::Render::ColorloopEffect effect(16);
+    std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
+        {PicoLED::Render::EffectsHelper::PhaseTimeMsParameterId, makeIntValue(0)},
+        {PicoLED::Render::EffectsHelper::PhaseOffsetFractionParameterId, makeFloatValue(1.0f)},
+        {PicoLED::Render::EffectsHelper::BlendAmountParameterId, makeFloatValue(1.0f)},
+        {PicoLED::Render::EffectsHelper::ScalePaletteParameterId,
+         makeEnumValue(PicoLED::Render::EffectsHelper::ScalePaletteOn.data())},
+    };
+    effect.setParameters(parameters);
+
+    PicoLED::RuntimePalette palette = PicoLED::RuntimePalette::parse("0,000000|127,00FF00|255,FFFFFF");
+    PixelSurface surface(4);
+
+    (void)effect.render(surface.view(), palette, 0);
+
+    lw::colors::palettes::PaletteSampleOptions<PicoLED::Color> options;
+    options.wrapMode = lw::colors::palettes::WrapMode::Circular;
+    options.blendMode = lw::colors::palettes::BlendMode::Linear;
+    options.scaledSampleCount = surface.pixels().size();
+
+    const size_t phaseIndex = PicoLED::Render::EffectsHelper::computePalettePhaseIndex(0, 0, 1.0f);
+    for (size_t index = 0; index < surface.pixels().size(); ++index)
+    {
+        const PicoLED::Color expected =
+            lw::colors::palettes::samplePaletteAt<PicoLED::Color>(palette.stops(), phaseIndex + index, options);
+        TEST_ASSERT_TRUE(surface.pixels()[index] == expected);
+    }
+}
+
 int main()
 {
     UNITY_BEGIN();
     RUN_TEST(test_colorloop_effect_applies_phase_offset_fraction_to_palette_scroll);
     RUN_TEST(test_colorloop_effect_blend_amount_desaturates_toward_white);
+    RUN_TEST(test_colorloop_effect_scale_palette_applies_render_length_to_sampling_domain);
     return UNITY_END();
 }

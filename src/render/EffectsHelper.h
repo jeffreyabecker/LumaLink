@@ -31,6 +31,7 @@ inline constexpr std::string_view BackgroundModeParameterId = "background_mode";
 inline constexpr std::string_view WaveformParameterId = "waveform";
 inline constexpr std::string_view WrapModeParameterId = "wrap_mode";
 inline constexpr std::string_view BlendModeParameterId = "blend_mode";
+inline constexpr std::string_view ScalePaletteParameterId = "scale_palette";
 
 inline constexpr std::string_view BackgroundModeBlack = "black";
 inline constexpr std::string_view BackgroundModeWhite = "white";
@@ -65,6 +66,9 @@ inline constexpr std::string_view BlendModeCubic = "cubic";
 inline constexpr std::string_view BlendModeCosine = "cosine";
 inline constexpr std::string_view BlendModeGammaLinear = "gamma_linear";
 inline constexpr std::string_view BlendModeDitheredLinear = "dithered_linear";
+
+inline constexpr std::string_view ScalePaletteOff = "off";
+inline constexpr std::string_view ScalePaletteOn = "on";
 
 enum class BackgroundMode : uint8_t
 {
@@ -638,6 +642,11 @@ struct TravelBlendState
     return lw::colors::palettes::BlendMode::Linear;
 }
 
+[[nodiscard]] inline bool parseScalePalette(const std::string_view value)
+{
+    return value == ScalePaletteOn;
+}
+
 template <typename TSettings>
 [[nodiscard]] TSettings
 applySettingsFromParameters(const std::span<std::pair<std::string_view, EffectParameterValue>>& parameters,
@@ -882,6 +891,25 @@ applySettingsFromParameters(const std::span<std::pair<std::string_view, EffectPa
                 {
                     settings.samplingOptions.blendMode = parseBlendMode(*concreteValue);
                 }
+
+                continue;
+            }
+        }
+
+        if constexpr (requires(TSettings candidate, const bool parsed) { candidate.scalePalette = parsed; })
+        {
+            if (parameterId == ScalePaletteParameterId)
+            {
+                if (const bool* concreteValue = std::get_if<bool>(&value))
+                {
+                    settings.scalePalette = *concreteValue;
+                }
+                else if (const std::string* concreteValue = std::get_if<std::string>(&value))
+                {
+                    settings.scalePalette = parseScalePalette(*concreteValue);
+                }
+
+                continue;
             }
         }
     }
@@ -908,11 +936,25 @@ template <typename TSettings>
     return {};
 }
 
+template <typename TSettings>
+[[nodiscard]] lw::colors::palettes::PaletteSampleOptions<Color> samplingOptionsForRender(const TSettings& settings,
+                                                                                         const size_t pixelCount)
+{
+    auto options = samplingOptionsFromSettings(settings);
+
+    if constexpr (requires(const TSettings candidate) { candidate.scalePalette; })
+    {
+        options.scaledSampleCount = settings.scalePalette ? pixelCount : 0U;
+    }
+
+    return options;
+}
+
 template <typename TSampler, typename TSettings>
 void writeEffectSamples(PixelView& pixels, RuntimePaletteInterface& palette, uint32_t frameNumber,
                         const TSettings& settings)
 {
-    const auto options = samplingOptionsFromSettings(settings);
+    const auto options = samplingOptionsForRender(settings, pixels.size());
     auto sampler = TSampler(palette, pixels.size(), frameNumber, settings, options);
     auto sampleRange = lw::colors::palettes::PaletteSampleRangeT<Color, TSampler, lw::IndexRange>(
         sampler, lw::IndexRange::fromCount(pixels.size()));

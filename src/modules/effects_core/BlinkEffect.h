@@ -49,6 +49,7 @@ class BlinkEffect : public BaseEffect
         float litFraction = 0.5f;
         BackgroundMode backgroundMode = BackgroundMode::Black;
         lw::colors::palettes::PaletteSampleOptions<Color> samplingOptions = {};
+        bool scalePalette = false;
     };
 
     class ForegroundColorSampler

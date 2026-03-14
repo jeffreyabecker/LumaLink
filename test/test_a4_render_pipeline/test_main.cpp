@@ -842,17 +842,15 @@ void test_rendering_manager_publishes_related_segment_mutations_as_single_batch(
     parameters.push_back(PicoLED::RenderEffectParameterDto{.id = "speed", .value = int32_t{42}});
 
     TEST_ASSERT_TRUE(renderingManager.setSegmentEffect("main", "effects.custom", parameters));
-    TEST_ASSERT_EQUAL_UINT32(3, static_cast<uint32_t>(renderQueue.queue.count()));
+    TEST_ASSERT_EQUAL_UINT32(2, static_cast<uint32_t>(renderQueue.queue.count()));
 
     RenderCommandBatch commands;
     TEST_ASSERT_TRUE(renderQueue.queue.tryDequeue(commands));
-    TEST_ASSERT_EQUAL_UINT32(3, static_cast<uint32_t>(commands.size()));
+    TEST_ASSERT_EQUAL_UINT32(2, static_cast<uint32_t>(commands.size()));
     TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(RenderCommandType::SetSegmentEffect),
                             static_cast<uint8_t>(commands[0]->typeCode()));
     TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(RenderCommandType::SetSegmentEffectParameters),
                             static_cast<uint8_t>(commands[1]->typeCode()));
-    TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(RenderCommandType::SyncEffectStates),
-                            static_cast<uint8_t>(commands[2]->typeCode()));
 
     const auto* effectCommand = static_cast<const PicoLED::SetSegmentEffectRenderCommand*>(commands[0].get());
     TEST_ASSERT_EQUAL_STRING("main", effectCommand->segmentKey.c_str());
@@ -978,17 +976,13 @@ void test_rendering_manager_publishes_overlay_mutations_as_segment_snapshots()
     parameters.push_back(PicoLED::RenderEffectParameterDto{.id = "minimum_level", .value = 0.25f});
 
     TEST_ASSERT_TRUE(renderingManager.setSegmentOverlay("main", "effects.overlay", parameters));
-    TEST_ASSERT_EQUAL_UINT32(3, static_cast<uint32_t>(renderQueue.queue.count()));
+    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(renderQueue.queue.count()));
 
     RenderCommandBatch commands;
     TEST_ASSERT_TRUE(renderQueue.queue.tryDequeue(commands));
-    TEST_ASSERT_EQUAL_UINT32(3, static_cast<uint32_t>(commands.size()));
+    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(commands.size()));
     TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(RenderCommandType::AddSegment),
                             static_cast<uint8_t>(commands[0]->typeCode()));
-    TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(RenderCommandType::SyncPaletteStates),
-                            static_cast<uint8_t>(commands[1]->typeCode()));
-    TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(RenderCommandType::SyncEffectStates),
-                            static_cast<uint8_t>(commands[2]->typeCode()));
 
     const auto* addSegmentCommand = static_cast<const AddSegmentRenderCommand*>(commands[0].get());
     TEST_ASSERT_EQUAL_STRING("main", addSegmentCommand->configuredSegment.segmentKey.c_str());

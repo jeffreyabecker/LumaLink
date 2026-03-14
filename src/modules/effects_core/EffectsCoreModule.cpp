@@ -152,6 +152,21 @@ Render::EffectParameterDescriptor makeBlendModeParameter()
     return descriptor;
 }
 
+Render::EffectParameterDescriptor makeScalePaletteParameter()
+{
+    Render::EffectParameterDescriptor descriptor;
+    descriptor.id = std::string(EffectParameters::ScalePaletteParameterId);
+    descriptor.displayName = "Scale Palette";
+    descriptor.valueType = Render::EffectParameterValueType::Enum;
+    descriptor.controlType = Render::EffectParameterControlType::Radio;
+    descriptor.initialValue = std::string(EffectParameters::ScalePaletteOff);
+    descriptor.options = {
+        Render::EffectParameterOption{std::string(EffectParameters::ScalePaletteOff), "Off"},
+        Render::EffectParameterOption{std::string(EffectParameters::ScalePaletteOn), "On"},
+    };
+    return descriptor;
+}
+
 Render::EffectParameterDescriptor makeWaveformParameter(std::string_view initialValue)
 {
     Render::EffectParameterDescriptor descriptor;
@@ -226,6 +241,7 @@ Render::EffectRegistration makeFillRegistration()
         makeBackgroundModeParameter(),
         makeWrapModeParameter(),
         makeBlendModeParameter(),
+        makeScalePaletteParameter(),
     };
     registration.factory = []() -> Render::BaseEffectPtr { return std::make_unique<Render::FillEffect>(); };
     return registration;
@@ -245,6 +261,7 @@ Render::EffectRegistration makeBlinkRegistration()
         makeIntegerNumericParameter(EffectParameters::CycleTimeMsParameterId, "Cycle Time", 1000, 0, 10000, "ms"),
         makeFloatSliderParameter(EffectParameters::LitFractionParameterId, "Lit Fraction", 0.50f, 0.05f, 0.95f),
         makeBlinkBackgroundModeParameter(),
+        makeScalePaletteParameter(),
     };
     registration.factory = []() -> Render::BaseEffectPtr { return std::make_unique<Render::BlinkEffect>(); };
     return registration;
@@ -265,6 +282,7 @@ Render::EffectRegistration makeFadeRegistration()
         makeFloatSliderParameter(EffectParameters::BlendAmountParameterId, "Blend Amount", 1.0f, 0.0f, 1.0f),
         makePulseBackgroundModeParameter(),
         makeWaveformParameter(EffectParameters::WaveformSine),
+        makeScalePaletteParameter(),
     };
     registration.factory = []() -> Render::BaseEffectPtr { return std::make_unique<Render::FadeEffect>(); };
     return registration;
@@ -285,6 +303,7 @@ Render::EffectRegistration makeWipeRegistration()
         makeTravelTimeParameter(),
         makeFloatSliderParameter(EffectParameters::EdgeSoftnessParameterId, "Edge Softness", 0.0f, 0.0f, 1.0f),
         makeTransitionBackgroundModeParameter(EffectParameters::BackgroundModeBlack),
+        makeScalePaletteParameter(),
     };
     registration.factory = []() -> Render::BaseEffectPtr { return std::make_unique<Render::WipeEffect>(); };
     return registration;
@@ -305,6 +324,7 @@ Render::EffectRegistration makeSweepRegistration()
         makeTravelTimeParameter(),
         makeFloatSliderParameter(EffectParameters::EdgeSoftnessParameterId, "Edge Softness", 0.10f, 0.0f, 1.0f),
         makeTransitionBackgroundModeParameter(EffectParameters::BackgroundModeFill),
+        makeScalePaletteParameter(),
     };
     registration.factory = []() -> Render::BaseEffectPtr { return std::make_unique<Render::SweepEffect>(); };
     return registration;
@@ -325,6 +345,7 @@ Render::EffectRegistration makeColorloopRegistration()
         makePhaseTimeParameter(),
         makePhaseOffsetFractionParameter(),
         makeColorRichnessParameter(),
+        makeScalePaletteParameter(),
     };
     registration.factory = []() -> Render::BaseEffectPtr { return std::make_unique<Render::ColorloopEffect>(); };
     return registration;

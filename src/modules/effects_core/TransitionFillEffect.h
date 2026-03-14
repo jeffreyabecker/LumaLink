@@ -70,6 +70,7 @@ class TransitionFillEffect : public BaseEffect
                 // returns, refilling back toward the background state.
         bool bounceRefill = false;
         lw::colors::palettes::PaletteSampleOptions<Color> samplingOptions = makeDefaultSampleOptions();
+        bool scalePalette = false;
     };
 
     class TransitionFillSampler

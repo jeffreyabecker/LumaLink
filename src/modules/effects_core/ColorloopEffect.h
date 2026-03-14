@@ -62,6 +62,7 @@ class ColorloopEffect : public BaseEffect
         // color unchanged; zero produces a fully white output.
         float blendAmount = 1.0f;
         lw::colors::palettes::PaletteSampleOptions<Color> samplingOptions = makeDefaultSampleOptions();
+        bool scalePalette = false;
     };
 
     class ColorloopSampler

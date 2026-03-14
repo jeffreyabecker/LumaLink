@@ -55,7 +55,6 @@ class RenderingManager
     [[nodiscard]] bool segmentDefinitionReferencesKnownOutputs(const SegmentDefinitionConfig& definition) const;
     void removeSegmentsMappedToOutput(std::string_view outputKey, SegmentConfig& segmentConfig,
                                       ConfiguredRenderStateStore& configuredState) const;
-    void appendRuntimeSyncCommands(RenderCommandBatch& commands, bool syncPalettes, bool syncEffects) const;
     void publishFullState();
     void appendSegmentSnapshot(const ConfiguredRenderSegmentState& segment, RenderCommandBatch& commands) const;
     void publishConfiguredSegmentChanges(const std::vector<ConfiguredRenderSegmentState>& previousSegments,
