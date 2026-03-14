@@ -58,9 +58,9 @@ class ColorloopEffect : public BaseEffect
         // of the full palette span.
         float phaseOffsetFraction = 0.0f;
 
-        // Controls desaturation toward white. One keeps the sampled palette
-        // color unchanged; zero produces a fully white output.
-        float blendAmount = 1.0f;
+        // Controls desaturation toward white in 16-bit unit space. 65535 keeps
+        // the sampled palette color unchanged; zero produces a fully white output.
+        uint16_t blendAmount = 65535U;
         lw::colors::palettes::PaletteSampleOptions<Color> samplingOptions = makeDefaultSampleOptions();
         bool scalePalette = false;
     };
@@ -71,34 +71,52 @@ class ColorloopEffect : public BaseEffect
         ColorloopSampler(RuntimePaletteInterface& palette, const size_t, const uint32_t frameNumber,
                          const ParameterSettings& settings,
                          const lw::colors::palettes::PaletteSampleOptions<Color>& options)
-            : palette_(palette), options_(options),
-              phaseIndex_(EffectsHelper::computePalettePhaseIndex(frameNumber, settings.phaseTimeMs,
-                                                                  settings.phaseOffsetFraction)),
-              blendAmount_(std::clamp(settings.blendAmount, 0.0f, 1.0f))
+            : colorSampler_(palette, options,
+                            EffectsHelper::computePalettePhaseIndex(frameNumber, settings.phaseTimeMs,
+                                                                    settings.phaseOffsetFraction)),
+              sampler_(lw::colors::palettes::ConstantSampler<Color>(whiteColor()), colorSampler_,
+                       lw::colors::palettes::ConstantSampler<uint16_t>(settings.blendAmount))
         {
         }
 
-        [[nodiscard]] Color operator()(const size_t paletteIndex) const
-        {
-            const Color sampled =
-                lw::colors::palettes::samplePaletteAt<Color>(palette_.stops(), phaseIndex_ + paletteIndex, options_);
-            if (blendAmount_ >= 1.0f)
-            {
-                return sampled;
-            }
-
-            const Color white{Color::MaxComponent, Color::MaxComponent, Color::MaxComponent, Color::MaxComponent,
-                              Color::MaxComponent};
-            // Lower blend amounts mix the sampled color toward white to match
-            // the intended "color richness" control surface.
-            return lw::linearBlendUnitFloat(white, sampled, blendAmount_);
-        }
+        [[nodiscard]] Color operator()(const size_t paletteIndex) const { return sampler_(paletteIndex); }
 
       private:
-        const RuntimePaletteInterface& palette_;
-        lw::colors::palettes::PaletteSampleOptions<Color> options_{};
-        size_t phaseIndex_ = 0U;
-        float blendAmount_ = 1.0f;
+        class PalettePhaseSampler
+        {
+          public:
+            PalettePhaseSampler(RuntimePaletteInterface& palette,
+                                const lw::colors::palettes::PaletteSampleOptions<Color>& options,
+                                const size_t phaseIndex)
+                : palette_(palette), options_(options), phaseIndex_(phaseIndex)
+            {
+            }
+
+            [[nodiscard]] Color operator()(const size_t paletteIndex) const
+            {
+                return lw::colors::palettes::samplePaletteAt<Color>(palette_.stops(), phaseIndex_ + paletteIndex,
+                                                                    options_);
+            }
+
+          private:
+            const RuntimePaletteInterface& palette_;
+            lw::colors::palettes::PaletteSampleOptions<Color> options_{};
+            size_t phaseIndex_ = 0U;
+        };
+
+        using BlendSampler =
+            lw::colors::palettes::TransitionSampler<Color, lw::colors::palettes::ConstantSampler<Color>,
+                                                    PalettePhaseSampler,
+                                                    lw::colors::palettes::ConstantSampler<uint16_t>, uint16_t>;
+
+        [[nodiscard]] static constexpr Color whiteColor()
+        {
+            return Color{Color::MaxComponent, Color::MaxComponent, Color::MaxComponent, Color::MaxComponent,
+                         Color::MaxComponent};
+        }
+
+        PalettePhaseSampler colorSampler_;
+        BlendSampler sampler_;
     };
 
     [[nodiscard]] static lw::colors::palettes::PaletteSampleOptions<Color> makeDefaultSampleOptions()

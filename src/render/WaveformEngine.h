@@ -17,15 +17,17 @@ using Waveform = EffectsHelper::Waveform;
 
 inline constexpr std::string_view PhaseSkewParameterId = EffectsHelper::PhaseSkewParameterId;
 static constexpr float SymmetricPhaseSkew = 0.5f;
+static constexpr uint16_t UnitIntervalMax = 65535U;
+static constexpr uint16_t SymmetricPhaseSkewU16 = UnitIntervalMax / 2U;
 
 struct Settings
 {
     uint32_t cycleTimeMs = 1000;
     Waveform waveform = Waveform::Sine;
-    float phaseOffsetFraction = 0.0f;
-    float phaseSkew = SymmetricPhaseSkew;
-    float minimumLevel = 0.0f;
-    float maximumLevel = 1.0f;
+    uint16_t phaseOffsetFraction = 0U;
+    uint16_t phaseSkew = SymmetricPhaseSkewU16;
+    uint16_t minimumLevel = 0U;
+    uint16_t maximumLevel = UnitIntervalMax;
 };
 
 [[nodiscard]] inline float sanitizeUnitInterval(const float value)
@@ -36,12 +38,18 @@ struct Settings
 [[nodiscard]] inline uint16_t sanitizeUnitIntervalU16(const float value)
 {
     const float clamped = sanitizeUnitInterval(value);
-    return static_cast<uint16_t>(clamped * 65535.0f);
+    return static_cast<uint16_t>(clamped * static_cast<float>(UnitIntervalMax));
+}
+
+[[nodiscard]] inline float unitIntervalU16ToFloat(const uint16_t value)
+{
+    return static_cast<float>(value) / static_cast<float>(UnitIntervalMax);
 }
 
 [[nodiscard]] inline uint16_t scaleUnitU16(const uint16_t value, const uint16_t factor)
 {
-    return static_cast<uint16_t>((static_cast<uint32_t>(value) * static_cast<uint32_t>(factor) + 32767U) / 65535U);
+    return static_cast<uint16_t>((static_cast<uint32_t>(value) * static_cast<uint32_t>(factor) + 32767U) /
+                                 static_cast<uint32_t>(UnitIntervalMax));
 }
 
 [[nodiscard]] inline uint16_t interpolateUnitU16(const uint16_t start, const uint16_t end, const uint16_t factor)
@@ -173,12 +181,11 @@ struct Settings
 
 [[nodiscard]] inline uint16_t computeLevelForPhaseU16(const uint16_t phase, const Settings& settings)
 {
-    const uint16_t lowerLevel = sanitizeUnitIntervalU16(std::min(settings.minimumLevel, settings.maximumLevel));
-    const uint16_t upperLevel = sanitizeUnitIntervalU16(std::max(settings.minimumLevel, settings.maximumLevel));
-    const uint16_t phaseOffset = sanitizeUnitIntervalU16(settings.phaseOffsetFraction);
-    const uint16_t shiftedPhase = static_cast<uint16_t>(phase + phaseOffset);
-    const float normalizedPhase = static_cast<float>(shiftedPhase) / 65535.0f;
-    const float skewedPhase = applyPhaseSkew(normalizedPhase, settings.phaseSkew);
+    const uint16_t lowerLevel = std::min(settings.minimumLevel, settings.maximumLevel);
+    const uint16_t upperLevel = std::max(settings.minimumLevel, settings.maximumLevel);
+    const uint16_t shiftedPhase = static_cast<uint16_t>(phase + settings.phaseOffsetFraction);
+    const float normalizedPhase = unitIntervalU16ToFloat(shiftedPhase);
+    const float skewedPhase = applyPhaseSkew(normalizedPhase, unitIntervalU16ToFloat(settings.phaseSkew));
     const uint16_t skewedPhaseU16 = sanitizeUnitIntervalU16(skewedPhase);
     const uint16_t envelope = computeEnvelopeU16(skewedPhaseU16, settings.waveform);
     return interpolateUnitU16(lowerLevel, upperLevel, envelope);
@@ -209,7 +216,7 @@ struct Settings
 
 [[nodiscard]] inline uint16_t computeLevelU16(const uint32_t frameNumber, const Settings& settings)
 {
-    const uint16_t upperLevel = sanitizeUnitIntervalU16(std::max(settings.minimumLevel, settings.maximumLevel));
+    const uint16_t upperLevel = std::max(settings.minimumLevel, settings.maximumLevel);
 
     if (settings.cycleTimeMs == 0U)
     {

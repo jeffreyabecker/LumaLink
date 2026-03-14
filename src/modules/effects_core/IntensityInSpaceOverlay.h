@@ -93,10 +93,10 @@ class IntensityInSpaceOverlay : public BaseEffect
     struct ParameterSettings
     {
         uint32_t phaseTimeMs = 0;
-        float phaseOffsetFraction = 0.0f;
-        float phaseSkew = WaveformEngine::SymmetricPhaseSkew;
-        float minimumLevel = 0.20f;
-        float maximumLevel = 1.0f;
+        uint16_t phaseOffsetFraction = 0U;
+        uint16_t phaseSkew = WaveformEngine::SymmetricPhaseSkewU16;
+        uint16_t minimumLevel = 13107U;
+        uint16_t maximumLevel = WaveformEngine::UnitIntervalMax;
         WaveformEngine::Waveform waveform = WaveformEngine::Waveform::Sine;
         EffectsHelper::BackgroundMode backgroundMode = EffectsHelper::BackgroundMode::Black;
         lw::colors::palettes::PaletteSampleOptions<Color> samplingOptions = makeDefaultSampleOptions();

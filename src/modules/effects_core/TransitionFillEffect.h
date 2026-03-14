@@ -18,21 +18,17 @@ namespace PicoLED::Render
 //
 // The effect samples the active palette as the foreground field and blends
 // toward a configurable background field after the travelling seam.
-// Derived effects choose whether the seam resets at the end or bounces back.
 class TransitionFillEffect : public BaseEffect
 {
-  protected:
+  public:
+    static constexpr uint32_t SyncTypeCode = 0x5452464Cu;
+
     using BackgroundMode = EffectsHelper::BackgroundMode;
 
-    explicit TransitionFillEffect(const bool bounceRefill, const BackgroundMode defaultBackgroundMode,
-                                  const uint32_t defaultFrameDelayMs = 16)
-        : BaseEffect(defaultFrameDelayMs)
-    {
-        settings_.bounceRefill = bounceRefill;
-        settings_.backgroundMode = defaultBackgroundMode;
-    }
+    explicit TransitionFillEffect(const uint32_t defaultFrameDelayMs = 16) : BaseEffect(defaultFrameDelayMs) {}
 
-  public:
+    [[nodiscard]] uint32_t typeCode() const override { return SyncTypeCode; }
+
     void setParameters(const std::span<std::pair<std::string_view, EffectParameterValue>>& parameters) override
     {
         settings_ = EffectsHelper::applySettingsFromParameters(parameters, settings_);

@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <span>
 #include <string_view>
+#include <type_traits>
 #include <utility>
 
 #include "colors/palette/Sampling.h"
@@ -25,6 +26,7 @@ inline constexpr std::string_view PhaseOffsetFractionParameterId = "phase_offset
 inline constexpr std::string_view MinimumLevelParameterId = "minimum_level";
 inline constexpr std::string_view MaximumLevelParameterId = "maximum_level";
 inline constexpr std::string_view PhaseSkewParameterId = "phase_skew";
+inline constexpr std::string_view MirrorModeParameterId = "mirror_mode";
 inline constexpr std::string_view BackgroundModeParameterId = "background_mode";
 inline constexpr std::string_view WaveformParameterId = "waveform";
 inline constexpr std::string_view WrapModeParameterId = "wrap_mode";
@@ -47,6 +49,9 @@ inline constexpr std::string_view WaveformTriangle = "triangle";
 inline constexpr std::string_view WaveformSaw = "saw";
 inline constexpr std::string_view WaveformPulse = "pulse";
 inline constexpr std::string_view WaveformEasedBreathe = "eased_breathe";
+
+inline constexpr std::string_view MirrorModeOneWayReset = "one_way_reset";
+inline constexpr std::string_view MirrorModeBounceRefill = "bounce_refill";
 
 inline constexpr std::string_view WrapModeClamp = "clamp";
 inline constexpr std::string_view WrapModeCircular = "circular";
@@ -273,6 +278,20 @@ class BackgroundColorSampler
 {
     const float clamped = sanitizeUnitInterval(value);
     return static_cast<uint16_t>(clamped * 65535.0f);
+}
+
+template <typename TValue> inline void assignUnitIntervalValue(TValue& target, const float value)
+{
+    using TargetType = std::remove_cvref_t<TValue>;
+
+    if constexpr (std::is_same_v<TargetType, uint16_t>)
+    {
+        target = sanitizeUnitIntervalU16(value);
+    }
+    else
+    {
+        target = sanitizeUnitInterval(value);
+    }
 }
 
 [[nodiscard]] inline uint16_t scaleUnitU16(const uint16_t value, const uint16_t factor)
@@ -538,6 +557,11 @@ struct TravelBlendState
     return value == ScalePaletteOn;
 }
 
+[[nodiscard]] inline bool parseBounceRefill(const std::string_view value)
+{
+    return value == MirrorModeBounceRefill;
+}
+
 template <typename TSettings>
 [[nodiscard]] TSettings
 applySettingsFromParameters(const std::span<std::pair<std::string_view, EffectParameterValue>>& parameters,
@@ -636,65 +660,65 @@ applySettingsFromParameters(const std::span<std::pair<std::string_view, EffectPa
             }
         }
 
-        if constexpr (requires(TSettings candidate, const float parsed) { candidate.blendAmount = parsed; })
+        if constexpr (requires(TSettings candidate) { candidate.blendAmount; })
         {
             if (parameterId == BlendAmountParameterId)
             {
                 if (const float* concreteValue = std::get_if<float>(&value))
                 {
-                    settings.blendAmount = sanitizeUnitInterval(*concreteValue);
+                    assignUnitIntervalValue(settings.blendAmount, *concreteValue);
                 }
 
                 continue;
             }
         }
 
-        if constexpr (requires(TSettings candidate, const float parsed) { candidate.phaseOffsetFraction = parsed; })
+        if constexpr (requires(TSettings candidate) { candidate.phaseOffsetFraction; })
         {
             if (parameterId == PhaseOffsetFractionParameterId)
             {
                 if (const float* concreteValue = std::get_if<float>(&value))
                 {
-                    settings.phaseOffsetFraction = sanitizeUnitInterval(*concreteValue);
+                    assignUnitIntervalValue(settings.phaseOffsetFraction, *concreteValue);
                 }
 
                 continue;
             }
         }
 
-        if constexpr (requires(TSettings candidate, const float parsed) { candidate.minimumLevel = parsed; })
+        if constexpr (requires(TSettings candidate) { candidate.minimumLevel; })
         {
             if (parameterId == MinimumLevelParameterId)
             {
                 if (const float* concreteValue = std::get_if<float>(&value))
                 {
-                    settings.minimumLevel = sanitizeUnitInterval(*concreteValue);
+                    assignUnitIntervalValue(settings.minimumLevel, *concreteValue);
                 }
 
                 continue;
             }
         }
 
-        if constexpr (requires(TSettings candidate, const float parsed) { candidate.maximumLevel = parsed; })
+        if constexpr (requires(TSettings candidate) { candidate.maximumLevel; })
         {
             if (parameterId == MaximumLevelParameterId)
             {
                 if (const float* concreteValue = std::get_if<float>(&value))
                 {
-                    settings.maximumLevel = sanitizeUnitInterval(*concreteValue);
+                    assignUnitIntervalValue(settings.maximumLevel, *concreteValue);
                 }
 
                 continue;
             }
         }
 
-        if constexpr (requires(TSettings candidate, const float parsed) { candidate.phaseSkew = parsed; })
+        if constexpr (requires(TSettings candidate) { candidate.phaseSkew; })
         {
             if (parameterId == PhaseSkewParameterId)
             {
                 if (const float* concreteValue = std::get_if<float>(&value))
                 {
-                    settings.phaseSkew = sanitizeUnitInterval(*concreteValue);
+                    assignUnitIntervalValue(settings.phaseSkew, *concreteValue);
                 }
 
                 continue;
@@ -811,6 +835,23 @@ applySettingsFromParameters(const std::span<std::pair<std::string_view, EffectPa
                 else if (const std::string* concreteValue = std::get_if<std::string>(&value))
                 {
                     settings.scalePalette = parseScalePalette(*concreteValue);
+                }
+
+                continue;
+            }
+        }
+
+        if constexpr (requires(TSettings candidate, const bool parsed) { candidate.bounceRefill = parsed; })
+        {
+            if (parameterId == MirrorModeParameterId)
+            {
+                if (const bool* concreteValue = std::get_if<bool>(&value))
+                {
+                    settings.bounceRefill = *concreteValue;
+                }
+                else if (const std::string* concreteValue = std::get_if<std::string>(&value))
+                {
+                    settings.bounceRefill = parseBounceRefill(*concreteValue);
                 }
 
                 continue;

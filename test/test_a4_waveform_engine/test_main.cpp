@@ -21,7 +21,7 @@ void test_waveform_engine_phase_offset_shifts_pulse_phase()
     Settings settings;
     settings.cycleTimeMs = 1000;
     settings.waveform = Waveform::Pulse;
-    settings.phaseOffsetFraction = 0.75f;
+    settings.phaseOffsetFraction = PicoLED::Render::WaveformEngine::sanitizeUnitIntervalU16(0.75f);
 
     const uint16_t levelAtStart = PicoLED::Render::WaveformEngine::computeLevelU16(0, settings);
     const uint16_t levelAtHalfCycle = PicoLED::Render::WaveformEngine::computeLevelU16(500, settings);
@@ -35,7 +35,7 @@ void test_waveform_engine_phase_skew_controls_pulse_duty_window()
     Settings settings;
     settings.cycleTimeMs = 1000;
     settings.waveform = Waveform::Pulse;
-    settings.phaseSkew = 0.25f;
+    settings.phaseSkew = PicoLED::Render::WaveformEngine::sanitizeUnitIntervalU16(0.25f);
 
     const uint16_t earlyLevel = PicoLED::Render::WaveformEngine::computeLevelU16(200, settings);
     const uint16_t lateLevel = PicoLED::Render::WaveformEngine::computeLevelU16(300, settings);
@@ -49,10 +49,10 @@ void test_waveform_engine_phase_skew_moves_triangle_low_point()
     Settings symmetricSettings;
     symmetricSettings.cycleTimeMs = 1000;
     symmetricSettings.waveform = Waveform::Triangle;
-    symmetricSettings.phaseSkew = 0.5f;
+    symmetricSettings.phaseSkew = PicoLED::Render::WaveformEngine::SymmetricPhaseSkewU16;
 
     Settings skewedSettings = symmetricSettings;
-    skewedSettings.phaseSkew = 0.25f;
+    skewedSettings.phaseSkew = PicoLED::Render::WaveformEngine::sanitizeUnitIntervalU16(0.25f);
 
     const uint16_t symmetricLevel = PicoLED::Render::WaveformEngine::computeLevelU16(250, symmetricSettings);
     const uint16_t skewedLevel = PicoLED::Render::WaveformEngine::computeLevelU16(250, skewedSettings);
@@ -66,8 +66,8 @@ void test_waveform_engine_minimum_and_maximum_levels_bound_output()
     Settings settings;
     settings.cycleTimeMs = 1000;
     settings.waveform = Waveform::Pulse;
-    settings.minimumLevel = 0.25f;
-    settings.maximumLevel = 0.75f;
+    settings.minimumLevel = PicoLED::Render::WaveformEngine::sanitizeUnitIntervalU16(0.25f);
+    settings.maximumLevel = PicoLED::Render::WaveformEngine::sanitizeUnitIntervalU16(0.75f);
 
     const uint16_t highLevel = PicoLED::Render::WaveformEngine::computeLevelU16(0, settings);
     const uint16_t lowLevel = PicoLED::Render::WaveformEngine::computeLevelU16(500, settings);
@@ -81,8 +81,8 @@ void test_waveform_engine_swaps_reversed_minimum_and_maximum_levels()
     Settings settings;
     settings.cycleTimeMs = 1000;
     settings.waveform = Waveform::Pulse;
-    settings.minimumLevel = 0.80f;
-    settings.maximumLevel = 0.20f;
+    settings.minimumLevel = PicoLED::Render::WaveformEngine::sanitizeUnitIntervalU16(0.80f);
+    settings.maximumLevel = PicoLED::Render::WaveformEngine::sanitizeUnitIntervalU16(0.20f);
 
     const uint16_t highLevel = PicoLED::Render::WaveformEngine::computeLevelU16(0, settings);
     const uint16_t lowLevel = PicoLED::Render::WaveformEngine::computeLevelU16(500, settings);

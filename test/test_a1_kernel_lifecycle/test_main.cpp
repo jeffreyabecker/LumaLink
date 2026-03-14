@@ -584,11 +584,12 @@ void test_kernel_registers_effect_catalog_query_and_flows_tags()
     TEST_ASSERT_EQUAL_STRING("Wipe", wipeIterator->displayName.c_str());
     TEST_ASSERT_EQUAL_STRING("effects.core", wipeIterator->sourceModule.c_str());
     TEST_ASSERT_EQUAL_STRING("core,motion,transition,wipe", wipeIterator->tags.c_str());
-    TEST_ASSERT_EQUAL_UINT32(4, static_cast<uint32_t>(wipeIterator->parameters.size()));
+    TEST_ASSERT_EQUAL_UINT32(5, static_cast<uint32_t>(wipeIterator->parameters.size()));
     TEST_ASSERT_EQUAL_STRING("travel_time_ms", wipeIterator->parameters[0].id.c_str());
     TEST_ASSERT_EQUAL_STRING("edge_softness", wipeIterator->parameters[1].id.c_str());
     TEST_ASSERT_EQUAL_STRING("background_mode", wipeIterator->parameters[2].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("scale_palette", wipeIterator->parameters[3].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("mirror_mode", wipeIterator->parameters[3].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("scale_palette", wipeIterator->parameters[4].id.c_str());
 
     const auto sweepIterator =
         std::find_if(result.response->effects.begin(), result.response->effects.end(),
@@ -597,11 +598,12 @@ void test_kernel_registers_effect_catalog_query_and_flows_tags()
     TEST_ASSERT_EQUAL_STRING("Sweep", sweepIterator->displayName.c_str());
     TEST_ASSERT_EQUAL_STRING("effects.core", sweepIterator->sourceModule.c_str());
     TEST_ASSERT_EQUAL_STRING("core,motion,transition,sweep", sweepIterator->tags.c_str());
-    TEST_ASSERT_EQUAL_UINT32(4, static_cast<uint32_t>(sweepIterator->parameters.size()));
+    TEST_ASSERT_EQUAL_UINT32(5, static_cast<uint32_t>(sweepIterator->parameters.size()));
     TEST_ASSERT_EQUAL_STRING("travel_time_ms", sweepIterator->parameters[0].id.c_str());
     TEST_ASSERT_EQUAL_STRING("edge_softness", sweepIterator->parameters[1].id.c_str());
     TEST_ASSERT_EQUAL_STRING("background_mode", sweepIterator->parameters[2].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("scale_palette", sweepIterator->parameters[3].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("mirror_mode", sweepIterator->parameters[3].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("scale_palette", sweepIterator->parameters[4].id.c_str());
 
     const auto colorloopIterator =
         std::find_if(result.response->effects.begin(), result.response->effects.end(),
@@ -689,22 +691,24 @@ void test_kernel_registers_effect_catalog_query_and_flows_tags()
                      [](const auto& effect) { return effect.id == EffectsCoreModule::WipeEffectId; });
     TEST_ASSERT_TRUE(dispatchedWipeIterator != dispatchedModel.effects.end());
     TEST_ASSERT_EQUAL_STRING("Wipe", dispatchedWipeIterator->displayName.c_str());
-    TEST_ASSERT_EQUAL_UINT32(4, static_cast<uint32_t>(dispatchedWipeIterator->parameters.size()));
+    TEST_ASSERT_EQUAL_UINT32(5, static_cast<uint32_t>(dispatchedWipeIterator->parameters.size()));
     TEST_ASSERT_EQUAL_STRING("travel_time_ms", dispatchedWipeIterator->parameters[0].id.c_str());
     TEST_ASSERT_EQUAL_STRING("edge_softness", dispatchedWipeIterator->parameters[1].id.c_str());
     TEST_ASSERT_EQUAL_STRING("background_mode", dispatchedWipeIterator->parameters[2].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("scale_palette", dispatchedWipeIterator->parameters[3].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("mirror_mode", dispatchedWipeIterator->parameters[3].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("scale_palette", dispatchedWipeIterator->parameters[4].id.c_str());
 
     const auto dispatchedSweepIterator =
         std::find_if(dispatchedModel.effects.begin(), dispatchedModel.effects.end(),
                      [](const auto& effect) { return effect.id == EffectsCoreModule::SweepEffectId; });
     TEST_ASSERT_TRUE(dispatchedSweepIterator != dispatchedModel.effects.end());
     TEST_ASSERT_EQUAL_STRING("Sweep", dispatchedSweepIterator->displayName.c_str());
-    TEST_ASSERT_EQUAL_UINT32(4, static_cast<uint32_t>(dispatchedSweepIterator->parameters.size()));
+    TEST_ASSERT_EQUAL_UINT32(5, static_cast<uint32_t>(dispatchedSweepIterator->parameters.size()));
     TEST_ASSERT_EQUAL_STRING("travel_time_ms", dispatchedSweepIterator->parameters[0].id.c_str());
     TEST_ASSERT_EQUAL_STRING("edge_softness", dispatchedSweepIterator->parameters[1].id.c_str());
     TEST_ASSERT_EQUAL_STRING("background_mode", dispatchedSweepIterator->parameters[2].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("scale_palette", dispatchedSweepIterator->parameters[3].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("mirror_mode", dispatchedSweepIterator->parameters[3].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("scale_palette", dispatchedSweepIterator->parameters[4].id.c_str());
 
     const auto dispatchedColorloopIterator =
         std::find_if(dispatchedModel.effects.begin(), dispatchedModel.effects.end(),

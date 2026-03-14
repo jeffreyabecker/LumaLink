@@ -60,10 +60,10 @@ class IntensityInTimeOverlay : public BaseEffect
     {
         uint32_t cycleTimeMs = 1000;
         WaveformEngine::Waveform waveform = WaveformEngine::Waveform::Sine;
-        float phaseOffsetFraction = 0.0f;
-        float phaseSkew = WaveformEngine::SymmetricPhaseSkew;
-        float minimumLevel = 0.0f;
-        float maximumLevel = 1.0f;
+        uint16_t phaseOffsetFraction = 0U;
+        uint16_t phaseSkew = WaveformEngine::SymmetricPhaseSkewU16;
+        uint16_t minimumLevel = 0U;
+        uint16_t maximumLevel = WaveformEngine::UnitIntervalMax;
         EffectsHelper::BackgroundMode backgroundMode = EffectsHelper::BackgroundMode::Black;
         lw::colors::palettes::PaletteSampleOptions<Color> samplingOptions = makeDefaultSampleOptions();
     };

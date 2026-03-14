@@ -5,8 +5,7 @@
 #include "modules/effects_core/ColorloopEffect.h"
 #include "modules/effects_core/IntensityInSpaceOverlay.h"
 #include "modules/effects_core/IntensityInTimeOverlay.h"
-#include "modules/effects_core/SweepEffect.h"
-#include "modules/effects_core/WipeEffect.h"
+#include "modules/effects_core/TransitionFillEffect.h"
 #include "render/FillEffect.h"
 #include "render/WaveformEngine.h"
 
@@ -90,17 +89,17 @@ makeBackgroundModeParameter(std::string_view initialValue = EffectParameters::Ba
     return descriptor;
 }
 
-Render::EffectParameterDescriptor makeTransitionBackgroundModeParameter(std::string_view initialValue)
+Render::EffectParameterDescriptor makeMirrorModeParameter(std::string_view initialValue)
 {
     Render::EffectParameterDescriptor descriptor;
-    descriptor.id = std::string(EffectParameters::BackgroundModeParameterId);
-    descriptor.displayName = "Background Mode";
+    descriptor.id = std::string(EffectParameters::MirrorModeParameterId);
+    descriptor.displayName = "Mirror Mode";
     descriptor.valueType = Render::EffectParameterValueType::Enum;
     descriptor.controlType = Render::EffectParameterControlType::Radio;
     descriptor.initialValue = std::string(initialValue);
     descriptor.options = {
-        Render::EffectParameterOption{std::string(EffectParameters::BackgroundModeBlack), "Black"},
-        Render::EffectParameterOption{std::string(EffectParameters::BackgroundModeFill), "Fill"},
+        Render::EffectParameterOption{std::string(EffectParameters::MirrorModeOneWayReset), "One-Way Reset"},
+        Render::EffectParameterOption{std::string(EffectParameters::MirrorModeBounceRefill), "Bounce Refill"},
     };
     return descriptor;
 }
@@ -283,10 +282,11 @@ Render::EffectRegistration makeWipeRegistration()
     registration.parameters = {
         makeTravelTimeParameter(),
         makeFloatSliderParameter(EffectParameters::EdgeSoftnessParameterId, "Edge Softness", 0.0f, 0.0f, 1.0f),
-        makeTransitionBackgroundModeParameter(EffectParameters::BackgroundModeBlack),
+        makeBackgroundModeParameter(EffectParameters::BackgroundModeBlack),
+        makeMirrorModeParameter(EffectParameters::MirrorModeOneWayReset),
         makeScalePaletteParameter(),
     };
-    registration.factory = []() -> Render::BaseEffectPtr { return std::make_unique<Render::WipeEffect>(); };
+    registration.factory = []() -> Render::BaseEffectPtr { return std::make_unique<Render::TransitionFillEffect>(); };
     return registration;
 }
 
@@ -305,10 +305,11 @@ Render::EffectRegistration makeSweepRegistration()
     registration.parameters = {
         makeTravelTimeParameter(),
         makeFloatSliderParameter(EffectParameters::EdgeSoftnessParameterId, "Edge Softness", 0.10f, 0.0f, 1.0f),
-        makeTransitionBackgroundModeParameter(EffectParameters::BackgroundModeFill),
+        makeBackgroundModeParameter(EffectParameters::BackgroundModeFill),
+        makeMirrorModeParameter(EffectParameters::MirrorModeBounceRefill),
         makeScalePaletteParameter(),
     };
-    registration.factory = []() -> Render::BaseEffectPtr { return std::make_unique<Render::SweepEffect>(); };
+    registration.factory = []() -> Render::BaseEffectPtr { return std::make_unique<Render::TransitionFillEffect>(); };
     return registration;
 }
 

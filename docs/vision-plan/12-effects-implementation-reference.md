@@ -363,8 +363,8 @@ The first `effects.core` wave should keep its parameter surface intentionally sm
 | `blink` | `blink_gate` | `cycle_rate`, `lit_fraction`, `background_mode` | Foreground color and strobe-like behavior should come from parameters or presets, not duplicate ids. In PicoLED, palette-derived blink variants should stay fixed by registration or explicit anchor parameters rather than public `palette` or `palette_accent` color-mode options. `background_mode` should use the shared palette-derived background enum rather than anchored accent semantics. |
 | `breathe` | `pulse_mix` | `cycle_rate`, `blend_amount`, `background_mode` | Lock `waveform=eased_breathe`. |
 | `fade` | `pulse_mix` | `cycle_rate`, `blend_amount`, `background_mode` | Lock `waveform=triangle` or equivalent symmetric pulse. |
-| `wipe` | `wipe_travel` | `travel_rate`, `edge_softness`, `background_mode` | Lock `mirror_mode=one_way_reset`. The default foreground should stay palette-derived without a public mode switch. |
-| `sweep` | `wipe_travel` | `travel_rate`, `edge_softness`, `background_mode` | Lock `mirror_mode=bounce_refill`. The default foreground should stay palette-derived without a public mode switch. |
+| `wipe` | `wipe_travel` | `travel_rate`, `edge_softness`, `background_mode`, `mirror_mode` | The default foreground should stay palette-derived without a public mode switch. `mirror_mode` should default to `one_way_reset` for the wipe registration. |
+| `sweep` | `wipe_travel` | `travel_rate`, `edge_softness`, `background_mode`, `mirror_mode` | The default foreground should stay palette-derived without a public mode switch. `mirror_mode` should default to `bounce_refill` for the sweep registration. |
 | `colorloop` | `hue_fill_cycle` | `phase_rate`, `blend_amount` | Expose white-mix richness, not WLED's `Saturation` wording. Review whether palette selection should be disabled if the final implementation is pure hue-wheel generation. |
 | `rainbow` | `spatial_rainbow` | `phase_rate`, `field_scale` | `field_scale` controls stripe density. Review whether palette selection should be disabled if the final implementation is pure procedural rainbow. |
 
