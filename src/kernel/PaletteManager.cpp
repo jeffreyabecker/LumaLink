@@ -5,6 +5,7 @@
 #include <unordered_set>
 
 #include "render/PaletteFactory.h"
+#include "render/PaletteGeneratorRegistry.h"
 
 namespace PicoLED
 {
@@ -12,12 +13,21 @@ namespace PicoLED
 namespace
 {
 
-static const std::array<std::string, 4> SupportedGeneratorIds{
-    "lw.rainbow",
-    "lw.temporal-rainbow",
-    "lw.random-smooth",
-    "lw.random-cycle",
-};
+[[nodiscard]] std::vector<std::string> buildSupportedGeneratorIds()
+{
+    std::vector<std::string> ids;
+    const std::span<const PaletteGeneratorDescriptor> generators = paletteGeneratorDescriptors();
+    ids.reserve(generators.size());
+
+    for (const PaletteGeneratorDescriptor& generator : generators)
+    {
+        ids.push_back(std::string(generator.id));
+    }
+
+    return ids;
+}
+
+static const std::vector<std::string> SupportedGeneratorIds = buildSupportedGeneratorIds();
 
 struct RuntimeBuildResult
 {

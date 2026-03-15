@@ -48,12 +48,30 @@ struct PaletteCatalogEntryReadModel
     std::map<std::string, std::string> params;
 };
 
+struct PaletteGeneratorParameterReadModel
+{
+    std::string key;
+    std::string valueType;
+    bool required = false;
+    std::string defaultValue;
+    std::string minimumValue;
+    std::string maximumValue;
+};
+
+struct PaletteGeneratorDescriptorReadModel
+{
+    std::string id;
+    std::string displayName;
+    std::vector<PaletteGeneratorParameterReadModel> parameters;
+};
+
 struct PaletteCatalogReadModel
 {
     uint32_t schemaVersion = 1;
     uint32_t stateVersion = 0;
     std::string fallbackPaletteId;
     std::vector<std::string> supportedGeneratorIds;
+    std::vector<PaletteGeneratorDescriptorReadModel> generators;
     std::vector<PaletteCatalogEntryReadModel> palettes;
 };
 

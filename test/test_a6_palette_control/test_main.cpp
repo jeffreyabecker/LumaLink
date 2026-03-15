@@ -204,6 +204,7 @@ void test_palette_control_contracts_are_published_through_shared_control_catalog
 
     TEST_ASSERT_NOT_NULL(strstr(upsertContract->requestSchema.c_str(), "\"palette\""));
     TEST_ASSERT_NOT_NULL(strstr(paletteCatalogContract->responseSchema.c_str(), "\"fallbackPaletteId\""));
+    TEST_ASSERT_NOT_NULL(strstr(paletteCatalogContract->responseSchema.c_str(), "\"generators\""));
     TEST_ASSERT_NOT_NULL(strstr(paletteGetContract->requestSchema.c_str(), "\"paletteId\""));
     TEST_ASSERT_NOT_NULL(strstr(removeContract->requestSchema.c_str(), "\"paletteId\""));
     TEST_ASSERT_NOT_NULL(strstr(outputsContract->responseSchema.c_str(), "\"outputsConfig\""));
@@ -228,7 +229,16 @@ void test_palette_catalog_query_returns_serial_friendly_read_model()
     TEST_ASSERT_EQUAL_UINT32(1, result.response->schemaVersion);
     TEST_ASSERT_EQUAL_STRING("fallback", result.response->fallbackPaletteId.c_str());
     TEST_ASSERT_EQUAL_UINT32(4, result.response->supportedGeneratorIds.size());
+    TEST_ASSERT_EQUAL_UINT32(4, result.response->generators.size());
     TEST_ASSERT_EQUAL_UINT32(2, result.response->palettes.size());
+    TEST_ASSERT_EQUAL_STRING("lw.rainbow", result.response->generators[0].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("Rainbow", result.response->generators[0].displayName.c_str());
+    TEST_ASSERT_EQUAL_UINT32(5, result.response->generators[0].parameters.size());
+    TEST_ASSERT_EQUAL_STRING("stopCount", result.response->generators[0].parameters[0].key.c_str());
+    TEST_ASSERT_EQUAL_STRING("integer", result.response->generators[0].parameters[0].valueType.c_str());
+    TEST_ASSERT_EQUAL_STRING("16", result.response->generators[0].parameters[0].defaultValue.c_str());
+    TEST_ASSERT_EQUAL_STRING("2", result.response->generators[0].parameters[0].minimumValue.c_str());
+    TEST_ASSERT_EQUAL_STRING("64", result.response->generators[0].parameters[0].maximumValue.c_str());
     TEST_ASSERT_EQUAL_STRING("aurora", result.response->palettes[0].id.c_str());
     TEST_ASSERT_EQUAL_STRING("stops", result.response->palettes[0].sourceKind.c_str());
 }

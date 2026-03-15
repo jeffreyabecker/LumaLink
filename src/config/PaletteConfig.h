@@ -14,6 +14,7 @@
 
 #include "ColorTypes.h"
 #include "colors/palette/Types.h"
+#include "render/PaletteGeneratorRegistry.h"
 
 #include "util/Json.h"
 
@@ -370,6 +371,12 @@ validatePaletteCatalog(const std::vector<PaletteDefinitionConfig>& palettes)
         }
 
         if (!palette.source.hasParamsObject)
+        {
+            issues.push_back({PaletteConfigIssueCode::InvalidGeneratorParams, index});
+            continue;
+        }
+
+        if (!validatePaletteGeneratorSource(palette.source))
         {
             issues.push_back({PaletteConfigIssueCode::InvalidGeneratorParams, index});
         }

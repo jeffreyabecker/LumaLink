@@ -2,6 +2,8 @@
 
 #include <memory>
 
+#include "render/PaletteGeneratorRegistry.h"
+
 namespace PicoLED
 {
 
@@ -21,6 +23,34 @@ using namespace PaletteControl;
     entry.generatorId = palette.source.generatorId;
     entry.params = palette.source.params;
     return entry;
+}
+
+[[nodiscard]] PaletteControl::PaletteGeneratorParameterReadModel
+toParameterReadModel(const PaletteGeneratorParameterDescriptor& parameter)
+{
+    PaletteControl::PaletteGeneratorParameterReadModel model;
+    model.key = std::string(parameter.key);
+    model.valueType = std::string(parameter.valueType);
+    model.required = parameter.required;
+    model.defaultValue = std::string(parameter.defaultValue);
+    model.minimumValue = std::string(parameter.minimumValue);
+    model.maximumValue = std::string(parameter.maximumValue);
+    return model;
+}
+
+[[nodiscard]] PaletteControl::PaletteGeneratorDescriptorReadModel
+toGeneratorReadModel(const PaletteGeneratorDescriptor& generator)
+{
+    PaletteControl::PaletteGeneratorDescriptorReadModel model;
+    model.id = std::string(generator.id);
+    model.displayName = std::string(generator.displayName);
+
+    for (const PaletteGeneratorParameterDescriptor& parameter : generator.parameters)
+    {
+        model.parameters.push_back(toParameterReadModel(parameter));
+    }
+
+    return model;
 }
 
 [[nodiscard]] const PaletteDefinitionConfig* findPaletteById(const PaletteManager& paletteManager,
@@ -47,9 +77,10 @@ using namespace PaletteControl;
         model.fallbackPaletteId = fallback->id;
     }
 
-    for (const std::string& generatorId : paletteManager.supportedGeneratorIds())
+    for (const PaletteGeneratorDescriptor& generator : paletteGeneratorDescriptors())
     {
-        model.supportedGeneratorIds.push_back(generatorId);
+        model.supportedGeneratorIds.push_back(std::string(generator.id));
+        model.generators.push_back(toGeneratorReadModel(generator));
     }
 
     for (const PaletteDefinitionConfig& palette : paletteManager.palettes())
