@@ -1,218 +1,301 @@
-# Fire Palette Smoothed Target Modulation
+# Fire Scalar Drivers And Smoothing
 
 Status: reference design
 
-This document describes a fire-like modulation strategy driven by smoothed random targets. Instead of simulating heat transport, the system chooses new brightness or blend targets and eases toward them over time.
+This document consolidates two earlier fire-oriented ideas into one architecture:
 
-This approach is especially useful for candle flames, lantern shimmer, and other small flame sources where soft temporal instability matters more than explicit upward convection.
+- noise-field indexing as a scalar source strategy
+- smoothed target modulation as a temporal shaping strategy
+
+The key simplification is that these are not competing designs. One answers where the fire control signal comes from, and the other answers how fast it is allowed to move.
 
 ## Goals
 
-- Produce organic flicker without high-frequency noise.
-- Avoid abrupt changes by easing toward randomly chosen targets.
-- Keep the implementation deterministic and lightweight.
-- Support both a global flame and multi-flame variants.
+- Define one fire-oriented scalar pipeline instead of multiple overlapping plans.
+- Keep color policy separate from scalar generation.
+- Separate source generation from temporal shaping.
+- Support lightweight deterministic implementations on embedded targets.
+- Support both per-pixel and higher-level palette-parameter modulation.
 
 ## Non-Goals
 
-- Does not simulate diffusion or buoyant heat flow.
-- Does not create thermal structure by itself.
-- Does not require palette regeneration each frame.
+- Does not prescribe a full fluid or heat simulation.
+- Does not require noise for every fire effect.
+- Does not require palette regeneration every frame.
+- Does not force a 2D-only or 1D-only implementation.
 
-## 1. Core Idea
+## 1. Core Model
 
-Maintain a scalar control value `s` and a target value `sTarget`.
+Represent the effect as a scalar driver pipeline:
 
-Each update:
+`raw(x, t) = source(x, t, sourceParams)`
 
-1. Move `s` toward `sTarget` by some step.
-2. When `s` reaches `sTarget`, choose a new target.
-3. Use `s` to control brightness, blend amount, or envelope gain.
+`shaped(x, t) = temporalShape(raw, previousState, shapingParams)`
 
-The model is:
+`index(x, t) = indexMap(shaped, x, renderParams)`
 
-`s(t + 1) = moveToward(s(t), sTarget, fadeStep)`
+`bri(x, t) = brightnessMap(shaped, x, renderParams)`
 
-When `s == sTarget`, re-sample a new target and a new fade step.
+`color(x, t) = samplePalette(index, bri)`
 
-This gives a low-pass random signal that reads as flame movement rather than harsh flicker.
+This decomposition is the important consolidation. It gives one vocabulary for both prior plans.
 
-## 2. Why It Works
+## 2. Source Strategies
 
-Real small flames do not jump to entirely unrelated states every frame. They wander.
+The source strategy defines the raw fire signal before temporal shaping.
 
-Smoothed target modulation captures that wandering by:
+### 2.1 Noise-Field Source
 
-- keeping temporal continuity
-- allowing irregular peak and trough durations
-- making the output feel alive without requiring complex state simulation
+Use a moving scalar noise field:
 
-## 3. Control Signal Variants
+`raw(x, t) = noise8(x * scaleX + offset(t))`
 
-### 3.1 Brightness Blend Signal
+or in 2D:
 
-Use `s` as a blend amount between a base color and a sampled palette color:
+`raw(x, y, t) = noise8(x * scaleX, y * scaleY + offset(t))`
 
-`output = blend(baseColor, paletteColor, s)`
+This is the right choice when the target look needs:
 
-This is good when the palette represents hotter states and the base color represents embers or background.
+- coherent spatial turbulence
+- organic body motion
+- multi-scale texture
+- a natural extension to 2D flames
 
-### 3.2 Envelope Gain Signal
+Noise is best treated as a field source, not as a smoothing method.
 
-Use `s` as a multiplier on one or more procedural envelopes:
+### 2.2 Smoothed-Target Source
 
-`flareGainNow = scale8(flareGainMax, s)`
+Maintain a scalar state `s`, a target `sTarget`, and a move rate `fadeStep`.
 
-This is a strong match for a fire palette generator because it can modulate hotspot strength without changing the rest of the palette architecture.
+`raw(t + 1) = moveToward(raw(t), sTarget, fadeStep)`
 
-### 3.3 Brightness Signal
+When the target is reached, sample a new target and rate.
 
-Use `s` directly as a brightness scale:
+This is the right choice when the target look needs:
 
-`output = scaleColor(color, s)`
+- candle wander
+- lantern shimmer
+- torch breathing
+- simple deterministic modulation without a noise field
 
-This is the simplest version and works well for candle-like effects.
+This source is primarily temporal, not spatial. It works best for one global driver or a small set of flame cells.
 
-## 4. Target Selection
+### 2.3 Hybrid Source
 
-Targets should not be uniformly random if a specific flame character is desired.
-
-Useful target selection strategies:
-
-- uniform random over a bounded range
-- biased random favoring mid-high values
-- two-stage random where very low values are rejected or lifted upward
-
-A flame often looks better if low values are less common than mid values.
+A useful default is to combine a spatial source with a slower shared modulation signal.
 
 Example:
+
+`raw(x, t) = scale8(noiseField(x, t), globalWander(t))`
+
+This keeps turbulence while adding slower flame character changes.
+
+## 3. Temporal Shaping Strategies
+
+Temporal shaping is the real consolidation point. It can be applied to either source family.
+
+### 3.1 None
+
+Use the raw source directly.
+
+This is valid for already-smooth sources or intentionally nervous flame motion.
+
+### 3.2 Move-Toward Smoothing
+
+Use bounded rise and fall steps:
 
 ```text
-target = random8(range) + random8(range)
-if target < floor:
-    target = floor + random8(range)
+if target > current:
+    current = min(target, current + riseStep)
+else:
+    current = max(target, current - fallStep)
 ```
 
-This yields a distribution biased toward the middle and upper range.
+This is integer-friendly and gives art-directable asymmetry.
 
-## 5. Fade Step Selection
+### 3.3 Low-Pass Or EMA-Style Smoothing
 
-Fade speed determines how quickly the flame changes character.
+Apply a simple low-pass filter:
 
-Recommended pattern:
+`shaped = shaped + alpha * (raw - shaped)`
 
-1. Compute `difference = abs(sTarget - s)`.
-2. Set `fadeStep` proportional to `difference`.
-3. Clamp to at least `1`.
+In integer implementations this becomes a weighted blend or right-shift form.
 
-Example:
+This is useful when a noise field is visually correct but too jittery.
 
-`fadeStep = max(1, difference >> speedFactor)`
+### 3.4 Separate Rise And Fall Response
 
-This makes large jumps take more than one frame while still converging faster than tiny changes.
-
-## 6. Single-Flame and Multi-Flame Forms
-
-### 6.1 Single-Flame
-
-One scalar state drives the whole strip or palette.
-
-This is useful for:
-
-- candles
-- torches seen from a distance
-- background ambience
-
-### 6.2 Multi-Flame
-
-Each flame or segment keeps its own state:
-
-- `s[i]`
-- `sTarget[i]`
-- `fadeStep[i]`
-
-This creates multiple independently breathing flame cells.
-
-For a palette generator, multi-flame control can modulate separate envelope lobes or stop groups.
-
-## 7. Palette-Centric Interpretation
-
-In a palette-oriented system, the best use of this technique is often not "modulate every output sample independently." A better interpretation is:
-
-- use smoothed random signals to drive palette parameters over time
-- keep the palette itself spatially coherent
+Fire often looks better when heating and cooling have different rates.
 
 Examples:
 
-- modulate flare gain
-- modulate white-core desaturation amount
-- modulate ember bed brightness
-- modulate palette scroll speed
+- faster rise, slower fall for flare persistence
+- slower rise, faster fall for ember collapse
 
-This keeps the flame coherent while still producing organic variation.
+This is the most valuable general smoothing extension and likely covers much of what earlier separate plans were trying to express.
 
-## 8. Integer Math
+## 4. Mapping The Shaped Scalar
 
-The technique is naturally integer-friendly.
+Once a shaped scalar exists, several output interpretations become available.
 
-Reference helpers:
+### 4.1 Palette Index
 
-`qadd8(a, b)` for saturating add
+`index = shaped`
 
-`qsub8(a, b)` for saturating subtract
+or a biased version:
 
-`absDiff8(a, b)` for absolute difference
+`index = min(255, scale8(shaped, gain) + baseHeatBias(x))`
 
-Move-toward step:
+### 4.2 Brightness
+
+`bri = shaped`
+
+or:
+
+`bri = scale8(shaped, brightnessGain)`
+
+### 4.3 Higher-Level Palette Parameter Modulation
+
+Use the shaped scalar to modulate palette or generator parameters instead of direct per-pixel output.
+
+Examples:
+
+- flare gain
+- ember floor
+- white-core intensity
+- palette scroll speed
+- turbulence gain
+
+This is often the cleanest interpretation for a palette-centric renderer.
+
+## 5. Position And Bias
+
+Neither source family automatically reads as fire without some spatial or semantic bias.
+
+Useful bias terms include:
+
+- ignition-side heat bias
+- vertical heat falloff
+- ember floor
+- flare ceiling
+
+Example:
+
+`index = min(255, scale8(shaped, turbulenceGain) + baseHeatBias(x))`
+
+This is why smoothing alone cannot replace noise-field indexing. Smoothing changes response, while bias defines flame anatomy.
+
+## 6. Parameter Set
+
+If these ideas are implemented as one effect family, the shared parameter surface should stay small.
+
+Recommended core groups:
+
+### 6.1 Source Parameters
+
+- `sourceMode`: `noise-field`, `smoothed-target`, or `hybrid`
+- `scaleX`
+- `scaleY`
+- `scrollSpeed`
+- `targetFloor`
+- `targetCeiling`
+- `targetBias`
+
+### 6.2 Smoothing Parameters
+
+- `smoothingMode`: `none`, `move-toward`, `low-pass`
+- `riseRate`
+- `fallRate`
+- `targetRetargetRate`
+- `globalWanderMix`
+
+### 6.3 Rendering Parameters
+
+- `baseHeatBias`
+- `brightnessGain`
+- `turbulenceGain`
+- `paletteScrollSpeed`
+- `flareGainMax`
+
+This is the most practical consolidation: do not keep separate top-level effect plans when a common source plus shaping parameter model is enough.
+
+## 7. When To Use Each Mode
+
+Use `smoothed-target` when:
+
+- the flame is small
+- spatial coherence matters less than temporal softness
+- you want candle or lantern behavior
+
+Use `noise-field` when:
+
+- the flame needs turbulent structure
+- the output spans a strip or matrix with visible anatomy
+- 2D support matters
+
+Use `hybrid` when:
+
+- you want spatial turbulence and slower shared wander
+- the pure noise result looks too mechanical
+- the pure smoothed-target result looks too flat
+
+## 8. Integer Math Guidance
+
+All three modes should remain integer-friendly.
+
+Useful helpers:
+
+- `qadd8`
+- `qsub8`
+- `absDiff8`
+- `scale8`
+- fixed-point or shift-based smoothing
+
+For move-toward shaping:
 
 ```text
-if sTarget > s:
-    s = min(sTarget, s + fadeStep)
+if target > current:
+    current = min(target, current + riseStep)
 else:
-    s = max(sTarget, s - fadeStep)
+    current = max(target, current - fallStep)
 ```
 
-## 9. Tuning Notes
+For low-pass shaping, prefer a shift-based form when possible.
 
-- Faster target replacement gives nervous flame motion.
-- Slower target replacement gives candle or lantern motion.
-- A biased target distribution usually looks better than a flat one.
-- If many independent states are used, some shared modulation helps avoid a disconnected look.
-
-## 10. Best Use Cases
-
-- Candle flames.
-- Torch shimmer.
-- A secondary modulation layer above a fire palette generator.
-- Embedded systems where heat simulation is too state-heavy.
-
-## 11. Limitations
-
-This approach does not naturally produce:
-
-- upward transport
-- spark ignition events
-- structured thermal fronts
-- turbulence fields
-
-It is about believable wandering intensity, not flame physics.
-
-## 12. Reference Pseudocode
+## 9. Reference Pseudocode
 
 ```text
-if s == sTarget:
-    sTarget = chooseTarget()
-    diff = abs(sTarget - s)
-    fadeStep = max(1, diff >> speedFactor)
+for each sample x:
+    raw = source(x, t, sourceParams)
 
-if sTarget > s:
-    s = min(sTarget, s + fadeStep)
-else:
-    s = max(sTarget, s - fadeStep)
+    if smoothingMode == moveToward:
+        shaped = moveToward(previous[x], raw, riseRate, fallRate)
+    else if smoothingMode == lowPass:
+        shaped = lowPass(previous[x], raw, smoothingAmount)
+    else:
+        shaped = raw
 
-flareGainNow = scale8(maxFlareGain, s)
+    index = min(255, scale8(shaped, turbulenceGain) + baseHeatBias(x))
+    brightness = scale8(shaped, brightnessGain)
+    color = samplePalette(index, brightness)
+    previous[x] = shaped
 ```
 
-## 13. Summary
+For a palette-parameter-driven version:
 
-Smoothed target modulation is a strong middle ground between static flicker and full heat simulation. It is simple, deterministic, and especially effective when used to drive higher-level fire parameters rather than raw per-pixel randomness.
+```text
+globalDriver = source(t, sourceParams)
+globalDriver = temporalShape(globalDriver, previousGlobal, shapingParams)
+flareGainNow = scale8(maxFlareGain, globalDriver)
+paletteScrollNow = scale8(maxScrollSpeed, globalDriver)
+```
+
+## 10. Summary
+
+The two earlier ideas consolidate cleanly if they are treated as different parts of one pipeline.
+
+- noise-field indexing is a source strategy
+- smoothed-target modulation is a shaping or low-state source strategy
+- smoothing parameters are valuable, but they do not replace spatial field generation
+
+The practical design direction is one fire scalar architecture with interchangeable source modes and a shared set of smoothing parameters.
