@@ -34,7 +34,7 @@ This backlog does not own:
 - The old `SteppedPalette` wrapper and legacy rainbow/temporal-rainbow `updateStep` compatibility path have been removed.
 - Phase B is complete in code and tests: `PaletteCatalogStore` is now the active control-side catalog owner wired through `App`, `Kernel`, palette CQRS services, and the affected tests.
 - Phase C is complete in code and source-of-truth docs: ownership and rendering docs now name `PaletteCatalogStore` and `PaletteGeneratorRegistry`, and the redundant ids-only generator field has been removed from palette control payloads.
-- A follow-on cleanup is still open: palette control still exposes catalog mutation commands even though the active palette catalog is now effectively app-owned and should be treated as adapter read-only.
+- The adapter-facing palette control surface is now query-only: runtime palette catalog mutation commands have been removed from contracts, handler registration, and control catalog publication.
 
 ## Phase A - Registry First
 
@@ -95,13 +95,13 @@ This backlog slice is complete:
 
 Goal: remove stale palette catalog mutation seams from control/adapters now that the committed palette catalog is app-owned by design, then prune the supporting runtime APIs that only existed for those seams.
 
-Status: todo. Palette queries remain valid, but palette mutation commands and the mutation-oriented store APIs behind them are now a legacy surface that should be deleted rather than preserved.
+Status: doing. Palette queries remain valid and the adapter-facing mutation commands have been removed; the remaining work is pruning the now-legacy mutation-oriented store APIs and finishing the ownership-doc cleanup.
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| PALM-13 | todo | Remove palette catalog mutation command contracts from the public control surface | PALM-12 | `UpsertPaletteCommand`, `RemovePaletteCommand`, and `ReorderPalettesCommand` no longer exist in palette control contracts, schemas, or published control catalog metadata |
-| PALM-14 | todo | Convert `PaletteControlService` to query-only registration and handling | PALM-13 | Palette control registers only catalog/get queries with the bus, dispatcher, and control catalog provider |
-| PALM-15 | todo | Rebaseline palette control and catalog tests/docs around read-only palette queries | PALM-13, PALM-14 | Tests and docs no longer assert palette mutation support and explicitly describe the palette catalog as app-owned/read-only through control adapters |
+| PALM-13 | done | Remove palette catalog mutation command contracts from the public control surface | PALM-12 | `UpsertPaletteCommand`, `RemovePaletteCommand`, and `ReorderPalettesCommand` no longer exist in palette control contracts, schemas, or published control catalog metadata |
+| PALM-14 | done | Convert `PaletteControlService` to query-only registration and handling | PALM-13 | Palette control registers only catalog/get queries with the bus, dispatcher, and control catalog provider |
+| PALM-15 | done | Rebaseline palette control and catalog tests/docs around read-only palette queries | PALM-13, PALM-14 | Tests and docs no longer assert palette mutation support and explicitly describe the palette catalog as app-owned/read-only through control adapters |
 | PALM-16 | todo | Remove `PaletteCatalogStore` mutation APIs that only supported adapter-driven catalog editing | PALM-14 | `upsertPalette()`, `removePalette()`, and `reorderPalettes()` are deleted or replaced with narrower app-owned boot/build seams, and no control path depends on them |
 | PALM-17 | todo | Rebaseline ownership docs around app-owned palette catalog construction | PALM-16 | Source-of-truth docs describe palette definitions as app-owned/static at runtime and no longer present the catalog store as a general mutation surface |
 

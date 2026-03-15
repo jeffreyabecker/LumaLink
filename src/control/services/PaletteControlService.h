@@ -24,16 +24,10 @@ class PaletteControlService
   private:
     class PaletteCatalogQueryHandler;
     class PaletteQueryHandler;
-    class UpsertPaletteCommandHandler;
-    class RemovePaletteCommandHandler;
-    class ReorderPalettesCommandHandler;
 
     PaletteCatalogStore* paletteManager_ = nullptr;
     PaletteCatalogQueryHandler* catalogQueryHandler_ = nullptr;
     PaletteQueryHandler* paletteQueryHandler_ = nullptr;
-    UpsertPaletteCommandHandler* upsertCommandHandler_ = nullptr;
-    RemovePaletteCommandHandler* removeCommandHandler_ = nullptr;
-    ReorderPalettesCommandHandler* reorderCommandHandler_ = nullptr;
 };
 
 } // namespace PicoLED

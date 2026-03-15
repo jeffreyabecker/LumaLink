@@ -93,27 +93,6 @@ struct GetPaletteQuery
     std::string paletteId;
 };
 
-struct UpsertPaletteCommand
-{
-    static constexpr std::string_view TypeKey = "command.palette.upsert";
-
-    PaletteDefinitionConfig palette;
-};
-
-struct RemovePaletteCommand
-{
-    static constexpr std::string_view TypeKey = "command.palette.remove";
-
-    std::string paletteId;
-};
-
-struct ReorderPalettesCommand
-{
-    static constexpr std::string_view TypeKey = "command.palette.reorder";
-
-    std::vector<std::string> orderedIds;
-};
-
 } // namespace PaletteControl
 
 } // namespace PicoLED

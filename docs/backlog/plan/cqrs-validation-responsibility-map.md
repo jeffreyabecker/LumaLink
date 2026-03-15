@@ -74,15 +74,14 @@ Current locations:
   - validates that `ApplySystemStateCommand` contains at least one field
   - validates brightness range
 - [../../src/kernel/PaletteCatalogStore.h](../../src/kernel/PaletteCatalogStore.h) and its implementation path
-  - palette upsert/remove/reorder success/failure is decided by palette-domain runtime rules
+  - startup-time palette catalog filtering and runtime palette materialization viability are decided by palette-domain runtime rules
 - [../../src/control/services/PaletteControlService.cpp](../../src/control/services/PaletteControlService.cpp)
-  - command failures such as `PALETTE_UPSERT_FAILED`, `PALETTE_REMOVE_FAILED`, and `PALETTE_REORDER_FAILED` are surfaced from runtime/business decisions
   - query failures such as `PALETTE_NOT_FOUND` are domain-read failures, not transport failures
 
 Assessment:
 
 - Semantic validation is already closer to the right home than structural validation is.
-- The main weakness is not placement; it is that some business failures are expressed directly as execute-time command failures instead of being split cleanly into pre-execution semantic validation vs execution failure.
+- The remaining weakness is mostly documentation clarity around which palette rules are startup-time construction rules versus query-time read failures.
 
 ### Policy validation is mostly modeled but not materially implemented yet
 
@@ -141,7 +140,7 @@ Examples:
 
 - `brightness` must be within the supported system-state domain range,
 - a palette query for a missing id returns `PALETTE_NOT_FOUND`,
-- a palette reorder is rejected when the requested order is invalid for the active catalog.
+- a startup palette catalog entry with invalid generator configuration is filtered or rejected by palette-domain rules.
 
 Practical consequence:
 

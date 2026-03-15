@@ -154,121 +154,24 @@ class PaletteControlService::PaletteQueryHandler
     PaletteCatalogStore* paletteManager_ = nullptr;
 };
 
-class PaletteControlService::UpsertPaletteCommandHandler : public ICommandHandler<PaletteControl::UpsertPaletteCommand>
-{
-  public:
-    void bind(PaletteCatalogStore* paletteManager) { paletteManager_ = paletteManager; }
-
-    CommandResult execute(const PaletteControl::UpsertPaletteCommand& command, const CommandContext& context) override
-    {
-        if (paletteManager_ == nullptr || !paletteManager_->ready())
-        {
-            return CommandResult::failure(context.correlationId, "PALETTE_COMMAND_UNAVAILABLE",
-                                          "Palette command handler is not initialized");
-        }
-
-        const uint32_t previousVersion = static_cast<uint32_t>(paletteManager_->catalogVersion());
-        if (!paletteManager_->upsertPalette(command.palette))
-        {
-            return CommandResult::failure(context.correlationId, "PALETTE_UPSERT_FAILED",
-                                          "Palette upsert was rejected");
-        }
-
-        return CommandResult::success(context.correlationId, previousVersion,
-                                      static_cast<uint32_t>(paletteManager_->catalogVersion()), "Palette upserted");
-    }
-
-  private:
-    PaletteCatalogStore* paletteManager_ = nullptr;
-};
-
-class PaletteControlService::RemovePaletteCommandHandler : public ICommandHandler<PaletteControl::RemovePaletteCommand>
-{
-  public:
-    void bind(PaletteCatalogStore* paletteManager) { paletteManager_ = paletteManager; }
-
-    CommandResult execute(const PaletteControl::RemovePaletteCommand& command, const CommandContext& context) override
-    {
-        if (paletteManager_ == nullptr || !paletteManager_->ready())
-        {
-            return CommandResult::failure(context.correlationId, "PALETTE_COMMAND_UNAVAILABLE",
-                                          "Palette command handler is not initialized");
-        }
-
-        const uint32_t previousVersion = static_cast<uint32_t>(paletteManager_->catalogVersion());
-        if (!paletteManager_->removePalette(command.paletteId))
-        {
-            return CommandResult::failure(context.correlationId, "PALETTE_REMOVE_FAILED",
-                                          "Palette remove was rejected");
-        }
-
-        return CommandResult::success(context.correlationId, previousVersion,
-                                      static_cast<uint32_t>(paletteManager_->catalogVersion()), "Palette removed");
-    }
-
-  private:
-    PaletteCatalogStore* paletteManager_ = nullptr;
-};
-
-class PaletteControlService::ReorderPalettesCommandHandler
-    : public ICommandHandler<PaletteControl::ReorderPalettesCommand>
-{
-  public:
-    void bind(PaletteCatalogStore* paletteManager) { paletteManager_ = paletteManager; }
-
-    CommandResult execute(const PaletteControl::ReorderPalettesCommand& command, const CommandContext& context) override
-    {
-        if (paletteManager_ == nullptr || !paletteManager_->ready())
-        {
-            return CommandResult::failure(context.correlationId, "PALETTE_COMMAND_UNAVAILABLE",
-                                          "Palette command handler is not initialized");
-        }
-
-        const uint32_t previousVersion = static_cast<uint32_t>(paletteManager_->catalogVersion());
-        if (!paletteManager_->reorderPalettes(command.orderedIds))
-        {
-            return CommandResult::failure(context.correlationId, "PALETTE_REORDER_FAILED",
-                                          "Palette reorder was rejected");
-        }
-
-        return CommandResult::success(context.correlationId, previousVersion,
-                                      static_cast<uint32_t>(paletteManager_->catalogVersion()),
-                                      "Palette order updated");
-    }
-
-  private:
-    PaletteCatalogStore* paletteManager_ = nullptr;
-};
-
 void PaletteControlService::bind(PaletteCatalogStore& paletteManager)
 {
     paletteManager_ = &paletteManager;
 
     static PaletteCatalogQueryHandler catalogQueryHandler;
     static PaletteQueryHandler paletteQueryHandler;
-    static UpsertPaletteCommandHandler upsertCommandHandler;
-    static RemovePaletteCommandHandler removeCommandHandler;
-    static ReorderPalettesCommandHandler reorderCommandHandler;
 
     catalogQueryHandler.bind(&paletteManager);
     paletteQueryHandler.bind(&paletteManager);
-    upsertCommandHandler.bind(&paletteManager);
-    removeCommandHandler.bind(&paletteManager);
-    reorderCommandHandler.bind(&paletteManager);
 
     catalogQueryHandler_ = &catalogQueryHandler;
     paletteQueryHandler_ = &paletteQueryHandler;
-    upsertCommandHandler_ = &upsertCommandHandler;
-    removeCommandHandler_ = &removeCommandHandler;
-    reorderCommandHandler_ = &reorderCommandHandler;
 }
 
 bool PaletteControlService::registerHandlers(CommandBus& commands, QueryBus& queries, const std::string_view owner)
 {
-    return commands.registerHandler<PaletteControl::UpsertPaletteCommand>(owner, *upsertCommandHandler_) &&
-           commands.registerHandler<PaletteControl::RemovePaletteCommand>(owner, *removeCommandHandler_) &&
-           commands.registerHandler<PaletteControl::ReorderPalettesCommand>(owner, *reorderCommandHandler_) &&
-           queries.registerHandler<PaletteControl::GetPaletteCatalogQuery, PaletteControl::PaletteCatalogReadModel>(
+        (void)commands;
+        return queries.registerHandler<PaletteControl::GetPaletteCatalogQuery, PaletteControl::PaletteCatalogReadModel>(
                owner, *catalogQueryHandler_) &&
            queries.registerHandler<PaletteControl::GetPaletteQuery, PaletteControl::PaletteReadModel>(
                owner, *paletteQueryHandler_);
@@ -276,10 +179,7 @@ bool PaletteControlService::registerHandlers(CommandBus& commands, QueryBus& que
 
 bool PaletteControlService::registerCatalog(ControlCatalogProvider& catalog, const std::string_view provider)
 {
-    return catalog.registerCommandContract<PaletteControl::UpsertPaletteCommand>(provider) &&
-           catalog.registerCommandContract<PaletteControl::RemovePaletteCommand>(provider) &&
-           catalog.registerCommandContract<PaletteControl::ReorderPalettesCommand>(provider) &&
-           catalog
+        return catalog
                .registerQueryContract<PaletteControl::GetPaletteCatalogQuery, PaletteControl::PaletteCatalogReadModel>(
                    provider) &&
            catalog.registerQueryContract<PaletteControl::GetPaletteQuery, PaletteControl::PaletteReadModel>(provider);
@@ -287,10 +187,7 @@ bool PaletteControlService::registerCatalog(ControlCatalogProvider& catalog, con
 
 bool PaletteControlService::registerDispatcher(ControlDispatcher& dispatcher, const std::string_view provider)
 {
-    return dispatcher.registerCommand<PaletteControl::UpsertPaletteCommand>(provider) &&
-           dispatcher.registerCommand<PaletteControl::RemovePaletteCommand>(provider) &&
-           dispatcher.registerCommand<PaletteControl::ReorderPalettesCommand>(provider) &&
-           dispatcher.registerQuery<PaletteControl::GetPaletteCatalogQuery, PaletteControl::PaletteCatalogReadModel>(
+        return dispatcher.registerQuery<PaletteControl::GetPaletteCatalogQuery, PaletteControl::PaletteCatalogReadModel>(
                provider) &&
            dispatcher.registerQuery<PaletteControl::GetPaletteQuery, PaletteControl::PaletteReadModel>(provider);
 }
