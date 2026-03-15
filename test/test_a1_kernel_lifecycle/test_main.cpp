@@ -320,7 +320,7 @@ void test_kernel_exposes_ready_effect_manager_during_module_configure_and_setup(
     TEST_ASSERT_TRUE(effectModule.registered);
     TEST_ASSERT_EQUAL(1, effectModule.registerCalls);
     TEST_ASSERT_TRUE(kernel.effects().ready());
-    TEST_ASSERT_EQUAL_UINT32(7, static_cast<uint32_t>(kernel.effects().registrationCount()));
+    TEST_ASSERT_EQUAL_UINT32(8, static_cast<uint32_t>(kernel.effects().registrationCount()));
 
     const PicoLED::Render::EffectRegistration* stored = kernel.effects().find(effectModule.registeredEffectId);
     TEST_ASSERT_NOT_NULL(stored);
@@ -354,7 +354,7 @@ void test_effect_module_can_register_during_setup_phase()
     TEST_ASSERT_TRUE(effectModule.sawRegistrarSourceModule);
     TEST_ASSERT_TRUE(effectModule.registered);
     TEST_ASSERT_EQUAL(1, effectModule.registerCalls);
-    TEST_ASSERT_EQUAL_UINT32(7, static_cast<uint32_t>(kernel.effects().registrationCount()));
+    TEST_ASSERT_EQUAL_UINT32(8, static_cast<uint32_t>(kernel.effects().registrationCount()));
 
     const PicoLED::Render::EffectRegistration* stored = kernel.effects().find(effectModule.registeredEffectId);
     TEST_ASSERT_NOT_NULL(stored);
@@ -616,6 +616,19 @@ void test_kernel_registers_effect_catalog_query_and_flows_tags()
     TEST_ASSERT_EQUAL_STRING("waveform", spaceOverlayIterator->parameters[5].id.c_str());
     TEST_ASSERT_EQUAL_STRING("background_mode", spaceOverlayIterator->parameters[6].id.c_str());
 
+    const auto flickerOverlayIterator =
+        std::find_if(result.response->effects.begin(), result.response->effects.end(),
+                     [](const auto& effect) { return effect.id == EffectsCoreModule::FlickerOverlayEffectId; });
+    TEST_ASSERT_TRUE(flickerOverlayIterator != result.response->effects.end());
+    TEST_ASSERT_EQUAL_STRING("Flicker Overlay", flickerOverlayIterator->displayName.c_str());
+    TEST_ASSERT_EQUAL_STRING("effects.core", flickerOverlayIterator->sourceModule.c_str());
+    TEST_ASSERT_EQUAL_STRING("core,overlay,flicker,intensity,atmosphere", flickerOverlayIterator->tags.c_str());
+    TEST_ASSERT_EQUAL_UINT32(4, static_cast<uint32_t>(flickerOverlayIterator->parameters.size()));
+    TEST_ASSERT_EQUAL_STRING("cycle_time_ms", flickerOverlayIterator->parameters[0].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("flicker_depth", flickerOverlayIterator->parameters[1].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("density", flickerOverlayIterator->parameters[2].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("background_mode", flickerOverlayIterator->parameters[3].id.c_str());
+
     const auto sparkleOverlayIterator =
         std::find_if(result.response->effects.begin(), result.response->effects.end(),
                      [](const auto& effect) { return effect.id == EffectsCoreModule::SparkleOverlayEffectId; });
@@ -715,6 +728,17 @@ void test_kernel_registers_effect_catalog_query_and_flows_tags()
     TEST_ASSERT_EQUAL_STRING("maximum_level", dispatchedSpaceOverlayIterator->parameters[4].id.c_str());
     TEST_ASSERT_EQUAL_STRING("waveform", dispatchedSpaceOverlayIterator->parameters[5].id.c_str());
     TEST_ASSERT_EQUAL_STRING("background_mode", dispatchedSpaceOverlayIterator->parameters[6].id.c_str());
+
+    const auto dispatchedFlickerOverlayIterator =
+        std::find_if(dispatchedModel.effects.begin(), dispatchedModel.effects.end(),
+                     [](const auto& effect) { return effect.id == EffectsCoreModule::FlickerOverlayEffectId; });
+    TEST_ASSERT_TRUE(dispatchedFlickerOverlayIterator != dispatchedModel.effects.end());
+    TEST_ASSERT_EQUAL_STRING("Flicker Overlay", dispatchedFlickerOverlayIterator->displayName.c_str());
+    TEST_ASSERT_EQUAL_UINT32(4, static_cast<uint32_t>(dispatchedFlickerOverlayIterator->parameters.size()));
+    TEST_ASSERT_EQUAL_STRING("cycle_time_ms", dispatchedFlickerOverlayIterator->parameters[0].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("flicker_depth", dispatchedFlickerOverlayIterator->parameters[1].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("density", dispatchedFlickerOverlayIterator->parameters[2].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("background_mode", dispatchedFlickerOverlayIterator->parameters[3].id.c_str());
 
     const auto dispatchedSparkleOverlayIterator =
         std::find_if(dispatchedModel.effects.begin(), dispatchedModel.effects.end(),

@@ -3,6 +3,7 @@
 #include <utility>
 
 #include "modules/effects_core/ColorLoopEffect.h"
+#include "modules/effects_core/FlickerOverlay.h"
 #include "modules/effects_core/IntensityInSpaceOverlay.h"
 #include "modules/effects_core/IntensityInTimeOverlay.h"
 #include "modules/effects_core/SparkleOverlay.h"
@@ -176,6 +177,12 @@ Render::EffectParameterDescriptor makeMinimumLevelParameter()
 Render::EffectParameterDescriptor makeDensityParameter(float initialValue)
 {
     return makeFloatSliderParameter(EffectParameters::DensityParameterId, "Density", initialValue, 0.0f, 1.0f);
+}
+
+Render::EffectParameterDescriptor makeFlickerDepthParameter(float initialValue)
+{
+    return makeFloatSliderParameter(EffectParameters::FlickerDepthParameterId, "Flicker Depth", initialValue, 0.0f,
+                                    1.0f);
 }
 
 Render::EffectParameterDescriptor makeBackgroundLevelParameter(float initialValue)
@@ -353,6 +360,29 @@ Render::EffectRegistration makeSparkleOverlayRegistration()
     return registration;
 }
 
+Render::EffectRegistration makeFlickerOverlayRegistration()
+{
+    Render::EffectRegistration registration;
+    registration.id = std::string(EffectsCoreModule::FlickerOverlayEffectId);
+    registration.displayName = std::string(EffectsCoreModule::FlickerOverlayEffectDisplayName);
+    registration.description =
+        "Deterministic multi-envelope intensity flicker filter overlay contributed by the built-in effects.core module";
+    registration.tags = std::string(EffectsCoreModule::FlickerOverlayEffectTags);
+    registration.stageKind = Render::EffectStageKind::Filter;
+    registration.palette.required = true;
+    registration.palette.applicationMode = Render::EffectPaletteApplicationMode::BlendWithParameters;
+    registration.palette.allowsPaletteSelection = true;
+    registration.parameters = {
+        makeIntegerNumericParameter(EffectParameters::CycleTimeMsParameterId, "Cycle Time",
+                                    Render::FlickerOverlay::DefaultCycleTimeMs, 0, 10000, "ms"),
+        makeFlickerDepthParameter(Render::FlickerOverlay::DefaultFlickerDepth),
+        makeDensityParameter(Render::FlickerOverlay::DefaultDensity),
+        makeBackgroundModeParameter(EffectParameters::BackgroundModeBlack),
+    };
+    registration.factory = []() -> Render::BaseEffectPtr { return std::make_unique<Render::FlickerOverlay>(); };
+    return registration;
+}
+
 } // namespace
 
 EffectsCoreModule::EffectsCoreModule()
@@ -383,6 +413,11 @@ bool EffectsCoreModule::registerEffects(EffectRegistrar& registrar)
     }
 
     if (!registrar.registerEffect(makeIntensityInSpaceOverlayRegistration()))
+    {
+        return false;
+    }
+
+    if (!registrar.registerEffect(makeFlickerOverlayRegistration()))
     {
         return false;
     }
