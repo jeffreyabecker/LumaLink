@@ -25,3 +25,7 @@ Bluetooth Serial as a control adapter module.
 ===============
 DDP output
 automated discovery and adoption of other PLED instances on the local network into 'pheripheral mode'
+
+
+
+1d blur overlay?

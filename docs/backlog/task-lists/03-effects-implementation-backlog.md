@@ -185,9 +185,11 @@ This section defines the intended PicoLED consolidation beyond the exact helper-
 
 ### Phase F Atmosphere And Showcase Families
 
+Warm-flicker design reference: [A4-warm-flicker-family-reference.md](../plan/architecture/A4-warm-flicker-family-reference.md).
+
 | PicoLED core | Registrations to expose | Canonical parameters | Registration-level presets |
 |---|---|---|---|
-| `flicker_family` | one parameterized warm-flicker family | `cycle_time_ms`, `flicker_depth`, `density`, `background_mode` | fire-flicker, candle, and candle-multi behavior should come from dedicated registrations, presets, or palette generators rather than a shared mode switch |
+| `flicker_family` | one parameterized warm-flicker family | `cycle_time_ms`, `flicker_depth`, `density`, `background_mode` | `Candle` and `Candle Multi` are the verified shared-core pair; `Fire Flicker` and `Fire 2012` should stay separate follow-on registrations or helper families rather than expanding this engine into one catch-all warm-fire path |
 | `fireworks_burst` | one parameterized burst family | `spawn_time_ms`, `trail_decay`, `background_mode` | rain-like directional drift and later audio-reactive behavior should layer on through parameters or adjacent presets rather than separate ids |
 | `ballistic_dots` | one parameterized ballistic-dots family | `spawn_time_ms`, `density`, `trail_decay`, `mirror_mode` | bouncing-balls, rolling-balls, and fireworks-1d behavior should come from shared motion parameters and registration defaults rather than a shared mode switch |
 | `ripple_field` | one parameterized ripple/wave family | `spawn_time_ms`, `wave_count`, `travel_time_ms`, `trail_decay`, `background_mode` | ripple-rainbow and lake-like presentations should come from presets or dedicated registrations unless lake proves visually distinct enough to justify its own id |
