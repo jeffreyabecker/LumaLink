@@ -170,8 +170,8 @@ void PaletteControlService::bind(PaletteCatalogStore& paletteManager)
 
 bool PaletteControlService::registerHandlers(CommandBus& commands, QueryBus& queries, const std::string_view owner)
 {
-        (void)commands;
-        return queries.registerHandler<PaletteControl::GetPaletteCatalogQuery, PaletteControl::PaletteCatalogReadModel>(
+    (void)commands;
+    return queries.registerHandler<PaletteControl::GetPaletteCatalogQuery, PaletteControl::PaletteCatalogReadModel>(
                owner, *catalogQueryHandler_) &&
            queries.registerHandler<PaletteControl::GetPaletteQuery, PaletteControl::PaletteReadModel>(
                owner, *paletteQueryHandler_);
@@ -179,7 +179,7 @@ bool PaletteControlService::registerHandlers(CommandBus& commands, QueryBus& que
 
 bool PaletteControlService::registerCatalog(ControlCatalogProvider& catalog, const std::string_view provider)
 {
-        return catalog
+    return catalog
                .registerQueryContract<PaletteControl::GetPaletteCatalogQuery, PaletteControl::PaletteCatalogReadModel>(
                    provider) &&
            catalog.registerQueryContract<PaletteControl::GetPaletteQuery, PaletteControl::PaletteReadModel>(provider);
@@ -187,7 +187,7 @@ bool PaletteControlService::registerCatalog(ControlCatalogProvider& catalog, con
 
 bool PaletteControlService::registerDispatcher(ControlDispatcher& dispatcher, const std::string_view provider)
 {
-        return dispatcher.registerQuery<PaletteControl::GetPaletteCatalogQuery, PaletteControl::PaletteCatalogReadModel>(
+    return dispatcher.registerQuery<PaletteControl::GetPaletteCatalogQuery, PaletteControl::PaletteCatalogReadModel>(
                provider) &&
            dispatcher.registerQuery<PaletteControl::GetPaletteQuery, PaletteControl::PaletteReadModel>(provider);
 }
