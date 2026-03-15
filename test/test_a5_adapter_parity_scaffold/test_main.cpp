@@ -113,7 +113,7 @@ class SerialParityScaffoldFixture
   public:
     SerialParityScaffoldFixture()
         : configurationManager(hostFs.filesystem(), "/config"), hardwareManager(configurationManager),
-          paletteManager(configurationManager), moduleManager(configurationManager), logger(testNow, 8),
+                    paletteManager(), moduleManager(configurationManager), logger(testNow, 8),
           kernel(configurationManager, hardwareManager, paletteManager, moduleManager, logger), adapter(kernel)
     {
         writeDefaultPalettes(hostFs);
