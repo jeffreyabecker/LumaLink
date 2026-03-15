@@ -55,8 +55,8 @@ class ColorLoopEffect : public BaseEffect
         // loop at the current offset.
         uint32_t phaseTimeMs = DefaultPhaseTimeMs;
 
-        // Starting point within the palette expressed as a normalized fraction
-        // of the full palette span.
+        // Starting point within the palette expressed as a closed unit
+        // interval in 0..65535 across the full palette span.
         uint16_t phaseOffsetFraction = 0U;
         bool scalePalette = false;
     };

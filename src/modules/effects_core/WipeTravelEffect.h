@@ -56,7 +56,8 @@ class WipeTravelEffect : public BaseEffect
 
         // Width of the blended transition band around the seam. Zero produces a
         // hard edge, larger values soften the handoff between foreground and
-        // background.
+        // background. Stored as a closed unit interval in 0..65535 across the
+        // full segment width.
         uint16_t edgeSoftness = 0U;
 
         // Selects the field revealed after the seam passes each pixel.
@@ -156,7 +157,9 @@ class WipeTravelEffect : public BaseEffect
         const lw::colors::palettes::SinglePaletteSampler<Color> foreground_;
         const EffectsHelper::BackgroundColorSampler background_;
         size_t pixelCount_ = 0U;
+        // Closed unit interval in 0..65535 for seam position along the segment.
         uint16_t seamPosition_ = 65535U;
+        // Closed unit interval in 0..65535 for half of the configured seam softness.
         uint16_t halfSoftness_ = 0U;
     };
 

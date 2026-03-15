@@ -70,7 +70,9 @@ class FlickerOverlay : public BaseEffect
     struct ParameterSettings
     {
         uint32_t cycleTimeMs = DefaultCycleTimeMs;
+        // Closed unit interval in 0..65535 for maximum blend toward background.
         uint16_t flickerDepth = DefaultFlickerDepth;
+        // Closed unit interval in 0..65535 for envelope density across pixels.
         uint16_t density = DefaultDensity;
         EffectsHelper::BackgroundMode backgroundMode = EffectsHelper::BackgroundMode::Black;
     };

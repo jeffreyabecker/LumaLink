@@ -64,8 +64,10 @@ class SparkleOverlay : public BaseEffect
     struct ParameterSettings
     {
         uint32_t spawnTimeMs = DefaultSpawnTimeMs;
+        // Closed unit interval threshold in 0..65535 for sparkle occupancy.
         uint16_t density = DefaultDensity;
         EffectsHelper::BackgroundMode backgroundMode = EffectsHelper::BackgroundMode::Black;
+        // Closed unit interval in 0..65535 for background brightness scaling.
         uint16_t backgroundLevel = DefaultBackgroundLevel;
     };
 

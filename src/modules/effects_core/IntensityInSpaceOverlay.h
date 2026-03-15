@@ -91,9 +91,13 @@ class IntensityInSpaceOverlay : public BaseEffect
     struct ParameterSettings
     {
         uint32_t phaseTimeMs = DefaultPhaseTimeMs;
+        // Closed unit interval in 0..65535 where 65535 is one full spatial cycle.
         uint16_t phaseOffsetFraction = 0U;
+        // Closed unit interval in 0..65535 where 32768 is the symmetric midpoint.
         uint16_t phaseSkew = WaveformEngine::SymmetricPhaseSkewU16;
+        // Closed unit interval in 0..65535 for the waveform output floor.
         uint16_t minimumLevel = 13107U;
+        // Closed unit interval in 0..65535 for the waveform output ceiling.
         uint16_t maximumLevel = WaveformEngine::UnitIntervalMax;
         WaveformEngine::Waveform waveform = WaveformEngine::Waveform::Sine;
         EffectsHelper::BackgroundMode backgroundMode = EffectsHelper::BackgroundMode::Black;
