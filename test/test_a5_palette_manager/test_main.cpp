@@ -293,7 +293,7 @@ void test_palette_manager_filters_invalid_active_entries_and_keeps_valid_palette
     TEST_ASSERT_EQUAL_STRING("valid", writtenCatalog.palettes[0].id.c_str());
 }
 
-void test_palette_manager_supports_update_remove_and_reorder_persistence()
+void test_palette_manager_replaces_active_catalog_and_persists_sorted_result()
 {
     HostFsFixture fixture;
     writeDefaultCatalog(fixture);
@@ -304,22 +304,15 @@ void test_palette_manager_supports_update_remove_and_reorder_persistence()
     TEST_ASSERT_TRUE(configurationManager.begin());
     TEST_ASSERT_TRUE(paletteManager.begin());
 
-    PaletteDefinitionConfig twilight = makeStopPalette("twilight", "Twilight", 30.0, "0,220044|255,FF66AA");
-    TEST_ASSERT_TRUE(paletteManager.upsertPalette(twilight));
-    TEST_ASSERT_EQUAL_UINT32(3, paletteManager.palettes().size());
+    PaletteCatalogConfig replacement;
+    replacement.version = 2;
+    replacement.palettes.push_back(makeStopPalette("twilight", "Twilight", 30.0, "0,220044|255,FF66AA"));
+    replacement.palettes.push_back(makeStopPalette("fallback", "Fallback", 10.0, "0,000000|255,FFFFFF"));
 
-    twilight.displayName = "Twilight Updated";
-    twilight.sortOrder = 5.0;
-    TEST_ASSERT_TRUE(paletteManager.upsertPalette(twilight));
-    TEST_ASSERT_EQUAL_STRING("twilight", paletteManager.palettes()[0].id.c_str());
-
-    std::vector<std::string> order{"fallback", "aurora", "twilight"};
-    TEST_ASSERT_TRUE(paletteManager.reorderPalettes(order));
-    TEST_ASSERT_EQUAL_STRING("fallback", paletteManager.palettes()[0].id.c_str());
-
-    TEST_ASSERT_TRUE(paletteManager.removePalette("aurora"));
+    TEST_ASSERT_TRUE(paletteManager.replaceActiveCatalog(replacement));
     TEST_ASSERT_EQUAL_UINT32(2, paletteManager.palettes().size());
     TEST_ASSERT_EQUAL_STRING("fallback", paletteManager.palettes()[0].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("twilight", paletteManager.palettes()[1].id.c_str());
 
     const PaletteCatalogConfig writtenCatalog = configurationManager.read<PaletteCatalogConfig>("palettes");
     TEST_ASSERT_EQUAL_UINT32(2, writtenCatalog.palettes.size());
@@ -480,7 +473,7 @@ void test_palette_manager_refreshes_generator_palettes_without_mutating_static_s
     TEST_ASSERT_TRUE(animatedAfter == animatedReplay);
 }
 
-void test_palette_manager_rejects_invalid_or_unsupported_generator_updates()
+void test_palette_manager_rejects_invalid_or_unsupported_catalog_replacement()
 {
     HostFsFixture fixture;
     writeDefaultCatalog(fixture);
@@ -493,25 +486,35 @@ void test_palette_manager_rejects_invalid_or_unsupported_generator_updates()
 
     const std::size_t beforeCount = paletteManager.palettes().size();
 
-    const PaletteDefinitionConfig unknownGenerator =
-        makeGeneratorPalette("unknown", "Unknown", 30.0, "lw.unknown", "{\"stopCount\":4}");
-    TEST_ASSERT_FALSE(paletteManager.upsertPalette(unknownGenerator));
+    PaletteCatalogConfig unknownGeneratorCatalog;
+    unknownGeneratorCatalog.version = 2;
+    unknownGeneratorCatalog.palettes.push_back(
+        makeGeneratorPalette("unknown", "Unknown", 30.0, "lw.unknown", "{\"stopCount\":4}"));
+    TEST_ASSERT_FALSE(paletteManager.replaceActiveCatalog(unknownGeneratorCatalog));
 
-    const PaletteDefinitionConfig invalidRainbow =
-        makeGeneratorPalette("bad-rainbow", "Bad Rainbow", 40.0, "lw.rainbow", "{\"stopCount\":1,\"saturation\":2.0}");
-    TEST_ASSERT_FALSE(paletteManager.upsertPalette(invalidRainbow));
+    PaletteCatalogConfig invalidRainbowCatalog;
+    invalidRainbowCatalog.version = 2;
+    invalidRainbowCatalog.palettes.push_back(
+        makeGeneratorPalette("bad-rainbow", "Bad Rainbow", 40.0, "lw.rainbow", "{\"stopCount\":1,\"saturation\":2.0}"));
+    TEST_ASSERT_FALSE(paletteManager.replaceActiveCatalog(invalidRainbowCatalog));
 
-    const PaletteDefinitionConfig invalidTemporalRainbow = makeGeneratorPalette(
-        "bad-temporal-rainbow", "Bad Temporal Rainbow", 41.0, "lw.temporal-rainbow", "{\"stepIndex\":4294967296}");
-    TEST_ASSERT_FALSE(paletteManager.upsertPalette(invalidTemporalRainbow));
+    PaletteCatalogConfig invalidTemporalRainbowCatalog;
+    invalidTemporalRainbowCatalog.version = 2;
+    invalidTemporalRainbowCatalog.palettes.push_back(makeGeneratorPalette(
+        "bad-temporal-rainbow", "Bad Temporal Rainbow", 41.0, "lw.temporal-rainbow", "{\"stepIndex\":4294967296}"));
+    TEST_ASSERT_FALSE(paletteManager.replaceActiveCatalog(invalidTemporalRainbowCatalog));
 
-    const PaletteDefinitionConfig legacyRainbow =
-        makeGeneratorPalette("legacy-rainbow", "Legacy Rainbow", 42.0, "lw.rainbow", "{\"updateStep\":1}");
-    TEST_ASSERT_FALSE(paletteManager.upsertPalette(legacyRainbow));
+    PaletteCatalogConfig legacyRainbowCatalog;
+    legacyRainbowCatalog.version = 2;
+    legacyRainbowCatalog.palettes.push_back(
+        makeGeneratorPalette("legacy-rainbow", "Legacy Rainbow", 42.0, "lw.rainbow", "{\"updateStep\":1}"));
+    TEST_ASSERT_FALSE(paletteManager.replaceActiveCatalog(legacyRainbowCatalog));
 
-    const PaletteDefinitionConfig legacyTemporalRainbow = makeGeneratorPalette(
-        "legacy-temporal-rainbow", "Legacy Temporal Rainbow", 43.0, "lw.temporal-rainbow", "{\"updateStep\":3}");
-    TEST_ASSERT_FALSE(paletteManager.upsertPalette(legacyTemporalRainbow));
+    PaletteCatalogConfig legacyTemporalRainbowCatalog;
+    legacyTemporalRainbowCatalog.version = 2;
+    legacyTemporalRainbowCatalog.palettes.push_back(makeGeneratorPalette(
+        "legacy-temporal-rainbow", "Legacy Temporal Rainbow", 43.0, "lw.temporal-rainbow", "{\"updateStep\":3}"));
+    TEST_ASSERT_FALSE(paletteManager.replaceActiveCatalog(legacyTemporalRainbowCatalog));
 
     TEST_ASSERT_EQUAL_UINT32(beforeCount, paletteManager.palettes().size());
 }
@@ -544,12 +547,12 @@ int main(int, char**)
     UNITY_BEGIN();
     RUN_TEST(test_palette_manager_seeds_active_catalog_from_defaults_on_first_boot);
     RUN_TEST(test_palette_manager_filters_invalid_active_entries_and_keeps_valid_palettes);
-    RUN_TEST(test_palette_manager_supports_update_remove_and_reorder_persistence);
+    RUN_TEST(test_palette_manager_replaces_active_catalog_and_persists_sorted_result);
     RUN_TEST(test_palette_manager_resolves_missing_palette_ids_to_fallback_palette);
     RUN_TEST(test_palette_manager_resolve_palette_returns_independent_runtime_instances);
     RUN_TEST(test_palette_manager_registers_documented_generator_ids_and_resolves_generator_palettes);
     RUN_TEST(test_palette_manager_refreshes_generator_palettes_without_mutating_static_stops);
-    RUN_TEST(test_palette_manager_rejects_invalid_or_unsupported_generator_updates);
+    RUN_TEST(test_palette_manager_rejects_invalid_or_unsupported_catalog_replacement);
     RUN_TEST(test_palette_manager_resolves_documented_multichannel_stop_palettes);
     return UNITY_END();
 }

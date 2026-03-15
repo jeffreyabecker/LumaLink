@@ -136,6 +136,7 @@ Notes:
 - `OutputFactory` now lives under the rendering domain rather than as a top-level sibling subsystem.
 - `PaletteCatalogStore` remains the control-side owner of committed palette catalog/configuration state, while `PaletteGeneratorRegistry` owns immutable generator metadata and render-owned code materializes runtime palettes from committed definitions.
 - Palette control adapters currently expose read-only palette queries; runtime palette catalog mutation is not part of the adapter-facing control surface.
+- Whole-catalog replacement remains a narrow startup-owned seam for app/kernel composition work; fine-grained add/remove/reorder mutation is no longer part of the public runtime API.
 - The current codebase separates configured render intent from applied render truth through manager-owned configured snapshots plus query-time projection from `RenderPipeline` runtime state; configured effect assignments are validated/canonicalized by `RenderingManager`, while the render pipeline tracks the resolved effect id, source module, fallback reason, and live instance separately from the requested assignment.
 - `RenderPipeline` should be treated as the sole render-side applier: it drains ordered render commands at safe frame boundaries and never acts as the control-side mutation surface.
 - `RenderingManager` is responsible for turning committed control-side changes into ordered render commands; the queue, not shared mutable render structures, is the cross-core handoff.

@@ -101,34 +101,6 @@ template <typename TCatalog> [[nodiscard]] bool catalogsEqual(const TCatalog& le
     return true;
 }
 
-[[nodiscard]] bool hasExactIds(const std::vector<PaletteDefinitionConfig>& palettes,
-                               const std::vector<std::string>& ids)
-{
-    if (palettes.size() != ids.size())
-    {
-        return false;
-    }
-
-    std::unordered_set<std::string> expectedIds;
-    expectedIds.reserve(palettes.size());
-    for (const PaletteDefinitionConfig& palette : palettes)
-    {
-        expectedIds.insert(palette.id);
-    }
-
-    std::unordered_set<std::string> suppliedIds;
-    suppliedIds.reserve(ids.size());
-    for (const std::string& id : ids)
-    {
-        if (!expectedIds.contains(id) || !suppliedIds.insert(id).second)
-        {
-            return false;
-        }
-    }
-
-    return true;
-}
-
 [[nodiscard]] bool buildRuntimeState(const std::vector<PaletteDefinitionConfig>& sourcePalettes,
                                      const bool allowPartial, RuntimeBuildResult& result)
 {
@@ -273,76 +245,6 @@ bool PaletteCatalogStore::replaceActiveCatalog(const PaletteCatalogConfig& catal
     ++catalogVersion_;
 
     return persistActiveCatalog();
-}
-
-bool PaletteCatalogStore::upsertPalette(const PaletteDefinitionConfig& palette)
-{
-    PaletteCatalogConfig updatedCatalog = activeCatalog_;
-
-    bool replaced = false;
-    for (PaletteDefinitionConfig& existing : updatedCatalog.palettes)
-    {
-        if (existing.id == palette.id)
-        {
-            existing = palette;
-            replaced = true;
-            break;
-        }
-    }
-
-    if (!replaced)
-    {
-        updatedCatalog.palettes.push_back(palette);
-    }
-
-    return replaceActiveCatalog(updatedCatalog);
-}
-
-bool PaletteCatalogStore::removePalette(std::string_view paletteId)
-{
-    PaletteCatalogConfig updatedCatalog = activeCatalog_;
-    const auto newEnd =
-        std::remove_if(updatedCatalog.palettes.begin(), updatedCatalog.palettes.end(),
-                       [paletteId](const PaletteDefinitionConfig& palette) { return palette.id == paletteId; });
-
-    if (newEnd == updatedCatalog.palettes.end())
-    {
-        return false;
-    }
-
-    updatedCatalog.palettes.erase(newEnd, updatedCatalog.palettes.end());
-    if (updatedCatalog.palettes.empty())
-    {
-        return false;
-    }
-
-    return replaceActiveCatalog(updatedCatalog);
-}
-
-bool PaletteCatalogStore::reorderPalettes(const std::vector<std::string>& orderedIds)
-{
-    if (!hasExactIds(activeCatalog_.palettes, orderedIds))
-    {
-        return false;
-    }
-
-    PaletteCatalogConfig updatedCatalog = activeCatalog_;
-    std::unordered_map<std::string, double> sortOrders;
-    sortOrders.reserve(orderedIds.size());
-
-    double nextSortOrder = 10.0;
-    for (const std::string& id : orderedIds)
-    {
-        sortOrders.emplace(id, nextSortOrder);
-        nextSortOrder += 10.0;
-    }
-
-    for (PaletteDefinitionConfig& palette : updatedCatalog.palettes)
-    {
-        palette.sortOrder = sortOrders.at(palette.id);
-    }
-
-    return replaceActiveCatalog(updatedCatalog);
 }
 
 bool PaletteCatalogStore::persistActiveCatalog()

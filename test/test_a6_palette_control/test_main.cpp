@@ -84,16 +84,6 @@ struct KernelFixture
     bool boot() { return kernel.configure() && kernel.setup(); }
 };
 
-[[nodiscard]] CommandContext serialCommandContext(const uint32_t correlationId = 77)
-{
-    return CommandContext{
-        .source = ControlSource::Serial,
-        .correlationId = correlationId,
-        .timestampMs = testNow(),
-        .actor = "serial-test",
-    };
-}
-
 [[nodiscard]] QueryContext serialQueryContext(const uint32_t correlationId = 88)
 {
     return QueryContext{

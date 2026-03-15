@@ -25,9 +25,6 @@ class PaletteCatalogStore
     [[nodiscard]] std::span<const PaletteDefinitionConfig> palettes() const;
     [[nodiscard]] uint64_t catalogVersion() const;
     bool replaceActiveCatalog(const PaletteCatalogConfig& catalog);
-    bool upsertPalette(const PaletteDefinitionConfig& palette);
-    bool removePalette(std::string_view paletteId);
-    bool reorderPalettes(const std::vector<std::string>& orderedIds);
 
   private:
     [[nodiscard]] bool persistActiveCatalog();
