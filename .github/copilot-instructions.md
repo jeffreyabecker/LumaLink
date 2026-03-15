@@ -31,6 +31,7 @@ When generating or changing code, documentation, or anything else, *IGNORE* the 
 - In `.cpp` files or other private implementation seams, prefer the narrowest LumaWave headers needed for the concrete types in use.
 - Prefer `std::optional`, `std::variant`, `std::array`, smart pointers, and `constexpr`.
 - Prefer `std::string` over Arduino `String`; only use `String` when required by an external Arduino API or an established interface that already depends on it.
+- Unless there is a specific requirement for floating-point math, prefer integer math.
 - Avoid exceptions and RTTI-heavy patterns unless explicitly requested.
 - Do not use global mutable state when avoidable.
 - Use `Palette` spelling consistently for rendering color-ramp types and managers; never use `Pallet`.
@@ -85,6 +86,8 @@ static constexpr <type> [CompilerConstant] = PICOLED_[COMPILER_CONSTANT];
 - Make minimal, targeted changes.
 - Do not refactor unrelated files.
 - Preserve naming conventions from `docs/vision-plan/02-coding-guidelines.md`.
+- For effect and overlay authoring, keep overlays named as overlays rather than effects; avoid names such as `*OverlayEffect` when the type is an overlay.
+- Do not add shipped/default presets for effects, overlays, palettes, or related render behaviors unless the user explicitly asks for preset work.
 - Do not rely on `rg` or `rg --files` in terminal guidance or automation. This team primarily develops on Windows systems where `rg` is not guaranteed to be installed; prefer VS Code search tools or standard PowerShell commands such as `Get-ChildItem` and `Select-String` instead.
 - When making design decisions that affect state shape, state ownership, task boundaries, storage location, cross-core access, or persistence flow, consult `docs/usage/app-state-ownership.md` and keep it up to date with the implemented design.
 - Update relevant docs when behavior or structure changes.

@@ -75,6 +75,19 @@ private:
 
 ---
 
+## Effect and Overlay Authoring Rules
+
+- Source-stage renderers follow the existing `*Effect` and `*EffectInstance` naming pattern.
+- Overlay-stage renderers must be named as overlays, not effects. Use names such as `SparkleOverlay`, `IntensityInTimeOverlay`, and `OverlayInstance`; do not introduce overlay classes, files, ids, or user-facing labels that include the term `Effect` when the thing is an overlay.
+- For now, do not add shipped or default presets for effects, overlays, palettes, or related render behaviors. New work should land as canonical parameterized implementations with sensible parameter defaults, but without preset catalogs, preset seed data, or auto-created preset entries unless explicitly requested later.
+
+## Numeric Math Rules
+
+- Unless there is a specific requirement for floating-point math, prefer integer math in firmware and rendering code.
+- Use floating-point math only when the algorithm, external API, or readability genuinely requires it; avoid introducing float-based helpers where fixed-point or integer-domain math is sufficient.
+
+---
+
 ## Compiler Constants and Macros
 
 - Prefer `static constexpr` constants in C++ code over direct macro usage whenever possible.

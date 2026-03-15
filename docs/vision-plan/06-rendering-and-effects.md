@@ -245,6 +245,11 @@ The effect system distinguishes between two roles:
 - **`Effect`** — A *registration*. Describes an effect type (name, id, parameter descriptors, palette behavior, and UI control hints) and acts as a factory for instances. Registered once at boot. Stateless and shared.
 - **`EffectInstance`** — A *live renderer*. Created by a registration's factory method and bound to a single segment at a time. Owns all runtime state: frame counters, timing, parameter values, and arbitrary working data (heat maps, accumulators, etc.). Destroyed when the segment switches to a different effect.
 
+Authoring rules:
+
+- Overlay-stage renderers are a separate concept from source-stage effects and should be named accordingly. Use `*Overlay` and `*OverlayInstance` style names rather than `*Effect` names for overlay implementations.
+- Do not introduce shipped/default preset catalogs or preset variants as part of first-pass effect and overlay work. Add the canonical parameterized family first, with implementation defaults only; preset taxonomy can be added later if it is explicitly called for.
+
 Target ownership note:
 
 - Effect registration/catalog concerns live with `EffectManager`, while rendering still supports injected effect resolvers for tests or alternate runtime seams.

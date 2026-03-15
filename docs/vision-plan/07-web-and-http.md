@@ -121,15 +121,16 @@ The core API covers the rendering pipeline and discovery. Everything else — de
 
 Even these core routes are hosted by the `http` module. They remain "core" in data ownership, but their transport surface is still module-hosted and should follow the same discovery, lifecycle, and enable/disable rules as other module APIs.
 
+Preset note:
+
+- Preset endpoints are intentionally out of the current core HTTP surface until preset work is explicitly scheduled. The first-pass REST surface should focus on live state, effect metadata, palette metadata, and module discovery.
+
 | Method | Path | Description |
 |--------|------|-------------|
 | `GET` | `/api/state` | Current LED state (brightness, segments, effects) |
 | `POST` | `/api/state` | Update LED state |
 | `GET` | `/api/effects` | List of effects with full metadata |
 | `GET` | `/api/palettes` | List of palettes |
-| `GET` | `/api/presets` | List of presets |
-| `POST` | `/api/presets` | Create/update a preset |
-| `DELETE` | `/api/presets/:id` | Delete a preset |
 | `GET` | `/api/modules` | List of loaded modules with endpoint prefixes |
 
 ### Module Endpoint Convention

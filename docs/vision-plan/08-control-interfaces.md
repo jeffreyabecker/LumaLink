@@ -92,7 +92,7 @@ Do not couple read DTOs directly to mutation internals.
 
 Command handlers should provide:
 
-- Intent-specific command contracts (e.g., `SetBrightness`, `ApplySegmentEffect`, `SavePreset`).
+- Intent-specific command contracts (e.g., `SetBrightness`, `ApplySegmentEffect`, `SetPaletteSelection`).
 - Centralized validation and authorization.
 - Idempotency where practical.
 - Clear success/failure outcomes with machine-readable errors.
@@ -151,8 +151,11 @@ At minimum, all interfaces should be able to:
 - Read current power/brightness/transition state.
 - Read and modify segment assignment and effect selection.
 - Read and modify effect parameters and palette selection.
-- Read and apply presets.
 - Discover module capabilities and relevant control endpoints/topics/commands.
+
+Preset note:
+
+- Preset-oriented commands and queries can be added later, but they are not part of the minimum first-pass control contract.
 
 Where transport constraints exist (e.g., payload size), use chunking/paging or alternative framing, not feature removal.
 
