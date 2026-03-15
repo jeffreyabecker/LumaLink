@@ -342,13 +342,15 @@ Boot behavior:
 1. Load `default-palettes.json`.
 2. Load `palettes.json` if it exists.
 3. If `palettes.json` is missing, initialize it by copying the default palette definitions.
-4. Validate all palette entries.
-5. Sort final active catalog by `sortOrder`, then `displayName`, then `id`.
+4. Allow modules to contribute additional palette definitions during startup-only initialization phases.
+5. Validate all palette entries.
+6. Sort final active catalog by `sortOrder`, then `displayName`, then `id`.
 
 Failure behavior:
 
 - If a palette entry is invalid, skip it and emit a diagnostics event.
 - Never overwrite `default-palettes.json` during recovery.
+- Module-contributed palettes are a startup-only extension seam; adapters do not mutate the active catalog after initialization completes.
 
 ---
 

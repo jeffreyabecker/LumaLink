@@ -99,6 +99,7 @@ Palette ownership split:
 - `PaletteGeneratorRegistry` owns immutable generator ids and parameter metadata.
 - Rendering-side palette utility functions turn committed palette definitions into live runtime palette objects.
 - `PaletteCatalogStore` exposes committed palette definitions and catalog versioning; it does not construct live runtime palette instances.
+- Modules may contribute additional palette definitions only during kernel initialization through the `PaletteModule` seam; adapters continue to see a query-only palette surface after startup completes.
 
 ### RenderingManager
 

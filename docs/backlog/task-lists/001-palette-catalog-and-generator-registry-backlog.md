@@ -109,10 +109,10 @@ Status: complete. Palette queries remain valid, adapter-facing mutation commands
 
 Goal: allow modules to contribute additional palette definitions during kernel/module initialization without reopening runtime adapter mutation of the committed palette catalog.
 
-Status: todo. The palette catalog is still effectively app-owned today; module-contributed palettes should be introduced only through explicit initialization-time registration seams.
+Status: complete. Modules can now contribute palette definitions during configure/setup/begin, the kernel merges those contributions into the startup catalog deterministically, and adapters still see a query-only palette surface after boot.
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| PALM-18 | todo | Define an initialization-time palette contribution seam for modules | PALM-16 | There is a clear API for modules to register palette definitions during configure/setup/begin, and it is unavailable to adapters after boot |
-| PALM-19 | todo | Integrate module-contributed palettes into startup catalog construction and validation | PALM-18 | App/kernel startup can merge built-in and module-contributed palette definitions deterministically, with registry-backed validation and stable ordering |
-| PALM-20 | todo | Add tests and docs for module palette registration lifecycle rules | PALM-18, PALM-19 | Native tests cover registration timing, duplicate/invalid palette rejection, and docs explain when modules may contribute palettes and when the catalog becomes immutable |
+| PALM-18 | done | Define an initialization-time palette contribution seam for modules | PALM-16 | There is a clear API for modules to register palette definitions during configure/setup/begin, and it is unavailable to adapters after boot |
+| PALM-19 | done | Integrate module-contributed palettes into startup catalog construction and validation | PALM-18 | App/kernel startup can merge built-in and module-contributed palette definitions deterministically, with registry-backed validation and stable ordering |
+| PALM-20 | done | Add tests and docs for module palette registration lifecycle rules | PALM-18, PALM-19 | Native tests cover registration timing, duplicate/invalid palette rejection, and docs explain when modules may contribute palettes and when the catalog becomes immutable |

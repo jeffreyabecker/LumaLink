@@ -12,6 +12,7 @@
 #include "control/contracts/effects/EffectControlContracts.h"
 #include "control/services/PaletteControlService.h"
 #include "control/services/RenderingControlService.h"
+#include "render/PaletteFactory.h"
 #include "module/Module.h"
 #include "module/ModuleCatalogContracts.h"
 #include "module/ModuleRegistry.h"
@@ -110,6 +111,23 @@ constexpr std::string_view KernelTaskStartFailed = "KERNEL_TASK_START_FAILED";
     }
 
     return "module";
+}
+
+[[nodiscard]] bool isPaletteRegistrationPhase(const KernelPhase phase)
+{
+    return phase == KernelPhase::SettingUp || phase == KernelPhase::Starting;
+}
+
+[[nodiscard]] bool validateModulePaletteDefinition(const PaletteDefinitionConfig& palette)
+{
+    PaletteCatalogConfig catalog;
+    catalog.palettes.push_back(palette);
+    if (!catalog.validate().empty())
+    {
+        return false;
+    }
+
+    return buildRuntimePaletteFromDefinition(palette) != nullptr;
 }
 
 } // namespace
@@ -294,6 +312,13 @@ bool Kernel::setup()
         }
     }
 
+    if (!applyPendingModulePalettes())
+    {
+        addIssue(PaletteSubsystem, PaletteSetupFailed, "Module palette registration failed", true);
+        (void)transitionTo(KernelPhase::Faulted);
+        return false;
+    }
+
     return true;
 }
 
@@ -351,6 +376,13 @@ bool Kernel::begin()
         {
             return false;
         }
+    }
+
+    if (!applyPendingModulePalettes())
+    {
+        addIssue(PaletteSubsystem, PaletteSetupFailed, "Module palette registration failed", true);
+        (void)transitionTo(KernelPhase::Faulted);
+        return false;
     }
 
     if (!startRegisteredTasks())
@@ -508,6 +540,38 @@ const Logger& Kernel::logger() const
     return logger_;
 }
 
+bool Kernel::registerModulePalette(std::string_view sourceModule, PaletteDefinitionConfig palette)
+{
+    if (!isPaletteRegistrationPhase(phase_) || sourceModule.empty() || !paletteManager_.ready())
+    {
+        return false;
+    }
+
+    if (!validateModulePaletteDefinition(palette))
+    {
+        return false;
+    }
+
+    for (const PaletteDefinitionConfig& existing : paletteManager_.palettes())
+    {
+        if (existing.id == palette.id)
+        {
+            return false;
+        }
+    }
+
+    for (const ModulePaletteContribution& contribution : pendingModulePalettes_)
+    {
+        if (contribution.palette.id == palette.id)
+        {
+            return false;
+        }
+    }
+
+    pendingModulePalettes_.push_back(ModulePaletteContribution{std::string(sourceModule), std::move(palette)});
+    return true;
+}
+
 PaletteCatalogStore& Kernel::palettes()
 {
     return paletteManager_;
@@ -564,6 +628,36 @@ bool Kernel::startRegisteredTasks()
     }
 
     tasksStarted_ = true;
+    return true;
+}
+
+bool Kernel::applyPendingModulePalettes()
+{
+    if (pendingModulePalettes_.empty())
+    {
+        return true;
+    }
+
+    const PaletteCatalogConfig persistedCatalog = configurationManager_.read<PaletteCatalogConfig>("palettes");
+
+    PaletteCatalogConfig mergedCatalog;
+    mergedCatalog.version = persistedCatalog.version;
+    for (const PaletteDefinitionConfig& palette : paletteManager_.palettes())
+    {
+        mergedCatalog.palettes.push_back(palette);
+    }
+
+    for (const ModulePaletteContribution& contribution : pendingModulePalettes_)
+    {
+        mergedCatalog.palettes.push_back(contribution.palette);
+    }
+
+    if (!paletteManager_.replaceActiveCatalog(mergedCatalog))
+    {
+        return false;
+    }
+
+    pendingModulePalettes_.clear();
     return true;
 }
 
@@ -742,6 +836,7 @@ bool Kernel::handleModuleFailure(const Module& module, std::string_view code, st
     (void)controlCatalogProvider_.unregisterProvider(module.name());
     (void)controlDispatcher_.unregisterProvider(module.name());
     (void)unregisterTasksByOwner(module.name());
+    discardPendingModulePalettes(module.name());
     addIssue(module.name(), code, message, module.isCritical());
 
     if (module.isCritical())
@@ -753,6 +848,14 @@ bool Kernel::handleModuleFailure(const Module& module, std::string_view code, st
     (void)moduleManager_.disableModule(module.name());
     degradedStartup_ = true;
     return true;
+}
+
+void Kernel::discardPendingModulePalettes(std::string_view sourceModule)
+{
+    pendingModulePalettes_.erase(std::remove_if(pendingModulePalettes_.begin(), pendingModulePalettes_.end(),
+                                                [sourceModule](const ModulePaletteContribution& contribution)
+                                                { return contribution.sourceModule == sourceModule; }),
+                                 pendingModulePalettes_.end());
 }
 
 bool Kernel::transitionTo(KernelPhase nextPhase)
