@@ -239,6 +239,10 @@ void test_palette_catalog_query_returns_serial_friendly_read_model()
     TEST_ASSERT_EQUAL_STRING("16", result.response->generators[0].parameters[0].defaultValue.c_str());
     TEST_ASSERT_EQUAL_STRING("2", result.response->generators[0].parameters[0].minimumValue.c_str());
     TEST_ASSERT_EQUAL_STRING("64", result.response->generators[0].parameters[0].maximumValue.c_str());
+    TEST_ASSERT_EQUAL_STRING("lw.temporal-rainbow", result.response->generators[1].id.c_str());
+    TEST_ASSERT_EQUAL_UINT32(6, result.response->generators[1].parameters.size());
+    TEST_ASSERT_EQUAL_STRING("stepIndex", result.response->generators[1].parameters[4].key.c_str());
+    TEST_ASSERT_EQUAL_STRING("uint32", result.response->generators[1].parameters[4].valueType.c_str());
     TEST_ASSERT_EQUAL_STRING("aurora", result.response->palettes[0].id.c_str());
     TEST_ASSERT_EQUAL_STRING("stops", result.response->palettes[0].sourceKind.c_str());
 }

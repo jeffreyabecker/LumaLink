@@ -224,15 +224,11 @@ ConfiguredRenderSegmentState makeConfiguredSegment(std::string key, std::string 
     segment.segmentKey = std::move(key);
     if (!paletteId.empty())
     {
-        segment.paletteSource.kind = paletteId == "rainbow" ? PaletteSourceKind::Generator : PaletteSourceKind::Stops;
+        segment.paletteSource.kind = paletteId == "cycle" ? PaletteSourceKind::Generator : PaletteSourceKind::Stops;
         if (segment.paletteSource.kind == PaletteSourceKind::Generator)
         {
-            segment.paletteSource.generatorId = "lw.rainbow";
-            segment.paletteSource.params = {{"stopCount", "4"},
-                                            {"saturation", "1.0"},
-                                            {"brightness", "1.0"},
-                                            {"hueOffset", "0"},
-                                            {"updateStep", "1"}};
+            segment.paletteSource.generatorId = "lw.random-cycle";
+            segment.paletteSource.params = {{"stopCount", "4"}, {"seed", "1234"}, {"cycleStep", "8"}};
             segment.paletteSource.hasGeneratorField = true;
             segment.paletteSource.hasParamsField = true;
             segment.paletteSource.hasParamsObject = true;
@@ -298,17 +294,15 @@ void writeGeneratorCatalog(HostFsFixture& fixture)
             }
         },
         {
-            "id": "rainbow",
-            "displayName": "Rainbow",
+            "id": "cycle",
+            "displayName": "Cycle",
             "sortOrder": 20.0,
             "source": {
-                "generatorId": "lw.rainbow",
+                "generatorId": "lw.random-cycle",
                 "params": {
                     "stopCount": 4,
-                    "saturation": 1.0,
-                    "brightness": 1.0,
-                    "hueOffset": 0,
-                    "updateStep": 1
+                    "seed": 1234,
+                    "cycleStep": 8
                 }
             }
         }
@@ -639,7 +633,7 @@ void test_render_pipeline_refreshes_generator_backed_palette_between_frames()
         makeEffectRegistration("default-10", []() { return std::make_unique<PicoLED::Render::FillEffect>(10); })));
     RenderPipeline pipeline(renderQueue.queue, &effectManager);
     FakePixelBus* busPtr = adoptFakeBus(pipeline, "main", 4);
-    TEST_ASSERT_TRUE(renderingManager.upsertSegment(makeConfiguredSegment("main", "rainbow", "default-10")));
+    TEST_ASSERT_TRUE(renderingManager.upsertSegment(makeConfiguredSegment("main", "cycle", "default-10")));
 
     TEST_ASSERT_TRUE(pipeline.loop(0));
     const std::array<PicoLED::Color, 4> firstFrame{busPtr->pixels()[0], busPtr->pixels()[1], busPtr->pixels()[2],
@@ -882,9 +876,8 @@ void test_render_pipeline_sync_palette_command_aligns_runtime_palette_state_by_t
 
     PaletteSourceConfig paletteSource;
     paletteSource.kind = PaletteSourceKind::Generator;
-    paletteSource.generatorId = "lw.rainbow";
-    paletteSource.params = {
-        {"stopCount", "4"}, {"saturation", "1.0"}, {"brightness", "1.0"}, {"hueOffset", "0"}, {"updateStep", "1"}};
+    paletteSource.generatorId = "lw.random-cycle";
+    paletteSource.params = {{"stopCount", "4"}, {"seed", "1234"}, {"cycleStep", "8"}};
     paletteSource.hasGeneratorField = true;
     paletteSource.hasParamsField = true;
     paletteSource.hasParamsObject = true;

@@ -17,11 +17,6 @@ namespace PicoLED
 namespace
 {
 
-static constexpr std::size_t GeneratorMinimumStopCount = 2;
-static constexpr std::size_t GeneratorMaximumStopCount = 64;
-static constexpr uint32_t RandomSmoothDefaultSeed = 0xC0FFEE11u;
-static constexpr uint32_t RandomCycleDefaultSeed = 0x13579BDFu;
-
 class SteppedPalette final : public RuntimePaletteInterface
 {
   public:
@@ -56,16 +51,31 @@ class SteppedPalette final : public RuntimePaletteInterface
         palette_->syncTo(that);
     }
 
-    void setDefaultUpdateStep(const uint8_t defaultUpdateStep)
-    {
-        defaultUpdateStep_ = std::max<uint8_t>(defaultUpdateStep, 1u);
-    }
-
-    [[nodiscard]] RuntimePaletteInterface* innerPalette() { return palette_.get(); }
-
   private:
     RuntimePaletteHandle palette_{};
     uint8_t defaultUpdateStep_ = 1;
+};
+
+enum class PaletteParameterConversion : uint8_t
+{
+    Passthrough,
+    UnitFloatToColorComponent,
+};
+
+struct PaletteGeneratorParameterBinding
+{
+    const PaletteGeneratorParameterDescriptor* descriptor = nullptr;
+    const char* internalKey = nullptr;
+    PaletteParameterConversion conversion = PaletteParameterConversion::Passthrough;
+    bool applyToPalette = true;
+    bool applyToUpdateStep = false;
+};
+
+struct PaletteGeneratorRegistration
+{
+    const PaletteGeneratorDescriptor* descriptor = nullptr;
+    std::span<const PaletteGeneratorParameterBinding> bindings;
+    RuntimePaletteHandle (*createPalette)() = nullptr;
 };
 
 [[nodiscard]] bool tryParseUint32(const std::string& text, uint32_t& value)
@@ -107,26 +117,6 @@ class SteppedPalette final : public RuntimePaletteInterface
     return true;
 }
 
-[[nodiscard]] bool tryParseFloatValue(const std::string_view text, float& value)
-{
-    if (text.empty())
-    {
-        return false;
-    }
-
-    char* end = nullptr;
-    errno = 0;
-    const std::string input(text);
-    const float candidate = std::strtof(input.c_str(), &end);
-    if (errno != 0 || end != input.c_str() + input.size() || !std::isfinite(candidate))
-    {
-        return false;
-    }
-
-    value = candidate;
-    return true;
-}
-
 [[nodiscard]] bool tryParseFloat(const std::string& text, float& value)
 {
     if (text.empty())
@@ -144,6 +134,11 @@ class SteppedPalette final : public RuntimePaletteInterface
 
     value = candidate;
     return true;
+}
+
+[[nodiscard]] bool tryParseFloatValue(const std::string_view text, float& value)
+{
+    return tryParseFloat(std::string(text), value);
 }
 
 [[nodiscard]] bool validateIntegerRange(const std::string_view value, const std::string_view minimumValue,
@@ -166,201 +161,27 @@ class SteppedPalette final : public RuntimePaletteInterface
            tryParseFloatValue(maximumValue, maximum) && candidate >= minimum && candidate <= maximum;
 }
 
-[[nodiscard]] const PaletteGeneratorParameterDescriptor*
-findParameterDescriptor(const PaletteGeneratorDescriptor& generator, const std::string_view key)
+[[nodiscard]] RuntimePaletteHandle createRainbowPalette()
 {
-    for (const PaletteGeneratorParameterDescriptor& parameter : generator.parameters)
-    {
-        if (parameter.key == key)
-        {
-            return &parameter;
-        }
-    }
-
-    return nullptr;
+    return std::make_unique<lw::colors::palettes::RainbowPaletteGenerator<Color>>();
 }
 
-[[nodiscard]] bool validateGeneratorParameterValue(const PaletteGeneratorParameterDescriptor& descriptor,
-                                                   const std::string_view value)
+[[nodiscard]] RuntimePaletteHandle createTemporalRainbowPalette()
 {
-    if (descriptor.valueType == "integer" || descriptor.valueType == "uint32")
-    {
-        return validateIntegerRange(value, descriptor.minimumValue, descriptor.maximumValue);
-    }
-
-    if (descriptor.valueType == "float")
-    {
-        return validateFloatRange(value, descriptor.minimumValue, descriptor.maximumValue);
-    }
-
-    return false;
+    return std::make_unique<lw::colors::palettes::TemporalRainbowPaletteGenerator<Color>>();
 }
 
-[[nodiscard]] bool tryReadUintParam(const PaletteSourceConfig& source, const char* key, const uint32_t defaultValue,
-                                    const uint32_t minimum, const uint32_t maximum, uint32_t& value)
+[[nodiscard]] RuntimePaletteHandle createRandomSmoothPalette()
 {
-    const auto iterator = source.params.find(key);
-    if (iterator == source.params.end())
-    {
-        value = defaultValue;
-        return true;
-    }
-
-    uint32_t candidate = 0;
-    if (!tryParseUint32(iterator->second, candidate))
-    {
-        return false;
-    }
-
-    if (candidate < minimum || candidate > maximum)
-    {
-        return false;
-    }
-
-    value = candidate;
-    return true;
+    return std::make_unique<lw::colors::palettes::RandomSmoothPaletteGenerator<Color>>();
 }
 
-[[nodiscard]] bool tryReadExplicitUintParam(const PaletteSourceConfig& source, const char* key, const uint32_t minimum,
-                                            const uint32_t maximum, uint32_t& value)
+[[nodiscard]] RuntimePaletteHandle createRandomCyclePalette()
 {
-    const auto iterator = source.params.find(key);
-    if (iterator == source.params.end())
-    {
-        return true;
-    }
-
-    uint32_t candidate = 0;
-    if (!tryParseUint32(iterator->second, candidate) || candidate < minimum || candidate > maximum)
-    {
-        return false;
-    }
-
-    value = candidate;
-    return true;
+    return std::make_unique<lw::colors::palettes::RandomCyclePaletteGenerator<Color>>();
 }
 
-[[nodiscard]] bool tryReadExplicitFloatParam(const PaletteSourceConfig& source, const char* key, const float minimum,
-                                             const float maximum, float& value)
-{
-    const auto iterator = source.params.find(key);
-    if (iterator == source.params.end())
-    {
-        return true;
-    }
-
-    float candidate = 0.0f;
-    if (!tryParseFloat(iterator->second, candidate) || candidate < minimum || candidate > maximum)
-    {
-        return false;
-    }
-
-    value = candidate;
-    return true;
-}
-
-[[nodiscard]] bool tryReadRainbowConstructionParams(const PaletteSourceConfig& source, uint32_t& stopCount)
-{
-    return tryReadUintParam(source, "stopCount", 16, GeneratorMinimumStopCount, GeneratorMaximumStopCount, stopCount);
-}
-
-[[nodiscard]] bool tryReadRandomSmoothConstructionParams(const PaletteSourceConfig& source, uint32_t& stopCount,
-                                                         uint32_t& seed)
-{
-    return tryReadUintParam(source, "stopCount", 8, GeneratorMinimumStopCount, GeneratorMaximumStopCount, stopCount) &&
-           tryReadUintParam(source, "seed", RandomSmoothDefaultSeed, 0, std::numeric_limits<uint32_t>::max(), seed);
-}
-
-[[nodiscard]] bool tryReadRandomCycleConstructionParams(const PaletteSourceConfig& source, uint32_t& stopCount,
-                                                        uint32_t& seed)
-{
-    return tryReadUintParam(source, "stopCount", 8, GeneratorMinimumStopCount, GeneratorMaximumStopCount, stopCount) &&
-           tryReadUintParam(source, "seed", RandomCycleDefaultSeed, 0, std::numeric_limits<uint32_t>::max(), seed);
-}
-
-[[nodiscard]] bool tryCreateRainbowPalette(const PaletteSourceConfig& source,
-                                           std::unique_ptr<RuntimePaletteInterface>& palette, uint8_t& updateStep)
-{
-    uint32_t stopCount = 16;
-    if (!tryReadRainbowConstructionParams(source, stopCount))
-    {
-        return false;
-    }
-
-    auto rainbow = std::make_unique<lw::colors::palettes::RainbowPaletteGenerator<Color>>();
-    rainbow->setStopCount(stopCount);
-    palette = std::move(rainbow);
-
-    uint32_t parsedUpdateStep = 1;
-    if (!tryReadUintParam(source, "updateStep", 1, 0, 255, parsedUpdateStep))
-    {
-        return false;
-    }
-
-    updateStep = static_cast<uint8_t>(parsedUpdateStep);
-    return palette != nullptr && source.applyPaletteParams(source.generatorId, palette);
-}
-
-[[nodiscard]] bool tryCreateTemporalRainbowPalette(const PaletteSourceConfig& source,
-                                                   std::unique_ptr<RuntimePaletteInterface>& palette,
-                                                   uint8_t& updateStep)
-{
-    uint32_t parsedUpdateStep = 1;
-    if (!tryReadUintParam(source, "updateStep", 1, 0, 255, parsedUpdateStep))
-    {
-        return false;
-    }
-
-    updateStep = static_cast<uint8_t>(parsedUpdateStep);
-    palette = std::make_unique<lw::colors::palettes::TemporalRainbowPaletteGenerator<Color>>();
-    return palette != nullptr;
-}
-
-[[nodiscard]] bool tryCreateRandomSmoothPalette(const PaletteSourceConfig& source,
-                                                std::unique_ptr<RuntimePaletteInterface>& palette, uint8_t& updateStep)
-{
-    uint32_t stopCount = 8;
-    uint32_t seed = RandomSmoothDefaultSeed;
-    uint32_t progressStep = 12;
-
-    if (!tryReadRandomSmoothConstructionParams(source, stopCount, seed) ||
-        !tryReadUintParam(source, "progressStep", 12, 1, 255, progressStep))
-    {
-        return false;
-    }
-
-    updateStep = static_cast<uint8_t>(progressStep);
-    auto randomSmooth = std::make_unique<lw::colors::palettes::RandomSmoothPaletteGenerator<Color>>();
-    randomSmooth->setStopCount(stopCount);
-    randomSmooth->setSeed(seed);
-    randomSmooth->setProgressStep(static_cast<uint8_t>(progressStep));
-    palette = std::move(randomSmooth);
-    return palette != nullptr;
-}
-
-[[nodiscard]] bool tryCreateRandomCyclePalette(const PaletteSourceConfig& source,
-                                               std::unique_ptr<RuntimePaletteInterface>& palette, uint8_t& updateStep)
-{
-    uint32_t stopCount = 8;
-    uint32_t seed = RandomCycleDefaultSeed;
-    uint32_t cycleStep = 8;
-
-    if (!tryReadRandomCycleConstructionParams(source, stopCount, seed) ||
-        !tryReadUintParam(source, "cycleStep", 8, 1, 255, cycleStep))
-    {
-        return false;
-    }
-
-    updateStep = static_cast<uint8_t>(cycleStep);
-    auto randomCycle = std::make_unique<lw::colors::palettes::RandomCyclePaletteGenerator<Color>>();
-    randomCycle->setStopCount(stopCount);
-    randomCycle->setSeed(seed);
-    randomCycle->setCycleStep(static_cast<uint8_t>(cycleStep));
-    palette = std::move(randomCycle);
-    return palette != nullptr;
-}
-
-static constexpr std::array<PaletteGeneratorParameterDescriptor, 5> RainbowParameters{{
+static constexpr std::array<PaletteGeneratorParameterDescriptor, 5> RainbowParameterDescriptors{{
     {.key = "stopCount",
      .valueType = "integer",
      .required = false,
@@ -393,7 +214,37 @@ static constexpr std::array<PaletteGeneratorParameterDescriptor, 5> RainbowParam
      .maximumValue = "255"},
 }};
 
-static constexpr std::array<PaletteGeneratorParameterDescriptor, 1> TemporalRainbowParameters{{
+static constexpr std::array<PaletteGeneratorParameterDescriptor, 6> TemporalRainbowParameterDescriptors{{
+    {.key = "stopCount",
+     .valueType = "integer",
+     .required = false,
+     .defaultValue = "16",
+     .minimumValue = "2",
+     .maximumValue = "64"},
+    {.key = "saturation",
+     .valueType = "float",
+     .required = false,
+     .defaultValue = "1.0",
+     .minimumValue = "0.0",
+     .maximumValue = "1.0"},
+    {.key = "brightness",
+     .valueType = "float",
+     .required = false,
+     .defaultValue = "1.0",
+     .minimumValue = "0.0",
+     .maximumValue = "1.0"},
+    {.key = "hueOffset",
+     .valueType = "integer",
+     .required = false,
+     .defaultValue = "0",
+     .minimumValue = "0",
+     .maximumValue = "255"},
+    {.key = "stepIndex",
+     .valueType = "uint32",
+     .required = false,
+     .defaultValue = "0",
+     .minimumValue = "0",
+     .maximumValue = "4294967295"},
     {.key = "updateStep",
      .valueType = "integer",
      .required = false,
@@ -402,7 +253,7 @@ static constexpr std::array<PaletteGeneratorParameterDescriptor, 1> TemporalRain
      .maximumValue = "255"},
 }};
 
-static constexpr std::array<PaletteGeneratorParameterDescriptor, 3> RandomSmoothParameters{{
+static constexpr std::array<PaletteGeneratorParameterDescriptor, 3> RandomSmoothParameterDescriptors{{
     {.key = "stopCount",
      .valueType = "integer",
      .required = false,
@@ -423,7 +274,7 @@ static constexpr std::array<PaletteGeneratorParameterDescriptor, 3> RandomSmooth
      .maximumValue = "255"},
 }};
 
-static constexpr std::array<PaletteGeneratorParameterDescriptor, 3> RandomCycleParameters{{
+static constexpr std::array<PaletteGeneratorParameterDescriptor, 3> RandomCycleParameterDescriptors{{
     {.key = "stopCount",
      .valueType = "integer",
      .required = false,
@@ -447,49 +298,273 @@ static constexpr std::array<PaletteGeneratorParameterDescriptor, 3> RandomCycleP
 static constexpr std::array<PaletteGeneratorDescriptor, 4> GeneratorDescriptors{{
     {.id = "lw.rainbow",
      .displayName = "Rainbow",
-     .parameters = std::span<const PaletteGeneratorParameterDescriptor>(RainbowParameters)},
+     .parameters = std::span<const PaletteGeneratorParameterDescriptor>(RainbowParameterDescriptors)},
     {.id = "lw.temporal-rainbow",
      .displayName = "Temporal Rainbow",
-     .parameters = std::span<const PaletteGeneratorParameterDescriptor>(TemporalRainbowParameters)},
+     .parameters = std::span<const PaletteGeneratorParameterDescriptor>(TemporalRainbowParameterDescriptors)},
     {.id = "lw.random-smooth",
      .displayName = "Random Smooth",
-     .parameters = std::span<const PaletteGeneratorParameterDescriptor>(RandomSmoothParameters)},
+     .parameters = std::span<const PaletteGeneratorParameterDescriptor>(RandomSmoothParameterDescriptors)},
     {.id = "lw.random-cycle",
      .displayName = "Random Cycle",
-     .parameters = std::span<const PaletteGeneratorParameterDescriptor>(RandomCycleParameters)},
+     .parameters = std::span<const PaletteGeneratorParameterDescriptor>(RandomCycleParameterDescriptors)},
 }};
 
-} // namespace
+static constexpr std::array<PaletteGeneratorParameterBinding, 5> RainbowBindings{{
+    {.descriptor = &RainbowParameterDescriptors[0], .internalKey = "stop_count"},
+    {.descriptor = &RainbowParameterDescriptors[1],
+     .internalKey = "saturation",
+     .conversion = PaletteParameterConversion::UnitFloatToColorComponent},
+    {.descriptor = &RainbowParameterDescriptors[2],
+     .internalKey = "brightness",
+     .conversion = PaletteParameterConversion::UnitFloatToColorComponent},
+    {.descriptor = &RainbowParameterDescriptors[3], .internalKey = "hue_offset"},
+    {.descriptor = &RainbowParameterDescriptors[4], .applyToPalette = false, .applyToUpdateStep = true},
+}};
 
-std::span<const PaletteGeneratorDescriptor> paletteGeneratorDescriptors()
-{
-    return std::span<const PaletteGeneratorDescriptor>(GeneratorDescriptors.data(), GeneratorDescriptors.size());
-}
+static constexpr std::array<PaletteGeneratorParameterBinding, 6> TemporalRainbowBindings{{
+    {.descriptor = &TemporalRainbowParameterDescriptors[0], .internalKey = "stop_count"},
+    {.descriptor = &TemporalRainbowParameterDescriptors[1],
+     .internalKey = "saturation",
+     .conversion = PaletteParameterConversion::UnitFloatToColorComponent},
+    {.descriptor = &TemporalRainbowParameterDescriptors[2],
+     .internalKey = "brightness",
+     .conversion = PaletteParameterConversion::UnitFloatToColorComponent},
+    {.descriptor = &TemporalRainbowParameterDescriptors[3], .internalKey = "hue_offset"},
+    {.descriptor = &TemporalRainbowParameterDescriptors[4], .internalKey = "step_index"},
+    {.descriptor = &TemporalRainbowParameterDescriptors[5], .applyToPalette = false, .applyToUpdateStep = true},
+}};
 
-const PaletteGeneratorDescriptor* findPaletteGeneratorDescriptor(const std::string_view generatorId)
+static constexpr std::array<PaletteGeneratorParameterBinding, 3> RandomSmoothBindings{{
+    {.descriptor = &RandomSmoothParameterDescriptors[0], .internalKey = "stop_count"},
+    {.descriptor = &RandomSmoothParameterDescriptors[1], .internalKey = "seed"},
+    {.descriptor = &RandomSmoothParameterDescriptors[2], .internalKey = "progress_step", .applyToUpdateStep = true},
+}};
+
+static constexpr std::array<PaletteGeneratorParameterBinding, 3> RandomCycleBindings{{
+    {.descriptor = &RandomCycleParameterDescriptors[0], .internalKey = "stop_count"},
+    {.descriptor = &RandomCycleParameterDescriptors[1], .internalKey = "seed"},
+    {.descriptor = &RandomCycleParameterDescriptors[2], .internalKey = "cycle_step", .applyToUpdateStep = true},
+}};
+
+static constexpr std::array<PaletteGeneratorRegistration, 4> GeneratorRegistrations{{
+    {.descriptor = &GeneratorDescriptors[0],
+     .bindings = std::span<const PaletteGeneratorParameterBinding>(RainbowBindings),
+     .createPalette = createRainbowPalette},
+    {.descriptor = &GeneratorDescriptors[1],
+     .bindings = std::span<const PaletteGeneratorParameterBinding>(TemporalRainbowBindings),
+     .createPalette = createTemporalRainbowPalette},
+    {.descriptor = &GeneratorDescriptors[2],
+     .bindings = std::span<const PaletteGeneratorParameterBinding>(RandomSmoothBindings),
+     .createPalette = createRandomSmoothPalette},
+    {.descriptor = &GeneratorDescriptors[3],
+     .bindings = std::span<const PaletteGeneratorParameterBinding>(RandomCycleBindings),
+     .createPalette = createRandomCyclePalette},
+}};
+
+[[nodiscard]] const PaletteGeneratorRegistration* findGeneratorRegistration(const std::string_view generatorId)
 {
-    for (const PaletteGeneratorDescriptor& descriptor : GeneratorDescriptors)
+    for (const PaletteGeneratorRegistration& registration : GeneratorRegistrations)
     {
-        if (descriptor.id == generatorId)
+        if (registration.descriptor != nullptr && registration.descriptor->id == generatorId)
         {
-            return &descriptor;
+            return &registration;
         }
     }
 
     return nullptr;
 }
 
-bool validatePaletteGeneratorSource(const PaletteSourceConfig& source)
+[[nodiscard]] const std::string* findSourceParameterValue(const PaletteSourceConfig& source,
+                                                          const PaletteGeneratorParameterBinding& binding)
 {
-    const PaletteGeneratorDescriptor* generator = findPaletteGeneratorDescriptor(source.generatorId);
-    if (generator == nullptr)
+    if (binding.descriptor == nullptr)
+    {
+        return nullptr;
+    }
+
+    const auto canonicalIterator = source.params.find(std::string(binding.descriptor->key));
+    if (canonicalIterator != source.params.end())
+    {
+        return &canonicalIterator->second;
+    }
+
+    if (binding.internalKey == nullptr || binding.descriptor->key == binding.internalKey)
+    {
+        return nullptr;
+    }
+
+    const auto aliasIterator = source.params.find(binding.internalKey);
+    if (aliasIterator == source.params.end())
+    {
+        return nullptr;
+    }
+
+    return &aliasIterator->second;
+}
+
+[[nodiscard]] const PaletteGeneratorParameterBinding*
+findParameterBinding(const PaletteGeneratorRegistration& registration, const std::string_view key)
+{
+    for (const PaletteGeneratorParameterBinding& binding : registration.bindings)
+    {
+        if (binding.descriptor == nullptr)
+        {
+            continue;
+        }
+
+        if (binding.descriptor->key == key)
+        {
+            return &binding;
+        }
+
+        if (binding.internalKey != nullptr && binding.descriptor->key != binding.internalKey &&
+            binding.internalKey == key)
+        {
+            return &binding;
+        }
+    }
+
+    return nullptr;
+}
+
+[[nodiscard]] bool validateGeneratorParameterValue(const PaletteGeneratorParameterDescriptor& descriptor,
+                                                   const std::string_view value)
+{
+    if (descriptor.valueType == "integer" || descriptor.valueType == "uint32")
+    {
+        return validateIntegerRange(value, descriptor.minimumValue, descriptor.maximumValue);
+    }
+
+    if (descriptor.valueType == "float")
+    {
+        return validateFloatRange(value, descriptor.minimumValue, descriptor.maximumValue);
+    }
+
+    return false;
+}
+
+[[nodiscard]] bool translatePaletteParameterValue(const PaletteGeneratorParameterBinding& binding,
+                                                  const std::string& sourceValue, std::string& translatedValue)
+{
+    if (binding.conversion == PaletteParameterConversion::Passthrough)
+    {
+        translatedValue = sourceValue;
+        return true;
+    }
+
+    float unitValue = 0.0f;
+    if (!tryParseFloat(sourceValue, unitValue) || unitValue < 0.0f || unitValue > 1.0f)
     {
         return false;
     }
 
-    for (const PaletteGeneratorParameterDescriptor& parameter : generator->parameters)
+    const uint32_t scaledValue =
+        static_cast<uint32_t>(std::lround(unitValue * static_cast<float>(Color::MaxComponent)));
+    translatedValue = std::to_string(std::min<uint32_t>(scaledValue, static_cast<uint32_t>(Color::MaxComponent)));
+    return true;
+}
+
+[[nodiscard]] bool applyPaletteSettings(const PaletteGeneratorRegistration& registration,
+                                        const PaletteSourceConfig& source, RuntimePaletteInterface& palette)
+{
+    std::size_t appliedCount = 0;
+    for (const PaletteGeneratorParameterBinding& binding : registration.bindings)
     {
-        if (parameter.required && !source.params.contains(std::string(parameter.key)))
+        if (binding.applyToPalette && findSourceParameterValue(source, binding) != nullptr)
+        {
+            ++appliedCount;
+        }
+    }
+
+    if (appliedCount == 0)
+    {
+        return true;
+    }
+
+    std::vector<std::string> translatedValues;
+    translatedValues.reserve(appliedCount);
+
+    std::vector<RuntimePaletteInterface::SettingsEntry> settings;
+    settings.reserve(appliedCount);
+
+    for (const PaletteGeneratorParameterBinding& binding : registration.bindings)
+    {
+        if (!binding.applyToPalette || binding.internalKey == nullptr)
+        {
+            continue;
+        }
+
+        const std::string* sourceValue = findSourceParameterValue(source, binding);
+        if (sourceValue == nullptr)
+        {
+            continue;
+        }
+
+        translatedValues.emplace_back();
+        if (!translatePaletteParameterValue(binding, *sourceValue, translatedValues.back()))
+        {
+            return false;
+        }
+
+        settings.emplace_back(binding.internalKey, translatedValues.back().c_str());
+    }
+
+    palette.updateSettings(std::span<const RuntimePaletteInterface::SettingsEntry>(settings.data(), settings.size()));
+    return true;
+}
+
+[[nodiscard]] uint8_t resolveDefaultUpdateStep(const PaletteGeneratorRegistration& registration,
+                                               const PaletteSourceConfig& source)
+{
+    for (const PaletteGeneratorParameterBinding& binding : registration.bindings)
+    {
+        if (!binding.applyToUpdateStep || binding.descriptor == nullptr)
+        {
+            continue;
+        }
+
+        const std::string* sourceValue = findSourceParameterValue(source, binding);
+        const std::string rawValue =
+            sourceValue != nullptr ? *sourceValue : std::string(binding.descriptor->defaultValue);
+
+        uint32_t parsedValue = 1;
+        if (!tryParseUint32(rawValue, parsedValue))
+        {
+            return 1u;
+        }
+
+        return std::max<uint8_t>(static_cast<uint8_t>(std::min<uint32_t>(parsedValue, 255u)), 1u);
+    }
+
+    return 1u;
+}
+
+} // namespace
+
+std::span<const PaletteGeneratorDescriptor> paletteGeneratorDescriptors()
+{
+    return std::span<const PaletteGeneratorDescriptor>(GeneratorDescriptors);
+}
+
+const PaletteGeneratorDescriptor* findPaletteGeneratorDescriptor(const std::string_view generatorId)
+{
+    const PaletteGeneratorRegistration* registration = findGeneratorRegistration(generatorId);
+    return registration != nullptr ? registration->descriptor : nullptr;
+}
+
+bool validatePaletteGeneratorSource(const PaletteSourceConfig& source)
+{
+    const PaletteGeneratorRegistration* registration = findGeneratorRegistration(source.generatorId);
+    if (registration == nullptr)
+    {
+        return false;
+    }
+
+    for (const PaletteGeneratorParameterBinding& binding : registration->bindings)
+    {
+        if (binding.descriptor != nullptr && binding.descriptor->required &&
+            findSourceParameterValue(source, binding) == nullptr)
         {
             return false;
         }
@@ -497,181 +572,19 @@ bool validatePaletteGeneratorSource(const PaletteSourceConfig& source)
 
     for (const auto& [key, value] : source.params)
     {
-        const PaletteGeneratorParameterDescriptor* parameter = findParameterDescriptor(*generator, key);
-        if (parameter == nullptr)
+        const PaletteGeneratorParameterBinding* binding = findParameterBinding(*registration, key);
+        if (binding == nullptr)
         {
             continue;
         }
 
-        if (!validateGeneratorParameterValue(*parameter, value))
+        if (binding->descriptor == nullptr || !validateGeneratorParameterValue(*binding->descriptor, value))
         {
             return false;
         }
     }
 
     return true;
-}
-
-bool PaletteSourceConfig::applyPaletteParams(const std::string& generatorId, RuntimePaletteHandle& palette) const
-{
-    RuntimePaletteInterface* runtimePalette = palette.get();
-    SteppedPalette* steppedPalette = dynamic_cast<SteppedPalette*>(runtimePalette);
-    if (steppedPalette != nullptr)
-    {
-        runtimePalette = steppedPalette->innerPalette();
-    }
-
-    if (generatorId == "lw.rainbow")
-    {
-        auto* rainbow = dynamic_cast<lw::colors::palettes::RainbowPaletteGenerator<Color>*>(runtimePalette);
-        if (rainbow == nullptr)
-        {
-            return false;
-        }
-
-        float saturation = 0.0f;
-        if (tryReadExplicitFloatParam(*this, "saturation", 0.0f, 1.0f, saturation))
-        {
-            if (params.contains("saturation"))
-            {
-                rainbow->setSaturation(saturation);
-            }
-        }
-        else
-        {
-            return false;
-        }
-
-        float brightness = 0.0f;
-        if (tryReadExplicitFloatParam(*this, "brightness", 0.0f, 1.0f, brightness))
-        {
-            if (params.contains("brightness"))
-            {
-                rainbow->setBrightness(brightness);
-            }
-        }
-        else
-        {
-            return false;
-        }
-
-        uint32_t hueOffset = 0;
-        if (tryReadExplicitUintParam(*this, "hueOffset", 0, 255, hueOffset))
-        {
-            if (params.contains("hueOffset"))
-            {
-                rainbow->setHueOffset(static_cast<uint8_t>(hueOffset));
-            }
-        }
-        else
-        {
-            return false;
-        }
-
-        uint32_t updateStep = 0;
-        if (tryReadExplicitUintParam(*this, "updateStep", 0, 255, updateStep))
-        {
-            if (params.contains("updateStep") && steppedPalette != nullptr)
-            {
-                steppedPalette->setDefaultUpdateStep(static_cast<uint8_t>(updateStep));
-            }
-        }
-        else
-        {
-            return false;
-        }
-
-        return true;
-    }
-
-    if (generatorId == "lw.temporal-rainbow")
-    {
-        if (dynamic_cast<lw::colors::palettes::TemporalRainbowPaletteGenerator<Color>*>(runtimePalette) == nullptr)
-        {
-            return false;
-        }
-
-        uint32_t updateStep = 0;
-        if (!tryReadExplicitUintParam(*this, "updateStep", 0, 255, updateStep))
-        {
-            return false;
-        }
-
-        if (params.contains("updateStep") && steppedPalette != nullptr)
-        {
-            steppedPalette->setDefaultUpdateStep(static_cast<uint8_t>(updateStep));
-        }
-
-        return true;
-    }
-
-    if (generatorId == "lw.random-smooth")
-    {
-        auto* randomSmooth = dynamic_cast<lw::colors::palettes::RandomSmoothPaletteGenerator<Color>*>(runtimePalette);
-        if (randomSmooth == nullptr)
-        {
-            return false;
-        }
-
-        uint32_t seed = 0;
-        if (!tryReadExplicitUintParam(*this, "seed", 0, std::numeric_limits<uint32_t>::max(), seed))
-        {
-            return false;
-        }
-
-        if (params.contains("seed"))
-        {
-            randomSmooth->setSeed(seed);
-        }
-
-        uint32_t progressStep = 0;
-        if (!tryReadExplicitUintParam(*this, "progressStep", 1, 255, progressStep))
-        {
-            return false;
-        }
-
-        if (params.contains("progressStep") && steppedPalette != nullptr)
-        {
-            steppedPalette->setDefaultUpdateStep(static_cast<uint8_t>(progressStep));
-        }
-
-        return true;
-    }
-
-    if (generatorId == "lw.random-cycle")
-    {
-        auto* randomCycle = dynamic_cast<lw::colors::palettes::RandomCyclePaletteGenerator<Color>*>(runtimePalette);
-        if (randomCycle == nullptr)
-        {
-            return false;
-        }
-
-        uint32_t seed = 0;
-        if (!tryReadExplicitUintParam(*this, "seed", 0, std::numeric_limits<uint32_t>::max(), seed))
-        {
-            return false;
-        }
-
-        if (params.contains("seed"))
-        {
-            randomCycle->setSeed(seed);
-        }
-
-        uint32_t cycleStep = 0;
-        if (!tryReadExplicitUintParam(*this, "cycleStep", 1, 255, cycleStep))
-        {
-            return false;
-        }
-
-        if (params.contains("cycleStep") && steppedPalette != nullptr)
-        {
-            steppedPalette->setDefaultUpdateStep(static_cast<uint8_t>(cycleStep));
-        }
-
-        return true;
-    }
-
-    return false;
 }
 
 RuntimePaletteHandle buildPaletteGeneratorRuntime(const PaletteSourceConfig& source)
@@ -681,33 +594,19 @@ RuntimePaletteHandle buildPaletteGeneratorRuntime(const PaletteSourceConfig& sou
         return nullptr;
     }
 
-    RuntimePaletteHandle generator;
-    uint8_t updateStep = 0;
-    bool created = false;
-
-    if (source.generatorId == "lw.rainbow")
-    {
-        created = tryCreateRainbowPalette(source, generator, updateStep);
-    }
-    else if (source.generatorId == "lw.temporal-rainbow")
-    {
-        created = tryCreateTemporalRainbowPalette(source, generator, updateStep);
-    }
-    else if (source.generatorId == "lw.random-smooth")
-    {
-        created = tryCreateRandomSmoothPalette(source, generator, updateStep);
-    }
-    else if (source.generatorId == "lw.random-cycle")
-    {
-        created = tryCreateRandomCyclePalette(source, generator, updateStep);
-    }
-
-    if (!created || !generator)
+    const PaletteGeneratorRegistration* registration = findGeneratorRegistration(source.generatorId);
+    if (registration == nullptr || registration->createPalette == nullptr)
     {
         return nullptr;
     }
 
-    return std::make_unique<SteppedPalette>(std::move(generator), std::max<uint8_t>(updateStep, 1u));
+    RuntimePaletteHandle generator = registration->createPalette();
+    if (!generator || !applyPaletteSettings(*registration, source, *generator))
+    {
+        return nullptr;
+    }
+
+    return std::make_unique<SteppedPalette>(std::move(generator), resolveDefaultUpdateStep(*registration, source));
 }
 
 } // namespace PicoLED

@@ -116,7 +116,6 @@ struct PaletteSourceConfig
         Detail::writePaletteParamsJson(paramsJson, params);
     }
 
-    [[nodiscard]] bool applyPaletteParams(const std::string& generatorId, RuntimePaletteHandle& palette) const;
     [[nodiscard]] bool operator==(const PaletteSourceConfig& other) const
     {
         return kind == other.kind && stops == other.stops && generatorId == other.generatorId &&
