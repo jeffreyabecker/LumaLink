@@ -127,49 +127,8 @@ inline void writeOneWireTimingJson(JsonObject& json, const OneWireTimingConfig& 
     json["cadence"] = oneWireCadenceToString(timing.cadence);
 }
 
-[[nodiscard]] inline const char* renderStateParameterValueTypeName(const RenderStateConfigParameterValue& value)
+[[nodiscard]] inline RenderStateConfigParameterValue renderStateParameterValueFromJson(const JsonVariantConst& json)
 {
-    if (std::holds_alternative<int32_t>(value))
-    {
-        return "integer";
-    }
-
-    if (std::holds_alternative<float>(value))
-    {
-        return "float";
-    }
-
-    if (std::holds_alternative<bool>(value))
-    {
-        return "boolean";
-    }
-
-    return "string";
-}
-
-[[nodiscard]] inline RenderStateConfigParameterValue renderStateParameterValueFromJson(const JsonVariantConst& json,
-                                                                                       const std::string_view valueType)
-{
-    if (valueType == "boolean")
-    {
-        return json | false;
-    }
-
-    if (valueType == "string")
-    {
-        return std::string(json | "");
-    }
-
-    if (valueType == "float")
-    {
-        return static_cast<float>(json | 0.0f);
-    }
-
-    if (valueType == "integer")
-    {
-        return static_cast<int32_t>(json | 0);
-    }
-
     if (json.is<bool>())
     {
         return json.as<bool>();
@@ -198,14 +157,13 @@ inline void writeRenderStateParameterValue(JsonObject& json, const char* key,
 {
     RenderEffectParameterConfig config;
     config.id = json["id"] | "";
-    config.value = renderStateParameterValueFromJson(json["value"].as<JsonVariantConst>(), json["valueType"] | "");
+    config.value = renderStateParameterValueFromJson(json["value"].as<JsonVariantConst>());
     return config;
 }
 
 inline void writeRenderEffectParameterConfig(JsonObject& json, const RenderEffectParameterConfig& config)
 {
     json["id"] = config.id.c_str();
-    json["valueType"] = renderStateParameterValueTypeName(config.value);
     writeRenderStateParameterValue(json, "value", config.value);
 }
 

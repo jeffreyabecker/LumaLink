@@ -89,7 +89,7 @@ class FakePixelBus : public lw::IPixelBus<PicoLED::Color>
 struct PipelineFixture
 {
     explicit PipelineFixture(std::string selectedPaletteSource)
-                : configurationManager(hostFs.filesystem(), "/config"), paletteManager(),
+        : configurationManager(hostFs.filesystem(), "/config"), paletteManager(),
           renderingManager(configurationManager), pipeline(renderCommandQueue, nullptr, &paletteManager),
           selectedPaletteSource(std::move(selectedPaletteSource))
     {

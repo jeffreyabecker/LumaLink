@@ -489,9 +489,13 @@ void test_rendering_control_commands_mutate_descriptor_and_render_state_and_quer
         TEST_ASSERT_TRUE(appliedSegmentJson["requestedEffectId"].isNull());
     }
 
-    const OutputsConfig persistedOutputs = fixture.configurationManager.read<OutputsConfig>("outputs");
-    const SegmentConfig persistedSegments = fixture.configurationManager.read<SegmentConfig>("segments");
-    const RenderStateConfig persistedRenderState = fixture.configurationManager.read<RenderStateConfig>("render-state");
+    const OutputsConfig persistedOutputs = PicoLED::RenderingManagerSerialization::readConfigDocument<OutputsConfig>(
+        fixture.configurationManager, PicoLED::RenderingManagerSerialization::Detail::OutputsDocumentKey);
+    const SegmentConfig persistedSegments = PicoLED::RenderingManagerSerialization::readConfigDocument<SegmentConfig>(
+        fixture.configurationManager, PicoLED::RenderingManagerSerialization::Detail::SegmentDocumentKey);
+    const RenderStateConfig persistedRenderState =
+        PicoLED::RenderingManagerSerialization::readConfigDocument<RenderStateConfig>(
+            fixture.configurationManager, PicoLED::RenderingManagerSerialization::Detail::RenderStateDocumentKey);
     TEST_ASSERT_EQUAL_UINT32(2, static_cast<uint32_t>(persistedOutputs.outputs.size()));
     TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(persistedSegments.segments.size()));
     TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(persistedRenderState.segments.size()));
@@ -535,7 +539,7 @@ void test_rendering_control_serial_adapter_dispatches_descriptor_and_render_stat
     TEST_ASSERT_EQUAL_STRING("front", segmentModel.segmentConfig.segments[0].key.c_str());
 
     const ControlResponseEnvelope renderStateCommandResponse = fixture.adapter.handleJsonRequest(
-        R"json({"kind":"command","id":"command.rendering.state.replace","correlationId":805,"payload":{"renderStateConfig":{"segments":[{"segmentKey":"front","renderMode":"off","paletteSource":{"stops":"0,000000|255,FFFFFF"},"effectId":"solid","effectParameters":[{"id":"speed","valueType":"integer","value":5}]}]}}})json");
+        R"json({"kind":"command","id":"command.rendering.state.replace","correlationId":805,"payload":{"renderStateConfig":{"segments":[{"segmentKey":"front","renderMode":"off","paletteSource":{"stops":"0,000000|255,FFFFFF"},"effectId":"solid","effectParameters":[{"id":"speed","value":5}]}]}}})json");
     TEST_ASSERT_TRUE(renderStateCommandResponse.ok);
 
     const ControlResponseEnvelope renderModeCommandResponse = fixture.adapter.handleJsonRequest(
@@ -543,11 +547,11 @@ void test_rendering_control_serial_adapter_dispatches_descriptor_and_render_stat
     TEST_ASSERT_TRUE(renderModeCommandResponse.ok);
 
     const ControlResponseEnvelope effectCommandResponse = fixture.adapter.handleJsonRequest(
-        R"json({"kind":"command","id":"command.rendering.segment.effect.set","correlationId":807,"payload":{"segmentKey":"front","effectId":"blink","effectParameters":[{"id":"speed","valueType":"integer","value":11}]}})json");
+        R"json({"kind":"command","id":"command.rendering.segment.effect.set","correlationId":807,"payload":{"segmentKey":"front","effectId":"blink","effectParameters":[{"id":"speed","value":11}]}})json");
     TEST_ASSERT_TRUE(effectCommandResponse.ok);
 
     const ControlResponseEnvelope overlayCommandResponse = fixture.adapter.handleJsonRequest(
-        R"json({"kind":"command","id":"command.rendering.segment.overlay.set","correlationId":8071,"payload":{"segmentKey":"front","overlayId":"overlay.wave","overlayParameters":[{"id":"minimum_level","valueType":"float","value":0.4}]}})json");
+        R"json({"kind":"command","id":"command.rendering.segment.overlay.set","correlationId":8071,"payload":{"segmentKey":"front","overlayId":"overlay.wave","overlayParameters":[{"id":"minimum_level","value":0.4}]}})json");
     TEST_ASSERT_TRUE(overlayCommandResponse.ok);
 
     const ControlResponseEnvelope renderStateQueryResponse = fixture.adapter.handleJsonRequest(

@@ -8,8 +8,10 @@
 #include <optional>
 #include <string_view>
 #include <type_traits>
+#include <vector>
 
 #include "config/RenderingConfigs.h"
+#include "kernel/ConfigurationManager.h"
 #include "render/PaletteDefinitions.h"
 #include "util/Json.h"
 
@@ -18,6 +20,10 @@ namespace PicoLED
 
 namespace RenderingManagerSerialization::Detail
 {
+
+static constexpr std::string_view OutputsDocumentKey = "outputs.msgpack";
+static constexpr std::string_view SegmentDocumentKey = "segments.msgpack";
+static constexpr std::string_view RenderStateDocumentKey = "render-state.msgpack";
 
 namespace SegmentJsonKeys
 {
@@ -67,7 +73,6 @@ namespace RenderStateJsonKeys
 {
 static constexpr std::string_view Id = "id";
 static constexpr std::string_view Value = "val";
-static constexpr std::string_view ValueType = "vt";
 static constexpr std::string_view EffectId = "eid";
 static constexpr std::string_view Enabled = "en";
 static constexpr std::string_view Parameters = "prm";
@@ -85,14 +90,6 @@ static constexpr std::string_view Segments = "segs";
 static constexpr std::array<char, 5> LightChannels = {'R', 'G', 'B', 'W', 'C'};
 static constexpr std::array<std::string_view, 5> LightChannelNames = {"r", "g", "b", "w", "c"};
 
-enum class RenderStateParameterValueTypeId : uint8_t
-{
-    Integer = 0,
-    Float,
-    Boolean,
-    String,
-};
-
 struct OneWireTimingEntry
 {
     std::string_view typeName;
@@ -103,8 +100,6 @@ static constexpr std::array<OneWireTimingEntry, 2> OneWireTimingEntries = {{
     {"Tm1814", OneWireTimingConfig{360, 720, 720, 360, 200000, OneWireCadence::ThreeStep}},
     {"Tm1829", OneWireTimingConfig{300, 800, 800, 300, 500000, OneWireCadence::ThreeStep}},
 }};
-
-static constexpr uint8_t RenderStateParameterValueTypeCount = 4;
 
 [[nodiscard]] inline uint8_t outputKindToStoredValue(const OutputKind kind)
 {
@@ -136,6 +131,16 @@ static constexpr uint8_t RenderStateParameterValueTypeCount = 4;
     }
 
     return LightChannelNames[3].data();
+}
+
+[[nodiscard]] inline char normalizeLightChannel(const char channel)
+{
+    if (channel >= 'a' && channel <= 'z')
+    {
+        return static_cast<char>(channel - ('a' - 'A'));
+    }
+
+    return channel;
 }
 
 [[nodiscard]] inline uint8_t oneWireCadenceToStoredValue(const OneWireCadence cadence)
@@ -204,46 +209,8 @@ inline void writeOneWireTimingJson(JsonObject& json, const OneWireTimingConfig& 
     json[OutputJsonKeys::Cadence.data()] = oneWireCadenceToStoredValue(timing.cadence);
 }
 
-[[nodiscard]] inline uint8_t renderStateParameterValueTypeId(const RenderStateConfigParameterValue& value)
+[[nodiscard]] inline RenderStateConfigParameterValue renderStateParameterValueFromJson(const JsonVariantConst& json)
 {
-    return static_cast<uint8_t>(value.index());
-}
-
-[[nodiscard]] inline std::optional<RenderStateParameterValueTypeId>
-renderStateParameterValueTypeIdFromJson(const JsonVariantConst& json)
-{
-    if (json.is<uint8_t>() || json.is<uint16_t>() || json.is<uint32_t>() || json.is<int>())
-    {
-        const uint8_t storedValue = static_cast<uint8_t>(json.as<uint32_t>());
-        if (storedValue < RenderStateParameterValueTypeCount)
-        {
-            return static_cast<RenderStateParameterValueTypeId>(storedValue);
-        }
-    }
-
-    return std::nullopt;
-}
-
-[[nodiscard]] inline RenderStateConfigParameterValue
-renderStateParameterValueFromJson(const JsonVariantConst& json, const JsonVariantConst& valueType)
-{
-    const std::optional<RenderStateParameterValueTypeId> parsedValueType =
-        renderStateParameterValueTypeIdFromJson(valueType);
-    if (parsedValueType.has_value())
-    {
-        switch (*parsedValueType)
-        {
-            case RenderStateParameterValueTypeId::Integer:
-                return static_cast<int32_t>(json | 0);
-            case RenderStateParameterValueTypeId::Float:
-                return static_cast<float>(json | 0.0f);
-            case RenderStateParameterValueTypeId::Boolean:
-                return json | false;
-            case RenderStateParameterValueTypeId::String:
-                return std::string(json | "");
-        }
-    }
-
     if (json.is<bool>())
     {
         return json.as<bool>();
@@ -397,13 +364,16 @@ inline void writeStripOutputConfig(JsonObject& json, const StripOutputConfig& co
     JsonObjectConst channelPinsJson = json[OutputJsonKeys::ChannelPins.data()].as<JsonObjectConst>();
     if (!channelPinsJson.isNull())
     {
-        for (const char channel : LightChannels)
+        for (JsonPairConst channelPinEntry : channelPinsJson)
         {
-            if (!channelPinsJson[lightChannelKey(channel)].isNull())
+            const char* channelKey = channelPinEntry.key().c_str();
+            if (channelKey == nullptr || channelKey[0] == '\0' || channelPinEntry.value().isNull())
             {
-                config.channelPins[channel] =
-                    static_cast<uint8_t>(channelPinsJson[lightChannelKey(channel)].as<uint32_t>());
+                continue;
             }
+
+            config.channelPins[normalizeLightChannel(channelKey[0])] =
+                static_cast<uint8_t>(channelPinEntry.value().as<uint32_t>());
         }
     }
 
@@ -472,16 +442,13 @@ inline void writeOutputConfig(JsonObject& json, const OutputConfig& config)
 {
     RenderEffectParameterConfig config;
     config.id = json[RenderStateJsonKeys::Id.data()] | "";
-    config.value =
-        renderStateParameterValueFromJson(json[RenderStateJsonKeys::Value.data()].as<JsonVariantConst>(),
-                                          json[RenderStateJsonKeys::ValueType.data()].as<JsonVariantConst>());
+    config.value = renderStateParameterValueFromJson(json[RenderStateJsonKeys::Value.data()].as<JsonVariantConst>());
     return config;
 }
 
 inline void writeRenderEffectParameterConfig(JsonObject& json, const RenderEffectParameterConfig& config)
 {
     json[RenderStateJsonKeys::Id.data()] = config.id.c_str();
-    json[RenderStateJsonKeys::ValueType.data()] = renderStateParameterValueTypeId(config.value);
     writeRenderStateParameterValue(json, RenderStateJsonKeys::Value.data(), config.value);
 }
 
@@ -620,6 +587,54 @@ inline void writeSegmentRenderStateConfig(JsonObject& json, const SegmentRenderS
 }
 
 } // namespace RenderingManagerSerialization::Detail
+
+namespace RenderingManagerSerialization
+{
+
+template <IsJsonSerializable T>
+[[nodiscard]] inline T readConfigDocument(ConfigurationManager& configurationManager,
+                                          const std::string_view documentKey, const T& defaultValue = T{})
+{
+    const ConfigDocument document = configurationManager.readDocument(documentKey);
+    if (!document.exists || document.content.empty())
+    {
+        return defaultValue;
+    }
+
+    JsonDocument jsonDocument;
+    const DeserializationError error =
+        deserializeMsgPack(jsonDocument, document.content.data(), document.content.size());
+    if (error)
+    {
+        return defaultValue;
+    }
+
+    const JsonObjectConst json = jsonDocument.as<JsonObjectConst>();
+    if (json.isNull() || json.size() == 0)
+    {
+        return defaultValue;
+    }
+
+    return fromJsonObject<T>(json);
+}
+
+template <IsJsonSerializable T>
+[[nodiscard]] inline bool writeConfigDocument(ConfigurationManager& configurationManager,
+                                              const std::string_view documentKey, const T& config)
+{
+    JsonDocument jsonDocument = toJsonDocument(config);
+    const size_t contentSize = measureMsgPack(jsonDocument);
+    std::vector<uint8_t> content(contentSize);
+    const size_t bytesWritten = serializeMsgPack(jsonDocument, content.data(), content.size());
+    if (bytesWritten != content.size())
+    {
+        return false;
+    }
+
+    return configurationManager.writeDocument(documentKey, std::span<const uint8_t>(content.data(), content.size()));
+}
+
+} // namespace RenderingManagerSerialization
 
 template <> struct JsonContractTraits<SegmentRunConfig>
 {

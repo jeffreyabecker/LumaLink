@@ -10,9 +10,6 @@
 namespace
 {
 
-constexpr const char* OutputsModuleName = "outputs";
-constexpr const char* SegmentModuleName = "segments";
-constexpr const char* RenderStateModuleName = "render-state";
 constexpr std::string_view AllSegmentsWildcard = "*";
 
 [[nodiscard]] std::string_view outputConfigKey(const PicoLED::OutputConfig& outputConfig)
@@ -169,9 +166,12 @@ bool RenderingManager::begin()
         return false;
     }
 
-    outputsConfig_ = configurationManager_.read<OutputsConfig>(OutputsModuleName);
-    segmentConfig_ = configurationManager_.read<SegmentConfig>(SegmentModuleName);
-    const RenderStateConfig persistedRenderState = configurationManager_.read<RenderStateConfig>(RenderStateModuleName);
+    outputsConfig_ = RenderingManagerSerialization::readConfigDocument<OutputsConfig>(
+        configurationManager_, RenderingManagerSerialization::Detail::OutputsDocumentKey);
+    segmentConfig_ = RenderingManagerSerialization::readConfigDocument<SegmentConfig>(
+        configurationManager_, RenderingManagerSerialization::Detail::SegmentDocumentKey);
+    const RenderStateConfig persistedRenderState = RenderingManagerSerialization::readConfigDocument<RenderStateConfig>(
+        configurationManager_, RenderingManagerSerialization::Detail::RenderStateDocumentKey);
 
     ConfiguredRenderStateStore candidate;
     if (!segmentConfig_.segments.empty())
@@ -205,7 +205,9 @@ bool RenderingManager::begin()
         buildRenderStateConfig(candidate.segments(), [this](const ConfiguredRenderSegmentState& segment)
                                { return toSegmentRenderStateConfig(segment); });
     if (!(normalizedRenderState == persistedRenderState) &&
-        !configurationManager_.write(RenderStateModuleName, normalizedRenderState))
+        !RenderingManagerSerialization::writeConfigDocument(
+            configurationManager_, RenderingManagerSerialization::Detail::RenderStateDocumentKey,
+            normalizedRenderState))
     {
         return false;
     }
@@ -638,13 +640,15 @@ bool RenderingManager::replaceOutputsConfig(OutputsConfig outputsConfig)
         (nextSegmentConfig.segments.size() == segmentConfig_.segments.size() ? 0U : 1U);
     (void)nextConfiguredState.setTopologyGenerations(nextOutputGeneration, nextMappingGeneration);
 
-    if (!configurationManager_.write(OutputsModuleName, outputsConfig))
+    if (!RenderingManagerSerialization::writeConfigDocument(
+            configurationManager_, RenderingManagerSerialization::Detail::OutputsDocumentKey, outputsConfig))
     {
         return false;
     }
 
     if (nextSegmentConfig.segments.size() != segmentConfig_.segments.size() &&
-        !configurationManager_.write(SegmentModuleName, nextSegmentConfig))
+        !RenderingManagerSerialization::writeConfigDocument(
+            configurationManager_, RenderingManagerSerialization::Detail::SegmentDocumentKey, nextSegmentConfig))
     {
         return false;
     }
@@ -696,7 +700,8 @@ bool RenderingManager::replaceSegmentConfig(SegmentConfig segmentConfig)
         }
     }
 
-    if (!configurationManager_.write(SegmentModuleName, segmentConfig))
+    if (!RenderingManagerSerialization::writeConfigDocument(
+            configurationManager_, RenderingManagerSerialization::Detail::SegmentDocumentKey, segmentConfig))
     {
         return false;
     }
@@ -942,10 +947,10 @@ bool RenderingManager::hasSegmentDefinition(const std::string_view segmentKey) c
 
 bool RenderingManager::persistConfiguredState(const ConfiguredRenderStateStore& configuredState)
 {
-    return configurationManager_.write(RenderStateModuleName,
-                                       buildRenderStateConfig(configuredState.segments(),
-                                                              [this](const ConfiguredRenderSegmentState& segment)
-                                                              { return toSegmentRenderStateConfig(segment); }));
+    return RenderingManagerSerialization::writeConfigDocument(
+        configurationManager_, RenderingManagerSerialization::Detail::RenderStateDocumentKey,
+        buildRenderStateConfig(configuredState.segments(), [this](const ConfiguredRenderSegmentState& segment)
+                               { return toSegmentRenderStateConfig(segment); }));
 }
 
 bool RenderingManager::normalizeEffectStage(std::string effectId,
