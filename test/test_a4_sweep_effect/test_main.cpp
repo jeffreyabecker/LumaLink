@@ -63,7 +63,7 @@ void test_sweep_effect_reaches_full_foreground_at_travel_time_peak()
         {PicoLED::Render::EffectsHelper::BackgroundModeParameterId,
          makeEnumValue(PicoLED::Render::EffectsHelper::BackgroundModeBlack.data())},
         {PicoLED::Render::EffectsHelper::TravelModeParameterId,
-         makeEnumValue(PicoLED::Render::EffectsHelper::MirrorModeBounceRefill.data())},
+         makeEnumValue(PicoLED::Render::EffectsHelper::TravelModeBounceRefill.data())},
     };
     effect.setParameters(parameters);
 
@@ -88,7 +88,7 @@ void test_sweep_effect_refills_back_toward_background_on_return_leg()
         {PicoLED::Render::EffectsHelper::BackgroundModeParameterId,
          makeEnumValue(PicoLED::Render::EffectsHelper::BackgroundModeBlack.data())},
         {PicoLED::Render::EffectsHelper::TravelModeParameterId,
-         makeEnumValue(PicoLED::Render::EffectsHelper::MirrorModeBounceRefill.data())},
+         makeEnumValue(PicoLED::Render::EffectsHelper::TravelModeBounceRefill.data())},
     };
     effect.setParameters(parameters);
 

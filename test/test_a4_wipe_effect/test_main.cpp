@@ -63,7 +63,7 @@ void test_wipe_effect_reveals_foreground_over_black_by_travel_time()
         {PicoLED::Render::EffectsHelper::BackgroundModeParameterId,
          makeEnumValue(PicoLED::Render::EffectsHelper::BackgroundModeBlack.data())},
         {PicoLED::Render::EffectsHelper::TravelModeParameterId,
-         makeEnumValue(PicoLED::Render::EffectsHelper::MirrorModeOneWayReset.data())},
+         makeEnumValue(PicoLED::Render::EffectsHelper::TravelModeOneWayReset.data())},
     };
     effect.setParameters(parameters);
 
@@ -88,7 +88,7 @@ void test_wipe_effect_fill_background_uses_palette_field_after_seam()
         {PicoLED::Render::EffectsHelper::BackgroundModeParameterId,
          makeEnumValue(PicoLED::Render::EffectsHelper::BackgroundModeFill.data())},
         {PicoLED::Render::EffectsHelper::TravelModeParameterId,
-         makeEnumValue(PicoLED::Render::EffectsHelper::MirrorModeOneWayReset.data())},
+         makeEnumValue(PicoLED::Render::EffectsHelper::TravelModeOneWayReset.data())},
     };
     effect.setParameters(parameters);
 

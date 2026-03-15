@@ -13,13 +13,9 @@ namespace PicoLED::Render::EffectsHelper
 {
 
 inline constexpr std::string_view PhaseTimeMsParameterId = "phase_time_ms";
-inline constexpr std::string_view TravelRateParameterId = "travel_rate";
 inline constexpr std::string_view TravelTimeMsParameterId = "travel_time_ms";
 inline constexpr std::string_view EdgeSoftnessParameterId = "edge_softness";
-inline constexpr std::string_view CycleRateParameterId = "cycle_rate";
 inline constexpr std::string_view CycleTimeMsParameterId = "cycle_time_ms";
-inline constexpr std::string_view LitFractionParameterId = "lit_fraction";
-inline constexpr std::string_view BlendAmountParameterId = "blend_amount";
 inline constexpr std::string_view PhaseOffsetFractionParameterId = "phase_offset_fraction";
 inline constexpr std::string_view SpawnTimeMsParameterId = "spawn_time_ms";
 inline constexpr std::string_view DensityParameterId = "density";
@@ -54,8 +50,6 @@ inline constexpr std::string_view WaveformEasedBreathe = "eased_breathe";
 
 inline constexpr std::string_view TravelModeOneWayReset = "one_way_reset";
 inline constexpr std::string_view TravelModeBounceRefill = "bounce_refill";
-inline constexpr std::string_view MirrorModeOneWayReset = TravelModeOneWayReset;
-inline constexpr std::string_view MirrorModeBounceRefill = TravelModeBounceRefill;
 
 inline constexpr std::string_view WrapModeClamp = "clamp";
 inline constexpr std::string_view WrapModeCircular = "circular";
@@ -73,9 +67,6 @@ inline constexpr std::string_view BlendModeCubic = "cubic";
 inline constexpr std::string_view BlendModeCosine = "cosine";
 inline constexpr std::string_view BlendModeGammaLinear = "gamma_linear";
 inline constexpr std::string_view BlendModeDitheredLinear = "dithered_linear";
-
-inline constexpr std::string_view ScalePaletteOff = "off";
-inline constexpr std::string_view ScalePaletteOn = "on";
 
 enum class BackgroundMode : uint8_t
 {
