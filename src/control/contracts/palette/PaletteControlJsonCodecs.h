@@ -1,5 +1,6 @@
 #pragma once
 
+#include "control/contracts/effects/EffectControlContracts.h"
 #include "util/Json.h"
 
 namespace PicoLED
@@ -17,6 +18,14 @@ inline void writePaletteCatalogEntryJson(JsonObject& json, const PaletteCatalogE
 {
     json["id"] = model.id.c_str();
     json["displayName"] = model.displayName.c_str();
+
+    JsonArray parametersJson = json["parameters"].to<JsonArray>();
+    for (const Render::EffectParameterDescriptor& parameter : model.parameters)
+    {
+        JsonDocument parameterDocument = PicoLED::toJsonDocument(parameter);
+        JsonObject parameterJson = parametersJson.add<JsonObject>();
+        parameterJson.set(parameterDocument.as<JsonObjectConst>());
+    }
 }
 
 } // namespace PaletteControl::Detail
@@ -28,6 +37,13 @@ template <> struct JsonContractTraits<PaletteControl::PaletteCatalogEntryReadMod
         PaletteControl::PaletteCatalogEntryReadModel model;
         model.id = json["id"] | "";
         model.displayName = json["displayName"] | "";
+
+        for (JsonVariantConst parameterValue : json["parameters"].as<JsonArrayConst>())
+        {
+            model.parameters.push_back(
+                PicoLED::fromJsonObject<Render::EffectParameterDescriptor>(parameterValue.as<JsonObjectConst>()));
+        }
+
         return model;
     }
 
@@ -43,7 +59,7 @@ template <> struct JsonContractTraits<PaletteControl::PaletteCatalogEntryReadMod
 template <> struct JsonContractTraits<PaletteControl::PaletteCatalogReadModel>
 {
     static constexpr std::string_view JsonSchema =
-        R"json({"type":"object","required":["schemaVersion","stateVersion","palettes"],"properties":{"schemaVersion":{"type":"integer"},"stateVersion":{"type":"integer"},"palettes":{"type":"array","items":{"type":"object"}}}})json";
+        R"json({"type":"object","required":["schemaVersion","stateVersion","palettes"],"properties":{"schemaVersion":{"type":"integer"},"stateVersion":{"type":"integer"},"palettes":{"type":"array","items":{"type":"object","required":["id","displayName","parameters"],"properties":{"id":{"type":"string"},"displayName":{"type":"string"},"parameters":{"type":"array","items":{"type":"object"}}}}}}})json";
 
     [[nodiscard]] static PaletteControl::PaletteCatalogReadModel fromJsonObject(const JsonObjectConst& json)
     {
@@ -82,7 +98,7 @@ template <> struct JsonContractTraits<PaletteControl::PaletteCatalogReadModel>
 template <> struct JsonContractTraits<PaletteControl::PaletteReadModel>
 {
     static constexpr std::string_view JsonSchema =
-        R"json({"type":"object","required":["schemaVersion","stateVersion","palette"],"properties":{"schemaVersion":{"type":"integer"},"stateVersion":{"type":"integer"},"palette":{"type":"object"}}})json";
+        R"json({"type":"object","required":["schemaVersion","stateVersion","palette"],"properties":{"schemaVersion":{"type":"integer"},"stateVersion":{"type":"integer"},"palette":{"type":"object","required":["id","displayName","parameters"],"properties":{"id":{"type":"string"},"displayName":{"type":"string"},"parameters":{"type":"array","items":{"type":"object"}}}}}})json";
 
     [[nodiscard]] static PaletteControl::PaletteReadModel fromJsonObject(const JsonObjectConst& json)
     {

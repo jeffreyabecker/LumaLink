@@ -4,7 +4,9 @@
 
 #include <string>
 #include <string_view>
+#include <vector>
 
+#include "kernel/EffectRegistration.h"
 #include "util/Json.h"
 
 namespace PicoLED
@@ -43,6 +45,7 @@ struct PaletteCatalogEntry
 {
     std::string id;
     std::string displayName;
+    std::vector<Render::EffectParameterDescriptor> parameters{};
 
     [[nodiscard]] bool operator==(const PaletteCatalogEntry& other) const = default;
 };

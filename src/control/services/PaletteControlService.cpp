@@ -13,21 +13,8 @@ using namespace PaletteControl;
     PaletteCatalogEntryReadModel entry;
     entry.id = palette.id;
     entry.displayName = palette.displayName;
+    entry.parameters = palette.parameters;
     return entry;
-}
-
-[[nodiscard]] const PaletteCatalogEntry* findPaletteById(const PaletteCatalogStore& paletteManager,
-                                                         std::string_view paletteId)
-{
-    for (const PaletteCatalogEntry& palette : paletteManager.palettes())
-    {
-        if (palette.id == paletteId)
-        {
-            return &palette;
-        }
-    }
-
-    return nullptr;
 }
 
 [[nodiscard]] PaletteCatalogReadModel buildCatalogReadModel(const PaletteCatalogStore& paletteManager)
@@ -92,7 +79,7 @@ class PaletteControlService::PaletteQueryHandler
                 context.correlationId, "PALETTE_QUERY_UNAVAILABLE", "Palette query handler is not initialized");
         }
 
-        const PaletteCatalogEntry* palette = findPaletteById(*paletteManager_, query.paletteId);
+        const PaletteCatalogEntry* palette = paletteManager_->findPalette(query.paletteId);
         if (palette == nullptr)
         {
             return QueryResult<PaletteControl::PaletteReadModel>::failure(context.correlationId, "PALETTE_NOT_FOUND",

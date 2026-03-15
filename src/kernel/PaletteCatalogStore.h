@@ -23,6 +23,7 @@ class PaletteCatalogStore
     bool begin();
     [[nodiscard]] bool ready() const;
     [[nodiscard]] std::span<const PaletteCatalogEntry> palettes() const;
+    [[nodiscard]] const PaletteCatalogEntry* findPalette(std::string_view paletteId) const;
     [[nodiscard]] uint64_t catalogVersion() const;
     [[nodiscard]] RuntimePaletteHandle createPalette(std::string_view source) const;
     bool registerPalette(std::string id, std::string displayName, RuntimePaletteFactory factory);

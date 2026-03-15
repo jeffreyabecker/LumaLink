@@ -5,6 +5,8 @@
 #include <string_view>
 #include <vector>
 
+#include "kernel/EffectRegistration.h"
+
 namespace PicoLED
 {
 
@@ -15,6 +17,7 @@ struct PaletteCatalogEntryReadModel
 {
     std::string id;
     std::string displayName;
+    std::vector<Render::EffectParameterDescriptor> parameters;
 };
 
 struct PaletteCatalogReadModel

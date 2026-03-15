@@ -150,6 +150,7 @@ void test_palette_control_contracts_are_published_through_shared_control_catalog
     TEST_ASSERT_NULL(findContract(*catalog.response, "command.palette.reorder"));
     TEST_ASSERT_NULL(strstr(paletteCatalogContract->responseSchema.c_str(), "\"fallbackPaletteId\""));
     TEST_ASSERT_NULL(strstr(paletteCatalogContract->responseSchema.c_str(), "\"generators\""));
+    TEST_ASSERT_NOT_NULL(strstr(paletteCatalogContract->responseSchema.c_str(), "\"parameters\""));
     TEST_ASSERT_NOT_NULL(strstr(paletteGetContract->requestSchema.c_str(), "\"paletteId\""));
     TEST_ASSERT_NOT_NULL(strstr(outputsContract->responseSchema.c_str(), "\"outputsConfig\""));
     TEST_ASSERT_NOT_NULL(strstr(renderStateContract->responseSchema.c_str(), "\"renderStateConfig\""));
@@ -173,6 +174,9 @@ void test_palette_catalog_query_returns_serial_friendly_read_model()
     TEST_ASSERT_EQUAL_UINT32(4, result.response->palettes.size());
     TEST_ASSERT_EQUAL_STRING("lw.rainbow", result.response->palettes[0].id.c_str());
     TEST_ASSERT_EQUAL_STRING("Rainbow", result.response->palettes[0].displayName.c_str());
+    TEST_ASSERT_EQUAL_UINT32(4, result.response->palettes[0].parameters.size());
+    TEST_ASSERT_EQUAL_STRING("stop_count", result.response->palettes[0].parameters[0].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("Stop Count", result.response->palettes[0].parameters[0].displayName.c_str());
 }
 
 void test_palette_get_query_returns_existing_palette_snapshot()
@@ -191,6 +195,8 @@ void test_palette_get_query_returns_existing_palette_snapshot()
     TEST_ASSERT_TRUE(getResult.response.has_value());
     TEST_ASSERT_EQUAL_STRING("lw.rainbow", getResult.response->palette.id.c_str());
     TEST_ASSERT_EQUAL_STRING("Rainbow", getResult.response->palette.displayName.c_str());
+    TEST_ASSERT_EQUAL_UINT32(4, getResult.response->palette.parameters.size());
+    TEST_ASSERT_EQUAL_STRING("hue_offset", getResult.response->palette.parameters[3].id.c_str());
 }
 
 void test_palette_get_query_rejects_unknown_palette_id()
