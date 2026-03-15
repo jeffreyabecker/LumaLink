@@ -3,6 +3,7 @@
 #include <utility>
 
 #include "modules/effects_core/ColorLoopEffect.h"
+#include "modules/effects_core/ComplementOverlay.h"
 #include "modules/effects_core/FlickerOverlay.h"
 #include "modules/effects_core/IntensityInSpaceOverlay.h"
 #include "modules/effects_core/IntensityInTimeOverlay.h"
@@ -189,6 +190,12 @@ Render::EffectParameterDescriptor makeBackgroundLevelParameter(float initialValu
 {
     return makeFloatSliderParameter(EffectParameters::BackgroundLevelParameterId, "Background Level", initialValue,
                                     0.0f, 1.0f);
+}
+
+Render::EffectParameterDescriptor makeBlendAmountParameter(float initialValue)
+{
+    return makeFloatSliderParameter(EffectParameters::BlendAmountParameterId, "Blend Amount", initialValue, 0.0f,
+                                    1.0f);
 }
 
 Render::EffectParameterDescriptor makeMaximumLevelParameter()
@@ -400,6 +407,25 @@ Render::EffectRegistration makeFlickerOverlayRegistration()
     return registration;
 }
 
+Render::EffectRegistration makeComplementOverlayRegistration()
+{
+    Render::EffectRegistration registration;
+    registration.id = std::string(EffectsCoreModule::ComplementOverlayEffectId);
+    registration.displayName = std::string(EffectsCoreModule::ComplementOverlayEffectDisplayName);
+    registration.description =
+        "Foreground complement remap overlay with controllable blend strength contributed by the built-in effects.core module";
+    registration.tags = std::string(EffectsCoreModule::ComplementOverlayEffectTags);
+    registration.stageKind = Render::EffectStageKind::Filter;
+    registration.palette.required = true;
+    registration.palette.applicationMode = Render::EffectPaletteApplicationMode::BlendWithParameters;
+    registration.palette.allowsPaletteSelection = true;
+    registration.parameters = {
+        makeBlendAmountParameter(Render::ComplementOverlay::DefaultBlendAmount),
+    };
+    registration.factory = []() -> Render::BaseEffectPtr { return std::make_unique<Render::ComplementOverlay>(); };
+    return registration;
+}
+
 } // namespace
 
 EffectsCoreModule::EffectsCoreModule()
@@ -435,6 +461,11 @@ bool EffectsCoreModule::registerEffects(EffectRegistrar& registrar)
     }
 
     if (!registrar.registerEffect(makeFlickerOverlayRegistration()))
+    {
+        return false;
+    }
+
+    if (!registrar.registerEffect(makeComplementOverlayRegistration()))
     {
         return false;
     }

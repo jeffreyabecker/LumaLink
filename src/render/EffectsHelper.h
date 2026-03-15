@@ -21,6 +21,7 @@ inline constexpr std::string_view SpawnTimeMsParameterId = "spawn_time_ms";
 inline constexpr std::string_view DensityParameterId = "density";
 inline constexpr std::string_view FlickerDepthParameterId = "flicker_depth";
 inline constexpr std::string_view BackgroundLevelParameterId = "background_level";
+inline constexpr std::string_view BlendAmountParameterId = "blend_amount";
 inline constexpr std::string_view MinimumLevelParameterId = "minimum_level";
 inline constexpr std::string_view MaximumLevelParameterId = "maximum_level";
 inline constexpr std::string_view PhaseSkewParameterId = "phase_skew";
@@ -682,6 +683,19 @@ applySettingsFromParameters(const std::span<std::pair<std::string_view, EffectPa
                 if (const float* concreteValue = std::get_if<float>(&value))
                 {
                     settings.backgroundLevel = sanitizeUnitIntervalU16(*concreteValue);
+                }
+
+                continue;
+            }
+        }
+
+        if constexpr (requires(TSettings candidate, const uint16_t parsed) { candidate.blendAmount = parsed; })
+        {
+            if (parameterId == BlendAmountParameterId)
+            {
+                if (const float* concreteValue = std::get_if<float>(&value))
+                {
+                    settings.blendAmount = sanitizeUnitIntervalU16(*concreteValue);
                 }
 
                 continue;

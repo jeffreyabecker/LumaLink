@@ -27,6 +27,9 @@ class EffectsCoreModule : public EffectModule
     static constexpr std::string_view FlickerOverlayEffectId = "effects.core.flicker-overlay";
     static constexpr std::string_view FlickerOverlayEffectDisplayName = "Flicker Overlay";
     static constexpr std::string_view FlickerOverlayEffectTags = "core,overlay,flicker,intensity,atmosphere";
+    static constexpr std::string_view ComplementOverlayEffectId = "effects.core.complement-overlay";
+    static constexpr std::string_view ComplementOverlayEffectDisplayName = "Complement Overlay";
+    static constexpr std::string_view ComplementOverlayEffectTags = "core,overlay,color,complement,invert";
     static constexpr std::string_view SparkleOverlayEffectId = "effects.core.sparkle-overlay";
     static constexpr std::string_view SparkleOverlayEffectDisplayName = "Sparkle Overlay";
     static constexpr std::string_view SparkleOverlayEffectTags = "core,overlay,sparkle,glitter";

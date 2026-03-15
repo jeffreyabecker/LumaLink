@@ -85,6 +85,11 @@ Associated runtime-only values for `WipeTravelEffect` also use the same closed 1
 - `background_level`: `uint16_t` in `0..65535`
   Interpretation: normalized background brightness multiplier.
 
+### Complement Overlay
+
+- `blend_amount`: `uint16_t` in `0..65535`
+  Interpretation: normalized blend toward the per-channel complement of the current foreground color.
+
 ### Flicker Overlay
 
 - `cycle_time_ms`: `uint32_t` milliseconds
