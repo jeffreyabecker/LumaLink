@@ -15,7 +15,7 @@ This is based on the current implementation in:
 - `src/render/ConfiguredRenderStateStore.h`
 - `src/render/RenderPipeline.*`
 - `src/render/RenderStateTypes.h`
-- `src/config/RenderStateConfig.h`
+- `src/config/RenderingConfigs.h` for render DTO definitions
 
 The rewrite boundary and target runtime contract derived from this inventory are documented in [render-runtime-rewrite-boundary.md](./render-runtime-rewrite-boundary.md).
 

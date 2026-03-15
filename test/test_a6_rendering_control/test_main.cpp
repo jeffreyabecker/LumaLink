@@ -4,7 +4,7 @@
 
 #include "control/contracts/catalog/ControlCatalogContracts.h"
 #include "control/contracts/rendering/RenderingControlContracts.h"
-#include "config/RenderStateConfig.h"
+#include "config/RenderingConfigs.h"
 #include "kernel/ConfigurationManager.h"
 #include "kernel/EffectManager.h"
 #include "kernel/HardwareManager.h"

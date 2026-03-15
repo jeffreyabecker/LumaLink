@@ -2,7 +2,7 @@
 
 #include <string_view>
 
-#include "config/OutputsConfig.h"
+#include "config/RenderingConfigs.h"
 #include "render/OutputFactory.h"
 
 using PicoLED::LightOutputConfig;

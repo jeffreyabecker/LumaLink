@@ -3,9 +3,7 @@
 #include <span>
 #include <string_view>
 
-#include "config/RenderStateConfig.h"
-#include "config/OutputsConfig.h"
-#include "config/SegmentConfig.h"
+#include "config/RenderingConfigs.h"
 #include "kernel/ConfigurationManager.h"
 #include "kernel/EffectRegistration.h"
 #include "render/RenderCommandQueue.h"
@@ -32,13 +30,13 @@ class RenderingManager
     [[nodiscard]] bool clear();
     [[nodiscard]] bool setSegmentRenderMode(std::string_view segmentKey, SegmentRenderMode renderMode);
     [[nodiscard]] bool setSegmentPalette(std::string_view segmentKey, std::string paletteSource,
-                       std::vector<RenderPaletteParameterDto> paletteParameters = {});
+                                         std::vector<RenderPaletteParameterDto> paletteParameters = {});
     [[nodiscard]] bool setSegmentEffect(std::string_view segmentKey, std::string effectId,
                                         std::vector<RenderEffectParameterDto> effectParameters = {});
     [[nodiscard]] bool setSegmentOverlay(std::string_view segmentKey, std::string overlayId,
                                          std::vector<RenderEffectParameterDto> overlayParameters = {});
     [[nodiscard]] bool setSegmentEffectStages(std::string_view segmentKey,
-                          std::vector<ConfiguredRenderEffectStage> effectStages);
+                                              std::vector<ConfiguredRenderEffectStage> effectStages);
     [[nodiscard]] bool setSegmentDisplay(std::string_view segmentKey, std::vector<Color> colors);
     [[nodiscard]] bool replaceRenderStateConfig(RenderStateConfig renderStateConfig);
     [[nodiscard]] bool replaceOutputsConfig(OutputsConfig outputsConfig);
@@ -64,10 +62,10 @@ class RenderingManager
                                          const std::vector<ConfiguredRenderSegmentState>& currentSegments);
     [[nodiscard]] bool persistConfiguredState(const ConfiguredRenderStateStore& configuredState);
     [[nodiscard]] bool normalizeEffectStage(std::string effectId,
-                        std::vector<RenderEffectParameterDto> effectParameters,
-                        ConfiguredRenderEffectStage& normalizedStage) const;
+                                            std::vector<RenderEffectParameterDto> effectParameters,
+                                            ConfiguredRenderEffectStage& normalizedStage) const;
     [[nodiscard]] bool normalizeEffectStages(std::vector<ConfiguredRenderEffectStage> effectStages,
-                         std::vector<ConfiguredRenderEffectStage>& normalizedStages) const;
+                                             std::vector<ConfiguredRenderEffectStage>& normalizedStages) const;
     [[nodiscard]] bool canonicalizeParameterValue(const Render::EffectParameterDescriptor& descriptor,
                                                   const Render::EffectParameterValue& value,
                                                   Render::EffectParameterValue& normalizedValue) const;

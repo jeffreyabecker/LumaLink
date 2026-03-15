@@ -9,8 +9,7 @@
 #include <string_view>
 #include <vector>
 
-#include "config/OutputsConfig.h"
-#include "config/SegmentConfig.h"
+#include "config/RenderingConfigs.h"
 #include "core/IPixelBus.h"
 #include "kernel/EffectManager.h"
 #include "render/RuntimePaletteTypes.h"
@@ -100,7 +99,7 @@ class RenderPipeline
                                             const std::optional<SegmentDefinitionConfig>& segmentDefinition);
     [[nodiscard]] RuntimePaletteHandle resolvePalette(std::string_view paletteSource) const;
     void applyPaletteParameters(RuntimePaletteInterface* palette,
-                  std::span<const RenderPaletteParameterDto> paletteParameters) const;
+                                std::span<const RenderPaletteParameterDto> paletteParameters) const;
     [[nodiscard]] Render::BaseEffectPtr resolveEffect(std::string_view effectId) const;
     [[nodiscard]] Render::BaseEffectPtr resolveFilter(std::string_view effectId) const;
     void buildEffectStages(RenderSegmentState& runtimeSegment,

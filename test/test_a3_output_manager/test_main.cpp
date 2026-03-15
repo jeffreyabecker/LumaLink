@@ -3,9 +3,7 @@
 #include <algorithm>
 #include <variant>
 
-#include "config/OutputsConfig.h"
-#include "config/RenderStateConfig.h"
-#include "config/SegmentConfig.h"
+#include "config/RenderingConfigs.h"
 #include "HostFsFixture.h"
 #include "kernel/ConfigurationManager.h"
 #include "kernel/EffectManager.h"

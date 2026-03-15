@@ -9,9 +9,7 @@
 #include <string_view>
 #include <type_traits>
 
-#include "config/OutputsConfig.h"
-#include "config/RenderStateConfig.h"
-#include "config/SegmentConfig.h"
+#include "config/RenderingConfigs.h"
 #include "render/PaletteDefinitions.h"
 #include "util/Json.h"
 

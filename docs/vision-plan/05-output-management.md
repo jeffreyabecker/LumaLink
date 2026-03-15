@@ -133,9 +133,7 @@ Before transmit, render flow respects `isReadyToUpdate()` to avoid overlap with 
 
 ## Configuration Model (Source of Truth)
 
-Output configuration shape is defined by [src/config/OutputsConfig.h](../../src/config/OutputsConfig.h).
-
-Segment-to-output composition is defined separately by [src/config/SegmentConfig.h](../../src/config/SegmentConfig.h).
+Output and segment configuration DTOs are consolidated in [src/config/RenderingConfigs.h](../../src/config/RenderingConfigs.h).
 
 Transport-level command and read-model envelopes for rendering configuration are defined by [src/control/contracts/rendering/RenderingControlJsonCodecs.h](../../src/control/contracts/rendering/RenderingControlJsonCodecs.h).
 

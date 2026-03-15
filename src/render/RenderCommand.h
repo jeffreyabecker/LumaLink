@@ -6,9 +6,8 @@
 #include <vector>
 
 #include "ColorTypes.h"
-#include "config/OutputsConfig.h"
+#include "config/RenderingConfigs.h"
 #include "render/PaletteDefinitions.h"
-#include "config/SegmentConfig.h"
 #include "render/RenderStateTypes.h"
 
 namespace PicoLED

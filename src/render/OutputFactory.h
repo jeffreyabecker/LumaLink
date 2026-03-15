@@ -6,7 +6,7 @@
 #include <vector>
 
 #include "ColorTypes.h"
-#include "config/OutputsConfig.h"
+#include "config/RenderingConfigs.h"
 #include "core/IPixelBus.h"
 
 namespace PicoLED

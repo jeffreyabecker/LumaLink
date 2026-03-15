@@ -4,7 +4,7 @@
 #include <fstream>
 #include <vector>
 
-#include "config/SegmentConfig.h"
+#include "config/RenderingConfigs.h"
 #include "render/PaletteDefinitions.h"
 #include "HostFsFixture.h"
 #include "kernel/ConfigurationManager.h"
@@ -423,7 +423,10 @@ PicoLED::Render::EffectRegistration makeEffectRegistration(const char* effectId,
     return registration;
 }
 
-std::string makeCatalogSource(std::string_view paletteId) { return std::string(paletteId); }
+std::string makeCatalogSource(std::string_view paletteId)
+{
+    return std::string(paletteId);
+}
 
 PicoLED::RuntimePaletteHandle buildResolvedPalette(const PaletteCatalogStore& paletteManager,
                                                    std::string_view paletteId)
