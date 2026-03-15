@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <cstdint>
 #include <map>
 #include <string>
@@ -41,41 +42,26 @@ enum class SegmentRenderMode : uint8_t
     External,
 };
 
+inline constexpr std::array<std::string_view, 3> SegmentRenderModeNames = {
+    SegmentRenderModeOff,
+    SegmentRenderModeEffect,
+    SegmentRenderModeExternal,
+};
+
 [[nodiscard]] inline std::string_view toString(const SegmentRenderMode renderMode)
 {
-    switch (renderMode)
-    {
-        case SegmentRenderMode::Off:
-            return SegmentRenderModeOff;
-
-        case SegmentRenderMode::Effect:
-            return SegmentRenderModeEffect;
-
-        case SegmentRenderMode::External:
-            return SegmentRenderModeExternal;
-    }
-
-    return SegmentRenderModeEffect;
+    return SegmentRenderModeNames[static_cast<uint8_t>(renderMode)];
 }
 
 [[nodiscard]] inline bool tryParseSegmentRenderMode(const std::string_view value, SegmentRenderMode& renderMode)
 {
-    if (value == SegmentRenderModeOff)
+    for (uint8_t index = 0; index < static_cast<uint8_t>(SegmentRenderModeNames.size()); ++index)
     {
-        renderMode = SegmentRenderMode::Off;
-        return true;
-    }
-
-    if (value == SegmentRenderModeEffect)
-    {
-        renderMode = SegmentRenderMode::Effect;
-        return true;
-    }
-
-    if (value == SegmentRenderModeExternal)
-    {
-        renderMode = SegmentRenderMode::External;
-        return true;
+        if (value == SegmentRenderModeNames[index])
+        {
+            renderMode = static_cast<SegmentRenderMode>(index);
+            return true;
+        }
     }
 
     return false;

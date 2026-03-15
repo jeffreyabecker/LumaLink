@@ -10,6 +10,7 @@
 #include "kernel/ConfigurationManager.h"
 #include "kernel/EffectManager.h"
 #include "kernel/RenderingManager.h"
+#include "kernel/RenderingManagerSerialization.h"
 
 using PicoLED::ConfigurationManager;
 using PicoLED::ConfiguredRenderSegmentState;
@@ -59,10 +60,10 @@ ConfiguredRenderSegmentState makeSegment(const char* key, const char* paletteId,
 {
     ConfiguredRenderSegmentState segment;
     segment.segmentKey = key;
-    segment.paletteSource = std::string_view(paletteId).empty()
-                                ? std::string{}
-                                : std::string(std::string_view(paletteId) == "aurora" ? "0,000033|255,00FFCC"
-                                                                                         : "0,000000|255,FFFFFF");
+    segment.paletteSource =
+        std::string_view(paletteId).empty()
+            ? std::string{}
+            : std::string(std::string_view(paletteId) == "aurora" ? "0,000033|255,00FFCC" : "0,000000|255,FFFFFF");
     if (*effectId != '\0')
     {
         segment.effectStages.push_back(PicoLED::makeConfiguredRenderEffectStage(effectId));
@@ -93,7 +94,7 @@ OutputsConfig makeOutputsConfig()
     LightOutputConfig light;
     light.key = "accent";
     light.driver = "pwm";
-    light.channelPins.r = 3;
+    light.channelPins['R'] = 3;
     outputsConfig.outputs.emplace_back(OutputKind::Light, light);
 
     return outputsConfig;
@@ -211,7 +212,8 @@ void test_rendering_manager_updates_segment_properties_through_public_accessors(
     TEST_ASSERT_EQUAL_UINT32(2, static_cast<uint32_t>(persistedRenderState.segments[0].effectStages.size()));
     TEST_ASSERT_EQUAL_STRING("solid", persistedRenderState.segments[0].effectStages[0].effectId.c_str());
     TEST_ASSERT_EQUAL_STRING("overlay.wave", persistedRenderState.segments[0].effectStages[1].effectId.c_str());
-    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(persistedRenderState.segments[0].effectStages[1].parameters.size()));
+    TEST_ASSERT_EQUAL_UINT32(1,
+                             static_cast<uint32_t>(persistedRenderState.segments[0].effectStages[1].parameters.size()));
 }
 
 void test_rendering_manager_tracks_topology_generations_and_segment_removal()
@@ -281,9 +283,11 @@ void test_rendering_manager_persists_segment_render_state_separately_from_topolo
     TEST_ASSERT_TRUE(persistedRenderState.segments[0].paletteSource == makeSegment("front", "aurora").paletteSource);
     TEST_ASSERT_EQUAL_UINT32(2, static_cast<uint32_t>(persistedRenderState.segments[0].effectStages.size()));
     TEST_ASSERT_EQUAL_STRING("solid", persistedRenderState.segments[0].effectStages[0].effectId.c_str());
-    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(persistedRenderState.segments[0].effectStages[0].parameters.size()));
+    TEST_ASSERT_EQUAL_UINT32(1,
+                             static_cast<uint32_t>(persistedRenderState.segments[0].effectStages[0].parameters.size()));
     TEST_ASSERT_EQUAL_STRING("overlay.wave", persistedRenderState.segments[0].effectStages[1].effectId.c_str());
-    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(persistedRenderState.segments[0].effectStages[1].parameters.size()));
+    TEST_ASSERT_EQUAL_UINT32(1,
+                             static_cast<uint32_t>(persistedRenderState.segments[0].effectStages[1].parameters.size()));
     TEST_ASSERT_EQUAL_STRING("front", persistedSegments.segments[0].key.c_str());
     TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(persistedSegments.segments[0].runs.size()));
 }
@@ -304,14 +308,17 @@ void test_rendering_manager_restores_and_syncs_segment_render_state_to_topology_
         .segmentKey = "front",
         .renderMode = SegmentRenderMode::Off,
         .paletteSource = makeSegment("front", "aurora").paletteSource,
-        .effectStages = {
-            PicoLED::RenderEffectStageConfig{.effectId = "solid",
-                                             .parameters = {PicoLED::RenderEffectParameterConfig{.id = "speed", .value = int32_t{7}}},
-                                             .enabled = true},
-            PicoLED::RenderEffectStageConfig{.effectId = "overlay.wave",
-                                             .parameters = {PicoLED::RenderEffectParameterConfig{.id = "minimum_level", .value = 0.5f}},
-                                             .enabled = true},
-        },
+        .effectStages =
+            {
+                PicoLED::RenderEffectStageConfig{
+                    .effectId = "solid",
+                    .parameters = {PicoLED::RenderEffectParameterConfig{.id = "speed", .value = int32_t{7}}},
+                    .enabled = true},
+                PicoLED::RenderEffectStageConfig{
+                    .effectId = "overlay.wave",
+                    .parameters = {PicoLED::RenderEffectParameterConfig{.id = "minimum_level", .value = 0.5f}},
+                    .enabled = true},
+            },
     });
     renderStateConfig.segments.push_back(SegmentRenderStateConfig{
         .segmentKey = "orphan",
@@ -332,9 +339,11 @@ void test_rendering_manager_restores_and_syncs_segment_render_state_to_topology_
     TEST_ASSERT_TRUE(normalizedRenderState.segments[0].paletteSource == makeSegment("front", "aurora").paletteSource);
     TEST_ASSERT_EQUAL_UINT32(2, static_cast<uint32_t>(normalizedRenderState.segments[0].effectStages.size()));
     TEST_ASSERT_EQUAL_STRING("solid", normalizedRenderState.segments[0].effectStages[0].effectId.c_str());
-    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(normalizedRenderState.segments[0].effectStages[0].parameters.size()));
+    TEST_ASSERT_EQUAL_UINT32(
+        1, static_cast<uint32_t>(normalizedRenderState.segments[0].effectStages[0].parameters.size()));
     TEST_ASSERT_EQUAL_STRING("overlay.wave", normalizedRenderState.segments[0].effectStages[1].effectId.c_str());
-    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(normalizedRenderState.segments[0].effectStages[1].parameters.size()));
+    TEST_ASSERT_EQUAL_UINT32(
+        1, static_cast<uint32_t>(normalizedRenderState.segments[0].effectStages[1].parameters.size()));
 
     SegmentConfig expandedConfig = segmentConfig;
     expandedConfig.segments.push_back(SegmentDefinitionConfig{
@@ -419,15 +428,19 @@ void test_rendering_manager_validates_known_effect_assignments_and_applies_defau
 
     const RenderStateConfig persistedRenderState = configurationManager.read<RenderStateConfig>("render-state");
     TEST_ASSERT_EQUAL_UINT32(2, static_cast<uint32_t>(persistedRenderState.segments[0].effectStages.size()));
-    TEST_ASSERT_EQUAL_STRING("effects.test.validated", persistedRenderState.segments[0].effectStages[0].effectId.c_str());
-    TEST_ASSERT_EQUAL_UINT32(2, static_cast<uint32_t>(persistedRenderState.segments[0].effectStages[0].parameters.size()));
+    TEST_ASSERT_EQUAL_STRING("effects.test.validated",
+                             persistedRenderState.segments[0].effectStages[0].effectId.c_str());
+    TEST_ASSERT_EQUAL_UINT32(2,
+                             static_cast<uint32_t>(persistedRenderState.segments[0].effectStages[0].parameters.size()));
     TEST_ASSERT_EQUAL_STRING("speed", persistedRenderState.segments[0].effectStages[0].parameters[0].id.c_str());
     TEST_ASSERT_EQUAL_INT32(7, std::get<int32_t>(persistedRenderState.segments[0].effectStages[0].parameters[0].value));
     TEST_ASSERT_EQUAL_STRING("mode", persistedRenderState.segments[0].effectStages[0].parameters[1].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("steady",
-                             std::get<std::string>(persistedRenderState.segments[0].effectStages[0].parameters[1].value).c_str());
-    TEST_ASSERT_EQUAL_STRING("effects.test.validated", persistedRenderState.segments[0].effectStages[1].effectId.c_str());
-    TEST_ASSERT_EQUAL_UINT32(2, static_cast<uint32_t>(persistedRenderState.segments[0].effectStages[1].parameters.size()));
+    TEST_ASSERT_EQUAL_STRING(
+        "steady", std::get<std::string>(persistedRenderState.segments[0].effectStages[0].parameters[1].value).c_str());
+    TEST_ASSERT_EQUAL_STRING("effects.test.validated",
+                             persistedRenderState.segments[0].effectStages[1].effectId.c_str());
+    TEST_ASSERT_EQUAL_UINT32(2,
+                             static_cast<uint32_t>(persistedRenderState.segments[0].effectStages[1].parameters.size()));
 
     TEST_ASSERT_FALSE(
         renderingManager.setSegmentEffect("main", "effects.test.validated", {makeIntegerParameter("speed", 99)}));

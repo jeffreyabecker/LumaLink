@@ -52,7 +52,7 @@ struct OutputDescriptor
     std::optional<uint32_t> frequencyKHz;
     std::string driver = "pwm";
     std::string providerId;
-    LightChannelPinMap channelPins;
+    std::map<char, uint8_t> channelPins;
     bool pixelBacked = false;
 };
 
@@ -553,8 +553,9 @@ template <typename TProtocol>
 
     for (const char channel : Detail::LightChannels)
     {
-        const std::optional<uint8_t> pin = descriptor.channelPins.get(channel);
-        settings.pins[channel] = pin.has_value() ? static_cast<int>(*pin) : -1;
+        const auto pinIterator = descriptor.channelPins.find(channel);
+        settings.pins[channel] =
+            pinIterator != descriptor.channelPins.end() ? static_cast<int>(pinIterator->second) : -1;
     }
 #else
     (void)descriptor;

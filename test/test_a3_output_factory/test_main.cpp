@@ -77,8 +77,8 @@ void test_output_factory_rejects_invalid_descriptors_with_stable_codes()
     LightOutputConfig invalidLight;
     invalidLight.key = "dup";
     invalidLight.driver = "pwm";
-    invalidLight.channelPins.set('R', 1);
-    invalidLight.channelPins.set('G', 2);
+    invalidLight.channelPins['R'] = 1;
+    invalidLight.channelPins['G'] = 2;
 
     config.outputs.push_back(OutputConfig{OutputKind::Strip, invalidStrip});
     config.outputs.push_back(OutputConfig{OutputKind::Light, invalidLight});
@@ -125,8 +125,8 @@ void test_output_factory_builds_builtin_strip_and_light_outputs()
     LightOutputConfig light;
     light.key = "lamp";
     light.driver = "pwm";
-    light.channelPins.set('W', 4);
-    light.channelPins.set('C', 5);
+    light.channelPins['W'] = 4;
+    light.channelPins['C'] = 5;
 
     std::unique_ptr<lw::IPixelBus<PicoLED::Color>> stripBus =
         OutputFactory::buildBus(OutputConfig{OutputKind::Strip, strip});

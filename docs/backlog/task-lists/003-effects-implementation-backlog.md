@@ -508,6 +508,7 @@ Goal: replace the fixed `base effect + optional overlay` segment model with an o
 | FX-48 | todo | Add canonical CQRS contracts and read models for index-addressed stage-list assignment, while keeping temporary shims for legacy `effect.set` and `overlay.set` commands | FX-45, FX-46 | Adapters can read and write the full ordered stage list using explicit stage indexes, and legacy callers continue to work during migration |
 | FX-49 | todo | Add native coverage for schema migration, stage validation, runtime execution order, fallback behavior, and diagnostics | FX-47, FX-48 | CI fails if a regression reintroduces the hard two-slot assumption or breaks legacy migration |
 | FX-50 | todo | Rebase overlay-family follow-on work onto the stage-list pipeline and remove remaining fixed-overlay assumptions from effect taxonomy and docs | FX-47, FX-48 | Sparkle/glitter and future filter families expand through the stage-list model instead of requiring another schema change |
+| FX-51 | todo | Remove overlay-specific control and diff shims once stage-list commands are the primary write path | FX-48, FX-50 | `RenderingManager`, configured-state mutation helpers, and render-state diff classification stop exposing special overlay setters or overlay-only change buckets, while legacy persisted `overlayId` and `overlayParameters` compatibility is either deleted or explicitly isolated behind a temporary migration seam |
 
 ## Recommended Execution Order
 

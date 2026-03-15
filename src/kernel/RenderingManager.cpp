@@ -5,6 +5,7 @@
 #include <utility>
 
 #include "kernel/EffectManager.h"
+#include "kernel/RenderingManagerSerialization.h"
 
 namespace
 {
@@ -918,9 +919,8 @@ void RenderingManager::publishConfiguredSegmentChanges(
 
         if (paletteChanged || paletteParametersChanged)
         {
-            commands.push_back(std::make_unique<SetSegmentPaletteRenderCommand>(currentSegment.segmentKey,
-                                                                                currentSegment.paletteSource,
-                                                                                currentSegment.paletteParameters));
+            commands.push_back(std::make_unique<SetSegmentPaletteRenderCommand>(
+                currentSegment.segmentKey, currentSegment.paletteSource, currentSegment.paletteParameters));
         }
 
         if (effectStagesChanged)

@@ -55,7 +55,8 @@ class ConfigurationManager
 
     template <IsJsonSerializable T> bool write(const char* moduleName, const T& configInstance)
     {
-        JsonObject moduleConfig = toJsonObject(configInstance);
+        JsonDocument moduleConfigDocument = toJsonDocument(configInstance);
+        JsonObject moduleConfig = moduleConfigDocument.as<JsonObject>();
         return write(moduleName, moduleConfig);
     }
 

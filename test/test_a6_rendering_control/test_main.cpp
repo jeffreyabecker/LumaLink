@@ -11,6 +11,7 @@
 #include "kernel/Kernel.h"
 #include "kernel/PaletteCatalogStore.h"
 #include "kernel/RenderingManager.h"
+#include "kernel/RenderingManagerSerialization.h"
 #include "module/ModuleManager.h"
 #include "modules/serial_control/SerialControlAdapter.h"
 #include "observability/Logger.h"
@@ -35,9 +36,9 @@ using PicoLED::OutputsConfig;
 using PicoLED::PaletteCatalogStore;
 using PicoLED::QueryContext;
 using PicoLED::RenderEffectParameterConfig;
-using PicoLED::RenderPaletteParameterConfig;
 using PicoLED::RenderEffectStageConfig;
 using PicoLED::RenderingManager;
+using PicoLED::RenderPaletteParameterConfig;
 using PicoLED::RenderStateConfig;
 using PicoLED::SegmentConfig;
 using PicoLED::SegmentDefinitionConfig;
@@ -74,7 +75,10 @@ using PicoLED::RenderingControl::SetSegmentRenderModeCommand;
 namespace
 {
 
-std::string makeUpdatedPaletteSource() { return "0,FF0000|255,00FF00"; }
+std::string makeUpdatedPaletteSource()
+{
+    return "0,FF0000|255,00FF00";
+}
 
 class TestControlEffect : public BaseEffect
 {
@@ -179,7 +183,7 @@ OutputsConfig makeOutputsConfig()
     LightOutputConfig light;
     light.key = "accent";
     light.driver = "pwm";
-    light.channelPins.r = 3;
+    light.channelPins['R'] = 3;
     outputsConfig.outputs.emplace_back(OutputKind::Light, light);
 
     return outputsConfig;
@@ -401,10 +405,10 @@ void test_rendering_control_commands_mutate_descriptor_and_render_state_and_quer
     TEST_ASSERT_TRUE(renderModeResult.ok);
 
     const CommandResult paletteResult = fixture.kernel.commands().execute(
-        SetSegmentPaletteCommand{.segmentKey = "front",
-                                 .paletteSource = makeUpdatedPaletteSource(),
-                                 .paletteParameters = {RenderPaletteParameterConfig{.id = "stop_count",
-                                                                                    .value = int32_t{9}}}},
+        SetSegmentPaletteCommand{
+            .segmentKey = "front",
+            .paletteSource = makeUpdatedPaletteSource(),
+            .paletteParameters = {RenderPaletteParameterConfig{.id = "stop_count", .value = int32_t{9}}}},
         serialCommandContext(705));
     TEST_ASSERT_TRUE(paletteResult.ok);
 
@@ -449,8 +453,8 @@ void test_rendering_control_commands_mutate_descriptor_and_render_state_and_quer
                      makeUpdatedPaletteSource());
     TEST_ASSERT_EQUAL_UINT32(
         1, static_cast<uint32_t>(renderStateQuery.response->renderStateConfig.segments[0].paletteParameters.size()));
-    TEST_ASSERT_EQUAL_STRING(
-        "stop_count", renderStateQuery.response->renderStateConfig.segments[0].paletteParameters[0].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("stop_count",
+                             renderStateQuery.response->renderStateConfig.segments[0].paletteParameters[0].id.c_str());
     TEST_ASSERT_EQUAL_UINT32(
         2, static_cast<uint32_t>(renderStateQuery.response->renderStateConfig.segments[0].effectStages.size()));
     TEST_ASSERT_EQUAL_STRING("blink",
