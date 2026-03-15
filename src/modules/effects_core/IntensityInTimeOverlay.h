@@ -78,7 +78,7 @@ class IntensityInTimeOverlay : public BaseEffect
         return WaveformEngine::Settings{
             .cycleTimeMs = settings_.cycleTimeMs,
             .waveform = settings_.waveform,
-            .phaseOffsetFraction = settings_.phaseOffsetFraction,
+            .phaseOffsetFraction = static_cast<uint16_t>(0U - settings_.phaseOffsetFraction),
             .phaseSkew = settings_.phaseSkew,
             .minimumLevel = settings_.minimumLevel,
             .maximumLevel = settings_.maximumLevel,

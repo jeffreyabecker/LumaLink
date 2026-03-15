@@ -80,7 +80,7 @@ class IntensityInSpaceOverlay : public BaseEffect
 
         [[nodiscard]] static uint16_t computeAnimatedPhase(const uint32_t frameNumber, const uint32_t phaseTimeMs)
         {
-            return phaseTimeMs == 0U ? 0U : WaveformEngine::computeCyclePhaseU16(frameNumber, phaseTimeMs);
+            return phaseTimeMs == 0U ? 0U : EffectsHelper::computeCyclePhaseU16(frameNumber, phaseTimeMs);
         }
 
         WaveformEngine::WaveFormSampler sampler_;
@@ -112,7 +112,7 @@ class IntensityInSpaceOverlay : public BaseEffect
         return WaveformEngine::Settings{
             .cycleTimeMs = 65536U,
             .waveform = settings_.waveform,
-            .phaseOffsetFraction = settings_.phaseOffsetFraction,
+            .phaseOffsetFraction = static_cast<uint16_t>(0U - settings_.phaseOffsetFraction),
             .phaseSkew = settings_.phaseSkew,
             .minimumLevel = settings_.minimumLevel,
             .maximumLevel = settings_.maximumLevel,
@@ -126,7 +126,7 @@ class IntensityInSpaceOverlay : public BaseEffect
             return 0U;
         }
 
-        return WaveformEngine::scaleRatioToU16(static_cast<uint32_t>(index), static_cast<uint32_t>(pixelCount));
+        return EffectsHelper::scaleRatioToU16(static_cast<uint32_t>(index), static_cast<uint32_t>(pixelCount));
     }
 
     ParameterSettings settings_{};

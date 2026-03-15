@@ -288,7 +288,7 @@ class BackgroundColorSampler
 [[nodiscard]] inline uint16_t sanitizeUnitIntervalU16(const float value)
 {
     const float clamped = sanitizeUnitInterval(value);
-    return static_cast<uint16_t>(clamped * 65535.0f);
+    return static_cast<uint16_t>((clamped * 65535.0f) + 0.5f);
 }
 
 template <typename TValue> inline void assignUnitIntervalValue(TValue& target, const float value)
@@ -332,26 +332,9 @@ template <typename TValue> inline void assignUnitIntervalValue(TValue& target, c
         return 0;
     }
 
-    uint32_t remainder = numerator % denominator;
-    uint16_t scaled = 0;
-
-    for (uint8_t bit = 0; bit < 16; ++bit)
-    {
-        scaled = static_cast<uint16_t>(scaled << 1U);
-
-        const uint32_t gap = denominator - remainder;
-        if (remainder >= gap)
-        {
-            remainder -= gap;
-            scaled = static_cast<uint16_t>(scaled | 0x0001U);
-        }
-        else
-        {
-            remainder += remainder;
-        }
-    }
-
-    return scaled;
+    const uint32_t remainder = numerator % denominator;
+    const uint64_t scaled = (static_cast<uint64_t>(remainder) * 65535ULL) + static_cast<uint64_t>(denominator / 2U);
+    return static_cast<uint16_t>(scaled / static_cast<uint64_t>(denominator));
 }
 
 [[nodiscard]] inline uint16_t computeCyclePhaseU16(const uint32_t frameNumber, const uint32_t cycleTimeMs)
@@ -383,9 +366,17 @@ struct TravelBlendState
 [[nodiscard]] inline size_t computePalettePhaseIndex(const uint32_t frameNumber, const uint32_t phaseTimeMs,
                                                      const float phaseOffsetFraction = 0.0f)
 {
-    const uint16_t phaseOffset = sanitizeUnitIntervalU16(phaseOffsetFraction);
-    const uint16_t animatedPhase = phaseTimeMs == 0 ? 0U : computeCyclePhaseU16(frameNumber, phaseTimeMs);
-    return static_cast<size_t>(static_cast<uint16_t>(animatedPhase + phaseOffset) >> 8U);
+    const uint8_t phaseOffset = static_cast<uint8_t>(sanitizeUnitIntervalU16(phaseOffsetFraction) >> 8U);
+
+    if (phaseTimeMs == 0U)
+    {
+        return static_cast<size_t>(phaseOffset);
+    }
+
+    const uint32_t remainder = frameNumber % phaseTimeMs;
+    const uint8_t animatedPhase =
+        static_cast<uint8_t>((static_cast<uint64_t>(remainder) * 256ULL) / static_cast<uint64_t>(phaseTimeMs));
+    return static_cast<size_t>(static_cast<uint8_t>(animatedPhase + phaseOffset));
 }
 
 [[nodiscard]] inline TravelBlendState computeTravelBlendState(const uint32_t frameNumber, const uint32_t travelTimeMs,

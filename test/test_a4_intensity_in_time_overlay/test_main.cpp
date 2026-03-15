@@ -47,11 +47,11 @@ PicoLED::Render::EffectParameterValue makeEnumValue(const char* value)
 PicoLED::Color scaledColor(const PicoLED::Color& color, const uint16_t intensity)
 {
     return PicoLED::Color{
-        PicoLED::Render::WaveformEngine::scaleUnitU16(color['R'], intensity),
-        PicoLED::Render::WaveformEngine::scaleUnitU16(color['G'], intensity),
-        PicoLED::Render::WaveformEngine::scaleUnitU16(color['B'], intensity),
-        PicoLED::Render::WaveformEngine::scaleUnitU16(color['C'], intensity),
-        PicoLED::Render::WaveformEngine::scaleUnitU16(color['W'], intensity),
+        PicoLED::Render::EffectsHelper::scaleUnitU16(color['R'], intensity),
+        PicoLED::Render::EffectsHelper::scaleUnitU16(color['G'], intensity),
+        PicoLED::Render::EffectsHelper::scaleUnitU16(color['B'], intensity),
+        PicoLED::Render::EffectsHelper::scaleUnitU16(color['C'], intensity),
+        PicoLED::Render::EffectsHelper::scaleUnitU16(color['W'], intensity),
     };
 }
 
@@ -94,7 +94,7 @@ void test_time_overlay_with_zero_cycle_time_uses_maximum_level()
     TEST_ASSERT_EQUAL_UINT32(16, delayMs);
 
     const PicoLED::Color expected = scaledColor(PicoLED::Color{4000, 2000, 1000, 0, 0},
-                                                PicoLED::Render::WaveformEngine::sanitizeUnitIntervalU16(0.5f));
+                                                PicoLED::Render::EffectsHelper::sanitizeUnitIntervalU16(0.5f));
     TEST_ASSERT_TRUE(surface.pixels()[0] == expected);
     TEST_ASSERT_TRUE(surface.pixels()[1] == expected);
 }
@@ -176,10 +176,10 @@ void test_time_overlay_minimum_and_maximum_levels_bound_output()
 
     TEST_ASSERT_TRUE(highSurface.pixels()[0] ==
                      blendColor(PicoLED::Color{8000, 0, 0, 0, 0}, PicoLED::Color{},
-                                PicoLED::Render::WaveformEngine::sanitizeUnitIntervalU16(0.75f)));
+                                PicoLED::Render::EffectsHelper::sanitizeUnitIntervalU16(0.75f)));
     TEST_ASSERT_TRUE(lowSurface.pixels()[0] ==
                      blendColor(PicoLED::Color{8000, 0, 0, 0, 0}, PicoLED::Color{},
-                                PicoLED::Render::WaveformEngine::sanitizeUnitIntervalU16(0.25f)));
+                                PicoLED::Render::EffectsHelper::sanitizeUnitIntervalU16(0.25f)));
 }
 
 void test_time_overlay_uses_background_mode_for_high_phase_output()
@@ -224,7 +224,7 @@ void test_time_overlay_interpolates_between_foreground_and_fill_background()
 
     const PicoLED::Color background = lw::colors::palettes::samplePaletteAt<PicoLED::Color>(palette.stops(), 0U, {});
     const PicoLED::Color expected = blendColor(PicoLED::Color{6000, 0, 0, 0, 0}, background,
-                                               PicoLED::Render::WaveformEngine::sanitizeUnitIntervalU16(0.5f));
+                                               PicoLED::Render::EffectsHelper::sanitizeUnitIntervalU16(0.5f));
     TEST_ASSERT_TRUE(surface.pixels()[0] == expected);
 }
 

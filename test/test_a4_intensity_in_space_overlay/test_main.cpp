@@ -47,11 +47,11 @@ PicoLED::Render::EffectParameterValue makeEnumValue(const char* value)
 PicoLED::Color scaledColor(const PicoLED::Color& color, const uint16_t intensity)
 {
     return PicoLED::Color{
-        PicoLED::Render::WaveformEngine::scaleUnitU16(color['R'], intensity),
-        PicoLED::Render::WaveformEngine::scaleUnitU16(color['G'], intensity),
-        PicoLED::Render::WaveformEngine::scaleUnitU16(color['B'], intensity),
-        PicoLED::Render::WaveformEngine::scaleUnitU16(color['C'], intensity),
-        PicoLED::Render::WaveformEngine::scaleUnitU16(color['W'], intensity),
+        PicoLED::Render::EffectsHelper::scaleUnitU16(color['R'], intensity),
+        PicoLED::Render::EffectsHelper::scaleUnitU16(color['G'], intensity),
+        PicoLED::Render::EffectsHelper::scaleUnitU16(color['B'], intensity),
+        PicoLED::Render::EffectsHelper::scaleUnitU16(color['C'], intensity),
+        PicoLED::Render::EffectsHelper::scaleUnitU16(color['W'], intensity),
     };
 }
 
@@ -101,8 +101,8 @@ void test_space_overlay_with_constant_levels_applies_uniform_scaling()
     const uint32_t delayMs = effect.render(surface.view(), palette, 0);
     TEST_ASSERT_EQUAL_UINT32(16, delayMs);
 
-    const PicoLED::Color expected = scaledColor(PicoLED::Color{4000, 1000, 0, 0, 0},
-                                                PicoLED::Render::WaveformEngine::sanitizeUnitIntervalU16(0.5f));
+    const PicoLED::Color expected =
+        scaledColor(PicoLED::Color{4000, 1000, 0, 0, 0}, PicoLED::Render::EffectsHelper::sanitizeUnitIntervalU16(0.5f));
     for (const PicoLED::Color& pixel : surface.pixels())
     {
         TEST_ASSERT_TRUE(pixel == expected);
@@ -209,7 +209,7 @@ void test_space_overlay_interpolates_against_fill_background()
 
     const PicoLED::Color background = lw::colors::palettes::samplePaletteAt<PicoLED::Color>(palette.stops(), 0U, {});
     const PicoLED::Color expected = blendColor(PicoLED::Color{4000, 0, 0, 0, 0}, background,
-                                               PicoLED::Render::WaveformEngine::sanitizeUnitIntervalU16(0.5f));
+                                               PicoLED::Render::EffectsHelper::sanitizeUnitIntervalU16(0.5f));
     TEST_ASSERT_TRUE(surface.pixels()[0] == expected);
 }
 

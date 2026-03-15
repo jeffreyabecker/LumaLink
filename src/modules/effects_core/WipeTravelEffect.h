@@ -91,8 +91,7 @@ class WipeTravelEffect : public BaseEffect
             const Color background = background_(paletteIndex);
             // Blend amount represents how far past the seam this pixel is, so
             // 0 keeps the foreground and 1 fully switches to the background.
-            return lw::linearBlendProgress16(foreground, background,
-                                             computeBlendAmount(computePixelPosition(paletteIndex)));
+            return lw::linearBlendUnitFloat(foreground, background, computeBlendAmount(computePixelPosition(paletteIndex)));
         }
 
       private:
