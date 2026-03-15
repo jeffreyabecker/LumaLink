@@ -13,11 +13,6 @@ we should support:
 
 
 
-===========
-
-we need to expose a service that UI's can use for rich preset storage. Rather than having the presets be managed device-side we could add a structured storage mechanism that a client could query for arbitrary values which it would then use to issue commands to the device to configure state. lets come up with a design for this that works through the CQRS system. lets write a design document for that
-
-
 ============
 
 Bluetooth Serial as a control adapter module.
@@ -25,7 +20,5 @@ Bluetooth Serial as a control adapter module.
 ===============
 DDP output
 automated discovery and adoption of other PLED instances on the local network into 'pheripheral mode'
-
-
 
 1d blur overlay?
