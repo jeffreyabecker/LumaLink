@@ -57,7 +57,7 @@ class ColorLoopEffect : public BaseEffect
 
         // Starting point within the palette expressed as a normalized fraction
         // of the full palette span.
-        float phaseOffsetFraction = 0.0f;
+        uint16_t phaseOffsetFraction = 0U;
         bool scalePalette = false;
     };
 

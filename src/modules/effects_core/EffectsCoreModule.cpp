@@ -201,6 +201,11 @@ Render::EffectParameterDescriptor makePhaseOffsetFractionParameter()
     return makeFloatSliderParameter(EffectParameters::PhaseOffsetFractionParameterId, "Phase Offset", 0.0f, 0.0f, 1.0f);
 }
 
+[[nodiscard]] float unitIntervalDefault(const uint16_t value)
+{
+    return Render::WaveformEngine::unitIntervalU16ToFloat(value);
+}
+
 Render::EffectParameterDescriptor makePhaseTimeParameter(int32_t initialValue = Render::FillEffect::DefaultPhaseTimeMs)
 {
     return makeIntegerNumericParameter(EffectParameters::PhaseTimeMsParameterId, "Phase Time", initialValue, 0, 10000,
@@ -352,9 +357,9 @@ Render::EffectRegistration makeSparkleOverlayRegistration()
     registration.palette.allowsPaletteSelection = true;
     registration.parameters = {
         makeSpawnTimeParameter(Render::SparkleOverlay::DefaultSpawnTimeMs),
-        makeDensityParameter(Render::SparkleOverlay::DefaultDensity),
+        makeDensityParameter(unitIntervalDefault(Render::SparkleOverlay::DefaultDensity)),
         makeBackgroundModeParameter(EffectParameters::BackgroundModeBlack),
-        makeBackgroundLevelParameter(Render::SparkleOverlay::DefaultBackgroundLevel),
+        makeBackgroundLevelParameter(unitIntervalDefault(Render::SparkleOverlay::DefaultBackgroundLevel)),
     };
     registration.factory = []() -> Render::BaseEffectPtr { return std::make_unique<Render::SparkleOverlay>(); };
     return registration;
@@ -375,8 +380,8 @@ Render::EffectRegistration makeFlickerOverlayRegistration()
     registration.parameters = {
         makeIntegerNumericParameter(EffectParameters::CycleTimeMsParameterId, "Cycle Time",
                                     Render::FlickerOverlay::DefaultCycleTimeMs, 0, 10000, "ms"),
-        makeFlickerDepthParameter(Render::FlickerOverlay::DefaultFlickerDepth),
-        makeDensityParameter(Render::FlickerOverlay::DefaultDensity),
+        makeFlickerDepthParameter(unitIntervalDefault(Render::FlickerOverlay::DefaultFlickerDepth)),
+        makeDensityParameter(unitIntervalDefault(Render::FlickerOverlay::DefaultDensity)),
         makeBackgroundModeParameter(EffectParameters::BackgroundModeBlack),
     };
     registration.factory = []() -> Render::BaseEffectPtr { return std::make_unique<Render::FlickerOverlay>(); };

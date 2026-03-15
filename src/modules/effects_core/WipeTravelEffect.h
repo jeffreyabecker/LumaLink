@@ -6,7 +6,6 @@
 #include <string_view>
 #include <utility>
 
-#include "colors/ColorMath.h"
 #include "colors/palette/Sampling.h"
 #include "render/BaseEffect.h"
 #include "render/EffectsHelper.h"
@@ -58,7 +57,7 @@ class WipeTravelEffect : public BaseEffect
         // Width of the blended transition band around the seam. Zero produces a
         // hard edge, larger values soften the handoff between foreground and
         // background.
-        float edgeSoftness = 0.0f;
+        uint16_t edgeSoftness = 0U;
 
         // Selects the field revealed after the seam passes each pixel.
         BackgroundMode backgroundMode = BackgroundMode::Black;
@@ -81,7 +80,7 @@ class WipeTravelEffect : public BaseEffect
               seamPosition_(EffectsHelper::computeTravelBlendState(frameNumber, settings.travelTimeMs,
                                                                    settings.travelMode == TravelMode::BounceRefill)
                                 .seamPosition),
-              halfSoftness_(settings.edgeSoftness * 0.5f)
+              halfSoftness_(static_cast<uint16_t>(settings.edgeSoftness >> 1U))
         {
         }
 
@@ -91,59 +90,74 @@ class WipeTravelEffect : public BaseEffect
             const Color background = background_(paletteIndex);
             // Blend amount represents how far past the seam this pixel is, so
             // 0 keeps the foreground and 1 fully switches to the background.
-            return lw::linearBlendUnitFloat(foreground, background, computeBlendAmount(computePixelPosition(paletteIndex)));
+            return blendColor(foreground, background, computeBlendAmount(computePixelPosition(paletteIndex)));
         }
 
       private:
-        [[nodiscard]] float computePixelPosition(const size_t paletteIndex) const
+        [[nodiscard]] uint16_t computePixelPosition(const size_t paletteIndex) const
         {
             if (pixelCount_ <= 1U)
             {
-                return 0.0f;
+                return 0U;
             }
 
-            return static_cast<float>(paletteIndex) / static_cast<float>(pixelCount_ - 1U);
+            return EffectsHelper::scaleClosedRatioToU16(static_cast<uint32_t>(paletteIndex),
+                                                        static_cast<uint32_t>(pixelCount_ - 1U));
         }
 
-        [[nodiscard]] float computeBlendAmount(const float pixelPosition) const
+        [[nodiscard]] uint16_t computeBlendAmount(const uint16_t pixelPosition) const
         {
-            if (seamPosition_ >= 1.0f)
+            if (seamPosition_ >= 65535U)
             {
-                return 0.0f;
+                return 0U;
             }
 
-            if (halfSoftness_ <= 0.0f)
+            if (halfSoftness_ == 0U)
             {
-                return pixelPosition >= seamPosition_ ? 1.0f : 0.0f;
+                return pixelPosition >= seamPosition_ ? 65535U : 0U;
             }
 
-            const float lowerBound = std::clamp(seamPosition_ - halfSoftness_, 0.0f, 1.0f);
-            const float upperBound = std::clamp(seamPosition_ + halfSoftness_, 0.0f, 1.0f);
+            const uint16_t lowerBound =
+                seamPosition_ > halfSoftness_ ? static_cast<uint16_t>(seamPosition_ - halfSoftness_) : 0U;
+            const uint16_t upperBound = static_cast<uint16_t>(std::min<uint32_t>(
+                65535U, static_cast<uint32_t>(seamPosition_) + static_cast<uint32_t>(halfSoftness_)));
 
             if (pixelPosition <= lowerBound)
             {
-                return 0.0f;
+                return 0U;
             }
 
             if (pixelPosition >= upperBound)
             {
-                return 1.0f;
+                return 65535U;
             }
 
             if (upperBound <= lowerBound)
             {
-                return pixelPosition >= seamPosition_ ? 1.0f : 0.0f;
+                return pixelPosition >= seamPosition_ ? 65535U : 0U;
             }
 
-            const float normalized = (pixelPosition - lowerBound) / (upperBound - lowerBound);
-            return normalized * normalized * (3.0f - (2.0f * normalized));
+            const uint16_t normalized = EffectsHelper::scaleRatioToU16(
+                static_cast<uint32_t>(pixelPosition - lowerBound), static_cast<uint32_t>(upperBound - lowerBound));
+            return EffectsHelper::smoothstepUnitU16(normalized);
+        }
+
+        [[nodiscard]] static Color blendColor(const Color& foreground, const Color& background, const uint16_t progress)
+        {
+            return Color{
+                EffectsHelper::interpolateUnitU16(foreground['R'], background['R'], progress),
+                EffectsHelper::interpolateUnitU16(foreground['G'], background['G'], progress),
+                EffectsHelper::interpolateUnitU16(foreground['B'], background['B'], progress),
+                EffectsHelper::interpolateUnitU16(foreground['C'], background['C'], progress),
+                EffectsHelper::interpolateUnitU16(foreground['W'], background['W'], progress),
+            };
         }
 
         const lw::colors::palettes::SinglePaletteSampler<Color> foreground_;
         const EffectsHelper::BackgroundColorSampler background_;
         size_t pixelCount_ = 0U;
-        float seamPosition_ = 1.0f;
-        float halfSoftness_ = 0.0f;
+        uint16_t seamPosition_ = 65535U;
+        uint16_t halfSoftness_ = 0U;
     };
 
     [[nodiscard]] static lw::colors::palettes::PaletteSampleOptions<Color> makeDefaultSampleOptions()

@@ -18,8 +18,8 @@ class SparkleOverlay : public BaseEffect
   public:
     static constexpr uint32_t SyncTypeCode = 0x53504B4Fu;
     static constexpr uint32_t DefaultSpawnTimeMs = 120;
-    static constexpr float DefaultDensity = 0.12f;
-    static constexpr float DefaultBackgroundLevel = 0.0f;
+    static constexpr uint16_t DefaultDensity = 7864U;
+    static constexpr uint16_t DefaultBackgroundLevel = 0U;
 
     explicit SparkleOverlay(const uint32_t defaultFrameDelayMs = 16) : BaseEffect(defaultFrameDelayMs) {}
 
@@ -44,8 +44,8 @@ class SparkleOverlay : public BaseEffect
         const EffectsHelper::BackgroundColorSampler backgroundSampler(palette, settings_.backgroundMode, options);
         const uint32_t sparkleBucket =
             settings_.spawnTimeMs == 0U ? frameNumber : (frameNumber / settings_.spawnTimeMs);
-        const uint16_t densityThreshold = EffectsHelper::sanitizeUnitIntervalU16(settings_.density);
-        const uint16_t backgroundLevel = EffectsHelper::sanitizeUnitIntervalU16(settings_.backgroundLevel);
+        const uint16_t densityThreshold = settings_.density;
+        const uint16_t backgroundLevel = settings_.backgroundLevel;
 
         for (size_t index = 0; index < pixels.size(); ++index)
         {
@@ -64,9 +64,9 @@ class SparkleOverlay : public BaseEffect
     struct ParameterSettings
     {
         uint32_t spawnTimeMs = DefaultSpawnTimeMs;
-        float density = DefaultDensity;
+        uint16_t density = DefaultDensity;
         EffectsHelper::BackgroundMode backgroundMode = EffectsHelper::BackgroundMode::Black;
-        float backgroundLevel = DefaultBackgroundLevel;
+        uint16_t backgroundLevel = DefaultBackgroundLevel;
     };
 
     [[nodiscard]] static lw::colors::palettes::PaletteSampleOptions<Color> makeSamplingOptions()

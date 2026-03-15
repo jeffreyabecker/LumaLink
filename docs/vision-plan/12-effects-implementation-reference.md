@@ -361,6 +361,8 @@ Phase D also owns the sparkle/glitter overlay family. It should be surfaced thro
 
 Descriptor-shaping guidance:
 
+Runtime note: normalized effect settings that conceptually live on a unit interval now store in a closed `uint16_t` domain at runtime. See `docs/backlog/plan/architecture/A4-effects-normalized-parameter-domains.md`.
+
 - Prefer enums for `background_mode`, `mirror_mode`, and `waveform`.
 - Do not expose palette-role selection as a shared mode parameter; keep those choices in fixed family defaults, explicit anchors, or dedicated registrations.
 - Prefer registration presets over public booleans for WLED variant quirks.

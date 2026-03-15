@@ -19,8 +19,8 @@ class FlickerOverlay : public BaseEffect
   public:
     static constexpr uint32_t SyncTypeCode = 0x464C4B4Fu;
     static constexpr uint32_t DefaultCycleTimeMs = 900;
-    static constexpr float DefaultFlickerDepth = 0.35f;
-    static constexpr float DefaultDensity = 0.25f;
+    static constexpr uint16_t DefaultFlickerDepth = 22937U;
+    static constexpr uint16_t DefaultDensity = 16384U;
 
     explicit FlickerOverlay(const uint32_t defaultFrameDelayMs = 16) : BaseEffect(defaultFrameDelayMs) {}
 
@@ -41,7 +41,7 @@ class FlickerOverlay : public BaseEffect
 
         palette.update(1);
 
-        const uint16_t maxBlend = EffectsHelper::sanitizeUnitIntervalU16(settings_.flickerDepth);
+        const uint16_t maxBlend = settings_.flickerDepth;
         const std::size_t envelopeCount = computeEnvelopeCount(pixels.size(), settings_.density);
         if (maxBlend == 0U || envelopeCount == 0U)
         {
@@ -70,8 +70,8 @@ class FlickerOverlay : public BaseEffect
     struct ParameterSettings
     {
         uint32_t cycleTimeMs = DefaultCycleTimeMs;
-        float flickerDepth = DefaultFlickerDepth;
-        float density = DefaultDensity;
+        uint16_t flickerDepth = DefaultFlickerDepth;
+        uint16_t density = DefaultDensity;
         EffectsHelper::BackgroundMode backgroundMode = EffectsHelper::BackgroundMode::Black;
     };
 
@@ -83,20 +83,19 @@ class FlickerOverlay : public BaseEffect
         return options;
     }
 
-    [[nodiscard]] static std::size_t computeEnvelopeCount(const std::size_t pixelCount, const float density)
+    [[nodiscard]] static std::size_t computeEnvelopeCount(const std::size_t pixelCount, const uint16_t density)
     {
         if (pixelCount == 0U)
         {
             return 0U;
         }
 
-        const uint16_t densityThreshold = EffectsHelper::sanitizeUnitIntervalU16(density);
-        if (densityThreshold == 0U)
+        if (density == 0U)
         {
             return 0U;
         }
 
-        const uint32_t scaled = static_cast<uint32_t>(pixelCount) * static_cast<uint32_t>(densityThreshold) + 32767U;
+        const uint32_t scaled = static_cast<uint32_t>(pixelCount) * static_cast<uint32_t>(density) + 32767U;
         const std::size_t count = static_cast<std::size_t>(scaled / 65535U);
         return std::clamp<std::size_t>(count == 0U ? 1U : count, 1U, pixelCount);
     }

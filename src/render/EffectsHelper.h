@@ -4,7 +4,6 @@
 #include <cstdint>
 #include <span>
 #include <string_view>
-#include <type_traits>
 #include <utility>
 
 #include "colors/palette/Sampling.h"
@@ -270,11 +269,6 @@ class BackgroundColorSampler
     size_t paletteFillOffset_ = 0;
 };
 
-[[nodiscard]] inline uint8_t sanitizeByte(const int32_t value)
-{
-    return static_cast<uint8_t>(std::clamp(value, int32_t{0}, int32_t{255}));
-}
-
 [[nodiscard]] inline uint32_t sanitizeMilliseconds(const int32_t value)
 {
     return static_cast<uint32_t>(std::max(value, int32_t{0}));
@@ -291,18 +285,11 @@ class BackgroundColorSampler
     return static_cast<uint16_t>((clamped * 65535.0f) + 0.5f);
 }
 
-template <typename TValue> inline void assignUnitIntervalValue(TValue& target, const float value)
+[[nodiscard]] inline uint16_t sanitizeWaveformFractionU16(const float value)
 {
-    using TargetType = std::remove_cvref_t<TValue>;
-
-    if constexpr (std::is_same_v<TargetType, uint16_t>)
-    {
-        target = sanitizeUnitIntervalU16(value);
-    }
-    else
-    {
-        target = sanitizeUnitInterval(value);
-    }
+    // WaveformEngine fractional settings use the same closed 16-bit unit domain
+    // as the runtime sampler and envelope math.
+    return sanitizeUnitIntervalU16(value);
 }
 
 [[nodiscard]] inline uint16_t scaleUnitU16(const uint16_t value, const uint16_t factor)
@@ -325,6 +312,20 @@ template <typename TValue> inline void assignUnitIntervalValue(TValue& target, c
     return static_cast<uint16_t>(start - scaleUnitU16(static_cast<uint16_t>(start - end), factor));
 }
 
+[[nodiscard]] inline uint16_t smoothstepUnitU16(const uint16_t progress)
+{
+    if (progress == 0U || progress == 65535U)
+    {
+        return progress;
+    }
+
+    static constexpr uint64_t UnitIntervalMaxU64 = 65535ULL;
+    const uint64_t value = static_cast<uint64_t>(progress);
+    const uint64_t numerator = (3ULL * value * value * UnitIntervalMaxU64) - (2ULL * value * value * value);
+    const uint64_t denominator = UnitIntervalMaxU64 * UnitIntervalMaxU64;
+    return static_cast<uint16_t>((numerator + (denominator / 2ULL)) / denominator);
+}
+
 [[nodiscard]] inline uint16_t scaleRatioToU16(const uint32_t numerator, const uint32_t denominator)
 {
     if (denominator == 0 || numerator == 0)
@@ -334,6 +335,22 @@ template <typename TValue> inline void assignUnitIntervalValue(TValue& target, c
 
     const uint32_t remainder = numerator % denominator;
     const uint64_t scaled = (static_cast<uint64_t>(remainder) * 65535ULL) + static_cast<uint64_t>(denominator / 2U);
+    return static_cast<uint16_t>(scaled / static_cast<uint64_t>(denominator));
+}
+
+[[nodiscard]] inline uint16_t scaleClosedRatioToU16(const uint32_t numerator, const uint32_t denominator)
+{
+    if (denominator == 0U || numerator == 0U)
+    {
+        return 0U;
+    }
+
+    if (numerator >= denominator)
+    {
+        return 65535U;
+    }
+
+    const uint64_t scaled = (static_cast<uint64_t>(numerator) * 65535ULL) + static_cast<uint64_t>(denominator / 2U);
     return static_cast<uint16_t>(scaled / static_cast<uint64_t>(denominator));
 }
 
@@ -350,23 +367,13 @@ template <typename TValue> inline void assignUnitIntervalValue(TValue& target, c
 
 struct TravelBlendState
 {
-    float seamPosition = 1.0f;
+    uint16_t seamPosition = 65535U;
 };
 
-[[nodiscard]] inline float computeNormalizedCyclePosition(const uint32_t frameNumber, const uint32_t cycleTimeMs)
-{
-    if (cycleTimeMs == 0)
-    {
-        return 0.0f;
-    }
-
-    return static_cast<float>(frameNumber % cycleTimeMs) / static_cast<float>(cycleTimeMs);
-}
-
 [[nodiscard]] inline size_t computePalettePhaseIndex(const uint32_t frameNumber, const uint32_t phaseTimeMs,
-                                                     const float phaseOffsetFraction = 0.0f)
+                                                     const uint16_t phaseOffsetFraction)
 {
-    const uint8_t phaseOffset = static_cast<uint8_t>(sanitizeUnitIntervalU16(phaseOffsetFraction) >> 8U);
+    const uint8_t phaseOffset = static_cast<uint8_t>(phaseOffsetFraction >> 8U);
 
     if (phaseTimeMs == 0U)
     {
@@ -379,17 +386,23 @@ struct TravelBlendState
     return static_cast<size_t>(static_cast<uint8_t>(animatedPhase + phaseOffset));
 }
 
+[[nodiscard]] inline size_t computePalettePhaseIndex(const uint32_t frameNumber, const uint32_t phaseTimeMs,
+                                                     const float phaseOffsetFraction = 0.0f)
+{
+    return computePalettePhaseIndex(frameNumber, phaseTimeMs, sanitizeUnitIntervalU16(phaseOffsetFraction));
+}
+
 [[nodiscard]] inline TravelBlendState computeTravelBlendState(const uint32_t frameNumber, const uint32_t travelTimeMs,
                                                               const bool bounceRefill)
 {
-    if (travelTimeMs == 0)
+    if (travelTimeMs == 0U)
     {
         return TravelBlendState{};
     }
 
     if (!bounceRefill)
     {
-        return TravelBlendState{computeNormalizedCyclePosition(frameNumber, travelTimeMs)};
+        return TravelBlendState{computeCyclePhaseU16(frameNumber, travelTimeMs)};
     }
 
     const uint32_t cycleLengthMs = travelTimeMs * 2U;
@@ -397,11 +410,11 @@ struct TravelBlendState
 
     if (cyclePhaseMs <= travelTimeMs)
     {
-        return TravelBlendState{static_cast<float>(cyclePhaseMs) / static_cast<float>(travelTimeMs)};
+        return TravelBlendState{scaleClosedRatioToU16(cyclePhaseMs, travelTimeMs)};
     }
 
     const uint32_t reversePhaseMs = cyclePhaseMs - travelTimeMs;
-    return TravelBlendState{1.0f - (static_cast<float>(reversePhaseMs) / static_cast<float>(travelTimeMs))};
+    return TravelBlendState{static_cast<uint16_t>(65535U - scaleRatioToU16(reversePhaseMs, travelTimeMs))};
 }
 
 [[nodiscard]] inline BackgroundMode parseBackgroundMode(const std::string_view value)
@@ -554,11 +567,6 @@ struct TravelBlendState
     return lw::colors::palettes::BlendMode::Linear;
 }
 
-[[nodiscard]] inline bool parseScalePalette(const std::string_view value)
-{
-    return value == ScalePaletteOn;
-}
-
 [[nodiscard]] inline TravelMode parseTravelMode(const std::string_view value)
 {
     return value == TravelModeBounceRefill ? TravelMode::BounceRefill : TravelMode::OneWayReset;
@@ -584,32 +592,6 @@ applySettingsFromParameters(const std::span<std::pair<std::string_view, EffectPa
             }
         }
 
-        if constexpr (requires(TSettings candidate, const uint8_t parsed) { candidate.travelRate = parsed; })
-        {
-            if (parameterId == TravelRateParameterId)
-            {
-                if (const int32_t* concreteValue = std::get_if<int32_t>(&value))
-                {
-                    settings.travelRate = sanitizeByte(*concreteValue);
-                }
-
-                continue;
-            }
-        }
-
-        if constexpr (requires(TSettings candidate, const uint8_t parsed) { candidate.phaseRate = parsed; })
-        {
-            if (parameterId == PhaseTimeMsParameterId)
-            {
-                if (const int32_t* concreteValue = std::get_if<int32_t>(&value))
-                {
-                    settings.phaseRate = sanitizeByte(*concreteValue);
-                }
-
-                continue;
-            }
-        }
-
         if constexpr (requires(TSettings candidate, const uint32_t parsed) { candidate.travelTimeMs = parsed; })
         {
             if (parameterId == TravelTimeMsParameterId)
@@ -617,19 +599,6 @@ applySettingsFromParameters(const std::span<std::pair<std::string_view, EffectPa
                 if (const int32_t* concreteValue = std::get_if<int32_t>(&value))
                 {
                     settings.travelTimeMs = sanitizeMilliseconds(*concreteValue);
-                }
-
-                continue;
-            }
-        }
-
-        if constexpr (requires(TSettings candidate, const uint8_t parsed) { candidate.cycleRate = parsed; })
-        {
-            if (parameterId == CycleRateParameterId)
-            {
-                if (const int32_t* concreteValue = std::get_if<int32_t>(&value))
-                {
-                    settings.cycleRate = sanitizeByte(*concreteValue);
                 }
 
                 continue;
@@ -649,39 +618,20 @@ applySettingsFromParameters(const std::span<std::pair<std::string_view, EffectPa
             }
         }
 
-        if constexpr (requires(TSettings candidate, const float parsed) { candidate.litFraction = parsed; })
-        {
-            if (parameterId == LitFractionParameterId)
-            {
-                if (const float* concreteValue = std::get_if<float>(&value))
-                {
-                    settings.litFraction = sanitizeUnitInterval(*concreteValue);
-                }
-
-                continue;
-            }
-        }
-
-        if constexpr (requires(TSettings candidate) { candidate.blendAmount; })
-        {
-            if (parameterId == BlendAmountParameterId)
-            {
-                if (const float* concreteValue = std::get_if<float>(&value))
-                {
-                    assignUnitIntervalValue(settings.blendAmount, *concreteValue);
-                }
-
-                continue;
-            }
-        }
-
-        if constexpr (requires(TSettings candidate) { candidate.phaseOffsetFraction; })
+        if constexpr (requires(TSettings candidate, const uint16_t parsed) { candidate.phaseOffsetFraction = parsed; })
         {
             if (parameterId == PhaseOffsetFractionParameterId)
             {
                 if (const float* concreteValue = std::get_if<float>(&value))
                 {
-                    assignUnitIntervalValue(settings.phaseOffsetFraction, *concreteValue);
+                    if constexpr (requires(TSettings candidate) { candidate.waveform; })
+                    {
+                        settings.phaseOffsetFraction = sanitizeWaveformFractionU16(*concreteValue);
+                    }
+                    else
+                    {
+                        settings.phaseOffsetFraction = sanitizeUnitIntervalU16(*concreteValue);
+                    }
                 }
 
                 continue;
@@ -701,91 +651,91 @@ applySettingsFromParameters(const std::span<std::pair<std::string_view, EffectPa
             }
         }
 
-        if constexpr (requires(TSettings candidate) { candidate.density; })
+        if constexpr (requires(TSettings candidate, const uint16_t parsed) { candidate.density = parsed; })
         {
             if (parameterId == DensityParameterId)
             {
                 if (const float* concreteValue = std::get_if<float>(&value))
                 {
-                    assignUnitIntervalValue(settings.density, *concreteValue);
+                    settings.density = sanitizeUnitIntervalU16(*concreteValue);
                 }
 
                 continue;
             }
         }
 
-        if constexpr (requires(TSettings candidate) { candidate.flickerDepth; })
+        if constexpr (requires(TSettings candidate, const uint16_t parsed) { candidate.flickerDepth = parsed; })
         {
             if (parameterId == FlickerDepthParameterId)
             {
                 if (const float* concreteValue = std::get_if<float>(&value))
                 {
-                    assignUnitIntervalValue(settings.flickerDepth, *concreteValue);
+                    settings.flickerDepth = sanitizeUnitIntervalU16(*concreteValue);
                 }
 
                 continue;
             }
         }
 
-        if constexpr (requires(TSettings candidate) { candidate.backgroundLevel; })
+        if constexpr (requires(TSettings candidate, const uint16_t parsed) { candidate.backgroundLevel = parsed; })
         {
             if (parameterId == BackgroundLevelParameterId)
             {
                 if (const float* concreteValue = std::get_if<float>(&value))
                 {
-                    assignUnitIntervalValue(settings.backgroundLevel, *concreteValue);
+                    settings.backgroundLevel = sanitizeUnitIntervalU16(*concreteValue);
                 }
 
                 continue;
             }
         }
 
-        if constexpr (requires(TSettings candidate) { candidate.minimumLevel; })
+        if constexpr (requires(TSettings candidate, const uint16_t parsed) { candidate.minimumLevel = parsed; })
         {
             if (parameterId == MinimumLevelParameterId)
             {
                 if (const float* concreteValue = std::get_if<float>(&value))
                 {
-                    assignUnitIntervalValue(settings.minimumLevel, *concreteValue);
+                    settings.minimumLevel = sanitizeWaveformFractionU16(*concreteValue);
                 }
 
                 continue;
             }
         }
 
-        if constexpr (requires(TSettings candidate) { candidate.maximumLevel; })
+        if constexpr (requires(TSettings candidate, const uint16_t parsed) { candidate.maximumLevel = parsed; })
         {
             if (parameterId == MaximumLevelParameterId)
             {
                 if (const float* concreteValue = std::get_if<float>(&value))
                 {
-                    assignUnitIntervalValue(settings.maximumLevel, *concreteValue);
+                    settings.maximumLevel = sanitizeWaveformFractionU16(*concreteValue);
                 }
 
                 continue;
             }
         }
 
-        if constexpr (requires(TSettings candidate) { candidate.phaseSkew; })
+        if constexpr (requires(TSettings candidate, const uint16_t parsed) { candidate.phaseSkew = parsed; })
         {
             if (parameterId == PhaseSkewParameterId)
             {
                 if (const float* concreteValue = std::get_if<float>(&value))
                 {
-                    assignUnitIntervalValue(settings.phaseSkew, *concreteValue);
+                    settings.phaseSkew = sanitizeWaveformFractionU16(*concreteValue);
                 }
 
                 continue;
             }
         }
 
-        if constexpr (requires(TSettings candidate, const float parsed) { candidate.edgeSoftness = parsed; })
+        if constexpr (requires(TSettings candidate, const uint16_t parsed) { candidate.edgeSoftness = parsed; })
         {
             if (parameterId == EdgeSoftnessParameterId)
             {
                 if (const float* concreteValue = std::get_if<float>(&value))
                 {
-                    settings.edgeSoftness = sanitizeUnitInterval(*concreteValue);
+                    settings.edgeSoftness = sanitizeUnitIntervalU16(*concreteValue);
                 }
 
                 continue;
@@ -819,21 +769,6 @@ applySettingsFromParameters(const std::span<std::pair<std::string_view, EffectPa
         }
 
         if constexpr (requires(TSettings candidate, const lw::colors::palettes::WrapMode parsed) {
-                          candidate.wrapMode = parsed;
-                      })
-        {
-            if (parameterId == WrapModeParameterId)
-            {
-                if (const std::string* concreteValue = std::get_if<std::string>(&value))
-                {
-                    settings.wrapMode = parseWrapMode(*concreteValue);
-                }
-
-                continue;
-            }
-        }
-
-        if constexpr (requires(TSettings candidate, const lw::colors::palettes::WrapMode parsed) {
                           candidate.samplingOptions.wrapMode = parsed;
                       })
         {
@@ -842,21 +777,6 @@ applySettingsFromParameters(const std::span<std::pair<std::string_view, EffectPa
                 if (const std::string* concreteValue = std::get_if<std::string>(&value))
                 {
                     settings.samplingOptions.wrapMode = parseWrapMode(*concreteValue);
-                }
-
-                continue;
-            }
-        }
-
-        if constexpr (requires(TSettings candidate, const lw::colors::palettes::BlendMode parsed) {
-                          candidate.blendMode = parsed;
-                      })
-        {
-            if (parameterId == BlendModeParameterId)
-            {
-                if (const std::string* concreteValue = std::get_if<std::string>(&value))
-                {
-                    settings.blendMode = parseBlendMode(*concreteValue);
                 }
 
                 continue;
@@ -886,10 +806,6 @@ applySettingsFromParameters(const std::span<std::pair<std::string_view, EffectPa
                 {
                     settings.scalePalette = *concreteValue;
                 }
-                else if (const std::string* concreteValue = std::get_if<std::string>(&value))
-                {
-                    settings.scalePalette = parseScalePalette(*concreteValue);
-                }
 
                 continue;
             }
@@ -899,11 +815,7 @@ applySettingsFromParameters(const std::span<std::pair<std::string_view, EffectPa
         {
             if (parameterId == TravelModeParameterId)
             {
-                if (const bool* concreteValue = std::get_if<bool>(&value))
-                {
-                    settings.travelMode = *concreteValue ? TravelMode::BounceRefill : TravelMode::OneWayReset;
-                }
-                else if (const std::string* concreteValue = std::get_if<std::string>(&value))
+                if (const std::string* concreteValue = std::get_if<std::string>(&value))
                 {
                     settings.travelMode = parseTravelMode(*concreteValue);
                 }

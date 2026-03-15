@@ -361,6 +361,8 @@ Initial enum option sets for `effects.core`:
 
 Concrete Phase D registration shapes for `effects.core`:
 
+Runtime note: normalized effect settings that conceptually live on a unit interval now store in a closed `uint16_t` domain at runtime. See `docs/backlog/plan/architecture/A4-effects-normalized-parameter-domains.md`.
+
 | Registration id | Display name | Tags | Public parameter descriptors |
 |---|---|---|---|
 | `effects.core.default` | `Fill` - full-segment palette field with optional scroll | `core,default,fallback,fill` | `phase_time_ms`: integer/numeric, initial `0`, range `0..10000`, unit `ms`; `wrap_mode`: enum/select, initial `circular`, options `clamp`, `circular`, `mirror`, `hold_first`, `hold_last`, `blackout`; `blend_mode`: enum/select, initial `linear`, options `linear`, `nearest`, `step`, `hold_midpoint`, `smoothstep`, `cubic`, `cosine`, `gamma_linear`, `dithered_linear` |
