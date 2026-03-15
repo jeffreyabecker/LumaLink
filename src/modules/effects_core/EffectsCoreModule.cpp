@@ -5,6 +5,7 @@
 #include "modules/effects_core/ColorLoopEffect.h"
 #include "modules/effects_core/IntensityInSpaceOverlay.h"
 #include "modules/effects_core/IntensityInTimeOverlay.h"
+#include "modules/effects_core/SparkleOverlay.h"
 #include "modules/effects_core/WipeTravelEffect.h"
 #include "render/FillEffect.h"
 #include "render/WaveformEngine.h"
@@ -172,6 +173,17 @@ Render::EffectParameterDescriptor makeMinimumLevelParameter()
     return makeFloatSliderParameter(EffectParameters::MinimumLevelParameterId, "Minimum Level", 0.20f, 0.0f, 1.0f);
 }
 
+Render::EffectParameterDescriptor makeDensityParameter(float initialValue)
+{
+    return makeFloatSliderParameter(EffectParameters::DensityParameterId, "Density", initialValue, 0.0f, 1.0f);
+}
+
+Render::EffectParameterDescriptor makeBackgroundLevelParameter(float initialValue)
+{
+    return makeFloatSliderParameter(EffectParameters::BackgroundLevelParameterId, "Background Level", initialValue,
+                                    0.0f, 1.0f);
+}
+
 Render::EffectParameterDescriptor makeMaximumLevelParameter()
 {
     return makeFloatSliderParameter(EffectParameters::MaximumLevelParameterId, "Maximum Level", 1.0f, 0.0f, 1.0f);
@@ -191,6 +203,12 @@ Render::EffectParameterDescriptor makePhaseTimeParameter(int32_t initialValue = 
 Render::EffectParameterDescriptor makeTravelTimeParameter(int32_t initialValue = 1000)
 {
     return makeIntegerNumericParameter(EffectParameters::TravelTimeMsParameterId, "Travel Time", initialValue, 0, 10000,
+                                       "ms");
+}
+
+Render::EffectParameterDescriptor makeSpawnTimeParameter(int32_t initialValue)
+{
+    return makeIntegerNumericParameter(EffectParameters::SpawnTimeMsParameterId, "Spawn Time", initialValue, 0, 10000,
                                        "ms");
 }
 
@@ -313,6 +331,28 @@ Render::EffectRegistration makeIntensityInSpaceOverlayRegistration()
     return registration;
 }
 
+Render::EffectRegistration makeSparkleOverlayRegistration()
+{
+    Render::EffectRegistration registration;
+    registration.id = std::string(EffectsCoreModule::SparkleOverlayEffectId);
+    registration.displayName = std::string(EffectsCoreModule::SparkleOverlayEffectDisplayName);
+    registration.description =
+        "Deterministic sparkle/glitter filter overlay contributed by the built-in effects.core module";
+    registration.tags = std::string(EffectsCoreModule::SparkleOverlayEffectTags);
+    registration.stageKind = Render::EffectStageKind::Filter;
+    registration.palette.required = true;
+    registration.palette.applicationMode = Render::EffectPaletteApplicationMode::BlendWithParameters;
+    registration.palette.allowsPaletteSelection = true;
+    registration.parameters = {
+        makeSpawnTimeParameter(Render::SparkleOverlay::DefaultSpawnTimeMs),
+        makeDensityParameter(Render::SparkleOverlay::DefaultDensity),
+        makeBackgroundModeParameter(EffectParameters::BackgroundModeBlack),
+        makeBackgroundLevelParameter(Render::SparkleOverlay::DefaultBackgroundLevel),
+    };
+    registration.factory = []() -> Render::BaseEffectPtr { return std::make_unique<Render::SparkleOverlay>(); };
+    return registration;
+}
+
 } // namespace
 
 EffectsCoreModule::EffectsCoreModule()
@@ -342,7 +382,12 @@ bool EffectsCoreModule::registerEffects(EffectRegistrar& registrar)
         return false;
     }
 
-    return registrar.registerEffect(makeIntensityInSpaceOverlayRegistration());
+    if (!registrar.registerEffect(makeIntensityInSpaceOverlayRegistration()))
+    {
+        return false;
+    }
+
+    return registrar.registerEffect(makeSparkleOverlayRegistration());
 }
 
 } // namespace PicoLED

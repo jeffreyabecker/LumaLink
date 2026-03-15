@@ -24,6 +24,9 @@ class EffectsCoreModule : public EffectModule
     static constexpr std::string_view IntensityInSpaceOverlayEffectId = "effects.core.intensity-in-space-overlay";
     static constexpr std::string_view IntensityInSpaceOverlayEffectDisplayName = "Intensity In Space Overlay";
     static constexpr std::string_view IntensityInSpaceOverlayEffectTags = "core,overlay,intensity,space,waveform";
+    static constexpr std::string_view SparkleOverlayEffectId = "effects.core.sparkle-overlay";
+    static constexpr std::string_view SparkleOverlayEffectDisplayName = "Sparkle Overlay";
+    static constexpr std::string_view SparkleOverlayEffectTags = "core,overlay,sparkle,glitter";
     static constexpr std::string_view CatalogBoundary =
         "Baseline fallback plus all planned first-party 1D effects, organized in the UI by registration tags";
 

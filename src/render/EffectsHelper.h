@@ -22,6 +22,9 @@ inline constexpr std::string_view CycleTimeMsParameterId = "cycle_time_ms";
 inline constexpr std::string_view LitFractionParameterId = "lit_fraction";
 inline constexpr std::string_view BlendAmountParameterId = "blend_amount";
 inline constexpr std::string_view PhaseOffsetFractionParameterId = "phase_offset_fraction";
+inline constexpr std::string_view SpawnTimeMsParameterId = "spawn_time_ms";
+inline constexpr std::string_view DensityParameterId = "density";
+inline constexpr std::string_view BackgroundLevelParameterId = "background_level";
 inline constexpr std::string_view MinimumLevelParameterId = "minimum_level";
 inline constexpr std::string_view MaximumLevelParameterId = "maximum_level";
 inline constexpr std::string_view PhaseSkewParameterId = "phase_skew";
@@ -687,6 +690,45 @@ applySettingsFromParameters(const std::span<std::pair<std::string_view, EffectPa
                 if (const float* concreteValue = std::get_if<float>(&value))
                 {
                     assignUnitIntervalValue(settings.phaseOffsetFraction, *concreteValue);
+                }
+
+                continue;
+            }
+        }
+
+        if constexpr (requires(TSettings candidate, const uint32_t parsed) { candidate.spawnTimeMs = parsed; })
+        {
+            if (parameterId == SpawnTimeMsParameterId)
+            {
+                if (const int32_t* concreteValue = std::get_if<int32_t>(&value))
+                {
+                    settings.spawnTimeMs = sanitizeMilliseconds(*concreteValue);
+                }
+
+                continue;
+            }
+        }
+
+        if constexpr (requires(TSettings candidate) { candidate.density; })
+        {
+            if (parameterId == DensityParameterId)
+            {
+                if (const float* concreteValue = std::get_if<float>(&value))
+                {
+                    assignUnitIntervalValue(settings.density, *concreteValue);
+                }
+
+                continue;
+            }
+        }
+
+        if constexpr (requires(TSettings candidate) { candidate.backgroundLevel; })
+        {
+            if (parameterId == BackgroundLevelParameterId)
+            {
+                if (const float* concreteValue = std::get_if<float>(&value))
+                {
+                    assignUnitIntervalValue(settings.backgroundLevel, *concreteValue);
                 }
 
                 continue;

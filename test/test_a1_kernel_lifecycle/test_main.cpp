@@ -616,6 +616,19 @@ void test_kernel_registers_effect_catalog_query_and_flows_tags()
     TEST_ASSERT_EQUAL_STRING("waveform", spaceOverlayIterator->parameters[5].id.c_str());
     TEST_ASSERT_EQUAL_STRING("background_mode", spaceOverlayIterator->parameters[6].id.c_str());
 
+    const auto sparkleOverlayIterator =
+        std::find_if(result.response->effects.begin(), result.response->effects.end(),
+                     [](const auto& effect) { return effect.id == EffectsCoreModule::SparkleOverlayEffectId; });
+    TEST_ASSERT_TRUE(sparkleOverlayIterator != result.response->effects.end());
+    TEST_ASSERT_EQUAL_STRING("Sparkle Overlay", sparkleOverlayIterator->displayName.c_str());
+    TEST_ASSERT_EQUAL_STRING("effects.core", sparkleOverlayIterator->sourceModule.c_str());
+    TEST_ASSERT_EQUAL_STRING("core,overlay,sparkle,glitter", sparkleOverlayIterator->tags.c_str());
+    TEST_ASSERT_EQUAL_UINT32(4, static_cast<uint32_t>(sparkleOverlayIterator->parameters.size()));
+    TEST_ASSERT_EQUAL_STRING("spawn_time_ms", sparkleOverlayIterator->parameters[0].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("density", sparkleOverlayIterator->parameters[1].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("background_mode", sparkleOverlayIterator->parameters[2].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("background_level", sparkleOverlayIterator->parameters[3].id.c_str());
+
     ControlRequestEnvelope request;
     request.kind = ControlContractKind::Query;
     request.id = std::string(GetEffectCatalogQuery::TypeKey);
@@ -702,6 +715,17 @@ void test_kernel_registers_effect_catalog_query_and_flows_tags()
     TEST_ASSERT_EQUAL_STRING("maximum_level", dispatchedSpaceOverlayIterator->parameters[4].id.c_str());
     TEST_ASSERT_EQUAL_STRING("waveform", dispatchedSpaceOverlayIterator->parameters[5].id.c_str());
     TEST_ASSERT_EQUAL_STRING("background_mode", dispatchedSpaceOverlayIterator->parameters[6].id.c_str());
+
+    const auto dispatchedSparkleOverlayIterator =
+        std::find_if(dispatchedModel.effects.begin(), dispatchedModel.effects.end(),
+                     [](const auto& effect) { return effect.id == EffectsCoreModule::SparkleOverlayEffectId; });
+    TEST_ASSERT_TRUE(dispatchedSparkleOverlayIterator != dispatchedModel.effects.end());
+    TEST_ASSERT_EQUAL_STRING("Sparkle Overlay", dispatchedSparkleOverlayIterator->displayName.c_str());
+    TEST_ASSERT_EQUAL_UINT32(4, static_cast<uint32_t>(dispatchedSparkleOverlayIterator->parameters.size()));
+    TEST_ASSERT_EQUAL_STRING("spawn_time_ms", dispatchedSparkleOverlayIterator->parameters[0].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("density", dispatchedSparkleOverlayIterator->parameters[1].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("background_mode", dispatchedSparkleOverlayIterator->parameters[2].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("background_level", dispatchedSparkleOverlayIterator->parameters[3].id.c_str());
 }
 
 void test_kernel_registers_and_executes_baseline_system_state_contracts_during_configure()

@@ -113,18 +113,7 @@ These option ids should be reused when Phase D and later effects start exposing 
 
 #### `background_mode`
 
-| Option id | Display name | Meaning |
-|---|---|---|
-| `black` | Black | Background is solid black. |
-| `white` | White | Background is solid white. |
-| `fill` | Fill | Background samples the active palette across the segment using the family's normal palette-space mapping. |
-| `fill_complimentary` | Fill Complimentary | Background samples the active palette across the segment, then inverts each supported channel of that sampled color. |
-| `brightest` | Brightest | Background uses the brightest palette stop color. |
-| `darkest` | Darkest | Background uses the darkest palette stop color. |
-| `average` | Average | Background averages the palette stop colors component-wise. |
-| `brightest_complimentary` | Brightest Complimentary | Background inverts the brightest palette stop color. |
-| `darkest_complimentary` | Darkest Complimentary | Background inverts the darkest palette stop color. |
-| `average_complimentary` | Average Complimentary | Background inverts the component-wise average of the palette stop colors. |
+See [docs/backlog/plan/architecture/A4-background-mode-contract.md](docs/backlog/plan/architecture/A4-background-mode-contract.md) for the canonical `background_mode` contract, option ids, and normalization guidance for smaller registration-specific subsets.
 
 #### `mirror_mode`
 
@@ -378,8 +367,9 @@ Concrete Phase D registration shapes for `effects.core`:
 | `effects.core.sweep` | `Sweep` - transition fill preset with bounce-refill motion defaults | `core,motion,transition,sweep` | `travel_time_ms`: integer/numeric, initial `1000`, range `0..10000`, unit `ms`; `edge_softness`: float/slider, initial `0.10`, range `0.0..1.0`; `background_mode`: enum/radio, initial `fill`, options `black`, `white`, `fill`, `fill_complimentary`, `brightest`, `darkest`, `average`, `brightest_complimentary`, `darkest_complimentary`, `average_complimentary`; `mirror_mode`: enum/radio, initial `bounce_refill`, options `one_way_reset`, `bounce_refill` |
 | `effects.core.colorloop` | `ColorLoop` - full-field color cycling through palette phase | `core,color,cycle` | `phase_time_ms`: integer/numeric, initial `1000`, range `0..10000`, unit `ms`; `phase_offset_fraction`: float/slider, initial `0.0`, range `0.0..1.0`; `scale_palette`: enum/radio, initial `off`, options `off`, `on` |
 | `effects.core.intensity-in-space-overlay` | `Intensity In Space Overlay` - segment-space waveform filter that can optionally scroll over time | `core,overlay,intensity,space,waveform` | `phase_time_ms`: integer/numeric, initial `0`, range `0..10000`, unit `ms`; `phase_offset_fraction`: float/slider, initial `0.0`, range `0.0..1.0`; `phase_skew`: float/slider, initial `0.5`, range `0.0..1.0`; `minimum_level`: float/slider, initial `0.20`, range `0.0..1.0`; `maximum_level`: float/slider, initial `1.0`, range `0.0..1.0`; `waveform`: enum/select, initial `sine`, options `sine`, `triangle`, `saw`, `pulse`, `eased_breathe`; `background_mode`: enum/radio, initial `black`, options `black`, `white`, `fill`, `fill_complimentary`, `brightest`, `darkest`, `average`, `brightest_complimentary`, `darkest_complimentary`, `average_complimentary` |
+| `effects.core.sparkle-overlay` | `Sparkle Overlay` - deterministic sparse foreground reveal over a configurable background layer | `core,overlay,sparkle,glitter` | `spawn_time_ms`: integer/numeric, initial `120`, range `0..10000`, unit `ms`; `density`: float/slider, initial `0.12`, range `0.0..1.0`; `background_mode`: enum/radio, initial `black`, options `black`, `white`, `fill`, `fill_complimentary`, `brightest`, `darkest`, `average`, `brightest_complimentary`, `darkest_complimentary`, `average_complimentary`; `background_level`: float/slider, initial `0.0`, range `0.0..1.0` |
 
-Phase D also owns the sparkle/glitter overlay family. It should be surfaced through overlay assignment rather than the base-effect registration table above, but the first-wave delivery should still define its shared parameter vocabulary and preset taxonomy.
+Phase D also owns the sparkle/glitter overlay family. It should be surfaced through overlay assignment rather than a source-stage registration, and later preset taxonomy can build on the implemented `effects.core.sparkle-overlay` filter surface.
 
 ### Phase E Motion And Twinkle Descriptor Proposal
 

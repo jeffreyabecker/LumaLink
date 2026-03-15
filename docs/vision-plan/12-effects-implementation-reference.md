@@ -232,18 +232,7 @@ These option ids should be reused across effect registrations so the web UI and 
 
 #### `background_mode`
 
-| Option id | Display name | Meaning |
-|---|---|---|
-| `black` | Black | Background is solid black. |
-| `white` | White | Background is solid white. |
-| `fill` | Fill | Background samples the active palette across the segment using the family's normal palette-space mapping. |
-| `fill_complimentary` | Fill Complimentary | Background samples the active palette across the segment, then inverts each supported channel of that sampled color. |
-| `brightest` | Brightest | Background uses the brightest palette stop color. |
-| `darkest` | Darkest | Background uses the darkest palette stop color. |
-| `average` | Average | Background averages the palette stop colors component-wise. |
-| `brightest_complimentary` | Brightest Complimentary | Background inverts the brightest palette stop color. |
-| `darkest_complimentary` | Darkest Complimentary | Background inverts the darkest palette stop color. |
-| `average_complimentary` | Average Complimentary | Background inverts the component-wise average of the palette stop colors. |
+See [docs/backlog/plan/architecture/A4-background-mode-contract.md](../backlog/plan/architecture/A4-background-mode-contract.md) for the canonical `background_mode` contract, option ids, and guidance for smaller per-registration subsets.
 
 #### `wrap_mode`
 

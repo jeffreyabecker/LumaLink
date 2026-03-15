@@ -1,6 +1,6 @@
 #include "App.h"
 
-#ifdef NATIVE_BUILD
+#if defined(NATIVE_BUILD) && !defined(PIO_UNIT_TESTING)
 
 int main()
 {
