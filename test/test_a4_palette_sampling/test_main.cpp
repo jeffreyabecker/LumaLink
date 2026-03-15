@@ -9,7 +9,7 @@
 #include "render/PaletteDefinitions.h"
 #include "render/RenderCommandQueue.h"
 #include "render/RenderPipeline.h"
-#include "render/RenderState.h"
+#include "render/RenderStateDiff.h"
 #include "TestPaletteFactories.h"
 #include "HostFsFixture.h"
 #include "RenderPipelineTestAccess.h"

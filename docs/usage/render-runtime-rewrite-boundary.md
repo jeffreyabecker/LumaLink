@@ -30,7 +30,7 @@ These seams stay stable during the rewrite:
 
 These internals are explicitly in scope to replace:
 
-- render-side `ConfiguredRenderStateStore` shadow state,
+- manager-side `ConfiguredRenderStateStore` shadow state,
 - reconcile-time configured-vs-applied diffing,
 - renderer-side fingerprint caches used for local re-diffing,
 - `AppliedRenderSegmentState` as the long-lived runtime object,

@@ -12,7 +12,7 @@ The goal is to make two things explicit:
 This is based on the current implementation in:
 
 - `src/kernel/RenderingManager.*`
-- `src/render/ConfiguredRenderStateStore.h`
+- `src/kernel/ConfiguredRenderStateStore.h`
 - `src/render/RenderPipeline.*`
 - `src/render/RenderStateTypes.h`
 - `src/config/RenderingConfigs.h` for render DTO definitions

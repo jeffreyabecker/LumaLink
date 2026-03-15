@@ -5,9 +5,9 @@
 
 #include "config/RenderingConfigs.h"
 #include "kernel/ConfigurationManager.h"
+#include "kernel/ConfiguredRenderStateStore.h"
 #include "kernel/EffectRegistration.h"
 #include "render/RenderCommandQueue.h"
-#include "render/ConfiguredRenderStateStore.h"
 
 namespace PicoLED
 {
