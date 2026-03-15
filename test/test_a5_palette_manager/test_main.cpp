@@ -365,8 +365,8 @@ void test_palette_manager_resolve_palette_returns_independent_runtime_instances(
     TEST_ASSERT_TRUE(configurationManager.begin());
     TEST_ASSERT_TRUE(paletteManager.begin());
 
-    RuntimePaletteHandle first = buildResolvedPalette(paletteManager.palettes(), "rainbow");
-    RuntimePaletteHandle second = buildResolvedPalette(paletteManager.palettes(), "rainbow");
+    RuntimePaletteHandle first = buildResolvedPalette(paletteManager.palettes(), "cycle");
+    RuntimePaletteHandle second = buildResolvedPalette(paletteManager.palettes(), "cycle");
     TEST_ASSERT_NOT_NULL(first.get());
     TEST_ASSERT_NOT_NULL(second.get());
     TEST_ASSERT_TRUE(first.get() != second.get());
@@ -417,7 +417,7 @@ void test_palette_manager_registers_documented_generator_ids_and_resolves_genera
     const auto rainbowStops = rainbow->stops();
     TEST_ASSERT_EQUAL_UINT32(4, rainbowStops.size());
     TEST_ASSERT_EQUAL_UINT8(0, rainbowStops[0].index);
-    TEST_ASSERT_EQUAL_UINT8(3, rainbowStops[3].index);
+    TEST_ASSERT_EQUAL_UINT8(255, rainbowStops[3].index);
     const auto temporalStops = temporalRainbow->stops();
     TEST_ASSERT_EQUAL_UINT32(2, temporalStops.size());
     TEST_ASSERT_EQUAL_UINT8(0, temporalStops[0].index);

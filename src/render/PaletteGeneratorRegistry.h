@@ -3,6 +3,8 @@
 #include <span>
 #include <string_view>
 
+#include "render/RuntimePaletteTypes.h"
+
 namespace PicoLED
 {
 
@@ -28,5 +30,6 @@ struct PaletteGeneratorDescriptor
 [[nodiscard]] std::span<const PaletteGeneratorDescriptor> paletteGeneratorDescriptors();
 [[nodiscard]] const PaletteGeneratorDescriptor* findPaletteGeneratorDescriptor(std::string_view generatorId);
 [[nodiscard]] bool validatePaletteGeneratorSource(const PaletteSourceConfig& source);
+[[nodiscard]] RuntimePaletteHandle buildPaletteGeneratorRuntime(const PaletteSourceConfig& source);
 
 } // namespace PicoLED

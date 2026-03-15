@@ -32,10 +32,10 @@ Goal: make generator enumeration and parameter metadata explicit before changing
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
 | PALM-01 | done | Introduce immutable palette generator descriptor types and registry API | none | Code can enumerate stable generator ids and typed/defaulted parameter descriptors from one source of truth |
-| PALM-02 | todo | Refactor palette runtime construction to resolve generators through the registry instead of string-branch chains | PALM-01 | Adding a generator requires one registry registration path rather than duplicated edits |
+| PALM-02 | done | Refactor palette runtime construction to resolve generators through the registry instead of string-branch chains | PALM-01 | Adding a generator requires one registry registration path rather than duplicated edits |
 | PALM-03 | done | Move generator param validation behind registry-backed validation helpers | PALM-01 | Invalid generator ids and params are rejected without depending on opportunistic runtime construction failure |
 | PALM-04 | done | Expand palette control read models to expose generator descriptors rather than ids-only metadata | PALM-01 | Control adapters can enumerate generator ids and parameter metadata needed for editing flows |
-| PALM-05 | doing | Add native tests for generator descriptor enumeration, validation, and control query projection | PALM-02, PALM-03, PALM-04 | Tests cover ids, params, defaults, ranges, and rejection behavior for invalid generator payloads |
+| PALM-05 | done | Add native tests for generator descriptor enumeration, validation, and control query projection | PALM-02, PALM-03, PALM-04 | Tests cover ids, params, defaults, ranges, and rejection behavior for invalid generator payloads |
 
 ## Phase B - Catalog Owner Extraction
 
@@ -69,6 +69,6 @@ Goal: leave ownership and public metadata surfaces consistent after the removal.
 
 Start with:
 
-1. `PALM-02` refactor runtime palette construction to resolve generators through the registry instead of string-branch chains.
-2. `PALM-05` finish locking the metadata seam down with native tests around the refactored runtime path.
-3. `PALM-06` begin extracting the palette catalog owner once the runtime registry path is unified.
+1. `PALM-06` begin extracting the palette catalog owner once the runtime registry path is unified.
+2. `PALM-07` rebind kernel and control wiring from `PaletteManager` to the new catalog owner.
+3. `PALM-08` migrate remaining tests off `PaletteManager` naming and seams.
