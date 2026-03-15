@@ -15,7 +15,7 @@
 #include "control/services/PaletteControlService.h"
 #include "control/services/RenderingControlService.h"
 #include "control/services/SystemControlService.h"
-#include "config/PaletteConfig.h"
+#include "render/PaletteDefinitions.h"
 #include "kernel/ConfigurationManager.h"
 #include "kernel/EffectCatalogQuery.h"
 #include "kernel/EffectManager.h"
@@ -24,6 +24,7 @@
 #include "kernel/RenderingManager.h"
 #include "module/ModuleCatalogQuery.h"
 #include "module/ModuleManager.h"
+#include "render/RuntimePaletteTypes.h"
 #include "render/RenderCommandQueue.h"
 #include "render/RenderPipeline.h"
 
@@ -103,7 +104,8 @@ class Kernel
     [[nodiscard]] const ControlDispatcher& controlDispatcher() const;
     [[nodiscard]] Logger& logger();
     [[nodiscard]] const Logger& logger() const;
-    [[nodiscard]] bool registerModulePalette(std::string_view sourceModule, PaletteDefinitionConfig palette);
+    [[nodiscard]] bool registerModulePalette(std::string_view sourceModule, std::string paletteId,
+                                             std::string displayName, RuntimePaletteFactory factory);
     [[nodiscard]] PaletteCatalogStore& palettes();
     [[nodiscard]] const PaletteCatalogStore& palettes() const;
     [[nodiscard]] EffectManager& effects();
@@ -161,7 +163,9 @@ class Kernel
     struct ModulePaletteContribution
     {
         std::string sourceModule;
-        PaletteDefinitionConfig palette;
+        std::string paletteId;
+        std::string displayName;
+        RuntimePaletteFactory factory;
     };
 
     std::vector<ModulePaletteContribution> pendingModulePalettes_{};

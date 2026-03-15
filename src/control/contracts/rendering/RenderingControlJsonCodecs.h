@@ -443,7 +443,7 @@ template <> struct JsonContractTraits<RenderingControl::SetSegmentRenderModeComm
 template <> struct JsonContractTraits<RenderingControl::SetSegmentPaletteCommand>
 {
     static constexpr std::string_view JsonSchema =
-        R"json({"type":"object","required":["segmentKey","paletteSource"],"properties":{"segmentKey":{"type":"string"},"paletteSource":{"type":"object"}}})json";
+        R"json({"type":"object","required":["segmentKey","paletteSource"],"properties":{"segmentKey":{"type":"string"},"paletteSource":{"type":"string"},"paletteParameters":{"type":"array","items":{"type":"object"}}}})json";
 
     [[nodiscard]] static JsonValidationResult validateJsonObject(const JsonObjectConst& json)
     {
@@ -452,9 +452,14 @@ template <> struct JsonContractTraits<RenderingControl::SetSegmentPaletteCommand
             return RenderingControl::Detail::invalidPayload("Field 'segmentKey' must be a string");
         }
 
-        if (!json["paletteSource"].is<JsonObjectConst>())
+        if (!json["paletteSource"].is<const char*>() && !json["paletteSource"].is<JsonObjectConst>())
         {
-            return RenderingControl::Detail::invalidPayload("Field 'paletteSource' must be a JSON object");
+            return RenderingControl::Detail::invalidPayload("Field 'paletteSource' must be a string");
+        }
+
+        if (!json["paletteParameters"].isNull() && !json["paletteParameters"].is<JsonArrayConst>())
+        {
+            return RenderingControl::Detail::invalidPayload("Field 'paletteParameters' must be an array");
         }
 
         return JsonValidationResult::success();
@@ -464,7 +469,16 @@ template <> struct JsonContractTraits<RenderingControl::SetSegmentPaletteCommand
     {
         RenderingControl::SetSegmentPaletteCommand command;
         command.segmentKey = json["segmentKey"] | "";
-        command.paletteSource = PaletteSourceConfig::fromJsonObject(json["paletteSource"].as<JsonObjectConst>());
+        command.paletteSource = paletteSourceFromJsonValue(json["paletteSource"]);
+
+        JsonArrayConst parametersJson = json["paletteParameters"].as<JsonArrayConst>();
+        command.paletteParameters.reserve(parametersJson.size());
+        for (JsonVariantConst parameterValue : parametersJson)
+        {
+            command.paletteParameters.push_back(
+                PicoLED::RenderPaletteParameterConfig::fromJsonObject(parameterValue.as<JsonObjectConst>()));
+        }
+
         return command;
     }
 
@@ -473,8 +487,15 @@ template <> struct JsonContractTraits<RenderingControl::SetSegmentPaletteCommand
         JsonDocument document;
         JsonObject json = document.to<JsonObject>();
         json["segmentKey"] = command.segmentKey.c_str();
-        JsonObject paletteSourceJson = json["paletteSource"].to<JsonObject>();
-        command.paletteSource.writeJsonObject(paletteSourceJson);
+        json["paletteSource"] = command.paletteSource.c_str();
+
+        JsonArray parametersJson = json["paletteParameters"].to<JsonArray>();
+        for (const PicoLED::RenderPaletteParameterConfig& parameter : command.paletteParameters)
+        {
+            JsonObject parameterJson = parametersJson.add<JsonObject>();
+            parameter.writeJsonObject(parameterJson);
+        }
+
         return document;
     }
 };

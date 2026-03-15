@@ -22,6 +22,7 @@
 #include "module/PaletteModule.h"
 #include "modules/effects_core/EffectsCoreModule.h"
 #include "observability/Logger.h"
+#include "TestPaletteFactories.h"
 #include "HostFsFixture.h"
 
 using PicoLED::ApplySystemStateCommand;
@@ -86,6 +87,8 @@ uint32_t testNow()
 {
     return 100;
 }
+
+[[nodiscard]] std::string makeCatalogSource(const std::string_view paletteId) { return std::string(paletteId); }
 
 [[nodiscard]] QueryContext serialQueryContext(const uint32_t correlationId = 1000)
 {
@@ -300,9 +303,9 @@ class PaletteRegisteringModule : public PaletteModule
 
         if (registerDuplicatePalette_)
         {
-            registeredPaletteId = "sunset";
-            registered =
-                registrar.registerPalette(makePaletteDefinition(registeredPaletteId, "Duplicate Sunset", 20.0));
+            registeredPaletteId = "lw.rainbow";
+            registered = registrar.registerPalette(registeredPaletteId, "Duplicate Rainbow",
+                                                   PicoLED::Test::makeStopPaletteFactory("0,112233|255,AABBCC"));
             return registered;
         }
 
@@ -319,8 +322,8 @@ class PaletteRegisteringModule : public PaletteModule
                 break;
         }
 
-        registered =
-            registrar.registerPalette(makePaletteDefinition(registeredPaletteId, "Module Registered Palette", 50.0));
+        registered = registrar.registerPalette(registeredPaletteId, "Module Registered Palette",
+                                               PicoLED::Test::makeStopPaletteFactory("0,112233|255,AABBCC"));
         return registered;
     }
 
@@ -333,26 +336,13 @@ class PaletteRegisteringModule : public PaletteModule
     std::string registeredPaletteId{};
 
   private:
-    [[nodiscard]] static PicoLED::PaletteDefinitionConfig
-    makePaletteDefinition(std::string_view id, std::string_view displayName, const double sortOrder)
-    {
-        PicoLED::PaletteDefinitionConfig palette;
-        palette.id = std::string(id);
-        palette.displayName = std::string(displayName);
-        palette.sortOrder = sortOrder;
-        palette.source.kind = PicoLED::PaletteSourceKind::Stops;
-        palette.source.stops = "0,112233|255,AABBCC";
-        palette.source.hasStopsField = true;
-        return palette;
-    }
-
     bool registerDuplicatePalette_ = false;
 };
 
-[[nodiscard]] const PicoLED::PaletteDefinitionConfig*
-findPalette(std::span<const PicoLED::PaletteDefinitionConfig> palettes, std::string_view paletteId)
+[[nodiscard]] const PicoLED::PaletteCatalogEntry* findPalette(std::span<const PicoLED::PaletteCatalogEntry> palettes,
+                                                              std::string_view paletteId)
 {
-    for (const PicoLED::PaletteDefinitionConfig& palette : palettes)
+    for (const PicoLED::PaletteCatalogEntry& palette : palettes)
     {
         if (palette.id == paletteId)
         {
@@ -379,7 +369,7 @@ void test_kernel_reaches_running_phase_through_ordered_lifecycle()
     writeDefaultPalettes(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     HardwareManager hardwareManager(configurationManager);
-    PaletteCatalogStore paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager;
     ModuleManager moduleManager(configurationManager);
     Logger logger(testNow, 8);
     Kernel kernel(configurationManager, hardwareManager, paletteManager, moduleManager, logger);
@@ -406,7 +396,7 @@ void test_kernel_exposes_ready_effect_manager_during_module_configure_and_setup(
     writeDefaultPalettes(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     HardwareManager hardwareManager(configurationManager);
-    PaletteCatalogStore paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager;
     ModuleManager moduleManager(configurationManager);
     EffectRegisteringModule effectModule("effects.lifecycle.module");
     Logger logger(testNow, 8);
@@ -440,7 +430,7 @@ void test_effect_module_can_register_during_setup_phase()
     writeDefaultPalettes(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     HardwareManager hardwareManager(configurationManager);
-    PaletteCatalogStore paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager;
     ModuleManager moduleManager(configurationManager);
     EffectRegisteringModule effectModule("effects.lifecycle.setup-module", EffectModuleRegistrationPhase::Setup);
     Logger logger(testNow, 8);
@@ -470,7 +460,7 @@ void test_palette_module_can_register_during_configure_phase()
     writeDefaultPalettes(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     HardwareManager hardwareManager(configurationManager);
-    PaletteCatalogStore paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager;
     ModuleManager moduleManager(configurationManager);
     PaletteRegisteringModule paletteModule("palettes.lifecycle.module");
     Logger logger(testNow, 8);
@@ -479,7 +469,7 @@ void test_palette_module_can_register_during_configure_phase()
     TEST_ASSERT_TRUE(moduleManager.registerModule(paletteModule));
 
     TEST_ASSERT_TRUE(kernel.configure());
-    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(kernel.palettes().palettes().size()));
+    TEST_ASSERT_EQUAL_UINT32(0, static_cast<uint32_t>(kernel.palettes().palettes().size()));
 
     TEST_ASSERT_TRUE(kernel.setup());
     TEST_ASSERT_TRUE(paletteModule.configureSawReady);
@@ -489,8 +479,10 @@ void test_palette_module_can_register_during_configure_phase()
     TEST_ASSERT_EQUAL(1, paletteModule.registerCalls);
 
     const auto palettes = kernel.palettes().palettes();
-    TEST_ASSERT_EQUAL_UINT32(2, static_cast<uint32_t>(palettes.size()));
+    TEST_ASSERT_EQUAL_UINT32(5, static_cast<uint32_t>(palettes.size()));
     TEST_ASSERT_NOT_NULL(findPalette(palettes, paletteModule.registeredPaletteId));
+    TEST_ASSERT_TRUE(
+        static_cast<bool>(kernel.palettes().createPalette(makeCatalogSource(paletteModule.registeredPaletteId))));
 }
 
 void test_palette_module_can_register_during_setup_phase()
@@ -499,7 +491,7 @@ void test_palette_module_can_register_during_setup_phase()
     writeDefaultPalettes(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     HardwareManager hardwareManager(configurationManager);
-    PaletteCatalogStore paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager;
     ModuleManager moduleManager(configurationManager);
     PaletteRegisteringModule paletteModule("palettes.lifecycle.setup-module", PaletteModuleRegistrationPhase::Setup);
     Logger logger(testNow, 8);
@@ -508,7 +500,7 @@ void test_palette_module_can_register_during_setup_phase()
     TEST_ASSERT_TRUE(moduleManager.registerModule(paletteModule));
 
     TEST_ASSERT_TRUE(kernel.configure());
-    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(kernel.palettes().palettes().size()));
+    TEST_ASSERT_EQUAL_UINT32(0, static_cast<uint32_t>(kernel.palettes().palettes().size()));
 
     TEST_ASSERT_TRUE(kernel.setup());
     TEST_ASSERT_TRUE(paletteModule.configureSawReady);
@@ -518,8 +510,10 @@ void test_palette_module_can_register_during_setup_phase()
     TEST_ASSERT_EQUAL(1, paletteModule.registerCalls);
 
     const auto palettes = kernel.palettes().palettes();
-    TEST_ASSERT_EQUAL_UINT32(2, static_cast<uint32_t>(palettes.size()));
+    TEST_ASSERT_EQUAL_UINT32(5, static_cast<uint32_t>(palettes.size()));
     TEST_ASSERT_NOT_NULL(findPalette(palettes, paletteModule.registeredPaletteId));
+    TEST_ASSERT_TRUE(
+        static_cast<bool>(kernel.palettes().createPalette(makeCatalogSource(paletteModule.registeredPaletteId))));
 }
 
 void test_palette_module_can_register_during_begin_phase()
@@ -528,7 +522,7 @@ void test_palette_module_can_register_during_begin_phase()
     writeDefaultPalettes(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     HardwareManager hardwareManager(configurationManager);
-    PaletteCatalogStore paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager;
     ModuleManager moduleManager(configurationManager);
     PaletteRegisteringModule paletteModule("palettes.lifecycle.begin-module", PaletteModuleRegistrationPhase::Begin);
     Logger logger(testNow, 8);
@@ -538,7 +532,7 @@ void test_palette_module_can_register_during_begin_phase()
 
     TEST_ASSERT_TRUE(kernel.configure());
     TEST_ASSERT_TRUE(kernel.setup());
-    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(kernel.palettes().palettes().size()));
+    TEST_ASSERT_EQUAL_UINT32(4, static_cast<uint32_t>(kernel.palettes().palettes().size()));
 
     TEST_ASSERT_TRUE(kernel.begin());
     TEST_ASSERT_TRUE(paletteModule.beginSawReady);
@@ -547,8 +541,10 @@ void test_palette_module_can_register_during_begin_phase()
     TEST_ASSERT_EQUAL(1, paletteModule.registerCalls);
 
     const auto palettes = kernel.palettes().palettes();
-    TEST_ASSERT_EQUAL_UINT32(2, static_cast<uint32_t>(palettes.size()));
+    TEST_ASSERT_EQUAL_UINT32(5, static_cast<uint32_t>(palettes.size()));
     TEST_ASSERT_NOT_NULL(findPalette(palettes, paletteModule.registeredPaletteId));
+    TEST_ASSERT_TRUE(
+        static_cast<bool>(kernel.palettes().createPalette(makeCatalogSource(paletteModule.registeredPaletteId))));
 }
 
 void test_optional_palette_module_duplicate_palette_registration_degrades_startup()
@@ -557,7 +553,7 @@ void test_optional_palette_module_duplicate_palette_registration_degrades_startu
     writeDefaultPalettes(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     HardwareManager hardwareManager(configurationManager);
-    PaletteCatalogStore paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager;
     ModuleManager moduleManager(configurationManager);
     PaletteRegisteringModule paletteModule("palettes.lifecycle.duplicate-module",
                                            PaletteModuleRegistrationPhase::Configure, true);
@@ -570,7 +566,7 @@ void test_optional_palette_module_duplicate_palette_registration_degrades_startu
     TEST_ASSERT_TRUE(kernel.setup());
     TEST_ASSERT_FALSE(paletteModule.registered);
     TEST_ASSERT_FALSE(paletteModule.isEnabled());
-    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(kernel.palettes().palettes().size()));
+    TEST_ASSERT_EQUAL_UINT32(4, static_cast<uint32_t>(kernel.palettes().palettes().size()));
     TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(kernel.startupIssues().size()));
     TEST_ASSERT_EQUAL_STRING("MODULE_CONFIGURE_FAILED", kernel.startupIssues()[0].code.data());
 }
@@ -581,7 +577,7 @@ void test_kernel_runs_module_lifecycle_in_rank_then_name_order()
     writeDefaultPalettes(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     HardwareManager hardwareManager(configurationManager);
-    PaletteCatalogStore paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager;
     ModuleManager moduleManager(configurationManager);
     Logger logger(testNow, 8);
     Kernel kernel(configurationManager, hardwareManager, paletteManager, moduleManager, logger);
@@ -617,7 +613,7 @@ void test_kernel_starts_registered_tasks_during_begin()
     writeDefaultPalettes(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     HardwareManager hardwareManager(configurationManager);
-    PaletteCatalogStore paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager;
     ModuleManager moduleManager(configurationManager);
     TaskRegisteringModule taskModule("task.module");
     Logger logger(testNow, 8);
@@ -653,7 +649,7 @@ void test_kernel_registers_module_catalog_query_as_baseline_contract_during_conf
     writeDefaultPalettes(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     HardwareManager hardwareManager(configurationManager);
-    PaletteCatalogStore paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager;
     ModuleManager moduleManager(configurationManager);
     Logger logger(testNow, 8);
     Kernel kernel(configurationManager, hardwareManager, paletteManager, moduleManager, logger);
@@ -677,7 +673,7 @@ void test_kernel_registers_control_catalog_query_as_baseline_contract_during_con
     writeDefaultPalettes(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     HardwareManager hardwareManager(configurationManager);
-    PaletteCatalogStore paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager;
     ModuleManager moduleManager(configurationManager);
     Logger logger(testNow, 8);
     Kernel kernel(configurationManager, hardwareManager, paletteManager, moduleManager, logger);
@@ -722,7 +718,7 @@ void test_kernel_registers_effect_catalog_query_and_flows_tags()
     writeDefaultPalettes(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     HardwareManager hardwareManager(configurationManager);
-    PaletteCatalogStore paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager;
     ModuleManager moduleManager(configurationManager);
     EffectRegisteringModule effectModule("effects.lifecycle.module");
     Logger logger(testNow, 8);
@@ -983,7 +979,7 @@ void test_kernel_registers_and_executes_baseline_system_state_contracts_during_c
     writeDefaultPalettes(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     HardwareManager hardwareManager(configurationManager);
-    PaletteCatalogStore paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager;
     ModuleManager moduleManager(configurationManager);
     Logger logger(testNow, 8);
     Kernel kernel(configurationManager, hardwareManager, paletteManager, moduleManager, logger);
@@ -1028,7 +1024,7 @@ void test_kernel_rejects_invalid_lifecycle_transition_with_stable_code()
     writeDefaultPalettes(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     HardwareManager hardwareManager(configurationManager);
-    PaletteCatalogStore paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager;
     ModuleManager moduleManager(configurationManager);
     Logger logger(testNow, 8);
     Kernel kernel(configurationManager, hardwareManager, paletteManager, moduleManager, logger);
@@ -1045,7 +1041,7 @@ void test_kernel_reports_config_load_failure_with_stable_code()
     FS filesystem;
     ConfigurationManager configurationManager(filesystem, "/config");
     HardwareManager hardwareManager(configurationManager);
-    PaletteCatalogStore paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager;
     ModuleManager moduleManager(configurationManager);
     Logger logger(testNow, 8);
     Kernel kernel(configurationManager, hardwareManager, paletteManager, moduleManager, logger);
@@ -1067,7 +1063,7 @@ void test_kernel_degrades_when_optional_module_fails_during_setup()
     writeDefaultPalettes(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     HardwareManager hardwareManager(configurationManager);
-    PaletteCatalogStore paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager;
     ModuleManager moduleManager(configurationManager);
     RecordingModule optionalModule("optional.module", 50, false);
     RecordingModule healthyModule("healthy.module", 10, false);
@@ -1104,7 +1100,7 @@ void test_kernel_faults_when_critical_module_fails_during_begin()
     writeDefaultPalettes(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     HardwareManager hardwareManager(configurationManager);
-    PaletteCatalogStore paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager;
     ModuleManager moduleManager(configurationManager);
     RecordingModule criticalModule("critical.module", 0, true);
     RecordingModule healthyModule("healthy.module", 10, false);
@@ -1142,7 +1138,7 @@ void test_kernel_faults_when_rank_zero_module_fails_without_explicit_critical_fl
     writeDefaultPalettes(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     HardwareManager hardwareManager(configurationManager);
-    PaletteCatalogStore paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager;
     ModuleManager moduleManager(configurationManager);
     RecordingModule rankZeroModule("rank.zero.module", 0, false);
     RecordingModule healthyModule("healthy.module", 10, false);
@@ -1180,7 +1176,7 @@ void test_kernel_faults_when_nonzero_rank_module_is_explicitly_critical()
     writeDefaultPalettes(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     HardwareManager hardwareManager(configurationManager);
-    PaletteCatalogStore paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager;
     ModuleManager moduleManager(configurationManager);
     RecordingModule explicitCriticalModule("explicit.critical.module", 25, true);
     RecordingModule healthyModule("healthy.module", 10, false);
@@ -1212,7 +1208,7 @@ void test_kernel_records_startup_issue_in_logger()
     writeDefaultPalettes(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     HardwareManager hardwareManager(configurationManager);
-    PaletteCatalogStore paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager;
     ModuleManager moduleManager(configurationManager);
     Logger logger(testNow, 8);
     Kernel kernel(configurationManager, hardwareManager, paletteManager, moduleManager, logger);

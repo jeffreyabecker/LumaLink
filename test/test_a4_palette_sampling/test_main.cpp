@@ -1,5 +1,4 @@
 #include <array>
-#include <fstream>
 #include <vector>
 
 #include <unity.h>
@@ -7,11 +6,11 @@
 #include "kernel/ConfigurationManager.h"
 #include "kernel/PaletteCatalogStore.h"
 #include "kernel/RenderingManager.h"
-#include "config/PaletteConfig.h"
-#include "render/PaletteFactory.h"
+#include "render/PaletteDefinitions.h"
 #include "render/RenderCommandQueue.h"
 #include "render/RenderPipeline.h"
 #include "render/RenderState.h"
+#include "TestPaletteFactories.h"
 #include "HostFsFixture.h"
 #include "RenderPipelineTestAccess.h"
 
@@ -19,9 +18,6 @@ using PicoLED::ConfigurationManager;
 using PicoLED::ConfiguredRenderSegmentState;
 using PicoLED::InMemoryRenderCommandQueue;
 using PicoLED::PaletteCatalogStore;
-using PicoLED::PaletteDefinitionConfig;
-using PicoLED::PaletteSourceConfig;
-using PicoLED::PaletteSourceKind;
 using PicoLED::RenderingManager;
 using PicoLED::RenderPipeline;
 using PicoLED::Test::HostFsFixture;
@@ -29,113 +25,37 @@ using PicoLED::Test::HostFsFixture;
 namespace
 {
 
-PaletteSourceConfig makePaletteSourceForSelection(std::string_view selection)
-{
-    PaletteSourceConfig source;
+static constexpr std::string_view StaticPaletteStops = "0,000033|255,00FFCC";
+static constexpr std::string_view RandomCyclePaletteId = "lw.random-cycle";
 
+std::string makePaletteSourceForSelection(std::string_view selection)
+{
     if (selection == "aurora")
     {
-        source.kind = PaletteSourceKind::Stops;
-        source.hasStopsField = true;
-        source.stops = "0,000033|255,00FFCC";
-        return source;
+        return std::string(StaticPaletteStops);
     }
 
     if (selection == "cycle")
     {
-        source.kind = PaletteSourceKind::Generator;
-        source.generatorId = "lw.random-cycle";
-        source.hasGeneratorField = true;
-        source.hasParamsField = true;
-        source.hasParamsObject = true;
-        source.params["stopCount"] = "4";
-        source.params["seed"] = "1234";
-        source.params["cycleStep"] = "8";
-        return source;
+        return std::string(RandomCyclePaletteId);
     }
 
-    return source;
+    return {};
 }
 
-PicoLED::RuntimePaletteHandle buildPaletteFromSource(const PaletteSourceConfig& source)
+PicoLED::RuntimePaletteHandle buildPaletteFromSource(std::string_view source)
 {
-    return PicoLED::buildRuntimePaletteFromDefinition(source);
-}
-
-void writeFile(const std::filesystem::path& path, const char* content)
-{
-    std::filesystem::create_directories(path.parent_path());
-    std::ofstream file(path.string(), std::ios::binary | std::ios::trunc);
-    file << content;
-}
-
-void writeDefaultCatalog(HostFsFixture& fixture)
-{
-    writeFile(fixture.rootPath() / "config" / "default-palettes.json", R"({
-  "$schema": "./default-palettes.schema.json",
-  "version": 1,
-  "palettes": [
+    if (PicoLED::paletteSourceLooksLikeStops(source))
     {
-      "id": "fallback",
-      "displayName": "Fallback",
-      "sortOrder": 20.0,
-      "source": {
-        "stops": "0,000000|255,FFFFFF"
-      }
-    },
-    {
-      "id": "aurora",
-      "displayName": "Aurora",
-      "sortOrder": 10.0,
-      "source": {
-        "stops": "0,000033|255,00FFCC"
-      }
+        return PicoLED::Test::makeStopPalette(source);
     }
-  ]
-})");
-}
 
-void writeGeneratorCatalog(HostFsFixture& fixture)
-{
-    writeFile(fixture.rootPath() / "config" / "default-palettes.json", R"({
-  "$schema": "./default-palettes.schema.json",
-  "version": 1,
-  "palettes": [
+    if (source == RandomCyclePaletteId)
     {
-      "id": "static-base",
-      "displayName": "Static Base",
-      "sortOrder": 10.0,
-      "source": {
-        "stops": "0,000000|255,FFFFFF"
-      }
-    },
-    {
-      "id": "cycle",
-      "displayName": "Cycle",
-      "sortOrder": 20.0,
-      "source": {
-        "generatorId": "lw.random-cycle",
-        "params": {
-          "stopCount": 4,
-          "seed": 1234,
-          "cycleStep": 8
-        }
-      }
+        return PicoLED::Test::makeRandomCyclePaletteFactory(4, 1234, 8)();
     }
-  ]
-})");
-}
 
-PaletteDefinitionConfig makeStopPalette(const char* id, const char* displayName, double sortOrder, const char* stops)
-{
-    PaletteDefinitionConfig palette;
-    palette.id = id;
-    palette.displayName = displayName;
-    palette.sortOrder = sortOrder;
-    palette.source.kind = PaletteSourceKind::Stops;
-    palette.source.stops = stops;
-    palette.source.hasStopsField = true;
-    return palette;
+    return nullptr;
 }
 
 class FakePixelBus : public lw::IPixelBus<PicoLED::Color>
@@ -168,9 +88,9 @@ class FakePixelBus : public lw::IPixelBus<PicoLED::Color>
 
 struct PipelineFixture
 {
-    explicit PipelineFixture(PaletteSourceConfig selectedPaletteSource)
-        : configurationManager(hostFs.filesystem(), "/config"), paletteManager(configurationManager),
-          renderingManager(configurationManager), pipeline(renderCommandQueue),
+    explicit PipelineFixture(std::string selectedPaletteSource)
+                : configurationManager(hostFs.filesystem(), "/config"), paletteManager(),
+          renderingManager(configurationManager), pipeline(renderCommandQueue, nullptr, &paletteManager),
           selectedPaletteSource(std::move(selectedPaletteSource))
     {
         renderingManager.bindRenderCommandQueue(renderCommandQueue);
@@ -182,10 +102,10 @@ struct PipelineFixture
     RenderingManager renderingManager;
     InMemoryRenderCommandQueue renderCommandQueue{};
     RenderPipeline pipeline;
-    PaletteSourceConfig selectedPaletteSource;
+    std::string selectedPaletteSource;
 };
 
-ConfiguredRenderSegmentState makeConfiguredSegment(std::string key, PaletteSourceConfig paletteSource)
+ConfiguredRenderSegmentState makeConfiguredSegment(std::string key, std::string paletteSource)
 {
     ConfiguredRenderSegmentState segment;
     segment.segmentKey = std::move(key);
@@ -233,7 +153,6 @@ void tearDown()
 void test_palette_sampling_samples_static_palette_by_id()
 {
     PipelineFixture fixture(makePaletteSourceForSelection("aurora"));
-    writeDefaultCatalog(fixture.hostFs);
     initializePipelineFixture(fixture, 3);
 
     TEST_ASSERT_TRUE(fixture.pipeline.loop(0));
@@ -249,15 +168,12 @@ void test_palette_sampling_samples_static_palette_by_id()
 
 void test_palette_sampling_missing_palette_id_uses_resolved_fallback()
 {
-    PipelineFixture fixture(PaletteSourceConfig{});
-    writeDefaultCatalog(fixture.hostFs);
+    PipelineFixture fixture({});
     initializePipelineFixture(fixture, 2);
 
     TEST_ASSERT_TRUE(fixture.pipeline.loop(0));
 
-    PaletteSourceConfig fallbackSource;
-    fallbackSource.kind = PaletteSourceKind::Stops;
-    fallbackSource.stops = "0,000000|255,FFFFFF";
+    const std::string fallbackSource = "0,000000|255,FFFFFF";
     PicoLED::RuntimePaletteHandle fallback = buildPaletteFromSource(fallbackSource);
     TEST_ASSERT_TRUE(static_cast<bool>(fallback));
     std::vector<PicoLED::Color> expected(2);
@@ -270,7 +186,6 @@ void test_palette_sampling_missing_palette_id_uses_resolved_fallback()
 void test_palette_sampling_uses_generator_backed_palette_across_successive_frames()
 {
     PipelineFixture fixture(makePaletteSourceForSelection("cycle"));
-    writeGeneratorCatalog(fixture.hostFs);
     initializePipelineFixture(fixture, 4);
 
     TEST_ASSERT_TRUE(fixture.pipeline.loop(0));
@@ -285,16 +200,12 @@ void test_palette_sampling_uses_generator_backed_palette_across_successive_frame
 void test_palette_binding_rebinds_selected_palette_after_palette_edit()
 {
     PipelineFixture fixture(makePaletteSourceForSelection("aurora"));
-    writeDefaultCatalog(fixture.hostFs);
     initializePipelineFixture(fixture, 2);
 
     TEST_ASSERT_TRUE(fixture.pipeline.loop(0));
     const std::vector<PicoLED::Color> before = renderedPixels(fixture.pipeline);
 
-    PaletteSourceConfig updatedSource;
-    updatedSource.kind = PaletteSourceKind::Stops;
-    updatedSource.hasStopsField = true;
-    updatedSource.stops = "0,FF0000|255,00FF00";
+    const std::string updatedSource = "0,FF0000|255,00FF00";
     TEST_ASSERT_TRUE(fixture.renderingManager.setSegmentPalette("main", updatedSource));
 
     TEST_ASSERT_TRUE(fixture.pipeline.loop(16));
@@ -306,15 +217,12 @@ void test_palette_binding_rebinds_selected_palette_after_palette_edit()
 void test_palette_binding_rebinds_removed_palette_to_fallback()
 {
     PipelineFixture fixture(makePaletteSourceForSelection("aurora"));
-    writeDefaultCatalog(fixture.hostFs);
     initializePipelineFixture(fixture, 2);
 
     TEST_ASSERT_TRUE(fixture.pipeline.loop(0));
-    TEST_ASSERT_TRUE(fixture.renderingManager.setSegmentPalette("main", PaletteSourceConfig{}));
+    TEST_ASSERT_TRUE(fixture.renderingManager.setSegmentPalette("main", {}));
 
-    PaletteSourceConfig fallbackSource;
-    fallbackSource.kind = PaletteSourceKind::Stops;
-    fallbackSource.stops = "0,000000|255,FFFFFF";
+    const std::string fallbackSource = "0,000000|255,FFFFFF";
     PicoLED::RuntimePaletteHandle fallback = buildPaletteFromSource(fallbackSource);
     TEST_ASSERT_TRUE(static_cast<bool>(fallback));
     std::vector<PicoLED::Color> expected(2);

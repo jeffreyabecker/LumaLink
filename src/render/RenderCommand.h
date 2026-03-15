@@ -7,7 +7,7 @@
 
 #include "ColorTypes.h"
 #include "config/OutputsConfig.h"
-#include "config/PaletteConfig.h"
+#include "render/PaletteDefinitions.h"
 #include "config/SegmentConfig.h"
 #include "render/RenderStateTypes.h"
 
@@ -134,14 +134,16 @@ class SetSegmentPaletteRenderCommand final : public RenderCommand
   public:
     SetSegmentPaletteRenderCommand() : RenderCommand(RenderCommandType::SetSegmentPalette) {}
 
-    SetSegmentPaletteRenderCommand(std::string segmentKey, PaletteSourceConfig paletteSource)
+    SetSegmentPaletteRenderCommand(std::string segmentKey, std::string paletteSource,
+                                   std::vector<RenderPaletteParameterDto> paletteParameters = {})
         : RenderCommand(RenderCommandType::SetSegmentPalette), segmentKey(std::move(segmentKey)),
-          paletteSource(std::move(paletteSource))
+          paletteSource(std::move(paletteSource)), paletteParameters(std::move(paletteParameters))
     {
     }
 
     std::string segmentKey{};
-    PaletteSourceConfig paletteSource{};
+    std::string paletteSource{};
+    std::vector<RenderPaletteParameterDto> paletteParameters{};
 };
 
 class SetSegmentEffectStagesRenderCommand final : public RenderCommand

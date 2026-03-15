@@ -1,9 +1,5 @@
 #include "control/services/PaletteControlService.h"
 
-#include <memory>
-
-#include "render/PaletteGeneratorRegistry.h"
-
 namespace PicoLED
 {
 
@@ -12,51 +8,18 @@ namespace
 
 using namespace PaletteControl;
 
-[[nodiscard]] PaletteCatalogEntryReadModel toEntryReadModel(const PaletteDefinitionConfig& palette)
+[[nodiscard]] PaletteCatalogEntryReadModel toEntryReadModel(const PaletteCatalogEntry& palette)
 {
     PaletteCatalogEntryReadModel entry;
     entry.id = palette.id;
     entry.displayName = palette.displayName;
-    entry.sortOrder = palette.sortOrder;
-    entry.sourceKind = paletteSourceKindName(palette.source.kind);
-    entry.stops = palette.source.stops;
-    entry.generatorId = palette.source.generatorId;
-    entry.params = palette.source.params;
     return entry;
 }
 
-[[nodiscard]] PaletteControl::PaletteGeneratorParameterReadModel
-toParameterReadModel(const PaletteGeneratorParameterDescriptor& parameter)
+[[nodiscard]] const PaletteCatalogEntry* findPaletteById(const PaletteCatalogStore& paletteManager,
+                                                         std::string_view paletteId)
 {
-    PaletteControl::PaletteGeneratorParameterReadModel model;
-    model.key = std::string(parameter.key);
-    model.valueType = std::string(parameter.valueType);
-    model.required = parameter.required;
-    model.defaultValue = std::string(parameter.defaultValue);
-    model.minimumValue = std::string(parameter.minimumValue);
-    model.maximumValue = std::string(parameter.maximumValue);
-    return model;
-}
-
-[[nodiscard]] PaletteControl::PaletteGeneratorDescriptorReadModel
-toGeneratorReadModel(const PaletteGeneratorDescriptor& generator)
-{
-    PaletteControl::PaletteGeneratorDescriptorReadModel model;
-    model.id = std::string(generator.id);
-    model.displayName = std::string(generator.displayName);
-
-    for (const PaletteGeneratorParameterDescriptor& parameter : generator.parameters)
-    {
-        model.parameters.push_back(toParameterReadModel(parameter));
-    }
-
-    return model;
-}
-
-[[nodiscard]] const PaletteDefinitionConfig* findPaletteById(const PaletteCatalogStore& paletteManager,
-                                                             std::string_view paletteId)
-{
-    for (const PaletteDefinitionConfig& palette : paletteManager.palettes())
+    for (const PaletteCatalogEntry& palette : paletteManager.palettes())
     {
         if (palette.id == paletteId)
         {
@@ -72,17 +35,7 @@ toGeneratorReadModel(const PaletteGeneratorDescriptor& generator)
     PaletteCatalogReadModel model;
     model.stateVersion = static_cast<uint32_t>(paletteManager.catalogVersion());
 
-    if (const PaletteDefinitionConfig* fallback = findPaletteById(paletteManager, "fallback"))
-    {
-        model.fallbackPaletteId = fallback->id;
-    }
-
-    for (const PaletteGeneratorDescriptor& generator : paletteGeneratorDescriptors())
-    {
-        model.generators.push_back(toGeneratorReadModel(generator));
-    }
-
-    for (const PaletteDefinitionConfig& palette : paletteManager.palettes())
+    for (const PaletteCatalogEntry& palette : paletteManager.palettes())
     {
         model.palettes.push_back(toEntryReadModel(palette));
     }
@@ -91,7 +44,7 @@ toGeneratorReadModel(const PaletteGeneratorDescriptor& generator)
 }
 
 [[nodiscard]] PaletteReadModel buildPaletteReadModel(const PaletteCatalogStore& paletteManager,
-                                                     const PaletteDefinitionConfig& palette)
+                                                     const PaletteCatalogEntry& palette)
 {
     PaletteReadModel model;
     model.stateVersion = static_cast<uint32_t>(paletteManager.catalogVersion());
@@ -139,7 +92,7 @@ class PaletteControlService::PaletteQueryHandler
                 context.correlationId, "PALETTE_QUERY_UNAVAILABLE", "Palette query handler is not initialized");
         }
 
-        const PaletteDefinitionConfig* palette = findPaletteById(*paletteManager_, query.paletteId);
+        const PaletteCatalogEntry* palette = findPaletteById(*paletteManager_, query.paletteId);
         if (palette == nullptr)
         {
             return QueryResult<PaletteControl::PaletteReadModel>::failure(context.correlationId, "PALETTE_NOT_FOUND",

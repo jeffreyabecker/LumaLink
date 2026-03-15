@@ -2,8 +2,10 @@
 
 #include <algorithm>
 #include <functional>
+#include <type_traits>
 #include <utility>
 
+#include "kernel/PaletteCatalogStore.h"
 #include "modules/effects_core/EffectsCoreModule.h"
 #include "render/FillEffect.h"
 #include "render/OutputFactory.h"
@@ -52,10 +54,34 @@ void bumpSegmentVersion(RenderSegmentState& runtimeSegment)
     ++runtimeSegment.appliedStateVersion;
 }
 
+[[nodiscard]] std::string serializePaletteParameterValue(const RenderEffectParameterValue& value)
+{
+    return std::visit(
+        [](const auto& concreteValue) -> std::string
+        {
+            using TValue = std::decay_t<decltype(concreteValue)>;
+
+            if constexpr (std::is_same_v<TValue, bool>)
+            {
+                return concreteValue ? "true" : "false";
+            }
+            else if constexpr (std::is_same_v<TValue, std::string>)
+            {
+                return concreteValue;
+            }
+            else
+            {
+                return std::to_string(concreteValue);
+            }
+        },
+        value);
+}
+
 } // namespace
 
-RenderPipeline::RenderPipeline(IRenderCommandQueue& renderCommandQueue, const EffectManager* effectManager)
-    : renderCommandQueue_(renderCommandQueue), effectManager_(effectManager)
+RenderPipeline::RenderPipeline(IRenderCommandQueue& renderCommandQueue, const EffectManager* effectManager,
+                               const PaletteCatalogStore* paletteCatalogStore)
+    : renderCommandQueue_(renderCommandQueue), effectManager_(effectManager), paletteCatalogStore_(paletteCatalogStore)
 {
 }
 
@@ -157,19 +183,22 @@ const RenderSegmentState* RenderPipeline::findRuntimeSegment(const std::string_v
     return &iterator->second;
 }
 
-RuntimePaletteHandle RenderPipeline::resolvePalette(const PaletteSourceConfig& paletteSource) const
+RuntimePaletteHandle RenderPipeline::resolvePalette(const std::string_view paletteSource) const
 {
-    RuntimePaletteHandle palette = buildRuntimePaletteFromDefinition(paletteSource);
+    RuntimePaletteHandle palette =
+        paletteCatalogStore_ != nullptr ? paletteCatalogStore_->createPalette(paletteSource) : RuntimePaletteHandle{};
     if (palette)
     {
         return palette;
     }
 
-    PaletteSourceConfig fallbackSource;
-    fallbackSource.kind = PaletteSourceKind::Stops;
-    fallbackSource.hasStopsField = true;
-    fallbackSource.stops = "0,000000|255,FFFFFF";
-    return buildRuntimePaletteFromDefinition(fallbackSource);
+    static constexpr std::string_view FallbackPaletteSource = "0,000000|255,FFFFFF";
+    if (paletteCatalogStore_ != nullptr)
+    {
+        return paletteCatalogStore_->createPalette(FallbackPaletteSource);
+    }
+
+    return ::lw::colors::palettes::Palette<Color>::parseDynamic(FallbackPaletteSource.data());
 }
 
 Render::BaseEffectPtr RenderPipeline::resolveEffect(const std::string_view effectId) const
@@ -296,6 +325,31 @@ void RenderPipeline::applyEffectParameters(Render::BaseEffect* effect,
     effect->setParameters(parameters);
 }
 
+void RenderPipeline::applyPaletteParameters(RuntimePaletteInterface* palette,
+                                            const std::span<const RenderPaletteParameterDto> paletteParameters) const
+{
+    if (palette == nullptr || paletteParameters.empty())
+    {
+        return;
+    }
+
+    std::vector<std::string> valueTexts;
+    valueTexts.reserve(paletteParameters.size());
+    for (const RenderPaletteParameterDto& parameter : paletteParameters)
+    {
+        valueTexts.push_back(serializePaletteParameterValue(parameter.value));
+    }
+
+    std::vector<RuntimePaletteInterface::SettingsEntry> settings;
+    settings.reserve(paletteParameters.size());
+    for (std::size_t index = 0; index < paletteParameters.size(); ++index)
+    {
+        settings.emplace_back(paletteParameters[index].id.c_str(), valueTexts[index].c_str());
+    }
+
+    palette->updateSettings(settings);
+}
+
 void RenderPipeline::resetSegmentRuntime(RenderSegmentState& runtimeSegment) const
 {
     runtimeSegment.renderedFrames = 0;
@@ -398,6 +452,7 @@ bool RenderPipeline::upsertRuntimeSegment(const ConfiguredRenderSegmentState& co
     runtimeSegment.segmentKey = configuredSegment.segmentKey;
     runtimeSegment.renderMode = configuredSegment.renderMode;
     runtimeSegment.palette = resolvePalette(configuredSegment.paletteSource);
+    applyPaletteParameters(runtimeSegment.palette.get(), configuredSegment.paletteParameters);
     buildEffectStages(runtimeSegment, configuredSegment.effectStages);
 
     if (!resolveSegmentPixels(runtimeSegment, segmentDefinition))
@@ -485,6 +540,7 @@ bool RenderPipeline::setSegmentPalette(const SetSegmentPaletteRenderCommand& com
     }
 
     runtimeSegment->palette = resolvePalette(command.paletteSource);
+    applyPaletteParameters(runtimeSegment->palette.get(), command.paletteParameters);
     resetSegmentRuntime(*runtimeSegment);
     return true;
 }

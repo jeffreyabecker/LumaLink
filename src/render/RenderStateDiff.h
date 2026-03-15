@@ -35,8 +35,8 @@ inline constexpr RenderChangeClass classifyRenderStateChange(const RenderStateCh
                                                    RenderStateChange::SegmentTopology;
 
     constexpr RenderStateChange TrivialChanges =
-        RenderStateChange::RenderMode | RenderStateChange::PaletteSelection | RenderStateChange::EffectSelection |
-        RenderStateChange::EffectParameters | RenderStateChange::OverlaySelection |
+        RenderStateChange::RenderMode | RenderStateChange::PaletteSelection | RenderStateChange::PaletteParameters |
+        RenderStateChange::EffectSelection | RenderStateChange::EffectParameters | RenderStateChange::OverlaySelection |
         RenderStateChange::OverlayParameters;
 
     if (hasAnyRenderStateChange(changeMask, IntrusiveChanges))
@@ -62,12 +62,14 @@ inline RenderStateChange determineConfiguredSegmentChange(const ConfiguredRender
         changeMask |= RenderStateChange::RenderMode;
     }
 
-    if (current.paletteSource.kind != updated.paletteSource.kind ||
-        current.paletteSource.stops != updated.paletteSource.stops ||
-        current.paletteSource.generatorId != updated.paletteSource.generatorId ||
-        current.paletteSource.params != updated.paletteSource.params)
+    if (current.paletteSource != updated.paletteSource)
     {
         changeMask |= RenderStateChange::PaletteSelection;
+    }
+
+    if (current.paletteParameters != updated.paletteParameters)
+    {
+        changeMask |= RenderStateChange::PaletteParameters;
     }
 
     if (current.effectStages != updated.effectStages)

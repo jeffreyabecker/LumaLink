@@ -12,7 +12,6 @@
 #include "control/contracts/effects/EffectControlContracts.h"
 #include "control/services/PaletteControlService.h"
 #include "control/services/RenderingControlService.h"
-#include "render/PaletteFactory.h"
 #include "module/Module.h"
 #include "module/ModuleCatalogContracts.h"
 #include "module/ModuleRegistry.h"
@@ -118,16 +117,15 @@ constexpr std::string_view KernelTaskStartFailed = "KERNEL_TASK_START_FAILED";
     return phase == KernelPhase::SettingUp || phase == KernelPhase::Starting;
 }
 
-[[nodiscard]] bool validateModulePaletteDefinition(const PaletteDefinitionConfig& palette)
+[[nodiscard]] bool validateModulePaletteDefinition(const std::string_view paletteId, const std::string_view displayName,
+                                                   const RuntimePaletteFactory& factory)
 {
-    PaletteCatalogConfig catalog;
-    catalog.palettes.push_back(palette);
-    if (!catalog.validate().empty())
+    if (paletteId.empty() || displayName.empty() || !factory)
     {
         return false;
     }
 
-    return buildRuntimePaletteFromDefinition(palette) != nullptr;
+    return factory() != nullptr;
 }
 
 } // namespace
@@ -143,7 +141,8 @@ Kernel::Kernel(ConfigurationManager& configurationManager, HardwareManager& hard
     renderingManager_.bindEffectManager(effectManager_);
     ownedRenderCommandQueue_ = std::make_unique<InMemoryRenderCommandQueue>();
     renderingManager_.bindRenderCommandQueue(*ownedRenderCommandQueue_);
-    ownedRenderPipeline_ = std::make_unique<RenderPipeline>(*ownedRenderCommandQueue_, &effectManager_);
+    ownedRenderPipeline_ =
+        std::make_unique<RenderPipeline>(*ownedRenderCommandQueue_, &effectManager_, &paletteManager_);
     controlDispatcher_.bind(commandBus_, queryBus_, controlCatalogProvider_);
     commandBus_.setExecutionObserver(
         [this](std::string_view typeKey, const CommandContext& context, const CommandResult& result)
@@ -161,7 +160,8 @@ Kernel::Kernel(ConfigurationManager& configurationManager, HardwareManager& hard
     renderingManager_.bindEffectManager(effectManager_);
     ownedRenderCommandQueue_ = std::make_unique<InMemoryRenderCommandQueue>();
     renderingManager_.bindRenderCommandQueue(*ownedRenderCommandQueue_);
-    ownedRenderPipeline_ = std::make_unique<RenderPipeline>(*ownedRenderCommandQueue_, &effectManager_);
+    ownedRenderPipeline_ =
+        std::make_unique<RenderPipeline>(*ownedRenderCommandQueue_, &effectManager_, &paletteManager_);
     controlDispatcher_.bind(commandBus_, queryBus_, controlCatalogProvider_);
     commandBus_.setExecutionObserver(
         [this](std::string_view typeKey, const CommandContext& context, const CommandResult& result)
@@ -540,21 +540,22 @@ const Logger& Kernel::logger() const
     return logger_;
 }
 
-bool Kernel::registerModulePalette(std::string_view sourceModule, PaletteDefinitionConfig palette)
+bool Kernel::registerModulePalette(std::string_view sourceModule, std::string paletteId, std::string displayName,
+                                   RuntimePaletteFactory factory)
 {
     if (!isPaletteRegistrationPhase(phase_) || sourceModule.empty() || !paletteManager_.ready())
     {
         return false;
     }
 
-    if (!validateModulePaletteDefinition(palette))
+    if (!validateModulePaletteDefinition(paletteId, displayName, factory))
     {
         return false;
     }
 
-    for (const PaletteDefinitionConfig& existing : paletteManager_.palettes())
+    for (const PaletteCatalogEntry& existing : paletteManager_.palettes())
     {
-        if (existing.id == palette.id)
+        if (existing.id == paletteId)
         {
             return false;
         }
@@ -562,13 +563,14 @@ bool Kernel::registerModulePalette(std::string_view sourceModule, PaletteDefinit
 
     for (const ModulePaletteContribution& contribution : pendingModulePalettes_)
     {
-        if (contribution.palette.id == palette.id)
+        if (contribution.paletteId == paletteId)
         {
             return false;
         }
     }
 
-    pendingModulePalettes_.push_back(ModulePaletteContribution{std::string(sourceModule), std::move(palette)});
+    pendingModulePalettes_.push_back(ModulePaletteContribution{std::string(sourceModule), std::move(paletteId),
+                                                               std::move(displayName), std::move(factory)});
     return true;
 }
 
@@ -638,23 +640,12 @@ bool Kernel::applyPendingModulePalettes()
         return true;
     }
 
-    const PaletteCatalogConfig persistedCatalog = configurationManager_.read<PaletteCatalogConfig>("palettes");
-
-    PaletteCatalogConfig mergedCatalog;
-    mergedCatalog.version = persistedCatalog.version;
-    for (const PaletteDefinitionConfig& palette : paletteManager_.palettes())
-    {
-        mergedCatalog.palettes.push_back(palette);
-    }
-
     for (const ModulePaletteContribution& contribution : pendingModulePalettes_)
     {
-        mergedCatalog.palettes.push_back(contribution.palette);
-    }
-
-    if (!paletteManager_.replaceActiveCatalog(mergedCatalog))
-    {
-        return false;
+        if (!paletteManager_.registerPalette(contribution.paletteId, contribution.displayName, contribution.factory))
+        {
+            return false;
+        }
     }
 
     pendingModulePalettes_.clear();

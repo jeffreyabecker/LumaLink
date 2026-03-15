@@ -10,6 +10,19 @@ namespace
 
 using namespace RenderingControl;
 
+[[nodiscard]] std::vector<RenderPaletteParameterDto>
+toPaletteParameterDtos(const std::span<const RenderPaletteParameterConfig> parameters)
+{
+    std::vector<RenderPaletteParameterDto> paletteParameters;
+    paletteParameters.reserve(parameters.size());
+    for (const RenderPaletteParameterConfig& parameter : parameters)
+    {
+        paletteParameters.push_back(RenderPaletteParameterDto{parameter.id, parameter.value});
+    }
+
+    return paletteParameters;
+}
+
 } // namespace
 
 OutputsConfigReadModel RenderingControlService::buildOutputsReadModel(const RenderingManager& renderingManager)
@@ -324,7 +337,8 @@ class RenderingControlService::SetSegmentPaletteCommandHandler
         }
 
         const uint32_t previousVersion = RenderingControlService::configuredStateVersion(*renderingManager_);
-        if (!renderingManager_->setSegmentPalette(command.segmentKey, command.paletteSource))
+        if (!renderingManager_->setSegmentPalette(command.segmentKey, command.paletteSource,
+                                                  toPaletteParameterDtos(command.paletteParameters)))
         {
             return CommandResult::failure(context.correlationId, "SEGMENT_PALETTE_SET_FAILED",
                                           "Segment palette update was rejected");

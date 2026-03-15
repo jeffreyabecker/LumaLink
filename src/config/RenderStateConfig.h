@@ -8,7 +8,7 @@
 #include <variant>
 #include <vector>
 
-#include "config/PaletteConfig.h"
+#include "render/PaletteDefinitions.h"
 #include "render/BaseEffect.h"
 #include "render/RenderStateTypes.h"
 #include "util/Json.h"
@@ -114,6 +114,8 @@ struct RenderEffectParameterConfig
     [[nodiscard]] bool operator==(const RenderEffectParameterConfig& other) const = default;
 };
 
+using RenderPaletteParameterConfig = RenderEffectParameterConfig;
+
 struct RenderEffectStageConfig
 {
     std::string effectId;
@@ -157,7 +159,8 @@ struct SegmentRenderStateConfig
 {
     std::string segmentKey;
     SegmentRenderMode renderMode = SegmentRenderMode::Effect;
-    PaletteSourceConfig paletteSource{};
+    std::string paletteSource{};
+    std::vector<RenderPaletteParameterConfig> paletteParameters;
     std::vector<RenderEffectStageConfig> effectStages;
 
     [[nodiscard]] static SegmentRenderStateConfig fromJsonObject(const JsonObjectConst& json)
@@ -170,7 +173,14 @@ struct SegmentRenderStateConfig
             renderMode = (json["enabled"] | true) ? SegmentRenderMode::Effect : SegmentRenderMode::Off;
         }
         config.renderMode = renderMode;
-        config.paletteSource = PaletteSourceConfig::fromJsonObject(json["paletteSource"].as<JsonObjectConst>());
+        config.paletteSource = paletteSourceFromJsonValue(json["paletteSource"]);
+        JsonArrayConst paletteParametersJson = json["paletteParameters"].as<JsonArrayConst>();
+        config.paletteParameters.reserve(paletteParametersJson.size());
+        for (JsonVariantConst parameterValue : paletteParametersJson)
+        {
+            config.paletteParameters.push_back(
+                RenderPaletteParameterConfig::fromJsonObject(parameterValue.as<JsonObjectConst>()));
+        }
         if (json["effectStages"].is<JsonArrayConst>())
         {
             JsonArrayConst stagesJson = json["effectStages"].as<JsonArrayConst>();
@@ -221,8 +231,13 @@ struct SegmentRenderStateConfig
     {
         json["segmentKey"] = segmentKey.c_str();
         json["renderMode"] = toString(renderMode).data();
-        JsonObject paletteSourceJson = json["paletteSource"].to<JsonObject>();
-        paletteSource.writeJsonObject(paletteSourceJson);
+        json["paletteSource"] = paletteSource.c_str();
+        JsonArray paletteParametersJson = json["paletteParameters"].to<JsonArray>();
+        for (const RenderPaletteParameterConfig& parameter : paletteParameters)
+        {
+            JsonObject parameterJson = paletteParametersJson.add<JsonObject>();
+            parameter.writeJsonObject(parameterJson);
+        }
         JsonArray effectStagesJson = json["effectStages"].to<JsonArray>();
         for (const RenderEffectStageConfig& effectStage : effectStages)
         {
@@ -234,7 +249,8 @@ struct SegmentRenderStateConfig
     [[nodiscard]] bool operator==(const SegmentRenderStateConfig& other) const
     {
         return segmentKey == other.segmentKey && renderMode == other.renderMode &&
-               paletteSource == other.paletteSource && effectStages == other.effectStages;
+               paletteSource == other.paletteSource && paletteParameters == other.paletteParameters &&
+               effectStages == other.effectStages;
     }
 };
 

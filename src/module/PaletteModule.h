@@ -3,8 +3,8 @@
 #include <cstdint>
 #include <string_view>
 
-#include "config/PaletteConfig.h"
 #include "module/Module.h"
+#include "render/RuntimePaletteTypes.h"
 
 namespace PicoLED
 {
@@ -23,7 +23,7 @@ class PaletteRegistrar
   public:
     PaletteRegistrar(Kernel& kernel, std::string_view sourceModule) : kernel_(kernel), sourceModule_(sourceModule) {}
 
-    [[nodiscard]] bool registerPalette(PaletteDefinitionConfig palette);
+    [[nodiscard]] bool registerPalette(std::string id, std::string displayName, RuntimePaletteFactory factory);
     [[nodiscard]] std::string_view sourceModule() const { return sourceModule_; }
 
   private:

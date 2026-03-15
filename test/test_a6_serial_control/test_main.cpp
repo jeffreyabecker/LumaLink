@@ -139,7 +139,7 @@ void test_serial_control_module_registers_status_query_and_returns_healthy_snaps
     writeDefaultPalettes(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     HardwareManager hardwareManager(configurationManager);
-    PaletteCatalogStore paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager;
     ModuleManager moduleManager(configurationManager);
     Logger logger(testNow, 8);
     Kernel kernel(configurationManager, hardwareManager, paletteManager, moduleManager, logger);
@@ -166,7 +166,7 @@ void test_serial_control_module_is_visible_in_module_and_control_catalogs()
     writeDefaultPalettes(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     HardwareManager hardwareManager(configurationManager);
-    PaletteCatalogStore paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager;
     ModuleManager moduleManager(configurationManager);
     Logger logger(testNow, 8);
     Kernel kernel(configurationManager, hardwareManager, paletteManager, moduleManager, logger);
@@ -194,7 +194,7 @@ void test_serial_control_module_registers_discovery_query_and_returns_metadata_s
     writeDefaultPalettes(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     HardwareManager hardwareManager(configurationManager);
-    PaletteCatalogStore paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager;
     ModuleManager moduleManager(configurationManager);
     Logger logger(testNow, 8);
     Kernel kernel(configurationManager, hardwareManager, paletteManager, moduleManager, logger);
@@ -225,7 +225,7 @@ void test_serial_control_adapter_dispatches_system_state_query_request()
     writeDefaultPalettes(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     HardwareManager hardwareManager(configurationManager);
-    PaletteCatalogStore paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager;
     ModuleManager moduleManager(configurationManager);
     Logger logger(testNow, 8);
     Kernel kernel(configurationManager, hardwareManager, paletteManager, moduleManager, logger);
@@ -251,7 +251,7 @@ void test_serial_control_adapter_dispatches_system_state_command_and_followup_qu
     writeDefaultPalettes(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     HardwareManager hardwareManager(configurationManager);
-    PaletteCatalogStore paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager;
     ModuleManager moduleManager(configurationManager);
     Logger logger(testNow, 8);
     Kernel kernel(configurationManager, hardwareManager, paletteManager, moduleManager, logger);
@@ -282,7 +282,7 @@ void test_serial_control_adapter_reports_parse_failure_with_stable_code()
     writeDefaultPalettes(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     HardwareManager hardwareManager(configurationManager);
-    PaletteCatalogStore paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager;
     ModuleManager moduleManager(configurationManager);
     Logger logger(testNow, 8);
     Kernel kernel(configurationManager, hardwareManager, paletteManager, moduleManager, logger);
@@ -304,7 +304,7 @@ void test_serial_control_adapter_rejects_invalid_request_envelope_shape()
     writeDefaultPalettes(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     HardwareManager hardwareManager(configurationManager);
-    PaletteCatalogStore paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager;
     ModuleManager moduleManager(configurationManager);
     Logger logger(testNow, 8);
     Kernel kernel(configurationManager, hardwareManager, paletteManager, moduleManager, logger);
@@ -327,7 +327,7 @@ void test_serial_control_adapter_rejects_structurally_invalid_system_payload_wit
     writeDefaultPalettes(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     HardwareManager hardwareManager(configurationManager);
-    PaletteCatalogStore paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager;
     ModuleManager moduleManager(configurationManager);
     Logger logger(testNow, 8);
     Kernel kernel(configurationManager, hardwareManager, paletteManager, moduleManager, logger);
@@ -357,7 +357,7 @@ void test_serial_control_adapter_dispatches_control_catalog_query_request()
     writeDefaultPalettes(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     HardwareManager hardwareManager(configurationManager);
-    PaletteCatalogStore paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager;
     ModuleManager moduleManager(configurationManager);
     Logger logger(testNow, 8);
     Kernel kernel(configurationManager, hardwareManager, paletteManager, moduleManager, logger);
@@ -382,7 +382,7 @@ void test_serial_control_adapter_dispatches_discovery_query_request()
     writeDefaultPalettes(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     HardwareManager hardwareManager(configurationManager);
-    PaletteCatalogStore paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager;
     ModuleManager moduleManager(configurationManager);
     Logger logger(testNow, 8);
     Kernel kernel(configurationManager, hardwareManager, paletteManager, moduleManager, logger);
@@ -408,7 +408,7 @@ void test_serial_control_adapter_rejects_event_dispatch_with_diagnostics_log()
     writeDefaultPalettes(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     HardwareManager hardwareManager(configurationManager);
-    PaletteCatalogStore paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager;
     ModuleManager moduleManager(configurationManager);
     Logger logger(testNow, 8);
     Kernel kernel(configurationManager, hardwareManager, paletteManager, moduleManager, logger);
@@ -431,7 +431,7 @@ void test_serial_control_module_registers_serial_io_task_during_begin()
     writeDefaultPalettes(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     HardwareManager hardwareManager(configurationManager);
-    PaletteCatalogStore paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager;
     ModuleManager moduleManager(configurationManager);
     Logger logger(testNow, 8);
     Kernel kernel(configurationManager, hardwareManager, paletteManager, moduleManager, logger);

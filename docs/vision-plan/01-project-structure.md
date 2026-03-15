@@ -49,8 +49,7 @@ picoled/
 │   │   ├── RenderingManager.cpp
 │   │   ├── OutputFactory.h     # Rendering-owned output build path
 │   │   ├── OutputFactory.cpp
-│   │   ├── PaletteFactory.h    # Rendering-owned palette runtime construction
-│   │   ├── PaletteFactory.cpp
+│   │   ├── PaletteDefinitions.h # Render-owned palette source and catalog entry DTOs
 │   │   ├── OutputSurface.h     # Abstract output surface base
 │   │   ├── DigitalStripOutput.h # LumaWave IPixelBus-backed strip output
 │   │   ├── DigitalStripOutput.cpp
@@ -60,7 +59,8 @@ picoled/
 │   │   ├── ColorOrder.h        # Color order mapping
 │   │   ├── Segment.h
 │   │   ├── Segment.cpp
-│   │   ├── PaletteCatalogStore.h    # Palette catalog/config ownership only
+│   ├── kernel/
+│   │   ├── PaletteCatalogStore.h    # Startup catalog registration and runtime palette resolution
 │   │   ├── PaletteCatalogStore.cpp
 │   │   ├── RenderPipeline.h    # Minimal runtime entry surface; primarily loop()
 │   │   ├── RenderPipeline.cpp

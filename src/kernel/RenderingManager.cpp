@@ -374,7 +374,8 @@ bool RenderingManager::setSegmentRenderMode(std::string_view segmentKey, const S
     return true;
 }
 
-bool RenderingManager::setSegmentPalette(std::string_view segmentKey, PaletteSourceConfig paletteSource)
+bool RenderingManager::setSegmentPalette(std::string_view segmentKey, std::string paletteSource,
+                                         std::vector<RenderPaletteParameterDto> paletteParameters)
 {
     if (!initialized_)
     {
@@ -392,7 +393,7 @@ bool RenderingManager::setSegmentPalette(std::string_view segmentKey, PaletteSou
     bool changed = false;
     for (const std::string& target : targets)
     {
-        changed = candidate.setSegmentPalette(target, paletteSource) || changed;
+        changed = candidate.setSegmentPalette(target, paletteSource, paletteParameters) || changed;
     }
 
     if (!changed)
@@ -435,9 +436,9 @@ bool RenderingManager::setSegmentEffect(std::string_view segmentKey, std::string
     bool changed = false;
     for (const std::string& target : targets)
     {
-        changed = candidate.setSegmentEffect(target, normalizedStage.requestedEffectId,
-                                             normalizedStage.parameterValues) ||
-                  changed;
+        changed =
+            candidate.setSegmentEffect(target, normalizedStage.requestedEffectId, normalizedStage.parameterValues) ||
+            changed;
     }
 
     if (!changed)
@@ -480,9 +481,9 @@ bool RenderingManager::setSegmentOverlay(std::string_view segmentKey, std::strin
     bool changed = false;
     for (const std::string& target : targets)
     {
-        changed = candidate.setSegmentOverlay(target, normalizedStage.requestedEffectId,
-                                              normalizedStage.parameterValues) ||
-                  changed;
+        changed =
+            candidate.setSegmentOverlay(target, normalizedStage.requestedEffectId, normalizedStage.parameterValues) ||
+            changed;
     }
 
     if (!changed)
@@ -898,14 +899,12 @@ void RenderingManager::publishConfiguredSegmentChanges(
         }
 
         const bool renderModeChanged = previousSegment->renderMode != currentSegment.renderMode;
-        const bool paletteChanged =
-            previousSegment->paletteSource.kind != currentSegment.paletteSource.kind ||
-            previousSegment->paletteSource.stops != currentSegment.paletteSource.stops ||
-            previousSegment->paletteSource.generatorId != currentSegment.paletteSource.generatorId ||
-            previousSegment->paletteSource.params != currentSegment.paletteSource.params;
+        const bool paletteChanged = previousSegment->paletteSource != currentSegment.paletteSource;
+        const bool paletteParametersChanged = previousSegment->paletteParameters != currentSegment.paletteParameters;
         const bool effectStagesChanged = previousSegment->effectStages != currentSegment.effectStages;
         const bool hasTopologyDefinition = hasSegmentDefinition(currentSegment.segmentKey);
-        if (hasTopologyDefinition && (renderModeChanged || paletteChanged || effectStagesChanged))
+        if (hasTopologyDefinition &&
+            (renderModeChanged || paletteChanged || paletteParametersChanged || effectStagesChanged))
         {
             appendSegmentSnapshot(currentSegment, commands);
             continue;
@@ -917,16 +916,17 @@ void RenderingManager::publishConfiguredSegmentChanges(
                                                                                    currentSegment.renderMode));
         }
 
-        if (paletteChanged)
+        if (paletteChanged || paletteParametersChanged)
         {
             commands.push_back(std::make_unique<SetSegmentPaletteRenderCommand>(currentSegment.segmentKey,
-                                                                                currentSegment.paletteSource));
+                                                                                currentSegment.paletteSource,
+                                                                                currentSegment.paletteParameters));
         }
 
         if (effectStagesChanged)
         {
-            commands.push_back(
-                std::make_unique<SetSegmentEffectStagesRenderCommand>(currentSegment.segmentKey, currentSegment.effectStages));
+            commands.push_back(std::make_unique<SetSegmentEffectStagesRenderCommand>(currentSegment.segmentKey,
+                                                                                     currentSegment.effectStages));
         }
     }
 
@@ -985,8 +985,7 @@ bool RenderingManager::normalizeEffectStage(std::string effectId,
             }
         }
 
-        normalizedStage.parameterValues.push_back(
-            RenderEffectParameterDto{descriptor.id, std::move(normalizedValue)});
+        normalizedStage.parameterValues.push_back(RenderEffectParameterDto{descriptor.id, std::move(normalizedValue)});
     }
 
     for (const RenderEffectParameterDto& parameter : effectParameters)
@@ -1197,6 +1196,11 @@ ConfiguredRenderSegmentState RenderingManager::toConfiguredRenderSegment(const S
     segment.segmentKey = config.segmentKey;
     segment.renderMode = config.renderMode;
     segment.paletteSource = config.paletteSource;
+    segment.paletteParameters.reserve(config.paletteParameters.size());
+    for (const RenderPaletteParameterConfig& parameter : config.paletteParameters)
+    {
+        segment.paletteParameters.push_back(RenderPaletteParameterDto{parameter.id, parameter.value});
+    }
 
     segment.effectStages.reserve(config.effectStages.size());
     for (const RenderEffectStageConfig& effectStageConfig : config.effectStages)
@@ -1229,6 +1233,11 @@ SegmentRenderStateConfig RenderingManager::toSegmentRenderStateConfig(const Conf
     entry.segmentKey = segment.segmentKey;
     entry.renderMode = segment.renderMode;
     entry.paletteSource = segment.paletteSource;
+    entry.paletteParameters.reserve(segment.paletteParameters.size());
+    for (const RenderPaletteParameterDto& parameter : segment.paletteParameters)
+    {
+        entry.paletteParameters.push_back(RenderPaletteParameterConfig{parameter.id, parameter.value});
+    }
     entry.effectStages.reserve(segment.effectStages.size());
     for (const ConfiguredRenderEffectStage& effectStage : segment.effectStages)
     {

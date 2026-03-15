@@ -31,7 +31,8 @@ class RenderingManager
     [[nodiscard]] bool removeSegment(std::string_view segmentKey);
     [[nodiscard]] bool clear();
     [[nodiscard]] bool setSegmentRenderMode(std::string_view segmentKey, SegmentRenderMode renderMode);
-    [[nodiscard]] bool setSegmentPalette(std::string_view segmentKey, PaletteSourceConfig paletteSource);
+    [[nodiscard]] bool setSegmentPalette(std::string_view segmentKey, std::string paletteSource,
+                       std::vector<RenderPaletteParameterDto> paletteParameters = {});
     [[nodiscard]] bool setSegmentEffect(std::string_view segmentKey, std::string effectId,
                                         std::vector<RenderEffectParameterDto> effectParameters = {});
     [[nodiscard]] bool setSegmentOverlay(std::string_view segmentKey, std::string overlayId,

@@ -33,10 +33,9 @@ using PicoLED::OutputConfig;
 using PicoLED::OutputKind;
 using PicoLED::OutputsConfig;
 using PicoLED::PaletteCatalogStore;
-using PicoLED::PaletteSourceConfig;
-using PicoLED::PaletteSourceKind;
 using PicoLED::QueryContext;
 using PicoLED::RenderEffectParameterConfig;
+using PicoLED::RenderPaletteParameterConfig;
 using PicoLED::RenderEffectStageConfig;
 using PicoLED::RenderingManager;
 using PicoLED::RenderStateConfig;
@@ -75,14 +74,7 @@ using PicoLED::RenderingControl::SetSegmentRenderModeCommand;
 namespace
 {
 
-PaletteSourceConfig makeUpdatedPaletteSource()
-{
-    PaletteSourceConfig source;
-    source.kind = PaletteSourceKind::Stops;
-    source.hasStopsField = true;
-    source.stops = "0,FF0000|255,00FF00";
-    return source;
-}
+std::string makeUpdatedPaletteSource() { return "0,FF0000|255,00FF00"; }
 
 class TestControlEffect : public BaseEffect
 {
@@ -131,7 +123,7 @@ struct KernelFixture
     HostFsFixture filesystemFixture{};
     ConfigurationManager configurationManager{filesystemFixture.filesystem(), "/config"};
     HardwareManager hardwareManager{configurationManager};
-    PaletteCatalogStore paletteManager{configurationManager};
+    PaletteCatalogStore paletteManager{};
     RenderingManager renderingManager{configurationManager};
     ModuleManager moduleManager{configurationManager};
     Logger logger{testNow, 8};
@@ -249,15 +241,8 @@ RenderStateConfig makeRenderStateConfig()
     renderStateConfig.segments.push_back(SegmentRenderStateConfig{
         .segmentKey = "front",
         .renderMode = PicoLED::SegmentRenderMode::Off,
-        .paletteSource =
-            []()
-        {
-            PaletteSourceConfig source;
-            source.kind = PaletteSourceKind::Stops;
-            source.hasStopsField = true;
-            source.stops = "0,000000|255,FFFFFF";
-            return source;
-        }(),
+        .paletteSource = "0,000000|255,FFFFFF",
+        .paletteParameters = {RenderPaletteParameterConfig{.id = "stop_count", .value = int32_t{12}}},
         .effectStages =
             {
                 RenderEffectStageConfig{.effectId = "solid",
@@ -417,7 +402,10 @@ void test_rendering_control_commands_mutate_descriptor_and_render_state_and_quer
     TEST_ASSERT_TRUE(renderModeResult.ok);
 
     const CommandResult paletteResult = fixture.kernel.commands().execute(
-        SetSegmentPaletteCommand{.segmentKey = "front", .paletteSource = makeUpdatedPaletteSource()},
+        SetSegmentPaletteCommand{.segmentKey = "front",
+                                 .paletteSource = makeUpdatedPaletteSource(),
+                                 .paletteParameters = {RenderPaletteParameterConfig{.id = "stop_count",
+                                                                                    .value = int32_t{9}}}},
         serialCommandContext(705));
     TEST_ASSERT_TRUE(paletteResult.ok);
 
@@ -461,6 +449,10 @@ void test_rendering_control_commands_mutate_descriptor_and_render_state_and_quer
     TEST_ASSERT_TRUE(renderStateQuery.response->renderStateConfig.segments[0].paletteSource ==
                      makeUpdatedPaletteSource());
     TEST_ASSERT_EQUAL_UINT32(
+        1, static_cast<uint32_t>(renderStateQuery.response->renderStateConfig.segments[0].paletteParameters.size()));
+    TEST_ASSERT_EQUAL_STRING(
+        "stop_count", renderStateQuery.response->renderStateConfig.segments[0].paletteParameters[0].id.c_str());
+    TEST_ASSERT_EQUAL_UINT32(
         2, static_cast<uint32_t>(renderStateQuery.response->renderStateConfig.segments[0].effectStages.size()));
     TEST_ASSERT_EQUAL_STRING("blink",
                              renderStateQuery.response->renderStateConfig.segments[0].effectStages[0].effectId.c_str());
@@ -501,6 +493,7 @@ void test_rendering_control_commands_mutate_descriptor_and_render_state_and_quer
     TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(persistedSegments.segments.size()));
     TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(persistedRenderState.segments.size()));
     TEST_ASSERT_TRUE(persistedRenderState.segments[0].paletteSource == makeUpdatedPaletteSource());
+    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(persistedRenderState.segments[0].paletteParameters.size()));
     TEST_ASSERT_EQUAL_UINT32(2, static_cast<uint32_t>(persistedRenderState.segments[0].effectStages.size()));
     TEST_ASSERT_EQUAL_STRING("blink", persistedRenderState.segments[0].effectStages[0].effectId.c_str());
     TEST_ASSERT_EQUAL_STRING("overlay.wave", persistedRenderState.segments[0].effectStages[1].effectId.c_str());

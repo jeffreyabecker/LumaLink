@@ -8,8 +8,8 @@
 #include <unordered_map>
 #include <vector>
 
-#include "config/PaletteConfig.h"
-#include "kernel/ConfigurationManager.h"
+#include "render/PaletteDefinitions.h"
+#include "render/RuntimePaletteTypes.h"
 
 namespace PicoLED
 {
@@ -17,23 +17,22 @@ namespace PicoLED
 class PaletteCatalogStore
 {
   public:
-    explicit PaletteCatalogStore(ConfigurationManager& configurationManager);
+    PaletteCatalogStore();
     ~PaletteCatalogStore();
 
     bool begin();
     [[nodiscard]] bool ready() const;
-    [[nodiscard]] std::span<const PaletteDefinitionConfig> palettes() const;
+    [[nodiscard]] std::span<const PaletteCatalogEntry> palettes() const;
     [[nodiscard]] uint64_t catalogVersion() const;
-    bool replaceActiveCatalog(const PaletteCatalogConfig& catalog);
+    [[nodiscard]] RuntimePaletteHandle createPalette(std::string_view source) const;
+    bool registerPalette(std::string id, std::string displayName, RuntimePaletteFactory factory);
 
   private:
-    [[nodiscard]] bool persistActiveCatalog();
-    [[nodiscard]] bool rebuildState(bool allowPartial, bool* catalogChanged = nullptr);
+    [[nodiscard]] bool registerPaletteInternal(std::string id, std::string displayName, RuntimePaletteFactory factory);
+    [[nodiscard]] RuntimePaletteHandle createRegisteredPalette(std::string_view paletteId) const;
 
-    ConfigurationManager& configurationManager_;
-    DefaultPaletteCatalogConfig defaultCatalog_{};
-    PaletteCatalogConfig activeCatalog_{};
-    std::unordered_map<std::string, std::size_t> paletteIndexById_{};
+    std::vector<PaletteCatalogEntry> palettes_{};
+    std::unordered_map<std::string, RuntimePaletteFactory> paletteFactoryById_{};
     uint64_t catalogVersion_ = 0;
     bool initialized_ = false;
 };

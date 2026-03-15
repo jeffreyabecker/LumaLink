@@ -94,7 +94,7 @@ void test_module_catalog_query_lists_registered_modules_and_runtime_contracts()
     writeDefaultPalettes(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     HardwareManager hardwareManager(configurationManager);
-    PaletteCatalogStore paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager;
     ModuleManager moduleManager(configurationManager);
     DisabledQueryModule disabledModule;
     Logger logger(testNow, 8);
@@ -171,7 +171,7 @@ void test_module_catalog_state_version_increments_when_module_is_disabled_by_sta
     writeDefaultPalettes(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     HardwareManager hardwareManager(configurationManager);
-    PaletteCatalogStore paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager;
     ModuleManager moduleManager(configurationManager);
     Logger logger(testNow, 8);
 

@@ -9,7 +9,7 @@
 #include <variant>
 
 #include "ColorTypes.h"
-#include "render/PaletteFactory.h"
+#include "render/RuntimePaletteTypes.h"
 
 namespace PicoLED::Render
 {

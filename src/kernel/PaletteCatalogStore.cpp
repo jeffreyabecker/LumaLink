@@ -1,29 +1,109 @@
 #include "kernel/PaletteCatalogStore.h"
 
 #include <algorithm>
-#include <unordered_map>
-#include <unordered_set>
 
-#include "render/PaletteFactory.h"
-#include "render/PaletteGeneratorRegistry.h"
+#include "colors/palette/Generators.h"
+#include "colors/palette/Sampling.h"
 
 namespace PicoLED
 {
 
 namespace
 {
-struct RuntimeBuildResult
-{
-    std::vector<PaletteDefinitionConfig> resolvedDefinitions;
-};
+static constexpr std::string_view DefaultFallbackPaletteStops = "0,000000|255,FFFFFF";
 
-[[nodiscard]] bool paletteLess(const PaletteDefinitionConfig& left, const PaletteDefinitionConfig& right)
+[[nodiscard]] bool isAsciiDigit(const char value)
 {
-    if (left.sortOrder != right.sortOrder)
+    return value >= '0' && value <= '9';
+}
+
+[[nodiscard]] bool isAsciiLower(const char value)
+{
+    return value >= 'a' && value <= 'z';
+}
+
+[[nodiscard]] bool isPaletteIdSeparator(const char value)
+{
+    return value == '-' || value == '.';
+}
+
+[[nodiscard]] bool isValidPaletteId(const std::string_view id)
+{
+    if (id.empty())
     {
-        return left.sortOrder < right.sortOrder;
+        return false;
     }
 
+    bool previousDash = false;
+    for (std::size_t index = 0; index < id.size(); ++index)
+    {
+        const char current = id[index];
+        if (isPaletteIdSeparator(current))
+        {
+            if (index == 0 || index + 1 == id.size() || previousDash)
+            {
+                return false;
+            }
+
+            previousDash = true;
+            continue;
+        }
+
+        if (!isAsciiLower(current) && !isAsciiDigit(current))
+        {
+            return false;
+        }
+
+        previousDash = false;
+    }
+
+    return true;
+}
+
+[[nodiscard]] RuntimePaletteHandle buildStopPalette(const std::string_view stops)
+{
+    return ::lw::colors::palettes::Palette<Color>::parseDynamic(std::string(stops).c_str());
+}
+
+[[nodiscard]] RuntimePaletteHandle buildDefaultPalette()
+{
+    return buildStopPalette(DefaultFallbackPaletteStops);
+}
+
+[[nodiscard]] RuntimePaletteFactory makeRainbowPaletteFactory()
+{
+    return []() -> RuntimePaletteHandle {
+        auto palette = std::make_unique<lw::colors::palettes::RainbowPaletteGenerator<Color>>();
+        return palette;
+    };
+}
+
+[[nodiscard]] RuntimePaletteFactory makeTemporalRainbowPaletteFactory()
+{
+    return []() -> RuntimePaletteHandle {
+        auto palette = std::make_unique<lw::colors::palettes::TemporalRainbowPaletteGenerator<Color>>();
+        return palette;
+    };
+}
+
+[[nodiscard]] RuntimePaletteFactory makeRandomSmoothPaletteFactory()
+{
+    return []() -> RuntimePaletteHandle {
+        auto palette = std::make_unique<lw::colors::palettes::RandomSmoothPaletteGenerator<Color>>();
+        return palette;
+    };
+}
+
+[[nodiscard]] RuntimePaletteFactory makeRandomCyclePaletteFactory()
+{
+    return []() -> RuntimePaletteHandle {
+        auto palette = std::make_unique<lw::colors::palettes::RandomCyclePaletteGenerator<Color>>();
+        return palette;
+    };
+}
+
+[[nodiscard]] bool paletteLess(const PaletteCatalogEntry& left, const PaletteCatalogEntry& right)
+{
     if (left.displayName != right.displayName)
     {
         return left.displayName < right.displayName;
@@ -32,104 +112,14 @@ struct RuntimeBuildResult
     return left.id < right.id;
 }
 
-void sortCatalog(PaletteCatalogConfig& catalog)
+void sortPalettes(std::vector<PaletteCatalogEntry>& palettes)
 {
-    std::sort(catalog.palettes.begin(), catalog.palettes.end(), paletteLess);
-}
-
-void sortCatalog(DefaultPaletteCatalogConfig& catalog)
-{
-    std::sort(catalog.palettes.begin(), catalog.palettes.end(), paletteLess);
-}
-
-template <typename TCatalog> [[nodiscard]] TCatalog filterValidCatalog(const TCatalog& source)
-{
-    TCatalog filtered;
-    filtered.version = source.version;
-
-    const std::vector<PaletteConfigIssue> issues = source.validate();
-    std::vector<bool> skip(source.palettes.size(), false);
-    for (const PaletteConfigIssue& issue : issues)
-    {
-        if (issue.paletteIndex < skip.size())
-        {
-            skip[issue.paletteIndex] = true;
-        }
-    }
-
-    for (std::size_t index = 0; index < source.palettes.size(); ++index)
-    {
-        if (!skip[index])
-        {
-            filtered.palettes.push_back(source.palettes[index]);
-        }
-    }
-
-    sortCatalog(filtered);
-    return filtered;
-}
-
-[[nodiscard]] bool sourcesEqual(const PaletteSourceConfig& left, const PaletteSourceConfig& right)
-{
-    return left.kind == right.kind && left.stops == right.stops && left.generatorId == right.generatorId &&
-           left.params == right.params && left.hasStopsField == right.hasStopsField &&
-           left.hasGeneratorField == right.hasGeneratorField && left.hasParamsField == right.hasParamsField &&
-           left.hasParamsObject == right.hasParamsObject;
-}
-
-[[nodiscard]] bool definitionsEqual(const PaletteDefinitionConfig& left, const PaletteDefinitionConfig& right)
-{
-    return left.id == right.id && left.displayName == right.displayName && left.sortOrder == right.sortOrder &&
-           sourcesEqual(left.source, right.source);
-}
-
-template <typename TCatalog> [[nodiscard]] bool catalogsEqual(const TCatalog& left, const TCatalog& right)
-{
-    if (left.version != right.version || left.palettes.size() != right.palettes.size())
-    {
-        return false;
-    }
-
-    for (std::size_t index = 0; index < left.palettes.size(); ++index)
-    {
-        if (!definitionsEqual(left.palettes[index], right.palettes[index]))
-        {
-            return false;
-        }
-    }
-
-    return true;
-}
-
-[[nodiscard]] bool buildRuntimeState(const std::vector<PaletteDefinitionConfig>& sourcePalettes,
-                                     const bool allowPartial, RuntimeBuildResult& result)
-{
-    result.resolvedDefinitions.clear();
-
-    for (const PaletteDefinitionConfig& definition : sourcePalettes)
-    {
-        if (!buildRuntimePaletteFromDefinition(definition))
-        {
-            if (!allowPartial)
-            {
-                return false;
-            }
-
-            continue;
-        }
-
-        result.resolvedDefinitions.push_back(definition);
-    }
-
-    return !result.resolvedDefinitions.empty();
+    std::sort(palettes.begin(), palettes.end(), paletteLess);
 }
 
 } // namespace
 
-PaletteCatalogStore::PaletteCatalogStore(ConfigurationManager& configurationManager)
-    : configurationManager_(configurationManager)
-{
-}
+PaletteCatalogStore::PaletteCatalogStore() = default;
 
 PaletteCatalogStore::~PaletteCatalogStore() = default;
 
@@ -140,63 +130,18 @@ bool PaletteCatalogStore::begin()
         return true;
     }
 
-    if (!configurationManager_.ready())
+    palettes_.clear();
+    paletteFactoryById_.clear();
+
+    if (!registerPaletteInternal("lw.random-cycle", "Random Cycle", makeRandomCyclePaletteFactory()) ||
+        !registerPaletteInternal("lw.random-smooth", "Random Smooth", makeRandomSmoothPaletteFactory()) ||
+        !registerPaletteInternal("lw.rainbow", "Rainbow", makeRainbowPaletteFactory()) ||
+        !registerPaletteInternal("lw.temporal-rainbow", "Temporal Rainbow", makeTemporalRainbowPaletteFactory()))
     {
         return false;
     }
 
-    const JsonObject defaultsJson = configurationManager_.read("default-palettes");
-    if (defaultsJson.isNull() || defaultsJson.size() == 0)
-    {
-        return false;
-    }
-
-    defaultCatalog_ = filterValidCatalog(DefaultPaletteCatalogConfig::fromJsonObject(defaultsJson));
-    if (defaultCatalog_.palettes.empty())
-    {
-        return false;
-    }
-
-    const JsonObject activeJson = configurationManager_.read("palettes");
-    bool shouldPersistActiveCatalog = false;
-
-    if (activeJson.isNull() || activeJson.size() == 0)
-    {
-        activeCatalog_.version = defaultCatalog_.version;
-        activeCatalog_.palettes = defaultCatalog_.palettes;
-        shouldPersistActiveCatalog = true;
-    }
-    else
-    {
-        const PaletteCatalogConfig parsedActive = PaletteCatalogConfig::fromJsonObject(activeJson);
-        const PaletteCatalogConfig filteredActive = filterValidCatalog(parsedActive);
-
-        if (filteredActive.palettes.empty())
-        {
-            activeCatalog_.version = defaultCatalog_.version;
-            activeCatalog_.palettes = defaultCatalog_.palettes;
-            shouldPersistActiveCatalog = true;
-        }
-        else
-        {
-            activeCatalog_ = filteredActive;
-            shouldPersistActiveCatalog = !catalogsEqual(parsedActive, filteredActive);
-        }
-    }
-
-    bool catalogChanged = false;
-    if (!rebuildState(true, &catalogChanged))
-    {
-        return false;
-    }
-
-    shouldPersistActiveCatalog = shouldPersistActiveCatalog || catalogChanged;
-
-    if (shouldPersistActiveCatalog && !persistActiveCatalog())
-    {
-        return false;
-    }
-
+    catalogVersion_ = 1;
     initialized_ = true;
     return true;
 }
@@ -206,9 +151,9 @@ bool PaletteCatalogStore::ready() const
     return initialized_;
 }
 
-std::span<const PaletteDefinitionConfig> PaletteCatalogStore::palettes() const
+std::span<const PaletteCatalogEntry> PaletteCatalogStore::palettes() const
 {
-    return std::span<const PaletteDefinitionConfig>(activeCatalog_.palettes.data(), activeCatalog_.palettes.size());
+    return std::span<const PaletteCatalogEntry>(palettes_.data(), palettes_.size());
 }
 
 uint64_t PaletteCatalogStore::catalogVersion() const
@@ -216,70 +161,89 @@ uint64_t PaletteCatalogStore::catalogVersion() const
     return catalogVersion_;
 }
 
-bool PaletteCatalogStore::replaceActiveCatalog(const PaletteCatalogConfig& catalog)
+RuntimePaletteHandle PaletteCatalogStore::createRegisteredPalette(const std::string_view paletteId) const
 {
-    PaletteCatalogConfig filteredCatalog = filterValidCatalog(catalog);
-    if (filteredCatalog.palettes.empty() || filteredCatalog.palettes.size() != catalog.palettes.size())
+    const auto iterator = paletteFactoryById_.find(std::string(paletteId));
+    if (iterator == paletteFactoryById_.end())
+    {
+        return nullptr;
+    }
+
+    if (!iterator->second)
+    {
+        return nullptr;
+    }
+
+    return iterator->second();
+}
+
+RuntimePaletteHandle PaletteCatalogStore::createPalette(const std::string_view source) const
+{
+    if (source.empty())
+    {
+        return buildDefaultPalette();
+    }
+
+    if (paletteSourceLooksLikeStops(source))
+    {
+        RuntimePaletteHandle palette = buildStopPalette(source);
+        return palette != nullptr ? std::move(palette) : buildDefaultPalette();
+    }
+
+    RuntimePaletteHandle palette = createRegisteredPalette(source);
+    if (palette != nullptr)
+    {
+        return palette;
+    }
+
+    return buildDefaultPalette();
+}
+
+bool PaletteCatalogStore::registerPalette(std::string id, std::string displayName, RuntimePaletteFactory factory)
+{
+    if (!initialized_)
     {
         return false;
     }
 
-    sortCatalog(filteredCatalog);
-
-    RuntimeBuildResult buildResult;
-    if (!buildRuntimeState(filteredCatalog.palettes, false, buildResult))
+    if (!registerPaletteInternal(std::move(id), std::move(displayName), std::move(factory)))
     {
         return false;
-    }
-
-    activeCatalog_ = std::move(filteredCatalog);
-    activeCatalog_.palettes = std::move(buildResult.resolvedDefinitions);
-
-    paletteIndexById_.clear();
-    paletteIndexById_.reserve(activeCatalog_.palettes.size());
-    for (std::size_t index = 0; index < activeCatalog_.palettes.size(); ++index)
-    {
-        paletteIndexById_[activeCatalog_.palettes[index].id] = index;
     }
 
     ++catalogVersion_;
-
-    return persistActiveCatalog();
+    return true;
 }
 
-bool PaletteCatalogStore::persistActiveCatalog()
+bool PaletteCatalogStore::registerPaletteInternal(std::string id, std::string displayName,
+                                                  RuntimePaletteFactory factory)
 {
-    return configurationManager_.write("palettes", activeCatalog_);
-}
-
-bool PaletteCatalogStore::rebuildState(const bool allowPartial, bool* catalogChanged)
-{
-    sortCatalog(activeCatalog_);
-
-    RuntimeBuildResult buildResult;
-    if (!buildRuntimeState(activeCatalog_.palettes, allowPartial, buildResult))
+    if (id.empty() || displayName.empty() || !isValidPaletteId(id) || !factory)
     {
         return false;
     }
 
-    const bool changed = buildResult.resolvedDefinitions.size() != activeCatalog_.palettes.size();
-    activeCatalog_.palettes = std::move(buildResult.resolvedDefinitions);
-
-    paletteIndexById_.clear();
-    paletteIndexById_.reserve(activeCatalog_.palettes.size());
-
-    for (std::size_t index = 0; index < activeCatalog_.palettes.size(); ++index)
+    if (factory() == nullptr)
     {
-        paletteIndexById_[activeCatalog_.palettes[index].id] = index;
+        return false;
     }
 
-    ++catalogVersion_;
-
-    if (catalogChanged != nullptr)
+    for (const PaletteCatalogEntry& existing : palettes_)
     {
-        *catalogChanged = changed;
+        if (existing.id == id)
+        {
+            return false;
+        }
     }
 
+    PaletteCatalogEntry palette;
+    palette.id = std::move(id);
+    palette.displayName = std::move(displayName);
+
+    const std::string paletteId = palette.id;
+    palettes_.push_back(std::move(palette));
+    sortPalettes(palettes_);
+    paletteFactoryById_[paletteId] = std::move(factory);
     return true;
 }
 

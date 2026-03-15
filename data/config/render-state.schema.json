@@ -32,7 +32,30 @@
                         "enum": ["off", "effect", "external"]
                     },
                     "paletteSource": {
-                        "type": "object"
+                        "type": "string"
+                    },
+                    "paletteParameters": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                                "id",
+                                "valueType",
+                                "value"
+                            ],
+                            "properties": {
+                                "id": {
+                                    "type": "string",
+                                    "minLength": 1
+                                },
+                                "valueType": {
+                                    "type": "string",
+                                    "enum": ["integer", "float", "boolean", "string"]
+                                },
+                                "value": {}
+                            }
+                        }
                     },
                     "effectStages": {
                         "type": "array",

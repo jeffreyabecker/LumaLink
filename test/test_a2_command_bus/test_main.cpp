@@ -468,7 +468,7 @@ void test_kernel_registers_module_command_handlers_during_setup()
     writeDefaultPalettes(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     HardwareManager hardwareManager(configurationManager);
-    PaletteCatalogStore paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager;
     ModuleManager moduleManager(configurationManager);
     CommandModule commandModule("command.module");
     Logger logger(testNow, 8);
@@ -506,7 +506,7 @@ void test_kernel_command_execution_logs_correlation_id_to_diagnostics()
     writeDefaultPalettes(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     HardwareManager hardwareManager(configurationManager);
-    PaletteCatalogStore paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager;
     ModuleManager moduleManager(configurationManager);
     CommandModule commandModule("command.module");
     Logger logger(testNow, 8);
@@ -604,7 +604,7 @@ void test_optional_module_registration_failure_degrades_and_unregisters_handlers
     writeDefaultPalettes(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     HardwareManager hardwareManager(configurationManager);
-    PaletteCatalogStore paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager;
     ModuleManager moduleManager(configurationManager);
     CommandModule firstModule("first.module");
     DuplicateRegistrationModule secondModule("second.module", false);

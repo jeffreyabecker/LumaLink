@@ -1,5 +1,6 @@
 #pragma once
 
+#include <functional>
 #include <memory>
 
 #include "ColorTypes.h"
@@ -10,5 +11,6 @@ namespace PicoLED
 
 using RuntimePaletteInterface = ::lw::colors::palettes::IPalette<Color>;
 using RuntimePaletteHandle = std::unique_ptr<RuntimePaletteInterface>;
+using RuntimePaletteFactory = std::function<RuntimePaletteHandle()>;
 
 } // namespace PicoLED

@@ -5,7 +5,7 @@
 #include <vector>
 
 #include "config/SegmentConfig.h"
-#include "config/PaletteConfig.h"
+#include "render/PaletteDefinitions.h"
 #include "HostFsFixture.h"
 #include "kernel/ConfigurationManager.h"
 #include "kernel/EffectManager.h"
@@ -14,12 +14,12 @@
 #include "modules/effects_core/EffectsCoreModule.h"
 #include "modules/effects_core/IntensityInSpaceOverlay.h"
 #include "modules/effects_core/IntensityInTimeOverlay.h"
-#include "render/PaletteFactory.h"
 #include "render/BaseEffect.h"
 #include "render/RenderCommandQueue.h"
 #include "render/FillEffect.h"
 #include "render/RenderPipeline.h"
 #include "render/RenderStateTypes.h"
+#include "TestPaletteFactories.h"
 #include "RenderPipelineTestAccess.h"
 
 using PicoLED::AddSegmentRenderCommand;
@@ -32,8 +32,6 @@ using PicoLED::OutputConfig;
 using PicoLED::OutputKind;
 using PicoLED::OutputsConfig;
 using PicoLED::PaletteCatalogStore;
-using PicoLED::PaletteSourceConfig;
-using PicoLED::PaletteSourceKind;
 using PicoLED::PixelView;
 using PicoLED::RenderCommandBatch;
 using PicoLED::RenderCommandType;
@@ -48,6 +46,9 @@ using PicoLED::Test::HostFsFixture;
 
 namespace
 {
+
+static constexpr std::string_view StaticPaletteStops = "0,000033|255,00FFCC";
+static constexpr std::string_view RandomCyclePaletteId = "lw.random-cycle";
 
 static constexpr std::string_view FallbackPaletteId = "fallback";
 
@@ -224,19 +225,13 @@ ConfiguredRenderSegmentState makeConfiguredSegment(std::string key, std::string 
     segment.segmentKey = std::move(key);
     if (!paletteId.empty())
     {
-        segment.paletteSource.kind = paletteId == "cycle" ? PaletteSourceKind::Generator : PaletteSourceKind::Stops;
-        if (segment.paletteSource.kind == PaletteSourceKind::Generator)
+        if (paletteId == "cycle")
         {
-            segment.paletteSource.generatorId = "lw.random-cycle";
-            segment.paletteSource.params = {{"stopCount", "4"}, {"seed", "1234"}, {"cycleStep", "8"}};
-            segment.paletteSource.hasGeneratorField = true;
-            segment.paletteSource.hasParamsField = true;
-            segment.paletteSource.hasParamsObject = true;
+            segment.paletteSource = std::string(RandomCyclePaletteId);
         }
         else
         {
-            segment.paletteSource.stops = paletteId == "aurora" ? "0,000033|255,00FFCC" : "0,000000|255,FFFFFF";
-            segment.paletteSource.hasStopsField = true;
+            segment.paletteSource = paletteId == "aurora" ? std::string(StaticPaletteStops) : "0,000000|255,FFFFFF";
         }
     }
     if (!effectId.empty())
@@ -430,31 +425,22 @@ PicoLED::Render::EffectRegistration makeEffectRegistration(const char* effectId,
     return registration;
 }
 
-PicoLED::RuntimePaletteHandle buildResolvedPalette(std::span<const PicoLED::PaletteDefinitionConfig> palettes,
+std::string makeCatalogSource(std::string_view paletteId) { return std::string(paletteId); }
+
+PicoLED::RuntimePaletteHandle buildResolvedPalette(const PaletteCatalogStore& paletteManager,
                                                    std::string_view paletteId)
 {
-    if (palettes.empty())
+    if (paletteId == "aurora")
     {
-        return nullptr;
+        return paletteManager.createPalette(StaticPaletteStops);
     }
 
-    const PicoLED::PaletteDefinitionConfig* fallback = &palettes.front();
-    const PicoLED::PaletteDefinitionConfig* selected = nullptr;
-
-    for (const PicoLED::PaletteDefinitionConfig& palette : palettes)
+    if (paletteId == "cycle")
     {
-        if (palette.id == FallbackPaletteId)
-        {
-            fallback = &palette;
-        }
-
-        if (palette.id == paletteId)
-        {
-            selected = &palette;
-        }
+        return paletteManager.createPalette(RandomCyclePaletteId);
     }
 
-    return PicoLED::buildRuntimePaletteFromDefinition(selected == nullptr ? *fallback : *selected);
+    return paletteManager.createPalette(makeCatalogSource(paletteId));
 }
 
 } // namespace
@@ -473,7 +459,7 @@ void test_render_pipeline_renders_on_fixed_frame_cadence()
     writeDefaultCatalog(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     EffectManager effectManager(configurationManager);
-    PaletteCatalogStore paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager;
     RenderingManager renderingManager(configurationManager);
     RenderQueueFixture renderQueue(renderingManager);
 
@@ -492,7 +478,7 @@ void test_render_pipeline_renders_on_fixed_frame_cadence()
                                                                              return effect;
                                                                          })));
 
-    RenderPipeline pipeline(renderQueue.queue, &effectManager);
+    RenderPipeline pipeline(renderQueue.queue, &effectManager, &paletteManager);
     FakePixelBus* busPtr = adoptFakeBus(pipeline, "main", 3);
     TEST_ASSERT_TRUE(renderingManager.upsertSegment(makeConfiguredSegment("main", "aurora", "counting")));
 
@@ -513,7 +499,7 @@ void test_render_pipeline_renders_multiple_registered_segments_in_parallel()
     writeDefaultCatalog(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     EffectManager effectManager(configurationManager);
-    PaletteCatalogStore paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager;
     RenderingManager renderingManager(configurationManager);
     RenderQueueFixture renderQueue(renderingManager);
 
@@ -527,7 +513,7 @@ void test_render_pipeline_renders_multiple_registered_segments_in_parallel()
     TEST_ASSERT_TRUE(effectManager.registerEffect(makeEffectRegistration(
         "accent-solid", []() { return std::make_unique<SolidColorEffect>(PicoLED::Color{0, 2000, 0, 0, 0}, 20); })));
 
-    RenderPipeline pipeline(renderQueue.queue, &effectManager);
+    RenderPipeline pipeline(renderQueue.queue, &effectManager, &paletteManager);
     FakePixelBus* mainBusPtr = adoptFakeBus(pipeline, "main", 2);
     FakePixelBus* accentBusPtr = adoptFakeBus(pipeline, "accent", 2);
     TEST_ASSERT_TRUE(renderingManager.upsertSegment(makeConfiguredSegment("main", "aurora", "main-solid")));
@@ -553,7 +539,7 @@ void test_render_pipeline_keeps_rendering_when_output_is_busy()
     writeDefaultCatalog(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     EffectManager effectManager(configurationManager);
-    PaletteCatalogStore paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager;
     RenderingManager renderingManager(configurationManager);
     RenderQueueFixture renderQueue(renderingManager);
 
@@ -575,7 +561,7 @@ void test_render_pipeline_keeps_rendering_when_output_is_busy()
                                                                              return effect;
                                                                          })));
 
-    RenderPipeline pipeline(renderQueue.queue, &effectManager);
+    RenderPipeline pipeline(renderQueue.queue, &effectManager, &paletteManager);
     busPtr = adoptFakeBus(pipeline, "main", std::move(bus));
     TEST_ASSERT_TRUE(renderingManager.upsertSegment(makeConfiguredSegment("main", "aurora", "counting")));
 
@@ -591,7 +577,7 @@ void test_render_pipeline_samples_selected_static_palette_through_default_effect
     HostFsFixture fixture;
     writeDefaultCatalog(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
-    PaletteCatalogStore paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager;
     RenderingManager renderingManager(configurationManager);
     RenderQueueFixture renderQueue(renderingManager);
 
@@ -599,14 +585,14 @@ void test_render_pipeline_samples_selected_static_palette_through_default_effect
     TEST_ASSERT_TRUE(paletteManager.begin());
     TEST_ASSERT_TRUE(renderingManager.begin());
 
-    RenderPipeline pipeline(renderQueue.queue);
+    RenderPipeline pipeline(renderQueue.queue, nullptr, &paletteManager);
     FakePixelBus* busPtr = adoptFakeBus(pipeline, "main", 3);
     TEST_ASSERT_TRUE(renderingManager.upsertSegment(makeConfiguredSegment("main", "aurora")));
 
     TEST_ASSERT_TRUE(pipeline.loop(0));
 
     std::array<PicoLED::Color, 3> expected{};
-    PicoLED::RuntimePaletteHandle aurora = buildResolvedPalette(paletteManager.palettes(), "aurora");
+    PicoLED::RuntimePaletteHandle aurora = buildResolvedPalette(paletteManager, "aurora");
     TEST_ASSERT_TRUE(static_cast<bool>(aurora));
     TEST_ASSERT_EQUAL_UINT32(3, lw::colors::palettes::samplePalette(*aurora, 0, expected));
     TEST_ASSERT_TRUE(busPtr->pixels()[0] == expected[0]);
@@ -620,7 +606,7 @@ void test_render_pipeline_refreshes_generator_backed_palette_between_frames()
     writeGeneratorCatalog(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     EffectManager effectManager(configurationManager);
-    PaletteCatalogStore paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager;
     RenderingManager renderingManager(configurationManager);
     RenderQueueFixture renderQueue(renderingManager);
 
@@ -631,7 +617,7 @@ void test_render_pipeline_refreshes_generator_backed_palette_between_frames()
 
     TEST_ASSERT_TRUE(effectManager.registerEffect(
         makeEffectRegistration("default-10", []() { return std::make_unique<PicoLED::Render::FillEffect>(10); })));
-    RenderPipeline pipeline(renderQueue.queue, &effectManager);
+    RenderPipeline pipeline(renderQueue.queue, &effectManager, &paletteManager);
     FakePixelBus* busPtr = adoptFakeBus(pipeline, "main", 4);
     TEST_ASSERT_TRUE(renderingManager.upsertSegment(makeConfiguredSegment("main", "cycle", "default-10")));
 
@@ -652,7 +638,7 @@ void test_render_pipeline_recreates_default_effect_when_segment_effect_is_reset(
     writeDefaultCatalog(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     EffectManager effectManager(configurationManager);
-    PaletteCatalogStore paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager;
     RenderingManager renderingManager(configurationManager);
     RenderQueueFixture renderQueue(renderingManager);
 
@@ -664,7 +650,7 @@ void test_render_pipeline_recreates_default_effect_when_segment_effect_is_reset(
     TEST_ASSERT_TRUE(effectManager.registerEffect(makeEffectRegistration(
         "solid-red", []() { return std::make_unique<SolidColorEffect>(PicoLED::Color{65535, 0, 0, 0, 0}, 10); })));
 
-    RenderPipeline pipeline(renderQueue.queue, &effectManager);
+    RenderPipeline pipeline(renderQueue.queue, &effectManager, &paletteManager);
     FakePixelBus* busPtr = adoptFakeBus(pipeline, "main", 3);
     TEST_ASSERT_TRUE(renderingManager.upsertSegment(makeConfiguredSegment("main", "aurora", "solid-red")));
     TEST_ASSERT_TRUE(pipeline.loop(0));
@@ -678,7 +664,7 @@ void test_render_pipeline_recreates_default_effect_when_segment_effect_is_reset(
     TEST_ASSERT_TRUE(pipeline.loop(10));
 
     std::vector<PicoLED::Color> expected(3);
-    PicoLED::RuntimePaletteHandle aurora = buildResolvedPalette(paletteManager.palettes(), "aurora");
+    PicoLED::RuntimePaletteHandle aurora = buildResolvedPalette(paletteManager, "aurora");
     TEST_ASSERT_TRUE(static_cast<bool>(aurora));
     aurora->update(1);
     TEST_ASSERT_EQUAL_UINT32(3, lw::colors::palettes::samplePalette(*aurora, 0, expected));
@@ -694,7 +680,7 @@ void test_render_pipeline_switches_effect_instances_when_selection_changes()
     writeDefaultCatalog(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     EffectManager effectManager(configurationManager);
-    PaletteCatalogStore paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager;
     RenderingManager renderingManager(configurationManager);
     RenderQueueFixture renderQueue(renderingManager);
 
@@ -723,7 +709,7 @@ void test_render_pipeline_switches_effect_instances_when_selection_changes()
                                                                              return effect;
                                                                          })));
 
-    RenderPipeline pipeline(renderQueue.queue, &effectManager);
+    RenderPipeline pipeline(renderQueue.queue, &effectManager, &paletteManager);
     adoptFakeBus(pipeline, "main", 2);
     TEST_ASSERT_TRUE(renderingManager.upsertSegment(makeConfiguredSegment("main", "aurora", "count-a")));
 
@@ -744,7 +730,7 @@ void test_render_pipeline_applies_overlay_after_base_effect()
     writeDefaultCatalog(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     EffectManager effectManager(configurationManager);
-    PaletteCatalogStore paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager;
     RenderingManager renderingManager(configurationManager);
     RenderQueueFixture renderQueue(renderingManager);
 
@@ -760,7 +746,7 @@ void test_render_pipeline_applies_overlay_after_base_effect()
     overlayHalf.stageKind = PicoLED::Render::EffectStageKind::Filter;
     TEST_ASSERT_TRUE(effectManager.registerEffect(std::move(overlayHalf)));
 
-    RenderPipeline pipeline(renderQueue.queue, &effectManager);
+    RenderPipeline pipeline(renderQueue.queue, &effectManager, &paletteManager);
     FakePixelBus* busPtr = adoptFakeBus(pipeline, "main", 2);
 
     ConfiguredRenderSegmentState configuredSegment = makeConfiguredSegment("main", "aurora", "solid-red");
@@ -790,7 +776,7 @@ void test_render_pipeline_applies_overlay_phase_offset_fraction()
     writeDefaultCatalog(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     EffectManager effectManager(configurationManager);
-    PaletteCatalogStore paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager;
     RenderingManager renderingManager(configurationManager);
     RenderQueueFixture renderQueue(renderingManager);
 
@@ -806,7 +792,7 @@ void test_render_pipeline_applies_overlay_phase_offset_fraction()
     overlayShifted.stageKind = PicoLED::Render::EffectStageKind::Filter;
     TEST_ASSERT_TRUE(effectManager.registerEffect(std::move(overlayShifted)));
 
-    RenderPipeline pipeline(renderQueue.queue, &effectManager);
+    RenderPipeline pipeline(renderQueue.queue, &effectManager, &paletteManager);
     FakePixelBus* busPtr = adoptFakeBus(pipeline, "main", 2);
 
     ConfiguredRenderSegmentState configuredSegment = makeConfiguredSegment("main", "aurora", "solid-red");
@@ -837,7 +823,7 @@ void test_rendering_manager_publishes_related_segment_mutations_as_single_batch(
     HostFsFixture fixture;
     writeDefaultCatalog(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
-    PaletteCatalogStore paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager;
     RenderingManager renderingManager(configurationManager);
     RenderQueueFixture renderQueue(renderingManager);
 
@@ -874,16 +860,8 @@ void test_render_pipeline_sync_palette_command_aligns_runtime_palette_state_by_t
     InMemoryRenderCommandQueue queue;
     RenderPipeline pipeline(queue);
 
-    PaletteSourceConfig paletteSource;
-    paletteSource.kind = PaletteSourceKind::Generator;
-    paletteSource.generatorId = "lw.random-cycle";
-    paletteSource.params = {{"stopCount", "4"}, {"seed", "1234"}, {"cycleStep", "8"}};
-    paletteSource.hasGeneratorField = true;
-    paletteSource.hasParamsField = true;
-    paletteSource.hasParamsObject = true;
-
-    auto paletteA = PicoLED::buildRuntimePaletteFromDefinition(paletteSource);
-    auto paletteB = PicoLED::buildRuntimePaletteFromDefinition(paletteSource);
+    auto paletteA = PicoLED::Test::makeRandomCyclePaletteFactory(4, 1234, 8)();
+    auto paletteB = PicoLED::Test::makeRandomCyclePaletteFactory(4, 1234, 8)();
     TEST_ASSERT_TRUE(static_cast<bool>(paletteA));
     TEST_ASSERT_TRUE(static_cast<bool>(paletteB));
 
@@ -968,7 +946,7 @@ void test_rendering_manager_publishes_overlay_mutations_as_segment_snapshots()
     HostFsFixture fixture;
     writeDefaultCatalog(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
-    PaletteCatalogStore paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager;
     RenderingManager renderingManager(configurationManager);
     RenderQueueFixture renderQueue(renderingManager);
 
@@ -1016,7 +994,7 @@ void test_rendering_manager_emits_self_sufficient_runtime_mutation_commands()
     HostFsFixture fixture;
     writeDefaultCatalog(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
-    PaletteCatalogStore paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager;
     RenderingManager renderingManager(configurationManager);
     RenderQueueFixture renderQueue(renderingManager);
 
@@ -1110,7 +1088,7 @@ void test_render_pipeline_consumes_external_display_during_queue_drain()
     HostFsFixture fixture;
     writeDefaultCatalog(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
-    PaletteCatalogStore paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager;
     RenderingManager renderingManager(configurationManager);
     RenderQueueFixture renderQueue(renderingManager);
 
@@ -1125,7 +1103,7 @@ void test_render_pipeline_consumes_external_display_during_queue_drain()
     externalSegment.renderMode = PicoLED::SegmentRenderMode::External;
     TEST_ASSERT_TRUE(renderingManager.upsertSegment(externalSegment));
 
-    RenderPipeline pipeline(renderQueue.queue);
+    RenderPipeline pipeline(renderQueue.queue, nullptr, &paletteManager);
     FakePixelBus* busPtr = adoptFakeBus(pipeline, "main", 4);
 
     const std::vector<PicoLED::Color> colors{
@@ -1149,7 +1127,7 @@ void test_render_pipeline_reconciles_topology_backed_default_segment_state_from_
     HostFsFixture fixture;
     writeDefaultCatalog(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
-    PaletteCatalogStore paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager;
     RenderingManager renderingManager(configurationManager);
     RenderQueueFixture renderQueue(renderingManager);
 
@@ -1159,14 +1137,14 @@ void test_render_pipeline_reconciles_topology_backed_default_segment_state_from_
     TEST_ASSERT_TRUE(renderingManager.replaceOutputsConfig(makeOutputsConfig("main", 3)));
     renderQueue.queue.clear();
 
-    RenderPipeline pipeline(renderQueue.queue);
+    RenderPipeline pipeline(renderQueue.queue, nullptr, &paletteManager);
     FakePixelBus* busPtr = adoptFakeBus(pipeline, "main", 3);
     TEST_ASSERT_TRUE(renderingManager.replaceSegmentConfig(makeSegmentTopologyConfig("main", "main", 0, 3)));
     TEST_ASSERT_TRUE(renderingManager.setSegmentPalette("main", makeConfiguredSegment("main", "aurora").paletteSource));
     TEST_ASSERT_TRUE(pipeline.loop(0));
 
     std::array<PicoLED::Color, 3> expected{};
-    PicoLED::RuntimePaletteHandle aurora = buildResolvedPalette(paletteManager.palettes(), "aurora");
+    PicoLED::RuntimePaletteHandle aurora = buildResolvedPalette(paletteManager, "aurora");
     TEST_ASSERT_TRUE(static_cast<bool>(aurora));
     TEST_ASSERT_EQUAL_UINT32(3, lw::colors::palettes::samplePalette(*aurora, 0, expected));
     TEST_ASSERT_TRUE(busPtr->pixels()[0] == expected[0]);
@@ -1257,7 +1235,7 @@ void test_base_effect_keeps_timing_separate_from_runtime_state()
     HostFsFixture fixture;
     writeDefaultCatalog(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
-    PaletteCatalogStore paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager;
 
     TEST_ASSERT_TRUE(configurationManager.begin());
     TEST_ASSERT_TRUE(paletteManager.begin());
@@ -1266,7 +1244,7 @@ void test_base_effect_keeps_timing_separate_from_runtime_state()
     std::array<lw::PixelView<PicoLED::Color>::ChunkType, 1> firstChunks{{{firstPixels.data(), firstPixels.size()}}};
     lw::PixelView<PicoLED::Color> firstView(
         std::span<lw::PixelView<PicoLED::Color>::ChunkType>(firstChunks.data(), firstChunks.size()));
-    PicoLED::RuntimePaletteHandle palette = buildResolvedPalette(paletteManager.palettes(), "aurora");
+    PicoLED::RuntimePaletteHandle palette = buildResolvedPalette(paletteManager, "aurora");
     TEST_ASSERT_TRUE(static_cast<bool>(palette));
 
     LifecycleTrackingEffect effect(10);

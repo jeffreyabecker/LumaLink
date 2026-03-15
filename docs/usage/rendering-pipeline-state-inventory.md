@@ -47,9 +47,9 @@ The filesystem document `render-state` stores only committed control intent per 
 | --- | --- | --- |
 | `segmentKey` | stable segment identity | yes |
 | `renderMode` | off, effect, or external | yes |
-| `paletteSource` | full palette selection payload | yes |
-| `effectId` | requested effect id | yes |
-| `effectParameters[]` | requested effect parameter values | yes |
+| `paletteSource` | palette catalog id or inline stops string | yes |
+| `paletteParameters[]` | requested palette generator settings | yes |
+| `effectStages[]` | requested ordered effect stages with parameter values | yes |
 
 ### Not persisted
 
@@ -85,6 +85,7 @@ This layer is lean and reads like actual user intent.
 | `segmentKey` | segment identity | yes |
 | `renderMode` | committed render mode | yes |
 | `paletteSource` | committed palette selection | yes |
+| `paletteParameters[]` | committed palette generator settings | yes |
 | `effectAssignment.requestedEffectId` | committed effect selection | yes |
 | `effectAssignment.parameterValues[]` | canonicalized committed effect params | yes |
 | `pendingChangeMask` | last computed diff for this segment | questionable |
@@ -109,7 +110,7 @@ This layer is lean and reads like actual user intent.
 | `AddSegment` | full `ConfiguredRenderSegmentState`, optional `SegmentDefinitionConfig`, `mappingGeneration` |
 | `DeleteSegment` | `segmentKey`, `mappingGeneration` |
 | `SetSegmentRenderMode` | `segmentKey`, `renderMode` |
-| `SetSegmentPalette` | `segmentKey`, full `PaletteSourceConfig` |
+| `SetSegmentPalette` | `segmentKey`, `paletteSource`, `paletteParameters[]` |
 | `SetSegmentEffect` | `segmentKey`, `effectId` |
 | `SetSegmentEffectParameters` | `segmentKey`, full parameter vector |
 | `SetSegmentDisplay` | `segmentKey`, full color vector |

@@ -18,8 +18,6 @@ using PicoLED::LightOutputConfig;
 using PicoLED::OutputConfig;
 using PicoLED::OutputKind;
 using PicoLED::OutputsConfig;
-using PicoLED::PaletteSourceConfig;
-using PicoLED::PaletteSourceKind;
 using PicoLED::RenderChangeClass;
 using PicoLED::RenderEffectParameterDto;
 using PicoLED::RenderingManager;
@@ -61,14 +59,10 @@ ConfiguredRenderSegmentState makeSegment(const char* key, const char* paletteId,
 {
     ConfiguredRenderSegmentState segment;
     segment.segmentKey = key;
-    segment.paletteSource = std::string_view(paletteId).empty() ? PaletteSourceConfig{} : [&paletteId]()
-    {
-        PaletteSourceConfig source;
-        source.kind = PaletteSourceKind::Stops;
-        source.hasStopsField = true;
-        source.stops = std::string_view(paletteId) == "aurora" ? "0,000033|255,00FFCC" : "0,000000|255,FFFFFF";
-        return source;
-    }();
+    segment.paletteSource = std::string_view(paletteId).empty()
+                                ? std::string{}
+                                : std::string(std::string_view(paletteId) == "aurora" ? "0,000033|255,00FFCC"
+                                                                                         : "0,000000|255,FFFFFF");
     if (*effectId != '\0')
     {
         segment.effectStages.push_back(PicoLED::makeConfiguredRenderEffectStage(effectId));

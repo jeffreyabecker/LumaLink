@@ -1,5 +1,3 @@
-#include <fstream>
-
 #include <unity.h>
 
 #include "control/ControlCatalogProvider.h"
@@ -36,36 +34,6 @@ using PicoLED::PaletteControl::PaletteReadModel;
 
 namespace
 {
-
-void writeDefaultPalettes(HostFsFixture& fixture)
-{
-    std::filesystem::create_directories(fixture.rootPath() / "config");
-    const std::string palettePath = (fixture.rootPath() / "config" / "default-palettes.json").string();
-    std::ofstream file(palettePath, std::ios::binary | std::ios::trunc);
-    file << R"({
-  "$schema": "./default-palettes.schema.json",
-  "version": 1,
-  "palettes": [
-    {
-      "id": "fallback",
-      "displayName": "Fallback",
-      "sortOrder": 20.0,
-      "source": {
-        "stops": "0,000000|255,FFFFFF"
-      }
-    },
-    {
-      "id": "aurora",
-      "displayName": "Aurora",
-      "sortOrder": 10.0,
-      "source": {
-        "stops": "0,000033|255,00FFCC"
-      }
-    }
-  ]
-})";
-}
-
 uint32_t testNow()
 {
     return 400;
@@ -76,7 +44,7 @@ struct KernelFixture
     HostFsFixture filesystemFixture{};
     ConfigurationManager configurationManager{filesystemFixture.filesystem(), "/config"};
     HardwareManager hardwareManager{configurationManager};
-    PaletteCatalogStore paletteManager{configurationManager};
+    PaletteCatalogStore paletteManager{};
     ModuleManager moduleManager{configurationManager};
     Logger logger{testNow, 8};
     Kernel kernel{configurationManager, hardwareManager, paletteManager, moduleManager, logger};
@@ -121,7 +89,6 @@ void tearDown()
 void test_palette_control_contract_handlers_are_registered_during_kernel_setup()
 {
     KernelFixture fixture;
-    writeDefaultPalettes(fixture.filesystemFixture);
 
     TEST_ASSERT_TRUE(fixture.boot());
 
@@ -132,7 +99,6 @@ void test_palette_control_contract_handlers_are_registered_during_kernel_setup()
 void test_palette_control_contracts_are_published_through_shared_control_catalog()
 {
     KernelFixture fixture;
-    writeDefaultPalettes(fixture.filesystemFixture);
 
     TEST_ASSERT_TRUE(fixture.boot());
 
@@ -182,8 +148,8 @@ void test_palette_control_contracts_are_published_through_shared_control_catalog
     TEST_ASSERT_NULL(findContract(*catalog.response, "command.palette.upsert"));
     TEST_ASSERT_NULL(findContract(*catalog.response, "command.palette.remove"));
     TEST_ASSERT_NULL(findContract(*catalog.response, "command.palette.reorder"));
-    TEST_ASSERT_NOT_NULL(strstr(paletteCatalogContract->responseSchema.c_str(), "\"fallbackPaletteId\""));
-    TEST_ASSERT_NOT_NULL(strstr(paletteCatalogContract->responseSchema.c_str(), "\"generators\""));
+    TEST_ASSERT_NULL(strstr(paletteCatalogContract->responseSchema.c_str(), "\"fallbackPaletteId\""));
+    TEST_ASSERT_NULL(strstr(paletteCatalogContract->responseSchema.c_str(), "\"generators\""));
     TEST_ASSERT_NOT_NULL(strstr(paletteGetContract->requestSchema.c_str(), "\"paletteId\""));
     TEST_ASSERT_NOT_NULL(strstr(outputsContract->responseSchema.c_str(), "\"outputsConfig\""));
     TEST_ASSERT_NOT_NULL(strstr(renderStateContract->responseSchema.c_str(), "\"renderStateConfig\""));
@@ -194,7 +160,6 @@ void test_palette_control_contracts_are_published_through_shared_control_catalog
 void test_palette_catalog_query_returns_serial_friendly_read_model()
 {
     KernelFixture fixture;
-    writeDefaultPalettes(fixture.filesystemFixture);
 
     TEST_ASSERT_TRUE(fixture.boot());
 
@@ -205,49 +170,32 @@ void test_palette_catalog_query_returns_serial_friendly_read_model()
     TEST_ASSERT_EQUAL_STRING("QRY_OK", result.code.c_str());
     TEST_ASSERT_TRUE(result.response.has_value());
     TEST_ASSERT_EQUAL_UINT32(1, result.response->schemaVersion);
-    TEST_ASSERT_EQUAL_STRING("fallback", result.response->fallbackPaletteId.c_str());
-    TEST_ASSERT_EQUAL_UINT32(4, result.response->generators.size());
-    TEST_ASSERT_EQUAL_UINT32(2, result.response->palettes.size());
-    TEST_ASSERT_EQUAL_STRING("lw.rainbow", result.response->generators[0].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("Rainbow", result.response->generators[0].displayName.c_str());
-    TEST_ASSERT_EQUAL_UINT32(4, result.response->generators[0].parameters.size());
-    TEST_ASSERT_EQUAL_STRING("stopCount", result.response->generators[0].parameters[0].key.c_str());
-    TEST_ASSERT_EQUAL_STRING("integer", result.response->generators[0].parameters[0].valueType.c_str());
-    TEST_ASSERT_EQUAL_STRING("16", result.response->generators[0].parameters[0].defaultValue.c_str());
-    TEST_ASSERT_EQUAL_STRING("2", result.response->generators[0].parameters[0].minimumValue.c_str());
-    TEST_ASSERT_EQUAL_STRING("64", result.response->generators[0].parameters[0].maximumValue.c_str());
-    TEST_ASSERT_EQUAL_STRING("lw.temporal-rainbow", result.response->generators[1].id.c_str());
-    TEST_ASSERT_EQUAL_UINT32(5, result.response->generators[1].parameters.size());
-    TEST_ASSERT_EQUAL_STRING("stepIndex", result.response->generators[1].parameters[4].key.c_str());
-    TEST_ASSERT_EQUAL_STRING("uint32", result.response->generators[1].parameters[4].valueType.c_str());
-    TEST_ASSERT_EQUAL_STRING("aurora", result.response->palettes[0].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("stops", result.response->palettes[0].sourceKind.c_str());
+    TEST_ASSERT_EQUAL_UINT32(4, result.response->palettes.size());
+    TEST_ASSERT_EQUAL_STRING("lw.rainbow", result.response->palettes[0].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("Rainbow", result.response->palettes[0].displayName.c_str());
 }
 
 void test_palette_get_query_returns_existing_palette_snapshot()
 {
     KernelFixture fixture;
-    writeDefaultPalettes(fixture.filesystemFixture);
 
     TEST_ASSERT_TRUE(fixture.boot());
 
     GetPaletteQuery getPaletteQuery;
-    getPaletteQuery.paletteId = "aurora";
+    getPaletteQuery.paletteId = "lw.rainbow";
 
     const auto getResult =
         fixture.kernel.queries().execute<GetPaletteQuery, PaletteReadModel>(getPaletteQuery, serialQueryContext(92));
 
     TEST_ASSERT_TRUE(getResult.ok);
     TEST_ASSERT_TRUE(getResult.response.has_value());
-    TEST_ASSERT_EQUAL_STRING("aurora", getResult.response->palette.id.c_str());
-    TEST_ASSERT_EQUAL_STRING("Aurora", getResult.response->palette.displayName.c_str());
-    TEST_ASSERT_EQUAL_STRING("0,000033|255,00FFCC", getResult.response->palette.stops.c_str());
+    TEST_ASSERT_EQUAL_STRING("lw.rainbow", getResult.response->palette.id.c_str());
+    TEST_ASSERT_EQUAL_STRING("Rainbow", getResult.response->palette.displayName.c_str());
 }
 
 void test_palette_get_query_rejects_unknown_palette_id()
 {
     KernelFixture fixture;
-    writeDefaultPalettes(fixture.filesystemFixture);
 
     TEST_ASSERT_TRUE(fixture.boot());
 

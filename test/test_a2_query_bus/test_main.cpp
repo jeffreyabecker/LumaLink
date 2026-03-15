@@ -378,7 +378,7 @@ void test_kernel_registers_module_query_handlers_during_setup()
     writeDefaultPalettes(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     HardwareManager hardwareManager(configurationManager);
-    PaletteCatalogStore paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager;
     ModuleManager moduleManager(configurationManager);
     QueryModule queryModule("query.module");
     Logger logger(testNow, 8);
@@ -417,7 +417,7 @@ void test_optional_module_query_registration_failure_degrades_and_unregisters_ha
     writeDefaultPalettes(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     HardwareManager hardwareManager(configurationManager);
-    PaletteCatalogStore paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager;
     ModuleManager moduleManager(configurationManager);
     QueryModule firstModule("first.module");
     DuplicateQueryRegistrationModule secondModule("second.module", false);

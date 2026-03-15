@@ -43,6 +43,7 @@ class ConfiguredRenderStateStore
 
         existing->renderMode = segment.renderMode;
         existing->paletteSource = std::move(segment.paletteSource);
+        existing->paletteParameters = std::move(segment.paletteParameters);
         existing->effectStages = std::move(segment.effectStages);
         commitMutation(changeMask);
         return true;
@@ -89,7 +90,8 @@ class ConfiguredRenderStateStore
         return upsertSegment(std::move(updated));
     }
 
-    [[nodiscard]] bool setSegmentPalette(std::string_view segmentKey, PaletteSourceConfig paletteSource)
+    [[nodiscard]] bool setSegmentPalette(std::string_view segmentKey, std::string paletteSource,
+                                         std::vector<RenderPaletteParameterDto> paletteParameters = {})
     {
         ConfiguredRenderSegmentState* segment = findSegmentMutable(segmentKey);
         if (segment == nullptr)
@@ -99,6 +101,7 @@ class ConfiguredRenderStateStore
 
         ConfiguredRenderSegmentState updated = *segment;
         updated.paletteSource = std::move(paletteSource);
+        updated.paletteParameters = std::move(paletteParameters);
         return upsertSegment(std::move(updated));
     }
 

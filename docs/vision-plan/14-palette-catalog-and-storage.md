@@ -1,163 +1,90 @@
 # PicoLED — Palette Catalog And Storage
 
-This document defines the palette definition and palette storage model that will replace the current flat `data/config/palettes.json` file.
+This document defines the current palette model used by PicoLED after the palette-runtime simplification.
 
-The goal is to align PicoLED's palette persistence model with the LumaWave palette subsystem under `C:/ode/NpbNext/src/colors/palette/` instead of carrying forward the old WLED-style `name -> stop-string` map, while keeping the persisted catalog fully PicoLED-owned.
+## Design Summary
 
-Implementation note:
+- PicoLED does not persist a mutable palette catalog.
+- `PaletteCatalogStore` owns the startup catalog in RAM.
+- The startup catalog is seeded by built-in registrations and optional module registrations during kernel startup.
+- Runtime palette creation is centralized in `PaletteCatalogStore::createPalette(...)`.
+- `PaletteSourceConfig` supports only two shapes: inline `stops` or catalog `paletteId`.
 
-- PicoLED may model itself on LumaWave palette internals, but PicoLED public headers should avoid exposing LumaWave types when practical.
-- Internal LumaWave paths mentioned in this document are valid reference material, and private implementation files may include the narrow LumaWave headers they require.
+## Catalog Model
 
----
+The control/query surface only needs lightweight catalog entries:
 
-## Design Goals
+- `id`
+- `displayName`
 
-- Support both fixed-stop palettes and parameterized generator-based palettes.
-- Keep persisted palette definitions small and human-editable.
-- Separate immutable shipped defaults from the mutable active palette set.
-- Give every palette stable application metadata: identifier, display name, and sort order.
-- Keep persisted palette identifiers and definitions stable even if LumaWave changes its built-in registry.
-- Keep wrap/blend/sampling policy outside palette definition files; those are palette usage concerns, not intrinsic palette content.
+Those entries are exposed through `PaletteCatalogStore::palettes()` and used by palette query handlers, tests, and startup composition work.
 
----
+The catalog is treated as startup-owned. After kernel/module initialization completes, adapters see a read-only palette surface.
 
-## LumaWave Model Summary
+## Palette Source Model
 
-LumaWave palette support is split into two major concepts:
+`PaletteSourceConfig` is the committed render-state palette selector.
 
-1. Static palettes
+Supported shapes:
 
-- Represented as ordered `PaletteStop<TColor>` sequences.
-- A palette is fundamentally just stop data: `index + color`.
-- Built-in named palettes already exist in `colors/palette/defaults/DefaultPalettes.h`.
-
-2. Generator-backed palettes
-
-- Exposed as generator classes that rebuild stop sequences over time.
-- Current generator types visible in LumaWave:
-  - `RainbowPaletteGenerator`
-  - `RandomSmoothPaletteGenerator`
-  - `RandomCyclePaletteGenerator`
-
-Important distinction:
-
-- Wrap mode, nearest-vs-linear blend policy, and sampling transitions are runtime sampling concerns defined in `Sampling.h`, `WrapModes.h`, and `Blends.h`.
-- They should not be treated as intrinsic persisted palette-definition properties.
-
----
-
-## Two-File Storage Model
-
-PicoLED should use two palette config files:
-
-1. `default-palettes.json`
-
-- Shipped in the firmware filesystem image.
-- Treated as build-time defaults.
-- Never overwritten at runtime.
-- Contains the default concrete palette definitions shipped by PicoLED.
-
-2. `palettes.json`
-
-- Mutable runtime file.
-- Represents the active palette catalog for the app.
-- Created on first boot from defaults if missing.
-- Contains the concrete active palette definitions used by the app at runtime.
-
-This split gives PicoLED a stable, firmware-owned default catalog while still allowing the user to reorder, add, remove, or customize the active set without losing changes on every boot.
-
----
-
-## Core Palette Definition Shape
-
-Every concrete palette definition must include these fields:
-
-- `id`: short stable string identifier
-- `displayName`: human-readable display name
-- `sortOrder`: floating-point ordering key
-- `source`: source descriptor for the palette content
-
-Recommended identifier rules:
-
-- lowercase kebab-case
-- unique within the active catalog
-- stable over time once shipped
-
-Example:
+1. Inline stops
 
 ```json
 {
-  "id": "sunset",
-  "displayName": "Sunset",
-  "sortOrder": 100.0,
-  "source": {
-    "stops": "0,780000|22,B31600|51,FF6800|85,A71612|135,640067|198,100082|255,0000A0"
-  }
+  "stops": "0,000000|255,FFFFFF"
 }
 ```
 
----
-
-## Palette Source Shapes
-
-PicoLED should support two source shapes.
-
-### 1. Stop-Based Source
-
-Use this for custom fixed palettes defined by explicit stops.
+2. Catalog selection
 
 ```json
 {
-  "stops": "0,780000|22,B31600|51,FF6800|85,A71612|135,640067|198,100082|255,0000A0"
+  "paletteId": "aurora"
 }
 ```
 
-Stop string rules:
+Interpretation rules:
 
-- Stop list separator: `|`
-- Stop format: `index,color`
-- Index range: `0..255`
-- Colors encoded as uppercase or lowercase hex with no prefix
+- `stops` means parse and use that stop string directly.
+- `paletteId` means resolve a registered palette factory from the startup catalog.
+- Unknown `paletteId` values fall back to the registered fallback palette.
 
-Recommended supported color encodings:
+Generator ids and free-form parameter maps are no longer part of `PaletteSourceConfig`.
 
-- `RRGGBB`
-- `RRGGBBWW`
-- `RRGGBBWWCC`
+## Runtime Resolution
 
-Persistence recommendation:
+`PaletteCatalogStore::createPalette(...)` is the single runtime palette materialization seam.
 
-- Store stop colors in compact 8-bit-per-channel hex form.
-- Expand them to PicoLED's internal `lw::Rgbcw16Color` representation during load.
+Behavior:
 
-This keeps files compact without changing the internal rendering/output policy.
+- For `stops`, parse the stop string directly into a runtime palette.
+- For `paletteId`, invoke the registered factory for that id.
+- If catalog lookup fails, return the fallback palette.
 
-### 2. Generator-Based Source
+This keeps render code and tests on one path instead of splitting runtime construction across separate palette-runtime helpers.
 
-Use this for dynamic palettes defined by a generator type plus parameters.
+## Module Contributions
 
-```json
-{
-  "generatorId": "lw.random-smooth",
-  "params": {
-    "stopCount": 8,
-    "seed": 3237998097,
-    "progressStep": 12
-  }
-}
-```
+Modules may contribute palettes during kernel startup through the `PaletteModule` seam.
 
-The generator source must always include:
+Each registration provides:
 
-- `generatorId`: stable PicoLED generator identifier
-- `params`: generator parameter object
+- `id`
+- `displayName`
+- `RuntimePaletteFactory`
 
-Discrimination rule:
+That registration shape is intentionally small. The store does not expose generator descriptor metadata or adapter-facing mutation commands.
 
-- A source object containing `stops` is a fixed-stop palette.
-- A source object containing `generatorId` is a generator-based palette.
-- A valid source object must contain exactly one of those shapes.
+## Current Built-ins
+
+The store seeds four built-in generator registrations during `begin()`:
+
+- `lw.rainbow`
+- `lw.temporal-rainbow`
+- `lw.random-smooth`
+- `lw.random-cycle`
+
+Additional startup registrations are sorted by `displayName`, then `id`, for stable query output.
 
 ---
 

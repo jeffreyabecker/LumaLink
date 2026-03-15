@@ -6,7 +6,7 @@
 #include <vector>
 
 #include "ColorTypes.h"
-#include "config/PaletteConfig.h"
+#include "render/PaletteDefinitions.h"
 #include "config/RenderStateConfig.h"
 #include "config/OutputsConfig.h"
 #include "config/SegmentConfig.h"
@@ -115,7 +115,8 @@ struct SetSegmentPaletteCommand
     static constexpr std::string_view TypeKey = "command.rendering.segment.palette.set";
 
     std::string segmentKey;
-    PaletteSourceConfig paletteSource;
+    std::string paletteSource;
+    std::vector<RenderPaletteParameterConfig> paletteParameters;
 };
 
 struct SetSegmentEffectCommand

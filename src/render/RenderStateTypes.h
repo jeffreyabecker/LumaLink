@@ -8,7 +8,7 @@
 #include <vector>
 
 #include "ColorTypes.h"
-#include "config/PaletteConfig.h"
+#include "render/PaletteDefinitions.h"
 #include "render/BaseEffect.h"
 
 namespace PicoLED
@@ -20,6 +20,7 @@ enum class RenderStateChange : uint32_t
     SegmentAdded = 1U << 0,
     SegmentRemoved = 1U << 1,
     RenderMode = 1U << 2,
+    PaletteParameters = 1U << 3,
     PaletteSelection = 1U << 4,
     EffectSelection = 1U << 5,
     EffectParameters = 1U << 6,
@@ -103,6 +104,8 @@ struct RenderEffectParameterDto
     [[nodiscard]] bool operator==(const RenderEffectParameterDto& other) const = default;
 };
 
+using RenderPaletteParameterDto = RenderEffectParameterDto;
+
 struct ConfiguredRenderEffectStage
 {
     std::string requestedEffectId{};
@@ -116,7 +119,8 @@ struct ConfiguredRenderSegmentState
 {
     std::string segmentKey{};
     SegmentRenderMode renderMode = SegmentRenderMode::Effect;
-    PaletteSourceConfig paletteSource{};
+    std::string paletteSource{};
+    std::vector<RenderPaletteParameterDto> paletteParameters{};
     std::vector<ConfiguredRenderEffectStage> effectStages{};
 };
 

@@ -25,7 +25,7 @@ Surface simplification rule:
 - `RenderingManager` is responsible for validating control-side changes, persisting them, and planning the ordered `RenderCommand` sequence needed to realize those changes on Core 1.
 - `RenderPipeline` owns runtime output adoption, mapping resolution, palette/effect application, applied-state truth, and frame execution.
 - `RenderPipeline` should keep a minimal public surface centered on `loop()` plus passive observation of applied render state.
-- Runtime palette construction lives behind `buildRuntimePaletteFromDefinition(...)` in `render/PaletteFactory.h`, while committed `PaletteSourceConfig` payloads stay inside render-owned runtime code rather than routing segment palette selection back through `PaletteCatalogStore`.
+- `PaletteCatalogStore` owns startup palette registration and runtime palette creation for both catalog-backed selections and inline stop sources.
 - Effect registrations live next to `EffectManager`; live instance creation currently flows through `EffectManager::createEffect()` or injected `IRenderEffectResolver` implementations.
 - Output build and range-resolution code live under `src/render/`; the standalone `src/output/` domain is gone.
 
@@ -95,11 +95,9 @@ Interface color policy:
 
 Palette ownership split:
 
-- `PaletteCatalogStore` owns the committed palette catalog and persistence-facing validation.
-- `PaletteGeneratorRegistry` owns immutable generator ids and parameter metadata.
-- Rendering-side palette utility functions turn committed palette definitions into live runtime palette objects.
-- `PaletteCatalogStore` exposes committed palette definitions and catalog versioning; it does not construct live runtime palette instances.
-- Modules may contribute additional palette definitions only during kernel initialization through the `PaletteModule` seam; adapters continue to see a query-only palette surface after startup completes.
+- `PaletteCatalogStore` owns the startup-time palette catalog visible to control/query surfaces.
+- `PaletteCatalogStore` also creates runtime palette instances from `PaletteSourceConfig`, either by resolving a registered catalog id or by parsing inline stop strings.
+- Modules may contribute additional palettes only during kernel initialization through the `PaletteModule` seam; adapters continue to see a query-only palette surface after startup completes.
 
 ### RenderingManager
 
@@ -256,13 +254,15 @@ Target ownership note:
 
 - Effect registration/catalog concerns live with `EffectManager`, while rendering still supports injected effect resolvers for tests or alternate runtime seams.
 
-### PaletteFactory
+### Palette Resolution
 
-Palette definitions and palette runtime objects should follow the same split as effect registration versus effect instances.
+Palette definitions and runtime palette instances are intentionally simpler than the effect split.
 
-- `PaletteCatalogStore` owns catalog state, ordering, persistence, and validation.
-- `render/PaletteFactory.h` provides shared runtime palette types plus `buildRuntimePaletteFromDefinition(...)` for materializing a live palette from a committed definition.
-- Render-owned code should keep the segment's committed `PaletteSourceConfig` local and use `buildRuntimePaletteFromDefinition(...)` directly from that embedded source payload, instead of treating `PaletteCatalogStore` as both catalog owner and runtime constructor.
+- `PaletteSourceConfig` supports two shapes: inline `stops` or catalog `paletteId`.
+- `PaletteCatalogStore::palettes()` exposes lightweight catalog entries (`id`, `displayName`) for control/query surfaces.
+- `PaletteCatalogStore::createPalette(...)` is the single runtime materialization seam for render code and tests.
+- Inline stop palettes do not need prior registration.
+- Missing catalog ids resolve to the registered fallback palette.
 
 This separation means multiple segments can run the same effect type with completely independent state, and effect state survives segment geometry changes.
 
@@ -674,7 +674,8 @@ public:
     [[nodiscard]] bool ready() const;
     [[nodiscard]] std::span<const PaletteDefinitionConfig> palettes() const;
     [[nodiscard]] uint64_t catalogVersion() const;
-    bool replaceActiveCatalog(const PaletteCatalogConfig& catalog);
+    bool registerPalette(PaletteDefinitionConfig palette, RuntimePaletteFactory factory);
+    [[nodiscard]] RuntimePaletteHandle createPalette(std::string_view paletteId) const;
 };
 ```
 
