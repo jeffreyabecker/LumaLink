@@ -88,18 +88,18 @@ class ConfigurationManager
     [[nodiscard]] bool ready() const;
 
     [[nodiscard]] ConfigDocument readDocument(std::string_view documentKey);
-    bool writeDocument(std::string_view documentKey, std::string_view content);
+    bool writeDocument(std::string_view documentKey, std::span<const uint8_t> content);
     bool removeDocument(std::string_view documentKey);
 };
 
 struct ConfigDocument
 {
     bool exists = false;
-    std::string content;
+    std::vector<uint8_t> content;
 };
 ```
 
-If binary formats become a real requirement, the payload type can move from text to bytes without changing the ownership split described here. The important part is that the persistence gateway returns owned payload data rather than a borrowed parsed view.
+The important part is that the persistence gateway returns owned payload data rather than a borrowed parsed view. Text codecs can still convert those bytes to and from UTF-8 or other string representations at the consumer boundary.
 
 Consumer-side code should then become explicit about its codec:
 
@@ -107,9 +107,11 @@ Consumer-side code should then become explicit about its codec:
 ConfigDocument document = configurationManager.readDocument("device.json");
 DeviceConfig config = DeviceConfigJsonCodec::decode(document);
 
-std::string encoded = DeviceConfigJsonCodec::encode(config);
+std::vector<uint8_t> encoded = DeviceConfigJsonCodec::encode(config);
 configurationManager.writeDocument("device.json", encoded);
 ```
+
+Read operations should continue returning an owning container so callers receive stable payload storage. Write operations should accept a span view so callers can persist bytes from any contiguous buffer without forcing an extra `std::vector<uint8_t>` materialization at the call boundary.
 
 The project does not need to standardize on one codec-helper naming pattern up front. A domain can use:
 

@@ -690,7 +690,7 @@ Same rich set as WLED: Rainbow, Forest, Ocean, Lava, Party, Heat, Cloud, plus WL
 
 ### Custom Palettes
 
-Stored in `/palettes.json` on LittleFS. Users can create custom gradients via the web UI's visual gradient editor, and modules can register palettes programmatically.
+No shipped palette-definition file exists today. The startup catalog is registered in RAM by `PaletteCatalogStore`, modules may contribute additional palettes during startup, and future palette editing/persistence work requires explicit control and storage design.
 
 ### Effect ↔ Palette Interaction Contract
 

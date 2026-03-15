@@ -83,7 +83,7 @@ Source backlog ownership: runtime palette foundations are captured in [00-execut
 |---|---|---|---|---|
 | PAL-25 | blocked | Add REST/web palette catalog endpoints once web adapters are unblocked | PAL-24 | HTTP adapter exposes palette catalog data using the same CQRS contracts as serial |
 | PAL-26 | blocked | Build a web palette browser and selector tied to runtime catalog data | PAL-25 | UI can list palettes, inspect metadata, and select active palettes without hard-coded catalogs |
-| PAL-27 | blocked | Build a web editor for fixed-stop palettes with create/update/delete flows | PAL-26 | UI edits round-trip through firmware contracts and persist to active `palettes.json` |
+| PAL-27 | blocked | Build a web editor for fixed-stop palettes with create/update/delete flows | PAL-26 | UI edits round-trip through firmware contracts and persist through the future palette-definition storage model once introduced |
 | PAL-28 | blocked | Add generator palette editing UI and validation messaging | PAL-26, PAL-18 | UI can edit generator-backed palettes using the documented registry ids and params |
 | PAL-29 | blocked | Add display-oriented palette assignment flows in the current system UI | PAL-26, PAL-27, PAL-28, PAL-20 | Users can assign palettes to the display/effect path through the same runtime catalog used by firmware |
 | PAL-32 | blocked | Add adapter parity tests for palette catalog commands and queries | PAL-24, PAL-25 | Serial and REST return equivalent outcomes for shared palette operations |

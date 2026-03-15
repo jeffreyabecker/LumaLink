@@ -173,50 +173,9 @@ generator itself.
 
 ---
 
-## `palettes.json`
+## Shipped Palette Definitions
 
-Purpose:
-
-- Documents the generator-backed palette presets that match the currently registered built-in palette factories.
-- Provides a concrete config-folder sample for generator ids and parameter shapes.
-- Does not imply that PicoLED persists a mutable palette catalog today.
-
-Recommended shape:
-
-```json
-{
-  "version": 1,
-  "palettes": [
-    {
-      "id": "lw.rainbow",
-      "displayName": "Rainbow",
-      "sortOrder": 10.0,
-      "source": {
-        "generatorId": "lw.rainbow",
-        "params": {
-          "stop_count": 16,
-          "saturation": 255,
-          "brightness": 255,
-          "hue_offset": 0
-        }
-      }
-    },
-    {
-      "id": "lw.random-cycle",
-      "displayName": "Random Cycle",
-      "sortOrder": 40.0,
-      "source": {
-        "generatorId": "lw.random-cycle",
-        "params": {
-          "stop_count": 8,
-          "seed": 324508639,
-          "cycle_step": 8
-        }
-      }
-    }
-  ]
-}
-```
+PicoLED does not ship a `palettes.json` config file in the current model.
 
 Current runtime behavior:
 
@@ -226,9 +185,9 @@ Current runtime behavior:
 
 Implication:
 
-- The config-folder `palettes.json` sample should mirror those built-in generator registrations rather than carrying an old fixed-stop shipped catalog.
+- The authoritative palette catalog behavior lives in startup registration code and control contract metadata.
 - `default-palettes.json` is obsolete in the current model and should not be treated as a source of truth.
-- The sample file does not need a separate JSON Schema file; the authoritative behavior lives in startup registration code and control contract metadata.
+- If persisted palette definitions return later, they should be introduced as a separate documented storage design rather than inferred from shipped sample data.
 
 ---
 
@@ -257,7 +216,7 @@ This separation keeps the file format stable even if internal C++ construction p
 
 ## Explicit Non-Goals For Palette Definition Files
 
-The following do not belong in `palettes.json` as core palette-definition fields:
+The following do not belong in a future palette-definition file as core palette-definition fields:
 
 - wrap mode
 - blend mode
@@ -272,14 +231,13 @@ Reason:
 
 ---
 
-## Sample File Guidance
+## Storage Guidance
 
-Current guidance for the repo sample under `data/config/`:
+Current guidance:
 
-1. Keep `palettes.json` small and representative.
-2. Prefer generator-backed entries that correspond to the built-in startup registrations.
-3. Do not maintain a second shipped fixed-stop default catalog beside the runtime registration model.
-4. If palette persistence returns later, document that separately instead of overloading the current generator-registration design.
+1. Do not maintain a shipped palette-definition catalog beside the runtime registration model.
+2. Keep built-in palette registration centralized in startup code and module contributions.
+3. If palette persistence returns later, document that separately instead of overloading the current generator-registration design.
 
 ---
 
