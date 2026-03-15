@@ -3,13 +3,23 @@
 #include <ArduinoJson.h>
 #include <FS.h>
 
+#include <cstdint>
 #include <concepts>
+#include <span>
 #include <string>
+#include <string_view>
+#include <vector>
 
 #include "util/Json.h"
 
 namespace PicoLED
 {
+
+struct ConfigDocument
+{
+    bool exists = false;
+    std::vector<uint8_t> content;
+};
 
 class ConfigurationManager
 {
@@ -18,7 +28,10 @@ class ConfigurationManager
 
     bool begin();
     [[nodiscard]] bool ready() const;
+    [[nodiscard]] ConfigDocument readDocument(std::string_view documentKey);
     [[nodiscard]] JsonObject read(const char* moduleName);
+    bool writeDocument(std::string_view documentKey, std::span<const uint8_t> content);
+    bool removeDocument(std::string_view documentKey);
 
     template <IsJsonSerializable T> [[nodiscard]] T read(const char* moduleName, const T& defaultValue)
     {
@@ -47,6 +60,7 @@ class ConfigurationManager
     }
 
   private:
+    [[nodiscard]] std::string documentPath(std::string_view documentKey) const;
     [[nodiscard]] std::string moduleFilePath(const char* moduleName) const;
 
     JsonDocument doc_;

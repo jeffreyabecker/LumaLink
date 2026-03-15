@@ -2,28 +2,27 @@
 
 ## Overview
 
-PicoLED centralizes persistence through `ConfigurationManager`, but **ownership is fully module-scoped**. Each module stores and loads its own JSON document at `/config/<module>.json` on LittleFS. Unlike WLED's approach — where configuration is scattered across globals and manually serialized in large central functions — PicoLED keeps config isolated per module.
+PicoLED centralizes persistence through `ConfigurationManager`, but **ownership is fully module-scoped**. Most modules currently store and load JSON documents under `/config`, while owner-specific formats can use raw document reads and writes when a domain has a better on-disk representation. Unlike WLED's approach — where configuration is scattered across globals and manually serialized in large central functions — PicoLED keeps config isolated per module or owning service.
 
 ---
 
 ## Design Principles
 
-1. **Single source of truth** — Each module's config lives in `/config/<module_name>.json` on LittleFS.
+1. **Single source of truth** — Each config domain lives under `/config` on LittleFS through `ConfigurationManager`.
 2. **Module-owned** — Each module owns its schema, defaults, and persistence lifecycle.
 3. **Schema-aware** — Modules can declare defaults, types, and constraints.
 4. **Change notification** — Config changes emit events so modules can react.
 5. **Atomic writes** — Config is written to a temp file and renamed to prevent corruption.
-6. **ArduinoJson 7** — All serialization uses ArduinoJson's `JsonDocument`.
+6. **ArduinoJson 7** — JSON and MessagePack codecs use ArduinoJson where appropriate, but the persistence gateway may also move opaque raw bytes.
 
 ---
 
 ## Configuration File Structure
 
-Configuration is stored as one file per module under `/config`:
+Configuration is stored as one file per persisted module or owning service under `/config`:
 
 | Module | Path | Example Fields |
 |--------|------|----------------|
-| Device | `/config/device.json` | `name`, `version` |
 | Outputs | `/config/outputs.json` | `outputs[]` with `kind: "strip" | "light"` |
 | WiFi | `/config/wifi.json` | `ssid`, `hostname`, `channel`, `hidden` |
 | MQTT | `/config/mqtt.json` | `enabled`, `broker`, `port`, `topic` |
@@ -48,6 +47,7 @@ Example module file (`/config/wifi.json`):
 - `WiFiModule` is responsible for redacting sensitive fields (for example `password`) from API responses.
 - There is no shared root `cfg.json` object; each module file is independent.
 - Hardware-related settings are stored in the owning module's file, while logical output endpoint definitions live in the outputs module file.
+- Device identity is not currently persisted; it comes from one compile-time configured static `DeviceConfig` instance.
 
 ---
 
@@ -67,7 +67,13 @@ public:
     /// Mount filesystem and ensure config folder exists.
     bool begin();
 
-    // ─── Module Config ──────────────────────────────────
+    // ─── Raw Document Access ───────────────────────────
+
+    [[nodiscard]] ConfigDocument readDocument(std::string_view documentKey);
+    bool writeDocument(std::string_view documentKey, std::span<const uint8_t> content);
+    bool removeDocument(std::string_view documentKey);
+
+    // ─── JSON Compatibility Layer ──────────────────────
 
     /// Read a module file from /config/<module>.json.
     [[nodiscard]] JsonObject read(const char* moduleName);
@@ -78,7 +84,7 @@ public:
 private:
     JsonDocument doc_;
     FS& filesystem_;
-    const char* configPath_;
+    std::string configPath_;
 };
 
 } // namespace PicoLED
@@ -95,7 +101,7 @@ private:
 2. moduleManager.configure(kernel)
     → Each module reads kernel.config().read(name()) in its configure() method
     → Modules apply defaults with the `|` operator and call `write(name(), cfg)` if needed
-3. Updated module config is persisted immediately to `/config/<module>.json`
+3. Updated module config is persisted immediately through `ConfigurationManager`, using the owning domain's chosen document key and codec
 ```
 
 ### Runtime Config Update (from HTTP API)
@@ -106,7 +112,7 @@ Modules handle their own config endpoints. A typical pattern:
 1. HTTP POST /api/<module>/config  →  handled by module's route handler
 2. Module updates its internal state from the JSON body
 3. Module writes back to config: `kernel.config().write(name(), moduleCfg)`
-4. `ConfigurationManager` writes `/config/<module>.json` atomically
+4. `ConfigurationManager` writes the owning domain's target document atomically
 5. Optional: module broadcasts `EventId::ConfigChanged`
 ```
 
@@ -140,8 +146,8 @@ bool ConfigurationManager::write(const char* moduleName, JsonObject moduleConfig
 
 Typed config preference:
 
-- When a config slice has a stable, named shape, model it as a dedicated class or struct that implements `IsJsonSerializable`.
-- Prefer `ConfigurationManager::read<T>(...)` and `write<T>(...)` for those typed configs instead of open-coded `JsonObject` field access.
+- When a config slice has a stable, named shape, model it as a dedicated class or struct with an owner-side codec.
+- Prefer owner-side codecs over open-coded `JsonObject` field access, even when the current on-disk format is still JSON.
 - Reserve direct `JsonObject` reads and writes for genuinely dynamic or schema-less payloads.
 - Hardware/output config falls into the typed category: prefer `HardwareConfig`, `StripOutputConfig`, and `LightOutputConfig` over ad-hoc field access.
 
@@ -149,27 +155,10 @@ Typed config preference:
 
 ## Config Defaults Pattern
 
-Prefer typed config objects for stable config slices:
+Prefer typed config objects or owner-side static configuration for stable config slices:
 
 ```cpp
-struct DeviceConfig
-{
-    String name = "picoled";
-    String version = ProjectVersion;
-
-    [[nodiscard]] static DeviceConfig fromJsonObject(const JsonObject& json)
-    {
-        DeviceConfig config;
-        config.name = json["name"] | "picoled";
-        config.version = json["version"] | ProjectVersion;
-        return config;
-    }
-
-    [[nodiscard]] JsonObject toJsonObject() const;
-};
-
-DeviceConfig deviceConfig = kernel.config().read("device", DeviceConfig{});
-kernel.config().write("device", deviceConfig);
+const DeviceConfig& deviceConfig = StaticDeviceConfig;
 ```
 
 Use raw `JsonObject` access only when the schema is intentionally dynamic.
@@ -236,7 +225,7 @@ void WiFiModule::configureRoutes(Kernel& kernel, WebServerConfig& server)
 
 | Aspect | WLED | PicoLED |
 |--------|------|---------|
-| **Storage** | `/cfg.json` on SPIFFS/LittleFS | `/config/<module>.json` on LittleFS |
+| **Storage** | `/cfg.json` on SPIFFS/LittleFS | `/config/<domain>.*` on LittleFS for persisted domains; compile-time static config where persistence is unnecessary |
 | **Write safety** | Direct overwrite | Atomic write-rename |
 | **State ownership** | 200+ global variables | Module-scoped fields |
 | **Serialization** | ~500-line `serializeConfig()` manually listing every var | Modules serialize in their own route handlers |

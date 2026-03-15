@@ -1,6 +1,9 @@
 #include "ConfigurationManager.h"
 
+#include <algorithm>
 #include <string>
+#include <string_view>
+#include <vector>
 
 namespace PicoLED
 {
@@ -36,33 +39,49 @@ bool ConfigurationManager::ready() const
 {
     return initialized_;
 }
+
+ConfigDocument ConfigurationManager::readDocument(std::string_view documentKey)
+{
+    const std::string path = documentPath(documentKey);
+    if (!filesystem_.exists(path.c_str()))
+    {
+        return ConfigDocument{};
+    }
+
+    File file = filesystem_.open(path.c_str(), "r");
+    if (!file)
+    {
+        return ConfigDocument{};
+    }
+
+    ConfigDocument document;
+    document.exists = true;
+
+    const size_t fileSize = static_cast<size_t>(file.size());
+    document.content.resize(fileSize);
+    if (fileSize > 0)
+    {
+        const size_t bytesRead = file.readBytes(reinterpret_cast<char*>(document.content.data()), fileSize);
+        document.content.resize(bytesRead);
+    }
+
+    file.close();
+    return document;
+}
+
 //TODO: guard fs operations
 JsonObject ConfigurationManager::read(const char* moduleName)
 {
     doc_.clear();
     JsonObject rootObject = doc_.to<JsonObject>();
 
-    const std::string path = moduleFilePath(moduleName);
-    if (!filesystem_.exists(path.c_str()))
+    const ConfigDocument document = readDocument(std::string(moduleName) + ".json");
+    if (!document.exists)
     {
         return rootObject;
     }
 
-    File file = filesystem_.open(path.c_str(), "r");
-    if (!file)
-    {
-        doc_.clear();
-        return doc_.to<JsonObject>();
-    }
-
-#if defined(NATIVE_BUILD)
-    const std::string content = file.readString();
-    DeserializationError error = deserializeJson(doc_, content.c_str());
-#else
-    DeserializationError error = deserializeJson(doc_, file);
-#endif
-    file.close();
-
+    DeserializationError error = deserializeJson(doc_, document.content.data(), document.content.size());
     if (error)
     {
         doc_.clear();
@@ -79,9 +98,9 @@ JsonObject ConfigurationManager::read(const char* moduleName)
     return parsedRoot;
 }
 
-bool ConfigurationManager::write(const char* moduleName, JsonObject moduleConfig)
+bool ConfigurationManager::writeDocument(std::string_view documentKey, std::span<const uint8_t> content)
 {
-    const std::string finalPath = moduleFilePath(moduleName);
+    const std::string finalPath = documentPath(documentKey);
     const std::string tempPath = finalPath + ".tmp";
 
     File tempFile = filesystem_.open(tempPath.c_str(), "w");
@@ -90,18 +109,13 @@ bool ConfigurationManager::write(const char* moduleName, JsonObject moduleConfig
         return false;
     }
 
-#if defined(NATIVE_BUILD)
-    std::string content;
-    const size_t bytesWritten = serializeJson(moduleConfig, content);
-    const bool writeSucceeded = tempFile.write(content) == bytesWritten;
-#else
-    const size_t bytesWritten = serializeJson(moduleConfig, tempFile);
-    const bool writeSucceeded = true;
-#endif
+    const size_t bytesWritten = content.empty() ? 0 : tempFile.write(content.data(), content.size());
+    const bool writeSucceeded = content.empty() || bytesWritten == content.size();
+
     tempFile.flush();
     tempFile.close();
 
-    if (bytesWritten == 0 || !writeSucceeded)
+    if (!writeSucceeded)
     {
         (void)filesystem_.remove(tempPath.c_str());
         return false;
@@ -122,7 +136,31 @@ bool ConfigurationManager::write(const char* moduleName, JsonObject moduleConfig
     return true;
 }
 
-std::string ConfigurationManager::moduleFilePath(const char* moduleName) const
+bool ConfigurationManager::write(const char* moduleName, JsonObject moduleConfig)
+{
+    std::vector<uint8_t> content(measureJson(moduleConfig) + 1);
+    const size_t bytesWritten = serializeJson(moduleConfig, content.data(), content.size());
+    if (bytesWritten == 0)
+    {
+        return false;
+    }
+
+    content.resize(bytesWritten);
+    return writeDocument(std::string(moduleName) + ".json", std::span<const uint8_t>(content.data(), content.size()));
+}
+
+bool ConfigurationManager::removeDocument(std::string_view documentKey)
+{
+    const std::string path = documentPath(documentKey);
+    if (!filesystem_.exists(path.c_str()))
+    {
+        return true;
+    }
+
+    return filesystem_.remove(path.c_str());
+}
+
+std::string ConfigurationManager::documentPath(std::string_view documentKey) const
 {
     std::string path = configPath_;
     if (path.empty() || path.back() != '/')
@@ -130,9 +168,18 @@ std::string ConfigurationManager::moduleFilePath(const char* moduleName) const
         path += '/';
     }
 
-    path += moduleName;
-    path += ".json";
+    while (!documentKey.empty() && (documentKey.front() == '/' || documentKey.front() == '\\'))
+    {
+        documentKey.remove_prefix(1);
+    }
+
+    path.append(documentKey.begin(), documentKey.end());
     return path;
+}
+
+std::string ConfigurationManager::moduleFilePath(const char* moduleName) const
+{
+    return documentPath(std::string(moduleName) + ".json");
 }
 
 } // namespace PicoLED

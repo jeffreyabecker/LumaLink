@@ -104,11 +104,11 @@ The important part is that the persistence gateway returns owned payload data ra
 Consumer-side code should then become explicit about its codec:
 
 ```cpp
-ConfigDocument document = configurationManager.readDocument("device.json");
-DeviceConfig config = DeviceConfigJsonCodec::decode(document);
+ConfigDocument document = configurationManager.readDocument("outputs.json");
+OutputsConfig config = OutputsConfigJsonCodec::decode(document);
 
-std::vector<uint8_t> encoded = DeviceConfigJsonCodec::encode(config);
-configurationManager.writeDocument("device.json", encoded);
+std::vector<uint8_t> encoded = OutputsConfigJsonCodec::encode(config);
+configurationManager.writeDocument("outputs.json", encoded);
 ```
 
 Read operations should continue returning an owning container so callers receive stable payload storage. Write operations should accept a span view so callers can persist bytes from any contiguous buffer without forcing an extra `std::vector<uint8_t>` materialization at the call boundary.

@@ -2,6 +2,7 @@
 
 #include <filesystem>
 #include <fstream>
+#include <cstdint>
 #include <sstream>
 #include <string>
 #include <system_error>
@@ -28,10 +29,41 @@ class File
         return buffer.str();
     }
 
+    [[nodiscard]] std::size_t size()
+    {
+        const std::streampos currentPosition = stream_.tellg();
+        stream_.seekg(0, std::ios::end);
+        const std::streampos endPosition = stream_.tellg();
+        stream_.seekg(currentPosition, std::ios::beg);
+        return endPosition >= 0 ? static_cast<std::size_t>(endPosition) : 0;
+    }
+
+    [[nodiscard]] std::size_t readBytes(char* buffer, std::size_t length)
+    {
+        if (length == 0)
+        {
+            return 0;
+        }
+
+        stream_.read(buffer, static_cast<std::streamsize>(length));
+        return static_cast<std::size_t>(stream_.gcount());
+    }
+
     [[nodiscard]] std::size_t write(const std::string& content)
     {
         stream_.write(content.data(), static_cast<std::streamsize>(content.size()));
         return stream_ ? content.size() : 0;
+    }
+
+    [[nodiscard]] std::size_t write(const uint8_t* content, std::size_t length)
+    {
+        if (length == 0)
+        {
+            return 0;
+        }
+
+        stream_.write(reinterpret_cast<const char*>(content), static_cast<std::streamsize>(length));
+        return stream_ ? length : 0;
     }
 
     void flush() { stream_.flush(); }
