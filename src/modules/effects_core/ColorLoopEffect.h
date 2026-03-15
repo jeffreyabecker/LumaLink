@@ -35,7 +35,7 @@ class ColorLoopEffect : public BaseEffect
   protected:
     uint32_t renderEffect(PixelView& pixels, RuntimePaletteInterface& palette, uint32_t frameNumber) override
     {
-        palette.update(1);
+        EffectsHelper::updatePalette(palette, settings_);
 
         if (pixels.size() == 0U)
         {
@@ -59,6 +59,7 @@ class ColorLoopEffect : public BaseEffect
         // interval in 0..65535 across the full palette span.
         uint16_t phaseOffsetFraction = 0U;
         bool scalePalette = false;
+        uint32_t paletteStep = EffectsHelper::DefaultPaletteStep;
     };
 
     class ColorLoopSampler

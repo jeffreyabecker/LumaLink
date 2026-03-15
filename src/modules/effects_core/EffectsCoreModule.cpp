@@ -224,6 +224,11 @@ Render::EffectParameterDescriptor makeSpawnTimeParameter(int32_t initialValue)
                                        "ms");
 }
 
+Render::EffectParameterDescriptor makePaletteStepParameter(int32_t initialValue = 1)
+{
+    return makeIntegerNumericParameter(EffectParameters::PaletteStepParameterId, "Palette Step", initialValue, 0, 255);
+}
+
 Render::EffectRegistration makeFillRegistration()
 {
     Render::EffectRegistration registration;
@@ -241,6 +246,7 @@ Render::EffectRegistration makeFillRegistration()
         makeWrapModeParameter(),
         makeBlendModeParameter(),
         makeScalePaletteParameter(),
+        makePaletteStepParameter(),
     };
     registration.factory = []() -> Render::BaseEffectPtr { return std::make_unique<Render::FillEffect>(); };
     return registration;
@@ -267,6 +273,7 @@ Render::EffectRegistration makeIntensityInTimeOverlayRegistration()
         makeMaximumLevelParameter(),
         makeWaveformParameter(EffectParameters::WaveformSine),
         makeBackgroundModeParameter(EffectParameters::BackgroundModeBlack),
+        makePaletteStepParameter(),
     };
     registration.factory = []() -> Render::BaseEffectPtr { return std::make_unique<Render::IntensityInTimeOverlay>(); };
     return registration;
@@ -290,6 +297,7 @@ Render::EffectRegistration makeWipeTravelRegistration()
         makeBackgroundModeParameter(EffectParameters::BackgroundModeBlack),
         makeTravelModeParameter(EffectParameters::TravelModeOneWayReset),
         makeScalePaletteParameter(),
+        makePaletteStepParameter(),
     };
     registration.factory = []() -> Render::BaseEffectPtr { return std::make_unique<Render::WipeTravelEffect>(); };
     return registration;
@@ -311,6 +319,7 @@ Render::EffectRegistration makeColorLoopRegistration()
         makePhaseTimeParameter(Render::ColorLoopEffect::DefaultPhaseTimeMs),
         makePhaseOffsetFractionParameter(),
         makeScalePaletteParameter(),
+        makePaletteStepParameter(),
     };
     registration.factory = []() -> Render::BaseEffectPtr { return std::make_unique<Render::ColorLoopEffect>(); };
     return registration;
@@ -337,6 +346,7 @@ Render::EffectRegistration makeIntensityInSpaceOverlayRegistration()
         makeMaximumLevelParameter(),
         makeWaveformParameter(EffectParameters::WaveformSine),
         makeBackgroundModeParameter(EffectParameters::BackgroundModeBlack),
+        makePaletteStepParameter(),
     };
     registration.factory = []() -> Render::BaseEffectPtr
     { return std::make_unique<Render::IntensityInSpaceOverlay>(); };
@@ -360,6 +370,7 @@ Render::EffectRegistration makeSparkleOverlayRegistration()
         makeDensityParameter(unitIntervalDefault(Render::SparkleOverlay::DefaultDensity)),
         makeBackgroundModeParameter(EffectParameters::BackgroundModeBlack),
         makeBackgroundLevelParameter(unitIntervalDefault(Render::SparkleOverlay::DefaultBackgroundLevel)),
+        makePaletteStepParameter(),
     };
     registration.factory = []() -> Render::BaseEffectPtr { return std::make_unique<Render::SparkleOverlay>(); };
     return registration;
@@ -383,6 +394,7 @@ Render::EffectRegistration makeFlickerOverlayRegistration()
         makeFlickerDepthParameter(unitIntervalDefault(Render::FlickerOverlay::DefaultFlickerDepth)),
         makeDensityParameter(unitIntervalDefault(Render::FlickerOverlay::DefaultDensity)),
         makeBackgroundModeParameter(EffectParameters::BackgroundModeBlack),
+        makePaletteStepParameter(),
     };
     registration.factory = []() -> Render::BaseEffectPtr { return std::make_unique<Render::FlickerOverlay>(); };
     return registration;

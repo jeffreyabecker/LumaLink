@@ -182,7 +182,6 @@ Recommended params:
 - `saturation`: float in `0.0..1.0`, default `1.0`
 - `brightness`: float in `0.0..1.0`, default `1.0`
 - `hueOffset`: integer in `0..255`, default `0`
-- `updateStep`: integer in `0..255`, optional runtime animation hint
 
 Example:
 
@@ -193,8 +192,7 @@ Example:
     "stopCount": 16,
     "saturation": 0.75,
     "brightness": 1.0,
-    "hueOffset": 0,
-    "updateStep": 1
+    "hueOffset": 0
   }
 }
 ```
@@ -207,7 +205,7 @@ Recommended params:
 
 - `stopCount`: integer, default `8`
 - `seed`: uint32, default implementation-specific
-- `progressStep`: integer in `1..255`, default `12`
+- `progressStep`: integer in `1..255`, default `12`, generator-local progress applied on each palette update
 
 ### `lw.temporal-rainbow`
 
@@ -215,7 +213,11 @@ Maps to `TemporalRainbowPaletteGenerator`.
 
 Recommended params:
 
-- `updateStep`: integer in `0..255`, optional runtime animation hint
+- `stopCount`: integer, default `16`
+- `saturation`: float in `0.0..1.0`, default `1.0`
+- `brightness`: float in `0.0..1.0`, default `1.0`
+- `hueOffset`: integer in `0..255`, default `0`
+- `stepIndex`: uint32, default `0`
 
 Example:
 
@@ -223,7 +225,7 @@ Example:
 {
   "generatorId": "lw.temporal-rainbow",
   "params": {
-    "updateStep": 3
+    "stepIndex": 3
   }
 }
 ```
@@ -236,7 +238,11 @@ Recommended params:
 
 - `stopCount`: integer, default `8`
 - `seed`: uint32, default implementation-specific
-- `cycleStep`: integer in `1..255`, default `8`
+- `cycleStep`: integer in `1..255`, default `8`, generator-local cycle delta applied on each palette update
+
+Palette animation cadence is effect-owned rather than palette-owned. Effects that consume a palette expose a
+shared `palette_step` parameter; palette source objects should only contain generator settings that belong to the
+generator itself.
 
 ---
 
@@ -280,8 +286,7 @@ Recommended shape:
           "stopCount": 16,
           "saturation": 0.65,
           "brightness": 1.0,
-          "hueOffset": 0,
-          "updateStep": 1
+          "hueOffset": 0
         }
       }
     }
@@ -363,7 +368,7 @@ Suggested conceptual layers:
   - resolves `generatorId`
 - `ResolvedPaletteSource`
   - static stop palette or live generator instance
-- `PaletteManager`
+- `PaletteCatalogStore`
   - exposes resolved active palettes to rendering, UI, and control APIs
 
 This separation keeps the file format stable even if internal C++ construction paths evolve.

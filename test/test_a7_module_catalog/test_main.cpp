@@ -5,7 +5,7 @@
 #include "kernel/ConfigurationManager.h"
 #include "kernel/HardwareManager.h"
 #include "kernel/Kernel.h"
-#include "kernel/PaletteManager.h"
+#include "kernel/PaletteCatalogStore.h"
 #include "module/Module.h"
 #include "module/ModuleCatalogContracts.h"
 #include "module/ModuleManager.h"
@@ -22,7 +22,7 @@ using PicoLED::Logger;
 using PicoLED::Module;
 using PicoLED::ModuleCatalogReadModel;
 using PicoLED::ModuleManager;
-using PicoLED::PaletteManager;
+using PicoLED::PaletteCatalogStore;
 using PicoLED::QueryContext;
 using PicoLED::SerialControl::GetSerialControlStatusQuery;
 using PicoLED::Test::HostFsFixture;
@@ -94,7 +94,7 @@ void test_module_catalog_query_lists_registered_modules_and_runtime_contracts()
     writeDefaultPalettes(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     HardwareManager hardwareManager(configurationManager);
-    PaletteManager paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager(configurationManager);
     ModuleManager moduleManager(configurationManager);
     DisabledQueryModule disabledModule;
     Logger logger(testNow, 8);
@@ -171,7 +171,7 @@ void test_module_catalog_state_version_increments_when_module_is_disabled_by_sta
     writeDefaultPalettes(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     HardwareManager hardwareManager(configurationManager);
-    PaletteManager paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager(configurationManager);
     ModuleManager moduleManager(configurationManager);
     Logger logger(testNow, 8);
 

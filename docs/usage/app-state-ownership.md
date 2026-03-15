@@ -48,7 +48,7 @@ Compile-time constants, schemas, type ids, and static descriptors stored in prog
 
 ### 4. Filesystem access is serialized by policy
 
-Persistent configuration lives on the filesystem, but callers should not treat the filesystem as shared mutable state they can manipulate directly. Runtime code should go through `ConfigurationManager` or through a higher-level owner such as `PaletteManager`.
+Persistent configuration lives on the filesystem, but callers should not treat the filesystem as shared mutable state they can manipulate directly. Runtime code should go through `ConfigurationManager` or through a higher-level owner such as `PaletteCatalogStore`.
 
 ### 5. PSRAM is not authoritative state
 
@@ -64,7 +64,7 @@ The current object graph starts in `App`.
 
 Current concrete roots in code:
 
-- `App`: `ConfigurationManager`, `HardwareManager`, `PaletteManager`, `RenderingManager`, `ModuleManager`, `Logger`, `Kernel`
+- `App`: `ConfigurationManager`, `HardwareManager`, `PaletteCatalogStore`, `RenderingManager`, `ModuleManager`, `Logger`, `Kernel`
 - `Kernel`: `CommandBus`, `QueryBus`, `ControlCatalogProvider`, `ControlDispatcher`, baseline control services and handlers
 
 ## State Inventory
@@ -85,9 +85,9 @@ Notes:
 
 | State domain                                                                                           | Storage                                              | Authoritative owner                                                                                     | Accessors                                            | Access path                                                                                  | Expected core ownership                                                          |
 | ------------------------------------------------------------------                                     | -------------------------------------------------    | ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | -------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| Module configuration documents such as `device`, `outputs`, `segments`, `palettes`, `default-palettes` | Filesystem (`LittleFS` on device, temp FS on native) | `ConfigurationManager` as persistence gateway; logical domain owner depends on the module or manager using the file | `App`, `PaletteManager`, `RenderingManager`, modules, tests | Typed `read<T>()` and `write<T>()` or raw `read()`/`write()` on `ConfigurationManager`      | Core 0 policy; do not mutate from multiple tasks concurrently                   |
-| Active palette catalog                                                                                 | RAM plus persisted filesystem copy                   | `PaletteManager`                                                                                        | Palette control service, rendering palette factory inputs, tests | `PaletteManager` methods such as `palettes()`, `upsertPalette()`, `removePalette()`, `reorderPalettes()` | Core 0 today; long-term control-side ownership on Core 0 with render using immutable palette definitions |
-| Default palette catalog seed                                                                           | Filesystem today via `default-palettes` config file  | `PaletteManager` consumes it; `ConfigurationManager` mediates storage                                   | `PaletteManager` only in current code                | `ConfigurationManager::read("default-palettes")` during `PaletteManager::begin()`             | Core 0 startup                                                                   |
+| Module configuration documents such as `device`, `outputs`, `segments`, `palettes`, `default-palettes` | Filesystem (`LittleFS` on device, temp FS on native) | `ConfigurationManager` as persistence gateway; logical domain owner depends on the module or manager using the file | `App`, `PaletteCatalogStore`, `RenderingManager`, modules, tests | Typed `read<T>()` and `write<T>()` or raw `read()`/`write()` on `ConfigurationManager`      | Core 0 policy; do not mutate from multiple tasks concurrently                   |
+| Active palette catalog                                                                                 | RAM plus persisted filesystem copy                   | `PaletteCatalogStore`                                                                                   | Palette control service, rendering palette factory inputs, tests | `PaletteCatalogStore` methods such as `palettes()`, `upsertPalette()`, `removePalette()`, `reorderPalettes()` | Core 0 today; long-term control-side ownership on Core 0 with render using immutable palette definitions |
+| Default palette catalog seed                                                                           | Filesystem today via `default-palettes` config file  | `PaletteCatalogStore` consumes it; `ConfigurationManager` mediates storage                              | `PaletteCatalogStore` only in current code           | `ConfigurationManager::read("default-palettes")` during `PaletteCatalogStore::begin()`      | Core 0 startup                                                                   |
 | Planned client preset key/value store                                                                  | Filesystem directory tree plus RAM metadata cache    | Planned `PresetStoreManager` as authoritative owner for opaque client-owned preset entries              | preset CQRS handlers, adapters, tests                | preset CQRS handlers backed by `PresetStoreManager`; clients fetch values and apply them via normal commands | Core 0 policy; persistence and versioning stay on Core 0                        |
 
 Notes:
@@ -134,7 +134,7 @@ Notes:
 - `RenderingManager` is now the kernel-owned owner of configured render state plus persisted output and segment descriptor configuration; runtime output ownership and render execution live in `RenderPipeline`.
 - Output and segment descriptor mutations now cross the control boundary through explicit rendering CQRS contracts and `RenderingControlService`; the separate persisted `render-state` document carries per-segment render intent (`enabled`, embedded `PaletteSourceConfig`, requested base effect id, base effect parameters, optional overlay id, optional overlay parameters), and adapters should not mutate `RenderingManager` directly.
 - `OutputFactory` now lives under the rendering domain rather than as a top-level sibling subsystem.
-- `PaletteManager` remains the control-side owner of palette catalog/configuration state and documented generator ids, while render-owned code materializes runtime palettes from committed definitions.
+- `PaletteCatalogStore` remains the control-side owner of palette catalog/configuration state, while `PaletteGeneratorRegistry` owns immutable generator metadata and render-owned code materializes runtime palettes from committed definitions.
 - The current codebase separates configured render intent from applied render truth through manager-owned configured snapshots plus query-time projection from `RenderPipeline` runtime state; configured effect assignments are validated/canonicalized by `RenderingManager`, while the render pipeline tracks the resolved effect id, source module, fallback reason, and live instance separately from the requested assignment.
 - `RenderPipeline` should be treated as the sole render-side applier: it drains ordered render commands at safe frame boundaries and never acts as the control-side mutation surface.
 - `RenderingManager` is responsible for turning committed control-side changes into ordered render commands; the queue, not shared mutable render structures, is the cross-core handoff.
@@ -164,7 +164,7 @@ The allowed access modes for state should be narrow and explicit.
 | Access mode                                       | Use for                                           | Examples                                                                              |
 | -------------------------------------------       | -----------------------------------------         | ------------------------------------------------------------------------------------- |
 | Direct immutable read                             | Shared constants and descriptors                  | Contract type ids, static limits, schema metadata                                     |
-| Direct owner method call in same task/core domain | Normal synchronous service use                    | `PaletteManager::palettes()`, `RenderingManager::snapshot()`, `HardwareManager::allocate()` |
+| Direct owner method call in same task/core domain | Normal synchronous service use                    | `PaletteCatalogStore::palettes()`, `RenderingManager::snapshot()`, `HardwareManager::allocate()` |
 | Typed read/write through persistence gateway      | Filesystem-backed config                          | `ConfigurationManager::read<T>()`, `ConfigurationManager::write<T>()`                 |
 | Command/query dispatch                            | Cross-interface control and read-model projection | `CommandBus::execute()`, `QueryBus::execute()`, `ControlDispatcher::dispatch()`       |
 | Task registration plus private task loop          | Long-running ingress or background work           | `SerialControlModule::State::registerIoTask()`                                        |
@@ -175,7 +175,7 @@ The following access modes should be treated as invalid design unless a dedicate
 - retaining a raw `JsonObject` from `ConfigurationManager` across async boundaries,
 - mutating `CommandBus`, `QueryBus`, `ControlCatalogProvider`, or `ControlDispatcher` from multiple tasks at runtime,
 - writing render-owned output state directly from HTTP or serial ingress code,
-- bypassing `PaletteManager` to manipulate persisted palette files directly.
+- bypassing `PaletteCatalogStore` to manipulate persisted palette files directly.
 
 ## Core Ownership Model
 

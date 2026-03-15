@@ -14,15 +14,14 @@
 namespace PicoLED
 {
 
-class PaletteManager
+class PaletteCatalogStore
 {
   public:
-    explicit PaletteManager(ConfigurationManager& configurationManager);
-    ~PaletteManager();
+    explicit PaletteCatalogStore(ConfigurationManager& configurationManager);
+    ~PaletteCatalogStore();
 
     bool begin();
     [[nodiscard]] bool ready() const;
-    [[nodiscard]] std::span<const std::string> supportedGeneratorIds() const;
     [[nodiscard]] std::span<const PaletteDefinitionConfig> palettes() const;
     [[nodiscard]] uint64_t catalogVersion() const;
     bool replaceActiveCatalog(const PaletteCatalogConfig& catalog);

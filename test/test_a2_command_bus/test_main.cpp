@@ -8,7 +8,7 @@
 #include "kernel/ConfigurationManager.h"
 #include "kernel/HardwareManager.h"
 #include "kernel/Kernel.h"
-#include "kernel/PaletteManager.h"
+#include "kernel/PaletteCatalogStore.h"
 #include "module/Module.h"
 #include "module/ModuleManager.h"
 #include "observability/Logger.h"
@@ -28,7 +28,7 @@ using PicoLED::Kernel;
 using PicoLED::Logger;
 using PicoLED::Module;
 using PicoLED::ModuleManager;
-using PicoLED::PaletteManager;
+using PicoLED::PaletteCatalogStore;
 using PicoLED::Test::HostFsFixture;
 
 namespace
@@ -468,7 +468,7 @@ void test_kernel_registers_module_command_handlers_during_setup()
     writeDefaultPalettes(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     HardwareManager hardwareManager(configurationManager);
-    PaletteManager paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager(configurationManager);
     ModuleManager moduleManager(configurationManager);
     CommandModule commandModule("command.module");
     Logger logger(testNow, 8);
@@ -506,7 +506,7 @@ void test_kernel_command_execution_logs_correlation_id_to_diagnostics()
     writeDefaultPalettes(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     HardwareManager hardwareManager(configurationManager);
-    PaletteManager paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager(configurationManager);
     ModuleManager moduleManager(configurationManager);
     CommandModule commandModule("command.module");
     Logger logger(testNow, 8);
@@ -604,7 +604,7 @@ void test_optional_module_registration_failure_degrades_and_unregisters_handlers
     writeDefaultPalettes(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     HardwareManager hardwareManager(configurationManager);
-    PaletteManager paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager(configurationManager);
     ModuleManager moduleManager(configurationManager);
     CommandModule firstModule("first.module");
     DuplicateRegistrationModule secondModule("second.module", false);

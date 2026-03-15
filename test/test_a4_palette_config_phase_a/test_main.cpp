@@ -159,11 +159,15 @@ void test_palette_catalog_validation_rejects_unknown_or_invalid_generator_params
         makeGeneratorPalette("unknown-generator", "Unknown Generator", 10.0, "lw.unknown", "{\"stopCount\":4}"));
     catalog.palettes.push_back(
         makeGeneratorPalette("bad-rainbow", "Bad Rainbow", 20.0, "lw.rainbow", "{\"stopCount\":1,\"brightness\":2.0}"));
+    catalog.palettes.push_back(makeGeneratorPalette("bad-temporal", "Bad Temporal", 30.0, "lw.temporal-rainbow",
+                                                    "{\"stepIndex\":4294967296}"));
     catalog.palettes.push_back(
-        makeGeneratorPalette("bad-temporal", "Bad Temporal", 30.0, "lw.temporal-rainbow", "{\"updateStep\":300}"));
+        makeGeneratorPalette("legacy-rainbow", "Legacy Rainbow", 40.0, "lw.rainbow", "{\"updateStep\":1}"));
+    catalog.palettes.push_back(
+        makeGeneratorPalette("legacy-temporal", "Legacy Temporal", 50.0, "lw.temporal-rainbow", "{\"updateStep\":3}"));
 
     const std::vector<PaletteConfigIssue> issues = catalog.validate();
-    TEST_ASSERT_EQUAL_UINT32(3, countIssues(issues, PaletteConfigIssueCode::InvalidGeneratorParams));
+    TEST_ASSERT_EQUAL_UINT32(5, countIssues(issues, PaletteConfigIssueCode::InvalidGeneratorParams));
 }
 
 void test_palette_catalog_validation_accepts_documented_stop_color_widths()

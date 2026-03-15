@@ -70,7 +70,6 @@ struct PaletteCatalogReadModel
     uint32_t schemaVersion = 1;
     uint32_t stateVersion = 0;
     std::string fallbackPaletteId;
-    std::vector<std::string> supportedGeneratorIds;
     std::vector<PaletteGeneratorDescriptorReadModel> generators;
     std::vector<PaletteCatalogEntryReadModel> palettes;
 };

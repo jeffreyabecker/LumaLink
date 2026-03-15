@@ -177,7 +177,7 @@ template <> struct JsonContractTraits<PaletteControl::PaletteGeneratorDescriptor
 template <> struct JsonContractTraits<PaletteControl::PaletteCatalogReadModel>
 {
     static constexpr std::string_view JsonSchema =
-        R"json({"type":"object","required":["schemaVersion","stateVersion","fallbackPaletteId","supportedGeneratorIds","generators","palettes"],"properties":{"schemaVersion":{"type":"integer"},"stateVersion":{"type":"integer"},"fallbackPaletteId":{"type":"string"},"supportedGeneratorIds":{"type":"array","items":{"type":"string"}},"generators":{"type":"array","items":{"type":"object"}},"palettes":{"type":"array","items":{"type":"object"}}}})json";
+        R"json({"type":"object","required":["schemaVersion","stateVersion","fallbackPaletteId","generators","palettes"],"properties":{"schemaVersion":{"type":"integer"},"stateVersion":{"type":"integer"},"fallbackPaletteId":{"type":"string"},"generators":{"type":"array","items":{"type":"object"}},"palettes":{"type":"array","items":{"type":"object"}}}})json";
 
     [[nodiscard]] static PaletteControl::PaletteCatalogReadModel fromJsonObject(const JsonObjectConst& json)
     {
@@ -185,11 +185,6 @@ template <> struct JsonContractTraits<PaletteControl::PaletteCatalogReadModel>
         model.schemaVersion = json["schemaVersion"] | 1;
         model.stateVersion = json["stateVersion"] | 0;
         model.fallbackPaletteId = json["fallbackPaletteId"] | "";
-
-        for (JsonVariantConst generatorId : json["supportedGeneratorIds"].as<JsonArrayConst>())
-        {
-            model.supportedGeneratorIds.push_back(generatorId | "");
-        }
 
         for (JsonVariantConst generatorValue : json["generators"].as<JsonArrayConst>())
         {
@@ -213,12 +208,6 @@ template <> struct JsonContractTraits<PaletteControl::PaletteCatalogReadModel>
         json["schemaVersion"] = model.schemaVersion;
         json["stateVersion"] = model.stateVersion;
         json["fallbackPaletteId"] = model.fallbackPaletteId.c_str();
-
-        JsonArray generatorIds = json["supportedGeneratorIds"].to<JsonArray>();
-        for (const std::string& generatorId : model.supportedGeneratorIds)
-        {
-            generatorIds.add(generatorId.c_str());
-        }
 
         JsonArray generators = json["generators"].to<JsonArray>();
         for (const PaletteControl::PaletteGeneratorDescriptorReadModel& generator : model.generators)

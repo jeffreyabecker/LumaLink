@@ -9,7 +9,7 @@
 #include "HostFsFixture.h"
 #include "kernel/ConfigurationManager.h"
 #include "kernel/EffectManager.h"
-#include "kernel/PaletteManager.h"
+#include "kernel/PaletteCatalogStore.h"
 #include "kernel/RenderingManager.h"
 #include "modules/effects_core/EffectsCoreModule.h"
 #include "modules/effects_core/IntensityInSpaceOverlay.h"
@@ -31,7 +31,7 @@ using PicoLED::InMemoryRenderCommandQueue;
 using PicoLED::OutputConfig;
 using PicoLED::OutputKind;
 using PicoLED::OutputsConfig;
-using PicoLED::PaletteManager;
+using PicoLED::PaletteCatalogStore;
 using PicoLED::PaletteSourceConfig;
 using PicoLED::PaletteSourceKind;
 using PicoLED::PixelView;
@@ -473,7 +473,7 @@ void test_render_pipeline_renders_on_fixed_frame_cadence()
     writeDefaultCatalog(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     EffectManager effectManager(configurationManager);
-    PaletteManager paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager(configurationManager);
     RenderingManager renderingManager(configurationManager);
     RenderQueueFixture renderQueue(renderingManager);
 
@@ -513,7 +513,7 @@ void test_render_pipeline_renders_multiple_registered_segments_in_parallel()
     writeDefaultCatalog(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     EffectManager effectManager(configurationManager);
-    PaletteManager paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager(configurationManager);
     RenderingManager renderingManager(configurationManager);
     RenderQueueFixture renderQueue(renderingManager);
 
@@ -553,7 +553,7 @@ void test_render_pipeline_keeps_rendering_when_output_is_busy()
     writeDefaultCatalog(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     EffectManager effectManager(configurationManager);
-    PaletteManager paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager(configurationManager);
     RenderingManager renderingManager(configurationManager);
     RenderQueueFixture renderQueue(renderingManager);
 
@@ -591,7 +591,7 @@ void test_render_pipeline_samples_selected_static_palette_through_default_effect
     HostFsFixture fixture;
     writeDefaultCatalog(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
-    PaletteManager paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager(configurationManager);
     RenderingManager renderingManager(configurationManager);
     RenderQueueFixture renderQueue(renderingManager);
 
@@ -620,7 +620,7 @@ void test_render_pipeline_refreshes_generator_backed_palette_between_frames()
     writeGeneratorCatalog(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     EffectManager effectManager(configurationManager);
-    PaletteManager paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager(configurationManager);
     RenderingManager renderingManager(configurationManager);
     RenderQueueFixture renderQueue(renderingManager);
 
@@ -652,7 +652,7 @@ void test_render_pipeline_recreates_default_effect_when_segment_effect_is_reset(
     writeDefaultCatalog(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     EffectManager effectManager(configurationManager);
-    PaletteManager paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager(configurationManager);
     RenderingManager renderingManager(configurationManager);
     RenderQueueFixture renderQueue(renderingManager);
 
@@ -694,7 +694,7 @@ void test_render_pipeline_switches_effect_instances_when_selection_changes()
     writeDefaultCatalog(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     EffectManager effectManager(configurationManager);
-    PaletteManager paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager(configurationManager);
     RenderingManager renderingManager(configurationManager);
     RenderQueueFixture renderQueue(renderingManager);
 
@@ -744,7 +744,7 @@ void test_render_pipeline_applies_overlay_after_base_effect()
     writeDefaultCatalog(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     EffectManager effectManager(configurationManager);
-    PaletteManager paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager(configurationManager);
     RenderingManager renderingManager(configurationManager);
     RenderQueueFixture renderQueue(renderingManager);
 
@@ -790,7 +790,7 @@ void test_render_pipeline_applies_overlay_phase_offset_fraction()
     writeDefaultCatalog(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     EffectManager effectManager(configurationManager);
-    PaletteManager paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager(configurationManager);
     RenderingManager renderingManager(configurationManager);
     RenderQueueFixture renderQueue(renderingManager);
 
@@ -837,7 +837,7 @@ void test_rendering_manager_publishes_related_segment_mutations_as_single_batch(
     HostFsFixture fixture;
     writeDefaultCatalog(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
-    PaletteManager paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager(configurationManager);
     RenderingManager renderingManager(configurationManager);
     RenderQueueFixture renderQueue(renderingManager);
 
@@ -968,7 +968,7 @@ void test_rendering_manager_publishes_overlay_mutations_as_segment_snapshots()
     HostFsFixture fixture;
     writeDefaultCatalog(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
-    PaletteManager paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager(configurationManager);
     RenderingManager renderingManager(configurationManager);
     RenderQueueFixture renderQueue(renderingManager);
 
@@ -1016,7 +1016,7 @@ void test_rendering_manager_emits_self_sufficient_runtime_mutation_commands()
     HostFsFixture fixture;
     writeDefaultCatalog(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
-    PaletteManager paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager(configurationManager);
     RenderingManager renderingManager(configurationManager);
     RenderQueueFixture renderQueue(renderingManager);
 
@@ -1110,7 +1110,7 @@ void test_render_pipeline_consumes_external_display_during_queue_drain()
     HostFsFixture fixture;
     writeDefaultCatalog(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
-    PaletteManager paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager(configurationManager);
     RenderingManager renderingManager(configurationManager);
     RenderQueueFixture renderQueue(renderingManager);
 
@@ -1149,7 +1149,7 @@ void test_render_pipeline_reconciles_topology_backed_default_segment_state_from_
     HostFsFixture fixture;
     writeDefaultCatalog(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
-    PaletteManager paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager(configurationManager);
     RenderingManager renderingManager(configurationManager);
     RenderQueueFixture renderQueue(renderingManager);
 
@@ -1257,7 +1257,7 @@ void test_base_effect_keeps_timing_separate_from_runtime_state()
     HostFsFixture fixture;
     writeDefaultCatalog(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
-    PaletteManager paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager(configurationManager);
 
     TEST_ASSERT_TRUE(configurationManager.begin());
     TEST_ASSERT_TRUE(paletteManager.begin());

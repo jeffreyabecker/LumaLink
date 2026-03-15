@@ -25,7 +25,7 @@ Surface simplification rule:
 - `RenderingManager` is responsible for validating control-side changes, persisting them, and planning the ordered `RenderCommand` sequence needed to realize those changes on Core 1.
 - `RenderPipeline` owns runtime output adoption, mapping resolution, palette/effect application, applied-state truth, and frame execution.
 - `RenderPipeline` should keep a minimal public surface centered on `loop()` plus passive observation of applied render state.
-- Runtime palette construction lives behind `buildRuntimePaletteFromDefinition(...)` in `render/PaletteFactory.h`, while committed `PaletteSourceConfig` payloads stay inside render-owned runtime code rather than routing segment palette selection back through `PaletteManager`.
+- Runtime palette construction lives behind `buildRuntimePaletteFromDefinition(...)` in `render/PaletteFactory.h`, while committed `PaletteSourceConfig` payloads stay inside render-owned runtime code rather than routing segment palette selection back through `PaletteCatalogStore`.
 - Effect registrations live next to `EffectManager`; live instance creation currently flows through `EffectManager::createEffect()` or injected `IRenderEffectResolver` implementations.
 - Output build and range-resolution code live under `src/render/`; the standalone `src/output/` domain is gone.
 
@@ -95,9 +95,10 @@ Interface color policy:
 
 Palette ownership split:
 
-- `PaletteManager` owns the committed palette catalog and persistence-facing validation.
+- `PaletteCatalogStore` owns the committed palette catalog and persistence-facing validation.
+- `PaletteGeneratorRegistry` owns immutable generator ids and parameter metadata.
 - Rendering-side palette utility functions turn committed palette definitions into live runtime palette objects.
-- `PaletteManager` exposes committed palette definitions and catalog versioning; it does not construct live runtime palette instances.
+- `PaletteCatalogStore` exposes committed palette definitions and catalog versioning; it does not construct live runtime palette instances.
 
 ### RenderingManager
 
@@ -258,9 +259,9 @@ Target ownership note:
 
 Palette definitions and palette runtime objects should follow the same split as effect registration versus effect instances.
 
-- `PaletteManager` owns catalog state, ordering, persistence, and validation.
+- `PaletteCatalogStore` owns catalog state, ordering, persistence, and validation.
 - `render/PaletteFactory.h` provides shared runtime palette types plus `buildRuntimePaletteFromDefinition(...)` for materializing a live palette from a committed definition.
-- Render-owned code should keep the segment's committed `PaletteSourceConfig` local and use `buildRuntimePaletteFromDefinition(...)` directly from that embedded source payload, instead of treating `PaletteManager` as both catalog owner and runtime constructor.
+- Render-owned code should keep the segment's committed `PaletteSourceConfig` local and use `buildRuntimePaletteFromDefinition(...)` directly from that embedded source payload, instead of treating `PaletteCatalogStore` as both catalog owner and runtime constructor.
 
 This separation means multiple segments can run the same effect type with completely independent state, and effect state survives segment geometry changes.
 
@@ -660,55 +661,22 @@ static const Palette PaletteLava({
 });
 ```
 
-### PaletteManager
+### PaletteCatalogStore
 
 ```cpp
-class PaletteManager
+class PaletteCatalogStore
 {
 public:
-    PaletteManager();
+    explicit PaletteCatalogStore(ConfigurationManager& config);
 
-    /// Load built-in palettes (called at boot).
-    void loadBuiltins();
-
-    /// Load custom palettes from /palettes.json.
-    void loadCustom();
-
-    /// Get a palette by index.
-    [[nodiscard]] const Palette& get(uint8_t index) const;
-
-    /// Get palette name by index.
-    [[nodiscard]] std::string_view getName(uint8_t index) const;
-
-    /// Total palette count (built-in + custom).
-    [[nodiscard]] uint16_t count() const;
-
-    /// Add a custom palette. Returns its index.
-    uint8_t addCustom(std::string_view name, Palette palette);
-
-    /// Remove a custom palette.
-    void removeCustom(uint8_t index);
-
-    /// Serialize palette list as JSON (names + indices, for the UI).
-    void serializeList(JsonArray& out) const;
-
-    /// Build a palette from segment colors (derived palettes).
-    [[nodiscard]] Palette fromSegmentColors(std::span<const Color, 3> colors) const;
-
-    /// Sample a palette at a position [0..255] with 8-bit brightness.
-    /// Convenience wrapper around palette.sample().
-    [[nodiscard]] Color sample(const Palette& palette, uint8_t index,
-                                uint8_t brightness = 255, bool wrap = true) const;
-
-private:
-    struct PaletteEntry
-    {
-        std::string name;    // Mutable for custom palettes
-        Palette palette;
-        bool isBuiltin;
-    };
-
-    std::vector<PaletteEntry> palettes_;
+    bool begin();
+    [[nodiscard]] bool ready() const;
+    [[nodiscard]] std::span<const PaletteDefinitionConfig> palettes() const;
+    [[nodiscard]] uint64_t catalogVersion() const;
+    bool replaceActiveCatalog(const PaletteCatalogConfig& catalog);
+    bool upsertPalette(const PaletteDefinitionConfig& palette);
+    bool removePalette(std::string_view paletteId);
+    bool reorderPalettes(const std::vector<std::string>& orderedIds);
 };
 ```
 
@@ -771,7 +739,7 @@ class RenderPipeline
 {
 public:
     RenderPipeline(OutputManager& outputs, EffectManager& effects,
-                   PaletteManager& palettes, ModuleManager& modules,
+                   PaletteCatalogStore& palettes, ModuleManager& modules,
                    IRenderCommandQueue& commandQueue);
 
     /// The main render loop — called continuously from the render FreeRTOS task.
@@ -791,7 +759,7 @@ private:
 
     OutputManager& outputs_;
     EffectManager& effects_;
-    PaletteManager& palettes_;
+    PaletteCatalogStore& palettes_;
     ModuleManager& modules_;
     IRenderCommandQueue& commandQueue_;
 
@@ -886,7 +854,7 @@ struct Color
 | **Effect/palette interaction** | Often implicit and effect-specific with shared global assumptions | Explicit contract that every effect uses the segment-owned palette, with per-effect blend semantics when needed |
 | **Colors** | `uint32_t` packed WRGB with helper macros | `Color` struct with named fields and methods |
 | **Palettes** | `CRGBPalette16` (fixed 16 entries) | `Palette` with variable-size `GradientStop` vector |
-| **Palette storage** | Mixed into `Segment` statics + `palettes.h` | Standalone `PaletteManager` service |
+| **Palette storage** | Mixed into `Segment` statics + `palettes.h` | Standalone `PaletteCatalogStore` plus registry-backed palette metadata |
 | **Power limiting** | Inline in `show()` | LumaWave shader stage (`CurrentLimiterShader`) in output composition |
 | **Output abstraction** | `Bus` → `PolyBus` type-erased dispatch by int | `OutputManager` over `IPixelBus<Color>` instances with per-strand `IProtocol`/`ITransport`/`IShader` composition |
 | **Segment role** | Mixed pixel surface + effect state + params | Pure pixel surface — geometry and visual config only |

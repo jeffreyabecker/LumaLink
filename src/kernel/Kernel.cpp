@@ -115,7 +115,7 @@ constexpr std::string_view KernelTaskStartFailed = "KERNEL_TASK_START_FAILED";
 } // namespace
 
 Kernel::Kernel(ConfigurationManager& configurationManager, HardwareManager& hardwareManager,
-               PaletteManager& paletteManager, RenderingManager& renderingManager, ModuleManager& moduleManager,
+               PaletteCatalogStore& paletteManager, RenderingManager& renderingManager, ModuleManager& moduleManager,
                Logger& logger)
     : ownedEffectManager_(std::make_unique<EffectManager>(configurationManager)),
       configurationManager_(configurationManager), hardwareManager_(hardwareManager), paletteManager_(paletteManager),
@@ -133,7 +133,7 @@ Kernel::Kernel(ConfigurationManager& configurationManager, HardwareManager& hard
 }
 
 Kernel::Kernel(ConfigurationManager& configurationManager, HardwareManager& hardwareManager,
-               PaletteManager& paletteManager, ModuleManager& moduleManager, Logger& logger)
+               PaletteCatalogStore& paletteManager, ModuleManager& moduleManager, Logger& logger)
     : ownedRenderingManager_(std::make_unique<RenderingManager>(configurationManager)),
       ownedEffectManager_(std::make_unique<EffectManager>(configurationManager)),
       configurationManager_(configurationManager), hardwareManager_(hardwareManager), paletteManager_(paletteManager),
@@ -508,12 +508,12 @@ const Logger& Kernel::logger() const
     return logger_;
 }
 
-PaletteManager& Kernel::palettes()
+PaletteCatalogStore& Kernel::palettes()
 {
     return paletteManager_;
 }
 
-const PaletteManager& Kernel::palettes() const
+const PaletteCatalogStore& Kernel::palettes() const
 {
     return paletteManager_;
 }

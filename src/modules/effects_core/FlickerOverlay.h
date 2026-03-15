@@ -39,7 +39,7 @@ class FlickerOverlay : public BaseEffect
             return defaultFrameDelayMs();
         }
 
-        palette.update(1);
+        EffectsHelper::updatePalette(palette, settings_);
 
         const uint16_t maxBlend = settings_.flickerDepth;
         const std::size_t envelopeCount = computeEnvelopeCount(pixels.size(), settings_.density);
@@ -75,6 +75,7 @@ class FlickerOverlay : public BaseEffect
         // Closed unit interval in 0..65535 for envelope density across pixels.
         uint16_t density = DefaultDensity;
         EffectsHelper::BackgroundMode backgroundMode = EffectsHelper::BackgroundMode::Black;
+        uint32_t paletteStep = EffectsHelper::DefaultPaletteStep;
     };
 
     [[nodiscard]] static lw::colors::palettes::PaletteSampleOptions<Color> makeSamplingOptions()

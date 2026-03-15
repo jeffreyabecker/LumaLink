@@ -60,8 +60,8 @@ picoled/
 │   │   ├── ColorOrder.h        # Color order mapping
 │   │   ├── Segment.h
 │   │   ├── Segment.cpp
-│   │   ├── PaletteManager.h    # Palette catalog/config ownership only
-│   │   ├── PaletteManager.cpp
+│   │   ├── PaletteCatalogStore.h    # Palette catalog/config ownership only
+│   │   ├── PaletteCatalogStore.cpp
 │   │   ├── RenderPipeline.h    # Minimal runtime entry surface; primarily loop()
 │   │   ├── RenderPipeline.cpp
 │   │   ├── Color.h             # Blend, fade, gamma utilities

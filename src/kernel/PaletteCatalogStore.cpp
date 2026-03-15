@@ -1,4 +1,4 @@
-#include "kernel/PaletteManager.h"
+#include "kernel/PaletteCatalogStore.h"
 
 #include <algorithm>
 #include <unordered_map>
@@ -12,23 +12,6 @@ namespace PicoLED
 
 namespace
 {
-
-[[nodiscard]] std::vector<std::string> buildSupportedGeneratorIds()
-{
-    std::vector<std::string> ids;
-    const std::span<const PaletteGeneratorDescriptor> generators = paletteGeneratorDescriptors();
-    ids.reserve(generators.size());
-
-    for (const PaletteGeneratorDescriptor& generator : generators)
-    {
-        ids.push_back(std::string(generator.id));
-    }
-
-    return ids;
-}
-
-static const std::vector<std::string> SupportedGeneratorIds = buildSupportedGeneratorIds();
-
 struct RuntimeBuildResult
 {
     std::vector<PaletteDefinitionConfig> resolvedDefinitions;
@@ -171,13 +154,14 @@ template <typename TCatalog> [[nodiscard]] bool catalogsEqual(const TCatalog& le
 
 } // namespace
 
-PaletteManager::PaletteManager(ConfigurationManager& configurationManager) : configurationManager_(configurationManager)
+PaletteCatalogStore::PaletteCatalogStore(ConfigurationManager& configurationManager)
+    : configurationManager_(configurationManager)
 {
 }
 
-PaletteManager::~PaletteManager() = default;
+PaletteCatalogStore::~PaletteCatalogStore() = default;
 
-bool PaletteManager::begin()
+bool PaletteCatalogStore::begin()
 {
     if (initialized_)
     {
@@ -245,27 +229,22 @@ bool PaletteManager::begin()
     return true;
 }
 
-bool PaletteManager::ready() const
+bool PaletteCatalogStore::ready() const
 {
     return initialized_;
 }
 
-std::span<const std::string> PaletteManager::supportedGeneratorIds() const
-{
-    return std::span<const std::string>(SupportedGeneratorIds.data(), SupportedGeneratorIds.size());
-}
-
-std::span<const PaletteDefinitionConfig> PaletteManager::palettes() const
+std::span<const PaletteDefinitionConfig> PaletteCatalogStore::palettes() const
 {
     return std::span<const PaletteDefinitionConfig>(activeCatalog_.palettes.data(), activeCatalog_.palettes.size());
 }
 
-uint64_t PaletteManager::catalogVersion() const
+uint64_t PaletteCatalogStore::catalogVersion() const
 {
     return catalogVersion_;
 }
 
-bool PaletteManager::replaceActiveCatalog(const PaletteCatalogConfig& catalog)
+bool PaletteCatalogStore::replaceActiveCatalog(const PaletteCatalogConfig& catalog)
 {
     PaletteCatalogConfig filteredCatalog = filterValidCatalog(catalog);
     if (filteredCatalog.palettes.empty() || filteredCatalog.palettes.size() != catalog.palettes.size())
@@ -296,7 +275,7 @@ bool PaletteManager::replaceActiveCatalog(const PaletteCatalogConfig& catalog)
     return persistActiveCatalog();
 }
 
-bool PaletteManager::upsertPalette(const PaletteDefinitionConfig& palette)
+bool PaletteCatalogStore::upsertPalette(const PaletteDefinitionConfig& palette)
 {
     PaletteCatalogConfig updatedCatalog = activeCatalog_;
 
@@ -319,7 +298,7 @@ bool PaletteManager::upsertPalette(const PaletteDefinitionConfig& palette)
     return replaceActiveCatalog(updatedCatalog);
 }
 
-bool PaletteManager::removePalette(std::string_view paletteId)
+bool PaletteCatalogStore::removePalette(std::string_view paletteId)
 {
     PaletteCatalogConfig updatedCatalog = activeCatalog_;
     const auto newEnd =
@@ -340,7 +319,7 @@ bool PaletteManager::removePalette(std::string_view paletteId)
     return replaceActiveCatalog(updatedCatalog);
 }
 
-bool PaletteManager::reorderPalettes(const std::vector<std::string>& orderedIds)
+bool PaletteCatalogStore::reorderPalettes(const std::vector<std::string>& orderedIds)
 {
     if (!hasExactIds(activeCatalog_.palettes, orderedIds))
     {
@@ -366,12 +345,12 @@ bool PaletteManager::reorderPalettes(const std::vector<std::string>& orderedIds)
     return replaceActiveCatalog(updatedCatalog);
 }
 
-bool PaletteManager::persistActiveCatalog()
+bool PaletteCatalogStore::persistActiveCatalog()
 {
     return configurationManager_.write("palettes", activeCatalog_);
 }
 
-bool PaletteManager::rebuildState(const bool allowPartial, bool* catalogChanged)
+bool PaletteCatalogStore::rebuildState(const bool allowPartial, bool* catalogChanged)
 {
     sortCatalog(activeCatalog_);
 

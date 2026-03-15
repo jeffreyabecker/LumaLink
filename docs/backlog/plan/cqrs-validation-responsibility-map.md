@@ -73,7 +73,7 @@ Current locations:
 - [../../src/control/services/SystemControlService.cpp](../../src/control/services/SystemControlService.cpp)
   - validates that `ApplySystemStateCommand` contains at least one field
   - validates brightness range
-- [../../src/kernel/PaletteManager.h](../../src/kernel/PaletteManager.h) and its implementation path
+- [../../src/kernel/PaletteCatalogStore.h](../../src/kernel/PaletteCatalogStore.h) and its implementation path
   - palette upsert/remove/reorder success/failure is decided by palette-domain runtime rules
 - [../../src/control/services/PaletteControlService.cpp](../../src/control/services/PaletteControlService.cpp)
   - command failures such as `PALETTE_UPSERT_FAILED`, `PALETTE_REMOVE_FAILED`, and `PALETTE_REORDER_FAILED` are surfaced from runtime/business decisions

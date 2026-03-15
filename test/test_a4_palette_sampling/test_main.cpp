@@ -5,7 +5,7 @@
 #include <unity.h>
 
 #include "kernel/ConfigurationManager.h"
-#include "kernel/PaletteManager.h"
+#include "kernel/PaletteCatalogStore.h"
 #include "kernel/RenderingManager.h"
 #include "config/PaletteConfig.h"
 #include "render/PaletteFactory.h"
@@ -18,8 +18,8 @@
 using PicoLED::ConfigurationManager;
 using PicoLED::ConfiguredRenderSegmentState;
 using PicoLED::InMemoryRenderCommandQueue;
+using PicoLED::PaletteCatalogStore;
 using PicoLED::PaletteDefinitionConfig;
-using PicoLED::PaletteManager;
 using PicoLED::PaletteSourceConfig;
 using PicoLED::PaletteSourceKind;
 using PicoLED::RenderingManager;
@@ -178,7 +178,7 @@ struct PipelineFixture
 
     HostFsFixture hostFs;
     ConfigurationManager configurationManager;
-    PaletteManager paletteManager;
+    PaletteCatalogStore paletteManager;
     RenderingManager renderingManager;
     InMemoryRenderCommandQueue renderCommandQueue{};
     RenderPipeline pipeline;

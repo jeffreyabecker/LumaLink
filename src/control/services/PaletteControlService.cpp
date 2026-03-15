@@ -53,7 +53,7 @@ toGeneratorReadModel(const PaletteGeneratorDescriptor& generator)
     return model;
 }
 
-[[nodiscard]] const PaletteDefinitionConfig* findPaletteById(const PaletteManager& paletteManager,
+[[nodiscard]] const PaletteDefinitionConfig* findPaletteById(const PaletteCatalogStore& paletteManager,
                                                              std::string_view paletteId)
 {
     for (const PaletteDefinitionConfig& palette : paletteManager.palettes())
@@ -67,7 +67,7 @@ toGeneratorReadModel(const PaletteGeneratorDescriptor& generator)
     return nullptr;
 }
 
-[[nodiscard]] PaletteCatalogReadModel buildCatalogReadModel(const PaletteManager& paletteManager)
+[[nodiscard]] PaletteCatalogReadModel buildCatalogReadModel(const PaletteCatalogStore& paletteManager)
 {
     PaletteCatalogReadModel model;
     model.stateVersion = static_cast<uint32_t>(paletteManager.catalogVersion());
@@ -79,7 +79,6 @@ toGeneratorReadModel(const PaletteGeneratorDescriptor& generator)
 
     for (const PaletteGeneratorDescriptor& generator : paletteGeneratorDescriptors())
     {
-        model.supportedGeneratorIds.push_back(std::string(generator.id));
         model.generators.push_back(toGeneratorReadModel(generator));
     }
 
@@ -91,7 +90,7 @@ toGeneratorReadModel(const PaletteGeneratorDescriptor& generator)
     return model;
 }
 
-[[nodiscard]] PaletteReadModel buildPaletteReadModel(const PaletteManager& paletteManager,
+[[nodiscard]] PaletteReadModel buildPaletteReadModel(const PaletteCatalogStore& paletteManager,
                                                      const PaletteDefinitionConfig& palette)
 {
     PaletteReadModel model;
@@ -106,7 +105,7 @@ class PaletteControlService::PaletteCatalogQueryHandler
     : public IQueryHandler<PaletteControl::GetPaletteCatalogQuery, PaletteControl::PaletteCatalogReadModel>
 {
   public:
-    void bind(PaletteManager* paletteManager) { paletteManager_ = paletteManager; }
+    void bind(PaletteCatalogStore* paletteManager) { paletteManager_ = paletteManager; }
 
     QueryResult<PaletteControl::PaletteCatalogReadModel> execute(const PaletteControl::GetPaletteCatalogQuery&,
                                                                  const QueryContext& context) override
@@ -122,14 +121,14 @@ class PaletteControlService::PaletteCatalogQueryHandler
     }
 
   private:
-    PaletteManager* paletteManager_ = nullptr;
+    PaletteCatalogStore* paletteManager_ = nullptr;
 };
 
 class PaletteControlService::PaletteQueryHandler
     : public IQueryHandler<PaletteControl::GetPaletteQuery, PaletteControl::PaletteReadModel>
 {
   public:
-    void bind(PaletteManager* paletteManager) { paletteManager_ = paletteManager; }
+    void bind(PaletteCatalogStore* paletteManager) { paletteManager_ = paletteManager; }
 
     QueryResult<PaletteControl::PaletteReadModel> execute(const PaletteControl::GetPaletteQuery& query,
                                                           const QueryContext& context) override
@@ -152,13 +151,13 @@ class PaletteControlService::PaletteQueryHandler
     }
 
   private:
-    PaletteManager* paletteManager_ = nullptr;
+    PaletteCatalogStore* paletteManager_ = nullptr;
 };
 
 class PaletteControlService::UpsertPaletteCommandHandler : public ICommandHandler<PaletteControl::UpsertPaletteCommand>
 {
   public:
-    void bind(PaletteManager* paletteManager) { paletteManager_ = paletteManager; }
+    void bind(PaletteCatalogStore* paletteManager) { paletteManager_ = paletteManager; }
 
     CommandResult execute(const PaletteControl::UpsertPaletteCommand& command, const CommandContext& context) override
     {
@@ -180,13 +179,13 @@ class PaletteControlService::UpsertPaletteCommandHandler : public ICommandHandle
     }
 
   private:
-    PaletteManager* paletteManager_ = nullptr;
+    PaletteCatalogStore* paletteManager_ = nullptr;
 };
 
 class PaletteControlService::RemovePaletteCommandHandler : public ICommandHandler<PaletteControl::RemovePaletteCommand>
 {
   public:
-    void bind(PaletteManager* paletteManager) { paletteManager_ = paletteManager; }
+    void bind(PaletteCatalogStore* paletteManager) { paletteManager_ = paletteManager; }
 
     CommandResult execute(const PaletteControl::RemovePaletteCommand& command, const CommandContext& context) override
     {
@@ -208,14 +207,14 @@ class PaletteControlService::RemovePaletteCommandHandler : public ICommandHandle
     }
 
   private:
-    PaletteManager* paletteManager_ = nullptr;
+    PaletteCatalogStore* paletteManager_ = nullptr;
 };
 
 class PaletteControlService::ReorderPalettesCommandHandler
     : public ICommandHandler<PaletteControl::ReorderPalettesCommand>
 {
   public:
-    void bind(PaletteManager* paletteManager) { paletteManager_ = paletteManager; }
+    void bind(PaletteCatalogStore* paletteManager) { paletteManager_ = paletteManager; }
 
     CommandResult execute(const PaletteControl::ReorderPalettesCommand& command, const CommandContext& context) override
     {
@@ -238,10 +237,10 @@ class PaletteControlService::ReorderPalettesCommandHandler
     }
 
   private:
-    PaletteManager* paletteManager_ = nullptr;
+    PaletteCatalogStore* paletteManager_ = nullptr;
 };
 
-void PaletteControlService::bind(PaletteManager& paletteManager)
+void PaletteControlService::bind(PaletteCatalogStore& paletteManager)
 {
     paletteManager_ = &paletteManager;
 

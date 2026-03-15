@@ -3,7 +3,7 @@
 #include "kernel/ConfigurationManager.h"
 #include "kernel/HardwareManager.h"
 #include "kernel/Kernel.h"
-#include "kernel/PaletteManager.h"
+#include "kernel/PaletteCatalogStore.h"
 #include "kernel/RenderingManager.h"
 #include "module/ModuleManager.h"
 #include "observability/Logger.h"
@@ -21,7 +21,7 @@ class App
   private:
     ConfigurationManager config_;
     HardwareManager hardware_;
-    PaletteManager paletteManager_;
+    PaletteCatalogStore paletteManager_;
     RenderingManager renderingManager_;
     ModuleManager moduleManager_;
     Logger logger_;

@@ -30,7 +30,7 @@ class FillEffect : public BaseEffect
   protected:
     uint32_t renderEffect(PixelView& pixels, RuntimePaletteInterface& palette, uint32_t frameNumber) override
     {
-        palette.update(1);
+        EffectsHelper::updatePalette(palette, settings_);
 
         if (pixels.size() == 0)
         {
@@ -50,6 +50,7 @@ class FillEffect : public BaseEffect
         uint32_t phaseTimeMs = DefaultPhaseTimeMs;
         lw::colors::palettes::PaletteSampleOptions<Color> samplingOptions = makeDefaultSampleOptions();
         bool scalePalette = false;
+        uint32_t paletteStep = EffectsHelper::DefaultPaletteStep;
     };
 
     [[nodiscard]] static lw::colors::palettes::PaletteSampleOptions<Color> makeDefaultSampleOptions()

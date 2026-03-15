@@ -17,45 +17,6 @@ namespace PicoLED
 namespace
 {
 
-class SteppedPalette final : public RuntimePaletteInterface
-{
-  public:
-    SteppedPalette(RuntimePaletteHandle palette, const uint8_t defaultUpdateStep)
-        : RuntimePaletteInterface(palette != nullptr ? palette->typeCode() : 0U), palette_(std::move(palette)),
-          defaultUpdateStep_(defaultUpdateStep)
-    {
-    }
-
-    [[nodiscard]] StopsView stops() const override { return palette_->stops(); }
-
-    void update(const uint32_t step) override
-    {
-        const uint32_t effectiveStep = step * static_cast<uint32_t>(defaultUpdateStep_);
-        palette_->update(effectiveStep);
-    }
-
-    void syncTo(RuntimePaletteInterface* that) override
-    {
-        if (that == nullptr || palette_ == nullptr)
-        {
-            return;
-        }
-
-        if (auto* steppedPalette = dynamic_cast<SteppedPalette*>(that))
-        {
-            palette_->syncTo(steppedPalette->palette_.get());
-            steppedPalette->defaultUpdateStep_ = defaultUpdateStep_;
-            return;
-        }
-
-        palette_->syncTo(that);
-    }
-
-  private:
-    RuntimePaletteHandle palette_{};
-    uint8_t defaultUpdateStep_ = 1;
-};
-
 enum class PaletteParameterConversion : uint8_t
 {
     Passthrough,
@@ -68,7 +29,6 @@ struct PaletteGeneratorParameterBinding
     const char* internalKey = nullptr;
     PaletteParameterConversion conversion = PaletteParameterConversion::Passthrough;
     bool applyToPalette = true;
-    bool applyToUpdateStep = false;
 };
 
 struct PaletteGeneratorRegistration
@@ -77,25 +37,6 @@ struct PaletteGeneratorRegistration
     std::span<const PaletteGeneratorParameterBinding> bindings;
     RuntimePaletteHandle (*createPalette)() = nullptr;
 };
-
-[[nodiscard]] bool tryParseUint32(const std::string& text, uint32_t& value)
-{
-    if (text.empty())
-    {
-        return false;
-    }
-
-    errno = 0;
-    char* end = nullptr;
-    const unsigned long long candidate = std::strtoull(text.c_str(), &end, 10);
-    if (errno != 0 || end != text.c_str() + text.size() || candidate > std::numeric_limits<uint32_t>::max())
-    {
-        return false;
-    }
-
-    value = static_cast<uint32_t>(candidate);
-    return true;
-}
 
 [[nodiscard]] bool tryParseUint64(const std::string_view text, uint64_t& value)
 {
@@ -181,7 +122,7 @@ struct PaletteGeneratorRegistration
     return std::make_unique<lw::colors::palettes::RandomCyclePaletteGenerator<Color>>();
 }
 
-static constexpr std::array<PaletteGeneratorParameterDescriptor, 5> RainbowParameterDescriptors{{
+static constexpr std::array<PaletteGeneratorParameterDescriptor, 4> RainbowParameterDescriptors{{
     {.key = "stopCount",
      .valueType = "integer",
      .required = false,
@@ -206,15 +147,9 @@ static constexpr std::array<PaletteGeneratorParameterDescriptor, 5> RainbowParam
      .defaultValue = "0",
      .minimumValue = "0",
      .maximumValue = "255"},
-    {.key = "updateStep",
-     .valueType = "integer",
-     .required = false,
-     .defaultValue = "1",
-     .minimumValue = "0",
-     .maximumValue = "255"},
 }};
 
-static constexpr std::array<PaletteGeneratorParameterDescriptor, 6> TemporalRainbowParameterDescriptors{{
+static constexpr std::array<PaletteGeneratorParameterDescriptor, 5> TemporalRainbowParameterDescriptors{{
     {.key = "stopCount",
      .valueType = "integer",
      .required = false,
@@ -245,12 +180,6 @@ static constexpr std::array<PaletteGeneratorParameterDescriptor, 6> TemporalRain
      .defaultValue = "0",
      .minimumValue = "0",
      .maximumValue = "4294967295"},
-    {.key = "updateStep",
-     .valueType = "integer",
-     .required = false,
-     .defaultValue = "1",
-     .minimumValue = "0",
-     .maximumValue = "255"},
 }};
 
 static constexpr std::array<PaletteGeneratorParameterDescriptor, 3> RandomSmoothParameterDescriptors{{
@@ -310,7 +239,7 @@ static constexpr std::array<PaletteGeneratorDescriptor, 4> GeneratorDescriptors{
      .parameters = std::span<const PaletteGeneratorParameterDescriptor>(RandomCycleParameterDescriptors)},
 }};
 
-static constexpr std::array<PaletteGeneratorParameterBinding, 5> RainbowBindings{{
+static constexpr std::array<PaletteGeneratorParameterBinding, 4> RainbowBindings{{
     {.descriptor = &RainbowParameterDescriptors[0], .internalKey = "stop_count"},
     {.descriptor = &RainbowParameterDescriptors[1],
      .internalKey = "saturation",
@@ -319,10 +248,9 @@ static constexpr std::array<PaletteGeneratorParameterBinding, 5> RainbowBindings
      .internalKey = "brightness",
      .conversion = PaletteParameterConversion::UnitFloatToColorComponent},
     {.descriptor = &RainbowParameterDescriptors[3], .internalKey = "hue_offset"},
-    {.descriptor = &RainbowParameterDescriptors[4], .applyToPalette = false, .applyToUpdateStep = true},
 }};
 
-static constexpr std::array<PaletteGeneratorParameterBinding, 6> TemporalRainbowBindings{{
+static constexpr std::array<PaletteGeneratorParameterBinding, 5> TemporalRainbowBindings{{
     {.descriptor = &TemporalRainbowParameterDescriptors[0], .internalKey = "stop_count"},
     {.descriptor = &TemporalRainbowParameterDescriptors[1],
      .internalKey = "saturation",
@@ -332,19 +260,18 @@ static constexpr std::array<PaletteGeneratorParameterBinding, 6> TemporalRainbow
      .conversion = PaletteParameterConversion::UnitFloatToColorComponent},
     {.descriptor = &TemporalRainbowParameterDescriptors[3], .internalKey = "hue_offset"},
     {.descriptor = &TemporalRainbowParameterDescriptors[4], .internalKey = "step_index"},
-    {.descriptor = &TemporalRainbowParameterDescriptors[5], .applyToPalette = false, .applyToUpdateStep = true},
 }};
 
 static constexpr std::array<PaletteGeneratorParameterBinding, 3> RandomSmoothBindings{{
     {.descriptor = &RandomSmoothParameterDescriptors[0], .internalKey = "stop_count"},
     {.descriptor = &RandomSmoothParameterDescriptors[1], .internalKey = "seed"},
-    {.descriptor = &RandomSmoothParameterDescriptors[2], .internalKey = "progress_step", .applyToUpdateStep = true},
+    {.descriptor = &RandomSmoothParameterDescriptors[2], .internalKey = "progress_step"},
 }};
 
 static constexpr std::array<PaletteGeneratorParameterBinding, 3> RandomCycleBindings{{
     {.descriptor = &RandomCycleParameterDescriptors[0], .internalKey = "stop_count"},
     {.descriptor = &RandomCycleParameterDescriptors[1], .internalKey = "seed"},
-    {.descriptor = &RandomCycleParameterDescriptors[2], .internalKey = "cycle_step", .applyToUpdateStep = true},
+    {.descriptor = &RandomCycleParameterDescriptors[2], .internalKey = "cycle_step"},
 }};
 
 static constexpr std::array<PaletteGeneratorRegistration, 4> GeneratorRegistrations{{
@@ -514,32 +441,6 @@ findParameterBinding(const PaletteGeneratorRegistration& registration, const std
     return true;
 }
 
-[[nodiscard]] uint8_t resolveDefaultUpdateStep(const PaletteGeneratorRegistration& registration,
-                                               const PaletteSourceConfig& source)
-{
-    for (const PaletteGeneratorParameterBinding& binding : registration.bindings)
-    {
-        if (!binding.applyToUpdateStep || binding.descriptor == nullptr)
-        {
-            continue;
-        }
-
-        const std::string* sourceValue = findSourceParameterValue(source, binding);
-        const std::string rawValue =
-            sourceValue != nullptr ? *sourceValue : std::string(binding.descriptor->defaultValue);
-
-        uint32_t parsedValue = 1;
-        if (!tryParseUint32(rawValue, parsedValue))
-        {
-            return 1u;
-        }
-
-        return std::max<uint8_t>(static_cast<uint8_t>(std::min<uint32_t>(parsedValue, 255u)), 1u);
-    }
-
-    return 1u;
-}
-
 } // namespace
 
 std::span<const PaletteGeneratorDescriptor> paletteGeneratorDescriptors()
@@ -575,7 +476,7 @@ bool validatePaletteGeneratorSource(const PaletteSourceConfig& source)
         const PaletteGeneratorParameterBinding* binding = findParameterBinding(*registration, key);
         if (binding == nullptr)
         {
-            continue;
+            return false;
         }
 
         if (binding->descriptor == nullptr || !validateGeneratorParameterValue(*binding->descriptor, value))
@@ -606,7 +507,7 @@ RuntimePaletteHandle buildPaletteGeneratorRuntime(const PaletteSourceConfig& sou
         return nullptr;
     }
 
-    return std::make_unique<SteppedPalette>(std::move(generator), resolveDefaultUpdateStep(*registration, source));
+    return generator;
 }
 
 } // namespace PicoLED

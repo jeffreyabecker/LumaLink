@@ -31,12 +31,30 @@ class PixelSurface
     PicoLED::PixelView view_;
 };
 
-PicoLED::Render::EffectParameterValue makeIntValue(const int32_t value)
+class TrackingPalette final : public PicoLED::RuntimePaletteInterface
 {
-    return PicoLED::Render::EffectParameterValue{value};
-}
+  public:
+    TrackingPalette()
+        : PicoLED::RuntimePaletteInterface(0x54524143u), palette_(PicoLED::RuntimePalette::parse("0,000000|255,FFFFFF"))
+    {
+    }
 
-PicoLED::Render::EffectParameterValue makeFloatValue(const float value)
+    [[nodiscard]] StopsView stops() const override { return palette_.stops(); }
+
+    void update(const uint32_t step) override
+    {
+        ++updateCallCount;
+        lastStep = step;
+    }
+
+    uint32_t updateCallCount = 0;
+    uint32_t lastStep = 0;
+
+  private:
+    PicoLED::RuntimePalette palette_;
+};
+
+PicoLED::Render::EffectParameterValue makeIntValue(const int32_t value)
 {
     return PicoLED::Render::EffectParameterValue{value};
 }
@@ -164,12 +182,30 @@ void test_fill_effect_scale_palette_sets_scaled_sample_count_for_direct_fill_sam
     assertPixelsEqual(surface.pixels(), expected);
 }
 
+void test_fill_effect_palette_step_controls_palette_advancement()
+{
+    PicoLED::Render::FillEffect effect(16);
+    std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
+        {PicoLED::Render::EffectsHelper::PaletteStepParameterId, makeIntValue(7)},
+    };
+    effect.setParameters(parameters);
+
+    TrackingPalette palette;
+    PixelSurface surface(2);
+
+    (void)effect.render(surface.view(), palette, 0);
+
+    TEST_ASSERT_EQUAL_UINT32(1, palette.updateCallCount);
+    TEST_ASSERT_EQUAL_UINT32(7, palette.lastStep);
+}
+
 void test_effects_helper_parses_palette_sample_options_when_settings_expose_sampling_options()
 {
     struct SamplingSettings
     {
         lw::colors::palettes::PaletteSampleOptions<PicoLED::Color> samplingOptions{};
         bool scalePalette = false;
+        uint32_t paletteStep = PicoLED::Render::EffectsHelper::DefaultPaletteStep;
     };
 
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
@@ -178,6 +214,7 @@ void test_effects_helper_parses_palette_sample_options_when_settings_expose_samp
         {PicoLED::Render::EffectsHelper::BlendModeParameterId,
          makeEnumValue(PicoLED::Render::EffectsHelper::BlendModeCosine.data())},
         {PicoLED::Render::EffectsHelper::ScalePaletteParameterId, makeBoolValue(true)},
+        {PicoLED::Render::EffectsHelper::PaletteStepParameterId, makeIntValue(5)},
     };
 
     const SamplingSettings settings = PicoLED::Render::EffectsHelper::fillSettingsFromParameters<SamplingSettings>(
@@ -188,6 +225,7 @@ void test_effects_helper_parses_palette_sample_options_when_settings_expose_samp
     TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(lw::colors::palettes::BlendMode::Cosine),
                             static_cast<uint8_t>(settings.samplingOptions.blendMode));
     TEST_ASSERT_TRUE(settings.scalePalette);
+    TEST_ASSERT_EQUAL_UINT32(5, settings.paletteStep);
 }
 
 int main()
@@ -197,6 +235,7 @@ int main()
     RUN_TEST(test_fill_effect_phase_time_scrolls_palette_sampling_over_time);
     RUN_TEST(test_fill_effect_parameter_updates_preserve_existing_sampling_settings);
     RUN_TEST(test_fill_effect_scale_palette_sets_scaled_sample_count_for_direct_fill_sampling);
+    RUN_TEST(test_fill_effect_palette_step_controls_palette_advancement);
     RUN_TEST(test_effects_helper_parses_palette_sample_options_when_settings_expose_sampling_options);
     return UNITY_END();
 }

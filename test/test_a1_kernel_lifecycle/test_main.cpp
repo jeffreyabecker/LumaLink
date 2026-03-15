@@ -14,7 +14,7 @@
 #include "kernel/EffectRegistration.h"
 #include "kernel/HardwareManager.h"
 #include "kernel/Kernel.h"
-#include "kernel/PaletteManager.h"
+#include "kernel/PaletteCatalogStore.h"
 #include "module/EffectModule.h"
 #include "module/ModuleCatalogContracts.h"
 #include "module/Module.h"
@@ -44,7 +44,7 @@ using PicoLED::Logger;
 using PicoLED::Module;
 using PicoLED::ModuleCatalogReadModel;
 using PicoLED::ModuleManager;
-using PicoLED::PaletteManager;
+using PicoLED::PaletteCatalogStore;
 using PicoLED::QueryContext;
 using PicoLED::StartupIssue;
 using PicoLED::SystemStateReadModel;
@@ -276,7 +276,7 @@ void test_kernel_reaches_running_phase_through_ordered_lifecycle()
     writeDefaultPalettes(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     HardwareManager hardwareManager(configurationManager);
-    PaletteManager paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager(configurationManager);
     ModuleManager moduleManager(configurationManager);
     Logger logger(testNow, 8);
     Kernel kernel(configurationManager, hardwareManager, paletteManager, moduleManager, logger);
@@ -303,7 +303,7 @@ void test_kernel_exposes_ready_effect_manager_during_module_configure_and_setup(
     writeDefaultPalettes(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     HardwareManager hardwareManager(configurationManager);
-    PaletteManager paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager(configurationManager);
     ModuleManager moduleManager(configurationManager);
     EffectRegisteringModule effectModule("effects.lifecycle.module");
     Logger logger(testNow, 8);
@@ -337,7 +337,7 @@ void test_effect_module_can_register_during_setup_phase()
     writeDefaultPalettes(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     HardwareManager hardwareManager(configurationManager);
-    PaletteManager paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager(configurationManager);
     ModuleManager moduleManager(configurationManager);
     EffectRegisteringModule effectModule("effects.lifecycle.setup-module", EffectModuleRegistrationPhase::Setup);
     Logger logger(testNow, 8);
@@ -367,7 +367,7 @@ void test_kernel_runs_module_lifecycle_in_rank_then_name_order()
     writeDefaultPalettes(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     HardwareManager hardwareManager(configurationManager);
-    PaletteManager paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager(configurationManager);
     ModuleManager moduleManager(configurationManager);
     Logger logger(testNow, 8);
     Kernel kernel(configurationManager, hardwareManager, paletteManager, moduleManager, logger);
@@ -403,7 +403,7 @@ void test_kernel_starts_registered_tasks_during_begin()
     writeDefaultPalettes(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     HardwareManager hardwareManager(configurationManager);
-    PaletteManager paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager(configurationManager);
     ModuleManager moduleManager(configurationManager);
     TaskRegisteringModule taskModule("task.module");
     Logger logger(testNow, 8);
@@ -439,7 +439,7 @@ void test_kernel_registers_module_catalog_query_as_baseline_contract_during_conf
     writeDefaultPalettes(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     HardwareManager hardwareManager(configurationManager);
-    PaletteManager paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager(configurationManager);
     ModuleManager moduleManager(configurationManager);
     Logger logger(testNow, 8);
     Kernel kernel(configurationManager, hardwareManager, paletteManager, moduleManager, logger);
@@ -463,7 +463,7 @@ void test_kernel_registers_control_catalog_query_as_baseline_contract_during_con
     writeDefaultPalettes(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     HardwareManager hardwareManager(configurationManager);
-    PaletteManager paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager(configurationManager);
     ModuleManager moduleManager(configurationManager);
     Logger logger(testNow, 8);
     Kernel kernel(configurationManager, hardwareManager, paletteManager, moduleManager, logger);
@@ -511,7 +511,7 @@ void test_kernel_registers_effect_catalog_query_and_flows_tags()
     writeDefaultPalettes(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     HardwareManager hardwareManager(configurationManager);
-    PaletteManager paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager(configurationManager);
     ModuleManager moduleManager(configurationManager);
     EffectRegisteringModule effectModule("effects.lifecycle.module");
     Logger logger(testNow, 8);
@@ -552,11 +552,12 @@ void test_kernel_registers_effect_catalog_query_and_flows_tags()
     TEST_ASSERT_EQUAL_STRING("Fill", fallbackIterator->displayName.c_str());
     TEST_ASSERT_EQUAL_STRING("effects.core", fallbackIterator->sourceModule.c_str());
     TEST_ASSERT_EQUAL_STRING("core,default,fallback,fill", fallbackIterator->tags.c_str());
-    TEST_ASSERT_EQUAL_UINT32(4, static_cast<uint32_t>(fallbackIterator->parameters.size()));
+    TEST_ASSERT_EQUAL_UINT32(5, static_cast<uint32_t>(fallbackIterator->parameters.size()));
     TEST_ASSERT_EQUAL_STRING("phase_time_ms", fallbackIterator->parameters[0].id.c_str());
     TEST_ASSERT_EQUAL_STRING("wrap_mode", fallbackIterator->parameters[1].id.c_str());
     TEST_ASSERT_EQUAL_STRING("blend_mode", fallbackIterator->parameters[2].id.c_str());
     TEST_ASSERT_EQUAL_STRING("scale_palette", fallbackIterator->parameters[3].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("palette_step", fallbackIterator->parameters[4].id.c_str());
 
     const auto timeOverlayIterator =
         std::find_if(result.response->effects.begin(), result.response->effects.end(),
@@ -565,7 +566,7 @@ void test_kernel_registers_effect_catalog_query_and_flows_tags()
     TEST_ASSERT_EQUAL_STRING("Intensity In Time Overlay", timeOverlayIterator->displayName.c_str());
     TEST_ASSERT_EQUAL_STRING("effects.core", timeOverlayIterator->sourceModule.c_str());
     TEST_ASSERT_EQUAL_STRING("core,overlay,intensity,time,waveform", timeOverlayIterator->tags.c_str());
-    TEST_ASSERT_EQUAL_UINT32(7, static_cast<uint32_t>(timeOverlayIterator->parameters.size()));
+    TEST_ASSERT_EQUAL_UINT32(8, static_cast<uint32_t>(timeOverlayIterator->parameters.size()));
     TEST_ASSERT_EQUAL_STRING("cycle_time_ms", timeOverlayIterator->parameters[0].id.c_str());
     TEST_ASSERT_EQUAL_STRING("phase_offset_fraction", timeOverlayIterator->parameters[1].id.c_str());
     TEST_ASSERT_EQUAL_STRING("phase_skew", timeOverlayIterator->parameters[2].id.c_str());
@@ -573,6 +574,7 @@ void test_kernel_registers_effect_catalog_query_and_flows_tags()
     TEST_ASSERT_EQUAL_STRING("maximum_level", timeOverlayIterator->parameters[4].id.c_str());
     TEST_ASSERT_EQUAL_STRING("waveform", timeOverlayIterator->parameters[5].id.c_str());
     TEST_ASSERT_EQUAL_STRING("background_mode", timeOverlayIterator->parameters[6].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("palette_step", timeOverlayIterator->parameters[7].id.c_str());
 
     const auto wipeTravelIterator =
         std::find_if(result.response->effects.begin(), result.response->effects.end(),
@@ -581,12 +583,13 @@ void test_kernel_registers_effect_catalog_query_and_flows_tags()
     TEST_ASSERT_EQUAL_STRING("Wipe Travel", wipeTravelIterator->displayName.c_str());
     TEST_ASSERT_EQUAL_STRING("effects.core", wipeTravelIterator->sourceModule.c_str());
     TEST_ASSERT_EQUAL_STRING("core,motion,transition,wipe,travel", wipeTravelIterator->tags.c_str());
-    TEST_ASSERT_EQUAL_UINT32(5, static_cast<uint32_t>(wipeTravelIterator->parameters.size()));
+    TEST_ASSERT_EQUAL_UINT32(6, static_cast<uint32_t>(wipeTravelIterator->parameters.size()));
     TEST_ASSERT_EQUAL_STRING("travel_time_ms", wipeTravelIterator->parameters[0].id.c_str());
     TEST_ASSERT_EQUAL_STRING("edge_softness", wipeTravelIterator->parameters[1].id.c_str());
     TEST_ASSERT_EQUAL_STRING("background_mode", wipeTravelIterator->parameters[2].id.c_str());
     TEST_ASSERT_EQUAL_STRING("travel_mode", wipeTravelIterator->parameters[3].id.c_str());
     TEST_ASSERT_EQUAL_STRING("scale_palette", wipeTravelIterator->parameters[4].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("palette_step", wipeTravelIterator->parameters[5].id.c_str());
 
     const auto colorLoopIterator =
         std::find_if(result.response->effects.begin(), result.response->effects.end(),
@@ -595,10 +598,11 @@ void test_kernel_registers_effect_catalog_query_and_flows_tags()
     TEST_ASSERT_EQUAL_STRING("ColorLoop", colorLoopIterator->displayName.c_str());
     TEST_ASSERT_EQUAL_STRING("effects.core", colorLoopIterator->sourceModule.c_str());
     TEST_ASSERT_EQUAL_STRING("core,color,cycle", colorLoopIterator->tags.c_str());
-    TEST_ASSERT_EQUAL_UINT32(3, static_cast<uint32_t>(colorLoopIterator->parameters.size()));
+    TEST_ASSERT_EQUAL_UINT32(4, static_cast<uint32_t>(colorLoopIterator->parameters.size()));
     TEST_ASSERT_EQUAL_STRING("phase_time_ms", colorLoopIterator->parameters[0].id.c_str());
     TEST_ASSERT_EQUAL_STRING("phase_offset_fraction", colorLoopIterator->parameters[1].id.c_str());
     TEST_ASSERT_EQUAL_STRING("scale_palette", colorLoopIterator->parameters[2].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("palette_step", colorLoopIterator->parameters[3].id.c_str());
 
     const auto spaceOverlayIterator =
         std::find_if(result.response->effects.begin(), result.response->effects.end(), [](const auto& effect)
@@ -607,7 +611,7 @@ void test_kernel_registers_effect_catalog_query_and_flows_tags()
     TEST_ASSERT_EQUAL_STRING("Intensity In Space Overlay", spaceOverlayIterator->displayName.c_str());
     TEST_ASSERT_EQUAL_STRING("effects.core", spaceOverlayIterator->sourceModule.c_str());
     TEST_ASSERT_EQUAL_STRING("core,overlay,intensity,space,waveform", spaceOverlayIterator->tags.c_str());
-    TEST_ASSERT_EQUAL_UINT32(7, static_cast<uint32_t>(spaceOverlayIterator->parameters.size()));
+    TEST_ASSERT_EQUAL_UINT32(8, static_cast<uint32_t>(spaceOverlayIterator->parameters.size()));
     TEST_ASSERT_EQUAL_STRING("phase_time_ms", spaceOverlayIterator->parameters[0].id.c_str());
     TEST_ASSERT_EQUAL_STRING("phase_offset_fraction", spaceOverlayIterator->parameters[1].id.c_str());
     TEST_ASSERT_EQUAL_STRING("phase_skew", spaceOverlayIterator->parameters[2].id.c_str());
@@ -615,6 +619,7 @@ void test_kernel_registers_effect_catalog_query_and_flows_tags()
     TEST_ASSERT_EQUAL_STRING("maximum_level", spaceOverlayIterator->parameters[4].id.c_str());
     TEST_ASSERT_EQUAL_STRING("waveform", spaceOverlayIterator->parameters[5].id.c_str());
     TEST_ASSERT_EQUAL_STRING("background_mode", spaceOverlayIterator->parameters[6].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("palette_step", spaceOverlayIterator->parameters[7].id.c_str());
 
     const auto flickerOverlayIterator =
         std::find_if(result.response->effects.begin(), result.response->effects.end(),
@@ -623,11 +628,12 @@ void test_kernel_registers_effect_catalog_query_and_flows_tags()
     TEST_ASSERT_EQUAL_STRING("Flicker Overlay", flickerOverlayIterator->displayName.c_str());
     TEST_ASSERT_EQUAL_STRING("effects.core", flickerOverlayIterator->sourceModule.c_str());
     TEST_ASSERT_EQUAL_STRING("core,overlay,flicker,intensity,atmosphere", flickerOverlayIterator->tags.c_str());
-    TEST_ASSERT_EQUAL_UINT32(4, static_cast<uint32_t>(flickerOverlayIterator->parameters.size()));
+    TEST_ASSERT_EQUAL_UINT32(5, static_cast<uint32_t>(flickerOverlayIterator->parameters.size()));
     TEST_ASSERT_EQUAL_STRING("cycle_time_ms", flickerOverlayIterator->parameters[0].id.c_str());
     TEST_ASSERT_EQUAL_STRING("flicker_depth", flickerOverlayIterator->parameters[1].id.c_str());
     TEST_ASSERT_EQUAL_STRING("density", flickerOverlayIterator->parameters[2].id.c_str());
     TEST_ASSERT_EQUAL_STRING("background_mode", flickerOverlayIterator->parameters[3].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("palette_step", flickerOverlayIterator->parameters[4].id.c_str());
 
     const auto sparkleOverlayIterator =
         std::find_if(result.response->effects.begin(), result.response->effects.end(),
@@ -636,11 +642,12 @@ void test_kernel_registers_effect_catalog_query_and_flows_tags()
     TEST_ASSERT_EQUAL_STRING("Sparkle Overlay", sparkleOverlayIterator->displayName.c_str());
     TEST_ASSERT_EQUAL_STRING("effects.core", sparkleOverlayIterator->sourceModule.c_str());
     TEST_ASSERT_EQUAL_STRING("core,overlay,sparkle,glitter", sparkleOverlayIterator->tags.c_str());
-    TEST_ASSERT_EQUAL_UINT32(4, static_cast<uint32_t>(sparkleOverlayIterator->parameters.size()));
+    TEST_ASSERT_EQUAL_UINT32(5, static_cast<uint32_t>(sparkleOverlayIterator->parameters.size()));
     TEST_ASSERT_EQUAL_STRING("spawn_time_ms", sparkleOverlayIterator->parameters[0].id.c_str());
     TEST_ASSERT_EQUAL_STRING("density", sparkleOverlayIterator->parameters[1].id.c_str());
     TEST_ASSERT_EQUAL_STRING("background_mode", sparkleOverlayIterator->parameters[2].id.c_str());
     TEST_ASSERT_EQUAL_STRING("background_level", sparkleOverlayIterator->parameters[3].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("palette_step", sparkleOverlayIterator->parameters[4].id.c_str());
 
     ControlRequestEnvelope request;
     request.kind = ControlContractKind::Query;
@@ -673,18 +680,19 @@ void test_kernel_registers_effect_catalog_query_and_flows_tags()
                      [](const auto& effect) { return effect.id == EffectsCoreModule::DefaultEffectId; });
     TEST_ASSERT_TRUE(dispatchedFallbackIterator != dispatchedModel.effects.end());
     TEST_ASSERT_EQUAL_STRING("Fill", dispatchedFallbackIterator->displayName.c_str());
-    TEST_ASSERT_EQUAL_UINT32(4, static_cast<uint32_t>(dispatchedFallbackIterator->parameters.size()));
+    TEST_ASSERT_EQUAL_UINT32(5, static_cast<uint32_t>(dispatchedFallbackIterator->parameters.size()));
     TEST_ASSERT_EQUAL_STRING("phase_time_ms", dispatchedFallbackIterator->parameters[0].id.c_str());
     TEST_ASSERT_EQUAL_STRING("wrap_mode", dispatchedFallbackIterator->parameters[1].id.c_str());
     TEST_ASSERT_EQUAL_STRING("blend_mode", dispatchedFallbackIterator->parameters[2].id.c_str());
     TEST_ASSERT_EQUAL_STRING("scale_palette", dispatchedFallbackIterator->parameters[3].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("palette_step", dispatchedFallbackIterator->parameters[4].id.c_str());
 
     const auto dispatchedTimeOverlayIterator =
         std::find_if(dispatchedModel.effects.begin(), dispatchedModel.effects.end(),
                      [](const auto& effect) { return effect.id == EffectsCoreModule::IntensityInTimeOverlayEffectId; });
     TEST_ASSERT_TRUE(dispatchedTimeOverlayIterator != dispatchedModel.effects.end());
     TEST_ASSERT_EQUAL_STRING("Intensity In Time Overlay", dispatchedTimeOverlayIterator->displayName.c_str());
-    TEST_ASSERT_EQUAL_UINT32(7, static_cast<uint32_t>(dispatchedTimeOverlayIterator->parameters.size()));
+    TEST_ASSERT_EQUAL_UINT32(8, static_cast<uint32_t>(dispatchedTimeOverlayIterator->parameters.size()));
     TEST_ASSERT_EQUAL_STRING("cycle_time_ms", dispatchedTimeOverlayIterator->parameters[0].id.c_str());
     TEST_ASSERT_EQUAL_STRING("phase_offset_fraction", dispatchedTimeOverlayIterator->parameters[1].id.c_str());
     TEST_ASSERT_EQUAL_STRING("phase_skew", dispatchedTimeOverlayIterator->parameters[2].id.c_str());
@@ -692,35 +700,38 @@ void test_kernel_registers_effect_catalog_query_and_flows_tags()
     TEST_ASSERT_EQUAL_STRING("maximum_level", dispatchedTimeOverlayIterator->parameters[4].id.c_str());
     TEST_ASSERT_EQUAL_STRING("waveform", dispatchedTimeOverlayIterator->parameters[5].id.c_str());
     TEST_ASSERT_EQUAL_STRING("background_mode", dispatchedTimeOverlayIterator->parameters[6].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("palette_step", dispatchedTimeOverlayIterator->parameters[7].id.c_str());
 
     const auto dispatchedWipeTravelIterator =
         std::find_if(dispatchedModel.effects.begin(), dispatchedModel.effects.end(),
                      [](const auto& effect) { return effect.id == EffectsCoreModule::WipeTravelEffectId; });
     TEST_ASSERT_TRUE(dispatchedWipeTravelIterator != dispatchedModel.effects.end());
     TEST_ASSERT_EQUAL_STRING("Wipe Travel", dispatchedWipeTravelIterator->displayName.c_str());
-    TEST_ASSERT_EQUAL_UINT32(5, static_cast<uint32_t>(dispatchedWipeTravelIterator->parameters.size()));
+    TEST_ASSERT_EQUAL_UINT32(6, static_cast<uint32_t>(dispatchedWipeTravelIterator->parameters.size()));
     TEST_ASSERT_EQUAL_STRING("travel_time_ms", dispatchedWipeTravelIterator->parameters[0].id.c_str());
     TEST_ASSERT_EQUAL_STRING("edge_softness", dispatchedWipeTravelIterator->parameters[1].id.c_str());
     TEST_ASSERT_EQUAL_STRING("background_mode", dispatchedWipeTravelIterator->parameters[2].id.c_str());
     TEST_ASSERT_EQUAL_STRING("travel_mode", dispatchedWipeTravelIterator->parameters[3].id.c_str());
     TEST_ASSERT_EQUAL_STRING("scale_palette", dispatchedWipeTravelIterator->parameters[4].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("palette_step", dispatchedWipeTravelIterator->parameters[5].id.c_str());
 
     const auto dispatchedColorLoopIterator =
         std::find_if(dispatchedModel.effects.begin(), dispatchedModel.effects.end(),
                      [](const auto& effect) { return effect.id == EffectsCoreModule::ColorLoopEffectId; });
     TEST_ASSERT_TRUE(dispatchedColorLoopIterator != dispatchedModel.effects.end());
     TEST_ASSERT_EQUAL_STRING("ColorLoop", dispatchedColorLoopIterator->displayName.c_str());
-    TEST_ASSERT_EQUAL_UINT32(3, static_cast<uint32_t>(dispatchedColorLoopIterator->parameters.size()));
+    TEST_ASSERT_EQUAL_UINT32(4, static_cast<uint32_t>(dispatchedColorLoopIterator->parameters.size()));
     TEST_ASSERT_EQUAL_STRING("phase_time_ms", dispatchedColorLoopIterator->parameters[0].id.c_str());
     TEST_ASSERT_EQUAL_STRING("phase_offset_fraction", dispatchedColorLoopIterator->parameters[1].id.c_str());
     TEST_ASSERT_EQUAL_STRING("scale_palette", dispatchedColorLoopIterator->parameters[2].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("palette_step", dispatchedColorLoopIterator->parameters[3].id.c_str());
 
     const auto dispatchedSpaceOverlayIterator =
         std::find_if(dispatchedModel.effects.begin(), dispatchedModel.effects.end(), [](const auto& effect)
                      { return effect.id == EffectsCoreModule::IntensityInSpaceOverlayEffectId; });
     TEST_ASSERT_TRUE(dispatchedSpaceOverlayIterator != dispatchedModel.effects.end());
     TEST_ASSERT_EQUAL_STRING("Intensity In Space Overlay", dispatchedSpaceOverlayIterator->displayName.c_str());
-    TEST_ASSERT_EQUAL_UINT32(7, static_cast<uint32_t>(dispatchedSpaceOverlayIterator->parameters.size()));
+    TEST_ASSERT_EQUAL_UINT32(8, static_cast<uint32_t>(dispatchedSpaceOverlayIterator->parameters.size()));
     TEST_ASSERT_EQUAL_STRING("phase_time_ms", dispatchedSpaceOverlayIterator->parameters[0].id.c_str());
     TEST_ASSERT_EQUAL_STRING("phase_offset_fraction", dispatchedSpaceOverlayIterator->parameters[1].id.c_str());
     TEST_ASSERT_EQUAL_STRING("phase_skew", dispatchedSpaceOverlayIterator->parameters[2].id.c_str());
@@ -728,28 +739,31 @@ void test_kernel_registers_effect_catalog_query_and_flows_tags()
     TEST_ASSERT_EQUAL_STRING("maximum_level", dispatchedSpaceOverlayIterator->parameters[4].id.c_str());
     TEST_ASSERT_EQUAL_STRING("waveform", dispatchedSpaceOverlayIterator->parameters[5].id.c_str());
     TEST_ASSERT_EQUAL_STRING("background_mode", dispatchedSpaceOverlayIterator->parameters[6].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("palette_step", dispatchedSpaceOverlayIterator->parameters[7].id.c_str());
 
     const auto dispatchedFlickerOverlayIterator =
         std::find_if(dispatchedModel.effects.begin(), dispatchedModel.effects.end(),
                      [](const auto& effect) { return effect.id == EffectsCoreModule::FlickerOverlayEffectId; });
     TEST_ASSERT_TRUE(dispatchedFlickerOverlayIterator != dispatchedModel.effects.end());
     TEST_ASSERT_EQUAL_STRING("Flicker Overlay", dispatchedFlickerOverlayIterator->displayName.c_str());
-    TEST_ASSERT_EQUAL_UINT32(4, static_cast<uint32_t>(dispatchedFlickerOverlayIterator->parameters.size()));
+    TEST_ASSERT_EQUAL_UINT32(5, static_cast<uint32_t>(dispatchedFlickerOverlayIterator->parameters.size()));
     TEST_ASSERT_EQUAL_STRING("cycle_time_ms", dispatchedFlickerOverlayIterator->parameters[0].id.c_str());
     TEST_ASSERT_EQUAL_STRING("flicker_depth", dispatchedFlickerOverlayIterator->parameters[1].id.c_str());
     TEST_ASSERT_EQUAL_STRING("density", dispatchedFlickerOverlayIterator->parameters[2].id.c_str());
     TEST_ASSERT_EQUAL_STRING("background_mode", dispatchedFlickerOverlayIterator->parameters[3].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("palette_step", dispatchedFlickerOverlayIterator->parameters[4].id.c_str());
 
     const auto dispatchedSparkleOverlayIterator =
         std::find_if(dispatchedModel.effects.begin(), dispatchedModel.effects.end(),
                      [](const auto& effect) { return effect.id == EffectsCoreModule::SparkleOverlayEffectId; });
     TEST_ASSERT_TRUE(dispatchedSparkleOverlayIterator != dispatchedModel.effects.end());
     TEST_ASSERT_EQUAL_STRING("Sparkle Overlay", dispatchedSparkleOverlayIterator->displayName.c_str());
-    TEST_ASSERT_EQUAL_UINT32(4, static_cast<uint32_t>(dispatchedSparkleOverlayIterator->parameters.size()));
+    TEST_ASSERT_EQUAL_UINT32(5, static_cast<uint32_t>(dispatchedSparkleOverlayIterator->parameters.size()));
     TEST_ASSERT_EQUAL_STRING("spawn_time_ms", dispatchedSparkleOverlayIterator->parameters[0].id.c_str());
     TEST_ASSERT_EQUAL_STRING("density", dispatchedSparkleOverlayIterator->parameters[1].id.c_str());
     TEST_ASSERT_EQUAL_STRING("background_mode", dispatchedSparkleOverlayIterator->parameters[2].id.c_str());
     TEST_ASSERT_EQUAL_STRING("background_level", dispatchedSparkleOverlayIterator->parameters[3].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("palette_step", dispatchedSparkleOverlayIterator->parameters[4].id.c_str());
 }
 
 void test_kernel_registers_and_executes_baseline_system_state_contracts_during_configure()
@@ -758,7 +772,7 @@ void test_kernel_registers_and_executes_baseline_system_state_contracts_during_c
     writeDefaultPalettes(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     HardwareManager hardwareManager(configurationManager);
-    PaletteManager paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager(configurationManager);
     ModuleManager moduleManager(configurationManager);
     Logger logger(testNow, 8);
     Kernel kernel(configurationManager, hardwareManager, paletteManager, moduleManager, logger);
@@ -803,7 +817,7 @@ void test_kernel_rejects_invalid_lifecycle_transition_with_stable_code()
     writeDefaultPalettes(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     HardwareManager hardwareManager(configurationManager);
-    PaletteManager paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager(configurationManager);
     ModuleManager moduleManager(configurationManager);
     Logger logger(testNow, 8);
     Kernel kernel(configurationManager, hardwareManager, paletteManager, moduleManager, logger);
@@ -820,7 +834,7 @@ void test_kernel_reports_config_load_failure_with_stable_code()
     FS filesystem;
     ConfigurationManager configurationManager(filesystem, "/config");
     HardwareManager hardwareManager(configurationManager);
-    PaletteManager paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager(configurationManager);
     ModuleManager moduleManager(configurationManager);
     Logger logger(testNow, 8);
     Kernel kernel(configurationManager, hardwareManager, paletteManager, moduleManager, logger);
@@ -842,7 +856,7 @@ void test_kernel_degrades_when_optional_module_fails_during_setup()
     writeDefaultPalettes(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     HardwareManager hardwareManager(configurationManager);
-    PaletteManager paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager(configurationManager);
     ModuleManager moduleManager(configurationManager);
     RecordingModule optionalModule("optional.module", 50, false);
     RecordingModule healthyModule("healthy.module", 10, false);
@@ -879,7 +893,7 @@ void test_kernel_faults_when_critical_module_fails_during_begin()
     writeDefaultPalettes(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     HardwareManager hardwareManager(configurationManager);
-    PaletteManager paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager(configurationManager);
     ModuleManager moduleManager(configurationManager);
     RecordingModule criticalModule("critical.module", 0, true);
     RecordingModule healthyModule("healthy.module", 10, false);
@@ -917,7 +931,7 @@ void test_kernel_faults_when_rank_zero_module_fails_without_explicit_critical_fl
     writeDefaultPalettes(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     HardwareManager hardwareManager(configurationManager);
-    PaletteManager paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager(configurationManager);
     ModuleManager moduleManager(configurationManager);
     RecordingModule rankZeroModule("rank.zero.module", 0, false);
     RecordingModule healthyModule("healthy.module", 10, false);
@@ -955,7 +969,7 @@ void test_kernel_faults_when_nonzero_rank_module_is_explicitly_critical()
     writeDefaultPalettes(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     HardwareManager hardwareManager(configurationManager);
-    PaletteManager paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager(configurationManager);
     ModuleManager moduleManager(configurationManager);
     RecordingModule explicitCriticalModule("explicit.critical.module", 25, true);
     RecordingModule healthyModule("healthy.module", 10, false);
@@ -987,7 +1001,7 @@ void test_kernel_records_startup_issue_in_logger()
     writeDefaultPalettes(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
     HardwareManager hardwareManager(configurationManager);
-    PaletteManager paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager(configurationManager);
     ModuleManager moduleManager(configurationManager);
     Logger logger(testNow, 8);
     Kernel kernel(configurationManager, hardwareManager, paletteManager, moduleManager, logger);

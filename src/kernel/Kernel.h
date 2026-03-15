@@ -19,7 +19,7 @@
 #include "kernel/EffectCatalogQuery.h"
 #include "kernel/EffectManager.h"
 #include "kernel/HardwareManager.h"
-#include "kernel/PaletteManager.h"
+#include "kernel/PaletteCatalogStore.h"
 #include "kernel/RenderingManager.h"
 #include "module/ModuleCatalogQuery.h"
 #include "module/ModuleManager.h"
@@ -73,10 +73,11 @@ struct KernelTaskRegistration
 class Kernel
 {
   public:
-    Kernel(ConfigurationManager& configurationManager, HardwareManager& hardwareManager, PaletteManager& paletteManager,
-           RenderingManager& renderingManager, ModuleManager& moduleManager, Logger& logger);
-    Kernel(ConfigurationManager& configurationManager, HardwareManager& hardwareManager, PaletteManager& paletteManager,
-           ModuleManager& moduleManager, Logger& logger);
+    Kernel(ConfigurationManager& configurationManager, HardwareManager& hardwareManager,
+           PaletteCatalogStore& paletteManager, RenderingManager& renderingManager, ModuleManager& moduleManager,
+           Logger& logger);
+    Kernel(ConfigurationManager& configurationManager, HardwareManager& hardwareManager,
+           PaletteCatalogStore& paletteManager, ModuleManager& moduleManager, Logger& logger);
 
     bool configure();
     bool setup();
@@ -101,8 +102,8 @@ class Kernel
     [[nodiscard]] const ControlDispatcher& controlDispatcher() const;
     [[nodiscard]] Logger& logger();
     [[nodiscard]] const Logger& logger() const;
-    [[nodiscard]] PaletteManager& palettes();
-    [[nodiscard]] const PaletteManager& palettes() const;
+    [[nodiscard]] PaletteCatalogStore& palettes();
+    [[nodiscard]] const PaletteCatalogStore& palettes() const;
     [[nodiscard]] EffectManager& effects();
     [[nodiscard]] const EffectManager& effects() const;
     [[nodiscard]] ModuleManager& modules();
@@ -129,7 +130,7 @@ class Kernel
     std::unique_ptr<RenderPipeline> ownedRenderPipeline_{};
     ConfigurationManager& configurationManager_;
     HardwareManager& hardwareManager_;
-    PaletteManager& paletteManager_;
+    PaletteCatalogStore& paletteManager_;
     EffectManager& effectManager_;
     RenderingManager& renderingManager_;
     ModuleManager& moduleManager_;

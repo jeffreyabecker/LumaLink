@@ -5,14 +5,14 @@
 
 #include "config/PaletteConfig.h"
 #include "kernel/ConfigurationManager.h"
-#include "kernel/PaletteManager.h"
+#include "kernel/PaletteCatalogStore.h"
 #include "render/PaletteFactory.h"
 #include "HostFsFixture.h"
 
 using PicoLED::ConfigurationManager;
 using PicoLED::PaletteCatalogConfig;
+using PicoLED::PaletteCatalogStore;
 using PicoLED::PaletteDefinitionConfig;
-using PicoLED::PaletteManager;
 using PicoLED::PaletteSourceKind;
 using PicoLED::RuntimePaletteHandle;
 using PicoLED::Test::HostFsFixture;
@@ -119,8 +119,7 @@ void writeGeneratorCatalog(HostFsFixture& fixture)
           "stopCount": 4,
           "saturation": 1.0,
           "brightness": 1.0,
-          "hueOffset": 0,
-          "updateStep": 1
+          "hueOffset": 0
         }
       }
     },
@@ -144,7 +143,7 @@ void writeGeneratorCatalog(HostFsFixture& fixture)
       "source": {
         "generatorId": "lw.temporal-rainbow",
         "params": {
-          "updateStep": 3
+          "stepIndex": 3
         }
       }
     },
@@ -241,7 +240,7 @@ void test_palette_manager_seeds_active_catalog_from_defaults_on_first_boot()
     writeDefaultCatalog(fixture);
 
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
-    PaletteManager paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager(configurationManager);
 
     TEST_ASSERT_TRUE(configurationManager.begin());
     TEST_ASSERT_TRUE(paletteManager.begin());
@@ -282,7 +281,7 @@ void test_palette_manager_filters_invalid_active_entries_and_keeps_valid_palette
 })");
 
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
-    PaletteManager paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager(configurationManager);
 
     TEST_ASSERT_TRUE(configurationManager.begin());
     TEST_ASSERT_TRUE(paletteManager.begin());
@@ -300,7 +299,7 @@ void test_palette_manager_supports_update_remove_and_reorder_persistence()
     writeDefaultCatalog(fixture);
 
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
-    PaletteManager paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager(configurationManager);
 
     TEST_ASSERT_TRUE(configurationManager.begin());
     TEST_ASSERT_TRUE(paletteManager.begin());
@@ -334,7 +333,7 @@ void test_palette_manager_resolves_missing_palette_ids_to_fallback_palette()
     writeDefaultCatalog(fixture);
 
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
-    PaletteManager paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager(configurationManager);
 
     TEST_ASSERT_TRUE(configurationManager.begin());
     TEST_ASSERT_TRUE(paletteManager.begin());
@@ -360,7 +359,7 @@ void test_palette_manager_resolve_palette_returns_independent_runtime_instances(
     writeGeneratorCatalog(fixture);
 
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
-    PaletteManager paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager(configurationManager);
 
     TEST_ASSERT_TRUE(configurationManager.begin());
     TEST_ASSERT_TRUE(paletteManager.begin());
@@ -394,16 +393,10 @@ void test_palette_manager_registers_documented_generator_ids_and_resolves_genera
     writeGeneratorCatalog(fixture);
 
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
-    PaletteManager paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager(configurationManager);
 
     TEST_ASSERT_TRUE(configurationManager.begin());
     TEST_ASSERT_TRUE(paletteManager.begin());
-
-    TEST_ASSERT_EQUAL_UINT32(4, paletteManager.supportedGeneratorIds().size());
-    TEST_ASSERT_EQUAL_STRING("lw.rainbow", paletteManager.supportedGeneratorIds()[0].c_str());
-    TEST_ASSERT_EQUAL_STRING("lw.temporal-rainbow", paletteManager.supportedGeneratorIds()[1].c_str());
-    TEST_ASSERT_EQUAL_STRING("lw.random-smooth", paletteManager.supportedGeneratorIds()[2].c_str());
-    TEST_ASSERT_EQUAL_STRING("lw.random-cycle", paletteManager.supportedGeneratorIds()[3].c_str());
 
     RuntimePaletteHandle rainbow = buildResolvedPalette(paletteManager.palettes(), "rainbow");
     RuntimePaletteHandle temporalRainbow = buildResolvedPalette(paletteManager.palettes(), "temporal-rainbow");
@@ -432,7 +425,7 @@ void test_palette_manager_refreshes_generator_palettes_without_mutating_static_s
     writeGeneratorCatalog(fixture);
 
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
-    PaletteManager paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager(configurationManager);
 
     TEST_ASSERT_TRUE(configurationManager.begin());
     TEST_ASSERT_TRUE(paletteManager.begin());
@@ -470,7 +463,7 @@ void test_palette_manager_refreshes_generator_palettes_without_mutating_static_s
     TEST_ASSERT_FALSE(animatedBefore == animatedAfter);
 
     ConfigurationManager secondConfigurationManager(fixture.filesystem(), "/config");
-    PaletteManager secondPaletteManager(secondConfigurationManager);
+    PaletteCatalogStore secondPaletteManager(secondConfigurationManager);
 
     TEST_ASSERT_TRUE(secondConfigurationManager.begin());
     TEST_ASSERT_TRUE(secondPaletteManager.begin());
@@ -493,7 +486,7 @@ void test_palette_manager_rejects_invalid_or_unsupported_generator_updates()
     writeDefaultCatalog(fixture);
 
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
-    PaletteManager paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager(configurationManager);
 
     TEST_ASSERT_TRUE(configurationManager.begin());
     TEST_ASSERT_TRUE(paletteManager.begin());
@@ -509,8 +502,16 @@ void test_palette_manager_rejects_invalid_or_unsupported_generator_updates()
     TEST_ASSERT_FALSE(paletteManager.upsertPalette(invalidRainbow));
 
     const PaletteDefinitionConfig invalidTemporalRainbow = makeGeneratorPalette(
-        "bad-temporal-rainbow", "Bad Temporal Rainbow", 41.0, "lw.temporal-rainbow", "{\"updateStep\":300}");
+        "bad-temporal-rainbow", "Bad Temporal Rainbow", 41.0, "lw.temporal-rainbow", "{\"stepIndex\":4294967296}");
     TEST_ASSERT_FALSE(paletteManager.upsertPalette(invalidTemporalRainbow));
+
+    const PaletteDefinitionConfig legacyRainbow =
+        makeGeneratorPalette("legacy-rainbow", "Legacy Rainbow", 42.0, "lw.rainbow", "{\"updateStep\":1}");
+    TEST_ASSERT_FALSE(paletteManager.upsertPalette(legacyRainbow));
+
+    const PaletteDefinitionConfig legacyTemporalRainbow = makeGeneratorPalette(
+        "legacy-temporal-rainbow", "Legacy Temporal Rainbow", 43.0, "lw.temporal-rainbow", "{\"updateStep\":3}");
+    TEST_ASSERT_FALSE(paletteManager.upsertPalette(legacyTemporalRainbow));
 
     TEST_ASSERT_EQUAL_UINT32(beforeCount, paletteManager.palettes().size());
 }
@@ -521,7 +522,7 @@ void test_palette_manager_resolves_documented_multichannel_stop_palettes()
     writeMultiChannelStopCatalog(fixture);
 
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
-    PaletteManager paletteManager(configurationManager);
+    PaletteCatalogStore paletteManager(configurationManager);
 
     TEST_ASSERT_TRUE(configurationManager.begin());
     TEST_ASSERT_TRUE(paletteManager.begin());

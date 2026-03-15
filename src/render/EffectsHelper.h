@@ -30,6 +30,8 @@ inline constexpr std::string_view WaveformParameterId = "waveform";
 inline constexpr std::string_view WrapModeParameterId = "wrap_mode";
 inline constexpr std::string_view BlendModeParameterId = "blend_mode";
 inline constexpr std::string_view ScalePaletteParameterId = "scale_palette";
+inline constexpr std::string_view PaletteStepParameterId = "palette_step";
+inline constexpr uint32_t DefaultPaletteStep = 1U;
 
 inline constexpr std::string_view BackgroundModeBlack = "black";
 inline constexpr std::string_view BackgroundModeWhite = "white";
@@ -563,6 +565,11 @@ struct TravelBlendState
     return value == TravelModeBounceRefill ? TravelMode::BounceRefill : TravelMode::OneWayReset;
 }
 
+[[nodiscard]] inline uint32_t sanitizePaletteStep(const int32_t value)
+{
+    return static_cast<uint32_t>(std::clamp<int32_t>(value, 0, 255));
+}
+
 template <typename TSettings>
 [[nodiscard]] TSettings
 applySettingsFromParameters(const std::span<std::pair<std::string_view, EffectParameterValue>>& parameters,
@@ -802,6 +809,19 @@ applySettingsFromParameters(const std::span<std::pair<std::string_view, EffectPa
             }
         }
 
+        if constexpr (requires(TSettings candidate, const uint32_t parsed) { candidate.paletteStep = parsed; })
+        {
+            if (parameterId == PaletteStepParameterId)
+            {
+                if (const int32_t* concreteValue = std::get_if<int32_t>(&value))
+                {
+                    settings.paletteStep = sanitizePaletteStep(*concreteValue);
+                }
+
+                continue;
+            }
+        }
+
         if constexpr (requires(TSettings candidate, const TravelMode parsed) { candidate.travelMode = parsed; })
         {
             if (parameterId == TravelModeParameterId)
@@ -817,6 +837,18 @@ applySettingsFromParameters(const std::span<std::pair<std::string_view, EffectPa
     }
 
     return settings;
+}
+
+template <typename TSettings> void updatePalette(RuntimePaletteInterface& palette, const TSettings& settings)
+{
+    if constexpr (requires(const TSettings candidate) { candidate.paletteStep; })
+    {
+        palette.update(settings.paletteStep);
+    }
+    else
+    {
+        palette.update(DefaultPaletteStep);
+    }
 }
 
 template <typename TSettings>

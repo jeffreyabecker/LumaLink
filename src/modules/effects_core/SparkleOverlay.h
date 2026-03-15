@@ -38,7 +38,7 @@ class SparkleOverlay : public BaseEffect
             return defaultFrameDelayMs();
         }
 
-        palette.update(1);
+        EffectsHelper::updatePalette(palette, settings_);
 
         const auto options = makeSamplingOptions();
         const EffectsHelper::BackgroundColorSampler backgroundSampler(palette, settings_.backgroundMode, options);
@@ -69,6 +69,7 @@ class SparkleOverlay : public BaseEffect
         EffectsHelper::BackgroundMode backgroundMode = EffectsHelper::BackgroundMode::Black;
         // Closed unit interval in 0..65535 for background brightness scaling.
         uint16_t backgroundLevel = DefaultBackgroundLevel;
+        uint32_t paletteStep = EffectsHelper::DefaultPaletteStep;
     };
 
     [[nodiscard]] static lw::colors::palettes::PaletteSampleOptions<Color> makeSamplingOptions()

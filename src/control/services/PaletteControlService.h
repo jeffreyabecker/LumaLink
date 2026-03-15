@@ -7,7 +7,7 @@
 #include "control/ControlDispatcher.h"
 #include "control/QueryBus.h"
 #include "control/contracts/palette/PaletteControlContracts.h"
-#include "kernel/PaletteManager.h"
+#include "kernel/PaletteCatalogStore.h"
 
 namespace PicoLED
 {
@@ -15,7 +15,7 @@ namespace PicoLED
 class PaletteControlService
 {
   public:
-    void bind(PaletteManager& paletteManager);
+    void bind(PaletteCatalogStore& paletteManager);
 
     [[nodiscard]] bool registerHandlers(CommandBus& commands, QueryBus& queries, std::string_view owner);
     [[nodiscard]] bool registerCatalog(ControlCatalogProvider& catalog, std::string_view provider);
@@ -28,7 +28,7 @@ class PaletteControlService
     class RemovePaletteCommandHandler;
     class ReorderPalettesCommandHandler;
 
-    PaletteManager* paletteManager_ = nullptr;
+    PaletteCatalogStore* paletteManager_ = nullptr;
     PaletteCatalogQueryHandler* catalogQueryHandler_ = nullptr;
     PaletteQueryHandler* paletteQueryHandler_ = nullptr;
     UpsertPaletteCommandHandler* upsertCommandHandler_ = nullptr;

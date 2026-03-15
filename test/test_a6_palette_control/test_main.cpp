@@ -10,7 +10,7 @@
 #include "kernel/ConfigurationManager.h"
 #include "kernel/HardwareManager.h"
 #include "kernel/Kernel.h"
-#include "kernel/PaletteManager.h"
+#include "kernel/PaletteCatalogStore.h"
 #include "module/ModuleManager.h"
 #include "observability/Logger.h"
 #include "HostFsFixture.h"
@@ -25,7 +25,7 @@ using PicoLED::HardwareManager;
 using PicoLED::Kernel;
 using PicoLED::Logger;
 using PicoLED::ModuleManager;
-using PicoLED::PaletteManager;
+using PicoLED::PaletteCatalogStore;
 using PicoLED::QueryContext;
 using PicoLED::Test::HostFsFixture;
 
@@ -79,7 +79,7 @@ struct KernelFixture
     HostFsFixture filesystemFixture{};
     ConfigurationManager configurationManager{filesystemFixture.filesystem(), "/config"};
     HardwareManager hardwareManager{configurationManager};
-    PaletteManager paletteManager{configurationManager};
+    PaletteCatalogStore paletteManager{configurationManager};
     ModuleManager moduleManager{configurationManager};
     Logger logger{testNow, 8};
     Kernel kernel{configurationManager, hardwareManager, paletteManager, moduleManager, logger};
@@ -228,19 +228,18 @@ void test_palette_catalog_query_returns_serial_friendly_read_model()
     TEST_ASSERT_TRUE(result.response.has_value());
     TEST_ASSERT_EQUAL_UINT32(1, result.response->schemaVersion);
     TEST_ASSERT_EQUAL_STRING("fallback", result.response->fallbackPaletteId.c_str());
-    TEST_ASSERT_EQUAL_UINT32(4, result.response->supportedGeneratorIds.size());
     TEST_ASSERT_EQUAL_UINT32(4, result.response->generators.size());
     TEST_ASSERT_EQUAL_UINT32(2, result.response->palettes.size());
     TEST_ASSERT_EQUAL_STRING("lw.rainbow", result.response->generators[0].id.c_str());
     TEST_ASSERT_EQUAL_STRING("Rainbow", result.response->generators[0].displayName.c_str());
-    TEST_ASSERT_EQUAL_UINT32(5, result.response->generators[0].parameters.size());
+    TEST_ASSERT_EQUAL_UINT32(4, result.response->generators[0].parameters.size());
     TEST_ASSERT_EQUAL_STRING("stopCount", result.response->generators[0].parameters[0].key.c_str());
     TEST_ASSERT_EQUAL_STRING("integer", result.response->generators[0].parameters[0].valueType.c_str());
     TEST_ASSERT_EQUAL_STRING("16", result.response->generators[0].parameters[0].defaultValue.c_str());
     TEST_ASSERT_EQUAL_STRING("2", result.response->generators[0].parameters[0].minimumValue.c_str());
     TEST_ASSERT_EQUAL_STRING("64", result.response->generators[0].parameters[0].maximumValue.c_str());
     TEST_ASSERT_EQUAL_STRING("lw.temporal-rainbow", result.response->generators[1].id.c_str());
-    TEST_ASSERT_EQUAL_UINT32(6, result.response->generators[1].parameters.size());
+    TEST_ASSERT_EQUAL_UINT32(5, result.response->generators[1].parameters.size());
     TEST_ASSERT_EQUAL_STRING("stepIndex", result.response->generators[1].parameters[4].key.c_str());
     TEST_ASSERT_EQUAL_STRING("uint32", result.response->generators[1].parameters[4].valueType.c_str());
     TEST_ASSERT_EQUAL_STRING("aurora", result.response->palettes[0].id.c_str());

@@ -36,7 +36,7 @@ class WipeTravelEffect : public BaseEffect
 
     uint32_t renderEffect(PixelView& pixels, RuntimePaletteInterface& palette, uint32_t frameNumber) override
     {
-        palette.update(1);
+        EffectsHelper::updatePalette(palette, settings_);
 
         if (pixels.size() == 0U)
         {
@@ -68,6 +68,7 @@ class WipeTravelEffect : public BaseEffect
         TravelMode travelMode = TravelMode::OneWayReset;
         lw::colors::palettes::PaletteSampleOptions<Color> samplingOptions = makeDefaultSampleOptions();
         bool scalePalette = false;
+        uint32_t paletteStep = EffectsHelper::DefaultPaletteStep;
     };
 
     class WipeTravelSampler

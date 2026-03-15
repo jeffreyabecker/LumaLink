@@ -37,7 +37,7 @@ class IntensityInSpaceOverlay : public BaseEffect
             return defaultFrameDelayMs();
         }
 
-        palette.update(1);
+        EffectsHelper::updatePalette(palette, settings_);
 
         const auto options = makeSamplingOptions();
         const auto sampler =
@@ -101,6 +101,7 @@ class IntensityInSpaceOverlay : public BaseEffect
         uint16_t maximumLevel = WaveformEngine::UnitIntervalMax;
         WaveformEngine::Waveform waveform = WaveformEngine::Waveform::Sine;
         EffectsHelper::BackgroundMode backgroundMode = EffectsHelper::BackgroundMode::Black;
+        uint32_t paletteStep = EffectsHelper::DefaultPaletteStep;
     };
 
     [[nodiscard]] static lw::colors::palettes::PaletteSampleOptions<Color> makeSamplingOptions()

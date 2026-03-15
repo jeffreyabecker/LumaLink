@@ -36,7 +36,7 @@ class IntensityInTimeOverlay : public BaseEffect
             return defaultFrameDelayMs();
         }
 
-        palette.update(1);
+        EffectsHelper::updatePalette(palette, settings_);
 
         const auto options = makeSamplingOptions();
         const uint16_t progress = WaveformEngine::computeLevelU16(frameNumber, makeWaveformSettings());
@@ -67,6 +67,7 @@ class IntensityInTimeOverlay : public BaseEffect
         // Closed unit interval in 0..65535 for the waveform output ceiling.
         uint16_t maximumLevel = WaveformEngine::UnitIntervalMax;
         EffectsHelper::BackgroundMode backgroundMode = EffectsHelper::BackgroundMode::Black;
+        uint32_t paletteStep = EffectsHelper::DefaultPaletteStep;
     };
 
     [[nodiscard]] static lw::colors::palettes::PaletteSampleOptions<Color> makeSamplingOptions()

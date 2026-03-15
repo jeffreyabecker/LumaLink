@@ -25,9 +25,21 @@ This backlog does not own:
 - unrelated effect catalog work,
 - render queue or configured-vs-applied render-state reconciliation beyond the palette seams directly affected by this split.
 
+## Current Status Snapshot
+
+- Phase A is complete in code and tests.
+- Runtime palette construction is registry-owned via `PaletteGeneratorRegistry`, not `PaletteManager` string branching.
+- Generator descriptors now drive palette validation and palette control metadata.
+- Palette animation cadence has been moved out of runtime palette wrappers and into effect-owned `palette_step` settings.
+- The old `SteppedPalette` wrapper and legacy rainbow/temporal-rainbow `updateStep` compatibility path have been removed.
+- Phase B is complete in code and tests: `PaletteCatalogStore` is now the active control-side catalog owner wired through `App`, `Kernel`, palette CQRS services, and the affected tests.
+- Phase C is complete in code and source-of-truth docs: ownership and rendering docs now name `PaletteCatalogStore` and `PaletteGeneratorRegistry`, and the redundant ids-only generator field has been removed from palette control payloads.
+
 ## Phase A - Registry First
 
 Goal: make generator enumeration and parameter metadata explicit before changing catalog ownership.
+
+Status: complete. The registry owns runtime construction, descriptor enumeration, validation, and control projection. The old palette-side step wrapper path has been removed and effect-side `palette_step` now owns cadence.
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
@@ -41,22 +53,26 @@ Goal: make generator enumeration and parameter metadata explicit before changing
 
 Goal: preserve palette catalog behavior while removing `PaletteManager` as the owner type.
 
+Status: complete. `PaletteCatalogStore` now owns active/default palette catalog boot, persistence, ordering, and versioning, and the app/kernel/control/test graph no longer depends on `PaletteManager`.
+
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| PALM-06 | todo | Introduce `PaletteCatalogStore` as the control-side owner of active/default palette catalogs | PALM-03 | Catalog boot, persistence, ordering, and versioning work without `PaletteManager`-specific API names |
-| PALM-07 | todo | Rebind palette control services and kernel wiring from `PaletteManager` to `PaletteCatalogStore` | PALM-06 | `App`, `Kernel`, and palette CQRS handlers compile and behave without `PaletteManager` |
-| PALM-08 | todo | Migrate tests from `PaletteManager` naming to catalog-store naming and seams | PALM-06, PALM-07 | Existing palette lifecycle/control tests pass with the new owner type and no `PaletteManager` includes remain in affected suites |
-| PALM-09 | todo | Delete `PaletteManager` and remove remaining includes/usages across app, kernel, control, and tests | PALM-07, PALM-08 | No production or test code depends on `PaletteManager` |
+| PALM-06 | done | Introduce `PaletteCatalogStore` as the control-side owner of active/default palette catalogs | PALM-03 | Catalog boot, persistence, ordering, and versioning work without `PaletteManager`-specific API names |
+| PALM-07 | done | Rebind palette control services and kernel wiring from `PaletteManager` to `PaletteCatalogStore` | PALM-06 | `App`, `Kernel`, and palette CQRS handlers compile and behave without `PaletteManager` |
+| PALM-08 | done | Migrate tests from `PaletteManager` naming to catalog-store naming and seams | PALM-06, PALM-07 | Existing palette lifecycle/control tests pass with the new owner type and no `PaletteManager` includes remain in affected suites |
+| PALM-09 | done | Delete `PaletteManager` and remove remaining includes/usages across app, kernel, control, and tests | PALM-07, PALM-08 | No production or test code depends on `PaletteManager` |
 
 ## Phase C - Contract and Documentation Cleanup
 
 Goal: leave ownership and public metadata surfaces consistent after the removal.
 
+Status: complete. Ownership docs, rendering docs, and palette control payloads now align with the registry-first/catalog-store model.
+
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| PALM-10 | todo | Update app-state ownership docs to split mutable palette catalog state from immutable generator metadata | PALM-06 | Ownership docs name the new catalog owner and registry responsibilities accurately |
-| PALM-11 | todo | Update rendering/effects docs to reference the generator registry as the metadata source of truth | PALM-02, PALM-10 | Docs no longer describe `PaletteManager` as the documented generator-id owner |
-| PALM-12 | todo | Remove transitional ids-only generator fields once adapters and tests consume descriptor metadata | PALM-04, PALM-08 | Palette control contracts no longer carry redundant `supportedGeneratorIds` data |
+| PALM-10 | done | Update app-state ownership docs to split mutable palette catalog state from immutable generator metadata | PALM-06 | Ownership docs name the new catalog owner and registry responsibilities accurately |
+| PALM-11 | done | Update rendering/effects docs to reference the generator registry as the metadata source of truth | PALM-02, PALM-10 | Docs no longer describe `PaletteManager` as the documented generator-id owner |
+| PALM-12 | done | Remove transitional ids-only generator fields once adapters and tests consume descriptor metadata | PALM-04, PALM-08 | Palette control contracts no longer carry redundant `supportedGeneratorIds` data |
 
 ## Sequencing Notes
 
@@ -64,11 +80,12 @@ Goal: leave ownership and public metadata surfaces consistent after the removal.
 - Keep the current palette catalog query usable during Phase A, but treat ids-only generator metadata as transitional.
 - Prefer a dedicated generator metadata query or an expanded descriptor payload over adding more implicit rules to palette config validation.
 - Treat runtime palette construction as render-owned code and generator metadata as immutable shared program-text state.
+- The next real dependency break is introducing the replacement catalog owner before touching app/kernel/control wiring. The registry work is already done.
 
-## Immediate Start Slice
+## Completion Note
 
-Start with:
+This backlog slice is complete:
 
-1. `PALM-06` begin extracting the palette catalog owner once the runtime registry path is unified.
-2. `PALM-07` rebind kernel and control wiring from `PaletteManager` to the new catalog owner.
-3. `PALM-08` migrate remaining tests off `PaletteManager` naming and seams.
+1. Generator metadata and validation are registry-owned.
+2. `PaletteCatalogStore` is the control-side owner for palette catalog persistence and versioning.
+3. Palette control payloads expose generator descriptors without a redundant ids-only field.

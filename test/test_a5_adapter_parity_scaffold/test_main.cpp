@@ -10,7 +10,7 @@
 #include "kernel/ConfigurationManager.h"
 #include "kernel/HardwareManager.h"
 #include "kernel/Kernel.h"
-#include "kernel/PaletteManager.h"
+#include "kernel/PaletteCatalogStore.h"
 #include "module/ModuleManager.h"
 #include "modules/serial_control/SerialControlAdapter.h"
 #include "observability/Logger.h"
@@ -33,7 +33,7 @@ using PicoLED::IQueryHandler;
 using PicoLED::Kernel;
 using PicoLED::Logger;
 using PicoLED::ModuleManager;
-using PicoLED::PaletteManager;
+using PicoLED::PaletteCatalogStore;
 using PicoLED::QueryBus;
 using PicoLED::QueryContext;
 using PicoLED::QueryResult;
@@ -124,7 +124,7 @@ class SerialParityScaffoldFixture
     HostFsFixture hostFs;
     ConfigurationManager configurationManager;
     HardwareManager hardwareManager;
-    PaletteManager paletteManager;
+    PaletteCatalogStore paletteManager;
     ModuleManager moduleManager;
     Logger logger;
     Kernel kernel;
