@@ -98,7 +98,6 @@ void writeDefaultPalettes(HostFsFixture& fixture)
     const std::string palettePath = (fixture.rootPath() / "config" / "default-palettes.json").string();
     std::ofstream file(palettePath, std::ios::binary | std::ios::trunc);
     file << R"({
-  "$schema": "./default-palettes.schema.json",
   "version": 1,
   "palettes": [
     {
@@ -507,7 +506,7 @@ void test_rendering_control_serial_adapter_dispatches_descriptor_and_render_stat
     TEST_ASSERT_TRUE(fixture.boot());
 
     const ControlResponseEnvelope outputsCommandResponse = fixture.adapter.handleJsonRequest(
-        R"json({"kind":"command","id":"command.rendering.outputs.replace","correlationId":801,"payload":{"outputsConfig":{"$schema":"./outputs.schema.json","outputs":[{"kind":"strip","key":"main","enabled":true,"type":"Ws2812x","length":16,"pin":2}]}}})json");
+        R"json({"kind":"command","id":"command.rendering.outputs.replace","correlationId":801,"payload":{"outputsConfig":{"outputs":[{"kind":"strip","key":"main","enabled":true,"type":"Ws2812x","length":16,"pin":2}]}}})json");
     TEST_ASSERT_TRUE(outputsCommandResponse.ok);
     TEST_ASSERT_TRUE(outputsCommandResponse.stateVersion.has_value());
 
@@ -519,7 +518,7 @@ void test_rendering_control_serial_adapter_dispatches_descriptor_and_render_stat
     TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(outputsModel.outputsConfig.outputs.size()));
 
     const ControlResponseEnvelope segmentsCommandResponse = fixture.adapter.handleJsonRequest(
-        R"json({"kind":"command","id":"command.rendering.segments.replace","correlationId":803,"payload":{"segmentConfig":{"$schema":"./segments.schema.json","segments":[{"title":"Front","key":"front","runs":[{"outputKey":"main","physicalStart":1,"physicalLength":6}]}]}}})json");
+        R"json({"kind":"command","id":"command.rendering.segments.replace","correlationId":803,"payload":{"segmentConfig":{"segments":[{"title":"Front","key":"front","runs":[{"outputKey":"main","physicalStart":1,"physicalLength":6}]}]}}})json");
     TEST_ASSERT_TRUE(segmentsCommandResponse.ok);
     TEST_ASSERT_TRUE(segmentsCommandResponse.stateVersion.has_value());
 
@@ -532,7 +531,7 @@ void test_rendering_control_serial_adapter_dispatches_descriptor_and_render_stat
     TEST_ASSERT_EQUAL_STRING("front", segmentModel.segmentConfig.segments[0].key.c_str());
 
     const ControlResponseEnvelope renderStateCommandResponse = fixture.adapter.handleJsonRequest(
-        R"json({"kind":"command","id":"command.rendering.state.replace","correlationId":805,"payload":{"renderStateConfig":{"$schema":"./render-state.schema.json","segments":[{"segmentKey":"front","renderMode":"off","paletteSource":{"stops":"0,000000|255,FFFFFF"},"effectId":"solid","effectParameters":[{"id":"speed","valueType":"integer","value":5}]}]}}})json");
+        R"json({"kind":"command","id":"command.rendering.state.replace","correlationId":805,"payload":{"renderStateConfig":{"segments":[{"segmentKey":"front","renderMode":"off","paletteSource":{"stops":"0,000000|255,FFFFFF"},"effectId":"solid","effectParameters":[{"id":"speed","valueType":"integer","value":5}]}]}}})json");
     TEST_ASSERT_TRUE(renderStateCommandResponse.ok);
 
     const ControlResponseEnvelope renderModeCommandResponse = fixture.adapter.handleJsonRequest(

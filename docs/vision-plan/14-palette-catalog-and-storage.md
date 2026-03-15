@@ -173,47 +173,44 @@ generator itself.
 
 ---
 
-## `default-palettes.json`
+## `palettes.json`
 
 Purpose:
 
-- Declares the shipped default palette catalog.
-- Serves as the immutable baseline installed with firmware.
+- Documents the generator-backed palette presets that match the currently registered built-in palette factories.
+- Provides a concrete config-folder sample for generator ids and parameter shapes.
+- Does not imply that PicoLED persists a mutable palette catalog today.
 
 Recommended shape:
 
 ```json
 {
-  "$schema": "./default-palettes.schema.json",
   "version": 1,
   "palettes": [
     {
-      "id": "party",
-      "displayName": "Party",
+      "id": "lw.rainbow",
+      "displayName": "Rainbow",
       "sortOrder": 10.0,
-      "source": {
-        "stops": "0,5500AB|17,84007C|34,B5004B|51,E5001B|68,E81700|85,B84700|102,AB7700|119,ABAB00|136,AB5500|153,DD2200|170,F2000E|187,C2003E|204,8F0071|221,5F00A1|238,2F00D0|255,0007F9"
-      }
-    },
-    {
-      "id": "sunset",
-      "displayName": "Sunset",
-      "sortOrder": 20.0,
-      "source": {
-        "stops": "0,780000|22,B31600|51,FF6800|85,A71612|135,640067|198,100082|255,0000A0"
-      }
-    },
-    {
-      "id": "rainbow-soft",
-      "displayName": "Rainbow Soft",
-      "sortOrder": 30.0,
       "source": {
         "generatorId": "lw.rainbow",
         "params": {
-          "stopCount": 16,
-          "saturation": 0.65,
-          "brightness": 1.0,
-          "hueOffset": 0
+          "stop_count": 16,
+          "saturation": 255,
+          "brightness": 255,
+          "hue_offset": 0
+        }
+      }
+    },
+    {
+      "id": "lw.random-cycle",
+      "displayName": "Random Cycle",
+      "sortOrder": 40.0,
+      "source": {
+        "generatorId": "lw.random-cycle",
+        "params": {
+          "stop_count": 8,
+          "seed": 324508639,
+          "cycle_step": 8
         }
       }
     }
@@ -221,63 +218,17 @@ Recommended shape:
 }
 ```
 
-Rules:
+Current runtime behavior:
 
-- This file is never rewritten by the device.
-- Firmware updates may replace it.
-- It should contain the concrete default palette definitions shipped by PicoLED, including fixed-stop palettes and shipped generator presets.
+1. `PaletteCatalogStore::begin()` registers the built-in generator-backed palettes in RAM.
+2. Optional modules may contribute additional palette factories during startup.
+3. Runtime palette creation resolves either inline stop strings or a registered palette id.
 
----
+Implication:
 
-## `palettes.json`
-
-Purpose:
-
-- Stores the active palette set for the app.
-- Controls what the app actually exposes to effects, UI, and APIs.
-- Supports user additions, removals, and reordering without mutating firmware-owned defaults.
-
-Recommended shape:
-
-```json
-{
-  "$schema": "./palettes.schema.json",
-  "version": 1,
-  "palettes": [
-    {
-      "id": "party",
-      "displayName": "Party",
-      "sortOrder": 10.0,
-      "source": {
-        "stops": "0,5500AB|17,84007C|34,B5004B|51,E5001B|68,E81700|85,B84700|102,AB7700|119,ABAB00|136,AB5500|153,DD2200|170,F2000E|187,C2003E|204,8F0071|221,5F00A1|238,2F00D0|255,0007F9"
-      }
-    },
-    {
-      "id": "desk-warm",
-      "displayName": "Desk Warm",
-      "sortOrder": 250.0,
-      "source": {
-        "stops": "0,180C00|96,9C3A00|180,FFB040|255,FFF2D0"
-      }
-    }
-  ]
-}
-```
-
-Boot behavior:
-
-1. Load `default-palettes.json`.
-2. Load `palettes.json` if it exists.
-3. If `palettes.json` is missing, initialize it by copying the default palette definitions.
-4. Allow modules to contribute additional palette definitions during startup-only initialization phases.
-5. Validate all palette entries.
-6. Sort final active catalog by `sortOrder`, then `displayName`, then `id`.
-
-Failure behavior:
-
-- If a palette entry is invalid, skip it and emit a diagnostics event.
-- Never overwrite `default-palettes.json` during recovery.
-- Module-contributed palettes are a startup-only extension seam; adapters do not mutate the active catalog after initialization completes.
+- The config-folder `palettes.json` sample should mirror those built-in generator registrations rather than carrying an old fixed-stop shipped catalog.
+- `default-palettes.json` is obsolete in the current model and should not be treated as a source of truth.
+- The sample file does not need a separate JSON Schema file; the authoritative behavior lives in startup registration code and control contract metadata.
 
 ---
 
@@ -292,7 +243,7 @@ Suggested conceptual layers:
 - `PaletteSourceDefinition`
   - either `stops` or `generatorId + params`
 - `PaletteCatalog`
-  - default palette definitions + active palette catalog
+  - startup registrations visible through queries and control surfaces
 - `PaletteRegistry`
   - resolves `generatorId`
 - `ResolvedPaletteSource`
@@ -306,7 +257,7 @@ This separation keeps the file format stable even if internal C++ construction p
 
 ## Explicit Non-Goals For Palette Definition Files
 
-The following do not belong in `default-palettes.json` or `palettes.json` as core palette-definition fields:
+The following do not belong in `palettes.json` as core palette-definition fields:
 
 - wrap mode
 - blend mode
@@ -321,19 +272,14 @@ Reason:
 
 ---
 
-## Migration From Current `palettes.json`
+## Sample File Guidance
 
-Current state:
+Current guidance for the repo sample under `data/config/`:
 
-- The existing file is a flat map from display name to stop-string.
-- Many of those entries correspond to palettes that also exist in LumaWave built-ins, but PicoLED should persist its own concrete definitions instead of referencing external names.
-
-Migration guidance:
-
-1. Convert existing shipped defaults into concrete `default-palettes.json` entries using either `source.stops` or `source.generatorId + source.params`.
-2. Convert truly custom gradients to stop-based source objects using the same compact stop-string encoding.
-3. Add generator presets explicitly using generator-based source objects.
-4. Initialize `palettes.json` as a full concrete copy of the defaults, then allow runtime edits on that active catalog.
+1. Keep `palettes.json` small and representative.
+2. Prefer generator-backed entries that correspond to the built-in startup registrations.
+3. Do not maintain a second shipped fixed-stop default catalog beside the runtime registration model.
+4. If palette persistence returns later, document that separately instead of overloading the current generator-registration design.
 
 ---
 

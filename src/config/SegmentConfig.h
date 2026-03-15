@@ -72,8 +72,6 @@ struct SegmentDefinitionConfig
 
 struct SegmentConfig
 {
-    static constexpr const char* JsonSchema = "./segments.schema.json";
-
     std::vector<SegmentDefinitionConfig> segments;
 
     [[nodiscard]] static SegmentConfig fromJsonObject(const JsonObjectConst& json)
@@ -94,7 +92,6 @@ struct SegmentConfig
     {
         jsonDocument_.clear();
         JsonObject json = jsonDocument_.to<JsonObject>();
-        json["$schema"] = JsonSchema;
 
         JsonArray segmentsJson = json["segments"].to<JsonArray>();
         for (const SegmentDefinitionConfig& segment : segments)

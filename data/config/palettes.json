@@ -1,263 +1,61 @@
 {
-  "$schema": "./palettes.schema.json",
   "version": 1,
   "palettes": [
     {
-      "id": "sunset",
-      "displayName": "Sunset",
+      "id": "lw.rainbow",
+      "displayName": "Rainbow",
       "sortOrder": 10.0,
       "source": {
-        "stops": "0,780000|22,B31600|51,FF6800|85,A71612|135,640067|198,100082|255,0000A0"
+        "generatorId": "lw.rainbow",
+        "params": {
+          "stop_count": 16,
+          "saturation": 255,
+          "brightness": 255,
+          "hue_offset": 0
+        }
       }
     },
     {
-      "id": "rivendell",
-      "displayName": "Rivendell",
+      "id": "lw.temporal-rainbow",
+      "displayName": "Temporal Rainbow",
       "sortOrder": 20.0,
       "source": {
-        "stops": "0,010E05|101,10240E|165,38441E|242,969C63|255,969C63"
+        "generatorId": "lw.temporal-rainbow",
+        "params": {
+          "stop_count": 16,
+          "saturation": 255,
+          "brightness": 255,
+          "hue_offset": 0,
+          "step_index": 0
+        }
       }
     },
     {
-      "id": "breeze",
-      "displayName": "Breeze",
+      "id": "lw.random-smooth",
+      "displayName": "Random Smooth",
       "sortOrder": 30.0,
       "source": {
-        "stops": "0,010607|89,01636F|153,90D1FF|255,004952"
+        "generatorId": "lw.random-smooth",
+        "params": {
+          "stop_count": 8,
+          "seed": 3237998097,
+          "progress_step": 12
+        }
       }
     },
     {
-      "id": "red-blue",
-      "displayName": "Red & Blue",
+      "id": "lw.random-cycle",
+      "displayName": "Random Cycle",
       "sortOrder": 40.0,
       "source": {
-        "stops": "0,040146|31,37011E|63,FF0407|95,3B021D|127,0B0332|159,27083C|191,701328|223,4E0B27|255,1D083B"
+        "generatorId": "lw.random-cycle",
+        "params": {
+          "stop_count": 8,
+          "seed": 324508639,
+          "cycle_step": 8
+        }
       }
-    },
-    {
-      "id": "yellowout",
-      "displayName": "Yellowout",
-      "sortOrder": 50.0,
-      "source": {
-        "stops": "0,BC8701|255,2E0701"
-      }
-    },
-    {
-      "id": "analogous",
-      "displayName": "Analogous",
-      "sortOrder": 60.0,
-      "source": {
-        "stops": "0,0300FF|63,1700FF|127,4300FF|191,8E002D|255,FF0000"
-      }
-    },
-    {
-      "id": "splash",
-      "displayName": "Splash",
-      "sortOrder": 70.0,
-      "source": {
-        "stops": "0,7E0BFF|127,C50116|175,D29DAC|221,9D0370|255,9D0370"
-      }
-    },
-    {
-      "id": "pastel",
-      "displayName": "Pastel",
-      "sortOrder": 80.0,
-      "source": {
-        "stops": "0,0A3E7B|36,388267|87,99E155|100,C7D944|107,FFCF36|115,F79839|120,EF6B3D|128,F79839|180,FFCF36|223,FFE330|255,FFF82A"
-      }
-    },
-    {
-      "id": "sunset-2",
-      "displayName": "Sunset 2",
-      "sortOrder": 90.0,
-      "source": {
-        "stops": "0,6E310B|29,37220A|68,161609|68,EF7C08|97,DC9C1B|124,CBC13D|178,213538|255,000134"
-      }
-    },
-    {
-      "id": "beach",
-      "displayName": "Beach",
-      "sortOrder": 100.0,
-      "source": {
-        "stops": "0,FFFCD6|12,FFFCD6|22,FFFCD6|26,BEBF73|28,898D34|28,70FFCD|50,33F6D6|71,11EBE2|93,02C1C7|120,009CAE|133,016573|136,013B47|136,0783AA|208,015A97|255,003885"
-      }
-    },
-    {
-      "id": "vintage",
-      "displayName": "Vintage",
-      "sortOrder": 110.0,
-      "source": {
-        "stops": "0,040101|51,100001|76,616803|101,FF8313|127,430904|153,100001|229,040101|255,040101"
-      }
-    },
-    {
-      "id": "departure",
-      "displayName": "Departure",
-      "sortOrder": 120.0,
-      "source": {
-        "stops": "0,080300|42,170700|63,4B2606|84,A96326|106,D5A977|116,FFFFFF|138,87FF8A|148,16FF18|170,00FF00|191,008800|212,003700|255,003700"
-      }
-    },
-    {
-      "id": "landscape",
-      "displayName": "Landscape",
-      "sortOrder": 130.0,
-      "source": {
-        "stops": "0,000000|37,021901|76,0F7305|127,4FD501|128,7ED32F|130,BCD1F7|153,90B6CD|204,3B75FA|255,0125C0"
-      }
-    },
-    {
-      "id": "beech",
-      "displayName": "Beech",
-      "sortOrder": 140.0,
-      "source": {
-        "stops": "0,010500|19,201701|38,A13701|63,E59001|66,278E4A|255,010401"
-      }
-    },
-    {
-      "id": "sherbet",
-      "displayName": "Sherbet",
-      "sortOrder": 150.0,
-      "source": {
-        "stops": "0,FF2104|43,FF4419|86,FF0719|127,FF5267|170,FFFFF2|209,2AFF16|255,57FF41"
-      }
-    },
-    {
-      "id": "hult",
-      "displayName": "Hult",
-      "sortOrder": 160.0,
-      "source": {
-        "stops": "0,F7B0F7|48,FF88FF|89,DC1DE2|160,0752B2|216,017C6D|255,017C6D"
-      }
-    },
-    {
-      "id": "hult-64",
-      "displayName": "Hult 64",
-      "sortOrder": 170.0,
-      "source": {
-        "stops": "0,017C6D|66,015D4F|104,344101|130,737F01|150,344101|201,015648|239,00372D|255,00372D"
-      }
-    },
-    {
-      "id": "drywet",
-      "displayName": "Drywet",
-      "sortOrder": 180.0,
-      "source": {
-        "stops": "0,2F1E02|42,D59318|84,67DB34|127,03DBCF|170,0130D6|212,01016F|255,010721"
-      }
-    },
-    {
-      "id": "jul",
-      "displayName": "Jul",
-      "sortOrder": 190.0,
-      "source": {
-        "stops": "0,C20101|94,011D12|132,39831C|255,710101"
-      }
-    },
-    {
-      "id": "grintage",
-      "displayName": "Grintage",
-      "sortOrder": 200.0,
-      "source": {
-        "stops": "0,020101|53,120100|104,451D01|153,A7870A|255,2E3804"
-      }
-    },
-    {
-      "id": "rewhi",
-      "displayName": "Rewhi",
-      "sortOrder": 210.0,
-      "source": {
-        "stops": "0,715B93|72,9D584E|89,D05521|107,FF1D0B|141,891F27|255,3B2159"
-      }
-    },
-    {
-      "id": "tertiary",
-      "displayName": "Tertiary",
-      "sortOrder": 220.0,
-      "source": {
-        "stops": "0,0001FF|63,03442D|127,17FF00|191,644401|255,FF0104"
-      }
-    },
-    {
-      "id": "fire",
-      "displayName": "Fire",
-      "sortOrder": 230.0,
-      "source": {
-        "stops": "0,000000|46,120000|96,710000|108,8E0301|119,AF1101|146,D52C02|174,FF5204|188,FF7304|202,FF9C04|218,FFCB04|234,FFFF04|244,FFFF47|255,FFFFFF"
-      }
-    },
-    {
-      "id": "icefire",
-      "displayName": "Icefire",
-      "sortOrder": 240.0,
-      "source": {
-        "stops": "0,000000|59,00092D|119,0026FF|149,0364FF|180,17C7FF|217,64EBFF|255,FFFFFF"
-      }
-    },
-    {
-      "id": "cyane",
-      "displayName": "Cyane",
-      "sortOrder": 250.0,
-      "source": {
-        "stops": "0,0A5505|25,1D6D12|60,3B8A2A|93,536334|106,6E4240|109,7B3141|113,8B2342|116,C07562|124,FFFF89|168,64B49B|255,1679AE"
-      }
-    },
-    {
-      "id": "light-pink",
-      "displayName": "Light Pink",
-      "sortOrder": 260.0,
-      "source": {
-        "stops": "0,130227|25,1A042D|51,210634|76,443E7D|102,76BBF0|109,A3D7F7|114,D9F4FF|122,9F95DD|149,714EBC|183,80399B|255,92287B"
-      }
-    },
-    {
-      "id": "autumn",
-      "displayName": "Autumn",
-      "sortOrder": 270.0,
-      "source": {
-        "stops": "0,1A0101|51,430401|84,760E01|104,899834|112,714101|122,85953B|124,899834|135,714101|142,8B9A2E|163,710D01|204,370301|249,110101|255,110101"
-      }
-    },
-    {
-      "id": "magenta",
-      "displayName": "Magenta",
-      "sortOrder": 280.0,
-      "source": {
-        "stops": "0,000000|42,00002D|84,0000FF|127,2A00FF|170,FF00FF|212,FF37FF|255,FFFFFF"
-      }
-    },
-    {
-      "id": "magred",
-      "displayName": "Magred",
-      "sortOrder": 290.0,
-      "source": {
-        "stops": "0,000000|63,2A002D|127,FF00FF|191,FF002D|255,FF0000"
-      }
-    },
-    {
-      "id": "yelmag",
-      "displayName": "Yelmag",
-      "sortOrder": 300.0,
-      "source": {
-        "stops": "0,000000|42,2A0000|84,FF0000|127,FF002D|170,FF00FF|212,FF372D|255,FFFF00"
-      }
-    },
-    {
-      "id": "yelblu",
-      "displayName": "Yelblu",
-      "sortOrder": 310.0,
-      "source": {
-        "stops": "0,0000FF|63,0037FF|127,00FFFF|191,2AFF2D|255,FFFF00"
-      }
-    },
-    {
-      "id": "orange-teal",
-      "displayName": "Orange & Teal",
-      "sortOrder": 320.0,
-      "source": {
-        "stops": "0,00965C|55,00965C|200,FF4800|255,FF4800"
-      }
-    },
+    }
     {
       "id": "tiamat",
       "displayName": "Tiamat",

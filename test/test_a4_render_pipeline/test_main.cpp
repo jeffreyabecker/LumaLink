@@ -251,7 +251,6 @@ void writeFile(const std::filesystem::path& path, const char* content)
 void writeDefaultCatalog(HostFsFixture& fixture)
 {
     writeFile(fixture.rootPath() / "config" / "default-palettes.json", R"({
-    "$schema": "./default-palettes.schema.json",
     "version": 1,
     "palettes": [
         {
@@ -277,7 +276,6 @@ void writeDefaultCatalog(HostFsFixture& fixture)
 void writeGeneratorCatalog(HostFsFixture& fixture)
 {
     writeFile(fixture.rootPath() / "config" / "default-palettes.json", R"({
-    "$schema": "./default-palettes.schema.json",
     "version": 1,
     "palettes": [
         {

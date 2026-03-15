@@ -413,8 +413,6 @@ struct OutputConfig
 
 struct OutputsConfig
 {
-    static constexpr const char* JsonSchema = "./outputs.schema.json";
-
     std::vector<OutputConfig> outputs;
 
     [[nodiscard]] static OutputsConfig fromJsonObject(const JsonObject& json)
@@ -434,7 +432,6 @@ struct OutputsConfig
     {
         jsonDocument_.clear();
         JsonObject json = jsonDocument_.to<JsonObject>();
-        json["$schema"] = JsonSchema;
 
         JsonArray outputsJson = json["outputs"].to<JsonArray>();
         for (const OutputConfig& output : outputs)

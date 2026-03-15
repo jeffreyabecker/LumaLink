@@ -36,7 +36,6 @@ void writeDefaultPalettes(HostFsFixture& fixture)
     const std::string palettePath = (fixture.rootPath() / "config" / "default-palettes.json").string();
     std::ofstream file(palettePath, std::ios::binary | std::ios::trunc);
     file << R"({
-    "$schema": "./default-palettes.schema.json",
     "version": 1,
     "palettes": [
         {

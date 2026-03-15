@@ -256,8 +256,6 @@ struct SegmentRenderStateConfig
 
 struct RenderStateConfig
 {
-    static constexpr const char* JsonSchema = "./render-state.schema.json";
-
     std::vector<SegmentRenderStateConfig> segments;
 
     [[nodiscard]] static RenderStateConfig fromJsonObject(const JsonObjectConst& json)
@@ -278,7 +276,6 @@ struct RenderStateConfig
     {
         jsonDocument_.clear();
         JsonObject json = jsonDocument_.to<JsonObject>();
-        json["$schema"] = JsonSchema;
 
         JsonArray segmentsJson = json["segments"].to<JsonArray>();
         for (const SegmentRenderStateConfig& segment : segments)
