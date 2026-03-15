@@ -25,7 +25,7 @@ Surface simplification rule:
 - `RenderingManager` is responsible for validating control-side changes, persisting them, and planning the ordered `RenderCommand` sequence needed to realize those changes on Core 1.
 - `RenderPipeline` owns runtime output adoption, mapping resolution, palette/effect application, applied-state truth, and frame execution.
 - `RenderPipeline` should keep a minimal public surface centered on `loop()` plus passive observation of applied render state.
-- Runtime palette construction lives behind `buildRuntimePaletteFromDefinition(...)` in `render/PaletteFactory.h`, while palette-id selection stays inside render-owned runtime code rather than on `PaletteManager`.
+- Runtime palette construction lives behind `buildRuntimePaletteFromDefinition(...)` in `render/PaletteFactory.h`, while committed `PaletteSourceConfig` payloads stay inside render-owned runtime code rather than routing segment palette selection back through `PaletteManager`.
 - Effect registrations live next to `EffectManager`; live instance creation currently flows through `EffectManager::createEffect()` or injected `IRenderEffectResolver` implementations.
 - Output build and range-resolution code live under `src/render/`; the standalone `src/output/` domain is gone.
 
@@ -260,7 +260,7 @@ Palette definitions and palette runtime objects should follow the same split as 
 
 - `PaletteManager` owns catalog state, ordering, persistence, and validation.
 - `render/PaletteFactory.h` provides shared runtime palette types plus `buildRuntimePaletteFromDefinition(...)` for materializing a live palette from a committed definition.
-- Render-owned code should keep palette-id selection local and use `buildRuntimePaletteFromDefinition(...)` once the target definition is chosen, instead of treating `PaletteManager` as both catalog owner and runtime constructor.
+- Render-owned code should keep the segment's committed `PaletteSourceConfig` local and use `buildRuntimePaletteFromDefinition(...)` directly from that embedded source payload, instead of treating `PaletteManager` as both catalog owner and runtime constructor.
 
 This separation means multiple segments can run the same effect type with completely independent state, and effect state survives segment geometry changes.
 

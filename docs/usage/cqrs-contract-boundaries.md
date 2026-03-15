@@ -202,7 +202,7 @@ For example:
 For rendering specifically:
 
 - output and segment descriptor mutation belongs behind rendering CQRS handlers rather than direct adapter access to `RenderingManager`,
-- configured per-segment render intent (`enabled`, palette id, effect id, effect parameters) belongs behind rendering CQRS handlers as a separate `render-state` contract surface rather than being smuggled through topology DTOs,
+- configured per-segment render intent (`enabled`, embedded `PaletteSourceConfig`, effect id, effect parameters) belongs behind rendering CQRS handlers as a separate `render-state` contract surface rather than being smuggled through topology DTOs,
 - read models such as `OutputsConfigReadModel` and `SegmentConfigReadModel` are projections over manager-owned state, not the mutable store itself,
 - `RenderStateConfigReadModel` is the projection for committed render intent and remains separate from the descriptor `segments` read model,
 - transport adapters should only see rendering contract ids, schemas, and JSON payloads, not `RenderingManager` implementation details.

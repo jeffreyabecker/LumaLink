@@ -15,7 +15,7 @@ The current codebase now has the minimal render seams plus the completed kernel-
 
 - `BaseEffect` exists and already owns per-instance runtime state (`renderedFrames`, resize hooks, frame interval).
 - `RenderPipeline` can bind one effect instance per registered segment and already falls back to `DefaultEffect` when none is supplied.
-- Palette integration is already present through `PaletteManager` and `RuntimePaletteInterface`, so effect work should build on stable palette ids rather than inventing a second color source path.
+- Palette integration is already present through `PaletteManager`, embedded per-segment `PaletteSourceConfig`, and `RuntimePaletteInterface`, so effect work should build on the existing palette-source path rather than inventing a second color source path.
 - Shared effect registration DTOs and typed parameter descriptor DTOs now exist as the starting point for the catalog/model work.
 - A kernel-owned `EffectManager` now exists with ready-state guards, registration lookup, factory-based instance creation, source-module ownership tracking, catalog version tracking, kernel lifecycle integration, and native unit coverage.
 - A shared `EffectModule` and `EffectRegistrar` contract now exists so `effects.*` modules can contribute their catalog slice during `configure` or `setup` while the kernel stamps stable source-module ownership.
