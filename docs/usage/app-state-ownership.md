@@ -162,7 +162,7 @@ Notes:
 
 | State domain                                                          | Storage | Authoritative owner          | Accessors                                        | Access path                                | Expected core ownership                                      |
 | ------------------------------------------------------------------    | ------- | ---------------------------- | ------------------------------------------------ | ------------------------------------------ | ------------------------------------------------------------ |
-| Serial control adapter instance, buffered frame text, frame-drop flag | RAM     | `SerialControlModule::State` | `SerialControlModule` task entry point only      | Private `pollSerialIo()` and adapter calls | Core 0                                                       |
+| Serial control adapter instance, buffered frame text, frame-drop flag | RAM     | `SerialControlModule` | `SerialControlModule` task entry point only      | Private `pollSerialIo()` and adapter calls | Core 0                                                       |
 | Per-module task registrations and module-private runtime fields       | RAM     | Owning module                | Kernel for registration metadata; module code for behavior | Module methods plus `Kernel::registerTask()` | Usually Core 0 unless a module explicitly owns a Core 1 task |
 
 Notes:
@@ -181,7 +181,7 @@ The allowed access modes for state should be narrow and explicit.
 | Raw document persistence through gateway          | Filesystem-backed config                          | `ConfigurationManager::readDocument()`, `ConfigurationManager::writeDocument()` plus owner-side codecs |
 | Command/query dispatch                            | Cross-interface control and read-model projection | `CommandBus::execute()`, `QueryBus::execute()`, `ControlDispatcher::dispatch()`       |
 | Typed message dispatch / boundary JSON dispatch   | Unified control-runtime path and adapter-facing message transport | `MessageBus::dispatch()`, handler registration plus JSON binding setup, `IJsonDocumentDispatcher::dispatch()` |
-| Task registration plus private task loop          | Long-running ingress or background work           | `SerialControlModule::State::registerIoTask()`                                        |
+| Task registration plus private task loop          | Long-running ingress or background work           | `Kernel::registerTask(..., std::function<void()>)` from a module `begin()` method      |
 | Queue or handoff to owner task                    | Cross-core mutable state transitions              | Target pattern for render-owned state                                                 |
 
 The following access modes should be treated as invalid design unless a dedicated synchronization mechanism is introduced:

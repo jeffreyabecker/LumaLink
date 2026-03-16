@@ -57,9 +57,30 @@ constexpr std::string_view KernelTaskStartFailed = "KERNEL_TASK_START_FAILED";
 }
 
 #ifndef NATIVE_BUILD
+void invokeKernelTaskFunction(void* context)
+{
+    auto* taskFunction = static_cast<KernelTaskRegistration::TaskFunction*>(context);
+    if (taskFunction == nullptr || !static_cast<bool>(*taskFunction))
+    {
+        vTaskDelete(nullptr);
+        return;
+    }
+
+    (*taskFunction)();
+    vTaskDelete(nullptr);
+}
+
 [[nodiscard]] BaseType_t startKernelTask(KernelTaskRegistration& task)
 {
     TaskHandle_t handle = nullptr;
+
+    void (*entryPoint)(void*) = task.entryPoint;
+    void* context = task.context;
+    if (task.hasTaskFunction())
+    {
+        entryPoint = &invokeKernelTaskFunction;
+        context = task.taskFunction.get();
+    }
 
 #if (configNUMBER_OF_CORES > 1) && (configUSE_CORE_AFFINITY == 1)
     UBaseType_t coreAffinityMask = tskNO_AFFINITY;
@@ -72,11 +93,11 @@ constexpr std::string_view KernelTaskStartFailed = "KERNEL_TASK_START_FAILED";
         coreAffinityMask = static_cast<UBaseType_t>(1U << 1);
     }
 
-    const BaseType_t result = xTaskCreateAffinitySet(task.entryPoint, task.name.c_str(), task.stackSizeWords,
-                                                     task.context, task.priority, coreAffinityMask, &handle);
+    const BaseType_t result = xTaskCreateAffinitySet(entryPoint, task.name.c_str(), task.stackSizeWords, context,
+                                                     task.priority, coreAffinityMask, &handle);
 #else
     const BaseType_t result =
-        xTaskCreate(task.entryPoint, task.name.c_str(), task.stackSizeWords, task.context, task.priority, &handle);
+        xTaskCreate(entryPoint, task.name.c_str(), task.stackSizeWords, context, task.priority, &handle);
 #endif
 
     if (result != pdPASS)
@@ -89,8 +110,6 @@ constexpr std::string_view KernelTaskStartFailed = "KERNEL_TASK_START_FAILED";
     return result;
 }
 #endif
-
-
 
 [[nodiscard]] bool isPaletteRegistrationPhase(const KernelPhase phase)
 {
@@ -274,7 +293,6 @@ bool Kernel::setup()
         {
             continue;
         }
-
     }
 
     if (!applyPendingModulePalettes())
@@ -400,7 +418,7 @@ bool Kernel::isFaulted() const
 
 bool Kernel::registerTask(KernelTaskRegistration task)
 {
-    if (task.name.empty() || task.owner.empty() || task.entryPoint == nullptr)
+    if (task.name.empty() || task.owner.empty() || (!task.hasEntryPoint() && !task.hasTaskFunction()))
     {
         return false;
     }
@@ -437,6 +455,24 @@ bool Kernel::registerTask(KernelTaskRegistration task)
 
     return true;
 #endif
+}
+
+bool Kernel::registerTask(std::string name, std::string owner, std::function<void()> taskFunction,
+                          const uint32_t stackSizeWords, const uint32_t priority, const KernelTaskCore coreAffinity)
+{
+    if (!static_cast<bool>(taskFunction))
+    {
+        return false;
+    }
+
+    KernelTaskRegistration task;
+    task.name = std::move(name);
+    task.owner = std::move(owner);
+    task.stackSizeWords = stackSizeWords;
+    task.priority = priority;
+    task.coreAffinity = coreAffinity;
+    task.taskFunction = std::make_unique<KernelTaskRegistration::TaskFunction>(std::move(taskFunction));
+    return registerTask(std::move(task));
 }
 
 std::span<const KernelTaskRegistration> Kernel::tasks() const

@@ -1,6 +1,6 @@
 #pragma once
 
-#include <memory>
+#include <string>
 
 #include "module/Module.h"
 
@@ -8,7 +8,6 @@ namespace PicoLED
 {
 
 class Kernel;
-class SerialControlModuleState;
 
 class SerialControlModule : public Module
 {
@@ -20,7 +19,15 @@ class SerialControlModule : public Module
     bool begin(Kernel& kernel) override;
 
   private:
-    std::unique_ptr<SerialControlModuleState> state_;
+    void runIoLoop(Kernel& kernel);
+
+#ifndef NATIVE_BUILD
+    void pollSerialIo(Kernel& kernel);
+    void processBufferedFrame();
+
+    std::string buffer_{};
+    bool droppingFrame_ = false;
+#endif
 };
 
 } // namespace PicoLED

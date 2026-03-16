@@ -195,17 +195,11 @@ class TaskRegisteringModule : public Module
 
     bool begin(Kernel& kernel) override
     {
-        PicoLED::KernelTaskRegistration task;
-        task.name = std::string(name()) + ".worker";
-        task.owner = std::string(name());
-        task.stackSizeWords = 512;
-        task.priority = 2;
-        task.entryPoint = &TaskRegisteringModule::taskEntryPoint;
-        task.context = this;
-        return kernel.registerTask(std::move(task));
+        return kernel.registerTask(
+            std::string(name()) + ".worker", std::string(name()), [this]() { taskRunCount += 1; }, 512, 2);
     }
 
-    static void taskEntryPoint(void* context) { (void)context; }
+    int taskRunCount = 0;
 };
 
 class EffectRegisteringModule : public EffectModule

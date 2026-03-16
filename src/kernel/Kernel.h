@@ -2,6 +2,7 @@
 
 #include <array>
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <span>
 #include <string>
@@ -55,6 +56,8 @@ enum class KernelTaskCore : int8_t
 
 struct KernelTaskRegistration
 {
+    using TaskFunction = std::function<void()>;
+
     std::string name;
     std::string owner;
     uint32_t stackSizeWords = 2048;
@@ -62,8 +65,12 @@ struct KernelTaskRegistration
     KernelTaskCore coreAffinity = KernelTaskCore::Any;
     void (*entryPoint)(void*) = nullptr;
     void* context = nullptr;
+    std::unique_ptr<TaskFunction> taskFunction{};
     bool started = false;
     void* nativeHandle = nullptr;
+
+    [[nodiscard]] bool hasEntryPoint() const { return entryPoint != nullptr; }
+    [[nodiscard]] bool hasTaskFunction() const { return taskFunction != nullptr && static_cast<bool>(*taskFunction); }
 };
 
 class Kernel
@@ -85,6 +92,9 @@ class Kernel
     [[nodiscard]] bool isDegraded() const;
     [[nodiscard]] bool isFaulted() const;
     [[nodiscard]] bool registerTask(KernelTaskRegistration task);
+    [[nodiscard]] bool registerTask(std::string name, std::string owner, std::function<void()> taskFunction,
+                                    uint32_t stackSizeWords = 2048, uint32_t priority = 1,
+                                    KernelTaskCore coreAffinity = KernelTaskCore::Any);
     [[nodiscard]] std::span<const KernelTaskRegistration> tasks() const;
     [[nodiscard]] bool hasTask(std::string_view name) const;
     [[nodiscard]] bool isTaskStarted(std::string_view name) const;
