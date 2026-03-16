@@ -105,7 +105,9 @@ Current command acceptance seam:
 - Handlers own staged validation ordering and should evaluate `Schema`, then `Semantic`, then `Policy` rules before accepting execution.
 - Handlers may accumulate multiple failures within the first failing stage and return them through `unexpected(...)`.
 - `CommandBus` remains responsible for dispatch, correlation ids, and execution observation.
-- `CommandBus::execute()` currently collapses validation failures back into the outward `CommandResult` shape for adapters and existing callers, using the first failure as the primary outward code/message.
+- `CommandBus::execute()` still collapses validation failures back into `CommandResult` for compatibility-oriented callers that only consume the legacy command-result shape.
+- `CommandBus::executeDetailed()` exposes the full expected-based command result for transport and dispatcher code that needs the full validation vector.
+- The control response envelope may now carry the full `validationErrors` array while still promoting the first failure into the top-level outward `code` and `message` fields.
 
 ### Query Side
 
@@ -156,6 +158,7 @@ Implementation note:
 - The command bus no longer owns a separate validator-registration path.
 - Validation orchestration lives with the registered command handler for that command type.
 - Transport adapters should decode once, dispatch once, and rely on the shared command handler seam rather than introducing adapter-local semantic validation forks.
+- Adapter-facing response envelopes should preserve the full validation vector when a command is rejected before execution, rather than collapsing transport-visible error detail to one failure entry.
 
 ---
 

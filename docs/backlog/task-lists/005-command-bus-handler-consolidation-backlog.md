@@ -18,7 +18,9 @@ The repo now uses a single command-side handler seam in `CommandBus`:
 - `ICommandHandler<TCommand>` is the only public command-side handler interface.
 - `ICommandHandler<TCommand>::execute()` returns `std::expected<CommandResult, std::vector<CommandValidationResult>>`.
 - `CommandBus` no longer owns a validator registry or validator registration API.
-- Validation failures are collapsed back into the outward `CommandResult` shape for current callers.
+- `CommandBus::execute()` still collapses validation failures back into the outward `CommandResult` shape for compatibility-oriented callers.
+- `CommandBus::executeDetailed()` exposes the full expected-based command result for dispatcher and adapter-facing code.
+- `ControlResponseEnvelope` now carries the full `validationErrors` vector while still promoting the first failure to top-level `code` and `message` fields.
 - Native command-bus and adapter-parity coverage was updated to exercise the consolidated path.
 
 ## Current Audit Summary
@@ -58,7 +60,7 @@ Recommended bus compatibility semantics during the migration:
 - `CommandBus::execute()` may continue returning `CommandResult` initially so adapters and existing tests do not all need to change in the first step.
 - When a handler returns `unexpected(validationFailures)`, `CommandBus` should collapse that vector into the existing outward `CommandResult` failure shape.
 - The collapsed result should preserve the current correlation-id behavior and use the first validation entry as the primary outward `code` and `message` when present.
-- A follow-up decision can determine whether a later command-bus API should expose the full validation vector directly to callers, but that should not block the interface consolidation.
+- Dispatcher and adapter-facing code may use a detailed command execution path and preserve the full validation vector in transport response envelopes while keeping the compatibility collapse behavior available for legacy callers.
 
 ## Non-Goals
 
@@ -157,6 +159,7 @@ This keeps the refactor focused on the root cause: command validation and comman
 - Validation stage ordering remains deterministic and covered by tests.
 - Handler execution still does not run when validation failures are returned.
 - Correlation ids, primary outward error codes, and primary outward error messages remain stable for existing callers while the bus API still returns `CommandResult`.
+- Dispatcher and adapter-facing command responses preserve the full validation vector for rejected commands.
 - The command-side refactor does not introduce transport-specific validation forks in HTTP, serial, or DDP control paths.
 
 ## Exit Criteria

@@ -102,8 +102,8 @@ class ControlDispatcher
                 catalogGeneration());
         }
 
-        const auto result = commands_->execute(*decodeResult.payload, context);
-        return makeCommandResponseEnvelope(result, catalogGeneration());
+        const auto result = commands_->executeDetailed(*decodeResult.payload, context);
+        return makeDetailedCommandResponseEnvelope(result, request.correlationId, catalogGeneration());
     }
 
     template <typename TQuery, typename TResponse>

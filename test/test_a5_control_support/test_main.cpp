@@ -9,7 +9,10 @@
 #include "control/support/ControlSupport.h"
 
 using PicoLED::CommandBus;
+using PicoLED::CommandExecutionResult;
 using PicoLED::CommandResult;
+using PicoLED::CommandValidationResult;
+using PicoLED::CommandValidationResults;
 using PicoLED::ControlCatalogProvider;
 using PicoLED::ControlCatalogQueryHandler;
 using PicoLED::ControlCatalogReadModel;
@@ -22,6 +25,7 @@ using PicoLED::ICommandHandler;
 using PicoLED::IQueryHandler;
 using PicoLED::makeCommandContractDescriptor;
 using PicoLED::makeCommandResponseEnvelope;
+using PicoLED::makeDetailedCommandResponseEnvelope;
 using PicoLED::makeQueryContractDescriptor;
 using PicoLED::makeQueryResponseEnvelope;
 using PicoLED::QueryBus;
@@ -128,6 +132,18 @@ class ApplyStateCommandHandler : public ICommandHandler<ApplyStateCommand>
     uint32_t stateVersion_ = 0;
 };
 
+class RejectStateCommandHandler : public ICommandHandler<ApplyStateCommand>
+{
+  public:
+    CommandExecutionResult execute(const ApplyStateCommand&, const PicoLED::CommandContext&) override
+    {
+        return std::unexpected(CommandValidationResults{
+            CommandValidationResult::failure("CMD_STATE_DISABLED", "State change is disabled"),
+            CommandValidationResult::failure("CMD_STATE_POLICY", "State change violates policy window"),
+        });
+    }
+};
+
 class GetStateQueryHandler : public IQueryHandler<GetStateQuery, StateReadModel>
 {
   public:
@@ -195,6 +211,27 @@ void test_command_response_envelope_uses_new_state_version_and_catalog_generatio
     TEST_ASSERT_TRUE(envelope.catalogGeneration.has_value());
     TEST_ASSERT_EQUAL_UINT32(9, *envelope.catalogGeneration);
     TEST_ASSERT_TRUE(envelope.payloadJson.empty());
+    TEST_ASSERT_TRUE(envelope.validationErrors.empty());
+}
+
+void test_command_response_envelope_preserves_full_validation_vector()
+{
+    const CommandExecutionResult result = std::unexpected(CommandValidationResults{
+        CommandValidationResult::failure("CMD_STATE_DISABLED", "State change is disabled"),
+        CommandValidationResult::failure("CMD_STATE_POLICY", "State change violates policy window"),
+    });
+
+    const ControlResponseEnvelope envelope = makeDetailedCommandResponseEnvelope(result, 42, 9);
+
+    TEST_ASSERT_FALSE(envelope.ok);
+    TEST_ASSERT_EQUAL_STRING("CMD_STATE_DISABLED", envelope.code.c_str());
+    TEST_ASSERT_EQUAL_STRING("State change is disabled", envelope.message.c_str());
+    TEST_ASSERT_EQUAL_UINT32(42, envelope.correlationId);
+    TEST_ASSERT_TRUE(envelope.catalogGeneration.has_value());
+    TEST_ASSERT_EQUAL_UINT32(9, *envelope.catalogGeneration);
+    TEST_ASSERT_EQUAL_UINT32(2, envelope.validationErrors.size());
+    TEST_ASSERT_EQUAL_STRING("CMD_STATE_DISABLED", envelope.validationErrors[0].code.c_str());
+    TEST_ASSERT_EQUAL_STRING("CMD_STATE_POLICY", envelope.validationErrors[1].code.c_str());
 }
 
 void test_query_response_envelope_serializes_payload_and_state_version()
@@ -362,6 +399,42 @@ void test_control_dispatcher_routes_registered_command_and_query_by_kind_and_id(
     TEST_ASSERT_NOT_NULL(strstr(queryResponse.payloadJson.c_str(), "\"enabled\":true"));
 }
 
+void test_control_dispatcher_exposes_validation_errors_for_command_failures()
+{
+    CommandBus commands;
+    QueryBus queries;
+    ControlCatalogProvider catalog;
+    ControlDispatcher dispatcher;
+    RejectStateCommandHandler commandHandler;
+
+    dispatcher.bind(commands, queries, catalog);
+
+    TEST_ASSERT_TRUE(commands.registerHandler<ApplyStateCommand>("kernel", commandHandler));
+    TEST_ASSERT_TRUE(catalog.registerCommandContract<ApplyStateCommand>("kernel"));
+    TEST_ASSERT_TRUE(dispatcher.registerCommand<ApplyStateCommand>("kernel"));
+
+    ControlRequestEnvelope commandRequest;
+    commandRequest.kind = ControlContractKind::Command;
+    commandRequest.id = "command.state.apply";
+    commandRequest.correlationId = 53;
+    commandRequest.actor = "test";
+    commandRequest.payloadJson = R"json({"enabled":true})json";
+
+    const ControlResponseEnvelope commandResponse =
+        dispatcher.dispatch(commandRequest, PicoLED::CommandContext{
+                                                .source = PicoLED::ControlSource::Serial,
+                                                .correlationId = 53,
+                                                .timestampMs = 100,
+                                                .actor = "test",
+                                            });
+
+    TEST_ASSERT_FALSE(commandResponse.ok);
+    TEST_ASSERT_EQUAL_STRING("CMD_STATE_DISABLED", commandResponse.code.c_str());
+    TEST_ASSERT_EQUAL_UINT32(2, commandResponse.validationErrors.size());
+    TEST_ASSERT_EQUAL_STRING("CMD_STATE_DISABLED", commandResponse.validationErrors[0].code.c_str());
+    TEST_ASSERT_EQUAL_STRING("CMD_STATE_POLICY", commandResponse.validationErrors[1].code.c_str());
+}
+
 void test_control_dispatcher_unregisters_provider_registrations()
 {
     CommandBus commands;
@@ -387,12 +460,14 @@ int main(int, char**)
     RUN_TEST(test_command_contract_descriptor_infers_schema_and_provider);
     RUN_TEST(test_query_contract_descriptor_infers_request_and_response_schemas);
     RUN_TEST(test_command_response_envelope_uses_new_state_version_and_catalog_generation);
+    RUN_TEST(test_command_response_envelope_preserves_full_validation_vector);
     RUN_TEST(test_query_response_envelope_serializes_payload_and_state_version);
     RUN_TEST(test_control_catalog_provider_registers_contracts_and_builds_snapshot);
     RUN_TEST(test_control_catalog_provider_unregisters_provider_and_bumps_generation);
     RUN_TEST(test_control_catalog_query_handler_returns_snapshot_from_provider);
     RUN_TEST(test_control_request_envelope_reads_payload_object_and_actor);
     RUN_TEST(test_control_dispatcher_routes_registered_command_and_query_by_kind_and_id);
+    RUN_TEST(test_control_dispatcher_exposes_validation_errors_for_command_failures);
     RUN_TEST(test_control_dispatcher_unregisters_provider_registrations);
     return UNITY_END();
 }

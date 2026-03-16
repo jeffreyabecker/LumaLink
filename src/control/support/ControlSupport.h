@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "control/CommandBus.h"
+#include "control/contracts/ControlJsonCodecSupport.h"
 #include "control/QueryBus.h"
 #include "control/contracts/catalog/ControlCatalogContracts.h"
 #include "util/Json.h"
@@ -81,7 +82,7 @@ struct ControlRequestEnvelope
 struct ControlResponseEnvelope
 {
     static constexpr std::string_view JsonSchema =
-        R"json({"type":"object","required":["ok","code","message","correlationId"],"properties":{"ok":{"type":"boolean"},"code":{"type":"string"},"message":{"type":"string"},"correlationId":{"type":"integer"},"stateVersion":{"type":"integer"},"catalogGeneration":{"type":"integer"},"payloadJson":{"type":"string"}}})json";
+        R"json({"type":"object","required":["ok","code","message","correlationId"],"properties":{"ok":{"type":"boolean"},"code":{"type":"string"},"message":{"type":"string"},"correlationId":{"type":"integer"},"stateVersion":{"type":"integer"},"catalogGeneration":{"type":"integer"},"payloadJson":{"type":"string"},"validationErrors":{"type":"array","items":{"type":"object","required":["ok","code","message"],"properties":{"ok":{"type":"boolean"},"code":{"type":"string"},"message":{"type":"string"}}}}}})json";
 
     bool ok = false;
     std::string code;
@@ -90,6 +91,7 @@ struct ControlResponseEnvelope
     std::optional<uint32_t> stateVersion;
     std::optional<uint32_t> catalogGeneration;
     std::string payloadJson;
+    CommandValidationResults validationErrors;
 
     [[nodiscard]] static ControlResponseEnvelope fromJsonObject(const JsonObjectConst& json)
     {
@@ -110,6 +112,21 @@ struct ControlResponseEnvelope
         }
 
         envelope.payloadJson = json["payloadJson"] | "";
+
+        if (json["validationErrors"].is<JsonArrayConst>())
+        {
+            for (JsonVariantConst validationValue : json["validationErrors"].as<JsonArrayConst>())
+            {
+                if (!validationValue.is<JsonObjectConst>())
+                {
+                    continue;
+                }
+
+                envelope.validationErrors.push_back(
+                    CommandValidationResult::fromJsonObject(validationValue.as<JsonObjectConst>()));
+            }
+        }
+
         return envelope;
     }
 
@@ -126,6 +143,10 @@ struct ControlResponseEnvelope
         if (!payloadJson.empty())
         {
             json["payloadJson"] = payloadJson.c_str();
+        }
+        if (!validationErrors.empty())
+        {
+            ControlJsonCodecSupport::writeObjectArray(json, "validationErrors", validationErrors);
         }
         return json;
     }
@@ -267,6 +288,38 @@ makeCommandResponseEnvelope(const CommandResult& result, const std::optional<uin
     envelope.correlationId = result.correlationId;
     envelope.stateVersion = result.newStateVersion;
     envelope.catalogGeneration = catalogGeneration;
+    return envelope;
+}
+
+[[nodiscard]] inline ControlResponseEnvelope
+makeDetailedCommandResponseEnvelope(const CommandExecutionResult& result, const uint32_t correlationId,
+                                    const std::optional<uint32_t> catalogGeneration = std::nullopt)
+{
+    if (result.has_value())
+    {
+        return makeCommandResponseEnvelope(*result, catalogGeneration);
+    }
+
+    ControlResponseEnvelope envelope;
+    envelope.ok = false;
+    envelope.correlationId = correlationId;
+    envelope.catalogGeneration = catalogGeneration;
+    envelope.validationErrors = result.error();
+
+    for (const CommandValidationResult& failure : envelope.validationErrors)
+    {
+        if (failure.ok)
+        {
+            continue;
+        }
+
+        envelope.code = failure.code.empty() ? std::string("CMD_VALIDATION_FAILED") : failure.code;
+        envelope.message = failure.message.empty() ? std::string("Command validation failed") : failure.message;
+        return envelope;
+    }
+
+    envelope.code = "CMD_VALIDATION_FAILED";
+    envelope.message = "Command validation failed";
     return envelope;
 }
 

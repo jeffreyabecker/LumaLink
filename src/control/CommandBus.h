@@ -98,23 +98,45 @@ struct CommandValidationResult
     std::string code;
     std::string message;
 
+    [[nodiscard]] static CommandValidationResult fromJsonObject(const JsonObjectConst& json)
+    {
+        CommandValidationResult result;
+        result.ok = json["ok"] | true;
+        result.code = json["code"] | "";
+        result.message = json["message"] | "";
+        return result;
+    }
+
+    [[nodiscard]] JsonObject toJsonObject() const
+    {
+        jsonDocument_.clear();
+        JsonObject json = jsonDocument_.to<JsonObject>();
+        json["ok"] = ok;
+        json["code"] = code.c_str();
+        json["message"] = message.c_str();
+        return json;
+    }
+
     static CommandValidationResult success()
     {
-        return CommandValidationResult{
-            .ok = true,
-            .code = {},
-            .message = {},
-        };
+        CommandValidationResult result;
+        result.ok = true;
+        result.code.clear();
+        result.message.clear();
+        return result;
     }
 
     static CommandValidationResult failure(std::string code, std::string message)
     {
-        return CommandValidationResult{
-            .ok = false,
-            .code = std::move(code),
-            .message = std::move(message),
-        };
+        CommandValidationResult result;
+        result.ok = false;
+        result.code = std::move(code);
+        result.message = std::move(message);
+        return result;
     }
+
+  private:
+    mutable JsonDocument jsonDocument_;
 };
 
 using CommandValidationResults = std::vector<CommandValidationResult>;
@@ -167,20 +189,26 @@ class CommandBus
 
     template <typename TCommand>
         requires IsCommandContract<TCommand>
-    [[nodiscard]] CommandResult execute(const TCommand& command, const CommandContext& context) const
+    [[nodiscard]] CommandExecutionResult executeDetailed(const TCommand& command, const CommandContext& context) const
     {
         const std::string_view typeKey = busTypeKey<TCommand>();
         const CommandRegistration* registration = findRegistration(typeKey);
         if (registration == nullptr)
         {
-            const CommandResult result =
-                CommandResult::failure(context.correlationId, "CMD_NOT_SUPPORTED", "No handler registered for command");
-            notifyExecution(typeKey, context, result);
-            return result;
+            return std::unexpected(CommandValidationResults{
+                CommandValidationResult::failure("CMD_NOT_SUPPORTED", "No handler registered for command")});
         }
 
         auto* handler = static_cast<ICommandHandler<TCommand>*>(registration->handler);
-        const CommandExecutionResult execution = handler->execute(command, context);
+        return handler->execute(command, context);
+    }
+
+    template <typename TCommand>
+        requires IsCommandContract<TCommand>
+    [[nodiscard]] CommandResult execute(const TCommand& command, const CommandContext& context) const
+    {
+        const std::string_view typeKey = busTypeKey<TCommand>();
+        const CommandExecutionResult execution = executeDetailed(command, context);
         CommandResult result;
 
         if (!execution.has_value())
@@ -206,6 +234,19 @@ class CommandBus
         notifyExecution(typeKey, context, result);
 
         return result;
+    }
+
+    template <typename TCommand>
+        requires IsCommandContract<TCommand>
+    [[nodiscard]] CommandExecutionResult executeDetailed(const TCommand& command, ControlSource source,
+                                                         std::string actor) const
+    {
+        return executeDetailed(command, CommandContext{
+                                            .source = source,
+                                            .correlationId = nextCorrelationId(),
+                                            .timestampMs = currentTimeMs(),
+                                            .actor = std::move(actor),
+                                        });
     }
 
     template <typename TCommand>

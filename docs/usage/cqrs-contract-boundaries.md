@@ -88,6 +88,11 @@ Example in the current tree:
 This layer may reference contract schemas and type ids, but it should not become the place where domain command/query/read-model DTOs are defined.
 - [src/control/contracts/rendering/RenderingControlContracts.h](../../src/control/contracts/rendering/RenderingControlContracts.h)
 
+Current control-support note:
+
+- `ControlResponseEnvelope` may expose top-level `ok`, `code`, `message`, `correlationId`, `stateVersion`, `catalogGeneration`, and `payloadJson` fields.
+- For command rejections discovered before execution, the same envelope may also carry `validationErrors`, which is a transport-facing serialization of command-handler validation results rather than a second command contract.
+
 ## What `P1-07` Should Enforce
 
 Completing `P1-07` should mean the following rules are true across the codebase.
@@ -119,7 +124,7 @@ Completing `P1-07` should mean the following rules are true across the codebase.
 
 - Envelope DTOs belong to adapter/control-support code, not CQRS contract headers.
 - Transport support types may wrap command/query/read-model payloads, but they are not substitutes for them.
-- A transport support type may include `correlationId`, `actor`, `kind`, envelope `code`, or `payloadJson`.
+- A transport support type may include `correlationId`, `actor`, `kind`, envelope `code`, `payloadJson`, or serialized validation-error details.
 - A CQRS contract type must not acquire those fields just because one adapter needs them.
 
 ## Recommended Dependency Direction
@@ -189,7 +194,7 @@ Given the current codebase, the practical split should be:
 - `src/control/contracts/**`
   - owns commands, queries, read models, catalog descriptors, and per-type schema metadata.
 - `src/control/support/ControlSupport.h`
-  - owns request/response envelopes, parsing/formatting helpers, and transport-facing shared support.
+  - owns request/response envelopes, parsing/formatting helpers, transport-facing validation-error serialization, and transport-facing shared support.
 - `src/control/services/*Service.*`
   - owns handler execution, handler-local validation orchestration, and mutation/query logic when that logic is not already owned by the authoritative runtime owner.
 - authoritative owner classes such as `src/kernel/PaletteCatalogStore.*` and `src/kernel/RenderingManager.*`

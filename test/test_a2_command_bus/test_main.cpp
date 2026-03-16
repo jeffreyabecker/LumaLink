@@ -582,6 +582,44 @@ void test_command_bus_collapses_multiple_validation_failures_to_primary_error()
     TEST_ASSERT_EQUAL_UINT32(0, executionHandler.lastCorrelationId);
 }
 
+void test_command_bus_execute_detailed_returns_full_validation_vector()
+{
+    CommandBus bus;
+    BrightnessHandler executionHandler;
+    StagedBrightnessHandler handler(executionHandler);
+    FailingSemanticValidator firstValidator("CMD_SEMANTIC_INVALID", "Brightness must be between 0 and 100");
+    FailingSemanticValidator secondValidator("CMD_BRIGHTNESS_RULE", "Brightness conflicts with current policy");
+    const CommandContext context{
+        .source = ControlSource::Http,
+        .correlationId = 95,
+        .timestampMs = 1005,
+        .actor = "http:test",
+    };
+
+    handler.addValidation(CommandValidationStage::Semantic,
+                          [&firstValidator](const SetBrightnessCommand& command, const CommandContext& stageContext)
+                          { return firstValidator.validate(command, stageContext); });
+    handler.addValidation(CommandValidationStage::Semantic,
+                          [&secondValidator](const SetBrightnessCommand& command, const CommandContext& stageContext)
+                          { return secondValidator.validate(command, stageContext); });
+    TEST_ASSERT_TRUE(bus.registerHandler<SetBrightnessCommand>("brightness", handler));
+
+    SetBrightnessCommand command;
+    command.value = 150;
+
+    const CommandExecutionResult result = bus.executeDetailed(command, context);
+
+    TEST_ASSERT_FALSE(result.has_value());
+    TEST_ASSERT_EQUAL_UINT32(2, result.error().size());
+    TEST_ASSERT_FALSE(result.error()[0].ok);
+    TEST_ASSERT_FALSE(result.error()[1].ok);
+    TEST_ASSERT_EQUAL_STRING("CMD_SEMANTIC_INVALID", result.error()[0].code.c_str());
+    TEST_ASSERT_EQUAL_STRING("Brightness must be between 0 and 100", result.error()[0].message.c_str());
+    TEST_ASSERT_EQUAL_STRING("CMD_BRIGHTNESS_RULE", result.error()[1].code.c_str());
+    TEST_ASSERT_EQUAL_STRING("Brightness conflicts with current policy", result.error()[1].message.c_str());
+    TEST_ASSERT_EQUAL_UINT32(0, executionHandler.lastCorrelationId);
+}
+
 void test_kernel_registers_module_command_handlers_during_setup()
 {
     HostFsFixture fixture;
@@ -758,6 +796,7 @@ int main(int, char**)
     RUN_TEST(test_command_validation_behavior_is_source_consistent_for_shared_validator);
     RUN_TEST(test_command_validation_policy_stage_can_use_source_context);
     RUN_TEST(test_command_bus_collapses_multiple_validation_failures_to_primary_error);
+    RUN_TEST(test_command_bus_execute_detailed_returns_full_validation_vector);
     RUN_TEST(test_kernel_registers_module_command_handlers_during_setup);
     RUN_TEST(test_kernel_command_execution_logs_correlation_id_to_diagnostics);
     RUN_TEST(test_command_bus_preserves_deterministic_command_ordering);
