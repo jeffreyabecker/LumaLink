@@ -1,0 +1,99 @@
+Collected 38 tests (test_a1_hardware_manager_resources, test_a1_kernel_lifecycle, test_a2_catalog_message_phase_f, test_a2_command_bus, test_a2_configuration_manager_defaults, test_a2_configuration_manager_roundtrip, test_a2_json_message_dispatcher, test_a2_message_bus, test_a2_message_registry, test_a2_query_bus, test_a2_rendering_message_phase_f, test_a2_system_message_phase_f, test_a3_output_factory, test_a3_output_manager, test_a4_colorloop_effect, test_a4_complement_overlay, test_a4_effect_manager, test_a4_fill_effect, test_a4_flicker_overlay, test_a4_intensity_in_space_overlay, test_a4_intensity_in_time_overlay, test_a4_palette_config_phase_a, test_a4_palette_sampling, test_a4_render_pipeline, test_a4_sparkle_overlay, test_a4_sweep_effect, test_a4_waveform_engine, test_a4_wipe_effect, test_a5_adapter_parity_scaffold, test_a5_control_support, test_a5_palette_manager, test_a6_palette_control, test_a6_rendering_control, test_a6_serial_control, test_a7_module_catalog, test_a8_logger, test_smoke, test_smoke_native)
+
+Processing test_a2_rendering_message_phase_f in native environment
+--------------------------------------------------------------------------------
+Building...
+LDF: Library Dependency Finder -> https://bit.ly/configure-pio-ldf
+LDF Modes: Finder ~ off, Compatibility ~ soft
+Found 2 compatible libraries
+Scanning dependencies...
+Dependency Graph
+|-- ArduinoJson @ 7.4.3 (License: Unknown, Path: C:\ode\pled\.pio\libdeps\native\ArduinoJson)
+|-- Unity @ 2.6.1 (License: MIT, Path: C:\ode\pled\.pio\libdeps\native\Unity)
+Building in test mode
+g++ -o .pio\build\native\program.exe .pio\build\native\unity_config_build\unity_config.o .pio\build\native\test\test_a2_rendering_message_phase_f\test_main.o .pio\build\native\src\App.o .pio\build\native\src\control\ControlCatalogProvider.o .pio\build\native\src\control\ControlDispatcher.o .pio\build\native\src\control\services\SystemControlService.o .pio\build\native\src\kernel\ConfigurationManager.o .pio\build\native\src\kernel\EffectCatalogQuery.o .pio\build\native\src\kernel\EffectManager.o .pio\build\native\src\kernel\HardwareManager.o .pio\build\native\src\kernel\Kernel.o .pio\build\native\src\kernel\PaletteCatalogStore.o .pio\build\native\src\kernel\RenderingManager.o .pio\build\native\src\main_native.o .pio\build\native\src\module\EffectModule.o .pio\build\native\src\module\ModuleCatalogQuery.o .pio\build\native\src\module\PaletteModule.o .pio\build\native\src\modules\effects_core\EffectsCoreModule.o .pio\build\native\src\modules\serial_control\SerialControlModule.o .pio\build\native\src\observability\BootLog.o .pio\build\native\src\observability\Logger.o .pio\build\native\src\render\OutputFactory.o .pio\build\native\src\render\RenderPipeline.o .pio\build\native\src\util\Time.o -L.pio\build\native -Wl,--start-group .pio\build\native\lib503\libUnity.a -Wl,--end-group
+collect2.exe: error: ld returned 1 exit status
+*** [.pio\build\native\program.exe] Error 1
+Building stage has failed, see errors above. Use `pio test -vvv` option to enable verbose output.
+----- native:test_a2_rendering_message_phase_f [ERRORED] Took 2.06 seconds -----
+
+=================================== SUMMARY ===================================
+Environment    Test                                     Status    Duration
+-------------  ---------------------------------------  --------  ------------
+pico2w         test_a1_hardware_manager_resources       SKIPPED
+pico2w         test_a1_kernel_lifecycle                 SKIPPED
+pico2w         test_a2_catalog_message_phase_f          SKIPPED
+pico2w         test_a2_command_bus                      SKIPPED
+pico2w         test_a2_configuration_manager_defaults   SKIPPED
+pico2w         test_a2_configuration_manager_roundtrip  SKIPPED
+pico2w         test_a2_json_message_dispatcher          SKIPPED
+pico2w         test_a2_message_bus                      SKIPPED
+pico2w         test_a2_message_registry                 SKIPPED
+pico2w         test_a2_query_bus                        SKIPPED
+pico2w         test_a2_rendering_message_phase_f        SKIPPED
+pico2w         test_a2_system_message_phase_f           SKIPPED
+pico2w         test_a3_output_factory                   SKIPPED
+pico2w         test_a3_output_manager                   SKIPPED
+pico2w         test_a4_colorloop_effect                 SKIPPED
+pico2w         test_a4_complement_overlay               SKIPPED
+pico2w         test_a4_effect_manager                   SKIPPED
+pico2w         test_a4_fill_effect                      SKIPPED
+pico2w         test_a4_flicker_overlay                  SKIPPED
+pico2w         test_a4_intensity_in_space_overlay       SKIPPED
+pico2w         test_a4_intensity_in_time_overlay        SKIPPED
+pico2w         test_a4_palette_config_phase_a           SKIPPED
+pico2w         test_a4_palette_sampling                 SKIPPED
+pico2w         test_a4_render_pipeline                  SKIPPED
+pico2w         test_a4_sparkle_overlay                  SKIPPED
+pico2w         test_a4_sweep_effect                     SKIPPED
+pico2w         test_a4_waveform_engine                  SKIPPED
+pico2w         test_a4_wipe_effect                      SKIPPED
+pico2w         test_a5_adapter_parity_scaffold          SKIPPED
+pico2w         test_a5_control_support                  SKIPPED
+pico2w         test_a5_palette_manager                  SKIPPED
+pico2w         test_a6_palette_control                  SKIPPED
+pico2w         test_a6_rendering_control                SKIPPED
+pico2w         test_a6_serial_control                   SKIPPED
+pico2w         test_a7_module_catalog                   SKIPPED
+pico2w         test_a8_logger                           SKIPPED
+pico2w         test_smoke                               SKIPPED
+pico2w         test_smoke_native                        SKIPPED
+native         test_a1_hardware_manager_resources       SKIPPED
+native         test_a1_kernel_lifecycle                 SKIPPED
+native         test_a2_catalog_message_phase_f          SKIPPED
+native         test_a2_command_bus                      SKIPPED
+native         test_a2_configuration_manager_defaults   SKIPPED
+native         test_a2_configuration_manager_roundtrip  SKIPPED
+native         test_a2_json_message_dispatcher          SKIPPED
+native         test_a2_message_bus                      SKIPPED
+native         test_a2_message_registry                 SKIPPED
+native         test_a2_query_bus                        SKIPPED
+native         test_a2_rendering_message_phase_f        ERRORED   00:00:02.065
+native         test_a2_system_message_phase_f           SKIPPED
+native         test_a3_output_factory                   SKIPPED
+native         test_a3_output_manager                   SKIPPED
+native         test_a4_colorloop_effect                 SKIPPED
+native         test_a4_complement_overlay               SKIPPED
+native         test_a4_effect_manager                   SKIPPED
+native         test_a4_fill_effect                      SKIPPED
+native         test_a4_flicker_overlay                  SKIPPED
+native         test_a4_intensity_in_space_overlay       SKIPPED
+native         test_a4_intensity_in_time_overlay        SKIPPED
+native         test_a4_palette_config_phase_a           SKIPPED
+native         test_a4_palette_sampling                 SKIPPED
+native         test_a4_render_pipeline                  SKIPPED
+native         test_a4_sparkle_overlay                  SKIPPED
+native         test_a4_sweep_effect                     SKIPPED
+native         test_a4_waveform_engine                  SKIPPED
+native         test_a4_wipe_effect                      SKIPPED
+native         test_a5_adapter_parity_scaffold          SKIPPED
+native         test_a5_control_support                  SKIPPED
+native         test_a5_palette_manager                  SKIPPED
+native         test_a6_palette_control                  SKIPPED
+native         test_a6_rendering_control                SKIPPED
+native         test_a6_serial_control                   SKIPPED
+native         test_a7_module_catalog                   SKIPPED
+native         test_a8_logger                           SKIPPED
+native         test_smoke                               SKIPPED
+native         test_smoke_native                        SKIPPED
+================== 1 test cases: 0 succeeded in 00:00:02.065 ==================

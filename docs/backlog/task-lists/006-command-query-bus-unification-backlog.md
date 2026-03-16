@@ -339,11 +339,13 @@ System commands:
 - [x] `TurnOffLightsCommand`: `command.system.lights.off` -> `post /system/global-light-state` from [src/control/contracts/system/commands/TurnOffLightsCommand.h](c:/ode/pled/src/control/contracts/system/commands/TurnOffLightsCommand.h)
 
 System and catalog queries:
-- Current state: the control catalog query already has a unified-path implementation via [src/msgbus/control/ControlCatalogMessages.h](c:/ode/pled/src/msgbus/control/ControlCatalogMessages.h) and the built-in catalog handling in [src/msgbus/MessageBus.h](c:/ode/pled/src/msgbus/MessageBus.h); the remaining system and catalog queries below are still pending ports.
+- Current state: the control catalog query already has a unified-path implementation via [src/msgbus/control/ControlCatalogMessages.h](c:/ode/pled/src/msgbus/control/ControlCatalogMessages.h) and the built-in catalog handling in [src/msgbus/MessageBus.h](c:/ode/pled/src/msgbus/MessageBus.h); the remaining system and catalog queries below are still pending ports, except for `GetSystemStateQuery`, `GetPaletteQuery`, and `GetModuleCatalogQuery`, which are specifically skipped rather than carried forward as supported unified-path surfaces.
+- [ ] `GetSystemStateQuery`: `query.system.state` -> skipped unsupported surface from [src/control/contracts/system/queries/GetSystemStateQuery.h](c:/ode/pled/src/control/contracts/system/queries/GetSystemStateQuery.h); do not port this query to `src/msgbus/`
 - [x] `GetControlCatalogQuery`: `query.control.catalog` -> `get /control/catalog` from [src/control/contracts/catalog/queries/GetControlCatalogQuery.h](c:/ode/pled/src/control/contracts/catalog/queries/GetControlCatalogQuery.h)
 - [x] `GetEffectCatalogQuery`: `query.effect.catalog` -> `get /effects` from [src/control/contracts/effects/queries/GetEffectCatalogQuery.h](c:/ode/pled/src/control/contracts/effects/queries/GetEffectCatalogQuery.h)
 - [x] `GetPaletteCatalogQuery`: `query.palette.catalog` -> `get /palettes` from [src/control/contracts/palette/queries/GetPaletteCatalogQuery.h](c:/ode/pled/src/control/contracts/palette/queries/GetPaletteCatalogQuery.h)
-- [ ] `GetModuleCatalogQuery`: `query.module.catalog` -> `get /modules` from [src/module/ModuleCatalogContracts.h](c:/ode/pled/src/module/ModuleCatalogContracts.h)
+- [ ] `GetPaletteQuery`: `query.palette.get` -> skipped unsupported surface from [src/control/contracts/palette/queries/GetPaletteQuery.h](c:/ode/pled/src/control/contracts/palette/queries/GetPaletteQuery.h); do not port this query to `src/msgbus/`
+- [ ] `GetModuleCatalogQuery`: `query.module.catalog` -> retiring unsupported surface from [src/module/ModuleCatalogContracts.h](c:/ode/pled/src/module/ModuleCatalogContracts.h); do not port this query to `src/msgbus/`
 
 Rendering commands:
 - [x] `AddOutputCommand`: `command.rendering.output.add` -> `post /rendering/outputs` from [src/control/contracts/rendering/commands/AddOutputCommand.h](c:/ode/pled/src/control/contracts/rendering/commands/AddOutputCommand.h)
@@ -367,8 +369,9 @@ Rendering queries:
 
 
 Serial control queries:
-- [ ] `GetSerialControlStatusQuery`: `query.serial.control.status` -> `get /serial/control/status` from [src/modules/serial_control/queries/GetSerialControlStatusQuery.h](c:/ode/pled/src/modules/serial_control/queries/GetSerialControlStatusQuery.h)
-- [ ] `GetSerialControlDiscoveryQuery`: `query.serial.control.discovery` -> `get /serial/control/discovery` from [src/modules/serial_control/queries/GetSerialControlDiscoveryQuery.h](c:/ode/pled/src/modules/serial_control/queries/GetSerialControlDiscoveryQuery.h)
+- Current state: `GetSerialControlStatusQuery` and `GetSerialControlDiscoveryQuery` are being retired rather than carried forward as supported unified-path surfaces.
+- [ ] `GetSerialControlStatusQuery`: `query.serial.control.status` -> retiring unsupported surface from [src/modules/serial_control/queries/GetSerialControlStatusQuery.h](c:/ode/pled/src/modules/serial_control/queries/GetSerialControlStatusQuery.h); do not port this query to `src/msgbus/`
+- [ ] `GetSerialControlDiscoveryQuery`: `query.serial.control.discovery` -> retiring unsupported surface from [src/modules/serial_control/queries/GetSerialControlDiscoveryQuery.h](c:/ode/pled/src/modules/serial_control/queries/GetSerialControlDiscoveryQuery.h); do not port this query to `src/msgbus/`
 
 Definition of done for this phase:
 - Every currently registered legacy command/query contract has an explicit migration checklist entry.
