@@ -7,7 +7,7 @@
 #include "msgbus/MessageBus.h"
 #include "msgbus/effects/EffectCatalogMessages.h"
 
-namespace PicoLED
+namespace PicoLED::MsgBus::Effects
 {
 
 namespace Detail
@@ -72,4 +72,4 @@ handleGetEffectCatalogMessage(const EffectManager& effectManager, GetEffectCatal
         });
 }
 
-} // namespace PicoLED
+} // namespace PicoLED::MsgBus::Effects

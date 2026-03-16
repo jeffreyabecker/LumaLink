@@ -16,16 +16,18 @@
 #include "msgbus/palettes/PaletteCatalogMessages.h"
 
 using PicoLED::ConfigurationManager;
-using PicoLED::EffectCatalogSnapshot;
 using PicoLED::EffectManager;
-using PicoLED::GetEffectCatalogMessage;
-using PicoLED::GetPaletteCatalogMessage;
-using PicoLED::MessageBus;
-using PicoLED::MessageRegistrationDescriptor;
-using PicoLED::PaletteCatalogSnapshot;
 using PicoLED::PaletteCatalogStore;
-using PicoLED::registerEffectCatalogMessages;
-using PicoLED::registerPaletteCatalogMessages;
+using PicoLED::MsgBus::Control::ControlCatalogEntry;
+using PicoLED::MsgBus::Control::ControlCatalogSnapshot;
+using PicoLED::MsgBus::Control::GetControlCatalogMessage;
+using PicoLED::MsgBus::Effects::EffectCatalogSnapshot;
+using PicoLED::MsgBus::Effects::GetEffectCatalogMessage;
+using PicoLED::MsgBus::Effects::registerEffectCatalogMessages;
+using PicoLED::MsgBus::MessageBus;
+using PicoLED::MsgBus::Palettes::GetPaletteCatalogMessage;
+using PicoLED::MsgBus::Palettes::PaletteCatalogSnapshot;
+using PicoLED::MsgBus::Palettes::registerPaletteCatalogMessages;
 using PicoLED::Render::BaseEffectPtr;
 using PicoLED::Render::EffectParameterControlType;
 using PicoLED::Render::EffectParameterDescriptor;
@@ -93,6 +95,26 @@ class PaletteCatalogMessageFixture
     MessageBus messageBus;
 };
 
+ControlCatalogSnapshot dispatchControlCatalogSnapshotForTest(const MessageBus& bus)
+{
+    const auto result = bus.dispatch(GetControlCatalogMessage{}, "test");
+    TEST_ASSERT_TRUE(result.has_value());
+    return result.value();
+}
+
+const ControlCatalogEntry* findCatalogEntry(const ControlCatalogSnapshot& snapshot, const std::string_view messageId)
+{
+    const auto iterator = std::find_if(snapshot.messages.begin(), snapshot.messages.end(),
+                                       [messageId](const ControlCatalogEntry& entry)
+                                       { return entry.messageId == messageId; });
+    if (iterator == snapshot.messages.end())
+    {
+        return nullptr;
+    }
+
+    return &(*iterator);
+}
+
 void test_effect_phase_f_message_uses_http_like_id()
 {
     TEST_ASSERT_EQUAL_STRING("get /effects", std::string(GetEffectCatalogMessage::MessageId).c_str());
@@ -149,15 +171,17 @@ void test_effect_phase_f_registration_descriptors_include_effect_catalog_message
 {
     EffectCatalogMessageFixture fixture;
 
-    const std::span<const MessageRegistrationDescriptor> descriptors = fixture.messageBus.registeredMessages();
+    const ControlCatalogSnapshot catalog = dispatchControlCatalogSnapshotForTest(fixture.messageBus);
+    const ControlCatalogEntry* effectDescriptor = findCatalogEntry(catalog, GetEffectCatalogMessage::MessageId);
 
-    TEST_ASSERT_EQUAL_UINT32(1, fixture.messageBus.registrationVersion());
-    TEST_ASSERT_EQUAL_UINT32(2, static_cast<uint32_t>(descriptors.size()));
-    TEST_ASSERT_EQUAL_STRING("get /control/catalog", std::string(descriptors[0].messageId).c_str());
-    TEST_ASSERT_EQUAL_STRING("get /effects", std::string(descriptors[1].messageId).c_str());
-    TEST_ASSERT_TRUE(std::string(descriptors[1].messageSchema).empty());
+    TEST_ASSERT_EQUAL_UINT32(1, catalog.registrationVersion);
+    TEST_ASSERT_EQUAL_UINT32(2, static_cast<uint32_t>(catalog.messages.size()));
+    TEST_ASSERT_EQUAL_STRING("get /control/catalog", catalog.messages[0].messageId.c_str());
+    TEST_ASSERT_NOT_NULL(effectDescriptor);
+    TEST_ASSERT_EQUAL_STRING("get /effects", effectDescriptor->messageId.c_str());
+    TEST_ASSERT_TRUE(effectDescriptor->requestSchema.empty());
     TEST_ASSERT_EQUAL_STRING(EffectCatalogSnapshot::JsonSchema.data(),
-                             std::string(descriptors[1].responseSchema).c_str());
+                             effectDescriptor->responseSchema.c_str());
 }
 
 void test_palette_phase_f_message_uses_http_like_id()
@@ -228,15 +252,17 @@ void test_palette_phase_f_registration_descriptors_include_palette_catalog_messa
 {
     PaletteCatalogMessageFixture fixture;
 
-    const std::span<const MessageRegistrationDescriptor> descriptors = fixture.messageBus.registeredMessages();
+    const ControlCatalogSnapshot catalog = dispatchControlCatalogSnapshotForTest(fixture.messageBus);
+    const ControlCatalogEntry* paletteDescriptor = findCatalogEntry(catalog, GetPaletteCatalogMessage::MessageId);
 
-    TEST_ASSERT_EQUAL_UINT32(1, fixture.messageBus.registrationVersion());
-    TEST_ASSERT_EQUAL_UINT32(2, static_cast<uint32_t>(descriptors.size()));
-    TEST_ASSERT_EQUAL_STRING("get /control/catalog", std::string(descriptors[0].messageId).c_str());
-    TEST_ASSERT_EQUAL_STRING("get /palettes", std::string(descriptors[1].messageId).c_str());
-    TEST_ASSERT_TRUE(std::string(descriptors[1].messageSchema).empty());
+    TEST_ASSERT_EQUAL_UINT32(1, catalog.registrationVersion);
+    TEST_ASSERT_EQUAL_UINT32(2, static_cast<uint32_t>(catalog.messages.size()));
+    TEST_ASSERT_EQUAL_STRING("get /control/catalog", catalog.messages[0].messageId.c_str());
+    TEST_ASSERT_NOT_NULL(paletteDescriptor);
+    TEST_ASSERT_EQUAL_STRING("get /palettes", paletteDescriptor->messageId.c_str());
+    TEST_ASSERT_TRUE(paletteDescriptor->requestSchema.empty());
     TEST_ASSERT_EQUAL_STRING(PaletteCatalogSnapshot::JsonSchema.data(),
-                             std::string(descriptors[1].responseSchema).c_str());
+                             paletteDescriptor->responseSchema.c_str());
 }
 
 } // namespace

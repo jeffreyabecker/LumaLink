@@ -4,11 +4,11 @@
 
 #include "msgbus/MessageBus.h"
 
-using PicoLED::HandlerRegistration;
-using PicoLED::MessageBus;
-using PicoLED::MessageContext;
-using PicoLED::MessageDispatchError;
-using PicoLED::MessageDispatchResult;
+using PicoLED::MsgBus::HandlerRegistration;
+using PicoLED::MsgBus::MessageBus;
+using PicoLED::MsgBus::MessageContext;
+using PicoLED::MsgBus::MessageDispatchError;
+using PicoLED::MsgBus::MessageDispatchResult;
 
 namespace
 {

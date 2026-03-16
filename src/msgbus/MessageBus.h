@@ -14,131 +14,13 @@
 #include <vector>
 
 #include "expected.hpp"
+#include "msgbus/MessageBusTypes.h"
 #include "msgbus/control/ControlCatalogMessages.h"
 #include "util/Json.h"
 #include "util/Time.h"
 
-namespace PicoLED
+namespace PicoLED::MsgBus
 {
-
-inline constexpr std::string_view MessageOkCode = "MSG_OK";
-inline constexpr std::string_view MessageNotSupportedCode = "MSG_NOT_SUPPORTED";
-inline constexpr std::string_view MessageDispatchFailedCode = "MSG_DISPATCH_FAILED";
-inline constexpr std::string_view MessageRequestInvalidCode = "MSG_REQUEST_INVALID";
-inline constexpr std::string_view MessagePayloadInvalidCode = "MSG_PAYLOAD_INVALID";
-inline constexpr std::string_view MessageResponseInvalidCode = "MSG_RESPONSE_INVALID";
-
-inline constexpr std::string_view MessageHandledText = "Message handled";
-inline constexpr std::string_view MessageNotSupportedText = "No handler registered for message";
-inline constexpr std::string_view MessageDispatchFailedText = "Message dispatch failed";
-inline constexpr std::string_view MessageRequestInvalidText = "Message request is invalid";
-inline constexpr std::string_view MessagePayloadInvalidText = "Message payload is invalid";
-inline constexpr std::string_view MessageResponseInvalidText = "Message response is invalid";
-
-struct MessageContext
-{
-    std::string_view source{};
-    uint32_t correlationId = 0;
-    uint32_t timestampMs = 0;
-};
-
-struct MessageDispatchError
-{
-    std::string code;
-    std::string message;
-    uint32_t correlationId = 0;
-
-    [[nodiscard]] static MessageDispatchError unsupported(uint32_t correlationId)
-    {
-        return MessageDispatchError{
-            .code = std::string(MessageNotSupportedCode),
-            .message = std::string(MessageNotSupportedText),
-            .correlationId = correlationId,
-        };
-    }
-
-    [[nodiscard]] static MessageDispatchError failed(uint32_t correlationId, std::string code, std::string message)
-    {
-        return MessageDispatchError{
-            .code = std::move(code),
-            .message = std::move(message),
-            .correlationId = correlationId,
-        };
-    }
-};
-
-template <typename TResult> using MessageDispatchResult = std::expected<TResult, std::vector<MessageDispatchError>>;
-
-[[nodiscard]] inline uint32_t nextMessageCorrelationId()
-{
-    static std::atomic<uint32_t> nextId{1};
-    return nextId.fetch_add(1, std::memory_order_relaxed);
-}
-
-[[nodiscard]] inline MessageContext makeMessageContext(std::string_view source,
-                                                       std::optional<uint32_t> correlationId = std::nullopt,
-                                                       std::optional<uint32_t> timestampMs = std::nullopt)
-{
-    return MessageContext{
-        .source = source,
-        .correlationId = correlationId.value_or(nextMessageCorrelationId()),
-        .timestampMs = timestampMs.value_or(currentTimeMs()),
-    };
-}
-
-[[nodiscard]] inline std::vector<MessageDispatchError>
-normalizeMessageDispatchErrors(std::vector<MessageDispatchError> errors, const MessageContext& context,
-                               std::string_view defaultCode = MessageDispatchFailedCode,
-                               std::string_view defaultMessage = MessageDispatchFailedText)
-{
-    if (errors.empty())
-    {
-        errors.push_back(MessageDispatchError{
-            .code = std::string(defaultCode),
-            .message = std::string(defaultMessage),
-            .correlationId = context.correlationId,
-        });
-
-        return errors;
-    }
-
-    for (auto& error : errors)
-    {
-        error.correlationId = context.correlationId;
-
-        if (error.code.empty())
-        {
-            error.code = defaultCode;
-        }
-
-        if (error.message.empty())
-        {
-            error.message = defaultMessage;
-        }
-    }
-
-    return errors;
-}
-
-[[nodiscard]] inline MessageDispatchError
-normalizeMessageDispatchError(MessageDispatchError error, const MessageContext& context,
-                              std::string_view defaultCode = MessageDispatchFailedCode,
-                              std::string_view defaultMessage = MessageDispatchFailedText)
-{
-    error.correlationId = context.correlationId;
-
-    if (error.code.empty())
-    {
-        error.code = defaultCode;
-    }
-
-    if (error.message.empty())
-    {
-        error.message = defaultMessage;
-    }
-
-    return error;
-}
 
 template <typename TMessage, typename TResult = typename TMessage::Result>
     requires requires {
@@ -178,7 +60,7 @@ class MessageBus
         }
     [[nodiscard]] bool hasHandler() const
     {
-        if constexpr (std::same_as<TMessage, GetControlCatalogMessage>)
+        if constexpr (std::same_as<TMessage, Control::GetControlCatalogMessage>)
         {
             return true;
         }
@@ -402,23 +284,6 @@ class MessageBus
         return registrationDescriptors_;
     }
 
-    [[nodiscard]] ControlCatalogSnapshot controlCatalogSnapshot() const
-    {
-        ControlCatalogSnapshot snapshot;
-        snapshot.registrationVersion = registrationVersion_;
-
-        for (const MessageRegistrationDescriptor& registration : registrationDescriptors_)
-        {
-            snapshot.messages.push_back(ControlCatalogEntry{
-                .messageId = std::string(registration.messageId),
-                .requestSchema = std::string(registration.messageSchema),
-                .responseSchema = std::string(registration.responseSchema),
-            });
-        }
-
-        return snapshot;
-    }
-
     [[nodiscard]] uint32_t registrationVersion() const { return registrationVersion_; }
 
     [[nodiscard]] std::size_t handlerCount() const { return registrations_.size(); }
@@ -432,7 +297,7 @@ class MessageBus
     [[nodiscard]] MessageDispatchResult<typename TMessage::Result>
     dispatchWithContext(TMessage message, const MessageContext& context) const
     {
-        if constexpr (std::same_as<TMessage, GetControlCatalogMessage>)
+        if constexpr (std::same_as<TMessage, Control::GetControlCatalogMessage>)
         {
             (void)message;
             return controlCatalogSnapshot();
@@ -452,6 +317,23 @@ class MessageBus
         }
 
         return result;
+    }
+
+    [[nodiscard]] Control::ControlCatalogSnapshot controlCatalogSnapshot() const
+    {
+        Control::ControlCatalogSnapshot snapshot;
+        snapshot.registrationVersion = registrationVersion_;
+
+        for (const MessageRegistrationDescriptor& registration : registrationDescriptors_)
+        {
+            snapshot.messages.push_back(Control::ControlCatalogEntry{
+                .messageId = std::string(registration.messageId),
+                .requestSchema = std::string(registration.messageSchema),
+                .responseSchema = std::string(registration.responseSchema),
+            });
+        }
+
+        return snapshot;
     }
 
     template <typename T> [[nodiscard]] static const void* typeToken()
@@ -516,8 +398,7 @@ class MessageBus
         {
             return [](JsonObjectConst payload, const MessageContext&) -> std::expected<TMessage, MessageDispatchError>
             {
-                const JsonValidationResult validation = validateJsonObject<TMessage>(payload);
-                if (!validation.ok)
+                if (const auto validation = validateJsonObject<TMessage>(payload); !validation.ok)
                 {
                     return std::unexpected(MessageDispatchError::failed(
                         0,
@@ -598,6 +479,77 @@ class MessageBus
         return context;
     }
 
+    [[nodiscard]] static uint32_t nextMessageCorrelationId()
+    {
+        static std::atomic<uint32_t> nextId{1};
+        return nextId.fetch_add(1, std::memory_order_relaxed);
+    }
+
+    [[nodiscard]] static MessageContext makeMessageContext(std::string_view source,
+                                                           std::optional<uint32_t> correlationId = std::nullopt,
+                                                           std::optional<uint32_t> timestampMs = std::nullopt)
+    {
+        return MessageContext{
+            .source = source,
+            .correlationId = correlationId.value_or(nextMessageCorrelationId()),
+            .timestampMs = timestampMs.value_or(currentTimeMs()),
+        };
+    }
+
+    [[nodiscard]] static std::vector<MessageDispatchError>
+    normalizeMessageDispatchErrors(std::vector<MessageDispatchError> errors, const MessageContext& context,
+                                   std::string_view defaultCode = MessageDispatchFailedCode,
+                                   std::string_view defaultMessage = MessageDispatchFailedText)
+    {
+        if (errors.empty())
+        {
+            errors.push_back(MessageDispatchError{
+                .code = std::string(defaultCode),
+                .message = std::string(defaultMessage),
+                .correlationId = context.correlationId,
+            });
+
+            return errors;
+        }
+
+        for (auto& error : errors)
+        {
+            error.correlationId = context.correlationId;
+
+            if (error.code.empty())
+            {
+                error.code = defaultCode;
+            }
+
+            if (error.message.empty())
+            {
+                error.message = defaultMessage;
+            }
+        }
+
+        return errors;
+    }
+
+    [[nodiscard]] static MessageDispatchError
+    normalizeMessageDispatchError(MessageDispatchError error, const MessageContext& context,
+                                  std::string_view defaultCode = MessageDispatchFailedCode,
+                                  std::string_view defaultMessage = MessageDispatchFailedText)
+    {
+        error.correlationId = context.correlationId;
+
+        if (error.code.empty())
+        {
+            error.code = defaultCode;
+        }
+
+        if (error.message.empty())
+        {
+            error.message = defaultMessage;
+        }
+
+        return error;
+    }
+
     [[nodiscard]] std::optional<MessageDispatchResult<JsonDocument>>
     dispatchBuiltInPayload(std::string_view requestMessageId, JsonObjectConst requestEnvelope,
                            const MessageContext& context) const
@@ -616,25 +568,15 @@ class MessageBus
                 context, MessageRequestInvalidCode, MessageRequestInvalidText)});
         }
 
-        const JsonValidationResult validation = validateJsonObject<GetControlCatalogMessage>(payload);
-        if (!validation.ok)
-        {
-            return std::unexpected(std::vector{normalizeMessageDispatchError(
-                MessageDispatchError::failed(
-                    0, validation.code.empty() ? std::string(MessagePayloadInvalidCode) : validation.code,
-                    validation.message.empty() ? std::string(MessagePayloadInvalidText) : validation.message),
-                context, MessagePayloadInvalidCode, MessagePayloadInvalidText)});
-        }
-
-        return toJsonDocument(controlCatalogSnapshot());
+        return Control::serializeControlCatalogSnapshot(controlCatalogSnapshot());
     }
 
     [[nodiscard]] static constexpr MessageRegistrationDescriptor builtInControlCatalogDescriptor()
     {
         return MessageRegistrationDescriptor{
-            .messageId = GetControlCatalogMessage::MessageId,
-            .messageSchema = jsonSchema<GetControlCatalogMessage>(),
-            .responseSchema = jsonSchema<ControlCatalogSnapshot>(),
+            .messageId = Control::GetControlCatalogMessage::MessageId,
+            .messageSchema = Control::GetControlCatalogMessage::JsonSchema,
+            .responseSchema = Control::ControlCatalogSnapshot::JsonSchema,
         };
     }
 
@@ -719,4 +661,4 @@ class MessageBus
     uint32_t registrationVersion_ = 0;
 };
 
-} // namespace PicoLED
+} // namespace PicoLED::MsgBus

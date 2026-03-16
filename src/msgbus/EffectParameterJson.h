@@ -3,7 +3,7 @@
 #include "kernel/EffectRegistration.h"
 #include "util/Json.h"
 
-namespace PicoLED
+namespace PicoLED::MsgBus
 {
 
 [[nodiscard]] inline Render::EffectParameterOption parseEffectParameterOption(const JsonObjectConst& json)
@@ -69,4 +69,4 @@ inline void serializeEffectParameterDescriptor(JsonObject json, const Render::Ef
     }
 }
 
-} // namespace PicoLED
+} // namespace PicoLED::MsgBus

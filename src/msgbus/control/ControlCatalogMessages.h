@@ -7,7 +7,7 @@
 
 #include "util/Json.h"
 
-namespace PicoLED
+namespace PicoLED::MsgBus::Control
 {
 
 struct ControlCatalogEntry
@@ -36,21 +36,15 @@ struct GetControlCatalogMessage
     static constexpr std::string_view JsonSchema = R"json({"type":"object","properties":{}})json";
 
     using Result = ControlCatalogSnapshot;
-
-    [[nodiscard]] static JsonValidationResult validateJsonObject(const JsonObjectConst& json)
-    {
-        (void)json;
-        return JsonValidationResult::success();
-    }
-
-    [[nodiscard]] static GetControlCatalogMessage fromJsonObject(const JsonObjectConst& json)
-    {
-        (void)json;
-        return GetControlCatalogMessage{};
-    }
 };
 
-inline JsonDocument toJsonDocument(const ControlCatalogEntry& entry)
+[[nodiscard]] inline GetControlCatalogMessage parseGetControlCatalogMessage(const JsonObjectConst& json)
+{
+    (void)json;
+    return GetControlCatalogMessage{};
+}
+
+[[nodiscard]] inline JsonDocument serializeControlCatalogEntry(const ControlCatalogEntry& entry)
 {
     JsonDocument document;
     JsonObject json = document.to<JsonObject>();
@@ -60,7 +54,7 @@ inline JsonDocument toJsonDocument(const ControlCatalogEntry& entry)
     return document;
 }
 
-inline JsonDocument toJsonDocument(const ControlCatalogSnapshot& snapshot)
+[[nodiscard]] inline JsonDocument serializeControlCatalogSnapshot(const ControlCatalogSnapshot& snapshot)
 {
     JsonDocument document;
     JsonObject json = document.to<JsonObject>();
@@ -70,10 +64,10 @@ inline JsonDocument toJsonDocument(const ControlCatalogSnapshot& snapshot)
     JsonArray messagesJson = json["messages"].to<JsonArray>();
     for (const ControlCatalogEntry& entry : snapshot.messages)
     {
-        messagesJson.add(toJsonDocument(entry).as<JsonObjectConst>());
+        messagesJson.add(serializeControlCatalogEntry(entry).as<JsonObjectConst>());
     }
 
     return document;
 }
 
-} // namespace PicoLED
+} // namespace PicoLED::MsgBus::Control

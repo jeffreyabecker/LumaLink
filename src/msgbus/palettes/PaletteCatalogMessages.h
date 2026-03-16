@@ -9,7 +9,7 @@
 #include "render/PaletteDefinitions.h"
 #include "util/Json.h"
 
-namespace PicoLED
+namespace PicoLED::MsgBus::Palettes
 {
 
 struct PaletteCatalogMessageEntry
@@ -69,4 +69,4 @@ struct GetPaletteCatalogMessage
     return document;
 }
 
-} // namespace PicoLED
+} // namespace PicoLED::MsgBus::Palettes

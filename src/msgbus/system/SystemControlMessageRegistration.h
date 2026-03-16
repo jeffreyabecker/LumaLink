@@ -6,11 +6,24 @@
 #include "msgbus/MessageBus.h"
 #include "msgbus/system/SystemControlMessages.h"
 
-namespace PicoLED
+namespace PicoLED::MsgBus::System
 {
 
 namespace Detail
 {
+
+[[nodiscard]] inline std::optional<MessageDispatchError>
+validateSystemGlobalLightStatePayload(const JsonObjectConst& json)
+{
+    static constexpr std::array<std::string_view, 2> AllowedStates = {"on", "off"};
+    static constexpr std::array<std::string_view, 1> AllowedFields = {"state"};
+
+    ValidationBuilder validation;
+    validation.requireStringEnum(json, "state", AllowedStates)
+        .requireOnlyFields(json, AllowedFields, "Global light state does not accept extra payload fields");
+
+    return validation.firstError();
+}
 
 [[nodiscard]] inline MessageDispatchResult<SystemMutationResponse>
 handlePostSystemRebootMessage(PostSystemRebootMessage&& message, const MessageContext& context)
@@ -35,11 +48,10 @@ handlePostSystemGlobalLightStateMessage(PostSystemGlobalLightStateMessage&& mess
 static constexpr std::string_view SystemControlOwner = "SystemControl";
 } // namespace Detail
 
-[[nodiscard]] inline bool registerSystemControlMessages(MessageBus& messageBus,
-                                                        const std::string_view owner = Detail::SystemControlOwner)
+[[nodiscard]] inline bool registerSystemControlMessages(MessageBus& messageBus)
 {
     return messageBus.registerHandler(
-               owner,
+               Detail::SystemControlOwner,
                HandlerRegistration<PostSystemRebootMessage>{
                    .messageId = PostSystemRebootMessage::MessageId,
                    .messageSchema = {},
@@ -53,7 +65,7 @@ static constexpr std::string_view SystemControlOwner = "SystemControl";
                    { return serializeSystemMutationResponse(response); },
                }) &&
            messageBus.registerHandler(
-               owner,
+               Detail::SystemControlOwner,
                HandlerRegistration<PostSystemGlobalLightStateMessage>{
                    .messageId = PostSystemGlobalLightStateMessage::MessageId,
                    .messageSchema = PostSystemGlobalLightStateMessage::JsonSchema,
@@ -64,13 +76,10 @@ static constexpr std::string_view SystemControlOwner = "SystemControl";
                    .deserializePayload = [](JsonObjectConst payload, const MessageContext&)
                        -> std::expected<PostSystemGlobalLightStateMessage, MessageDispatchError>
                    {
-                       const JsonValidationResult validation = validateSystemGlobalLightState(payload);
-                       if (!validation.ok)
+                       if (auto validation = Detail::validateSystemGlobalLightStatePayload(payload);
+                           validation.has_value())
                        {
-                           return std::unexpected(MessageDispatchError::failed(
-                               0, validation.code.empty() ? std::string(MessagePayloadInvalidCode) : validation.code,
-                               validation.message.empty() ? std::string(MessagePayloadInvalidText)
-                                                          : validation.message));
+                           return std::unexpected(std::move(*validation));
                        }
 
                        return PostSystemGlobalLightStateMessage{};
@@ -81,4 +90,4 @@ static constexpr std::string_view SystemControlOwner = "SystemControl";
                });
 }
 
-} // namespace PicoLED
+} // namespace PicoLED::MsgBus::System

@@ -6,16 +6,14 @@
 
 #include "msgbus/MessageBus.h"
 
-using PicoLED::ControlCatalogEntry;
-using PicoLED::ControlCatalogSnapshot;
-using PicoLED::GetControlCatalogMessage;
-using PicoLED::HandlerRegistration;
-using PicoLED::makeMessageContext;
-using PicoLED::MessageBus;
-using PicoLED::MessageContext;
-using PicoLED::MessageDispatchError;
-using PicoLED::MessageDispatchResult;
-using PicoLED::MessageRegistrationDescriptor;
+using PicoLED::MsgBus::Control::ControlCatalogEntry;
+using PicoLED::MsgBus::Control::ControlCatalogSnapshot;
+using PicoLED::MsgBus::Control::GetControlCatalogMessage;
+using PicoLED::MsgBus::HandlerRegistration;
+using PicoLED::MsgBus::MessageBus;
+using PicoLED::MsgBus::MessageContext;
+using PicoLED::MsgBus::MessageDispatchError;
+using PicoLED::MsgBus::MessageDispatchResult;
 
 namespace
 {
@@ -107,6 +105,13 @@ ControlCatalogSnapshot parseControlCatalogSnapshotForTest(const JsonObjectConst&
     }
 
     return snapshot;
+}
+
+ControlCatalogSnapshot dispatchControlCatalogSnapshotForTest(const MessageBus& bus)
+{
+    const auto result = bus.dispatch(GetControlCatalogMessage{}, "test");
+    TEST_ASSERT_TRUE(result.has_value());
+    return result.value();
 }
 
 struct BrightnessHandlerState
@@ -203,7 +208,9 @@ void test_message_bus_registers_and_dispatches_typed_messages()
     TEST_ASSERT_TRUE(bus.registerHandler("rendering", makeBrightnessRegistration(handler)));
     TEST_ASSERT_TRUE(bus.hasHandler<SetBrightnessMessage>());
     TEST_ASSERT_TRUE(bus.hasHandler<GetControlCatalogMessage>());
-    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(bus.handlerCount()));
+
+    const ControlCatalogSnapshot catalog = dispatchControlCatalogSnapshotForTest(bus);
+    TEST_ASSERT_EQUAL_UINT32(2, static_cast<uint32_t>(catalog.messages.size()));
 
     const MessageDispatchResult<SetBrightnessMessage::Result> result =
         bus.dispatch(SetBrightnessMessage{.value = 123}, "http", 42, 500);
@@ -227,15 +234,21 @@ void test_message_bus_rejects_duplicate_registration_and_lists_owner_ids_sorted(
     TEST_ASSERT_TRUE(bus.registerHandler("rendering", makeTogglePowerRegistration(powerHandler)));
     TEST_ASSERT_FALSE(bus.registerHandler("other", makeBrightnessRegistration(duplicateHandler)));
 
-    std::vector<std::string_view> ids;
-    for (const std::string_view id : bus.registeredMessagesForOwner("rendering"))
+    const ControlCatalogSnapshot catalog = dispatchControlCatalogSnapshotForTest(bus);
+    std::vector<std::string> ids;
+    for (const ControlCatalogEntry& entry : catalog.messages)
     {
-        ids.push_back(id);
+        if (entry.messageId == GetControlCatalogMessage::MessageId)
+        {
+            continue;
+        }
+
+        ids.push_back(entry.messageId);
     }
 
     TEST_ASSERT_EQUAL_UINT32(2, static_cast<uint32_t>(ids.size()));
-    TEST_ASSERT_EQUAL_STRING("message.set-brightness", std::string(ids[0]).c_str());
-    TEST_ASSERT_EQUAL_STRING("message.toggle-power", std::string(ids[1]).c_str());
+    TEST_ASSERT_EQUAL_STRING("message.set-brightness", ids[0].c_str());
+    TEST_ASSERT_EQUAL_STRING("message.toggle-power", ids[1].c_str());
 }
 
 void test_message_bus_exposes_type_free_registration_queries()
@@ -252,20 +265,20 @@ void test_message_bus_exposes_type_free_registration_queries()
     TEST_ASSERT_TRUE(bus.hasHandler("get /control/catalog"));
     TEST_ASSERT_FALSE(bus.hasHandler("message.missing"));
 
-    const std::span<const MessageRegistrationDescriptor> descriptors = bus.registeredMessages();
-    TEST_ASSERT_EQUAL_UINT32(3, static_cast<uint32_t>(descriptors.size()));
-    TEST_ASSERT_EQUAL_STRING("get /control/catalog", std::string(descriptors[0].messageId).c_str());
+    const ControlCatalogSnapshot catalog = dispatchControlCatalogSnapshotForTest(bus);
+    TEST_ASSERT_EQUAL_UINT32(3, static_cast<uint32_t>(catalog.messages.size()));
+    TEST_ASSERT_EQUAL_STRING("get /control/catalog", catalog.messages[0].messageId.c_str());
     TEST_ASSERT_EQUAL_STRING(PicoLED::jsonSchema<GetControlCatalogMessage>().data(),
-                             std::string(descriptors[0].messageSchema).c_str());
+                             catalog.messages[0].requestSchema.c_str());
     TEST_ASSERT_EQUAL_STRING(PicoLED::jsonSchema<ControlCatalogSnapshot>().data(),
-                             std::string(descriptors[0].responseSchema).c_str());
-    TEST_ASSERT_EQUAL_STRING("message.set-brightness", std::string(descriptors[1].messageId).c_str());
-    TEST_ASSERT_EQUAL_STRING("schema://message.set-brightness", std::string(descriptors[1].messageSchema).c_str());
+                             catalog.messages[0].responseSchema.c_str());
+    TEST_ASSERT_EQUAL_STRING("message.set-brightness", catalog.messages[1].messageId.c_str());
+    TEST_ASSERT_EQUAL_STRING("schema://message.set-brightness", catalog.messages[1].requestSchema.c_str());
     TEST_ASSERT_EQUAL_STRING("schema://message.set-brightness.response",
-                             std::string(descriptors[1].responseSchema).c_str());
-    TEST_ASSERT_EQUAL_STRING("message.toggle-power", std::string(descriptors[2].messageId).c_str());
-    TEST_ASSERT_TRUE(descriptors[2].messageSchema.empty());
-    TEST_ASSERT_TRUE(descriptors[2].responseSchema.empty());
+                             catalog.messages[1].responseSchema.c_str());
+    TEST_ASSERT_EQUAL_STRING("message.toggle-power", catalog.messages[2].messageId.c_str());
+    TEST_ASSERT_TRUE(catalog.messages[2].requestSchema.empty());
+    TEST_ASSERT_TRUE(catalog.messages[2].responseSchema.empty());
 }
 
 void test_message_bus_unregister_owner_removes_all_owned_registrations()
@@ -281,7 +294,9 @@ void test_message_bus_unregister_owner_removes_all_owned_registrations()
 
     TEST_ASSERT_FALSE(bus.hasHandler<SetBrightnessMessage>());
     TEST_ASSERT_FALSE(bus.hasHandler<TogglePowerMessage>());
-    TEST_ASSERT_EQUAL_UINT32(0, static_cast<uint32_t>(bus.handlerCount()));
+
+    const ControlCatalogSnapshot catalog = dispatchControlCatalogSnapshotForTest(bus);
+    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(catalog.messages.size()));
 }
 
 void test_message_bus_registration_version_tracks_registration_changes()
@@ -290,16 +305,17 @@ void test_message_bus_registration_version_tracks_registration_changes()
     BrightnessHandlerState brightnessHandler;
     TogglePowerHandlerState powerHandler;
 
-    TEST_ASSERT_EQUAL_UINT32(0, bus.registrationVersion());
+    TEST_ASSERT_EQUAL_UINT32(0, dispatchControlCatalogSnapshotForTest(bus).registrationVersion);
     TEST_ASSERT_TRUE(bus.registerHandler("rendering", makeBrightnessRegistration(brightnessHandler)));
-    TEST_ASSERT_EQUAL_UINT32(1, bus.registrationVersion());
+    TEST_ASSERT_EQUAL_UINT32(1, dispatchControlCatalogSnapshotForTest(bus).registrationVersion);
     TEST_ASSERT_TRUE(bus.registerHandler("rendering", makeTogglePowerRegistration(powerHandler)));
-    TEST_ASSERT_EQUAL_UINT32(2, bus.registrationVersion());
+    TEST_ASSERT_EQUAL_UINT32(2, dispatchControlCatalogSnapshotForTest(bus).registrationVersion);
 
     bus.unregisterOwner("rendering");
 
-    TEST_ASSERT_EQUAL_UINT32(3, bus.registrationVersion());
-    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(bus.registeredMessages().size()));
+    const ControlCatalogSnapshot catalog = dispatchControlCatalogSnapshotForTest(bus);
+    TEST_ASSERT_EQUAL_UINT32(3, catalog.registrationVersion);
+    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(catalog.messages.size()));
 }
 
 void test_message_bus_snapshots_registered_message_schemas()
@@ -311,7 +327,7 @@ void test_message_bus_snapshots_registered_message_schemas()
     TEST_ASSERT_TRUE(bus.registerHandler("rendering", makeBrightnessRegistration(brightnessHandler)));
     TEST_ASSERT_TRUE(bus.registerHandler("rendering", makeTogglePowerRegistration(powerHandler)));
 
-    const ControlCatalogSnapshot snapshot = bus.controlCatalogSnapshot();
+    const ControlCatalogSnapshot snapshot = dispatchControlCatalogSnapshotForTest(bus);
 
     TEST_ASSERT_EQUAL_UINT32(1, snapshot.schemaVersion);
     TEST_ASSERT_EQUAL_UINT32(2, snapshot.registrationVersion);
@@ -389,21 +405,6 @@ void test_message_bus_normalizes_empty_dispatch_error_fields()
     TEST_ASSERT_EQUAL_UINT32(91, result.error()[0].correlationId);
 }
 
-void test_make_message_context_builds_timestamp_and_correlation()
-{
-    setMillis(4321);
-
-    const MessageContext firstContext = makeMessageContext("serial");
-    const MessageContext secondContext = makeMessageContext("http");
-
-    TEST_ASSERT_EQUAL_STRING("serial", firstContext.source.data());
-    TEST_ASSERT_EQUAL_UINT32(4321, firstContext.timestampMs);
-    TEST_ASSERT_NOT_EQUAL(0, firstContext.correlationId);
-    TEST_ASSERT_EQUAL_STRING("http", secondContext.source.data());
-    TEST_ASSERT_EQUAL_UINT32(4321, secondContext.timestampMs);
-    TEST_ASSERT_TRUE(secondContext.correlationId > firstContext.correlationId);
-}
-
 void test_message_bus_dispatch_overload_builds_context_from_source()
 {
     MessageBus bus;
@@ -463,7 +464,6 @@ int main(int, char**)
     RUN_TEST(test_get_control_catalog_message_dispatches_json_snapshot_from_message_bus);
     RUN_TEST(test_message_bus_returns_message_error_for_missing_handlers);
     RUN_TEST(test_message_bus_normalizes_empty_dispatch_error_fields);
-    RUN_TEST(test_make_message_context_builds_timestamp_and_correlation);
     RUN_TEST(test_message_bus_dispatch_overload_builds_context_from_source);
     RUN_TEST(test_message_bus_dispatch_overload_uses_optional_context_values);
     return UNITY_END();

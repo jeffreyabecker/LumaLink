@@ -7,7 +7,7 @@
 #include "msgbus/MessageBus.h"
 #include "msgbus/palettes/PaletteCatalogMessages.h"
 
-namespace PicoLED
+namespace PicoLED::MsgBus::Palettes
 {
 
 namespace Detail
@@ -69,4 +69,4 @@ handleGetPaletteCatalogMessage(const PaletteCatalogStore& paletteStore, GetPalet
         });
 }
 
-} // namespace PicoLED
+} // namespace PicoLED::MsgBus::Palettes

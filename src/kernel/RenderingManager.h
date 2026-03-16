@@ -17,6 +17,20 @@
 namespace PicoLED
 {
 
+class RenderingManager;
+
+namespace MsgBus
+{
+class MessageBus;
+
+namespace Rendering
+{
+[[nodiscard]] bool registerRenderingMessages(MessageBus& messageBus, RenderingManager& renderingManager);
+}
+}
+
+using MessageBus = MsgBus::MessageBus;
+
 class EffectManager;
 
 class RenderingManager
@@ -50,6 +64,11 @@ class RenderingManager
     [[nodiscard]] bool registerControlHandlers(CommandBus& commands, QueryBus& queries, std::string_view owner);
     [[nodiscard]] bool registerControlCatalog(ControlCatalogProvider& catalog, std::string_view provider) const;
     [[nodiscard]] bool registerControlDispatcher(ControlDispatcher& dispatcher, std::string_view provider) const;
+    [[nodiscard]] uint32_t stateVersion() const;
+    [[nodiscard]] std::optional<OutputConfig> findConfiguredOutput(std::string_view outputKey) const;
+    [[nodiscard]] std::optional<SegmentDefinitionConfig>
+    findConfiguredSegmentDefinition(std::string_view segmentKey) const;
+    [[nodiscard]] std::optional<SegmentRenderStateConfig> findConfiguredSegmentState(std::string_view segmentKey) const;
 
   private:
     class OutputQueryHandler;
@@ -70,13 +89,8 @@ class RenderingManager
 
     void bindControlHandlers();
 
-    [[nodiscard]] uint32_t stateVersion() const;
     [[nodiscard]] uint32_t outputGeneration() const;
     [[nodiscard]] uint32_t mappingGeneration() const;
-    [[nodiscard]] std::optional<OutputConfig> findConfiguredOutput(std::string_view outputKey) const;
-    [[nodiscard]] std::optional<SegmentDefinitionConfig>
-    findConfiguredSegmentDefinition(std::string_view segmentKey) const;
-    [[nodiscard]] std::optional<SegmentRenderStateConfig> findConfiguredSegmentState(std::string_view segmentKey) const;
     [[nodiscard]] bool hasOutputDefinition(std::string_view outputKey) const;
     [[nodiscard]] bool hasSegmentDefinition(std::string_view segmentKey) const;
     [[nodiscard]] bool segmentDefinitionReferencesKnownOutputs(const SegmentDefinitionConfig& definition) const;
@@ -99,6 +113,8 @@ class RenderingManager
     [[nodiscard]] ConfiguredRenderSegmentState toConfiguredRenderSegment(const SegmentRenderStateConfig& config) const;
     [[nodiscard]] SegmentRenderStateConfig
     toSegmentRenderStateConfig(const ConfiguredRenderSegmentState& segment) const;
+
+    friend bool MsgBus::Rendering::registerRenderingMessages(MessageBus& messageBus, RenderingManager& renderingManager);
 
     ConfigurationManager& configurationManager_;
     const EffectManager* effectManager_ = nullptr;

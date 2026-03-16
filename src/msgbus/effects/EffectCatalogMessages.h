@@ -9,7 +9,7 @@
 #include "msgbus/EffectParameterJson.h"
 #include "util/Json.h"
 
-namespace PicoLED
+namespace PicoLED::MsgBus::Effects
 {
 
 struct EffectCatalogEntry
@@ -77,4 +77,4 @@ struct GetEffectCatalogMessage
     return document;
 }
 
-} // namespace PicoLED
+} // namespace PicoLED::MsgBus::Effects

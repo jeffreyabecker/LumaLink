@@ -7,7 +7,7 @@
 
 #include "util/Json.h"
 
-namespace PicoLED
+namespace PicoLED::MsgBus::System
 {
 
 struct SystemMutationResponse
@@ -38,7 +38,9 @@ inline constexpr std::string_view SystemGlobalLightStateJsonSchema =
     return SystemMutationResponse{
         .schemaVersion = json["schemaVersion"] | 1,
         .stateVersion = json["stateVersion"] | 0,
-        .previousStateVersion = readOptional<uint32_t>(json, "previousStateVersion"),
+        .previousStateVersion = json["previousStateVersion"].isNull()
+                                    ? std::nullopt
+                                    : std::optional<uint32_t>(json["previousStateVersion"] | 0),
     };
 }
 
@@ -46,31 +48,6 @@ struct SystemGlobalLightState
 {
     std::string state;
 };
-
-[[nodiscard]] inline JsonValidationResult validateSystemGlobalLightState(const JsonObjectConst& json)
-{
-    if (!json["state"].is<const char*>())
-    {
-        return JsonValidationResult::failure("CTL_PAYLOAD_INVALID", "Global light state requires string field 'state'");
-    }
-
-    const std::string_view state = json["state"] | "";
-    if (state != "on" && state != "off")
-    {
-        return JsonValidationResult::failure("CTL_PAYLOAD_INVALID", "Global light state must be 'on' or 'off'");
-    }
-
-    for (JsonPairConst entry : json)
-    {
-        if (std::string_view(entry.key().c_str()) != "state")
-        {
-            return JsonValidationResult::failure("CTL_PAYLOAD_INVALID",
-                                                 "Global light state does not accept extra payload fields");
-        }
-    }
-
-    return JsonValidationResult::success();
-}
 
 [[nodiscard]] inline SystemGlobalLightState parseSystemGlobalLightState(const JsonObjectConst& json)
 {
@@ -100,4 +77,4 @@ struct PostSystemGlobalLightStateMessage
     using Result = SystemGlobalLightState;
 };
 
-} // namespace PicoLED
+} // namespace PicoLED::MsgBus::System

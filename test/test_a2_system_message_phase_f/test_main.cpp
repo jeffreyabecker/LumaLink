@@ -7,17 +7,18 @@
 #include "msgbus/MessageBus.h"
 #include "msgbus/system/SystemControlMessageRegistration.h"
 
-using PicoLED::MessageBus;
-using PicoLED::MessageRegistrationDescriptor;
-using PicoLED::parseSystemGlobalLightState;
-using PicoLED::parseSystemMutationResponse;
-using PicoLED::PostSystemGlobalLightStateMessage;
-using PicoLED::PostSystemRebootMessage;
-using PicoLED::registerSystemControlMessages;
-using PicoLED::SystemGlobalLightState;
-using PicoLED::SystemGlobalLightStateJsonSchema;
-using PicoLED::SystemMutationResponse;
-using PicoLED::SystemMutationResponseJsonSchema;
+using PicoLED::MsgBus::Control::ControlCatalogSnapshot;
+using PicoLED::MsgBus::Control::GetControlCatalogMessage;
+using PicoLED::MsgBus::MessageBus;
+using PicoLED::MsgBus::System::parseSystemGlobalLightState;
+using PicoLED::MsgBus::System::parseSystemMutationResponse;
+using PicoLED::MsgBus::System::PostSystemGlobalLightStateMessage;
+using PicoLED::MsgBus::System::PostSystemRebootMessage;
+using PicoLED::MsgBus::System::registerSystemControlMessages;
+using PicoLED::MsgBus::System::SystemGlobalLightState;
+using PicoLED::MsgBus::System::SystemGlobalLightStateJsonSchema;
+using PicoLED::MsgBus::System::SystemMutationResponse;
+using PicoLED::MsgBus::System::SystemMutationResponseJsonSchema;
 
 namespace
 {
@@ -25,10 +26,17 @@ namespace
 class SystemMessageFixture
 {
   public:
-    SystemMessageFixture() { TEST_ASSERT_TRUE(registerSystemControlMessages(messageBus, "kernel")); }
+    SystemMessageFixture() { TEST_ASSERT_TRUE(registerSystemControlMessages(messageBus)); }
 
     MessageBus messageBus;
 };
+
+ControlCatalogSnapshot dispatchControlCatalogSnapshotForTest(const MessageBus& bus)
+{
+    const auto result = bus.dispatch(GetControlCatalogMessage{}, "test");
+    TEST_ASSERT_TRUE(result.has_value());
+    return result.value();
+}
 
 void test_system_phase_f_messages_use_http_like_ids()
 {
@@ -86,7 +94,7 @@ void test_system_phase_f_json_dispatch_rejects_invalid_global_light_state()
     const JsonObjectConst response = responseDocument.as<JsonObjectConst>();
 
     TEST_ASSERT_FALSE(response["ok"] | true);
-    TEST_ASSERT_EQUAL_STRING("CTL_PAYLOAD_INVALID", response["code"] | "");
+    TEST_ASSERT_EQUAL_STRING("MSG_PAYLOAD_INVALID", response["code"] | "");
     TEST_ASSERT_EQUAL_UINT32(92, response["correlationId"] | 0);
 }
 
@@ -94,18 +102,16 @@ void test_system_phase_f_registration_descriptors_include_ported_messages()
 {
     SystemMessageFixture fixture;
 
-    const std::span<const MessageRegistrationDescriptor> descriptors = fixture.messageBus.registeredMessages();
+    const ControlCatalogSnapshot catalog = dispatchControlCatalogSnapshotForTest(fixture.messageBus);
 
-    TEST_ASSERT_EQUAL_UINT32(2, fixture.messageBus.registrationVersion());
-    TEST_ASSERT_EQUAL_UINT32(3, static_cast<uint32_t>(descriptors.size()));
-    TEST_ASSERT_EQUAL_STRING("get /control/catalog", std::string(descriptors[0].messageId).c_str());
-    TEST_ASSERT_EQUAL_STRING("post /system/global-light-state", std::string(descriptors[1].messageId).c_str());
-    TEST_ASSERT_TRUE(std::string(descriptors[2].messageSchema).empty());
-    TEST_ASSERT_EQUAL_STRING(SystemGlobalLightStateJsonSchema.data(),
-                             std::string(descriptors[1].responseSchema).c_str());
-    TEST_ASSERT_EQUAL_STRING("post /system/reboot", std::string(descriptors[2].messageId).c_str());
-    TEST_ASSERT_EQUAL_STRING(SystemMutationResponseJsonSchema.data(),
-                             std::string(descriptors[2].responseSchema).c_str());
+    TEST_ASSERT_EQUAL_UINT32(2, catalog.registrationVersion);
+    TEST_ASSERT_EQUAL_UINT32(3, static_cast<uint32_t>(catalog.messages.size()));
+    TEST_ASSERT_EQUAL_STRING("get /control/catalog", catalog.messages[0].messageId.c_str());
+    TEST_ASSERT_EQUAL_STRING("post /system/global-light-state", catalog.messages[1].messageId.c_str());
+    TEST_ASSERT_TRUE(catalog.messages[2].requestSchema.empty());
+    TEST_ASSERT_EQUAL_STRING(SystemGlobalLightStateJsonSchema.data(), catalog.messages[1].responseSchema.c_str());
+    TEST_ASSERT_EQUAL_STRING("post /system/reboot", catalog.messages[2].messageId.c_str());
+    TEST_ASSERT_EQUAL_STRING(SystemMutationResponseJsonSchema.data(), catalog.messages[2].responseSchema.c_str());
 }
 
 } // namespace

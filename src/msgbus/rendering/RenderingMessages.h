@@ -1,0 +1,352 @@
+#pragma once
+
+#include <cstdint>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <vector>
+
+#include "ColorTypes.h"
+#include "config/RenderingConfigs.h"
+#include "msgbus/rendering/RenderingJsonSupport.h"
+#include "util/Json.h"
+
+namespace PicoLED::MsgBus::Rendering
+{
+
+struct RenderingMutationResponse
+{
+    uint32_t schemaVersion = 1;
+    uint32_t stateVersion = 0;
+    std::optional<uint32_t> previousStateVersion = std::nullopt;
+};
+
+inline constexpr std::string_view RenderingMutationResponseJsonSchema =
+    R"json({"type":"object","required":["schemaVersion","stateVersion"],"properties":{"schemaVersion":{"type":"integer"},"stateVersion":{"type":"integer"},"previousStateVersion":{"type":"integer"}}})json";
+
+[[nodiscard]] inline JsonDocument serializeRenderingMutationResponse(const RenderingMutationResponse& response)
+{
+    JsonDocument document;
+    JsonObject json = document.to<JsonObject>();
+    json["schemaVersion"] = response.schemaVersion;
+    json["stateVersion"] = response.stateVersion;
+    writeOptional(json, "previousStateVersion", response.previousStateVersion);
+    return document;
+}
+
+[[nodiscard]] inline RenderingMutationResponse parseRenderingMutationResponse(const JsonObjectConst& json)
+{
+    return RenderingMutationResponse{
+        .schemaVersion = json["schemaVersion"] | 1U,
+        .stateVersion = json["stateVersion"] | 0U,
+        .previousStateVersion = json["previousStateVersion"].isNull()
+                                    ? std::nullopt
+                                    : std::optional<uint32_t>(json["previousStateVersion"] | 0U),
+    };
+}
+
+struct RenderingOutputSnapshot
+{
+    static constexpr std::string_view JsonSchema = Detail::OutputReadModelSchema;
+
+    uint32_t schemaVersion = 1;
+    uint32_t stateVersion = 0;
+    OutputConfig output;
+};
+
+[[nodiscard]] inline JsonDocument serializeRenderingOutputSnapshot(const RenderingOutputSnapshot& snapshot)
+{
+    JsonDocument document;
+    JsonObject json = document.to<JsonObject>();
+    json["schemaVersion"] = snapshot.schemaVersion;
+    json["stateVersion"] = snapshot.stateVersion;
+
+    JsonObject outputJson = json["output"].to<JsonObject>();
+    Detail::writeOutputConfig(outputJson, snapshot.output);
+    return document;
+}
+
+[[nodiscard]] inline RenderingOutputSnapshot parseRenderingOutputSnapshot(const JsonObjectConst& json)
+{
+    return RenderingOutputSnapshot{
+        .schemaVersion = json["schemaVersion"] | 1U,
+        .stateVersion = json["stateVersion"] | 0U,
+        .output = Detail::parseOutputConfig(json["output"].as<JsonObjectConst>()),
+    };
+}
+
+struct RenderingSegmentDefinitionSnapshot
+{
+    static constexpr std::string_view JsonSchema = Detail::SegmentDefinitionReadModelSchema;
+
+    uint32_t schemaVersion = 1;
+    uint32_t stateVersion = 0;
+    SegmentDefinitionConfig segment;
+};
+
+[[nodiscard]] inline JsonDocument
+serializeRenderingSegmentDefinitionSnapshot(const RenderingSegmentDefinitionSnapshot& snapshot)
+{
+    JsonDocument document;
+    JsonObject json = document.to<JsonObject>();
+    json["schemaVersion"] = snapshot.schemaVersion;
+    json["stateVersion"] = snapshot.stateVersion;
+
+    JsonObject segmentJson = json["segment"].to<JsonObject>();
+    Detail::writeSegmentDefinitionConfig(segmentJson, snapshot.segment);
+    return document;
+}
+
+[[nodiscard]] inline RenderingSegmentDefinitionSnapshot
+parseRenderingSegmentDefinitionSnapshot(const JsonObjectConst& json)
+{
+    return RenderingSegmentDefinitionSnapshot{
+        .schemaVersion = json["schemaVersion"] | 1U,
+        .stateVersion = json["stateVersion"] | 0U,
+        .segment = Detail::parseSegmentDefinitionConfig(json["segment"].as<JsonObjectConst>()),
+    };
+}
+
+struct RenderingSegmentStateSnapshot
+{
+    static constexpr std::string_view JsonSchema = Detail::SegmentRenderStateReadModelSchema;
+
+    uint32_t schemaVersion = 1;
+    uint32_t stateVersion = 0;
+    SegmentRenderStateConfig segment;
+};
+
+[[nodiscard]] inline JsonDocument serializeRenderingSegmentStateSnapshot(const RenderingSegmentStateSnapshot& snapshot)
+{
+    JsonDocument document;
+    JsonObject json = document.to<JsonObject>();
+    json["schemaVersion"] = snapshot.schemaVersion;
+    json["stateVersion"] = snapshot.stateVersion;
+
+    JsonObject segmentJson = json["segment"].to<JsonObject>();
+    Detail::writeSegmentRenderStateConfig(segmentJson, snapshot.segment);
+    return document;
+}
+
+[[nodiscard]] inline RenderingSegmentStateSnapshot parseRenderingSegmentStateSnapshot(const JsonObjectConst& json)
+{
+    return RenderingSegmentStateSnapshot{
+        .schemaVersion = json["schemaVersion"] | 1U,
+        .stateVersion = json["stateVersion"] | 0U,
+        .segment = Detail::parseSegmentRenderStateConfig(json["segment"].as<JsonObjectConst>()),
+    };
+}
+
+namespace Detail
+{
+
+using ::PicoLED::MsgBus::Detail::StaticSchemaString;
+
+inline constexpr auto PostRenderingOutputsMessageJsonSchema =
+    StaticSchemaString{R"json({"type":"object","required":["output"],"properties":{"output":)json"} +
+    OutputConfigSchema + StaticSchemaString{R"json(}})json"};
+
+inline constexpr auto PostRenderingSegmentsMessageJsonSchema =
+    StaticSchemaString{R"json({"type":"object","required":["segment"],"properties":{"segment":)json"} +
+    SegmentDefinitionConfigSchema + StaticSchemaString{R"json(}})json"};
+
+inline constexpr std::string_view DeleteRenderingOutputMessageJsonSchema =
+    R"json({"type":"object","required":["outputKey"],"properties":{"outputKey":{"type":"string"}}})json";
+
+inline constexpr std::string_view DeleteRenderingSegmentDefinitionMessageJsonSchema =
+    R"json({"type":"object","required":["segmentKey"],"properties":{"segmentKey":{"type":"string"}}})json";
+
+inline constexpr std::string_view PutRenderingSegmentStateMessageJsonSchema =
+    R"json({"type":"object","required":["segmentKey"],"properties":{"segmentKey":{"type":"string"}}})json";
+
+inline constexpr std::string_view DeleteRenderingSegmentStateMessageJsonSchema =
+    R"json({"type":"object","required":["segmentKey"],"properties":{"segmentKey":{"type":"string"}}})json";
+
+inline constexpr std::string_view PutRenderingSegmentStateRenderModeMessageJsonSchema =
+    R"json({"type":"object","required":["segmentKey","renderMode"],"properties":{"segmentKey":{"type":"string"},"renderMode":{"type":"string","enum":["off","effect","external"]}}})json";
+
+inline constexpr std::string_view PutRenderingSegmentStatePaletteMessageJsonSchema =
+    R"json({"type":"object","required":["segmentKey","paletteSource"],"properties":{"segmentKey":{"type":"string"},"paletteSource":{"type":"string"},"paletteParameters":{"type":"array","items":{"type":"object","required":["id","val"],"properties":{"id":{"type":"string"},"val":{"oneOf":[{"type":"boolean"},{"type":"string"},{"type":"integer"},{"type":"number"}]}}}}}})json";
+
+inline constexpr std::string_view PutRenderingSegmentStateEffectStageMessageJsonSchema =
+    R"json({"type":"object","required":["segmentKey","stageIndex","effectStage"],"properties":{"segmentKey":{"type":"string"},"stageIndex":{"type":"integer","minimum":0},"effectStage":{"type":"object","required":["eid","en","prm"],"properties":{"eid":{"type":"string"},"en":{"type":"boolean"},"prm":{"type":"array","items":{"type":"object","required":["id","val"],"properties":{"id":{"type":"string"},"val":{"oneOf":[{"type":"boolean"},{"type":"string"},{"type":"integer"},{"type":"number"}]}}}}}}}})json";
+
+inline constexpr std::string_view DeleteRenderingSegmentStateEffectStageMessageJsonSchema =
+    R"json({"type":"object","required":["segmentKey","stageIndex"],"properties":{"segmentKey":{"type":"string"},"stageIndex":{"type":"integer","minimum":0}}})json";
+
+inline constexpr std::string_view PutRenderingSegmentStateEffectStagesMessageJsonSchema =
+    R"json({"type":"object","required":["segmentKey","effectStages"],"properties":{"segmentKey":{"type":"string"},"effectStages":{"type":"array","items":{"type":"object","required":["eid","en","prm"],"properties":{"eid":{"type":"string"},"en":{"type":"boolean"},"prm":{"type":"array","items":{"type":"object","required":["id","val"],"properties":{"id":{"type":"string"},"val":{"oneOf":[{"type":"boolean"},{"type":"string"},{"type":"integer"},{"type":"number"}]}}}}}}}}})json";
+
+inline constexpr std::string_view PutRenderingSegmentStateDisplayMessageJsonSchema =
+    R"json({"type":"object","required":["segmentKey","colors"],"properties":{"segmentKey":{"type":"string"},"colors":{"type":"string","description":"Encoded display colors in the form <component-order><bit-depth>:<base64>, for example rgb8:..., gbr16:..., or rgbcw8:.... Component order may use r, g, b, c, and w once each. 16-bit component values are big-endian."}}})json";
+
+inline constexpr std::string_view GetRenderingOutputMessageJsonSchema =
+    R"json({"type":"object","required":["outputKey"],"properties":{"outputKey":{"type":"string"}}})json";
+
+inline constexpr std::string_view GetRenderingSegmentDefinitionMessageJsonSchema =
+    R"json({"type":"object","required":["segmentKey"],"properties":{"segmentKey":{"type":"string"}}})json";
+
+inline constexpr std::string_view GetRenderingSegmentStateMessageJsonSchema =
+    R"json({"type":"object","required":["segmentKey"],"properties":{"segmentKey":{"type":"string"}}})json";
+
+} // namespace Detail
+
+struct PostRenderingOutputsMessage
+{
+    static constexpr std::string_view MessageId = "post /rendering/outputs";
+    static constexpr std::string_view JsonSchema = Detail::PostRenderingOutputsMessageJsonSchema;
+
+    using Result = RenderingMutationResponse;
+
+    OutputConfig output;
+};
+
+struct DeleteRenderingOutputMessage
+{
+    static constexpr std::string_view MessageId = "delete /rendering/output";
+    static constexpr std::string_view JsonSchema = Detail::DeleteRenderingOutputMessageJsonSchema;
+
+    using Result = RenderingMutationResponse;
+
+    std::string outputKey;
+};
+
+struct PostRenderingSegmentsMessage
+{
+    static constexpr std::string_view MessageId = "post /rendering/segments";
+    static constexpr std::string_view JsonSchema = Detail::PostRenderingSegmentsMessageJsonSchema;
+
+    using Result = RenderingMutationResponse;
+
+    SegmentDefinitionConfig segment;
+};
+
+struct DeleteRenderingSegmentDefinitionMessage
+{
+    static constexpr std::string_view MessageId = "delete /rendering/segment-definition";
+    static constexpr std::string_view JsonSchema = Detail::DeleteRenderingSegmentDefinitionMessageJsonSchema;
+
+    using Result = RenderingMutationResponse;
+
+    std::string segmentKey;
+};
+
+struct PutRenderingSegmentStateMessage
+{
+    static constexpr std::string_view MessageId = "put /rendering/segment-state";
+    static constexpr std::string_view JsonSchema = Detail::PutRenderingSegmentStateMessageJsonSchema;
+
+    using Result = RenderingMutationResponse;
+
+    std::string segmentKey;
+};
+
+struct DeleteRenderingSegmentStateMessage
+{
+    static constexpr std::string_view MessageId = "delete /rendering/segment-state";
+    static constexpr std::string_view JsonSchema = Detail::DeleteRenderingSegmentStateMessageJsonSchema;
+
+    using Result = RenderingMutationResponse;
+
+    std::string segmentKey;
+};
+
+struct PutRenderingSegmentStateRenderModeMessage
+{
+    static constexpr std::string_view MessageId = "put /rendering/segment-state/render-mode";
+    static constexpr std::string_view JsonSchema = Detail::PutRenderingSegmentStateRenderModeMessageJsonSchema;
+
+    using Result = RenderingMutationResponse;
+
+    std::string segmentKey;
+    std::string renderMode;
+};
+
+struct PutRenderingSegmentStatePaletteMessage
+{
+    static constexpr std::string_view MessageId = "put /rendering/segment-state/palette";
+    static constexpr std::string_view JsonSchema = Detail::PutRenderingSegmentStatePaletteMessageJsonSchema;
+
+    using Result = RenderingMutationResponse;
+
+    std::string segmentKey;
+    std::string paletteSource;
+    std::vector<RenderPaletteParameterConfig> paletteParameters;
+};
+
+struct PutRenderingSegmentStateEffectStageMessage
+{
+    static constexpr std::string_view MessageId = "put /rendering/segment-state/effect-stage";
+    static constexpr std::string_view JsonSchema = Detail::PutRenderingSegmentStateEffectStageMessageJsonSchema;
+
+    using Result = RenderingMutationResponse;
+
+    std::string segmentKey;
+    uint32_t stageIndex = 0;
+    RenderEffectStageConfig effectStage;
+};
+
+struct DeleteRenderingSegmentStateEffectStageMessage
+{
+    static constexpr std::string_view MessageId = "delete /rendering/segment-state/effect-stage";
+    static constexpr std::string_view JsonSchema = Detail::DeleteRenderingSegmentStateEffectStageMessageJsonSchema;
+
+    using Result = RenderingMutationResponse;
+
+    std::string segmentKey;
+    uint32_t stageIndex = 0;
+};
+
+struct PutRenderingSegmentStateEffectStagesMessage
+{
+    static constexpr std::string_view MessageId = "put /rendering/segment-state/effect-stages";
+    static constexpr std::string_view JsonSchema = Detail::PutRenderingSegmentStateEffectStagesMessageJsonSchema;
+
+    using Result = RenderingMutationResponse;
+
+    std::string segmentKey;
+    std::vector<RenderEffectStageConfig> effectStages;
+};
+
+struct PutRenderingSegmentStateDisplayMessage
+{
+    static constexpr std::string_view MessageId = "put /rendering/segment-state/display";
+    static constexpr std::string_view JsonSchema = Detail::PutRenderingSegmentStateDisplayMessageJsonSchema;
+
+    using Result = RenderingMutationResponse;
+
+    std::string segmentKey;
+    std::vector<Color> colors;
+};
+
+struct GetRenderingOutputMessage
+{
+    static constexpr std::string_view MessageId = "get /rendering/output";
+    static constexpr std::string_view JsonSchema = Detail::GetRenderingOutputMessageJsonSchema;
+
+    using Result = RenderingOutputSnapshot;
+
+    std::string outputKey;
+};
+
+struct GetRenderingSegmentDefinitionMessage
+{
+    static constexpr std::string_view MessageId = "get /rendering/segment-definition";
+    static constexpr std::string_view JsonSchema = Detail::GetRenderingSegmentDefinitionMessageJsonSchema;
+
+    using Result = RenderingSegmentDefinitionSnapshot;
+
+    std::string segmentKey;
+};
+
+struct GetRenderingSegmentStateMessage
+{
+    static constexpr std::string_view MessageId = "get /rendering/segment-state";
+    static constexpr std::string_view JsonSchema = Detail::GetRenderingSegmentStateMessageJsonSchema;
+
+    using Result = RenderingSegmentStateSnapshot;
+
+    std::string segmentKey;
+};
+
+} // namespace PicoLED::MsgBus::Rendering
