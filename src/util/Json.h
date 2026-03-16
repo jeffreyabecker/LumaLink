@@ -54,6 +54,11 @@ concept HasMemberJsonEncodable = requires(const T& instance) {
 };
 
 template <typename T>
+concept HasMemberJsonValidation = requires(const JsonObjectConst json) {
+    { T::validateJsonObject(json) } -> std::same_as<JsonValidationResult>;
+};
+
+template <typename T>
 concept HasJsonContractTraitsDecodable = requires(const JsonObjectConst json) {
     { JsonContractTraits<T>::fromJsonObject(json) } -> std::same_as<T>;
 };
@@ -155,6 +160,11 @@ template <IsJsonDecodable T> [[nodiscard]] T fromJsonDocument(const JsonDocument
 
 template <IsJsonDecodable T> [[nodiscard]] JsonValidationResult validateJsonObject(const JsonObjectConst& json)
 {
+    if constexpr (HasMemberJsonValidation<T>)
+    {
+        return T::validateJsonObject(json);
+    }
+
     if constexpr (HasJsonContractTraitsValidation<T>)
     {
         return JsonContractTraits<T>::validateJsonObject(json);

@@ -16,10 +16,63 @@ namespace PicoLED
 namespace RenderingManagerSerialization
 {
 
-[[nodiscard]] inline OutputsConfig readOutputsConfigDocument(ConfigurationManager& configurationManager,
-                                                            const OutputsConfig& defaultValue = OutputsConfig{})
+namespace PersistenceDetail
 {
-    const ConfigDocument document = configurationManager.readDocument(Detail::OutputsDocumentKey);
+
+template <typename TConfig> struct DocumentTraits;
+
+template <> struct DocumentTraits<OutputsConfig>
+{
+    using Item = OutputConfig;
+
+    static constexpr const char* DocumentKey = Detail::OutputsDocumentKey;
+    static constexpr const char* CollectionKey = Detail::OutputJsonKeys::Outputs;
+
+    [[nodiscard]] static std::vector<Item>& items(OutputsConfig& config) { return config.outputs; }
+    [[nodiscard]] static const std::vector<Item>& items(const OutputsConfig& config) { return config.outputs; }
+    [[nodiscard]] static Item parseItem(const JsonObjectConst& json) { return Detail::parseOutputConfig(json); }
+    static void writeItem(JsonObject& json, const Item& item) { Detail::writeOutputConfig(json, item); }
+};
+
+template <> struct DocumentTraits<SegmentConfig>
+{
+    using Item = SegmentDefinitionConfig;
+
+    static constexpr const char* DocumentKey = Detail::SegmentDocumentKey;
+    static constexpr const char* CollectionKey = Detail::SegmentJsonKeys::Segments;
+
+    [[nodiscard]] static std::vector<Item>& items(SegmentConfig& config) { return config.segments; }
+    [[nodiscard]] static const std::vector<Item>& items(const SegmentConfig& config) { return config.segments; }
+    [[nodiscard]] static Item parseItem(const JsonObjectConst& json)
+    {
+        return Detail::parseSegmentDefinitionConfig(json);
+    }
+    static void writeItem(JsonObject& json, const Item& item) { Detail::writeSegmentDefinitionConfig(json, item); }
+};
+
+template <> struct DocumentTraits<RenderStateConfig>
+{
+    using Item = SegmentRenderStateConfig;
+
+    static constexpr const char* DocumentKey = Detail::RenderStateDocumentKey;
+    static constexpr const char* CollectionKey = Detail::RenderStateJsonKeys::Segments;
+
+    [[nodiscard]] static std::vector<Item>& items(RenderStateConfig& config) { return config.segments; }
+    [[nodiscard]] static const std::vector<Item>& items(const RenderStateConfig& config) { return config.segments; }
+    [[nodiscard]] static Item parseItem(const JsonObjectConst& json)
+    {
+        return Detail::parseSegmentRenderStateConfig(json);
+    }
+    static void writeItem(JsonObject& json, const Item& item) { Detail::writeSegmentRenderStateConfig(json, item); }
+};
+
+template <typename TConfig>
+[[nodiscard]] inline TConfig readConfigDocument(ConfigurationManager& configurationManager,
+                                                const TConfig& defaultValue = TConfig{})
+{
+    using Traits = DocumentTraits<TConfig>;
+
+    const ConfigDocument document = configurationManager.readDocument(Traits::DocumentKey);
     if (!document.exists || document.content.empty())
     {
         return defaultValue;
@@ -39,156 +92,81 @@ namespace RenderingManagerSerialization
         return defaultValue;
     }
 
-    OutputsConfig config;
-    JsonArrayConst outputsJson = json[Detail::OutputJsonKeys::Outputs].as<JsonArrayConst>();
-    config.outputs.reserve(outputsJson.size());
-    for (JsonVariantConst outputValue : outputsJson)
+    TConfig config;
+    JsonArrayConst itemsJson = json[Traits::CollectionKey].template as<JsonArrayConst>();
+    std::vector<typename Traits::Item>& items = Traits::items(config);
+    items.reserve(itemsJson.size());
+    for (JsonVariantConst itemValue : itemsJson)
     {
-        config.outputs.push_back(Detail::parseOutputConfig(outputValue.as<JsonObjectConst>()));
+        items.push_back(Traits::parseItem(itemValue.as<JsonObjectConst>()));
     }
 
     return config;
+}
+
+template <typename TConfig>
+[[nodiscard]] inline bool writeConfigDocument(ConfigurationManager& configurationManager, const TConfig& config)
+{
+    using Traits = DocumentTraits<TConfig>;
+
+    JsonDocument jsonDocument;
+    JsonObject json = jsonDocument.to<JsonObject>();
+    JsonArray itemsJson = json[Traits::CollectionKey].template to<JsonArray>();
+    for (const typename Traits::Item& item : Traits::items(config))
+    {
+        JsonObject itemJson = itemsJson.add<JsonObject>();
+        Traits::writeItem(itemJson, item);
+    }
+
+    const size_t contentSize = measureMsgPack(jsonDocument);
+    std::vector<uint8_t> content(contentSize);
+    const size_t bytesWritten = serializeMsgPack(jsonDocument, content.data(), content.size());
+    if (bytesWritten != content.size())
+    {
+        return false;
+    }
+
+    return configurationManager.writeDocument(Traits::DocumentKey,
+                                              std::span<const uint8_t>(content.data(), content.size()));
+}
+
+} // namespace PersistenceDetail
+
+[[nodiscard]] inline OutputsConfig readOutputsConfigDocument(ConfigurationManager& configurationManager,
+                                                             const OutputsConfig& defaultValue = OutputsConfig{})
+{
+    return PersistenceDetail::readConfigDocument(configurationManager, defaultValue);
 }
 
 [[nodiscard]] inline bool writeOutputsConfigDocument(ConfigurationManager& configurationManager,
                                                      const OutputsConfig& config)
 {
-    JsonDocument jsonDocument;
-    JsonObject json = jsonDocument.to<JsonObject>();
-    JsonArray outputsJson = json[Detail::OutputJsonKeys::Outputs].to<JsonArray>();
-    for (const OutputConfig& output : config.outputs)
-    {
-        JsonObject outputJson = outputsJson.add<JsonObject>();
-        Detail::writeOutputConfig(outputJson, output);
-    }
-
-    const size_t contentSize = measureMsgPack(jsonDocument);
-    std::vector<uint8_t> content(contentSize);
-    const size_t bytesWritten = serializeMsgPack(jsonDocument, content.data(), content.size());
-    if (bytesWritten != content.size())
-    {
-        return false;
-    }
-
-    return configurationManager.writeDocument(Detail::OutputsDocumentKey,
-                                              std::span<const uint8_t>(content.data(), content.size()));
+    return PersistenceDetail::writeConfigDocument(configurationManager, config);
 }
 
 [[nodiscard]] inline SegmentConfig readSegmentConfigDocument(ConfigurationManager& configurationManager,
-                                                            const SegmentConfig& defaultValue = SegmentConfig{})
+                                                             const SegmentConfig& defaultValue = SegmentConfig{})
 {
-    const ConfigDocument document = configurationManager.readDocument(Detail::SegmentDocumentKey);
-    if (!document.exists || document.content.empty())
-    {
-        return defaultValue;
-    }
-
-    JsonDocument jsonDocument;
-    const DeserializationError error =
-        deserializeMsgPack(jsonDocument, document.content.data(), document.content.size());
-    if (error)
-    {
-        return defaultValue;
-    }
-
-    const JsonObjectConst json = jsonDocument.as<JsonObjectConst>();
-    if (json.isNull() || json.size() == 0)
-    {
-        return defaultValue;
-    }
-
-    SegmentConfig config;
-    JsonArrayConst segmentsJson = json[Detail::SegmentJsonKeys::Segments].as<JsonArrayConst>();
-    config.segments.reserve(segmentsJson.size());
-    for (JsonVariantConst segmentValue : segmentsJson)
-    {
-        config.segments.push_back(Detail::parseSegmentDefinitionConfig(segmentValue.as<JsonObjectConst>()));
-    }
-
-    return config;
+    return PersistenceDetail::readConfigDocument(configurationManager, defaultValue);
 }
 
 [[nodiscard]] inline bool writeSegmentConfigDocument(ConfigurationManager& configurationManager,
                                                      const SegmentConfig& config)
 {
-    JsonDocument jsonDocument;
-    JsonObject json = jsonDocument.to<JsonObject>();
-    JsonArray segmentsJson = json[Detail::SegmentJsonKeys::Segments].to<JsonArray>();
-    for (const SegmentDefinitionConfig& segment : config.segments)
-    {
-        JsonObject segmentJson = segmentsJson.add<JsonObject>();
-        Detail::writeSegmentDefinitionConfig(segmentJson, segment);
-    }
-
-    const size_t contentSize = measureMsgPack(jsonDocument);
-    std::vector<uint8_t> content(contentSize);
-    const size_t bytesWritten = serializeMsgPack(jsonDocument, content.data(), content.size());
-    if (bytesWritten != content.size())
-    {
-        return false;
-    }
-
-    return configurationManager.writeDocument(Detail::SegmentDocumentKey,
-                                              std::span<const uint8_t>(content.data(), content.size()));
+    return PersistenceDetail::writeConfigDocument(configurationManager, config);
 }
 
-[[nodiscard]] inline RenderStateConfig readRenderStateConfigDocument(ConfigurationManager& configurationManager,
-                                                                    const RenderStateConfig& defaultValue =
-                                                                        RenderStateConfig{})
+[[nodiscard]] inline RenderStateConfig
+readRenderStateConfigDocument(ConfigurationManager& configurationManager,
+                              const RenderStateConfig& defaultValue = RenderStateConfig{})
 {
-    const ConfigDocument document = configurationManager.readDocument(Detail::RenderStateDocumentKey);
-    if (!document.exists || document.content.empty())
-    {
-        return defaultValue;
-    }
-
-    JsonDocument jsonDocument;
-    const DeserializationError error =
-        deserializeMsgPack(jsonDocument, document.content.data(), document.content.size());
-    if (error)
-    {
-        return defaultValue;
-    }
-
-    const JsonObjectConst json = jsonDocument.as<JsonObjectConst>();
-    if (json.isNull() || json.size() == 0)
-    {
-        return defaultValue;
-    }
-
-    RenderStateConfig config;
-    JsonArrayConst segmentsJson = json[Detail::RenderStateJsonKeys::Segments].as<JsonArrayConst>();
-    config.segments.reserve(segmentsJson.size());
-    for (JsonVariantConst segmentValue : segmentsJson)
-    {
-        config.segments.push_back(Detail::parseSegmentRenderStateConfig(segmentValue.as<JsonObjectConst>()));
-    }
-
-    return config;
+    return PersistenceDetail::readConfigDocument(configurationManager, defaultValue);
 }
 
 [[nodiscard]] inline bool writeRenderStateConfigDocument(ConfigurationManager& configurationManager,
                                                          const RenderStateConfig& config)
 {
-    JsonDocument jsonDocument;
-    JsonObject json = jsonDocument.to<JsonObject>();
-    JsonArray segmentsJson = json[Detail::RenderStateJsonKeys::Segments].to<JsonArray>();
-    for (const SegmentRenderStateConfig& segment : config.segments)
-    {
-        JsonObject segmentJson = segmentsJson.add<JsonObject>();
-        Detail::writeSegmentRenderStateConfig(segmentJson, segment);
-    }
-
-    const size_t contentSize = measureMsgPack(jsonDocument);
-    std::vector<uint8_t> content(contentSize);
-    const size_t bytesWritten = serializeMsgPack(jsonDocument, content.data(), content.size());
-    if (bytesWritten != content.size())
-    {
-        return false;
-    }
-
-    return configurationManager.writeDocument(Detail::RenderStateDocumentKey,
-                                              std::span<const uint8_t>(content.data(), content.size()));
+    return PersistenceDetail::writeConfigDocument(configurationManager, config);
 }
 
 } // namespace RenderingManagerSerialization
