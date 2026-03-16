@@ -8,11 +8,6 @@ bool SystemControlService::powerEnabled() const
     return powerEnabled_;
 }
 
-uint8_t SystemControlService::brightness() const
-{
-    return brightness_;
-}
-
 uint32_t SystemControlService::stateVersion() const
 {
     return stateVersion_;
@@ -20,15 +15,10 @@ uint32_t SystemControlService::stateVersion() const
 
 CommandValidationResult SystemControlService::validate(const ApplySystemStateCommand& command) const
 {
-    if (!command.powerEnabled.has_value() && !command.brightness.has_value())
+    if (!command.powerEnabled.has_value())
     {
         return CommandValidationResult::failure("CMD_SEMANTIC_INVALID",
                                                 "System state command requires at least one field");
-    }
-
-    if (command.brightness.has_value() && *command.brightness > 255)
-    {
-        return CommandValidationResult::failure("CMD_SEMANTIC_INVALID", "Brightness must be between 0 and 255");
     }
 
     return CommandValidationResult::success();
@@ -43,16 +33,6 @@ CommandResult SystemControlService::apply(const ApplySystemStateCommand& command
     {
         powerEnabled_ = *command.powerEnabled;
         changed = true;
-    }
-
-    if (command.brightness.has_value())
-    {
-        const uint8_t nextBrightness = static_cast<uint8_t>(*command.brightness);
-        if (brightness_ != nextBrightness)
-        {
-            brightness_ = nextBrightness;
-            changed = true;
-        }
     }
 
     if (changed)
@@ -71,7 +51,6 @@ SystemStateReadModel SystemControlService::snapshot(const uint32_t generatedAtMs
     model.stateVersion = stateVersion_;
     model.generatedAtMs = generatedAtMs;
     model.powerEnabled = powerEnabled_;
-    model.brightness = brightness_;
     return model;
 }
 

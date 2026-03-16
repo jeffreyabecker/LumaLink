@@ -142,29 +142,6 @@ template <> struct JsonContractTraits<Render::EffectParameterDescriptor>
     }
 };
 
-template <> struct JsonContractTraits<Render::EffectPaletteDescriptor>
-{
-    [[nodiscard]] static Render::EffectPaletteDescriptor fromJsonObject(const JsonObjectConst& json)
-    {
-        Render::EffectPaletteDescriptor descriptor;
-        descriptor.required = json["required"] | true;
-        descriptor.applicationMode =
-            EffectControl::effectPaletteApplicationModeFromString(json["applicationMode"] | "sample-only");
-        descriptor.allowsPaletteSelection = json["allowsPaletteSelection"] | true;
-        return descriptor;
-    }
-
-    [[nodiscard]] static JsonDocument toJsonDocument(const Render::EffectPaletteDescriptor& descriptor)
-    {
-        JsonDocument document;
-        JsonObject json = document.to<JsonObject>();
-        json["required"] = descriptor.required;
-        json["applicationMode"] = EffectControl::effectPaletteApplicationModeName(descriptor.applicationMode);
-        json["allowsPaletteSelection"] = descriptor.allowsPaletteSelection;
-        return document;
-    }
-};
-
 template <> struct JsonContractTraits<EffectControl::EffectCatalogEntryReadModel>
 {
     [[nodiscard]] static EffectControl::EffectCatalogEntryReadModel fromJsonObject(const JsonObjectConst& json)
@@ -175,7 +152,6 @@ template <> struct JsonContractTraits<EffectControl::EffectCatalogEntryReadModel
         model.sourceModule = json["sourceModule"] | "";
         model.description = json["description"] | "";
         model.tags = json["tags"] | "";
-        model.palette = ControlJsonCodecSupport::parseWrappedObject<Render::EffectPaletteDescriptor>(json, "palette");
         model.parameters =
             ControlJsonCodecSupport::parseObjectArray<Render::EffectParameterDescriptor>(json, "parameters");
 
@@ -191,7 +167,6 @@ template <> struct JsonContractTraits<EffectControl::EffectCatalogEntryReadModel
         json["sourceModule"] = model.sourceModule.c_str();
         json["description"] = model.description.c_str();
         json["tags"] = model.tags.c_str();
-        ControlJsonCodecSupport::writeWrappedObject(json, "palette", model.palette);
         ControlJsonCodecSupport::writeObjectArray(json, "parameters", model.parameters);
 
         return document;

@@ -16,7 +16,6 @@ class SystemControlService
 {
   public:
     [[nodiscard]] bool powerEnabled() const;
-    [[nodiscard]] uint8_t brightness() const;
     [[nodiscard]] uint32_t stateVersion() const;
 
     [[nodiscard]] CommandValidationResult validate(const ApplySystemStateCommand& command) const;
@@ -31,7 +30,6 @@ class SystemControlService
 
   private:
     bool powerEnabled_ = true;
-    uint8_t brightness_ = 255;
     uint32_t stateVersion_ = 0;
 };
 

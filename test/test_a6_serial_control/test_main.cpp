@@ -241,7 +241,6 @@ void test_serial_control_adapter_dispatches_system_state_query_request()
     TEST_ASSERT_EQUAL_UINT32(701, response.correlationId);
     TEST_ASSERT_FALSE(response.payloadJson.empty());
     TEST_ASSERT_NOT_NULL(strstr(response.payloadJson.c_str(), "\"powerEnabled\":true"));
-    TEST_ASSERT_NOT_NULL(strstr(response.payloadJson.c_str(), "\"brightness\":255"));
 }
 
 void test_serial_control_adapter_dispatches_system_state_command_and_followup_query()
@@ -260,7 +259,7 @@ void test_serial_control_adapter_dispatches_system_state_command_and_followup_qu
 
     SerialControlAdapter adapter(kernel);
     const ControlResponseEnvelope commandResponse = adapter.handleJsonRequest(
-        R"json({"kind":"command","id":"command.system.state.apply","correlationId":702,"actor":"host-cli","payload":{"powerEnabled":false,"brightness":21}})json");
+        R"json({"kind":"command","id":"command.system.state.apply","correlationId":702,"actor":"host-cli","payload":{"powerEnabled":false}})json");
 
     TEST_ASSERT_TRUE(commandResponse.ok);
     TEST_ASSERT_EQUAL_STRING("CMD_OK", commandResponse.code.c_str());
@@ -272,7 +271,6 @@ void test_serial_control_adapter_dispatches_system_state_command_and_followup_qu
     TEST_ASSERT_TRUE(queryResult.ok);
     TEST_ASSERT_TRUE(queryResult.response.has_value());
     TEST_ASSERT_FALSE(queryResult.response->powerEnabled);
-    TEST_ASSERT_EQUAL_UINT8(21, queryResult.response->brightness);
 }
 
 void test_serial_control_adapter_reports_parse_failure_with_stable_code()
@@ -347,7 +345,6 @@ void test_serial_control_adapter_rejects_structurally_invalid_system_payload_wit
     TEST_ASSERT_TRUE(queryResult.ok);
     TEST_ASSERT_TRUE(queryResult.response.has_value());
     TEST_ASSERT_TRUE(queryResult.response->powerEnabled);
-    TEST_ASSERT_EQUAL_UINT8(255, queryResult.response->brightness);
 }
 
 void test_serial_control_adapter_dispatches_control_catalog_query_request()

@@ -1,7 +1,5 @@
 #pragma once
 
-#include <algorithm>
-
 #include "control/contracts/ControlJsonCodecSupport.h"
 #include "util/Json.h"
 
@@ -11,14 +9,14 @@ namespace PicoLED
 template <> struct JsonContractTraits<ApplySystemStateCommand>
 {
     static constexpr std::string_view JsonSchema =
-        R"json({"type":"object","properties":{"powerEnabled":{"type":"boolean"},"brightness":{"type":"integer","minimum":0,"maximum":255}},"additionalProperties":false})json";
+        R"json({"type":"object","properties":{"powerEnabled":{"type":"boolean"}},"additionalProperties":false})json";
 
     [[nodiscard]] static JsonValidationResult validateJsonObject(const JsonObjectConst& json)
     {
         for (JsonPairConst entry : json)
         {
             const std::string_view key = entry.key().c_str();
-            if (key != "powerEnabled" && key != "brightness")
+            if (key != "powerEnabled")
             {
                 return JsonValidationResult::failure("CTL_PAYLOAD_INVALID",
                                                      "Unsupported system-state field in request payload");
@@ -28,21 +26,6 @@ template <> struct JsonContractTraits<ApplySystemStateCommand>
         if (!json["powerEnabled"].isNull() && !json["powerEnabled"].is<bool>())
         {
             return JsonValidationResult::failure("CTL_PAYLOAD_INVALID", "Field 'powerEnabled' must be a boolean");
-        }
-
-        if (!json["brightness"].isNull())
-        {
-            if (!json["brightness"].is<uint32_t>())
-            {
-                return JsonValidationResult::failure("CTL_PAYLOAD_INVALID",
-                                                     "Field 'brightness' must be an integer between 0 and 255");
-            }
-
-            if (json["brightness"].as<uint32_t>() > 255)
-            {
-                return JsonValidationResult::failure("CTL_PAYLOAD_INVALID",
-                                                     "Field 'brightness' must be an integer between 0 and 255");
-            }
         }
 
         return JsonValidationResult::success();
@@ -80,7 +63,7 @@ template <> struct JsonContractTraits<GetSystemStateQuery>
 template <> struct JsonContractTraits<SystemStateReadModel>
 {
     static constexpr std::string_view JsonSchema =
-        R"json({"type":"object","required":["schemaVersion","stateVersion","generatedAtMs","powerEnabled","brightness"],"properties":{"schemaVersion":{"type":"integer"},"stateVersion":{"type":"integer"},"generatedAtMs":{"type":"integer"},"powerEnabled":{"type":"boolean"},"brightness":{"type":"integer","minimum":0,"maximum":255}}})json";
+        R"json({"type":"object","required":["schemaVersion","stateVersion","generatedAtMs","powerEnabled"],"properties":{"schemaVersion":{"type":"integer"},"stateVersion":{"type":"integer"},"generatedAtMs":{"type":"integer"},"powerEnabled":{"type":"boolean"}}})json";
 
     [[nodiscard]] static SystemStateReadModel fromJsonObject(const JsonObjectConst& json)
     {
@@ -89,7 +72,6 @@ template <> struct JsonContractTraits<SystemStateReadModel>
         model.stateVersion = json["stateVersion"] | 0;
         model.generatedAtMs = json["generatedAtMs"] | 0;
         model.powerEnabled = json["powerEnabled"] | true;
-        model.brightness = static_cast<uint8_t>(std::min<uint32_t>(json["brightness"] | 255, 255));
         return model;
     }
 
@@ -101,7 +83,6 @@ template <> struct JsonContractTraits<SystemStateReadModel>
         json["stateVersion"] = model.stateVersion;
         json["generatedAtMs"] = model.generatedAtMs;
         json["powerEnabled"] = model.powerEnabled;
-        json["brightness"] = model.brightness;
         return document;
     }
 };

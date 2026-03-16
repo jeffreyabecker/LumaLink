@@ -11,7 +11,6 @@ using PicoLED::ConfigurationManager;
 using PicoLED::EffectManager;
 using PicoLED::PixelView;
 using PicoLED::Render::BaseEffect;
-using PicoLED::Render::EffectPaletteApplicationMode;
 using PicoLED::Render::EffectParameterControlType;
 using PicoLED::Render::EffectParameterDescriptor;
 using PicoLED::Render::EffectParameterNumericValue;
@@ -48,9 +47,6 @@ EffectRegistration makeRegistration()
     registration.sourceModule = "effects.test";
     registration.description = "Simple test registration";
     registration.tags = "core,test,solid";
-    registration.palette.required = true;
-    registration.palette.applicationMode = EffectPaletteApplicationMode::BlendWithParameters;
-    registration.palette.allowsPaletteSelection = true;
 
     EffectParameterDescriptor speed;
     speed.id = "speed";
@@ -155,9 +151,6 @@ void test_effect_manager_registers_effects_and_exposes_factories()
     TEST_ASSERT_NOT_NULL(stored);
     TEST_ASSERT_EQUAL_STRING("Test Solid", stored->displayName.c_str());
     TEST_ASSERT_EQUAL_STRING("core,test,solid", stored->tags.c_str());
-    TEST_ASSERT_TRUE(stored->palette.required);
-    TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(EffectPaletteApplicationMode::BlendWithParameters),
-                            static_cast<uint8_t>(stored->palette.applicationMode));
     TEST_ASSERT_EQUAL_UINT32(4, static_cast<uint32_t>(stored->parameters.size()));
     TEST_ASSERT_EQUAL_STRING("gauge", stored->parameters[0].icon.c_str());
     TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(EffectParameterControlType::Slider),
@@ -242,13 +235,6 @@ void test_effect_manager_rejects_invalid_and_duplicate_registrations()
     invalidControlMetadata.displayName = "Invalid Control";
     invalidControlMetadata.parameters[0].controlType = EffectParameterControlType::ColorPicker;
     TEST_ASSERT_FALSE(effectManager.registerEffect(std::move(invalidControlMetadata)));
-    TEST_ASSERT_EQUAL_UINT32(0, effectManager.catalogVersion());
-
-    EffectRegistration missingPaletteParticipation = makeRegistration();
-    missingPaletteParticipation.id = "effects.invalid.palette";
-    missingPaletteParticipation.displayName = "Invalid Palette";
-    missingPaletteParticipation.palette.required = false;
-    TEST_ASSERT_FALSE(effectManager.registerEffect(std::move(missingPaletteParticipation)));
     TEST_ASSERT_EQUAL_UINT32(0, effectManager.catalogVersion());
 
     EffectRegistration registration = makeRegistration();

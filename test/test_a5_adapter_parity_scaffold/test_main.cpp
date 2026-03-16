@@ -111,8 +111,8 @@ class SerialParityScaffoldFixture
 {
   public:
     SerialParityScaffoldFixture()
-        : configurationManager(hostFs.filesystem(), "/config"), hardwareManager(configurationManager),
-                    paletteManager(), moduleManager(configurationManager), logger(testNow, 8),
+        : configurationManager(hostFs.filesystem(), "/config"), hardwareManager(configurationManager), paletteManager(),
+          moduleManager(configurationManager), logger(testNow, 8),
           kernel(configurationManager, hardwareManager, paletteManager, moduleManager, logger), adapter(kernel)
     {
         writeDefaultPalettes(hostFs);
@@ -172,7 +172,6 @@ void test_parity_scaffold_direct_command_baseline_executes_through_command_bus()
     ControlParityScaffoldFixture fixture;
     ApplySystemStateCommand command;
     command.powerEnabled = true;
-    command.brightness = 128;
 
     const CommandResult result =
         fixture.commands.execute(command, ControlParityScaffoldFixture::makeContext(ControlSource::Serial, 41));
@@ -181,7 +180,6 @@ void test_parity_scaffold_direct_command_baseline_executes_through_command_bus()
     TEST_ASSERT_EQUAL_STRING("CMD_OK", result.code.c_str());
     TEST_ASSERT_EQUAL(41, result.correlationId);
     TEST_ASSERT_TRUE(fixture.service.powerEnabled());
-    TEST_ASSERT_EQUAL(128, fixture.service.brightness());
     TEST_ASSERT_EQUAL(1, fixture.service.stateVersion());
 }
 
@@ -190,7 +188,6 @@ void test_parity_scaffold_direct_query_baseline_executes_through_query_bus()
     ControlParityScaffoldFixture fixture;
     ApplySystemStateCommand command;
     command.powerEnabled = false;
-    command.brightness = 22;
     TEST_ASSERT_TRUE(
         fixture.commands.execute(command, ControlParityScaffoldFixture::makeContext(ControlSource::Module, 72)).ok);
 
@@ -202,7 +199,6 @@ void test_parity_scaffold_direct_query_baseline_executes_through_query_bus()
     TEST_ASSERT_EQUAL(73, result.correlationId);
     TEST_ASSERT_TRUE(result.response.has_value());
     TEST_ASSERT_FALSE(result.response->powerEnabled);
-    TEST_ASSERT_EQUAL(22, result.response->brightness);
     TEST_ASSERT_EQUAL(1, result.response->stateVersion);
 }
 
@@ -211,7 +207,7 @@ void test_parity_scaffold_serial_command_case_executes_through_serial_adapter()
     SerialParityScaffoldFixture fixture;
 
     const auto commandResponse = fixture.adapter.handleJsonRequest(
-        R"json({"kind":"command","id":"command.system.state.apply","correlationId":81,"payload":{"powerEnabled":false,"brightness":64}})json");
+        R"json({"kind":"command","id":"command.system.state.apply","correlationId":81,"payload":{"powerEnabled":false}})json");
 
     TEST_ASSERT_TRUE(commandResponse.ok);
     TEST_ASSERT_EQUAL_STRING("CMD_OK", commandResponse.code.c_str());
@@ -226,13 +222,12 @@ void test_parity_scaffold_serial_command_matches_direct_command_execution()
 
     ApplySystemStateCommand directCommand;
     directCommand.powerEnabled = false;
-    directCommand.brightness = 64;
 
     const CommandResult directResult = directFixture.commands.execute(
         directCommand, ControlParityScaffoldFixture::makeContext(ControlSource::Serial, 181));
 
     const auto serialResponse = serialFixture.adapter.handleJsonRequest(
-        R"json({"kind":"command","id":"command.system.state.apply","correlationId":181,"payload":{"powerEnabled":false,"brightness":64}})json");
+        R"json({"kind":"command","id":"command.system.state.apply","correlationId":181,"payload":{"powerEnabled":false}})json");
 
     TEST_ASSERT_EQUAL(directResult.ok, serialResponse.ok);
     TEST_ASSERT_EQUAL_STRING(directResult.code.c_str(), serialResponse.code.c_str());
@@ -259,7 +254,7 @@ void test_parity_scaffold_serial_query_case_executes_through_serial_adapter()
     TEST_ASSERT_TRUE(
         fixture.adapter
             .handleJsonRequest(
-                R"json({"kind":"command","id":"command.system.state.apply","correlationId":82,"payload":{"powerEnabled":false,"brightness":19}})json")
+                R"json({"kind":"command","id":"command.system.state.apply","correlationId":82,"payload":{"powerEnabled":false}})json")
             .ok);
 
     const auto queryResponse = fixture.adapter.handleJsonRequest(
@@ -269,7 +264,6 @@ void test_parity_scaffold_serial_query_case_executes_through_serial_adapter()
     TEST_ASSERT_EQUAL_STRING("QRY_OK", queryResponse.code.c_str());
     TEST_ASSERT_EQUAL_UINT32(83, queryResponse.correlationId);
     TEST_ASSERT_NOT_NULL(strstr(queryResponse.payloadJson.c_str(), "\"powerEnabled\":false"));
-    TEST_ASSERT_NOT_NULL(strstr(queryResponse.payloadJson.c_str(), "\"brightness\":19"));
 }
 
 void test_parity_scaffold_serial_query_matches_direct_query_execution()
@@ -279,7 +273,6 @@ void test_parity_scaffold_serial_query_matches_direct_query_execution()
 
     ApplySystemStateCommand directCommand;
     directCommand.powerEnabled = false;
-    directCommand.brightness = 19;
     TEST_ASSERT_TRUE(directFixture.commands
                          .execute(directCommand, ControlParityScaffoldFixture::makeContext(ControlSource::Serial, 182))
                          .ok);
@@ -287,7 +280,7 @@ void test_parity_scaffold_serial_query_matches_direct_query_execution()
     TEST_ASSERT_TRUE(
         serialFixture.adapter
             .handleJsonRequest(
-                R"json({"kind":"command","id":"command.system.state.apply","correlationId":182,"payload":{"powerEnabled":false,"brightness":19}})json")
+                R"json({"kind":"command","id":"command.system.state.apply","correlationId":182,"payload":{"powerEnabled":false}})json")
             .ok);
 
     const QueryResult<SystemStateReadModel> directQuery =
@@ -302,7 +295,6 @@ void test_parity_scaffold_serial_query_matches_direct_query_execution()
     const SystemStateReadModel serialModel = parseSystemStatePayload(serialQuery.payloadJson);
 
     TEST_ASSERT_EQUAL(directQuery.response->powerEnabled, serialModel.powerEnabled);
-    TEST_ASSERT_EQUAL(directQuery.response->brightness, serialModel.brightness);
     TEST_ASSERT_EQUAL_UINT32(directQuery.response->stateVersion, serialModel.stateVersion);
 }
 

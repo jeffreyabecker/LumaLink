@@ -22,7 +22,6 @@ namespace
         entry.sourceModule = registration.sourceModule;
         entry.description = registration.description;
         entry.tags = registration.tags;
-        entry.palette = registration.palette;
         entry.parameters = registration.parameters;
         model.effects.push_back(std::move(entry));
     }

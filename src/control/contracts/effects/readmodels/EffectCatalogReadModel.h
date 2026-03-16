@@ -10,7 +10,15 @@ namespace PicoLED
 
 namespace EffectControl
 {
-
+struct EffectCatalogEntryReadModel
+{
+    std::string id;
+    std::string displayName;
+    std::string sourceModule;
+    std::string description;
+    std::string tags;
+    std::vector<Render::EffectParameterDescriptor> parameters;
+};
 struct EffectCatalogReadModel
 {
     uint32_t schemaVersion = 1;

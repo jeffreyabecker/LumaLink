@@ -36,13 +36,6 @@ enum class EffectParameterControlType : uint8_t
     Select,
 };
 
-enum class EffectPaletteApplicationMode : uint8_t
-{
-    SampleOnly,
-    BlendWithParameters,
-    Tint,
-};
-
 enum class EffectStageKind : uint8_t
 {
     Source,
@@ -129,13 +122,6 @@ struct EffectParameterDescriptor
     }
 };
 
-struct EffectPaletteDescriptor
-{
-    bool required = true;
-    EffectPaletteApplicationMode applicationMode = EffectPaletteApplicationMode::SampleOnly;
-    bool allowsPaletteSelection = true;
-};
-
 struct EffectRegistration
 {
     EffectId id{};
@@ -144,18 +130,12 @@ struct EffectRegistration
     std::string description{};
     std::string tags{};
     EffectStageKind stageKind = EffectStageKind::Source;
-    EffectPaletteDescriptor palette{};
     std::vector<EffectParameterDescriptor> parameters{};
     EffectInstanceFactory factory{};
 
     [[nodiscard]] bool isValid() const
     {
         if (id.empty() || displayName.empty() || sourceModule.empty() || !static_cast<bool>(factory))
-        {
-            return false;
-        }
-
-        if (!palette.required)
         {
             return false;
         }

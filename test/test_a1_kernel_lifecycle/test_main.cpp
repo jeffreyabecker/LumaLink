@@ -1016,13 +1016,11 @@ void test_kernel_registers_and_executes_baseline_system_state_contracts_during_c
     TEST_ASSERT_TRUE(initialState.ok);
     TEST_ASSERT_TRUE(initialState.response.has_value());
     TEST_ASSERT_TRUE(initialState.response->powerEnabled);
-    TEST_ASSERT_EQUAL_UINT8(255, initialState.response->brightness);
     TEST_ASSERT_EQUAL_UINT32(100, initialState.response->generatedAtMs);
     TEST_ASSERT_EQUAL_UINT32(0, initialState.response->stateVersion);
 
     ApplySystemStateCommand command;
     command.powerEnabled = false;
-    command.brightness = 32;
 
     const auto commandResult = kernel.commands().execute(command, serialQueryContext(1003));
 
@@ -1036,7 +1034,6 @@ void test_kernel_registers_and_executes_baseline_system_state_contracts_during_c
     TEST_ASSERT_TRUE(updatedState.ok);
     TEST_ASSERT_TRUE(updatedState.response.has_value());
     TEST_ASSERT_FALSE(updatedState.response->powerEnabled);
-    TEST_ASSERT_EQUAL_UINT8(32, updatedState.response->brightness);
     TEST_ASSERT_EQUAL_UINT32(1, updatedState.response->stateVersion);
 }
 

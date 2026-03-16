@@ -2,14 +2,12 @@ import { loadEffectCatalog } from './api/effects.js';
 
 function formatPaletteMode(effect)
 {
-  if (!effect?.palette)
+  if (!effect)
   {
-    return 'No palette metadata';
+    return 'Palette-driven';
   }
 
-  const mode = effect.palette.applicationMode || 'sample-only';
-  const selection = effect.palette.allowsPaletteSelection ? 'palette-selectable' : 'fixed-palette';
-  return `${mode} / ${selection}`;
+  return 'Palette-driven';
 }
 
 function createDefaultValue(parameter)

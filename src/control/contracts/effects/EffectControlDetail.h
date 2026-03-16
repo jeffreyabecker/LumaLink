@@ -106,37 +106,6 @@ effectParameterControlTypeFromString(const std::string_view type)
     return Render::EffectParameterControlType::Auto;
 }
 
-[[nodiscard]] inline const char* effectPaletteApplicationModeName(const Render::EffectPaletteApplicationMode mode)
-{
-    switch (mode)
-    {
-        case Render::EffectPaletteApplicationMode::SampleOnly:
-            return "sample-only";
-        case Render::EffectPaletteApplicationMode::BlendWithParameters:
-            return "blend-with-parameters";
-        case Render::EffectPaletteApplicationMode::Tint:
-            return "tint";
-    }
-
-    return "sample-only";
-}
-
-[[nodiscard]] inline Render::EffectPaletteApplicationMode
-effectPaletteApplicationModeFromString(const std::string_view mode)
-{
-    if (mode == "blend-with-parameters")
-    {
-        return Render::EffectPaletteApplicationMode::BlendWithParameters;
-    }
-
-    if (mode == "tint")
-    {
-        return Render::EffectPaletteApplicationMode::Tint;
-    }
-
-    return Render::EffectPaletteApplicationMode::SampleOnly;
-}
-
 } // namespace EffectControl
 
 } // namespace PicoLED

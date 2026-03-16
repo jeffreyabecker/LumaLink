@@ -194,8 +194,7 @@ Render::EffectParameterDescriptor makeBackgroundLevelParameter(float initialValu
 
 Render::EffectParameterDescriptor makeBlendAmountParameter(float initialValue)
 {
-    return makeFloatSliderParameter(EffectParameters::BlendAmountParameterId, "Blend Amount", initialValue, 0.0f,
-                                    1.0f);
+    return makeFloatSliderParameter(EffectParameters::BlendAmountParameterId, "Blend Amount", initialValue, 0.0f, 1.0f);
 }
 
 Render::EffectParameterDescriptor makeMaximumLevelParameter()
@@ -245,9 +244,6 @@ Render::EffectRegistration makeFillRegistration()
         "Parameterized palette-fill fallback/default effect contributed by the built-in effects.core module";
     registration.tags = std::string(EffectsCoreModule::DefaultEffectTags);
     registration.stageKind = Render::EffectStageKind::Source;
-    registration.palette.required = true;
-    registration.palette.applicationMode = Render::EffectPaletteApplicationMode::BlendWithParameters;
-    registration.palette.allowsPaletteSelection = true;
     registration.parameters = {
         makePhaseTimeParameter(Render::FillEffect::DefaultPhaseTimeMs),
         makeWrapModeParameter(),
@@ -268,9 +264,6 @@ Render::EffectRegistration makeIntensityInTimeOverlayRegistration()
         "Waveform-driven time-domain intensity filter overlay contributed by the built-in effects.core module";
     registration.tags = std::string(EffectsCoreModule::IntensityInTimeOverlayEffectTags);
     registration.stageKind = Render::EffectStageKind::Filter;
-    registration.palette.required = true;
-    registration.palette.applicationMode = Render::EffectPaletteApplicationMode::BlendWithParameters;
-    registration.palette.allowsPaletteSelection = true;
     registration.parameters = {
         makeIntegerNumericParameter(EffectParameters::CycleTimeMsParameterId, "Cycle Time",
                                     Render::IntensityInTimeOverlay::DefaultCycleTimeMs, 0, 10000, "ms"),
@@ -295,9 +288,6 @@ Render::EffectRegistration makeWipeTravelRegistration()
         "Parameterized travelling transition effect contributed by the built-in effects.core module";
     registration.tags = std::string(EffectsCoreModule::WipeTravelEffectTags);
     registration.stageKind = Render::EffectStageKind::Source;
-    registration.palette.required = true;
-    registration.palette.applicationMode = Render::EffectPaletteApplicationMode::BlendWithParameters;
-    registration.palette.allowsPaletteSelection = true;
     registration.parameters = {
         makeTravelTimeParameter(),
         makeFloatSliderParameter(EffectParameters::EdgeSoftnessParameterId, "Edge Softness", 0.0f, 0.0f, 1.0f),
@@ -319,9 +309,6 @@ Render::EffectRegistration makeColorLoopRegistration()
         "Parameterized palette-space color cycling effect contributed by the built-in effects.core module";
     registration.tags = std::string(EffectsCoreModule::ColorLoopEffectTags);
     registration.stageKind = Render::EffectStageKind::Source;
-    registration.palette.required = true;
-    registration.palette.applicationMode = Render::EffectPaletteApplicationMode::BlendWithParameters;
-    registration.palette.allowsPaletteSelection = true;
     registration.parameters = {
         makePhaseTimeParameter(Render::ColorLoopEffect::DefaultPhaseTimeMs),
         makePhaseOffsetFractionParameter(),
@@ -341,9 +328,6 @@ Render::EffectRegistration makeIntensityInSpaceOverlayRegistration()
         "Waveform-driven space-domain intensity filter overlay contributed by the built-in effects.core module";
     registration.tags = std::string(EffectsCoreModule::IntensityInSpaceOverlayEffectTags);
     registration.stageKind = Render::EffectStageKind::Filter;
-    registration.palette.required = true;
-    registration.palette.applicationMode = Render::EffectPaletteApplicationMode::BlendWithParameters;
-    registration.palette.allowsPaletteSelection = true;
     registration.parameters = {
         makeIntegerNumericParameter(EffectParameters::PhaseTimeMsParameterId, "Phase Time",
                                     Render::IntensityInSpaceOverlay::DefaultPhaseTimeMs, 0, 10000, "ms"),
@@ -369,9 +353,6 @@ Render::EffectRegistration makeSparkleOverlayRegistration()
         "Deterministic sparkle/glitter filter overlay contributed by the built-in effects.core module";
     registration.tags = std::string(EffectsCoreModule::SparkleOverlayEffectTags);
     registration.stageKind = Render::EffectStageKind::Filter;
-    registration.palette.required = true;
-    registration.palette.applicationMode = Render::EffectPaletteApplicationMode::BlendWithParameters;
-    registration.palette.allowsPaletteSelection = true;
     registration.parameters = {
         makeSpawnTimeParameter(Render::SparkleOverlay::DefaultSpawnTimeMs),
         makeDensityParameter(unitIntervalDefault(Render::SparkleOverlay::DefaultDensity)),
@@ -392,9 +373,6 @@ Render::EffectRegistration makeFlickerOverlayRegistration()
         "Deterministic multi-envelope intensity flicker filter overlay contributed by the built-in effects.core module";
     registration.tags = std::string(EffectsCoreModule::FlickerOverlayEffectTags);
     registration.stageKind = Render::EffectStageKind::Filter;
-    registration.palette.required = true;
-    registration.palette.applicationMode = Render::EffectPaletteApplicationMode::BlendWithParameters;
-    registration.palette.allowsPaletteSelection = true;
     registration.parameters = {
         makeIntegerNumericParameter(EffectParameters::CycleTimeMsParameterId, "Cycle Time",
                                     Render::FlickerOverlay::DefaultCycleTimeMs, 0, 10000, "ms"),
@@ -412,13 +390,10 @@ Render::EffectRegistration makeComplementOverlayRegistration()
     Render::EffectRegistration registration;
     registration.id = std::string(EffectsCoreModule::ComplementOverlayEffectId);
     registration.displayName = std::string(EffectsCoreModule::ComplementOverlayEffectDisplayName);
-    registration.description =
-        "Foreground complement remap overlay with controllable blend strength contributed by the built-in effects.core module";
+    registration.description = "Foreground complement remap overlay with controllable blend strength contributed by "
+                               "the built-in effects.core module";
     registration.tags = std::string(EffectsCoreModule::ComplementOverlayEffectTags);
     registration.stageKind = Render::EffectStageKind::Filter;
-    registration.palette.required = true;
-    registration.palette.applicationMode = Render::EffectPaletteApplicationMode::BlendWithParameters;
-    registration.palette.allowsPaletteSelection = true;
     registration.parameters = {
         makeBlendAmountParameter(Render::ComplementOverlay::DefaultBlendAmount),
     };

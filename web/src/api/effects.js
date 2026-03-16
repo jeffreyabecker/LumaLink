@@ -8,11 +8,6 @@ const demoCatalog = {
       sourceModule: 'effects.core',
       description: 'Demo catalog entry used when the live HTTP endpoint is not available.',
       tags: 'core,breathe,palette',
-      palette: {
-        required: true,
-        applicationMode: 'blend-with-parameters',
-        allowsPaletteSelection: true
-      },
       parameters: [
         {
           id: 'speed',
@@ -72,11 +67,6 @@ const demoCatalog = {
       sourceModule: 'effects.core',
       description: 'Second demo entry showing select and boolean auto-mapped to radio controls.',
       tags: 'core,colorloop,palette',
-      palette: {
-        required: true,
-        applicationMode: 'sample-only',
-        allowsPaletteSelection: true
-      },
       parameters: [
         {
           id: 'hueStep',
@@ -146,7 +136,6 @@ function normalizeEffect(effect)
     sourceModule: effect.sourceModule || 'unknown',
     description: effect.description || '',
     tags: effect.tags || '',
-    palette: effect.palette || {},
     parameters: Array.isArray(effect.parameters) ? effect.parameters.map(normalizeParameter) : []
   };
 }
