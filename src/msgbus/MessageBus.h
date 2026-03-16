@@ -354,26 +354,35 @@ class MessageBus
 
     void unregisterOwner(std::string_view owner)
     {
+        const std::size_t originalSize = registrations_.size();
+
         registrations_.erase(std::remove_if(registrations_.begin(), registrations_.end(),
                                             [owner](const OwnedHandlerRegistration& registration)
                                             { return registration.owner == owner; }),
                              registrations_.end());
-        rebuildRegistrationDescriptors();
+
+        if (registrations_.size() != originalSize)
+        {
+            registrationVersion_ += 1;
+            rebuildRegistrationDescriptors();
+        }
     }
 
     [[nodiscard]] auto registeredMessagesForOwner(std::string_view owner) const
     {
-        return registrations_
-               | std::views::filter([ownerKey = std::string(owner)](const OwnedHandlerRegistration& registration)
-                                    { return registration.owner == ownerKey; })
-               | std::views::transform([](const OwnedHandlerRegistration& registration) -> std::string_view
-                                       { return registration.messageId; });
+        return registrations_ |
+               std::views::filter([ownerKey = std::string(owner)](const OwnedHandlerRegistration& registration)
+                                  { return registration.owner == ownerKey; }) |
+               std::views::transform([](const OwnedHandlerRegistration& registration) -> std::string_view
+                                     { return registration.messageId; });
     }
 
     [[nodiscard]] std::span<const MessageRegistrationDescriptor> registeredMessages() const
     {
         return registrationDescriptors_;
     }
+
+    [[nodiscard]] uint32_t registrationVersion() const { return registrationVersion_; }
 
     [[nodiscard]] std::size_t handlerCount() const { return registrations_.size(); }
 
@@ -423,12 +432,13 @@ class MessageBus
             return false;
         }
 
-        const auto insertPosition = std::lower_bound(
-            registrations_.begin(), registrations_.end(), registration.messageId,
-            [](const OwnedHandlerRegistration& existing, const std::string_view messageId)
-            { return existing.messageId < messageId; });
+        const auto insertPosition =
+            std::lower_bound(registrations_.begin(), registrations_.end(), registration.messageId,
+                             [](const OwnedHandlerRegistration& existing, const std::string_view messageId)
+                             { return existing.messageId < messageId; });
 
         registrations_.insert(insertPosition, std::move(registration));
+        registrationVersion_ += 1;
         rebuildRegistrationDescriptors();
         return true;
     }
@@ -621,6 +631,7 @@ class MessageBus
 
     std::vector<OwnedHandlerRegistration> registrations_;
     std::vector<MessageRegistrationDescriptor> registrationDescriptors_;
+    uint32_t registrationVersion_ = 0;
 };
 
 } // namespace PicoLED
