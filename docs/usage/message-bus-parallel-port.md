@@ -23,7 +23,9 @@ That means:
 - New shared infrastructure is introduced in `src/msgbus/` without including old bus headers.
 - Any compatibility bridge between the old buses and the new message path must live outside `src/msgbus/`.
 - New behavior ported from the legacy buses must be copied and adapted into the new path rather than shared through old-system implementation dependencies.
+- Existing legacy classes stay unchanged while the new path is still being implemented and vetted.
 - Handler implementation porting is deferred until the new message runtime, registration helpers, and transport-boundary seams are stable.
+- Caller migration and any legacy retirement belong to a later dedicated replacement phase, not to the implementation phases that build the new path.
 
 Phase A is complete when the repo has one explicit place that defines:
 
@@ -174,6 +176,7 @@ Phase A should preserve these assertions:
 
 - `src/msgbus/` does not include `control/CommandBus.h` or `control/QueryBus.h`.
 - Legacy callers remain functional and unmodified unless a migration seam is explicitly introduced.
+- Existing legacy classes remain unmodified until the new path is fully implemented and vetted.
 - Message contracts in the new path stay transport-agnostic.
 - Shared message infrastructure uses message-centric naming throughout.
 - The repo has one documented compatibility story instead of ad hoc bridging.
