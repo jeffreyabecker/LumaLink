@@ -73,6 +73,27 @@ Use these names in the new path:
 
 Keep command/query terminology only where it expresses domain intent for a concrete contract or compatibility layer.
 
+## Folder Organization
+
+Keep `src/msgbus/` organized by message domain rather than letting `MessageBus.h` become a second catch-all framework header.
+
+Use these placement rules:
+
+- Keep shared runtime primitives in `src/msgbus/` itself. `MessageBus.h` should stay focused on generic bus mechanics such as registration, dispatch, owner lifecycle, registration inspection, and shared message-context helpers.
+- Prefer adding new message contracts, results, handlers, and small provider helpers in domain folders under `src/msgbus/` rather than expanding `MessageBus.h`.
+- System messages belong under `src/msgbus/system/`.
+- Control messages belong under `src/msgbus/control/`.
+- Rendering messages belong under `src/msgbus/rendering/`.
+- Palette query messages belong under `src/msgbus/palettes/`.
+- Effect query messages belong under `src/msgbus/effects/`.
+- Serial-control messages stay with the serial-control module under its own `messages/` folder rather than moving into `src/msgbus/`.
+
+Granularity rule:
+
+- Prefer small, focused headers such as one message contract plus its result and handler helper, or one small provider/helper, instead of accumulating unrelated message-domain types in `MessageBus.h`.
+- Only keep code in `MessageBus.h` when it is genuinely shared bus infrastructure used across domains.
+- If a new type can be understood without needing the full bus implementation, it should usually live outside `MessageBus.h`.
+
 ## Initial Public API Shape
 
 Phase A defines the new public runtime shape as:
@@ -182,10 +203,12 @@ Expected next steps after Phase A:
 Phase A should preserve these assertions:
 
 - `src/msgbus/` does not include `control/CommandBus.h` or `control/QueryBus.h`.
+- `src/msgbus/MessageBus.h` stays limited to shared message-bus runtime mechanics rather than growing into the home for domain-specific message contracts.
 - Legacy callers remain functional and unmodified unless a migration seam is explicitly introduced.
 - Existing legacy classes remain unmodified until the new path is fully implemented and vetted.
 - Message contracts in the new path stay transport-agnostic.
 - Shared message infrastructure uses message-centric naming throughout.
+- Message-domain files are organized under `system`, `control`, `rendering`, `palettes`, and `effects` folders, while serial-control message files stay module-local.
 - The repo has one documented compatibility story instead of ad hoc bridging.
 
 ## Phase A Outcome

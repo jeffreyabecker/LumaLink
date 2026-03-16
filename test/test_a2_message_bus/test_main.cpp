@@ -5,11 +5,12 @@
 #include <unity.h>
 
 #include "msgbus/MessageBus.h"
-#include "msgbus/system/ControlCatalogProvider.h"
+#include "msgbus/control/ControlCatalogProvider.h"
 
+using PicoLED::ControlCatalogProvider;
+using PicoLED::ControlCatalogSnapshot;
 using PicoLED::fromJsonObject;
 using PicoLED::GetControlCatalogMessage;
-using PicoLED::GetControlCatalogMessageHandler;
 using PicoLED::HandlerRegistration;
 using PicoLED::makeMessageContext;
 using PicoLED::MessageBus;
@@ -17,8 +18,6 @@ using PicoLED::MessageContext;
 using PicoLED::MessageDispatchError;
 using PicoLED::MessageDispatchResult;
 using PicoLED::MessageRegistrationDescriptor;
-using PicoLED::SystemControlCatalogProvider;
-using PicoLED::SystemControlCatalogSnapshot;
 
 namespace
 {
@@ -167,15 +166,15 @@ HandlerRegistration<SetBrightnessMessage> makeFailingBrightnessRegistration()
     };
 }
 
-HandlerRegistration<GetControlCatalogMessage> makeControlCatalogRegistration(GetControlCatalogMessageHandler& handler)
+HandlerRegistration<GetControlCatalogMessage> makeControlCatalogRegistration(ControlCatalogProvider& provider)
 {
     return HandlerRegistration<GetControlCatalogMessage>{
         .messageId = GetControlCatalogMessage::MessageId,
         .messageSchema = PicoLED::jsonSchema<GetControlCatalogMessage>(),
-        .responseSchema = PicoLED::jsonSchema<SystemControlCatalogSnapshot>(),
-        .invoke = [&handler](GetControlCatalogMessage&& message,
-                             const MessageContext& context) -> MessageDispatchResult<SystemControlCatalogSnapshot>
-        { return handler.handle(std::move(message), context); },
+        .responseSchema = PicoLED::jsonSchema<ControlCatalogSnapshot>(),
+        .invoke = [&provider](GetControlCatalogMessage&& message,
+                              const MessageContext& context) -> MessageDispatchResult<ControlCatalogSnapshot>
+        { return provider.handle(std::move(message), context); },
         .deserializePayload = {},
         .serializeResult = {},
     };
@@ -292,19 +291,19 @@ void test_message_bus_registration_version_tracks_registration_changes()
     TEST_ASSERT_EQUAL_UINT32(0, static_cast<uint32_t>(bus.registeredMessages().size()));
 }
 
-void test_system_control_catalog_provider_snapshots_registered_message_schemas()
+void test_control_catalog_provider_snapshots_registered_message_schemas()
 {
     MessageBus bus;
     BrightnessHandlerState brightnessHandler;
     TogglePowerHandlerState powerHandler;
-    SystemControlCatalogProvider provider;
+    ControlCatalogProvider provider;
 
     TEST_ASSERT_TRUE(bus.registerHandler("rendering", makeBrightnessRegistration(brightnessHandler)));
     TEST_ASSERT_TRUE(bus.registerHandler("rendering", makeTogglePowerRegistration(powerHandler)));
 
     provider.bind(bus);
 
-    const SystemControlCatalogSnapshot snapshot = provider.snapshot();
+    const ControlCatalogSnapshot snapshot = provider.snapshot();
 
     TEST_ASSERT_EQUAL_UINT32(1, snapshot.schemaVersion);
     TEST_ASSERT_EQUAL_UINT32(2, snapshot.registrationVersion);
@@ -323,16 +322,14 @@ void test_get_control_catalog_message_dispatches_json_snapshot_from_provider()
     MessageBus queryBus;
     BrightnessHandlerState brightnessHandler;
     TogglePowerHandlerState powerHandler;
-    SystemControlCatalogProvider provider;
-    GetControlCatalogMessageHandler handler;
+    ControlCatalogProvider provider;
 
     TEST_ASSERT_TRUE(sourceBus.registerHandler("rendering", makeBrightnessRegistration(brightnessHandler)));
     TEST_ASSERT_TRUE(sourceBus.registerHandler("rendering", makeTogglePowerRegistration(powerHandler)));
 
     provider.bind(sourceBus);
-    handler.bind(provider);
 
-    TEST_ASSERT_TRUE(queryBus.registerHandler("kernel", makeControlCatalogRegistration(handler)));
+    TEST_ASSERT_TRUE(queryBus.registerHandler("kernel", makeControlCatalogRegistration(provider)));
 
     JsonDocument requestDocument;
     JsonObject request = requestDocument.to<JsonObject>();
@@ -349,8 +346,8 @@ void test_get_control_catalog_message_dispatches_json_snapshot_from_provider()
     TEST_ASSERT_EQUAL_STRING("MSG_OK", response["code"] | "");
     TEST_ASSERT_EQUAL_UINT32(77, response["correlationId"] | 0);
 
-    const SystemControlCatalogSnapshot payload =
-        fromJsonObject<SystemControlCatalogSnapshot>(response["payload"].as<JsonObjectConst>());
+    const ControlCatalogSnapshot payload =
+        fromJsonObject<ControlCatalogSnapshot>(response["payload"].as<JsonObjectConst>());
 
     TEST_ASSERT_EQUAL_UINT32(2, payload.registrationVersion);
     TEST_ASSERT_EQUAL_UINT32(2, static_cast<uint32_t>(payload.messages.size()));
@@ -459,7 +456,7 @@ int main(int, char**)
     RUN_TEST(test_message_bus_exposes_type_free_registration_queries);
     RUN_TEST(test_message_bus_unregister_owner_removes_all_owned_registrations);
     RUN_TEST(test_message_bus_registration_version_tracks_registration_changes);
-    RUN_TEST(test_system_control_catalog_provider_snapshots_registered_message_schemas);
+    RUN_TEST(test_control_catalog_provider_snapshots_registered_message_schemas);
     RUN_TEST(test_get_control_catalog_message_dispatches_json_snapshot_from_provider);
     RUN_TEST(test_message_bus_returns_message_error_for_missing_handlers);
     RUN_TEST(test_message_bus_normalizes_empty_dispatch_error_fields);

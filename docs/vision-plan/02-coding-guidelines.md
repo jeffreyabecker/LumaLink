@@ -258,6 +258,9 @@ using ConfigResult = std::expected<JsonDocument, ConfigError>; // via include/ex
 - `ConfigurationManager` should only move opaque document bytes through `readDocument()`, `writeDocument()`, and `removeDocument()`.
 - Owner-side codecs may still use ArduinoJson for JSON or MessagePack, but codec choice belongs to the owning domain rather than `ConfigurationManager`.
 - Use direct `JsonObject` field access only inside an owner-side codec or for intentionally dynamic, schema-less payloads.
+- Do not use trait-based JSON serialization or deserialization such as `JsonContractTraits<T>` for firmware-owned models, message contracts, read models, or msgbus message results.
+- Prefer explicit codec helpers with domain-owned names and placement, such as `fromJsonObject(...)`, `toJsonDocument(...)`, or a small dedicated `*JsonCodec` helper next to the owning type or boundary.
+- For `src/msgbus/` specifically, JSON transport serialization belongs to explicit boundary-owned bindings and codec helpers, not to per-type trait specializations.
 
 ---
 
@@ -289,6 +292,8 @@ using ConfigResult = std::expected<JsonDocument, ConfigError>; // via include/ex
 7. **`include/` is for imported/compatibility headers** — Use `include/` for external/imported headers or compatibility shims (`expected.hpp`, `span.hpp`, `nanorange.hpp`).
 8. **Prefer path-stable includes** — Use explicit project-relative includes for firmware headers (example: `#include "module/ModuleRegistry.h"`).
 9. **Contain LumaWave dependencies** — Keep LumaWave types out of PicoLED public headers when practical, and prefer narrow LumaWave includes inside `.cpp` files.
+10. **Keep `src/msgbus/MessageBus.h` narrow** — Put only shared message-bus runtime mechanics in `MessageBus.h`; prefer smaller domain files under `src/msgbus/<domain>/` for message contracts, results, handlers, and provider helpers.
+11. **Use domain folders for msgbus code** — Organize message-bus files under `src/msgbus/system/`, `src/msgbus/control/`, `src/msgbus/rendering/`, `src/msgbus/palettes/`, and `src/msgbus/effects/`. Keep serial-control message files under the serial-control module's own `messages/` folder.
 
 ---
 

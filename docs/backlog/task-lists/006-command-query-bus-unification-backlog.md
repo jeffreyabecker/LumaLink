@@ -77,6 +77,7 @@ Recommended serialization-boundary design:
 - Resolve the target message type from `MessageId`, decode the inbound JSON payload into the typed message object, dispatch it through `MessageBus`, and serialize the typed result into the response document.
 - Keep JSON decoding and encoding policies at the wrapper boundary so in-process handlers and message contracts never need to own serialized payload strings.
 - Allow multiple adapters such as HTTP, serial, or tests to share the same dispatcher wrapper rather than each adapter reimplementing message lookup and serialization behavior.
+- Do not use trait-based JSON serialization such as `JsonContractTraits<T>` in the new `src/msgbus/` path; prefer explicit codec helpers or boundary-owned serializer bindings so JSON behavior remains visible and local to the transport seam.
 
 Recommended serializer registration model:
 
@@ -85,6 +86,7 @@ Recommended serializer registration model:
 - A serializer binding should know how to decode request JSON into the typed message and how to encode the typed result back into response JSON.
 - In-process code may dispatch typed messages directly through `MessageBus` without any serializer registration at all.
 - Only message ids exposed through transport adapters need serializer bindings.
+- Serializer bindings should call explicit codec helpers rather than relying on type traits or hidden per-type JSON specialization.
 
 Recommended registration helper model:
 
@@ -99,6 +101,7 @@ Recommended registration helper model:
 - Do not try to retrofit the existing command/query bus surface to serve both the legacy path and the new message-bus path at the same time.
 - Do not keep serialization-era error-handling complexity that is no longer required by the system.
 - Do not keep request or response envelope designs that store in-process payloads as strings.
+- Do not introduce or extend trait-based JSON serialization in `src/msgbus/`; the new path should use explicit codecs and explicit boundary bindings instead.
 - Do not reference old-system implementation code from the new `src/msgbus/` path when porting old behavior; copy it and adapt it for the new surface instead.
 - Do not start porting handler implementations into the new system until the shared runtime, serialization boundary, and caller migration seams are in place.
 - Do not alter or retire existing legacy classes while the new `src/msgbus/` path is still being implemented and vetted.
