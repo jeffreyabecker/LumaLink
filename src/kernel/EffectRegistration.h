@@ -210,6 +210,13 @@ struct EffectParameterOption
     std::string id{};
     std::string displayName{};
 
+    EffectParameterOption() = default;
+
+    EffectParameterOption(std::string optionId, std::string optionDisplayName)
+        : id(std::move(optionId)), displayName(std::move(optionDisplayName))
+    {
+    }
+
     [[nodiscard]] static EffectParameterOption fromJsonObject(const JsonObjectConst& json)
     {
         EffectParameterOption option;

@@ -176,17 +176,15 @@ class RenderingManager::OutputQueryHandler
     {
         if (renderingManager_ == nullptr || !renderingManager_->ready())
         {
-            return QueryResult<RenderingControl::OutputReadModel>::failure(context.correlationId,
-                                                                           "RENDERING_QUERY_UNAVAILABLE",
-                                                                           "Output query handler is not initialized");
+            return QueryResult<RenderingControl::OutputReadModel>::failure(
+                context.correlationId, "RENDERING_QUERY_UNAVAILABLE", "Output query handler is not initialized");
         }
 
         const auto output = renderingManager_->findConfiguredOutput(query.outputKey);
         if (!output.has_value())
         {
-            return QueryResult<RenderingControl::OutputReadModel>::failure(context.correlationId,
-                                                                           "RENDERING_OUTPUT_NOT_FOUND",
-                                                                           "Requested output was not found");
+            return QueryResult<RenderingControl::OutputReadModel>::failure(
+                context.correlationId, "RENDERING_OUTPUT_NOT_FOUND", "Requested output was not found");
         }
 
         RenderingControl::OutputReadModel model;
@@ -207,13 +205,14 @@ class RenderingManager::SegmentDefinitionQueryHandler
   public:
     void bind(RenderingManager* renderingManager) { renderingManager_ = renderingManager; }
 
-    QueryResult<RenderingControl::SegmentDefinitionReadModel> execute(
-        const RenderingControl::GetSegmentDefinitionQuery& query, const QueryContext& context) override
+    QueryResult<RenderingControl::SegmentDefinitionReadModel>
+    execute(const RenderingControl::GetSegmentDefinitionQuery& query, const QueryContext& context) override
     {
         if (renderingManager_ == nullptr || !renderingManager_->ready())
         {
             return QueryResult<RenderingControl::SegmentDefinitionReadModel>::failure(
-                context.correlationId, "RENDERING_QUERY_UNAVAILABLE", "Segment definition query handler is not initialized");
+                context.correlationId, "RENDERING_QUERY_UNAVAILABLE",
+                "Segment definition query handler is not initialized");
         }
 
         const auto segment = renderingManager_->findConfiguredSegmentDefinition(query.segmentKey);
@@ -241,8 +240,8 @@ class RenderingManager::SegmentStateQueryHandler
   public:
     void bind(RenderingManager* renderingManager) { renderingManager_ = renderingManager; }
 
-    QueryResult<RenderingControl::SegmentRenderStateReadModel> execute(const RenderingControl::GetSegmentStateQuery& query,
-                                                                       const QueryContext& context) override
+    QueryResult<RenderingControl::SegmentRenderStateReadModel>
+    execute(const RenderingControl::GetSegmentStateQuery& query, const QueryContext& context) override
     {
         if (renderingManager_ == nullptr || !renderingManager_->ready())
         {
@@ -798,9 +797,9 @@ bool RenderingManager::registerControlHandlers(CommandBus& commands, QueryBus& q
            queries.registerHandler<RenderingControl::GetSegmentDefinitionQuery,
                                    RenderingControl::SegmentDefinitionReadModel>(owner,
                                                                                  *segmentDefinitionQueryHandler_) &&
-           queries.registerHandler<RenderingControl::GetSegmentStateQuery,
-                                   RenderingControl::SegmentRenderStateReadModel>(owner,
-                                                                                  *segmentStateQueryHandler_);
+           queries
+               .registerHandler<RenderingControl::GetSegmentStateQuery, RenderingControl::SegmentRenderStateReadModel>(
+                   owner, *segmentStateQueryHandler_);
 }
 
 bool RenderingManager::registerControlCatalog(ControlCatalogProvider& catalog, const std::string_view provider) const
@@ -817,7 +816,8 @@ bool RenderingManager::registerControlCatalog(ControlCatalogProvider& catalog, c
            catalog.registerCommandContract<RenderingControl::SetSegmentPaletteCommand>(provider) &&
            catalog.registerCommandContract<RenderingControl::SetSegmentRenderModeCommand>(provider) &&
            catalog.registerCommandContract<RenderingControl::UpsertSegmentStateCommand>(provider) &&
-           catalog.registerQueryContract<RenderingControl::GetOutputQuery, RenderingControl::OutputReadModel>(provider) &&
+           catalog.registerQueryContract<RenderingControl::GetOutputQuery, RenderingControl::OutputReadModel>(
+               provider) &&
            catalog.registerQueryContract<RenderingControl::GetSegmentDefinitionQuery,
                                          RenderingControl::SegmentDefinitionReadModel>(provider) &&
            catalog.registerQueryContract<RenderingControl::GetSegmentStateQuery,
@@ -841,8 +841,9 @@ bool RenderingManager::registerControlDispatcher(ControlDispatcher& dispatcher, 
            dispatcher.registerQuery<RenderingControl::GetOutputQuery, RenderingControl::OutputReadModel>(provider) &&
            dispatcher.registerQuery<RenderingControl::GetSegmentDefinitionQuery,
                                     RenderingControl::SegmentDefinitionReadModel>(provider) &&
-           dispatcher.registerQuery<RenderingControl::GetSegmentStateQuery,
-                                    RenderingControl::SegmentRenderStateReadModel>(provider);
+           dispatcher
+               .registerQuery<RenderingControl::GetSegmentStateQuery, RenderingControl::SegmentRenderStateReadModel>(
+                   provider);
 }
 
 bool RenderingManager::addOutput(OutputConfig outputConfig)
@@ -1103,8 +1104,8 @@ std::optional<OutputConfig> RenderingManager::findConfiguredOutput(const std::st
     return std::nullopt;
 }
 
-std::optional<SegmentDefinitionConfig> RenderingManager::findConfiguredSegmentDefinition(
-    const std::string_view segmentKey) const
+std::optional<SegmentDefinitionConfig>
+RenderingManager::findConfiguredSegmentDefinition(const std::string_view segmentKey) const
 {
     for (const SegmentDefinitionConfig& segment : segmentConfig_.segments)
     {
@@ -1117,8 +1118,8 @@ std::optional<SegmentDefinitionConfig> RenderingManager::findConfiguredSegmentDe
     return std::nullopt;
 }
 
-std::optional<SegmentRenderStateConfig> RenderingManager::findConfiguredSegmentState(
-    const std::string_view segmentKey) const
+std::optional<SegmentRenderStateConfig>
+RenderingManager::findConfiguredSegmentState(const std::string_view segmentKey) const
 {
     for (const ConfiguredRenderSegmentState& segment : configuredState_.segments())
     {
@@ -1151,7 +1152,9 @@ bool RenderingManager::upsertSegment(ConfiguredRenderSegmentState segment)
     }
 
     if (!persistConfiguredState(candidate))
-        { return false; }
+    {
+        return false;
+    }
 
     configuredState_ = std::move(candidate);
     publishConfiguredSegmentChanges(previousSegments, configuredState_.segments());
@@ -1178,7 +1181,9 @@ bool RenderingManager::removeSegment(std::string_view segmentKey)
     }
 
     if (!persistConfiguredState(candidate))
-        { return false; }
+    {
+        return false;
+    }
 
     configuredState_ = std::move(candidate);
     publishConfiguredSegmentChanges(previousSegments, configuredState_.segments());
@@ -1205,7 +1210,9 @@ bool RenderingManager::clear()
     }
 
     if (!persistConfiguredState(candidate))
-        { return false; }
+    {
+        return false;
+    }
 
     configuredState_ = std::move(candidate);
     publishConfiguredSegmentChanges(previousSegments, configuredState_.segments());
@@ -1239,7 +1246,9 @@ bool RenderingManager::setSegmentRenderMode(std::string_view segmentKey, const S
     }
 
     if (!persistConfiguredState(candidate))
-        { return false; }
+    {
+        return false;
+    }
 
     configuredState_ = std::move(candidate);
     publishConfiguredSegmentChanges(previousSegments, configuredState_.segments());
@@ -1274,7 +1283,9 @@ bool RenderingManager::setSegmentPalette(std::string_view segmentKey, std::strin
     }
 
     if (!persistConfiguredState(candidate))
-        { return false; }
+    {
+        return false;
+    }
 
     configuredState_ = std::move(candidate);
     publishConfiguredSegmentChanges(previousSegments, configuredState_.segments());
@@ -1347,6 +1358,57 @@ bool RenderingManager::setSegmentEffectStage(std::string_view segmentKey, const 
     return true;
 }
 
+bool RenderingManager::setSegmentEffectStages(std::string_view segmentKey,
+                                              std::vector<ConfiguredRenderEffectStage> effectStages)
+{
+    if (!initialized_)
+    {
+        return false;
+    }
+
+    std::vector<ConfiguredRenderEffectStage> normalizedStages;
+    if (!normalizeEffectStages(std::move(effectStages), normalizedStages))
+    {
+        return false;
+    }
+
+    const std::vector<std::string> targets = resolveSegmentMutationTargets(segmentKey);
+    if (targets.empty())
+    {
+        return false;
+    }
+
+    const std::vector<ConfiguredRenderSegmentState> previousSegments = configuredState_.segments();
+    ConfiguredRenderStateStore candidate = configuredState_;
+    bool changed = false;
+    for (const std::string& target : targets)
+    {
+        const ConfiguredRenderSegmentState* existingSegment = findConfiguredSegment(candidate.segments(), target);
+        if (existingSegment == nullptr)
+        {
+            return false;
+        }
+
+        ConfiguredRenderSegmentState updated = *existingSegment;
+        updated.effectStages = normalizedStages;
+        changed = candidate.upsertSegment(std::move(updated)) || changed;
+    }
+
+    if (!changed)
+    {
+        return false;
+    }
+
+    if (!persistConfiguredState(candidate))
+    {
+        return false;
+    }
+
+    configuredState_ = std::move(candidate);
+    publishConfiguredSegmentChanges(previousSegments, configuredState_.segments());
+    return true;
+}
+
 bool RenderingManager::removeSegmentEffectStage(std::string_view segmentKey, const uint32_t stageIndex)
 {
     if (!initialized_)
@@ -1396,6 +1458,31 @@ bool RenderingManager::removeSegmentEffectStage(std::string_view segmentKey, con
 
     configuredState_ = std::move(candidate);
     publishConfiguredSegmentChanges(previousSegments, configuredState_.segments());
+    return true;
+}
+
+bool RenderingManager::setSegmentDisplay(std::string_view segmentKey, std::vector<Color> colors)
+{
+    if (!initialized_ || renderCommandQueue_ == nullptr)
+    {
+        return false;
+    }
+
+    const std::vector<std::string> targets = resolveSegmentMutationTargets(segmentKey);
+    if (targets.empty())
+    {
+        return false;
+    }
+
+    RenderCommandBatch commands;
+    commands.reserve(targets.size());
+
+    for (const std::string& target : targets)
+    {
+        commands.push_back(std::make_unique<SetSegmentDisplayRenderCommand>(target, colors));
+    }
+
+    publishRenderCommands(renderCommandQueue_, std::move(commands));
     return true;
 }
 
