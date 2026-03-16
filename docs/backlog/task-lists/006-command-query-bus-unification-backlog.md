@@ -100,6 +100,8 @@ Recommended registration helper model:
 - Do not keep serialization-era error-handling complexity that is no longer required by the system.
 - Do not keep request or response envelope designs that store in-process payloads as strings.
 - Do not reference old-system implementation code from the new `src/msgbus/` path when porting old behavior; copy it and adapt it for the new surface instead.
+- Do not start porting handler implementations into the new system until the shared runtime, serialization boundary, and caller migration seams are in place.
+- Do not treat legacy-system deletion as one final cleanup step; retire old pieces incrementally as each replacement seam is proven.
 - Do not introduce a highly abstract template stack if one readable message bus type with focused helpers achieves the same result with less complexity.
 - Do not couple this work to transport-adapter redesign, web UI work, or control-catalog restructuring.
 - Do not block unification on philosophical CQRS purity when the runtime mechanics are already one message system.
@@ -251,16 +253,18 @@ The migration should stay incremental and keep the behavior readable throughout.
 
 1. Create the new message-bus implementation as a parallel port under `src/msgbus/` without changing the existing command/query bus surface.
 2. Introduce message-centric shared helpers and names inside the new port first, without changing observable legacy runtime behavior.
-3. Port registry ownership and lookup logic into the new path instead of making old and new code share one implementation.
+3. Re-implement registry ownership and lookup logic in the new path instead of making old and new code share one implementation.
 4. Introduce the unified message bus and supporting types inside `src/msgbus/`.
 5. Remove string-backed request/response payload storage so in-process dispatch no longer double-serializes message content.
 6. Introduce explicit serializer binding registration at the control boundary so JSON transport concerns are configured separately from message contracts.
 7. Introduce a unified endpoint-registration helper so services can register typed handling and JSON binding together.
 8. Introduce the `JsonDocument` dispatcher wrapper so serialization is centralized at the control boundary rather than spread across buses and adapters.
 9. Expose a `JsonDocument`-only dispatch interface for modules that should not depend on typed message-bus internals.
-10. Migrate callers incrementally onto the new `src/msgbus/` surface while leaving the legacy path intact until replacement is complete.
-11. Simplify result and error handling where legacy query-specific constraints were only preserving removed serialization behavior.
-12. Update tests and docs only after the implementation seam is real.
+10. Replace callers incrementally with the new `src/msgbus/` surface while retiring matching legacy seams as each replacement is proven.
+11. Defer handler implementation porting until the new runtime, boundary serialization, and caller-facing seams are stable enough to support reliable replacement of the old system.
+12. Simplify result and error handling where legacy query-specific constraints were only preserving removed serialization behavior.
+13. Add new-path tests alongside each `src/msgbus/` seam as it is introduced, without rewriting legacy-system tests around the old buses.
+14. Update docs as the implementation seams become real.
 
 This keeps the refactor focused on the root cause: duplicated message infrastructure and unnecessary type-level separation, while avoiding a destabilizing in-place rewrite of the current control surface.
 
@@ -280,7 +284,7 @@ This keeps the refactor focused on the root cause: duplicated message infrastruc
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
 | CQBUS-05 | todo | Create the `src/msgbus/` structure and port shared owner/message-id registration storage and lookup helpers into the new message-bus core | CQBUS-01, CQBUS-02 | The new message-bus registry exists under `src/msgbus/` and does not rely on old bus headers for its implementation |
-| CQBUS-06 | todo | Move `unregisterOwner()`, `registeredMessageIdsForOwner()`, and `handlerCount()` onto the new shared registry/helper layer | CQBUS-05 | Owner-lifecycle behavior is implemented once for the unified message path |
+| CQBUS-06 | todo | Implement `unregisterOwner()`, `registeredMessageIdsForOwner()`, and `handlerCount()` in the new shared registry/helper layer | CQBUS-05 | Owner-lifecycle behavior is implemented once for the unified message path |
 | CQBUS-07 | todo | Introduce shared typed handler dispatch over the new registry | CQBUS-04, CQBUS-05, CQBUS-06 | Message dispatch uses one implementation seam under `src/msgbus/` rather than parallel command/query dispatch stacks |
 
 ## Phase C - Collapse Legacy Bus Surfaces
@@ -288,41 +292,43 @@ This keeps the refactor focused on the root cause: duplicated message infrastruc
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
 | CQBUS-08 | todo | Introduce one shared invocation context type and helper construction path inside `src/msgbus/` if the current contexts are still structurally identical | CQBUS-03, CQBUS-07 | Context creation and propagation live behind one implementation seam |
-| CQBUS-09 | todo | Move shared post-handler normalization helpers for correlation-id and default success code/message onto the new message path | CQBUS-07, CQBUS-08 | Duplicate result-normalization logic is removed without changing outward behavior where it still matters |
+| CQBUS-09 | todo | Re-implement shared post-handler normalization helpers for correlation-id and default success code/message in the new message path | CQBUS-07, CQBUS-08 | Duplicate result-normalization logic is removed without changing outward behavior where it still matters |
 | CQBUS-10 | todo | Remove string-backed request/response payload storage from new in-process message contracts and envelopes | CQBUS-04, CQBUS-07 | The unified message path no longer stores payload content as strings and no longer double-serializes in-process message data |
 | CQBUS-11 | todo | Introduce a control-module-owned JSON binding registry in `src/msgbus/` that maps `MessageId` values to decode/encode functions | CQBUS-04, CQBUS-08, CQBUS-10 | Serialization registration is explicit, transport-owned, and separate from message contract requirements |
-| CQBUS-12 | todo | Introduce a service-facing endpoint registrar in `src/msgbus/` and migrate service setup to register handlers and JSON bindings in one call | CQBUS-07, CQBUS-10, CQBUS-11 | Service setup no longer duplicates typed handler registration and JSON binding registration across separate calls |
+| CQBUS-12 | todo | Introduce a service-facing endpoint registrar in `src/msgbus/` and update service setup to register handlers and JSON bindings in one call | CQBUS-07, CQBUS-10, CQBUS-11 | Service setup no longer duplicates typed handler registration and JSON binding registration across separate calls |
 | CQBUS-13 | todo | Introduce a control-module-owned `JsonDocument` dispatcher wrapper over `MessageBus` in `src/msgbus/` | CQBUS-08, CQBUS-10, CQBUS-11, CQBUS-12 | Transport adapters can dispatch by passing `JsonDocument` into one shared wrapper that performs message lookup, decode, dispatch, and encode |
-| CQBUS-14 | todo | Expose a `JsonDocument`-only dispatcher interface and migrate module-facing dispatch to it where typed bus knowledge is unnecessary | CQBUS-13 | Modules can dispatch messages using `JsonDocument` without depending on typed bus registration details |
+| CQBUS-14 | todo | Expose a `JsonDocument`-only dispatcher interface and update module-facing dispatch to use it where typed bus knowledge is unnecessary | CQBUS-13 | Modules can dispatch messages using `JsonDocument` without depending on typed bus registration details |
 | CQBUS-15 | todo | Port any reused legacy behavior into `src/msgbus/` by copying and adapting code rather than referencing old-system implementations | CQBUS-05, CQBUS-08, CQBUS-09, CQBUS-10, CQBUS-11, CQBUS-12, CQBUS-13, CQBUS-14 | The new path does not depend on old command/query bus implementation code for runtime behavior |
-| CQBUS-16 | todo | Remove legacy query-specific error-handling or serialization-era constraints that no longer carry value in the new path | CQBUS-04, CQBUS-10, CQBUS-11, CQBUS-12, CQBUS-13, CQBUS-14, CQBUS-15 | The unified message path no longer preserves obsolete complexity solely to honor historical query behavior |
-| CQBUS-17 | todo | Migrate callers incrementally onto the new `src/msgbus/` surface while leaving legacy buses intact until replacement is complete | CQBUS-12, CQBUS-13, CQBUS-14, CQBUS-15, CQBUS-16 | New consumers use the `src/msgbus/` surface and the legacy buses remain untouched except for eventual retirement work |
+| CQBUS-16 | todo | Replace callers incrementally with the new `src/msgbus/` surface and retire matching legacy seams as replacements are proven | CQBUS-12, CQBUS-13, CQBUS-14, CQBUS-15 | New consumers use the `src/msgbus/` surface and replaced legacy seams are removed incrementally rather than deferred wholesale |
+| CQBUS-17 | todo | Defer handler implementation porting until the new bus surface and replacement seams are stable, then port handlers as a replacement-stage activity | CQBUS-12, CQBUS-13, CQBUS-14, CQBUS-15, CQBUS-16 | Handler logic is not ported prematurely, and replacement-stage handler porting starts only after the new path is ready to take over reliably |
+| CQBUS-18 | todo | Remove legacy query-specific error-handling or serialization-era constraints that no longer carry value in the new path | CQBUS-04, CQBUS-10, CQBUS-11, CQBUS-12, CQBUS-13, CQBUS-14, CQBUS-15, CQBUS-16, CQBUS-17 | The unified message path no longer preserves obsolete complexity solely to honor historical query behavior |
 
-## Phase D - Rebuild Tests Around The Message Path
+## Phase D - Add Tests Along The Way
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| CQBUS-18 | todo | Add or refresh lifecycle tests that prove duplicate-registration rejection, owner cleanup, and message-id listing remain correct on the unified bus | CQBUS-06 | The shared lifecycle suite fails if registration behavior diverges unintentionally inside the unified runtime |
-| CQBUS-19 | todo | Update dispatch tests to prove messages with different categories still execute correctly through the same runtime path | CQBUS-10, CQBUS-11, CQBUS-12, CQBUS-13, CQBUS-14, CQBUS-15, CQBUS-16, CQBUS-17 | Tests prove that commands, queries, and future message types use one transport path without losing typed behavior |
-| CQBUS-20 | todo | Add regression coverage proving in-process dispatch does not require string-backed payload storage or double-serialization | CQBUS-10, CQBUS-11, CQBUS-12, CQBUS-13, CQBUS-14, CQBUS-15, CQBUS-16 | Tests fail if request or response payloads are serialized into intermediate strings during normal in-process dispatch |
-| CQBUS-21 | todo | Add wrapper-level tests for `JsonDocument` request decode, typed dispatch, and `JsonDocument` response encode | CQBUS-11, CQBUS-12, CQBUS-13, CQBUS-14, CQBUS-15, CQBUS-16 | Tests prove the dispatcher wrapper accepts `JsonDocument`, routes by `MessageId`, and returns the expected JSON response envelope |
-| CQBUS-22 | todo | Add binding-registry tests for explicit serializer registration, lookup, and missing-binding behavior | CQBUS-11, CQBUS-12, CQBUS-13 | Tests prove serialization is registered at the boundary and not inferred from message concepts |
-| CQBUS-23 | todo | Add registrar tests proving a service can register handler and JSON binding in one call and that migrated service setup still dispatches correctly | CQBUS-12, CQBUS-13, CQBUS-17 | Tests prove the convenience registrar wires typed handling and boundary serialization together consistently |
-| CQBUS-24 | todo | Add module-facing dispatcher tests proving `JsonDocument`-only dispatch works after migrating module call sites away from typed bus dependencies | CQBUS-13, CQBUS-14, CQBUS-17 | Tests prove modules can dispatch through the JSON interface alone |
-| CQBUS-25 | todo | Add regression coverage proving the new `src/msgbus/` path does not reference old command/query bus implementation code | CQBUS-15, CQBUS-17 | Tests or compile-time checks fail if the new message-bus runtime depends on old-system implementation files |
-| CQBUS-26 | todo | Add regression coverage for the intended include and layering boundary so message infrastructure no longer depends on command-owned headers or symbols | CQBUS-03, CQBUS-10, CQBUS-15 | The compile-time seam reflects a small shared message infrastructure layer |
+| CQBUS-19 | todo | Add lifecycle tests alongside the new registry/helper seam to prove duplicate-registration rejection, owner cleanup, and message-id listing remain correct | CQBUS-06 | The new shared lifecycle suite fails if registration behavior diverges unintentionally inside the unified runtime |
+| CQBUS-20 | todo | Add new-path dispatch tests as the runtime surface is introduced to prove messages with different categories execute correctly through the same path | CQBUS-10, CQBUS-11, CQBUS-12, CQBUS-13, CQBUS-14, CQBUS-15, CQBUS-16, CQBUS-17, CQBUS-18 | Tests prove that commands, queries, and future message types use one transport path without losing typed behavior |
+| CQBUS-21 | todo | Add regression coverage alongside the new payload model proving in-process dispatch does not require string-backed payload storage or double-serialization | CQBUS-10, CQBUS-11, CQBUS-12, CQBUS-13, CQBUS-14, CQBUS-15, CQBUS-16, CQBUS-18 | Tests fail if request or response payloads are serialized into intermediate strings during normal in-process dispatch |
+| CQBUS-22 | todo | Add wrapper-level tests when the dispatcher wrapper is introduced for `JsonDocument` request decode, typed dispatch, and `JsonDocument` response encode | CQBUS-11, CQBUS-12, CQBUS-13, CQBUS-14, CQBUS-15, CQBUS-18 | Tests prove the dispatcher wrapper accepts `JsonDocument`, routes by `MessageId`, and returns the expected JSON response envelope |
+| CQBUS-23 | todo | Add binding-registry tests when explicit serializer registration is introduced | CQBUS-11, CQBUS-12, CQBUS-13 | Tests prove serialization is registered at the boundary and not inferred from message concepts |
+| CQBUS-24 | todo | Add registrar tests when the service registration helper is introduced to prove one-call handler and JSON binding registration still dispatches correctly | CQBUS-12, CQBUS-13, CQBUS-16 | Tests prove the convenience registrar wires typed handling and boundary serialization together consistently |
+| CQBUS-25 | todo | Add module-facing dispatcher tests when the `JsonDocument`-only interface is introduced | CQBUS-13, CQBUS-14, CQBUS-16 | Tests prove modules can dispatch through the JSON interface alone |
+| CQBUS-26 | todo | Add regression coverage proving the new `src/msgbus/` path does not reference old command/query bus implementation code | CQBUS-15, CQBUS-16, CQBUS-17 | Tests or compile-time checks fail if the new message-bus runtime depends on old-system implementation files |
+| CQBUS-27 | todo | Add replacement-stage tests proving ported handlers behave correctly once introduced on the new surface | CQBUS-17, CQBUS-18, CQBUS-20, CQBUS-22 | Tests prove handler implementation porting did not begin too early and that ported handlers behave correctly once the new path is ready |
+| CQBUS-28 | todo | Add regression coverage for the intended include and layering boundary so new message infrastructure no longer depends on command-owned headers or symbols | CQBUS-03, CQBUS-10, CQBUS-15 | The compile-time seam reflects a small shared message infrastructure layer |
 
 ## Phase E - Documentation And Ownership Cleanup
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| CQBUS-27 | todo | Update `08-control-interfaces.md` to describe the `src/msgbus/` parallel-port strategy, explicit serializer registration, endpoint registration helpers, boundary-owned `JsonDocument` serialization, and the legacy-wrapper retirement path | CQBUS-10, CQBUS-11, CQBUS-12, CQBUS-13, CQBUS-14, CQBUS-15, CQBUS-16, CQBUS-17 | The control-interfaces doc explains the unified message path, binding registry, endpoint registrar, `JsonDocument` dispatcher wrapper, parallel-port coexistence, and any remaining compatibility aliases |
-| CQBUS-28 | todo | Update `app-state-ownership.md` to reflect the ownership and lifecycle of shared message-bus registry/helper state in `src/msgbus/` | CQBUS-06, CQBUS-08, CQBUS-11, CQBUS-12, CQBUS-14, CQBUS-17 | The state-ownership doc makes it clear how the unified message infrastructure, registration helpers, and boundary serialization registry are owned and initialized |
-| CQBUS-29 | todo | Update `cqrs-contract-boundaries.md` so command/query terminology is documented as message categorization rather than separate runtime transport | CQBUS-03, CQBUS-27 | The CQRS boundary doc no longer implies that queries or commands require distinct bus implementations |
+| CQBUS-29 | todo | Update `08-control-interfaces.md` to describe the `src/msgbus/` parallel-port strategy, explicit serializer registration, endpoint registration helpers, deferred handler porting, boundary-owned `JsonDocument` serialization, and incremental legacy retirement | CQBUS-10, CQBUS-11, CQBUS-12, CQBUS-13, CQBUS-14, CQBUS-15, CQBUS-16, CQBUS-17, CQBUS-18 | The control-interfaces doc explains the unified message path, binding registry, endpoint registrar, `JsonDocument` dispatcher wrapper, parallel-port coexistence, and any remaining compatibility aliases |
+| CQBUS-30 | todo | Update `app-state-ownership.md` to reflect the ownership and lifecycle of shared message-bus registry/helper state in `src/msgbus/` | CQBUS-06, CQBUS-08, CQBUS-11, CQBUS-12, CQBUS-14, CQBUS-16, CQBUS-17 | The state-ownership doc makes it clear how the unified message infrastructure, registration helpers, boundary serialization registry, and deferred handler migration are owned and initialized |
+| CQBUS-31 | todo | Update `cqrs-contract-boundaries.md` so command/query terminology is documented as message categorization rather than separate runtime transport | CQBUS-03, CQBUS-29 | The CQRS boundary doc no longer implies that queries or commands require distinct bus implementations |
 
 ## Verification Gates
 
-- Native dispatch tests remain green after each extraction step.
+- Existing legacy-system tests remain green while new `src/msgbus/` tests are added alongside each implementation seam.
 - There is no duplicated owner/message-id registration storage implementation left in separate bus headers once the refactor is complete.
 - Message infrastructure no longer depends directly on command-owned helper names or command-only headers beyond temporary compatibility layers.
 - Existing message categories still execute correctly through one runtime path.
@@ -332,8 +338,11 @@ This keeps the refactor focused on the root cause: duplicated message infrastruc
 - Services can register typed handling and JSON serialization together through one helper call.
 - A shared dispatcher wrapper accepts inbound `JsonDocument` and returns outbound `JsonDocument` without leaking JSON transport concerns into typed handlers.
 - Modules can depend on a `JsonDocument`-only dispatcher interface without knowing about typed message registration internals.
-- The new implementation lives in `src/msgbus/` and can be migrated to incrementally without rewriting the existing legacy buses in place.
+- The new implementation lives in `src/msgbus/` and can be adopted incrementally without rewriting the existing legacy buses in place.
 - Ported runtime behavior in `src/msgbus/` does not reference old-system implementation code as a shared dependency.
+- Handler implementation porting is deferred until the new runtime and migration seams are ready to support reliable replacement of the old system.
+- Legacy seams are retired incrementally as replacements are proven rather than being deleted in one final sweep.
+- New message-bus tests are introduced incrementally alongside each new seam rather than through one late batch rewrite.
 - Removed query-specific error/serialization complexity is either proven unused or covered by updated tests.
 - The shared implementation remains small enough that module and adapter authors can understand message registration and dispatch without navigating parallel frameworks.
 
@@ -351,5 +360,8 @@ This backlog is complete when:
 - Modules can dispatch through a `JsonDocument`-only interface without direct dependency on typed bus wiring.
 - The new runtime is implemented under `src/msgbus/` as a parallel port before any legacy surface is retired.
 - Any behavior ported from the old system is copied and adapted into `src/msgbus/` rather than reused through shared old-system implementation code.
+- Handler implementations are ported only after the new path is otherwise ready to replace the legacy system reliably.
+- Legacy seams are removed incrementally as their replacements are proven rather than all at once at the very end.
+- New-path tests are added incrementally during implementation without rewriting the legacy test suites around the old system.
 - Legacy command/query naming, if still present, is either compatibility-only or fully removed.
 - Ownership and control-boundary docs describe the implemented unified message-bus design accurately.
