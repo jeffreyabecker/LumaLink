@@ -11,7 +11,7 @@ Status legend:
 
 ## Implementation Status
 
-Current status: Phase A defined in code and docs; legacy caller migration not started.
+Current status: Phase B registry extraction and typed dispatch are implemented under `src/msgbus/`; legacy caller migration not started.
 
 The repo currently has two buses that are functionally equivalent in their registry and dispatch shape, but still maintain separate implementations and vocabulary:
 
@@ -283,9 +283,9 @@ This keeps the refactor focused on the root cause: duplicated message infrastruc
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| CQBUS-05 | todo | Create the `src/msgbus/` structure and port shared owner/message-id registration storage and lookup helpers into the new message-bus core | CQBUS-01, CQBUS-02 | The new message-bus registry exists under `src/msgbus/` and does not rely on old bus headers for its implementation |
-| CQBUS-06 | todo | Implement `unregisterOwner()`, `registeredMessageIdsForOwner()`, and `handlerCount()` in the new shared registry/helper layer | CQBUS-05 | Owner-lifecycle behavior is implemented once for the unified message path |
-| CQBUS-07 | todo | Introduce shared typed handler dispatch over the new registry | CQBUS-04, CQBUS-05, CQBUS-06 | Message dispatch uses one implementation seam under `src/msgbus/` rather than parallel command/query dispatch stacks |
+| CQBUS-05 | done | Create the `src/msgbus/` structure and port shared owner/message-id registration storage and lookup helpers into the new message-bus core | CQBUS-01, CQBUS-02 | The new message-bus registry exists under `src/msgbus/` and does not rely on old bus headers for its implementation |
+| CQBUS-06 | done | Implement `unregisterOwner()`, `registeredMessageIdsForOwner()`, and `handlerCount()` in the new shared registry/helper layer | CQBUS-05 | Owner-lifecycle behavior is implemented once for the unified message path |
+| CQBUS-07 | done | Introduce shared typed handler dispatch over the new registry | CQBUS-04, CQBUS-05, CQBUS-06 | Message dispatch uses one implementation seam under `src/msgbus/` rather than parallel command/query dispatch stacks |
 
 ## Phase C - Collapse Legacy Bus Surfaces
 
@@ -307,7 +307,7 @@ This keeps the refactor focused on the root cause: duplicated message infrastruc
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| CQBUS-19 | todo | Add lifecycle tests alongside the new registry/helper seam to prove duplicate-registration rejection, owner cleanup, and message-id listing remain correct | CQBUS-06 | The new shared lifecycle suite fails if registration behavior diverges unintentionally inside the unified runtime |
+| CQBUS-19 | done | Add lifecycle tests alongside the new registry/helper seam to prove duplicate-registration rejection, owner cleanup, and message-id listing remain correct | CQBUS-06 | The new shared lifecycle suite fails if registration behavior diverges unintentionally inside the unified runtime |
 | CQBUS-20 | todo | Add new-path dispatch tests as the runtime surface is introduced to prove messages with different categories execute correctly through the same path | CQBUS-10, CQBUS-11, CQBUS-12, CQBUS-13, CQBUS-14, CQBUS-15, CQBUS-16, CQBUS-17, CQBUS-18 | Tests prove that commands, queries, and future message types use one transport path without losing typed behavior |
 | CQBUS-21 | todo | Add regression coverage alongside the new payload model proving in-process dispatch does not require string-backed payload storage or double-serialization | CQBUS-10, CQBUS-11, CQBUS-12, CQBUS-13, CQBUS-14, CQBUS-15, CQBUS-16, CQBUS-18 | Tests fail if request or response payloads are serialized into intermediate strings during normal in-process dispatch |
 | CQBUS-22 | todo | Add wrapper-level tests when the dispatcher wrapper is introduced for `JsonDocument` request decode, typed dispatch, and `JsonDocument` response encode | CQBUS-11, CQBUS-12, CQBUS-13, CQBUS-14, CQBUS-15, CQBUS-18 | Tests prove the dispatcher wrapper accepts `JsonDocument`, routes by `MessageId`, and returns the expected JSON response envelope |

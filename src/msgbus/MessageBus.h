@@ -1,13 +1,12 @@
 #pragma once
 
-#include <algorithm>
 #include <atomic>
 #include <concepts>
 #include <cstdint>
 #include <string>
 #include <string_view>
-#include <utility>
-#include <vector>
+
+#include "msgbus/OwnedMessageRegistry.h"
 
 #include "expected.hpp"
 #include "util/Time.h"
@@ -99,25 +98,14 @@ class MessageBus
         requires IsMessageContract<TMessage>
     [[nodiscard]] bool registerHandler(std::string_view owner, IMessageHandler<TMessage>& handler)
     {
-        const std::string_view currentMessageId = messageId<TMessage>();
-        if (findRegistration(currentMessageId) != nullptr)
-        {
-            return false;
-        }
-
-        handlers_.push_back(MessageRegistration{
-            .messageId = currentMessageId,
-            .owner = owner,
-            .handler = &handler,
-        });
-        return true;
+        return registry_.registerHandler(messageId<TMessage>(), owner, handler);
     }
 
     template <typename TMessage>
         requires IsMessageContract<TMessage>
     [[nodiscard]] bool hasHandler() const
     {
-        return findRegistration(messageId<TMessage>()) != nullptr;
+        return registry_.find(messageId<TMessage>()) != nullptr;
     }
 
     template <typename TMessage>
@@ -125,13 +113,12 @@ class MessageBus
     [[nodiscard]] MessageDispatchResult<typename TMessage::Result> dispatch(const TMessage& message,
                                                                             const MessageContext& context) const
     {
-        const MessageRegistration* registration = findRegistration(messageId<TMessage>());
-        if (registration == nullptr)
+        auto* handler = static_cast<IMessageHandler<TMessage>*>(registry_.find(messageId<TMessage>()));
+        if (handler == nullptr)
         {
             return std::unexpected(MessageDispatchError::unsupported(context.correlationId));
         }
 
-        auto* handler = static_cast<IMessageHandler<TMessage>*>(registration->handler);
         MessageDispatchResult<typename TMessage::Result> result = handler->handle(message, context);
         if (result.has_value())
         {
@@ -167,72 +154,23 @@ class MessageBus
                                  });
     }
 
-    void unregisterOwner(std::string_view owner)
-    {
-        handlers_.erase(std::remove_if(handlers_.begin(), handlers_.end(),
-                                       [owner](const MessageRegistration& registration)
-                                       { return registration.owner == owner; }),
-                        handlers_.end());
-    }
+    void unregisterOwner(std::string_view owner) { registry_.unregisterOwner(owner); }
 
     [[nodiscard]] std::vector<std::string> registeredMessageIdsForOwner(std::string_view owner) const
     {
-        std::vector<std::string> ids;
-        for (const MessageRegistration& registration : handlers_)
-        {
-            if (registration.owner == owner)
-            {
-                ids.emplace_back(registration.messageId);
-            }
-        }
-
-        std::sort(ids.begin(), ids.end());
-        return ids;
+        return registry_.registeredMessageIdsForOwner(owner);
     }
 
-    [[nodiscard]] std::size_t handlerCount() const { return handlers_.size(); }
+    [[nodiscard]] std::size_t handlerCount() const { return registry_.handlerCount(); }
 
   private:
-    struct MessageRegistration
-    {
-        std::string_view messageId;
-        std::string_view owner;
-        IMessageHandlerBase* handler = nullptr;
-    };
-
     [[nodiscard]] static uint32_t nextCorrelationId()
     {
         static std::atomic<uint32_t> nextId{1};
         return nextId.fetch_add(1, std::memory_order_relaxed);
     }
 
-    [[nodiscard]] MessageRegistration* findRegistration(std::string_view currentMessageId)
-    {
-        for (MessageRegistration& registration : handlers_)
-        {
-            if (registration.messageId == currentMessageId)
-            {
-                return &registration;
-            }
-        }
-
-        return nullptr;
-    }
-
-    [[nodiscard]] const MessageRegistration* findRegistration(std::string_view currentMessageId) const
-    {
-        for (const MessageRegistration& registration : handlers_)
-        {
-            if (registration.messageId == currentMessageId)
-            {
-                return &registration;
-            }
-        }
-
-        return nullptr;
-    }
-
-    std::vector<MessageRegistration> handlers_;
+    OwnedMessageRegistry<IMessageHandlerBase> registry_;
 };
 
 } // namespace PicoLED
