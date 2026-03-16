@@ -171,17 +171,33 @@ class MessageBus
             typename TMessage::Result;
         }
     [[nodiscard]] MessageDispatchResult<typename TMessage::Result>
+    dispatch(std::string_view messageId, const TMessage& message, std::string_view source,
+             std::optional<uint32_t> correlationId = std::nullopt,
+             std::optional<uint32_t> timestampMs = std::nullopt) const
+    {
+        return dispatchWithContext(resolveTypedMessageId<TMessage>(messageId), message,
+                                   makeMessageContext(source, correlationId, timestampMs));
+    }
+
+    template <typename TMessage>
+        requires requires {
+            { TMessage::MessageId } -> std::convertible_to<std::string_view>;
+            typename TMessage::Result;
+        }
+    [[nodiscard]] MessageDispatchResult<typename TMessage::Result>
     dispatch(const TMessage& message, std::string_view source, std::optional<uint32_t> correlationId = std::nullopt,
              std::optional<uint32_t> timestampMs = std::nullopt) const
     {
-        return dispatchWithContext(message, makeMessageContext(source, correlationId, timestampMs));
+        return dispatch({}, message, source, correlationId, timestampMs);
     }
 
-    [[nodiscard]] JsonDocument dispatchToJsonDocument(JsonObjectConst requestEnvelope, std::string_view source,
+    [[nodiscard]] JsonDocument dispatchToJsonDocument(std::string_view messageId, JsonObjectConst requestEnvelope,
+                                                      std::string_view source,
                                                       std::optional<uint32_t> correlationId = std::nullopt,
                                                       std::optional<uint32_t> timestampMs = std::nullopt) const
     {
         const MessageContext context = makeEnvelopeMessageContext(requestEnvelope, source, correlationId, timestampMs);
+        const std::string_view requestMessageId = resolveEnvelopeMessageId(messageId, requestEnvelope);
 
         if (requestEnvelope.isNull())
         {
@@ -192,7 +208,7 @@ class MessageBus
                                                  context, MessageRequestInvalidCode, MessageRequestInvalidText)});
         }
 
-        if (!requestEnvelope["messageId"].is<const char*>())
+        if (requestMessageId.empty())
         {
             return makeErrorResponseDocument(
                 {}, std::vector{normalizeMessageDispatchError(
@@ -201,7 +217,6 @@ class MessageBus
                         context, MessageRequestInvalidCode, MessageRequestInvalidText)});
         }
 
-        const std::string_view requestMessageId = requestEnvelope["messageId"] | "";
         if (const auto builtInPayload = dispatchBuiltInPayload(requestMessageId, requestEnvelope, context);
             builtInPayload.has_value())
         {
@@ -254,6 +269,13 @@ class MessageBus
         return makeSuccessResponseDocument(requestMessageId, context, payloadResult.value());
     }
 
+    [[nodiscard]] JsonDocument dispatchToJsonDocument(JsonObjectConst requestEnvelope, std::string_view source,
+                                                      std::optional<uint32_t> correlationId = std::nullopt,
+                                                      std::optional<uint32_t> timestampMs = std::nullopt) const
+    {
+        return dispatchToJsonDocument({}, requestEnvelope, source, correlationId, timestampMs);
+    }
+
     void unregisterOwner(std::string_view owner)
     {
         const std::size_t originalSize = registrations_.size();
@@ -295,15 +317,18 @@ class MessageBus
             typename TMessage::Result;
         }
     [[nodiscard]] MessageDispatchResult<typename TMessage::Result>
-    dispatchWithContext(TMessage message, const MessageContext& context) const
+    dispatchWithContext(std::string_view messageId, TMessage message, const MessageContext& context) const
     {
         if constexpr (std::same_as<TMessage, Control::GetControlCatalogMessage>)
         {
-            (void)message;
-            return controlCatalogSnapshot();
+            if (messageId == builtInControlCatalogDescriptor().messageId)
+            {
+                (void)message;
+                return controlCatalogSnapshot();
+            }
         }
 
-        auto* registration = findTypedRegistration<TMessage>();
+        auto* registration = findTypedRegistration<TMessage>(messageId);
         if (registration == nullptr)
         {
             return std::unexpected(std::vector{MessageDispatchError::unsupported(context.correlationId)});
@@ -317,6 +342,21 @@ class MessageBus
         }
 
         return result;
+    }
+
+    template <typename TMessage>
+        requires requires {
+            { TMessage::MessageId } -> std::convertible_to<std::string_view>;
+            typename TMessage::Result;
+        }
+    [[nodiscard]] static std::string_view resolveTypedMessageId(std::string_view messageId)
+    {
+        if (!messageId.empty())
+        {
+            return messageId;
+        }
+
+        return TMessage::MessageId;
     }
 
     [[nodiscard]] Control::ControlCatalogSnapshot controlCatalogSnapshot() const
@@ -443,9 +483,10 @@ class MessageBus
         return {};
     }
 
-    template <typename TMessage> [[nodiscard]] const OwnedHandlerRegistration* findTypedRegistration() const
+    template <typename TMessage>
+    [[nodiscard]] const OwnedHandlerRegistration* findTypedRegistration(std::string_view messageId) const
     {
-        const auto* registration = findRegistration(TMessage::MessageId);
+        const auto* registration = findRegistration(messageId);
         if (registration == nullptr || !registration->invokeTyped)
         {
             return nullptr;
@@ -457,6 +498,22 @@ class MessageBus
         }
 
         return registration;
+    }
+
+    [[nodiscard]] static std::string_view resolveEnvelopeMessageId(std::string_view messageId,
+                                                                   JsonObjectConst requestEnvelope)
+    {
+        if (!messageId.empty())
+        {
+            return messageId;
+        }
+
+        if (!requestEnvelope.isNull() && requestEnvelope["messageId"].is<const char*>())
+        {
+            return requestEnvelope["messageId"] | "";
+        }
+
+        return {};
     }
 
     [[nodiscard]] static MessageContext makeEnvelopeMessageContext(JsonObjectConst requestEnvelope,

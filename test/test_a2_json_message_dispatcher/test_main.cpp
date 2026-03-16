@@ -261,6 +261,27 @@ void test_message_bus_dispatch_to_json_document_prefers_envelope_context_values(
     TEST_ASSERT_EQUAL_UINT32(901, handler.lastCorrelationId);
 }
 
+void test_message_bus_dispatch_to_json_document_accepts_authoritative_message_id_first()
+{
+    MessageBus bus;
+    SetLevelHandlerState handler;
+    JsonDocument requestDocument;
+    JsonObject request = requestDocument.to<JsonObject>();
+    JsonObject payload = request["payload"].to<JsonObject>();
+    payload["level"] = 64;
+
+    TEST_ASSERT_TRUE(bus.registerHandler("rendering", makeSetLevelRegistration(handler)));
+
+    const JsonDocument responseDocument =
+        bus.dispatchToJsonDocument(SetLevelMessage::MessageId, requestDocument.as<JsonObjectConst>(), "http", 808, 0);
+
+    const JsonObjectConst response = responseDocument.as<JsonObjectConst>();
+    TEST_ASSERT_EQUAL_STRING(SetLevelMessage::MessageId.data(), response["messageId"] | "");
+    TEST_ASSERT_TRUE(response["ok"] | false);
+    TEST_ASSERT_EQUAL_UINT32(808, response["correlationId"] | 0);
+    TEST_ASSERT_EQUAL_UINT8(64, response["payload"]["applied"] | 0);
+}
+
 } // namespace
 
 void setUp()
@@ -284,5 +305,6 @@ int main(int, char**)
     RUN_TEST(
         test_message_bus_dispatch_to_json_document_allows_missing_payload_and_omits_response_payload_when_schema_is_empty);
     RUN_TEST(test_message_bus_dispatch_to_json_document_prefers_envelope_context_values);
+    RUN_TEST(test_message_bus_dispatch_to_json_document_accepts_authoritative_message_id_first);
     return UNITY_END();
 }

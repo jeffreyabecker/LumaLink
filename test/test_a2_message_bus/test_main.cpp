@@ -6,14 +6,14 @@
 
 #include "msgbus/MessageBus.h"
 
-using PicoLED::MsgBus::Control::ControlCatalogEntry;
-using PicoLED::MsgBus::Control::ControlCatalogSnapshot;
-using PicoLED::MsgBus::Control::GetControlCatalogMessage;
 using PicoLED::MsgBus::HandlerRegistration;
 using PicoLED::MsgBus::MessageBus;
 using PicoLED::MsgBus::MessageContext;
 using PicoLED::MsgBus::MessageDispatchError;
 using PicoLED::MsgBus::MessageDispatchResult;
+using PicoLED::MsgBus::Control::ControlCatalogEntry;
+using PicoLED::MsgBus::Control::ControlCatalogSnapshot;
+using PicoLED::MsgBus::Control::GetControlCatalogMessage;
 
 namespace
 {
@@ -274,8 +274,7 @@ void test_message_bus_exposes_type_free_registration_queries()
                              catalog.messages[0].responseSchema.c_str());
     TEST_ASSERT_EQUAL_STRING("message.set-brightness", catalog.messages[1].messageId.c_str());
     TEST_ASSERT_EQUAL_STRING("schema://message.set-brightness", catalog.messages[1].requestSchema.c_str());
-    TEST_ASSERT_EQUAL_STRING("schema://message.set-brightness.response",
-                             catalog.messages[1].responseSchema.c_str());
+    TEST_ASSERT_EQUAL_STRING("schema://message.set-brightness.response", catalog.messages[1].responseSchema.c_str());
     TEST_ASSERT_EQUAL_STRING("message.toggle-power", catalog.messages[2].messageId.c_str());
     TEST_ASSERT_TRUE(catalog.messages[2].requestSchema.empty());
     TEST_ASSERT_TRUE(catalog.messages[2].responseSchema.empty());
@@ -441,6 +440,65 @@ void test_message_bus_dispatch_overload_uses_optional_context_values()
     TEST_ASSERT_EQUAL_STRING("serial", handler.lastSource.data());
 }
 
+void test_message_bus_dispatch_accepts_authoritative_message_id_first()
+{
+    MessageBus bus;
+    BrightnessHandlerState handler;
+
+    TEST_ASSERT_TRUE(bus.registerHandler("rendering", makeBrightnessRegistration(handler)));
+
+    const MessageDispatchResult<SetBrightnessMessage::Result> result =
+        bus.dispatch(SetBrightnessMessage::MessageId, SetBrightnessMessage{.value = 61}, "serial", 901, 4444);
+
+    TEST_ASSERT_TRUE(result.has_value());
+    TEST_ASSERT_EQUAL_UINT8(61, result->applied);
+    TEST_ASSERT_EQUAL_UINT32(901, handler.lastCorrelationId);
+    TEST_ASSERT_EQUAL_UINT32(4444, handler.lastTimestampMs);
+}
+
+void test_message_bus_json_dispatch_prefers_authoritative_message_id_over_envelope_value()
+{
+    MessageBus bus;
+    BrightnessHandlerState handler;
+    JsonDocument requestDocument;
+    JsonObject request = requestDocument.to<JsonObject>();
+    request["messageId"] = "message.unknown";
+    JsonObject payload = request["payload"].to<JsonObject>();
+    payload["value"] = 29;
+
+    TEST_ASSERT_TRUE(bus.registerHandler("rendering", makeBrightnessRegistration(handler)));
+
+    const JsonDocument responseDocument = bus.dispatchToJsonDocument(
+        SetBrightnessMessage::MessageId, requestDocument.as<JsonObjectConst>(), "serial", 515, 0);
+    const JsonObjectConst response = responseDocument.as<JsonObjectConst>();
+
+    TEST_ASSERT_TRUE(response["ok"] | false);
+    TEST_ASSERT_EQUAL_STRING(SetBrightnessMessage::MessageId.data(), response["messageId"] | "");
+    TEST_ASSERT_EQUAL_UINT32(515, response["correlationId"] | 0);
+    TEST_ASSERT_EQUAL_UINT8(29, response["payload"]["applied"] | 0);
+}
+
+void test_message_bus_json_dispatch_allows_authoritative_message_id_without_envelope_field()
+{
+    MessageBus bus;
+    BrightnessHandlerState handler;
+    JsonDocument requestDocument;
+    JsonObject request = requestDocument.to<JsonObject>();
+    JsonObject payload = request["payload"].to<JsonObject>();
+    payload["value"] = 73;
+
+    TEST_ASSERT_TRUE(bus.registerHandler("rendering", makeBrightnessRegistration(handler)));
+
+    const JsonDocument responseDocument = bus.dispatchToJsonDocument(
+        SetBrightnessMessage::MessageId, requestDocument.as<JsonObjectConst>(), "serial", 616, 0);
+    const JsonObjectConst response = responseDocument.as<JsonObjectConst>();
+
+    TEST_ASSERT_TRUE(response["ok"] | false);
+    TEST_ASSERT_EQUAL_STRING(SetBrightnessMessage::MessageId.data(), response["messageId"] | "");
+    TEST_ASSERT_EQUAL_UINT32(616, response["correlationId"] | 0);
+    TEST_ASSERT_EQUAL_UINT8(73, response["payload"]["applied"] | 0);
+}
+
 } // namespace
 
 void setUp()
@@ -466,5 +524,8 @@ int main(int, char**)
     RUN_TEST(test_message_bus_normalizes_empty_dispatch_error_fields);
     RUN_TEST(test_message_bus_dispatch_overload_builds_context_from_source);
     RUN_TEST(test_message_bus_dispatch_overload_uses_optional_context_values);
+    RUN_TEST(test_message_bus_dispatch_accepts_authoritative_message_id_first);
+    RUN_TEST(test_message_bus_json_dispatch_prefers_authoritative_message_id_over_envelope_value);
+    RUN_TEST(test_message_bus_json_dispatch_allows_authoritative_message_id_without_envelope_field);
     return UNITY_END();
 }
