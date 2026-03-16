@@ -42,8 +42,8 @@ void test_palette_manager_registers_palette_and_keeps_sorted_result_in_memory()
     PaletteCatalogStore paletteManager;
 
     TEST_ASSERT_TRUE(paletteManager.begin());
-    TEST_ASSERT_TRUE(
-        paletteManager.registerPalette("twilight", "Twilight", PicoLED::Test::makeStopPaletteFactory("0,220044|255,FF66AA")));
+    TEST_ASSERT_TRUE(paletteManager.registerPalette("twilight", "Twilight", {},
+                                                    PicoLED::Test::makeStopPaletteFactory("0,220044|255,FF66AA")));
 
     TEST_ASSERT_EQUAL_UINT32(5, paletteManager.palettes().size());
     TEST_ASSERT_EQUAL_STRING("lw.rainbow", paletteManager.palettes()[0].id.c_str());
@@ -106,7 +106,7 @@ void test_palette_manager_handles_registered_static_and_animated_palettes()
 
     TEST_ASSERT_TRUE(paletteManager.begin());
     TEST_ASSERT_TRUE(paletteManager.registerPalette(
-        "static-base", "Static Base", PicoLED::Test::makeStopPaletteFactory("0,000000|255,FFFFFF")));
+        "static-base", "Static Base", {}, PicoLED::Test::makeStopPaletteFactory("0,000000|255,FFFFFF")));
 
     RuntimePaletteHandle staticPalette = paletteManager.createPalette(makeCatalogSource("static-base"));
     RuntimePaletteHandle smoothPalette = paletteManager.createPalette(makeCatalogSource("lw.random-smooth"));
@@ -149,12 +149,13 @@ void test_palette_manager_rejects_invalid_palette_registration()
 
     const std::size_t beforeCount = paletteManager.palettes().size();
 
-    TEST_ASSERT_FALSE(paletteManager.registerPalette("", "Missing Id", PicoLED::Test::makeStopPaletteFactory("0,000000|255,FFFFFF")));
     TEST_ASSERT_FALSE(
-        paletteManager.registerPalette("Bad Id", "Bad Id", PicoLED::Test::makeStopPaletteFactory("0,000000|255,FFFFFF")));
-    TEST_ASSERT_FALSE(paletteManager.registerPalette("valid-id", "", PicoLED::RuntimePaletteFactory{}));
-    TEST_ASSERT_FALSE(
-        paletteManager.registerPalette("lw.rainbow", "Duplicate Rainbow", PicoLED::Test::makeStopPaletteFactory("0,111111|255,EEEEEE")));
+        paletteManager.registerPalette("", "Missing Id", {}, PicoLED::Test::makeStopPaletteFactory("0,000000|255,FFFFFF")));
+    TEST_ASSERT_FALSE(paletteManager.registerPalette("Bad Id", "Bad Id", {},
+                                                     PicoLED::Test::makeStopPaletteFactory("0,000000|255,FFFFFF")));
+    TEST_ASSERT_FALSE(paletteManager.registerPalette("valid-id", "", {}, PicoLED::RuntimePaletteFactory{}));
+    TEST_ASSERT_FALSE(paletteManager.registerPalette("lw.rainbow", "Duplicate Rainbow", {},
+                                                     PicoLED::Test::makeStopPaletteFactory("0,111111|255,EEEEEE")));
 
     TEST_ASSERT_EQUAL_UINT32(beforeCount, paletteManager.palettes().size());
 }

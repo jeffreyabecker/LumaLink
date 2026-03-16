@@ -103,7 +103,9 @@ class Kernel
     [[nodiscard]] Logger& logger();
     [[nodiscard]] const Logger& logger() const;
     [[nodiscard]] bool registerModulePalette(std::string_view sourceModule, std::string paletteId,
-                                             std::string displayName, RuntimePaletteFactory factory);
+                                             std::string displayName,
+                                             std::vector<Render::EffectParameterDescriptor> parameters,
+                                             RuntimePaletteFactory factory);
     [[nodiscard]] PaletteCatalogStore& palettes();
     [[nodiscard]] const PaletteCatalogStore& palettes() const;
     [[nodiscard]] EffectManager& effects();
@@ -162,6 +164,7 @@ class Kernel
         std::string sourceModule;
         std::string paletteId;
         std::string displayName;
+        std::vector<Render::EffectParameterDescriptor> parameters;
         RuntimePaletteFactory factory;
     };
 

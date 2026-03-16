@@ -116,11 +116,20 @@ constexpr std::string_view KernelTaskStartFailed = "KERNEL_TASK_START_FAILED";
 }
 
 [[nodiscard]] bool validateModulePaletteDefinition(const std::string_view paletteId, const std::string_view displayName,
+                                                   const std::vector<Render::EffectParameterDescriptor>& parameters,
                                                    const RuntimePaletteFactory& factory)
 {
     if (paletteId.empty() || displayName.empty() || !factory)
     {
         return false;
+    }
+
+    for (const Render::EffectParameterDescriptor& parameter : parameters)
+    {
+        if (!parameter.isValid())
+        {
+            return false;
+        }
     }
 
     return factory() != nullptr;
@@ -539,6 +548,7 @@ const Logger& Kernel::logger() const
 }
 
 bool Kernel::registerModulePalette(std::string_view sourceModule, std::string paletteId, std::string displayName,
+                                   std::vector<Render::EffectParameterDescriptor> parameters,
                                    RuntimePaletteFactory factory)
 {
     if (!isPaletteRegistrationPhase(phase_) || sourceModule.empty() || !paletteManager_.ready())
@@ -546,7 +556,7 @@ bool Kernel::registerModulePalette(std::string_view sourceModule, std::string pa
         return false;
     }
 
-    if (!validateModulePaletteDefinition(paletteId, displayName, factory))
+    if (!validateModulePaletteDefinition(paletteId, displayName, parameters, factory))
     {
         return false;
     }
@@ -568,7 +578,8 @@ bool Kernel::registerModulePalette(std::string_view sourceModule, std::string pa
     }
 
     pendingModulePalettes_.push_back(ModulePaletteContribution{std::string(sourceModule), std::move(paletteId),
-                                                               std::move(displayName), std::move(factory)});
+                                                               std::move(displayName), std::move(parameters),
+                                                               std::move(factory)});
     return true;
 }
 
@@ -640,7 +651,8 @@ bool Kernel::applyPendingModulePalettes()
 
     for (const ModulePaletteContribution& contribution : pendingModulePalettes_)
     {
-        if (!paletteManager_.registerPalette(contribution.paletteId, contribution.displayName, contribution.factory))
+        if (!paletteManager_.registerPalette(contribution.paletteId, contribution.displayName, contribution.parameters,
+                                             contribution.factory))
         {
             return false;
         }

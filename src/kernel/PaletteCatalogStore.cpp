@@ -107,125 +107,73 @@ static constexpr std::string_view DefaultFallbackPaletteStops = "0,000000|255,FF
     };
 }
 
-template <typename TPalette> [[nodiscard]] RuntimePaletteInterface::SettingsDescriptorView paletteSettingsMetadata()
-{
-    return RuntimePaletteInterface::SettingsDescriptorView(TPalette::AllowedSettings.data(),
-                                                           TPalette::AllowedSettings.size());
-}
-
-[[nodiscard]] RuntimePaletteInterface::SettingsDescriptorView
-paletteSettingsMetadataFor(const RuntimePaletteInterface& palette)
-{
-    switch (palette.typeCode())
-    {
-        case lw::colors::palettes::RainbowPaletteGenerator<Color>::TypeCode:
-            return paletteSettingsMetadata<lw::colors::palettes::RainbowPaletteGenerator<Color>>();
-
-        case lw::colors::palettes::TemporalRainbowPaletteGenerator<Color>::TypeCode:
-            return paletteSettingsMetadata<lw::colors::palettes::TemporalRainbowPaletteGenerator<Color>>();
-
-        case lw::colors::palettes::RandomSmoothPaletteGenerator<Color>::TypeCode:
-            return paletteSettingsMetadata<lw::colors::palettes::RandomSmoothPaletteGenerator<Color>>();
-
-        case lw::colors::palettes::RandomCyclePaletteGenerator<Color>::TypeCode:
-            return paletteSettingsMetadata<lw::colors::palettes::RandomCyclePaletteGenerator<Color>>();
-
-        default:
-            return RuntimePaletteInterface::SettingsDescriptorView();
-    }
-}
-
-[[nodiscard]] std::string titleCaseWordsFromSnakeCase(const std::string_view text)
-{
-    std::string value;
-    value.reserve(text.size());
-
-    bool uppercaseNext = true;
-    for (const char character : text)
-    {
-        if (character == '_')
-        {
-            if (!value.empty() && value.back() != ' ')
-            {
-                value.push_back(' ');
-            }
-            uppercaseNext = true;
-            continue;
-        }
-
-        if (uppercaseNext && character >= 'a' && character <= 'z')
-        {
-            value.push_back(static_cast<char>(character - ('a' - 'A')));
-            uppercaseNext = false;
-            continue;
-        }
-
-        value.push_back(character);
-        uppercaseNext = false;
-    }
-
-    return value;
-}
-
-[[nodiscard]] Render::EffectParameterDescriptor
-toPaletteParameterDescriptor(const lw::colors::palettes::PaletteSettingDescriptor& setting)
+[[nodiscard]] Render::EffectParameterDescriptor makeIntegerPaletteParameter(
+    const std::string_view id, const std::string_view displayName, const Render::EffectParameterControlType controlType,
+    const int32_t initialValue, const int32_t minValue, const int32_t maxValue)
 {
     Render::EffectParameterDescriptor descriptor;
-    descriptor.id = setting.key != nullptr ? setting.key : "";
-    descriptor.displayName = titleCaseWordsFromSnakeCase(descriptor.id);
-
-    switch (setting.valueType)
-    {
-        case lw::colors::palettes::PaletteSettingValueType::UnsignedColorComponent:
-            descriptor.valueType = Render::EffectParameterValueType::Integer;
-            descriptor.controlType = Render::EffectParameterControlType::Slider;
-            descriptor.initialValue = int32_t{0};
-            descriptor.minValue = int32_t{0};
-            descriptor.maxValue = int32_t{255};
-            break;
-
-        case lw::colors::palettes::PaletteSettingValueType::UInt8:
-            descriptor.valueType = Render::EffectParameterValueType::Integer;
-            descriptor.controlType = Render::EffectParameterControlType::Slider;
-            descriptor.initialValue = int32_t{0};
-            descriptor.minValue = int32_t{0};
-            descriptor.maxValue = int32_t{255};
-            break;
-
-        case lw::colors::palettes::PaletteSettingValueType::UInt32:
-            descriptor.valueType = Render::EffectParameterValueType::Integer;
-            descriptor.controlType = Render::EffectParameterControlType::Numeric;
-            descriptor.initialValue = int32_t{0};
-            descriptor.minValue = int32_t{0};
-            descriptor.maxValue = std::numeric_limits<int32_t>::max();
-            break;
-
-        case lw::colors::palettes::PaletteSettingValueType::UnsignedSize:
-        default:
-            descriptor.valueType = Render::EffectParameterValueType::Integer;
-            descriptor.controlType = Render::EffectParameterControlType::Numeric;
-            descriptor.initialValue = int32_t{0};
-            descriptor.minValue = int32_t{0};
-            descriptor.maxValue = int32_t{255};
-            break;
-    }
-
+    descriptor.id = std::string(id);
+    descriptor.displayName = std::string(displayName);
+    descriptor.valueType = Render::EffectParameterValueType::Integer;
+    descriptor.controlType = controlType;
+    descriptor.initialValue = initialValue;
+    descriptor.minValue = minValue;
+    descriptor.maxValue = maxValue;
     return descriptor;
 }
 
-[[nodiscard]] std::vector<Render::EffectParameterDescriptor>
-toPaletteParameterDescriptors(const RuntimePaletteInterface& palette)
+[[nodiscard]] std::vector<Render::EffectParameterDescriptor> makeRainbowPaletteParameters()
 {
-    const RuntimePaletteInterface::SettingsDescriptorView metadata = paletteSettingsMetadataFor(palette);
-    std::vector<Render::EffectParameterDescriptor> parameters;
-    parameters.reserve(metadata.size());
+    return {
+        makeIntegerPaletteParameter("stop_count", "Stop Count", Render::EffectParameterControlType::Numeric, 16, 0,
+                                    255),
+        makeIntegerPaletteParameter("saturation", "Saturation", Render::EffectParameterControlType::Slider, 255, 0,
+                                    255),
+        makeIntegerPaletteParameter("brightness", "Brightness", Render::EffectParameterControlType::Slider, 255, 0,
+                                    255),
+        makeIntegerPaletteParameter("hue_offset", "Hue Offset", Render::EffectParameterControlType::Slider, 0, 0,
+                                    255),
+    };
+}
 
-    for (const lw::colors::palettes::PaletteSettingDescriptor& setting : metadata)
-    {
-        parameters.push_back(toPaletteParameterDescriptor(setting));
-    }
+[[nodiscard]] std::vector<Render::EffectParameterDescriptor> makeTemporalRainbowPaletteParameters()
+{
+    return {
+        makeIntegerPaletteParameter("stop_count", "Stop Count", Render::EffectParameterControlType::Numeric, 16, 0,
+                                    255),
+        makeIntegerPaletteParameter("saturation", "Saturation", Render::EffectParameterControlType::Slider, 255, 0,
+                                    255),
+        makeIntegerPaletteParameter("brightness", "Brightness", Render::EffectParameterControlType::Slider, 255, 0,
+                                    255),
+        makeIntegerPaletteParameter("hue_offset", "Hue Offset", Render::EffectParameterControlType::Slider, 0, 0,
+                                    255),
+        makeIntegerPaletteParameter("step_index", "Step Index", Render::EffectParameterControlType::Numeric, 0, 0,
+                                    std::numeric_limits<int32_t>::max()),
+    };
+}
 
-    return parameters;
+[[nodiscard]] std::vector<Render::EffectParameterDescriptor> makeRandomSmoothPaletteParameters()
+{
+    return {
+        makeIntegerPaletteParameter("stop_count", "Stop Count", Render::EffectParameterControlType::Numeric, 8, 0,
+                                    255),
+        makeIntegerPaletteParameter("seed", "Seed", Render::EffectParameterControlType::Numeric, 0, 0,
+                                    std::numeric_limits<int32_t>::max()),
+        makeIntegerPaletteParameter("progress_step", "Progress Step", Render::EffectParameterControlType::Slider,
+                                    12, 0, 255),
+    };
+}
+
+[[nodiscard]] std::vector<Render::EffectParameterDescriptor> makeRandomCyclePaletteParameters()
+{
+    return {
+        makeIntegerPaletteParameter("stop_count", "Stop Count", Render::EffectParameterControlType::Numeric, 8, 0,
+                                    255),
+        makeIntegerPaletteParameter("seed", "Seed", Render::EffectParameterControlType::Numeric, 0, 0,
+                                    std::numeric_limits<int32_t>::max()),
+        makeIntegerPaletteParameter("cycle_step", "Cycle Step", Render::EffectParameterControlType::Slider, 8, 0,
+                                    255),
+    };
 }
 
 [[nodiscard]] bool paletteLess(const PaletteCatalogEntry& left, const PaletteCatalogEntry& right)
@@ -343,10 +291,13 @@ bool PaletteCatalogStore::begin()
     palettes_.clear();
     paletteFactoryById_.clear();
 
-    if (!registerPaletteInternal("lw.random-cycle", "Random Cycle", makeRandomCyclePaletteFactory()) ||
-        !registerPaletteInternal("lw.random-smooth", "Random Smooth", makeRandomSmoothPaletteFactory()) ||
-        !registerPaletteInternal("lw.rainbow", "Rainbow", makeRainbowPaletteFactory()) ||
-        !registerPaletteInternal("lw.temporal-rainbow", "Temporal Rainbow", makeTemporalRainbowPaletteFactory()))
+    if (!registerPaletteInternal("lw.random-cycle", "Random Cycle", makeRandomCyclePaletteParameters(),
+                                 makeRandomCyclePaletteFactory()) ||
+        !registerPaletteInternal("lw.random-smooth", "Random Smooth", makeRandomSmoothPaletteParameters(),
+                                 makeRandomSmoothPaletteFactory()) ||
+        !registerPaletteInternal("lw.rainbow", "Rainbow", makeRainbowPaletteParameters(), makeRainbowPaletteFactory()) ||
+        !registerPaletteInternal("lw.temporal-rainbow", "Temporal Rainbow", makeTemporalRainbowPaletteParameters(),
+                                 makeTemporalRainbowPaletteFactory()))
     {
         return false;
     }
@@ -422,14 +373,16 @@ RuntimePaletteHandle PaletteCatalogStore::createPalette(const std::string_view s
     return buildDefaultPalette();
 }
 
-bool PaletteCatalogStore::registerPalette(std::string id, std::string displayName, RuntimePaletteFactory factory)
+bool PaletteCatalogStore::registerPalette(std::string id, std::string displayName,
+                                          std::vector<Render::EffectParameterDescriptor> parameters,
+                                          RuntimePaletteFactory factory)
 {
     if (!initialized_)
     {
         return false;
     }
 
-    if (!registerPaletteInternal(std::move(id), std::move(displayName), std::move(factory)))
+    if (!registerPaletteInternal(std::move(id), std::move(displayName), std::move(parameters), std::move(factory)))
     {
         return false;
     }
@@ -478,11 +431,20 @@ bool PaletteCatalogStore::registerControlDispatcher(ControlDispatcher& dispatche
 }
 
 bool PaletteCatalogStore::registerPaletteInternal(std::string id, std::string displayName,
+                                                  std::vector<Render::EffectParameterDescriptor> parameters,
                                                   RuntimePaletteFactory factory)
 {
     if (id.empty() || displayName.empty() || !isValidPaletteId(id) || !factory)
     {
         return false;
+    }
+
+    for (const Render::EffectParameterDescriptor& parameter : parameters)
+    {
+        if (!parameter.isValid())
+        {
+            return false;
+        }
     }
 
     RuntimePaletteHandle paletteInstance = factory();
@@ -502,7 +464,7 @@ bool PaletteCatalogStore::registerPaletteInternal(std::string id, std::string di
     PaletteCatalogEntry palette;
     palette.id = std::move(id);
     palette.displayName = std::move(displayName);
-    palette.parameters = toPaletteParameterDescriptors(*paletteInstance);
+    palette.parameters = std::move(parameters);
 
     const std::string paletteId = palette.id;
     palettes_.push_back(std::move(palette));

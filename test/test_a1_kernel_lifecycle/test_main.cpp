@@ -307,7 +307,7 @@ class PaletteRegisteringModule : public PaletteModule
         if (registerDuplicatePalette_)
         {
             registeredPaletteId = "lw.rainbow";
-            registered = registrar.registerPalette(registeredPaletteId, "Duplicate Rainbow",
+            registered = registrar.registerPalette(registeredPaletteId, "Duplicate Rainbow", {},
                                                    PicoLED::Test::makeStopPaletteFactory("0,112233|255,AABBCC"));
             return registered;
         }
@@ -325,7 +325,7 @@ class PaletteRegisteringModule : public PaletteModule
                 break;
         }
 
-        registered = registrar.registerPalette(registeredPaletteId, "Module Registered Palette",
+        registered = registrar.registerPalette(registeredPaletteId, "Module Registered Palette", {},
                                                PicoLED::Test::makeStopPaletteFactory("0,112233|255,AABBCC"));
         return registered;
     }

@@ -59,7 +59,7 @@ struct SetSegmentPaletteCommand
     {
         SetSegmentPaletteCommand command;
         command.segmentKey = json["segmentKey"] | "";
-        command.paletteSource = paletteSourceFromJsonValue(json["paletteSource"]);
+        command.paletteSource = json["paletteSource"] | "";
 
         JsonArrayConst paletteParametersJson = json["paletteParameters"].as<JsonArrayConst>();
         command.paletteParameters.reserve(paletteParametersJson.size());

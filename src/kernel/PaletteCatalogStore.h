@@ -30,7 +30,8 @@ class PaletteCatalogStore
     [[nodiscard]] const PaletteCatalogEntry* findPalette(std::string_view paletteId) const;
     [[nodiscard]] uint64_t catalogVersion() const;
     [[nodiscard]] RuntimePaletteHandle createPalette(std::string_view source) const;
-    bool registerPalette(std::string id, std::string displayName, RuntimePaletteFactory factory);
+    bool registerPalette(std::string id, std::string displayName,
+               std::vector<Render::EffectParameterDescriptor> parameters, RuntimePaletteFactory factory);
     [[nodiscard]] bool registerControlHandlers(CommandBus& commands, QueryBus& queries, std::string_view owner);
     [[nodiscard]] bool registerControlCatalog(ControlCatalogProvider& catalog, std::string_view provider) const;
     [[nodiscard]] bool registerControlDispatcher(ControlDispatcher& dispatcher, std::string_view provider) const;
@@ -41,7 +42,9 @@ class PaletteCatalogStore
 
     void bindControlHandlers();
 
-    [[nodiscard]] bool registerPaletteInternal(std::string id, std::string displayName, RuntimePaletteFactory factory);
+    [[nodiscard]] bool registerPaletteInternal(std::string id, std::string displayName,
+                           std::vector<Render::EffectParameterDescriptor> parameters,
+                           RuntimePaletteFactory factory);
     [[nodiscard]] RuntimePaletteHandle createRegisteredPalette(std::string_view paletteId) const;
 
     std::vector<PaletteCatalogEntry> palettes_{};

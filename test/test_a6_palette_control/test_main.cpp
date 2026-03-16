@@ -154,8 +154,8 @@ void test_palette_control_contracts_are_published_through_shared_control_catalog
     TEST_ASSERT_NULL(strstr(paletteCatalogContract->responseSchema.c_str(), "\"generators\""));
     TEST_ASSERT_NOT_NULL(strstr(paletteCatalogContract->responseSchema.c_str(), "\"parameters\""));
     TEST_ASSERT_NOT_NULL(strstr(paletteGetContract->requestSchema.c_str(), "\"paletteId\""));
-    TEST_ASSERT_NOT_NULL(strstr(outputsContract->responseSchema.c_str(), "\"outs\""));
-    TEST_ASSERT_NOT_NULL(strstr(renderStateContract->responseSchema.c_str(), "\"segs\""));
+    TEST_ASSERT_NOT_NULL(strstr(outputsContract->responseSchema.c_str(), "\"output\""));
+    TEST_ASSERT_NOT_NULL(strstr(renderStateContract->responseSchema.c_str(), "\"segment\""));
     TEST_ASSERT_NOT_NULL(strstr(serialDiscoveryContract->responseSchema.c_str(), "\"moduleCatalogGeneration\""));
 }
 

@@ -186,6 +186,8 @@ Current runtime behavior:
 Implication:
 
 - The authoritative palette catalog behavior lives in startup registration code and control contract metadata.
+- Each palette registration supplies explicit `EffectParameterDescriptor` metadata; PicoLED does not derive control
+  contract parameter descriptors from LumaWave setting descriptors.
 - `default-palettes.json` is obsolete in the current model and should not be treated as a source of truth.
 - If persisted palette definitions return later, they should be introduced as a separate documented storage design rather than inferred from shipped sample data.
 

@@ -514,7 +514,7 @@ inline void writeRenderEffectStageConfig(JsonObject& json, const RenderEffectSta
     }
 
     config.renderMode = renderMode;
-    config.paletteSource = paletteSourceFromJsonValue(json[RenderStateJsonKeys::PaletteSource]);
+    config.paletteSource = json[RenderStateJsonKeys::PaletteSource] | "";
 
     JsonArrayConst paletteParametersJson = json[RenderStateJsonKeys::PaletteParameters].as<JsonArrayConst>();
     config.paletteParameters.reserve(paletteParametersJson.size());

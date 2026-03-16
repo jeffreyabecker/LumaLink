@@ -1,8 +1,11 @@
 #pragma once
 
 #include <cstdint>
+#include <string>
 #include <string_view>
+#include <vector>
 
+#include "kernel/EffectRegistration.h"
 #include "module/Module.h"
 #include "render/RuntimePaletteTypes.h"
 
@@ -23,7 +26,9 @@ class PaletteRegistrar
   public:
     PaletteRegistrar(Kernel& kernel, std::string_view sourceModule) : kernel_(kernel), sourceModule_(sourceModule) {}
 
-    [[nodiscard]] bool registerPalette(std::string id, std::string displayName, RuntimePaletteFactory factory);
+    [[nodiscard]] bool registerPalette(std::string id, std::string displayName,
+                                       std::vector<Render::EffectParameterDescriptor> parameters,
+                                       RuntimePaletteFactory factory);
     [[nodiscard]] std::string_view sourceModule() const { return sourceModule_; }
 
   private:

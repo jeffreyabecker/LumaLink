@@ -5,9 +5,12 @@
 namespace PicoLED
 {
 
-bool PaletteRegistrar::registerPalette(std::string id, std::string displayName, RuntimePaletteFactory factory)
+bool PaletteRegistrar::registerPalette(std::string id, std::string displayName,
+                                       std::vector<Render::EffectParameterDescriptor> parameters,
+                                       RuntimePaletteFactory factory)
 {
-    return kernel_.registerModulePalette(sourceModule_, std::move(id), std::move(displayName), std::move(factory));
+    return kernel_.registerModulePalette(sourceModule_, std::move(id), std::move(displayName), std::move(parameters),
+                                         std::move(factory));
 }
 
 bool PaletteModule::configure(Kernel& kernel)
