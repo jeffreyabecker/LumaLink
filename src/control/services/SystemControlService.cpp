@@ -13,36 +13,29 @@ uint32_t SystemControlService::stateVersion() const
     return stateVersion_;
 }
 
-CommandValidationResult SystemControlService::validate(const ApplySystemStateCommand& command) const
+CommandValidationResult SystemControlService::validate(const RebootCommand& command) const
 {
-    if (!command.powerEnabled.has_value())
-    {
-        return CommandValidationResult::failure("CMD_SEMANTIC_INVALID",
-                                                "System state command requires at least one field");
-    }
-
+    (void)command;
     return CommandValidationResult::success();
 }
 
-CommandResult SystemControlService::apply(const ApplySystemStateCommand& command, const CommandContext& context)
+CommandValidationResult SystemControlService::validate(const TurnOffLightsCommand& command) const
 {
-    const uint32_t previousStateVersion = stateVersion_;
-    bool changed = false;
+    (void)command;
+    return CommandValidationResult::success();
+}
 
-    if (command.powerEnabled.has_value() && powerEnabled_ != *command.powerEnabled)
-    {
-        powerEnabled_ = *command.powerEnabled;
-        changed = true;
-    }
+CommandResult SystemControlService::reboot(const RebootCommand& command, const CommandContext& context)
+{
+    (void)command;
+    return CommandResult::success(context.correlationId, stateVersion_, stateVersion_, "Reboot scaffold acknowledged");
+}
 
-    if (changed)
-    {
-        stateVersion_ += 1;
-        return CommandResult::success(context.correlationId, previousStateVersion, stateVersion_,
-                                      "System state applied");
-    }
-
-    return CommandResult::success(context.correlationId, previousStateVersion, stateVersion_, "System state unchanged");
+CommandResult SystemControlService::turnOffLights(const TurnOffLightsCommand& command, const CommandContext& context)
+{
+    (void)command;
+    return CommandResult::success(context.correlationId, stateVersion_, stateVersion_,
+                                  "Turn-off-lights scaffold acknowledged");
 }
 
 SystemStateReadModel SystemControlService::snapshot(const uint32_t generatedAtMs) const
@@ -54,41 +47,47 @@ SystemStateReadModel SystemControlService::snapshot(const uint32_t generatedAtMs
     return model;
 }
 
-void SystemControlService::bindHandlers(ApplySystemStateCommandHandler& commandHandler,
+void SystemControlService::bindHandlers(RebootCommandHandler& rebootCommandHandler,
+                                        TurnOffLightsCommandHandler& turnOffLightsCommandHandler,
                                         GetSystemStateQueryHandler& queryHandler)
 {
-    commandHandler.bind(*this);
+    rebootCommandHandler.bind(*this);
+    turnOffLightsCommandHandler.bind(*this);
     queryHandler.bind(*this);
 }
 
 bool SystemControlService::registerHandlers(CommandBus& commands, QueryBus& queries, const std::string_view owner,
-                                            ApplySystemStateCommandHandler& commandHandler,
+                                            RebootCommandHandler& rebootCommandHandler,
+                                            TurnOffLightsCommandHandler& turnOffLightsCommandHandler,
                                             GetSystemStateQueryHandler& queryHandler)
 {
-    return commands.registerHandler<ApplySystemStateCommand>(owner, commandHandler) &&
-           commands.registerValidator<ApplySystemStateCommand>(owner, commandHandler) &&
+    return commands.registerHandler<RebootCommand>(owner, rebootCommandHandler) &&
+           commands.registerValidator<RebootCommand>(owner, rebootCommandHandler) &&
+           commands.registerHandler<TurnOffLightsCommand>(owner, turnOffLightsCommandHandler) &&
+           commands.registerValidator<TurnOffLightsCommand>(owner, turnOffLightsCommandHandler) &&
            queries.registerHandler<GetSystemStateQuery, SystemStateReadModel>(owner, queryHandler);
 }
 
 bool SystemControlService::registerCatalog(ControlCatalogProvider& catalog, const std::string_view provider)
 {
-    return catalog.registerCommandContract<ApplySystemStateCommand>(provider) &&
+    return catalog.registerCommandContract<RebootCommand>(provider) &&
+           catalog.registerCommandContract<TurnOffLightsCommand>(provider) &&
            catalog.registerQueryContract<GetSystemStateQuery, SystemStateReadModel>(provider);
 }
 
 bool SystemControlService::registerDispatcher(ControlDispatcher& dispatcher, const std::string_view provider)
 {
-    return dispatcher.registerCommand<ApplySystemStateCommand>(provider) &&
+    return dispatcher.registerCommand<RebootCommand>(provider) &&
+           dispatcher.registerCommand<TurnOffLightsCommand>(provider) &&
            dispatcher.registerQuery<GetSystemStateQuery, SystemStateReadModel>(provider);
 }
 
-void ApplySystemStateCommandHandler::bind(SystemControlService& service)
+void RebootCommandHandler::bind(SystemControlService& service)
 {
     service_ = &service;
 }
 
-CommandValidationResult ApplySystemStateCommandHandler::validate(const ApplySystemStateCommand& command,
-                                                                 const CommandContext& context)
+CommandValidationResult RebootCommandHandler::validate(const RebootCommand& command, const CommandContext& context)
 {
     (void)context;
 
@@ -100,8 +99,7 @@ CommandValidationResult ApplySystemStateCommandHandler::validate(const ApplySyst
     return service_->validate(command);
 }
 
-CommandResult ApplySystemStateCommandHandler::execute(const ApplySystemStateCommand& command,
-                                                      const CommandContext& context)
+CommandResult RebootCommandHandler::execute(const RebootCommand& command, const CommandContext& context)
 {
     if (service_ == nullptr)
     {
@@ -109,7 +107,36 @@ CommandResult ApplySystemStateCommandHandler::execute(const ApplySystemStateComm
                                       "System control service is not initialized");
     }
 
-    return service_->apply(command, context);
+    return service_->reboot(command, context);
+}
+
+void TurnOffLightsCommandHandler::bind(SystemControlService& service)
+{
+    service_ = &service;
+}
+
+CommandValidationResult TurnOffLightsCommandHandler::validate(const TurnOffLightsCommand& command,
+                                                              const CommandContext& context)
+{
+    (void)context;
+
+    if (service_ == nullptr)
+    {
+        return CommandValidationResult::failure("CMD_INTERNAL_ERROR", "System control service is not initialized");
+    }
+
+    return service_->validate(command);
+}
+
+CommandResult TurnOffLightsCommandHandler::execute(const TurnOffLightsCommand& command, const CommandContext& context)
+{
+    if (service_ == nullptr)
+    {
+        return CommandResult::failure(context.correlationId, "CMD_INTERNAL_ERROR",
+                                      "System control service is not initialized");
+    }
+
+    return service_->turnOffLights(command, context);
 }
 
 void GetSystemStateQueryHandler::bind(const SystemControlService& service)

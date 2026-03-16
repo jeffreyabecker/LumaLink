@@ -145,7 +145,8 @@ class Kernel
     ControlDispatcher controlDispatcher_{};
     ControlCatalogQueryHandler controlCatalogQueryHandler_{};
     SystemControlService systemControlService_{};
-    ApplySystemStateCommandHandler applySystemStateCommandHandler_{};
+    RebootCommandHandler rebootCommandHandler_{};
+    TurnOffLightsCommandHandler turnOffLightsCommandHandler_{};
     GetSystemStateQueryHandler getSystemStateQueryHandler_{};
     ModuleCatalogQueryHandler moduleCatalogQueryHandler_{};
     EffectCatalogQueryHandler effectCatalogQueryHandler_{};

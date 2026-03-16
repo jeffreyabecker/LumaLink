@@ -259,18 +259,18 @@ void test_serial_control_adapter_dispatches_system_state_command_and_followup_qu
 
     SerialControlAdapter adapter(kernel);
     const ControlResponseEnvelope commandResponse = adapter.handleJsonRequest(
-        R"json({"kind":"command","id":"command.system.state.apply","correlationId":702,"actor":"host-cli","payload":{"powerEnabled":false}})json");
+        R"json({"kind":"command","id":"command.system.lights.off","correlationId":702,"actor":"host-cli","payload":{}})json");
 
     TEST_ASSERT_TRUE(commandResponse.ok);
     TEST_ASSERT_EQUAL_STRING("CMD_OK", commandResponse.code.c_str());
     TEST_ASSERT_TRUE(commandResponse.stateVersion.has_value());
-    TEST_ASSERT_EQUAL_UINT32(1, *commandResponse.stateVersion);
+    TEST_ASSERT_EQUAL_UINT32(0, *commandResponse.stateVersion);
 
     const auto queryResult = kernel.queries().execute<GetSystemStateQuery, SystemStateReadModel>(
         GetSystemStateQuery{}, serialQueryContext(703));
     TEST_ASSERT_TRUE(queryResult.ok);
     TEST_ASSERT_TRUE(queryResult.response.has_value());
-    TEST_ASSERT_FALSE(queryResult.response->powerEnabled);
+    TEST_ASSERT_TRUE(queryResult.response->powerEnabled);
 }
 
 void test_serial_control_adapter_reports_parse_failure_with_stable_code()
@@ -334,7 +334,7 @@ void test_serial_control_adapter_rejects_structurally_invalid_system_payload_wit
 
     SerialControlAdapter adapter(kernel);
     const ControlResponseEnvelope commandResponse = adapter.handleJsonRequest(
-        R"json({"kind":"command","id":"command.system.state.apply","correlationId":705,"payload":{"brightness":"high"}})json");
+        R"json({"kind":"command","id":"command.system.reboot","correlationId":705,"payload":{"brightness":"high"}})json");
 
     TEST_ASSERT_FALSE(commandResponse.ok);
     TEST_ASSERT_EQUAL_STRING("CTL_PAYLOAD_INVALID", commandResponse.code.c_str());

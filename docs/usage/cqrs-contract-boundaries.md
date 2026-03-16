@@ -193,12 +193,12 @@ Given the current codebase, the practical split should be:
 
 For example:
 
-- `ApplySystemStateCommand` belongs in a contracts header.
+- `RebootCommand` and `TurnOffLightsCommand` belong in contracts headers.
 - `SystemStateReadModel` belongs in a contracts header.
 - `ReplaceOutputsConfigCommand`, `ReplaceSegmentConfigCommand`, `ReplaceRenderStateConfigCommand`, `SetSegmentEnabledCommand`, `SetSegmentPaletteCommand`, `SetSegmentEffectCommand`, `GetOutputQuery`, `GetSegmentDefinitionQuery`, and `GetSegmentStateQuery` belong in rendering contracts headers.
 - `GetControlCatalogQuery` and `ControlCatalogReadModel` belong in a contracts header.
 - `ControlRequestEnvelope` does not belong in a contracts header for the system domain; it belongs in control support.
-- `ApplySystemStateCommandHandler` belongs in the service layer, not in a contract header.
+- `RebootCommandHandler` and `TurnOffLightsCommandHandler` belong in the service layer, not in contract headers.
 
 For rendering specifically:
 

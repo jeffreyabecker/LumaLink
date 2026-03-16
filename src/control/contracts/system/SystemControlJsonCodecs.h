@@ -1,46 +1,60 @@
 #pragma once
 
+#include <string>
+
 #include "control/contracts/ControlJsonCodecSupport.h"
 #include "util/Json.h"
 
 namespace PicoLED
 {
 
-template <> struct JsonContractTraits<ApplySystemStateCommand>
+namespace
 {
-    static constexpr std::string_view JsonSchema =
-        R"json({"type":"object","properties":{"powerEnabled":{"type":"boolean"}},"additionalProperties":false})json";
+
+[[nodiscard]] inline JsonValidationResult validateEmptySystemCommandPayload(const JsonObjectConst& json,
+                                                                            const char* commandName)
+{
+    for (JsonPairConst entry : json)
+    {
+        (void)entry;
+        return JsonValidationResult::failure("CTL_PAYLOAD_INVALID",
+                                             std::string(commandName) + " does not accept payload fields");
+    }
+
+    return JsonValidationResult::success();
+}
+
+} // namespace
+
+template <> struct JsonContractTraits<RebootCommand>
+{
+    static constexpr std::string_view JsonSchema = R"json({"type":"object","properties":{},"additionalProperties":false})json";
 
     [[nodiscard]] static JsonValidationResult validateJsonObject(const JsonObjectConst& json)
     {
-        for (JsonPairConst entry : json)
-        {
-            const std::string_view key = entry.key().c_str();
-            if (key != "powerEnabled")
-            {
-                return JsonValidationResult::failure("CTL_PAYLOAD_INVALID",
-                                                     "Unsupported system-state field in request payload");
-            }
-        }
-
-        if (!json["powerEnabled"].isNull() && !json["powerEnabled"].is<bool>())
-        {
-            return JsonValidationResult::failure("CTL_PAYLOAD_INVALID", "Field 'powerEnabled' must be a boolean");
-        }
-
-        return JsonValidationResult::success();
+        return validateEmptySystemCommandPayload(json, "Reboot command");
     }
 
-    [[nodiscard]] static ApplySystemStateCommand fromJsonObject(const JsonObjectConst& json)
+    [[nodiscard]] static RebootCommand fromJsonObject(const JsonObjectConst& json)
     {
-        ApplySystemStateCommand command;
+        (void)json;
+        return RebootCommand{};
+    }
+};
 
-        if (!json["powerEnabled"].isNull())
-        {
-            command.powerEnabled = json["powerEnabled"].as<bool>();
-        }
+template <> struct JsonContractTraits<TurnOffLightsCommand>
+{
+    static constexpr std::string_view JsonSchema = R"json({"type":"object","properties":{},"additionalProperties":false})json";
 
-        return command;
+    [[nodiscard]] static JsonValidationResult validateJsonObject(const JsonObjectConst& json)
+    {
+        return validateEmptySystemCommandPayload(json, "Turn-off-lights command");
+    }
+
+    [[nodiscard]] static TurnOffLightsCommand fromJsonObject(const JsonObjectConst& json)
+    {
+        (void)json;
+        return TurnOffLightsCommand{};
     }
 };
 

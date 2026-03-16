@@ -9,7 +9,8 @@
 namespace PicoLED
 {
 
-class ApplySystemStateCommandHandler;
+class RebootCommandHandler;
+class TurnOffLightsCommandHandler;
 class GetSystemStateQueryHandler;
 
 class SystemControlService
@@ -18,12 +19,17 @@ class SystemControlService
     [[nodiscard]] bool powerEnabled() const;
     [[nodiscard]] uint32_t stateVersion() const;
 
-    [[nodiscard]] CommandValidationResult validate(const ApplySystemStateCommand& command) const;
-    [[nodiscard]] CommandResult apply(const ApplySystemStateCommand& command, const CommandContext& context);
+    [[nodiscard]] CommandValidationResult validate(const RebootCommand& command) const;
+    [[nodiscard]] CommandValidationResult validate(const TurnOffLightsCommand& command) const;
+    [[nodiscard]] CommandResult reboot(const RebootCommand& command, const CommandContext& context);
+    [[nodiscard]] CommandResult turnOffLights(const TurnOffLightsCommand& command, const CommandContext& context);
     [[nodiscard]] SystemStateReadModel snapshot(uint32_t generatedAtMs) const;
-    void bindHandlers(ApplySystemStateCommandHandler& commandHandler, GetSystemStateQueryHandler& queryHandler);
+    void bindHandlers(RebootCommandHandler& rebootCommandHandler,
+                      TurnOffLightsCommandHandler& turnOffLightsCommandHandler,
+                      GetSystemStateQueryHandler& queryHandler);
     [[nodiscard]] bool registerHandlers(CommandBus& commands, QueryBus& queries, std::string_view owner,
-                                        ApplySystemStateCommandHandler& commandHandler,
+                                        RebootCommandHandler& rebootCommandHandler,
+                                        TurnOffLightsCommandHandler& turnOffLightsCommandHandler,
                                         GetSystemStateQueryHandler& queryHandler);
     [[nodiscard]] bool registerCatalog(ControlCatalogProvider& catalog, std::string_view provider);
     [[nodiscard]] bool registerDispatcher(ControlDispatcher& dispatcher, std::string_view provider);
@@ -33,14 +39,26 @@ class SystemControlService
     uint32_t stateVersion_ = 0;
 };
 
-class ApplySystemStateCommandHandler : public ICommandHandler<ApplySystemStateCommand>,
-                                       public ICommandValidator<ApplySystemStateCommand>
+class RebootCommandHandler : public ICommandHandler<RebootCommand>, public ICommandValidator<RebootCommand>
 {
   public:
     void bind(SystemControlService& service);
 
-    CommandValidationResult validate(const ApplySystemStateCommand& command, const CommandContext& context) override;
-    CommandResult execute(const ApplySystemStateCommand& command, const CommandContext& context) override;
+    CommandValidationResult validate(const RebootCommand& command, const CommandContext& context) override;
+    CommandResult execute(const RebootCommand& command, const CommandContext& context) override;
+
+  private:
+    SystemControlService* service_ = nullptr;
+};
+
+class TurnOffLightsCommandHandler : public ICommandHandler<TurnOffLightsCommand>,
+                                    public ICommandValidator<TurnOffLightsCommand>
+{
+  public:
+    void bind(SystemControlService& service);
+
+    CommandValidationResult validate(const TurnOffLightsCommand& command, const CommandContext& context) override;
+    CommandResult execute(const TurnOffLightsCommand& command, const CommandContext& context) override;
 
   private:
     SystemControlService* service_ = nullptr;

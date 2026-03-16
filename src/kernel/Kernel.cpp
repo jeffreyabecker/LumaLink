@@ -692,9 +692,10 @@ bool Kernel::registerBaselineContracts()
         return true;
     }
 
-    systemControlService_.bindHandlers(applySystemStateCommandHandler_, getSystemStateQueryHandler_);
-    if (!systemControlService_.registerHandlers(commandBus_, queryBus_, KernelSubsystem,
-                                                applySystemStateCommandHandler_, getSystemStateQueryHandler_))
+    systemControlService_.bindHandlers(rebootCommandHandler_, turnOffLightsCommandHandler_,
+                                       getSystemStateQueryHandler_);
+    if (!systemControlService_.registerHandlers(commandBus_, queryBus_, KernelSubsystem, rebootCommandHandler_,
+                                                turnOffLightsCommandHandler_, getSystemStateQueryHandler_))
     {
         addIssue(KernelSubsystem, KernelCommandRegistrationFailed, "Baseline command registration failed", true);
         (void)transitionTo(KernelPhase::Faulted);

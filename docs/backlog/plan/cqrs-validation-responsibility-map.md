@@ -71,7 +71,7 @@ Assessment:
 Current locations:
 
 - [../../src/control/services/SystemControlService.cpp](../../src/control/services/SystemControlService.cpp)
-  - validates that `ApplySystemStateCommand` contains at least one field
+  - currently accepts `RebootCommand` and `TurnOffLightsCommand` as no-op scaffolds after payload shape validation
   - validates brightness range
 - [../../src/kernel/PaletteCatalogStore.h](../../src/kernel/PaletteCatalogStore.h) and its implementation path
   - startup-time palette catalog filtering and runtime palette materialization viability are decided by palette-domain runtime rules

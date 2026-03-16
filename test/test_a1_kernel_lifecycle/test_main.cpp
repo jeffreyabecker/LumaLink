@@ -25,7 +25,6 @@
 #include "TestPaletteFactories.h"
 #include "HostFsFixture.h"
 
-using PicoLED::ApplySystemStateCommand;
 using PicoLED::ConfigurationManager;
 using PicoLED::ControlCatalogReadModel;
 using PicoLED::ControlContractKind;
@@ -51,8 +50,10 @@ using PicoLED::PaletteModule;
 using PicoLED::PaletteModuleRegistrationPhase;
 using PicoLED::PaletteRegistrar;
 using PicoLED::QueryContext;
+using PicoLED::RebootCommand;
 using PicoLED::StartupIssue;
 using PicoLED::SystemStateReadModel;
+using PicoLED::TurnOffLightsCommand;
 using PicoLED::EffectControl::EffectCatalogReadModel;
 using PicoLED::EffectControl::GetEffectCatalogQuery;
 using PicoLED::Render::EffectParameterControlType;
@@ -691,7 +692,7 @@ void test_kernel_registers_control_catalog_query_as_baseline_contract_during_con
     TEST_ASSERT_EQUAL_UINT32(1, result.response->schemaVersion);
     TEST_ASSERT_EQUAL_UINT32(kernel.controlCatalog().catalogGeneration(), result.response->stateVersion);
     TEST_ASSERT_EQUAL_UINT32(kernel.controlCatalog().catalogGeneration(), result.response->catalogGeneration);
-    TEST_ASSERT_EQUAL_UINT32(22, result.response->contracts.size());
+    TEST_ASSERT_EQUAL_UINT32(23, result.response->contracts.size());
     TEST_ASSERT_EQUAL_STRING("command.rendering.output.add", result.response->contracts[0].id.c_str());
     TEST_ASSERT_EQUAL_STRING("command.rendering.output.remove", result.response->contracts[1].id.c_str());
     TEST_ASSERT_EQUAL_STRING("command.rendering.segment.add", result.response->contracts[2].id.c_str());
@@ -704,16 +705,17 @@ void test_kernel_registers_control_catalog_query_as_baseline_contract_during_con
     TEST_ASSERT_EQUAL_STRING("command.rendering.segment.render-mode.set", result.response->contracts[9].id.c_str());
     TEST_ASSERT_EQUAL_STRING("command.rendering.segment.state.remove", result.response->contracts[10].id.c_str());
     TEST_ASSERT_EQUAL_STRING("command.rendering.segment.state.upsert", result.response->contracts[11].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("command.system.state.apply", result.response->contracts[12].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("query.control.catalog", result.response->contracts[13].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("query.effect.catalog", result.response->contracts[14].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("query.module.catalog", result.response->contracts[15].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("query.palette.catalog", result.response->contracts[16].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("query.palette.get", result.response->contracts[17].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("query.rendering.output", result.response->contracts[18].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("query.rendering.segment.definition", result.response->contracts[19].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("query.rendering.segment.state", result.response->contracts[20].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("query.system.state", result.response->contracts[21].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("command.system.lights.off", result.response->contracts[12].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("command.system.reboot", result.response->contracts[13].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("query.control.catalog", result.response->contracts[14].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("query.effect.catalog", result.response->contracts[15].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("query.module.catalog", result.response->contracts[16].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("query.palette.catalog", result.response->contracts[17].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("query.palette.get", result.response->contracts[18].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("query.rendering.output", result.response->contracts[19].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("query.rendering.segment.definition", result.response->contracts[20].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("query.rendering.segment.state", result.response->contracts[21].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("query.system.state", result.response->contracts[22].id.c_str());
 }
 
 void test_kernel_registers_effect_catalog_query_and_flows_tags()
@@ -1007,7 +1009,8 @@ void test_kernel_registers_and_executes_baseline_system_state_contracts_during_c
     Kernel kernel(configurationManager, hardwareManager, paletteManager, moduleManager, logger);
 
     TEST_ASSERT_TRUE(kernel.configure());
-    TEST_ASSERT_TRUE(kernel.commands().hasHandler<ApplySystemStateCommand>());
+    TEST_ASSERT_TRUE(kernel.commands().hasHandler<RebootCommand>());
+    TEST_ASSERT_TRUE(kernel.commands().hasHandler<TurnOffLightsCommand>());
     TEST_ASSERT_TRUE((kernel.queries().hasHandler<GetSystemStateQuery, SystemStateReadModel>()));
 
     const auto initialState = kernel.queries().execute<GetSystemStateQuery, SystemStateReadModel>(
@@ -1019,22 +1022,25 @@ void test_kernel_registers_and_executes_baseline_system_state_contracts_during_c
     TEST_ASSERT_EQUAL_UINT32(100, initialState.response->generatedAtMs);
     TEST_ASSERT_EQUAL_UINT32(0, initialState.response->stateVersion);
 
-    ApplySystemStateCommand command;
-    command.powerEnabled = false;
+    const auto turnOffLightsResult = kernel.commands().execute(TurnOffLightsCommand{}, serialQueryContext(1003));
 
-    const auto commandResult = kernel.commands().execute(command, serialQueryContext(1003));
+    TEST_ASSERT_TRUE(turnOffLightsResult.ok);
+    TEST_ASSERT_TRUE(turnOffLightsResult.newStateVersion.has_value());
+    TEST_ASSERT_EQUAL_UINT32(0, *turnOffLightsResult.newStateVersion);
 
-    TEST_ASSERT_TRUE(commandResult.ok);
-    TEST_ASSERT_TRUE(commandResult.newStateVersion.has_value());
-    TEST_ASSERT_EQUAL_UINT32(1, *commandResult.newStateVersion);
+    const auto rebootResult = kernel.commands().execute(RebootCommand{}, serialQueryContext(1004));
+
+    TEST_ASSERT_TRUE(rebootResult.ok);
+    TEST_ASSERT_TRUE(rebootResult.newStateVersion.has_value());
+    TEST_ASSERT_EQUAL_UINT32(0, *rebootResult.newStateVersion);
 
     const auto updatedState = kernel.queries().execute<GetSystemStateQuery, SystemStateReadModel>(
-        GetSystemStateQuery{}, serialQueryContext(1004));
+        GetSystemStateQuery{}, serialQueryContext(1005));
 
     TEST_ASSERT_TRUE(updatedState.ok);
     TEST_ASSERT_TRUE(updatedState.response.has_value());
-    TEST_ASSERT_FALSE(updatedState.response->powerEnabled);
-    TEST_ASSERT_EQUAL_UINT32(1, updatedState.response->stateVersion);
+    TEST_ASSERT_TRUE(updatedState.response->powerEnabled);
+    TEST_ASSERT_EQUAL_UINT32(0, updatedState.response->stateVersion);
 }
 
 void test_kernel_rejects_invalid_lifecycle_transition_with_stable_code()

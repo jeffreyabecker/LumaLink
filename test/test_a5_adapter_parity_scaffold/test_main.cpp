@@ -16,8 +16,6 @@
 #include "observability/Logger.h"
 #include "HostFsFixture.h"
 
-using PicoLED::ApplySystemStateCommand;
-using PicoLED::ApplySystemStateCommandHandler;
 using PicoLED::CommandBus;
 using PicoLED::CommandContext;
 using PicoLED::CommandResult;
@@ -37,9 +35,13 @@ using PicoLED::PaletteCatalogStore;
 using PicoLED::QueryBus;
 using PicoLED::QueryContext;
 using PicoLED::QueryResult;
+using PicoLED::RebootCommand;
+using PicoLED::RebootCommandHandler;
 using PicoLED::SerialControlAdapter;
 using PicoLED::SystemControlService;
 using PicoLED::SystemStateReadModel;
+using PicoLED::TurnOffLightsCommand;
+using PicoLED::TurnOffLightsCommandHandler;
 using PicoLED::Test::HostFsFixture;
 
 namespace
@@ -50,18 +52,24 @@ class ControlParityScaffoldFixture
   public:
     ControlParityScaffoldFixture()
     {
-        commandHandler.bind(service);
+        rebootCommandHandler.bind(service);
+        turnOffLightsCommandHandler.bind(service);
         queryHandler.bind(service);
 
-        const bool commandRegistered =
-            commands.registerHandler<ApplySystemStateCommand>("test.scaffold", commandHandler);
-        const bool validatorRegistered =
-            commands.registerValidator<ApplySystemStateCommand>("test.scaffold", commandHandler);
+        const bool rebootRegistered = commands.registerHandler<RebootCommand>("test.scaffold", rebootCommandHandler);
+        const bool rebootValidatorRegistered =
+            commands.registerValidator<RebootCommand>("test.scaffold", rebootCommandHandler);
+        const bool turnOffLightsRegistered =
+            commands.registerHandler<TurnOffLightsCommand>("test.scaffold", turnOffLightsCommandHandler);
+        const bool turnOffLightsValidatorRegistered =
+            commands.registerValidator<TurnOffLightsCommand>("test.scaffold", turnOffLightsCommandHandler);
         const bool queryRegistered =
             queries.registerHandler<GetSystemStateQuery, SystemStateReadModel>("test.scaffold", queryHandler);
 
-        TEST_ASSERT_TRUE(commandRegistered);
-        TEST_ASSERT_TRUE(validatorRegistered);
+        TEST_ASSERT_TRUE(rebootRegistered);
+        TEST_ASSERT_TRUE(rebootValidatorRegistered);
+        TEST_ASSERT_TRUE(turnOffLightsRegistered);
+        TEST_ASSERT_TRUE(turnOffLightsValidatorRegistered);
         TEST_ASSERT_TRUE(queryRegistered);
     }
 
@@ -76,7 +84,8 @@ class ControlParityScaffoldFixture
     }
 
     SystemControlService service;
-    ApplySystemStateCommandHandler commandHandler;
+    RebootCommandHandler rebootCommandHandler;
+    TurnOffLightsCommandHandler turnOffLightsCommandHandler;
     GetSystemStateQueryHandler queryHandler;
     CommandBus commands;
     QueryBus queries;
@@ -155,7 +164,8 @@ void ignore_placeholder(const char* adapterName, const char* contractName)
 
 } // namespace
 
-static_assert(PicoLED::IsCommandContract<ApplySystemStateCommand>);
+static_assert(PicoLED::IsCommandContract<RebootCommand>);
+static_assert(PicoLED::IsCommandContract<TurnOffLightsCommand>);
 static_assert(PicoLED::IsCommandContract<GetSystemStateQuery>);
 static_assert(PicoLED::IsReadModelContract<SystemStateReadModel>);
 
@@ -170,26 +180,23 @@ void tearDown()
 void test_parity_scaffold_direct_command_baseline_executes_through_command_bus()
 {
     ControlParityScaffoldFixture fixture;
-    ApplySystemStateCommand command;
-    command.powerEnabled = true;
 
-    const CommandResult result =
-        fixture.commands.execute(command, ControlParityScaffoldFixture::makeContext(ControlSource::Serial, 41));
+    const CommandResult result = fixture.commands.execute(
+        TurnOffLightsCommand{}, ControlParityScaffoldFixture::makeContext(ControlSource::Serial, 41));
 
     TEST_ASSERT_TRUE(result.ok);
     TEST_ASSERT_EQUAL_STRING("CMD_OK", result.code.c_str());
     TEST_ASSERT_EQUAL(41, result.correlationId);
     TEST_ASSERT_TRUE(fixture.service.powerEnabled());
-    TEST_ASSERT_EQUAL(1, fixture.service.stateVersion());
+    TEST_ASSERT_EQUAL(0, fixture.service.stateVersion());
 }
 
 void test_parity_scaffold_direct_query_baseline_executes_through_query_bus()
 {
     ControlParityScaffoldFixture fixture;
-    ApplySystemStateCommand command;
-    command.powerEnabled = false;
     TEST_ASSERT_TRUE(
-        fixture.commands.execute(command, ControlParityScaffoldFixture::makeContext(ControlSource::Module, 72)).ok);
+        fixture.commands.execute(RebootCommand{}, ControlParityScaffoldFixture::makeContext(ControlSource::Module, 72))
+            .ok);
 
     const QueryResult<SystemStateReadModel> result = fixture.queries.execute<GetSystemStateQuery, SystemStateReadModel>(
         GetSystemStateQuery{}, ControlParityScaffoldFixture::makeContext(ControlSource::Http, 73));
@@ -198,8 +205,8 @@ void test_parity_scaffold_direct_query_baseline_executes_through_query_bus()
     TEST_ASSERT_EQUAL_STRING("QRY_OK", result.code.c_str());
     TEST_ASSERT_EQUAL(73, result.correlationId);
     TEST_ASSERT_TRUE(result.response.has_value());
-    TEST_ASSERT_FALSE(result.response->powerEnabled);
-    TEST_ASSERT_EQUAL(1, result.response->stateVersion);
+    TEST_ASSERT_TRUE(result.response->powerEnabled);
+    TEST_ASSERT_EQUAL(0, result.response->stateVersion);
 }
 
 void test_parity_scaffold_serial_command_case_executes_through_serial_adapter()
@@ -207,12 +214,12 @@ void test_parity_scaffold_serial_command_case_executes_through_serial_adapter()
     SerialParityScaffoldFixture fixture;
 
     const auto commandResponse = fixture.adapter.handleJsonRequest(
-        R"json({"kind":"command","id":"command.system.state.apply","correlationId":81,"payload":{"powerEnabled":false}})json");
+        R"json({"kind":"command","id":"command.system.lights.off","correlationId":81,"payload":{}})json");
 
     TEST_ASSERT_TRUE(commandResponse.ok);
     TEST_ASSERT_EQUAL_STRING("CMD_OK", commandResponse.code.c_str());
     TEST_ASSERT_TRUE(commandResponse.stateVersion.has_value());
-    TEST_ASSERT_EQUAL_UINT32(1, *commandResponse.stateVersion);
+    TEST_ASSERT_EQUAL_UINT32(0, *commandResponse.stateVersion);
 }
 
 void test_parity_scaffold_serial_command_matches_direct_command_execution()
@@ -220,14 +227,11 @@ void test_parity_scaffold_serial_command_matches_direct_command_execution()
     ControlParityScaffoldFixture directFixture;
     SerialParityScaffoldFixture serialFixture;
 
-    ApplySystemStateCommand directCommand;
-    directCommand.powerEnabled = false;
-
     const CommandResult directResult = directFixture.commands.execute(
-        directCommand, ControlParityScaffoldFixture::makeContext(ControlSource::Serial, 181));
+        RebootCommand{}, ControlParityScaffoldFixture::makeContext(ControlSource::Serial, 181));
 
     const auto serialResponse = serialFixture.adapter.handleJsonRequest(
-        R"json({"kind":"command","id":"command.system.state.apply","correlationId":181,"payload":{"powerEnabled":false}})json");
+        R"json({"kind":"command","id":"command.system.reboot","correlationId":181,"payload":{}})json");
 
     TEST_ASSERT_EQUAL(directResult.ok, serialResponse.ok);
     TEST_ASSERT_EQUAL_STRING(directResult.code.c_str(), serialResponse.code.c_str());
@@ -239,12 +243,12 @@ void test_parity_scaffold_serial_command_matches_direct_command_execution()
 
 void test_parity_scaffold_http_command_case_is_placeholder_until_adapter_exists()
 {
-    ignore_placeholder("HTTP", "command.system.state.apply");
+    ignore_placeholder("HTTP", "command.system.reboot");
 }
 
 void test_parity_scaffold_ddp_command_case_is_placeholder_until_adapter_exists()
 {
-    ignore_placeholder("DDP", "command.system.state.apply");
+    ignore_placeholder("DDP", "command.system.lights.off");
 }
 
 void test_parity_scaffold_serial_query_case_executes_through_serial_adapter()
@@ -254,7 +258,7 @@ void test_parity_scaffold_serial_query_case_executes_through_serial_adapter()
     TEST_ASSERT_TRUE(
         fixture.adapter
             .handleJsonRequest(
-                R"json({"kind":"command","id":"command.system.state.apply","correlationId":82,"payload":{"powerEnabled":false}})json")
+                R"json({"kind":"command","id":"command.system.lights.off","correlationId":82,"payload":{}})json")
             .ok);
 
     const auto queryResponse = fixture.adapter.handleJsonRequest(
@@ -263,7 +267,7 @@ void test_parity_scaffold_serial_query_case_executes_through_serial_adapter()
     TEST_ASSERT_TRUE(queryResponse.ok);
     TEST_ASSERT_EQUAL_STRING("QRY_OK", queryResponse.code.c_str());
     TEST_ASSERT_EQUAL_UINT32(83, queryResponse.correlationId);
-    TEST_ASSERT_NOT_NULL(strstr(queryResponse.payloadJson.c_str(), "\"powerEnabled\":false"));
+    TEST_ASSERT_NOT_NULL(strstr(queryResponse.payloadJson.c_str(), "\"powerEnabled\":true"));
 }
 
 void test_parity_scaffold_serial_query_matches_direct_query_execution()
@@ -271,16 +275,15 @@ void test_parity_scaffold_serial_query_matches_direct_query_execution()
     ControlParityScaffoldFixture directFixture;
     SerialParityScaffoldFixture serialFixture;
 
-    ApplySystemStateCommand directCommand;
-    directCommand.powerEnabled = false;
-    TEST_ASSERT_TRUE(directFixture.commands
-                         .execute(directCommand, ControlParityScaffoldFixture::makeContext(ControlSource::Serial, 182))
-                         .ok);
+    TEST_ASSERT_TRUE(
+        directFixture.commands
+            .execute(TurnOffLightsCommand{}, ControlParityScaffoldFixture::makeContext(ControlSource::Serial, 182))
+            .ok);
 
     TEST_ASSERT_TRUE(
         serialFixture.adapter
             .handleJsonRequest(
-                R"json({"kind":"command","id":"command.system.state.apply","correlationId":182,"payload":{"powerEnabled":false}})json")
+                R"json({"kind":"command","id":"command.system.lights.off","correlationId":182,"payload":{}})json")
             .ok);
 
     const QueryResult<SystemStateReadModel> directQuery =

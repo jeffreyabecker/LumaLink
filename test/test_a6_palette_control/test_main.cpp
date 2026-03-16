@@ -107,7 +107,7 @@ void test_palette_control_contracts_are_published_through_shared_control_catalog
 
     TEST_ASSERT_TRUE(catalog.ok);
     TEST_ASSERT_TRUE(catalog.response.has_value());
-    TEST_ASSERT_EQUAL_UINT32(24, catalog.response->contracts.size());
+    TEST_ASSERT_EQUAL_UINT32(25, catalog.response->contracts.size());
     TEST_ASSERT_EQUAL_STRING("command.rendering.output.add", catalog.response->contracts[0].id.c_str());
     TEST_ASSERT_EQUAL_STRING("command.rendering.output.remove", catalog.response->contracts[1].id.c_str());
     TEST_ASSERT_EQUAL_STRING("command.rendering.segment.add", catalog.response->contracts[2].id.c_str());
@@ -121,18 +121,19 @@ void test_palette_control_contracts_are_published_through_shared_control_catalog
     TEST_ASSERT_EQUAL_STRING("command.rendering.segment.render-mode.set", catalog.response->contracts[9].id.c_str());
     TEST_ASSERT_EQUAL_STRING("command.rendering.segment.state.remove", catalog.response->contracts[10].id.c_str());
     TEST_ASSERT_EQUAL_STRING("command.rendering.segment.state.upsert", catalog.response->contracts[11].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("command.system.state.apply", catalog.response->contracts[12].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("query.control.catalog", catalog.response->contracts[13].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("query.effect.catalog", catalog.response->contracts[14].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("query.module.catalog", catalog.response->contracts[15].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("query.palette.catalog", catalog.response->contracts[16].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("query.palette.get", catalog.response->contracts[17].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("query.rendering.output", catalog.response->contracts[18].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("query.rendering.segment.definition", catalog.response->contracts[19].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("query.rendering.segment.state", catalog.response->contracts[20].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("query.serial.control.discovery", catalog.response->contracts[21].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("query.serial.control.status", catalog.response->contracts[22].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("query.system.state", catalog.response->contracts[23].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("command.system.lights.off", catalog.response->contracts[12].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("command.system.reboot", catalog.response->contracts[13].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("query.control.catalog", catalog.response->contracts[14].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("query.effect.catalog", catalog.response->contracts[15].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("query.module.catalog", catalog.response->contracts[16].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("query.palette.catalog", catalog.response->contracts[17].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("query.palette.get", catalog.response->contracts[18].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("query.rendering.output", catalog.response->contracts[19].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("query.rendering.segment.definition", catalog.response->contracts[20].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("query.rendering.segment.state", catalog.response->contracts[21].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("query.serial.control.discovery", catalog.response->contracts[22].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("query.serial.control.status", catalog.response->contracts[23].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("query.system.state", catalog.response->contracts[24].id.c_str());
 
     const auto* paletteCatalogContract = findContract(*catalog.response, "query.palette.catalog");
     const auto* paletteGetContract = findContract(*catalog.response, "query.palette.get");
