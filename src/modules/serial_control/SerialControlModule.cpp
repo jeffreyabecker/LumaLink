@@ -1,7 +1,9 @@
 #include "modules/serial_control/SerialControlModule.h"
 
 #include "kernel/Kernel.h"
+#include "modules/serial_control/SerialControlStreamFramer.h"
 #include "observability/Logger.h"
+#include "util/Json.h"
 
 #ifndef NATIVE_BUILD
 #include <Arduino.h>
@@ -43,6 +45,9 @@ SerialControlModule::~SerialControlModule() = default;
 bool SerialControlModule::setup(Kernel& kernel)
 {
     (void)kernel;
+#ifndef NATIVE_BUILD
+    streamFramer_ = std::make_unique<SerialControlStreamFramer>(Serial, SerialControlMaxFrameBytes);
+#endif
     return true;
 }
 
@@ -69,51 +74,48 @@ void SerialControlModule::runIoLoop(Kernel& kernel)
 #ifndef NATIVE_BUILD
 void SerialControlModule::pollSerialIo(Kernel& kernel)
 {
-    while (Serial.available() > 0)
+    if (streamFramer_ == nullptr)
     {
-        const int value = Serial.read();
-        if (value < 0)
-        {
-            return;
-        }
-
-        const char character = static_cast<char>(value);
-        if (droppingFrame_)
-        {
-            if (character == '\n')
-            {
-                droppingFrame_ = false;
-            }
-            continue;
-        }
-
-        if (character == '\r')
-        {
-            continue;
-        }
-
-        if (character == '\n')
-        {
-            processBufferedFrame();
-            continue;
-        }
-
-        if (buffer_.size() >= SerialControlMaxFrameBytes)
-        {
-            buffer_.clear();
-            droppingFrame_ = true;
-            kernel.logger().warn("Serial control frame exceeded the configured maximum size",
-                                 std::string("module:") + std::string(SerialControlModuleName));
-            continue;
-        }
-
-        buffer_.push_back(character);
+        kernel.logger().warn("Serial control stream framer was not initialized",
+                             std::string("module:") + std::string(SerialControlModuleName));
+        return;
     }
+
+    streamFramer_->poll([this, &kernel](const std::string_view messageId, const std::string_view messageEnvelope)
+                        { processBufferedFrame(kernel, messageId, messageEnvelope); });
 }
 
-void SerialControlModule::processBufferedFrame()
+void SerialControlModule::processBufferedFrame(Kernel& kernel, const std::string_view messageId,
+                                               const std::string_view messageEnvelope)
 {
-    buffer_.clear();
+    JsonDocument requestDocument;
+    const auto error = deserializeJson(requestDocument, messageEnvelope.data(), messageEnvelope.size());
+    if (error)
+    {
+        kernel.logger().warn("Serial control message envelope was not valid JSON",
+                             std::string("module:") + std::string(SerialControlModuleName));
+        return;
+    }
+
+    const JsonObjectConst requestEnvelope = requestDocument.as<JsonObjectConst>();
+    if (requestEnvelope.isNull())
+    {
+        kernel.logger().warn("Serial control message envelope must decode to a JSON object",
+                             std::string("module:") + std::string(SerialControlModuleName));
+        return;
+    }
+
+    JsonDocument responseDocument =
+        kernel.messageBus().dispatchToJsonDocument(messageId, requestEnvelope, SerialSource);
+    const JsonObjectConst responseEnvelope = responseDocument.as<JsonObjectConst>();
+    const std::string_view responseMessageId =
+        responseEnvelope["messageId"].is<const char*>() ? (responseEnvelope["messageId"] | messageId) : messageId;
+
+    arduino::Stream& stream = streamFramer_->stream();
+    stream.print(responseMessageId.data());
+    stream.print("\r\n");
+    serializeJson(responseDocument, stream);
+    stream.print("\r\n.\r\n");
 }
 #endif
 

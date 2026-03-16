@@ -1,5 +1,6 @@
 #pragma once
 
+#include <memory>
 #include <string>
 
 #include "module/Module.h"
@@ -8,6 +9,10 @@ namespace PicoLED
 {
 
 class Kernel;
+
+#ifndef NATIVE_BUILD
+class SerialControlStreamFramer;
+#endif
 
 class SerialControlModule : public Module
 {
@@ -23,10 +28,11 @@ class SerialControlModule : public Module
 
 #ifndef NATIVE_BUILD
     void pollSerialIo(Kernel& kernel);
-    void processBufferedFrame();
+    void processBufferedFrame(Kernel& kernel, std::string_view messageId, std::string_view messageEnvelope);
 
-    std::string buffer_{};
-    bool droppingFrame_ = false;
+    std::unique_ptr<SerialControlStreamFramer> streamFramer_{};
+
+    static constexpr std::string_view SerialSource = "serial";
 #endif
 };
 
