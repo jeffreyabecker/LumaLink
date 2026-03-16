@@ -13,6 +13,12 @@ The immediate goal is to make `P1-07` actionable:
 
 should remain transport-agnostic contract types rather than gradually becoming wrappers around control services, adapter envelopes, or subsystem internals.
 
+Message-runtime note:
+
+- Commands and queries are contract categories over one control model.
+- They should not imply separate runtime transport implementations.
+- The new `src/msgbus/` path is the shared runtime direction; command/query distinction should stay in intent, read-model expectations, and compatibility-facing vocabulary rather than in separate bus mechanics.
+
 This document complements:
 
 - [08-control-interfaces.md](../vision-plan/08-control-interfaces.md)
@@ -42,6 +48,12 @@ Examples in the current tree:
 
 These types are the stable contract seen by adapters, tests, and dynamic clients.
 
+Runtime implication:
+
+- A command DTO is still a command because it represents mutation intent.
+- A query DTO is still a query because it represents a read request.
+- Neither category should require a distinct runtime bus once the shared `MessageBus` path replaces the legacy split.
+
 ### 2. Control Subsystem Implementation
 
 These are the executable application-layer pieces that apply policy and mutate state:
@@ -62,8 +74,15 @@ Examples in the current tree:
 - [src/kernel/RenderingManager.h](../../src/kernel/RenderingManager.h)
 - [src/kernel/RenderingManager.cpp](../../src/kernel/RenderingManager.cpp)
 - [src/control/ControlDispatcher.h](../../src/control/ControlDispatcher.h)
+- [src/msgbus/MessageBus.h](../../src/msgbus/MessageBus.h)
 
 These files may depend on CQRS DTOs, but CQRS DTO headers must not depend back on these service or dispatcher types.
+
+Current transition note:
+
+- `CommandBus`, `QueryBus`, and `ControlDispatcher` remain the active legacy runtime surface.
+- The shared `src/msgbus/` implementation is the new runtime direction and should stay transport-agnostic.
+- JSON binding registration, endpoint registration helpers, and `JsonDocument` dispatch belong to the control-boundary implementation layer, not to the contract DTO layer.
 
 Command-side implementation note:
 
@@ -87,6 +106,12 @@ Example in the current tree:
 
 This layer may reference contract schemas and type ids, but it should not become the place where domain command/query/read-model DTOs are defined.
 - [src/control/contracts/rendering/RenderingControlContracts.h](../../src/control/contracts/rendering/RenderingControlContracts.h)
+
+In the unified message path, this same boundary also owns:
+
+- message-id keyed JSON decode/encode bindings,
+- endpoint-registration helpers that wire typed handlers plus JSON bindings together,
+- `JsonDocument` request/response dispatch wrappers for adapters or modules that should not depend on typed message-bus details.
 
 Current control-support note:
 
@@ -131,12 +156,13 @@ Completing `P1-07` should mean the following rules are true across the codebase.
 
 Use this dependency rule everywhere:
 
-`adapters -> control support -> CQRS contracts -> control integration/runtime`
+`adapters -> control support / msgbus boundary wrappers -> CQRS contracts -> control integration/runtime`
 
 More precisely:
 
 - adapters may depend on control support and CQRS contract headers,
 - control support may depend on CQRS contract metadata,
+- msgbus boundary wrappers may depend on CQRS contract metadata and the shared typed message runtime,
 - control services or owner-side control integration code may depend on CQRS contract headers,
 - CQRS contract headers must not depend on adapters or control services.
 
@@ -209,8 +235,15 @@ For example:
 - `ReplaceOutputsConfigCommand`, `ReplaceSegmentConfigCommand`, `ReplaceRenderStateConfigCommand`, `SetSegmentEnabledCommand`, `SetSegmentPaletteCommand`, `SetSegmentEffectCommand`, `GetOutputQuery`, `GetSegmentDefinitionQuery`, and `GetSegmentStateQuery` belong in rendering contracts headers.
 - `GetControlCatalogQuery` and `ControlCatalogReadModel` belong in a contracts header.
 - `ControlRequestEnvelope` does not belong in a contracts header for the system domain; it belongs in control support.
+- `JsonMessage` decode/encode bindings and the `JsonDocument` dispatcher wrapper do not belong in CQRS contract headers; they belong in control-boundary implementation code.
 - `RebootCommandHandler` and `TurnOffLightsCommandHandler` belong in the service layer, not in contract headers.
 - Command validation failures belong to command-handler implementation flow, not to transport envelopes or command DTOs.
+
+Terminology rule:
+
+- Keep command/query naming where it clarifies intent and client expectations.
+- Do not use command/query naming to justify separate runtime transport stacks once the shared `MessageBus` path is available.
+- A command or query contract may be cataloged separately without requiring a command-only or query-only bus implementation.
 
 For rendering specifically:
 
@@ -225,6 +258,7 @@ For rendering specifically:
 Treat these as refactor triggers:
 
 - A command/query/read-model type includes transport-only fields.
+- A command/query/read-model type assumes that its category implies a dedicated runtime bus or transport lane.
 - A read model is reused as the mutable internal storage object for a subsystem.
 - A contracts header includes dispatcher, adapter, or service implementation headers.
 - A service header starts defining JSON envelope DTOs.

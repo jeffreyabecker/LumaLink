@@ -67,6 +67,12 @@ Current concrete roots in code:
 - `App`: `ConfigurationManager`, `HardwareManager`, `PaletteCatalogStore`, `RenderingManager`, `ModuleManager`, `Logger`, `Kernel`
 - `Kernel`: `CommandBus`, `QueryBus`, `ControlCatalogProvider`, `ControlDispatcher`, baseline control services and handlers
 
+New-path ownership note:
+
+- The unified message-bus runtime under `src/msgbus/` is implemented today as a parallel-port seam rather than as the active app-level control root.
+- Until caller migration begins, the new-path `MessageBus`, endpoint registrar, JSON binding registry, and `JsonDocument` dispatcher should be treated as control-boundary infrastructure owned by whichever future control integration root instantiates them.
+- That state should remain startup-built and read-mostly after registration, just like the legacy control registries.
+
 ## State Inventory
 
 ### Immutable program-text state
@@ -105,6 +111,9 @@ Notes:
 | Registered effect catalog, stable effect ids, source-module ownership, and catalog version | RAM | `EffectManager` | `Kernel`, `EffectModule`-derived modules, render/effect queries, tests | `registerEffectFromModule()`, `registerEffect()`, `find()`, `registrations()`, `unregisterEffectsFromModule()` | Core 0; mutate only during boot-time kernel/module lifecycle or other explicitly controlled activation points |
 | Command handler registry, dispatch metadata, and execution observation hooks        | RAM     | `CommandBus`                           | `Kernel`, modules, `ControlDispatcher`          | Startup registration plus `execute()` / `executeDetailed()` at runtime | Registration on Core 0 startup; runtime execution may be invoked by ingress tasks but mutation should stop after startup |
 | Query handler registry                                                               | RAM     | `QueryBus`                             | `Kernel`, modules, `ControlDispatcher`          | Startup registration plus `execute()` at runtime           | Registration on Core 0 startup; runtime execution may be invoked by ingress tasks but mutation should stop after startup |
+| Unified message registration table, typed-dispatch metadata, and message-id lookup state in the `src/msgbus/` parallel port | RAM | Future control integration owner of `MessageBus`; today this is test-owned or setup-owned parallel-port state rather than live app-root state | future control-boundary setup code, new-path tests, later transport adapters | `MessageBus::registerHandler()`, typed `dispatch()`, and message-id inspection helpers | Startup-built on Core 0; treat as read-mostly once registration is complete |
+| JSON binding registry for transport-exposed message ids in the `src/msgbus/` parallel port | RAM | Future control integration owner of the control-boundary binding registry; today this is new-path setup/test state | future endpoint-registration code, JSON dispatcher wrapper, new-path tests | explicit message-id decode/encode binding registration at control-boundary setup | Startup-built on Core 0; read-mostly after registration |
+| `JsonDocument` dispatcher wrapper and module-facing JSON dispatch interface in the `src/msgbus/` parallel port | RAM | Future control-module integration root that exposes transport-facing JSON dispatch; today this is new-path seam state | future HTTP/serial/DDP adapters, module-facing dispatch users, tests | `IJsonDocumentDispatcher` and the control-boundary wrapper over `MessageBus` | Core 0 control-boundary ownership unless a later transport task model requires a synchronized handoff |
 | Control contract catalog and catalog generation counter                              | RAM     | `ControlCatalogProvider`               | `Kernel`, modules, adapters, discovery queries  | `register*Contract()`, `snapshot()`, `catalogGeneration()` | Core 0; mutate at startup or controlled module activation points only                                    |
 | Control request dispatch registrations                                               | RAM     | `ControlDispatcher`                    | Adapters such as serial control                 | `registerCommand()`, `registerQuery()`, `dispatch()`       | Core 0; mutate at startup or controlled module activation points only                                    |
 | System power/brightness/version state                                                | RAM     | `SystemControlService` in current code | Command/query handlers, control adapters through the buses | `apply()`, `snapshot()`                                    | Core 0 today; long-term this should hand off render-owned application state to Core 1 rather than becoming a second render source of truth |
@@ -113,7 +122,9 @@ Notes:
 Notes:
 
 - `EffectManager`, `CommandBus`, `QueryBus`, `ControlCatalogProvider`, and `ControlDispatcher` use unsynchronized `std::vector` storage. They should be treated as startup-built registries that become read-mostly once `Kernel::begin()` completes.
+- The same startup-built, read-mostly rule should apply to the new `src/msgbus/` registration tables and JSON binding registry once the unified path is wired into the live control graph.
 - `CommandBus` no longer owns a separate validator registry; command handlers own staged validation orchestration and return validation failures through the command execution seam.
+- The new `src/msgbus/` runtime keeps transport serialization out of the typed bus itself; JSON decode and encode ownership belongs to explicit control-boundary bindings and the `JsonDocument` dispatcher wrapper.
 - `ControlDispatcher` now uses the detailed command execution path so transport response envelopes can preserve the full validation-error vector while keeping the legacy top-level error code/message fields stable.
 - `Logger` is currently an in-memory ring buffer with no visible locking. That implies either single-task ownership or a future synchronization wrapper if multiple tasks will log concurrently.
 
@@ -169,6 +180,7 @@ The allowed access modes for state should be narrow and explicit.
 | Direct owner method call in same task/core domain | Normal synchronous service use                    | `PaletteCatalogStore::palettes()`, `RenderingManager::snapshot()`, `HardwareManager::allocate()` |
 | Raw document persistence through gateway          | Filesystem-backed config                          | `ConfigurationManager::readDocument()`, `ConfigurationManager::writeDocument()` plus owner-side codecs |
 | Command/query dispatch                            | Cross-interface control and read-model projection | `CommandBus::execute()`, `QueryBus::execute()`, `ControlDispatcher::dispatch()`       |
+| Typed message dispatch / boundary JSON dispatch   | Unified control-runtime path and adapter-facing message transport | `MessageBus::dispatch()`, handler registration plus JSON binding setup, `IJsonDocumentDispatcher::dispatch()` |
 | Task registration plus private task loop          | Long-running ingress or background work           | `SerialControlModule::State::registerIoTask()`                                        |
 | Queue or handoff to owner task                    | Cross-core mutable state transitions              | Target pattern for render-owned state                                                 |
 
@@ -176,6 +188,7 @@ The following access modes should be treated as invalid design unless a dedicate
 
 - retaining parsed config state across async boundaries instead of keeping parsing local to the owning codec or store,
 - mutating `CommandBus`, `QueryBus`, `ControlCatalogProvider`, or `ControlDispatcher` from multiple tasks at runtime,
+- mutating future `src/msgbus/` registration tables or JSON binding registries from multiple tasks at runtime,
 - writing render-owned output state directly from HTTP or serial ingress code,
 - bypassing `PaletteCatalogStore` to manipulate persisted palette files directly.
 
@@ -263,6 +276,7 @@ These are the main places where concurrency work can go wrong if ownership is no
 - `SystemControlService` currently owns power and brightness in RAM, but render integration is still shallow; that state must not diverge from future render-owned application state.
 - `Logger` is currently unsynchronized and should not silently become a cross-core shared mutable structure.
 - Control registries are mutable vectors today and should be treated as startup-built state, not hot-reloaded shared state, until synchronization rules exist.
+- The new `src/msgbus/` runtime follows the same ownership expectation: registration and binding setup should happen during controlled startup or controlled module activation, not as ad hoc hot-reload mutation from arbitrary tasks.
 - `OutputManager` has a good ownership shape but is not yet the wired top-level authority in the live app graph.
 - The remaining render command queue risks are around bounded-queue overflow policy and whether future batching or coalescing rules are allowed; ownership transfer and the current granular command vocabulary should remain explicit in code and docs.
 

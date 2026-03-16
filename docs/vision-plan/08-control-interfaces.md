@@ -14,6 +14,13 @@ can each fully control the system with comparable sophistication and correctness
 
 The architecture goal is capability parity at the command/query layer, with transport-specific differences only in framing, auth, and delivery semantics.
 
+Implementation status note:
+
+- The repo now has a unified message-runtime parallel port under `src/msgbus/`.
+- That new path provides the shared typed `MessageBus`, explicit JSON binding registration, endpoint registration helpers, and a `JsonDocument` dispatcher wrapper.
+- The existing `CommandBus`, `QueryBus`, and `ControlDispatcher` remain the active legacy surface until caller migration is completed in a later replacement phase.
+- Commands and queries remain useful domain vocabulary, but they should no longer imply separate runtime transport lanes.
+
 Control-hosting rule:
 
 - Serial control, DDP control, and HTTP/REST control should all be hosted by modules.
@@ -90,6 +97,8 @@ Do not couple read DTOs directly to mutation internals.
 
 ### Command Side
 
+Commands remain intent categories over the shared message runtime. They should not require a distinct runtime bus once migration completes.
+
 Command handlers should provide:
 
 - Intent-specific command contracts (e.g., `SetBrightness`, `ApplySegmentEffect`, `SetPaletteSelection`).
@@ -109,7 +118,15 @@ Current command acceptance seam:
 - `CommandBus::executeDetailed()` exposes the full expected-based command result for transport and dispatcher code that needs the full validation vector.
 - The control response envelope may now carry the full `validationErrors` array while still promoting the first failure into the top-level outward `code` and `message` fields.
 
+Unified-runtime direction:
+
+- The new `src/msgbus/` path uses one typed `MessageBus` runtime for all message categories.
+- Command-style messages should migrate onto that shared runtime through control-owned endpoint registration helpers rather than through a separate command-only transport lane.
+- JSON request and response serialization now belongs to explicit control-boundary bindings and the `JsonDocument` dispatcher wrapper, not to command DTOs or handler internals.
+
 ### Query Side
+
+Queries remain read-model categories over the shared message runtime. They should not require a distinct runtime bus once migration completes.
 
 Query services should provide:
 
@@ -117,6 +134,12 @@ Query services should provide:
 - Interface-neutral views of state (same meaning across REST/Serial/DDP).
 - Capability and schema discovery for dynamic clients.
 - Efficient snapshots for constrained devices.
+
+Unified-runtime direction:
+
+- Query-style messages should migrate through the same `MessageBus` runtime used by commands and any future message categories.
+- Query-specific behavior should stay in the contract and handler semantics, not in a separate runtime transport stack.
+- Boundary serialization should continue to happen through control-owned JSON bindings and the `JsonDocument` dispatcher wrapper.
 
 ---
 
@@ -139,8 +162,10 @@ Module-Hosted Control Surfaces
                 │
                 ▼
 Control Application Layer (transport-agnostic)
-   ├─ CommandBus / CommandHandlers
-   ├─ QueryServices / ReadModels
+   ├─ MessageBus (parallel-port runtime under `src/msgbus/`)
+   ├─ Endpoint registration helpers + JSON binding registry
+   ├─ JsonDocument dispatcher wrapper / module-facing JSON dispatcher
+   ├─ Legacy CommandBus / QueryBus / ControlDispatcher compatibility surface
    └─ Handler-owned Validation + Policy + Concurrency rules
                 │
                 ▼
@@ -155,6 +180,11 @@ Adapters should remain thin and never duplicate domain rules, but they should st
 
 Implementation note:
 
+- `src/msgbus/` is the intended shared runtime path for future control dispatch.
+- JSON decode and encode behavior is now modeled as an explicit control-boundary concern through message bindings rather than as an implicit requirement on all message contracts.
+- `MessageEndpointRegistrar` is the intended one-call helper for wiring typed handler registration plus transport serialization at the control boundary.
+- `IJsonDocumentDispatcher` is the intended module-facing seam for adapters or modules that should only know about transport-shaped `JsonDocument` requests and responses.
+- The legacy control buses remain in place until a later replacement phase ports callers and handlers incrementally.
 - The command bus no longer owns a separate validator-registration path.
 - Validation orchestration lives with the registered command handler for that command type.
 - Transport adapters should decode once, dispatch once, and rely on the shared command handler seam rather than introducing adapter-local semantic validation forks.
@@ -199,6 +229,12 @@ This should integrate with task/queue architecture from [11-freertos-tasks.md](1
 - DDP integration in the `ddp.control` module should map stream and control intents into the same internal command model where applicable.
 - Module-provided controls should register command/query contracts once and be available through all interfaces.
 - The web control experience should be hosted by the `http` module and extended through `ui.extensions.*` descriptors rather than a separate non-module UI control path.
+
+Migration note:
+
+- While the legacy control buses remain active, adapters may still enter through `ControlDispatcher`.
+- The replacement target is one shared `src/msgbus/` runtime plus control-owned JSON binding and dispatch seams.
+- Caller migration and legacy retirement remain deferred until the new path is fully implemented and vetted.
 
 Serial hosting note:
 
