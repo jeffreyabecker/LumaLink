@@ -3,6 +3,11 @@
 #include <span>
 #include <string_view>
 
+#include "control/CommandBus.h"
+#include "control/ControlCatalogProvider.h"
+#include "control/ControlDispatcher.h"
+#include "control/QueryBus.h"
+#include "control/contracts/rendering/RenderingControlContracts.h"
 #include "config/RenderingConfigs.h"
 #include "kernel/ConfigurationManager.h"
 #include "kernel/ConfiguredRenderStateStore.h"
@@ -13,7 +18,6 @@ namespace PicoLED
 {
 
 class EffectManager;
-class RenderingControlService;
 
 class RenderingManager
 {
@@ -43,9 +47,28 @@ class RenderingManager
     [[nodiscard]] bool setSegmentEffectStages(std::string_view segmentKey,
                                               std::vector<ConfiguredRenderEffectStage> effectStages);
     [[nodiscard]] bool setSegmentDisplay(std::string_view segmentKey, std::vector<Color> colors);
+    [[nodiscard]] bool registerControlHandlers(CommandBus& commands, QueryBus& queries, std::string_view owner);
+    [[nodiscard]] bool registerControlCatalog(ControlCatalogProvider& catalog, std::string_view provider) const;
+    [[nodiscard]] bool registerControlDispatcher(ControlDispatcher& dispatcher, std::string_view provider) const;
 
   private:
-    friend class RenderingControlService;
+    class OutputsQueryHandler;
+    class SegmentsQueryHandler;
+    class RenderStateQueryHandler;
+    class AddOutputCommandHandler;
+    class RemoveOutputCommandHandler;
+    class AddSegmentDefinitionCommandHandler;
+    class RemoveSegmentDefinitionCommandHandler;
+    class UpsertSegmentStateCommandHandler;
+    class RemoveSegmentStateCommandHandler;
+    class SetSegmentRenderModeCommandHandler;
+    class SetSegmentPaletteCommandHandler;
+    class SetSegmentEffectStageCommandHandler;
+    class RemoveSegmentEffectStageCommandHandler;
+    class SetSegmentEffectStagesCommandHandler;
+    class SetSegmentDisplayCommandHandler;
+
+    void bindControlHandlers();
 
     [[nodiscard]] uint32_t stateVersion() const;
     [[nodiscard]] uint32_t outputGeneration() const;
@@ -79,6 +102,21 @@ class RenderingManager
     ConfigurationManager& configurationManager_;
     const EffectManager* effectManager_ = nullptr;
     IRenderCommandQueue* renderCommandQueue_ = nullptr;
+    OutputsQueryHandler* outputsQueryHandler_ = nullptr;
+    SegmentsQueryHandler* segmentsQueryHandler_ = nullptr;
+    RenderStateQueryHandler* renderStateQueryHandler_ = nullptr;
+    AddOutputCommandHandler* addOutputCommandHandler_ = nullptr;
+    RemoveOutputCommandHandler* removeOutputCommandHandler_ = nullptr;
+    AddSegmentDefinitionCommandHandler* addSegmentDefinitionCommandHandler_ = nullptr;
+    RemoveSegmentDefinitionCommandHandler* removeSegmentDefinitionCommandHandler_ = nullptr;
+    UpsertSegmentStateCommandHandler* upsertSegmentStateCommandHandler_ = nullptr;
+    RemoveSegmentStateCommandHandler* removeSegmentStateCommandHandler_ = nullptr;
+    SetSegmentRenderModeCommandHandler* setSegmentRenderModeCommandHandler_ = nullptr;
+    SetSegmentPaletteCommandHandler* setSegmentPaletteCommandHandler_ = nullptr;
+    SetSegmentEffectStageCommandHandler* setSegmentEffectStageCommandHandler_ = nullptr;
+    RemoveSegmentEffectStageCommandHandler* removeSegmentEffectStageCommandHandler_ = nullptr;
+    SetSegmentEffectStagesCommandHandler* setSegmentEffectStagesCommandHandler_ = nullptr;
+    SetSegmentDisplayCommandHandler* setSegmentDisplayCommandHandler_ = nullptr;
     OutputsConfig outputsConfig_{};
     SegmentConfig segmentConfig_{};
     ConfiguredRenderStateStore configuredState_{};

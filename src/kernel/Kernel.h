@@ -12,8 +12,6 @@
 #include "control/ControlCatalogProvider.h"
 #include "control/ControlDispatcher.h"
 #include "control/QueryBus.h"
-#include "control/services/PaletteControlService.h"
-#include "control/services/RenderingControlService.h"
 #include "control/services/SystemControlService.h"
 #include "render/PaletteDefinitions.h"
 #include "kernel/ConfigurationManager.h"
@@ -146,8 +144,6 @@ class Kernel
     ControlCatalogProvider controlCatalogProvider_{};
     ControlDispatcher controlDispatcher_{};
     ControlCatalogQueryHandler controlCatalogQueryHandler_{};
-    PaletteControlService paletteControlService_{};
-    RenderingControlService renderingControlService_{};
     SystemControlService systemControlService_{};
     ApplySystemStateCommandHandler applySystemStateCommandHandler_{};
     GetSystemStateQueryHandler getSystemStateQueryHandler_{};

@@ -73,7 +73,8 @@ static constexpr std::string_view DefaultFallbackPaletteStops = "0,000000|255,FF
 
 [[nodiscard]] RuntimePaletteFactory makeRainbowPaletteFactory()
 {
-    return []() -> RuntimePaletteHandle {
+    return []() -> RuntimePaletteHandle
+    {
         auto palette = std::make_unique<lw::colors::palettes::RainbowPaletteGenerator<Color>>();
         return palette;
     };
@@ -81,7 +82,8 @@ static constexpr std::string_view DefaultFallbackPaletteStops = "0,000000|255,FF
 
 [[nodiscard]] RuntimePaletteFactory makeTemporalRainbowPaletteFactory()
 {
-    return []() -> RuntimePaletteHandle {
+    return []() -> RuntimePaletteHandle
+    {
         auto palette = std::make_unique<lw::colors::palettes::TemporalRainbowPaletteGenerator<Color>>();
         return palette;
     };
@@ -89,7 +91,8 @@ static constexpr std::string_view DefaultFallbackPaletteStops = "0,000000|255,FF
 
 [[nodiscard]] RuntimePaletteFactory makeRandomSmoothPaletteFactory()
 {
-    return []() -> RuntimePaletteHandle {
+    return []() -> RuntimePaletteHandle
+    {
         auto palette = std::make_unique<lw::colors::palettes::RandomSmoothPaletteGenerator<Color>>();
         return palette;
     };
@@ -97,16 +100,17 @@ static constexpr std::string_view DefaultFallbackPaletteStops = "0,000000|255,FF
 
 [[nodiscard]] RuntimePaletteFactory makeRandomCyclePaletteFactory()
 {
-    return []() -> RuntimePaletteHandle {
+    return []() -> RuntimePaletteHandle
+    {
         auto palette = std::make_unique<lw::colors::palettes::RandomCyclePaletteGenerator<Color>>();
         return palette;
     };
 }
 
-template <typename TPalette>
-[[nodiscard]] RuntimePaletteInterface::SettingsDescriptorView paletteSettingsMetadata()
+template <typename TPalette> [[nodiscard]] RuntimePaletteInterface::SettingsDescriptorView paletteSettingsMetadata()
 {
-    return RuntimePaletteInterface::SettingsDescriptorView(TPalette::AllowedSettings.data(), TPalette::AllowedSettings.size());
+    return RuntimePaletteInterface::SettingsDescriptorView(TPalette::AllowedSettings.data(),
+                                                           TPalette::AllowedSettings.size());
 }
 
 [[nodiscard]] RuntimePaletteInterface::SettingsDescriptorView
@@ -239,7 +243,91 @@ void sortPalettes(std::vector<PaletteCatalogEntry>& palettes)
     std::sort(palettes.begin(), palettes.end(), paletteLess);
 }
 
+[[nodiscard]] PaletteControl::PaletteCatalogEntryReadModel toEntryReadModel(const PaletteCatalogEntry& palette)
+{
+    PaletteControl::PaletteCatalogEntryReadModel entry;
+    entry.id = palette.id;
+    entry.displayName = palette.displayName;
+    entry.parameters = palette.parameters;
+    return entry;
+}
+
+[[nodiscard]] PaletteControl::PaletteCatalogReadModel buildCatalogReadModel(const PaletteCatalogStore& paletteStore)
+{
+    PaletteControl::PaletteCatalogReadModel model;
+    model.stateVersion = static_cast<uint32_t>(paletteStore.catalogVersion());
+
+    for (const PaletteCatalogEntry& palette : paletteStore.palettes())
+    {
+        model.palettes.push_back(toEntryReadModel(palette));
+    }
+
+    return model;
+}
+
+[[nodiscard]] PaletteControl::PaletteReadModel buildPaletteReadModel(const PaletteCatalogStore& paletteStore,
+                                                                     const PaletteCatalogEntry& palette)
+{
+    PaletteControl::PaletteReadModel model;
+    model.stateVersion = static_cast<uint32_t>(paletteStore.catalogVersion());
+    model.palette = toEntryReadModel(palette);
+    return model;
+}
+
 } // namespace
+
+class PaletteCatalogStore::PaletteCatalogQueryHandler
+    : public IQueryHandler<PaletteControl::GetPaletteCatalogQuery, PaletteControl::PaletteCatalogReadModel>
+{
+  public:
+    void bind(PaletteCatalogStore* paletteStore) { paletteStore_ = paletteStore; }
+
+    QueryResult<PaletteControl::PaletteCatalogReadModel> execute(const PaletteControl::GetPaletteCatalogQuery&,
+                                                                 const QueryContext& context) override
+    {
+        if (paletteStore_ == nullptr || !paletteStore_->ready())
+        {
+            return QueryResult<PaletteControl::PaletteCatalogReadModel>::failure(
+                context.correlationId, "PALETTE_QUERY_UNAVAILABLE", "Palette catalog query handler is not initialized");
+        }
+
+        return QueryResult<PaletteControl::PaletteCatalogReadModel>::success(
+            buildCatalogReadModel(*paletteStore_), context.correlationId, "Palette catalog snapshot");
+    }
+
+  private:
+    PaletteCatalogStore* paletteStore_ = nullptr;
+};
+
+class PaletteCatalogStore::PaletteQueryHandler
+    : public IQueryHandler<PaletteControl::GetPaletteQuery, PaletteControl::PaletteReadModel>
+{
+  public:
+    void bind(PaletteCatalogStore* paletteStore) { paletteStore_ = paletteStore; }
+
+    QueryResult<PaletteControl::PaletteReadModel> execute(const PaletteControl::GetPaletteQuery& query,
+                                                          const QueryContext& context) override
+    {
+        if (paletteStore_ == nullptr || !paletteStore_->ready())
+        {
+            return QueryResult<PaletteControl::PaletteReadModel>::failure(
+                context.correlationId, "PALETTE_QUERY_UNAVAILABLE", "Palette query handler is not initialized");
+        }
+
+        const PaletteCatalogEntry* palette = paletteStore_->findPalette(query.paletteId);
+        if (palette == nullptr)
+        {
+            return QueryResult<PaletteControl::PaletteReadModel>::failure(context.correlationId, "PALETTE_NOT_FOUND",
+                                                                          "Palette was not found");
+        }
+
+        return QueryResult<PaletteControl::PaletteReadModel>::success(buildPaletteReadModel(*paletteStore_, *palette),
+                                                                      context.correlationId, "Palette snapshot");
+    }
+
+  private:
+    PaletteCatalogStore* paletteStore_ = nullptr;
+};
 
 PaletteCatalogStore::PaletteCatalogStore() = default;
 
@@ -348,6 +436,45 @@ bool PaletteCatalogStore::registerPalette(std::string id, std::string displayNam
 
     ++catalogVersion_;
     return true;
+}
+
+void PaletteCatalogStore::bindControlHandlers()
+{
+    static PaletteCatalogQueryHandler catalogQueryHandler;
+    static PaletteQueryHandler paletteQueryHandler;
+
+    catalogQueryHandler.bind(this);
+    paletteQueryHandler.bind(this);
+
+    catalogQueryHandler_ = &catalogQueryHandler;
+    paletteQueryHandler_ = &paletteQueryHandler;
+}
+
+bool PaletteCatalogStore::registerControlHandlers(CommandBus& commands, QueryBus& queries, const std::string_view owner)
+{
+    (void)commands;
+    bindControlHandlers();
+
+    return queries.registerHandler<PaletteControl::GetPaletteCatalogQuery, PaletteControl::PaletteCatalogReadModel>(
+               owner, *catalogQueryHandler_) &&
+           queries.registerHandler<PaletteControl::GetPaletteQuery, PaletteControl::PaletteReadModel>(
+               owner, *paletteQueryHandler_);
+}
+
+bool PaletteCatalogStore::registerControlCatalog(ControlCatalogProvider& catalog, const std::string_view provider) const
+{
+    return catalog
+               .registerQueryContract<PaletteControl::GetPaletteCatalogQuery, PaletteControl::PaletteCatalogReadModel>(
+                   provider) &&
+           catalog.registerQueryContract<PaletteControl::GetPaletteQuery, PaletteControl::PaletteReadModel>(provider);
+}
+
+bool PaletteCatalogStore::registerControlDispatcher(ControlDispatcher& dispatcher,
+                                                    const std::string_view provider) const
+{
+    return dispatcher.registerQuery<PaletteControl::GetPaletteCatalogQuery, PaletteControl::PaletteCatalogReadModel>(
+               provider) &&
+           dispatcher.registerQuery<PaletteControl::GetPaletteQuery, PaletteControl::PaletteReadModel>(provider);
 }
 
 bool PaletteCatalogStore::registerPaletteInternal(std::string id, std::string displayName,

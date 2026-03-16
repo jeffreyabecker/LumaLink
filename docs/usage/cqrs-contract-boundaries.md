@@ -48,7 +48,7 @@ These are the executable application-layer pieces that apply policy and mutate s
 
 - command handlers,
 - query handlers,
-- control services,
+- control services or owner-registered CQRS integration code,
 - dispatcher registration,
 - catalog publication,
 - validation pipeline orchestration.
@@ -57,10 +57,10 @@ Examples in the current tree:
 
 - [src/control/services/SystemControlService.h](../../src/control/services/SystemControlService.h)
 - [src/control/services/SystemControlService.cpp](../../src/control/services/SystemControlService.cpp)
-- [src/control/services/PaletteControlService.h](../../src/control/services/PaletteControlService.h)
-- [src/control/services/PaletteControlService.cpp](../../src/control/services/PaletteControlService.cpp)
-- [src/control/services/RenderingControlService.h](../../src/control/services/RenderingControlService.h)
-- [src/control/services/RenderingControlService.cpp](../../src/control/services/RenderingControlService.cpp)
+- [src/kernel/PaletteCatalogStore.h](../../src/kernel/PaletteCatalogStore.h)
+- [src/kernel/PaletteCatalogStore.cpp](../../src/kernel/PaletteCatalogStore.cpp)
+- [src/kernel/RenderingManager.h](../../src/kernel/RenderingManager.h)
+- [src/kernel/RenderingManager.cpp](../../src/kernel/RenderingManager.cpp)
 - [src/control/ControlDispatcher.h](../../src/control/ControlDispatcher.h)
 
 These files may depend on CQRS DTOs, but CQRS DTO headers must not depend back on these service or dispatcher types.
@@ -120,13 +120,13 @@ Completing `P1-07` should mean the following rules are true across the codebase.
 
 Use this dependency rule everywhere:
 
-`adapters -> control support -> CQRS contracts -> control services/runtime`
+`adapters -> control support -> CQRS contracts -> control integration/runtime`
 
 More precisely:
 
 - adapters may depend on control support and CQRS contract headers,
 - control support may depend on CQRS contract metadata,
-- control services may depend on CQRS contract headers,
+- control services or owner-side control integration code may depend on CQRS contract headers,
 - CQRS contract headers must not depend on adapters or control services.
 
 If a DTO header needs to include `Kernel`, `ControlDispatcher`, `Serial`, or a service implementation header, the boundary is already being violated.
@@ -168,7 +168,6 @@ src/control/
     ControlSchemaSupport.h
   services/
     SystemControlService.h
-    PaletteControlService.h
   ControlDispatcher.h
   ControlCatalogProvider.h
 ```
@@ -186,7 +185,9 @@ Given the current codebase, the practical split should be:
 - `src/control/support/ControlSupport.h`
   - owns request/response envelopes, parsing/formatting helpers, and transport-facing shared support.
 - `src/control/services/*Service.*`
-  - owns handler execution and mutation/query logic.
+  - owns handler execution and mutation/query logic when that logic is not already owned by the authoritative runtime owner.
+- authoritative owner classes such as `src/kernel/PaletteCatalogStore.*` and `src/kernel/RenderingManager.*`
+  - may own handler execution and control registration directly when they are already the single runtime owner for that state domain.
 - `src/control/ControlDispatcher.*` and `src/control/ControlCatalogProvider.*`
   - own contract registration, lookup, and adapter dispatch orchestration.
 
@@ -201,7 +202,7 @@ For example:
 
 For rendering specifically:
 
-- output and segment descriptor mutation belongs behind rendering CQRS handlers rather than direct adapter access to `RenderingManager`,
+- output and segment descriptor mutation belongs behind rendering CQRS handlers registered by `RenderingManager` rather than direct adapter access to its mutation methods,
 - configured per-segment render intent (`enabled`, embedded `PaletteSourceConfig`, effect id, effect parameters) belongs behind rendering CQRS handlers as a separate `render-state` contract surface rather than being smuggled through topology DTOs,
 - read models such as `OutputsConfigReadModel` and `SegmentConfigReadModel` are projections over manager-owned state, not the mutable store itself,
 - `RenderStateConfigReadModel` is the projection for committed render intent and remains separate from the descriptor `segments` read model,

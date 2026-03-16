@@ -10,8 +10,6 @@
 #include "control/ControlCatalogProvider.h"
 #include "control/contracts/catalog/ControlCatalogContracts.h"
 #include "control/contracts/effects/EffectControlContracts.h"
-#include "control/services/PaletteControlService.h"
-#include "control/services/RenderingControlService.h"
 #include "module/Module.h"
 #include "module/ModuleCatalogContracts.h"
 #include "module/ModuleRegistry.h"
@@ -703,16 +701,14 @@ bool Kernel::registerBaselineContracts()
         return false;
     }
 
-    paletteControlService_.bind(paletteManager_);
-    if (!paletteControlService_.registerHandlers(commandBus_, queryBus_, PaletteSubsystem))
+    if (!paletteManager_.registerControlHandlers(commandBus_, queryBus_, PaletteSubsystem))
     {
         addIssue(KernelSubsystem, KernelQueryRegistrationFailed, "Baseline palette contract registration failed", true);
         (void)transitionTo(KernelPhase::Faulted);
         return false;
     }
 
-    renderingControlService_.bind(renderingManager_);
-    if (!renderingControlService_.registerHandlers(commandBus_, queryBus_, RenderingSubsystem))
+    if (!renderingManager_.registerControlHandlers(commandBus_, queryBus_, RenderingSubsystem))
     {
         addIssue(KernelSubsystem, KernelQueryRegistrationFailed, "Baseline rendering contract registration failed",
                  true);
@@ -722,10 +718,10 @@ bool Kernel::registerBaselineContracts()
 
     if (!systemControlService_.registerCatalog(controlCatalogProvider_, KernelSubsystem) ||
         !systemControlService_.registerDispatcher(controlDispatcher_, KernelSubsystem) ||
-        !paletteControlService_.registerCatalog(controlCatalogProvider_, PaletteSubsystem) ||
-        !paletteControlService_.registerDispatcher(controlDispatcher_, PaletteSubsystem) ||
-        !renderingControlService_.registerCatalog(controlCatalogProvider_, RenderingSubsystem) ||
-        !renderingControlService_.registerDispatcher(controlDispatcher_, RenderingSubsystem) ||
+        !paletteManager_.registerControlCatalog(controlCatalogProvider_, PaletteSubsystem) ||
+        !paletteManager_.registerControlDispatcher(controlDispatcher_, PaletteSubsystem) ||
+        !renderingManager_.registerControlCatalog(controlCatalogProvider_, RenderingSubsystem) ||
+        !renderingManager_.registerControlDispatcher(controlDispatcher_, RenderingSubsystem) ||
         !controlCatalogProvider_.registerQueryContract<GetControlCatalogQuery, ControlCatalogReadModel>(
             KernelSubsystem) ||
         !controlDispatcher_.registerQuery<GetControlCatalogQuery, ControlCatalogReadModel>(KernelSubsystem) ||
