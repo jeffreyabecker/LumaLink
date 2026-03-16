@@ -57,11 +57,6 @@ template <> struct JsonContractTraits<ApplySystemStateCommand>
             command.powerEnabled = json["powerEnabled"].as<bool>();
         }
 
-        if (!json["brightness"].isNull())
-        {
-            command.brightness = json["brightness"].as<uint16_t>();
-        }
-
         return command;
     }
 };
