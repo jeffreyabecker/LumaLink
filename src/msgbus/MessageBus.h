@@ -98,7 +98,7 @@ class MessageBus
 
     [[nodiscard]] std::size_t handlerCount() const { return registry_.handlerCount(); }
 
-    private:
+  private:
     OwnedMessageRegistry<IMessageHandlerBase> registry_;
 };
 

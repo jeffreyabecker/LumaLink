@@ -74,8 +74,7 @@ struct MessageDispatchError
 
 template <typename TResult> using MessageDispatchResult = std::expected<TResult, MessageDispatchError>;
 
-template <typename TResult>
-struct NormalizedMessageResult
+template <typename TResult> struct NormalizedMessageResult
 {
     bool ok = true;
     std::string code;
@@ -100,10 +99,10 @@ struct NormalizedMessageResult
     };
 }
 
-[[nodiscard]] inline MessageDispatchError normalizeMessageDispatchError(MessageDispatchError error,
-                                                                       const MessageContext& context,
-                                                                       std::string defaultCode = "MSG_DISPATCH_FAILED",
-                                                                       std::string defaultMessage = "Message dispatch failed")
+[[nodiscard]] inline MessageDispatchError
+normalizeMessageDispatchError(MessageDispatchError error, const MessageContext& context,
+                              std::string defaultCode = "MSG_DISPATCH_FAILED",
+                              std::string defaultMessage = "Message dispatch failed")
 {
     error.correlationId = context.correlationId;
 
@@ -121,8 +120,7 @@ struct NormalizedMessageResult
 }
 
 template <typename TResult>
-[[nodiscard]] NormalizedMessageResult<TResult> normalizeMessageSuccess(TResult payload,
-                                                                       const MessageContext& context,
+[[nodiscard]] NormalizedMessageResult<TResult> normalizeMessageSuccess(TResult payload, const MessageContext& context,
                                                                        std::string code = "MSG_OK",
                                                                        std::string message = "Message handled")
 {

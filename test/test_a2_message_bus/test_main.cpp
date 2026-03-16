@@ -8,14 +8,14 @@
 
 using PicoLED::HasMessageId;
 using PicoLED::IMessageHandler;
+using PicoLED::makeMessageContext;
 using PicoLED::MessageBus;
 using PicoLED::MessageContext;
 using PicoLED::MessageDispatchError;
 using PicoLED::MessageDispatchResult;
+using PicoLED::messageId;
 using PicoLED::MessageSource;
 using PicoLED::NormalizedMessageResult;
-using PicoLED::makeMessageContext;
-using PicoLED::messageId;
 using PicoLED::normalizeMessageSuccess;
 
 namespace
