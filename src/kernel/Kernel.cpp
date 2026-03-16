@@ -711,7 +711,7 @@ bool Kernel::registerBaselineContracts()
         return false;
     }
 
-    renderingControlService_.bind(renderingManager_, *ownedRenderPipeline_);
+    renderingControlService_.bind(renderingManager_);
     if (!renderingControlService_.registerHandlers(commandBus_, queryBus_, RenderingSubsystem))
     {
         addIssue(KernelSubsystem, KernelQueryRegistrationFailed, "Baseline rendering contract registration failed",

@@ -77,16 +77,6 @@ concept HasJsonContractTraitsSchema = requires {
 template <typename T>
 concept HasJsonSchema = HasMemberJsonSchema<T> || HasJsonContractTraitsSchema<T>;
 
-template <typename T>
-concept HasSchemaVersionField = requires(T& instance) {
-    { instance.schemaVersion } -> std::convertible_to<uint32_t>;
-};
-
-template <typename T>
-concept HasStateVersionField = requires(T& instance) {
-    { instance.stateVersion } -> std::convertible_to<uint32_t>;
-};
-
 template <typename T> struct UnwrapReferenceWrapper
 {
     using type = std::remove_cvref_t<T>;
@@ -102,8 +92,7 @@ template <typename T> using UnwrapReferenceWrapperT = typename UnwrapReferenceWr
 template <typename T>
 concept IsJsonSchemaSerializable = IsJsonSerializable<T> && HasJsonSchema<T>;
 
-template <typename T>
-concept IsReadModelContract = IsJsonSchemaSerializable<T> && HasSchemaVersionField<T> && HasStateVersionField<T>;
+template <typename T> concept IsReadModelContract = IsJsonSchemaSerializable<T>;
 
 template <typename TResponse>
 concept IsQueryResponseContract = IsReadModelContract<UnwrapReferenceWrapperT<TResponse>>;

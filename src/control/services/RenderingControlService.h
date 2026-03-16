@@ -12,12 +12,10 @@
 namespace PicoLED
 {
 
-class RenderPipeline;
-
 class RenderingControlService
 {
   public:
-    void bind(RenderingManager& renderingManager, const RenderPipeline& renderPipeline);
+    void bind(RenderingManager& renderingManager);
 
     [[nodiscard]] bool registerHandlers(CommandBus& commands, QueryBus& queries, std::string_view owner);
     [[nodiscard]] bool registerCatalog(ControlCatalogProvider& catalog, std::string_view provider);
@@ -27,7 +25,6 @@ class RenderingControlService
     class OutputsQueryHandler;
     class SegmentsQueryHandler;
     class RenderStateQueryHandler;
-    class AppliedStateQueryHandler;
     class ReplaceOutputsCommandHandler;
     class ReplaceSegmentsCommandHandler;
     class ReplaceRenderStateCommandHandler;
@@ -44,16 +41,12 @@ class RenderingControlService
     buildSegmentReadModel(const RenderingManager& renderingManager);
     [[nodiscard]] static RenderingControl::RenderStateConfigReadModel
     buildRenderStateReadModel(const RenderingManager& renderingManager);
-    [[nodiscard]] static RenderingControl::AppliedRenderStateReadModel
-    buildAppliedRenderStateReadModel(const RenderingManager& renderingManager, const RenderPipeline& renderPipeline);
     [[nodiscard]] static uint32_t configuredStateVersion(const RenderingManager& renderingManager);
 
     RenderingManager* renderingManager_ = nullptr;
-    const RenderPipeline* renderPipeline_ = nullptr;
     OutputsQueryHandler* outputsQueryHandler_ = nullptr;
     SegmentsQueryHandler* segmentsQueryHandler_ = nullptr;
     RenderStateQueryHandler* renderStateQueryHandler_ = nullptr;
-    AppliedStateQueryHandler* appliedStateQueryHandler_ = nullptr;
     ReplaceOutputsCommandHandler* replaceOutputsCommandHandler_ = nullptr;
     ReplaceSegmentsCommandHandler* replaceSegmentsCommandHandler_ = nullptr;
     ReplaceRenderStateCommandHandler* replaceRenderStateCommandHandler_ = nullptr;

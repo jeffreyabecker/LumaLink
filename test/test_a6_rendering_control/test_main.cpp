@@ -54,8 +54,6 @@ using PicoLED::Render::EffectParameterValueType;
 using PicoLED::Render::EffectRegistration;
 using PicoLED::Test::HostFsFixture;
 
-using PicoLED::RenderingControl::AppliedRenderStateReadModel;
-using PicoLED::RenderingControl::GetAppliedRenderStateQuery;
 using PicoLED::RenderingControl::GetOutputsConfigQuery;
 using PicoLED::RenderingControl::GetRenderStateConfigQuery;
 using PicoLED::RenderingControl::GetSegmentConfigQuery;
@@ -230,14 +228,6 @@ SegmentConfig makeSegmentConfig()
     return PicoLED::fromJsonObject<RenderStateConfigReadModel>(document.as<JsonObjectConst>());
 }
 
-[[nodiscard]] AppliedRenderStateReadModel parseAppliedRenderStatePayload(const ControlResponseEnvelope& response)
-{
-    JsonDocument document;
-    const auto error = deserializeJson(document, response.payloadJson.c_str());
-    TEST_ASSERT_FALSE(error);
-    return PicoLED::fromJsonObject<AppliedRenderStateReadModel>(document.as<JsonObjectConst>());
-}
-
 RenderStateConfig makeRenderStateConfig()
 {
     RenderStateConfig renderStateConfig;
@@ -337,7 +327,6 @@ void test_rendering_control_contract_handlers_are_registered_during_kernel_setup
     TEST_ASSERT_TRUE((fixture.kernel.queries().hasHandler<GetOutputsConfigQuery, OutputsConfigReadModel>()));
     TEST_ASSERT_TRUE((fixture.kernel.queries().hasHandler<GetSegmentConfigQuery, SegmentConfigReadModel>()));
     TEST_ASSERT_TRUE((fixture.kernel.queries().hasHandler<GetRenderStateConfigQuery, RenderStateConfigReadModel>()));
-    TEST_ASSERT_TRUE((fixture.kernel.queries().hasHandler<GetAppliedRenderStateQuery, AppliedRenderStateReadModel>()));
 }
 
 void test_rendering_control_contracts_are_published_through_shared_control_catalog()
@@ -364,10 +353,6 @@ void test_rendering_control_contracts_are_published_through_shared_control_catal
     TEST_ASSERT_NOT_NULL(findContract(*catalog.response, "query.rendering.outputs"));
     TEST_ASSERT_NOT_NULL(findContract(*catalog.response, "query.rendering.segments"));
     TEST_ASSERT_NOT_NULL(findContract(*catalog.response, "query.rendering.state"));
-    const auto* appliedContract = findContract(*catalog.response, "query.rendering.applied");
-    TEST_ASSERT_NOT_NULL(appliedContract);
-    TEST_ASSERT_NULL(strstr(appliedContract->responseSchema.c_str(), "\"selectedPaletteSource\""));
-    TEST_ASSERT_NULL(strstr(appliedContract->responseSchema.c_str(), "\"requestedEffectId\""));
 }
 
 void test_rendering_control_commands_mutate_descriptor_and_render_state_and_queries_return_read_models()
@@ -430,14 +415,12 @@ void test_rendering_control_commands_mutate_descriptor_and_render_state_and_quer
         GetOutputsConfigQuery{}, serialQueryContext(707));
     TEST_ASSERT_TRUE(outputsQuery.ok);
     TEST_ASSERT_TRUE(outputsQuery.response.has_value());
-    TEST_ASSERT_EQUAL_UINT32(1, outputsQuery.response->outputGeneration);
     TEST_ASSERT_EQUAL_UINT32(2, static_cast<uint32_t>(outputsQuery.response->outputsConfig.outputs.size()));
 
     const auto segmentsQuery = fixture.kernel.queries().execute<GetSegmentConfigQuery, SegmentConfigReadModel>(
         GetSegmentConfigQuery{}, serialQueryContext(708));
     TEST_ASSERT_TRUE(segmentsQuery.ok);
     TEST_ASSERT_TRUE(segmentsQuery.response.has_value());
-    TEST_ASSERT_EQUAL_UINT32(1, segmentsQuery.response->mappingGeneration);
     TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(segmentsQuery.response->segmentConfig.segments.size()));
     TEST_ASSERT_EQUAL_STRING("front", segmentsQuery.response->segmentConfig.segments[0].key.c_str());
 
@@ -470,25 +453,6 @@ void test_rendering_control_commands_mutate_descriptor_and_render_state_and_quer
         1, static_cast<uint32_t>(
                renderStateQuery.response->renderStateConfig.segments[0].effectStages[1].parameters.size()));
 
-    fixture.kernel.loop();
-    const auto appliedStateQuery =
-        fixture.kernel.queries().execute<GetAppliedRenderStateQuery, AppliedRenderStateReadModel>(
-            GetAppliedRenderStateQuery{}, serialQueryContext(710));
-    TEST_ASSERT_TRUE(appliedStateQuery.ok);
-    TEST_ASSERT_TRUE(appliedStateQuery.response.has_value());
-    TEST_ASSERT_EQUAL_UINT32(appliedStateQuery.response->appliedStateVersion, appliedStateQuery.response->stateVersion);
-
-    JsonDocument appliedStateDocument = PicoLED::toJsonDocument(*appliedStateQuery.response);
-    JsonObjectConst appliedStateJson = appliedStateDocument.as<JsonObjectConst>();
-    TEST_ASSERT_TRUE(appliedStateJson["segments"].is<JsonArrayConst>());
-    JsonArrayConst appliedSegments = appliedStateJson["segments"].as<JsonArrayConst>();
-    if (!appliedSegments.isNull() && appliedSegments.size() > 0)
-    {
-        JsonObjectConst appliedSegmentJson = appliedSegments[0].as<JsonObjectConst>();
-        TEST_ASSERT_TRUE(appliedSegmentJson["selectedPaletteSource"].isNull());
-        TEST_ASSERT_TRUE(appliedSegmentJson["requestedEffectId"].isNull());
-    }
-
     const OutputsConfig persistedOutputs = PicoLED::RenderingManagerSerialization::readConfigDocument<OutputsConfig>(
         fixture.configurationManager, PicoLED::RenderingManagerSerialization::Detail::OutputsDocumentKey);
     const SegmentConfig persistedSegments = PicoLED::RenderingManagerSerialization::readConfigDocument<SegmentConfig>(
@@ -514,7 +478,7 @@ void test_rendering_control_serial_adapter_dispatches_descriptor_and_render_stat
     TEST_ASSERT_TRUE(fixture.boot());
 
     const ControlResponseEnvelope outputsCommandResponse = fixture.adapter.handleJsonRequest(
-        R"json({"kind":"command","id":"command.rendering.outputs.replace","correlationId":801,"payload":{"outputsConfig":{"outputs":[{"kind":"strip","key":"main","enabled":true,"type":"Ws2812x","length":16,"pin":2}]}}})json");
+        R"json({"kind":"command","id":"command.rendering.outputs.replace","correlationId":801,"payload":{"outputsConfig":{"outs":[{"id":"main","len":16,"pin":2}]}}})json");
     TEST_ASSERT_TRUE(outputsCommandResponse.ok);
     TEST_ASSERT_TRUE(outputsCommandResponse.stateVersion.has_value());
 
@@ -522,11 +486,10 @@ void test_rendering_control_serial_adapter_dispatches_descriptor_and_render_stat
         R"json({"kind":"query","id":"query.rendering.outputs","correlationId":802,"payload":{}})json");
     TEST_ASSERT_TRUE(outputsQueryResponse.ok);
     const OutputsConfigReadModel outputsModel = parseOutputsPayload(outputsQueryResponse);
-    TEST_ASSERT_EQUAL_UINT32(1, outputsModel.outputGeneration);
     TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(outputsModel.outputsConfig.outputs.size()));
 
     const ControlResponseEnvelope segmentsCommandResponse = fixture.adapter.handleJsonRequest(
-        R"json({"kind":"command","id":"command.rendering.segments.replace","correlationId":803,"payload":{"segmentConfig":{"segments":[{"title":"Front","key":"front","runs":[{"outputKey":"main","physicalStart":1,"physicalLength":6}]}]}}})json");
+        R"json({"kind":"command","id":"command.rendering.segments.replace","correlationId":803,"payload":{"segmentConfig":{"segs":[{"ttl":"Front","id":"front","runs":[{"out":"main","ps":1,"pl":6}]}]}}})json");
     TEST_ASSERT_TRUE(segmentsCommandResponse.ok);
     TEST_ASSERT_TRUE(segmentsCommandResponse.stateVersion.has_value());
 
@@ -534,12 +497,11 @@ void test_rendering_control_serial_adapter_dispatches_descriptor_and_render_stat
         R"json({"kind":"query","id":"query.rendering.segments","correlationId":804,"payload":{}})json");
     TEST_ASSERT_TRUE(segmentsQueryResponse.ok);
     const SegmentConfigReadModel segmentModel = parseSegmentsPayload(segmentsQueryResponse);
-    TEST_ASSERT_EQUAL_UINT32(1, segmentModel.mappingGeneration);
     TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(segmentModel.segmentConfig.segments.size()));
     TEST_ASSERT_EQUAL_STRING("front", segmentModel.segmentConfig.segments[0].key.c_str());
 
     const ControlResponseEnvelope renderStateCommandResponse = fixture.adapter.handleJsonRequest(
-        R"json({"kind":"command","id":"command.rendering.state.replace","correlationId":805,"payload":{"renderStateConfig":{"segments":[{"segmentKey":"front","renderMode":"off","paletteSource":{"stops":"0,000000|255,FFFFFF"},"effectId":"solid","effectParameters":[{"id":"speed","value":5}]}]}}})json");
+        R"json({"kind":"command","id":"command.rendering.state.replace","correlationId":805,"payload":{"renderStateConfig":{"segs":[{"seg":"front","rm":0,"pal":"0,000000|255,FFFFFF","stg":[{"eid":"solid","prm":[{"id":"speed","val":5}]}]}]}}})json");
     TEST_ASSERT_TRUE(renderStateCommandResponse.ok);
 
     const ControlResponseEnvelope renderModeCommandResponse = fixture.adapter.handleJsonRequest(
@@ -547,11 +509,11 @@ void test_rendering_control_serial_adapter_dispatches_descriptor_and_render_stat
     TEST_ASSERT_TRUE(renderModeCommandResponse.ok);
 
     const ControlResponseEnvelope effectCommandResponse = fixture.adapter.handleJsonRequest(
-        R"json({"kind":"command","id":"command.rendering.segment.effect.set","correlationId":807,"payload":{"segmentKey":"front","effectId":"blink","effectParameters":[{"id":"speed","value":11}]}})json");
+        R"json({"kind":"command","id":"command.rendering.segment.effect.set","correlationId":807,"payload":{"segmentKey":"front","effectId":"blink","effectParameters":[{"id":"speed","val":11}]}})json");
     TEST_ASSERT_TRUE(effectCommandResponse.ok);
 
     const ControlResponseEnvelope overlayCommandResponse = fixture.adapter.handleJsonRequest(
-        R"json({"kind":"command","id":"command.rendering.segment.overlay.set","correlationId":8071,"payload":{"segmentKey":"front","overlayId":"overlay.wave","overlayParameters":[{"id":"minimum_level","value":0.4}]}})json");
+        R"json({"kind":"command","id":"command.rendering.segment.overlay.set","correlationId":8071,"payload":{"segmentKey":"front","overlayId":"overlay.wave","overlayParameters":[{"id":"minimum_level","val":0.4}]}})json");
     TEST_ASSERT_TRUE(overlayCommandResponse.ok);
 
     const ControlResponseEnvelope renderStateQueryResponse = fixture.adapter.handleJsonRequest(
@@ -571,12 +533,6 @@ void test_rendering_control_serial_adapter_dispatches_descriptor_and_render_stat
     TEST_ASSERT_EQUAL_UINT32(
         1, static_cast<uint32_t>(renderStateModel.renderStateConfig.segments[0].effectStages[1].parameters.size()));
 
-    fixture.kernel.loop();
-    const ControlResponseEnvelope appliedStateQueryResponse = fixture.adapter.handleJsonRequest(
-        R"json({"kind":"query","id":"query.rendering.applied","correlationId":809,"payload":{}})json");
-    TEST_ASSERT_TRUE(appliedStateQueryResponse.ok);
-    const AppliedRenderStateReadModel appliedStateModel = parseAppliedRenderStatePayload(appliedStateQueryResponse);
-    TEST_ASSERT_EQUAL_UINT32(appliedStateModel.appliedStateVersion, appliedStateModel.stateVersion);
 }
 
 void test_rendering_control_validates_known_effect_assignments_through_command_path()

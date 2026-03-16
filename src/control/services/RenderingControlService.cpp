@@ -1,7 +1,5 @@
 #include "control/services/RenderingControlService.h"
 
-#include "render/RenderPipeline.h"
-
 namespace PicoLED
 {
 
@@ -28,8 +26,6 @@ toPaletteParameterDtos(const std::span<const RenderPaletteParameterConfig> param
 OutputsConfigReadModel RenderingControlService::buildOutputsReadModel(const RenderingManager& renderingManager)
 {
     OutputsConfigReadModel model;
-    model.stateVersion = renderingManager.stateVersion();
-    model.outputGeneration = renderingManager.outputGeneration();
     model.outputsConfig = renderingManager.configuredOutputs();
     return model;
 }
@@ -37,8 +33,6 @@ OutputsConfigReadModel RenderingControlService::buildOutputsReadModel(const Rend
 SegmentConfigReadModel RenderingControlService::buildSegmentReadModel(const RenderingManager& renderingManager)
 {
     SegmentConfigReadModel model;
-    model.stateVersion = renderingManager.stateVersion();
-    model.mappingGeneration = renderingManager.mappingGeneration();
     model.segmentConfig = renderingManager.configuredSegments();
     return model;
 }
@@ -46,40 +40,7 @@ SegmentConfigReadModel RenderingControlService::buildSegmentReadModel(const Rend
 RenderStateConfigReadModel RenderingControlService::buildRenderStateReadModel(const RenderingManager& renderingManager)
 {
     RenderStateConfigReadModel model;
-    model.stateVersion = renderingManager.stateVersion();
     model.renderStateConfig = renderingManager.configuredRenderState();
-    return model;
-}
-
-AppliedRenderStateReadModel
-RenderingControlService::buildAppliedRenderStateReadModel(const RenderingManager& renderingManager,
-                                                          const RenderPipeline& renderPipeline)
-{
-    const std::map<std::string, RenderSegmentState>& runtimeSegments = renderPipeline.runtimeSegments();
-
-    AppliedRenderStateReadModel model;
-    model.configuredStateVersion = renderingManager.stateVersion();
-    model.outputGeneration = renderingManager.outputGeneration();
-    model.mappingGeneration = renderingManager.mappingGeneration();
-    model.segments.reserve(runtimeSegments.size());
-
-    for (const auto& [segmentKey, runtimeSegment] : runtimeSegments)
-    {
-        (void)segmentKey;
-
-        AppliedRenderSegmentReadModel segmentModel;
-        segmentModel.segmentKey = runtimeSegment.segmentKey;
-        segmentModel.renderMode = std::string(toString(runtimeSegment.renderMode));
-        segmentModel.renderedFrames = runtimeSegment.renderedFrames;
-        segmentModel.nextFrameDueAtMs = runtimeSegment.nextFrameDueAtMs;
-        segmentModel.appliedStateVersion = runtimeSegment.appliedStateVersion;
-        model.renderedFramesTotal += runtimeSegment.renderedFrames;
-        model.appliedStateVersion = std::max(model.appliedStateVersion, runtimeSegment.appliedStateVersion);
-        model.segments.push_back(std::move(segmentModel));
-    }
-
-    model.stateVersion = model.appliedStateVersion;
-
     return model;
 }
 
@@ -189,36 +150,6 @@ class RenderingControlService::RenderStateQueryHandler
 
   private:
     RenderingManager* renderingManager_ = nullptr;
-};
-
-class RenderingControlService::AppliedStateQueryHandler
-    : public IQueryHandler<RenderingControl::GetAppliedRenderStateQuery, RenderingControl::AppliedRenderStateReadModel>
-{
-  public:
-    void bind(RenderingManager* renderingManager, const RenderPipeline* renderPipeline)
-    {
-        renderingManager_ = renderingManager;
-        renderPipeline_ = renderPipeline;
-    }
-
-    QueryResult<RenderingControl::AppliedRenderStateReadModel>
-    execute(const RenderingControl::GetAppliedRenderStateQuery&, const QueryContext& context) override
-    {
-        if (renderingManager_ == nullptr || renderPipeline_ == nullptr)
-        {
-            return QueryResult<RenderingControl::AppliedRenderStateReadModel>::failure(
-                context.correlationId, "RENDERING_QUERY_UNAVAILABLE",
-                "Applied render state query handler is not initialized");
-        }
-
-        return QueryResult<RenderingControl::AppliedRenderStateReadModel>::success(
-            RenderingControlService::buildAppliedRenderStateReadModel(*renderingManager_, *renderPipeline_),
-            context.correlationId, "Applied render state snapshot");
-    }
-
-  private:
-    RenderingManager* renderingManager_ = nullptr;
-    const RenderPipeline* renderPipeline_ = nullptr;
 };
 
 class RenderingControlService::ReplaceSegmentsCommandHandler
@@ -505,15 +436,13 @@ class RenderingControlService::SetSegmentOverlayCommandHandler
     RenderingManager* renderingManager_ = nullptr;
 };
 
-void RenderingControlService::bind(RenderingManager& renderingManager, const RenderPipeline& renderPipeline)
+void RenderingControlService::bind(RenderingManager& renderingManager)
 {
     renderingManager_ = &renderingManager;
-    renderPipeline_ = &renderPipeline;
 
     static OutputsQueryHandler outputsQueryHandler;
     static SegmentsQueryHandler segmentsQueryHandler;
     static RenderStateQueryHandler renderStateQueryHandler;
-    static AppliedStateQueryHandler appliedStateQueryHandler;
     static ReplaceOutputsCommandHandler replaceOutputsCommandHandler;
     static ReplaceSegmentsCommandHandler replaceSegmentsCommandHandler;
     static ReplaceRenderStateCommandHandler replaceRenderStateCommandHandler;
@@ -527,7 +456,6 @@ void RenderingControlService::bind(RenderingManager& renderingManager, const Ren
     outputsQueryHandler.bind(&renderingManager);
     segmentsQueryHandler.bind(&renderingManager);
     renderStateQueryHandler.bind(&renderingManager);
-    appliedStateQueryHandler.bind(&renderingManager, &renderPipeline);
     replaceOutputsCommandHandler.bind(&renderingManager);
     replaceSegmentsCommandHandler.bind(&renderingManager);
     replaceRenderStateCommandHandler.bind(&renderingManager);
@@ -541,7 +469,6 @@ void RenderingControlService::bind(RenderingManager& renderingManager, const Ren
     outputsQueryHandler_ = &outputsQueryHandler;
     segmentsQueryHandler_ = &segmentsQueryHandler;
     renderStateQueryHandler_ = &renderStateQueryHandler;
-    appliedStateQueryHandler_ = &appliedStateQueryHandler;
     replaceOutputsCommandHandler_ = &replaceOutputsCommandHandler;
     replaceSegmentsCommandHandler_ = &replaceSegmentsCommandHandler;
     replaceRenderStateCommandHandler_ = &replaceRenderStateCommandHandler;
@@ -578,9 +505,7 @@ bool RenderingControlService::registerHandlers(CommandBus& commands, QueryBus& q
            queries.registerHandler<RenderingControl::GetSegmentConfigQuery, RenderingControl::SegmentConfigReadModel>(
                owner, *segmentsQueryHandler_) &&
            queries.registerHandler<RenderingControl::GetRenderStateConfigQuery,
-                                   RenderingControl::RenderStateConfigReadModel>(owner, *renderStateQueryHandler_) &&
-           queries.registerHandler<RenderingControl::GetAppliedRenderStateQuery,
-                                   RenderingControl::AppliedRenderStateReadModel>(owner, *appliedStateQueryHandler_);
+                                   RenderingControl::RenderStateConfigReadModel>(owner, *renderStateQueryHandler_);
 }
 
 bool RenderingControlService::registerCatalog(ControlCatalogProvider& catalog, const std::string_view provider)
@@ -599,9 +524,7 @@ bool RenderingControlService::registerCatalog(ControlCatalogProvider& catalog, c
            catalog.registerQueryContract<RenderingControl::GetSegmentConfigQuery,
                                          RenderingControl::SegmentConfigReadModel>(provider) &&
            catalog.registerQueryContract<RenderingControl::GetRenderStateConfigQuery,
-                                         RenderingControl::RenderStateConfigReadModel>(provider) &&
-           catalog.registerQueryContract<RenderingControl::GetAppliedRenderStateQuery,
-                                         RenderingControl::AppliedRenderStateReadModel>(provider);
+                                         RenderingControl::RenderStateConfigReadModel>(provider);
 }
 
 bool RenderingControlService::registerDispatcher(ControlDispatcher& dispatcher, const std::string_view provider)
@@ -620,9 +543,7 @@ bool RenderingControlService::registerDispatcher(ControlDispatcher& dispatcher, 
            dispatcher.registerQuery<RenderingControl::GetSegmentConfigQuery, RenderingControl::SegmentConfigReadModel>(
                provider) &&
            dispatcher.registerQuery<RenderingControl::GetRenderStateConfigQuery,
-                                    RenderingControl::RenderStateConfigReadModel>(provider) &&
-           dispatcher.registerQuery<RenderingControl::GetAppliedRenderStateQuery,
-                                    RenderingControl::AppliedRenderStateReadModel>(provider);
+                                    RenderingControl::RenderStateConfigReadModel>(provider);
 }
 
 } // namespace PicoLED

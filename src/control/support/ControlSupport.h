@@ -366,7 +366,10 @@ makeQueryResponseEnvelope(const QueryResult<TResponse>& result,
     if (result.response.has_value())
     {
         const auto& responseValue = unwrapControlPayloadValue(*result.response);
-        envelope.stateVersion = responseValue.stateVersion;
+        if constexpr (requires { responseValue.stateVersion; })
+        {
+            envelope.stateVersion = responseValue.stateVersion;
+        }
 
         const JsonDocument payloadDocument = toJsonDocument(responseValue);
         serializeJson(payloadDocument, envelope.payloadJson);
