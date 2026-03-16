@@ -52,9 +52,9 @@ class RenderingManager
     [[nodiscard]] bool registerControlDispatcher(ControlDispatcher& dispatcher, std::string_view provider) const;
 
   private:
-    class OutputsQueryHandler;
-    class SegmentsQueryHandler;
-    class RenderStateQueryHandler;
+    class OutputQueryHandler;
+    class SegmentDefinitionQueryHandler;
+    class SegmentStateQueryHandler;
     class AddOutputCommandHandler;
     class RemoveOutputCommandHandler;
     class AddSegmentDefinitionCommandHandler;
@@ -73,9 +73,10 @@ class RenderingManager
     [[nodiscard]] uint32_t stateVersion() const;
     [[nodiscard]] uint32_t outputGeneration() const;
     [[nodiscard]] uint32_t mappingGeneration() const;
-    [[nodiscard]] RenderStateConfig configuredRenderState() const;
-    [[nodiscard]] const OutputsConfig& configuredOutputs() const;
-    [[nodiscard]] const SegmentConfig& configuredSegments() const;
+    [[nodiscard]] std::optional<OutputConfig> findConfiguredOutput(std::string_view outputKey) const;
+    [[nodiscard]] std::optional<SegmentDefinitionConfig>
+    findConfiguredSegmentDefinition(std::string_view segmentKey) const;
+    [[nodiscard]] std::optional<SegmentRenderStateConfig> findConfiguredSegmentState(std::string_view segmentKey) const;
     [[nodiscard]] bool hasOutputDefinition(std::string_view outputKey) const;
     [[nodiscard]] bool hasSegmentDefinition(std::string_view segmentKey) const;
     [[nodiscard]] bool segmentDefinitionReferencesKnownOutputs(const SegmentDefinitionConfig& definition) const;
@@ -102,9 +103,9 @@ class RenderingManager
     ConfigurationManager& configurationManager_;
     const EffectManager* effectManager_ = nullptr;
     IRenderCommandQueue* renderCommandQueue_ = nullptr;
-    OutputsQueryHandler* outputsQueryHandler_ = nullptr;
-    SegmentsQueryHandler* segmentsQueryHandler_ = nullptr;
-    RenderStateQueryHandler* renderStateQueryHandler_ = nullptr;
+    OutputQueryHandler* outputQueryHandler_ = nullptr;
+    SegmentDefinitionQueryHandler* segmentDefinitionQueryHandler_ = nullptr;
+    SegmentStateQueryHandler* segmentStateQueryHandler_ = nullptr;
     AddOutputCommandHandler* addOutputCommandHandler_ = nullptr;
     RemoveOutputCommandHandler* removeOutputCommandHandler_ = nullptr;
     AddSegmentDefinitionCommandHandler* addSegmentDefinitionCommandHandler_ = nullptr;

@@ -26,8 +26,8 @@ template <> struct JsonContractTraits<PaletteControl::PaletteCatalogEntryReadMod
         PaletteControl::PaletteCatalogEntryReadModel model;
         model.id = json["id"] | "";
         model.displayName = json["displayName"] | "";
-        model.parameters = ControlJsonCodecSupport::parseObjectArray<Render::EffectParameterDescriptor>(json,
-                                                                                                         "parameters");
+        model.parameters =
+            ControlJsonCodecSupport::parseObjectArray<Render::EffectParameterDescriptor>(json, "parameters");
 
         return model;
     }
@@ -114,17 +114,17 @@ template <> struct JsonContractTraits<PaletteControl::GetPaletteCatalogQuery>
 template <> struct JsonContractTraits<PaletteControl::GetPaletteQuery>
 {
     static constexpr std::string_view JsonSchema =
-        R"json({"type":"object","required":["paletteId"],"properties":{"paletteId":{"type":"string"}}})json";
+        R"json({"type":"object","required":["id"],"properties":{"id":{"type":"string"}}})json";
 
     [[nodiscard]] static JsonValidationResult validateJsonObject(const JsonObjectConst& json)
     {
-        return ControlJsonCodecSupport::requireStringField(json, "paletteId", "Field 'paletteId' must be a string");
+        return ControlJsonCodecSupport::requireStringField(json, "id", "Field 'id' must be a string");
     }
 
     [[nodiscard]] static PaletteControl::GetPaletteQuery fromJsonObject(const JsonObjectConst& json)
     {
         PaletteControl::GetPaletteQuery query;
-        query.paletteId = json["paletteId"] | "";
+        query.paletteId = json["id"] | "";
         return query;
     }
 };

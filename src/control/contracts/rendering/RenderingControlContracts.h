@@ -9,7 +9,7 @@
 #include "ColorTypes.h"
 #include "config/RenderingConfigs.h"
 #include "control/contracts/ControlJsonCodecSupport.h"
-#include "control/contracts/rendering/RenderingJsonCodecs.h"
+#include "control/contracts/rendering/RenderingJsonCodecDetail.h"
 #include "render/PaletteDefinitions.h"
 #include "util/Json.h"
 
@@ -19,19 +19,151 @@ namespace PicoLED
 namespace RenderingControl
 {
 
-struct GetOutputsConfigQuery
+namespace Schema
 {
-    static constexpr std::string_view TypeKey = "query.rendering.outputs";
+
+using ControlJsonCodecSupport::StaticSchemaString;
+
+static constexpr auto OutputConfigSchema = StaticSchemaString{
+    R"json({"oneOf":[{"type":"object","required":["id","en","tp","len","rev","inv","igm","gam","awl","ord","pcm","tim","idh","pio"],"properties":{"kd":{"type":"integer","enum":[0]},"id":{"type":"string"},"en":{"type":"boolean"},"tp":{"type":"string"},"len":{"type":"integer","minimum":0},"rev":{"type":"boolean"},"inv":{"type":"boolean"},"igm":{"type":"boolean"},"gam":{"type":"string"},"awl":{"type":"string"},"ord":{"type":"string"},"pcm":{"type":"string"},"tim":{"type":"object","required":["tah","tal","tbh","tbl","rst","cad"],"properties":{"tah":{"type":"integer","minimum":0},"tal":{"type":"integer","minimum":0},"tbh":{"type":"integer","minimum":0},"tbl":{"type":"integer","minimum":0},"rst":{"type":"integer","minimum":0},"cad":{"type":"integer","enum":[3,4]}}},"idh":{"type":"boolean"},"pin":{"type":"integer","minimum":0,"maximum":255},"pins":{"type":"array","minItems":2,"maxItems":2,"items":{"type":"integer","minimum":0,"maximum":255}},"pio":{"type":"integer","minimum":0,"maximum":255},"freq":{"type":"integer","minimum":0}}},{"type":"object","required":["id","en","drv","chan","px"],"properties":{"kd":{"type":"integer","enum":[1]},"id":{"type":"string"},"en":{"type":"boolean"},"drv":{"type":"string"},"prov":{"type":"string"},"chan":{"type":"object","properties":{"r":{"type":"integer","minimum":0,"maximum":255},"g":{"type":"integer","minimum":0,"maximum":255},"b":{"type":"integer","minimum":0,"maximum":255},"w":{"type":"integer","minimum":0,"maximum":255},"c":{"type":"integer","minimum":0,"maximum":255}},"additionalProperties":false},"px":{"type":"boolean"}}}]})json"};
+
+static constexpr auto SegmentDefinitionConfigSchema = StaticSchemaString{
+    R"json({"type":"object","required":["ttl","id","runs"],"properties":{"ttl":{"type":"string"},"id":{"type":"string"},"runs":{"type":"array","items":{"type":"object","required":["out","ps","pl"],"properties":{"out":{"type":"string"},"ps":{"type":"integer","minimum":0},"pl":{"type":"integer","minimum":0}}}}}})json"};
+
+static constexpr auto SegmentRenderStateConfigSchema = StaticSchemaString{
+    R"json({"type":"object","required":["seg","rm","pal","pp","stg"],"properties":{"seg":{"type":"string"},"rm":{"oneOf":[{"type":"integer","enum":[0,1,2]},{"type":"string","enum":["off","effect","external"]}]},"pal":{"type":"string"},"pp":{"type":"array","items":{"type":"object","required":["id","val"],"properties":{"id":{"type":"string"},"val":{"oneOf":[{"type":"boolean"},{"type":"string"},{"type":"integer"},{"type":"number"}]}}}},"stg":{"type":"array","items":{"type":"object","required":["eid","en","prm"],"properties":{"eid":{"type":"string"},"en":{"type":"boolean"},"prm":{"type":"array","items":{"type":"object","required":["id","val"],"properties":{"id":{"type":"string"},"val":{"oneOf":[{"type":"boolean"},{"type":"string"},{"type":"integer"},{"type":"number"}]}}}}}}}}})json"};
+
+static constexpr auto OutputReadModelSchema =
+    StaticSchemaString{R"json({"type":"object","required":["schemaVersion","stateVersion","output"],"properties":{"schemaVersion":{"type":"integer","minimum":1},"stateVersion":{"type":"integer","minimum":0},"output":)json"} +
+    OutputConfigSchema + StaticSchemaString{R"json(}})json"};
+
+static constexpr auto SegmentDefinitionReadModelSchema =
+    StaticSchemaString{R"json({"type":"object","required":["schemaVersion","stateVersion","segment"],"properties":{"schemaVersion":{"type":"integer","minimum":1},"stateVersion":{"type":"integer","minimum":0},"segment":)json"} +
+    SegmentDefinitionConfigSchema + StaticSchemaString{R"json(}})json"};
+
+static constexpr auto SegmentRenderStateReadModelSchema =
+    StaticSchemaString{R"json({"type":"object","required":["schemaVersion","stateVersion","segment"],"properties":{"schemaVersion":{"type":"integer","minimum":1},"stateVersion":{"type":"integer","minimum":0},"segment":)json"} +
+    SegmentRenderStateConfigSchema + StaticSchemaString{R"json(}})json"};
+
+} // namespace Schema
+
+struct GetOutputQuery
+{
+    static constexpr std::string_view TypeKey = "query.rendering.output";
+
+    std::string outputKey;
 };
 
-struct GetSegmentConfigQuery
+struct GetSegmentDefinitionQuery
 {
-    static constexpr std::string_view TypeKey = "query.rendering.segments";
+    static constexpr std::string_view TypeKey = "query.rendering.segment.definition";
+
+    std::string segmentKey;
 };
 
-struct GetRenderStateConfigQuery
+struct GetSegmentStateQuery
 {
-    static constexpr std::string_view TypeKey = "query.rendering.state";
+    static constexpr std::string_view TypeKey = "query.rendering.segment.state";
+
+    std::string segmentKey;
+};
+
+struct OutputReadModel
+{
+    static constexpr std::string_view JsonSchema = Schema::OutputReadModelSchema;
+
+    uint32_t schemaVersion = 1;
+    uint32_t stateVersion = 0;
+    OutputConfig output;
+
+    [[nodiscard]] static OutputReadModel fromJsonObject(const JsonObjectConst& json)
+    {
+        OutputReadModel model;
+        model.schemaVersion = json["schemaVersion"] | 1U;
+        model.stateVersion = json["stateVersion"] | 0U;
+        model.output = RenderingManagerSerialization::Detail::parseOutputConfig(json["output"].as<JsonObjectConst>());
+        return model;
+    }
+
+    [[nodiscard]] JsonObject toJsonObject() const
+    {
+        jsonDocument_.clear();
+        JsonObject json = jsonDocument_.to<JsonObject>();
+        json["schemaVersion"] = schemaVersion;
+        json["stateVersion"] = stateVersion;
+        JsonObject outputJson = json["output"].to<JsonObject>();
+        RenderingManagerSerialization::Detail::writeOutputConfig(outputJson, output);
+        return json;
+    }
+
+  private:
+    mutable JsonDocument jsonDocument_;
+};
+
+struct SegmentDefinitionReadModel
+{
+    static constexpr std::string_view JsonSchema = Schema::SegmentDefinitionReadModelSchema;
+
+    uint32_t schemaVersion = 1;
+    uint32_t stateVersion = 0;
+    SegmentDefinitionConfig segment;
+
+    [[nodiscard]] static SegmentDefinitionReadModel fromJsonObject(const JsonObjectConst& json)
+    {
+        SegmentDefinitionReadModel model;
+        model.schemaVersion = json["schemaVersion"] | 1U;
+        model.stateVersion = json["stateVersion"] | 0U;
+        model.segment =
+            RenderingManagerSerialization::Detail::parseSegmentDefinitionConfig(json["segment"].as<JsonObjectConst>());
+        return model;
+    }
+
+    [[nodiscard]] JsonObject toJsonObject() const
+    {
+        jsonDocument_.clear();
+        JsonObject json = jsonDocument_.to<JsonObject>();
+        json["schemaVersion"] = schemaVersion;
+        json["stateVersion"] = stateVersion;
+        JsonObject segmentJson = json["segment"].to<JsonObject>();
+        RenderingManagerSerialization::Detail::writeSegmentDefinitionConfig(segmentJson, segment);
+        return json;
+    }
+
+  private:
+    mutable JsonDocument jsonDocument_;
+};
+
+struct SegmentRenderStateReadModel
+{
+    static constexpr std::string_view JsonSchema = Schema::SegmentRenderStateReadModelSchema;
+
+    uint32_t schemaVersion = 1;
+    uint32_t stateVersion = 0;
+    SegmentRenderStateConfig segment;
+
+    [[nodiscard]] static SegmentRenderStateReadModel fromJsonObject(const JsonObjectConst& json)
+    {
+        SegmentRenderStateReadModel model;
+        model.schemaVersion = json["schemaVersion"] | 1U;
+        model.stateVersion = json["stateVersion"] | 0U;
+        model.segment =
+            RenderingManagerSerialization::Detail::parseSegmentRenderStateConfig(json["segment"].as<JsonObjectConst>());
+        return model;
+    }
+
+    [[nodiscard]] JsonObject toJsonObject() const
+    {
+        jsonDocument_.clear();
+        JsonObject json = jsonDocument_.to<JsonObject>();
+        json["schemaVersion"] = schemaVersion;
+        json["stateVersion"] = stateVersion;
+        JsonObject segmentJson = json["segment"].to<JsonObject>();
+        RenderingManagerSerialization::Detail::writeSegmentRenderStateConfig(segmentJson, segment);
+        return json;
+    }
+
+  private:
+    mutable JsonDocument jsonDocument_;
 };
 
 struct AddOutputCommand
@@ -432,45 +564,50 @@ namespace RenderingControl::Detail
 
 } // namespace RenderingControl::Detail
 
-template <> struct JsonContractTraits<RenderingControl::GetOutputsConfigQuery>
+template <> struct JsonContractTraits<RenderingControl::GetOutputQuery>
 {
     static constexpr std::string_view JsonSchema = R"json({"type":"object","properties":{}})json";
     [[nodiscard]] static JsonValidationResult validateJsonObject(const JsonObjectConst& json)
     {
-        (void)json;
-        return JsonValidationResult::success();
+        return ControlJsonCodecSupport::requireStringField(json, "outputKey", "Field 'outputKey' must be a string");
     }
-    [[nodiscard]] static RenderingControl::GetOutputsConfigQuery fromJsonObject(const JsonObjectConst& json)
+    [[nodiscard]] static RenderingControl::GetOutputQuery fromJsonObject(const JsonObjectConst& json)
     {
-        return ControlJsonCodecSupport::parseEmptyQuery<RenderingControl::GetOutputsConfigQuery>(json);
+        RenderingControl::GetOutputQuery query;
+        query.outputKey = json["outputKey"] | "";
+        return query;
     }
 };
 
-template <> struct JsonContractTraits<RenderingControl::GetSegmentConfigQuery>
+template <> struct JsonContractTraits<RenderingControl::GetSegmentDefinitionQuery>
 {
-    static constexpr std::string_view JsonSchema = R"json({"type":"object","properties":{}})json";
+    static constexpr std::string_view JsonSchema =
+        R"json({"type":"object","required":["segmentKey"],"properties":{"segmentKey":{"type":"string"}}})json";
     [[nodiscard]] static JsonValidationResult validateJsonObject(const JsonObjectConst& json)
     {
-        (void)json;
-        return JsonValidationResult::success();
+        return ControlJsonCodecSupport::requireStringField(json, "segmentKey", "Field 'segmentKey' must be a string");
     }
-    [[nodiscard]] static RenderingControl::GetSegmentConfigQuery fromJsonObject(const JsonObjectConst& json)
+    [[nodiscard]] static RenderingControl::GetSegmentDefinitionQuery fromJsonObject(const JsonObjectConst& json)
     {
-        return ControlJsonCodecSupport::parseEmptyQuery<RenderingControl::GetSegmentConfigQuery>(json);
+        RenderingControl::GetSegmentDefinitionQuery query;
+        query.segmentKey = json["segmentKey"] | "";
+        return query;
     }
 };
 
-template <> struct JsonContractTraits<RenderingControl::GetRenderStateConfigQuery>
+template <> struct JsonContractTraits<RenderingControl::GetSegmentStateQuery>
 {
-    static constexpr std::string_view JsonSchema = R"json({"type":"object","properties":{}})json";
+    static constexpr std::string_view JsonSchema =
+        R"json({"type":"object","required":["segmentKey"],"properties":{"segmentKey":{"type":"string"}}})json";
     [[nodiscard]] static JsonValidationResult validateJsonObject(const JsonObjectConst& json)
     {
-        (void)json;
-        return JsonValidationResult::success();
+        return ControlJsonCodecSupport::requireStringField(json, "segmentKey", "Field 'segmentKey' must be a string");
     }
-    [[nodiscard]] static RenderingControl::GetRenderStateConfigQuery fromJsonObject(const JsonObjectConst& json)
+    [[nodiscard]] static RenderingControl::GetSegmentStateQuery fromJsonObject(const JsonObjectConst& json)
     {
-        return ControlJsonCodecSupport::parseEmptyQuery<RenderingControl::GetRenderStateConfigQuery>(json);
+        RenderingControl::GetSegmentStateQuery query;
+        query.segmentKey = json["segmentKey"] | "";
+        return query;
     }
 };
 
@@ -611,7 +748,7 @@ template <> struct JsonContractTraits<RenderingControl::SetSegmentRenderModeComm
 template <> struct JsonContractTraits<RenderingControl::SetSegmentPaletteCommand>
 {
     static constexpr std::string_view JsonSchema =
-        R"json({"type":"object","required":["segmentKey","paletteSource"],"properties":{"segmentKey":{"type":"string"},"paletteSource":{"oneOf":[{"type":"string"},{"type":"object","required":["stops"],"properties":{"stops":{"type":"string"}}},{"type":"object","required":["paletteId"],"properties":{"paletteId":{"type":"string"}}}]},"paletteParameters":{"type":"array","items":{"type":"object","required":["id","val"],"properties":{"id":{"type":"string"},"val":{"oneOf":[{"type":"boolean"},{"type":"string"},{"type":"integer"},{"type":"number"}]}}}}}})json";
+        R"json({"type":"object","required":["segmentKey","paletteSource"],"properties":{"segmentKey":{"type":"string"},"paletteSource":{"type":"string"},"paletteParameters":{"type":"array","items":{"type":"object","required":["id","val"],"properties":{"id":{"type":"string"},"val":{"oneOf":[{"type":"boolean"},{"type":"string"},{"type":"integer"},{"type":"number"}]}}}}}})json";
     [[nodiscard]] static JsonValidationResult validateJsonObject(const JsonObjectConst& json)
     {
         JsonValidationResult result =
@@ -621,9 +758,11 @@ template <> struct JsonContractTraits<RenderingControl::SetSegmentPaletteCommand
             return result;
         }
 
-        if (!json["paletteSource"].is<const char*>() && !json["paletteSource"].is<JsonObjectConst>())
+        result =
+            ControlJsonCodecSupport::requireStringField(json, "paletteSource", "Field 'paletteSource' must be a string");
+        if (!result.ok)
         {
-            return ControlJsonCodecSupport::invalidPayload("Field 'paletteSource' must be a string");
+            return result;
         }
 
         if (!json["paletteParameters"].isNull())
