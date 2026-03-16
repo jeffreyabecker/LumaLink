@@ -126,7 +126,7 @@ class OwnedMessageRegistry
   public:
     bool registerHandler(std::string_view messageId, std::string_view owner, THandlerBase& handler);
     void unregisterOwner(std::string_view owner);
-    std::vector<std::string> registeredMessageIdsForOwner(std::string_view owner) const;
+    auto registeredMessagesForOwner(std::string_view owner) const;
     std::size_t handlerCount() const;
 
     THandlerBase* find(std::string_view messageId);
@@ -283,7 +283,7 @@ This keeps the refactor focused on the root cause: duplicated message infrastruc
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
 | CQBUS-05 | done | Create the `src/msgbus/` structure and port shared owner/message-id registration storage and lookup helpers into the new message-bus core | CQBUS-01, CQBUS-02 | The new message-bus registry exists under `src/msgbus/` and does not rely on old bus headers for its implementation |
-| CQBUS-06 | done | Implement `unregisterOwner()`, `registeredMessageIdsForOwner()`, and `handlerCount()` in the new shared registry/helper layer | CQBUS-05 | Owner-lifecycle behavior is implemented once for the unified message path |
+| CQBUS-06 | done | Implement `unregisterOwner()`, `registeredMessagesForOwner()`, and `handlerCount()` in the new shared registry/helper layer | CQBUS-05 | Owner-lifecycle behavior is implemented once for the unified message path |
 | CQBUS-07 | done | Introduce shared typed handler dispatch over the new registry | CQBUS-04, CQBUS-05, CQBUS-06 | Message dispatch uses one implementation seam under `src/msgbus/` rather than parallel command/query dispatch stacks |
 
 ## Phase C - Build Out The New Message Runtime

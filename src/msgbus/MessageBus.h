@@ -1,15 +1,143 @@
 #pragma once
 
+#include <algorithm>
+#include <atomic>
+#include <concepts>
+#include <cstdint>
 #include <functional>
 #include <optional>
+#include <ranges>
+#include <span>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
 
 #include "expected.hpp"
-#include "msgbus/MessageRuntime.h"
-#include "msgbus/OwnedMessageRegistry.h"
 #include "util/Json.h"
+#include "util/Time.h"
 
 namespace PicoLED
 {
+
+inline constexpr std::string_view MessageOkCode = "MSG_OK";
+inline constexpr std::string_view MessageNotSupportedCode = "MSG_NOT_SUPPORTED";
+inline constexpr std::string_view MessageDispatchFailedCode = "MSG_DISPATCH_FAILED";
+inline constexpr std::string_view MessageRequestInvalidCode = "MSG_REQUEST_INVALID";
+inline constexpr std::string_view MessagePayloadInvalidCode = "MSG_PAYLOAD_INVALID";
+inline constexpr std::string_view MessageResponseInvalidCode = "MSG_RESPONSE_INVALID";
+
+inline constexpr std::string_view MessageHandledText = "Message handled";
+inline constexpr std::string_view MessageNotSupportedText = "No handler registered for message";
+inline constexpr std::string_view MessageDispatchFailedText = "Message dispatch failed";
+inline constexpr std::string_view MessageRequestInvalidText = "Message request is invalid";
+inline constexpr std::string_view MessagePayloadInvalidText = "Message payload is invalid";
+inline constexpr std::string_view MessageResponseInvalidText = "Message response is invalid";
+
+struct MessageContext
+{
+    std::string_view source{};
+    uint32_t correlationId = 0;
+    uint32_t timestampMs = 0;
+};
+
+struct MessageDispatchError
+{
+    std::string code;
+    std::string message;
+    uint32_t correlationId = 0;
+
+    [[nodiscard]] static MessageDispatchError unsupported(uint32_t correlationId)
+    {
+        return MessageDispatchError{
+            .code = std::string(MessageNotSupportedCode),
+            .message = std::string(MessageNotSupportedText),
+            .correlationId = correlationId,
+        };
+    }
+
+    [[nodiscard]] static MessageDispatchError failed(uint32_t correlationId, std::string code, std::string message)
+    {
+        return MessageDispatchError{
+            .code = std::move(code),
+            .message = std::move(message),
+            .correlationId = correlationId,
+        };
+    }
+};
+
+template <typename TResult> using MessageDispatchResult = std::expected<TResult, std::vector<MessageDispatchError>>;
+
+[[nodiscard]] inline uint32_t nextMessageCorrelationId()
+{
+    static std::atomic<uint32_t> nextId{1};
+    return nextId.fetch_add(1, std::memory_order_relaxed);
+}
+
+[[nodiscard]] inline MessageContext makeMessageContext(std::string_view source,
+                                                       std::optional<uint32_t> correlationId = std::nullopt,
+                                                       std::optional<uint32_t> timestampMs = std::nullopt)
+{
+    return MessageContext{
+        .source = source,
+        .correlationId = correlationId.value_or(nextMessageCorrelationId()),
+        .timestampMs = timestampMs.value_or(currentTimeMs()),
+    };
+}
+
+[[nodiscard]] inline std::vector<MessageDispatchError>
+normalizeMessageDispatchErrors(std::vector<MessageDispatchError> errors, const MessageContext& context,
+                               std::string_view defaultCode = MessageDispatchFailedCode,
+                               std::string_view defaultMessage = MessageDispatchFailedText)
+{
+    if (errors.empty())
+    {
+        errors.push_back(MessageDispatchError{
+            .code = std::string(defaultCode),
+            .message = std::string(defaultMessage),
+            .correlationId = context.correlationId,
+        });
+
+        return errors;
+    }
+
+    for (auto& error : errors)
+    {
+        error.correlationId = context.correlationId;
+
+        if (error.code.empty())
+        {
+            error.code = defaultCode;
+        }
+
+        if (error.message.empty())
+        {
+            error.message = defaultMessage;
+        }
+    }
+
+    return errors;
+}
+
+[[nodiscard]] inline MessageDispatchError
+normalizeMessageDispatchError(MessageDispatchError error, const MessageContext& context,
+                              std::string_view defaultCode = MessageDispatchFailedCode,
+                              std::string_view defaultMessage = MessageDispatchFailedText)
+{
+    error.correlationId = context.correlationId;
+
+    if (error.code.empty())
+    {
+        error.code = defaultCode;
+    }
+
+    if (error.message.empty())
+    {
+        error.message = defaultMessage;
+    }
+
+    return error;
+}
 
 template <typename TMessage, typename TResult = typename TMessage::Result>
     requires requires {
@@ -27,9 +155,18 @@ struct HandlerRegistration
     std::function<std::expected<JsonDocument, MessageDispatchError>(TResult, const MessageContext&)> serializeResult;
 };
 
+struct MessageRegistrationDescriptor
+{
+    std::string_view messageId;
+    std::string_view messageSchema;
+    std::string_view responseSchema;
+};
+
 class MessageBus
 {
   public:
+    [[nodiscard]] bool hasHandler(std::string_view messageId) const { return findRegistration(messageId) != nullptr; }
+
     template <typename TMessage>
         requires requires {
             { TMessage::MessageId } -> std::convertible_to<std::string_view>;
@@ -37,7 +174,7 @@ class MessageBus
         }
     [[nodiscard]] bool hasHandler() const
     {
-        return registry_.findRegistration(TMessage::MessageId) != nullptr;
+        return findRegistration(TMessage::MessageId) != nullptr;
     }
 
     template <typename TMessage, typename TResult = typename TMessage::Result>
@@ -79,62 +216,62 @@ class MessageBus
         auto deserializePayload = std::move(registration.deserializePayload);
         auto serializeResult = std::move(registration.serializeResult);
 
-        return registry_.registerHandler(OwnedHandlerRegistration{
-            .messageId = registration.messageId,
-            .messageSchema = registration.messageSchema,
-            .responseSchema = registration.responseSchema,
-            .owner = owner,
-            .messageTypeToken = typeToken<TMessage>(),
-            .invokeTyped = [invokeTyped = std::move(invokeTyped)](void* message, const MessageContext& context,
-                                                                  void* result) -> MessageDispatchResult<bool>
+        OwnedHandlerRegistration ownedRegistration;
+        ownedRegistration.messageId = registration.messageId;
+        ownedRegistration.messageSchema = registration.messageSchema;
+        ownedRegistration.responseSchema = registration.responseSchema;
+        ownedRegistration.owner = owner;
+        ownedRegistration.messageTypeToken = typeToken<TMessage>();
+        ownedRegistration.invokeTyped = [invokeTyped =
+                                             std::move(invokeTyped)](void* message, const MessageContext& context,
+                                                                     void* result) -> MessageDispatchResult<bool>
+        {
+            auto invoked = invokeTyped(std::move(*static_cast<TMessage*>(message)), context);
+            if (!invoked.has_value())
             {
-                auto invoked = invokeTyped(std::move(*static_cast<TMessage*>(message)), context);
-                if (!invoked.has_value())
-                {
-                    return std::unexpected(normalizeMessageDispatchErrors(std::move(invoked.error()), context));
-                }
+                return std::unexpected(normalizeMessageDispatchErrors(std::move(invoked.error()), context));
+            }
 
-                *static_cast<TResult*>(result) = std::move(invoked.value());
-                return true;
-            },
-            .dispatchPayload =
-                [deserializePayload = std::move(deserializePayload), invokeFromJson = std::move(invokeFromJson),
-                 serializeResult = std::move(serializeResult), responseSchema = registration.responseSchema](
-                    JsonObjectConst payload, const MessageContext& context) -> MessageDispatchResult<JsonDocument>
+            *static_cast<TResult*>(result) = std::move(invoked.value());
+            return true;
+        };
+        ownedRegistration.dispatchPayload =
+            [deserializePayload = std::move(deserializePayload), invokeFromJson = std::move(invokeFromJson),
+             serializeResult = std::move(serializeResult), responseSchema = registration.responseSchema](
+                JsonObjectConst payload, const MessageContext& context) -> MessageDispatchResult<JsonDocument>
+        {
+            auto decoded = deserializePayload(payload, context);
+            if (!decoded.has_value())
             {
-                auto decoded = deserializePayload(payload, context);
-                if (!decoded.has_value())
-                {
-                    return std::unexpected(std::vector{normalizeMessageDispatchError(
-                        std::move(decoded.error()), context, "MSG_PAYLOAD_INVALID", "Message payload is invalid")});
-                }
+                return std::unexpected(std::vector{normalizeMessageDispatchError(
+                    std::move(decoded.error()), context, MessagePayloadInvalidCode, MessagePayloadInvalidText)});
+            }
 
-                auto invoked = invokeFromJson(std::move(decoded.value()), context);
-                if (!invoked.has_value())
-                {
-                    return std::unexpected(normalizeMessageDispatchErrors(std::move(invoked.error()), context));
-                }
+            auto invoked = invokeFromJson(std::move(decoded.value()), context);
+            if (!invoked.has_value())
+            {
+                return std::unexpected(normalizeMessageDispatchErrors(std::move(invoked.error()), context));
+            }
 
-                auto serialized = serializeResult(std::move(invoked.value()), context);
-                if (!serialized.has_value())
-                {
-                    return std::unexpected(std::vector{normalizeMessageDispatchError(std::move(serialized.error()),
-                                                                                     context, "MSG_RESPONSE_INVALID",
-                                                                                     "Message response is invalid")});
-                }
+            auto serialized = serializeResult(std::move(invoked.value()), context);
+            if (!serialized.has_value())
+            {
+                return std::unexpected(std::vector{normalizeMessageDispatchError(
+                    std::move(serialized.error()), context, MessageResponseInvalidCode, MessageResponseInvalidText)});
+            }
 
-                if (responseSchema.empty() && !serialized.value().template as<JsonVariantConst>().isNull())
-                {
-                    return std::unexpected(std::vector{normalizeMessageDispatchError(
-                        MessageDispatchError::failed(
-                            0, "MSG_RESPONSE_INVALID",
-                            "Message response must be empty when no response schema is declared"),
-                        context, "MSG_RESPONSE_INVALID", "Message response is invalid")});
-                }
+            if (responseSchema.empty() && !serialized.value().template as<JsonVariantConst>().isNull())
+            {
+                return std::unexpected(std::vector{normalizeMessageDispatchError(
+                    MessageDispatchError::failed(0, std::string(MessageResponseInvalidCode),
+                                                 "Message response must be empty when no response schema is declared"),
+                    context, MessageResponseInvalidCode, MessageResponseInvalidText)});
+            }
 
-                return std::move(serialized.value());
-            },
-        });
+            return std::move(serialized.value());
+        };
+
+        return registerOwnedHandler(std::move(ownedRegistration));
     }
 
     template <typename TMessage>
@@ -157,23 +294,24 @@ class MessageBus
 
         if (requestEnvelope.isNull())
         {
-            return makeErrorResponseDocument(
-                {}, std::vector{normalizeMessageDispatchError(
-                        MessageDispatchError::failed(0, "MSG_REQUEST_INVALID", "Request body must be a JSON object"),
-                        context, "MSG_REQUEST_INVALID", "Message request is invalid")});
+            return makeErrorResponseDocument({},
+                                             std::vector{normalizeMessageDispatchError(
+                                                 MessageDispatchError::failed(0, std::string(MessageRequestInvalidCode),
+                                                                              "Request body must be a JSON object"),
+                                                 context, MessageRequestInvalidCode, MessageRequestInvalidText)});
         }
 
         if (!requestEnvelope["messageId"].is<const char*>())
         {
             return makeErrorResponseDocument(
                 {}, std::vector{normalizeMessageDispatchError(
-                        MessageDispatchError::failed(0, "MSG_REQUEST_INVALID",
+                        MessageDispatchError::failed(0, std::string(MessageRequestInvalidCode),
                                                      "Request field 'messageId' must be a string"),
-                        context, "MSG_REQUEST_INVALID", "Message request is invalid")});
+                        context, MessageRequestInvalidCode, MessageRequestInvalidText)});
         }
 
         const std::string_view requestMessageId = requestEnvelope["messageId"] | "";
-        const auto* registration = registry_.findRegistration(requestMessageId);
+        const auto* registration = findRegistration(requestMessageId);
         if (registration == nullptr || !registration->dispatchPayload)
         {
             return makeErrorResponseDocument(requestMessageId,
@@ -188,18 +326,18 @@ class MessageBus
                 return makeErrorResponseDocument(
                     requestMessageId, std::vector{normalizeMessageDispatchError(
                                           MessageDispatchError::failed(
-                                              0, "MSG_REQUEST_INVALID",
+                                              0, std::string(MessageRequestInvalidCode),
                                               "Request field 'payload' is required when a message schema is declared"),
-                                          context, "MSG_REQUEST_INVALID", "Message request is invalid")});
+                                          context, MessageRequestInvalidCode, MessageRequestInvalidText)});
             }
 
             if (!requestEnvelope["payload"].is<JsonObjectConst>())
             {
                 return makeErrorResponseDocument(
                     requestMessageId, std::vector{normalizeMessageDispatchError(
-                                          MessageDispatchError::failed(0, "MSG_REQUEST_INVALID",
+                                          MessageDispatchError::failed(0, std::string(MessageRequestInvalidCode),
                                                                        "Request field 'payload' must be a JSON object"),
-                                          context, "MSG_REQUEST_INVALID", "Message request is invalid")});
+                                          context, MessageRequestInvalidCode, MessageRequestInvalidText)});
             }
 
             payload = requestEnvelope["payload"].as<JsonObjectConst>();
@@ -214,14 +352,30 @@ class MessageBus
         return makeSuccessResponseDocument(requestMessageId, context, payloadResult.value());
     }
 
-    void unregisterOwner(std::string_view owner) { registry_.unregisterOwner(owner); }
-
-    [[nodiscard]] std::vector<std::string> registeredMessageIdsForOwner(std::string_view owner) const
+    void unregisterOwner(std::string_view owner)
     {
-        return registry_.registeredMessageIdsForOwner(owner);
+        registrations_.erase(std::remove_if(registrations_.begin(), registrations_.end(),
+                                            [owner](const OwnedHandlerRegistration& registration)
+                                            { return registration.owner == owner; }),
+                             registrations_.end());
+        rebuildRegistrationDescriptors();
     }
 
-    [[nodiscard]] std::size_t handlerCount() const { return registry_.handlerCount(); }
+    [[nodiscard]] auto registeredMessagesForOwner(std::string_view owner) const
+    {
+        return registrations_
+               | std::views::filter([ownerKey = std::string(owner)](const OwnedHandlerRegistration& registration)
+                                    { return registration.owner == ownerKey; })
+               | std::views::transform([](const OwnedHandlerRegistration& registration) -> std::string_view
+                                       { return registration.messageId; });
+    }
+
+    [[nodiscard]] std::span<const MessageRegistrationDescriptor> registeredMessages() const
+    {
+        return registrationDescriptors_;
+    }
+
+    [[nodiscard]] std::size_t handlerCount() const { return registrations_.size(); }
 
   private:
     template <typename TMessage>
@@ -254,16 +408,49 @@ class MessageBus
         return &Token;
     }
 
-    struct OwnedHandlerRegistration
+    struct OwnedHandlerRegistration : MessageRegistrationDescriptor
     {
-        std::string_view messageId;
-        std::string_view messageSchema;
-        std::string_view responseSchema;
         std::string_view owner;
         const void* messageTypeToken = nullptr;
         std::function<MessageDispatchResult<bool>(void*, const MessageContext&, void*)> invokeTyped;
         std::function<MessageDispatchResult<JsonDocument>(JsonObjectConst, const MessageContext&)> dispatchPayload;
     };
+
+    [[nodiscard]] bool registerOwnedHandler(OwnedHandlerRegistration registration)
+    {
+        if (findRegistration(registration.messageId) != nullptr)
+        {
+            return false;
+        }
+
+        const auto insertPosition = std::lower_bound(
+            registrations_.begin(), registrations_.end(), registration.messageId,
+            [](const OwnedHandlerRegistration& existing, const std::string_view messageId)
+            { return existing.messageId < messageId; });
+
+        registrations_.insert(insertPosition, std::move(registration));
+        rebuildRegistrationDescriptors();
+        return true;
+    }
+
+    void rebuildRegistrationDescriptors()
+    {
+        registrationDescriptors_.clear();
+        registrationDescriptors_.reserve(registrations_.size());
+
+        for (const OwnedHandlerRegistration& registration : registrations_)
+        {
+            registrationDescriptors_.push_back(MessageRegistrationDescriptor{
+                .messageId = registration.messageId,
+                .messageSchema = registration.messageSchema,
+                .responseSchema = registration.responseSchema,
+            });
+        }
+
+        std::sort(registrationDescriptors_.begin(), registrationDescriptors_.end(),
+                  [](const MessageRegistrationDescriptor& left, const MessageRegistrationDescriptor& right)
+                  { return left.messageId < right.messageId; });
+    }
 
     template <typename TMessage>
     [[nodiscard]] static std::function<std::expected<TMessage, MessageDispatchError>(JsonObjectConst,
@@ -278,8 +465,10 @@ class MessageBus
                 if (!validation.ok)
                 {
                     return std::unexpected(MessageDispatchError::failed(
-                        0, validation.code.empty() ? "MSG_PAYLOAD_INVALID" : std::move(validation.code),
-                        validation.message.empty() ? "Message payload is invalid" : std::move(validation.message)));
+                        0,
+                        validation.code.empty() ? std::string(MessagePayloadInvalidCode) : std::move(validation.code),
+                        validation.message.empty() ? std::string(MessagePayloadInvalidText)
+                                                   : std::move(validation.message)));
                 }
 
                 return fromJsonObject<TMessage>(payload);
@@ -320,7 +509,7 @@ class MessageBus
 
     template <typename TMessage> [[nodiscard]] const OwnedHandlerRegistration* findTypedRegistration() const
     {
-        const auto* registration = registry_.findRegistration(TMessage::MessageId);
+        const auto* registration = findRegistration(TMessage::MessageId);
         if (registration == nullptr || !registration->invokeTyped)
         {
             return nullptr;
@@ -358,7 +547,8 @@ class MessageBus
                                                                 const std::vector<MessageDispatchError>& errors)
     {
         const MessageDispatchError primaryError =
-            errors.empty() ? MessageDispatchError::failed(0, "MSG_DISPATCH_FAILED", "Message dispatch failed")
+            errors.empty() ? MessageDispatchError::failed(0, std::string(MessageDispatchFailedCode),
+                                                          std::string(MessageDispatchFailedText))
                            : errors.front();
         JsonDocument responseDocument;
         JsonObject json = responseDocument.to<JsonObject>();
@@ -390,8 +580,8 @@ class MessageBus
         JsonObject json = responseDocument.to<JsonObject>();
         json["messageId"] = messageId.data();
         json["ok"] = true;
-        json["code"] = "MSG_OK";
-        json["message"] = "Message handled";
+        json["code"] = MessageOkCode.data();
+        json["message"] = MessageHandledText.data();
         json["correlationId"] = context.correlationId;
 
         const JsonVariantConst payload = payloadDocument.as<JsonVariantConst>();
@@ -403,7 +593,34 @@ class MessageBus
         return responseDocument;
     }
 
-    OwnedMessageRegistry<OwnedHandlerRegistration> registry_;
+    [[nodiscard]] OwnedHandlerRegistration* findRegistration(std::string_view messageId)
+    {
+        for (OwnedHandlerRegistration& registration : registrations_)
+        {
+            if (registration.messageId == messageId)
+            {
+                return &registration;
+            }
+        }
+
+        return nullptr;
+    }
+
+    [[nodiscard]] const OwnedHandlerRegistration* findRegistration(std::string_view messageId) const
+    {
+        for (const OwnedHandlerRegistration& registration : registrations_)
+        {
+            if (registration.messageId == messageId)
+            {
+                return &registration;
+            }
+        }
+
+        return nullptr;
+    }
+
+    std::vector<OwnedHandlerRegistration> registrations_;
+    std::vector<MessageRegistrationDescriptor> registrationDescriptors_;
 };
 
 } // namespace PicoLED

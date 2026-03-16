@@ -139,7 +139,7 @@ class MessageBus
         std::string actor) const;
 
     void unregisterOwner(std::string_view owner);
-    std::vector<std::string> registeredMessageIdsForOwner(std::string_view owner) const;
+    auto registeredMessagesForOwner(std::string_view owner) const;
     std::size_t handlerCount() const;
 };
 ```

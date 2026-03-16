@@ -12,6 +12,7 @@ using PicoLED::MessageBus;
 using PicoLED::MessageContext;
 using PicoLED::MessageDispatchError;
 using PicoLED::MessageDispatchResult;
+using PicoLED::MessageRegistrationDescriptor;
 
 namespace
 {
@@ -202,10 +203,39 @@ void test_message_bus_rejects_duplicate_registration_and_lists_owner_ids_sorted(
     TEST_ASSERT_TRUE(bus.registerHandler("rendering", makeTogglePowerRegistration(powerHandler)));
     TEST_ASSERT_FALSE(bus.registerHandler("other", makeBrightnessRegistration(duplicateHandler)));
 
-    const std::vector<std::string> ids = bus.registeredMessageIdsForOwner("rendering");
+    std::vector<std::string_view> ids;
+    for (const std::string_view id : bus.registeredMessagesForOwner("rendering"))
+    {
+        ids.push_back(id);
+    }
+
     TEST_ASSERT_EQUAL_UINT32(2, static_cast<uint32_t>(ids.size()));
-    TEST_ASSERT_EQUAL_STRING("message.set-brightness", ids[0].c_str());
-    TEST_ASSERT_EQUAL_STRING("message.toggle-power", ids[1].c_str());
+    TEST_ASSERT_EQUAL_STRING("message.set-brightness", std::string(ids[0]).c_str());
+    TEST_ASSERT_EQUAL_STRING("message.toggle-power", std::string(ids[1]).c_str());
+}
+
+void test_message_bus_exposes_type_free_registration_queries()
+{
+    MessageBus bus;
+    BrightnessHandlerState brightnessHandler;
+    TogglePowerHandlerState powerHandler;
+
+    TEST_ASSERT_TRUE(bus.registerHandler("rendering", makeBrightnessRegistration(brightnessHandler)));
+    TEST_ASSERT_TRUE(bus.registerHandler("rendering", makeTogglePowerRegistration(powerHandler)));
+
+    TEST_ASSERT_TRUE(bus.hasHandler("message.set-brightness"));
+    TEST_ASSERT_TRUE(bus.hasHandler("message.toggle-power"));
+    TEST_ASSERT_FALSE(bus.hasHandler("message.missing"));
+
+    const std::span<const MessageRegistrationDescriptor> descriptors = bus.registeredMessages();
+    TEST_ASSERT_EQUAL_UINT32(2, static_cast<uint32_t>(descriptors.size()));
+    TEST_ASSERT_EQUAL_STRING("message.set-brightness", std::string(descriptors[0].messageId).c_str());
+    TEST_ASSERT_EQUAL_STRING("schema://message.set-brightness", std::string(descriptors[0].messageSchema).c_str());
+    TEST_ASSERT_EQUAL_STRING("schema://message.set-brightness.response",
+                             std::string(descriptors[0].responseSchema).c_str());
+    TEST_ASSERT_EQUAL_STRING("message.toggle-power", std::string(descriptors[1].messageId).c_str());
+    TEST_ASSERT_TRUE(descriptors[1].messageSchema.empty());
+    TEST_ASSERT_TRUE(descriptors[1].responseSchema.empty());
 }
 
 void test_message_bus_unregister_owner_removes_all_owned_registrations()
@@ -322,6 +352,7 @@ int main(int, char**)
     RUN_TEST(test_message_contract_uses_message_centric_naming);
     RUN_TEST(test_message_bus_registers_and_dispatches_typed_messages);
     RUN_TEST(test_message_bus_rejects_duplicate_registration_and_lists_owner_ids_sorted);
+    RUN_TEST(test_message_bus_exposes_type_free_registration_queries);
     RUN_TEST(test_message_bus_unregister_owner_removes_all_owned_registrations);
     RUN_TEST(test_message_bus_returns_message_error_for_missing_handlers);
     RUN_TEST(test_message_bus_normalizes_empty_dispatch_error_fields);
