@@ -326,45 +326,55 @@ This keeps the refactor focused on the root cause: duplicated message infrastruc
 
 This phase is the concrete burn-down list for legacy command/query contracts that still need to move onto the unified `src/msgbus/` path once the replacement phase begins. The checklist is grouped by current ownership so migrations can stay isolated and provable.
 
+Proposed HTTP-like message-id convention for replacement-phase ports:
+
+- Use lowercase verb-plus-path ids such as `get /system/state` and `delete /rendering/outputs/{outputKey}`.
+- Treat the method token as message intent: `get` for reads, `post` for action-style or collection-append writes, `put` for replace-or-upsert of a specific resource or subresource, and `delete` for removal.
+- Prefer noun-based resource paths over command/query vocabulary in the id itself.
+- Keep path templates stable even when the current legacy payload still carries the identifying field in JSON during the transition.
+- Prefer resource collections for catalogs: `/effects`, `/palettes`, `/modules`.
+- Use action-style `post` routes only when the operation is not naturally a resource replacement, such as rebooting the device.
+
 System commands:
-- [ ] `RebootCommand` (`command.system.reboot`) from [src/control/contracts/system/commands/RebootCommand.h](c:/ode/pled/src/control/contracts/system/commands/RebootCommand.h)
-- [ ] `TurnOffLightsCommand` (`command.system.lights.off`) from [src/control/contracts/system/commands/TurnOffLightsCommand.h](c:/ode/pled/src/control/contracts/system/commands/TurnOffLightsCommand.h)
+- [ ] `RebootCommand`: `command.system.reboot` -> `post /system/reboot` from [src/control/contracts/system/commands/RebootCommand.h](c:/ode/pled/src/control/contracts/system/commands/RebootCommand.h)
+- [ ] `TurnOffLightsCommand`: `command.system.lights.off` -> `post /system/lights/off` from [src/control/contracts/system/commands/TurnOffLightsCommand.h](c:/ode/pled/src/control/contracts/system/commands/TurnOffLightsCommand.h)
 
 System and catalog queries:
-- [ ] `GetSystemStateQuery` (`query.system.state`) from [src/control/contracts/system/queries/GetSystemStateQuery.h](c:/ode/pled/src/control/contracts/system/queries/GetSystemStateQuery.h)
-- [ ] `GetControlCatalogQuery` (`query.control.catalog`) from [src/control/contracts/catalog/queries/GetControlCatalogQuery.h](c:/ode/pled/src/control/contracts/catalog/queries/GetControlCatalogQuery.h)
-- [ ] `GetEffectCatalogQuery` (`query.effect.catalog`) from [src/control/contracts/effects/queries/GetEffectCatalogQuery.h](c:/ode/pled/src/control/contracts/effects/queries/GetEffectCatalogQuery.h)
-- [ ] `GetModuleCatalogQuery` (`query.module.catalog`) from [src/module/ModuleCatalogContracts.h](c:/ode/pled/src/module/ModuleCatalogContracts.h)
+- [ ] `GetSystemStateQuery`: `query.system.state` -> `get /system/state` from [src/control/contracts/system/queries/GetSystemStateQuery.h](c:/ode/pled/src/control/contracts/system/queries/GetSystemStateQuery.h)
+- [ ] `GetControlCatalogQuery`: `query.control.catalog` -> `get /control/catalog` from [src/control/contracts/catalog/queries/GetControlCatalogQuery.h](c:/ode/pled/src/control/contracts/catalog/queries/GetControlCatalogQuery.h)
+- [ ] `GetEffectCatalogQuery`: `query.effect.catalog` -> `get /effects` from [src/control/contracts/effects/queries/GetEffectCatalogQuery.h](c:/ode/pled/src/control/contracts/effects/queries/GetEffectCatalogQuery.h)
+- [ ] `GetModuleCatalogQuery`: `query.module.catalog` -> `get /modules` from [src/module/ModuleCatalogContracts.h](c:/ode/pled/src/module/ModuleCatalogContracts.h)
 
 Rendering commands:
-- [ ] `AddOutputCommand` (`command.rendering.output.add`) from [src/control/contracts/rendering/commands/AddOutputCommand.h](c:/ode/pled/src/control/contracts/rendering/commands/AddOutputCommand.h)
-- [ ] `RemoveOutputCommand` (`command.rendering.output.remove`) from [src/control/contracts/rendering/commands/RemoveOutputCommand.h](c:/ode/pled/src/control/contracts/rendering/commands/RemoveOutputCommand.h)
-- [ ] `AddSegmentDefinitionCommand` (`command.rendering.segment.add`) from [src/control/contracts/rendering/commands/AddSegmentDefinitionCommand.h](c:/ode/pled/src/control/contracts/rendering/commands/AddSegmentDefinitionCommand.h)
-- [ ] `RemoveSegmentDefinitionCommand` (`command.rendering.segment.remove`) from [src/control/contracts/rendering/commands/RemoveSegmentDefinitionCommand.h](c:/ode/pled/src/control/contracts/rendering/commands/RemoveSegmentDefinitionCommand.h)
-- [ ] `UpsertSegmentStateCommand` (`command.rendering.segment.state.upsert`) from [src/control/contracts/rendering/commands/UpsertSegmentStateCommand.h](c:/ode/pled/src/control/contracts/rendering/commands/UpsertSegmentStateCommand.h)
-- [ ] `RemoveSegmentStateCommand` (`command.rendering.segment.state.remove`) from [src/control/contracts/rendering/commands/RemoveSegmentStateCommand.h](c:/ode/pled/src/control/contracts/rendering/commands/RemoveSegmentStateCommand.h)
-- [ ] `SetSegmentRenderModeCommand` (`command.rendering.segment.render-mode.set`) from [src/control/contracts/rendering/commands/SetSegmentRenderModeCommand.h](c:/ode/pled/src/control/contracts/rendering/commands/SetSegmentRenderModeCommand.h)
-- [ ] `SetSegmentPaletteCommand` (`command.rendering.segment.palette.set`) from [src/control/contracts/rendering/commands/SetSegmentPaletteCommand.h](c:/ode/pled/src/control/contracts/rendering/commands/SetSegmentPaletteCommand.h)
-- [ ] `SetSegmentEffectStageCommand` (`command.rendering.segment.effect-stage.set`) from [src/control/contracts/rendering/commands/SetSegmentEffectStageCommand.h](c:/ode/pled/src/control/contracts/rendering/commands/SetSegmentEffectStageCommand.h)
-- [ ] `RemoveSegmentEffectStageCommand` (`command.rendering.segment.effect-stage.remove`) from [src/control/contracts/rendering/commands/RemoveSegmentEffectStageCommand.h](c:/ode/pled/src/control/contracts/rendering/commands/RemoveSegmentEffectStageCommand.h)
-- [ ] `SetSegmentEffectStagesCommand` (`command.rendering.segment.effect-stages.set`) from [src/control/contracts/rendering/commands/SetSegmentEffectStagesCommand.h](c:/ode/pled/src/control/contracts/rendering/commands/SetSegmentEffectStagesCommand.h)
-- [ ] `SetSegmentDisplayCommand` (`command.rendering.segment.display.set`) from [src/control/contracts/rendering/commands/SetSegmentDisplayCommand.h](c:/ode/pled/src/control/contracts/rendering/commands/SetSegmentDisplayCommand.h)
+- [ ] `AddOutputCommand`: `command.rendering.output.add` -> `post /rendering/outputs` from [src/control/contracts/rendering/commands/AddOutputCommand.h](c:/ode/pled/src/control/contracts/rendering/commands/AddOutputCommand.h)
+- [ ] `RemoveOutputCommand`: `command.rendering.output.remove` -> `delete /rendering/outputs/{outputKey}` from [src/control/contracts/rendering/commands/RemoveOutputCommand.h](c:/ode/pled/src/control/contracts/rendering/commands/RemoveOutputCommand.h)
+- [ ] `AddSegmentDefinitionCommand`: `command.rendering.segment.add` -> `post /rendering/segments` from [src/control/contracts/rendering/commands/AddSegmentDefinitionCommand.h](c:/ode/pled/src/control/contracts/rendering/commands/AddSegmentDefinitionCommand.h)
+- [ ] `RemoveSegmentDefinitionCommand`: `command.rendering.segment.remove` -> `delete /rendering/segments/{segmentKey}` from [src/control/contracts/rendering/commands/RemoveSegmentDefinitionCommand.h](c:/ode/pled/src/control/contracts/rendering/commands/RemoveSegmentDefinitionCommand.h)
+- [ ] `UpsertSegmentStateCommand`: `command.rendering.segment.state.upsert` -> `put /rendering/segments/{segmentKey}/state` from [src/control/contracts/rendering/commands/UpsertSegmentStateCommand.h](c:/ode/pled/src/control/contracts/rendering/commands/UpsertSegmentStateCommand.h)
+- [ ] `RemoveSegmentStateCommand`: `command.rendering.segment.state.remove` -> `delete /rendering/segments/{segmentKey}/state` from [src/control/contracts/rendering/commands/RemoveSegmentStateCommand.h](c:/ode/pled/src/control/contracts/rendering/commands/RemoveSegmentStateCommand.h)
+- [ ] `SetSegmentRenderModeCommand`: `command.rendering.segment.render-mode.set` -> `put /rendering/segments/{segmentKey}/state/render-mode` from [src/control/contracts/rendering/commands/SetSegmentRenderModeCommand.h](c:/ode/pled/src/control/contracts/rendering/commands/SetSegmentRenderModeCommand.h)
+- [ ] `SetSegmentPaletteCommand`: `command.rendering.segment.palette.set` -> `put /rendering/segments/{segmentKey}/state/palette` from [src/control/contracts/rendering/commands/SetSegmentPaletteCommand.h](c:/ode/pled/src/control/contracts/rendering/commands/SetSegmentPaletteCommand.h)
+- [ ] `SetSegmentEffectStageCommand`: `command.rendering.segment.effect-stage.set` -> `put /rendering/segments/{segmentKey}/state/effect-stages/{stageIndex}` from [src/control/contracts/rendering/commands/SetSegmentEffectStageCommand.h](c:/ode/pled/src/control/contracts/rendering/commands/SetSegmentEffectStageCommand.h)
+- [ ] `RemoveSegmentEffectStageCommand`: `command.rendering.segment.effect-stage.remove` -> `delete /rendering/segments/{segmentKey}/state/effect-stages/{stageIndex}` from [src/control/contracts/rendering/commands/RemoveSegmentEffectStageCommand.h](c:/ode/pled/src/control/contracts/rendering/commands/RemoveSegmentEffectStageCommand.h)
+- [ ] `SetSegmentEffectStagesCommand`: `command.rendering.segment.effect-stages.set` -> `put /rendering/segments/{segmentKey}/state/effect-stages` from [src/control/contracts/rendering/commands/SetSegmentEffectStagesCommand.h](c:/ode/pled/src/control/contracts/rendering/commands/SetSegmentEffectStagesCommand.h)
+- [ ] `SetSegmentDisplayCommand`: `command.rendering.segment.display.set` -> `put /rendering/segments/{segmentKey}/state/display` from [src/control/contracts/rendering/commands/SetSegmentDisplayCommand.h](c:/ode/pled/src/control/contracts/rendering/commands/SetSegmentDisplayCommand.h)
 
 Rendering queries:
-- [ ] `GetOutputQuery` (`query.rendering.output`) from [src/control/contracts/rendering/queries/GetOutputQuery.h](c:/ode/pled/src/control/contracts/rendering/queries/GetOutputQuery.h)
-- [ ] `GetSegmentDefinitionQuery` (`query.rendering.segment.definition`) from [src/control/contracts/rendering/queries/GetSegmentDefinitionQuery.h](c:/ode/pled/src/control/contracts/rendering/queries/GetSegmentDefinitionQuery.h)
-- [ ] `GetSegmentStateQuery` (`query.rendering.segment.state`) from [src/control/contracts/rendering/queries/GetSegmentStateQuery.h](c:/ode/pled/src/control/contracts/rendering/queries/GetSegmentStateQuery.h)
+- [ ] `GetOutputQuery`: `query.rendering.output` -> `get /rendering/outputs/{outputKey}` from [src/control/contracts/rendering/queries/GetOutputQuery.h](c:/ode/pled/src/control/contracts/rendering/queries/GetOutputQuery.h)
+- [ ] `GetSegmentDefinitionQuery`: `query.rendering.segment.definition` -> `get /rendering/segments/{segmentKey}` from [src/control/contracts/rendering/queries/GetSegmentDefinitionQuery.h](c:/ode/pled/src/control/contracts/rendering/queries/GetSegmentDefinitionQuery.h)
+- [ ] `GetSegmentStateQuery`: `query.rendering.segment.state` -> `get /rendering/segments/{segmentKey}/state` from [src/control/contracts/rendering/queries/GetSegmentStateQuery.h](c:/ode/pled/src/control/contracts/rendering/queries/GetSegmentStateQuery.h)
 
 Palette queries:
-- [ ] `GetPaletteCatalogQuery` (`query.palette.catalog`) from [src/control/contracts/palette/queries/GetPaletteCatalogQuery.h](c:/ode/pled/src/control/contracts/palette/queries/GetPaletteCatalogQuery.h)
-- [ ] `GetPaletteQuery` (`query.palette.get`) from [src/control/contracts/palette/queries/GetPaletteQuery.h](c:/ode/pled/src/control/contracts/palette/queries/GetPaletteQuery.h)
+- [ ] `GetPaletteCatalogQuery`: `query.palette.catalog` -> `get /palettes` from [src/control/contracts/palette/queries/GetPaletteCatalogQuery.h](c:/ode/pled/src/control/contracts/palette/queries/GetPaletteCatalogQuery.h)
+- [ ] `GetPaletteQuery`: `query.palette.get` -> `get /palettes/{paletteId}` from [src/control/contracts/palette/queries/GetPaletteQuery.h](c:/ode/pled/src/control/contracts/palette/queries/GetPaletteQuery.h)
 
 Serial control queries:
-- [ ] `GetSerialControlStatusQuery` (`query.serial.control.status`) from [src/modules/serial_control/queries/GetSerialControlStatusQuery.h](c:/ode/pled/src/modules/serial_control/queries/GetSerialControlStatusQuery.h)
-- [ ] `GetSerialControlDiscoveryQuery` (`query.serial.control.discovery`) from [src/modules/serial_control/queries/GetSerialControlDiscoveryQuery.h](c:/ode/pled/src/modules/serial_control/queries/GetSerialControlDiscoveryQuery.h)
+- [ ] `GetSerialControlStatusQuery`: `query.serial.control.status` -> `get /serial/control/status` from [src/modules/serial_control/queries/GetSerialControlStatusQuery.h](c:/ode/pled/src/modules/serial_control/queries/GetSerialControlStatusQuery.h)
+- [ ] `GetSerialControlDiscoveryQuery`: `query.serial.control.discovery` -> `get /serial/control/discovery` from [src/modules/serial_control/queries/GetSerialControlDiscoveryQuery.h](c:/ode/pled/src/modules/serial_control/queries/GetSerialControlDiscoveryQuery.h)
 
 Definition of done for this phase:
 - Every currently registered legacy command/query contract has an explicit migration checklist entry.
+- Every checklist entry carries a proposed HTTP-like replacement id so migration work does not need to re-litigate naming during handler porting.
 - The checklist can be burned down incrementally without having to rediscover the current contract surface.
 - Future caller-migration work can reference this list instead of rebuilding the inventory from code search.
 
