@@ -210,19 +210,18 @@ function buildCommandPreview(segmentKey, effectId, parameterValues)
 {
   return {
     kind: 'command',
-    id: 'command.rendering.segment.effect.set',
+    id: 'command.rendering.segment.effect-stage.set',
     payload: {
       segmentKey,
-      effectId,
-      effectParameters: Object.entries(parameterValues).map(([id, value]) => ({
-        id,
-        valueType: typeof value === 'number'
-          ? (Number.isInteger(value) ? 'integer' : 'float')
-          : typeof value === 'boolean'
-            ? 'boolean'
-            : 'string',
-        value
-      }))
+      stageIndex: 0,
+      effectStage: {
+        effectId,
+        enabled: true,
+        parameters: Object.entries(parameterValues).map(([id, value]) => ({
+          id,
+          value
+        }))
+      }
     }
   };
 }

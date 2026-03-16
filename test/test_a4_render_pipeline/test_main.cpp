@@ -241,6 +241,28 @@ ConfiguredRenderSegmentState makeConfiguredSegment(std::string key, std::string 
     return segment;
 }
 
+PicoLED::ConfiguredRenderEffectStage makeEffectStage(std::string effectId,
+                                                     std::vector<PicoLED::RenderEffectParameterDto> parameters = {})
+{
+    return PicoLED::makeConfiguredRenderEffectStage(std::move(effectId), std::move(parameters));
+}
+
+void addOutputs(RenderingManager& renderingManager, const OutputsConfig& outputsConfig)
+{
+    for (const OutputConfig& outputConfig : outputsConfig.outputs)
+    {
+        TEST_ASSERT_TRUE(renderingManager.addOutput(outputConfig));
+    }
+}
+
+void addSegmentDefinitions(RenderingManager& renderingManager, const SegmentConfig& segmentConfig)
+{
+    for (const SegmentDefinitionConfig& segment : segmentConfig.segments)
+    {
+        TEST_ASSERT_TRUE(renderingManager.addSegmentDefinition(segment));
+    }
+}
+
 void writeFile(const std::filesystem::path& path, const char* content)
 {
     std::filesystem::create_directories(path.parent_path());
@@ -661,7 +683,7 @@ void test_render_pipeline_recreates_default_effect_when_segment_effect_is_reset(
     TEST_ASSERT_TRUE(busPtr->pixels()[1] == red);
     TEST_ASSERT_TRUE(busPtr->pixels()[2] == red);
 
-    TEST_ASSERT_TRUE(renderingManager.setSegmentEffect("main", ""));
+    TEST_ASSERT_TRUE(renderingManager.setSegmentEffectStage("main", 0U, makeEffectStage("")));
     TEST_ASSERT_TRUE(pipeline.loop(10));
 
     std::vector<PicoLED::Color> expected(3);
@@ -718,7 +740,7 @@ void test_render_pipeline_switches_effect_instances_when_selection_changes()
     TEST_ASSERT_NOT_NULL(effectAPtr);
     TEST_ASSERT_EQUAL_UINT32(1, effectAPtr->renderCount);
 
-    TEST_ASSERT_TRUE(renderingManager.setSegmentEffect("main", "count-b"));
+    TEST_ASSERT_TRUE(renderingManager.setSegmentEffectStage("main", 0U, makeEffectStage("count-b")));
     TEST_ASSERT_TRUE(pipeline.loop(10));
 
     TEST_ASSERT_NOT_NULL(effectBPtr);
@@ -838,7 +860,7 @@ void test_rendering_manager_publishes_related_segment_mutations_as_single_batch(
     std::vector<PicoLED::RenderEffectParameterDto> parameters;
     parameters.push_back(PicoLED::RenderEffectParameterDto{.id = "speed", .value = int32_t{42}});
 
-    TEST_ASSERT_TRUE(renderingManager.setSegmentEffect("main", "effects.custom", parameters));
+    TEST_ASSERT_TRUE(renderingManager.setSegmentEffectStage("main", 0U, makeEffectStage("effects.custom", parameters)));
     TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(renderQueue.queue.count()));
 
     RenderCommandBatch commands;
@@ -961,7 +983,8 @@ void test_rendering_manager_publishes_overlay_mutations_as_segment_snapshots()
     std::vector<PicoLED::RenderEffectParameterDto> parameters;
     parameters.push_back(PicoLED::RenderEffectParameterDto{.id = "minimum_level", .value = 0.25f});
 
-    TEST_ASSERT_TRUE(renderingManager.setSegmentOverlay("main", "effects.overlay", parameters));
+    TEST_ASSERT_TRUE(
+        renderingManager.setSegmentEffectStage("main", 1U, makeEffectStage("effects.overlay", parameters)));
     TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(renderQueue.queue.count()));
 
     RenderCommandBatch commands;
@@ -1002,8 +1025,8 @@ void test_rendering_manager_emits_self_sufficient_runtime_mutation_commands()
     TEST_ASSERT_TRUE(configurationManager.begin());
     TEST_ASSERT_TRUE(paletteManager.begin());
     TEST_ASSERT_TRUE(renderingManager.begin());
-    TEST_ASSERT_TRUE(renderingManager.replaceOutputsConfig(makeOutputsConfig("main", 4)));
-    TEST_ASSERT_TRUE(renderingManager.replaceSegmentConfig(makeSegmentTopologyConfig("front", "main", 1, 3)));
+    addOutputs(renderingManager, makeOutputsConfig("main", 4));
+    addSegmentDefinitions(renderingManager, makeSegmentTopologyConfig("front", "main", 1, 3));
 
     renderQueue.queue.clear();
 
@@ -1096,8 +1119,8 @@ void test_render_pipeline_consumes_external_display_during_queue_drain()
     TEST_ASSERT_TRUE(configurationManager.begin());
     TEST_ASSERT_TRUE(paletteManager.begin());
     TEST_ASSERT_TRUE(renderingManager.begin());
-    TEST_ASSERT_TRUE(renderingManager.replaceOutputsConfig(makeOutputsConfig("main", 4)));
-    TEST_ASSERT_TRUE(renderingManager.replaceSegmentConfig(makeSegmentTopologyConfig("front", "main", 0, 3)));
+    addOutputs(renderingManager, makeOutputsConfig("main", 4));
+    addSegmentDefinitions(renderingManager, makeSegmentTopologyConfig("front", "main", 0, 3));
     renderQueue.queue.clear();
 
     ConfiguredRenderSegmentState externalSegment = makeConfiguredSegment("front", "aurora", "");
@@ -1135,12 +1158,12 @@ void test_render_pipeline_reconciles_topology_backed_default_segment_state_from_
     TEST_ASSERT_TRUE(configurationManager.begin());
     TEST_ASSERT_TRUE(paletteManager.begin());
     TEST_ASSERT_TRUE(renderingManager.begin());
-    TEST_ASSERT_TRUE(renderingManager.replaceOutputsConfig(makeOutputsConfig("main", 3)));
+    addOutputs(renderingManager, makeOutputsConfig("main", 3));
     renderQueue.queue.clear();
 
     RenderPipeline pipeline(renderQueue.queue, nullptr, &paletteManager);
     FakePixelBus* busPtr = adoptFakeBus(pipeline, "main", 3);
-    TEST_ASSERT_TRUE(renderingManager.replaceSegmentConfig(makeSegmentTopologyConfig("main", "main", 0, 3)));
+    addSegmentDefinitions(renderingManager, makeSegmentTopologyConfig("main", "main", 0, 3));
     TEST_ASSERT_TRUE(renderingManager.setSegmentPalette("main", makeConfiguredSegment("main", "aurora").paletteSource));
     TEST_ASSERT_TRUE(pipeline.loop(0));
 
@@ -1162,8 +1185,8 @@ void test_render_pipeline_concatenates_segment_runs_into_external_surface()
 
     TEST_ASSERT_TRUE(configurationManager.begin());
     TEST_ASSERT_TRUE(renderingManager.begin());
-    TEST_ASSERT_TRUE(renderingManager.replaceOutputsConfig(makeMappedOutputsConfig()));
-    TEST_ASSERT_TRUE(renderingManager.replaceSegmentConfig(makeMappedSegmentConfig()));
+    addOutputs(renderingManager, makeMappedOutputsConfig());
+    addSegmentDefinitions(renderingManager, makeMappedSegmentConfig());
     renderQueue.queue.clear();
 
     auto mainBus = std::make_unique<FakePixelBus>(8);
@@ -1214,8 +1237,8 @@ void test_render_pipeline_rejects_overlapping_segment_runs()
 
     TEST_ASSERT_TRUE(configurationManager.begin());
     TEST_ASSERT_TRUE(renderingManager.begin());
-    TEST_ASSERT_TRUE(renderingManager.replaceOutputsConfig(makeOutputsConfig("main", 8)));
-    TEST_ASSERT_TRUE(renderingManager.replaceSegmentConfig(makeOverlappingMappedSegmentConfig()));
+    addOutputs(renderingManager, makeOutputsConfig("main", 8));
+    addSegmentDefinitions(renderingManager, makeOverlappingMappedSegmentConfig());
     renderQueue.queue.clear();
 
     auto mainBus = std::make_unique<FakePixelBus>(8);

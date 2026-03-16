@@ -117,6 +117,28 @@ SegmentConfig makeSegmentConfig()
     return segmentConfig;
 }
 
+PicoLED::ConfiguredRenderEffectStage makeEffectStage(std::string effectId,
+                                                     std::vector<RenderEffectParameterDto> parameters = {})
+{
+    return PicoLED::makeConfiguredRenderEffectStage(std::move(effectId), std::move(parameters));
+}
+
+void addOutputs(RenderingManager& renderingManager, const OutputsConfig& outputsConfig)
+{
+    for (const OutputConfig& outputConfig : outputsConfig.outputs)
+    {
+        TEST_ASSERT_TRUE(renderingManager.addOutput(outputConfig));
+    }
+}
+
+void addSegmentDefinitions(RenderingManager& renderingManager, const SegmentConfig& segmentConfig)
+{
+    for (const SegmentDefinitionConfig& segment : segmentConfig.segments)
+    {
+        TEST_ASSERT_TRUE(renderingManager.addSegmentDefinition(segment));
+    }
+}
+
 } // namespace
 
 EffectRegistration
@@ -205,9 +227,9 @@ void test_rendering_manager_updates_segment_properties_through_public_accessors(
     TEST_ASSERT_TRUE(renderingManager.upsertSegment(makeSegment("main", "aurora", "spark")));
     TEST_ASSERT_TRUE(renderingManager.setSegmentRenderMode("main", SegmentRenderMode::Off));
     TEST_ASSERT_TRUE(renderingManager.setSegmentPalette("main", makeSegment("main", "fallback").paletteSource));
-    TEST_ASSERT_TRUE(renderingManager.setSegmentEffect("main", "solid"));
-    TEST_ASSERT_TRUE(
-        renderingManager.setSegmentOverlay("main", "overlay.wave", {makeFloatParameter("minimum_level", 0.25f)}));
+    TEST_ASSERT_TRUE(renderingManager.setSegmentEffectStage("main", 0U, makeEffectStage("solid")));
+    TEST_ASSERT_TRUE(renderingManager.setSegmentEffectStage(
+        "main", 1U, makeEffectStage("overlay.wave", {makeFloatParameter("minimum_level", 0.25f)})));
 
     const RenderStateConfig persistedRenderState =
         PicoLED::RenderingManagerSerialization::readConfigDocument<RenderStateConfig>(
@@ -231,10 +253,10 @@ void test_rendering_manager_tracks_topology_generations_and_segment_removal()
 
     TEST_ASSERT_TRUE(configurationManager.begin());
     TEST_ASSERT_TRUE(renderingManager.begin());
-    TEST_ASSERT_TRUE(renderingManager.replaceOutputsConfig(makeOutputsConfig()));
-    TEST_ASSERT_TRUE(renderingManager.replaceSegmentConfig(makeSegmentConfig()));
+    addOutputs(renderingManager, makeOutputsConfig());
+    addSegmentDefinitions(renderingManager, makeSegmentConfig());
 
-    TEST_ASSERT_TRUE(renderingManager.replaceSegmentConfig(SegmentConfig{}));
+    TEST_ASSERT_TRUE(renderingManager.removeSegmentDefinition("front"));
 
     const SegmentConfig persistedSegments = PicoLED::RenderingManagerSerialization::readConfigDocument<SegmentConfig>(
         configurationManager, PicoLED::RenderingManagerSerialization::Detail::SegmentDocumentKey);
@@ -257,8 +279,8 @@ void test_rendering_manager_owns_and_persists_descriptor_configurations()
     OutputsConfig outputsConfig = makeOutputsConfig();
     SegmentConfig segmentConfig = makeSegmentConfig();
 
-    TEST_ASSERT_TRUE(renderingManager.replaceOutputsConfig(outputsConfig));
-    TEST_ASSERT_TRUE(renderingManager.replaceSegmentConfig(segmentConfig));
+    addOutputs(renderingManager, outputsConfig);
+    addSegmentDefinitions(renderingManager, segmentConfig);
 
     const OutputsConfig persistedOutputs = PicoLED::RenderingManagerSerialization::readConfigDocument<OutputsConfig>(
         configurationManager, PicoLED::RenderingManagerSerialization::Detail::OutputsDocumentKey);
@@ -277,13 +299,14 @@ void test_rendering_manager_persists_segment_render_state_separately_from_topolo
 
     TEST_ASSERT_TRUE(configurationManager.begin());
     TEST_ASSERT_TRUE(renderingManager.begin());
-    TEST_ASSERT_TRUE(renderingManager.replaceOutputsConfig(makeOutputsConfig()));
-    TEST_ASSERT_TRUE(renderingManager.replaceSegmentConfig(makeSegmentConfig()));
+    addOutputs(renderingManager, makeOutputsConfig());
+    addSegmentDefinitions(renderingManager, makeSegmentConfig());
     TEST_ASSERT_TRUE(renderingManager.setSegmentRenderMode("front", SegmentRenderMode::Off));
     TEST_ASSERT_TRUE(renderingManager.setSegmentPalette("front", makeSegment("front", "aurora").paletteSource));
-    TEST_ASSERT_TRUE(renderingManager.setSegmentEffect("front", "solid", {makeIntegerParameter("speed", 7)}));
-    TEST_ASSERT_TRUE(
-        renderingManager.setSegmentOverlay("front", "overlay.wave", {makeFloatParameter("minimum_level", 0.5f)}));
+    TEST_ASSERT_TRUE(renderingManager.setSegmentEffectStage(
+        "front", 0U, makeEffectStage("solid", {makeIntegerParameter("speed", 7)})));
+    TEST_ASSERT_TRUE(renderingManager.setSegmentEffectStage(
+        "front", 1U, makeEffectStage("overlay.wave", {makeFloatParameter("minimum_level", 0.5f)})));
 
     const RenderStateConfig persistedRenderState =
         PicoLED::RenderingManagerSerialization::readConfigDocument<RenderStateConfig>(
@@ -372,7 +395,7 @@ void test_rendering_manager_restores_and_syncs_segment_render_state_to_topology_
         .key = "back",
         .runs = {SegmentRunConfig{.outputKey = "main", .physicalStart = 8, .physicalLength = 2}},
     });
-    TEST_ASSERT_TRUE(renderingManager.replaceSegmentConfig(expandedConfig));
+    TEST_ASSERT_TRUE(renderingManager.addSegmentDefinition(expandedConfig.segments.back()));
 
     normalizedRenderState = PicoLED::RenderingManagerSerialization::readConfigDocument<RenderStateConfig>(
         configurationManager, PicoLED::RenderingManagerSerialization::Detail::RenderStateDocumentKey);
@@ -400,7 +423,7 @@ void test_rendering_manager_rejects_segment_definitions_for_unknown_outputs()
     TEST_ASSERT_TRUE(configurationManager.begin());
     TEST_ASSERT_TRUE(renderingManager.begin());
 
-    TEST_ASSERT_FALSE(renderingManager.replaceSegmentConfig(makeSegmentConfig()));
+    TEST_ASSERT_FALSE(renderingManager.addSegmentDefinition(makeSegmentConfig().segments.front()));
     const SegmentConfig persistedSegments = PicoLED::RenderingManagerSerialization::readConfigDocument<SegmentConfig>(
         configurationManager, PicoLED::RenderingManagerSerialization::Detail::SegmentDocumentKey);
     TEST_ASSERT_TRUE(persistedSegments.segments.empty());
@@ -414,15 +437,11 @@ void test_rendering_manager_deleting_output_prunes_mapped_segments_and_render_st
 
     TEST_ASSERT_TRUE(configurationManager.begin());
     TEST_ASSERT_TRUE(renderingManager.begin());
-    TEST_ASSERT_TRUE(renderingManager.replaceOutputsConfig(makeOutputsConfig()));
-    TEST_ASSERT_TRUE(renderingManager.replaceSegmentConfig(makeSegmentConfig()));
+    addOutputs(renderingManager, makeOutputsConfig());
+    addSegmentDefinitions(renderingManager, makeSegmentConfig());
     TEST_ASSERT_TRUE(renderingManager.setSegmentPalette("front", makeSegment("front", "aurora").paletteSource));
 
-    OutputsConfig outputsConfig = makeOutputsConfig();
-    std::erase_if(outputsConfig.outputs, [](const OutputConfig& outputConfig)
-                  { return std::holds_alternative<StripOutputConfig>(outputConfig.value); });
-
-    TEST_ASSERT_TRUE(renderingManager.replaceOutputsConfig(outputsConfig));
+    TEST_ASSERT_TRUE(renderingManager.removeOutput("main"));
 
     const SegmentConfig persistedSegments = PicoLED::RenderingManagerSerialization::readConfigDocument<SegmentConfig>(
         configurationManager, PicoLED::RenderingManagerSerialization::Detail::SegmentDocumentKey);
@@ -449,10 +468,10 @@ void test_rendering_manager_validates_known_effect_assignments_and_applies_defau
         makeRegisteredEffect("effects.test.overlay", PicoLED::Render::EffectStageKind::Filter)));
     TEST_ASSERT_TRUE(renderingManager.upsertSegment(makeSegment("main", "aurora")));
 
-    TEST_ASSERT_TRUE(
-        renderingManager.setSegmentEffect("main", "effects.test.validated", {makeIntegerParameter("speed", 7)}));
-    TEST_ASSERT_TRUE(
-        renderingManager.setSegmentOverlay("main", "effects.test.overlay", {makeIntegerParameter("speed", 6)}));
+    TEST_ASSERT_TRUE(renderingManager.setSegmentEffectStage(
+        "main", 0U, makeEffectStage("effects.test.validated", {makeIntegerParameter("speed", 7)})));
+    TEST_ASSERT_TRUE(renderingManager.setSegmentEffectStage(
+        "main", 1U, makeEffectStage("effects.test.overlay", {makeIntegerParameter("speed", 6)})));
 
     const RenderStateConfig persistedRenderState =
         PicoLED::RenderingManagerSerialization::readConfigDocument<RenderStateConfig>(
@@ -481,12 +500,13 @@ void test_rendering_manager_validates_known_effect_assignments_and_applies_defau
     TEST_ASSERT_EQUAL_UINT32(2,
                              static_cast<uint32_t>(persistedRenderState.segments[0].effectStages[1].parameters.size()));
 
-    TEST_ASSERT_FALSE(
-        renderingManager.setSegmentEffect("main", "effects.test.validated", {makeIntegerParameter("speed", 99)}));
-    TEST_ASSERT_FALSE(renderingManager.setSegmentEffect(
-        "main", "effects.test.validated", {RenderEffectParameterDto{.id = "unknown", .value = int32_t{1}}}));
-    TEST_ASSERT_FALSE(
-        renderingManager.setSegmentOverlay("main", "effects.test.overlay", {makeIntegerParameter("speed", 99)}));
+    TEST_ASSERT_FALSE(renderingManager.setSegmentEffectStage(
+        "main", 0U, makeEffectStage("effects.test.validated", {makeIntegerParameter("speed", 99)})));
+    TEST_ASSERT_FALSE(renderingManager.setSegmentEffectStage(
+        "main", 0U,
+        makeEffectStage("effects.test.validated", {RenderEffectParameterDto{.id = "unknown", .value = int32_t{1}}})));
+    TEST_ASSERT_FALSE(renderingManager.setSegmentEffectStage(
+        "main", 1U, makeEffectStage("effects.test.overlay", {makeIntegerParameter("speed", 99)})));
 }
 
 void test_rendering_manager_persists_render_parameter_values_without_type_metadata()
@@ -498,8 +518,9 @@ void test_rendering_manager_persists_render_parameter_values_without_type_metada
     TEST_ASSERT_TRUE(configurationManager.begin());
     TEST_ASSERT_TRUE(renderingManager.begin());
     TEST_ASSERT_TRUE(renderingManager.upsertSegment(makeSegment("main", "aurora")));
-    TEST_ASSERT_TRUE(renderingManager.setSegmentEffect(
-        "main", "solid", {makeIntegerParameter("speed", 7), makeFloatParameter("minimum_level", 0.5f)}));
+    TEST_ASSERT_TRUE(renderingManager.setSegmentEffectStage(
+        "main", 0U,
+        makeEffectStage("solid", {makeIntegerParameter("speed", 7), makeFloatParameter("minimum_level", 0.5f)})));
 
     const PicoLED::ConfigDocument persistedDocument =
         configurationManager.readDocument(PicoLED::RenderingManagerSerialization::Detail::RenderStateDocumentKey);

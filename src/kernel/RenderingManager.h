@@ -37,19 +37,12 @@ class RenderingManager
     [[nodiscard]] bool setSegmentRenderMode(std::string_view segmentKey, SegmentRenderMode renderMode);
     [[nodiscard]] bool setSegmentPalette(std::string_view segmentKey, std::string paletteSource,
                                          std::vector<RenderPaletteParameterDto> paletteParameters = {});
-    [[nodiscard]] bool setSegmentEffect(std::string_view segmentKey, std::string effectId,
-                                        std::vector<RenderEffectParameterDto> effectParameters = {});
-    [[nodiscard]] bool setSegmentOverlay(std::string_view segmentKey, std::string overlayId,
-                                         std::vector<RenderEffectParameterDto> overlayParameters = {});
     [[nodiscard]] bool setSegmentEffectStage(std::string_view segmentKey, uint32_t stageIndex,
                                              ConfiguredRenderEffectStage effectStage);
     [[nodiscard]] bool removeSegmentEffectStage(std::string_view segmentKey, uint32_t stageIndex);
     [[nodiscard]] bool setSegmentEffectStages(std::string_view segmentKey,
                                               std::vector<ConfiguredRenderEffectStage> effectStages);
     [[nodiscard]] bool setSegmentDisplay(std::string_view segmentKey, std::vector<Color> colors);
-    [[nodiscard]] bool replaceRenderStateConfig(RenderStateConfig renderStateConfig);
-    [[nodiscard]] bool replaceOutputsConfig(OutputsConfig outputsConfig);
-    [[nodiscard]] bool replaceSegmentConfig(SegmentConfig segmentConfig);
 
   private:
     friend class RenderingControlService;
