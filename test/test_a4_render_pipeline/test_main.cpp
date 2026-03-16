@@ -878,6 +878,52 @@ void test_rendering_manager_publishes_related_segment_mutations_as_single_batch(
     TEST_ASSERT_FALSE(renderQueue.queue.tryDequeue(commands));
 }
 
+void test_rendering_manager_set_segment_effect_stages_preserves_stage_order()
+{
+    HostFsFixture fixture;
+    writeDefaultCatalog(fixture);
+    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    PaletteCatalogStore paletteManager;
+    RenderingManager renderingManager(configurationManager);
+    RenderQueueFixture renderQueue(renderingManager);
+
+    TEST_ASSERT_TRUE(configurationManager.begin());
+    TEST_ASSERT_TRUE(paletteManager.begin());
+    TEST_ASSERT_TRUE(renderingManager.begin());
+
+    ConfiguredRenderSegmentState configuredSegment = makeConfiguredSegment("main", "aurora", "effects.original");
+    configuredSegment.effectStages.push_back(makeEffectStage(
+        "effects.overlay.original", {PicoLED::RenderEffectParameterDto{.id = "minimum_level", .value = 0.2f}}));
+    TEST_ASSERT_TRUE(renderingManager.upsertSegment(std::move(configuredSegment)));
+
+    renderQueue.queue.clear();
+
+    std::vector<PicoLED::ConfiguredRenderEffectStage> replacementStages;
+    replacementStages.push_back(makeEffectStage(
+        "effects.replacement", {PicoLED::RenderEffectParameterDto{.id = "speed", .value = int32_t{7}}}));
+    replacementStages.push_back(makeEffectStage(
+        "effects.overlay.replacement", {PicoLED::RenderEffectParameterDto{.id = "minimum_level", .value = 0.6f}}));
+
+    TEST_ASSERT_TRUE(renderingManager.setSegmentEffectStages("main", replacementStages));
+    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(renderQueue.queue.count()));
+
+    RenderCommandBatch commands;
+    TEST_ASSERT_TRUE(renderQueue.queue.tryDequeue(commands));
+    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(commands.size()));
+    TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(RenderCommandType::SetSegmentEffectStages),
+                            static_cast<uint8_t>(commands[0]->typeCode()));
+
+    const auto* effectStagesCommand =
+        static_cast<const PicoLED::SetSegmentEffectStagesRenderCommand*>(commands[0].get());
+    TEST_ASSERT_EQUAL_STRING("main", effectStagesCommand->segmentKey.c_str());
+    TEST_ASSERT_EQUAL_UINT32(2, static_cast<uint32_t>(effectStagesCommand->effectStages.size()));
+    TEST_ASSERT_EQUAL_STRING("effects.replacement", effectStagesCommand->effectStages[0].requestedEffectId.c_str());
+    TEST_ASSERT_EQUAL_STRING("speed", effectStagesCommand->effectStages[0].parameterValues[0].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("effects.overlay.replacement",
+                             effectStagesCommand->effectStages[1].requestedEffectId.c_str());
+    TEST_ASSERT_EQUAL_STRING("minimum_level", effectStagesCommand->effectStages[1].parameterValues[0].id.c_str());
+}
+
 void test_render_pipeline_sync_palette_command_aligns_runtime_palette_state_by_type()
 {
     InMemoryRenderCommandQueue queue;
@@ -1310,6 +1356,7 @@ int main(int, char**)
     RUN_TEST(test_render_pipeline_applies_overlay_after_base_effect);
     RUN_TEST(test_render_pipeline_applies_overlay_phase_offset_fraction);
     RUN_TEST(test_rendering_manager_publishes_related_segment_mutations_as_single_batch);
+    RUN_TEST(test_rendering_manager_set_segment_effect_stages_preserves_stage_order);
     RUN_TEST(test_rendering_manager_publishes_overlay_mutations_as_segment_snapshots);
     RUN_TEST(test_rendering_manager_emits_self_sufficient_runtime_mutation_commands);
     RUN_TEST(test_render_pipeline_consumes_external_display_during_queue_drain);
