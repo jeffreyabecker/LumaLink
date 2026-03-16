@@ -202,11 +202,11 @@ void test_json_document_dispatcher_reports_unsupported_message_id()
 
     const JsonDocumentMessageDispatcher dispatcher(bus, registry);
     const JsonDocument responseDocument = dispatcher.dispatch(requestDocument, MessageContext{
-                                                                                  .source = MessageSource::Module,
-                                                                                  .correlationId = 123,
-                                                                                  .timestampMs = 0,
-                                                                                  .actor = "",
-                                                                              });
+                                                                                   .source = MessageSource::Module,
+                                                                                   .correlationId = 123,
+                                                                                   .timestampMs = 0,
+                                                                                   .actor = "",
+                                                                               });
     const JsonObjectConst response = responseDocument.as<JsonObjectConst>();
 
     TEST_ASSERT_FALSE(response["ok"] | true);
