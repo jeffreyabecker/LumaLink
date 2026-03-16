@@ -5,7 +5,7 @@
 #include <string_view>
 #include <vector>
 
-#include "msgbus/MessageBus.h"
+#include "util/Json.h"
 
 namespace PicoLED
 {
@@ -36,6 +36,18 @@ struct GetControlCatalogMessage
     static constexpr std::string_view JsonSchema = R"json({"type":"object","properties":{}})json";
 
     using Result = ControlCatalogSnapshot;
+
+    [[nodiscard]] static JsonValidationResult validateJsonObject(const JsonObjectConst& json)
+    {
+        (void)json;
+        return JsonValidationResult::success();
+    }
+
+    [[nodiscard]] static GetControlCatalogMessage fromJsonObject(const JsonObjectConst& json)
+    {
+        (void)json;
+        return GetControlCatalogMessage{};
+    }
 };
 
 inline JsonDocument toJsonDocument(const ControlCatalogEntry& entry)
@@ -63,59 +75,5 @@ inline JsonDocument toJsonDocument(const ControlCatalogSnapshot& snapshot)
 
     return document;
 }
-
-inline GetControlCatalogMessage parseGetControlCatalogMessage(const JsonObjectConst& json)
-{
-    (void)json;
-    return GetControlCatalogMessage{};
-}
-
-class ControlCatalogProvider
-{
-  public:
-    void bind(const MessageBus& messageBus) { messageBus_ = &messageBus; }
-
-        bool isBound() const { return messageBus_ != nullptr; }
-
-    [[nodiscard]] MessageDispatchResult<GetControlCatalogMessage::Result> handle(GetControlCatalogMessage&& message,
-                                                                                 const MessageContext& context) const
-    {
-        (void)message;
-
-        if (!isBound())
-        {
-            return std::unexpected(std::vector{MessageDispatchError::failed(
-                context.correlationId, "CONTROL_CATALOG_UNAVAILABLE", "Control catalog provider is not initialized")});
-        }
-
-        return snapshot();
-    }
-
-    [[nodiscard]] ControlCatalogSnapshot snapshot() const
-    {
-        ControlCatalogSnapshot snapshot;
-
-        if (messageBus_ == nullptr)
-        {
-            return snapshot;
-        }
-
-        snapshot.registrationVersion = messageBus_->registrationVersion();
-
-        for (const MessageRegistrationDescriptor& registration : messageBus_->registeredMessages())
-        {
-            ControlCatalogEntry entry;
-            entry.messageId = registration.messageId;
-            entry.requestSchema = registration.messageSchema;
-            entry.responseSchema = registration.responseSchema;
-            snapshot.messages.push_back(std::move(entry));
-        }
-
-        return snapshot;
-    }
-
-  private:
-    const MessageBus* messageBus_ = nullptr;
-};
 
 } // namespace PicoLED

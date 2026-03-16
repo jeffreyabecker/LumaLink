@@ -95,6 +95,12 @@ Granularity rule:
 - Only keep code in `MessageBus.h` when it is genuinely shared bus infrastructure used across domains.
 - If a new type can be understood without needing the full bus implementation, it should usually live outside `MessageBus.h`.
 
+Known-good in-tree pattern:
+
+- `src/msgbus/system/SystemControlMessages.h` is the reference example for domain-local message contracts, result DTOs, stable `MessageId` values, and explicit boundary-owned codec helpers.
+- `src/msgbus/system/SystemControlMessageRegistration.h` is the reference example for direct owner registration, concrete per-endpoint free functions, inline payload validation where needed, and explicit response serialization without introducing wrapper handler classes.
+- `test/test_a2_system_message_phase_f/test_main.cpp` is the reference example for proving a domain registration helper through both typed and `JsonDocument` dispatch paths.
+
 ## Initial Public API Shape
 
 Phase A defines the new public runtime shape as:

@@ -14,6 +14,7 @@
 #include <vector>
 
 #include "expected.hpp"
+#include "msgbus/control/ControlCatalogMessages.h"
 #include "util/Json.h"
 #include "util/Time.h"
 
@@ -165,7 +166,10 @@ struct MessageRegistrationDescriptor
 class MessageBus
 {
   public:
-    [[nodiscard]] bool hasHandler(std::string_view messageId) const { return findRegistration(messageId) != nullptr; }
+    [[nodiscard]] bool hasHandler(std::string_view messageId) const
+    {
+        return messageId == builtInControlCatalogDescriptor().messageId || findRegistration(messageId) != nullptr;
+    }
 
     template <typename TMessage>
         requires requires {
@@ -174,6 +178,11 @@ class MessageBus
         }
     [[nodiscard]] bool hasHandler() const
     {
+        if constexpr (std::same_as<TMessage, GetControlCatalogMessage>)
+        {
+            return true;
+        }
+
         return findRegistration(TMessage::MessageId) != nullptr;
     }
 
@@ -311,6 +320,17 @@ class MessageBus
         }
 
         const std::string_view requestMessageId = requestEnvelope["messageId"] | "";
+        if (const auto builtInPayload = dispatchBuiltInPayload(requestMessageId, requestEnvelope, context);
+            builtInPayload.has_value())
+        {
+            if (!builtInPayload->has_value())
+            {
+                return makeErrorResponseDocument(requestMessageId, builtInPayload->error());
+            }
+
+            return makeSuccessResponseDocument(requestMessageId, context, builtInPayload->value());
+        }
+
         const auto* registration = findRegistration(requestMessageId);
         if (registration == nullptr || !registration->dispatchPayload)
         {
@@ -382,6 +402,23 @@ class MessageBus
         return registrationDescriptors_;
     }
 
+    [[nodiscard]] ControlCatalogSnapshot controlCatalogSnapshot() const
+    {
+        ControlCatalogSnapshot snapshot;
+        snapshot.registrationVersion = registrationVersion_;
+
+        for (const MessageRegistrationDescriptor& registration : registrationDescriptors_)
+        {
+            snapshot.messages.push_back(ControlCatalogEntry{
+                .messageId = std::string(registration.messageId),
+                .requestSchema = std::string(registration.messageSchema),
+                .responseSchema = std::string(registration.responseSchema),
+            });
+        }
+
+        return snapshot;
+    }
+
     [[nodiscard]] uint32_t registrationVersion() const { return registrationVersion_; }
 
     [[nodiscard]] std::size_t handlerCount() const { return registrations_.size(); }
@@ -395,6 +432,12 @@ class MessageBus
     [[nodiscard]] MessageDispatchResult<typename TMessage::Result>
     dispatchWithContext(TMessage message, const MessageContext& context) const
     {
+        if constexpr (std::same_as<TMessage, GetControlCatalogMessage>)
+        {
+            (void)message;
+            return controlCatalogSnapshot();
+        }
+
         auto* registration = findTypedRegistration<TMessage>();
         if (registration == nullptr)
         {
@@ -446,7 +489,9 @@ class MessageBus
     void rebuildRegistrationDescriptors()
     {
         registrationDescriptors_.clear();
-        registrationDescriptors_.reserve(registrations_.size());
+        registrationDescriptors_.reserve(registrations_.size() + 1);
+
+        registrationDescriptors_.push_back(builtInControlCatalogDescriptor());
 
         for (const OwnedHandlerRegistration& registration : registrations_)
         {
@@ -553,6 +598,46 @@ class MessageBus
         return context;
     }
 
+    [[nodiscard]] std::optional<MessageDispatchResult<JsonDocument>>
+    dispatchBuiltInPayload(std::string_view requestMessageId, JsonObjectConst requestEnvelope,
+                           const MessageContext& context) const
+    {
+        if (requestMessageId != builtInControlCatalogDescriptor().messageId)
+        {
+            return std::nullopt;
+        }
+
+        JsonObjectConst payload = requestEnvelope["payload"].as<JsonObjectConst>();
+        if (!requestEnvelope["payload"].isNull() && payload.isNull())
+        {
+            return std::unexpected(std::vector{normalizeMessageDispatchError(
+                MessageDispatchError::failed(0, std::string(MessageRequestInvalidCode),
+                                             "Request field 'payload' must be a JSON object"),
+                context, MessageRequestInvalidCode, MessageRequestInvalidText)});
+        }
+
+        const JsonValidationResult validation = validateJsonObject<GetControlCatalogMessage>(payload);
+        if (!validation.ok)
+        {
+            return std::unexpected(std::vector{normalizeMessageDispatchError(
+                MessageDispatchError::failed(
+                    0, validation.code.empty() ? std::string(MessagePayloadInvalidCode) : validation.code,
+                    validation.message.empty() ? std::string(MessagePayloadInvalidText) : validation.message),
+                context, MessagePayloadInvalidCode, MessagePayloadInvalidText)});
+        }
+
+        return toJsonDocument(controlCatalogSnapshot());
+    }
+
+    [[nodiscard]] static constexpr MessageRegistrationDescriptor builtInControlCatalogDescriptor()
+    {
+        return MessageRegistrationDescriptor{
+            .messageId = GetControlCatalogMessage::MessageId,
+            .messageSchema = jsonSchema<GetControlCatalogMessage>(),
+            .responseSchema = jsonSchema<ControlCatalogSnapshot>(),
+        };
+    }
+
     [[nodiscard]] static JsonDocument makeErrorResponseDocument(std::string_view messageId,
                                                                 const std::vector<MessageDispatchError>& errors)
     {
@@ -630,7 +715,7 @@ class MessageBus
     }
 
     std::vector<OwnedHandlerRegistration> registrations_;
-    std::vector<MessageRegistrationDescriptor> registrationDescriptors_;
+    std::vector<MessageRegistrationDescriptor> registrationDescriptors_{builtInControlCatalogDescriptor()};
     uint32_t registrationVersion_ = 0;
 };
 

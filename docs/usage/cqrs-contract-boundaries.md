@@ -127,6 +127,8 @@ Unified msgbus codec and implementation rule:
 - Add only the codec direction that an active caller needs in the same change. If only outbound transport serialization is used, do not also add inbound parsing helpers. If only inbound parsing is used, do not also add outbound serialization helpers.
 - Prefer one concrete free function per msgbus endpoint implementation, such as `handlePostSystemRebootMessage(...)`, over generic helper templates such as `dispatchThing(...)` when the helper would only hide straightforward endpoint logic.
 - If an implementation helper exists only to share one or two lines of setup or result mapping, prefer keeping that setup local unless the shared code has already become repeated enough to justify a named helper.
+- `src/msgbus/system/SystemControlMessages.h` and `src/msgbus/system/SystemControlMessageRegistration.h` are the current known-good example of this split: domain DTOs and codecs live together in the message file, while the registration helper owns the `MessageBus::registerHandler(...)` wiring, payload validation, and result serialization.
+- `test/test_a2_system_message_phase_f/test_main.cpp` is the current known-good proof shape for a msgbus domain because it verifies the message ids, typed dispatch, JSON dispatch, validation rejection, and registration-descriptor output together.
 
 Current control-support note:
 

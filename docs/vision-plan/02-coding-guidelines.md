@@ -272,6 +272,8 @@ using ConfigResult = std::expected<JsonDocument, ConfigError>; // via include/ex
 - Do not introduce wrapper classes such as `*MessageHandlers` in `src/msgbus/` when they only forward to an existing owner or service.
 - Do not introduce generic helper templates for msgbus endpoint execution when they only hide straightforward validation, context mapping, or result mapping for one or two endpoints.
 - If a helper exists in `src/msgbus/`, it should encode real repeated domain behavior, not just avoid writing a few explicit lines twice.
+- Treat `src/msgbus/system/SystemControlMessages.h` plus `src/msgbus/system/SystemControlMessageRegistration.h` as the current known-good reference pattern for new msgbus endpoint work: contracts and boundary-owned codec helpers stay with the domain file, while registration stays as direct `MessageBus::registerHandler(...)` calls backed by concrete free endpoint functions.
+- Use `test/test_a2_system_message_phase_f/test_main.cpp` as the regression pattern for new msgbus domains: cover stable message ids, typed dispatch, JSON dispatch, payload validation failures, and registration-descriptor visibility from the same fixture.
 
 ## `[[nodiscard]]` Usage
 

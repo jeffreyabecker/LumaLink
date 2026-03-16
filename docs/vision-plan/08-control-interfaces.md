@@ -189,6 +189,7 @@ Implementation note:
 - Validation orchestration lives with the registered command handler for that command type.
 - Transport adapters should decode once, dispatch once, and rely on the shared command handler seam rather than introducing adapter-local semantic validation forks.
 - Adapter-facing response envelopes should preserve the full validation vector when a command is rejected before execution, rather than collapsing transport-visible error detail to one failure entry.
+- For concrete in-tree guidance today, treat `src/msgbus/system/SystemControlMessages.h` plus `src/msgbus/system/SystemControlMessageRegistration.h` as the known-good control-message pattern to copy when introducing new `src/msgbus/` domains.
 
 ---
 

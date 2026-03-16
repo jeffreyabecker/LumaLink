@@ -5,10 +5,8 @@
 #include <unity.h>
 
 #include "msgbus/MessageBus.h"
-#include "msgbus/control/ControlCatalogProvider.h"
 
 using PicoLED::ControlCatalogEntry;
-using PicoLED::ControlCatalogProvider;
 using PicoLED::ControlCatalogSnapshot;
 using PicoLED::GetControlCatalogMessage;
 using PicoLED::HandlerRegistration;
@@ -18,7 +16,6 @@ using PicoLED::MessageContext;
 using PicoLED::MessageDispatchError;
 using PicoLED::MessageDispatchResult;
 using PicoLED::MessageRegistrationDescriptor;
-using PicoLED::parseGetControlCatalogMessage;
 
 namespace
 {
@@ -187,24 +184,6 @@ HandlerRegistration<SetBrightnessMessage> makeFailingBrightnessRegistration()
     };
 }
 
-HandlerRegistration<GetControlCatalogMessage> makeControlCatalogRegistration(ControlCatalogProvider& provider)
-{
-    return HandlerRegistration<GetControlCatalogMessage>{
-        .messageId = GetControlCatalogMessage::MessageId,
-        .messageSchema = PicoLED::jsonSchema<GetControlCatalogMessage>(),
-        .responseSchema = PicoLED::jsonSchema<ControlCatalogSnapshot>(),
-        .invoke = [&provider](GetControlCatalogMessage&& message,
-                              const MessageContext& context) -> MessageDispatchResult<ControlCatalogSnapshot>
-        { return provider.handle(std::move(message), context); },
-        .deserializePayload = [](JsonObjectConst payload,
-                                 const MessageContext&) -> std::expected<GetControlCatalogMessage, MessageDispatchError>
-        { return parseGetControlCatalogMessage(payload); },
-        .serializeResult = [](ControlCatalogSnapshot snapshot,
-                              const MessageContext&) -> std::expected<JsonDocument, MessageDispatchError>
-        { return PicoLED::toJsonDocument(snapshot); },
-    };
-}
-
 void test_message_contract_uses_message_centric_naming()
 {
     static_assert(requires {
@@ -223,6 +202,7 @@ void test_message_bus_registers_and_dispatches_typed_messages()
 
     TEST_ASSERT_TRUE(bus.registerHandler("rendering", makeBrightnessRegistration(handler)));
     TEST_ASSERT_TRUE(bus.hasHandler<SetBrightnessMessage>());
+    TEST_ASSERT_TRUE(bus.hasHandler<GetControlCatalogMessage>());
     TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(bus.handlerCount()));
 
     const MessageDispatchResult<SetBrightnessMessage::Result> result =
@@ -269,17 +249,23 @@ void test_message_bus_exposes_type_free_registration_queries()
 
     TEST_ASSERT_TRUE(bus.hasHandler("message.set-brightness"));
     TEST_ASSERT_TRUE(bus.hasHandler("message.toggle-power"));
+    TEST_ASSERT_TRUE(bus.hasHandler("get /control/catalog"));
     TEST_ASSERT_FALSE(bus.hasHandler("message.missing"));
 
     const std::span<const MessageRegistrationDescriptor> descriptors = bus.registeredMessages();
-    TEST_ASSERT_EQUAL_UINT32(2, static_cast<uint32_t>(descriptors.size()));
-    TEST_ASSERT_EQUAL_STRING("message.set-brightness", std::string(descriptors[0].messageId).c_str());
-    TEST_ASSERT_EQUAL_STRING("schema://message.set-brightness", std::string(descriptors[0].messageSchema).c_str());
-    TEST_ASSERT_EQUAL_STRING("schema://message.set-brightness.response",
+    TEST_ASSERT_EQUAL_UINT32(3, static_cast<uint32_t>(descriptors.size()));
+    TEST_ASSERT_EQUAL_STRING("get /control/catalog", std::string(descriptors[0].messageId).c_str());
+    TEST_ASSERT_EQUAL_STRING(PicoLED::jsonSchema<GetControlCatalogMessage>().data(),
+                             std::string(descriptors[0].messageSchema).c_str());
+    TEST_ASSERT_EQUAL_STRING(PicoLED::jsonSchema<ControlCatalogSnapshot>().data(),
                              std::string(descriptors[0].responseSchema).c_str());
-    TEST_ASSERT_EQUAL_STRING("message.toggle-power", std::string(descriptors[1].messageId).c_str());
-    TEST_ASSERT_TRUE(descriptors[1].messageSchema.empty());
-    TEST_ASSERT_TRUE(descriptors[1].responseSchema.empty());
+    TEST_ASSERT_EQUAL_STRING("message.set-brightness", std::string(descriptors[1].messageId).c_str());
+    TEST_ASSERT_EQUAL_STRING("schema://message.set-brightness", std::string(descriptors[1].messageSchema).c_str());
+    TEST_ASSERT_EQUAL_STRING("schema://message.set-brightness.response",
+                             std::string(descriptors[1].responseSchema).c_str());
+    TEST_ASSERT_EQUAL_STRING("message.toggle-power", std::string(descriptors[2].messageId).c_str());
+    TEST_ASSERT_TRUE(descriptors[2].messageSchema.empty());
+    TEST_ASSERT_TRUE(descriptors[2].responseSchema.empty());
 }
 
 void test_message_bus_unregister_owner_removes_all_owned_registrations()
@@ -313,48 +299,40 @@ void test_message_bus_registration_version_tracks_registration_changes()
     bus.unregisterOwner("rendering");
 
     TEST_ASSERT_EQUAL_UINT32(3, bus.registrationVersion());
-    TEST_ASSERT_EQUAL_UINT32(0, static_cast<uint32_t>(bus.registeredMessages().size()));
+    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(bus.registeredMessages().size()));
 }
 
-void test_control_catalog_provider_snapshots_registered_message_schemas()
+void test_message_bus_snapshots_registered_message_schemas()
 {
     MessageBus bus;
     BrightnessHandlerState brightnessHandler;
     TogglePowerHandlerState powerHandler;
-    ControlCatalogProvider provider;
 
     TEST_ASSERT_TRUE(bus.registerHandler("rendering", makeBrightnessRegistration(brightnessHandler)));
     TEST_ASSERT_TRUE(bus.registerHandler("rendering", makeTogglePowerRegistration(powerHandler)));
 
-    provider.bind(bus);
-
-    const ControlCatalogSnapshot snapshot = provider.snapshot();
+    const ControlCatalogSnapshot snapshot = bus.controlCatalogSnapshot();
 
     TEST_ASSERT_EQUAL_UINT32(1, snapshot.schemaVersion);
     TEST_ASSERT_EQUAL_UINT32(2, snapshot.registrationVersion);
-    TEST_ASSERT_EQUAL_UINT32(2, static_cast<uint32_t>(snapshot.messages.size()));
-    TEST_ASSERT_EQUAL_STRING("message.set-brightness", snapshot.messages[0].messageId.c_str());
-    TEST_ASSERT_EQUAL_STRING("schema://message.set-brightness", snapshot.messages[0].requestSchema.c_str());
-    TEST_ASSERT_EQUAL_STRING("schema://message.set-brightness.response", snapshot.messages[0].responseSchema.c_str());
-    TEST_ASSERT_EQUAL_STRING("message.toggle-power", snapshot.messages[1].messageId.c_str());
-    TEST_ASSERT_TRUE(snapshot.messages[1].requestSchema.empty());
-    TEST_ASSERT_TRUE(snapshot.messages[1].responseSchema.empty());
+    TEST_ASSERT_EQUAL_UINT32(3, static_cast<uint32_t>(snapshot.messages.size()));
+    TEST_ASSERT_EQUAL_STRING("get /control/catalog", snapshot.messages[0].messageId.c_str());
+    TEST_ASSERT_EQUAL_STRING("message.set-brightness", snapshot.messages[1].messageId.c_str());
+    TEST_ASSERT_EQUAL_STRING("schema://message.set-brightness", snapshot.messages[1].requestSchema.c_str());
+    TEST_ASSERT_EQUAL_STRING("schema://message.set-brightness.response", snapshot.messages[1].responseSchema.c_str());
+    TEST_ASSERT_EQUAL_STRING("message.toggle-power", snapshot.messages[2].messageId.c_str());
+    TEST_ASSERT_TRUE(snapshot.messages[2].requestSchema.empty());
+    TEST_ASSERT_TRUE(snapshot.messages[2].responseSchema.empty());
 }
 
-void test_get_control_catalog_message_dispatches_json_snapshot_from_provider()
+void test_get_control_catalog_message_dispatches_json_snapshot_from_message_bus()
 {
-    MessageBus sourceBus;
-    MessageBus queryBus;
+    MessageBus bus;
     BrightnessHandlerState brightnessHandler;
     TogglePowerHandlerState powerHandler;
-    ControlCatalogProvider provider;
 
-    TEST_ASSERT_TRUE(sourceBus.registerHandler("rendering", makeBrightnessRegistration(brightnessHandler)));
-    TEST_ASSERT_TRUE(sourceBus.registerHandler("rendering", makeTogglePowerRegistration(powerHandler)));
-
-    provider.bind(sourceBus);
-
-    TEST_ASSERT_TRUE(queryBus.registerHandler("kernel", makeControlCatalogRegistration(provider)));
+    TEST_ASSERT_TRUE(bus.registerHandler("rendering", makeBrightnessRegistration(brightnessHandler)));
+    TEST_ASSERT_TRUE(bus.registerHandler("rendering", makeTogglePowerRegistration(powerHandler)));
 
     JsonDocument requestDocument;
     JsonObject request = requestDocument.to<JsonObject>();
@@ -362,8 +340,7 @@ void test_get_control_catalog_message_dispatches_json_snapshot_from_provider()
     request["payload"].to<JsonObject>();
     request["correlationId"] = 77;
 
-    const JsonDocument responseDocument =
-        queryBus.dispatchToJsonDocument(requestDocument.as<JsonObjectConst>(), "serial");
+    const JsonDocument responseDocument = bus.dispatchToJsonDocument(requestDocument.as<JsonObjectConst>(), "serial");
     const JsonObjectConst response = responseDocument.as<JsonObjectConst>();
 
     TEST_ASSERT_TRUE(response["ok"] | false);
@@ -371,12 +348,14 @@ void test_get_control_catalog_message_dispatches_json_snapshot_from_provider()
     TEST_ASSERT_EQUAL_STRING("MSG_OK", response["code"] | "");
     TEST_ASSERT_EQUAL_UINT32(77, response["correlationId"] | 0);
 
-    const ControlCatalogSnapshot payload = parseControlCatalogSnapshotForTest(response["payload"].as<JsonObjectConst>());
+    const ControlCatalogSnapshot payload =
+        parseControlCatalogSnapshotForTest(response["payload"].as<JsonObjectConst>());
 
     TEST_ASSERT_EQUAL_UINT32(2, payload.registrationVersion);
-    TEST_ASSERT_EQUAL_UINT32(2, static_cast<uint32_t>(payload.messages.size()));
-    TEST_ASSERT_EQUAL_STRING("message.set-brightness", payload.messages[0].messageId.c_str());
-    TEST_ASSERT_EQUAL_STRING("message.toggle-power", payload.messages[1].messageId.c_str());
+    TEST_ASSERT_EQUAL_UINT32(3, static_cast<uint32_t>(payload.messages.size()));
+    TEST_ASSERT_EQUAL_STRING("get /control/catalog", payload.messages[0].messageId.c_str());
+    TEST_ASSERT_EQUAL_STRING("message.set-brightness", payload.messages[1].messageId.c_str());
+    TEST_ASSERT_EQUAL_STRING("message.toggle-power", payload.messages[2].messageId.c_str());
 }
 
 void test_message_bus_returns_message_error_for_missing_handlers()
@@ -480,8 +459,8 @@ int main(int, char**)
     RUN_TEST(test_message_bus_exposes_type_free_registration_queries);
     RUN_TEST(test_message_bus_unregister_owner_removes_all_owned_registrations);
     RUN_TEST(test_message_bus_registration_version_tracks_registration_changes);
-    RUN_TEST(test_control_catalog_provider_snapshots_registered_message_schemas);
-    RUN_TEST(test_get_control_catalog_message_dispatches_json_snapshot_from_provider);
+    RUN_TEST(test_message_bus_snapshots_registered_message_schemas);
+    RUN_TEST(test_get_control_catalog_message_dispatches_json_snapshot_from_message_bus);
     RUN_TEST(test_message_bus_returns_message_error_for_missing_handlers);
     RUN_TEST(test_message_bus_normalizes_empty_dispatch_error_fields);
     RUN_TEST(test_make_message_context_builds_timestamp_and_correlation);
