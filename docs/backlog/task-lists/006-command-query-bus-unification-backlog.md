@@ -1,6 +1,6 @@
-# PicoLED CommandBus and QueryBus Unification Backlog
+# PicoLED Message Bus Unification Backlog
 
-Purpose: consolidate the duplicated command/query bus infrastructure behind one shared typed-dispatch core while preserving the distinct CQRS-facing semantics of `CommandBus` and `QueryBus`.
+Purpose: replace the duplicated command/query bus infrastructure with one unified message path built around typed message dispatch, shared registration ownership, and one runtime execution model.
 
 Status legend:
 - `todo`: not started
@@ -13,16 +13,15 @@ Status legend:
 
 Current status: proposed.
 
-The repo currently has two buses that are functionally equivalent in their registry and dispatch shape, but still maintain separate implementations:
+The repo currently has two buses that are functionally equivalent in their registry and dispatch shape, but still maintain separate implementations and vocabulary:
 
 - `CommandBus` and `QueryBus` both register handlers by `TypeKey`, reject duplicate registrations, unregister by owner, enumerate owner registrations, and dispatch through a typed handler interface.
 - Both buses normalize caller-visible success results by restoring the active `correlationId` and filling default success `code` and `message` values when handlers leave them blank.
 - `QueryContext` is already an alias of `CommandContext`, which means the runtime invocation context is effectively shared today.
 - `QueryBus` currently depends on `CommandBus.h` for common concepts and helpers such as `HasBusTypeKey`, `IsCommandContract`, `busTypeKey()`, `ControlSource`, and `CommandContext`.
-- `CommandBus` adds command-specific behavior on top of the shared shape: validation-failure transport via `std::expected`, collapse back to outward `CommandResult`, correlation-id allocation convenience overloads, and execution observation.
-- `QueryBus` adds query-specific behavior on top of the shared shape: `QueryResult<TResponse>` and `SimpleQueryHandler` for read-only reference-backed snapshots.
+- The remaining differences are largely historical API seams rather than evidence of two fundamentally different transport paths.
 
-The design is coherent, but the duplicated registry and dispatch plumbing now obscures the fact that both buses are the same infrastructure with different edge semantics.
+The problem is not that commands and queries need better coordination. The problem is that the code still models one message system as two buses.
 
 ## Current Audit Summary
 
@@ -33,44 +32,74 @@ The current divergence is smaller than the code layout suggests:
 - Both buses dispatch by static-casting a stored base handler pointer back to the typed handler interface after type-key lookup.
 - Both buses rely on `TType::TypeKey` and the same contract constraints for typed dispatch, but the shared concept is named `IsCommandContract` even when used for queries.
 - The query side already imports command-side infrastructure directly, which is a layering smell even though the underlying functionality is legitimately shared.
-- `CommandBus` has a second execution surface, `executeDetailed()`, because command dispatch needs to preserve validation failures separately from outward compatibility-oriented results.
-- `QueryBus` does not currently have an equivalent detailed path because it does not have a parallel validation-error channel or observation path.
+- Request and response envelopes are heavier than they need to be and currently encourage unnecessary wrapping around otherwise typed in-process messages.
+- Any request or response type that stores its payload as a serialized string invites double-serialization, which wastes memory, CPU time, and temporary allocations.
+- Serialization should be owned by the control-module boundary and adapters, not by the in-process message contracts or bus envelopes themselves.
 - The native command and query tests both prove the same registration lifecycle rules independently, which is good coverage but also evidence of repeated infrastructure.
 
-The goal should be to unify the repeated infrastructure, not to pretend commands and queries are identical at the API boundary.
+The design should be simplified around a single message path. Message categories can still exist as domain vocabulary, but they should not require separate runtime bus types or separate infrastructure stacks.
 
 ## Target Design Direction
 
 The target architecture should be:
 
-- Keep `CommandBus` and `QueryBus` as distinct public types.
-- Extract one shared internal registry and typed-dispatch helper for owner registration, type-key lookup, owner cleanup, and deterministic registration listing.
-- Move shared type-key and request-contract helpers behind neutral naming so the query path does not depend on command-named concepts for its core mechanics.
-- Centralize any shared context construction logic for `source`, `correlationId`, `timestampMs`, and `actor` generation so future bus convenience overloads do not duplicate that logic.
-- Preserve command-only behavior as command-only extensions: expected-based validation failures, validation collapse, and execution observation.
-- Preserve query-only behavior as query-only extensions: response-wrapping helpers and reference-backed simple handlers.
-- Prefer a small compositional shared helper over a generic "mega-bus" template that makes the command and query seams harder to read.
+- Replace `CommandBus` and `QueryBus` with one public message bus runtime type.
+- Treat commands, queries, and any future categories as typed messages moving through the same registration and dispatch path.
+- Keep message identity based on message ids and concrete message/result types, not on which bus type was used.
+- Extract one shared registry and typed-dispatch implementation for owner registration, message-id lookup, owner cleanup, and deterministic registration listing.
+- Keep only the helpers that are truly common to all messages in the shared layer.
+- Make the unified message path operate on typed payloads rather than string-backed request or response envelope payload fields.
+- Push serialization and deserialization responsibility to the control module boundary so the bus and message contracts stay in-process and allocation-light.
+- Remove serialization-driven complexity that no longer has value, including the expectation that query-style messages need their own special error transport semantics.
+- Preserve useful API ergonomics where they help call sites, but do not preserve duplicate abstractions just to mirror the old command/query split.
 
-Recommended naming direction for neutral shared helpers:
+Recommended naming direction for shared helpers:
 
-- Keep `HasBusTypeKey` unless a clearer shared name emerges.
-- Replace command-centric request constraints with a shared concept such as `IsBusRequestContract` or `IsControlRequestContract`.
-- Keep `CommandContext` and `QueryContext` aliases only if the shared context type has a neutral home and the aliases remain useful at the API edge.
+- Rename `HasBusTypeKey` to `HasMessageId`.
+- Rename `TypeKey` to `MessageId` anywhere the identifier is part of the shared message-bus vocabulary.
+- Replace command-centric contract naming with message-centric naming where the helper is genuinely shared.
+- Use one shared invocation context type if command and query contexts remain structurally identical.
+- Keep command/query terminology only where it adds domain clarity for specific message types or handler intent.
 
 Recommended unification boundary:
 
-- Shared: handler registry storage, duplicate-registration checks, owner-based lifecycle operations, type-key lookup, and any equivalent result-normalization helpers.
-- Command-only: `CommandValidationResult`, `CommandExecutionResult`, `collapseValidationFailures()`, `executeDetailed()`, and execution-observer hooks.
-- Query-only: `QueryResult<TResponse>`, `SimpleQueryHandler`, and any query-specific response helpers.
+- Shared runtime: handler registry storage, duplicate-registration checks, owner-based lifecycle operations, message-id lookup, dispatch entry points, correlation propagation, and equivalent result normalization.
+- Message-specific layer: concrete message payload types, result payload types, and any domain-specific helper aliases that remain useful at call sites, without string-owned serialized payload copies.
+- Serialization boundary: a dispatcher-wrapper owned by the control module accepts inbound `JsonDocument`, decodes it into a typed message, dispatches through `MessageBus`, and encodes the typed result back into an outbound `JsonDocument`.
+- Legacy compatibility layer: temporary adapters or aliases only where needed to migrate existing callers incrementally.
+
+Recommended serialization-boundary design:
+
+- Keep `MessageBus` fully typed and unaware of JSON transport concerns.
+- Introduce a control-module-owned dispatcher wrapper that accepts transport-shaped JSON and returns transport-shaped JSON.
+- Register serialization and deserialization separately from message contracts, so a message type does not need to satisfy a serialization concept just to participate in in-process dispatch.
+- Resolve the target message type from `MessageId`, decode the inbound JSON payload into the typed message object, dispatch it through `MessageBus`, and serialize the typed result into the response document.
+- Keep JSON decoding and encoding policies at the wrapper boundary so in-process handlers and message contracts never need to own serialized payload strings.
+- Allow multiple adapters such as HTTP, serial, or tests to share the same dispatcher wrapper rather than each adapter reimplementing message lookup and serialization behavior.
+
+Recommended serializer registration model:
+
+- Keep message registration and serializer registration as separate concerns.
+- Register a serializer binding at the control boundary for each externally reachable `MessageId`.
+- A serializer binding should know how to decode request JSON into the typed message and how to encode the typed result back into response JSON.
+- In-process code may dispatch typed messages directly through `MessageBus` without any serializer registration at all.
+- Only message ids exposed through transport adapters need serializer bindings.
+
+Recommended registration helper model:
+
+- Provide one control-layer helper that registers the typed handler with `MessageBus` and the JSON binding with the boundary registry in one call.
+- Service setup code should use that helper so externally reachable messages do not require two separate registration steps.
+- Module-facing code that only needs transport-style dispatch should depend on a `JsonDocument` dispatcher interface rather than on typed bus internals.
+- Typed dispatch remains available for in-process call sites that benefit from compile-time message/result types.
 
 ## Non-Goals
 
-- Do not collapse `CommandBus` and `QueryBus` into one public runtime type.
-- Do not force query execution into a command-style validation or `std::expected` error channel.
-- Do not erase the distinction between mutating command flows and side-effect-free query flows.
-- Do not require query handlers to emit observer events just because command execution currently can.
+- Do not preserve separate runtime bus types merely to keep command/query naming alive.
+- Do not keep serialization-era error-handling complexity that is no longer required by the system.
+- Do not keep request or response envelope designs that store in-process payloads as strings.
+- Do not introduce a highly abstract template stack if one readable message bus type with focused helpers achieves the same result with less complexity.
 - Do not couple this work to transport-adapter redesign, web UI work, or control-catalog restructuring.
-- Do not introduce a highly abstract template stack if a smaller shared registry/helper layer achieves the same result with less complexity.
+- Do not block unification on philosophical CQRS purity when the runtime mechanics are already one message system.
 
 ## Proposed Internal Shape
 
@@ -78,104 +107,237 @@ The exact implementation can stay flexible, but the intended direction should lo
 
 ```cpp
 template <typename THandlerBase>
-struct OwnedBusRegistration
+struct OwnedMessageRegistration
 {
-    std::string_view typeKey;
+    std::string_view messageId;
     std::string_view owner;
     THandlerBase* handler = nullptr;
 };
 
 template <typename THandlerBase>
-class OwnedBusRegistry
+class OwnedMessageRegistry
 {
   public:
-    bool registerHandler(std::string_view typeKey, std::string_view owner, THandlerBase& handler);
+    bool registerHandler(std::string_view messageId, std::string_view owner, THandlerBase& handler);
     void unregisterOwner(std::string_view owner);
-    std::vector<std::string> registeredTypeKeysForOwner(std::string_view owner) const;
+    std::vector<std::string> registeredMessageIdsForOwner(std::string_view owner) const;
     std::size_t handlerCount() const;
 
-    THandlerBase* find(std::string_view typeKey);
-    const THandlerBase* find(std::string_view typeKey) const;
+    THandlerBase* find(std::string_view messageId);
+    const THandlerBase* find(std::string_view messageId) const;
 };
+
+class MessageBus
+{
+  public:
+    template <typename TMessage>
+    auto dispatch(const TMessage& message, const MessageContext& context) -> typename TMessage::Result;
+};
+
+class JsonMessageBindingRegistry
+{
+  public:
+    template <typename TMessage>
+    void registerBinding(std::string_view messageId,
+                         MessageDecoder<TMessage> decoder,
+                         MessageEncoder<typename TMessage::Result> encoder);
+
+    [[nodiscard]] const JsonMessageBinding* find(std::string_view messageId) const;
+};
+
+class MessageEndpointRegistrar
+{
+  public:
+    MessageEndpointRegistrar(MessageBus& messageBus,
+                             JsonMessageBindingRegistry& bindingRegistry);
+
+    template <typename TMessage, typename THandler>
+    void registerEndpoint(std::string_view owner,
+                          THandler& handler,
+                          MessageDecoder<TMessage> decoder,
+                          MessageEncoder<typename TMessage::Result> encoder);
+};
+
+class IJsonDocumentDispatcher
+{
+  public:
+    virtual ~IJsonDocumentDispatcher() = default;
+
+    [[nodiscard]] virtual JsonDocument dispatch(const JsonDocument& requestDocument,
+                                                const MessageContext& context) const = 0;
+};
+
+class JsonDocumentMessageDispatcher : public IJsonDocumentDispatcher
+{
+  public:
+    JsonDocumentMessageDispatcher(MessageBus& messageBus,
+                                  const JsonMessageBindingRegistry& bindingRegistry);
+
+    [[nodiscard]] JsonDocument dispatch(const JsonDocument& requestDocument,
+                                        const MessageContext& context) const override;
+};
+
+struct GetActivePaletteMessage
+{
+    static constexpr std::string_view MessageId = "palette.getActive";
+
+    struct Result
+    {
+        std::string paletteId;
+        std::string paletteName;
+    };
+};
+
+class GetActivePaletteHandler
+{
+  public:
+    using Message = GetActivePaletteMessage;
+
+    [[nodiscard]] Message::Result handle(const Message& message, const MessageContext& context) const;
+};
+
+// Control-module setup sketch:
+// JsonMessageBindingRegistry bindingRegistry;
+// MessageEndpointRegistrar registrar(messageBus, bindingRegistry);
+// registrar.registerEndpoint<GetActivePaletteMessage>(
+//     "palette-service",
+//     getActivePaletteHandler,
+//     decodeGetActivePaletteMessage,
+//     encodeGetActivePaletteResult);
+//
+// JsonDocumentMessageDispatcher dispatcher(messageBus, bindingRegistry);
+// IJsonDocumentDispatcher& moduleDispatcher = dispatcher;
+
+// Request shape handled by the dispatcher wrapper.
+// {
+//   "messageId": "palette.getActive",
+//   "payload": {}
+// }
+//
+// Response shape returned by the dispatcher wrapper.
+// {
+//   "messageId": "palette.getActive",
+//   "ok": true,
+//   "payload": {
+//     "paletteId": "sunset",
+//     "paletteName": "Sunset"
+//   }
+// }
 ```
 
 With that shape:
 
-- `CommandBus` composes the shared registry and layers command-only execution semantics on top.
-- `QueryBus` composes the same registry and layers query-only response semantics on top.
+- One shared bus owns the registry and exposes one typed dispatch path over the same storage.
+- Handlers remain strongly typed by message contract even though runtime dispatch is unified.
+- Message categories such as commands and queries become descriptive traits of specific messages, not separate transport lanes.
+- Message payloads stay typed in memory; only boundary adapters serialize or deserialize them.
 - Shared context-factory helpers, if needed, should be separate utilities rather than extra template parameters pushed through the registry itself.
+- A message type carries a stable `MessageId`, its typed payload fields, and its typed result contract.
+- A handler accepts the typed message plus `MessageContext` and returns the typed `Result` directly, without string-backed envelope payloads.
+- `JsonDocumentMessageDispatcher` is the transport-facing seam that converts between JSON documents and typed in-process messages.
+- `JsonMessageBindingRegistry` is the explicit registration point for JSON decode/encode behavior at the control boundary.
+- `MessageEndpointRegistrar` is the convenience layer that lets a service register both typed handling and JSON binding in one call.
+- Adapters hand JSON into the dispatcher wrapper and receive JSON out, while the shared bus and handlers remain JSON-agnostic.
+- Message types do not need to implement or satisfy a serialization concept just to participate in the bus; only transport-exposed message ids need registered bindings.
+- Modules that only need transport-style dispatch can depend on `IJsonDocumentDispatcher` and work exclusively with `JsonDocument`.
 
 ## Migration Strategy
 
-The migration should stay incremental and keep the public CQRS surfaces readable throughout.
+The migration should stay incremental and keep the behavior readable throughout.
 
-1. Introduce shared neutral helpers and names first, without changing public command/query behavior.
-2. Extract registry ownership and lookup logic into one shared helper while preserving the current public bus method names.
-3. Move any truly equivalent result-normalization or context-construction code behind shared helpers.
-4. Leave command-only and query-only behavior in their respective buses rather than forcing parity where no real shared requirement exists.
-5. Update tests and docs only after the implementation seam is real.
+1. Introduce message-centric shared helpers and names first, without changing observable runtime behavior.
+2. Extract registry ownership and lookup logic into one shared helper.
+3. Introduce the unified message bus and move both existing execution paths onto it.
+4. Reduce or remove legacy command/query wrapper APIs once direct callers can use the message bus cleanly.
+5. Remove string-backed request/response payload storage so in-process dispatch no longer double-serializes message content.
+6. Introduce explicit serializer binding registration at the control boundary so JSON transport concerns are configured separately from message contracts.
+7. Introduce a unified endpoint-registration helper so services can register typed handling and JSON binding together.
+8. Introduce the `JsonDocument` dispatcher wrapper so serialization is centralized at the control boundary rather than spread across buses and adapters.
+9. Expose a `JsonDocument`-only dispatch interface for modules that should not depend on typed message-bus internals.
+10. Simplify result and error handling where legacy query-specific constraints were only preserving removed serialization behavior.
+11. Update tests and docs only after the implementation seam is real.
 
-This keeps the refactor focused on the root cause: duplicated bus infrastructure, not a mistaken assumption that commands and queries should become the same abstraction.
+This keeps the refactor focused on the root cause: duplicated message infrastructure and unnecessary type-level separation.
 
 ## Backlog Phases
 
-## Phase A - Define The Shared Boundary
+## Phase A - Define The Message Boundary
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| CQBUS-01 | todo | Audit and document which bus behaviors are truly shared versus intentionally command-only or query-only | none | The repo has one agreed boundary note identifying the common registry/dispatch responsibilities and the asymmetries that must remain |
-| CQBUS-02 | todo | Introduce neutral shared naming for request-contract and context helpers used by both buses | CQBUS-01 | Query-side infrastructure no longer depends on command-centric names for its foundational concepts |
-| CQBUS-03 | todo | Decide whether query dispatch gains a convenience overload that builds context from `ControlSource` and `actor`, or explicitly document why it should remain context-only | CQBUS-01, CQBUS-02 | The public surface asymmetry is either removed for a concrete reason or retained intentionally with documentation and tests |
+| CQBUS-01 | todo | Audit and document which behaviors are truly universal message-bus mechanics versus legacy command/query vocabulary | none | The repo has one agreed boundary note identifying what belongs to the shared message path and what is only compatibility surface area |
+| CQBUS-02 | todo | Define message-centric naming for shared registry, dispatch, and contract helpers | CQBUS-01 | Shared infrastructure no longer depends on command-centric names, and shared identifiers are renamed from `TypeKey`/`HasBusTypeKey` to `MessageId`/`HasMessageId` |
+| CQBUS-03 | todo | Define the public `MessageBus` API and migration shape for existing command/query callers | CQBUS-01, CQBUS-02 | The repo has one agreed shared bus surface with explicit typed dispatch and a clear compatibility story |
 
 ## Phase B - Extract Shared Registry Infrastructure
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| CQBUS-04 | todo | Extract shared owner/type-key registration storage and lookup helpers used by both buses | CQBUS-01 | The repeated registration structs and lookup loops no longer exist independently in both bus headers |
-| CQBUS-05 | todo | Move `unregisterOwner()`, `registeredTypeKeysForOwner()`, and `handlerCount()` onto the shared helper | CQBUS-04 | Both buses preserve identical owner-lifecycle behavior through one implementation seam |
-| CQBUS-06 | todo | Keep `ICommandHandler` and `IQueryHandler` as thin public CQRS seams over the shared registry core | CQBUS-04, CQBUS-05 | The shared implementation does not leak a generic public bus type into module or adapter-facing code |
+| CQBUS-04 | todo | Extract shared owner/message-id registration storage and lookup helpers into the unified message-bus core | CQBUS-01 | The repeated registration structs and lookup loops no longer exist independently in separate bus headers |
+| CQBUS-05 | todo | Move `unregisterOwner()`, `registeredMessageIdsForOwner()`, and `handlerCount()` onto the shared registry/helper layer | CQBUS-04 | Owner-lifecycle behavior is implemented once for the unified message path |
+| CQBUS-06 | todo | Introduce shared typed handler dispatch over the unified registry | CQBUS-03, CQBUS-04, CQBUS-05 | Message dispatch uses one implementation seam rather than parallel command/query dispatch stacks |
 
-## Phase C - Align Shared Dispatch Mechanics Without Erasing Semantics
-
-| ID | Status | Task | Depends On | Definition of Done |
-|---|---|---|---|---|
-| CQBUS-07 | todo | Extract shared context-construction helpers for correlation-id, timestamp, source, and actor population where that logic is actually shared | CQBUS-02 | Any auto-generated invocation context behavior lives behind one shared helper rather than bus-local duplication |
-| CQBUS-08 | todo | Extract shared post-handler normalization helpers for correlation-id and default success code/message where command and query behavior is equivalent | CQBUS-04, CQBUS-07 | Duplicate result-normalization logic is removed without changing outward command or query results |
-| CQBUS-09 | todo | Preserve command-only detailed execution, validation collapse, and execution observation as extensions around the shared core | CQBUS-06, CQBUS-08 | `CommandBus` retains `executeDetailed()`, validation-failure handling, and observer behavior without pushing command semantics into `QueryBus` |
-| CQBUS-10 | todo | Preserve query-only response wrapping and `SimpleQueryHandler` ergonomics while moving shared dispatch mechanics underneath | CQBUS-06, CQBUS-08 | `QueryBus` remains lightweight and read-model focused after the shared-core extraction |
-
-## Phase D - Rebuild Tests Around The Shared Core
+## Phase C - Collapse Legacy Bus Surfaces
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| CQBUS-11 | todo | Add or refresh lifecycle tests that prove duplicate-registration rejection, owner cleanup, and type-key listing stay aligned across both buses | CQBUS-05 | The two bus suites fail if shared lifecycle behavior diverges unintentionally |
-| CQBUS-12 | todo | Update command and query tests to prove their preserved asymmetric behavior after the infrastructure unification | CQBUS-09, CQBUS-10 | Command tests still prove validation and observer behavior; query tests still prove read-model response semantics and non-mutating execution |
-| CQBUS-13 | todo | Add regression coverage for the intended include and layering boundary so the query path no longer depends directly on command-only headers or symbols | CQBUS-02, CQBUS-10 | The compile-time seam reflects a neutral shared infrastructure layer rather than command-owned query dependencies |
+| CQBUS-07 | todo | Introduce one shared invocation context type and helper construction path if the current contexts are still structurally identical | CQBUS-02, CQBUS-06 | Context creation and propagation live behind one implementation seam |
+| CQBUS-08 | todo | Move shared post-handler normalization helpers for correlation-id and default success code/message onto the unified message path | CQBUS-06, CQBUS-07 | Duplicate result-normalization logic is removed without changing outward behavior where it still matters |
+| CQBUS-09 | todo | Replace direct `CommandBus` and `QueryBus` internals with the unified `MessageBus` runtime and deprecate legacy wrappers | CQBUS-06, CQBUS-08 | Existing bus wrappers, if still present, are thin compatibility veneers over the shared message path with a documented removal/deprecation plan |
+| CQBUS-10 | todo | Remove string-backed request/response payload storage from in-process message contracts and envelopes | CQBUS-03, CQBUS-09 | The unified message path no longer stores payload content as strings and no longer double-serializes in-process message data |
+| CQBUS-11 | todo | Introduce a control-module-owned JSON binding registry that maps `MessageId` values to decode/encode functions | CQBUS-03, CQBUS-07, CQBUS-09, CQBUS-10 | Serialization registration is explicit, transport-owned, and separate from message contract requirements |
+| CQBUS-12 | todo | Introduce a service-facing endpoint registrar and migrate service setup to register handlers and JSON bindings in one call | CQBUS-09, CQBUS-10, CQBUS-11 | Service setup no longer duplicates typed handler registration and JSON binding registration across separate calls |
+| CQBUS-13 | todo | Introduce a control-module-owned `JsonDocument` dispatcher wrapper over `MessageBus` | CQBUS-07, CQBUS-09, CQBUS-10, CQBUS-11, CQBUS-12 | Transport adapters can dispatch by passing `JsonDocument` into one shared wrapper that performs message lookup, decode, dispatch, and encode |
+| CQBUS-14 | todo | Expose a `JsonDocument`-only dispatcher interface and migrate module-facing dispatch to it where typed bus knowledge is unnecessary | CQBUS-13 | Modules can dispatch messages using `JsonDocument` without depending on typed bus registration details |
+| CQBUS-15 | todo | Remove legacy query-specific error-handling or serialization-era constraints that no longer carry value | CQBUS-03, CQBUS-09, CQBUS-10, CQBUS-11, CQBUS-12, CQBUS-13, CQBUS-14 | The unified message path no longer preserves obsolete complexity solely to honor historical query behavior |
+
+## Phase D - Rebuild Tests Around The Message Path
+
+| ID | Status | Task | Depends On | Definition of Done |
+|---|---|---|---|---|
+| CQBUS-16 | todo | Add or refresh lifecycle tests that prove duplicate-registration rejection, owner cleanup, and message-id listing remain correct on the unified bus | CQBUS-05 | The shared lifecycle suite fails if registration behavior diverges unintentionally inside the unified runtime |
+| CQBUS-17 | todo | Update dispatch tests to prove messages with different categories still execute correctly through the same runtime path | CQBUS-09, CQBUS-10, CQBUS-11, CQBUS-12, CQBUS-13, CQBUS-14, CQBUS-15 | Tests prove that commands, queries, and future message types use one transport path without losing typed behavior |
+| CQBUS-18 | todo | Add regression coverage proving in-process dispatch does not require string-backed payload storage or double-serialization | CQBUS-10, CQBUS-11, CQBUS-12, CQBUS-13, CQBUS-14, CQBUS-15 | Tests fail if request or response payloads are serialized into intermediate strings during normal in-process dispatch |
+| CQBUS-19 | todo | Add wrapper-level tests for `JsonDocument` request decode, typed dispatch, and `JsonDocument` response encode | CQBUS-11, CQBUS-12, CQBUS-13, CQBUS-14, CQBUS-15 | Tests prove the dispatcher wrapper accepts `JsonDocument`, routes by `MessageId`, and returns the expected JSON response envelope |
+| CQBUS-20 | todo | Add binding-registry tests for explicit serializer registration, lookup, and missing-binding behavior | CQBUS-11, CQBUS-12, CQBUS-13 | Tests prove serialization is registered at the boundary and not inferred from message concepts |
+| CQBUS-21 | todo | Add registrar tests proving a service can register handler and JSON binding in one call and that migrated service setup still dispatches correctly | CQBUS-12, CQBUS-13 | Tests prove the convenience registrar wires typed handling and boundary serialization together consistently |
+| CQBUS-22 | todo | Add module-facing dispatcher tests proving `JsonDocument`-only dispatch works after migrating module call sites away from typed bus dependencies | CQBUS-13, CQBUS-14 | Tests prove modules can dispatch through the JSON interface alone |
+| CQBUS-23 | todo | Add regression coverage for the intended include and layering boundary so message infrastructure no longer depends on command-owned headers or symbols | CQBUS-02, CQBUS-09 | The compile-time seam reflects a small shared message infrastructure layer |
 
 ## Phase E - Documentation And Ownership Cleanup
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| CQBUS-14 | todo | Update `08-control-interfaces.md` to describe distinct command/query surfaces over shared bus infrastructure | CQBUS-09, CQBUS-10 | The control-interfaces doc explains what is shared and what remains intentionally different between command and query flows |
-| CQBUS-15 | todo | Update `app-state-ownership.md` to reflect the ownership and lifecycle of any shared bus registry/helper state | CQBUS-05, CQBUS-07 | The state-ownership doc makes it clear whether shared infrastructure remains transitively owned by each bus or becomes an explicit common owner concern |
-| CQBUS-16 | todo | Update `cqrs-contract-boundaries.md` so neutral shared bus terminology does not imply that queries are command-special cases | CQBUS-02, CQBUS-14 | The CQRS boundary doc uses shared terminology for common bus mechanics while preserving distinct command and query semantics |
+| CQBUS-24 | todo | Update `08-control-interfaces.md` to describe one shared message bus runtime, explicit serializer registration, endpoint registration helpers, boundary-owned `JsonDocument` serialization, and the legacy-wrapper deprecation path | CQBUS-09, CQBUS-10, CQBUS-11, CQBUS-12, CQBUS-13, CQBUS-14, CQBUS-15 | The control-interfaces doc explains the unified message path, binding registry, endpoint registrar, `JsonDocument` dispatcher wrapper, adapter-owned serialization, and any remaining compatibility aliases |
+| CQBUS-25 | todo | Update `app-state-ownership.md` to reflect the ownership and lifecycle of shared message-bus registry/helper state | CQBUS-05, CQBUS-07, CQBUS-11, CQBUS-12, CQBUS-14 | The state-ownership doc makes it clear how the unified message infrastructure, registration helpers, and boundary serialization registry are owned and initialized |
+| CQBUS-26 | todo | Update `cqrs-contract-boundaries.md` so command/query terminology is documented as message categorization rather than separate runtime transport | CQBUS-02, CQBUS-24 | The CQRS boundary doc no longer implies that queries or commands require distinct bus implementations |
 
 ## Verification Gates
 
-- Native command-bus and query-bus tests remain green after each extraction step.
-- There is no duplicated owner/type-key registration storage implementation left in both bus headers once the refactor is complete.
-- Query infrastructure no longer depends directly on command-owned helper names or command-only headers beyond the intentionally shared neutral layer.
-- `CommandBus` retains current outward behavior for validation collapse, `executeDetailed()`, and execution observation.
-- `QueryBus` retains current outward behavior for read-model responses, unknown-query failure mapping, and `SimpleQueryHandler` reference semantics.
-- If query convenience overloads are added, correlation-id and timestamp generation are deterministic and covered by tests.
-- The shared implementation remains small enough that module and adapter authors still read `CommandBus` and `QueryBus` as separate CQRS seams rather than one obscured generic framework.
+- Native dispatch tests remain green after each extraction step.
+- There is no duplicated owner/message-id registration storage implementation left in separate bus headers once the refactor is complete.
+- Message infrastructure no longer depends directly on command-owned helper names or command-only headers beyond temporary compatibility layers.
+- Existing message categories still execute correctly through one runtime path.
+- Request and response payloads are no longer stored as serialized strings during in-process dispatch.
+- Serialization happens at the control-module boundary or adapter layer rather than inside the shared message path.
+- JSON serialization is registered explicitly at the control boundary rather than inferred from message concepts or embedded in message contracts.
+- Services can register typed handling and JSON serialization together through one helper call.
+- A shared dispatcher wrapper accepts inbound `JsonDocument` and returns outbound `JsonDocument` without leaking JSON transport concerns into typed handlers.
+- Modules can depend on a `JsonDocument`-only dispatcher interface without knowing about typed message registration internals.
+- Removed query-specific error/serialization complexity is either proven unused or covered by updated tests.
+- The shared implementation remains small enough that module and adapter authors can understand message registration and dispatch without navigating parallel frameworks.
 
 ## Exit Criteria
 
 This backlog is complete when:
 
-- `CommandBus` and `QueryBus` remain distinct public CQRS surfaces.
-- Shared registry and dispatch infrastructure is implemented once rather than duplicated across both buses.
-- Common type-key, request-contract, and context helpers use neutral shared terminology.
-- Command-only and query-only semantics remain explicit and test-covered.
-- Ownership and CQRS boundary docs describe the implemented shared-core design accurately.
+- One shared public `MessageBus` runtime replaces separate `CommandBus` and `QueryBus` implementations.
+- Shared registry and dispatch infrastructure is implemented once rather than duplicated across parallel bus types.
+- Shared helpers are limited to the mechanics that are actually common to all messages.
+- In-process message envelopes no longer own serialized string payloads.
+- JSON decode/encode behavior is registered explicitly at the control boundary and is not a required concept on every message type.
+- Services have a single helper path for registering handlers and transport serialization together.
+- The control module exposes a shared dispatcher wrapper that accepts and returns `JsonDocument` at the transport boundary.
+- Modules can dispatch through a `JsonDocument`-only interface without direct dependency on typed bus wiring.
+- Legacy command/query naming, if still present, is either compatibility-only or fully removed.
+- Ownership and control-boundary docs describe the implemented unified message-bus design accurately.
