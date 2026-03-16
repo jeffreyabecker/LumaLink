@@ -10,7 +10,7 @@
 #include "kernel/ConfigurationManager.h"
 #include "kernel/EffectManager.h"
 #include "kernel/RenderingManager.h"
-#include "kernel/RenderingManagerSerialization.h"
+#include "control/contracts/rendering/RenderingJsonCodecs.h"
 
 using PicoLED::ConfigurationManager;
 using PicoLED::ConfiguredRenderSegmentState;

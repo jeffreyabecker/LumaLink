@@ -7,7 +7,7 @@
 
 #include "ColorTypes.h"
 #include "config/RenderingConfigs.h"
-#include "kernel/RenderingManagerSerialization.h"
+#include "control/contracts/rendering/RenderingJsonCodecs.h"
 #include "render/PaletteDefinitions.h"
 #include "util/Json.h"
 

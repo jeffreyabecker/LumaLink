@@ -5,7 +5,7 @@
 #include <utility>
 
 #include "kernel/EffectManager.h"
-#include "kernel/RenderingManagerSerialization.h"
+#include "control/contracts/rendering/RenderingJsonCodecs.h"
 
 namespace
 {
@@ -31,37 +31,6 @@ makeDefaultConfiguredRenderSegment(const std::string_view segmentKey)
     PicoLED::ConfiguredRenderSegmentState segment;
     segment.segmentKey = segmentKey;
     return segment;
-}
-
-[[nodiscard]] PicoLED::RenderStateConfig normalizeRenderStateConfig(const PicoLED::SegmentConfig& segmentConfig,
-                                                                    const PicoLED::RenderStateConfig& persisted)
-{
-    PicoLED::RenderStateConfig normalized;
-
-    if (!segmentConfig.segments.empty())
-    {
-        normalized.segments.reserve(segmentConfig.segments.size());
-        for (const PicoLED::SegmentDefinitionConfig& definition : segmentConfig.segments)
-        {
-            const auto iterator = std::find_if(persisted.segments.begin(), persisted.segments.end(),
-                                               [&definition](const PicoLED::SegmentRenderStateConfig& segment)
-                                               { return segment.segmentKey == definition.key; });
-
-            if (iterator != persisted.segments.end())
-            {
-                normalized.segments.push_back(*iterator);
-            }
-            else
-            {
-                normalized.segments.push_back(makeDefaultSegmentRenderStateConfig(definition.key));
-            }
-        }
-
-        return normalized;
-    }
-
-    normalized = persisted;
-    return normalized;
 }
 
 [[nodiscard]] PicoLED::RenderStateConfig buildRenderStateConfig(

@@ -148,7 +148,7 @@ Typed config preference:
 - Prefer owner-side codecs over open-coded `JsonObject` field access, even when the current on-disk format is still JSON.
 - Reserve direct `JsonObject` access for codec helpers or genuinely dynamic payloads, not for `ConfigurationManager` itself.
 - Hardware/output config falls into the typed category: prefer `HardwareConfig`, `StripOutputConfig`, and `LightOutputConfig` over ad-hoc field access.
-- Rendering-owned persistence codecs for `OutputsConfig`, `SegmentConfig`, and `RenderStateConfig` are centralized in `src/kernel/RenderingManagerSerialization.h`, and the DTO definitions are consolidated in `src/config/RenderingConfigs.h`.
+- Rendering-owned persistence codecs for `OutputsConfig`, `SegmentConfig`, and `RenderStateConfig` are centralized in `src/control/contracts/rendering/RenderingJsonCodecs.h`, and the DTO definitions are consolidated in `src/config/RenderingConfigs.h`.
 - `RenderingManager` persists `outputs`, `segments`, and `render-state` through raw `ConfigurationManager::readDocument()` and `writeDocument()` byte payloads using MessagePack documents (`outputs.msgpack`, `segments.msgpack`, `render-state.msgpack`).
 
 ---

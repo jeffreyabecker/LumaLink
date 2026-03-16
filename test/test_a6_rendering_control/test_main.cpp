@@ -11,7 +11,7 @@
 #include "kernel/Kernel.h"
 #include "kernel/PaletteCatalogStore.h"
 #include "kernel/RenderingManager.h"
-#include "kernel/RenderingManagerSerialization.h"
+#include "control/contracts/rendering/RenderingJsonCodecs.h"
 #include "module/ModuleManager.h"
 #include "modules/serial_control/SerialControlAdapter.h"
 #include "observability/Logger.h"
