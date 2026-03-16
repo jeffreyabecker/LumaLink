@@ -8,7 +8,10 @@
 #include "control/QueryBus.h"
 #include "kernel/Kernel.h"
 #include "modules/serial_control/SerialControlAdapter.h"
-#include "modules/serial_control/SerialControlContracts.h"
+#include "modules/serial_control/queries/GetSerialControlDiscoveryQuery.h"
+#include "modules/serial_control/queries/GetSerialControlStatusQuery.h"
+#include "modules/serial_control/readmodels/SerialControlDiscoveryReadModel.h"
+#include "modules/serial_control/readmodels/SerialControlStatusReadModel.h"
 #include "observability/Logger.h"
 
 #ifndef NATIVE_BUILD

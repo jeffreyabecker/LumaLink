@@ -9,7 +9,7 @@
 #include "module/Module.h"
 #include "module/ModuleCatalogContracts.h"
 #include "module/ModuleManager.h"
-#include "modules/serial_control/SerialControlContracts.h"
+#include "modules/serial_control/queries/GetSerialControlStatusQuery.h"
 #include "observability/Logger.h"
 #include "HostFsFixture.h"
 
