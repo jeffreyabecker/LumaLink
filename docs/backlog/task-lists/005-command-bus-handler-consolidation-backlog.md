@@ -9,6 +9,18 @@ Status legend:
 - `blocked`: waiting on dependency
 - `deferred`: intentionally postponed
 
+## Implementation Status
+
+Current status: implemented.
+
+The repo now uses a single command-side handler seam in `CommandBus`:
+
+- `ICommandHandler<TCommand>` is the only public command-side handler interface.
+- `ICommandHandler<TCommand>::execute()` returns `std::expected<CommandResult, std::vector<CommandValidationResult>>`.
+- `CommandBus` no longer owns a validator registry or validator registration API.
+- Validation failures are collapsed back into the outward `CommandResult` shape for current callers.
+- Native command-bus and adapter-parity coverage was updated to exercise the consolidated path.
+
 ## Current Audit Summary
 
 The current command-side control path splits one logical responsibility across two interfaces and two registration paths:
@@ -101,42 +113,42 @@ This keeps the refactor focused on the root cause: command validation and comman
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| CBUS-01 | todo | Define the expected-based command handler result alias and include strategy around `expected.hpp` | none | The repo has one agreed command-side API shape for `std::expected<CommandResult, std::vector<CommandValidationResult>>` that follows project compatibility-header rules |
-| CBUS-02 | todo | Specify how staged validation maps into the returned validation vector | CBUS-01 | The implementation plan states whether failures accumulate within one stage, how ordering is preserved, and when later stages stop running |
-| CBUS-03 | todo | Specify how `CommandBus::execute()` collapses validation vectors back into outward `CommandResult` failures during migration | CBUS-01, CBUS-02 | Correlation-id, primary error-code, and primary error-message mapping rules are documented and agreed before code churn starts |
+| CBUS-01 | done | Define the expected-based command handler result alias and include strategy around `expected.hpp` | none | The repo has one agreed command-side API shape for `std::expected<CommandResult, std::vector<CommandValidationResult>>` that follows project compatibility-header rules |
+| CBUS-02 | done | Specify how staged validation maps into the returned validation vector | CBUS-01 | The implementation plan states whether failures accumulate within one stage, how ordering is preserved, and when later stages stop running |
+| CBUS-03 | done | Specify how `CommandBus::execute()` collapses validation vectors back into outward `CommandResult` failures during migration | CBUS-01, CBUS-02 | Correlation-id, primary error-code, and primary error-message mapping rules are documented and agreed before code churn starts |
 
 ## Phase B - Refactor The CommandBus Core
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| CBUS-04 | todo | Change `ICommandHandler` to return the expected-based command execution result | CBUS-01 | Command handlers compile against the new contract and the expected type is available through the project compatibility header |
-| CBUS-05 | todo | Add a bus-side helper that converts handler validation failures into the current outward `CommandResult` failure shape | CBUS-03, CBUS-04 | `CommandBus::execute()` can preserve existing caller-visible failure behavior while consuming expected-based handler results |
-| CBUS-06 | todo | Remove validator registry plumbing from `CommandBus` behind the migrated handler contract | CBUS-04, CBUS-05 | `CommandBus` no longer stores `CommandValidatorRegistration` entries or runs a separate `validate()` pass before handler execution |
-| CBUS-07 | todo | Remove `ICommandValidatorBase`, `ICommandValidator`, and `registerValidator()` from the public command-bus API | CBUS-06 | There is only one public command-side registration path and no in-tree code depends on validator registration |
+| CBUS-04 | done | Change `ICommandHandler` to return the expected-based command execution result | CBUS-01 | Command handlers compile against the new contract and the expected type is available through the project compatibility header |
+| CBUS-05 | done | Add a bus-side helper that converts handler validation failures into the current outward `CommandResult` failure shape | CBUS-03, CBUS-04 | `CommandBus::execute()` can preserve existing caller-visible failure behavior while consuming expected-based handler results |
+| CBUS-06 | done | Remove validator registry plumbing from `CommandBus` behind the migrated handler contract | CBUS-04, CBUS-05 | `CommandBus` no longer stores `CommandValidatorRegistration` entries or runs a separate `validate()` pass before handler execution |
+| CBUS-07 | done | Remove `ICommandValidatorBase`, `ICommandValidator`, and `registerValidator()` from the public command-bus API | CBUS-06 | There is only one public command-side registration path and no in-tree code depends on validator registration |
 
 ## Phase C - Migrate In-Tree Handlers And Services
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| CBUS-08 | todo | Migrate `RebootCommandHandler` and `TurnOffLightsCommandHandler` to the consolidated handler contract | CBUS-04, CBUS-05 | The system control handlers stop inheriting from `ICommandValidator` and return validation failures through `unexpected(...)` when appropriate |
-| CBUS-09 | todo | Collapse `SystemControlService` registration to handler-only command registration | CBUS-07, CBUS-08 | `registerHandlers()` for the system service no longer performs paired handler and validator registration calls |
-| CBUS-10 | todo | Audit remaining command handlers for local validation helpers or newly justified shared validation utilities | CBUS-08 | In-tree command handlers use either direct handler-local validation or one explicitly justified shared helper, not bus-registered validator types |
+| CBUS-08 | done | Migrate `RebootCommandHandler` and `TurnOffLightsCommandHandler` to the consolidated handler contract | CBUS-04, CBUS-05 | The system control handlers stop inheriting from `ICommandValidator` and return validation failures through `unexpected(...)` when appropriate |
+| CBUS-09 | done | Collapse `SystemControlService` registration to handler-only command registration | CBUS-07, CBUS-08 | `registerHandlers()` for the system service no longer performs paired handler and validator registration calls |
+| CBUS-10 | done | Audit remaining command handlers for local validation helpers or newly justified shared validation utilities | CBUS-08 | In-tree command handlers use either direct handler-local validation or one explicitly justified shared helper, not bus-registered validator types |
 
 ## Phase D - Rebuild Tests Around The New Seam
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| CBUS-11 | todo | Rewrite `test_a2_command_bus` to model staged validation through consolidated handlers instead of separate validator objects | CBUS-05, CBUS-07 | Native command-bus tests still prove stage ordering, short-circuit behavior, and execution gating without `registerValidator()` |
-| CBUS-12 | todo | Update adapter parity scaffold tests to register command handlers once and keep parity assertions intact | CBUS-09, CBUS-11 | `test_a5_adapter_parity_scaffold` no longer depends on validator registration and still verifies transport-facing command parity scaffolding |
-| CBUS-13 | todo | Add coverage for multiple validation failures returned in one vector and the bus collapse behavior for outward results | CBUS-05, CBUS-11 | Tests prove the chosen aggregation semantics, outward error-code selection, and correlation-id preservation |
+| CBUS-11 | done | Rewrite `test_a2_command_bus` to model staged validation through consolidated handlers instead of separate validator objects | CBUS-05, CBUS-07 | Native command-bus tests still prove stage ordering, short-circuit behavior, and execution gating without `registerValidator()` |
+| CBUS-12 | done | Update adapter parity scaffold tests to register command handlers once and keep parity assertions intact | CBUS-09, CBUS-11 | `test_a5_adapter_parity_scaffold` no longer depends on validator registration and still verifies transport-facing command parity scaffolding |
+| CBUS-13 | done | Add coverage for multiple validation failures returned in one vector and the bus collapse behavior for outward results | CBUS-05, CBUS-11 | Tests prove the chosen aggregation semantics, outward error-code selection, and correlation-id preservation |
 
 ## Phase E - Documentation And Follow-On Cleanup
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| CBUS-14 | todo | Update `08-control-interfaces.md` to describe the unified command acceptance path instead of separate bus-level validator registration | CBUS-07, CBUS-11 | The control-interfaces doc describes one command-side validation and execution seam across transports |
-| CBUS-15 | todo | Update `cqrs-contract-boundaries.md` so command handlers clearly own validation orchestration as part of command execution | CBUS-07, CBUS-11 | The CQRS boundary doc reflects that validation remains command-side application logic but no longer lives in a separate bus-registered interface |
-| CBUS-16 | todo | Review dependent backlog items that mention duplicate command validate or execute flow and align them to the implemented seam | CBUS-11 | Existing backlog notes such as hardware-manager command-intake work no longer describe an outdated validator-registration design |
+| CBUS-14 | done | Update `08-control-interfaces.md` to describe the unified command acceptance path instead of separate bus-level validator registration | CBUS-07, CBUS-11 | The control-interfaces doc describes one command-side validation and execution seam across transports |
+| CBUS-15 | done | Update `cqrs-contract-boundaries.md` so command handlers clearly own validation orchestration as part of command execution | CBUS-07, CBUS-11 | The CQRS boundary doc reflects that validation remains command-side application logic but no longer lives in a separate bus-registered interface |
+| CBUS-16 | done | Review dependent backlog items that mention duplicate command validate or execute flow and align them to the implemented seam | CBUS-11 | Existing backlog notes such as hardware-manager command-intake work no longer describe an outdated validator-registration design |
 
 ## Verification Gates
 

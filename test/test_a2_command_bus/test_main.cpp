@@ -16,14 +16,15 @@
 
 using PicoLED::CommandBus;
 using PicoLED::CommandContext;
+using PicoLED::CommandExecutionResult;
 using PicoLED::CommandResult;
 using PicoLED::CommandValidationResult;
+using PicoLED::CommandValidationResults;
 using PicoLED::CommandValidationStage;
 using PicoLED::ConfigurationManager;
 using PicoLED::ControlSource;
 using PicoLED::HardwareManager;
 using PicoLED::ICommandHandler;
-using PicoLED::ICommandValidator;
 using PicoLED::Kernel;
 using PicoLED::Logger;
 using PicoLED::Module;
@@ -116,7 +117,7 @@ uint32_t testNow()
 class BrightnessHandler : public ICommandHandler<SetBrightnessCommand>
 {
   public:
-    CommandResult execute(const SetBrightnessCommand& command, const CommandContext& context) override
+    CommandExecutionResult execute(const SetBrightnessCommand& command, const CommandContext& context) override
     {
         lastValue = command.value;
         lastCorrelationId = context.correlationId;
@@ -136,16 +137,16 @@ class BrightnessHandler : public ICommandHandler<SetBrightnessCommand>
 class DuplicateBrightnessHandler : public ICommandHandler<SetBrightnessCommand>
 {
   public:
-    CommandResult execute(const SetBrightnessCommand&, const CommandContext& context) override
+    CommandExecutionResult execute(const SetBrightnessCommand&, const CommandContext& context) override
     {
         return CommandResult::success(context.correlationId);
     }
 };
 
-class BrightnessSchemaValidator : public ICommandValidator<SetBrightnessCommand>
+class BrightnessSchemaValidator
 {
   public:
-    CommandValidationResult validate(const SetBrightnessCommand& command, const CommandContext&) override
+    CommandValidationResult validate(const SetBrightnessCommand& command, const CommandContext&)
     {
         validationCalls += 1;
         if (command.value > 200)
@@ -159,10 +160,10 @@ class BrightnessSchemaValidator : public ICommandValidator<SetBrightnessCommand>
     int validationCalls = 0;
 };
 
-class BrightnessSemanticValidator : public ICommandValidator<SetBrightnessCommand>
+class BrightnessSemanticValidator
 {
   public:
-    CommandValidationResult validate(const SetBrightnessCommand& command, const CommandContext&) override
+    CommandValidationResult validate(const SetBrightnessCommand& command, const CommandContext&)
     {
         validationCalls += 1;
         if (command.value > 100)
@@ -176,10 +177,10 @@ class BrightnessSemanticValidator : public ICommandValidator<SetBrightnessComman
     int validationCalls = 0;
 };
 
-class SourceAwarePolicyValidator : public ICommandValidator<SetBrightnessCommand>
+class SourceAwarePolicyValidator
 {
   public:
-    CommandValidationResult validate(const SetBrightnessCommand&, const CommandContext& context) override
+    CommandValidationResult validate(const SetBrightnessCommand&, const CommandContext& context)
     {
         validationCalls += 1;
         lastSource = context.source;
@@ -197,10 +198,87 @@ class SourceAwarePolicyValidator : public ICommandValidator<SetBrightnessCommand
     ControlSource lastSource = ControlSource::Module;
 };
 
+class FailingSemanticValidator
+{
+  public:
+    FailingSemanticValidator(std::string code, std::string message)
+        : code_(std::move(code)), message_(std::move(message))
+    {
+    }
+
+    CommandValidationResult validate(const SetBrightnessCommand&, const CommandContext&)
+    {
+        validationCalls += 1;
+        return CommandValidationResult::failure(code_, message_);
+    }
+
+    int validationCalls = 0;
+
+  private:
+    std::string code_;
+    std::string message_;
+};
+
+class StagedBrightnessHandler : public ICommandHandler<SetBrightnessCommand>
+{
+  public:
+    using ValidationFn = std::function<CommandValidationResult(const SetBrightnessCommand&, const CommandContext&)>;
+
+    struct StageEntry
+    {
+        CommandValidationStage stage = CommandValidationStage::Semantic;
+        ValidationFn validate;
+    };
+
+    explicit StagedBrightnessHandler(BrightnessHandler& handler) : handler_(handler) {}
+
+    void addValidation(CommandValidationStage stage, ValidationFn validate)
+    {
+        stages_.push_back(StageEntry{
+            .stage = stage,
+            .validate = std::move(validate),
+        });
+    }
+
+    CommandExecutionResult execute(const SetBrightnessCommand& command, const CommandContext& context) override
+    {
+        for (CommandValidationStage stage :
+             {CommandValidationStage::Schema, CommandValidationStage::Semantic, CommandValidationStage::Policy})
+        {
+            CommandValidationResults failures;
+
+            for (const StageEntry& entry : stages_)
+            {
+                if (entry.stage != stage)
+                {
+                    continue;
+                }
+
+                CommandValidationResult result = entry.validate(command, context);
+                if (!result.ok)
+                {
+                    failures.push_back(std::move(result));
+                }
+            }
+
+            if (!failures.empty())
+            {
+                return std::unexpected(std::move(failures));
+            }
+        }
+
+        return handler_.execute(command, context);
+    }
+
+  private:
+    BrightnessHandler& handler_;
+    std::vector<StageEntry> stages_;
+};
+
 class ModuleCommandHandler : public ICommandHandler<TogglePowerCommand>
 {
   public:
-    CommandResult execute(const TogglePowerCommand& command, const CommandContext& context) override
+    CommandExecutionResult execute(const TogglePowerCommand& command, const CommandContext& context) override
     {
         lastEnabled = command.enabled;
         executions += 1;
@@ -244,7 +322,7 @@ class DuplicateRegistrationModule : public Module
 class OrderedBrightnessHandler : public ICommandHandler<SetBrightnessCommand>
 {
   public:
-    CommandResult execute(const SetBrightnessCommand& command, const CommandContext& context) override
+    CommandExecutionResult execute(const SetBrightnessCommand& command, const CommandContext& context) override
     {
         const uint32_t previousVersion = stateVersion;
         appliedValues.push_back(command.value);
@@ -353,7 +431,8 @@ void test_command_bus_execute_overload_builds_default_context_from_source_and_ac
 void test_command_bus_runs_validation_before_handler_execution()
 {
     CommandBus bus;
-    BrightnessHandler handler;
+    BrightnessHandler executionHandler;
+    StagedBrightnessHandler handler(executionHandler);
     BrightnessSchemaValidator schemaValidator;
     BrightnessSemanticValidator semanticValidator;
     const CommandContext context{
@@ -363,10 +442,12 @@ void test_command_bus_runs_validation_before_handler_execution()
         .actor = "serial:test",
     };
 
-    TEST_ASSERT_TRUE(
-        bus.registerValidator<SetBrightnessCommand>("brightness", schemaValidator, CommandValidationStage::Schema));
-    TEST_ASSERT_TRUE(
-        bus.registerValidator<SetBrightnessCommand>("brightness", semanticValidator, CommandValidationStage::Semantic));
+    handler.addValidation(CommandValidationStage::Schema,
+                          [&schemaValidator](const SetBrightnessCommand& command, const CommandContext& stageContext)
+                          { return schemaValidator.validate(command, stageContext); });
+    handler.addValidation(CommandValidationStage::Semantic,
+                          [&semanticValidator](const SetBrightnessCommand& command, const CommandContext& stageContext)
+                          { return semanticValidator.validate(command, stageContext); });
     TEST_ASSERT_TRUE(bus.registerHandler<SetBrightnessCommand>("brightness", handler));
 
     SetBrightnessCommand command;
@@ -380,18 +461,20 @@ void test_command_bus_runs_validation_before_handler_execution()
     TEST_ASSERT_EQUAL_UINT32(78, result.correlationId);
     TEST_ASSERT_EQUAL_INT(1, schemaValidator.validationCalls);
     TEST_ASSERT_EQUAL_INT(1, semanticValidator.validationCalls);
-    TEST_ASSERT_EQUAL_INT(0, handler.lastValue);
-    TEST_ASSERT_EQUAL_UINT32(0, handler.lastCorrelationId);
+    TEST_ASSERT_EQUAL_INT(0, executionHandler.lastValue);
+    TEST_ASSERT_EQUAL_UINT32(0, executionHandler.lastCorrelationId);
 }
 
 void test_command_validation_behavior_is_source_consistent_for_shared_validator()
 {
     CommandBus bus;
-    BrightnessHandler handler;
+    BrightnessHandler executionHandler;
+    StagedBrightnessHandler handler(executionHandler);
     BrightnessSemanticValidator semanticValidator;
 
-    TEST_ASSERT_TRUE(
-        bus.registerValidator<SetBrightnessCommand>("brightness", semanticValidator, CommandValidationStage::Semantic));
+    handler.addValidation(CommandValidationStage::Semantic,
+                          [&semanticValidator](const SetBrightnessCommand& command, const CommandContext& stageContext)
+                          { return semanticValidator.validate(command, stageContext); });
     TEST_ASSERT_TRUE(bus.registerHandler<SetBrightnessCommand>("brightness", handler));
 
     const CommandContext httpContext{
@@ -429,13 +512,14 @@ void test_command_validation_behavior_is_source_consistent_for_shared_validator(
     TEST_ASSERT_EQUAL_STRING(httpResult.message.c_str(), serialResult.message.c_str());
     TEST_ASSERT_EQUAL_STRING(httpResult.message.c_str(), ddpResult.message.c_str());
     TEST_ASSERT_EQUAL_INT(3, semanticValidator.validationCalls);
-    TEST_ASSERT_EQUAL_UINT8(0, handler.lastValue);
+    TEST_ASSERT_EQUAL_UINT8(0, executionHandler.lastValue);
 }
 
 void test_command_validation_policy_stage_can_use_source_context()
 {
     CommandBus bus;
-    BrightnessHandler handler;
+    BrightnessHandler executionHandler;
+    StagedBrightnessHandler handler(executionHandler);
     SourceAwarePolicyValidator policyValidator;
     const CommandContext context{
         .source = ControlSource::Ddp,
@@ -444,8 +528,9 @@ void test_command_validation_policy_stage_can_use_source_context()
         .actor = "ddp:test",
     };
 
-    TEST_ASSERT_TRUE(
-        bus.registerValidator<SetBrightnessCommand>("brightness", policyValidator, CommandValidationStage::Policy));
+    handler.addValidation(CommandValidationStage::Policy,
+                          [&policyValidator](const SetBrightnessCommand& command, const CommandContext& stageContext)
+                          { return policyValidator.validate(command, stageContext); });
     TEST_ASSERT_TRUE(bus.registerHandler<SetBrightnessCommand>("brightness", handler));
 
     SetBrightnessCommand command;
@@ -458,7 +543,43 @@ void test_command_validation_policy_stage_can_use_source_context()
     TEST_ASSERT_EQUAL_STRING("DDP source may not issue brightness commands", result.message.c_str());
     TEST_ASSERT_EQUAL_INT(1, policyValidator.validationCalls);
     TEST_ASSERT_EQUAL(ControlSource::Ddp, policyValidator.lastSource);
-    TEST_ASSERT_EQUAL_UINT32(0, handler.lastCorrelationId);
+    TEST_ASSERT_EQUAL_UINT32(0, executionHandler.lastCorrelationId);
+}
+
+void test_command_bus_collapses_multiple_validation_failures_to_primary_error()
+{
+    CommandBus bus;
+    BrightnessHandler executionHandler;
+    StagedBrightnessHandler handler(executionHandler);
+    FailingSemanticValidator firstValidator("CMD_SEMANTIC_INVALID", "Brightness must be between 0 and 100");
+    FailingSemanticValidator secondValidator("CMD_BRIGHTNESS_RULE", "Brightness conflicts with current policy");
+    const CommandContext context{
+        .source = ControlSource::Http,
+        .correlationId = 94,
+        .timestampMs = 1004,
+        .actor = "http:test",
+    };
+
+    handler.addValidation(CommandValidationStage::Semantic,
+                          [&firstValidator](const SetBrightnessCommand& command, const CommandContext& stageContext)
+                          { return firstValidator.validate(command, stageContext); });
+    handler.addValidation(CommandValidationStage::Semantic,
+                          [&secondValidator](const SetBrightnessCommand& command, const CommandContext& stageContext)
+                          { return secondValidator.validate(command, stageContext); });
+    TEST_ASSERT_TRUE(bus.registerHandler<SetBrightnessCommand>("brightness", handler));
+
+    SetBrightnessCommand command;
+    command.value = 150;
+
+    const CommandResult result = bus.execute(command, context);
+
+    TEST_ASSERT_FALSE(result.ok);
+    TEST_ASSERT_EQUAL_UINT32(94, result.correlationId);
+    TEST_ASSERT_EQUAL_STRING("CMD_SEMANTIC_INVALID", result.code.c_str());
+    TEST_ASSERT_EQUAL_STRING("Brightness must be between 0 and 100", result.message.c_str());
+    TEST_ASSERT_EQUAL_INT(1, firstValidator.validationCalls);
+    TEST_ASSERT_EQUAL_INT(1, secondValidator.validationCalls);
+    TEST_ASSERT_EQUAL_UINT32(0, executionHandler.lastCorrelationId);
 }
 
 void test_kernel_registers_module_command_handlers_during_setup()
@@ -636,6 +757,7 @@ int main(int, char**)
     RUN_TEST(test_command_bus_runs_validation_before_handler_execution);
     RUN_TEST(test_command_validation_behavior_is_source_consistent_for_shared_validator);
     RUN_TEST(test_command_validation_policy_stage_can_use_source_context);
+    RUN_TEST(test_command_bus_collapses_multiple_validation_failures_to_primary_error);
     RUN_TEST(test_kernel_registers_module_command_handlers_during_setup);
     RUN_TEST(test_kernel_command_execution_logs_correlation_id_to_diagnostics);
     RUN_TEST(test_command_bus_preserves_deterministic_command_ordering);

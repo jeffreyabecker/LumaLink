@@ -51,7 +51,7 @@ These are the executable application-layer pieces that apply policy and mutate s
 - control services or owner-registered CQRS integration code,
 - dispatcher registration,
 - catalog publication,
-- validation pipeline orchestration.
+- handler-owned validation pipeline orchestration.
 
 Examples in the current tree:
 
@@ -64,6 +64,12 @@ Examples in the current tree:
 - [src/control/ControlDispatcher.h](../../src/control/ControlDispatcher.h)
 
 These files may depend on CQRS DTOs, but CQRS DTO headers must not depend back on these service or dispatcher types.
+
+Command-side implementation note:
+
+- `CommandBus` owns command-handler registration, dispatch, correlation ids, and execution observation.
+- Validation orchestration belongs to the registered `ICommandHandler<TCommand>` for that command type, not to a second bus-registered validator interface.
+- A command handler may use private helper methods or service-local validation helpers, but those helpers are implementation details, not separate public CQRS contracts.
 
 ### 3. Transport and Adapter Support DTOs
 
@@ -185,9 +191,9 @@ Given the current codebase, the practical split should be:
 - `src/control/support/ControlSupport.h`
   - owns request/response envelopes, parsing/formatting helpers, and transport-facing shared support.
 - `src/control/services/*Service.*`
-  - owns handler execution and mutation/query logic when that logic is not already owned by the authoritative runtime owner.
+  - owns handler execution, handler-local validation orchestration, and mutation/query logic when that logic is not already owned by the authoritative runtime owner.
 - authoritative owner classes such as `src/kernel/PaletteCatalogStore.*` and `src/kernel/RenderingManager.*`
-  - may own handler execution and control registration directly when they are already the single runtime owner for that state domain.
+  - may own handler execution, handler-local validation orchestration, and control registration directly when they are already the single runtime owner for that state domain.
 - `src/control/ControlDispatcher.*` and `src/control/ControlCatalogProvider.*`
   - own contract registration, lookup, and adapter dispatch orchestration.
 
@@ -199,6 +205,7 @@ For example:
 - `GetControlCatalogQuery` and `ControlCatalogReadModel` belong in a contracts header.
 - `ControlRequestEnvelope` does not belong in a contracts header for the system domain; it belongs in control support.
 - `RebootCommandHandler` and `TurnOffLightsCommandHandler` belong in the service layer, not in contract headers.
+- Command validation failures belong to command-handler implementation flow, not to transport envelopes or command DTOs.
 
 For rendering specifically:
 
@@ -216,6 +223,7 @@ Treat these as refactor triggers:
 - A read model is reused as the mutable internal storage object for a subsystem.
 - A contracts header includes dispatcher, adapter, or service implementation headers.
 - A service header starts defining JSON envelope DTOs.
+- A second public validator interface appears beside `ICommandHandler` for the same command-side acceptance seam.
 - An adapter header starts defining domain command or read-model types because "it only uses them here".
 - A read model exposes fields whose only purpose is to help a handler perform mutation.
 

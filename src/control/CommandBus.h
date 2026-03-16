@@ -11,6 +11,7 @@
 #include <utility>
 #include <vector>
 
+#include "expected.hpp"
 #include "util/Time.h"
 #include "util/Json.h"
 
@@ -116,16 +117,13 @@ struct CommandValidationResult
     }
 };
 
+using CommandValidationResults = std::vector<CommandValidationResult>;
+using CommandExecutionResult = std::expected<CommandResult, CommandValidationResults>;
+
 class ICommandHandlerBase
 {
   public:
     virtual ~ICommandHandlerBase() = default;
-};
-
-class ICommandValidatorBase
-{
-  public:
-    virtual ~ICommandValidatorBase() = default;
 };
 
 template <typename TCommand>
@@ -133,15 +131,7 @@ template <typename TCommand>
 class ICommandHandler : public ICommandHandlerBase
 {
   public:
-    virtual CommandResult execute(const TCommand& command, const CommandContext& context) = 0;
-};
-
-template <typename TCommand>
-    requires IsCommandContract<TCommand>
-class ICommandValidator : public ICommandValidatorBase
-{
-  public:
-    virtual CommandValidationResult validate(const TCommand& command, const CommandContext& context) = 0;
+    virtual CommandExecutionResult execute(const TCommand& command, const CommandContext& context) = 0;
 };
 
 class CommandBus
@@ -170,20 +160,6 @@ class CommandBus
 
     template <typename TCommand>
         requires IsCommandContract<TCommand>
-    bool registerValidator(std::string_view owner, ICommandValidator<TCommand>& validator,
-                           CommandValidationStage stage = CommandValidationStage::Semantic)
-    {
-        validators_.push_back(CommandValidatorRegistration{
-            .typeKey = busTypeKey<TCommand>(),
-            .owner = owner,
-            .stage = stage,
-            .validator = &validator,
-        });
-        return true;
-    }
-
-    template <typename TCommand>
-        requires IsCommandContract<TCommand>
     [[nodiscard]] bool hasHandler() const
     {
         return findRegistration(busTypeKey<TCommand>()) != nullptr;
@@ -203,18 +179,18 @@ class CommandBus
             return result;
         }
 
-        const CommandValidationResult validation = validate(command, context);
-        if (!validation.ok)
+        auto* handler = static_cast<ICommandHandler<TCommand>*>(registration->handler);
+        const CommandExecutionResult execution = handler->execute(command, context);
+        CommandResult result;
+
+        if (!execution.has_value())
         {
-            const CommandResult result = CommandResult::failure(
-                context.correlationId, validation.code.empty() ? std::string("CMD_VALIDATION_FAILED") : validation.code,
-                validation.message.empty() ? std::string("Command validation failed") : validation.message);
+            result = collapseValidationFailures(context, execution.error());
             notifyExecution(typeKey, context, result);
             return result;
         }
 
-        auto* handler = static_cast<ICommandHandler<TCommand>*>(registration->handler);
-        CommandResult result = handler->execute(command, context);
+        result = *execution;
         result.correlationId = context.correlationId;
 
         if (result.ok && result.code.empty())
@@ -250,11 +226,6 @@ class CommandBus
                                        [owner](const CommandRegistration& registration)
                                        { return registration.owner == owner; }),
                         handlers_.end());
-
-        validators_.erase(std::remove_if(validators_.begin(), validators_.end(),
-                                         [owner](const CommandValidatorRegistration& registration)
-                                         { return registration.owner == owner; }),
-                          validators_.end());
     }
 
     [[nodiscard]] std::vector<std::string> registeredTypeKeysForOwner(std::string_view owner) const
@@ -292,38 +263,22 @@ class CommandBus
         ICommandHandlerBase* handler = nullptr;
     };
 
-    struct CommandValidatorRegistration
+    [[nodiscard]] static CommandResult collapseValidationFailures(const CommandContext& context,
+                                                                  const CommandValidationResults& failures)
     {
-        std::string_view typeKey;
-        std::string_view owner;
-        CommandValidationStage stage = CommandValidationStage::Semantic;
-        ICommandValidatorBase* validator = nullptr;
-    };
-
-    template <typename TCommand>
-        requires IsCommandContract<TCommand>
-    [[nodiscard]] CommandValidationResult validate(const TCommand& command, const CommandContext& context) const
-    {
-        for (CommandValidationStage stage :
-             {CommandValidationStage::Schema, CommandValidationStage::Semantic, CommandValidationStage::Policy})
+        for (const CommandValidationResult& failure : failures)
         {
-            for (const CommandValidatorRegistration& registration : validators_)
+            if (failure.ok)
             {
-                if (registration.typeKey != busTypeKey<TCommand>() || registration.stage != stage)
-                {
-                    continue;
-                }
-
-                auto* validator = static_cast<ICommandValidator<TCommand>*>(registration.validator);
-                const CommandValidationResult result = validator->validate(command, context);
-                if (!result.ok)
-                {
-                    return result;
-                }
+                continue;
             }
+
+            return CommandResult::failure(
+                context.correlationId, failure.code.empty() ? std::string("CMD_VALIDATION_FAILED") : failure.code,
+                failure.message.empty() ? std::string("Command validation failed") : failure.message);
         }
 
-        return CommandValidationResult::success();
+        return CommandResult::failure(context.correlationId, "CMD_VALIDATION_FAILED", "Command validation failed");
     }
 
     void notifyExecution(std::string_view typeKey, const CommandContext& context, const CommandResult& result) const
@@ -361,7 +316,6 @@ class CommandBus
     }
 
     std::vector<CommandRegistration> handlers_;
-    std::vector<CommandValidatorRegistration> validators_;
     ExecutionObserver executionObserver_{};
 };
 

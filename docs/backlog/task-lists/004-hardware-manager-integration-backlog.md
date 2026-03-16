@@ -15,7 +15,7 @@ The current codebase has the initial `HardwareManager` shape, but it is not yet 
 
 - `HardwareManager` already owns resource-pool metadata and an allocation table, but current in-tree usage is effectively limited to built-in platform reservations such as the CYW43 Wi-Fi claim path.
 - The current ownership model splits identity across `HardwareOwner` plus a free-form `ownerKey`, which creates two competing notions of ownership and makes dynamic owners such as module instances or output instances awkward to model consistently.
-- The control path currently decodes and validates command payload JSON in `ControlDispatcher`, then the `CommandBus` runs its own validator pipeline again before execution. That separation is acceptable for lightweight commands but becomes wasteful for heavier payloads and gets worse if adapters introduce explicit validate-then-execute flows.
+- The command-bus seam has already been consolidated so handlers now own validation and execution through one expected-based command interface. The remaining intake risk is duplicated decode or normalization work across adapters and any future validate-only or dry-run flows, especially for heavier payloads.
 - `SystemControlService` currently exposes reboot, turn-off-lights, and system-state scaffolding only. There is no system query surface for hardware resource pools, active claims, or owner-scoped allocation diagnostics.
 - Services that should arbitrate real hardware use such as rendering, output adoption, serial transport, and other peripheral-owning modules are not yet consistently claiming and releasing resources through `HardwareManager`, so exclusivity is weaker than the intended ownership model.
 
@@ -41,7 +41,7 @@ The current codebase has the initial `HardwareManager` shape, but it is not yet 
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| HWM-01 | todo | Audit the current command validate and execute flow across `ControlDispatcher`, `CommandBus`, and baseline handlers | none | The repo has one agreed design note or implementation plan that identifies where decode, contract validation, semantic validation, and execution currently duplicate work |
+| HWM-01 | todo | Audit the current command decode, normalization, and execution flow across `ControlDispatcher`, `CommandBus`, and baseline handlers | none | The repo has one agreed design note or implementation plan that identifies where decode, normalization, and command acceptance still duplicate work |
 | HWM-02 | todo | Introduce a single decoded command intake path shared by validation and execution | HWM-01 | A command payload is deserialized once per request, and the decoded command object or normalized intake result is reused through the rest of the pipeline |
 | HWM-03 | todo | Ensure validate-only flows reuse the same intake pipeline instead of reparsing payload JSON | HWM-02 | Any explicit validate endpoint, dry-run path, or preflight path uses the same decode and normalization logic as execute |
 | HWM-04 | todo | Update handler and service seams so validation and execution share one canonical command shape | HWM-02 | Command-side services no longer need parallel parse-time and execute-time normalization logic for the same command contract |

@@ -39,26 +39,23 @@ class SystemControlService
     uint32_t stateVersion_ = 0;
 };
 
-class RebootCommandHandler : public ICommandHandler<RebootCommand>, public ICommandValidator<RebootCommand>
+class RebootCommandHandler : public ICommandHandler<RebootCommand>
 {
   public:
     void bind(SystemControlService& service);
 
-    CommandValidationResult validate(const RebootCommand& command, const CommandContext& context) override;
-    CommandResult execute(const RebootCommand& command, const CommandContext& context) override;
+    CommandExecutionResult execute(const RebootCommand& command, const CommandContext& context) override;
 
   private:
     SystemControlService* service_ = nullptr;
 };
 
-class TurnOffLightsCommandHandler : public ICommandHandler<TurnOffLightsCommand>,
-                                    public ICommandValidator<TurnOffLightsCommand>
+class TurnOffLightsCommandHandler : public ICommandHandler<TurnOffLightsCommand>
 {
   public:
     void bind(SystemControlService& service);
 
-    CommandValidationResult validate(const TurnOffLightsCommand& command, const CommandContext& context) override;
-    CommandResult execute(const TurnOffLightsCommand& command, const CommandContext& context) override;
+    CommandExecutionResult execute(const TurnOffLightsCommand& command, const CommandContext& context) override;
 
   private:
     SystemControlService* service_ = nullptr;

@@ -98,6 +98,15 @@ Command handlers should provide:
 - Clear success/failure outcomes with machine-readable errors.
 - Event emission for state-change notifications.
 
+Current command acceptance seam:
+
+- Each command type registers one `ICommandHandler<TCommand>` with `CommandBus`.
+- `ICommandHandler<TCommand>::execute()` returns `std::expected<CommandResult, std::vector<CommandValidationResult>>`.
+- Handlers own staged validation ordering and should evaluate `Schema`, then `Semantic`, then `Policy` rules before accepting execution.
+- Handlers may accumulate multiple failures within the first failing stage and return them through `unexpected(...)`.
+- `CommandBus` remains responsible for dispatch, correlation ids, and execution observation.
+- `CommandBus::execute()` currently collapses validation failures back into the outward `CommandResult` shape for adapters and existing callers, using the first failure as the primary outward code/message.
+
 ### Query Side
 
 Query services should provide:
@@ -130,7 +139,7 @@ Module-Hosted Control Surfaces
 Control Application Layer (transport-agnostic)
    ├─ CommandBus / CommandHandlers
    ├─ QueryServices / ReadModels
-   └─ Validation + Policy + Concurrency rules
+   └─ Handler-owned Validation + Policy + Concurrency rules
                 │
                 ▼
 Domain + Services
@@ -141,6 +150,12 @@ Domain + Services
 ```
 
 Adapters should remain thin and never duplicate domain rules, but they should still be owned and surfaced by modules for lifecycle, discovery, and capability reporting.
+
+Implementation note:
+
+- The command bus no longer owns a separate validator-registration path.
+- Validation orchestration lives with the registered command handler for that command type.
+- Transport adapters should decode once, dispatch once, and rely on the shared command handler seam rather than introducing adapter-local semantic validation forks.
 
 ---
 

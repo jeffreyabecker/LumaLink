@@ -57,19 +57,13 @@ class ControlParityScaffoldFixture
         queryHandler.bind(service);
 
         const bool rebootRegistered = commands.registerHandler<RebootCommand>("test.scaffold", rebootCommandHandler);
-        const bool rebootValidatorRegistered =
-            commands.registerValidator<RebootCommand>("test.scaffold", rebootCommandHandler);
         const bool turnOffLightsRegistered =
             commands.registerHandler<TurnOffLightsCommand>("test.scaffold", turnOffLightsCommandHandler);
-        const bool turnOffLightsValidatorRegistered =
-            commands.registerValidator<TurnOffLightsCommand>("test.scaffold", turnOffLightsCommandHandler);
         const bool queryRegistered =
             queries.registerHandler<GetSystemStateQuery, SystemStateReadModel>("test.scaffold", queryHandler);
 
         TEST_ASSERT_TRUE(rebootRegistered);
-        TEST_ASSERT_TRUE(rebootValidatorRegistered);
         TEST_ASSERT_TRUE(turnOffLightsRegistered);
-        TEST_ASSERT_TRUE(turnOffLightsValidatorRegistered);
         TEST_ASSERT_TRUE(queryRegistered);
     }
 
@@ -121,8 +115,8 @@ class SerialParityScaffoldFixture
   public:
     SerialParityScaffoldFixture()
         : configurationManager(hostFs.filesystem(), "/config"), hardwareManager(configurationManager), paletteManager(),
-                    moduleManager(configurationManager), logger(testNow, 8),
-                    kernel(configurationManager, hardwareManager, paletteManager, moduleManager, logger)
+          moduleManager(configurationManager), logger(testNow, 8),
+          kernel(configurationManager, hardwareManager, paletteManager, moduleManager, logger)
     {
         writeDefaultPalettes(hostFs);
         TEST_ASSERT_TRUE(kernel.configure());

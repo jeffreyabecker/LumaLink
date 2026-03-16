@@ -273,7 +273,8 @@ class RenderingManager::AddOutputCommandHandler : public ICommandHandler<Renderi
   public:
     void bind(RenderingManager* renderingManager) { renderingManager_ = renderingManager; }
 
-    CommandResult execute(const RenderingControl::AddOutputCommand& command, const CommandContext& context) override
+    CommandExecutionResult execute(const RenderingControl::AddOutputCommand& command,
+                                   const CommandContext& context) override
     {
         if (renderingManager_ == nullptr || !renderingManager_->ready())
         {
@@ -300,7 +301,8 @@ class RenderingManager::RemoveOutputCommandHandler : public ICommandHandler<Rend
   public:
     void bind(RenderingManager* renderingManager) { renderingManager_ = renderingManager; }
 
-    CommandResult execute(const RenderingControl::RemoveOutputCommand& command, const CommandContext& context) override
+    CommandExecutionResult execute(const RenderingControl::RemoveOutputCommand& command,
+                                   const CommandContext& context) override
     {
         if (renderingManager_ == nullptr || !renderingManager_->ready())
         {
@@ -328,8 +330,8 @@ class RenderingManager::AddSegmentDefinitionCommandHandler
   public:
     void bind(RenderingManager* renderingManager) { renderingManager_ = renderingManager; }
 
-    CommandResult execute(const RenderingControl::AddSegmentDefinitionCommand& command,
-                          const CommandContext& context) override
+    CommandExecutionResult execute(const RenderingControl::AddSegmentDefinitionCommand& command,
+                                   const CommandContext& context) override
     {
         if (renderingManager_ == nullptr || !renderingManager_->ready())
         {
@@ -357,8 +359,8 @@ class RenderingManager::RemoveSegmentDefinitionCommandHandler
   public:
     void bind(RenderingManager* renderingManager) { renderingManager_ = renderingManager; }
 
-    CommandResult execute(const RenderingControl::RemoveSegmentDefinitionCommand& command,
-                          const CommandContext& context) override
+    CommandExecutionResult execute(const RenderingControl::RemoveSegmentDefinitionCommand& command,
+                                   const CommandContext& context) override
     {
         if (renderingManager_ == nullptr || !renderingManager_->ready())
         {
@@ -387,8 +389,8 @@ class RenderingManager::UpsertSegmentStateCommandHandler
   public:
     void bind(RenderingManager* renderingManager) { renderingManager_ = renderingManager; }
 
-    CommandResult execute(const RenderingControl::UpsertSegmentStateCommand& command,
-                          const CommandContext& context) override
+    CommandExecutionResult execute(const RenderingControl::UpsertSegmentStateCommand& command,
+                                   const CommandContext& context) override
     {
         if (renderingManager_ == nullptr || !renderingManager_->ready())
         {
@@ -417,8 +419,8 @@ class RenderingManager::RemoveSegmentStateCommandHandler
   public:
     void bind(RenderingManager* renderingManager) { renderingManager_ = renderingManager; }
 
-    CommandResult execute(const RenderingControl::RemoveSegmentStateCommand& command,
-                          const CommandContext& context) override
+    CommandExecutionResult execute(const RenderingControl::RemoveSegmentStateCommand& command,
+                                   const CommandContext& context) override
     {
         if (renderingManager_ == nullptr || !renderingManager_->ready())
         {
@@ -447,8 +449,8 @@ class RenderingManager::SetSegmentRenderModeCommandHandler
   public:
     void bind(RenderingManager* renderingManager) { renderingManager_ = renderingManager; }
 
-    CommandResult execute(const RenderingControl::SetSegmentRenderModeCommand& command,
-                          const CommandContext& context) override
+    CommandExecutionResult execute(const RenderingControl::SetSegmentRenderModeCommand& command,
+                                   const CommandContext& context) override
     {
         if (renderingManager_ == nullptr || !renderingManager_->ready())
         {
@@ -484,8 +486,8 @@ class RenderingManager::SetSegmentPaletteCommandHandler
   public:
     void bind(RenderingManager* renderingManager) { renderingManager_ = renderingManager; }
 
-    CommandResult execute(const RenderingControl::SetSegmentPaletteCommand& command,
-                          const CommandContext& context) override
+    CommandExecutionResult execute(const RenderingControl::SetSegmentPaletteCommand& command,
+                                   const CommandContext& context) override
     {
         if (renderingManager_ == nullptr || !renderingManager_->ready())
         {
@@ -515,8 +517,8 @@ class RenderingManager::SetSegmentEffectStageCommandHandler
   public:
     void bind(RenderingManager* renderingManager) { renderingManager_ = renderingManager; }
 
-    CommandResult execute(const RenderingControl::SetSegmentEffectStageCommand& command,
-                          const CommandContext& context) override
+    CommandExecutionResult execute(const RenderingControl::SetSegmentEffectStageCommand& command,
+                                   const CommandContext& context) override
     {
         if (renderingManager_ == nullptr || !renderingManager_->ready())
         {
@@ -546,8 +548,8 @@ class RenderingManager::RemoveSegmentEffectStageCommandHandler
   public:
     void bind(RenderingManager* renderingManager) { renderingManager_ = renderingManager; }
 
-    CommandResult execute(const RenderingControl::RemoveSegmentEffectStageCommand& command,
-                          const CommandContext& context) override
+    CommandExecutionResult execute(const RenderingControl::RemoveSegmentEffectStageCommand& command,
+                                   const CommandContext& context) override
     {
         if (renderingManager_ == nullptr || !renderingManager_->ready())
         {
@@ -576,8 +578,8 @@ class RenderingManager::SetSegmentEffectStagesCommandHandler
   public:
     void bind(RenderingManager* renderingManager) { renderingManager_ = renderingManager; }
 
-    CommandResult execute(const RenderingControl::SetSegmentEffectStagesCommand& command,
-                          const CommandContext& context) override
+    CommandExecutionResult execute(const RenderingControl::SetSegmentEffectStagesCommand& command,
+                                   const CommandContext& context) override
     {
         if (renderingManager_ == nullptr || !renderingManager_->ready())
         {
@@ -607,8 +609,8 @@ class RenderingManager::SetSegmentDisplayCommandHandler
   public:
     void bind(RenderingManager* renderingManager) { renderingManager_ = renderingManager; }
 
-    CommandResult execute(const RenderingControl::SetSegmentDisplayCommand& command,
-                          const CommandContext& context) override
+    CommandExecutionResult execute(const RenderingControl::SetSegmentDisplayCommand& command,
+                                   const CommandContext& context) override
     {
         if (renderingManager_ == nullptr || !renderingManager_->ready())
         {

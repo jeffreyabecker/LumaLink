@@ -113,7 +113,8 @@ struct StateReadModel
 class ApplyStateCommandHandler : public ICommandHandler<ApplyStateCommand>
 {
   public:
-    CommandResult execute(const ApplyStateCommand& command, const PicoLED::CommandContext& context) override
+    PicoLED::CommandExecutionResult execute(const ApplyStateCommand& command,
+                                            const PicoLED::CommandContext& context) override
     {
         enabled_ = command.enabled;
         stateVersion_ += 1;

@@ -62,9 +62,7 @@ bool SystemControlService::registerHandlers(CommandBus& commands, QueryBus& quer
                                             GetSystemStateQueryHandler& queryHandler)
 {
     return commands.registerHandler<RebootCommand>(owner, rebootCommandHandler) &&
-           commands.registerValidator<RebootCommand>(owner, rebootCommandHandler) &&
            commands.registerHandler<TurnOffLightsCommand>(owner, turnOffLightsCommandHandler) &&
-           commands.registerValidator<TurnOffLightsCommand>(owner, turnOffLightsCommandHandler) &&
            queries.registerHandler<GetSystemStateQuery, SystemStateReadModel>(owner, queryHandler);
 }
 
@@ -87,24 +85,18 @@ void RebootCommandHandler::bind(SystemControlService& service)
     service_ = &service;
 }
 
-CommandValidationResult RebootCommandHandler::validate(const RebootCommand& command, const CommandContext& context)
+CommandExecutionResult RebootCommandHandler::execute(const RebootCommand& command, const CommandContext& context)
 {
-    (void)context;
-
     if (service_ == nullptr)
     {
-        return CommandValidationResult::failure("CMD_INTERNAL_ERROR", "System control service is not initialized");
+        return std::unexpected(CommandValidationResults{
+            CommandValidationResult::failure("CMD_INTERNAL_ERROR", "System control service is not initialized")});
     }
 
-    return service_->validate(command);
-}
-
-CommandResult RebootCommandHandler::execute(const RebootCommand& command, const CommandContext& context)
-{
-    if (service_ == nullptr)
+    const CommandValidationResult validation = service_->validate(command);
+    if (!validation.ok)
     {
-        return CommandResult::failure(context.correlationId, "CMD_INTERNAL_ERROR",
-                                      "System control service is not initialized");
+        return std::unexpected(CommandValidationResults{std::move(validation)});
     }
 
     return service_->reboot(command, context);
@@ -115,25 +107,19 @@ void TurnOffLightsCommandHandler::bind(SystemControlService& service)
     service_ = &service;
 }
 
-CommandValidationResult TurnOffLightsCommandHandler::validate(const TurnOffLightsCommand& command,
-                                                              const CommandContext& context)
+CommandExecutionResult TurnOffLightsCommandHandler::execute(const TurnOffLightsCommand& command,
+                                                            const CommandContext& context)
 {
-    (void)context;
-
     if (service_ == nullptr)
     {
-        return CommandValidationResult::failure("CMD_INTERNAL_ERROR", "System control service is not initialized");
+        return std::unexpected(CommandValidationResults{
+            CommandValidationResult::failure("CMD_INTERNAL_ERROR", "System control service is not initialized")});
     }
 
-    return service_->validate(command);
-}
-
-CommandResult TurnOffLightsCommandHandler::execute(const TurnOffLightsCommand& command, const CommandContext& context)
-{
-    if (service_ == nullptr)
+    const CommandValidationResult validation = service_->validate(command);
+    if (!validation.ok)
     {
-        return CommandResult::failure(context.correlationId, "CMD_INTERNAL_ERROR",
-                                      "System control service is not initialized");
+        return std::unexpected(CommandValidationResults{std::move(validation)});
     }
 
     return service_->turnOffLights(command, context);
