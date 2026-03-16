@@ -1,6 +1,7 @@
 #include <string>
 #include <vector>
 
+#include <Arduino.h>
 #include <unity.h>
 
 #include "msgbus/MessageBus.h"
@@ -11,8 +12,11 @@ using PicoLED::MessageBus;
 using PicoLED::MessageContext;
 using PicoLED::MessageDispatchError;
 using PicoLED::MessageDispatchResult;
-using PicoLED::messageId;
 using PicoLED::MessageSource;
+using PicoLED::NormalizedMessageResult;
+using PicoLED::makeMessageContext;
+using PicoLED::messageId;
+using PicoLED::normalizeMessageSuccess;
 
 namespace
 {
@@ -217,6 +221,85 @@ void test_message_bus_normalizes_empty_dispatch_error_fields()
     TEST_ASSERT_EQUAL_UINT32(91, result.error().correlationId);
 }
 
+void test_make_message_context_builds_timestamp_and_correlation()
+{
+    setMillis(4321);
+
+    const MessageContext firstContext = makeMessageContext(MessageSource::Serial, "serial:first");
+    const MessageContext secondContext = makeMessageContext(MessageSource::Http, "http:second");
+
+    TEST_ASSERT_EQUAL(static_cast<int>(MessageSource::Serial), static_cast<int>(firstContext.source));
+    TEST_ASSERT_EQUAL_UINT32(4321, firstContext.timestampMs);
+    TEST_ASSERT_EQUAL_STRING("serial:first", firstContext.actor.c_str());
+    TEST_ASSERT_NOT_EQUAL(0, firstContext.correlationId);
+    TEST_ASSERT_EQUAL(static_cast<int>(MessageSource::Http), static_cast<int>(secondContext.source));
+    TEST_ASSERT_EQUAL_UINT32(4321, secondContext.timestampMs);
+    TEST_ASSERT_TRUE(secondContext.correlationId > firstContext.correlationId);
+}
+
+void test_normalize_message_success_fills_default_metadata()
+{
+    const MessageContext context{
+        .source = MessageSource::Module,
+        .correlationId = 155,
+        .timestampMs = 0,
+        .actor = "",
+    };
+
+    const NormalizedMessageResult<SetBrightnessMessage::Result> normalized =
+        normalizeMessageSuccess(SetBrightnessMessage::Result{.applied = 64}, context);
+
+    TEST_ASSERT_TRUE(normalized.ok);
+    TEST_ASSERT_EQUAL_STRING("MSG_OK", normalized.code.c_str());
+    TEST_ASSERT_EQUAL_STRING("Message handled", normalized.message.c_str());
+    TEST_ASSERT_EQUAL_UINT32(155, normalized.correlationId);
+    TEST_ASSERT_EQUAL_UINT8(64, normalized.payload.applied);
+}
+
+void test_message_bus_dispatch_normalized_returns_metadata_and_payload()
+{
+    MessageBus bus;
+    BrightnessHandler handler;
+
+    TEST_ASSERT_TRUE(bus.registerHandler<SetBrightnessMessage>("rendering", handler));
+
+    const MessageContext context{
+        .source = MessageSource::Serial,
+        .correlationId = 188,
+        .timestampMs = 700,
+        .actor = "serial:test",
+    };
+
+    const auto result = bus.dispatchNormalized(SetBrightnessMessage{.value = 77}, context);
+
+    TEST_ASSERT_TRUE(result.has_value());
+    TEST_ASSERT_TRUE(result->ok);
+    TEST_ASSERT_EQUAL_STRING("MSG_OK", result->code.c_str());
+    TEST_ASSERT_EQUAL_STRING("Message handled", result->message.c_str());
+    TEST_ASSERT_EQUAL_UINT32(188, result->correlationId);
+    TEST_ASSERT_EQUAL_UINT8(77, result->payload.applied);
+}
+
+void test_message_bus_dispatch_overload_builds_context_from_source_and_actor()
+{
+    MessageBus bus;
+    BrightnessHandler handler;
+
+    TEST_ASSERT_TRUE(bus.registerHandler<SetBrightnessMessage>("rendering", handler));
+
+    setMillis(9876);
+
+    const MessageDispatchResult<SetBrightnessMessage::Result> result =
+        bus.dispatch(SetBrightnessMessage{.value = 44}, MessageSource::Serial, "serial:shortcut");
+
+    TEST_ASSERT_TRUE(result.has_value());
+    TEST_ASSERT_EQUAL_UINT8(44, result->applied);
+    TEST_ASSERT_EQUAL_UINT32(9876, handler.lastTimestampMs);
+    TEST_ASSERT_EQUAL(static_cast<int>(MessageSource::Serial), static_cast<int>(handler.lastSource));
+    TEST_ASSERT_EQUAL_STRING("serial:shortcut", handler.lastActor.c_str());
+    TEST_ASSERT_NOT_EQUAL(0, handler.lastCorrelationId);
+}
+
 } // namespace
 
 void setUp()
@@ -236,5 +319,9 @@ int main(int, char**)
     RUN_TEST(test_message_bus_unregister_owner_removes_all_owned_registrations);
     RUN_TEST(test_message_bus_returns_message_error_for_missing_handlers);
     RUN_TEST(test_message_bus_normalizes_empty_dispatch_error_fields);
+    RUN_TEST(test_make_message_context_builds_timestamp_and_correlation);
+    RUN_TEST(test_normalize_message_success_fills_default_metadata);
+    RUN_TEST(test_message_bus_dispatch_normalized_returns_metadata_and_payload);
+    RUN_TEST(test_message_bus_dispatch_overload_builds_context_from_source_and_actor);
     return UNITY_END();
 }

@@ -1,79 +1,10 @@
 #pragma once
 
-#include <atomic>
-#include <concepts>
-#include <cstdint>
-#include <string>
-#include <string_view>
-
 #include "msgbus/OwnedMessageRegistry.h"
-
-#include "expected.hpp"
-#include "util/Time.h"
+#include "msgbus/MessageRuntime.h"
 
 namespace PicoLED
 {
-
-template <typename TMessage>
-concept HasMessageId = requires {
-    { TMessage::MessageId } -> std::convertible_to<std::string_view>;
-};
-
-template <typename TMessage>
-concept HasMessageResult = requires { typename TMessage::Result; };
-
-template <typename TMessage>
-concept IsMessageContract = HasMessageId<TMessage> && HasMessageResult<TMessage>;
-
-template <typename TMessage>
-    requires HasMessageId<TMessage>
-[[nodiscard]] constexpr std::string_view messageId()
-{
-    return std::string_view(TMessage::MessageId);
-}
-
-enum class MessageSource : uint8_t
-{
-    Http,
-    Serial,
-    Ddp,
-    Module,
-};
-
-struct MessageContext
-{
-    MessageSource source = MessageSource::Module;
-    uint32_t correlationId = 0;
-    uint32_t timestampMs = 0;
-    std::string actor;
-};
-
-struct MessageDispatchError
-{
-    std::string code;
-    std::string message;
-    uint32_t correlationId = 0;
-
-    [[nodiscard]] static MessageDispatchError unsupported(uint32_t correlationId)
-    {
-        return MessageDispatchError{
-            .code = "MSG_NOT_SUPPORTED",
-            .message = "No handler registered for message",
-            .correlationId = correlationId,
-        };
-    }
-
-    [[nodiscard]] static MessageDispatchError failed(uint32_t correlationId, std::string code, std::string message)
-    {
-        return MessageDispatchError{
-            .code = std::move(code),
-            .message = std::move(message),
-            .correlationId = correlationId,
-        };
-    }
-};
-
-template <typename TResult> using MessageDispatchResult = std::expected<TResult, MessageDispatchError>;
 
 class IMessageHandlerBase
 {
@@ -125,20 +56,21 @@ class MessageBus
             return result;
         }
 
-        MessageDispatchError error = result.error();
-        error.correlationId = context.correlationId;
+        return std::unexpected(normalizeMessageDispatchError(std::move(result.error()), context));
+    }
 
-        if (error.code.empty())
+    template <typename TMessage>
+        requires IsMessageContract<TMessage>
+    [[nodiscard]] std::expected<NormalizedMessageResult<typename TMessage::Result>, MessageDispatchError>
+    dispatchNormalized(const TMessage& message, const MessageContext& context) const
+    {
+        MessageDispatchResult<typename TMessage::Result> result = dispatch(message, context);
+        if (!result.has_value())
         {
-            error.code = "MSG_DISPATCH_FAILED";
+            return std::unexpected(std::move(result.error()));
         }
 
-        if (error.message.empty())
-        {
-            error.message = "Message dispatch failed";
-        }
-
-        return std::unexpected(std::move(error));
+        return normalizeMessageSuccess(std::move(result.value()), context);
     }
 
     template <typename TMessage>
@@ -146,12 +78,15 @@ class MessageBus
     [[nodiscard]] MessageDispatchResult<typename TMessage::Result>
     dispatch(const TMessage& message, MessageSource source, std::string actor) const
     {
-        return dispatch(message, MessageContext{
-                                     .source = source,
-                                     .correlationId = nextCorrelationId(),
-                                     .timestampMs = currentTimeMs(),
-                                     .actor = std::move(actor),
-                                 });
+        return dispatch(message, makeMessageContext(source, std::move(actor)));
+    }
+
+    template <typename TMessage>
+        requires IsMessageContract<TMessage>
+    [[nodiscard]] std::expected<NormalizedMessageResult<typename TMessage::Result>, MessageDispatchError>
+    dispatchNormalized(const TMessage& message, MessageSource source, std::string actor) const
+    {
+        return dispatchNormalized(message, makeMessageContext(source, std::move(actor)));
     }
 
     void unregisterOwner(std::string_view owner) { registry_.unregisterOwner(owner); }
@@ -163,13 +98,7 @@ class MessageBus
 
     [[nodiscard]] std::size_t handlerCount() const { return registry_.handlerCount(); }
 
-  private:
-    [[nodiscard]] static uint32_t nextCorrelationId()
-    {
-        static std::atomic<uint32_t> nextId{1};
-        return nextId.fetch_add(1, std::memory_order_relaxed);
-    }
-
+    private:
     OwnedMessageRegistry<IMessageHandlerBase> registry_;
 };
 

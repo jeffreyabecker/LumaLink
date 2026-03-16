@@ -11,7 +11,7 @@ Status legend:
 
 ## Implementation Status
 
-Current status: Phase B registry extraction and typed dispatch are implemented under `src/msgbus/`; legacy caller migration not started.
+Current status: Phase C shared context construction and analogous normalization helpers are implemented under `src/msgbus/`; legacy caller migration not started.
 
 The repo currently has two buses that are functionally equivalent in their registry and dispatch shape, but still maintain separate implementations and vocabulary:
 
@@ -290,8 +290,8 @@ This keeps the refactor focused on the root cause: duplicated message infrastruc
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| CQBUS-08 | todo | Introduce one shared invocation context type and helper construction path inside `src/msgbus/` based on the currently identical legacy contexts | CQBUS-03, CQBUS-07 | Context creation and propagation live behind one new-path implementation seam without altering the legacy classes |
-| CQBUS-09 | todo | Re-implement analogous post-handler normalization helpers for correlation-id and default success code/message inside `src/msgbus/` | CQBUS-07, CQBUS-08 | The new message path has its own normalization helpers for conceptually similar behavior without modifying the legacy buses |
+| CQBUS-08 | done | Introduce one shared invocation context type and helper construction path inside `src/msgbus/` based on the currently identical legacy contexts | CQBUS-03, CQBUS-07 | Context creation and propagation live behind one new-path implementation seam without altering the legacy classes |
+| CQBUS-09 | done | Re-implement analogous post-handler normalization helpers for correlation-id and default success code/message inside `src/msgbus/` | CQBUS-07, CQBUS-08 | The new message path has its own normalization helpers for conceptually similar behavior without modifying the legacy buses |
 | CQBUS-10 | todo | Remove string-backed request/response payload storage from new in-process message contracts and envelopes | CQBUS-04, CQBUS-07 | The unified new path no longer stores payload content as strings and no longer double-serializes in-process message data |
 | CQBUS-11 | todo | Introduce a control-module-owned JSON binding registry in `src/msgbus/` that maps `MessageId` values to decode/encode functions | CQBUS-04, CQBUS-08, CQBUS-10 | Serialization registration is explicit, transport-owned, and separate from message contract requirements |
 | CQBUS-12 | todo | Introduce a service-facing endpoint registrar in `src/msgbus/` that can register typed handlers and JSON bindings together in new-path setup code | CQBUS-07, CQBUS-10, CQBUS-11 | The new path has one helper for typed handler registration plus JSON binding registration without altering existing service setup |
