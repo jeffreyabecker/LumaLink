@@ -64,7 +64,7 @@ The current object graph starts in `App`.
 
 Current concrete roots in code:
 
-- `App`: `ConfigurationManager`, `HardwareManager`, `PaletteCatalogStore`, `RenderingManager`, `ModuleManager`, `Logger`, `Kernel`
+- `App`: `ConfigurationManager`, `HardwareManager`, `PaletteCatalogStore`, `PresetValueStore`, `RenderingManager`, `ModuleManager`, `Logger`, `Kernel`
 - `Kernel`: `CommandBus`, `QueryBus`, `ControlCatalogProvider`, `ControlDispatcher`, baseline control services and handlers
 
 New-path ownership note:
@@ -93,13 +93,13 @@ Notes:
 | ------------------------------------------------------------------                                     | -------------------------------------------------    | ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | -------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
 | Module configuration documents such as `outputs` and `segments` | Filesystem (`LittleFS` on device, temp FS on native) | `ConfigurationManager` as persistence gateway; logical domain owner depends on the module or manager using the file | `RenderingManager`, modules, tests | `ConfigurationManager::readDocument()` and `writeDocument()` plus owner-side JSON or MessagePack codecs | Core 0 policy; do not mutate from multiple tasks concurrently                   |
 | Active palette catalog                                                                                 | RAM only                                            | `PaletteCatalogStore`                                                                                   | Palette control queries, render palette resolution, tests | `PaletteCatalogStore::palettes()`, startup registration, and query-time read-model projection | Core 0 startup ownership; render consumes palette instances created from immutable startup catalog data |
-| Planned client preset key/value store                                                                  | Filesystem directory tree plus RAM metadata cache    | Planned `PresetStoreManager` as authoritative owner for opaque client-owned preset entries              | preset CQRS handlers, adapters, tests                | preset CQRS handlers backed by `PresetStoreManager`; clients fetch values and apply them via normal commands | Core 0 policy; persistence and versioning stay on Core 0                        |
+| Client preset key/value store                                                                          | Filesystem directory tree plus RAM metadata cache    | `PresetValueStore` as authoritative owner for opaque client-owned preset entries                         | preset msgbus handlers, adapters, tests              | preset msgbus handlers backed by `PresetValueStore`; clients fetch values and apply them via normal commands | Core 0 policy; persistence and versioning stay on Core 0                        |
 
 Notes:
 
 - `ConfigurationManager` now returns owned byte payloads only, so decoded JSON or MessagePack state should stay local to the owning codec helper rather than being shared across tasks.
 - The `ConfigurationManager.cpp` file already contains `//TODO: guard fs operations`; this is a real concurrency boundary, not a cosmetic note.
-- The planned preset store is intentionally a client-owned opaque value domain: the device persists and returns string values, supports hierarchical `/`-separated keys, and clients still apply device state through the canonical CQRS command path.
+- The preset store is intentionally a client-owned opaque value domain: the device persists and returns JSON-backed values, supports hierarchical `/`-separated keys, and clients still apply device state through the canonical CQRS command path.
 
 ### Runtime service and manager state in RAM
 

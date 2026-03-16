@@ -16,6 +16,7 @@
 #include "kernel/EffectManager.h"
 #include "kernel/HardwareManager.h"
 #include "kernel/PaletteCatalogStore.h"
+#include "kernel/PresetValueStore.h"
 #include "kernel/RenderingManager.h"
 
 #include "module/ModuleManager.h"
@@ -77,8 +78,8 @@ class Kernel
 {
   public:
     Kernel(ConfigurationManager& configurationManager, HardwareManager& hardwareManager,
-           PaletteCatalogStore& paletteManager, RenderingManager& renderingManager, ModuleManager& moduleManager,
-           Logger& logger);
+           PaletteCatalogStore& paletteManager, PresetValueStore& presetValueStore, RenderingManager& renderingManager,
+           ModuleManager& moduleManager, Logger& logger);
     Kernel(ConfigurationManager& configurationManager, HardwareManager& hardwareManager,
            PaletteCatalogStore& paletteManager, ModuleManager& moduleManager, Logger& logger);
 
@@ -133,11 +134,13 @@ class Kernel
 
     std::unique_ptr<RenderingManager> ownedRenderingManager_{};
     std::unique_ptr<EffectManager> ownedEffectManager_{};
+    std::unique_ptr<PresetValueStore> ownedPresetValueStore_{};
     std::unique_ptr<InMemoryRenderCommandQueue> ownedRenderCommandQueue_{};
     std::unique_ptr<RenderPipeline> ownedRenderPipeline_{};
     ConfigurationManager& configurationManager_;
     HardwareManager& hardwareManager_;
     PaletteCatalogStore& paletteManager_;
+    PresetValueStore& presetValueStore_;
     EffectManager& effectManager_;
     RenderingManager& renderingManager_;
     ModuleManager& moduleManager_;

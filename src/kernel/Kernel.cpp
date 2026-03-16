@@ -9,6 +9,7 @@
 
 #include "msgbus/effects/EffectCatalogMessageRegistration.h"
 #include "msgbus/palettes/PaletteCatalogMessageRegistration.h"
+#include "msgbus/presets/PresetValueMessageRegistration.h"
 #include "msgbus/rendering/RenderingMessageRegistration.h"
 #include "msgbus/system/SystemControlMessageRegistration.h"
 #include "module/Module.h"
@@ -139,12 +140,12 @@ void invokeKernelTaskFunction(void* context)
 } // namespace
 
 Kernel::Kernel(ConfigurationManager& configurationManager, HardwareManager& hardwareManager,
-               PaletteCatalogStore& paletteManager, RenderingManager& renderingManager, ModuleManager& moduleManager,
-               Logger& logger)
+               PaletteCatalogStore& paletteManager, PresetValueStore& presetValueStore,
+               RenderingManager& renderingManager, ModuleManager& moduleManager, Logger& logger)
     : ownedEffectManager_(std::make_unique<EffectManager>(configurationManager)),
       configurationManager_(configurationManager), hardwareManager_(hardwareManager), paletteManager_(paletteManager),
-      effectManager_(*ownedEffectManager_), renderingManager_(renderingManager), moduleManager_(moduleManager),
-      logger_(logger)
+      presetValueStore_(presetValueStore), effectManager_(*ownedEffectManager_), renderingManager_(renderingManager),
+      moduleManager_(moduleManager), logger_(logger)
 {
     renderingManager_.bindEffectManager(effectManager_);
     ownedRenderCommandQueue_ = std::make_unique<InMemoryRenderCommandQueue>();
@@ -157,9 +158,10 @@ Kernel::Kernel(ConfigurationManager& configurationManager, HardwareManager& hard
                PaletteCatalogStore& paletteManager, ModuleManager& moduleManager, Logger& logger)
     : ownedRenderingManager_(std::make_unique<RenderingManager>(configurationManager)),
       ownedEffectManager_(std::make_unique<EffectManager>(configurationManager)),
+      ownedPresetValueStore_(std::make_unique<PresetValueStore>(configurationManager)),
       configurationManager_(configurationManager), hardwareManager_(hardwareManager), paletteManager_(paletteManager),
-      effectManager_(*ownedEffectManager_), renderingManager_(*ownedRenderingManager_), moduleManager_(moduleManager),
-      logger_(logger)
+      presetValueStore_(*ownedPresetValueStore_), effectManager_(*ownedEffectManager_),
+      renderingManager_(*ownedRenderingManager_), moduleManager_(moduleManager), logger_(logger)
 {
     renderingManager_.bindEffectManager(effectManager_);
     ownedRenderCommandQueue_ = std::make_unique<InMemoryRenderCommandQueue>();
@@ -241,6 +243,13 @@ bool Kernel::setup()
     if (!paletteManager_.begin())
     {
         addIssue(PaletteSubsystem, PaletteSetupFailed, "Palette manager failed to initialize", true);
+        (void)transitionTo(KernelPhase::Faulted);
+        return false;
+    }
+
+    if (!presetValueStore_.begin())
+    {
+        addIssue("preset", ServiceNotReady, "Preset value store failed to initialize", true);
         (void)transitionTo(KernelPhase::Faulted);
         return false;
     }
@@ -671,6 +680,7 @@ bool Kernel::registerBaselineMessages()
     if (!MsgBus::System::registerSystemControlMessages(messageBus_) ||
         !MsgBus::Palettes::registerPaletteCatalogMessages(messageBus_, paletteManager_) ||
         !MsgBus::Effects::registerEffectCatalogMessages(messageBus_, effectManager_) ||
+        !MsgBus::Presets::registerPresetValueMessages(messageBus_, presetValueStore_) ||
         !MsgBus::Rendering::registerRenderingMessages(messageBus_, renderingManager_))
     {
         addIssue(KernelSubsystem, KernelMessageRegistrationFailed, "Baseline message registration failed", true);

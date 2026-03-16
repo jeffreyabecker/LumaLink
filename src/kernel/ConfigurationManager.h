@@ -27,9 +27,13 @@ class ConfigurationManager
     [[nodiscard]] ConfigDocument readDocument(std::string_view documentKey);
     bool writeDocument(std::string_view documentKey, std::span<const uint8_t> content);
     bool removeDocument(std::string_view documentKey);
+    [[nodiscard]] std::vector<std::string> listDocuments(std::string_view directoryKey) const;
 
   private:
+    [[nodiscard]] bool ensureParentDirectory(std::string_view documentKey);
     [[nodiscard]] std::string documentPath(std::string_view documentKey) const;
+    void collectDocumentKeys(File& directory, std::string_view relativePrefix,
+                             std::vector<std::string>& documentKeys) const;
 
     FS& filesystem_;
     std::string configPath_;

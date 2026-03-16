@@ -1,5 +1,6 @@
 #include "ConfigurationManager.h"
 
+#include <algorithm>
 #include <string>
 #include <string_view>
 
@@ -69,6 +70,11 @@ ConfigDocument ConfigurationManager::readDocument(std::string_view documentKey)
 
 bool ConfigurationManager::writeDocument(std::string_view documentKey, std::span<const uint8_t> content)
 {
+    if (!ensureParentDirectory(documentKey))
+    {
+        return false;
+    }
+
     const std::string finalPath = documentPath(documentKey);
     const std::string tempPath = finalPath + ".tmp";
 
@@ -115,6 +121,54 @@ bool ConfigurationManager::removeDocument(std::string_view documentKey)
     return filesystem_.remove(path.c_str());
 }
 
+std::vector<std::string> ConfigurationManager::listDocuments(std::string_view directoryKey) const
+{
+    std::vector<std::string> documentKeys;
+    const std::string path = documentPath(directoryKey);
+    if (!filesystem_.exists(path.c_str()))
+    {
+        return documentKeys;
+    }
+
+    File directory = filesystem_.open(path.c_str(), "r");
+    if (!directory || !directory.isDirectory())
+    {
+        return documentKeys;
+    }
+
+    while (!directoryKey.empty() && (directoryKey.front() == '/' || directoryKey.front() == '\\'))
+    {
+        directoryKey.remove_prefix(1);
+    }
+
+    while (!directoryKey.empty() && (directoryKey.back() == '/' || directoryKey.back() == '\\'))
+    {
+        directoryKey.remove_suffix(1);
+    }
+
+    collectDocumentKeys(directory, {}, documentKeys);
+    std::sort(documentKeys.begin(), documentKeys.end());
+    return documentKeys;
+}
+
+bool ConfigurationManager::ensureParentDirectory(std::string_view documentKey)
+{
+    const std::string finalPath = documentPath(documentKey);
+    const std::string::size_type separatorIndex = finalPath.find_last_of("/\\");
+    if (separatorIndex == std::string::npos)
+    {
+        return true;
+    }
+
+    const std::string parentDirectory = finalPath.substr(0, separatorIndex);
+    if (parentDirectory.empty() || filesystem_.exists(parentDirectory.c_str()))
+    {
+        return true;
+    }
+
+    return filesystem_.mkdir(parentDirectory.c_str());
+}
+
 std::string ConfigurationManager::documentPath(std::string_view documentKey) const
 {
     std::string path = configPath_;
@@ -130,6 +184,42 @@ std::string ConfigurationManager::documentPath(std::string_view documentKey) con
 
     path.append(documentKey.begin(), documentKey.end());
     return path;
+}
+
+void ConfigurationManager::collectDocumentKeys(File& directory, std::string_view relativePrefix,
+                                               std::vector<std::string>& documentKeys) const
+{
+    for (File entry = directory.openNextFile(); entry; entry = directory.openNextFile())
+    {
+        std::string entryName = entry.name();
+        const std::string::size_type separatorIndex = entryName.find_last_of("/\\");
+        if (separatorIndex != std::string::npos)
+        {
+            entryName.erase(0, separatorIndex + 1);
+        }
+
+        if (entryName.empty())
+        {
+            continue;
+        }
+
+        std::string childKey;
+        if (!relativePrefix.empty())
+        {
+            childKey.assign(relativePrefix.begin(), relativePrefix.end());
+            childKey += '/';
+        }
+
+        childKey += entryName;
+
+        if (entry.isDirectory())
+        {
+            collectDocumentKeys(entry, childKey, documentKeys);
+            continue;
+        }
+
+        documentKeys.push_back(std::move(childKey));
+    }
 }
 
 } // namespace PicoLED

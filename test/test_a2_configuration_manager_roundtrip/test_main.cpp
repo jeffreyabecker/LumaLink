@@ -209,6 +209,29 @@ void test_remove_document_deletes_existing_payload()
     TEST_ASSERT_TRUE(readBack.content.empty());
 }
 
+void test_write_document_creates_parent_directories_and_lists_nested_document_keys()
+{
+    HostFsFixture fixture;
+    ConfigurationManager manager(fixture.filesystem(), "/config");
+    TEST_ASSERT_TRUE(manager.begin());
+
+    const std::vector<uint8_t> firstPayload{0x01};
+    const std::vector<uint8_t> secondPayload{0x02};
+    TEST_ASSERT_TRUE(manager.writeDocument("preset-store/rooms/living/movie-night",
+                                           std::span<const uint8_t>(firstPayload.data(), firstPayload.size())));
+    TEST_ASSERT_TRUE(manager.writeDocument("preset-store/lab/workbench-test",
+                                           std::span<const uint8_t>(secondPayload.data(), secondPayload.size())));
+
+    const ConfigDocument nestedDocument = manager.readDocument("preset-store/rooms/living/movie-night");
+    TEST_ASSERT_TRUE(nestedDocument.exists);
+    TEST_ASSERT_EQUAL_UINT8(0x01, nestedDocument.content[0]);
+
+    const std::vector<std::string> keys = manager.listDocuments("preset-store");
+    TEST_ASSERT_EQUAL_UINT32(2, static_cast<uint32_t>(keys.size()));
+    TEST_ASSERT_EQUAL_STRING("lab/workbench-test", keys[0].c_str());
+    TEST_ASSERT_EQUAL_STRING("rooms/living/movie-night", keys[1].c_str());
+}
+
 int main(int, char**)
 {
     UNITY_BEGIN();
@@ -218,5 +241,6 @@ int main(int, char**)
     RUN_TEST(test_owner_codec_uses_default_constructed_fallback_for_missing_document);
     RUN_TEST(test_roundtrip_write_and_read_raw_document);
     RUN_TEST(test_remove_document_deletes_existing_payload);
+    RUN_TEST(test_write_document_creates_parent_directories_and_lists_nested_document_keys);
     return UNITY_END();
 }

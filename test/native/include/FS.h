@@ -7,6 +7,7 @@
 #include <string>
 #include <system_error>
 #include <utility>
+#include <vector>
 
 #include "Arduino.h"
 
@@ -15,12 +16,65 @@ class File
   public:
     File() = default;
 
+    explicit File(std::filesystem::path path)
+        : path_(std::move(path)), isDirectory_(std::filesystem::is_directory(path_))
+    {
+        if (!isDirectory_)
+        {
+            return;
+        }
+
+        std::error_code errorCode;
+        for (const auto& entry : std::filesystem::directory_iterator(path_, errorCode))
+        {
+            if (errorCode)
+            {
+                directoryEntries_.clear();
+                break;
+            }
+
+            directoryEntries_.push_back(entry.path());
+        }
+    }
+
     explicit File(std::filesystem::path path, std::ios::openmode mode)
-        : stream_(std::move(path), mode | std::ios::binary)
+        : path_(std::move(path)), stream_(path_, mode | std::ios::binary)
     {
     }
 
-    explicit operator bool() const { return stream_.is_open(); }
+    explicit operator bool() const
+    {
+        if (isDirectory_)
+        {
+            return !path_.empty() && std::filesystem::exists(path_);
+        }
+
+        return stream_.is_open();
+    }
+
+    [[nodiscard]] bool isDirectory() const { return isDirectory_; }
+
+    [[nodiscard]] const char* name()
+    {
+        nameCache_ = path_.filename().generic_string();
+        return nameCache_.c_str();
+    }
+
+    [[nodiscard]] File openNextFile()
+    {
+        if (!isDirectory_ || directoryEntryIndex_ >= directoryEntries_.size())
+        {
+            return File();
+        }
+
+        const std::filesystem::path entryPath = directoryEntries_[directoryEntryIndex_++];
+        if (std::filesystem::is_directory(entryPath))
+        {
+            return File(entryPath);
+        }
+
+        return File(entryPath, std::ios::in);
+    }
 
     [[nodiscard]] std::string readString()
     {
@@ -74,10 +128,18 @@ class File
         {
             stream_.close();
         }
+
+        directoryEntries_.clear();
+        directoryEntryIndex_ = 0;
     }
 
   private:
+    std::filesystem::path path_;
     std::fstream stream_;
+    bool isDirectory_ = false;
+    std::vector<std::filesystem::path> directoryEntries_;
+    std::size_t directoryEntryIndex_ = 0;
+    std::string nameCache_;
 };
 
 class FS
@@ -141,6 +203,11 @@ class FS
   private:
     [[nodiscard]] File open(const std::filesystem::path& path, const char* mode)
     {
+        if (std::filesystem::is_directory(path))
+        {
+            return File(path);
+        }
+
         std::error_code errorCode;
         std::filesystem::create_directories(path.parent_path(), errorCode);
         if (errorCode)

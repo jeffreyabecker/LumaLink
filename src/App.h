@@ -4,6 +4,7 @@
 #include "kernel/HardwareManager.h"
 #include "kernel/Kernel.h"
 #include "kernel/PaletteCatalogStore.h"
+#include "kernel/PresetValueStore.h"
 #include "kernel/RenderingManager.h"
 #include "module/ModuleManager.h"
 #include "observability/Logger.h"
@@ -22,6 +23,7 @@ class App
     ConfigurationManager config_;
     HardwareManager hardware_;
     PaletteCatalogStore paletteManager_;
+    PresetValueStore presetValueStore_;
     RenderingManager renderingManager_;
     ModuleManager moduleManager_;
     Logger logger_;

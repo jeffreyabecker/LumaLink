@@ -31,9 +31,9 @@ FS& appFilesystem()
 } // namespace
 
 App::App()
-    : config_(appFilesystem(), "/config"), hardware_(config_), paletteManager_(), renderingManager_(config_),
-      moduleManager_(config_), logger_(currentTimeMs),
-      kernel_(config_, hardware_, paletteManager_, renderingManager_, moduleManager_, logger_)
+    : config_(appFilesystem(), "/config"), hardware_(config_), paletteManager_(), presetValueStore_(config_),
+      renderingManager_(config_), moduleManager_(config_), logger_(currentTimeMs),
+      kernel_(config_, hardware_, paletteManager_, presetValueStore_, renderingManager_, moduleManager_, logger_)
 {
 }
 
