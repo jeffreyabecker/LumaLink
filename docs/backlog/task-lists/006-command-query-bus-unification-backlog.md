@@ -346,8 +346,8 @@ Proposed HTTP-like message-id convention for replacement-phase ports:
 - Use action-style `post` routes only when the operation is not naturally a resource replacement, such as rebooting the device.
 
 System commands:
-- [ ] `RebootCommand`: `command.system.reboot` -> `post /system/reboot` from [src/control/contracts/system/commands/RebootCommand.h](c:/ode/pled/src/control/contracts/system/commands/RebootCommand.h)
-- [ ] `TurnOffLightsCommand`: `command.system.lights.off` -> `post /system/lights/off` from [src/control/contracts/system/commands/TurnOffLightsCommand.h](c:/ode/pled/src/control/contracts/system/commands/TurnOffLightsCommand.h)
+- [x] `RebootCommand`: `command.system.reboot` -> `post /system/reboot` from [src/control/contracts/system/commands/RebootCommand.h](c:/ode/pled/src/control/contracts/system/commands/RebootCommand.h)
+- [x] `TurnOffLightsCommand`: `command.system.lights.off` -> `post /system/lights-off` from [src/control/contracts/system/commands/TurnOffLightsCommand.h](c:/ode/pled/src/control/contracts/system/commands/TurnOffLightsCommand.h)
 
 System and catalog queries:
 - [ ] `GetSystemStateQuery`: `query.system.state` -> `get /system/state` from [src/control/contracts/system/queries/GetSystemStateQuery.h](c:/ode/pled/src/control/contracts/system/queries/GetSystemStateQuery.h)

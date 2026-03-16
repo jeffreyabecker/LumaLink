@@ -113,6 +113,21 @@ In the unified message path, this same boundary also owns:
 - endpoint-registration helpers that wire typed handlers plus JSON bindings together,
 - `JsonDocument` request/response dispatch wrappers for adapters or modules that should not depend on typed message-bus details.
 
+Unified message registration rule:
+
+- Prefer direct registration helpers that call `MessageBus::registerHandler(...)` and capture required owner/service references in the `std::function` fields on `HandlerRegistration`.
+- Avoid dedicated `*MessageHandlers` classes when they only forward to existing owner/service methods and do not own real runtime state beyond captured references.
+
+Unified msgbus codec and implementation rule:
+
+- Treat `src/msgbus/` as a narrow transport/runtime seam, not as a generic DTO utility layer.
+- Do not use `JsonContractTraits<T>` for new `src/msgbus/` message contracts, msgbus result DTOs, or other firmware-owned DTOs in that seam.
+- Do not use member-owned codec patterns such as static `T::fromJsonObject(...)`, `writeJsonObject(...)`, or `toJsonObject()` for new `src/msgbus/` DTOs.
+- Prefer explicit free codec functions next to the owning msgbus type or boundary code.
+- Add only the codec direction that an active caller needs in the same change. If only outbound transport serialization is used, do not also add inbound parsing helpers. If only inbound parsing is used, do not also add outbound serialization helpers.
+- Prefer one concrete free function per msgbus endpoint implementation, such as `handlePostSystemRebootMessage(...)`, over generic helper templates such as `dispatchThing(...)` when the helper would only hide straightforward endpoint logic.
+- If an implementation helper exists only to share one or two lines of setup or result mapping, prefer keeping that setup local unless the shared code has already become repeated enough to justify a named helper.
+
 Current control-support note:
 
 - `ControlResponseEnvelope` may expose top-level `ok`, `code`, `message`, `correlationId`, `stateVersion`, `catalogGeneration`, and `payloadJson` fields.
@@ -265,6 +280,8 @@ Treat these as refactor triggers:
 - A second public validator interface appears beside `ICommandHandler` for the same command-side acceptance seam.
 - An adapter header starts defining domain command or read-model types because "it only uses them here".
 - A read model exposes fields whose only purpose is to help a handler perform mutation.
+- A `src/msgbus/` DTO grows trait-based codecs, member-owned codecs, or unused reverse-direction codecs that no live caller needs.
+- A `src/msgbus/` endpoint implementation is hidden behind a generic helper template or wrapper class instead of a direct free function with the real behavior visible at the call site.
 
 ## What This Means for `P1-07`
 
@@ -293,5 +310,12 @@ When adding a new command/query/read model, review it with these checks:
 - If it is a read model, does it include `schemaVersion` and `stateVersion`?
 - Can adapters consume it without including service headers?
 - Can handlers use it without pushing implementation-only fields into the contract?
+
+When adding a new `src/msgbus/` endpoint, also review it with these checks:
+
+- Did I avoid `JsonContractTraits<T>` and member-owned codec patterns for the msgbus DTOs?
+- Did I add only the codec direction that the active caller needs?
+- Is the endpoint implementation a direct free function rather than a wrapper class or generic helper template?
+- If I introduced a helper, is it carrying real repeated domain semantics rather than hiding a few obvious lines?
 
 If all of those are true, the repo is preserving the CQRS boundary correctly.

@@ -95,3 +95,13 @@ static constexpr <type> [CompilerConstant] = PICOLED_[COMPILER_CONSTANT];
 - When making design decisions that affect state shape, state ownership, task boundaries, storage location, cross-core access, or persistence flow, consult `docs/usage/app-state-ownership.md` and keep it up to date with the implemented design.
 - Update relevant docs when behavior or structure changes.
 - If a requirement is ambiguous, choose the simplest implementation consistent with existing docs.
+
+## Msgbus Hard Rules
+
+- Treat the `src/msgbus/` seam as opt-in and minimal. Do not add abstractions there unless a concrete repeated need already exists in the same change.
+- Do not use `JsonContractTraits<T>` for `src/msgbus/` message contracts, msgbus results, or other firmware-owned DTOs in that seam.
+- Do not use member-owned JSON codec methods such as static `fromJsonObject(...)`, `writeJsonObject(...)`, or `toJsonObject()` for new `src/msgbus/` DTOs.
+- For `src/msgbus/`, prefer explicit free codec functions placed next to the owning message or boundary type.
+- Add only the codec direction that is actually required by a live caller in the same change. Do not add reverse-direction parsing or serialization "for completeness".
+- Prefer concrete free functions for msgbus endpoint implementations. Do not introduce generic helper templates or wrapper classes when the implementation can be written directly and clearly as one function per endpoint.
+- Avoid dedicated `*MessageHandlers` classes in `src/msgbus/` when they only forward to an existing owner or service. Register handlers directly and capture the required references in the `std::function` fields.

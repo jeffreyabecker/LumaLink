@@ -259,11 +259,19 @@ using ConfigResult = std::expected<JsonDocument, ConfigError>; // via include/ex
 - Owner-side codecs may still use ArduinoJson for JSON or MessagePack, but codec choice belongs to the owning domain rather than `ConfigurationManager`.
 - Use direct `JsonObject` field access only inside an owner-side codec or for intentionally dynamic, schema-less payloads.
 - Do not use trait-based JSON serialization or deserialization such as `JsonContractTraits<T>` for firmware-owned models, message contracts, read models, or msgbus message results.
-- Do not use member-owned JSON codec methods such as static `T::fromJsonObject(...)` or instance `toJsonObject()` for new firmware-owned models or msgbus message types.
+- Do not use member-owned JSON codec methods such as static `T::fromJsonObject(...)`, `writeJsonObject(...)`, or instance `toJsonObject()` for new firmware-owned models or msgbus message types.
 - Prefer explicit free codec functions with domain-owned names and placement, such as `parseControlCatalogSnapshot(...)`, `parseSegmentStateMessage(...)`, and `toJsonDocument(const T&)` next to the owning type or boundary.
-- Add only the codec direction the owning boundary actually needs. By default, `TMessage` request types should not grow a `toJsonDocument(const TMessage&)` helper, and `TResponse` result types should not grow `parseThing(const JsonObjectConst&)` helpers unless a real caller needs that reverse direction.
+- Add only the codec direction the owning boundary actually needs. By default, `TMessage` request types should not grow a `toJsonDocument(const TMessage&)` helper, and `TResponse` result types should not grow `parseThing(const JsonObjectConst&)` helpers unless a real caller in the same change needs that reverse direction.
+- Do not add reverse-direction codecs "for completeness", future-proofing, symmetry, or test convenience when no live caller needs them.
 - `toJsonDocument(const T&)` should return a fresh `JsonDocument` directly; do not route new codecs through `JsonObject` return values backed by mutable cached state inside the model.
-- For `src/msgbus/` specifically, JSON transport serialization belongs to explicit boundary-owned bindings and free codec functions, not to per-type trait specializations or member codec methods.
+- For `src/msgbus/` specifically, JSON transport serialization belongs to explicit boundary-owned free codec functions, not to trait specializations or member codec methods.
+
+## Msgbus Implementation Rules
+
+- Prefer one concrete free function per endpoint implementation in `src/msgbus/`, with the real behavior visible directly in that function.
+- Do not introduce wrapper classes such as `*MessageHandlers` in `src/msgbus/` when they only forward to an existing owner or service.
+- Do not introduce generic helper templates for msgbus endpoint execution when they only hide straightforward validation, context mapping, or result mapping for one or two endpoints.
+- If a helper exists in `src/msgbus/`, it should encode real repeated domain behavior, not just avoid writing a few explicit lines twice.
 
 ## `[[nodiscard]]` Usage
 
