@@ -86,6 +86,16 @@ private:
 - Unless there is a specific requirement for floating-point math, prefer integer math in firmware and rendering code.
 - Use floating-point math only when the algorithm, external API, or readability genuinely requires it; avoid introducing float-based helpers where fixed-point or integer-domain math is sufficient.
 
+## String and Character Parsing Rules
+
+- Prefer `std::string_view` for read-only string inputs and parsing surfaces; convert to `std::string` only when ownership or mutation is actually required.
+- Prefer STL and standard-library facilities over bespoke helpers for common string work: direct `==`/`!=`, `starts_with()`, `ends_with()`, `find()`, `contains()`, `substr()`, `std::ranges` algorithms, and `std::from_chars()` for numeric parsing.
+- Do not add generic wrapper helpers that only rename standard behavior, such as `stringEquals()`, ad-hoc prefix/suffix checks, or one-off digit parsers. Call the standard operation directly unless a helper carries real domain semantics.
+- Keep domain-specific parsing helpers only when they encode a real protocol or grammar rule, such as control payload decoding, palette stop parsing, or effect parameter normalization.
+- For character classification and case folding, use `<cctype>` functions with the required `unsigned char` cast before converting back to `char`.
+- Avoid allocation-heavy parsing when a `std::string_view` slice or in-place scan is sufficient.
+- If tokenization is simple and local, prefer `find()` plus `substr()` on `std::string_view` at the call site over introducing a reusable `split()` utility. Promote shared helpers only when the parsing semantics are reused and domain-specific.
+
 ---
 
 ## Compiler Constants and Macros
@@ -135,6 +145,7 @@ Exception: `ConfigurationManager` itself is the root provider and therefore does
 | `std::array<T,N>` | C arrays `T[N]` | Bounds-checked, `.size()`, no decay |
 | `[[nodiscard]]` | Comments saying "check return" | Compiler-enforced |
 | Smart pointers | Raw `new`/`delete` | Ownership is explicit |
+| `std::from_chars()` | `atoi` / `strtol` / hand-rolled digit loops | Non-allocating, explicit error handling |
 
 ### C++23 Features to Use
 

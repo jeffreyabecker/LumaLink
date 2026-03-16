@@ -63,11 +63,6 @@ constexpr std::array<const char*, 6> RgbOrders = {"GRB", "RGB", "BRG", "RBG", "B
 constexpr std::array<const char*, 7> RgbwOrders = {"GRBW", "RGBW", "BRGW", "RBGW", "BGRW", "GBRW", "WRGB"};
 constexpr std::array<const char*, 3> RgbcwOrders = {"RGBCW", "GRBCW", "BGRCW"};
 
-[[nodiscard]] bool stringEquals(const std::string_view left, const std::string_view right)
-{
-    return left == right;
-}
-
 [[nodiscard]] bool isOneWireStripType(const std::string_view type)
 {
     return type == "Ws2812x" || type == "Tm1814" || type == "Tm1829" || type == "Ucs8903" || type == "Ucs8904";
@@ -607,7 +602,7 @@ OutputValidationResult OutputFactory::validate(const OutputsConfig& config)
 
         for (std::size_t otherIndex = index + 1; otherIndex < descriptors.size(); ++otherIndex)
         {
-            if (!descriptor.key.empty() && stringEquals(descriptor.key, descriptors[otherIndex].key))
+            if (!descriptor.key.empty() && descriptor.key == descriptors[otherIndex].key)
             {
                 result.addIssue(descriptor.key, OutputErrorCode::DescriptorInvalid,
                                 "Duplicate output key: " + descriptor.key);

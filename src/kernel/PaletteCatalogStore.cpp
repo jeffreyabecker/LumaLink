@@ -1,6 +1,7 @@
 #include "kernel/PaletteCatalogStore.h"
 
 #include <algorithm>
+#include <cctype>
 #include <limits>
 
 #include "colors/palette/Generators.h"
@@ -12,16 +13,6 @@ namespace PicoLED
 namespace
 {
 static constexpr std::string_view DefaultFallbackPaletteStops = "0,000000|255,FFFFFF";
-
-[[nodiscard]] bool isAsciiDigit(const char value)
-{
-    return value >= '0' && value <= '9';
-}
-
-[[nodiscard]] bool isAsciiLower(const char value)
-{
-    return value >= 'a' && value <= 'z';
-}
 
 [[nodiscard]] bool isPaletteIdSeparator(const char value)
 {
@@ -50,7 +41,8 @@ static constexpr std::string_view DefaultFallbackPaletteStops = "0,000000|255,FF
             continue;
         }
 
-        if (!isAsciiLower(current) && !isAsciiDigit(current))
+        const unsigned char currentCharacter = static_cast<unsigned char>(current);
+        if (std::islower(currentCharacter) == 0 && std::isdigit(currentCharacter) == 0)
         {
             return false;
         }

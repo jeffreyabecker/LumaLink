@@ -31,6 +31,8 @@ When generating or changing code, documentation, or anything else, *IGNORE* the 
 - In `.cpp` files or other private implementation seams, prefer the narrowest LumaWave headers needed for the concrete types in use.
 - Prefer `std::optional`, `std::variant`, `std::array`, smart pointers, and `constexpr`.
 - Prefer `std::string` over Arduino `String`; only use `String` when required by an external Arduino API or an established interface that already depends on it.
+- For string and character parsing, prefer STL and standard-library facilities such as `std::string_view`, `find`, `starts_with`, `ends_with`, `substr`, `<cctype>`, and `std::from_chars()` over bespoke string utility wrappers.
+- Do not add generic string helper functions that only restate standard behavior; only introduce helpers when they encode domain-specific parsing or normalization rules.
 - Unless there is a specific requirement for floating-point math, prefer integer math.
 - Avoid exceptions and RTTI-heavy patterns unless explicitly requested.
 - Do not use global mutable state when avoidable.
