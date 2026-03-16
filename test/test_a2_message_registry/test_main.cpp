@@ -8,55 +8,66 @@
 namespace
 {
 
-class TestHandlerBase
+struct TestRegistration
 {
-  public:
-    virtual ~TestHandlerBase() = default;
-};
-
-class BrightnessHandler : public TestHandlerBase
-{
-};
-
-class PowerHandler : public TestHandlerBase
-{
+    std::string_view messageId;
+    std::string_view owner;
+    int value = 0;
 };
 
 void test_owned_message_registry_rejects_duplicate_message_ids()
 {
-    PicoLED::OwnedMessageRegistry<TestHandlerBase> registry;
-    BrightnessHandler firstHandler;
-    BrightnessHandler secondHandler;
+    PicoLED::OwnedMessageRegistry<TestRegistration> registry;
 
-    TEST_ASSERT_TRUE(registry.registerHandler("message.set-brightness", "rendering", firstHandler));
-    TEST_ASSERT_FALSE(registry.registerHandler("message.set-brightness", "other", secondHandler));
+    TEST_ASSERT_TRUE(registry.registerHandler(TestRegistration{
+        .messageId = "message.set-brightness",
+        .owner = "rendering",
+        .value = 1,
+    }));
+    TEST_ASSERT_FALSE(registry.registerHandler(TestRegistration{
+        .messageId = "message.set-brightness",
+        .owner = "other",
+        .value = 2,
+    }));
     TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(registry.handlerCount()));
 }
 
 void test_owned_message_registry_unregister_owner_removes_all_matching_handlers()
 {
-    PicoLED::OwnedMessageRegistry<TestHandlerBase> registry;
-    BrightnessHandler brightnessHandler;
-    PowerHandler powerHandler;
+    PicoLED::OwnedMessageRegistry<TestRegistration> registry;
 
-    TEST_ASSERT_TRUE(registry.registerHandler("message.set-brightness", "rendering", brightnessHandler));
-    TEST_ASSERT_TRUE(registry.registerHandler("message.toggle-power", "rendering", powerHandler));
+    TEST_ASSERT_TRUE(registry.registerHandler(TestRegistration{
+        .messageId = "message.set-brightness",
+        .owner = "rendering",
+        .value = 1,
+    }));
+    TEST_ASSERT_TRUE(registry.registerHandler(TestRegistration{
+        .messageId = "message.toggle-power",
+        .owner = "rendering",
+        .value = 2,
+    }));
 
     registry.unregisterOwner("rendering");
 
     TEST_ASSERT_EQUAL_UINT32(0, static_cast<uint32_t>(registry.handlerCount()));
-    TEST_ASSERT_NULL(registry.find("message.set-brightness"));
-    TEST_ASSERT_NULL(registry.find("message.toggle-power"));
+    TEST_ASSERT_NULL(registry.findRegistration("message.set-brightness"));
+    TEST_ASSERT_NULL(registry.findRegistration("message.toggle-power"));
 }
 
 void test_owned_message_registry_returns_sorted_message_ids_for_owner()
 {
-    PicoLED::OwnedMessageRegistry<TestHandlerBase> registry;
-    BrightnessHandler brightnessHandler;
-    PowerHandler powerHandler;
+    PicoLED::OwnedMessageRegistry<TestRegistration> registry;
 
-    TEST_ASSERT_TRUE(registry.registerHandler("message.toggle-power", "rendering", powerHandler));
-    TEST_ASSERT_TRUE(registry.registerHandler("message.set-brightness", "rendering", brightnessHandler));
+    TEST_ASSERT_TRUE(registry.registerHandler(TestRegistration{
+        .messageId = "message.toggle-power",
+        .owner = "rendering",
+        .value = 2,
+    }));
+    TEST_ASSERT_TRUE(registry.registerHandler(TestRegistration{
+        .messageId = "message.set-brightness",
+        .owner = "rendering",
+        .value = 1,
+    }));
 
     const std::vector<std::string> ids = registry.registeredMessageIdsForOwner("rendering");
 
@@ -67,18 +78,22 @@ void test_owned_message_registry_returns_sorted_message_ids_for_owner()
 
 void test_owned_message_registry_find_supports_const_and_mutable_lookup()
 {
-    PicoLED::OwnedMessageRegistry<TestHandlerBase> registry;
-    BrightnessHandler brightnessHandler;
+    PicoLED::OwnedMessageRegistry<TestRegistration> registry;
 
-    TEST_ASSERT_TRUE(registry.registerHandler("message.set-brightness", "rendering", brightnessHandler));
+    TEST_ASSERT_TRUE(registry.registerHandler(TestRegistration{
+        .messageId = "message.set-brightness",
+        .owner = "rendering",
+        .value = 7,
+    }));
 
-    TestHandlerBase* mutableHandler = registry.find("message.set-brightness");
-    const PicoLED::OwnedMessageRegistry<TestHandlerBase>& constRegistry = registry;
-    const TestHandlerBase* constHandler = constRegistry.find("message.set-brightness");
+    TestRegistration* mutableRegistration = registry.findRegistration("message.set-brightness");
+    const PicoLED::OwnedMessageRegistry<TestRegistration>& constRegistry = registry;
+    const TestRegistration* constRegistration = constRegistry.findRegistration("message.set-brightness");
 
-    TEST_ASSERT_NOT_NULL(mutableHandler);
-    TEST_ASSERT_NOT_NULL(constHandler);
-    TEST_ASSERT_EQUAL_PTR(mutableHandler, constHandler);
+    TEST_ASSERT_NOT_NULL(mutableRegistration);
+    TEST_ASSERT_NOT_NULL(constRegistration);
+    TEST_ASSERT_EQUAL_PTR(mutableRegistration, constRegistration);
+    TEST_ASSERT_EQUAL(7, mutableRegistration->value);
 }
 
 } // namespace

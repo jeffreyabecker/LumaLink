@@ -78,8 +78,8 @@ EffectRegistration makeRegistration()
     mode.controlType = EffectParameterControlType::Select;
     mode.initialValue = EffectParameterValue{std::string{"steady"}};
     mode.options = {
-        EffectParameterOption{.id = "steady", .displayName = "Steady"},
-        EffectParameterOption{.id = "pulse", .displayName = "Pulse"},
+        EffectParameterOption{"steady", "Steady"},
+        EffectParameterOption{"pulse", "Pulse"},
     };
 
     EffectParameterDescriptor accentColor;

@@ -3,9 +3,11 @@
 #include <atomic>
 #include <concepts>
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
+#include <vector>
 
 #include "expected.hpp"
 #include "util/Time.h"
@@ -13,38 +15,11 @@
 namespace PicoLED
 {
 
-template <typename TMessage>
-concept HasMessageId = requires {
-    { TMessage::MessageId } -> std::convertible_to<std::string_view>;
-};
-
-template <typename TMessage>
-concept HasMessageResult = requires { typename TMessage::Result; };
-
-template <typename TMessage>
-concept IsMessageContract = HasMessageId<TMessage> && HasMessageResult<TMessage>;
-
-template <typename TMessage>
-    requires HasMessageId<TMessage>
-[[nodiscard]] constexpr std::string_view messageId()
-{
-    return std::string_view(TMessage::MessageId);
-}
-
-enum class MessageSource : uint8_t
-{
-    Http,
-    Serial,
-    Ddp,
-    Module,
-};
-
 struct MessageContext
 {
-    MessageSource source = MessageSource::Module;
+    std::string_view source{};
     uint32_t correlationId = 0;
     uint32_t timestampMs = 0;
-    std::string actor;
 };
 
 struct MessageDispatchError
@@ -72,16 +47,7 @@ struct MessageDispatchError
     }
 };
 
-template <typename TResult> using MessageDispatchResult = std::expected<TResult, MessageDispatchError>;
-
-template <typename TResult> struct NormalizedMessageResult
-{
-    bool ok = true;
-    std::string code;
-    std::string message;
-    uint32_t correlationId = 0;
-    TResult payload;
-};
+template <typename TResult> using MessageDispatchResult = std::expected<TResult, std::vector<MessageDispatchError>>;
 
 [[nodiscard]] inline uint32_t nextMessageCorrelationId()
 {
@@ -89,14 +55,49 @@ template <typename TResult> struct NormalizedMessageResult
     return nextId.fetch_add(1, std::memory_order_relaxed);
 }
 
-[[nodiscard]] inline MessageContext makeMessageContext(MessageSource source, std::string actor)
+[[nodiscard]] inline MessageContext makeMessageContext(std::string_view source,
+                                                       std::optional<uint32_t> correlationId = std::nullopt,
+                                                       std::optional<uint32_t> timestampMs = std::nullopt)
 {
     return MessageContext{
         .source = source,
-        .correlationId = nextMessageCorrelationId(),
-        .timestampMs = currentTimeMs(),
-        .actor = std::move(actor),
+        .correlationId = correlationId.value_or(nextMessageCorrelationId()),
+        .timestampMs = timestampMs.value_or(currentTimeMs()),
     };
+}
+
+[[nodiscard]] inline std::vector<MessageDispatchError>
+normalizeMessageDispatchErrors(std::vector<MessageDispatchError> errors, const MessageContext& context,
+                               std::string defaultCode = "MSG_DISPATCH_FAILED",
+                               std::string defaultMessage = "Message dispatch failed")
+{
+    if (errors.empty())
+    {
+        errors.push_back(MessageDispatchError{
+            .code = defaultCode,
+            .message = defaultMessage,
+            .correlationId = context.correlationId,
+        });
+
+        return errors;
+    }
+
+    for (auto& error : errors)
+    {
+        error.correlationId = context.correlationId;
+
+        if (error.code.empty())
+        {
+            error.code = defaultCode;
+        }
+
+        if (error.message.empty())
+        {
+            error.message = defaultMessage;
+        }
+    }
+
+    return errors;
 }
 
 [[nodiscard]] inline MessageDispatchError
@@ -118,19 +119,4 @@ normalizeMessageDispatchError(MessageDispatchError error, const MessageContext& 
 
     return error;
 }
-
-template <typename TResult>
-[[nodiscard]] NormalizedMessageResult<TResult> normalizeMessageSuccess(TResult payload, const MessageContext& context,
-                                                                       std::string code = "MSG_OK",
-                                                                       std::string message = "Message handled")
-{
-    return NormalizedMessageResult<TResult>{
-        .ok = true,
-        .code = std::move(code),
-        .message = std::move(message),
-        .correlationId = context.correlationId,
-        .payload = std::move(payload),
-    };
-}
-
 } // namespace PicoLED

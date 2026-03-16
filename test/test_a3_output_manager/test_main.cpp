@@ -169,8 +169,8 @@ makeRegisteredEffect(const char* effectId = "effects.test.validated",
     mode.valueType = EffectParameterValueType::Enum;
     mode.initialValue = std::string{"steady"};
     mode.options = {
-        EffectParameterOption{.id = "steady", .displayName = "Steady"},
-        EffectParameterOption{.id = "pulse", .displayName = "Pulse"},
+        EffectParameterOption{"steady", "Steady"},
+        EffectParameterOption{"pulse", "Pulse"},
     };
 
     registration.parameters.push_back(std::move(speed));

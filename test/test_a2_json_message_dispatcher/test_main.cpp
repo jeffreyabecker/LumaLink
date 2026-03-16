@@ -2,23 +2,13 @@
 
 #include <unity.h>
 
-#include "msgbus/JsonDocumentMessageDispatcher.h"
-#include "msgbus/MessageEndpointRegistrar.h"
+#include "msgbus/MessageBus.h"
 
-using PicoLED::IJsonDocumentDispatcher;
-using PicoLED::IMessageHandler;
-using PicoLED::JsonDocumentMessageDispatcher;
-using PicoLED::JsonMessageBindingRegistry;
-using PicoLED::JsonMessageRequestEnvelope;
-using PicoLED::JsonMessageResponseEnvelope;
+using PicoLED::HandlerRegistration;
 using PicoLED::MessageBus;
 using PicoLED::MessageContext;
 using PicoLED::MessageDispatchError;
 using PicoLED::MessageDispatchResult;
-using PicoLED::MessageEndpointRegistrar;
-using PicoLED::MessageSource;
-using PicoLED::parseJsonMessageRequestEnvelope;
-using PicoLED::toJsonDocument;
 
 namespace
 {
@@ -35,127 +25,134 @@ struct SetLevelMessage
     uint8_t level = 0;
 };
 
-class SetLevelHandler : public IMessageHandler<SetLevelMessage>
+struct RefreshMessage
 {
-  public:
-    MessageDispatchResult<Result> handle(const SetLevelMessage& message, const MessageContext& context) override
+    static constexpr std::string_view MessageId = "message.refresh";
+
+    struct Result
     {
-        lastLevel = message.level;
-        lastCorrelationId = context.correlationId;
-        return Result{.applied = message.level};
+    };
+};
+
+} // namespace
+
+namespace PicoLED
+{
+
+template <> struct JsonContractTraits<SetLevelMessage>
+{
+    static constexpr std::string_view JsonSchema = "schema://message.set-level";
+
+    [[nodiscard]] static SetLevelMessage fromJsonObject(const JsonObjectConst json)
+    {
+        return SetLevelMessage{
+            .level = static_cast<uint8_t>(json["level"] | 0),
+        };
     }
 
+    [[nodiscard]] static JsonValidationResult validateJsonObject(const JsonObjectConst json)
+    {
+        if (!json["level"].is<uint8_t>())
+        {
+            return JsonValidationResult::failure("MSG_PAYLOAD_INVALID", "Payload field 'level' must be an integer");
+        }
+
+        return JsonValidationResult::success();
+    }
+};
+
+template <> struct JsonContractTraits<SetLevelMessage::Result>
+{
+    static constexpr std::string_view JsonSchema = "schema://message.set-level.response";
+
+    [[nodiscard]] static JsonDocument toJsonDocument(const SetLevelMessage::Result& result)
+    {
+        JsonDocument document;
+        JsonObject json = document.to<JsonObject>();
+        json["applied"] = result.applied;
+        return document;
+    }
+};
+
+} // namespace PicoLED
+
+namespace
+{
+
+struct SetLevelHandlerState
+{
     uint8_t lastLevel = 0;
     uint32_t lastCorrelationId = 0;
 };
 
-std::expected<SetLevelMessage, MessageDispatchError> decodeSetLevelMessage(const JsonDocument& payloadDocument)
+HandlerRegistration<SetLevelMessage> makeSetLevelRegistration(SetLevelHandlerState& state)
 {
-    const JsonVariantConst payload = payloadDocument.as<JsonVariantConst>();
-    if (!payload.is<JsonObjectConst>())
-    {
-        return std::unexpected(MessageDispatchError::failed(0, "MSG_PAYLOAD_INVALID", "Payload must be an object"));
-    }
-
-    const JsonObjectConst json = payload.as<JsonObjectConst>();
-    if (!json["level"].is<uint8_t>())
-    {
-        return std::unexpected(
-            MessageDispatchError::failed(0, "MSG_PAYLOAD_INVALID", "Payload field 'level' must be an integer"));
-    }
-
-    return SetLevelMessage{.level = json["level"].as<uint8_t>()};
+    return HandlerRegistration<SetLevelMessage>{
+        .messageId = SetLevelMessage::MessageId,
+        .messageSchema = PicoLED::JsonContractTraits<SetLevelMessage>::JsonSchema,
+        .responseSchema = PicoLED::JsonContractTraits<SetLevelMessage::Result>::JsonSchema,
+        .invoke = [&state](SetLevelMessage&& message,
+                           const MessageContext& context) -> MessageDispatchResult<SetLevelMessage::Result>
+        {
+            state.lastLevel = message.level;
+            state.lastCorrelationId = context.correlationId;
+            return SetLevelMessage::Result{.applied = message.level};
+        },
+        .deserializePayload = {},
+        .serializeResult = {},
+    };
 }
 
-JsonDocument encodeSetLevelResult(const SetLevelMessage::Result& result)
+HandlerRegistration<RefreshMessage> makeRefreshRegistration(uint32_t& callCount)
 {
-    JsonDocument document;
-    JsonObject json = document.to<JsonObject>();
-    json["applied"] = result.applied;
-    return document;
+    return HandlerRegistration<RefreshMessage>{
+        .messageId = RefreshMessage::MessageId,
+        .messageSchema = {},
+        .responseSchema = {},
+        .invoke = [&callCount](RefreshMessage&&, const MessageContext&) -> MessageDispatchResult<RefreshMessage::Result>
+        {
+            ++callCount;
+            return RefreshMessage::Result{};
+        },
+        .deserializePayload = {},
+        .serializeResult = {},
+    };
 }
 
-void test_json_message_request_envelope_uses_document_payload_not_payload_json()
-{
-    JsonMessageRequestEnvelope envelope;
-    envelope.messageId = "message.set-level";
-    envelope.hasPayload = true;
-    JsonObject payload = envelope.payloadDocument.to<JsonObject>();
-    payload["level"] = 12;
-
-    const JsonDocument document = toJsonDocument(envelope);
-    const JsonObjectConst json = document.as<JsonObjectConst>();
-
-    TEST_ASSERT_TRUE(json["payload"].is<JsonObjectConst>());
-    TEST_ASSERT_TRUE(json["payloadJson"].isNull());
-}
-
-void test_json_message_response_envelope_uses_document_payload_not_payload_json()
-{
-    JsonMessageResponseEnvelope envelope;
-    envelope.messageId = "message.set-level";
-    envelope.ok = true;
-    envelope.code = "MSG_OK";
-    envelope.message = "Message handled";
-    envelope.correlationId = 17;
-    envelope.hasPayload = true;
-    JsonObject payload = envelope.payloadDocument.to<JsonObject>();
-    payload["applied"] = 17;
-
-    const JsonDocument document = toJsonDocument(envelope);
-    const JsonObjectConst json = document.as<JsonObjectConst>();
-
-    TEST_ASSERT_TRUE(json["payload"].is<JsonObjectConst>());
-    TEST_ASSERT_TRUE(json["payloadJson"].isNull());
-}
-
-void test_json_message_binding_registry_rejects_duplicate_bindings()
-{
-    JsonMessageBindingRegistry registry;
-
-    TEST_ASSERT_TRUE(registry.registerBinding<SetLevelMessage>(SetLevelMessage::MessageId, decodeSetLevelMessage,
-                                                               encodeSetLevelResult));
-    TEST_ASSERT_FALSE(registry.registerBinding<SetLevelMessage>(SetLevelMessage::MessageId, decodeSetLevelMessage,
-                                                                encodeSetLevelResult));
-    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(registry.bindingCount()));
-    TEST_ASSERT_NOT_NULL(registry.find(SetLevelMessage::MessageId));
-}
-
-void test_message_endpoint_registrar_registers_handler_and_binding_together()
+void test_message_bus_register_handler_rejects_duplicate_message_ids()
 {
     MessageBus bus;
-    JsonMessageBindingRegistry registry;
-    MessageEndpointRegistrar registrar(bus, registry);
-    SetLevelHandler handler;
+    SetLevelHandlerState firstHandler;
+    SetLevelHandlerState secondHandler;
 
-    TEST_ASSERT_TRUE(
-        registrar.registerEndpoint<SetLevelMessage>("rendering", handler, decodeSetLevelMessage, encodeSetLevelResult));
+    TEST_ASSERT_TRUE(bus.registerHandler("rendering", makeSetLevelRegistration(firstHandler)));
+    TEST_ASSERT_FALSE(bus.registerHandler("rendering-2", makeSetLevelRegistration(secondHandler)));
+    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(bus.handlerCount()));
+}
+
+void test_message_bus_register_handler_registers_typed_handler_and_document_dispatch()
+{
+    MessageBus bus;
+    SetLevelHandlerState handler;
+
+    TEST_ASSERT_TRUE(bus.registerHandler("rendering", makeSetLevelRegistration(handler)));
     TEST_ASSERT_TRUE(bus.hasHandler<SetLevelMessage>());
-    TEST_ASSERT_NOT_NULL(registry.find(SetLevelMessage::MessageId));
 }
 
-void test_json_document_dispatcher_dispatches_request_and_returns_document_payload()
+void test_message_bus_dispatch_to_json_document_routes_request_and_returns_document_payload()
 {
     MessageBus bus;
-    JsonMessageBindingRegistry registry;
-    MessageEndpointRegistrar registrar(bus, registry);
-    SetLevelHandler handler;
+    SetLevelHandlerState handler;
     JsonDocument requestDocument;
     JsonObject request = requestDocument.to<JsonObject>();
     request["messageId"] = SetLevelMessage::MessageId;
     JsonObject payload = request["payload"].to<JsonObject>();
     payload["level"] = 88;
 
-    TEST_ASSERT_TRUE(
-        registrar.registerEndpoint<SetLevelMessage>("rendering", handler, decodeSetLevelMessage, encodeSetLevelResult));
+    TEST_ASSERT_TRUE(bus.registerHandler("rendering", makeSetLevelRegistration(handler)));
 
-    const JsonDocumentMessageDispatcher dispatcher(bus, registry);
-    const JsonDocument responseDocument = dispatcher.dispatch(requestDocument, MessageContext{
-                                                                                   .source = MessageSource::Http,
-                                                                                   .correlationId = 77,
-                                                                                   .timestampMs = 0,
-                                                                                   .actor = "http:test",
-                                                                               });
+    const JsonDocument responseDocument =
+        bus.dispatchToJsonDocument(requestDocument.as<JsonObjectConst>(), "http", 77, 0);
 
     const JsonObjectConst response = responseDocument.as<JsonObjectConst>();
     TEST_ASSERT_EQUAL_STRING(SetLevelMessage::MessageId.data(), response["messageId"] | "");
@@ -170,20 +167,14 @@ void test_json_document_dispatcher_dispatches_request_and_returns_document_paylo
     TEST_ASSERT_EQUAL_UINT32(77, handler.lastCorrelationId);
 }
 
-void test_json_document_dispatcher_reports_invalid_request_shape()
+void test_message_bus_dispatch_to_json_document_reports_invalid_request_shape()
 {
     MessageBus bus;
-    JsonMessageBindingRegistry registry;
     JsonDocument invalidRequest;
     invalidRequest.to<JsonArray>();
 
-    const JsonDocumentMessageDispatcher dispatcher(bus, registry);
-    const JsonDocument responseDocument = dispatcher.dispatch(invalidRequest, MessageContext{
-                                                                                  .source = MessageSource::Module,
-                                                                                  .correlationId = 91,
-                                                                                  .timestampMs = 0,
-                                                                                  .actor = "",
-                                                                              });
+    const JsonDocument responseDocument =
+        bus.dispatchToJsonDocument(invalidRequest.as<JsonObjectConst>(), "module", 91, 0);
     const JsonObjectConst response = responseDocument.as<JsonObjectConst>();
 
     TEST_ASSERT_FALSE(response["ok"] | true);
@@ -191,22 +182,16 @@ void test_json_document_dispatcher_reports_invalid_request_shape()
     TEST_ASSERT_EQUAL_UINT32(91, response["correlationId"] | 0);
 }
 
-void test_json_document_dispatcher_reports_unsupported_message_id()
+void test_message_bus_dispatch_to_json_document_reports_unsupported_message_id()
 {
     MessageBus bus;
-    JsonMessageBindingRegistry registry;
     JsonDocument requestDocument;
     JsonObject request = requestDocument.to<JsonObject>();
     request["messageId"] = "message.unknown";
     request["payload"].to<JsonObject>();
 
-    const JsonDocumentMessageDispatcher dispatcher(bus, registry);
-    const JsonDocument responseDocument = dispatcher.dispatch(requestDocument, MessageContext{
-                                                                                   .source = MessageSource::Module,
-                                                                                   .correlationId = 123,
-                                                                                   .timestampMs = 0,
-                                                                                   .actor = "",
-                                                                               });
+    const JsonDocument responseDocument =
+        bus.dispatchToJsonDocument(requestDocument.as<JsonObjectConst>(), "module", 123, 0);
     const JsonObjectConst response = responseDocument.as<JsonObjectConst>();
 
     TEST_ASSERT_FALSE(response["ok"] | true);
@@ -215,34 +200,65 @@ void test_json_document_dispatcher_reports_unsupported_message_id()
     TEST_ASSERT_EQUAL_UINT32(123, response["correlationId"] | 0);
 }
 
-void test_json_document_dispatcher_is_usable_through_interface_only()
+void test_message_bus_dispatch_to_json_document_omits_payload_when_not_provided()
 {
     MessageBus bus;
-    JsonMessageBindingRegistry registry;
-    MessageEndpointRegistrar registrar(bus, registry);
-    SetLevelHandler handler;
+    SetLevelHandlerState handler;
     JsonDocument requestDocument;
     JsonObject request = requestDocument.to<JsonObject>();
     request["messageId"] = SetLevelMessage::MessageId;
-    JsonObject payload = request["payload"].to<JsonObject>();
-    payload["level"] = 33;
 
-    TEST_ASSERT_TRUE(
-        registrar.registerEndpoint<SetLevelMessage>("rendering", handler, decodeSetLevelMessage, encodeSetLevelResult));
+    TEST_ASSERT_TRUE(bus.registerHandler("rendering", makeSetLevelRegistration(handler)));
 
-    const JsonDocumentMessageDispatcher dispatcher(bus, registry);
-    const IJsonDocumentDispatcher& interfaceDispatcher = dispatcher;
     const JsonDocument responseDocument =
-        interfaceDispatcher.dispatch(requestDocument, MessageContext{
-                                                          .source = MessageSource::Module,
-                                                          .correlationId = 205,
-                                                          .timestampMs = 0,
-                                                          .actor = "",
-                                                      });
+        bus.dispatchToJsonDocument(requestDocument.as<JsonObjectConst>(), "module", 205, 0);
+
+    const JsonObjectConst response = responseDocument.as<JsonObjectConst>();
+    TEST_ASSERT_FALSE(response["ok"] | true);
+    TEST_ASSERT_EQUAL_STRING("MSG_REQUEST_INVALID", response["code"] | "");
+    TEST_ASSERT_TRUE(response["payload"].isNull());
+}
+
+void test_message_bus_dispatch_to_json_document_allows_missing_payload_and_omits_response_payload_when_schema_is_empty()
+{
+    MessageBus bus;
+    uint32_t callCount = 0;
+    JsonDocument requestDocument;
+    JsonObject request = requestDocument.to<JsonObject>();
+    request["messageId"] = RefreshMessage::MessageId;
+
+    TEST_ASSERT_TRUE(bus.registerHandler("rendering", makeRefreshRegistration(callCount)));
+
+    const JsonDocument responseDocument =
+        bus.dispatchToJsonDocument(requestDocument.as<JsonObjectConst>(), "module", 305, 0);
 
     const JsonObjectConst response = responseDocument.as<JsonObjectConst>();
     TEST_ASSERT_TRUE(response["ok"] | false);
-    TEST_ASSERT_EQUAL_UINT8(33, response["payload"]["applied"] | 0);
+    TEST_ASSERT_EQUAL_UINT32(1, callCount);
+    TEST_ASSERT_TRUE(response["payload"].isNull());
+}
+
+void test_message_bus_dispatch_to_json_document_prefers_envelope_context_values()
+{
+    MessageBus bus;
+    SetLevelHandlerState handler;
+    JsonDocument requestDocument;
+    JsonObject request = requestDocument.to<JsonObject>();
+    request["messageId"] = SetLevelMessage::MessageId;
+    request["correlationId"] = 901;
+    request["timestampMs"] = 43210;
+    JsonObject payload = request["payload"].to<JsonObject>();
+    payload["level"] = 33;
+
+    TEST_ASSERT_TRUE(bus.registerHandler("rendering", makeSetLevelRegistration(handler)));
+
+    const JsonDocument responseDocument =
+        bus.dispatchToJsonDocument(requestDocument.as<JsonObjectConst>(), "http", 77, 12);
+
+    const JsonObjectConst response = responseDocument.as<JsonObjectConst>();
+    TEST_ASSERT_TRUE(response["ok"] | false);
+    TEST_ASSERT_EQUAL_UINT32(901, response["correlationId"] | 0);
+    TEST_ASSERT_EQUAL_UINT32(901, handler.lastCorrelationId);
 }
 
 } // namespace
@@ -259,13 +275,14 @@ void tearDown()
 int main(int, char**)
 {
     UNITY_BEGIN();
-    RUN_TEST(test_json_message_request_envelope_uses_document_payload_not_payload_json);
-    RUN_TEST(test_json_message_response_envelope_uses_document_payload_not_payload_json);
-    RUN_TEST(test_json_message_binding_registry_rejects_duplicate_bindings);
-    RUN_TEST(test_message_endpoint_registrar_registers_handler_and_binding_together);
-    RUN_TEST(test_json_document_dispatcher_dispatches_request_and_returns_document_payload);
-    RUN_TEST(test_json_document_dispatcher_reports_invalid_request_shape);
-    RUN_TEST(test_json_document_dispatcher_reports_unsupported_message_id);
-    RUN_TEST(test_json_document_dispatcher_is_usable_through_interface_only);
+    RUN_TEST(test_message_bus_register_handler_rejects_duplicate_message_ids);
+    RUN_TEST(test_message_bus_register_handler_registers_typed_handler_and_document_dispatch);
+    RUN_TEST(test_message_bus_dispatch_to_json_document_routes_request_and_returns_document_payload);
+    RUN_TEST(test_message_bus_dispatch_to_json_document_reports_invalid_request_shape);
+    RUN_TEST(test_message_bus_dispatch_to_json_document_reports_unsupported_message_id);
+    RUN_TEST(test_message_bus_dispatch_to_json_document_omits_payload_when_not_provided);
+    RUN_TEST(
+        test_message_bus_dispatch_to_json_document_allows_missing_payload_and_omits_response_payload_when_schema_is_empty);
+    RUN_TEST(test_message_bus_dispatch_to_json_document_prefers_envelope_context_values);
     return UNITY_END();
 }
