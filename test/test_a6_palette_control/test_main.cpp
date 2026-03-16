@@ -127,17 +127,17 @@ void test_palette_control_contracts_are_published_through_shared_control_catalog
     TEST_ASSERT_EQUAL_STRING("query.module.catalog", catalog.response->contracts[15].id.c_str());
     TEST_ASSERT_EQUAL_STRING("query.palette.catalog", catalog.response->contracts[16].id.c_str());
     TEST_ASSERT_EQUAL_STRING("query.palette.get", catalog.response->contracts[17].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("query.rendering.outputs", catalog.response->contracts[18].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("query.rendering.segments", catalog.response->contracts[19].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("query.rendering.state", catalog.response->contracts[20].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("query.rendering.output", catalog.response->contracts[18].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("query.rendering.segment.definition", catalog.response->contracts[19].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("query.rendering.segment.state", catalog.response->contracts[20].id.c_str());
     TEST_ASSERT_EQUAL_STRING("query.serial.control.discovery", catalog.response->contracts[21].id.c_str());
     TEST_ASSERT_EQUAL_STRING("query.serial.control.status", catalog.response->contracts[22].id.c_str());
     TEST_ASSERT_EQUAL_STRING("query.system.state", catalog.response->contracts[23].id.c_str());
 
     const auto* paletteCatalogContract = findContract(*catalog.response, "query.palette.catalog");
     const auto* paletteGetContract = findContract(*catalog.response, "query.palette.get");
-    const auto* outputsContract = findContract(*catalog.response, "query.rendering.outputs");
-    const auto* renderStateContract = findContract(*catalog.response, "query.rendering.state");
+    const auto* outputsContract = findContract(*catalog.response, "query.rendering.output");
+    const auto* renderStateContract = findContract(*catalog.response, "query.rendering.segment.state");
     const auto* serialDiscoveryContract = findContract(*catalog.response, "query.serial.control.discovery");
 
     TEST_ASSERT_NOT_NULL(paletteCatalogContract);

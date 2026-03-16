@@ -11,7 +11,7 @@
 #include "kernel/Kernel.h"
 #include "kernel/PaletteCatalogStore.h"
 #include "kernel/RenderingManager.h"
-#include "control/contracts/rendering/RenderingJsonCodecs.h"
+#include "control/contracts/rendering/RenderingJsonPersistence.h"
 #include "module/ModuleManager.h"
 #include "modules/serial_control/SerialControlAdapter.h"
 #include "observability/Logger.h"
@@ -39,6 +39,9 @@ using PicoLED::RenderEffectParameterConfig;
 using PicoLED::RenderEffectStageConfig;
 using PicoLED::RenderingManager;
 using PicoLED::RenderPaletteParameterConfig;
+using PicoLED::RenderingControl::OutputReadModel;
+using PicoLED::RenderingControl::SegmentDefinitionReadModel;
+using PicoLED::RenderingControl::SegmentRenderStateReadModel;
 using PicoLED::RenderStateConfig;
 using PicoLED::SegmentConfig;
 using PicoLED::SegmentDefinitionConfig;
@@ -56,9 +59,9 @@ using PicoLED::Test::HostFsFixture;
 
 using PicoLED::RenderingControl::AddOutputCommand;
 using PicoLED::RenderingControl::AddSegmentDefinitionCommand;
-using PicoLED::RenderingControl::GetOutputsConfigQuery;
-using PicoLED::RenderingControl::GetRenderStateConfigQuery;
-using PicoLED::RenderingControl::GetSegmentConfigQuery;
+using PicoLED::RenderingControl::GetOutputQuery;
+using PicoLED::RenderingControl::GetSegmentDefinitionQuery;
+using PicoLED::RenderingControl::GetSegmentStateQuery;
 using PicoLED::RenderingControl::RemoveOutputCommand;
 using PicoLED::RenderingControl::RemoveSegmentDefinitionCommand;
 using PicoLED::RenderingControl::RemoveSegmentEffectStageCommand;
@@ -204,28 +207,28 @@ SegmentConfig makeSegmentConfig()
     return segmentConfig;
 }
 
-[[nodiscard]] OutputsConfig parseOutputsPayload(const ControlResponseEnvelope& response)
+[[nodiscard]] OutputReadModel parseOutputPayload(const ControlResponseEnvelope& response)
 {
     JsonDocument document;
     const auto error = deserializeJson(document, response.payloadJson.c_str());
     TEST_ASSERT_FALSE(error);
-    return PicoLED::fromJsonObject<OutputsConfig>(document.as<JsonObjectConst>());
+    return PicoLED::fromJsonObject<OutputReadModel>(document.as<JsonObjectConst>());
 }
 
-[[nodiscard]] SegmentConfig parseSegmentsPayload(const ControlResponseEnvelope& response)
+[[nodiscard]] SegmentDefinitionReadModel parseSegmentPayload(const ControlResponseEnvelope& response)
 {
     JsonDocument document;
     const auto error = deserializeJson(document, response.payloadJson.c_str());
     TEST_ASSERT_FALSE(error);
-    return PicoLED::fromJsonObject<SegmentConfig>(document.as<JsonObjectConst>());
+    return PicoLED::fromJsonObject<SegmentDefinitionReadModel>(document.as<JsonObjectConst>());
 }
 
-[[nodiscard]] RenderStateConfig parseRenderStatePayload(const ControlResponseEnvelope& response)
+[[nodiscard]] SegmentRenderStateReadModel parseSegmentStatePayload(const ControlResponseEnvelope& response)
 {
     JsonDocument document;
     const auto error = deserializeJson(document, response.payloadJson.c_str());
     TEST_ASSERT_FALSE(error);
-    return PicoLED::fromJsonObject<RenderStateConfig>(document.as<JsonObjectConst>());
+    return PicoLED::fromJsonObject<SegmentRenderStateReadModel>(document.as<JsonObjectConst>());
 }
 
 RenderStateConfig makeRenderStateConfig()
@@ -327,9 +330,9 @@ void test_rendering_control_contract_handlers_are_registered_during_kernel_setup
     TEST_ASSERT_TRUE(fixture.kernel.commands().hasHandler<RemoveSegmentEffectStageCommand>());
     TEST_ASSERT_TRUE(fixture.kernel.commands().hasHandler<SetSegmentEffectStagesCommand>());
     TEST_ASSERT_TRUE(fixture.kernel.commands().hasHandler<SetSegmentDisplayCommand>());
-    TEST_ASSERT_TRUE((fixture.kernel.queries().hasHandler<GetOutputsConfigQuery, OutputsConfig>()));
-    TEST_ASSERT_TRUE((fixture.kernel.queries().hasHandler<GetSegmentConfigQuery, SegmentConfig>()));
-    TEST_ASSERT_TRUE((fixture.kernel.queries().hasHandler<GetRenderStateConfigQuery, RenderStateConfig>()));
+    TEST_ASSERT_TRUE((fixture.kernel.queries().hasHandler<GetOutputQuery, OutputReadModel>()));
+    TEST_ASSERT_TRUE((fixture.kernel.queries().hasHandler<GetSegmentDefinitionQuery, SegmentDefinitionReadModel>()));
+    TEST_ASSERT_TRUE((fixture.kernel.queries().hasHandler<GetSegmentStateQuery, SegmentRenderStateReadModel>()));
 }
 
 void test_rendering_control_contracts_are_published_through_shared_control_catalog()
@@ -356,9 +359,9 @@ void test_rendering_control_contracts_are_published_through_shared_control_catal
     TEST_ASSERT_NOT_NULL(findContract(*catalog.response, "command.rendering.segment.render-mode.set"));
     TEST_ASSERT_NOT_NULL(findContract(*catalog.response, "command.rendering.segment.display.set"));
     TEST_ASSERT_NOT_NULL(findContract(*catalog.response, "command.rendering.segment.palette.set"));
-    TEST_ASSERT_NOT_NULL(findContract(*catalog.response, "query.rendering.outputs"));
-    TEST_ASSERT_NOT_NULL(findContract(*catalog.response, "query.rendering.segments"));
-    TEST_ASSERT_NOT_NULL(findContract(*catalog.response, "query.rendering.state"));
+    TEST_ASSERT_NOT_NULL(findContract(*catalog.response, "query.rendering.output"));
+    TEST_ASSERT_NOT_NULL(findContract(*catalog.response, "query.rendering.segment.definition"));
+    TEST_ASSERT_NOT_NULL(findContract(*catalog.response, "query.rendering.segment.state"));
 }
 
 void test_rendering_control_commands_mutate_descriptor_and_render_state_and_queries_return_read_models()
@@ -425,36 +428,34 @@ void test_rendering_control_commands_mutate_descriptor_and_render_state_and_quer
     const CommandResult overlayResult = fixture.kernel.commands().execute(overlayCommand, serialCommandContext(7061));
     TEST_ASSERT_TRUE(overlayResult.ok);
 
-    const auto outputsQuery = fixture.kernel.queries().execute<GetOutputsConfigQuery, OutputsConfig>(
-        GetOutputsConfigQuery{}, serialQueryContext(707));
-    TEST_ASSERT_TRUE(outputsQuery.ok);
-    TEST_ASSERT_TRUE(outputsQuery.response.has_value());
-    TEST_ASSERT_EQUAL_UINT32(2, static_cast<uint32_t>(outputsQuery.response->outputs.size()));
+    const auto outputQuery = fixture.kernel.queries().execute<GetOutputQuery, OutputReadModel>(
+        GetOutputQuery{.outputKey = "main"}, serialQueryContext(707));
+    TEST_ASSERT_TRUE(outputQuery.ok);
+    TEST_ASSERT_TRUE(outputQuery.response.has_value());
+    TEST_ASSERT_EQUAL_STRING("main", outputQuery.response->output.key.c_str());
 
-    const auto segmentsQuery = fixture.kernel.queries().execute<GetSegmentConfigQuery, SegmentConfig>(
-        GetSegmentConfigQuery{}, serialQueryContext(708));
-    TEST_ASSERT_TRUE(segmentsQuery.ok);
-    TEST_ASSERT_TRUE(segmentsQuery.response.has_value());
-    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(segmentsQuery.response->segments.size()));
-    TEST_ASSERT_EQUAL_STRING("front", segmentsQuery.response->segments[0].key.c_str());
+    const auto segmentQuery = fixture.kernel.queries().execute<GetSegmentDefinitionQuery, SegmentDefinitionReadModel>(
+        GetSegmentDefinitionQuery{.segmentKey = "front"}, serialQueryContext(708));
+    TEST_ASSERT_TRUE(segmentQuery.ok);
+    TEST_ASSERT_TRUE(segmentQuery.response.has_value());
+    TEST_ASSERT_EQUAL_STRING("front", segmentQuery.response->segment.key.c_str());
 
-    const auto renderStateQuery = fixture.kernel.queries().execute<GetRenderStateConfigQuery, RenderStateConfig>(
-        GetRenderStateConfigQuery{}, serialQueryContext(709));
-    TEST_ASSERT_TRUE(renderStateQuery.ok);
-    TEST_ASSERT_TRUE(renderStateQuery.response.has_value());
-    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(renderStateQuery.response->segments.size()));
-    TEST_ASSERT_EQUAL_STRING("effect", PicoLED::toString(renderStateQuery.response->segments[0].renderMode).data());
-    TEST_ASSERT_TRUE(renderStateQuery.response->segments[0].paletteSource == makeUpdatedPaletteSource());
-    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(renderStateQuery.response->segments[0].paletteParameters.size()));
-    TEST_ASSERT_EQUAL_STRING("stop_count", renderStateQuery.response->segments[0].paletteParameters[0].id.c_str());
-    TEST_ASSERT_EQUAL_UINT32(2, static_cast<uint32_t>(renderStateQuery.response->segments[0].effectStages.size()));
-    TEST_ASSERT_EQUAL_STRING("blink", renderStateQuery.response->segments[0].effectStages[0].effectId.c_str());
+    const auto segmentStateQuery = fixture.kernel.queries().execute<GetSegmentStateQuery, SegmentRenderStateReadModel>(
+        GetSegmentStateQuery{.segmentKey = "front"}, serialQueryContext(709));
+    TEST_ASSERT_TRUE(segmentStateQuery.ok);
+    TEST_ASSERT_TRUE(segmentStateQuery.response.has_value());
+    TEST_ASSERT_EQUAL_STRING("effect", PicoLED::toString(segmentStateQuery.response->segment.renderMode).data());
+    TEST_ASSERT_TRUE(segmentStateQuery.response->segment.paletteSource == makeUpdatedPaletteSource());
+    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(segmentStateQuery.response->segment.paletteParameters.size()));
+    TEST_ASSERT_EQUAL_STRING("stop_count", segmentStateQuery.response->segment.paletteParameters[0].id.c_str());
+    TEST_ASSERT_EQUAL_UINT32(2, static_cast<uint32_t>(segmentStateQuery.response->segment.effectStages.size()));
+    TEST_ASSERT_EQUAL_STRING("blink", segmentStateQuery.response->segment.effectStages[0].effectId.c_str());
     TEST_ASSERT_EQUAL_UINT32(
-        1, static_cast<uint32_t>(renderStateQuery.response->segments[0].effectStages[0].parameters.size()));
-    TEST_ASSERT_EQUAL_STRING("speed", renderStateQuery.response->segments[0].effectStages[0].parameters[0].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("overlay.wave", renderStateQuery.response->segments[0].effectStages[1].effectId.c_str());
+        1, static_cast<uint32_t>(segmentStateQuery.response->segment.effectStages[0].parameters.size()));
+    TEST_ASSERT_EQUAL_STRING("speed", segmentStateQuery.response->segment.effectStages[0].parameters[0].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("overlay.wave", segmentStateQuery.response->segment.effectStages[1].effectId.c_str());
     TEST_ASSERT_EQUAL_UINT32(
-        1, static_cast<uint32_t>(renderStateQuery.response->segments[0].effectStages[1].parameters.size()));
+        1, static_cast<uint32_t>(segmentStateQuery.response->segment.effectStages[1].parameters.size()));
 
     const OutputsConfig persistedOutputs =
         PicoLED::RenderingManagerSerialization::readOutputsConfigDocument(fixture.configurationManager);
@@ -489,10 +490,10 @@ void test_rendering_control_serial_adapter_dispatches_descriptor_and_render_stat
     TEST_ASSERT_TRUE(lightOutputCommandResponse.ok);
 
     const ControlResponseEnvelope outputsQueryResponse = fixture.adapter.handleJsonRequest(
-        R"json({"kind":"query","id":"query.rendering.outputs","correlationId":802,"payload":{}})json");
+        R"json({"kind":"query","id":"query.rendering.output","correlationId":802,"payload":{"outputKey":"main"}})json");
     TEST_ASSERT_TRUE(outputsQueryResponse.ok);
-    const OutputsConfig outputsModel = parseOutputsPayload(outputsQueryResponse);
-    TEST_ASSERT_EQUAL_UINT32(2, static_cast<uint32_t>(outputsModel.outputs.size()));
+    const OutputReadModel outputModel = parseOutputPayload(outputsQueryResponse);
+    TEST_ASSERT_EQUAL_STRING("main", outputModel.output.key.c_str());
 
     const ControlResponseEnvelope segmentsCommandResponse = fixture.adapter.handleJsonRequest(
         R"json({"kind":"command","id":"command.rendering.segment.add","correlationId":803,"payload":{"segment":{"ttl":"Front","id":"front","runs":[{"out":"main","ps":1,"pl":6}]}}})json");
@@ -500,11 +501,10 @@ void test_rendering_control_serial_adapter_dispatches_descriptor_and_render_stat
     TEST_ASSERT_TRUE(segmentsCommandResponse.stateVersion.has_value());
 
     const ControlResponseEnvelope segmentsQueryResponse = fixture.adapter.handleJsonRequest(
-        R"json({"kind":"query","id":"query.rendering.segments","correlationId":804,"payload":{}})json");
+        R"json({"kind":"query","id":"query.rendering.segment.definition","correlationId":804,"payload":{"segmentKey":"front"}})json");
     TEST_ASSERT_TRUE(segmentsQueryResponse.ok);
-    const SegmentConfig segmentModel = parseSegmentsPayload(segmentsQueryResponse);
-    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(segmentModel.segments.size()));
-    TEST_ASSERT_EQUAL_STRING("front", segmentModel.segments[0].key.c_str());
+    const SegmentDefinitionReadModel segmentModel = parseSegmentPayload(segmentsQueryResponse);
+    TEST_ASSERT_EQUAL_STRING("front", segmentModel.segment.key.c_str());
 
     const ControlResponseEnvelope renderStateCommandResponse = fixture.adapter.handleJsonRequest(
             R"json({"kind":"command","id":"command.rendering.segment.state.upsert","correlationId":805,"payload":{"segmentKey":"front"}})json");
@@ -523,17 +523,16 @@ void test_rendering_control_serial_adapter_dispatches_descriptor_and_render_stat
     TEST_ASSERT_TRUE(overlayCommandResponse.ok);
 
     const ControlResponseEnvelope renderStateQueryResponse = fixture.adapter.handleJsonRequest(
-        R"json({"kind":"query","id":"query.rendering.state","correlationId":808,"payload":{}})json");
+        R"json({"kind":"query","id":"query.rendering.segment.state","correlationId":808,"payload":{"segmentKey":"front"}})json");
     TEST_ASSERT_TRUE(renderStateQueryResponse.ok);
-    const RenderStateConfig renderStateModel = parseRenderStatePayload(renderStateQueryResponse);
-    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(renderStateModel.segments.size()));
+    const SegmentRenderStateReadModel renderStateModel = parseSegmentStatePayload(renderStateQueryResponse);
     TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(PicoLED::SegmentRenderMode::Effect),
-                            static_cast<uint8_t>(renderStateModel.segments[0].renderMode));
-    TEST_ASSERT_EQUAL_UINT32(2, static_cast<uint32_t>(renderStateModel.segments[0].effectStages.size()));
-    TEST_ASSERT_EQUAL_STRING("blink", renderStateModel.segments[0].effectStages[0].effectId.c_str());
-    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(renderStateModel.segments[0].effectStages[0].parameters.size()));
-    TEST_ASSERT_EQUAL_STRING("overlay.wave", renderStateModel.segments[0].effectStages[1].effectId.c_str());
-    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(renderStateModel.segments[0].effectStages[1].parameters.size()));
+                            static_cast<uint8_t>(renderStateModel.segment.renderMode));
+    TEST_ASSERT_EQUAL_UINT32(2, static_cast<uint32_t>(renderStateModel.segment.effectStages.size()));
+    TEST_ASSERT_EQUAL_STRING("blink", renderStateModel.segment.effectStages[0].effectId.c_str());
+    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(renderStateModel.segment.effectStages[0].parameters.size()));
+    TEST_ASSERT_EQUAL_STRING("overlay.wave", renderStateModel.segment.effectStages[1].effectId.c_str());
+    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(renderStateModel.segment.effectStages[1].parameters.size()));
 }
 
 void test_rendering_control_validates_known_effect_assignments_through_command_path()
@@ -578,25 +577,25 @@ void test_rendering_control_validates_known_effect_assignments_through_command_p
         fixture.kernel.commands().execute(validOverlayCommand, serialCommandContext(9021));
     TEST_ASSERT_TRUE(validOverlayResult.ok);
 
-    const auto renderStateQuery = fixture.kernel.queries().execute<GetRenderStateConfigQuery, RenderStateConfig>(
-        GetRenderStateConfigQuery{}, serialQueryContext(903));
+    const auto renderStateQuery = fixture.kernel.queries().execute<GetSegmentStateQuery, SegmentRenderStateReadModel>(
+        GetSegmentStateQuery{.segmentKey = "front"}, serialQueryContext(903));
     TEST_ASSERT_TRUE(renderStateQuery.ok);
     TEST_ASSERT_TRUE(renderStateQuery.response.has_value());
-    TEST_ASSERT_EQUAL_UINT32(2, static_cast<uint32_t>(renderStateQuery.response->segments[0].effectStages.size()));
+    TEST_ASSERT_EQUAL_UINT32(2, static_cast<uint32_t>(renderStateQuery.response->segment.effectStages.size()));
     TEST_ASSERT_EQUAL_STRING("effects.test.validated",
-                             renderStateQuery.response->segments[0].effectStages[0].effectId.c_str());
+                             renderStateQuery.response->segment.effectStages[0].effectId.c_str());
     TEST_ASSERT_EQUAL_UINT32(
-        3, static_cast<uint32_t>(renderStateQuery.response->segments[0].effectStages[0].parameters.size()));
+        3, static_cast<uint32_t>(renderStateQuery.response->segment.effectStages[0].parameters.size()));
     TEST_ASSERT_EQUAL_STRING(
         "steady",
-        std::get<std::string>(renderStateQuery.response->segments[0].effectStages[0].parameters[1].value).c_str());
+        std::get<std::string>(renderStateQuery.response->segment.effectStages[0].parameters[1].value).c_str());
     TEST_ASSERT_EQUAL_STRING(
         "#3366FF",
-        std::get<std::string>(renderStateQuery.response->segments[0].effectStages[0].parameters[2].value).c_str());
+        std::get<std::string>(renderStateQuery.response->segment.effectStages[0].parameters[2].value).c_str());
     TEST_ASSERT_EQUAL_STRING("effects.test.validated.filter",
-                             renderStateQuery.response->segments[0].effectStages[1].effectId.c_str());
+                             renderStateQuery.response->segment.effectStages[1].effectId.c_str());
     TEST_ASSERT_EQUAL_UINT32(
-        3, static_cast<uint32_t>(renderStateQuery.response->segments[0].effectStages[1].parameters.size()));
+        3, static_cast<uint32_t>(renderStateQuery.response->segment.effectStages[1].parameters.size()));
 
     SetSegmentEffectStageCommand invalidCommand;
     invalidCommand.segmentKey = "front";

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <array>
+#include <cctype>
 #include <cstdint>
 #include <string>
 #include <string_view>
@@ -34,15 +35,18 @@ static constexpr auto SegmentRenderStateConfigSchema = StaticSchemaString{
     R"json({"type":"object","required":["seg","rm","pal","pp","stg"],"properties":{"seg":{"type":"string"},"rm":{"oneOf":[{"type":"integer","enum":[0,1,2]},{"type":"string","enum":["off","effect","external"]}]},"pal":{"type":"string"},"pp":{"type":"array","items":{"type":"object","required":["id","val"],"properties":{"id":{"type":"string"},"val":{"oneOf":[{"type":"boolean"},{"type":"string"},{"type":"integer"},{"type":"number"}]}}}},"stg":{"type":"array","items":{"type":"object","required":["eid","en","prm"],"properties":{"eid":{"type":"string"},"en":{"type":"boolean"},"prm":{"type":"array","items":{"type":"object","required":["id","val"],"properties":{"id":{"type":"string"},"val":{"oneOf":[{"type":"boolean"},{"type":"string"},{"type":"integer"},{"type":"number"}]}}}}}}}}})json"};
 
 static constexpr auto OutputReadModelSchema =
-    StaticSchemaString{R"json({"type":"object","required":["schemaVersion","stateVersion","output"],"properties":{"schemaVersion":{"type":"integer","minimum":1},"stateVersion":{"type":"integer","minimum":0},"output":)json"} +
+    StaticSchemaString{
+        R"json({"type":"object","required":["schemaVersion","stateVersion","output"],"properties":{"schemaVersion":{"type":"integer","minimum":1},"stateVersion":{"type":"integer","minimum":0},"output":)json"} +
     OutputConfigSchema + StaticSchemaString{R"json(}})json"};
 
 static constexpr auto SegmentDefinitionReadModelSchema =
-    StaticSchemaString{R"json({"type":"object","required":["schemaVersion","stateVersion","segment"],"properties":{"schemaVersion":{"type":"integer","minimum":1},"stateVersion":{"type":"integer","minimum":0},"segment":)json"} +
+    StaticSchemaString{
+        R"json({"type":"object","required":["schemaVersion","stateVersion","segment"],"properties":{"schemaVersion":{"type":"integer","minimum":1},"stateVersion":{"type":"integer","minimum":0},"segment":)json"} +
     SegmentDefinitionConfigSchema + StaticSchemaString{R"json(}})json"};
 
 static constexpr auto SegmentRenderStateReadModelSchema =
-    StaticSchemaString{R"json({"type":"object","required":["schemaVersion","stateVersion","segment"],"properties":{"schemaVersion":{"type":"integer","minimum":1},"stateVersion":{"type":"integer","minimum":0},"segment":)json"} +
+    StaticSchemaString{
+        R"json({"type":"object","required":["schemaVersion","stateVersion","segment"],"properties":{"schemaVersion":{"type":"integer","minimum":1},"stateVersion":{"type":"integer","minimum":0},"segment":)json"} +
     SegmentRenderStateConfigSchema + StaticSchemaString{R"json(}})json"};
 
 } // namespace Schema
@@ -268,19 +272,9 @@ namespace PicoLED
 namespace RenderingControl::Detail
 {
 
-[[nodiscard]] inline char toLowerAscii(const char value)
-{
-    if (value >= 'A' && value <= 'Z')
-    {
-        return static_cast<char>(value - 'A' + 'a');
-    }
-
-    return value;
-}
-
 [[nodiscard]] inline bool isDisplayColorComponent(const char value)
 {
-    switch (toLowerAscii(value))
+    switch (static_cast<char>(std::tolower(static_cast<unsigned char>(value))))
     {
         case 'r':
         case 'g':
@@ -295,7 +289,7 @@ namespace RenderingControl::Detail
 
 [[nodiscard]] inline char displayColorStorageComponent(const char value)
 {
-    switch (toLowerAscii(value))
+    switch (static_cast<char>(std::tolower(static_cast<unsigned char>(value))))
     {
         case 'r':
             return 'R';
@@ -456,7 +450,7 @@ namespace RenderingControl::Detail
 
     for (const char rawComponent : componentOrderView)
     {
-        const char component = toLowerAscii(rawComponent);
+        const char component = static_cast<char>(std::tolower(static_cast<unsigned char>(rawComponent)));
         if (!isDisplayColorComponent(component))
         {
             error = "Field 'colors' component order may only use r, g, b, c, and w";
@@ -549,24 +543,12 @@ namespace RenderingControl::Detail
     return true;
 }
 
-[[nodiscard]] inline uint16_t readColorComponent(const JsonObjectConst& json, const char* lowerKey,
-                                                 const char* upperKey)
-{
-    return static_cast<uint16_t>(json[lowerKey] | json[upperKey] | 0);
-}
-
-[[nodiscard]] inline Color readColor(const JsonObjectConst& json)
-{
-    return Color{readColorComponent(json, "r", "R"), readColorComponent(json, "g", "G"),
-                 readColorComponent(json, "b", "B"), readColorComponent(json, "c", "C"),
-                 readColorComponent(json, "w", "W")};
-}
-
 } // namespace RenderingControl::Detail
 
 template <> struct JsonContractTraits<RenderingControl::GetOutputQuery>
 {
-    static constexpr std::string_view JsonSchema = R"json({"type":"object","properties":{}})json";
+    static constexpr std::string_view JsonSchema =
+        R"json({"type":"object","required":["outputKey"],"properties":{"outputKey":{"type":"string"}}})json";
     [[nodiscard]] static JsonValidationResult validateJsonObject(const JsonObjectConst& json)
     {
         return ControlJsonCodecSupport::requireStringField(json, "outputKey", "Field 'outputKey' must be a string");
@@ -758,8 +740,8 @@ template <> struct JsonContractTraits<RenderingControl::SetSegmentPaletteCommand
             return result;
         }
 
-        result =
-            ControlJsonCodecSupport::requireStringField(json, "paletteSource", "Field 'paletteSource' must be a string");
+        result = ControlJsonCodecSupport::requireStringField(json, "paletteSource",
+                                                             "Field 'paletteSource' must be a string");
         if (!result.ok)
         {
             return result;
@@ -787,9 +769,8 @@ template <> struct JsonContractTraits<RenderingControl::SetSegmentPaletteCommand
         command.paletteParameters.reserve(paletteParametersJson.size());
         for (JsonVariantConst parameterValue : paletteParametersJson)
         {
-            command.paletteParameters.push_back(
-                RenderingManagerSerialization::Detail::parseRenderEffectParameterConfig(
-                    parameterValue.as<JsonObjectConst>()));
+            command.paletteParameters.push_back(RenderingManagerSerialization::Detail::parseRenderEffectParameterConfig(
+                parameterValue.as<JsonObjectConst>()));
         }
 
         return command;
@@ -824,8 +805,8 @@ template <> struct JsonContractTraits<RenderingControl::SetSegmentEffectStageCom
         RenderingControl::SetSegmentEffectStageCommand command;
         command.segmentKey = json["segmentKey"] | "";
         command.stageIndex = json["stageIndex"] | 0U;
-        command.effectStage =
-            RenderingManagerSerialization::Detail::parseRenderEffectStageConfig(json["effectStage"].as<JsonObjectConst>());
+        command.effectStage = RenderingManagerSerialization::Detail::parseRenderEffectStageConfig(
+            json["effectStage"].as<JsonObjectConst>());
         return command;
     }
 };

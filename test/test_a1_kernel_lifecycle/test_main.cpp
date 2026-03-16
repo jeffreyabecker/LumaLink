@@ -710,9 +710,9 @@ void test_kernel_registers_control_catalog_query_as_baseline_contract_during_con
     TEST_ASSERT_EQUAL_STRING("query.module.catalog", result.response->contracts[15].id.c_str());
     TEST_ASSERT_EQUAL_STRING("query.palette.catalog", result.response->contracts[16].id.c_str());
     TEST_ASSERT_EQUAL_STRING("query.palette.get", result.response->contracts[17].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("query.rendering.outputs", result.response->contracts[18].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("query.rendering.segments", result.response->contracts[19].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("query.rendering.state", result.response->contracts[20].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("query.rendering.output", result.response->contracts[18].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("query.rendering.segment.definition", result.response->contracts[19].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("query.rendering.segment.state", result.response->contracts[20].id.c_str());
     TEST_ASSERT_EQUAL_STRING("query.system.state", result.response->contracts[21].id.c_str());
 }
 

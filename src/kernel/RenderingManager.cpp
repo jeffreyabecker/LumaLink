@@ -4,8 +4,8 @@
 #include <functional>
 #include <utility>
 
+#include "control/contracts/rendering/RenderingJsonPersistence.h"
 #include "kernel/EffectManager.h"
-#include "control/contracts/rendering/RenderingJsonCodecs.h"
 
 namespace
 {

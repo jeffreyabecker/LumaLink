@@ -195,7 +195,7 @@ For example:
 
 - `ApplySystemStateCommand` belongs in a contracts header.
 - `SystemStateReadModel` belongs in a contracts header.
-- `ReplaceOutputsConfigCommand`, `ReplaceSegmentConfigCommand`, `ReplaceRenderStateConfigCommand`, `SetSegmentEnabledCommand`, `SetSegmentPaletteCommand`, `SetSegmentEffectCommand`, `GetOutputsConfigQuery`, `GetSegmentConfigQuery`, and `GetRenderStateConfigQuery` belong in rendering contracts headers.
+- `ReplaceOutputsConfigCommand`, `ReplaceSegmentConfigCommand`, `ReplaceRenderStateConfigCommand`, `SetSegmentEnabledCommand`, `SetSegmentPaletteCommand`, `SetSegmentEffectCommand`, `GetOutputQuery`, `GetSegmentDefinitionQuery`, and `GetSegmentStateQuery` belong in rendering contracts headers.
 - `GetControlCatalogQuery` and `ControlCatalogReadModel` belong in a contracts header.
 - `ControlRequestEnvelope` does not belong in a contracts header for the system domain; it belongs in control support.
 - `ApplySystemStateCommandHandler` belongs in the service layer, not in a contract header.
