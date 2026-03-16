@@ -151,6 +151,13 @@ Important Phase A choices:
 - Transport serialization is deferred to later `JsonDocument` boundary work.
 - Unsupported-message failures are expressed as typed dispatch errors rather than query-only or command-only envelopes.
 
+The additive transport-boundary work now lives alongside that typed runtime under `src/msgbus/`:
+
+- `JsonMessageRequestEnvelope` and `JsonMessageResponseEnvelope` keep payloads as `JsonDocument` content rather than `payloadJson` strings.
+- `JsonMessageBindingRegistry` holds explicit decode and encode bindings keyed by `MessageId`.
+- `MessageEndpointRegistrar` wires typed handler registration and JSON binding registration together in one new-path helper.
+- `JsonDocumentMessageDispatcher` and `IJsonDocumentDispatcher` provide `JsonDocument` request and response dispatch without changing the legacy control dispatcher.
+
 ## Caller Migration Shape
 
 Migration from the legacy control path should remain incremental.
