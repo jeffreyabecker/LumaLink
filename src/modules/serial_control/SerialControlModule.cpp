@@ -1,13 +1,12 @@
 #include "modules/serial_control/SerialControlModule.h"
 
 #include <array>
+#include <optional>
 #include <utility>
 
-#include "control/support/ControlSupport.h"
 #include "control/ControlCatalogProvider.h"
 #include "control/QueryBus.h"
 #include "kernel/Kernel.h"
-#include "modules/serial_control/SerialControlAdapter.h"
 #include "modules/serial_control/queries/GetSerialControlDiscoveryQuery.h"
 #include "modules/serial_control/queries/GetSerialControlStatusQuery.h"
 #include "modules/serial_control/readmodels/SerialControlDiscoveryReadModel.h"
@@ -76,7 +75,46 @@ static constexpr std::string_view SerialControlTransport = "arduino.serial";
     formattedMessage += code;
     formattedMessage += ", message=";
     formattedMessage += message;
-    kernel->logger().warn(std::move(formattedMessage), std::string("adapter:serial.control"), correlationId);
+    kernel->logger().warn(std::move(formattedMessage), std::string("module:serial.control"), correlationId);
+}
+
+[[nodiscard]] CommandContext makeSerialContext(const ControlRequestEnvelope& request)
+{
+    return CommandContext{
+        .source = ControlSource::Serial,
+        .correlationId = request.correlationId,
+        .timestampMs = currentTimeMs(),
+        .actor = request.actor.empty() ? std::string(SerialControlModuleName) : request.actor,
+    };
+}
+
+void logSerialFailure(Kernel& kernel, const ControlResponseEnvelope& response, std::string_view stage,
+                      std::string_view requestId = {}, const std::optional<ControlContractKind> kind = std::nullopt)
+{
+    std::string message = "Serial control failure: stage=";
+    message += stage;
+    message += ", code=";
+    message += response.code;
+
+    if (kind.has_value())
+    {
+        message += ", kind=";
+        message += controlContractKindName(*kind);
+    }
+
+    if (!requestId.empty())
+    {
+        message += ", id=";
+        message += requestId;
+    }
+
+    if (!response.message.empty())
+    {
+        message += ", message=";
+        message += response.message;
+    }
+
+    kernel.logger().warn(std::move(message), std::string("module:serial.control"), response.correlationId);
 }
 
 } // namespace
@@ -153,15 +191,7 @@ class SerialControlModule::DiscoveryQueryHandler
 class SerialControlModule::State
 {
   public:
-    void bind(Kernel& kernel)
-    {
-        if (adapter_ == nullptr)
-        {
-            adapter_ = std::make_unique<SerialControlAdapter>(kernel);
-        }
-
-        kernel_ = &kernel;
-    }
+    void bind(Kernel& kernel) { kernel_ = &kernel; }
 
     bool registerIoTask(Kernel& kernel, std::string_view owner)
     {
@@ -250,7 +280,7 @@ class SerialControlModule::State
 
     void processBufferedFrame()
     {
-        if (buffer_.empty() || adapter_ == nullptr)
+        if (buffer_.empty() || kernel_ == nullptr)
         {
             buffer_.clear();
             return;
@@ -259,7 +289,7 @@ class SerialControlModule::State
         const std::string request = std::move(buffer_);
         buffer_.clear();
 
-        const std::string response = adapter_->handleJsonRequestAsJson(request);
+        const std::string response = SerialControlModule::handleJsonRequestAsJson(*kernel_, request);
         Serial.println(response.c_str());
     }
 
@@ -276,8 +306,61 @@ class SerialControlModule::State
 #endif
 
     Kernel* kernel_ = nullptr;
-    std::unique_ptr<SerialControlAdapter> adapter_;
 };
+
+ControlResponseEnvelope SerialControlModule::handleRequest(Kernel& kernel, const ControlRequestEnvelope& request)
+{
+    if (request.kind == ControlContractKind::Event)
+    {
+        const ControlResponseEnvelope response = makeErrorResponseEnvelope(
+            request.correlationId, "CTL_NOT_SUPPORTED", "Event dispatch is not supported by serial control",
+            kernel.controlCatalog().catalogGeneration());
+        logSerialFailure(kernel, response, "dispatch", request.id, request.kind);
+        return response;
+    }
+
+    const ControlResponseEnvelope response = kernel.controlDispatcher().dispatch(request, makeSerialContext(request));
+    if (!response.ok)
+    {
+        logSerialFailure(kernel, response, "dispatch", request.id, request.kind);
+    }
+
+    return response;
+}
+
+ControlResponseEnvelope SerialControlModule::handleJsonRequest(Kernel& kernel, const std::string_view requestJson)
+{
+    JsonDocument requestDocument;
+    if (deserializeJson(requestDocument, requestJson) != DeserializationError::Ok)
+    {
+        const ControlResponseEnvelope response = makeErrorResponseEnvelope(
+            0, "CTL_PARSE_FAILED", "Request JSON could not be parsed", kernel.controlCatalog().catalogGeneration());
+        logSerialFailure(kernel, response, "parse");
+        return response;
+    }
+
+    const ControlRequestParseResult parseResult = parseControlRequestEnvelope(requestDocument);
+    if (!parseResult.envelope.has_value())
+    {
+        const ControlResponseEnvelope response = makeErrorResponseEnvelope(
+            0, parseResult.code.empty() ? std::string("CTL_REQUEST_INVALID") : parseResult.code,
+            parseResult.message.empty() ? std::string("Request envelope is invalid") : parseResult.message,
+            kernel.controlCatalog().catalogGeneration());
+        logSerialFailure(kernel, response, "envelope");
+        return response;
+    }
+
+    return handleRequest(kernel, *parseResult.envelope);
+}
+
+std::string SerialControlModule::handleJsonRequestAsJson(Kernel& kernel, const std::string_view requestJson)
+{
+    const ControlResponseEnvelope response = handleJsonRequest(kernel, requestJson);
+    const JsonDocument responseDocument = toJsonDocument(response);
+    std::string responseJson;
+    serializeJson(responseDocument, responseJson);
+    return responseJson;
+}
 
 SerialControlModule::SerialControlModule() : Module("serial.control", 0, false, true), state_(std::make_unique<State>())
 {

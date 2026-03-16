@@ -12,7 +12,7 @@
 #include "kernel/Kernel.h"
 #include "kernel/PaletteCatalogStore.h"
 #include "module/ModuleManager.h"
-#include "modules/serial_control/SerialControlAdapter.h"
+#include "modules/serial_control/SerialControlModule.h"
 #include "observability/Logger.h"
 #include "HostFsFixture.h"
 
@@ -37,7 +37,7 @@ using PicoLED::QueryContext;
 using PicoLED::QueryResult;
 using PicoLED::RebootCommand;
 using PicoLED::RebootCommandHandler;
-using PicoLED::SerialControlAdapter;
+using PicoLED::SerialControlModule;
 using PicoLED::SystemControlService;
 using PicoLED::SystemStateReadModel;
 using PicoLED::TurnOffLightsCommand;
@@ -129,6 +129,11 @@ class SerialParityScaffoldFixture
         TEST_ASSERT_TRUE(kernel.setup());
     }
 
+    [[nodiscard]] PicoLED::ControlResponseEnvelope dispatch(const std::string_view requestJson)
+    {
+        return SerialControlModule::handleJsonRequest(kernel, requestJson);
+    }
+
     HostFsFixture hostFs;
     ConfigurationManager configurationManager;
     HardwareManager hardwareManager;
@@ -136,7 +141,6 @@ class SerialParityScaffoldFixture
     ModuleManager moduleManager;
     Logger logger;
     Kernel kernel;
-    SerialControlAdapter adapter;
 };
 
 void ignore_placeholder(const char* adapterName, const char* contractName)
@@ -213,7 +217,7 @@ void test_parity_scaffold_serial_command_case_executes_through_serial_adapter()
 {
     SerialParityScaffoldFixture fixture;
 
-    const auto commandResponse = fixture.adapter.handleJsonRequest(
+    const auto commandResponse = fixture.dispatch(
         R"json({"kind":"command","id":"command.system.lights.off","correlationId":81,"payload":{}})json");
 
     TEST_ASSERT_TRUE(commandResponse.ok);
@@ -230,7 +234,7 @@ void test_parity_scaffold_serial_command_matches_direct_command_execution()
     const CommandResult directResult = directFixture.commands.execute(
         RebootCommand{}, ControlParityScaffoldFixture::makeContext(ControlSource::Serial, 181));
 
-    const auto serialResponse = serialFixture.adapter.handleJsonRequest(
+    const auto serialResponse = serialFixture.dispatch(
         R"json({"kind":"command","id":"command.system.reboot","correlationId":181,"payload":{}})json");
 
     TEST_ASSERT_EQUAL(directResult.ok, serialResponse.ok);
@@ -256,13 +260,12 @@ void test_parity_scaffold_serial_query_case_executes_through_serial_adapter()
     SerialParityScaffoldFixture fixture;
 
     TEST_ASSERT_TRUE(
-        fixture.adapter
-            .handleJsonRequest(
-                R"json({"kind":"command","id":"command.system.lights.off","correlationId":82,"payload":{}})json")
+        fixture
+            .dispatch(R"json({"kind":"command","id":"command.system.lights.off","correlationId":82,"payload":{}})json")
             .ok);
 
-    const auto queryResponse = fixture.adapter.handleJsonRequest(
-        R"json({"kind":"query","id":"query.system.state","correlationId":83,"payload":{}})json");
+    const auto queryResponse =
+        fixture.dispatch(R"json({"kind":"query","id":"query.system.state","correlationId":83,"payload":{}})json");
 
     TEST_ASSERT_TRUE(queryResponse.ok);
     TEST_ASSERT_EQUAL_STRING("QRY_OK", queryResponse.code.c_str());
@@ -281,15 +284,14 @@ void test_parity_scaffold_serial_query_matches_direct_query_execution()
             .ok);
 
     TEST_ASSERT_TRUE(
-        serialFixture.adapter
-            .handleJsonRequest(
-                R"json({"kind":"command","id":"command.system.lights.off","correlationId":182,"payload":{}})json")
+        serialFixture
+            .dispatch(R"json({"kind":"command","id":"command.system.lights.off","correlationId":182,"payload":{}})json")
             .ok);
 
     const QueryResult<SystemStateReadModel> directQuery =
         directFixture.queries.execute<GetSystemStateQuery, SystemStateReadModel>(
             GetSystemStateQuery{}, ControlParityScaffoldFixture::makeContext(ControlSource::Serial, 183));
-    const auto serialQuery = serialFixture.adapter.handleJsonRequest(
+    const auto serialQuery = serialFixture.dispatch(
         R"json({"kind":"query","id":"query.system.state","correlationId":183,"payload":{}})json");
 
     TEST_ASSERT_TRUE(directQuery.ok);
@@ -313,7 +315,7 @@ void test_parity_scaffold_serial_catalog_query_matches_direct_query_execution()
                                           .timestampMs = 1234,
                                           .actor = "parity-scaffold",
                                       });
-    const auto serialQuery = serialFixture.adapter.handleJsonRequest(
+    const auto serialQuery = serialFixture.dispatch(
         R"json({"kind":"query","id":"query.control.catalog","correlationId":184,"payload":{}})json");
 
     TEST_ASSERT_TRUE(directQuery.ok);

@@ -12,7 +12,7 @@
 #include "kernel/PaletteCatalogStore.h"
 #include "module/ModuleCatalogContracts.h"
 #include "module/ModuleManager.h"
-#include "modules/serial_control/SerialControlAdapter.h"
+#include "modules/serial_control/SerialControlModule.h"
 #include "modules/serial_control/queries/GetSerialControlDiscoveryQuery.h"
 #include "modules/serial_control/queries/GetSerialControlStatusQuery.h"
 #include "modules/serial_control/readmodels/SerialControlDiscoveryReadModel.h"
@@ -37,7 +37,7 @@ using PicoLED::ModuleCatalogReadModel;
 using PicoLED::ModuleManager;
 using PicoLED::PaletteCatalogStore;
 using PicoLED::QueryContext;
-using PicoLED::SerialControlAdapter;
+using PicoLED::SerialControlModule;
 using PicoLED::SystemStateReadModel;
 using PicoLED::SerialControl::GetSerialControlDiscoveryQuery;
 using PicoLED::SerialControl::GetSerialControlStatusQuery;
@@ -123,6 +123,11 @@ uint32_t testNow()
     }
 
     return false;
+}
+
+[[nodiscard]] ControlResponseEnvelope dispatchSerialJson(Kernel& kernel, const std::string_view requestJson)
+{
+    return SerialControlModule::handleJsonRequest(kernel, requestJson);
 }
 
 } // namespace
@@ -235,9 +240,8 @@ void test_serial_control_adapter_dispatches_system_state_query_request()
     TEST_ASSERT_TRUE(kernel.configure());
     TEST_ASSERT_TRUE(kernel.setup());
 
-    SerialControlAdapter adapter(kernel);
-    const ControlResponseEnvelope response = adapter.handleJsonRequest(
-        R"json({"kind":"query","id":"query.system.state","correlationId":701,"payload":{}})json");
+    const ControlResponseEnvelope response = dispatchSerialJson(
+        kernel, R"json({"kind":"query","id":"query.system.state","correlationId":701,"payload":{}})json");
 
     TEST_ASSERT_TRUE(response.ok);
     TEST_ASSERT_EQUAL_STRING("QRY_OK", response.code.c_str());
@@ -260,8 +264,8 @@ void test_serial_control_adapter_dispatches_system_state_command_and_followup_qu
     TEST_ASSERT_TRUE(kernel.configure());
     TEST_ASSERT_TRUE(kernel.setup());
 
-    SerialControlAdapter adapter(kernel);
-    const ControlResponseEnvelope commandResponse = adapter.handleJsonRequest(
+    const ControlResponseEnvelope commandResponse = dispatchSerialJson(
+        kernel,
         R"json({"kind":"command","id":"command.system.lights.off","correlationId":702,"actor":"host-cli","payload":{}})json");
 
     TEST_ASSERT_TRUE(commandResponse.ok);
@@ -290,8 +294,7 @@ void test_serial_control_adapter_reports_parse_failure_with_stable_code()
     TEST_ASSERT_TRUE(kernel.configure());
     TEST_ASSERT_TRUE(kernel.setup());
 
-    SerialControlAdapter adapter(kernel);
-    const ControlResponseEnvelope response = adapter.handleJsonRequest("{not-json}");
+    const ControlResponseEnvelope response = dispatchSerialJson(kernel, "{not-json}");
 
     TEST_ASSERT_FALSE(response.ok);
     TEST_ASSERT_EQUAL_STRING("CTL_PARSE_FAILED", response.code.c_str());
@@ -312,9 +315,8 @@ void test_serial_control_adapter_rejects_invalid_request_envelope_shape()
     TEST_ASSERT_TRUE(kernel.configure());
     TEST_ASSERT_TRUE(kernel.setup());
 
-    SerialControlAdapter adapter(kernel);
     const ControlResponseEnvelope response =
-        adapter.handleJsonRequest(R"json({"kind":"query","id":99,"correlationId":704,"payload":{}})json");
+        dispatchSerialJson(kernel, R"json({"kind":"query","id":99,"correlationId":704,"payload":{}})json");
 
     TEST_ASSERT_FALSE(response.ok);
     TEST_ASSERT_EQUAL_STRING("CTL_REQUEST_INVALID", response.code.c_str());
@@ -335,8 +337,8 @@ void test_serial_control_adapter_rejects_structurally_invalid_system_payload_wit
     TEST_ASSERT_TRUE(kernel.configure());
     TEST_ASSERT_TRUE(kernel.setup());
 
-    SerialControlAdapter adapter(kernel);
-    const ControlResponseEnvelope commandResponse = adapter.handleJsonRequest(
+    const ControlResponseEnvelope commandResponse = dispatchSerialJson(
+        kernel,
         R"json({"kind":"command","id":"command.system.reboot","correlationId":705,"payload":{"brightness":"high"}})json");
 
     TEST_ASSERT_FALSE(commandResponse.ok);
@@ -364,9 +366,8 @@ void test_serial_control_adapter_dispatches_control_catalog_query_request()
     TEST_ASSERT_TRUE(kernel.configure());
     TEST_ASSERT_TRUE(kernel.setup());
 
-    SerialControlAdapter adapter(kernel);
-    const ControlResponseEnvelope response = adapter.handleJsonRequest(
-        R"json({"kind":"query","id":"query.control.catalog","correlationId":707,"payload":{}})json");
+    const ControlResponseEnvelope response = dispatchSerialJson(
+        kernel, R"json({"kind":"query","id":"query.control.catalog","correlationId":707,"payload":{}})json");
 
     TEST_ASSERT_TRUE(response.ok);
     TEST_ASSERT_EQUAL_STRING("QRY_OK", response.code.c_str());
@@ -389,9 +390,8 @@ void test_serial_control_adapter_dispatches_discovery_query_request()
     TEST_ASSERT_TRUE(kernel.configure());
     TEST_ASSERT_TRUE(kernel.setup());
 
-    SerialControlAdapter adapter(kernel);
-    const ControlResponseEnvelope response = adapter.handleJsonRequest(
-        R"json({"kind":"query","id":"query.serial.control.discovery","correlationId":708,"payload":{}})json");
+    const ControlResponseEnvelope response = dispatchSerialJson(
+        kernel, R"json({"kind":"query","id":"query.serial.control.discovery","correlationId":708,"payload":{}})json");
 
     TEST_ASSERT_TRUE(response.ok);
     TEST_ASSERT_EQUAL_STRING("QRY_OK", response.code.c_str());
@@ -415,9 +415,8 @@ void test_serial_control_adapter_rejects_event_dispatch_with_diagnostics_log()
     TEST_ASSERT_TRUE(kernel.configure());
     TEST_ASSERT_TRUE(kernel.setup());
 
-    SerialControlAdapter adapter(kernel);
-    const ControlResponseEnvelope response = adapter.handleJsonRequest(
-        R"json({"kind":"event","id":"event.serial.ignored","correlationId":709,"payload":{}})json");
+    const ControlResponseEnvelope response = dispatchSerialJson(
+        kernel, R"json({"kind":"event","id":"event.serial.ignored","correlationId":709,"payload":{}})json");
 
     TEST_ASSERT_FALSE(response.ok);
     TEST_ASSERT_EQUAL_STRING("CTL_NOT_SUPPORTED", response.code.c_str());
