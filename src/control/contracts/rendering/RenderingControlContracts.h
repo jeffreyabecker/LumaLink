@@ -17,21 +17,6 @@ namespace PicoLED
 namespace RenderingControl
 {
 
-struct OutputsConfigReadModel
-{
-    OutputsConfig outputsConfig;
-};
-
-struct SegmentConfigReadModel
-{
-    SegmentConfig segmentConfig;
-};
-
-struct RenderStateConfigReadModel
-{
-    RenderStateConfig renderStateConfig;
-};
-
 struct GetOutputsConfigQuery
 {
     static constexpr std::string_view TypeKey = "query.rendering.outputs";
@@ -47,25 +32,46 @@ struct GetRenderStateConfigQuery
     static constexpr std::string_view TypeKey = "query.rendering.state";
 };
 
-struct ReplaceOutputsConfigCommand
+struct AddOutputCommand
 {
-    static constexpr std::string_view TypeKey = "command.rendering.outputs.replace";
+    static constexpr std::string_view TypeKey = "command.rendering.output.add";
 
-    OutputsConfig outputsConfig;
+    OutputConfig output;
 };
 
-struct ReplaceSegmentConfigCommand
+struct RemoveOutputCommand
 {
-    static constexpr std::string_view TypeKey = "command.rendering.segments.replace";
+    static constexpr std::string_view TypeKey = "command.rendering.output.remove";
 
-    SegmentConfig segmentConfig;
+    std::string outputKey;
 };
 
-struct ReplaceRenderStateConfigCommand
+struct AddSegmentDefinitionCommand
 {
-    static constexpr std::string_view TypeKey = "command.rendering.state.replace";
+    static constexpr std::string_view TypeKey = "command.rendering.segment.add";
 
-    RenderStateConfig renderStateConfig;
+    SegmentDefinitionConfig segment;
+};
+
+struct RemoveSegmentDefinitionCommand
+{
+    static constexpr std::string_view TypeKey = "command.rendering.segment.remove";
+
+    std::string segmentKey;
+};
+
+struct UpsertSegmentStateCommand
+{
+    static constexpr std::string_view TypeKey = "command.rendering.segment.state.upsert";
+
+    SegmentRenderStateConfig segment;
+};
+
+struct RemoveSegmentStateCommand
+{
+    static constexpr std::string_view TypeKey = "command.rendering.segment.state.remove";
+
+    std::string segmentKey;
 };
 
 struct SetSegmentRenderModeCommand
@@ -85,30 +91,29 @@ struct SetSegmentPaletteCommand
     std::vector<RenderPaletteParameterConfig> paletteParameters;
 };
 
-struct SetSegmentEffectCommand
+struct SetSegmentEffectStageCommand
 {
-    static constexpr std::string_view TypeKey = "command.rendering.segment.effect.set";
+    static constexpr std::string_view TypeKey = "command.rendering.segment.effect-stage.set";
 
     std::string segmentKey;
-    std::string effectId;
-    std::vector<RenderEffectParameterConfig> effectParameters;
+    uint32_t stageIndex = 0;
+    RenderEffectStageConfig effectStage;
 };
 
-struct ReplaceSegmentEffectStagesCommand
+struct RemoveSegmentEffectStageCommand
 {
-    static constexpr std::string_view TypeKey = "command.rendering.segment.effects.replace";
+    static constexpr std::string_view TypeKey = "command.rendering.segment.effect-stage.remove";
+
+    std::string segmentKey;
+    uint32_t stageIndex = 0;
+};
+
+struct SetSegmentEffectStagesCommand
+{
+    static constexpr std::string_view TypeKey = "command.rendering.segment.effect-stages.set";
 
     std::string segmentKey;
     std::vector<RenderEffectStageConfig> effectStages;
-};
-
-struct SetSegmentOverlayCommand
-{
-    static constexpr std::string_view TypeKey = "command.rendering.segment.overlay.set";
-
-    std::string segmentKey;
-    std::string overlayId;
-    std::vector<RenderEffectParameterConfig> overlayParameters;
 };
 
 struct SetSegmentDisplayCommand
@@ -167,6 +172,17 @@ namespace RenderingControl::Detail
     return JsonValidationResult::success();
 }
 
+[[nodiscard]] inline JsonValidationResult requireUint32Field(const JsonObjectConst& json, const char* key,
+                                                             const char* message)
+{
+    if (!(json[key].is<uint32_t>() || json[key].is<uint16_t>() || json[key].is<uint8_t>() || json[key].is<int>()))
+    {
+        return invalidPayload(message);
+    }
+
+    return JsonValidationResult::success();
+}
+
 template <typename TWrapped>
 [[nodiscard]] inline TWrapped parseWrappedObject(const JsonObjectConst& json, const char* key)
 {
@@ -194,7 +210,8 @@ template <typename TItem>
     return items;
 }
 
-template <typename TItem> inline void writeObjectArray(JsonObject& json, const char* key, const std::vector<TItem>& items)
+template <typename TItem>
+inline void writeObjectArray(JsonObject& json, const char* key, const std::vector<TItem>& items)
 {
     JsonArray itemsJson = json[key].to<JsonArray>();
     for (const TItem& item : items)
@@ -241,74 +258,12 @@ inline void writeColor(JsonObject& json, const Color& color)
 
 } // namespace RenderingControl::Detail
 
-template <> struct JsonContractTraits<RenderingControl::OutputsConfigReadModel>
-{
-    static constexpr std::string_view JsonSchema =
-        R"json({"type":"object","required":["outputsConfig"],"properties":{"outputsConfig":{"type":"object"}}})json";
-
-    [[nodiscard]] static RenderingControl::OutputsConfigReadModel fromJsonObject(const JsonObjectConst& json)
-    {
-        RenderingControl::OutputsConfigReadModel model;
-        model.outputsConfig = RenderingControl::Detail::parseWrappedObject<OutputsConfig>(json, "outputsConfig");
-        return model;
-    }
-
-    [[nodiscard]] static JsonDocument toJsonDocument(const RenderingControl::OutputsConfigReadModel& model)
-    {
-        JsonDocument document;
-        JsonObject json = document.to<JsonObject>();
-        RenderingControl::Detail::writeWrappedObject(json, "outputsConfig", model.outputsConfig);
-        return document;
-    }
-};
-
-template <> struct JsonContractTraits<RenderingControl::SegmentConfigReadModel>
-{
-    static constexpr std::string_view JsonSchema =
-        R"json({"type":"object","required":["segmentConfig"],"properties":{"segmentConfig":{"type":"object"}}})json";
-
-    [[nodiscard]] static RenderingControl::SegmentConfigReadModel fromJsonObject(const JsonObjectConst& json)
-    {
-        RenderingControl::SegmentConfigReadModel model;
-        model.segmentConfig = RenderingControl::Detail::parseWrappedObject<SegmentConfig>(json, "segmentConfig");
-        return model;
-    }
-
-    [[nodiscard]] static JsonDocument toJsonDocument(const RenderingControl::SegmentConfigReadModel& model)
-    {
-        JsonDocument document;
-        JsonObject json = document.to<JsonObject>();
-        RenderingControl::Detail::writeWrappedObject(json, "segmentConfig", model.segmentConfig);
-        return document;
-    }
-};
-
-template <> struct JsonContractTraits<RenderingControl::RenderStateConfigReadModel>
-{
-    static constexpr std::string_view JsonSchema =
-        R"json({"type":"object","required":["renderStateConfig"],"properties":{"renderStateConfig":{"type":"object"}}})json";
-
-    [[nodiscard]] static RenderingControl::RenderStateConfigReadModel fromJsonObject(const JsonObjectConst& json)
-    {
-        RenderingControl::RenderStateConfigReadModel model;
-        model.renderStateConfig = RenderingControl::Detail::parseWrappedObject<RenderStateConfig>(json, "renderStateConfig");
-        return model;
-    }
-
-    [[nodiscard]] static JsonDocument toJsonDocument(const RenderingControl::RenderStateConfigReadModel& model)
-    {
-        JsonDocument document;
-        JsonObject json = document.to<JsonObject>();
-        RenderingControl::Detail::writeWrappedObject(json, "renderStateConfig", model.renderStateConfig);
-        return document;
-    }
-};
-
 template <> struct JsonContractTraits<RenderingControl::GetOutputsConfigQuery>
 {
     static constexpr std::string_view JsonSchema = R"json({"type":"object","properties":{}})json";
     [[nodiscard]] static JsonValidationResult validateJsonObject(const JsonObjectConst& json)
     {
+        (void)json;
         return JsonValidationResult::success();
     }
     [[nodiscard]] static RenderingControl::GetOutputsConfigQuery fromJsonObject(const JsonObjectConst& json)
@@ -327,6 +282,7 @@ template <> struct JsonContractTraits<RenderingControl::GetSegmentConfigQuery>
     static constexpr std::string_view JsonSchema = R"json({"type":"object","properties":{}})json";
     [[nodiscard]] static JsonValidationResult validateJsonObject(const JsonObjectConst& json)
     {
+        (void)json;
         return JsonValidationResult::success();
     }
     [[nodiscard]] static RenderingControl::GetSegmentConfigQuery fromJsonObject(const JsonObjectConst& json)
@@ -345,6 +301,7 @@ template <> struct JsonContractTraits<RenderingControl::GetRenderStateConfigQuer
     static constexpr std::string_view JsonSchema = R"json({"type":"object","properties":{}})json";
     [[nodiscard]] static JsonValidationResult validateJsonObject(const JsonObjectConst& json)
     {
+        (void)json;
         return JsonValidationResult::success();
     }
     [[nodiscard]] static RenderingControl::GetRenderStateConfigQuery fromJsonObject(const JsonObjectConst& json)
@@ -358,75 +315,140 @@ template <> struct JsonContractTraits<RenderingControl::GetRenderStateConfigQuer
     }
 };
 
-template <> struct JsonContractTraits<RenderingControl::ReplaceOutputsConfigCommand>
+template <> struct JsonContractTraits<RenderingControl::AddOutputCommand>
 {
     static constexpr std::string_view JsonSchema =
-        R"json({"type":"object","required":["outputsConfig"],"properties":{"outputsConfig":{"type":"object"}}})json";
+        R"json({"type":"object","required":["output"],"properties":{"output":{"type":"object"}}})json";
     [[nodiscard]] static JsonValidationResult validateJsonObject(const JsonObjectConst& json)
     {
-        return RenderingControl::Detail::requireObjectField(json, "outputsConfig",
-                                                            "Field 'outputsConfig' must be a JSON object");
+        return RenderingControl::Detail::requireObjectField(json, "output", "Field 'output' must be a JSON object");
     }
-    [[nodiscard]] static RenderingControl::ReplaceOutputsConfigCommand fromJsonObject(const JsonObjectConst& json)
+    [[nodiscard]] static RenderingControl::AddOutputCommand fromJsonObject(const JsonObjectConst& json)
     {
-        RenderingControl::ReplaceOutputsConfigCommand command;
-        command.outputsConfig = RenderingControl::Detail::parseWrappedObject<OutputsConfig>(json, "outputsConfig");
+        RenderingControl::AddOutputCommand command;
+        command.output = RenderingControl::Detail::parseWrappedObject<OutputConfig>(json, "output");
         return command;
     }
-    [[nodiscard]] static JsonDocument toJsonDocument(const RenderingControl::ReplaceOutputsConfigCommand& command)
+    [[nodiscard]] static JsonDocument toJsonDocument(const RenderingControl::AddOutputCommand& command)
     {
         JsonDocument document;
         JsonObject json = document.to<JsonObject>();
-        RenderingControl::Detail::writeWrappedObject(json, "outputsConfig", command.outputsConfig);
+        RenderingControl::Detail::writeWrappedObject(json, "output", command.output);
         return document;
     }
 };
 
-template <> struct JsonContractTraits<RenderingControl::ReplaceSegmentConfigCommand>
+template <> struct JsonContractTraits<RenderingControl::RemoveOutputCommand>
 {
     static constexpr std::string_view JsonSchema =
-        R"json({"type":"object","required":["segmentConfig"],"properties":{"segmentConfig":{"type":"object"}}})json";
+        R"json({"type":"object","required":["outputKey"],"properties":{"outputKey":{"type":"string"}}})json";
     [[nodiscard]] static JsonValidationResult validateJsonObject(const JsonObjectConst& json)
     {
-        return RenderingControl::Detail::requireObjectField(json, "segmentConfig",
-                                                            "Field 'segmentConfig' must be a JSON object");
+        return RenderingControl::Detail::requireStringField(json, "outputKey", "Field 'outputKey' must be a string");
     }
-    [[nodiscard]] static RenderingControl::ReplaceSegmentConfigCommand fromJsonObject(const JsonObjectConst& json)
+    [[nodiscard]] static RenderingControl::RemoveOutputCommand fromJsonObject(const JsonObjectConst& json)
     {
-        RenderingControl::ReplaceSegmentConfigCommand command;
-        command.segmentConfig = RenderingControl::Detail::parseWrappedObject<SegmentConfig>(json, "segmentConfig");
+        RenderingControl::RemoveOutputCommand command;
+        command.outputKey = json["outputKey"] | "";
         return command;
     }
-    [[nodiscard]] static JsonDocument toJsonDocument(const RenderingControl::ReplaceSegmentConfigCommand& command)
+    [[nodiscard]] static JsonDocument toJsonDocument(const RenderingControl::RemoveOutputCommand& command)
     {
         JsonDocument document;
         JsonObject json = document.to<JsonObject>();
-        RenderingControl::Detail::writeWrappedObject(json, "segmentConfig", command.segmentConfig);
+        json["outputKey"] = command.outputKey.c_str();
         return document;
     }
 };
 
-template <> struct JsonContractTraits<RenderingControl::ReplaceRenderStateConfigCommand>
+template <> struct JsonContractTraits<RenderingControl::AddSegmentDefinitionCommand>
 {
     static constexpr std::string_view JsonSchema =
-        R"json({"type":"object","required":["renderStateConfig"],"properties":{"renderStateConfig":{"type":"object"}}})json";
+        R"json({"type":"object","required":["segment"],"properties":{"segment":{"type":"object"}}})json";
     [[nodiscard]] static JsonValidationResult validateJsonObject(const JsonObjectConst& json)
     {
-        return RenderingControl::Detail::requireObjectField(json, "renderStateConfig",
-                                                            "Field 'renderStateConfig' must be a JSON object");
+        return RenderingControl::Detail::requireObjectField(json, "segment", "Field 'segment' must be a JSON object");
     }
-    [[nodiscard]] static RenderingControl::ReplaceRenderStateConfigCommand fromJsonObject(const JsonObjectConst& json)
+    [[nodiscard]] static RenderingControl::AddSegmentDefinitionCommand fromJsonObject(const JsonObjectConst& json)
     {
-        RenderingControl::ReplaceRenderStateConfigCommand command;
-        command.renderStateConfig = RenderingControl::Detail::parseWrappedObject<RenderStateConfig>(
-            json, "renderStateConfig");
+        RenderingControl::AddSegmentDefinitionCommand command;
+        command.segment = RenderingControl::Detail::parseWrappedObject<SegmentDefinitionConfig>(json, "segment");
         return command;
     }
-    [[nodiscard]] static JsonDocument toJsonDocument(const RenderingControl::ReplaceRenderStateConfigCommand& command)
+    [[nodiscard]] static JsonDocument toJsonDocument(const RenderingControl::AddSegmentDefinitionCommand& command)
     {
         JsonDocument document;
         JsonObject json = document.to<JsonObject>();
-        RenderingControl::Detail::writeWrappedObject(json, "renderStateConfig", command.renderStateConfig);
+        RenderingControl::Detail::writeWrappedObject(json, "segment", command.segment);
+        return document;
+    }
+};
+
+template <> struct JsonContractTraits<RenderingControl::RemoveSegmentDefinitionCommand>
+{
+    static constexpr std::string_view JsonSchema =
+        R"json({"type":"object","required":["segmentKey"],"properties":{"segmentKey":{"type":"string"}}})json";
+    [[nodiscard]] static JsonValidationResult validateJsonObject(const JsonObjectConst& json)
+    {
+        return RenderingControl::Detail::requireStringField(json, "segmentKey", "Field 'segmentKey' must be a string");
+    }
+    [[nodiscard]] static RenderingControl::RemoveSegmentDefinitionCommand fromJsonObject(const JsonObjectConst& json)
+    {
+        RenderingControl::RemoveSegmentDefinitionCommand command;
+        command.segmentKey = json["segmentKey"] | "";
+        return command;
+    }
+    [[nodiscard]] static JsonDocument toJsonDocument(const RenderingControl::RemoveSegmentDefinitionCommand& command)
+    {
+        JsonDocument document;
+        JsonObject json = document.to<JsonObject>();
+        json["segmentKey"] = command.segmentKey.c_str();
+        return document;
+    }
+};
+
+template <> struct JsonContractTraits<RenderingControl::UpsertSegmentStateCommand>
+{
+    static constexpr std::string_view JsonSchema =
+        R"json({"type":"object","required":["segment"],"properties":{"segment":{"type":"object"}}})json";
+    [[nodiscard]] static JsonValidationResult validateJsonObject(const JsonObjectConst& json)
+    {
+        return RenderingControl::Detail::requireObjectField(json, "segment", "Field 'segment' must be a JSON object");
+    }
+    [[nodiscard]] static RenderingControl::UpsertSegmentStateCommand fromJsonObject(const JsonObjectConst& json)
+    {
+        RenderingControl::UpsertSegmentStateCommand command;
+        command.segment = RenderingControl::Detail::parseWrappedObject<SegmentRenderStateConfig>(json, "segment");
+        return command;
+    }
+    [[nodiscard]] static JsonDocument toJsonDocument(const RenderingControl::UpsertSegmentStateCommand& command)
+    {
+        JsonDocument document;
+        JsonObject json = document.to<JsonObject>();
+        RenderingControl::Detail::writeWrappedObject(json, "segment", command.segment);
+        return document;
+    }
+};
+
+template <> struct JsonContractTraits<RenderingControl::RemoveSegmentStateCommand>
+{
+    static constexpr std::string_view JsonSchema =
+        R"json({"type":"object","required":["segmentKey"],"properties":{"segmentKey":{"type":"string"}}})json";
+    [[nodiscard]] static JsonValidationResult validateJsonObject(const JsonObjectConst& json)
+    {
+        return RenderingControl::Detail::requireStringField(json, "segmentKey", "Field 'segmentKey' must be a string");
+    }
+    [[nodiscard]] static RenderingControl::RemoveSegmentStateCommand fromJsonObject(const JsonObjectConst& json)
+    {
+        RenderingControl::RemoveSegmentStateCommand command;
+        command.segmentKey = json["segmentKey"] | "";
+        return command;
+    }
+    [[nodiscard]] static JsonDocument toJsonDocument(const RenderingControl::RemoveSegmentStateCommand& command)
+    {
+        JsonDocument document;
+        JsonObject json = document.to<JsonObject>();
+        json["segmentKey"] = command.segmentKey.c_str();
         return document;
     }
 };
@@ -444,8 +466,8 @@ template <> struct JsonContractTraits<RenderingControl::SetSegmentRenderModeComm
             return result;
         }
 
-        result = RenderingControl::Detail::requireStringField(json, "renderMode",
-                                                              "Field 'renderMode' must be a string");
+        result =
+            RenderingControl::Detail::requireStringField(json, "renderMode", "Field 'renderMode' must be a string");
         if (!result.ok)
         {
             return result;
@@ -457,6 +479,7 @@ template <> struct JsonContractTraits<RenderingControl::SetSegmentRenderModeComm
             return RenderingControl::Detail::invalidPayload(
                 "Field 'renderMode' must be one of off, effect, or external");
         }
+
         return JsonValidationResult::success();
     }
     [[nodiscard]] static RenderingControl::SetSegmentRenderModeCommand fromJsonObject(const JsonObjectConst& json)
@@ -526,10 +549,10 @@ template <> struct JsonContractTraits<RenderingControl::SetSegmentPaletteCommand
     }
 };
 
-template <> struct JsonContractTraits<RenderingControl::SetSegmentEffectCommand>
+template <> struct JsonContractTraits<RenderingControl::SetSegmentEffectStageCommand>
 {
     static constexpr std::string_view JsonSchema =
-        R"json({"type":"object","required":["segmentKey","effectId","effectParameters"],"properties":{"segmentKey":{"type":"string"},"effectId":{"type":"string"},"effectParameters":{"type":"array","items":{"type":"object"}}}})json";
+        R"json({"type":"object","required":["segmentKey","stageIndex","effectStage"],"properties":{"segmentKey":{"type":"string"},"stageIndex":{"type":"integer","minimum":0},"effectStage":{"type":"object"}}})json";
     [[nodiscard]] static JsonValidationResult validateJsonObject(const JsonObjectConst& json)
     {
         JsonValidationResult result =
@@ -539,36 +562,70 @@ template <> struct JsonContractTraits<RenderingControl::SetSegmentEffectCommand>
             return result;
         }
 
-        result = RenderingControl::Detail::requireStringField(json, "effectId", "Field 'effectId' must be a string");
+        result = RenderingControl::Detail::requireUint32Field(json, "stageIndex",
+                                                              "Field 'stageIndex' must be a non-negative integer");
         if (!result.ok)
         {
             return result;
         }
 
-        return RenderingControl::Detail::requireArrayField(json, "effectParameters",
-                                                           "Field 'effectParameters' must be an array");
+        return RenderingControl::Detail::requireObjectField(json, "effectStage",
+                                                            "Field 'effectStage' must be a JSON object");
     }
-    [[nodiscard]] static RenderingControl::SetSegmentEffectCommand fromJsonObject(const JsonObjectConst& json)
+    [[nodiscard]] static RenderingControl::SetSegmentEffectStageCommand fromJsonObject(const JsonObjectConst& json)
     {
-        RenderingControl::SetSegmentEffectCommand command;
+        RenderingControl::SetSegmentEffectStageCommand command;
         command.segmentKey = json["segmentKey"] | "";
-        command.effectId = json["effectId"] | "";
-        command.effectParameters =
-            RenderingControl::Detail::parseObjectArray<RenderEffectParameterConfig>(json, "effectParameters");
+        command.stageIndex = json["stageIndex"] | 0U;
+        command.effectStage =
+            RenderingControl::Detail::parseWrappedObject<RenderEffectStageConfig>(json, "effectStage");
         return command;
     }
-    [[nodiscard]] static JsonDocument toJsonDocument(const RenderingControl::SetSegmentEffectCommand& command)
+    [[nodiscard]] static JsonDocument toJsonDocument(const RenderingControl::SetSegmentEffectStageCommand& command)
     {
         JsonDocument document;
         JsonObject json = document.to<JsonObject>();
         json["segmentKey"] = command.segmentKey.c_str();
-        json["effectId"] = command.effectId.c_str();
-        RenderingControl::Detail::writeObjectArray(json, "effectParameters", command.effectParameters);
+        json["stageIndex"] = command.stageIndex;
+        RenderingControl::Detail::writeWrappedObject(json, "effectStage", command.effectStage);
         return document;
     }
 };
 
-template <> struct JsonContractTraits<RenderingControl::ReplaceSegmentEffectStagesCommand>
+template <> struct JsonContractTraits<RenderingControl::RemoveSegmentEffectStageCommand>
+{
+    static constexpr std::string_view JsonSchema =
+        R"json({"type":"object","required":["segmentKey","stageIndex"],"properties":{"segmentKey":{"type":"string"},"stageIndex":{"type":"integer","minimum":0}}})json";
+    [[nodiscard]] static JsonValidationResult validateJsonObject(const JsonObjectConst& json)
+    {
+        JsonValidationResult result =
+            RenderingControl::Detail::requireStringField(json, "segmentKey", "Field 'segmentKey' must be a string");
+        if (!result.ok)
+        {
+            return result;
+        }
+
+        return RenderingControl::Detail::requireUint32Field(json, "stageIndex",
+                                                            "Field 'stageIndex' must be a non-negative integer");
+    }
+    [[nodiscard]] static RenderingControl::RemoveSegmentEffectStageCommand fromJsonObject(const JsonObjectConst& json)
+    {
+        RenderingControl::RemoveSegmentEffectStageCommand command;
+        command.segmentKey = json["segmentKey"] | "";
+        command.stageIndex = json["stageIndex"] | 0U;
+        return command;
+    }
+    [[nodiscard]] static JsonDocument toJsonDocument(const RenderingControl::RemoveSegmentEffectStageCommand& command)
+    {
+        JsonDocument document;
+        JsonObject json = document.to<JsonObject>();
+        json["segmentKey"] = command.segmentKey.c_str();
+        json["stageIndex"] = command.stageIndex;
+        return document;
+    }
+};
+
+template <> struct JsonContractTraits<RenderingControl::SetSegmentEffectStagesCommand>
 {
     static constexpr std::string_view JsonSchema =
         R"json({"type":"object","required":["segmentKey","effectStages"],"properties":{"segmentKey":{"type":"string"},"effectStages":{"type":"array","items":{"type":"object"}}}})json";
@@ -584,63 +641,20 @@ template <> struct JsonContractTraits<RenderingControl::ReplaceSegmentEffectStag
         return RenderingControl::Detail::requireArrayField(json, "effectStages",
                                                            "Field 'effectStages' must be an array");
     }
-    [[nodiscard]] static RenderingControl::ReplaceSegmentEffectStagesCommand fromJsonObject(const JsonObjectConst& json)
+    [[nodiscard]] static RenderingControl::SetSegmentEffectStagesCommand fromJsonObject(const JsonObjectConst& json)
     {
-        RenderingControl::ReplaceSegmentEffectStagesCommand command;
+        RenderingControl::SetSegmentEffectStagesCommand command;
         command.segmentKey = json["segmentKey"] | "";
         command.effectStages =
             RenderingControl::Detail::parseObjectArray<RenderEffectStageConfig>(json, "effectStages");
         return command;
     }
-    [[nodiscard]] static JsonDocument toJsonDocument(const RenderingControl::ReplaceSegmentEffectStagesCommand& command)
+    [[nodiscard]] static JsonDocument toJsonDocument(const RenderingControl::SetSegmentEffectStagesCommand& command)
     {
         JsonDocument document;
         JsonObject json = document.to<JsonObject>();
         json["segmentKey"] = command.segmentKey.c_str();
         RenderingControl::Detail::writeObjectArray(json, "effectStages", command.effectStages);
-        return document;
-    }
-};
-
-template <> struct JsonContractTraits<RenderingControl::SetSegmentOverlayCommand>
-{
-    static constexpr std::string_view JsonSchema =
-        R"json({"type":"object","required":["segmentKey","overlayId","overlayParameters"],"properties":{"segmentKey":{"type":"string"},"overlayId":{"type":"string"},"overlayParameters":{"type":"array","items":{"type":"object"}}}})json";
-    [[nodiscard]] static JsonValidationResult validateJsonObject(const JsonObjectConst& json)
-    {
-        JsonValidationResult result =
-            RenderingControl::Detail::requireStringField(json, "segmentKey", "Field 'segmentKey' must be a string");
-        if (!result.ok)
-        {
-            return result;
-        }
-
-        result =
-            RenderingControl::Detail::requireStringField(json, "overlayId", "Field 'overlayId' must be a string");
-        if (!result.ok)
-        {
-            return result;
-        }
-
-        return RenderingControl::Detail::requireArrayField(json, "overlayParameters",
-                                                           "Field 'overlayParameters' must be an array");
-    }
-    [[nodiscard]] static RenderingControl::SetSegmentOverlayCommand fromJsonObject(const JsonObjectConst& json)
-    {
-        RenderingControl::SetSegmentOverlayCommand command;
-        command.segmentKey = json["segmentKey"] | "";
-        command.overlayId = json["overlayId"] | "";
-        command.overlayParameters =
-            RenderingControl::Detail::parseObjectArray<RenderEffectParameterConfig>(json, "overlayParameters");
-        return command;
-    }
-    [[nodiscard]] static JsonDocument toJsonDocument(const RenderingControl::SetSegmentOverlayCommand& command)
-    {
-        JsonDocument document;
-        JsonObject json = document.to<JsonObject>();
-        json["segmentKey"] = command.segmentKey.c_str();
-        json["overlayId"] = command.overlayId.c_str();
-        RenderingControl::Detail::writeObjectArray(json, "overlayParameters", command.overlayParameters);
         return document;
     }
 };
@@ -671,6 +685,7 @@ template <> struct JsonContractTraits<RenderingControl::SetSegmentDisplayCommand
                 return RenderingControl::Detail::invalidPayload("Each color entry must be an object");
             }
         }
+
         return JsonValidationResult::success();
     }
     [[nodiscard]] static RenderingControl::SetSegmentDisplayCommand fromJsonObject(const JsonObjectConst& json)

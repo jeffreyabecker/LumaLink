@@ -119,13 +119,16 @@ SegmentConfig makeSegmentConfig()
 
 } // namespace
 
-EffectRegistration makeRegisteredEffect()
+EffectRegistration
+makeRegisteredEffect(const char* effectId = "effects.test.validated",
+                     PicoLED::Render::EffectStageKind stageKind = PicoLED::Render::EffectStageKind::Source)
 {
     EffectRegistration registration;
-    registration.id = "effects.test.validated";
+    registration.id = effectId;
     registration.displayName = "Validated";
     registration.sourceModule = "effects.test";
     registration.description = "Validated assignment test effect";
+    registration.stageKind = stageKind;
 
     EffectParameterDescriptor speed;
     speed.id = "speed";
@@ -442,33 +445,39 @@ void test_rendering_manager_validates_known_effect_assignments_and_applies_defau
     renderingManager.bindEffectManager(effectManager);
     TEST_ASSERT_TRUE(renderingManager.begin());
     TEST_ASSERT_TRUE(effectManager.registerEffect(makeRegisteredEffect()));
+    TEST_ASSERT_TRUE(effectManager.registerEffect(
+        makeRegisteredEffect("effects.test.overlay", PicoLED::Render::EffectStageKind::Filter)));
     TEST_ASSERT_TRUE(renderingManager.upsertSegment(makeSegment("main", "aurora")));
 
     TEST_ASSERT_TRUE(
         renderingManager.setSegmentEffect("main", "effects.test.validated", {makeIntegerParameter("speed", 7)}));
     TEST_ASSERT_TRUE(
-        renderingManager.setSegmentOverlay("main", "effects.test.validated", {makeIntegerParameter("speed", 6)}));
+        renderingManager.setSegmentOverlay("main", "effects.test.overlay", {makeIntegerParameter("speed", 6)}));
 
     const RenderStateConfig persistedRenderState =
         PicoLED::RenderingManagerSerialization::readConfigDocument<RenderStateConfig>(
             configurationManager, PicoLED::RenderingManagerSerialization::Detail::RenderStateDocumentKey);
+    const auto baseSpeedParameter =
+        std::find_if(persistedRenderState.segments[0].effectStages[0].parameters.begin(),
+                     persistedRenderState.segments[0].effectStages[0].parameters.end(),
+                     [](const PicoLED::RenderEffectParameterConfig& parameter) { return parameter.id == "speed"; });
+    const auto baseModeParameter =
+        std::find_if(persistedRenderState.segments[0].effectStages[0].parameters.begin(),
+                     persistedRenderState.segments[0].effectStages[0].parameters.end(),
+                     [](const PicoLED::RenderEffectParameterConfig& parameter) { return parameter.id == "mode"; });
     TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(persistedRenderState.segments.size()));
     TEST_ASSERT_EQUAL_UINT32(2, static_cast<uint32_t>(persistedRenderState.segments[0].effectStages.size()));
     TEST_ASSERT_EQUAL_STRING("effects.test.validated",
                              persistedRenderState.segments[0].effectStages[0].effectId.c_str());
     TEST_ASSERT_EQUAL_UINT32(2,
                              static_cast<uint32_t>(persistedRenderState.segments[0].effectStages[0].parameters.size()));
-    TEST_ASSERT_EQUAL_STRING("speed", persistedRenderState.segments[0].effectStages[0].parameters[0].id.c_str());
-    TEST_ASSERT_TRUE(
-        std::holds_alternative<int32_t>(persistedRenderState.segments[0].effectStages[0].parameters[0].value));
-    TEST_ASSERT_EQUAL_INT32(7, std::get<int32_t>(persistedRenderState.segments[0].effectStages[0].parameters[0].value));
-    TEST_ASSERT_EQUAL_STRING("mode", persistedRenderState.segments[0].effectStages[0].parameters[1].id.c_str());
-    TEST_ASSERT_TRUE(
-        std::holds_alternative<std::string>(persistedRenderState.segments[0].effectStages[0].parameters[1].value));
-    TEST_ASSERT_EQUAL_STRING(
-        "steady", std::get<std::string>(persistedRenderState.segments[0].effectStages[0].parameters[1].value).c_str());
-    TEST_ASSERT_EQUAL_STRING("effects.test.validated",
-                             persistedRenderState.segments[0].effectStages[1].effectId.c_str());
+    TEST_ASSERT_TRUE(baseSpeedParameter != persistedRenderState.segments[0].effectStages[0].parameters.end());
+    TEST_ASSERT_TRUE(baseModeParameter != persistedRenderState.segments[0].effectStages[0].parameters.end());
+    TEST_ASSERT_TRUE(std::holds_alternative<int32_t>(baseSpeedParameter->value));
+    TEST_ASSERT_EQUAL_INT32(7, std::get<int32_t>(baseSpeedParameter->value));
+    TEST_ASSERT_TRUE(std::holds_alternative<std::string>(baseModeParameter->value));
+    TEST_ASSERT_EQUAL_STRING("steady", std::get<std::string>(baseModeParameter->value).c_str());
+    TEST_ASSERT_EQUAL_STRING("effects.test.overlay", persistedRenderState.segments[0].effectStages[1].effectId.c_str());
     TEST_ASSERT_EQUAL_UINT32(2,
                              static_cast<uint32_t>(persistedRenderState.segments[0].effectStages[1].parameters.size()));
 
@@ -477,7 +486,7 @@ void test_rendering_manager_validates_known_effect_assignments_and_applies_defau
     TEST_ASSERT_FALSE(renderingManager.setSegmentEffect(
         "main", "effects.test.validated", {RenderEffectParameterDto{.id = "unknown", .value = int32_t{1}}}));
     TEST_ASSERT_FALSE(
-        renderingManager.setSegmentOverlay("main", "effects.test.validated", {makeIntegerParameter("speed", 99)}));
+        renderingManager.setSegmentOverlay("main", "effects.test.overlay", {makeIntegerParameter("speed", 99)}));
 }
 
 void test_rendering_manager_persists_render_parameter_values_without_type_metadata()

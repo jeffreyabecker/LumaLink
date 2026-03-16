@@ -221,6 +221,12 @@ inline void writeOneWireTimingJson(JsonObject& json, const OneWireTimingConfig& 
         return std::string(json | "");
     }
 
+    if (json.is<int8_t>() || json.is<int16_t>() || json.is<int32_t>() || json.is<int64_t>() || json.is<uint8_t>() ||
+        json.is<uint16_t>() || json.is<uint32_t>())
+    {
+        return static_cast<int32_t>(json | 0);
+    }
+
     if (json.is<float>() || json.is<double>())
     {
         return static_cast<float>(json | 0.0f);
@@ -654,6 +660,8 @@ template <> struct JsonContractTraits<SegmentRunConfig>
 
 template <> struct JsonContractTraits<SegmentDefinitionConfig>
 {
+    static constexpr std::string_view JsonSchema = R"json({"type":"object"})json";
+
     [[nodiscard]] static SegmentDefinitionConfig fromJsonObject(const JsonObjectConst& json)
     {
         return RenderingManagerSerialization::Detail::parseSegmentDefinitionConfig(json);
@@ -670,6 +678,9 @@ template <> struct JsonContractTraits<SegmentDefinitionConfig>
 
 template <> struct JsonContractTraits<SegmentConfig>
 {
+    static constexpr std::string_view JsonSchema =
+        R"json({"type":"object","required":["segs"],"properties":{"segs":{"type":"array","items":{"type":"object"}}}})json";
+
     [[nodiscard]] static SegmentConfig fromJsonObject(const JsonObjectConst& json)
     {
         SegmentConfig config;
@@ -733,6 +744,8 @@ template <> struct JsonContractTraits<LightOutputConfig>
 
 template <> struct JsonContractTraits<OutputConfig>
 {
+    static constexpr std::string_view JsonSchema = R"json({"type":"object"})json";
+
     [[nodiscard]] static OutputConfig fromJsonObject(const JsonObjectConst& json)
     {
         return RenderingManagerSerialization::Detail::parseOutputConfig(json);
@@ -751,6 +764,9 @@ template <> struct JsonContractTraits<OutputConfig>
 
 template <> struct JsonContractTraits<OutputsConfig>
 {
+    static constexpr std::string_view JsonSchema =
+        R"json({"type":"object","required":["outs"],"properties":{"outs":{"type":"array","items":{"type":"object"}}}})json";
+
     [[nodiscard]] static OutputsConfig fromJsonObject(const JsonObjectConst& json)
     {
         OutputsConfig config;
@@ -782,6 +798,8 @@ template <> struct JsonContractTraits<OutputsConfig>
 
 template <> struct JsonContractTraits<RenderEffectParameterConfig>
 {
+    static constexpr std::string_view JsonSchema = R"json({"type":"object"})json";
+
     [[nodiscard]] static RenderEffectParameterConfig fromJsonObject(const JsonObjectConst& json)
     {
         return RenderingManagerSerialization::Detail::parseRenderEffectParameterConfig(json);
@@ -798,6 +816,8 @@ template <> struct JsonContractTraits<RenderEffectParameterConfig>
 
 template <> struct JsonContractTraits<RenderEffectStageConfig>
 {
+    static constexpr std::string_view JsonSchema = R"json({"type":"object"})json";
+
     [[nodiscard]] static RenderEffectStageConfig fromJsonObject(const JsonObjectConst& json)
     {
         return RenderingManagerSerialization::Detail::parseRenderEffectStageConfig(json);
@@ -814,6 +834,8 @@ template <> struct JsonContractTraits<RenderEffectStageConfig>
 
 template <> struct JsonContractTraits<SegmentRenderStateConfig>
 {
+    static constexpr std::string_view JsonSchema = R"json({"type":"object"})json";
+
     [[nodiscard]] static SegmentRenderStateConfig fromJsonObject(const JsonObjectConst& json)
     {
         return RenderingManagerSerialization::Detail::parseSegmentRenderStateConfig(json);
@@ -830,6 +852,9 @@ template <> struct JsonContractTraits<SegmentRenderStateConfig>
 
 template <> struct JsonContractTraits<RenderStateConfig>
 {
+    static constexpr std::string_view JsonSchema =
+        R"json({"type":"object","required":["segs"],"properties":{"segs":{"type":"array","items":{"type":"object"}}}})json";
+
     [[nodiscard]] static RenderStateConfig fromJsonObject(const JsonObjectConst& json)
     {
         RenderStateConfig config;

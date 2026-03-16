@@ -87,7 +87,10 @@ uint32_t testNow()
     return 100;
 }
 
-[[nodiscard]] std::string makeCatalogSource(const std::string_view paletteId) { return std::string(paletteId); }
+[[nodiscard]] std::string makeCatalogSource(const std::string_view paletteId)
+{
+    return std::string(paletteId);
+}
 
 [[nodiscard]] QueryContext serialQueryContext(const uint32_t correlationId = 1000)
 {
@@ -688,26 +691,29 @@ void test_kernel_registers_control_catalog_query_as_baseline_contract_during_con
     TEST_ASSERT_EQUAL_UINT32(1, result.response->schemaVersion);
     TEST_ASSERT_EQUAL_UINT32(kernel.controlCatalog().catalogGeneration(), result.response->stateVersion);
     TEST_ASSERT_EQUAL_UINT32(kernel.controlCatalog().catalogGeneration(), result.response->catalogGeneration);
-    TEST_ASSERT_EQUAL_UINT32(19, result.response->contracts.size());
-    TEST_ASSERT_EQUAL_STRING("command.rendering.outputs.replace", result.response->contracts[0].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("command.rendering.segment.display.set", result.response->contracts[1].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("command.rendering.segment.effect.set", result.response->contracts[2].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("command.rendering.segment.effects.replace", result.response->contracts[3].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("command.rendering.segment.overlay.set", result.response->contracts[4].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("command.rendering.segment.palette.set", result.response->contracts[5].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("command.rendering.segment.render-mode.set", result.response->contracts[6].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("command.rendering.segments.replace", result.response->contracts[7].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("command.rendering.state.replace", result.response->contracts[8].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("command.system.state.apply", result.response->contracts[9].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("query.control.catalog", result.response->contracts[10].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("query.effect.catalog", result.response->contracts[11].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("query.module.catalog", result.response->contracts[12].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("query.palette.catalog", result.response->contracts[13].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("query.palette.get", result.response->contracts[14].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("query.rendering.outputs", result.response->contracts[15].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("query.rendering.segments", result.response->contracts[16].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("query.rendering.state", result.response->contracts[17].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("query.system.state", result.response->contracts[18].id.c_str());
+    TEST_ASSERT_EQUAL_UINT32(22, result.response->contracts.size());
+    TEST_ASSERT_EQUAL_STRING("command.rendering.output.add", result.response->contracts[0].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("command.rendering.output.remove", result.response->contracts[1].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("command.rendering.segment.add", result.response->contracts[2].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("command.rendering.segment.display.set", result.response->contracts[3].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("command.rendering.segment.effect-stage.remove", result.response->contracts[4].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("command.rendering.segment.effect-stage.set", result.response->contracts[5].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("command.rendering.segment.effect-stages.set", result.response->contracts[6].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("command.rendering.segment.palette.set", result.response->contracts[7].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("command.rendering.segment.remove", result.response->contracts[8].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("command.rendering.segment.render-mode.set", result.response->contracts[9].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("command.rendering.segment.state.remove", result.response->contracts[10].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("command.rendering.segment.state.upsert", result.response->contracts[11].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("command.system.state.apply", result.response->contracts[12].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("query.control.catalog", result.response->contracts[13].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("query.effect.catalog", result.response->contracts[14].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("query.module.catalog", result.response->contracts[15].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("query.palette.catalog", result.response->contracts[16].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("query.palette.get", result.response->contracts[17].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("query.rendering.outputs", result.response->contracts[18].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("query.rendering.segments", result.response->contracts[19].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("query.rendering.state", result.response->contracts[20].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("query.system.state", result.response->contracts[21].id.c_str());
 }
 
 void test_kernel_registers_effect_catalog_query_and_flows_tags()

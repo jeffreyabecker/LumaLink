@@ -25,36 +25,39 @@ class RenderingControlService
     class OutputsQueryHandler;
     class SegmentsQueryHandler;
     class RenderStateQueryHandler;
-    class ReplaceOutputsCommandHandler;
-    class ReplaceSegmentsCommandHandler;
-    class ReplaceRenderStateCommandHandler;
+    class AddOutputCommandHandler;
+    class RemoveOutputCommandHandler;
+    class AddSegmentDefinitionCommandHandler;
+    class RemoveSegmentDefinitionCommandHandler;
+    class UpsertSegmentStateCommandHandler;
+    class RemoveSegmentStateCommandHandler;
     class SetSegmentRenderModeCommandHandler;
     class SetSegmentPaletteCommandHandler;
-    class SetSegmentEffectCommandHandler;
-    class ReplaceSegmentEffectStagesCommandHandler;
-    class SetSegmentOverlayCommandHandler;
+    class SetSegmentEffectStageCommandHandler;
+    class RemoveSegmentEffectStageCommandHandler;
+    class SetSegmentEffectStagesCommandHandler;
     class SetSegmentDisplayCommandHandler;
 
-    [[nodiscard]] static RenderingControl::OutputsConfigReadModel
-    buildOutputsReadModel(const RenderingManager& renderingManager);
-    [[nodiscard]] static RenderingControl::SegmentConfigReadModel
-    buildSegmentReadModel(const RenderingManager& renderingManager);
-    [[nodiscard]] static RenderingControl::RenderStateConfigReadModel
-    buildRenderStateReadModel(const RenderingManager& renderingManager);
+    [[nodiscard]] static OutputsConfig buildOutputsReadModel(const RenderingManager& renderingManager);
+    [[nodiscard]] static SegmentConfig buildSegmentReadModel(const RenderingManager& renderingManager);
+    [[nodiscard]] static RenderStateConfig buildRenderStateReadModel(const RenderingManager& renderingManager);
     [[nodiscard]] static uint32_t configuredStateVersion(const RenderingManager& renderingManager);
 
     RenderingManager* renderingManager_ = nullptr;
     OutputsQueryHandler* outputsQueryHandler_ = nullptr;
     SegmentsQueryHandler* segmentsQueryHandler_ = nullptr;
     RenderStateQueryHandler* renderStateQueryHandler_ = nullptr;
-    ReplaceOutputsCommandHandler* replaceOutputsCommandHandler_ = nullptr;
-    ReplaceSegmentsCommandHandler* replaceSegmentsCommandHandler_ = nullptr;
-    ReplaceRenderStateCommandHandler* replaceRenderStateCommandHandler_ = nullptr;
+    AddOutputCommandHandler* addOutputCommandHandler_ = nullptr;
+    RemoveOutputCommandHandler* removeOutputCommandHandler_ = nullptr;
+    AddSegmentDefinitionCommandHandler* addSegmentDefinitionCommandHandler_ = nullptr;
+    RemoveSegmentDefinitionCommandHandler* removeSegmentDefinitionCommandHandler_ = nullptr;
+    UpsertSegmentStateCommandHandler* upsertSegmentStateCommandHandler_ = nullptr;
+    RemoveSegmentStateCommandHandler* removeSegmentStateCommandHandler_ = nullptr;
     SetSegmentRenderModeCommandHandler* setSegmentRenderModeCommandHandler_ = nullptr;
     SetSegmentPaletteCommandHandler* setSegmentPaletteCommandHandler_ = nullptr;
-    SetSegmentEffectCommandHandler* setSegmentEffectCommandHandler_ = nullptr;
-    ReplaceSegmentEffectStagesCommandHandler* replaceSegmentEffectStagesCommandHandler_ = nullptr;
-    SetSegmentOverlayCommandHandler* setSegmentOverlayCommandHandler_ = nullptr;
+    SetSegmentEffectStageCommandHandler* setSegmentEffectStageCommandHandler_ = nullptr;
+    RemoveSegmentEffectStageCommandHandler* removeSegmentEffectStageCommandHandler_ = nullptr;
+    SetSegmentEffectStagesCommandHandler* setSegmentEffectStagesCommandHandler_ = nullptr;
     SetSegmentDisplayCommandHandler* setSegmentDisplayCommandHandler_ = nullptr;
 };
 

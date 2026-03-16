@@ -25,6 +25,12 @@ class RenderingManager
     bool begin();
     [[nodiscard]] bool ready() const;
 
+    [[nodiscard]] bool addOutput(OutputConfig outputConfig);
+    [[nodiscard]] bool removeOutput(std::string_view outputKey);
+    [[nodiscard]] bool addSegmentDefinition(SegmentDefinitionConfig segmentDefinition);
+    [[nodiscard]] bool removeSegmentDefinition(std::string_view segmentKey);
+    [[nodiscard]] bool upsertSegmentState(const SegmentRenderStateConfig& segmentConfig);
+    [[nodiscard]] bool removeSegmentState(std::string_view segmentKey);
     [[nodiscard]] bool upsertSegment(ConfiguredRenderSegmentState segment);
     [[nodiscard]] bool removeSegment(std::string_view segmentKey);
     [[nodiscard]] bool clear();
@@ -35,6 +41,9 @@ class RenderingManager
                                         std::vector<RenderEffectParameterDto> effectParameters = {});
     [[nodiscard]] bool setSegmentOverlay(std::string_view segmentKey, std::string overlayId,
                                          std::vector<RenderEffectParameterDto> overlayParameters = {});
+    [[nodiscard]] bool setSegmentEffectStage(std::string_view segmentKey, uint32_t stageIndex,
+                                             ConfiguredRenderEffectStage effectStage);
+    [[nodiscard]] bool removeSegmentEffectStage(std::string_view segmentKey, uint32_t stageIndex);
     [[nodiscard]] bool setSegmentEffectStages(std::string_view segmentKey,
                                               std::vector<ConfiguredRenderEffectStage> effectStages);
     [[nodiscard]] bool setSegmentDisplay(std::string_view segmentKey, std::vector<Color> colors);
