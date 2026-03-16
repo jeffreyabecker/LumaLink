@@ -6,9 +6,8 @@
 namespace PicoLED
 {
 
-class CommandBus;
+
 class Kernel;
-class QueryBus;
 
 class Module
 {
@@ -44,18 +43,6 @@ class Module
     virtual bool setup(Kernel& kernel)
     {
         (void)kernel;
-        return true;
-    }
-
-    virtual bool registerCommandHandlers(CommandBus& commands)
-    {
-        (void)commands;
-        return true;
-    }
-
-    virtual bool registerQueryHandlers(QueryBus& queries)
-    {
-        (void)queries;
         return true;
     }
 

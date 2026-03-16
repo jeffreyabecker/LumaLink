@@ -662,3 +662,10 @@ class MessageBus
 };
 
 } // namespace PicoLED::MsgBus
+
+namespace PicoLED
+{
+
+using MessageBus = MsgBus::MessageBus;
+
+} // namespace PicoLED

@@ -3,11 +3,6 @@
 #include <span>
 #include <string_view>
 
-#include "control/CommandBus.h"
-#include "control/ControlCatalogProvider.h"
-#include "control/ControlDispatcher.h"
-#include "control/QueryBus.h"
-#include "control/contracts/rendering/RenderingControlContracts.h"
 #include "config/RenderingConfigs.h"
 #include "kernel/ConfigurationManager.h"
 #include "kernel/ConfiguredRenderStateStore.h"
@@ -27,7 +22,7 @@ namespace Rendering
 {
 [[nodiscard]] bool registerRenderingMessages(MessageBus& messageBus, RenderingManager& renderingManager);
 }
-}
+} // namespace MsgBus
 
 using MessageBus = MsgBus::MessageBus;
 
@@ -47,8 +42,6 @@ class RenderingManager
     [[nodiscard]] bool removeOutput(std::string_view outputKey);
     [[nodiscard]] bool addSegmentDefinition(SegmentDefinitionConfig segmentDefinition);
     [[nodiscard]] bool removeSegmentDefinition(std::string_view segmentKey);
-    [[nodiscard]] bool upsertSegmentState(std::string_view segmentKey);
-    [[nodiscard]] bool removeSegmentState(std::string_view segmentKey);
     [[nodiscard]] bool upsertSegment(ConfiguredRenderSegmentState segment);
     [[nodiscard]] bool removeSegment(std::string_view segmentKey);
     [[nodiscard]] bool clear();
@@ -61,34 +54,15 @@ class RenderingManager
     [[nodiscard]] bool setSegmentEffectStages(std::string_view segmentKey,
                                               std::vector<ConfiguredRenderEffectStage> effectStages);
     [[nodiscard]] bool setSegmentDisplay(std::string_view segmentKey, std::vector<Color> colors);
-    [[nodiscard]] bool registerControlHandlers(CommandBus& commands, QueryBus& queries, std::string_view owner);
-    [[nodiscard]] bool registerControlCatalog(ControlCatalogProvider& catalog, std::string_view provider) const;
-    [[nodiscard]] bool registerControlDispatcher(ControlDispatcher& dispatcher, std::string_view provider) const;
     [[nodiscard]] uint32_t stateVersion() const;
-    [[nodiscard]] std::optional<OutputConfig> findConfiguredOutput(std::string_view outputKey) const;
-    [[nodiscard]] std::optional<SegmentDefinitionConfig>
-    findConfiguredSegmentDefinition(std::string_view segmentKey) const;
-    [[nodiscard]] std::optional<SegmentRenderStateConfig> findConfiguredSegmentState(std::string_view segmentKey) const;
+    [[nodiscard]] const OutputsConfig& outputsConfig() const { return outputsConfig_; }
+    [[nodiscard]] const SegmentConfig& segmentConfig() const { return segmentConfig_; }
+    [[nodiscard]] std::span<const ConfiguredRenderSegmentState> configuredSegments() const
+    {
+        return configuredState_.segments();
+    }
 
   private:
-    class OutputQueryHandler;
-    class SegmentDefinitionQueryHandler;
-    class SegmentStateQueryHandler;
-    class AddOutputCommandHandler;
-    class RemoveOutputCommandHandler;
-    class AddSegmentDefinitionCommandHandler;
-    class RemoveSegmentDefinitionCommandHandler;
-    class UpsertSegmentStateCommandHandler;
-    class RemoveSegmentStateCommandHandler;
-    class SetSegmentRenderModeCommandHandler;
-    class SetSegmentPaletteCommandHandler;
-    class SetSegmentEffectStageCommandHandler;
-    class RemoveSegmentEffectStageCommandHandler;
-    class SetSegmentEffectStagesCommandHandler;
-    class SetSegmentDisplayCommandHandler;
-
-    void bindControlHandlers();
-
     [[nodiscard]] uint32_t outputGeneration() const;
     [[nodiscard]] uint32_t mappingGeneration() const;
     [[nodiscard]] bool hasOutputDefinition(std::string_view outputKey) const;
@@ -114,26 +88,12 @@ class RenderingManager
     [[nodiscard]] SegmentRenderStateConfig
     toSegmentRenderStateConfig(const ConfiguredRenderSegmentState& segment) const;
 
-    friend bool MsgBus::Rendering::registerRenderingMessages(MessageBus& messageBus, RenderingManager& renderingManager);
+    friend bool MsgBus::Rendering::registerRenderingMessages(MessageBus& messageBus,
+                                                             RenderingManager& renderingManager);
 
     ConfigurationManager& configurationManager_;
     const EffectManager* effectManager_ = nullptr;
     IRenderCommandQueue* renderCommandQueue_ = nullptr;
-    OutputQueryHandler* outputQueryHandler_ = nullptr;
-    SegmentDefinitionQueryHandler* segmentDefinitionQueryHandler_ = nullptr;
-    SegmentStateQueryHandler* segmentStateQueryHandler_ = nullptr;
-    AddOutputCommandHandler* addOutputCommandHandler_ = nullptr;
-    RemoveOutputCommandHandler* removeOutputCommandHandler_ = nullptr;
-    AddSegmentDefinitionCommandHandler* addSegmentDefinitionCommandHandler_ = nullptr;
-    RemoveSegmentDefinitionCommandHandler* removeSegmentDefinitionCommandHandler_ = nullptr;
-    UpsertSegmentStateCommandHandler* upsertSegmentStateCommandHandler_ = nullptr;
-    RemoveSegmentStateCommandHandler* removeSegmentStateCommandHandler_ = nullptr;
-    SetSegmentRenderModeCommandHandler* setSegmentRenderModeCommandHandler_ = nullptr;
-    SetSegmentPaletteCommandHandler* setSegmentPaletteCommandHandler_ = nullptr;
-    SetSegmentEffectStageCommandHandler* setSegmentEffectStageCommandHandler_ = nullptr;
-    RemoveSegmentEffectStageCommandHandler* removeSegmentEffectStageCommandHandler_ = nullptr;
-    SetSegmentEffectStagesCommandHandler* setSegmentEffectStagesCommandHandler_ = nullptr;
-    SetSegmentDisplayCommandHandler* setSegmentDisplayCommandHandler_ = nullptr;
     OutputsConfig outputsConfig_{};
     SegmentConfig segmentConfig_{};
     ConfiguredRenderStateStore configuredState_{};

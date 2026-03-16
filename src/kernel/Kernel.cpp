@@ -7,11 +7,11 @@
 #include <task.h>
 #endif
 
-#include "control/ControlCatalogProvider.h"
-#include "control/contracts/catalog/ControlCatalogContracts.h"
-#include "control/contracts/effects/EffectControlContracts.h"
+#include "msgbus/effects/EffectCatalogMessageRegistration.h"
+#include "msgbus/palettes/PaletteCatalogMessageRegistration.h"
+#include "msgbus/rendering/RenderingMessageRegistration.h"
+#include "msgbus/system/SystemControlMessageRegistration.h"
 #include "module/Module.h"
-#include "module/ModuleCatalogContracts.h"
 #include "module/ModuleRegistry.h"
 #include "observability/Logger.h"
 #include "util/Time.h"
@@ -39,11 +39,8 @@ constexpr std::string_view RenderingSetupFailed = "RENDERING_SETUP_FAILED";
 constexpr std::string_view ModuleManagerInitFailed = "MODULE_MANAGER_INIT_FAILED";
 constexpr std::string_view ModuleConfigureFailed = "MODULE_CONFIGURE_FAILED";
 constexpr std::string_view ModuleSetupFailed = "MODULE_SETUP_FAILED";
-constexpr std::string_view ModuleCommandRegistrationFailed = "MODULE_COMMAND_REGISTRATION_FAILED";
-constexpr std::string_view ModuleQueryRegistrationFailed = "MODULE_QUERY_REGISTRATION_FAILED";
 constexpr std::string_view ModuleBeginFailed = "MODULE_BEGIN_FAILED";
-constexpr std::string_view KernelCommandRegistrationFailed = "KERNEL_COMMAND_REGISTRATION_FAILED";
-constexpr std::string_view KernelQueryRegistrationFailed = "KERNEL_QUERY_REGISTRATION_FAILED";
+constexpr std::string_view KernelMessageRegistrationFailed = "KERNEL_MESSAGE_REGISTRATION_FAILED";
 constexpr std::string_view KernelTaskStartFailed = "KERNEL_TASK_START_FAILED";
 
 [[nodiscard]] bool isValidTaskCoreAffinity(const KernelTaskCore coreAffinity)
@@ -93,22 +90,7 @@ constexpr std::string_view KernelTaskStartFailed = "KERNEL_TASK_START_FAILED";
 }
 #endif
 
-[[nodiscard]] const char* controlSourceName(ControlSource source)
-{
-    switch (source)
-    {
-        case ControlSource::Http:
-            return "http";
-        case ControlSource::Serial:
-            return "serial";
-        case ControlSource::Ddp:
-            return "ddp";
-        case ControlSource::Module:
-            return "module";
-    }
 
-    return "module";
-}
 
 [[nodiscard]] bool isPaletteRegistrationPhase(const KernelPhase phase)
 {
@@ -150,10 +132,6 @@ Kernel::Kernel(ConfigurationManager& configurationManager, HardwareManager& hard
     renderingManager_.bindRenderCommandQueue(*ownedRenderCommandQueue_);
     ownedRenderPipeline_ =
         std::make_unique<RenderPipeline>(*ownedRenderCommandQueue_, &effectManager_, &paletteManager_);
-    controlDispatcher_.bind(commandBus_, queryBus_, controlCatalogProvider_);
-    commandBus_.setExecutionObserver(
-        [this](std::string_view typeKey, const CommandContext& context, const CommandResult& result)
-        { logCommandExecution(typeKey, context, result); });
 }
 
 Kernel::Kernel(ConfigurationManager& configurationManager, HardwareManager& hardwareManager,
@@ -169,10 +147,6 @@ Kernel::Kernel(ConfigurationManager& configurationManager, HardwareManager& hard
     renderingManager_.bindRenderCommandQueue(*ownedRenderCommandQueue_);
     ownedRenderPipeline_ =
         std::make_unique<RenderPipeline>(*ownedRenderCommandQueue_, &effectManager_, &paletteManager_);
-    controlDispatcher_.bind(commandBus_, queryBus_, controlCatalogProvider_);
-    commandBus_.setExecutionObserver(
-        [this](std::string_view typeKey, const CommandContext& context, const CommandResult& result)
-        { logCommandExecution(typeKey, context, result); });
 }
 
 bool Kernel::configure()
@@ -199,7 +173,7 @@ bool Kernel::configure()
         return false;
     }
 
-    if (!registerBaselineContracts())
+    if (!registerBaselineMessages())
     {
         return false;
     }
@@ -301,22 +275,6 @@ bool Kernel::setup()
             continue;
         }
 
-        if (!module->registerCommandHandlers(commandBus_) &&
-            !handleModuleFailure(*module, ModuleCommandRegistrationFailed, "Module command registration failed"))
-        {
-            return false;
-        }
-
-        if (!module->isEnabled())
-        {
-            continue;
-        }
-
-        if (!module->registerQueryHandlers(queryBus_) &&
-            !handleModuleFailure(*module, ModuleQueryRegistrationFailed, "Module query registration failed"))
-        {
-            return false;
-        }
     }
 
     if (!applyPendingModulePalettes())
@@ -497,44 +455,14 @@ bool Kernel::isTaskStarted(const std::string_view name) const
     return task != nullptr && task->started;
 }
 
-CommandBus& Kernel::commands()
+MessageBus& Kernel::messageBus()
 {
-    return commandBus_;
+    return messageBus_;
 }
 
-const CommandBus& Kernel::commands() const
+const MessageBus& Kernel::messageBus() const
 {
-    return commandBus_;
-}
-
-QueryBus& Kernel::queries()
-{
-    return queryBus_;
-}
-
-const QueryBus& Kernel::queries() const
-{
-    return queryBus_;
-}
-
-ControlCatalogProvider& Kernel::controlCatalog()
-{
-    return controlCatalogProvider_;
-}
-
-const ControlCatalogProvider& Kernel::controlCatalog() const
-{
-    return controlCatalogProvider_;
-}
-
-ControlDispatcher& Kernel::controlDispatcher()
-{
-    return controlDispatcher_;
-}
-
-const ControlDispatcher& Kernel::controlDispatcher() const
-{
-    return controlDispatcher_;
+    return messageBus_;
 }
 
 Logger& Kernel::logger()
@@ -697,88 +625,24 @@ bool Kernel::unregisterTasksByOwner(const std::string_view owner)
     return tasks_.size() != before;
 }
 
-bool Kernel::registerBaselineContracts()
+bool Kernel::registerBaselineMessages()
 {
-    if (baselineContractsRegistered_)
+    if (baselineMessagesRegistered_)
     {
         return true;
     }
 
-    systemControlService_.bindHandlers(rebootCommandHandler_, turnOffLightsCommandHandler_,
-                                       getSystemStateQueryHandler_);
-    if (!systemControlService_.registerHandlers(commandBus_, queryBus_, KernelSubsystem, rebootCommandHandler_,
-                                                turnOffLightsCommandHandler_, getSystemStateQueryHandler_))
+    if (!MsgBus::System::registerSystemControlMessages(messageBus_) ||
+        !MsgBus::Palettes::registerPaletteCatalogMessages(messageBus_, paletteManager_) ||
+        !MsgBus::Effects::registerEffectCatalogMessages(messageBus_, effectManager_) ||
+        !MsgBus::Rendering::registerRenderingMessages(messageBus_, renderingManager_))
     {
-        addIssue(KernelSubsystem, KernelCommandRegistrationFailed, "Baseline command registration failed", true);
+        addIssue(KernelSubsystem, KernelMessageRegistrationFailed, "Baseline message registration failed", true);
         (void)transitionTo(KernelPhase::Faulted);
         return false;
     }
 
-    if (!paletteManager_.registerControlHandlers(commandBus_, queryBus_, PaletteSubsystem))
-    {
-        addIssue(KernelSubsystem, KernelQueryRegistrationFailed, "Baseline palette contract registration failed", true);
-        (void)transitionTo(KernelPhase::Faulted);
-        return false;
-    }
-
-    if (!renderingManager_.registerControlHandlers(commandBus_, queryBus_, RenderingSubsystem))
-    {
-        addIssue(KernelSubsystem, KernelQueryRegistrationFailed, "Baseline rendering contract registration failed",
-                 true);
-        (void)transitionTo(KernelPhase::Faulted);
-        return false;
-    }
-
-    if (!systemControlService_.registerCatalog(controlCatalogProvider_, KernelSubsystem) ||
-        !systemControlService_.registerDispatcher(controlDispatcher_, KernelSubsystem) ||
-        !paletteManager_.registerControlCatalog(controlCatalogProvider_, PaletteSubsystem) ||
-        !paletteManager_.registerControlDispatcher(controlDispatcher_, PaletteSubsystem) ||
-        !renderingManager_.registerControlCatalog(controlCatalogProvider_, RenderingSubsystem) ||
-        !renderingManager_.registerControlDispatcher(controlDispatcher_, RenderingSubsystem) ||
-        !controlCatalogProvider_.registerQueryContract<GetControlCatalogQuery, ControlCatalogReadModel>(
-            KernelSubsystem) ||
-        !controlDispatcher_.registerQuery<GetControlCatalogQuery, ControlCatalogReadModel>(KernelSubsystem) ||
-        !controlCatalogProvider_.registerQueryContract<EffectControl::GetEffectCatalogQuery,
-                                                       EffectControl::EffectCatalogReadModel>(EffectSubsystem) ||
-        !controlDispatcher_.registerQuery<EffectControl::GetEffectCatalogQuery, EffectControl::EffectCatalogReadModel>(
-            EffectSubsystem) ||
-        !controlCatalogProvider_.registerQueryContract<GetModuleCatalogQuery, ModuleCatalogReadModel>(
-            KernelSubsystem) ||
-        !controlDispatcher_.registerQuery<GetModuleCatalogQuery, ModuleCatalogReadModel>(KernelSubsystem))
-    {
-        addIssue(KernelSubsystem, KernelQueryRegistrationFailed, "Baseline control catalog registration failed", true);
-        (void)transitionTo(KernelPhase::Faulted);
-        return false;
-    }
-
-    controlCatalogQueryHandler_.bind(controlCatalogProvider_);
-    if (!queryBus_.registerHandler<GetControlCatalogQuery, ControlCatalogReadModel>(KernelSubsystem,
-                                                                                    controlCatalogQueryHandler_))
-    {
-        addIssue(KernelSubsystem, KernelQueryRegistrationFailed, "Baseline query registration failed", true);
-        (void)transitionTo(KernelPhase::Faulted);
-        return false;
-    }
-
-    moduleCatalogQueryHandler_.bind(moduleManager_, commandBus_, queryBus_);
-    if (!queryBus_.registerHandler<GetModuleCatalogQuery, ModuleCatalogReadModel>(KernelSubsystem,
-                                                                                  moduleCatalogQueryHandler_))
-    {
-        addIssue(KernelSubsystem, KernelQueryRegistrationFailed, "Baseline query registration failed", true);
-        (void)transitionTo(KernelPhase::Faulted);
-        return false;
-    }
-
-    effectCatalogQueryHandler_.bind(effectManager_);
-    if (!queryBus_.registerHandler<EffectControl::GetEffectCatalogQuery, EffectControl::EffectCatalogReadModel>(
-            EffectSubsystem, effectCatalogQueryHandler_))
-    {
-        addIssue(KernelSubsystem, KernelQueryRegistrationFailed, "Baseline query registration failed", true);
-        (void)transitionTo(KernelPhase::Faulted);
-        return false;
-    }
-
-    baselineContractsRegistered_ = true;
+    baselineMessagesRegistered_ = true;
     return true;
 }
 
@@ -796,45 +660,9 @@ bool Kernel::handleInvalidTransition(KernelPhase expectedPhase, std::string_view
     return false;
 }
 
-void Kernel::logCommandExecution(std::string_view typeKey, const CommandContext& context, const CommandResult& result)
-{
-    std::string message = result.ok ? "Command succeeded" : "Command failed";
-    message += ": type=";
-    message += typeKey;
-    message += ", code=";
-    message += result.code;
-    message += ", source=";
-    message += controlSourceName(context.source);
-
-    if (!context.actor.empty())
-    {
-        message += ", actor=";
-        message += context.actor;
-    }
-
-    if (!result.message.empty())
-    {
-        message += ", message=";
-        message += result.message;
-    }
-
-    std::string scope = std::string("command:") + std::string(typeKey);
-
-    if (result.ok)
-    {
-        logger_.info(std::move(message), std::move(scope), result.correlationId);
-        return;
-    }
-
-    logger_.warn(std::move(message), std::move(scope), result.correlationId);
-}
-
 bool Kernel::handleModuleFailure(const Module& module, std::string_view code, std::string_view message)
 {
-    commandBus_.unregisterOwner(module.name());
-    queryBus_.unregisterOwner(module.name());
-    (void)controlCatalogProvider_.unregisterProvider(module.name());
-    (void)controlDispatcher_.unregisterProvider(module.name());
+    messageBus_.unregisterOwner(module.name());
     (void)unregisterTasksByOwner(module.name());
     discardPendingModulePalettes(module.name());
     addIssue(module.name(), code, message, module.isCritical());

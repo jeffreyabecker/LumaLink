@@ -91,3 +91,13 @@ static constexpr std::string_view SystemControlOwner = "SystemControl";
 }
 
 } // namespace PicoLED::MsgBus::System
+
+namespace PicoLED
+{
+
+[[nodiscard]] inline bool registerSystemControlMessages(MessageBus& messageBus)
+{
+    return MsgBus::System::registerSystemControlMessages(messageBus);
+}
+
+} // namespace PicoLED

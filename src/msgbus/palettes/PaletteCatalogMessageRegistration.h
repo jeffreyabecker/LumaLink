@@ -70,3 +70,14 @@ handleGetPaletteCatalogMessage(const PaletteCatalogStore& paletteStore, GetPalet
 }
 
 } // namespace PicoLED::MsgBus::Palettes
+
+namespace PicoLED
+{
+
+[[nodiscard]] inline bool registerPaletteCatalogMessages(MessageBus& messageBus,
+                                                         const PaletteCatalogStore& paletteStore)
+{
+    return MsgBus::Palettes::registerPaletteCatalogMessages(messageBus, paletteStore);
+}
+
+} // namespace PicoLED

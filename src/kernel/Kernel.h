@@ -8,19 +8,15 @@
 #include <string_view>
 #include <vector>
 
-#include "control/CommandBus.h"
-#include "control/ControlCatalogProvider.h"
-#include "control/ControlDispatcher.h"
-#include "control/QueryBus.h"
-#include "control/services/SystemControlService.h"
+#include "msgbus/MessageBus.h"
 #include "render/PaletteDefinitions.h"
 #include "kernel/ConfigurationManager.h"
-#include "kernel/EffectCatalogQuery.h"
+
 #include "kernel/EffectManager.h"
 #include "kernel/HardwareManager.h"
 #include "kernel/PaletteCatalogStore.h"
 #include "kernel/RenderingManager.h"
-#include "module/ModuleCatalogQuery.h"
+
 #include "module/ModuleManager.h"
 #include "render/RuntimePaletteTypes.h"
 #include "render/RenderCommandQueue.h"
@@ -92,14 +88,9 @@ class Kernel
     [[nodiscard]] std::span<const KernelTaskRegistration> tasks() const;
     [[nodiscard]] bool hasTask(std::string_view name) const;
     [[nodiscard]] bool isTaskStarted(std::string_view name) const;
-    [[nodiscard]] CommandBus& commands();
-    [[nodiscard]] const CommandBus& commands() const;
-    [[nodiscard]] QueryBus& queries();
-    [[nodiscard]] const QueryBus& queries() const;
-    [[nodiscard]] ControlCatalogProvider& controlCatalog();
-    [[nodiscard]] const ControlCatalogProvider& controlCatalog() const;
-    [[nodiscard]] ControlDispatcher& controlDispatcher();
-    [[nodiscard]] const ControlDispatcher& controlDispatcher() const;
+    [[nodiscard]] MessageBus& messageBus();
+    [[nodiscard]] const MessageBus& messageBus() const;
+
     [[nodiscard]] Logger& logger();
     [[nodiscard]] const Logger& logger() const;
     [[nodiscard]] bool registerModulePalette(std::string_view sourceModule, std::string paletteId,
@@ -116,7 +107,7 @@ class Kernel
   private:
     static constexpr std::size_t MaxStartupIssues = 8;
 
-    [[nodiscard]] bool registerBaselineContracts();
+    [[nodiscard]] bool registerBaselineMessages();
     [[nodiscard]] bool registerBuiltInModules();
     [[nodiscard]] bool startRegisteredTasks();
     [[nodiscard]] bool applyPendingModulePalettes();
@@ -127,7 +118,7 @@ class Kernel
     [[nodiscard]] bool handleInvalidTransition(KernelPhase expectedPhase, std::string_view attemptedAction);
     [[nodiscard]] bool handleModuleFailure(const class Module& module, std::string_view code, std::string_view message);
     [[nodiscard]] bool transitionTo(KernelPhase nextPhase);
-    void logCommandExecution(std::string_view typeKey, const CommandContext& context, const CommandResult& result);
+
     void addIssue(std::string_view subsystem, std::string_view code, std::string_view message, bool isCritical);
 
     std::unique_ptr<RenderingManager> ownedRenderingManager_{};
@@ -141,18 +132,9 @@ class Kernel
     RenderingManager& renderingManager_;
     ModuleManager& moduleManager_;
     Logger& logger_;
-    CommandBus commandBus_{};
-    QueryBus queryBus_{};
-    ControlCatalogProvider controlCatalogProvider_{};
-    ControlDispatcher controlDispatcher_{};
-    ControlCatalogQueryHandler controlCatalogQueryHandler_{};
-    SystemControlService systemControlService_{};
-    RebootCommandHandler rebootCommandHandler_{};
-    TurnOffLightsCommandHandler turnOffLightsCommandHandler_{};
-    GetSystemStateQueryHandler getSystemStateQueryHandler_{};
-    ModuleCatalogQueryHandler moduleCatalogQueryHandler_{};
-    EffectCatalogQueryHandler effectCatalogQueryHandler_{};
-    bool baselineContractsRegistered_ = false;
+    MessageBus messageBus_{};
+
+    bool baselineMessagesRegistered_ = false;
     KernelPhase phase_ = KernelPhase::Constructed;
     std::array<StartupIssue, MaxStartupIssues> startupIssues_{};
     std::size_t startupIssueCount_ = 0;

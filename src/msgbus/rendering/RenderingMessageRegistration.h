@@ -17,6 +17,91 @@ namespace Detail
 
 static constexpr std::string_view RenderingOwner = "Rendering";
 
+[[nodiscard]] inline std::string_view outputConfigKey(const OutputConfig& outputConfig)
+{
+    return std::visit([](const auto& concreteConfig) -> std::string_view { return concreteConfig.key; },
+                      outputConfig.value);
+}
+
+[[nodiscard]] inline ConfiguredRenderSegmentState makeDefaultConfiguredRenderSegment(const std::string_view segmentKey)
+{
+    ConfiguredRenderSegmentState segment;
+    segment.segmentKey = segmentKey;
+    return segment;
+}
+
+[[nodiscard]] inline std::optional<OutputConfig> findOutputSnapshot(const RenderingManager& renderingManager,
+                                                                    const std::string_view outputKey)
+{
+    for (const OutputConfig& output : renderingManager.outputsConfig().outputs)
+    {
+        if (outputConfigKey(output) == outputKey)
+        {
+            return output;
+        }
+    }
+
+    return std::nullopt;
+}
+
+[[nodiscard]] inline std::optional<SegmentDefinitionConfig>
+findSegmentDefinitionSnapshot(const RenderingManager& renderingManager, const std::string_view segmentKey)
+{
+    for (const SegmentDefinitionConfig& segment : renderingManager.segmentConfig().segments)
+    {
+        if (segment.key == segmentKey)
+        {
+            return segment;
+        }
+    }
+
+    return std::nullopt;
+}
+
+[[nodiscard]] inline SegmentRenderStateConfig toSegmentRenderStateConfig(const ConfiguredRenderSegmentState& segment)
+{
+    SegmentRenderStateConfig entry;
+    entry.segmentKey = segment.segmentKey;
+    entry.renderMode = segment.renderMode;
+    entry.paletteSource = segment.paletteSource;
+    entry.paletteParameters.reserve(segment.paletteParameters.size());
+    for (const RenderPaletteParameterDto& parameter : segment.paletteParameters)
+    {
+        entry.paletteParameters.push_back(RenderPaletteParameterConfig{parameter.id, parameter.value});
+    }
+
+    entry.effectStages.reserve(segment.effectStages.size());
+    for (const ConfiguredRenderEffectStage& effectStage : segment.effectStages)
+    {
+        RenderEffectStageConfig stageConfig;
+        stageConfig.effectId = effectStage.requestedEffectId;
+        stageConfig.enabled = effectStage.enabled;
+        stageConfig.parameters.reserve(effectStage.parameterValues.size());
+        for (const RenderEffectParameterDto& parameter : effectStage.parameterValues)
+        {
+            stageConfig.parameters.push_back(RenderEffectParameterConfig{parameter.id, parameter.value});
+        }
+
+        entry.effectStages.push_back(std::move(stageConfig));
+    }
+
+    return entry;
+}
+
+[[nodiscard]] inline std::optional<SegmentRenderStateConfig>
+findSegmentStateSnapshot(const RenderingManager& renderingManager, const std::string_view segmentKey)
+{
+    for (const ConfiguredRenderSegmentState& segment : renderingManager.configuredSegments())
+    {
+        if (segment.segmentKey == segmentKey)
+        {
+            return toSegmentRenderStateConfig(segment);
+        }
+    }
+
+    return std::nullopt;
+}
+
 [[nodiscard]] inline std::expected<RenderingMutationResponse, std::vector<MessageDispatchError>>
 makeRenderingMutationSuccess(const uint32_t previousStateVersion, const uint32_t stateVersion)
 {
@@ -55,7 +140,7 @@ parsePostRenderingOutputsMessage(const JsonObjectConst& json, const MessageConte
     validation.requireObjectField(json, "output", "Field 'output' must be a JSON object");
     if (const auto error = validation.firstError(); error.has_value())
     {
-        return makeRenderingInvalidPayload<PostRenderingOutputsMessage>(*error);
+        return makeRenderingInvalidPayload<PostRenderingOutputsMessage>(std::move(*error));
     }
 
     return PostRenderingOutputsMessage{
@@ -70,7 +155,7 @@ parseDeleteRenderingOutputMessage(const JsonObjectConst& json, const MessageCont
     validation.requireStringField(json, "outputKey", "Field 'outputKey' must be a string");
     if (const auto error = validation.firstError(); error.has_value())
     {
-        return makeRenderingInvalidPayload<DeleteRenderingOutputMessage>(*error);
+        return makeRenderingInvalidPayload<DeleteRenderingOutputMessage>(std::move(*error));
     }
 
     return DeleteRenderingOutputMessage{.outputKey = json["outputKey"] | ""};
@@ -83,7 +168,7 @@ parsePostRenderingSegmentsMessage(const JsonObjectConst& json, const MessageCont
     validation.requireObjectField(json, "segment", "Field 'segment' must be a JSON object");
     if (const auto error = validation.firstError(); error.has_value())
     {
-        return makeRenderingInvalidPayload<PostRenderingSegmentsMessage>(*error);
+        return makeRenderingInvalidPayload<PostRenderingSegmentsMessage>(std::move(*error));
     }
 
     return PostRenderingSegmentsMessage{
@@ -98,7 +183,7 @@ parseDeleteRenderingSegmentDefinitionMessage(const JsonObjectConst& json, const 
     validation.requireStringField(json, "segmentKey", "Field 'segmentKey' must be a string");
     if (const auto error = validation.firstError(); error.has_value())
     {
-        return makeRenderingInvalidPayload<DeleteRenderingSegmentDefinitionMessage>(*error);
+        return makeRenderingInvalidPayload<DeleteRenderingSegmentDefinitionMessage>(std::move(*error));
     }
 
     return DeleteRenderingSegmentDefinitionMessage{.segmentKey = json["segmentKey"] | ""};
@@ -111,7 +196,7 @@ parsePutRenderingSegmentStateMessage(const JsonObjectConst& json, const MessageC
     validation.requireStringField(json, "segmentKey", "Field 'segmentKey' must be a string");
     if (const auto error = validation.firstError(); error.has_value())
     {
-        return makeRenderingInvalidPayload<PutRenderingSegmentStateMessage>(*error);
+        return makeRenderingInvalidPayload<PutRenderingSegmentStateMessage>(std::move(*error));
     }
 
     return PutRenderingSegmentStateMessage{.segmentKey = json["segmentKey"] | ""};
@@ -124,7 +209,7 @@ parseDeleteRenderingSegmentStateMessage(const JsonObjectConst& json, const Messa
     validation.requireStringField(json, "segmentKey", "Field 'segmentKey' must be a string");
     if (const auto error = validation.firstError(); error.has_value())
     {
-        return makeRenderingInvalidPayload<DeleteRenderingSegmentStateMessage>(*error);
+        return makeRenderingInvalidPayload<DeleteRenderingSegmentStateMessage>(std::move(*error));
     }
 
     return DeleteRenderingSegmentStateMessage{.segmentKey = json["segmentKey"] | ""};
@@ -140,7 +225,7 @@ parsePutRenderingSegmentStateRenderModeMessage(const JsonObjectConst& json, cons
 
     if (const auto error = validation.firstError(); error.has_value())
     {
-        return makeRenderingInvalidPayload<PutRenderingSegmentStateRenderModeMessage>(*error);
+        return makeRenderingInvalidPayload<PutRenderingSegmentStateRenderModeMessage>(std::move(*error));
     }
 
     SegmentRenderMode parsedRenderMode = SegmentRenderMode::Effect;
@@ -170,7 +255,7 @@ parsePutRenderingSegmentStatePaletteMessage(const JsonObjectConst& json, const M
 
     if (const auto error = validation.firstError(); error.has_value())
     {
-        return makeRenderingInvalidPayload<PutRenderingSegmentStatePaletteMessage>(*error);
+        return makeRenderingInvalidPayload<PutRenderingSegmentStatePaletteMessage>(std::move(*error));
     }
 
     PutRenderingSegmentStatePaletteMessage message;
@@ -197,7 +282,7 @@ parsePutRenderingSegmentStateEffectStageMessage(const JsonObjectConst& json, con
         .requireObjectField(json, "effectStage", "Field 'effectStage' must be a JSON object");
     if (const auto error = validation.firstError(); error.has_value())
     {
-        return makeRenderingInvalidPayload<PutRenderingSegmentStateEffectStageMessage>(*error);
+        return makeRenderingInvalidPayload<PutRenderingSegmentStateEffectStageMessage>(std::move(*error));
     }
 
     return PutRenderingSegmentStateEffectStageMessage{
@@ -215,7 +300,7 @@ parseDeleteRenderingSegmentStateEffectStageMessage(const JsonObjectConst& json, 
         .requireUint32Field(json, "stageIndex", "Field 'stageIndex' must be a non-negative integer");
     if (const auto error = validation.firstError(); error.has_value())
     {
-        return makeRenderingInvalidPayload<DeleteRenderingSegmentStateEffectStageMessage>(*error);
+        return makeRenderingInvalidPayload<DeleteRenderingSegmentStateEffectStageMessage>(std::move(*error));
     }
 
     return DeleteRenderingSegmentStateEffectStageMessage{
@@ -232,7 +317,7 @@ parsePutRenderingSegmentStateEffectStagesMessage(const JsonObjectConst& json, co
         .requireArrayField(json, "effectStages", "Field 'effectStages' must be an array");
     if (const auto error = validation.firstError(); error.has_value())
     {
-        return makeRenderingInvalidPayload<PutRenderingSegmentStateEffectStagesMessage>(*error);
+        return makeRenderingInvalidPayload<PutRenderingSegmentStateEffectStagesMessage>(std::move(*error));
     }
 
     PutRenderingSegmentStateEffectStagesMessage message;
@@ -256,7 +341,7 @@ parsePutRenderingSegmentStateDisplayMessage(const JsonObjectConst& json, const M
         .requireStringField(json, "colors", "Field 'colors' must be a string");
     if (const auto error = validation.firstError(); error.has_value())
     {
-        return makeRenderingInvalidPayload<PutRenderingSegmentStateDisplayMessage>(*error);
+        return makeRenderingInvalidPayload<PutRenderingSegmentStateDisplayMessage>(std::move(*error));
     }
 
     PutRenderingSegmentStateDisplayMessage message;
@@ -278,7 +363,7 @@ parseGetRenderingOutputMessage(const JsonObjectConst& json, const MessageContext
     validation.requireStringField(json, "outputKey", "Field 'outputKey' must be a string");
     if (const auto error = validation.firstError(); error.has_value())
     {
-        return makeRenderingInvalidPayload<GetRenderingOutputMessage>(*error);
+        return makeRenderingInvalidPayload<GetRenderingOutputMessage>(std::move(*error));
     }
 
     return GetRenderingOutputMessage{.outputKey = json["outputKey"] | ""};
@@ -291,7 +376,7 @@ parseGetRenderingSegmentDefinitionMessage(const JsonObjectConst& json, const Mes
     validation.requireStringField(json, "segmentKey", "Field 'segmentKey' must be a string");
     if (const auto error = validation.firstError(); error.has_value())
     {
-        return makeRenderingInvalidPayload<GetRenderingSegmentDefinitionMessage>(*error);
+        return makeRenderingInvalidPayload<GetRenderingSegmentDefinitionMessage>(std::move(*error));
     }
 
     return GetRenderingSegmentDefinitionMessage{.segmentKey = json["segmentKey"] | ""};
@@ -304,7 +389,7 @@ parseGetRenderingSegmentStateMessage(const JsonObjectConst& json, const MessageC
     validation.requireStringField(json, "segmentKey", "Field 'segmentKey' must be a string");
     if (const auto error = validation.firstError(); error.has_value())
     {
-        return makeRenderingInvalidPayload<GetRenderingSegmentStateMessage>(*error);
+        return makeRenderingInvalidPayload<GetRenderingSegmentStateMessage>(std::move(*error));
     }
 
     return GetRenderingSegmentStateMessage{.segmentKey = json["segmentKey"] | ""};
@@ -422,7 +507,7 @@ handlePutRenderingSegmentStateMessage(RenderingManager& renderingManager, PutRen
     }
 
     const uint32_t previousStateVersion = renderingManager.stateVersion();
-    if (!renderingManager.upsertSegmentState(message.segmentKey))
+    if (!renderingManager.upsertSegment(makeDefaultConfiguredRenderSegment(message.segmentKey)))
     {
         return makeRenderingFailure(context, "SEGMENT_STATE_UPSERT_FAILED", "Segment state update was rejected");
     }
@@ -441,7 +526,7 @@ handleDeleteRenderingSegmentStateMessage(RenderingManager& renderingManager,
     }
 
     const uint32_t previousStateVersion = renderingManager.stateVersion();
-    if (!renderingManager.removeSegmentState(message.segmentKey))
+    if (!renderingManager.removeSegment(message.segmentKey))
     {
         return makeRenderingFailure(context, "SEGMENT_STATE_REMOVE_FAILED", "Segment state remove was rejected");
     }
@@ -636,7 +721,7 @@ handleGetRenderingOutputMessage(RenderingManager& renderingManager, GetRendering
         return makeRenderingFailure(context, "RENDERING_QUERY_UNAVAILABLE", "Output query handler is not initialized");
     }
 
-    const auto output = renderingManager.findConfiguredOutput(message.outputKey);
+    const auto output = findOutputSnapshot(renderingManager, message.outputKey);
     if (!output.has_value())
     {
         return makeRenderingFailure(context, "RENDERING_OUTPUT_NOT_FOUND", "Requested output was not found");
@@ -660,7 +745,7 @@ handleGetRenderingSegmentDefinitionMessage(RenderingManager& renderingManager,
                                     "Segment definition query handler is not initialized");
     }
 
-    const auto segment = renderingManager.findConfiguredSegmentDefinition(message.segmentKey);
+    const auto segment = findSegmentDefinitionSnapshot(renderingManager, message.segmentKey);
     if (!segment.has_value())
     {
         return makeRenderingFailure(context, "RENDERING_SEGMENT_NOT_FOUND",
@@ -684,7 +769,7 @@ handleGetRenderingSegmentStateMessage(RenderingManager& renderingManager, GetRen
                                     "Segment state query handler is not initialized");
     }
 
-    const auto segment = renderingManager.findConfiguredSegmentState(message.segmentKey);
+    const auto segment = findSegmentStateSnapshot(renderingManager, message.segmentKey);
     if (!segment.has_value())
     {
         return makeRenderingFailure(context, "RENDERING_SEGMENT_STATE_NOT_FOUND",
@@ -929,3 +1014,13 @@ handleGetRenderingSegmentStateMessage(RenderingManager& renderingManager, GetRen
 }
 
 } // namespace PicoLED::MsgBus::Rendering
+
+namespace PicoLED
+{
+
+[[nodiscard]] inline bool registerRenderingMessages(MessageBus& messageBus, RenderingManager& renderingManager)
+{
+    return MsgBus::Rendering::registerRenderingMessages(messageBus, renderingManager);
+}
+
+} // namespace PicoLED

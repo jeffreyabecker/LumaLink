@@ -220,3 +220,24 @@ class ValidationBuilder
 };
 
 } // namespace PicoLED::MsgBus
+
+namespace PicoLED
+{
+
+using MsgBus::MessageContext;
+using MsgBus::MessageDispatchError;
+using MsgBus::MessageDispatchFailedCode;
+using MsgBus::MessageDispatchFailedText;
+using MsgBus::MessageDispatchResult;
+using MsgBus::MessageHandledText;
+using MsgBus::MessageNotSupportedCode;
+using MsgBus::MessageNotSupportedText;
+using MsgBus::MessageOkCode;
+using MsgBus::MessagePayloadInvalidCode;
+using MsgBus::MessagePayloadInvalidText;
+using MsgBus::MessageRequestInvalidCode;
+using MsgBus::MessageRequestInvalidText;
+using MsgBus::MessageResponseInvalidCode;
+using MsgBus::MessageResponseInvalidText;
+
+} // namespace PicoLED

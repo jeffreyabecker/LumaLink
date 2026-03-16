@@ -73,3 +73,13 @@ handleGetEffectCatalogMessage(const EffectManager& effectManager, GetEffectCatal
 }
 
 } // namespace PicoLED::MsgBus::Effects
+
+namespace PicoLED
+{
+
+[[nodiscard]] inline bool registerEffectCatalogMessages(MessageBus& messageBus, const EffectManager& effectManager)
+{
+    return MsgBus::Effects::registerEffectCatalogMessages(messageBus, effectManager);
+}
+
+} // namespace PicoLED
