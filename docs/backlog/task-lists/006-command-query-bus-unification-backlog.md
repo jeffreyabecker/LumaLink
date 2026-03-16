@@ -92,6 +92,10 @@ Recommended serializer registration model:
 - Only message ids exposed through transport adapters need serializer bindings.
 - Serializer bindings should call explicit free codec helpers rather than relying on type traits, member codec methods, or hidden per-type JSON specialization.
 
+## Implementation Task Authoring Guardrails
+
+For task-authoring rules for the new `src/msgbus/` path, use `docs/usage/msgbus-implementation-task-rules.md` as the explicit reference document.
+
 Recommended registration helper model:
 
 - Provide one control-layer helper that registers the typed handler with `MessageBus` and the JSON binding with the boundary registry in one call.
@@ -353,9 +357,9 @@ System commands:
 
 System and catalog queries:
 - Current state: the control catalog query already has a unified-path implementation via [src/msgbus/control/ControlCatalogMessages.h](c:/ode/pled/src/msgbus/control/ControlCatalogMessages.h) and the built-in catalog handling in [src/msgbus/MessageBus.h](c:/ode/pled/src/msgbus/MessageBus.h); the remaining system and catalog queries below are still pending ports.
-- [ ] `GetSystemStateQuery`: `query.system.state` -> `get /system/state` from [src/control/contracts/system/queries/GetSystemStateQuery.h](c:/ode/pled/src/control/contracts/system/queries/GetSystemStateQuery.h)
 - [x] `GetControlCatalogQuery`: `query.control.catalog` -> `get /control/catalog` from [src/control/contracts/catalog/queries/GetControlCatalogQuery.h](c:/ode/pled/src/control/contracts/catalog/queries/GetControlCatalogQuery.h)
-- [ ] `GetEffectCatalogQuery`: `query.effect.catalog` -> `get /effects` from [src/control/contracts/effects/queries/GetEffectCatalogQuery.h](c:/ode/pled/src/control/contracts/effects/queries/GetEffectCatalogQuery.h)
+- [x] `GetEffectCatalogQuery`: `query.effect.catalog` -> `get /effects` from [src/control/contracts/effects/queries/GetEffectCatalogQuery.h](c:/ode/pled/src/control/contracts/effects/queries/GetEffectCatalogQuery.h)
+- [x] `GetPaletteCatalogQuery`: `query.palette.catalog` -> `get /palettes` from [src/control/contracts/palette/queries/GetPaletteCatalogQuery.h](c:/ode/pled/src/control/contracts/palette/queries/GetPaletteCatalogQuery.h)
 - [ ] `GetModuleCatalogQuery`: `query.module.catalog` -> `get /modules` from [src/module/ModuleCatalogContracts.h](c:/ode/pled/src/module/ModuleCatalogContracts.h)
 
 Rendering commands:
@@ -377,9 +381,7 @@ Rendering queries:
 - [ ] `GetSegmentDefinitionQuery`: `query.rendering.segment.definition` -> `get /rendering/segment-definition` from [src/control/contracts/rendering/queries/GetSegmentDefinitionQuery.h](c:/ode/pled/src/control/contracts/rendering/queries/GetSegmentDefinitionQuery.h)
 - [ ] `GetSegmentStateQuery`: `query.rendering.segment.state` -> `get /rendering/segment-state` from [src/control/contracts/rendering/queries/GetSegmentStateQuery.h](c:/ode/pled/src/control/contracts/rendering/queries/GetSegmentStateQuery.h)
 
-Palette queries:
-- [ ] `GetPaletteCatalogQuery`: `query.palette.catalog` -> `get /palettes` from [src/control/contracts/palette/queries/GetPaletteCatalogQuery.h](c:/ode/pled/src/control/contracts/palette/queries/GetPaletteCatalogQuery.h)
-- [ ] `GetPaletteQuery`: `query.palette.get` -> `get /palette` from [src/control/contracts/palette/queries/GetPaletteQuery.h](c:/ode/pled/src/control/contracts/palette/queries/GetPaletteQuery.h)
+
 
 Serial control queries:
 - [ ] `GetSerialControlStatusQuery`: `query.serial.control.status` -> `get /serial/control/status` from [src/modules/serial_control/queries/GetSerialControlStatusQuery.h](c:/ode/pled/src/modules/serial_control/queries/GetSerialControlStatusQuery.h)

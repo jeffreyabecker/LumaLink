@@ -35,10 +35,11 @@ handlePostSystemGlobalLightStateMessage(PostSystemGlobalLightStateMessage&& mess
 static constexpr std::string_view SystemControlOwner = "SystemControl";
 } // namespace Detail
 
-[[nodiscard]] inline bool registerSystemControlMessages(MessageBus& messageBus)
+[[nodiscard]] inline bool registerSystemControlMessages(MessageBus& messageBus,
+                                                        const std::string_view owner = Detail::SystemControlOwner)
 {
     return messageBus.registerHandler(
-               Detail::SystemControlOwner,
+               owner,
                HandlerRegistration<PostSystemRebootMessage>{
                    .messageId = PostSystemRebootMessage::MessageId,
                    .messageSchema = {},
@@ -52,7 +53,7 @@ static constexpr std::string_view SystemControlOwner = "SystemControl";
                    { return serializeSystemMutationResponse(response); },
                }) &&
            messageBus.registerHandler(
-               Detail::SystemControlOwner,
+               owner,
                HandlerRegistration<PostSystemGlobalLightStateMessage>{
                    .messageId = PostSystemGlobalLightStateMessage::MessageId,
                    .messageSchema = PostSystemGlobalLightStateMessage::JsonSchema,

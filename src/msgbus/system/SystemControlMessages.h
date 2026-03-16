@@ -33,6 +33,15 @@ inline constexpr std::string_view SystemGlobalLightStateJsonSchema =
     return document;
 }
 
+[[nodiscard]] inline SystemMutationResponse parseSystemMutationResponse(const JsonObjectConst& json)
+{
+    return SystemMutationResponse{
+        .schemaVersion = json["schemaVersion"] | 1,
+        .stateVersion = json["stateVersion"] | 0,
+        .previousStateVersion = readOptional<uint32_t>(json, "previousStateVersion"),
+    };
+}
+
 struct SystemGlobalLightState
 {
     std::string state;

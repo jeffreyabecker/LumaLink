@@ -98,6 +98,7 @@ static constexpr <type> [CompilerConstant] = PICOLED_[COMPILER_CONSTANT];
 
 ## Msgbus Hard Rules
 
+- For msgbus implementation-task authoring guidance, explicitly reference `docs/usage/msgbus-implementation-task-rules.md`.
 - Treat the `src/msgbus/` seam as opt-in and minimal. Do not add abstractions there unless a concrete repeated need already exists in the same change.
 - Do not use `JsonContractTraits<T>` for `src/msgbus/` message contracts, msgbus results, or other firmware-owned DTOs in that seam.
 - Do not use member-owned JSON codec methods such as static `fromJsonObject(...)`, `writeJsonObject(...)`, or `toJsonObject()` for new `src/msgbus/` DTOs.
@@ -105,3 +106,4 @@ static constexpr <type> [CompilerConstant] = PICOLED_[COMPILER_CONSTANT];
 - Add only the codec direction that is actually required by a live caller in the same change. Do not add reverse-direction parsing or serialization "for completeness".
 - Prefer concrete free functions for msgbus endpoint implementations. Do not introduce generic helper templates or wrapper classes when the implementation can be written directly and clearly as one function per endpoint.
 - Avoid dedicated `*MessageHandlers` classes in `src/msgbus/` when they only forward to an existing owner or service. Register handlers directly and capture the required references in the `std::function` fields.
+- When authoring or reviewing new `src/msgbus/` work, treat `src/msgbus/system/SystemControlMessages.h` and `src/msgbus/system/SystemControlMessageRegistration.h` as known-good examples that are within bounds for codec placement, validation helpers, and direct handler registration.

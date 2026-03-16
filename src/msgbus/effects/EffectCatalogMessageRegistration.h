@@ -1,0 +1,75 @@
+#pragma once
+
+#include <string_view>
+#include <utility>
+
+#include "kernel/EffectManager.h"
+#include "msgbus/MessageBus.h"
+#include "msgbus/effects/EffectCatalogMessages.h"
+
+namespace PicoLED
+{
+
+namespace Detail
+{
+
+static constexpr std::string_view EffectCatalogOwner = "EffectCatalog";
+
+[[nodiscard]] inline EffectCatalogSnapshot buildEffectCatalogSnapshot(const EffectManager& effectManager)
+{
+    EffectCatalogSnapshot snapshot;
+    snapshot.stateVersion = effectManager.catalogVersion();
+    snapshot.catalogVersion = effectManager.catalogVersion();
+
+    for (const Render::EffectRegistration& registration : effectManager.registrations())
+    {
+        snapshot.effects.push_back(EffectCatalogEntry{
+            .id = registration.id,
+            .displayName = registration.displayName,
+            .sourceModule = registration.sourceModule,
+            .description = registration.description,
+            .tags = registration.tags,
+            .parameters = registration.parameters,
+        });
+    }
+
+    return snapshot;
+}
+
+[[nodiscard]] inline MessageDispatchResult<EffectCatalogSnapshot>
+handleGetEffectCatalogMessage(const EffectManager& effectManager, GetEffectCatalogMessage&& message,
+                              const MessageContext& context)
+{
+    (void)message;
+
+    if (!effectManager.ready())
+    {
+        return std::unexpected(std::vector{MessageDispatchError::failed(
+            context.correlationId, "EFFECT_CATALOG_UNAVAILABLE", "Effect catalog message handler is not initialized")});
+    }
+
+    return buildEffectCatalogSnapshot(effectManager);
+}
+
+} // namespace Detail
+
+[[nodiscard]] inline bool registerEffectCatalogMessages(MessageBus& messageBus, const EffectManager& effectManager)
+{
+    return messageBus.registerHandler(
+        Detail::EffectCatalogOwner,
+        HandlerRegistration<GetEffectCatalogMessage>{
+            .messageId = GetEffectCatalogMessage::MessageId,
+            .messageSchema = {},
+            .responseSchema = EffectCatalogSnapshot::JsonSchema,
+            .invoke = [&effectManager](GetEffectCatalogMessage&& message,
+                                       const MessageContext& context) -> MessageDispatchResult<EffectCatalogSnapshot>
+            { return Detail::handleGetEffectCatalogMessage(effectManager, std::move(message), context); },
+            .deserializePayload = [](JsonObjectConst, const MessageContext&)
+                -> std::expected<GetEffectCatalogMessage, MessageDispatchError> { return GetEffectCatalogMessage{}; },
+            .serializeResult = [](EffectCatalogSnapshot snapshot,
+                                  const MessageContext&) -> std::expected<JsonDocument, MessageDispatchError>
+            { return serializeEffectCatalogSnapshot(snapshot); },
+        });
+}
+
+} // namespace PicoLED
