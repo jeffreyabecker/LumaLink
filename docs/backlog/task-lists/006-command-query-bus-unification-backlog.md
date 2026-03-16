@@ -352,8 +352,9 @@ System commands:
 - [x] `TurnOffLightsCommand`: `command.system.lights.off` -> `post /system/global-light-state` from [src/control/contracts/system/commands/TurnOffLightsCommand.h](c:/ode/pled/src/control/contracts/system/commands/TurnOffLightsCommand.h)
 
 System and catalog queries:
+- Current state: the control catalog query already has a unified-path implementation via [src/msgbus/control/ControlCatalogMessages.h](c:/ode/pled/src/msgbus/control/ControlCatalogMessages.h) and the built-in catalog handling in [src/msgbus/MessageBus.h](c:/ode/pled/src/msgbus/MessageBus.h); the remaining system and catalog queries below are still pending ports.
 - [ ] `GetSystemStateQuery`: `query.system.state` -> `get /system/state` from [src/control/contracts/system/queries/GetSystemStateQuery.h](c:/ode/pled/src/control/contracts/system/queries/GetSystemStateQuery.h)
-- [ ] `GetControlCatalogQuery`: `query.control.catalog` -> `get /control/catalog` from [src/control/contracts/catalog/queries/GetControlCatalogQuery.h](c:/ode/pled/src/control/contracts/catalog/queries/GetControlCatalogQuery.h)
+- [x] `GetControlCatalogQuery`: `query.control.catalog` -> `get /control/catalog` from [src/control/contracts/catalog/queries/GetControlCatalogQuery.h](c:/ode/pled/src/control/contracts/catalog/queries/GetControlCatalogQuery.h)
 - [ ] `GetEffectCatalogQuery`: `query.effect.catalog` -> `get /effects` from [src/control/contracts/effects/queries/GetEffectCatalogQuery.h](c:/ode/pled/src/control/contracts/effects/queries/GetEffectCatalogQuery.h)
 - [ ] `GetModuleCatalogQuery`: `query.module.catalog` -> `get /modules` from [src/module/ModuleCatalogContracts.h](c:/ode/pled/src/module/ModuleCatalogContracts.h)
 
