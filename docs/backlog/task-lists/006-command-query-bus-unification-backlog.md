@@ -11,7 +11,7 @@ Status legend:
 
 ## Implementation Status
 
-Current status: proposed.
+Current status: Phase A defined in code and docs; legacy caller migration not started.
 
 The repo currently has two buses that are functionally equivalent in their registry and dispatch shape, but still maintain separate implementations and vocabulary:
 
@@ -274,10 +274,10 @@ This keeps the refactor focused on the root cause: duplicated message infrastruc
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| CQBUS-01 | todo | Define the parallel-port strategy for implementing the new bus under `src/msgbus/` without rewriting the legacy surface in place | none | The repo has one agreed implementation strategy covering folder placement, migration boundaries, and coexistence with the legacy control buses |
-| CQBUS-02 | todo | Audit and document which behaviors are truly universal message-bus mechanics versus legacy command/query vocabulary | CQBUS-01 | The repo has one agreed boundary note identifying what belongs to the shared message path and what is only compatibility surface area |
-| CQBUS-03 | todo | Define message-centric naming for shared registry, dispatch, and contract helpers | CQBUS-02 | Shared infrastructure in `src/msgbus/` no longer depends on command-centric names, and shared identifiers are renamed from `TypeKey`/`HasBusTypeKey` to `MessageId`/`HasMessageId` |
-| CQBUS-04 | todo | Define the public `MessageBus` API and migration shape for existing command/query callers | CQBUS-02, CQBUS-03 | The repo has one agreed shared bus surface with explicit typed dispatch and a clear compatibility story |
+| CQBUS-01 | done | Define the parallel-port strategy for implementing the new bus under `src/msgbus/` without rewriting the legacy surface in place | none | The repo has one agreed implementation strategy covering folder placement, migration boundaries, and coexistence with the legacy control buses |
+| CQBUS-02 | done | Audit and document which behaviors are truly universal message-bus mechanics versus legacy command/query vocabulary | CQBUS-01 | The repo has one agreed boundary note identifying what belongs to the shared message path and what is only compatibility surface area |
+| CQBUS-03 | done | Define message-centric naming for shared registry, dispatch, and contract helpers | CQBUS-02 | Shared infrastructure in `src/msgbus/` no longer depends on command-centric names, and shared identifiers are renamed from `TypeKey`/`HasBusTypeKey` to `MessageId`/`HasMessageId` |
+| CQBUS-04 | done | Define the public `MessageBus` API and migration shape for existing command/query callers | CQBUS-02, CQBUS-03 | The repo has one agreed shared bus surface with explicit typed dispatch and a clear compatibility story |
 
 ## Phase B - Extract Shared Registry Infrastructure
 
