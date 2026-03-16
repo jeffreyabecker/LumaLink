@@ -63,15 +63,6 @@ struct GetSerialControlStatusQuery
         (void)json;
         return GetSerialControlStatusQuery{};
     }
-
-    [[nodiscard]] JsonObject toJsonObject() const
-    {
-        jsonDocument_.clear();
-        return jsonDocument_.to<JsonObject>();
-    }
-
-  private:
-    mutable JsonDocument jsonDocument_;
 };
 
 struct SerialControlDiscoveryReadModel
@@ -178,15 +169,6 @@ struct GetSerialControlDiscoveryQuery
         (void)json;
         return GetSerialControlDiscoveryQuery{};
     }
-
-    [[nodiscard]] JsonObject toJsonObject() const
-    {
-        jsonDocument_.clear();
-        return jsonDocument_.to<JsonObject>();
-    }
-
-  private:
-    mutable JsonDocument jsonDocument_;
 };
 
 } // namespace SerialControl

@@ -33,7 +33,7 @@ class RenderingManager
     [[nodiscard]] bool removeOutput(std::string_view outputKey);
     [[nodiscard]] bool addSegmentDefinition(SegmentDefinitionConfig segmentDefinition);
     [[nodiscard]] bool removeSegmentDefinition(std::string_view segmentKey);
-    [[nodiscard]] bool upsertSegmentState(const SegmentRenderStateConfig& segmentConfig);
+    [[nodiscard]] bool upsertSegmentState(std::string_view segmentKey);
     [[nodiscard]] bool removeSegmentState(std::string_view segmentKey);
     [[nodiscard]] bool upsertSegment(ConfiguredRenderSegmentState segment);
     [[nodiscard]] bool removeSegment(std::string_view segmentKey);

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "control/contracts/ControlJsonCodecSupport.h"
 #include "util/Json.h"
 
 namespace PicoLED
@@ -107,11 +108,7 @@ template <> struct JsonContractTraits<Render::EffectParameterDescriptor>
         descriptor.minValue = EffectControl::Detail::readEffectNumericValue(json["minValue"]);
         descriptor.maxValue = EffectControl::Detail::readEffectNumericValue(json["maxValue"]);
 
-        for (JsonVariantConst optionValue : json["options"].as<JsonArrayConst>())
-        {
-            descriptor.options.push_back(
-                PicoLED::fromJsonObject<Render::EffectParameterOption>(optionValue.as<JsonObjectConst>()));
-        }
+        descriptor.options = ControlJsonCodecSupport::parseObjectArray<Render::EffectParameterOption>(json, "options");
 
         if (json["unit"].is<const char*>())
         {
@@ -134,13 +131,7 @@ template <> struct JsonContractTraits<Render::EffectParameterDescriptor>
         EffectControl::Detail::writeEffectNumericValue(json["minValue"], descriptor.minValue);
         EffectControl::Detail::writeEffectNumericValue(json["maxValue"], descriptor.maxValue);
 
-        JsonArray optionsJson = json["options"].to<JsonArray>();
-        for (const Render::EffectParameterOption& option : descriptor.options)
-        {
-            JsonDocument optionDocument = PicoLED::toJsonDocument(option);
-            JsonObject optionJson = optionsJson.add<JsonObject>();
-            optionJson.set(optionDocument.as<JsonObjectConst>());
-        }
+        ControlJsonCodecSupport::writeObjectArray(json, "options", descriptor.options);
 
         if (descriptor.unit.has_value())
         {
@@ -184,13 +175,9 @@ template <> struct JsonContractTraits<EffectControl::EffectCatalogEntryReadModel
         model.sourceModule = json["sourceModule"] | "";
         model.description = json["description"] | "";
         model.tags = json["tags"] | "";
-        model.palette = PicoLED::fromJsonObject<Render::EffectPaletteDescriptor>(json["palette"].as<JsonObjectConst>());
-
-        for (JsonVariantConst parameterValue : json["parameters"].as<JsonArrayConst>())
-        {
-            model.parameters.push_back(
-                PicoLED::fromJsonObject<Render::EffectParameterDescriptor>(parameterValue.as<JsonObjectConst>()));
-        }
+        model.palette = ControlJsonCodecSupport::parseWrappedObject<Render::EffectPaletteDescriptor>(json, "palette");
+        model.parameters =
+            ControlJsonCodecSupport::parseObjectArray<Render::EffectParameterDescriptor>(json, "parameters");
 
         return model;
     }
@@ -204,18 +191,8 @@ template <> struct JsonContractTraits<EffectControl::EffectCatalogEntryReadModel
         json["sourceModule"] = model.sourceModule.c_str();
         json["description"] = model.description.c_str();
         json["tags"] = model.tags.c_str();
-
-        JsonDocument paletteDocument = PicoLED::toJsonDocument(model.palette);
-        JsonObject paletteJson = json["palette"].to<JsonObject>();
-        paletteJson.set(paletteDocument.as<JsonObjectConst>());
-
-        JsonArray parametersJson = json["parameters"].to<JsonArray>();
-        for (const Render::EffectParameterDescriptor& parameter : model.parameters)
-        {
-            JsonDocument parameterDocument = PicoLED::toJsonDocument(parameter);
-            JsonObject parameterJson = parametersJson.add<JsonObject>();
-            parameterJson.set(parameterDocument.as<JsonObjectConst>());
-        }
+        ControlJsonCodecSupport::writeWrappedObject(json, "palette", model.palette);
+        ControlJsonCodecSupport::writeObjectArray(json, "parameters", model.parameters);
 
         return document;
     }
@@ -232,12 +209,8 @@ template <> struct JsonContractTraits<EffectControl::EffectCatalogReadModel>
         model.schemaVersion = json["schemaVersion"] | 1;
         model.stateVersion = json["stateVersion"] | 0;
         model.catalogVersion = json["catalogVersion"] | 0;
-
-        for (JsonVariantConst effectValue : json["effects"].as<JsonArrayConst>())
-        {
-            model.effects.push_back(
-                PicoLED::fromJsonObject<EffectControl::EffectCatalogEntryReadModel>(effectValue.as<JsonObjectConst>()));
-        }
+        model.effects =
+            ControlJsonCodecSupport::parseObjectArray<EffectControl::EffectCatalogEntryReadModel>(json, "effects");
 
         return model;
     }
@@ -249,14 +222,7 @@ template <> struct JsonContractTraits<EffectControl::EffectCatalogReadModel>
         json["schemaVersion"] = model.schemaVersion;
         json["stateVersion"] = model.stateVersion;
         json["catalogVersion"] = model.catalogVersion;
-
-        JsonArray effectsJson = json["effects"].to<JsonArray>();
-        for (const EffectControl::EffectCatalogEntryReadModel& effect : model.effects)
-        {
-            JsonDocument effectDocument = PicoLED::toJsonDocument(effect);
-            JsonObject effectJson = effectsJson.add<JsonObject>();
-            effectJson.set(effectDocument.as<JsonObjectConst>());
-        }
+        ControlJsonCodecSupport::writeObjectArray(json, "effects", model.effects);
 
         return document;
     }
@@ -274,16 +240,7 @@ template <> struct JsonContractTraits<EffectControl::GetEffectCatalogQuery>
 
     [[nodiscard]] static EffectControl::GetEffectCatalogQuery fromJsonObject(const JsonObjectConst& json)
     {
-        (void)json;
-        return EffectControl::GetEffectCatalogQuery{};
-    }
-
-    [[nodiscard]] static JsonDocument toJsonDocument(const EffectControl::GetEffectCatalogQuery& query)
-    {
-        (void)query;
-        JsonDocument document;
-        document.to<JsonObject>();
-        return document;
+        return ControlJsonCodecSupport::parseEmptyQuery<EffectControl::GetEffectCatalogQuery>(json);
     }
 };
 

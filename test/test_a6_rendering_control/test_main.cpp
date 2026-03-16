@@ -390,7 +390,7 @@ void test_rendering_control_commands_mutate_descriptor_and_render_state_and_quer
     TEST_ASSERT_TRUE(*segmentsResult.newStateVersion > *outputsResult.newStateVersion);
 
     UpsertSegmentStateCommand renderStateCommand;
-    renderStateCommand.segment = makeRenderStateConfig().segments[0];
+    renderStateCommand.segmentKey = "front";
     const CommandResult renderStateResult =
         fixture.kernel.commands().execute(renderStateCommand, serialCommandContext(703));
 
@@ -456,13 +456,12 @@ void test_rendering_control_commands_mutate_descriptor_and_render_state_and_quer
     TEST_ASSERT_EQUAL_UINT32(
         1, static_cast<uint32_t>(renderStateQuery.response->segments[0].effectStages[1].parameters.size()));
 
-    const OutputsConfig persistedOutputs = PicoLED::RenderingManagerSerialization::readConfigDocument<OutputsConfig>(
-        fixture.configurationManager, PicoLED::RenderingManagerSerialization::Detail::OutputsDocumentKey);
-    const SegmentConfig persistedSegments = PicoLED::RenderingManagerSerialization::readConfigDocument<SegmentConfig>(
-        fixture.configurationManager, PicoLED::RenderingManagerSerialization::Detail::SegmentDocumentKey);
+    const OutputsConfig persistedOutputs =
+        PicoLED::RenderingManagerSerialization::readOutputsConfigDocument(fixture.configurationManager);
+    const SegmentConfig persistedSegments =
+        PicoLED::RenderingManagerSerialization::readSegmentConfigDocument(fixture.configurationManager);
     const RenderStateConfig persistedRenderState =
-        PicoLED::RenderingManagerSerialization::readConfigDocument<RenderStateConfig>(
-            fixture.configurationManager, PicoLED::RenderingManagerSerialization::Detail::RenderStateDocumentKey);
+        PicoLED::RenderingManagerSerialization::readRenderStateConfigDocument(fixture.configurationManager);
     TEST_ASSERT_EQUAL_UINT32(2, static_cast<uint32_t>(persistedOutputs.outputs.size()));
     TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(persistedSegments.segments.size()));
     TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(persistedRenderState.segments.size()));
@@ -508,7 +507,7 @@ void test_rendering_control_serial_adapter_dispatches_descriptor_and_render_stat
     TEST_ASSERT_EQUAL_STRING("front", segmentModel.segments[0].key.c_str());
 
     const ControlResponseEnvelope renderStateCommandResponse = fixture.adapter.handleJsonRequest(
-        R"json({"kind":"command","id":"command.rendering.segment.state.upsert","correlationId":805,"payload":{"segment":{"seg":"front","rm":0,"pal":"0,000000|255,FFFFFF","stg":[{"eid":"solid","prm":[{"id":"speed","val":5}]}]}}})json");
+            R"json({"kind":"command","id":"command.rendering.segment.state.upsert","correlationId":805,"payload":{"segmentKey":"front"}})json");
     TEST_ASSERT_TRUE(renderStateCommandResponse.ok);
 
     const ControlResponseEnvelope renderModeCommandResponse = fixture.adapter.handleJsonRequest(
@@ -634,6 +633,27 @@ void test_rendering_control_validates_known_effect_assignments_through_command_p
     TEST_ASSERT_EQUAL_STRING("SEGMENT_EFFECT_STAGE_SET_FAILED", invalidOverlayResult.code.c_str());
 }
 
+void test_set_segment_display_command_decodes_encoded_color_string()
+{
+    JsonDocument document;
+    const auto error = deserializeJson(document, R"json({"segmentKey":"front","colors":"gbr8:ESIz"})json");
+    TEST_ASSERT_FALSE(error);
+
+    const JsonObjectConst json = document.as<JsonObjectConst>();
+    const PicoLED::JsonValidationResult validation =
+        PicoLED::JsonContractTraits<SetSegmentDisplayCommand>::validateJsonObject(json);
+    TEST_ASSERT_TRUE(validation.ok);
+
+    const SetSegmentDisplayCommand command = PicoLED::JsonContractTraits<SetSegmentDisplayCommand>::fromJsonObject(json);
+    TEST_ASSERT_EQUAL_STRING("front", command.segmentKey.c_str());
+    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(command.colors.size()));
+    TEST_ASSERT_EQUAL_UINT16(0x3333, command.colors[0]['R']);
+    TEST_ASSERT_EQUAL_UINT16(0x1111, command.colors[0]['G']);
+    TEST_ASSERT_EQUAL_UINT16(0x2222, command.colors[0]['B']);
+    TEST_ASSERT_EQUAL_UINT16(0x0000, command.colors[0]['C']);
+    TEST_ASSERT_EQUAL_UINT16(0x0000, command.colors[0]['W']);
+}
+
 int main(int, char**)
 {
     UNITY_BEGIN();
@@ -642,5 +662,6 @@ int main(int, char**)
     RUN_TEST(test_rendering_control_commands_mutate_descriptor_and_render_state_and_queries_return_read_models);
     RUN_TEST(test_rendering_control_serial_adapter_dispatches_descriptor_and_render_state_requests);
     RUN_TEST(test_rendering_control_validates_known_effect_assignments_through_command_path);
+    RUN_TEST(test_set_segment_display_command_decodes_encoded_color_string);
     return UNITY_END();
 }

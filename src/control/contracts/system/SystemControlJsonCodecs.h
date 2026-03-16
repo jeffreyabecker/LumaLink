@@ -2,6 +2,7 @@
 
 #include <algorithm>
 
+#include "control/contracts/ControlJsonCodecSupport.h"
 #include "util/Json.h"
 
 namespace PicoLED
@@ -63,15 +64,6 @@ template <> struct JsonContractTraits<ApplySystemStateCommand>
 
         return command;
     }
-
-    [[nodiscard]] static JsonDocument toJsonDocument(const ApplySystemStateCommand& command)
-    {
-        JsonDocument document;
-        JsonObject json = document.to<JsonObject>();
-        writeOptional(json, "powerEnabled", command.powerEnabled);
-        writeOptional(json, "brightness", command.brightness);
-        return document;
-    }
 };
 
 template <> struct JsonContractTraits<GetSystemStateQuery>
@@ -86,16 +78,7 @@ template <> struct JsonContractTraits<GetSystemStateQuery>
 
     [[nodiscard]] static GetSystemStateQuery fromJsonObject(const JsonObjectConst& json)
     {
-        (void)json;
-        return GetSystemStateQuery{};
-    }
-
-    [[nodiscard]] static JsonDocument toJsonDocument(const GetSystemStateQuery& query)
-    {
-        (void)query;
-        JsonDocument document;
-        document.to<JsonObject>();
-        return document;
+        return ControlJsonCodecSupport::parseEmptyQuery<GetSystemStateQuery>(json);
     }
 };
 

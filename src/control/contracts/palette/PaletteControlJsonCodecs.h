@@ -1,5 +1,6 @@
 #pragma once
 
+#include "control/contracts/ControlJsonCodecSupport.h"
 #include "control/contracts/effects/EffectControlContracts.h"
 #include "util/Json.h"
 
@@ -9,23 +10,11 @@ namespace PicoLED
 namespace PaletteControl::Detail
 {
 
-[[nodiscard]] inline JsonValidationResult invalidPayload(std::string message)
-{
-    return JsonValidationResult::failure("CTL_PAYLOAD_INVALID", std::move(message));
-}
-
 inline void writePaletteCatalogEntryJson(JsonObject& json, const PaletteCatalogEntryReadModel& model)
 {
     json["id"] = model.id.c_str();
     json["displayName"] = model.displayName.c_str();
-
-    JsonArray parametersJson = json["parameters"].to<JsonArray>();
-    for (const Render::EffectParameterDescriptor& parameter : model.parameters)
-    {
-        JsonDocument parameterDocument = PicoLED::toJsonDocument(parameter);
-        JsonObject parameterJson = parametersJson.add<JsonObject>();
-        parameterJson.set(parameterDocument.as<JsonObjectConst>());
-    }
+    ControlJsonCodecSupport::writeObjectArray(json, "parameters", model.parameters);
 }
 
 } // namespace PaletteControl::Detail
@@ -37,12 +26,8 @@ template <> struct JsonContractTraits<PaletteControl::PaletteCatalogEntryReadMod
         PaletteControl::PaletteCatalogEntryReadModel model;
         model.id = json["id"] | "";
         model.displayName = json["displayName"] | "";
-
-        for (JsonVariantConst parameterValue : json["parameters"].as<JsonArrayConst>())
-        {
-            model.parameters.push_back(
-                PicoLED::fromJsonObject<Render::EffectParameterDescriptor>(parameterValue.as<JsonObjectConst>()));
-        }
+        model.parameters = ControlJsonCodecSupport::parseObjectArray<Render::EffectParameterDescriptor>(json,
+                                                                                                         "parameters");
 
         return model;
     }
@@ -66,12 +51,8 @@ template <> struct JsonContractTraits<PaletteControl::PaletteCatalogReadModel>
         PaletteControl::PaletteCatalogReadModel model;
         model.schemaVersion = json["schemaVersion"] | 1;
         model.stateVersion = json["stateVersion"] | 0;
-
-        for (JsonVariantConst paletteValue : json["palettes"].as<JsonArrayConst>())
-        {
-            model.palettes.push_back(PicoLED::fromJsonObject<PaletteControl::PaletteCatalogEntryReadModel>(
-                paletteValue.as<JsonObjectConst>()));
-        }
+        model.palettes =
+            ControlJsonCodecSupport::parseObjectArray<PaletteControl::PaletteCatalogEntryReadModel>(json, "palettes");
 
         return model;
     }
@@ -82,14 +63,7 @@ template <> struct JsonContractTraits<PaletteControl::PaletteCatalogReadModel>
         JsonObject json = document.to<JsonObject>();
         json["schemaVersion"] = model.schemaVersion;
         json["stateVersion"] = model.stateVersion;
-
-        JsonArray palettes = json["palettes"].to<JsonArray>();
-        for (const PaletteControl::PaletteCatalogEntryReadModel& palette : model.palettes)
-        {
-            JsonDocument paletteDocument = PicoLED::toJsonDocument(palette);
-            JsonObject paletteJson = palettes.add<JsonObject>();
-            paletteJson.set(paletteDocument.as<JsonObjectConst>());
-        }
+        ControlJsonCodecSupport::writeObjectArray(json, "palettes", model.palettes);
 
         return document;
     }
@@ -105,8 +79,8 @@ template <> struct JsonContractTraits<PaletteControl::PaletteReadModel>
         PaletteControl::PaletteReadModel model;
         model.schemaVersion = json["schemaVersion"] | 1;
         model.stateVersion = json["stateVersion"] | 0;
-        model.palette = PicoLED::fromJsonObject<PaletteControl::PaletteCatalogEntryReadModel>(
-            json["palette"].as<JsonObjectConst>());
+        model.palette =
+            ControlJsonCodecSupport::parseWrappedObject<PaletteControl::PaletteCatalogEntryReadModel>(json, "palette");
         return model;
     }
 
@@ -116,10 +90,7 @@ template <> struct JsonContractTraits<PaletteControl::PaletteReadModel>
         JsonObject json = document.to<JsonObject>();
         json["schemaVersion"] = model.schemaVersion;
         json["stateVersion"] = model.stateVersion;
-
-        JsonDocument paletteDocument = PicoLED::toJsonDocument(model.palette);
-        JsonObject paletteJson = json["palette"].to<JsonObject>();
-        paletteJson.set(paletteDocument.as<JsonObjectConst>());
+        ControlJsonCodecSupport::writeWrappedObject(json, "palette", model.palette);
         return document;
     }
 };
@@ -136,16 +107,7 @@ template <> struct JsonContractTraits<PaletteControl::GetPaletteCatalogQuery>
 
     [[nodiscard]] static PaletteControl::GetPaletteCatalogQuery fromJsonObject(const JsonObjectConst& json)
     {
-        (void)json;
-        return PaletteControl::GetPaletteCatalogQuery{};
-    }
-
-    [[nodiscard]] static JsonDocument toJsonDocument(const PaletteControl::GetPaletteCatalogQuery& query)
-    {
-        (void)query;
-        JsonDocument document;
-        document.to<JsonObject>();
-        return document;
+        return ControlJsonCodecSupport::parseEmptyQuery<PaletteControl::GetPaletteCatalogQuery>(json);
     }
 };
 
@@ -156,12 +118,7 @@ template <> struct JsonContractTraits<PaletteControl::GetPaletteQuery>
 
     [[nodiscard]] static JsonValidationResult validateJsonObject(const JsonObjectConst& json)
     {
-        if (!json["paletteId"].is<const char*>())
-        {
-            return PaletteControl::Detail::invalidPayload("Field 'paletteId' must be a string");
-        }
-
-        return JsonValidationResult::success();
+        return ControlJsonCodecSupport::requireStringField(json, "paletteId", "Field 'paletteId' must be a string");
     }
 
     [[nodiscard]] static PaletteControl::GetPaletteQuery fromJsonObject(const JsonObjectConst& json)
@@ -169,14 +126,6 @@ template <> struct JsonContractTraits<PaletteControl::GetPaletteQuery>
         PaletteControl::GetPaletteQuery query;
         query.paletteId = json["paletteId"] | "";
         return query;
-    }
-
-    [[nodiscard]] static JsonDocument toJsonDocument(const PaletteControl::GetPaletteQuery& query)
-    {
-        JsonDocument document;
-        JsonObject json = document.to<JsonObject>();
-        json["paletteId"] = query.paletteId.c_str();
-        return document;
     }
 };
 

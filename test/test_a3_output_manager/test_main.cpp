@@ -209,8 +209,7 @@ void test_rendering_manager_upsert_segment_versions_state()
     TEST_ASSERT_TRUE(renderingManager.upsertSegment(makeSegment("main", "aurora")));
 
     const RenderStateConfig persistedRenderState =
-        PicoLED::RenderingManagerSerialization::readConfigDocument<RenderStateConfig>(
-            configurationManager, PicoLED::RenderingManagerSerialization::Detail::RenderStateDocumentKey);
+        PicoLED::RenderingManagerSerialization::readRenderStateConfigDocument(configurationManager);
     TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(persistedRenderState.segments.size()));
     TEST_ASSERT_EQUAL_STRING("main", persistedRenderState.segments[0].segmentKey.c_str());
     TEST_ASSERT_TRUE(persistedRenderState.segments[0].paletteSource == makeSegment("main", "aurora").paletteSource);
@@ -232,8 +231,7 @@ void test_rendering_manager_updates_segment_properties_through_public_accessors(
         "main", 1U, makeEffectStage("overlay.wave", {makeFloatParameter("minimum_level", 0.25f)})));
 
     const RenderStateConfig persistedRenderState =
-        PicoLED::RenderingManagerSerialization::readConfigDocument<RenderStateConfig>(
-            configurationManager, PicoLED::RenderingManagerSerialization::Detail::RenderStateDocumentKey);
+        PicoLED::RenderingManagerSerialization::readRenderStateConfigDocument(configurationManager);
     TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(persistedRenderState.segments.size()));
     TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(SegmentRenderMode::Off),
                             static_cast<uint8_t>(persistedRenderState.segments[0].renderMode));
@@ -258,11 +256,10 @@ void test_rendering_manager_tracks_topology_generations_and_segment_removal()
 
     TEST_ASSERT_TRUE(renderingManager.removeSegmentDefinition("front"));
 
-    const SegmentConfig persistedSegments = PicoLED::RenderingManagerSerialization::readConfigDocument<SegmentConfig>(
-        configurationManager, PicoLED::RenderingManagerSerialization::Detail::SegmentDocumentKey);
+    const SegmentConfig persistedSegments =
+        PicoLED::RenderingManagerSerialization::readSegmentConfigDocument(configurationManager);
     const RenderStateConfig persistedRenderState =
-        PicoLED::RenderingManagerSerialization::readConfigDocument<RenderStateConfig>(
-            configurationManager, PicoLED::RenderingManagerSerialization::Detail::RenderStateDocumentKey);
+        PicoLED::RenderingManagerSerialization::readRenderStateConfigDocument(configurationManager);
     TEST_ASSERT_TRUE(persistedSegments.segments.empty());
     TEST_ASSERT_TRUE(persistedRenderState.segments.empty());
 }
@@ -282,10 +279,10 @@ void test_rendering_manager_owns_and_persists_descriptor_configurations()
     addOutputs(renderingManager, outputsConfig);
     addSegmentDefinitions(renderingManager, segmentConfig);
 
-    const OutputsConfig persistedOutputs = PicoLED::RenderingManagerSerialization::readConfigDocument<OutputsConfig>(
-        configurationManager, PicoLED::RenderingManagerSerialization::Detail::OutputsDocumentKey);
-    const SegmentConfig persistedSegments = PicoLED::RenderingManagerSerialization::readConfigDocument<SegmentConfig>(
-        configurationManager, PicoLED::RenderingManagerSerialization::Detail::SegmentDocumentKey);
+    const OutputsConfig persistedOutputs =
+        PicoLED::RenderingManagerSerialization::readOutputsConfigDocument(configurationManager);
+    const SegmentConfig persistedSegments =
+        PicoLED::RenderingManagerSerialization::readSegmentConfigDocument(configurationManager);
     TEST_ASSERT_EQUAL_UINT32(2, static_cast<uint32_t>(persistedOutputs.outputs.size()));
     TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(persistedSegments.segments.size()));
     TEST_ASSERT_EQUAL_STRING("front", persistedSegments.segments[0].key.c_str());
@@ -309,10 +306,9 @@ void test_rendering_manager_persists_segment_render_state_separately_from_topolo
         "front", 1U, makeEffectStage("overlay.wave", {makeFloatParameter("minimum_level", 0.5f)})));
 
     const RenderStateConfig persistedRenderState =
-        PicoLED::RenderingManagerSerialization::readConfigDocument<RenderStateConfig>(
-            configurationManager, PicoLED::RenderingManagerSerialization::Detail::RenderStateDocumentKey);
-    const SegmentConfig persistedSegments = PicoLED::RenderingManagerSerialization::readConfigDocument<SegmentConfig>(
-        configurationManager, PicoLED::RenderingManagerSerialization::Detail::SegmentDocumentKey);
+        PicoLED::RenderingManagerSerialization::readRenderStateConfigDocument(configurationManager);
+    const SegmentConfig persistedSegments =
+        PicoLED::RenderingManagerSerialization::readSegmentConfigDocument(configurationManager);
 
     TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(persistedRenderState.segments.size()));
     TEST_ASSERT_EQUAL_STRING("front", persistedRenderState.segments[0].segmentKey.c_str());
@@ -338,10 +334,10 @@ void test_rendering_manager_restores_and_syncs_segment_render_state_to_topology_
     TEST_ASSERT_TRUE(configurationManager.begin());
 
     SegmentConfig segmentConfig = makeSegmentConfig();
-    TEST_ASSERT_TRUE(PicoLED::RenderingManagerSerialization::writeConfigDocument(
-        configurationManager, PicoLED::RenderingManagerSerialization::Detail::OutputsDocumentKey, makeOutputsConfig()));
-    TEST_ASSERT_TRUE(PicoLED::RenderingManagerSerialization::writeConfigDocument(
-        configurationManager, PicoLED::RenderingManagerSerialization::Detail::SegmentDocumentKey, segmentConfig));
+    TEST_ASSERT_TRUE(
+        PicoLED::RenderingManagerSerialization::writeOutputsConfigDocument(configurationManager, makeOutputsConfig()));
+    TEST_ASSERT_TRUE(
+        PicoLED::RenderingManagerSerialization::writeSegmentConfigDocument(configurationManager, segmentConfig));
 
     RenderStateConfig renderStateConfig;
     renderStateConfig.segments.push_back(SegmentRenderStateConfig{
@@ -366,16 +362,14 @@ void test_rendering_manager_restores_and_syncs_segment_render_state_to_topology_
         .paletteSource = makeSegment("orphan", "fallback").paletteSource,
         .effectStages = {PicoLED::RenderEffectStageConfig{.effectId = "spark", .parameters = {}, .enabled = true}},
     });
-    TEST_ASSERT_TRUE(PicoLED::RenderingManagerSerialization::writeConfigDocument(
-        configurationManager, PicoLED::RenderingManagerSerialization::Detail::RenderStateDocumentKey,
-        renderStateConfig));
+    TEST_ASSERT_TRUE(
+        PicoLED::RenderingManagerSerialization::writeRenderStateConfigDocument(configurationManager, renderStateConfig));
 
     RenderingManager renderingManager(configurationManager);
     TEST_ASSERT_TRUE(renderingManager.begin());
 
     RenderStateConfig normalizedRenderState =
-        PicoLED::RenderingManagerSerialization::readConfigDocument<RenderStateConfig>(
-            configurationManager, PicoLED::RenderingManagerSerialization::Detail::RenderStateDocumentKey);
+        PicoLED::RenderingManagerSerialization::readRenderStateConfigDocument(configurationManager);
     TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(normalizedRenderState.segments.size()));
     TEST_ASSERT_EQUAL_STRING("front", normalizedRenderState.segments[0].segmentKey.c_str());
     TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(SegmentRenderMode::Off),
@@ -397,8 +391,7 @@ void test_rendering_manager_restores_and_syncs_segment_render_state_to_topology_
     });
     TEST_ASSERT_TRUE(renderingManager.addSegmentDefinition(expandedConfig.segments.back()));
 
-    normalizedRenderState = PicoLED::RenderingManagerSerialization::readConfigDocument<RenderStateConfig>(
-        configurationManager, PicoLED::RenderingManagerSerialization::Detail::RenderStateDocumentKey);
+    normalizedRenderState = PicoLED::RenderingManagerSerialization::readRenderStateConfigDocument(configurationManager);
     TEST_ASSERT_EQUAL_UINT32(2, static_cast<uint32_t>(normalizedRenderState.segments.size()));
     const auto frontIterator =
         std::find_if(normalizedRenderState.segments.begin(), normalizedRenderState.segments.end(),
@@ -424,8 +417,8 @@ void test_rendering_manager_rejects_segment_definitions_for_unknown_outputs()
     TEST_ASSERT_TRUE(renderingManager.begin());
 
     TEST_ASSERT_FALSE(renderingManager.addSegmentDefinition(makeSegmentConfig().segments.front()));
-    const SegmentConfig persistedSegments = PicoLED::RenderingManagerSerialization::readConfigDocument<SegmentConfig>(
-        configurationManager, PicoLED::RenderingManagerSerialization::Detail::SegmentDocumentKey);
+    const SegmentConfig persistedSegments =
+        PicoLED::RenderingManagerSerialization::readSegmentConfigDocument(configurationManager);
     TEST_ASSERT_TRUE(persistedSegments.segments.empty());
 }
 
@@ -443,11 +436,10 @@ void test_rendering_manager_deleting_output_prunes_mapped_segments_and_render_st
 
     TEST_ASSERT_TRUE(renderingManager.removeOutput("main"));
 
-    const SegmentConfig persistedSegments = PicoLED::RenderingManagerSerialization::readConfigDocument<SegmentConfig>(
-        configurationManager, PicoLED::RenderingManagerSerialization::Detail::SegmentDocumentKey);
+    const SegmentConfig persistedSegments =
+        PicoLED::RenderingManagerSerialization::readSegmentConfigDocument(configurationManager);
     const RenderStateConfig persistedRenderState =
-        PicoLED::RenderingManagerSerialization::readConfigDocument<RenderStateConfig>(
-            configurationManager, PicoLED::RenderingManagerSerialization::Detail::RenderStateDocumentKey);
+        PicoLED::RenderingManagerSerialization::readRenderStateConfigDocument(configurationManager);
     TEST_ASSERT_TRUE(persistedSegments.segments.empty());
     TEST_ASSERT_TRUE(persistedRenderState.segments.empty());
 }
@@ -474,8 +466,7 @@ void test_rendering_manager_validates_known_effect_assignments_and_applies_defau
         "main", 1U, makeEffectStage("effects.test.overlay", {makeIntegerParameter("speed", 6)})));
 
     const RenderStateConfig persistedRenderState =
-        PicoLED::RenderingManagerSerialization::readConfigDocument<RenderStateConfig>(
-            configurationManager, PicoLED::RenderingManagerSerialization::Detail::RenderStateDocumentKey);
+        PicoLED::RenderingManagerSerialization::readRenderStateConfigDocument(configurationManager);
     const auto baseSpeedParameter =
         std::find_if(persistedRenderState.segments[0].effectStages[0].parameters.begin(),
                      persistedRenderState.segments[0].effectStages[0].parameters.end(),

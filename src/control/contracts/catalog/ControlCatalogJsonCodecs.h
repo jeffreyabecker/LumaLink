@@ -1,5 +1,6 @@
 #pragma once
 
+#include "control/contracts/ControlJsonCodecSupport.h"
 #include "util/Json.h"
 
 namespace PicoLED
@@ -47,16 +48,7 @@ template <> struct JsonContractTraits<GetControlCatalogQuery>
 
     [[nodiscard]] static GetControlCatalogQuery fromJsonObject(const JsonObjectConst& json)
     {
-        (void)json;
-        return GetControlCatalogQuery{};
-    }
-
-    [[nodiscard]] static JsonDocument toJsonDocument(const GetControlCatalogQuery& query)
-    {
-        (void)query;
-        JsonDocument document;
-        document.to<JsonObject>();
-        return document;
+        return ControlJsonCodecSupport::parseEmptyQuery<GetControlCatalogQuery>(json);
     }
 };
 
@@ -71,12 +63,7 @@ template <> struct JsonContractTraits<ControlCatalogReadModel>
         model.schemaVersion = json["schemaVersion"] | 1;
         model.stateVersion = json["stateVersion"] | 0;
         model.catalogGeneration = json["catalogGeneration"] | 0;
-
-        for (JsonVariantConst contractValue : json["contracts"].as<JsonArrayConst>())
-        {
-            model.contracts.push_back(
-                PicoLED::fromJsonObject<ControlContractDescriptor>(contractValue.as<JsonObjectConst>()));
-        }
+        model.contracts = ControlJsonCodecSupport::parseObjectArray<ControlContractDescriptor>(json, "contracts");
 
         return model;
     }
@@ -88,14 +75,7 @@ template <> struct JsonContractTraits<ControlCatalogReadModel>
         json["schemaVersion"] = model.schemaVersion;
         json["stateVersion"] = model.stateVersion;
         json["catalogGeneration"] = model.catalogGeneration;
-
-        JsonArray contractsJson = json["contracts"].to<JsonArray>();
-        for (const ControlContractDescriptor& descriptor : model.contracts)
-        {
-            JsonDocument contractDocument = PicoLED::toJsonDocument(descriptor);
-            JsonObject contractJson = contractsJson.add<JsonObject>();
-            contractJson.set(contractDocument.as<JsonObjectConst>());
-        }
+        ControlJsonCodecSupport::writeObjectArray(json, "contracts", model.contracts);
 
         return document;
     }

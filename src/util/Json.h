@@ -42,17 +42,24 @@ struct JsonValidationResult
 // Contract: T::fromJsonObject(...) is expected to handle null/missing fields
 // and return an instance populated with sensible default values.
 template <typename T>
-concept HasMemberJsonSerializable = (requires(const JsonObjectConst json, const T& instance) {
-                                        { T::fromJsonObject(json) } -> std::same_as<T>;
-                                        { instance.toJsonObject() } -> std::same_as<JsonObject>;
-                                    }) || (requires(const JsonObject json, const T& instance) {
-                                        { T::fromJsonObject(json) } -> std::same_as<T>;
-                                        { instance.toJsonObject() } -> std::same_as<JsonObject>;
-                                    });
+concept HasMemberJsonDecodable = requires(const JsonObjectConst json) {
+    { T::fromJsonObject(json) } -> std::same_as<T>;
+} || requires(const JsonObject json) {
+    { T::fromJsonObject(json) } -> std::same_as<T>;
+};
 
 template <typename T>
-concept HasJsonContractTraitsCodec = requires(const JsonObjectConst json, const T& instance) {
+concept HasMemberJsonEncodable = requires(const T& instance) {
+    { instance.toJsonObject() } -> std::same_as<JsonObject>;
+};
+
+template <typename T>
+concept HasJsonContractTraitsDecodable = requires(const JsonObjectConst json) {
     { JsonContractTraits<T>::fromJsonObject(json) } -> std::same_as<T>;
+};
+
+template <typename T>
+concept HasJsonContractTraitsEncodable = requires(const T& instance) {
     { JsonContractTraits<T>::toJsonDocument(instance) } -> std::same_as<JsonDocument>;
 };
 
@@ -62,7 +69,13 @@ concept HasJsonContractTraitsValidation = requires(const JsonObjectConst json) {
 };
 
 template <typename T>
-concept IsJsonSerializable = HasMemberJsonSerializable<T> || HasJsonContractTraitsCodec<T>;
+concept IsJsonDecodable = HasMemberJsonDecodable<T> || HasJsonContractTraitsDecodable<T>;
+
+template <typename T>
+concept IsJsonEncodable = HasMemberJsonEncodable<T> || HasJsonContractTraitsEncodable<T>;
+
+template <typename T>
+concept IsJsonSerializable = IsJsonDecodable<T> && IsJsonEncodable<T>;
 
 template <typename T>
 concept HasMemberJsonSchema = requires {
@@ -90,6 +103,9 @@ template <typename T> struct UnwrapReferenceWrapper<std::reference_wrapper<T>>
 template <typename T> using UnwrapReferenceWrapperT = typename UnwrapReferenceWrapper<std::remove_cvref_t<T>>::type;
 
 template <typename T>
+concept IsJsonSchemaDecodable = IsJsonDecodable<T> && HasJsonSchema<T>;
+
+template <typename T>
 concept IsJsonSchemaSerializable = IsJsonSerializable<T> && HasJsonSchema<T>;
 
 template <typename T> concept IsReadModelContract = IsJsonSchemaSerializable<T>;
@@ -109,9 +125,9 @@ template <HasJsonSchema T> [[nodiscard]] constexpr std::string_view jsonSchema()
     }
 }
 
-template <IsJsonSerializable T> [[nodiscard]] T fromJsonObject(const JsonObjectConst& json)
+template <IsJsonDecodable T> [[nodiscard]] T fromJsonObject(const JsonObjectConst& json)
 {
-    if constexpr (HasMemberJsonSerializable<T>)
+    if constexpr (HasMemberJsonDecodable<T>)
     {
         if constexpr (requires { T::fromJsonObject(json); })
         {
@@ -132,12 +148,12 @@ template <IsJsonSerializable T> [[nodiscard]] T fromJsonObject(const JsonObjectC
     }
 }
 
-template <IsJsonSerializable T> [[nodiscard]] T fromJsonDocument(const JsonDocument& doc)
+template <IsJsonDecodable T> [[nodiscard]] T fromJsonDocument(const JsonDocument& doc)
 {
     return fromJsonObject<T>(doc.as<JsonObjectConst>());
 }
 
-template <IsJsonSerializable T> [[nodiscard]] JsonValidationResult validateJsonObject(const JsonObjectConst& json)
+template <IsJsonDecodable T> [[nodiscard]] JsonValidationResult validateJsonObject(const JsonObjectConst& json)
 {
     if constexpr (HasJsonContractTraitsValidation<T>)
     {
@@ -147,14 +163,14 @@ template <IsJsonSerializable T> [[nodiscard]] JsonValidationResult validateJsonO
     return JsonValidationResult::success();
 }
 
-template <HasMemberJsonSerializable T> [[nodiscard]] JsonObject toJsonObject(const T& instance)
+template <HasMemberJsonEncodable T> [[nodiscard]] JsonObject toJsonObject(const T& instance)
 {
     return instance.toJsonObject();
 }
 
-template <IsJsonSerializable T> [[nodiscard]] JsonDocument toJsonDocument(const T& instance)
+template <IsJsonEncodable T> [[nodiscard]] JsonDocument toJsonDocument(const T& instance)
 {
-    if constexpr (HasMemberJsonSerializable<T>)
+    if constexpr (HasMemberJsonEncodable<T>)
     {
         JsonDocument doc;
         doc.set(toJsonObject(instance));

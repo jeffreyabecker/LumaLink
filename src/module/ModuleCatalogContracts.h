@@ -140,15 +140,6 @@ struct GetModuleCatalogQuery
         (void)json;
         return GetModuleCatalogQuery{};
     }
-
-    [[nodiscard]] JsonObject toJsonObject() const
-    {
-        jsonDocument_.clear();
-        return jsonDocument_.to<JsonObject>();
-    }
-
-  private:
-    mutable JsonDocument jsonDocument_;
 };
 
 } // namespace PicoLED

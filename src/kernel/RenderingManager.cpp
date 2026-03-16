@@ -18,13 +18,6 @@ constexpr std::string_view AllSegmentsWildcard = "*";
                       outputConfig.value);
 }
 
-[[nodiscard]] PicoLED::SegmentRenderStateConfig makeDefaultSegmentRenderStateConfig(const std::string_view segmentKey)
-{
-    PicoLED::SegmentRenderStateConfig segment;
-    segment.segmentKey = segmentKey;
-    return segment;
-}
-
 [[nodiscard]] PicoLED::ConfiguredRenderSegmentState
 makeDefaultConfiguredRenderSegment(const std::string_view segmentKey)
 {
@@ -370,7 +363,7 @@ class RenderingManager::UpsertSegmentStateCommandHandler
         }
 
         const uint32_t previousVersion = renderingManager_->stateVersion();
-        if (!renderingManager_->upsertSegmentState(command.segment))
+        if (!renderingManager_->upsertSegmentState(command.segmentKey))
         {
             return CommandResult::failure(context.correlationId, "SEGMENT_STATE_UPSERT_FAILED",
                                           "Segment state update was rejected");
@@ -635,12 +628,10 @@ bool RenderingManager::begin()
         return false;
     }
 
-    outputsConfig_ = RenderingManagerSerialization::readConfigDocument<OutputsConfig>(
-        configurationManager_, RenderingManagerSerialization::Detail::OutputsDocumentKey);
-    segmentConfig_ = RenderingManagerSerialization::readConfigDocument<SegmentConfig>(
-        configurationManager_, RenderingManagerSerialization::Detail::SegmentDocumentKey);
-    const RenderStateConfig persistedRenderState = RenderingManagerSerialization::readConfigDocument<RenderStateConfig>(
-        configurationManager_, RenderingManagerSerialization::Detail::RenderStateDocumentKey);
+    outputsConfig_ = RenderingManagerSerialization::readOutputsConfigDocument(configurationManager_);
+    segmentConfig_ = RenderingManagerSerialization::readSegmentConfigDocument(configurationManager_);
+    const RenderStateConfig persistedRenderState =
+        RenderingManagerSerialization::readRenderStateConfigDocument(configurationManager_);
 
     ConfiguredRenderStateStore candidate;
     if (!segmentConfig_.segments.empty())
@@ -674,9 +665,7 @@ bool RenderingManager::begin()
         buildRenderStateConfig(candidate.segments(), [this](const ConfiguredRenderSegmentState& segment)
                                { return toSegmentRenderStateConfig(segment); });
     if (!(normalizedRenderState == persistedRenderState) &&
-        !RenderingManagerSerialization::writeConfigDocument(
-            configurationManager_, RenderingManagerSerialization::Detail::RenderStateDocumentKey,
-            normalizedRenderState))
+        !RenderingManagerSerialization::writeRenderStateConfigDocument(configurationManager_, normalizedRenderState))
     {
         return false;
     }
@@ -845,8 +834,7 @@ bool RenderingManager::addOutput(OutputConfig outputConfig)
         nextOutputs.outputs.push_back(std::move(outputConfig));
     }
 
-    if (!RenderingManagerSerialization::writeConfigDocument(
-            configurationManager_, RenderingManagerSerialization::Detail::OutputsDocumentKey, nextOutputs))
+    if (!RenderingManagerSerialization::writeOutputsConfigDocument(configurationManager_, nextOutputs))
     {
         return false;
     }
@@ -890,15 +878,13 @@ bool RenderingManager::removeOutput(const std::string_view outputKey)
         (nextSegmentConfig.segments.size() == segmentConfig_.segments.size() ? 0U : 1U);
     (void)nextConfiguredState.setTopologyGenerations(configuredState_.outputGeneration() + 1U, nextMappingGeneration);
 
-    if (!RenderingManagerSerialization::writeConfigDocument(
-            configurationManager_, RenderingManagerSerialization::Detail::OutputsDocumentKey, nextOutputs))
+    if (!RenderingManagerSerialization::writeOutputsConfigDocument(configurationManager_, nextOutputs))
     {
         return false;
     }
 
     if (nextSegmentConfig.segments.size() != segmentConfig_.segments.size() &&
-        !RenderingManagerSerialization::writeConfigDocument(
-            configurationManager_, RenderingManagerSerialization::Detail::SegmentDocumentKey, nextSegmentConfig))
+        !RenderingManagerSerialization::writeSegmentConfigDocument(configurationManager_, nextSegmentConfig))
     {
         return false;
     }
@@ -947,8 +933,7 @@ bool RenderingManager::addSegmentDefinition(SegmentDefinitionConfig segmentDefin
         nextSegmentConfig.segments.push_back(segmentDefinition);
     }
 
-    if (!RenderingManagerSerialization::writeConfigDocument(
-            configurationManager_, RenderingManagerSerialization::Detail::SegmentDocumentKey, nextSegmentConfig))
+    if (!RenderingManagerSerialization::writeSegmentConfigDocument(configurationManager_, nextSegmentConfig))
     {
         return false;
     }
@@ -997,8 +982,7 @@ bool RenderingManager::removeSegmentDefinition(const std::string_view segmentKey
     std::erase_if(nextSegmentConfig.segments,
                   [segmentKey](const SegmentDefinitionConfig& definition) { return definition.key == segmentKey; });
 
-    if (!RenderingManagerSerialization::writeConfigDocument(
-            configurationManager_, RenderingManagerSerialization::Detail::SegmentDocumentKey, nextSegmentConfig))
+    if (!RenderingManagerSerialization::writeSegmentConfigDocument(configurationManager_, nextSegmentConfig))
     {
         return false;
     }
@@ -1030,22 +1014,19 @@ bool RenderingManager::removeSegmentDefinition(const std::string_view segmentKey
     return true;
 }
 
-bool RenderingManager::upsertSegmentState(const SegmentRenderStateConfig& segmentConfig)
+bool RenderingManager::upsertSegmentState(const std::string_view segmentKey)
 {
-    ConfiguredRenderSegmentState configuredSegment = toConfiguredRenderSegment(segmentConfig);
-    if (configuredSegment.segmentKey.empty())
+    if (!initialized_ || segmentKey.empty())
     {
         return false;
     }
 
-    std::vector<ConfiguredRenderEffectStage> normalizedStages;
-    if (!normalizeEffectStages(configuredSegment.effectStages, normalizedStages))
+    if (!segmentConfig_.segments.empty() && !hasSegmentDefinition(segmentKey))
     {
         return false;
     }
 
-    configuredSegment.effectStages = std::move(normalizedStages);
-    return upsertSegment(std::move(configuredSegment));
+    return upsertSegment(makeDefaultConfiguredRenderSegment(segmentKey));
 }
 
 bool RenderingManager::removeSegmentState(const std::string_view segmentKey)
@@ -1104,9 +1085,7 @@ bool RenderingManager::upsertSegment(ConfiguredRenderSegmentState segment)
     }
 
     if (!persistConfiguredState(candidate))
-    {
-        return false;
-    }
+        { return false; }
 
     configuredState_ = std::move(candidate);
     publishConfiguredSegmentChanges(previousSegments, configuredState_.segments());
@@ -1133,9 +1112,7 @@ bool RenderingManager::removeSegment(std::string_view segmentKey)
     }
 
     if (!persistConfiguredState(candidate))
-    {
-        return false;
-    }
+        { return false; }
 
     configuredState_ = std::move(candidate);
     publishConfiguredSegmentChanges(previousSegments, configuredState_.segments());
@@ -1162,9 +1139,7 @@ bool RenderingManager::clear()
     }
 
     if (!persistConfiguredState(candidate))
-    {
-        return false;
-    }
+        { return false; }
 
     configuredState_ = std::move(candidate);
     publishConfiguredSegmentChanges(previousSegments, configuredState_.segments());
@@ -1198,9 +1173,7 @@ bool RenderingManager::setSegmentRenderMode(std::string_view segmentKey, const S
     }
 
     if (!persistConfiguredState(candidate))
-    {
-        return false;
-    }
+        { return false; }
 
     configuredState_ = std::move(candidate);
     publishConfiguredSegmentChanges(previousSegments, configuredState_.segments());
@@ -1235,9 +1208,7 @@ bool RenderingManager::setSegmentPalette(std::string_view segmentKey, std::strin
     }
 
     if (!persistConfiguredState(candidate))
-    {
-        return false;
-    }
+        { return false; }
 
     configuredState_ = std::move(candidate);
     publishConfiguredSegmentChanges(previousSegments, configuredState_.segments());
@@ -1535,8 +1506,8 @@ bool RenderingManager::hasSegmentDefinition(const std::string_view segmentKey) c
 
 bool RenderingManager::persistConfiguredState(const ConfiguredRenderStateStore& configuredState)
 {
-    return RenderingManagerSerialization::writeConfigDocument(
-        configurationManager_, RenderingManagerSerialization::Detail::RenderStateDocumentKey,
+    return RenderingManagerSerialization::writeRenderStateConfigDocument(
+        configurationManager_,
         buildRenderStateConfig(configuredState.segments(), [this](const ConfiguredRenderSegmentState& segment)
                                { return toSegmentRenderStateConfig(segment); }));
 }

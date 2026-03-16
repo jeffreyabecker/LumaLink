@@ -23,7 +23,7 @@ concept HasBusTypeKey = requires {
 };
 
 template <typename TType>
-concept IsCommandContract = IsJsonSchemaSerializable<TType> && HasBusTypeKey<TType>;
+concept IsCommandContract = IsJsonSchemaDecodable<TType> && HasBusTypeKey<TType>;
 
 template <typename TType>
     requires HasBusTypeKey<TType>
