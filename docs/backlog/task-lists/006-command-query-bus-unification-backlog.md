@@ -387,6 +387,21 @@ Definition of done for this phase:
 | CQBUS-17 | todo | Port handler implementations only after the new path is fully implemented and vetted, and treat that work as part of the later replacement phase rather than the runtime-build phases | CQBUS-16 | Handler logic is ported only after the new path is ready to take over reliably |
 | CQBUS-18 | todo | Remove legacy query-specific error-handling or serialization-era constraints only after the new path and migrated callers prove they are no longer needed | CQBUS-16, CQBUS-17 | Obsolete legacy complexity is removed only after replacement-stage proof rather than during new-path construction |
 
+### Point-By-Point Legacy CQRS Removal Plan
+
+1. Close the Phase F inventory so every legacy command/query contract is explicitly marked as one of: already ported to `src/msgbus/`, intentionally skipped, or still pending migration.
+2. Gate removal on CQBUS-27 so the new runtime, serializer bindings, endpoint registration, `JsonDocument` dispatcher, and new-path tests are all proven complete before any deletion starts.
+3. Migrate every surviving legacy caller off `CommandBus` and `QueryBus` and onto the supported `src/msgbus/` surfaces, using typed `MessageBus` dispatch where compile-time message types are appropriate and `IJsonDocumentDispatcher` where module-facing code should remain transport-shaped.
+4. Replace legacy registration paths in service setup code so no supported flow still registers handlers through `ICommandHandler`, `IQueryHandler`, `CommandBus`, or `QueryBus`.
+5. Port the remaining supported legacy handlers that still inherit from `ICommandHandler` or `IQueryHandler` to concrete `src/msgbus/` registrations, and keep each migration isolated enough that the old and new paths can be compared before deleting the old one.
+6. Remove legacy-only surfaces that are now explicitly skipped rather than supported, including the old contracts for `GetSystemStateQuery`, `GetPaletteQuery`, `GetModuleCatalogQuery`, `GetSerialControlStatusQuery`, and `GetSerialControlDiscoveryQuery`, once no live caller still depends on them.
+7. Switch the control-boundary entry points and adapters to the unified dispatcher and catalog surfaces so the old CQRS transport seams are no longer used for request decode, dispatch, response encode, or catalog exposure.
+8. Remove legacy helper and compatibility seams that only exist to support the old command/query split, including command/query-specific normalization, registration listing, type-key naming, and other duplicated registry mechanics once the msgbus replacements are the only live implementation.
+9. Delete the old runtime types in `src/control/CommandBus.h` and `src/control/QueryBus.h` only after the repo has no remaining supported registrations, dispatch calls, or includes that depend on them.
+10. Remove any remaining legacy control-boundary helpers that exist only to front the old buses, such as old CQRS-specific dispatcher/catalog plumbing, once the supported msgbus boundary has fully replaced them.
+11. Delete or rewrite old CQRS-focused tests so the repo only verifies the surviving msgbus behavior; keep coverage for supported flows, but stop preserving tests whose only purpose was to keep the retired buses alive.
+12. Finish with a repo-wide cleanup pass that removes leftover command/query-only includes, docs, terminology, and migration shims, then rerun the verification gates before treating legacy CQRS retirement as complete.
+
 ## Verification Gates
 
 - Existing legacy-system tests remain green while new `src/msgbus/` tests are added alongside each implementation seam.
