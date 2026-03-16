@@ -349,7 +349,7 @@ pio test -e native
 ```
 
 Tests live in `test/` and use the Unity framework. They test:
-- `ConfigurationManager` — serialization roundtrips
+- `ConfigurationManager` — raw document persistence semantics and owner-side codec roundtrips
 - `PinManager` — allocation/deallocation/conflict detection
 - `ModuleManager` — lifecycle, events, data exchange
 - `EffectManager` — registration, instance lifecycle, metadata serialization

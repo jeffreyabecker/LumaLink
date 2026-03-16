@@ -85,14 +85,13 @@ Notes:
 
 | State domain                                                                                           | Storage                                              | Authoritative owner                                                                                     | Accessors                                            | Access path                                                                                  | Expected core ownership                                                          |
 | ------------------------------------------------------------------                                     | -------------------------------------------------    | ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | -------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| Module configuration documents such as `outputs` and `segments` | Filesystem (`LittleFS` on device, temp FS on native) | `ConfigurationManager` as persistence gateway; logical domain owner depends on the module or manager using the file | `RenderingManager`, modules, tests | Typed `read<T>()` and `write<T>()`, raw `read()`/`write()` JSON helpers, or raw `readDocument()`/`writeDocument()` byte payloads on `ConfigurationManager` | Core 0 policy; do not mutate from multiple tasks concurrently                   |
+| Module configuration documents such as `outputs` and `segments` | Filesystem (`LittleFS` on device, temp FS on native) | `ConfigurationManager` as persistence gateway; logical domain owner depends on the module or manager using the file | `RenderingManager`, modules, tests | `ConfigurationManager::readDocument()` and `writeDocument()` plus owner-side JSON or MessagePack codecs | Core 0 policy; do not mutate from multiple tasks concurrently                   |
 | Active palette catalog                                                                                 | RAM only                                            | `PaletteCatalogStore`                                                                                   | Palette control queries, render palette resolution, tests | `PaletteCatalogStore::palettes()`, startup registration, and query-time read-model projection | Core 0 startup ownership; render consumes palette instances created from immutable startup catalog data |
 | Planned client preset key/value store                                                                  | Filesystem directory tree plus RAM metadata cache    | Planned `PresetStoreManager` as authoritative owner for opaque client-owned preset entries              | preset CQRS handlers, adapters, tests                | preset CQRS handlers backed by `PresetStoreManager`; clients fetch values and apply them via normal commands | Core 0 policy; persistence and versioning stay on Core 0                        |
 
 Notes:
 
-- `ConfigurationManager` currently contains a single mutable `JsonDocument doc_` scratch buffer. That makes raw `JsonObject` results ephemeral and unsuitable for retention across tasks or cores.
-- Callers should materialize typed DTOs immediately and must not hold a `JsonObject` returned by `ConfigurationManager::read()` beyond that immediate use.
+- `ConfigurationManager` now returns owned byte payloads only, so decoded JSON or MessagePack state should stay local to the owning codec helper rather than being shared across tasks.
 - The `ConfigurationManager.cpp` file already contains `//TODO: guard fs operations`; this is a real concurrency boundary, not a cosmetic note.
 - The planned preset store is intentionally a client-owned opaque value domain: the device persists and returns string values, supports hierarchical `/`-separated keys, and clients still apply device state through the canonical CQRS command path.
 
@@ -166,14 +165,14 @@ The allowed access modes for state should be narrow and explicit.
 | -------------------------------------------       | -----------------------------------------         | ------------------------------------------------------------------------------------- |
 | Direct immutable read                             | Shared constants and descriptors                  | Contract type ids, static limits, schema metadata                                     |
 | Direct owner method call in same task/core domain | Normal synchronous service use                    | `PaletteCatalogStore::palettes()`, `RenderingManager::snapshot()`, `HardwareManager::allocate()` |
-| Typed read/write through persistence gateway      | Filesystem-backed config                          | `ConfigurationManager::read<T>()`, `ConfigurationManager::write<T>()`                 |
+| Raw document persistence through gateway          | Filesystem-backed config                          | `ConfigurationManager::readDocument()`, `ConfigurationManager::writeDocument()` plus owner-side codecs |
 | Command/query dispatch                            | Cross-interface control and read-model projection | `CommandBus::execute()`, `QueryBus::execute()`, `ControlDispatcher::dispatch()`       |
 | Task registration plus private task loop          | Long-running ingress or background work           | `SerialControlModule::State::registerIoTask()`                                        |
 | Queue or handoff to owner task                    | Cross-core mutable state transitions              | Target pattern for render-owned state                                                 |
 
 The following access modes should be treated as invalid design unless a dedicated synchronization mechanism is introduced:
 
-- retaining a raw `JsonObject` from `ConfigurationManager` across async boundaries,
+- retaining parsed config state across async boundaries instead of keeping parsing local to the owning codec or store,
 - mutating `CommandBus`, `QueryBus`, `ControlCatalogProvider`, or `ControlDispatcher` from multiple tasks at runtime,
 - writing render-owned output state directly from HTTP or serial ingress code,
 - bypassing `PaletteCatalogStore` to manipulate persisted palette files directly.

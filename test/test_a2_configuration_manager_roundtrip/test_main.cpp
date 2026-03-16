@@ -1,6 +1,9 @@
+#include <ArduinoJson.h>
 #include <unity.h>
 
 #include <span>
+#include <string_view>
+#include <vector>
 
 #include "config/DeviceConfig.h"
 #include "kernel/ConfigurationManager.h"
@@ -13,6 +16,8 @@ using PicoLED::Test::HostFsFixture;
 
 namespace
 {
+
+constexpr std::string_view DeviceDocumentKey = "device.json";
 
 struct SerializableDeviceConfig
 {
@@ -38,6 +43,67 @@ struct SerializableDeviceConfig
     }
 };
 
+[[nodiscard]] std::vector<uint8_t> encodeJsonDocument(const JsonDocument& document)
+{
+    const size_t contentSize = measureJson(document);
+    std::vector<uint8_t> content(contentSize);
+    if (contentSize == 0)
+    {
+        return content;
+    }
+
+    const size_t bytesWritten = serializeJson(document, content.data(), content.size());
+    content.resize(bytesWritten);
+    return content;
+}
+
+[[nodiscard]] bool writeJsonDocument(ConfigurationManager& manager, const std::string_view documentKey,
+                                     const JsonDocument& document)
+{
+    const std::vector<uint8_t> content = encodeJsonDocument(document);
+    return manager.writeDocument(documentKey, std::span<const uint8_t>(content.data(), content.size()));
+}
+
+[[nodiscard]] JsonDocument readJsonDocument(ConfigurationManager& manager, const std::string_view documentKey)
+{
+    JsonDocument document;
+    const ConfigDocument stored = manager.readDocument(documentKey);
+    if (!stored.exists || stored.content.empty())
+    {
+        return document;
+    }
+
+    const DeserializationError error = deserializeJson(document, stored.content.data(), stored.content.size());
+    if (error)
+    {
+        document.clear();
+    }
+
+    return document;
+}
+
+[[nodiscard]] bool writeSerializableDeviceConfig(ConfigurationManager& manager, const SerializableDeviceConfig& config)
+{
+    JsonDocument document;
+    document["name"] = config.name.c_str();
+    document["version"] = config.version.c_str();
+    return writeJsonDocument(manager, DeviceDocumentKey, document);
+}
+
+[[nodiscard]] SerializableDeviceConfig
+readSerializableDeviceConfig(ConfigurationManager& manager,
+                             const SerializableDeviceConfig& fallback = SerializableDeviceConfig{})
+{
+    const JsonDocument document = readJsonDocument(manager, DeviceDocumentKey);
+    const JsonObjectConst json = document.as<JsonObjectConst>();
+    if (json.isNull() || json.size() == 0)
+    {
+        return fallback;
+    }
+
+    return SerializableDeviceConfig::fromJsonObject(json);
+}
+
 } // namespace
 
 void setUp()
@@ -54,7 +120,7 @@ void test_static_device_config_uses_compile_time_values()
     TEST_ASSERT_EQUAL_STRING(DeviceVersion, StaticDeviceConfig.version.c_str());
 }
 
-void test_roundtrip_write_and_read_json_object()
+void test_roundtrip_write_and_read_json_document_via_raw_document_api()
 {
     HostFsFixture fixture;
     ConfigurationManager manager(fixture.filesystem(), "/config");
@@ -65,14 +131,15 @@ void test_roundtrip_write_and_read_json_object()
     written["name"] = "alpha";
     written["brightness"] = 42;
 
-    TEST_ASSERT_TRUE(manager.write("device", written));
+    TEST_ASSERT_TRUE(writeJsonDocument(manager, DeviceDocumentKey, doc));
 
-    JsonObject readBack = manager.read("device");
+    const JsonDocument readDocument = readJsonDocument(manager, DeviceDocumentKey);
+    const JsonObjectConst readBack = readDocument.as<JsonObjectConst>();
     TEST_ASSERT_EQUAL_STRING("alpha", readBack["name"] | "");
     TEST_ASSERT_EQUAL_UINT32(42, readBack["brightness"] | 0);
 }
 
-void test_roundtrip_write_and_read_typed_config()
+void test_roundtrip_write_and_read_typed_config_via_owner_codec()
 {
     HostFsFixture fixture;
     ConfigurationManager manager(fixture.filesystem(), "/config");
@@ -82,32 +149,32 @@ void test_roundtrip_write_and_read_typed_config()
     written.name = "beta";
     written.version = "1.2.3";
 
-    TEST_ASSERT_TRUE(manager.write("device", written));
+    TEST_ASSERT_TRUE(writeSerializableDeviceConfig(manager, written));
 
     SerializableDeviceConfig fallback;
     fallback.name = "fallback";
     fallback.version = "9.9.9";
-    const SerializableDeviceConfig readBack = manager.read("device", fallback);
+    const SerializableDeviceConfig readBack = readSerializableDeviceConfig(manager, fallback);
     TEST_ASSERT_EQUAL_STRING("beta", readBack.name.c_str());
     TEST_ASSERT_EQUAL_STRING("1.2.3", readBack.version.c_str());
 }
 
-void test_roundtrip_read_typed_config_uses_default_constructed_fallback()
+void test_owner_codec_uses_default_constructed_fallback_for_missing_document()
 {
     HostFsFixture fixture;
     ConfigurationManager manager(fixture.filesystem(), "/config");
     TEST_ASSERT_TRUE(manager.begin());
 
-    const SerializableDeviceConfig missingConfig = manager.read<SerializableDeviceConfig>("device");
+    const SerializableDeviceConfig missingConfig = readSerializableDeviceConfig(manager);
     TEST_ASSERT_EQUAL_STRING("picoled", missingConfig.name.c_str());
     TEST_ASSERT_EQUAL_STRING(ProjectVersion, missingConfig.version.c_str());
 
     SerializableDeviceConfig written;
     written.name = "gamma";
     written.version = "2.0.0";
-    TEST_ASSERT_TRUE(manager.write("device", written));
+    TEST_ASSERT_TRUE(writeSerializableDeviceConfig(manager, written));
 
-    const SerializableDeviceConfig readBack = manager.read<SerializableDeviceConfig>("device");
+    const SerializableDeviceConfig readBack = readSerializableDeviceConfig(manager);
     TEST_ASSERT_EQUAL_STRING("gamma", readBack.name.c_str());
     TEST_ASSERT_EQUAL_STRING("2.0.0", readBack.version.c_str());
 }
@@ -146,9 +213,9 @@ int main(int, char**)
 {
     UNITY_BEGIN();
     RUN_TEST(test_static_device_config_uses_compile_time_values);
-    RUN_TEST(test_roundtrip_write_and_read_json_object);
-    RUN_TEST(test_roundtrip_write_and_read_typed_config);
-    RUN_TEST(test_roundtrip_read_typed_config_uses_default_constructed_fallback);
+    RUN_TEST(test_roundtrip_write_and_read_json_document_via_raw_document_api);
+    RUN_TEST(test_roundtrip_write_and_read_typed_config_via_owner_codec);
+    RUN_TEST(test_owner_codec_uses_default_constructed_fallback_for_missing_document);
     RUN_TEST(test_roundtrip_write_and_read_raw_document);
     RUN_TEST(test_remove_document_deletes_existing_payload);
     return UNITY_END();

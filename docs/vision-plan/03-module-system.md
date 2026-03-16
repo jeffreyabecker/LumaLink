@@ -388,11 +388,11 @@ Boot
   │
   ├─ 2. registerModules(moduleManager, kernel)  // from ModuleRegistry.h
   │
-  ├─ 3. ConfigurationManager::load()             // reads cfg.json from LittleFS
+    ├─ 3. ConfigurationManager::begin()            // mounts LittleFS and ensures `/config` exists
   │
-  ├─ 4. moduleManager.configure(kernel)          // all modules read their config
+    ├─ 4. moduleManager.configure(kernel)          // owners load and normalize config as needed
   │          │
-  │          └─ Each module: configure() reads from kernel.config().getModule(name())
+    │          └─ Each owner: reads raw document bytes, decodes with its own codec, and applies defaults
   │
   ├─ 5. moduleManager.setup(kernel)              // hardware init
   │          │
@@ -420,7 +420,7 @@ Boot
          │    • module.loop()     → polling work
          │
          ├─ On config save:
-         │    • ConfigurationManager::save() — persists dirty sections
+         │    • Owning domain encodes its authoritative DTO and calls ConfigurationManager::writeDocument()
          │    • Broadcast EventId::ConfigChanged
          │    • Modules react in onEvent() if needed (e.g., reconnect MQTT)
          │

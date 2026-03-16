@@ -65,7 +65,7 @@ The system is organized into five **kernel services** and an extensible **module
 
 | Service | Responsibility |
 |---------|---------------|
-| **ConfigurationManager** | Centralized read/write of all configuration to LittleFS as JSON. Modules register config schemas; the manager handles persistence, defaults, and change notification. |
+| **ConfigurationManager** | Centralized raw document persistence gateway for `/config` on LittleFS. Owning managers or modules handle serialization, defaults, validation, and change notification at the domain boundary. |
 | **HardwareManager** | Enumerates platform resources, tracks current allocations, and arbitrates ownership across modules and system components to prevent GPIO/PIO/DMA/bus contention. |
 | **OutputManager** | Owns the LED strip/light outputs (via LumaWave `IPixelBus<Color>` implementations where applicable), the segment model, and the rendering pipeline. Provides the `Segment` as the rendering target abstraction. |
 | **ModuleManager** | Lifecycle orchestration, event bus, and typed inter-module data exchange. The backbone of extensibility. |

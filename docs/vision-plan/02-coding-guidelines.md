@@ -243,9 +243,10 @@ using ConfigResult = std::expected<JsonDocument, ConfigError>; // via include/ex
 ## Typed Config Models
 
 - If a configuration slice has a dedicated shape, represent it with a dedicated class or struct instead of manipulating `JsonObject` fields inline at the call site.
-- Typed config classes should implement the `IsJsonSerializable` contract through `static fromJsonObject(const JsonObject&)` and `toJsonObject() const`.
-- Prefer `ConfigurationManager::read<T>(...)` and `write<T>(...)` whenever a typed config exists.
-- Use raw `JsonObject` access only for dynamic, pass-through, or intentionally schema-less data.
+- Typed config classes should expose explicit owner-side codec helpers close to the owning domain type or store.
+- `ConfigurationManager` should only move opaque document bytes through `readDocument()`, `writeDocument()`, and `removeDocument()`.
+- Owner-side codecs may still use ArduinoJson for JSON or MessagePack, but codec choice belongs to the owning domain rather than `ConfigurationManager`.
+- Use direct `JsonObject` field access only inside an owner-side codec or for intentionally dynamic, schema-less payloads.
 
 ---
 
