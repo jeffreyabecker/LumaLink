@@ -81,6 +81,7 @@ Use these placement rules:
 
 - Keep shared runtime primitives in `src/msgbus/` itself. `MessageBus.h` should stay focused on generic bus mechanics such as registration, dispatch, owner lifecycle, registration inspection, and shared message-context helpers.
 - Prefer adding new message contracts, results, handlers, and small provider helpers in domain folders under `src/msgbus/` rather than expanding `MessageBus.h`.
+- Keep JSON codec helpers out of message-contract types in `src/msgbus/`; prefer explicit free functions located near the owning boundary or domain helper, and only add the request or response direction that the boundary actually needs.
 - System messages belong under `src/msgbus/system/`.
 - Control messages belong under `src/msgbus/control/`.
 - Rendering messages belong under `src/msgbus/rendering/`.
@@ -209,6 +210,7 @@ Phase A should preserve these assertions:
 - Message contracts in the new path stay transport-agnostic.
 - Shared message infrastructure uses message-centric naming throughout.
 - Message-domain files are organized under `system`, `control`, `rendering`, `palettes`, and `effects` folders, while serial-control message files stay module-local.
+- `[[nodiscard]]` is used selectively for values whose accidental discard would usually indicate a bug; it is not added broadly to quiet helper-level warnings.
 - The repo has one documented compatibility story instead of ad hoc bridging.
 
 ## Phase A Outcome

@@ -7,9 +7,9 @@
 #include "msgbus/MessageBus.h"
 #include "msgbus/control/ControlCatalogProvider.h"
 
+using PicoLED::ControlCatalogEntry;
 using PicoLED::ControlCatalogProvider;
 using PicoLED::ControlCatalogSnapshot;
-using PicoLED::fromJsonObject;
 using PicoLED::GetControlCatalogMessage;
 using PicoLED::HandlerRegistration;
 using PicoLED::makeMessageContext;
@@ -18,6 +18,7 @@ using PicoLED::MessageContext;
 using PicoLED::MessageDispatchError;
 using PicoLED::MessageDispatchResult;
 using PicoLED::MessageRegistrationDescriptor;
+using PicoLED::parseGetControlCatalogMessage;
 
 namespace
 {
@@ -90,6 +91,26 @@ template <> struct JsonContractTraits<SetBrightnessMessage::Result>
 
 namespace
 {
+
+ControlCatalogSnapshot parseControlCatalogSnapshotForTest(const JsonObjectConst& json)
+{
+    ControlCatalogSnapshot snapshot;
+    snapshot.schemaVersion = json["schemaVersion"] | 1;
+    snapshot.registrationVersion = json["registrationVersion"] | 0;
+
+    for (JsonVariantConst messageValue : json["messages"].as<JsonArrayConst>())
+    {
+        const JsonObjectConst messageJson = messageValue.as<JsonObjectConst>();
+
+        snapshot.messages.push_back(ControlCatalogEntry{
+            .messageId = messageJson["messageId"] | "",
+            .requestSchema = messageJson["requestSchema"] | "",
+            .responseSchema = messageJson["responseSchema"] | "",
+        });
+    }
+
+    return snapshot;
+}
 
 struct BrightnessHandlerState
 {
@@ -175,8 +196,12 @@ HandlerRegistration<GetControlCatalogMessage> makeControlCatalogRegistration(Con
         .invoke = [&provider](GetControlCatalogMessage&& message,
                               const MessageContext& context) -> MessageDispatchResult<ControlCatalogSnapshot>
         { return provider.handle(std::move(message), context); },
-        .deserializePayload = {},
-        .serializeResult = {},
+        .deserializePayload = [](JsonObjectConst payload,
+                                 const MessageContext&) -> std::expected<GetControlCatalogMessage, MessageDispatchError>
+        { return parseGetControlCatalogMessage(payload); },
+        .serializeResult = [](ControlCatalogSnapshot snapshot,
+                              const MessageContext&) -> std::expected<JsonDocument, MessageDispatchError>
+        { return PicoLED::toJsonDocument(snapshot); },
     };
 }
 
@@ -346,8 +371,7 @@ void test_get_control_catalog_message_dispatches_json_snapshot_from_provider()
     TEST_ASSERT_EQUAL_STRING("MSG_OK", response["code"] | "");
     TEST_ASSERT_EQUAL_UINT32(77, response["correlationId"] | 0);
 
-    const ControlCatalogSnapshot payload =
-        fromJsonObject<ControlCatalogSnapshot>(response["payload"].as<JsonObjectConst>());
+    const ControlCatalogSnapshot payload = parseControlCatalogSnapshotForTest(response["payload"].as<JsonObjectConst>());
 
     TEST_ASSERT_EQUAL_UINT32(2, payload.registrationVersion);
     TEST_ASSERT_EQUAL_UINT32(2, static_cast<uint32_t>(payload.messages.size()));

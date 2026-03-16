@@ -18,28 +18,6 @@ struct ControlCatalogEntry
     std::string messageId;
     std::string requestSchema;
     std::string responseSchema;
-
-    [[nodiscard]] static ControlCatalogEntry fromJsonObject(const JsonObjectConst& json)
-    {
-        ControlCatalogEntry entry;
-        entry.messageId = json["messageId"] | "";
-        entry.requestSchema = json["requestSchema"] | "";
-        entry.responseSchema = json["responseSchema"] | "";
-        return entry;
-    }
-
-    [[nodiscard]] JsonObject toJsonObject() const
-    {
-        jsonDocument_.clear();
-        JsonObject json = jsonDocument_.to<JsonObject>();
-        json["messageId"] = messageId.c_str();
-        json["requestSchema"] = requestSchema.c_str();
-        json["responseSchema"] = responseSchema.c_str();
-        return json;
-    }
-
-  private:
-    mutable JsonDocument jsonDocument_;
 };
 
 struct ControlCatalogSnapshot
@@ -50,42 +28,6 @@ struct ControlCatalogSnapshot
     uint32_t schemaVersion = 1;
     uint32_t registrationVersion = 0;
     std::vector<ControlCatalogEntry> messages;
-
-    [[nodiscard]] static ControlCatalogSnapshot fromJsonObject(const JsonObjectConst& json)
-    {
-        ControlCatalogSnapshot snapshot;
-        snapshot.schemaVersion = json["schemaVersion"] | 1;
-        snapshot.registrationVersion = json["registrationVersion"] | 0;
-
-        for (JsonVariantConst messageValue : json["messages"].as<JsonArrayConst>())
-        {
-            snapshot.messages.push_back(ControlCatalogEntry::fromJsonObject(messageValue.as<JsonObjectConst>()));
-        }
-
-        return snapshot;
-    }
-
-    [[nodiscard]] JsonObject toJsonObject() const
-    {
-        jsonDocument_.clear();
-        JsonObject json = jsonDocument_.to<JsonObject>();
-        json["schemaVersion"] = schemaVersion;
-        json["registrationVersion"] = registrationVersion;
-
-        JsonArray messagesJson = json["messages"].to<JsonArray>();
-        for (const ControlCatalogEntry& entry : messages)
-        {
-            JsonObject messageJson = messagesJson.add<JsonObject>();
-            messageJson["messageId"] = entry.messageId.c_str();
-            messageJson["requestSchema"] = entry.requestSchema.c_str();
-            messageJson["responseSchema"] = entry.responseSchema.c_str();
-        }
-
-        return json;
-    }
-
-  private:
-    mutable JsonDocument jsonDocument_;
 };
 
 struct GetControlCatalogMessage
@@ -94,20 +36,46 @@ struct GetControlCatalogMessage
     static constexpr std::string_view JsonSchema = R"json({"type":"object","properties":{}})json";
 
     using Result = ControlCatalogSnapshot;
-
-    [[nodiscard]] static GetControlCatalogMessage fromJsonObject(const JsonObjectConst& json)
-    {
-        (void)json;
-        return GetControlCatalogMessage{};
-    }
 };
+
+inline JsonDocument toJsonDocument(const ControlCatalogEntry& entry)
+{
+    JsonDocument document;
+    JsonObject json = document.to<JsonObject>();
+    json["messageId"] = entry.messageId.c_str();
+    json["requestSchema"] = entry.requestSchema.c_str();
+    json["responseSchema"] = entry.responseSchema.c_str();
+    return document;
+}
+
+inline JsonDocument toJsonDocument(const ControlCatalogSnapshot& snapshot)
+{
+    JsonDocument document;
+    JsonObject json = document.to<JsonObject>();
+    json["schemaVersion"] = snapshot.schemaVersion;
+    json["registrationVersion"] = snapshot.registrationVersion;
+
+    JsonArray messagesJson = json["messages"].to<JsonArray>();
+    for (const ControlCatalogEntry& entry : snapshot.messages)
+    {
+        messagesJson.add(toJsonDocument(entry).as<JsonObjectConst>());
+    }
+
+    return document;
+}
+
+inline GetControlCatalogMessage parseGetControlCatalogMessage(const JsonObjectConst& json)
+{
+    (void)json;
+    return GetControlCatalogMessage{};
+}
 
 class ControlCatalogProvider
 {
   public:
     void bind(const MessageBus& messageBus) { messageBus_ = &messageBus; }
 
-    [[nodiscard]] bool isBound() const { return messageBus_ != nullptr; }
+        bool isBound() const { return messageBus_ != nullptr; }
 
     [[nodiscard]] MessageDispatchResult<GetControlCatalogMessage::Result> handle(GetControlCatalogMessage&& message,
                                                                                  const MessageContext& context) const

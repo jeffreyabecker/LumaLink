@@ -259,8 +259,17 @@ using ConfigResult = std::expected<JsonDocument, ConfigError>; // via include/ex
 - Owner-side codecs may still use ArduinoJson for JSON or MessagePack, but codec choice belongs to the owning domain rather than `ConfigurationManager`.
 - Use direct `JsonObject` field access only inside an owner-side codec or for intentionally dynamic, schema-less payloads.
 - Do not use trait-based JSON serialization or deserialization such as `JsonContractTraits<T>` for firmware-owned models, message contracts, read models, or msgbus message results.
-- Prefer explicit codec helpers with domain-owned names and placement, such as `fromJsonObject(...)`, `toJsonDocument(...)`, or a small dedicated `*JsonCodec` helper next to the owning type or boundary.
-- For `src/msgbus/` specifically, JSON transport serialization belongs to explicit boundary-owned bindings and codec helpers, not to per-type trait specializations.
+- Do not use member-owned JSON codec methods such as static `T::fromJsonObject(...)` or instance `toJsonObject()` for new firmware-owned models or msgbus message types.
+- Prefer explicit free codec functions with domain-owned names and placement, such as `parseControlCatalogSnapshot(...)`, `parseSegmentStateMessage(...)`, and `toJsonDocument(const T&)` next to the owning type or boundary.
+- Add only the codec direction the owning boundary actually needs. By default, `TMessage` request types should not grow a `toJsonDocument(const TMessage&)` helper, and `TResponse` result types should not grow `parseThing(const JsonObjectConst&)` helpers unless a real caller needs that reverse direction.
+- `toJsonDocument(const T&)` should return a fresh `JsonDocument` directly; do not route new codecs through `JsonObject` return values backed by mutable cached state inside the model.
+- For `src/msgbus/` specifically, JSON transport serialization belongs to explicit boundary-owned bindings and free codec functions, not to per-type trait specializations or member codec methods.
+
+## `[[nodiscard]]` Usage
+
+- Use `[[nodiscard]]` when ignoring a value would usually indicate a bug, lost error, or violated contract.
+- Do not add `[[nodiscard]]` broadly just to silence warnings or force every helper call site to consume a return value.
+- Small codec helpers, convenience accessors, and other obvious value-producing functions do not need `[[nodiscard]]` by default unless discarding their result is semantically dangerous.
 
 ---
 
