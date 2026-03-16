@@ -86,7 +86,7 @@ class PaletteCatalogMessageFixture
     PaletteCatalogMessageFixture()
     {
         TEST_ASSERT_TRUE(paletteStore.begin());
-        TEST_ASSERT_TRUE(registerPaletteCatalogMessages(messageBus, paletteStore, "palettes"));
+        TEST_ASSERT_TRUE(registerPaletteCatalogMessages(messageBus, paletteStore));
     }
 
     PaletteCatalogStore paletteStore;

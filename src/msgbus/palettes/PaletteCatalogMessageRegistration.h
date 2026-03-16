@@ -50,11 +50,10 @@ handleGetPaletteCatalogMessage(const PaletteCatalogStore& paletteStore, GetPalet
 } // namespace Detail
 
 [[nodiscard]] inline bool registerPaletteCatalogMessages(MessageBus& messageBus,
-                                                         const PaletteCatalogStore& paletteStore,
-                                                         const std::string_view owner = Detail::PaletteCatalogOwner)
+                                                         const PaletteCatalogStore& paletteStore)
 {
     return messageBus.registerHandler(
-        owner,
+        Detail::PaletteCatalogOwner,
         HandlerRegistration<GetPaletteCatalogMessage>{
             .messageId = GetPaletteCatalogMessage::MessageId,
             .messageSchema = {},
