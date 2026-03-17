@@ -105,14 +105,14 @@ This layer is lean and reads like actual user intent.
 
 | Command | Payload retained until dequeue |
 | --- | --- |
-| `AddOutput` | full `OutputConfig`, `outputGeneration`, `mappingGeneration` |
+| `AddOutput` | full `OutputDescriptor`, `outputGeneration`, `mappingGeneration` |
 | `DeleteOutput` | `outputKey`, `outputGeneration`, `mappingGeneration` |
 | `AddSegment` | full `ConfiguredRenderSegmentState`, optional `SegmentDefinitionConfig`, `mappingGeneration` |
 | `DeleteSegment` | `segmentKey`, `mappingGeneration` |
 | `SetSegmentRenderMode` | `segmentKey`, `renderMode` |
 | `SetSegmentPalette` | `segmentKey`, `paletteSource`, `paletteParameters[]` |
-| `SetSegmentEffect` | `segmentKey`, `effectId` |
-| `SetSegmentEffectParameters` | `segmentKey`, full parameter vector |
+| `SetSegmentEffectStage` | `segmentKey`, `stageIndex`, one `ConfiguredRenderEffectStage` |
+| `DeleteSegmentEffectStage` | `segmentKey`, `stageIndex` |
 | `SetSegmentDisplay` | `segmentKey`, full color vector |
 
 ### Notes

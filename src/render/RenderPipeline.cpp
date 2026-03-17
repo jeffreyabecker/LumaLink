@@ -19,12 +19,6 @@ namespace
 
 static constexpr std::string_view FallbackEffectId = EffectsCoreModule::DefaultEffectId;
 
-[[nodiscard]] std::string_view outputConfigKey(const OutputConfig& outputConfig)
-{
-    return std::visit([](const auto& concreteConfig) -> std::string_view { return concreteConfig.key; },
-                      outputConfig.value);
-}
-
 [[nodiscard]] bool rangesOverlap(uint32_t firstStart, uint32_t firstLength, uint32_t secondStart, uint32_t secondLength)
 {
     const uint64_t firstEnd = static_cast<uint64_t>(firstStart) + firstLength;
@@ -454,7 +448,8 @@ bool RenderPipeline::upsertRuntimeSegment(const ConfiguredRenderSegmentState& co
     runtimeSegment.renderMode = configuredSegment.renderMode;
     runtimeSegment.palette = resolvePalette(configuredSegment.paletteSource);
     applyPaletteParameters(runtimeSegment.palette.get(), configuredSegment.paletteParameters);
-    buildEffectStages(runtimeSegment, configuredSegment.effectStages);
+    runtimeSegment.configuredEffectStages = configuredSegment.effectStages;
+    buildEffectStages(runtimeSegment, runtimeSegment.configuredEffectStages);
 
     if (!resolveSegmentPixels(runtimeSegment, segmentDefinition))
     {
@@ -468,15 +463,13 @@ bool RenderPipeline::upsertRuntimeSegment(const ConfiguredRenderSegmentState& co
 
 bool RenderPipeline::addOrUpdateOutput(const AddOutputRenderCommand& command)
 {
-    const std::string_view key = outputConfigKey(command.outputConfig);
+    const std::string_view key = command.outputDescriptor.key;
     if (key.empty())
     {
         return false;
     }
 
-    OutputsConfig outputsConfig;
-    outputsConfig.outputs.push_back(command.outputConfig);
-    std::unique_ptr<lw::IPixelBus<Color>> bus = OutputFactory::buildBus(command.outputConfig);
+    std::unique_ptr<lw::IPixelBus<Color>> bus = OutputFactory::buildBus(command.outputDescriptor);
     if (bus == nullptr)
     {
         return false;
@@ -546,7 +539,7 @@ bool RenderPipeline::setSegmentPalette(const SetSegmentPaletteRenderCommand& com
     return true;
 }
 
-bool RenderPipeline::setSegmentEffectStages(const SetSegmentEffectStagesRenderCommand& command)
+bool RenderPipeline::setSegmentEffectStage(const SetSegmentEffectStageRenderCommand& command)
 {
     RenderSegmentState* runtimeSegment = findRuntimeSegment(command.segmentKey);
     if (runtimeSegment == nullptr)
@@ -554,7 +547,28 @@ bool RenderPipeline::setSegmentEffectStages(const SetSegmentEffectStagesRenderCo
         return false;
     }
 
-    buildEffectStages(*runtimeSegment, command.effectStages);
+    while (runtimeSegment->configuredEffectStages.size() <= command.stageIndex)
+    {
+        runtimeSegment->configuredEffectStages.push_back(makeConfiguredRenderEffectStage({}, {}, false));
+    }
+
+    runtimeSegment->configuredEffectStages[command.stageIndex] = command.effectStage;
+    buildEffectStages(*runtimeSegment, runtimeSegment->configuredEffectStages);
+    resetSegmentRuntime(*runtimeSegment);
+    return true;
+}
+
+bool RenderPipeline::deleteSegmentEffectStage(const DeleteSegmentEffectStageRenderCommand& command)
+{
+    RenderSegmentState* runtimeSegment = findRuntimeSegment(command.segmentKey);
+    if (runtimeSegment == nullptr || command.stageIndex >= runtimeSegment->configuredEffectStages.size())
+    {
+        return false;
+    }
+
+    runtimeSegment->configuredEffectStages.erase(
+        runtimeSegment->configuredEffectStages.begin() + static_cast<std::ptrdiff_t>(command.stageIndex));
+    buildEffectStages(*runtimeSegment, runtimeSegment->configuredEffectStages);
     resetSegmentRuntime(*runtimeSegment);
     return true;
 }
@@ -701,8 +715,11 @@ bool RenderPipeline::applyCommand(const RenderCommand& command)
         case RenderCommandType::SetSegmentPalette:
             return setSegmentPalette(static_cast<const SetSegmentPaletteRenderCommand&>(command));
 
-        case RenderCommandType::SetSegmentEffectStages:
-            return setSegmentEffectStages(static_cast<const SetSegmentEffectStagesRenderCommand&>(command));
+        case RenderCommandType::SetSegmentEffectStage:
+            return setSegmentEffectStage(static_cast<const SetSegmentEffectStageRenderCommand&>(command));
+
+        case RenderCommandType::DeleteSegmentEffectStage:
+            return deleteSegmentEffectStage(static_cast<const DeleteSegmentEffectStageRenderCommand&>(command));
 
         case RenderCommandType::SetSegmentDisplay:
             return setSegmentDisplay(static_cast<const SetSegmentDisplayRenderCommand&>(command));

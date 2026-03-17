@@ -77,12 +77,6 @@ using PicoLED::RenderingControl::UpsertSegmentStateCommand;
 namespace
 {
 
-[[nodiscard]] std::string_view outputConfigKey(const OutputConfig& outputConfig)
-{
-    return std::visit([](const auto& concreteConfig) -> std::string_view { return concreteConfig.key; },
-                      outputConfig.value);
-}
-
 std::string makeUpdatedPaletteSource()
 {
     return PicoLED::Test::makeFullRangeStopPaletteSource("FF0000", "00FF00");
@@ -105,8 +99,7 @@ class TestControlEffect : public BaseEffect
 };
 
 void writeDefaultPalettes(HostFsFixture& fixture)
-{
-    std::filesystem::create_directories(fixture.rootPath() / "config");
+        return std::visit([](const auto& concreteConfig) -> std::string_view { return concreteConfig.key; }, outputConfig.value);
     const std::string palettePath = (fixture.rootPath() / "config" / "default-palettes.json").string();
     std::ofstream file(palettePath, std::ios::binary | std::ios::trunc);
     file << std::string(R"({

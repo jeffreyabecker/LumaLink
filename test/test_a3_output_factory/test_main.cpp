@@ -4,13 +4,15 @@
 
 #include "config/RenderingConfigs.h"
 #include "render/OutputFactory.h"
+#include "render/OutputDescriptor.h"
 
 using PicoLED::LightOutputConfig;
+using PicoLED::MessageDispatchError;
 using PicoLED::OutputConfig;
+using PicoLED::OutputDescriptor;
 using PicoLED::OutputFactory;
 using PicoLED::OutputKind;
 using PicoLED::OutputsConfig;
-using PicoLED::OutputValidationResult;
 using PicoLED::StripOutputConfig;
 using PicoLED::OutputErrorCode::BuilderNotFound;
 using PicoLED::OutputErrorCode::DescriptorInvalid;
@@ -33,9 +35,9 @@ void tearDown()
 {
 }
 
-static const PicoLED::OutputIssue* findIssue(const OutputValidationResult& result, std::string_view code)
+static const MessageDispatchError* findIssue(const std::vector<MessageDispatchError>& errors, std::string_view code)
 {
-    for (const PicoLED::OutputIssue& issue : result.issues)
+    for (const MessageDispatchError& issue : errors)
     {
         if (issue.code == code.data())
         {
@@ -46,10 +48,10 @@ static const PicoLED::OutputIssue* findIssue(const OutputValidationResult& resul
     return nullptr;
 }
 
-static const PicoLED::OutputIssue* findIssueContaining(const OutputValidationResult& result, std::string_view code,
-                                                       std::string_view messageFragment)
+static const MessageDispatchError* findIssueContaining(const std::vector<MessageDispatchError>& errors,
+                                                       std::string_view code, std::string_view messageFragment)
 {
-    for (const PicoLED::OutputIssue& issue : result.issues)
+    for (const MessageDispatchError& issue : errors)
     {
         if (issue.code == code.data() && issue.message.find(messageFragment) != std::string::npos)
         {
@@ -83,9 +85,9 @@ void test_output_factory_rejects_invalid_descriptors_with_stable_codes()
     config.outputs.push_back(OutputConfig{OutputKind::Strip, invalidStrip});
     config.outputs.push_back(OutputConfig{OutputKind::Light, invalidLight});
 
-    const OutputValidationResult validation = OutputFactory::validate(config);
-    TEST_ASSERT_FALSE(validation.ok());
-    TEST_ASSERT_NOT_NULL(findIssue(validation, DescriptorInvalid));
+    const auto validation = PicoLED::makeOutputDescriptors(config);
+    TEST_ASSERT_FALSE(validation.has_value());
+    TEST_ASSERT_NOT_NULL(findIssue(validation.error(), DescriptorInvalid));
 }
 
 void test_output_factory_reports_builder_not_found_for_unsupported_stock_type()
@@ -104,9 +106,9 @@ void test_output_factory_reports_builder_not_found_for_unsupported_stock_type()
 
     config.outputs.push_back(OutputConfig{OutputKind::Strip, strip});
 
-    const OutputValidationResult validation = OutputFactory::validate(config);
-    TEST_ASSERT_FALSE(validation.ok());
-    TEST_ASSERT_NOT_NULL(findIssue(validation, BuilderNotFound));
+    const auto validation = PicoLED::makeOutputDescriptors(config);
+    TEST_ASSERT_FALSE(validation.has_value());
+    TEST_ASSERT_NOT_NULL(findIssue(validation.error(), BuilderNotFound));
 }
 
 void test_output_factory_builds_builtin_strip_and_light_outputs()
@@ -128,10 +130,15 @@ void test_output_factory_builds_builtin_strip_and_light_outputs()
     light.channelPins['W'] = 4;
     light.channelPins['C'] = 5;
 
+    const auto stripDescriptor = PicoLED::makeOutputDescriptor(OutputConfig{OutputKind::Strip, strip});
+    const auto lightDescriptor = PicoLED::makeOutputDescriptor(OutputConfig{OutputKind::Light, light});
+    TEST_ASSERT_TRUE(stripDescriptor.has_value());
+    TEST_ASSERT_TRUE(lightDescriptor.has_value());
+
     std::unique_ptr<lw::IPixelBus<PicoLED::Color>> stripBus =
-        OutputFactory::buildBus(OutputConfig{OutputKind::Strip, strip});
+        OutputFactory::buildBus(*stripDescriptor);
     std::unique_ptr<lw::IPixelBus<PicoLED::Color>> lightBus =
-        OutputFactory::buildBus(OutputConfig{OutputKind::Light, light});
+        OutputFactory::buildBus(*lightDescriptor);
 
     TEST_ASSERT_NOT_NULL(stripBus.get());
     TEST_ASSERT_NOT_NULL(lightBus.get());
@@ -155,9 +162,9 @@ void test_output_factory_rejects_unsupported_strip_runtime_options()
 
     config.outputs.push_back(OutputConfig{OutputKind::Strip, strip});
 
-    const OutputValidationResult validation = OutputFactory::validate(config);
-    TEST_ASSERT_FALSE(validation.ok());
-    TEST_ASSERT_NOT_NULL(findIssueContaining(validation, DescriptorInvalid, "do not yet support"));
+    const auto validation = PicoLED::makeOutputDescriptors(config);
+    TEST_ASSERT_FALSE(validation.has_value());
+    TEST_ASSERT_NOT_NULL(findIssueContaining(validation.error(), DescriptorInvalid, "do not yet support"));
 }
 
 int main(int, char**)

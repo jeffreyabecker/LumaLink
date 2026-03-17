@@ -7,6 +7,7 @@
 
 #include "ColorTypes.h"
 #include "config/RenderingConfigs.h"
+#include "render/OutputDescriptor.h"
 #include "render/PaletteDefinitions.h"
 #include "render/RenderStateTypes.h"
 
@@ -21,7 +22,8 @@ enum class RenderCommandType : uint8_t
     DeleteSegment,
     SetSegmentRenderMode,
     SetSegmentPalette,
-    SetSegmentEffectStages,
+  SetSegmentEffectStage,
+  DeleteSegmentEffectStage,
     SetSegmentDisplay,
     SyncPaletteStates,
     SyncEffectStates,
@@ -51,14 +53,14 @@ class AddOutputRenderCommand final : public RenderCommand
   public:
     AddOutputRenderCommand() : RenderCommand(RenderCommandType::AddOutput) {}
 
-    explicit AddOutputRenderCommand(OutputConfig outputConfig, const uint32_t outputGeneration = 0,
+    explicit AddOutputRenderCommand(OutputDescriptor outputDescriptor, const uint32_t outputGeneration = 0,
                                     const uint32_t mappingGeneration = 0)
-        : RenderCommand(RenderCommandType::AddOutput), outputConfig(std::move(outputConfig)),
+        : RenderCommand(RenderCommandType::AddOutput), outputDescriptor(std::move(outputDescriptor)),
           outputGeneration(outputGeneration), mappingGeneration(mappingGeneration)
     {
     }
 
-    OutputConfig outputConfig{};
+    OutputDescriptor outputDescriptor{};
     uint32_t outputGeneration = 0;
     uint32_t mappingGeneration = 0;
 };
@@ -145,19 +147,36 @@ class SetSegmentPaletteRenderCommand final : public RenderCommand
     std::vector<RenderPaletteParameterDto> paletteParameters{};
 };
 
-class SetSegmentEffectStagesRenderCommand final : public RenderCommand
+class SetSegmentEffectStageRenderCommand final : public RenderCommand
 {
   public:
-    SetSegmentEffectStagesRenderCommand() : RenderCommand(RenderCommandType::SetSegmentEffectStages) {}
+    SetSegmentEffectStageRenderCommand() : RenderCommand(RenderCommandType::SetSegmentEffectStage) {}
 
-    SetSegmentEffectStagesRenderCommand(std::string segmentKey, std::vector<ConfiguredRenderEffectStage> effectStages)
-        : RenderCommand(RenderCommandType::SetSegmentEffectStages), segmentKey(std::move(segmentKey)),
-          effectStages(std::move(effectStages))
+    SetSegmentEffectStageRenderCommand(std::string segmentKey, const uint32_t stageIndex,
+                                       ConfiguredRenderEffectStage effectStage)
+        : RenderCommand(RenderCommandType::SetSegmentEffectStage), segmentKey(std::move(segmentKey)),
+          stageIndex(stageIndex), effectStage(std::move(effectStage))
     {
     }
 
     std::string segmentKey{};
-    std::vector<ConfiguredRenderEffectStage> effectStages{};
+    uint32_t stageIndex = 0;
+    ConfiguredRenderEffectStage effectStage{};
+};
+
+class DeleteSegmentEffectStageRenderCommand final : public RenderCommand
+{
+  public:
+    DeleteSegmentEffectStageRenderCommand() : RenderCommand(RenderCommandType::DeleteSegmentEffectStage) {}
+
+    DeleteSegmentEffectStageRenderCommand(std::string segmentKey, const uint32_t stageIndex)
+        : RenderCommand(RenderCommandType::DeleteSegmentEffectStage), segmentKey(std::move(segmentKey)),
+          stageIndex(stageIndex)
+    {
+    }
+
+    std::string segmentKey{};
+    uint32_t stageIndex = 0;
 };
 
 class SetSegmentDisplayRenderCommand final : public RenderCommand

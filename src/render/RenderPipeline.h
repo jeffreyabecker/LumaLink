@@ -39,6 +39,7 @@ struct RenderSegmentState
     std::vector<std::string_view> outputKeys{};
     SegmentRenderMode renderMode = SegmentRenderMode::Effect;
     RuntimePaletteHandle palette{};
+    std::vector<ConfiguredRenderEffectStage> configuredEffectStages{};
     std::vector<EffectStageRuntime> effectStages{};
     PicoLED::PixelView pixels;
     uint32_t renderedFrames = 0;
@@ -89,7 +90,8 @@ class RenderPipeline
     [[nodiscard]] bool deleteSegment(const DeleteSegmentRenderCommand& command);
     [[nodiscard]] bool setSegmentRenderMode(const SetSegmentRenderModeRenderCommand& command);
     [[nodiscard]] bool setSegmentPalette(const SetSegmentPaletteRenderCommand& command);
-    [[nodiscard]] bool setSegmentEffectStages(const SetSegmentEffectStagesRenderCommand& command);
+    [[nodiscard]] bool setSegmentEffectStage(const SetSegmentEffectStageRenderCommand& command);
+    [[nodiscard]] bool deleteSegmentEffectStage(const DeleteSegmentEffectStageRenderCommand& command);
     [[nodiscard]] bool setSegmentDisplay(const SetSegmentDisplayRenderCommand& command);
     [[nodiscard]] bool syncPaletteStates();
     [[nodiscard]] bool syncEffectStates();

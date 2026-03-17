@@ -41,7 +41,7 @@ parseGetPresetValueMessage(const JsonObjectConst& json, const MessageContext&)
 {
     if (const auto error = validatePresetKeyField("presetKey", json); error.has_value())
     {
-        return std::unexpected(std::move(*error));
+        return std::unexpected(*error);
     }
 
     return GetPresetValueMessage{.presetKey = json["presetKey"] | ""};
@@ -55,12 +55,12 @@ parseSetPresetValueMessage(const JsonObjectConst& json, const MessageContext&)
         .requireObjectField(json, "value", "Field 'value' must be a JSON object");
     if (const auto error = validation.firstError(); error.has_value())
     {
-        return std::unexpected(std::move(*error));
+        return std::unexpected(*error);
     }
 
     if (const auto error = validatePresetKeyField("key", json); error.has_value())
     {
-        return std::unexpected(std::move(*error));
+        return std::unexpected(*error);
     }
 
     const JsonObjectConst valueObject = json["value"].as<JsonObjectConst>();
@@ -83,7 +83,7 @@ parseRemovePresetValueMessage(const JsonObjectConst& json, const MessageContext&
 {
     if (const auto error = validatePresetKeyField("key", json); error.has_value())
     {
-        return std::unexpected(std::move(*error));
+        return std::unexpected(*error);
     }
 
     return RemovePresetValueMessage{.key = json["key"] | ""};

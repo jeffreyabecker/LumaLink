@@ -47,12 +47,6 @@ using PicoLED::Test::HostFsFixture;
 namespace
 {
 
-[[nodiscard]] std::string_view outputConfigKey(const OutputConfig& outputConfig)
-{
-    return std::visit([](const auto& concreteConfig) -> std::string_view { return concreteConfig.key; },
-                      outputConfig.value);
-}
-
 [[nodiscard]] OutputConfig makeOutputConfig()
 {
     StripOutputConfig strip;
