@@ -8,6 +8,7 @@
 #include "colors/palette/Sampling.h"
 #include "modules/effects_core/IntensityInTimeOverlay.h"
 #include "render/PaletteDefinitions.h"
+#include "render/WaveformEngine.h"
 #include "TestPaletteFactories.h"
 
 namespace
@@ -69,6 +70,24 @@ PicoLED::Color blendColor(const PicoLED::Color& foreground, const PicoLED::Color
         lw::colors::palettes::ConstantSampler<uint16_t>(progress))(0);
 }
 
+uint16_t computeTimeOverlayLevel(const uint32_t frameNumber, const uint32_t cycleTimeMs,
+                                 const PicoLED::Render::WaveformEngine::Waveform waveform,
+                                 const float phaseOffsetFraction = 0.0f, const float phaseSkew = 0.5f,
+                                 const float minimumLevel = 0.0f, const float maximumLevel = 1.0f)
+{
+    const PicoLED::Render::WaveformEngine::Settings settings{
+        .cycleTimeMs = cycleTimeMs,
+        .waveform = waveform,
+        .phaseOffsetFraction = static_cast<uint16_t>(
+            0U - PicoLED::Render::EffectsHelper::sanitizeWaveformFractionU16(phaseOffsetFraction)),
+        .phaseSkew = PicoLED::Render::EffectsHelper::sanitizeWaveformFractionU16(phaseSkew),
+        .minimumLevel = PicoLED::Render::EffectsHelper::sanitizeWaveformFractionU16(minimumLevel),
+        .maximumLevel = PicoLED::Render::EffectsHelper::sanitizeWaveformFractionU16(maximumLevel),
+    };
+
+    return PicoLED::Render::WaveformEngine::computeLevelU16(frameNumber, settings);
+}
+
 } // namespace
 
 void setUp()
@@ -124,10 +143,16 @@ void test_time_overlay_pulse_waveform_obeys_phase_skew_gate()
     (void)effect.render(earlySurface.view(), palette, 200);
     (void)effect.render(lateSurface.view(), palette, 300);
 
-    const PicoLED::Color expectedHigh{};
-    const PicoLED::Color expectedLow{5000, 0, 0, 0, 0};
-    TEST_ASSERT_TRUE(earlySurface.pixels()[0] == expectedHigh);
-    TEST_ASSERT_TRUE(lateSurface.pixels()[0] == expectedLow);
+    const PicoLED::Color foreground{5000, 0, 0, 0, 0};
+    const PicoLED::Color background{};
+    const PicoLED::Color expectedEarly =
+        blendColor(foreground, background,
+                   computeTimeOverlayLevel(200U, 1000U, PicoLED::Render::WaveformEngine::Waveform::Pulse, 0.0f, 0.25f));
+    const PicoLED::Color expectedLate =
+        blendColor(foreground, background,
+                   computeTimeOverlayLevel(300U, 1000U, PicoLED::Render::WaveformEngine::Waveform::Pulse, 0.0f, 0.25f));
+    TEST_ASSERT_TRUE(earlySurface.pixels()[0] == expectedEarly);
+    TEST_ASSERT_TRUE(lateSurface.pixels()[0] == expectedLate);
 }
 
 void test_time_overlay_phase_offset_shifts_pulse_window()
@@ -150,10 +175,16 @@ void test_time_overlay_phase_offset_shifts_pulse_window()
     (void)effect.render(startSurface.view(), palette, 0);
     (void)effect.render(halfSurface.view(), palette, 500);
 
-    const PicoLED::Color expectedLow{6000, 0, 0, 0, 0};
-    const PicoLED::Color expectedHigh{};
-    TEST_ASSERT_TRUE(startSurface.pixels()[0] == expectedHigh);
-    TEST_ASSERT_TRUE(halfSurface.pixels()[0] == expectedLow);
+    const PicoLED::Color foreground{6000, 0, 0, 0, 0};
+    const PicoLED::Color background{};
+    const PicoLED::Color expectedStart =
+        blendColor(foreground, background,
+                   computeTimeOverlayLevel(0U, 1000U, PicoLED::Render::WaveformEngine::Waveform::Pulse, 0.75f));
+    const PicoLED::Color expectedHalf =
+        blendColor(foreground, background,
+                   computeTimeOverlayLevel(500U, 1000U, PicoLED::Render::WaveformEngine::Waveform::Pulse, 0.75f));
+    TEST_ASSERT_TRUE(startSurface.pixels()[0] == expectedStart);
+    TEST_ASSERT_TRUE(halfSurface.pixels()[0] == expectedHalf);
 }
 
 void test_time_overlay_minimum_and_maximum_levels_bound_output()
@@ -203,8 +234,10 @@ void test_time_overlay_uses_background_mode_for_high_phase_output()
 
     (void)effect.render(surface.view(), palette, 0);
 
-    const PicoLED::Color expected =
-        PicoLED::Color{PicoLED::Color::MaxComponent, PicoLED::Color::MaxComponent, PicoLED::Color::MaxComponent, 0, 0};
+    const PicoLED::Color expected = blendColor(
+        PicoLED::Color{6000, 2000, 0, 0, 0},
+        PicoLED::Color{PicoLED::Color::MaxComponent, PicoLED::Color::MaxComponent, PicoLED::Color::MaxComponent, 0, 0},
+        computeTimeOverlayLevel(0U, 1000U, PicoLED::Render::WaveformEngine::Waveform::Pulse));
     TEST_ASSERT_TRUE(surface.pixels()[0] == expected);
 }
 

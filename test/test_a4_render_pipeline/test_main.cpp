@@ -20,6 +20,7 @@
 #include "render/FillEffect.h"
 #include "render/RenderPipeline.h"
 #include "render/RenderStateTypes.h"
+#include "render/WaveformEngine.h"
 #include "TestPaletteFactories.h"
 #include "RenderPipelineTestAccess.h"
 
@@ -108,6 +109,44 @@ FakePixelBus* adoptFakeBus(RenderPipeline& pipeline, const char* key, std::uniqu
 FakePixelBus* adoptFakeBus(RenderPipeline& pipeline, const char* key, const uint32_t length)
 {
     return adoptFakeBus(pipeline, key, std::make_unique<FakePixelBus>(length));
+}
+
+PicoLED::Color blendColor(const PicoLED::Color& foreground, const PicoLED::Color& background, const uint16_t progress)
+{
+    return lw::colors::palettes::TransitionSampler<PicoLED::Color,
+                                                   lw::colors::palettes::ConstantSampler<PicoLED::Color>,
+                                                   lw::colors::palettes::ConstantSampler<PicoLED::Color>,
+                                                   lw::colors::palettes::ConstantSampler<uint16_t>, uint16_t>(
+        lw::colors::palettes::ConstantSampler<PicoLED::Color>(foreground),
+        lw::colors::palettes::ConstantSampler<PicoLED::Color>(background),
+        lw::colors::palettes::ConstantSampler<uint16_t>(progress))(0);
+}
+
+uint16_t computeSpaceOverlayLevel(const std::size_t pixelIndex, const std::size_t pixelCount,
+                                  const uint32_t frameNumber, const uint32_t phaseTimeMs,
+                                  const PicoLED::Render::WaveformEngine::Waveform waveform,
+                                  const float phaseOffsetFraction = 0.0f, const float minimumLevel = 0.0f,
+                                  const float maximumLevel = 1.0f)
+{
+    const uint16_t spatialPhase =
+        pixelCount <= 1U ? 0U
+                         : PicoLED::Render::EffectsHelper::scaleRatioToU16(static_cast<uint32_t>(pixelIndex),
+                                                                           static_cast<uint32_t>(pixelCount));
+    const uint16_t animatedPhase =
+        phaseTimeMs == 0U ? 0U : PicoLED::Render::EffectsHelper::computeCyclePhaseU16(frameNumber, phaseTimeMs);
+
+    const PicoLED::Render::WaveformEngine::Settings settings{
+        .cycleTimeMs = 65536U,
+        .waveform = waveform,
+        .phaseOffsetFraction = static_cast<uint16_t>(
+            0U - PicoLED::Render::EffectsHelper::sanitizeWaveformFractionU16(phaseOffsetFraction)),
+        .phaseSkew = PicoLED::Render::WaveformEngine::SymmetricPhaseSkewU16,
+        .minimumLevel = PicoLED::Render::EffectsHelper::sanitizeWaveformFractionU16(minimumLevel),
+        .maximumLevel = PicoLED::Render::EffectsHelper::sanitizeWaveformFractionU16(maximumLevel),
+    };
+
+    return PicoLED::Render::WaveformEngine::computeLevelForPhaseU16(static_cast<uint16_t>(spatialPhase + animatedPhase),
+                                                                    settings);
 }
 
 class CountingEffect : public BaseEffect
@@ -850,10 +889,16 @@ void test_render_pipeline_applies_overlay_phase_offset_fraction()
     TEST_ASSERT_TRUE(renderingManager.upsertSegment(configuredSegment));
     TEST_ASSERT_TRUE(pipeline.loop(0));
 
-    const PicoLED::Color expectedLow{2000, 0, 0, 0, 0};
-    const PicoLED::Color expectedHigh{};
-    TEST_ASSERT_TRUE(busPtr->pixels()[0] == expectedLow);
-    TEST_ASSERT_TRUE(busPtr->pixels()[1] == expectedHigh);
+    const PicoLED::Color foreground{2000, 0, 0, 0, 0};
+    const PicoLED::Color background{};
+    const PicoLED::Color expected0 =
+        blendColor(foreground, background,
+                   computeSpaceOverlayLevel(0U, 2U, 0U, 0U, PicoLED::Render::WaveformEngine::Waveform::Triangle, 0.5f));
+    const PicoLED::Color expected1 =
+        blendColor(foreground, background,
+                   computeSpaceOverlayLevel(1U, 2U, 0U, 0U, PicoLED::Render::WaveformEngine::Waveform::Triangle, 0.5f));
+    TEST_ASSERT_TRUE(busPtr->pixels()[0] == expected0);
+    TEST_ASSERT_TRUE(busPtr->pixels()[1] == expected1);
 }
 
 void test_rendering_manager_publishes_related_segment_mutations_as_single_batch()

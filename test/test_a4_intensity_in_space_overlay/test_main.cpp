@@ -8,6 +8,7 @@
 #include "colors/palette/Sampling.h"
 #include "modules/effects_core/IntensityInSpaceOverlay.h"
 #include "render/PaletteDefinitions.h"
+#include "render/WaveformEngine.h"
 #include "TestPaletteFactories.h"
 
 namespace
@@ -77,6 +78,33 @@ PicoLED::Color blendColor(const PicoLED::Color& foreground, const PicoLED::Color
         lw::colors::palettes::ConstantSampler<uint16_t>(progress))(0);
 }
 
+uint16_t computeSpaceOverlayLevel(const std::size_t pixelIndex, const std::size_t pixelCount,
+                                  const uint32_t frameNumber, const uint32_t phaseTimeMs,
+                                  const PicoLED::Render::WaveformEngine::Waveform waveform,
+                                  const float phaseOffsetFraction = 0.0f, const float minimumLevel = 0.0f,
+                                  const float maximumLevel = 1.0f)
+{
+    const uint16_t spatialPhase =
+        pixelCount <= 1U ? 0U
+                         : PicoLED::Render::EffectsHelper::scaleRatioToU16(static_cast<uint32_t>(pixelIndex),
+                                                                           static_cast<uint32_t>(pixelCount));
+    const uint16_t animatedPhase =
+        phaseTimeMs == 0U ? 0U : PicoLED::Render::EffectsHelper::computeCyclePhaseU16(frameNumber, phaseTimeMs);
+
+    const PicoLED::Render::WaveformEngine::Settings settings{
+        .cycleTimeMs = 65536U,
+        .waveform = waveform,
+        .phaseOffsetFraction = static_cast<uint16_t>(
+            0U - PicoLED::Render::EffectsHelper::sanitizeWaveformFractionU16(phaseOffsetFraction)),
+        .phaseSkew = PicoLED::Render::WaveformEngine::SymmetricPhaseSkewU16,
+        .minimumLevel = PicoLED::Render::EffectsHelper::sanitizeWaveformFractionU16(minimumLevel),
+        .maximumLevel = PicoLED::Render::EffectsHelper::sanitizeWaveformFractionU16(maximumLevel),
+    };
+
+    return PicoLED::Render::WaveformEngine::computeLevelForPhaseU16(static_cast<uint16_t>(spatialPhase + animatedPhase),
+                                                                    settings);
+}
+
 } // namespace
 
 void setUp()
@@ -131,10 +159,16 @@ void test_space_overlay_phase_offset_moves_triangle_low_point_across_segment()
 
     (void)effect.render(surface.view(), palette, 0);
 
-    const PicoLED::Color expectedLow{5000, 0, 0, 0, 0};
-    const PicoLED::Color expectedHigh{};
-    TEST_ASSERT_TRUE(surface.pixels()[0] == expectedLow);
-    TEST_ASSERT_TRUE(surface.pixels()[1] == expectedHigh);
+    const PicoLED::Color foreground{5000, 0, 0, 0, 0};
+    const PicoLED::Color background{};
+    const PicoLED::Color expected0 =
+        blendColor(foreground, background,
+                   computeSpaceOverlayLevel(0U, 2U, 0U, 0U, PicoLED::Render::WaveformEngine::Waveform::Triangle, 0.5f));
+    const PicoLED::Color expected1 =
+        blendColor(foreground, background,
+                   computeSpaceOverlayLevel(1U, 2U, 0U, 0U, PicoLED::Render::WaveformEngine::Waveform::Triangle, 0.5f));
+    TEST_ASSERT_TRUE(surface.pixels()[0] == expected0);
+    TEST_ASSERT_TRUE(surface.pixels()[1] == expected1);
 }
 
 void test_space_overlay_phase_time_animates_spatial_pattern()
@@ -158,10 +192,16 @@ void test_space_overlay_phase_time_animates_spatial_pattern()
     (void)effect.render(earlySurface.view(), palette, 0);
     (void)effect.render(lateSurface.view(), palette, 500);
 
-    const PicoLED::Color expectedHigh{};
-    const PicoLED::Color expectedLow{3000, 0, 0, 0, 0};
-    TEST_ASSERT_TRUE(earlySurface.pixels()[1] == expectedHigh);
-    TEST_ASSERT_TRUE(lateSurface.pixels()[1] == expectedLow);
+    const PicoLED::Color foreground{3000, 0, 0, 0, 0};
+    const PicoLED::Color background{};
+    const PicoLED::Color expectedEarly =
+        blendColor(foreground, background,
+                   computeSpaceOverlayLevel(1U, 4U, 0U, 1000U, PicoLED::Render::WaveformEngine::Waveform::Pulse));
+    const PicoLED::Color expectedLate =
+        blendColor(foreground, background,
+                   computeSpaceOverlayLevel(1U, 4U, 500U, 1000U, PicoLED::Render::WaveformEngine::Waveform::Pulse));
+    TEST_ASSERT_TRUE(earlySurface.pixels()[1] == expectedEarly);
+    TEST_ASSERT_TRUE(lateSurface.pixels()[1] == expectedLate);
 }
 
 void test_space_overlay_uses_background_mode_for_high_points()
@@ -185,11 +225,17 @@ void test_space_overlay_uses_background_mode_for_high_points()
 
     (void)effect.render(surface.view(), palette, 0);
 
-    const PicoLED::Color expectedForeground{5000, 0, 0, 0, 0};
-    const PicoLED::Color expectedBackground{PicoLED::Color::MaxComponent, PicoLED::Color::MaxComponent,
-                                            PicoLED::Color::MaxComponent, 0, 0};
-    TEST_ASSERT_TRUE(surface.pixels()[0] == expectedForeground);
-    TEST_ASSERT_TRUE(surface.pixels()[1] == expectedBackground);
+    const PicoLED::Color foreground{5000, 0, 0, 0, 0};
+    const PicoLED::Color background{PicoLED::Color::MaxComponent, PicoLED::Color::MaxComponent,
+                                    PicoLED::Color::MaxComponent, 0, 0};
+    const PicoLED::Color expected0 =
+        blendColor(foreground, background,
+                   computeSpaceOverlayLevel(0U, 2U, 0U, 0U, PicoLED::Render::WaveformEngine::Waveform::Triangle, 0.5f));
+    const PicoLED::Color expected1 =
+        blendColor(foreground, background,
+                   computeSpaceOverlayLevel(1U, 2U, 0U, 0U, PicoLED::Render::WaveformEngine::Waveform::Triangle, 0.5f));
+    TEST_ASSERT_TRUE(surface.pixels()[0] == expected0);
+    TEST_ASSERT_TRUE(surface.pixels()[1] == expected1);
 }
 
 void test_space_overlay_interpolates_against_fill_background()

@@ -59,6 +59,7 @@ struct OutputDescriptor
 using OneWireRgbProtocol = lw::protocols::Ws2812xProtocol<Color, lw::Rgb8Color>;
 using OneWireRgbwProtocol = lw::protocols::Ws2812xProtocol<Color, lw::Rgbw8Color>;
 using OneWireRgbcwProtocol = lw::protocols::Ws2812xProtocol<Color, lw::Rgbcw8Color>;
+constexpr std::array<char, 5> LightChannels = {'R', 'G', 'B', 'W', 'C'};
 constexpr std::array<const char*, 6> RgbOrders = {"GRB", "RGB", "BRG", "RBG", "BGR", "GBR"};
 constexpr std::array<const char*, 7> RgbwOrders = {"GRBW", "RGBW", "BRGW", "RBGW", "BGRW", "GBRW", "WRGB"};
 constexpr std::array<const char*, 3> RgbcwOrders = {"RGBCW", "GRBCW", "BGRCW"};
@@ -546,7 +547,7 @@ template <typename TProtocol>
     settings.pins['W'] = -1;
     settings.pins['C'] = -1;
 
-    for (const char channel : Detail::LightChannels)
+    for (const char channel : LightChannels)
     {
         const auto pinIterator = descriptor.channelPins.find(channel);
         settings.pins[channel] =
