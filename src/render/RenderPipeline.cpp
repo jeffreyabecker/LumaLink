@@ -683,14 +683,6 @@ bool RenderPipeline::applyCommand(const RenderCommand& command)
     return false;
 }
 
-void RenderPipeline::clearPixels(PixelView& pixels) const
-{
-    for (std::size_t index = 0; index < pixels.size(); ++index)
-    {
-        pixels[index] = Color{};
-    }
-}
-
 void RenderPipeline::copyDisplayBufferToPixels(const std::span<const Color> colors, PixelView& pixels) const
 {
     const std::size_t copyCount = std::min(colors.size(), static_cast<std::size_t>(pixels.size()));
@@ -734,72 +726,18 @@ bool RenderPipeline::showOutputs()
 
 bool RenderPipeline::renderDueFrame(const uint32_t nowMs)
 {
-    static constexpr uint32_t ResourceRetryDelayMs = 1;
-
     bool renderedAny = false;
+    bool outputShowNeeded = pendingOutputShow_;
     for (auto& [segmentKey, runtimeSegment] : runtimeSegments_)
     {
         (void)segmentKey;
 
-        if (runtimeSegment.renderMode == SegmentRenderMode::Off)
-        {
-            runtimeSegment.nextFrameDueAtMs = 0;
-            if (!runtimeSegment.offPixelsCleared && runtimeSegment.pixels.size() != 0U)
-            {
-                clearPixels(runtimeSegment.pixels);
-                runtimeSegment.offPixelsCleared = true;
-                pendingOutputShow_ = true;
-            }
-            continue;
-        }
-
-        runtimeSegment.offPixelsCleared = false;
-
-        if (runtimeSegment.renderMode == SegmentRenderMode::External)
-        {
-            runtimeSegment.nextFrameDueAtMs = 0;
-            continue;
-        }
-
-        if (runtimeSegment.nextFrameDueAtMs != 0U && nowMs < runtimeSegment.nextFrameDueAtMs)
-        {
-            continue;
-        }
-
-        if (!runtimeSegment.palette || runtimeSegment.effectStages.empty() || runtimeSegment.pixels.size() == 0U)
-        {
-            runtimeSegment.nextFrameDueAtMs = nowMs + ResourceRetryDelayMs;
-            continue;
-        }
-
-        const uint32_t frameNumber = runtimeSegment.renderedFrames;
-        uint32_t nextFrameDelayMs = UINT32_MAX;
-        bool renderedStage = false;
-        for (auto& effectStage : runtimeSegment.effectStages)
-        {
-            if (effectStage == nullptr)
-            {
-                continue;
-            }
-
-            nextFrameDelayMs = std::min(
-                nextFrameDelayMs, effectStage->render(runtimeSegment.pixels, *runtimeSegment.palette, frameNumber));
-            renderedStage = true;
-        }
-
-        if (!renderedStage)
-        {
-            runtimeSegment.nextFrameDueAtMs = nowMs + ResourceRetryDelayMs;
-            continue;
-        }
-
-        ++runtimeSegment.renderedFrames;
-        runtimeSegment.nextFrameDueAtMs = nowMs + std::max<uint32_t>(1U, nextFrameDelayMs);
-        pendingOutputShow_ = true;
-        renderedAny = true;
+        const RenderSegmentState::FrameRenderResult result = runtimeSegment.renderDueFrame(nowMs);
+        renderedAny = renderedAny || result.rendered;
+        outputShowNeeded = outputShowNeeded || result.outputShowNeeded;
     }
 
-    if (!renderedAny && !pendingOutputShow_)
+    if (!renderedAny && !outputShowNeeded)
     {
         return false;
     }

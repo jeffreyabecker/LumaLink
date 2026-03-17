@@ -12,8 +12,8 @@
 #include "config/RenderingConfigs.h"
 #include "core/IPixelBus.h"
 #include "kernel/EffectManager.h"
-#include "render/RuntimePaletteTypes.h"
 #include "render/RenderCommandQueue.h"
+#include "render/RenderSegmentState.h"
 #include "render/RenderStateTypes.h"
 
 namespace PicoLED
@@ -25,19 +25,6 @@ class PaletteCatalogStore;
 #define PICOLED_RENDERING_BUSY_SKIP_BUDGET 3
 #endif
 static constexpr uint32_t RenderingBusySkipBudget = PICOLED_RENDERING_BUSY_SKIP_BUDGET;
-
-struct RenderSegmentState
-{
-    std::string segmentKey{};
-    std::vector<std::string_view> outputKeys{};
-    SegmentRenderMode renderMode = SegmentRenderMode::Effect;
-    RuntimePaletteHandle palette{};
-    std::vector<Render::BaseEffectPtr> effectStages{};
-    PicoLED::PixelView pixels;
-    uint32_t renderedFrames = 0;
-    uint32_t nextFrameDueAtMs = 0;
-    bool offPixelsCleared = false;
-};
 
 class RenderPipeline
 {
@@ -102,7 +89,6 @@ class RenderPipeline
     void resetSegmentRuntime(RenderSegmentState& runtimeSegment) const;
     [[nodiscard]] bool renderDueFrame(uint32_t nowMs);
     [[nodiscard]] bool showOutputs();
-    void clearPixels(PixelView& pixels) const;
     void copyDisplayBufferToPixels(std::span<const Color> colors, PixelView& pixels) const;
 };
 
