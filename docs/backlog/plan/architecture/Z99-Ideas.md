@@ -14,3 +14,5 @@ automated discovery and adoption of other PLED instances on the local network in
 1d blur overlay?
 normalize the exposed identifers between palettes, effects, and overlays
 
+================
+update the waveform generator for LFO style nesting
