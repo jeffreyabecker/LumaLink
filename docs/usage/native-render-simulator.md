@@ -23,6 +23,8 @@ Run the simulator:
 .pio\build\native\program.exe simulate tools\native_render_simulator\example-fill.json .\sim-output.txt
 ```
 
+If no output path is supplied, the simulator derives one from the input path by replacing `.json` with `.txt`.
+
 ## JSON Contract
 
 Required root fields:
@@ -30,6 +32,8 @@ Required root fields:
 - `pixelCount`: number of pixels in the simulated `PixelView`.
 - `durationMs`: total simulated time window in milliseconds.
 - `outputFormat`: one of `RGB8`, `RGB16`, `RGBW8`, `RGBW16`, `RGBCW8`, `RGBCW16`.
+
+The input file may also be a multi-run document with a top-level `runs` object. Each key under `runs` is the run name, and each value is a normal single-run simulation object.
 
 Palette field:
 
@@ -68,6 +72,56 @@ Example:
 	]
 }
 ```
+
+Multi-run example:
+
+```json
+{
+	"runs": {
+		"fill-demo": {
+			"pixelCount": 8,
+			"durationMs": 100,
+			"outputFormat": "RGBCW16",
+			"palette": "0,000033|1023,00FFCC",
+			"effects": [
+				{
+					"effects.core.default": {
+						"phase_time_ms": 256,
+						"scale_palette": true,
+						"palette_step": 1
+					}
+				}
+			]
+		},
+		"rainbow-demo": {
+			"pixelCount": 16,
+			"durationMs": 250,
+			"outputFormat": "RGB8",
+			"palette": {
+				"id": "lw.temporal-rainbow",
+				"stop-count": 64,
+				"hue_offset": 96
+			},
+			"effects": [
+				{
+					"effects.core.default": {
+						"phase_time_ms": 512,
+						"scale_palette": true,
+						"palette_step": 1
+					}
+				}
+			]
+		}
+	}
+}
+```
+
+Output naming:
+
+- Single-run with explicit output path: uses the provided path.
+- Single-run without explicit output path: replaces `.json` in the input path with `.txt`.
+- Multi-run with explicit output path: appends `-runName` before the extension for each run.
+- Multi-run without explicit output path: derives the `.txt` path from the input file, then appends `-runName` before the extension for each run.
 
 Each rendered row is written as:
 

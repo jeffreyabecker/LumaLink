@@ -84,6 +84,12 @@ struct SimulationConfig
     std::vector<EffectStageSpec> effects{};
 };
 
+struct NamedSimulationConfig
+{
+    std::string runName{};
+    SimulationConfig config{};
+};
+
 struct SimulationRow
 {
     uint32_t timestampMs = 0;
@@ -173,6 +179,34 @@ class EffectsCoreRegistrationAdapter : public EffectsCoreModule
     return normalized;
 }
 
+[[nodiscard]] bool isSafeRunNameCharacter(const char character)
+{
+    return std::isalnum(static_cast<unsigned char>(character)) != 0 || character == '-' || character == '_';
+}
+
+[[nodiscard]] std::string sanitizeRunName(const std::string_view runName)
+{
+    std::string sanitized;
+    sanitized.reserve(runName.size());
+
+    for (const char character : runName)
+    {
+        sanitized.push_back(isSafeRunNameCharacter(character) ? character : '-');
+    }
+
+    while (!sanitized.empty() && sanitized.front() == '-')
+    {
+        sanitized.erase(sanitized.begin());
+    }
+
+    while (!sanitized.empty() && sanitized.back() == '-')
+    {
+        sanitized.pop_back();
+    }
+
+    return sanitized.empty() ? std::string("run") : sanitized;
+}
+
 [[nodiscard]] std::optional<OutputEncoding> tryParseOutputEncoding(const std::string_view rawValue)
 {
     static constexpr std::array<OutputEncoding, 6> SupportedEncodings = {
@@ -202,6 +236,31 @@ class EffectsCoreRegistrationAdapter : public EffectsCoreModule
     }
 
     return std::string(std::istreambuf_iterator<char>(input), std::istreambuf_iterator<char>());
+}
+
+[[nodiscard]] std::filesystem::path inferDefaultOutputPath(const std::filesystem::path& inputPath)
+{
+    std::filesystem::path outputPath = inputPath;
+    if (outputPath.has_extension() && outputPath.extension() == ".json")
+    {
+        outputPath.replace_extension(".txt");
+        return outputPath;
+    }
+
+    outputPath += ".txt";
+    return outputPath;
+}
+
+[[nodiscard]] std::filesystem::path appendRunNameToOutputPath(const std::filesystem::path& baseOutputPath,
+                                                              const std::string_view runName)
+{
+    const std::string sanitizedRunName = sanitizeRunName(runName);
+    std::filesystem::path outputPath = baseOutputPath;
+    const std::filesystem::path parentPath = outputPath.parent_path();
+    const std::string stem = outputPath.stem().string();
+    const std::string extension = outputPath.has_extension() ? outputPath.extension().string() : std::string(".txt");
+    const std::string fileName = stem + "-" + sanitizedRunName + extension;
+    return parentPath.empty() ? std::filesystem::path(fileName) : parentPath / fileName;
 }
 
 [[nodiscard]] bool ensureParentDirectory(const std::filesystem::path& outputPath, std::string& errorMessage)
@@ -375,25 +434,9 @@ findParameterDescriptor(const std::span<const Render::EffectParameterDescriptor>
     return true;
 }
 
-[[nodiscard]] bool parseSimulationConfig(const std::string& jsonText, SimulationConfig& config,
-                                         std::string& errorMessage)
+[[nodiscard]] bool parseSingleSimulationConfig(const JsonObjectConst& root, SimulationConfig& config,
+                                               std::string& errorMessage)
 {
-    JsonDocument document;
-    const DeserializationError parseError = deserializeJson(document, jsonText);
-    if (parseError)
-    {
-        errorMessage = std::string("Failed to parse simulation JSON: ") + parseError.c_str();
-        return false;
-    }
-
-    if (!document.is<JsonObjectConst>())
-    {
-        errorMessage = "Simulation JSON root must be an object";
-        return false;
-    }
-
-    const JsonObjectConst root = document.as<JsonObjectConst>();
-
     config.pixelCount = root["pixelCount"].is<uint32_t>() ? (root["pixelCount"] | uint32_t{0})
                                                           : (root["pixelViewLength"] | uint32_t{0});
     config.durationMs =
@@ -473,6 +516,67 @@ findParameterDescriptor(const std::span<const Render::EffectParameterDescriptor>
         }
 
         config.effects.push_back(std::move(effect));
+    }
+
+    return true;
+}
+
+[[nodiscard]] bool parseSimulationDocument(const JsonDocument& document, std::vector<NamedSimulationConfig>& runs,
+                                           bool& multiRunInput, std::string& errorMessage)
+{
+    if (!document.is<JsonObjectConst>())
+    {
+        errorMessage = "Simulation JSON root must be an object";
+        return false;
+    }
+
+    const JsonObjectConst root = document.as<JsonObjectConst>();
+    const JsonObjectConst runsObject = resolveObject(root, "runs");
+    if (runsObject.isNull())
+    {
+        NamedSimulationConfig run;
+        run.runName.clear();
+        if (!parseSingleSimulationConfig(root, run.config, errorMessage))
+        {
+            return false;
+        }
+
+        runs.push_back(std::move(run));
+        multiRunInput = false;
+        return true;
+    }
+
+    multiRunInput = true;
+    for (const JsonPairConst runEntry : runsObject)
+    {
+        const std::string runName = trimAscii(runEntry.key().c_str());
+        if (runName.empty())
+        {
+            errorMessage = "Run names must not be empty";
+            return false;
+        }
+
+        if (!runEntry.value().is<JsonObjectConst>())
+        {
+            errorMessage = "Each named run must be a simulation object";
+            return false;
+        }
+
+        NamedSimulationConfig run;
+        run.runName = runName;
+        if (!parseSingleSimulationConfig(runEntry.value().as<JsonObjectConst>(), run.config, errorMessage))
+        {
+            errorMessage = "Run '" + runName + "': " + errorMessage;
+            return false;
+        }
+
+        runs.push_back(std::move(run));
+    }
+
+    if (runs.empty())
+    {
+        errorMessage = "Multi-run input must contain at least one named run";
+        return false;
     }
 
     return true;
@@ -769,6 +873,38 @@ void appendHexValue(std::string& output, const uint32_t value, const uint8_t dig
     return true;
 }
 
+[[nodiscard]] bool loadParameterSpecsForRuns(const JsonDocument& document,
+                                             const PaletteCatalogStore& paletteCatalogStore,
+                                             const EffectManager& effectManager,
+                                             std::vector<NamedSimulationConfig>& runs, bool multiRunInput,
+                                             std::string& errorMessage)
+{
+    const JsonObjectConst root = document.as<JsonObjectConst>();
+    if (!multiRunInput)
+    {
+        return loadParameterSpecs(root, paletteCatalogStore, effectManager, runs.front().config, errorMessage);
+    }
+
+    const JsonObjectConst runsObject = resolveObject(root, "runs");
+    for (NamedSimulationConfig& run : runs)
+    {
+        const JsonObjectConst runObject = resolveObject(runsObject, run.runName.c_str());
+        if (runObject.isNull())
+        {
+            errorMessage = "Missing run object for '" + run.runName + "'";
+            return false;
+        }
+
+        if (!loadParameterSpecs(runObject, paletteCatalogStore, effectManager, run.config, errorMessage))
+        {
+            errorMessage = "Run '" + run.runName + "': " + errorMessage;
+            return false;
+        }
+    }
+
+    return true;
+}
+
 [[nodiscard]] bool simulate(const SimulationConfig& config, const OutputEncoding& outputEncoding,
                             const PaletteCatalogStore& paletteCatalogStore, const EffectManager& effectManager,
                             SimulationResult& result, std::string& errorMessage)
@@ -837,26 +973,13 @@ void appendHexValue(std::string& output, const uint32_t value, const uint8_t dig
     return true;
 }
 
-[[nodiscard]] bool runSimulation(const std::filesystem::path& configPath, const std::filesystem::path& outputPath,
-                                 std::string& message)
+[[nodiscard]] bool runSimulation(const std::filesystem::path& configPath,
+                                 const std::optional<std::filesystem::path>& requestedOutputPath, std::string& message)
 {
     const std::string jsonText = readFileText(configPath);
     if (jsonText.empty())
     {
         message = "Failed to read simulation config: " + configPath.string();
-        return false;
-    }
-
-    SimulationConfig config;
-    if (!parseSimulationConfig(jsonText, config, message))
-    {
-        return false;
-    }
-
-    const std::optional<OutputEncoding> outputEncoding = tryParseOutputEncoding(config.outputFormat);
-    if (!outputEncoding.has_value())
-    {
-        message = "Unsupported output format: " + config.outputFormat;
         return false;
     }
 
@@ -868,7 +991,15 @@ void appendHexValue(std::string& output, const uint32_t value, const uint8_t dig
         return false;
     }
 
-    const JsonObjectConst root = document.as<JsonObjectConst>();
+    std::vector<NamedSimulationConfig> runs;
+    bool multiRunInput = false;
+    if (!parseSimulationDocument(document, runs, multiRunInput, message))
+    {
+        return false;
+    }
+
+    const std::filesystem::path baseOutputPath =
+        requestedOutputPath.has_value() ? *requestedOutputPath : inferDefaultOutputPath(configPath);
 
     std::error_code errorCode;
     const std::filesystem::path tempRoot = std::filesystem::temp_directory_path(errorCode) / "picoled-native-simulator";
@@ -907,20 +1038,44 @@ void appendHexValue(std::string& output, const uint32_t value, const uint8_t dig
         return false;
     }
 
-    if (!loadParameterSpecs(root, paletteCatalogStore, effectManager, config, message))
+    if (!loadParameterSpecsForRuns(document, paletteCatalogStore, effectManager, runs, multiRunInput, message))
     {
         return false;
     }
 
-    SimulationResult result;
-    if (!simulate(config, *outputEncoding, paletteCatalogStore, effectManager, result, message))
+    for (const NamedSimulationConfig& run : runs)
     {
-        return false;
-    }
+        const std::optional<OutputEncoding> outputEncoding = tryParseOutputEncoding(run.config.outputFormat);
+        if (!outputEncoding.has_value())
+        {
+            message = run.runName.empty()
+                          ? "Unsupported output format: " + run.config.outputFormat
+                          : "Run '" + run.runName + "': unsupported output format: " + run.config.outputFormat;
+            return false;
+        }
 
-    if (!writeSimulationOutput(outputPath, config, result, message))
-    {
-        return false;
+        SimulationResult result;
+        if (!simulate(run.config, *outputEncoding, paletteCatalogStore, effectManager, result, message))
+        {
+            if (!run.runName.empty())
+            {
+                message = "Run '" + run.runName + "': " + message;
+            }
+
+            return false;
+        }
+
+        const std::filesystem::path outputPath =
+            multiRunInput ? appendRunNameToOutputPath(baseOutputPath, run.runName) : baseOutputPath;
+        if (!writeSimulationOutput(outputPath, run.config, result, message))
+        {
+            if (!run.runName.empty())
+            {
+                message = "Run '" + run.runName + "': " + message;
+            }
+
+            return false;
+        }
     }
 
     std::error_code cleanupError;
@@ -931,7 +1086,7 @@ void appendHexValue(std::string& output, const uint32_t value, const uint8_t dig
 void writeUsage(std::ostream& output)
 {
     output << "Usage:\n";
-    output << "  program.exe simulate <config.json> <output.txt>\n";
+    output << "  program.exe simulate <config.json> [output.txt]\n";
     output << "  program.exe --help\n";
 }
 
@@ -956,20 +1111,32 @@ int runCli(int argc, char** argv, std::ostream& output, std::ostream& error)
         return -1;
     }
 
-    if (argc < 4 || argv[2] == nullptr || argv[3] == nullptr)
+    if (argc < 3 || argv[2] == nullptr)
     {
         writeUsage(error);
         return 2;
     }
 
+    const std::optional<std::filesystem::path> outputPath =
+        (argc >= 4 && argv[3] != nullptr) ? std::optional<std::filesystem::path>(std::filesystem::path(argv[3]))
+                                          : std::nullopt;
+
     std::string message;
-    if (!runSimulation(argv[2], argv[3], message))
+    if (!runSimulation(argv[2], outputPath, message))
     {
         error << message << '\n';
         return 1;
     }
 
-    output << "Simulation written to " << argv[3] << '\n';
+    if (outputPath.has_value())
+    {
+        output << "Simulation written to " << outputPath->string() << '\n';
+    }
+    else
+    {
+        output << "Simulation output written next to " << argv[2] << '\n';
+    }
+
     return 0;
 }
 
