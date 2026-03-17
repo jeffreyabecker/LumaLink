@@ -28,25 +28,15 @@ static constexpr uint32_t RenderingBusySkipBudget = PICOLED_RENDERING_BUSY_SKIP_
 
 struct RenderSegmentState
 {
-    struct EffectStageRuntime
-    {
-        std::string requestedEffectId{};
-        RenderEffectStageKind stageKind = RenderEffectStageKind::Source;
-        Render::BaseEffectPtr instance{};
-    };
-
     std::string segmentKey{};
     std::vector<std::string_view> outputKeys{};
     SegmentRenderMode renderMode = SegmentRenderMode::Effect;
     RuntimePaletteHandle palette{};
-    std::vector<ConfiguredRenderEffectStage> configuredEffectStages{};
-    std::vector<EffectStageRuntime> effectStages{};
+    std::vector<Render::BaseEffectPtr> effectStages{};
     PicoLED::PixelView pixels;
     uint32_t renderedFrames = 0;
     uint32_t nextFrameDueAtMs = 0;
     bool offPixelsCleared = false;
-
-    uint32_t appliedStateVersion = 0;
 };
 
 class RenderPipeline
@@ -103,7 +93,8 @@ class RenderPipeline
     void applyPaletteParameters(RuntimePaletteInterface* palette,
                                 std::span<const RenderPaletteParameterDto> paletteParameters) const;
     [[nodiscard]] Render::BaseEffectPtr resolveEffect(std::string_view effectId) const;
-    [[nodiscard]] Render::BaseEffectPtr resolveFilter(std::string_view effectId) const;
+    [[nodiscard]] Render::BaseEffectPtr
+    makeEffectStageRuntime(const ConfiguredRenderEffectStage& configuredStage) const;
     void buildEffectStages(RenderSegmentState& runtimeSegment,
                            std::span<const ConfiguredRenderEffectStage> configuredStages) const;
     void applyEffectParameters(Render::BaseEffect* effect,

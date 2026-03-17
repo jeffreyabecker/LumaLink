@@ -751,6 +751,98 @@ void test_render_pipeline_recreates_default_effect_when_segment_effect_is_reset(
     TEST_ASSERT_TRUE(busPtr->pixels()[2] == expected[2]);
 }
 
+void test_render_pipeline_accepts_filter_only_effect_stage_sequences()
+{
+    HostFsFixture fixture;
+    writeDefaultCatalog(fixture);
+    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    EffectManager effectManager(configurationManager);
+    PaletteCatalogStore paletteManager;
+    RenderingManager renderingManager(configurationManager);
+    RenderQueueFixture renderQueue(renderingManager);
+
+    TEST_ASSERT_TRUE(configurationManager.begin());
+    TEST_ASSERT_TRUE(effectManager.begin());
+    renderingManager.bindEffectManager(effectManager);
+    TEST_ASSERT_TRUE(paletteManager.begin());
+    TEST_ASSERT_TRUE(renderingManager.begin());
+
+    auto overlayHalf = makeEffectRegistration(
+        "overlay-half", []() { return std::make_unique<PicoLED::Render::IntensityInTimeOverlay>(16); });
+    overlayHalf.stageKind = PicoLED::Render::EffectStageKind::Filter;
+    TEST_ASSERT_TRUE(effectManager.registerEffect(std::move(overlayHalf)));
+
+    RenderPipeline pipeline(renderQueue.queue, &effectManager, &paletteManager);
+    FakePixelBus* busPtr = adoptFakeBus(pipeline, "main", 2);
+    TEST_ASSERT_TRUE(renderingManager.upsertSegment(makeConfiguredSegment("main", "aurora")));
+
+    TEST_ASSERT_TRUE(renderingManager.setSegmentEffectStage(
+        "main", 0U,
+        PicoLED::ConfiguredRenderEffectStage{
+            .requestedEffectId = "overlay-half",
+            .parameterValues = {},
+            .enabled = true,
+        }));
+
+    TEST_ASSERT_TRUE(pipeline.loop(0));
+
+    const auto runtimeSegmentIterator = PicoLED::RenderPipelineTestAccess::runtimeSegments(pipeline).find("main");
+    TEST_ASSERT_TRUE(runtimeSegmentIterator != PicoLED::RenderPipelineTestAccess::runtimeSegments(pipeline).end());
+    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(runtimeSegmentIterator->second.effectStages.size()));
+    TEST_ASSERT_NOT_NULL(runtimeSegmentIterator->second.effectStages[0].get());
+    TEST_ASSERT_EQUAL_UINT32(1, busPtr->showCount());
+}
+
+void test_render_pipeline_delete_stage_mutation_shifts_remaining_stages()
+{
+    HostFsFixture fixture;
+    writeDefaultCatalog(fixture);
+    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    EffectManager effectManager(configurationManager);
+    PaletteCatalogStore paletteManager;
+
+    TEST_ASSERT_TRUE(configurationManager.begin());
+    TEST_ASSERT_TRUE(effectManager.begin());
+    TEST_ASSERT_TRUE(paletteManager.begin());
+
+    TEST_ASSERT_TRUE(effectManager.registerEffect(makeEffectRegistration(
+        "stage-0", []() { return std::make_unique<SolidColorEffect>(PicoLED::Color{1000, 0, 0, 0, 0}, 10); })));
+    TEST_ASSERT_TRUE(effectManager.registerEffect(makeEffectRegistration(
+        "stage-1", []() { return std::make_unique<SolidColorEffect>(PicoLED::Color{0, 1000, 0, 0, 0}, 10); })));
+    TEST_ASSERT_TRUE(effectManager.registerEffect(makeEffectRegistration(
+        "stage-2", []() { return std::make_unique<SolidColorEffect>(PicoLED::Color{0, 0, 1000, 0, 0}, 10); })));
+    TEST_ASSERT_TRUE(effectManager.registerEffect(makeEffectRegistration(
+        "stage-3", []() { return std::make_unique<SolidColorEffect>(PicoLED::Color{1000, 1000, 0, 0, 0}, 10); })));
+
+    InMemoryRenderCommandQueue queue;
+    RenderPipeline pipeline(queue, &effectManager, &paletteManager);
+    FakePixelBus* busPtr = adoptFakeBus(pipeline, "main", 2);
+
+    ConfiguredRenderSegmentState segment = makeConfiguredSegment("main", "aurora", "stage-0");
+    segment.effectStages.push_back(makeEffectStage("stage-1"));
+    segment.effectStages.push_back(makeEffectStage("stage-2"));
+    segment.effectStages.push_back(makeEffectStage("stage-3"));
+
+    TEST_ASSERT_TRUE(PicoLED::RenderPipelineTestAccess::applyCommand(
+        pipeline, AddSegmentRenderCommand(segment, std::nullopt, 0U)));
+    TEST_ASSERT_TRUE(PicoLED::RenderPipelineTestAccess::applyCommand(
+        pipeline, PicoLED::DeleteSegmentEffectStageRenderCommand("main", 1U)));
+    TEST_ASSERT_TRUE(PicoLED::RenderPipelineTestAccess::applyCommand(
+        pipeline, PicoLED::DeleteSegmentEffectStageRenderCommand("main", 1U)));
+    TEST_ASSERT_TRUE(PicoLED::RenderPipelineTestAccess::applyCommand(
+        pipeline, PicoLED::DeleteSegmentEffectStageRenderCommand("main", 1U)));
+
+    TEST_ASSERT_TRUE(pipeline.loop(0));
+
+    const auto runtimeSegmentIterator = PicoLED::RenderPipelineTestAccess::runtimeSegments(pipeline).find("main");
+    TEST_ASSERT_TRUE(runtimeSegmentIterator != PicoLED::RenderPipelineTestAccess::runtimeSegments(pipeline).end());
+    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(runtimeSegmentIterator->second.effectStages.size()));
+    TEST_ASSERT_NOT_NULL(runtimeSegmentIterator->second.effectStages[0].get());
+    const PicoLED::Color stage0Color{1000, 0, 0, 0, 0};
+    TEST_ASSERT_TRUE(busPtr->pixels()[0] == stage0Color);
+    TEST_ASSERT_TRUE(busPtr->pixels()[1] == stage0Color);
+}
+
 void test_render_pipeline_switches_effect_instances_when_selection_changes()
 {
     HostFsFixture fixture;
@@ -1050,13 +1142,11 @@ void test_render_pipeline_sync_effect_command_aligns_runtime_effect_state_by_typ
 
     PicoLED::RenderSegmentState firstSegment;
     firstSegment.segmentKey = "first";
-    firstSegment.effectStages.push_back(
-        PicoLED::RenderSegmentState::EffectStageRuntime{.instance = std::move(sourceEffect)});
+    firstSegment.effectStages.push_back(std::move(sourceEffect));
 
     PicoLED::RenderSegmentState secondSegment;
     secondSegment.segmentKey = "second";
-    secondSegment.effectStages.push_back(
-        PicoLED::RenderSegmentState::EffectStageRuntime{.instance = std::move(targetEffect)});
+    secondSegment.effectStages.push_back(std::move(targetEffect));
 
     auto& runtimeSegments = PicoLED::RenderPipelineTestAccess::runtimeSegments(pipeline);
     runtimeSegments.emplace(firstSegment.segmentKey, std::move(firstSegment));
@@ -1070,7 +1160,7 @@ void test_render_pipeline_sync_effect_command_aligns_runtime_effect_state_by_typ
     TEST_ASSERT_TRUE(secondIterator != syncedSegments.end());
 
     TEST_ASSERT_FALSE(secondIterator->second.effectStages.empty());
-    auto* syncedEffect = static_cast<SyncTrackingEffect*>(secondIterator->second.effectStages[0].instance.get());
+    auto* syncedEffect = static_cast<SyncTrackingEffect*>(secondIterator->second.effectStages[0].get());
     TEST_ASSERT_NOT_NULL(syncedEffect);
     TEST_ASSERT_EQUAL_UINT32(77, syncedEffect->syncState);
     TEST_ASSERT_EQUAL_UINT32(1, syncedEffect->syncCalls);
@@ -1414,6 +1504,7 @@ int main(int, char**)
     RUN_TEST(test_render_pipeline_samples_selected_static_palette_through_default_effect);
     RUN_TEST(test_render_pipeline_refreshes_generator_backed_palette_between_frames);
     RUN_TEST(test_render_pipeline_recreates_default_effect_when_segment_effect_is_reset);
+    RUN_TEST(test_render_pipeline_accepts_filter_only_effect_stage_sequences);
     RUN_TEST(test_render_pipeline_switches_effect_instances_when_selection_changes);
     RUN_TEST(test_render_pipeline_applies_overlay_after_base_effect);
     RUN_TEST(test_render_pipeline_applies_overlay_phase_offset_fraction);
@@ -1425,6 +1516,7 @@ int main(int, char**)
     RUN_TEST(test_render_pipeline_reconciles_topology_backed_default_segment_state_from_rendering_manager);
     RUN_TEST(test_render_pipeline_concatenates_segment_runs_into_external_surface);
     RUN_TEST(test_render_pipeline_rejects_overlapping_segment_runs);
+    RUN_TEST(test_render_pipeline_delete_stage_mutation_shifts_remaining_stages);
     RUN_TEST(test_base_effect_keeps_timing_separate_from_runtime_state);
     RUN_TEST(test_render_pipeline_sync_palette_command_aligns_runtime_palette_state_by_type);
     RUN_TEST(test_render_pipeline_sync_effect_command_aligns_runtime_effect_state_by_type);

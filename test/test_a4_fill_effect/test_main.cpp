@@ -123,12 +123,12 @@ void test_fill_effect_phase_time_scrolls_palette_sampling_over_time()
 
     const uint32_t frameNumber = static_cast<uint32_t>(PicoLED::PaletteDomainMaxIndex);
     (void)effect.render(surface.view(), palette, frameNumber);
+    const size_t expectedPhaseOffset = PicoLED::Render::EffectsHelper::computePalettePhaseIndex(frameNumber, 256U);
 
     std::vector<PicoLED::Color> expected(4);
     lw::colors::palettes::PaletteSampleOptions<PicoLED::Color> sampleOptions;
     sampleOptions.wrapMode = lw::colors::palettes::WrapMode::Circular;
-    const size_t written = lw::colors::palettes::samplePalette(
-        palette, static_cast<size_t>(PicoLED::PaletteDomainMaxIndex), expected, sampleOptions);
+    const size_t written = lw::colors::palettes::samplePalette(palette, expectedPhaseOffset, expected, sampleOptions);
     TEST_ASSERT_EQUAL_UINT32(4, static_cast<uint32_t>(written));
     assertPixelsEqual(surface.pixels(), expected);
 }
@@ -156,12 +156,12 @@ void test_fill_effect_parameter_updates_preserve_existing_sampling_settings()
 
     const uint32_t frameNumber = 128;
     (void)effect.render(surface.view(), palette, frameNumber);
+    const size_t expectedPhaseOffset = PicoLED::Render::EffectsHelper::computePalettePhaseIndex(frameNumber, 256U);
 
     std::vector<PicoLED::Color> expected(4);
     lw::colors::palettes::PaletteSampleOptions<PicoLED::Color> sampleOptions;
     sampleOptions.wrapMode = lw::colors::palettes::WrapMode::Clamp;
-    const size_t written =
-        lw::colors::palettes::samplePalette(palette, static_cast<size_t>(128), expected, sampleOptions);
+    const size_t written = lw::colors::palettes::samplePalette(palette, expectedPhaseOffset, expected, sampleOptions);
     TEST_ASSERT_EQUAL_UINT32(4, static_cast<uint32_t>(written));
     assertPixelsEqual(surface.pixels(), expected);
 }
@@ -183,14 +183,14 @@ void test_fill_effect_scale_palette_sets_scaled_sample_count_for_direct_fill_sam
 
     const uint32_t frameNumber = static_cast<uint32_t>(PicoLED::PaletteDomainMaxIndex);
     (void)effect.render(surface.view(), palette, frameNumber);
+    const size_t expectedPhaseOffset = PicoLED::Render::EffectsHelper::computePalettePhaseIndex(frameNumber, 256U);
 
     std::vector<PicoLED::Color> expected(4);
     lw::colors::palettes::PaletteSampleOptions<PicoLED::Color> sampleOptions;
     sampleOptions.wrapMode = lw::colors::palettes::WrapMode::Circular;
     sampleOptions.blendMode = lw::colors::palettes::BlendMode::Linear;
     sampleOptions.scaledSampleCount = expected.size();
-    const size_t written = lw::colors::palettes::samplePalette(
-        palette, static_cast<size_t>(PicoLED::PaletteDomainMaxIndex), expected, sampleOptions);
+    const size_t written = lw::colors::palettes::samplePalette(palette, expectedPhaseOffset, expected, sampleOptions);
     TEST_ASSERT_EQUAL_UINT32(4, static_cast<uint32_t>(written));
     assertPixelsEqual(surface.pixels(), expected);
 }

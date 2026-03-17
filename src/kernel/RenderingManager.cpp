@@ -1234,10 +1234,6 @@ bool RenderingManager::normalizeEffectStages(std::vector<ConfiguredRenderEffectS
     normalizedStages.clear();
     normalizedStages.reserve(effectStages.size());
 
-    bool foundEnabledSource = false;
-    bool foundFilter = false;
-    uint32_t stageIndex = 0;
-
     for (ConfiguredRenderEffectStage& effectStage : effectStages)
     {
         ConfiguredRenderEffectStage normalizedStage;
@@ -1257,37 +1253,7 @@ bool RenderingManager::normalizeEffectStages(std::vector<ConfiguredRenderEffectS
             continue;
         }
 
-        Render::EffectStageKind stageKind =
-            stageIndex == 0U ? Render::EffectStageKind::Source : Render::EffectStageKind::Filter;
-        if (effectManager_ != nullptr && effectManager_->ready() && !normalizedStage.requestedEffectId.empty())
-        {
-            const Render::EffectRegistration* registration = effectManager_->find(normalizedStage.requestedEffectId);
-            if (registration != nullptr)
-            {
-                stageKind = registration->stageKind;
-            }
-        }
-
-        if (stageKind == Render::EffectStageKind::Source)
-        {
-            if (foundEnabledSource || foundFilter)
-            {
-                return false;
-            }
-
-            foundEnabledSource = true;
-        }
-        else
-        {
-            foundFilter = true;
-            if (!foundEnabledSource)
-            {
-                return false;
-            }
-        }
-
         normalizedStages.push_back(std::move(normalizedStage));
-        stageIndex += 1U;
     }
 
     return true;

@@ -44,11 +44,6 @@ static constexpr std::string_view FallbackEffectId = EffectsCoreModule::DefaultE
     return false;
 }
 
-void bumpSegmentVersion(RenderSegmentState& runtimeSegment)
-{
-    ++runtimeSegment.appliedStateVersion;
-}
-
 [[nodiscard]] std::string serializePaletteParameterValue(const RenderEffectParameterValue& value)
 {
     return std::visit(
@@ -227,78 +222,38 @@ Render::BaseEffectPtr RenderPipeline::resolveEffect(const std::string_view effec
     return std::make_unique<Render::FillEffect>();
 }
 
-Render::BaseEffectPtr RenderPipeline::resolveFilter(const std::string_view effectId) const
+Render::BaseEffectPtr RenderPipeline::makeEffectStageRuntime(const ConfiguredRenderEffectStage& configuredStage) const
 {
-    if (effectManager_ == nullptr || effectId.empty())
+    if (!configuredStage.enabled)
     {
         return nullptr;
     }
 
-    const Render::EffectRegistration* registration = effectManager_->find(effectId);
-    if (registration == nullptr)
+    Render::BaseEffectPtr instance = resolveEffect(configuredStage.requestedEffectId);
+    if (instance == nullptr)
     {
         return nullptr;
     }
 
-    return registration->createInstance();
+    applyEffectParameters(instance.get(), configuredStage.parameterValues);
+    return instance;
 }
 
 void RenderPipeline::buildEffectStages(RenderSegmentState& runtimeSegment,
                                        const std::span<const ConfiguredRenderEffectStage> configuredStages) const
 {
     runtimeSegment.effectStages.clear();
-    runtimeSegment.effectStages.reserve(configuredStages.size() + 1U);
+    runtimeSegment.effectStages.reserve(configuredStages.size());
 
-    bool foundSource = false;
+    if (configuredStages.empty())
+    {
+        runtimeSegment.effectStages.push_back(makeEffectStageRuntime(makeConfiguredRenderEffectStage()));
+        return;
+    }
 
     for (const ConfiguredRenderEffectStage& configuredStage : configuredStages)
     {
-        if (!configuredStage.enabled)
-        {
-            continue;
-        }
-
-        RenderEffectStageKind stageKind = RenderEffectStageKind::Source;
-        const Render::EffectRegistration* registration =
-            effectManager_ != nullptr ? effectManager_->find(configuredStage.requestedEffectId) : nullptr;
-        if (registration != nullptr)
-        {
-            stageKind = registration->stageKind == Render::EffectStageKind::Filter ? RenderEffectStageKind::Filter
-                                                                                   : RenderEffectStageKind::Source;
-        }
-        else if (foundSource)
-        {
-            continue;
-        }
-
-        Render::BaseEffectPtr instance = stageKind == RenderEffectStageKind::Source
-                                             ? resolveEffect(configuredStage.requestedEffectId)
-                                             : resolveFilter(configuredStage.requestedEffectId);
-        if (instance == nullptr)
-        {
-            continue;
-        }
-
-        applyEffectParameters(instance.get(), configuredStage.parameterValues);
-
-        RenderSegmentState::EffectStageRuntime stageRuntime;
-        stageRuntime.requestedEffectId = configuredStage.requestedEffectId;
-        stageRuntime.stageKind = stageKind;
-        stageRuntime.instance = std::move(instance);
-        runtimeSegment.effectStages.push_back(std::move(stageRuntime));
-
-        if (stageKind == RenderEffectStageKind::Source)
-        {
-            foundSource = true;
-        }
-    }
-
-    if (!foundSource)
-    {
-        RenderSegmentState::EffectStageRuntime fallbackStage;
-        fallbackStage.stageKind = RenderEffectStageKind::Source;
-        fallbackStage.instance = resolveEffect({});
-        runtimeSegment.effectStages.insert(runtimeSegment.effectStages.begin(), std::move(fallbackStage));
+        runtimeSegment.effectStages.push_back(makeEffectStageRuntime(configuredStage));
     }
 }
 
@@ -352,13 +307,11 @@ void RenderPipeline::resetSegmentRuntime(RenderSegmentState& runtimeSegment) con
     runtimeSegment.offPixelsCleared = false;
     for (auto& effectStage : runtimeSegment.effectStages)
     {
-        if (effectStage.instance != nullptr)
+        if (effectStage != nullptr)
         {
-            effectStage.instance->resetRuntimeState();
+            effectStage->resetRuntimeState();
         }
     }
-
-    bumpSegmentVersion(runtimeSegment);
 }
 
 bool RenderPipeline::resolveSegmentPixels(RenderSegmentState& runtimeSegment,
@@ -448,8 +401,7 @@ bool RenderPipeline::upsertRuntimeSegment(const ConfiguredRenderSegmentState& co
     runtimeSegment.renderMode = configuredSegment.renderMode;
     runtimeSegment.palette = resolvePalette(configuredSegment.paletteSource);
     applyPaletteParameters(runtimeSegment.palette.get(), configuredSegment.paletteParameters);
-    runtimeSegment.configuredEffectStages = configuredSegment.effectStages;
-    buildEffectStages(runtimeSegment, runtimeSegment.configuredEffectStages);
+    buildEffectStages(runtimeSegment, configuredSegment.effectStages);
 
     if (!resolveSegmentPixels(runtimeSegment, segmentDefinition))
     {
@@ -547,13 +499,12 @@ bool RenderPipeline::setSegmentEffectStage(const SetSegmentEffectStageRenderComm
         return false;
     }
 
-    while (runtimeSegment->configuredEffectStages.size() <= command.stageIndex)
+    while (runtimeSegment->effectStages.size() <= command.stageIndex)
     {
-        runtimeSegment->configuredEffectStages.push_back(makeConfiguredRenderEffectStage({}, {}, false));
+        runtimeSegment->effectStages.push_back(nullptr);
     }
 
-    runtimeSegment->configuredEffectStages[command.stageIndex] = command.effectStage;
-    buildEffectStages(*runtimeSegment, runtimeSegment->configuredEffectStages);
+    runtimeSegment->effectStages[command.stageIndex] = makeEffectStageRuntime(command.effectStage);
     resetSegmentRuntime(*runtimeSegment);
     return true;
 }
@@ -561,14 +512,13 @@ bool RenderPipeline::setSegmentEffectStage(const SetSegmentEffectStageRenderComm
 bool RenderPipeline::deleteSegmentEffectStage(const DeleteSegmentEffectStageRenderCommand& command)
 {
     RenderSegmentState* runtimeSegment = findRuntimeSegment(command.segmentKey);
-    if (runtimeSegment == nullptr || command.stageIndex >= runtimeSegment->configuredEffectStages.size())
+    if (runtimeSegment == nullptr || command.stageIndex >= runtimeSegment->effectStages.size())
     {
         return false;
     }
 
-    runtimeSegment->configuredEffectStages.erase(
-        runtimeSegment->configuredEffectStages.begin() + static_cast<std::ptrdiff_t>(command.stageIndex));
-    buildEffectStages(*runtimeSegment, runtimeSegment->configuredEffectStages);
+    runtimeSegment->effectStages.erase(runtimeSegment->effectStages.begin() +
+                                       static_cast<std::ptrdiff_t>(command.stageIndex));
     resetSegmentRuntime(*runtimeSegment);
     return true;
 }
@@ -588,7 +538,6 @@ bool RenderPipeline::setSegmentDisplay(const SetSegmentDisplayRenderCommand& com
 
     copyDisplayBufferToPixels(command.colors, runtimeSegment->pixels);
     runtimeSegment->offPixelsCleared = false;
-    bumpSegmentVersion(*runtimeSegment);
     pendingOutputShow_ = true;
     return true;
 }
@@ -641,9 +590,9 @@ bool RenderPipeline::syncEffectStates()
         (void)segmentKey;
         for (auto& effectStage : runtimeSegment.effectStages)
         {
-            if (effectStage.instance != nullptr)
+            if (effectStage != nullptr)
             {
-                effectsByTypeCode[effectStage.instance->typeCode()].push_back(effectStage.instance.get());
+                effectsByTypeCode[effectStage->typeCode()].push_back(effectStage.get());
             }
         }
     }
@@ -800,7 +749,6 @@ bool RenderPipeline::renderDueFrame(const uint32_t nowMs)
                 clearPixels(runtimeSegment.pixels);
                 runtimeSegment.offPixelsCleared = true;
                 pendingOutputShow_ = true;
-                bumpSegmentVersion(runtimeSegment);
             }
             continue;
         }
@@ -829,14 +777,13 @@ bool RenderPipeline::renderDueFrame(const uint32_t nowMs)
         bool renderedStage = false;
         for (auto& effectStage : runtimeSegment.effectStages)
         {
-            if (effectStage.instance == nullptr)
+            if (effectStage == nullptr)
             {
                 continue;
             }
 
-            nextFrameDelayMs =
-                std::min(nextFrameDelayMs,
-                         effectStage.instance->render(runtimeSegment.pixels, *runtimeSegment.palette, frameNumber));
+            nextFrameDelayMs = std::min(
+                nextFrameDelayMs, effectStage->render(runtimeSegment.pixels, *runtimeSegment.palette, frameNumber));
             renderedStage = true;
         }
 

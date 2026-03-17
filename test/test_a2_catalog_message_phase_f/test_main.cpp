@@ -18,16 +18,14 @@
 using PicoLED::ConfigurationManager;
 using PicoLED::EffectManager;
 using PicoLED::PaletteCatalogStore;
+using PicoLED::MsgBus::MessageBus;
 using PicoLED::MsgBus::Control::ControlCatalogEntry;
 using PicoLED::MsgBus::Control::ControlCatalogSnapshot;
 using PicoLED::MsgBus::Control::GetControlCatalogMessage;
 using PicoLED::MsgBus::Effects::EffectCatalogSnapshot;
 using PicoLED::MsgBus::Effects::GetEffectCatalogMessage;
-using PicoLED::MsgBus::Effects::registerEffectCatalogMessages;
-using PicoLED::MsgBus::MessageBus;
 using PicoLED::MsgBus::Palettes::GetPaletteCatalogMessage;
 using PicoLED::MsgBus::Palettes::PaletteCatalogSnapshot;
-using PicoLED::MsgBus::Palettes::registerPaletteCatalogMessages;
 using PicoLED::Render::BaseEffectPtr;
 using PicoLED::Render::EffectParameterControlType;
 using PicoLED::Render::EffectParameterDescriptor;
@@ -73,7 +71,7 @@ class EffectCatalogMessageFixture
         TEST_ASSERT_TRUE(configurationManager.begin());
         TEST_ASSERT_TRUE(effectManager.begin());
         TEST_ASSERT_TRUE(effectManager.registerEffect(makeEffectRegistration()));
-        TEST_ASSERT_TRUE(registerEffectCatalogMessages(messageBus, effectManager));
+        TEST_ASSERT_TRUE(PicoLED::MsgBus::Effects::registerEffectCatalogMessages(messageBus, effectManager));
     }
 
     HostFsFixture filesystemFixture{};
@@ -88,7 +86,7 @@ class PaletteCatalogMessageFixture
     PaletteCatalogMessageFixture()
     {
         TEST_ASSERT_TRUE(paletteStore.begin());
-        TEST_ASSERT_TRUE(registerPaletteCatalogMessages(messageBus, paletteStore));
+        TEST_ASSERT_TRUE(PicoLED::MsgBus::Palettes::registerPaletteCatalogMessages(messageBus, paletteStore));
     }
 
     PaletteCatalogStore paletteStore;
@@ -104,9 +102,9 @@ ControlCatalogSnapshot dispatchControlCatalogSnapshotForTest(const MessageBus& b
 
 const ControlCatalogEntry* findCatalogEntry(const ControlCatalogSnapshot& snapshot, const std::string_view messageId)
 {
-    const auto iterator = std::find_if(snapshot.messages.begin(), snapshot.messages.end(),
-                                       [messageId](const ControlCatalogEntry& entry)
-                                       { return entry.messageId == messageId; });
+    const auto iterator =
+        std::find_if(snapshot.messages.begin(), snapshot.messages.end(),
+                     [messageId](const ControlCatalogEntry& entry) { return entry.messageId == messageId; });
     if (iterator == snapshot.messages.end())
     {
         return nullptr;
@@ -180,8 +178,7 @@ void test_effect_phase_f_registration_descriptors_include_effect_catalog_message
     TEST_ASSERT_NOT_NULL(effectDescriptor);
     TEST_ASSERT_EQUAL_STRING("get /effects", effectDescriptor->messageId.c_str());
     TEST_ASSERT_TRUE(effectDescriptor->requestSchema.empty());
-    TEST_ASSERT_EQUAL_STRING(EffectCatalogSnapshot::JsonSchema.data(),
-                             effectDescriptor->responseSchema.c_str());
+    TEST_ASSERT_EQUAL_STRING(EffectCatalogSnapshot::JsonSchema.data(), effectDescriptor->responseSchema.c_str());
 }
 
 void test_palette_phase_f_message_uses_http_like_id()
@@ -261,8 +258,7 @@ void test_palette_phase_f_registration_descriptors_include_palette_catalog_messa
     TEST_ASSERT_NOT_NULL(paletteDescriptor);
     TEST_ASSERT_EQUAL_STRING("get /palettes", paletteDescriptor->messageId.c_str());
     TEST_ASSERT_TRUE(paletteDescriptor->requestSchema.empty());
-    TEST_ASSERT_EQUAL_STRING(PaletteCatalogSnapshot::JsonSchema.data(),
-                             paletteDescriptor->responseSchema.c_str());
+    TEST_ASSERT_EQUAL_STRING(PaletteCatalogSnapshot::JsonSchema.data(), paletteDescriptor->responseSchema.c_str());
 }
 
 } // namespace
