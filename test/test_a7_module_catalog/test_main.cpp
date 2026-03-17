@@ -7,24 +7,17 @@
 #include "kernel/Kernel.h"
 #include "kernel/PaletteCatalogStore.h"
 #include "module/Module.h"
-#include "module/ModuleCatalogContracts.h"
 #include "module/ModuleManager.h"
-#include "modules/serial_control/queries/GetSerialControlStatusQuery.h"
 #include "observability/Logger.h"
 #include "HostFsFixture.h"
 
 using PicoLED::ConfigurationManager;
-using PicoLED::ControlSource;
-using PicoLED::GetModuleCatalogQuery;
 using PicoLED::HardwareManager;
 using PicoLED::Kernel;
 using PicoLED::Logger;
 using PicoLED::Module;
-using PicoLED::ModuleCatalogReadModel;
 using PicoLED::ModuleManager;
 using PicoLED::PaletteCatalogStore;
-using PicoLED::QueryContext;
-using PicoLED::SerialControl::GetSerialControlStatusQuery;
 using PicoLED::Test::HostFsFixture;
 
 namespace
@@ -67,16 +60,6 @@ class DisabledQueryModule : public Module
     }
 };
 
-[[nodiscard]] QueryContext serialQueryContext(const uint32_t correlationId = 200)
-{
-    return QueryContext{
-        .source = ControlSource::Serial,
-        .correlationId = correlationId,
-        .timestampMs = testNow(),
-        .actor = "serial-test",
-    };
-}
-
 } // namespace
 
 void setUp()
@@ -87,7 +70,7 @@ void tearDown()
 {
 }
 
-void test_module_catalog_query_lists_registered_modules_and_runtime_contracts()
+void test_module_manager_lists_registered_modules_and_runtime_status()
 {
     HostFsFixture fixture;
     writeDefaultPalettes(fixture);
@@ -104,64 +87,29 @@ void test_module_catalog_query_lists_registered_modules_and_runtime_contracts()
     TEST_ASSERT_TRUE(kernel.configure());
     TEST_ASSERT_TRUE(kernel.setup());
 
-    const auto result = kernel.queries().execute<GetModuleCatalogQuery, ModuleCatalogReadModel>(GetModuleCatalogQuery{},
-                                                                                                serialQueryContext());
+    const auto modules = moduleManager.modules();
 
-    TEST_ASSERT_TRUE(result.ok);
-    TEST_ASSERT_TRUE(result.response.has_value());
-    TEST_ASSERT_EQUAL_UINT32(1, result.response->schemaVersion);
-    TEST_ASSERT_TRUE(result.response->stateVersion >= 1);
-    TEST_ASSERT_EQUAL_UINT32(3, result.response->modules.size());
-    TEST_ASSERT_EQUAL_STRING("serial.control", result.response->modules[0].name.c_str());
-    TEST_ASSERT_EQUAL_STRING("disabled.query", result.response->modules[1].name.c_str());
-    TEST_ASSERT_EQUAL_STRING("effects.core", result.response->modules[2].name.c_str());
+    TEST_ASSERT_EQUAL_UINT32(4, modules.size());
+    TEST_ASSERT_EQUAL_STRING("serial.control", std::string(modules[0]->name()).c_str());
+    TEST_ASSERT_EQUAL_STRING("disabled.query", std::string(modules[1]->name()).c_str());
+    TEST_ASSERT_EQUAL_STRING("effects.core", std::string(modules[2]->name()).c_str());
+    TEST_ASSERT_EQUAL_STRING("effects.fire", std::string(modules[3]->name()).c_str());
 
-    const auto* serialEntry = &result.response->modules[0];
-    const auto* disabledEntry = &result.response->modules[0];
-    const auto* effectsCoreEntry = &result.response->modules[0];
+    TEST_ASSERT_EQUAL_UINT32(0, modules[0]->rank());
+    TEST_ASSERT_TRUE(modules[0]->isEnabled());
+    TEST_ASSERT_TRUE(modules[0]->isCritical());
 
-    for (const auto& module : result.response->modules)
-    {
-        if (module.name == "serial.control")
-        {
-            serialEntry = &module;
-        }
-        else if (module.name == "disabled.query")
-        {
-            disabledEntry = &module;
-        }
-        else if (module.name == "effects.core")
-        {
-            effectsCoreEntry = &module;
-        }
-    }
+    TEST_ASSERT_EQUAL_UINT32(20, modules[1]->rank());
+    TEST_ASSERT_FALSE(modules[1]->isEnabled());
+    TEST_ASSERT_FALSE(modules[1]->isCritical());
 
-    TEST_ASSERT_EQUAL_STRING("serial.control", serialEntry->name.c_str());
-    TEST_ASSERT_EQUAL_STRING("disabled.query", disabledEntry->name.c_str());
-    TEST_ASSERT_EQUAL_STRING("effects.core", effectsCoreEntry->name.c_str());
+    TEST_ASSERT_EQUAL_UINT32(20, modules[2]->rank());
+    TEST_ASSERT_TRUE(modules[2]->isEnabled());
+    TEST_ASSERT_FALSE(modules[2]->isCritical());
 
-    TEST_ASSERT_EQUAL_STRING("serial.control", serialEntry->name.c_str());
-    TEST_ASSERT_EQUAL_UINT32(0, serialEntry->rank);
-    TEST_ASSERT_TRUE(serialEntry->enabled);
-    TEST_ASSERT_TRUE(serialEntry->critical);
-    TEST_ASSERT_EQUAL_STRING("enabled", serialEntry->status.c_str());
-    TEST_ASSERT_EQUAL_UINT32(0, serialEntry->commands.size());
-    TEST_ASSERT_EQUAL_UINT32(2, serialEntry->queries.size());
-    TEST_ASSERT_EQUAL_STRING("query.serial.control.discovery", serialEntry->queries[0].c_str());
-    TEST_ASSERT_EQUAL_STRING(GetSerialControlStatusQuery::TypeKey.data(), serialEntry->queries[1].c_str());
-
-    TEST_ASSERT_EQUAL_STRING("disabled.query", disabledEntry->name.c_str());
-    TEST_ASSERT_EQUAL_UINT32(20, disabledEntry->rank);
-    TEST_ASSERT_FALSE(disabledEntry->enabled);
-    TEST_ASSERT_EQUAL_STRING("disabled", disabledEntry->status.c_str());
-    TEST_ASSERT_EQUAL_UINT32(0, disabledEntry->commands.size());
-    TEST_ASSERT_EQUAL_UINT32(0, disabledEntry->queries.size());
-
-    TEST_ASSERT_EQUAL_UINT32(20, effectsCoreEntry->rank);
-    TEST_ASSERT_TRUE(effectsCoreEntry->enabled);
-    TEST_ASSERT_EQUAL_STRING("enabled", effectsCoreEntry->status.c_str());
-    TEST_ASSERT_EQUAL_UINT32(0, effectsCoreEntry->commands.size());
-    TEST_ASSERT_EQUAL_UINT32(0, effectsCoreEntry->queries.size());
+    TEST_ASSERT_EQUAL_UINT32(20, modules[3]->rank());
+    TEST_ASSERT_TRUE(modules[3]->isEnabled());
+    TEST_ASSERT_FALSE(modules[3]->isCritical());
 }
 
 void test_module_catalog_state_version_increments_when_module_is_disabled_by_startup_failure()
@@ -199,7 +147,7 @@ void test_module_catalog_state_version_increments_when_module_is_disabled_by_sta
 int main(int, char**)
 {
     UNITY_BEGIN();
-    RUN_TEST(test_module_catalog_query_lists_registered_modules_and_runtime_contracts);
+    RUN_TEST(test_module_manager_lists_registered_modules_and_runtime_status);
     RUN_TEST(test_module_catalog_state_version_increments_when_module_is_disabled_by_startup_failure);
     return UNITY_END();
 }

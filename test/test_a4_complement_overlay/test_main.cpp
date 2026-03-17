@@ -34,6 +34,11 @@ PicoLED::Render::EffectParameterValue makeFloatValue(const float value)
     return PicoLED::Render::EffectParameterValue{value};
 }
 
+PicoLED::Render::EffectParameterValue makeBoolValue(const bool value)
+{
+    return PicoLED::Render::EffectParameterValue{value};
+}
+
 void fillSurface(PixelSurface& surface, const PicoLED::Color& color)
 {
     for (size_t index = 0; index < surface.pixels().size(); ++index)
@@ -42,21 +47,23 @@ void fillSurface(PixelSurface& surface, const PicoLED::Color& color)
     }
 }
 
-PicoLED::Color complementColor(const PicoLED::Color& color)
+PicoLED::Color complementColor(const PicoLED::Color& color, const bool rgbOnly = true)
 {
     PicoLED::Color result{};
     result['R'] = static_cast<PicoLED::Color::ComponentType>(PicoLED::Color::MaxComponent - color['R']);
     result['G'] = static_cast<PicoLED::Color::ComponentType>(PicoLED::Color::MaxComponent - color['G']);
     result['B'] = static_cast<PicoLED::Color::ComponentType>(PicoLED::Color::MaxComponent - color['B']);
-    result['C'] = static_cast<PicoLED::Color::ComponentType>(PicoLED::Color::MaxComponent - color['C']);
-    result['W'] = static_cast<PicoLED::Color::ComponentType>(PicoLED::Color::MaxComponent - color['W']);
+    result['C'] =
+        rgbOnly ? color['C'] : static_cast<PicoLED::Color::ComponentType>(PicoLED::Color::MaxComponent - color['C']);
+    result['W'] =
+        rgbOnly ? color['W'] : static_cast<PicoLED::Color::ComponentType>(PicoLED::Color::MaxComponent - color['W']);
     return result;
 }
 
-PicoLED::Color blendTowardComplement(const PicoLED::Color& color, const float blendAmount)
+PicoLED::Color blendTowardComplement(const PicoLED::Color& color, const float blendAmount, const bool rgbOnly = true)
 {
     const uint16_t blend = PicoLED::Render::EffectsHelper::sanitizeUnitIntervalU16(blendAmount);
-    const PicoLED::Color complement = complementColor(color);
+    const PicoLED::Color complement = complementColor(color, rgbOnly);
     PicoLED::Color result{};
     result['R'] = PicoLED::Render::EffectsHelper::interpolateUnitU16(color['R'], complement['R'], blend);
     result['G'] = PicoLED::Render::EffectsHelper::interpolateUnitU16(color['G'], complement['G'], blend);
@@ -97,7 +104,7 @@ void test_complement_overlay_with_zero_blend_preserves_foreground()
     }
 }
 
-void test_complement_overlay_with_full_blend_outputs_complement_colors()
+void test_complement_overlay_with_full_blend_defaults_to_rgb_only()
 {
     PicoLED::Render::ComplementOverlay effect(16);
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
@@ -122,6 +129,25 @@ void test_complement_overlay_with_full_blend_outputs_complement_colors()
     }
 }
 
+void test_complement_overlay_can_complement_all_channels_when_rgb_only_is_false()
+{
+    PicoLED::Render::ComplementOverlay effect(16);
+    std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
+        {PicoLED::Render::EffectsHelper::BlendAmountParameterId, makeFloatValue(1.0f)},
+        {PicoLED::Render::EffectsHelper::RgbOnlyParameterId, makeBoolValue(false)},
+    };
+    effect.setParameters(parameters);
+
+    auto palette = PicoLED::Test::makeStopPalette("0,000000|255,000000");
+    PixelSurface surface(1);
+    fillSurface(surface, PicoLED::Color{1000, 2000, 3000, 4000, 5000});
+
+    (void)effect.render(surface.view(), *palette, 10);
+
+    const PicoLED::Color expected = complementColor(PicoLED::Color{1000, 2000, 3000, 4000, 5000}, false);
+    TEST_ASSERT_TRUE(surface.pixels()[0] == expected);
+}
+
 void test_complement_overlay_with_partial_blend_interpolates_toward_complement()
 {
     PicoLED::Render::ComplementOverlay effect(16);
@@ -144,7 +170,8 @@ int main()
 {
     UNITY_BEGIN();
     RUN_TEST(test_complement_overlay_with_zero_blend_preserves_foreground);
-    RUN_TEST(test_complement_overlay_with_full_blend_outputs_complement_colors);
+    RUN_TEST(test_complement_overlay_with_full_blend_defaults_to_rgb_only);
+    RUN_TEST(test_complement_overlay_can_complement_all_channels_when_rgb_only_is_false);
     RUN_TEST(test_complement_overlay_with_partial_blend_interpolates_toward_complement);
     return UNITY_END();
 }

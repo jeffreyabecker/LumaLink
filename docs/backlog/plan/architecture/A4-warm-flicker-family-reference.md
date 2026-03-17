@@ -6,6 +6,8 @@ Capture the relevant WLED `fx.cpp` findings for warm fire and candle-style effec
 
 This note is a behavior reference, not a source-of-truth design override. The backlog and A4 rendering architecture remain authoritative for PicoLED decomposition.
 
+For the broader fire-family motion taxonomy across WLED fire, noise-fire, and particle-fire variants, see `A4-wled-fire-motion-systems-reference.md`.
+
 ## Scope
 
 - WLED `Candle` and `Candle Multi` shared engine behavior.
@@ -206,3 +208,8 @@ Recommended interpretation of those parameters based on the WLED study:
 - `background_mode`: palette-derived non-flame layer behavior
 
 Any candle, candle-multi, or fire-biased presentations should then come from registrations, locked defaults, or palette generators rather than from splitting the core implementation.
+
+## Related References
+
+- `A4-wled-fire-motion-systems-reference.md`
+- `../../task-lists/001-fire-chroma-and-brightness-overlay-backlog.md`

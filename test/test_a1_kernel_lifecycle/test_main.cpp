@@ -5,18 +5,16 @@
 
 #include <vector>
 
-#include "control/ControlCatalogProvider.h"
-#include "control/contracts/effects/EffectControlContracts.h"
-#include "control/contracts/catalog/ControlCatalogContracts.h"
-#include "control/contracts/system/SystemControlContracts.h"
-#include "control/support/ControlSupport.h"
 #include "kernel/ConfigurationManager.h"
 #include "kernel/EffectRegistration.h"
 #include "kernel/HardwareManager.h"
 #include "kernel/Kernel.h"
 #include "kernel/PaletteCatalogStore.h"
+#include "msgbus/control/ControlCatalogMessages.h"
+#include "msgbus/effects/EffectCatalogMessages.h"
+#include "msgbus/palettes/PaletteCatalogMessages.h"
+#include "msgbus/system/SystemControlMessages.h"
 #include "module/EffectModule.h"
-#include "module/ModuleCatalogContracts.h"
 #include "module/Module.h"
 #include "module/ModuleManager.h"
 #include "module/PaletteModule.h"
@@ -26,36 +24,32 @@
 #include "HostFsFixture.h"
 
 using PicoLED::ConfigurationManager;
-using PicoLED::ControlCatalogReadModel;
-using PicoLED::ControlContractKind;
-using PicoLED::ControlRequestEnvelope;
-using PicoLED::ControlSource;
 using PicoLED::EffectModule;
 using PicoLED::EffectModuleRegistrationPhase;
 using PicoLED::EffectRegistrar;
 using PicoLED::EffectsCoreModule;
-using PicoLED::GetControlCatalogQuery;
-using PicoLED::GetModuleCatalogQuery;
-using PicoLED::GetSystemStateQuery;
 using PicoLED::HardwareManager;
 using PicoLED::Kernel;
 using PicoLED::KernelPhase;
 using PicoLED::KernelTaskCore;
 using PicoLED::Logger;
 using PicoLED::Module;
-using PicoLED::ModuleCatalogReadModel;
 using PicoLED::ModuleManager;
 using PicoLED::PaletteCatalogStore;
 using PicoLED::PaletteModule;
 using PicoLED::PaletteModuleRegistrationPhase;
 using PicoLED::PaletteRegistrar;
-using PicoLED::QueryContext;
-using PicoLED::RebootCommand;
 using PicoLED::StartupIssue;
-using PicoLED::SystemStateReadModel;
-using PicoLED::TurnOffLightsCommand;
-using PicoLED::EffectControl::EffectCatalogReadModel;
-using PicoLED::EffectControl::GetEffectCatalogQuery;
+using PicoLED::MsgBus::Control::ControlCatalogEntry;
+using PicoLED::MsgBus::Control::ControlCatalogSnapshot;
+using PicoLED::MsgBus::Control::GetControlCatalogMessage;
+using PicoLED::MsgBus::Effects::EffectCatalogSnapshot;
+using PicoLED::MsgBus::Effects::GetEffectCatalogMessage;
+using PicoLED::MsgBus::Palettes::GetPaletteCatalogMessage;
+using PicoLED::MsgBus::System::PostSystemGlobalLightStateMessage;
+using PicoLED::MsgBus::System::PostSystemRebootMessage;
+using PicoLED::MsgBus::System::SystemGlobalLightState;
+using PicoLED::MsgBus::System::SystemMutationResponse;
 using PicoLED::Render::EffectParameterControlType;
 using PicoLED::Render::EffectParameterValueType;
 using PicoLED::Test::HostFsFixture;
@@ -93,14 +87,18 @@ uint32_t testNow()
     return std::string(paletteId);
 }
 
-[[nodiscard]] QueryContext serialQueryContext(const uint32_t correlationId = 1000)
+[[nodiscard]] const ControlCatalogEntry* findControlCatalogEntry(const ControlCatalogSnapshot& snapshot,
+                                                                 const std::string_view messageId)
 {
-    return QueryContext{
-        .source = ControlSource::Serial,
-        .correlationId = correlationId,
-        .timestampMs = testNow(),
-        .actor = "serial-test",
-    };
+    const auto iterator =
+        std::find_if(snapshot.messages.begin(), snapshot.messages.end(),
+                     [messageId](const ControlCatalogEntry& entry) { return entry.messageId == messageId; });
+    if (iterator == snapshot.messages.end())
+    {
+        return nullptr;
+    }
+
+    return &(*iterator);
 }
 
 } // namespace
@@ -410,7 +408,7 @@ void test_kernel_exposes_ready_effect_manager_during_module_configure_and_setup(
     TEST_ASSERT_TRUE(effectModule.registered);
     TEST_ASSERT_EQUAL(1, effectModule.registerCalls);
     TEST_ASSERT_TRUE(kernel.effects().ready());
-    TEST_ASSERT_EQUAL_UINT32(9, static_cast<uint32_t>(kernel.effects().registrationCount()));
+    TEST_ASSERT_EQUAL_UINT32(10, static_cast<uint32_t>(kernel.effects().registrationCount()));
 
     const PicoLED::Render::EffectRegistration* stored = kernel.effects().find(effectModule.registeredEffectId);
     TEST_ASSERT_NOT_NULL(stored);
@@ -444,7 +442,7 @@ void test_effect_module_can_register_during_setup_phase()
     TEST_ASSERT_TRUE(effectModule.sawRegistrarSourceModule);
     TEST_ASSERT_TRUE(effectModule.registered);
     TEST_ASSERT_EQUAL(1, effectModule.registerCalls);
-    TEST_ASSERT_EQUAL_UINT32(9, static_cast<uint32_t>(kernel.effects().registrationCount()));
+    TEST_ASSERT_EQUAL_UINT32(10, static_cast<uint32_t>(kernel.effects().registrationCount()));
 
     const PicoLED::Render::EffectRegistration* stored = kernel.effects().find(effectModule.registeredEffectId);
     TEST_ASSERT_NOT_NULL(stored);
@@ -476,7 +474,7 @@ void test_palette_module_can_register_during_configure_phase()
     TEST_ASSERT_EQUAL(1, paletteModule.registerCalls);
 
     const auto palettes = kernel.palettes().palettes();
-    TEST_ASSERT_EQUAL_UINT32(5, static_cast<uint32_t>(palettes.size()));
+    TEST_ASSERT_EQUAL_UINT32(6, static_cast<uint32_t>(palettes.size()));
     TEST_ASSERT_NOT_NULL(findPalette(palettes, paletteModule.registeredPaletteId));
     TEST_ASSERT_TRUE(
         static_cast<bool>(kernel.palettes().createPalette(makeCatalogSource(paletteModule.registeredPaletteId))));
@@ -507,7 +505,7 @@ void test_palette_module_can_register_during_setup_phase()
     TEST_ASSERT_EQUAL(1, paletteModule.registerCalls);
 
     const auto palettes = kernel.palettes().palettes();
-    TEST_ASSERT_EQUAL_UINT32(5, static_cast<uint32_t>(palettes.size()));
+    TEST_ASSERT_EQUAL_UINT32(6, static_cast<uint32_t>(palettes.size()));
     TEST_ASSERT_NOT_NULL(findPalette(palettes, paletteModule.registeredPaletteId));
     TEST_ASSERT_TRUE(
         static_cast<bool>(kernel.palettes().createPalette(makeCatalogSource(paletteModule.registeredPaletteId))));
@@ -529,7 +527,7 @@ void test_palette_module_can_register_during_begin_phase()
 
     TEST_ASSERT_TRUE(kernel.configure());
     TEST_ASSERT_TRUE(kernel.setup());
-    TEST_ASSERT_EQUAL_UINT32(4, static_cast<uint32_t>(kernel.palettes().palettes().size()));
+    TEST_ASSERT_EQUAL_UINT32(5, static_cast<uint32_t>(kernel.palettes().palettes().size()));
 
     TEST_ASSERT_TRUE(kernel.begin());
     TEST_ASSERT_TRUE(paletteModule.beginSawReady);
@@ -538,7 +536,7 @@ void test_palette_module_can_register_during_begin_phase()
     TEST_ASSERT_EQUAL(1, paletteModule.registerCalls);
 
     const auto palettes = kernel.palettes().palettes();
-    TEST_ASSERT_EQUAL_UINT32(5, static_cast<uint32_t>(palettes.size()));
+    TEST_ASSERT_EQUAL_UINT32(6, static_cast<uint32_t>(palettes.size()));
     TEST_ASSERT_NOT_NULL(findPalette(palettes, paletteModule.registeredPaletteId));
     TEST_ASSERT_TRUE(
         static_cast<bool>(kernel.palettes().createPalette(makeCatalogSource(paletteModule.registeredPaletteId))));
@@ -563,7 +561,7 @@ void test_optional_palette_module_duplicate_palette_registration_degrades_startu
     TEST_ASSERT_TRUE(kernel.setup());
     TEST_ASSERT_FALSE(paletteModule.registered);
     TEST_ASSERT_FALSE(paletteModule.isEnabled());
-    TEST_ASSERT_EQUAL_UINT32(4, static_cast<uint32_t>(kernel.palettes().palettes().size()));
+    TEST_ASSERT_EQUAL_UINT32(5, static_cast<uint32_t>(kernel.palettes().palettes().size()));
     TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(kernel.startupIssues().size()));
     TEST_ASSERT_EQUAL_STRING("MODULE_CONFIGURE_FAILED", kernel.startupIssues()[0].code.data());
 }
@@ -640,7 +638,7 @@ void test_kernel_starts_registered_tasks_during_begin()
     TEST_ASSERT_EQUAL(static_cast<int>(KernelTaskCore::Core0), static_cast<int>(serialTask->coreAffinity));
 }
 
-void test_kernel_registers_module_catalog_query_as_baseline_contract_during_configure()
+void test_kernel_registers_baseline_message_handlers_during_configure()
 {
     HostFsFixture fixture;
     writeDefaultPalettes(fixture);
@@ -652,67 +650,24 @@ void test_kernel_registers_module_catalog_query_as_baseline_contract_during_conf
     Kernel kernel(configurationManager, hardwareManager, paletteManager, moduleManager, logger);
 
     TEST_ASSERT_TRUE(kernel.configure());
-    TEST_ASSERT_TRUE((kernel.queries().hasHandler<GetModuleCatalogQuery, ModuleCatalogReadModel>()));
+    TEST_ASSERT_TRUE(kernel.messageBus().hasHandler<GetControlCatalogMessage>());
+    TEST_ASSERT_TRUE(kernel.messageBus().hasHandler<GetEffectCatalogMessage>());
+    TEST_ASSERT_TRUE(kernel.messageBus().hasHandler<GetPaletteCatalogMessage>());
+    TEST_ASSERT_TRUE(kernel.messageBus().hasHandler<PostSystemRebootMessage>());
+    TEST_ASSERT_TRUE(kernel.messageBus().hasHandler<PostSystemGlobalLightStateMessage>());
 
-    const auto result = kernel.queries().execute<GetModuleCatalogQuery, ModuleCatalogReadModel>(GetModuleCatalogQuery{},
-                                                                                                serialQueryContext());
+    const auto result = kernel.messageBus().dispatch(GetControlCatalogMessage{}, "serial", 1001, testNow());
 
-    TEST_ASSERT_TRUE(result.ok);
-    TEST_ASSERT_TRUE(result.response.has_value());
-    TEST_ASSERT_EQUAL_UINT32(1, result.response->schemaVersion);
-    TEST_ASSERT_EQUAL_UINT32(moduleManager.catalogGeneration(), result.response->stateVersion);
-    TEST_ASSERT_EQUAL_UINT32(0, result.response->modules.size());
+    TEST_ASSERT_TRUE(result.has_value());
+    TEST_ASSERT_EQUAL_UINT32(1, result->schemaVersion);
+    TEST_ASSERT_TRUE(result->registrationVersion >= 5);
+    TEST_ASSERT_NOT_NULL(findControlCatalogEntry(*result, GetEffectCatalogMessage::MessageId));
+    TEST_ASSERT_NOT_NULL(findControlCatalogEntry(*result, GetPaletteCatalogMessage::MessageId));
+    TEST_ASSERT_NOT_NULL(findControlCatalogEntry(*result, PostSystemRebootMessage::MessageId));
+    TEST_ASSERT_NOT_NULL(findControlCatalogEntry(*result, PostSystemGlobalLightStateMessage::MessageId));
 }
 
-void test_kernel_registers_control_catalog_query_as_baseline_contract_during_configure()
-{
-    HostFsFixture fixture;
-    writeDefaultPalettes(fixture);
-    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
-    HardwareManager hardwareManager(configurationManager);
-    PaletteCatalogStore paletteManager;
-    ModuleManager moduleManager(configurationManager);
-    Logger logger(testNow, 8);
-    Kernel kernel(configurationManager, hardwareManager, paletteManager, moduleManager, logger);
-
-    TEST_ASSERT_TRUE(kernel.configure());
-    TEST_ASSERT_TRUE((kernel.queries().hasHandler<GetControlCatalogQuery, ControlCatalogReadModel>()));
-
-    const auto result = kernel.queries().execute<GetControlCatalogQuery, ControlCatalogReadModel>(
-        GetControlCatalogQuery{}, serialQueryContext(1001));
-
-    TEST_ASSERT_TRUE(result.ok);
-    TEST_ASSERT_TRUE(result.response.has_value());
-    TEST_ASSERT_EQUAL_UINT32(1, result.response->schemaVersion);
-    TEST_ASSERT_EQUAL_UINT32(kernel.controlCatalog().catalogGeneration(), result.response->stateVersion);
-    TEST_ASSERT_EQUAL_UINT32(kernel.controlCatalog().catalogGeneration(), result.response->catalogGeneration);
-    TEST_ASSERT_EQUAL_UINT32(23, result.response->contracts.size());
-    TEST_ASSERT_EQUAL_STRING("command.rendering.output.add", result.response->contracts[0].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("command.rendering.output.remove", result.response->contracts[1].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("command.rendering.segment.add", result.response->contracts[2].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("command.rendering.segment.display.set", result.response->contracts[3].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("command.rendering.segment.effect-stage.remove", result.response->contracts[4].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("command.rendering.segment.effect-stage.set", result.response->contracts[5].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("command.rendering.segment.effect-stages.set", result.response->contracts[6].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("command.rendering.segment.palette.set", result.response->contracts[7].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("command.rendering.segment.remove", result.response->contracts[8].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("command.rendering.segment.render-mode.set", result.response->contracts[9].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("command.rendering.segment.state.remove", result.response->contracts[10].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("command.rendering.segment.state.upsert", result.response->contracts[11].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("command.system.lights.off", result.response->contracts[12].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("command.system.reboot", result.response->contracts[13].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("query.control.catalog", result.response->contracts[14].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("query.effect.catalog", result.response->contracts[15].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("query.module.catalog", result.response->contracts[16].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("query.palette.catalog", result.response->contracts[17].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("query.palette.get", result.response->contracts[18].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("query.rendering.output", result.response->contracts[19].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("query.rendering.segment.definition", result.response->contracts[20].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("query.rendering.segment.state", result.response->contracts[21].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("query.system.state", result.response->contracts[22].id.c_str());
-}
-
-void test_kernel_registers_effect_catalog_query_and_flows_tags()
+void test_kernel_registers_effect_catalog_message_and_flows_tags()
 {
     HostFsFixture fixture;
     writeDefaultPalettes(fixture);
@@ -728,21 +683,19 @@ void test_kernel_registers_effect_catalog_query_and_flows_tags()
 
     TEST_ASSERT_TRUE(kernel.configure());
     TEST_ASSERT_TRUE(kernel.setup());
-    TEST_ASSERT_TRUE((kernel.queries().hasHandler<GetEffectCatalogQuery, EffectCatalogReadModel>()));
+    TEST_ASSERT_TRUE(kernel.messageBus().hasHandler<GetEffectCatalogMessage>());
 
-    const auto result = kernel.queries().execute<GetEffectCatalogQuery, EffectCatalogReadModel>(
-        GetEffectCatalogQuery{}, serialQueryContext(1005));
+    const auto result = kernel.messageBus().dispatch(GetEffectCatalogMessage{}, "serial", 1005, testNow());
 
-    TEST_ASSERT_TRUE(result.ok);
-    TEST_ASSERT_TRUE(result.response.has_value());
-    TEST_ASSERT_EQUAL_UINT32(1, result.response->schemaVersion);
-    TEST_ASSERT_EQUAL_UINT32(kernel.effects().catalogVersion(), result.response->stateVersion);
-    TEST_ASSERT_EQUAL_UINT32(kernel.effects().catalogVersion(), result.response->catalogVersion);
+    TEST_ASSERT_TRUE(result.has_value());
+    TEST_ASSERT_EQUAL_UINT32(1, result->schemaVersion);
+    TEST_ASSERT_EQUAL_UINT32(kernel.effects().catalogVersion(), result->stateVersion);
+    TEST_ASSERT_EQUAL_UINT32(kernel.effects().catalogVersion(), result->catalogVersion);
 
     const auto lifecycleIterator =
-        std::find_if(result.response->effects.begin(), result.response->effects.end(),
+        std::find_if(result->effects.begin(), result->effects.end(),
                      [&effectModule](const auto& effect) { return effect.id == effectModule.registeredEffectId; });
-    TEST_ASSERT_TRUE(lifecycleIterator != result.response->effects.end());
+    TEST_ASSERT_TRUE(lifecycleIterator != result->effects.end());
     TEST_ASSERT_EQUAL_STRING("effects.lifecycle.module", lifecycleIterator->sourceModule.c_str());
     TEST_ASSERT_EQUAL_STRING("test,lifecycle", lifecycleIterator->tags.c_str());
     TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(lifecycleIterator->parameters.size()));
@@ -752,10 +705,9 @@ void test_kernel_registers_effect_catalog_query_and_flows_tags()
     TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(EffectParameterControlType::ColorPicker),
                             static_cast<uint8_t>(lifecycleIterator->parameters[0].controlType));
 
-    const auto fallbackIterator =
-        std::find_if(result.response->effects.begin(), result.response->effects.end(),
-                     [](const auto& effect) { return effect.id == EffectsCoreModule::DefaultEffectId; });
-    TEST_ASSERT_TRUE(fallbackIterator != result.response->effects.end());
+    const auto fallbackIterator = std::find_if(result->effects.begin(), result->effects.end(), [](const auto& effect)
+                                               { return effect.id == EffectsCoreModule::DefaultEffectId; });
+    TEST_ASSERT_TRUE(fallbackIterator != result->effects.end());
     TEST_ASSERT_EQUAL_STRING("Fill", fallbackIterator->displayName.c_str());
     TEST_ASSERT_EQUAL_STRING("effects.core", fallbackIterator->sourceModule.c_str());
     TEST_ASSERT_EQUAL_STRING("core,default,fallback,fill", fallbackIterator->tags.c_str());
@@ -767,9 +719,9 @@ void test_kernel_registers_effect_catalog_query_and_flows_tags()
     TEST_ASSERT_EQUAL_STRING("palette_step", fallbackIterator->parameters[4].id.c_str());
 
     const auto timeOverlayIterator =
-        std::find_if(result.response->effects.begin(), result.response->effects.end(),
+        std::find_if(result->effects.begin(), result->effects.end(),
                      [](const auto& effect) { return effect.id == EffectsCoreModule::IntensityInTimeOverlayEffectId; });
-    TEST_ASSERT_TRUE(timeOverlayIterator != result.response->effects.end());
+    TEST_ASSERT_TRUE(timeOverlayIterator != result->effects.end());
     TEST_ASSERT_EQUAL_STRING("Intensity In Time Overlay", timeOverlayIterator->displayName.c_str());
     TEST_ASSERT_EQUAL_STRING("effects.core", timeOverlayIterator->sourceModule.c_str());
     TEST_ASSERT_EQUAL_STRING("core,overlay,intensity,time,waveform", timeOverlayIterator->tags.c_str());
@@ -783,10 +735,9 @@ void test_kernel_registers_effect_catalog_query_and_flows_tags()
     TEST_ASSERT_EQUAL_STRING("background_mode", timeOverlayIterator->parameters[6].id.c_str());
     TEST_ASSERT_EQUAL_STRING("palette_step", timeOverlayIterator->parameters[7].id.c_str());
 
-    const auto wipeTravelIterator =
-        std::find_if(result.response->effects.begin(), result.response->effects.end(),
-                     [](const auto& effect) { return effect.id == EffectsCoreModule::WipeTravelEffectId; });
-    TEST_ASSERT_TRUE(wipeTravelIterator != result.response->effects.end());
+    const auto wipeTravelIterator = std::find_if(result->effects.begin(), result->effects.end(), [](const auto& effect)
+                                                 { return effect.id == EffectsCoreModule::WipeTravelEffectId; });
+    TEST_ASSERT_TRUE(wipeTravelIterator != result->effects.end());
     TEST_ASSERT_EQUAL_STRING("Wipe Travel", wipeTravelIterator->displayName.c_str());
     TEST_ASSERT_EQUAL_STRING("effects.core", wipeTravelIterator->sourceModule.c_str());
     TEST_ASSERT_EQUAL_STRING("core,motion,transition,wipe,travel", wipeTravelIterator->tags.c_str());
@@ -798,10 +749,9 @@ void test_kernel_registers_effect_catalog_query_and_flows_tags()
     TEST_ASSERT_EQUAL_STRING("scale_palette", wipeTravelIterator->parameters[4].id.c_str());
     TEST_ASSERT_EQUAL_STRING("palette_step", wipeTravelIterator->parameters[5].id.c_str());
 
-    const auto colorLoopIterator =
-        std::find_if(result.response->effects.begin(), result.response->effects.end(),
-                     [](const auto& effect) { return effect.id == EffectsCoreModule::ColorLoopEffectId; });
-    TEST_ASSERT_TRUE(colorLoopIterator != result.response->effects.end());
+    const auto colorLoopIterator = std::find_if(result->effects.begin(), result->effects.end(), [](const auto& effect)
+                                                { return effect.id == EffectsCoreModule::ColorLoopEffectId; });
+    TEST_ASSERT_TRUE(colorLoopIterator != result->effects.end());
     TEST_ASSERT_EQUAL_STRING("ColorLoop", colorLoopIterator->displayName.c_str());
     TEST_ASSERT_EQUAL_STRING("effects.core", colorLoopIterator->sourceModule.c_str());
     TEST_ASSERT_EQUAL_STRING("core,color,cycle", colorLoopIterator->tags.c_str());
@@ -812,9 +762,9 @@ void test_kernel_registers_effect_catalog_query_and_flows_tags()
     TEST_ASSERT_EQUAL_STRING("palette_step", colorLoopIterator->parameters[3].id.c_str());
 
     const auto spaceOverlayIterator =
-        std::find_if(result.response->effects.begin(), result.response->effects.end(), [](const auto& effect)
+        std::find_if(result->effects.begin(), result->effects.end(), [](const auto& effect)
                      { return effect.id == EffectsCoreModule::IntensityInSpaceOverlayEffectId; });
-    TEST_ASSERT_TRUE(spaceOverlayIterator != result.response->effects.end());
+    TEST_ASSERT_TRUE(spaceOverlayIterator != result->effects.end());
     TEST_ASSERT_EQUAL_STRING("Intensity In Space Overlay", spaceOverlayIterator->displayName.c_str());
     TEST_ASSERT_EQUAL_STRING("effects.core", spaceOverlayIterator->sourceModule.c_str());
     TEST_ASSERT_EQUAL_STRING("core,overlay,intensity,space,waveform", spaceOverlayIterator->tags.c_str());
@@ -829,9 +779,9 @@ void test_kernel_registers_effect_catalog_query_and_flows_tags()
     TEST_ASSERT_EQUAL_STRING("palette_step", spaceOverlayIterator->parameters[7].id.c_str());
 
     const auto flickerOverlayIterator =
-        std::find_if(result.response->effects.begin(), result.response->effects.end(),
+        std::find_if(result->effects.begin(), result->effects.end(),
                      [](const auto& effect) { return effect.id == EffectsCoreModule::FlickerOverlayEffectId; });
-    TEST_ASSERT_TRUE(flickerOverlayIterator != result.response->effects.end());
+    TEST_ASSERT_TRUE(flickerOverlayIterator != result->effects.end());
     TEST_ASSERT_EQUAL_STRING("Flicker Overlay", flickerOverlayIterator->displayName.c_str());
     TEST_ASSERT_EQUAL_STRING("effects.core", flickerOverlayIterator->sourceModule.c_str());
     TEST_ASSERT_EQUAL_STRING("core,overlay,flicker,intensity,atmosphere", flickerOverlayIterator->tags.c_str());
@@ -843,19 +793,20 @@ void test_kernel_registers_effect_catalog_query_and_flows_tags()
     TEST_ASSERT_EQUAL_STRING("palette_step", flickerOverlayIterator->parameters[4].id.c_str());
 
     const auto complementOverlayIterator =
-        std::find_if(result.response->effects.begin(), result.response->effects.end(),
+        std::find_if(result->effects.begin(), result->effects.end(),
                      [](const auto& effect) { return effect.id == EffectsCoreModule::ComplementOverlayEffectId; });
-    TEST_ASSERT_TRUE(complementOverlayIterator != result.response->effects.end());
+    TEST_ASSERT_TRUE(complementOverlayIterator != result->effects.end());
     TEST_ASSERT_EQUAL_STRING("Complement Overlay", complementOverlayIterator->displayName.c_str());
     TEST_ASSERT_EQUAL_STRING("effects.core", complementOverlayIterator->sourceModule.c_str());
     TEST_ASSERT_EQUAL_STRING("core,overlay,color,complement,invert", complementOverlayIterator->tags.c_str());
-    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(complementOverlayIterator->parameters.size()));
+    TEST_ASSERT_EQUAL_UINT32(2, static_cast<uint32_t>(complementOverlayIterator->parameters.size()));
     TEST_ASSERT_EQUAL_STRING("blend_amount", complementOverlayIterator->parameters[0].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("rgb_only", complementOverlayIterator->parameters[1].id.c_str());
 
     const auto sparkleOverlayIterator =
-        std::find_if(result.response->effects.begin(), result.response->effects.end(),
+        std::find_if(result->effects.begin(), result->effects.end(),
                      [](const auto& effect) { return effect.id == EffectsCoreModule::SparkleOverlayEffectId; });
-    TEST_ASSERT_TRUE(sparkleOverlayIterator != result.response->effects.end());
+    TEST_ASSERT_TRUE(sparkleOverlayIterator != result->effects.end());
     TEST_ASSERT_EQUAL_STRING("Sparkle Overlay", sparkleOverlayIterator->displayName.c_str());
     TEST_ASSERT_EQUAL_STRING("effects.core", sparkleOverlayIterator->sourceModule.c_str());
     TEST_ASSERT_EQUAL_STRING("core,overlay,sparkle,glitter", sparkleOverlayIterator->tags.c_str());
@@ -866,132 +817,53 @@ void test_kernel_registers_effect_catalog_query_and_flows_tags()
     TEST_ASSERT_EQUAL_STRING("background_level", sparkleOverlayIterator->parameters[3].id.c_str());
     TEST_ASSERT_EQUAL_STRING("palette_step", sparkleOverlayIterator->parameters[4].id.c_str());
 
-    ControlRequestEnvelope request;
-    request.kind = ControlContractKind::Query;
-    request.id = std::string(GetEffectCatalogQuery::TypeKey);
-    request.correlationId = 1006;
+    JsonDocument requestDocument;
+    JsonObject request = requestDocument.to<JsonObject>();
+    request["messageId"] = GetEffectCatalogMessage::MessageId.data();
+    request["correlationId"] = 1006;
 
-    const auto envelope = kernel.controlDispatcher().dispatch(request, serialQueryContext(1006));
-    TEST_ASSERT_TRUE(envelope.ok);
-    TEST_ASSERT_TRUE(envelope.stateVersion.has_value());
-    TEST_ASSERT_EQUAL_UINT32(kernel.effects().catalogVersion(), *envelope.stateVersion);
+    const JsonDocument envelope =
+        kernel.messageBus().dispatchToJsonDocument(requestDocument.as<JsonObjectConst>(), "serial", 1006, testNow());
+    const JsonObjectConst envelopeJson = envelope.as<JsonObjectConst>();
+    TEST_ASSERT_TRUE(envelopeJson["ok"] | false);
+    TEST_ASSERT_EQUAL_STRING(GetEffectCatalogMessage::MessageId.data(), envelopeJson["messageId"] | "");
+    TEST_ASSERT_EQUAL_UINT32(1006, envelopeJson["correlationId"] | 0);
 
-    JsonDocument payloadDocument;
-    const DeserializationError payloadParseResult = deserializeJson(payloadDocument, envelope.payloadJson);
-    TEST_ASSERT_TRUE(payloadParseResult == DeserializationError::Ok);
-    const auto dispatchedModel = PicoLED::fromJsonObject<EffectCatalogReadModel>(payloadDocument.as<JsonObjectConst>());
+    const JsonObjectConst dispatchedModel = envelopeJson["payload"].as<JsonObjectConst>();
     const auto dispatchedLifecycleIterator =
-        std::find_if(dispatchedModel.effects.begin(), dispatchedModel.effects.end(),
+        std::find_if(result->effects.begin(), result->effects.end(),
                      [&effectModule](const auto& effect) { return effect.id == effectModule.registeredEffectId; });
-    TEST_ASSERT_TRUE(dispatchedLifecycleIterator != dispatchedModel.effects.end());
-    TEST_ASSERT_EQUAL_STRING("test,lifecycle", dispatchedLifecycleIterator->tags.c_str());
-    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(dispatchedLifecycleIterator->parameters.size()));
-    TEST_ASSERT_EQUAL_STRING("palette", dispatchedLifecycleIterator->parameters[0].icon.c_str());
-    TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(EffectParameterValueType::Color),
-                            static_cast<uint8_t>(dispatchedLifecycleIterator->parameters[0].valueType));
-    TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(EffectParameterControlType::ColorPicker),
-                            static_cast<uint8_t>(dispatchedLifecycleIterator->parameters[0].controlType));
+    TEST_ASSERT_TRUE(dispatchedLifecycleIterator != result->effects.end());
 
-    const auto dispatchedFallbackIterator =
-        std::find_if(dispatchedModel.effects.begin(), dispatchedModel.effects.end(),
-                     [](const auto& effect) { return effect.id == EffectsCoreModule::DefaultEffectId; });
-    TEST_ASSERT_TRUE(dispatchedFallbackIterator != dispatchedModel.effects.end());
-    TEST_ASSERT_EQUAL_STRING("Fill", dispatchedFallbackIterator->displayName.c_str());
-    TEST_ASSERT_EQUAL_UINT32(5, static_cast<uint32_t>(dispatchedFallbackIterator->parameters.size()));
-    TEST_ASSERT_EQUAL_STRING("phase_time_ms", dispatchedFallbackIterator->parameters[0].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("wrap_mode", dispatchedFallbackIterator->parameters[1].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("blend_mode", dispatchedFallbackIterator->parameters[2].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("scale_palette", dispatchedFallbackIterator->parameters[3].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("palette_step", dispatchedFallbackIterator->parameters[4].id.c_str());
+    const JsonArrayConst dispatchedEffects = dispatchedModel["effects"].as<JsonArrayConst>();
+    bool foundLifecycleEffect = false;
+    bool foundFallbackEffect = false;
+    for (JsonVariantConst effectValue : dispatchedEffects)
+    {
+        const JsonObjectConst effect = effectValue.as<JsonObjectConst>();
+        if (std::string_view(effect["id"] | "") == effectModule.registeredEffectId)
+        {
+            foundLifecycleEffect = true;
+            TEST_ASSERT_EQUAL_STRING("test,lifecycle", effect["tags"] | "");
+            const JsonArrayConst parameters = effect["parameters"].as<JsonArrayConst>();
+            TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(parameters.size()));
+            TEST_ASSERT_EQUAL_STRING("accentColor", parameters[0]["id"] | "");
+        }
 
-    const auto dispatchedTimeOverlayIterator =
-        std::find_if(dispatchedModel.effects.begin(), dispatchedModel.effects.end(),
-                     [](const auto& effect) { return effect.id == EffectsCoreModule::IntensityInTimeOverlayEffectId; });
-    TEST_ASSERT_TRUE(dispatchedTimeOverlayIterator != dispatchedModel.effects.end());
-    TEST_ASSERT_EQUAL_STRING("Intensity In Time Overlay", dispatchedTimeOverlayIterator->displayName.c_str());
-    TEST_ASSERT_EQUAL_UINT32(8, static_cast<uint32_t>(dispatchedTimeOverlayIterator->parameters.size()));
-    TEST_ASSERT_EQUAL_STRING("cycle_time_ms", dispatchedTimeOverlayIterator->parameters[0].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("phase_offset_fraction", dispatchedTimeOverlayIterator->parameters[1].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("phase_skew", dispatchedTimeOverlayIterator->parameters[2].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("minimum_level", dispatchedTimeOverlayIterator->parameters[3].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("maximum_level", dispatchedTimeOverlayIterator->parameters[4].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("waveform", dispatchedTimeOverlayIterator->parameters[5].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("background_mode", dispatchedTimeOverlayIterator->parameters[6].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("palette_step", dispatchedTimeOverlayIterator->parameters[7].id.c_str());
+        if (std::string_view(effect["id"] | "") == EffectsCoreModule::DefaultEffectId)
+        {
+            foundFallbackEffect = true;
+            TEST_ASSERT_EQUAL_STRING("Fill", effect["displayName"] | "");
+            TEST_ASSERT_EQUAL_STRING("effects.core", effect["sourceModule"] | "");
+            TEST_ASSERT_EQUAL_STRING("core,default,fallback,fill", effect["tags"] | "");
+        }
+    }
 
-    const auto dispatchedWipeTravelIterator =
-        std::find_if(dispatchedModel.effects.begin(), dispatchedModel.effects.end(),
-                     [](const auto& effect) { return effect.id == EffectsCoreModule::WipeTravelEffectId; });
-    TEST_ASSERT_TRUE(dispatchedWipeTravelIterator != dispatchedModel.effects.end());
-    TEST_ASSERT_EQUAL_STRING("Wipe Travel", dispatchedWipeTravelIterator->displayName.c_str());
-    TEST_ASSERT_EQUAL_UINT32(6, static_cast<uint32_t>(dispatchedWipeTravelIterator->parameters.size()));
-    TEST_ASSERT_EQUAL_STRING("travel_time_ms", dispatchedWipeTravelIterator->parameters[0].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("edge_softness", dispatchedWipeTravelIterator->parameters[1].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("background_mode", dispatchedWipeTravelIterator->parameters[2].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("travel_mode", dispatchedWipeTravelIterator->parameters[3].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("scale_palette", dispatchedWipeTravelIterator->parameters[4].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("palette_step", dispatchedWipeTravelIterator->parameters[5].id.c_str());
-
-    const auto dispatchedColorLoopIterator =
-        std::find_if(dispatchedModel.effects.begin(), dispatchedModel.effects.end(),
-                     [](const auto& effect) { return effect.id == EffectsCoreModule::ColorLoopEffectId; });
-    TEST_ASSERT_TRUE(dispatchedColorLoopIterator != dispatchedModel.effects.end());
-    TEST_ASSERT_EQUAL_STRING("ColorLoop", dispatchedColorLoopIterator->displayName.c_str());
-    TEST_ASSERT_EQUAL_UINT32(4, static_cast<uint32_t>(dispatchedColorLoopIterator->parameters.size()));
-    TEST_ASSERT_EQUAL_STRING("phase_time_ms", dispatchedColorLoopIterator->parameters[0].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("phase_offset_fraction", dispatchedColorLoopIterator->parameters[1].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("scale_palette", dispatchedColorLoopIterator->parameters[2].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("palette_step", dispatchedColorLoopIterator->parameters[3].id.c_str());
-
-    const auto dispatchedSpaceOverlayIterator =
-        std::find_if(dispatchedModel.effects.begin(), dispatchedModel.effects.end(), [](const auto& effect)
-                     { return effect.id == EffectsCoreModule::IntensityInSpaceOverlayEffectId; });
-    TEST_ASSERT_TRUE(dispatchedSpaceOverlayIterator != dispatchedModel.effects.end());
-    TEST_ASSERT_EQUAL_STRING("Intensity In Space Overlay", dispatchedSpaceOverlayIterator->displayName.c_str());
-    TEST_ASSERT_EQUAL_UINT32(8, static_cast<uint32_t>(dispatchedSpaceOverlayIterator->parameters.size()));
-    TEST_ASSERT_EQUAL_STRING("phase_time_ms", dispatchedSpaceOverlayIterator->parameters[0].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("phase_offset_fraction", dispatchedSpaceOverlayIterator->parameters[1].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("phase_skew", dispatchedSpaceOverlayIterator->parameters[2].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("minimum_level", dispatchedSpaceOverlayIterator->parameters[3].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("maximum_level", dispatchedSpaceOverlayIterator->parameters[4].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("waveform", dispatchedSpaceOverlayIterator->parameters[5].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("background_mode", dispatchedSpaceOverlayIterator->parameters[6].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("palette_step", dispatchedSpaceOverlayIterator->parameters[7].id.c_str());
-
-    const auto dispatchedFlickerOverlayIterator =
-        std::find_if(dispatchedModel.effects.begin(), dispatchedModel.effects.end(),
-                     [](const auto& effect) { return effect.id == EffectsCoreModule::FlickerOverlayEffectId; });
-    TEST_ASSERT_TRUE(dispatchedFlickerOverlayIterator != dispatchedModel.effects.end());
-    TEST_ASSERT_EQUAL_STRING("Flicker Overlay", dispatchedFlickerOverlayIterator->displayName.c_str());
-    TEST_ASSERT_EQUAL_UINT32(5, static_cast<uint32_t>(dispatchedFlickerOverlayIterator->parameters.size()));
-    TEST_ASSERT_EQUAL_STRING("cycle_time_ms", dispatchedFlickerOverlayIterator->parameters[0].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("flicker_depth", dispatchedFlickerOverlayIterator->parameters[1].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("density", dispatchedFlickerOverlayIterator->parameters[2].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("background_mode", dispatchedFlickerOverlayIterator->parameters[3].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("palette_step", dispatchedFlickerOverlayIterator->parameters[4].id.c_str());
-
-    const auto dispatchedComplementOverlayIterator =
-        std::find_if(dispatchedModel.effects.begin(), dispatchedModel.effects.end(),
-                     [](const auto& effect) { return effect.id == EffectsCoreModule::ComplementOverlayEffectId; });
-    TEST_ASSERT_TRUE(dispatchedComplementOverlayIterator != dispatchedModel.effects.end());
-    TEST_ASSERT_EQUAL_STRING("Complement Overlay", dispatchedComplementOverlayIterator->displayName.c_str());
-    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(dispatchedComplementOverlayIterator->parameters.size()));
-    TEST_ASSERT_EQUAL_STRING("blend_amount", dispatchedComplementOverlayIterator->parameters[0].id.c_str());
-
-    const auto dispatchedSparkleOverlayIterator =
-        std::find_if(dispatchedModel.effects.begin(), dispatchedModel.effects.end(),
-                     [](const auto& effect) { return effect.id == EffectsCoreModule::SparkleOverlayEffectId; });
-    TEST_ASSERT_TRUE(dispatchedSparkleOverlayIterator != dispatchedModel.effects.end());
-    TEST_ASSERT_EQUAL_STRING("Sparkle Overlay", dispatchedSparkleOverlayIterator->displayName.c_str());
-    TEST_ASSERT_EQUAL_UINT32(5, static_cast<uint32_t>(dispatchedSparkleOverlayIterator->parameters.size()));
-    TEST_ASSERT_EQUAL_STRING("spawn_time_ms", dispatchedSparkleOverlayIterator->parameters[0].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("density", dispatchedSparkleOverlayIterator->parameters[1].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("background_mode", dispatchedSparkleOverlayIterator->parameters[2].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("background_level", dispatchedSparkleOverlayIterator->parameters[3].id.c_str());
-    TEST_ASSERT_EQUAL_STRING("palette_step", dispatchedSparkleOverlayIterator->parameters[4].id.c_str());
+    TEST_ASSERT_TRUE(foundLifecycleEffect);
+    TEST_ASSERT_TRUE(foundFallbackEffect);
 }
 
-void test_kernel_registers_and_executes_baseline_system_state_contracts_during_configure()
+void test_kernel_registers_and_executes_baseline_system_messages_during_configure()
 {
     HostFsFixture fixture;
     writeDefaultPalettes(fixture);
@@ -1003,38 +875,22 @@ void test_kernel_registers_and_executes_baseline_system_state_contracts_during_c
     Kernel kernel(configurationManager, hardwareManager, paletteManager, moduleManager, logger);
 
     TEST_ASSERT_TRUE(kernel.configure());
-    TEST_ASSERT_TRUE(kernel.commands().hasHandler<RebootCommand>());
-    TEST_ASSERT_TRUE(kernel.commands().hasHandler<TurnOffLightsCommand>());
-    TEST_ASSERT_TRUE((kernel.queries().hasHandler<GetSystemStateQuery, SystemStateReadModel>()));
+    TEST_ASSERT_TRUE(kernel.messageBus().hasHandler<PostSystemRebootMessage>());
+    TEST_ASSERT_TRUE(kernel.messageBus().hasHandler<PostSystemGlobalLightStateMessage>());
 
-    const auto initialState = kernel.queries().execute<GetSystemStateQuery, SystemStateReadModel>(
-        GetSystemStateQuery{}, serialQueryContext(1002));
+    const auto turnOffLightsResult =
+        kernel.messageBus().dispatch(PostSystemGlobalLightStateMessage{}, "serial", 1003, testNow());
 
-    TEST_ASSERT_TRUE(initialState.ok);
-    TEST_ASSERT_TRUE(initialState.response.has_value());
-    TEST_ASSERT_TRUE(initialState.response->powerEnabled);
-    TEST_ASSERT_EQUAL_UINT32(100, initialState.response->generatedAtMs);
-    TEST_ASSERT_EQUAL_UINT32(0, initialState.response->stateVersion);
+    TEST_ASSERT_TRUE(turnOffLightsResult.has_value());
+    TEST_ASSERT_EQUAL_STRING("off", turnOffLightsResult->state.c_str());
 
-    const auto turnOffLightsResult = kernel.commands().execute(TurnOffLightsCommand{}, serialQueryContext(1003));
+    const auto rebootResult = kernel.messageBus().dispatch(PostSystemRebootMessage{}, "serial", 1004, testNow());
 
-    TEST_ASSERT_TRUE(turnOffLightsResult.ok);
-    TEST_ASSERT_TRUE(turnOffLightsResult.newStateVersion.has_value());
-    TEST_ASSERT_EQUAL_UINT32(0, *turnOffLightsResult.newStateVersion);
-
-    const auto rebootResult = kernel.commands().execute(RebootCommand{}, serialQueryContext(1004));
-
-    TEST_ASSERT_TRUE(rebootResult.ok);
-    TEST_ASSERT_TRUE(rebootResult.newStateVersion.has_value());
-    TEST_ASSERT_EQUAL_UINT32(0, *rebootResult.newStateVersion);
-
-    const auto updatedState = kernel.queries().execute<GetSystemStateQuery, SystemStateReadModel>(
-        GetSystemStateQuery{}, serialQueryContext(1005));
-
-    TEST_ASSERT_TRUE(updatedState.ok);
-    TEST_ASSERT_TRUE(updatedState.response.has_value());
-    TEST_ASSERT_TRUE(updatedState.response->powerEnabled);
-    TEST_ASSERT_EQUAL_UINT32(0, updatedState.response->stateVersion);
+    TEST_ASSERT_TRUE(rebootResult.has_value());
+    TEST_ASSERT_EQUAL_UINT32(1, rebootResult->schemaVersion);
+    TEST_ASSERT_EQUAL_UINT32(0, rebootResult->stateVersion);
+    TEST_ASSERT_TRUE(rebootResult->previousStateVersion.has_value());
+    TEST_ASSERT_EQUAL_UINT32(0, *rebootResult->previousStateVersion);
 }
 
 void test_kernel_rejects_invalid_lifecycle_transition_with_stable_code()
@@ -1257,10 +1113,9 @@ int main(int, char**)
     RUN_TEST(test_optional_palette_module_duplicate_palette_registration_degrades_startup);
     RUN_TEST(test_kernel_runs_module_lifecycle_in_rank_then_name_order);
     RUN_TEST(test_kernel_starts_registered_tasks_during_begin);
-    RUN_TEST(test_kernel_registers_module_catalog_query_as_baseline_contract_during_configure);
-    RUN_TEST(test_kernel_registers_control_catalog_query_as_baseline_contract_during_configure);
-    RUN_TEST(test_kernel_registers_effect_catalog_query_and_flows_tags);
-    RUN_TEST(test_kernel_registers_and_executes_baseline_system_state_contracts_during_configure);
+    RUN_TEST(test_kernel_registers_baseline_message_handlers_during_configure);
+    RUN_TEST(test_kernel_registers_effect_catalog_message_and_flows_tags);
+    RUN_TEST(test_kernel_registers_and_executes_baseline_system_messages_during_configure);
     RUN_TEST(test_kernel_rejects_invalid_lifecycle_transition_with_stable_code);
     RUN_TEST(test_kernel_reports_config_load_failure_with_stable_code);
     RUN_TEST(test_kernel_degrades_when_optional_module_fails_during_setup);

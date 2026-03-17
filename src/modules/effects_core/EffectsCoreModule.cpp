@@ -197,6 +197,17 @@ Render::EffectParameterDescriptor makeBlendAmountParameter(float initialValue)
     return makeFloatSliderParameter(EffectParameters::BlendAmountParameterId, "Blend Amount", initialValue, 0.0f, 1.0f);
 }
 
+Render::EffectParameterDescriptor makeRgbOnlyParameter(bool initialValue)
+{
+    Render::EffectParameterDescriptor descriptor;
+    descriptor.id = std::string(EffectParameters::RgbOnlyParameterId);
+    descriptor.displayName = "RGB Only";
+    descriptor.valueType = Render::EffectParameterValueType::Boolean;
+    descriptor.controlType = Render::EffectParameterControlType::Auto;
+    descriptor.initialValue = initialValue;
+    return descriptor;
+}
+
 Render::EffectParameterDescriptor makeMaximumLevelParameter()
 {
     return makeFloatSliderParameter(EffectParameters::MaximumLevelParameterId, "Maximum Level", 1.0f, 0.0f, 1.0f);
@@ -396,6 +407,7 @@ Render::EffectRegistration makeComplementOverlayRegistration()
     registration.stageKind = Render::EffectStageKind::Filter;
     registration.parameters = {
         makeBlendAmountParameter(Render::ComplementOverlay::DefaultBlendAmount),
+        makeRgbOnlyParameter(Render::ComplementOverlay::DefaultRgbOnly),
     };
     registration.factory = []() -> Render::BaseEffectPtr { return std::make_unique<Render::ComplementOverlay>(); };
     return registration;
