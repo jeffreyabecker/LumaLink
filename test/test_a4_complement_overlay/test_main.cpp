@@ -91,7 +91,7 @@ void test_complement_overlay_with_zero_blend_preserves_foreground()
     };
     effect.setParameters(parameters);
 
-    auto palette = PicoLED::Test::makeStopPalette("0,000000|255,000000");
+    auto palette = PicoLED::Test::makeStopPalette(PicoLED::Test::makeFullRangeStopPaletteSource("000000", "000000"));
     PixelSurface surface(2);
     fillSurface(surface, PicoLED::Color{5000, 1500, 250, 0, 3000});
 
@@ -112,7 +112,7 @@ void test_complement_overlay_with_full_blend_defaults_to_rgb_only()
     };
     effect.setParameters(parameters);
 
-    auto palette = PicoLED::Test::makeStopPalette("0,000000|255,000000");
+    auto palette = PicoLED::Test::makeStopPalette(PicoLED::Test::makeFullRangeStopPaletteSource("000000", "000000"));
     PixelSurface surface(2);
     fillSurface(surface, PicoLED::Color{1000, 2000, 3000, 4000, 5000});
 
@@ -138,7 +138,7 @@ void test_complement_overlay_can_complement_all_channels_when_rgb_only_is_false(
     };
     effect.setParameters(parameters);
 
-    auto palette = PicoLED::Test::makeStopPalette("0,000000|255,000000");
+    auto palette = PicoLED::Test::makeStopPalette(PicoLED::Test::makeFullRangeStopPaletteSource("000000", "000000"));
     PixelSurface surface(1);
     fillSurface(surface, PicoLED::Color{1000, 2000, 3000, 4000, 5000});
 
@@ -156,7 +156,7 @@ void test_complement_overlay_with_partial_blend_interpolates_toward_complement()
     };
     effect.setParameters(parameters);
 
-    auto palette = PicoLED::Test::makeStopPalette("0,000000|255,000000");
+    auto palette = PicoLED::Test::makeStopPalette(PicoLED::Test::makeFullRangeStopPaletteSource("000000", "000000"));
     PixelSurface surface(1);
     fillSurface(surface, PicoLED::Color{8000, 12000, 16000, 20000, 24000});
 

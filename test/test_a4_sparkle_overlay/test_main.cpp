@@ -4,7 +4,9 @@
 #include <vector>
 
 #include "ColorTypes.h"
+#include "render/PaletteDomainCompat.h"
 #include "modules/effects_core/SparkleOverlay.h"
+#include "TestPaletteFactories.h"
 
 namespace
 {
@@ -111,7 +113,7 @@ void test_sparkle_overlay_with_zero_density_outputs_scaled_background_only()
     };
     effect.setParameters(parameters);
 
-    PicoLED::RuntimePalette palette = PicoLED::RuntimePalette::color1(PicoLED::Color{0, 8000, 0, 0, 0});
+    PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(PicoLED::Color{0, 8000, 0, 0, 0});
     PixelSurface surface(2);
     fillSurface(surface, PicoLED::Color{5000, 0, 0, 0, 0});
 
@@ -135,7 +137,7 @@ void test_sparkle_overlay_with_full_density_preserves_foreground()
     };
     effect.setParameters(parameters);
 
-    PicoLED::RuntimePalette palette = PicoLED::RuntimePalette::color1(PicoLED::Color{});
+    PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(PicoLED::Color{});
     PixelSurface surface(3);
     fillSurface(surface, PicoLED::Color{7000, 1000, 0, 0, 0});
 
@@ -161,7 +163,7 @@ void test_sparkle_overlay_uses_bucketed_deterministic_mask()
     };
     effect.setParameters(parameters);
 
-    PicoLED::RuntimePalette palette = PicoLED::RuntimePalette::color1(PicoLED::Color{});
+    PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(PicoLED::Color{});
     PixelSurface earlySurface(6);
     PixelSurface heldSurface(6);
     PixelSurface laterSurface(6);

@@ -92,7 +92,8 @@ bool FireModule::configure(PicoLED::Kernel& kernel)
 
     const std::vector<Render::EffectParameterDescriptor> paletteParameters = {
         makeIntegerNumericParameter(PaletteResolutionParameterId, "Palette Resolution",
-                                    static_cast<int32_t>(Fire::FireHeatFieldPalette::DefaultPaletteResolution), 2, 255),
+                                    static_cast<int32_t>(Fire::FireHeatFieldPalette::DefaultPaletteResolution), 2,
+                                    static_cast<int32_t>(PicoLED::PaletteDomainMaxIndex)),
         makeIntegerNumericParameter(CoolingBiasParameterId, "Cooling Bias", DefaultCoolingBias, 0, 255),
         makeIntegerNumericParameter(FlareIntensityParameterId, "Flare Intensity", DefaultFlareIntensity, 0, 255),
         makeIntegerNumericParameter(PhaseRateParameterId, "Phase Rate", DefaultPhaseRate, 0, 255),

@@ -9,6 +9,7 @@
 #include "modules/effects_core/EffectsCoreModule.h"
 #include "render/FillEffect.h"
 #include "render/OutputFactory.h"
+#include "render/PaletteDefinitions.h"
 
 namespace PicoLED
 {
@@ -192,13 +193,13 @@ RuntimePaletteHandle RenderPipeline::resolvePalette(const std::string_view palet
         return palette;
     }
 
-    static constexpr std::string_view FallbackPaletteSource = "0,000000|255,FFFFFF";
+    const std::string fallbackPaletteSource = makeFullRangeStopPaletteSource("000000", "FFFFFF");
     if (paletteCatalogStore_ != nullptr)
     {
-        return paletteCatalogStore_->createPalette(FallbackPaletteSource);
+        return paletteCatalogStore_->createPalette(fallbackPaletteSource);
     }
 
-    return ::lw::colors::palettes::Palette<Color>::parseDynamic(FallbackPaletteSource.data());
+    return ::lw::colors::palettes::Palette<Color>::parseDynamic(fallbackPaletteSource.c_str());
 }
 
 Render::BaseEffectPtr RenderPipeline::resolveEffect(const std::string_view effectId) const

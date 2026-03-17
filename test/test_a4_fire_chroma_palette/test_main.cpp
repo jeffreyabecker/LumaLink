@@ -4,10 +4,12 @@
 #include <vector>
 
 #include "ColorTypes.h"
+#include "render/PaletteDomainCompat.h"
 #include "colors/palette/Sampling.h"
 #include "modules/fire/FireBrightnessOverlay.h"
 #include "modules/fire/FireHeatFieldPalette.h"
 #include "modules/fire/FireHotspotCodec.h"
+#include "TestPaletteFactories.h"
 
 namespace
 {
@@ -115,7 +117,7 @@ void test_fire_heat_field_palette_update_produces_time_variant_samples()
 void test_fire_brightness_overlay_uses_encoded_hotspot_and_clears_metadata()
 {
     PicoLED::Render::FireBrightnessOverlay effect(16);
-    PicoLED::RuntimePalette palette = PicoLED::RuntimePalette::color1(PicoLED::Color{});
+    PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(PicoLED::Color{});
     PixelSurface surface(1);
     surface.view()[0] = PicoLED::Fire::writeEncodedHotspot(PicoLED::Color{10000, 5000, 1000, 0, 0}, 65535U);
 
@@ -137,7 +139,7 @@ void test_fire_brightness_overlay_can_fall_back_to_derived_hotspot_when_metadata
     };
     effect.setParameters(parameters);
 
-    PicoLED::RuntimePalette palette = PicoLED::RuntimePalette::color1(PicoLED::Color{});
+    PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(PicoLED::Color{});
     PixelSurface surface(2);
     fillSurface(surface, PicoLED::Color{0, 0, 0, 0, 0});
     surface.view()[0] = PicoLED::Color{40000, 18000, 1000, 0, 0};

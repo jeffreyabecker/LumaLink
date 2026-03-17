@@ -6,9 +6,11 @@
 #include <string_view>
 
 #include "ColorTypes.h"
+#include "render/PaletteDomainCompat.h"
 #include "colors/palette/Palette.h"
 #include "colors/palette/Sampling.h"
 #include "colors/palette/Generators.h"
+#include "render/PaletteDefinitions.h"
 #include "render/RuntimePaletteTypes.h"
 
 namespace PicoLED::Test
@@ -17,6 +19,19 @@ namespace PicoLED::Test
 inline RuntimePaletteHandle makeStopPalette(std::string_view stops)
 {
     return ::lw::colors::palettes::Palette<Color>::parseDynamic(std::string(stops).c_str());
+}
+
+inline RuntimePalette makeSolidPalette(const Color& color)
+{
+    return RuntimePalette({
+        {0U, color},
+        {PicoLED::PaletteDomainMaxIndex, color},
+    });
+}
+
+inline std::string makeFullRangeStopPaletteSource(std::string_view startColorHex, std::string_view endColorHex)
+{
+    return PicoLED::makeFullRangeStopPaletteSource(startColorHex, endColorHex);
 }
 
 inline RuntimePaletteFactory makeStopPaletteFactory(std::string_view stops)
@@ -29,8 +44,9 @@ inline RuntimePaletteFactory makeRainbowPaletteFactory(uint32_t stopCount = 16, 
                                                        uint32_t brightness = 255, uint32_t hueOffset = 0)
 {
     return [stopCountText = std::to_string(stopCount), saturationText = std::to_string(saturation),
-            brightnessText = std::to_string(brightness), hueOffsetText = std::to_string(hueOffset)]()
-               -> RuntimePaletteHandle {
+            brightnessText = std::to_string(brightness),
+            hueOffsetText = std::to_string(hueOffset)]() -> RuntimePaletteHandle
+    {
         auto palette = std::make_unique<lw::colors::palettes::RainbowPaletteGenerator<Color>>();
         std::array<RuntimePaletteInterface::SettingsEntry, 4> settings{{
             {"stop_count", stopCountText.c_str()},
@@ -49,7 +65,8 @@ inline RuntimePaletteFactory makeTemporalRainbowPaletteFactory(uint32_t stopCoun
 {
     return [stopCountText = std::to_string(stopCount), saturationText = std::to_string(saturation),
             brightnessText = std::to_string(brightness), hueOffsetText = std::to_string(hueOffset),
-            stepIndexText = std::to_string(stepIndex)]() -> RuntimePaletteHandle {
+            stepIndexText = std::to_string(stepIndex)]() -> RuntimePaletteHandle
+    {
         auto palette = std::make_unique<lw::colors::palettes::TemporalRainbowPaletteGenerator<Color>>();
         std::array<RuntimePaletteInterface::SettingsEntry, 5> settings{{
             {"stop_count", stopCountText.c_str()},
@@ -67,7 +84,8 @@ inline RuntimePaletteFactory makeRandomSmoothPaletteFactory(uint32_t stopCount =
                                                             uint32_t progressStep = 12)
 {
     return [stopCountText = std::to_string(stopCount), seedText = std::to_string(seed),
-            progressStepText = std::to_string(progressStep)]() -> RuntimePaletteHandle {
+            progressStepText = std::to_string(progressStep)]() -> RuntimePaletteHandle
+    {
         auto palette = std::make_unique<lw::colors::palettes::RandomSmoothPaletteGenerator<Color>>();
         std::array<RuntimePaletteInterface::SettingsEntry, 3> settings{{
             {"stop_count", stopCountText.c_str()},
@@ -83,7 +101,8 @@ inline RuntimePaletteFactory makeRandomCyclePaletteFactory(uint32_t stopCount = 
                                                            uint32_t cycleStep = 8)
 {
     return [stopCountText = std::to_string(stopCount), seedText = std::to_string(seed),
-            cycleStepText = std::to_string(cycleStep)]() -> RuntimePaletteHandle {
+            cycleStepText = std::to_string(cycleStep)]() -> RuntimePaletteHandle
+    {
         auto palette = std::make_unique<lw::colors::palettes::RandomCyclePaletteGenerator<Color>>();
         std::array<RuntimePaletteInterface::SettingsEntry, 3> settings{{
             {"stop_count", stopCountText.c_str()},

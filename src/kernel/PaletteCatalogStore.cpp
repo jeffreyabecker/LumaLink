@@ -4,15 +4,20 @@
 #include <cctype>
 #include <limits>
 
+#include "render/PaletteDomainCompat.h"
 #include "colors/palette/Generators.h"
 #include "colors/palette/Sampling.h"
+#include "render/PaletteDefinitions.h"
 
 namespace PicoLED
 {
 
 namespace
 {
-static constexpr std::string_view DefaultFallbackPaletteStops = "0,000000|255,FFFFFF";
+[[nodiscard]] std::string defaultFallbackPaletteStops()
+{
+    return makeFullRangeStopPaletteSource("000000", "FFFFFF");
+}
 
 [[nodiscard]] bool isPaletteIdSeparator(const char value)
 {
@@ -60,7 +65,7 @@ static constexpr std::string_view DefaultFallbackPaletteStops = "0,000000|255,FF
 
 [[nodiscard]] RuntimePaletteHandle buildDefaultPalette()
 {
-    return buildStopPalette(DefaultFallbackPaletteStops);
+    return buildStopPalette(defaultFallbackPaletteStops());
 }
 
 [[nodiscard]] RuntimePaletteFactory makeRainbowPaletteFactory()
@@ -99,9 +104,10 @@ static constexpr std::string_view DefaultFallbackPaletteStops = "0,000000|255,FF
     };
 }
 
-[[nodiscard]] Render::EffectParameterDescriptor makeIntegerPaletteParameter(
-    const std::string_view id, const std::string_view displayName, const Render::EffectParameterControlType controlType,
-    const int32_t initialValue, const int32_t minValue, const int32_t maxValue)
+[[nodiscard]] Render::EffectParameterDescriptor
+makeIntegerPaletteParameter(const std::string_view id, const std::string_view displayName,
+                            const Render::EffectParameterControlType controlType, const int32_t initialValue,
+                            const int32_t minValue, const int32_t maxValue)
 {
     Render::EffectParameterDescriptor descriptor;
     descriptor.id = std::string(id);
@@ -123,8 +129,7 @@ static constexpr std::string_view DefaultFallbackPaletteStops = "0,000000|255,FF
                                     255),
         makeIntegerPaletteParameter("brightness", "Brightness", Render::EffectParameterControlType::Slider, 255, 0,
                                     255),
-        makeIntegerPaletteParameter("hue_offset", "Hue Offset", Render::EffectParameterControlType::Slider, 0, 0,
-                                    255),
+        makeIntegerPaletteParameter("hue_offset", "Hue Offset", Render::EffectParameterControlType::Slider, 0, 0, 255),
     };
 }
 
@@ -137,8 +142,7 @@ static constexpr std::string_view DefaultFallbackPaletteStops = "0,000000|255,FF
                                     255),
         makeIntegerPaletteParameter("brightness", "Brightness", Render::EffectParameterControlType::Slider, 255, 0,
                                     255),
-        makeIntegerPaletteParameter("hue_offset", "Hue Offset", Render::EffectParameterControlType::Slider, 0, 0,
-                                    255),
+        makeIntegerPaletteParameter("hue_offset", "Hue Offset", Render::EffectParameterControlType::Slider, 0, 0, 255),
         makeIntegerPaletteParameter("step_index", "Step Index", Render::EffectParameterControlType::Numeric, 0, 0,
                                     std::numeric_limits<int32_t>::max()),
     };
@@ -147,24 +151,21 @@ static constexpr std::string_view DefaultFallbackPaletteStops = "0,000000|255,FF
 [[nodiscard]] std::vector<Render::EffectParameterDescriptor> makeRandomSmoothPaletteParameters()
 {
     return {
-        makeIntegerPaletteParameter("stop_count", "Stop Count", Render::EffectParameterControlType::Numeric, 8, 0,
-                                    255),
+        makeIntegerPaletteParameter("stop_count", "Stop Count", Render::EffectParameterControlType::Numeric, 8, 0, 255),
         makeIntegerPaletteParameter("seed", "Seed", Render::EffectParameterControlType::Numeric, 0, 0,
                                     std::numeric_limits<int32_t>::max()),
-        makeIntegerPaletteParameter("progress_step", "Progress Step", Render::EffectParameterControlType::Slider,
-                                    12, 0, 255),
+        makeIntegerPaletteParameter("progress_step", "Progress Step", Render::EffectParameterControlType::Slider, 12, 0,
+                                    255),
     };
 }
 
 [[nodiscard]] std::vector<Render::EffectParameterDescriptor> makeRandomCyclePaletteParameters()
 {
     return {
-        makeIntegerPaletteParameter("stop_count", "Stop Count", Render::EffectParameterControlType::Numeric, 8, 0,
-                                    255),
+        makeIntegerPaletteParameter("stop_count", "Stop Count", Render::EffectParameterControlType::Numeric, 8, 0, 255),
         makeIntegerPaletteParameter("seed", "Seed", Render::EffectParameterControlType::Numeric, 0, 0,
                                     std::numeric_limits<int32_t>::max()),
-        makeIntegerPaletteParameter("cycle_step", "Cycle Step", Render::EffectParameterControlType::Slider, 8, 0,
-                                    255),
+        makeIntegerPaletteParameter("cycle_step", "Cycle Step", Render::EffectParameterControlType::Slider, 8, 0, 255),
     };
 }
 
@@ -203,7 +204,8 @@ bool PaletteCatalogStore::begin()
                                  makeRandomCyclePaletteFactory()) ||
         !registerPaletteInternal("lw.random-smooth", "Random Smooth", makeRandomSmoothPaletteParameters(),
                                  makeRandomSmoothPaletteFactory()) ||
-        !registerPaletteInternal("lw.rainbow", "Rainbow", makeRainbowPaletteParameters(), makeRainbowPaletteFactory()) ||
+        !registerPaletteInternal("lw.rainbow", "Rainbow", makeRainbowPaletteParameters(),
+                                 makeRainbowPaletteFactory()) ||
         !registerPaletteInternal("lw.temporal-rainbow", "Temporal Rainbow", makeTemporalRainbowPaletteParameters(),
                                  makeTemporalRainbowPaletteFactory()))
     {

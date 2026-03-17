@@ -4,10 +4,12 @@
 #include <vector>
 
 #include "ColorTypes.h"
+#include "render/PaletteDomainCompat.h"
 #include "colors/palette/Palette.h"
 #include "colors/palette/Sampling.h"
 #include "render/BaseEffect.h"
 #include "render/FillEffect.h"
+#include "render/PaletteDefinitions.h"
 
 namespace
 {
@@ -35,7 +37,8 @@ class TrackingPalette final : public PicoLED::RuntimePaletteInterface
 {
   public:
     TrackingPalette()
-        : PicoLED::RuntimePaletteInterface(0x54524143u), palette_(PicoLED::RuntimePalette::parse("0,000000|255,FFFFFF"))
+        : PicoLED::RuntimePaletteInterface(0x54524143u),
+          palette_(PicoLED::RuntimePalette::parse(PicoLED::makeFullRangeStopPaletteSource("000000", "FFFFFF").c_str()))
     {
     }
 
@@ -91,7 +94,8 @@ void tearDown()
 void test_fill_effect_matches_legacy_default_fill_when_motion_is_zero()
 {
     PicoLED::Render::FillEffect effect(16);
-    PicoLED::RuntimePalette palette = PicoLED::RuntimePalette::parse("0,000033|255,00FFCC");
+    PicoLED::RuntimePalette palette =
+        PicoLED::RuntimePalette::parse(PicoLED::makeFullRangeStopPaletteSource("000033", "00FFCC").c_str());
     PixelSurface surface(4);
 
     const uint32_t delayMs = effect.render(surface.view(), palette, 0);
@@ -111,17 +115,20 @@ void test_fill_effect_phase_time_scrolls_palette_sampling_over_time()
     };
     effect.setParameters(parameters);
 
-    PicoLED::RuntimePalette palette = PicoLED::RuntimePalette::parse("0,000000|127,FF0000|255,FFFFFF");
+    PicoLED::RuntimePalette palette = PicoLED::RuntimePalette::parse(
+        (std::string("0,000000|127,FF0000|") +
+         std::to_string(static_cast<unsigned long long>(PicoLED::PaletteDomainMaxIndex)) + ",FFFFFF")
+            .c_str());
     PixelSurface surface(4);
 
-    const uint32_t frameNumber = 255;
+    const uint32_t frameNumber = static_cast<uint32_t>(PicoLED::PaletteDomainMaxIndex);
     (void)effect.render(surface.view(), palette, frameNumber);
 
     std::vector<PicoLED::Color> expected(4);
     lw::colors::palettes::PaletteSampleOptions<PicoLED::Color> sampleOptions;
     sampleOptions.wrapMode = lw::colors::palettes::WrapMode::Circular;
-    const size_t written =
-        lw::colors::palettes::samplePalette(palette, static_cast<size_t>(255), expected, sampleOptions);
+    const size_t written = lw::colors::palettes::samplePalette(
+        palette, static_cast<size_t>(PicoLED::PaletteDomainMaxIndex), expected, sampleOptions);
     TEST_ASSERT_EQUAL_UINT32(4, static_cast<uint32_t>(written));
     assertPixelsEqual(surface.pixels(), expected);
 }
@@ -141,7 +148,10 @@ void test_fill_effect_parameter_updates_preserve_existing_sampling_settings()
     };
     effect.setParameters(parameters);
 
-    PicoLED::RuntimePalette palette = PicoLED::RuntimePalette::parse("0,000000|127,FF0000|255,FFFFFF");
+    PicoLED::RuntimePalette palette = PicoLED::RuntimePalette::parse(
+        (std::string("0,000000|127,FF0000|") +
+         std::to_string(static_cast<unsigned long long>(PicoLED::PaletteDomainMaxIndex)) + ",FFFFFF")
+            .c_str());
     PixelSurface surface(4);
 
     const uint32_t frameNumber = 128;
@@ -165,10 +175,13 @@ void test_fill_effect_scale_palette_sets_scaled_sample_count_for_direct_fill_sam
     };
     effect.setParameters(parameters);
 
-    PicoLED::RuntimePalette palette = PicoLED::RuntimePalette::parse("0,000000|127,FF0000|255,FFFFFF");
+    PicoLED::RuntimePalette palette = PicoLED::RuntimePalette::parse(
+        (std::string("0,000000|127,FF0000|") +
+         std::to_string(static_cast<unsigned long long>(PicoLED::PaletteDomainMaxIndex)) + ",FFFFFF")
+            .c_str());
     PixelSurface surface(4);
 
-    const uint32_t frameNumber = 255;
+    const uint32_t frameNumber = static_cast<uint32_t>(PicoLED::PaletteDomainMaxIndex);
     (void)effect.render(surface.view(), palette, frameNumber);
 
     std::vector<PicoLED::Color> expected(4);
@@ -176,8 +189,8 @@ void test_fill_effect_scale_palette_sets_scaled_sample_count_for_direct_fill_sam
     sampleOptions.wrapMode = lw::colors::palettes::WrapMode::Circular;
     sampleOptions.blendMode = lw::colors::palettes::BlendMode::Linear;
     sampleOptions.scaledSampleCount = expected.size();
-    const size_t written =
-        lw::colors::palettes::samplePalette(palette, static_cast<size_t>(255), expected, sampleOptions);
+    const size_t written = lw::colors::palettes::samplePalette(
+        palette, static_cast<size_t>(PicoLED::PaletteDomainMaxIndex), expected, sampleOptions);
     TEST_ASSERT_EQUAL_UINT32(4, static_cast<uint32_t>(written));
     assertPixelsEqual(surface.pixels(), expected);
 }

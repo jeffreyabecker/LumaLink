@@ -12,6 +12,7 @@
 #include "kernel/ConfigurationManager.h"
 #include "kernel/EffectManager.h"
 #include "kernel/RenderingManager.h"
+#include "TestPaletteFactories.h"
 
 using PicoLED::ConfigurationManager;
 using PicoLED::ConfiguredRenderSegmentState;
@@ -61,10 +62,11 @@ ConfiguredRenderSegmentState makeSegment(const char* key, const char* paletteId,
 {
     ConfiguredRenderSegmentState segment;
     segment.segmentKey = key;
-    segment.paletteSource =
-        std::string_view(paletteId).empty()
-            ? std::string{}
-            : std::string(std::string_view(paletteId) == "aurora" ? "0,000033|255,00FFCC" : "0,000000|255,FFFFFF");
+    segment.paletteSource = std::string_view(paletteId).empty()
+                                ? std::string{}
+                                : std::string(std::string_view(paletteId) == "aurora"
+                                                  ? PicoLED::Test::makeFullRangeStopPaletteSource("000033", "00FFCC")
+                                                  : PicoLED::Test::makeFullRangeStopPaletteSource("000000", "FFFFFF"));
     if (*effectId != '\0')
     {
         segment.effectStages.push_back(PicoLED::makeConfiguredRenderEffectStage(effectId));
@@ -363,8 +365,8 @@ void test_rendering_manager_restores_and_syncs_segment_render_state_to_topology_
         .paletteSource = makeSegment("orphan", "fallback").paletteSource,
         .effectStages = {PicoLED::RenderEffectStageConfig{.effectId = "spark", .parameters = {}, .enabled = true}},
     });
-    TEST_ASSERT_TRUE(
-        PicoLED::RenderingManagerSerialization::writeRenderStateConfigDocument(configurationManager, renderStateConfig));
+    TEST_ASSERT_TRUE(PicoLED::RenderingManagerSerialization::writeRenderStateConfigDocument(configurationManager,
+                                                                                            renderStateConfig));
 
     RenderingManager renderingManager(configurationManager);
     TEST_ASSERT_TRUE(renderingManager.begin());

@@ -4,8 +4,11 @@
 #include <vector>
 
 #include "ColorTypes.h"
+#include "render/PaletteDomainCompat.h"
 #include "colors/palette/Sampling.h"
 #include "modules/effects_core/IntensityInTimeOverlay.h"
+#include "render/PaletteDefinitions.h"
+#include "TestPaletteFactories.h"
 
 namespace
 {
@@ -85,7 +88,7 @@ void test_time_overlay_with_zero_cycle_time_uses_maximum_level()
     };
     effect.setParameters(parameters);
 
-    PicoLED::RuntimePalette palette = PicoLED::RuntimePalette::color1(PicoLED::Color{});
+    PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(PicoLED::Color{});
     PixelSurface surface(2);
     surface.view()[0] = PicoLED::Color{4000, 2000, 1000, 0, 0};
     surface.view()[1] = PicoLED::Color{4000, 2000, 1000, 0, 0};
@@ -112,7 +115,7 @@ void test_time_overlay_pulse_waveform_obeys_phase_skew_gate()
     };
     effect.setParameters(parameters);
 
-    PicoLED::RuntimePalette palette = PicoLED::RuntimePalette::color1(PicoLED::Color{});
+    PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(PicoLED::Color{});
     PixelSurface earlySurface(1);
     PixelSurface lateSurface(1);
     earlySurface.view()[0] = PicoLED::Color{5000, 0, 0, 0, 0};
@@ -138,7 +141,7 @@ void test_time_overlay_phase_offset_shifts_pulse_window()
     };
     effect.setParameters(parameters);
 
-    PicoLED::RuntimePalette palette = PicoLED::RuntimePalette::color1(PicoLED::Color{});
+    PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(PicoLED::Color{});
     PixelSurface startSurface(1);
     PixelSurface halfSurface(1);
     startSurface.view()[0] = PicoLED::Color{6000, 0, 0, 0, 0};
@@ -165,7 +168,7 @@ void test_time_overlay_minimum_and_maximum_levels_bound_output()
     };
     effect.setParameters(parameters);
 
-    PicoLED::RuntimePalette palette = PicoLED::RuntimePalette::color1(PicoLED::Color{});
+    PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(PicoLED::Color{});
     PixelSurface highSurface(1);
     PixelSurface lowSurface(1);
     highSurface.view()[0] = PicoLED::Color{8000, 0, 0, 0, 0};
@@ -194,7 +197,7 @@ void test_time_overlay_uses_background_mode_for_high_phase_output()
     };
     effect.setParameters(parameters);
 
-    PicoLED::RuntimePalette palette = PicoLED::RuntimePalette::color1(PicoLED::Color{});
+    PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(PicoLED::Color{});
     PixelSurface surface(1);
     surface.view()[0] = PicoLED::Color{6000, 2000, 0, 0, 0};
 
@@ -216,7 +219,8 @@ void test_time_overlay_interpolates_between_foreground_and_fill_background()
     };
     effect.setParameters(parameters);
 
-    PicoLED::RuntimePalette palette = PicoLED::RuntimePalette::parse("0,000000|255,00FF00");
+    PicoLED::RuntimePalette palette =
+        PicoLED::RuntimePalette::parse(PicoLED::makeFullRangeStopPaletteSource("000000", "00FF00").c_str());
     PixelSurface surface(1);
     surface.view()[0] = PicoLED::Color{6000, 0, 0, 0, 0};
 

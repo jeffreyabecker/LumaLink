@@ -10,6 +10,7 @@
 #include "modules/effects_core/SparkleOverlay.h"
 #include "modules/effects_core/WipeTravelEffect.h"
 #include "render/FillEffect.h"
+#include "render/RuntimePaletteTypes.h"
 #include "render/WaveformEngine.h"
 
 namespace PicoLED
@@ -243,7 +244,8 @@ Render::EffectParameterDescriptor makeSpawnTimeParameter(int32_t initialValue)
 
 Render::EffectParameterDescriptor makePaletteStepParameter(int32_t initialValue = 1)
 {
-    return makeIntegerNumericParameter(EffectParameters::PaletteStepParameterId, "Palette Step", initialValue, 0, 255);
+    return makeIntegerNumericParameter(EffectParameters::PaletteStepParameterId, "Palette Step", initialValue, 0,
+                                       static_cast<int32_t>(PicoLED::PaletteDomainMaxIndex));
 }
 
 Render::EffectRegistration makeFillRegistration()

@@ -2,6 +2,7 @@
 
 #include <memory>
 #include <fstream>
+#include <sstream>
 #include <vector>
 
 #include "config/RenderingConfigs.h"
@@ -47,10 +48,14 @@ using PicoLED::Test::HostFsFixture;
 namespace
 {
 
-static constexpr std::string_view StaticPaletteStops = "0,000033|255,00FFCC";
 static constexpr std::string_view RandomCyclePaletteId = "lw.random-cycle";
 
 static constexpr std::string_view FallbackPaletteId = "fallback";
+
+std::string makeStaticPaletteStops()
+{
+    return PicoLED::makeFullRangeStopPaletteSource("000033", "00FFCC");
+}
 
 struct RenderQueueFixture
 {
@@ -231,7 +236,8 @@ ConfiguredRenderSegmentState makeConfiguredSegment(std::string key, std::string 
         }
         else
         {
-            segment.paletteSource = paletteId == "aurora" ? std::string(StaticPaletteStops) : "0,000000|255,FFFFFF";
+            segment.paletteSource = paletteId == "aurora" ? makeStaticPaletteStops()
+                                                          : PicoLED::makeFullRangeStopPaletteSource("000000", "FFFFFF");
         }
     }
     if (!effectId.empty())
@@ -263,16 +269,17 @@ void addSegmentDefinitions(RenderingManager& renderingManager, const SegmentConf
     }
 }
 
-void writeFile(const std::filesystem::path& path, const char* content)
+void writeFile(const std::filesystem::path& path, const std::string_view content)
 {
     std::filesystem::create_directories(path.parent_path());
     std::ofstream file(path.string(), std::ios::binary | std::ios::trunc);
-    file << content;
+    file.write(content.data(), static_cast<std::streamsize>(content.size()));
 }
 
 void writeDefaultCatalog(HostFsFixture& fixture)
 {
-    writeFile(fixture.rootPath() / "config" / "default-palettes.json", R"({
+    std::ostringstream content;
+    content << R"({
     "version": 1,
     "palettes": [
         {
@@ -280,7 +287,8 @@ void writeDefaultCatalog(HostFsFixture& fixture)
             "displayName": "Fallback",
             "sortOrder": 20.0,
             "source": {
-                "stops": "0,000000|255,FFFFFF"
+                "stops": ")"
+            << PicoLED::makeFullRangeStopPaletteSource("000000", "FFFFFF") << R"("
             }
         },
         {
@@ -288,16 +296,20 @@ void writeDefaultCatalog(HostFsFixture& fixture)
             "displayName": "Aurora",
             "sortOrder": 10.0,
             "source": {
-                "stops": "0,000033|255,00FFCC"
+                "stops": ")"
+            << PicoLED::makeFullRangeStopPaletteSource("000033", "00FFCC") << R"("
             }
         }
     ]
-})");
+})";
+
+    writeFile(fixture.rootPath() / "config" / "default-palettes.json", content.str());
 }
 
 void writeGeneratorCatalog(HostFsFixture& fixture)
 {
-    writeFile(fixture.rootPath() / "config" / "default-palettes.json", R"({
+    std::ostringstream content;
+    content << R"({
     "version": 1,
     "palettes": [
         {
@@ -305,7 +317,8 @@ void writeGeneratorCatalog(HostFsFixture& fixture)
             "displayName": "Fallback",
             "sortOrder": 10.0,
             "source": {
-                "stops": "0,000000|255,FFFFFF"
+                "stops": ")"
+            << PicoLED::makeFullRangeStopPaletteSource("000000", "FFFFFF") << R"("
             }
         },
         {
@@ -322,7 +335,9 @@ void writeGeneratorCatalog(HostFsFixture& fixture)
             }
         }
     ]
-})");
+})";
+
+    writeFile(fixture.rootPath() / "config" / "default-palettes.json", content.str());
 }
 
 SegmentConfig makeSegmentTopologyConfig(const char* key, const char* outputKey, const uint32_t start,
@@ -455,7 +470,7 @@ PicoLED::RuntimePaletteHandle buildResolvedPalette(const PaletteCatalogStore& pa
 {
     if (paletteId == "aurora")
     {
-        return paletteManager.createPalette(StaticPaletteStops);
+        return paletteManager.createPalette(makeStaticPaletteStops());
     }
 
     if (paletteId == "cycle")

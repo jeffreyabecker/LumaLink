@@ -62,7 +62,7 @@ void writeDefaultPalettes(HostFsFixture& fixture)
     std::filesystem::create_directories(fixture.rootPath() / "config");
     const std::string palettePath = (fixture.rootPath() / "config" / "default-palettes.json").string();
     std::ofstream file(palettePath, std::ios::binary | std::ios::trunc);
-    file << R"({
+    file << std::string(R"({
     "version": 1,
     "palettes": [
         {
@@ -70,7 +70,9 @@ void writeDefaultPalettes(HostFsFixture& fixture)
             "displayName": "Sunset",
             "sortOrder": 10.0,
             "source": {
-                "stops": "0,000000|255,FFFFFF"
+                "stops": ")") +
+                PicoLED::Test::makeFullRangeStopPaletteSource("000000", "FFFFFF") +
+                R"("
             }
         }
     ]
@@ -299,8 +301,10 @@ class PaletteRegisteringModule : public PaletteModule
         if (registerDuplicatePalette_)
         {
             registeredPaletteId = "lw.rainbow";
-            registered = registrar.registerPalette(registeredPaletteId, "Duplicate Rainbow", {},
-                                                   PicoLED::Test::makeStopPaletteFactory("0,112233|255,AABBCC"));
+            registered =
+                registrar.registerPalette(registeredPaletteId, "Duplicate Rainbow", {},
+                                          PicoLED::Test::makeStopPaletteFactory(
+                                              PicoLED::Test::makeFullRangeStopPaletteSource("112233", "AABBCC")));
             return registered;
         }
 
@@ -317,8 +321,9 @@ class PaletteRegisteringModule : public PaletteModule
                 break;
         }
 
-        registered = registrar.registerPalette(registeredPaletteId, "Module Registered Palette", {},
-                                               PicoLED::Test::makeStopPaletteFactory("0,112233|255,AABBCC"));
+        registered = registrar.registerPalette(
+            registeredPaletteId, "Module Registered Palette", {},
+            PicoLED::Test::makeStopPaletteFactory(PicoLED::Test::makeFullRangeStopPaletteSource("112233", "AABBCC")));
         return registered;
     }
 

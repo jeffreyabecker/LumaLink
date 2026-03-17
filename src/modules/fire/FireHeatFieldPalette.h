@@ -7,8 +7,10 @@
 #include <string_view>
 #include <vector>
 
+#include "render/PaletteDomainCompat.h"
 #include "colors/palette/Types.h"
 #include "modules/fire/FireHotspotCodec.h"
+#include "render/RuntimePaletteTypes.h"
 
 namespace PicoLED::Fire
 {
@@ -352,11 +354,11 @@ class FireHeatFieldPalette : public ::lw::colors::palettes::IPalette<Color>
         uint8_t green = 0U;
         uint8_t blue = 0U;
         uint8_t warmWhite = 0U;
-        const uint32_t chromaSeed = hash32(static_cast<uint32_t>(TypeCode ^ 0x165667B1u) ^
-                                           static_cast<uint32_t>(phaseOffset_) << 10U ^
-                                           static_cast<uint32_t>(stopIndex * 0x9E3779B9u));
-        const uint8_t chromaLift = static_cast<uint8_t>(
-            (static_cast<uint32_t>(chromaSeed >> 24U) * settings_.flareIntensity) / (255U * 4U));
+        const uint32_t chromaSeed =
+            hash32(static_cast<uint32_t>(TypeCode ^ 0x165667B1u) ^ static_cast<uint32_t>(phaseOffset_) << 10U ^
+                   static_cast<uint32_t>(stopIndex * 0x9E3779B9u));
+        const uint8_t chromaLift =
+            static_cast<uint8_t>((static_cast<uint32_t>(chromaSeed >> 24U) * settings_.flareIntensity) / (255U * 4U));
 
         if (heat <= 85U)
         {
@@ -390,8 +392,12 @@ class FireHeatFieldPalette : public ::lw::colors::palettes::IPalette<Color>
 
         for (std::size_t index = 0; index < stops_.size(); ++index)
         {
-            const uint8_t stopIndex =
-                stops_.size() <= 1U ? 255U : static_cast<uint8_t>((index * 255U) / (stops_.size() - 1U));
+            const RuntimePaletteIndex stopIndex =
+                stops_.size() <= 1U
+                    ? PicoLED::PaletteDomainMaxIndex
+                    : static_cast<RuntimePaletteIndex>(
+                          (static_cast<uint64_t>(index) * static_cast<uint64_t>(PicoLED::PaletteDomainMaxIndex)) /
+                          static_cast<uint64_t>(stops_.size() - 1U));
             const uint8_t heat = heatProfile[index];
             stops_[index] = ::lw::colors::palettes::PaletteStop<Color>{
                 stopIndex,

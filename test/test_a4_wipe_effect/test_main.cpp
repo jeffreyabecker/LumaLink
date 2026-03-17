@@ -4,8 +4,11 @@
 #include <vector>
 
 #include "ColorTypes.h"
+#include "render/PaletteDomainCompat.h"
 #include "colors/palette/Sampling.h"
 #include "modules/effects_core/WipeTravelEffect.h"
+#include "render/PaletteDefinitions.h"
+#include "TestPaletteFactories.h"
 
 namespace
 {
@@ -67,7 +70,7 @@ void test_wipe_effect_reveals_foreground_over_black_by_travel_time()
     };
     effect.setParameters(parameters);
 
-    PicoLED::RuntimePalette palette = PicoLED::RuntimePalette::color1(PicoLED::Color{65535, 65535, 65535, 0, 0});
+    PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(PicoLED::Color{65535, 65535, 65535, 0, 0});
     PixelSurface surface(4);
 
     (void)effect.render(surface.view(), palette, 500);
@@ -92,7 +95,10 @@ void test_wipe_effect_fill_background_uses_palette_field_after_seam()
     };
     effect.setParameters(parameters);
 
-    PicoLED::RuntimePalette palette = PicoLED::RuntimePalette::parse("0,000000|127,00FF00|255,FFFFFF");
+    PicoLED::RuntimePalette palette = PicoLED::RuntimePalette::parse(
+        (std::string("0,000000|127,00FF00|") +
+         std::to_string(static_cast<unsigned long long>(PicoLED::PaletteDomainMaxIndex)) + ",FFFFFF")
+            .c_str());
     PixelSurface surface(4);
 
     (void)effect.render(surface.view(), palette, 250);

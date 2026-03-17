@@ -14,10 +14,11 @@ void test_palette_source_roundtrip_supports_inline_stops()
 {
     JsonDocument document;
     JsonObject json = document.to<JsonObject>();
-    json["paletteSource"] = "0,000000|255,FFFFFF";
+    const std::string source = PicoLED::makeFullRangeStopPaletteSource("000000", "FFFFFF");
+    json["paletteSource"] = source.c_str();
 
     const std::string parsed = json["paletteSource"] | "";
-    TEST_ASSERT_EQUAL_STRING("0,000000|255,FFFFFF", parsed.c_str());
+    TEST_ASSERT_EQUAL_STRING(source.c_str(), parsed.c_str());
     TEST_ASSERT_TRUE(PicoLED::paletteSourceLooksLikeStops(parsed));
 }
 

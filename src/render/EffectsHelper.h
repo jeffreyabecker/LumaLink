@@ -2,12 +2,15 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <limits>
 #include <span>
 #include <string_view>
 #include <utility>
 
+#include "render/PaletteDomainCompat.h"
 #include "colors/palette/Sampling.h"
 #include "render/BaseEffect.h"
+#include "render/RuntimePaletteTypes.h"
 
 namespace PicoLED::Render::EffectsHelper
 {
@@ -368,17 +371,21 @@ struct TravelBlendState
 [[nodiscard]] inline size_t computePalettePhaseIndex(const uint32_t frameNumber, const uint32_t phaseTimeMs,
                                                      const uint16_t phaseOffsetFraction)
 {
-    const uint8_t phaseOffset = static_cast<uint8_t>(phaseOffsetFraction >> 8U);
+    static constexpr size_t PaletteDomainSize = static_cast<size_t>(PicoLED::PaletteDomainMaxIndex) + 1U;
+    const size_t phaseOffset =
+        (static_cast<uint64_t>(phaseOffsetFraction) * static_cast<uint64_t>(PaletteDomainSize - 1U) + 32767ULL) /
+        65535ULL;
 
     if (phaseTimeMs == 0U)
     {
-        return static_cast<size_t>(phaseOffset);
+        return phaseOffset;
     }
 
     const uint32_t remainder = frameNumber % phaseTimeMs;
-    const uint8_t animatedPhase =
-        static_cast<uint8_t>((static_cast<uint64_t>(remainder) * 256ULL) / static_cast<uint64_t>(phaseTimeMs));
-    return static_cast<size_t>(static_cast<uint8_t>(animatedPhase + phaseOffset));
+    const size_t animatedPhase =
+        static_cast<size_t>((static_cast<uint64_t>(remainder) * static_cast<uint64_t>(PaletteDomainSize)) /
+                            static_cast<uint64_t>(phaseTimeMs));
+    return (phaseOffset + animatedPhase) % PaletteDomainSize;
 }
 
 [[nodiscard]] inline size_t computePalettePhaseIndex(const uint32_t frameNumber, const uint32_t phaseTimeMs,
@@ -569,7 +576,11 @@ struct TravelBlendState
 
 [[nodiscard]] inline uint32_t sanitizePaletteStep(const int32_t value)
 {
-    return static_cast<uint32_t>(std::clamp<int32_t>(value, 0, 255));
+    static constexpr int32_t MaxPaletteStep = static_cast<int32_t>(
+        static_cast<size_t>(PicoLED::PaletteDomainMaxIndex) > static_cast<size_t>(std::numeric_limits<int32_t>::max())
+            ? std::numeric_limits<int32_t>::max()
+            : static_cast<int32_t>(PicoLED::PaletteDomainMaxIndex));
+    return static_cast<uint32_t>(std::clamp<int32_t>(value, 0, MaxPaletteStep));
 }
 
 template <typename TSettings>

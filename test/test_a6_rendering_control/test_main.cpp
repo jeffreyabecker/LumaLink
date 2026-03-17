@@ -13,6 +13,7 @@
 #include "kernel/RenderingManager.h"
 #include "control/contracts/rendering/RenderingJsonPersistence.h"
 #include "module/ModuleManager.h"
+#include "TestPaletteFactories.h"
 #include "modules/serial_control/SerialControlModule.h"
 #include "observability/Logger.h"
 #include "HostFsFixture.h"
@@ -84,7 +85,7 @@ namespace
 
 std::string makeUpdatedPaletteSource()
 {
-    return "0,FF0000|255,00FF00";
+    return PicoLED::Test::makeFullRangeStopPaletteSource("FF0000", "00FF00");
 }
 
 class TestControlEffect : public BaseEffect
@@ -108,7 +109,7 @@ void writeDefaultPalettes(HostFsFixture& fixture)
     std::filesystem::create_directories(fixture.rootPath() / "config");
     const std::string palettePath = (fixture.rootPath() / "config" / "default-palettes.json").string();
     std::ofstream file(palettePath, std::ios::binary | std::ios::trunc);
-    file << R"({
+    file << std::string(R"({
   "version": 1,
   "palettes": [
     {
@@ -116,7 +117,8 @@ void writeDefaultPalettes(HostFsFixture& fixture)
       "displayName": "Fallback",
       "sortOrder": 10.0,
       "source": {
-        "stops": "0,000000|255,FFFFFF"
+                "stops": ")") +
+                PicoLED::Test::makeFullRangeStopPaletteSource("000000", "FFFFFF") + R"("
       }
     }
   ]
@@ -247,7 +249,7 @@ RenderStateConfig makeRenderStateConfig()
     renderStateConfig.segments.push_back(SegmentRenderStateConfig{
         .segmentKey = "front",
         .renderMode = PicoLED::SegmentRenderMode::Off,
-        .paletteSource = "0,000000|255,FFFFFF",
+        .paletteSource = PicoLED::Test::makeFullRangeStopPaletteSource("000000", "FFFFFF"),
         .paletteParameters = {RenderPaletteParameterConfig{.id = "stop_count", .value = int32_t{12}}},
         .effectStages =
             {

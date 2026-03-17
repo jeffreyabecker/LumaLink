@@ -25,14 +25,18 @@ using PicoLED::Test::HostFsFixture;
 namespace
 {
 
-static constexpr std::string_view StaticPaletteStops = "0,000033|255,00FFCC";
 static constexpr std::string_view RandomCyclePaletteId = "lw.random-cycle";
+
+std::string makeStaticPaletteStops()
+{
+    return PicoLED::makeFullRangeStopPaletteSource("000033", "00FFCC");
+}
 
 std::string makePaletteSourceForSelection(std::string_view selection)
 {
     if (selection == "aurora")
     {
-        return std::string(StaticPaletteStops);
+        return makeStaticPaletteStops();
     }
 
     if (selection == "cycle")
@@ -173,7 +177,7 @@ void test_palette_sampling_missing_palette_id_uses_resolved_fallback()
 
     TEST_ASSERT_TRUE(fixture.pipeline.loop(0));
 
-    const std::string fallbackSource = "0,000000|255,FFFFFF";
+    const std::string fallbackSource = PicoLED::makeFullRangeStopPaletteSource("000000", "FFFFFF");
     PicoLED::RuntimePaletteHandle fallback = buildPaletteFromSource(fallbackSource);
     TEST_ASSERT_TRUE(static_cast<bool>(fallback));
     std::vector<PicoLED::Color> expected(2);
@@ -205,7 +209,7 @@ void test_palette_binding_rebinds_selected_palette_after_palette_edit()
     TEST_ASSERT_TRUE(fixture.pipeline.loop(0));
     const std::vector<PicoLED::Color> before = renderedPixels(fixture.pipeline);
 
-    const std::string updatedSource = "0,FF0000|255,00FF00";
+    const std::string updatedSource = PicoLED::makeFullRangeStopPaletteSource("FF0000", "00FF00");
     TEST_ASSERT_TRUE(fixture.renderingManager.setSegmentPalette("main", updatedSource));
 
     TEST_ASSERT_TRUE(fixture.pipeline.loop(16));
@@ -222,7 +226,7 @@ void test_palette_binding_rebinds_removed_palette_to_fallback()
     TEST_ASSERT_TRUE(fixture.pipeline.loop(0));
     TEST_ASSERT_TRUE(fixture.renderingManager.setSegmentPalette("main", {}));
 
-    const std::string fallbackSource = "0,000000|255,FFFFFF";
+    const std::string fallbackSource = PicoLED::makeFullRangeStopPaletteSource("000000", "FFFFFF");
     PicoLED::RuntimePaletteHandle fallback = buildPaletteFromSource(fallbackSource);
     TEST_ASSERT_TRUE(static_cast<bool>(fallback));
     std::vector<PicoLED::Color> expected(2);

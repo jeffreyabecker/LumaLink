@@ -4,8 +4,10 @@
 #include <vector>
 
 #include "ColorTypes.h"
+#include "render/PaletteDomainCompat.h"
 #include "colors/palette/Sampling.h"
 #include "modules/effects_core/ColorLoopEffect.h"
+#include "render/PaletteDefinitions.h"
 
 namespace
 {
@@ -68,7 +70,10 @@ void test_colorloop_effect_applies_phase_offset_fraction_to_palette_scroll()
     };
     effect.setParameters(parameters);
 
-    PicoLED::RuntimePalette palette = PicoLED::RuntimePalette::parse("0,000000|127,00FF00|255,FFFFFF");
+    PicoLED::RuntimePalette palette = PicoLED::RuntimePalette::parse(
+        (std::string("0,000000|127,00FF00|") +
+         std::to_string(static_cast<unsigned long long>(PicoLED::PaletteDomainMaxIndex)) + ",FFFFFF")
+            .c_str());
     PixelSurface surface(3);
 
     (void)effect.render(surface.view(), palette, 0);
@@ -91,7 +96,10 @@ void test_colorloop_effect_scale_palette_applies_render_length_to_sampling_domai
     };
     effect.setParameters(parameters);
 
-    PicoLED::RuntimePalette palette = PicoLED::RuntimePalette::parse("0,000000|127,00FF00|255,FFFFFF");
+    PicoLED::RuntimePalette palette = PicoLED::RuntimePalette::parse(
+        (std::string("0,000000|127,00FF00|") +
+         std::to_string(static_cast<unsigned long long>(PicoLED::PaletteDomainMaxIndex)) + ",FFFFFF")
+            .c_str());
     PixelSurface surface(4);
 
     (void)effect.render(surface.view(), palette, 0);

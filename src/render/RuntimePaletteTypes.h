@@ -1,10 +1,13 @@
 #pragma once
 
+#include <cstddef>
 #include <functional>
 #include <memory>
 
 #include "ColorTypes.h"
+#include "render/PaletteDomainCompat.h"
 #include "colors/palette/Types.h"
+#include "colors/palette/PaletteDomain.h"
 
 namespace PicoLED
 {
@@ -13,5 +16,14 @@ using RuntimePaletteInterface = ::lw::colors::palettes::IPalette<Color>;
 using RuntimePalette = ::lw::colors::palettes::Palette<Color>;
 using RuntimePaletteHandle = std::unique_ptr<RuntimePaletteInterface>;
 using RuntimePaletteFactory = std::function<RuntimePaletteHandle()>;
+
+#ifndef LW_PALETTE_DOMAIN_MAX_INDEX
+#define LW_PALETTE_DOMAIN_MAX_INDEX 255u
+#endif
+
+using RuntimePaletteIndex = size_t;
+
+inline constexpr RuntimePaletteIndex PaletteDomainMaxIndex =
+    static_cast<RuntimePaletteIndex>(LW_PALETTE_DOMAIN_MAX_INDEX);
 
 } // namespace PicoLED
