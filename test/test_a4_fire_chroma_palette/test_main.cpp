@@ -6,7 +6,7 @@
 #include "ColorTypes.h"
 #include "colors/palette/Sampling.h"
 #include "modules/fire/FireBrightnessOverlay.h"
-#include "modules/fire/FireChromaPalette.h"
+#include "modules/fire/FireHeatFieldPalette.h"
 #include "modules/fire/FireHotspotCodec.h"
 
 namespace
@@ -59,13 +59,13 @@ void tearDown()
 {
 }
 
-void test_fire_chroma_palette_exposes_encoded_hotspot_in_runtime_stops()
+void test_fire_heat_field_palette_exposes_encoded_hotspot_in_runtime_stops()
 {
-    PicoLED::Fire::FireChromaPalette palette;
-    const PicoLED::Fire::FireChromaPalette::SettingsEntry settings[] = {
-        {"stop_count", "8"},
-        {PicoLED::Fire::CoolingParameterId.data(), "0"},
-        {PicoLED::Fire::SparkingParameterId.data(), "255"},
+    PicoLED::Fire::FireHeatFieldPalette palette;
+    const PicoLED::Fire::FireHeatFieldPalette::SettingsEntry settings[] = {
+        {PicoLED::Fire::PaletteResolutionParameterId.data(), "8"},
+        {PicoLED::Fire::CoolingBiasParameterId.data(), "0"},
+        {PicoLED::Fire::FlareIntensityParameterId.data(), "255"},
         {PicoLED::Fire::HotspotThresholdParameterId.data(), "1"},
     };
     palette.updateSettings(settings);
@@ -91,14 +91,14 @@ void test_fire_chroma_palette_exposes_encoded_hotspot_in_runtime_stops()
     TEST_ASSERT_TRUE(foundNonZeroHotspot);
 }
 
-void test_fire_chroma_palette_update_produces_time_variant_samples()
+void test_fire_heat_field_palette_update_produces_time_variant_samples()
 {
-    PicoLED::Fire::FireChromaPalette palette;
-    const PicoLED::Fire::FireChromaPalette::SettingsEntry settings[] = {
-        {"stop_count", "8"},
-        {PicoLED::Fire::CoolingParameterId.data(), "0"},
-        {PicoLED::Fire::SparkingParameterId.data(), "255"},
-        {PicoLED::Fire::SpeedParameterId.data(), "255"},
+    PicoLED::Fire::FireHeatFieldPalette palette;
+    const PicoLED::Fire::FireHeatFieldPalette::SettingsEntry settings[] = {
+        {PicoLED::Fire::PaletteResolutionParameterId.data(), "8"},
+        {PicoLED::Fire::CoolingBiasParameterId.data(), "0"},
+        {PicoLED::Fire::FlareIntensityParameterId.data(), "255"},
+        {PicoLED::Fire::PhaseRateParameterId.data(), "255"},
     };
     palette.updateSettings(settings);
 
@@ -154,8 +154,8 @@ void test_fire_brightness_overlay_can_fall_back_to_derived_hotspot_when_metadata
 int main()
 {
     UNITY_BEGIN();
-    RUN_TEST(test_fire_chroma_palette_exposes_encoded_hotspot_in_runtime_stops);
-    RUN_TEST(test_fire_chroma_palette_update_produces_time_variant_samples);
+    RUN_TEST(test_fire_heat_field_palette_exposes_encoded_hotspot_in_runtime_stops);
+    RUN_TEST(test_fire_heat_field_palette_update_produces_time_variant_samples);
     RUN_TEST(test_fire_brightness_overlay_uses_encoded_hotspot_and_clears_metadata);
     RUN_TEST(test_fire_brightness_overlay_can_fall_back_to_derived_hotspot_when_metadata_is_missing);
     return UNITY_END();

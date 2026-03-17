@@ -15,9 +15,10 @@ Current status: partially implemented.
 
 The repo now has a concrete fire split under `src/modules/fire/`:
 
-- `FireChromaPalette` is implemented as a real LumaWave palette and registered as `effects.fire.chroma-palette`
+- `FireHeatFieldPalette` is implemented as a real LumaWave palette and registered as `effects.fire.chroma-palette`
 - `FireBrightnessOverlay` is implemented as a separate filter overlay and registered as `effects.fire.brightness-overlay`
-- hotspot metadata is encoded into the lower byte of the `C` channel with a fire-local tag contract
+- the fire chroma palette now uses descriptive controls such as `palette_resolution`, `cooling_bias`, `flare_intensity`, `phase_rate`, and `hotspot_threshold`
+- hotspot metadata is encoded into the full 16-bit `C` channel as a fire-local sideband payload
 - the overlay can consume encoded hotspot metadata or fall back to a derived warm-brightness heuristic when encoded metadata is absent
 - focused native coverage exists in `test_a4_fire_chroma_palette`, and adjacent lifecycle/module-catalog tests were updated and validated against the current runtime seams
 
@@ -126,7 +127,7 @@ The target decomposition is:
 
 ## Verified Progress
 
-- `src/modules/fire/FireChromaPalette.h` implements the fire chroma source as a real palette rather than a source effect shim
+- `src/modules/fire/FireHeatFieldPalette.h` implements the fire chroma source as a real heat-field palette rather than a source effect shim
 - `src/modules/fire/FireBrightnessOverlay.h` implements the first fire-specific brightness overlay
 - `src/modules/fire/FireHotspotCodec.h` defines the encoded-hotspot contract and derived fallback path
 - `src/modules/fire/FireModule.h` and `src/modules/fire/FireModule.cpp` register the palette and overlay in one `effects.fire` module

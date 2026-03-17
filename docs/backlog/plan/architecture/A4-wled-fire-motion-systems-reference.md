@@ -385,7 +385,7 @@ That matches PicoLED's current direction of encoding or preserving a narrow hots
 
 ## Practical Extraction For Current Fire Work
 
-For the current `FireChromaPalette` plus fire-overlay split, the WLED study suggests:
+For the current `FireHeatFieldPalette` plus fire-overlay split, the WLED study suggests:
 
 - keep `Fire 2012` as the main mental model for source-side hotspot propagation
 - use `Fire Flicker` and candle-family behavior as references for overlay-side brightness motion, not for chroma generation

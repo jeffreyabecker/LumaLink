@@ -15,15 +15,16 @@ inline constexpr std::string_view HotspotSourceAuto = "auto";
 inline constexpr std::string_view HotspotSourceEncodedOnly = "encoded_only";
 inline constexpr std::string_view HotspotSourceDerivedOnly = "derived_only";
 
-inline constexpr std::string_view CoolingParameterId = "cooling";
-inline constexpr std::string_view SparkingParameterId = "sparking";
-inline constexpr std::string_view SpeedParameterId = "speed";
+inline constexpr std::string_view CoolingBiasParameterId = "cooling_bias";
+inline constexpr std::string_view FlareIntensityParameterId = "flare_intensity";
+inline constexpr std::string_view PhaseRateParameterId = "phase_rate";
 inline constexpr std::string_view ReversedParameterId = "reversed";
 inline constexpr std::string_view HotspotThresholdParameterId = "hotspot_threshold";
+inline constexpr std::string_view PaletteResolutionParameterId = "palette_resolution";
 
-inline constexpr uint8_t DefaultCooling = 55U;
-inline constexpr uint8_t DefaultSparking = 120U;
-inline constexpr uint8_t DefaultSpeed = 128U;
+inline constexpr uint8_t DefaultCoolingBias = 55U;
+inline constexpr uint8_t DefaultFlareIntensity = 120U;
+inline constexpr uint8_t DefaultPhaseRate = 128U;
 inline constexpr uint8_t DefaultHotspotThreshold = 176U;
 
 enum class HotspotSourceMode : uint8_t

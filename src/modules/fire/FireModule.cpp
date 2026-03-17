@@ -4,7 +4,7 @@
 
 #include "kernel/Kernel.h"
 #include "modules/fire/FireBrightnessOverlay.h"
-#include "modules/fire/FireChromaPalette.h"
+#include "modules/fire/FireHeatFieldPalette.h"
 #include "render/RuntimePaletteTypes.h"
 
 namespace PicoLED::Fire
@@ -91,17 +91,17 @@ bool FireModule::configure(PicoLED::Kernel& kernel)
     }
 
     const std::vector<Render::EffectParameterDescriptor> paletteParameters = {
-        makeIntegerNumericParameter("stop_count", "Stop Count",
-                                    static_cast<int32_t>(Fire::FireChromaPalette::DefaultStopCount), 2, 255),
-        makeIntegerNumericParameter(CoolingParameterId, "Cooling", DefaultCooling, 0, 255),
-        makeIntegerNumericParameter(SparkingParameterId, "Sparking", DefaultSparking, 0, 255),
-        makeIntegerNumericParameter(SpeedParameterId, "Speed", DefaultSpeed, 0, 255),
+        makeIntegerNumericParameter(PaletteResolutionParameterId, "Palette Resolution",
+                                    static_cast<int32_t>(Fire::FireHeatFieldPalette::DefaultPaletteResolution), 2, 255),
+        makeIntegerNumericParameter(CoolingBiasParameterId, "Cooling Bias", DefaultCoolingBias, 0, 255),
+        makeIntegerNumericParameter(FlareIntensityParameterId, "Flare Intensity", DefaultFlareIntensity, 0, 255),
+        makeIntegerNumericParameter(PhaseRateParameterId, "Phase Rate", DefaultPhaseRate, 0, 255),
         makeIntegerNumericParameter(HotspotThresholdParameterId, "Hotspot Threshold", DefaultHotspotThreshold, 0, 255),
     };
 
     if (!kernel.registerModulePalette(
-            name(), std::string(FireChromaPaletteId), std::string(FireChromaPaletteDisplayName), paletteParameters,
-            []() -> RuntimePaletteHandle { return std::make_unique<Fire::FireChromaPalette>(); }))
+            name(), std::string(FireHeatFieldPaletteId), std::string(FireHeatFieldPaletteDisplayName),
+            paletteParameters, []() -> RuntimePaletteHandle { return std::make_unique<Fire::FireHeatFieldPalette>(); }))
     {
         return false;
     }
