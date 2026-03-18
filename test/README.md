@@ -2,7 +2,7 @@
 
 Folder naming follows the architecture tracks so host and device coverage stay easy to map back to the backlog:
 
-- `test/test_a1_*` kernel lifecycle and composition
+- `test/test_a1_*` hardware manager resources and platform composition seams
 - `test/test_a2_*` configuration and CQRS control core
 - `test/test_a3_*` output runtime
 - `test/test_a4_*` rendering, effects, palettes

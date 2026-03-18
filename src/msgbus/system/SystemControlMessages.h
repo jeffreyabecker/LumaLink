@@ -36,11 +36,11 @@ inline constexpr std::string_view SystemGlobalLightStateJsonSchema =
 [[nodiscard]] inline SystemMutationResponse parseSystemMutationResponse(const JsonObjectConst& json)
 {
     return SystemMutationResponse{
-        .schemaVersion = json["schemaVersion"] | 1,
-        .stateVersion = json["stateVersion"] | 0,
+        .schemaVersion = json["schemaVersion"] | static_cast<uint32_t>(1u),
+        .stateVersion = json["stateVersion"] | static_cast<uint32_t>(0u),
         .previousStateVersion = json["previousStateVersion"].isNull()
                                     ? std::nullopt
-                                    : std::optional<uint32_t>(json["previousStateVersion"] | 0),
+                                    : std::optional<uint32_t>(json["previousStateVersion"] | static_cast<uint32_t>(0u)),
     };
 }
 
