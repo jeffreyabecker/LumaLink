@@ -65,7 +65,7 @@ The current object graph starts in `App`.
 Current concrete roots in code:
 
 - `App`: `Logger`, `Kernel`
-- `Kernel`: `ConfigurationManager`, `HardwareManager`, `PaletteCatalogStore`, module registry state, `PresetValueStore`, `RenderingManager`, `EffectManager`, render queue, render pipeline, message bus, baseline control services and handlers
+- `Kernel`: `ConfigurationManager`, `HardwareManager`, `PaletteCatalogStore`, `ModuleManager`, `PresetValueStore`, `RenderingManager`, `EffectManager`, render queue, render pipeline, message bus, baseline control services and handlers
 
 New-path ownership note:
 
@@ -106,7 +106,7 @@ Notes:
 
 | State domain                                                                         | Storage | Authoritative owner                    | Accessors                                       | Access path                                                 | Expected core ownership                                                                                   |
 | ------------------------------------------------------------------                   | ------- | -----------------------------------    | ----------------------------------------------- | ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| Kernel-owned runtime graph, registered module list/view, and task list | RAM     | `Kernel`                               | `App`, modules, tests                           | `registerModule()`, `sortModules()`, `modules()`, `findModule()`, `tasks()` | Core 0                                                                                                   |
+| Kernel-owned runtime graph, module manager, and task list | RAM     | `Kernel`                               | `App`, modules, tests                           | `registerModule()`, `sortModules()`, `modules()`, `findModule()`, `tasks()` | Core 0                                                                                                   |
 | Hardware resource pools and allocation table                                         | RAM     | `HardwareManager`                      | Output builders, modules, diagnostics, tests    | `allocate()`, `release()`, `releaseAll()`, query methods   | Core 0                                                                                                   |
 | Registered effect catalog, stable effect ids, source-module ownership, and catalog version | RAM | `EffectManager` | `Kernel`, `EffectModule`-derived modules, render/effect queries, tests | `registerEffectFromModule()`, `registerEffect()`, `find()`, `registrations()`, `unregisterEffectsFromModule()` | Core 0; mutate only during boot-time kernel/module lifecycle or other explicitly controlled activation points |
 | Command handler registry, dispatch metadata, and execution observation hooks        | RAM     | `CommandBus`                           | `Kernel`, modules, `ControlDispatcher`          | Startup registration plus `execute()` / `executeDetailed()` at runtime | Registration on Core 0 startup; runtime execution may be invoked by ingress tasks but mutation should stop after startup |
