@@ -21,7 +21,10 @@ class SparkleOverlay : public BaseEffect
     static constexpr uint16_t DefaultDensity = 7864U;
     static constexpr uint16_t DefaultBackgroundLevel = 0U;
 
-    explicit SparkleOverlay(const uint32_t defaultFrameDelayMs = 16) : BaseEffect(defaultFrameDelayMs) {}
+    explicit SparkleOverlay(const uint32_t defaultFrameDelayMs = BaseEffect::DefaultFrameDelayMs)
+        : BaseEffect(defaultFrameDelayMs)
+    {
+    }
 
     [[nodiscard]] uint32_t typeCode() const override { return SyncTypeCode; }
 

@@ -18,7 +18,10 @@ class FillEffect : public BaseEffect
     static constexpr uint32_t SyncTypeCode = 0x46494C4Cu;
     static constexpr uint32_t DefaultPhaseTimeMs = 8415;
 
-    explicit FillEffect(const uint32_t defaultFrameDelayMs = 16) : BaseEffect(defaultFrameDelayMs) {}
+    explicit FillEffect(const uint32_t defaultFrameDelayMs = BaseEffect::DefaultFrameDelayMs)
+        : BaseEffect(defaultFrameDelayMs)
+    {
+    }
 
     [[nodiscard]] uint32_t typeCode() const override { return SyncTypeCode; }
 

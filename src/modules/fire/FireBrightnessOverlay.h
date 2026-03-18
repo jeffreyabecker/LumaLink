@@ -20,7 +20,10 @@ class FireBrightnessOverlay : public BaseEffect
     static constexpr uint16_t DefaultMinimumLevel = 8192U;
     static constexpr uint16_t DefaultMaximumLevel = 65535U;
 
-    explicit FireBrightnessOverlay(const uint32_t defaultFrameDelayMs = 16) : BaseEffect(defaultFrameDelayMs) {}
+    explicit FireBrightnessOverlay(const uint32_t defaultFrameDelayMs = BaseEffect::DefaultFrameDelayMs)
+        : BaseEffect(defaultFrameDelayMs)
+    {
+    }
 
     [[nodiscard]] uint32_t typeCode() const override { return SyncTypeCode; }
 

@@ -18,7 +18,10 @@ class ComplementOverlay : public BaseEffect
     static constexpr float DefaultBlendAmount = 1.0f;
     static constexpr bool DefaultRgbOnly = true;
 
-    explicit ComplementOverlay(const uint32_t defaultFrameDelayMs = 16) : BaseEffect(defaultFrameDelayMs) {}
+    explicit ComplementOverlay(const uint32_t defaultFrameDelayMs = BaseEffect::DefaultFrameDelayMs)
+        : BaseEffect(defaultFrameDelayMs)
+    {
+    }
 
     [[nodiscard]] uint32_t typeCode() const override { return SyncTypeCode; }
 

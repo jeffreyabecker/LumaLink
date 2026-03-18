@@ -19,7 +19,9 @@ using EffectParameterValue = std::variant<int32_t, float, bool, std::string>;
 class BaseEffect
 {
   public:
-    explicit BaseEffect(const uint32_t defaultFrameDelayMs = 33)
+    static constexpr uint32_t DefaultFrameDelayMs = 33;
+
+    explicit BaseEffect(const uint32_t defaultFrameDelayMs = DefaultFrameDelayMs)
         : defaultFrameDelayMs_(sanitizeFrameDelayMs(defaultFrameDelayMs))
     {
     }
@@ -76,7 +78,7 @@ class BaseEffect
     [[nodiscard]] virtual uint32_t renderEffect(PixelView& pixels, RuntimePaletteInterface& palette,
                                                 uint32_t frameNumber) = 0;
 
-    uint32_t defaultFrameDelayMs_ = 33;
+    uint32_t defaultFrameDelayMs_ = DefaultFrameDelayMs;
     uint32_t renderedFrames_ = 0;
     uint32_t lastFrameNumber_ = 0;
     bool initialized_ = false;

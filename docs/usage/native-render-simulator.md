@@ -39,6 +39,7 @@ Browser visualizer:
 
 - Open `tools/native_render_simulator/visualizer.html` directly in a desktop browser.
 - Upload a simulator output artifact and the page will validate the fixed binary header and play frames back on a canvas in real time.
+- Playback can be toggled between continuous looping and stop-at-end behavior; looping is enabled by default.
 - The visualizer is a standalone single HTML file with inline vanilla JavaScript and does not depend on the main web UI or any build step.
 
 ## JSON Contract

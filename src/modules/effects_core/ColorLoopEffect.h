@@ -23,7 +23,10 @@ class ColorLoopEffect : public BaseEffect
     static constexpr uint32_t SyncTypeCode = 0x434C4F4Fu;
     static constexpr uint32_t DefaultPhaseTimeMs = 8415;
 
-    explicit ColorLoopEffect(const uint32_t defaultFrameDelayMs = 16) : BaseEffect(defaultFrameDelayMs) {}
+    explicit ColorLoopEffect(const uint32_t defaultFrameDelayMs = BaseEffect::DefaultFrameDelayMs)
+        : BaseEffect(defaultFrameDelayMs)
+    {
+    }
 
     [[nodiscard]] uint32_t typeCode() const override { return SyncTypeCode; }
 

@@ -9,3 +9,5 @@ data/www/manifest.json
 web/node_modules/
 
 .tmp-link
+
+tools/native_render_simulator/output/*

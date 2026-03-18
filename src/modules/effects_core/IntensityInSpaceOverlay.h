@@ -20,7 +20,10 @@ class IntensityInSpaceOverlay : public BaseEffect
     static constexpr uint32_t SyncTypeCode = 0x4949534Fu;
     static constexpr uint32_t DefaultPhaseTimeMs = 8415;
 
-    explicit IntensityInSpaceOverlay(const uint32_t defaultFrameDelayMs = 16) : BaseEffect(defaultFrameDelayMs) {}
+    explicit IntensityInSpaceOverlay(const uint32_t defaultFrameDelayMs = BaseEffect::DefaultFrameDelayMs)
+        : BaseEffect(defaultFrameDelayMs)
+    {
+    }
 
     [[nodiscard]] uint32_t typeCode() const override { return SyncTypeCode; }
 

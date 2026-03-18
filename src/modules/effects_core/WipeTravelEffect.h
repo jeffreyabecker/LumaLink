@@ -25,7 +25,10 @@ class WipeTravelEffect : public BaseEffect
     using BackgroundMode = EffectsHelper::BackgroundMode;
     using TravelMode = EffectsHelper::TravelMode;
 
-    explicit WipeTravelEffect(const uint32_t defaultFrameDelayMs = 16) : BaseEffect(defaultFrameDelayMs) {}
+    explicit WipeTravelEffect(const uint32_t defaultFrameDelayMs = BaseEffect::DefaultFrameDelayMs)
+        : BaseEffect(defaultFrameDelayMs)
+    {
+    }
 
     [[nodiscard]] uint32_t typeCode() const override { return SyncTypeCode; }
 

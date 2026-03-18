@@ -348,7 +348,7 @@
         <div>
           <p class="eyebrow">Native Simulator Visualizer</p>
           <h2>Load Strip Output</h2>
-          <p class="hint">Open a simulator capture and preview it as a horizontal strip.</p>
+          <p class="hint">Open a simulator capture and preview it as a horizontally looping strip player.</p>
         </div>
 
         <section id="dropzone" class="dropzone">
@@ -385,6 +385,13 @@
             <span class="label">Pixel Scale</span>
             <input id="pixelScaleRange" class="range" type="range" min="2" max="48" step="1" value="18" disabled>
             <span id="pixelScaleReadout" class="range-readout"><span>LED size</span><span>18 px</span></span>
+          </label>
+          <label class="control-block">
+            <span class="label">Playback Mode</span>
+            <label class="input" style="display:flex; align-items:center; gap:10px; cursor:pointer;">
+              <input id="loopToggle" type="checkbox" checked disabled>
+              <span>Loop playback</span>
+            </label>
           </label>
         </section>
 
@@ -498,6 +505,7 @@
         speedSelect: document.getElementById("speedSelect"),
         pixelScaleRange: document.getElementById("pixelScaleRange"),
         pixelScaleReadout: document.getElementById("pixelScaleReadout"),
+        loopToggle: document.getElementById("loopToggle"),
         timelineRange: document.getElementById("timelineRange"),
         timelineReadout: document.getElementById("timelineReadout"),
         metaVersion: document.getElementById("metaVersion"),
@@ -529,6 +537,7 @@
         playbackStartTimestampMs: 0,
         animationFrameId: 0,
         speed: 1,
+        loopEnabled: true,
         pixelScale: Number.parseInt(elements.pixelScaleRange.value, 10)
       };
 
@@ -553,6 +562,7 @@
         elements.fitButton.disabled = !enabled;
         elements.speedSelect.disabled = !enabled;
         elements.pixelScaleRange.disabled = !enabled;
+        elements.loopToggle.disabled = !enabled;
         elements.timelineRange.disabled = !enabled;
       }
 
@@ -849,22 +859,46 @@
         return index;
       }
 
+      function computeLoopDurationMs(simulation) {
+        if (!simulation || simulation.frames.length === 0) {
+          return 1;
+        }
+
+        const lastFrame = simulation.frames[simulation.frames.length - 1];
+        const previousFrame = simulation.frames.length > 1 ? simulation.frames[simulation.frames.length - 2] : null;
+        const estimatedTailMs = previousFrame
+          ? Math.max(1, lastFrame.timestampMs - previousFrame.timestampMs)
+          : Math.max(1, simulation.durationMs || lastFrame.timestampMs || 1);
+
+        return Math.max(1, simulation.durationMs, lastFrame.timestampMs + estimatedTailMs);
+      }
+
       function animationTick(nowMs) {
         if (!state.isPlaying || !state.simulation) {
           return;
         }
 
         const elapsedWallClockMs = nowMs - state.playbackStartPerformanceMs;
+        const loopDurationMs = computeLoopDurationMs(state.simulation);
         const simulatedTimeMs = state.playbackStartTimestampMs + (elapsedWallClockMs * state.speed);
-        const lastFrame = state.simulation.frames[state.simulation.frames.length - 1];
 
-        if (simulatedTimeMs >= lastFrame.timestampMs) {
-          stopPlayback();
-          renderFrame(state.simulation.frames.length - 1);
+        if (!state.loopEnabled) {
+          const lastFrame = state.simulation.frames[state.simulation.frames.length - 1];
+          if (simulatedTimeMs >= lastFrame.timestampMs) {
+            stopPlayback();
+            renderFrame(state.simulation.frames.length - 1);
+            return;
+          }
+
+          const frameIndex = findFrameIndexForTimestamp(state.simulation, simulatedTimeMs);
+          renderFrame(frameIndex);
+          state.animationFrameId = requestAnimationFrame(animationTick);
           return;
         }
 
-        const frameIndex = findFrameIndexForTimestamp(state.simulation, simulatedTimeMs);
+        const wrappedTimeMs = simulatedTimeMs % loopDurationMs;
+
+        const frameIndex = findFrameIndexForTimestamp(state.simulation, wrappedTimeMs);
         renderFrame(frameIndex);
         state.animationFrameId = requestAnimationFrame(animationTick);
       }
@@ -874,7 +908,10 @@
           return;
         }
 
-        const currentTimestampMs = state.simulation.frames[state.currentFrameIndex].timestampMs;
+        const lastFrameIndex = state.simulation.frames.length - 1;
+        const currentTimestampMs = state.currentFrameIndex >= lastFrameIndex
+          ? 0
+          : state.simulation.frames[state.currentFrameIndex].timestampMs;
         state.isPlaying = true;
         state.playbackStartPerformanceMs = performance.now();
         state.playbackStartTimestampMs = currentTimestampMs;
@@ -906,6 +943,7 @@
         state.fileName = fileName;
         state.currentFrameIndex = 0;
         state.speed = Number.parseFloat(elements.speedSelect.value);
+        state.loopEnabled = elements.loopToggle.checked;
         elements.timelineRange.min = "0";
         elements.timelineRange.max = String(Math.max(0, simulation.frameCount - 1));
         elements.timelineRange.value = "0";
@@ -987,6 +1025,10 @@
           state.playbackStartPerformanceMs = performance.now();
           state.playbackStartTimestampMs = currentTimestampMs;
         }
+      });
+
+      elements.loopToggle.addEventListener("change", (event) => {
+        state.loopEnabled = event.currentTarget.checked;
       });
 
       elements.pixelScaleRange.addEventListener("input", (event) => {
