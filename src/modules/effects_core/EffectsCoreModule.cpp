@@ -430,10 +430,8 @@ EffectsCoreModule::EffectsCoreModule() : Module(ModuleName, 20, false)
 {
 }
 
-bool EffectsCoreModule::initialize(Kernel& kernel)
+bool EffectsCoreModule::configure(EffectManager& effectManager)
 {
-    EffectManager& effectManager = kernel.effects();
-
     if (!registerModuleEffect(effectManager, name(), makeFillRegistration()))
     {
         return false;

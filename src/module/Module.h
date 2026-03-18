@@ -48,6 +48,10 @@ class Module
         return true;
     }
 
+    virtual bool configure(EffectManager& effectManager) { return registerEffects(effectManager); }
+
+    virtual bool configure(PaletteCatalogStore& paletteCatalogStore) { return registerPalettes(paletteCatalogStore); }
+
     virtual bool setup(Kernel& kernel)
     {
         (void)kernel;
