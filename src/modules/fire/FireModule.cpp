@@ -2,7 +2,6 @@
 
 #include <utility>
 
-#include "kernel/Kernel.h"
 #include "kernel/EffectManager.h"
 #include "kernel/PaletteCatalogStore.h"
 #include "modules/fire/FireBrightnessOverlay.h"
@@ -92,14 +91,17 @@ FireModule::FireModule() : Module(ModuleName, 20, false)
 {
 }
 
-bool FireModule::initialize(PicoLED::Kernel& kernel)
+bool FireModule::configure(ServiceRegistry& services)
 {
-    EffectManager& effectManager = kernel.effects();
-    return registerModuleEffect(effectManager, name(), makeFireBrightnessOverlayRegistration());
-}
+    EffectManager* effectManager = services.find<EffectManager>(ServiceRegistry::EffectManagerServiceTag);
+    PaletteCatalogStore* paletteCatalogStore =
+        services.find<PaletteCatalogStore>(ServiceRegistry::PaletteCatalogStoreServiceTag);
 
-bool FireModule::registerPalettes(PaletteCatalogStore& paletteCatalogStore)
-{
+    if (effectManager == nullptr || paletteCatalogStore == nullptr)
+    {
+        return true;
+    }
+
     const std::vector<Render::EffectParameterDescriptor> paletteParameters = {
         makeIntegerNumericParameter(PaletteResolutionParameterId, "Palette Resolution",
                                     static_cast<int32_t>(Fire::FireHeatFieldPalette::DefaultPaletteResolution), 2,
@@ -110,9 +112,10 @@ bool FireModule::registerPalettes(PaletteCatalogStore& paletteCatalogStore)
         makeIntegerNumericParameter(HotspotThresholdParameterId, "Hotspot Threshold", DefaultHotspotThreshold, 0, 255),
     };
 
-    return paletteCatalogStore.registerPalette(
-        std::string(FireHeatFieldPaletteId), std::string(FireHeatFieldPaletteDisplayName), paletteParameters,
-        []() -> RuntimePaletteHandle { return std::make_unique<Fire::FireHeatFieldPalette>(); });
+    return registerModuleEffect(*effectManager, name(), makeFireBrightnessOverlayRegistration()) &&
+           paletteCatalogStore->registerPalette(
+               std::string(FireHeatFieldPaletteId), std::string(FireHeatFieldPaletteDisplayName), paletteParameters,
+               []() -> RuntimePaletteHandle { return std::make_unique<Fire::FireHeatFieldPalette>(); });
 }
 
 } // namespace PicoLED::Fire

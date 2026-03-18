@@ -2,7 +2,6 @@
 
 #include <utility>
 
-#include "kernel/Kernel.h"
 #include "kernel/EffectManager.h"
 #include "modules/effects_core/ColorLoopEffect.h"
 #include "modules/effects_core/ComplementOverlay.h"

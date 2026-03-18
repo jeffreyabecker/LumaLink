@@ -2,10 +2,15 @@
 
 #include "module/Module.h"
 
-namespace PicoLED::Fire
+namespace PicoLED
 {
 
-class Kernel;
+class EffectManager;
+class PaletteCatalogStore;
+} // namespace PicoLED
+
+namespace PicoLED::Fire
+{
 
 class FireModule : public PicoLED::Module
 {
@@ -19,8 +24,7 @@ class FireModule : public PicoLED::Module
 
     FireModule();
 
-  bool initialize(PicoLED::Kernel& kernel) override;
-    bool registerPalettes(PicoLED::PaletteCatalogStore& paletteCatalogStore) override;
+    bool configure(ServiceRegistry& services);
 };
 
 } // namespace PicoLED::Fire

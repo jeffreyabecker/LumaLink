@@ -82,6 +82,8 @@ picoled/
 │   │       └── ...
 │   │
 │   ├── module/                 # Module framework
+│   │   ├── ModuleManager.h     # Module registration, ordering, and lifecycle/contribution dispatch
+│   │   ├── ModuleManager.cpp
 │   │   ├── PaletteModule.h     # Startup-time palette contribution seam
 │   │   ├── PaletteModule.cpp
 │   │   ├── Module.h            # Abstract base class

@@ -45,7 +45,9 @@ int runCli(int argc, char** argv, std::ostream& output, std::ostream& error)
 #include "kernel/EffectManager.h"
 #include "kernel/EffectRegistration.h"
 #include "kernel/PaletteCatalogStore.h"
+#include "module/ModuleManager.h"
 #include "module/ModuleRegistry.h"
+#include "modules/effects_core/EffectsCoreModule.h"
 #include "render/FillEffect.h"
 #include "render/PaletteDefinitions.h"
 #include "render/RenderSegmentState.h"
@@ -1016,19 +1018,20 @@ void appendHexValue(std::string& output, const uint32_t value, const uint8_t dig
         return false;
     }
 
-    std::vector<std::unique_ptr<Module>> builtInModules = createBuiltInModules();
-    for (const std::unique_ptr<Module>& module : builtInModules)
+    ModuleManager moduleManager;
+    if (!initializeModules(moduleManager))
     {
-        if (module == nullptr)
-        {
-            continue;
-        }
+        message = "Failed to initialize built-in modules";
+        return false;
+    }
 
-        if (!module->registerEffects(effectManager) || !module->registerPalettes(paletteCatalogStore))
-        {
-            message = "Failed to register built-in module content";
-            return false;
-        }
+    ServiceRegistry services;
+    services.set(ServiceRegistry::EffectManagerServiceTag, &effectManager);
+    services.set(ServiceRegistry::PaletteCatalogStoreServiceTag, &paletteCatalogStore);
+    if (!moduleManager.configure(services))
+    {
+        message = "Failed to apply built-in module contributions";
+        return false;
     }
 
     if (!loadParameterSpecsForRuns(document, paletteCatalogStore, effectManager, runs, multiRunInput, message))

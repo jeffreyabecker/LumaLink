@@ -58,14 +58,12 @@ PSRAM is not implemented today. When added, it should be used for large caches, 
 
 The current object graph starts in `App`.
 
-- `App` owns the platform entrypoint and the shared logger.
-- `Kernel` owns the core runtime service roots plus the control-plane registries and handlers.
-- Modules may own module-local state and may register tasks through `Kernel`.
+- `App` owns the platform entrypoint, logger, runtime service roots, module manager, render pipeline, and control-plane registries and handlers.
+- Modules may own module-local state and may register tasks through `Tasks` during module lifecycle dispatch.
 
 Current concrete roots in code:
 
-- `App`: `Logger`, `Kernel`
-- `Kernel`: `ConfigurationManager`, `HardwareManager`, `PaletteCatalogStore`, `ModuleManager`, `PresetValueStore`, `RenderingManager`, `EffectManager`, render queue, render pipeline, message bus, baseline control services and handlers
+- `App`: `Logger`, `ConfigurationManager`, `HardwareManager`, `PaletteCatalogStore`, `ModuleManager`, `PresetValueStore`, `RenderingManager`, `EffectManager`, render queue, render pipeline, message bus, and task registry
 
 New-path ownership note:
 
@@ -106,9 +104,9 @@ Notes:
 
 | State domain                                                                         | Storage | Authoritative owner                    | Accessors                                       | Access path                                                 | Expected core ownership                                                                                   |
 | ------------------------------------------------------------------                   | ------- | -----------------------------------    | ----------------------------------------------- | ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| Kernel-owned runtime graph, module manager, and task list | RAM     | `Kernel`                               | `App`, modules, tests                           | `registerModule()`, `sortModules()`, `modules()`, `findModule()`, `tasks()` | Core 0                                                                                                   |
+| App-owned runtime graph, module manager, and task list | RAM     | `App`                                  | modules, tests, platform entrypoint             | `registerModule()`, `modules()`, `findModule()`, `tasks()` | Core 0                                                                                                   |
 | Hardware resource pools and allocation table                                         | RAM     | `HardwareManager`                      | Output builders, modules, diagnostics, tests    | `allocate()`, `release()`, `releaseAll()`, query methods   | Core 0                                                                                                   |
-| Registered effect catalog, stable effect ids, source-module ownership, and catalog version | RAM | `EffectManager` | `Kernel`, `EffectModule`-derived modules, render/effect queries, tests | `registerEffectFromModule()`, `registerEffect()`, `find()`, `registrations()`, `unregisterEffectsFromModule()` | Core 0; mutate only during boot-time kernel/module lifecycle or other explicitly controlled activation points |
+| Registered effect catalog, stable effect ids, source-module ownership, and catalog version | RAM | `EffectManager` | `App`, effect-contributing modules, render/effect queries, tests | `registerEffect()`, `find()`, `registrations()`, `unregisterEffectsFromModule()` | Core 0; mutate only during boot-time app/module lifecycle or other explicitly controlled activation points |
 | Command handler registry, dispatch metadata, and execution observation hooks        | RAM     | `CommandBus`                           | `Kernel`, modules, `ControlDispatcher`          | Startup registration plus `execute()` / `executeDetailed()` at runtime | Registration on Core 0 startup; runtime execution may be invoked by ingress tasks but mutation should stop after startup |
 | Query handler registry                                                               | RAM     | `QueryBus`                             | `Kernel`, modules, `ControlDispatcher`          | Startup registration plus `execute()` at runtime           | Registration on Core 0 startup; runtime execution may be invoked by ingress tasks but mutation should stop after startup |
 | Unified message registration table, typed-dispatch metadata, and message-id lookup state in the `src/msgbus/` parallel port | RAM | Future control integration owner of `MessageBus`; today this is test-owned or setup-owned parallel-port state rather than live app-root state | future control-boundary setup code, new-path tests, later transport adapters | `MessageBus::registerHandler()`, typed `dispatch()`, and message-id inspection helpers | Startup-built on Core 0; treat as read-mostly once registration is complete |
@@ -117,11 +115,11 @@ Notes:
 | Control contract catalog and catalog generation counter                              | RAM     | `ControlCatalogProvider`               | `Kernel`, modules, adapters, discovery queries  | `register*Contract()`, `snapshot()`, `catalogGeneration()` | Core 0; mutate at startup or controlled module activation points only                                    |
 | Control request dispatch registrations                                               | RAM     | `ControlDispatcher`                    | Adapters such as serial control                 | `registerCommand()`, `registerQuery()`, `dispatch()`       | Core 0; mutate at startup or controlled module activation points only                                    |
 | System power/brightness/version state                                                | RAM     | `SystemControlService` in current code | Command/query handlers, control adapters through the buses | `apply()`, `snapshot()`                                    | Core 0 today; long-term this should hand off render-owned application state to Core 1 rather than becoming a second render source of truth |
-| Log ring buffer, counters, dropped-event count, sink callback                        | RAM     | `Logger`                               | `App`, `Kernel`, boot log sink, tests           | `log()` and convenience level methods, `snapshot()`        | Core 0 today unless synchronized                                                                         |
+| Log ring buffer, counters, dropped-event count, sink callback                        | RAM     | `Logger`                               | `App`, boot log sink, tests                     | `log()` and convenience level methods, `snapshot()`        | Core 0 today unless synchronized                                                                         |
 
 Notes:
 
-- `EffectManager`, `CommandBus`, `QueryBus`, `ControlCatalogProvider`, and `ControlDispatcher` use unsynchronized `std::vector` storage. They should be treated as startup-built registries that become read-mostly once `Kernel::begin()` completes.
+- `EffectManager` and the message registration tables use unsynchronized `std::vector` storage. They should be treated as startup-built registries that become read-mostly once `App::configure()` completes.
 - The same startup-built, read-mostly rule should apply to the new `src/msgbus/` registration tables and JSON binding registry once the unified path is wired into the live control graph.
 - `CommandBus` no longer owns a separate validator registry; command handlers own staged validation orchestration and return validation failures through the command execution seam.
 - The new `src/msgbus/` runtime keeps transport serialization out of the typed bus itself; JSON decode and encode ownership belongs to explicit control-boundary bindings and the `JsonDocument` dispatcher wrapper.
@@ -147,7 +145,7 @@ Notes:
 - `OutputFactory` now lives under the rendering domain rather than as a top-level sibling subsystem.
 - `PaletteCatalogStore` now owns both the lightweight startup catalog surface and the runtime palette resolution seam used by render code.
 - Palette control adapters currently expose read-only palette queries registered directly by `PaletteCatalogStore`; runtime palette catalog mutation is not part of the adapter-facing control surface.
-- Modules may contribute additional palette registrations only during kernel initialization through the `PaletteModule` seam; once startup contributions are merged, the active catalog is treated as immutable to adapters.
+- Modules may contribute additional palette registrations only during app startup through the module lifecycle seam; once startup contributions are merged, the active catalog is treated as immutable to adapters.
 - The current codebase separates configured render intent from applied render truth through manager-owned configured snapshots plus query-time projection from `RenderPipeline` runtime state; configured effect assignments are validated/canonicalized by `RenderingManager`, while the render pipeline tracks the resolved effect id, source module, fallback reason, and live instance separately from the requested assignment.
 - `RenderPipeline` should be treated as the sole render-side applier: it drains ordered render commands at safe frame boundaries and never acts as the control-side mutation surface.
 - `RenderingManager` is responsible for turning committed control-side changes into ordered render commands; the queue, not shared mutable render structures, is the cross-core handoff.
@@ -163,7 +161,7 @@ Notes:
 | State domain                                                          | Storage | Authoritative owner          | Accessors                                        | Access path                                | Expected core ownership                                      |
 | ------------------------------------------------------------------    | ------- | ---------------------------- | ------------------------------------------------ | ------------------------------------------ | ------------------------------------------------------------ |
 | Serial control adapter instance, buffered frame text, frame-drop flag | RAM     | `SerialControlModule` | `SerialControlModule` task entry point only      | Private `pollSerialIo()` and adapter calls | Core 0                                                       |
-| Per-module task registrations and module-private runtime fields       | RAM     | Owning module                | Kernel for registration metadata; module code for behavior | Module methods plus `Kernel::registerTask()` | Usually Core 0 unless a module explicitly owns a Core 1 task |
+| Per-module task registrations and module-private runtime fields       | RAM     | Owning module                | `Tasks` for registration metadata; module code for behavior | Module methods plus `Tasks::registerTask()` | Usually Core 0 unless a module explicitly owns a Core 1 task |
 
 Notes:
 
@@ -181,7 +179,7 @@ The allowed access modes for state should be narrow and explicit.
 | Raw document persistence through gateway          | Filesystem-backed config                          | `ConfigurationManager::readDocument()`, `ConfigurationManager::writeDocument()` plus owner-side free codec functions |
 | Command/query dispatch                            | Cross-interface control and read-model projection | `CommandBus::execute()`, `QueryBus::execute()`, `ControlDispatcher::dispatch()`       |
 | Typed message dispatch / boundary JSON dispatch   | Unified control-runtime path and adapter-facing message transport | `MessageBus::dispatch()`, handler registration plus JSON binding setup, `IJsonDocumentDispatcher::dispatch()` |
-| Task registration plus private task loop          | Long-running ingress or background work           | `Kernel::registerTask(..., std::function<void()>)` from a module `begin()` method      |
+| Task registration plus private task loop          | Long-running ingress or background work           | `Tasks::registerTask(..., std::function<void()>)` from a module lifecycle method        |
 | Queue or handoff to owner task                    | Cross-core mutable state transitions              | Target pattern for render-owned state                                                 |
 
 The following access modes should be treated as invalid design unless a dedicated synchronization mechanism is introduced:
@@ -198,10 +196,10 @@ The following access modes should be treated as invalid design unless a dedicate
 
 Today, the codebase is only partially at the target task architecture.
 
-- Boot, configuration, setup, and baseline registration are effectively Core 0 owned.
+- Boot, configuration, and baseline registration are effectively Core 0 owned.
 - `SerialControlModule` already registers an I/O task pinned to Core 0.
-- `Kernel` tracks task registrations and start state in RAM.
-- `App` owns `RenderingManager` and passes it into `Kernel`, which begins it during setup and exposes output/segment descriptor mutation through baseline rendering CQRS handlers.
+- `App` tracks task registrations and start state in RAM.
+- `App` owns `RenderingManager`, begins it during startup, and exposes output or segment descriptor mutation through baseline rendering msgbus handlers.
 
 ### Target ownership model
 

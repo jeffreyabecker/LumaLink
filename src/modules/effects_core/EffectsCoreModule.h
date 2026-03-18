@@ -6,6 +6,7 @@ namespace PicoLED
 {
 
 class EffectManager;
+
 class EffectsCoreModule : public Module
 {
   public:
@@ -39,7 +40,7 @@ class EffectsCoreModule : public Module
 
     EffectsCoreModule();
 
-  bool configure(EffectManager& effectManager) override;
+    bool configure(EffectManager& effectManager);
 };
 
 } // namespace PicoLED

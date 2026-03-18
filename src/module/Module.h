@@ -3,12 +3,10 @@
 #include <cstdint>
 #include <string_view>
 
+#include "module/ServiceRegistry.h"
+
 namespace PicoLED
 {
-
-class EffectManager;
-class Kernel;
-class PaletteCatalogStore;
 
 class Module
 {
@@ -31,58 +29,13 @@ class Module
 
     [[nodiscard]] bool isCritical() const { return critical_ || rank_ == StartupRequiredRank; }
 
-    virtual bool boot(Kernel& kernel)
+    virtual bool initialize(ServiceRegistry& services)
     {
-        (void)kernel;
-        return true;
-    }
-    virtual bool initialize(Kernel& kernel)
-    {
-        (void)kernel;
+        (void)services;
         return true;
     }
 
-    virtual bool configure(Kernel& kernel)
-    {
-        (void)kernel;
-        return true;
-    }
-
-    virtual bool configure(EffectManager& effectManager) { return registerEffects(effectManager); }
-
-    virtual bool configure(PaletteCatalogStore& paletteCatalogStore) { return registerPalettes(paletteCatalogStore); }
-
-    virtual bool setup(Kernel& kernel)
-    {
-        (void)kernel;
-        return true;
-    }
-
-    virtual bool run(Kernel& kernel)
-    {
-        (void)kernel;
-        return true;
-    }
-
-    virtual bool registerEffects(EffectManager& effectManager)
-    {
-        (void)effectManager;
-        return true;
-    }
-
-    virtual bool registerPalettes(PaletteCatalogStore& paletteCatalogStore)
-    {
-        (void)paletteCatalogStore;
-        return true;
-    }
-
-    virtual bool begin(Kernel& kernel)
-    {
-        (void)kernel;
-        return true;
-    }
-
-    virtual void loop(Kernel& kernel) { (void)kernel; }
+    virtual void run() {}
 
   private:
     std::string_view name_;

@@ -8,7 +8,7 @@
 namespace PicoLED
 {
 
-class Kernel;
+class Logger;
 
 #ifndef NATIVE_BUILD
 class SerialControlStreamFramer;
@@ -20,21 +20,23 @@ class SerialControlModule : public Module
     SerialControlModule();
     ~SerialControlModule() override;
 
-    bool initialize(Kernel& kernel) override;
-    bool configure(Kernel& kernel) override;
-    bool run(Kernel& kernel) override;
+    bool initialize(ServiceRegistry& services);
+    bool configure(ServiceRegistry& services);
 
   private:
-    void runIoLoop(Kernel& kernel);
+    void runIoLoop();
 
 #ifndef NATIVE_BUILD
-    void pollSerialIo(Kernel& kernel);
-    void processBufferedFrame(Kernel& kernel, std::string_view messageId, std::string_view messageEnvelope);
+    void pollSerialIo();
+    void processBufferedFrame(std::string_view messageId, std::string_view messageEnvelope);
 
     std::unique_ptr<SerialControlStreamFramer> streamFramer_{};
 
     static constexpr std::string_view SerialSource = "serial";
 #endif
+
+    Logger* logger_ = nullptr;
+    MessageBus* messageBus_ = nullptr;
 };
 
 } // namespace PicoLED
