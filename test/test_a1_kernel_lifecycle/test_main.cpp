@@ -187,7 +187,7 @@ class TaskRegisteringModule : public Module
 
     bool begin(Kernel& kernel) override
     {
-        return kernel.registerTask(
+        return kernel.tasks().registerTask(
             std::string(name()) + ".worker", std::string(name()), [this]() { taskRunCount += 1; }, 512, 2);
     }
 
@@ -359,7 +359,7 @@ void test_kernel_reaches_running_phase_through_ordered_lifecycle()
 
     TEST_ASSERT_TRUE(kernel.begin());
     TEST_ASSERT_EQUAL(KernelPhase::Running, kernel.phase());
-    TEST_ASSERT_FALSE(kernel.isFaulted());
+    TEST_ASSERT_NOT_EQUAL(KernelPhase::Faulted, kernel.phase());
     TEST_ASSERT_EQUAL_UINT32(0, kernel.startupIssues().size());
 }
 
@@ -501,12 +501,12 @@ void test_kernel_starts_registered_tasks_during_begin()
     TEST_ASSERT_TRUE(kernel.configure());
     TEST_ASSERT_TRUE(kernel.setup());
     TEST_ASSERT_TRUE(kernel.begin());
-    TEST_ASSERT_TRUE(kernel.hasTask("task.module.worker"));
-    TEST_ASSERT_TRUE(kernel.isTaskStarted("task.module.worker"));
-    TEST_ASSERT_TRUE(kernel.hasTask("serial.control.io"));
-    TEST_ASSERT_TRUE(kernel.isTaskStarted("serial.control.io"));
+    TEST_ASSERT_TRUE(kernel.tasks().hasTask("task.module.worker"));
+    TEST_ASSERT_TRUE(kernel.tasks().isTaskStarted("task.module.worker"));
+    TEST_ASSERT_TRUE(kernel.tasks().hasTask("serial.control.io"));
+    TEST_ASSERT_TRUE(kernel.tasks().isTaskStarted("serial.control.io"));
 
-    const auto tasks = kernel.tasks();
+    const auto tasks = kernel.tasks().registrations();
     TEST_ASSERT_EQUAL_UINT32(2, tasks.size());
 
     const auto workerTask =
@@ -787,7 +787,7 @@ void test_kernel_rejects_invalid_lifecycle_transition_with_stable_code()
     Kernel kernel(configurationManager, hardwareManager, paletteManager, moduleManager, logger);
 
     TEST_ASSERT_FALSE(kernel.setup());
-    TEST_ASSERT_TRUE(kernel.isFaulted());
+    TEST_ASSERT_EQUAL(KernelPhase::Faulted, kernel.phase());
     TEST_ASSERT_EQUAL(KernelPhase::Faulted, kernel.phase());
     TEST_ASSERT_EQUAL_UINT32(1, kernel.startupIssues().size());
     TEST_ASSERT_EQUAL_STRING("KERNEL_INVALID_PHASE_TRANSITION", kernel.startupIssues().front().code.data());
@@ -804,7 +804,7 @@ void test_kernel_reports_config_load_failure_with_stable_code()
     Kernel kernel(configurationManager, hardwareManager, paletteManager, moduleManager, logger);
 
     TEST_ASSERT_FALSE(kernel.configure());
-    TEST_ASSERT_TRUE(kernel.isFaulted());
+    TEST_ASSERT_EQUAL(KernelPhase::Faulted, kernel.phase());
     TEST_ASSERT_EQUAL(KernelPhase::Faulted, kernel.phase());
     TEST_ASSERT_EQUAL_UINT32(1, kernel.startupIssues().size());
 
@@ -836,8 +836,7 @@ void test_kernel_degrades_when_optional_module_fails_during_setup()
     TEST_ASSERT_TRUE(kernel.setup());
     TEST_ASSERT_TRUE(kernel.begin());
 
-    TEST_ASSERT_TRUE(kernel.isDegraded());
-    TEST_ASSERT_FALSE(kernel.isFaulted());
+    TEST_ASSERT_EQUAL(KernelPhase::Degraded, kernel.phase());
     TEST_ASSERT_EQUAL_INT(1, optionalModule.configureCalls);
     TEST_ASSERT_EQUAL_INT(1, optionalModule.setupCalls);
     TEST_ASSERT_EQUAL_INT(0, optionalModule.beginCalls);
@@ -872,7 +871,7 @@ void test_kernel_faults_when_critical_module_fails_during_begin()
     TEST_ASSERT_TRUE(kernel.setup());
     TEST_ASSERT_FALSE(kernel.begin());
 
-    TEST_ASSERT_TRUE(kernel.isFaulted());
+    TEST_ASSERT_EQUAL(KernelPhase::Faulted, kernel.phase());
     TEST_ASSERT_EQUAL(KernelPhase::Faulted, kernel.phase());
     TEST_ASSERT_EQUAL_INT(1, criticalModule.configureCalls);
     TEST_ASSERT_EQUAL_INT(1, criticalModule.setupCalls);
@@ -910,7 +909,7 @@ void test_kernel_faults_when_rank_zero_module_fails_without_explicit_critical_fl
     TEST_ASSERT_TRUE(kernel.setup());
     TEST_ASSERT_FALSE(kernel.begin());
 
-    TEST_ASSERT_TRUE(kernel.isFaulted());
+    TEST_ASSERT_EQUAL(KernelPhase::Faulted, kernel.phase());
     TEST_ASSERT_EQUAL(KernelPhase::Faulted, kernel.phase());
     TEST_ASSERT_EQUAL_INT(1, rankZeroModule.configureCalls);
     TEST_ASSERT_EQUAL_INT(1, rankZeroModule.setupCalls);
@@ -948,7 +947,7 @@ void test_kernel_faults_when_nonzero_rank_module_is_explicitly_critical()
     TEST_ASSERT_TRUE(kernel.setup());
     TEST_ASSERT_FALSE(kernel.begin());
 
-    TEST_ASSERT_TRUE(kernel.isFaulted());
+    TEST_ASSERT_EQUAL(KernelPhase::Faulted, kernel.phase());
     TEST_ASSERT_EQUAL(KernelPhase::Faulted, kernel.phase());
     TEST_ASSERT_EQUAL_UINT32(1, kernel.startupIssues().size());
 

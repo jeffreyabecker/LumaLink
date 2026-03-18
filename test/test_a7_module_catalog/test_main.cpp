@@ -15,6 +15,7 @@
 using PicoLED::ConfigurationManager;
 using PicoLED::HardwareManager;
 using PicoLED::Kernel;
+using PicoLED::KernelPhase;
 using PicoLED::Logger;
 using PicoLED::Module;
 using PicoLED::ModuleManager;
@@ -132,7 +133,7 @@ void test_module_manager_lists_registered_modules_and_metadata()
     const uint32_t setupGeneration = moduleManager.catalogGeneration();
 
     TEST_ASSERT_TRUE(kernel.begin());
-    TEST_ASSERT_TRUE(kernel.isDegraded());
+    TEST_ASSERT_EQUAL(KernelPhase::Degraded, kernel.phase());
     TEST_ASSERT_EQUAL_UINT32(setupGeneration, moduleManager.catalogGeneration());
     TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(kernel.startupIssues().size()));
     TEST_ASSERT_EQUAL_STRING("failing.module", kernel.startupIssues().front().subsystem.data());

@@ -1,8 +1,6 @@
 #pragma once
 
 #include <array>
-#include <cstdint>
-#include <functional>
 #include <memory>
 #include <span>
 #include <string>
@@ -18,6 +16,7 @@
 #include "kernel/PaletteCatalogStore.h"
 #include "kernel/PresetValueStore.h"
 #include "kernel/RenderingManager.h"
+#include "kernel/Tasks.h"
 
 #include "module/ModuleManager.h"
 #include "render/RenderCommandQueue.h"
@@ -47,32 +46,6 @@ struct StartupIssue
     bool isCritical;
 };
 
-enum class KernelTaskCore : int8_t
-{
-    Any = -1,
-    Core0 = 0,
-    Core1 = 1,
-};
-
-struct KernelTaskRegistration
-{
-    using TaskFunction = std::function<void()>;
-
-    std::string name;
-    std::string owner;
-    uint32_t stackSizeWords = 2048;
-    uint32_t priority = 1;
-    KernelTaskCore coreAffinity = KernelTaskCore::Any;
-    void (*entryPoint)(void*) = nullptr;
-    void* context = nullptr;
-    std::unique_ptr<TaskFunction> taskFunction{};
-    bool started = false;
-    void* nativeHandle = nullptr;
-
-    [[nodiscard]] bool hasEntryPoint() const { return entryPoint != nullptr; }
-    [[nodiscard]] bool hasTaskFunction() const { return taskFunction != nullptr && static_cast<bool>(*taskFunction); }
-};
-
 class Kernel
 {
   public:
@@ -89,37 +62,20 @@ class Kernel
 
     [[nodiscard]] KernelPhase phase() const;
     [[nodiscard]] std::span<const StartupIssue> startupIssues() const;
-    [[nodiscard]] bool isDegraded() const;
-    [[nodiscard]] bool isFaulted() const;
-    [[nodiscard]] bool registerTask(KernelTaskRegistration task);
-    [[nodiscard]] bool registerTask(std::string name, std::string owner, std::function<void()> taskFunction,
-                                    uint32_t stackSizeWords = 2048, uint32_t priority = 1,
-                                    KernelTaskCore coreAffinity = KernelTaskCore::Any);
-    [[nodiscard]] std::span<const KernelTaskRegistration> tasks() const;
-    [[nodiscard]] bool hasTask(std::string_view name) const;
-    [[nodiscard]] bool isTaskStarted(std::string_view name) const;
+        [[nodiscard]] Tasks& tasks();
     [[nodiscard]] MessageBus& messageBus();
-    [[nodiscard]] const MessageBus& messageBus() const;
 
     [[nodiscard]] Logger& logger();
-    [[nodiscard]] const Logger& logger() const;
     [[nodiscard]] PaletteCatalogStore& palettes();
-    [[nodiscard]] const PaletteCatalogStore& palettes() const;
     [[nodiscard]] EffectManager& effects();
-    [[nodiscard]] const EffectManager& effects() const;
     [[nodiscard]] ModuleManager& modules();
-    [[nodiscard]] const ModuleManager& modules() const;
 
   private:
     static constexpr std::size_t MaxStartupIssues = 8;
 
     [[nodiscard]] bool registerBaselineMessages();
     [[nodiscard]] bool registerBuiltInModules();
-    [[nodiscard]] bool startRegisteredTasks();
-    [[nodiscard]] KernelTaskRegistration* findTask(std::string_view name);
-    [[nodiscard]] const KernelTaskRegistration* findTask(std::string_view name) const;
     [[nodiscard]] bool hasFailedModule(std::string_view name) const;
-    bool unregisterTasksByOwner(std::string_view owner);
     [[nodiscard]] bool handleInvalidTransition(KernelPhase expectedPhase, std::string_view attemptedAction);
     [[nodiscard]] bool handleModuleFailure(const class Module& module, std::string_view code, std::string_view message);
     [[nodiscard]] bool transitionTo(KernelPhase nextPhase);
@@ -146,9 +102,8 @@ class Kernel
     std::array<StartupIssue, MaxStartupIssues> startupIssues_{};
     std::size_t startupIssueCount_ = 0;
     bool degradedStartup_ = false;
-    bool tasksStarted_ = false;
     std::vector<std::string> failedModules_{};
-    std::vector<KernelTaskRegistration> tasks_{};
+    Tasks tasks_{};
     std::vector<std::unique_ptr<Module>> builtInModules_{};
 };
 

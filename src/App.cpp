@@ -63,7 +63,7 @@ void App::loop()
 {
     kernel_.loop();
 
-    if (kernel_.isFaulted())
+    if (kernel_.phase() == KernelPhase::Faulted)
     {
         return;
     }

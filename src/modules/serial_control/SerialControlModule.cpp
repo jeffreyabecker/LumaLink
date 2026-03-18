@@ -53,7 +53,7 @@ bool SerialControlModule::setup(Kernel& kernel)
 
 bool SerialControlModule::begin(Kernel& kernel)
 {
-    return kernel.registerTask(
+    return kernel.tasks().registerTask(
         std::string(name()) + ".io", std::string(name()), [this, &kernel]() { runIoLoop(kernel); },
         SerialControlTaskStackSize, SerialControlTaskPriority, KernelTaskCore::Core0);
 }
