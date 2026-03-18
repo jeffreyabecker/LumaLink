@@ -765,7 +765,8 @@ void appendHexValue(std::string& output, const uint32_t value, const uint8_t dig
         return false;
     }
 
-    output << "T:" << config.durationMs << ",O:" << config.outputFormat << ",N:" << result.rows.size() << "\n";
+    output << "T:" << config.durationMs << ",P:" << config.pixelCount << ",O:" << config.outputFormat
+           << ",N:" << result.rows.size() << "\n";
     for (const SimulationRow& row : result.rows)
     {
         output << row.timestampMs << ':' << row.encodedPixels << "\n";
