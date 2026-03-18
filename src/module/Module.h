@@ -6,16 +6,17 @@
 namespace PicoLED
 {
 
-
+class EffectManager;
 class Kernel;
+class PaletteCatalogStore;
 
 class Module
 {
   public:
     static constexpr uint16_t StartupRequiredRank = 0;
 
-    explicit Module(std::string_view name, uint16_t rank = 100, bool critical = false, bool enabledByDefault = true)
-        : name_(name), rank_(rank), critical_(critical), enabled_(enabledByDefault)
+        explicit Module(std::string_view name, uint16_t rank = 100, bool critical = false)
+                : name_(name), rank_(rank), critical_(critical)
     {
     }
 
@@ -30,10 +31,6 @@ class Module
 
     [[nodiscard]] bool isCritical() const { return critical_ || rank_ == StartupRequiredRank; }
 
-    [[nodiscard]] bool isEnabled() const { return enabled_; }
-
-    void setEnabled(bool enabled) { enabled_ = enabled; }
-
     virtual bool configure(Kernel& kernel)
     {
         (void)kernel;
@@ -43,6 +40,18 @@ class Module
     virtual bool setup(Kernel& kernel)
     {
         (void)kernel;
+        return true;
+    }
+
+    virtual bool registerEffects(EffectManager& effectManager)
+    {
+        (void)effectManager;
+        return true;
+    }
+
+    virtual bool registerPalettes(PaletteCatalogStore& paletteCatalogStore)
+    {
+        (void)paletteCatalogStore;
         return true;
     }
 
@@ -58,7 +67,6 @@ class Module
     std::string_view name_;
     uint16_t rank_ = 100;
     bool critical_ = false;
-    bool enabled_ = true;
 };
 
 } // namespace PicoLED

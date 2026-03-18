@@ -2,6 +2,7 @@
 
 #include <utility>
 
+#include "kernel/EffectManager.h"
 #include "modules/effects_core/ColorLoopEffect.h"
 #include "modules/effects_core/ComplementOverlay.h"
 #include "modules/effects_core/FlickerOverlay.h"
@@ -415,51 +416,57 @@ Render::EffectRegistration makeComplementOverlayRegistration()
     return registration;
 }
 
+[[nodiscard]] bool registerModuleEffect(EffectManager& effectManager, const std::string_view sourceModule,
+                                        Render::EffectRegistration registration)
+{
+    registration.sourceModule = std::string(sourceModule);
+    return effectManager.registerEffect(std::move(registration));
+}
+
 } // namespace
 
-EffectsCoreModule::EffectsCoreModule()
-    : EffectModule(ModuleName, EffectModuleRegistrationPhase::Configure, 20, false, true)
+EffectsCoreModule::EffectsCoreModule() : Module(ModuleName, 20, false)
 {
 }
 
-bool EffectsCoreModule::registerEffects(EffectRegistrar& registrar)
+bool EffectsCoreModule::registerEffects(EffectManager& effectManager)
 {
-    if (!registrar.registerEffect(makeFillRegistration()))
+    if (!registerModuleEffect(effectManager, name(), makeFillRegistration()))
     {
         return false;
     }
 
-    if (!registrar.registerEffect(makeIntensityInTimeOverlayRegistration()))
+    if (!registerModuleEffect(effectManager, name(), makeIntensityInTimeOverlayRegistration()))
     {
         return false;
     }
 
-    if (!registrar.registerEffect(makeWipeTravelRegistration()))
+    if (!registerModuleEffect(effectManager, name(), makeWipeTravelRegistration()))
     {
         return false;
     }
 
-    if (!registrar.registerEffect(makeColorLoopRegistration()))
+    if (!registerModuleEffect(effectManager, name(), makeColorLoopRegistration()))
     {
         return false;
     }
 
-    if (!registrar.registerEffect(makeIntensityInSpaceOverlayRegistration()))
+    if (!registerModuleEffect(effectManager, name(), makeIntensityInSpaceOverlayRegistration()))
     {
         return false;
     }
 
-    if (!registrar.registerEffect(makeFlickerOverlayRegistration()))
+    if (!registerModuleEffect(effectManager, name(), makeFlickerOverlayRegistration()))
     {
         return false;
     }
 
-    if (!registrar.registerEffect(makeComplementOverlayRegistration()))
+    if (!registerModuleEffect(effectManager, name(), makeComplementOverlayRegistration()))
     {
         return false;
     }
 
-    return registrar.registerEffect(makeSparkleOverlayRegistration());
+    return registerModuleEffect(effectManager, name(), makeSparkleOverlayRegistration());
 }
 
 } // namespace PicoLED

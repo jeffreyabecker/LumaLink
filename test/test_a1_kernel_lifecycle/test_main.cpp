@@ -14,19 +14,14 @@
 #include "msgbus/effects/EffectCatalogMessages.h"
 #include "msgbus/palettes/PaletteCatalogMessages.h"
 #include "msgbus/system/SystemControlMessages.h"
-#include "module/EffectModule.h"
 #include "module/Module.h"
 #include "module/ModuleManager.h"
-#include "module/PaletteModule.h"
 #include "modules/effects_core/EffectsCoreModule.h"
 #include "observability/Logger.h"
 #include "TestPaletteFactories.h"
 #include "HostFsFixture.h"
 
 using PicoLED::ConfigurationManager;
-using PicoLED::EffectModule;
-using PicoLED::EffectModuleRegistrationPhase;
-using PicoLED::EffectRegistrar;
 using PicoLED::EffectsCoreModule;
 using PicoLED::HardwareManager;
 using PicoLED::Kernel;
@@ -36,9 +31,6 @@ using PicoLED::Logger;
 using PicoLED::Module;
 using PicoLED::ModuleManager;
 using PicoLED::PaletteCatalogStore;
-using PicoLED::PaletteModule;
-using PicoLED::PaletteModuleRegistrationPhase;
-using PicoLED::PaletteRegistrar;
 using PicoLED::StartupIssue;
 using PicoLED::MsgBus::Control::ControlCatalogEntry;
 using PicoLED::MsgBus::Control::ControlCatalogSnapshot;
@@ -202,41 +194,37 @@ class TaskRegisteringModule : public Module
     int taskRunCount = 0;
 };
 
-class EffectRegisteringModule : public EffectModule
+class EffectRegisteringModule : public Module
 {
   public:
-    explicit EffectRegisteringModule(std::string_view name, EffectModuleRegistrationPhase registrationPhase =
-                                                                EffectModuleRegistrationPhase::Configure)
-        : EffectModule(name, registrationPhase, 10, false)
-    {
-    }
+    explicit EffectRegisteringModule(std::string_view name) : Module(name, 10, false) {}
 
-    bool onConfigure(Kernel& kernel) override
+    bool configure(Kernel& kernel) override
     {
-        configureSawReady = kernel.effects().ready();
+        configureCalls += 1;
+        configureSawEmptyCatalog = kernel.effects().find(registeredEffectId) == nullptr;
         return true;
     }
 
-    bool onSetup(Kernel& kernel) override
+    bool registerEffects(PicoLED::EffectManager& effectManager) override
     {
-        setupSawReady = kernel.effects().ready();
-        return true;
-    }
-
-    bool registerEffects(EffectRegistrar& registrar) override
-    {
-        sawRegistrarSourceModule = registrar.sourceModule() == name();
         registerCalls += 1;
-
-        const char* suffix = registrationPhase() == EffectModuleRegistrationPhase::Configure ? "configure" : "setup";
-        registeredEffectId = std::string(name()) + "." + suffix;
-        registered = registrar.registerEffect(makeRegistration(registeredEffectId));
+        registeredEffectId = std::string(name()) + ".registered";
+        PicoLED::Render::EffectRegistration registration = makeRegistration(registeredEffectId);
+        registration.sourceModule = std::string(name());
+        registered = effectManager.registerEffect(std::move(registration));
         return registered;
     }
 
-    bool configureSawReady = false;
-    bool setupSawReady = false;
-    bool sawRegistrarSourceModule = false;
+    bool setup(Kernel& kernel) override
+    {
+        setupSawRegisteredEffect = kernel.effects().find(registeredEffectId) != nullptr;
+        return true;
+    }
+
+    int configureCalls = 0;
+    bool configureSawEmptyCatalog = false;
+    bool setupSawRegisteredEffect = false;
     bool registered = false;
     int registerCalls = 0;
     std::string registeredEffectId{};
@@ -264,73 +252,58 @@ class EffectRegisteringModule : public EffectModule
     }
 };
 
-class PaletteRegisteringModule : public PaletteModule
+class PaletteRegisteringModule : public Module
 {
   public:
-    explicit PaletteRegisteringModule(
-        std::string_view name,
-        PaletteModuleRegistrationPhase registrationPhase = PaletteModuleRegistrationPhase::Configure,
-        bool registerDuplicatePalette = false)
-        : PaletteModule(name, registrationPhase, 10, false), registerDuplicatePalette_(registerDuplicatePalette)
+    explicit PaletteRegisteringModule(std::string_view name, bool registerDuplicatePalette = false)
+        : Module(name, 10, false), registerDuplicatePalette_(registerDuplicatePalette)
     {
     }
 
-    bool onConfigure(Kernel& kernel) override
+    bool configure(Kernel& kernel) override
     {
         configureSawReady = kernel.palettes().ready();
         return true;
     }
 
-    bool onSetup(Kernel& kernel) override
+    bool registerPalettes(PicoLED::PaletteCatalogStore& paletteCatalogStore) override
     {
-        setupSawReady = kernel.palettes().ready();
-        return true;
-    }
-
-    bool onBegin(Kernel& kernel) override
-    {
-        beginSawReady = kernel.palettes().ready();
-        return true;
-    }
-
-    bool registerPalettes(PaletteRegistrar& registrar) override
-    {
-        sawRegistrarSourceModule = registrar.sourceModule() == name();
         registerCalls += 1;
 
         if (registerDuplicatePalette_)
         {
             registeredPaletteId = "lw.rainbow";
-            registered =
-                registrar.registerPalette(registeredPaletteId, "Duplicate Rainbow", {},
-                                          PicoLED::Test::makeStopPaletteFactory(
-                                              PicoLED::Test::makeFullRangeStopPaletteSource("112233", "AABBCC")));
+            registered = paletteCatalogStore.registerPalette(
+                registeredPaletteId, "Duplicate Rainbow", {},
+                PicoLED::Test::makeStopPaletteFactory(
+                    PicoLED::Test::makeFullRangeStopPaletteSource("112233", "AABBCC")));
             return registered;
         }
 
-        switch (registrationPhase())
-        {
-            case PaletteModuleRegistrationPhase::Configure:
-                registeredPaletteId = "module-configure-palette";
-                break;
-            case PaletteModuleRegistrationPhase::Setup:
-                registeredPaletteId = "module-setup-palette";
-                break;
-            case PaletteModuleRegistrationPhase::Begin:
-                registeredPaletteId = "module-begin-palette";
-                break;
-        }
-
-        registered = registrar.registerPalette(
+        registeredPaletteId = "module-registered-palette";
+        registered = paletteCatalogStore.registerPalette(
             registeredPaletteId, "Module Registered Palette", {},
             PicoLED::Test::makeStopPaletteFactory(PicoLED::Test::makeFullRangeStopPaletteSource("112233", "AABBCC")));
         return registered;
     }
 
+    bool setup(Kernel& kernel) override
+    {
+        for (const PicoLED::PaletteCatalogEntry& palette : kernel.palettes().palettes())
+        {
+            if (palette.id == registeredPaletteId)
+            {
+                setupSawRegisteredPalette = true;
+                return true;
+            }
+        }
+
+        setupSawRegisteredPalette = false;
+        return true;
+    }
+
     bool configureSawReady = false;
-    bool setupSawReady = false;
-    bool beginSawReady = false;
-    bool sawRegistrarSourceModule = false;
+    bool setupSawRegisteredPalette = false;
     bool registered = false;
     int registerCalls = 0;
     std::string registeredPaletteId{};
@@ -381,8 +354,8 @@ void test_kernel_reaches_running_phase_through_ordered_lifecycle()
     TEST_ASSERT_TRUE(kernel.setup());
     TEST_ASSERT_EQUAL(KernelPhase::SettingUp, kernel.phase());
     TEST_ASSERT_TRUE(hardwareManager.ready());
-    TEST_ASSERT_TRUE(kernel.effects().ready());
     TEST_ASSERT_TRUE(paletteManager.ready());
+    TEST_ASSERT_NOT_NULL(kernel.effects().find(EffectsCoreModule::DefaultEffectId));
 
     TEST_ASSERT_TRUE(kernel.begin());
     TEST_ASSERT_EQUAL(KernelPhase::Running, kernel.phase());
@@ -390,7 +363,7 @@ void test_kernel_reaches_running_phase_through_ordered_lifecycle()
     TEST_ASSERT_EQUAL_UINT32(0, kernel.startupIssues().size());
 }
 
-void test_kernel_exposes_ready_effect_manager_during_module_configure_and_setup()
+void test_kernel_registers_module_effects_before_module_setup()
 {
     HostFsFixture fixture;
     writeDefaultPalettes(fixture);
@@ -407,13 +380,12 @@ void test_kernel_exposes_ready_effect_manager_during_module_configure_and_setup(
     TEST_ASSERT_TRUE(kernel.configure());
     TEST_ASSERT_TRUE(kernel.setup());
 
-    TEST_ASSERT_TRUE(effectModule.configureSawReady);
-    TEST_ASSERT_TRUE(effectModule.setupSawReady);
-    TEST_ASSERT_TRUE(effectModule.sawRegistrarSourceModule);
+    TEST_ASSERT_EQUAL(1, effectModule.configureCalls);
+    TEST_ASSERT_TRUE(effectModule.configureSawEmptyCatalog);
+    TEST_ASSERT_TRUE(effectModule.setupSawRegisteredEffect);
     TEST_ASSERT_TRUE(effectModule.registered);
     TEST_ASSERT_EQUAL(1, effectModule.registerCalls);
-    TEST_ASSERT_TRUE(kernel.effects().ready());
-    TEST_ASSERT_EQUAL_UINT32(10, static_cast<uint32_t>(kernel.effects().registrationCount()));
+    TEST_ASSERT_EQUAL_UINT32(10, static_cast<uint32_t>(kernel.effects().registrations().size()));
 
     const PicoLED::Render::EffectRegistration* stored = kernel.effects().find(effectModule.registeredEffectId);
     TEST_ASSERT_NOT_NULL(stored);
@@ -424,37 +396,7 @@ void test_kernel_exposes_ready_effect_manager_during_module_configure_and_setup(
     TEST_ASSERT_EQUAL_STRING("effects.core", fallback->sourceModule.c_str());
 }
 
-void test_effect_module_can_register_during_setup_phase()
-{
-    HostFsFixture fixture;
-    writeDefaultPalettes(fixture);
-    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
-    HardwareManager hardwareManager(configurationManager);
-    PaletteCatalogStore paletteManager;
-    ModuleManager moduleManager(configurationManager);
-    EffectRegisteringModule effectModule("effects.lifecycle.setup-module", EffectModuleRegistrationPhase::Setup);
-    Logger logger(testNow, 8);
-    Kernel kernel(configurationManager, hardwareManager, paletteManager, moduleManager, logger);
-
-    TEST_ASSERT_TRUE(moduleManager.registerModule(effectModule));
-
-    TEST_ASSERT_TRUE(kernel.configure());
-    TEST_ASSERT_EQUAL_UINT32(0, static_cast<uint32_t>(kernel.effects().registrationCount()));
-
-    TEST_ASSERT_TRUE(kernel.setup());
-    TEST_ASSERT_TRUE(effectModule.configureSawReady);
-    TEST_ASSERT_TRUE(effectModule.setupSawReady);
-    TEST_ASSERT_TRUE(effectModule.sawRegistrarSourceModule);
-    TEST_ASSERT_TRUE(effectModule.registered);
-    TEST_ASSERT_EQUAL(1, effectModule.registerCalls);
-    TEST_ASSERT_EQUAL_UINT32(10, static_cast<uint32_t>(kernel.effects().registrationCount()));
-
-    const PicoLED::Render::EffectRegistration* stored = kernel.effects().find(effectModule.registeredEffectId);
-    TEST_ASSERT_NOT_NULL(stored);
-    TEST_ASSERT_EQUAL_STRING("effects.lifecycle.setup-module", stored->sourceModule.c_str());
-}
-
-void test_palette_module_can_register_during_configure_phase()
+void test_kernel_registers_module_palettes_before_module_setup()
 {
     HostFsFixture fixture;
     writeDefaultPalettes(fixture);
@@ -473,70 +415,7 @@ void test_palette_module_can_register_during_configure_phase()
 
     TEST_ASSERT_TRUE(kernel.setup());
     TEST_ASSERT_TRUE(paletteModule.configureSawReady);
-    TEST_ASSERT_TRUE(paletteModule.setupSawReady);
-    TEST_ASSERT_TRUE(paletteModule.sawRegistrarSourceModule);
-    TEST_ASSERT_TRUE(paletteModule.registered);
-    TEST_ASSERT_EQUAL(1, paletteModule.registerCalls);
-
-    const auto palettes = kernel.palettes().palettes();
-    TEST_ASSERT_EQUAL_UINT32(6, static_cast<uint32_t>(palettes.size()));
-    TEST_ASSERT_NOT_NULL(findPalette(palettes, paletteModule.registeredPaletteId));
-    TEST_ASSERT_TRUE(
-        static_cast<bool>(kernel.palettes().createPalette(makeCatalogSource(paletteModule.registeredPaletteId))));
-}
-
-void test_palette_module_can_register_during_setup_phase()
-{
-    HostFsFixture fixture;
-    writeDefaultPalettes(fixture);
-    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
-    HardwareManager hardwareManager(configurationManager);
-    PaletteCatalogStore paletteManager;
-    ModuleManager moduleManager(configurationManager);
-    PaletteRegisteringModule paletteModule("palettes.lifecycle.setup-module", PaletteModuleRegistrationPhase::Setup);
-    Logger logger(testNow, 8);
-    Kernel kernel(configurationManager, hardwareManager, paletteManager, moduleManager, logger);
-
-    TEST_ASSERT_TRUE(moduleManager.registerModule(paletteModule));
-
-    TEST_ASSERT_TRUE(kernel.configure());
-    TEST_ASSERT_EQUAL_UINT32(0, static_cast<uint32_t>(kernel.palettes().palettes().size()));
-
-    TEST_ASSERT_TRUE(kernel.setup());
-    TEST_ASSERT_TRUE(paletteModule.configureSawReady);
-    TEST_ASSERT_TRUE(paletteModule.setupSawReady);
-    TEST_ASSERT_TRUE(paletteModule.sawRegistrarSourceModule);
-    TEST_ASSERT_TRUE(paletteModule.registered);
-    TEST_ASSERT_EQUAL(1, paletteModule.registerCalls);
-
-    const auto palettes = kernel.palettes().palettes();
-    TEST_ASSERT_EQUAL_UINT32(6, static_cast<uint32_t>(palettes.size()));
-    TEST_ASSERT_NOT_NULL(findPalette(palettes, paletteModule.registeredPaletteId));
-    TEST_ASSERT_TRUE(
-        static_cast<bool>(kernel.palettes().createPalette(makeCatalogSource(paletteModule.registeredPaletteId))));
-}
-
-void test_palette_module_can_register_during_begin_phase()
-{
-    HostFsFixture fixture;
-    writeDefaultPalettes(fixture);
-    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
-    HardwareManager hardwareManager(configurationManager);
-    PaletteCatalogStore paletteManager;
-    ModuleManager moduleManager(configurationManager);
-    PaletteRegisteringModule paletteModule("palettes.lifecycle.begin-module", PaletteModuleRegistrationPhase::Begin);
-    Logger logger(testNow, 8);
-    Kernel kernel(configurationManager, hardwareManager, paletteManager, moduleManager, logger);
-
-    TEST_ASSERT_TRUE(moduleManager.registerModule(paletteModule));
-
-    TEST_ASSERT_TRUE(kernel.configure());
-    TEST_ASSERT_TRUE(kernel.setup());
-    TEST_ASSERT_EQUAL_UINT32(5, static_cast<uint32_t>(kernel.palettes().palettes().size()));
-
-    TEST_ASSERT_TRUE(kernel.begin());
-    TEST_ASSERT_TRUE(paletteModule.beginSawReady);
-    TEST_ASSERT_TRUE(paletteModule.sawRegistrarSourceModule);
+    TEST_ASSERT_TRUE(paletteModule.setupSawRegisteredPalette);
     TEST_ASSERT_TRUE(paletteModule.registered);
     TEST_ASSERT_EQUAL(1, paletteModule.registerCalls);
 
@@ -555,8 +434,7 @@ void test_optional_palette_module_duplicate_palette_registration_degrades_startu
     HardwareManager hardwareManager(configurationManager);
     PaletteCatalogStore paletteManager;
     ModuleManager moduleManager(configurationManager);
-    PaletteRegisteringModule paletteModule("palettes.lifecycle.duplicate-module",
-                                           PaletteModuleRegistrationPhase::Configure, true);
+    PaletteRegisteringModule paletteModule("palettes.lifecycle.duplicate-module", true);
     Logger logger(testNow, 8);
     Kernel kernel(configurationManager, hardwareManager, paletteManager, moduleManager, logger);
 
@@ -565,10 +443,9 @@ void test_optional_palette_module_duplicate_palette_registration_degrades_startu
     TEST_ASSERT_TRUE(kernel.configure());
     TEST_ASSERT_TRUE(kernel.setup());
     TEST_ASSERT_FALSE(paletteModule.registered);
-    TEST_ASSERT_FALSE(paletteModule.isEnabled());
     TEST_ASSERT_EQUAL_UINT32(5, static_cast<uint32_t>(kernel.palettes().palettes().size()));
     TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(kernel.startupIssues().size()));
-    TEST_ASSERT_EQUAL_STRING("MODULE_CONFIGURE_FAILED", kernel.startupIssues()[0].code.data());
+    TEST_ASSERT_EQUAL_STRING("MODULE_PALETTE_REGISTRATION_FAILED", kernel.startupIssues()[0].code.data());
 }
 
 void test_kernel_runs_module_lifecycle_in_rank_then_name_order()
@@ -694,8 +571,8 @@ void test_kernel_registers_effect_catalog_message_and_flows_tags()
 
     TEST_ASSERT_TRUE(result.has_value());
     TEST_ASSERT_EQUAL_UINT32(1, result->schemaVersion);
-    TEST_ASSERT_EQUAL_UINT32(kernel.effects().catalogVersion(), result->stateVersion);
-    TEST_ASSERT_EQUAL_UINT32(kernel.effects().catalogVersion(), result->catalogVersion);
+    TEST_ASSERT_EQUAL_UINT32(static_cast<uint32_t>(kernel.effects().registrations().size()), result->stateVersion);
+    TEST_ASSERT_EQUAL_UINT32(static_cast<uint32_t>(kernel.effects().registrations().size()), result->catalogVersion);
 
     const auto lifecycleIterator =
         std::find_if(result->effects.begin(), result->effects.end(),
@@ -961,7 +838,6 @@ void test_kernel_degrades_when_optional_module_fails_during_setup()
 
     TEST_ASSERT_TRUE(kernel.isDegraded());
     TEST_ASSERT_FALSE(kernel.isFaulted());
-    TEST_ASSERT_FALSE(optionalModule.isEnabled());
     TEST_ASSERT_EQUAL_INT(1, optionalModule.configureCalls);
     TEST_ASSERT_EQUAL_INT(1, optionalModule.setupCalls);
     TEST_ASSERT_EQUAL_INT(0, optionalModule.beginCalls);
@@ -1110,11 +986,8 @@ int main(int, char**)
 {
     UNITY_BEGIN();
     RUN_TEST(test_kernel_reaches_running_phase_through_ordered_lifecycle);
-    RUN_TEST(test_kernel_exposes_ready_effect_manager_during_module_configure_and_setup);
-    RUN_TEST(test_effect_module_can_register_during_setup_phase);
-    RUN_TEST(test_palette_module_can_register_during_configure_phase);
-    RUN_TEST(test_palette_module_can_register_during_setup_phase);
-    RUN_TEST(test_palette_module_can_register_during_begin_phase);
+    RUN_TEST(test_kernel_registers_module_effects_before_module_setup);
+    RUN_TEST(test_kernel_registers_module_palettes_before_module_setup);
     RUN_TEST(test_optional_palette_module_duplicate_palette_registration_degrades_startup);
     RUN_TEST(test_kernel_runs_module_lifecycle_in_rank_then_name_order);
     RUN_TEST(test_kernel_starts_registered_tasks_during_begin);

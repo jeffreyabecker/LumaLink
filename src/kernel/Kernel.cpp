@@ -39,6 +39,8 @@ constexpr std::string_view PaletteSetupFailed = "PALETTE_SETUP_FAILED";
 constexpr std::string_view RenderingSetupFailed = "RENDERING_SETUP_FAILED";
 constexpr std::string_view ModuleManagerInitFailed = "MODULE_MANAGER_INIT_FAILED";
 constexpr std::string_view ModuleConfigureFailed = "MODULE_CONFIGURE_FAILED";
+constexpr std::string_view ModuleEffectRegistrationFailed = "MODULE_EFFECT_REGISTRATION_FAILED";
+constexpr std::string_view ModulePaletteRegistrationFailed = "MODULE_PALETTE_REGISTRATION_FAILED";
 constexpr std::string_view ModuleSetupFailed = "MODULE_SETUP_FAILED";
 constexpr std::string_view ModuleBeginFailed = "MODULE_BEGIN_FAILED";
 constexpr std::string_view KernelMessageRegistrationFailed = "KERNEL_MESSAGE_REGISTRATION_FAILED";
@@ -112,40 +114,15 @@ void invokeKernelTaskFunction(void* context)
 }
 #endif
 
-[[nodiscard]] bool isPaletteRegistrationPhase(const KernelPhase phase)
-{
-    return phase == KernelPhase::SettingUp || phase == KernelPhase::Starting;
-}
-
-[[nodiscard]] bool validateModulePaletteDefinition(const std::string_view paletteId, const std::string_view displayName,
-                                                   const std::vector<Render::EffectParameterDescriptor>& parameters,
-                                                   const RuntimePaletteFactory& factory)
-{
-    if (paletteId.empty() || displayName.empty() || !factory)
-    {
-        return false;
-    }
-
-    for (const Render::EffectParameterDescriptor& parameter : parameters)
-    {
-        if (!parameter.isValid())
-        {
-            return false;
-        }
-    }
-
-    return factory() != nullptr;
-}
-
 } // namespace
 
 Kernel::Kernel(ConfigurationManager& configurationManager, HardwareManager& hardwareManager,
                PaletteCatalogStore& paletteManager, PresetValueStore& presetValueStore,
                RenderingManager& renderingManager, ModuleManager& moduleManager, Logger& logger)
-    : ownedEffectManager_(std::make_unique<EffectManager>(configurationManager)),
-      configurationManager_(configurationManager), hardwareManager_(hardwareManager), paletteManager_(paletteManager),
-      presetValueStore_(presetValueStore), effectManager_(*ownedEffectManager_), renderingManager_(renderingManager),
-      moduleManager_(moduleManager), logger_(logger)
+    : ownedEffectManager_(std::make_unique<EffectManager>()), configurationManager_(configurationManager),
+      hardwareManager_(hardwareManager), paletteManager_(paletteManager), presetValueStore_(presetValueStore),
+      effectManager_(*ownedEffectManager_), renderingManager_(renderingManager), moduleManager_(moduleManager),
+      logger_(logger)
 {
     renderingManager_.bindEffectManager(effectManager_);
     ownedRenderCommandQueue_ = std::make_unique<InMemoryRenderCommandQueue>();
@@ -157,7 +134,7 @@ Kernel::Kernel(ConfigurationManager& configurationManager, HardwareManager& hard
 Kernel::Kernel(ConfigurationManager& configurationManager, HardwareManager& hardwareManager,
                PaletteCatalogStore& paletteManager, ModuleManager& moduleManager, Logger& logger)
     : ownedRenderingManager_(std::make_unique<RenderingManager>(configurationManager)),
-      ownedEffectManager_(std::make_unique<EffectManager>(configurationManager)),
+      ownedEffectManager_(std::make_unique<EffectManager>()),
       ownedPresetValueStore_(std::make_unique<PresetValueStore>(configurationManager)),
       configurationManager_(configurationManager), hardwareManager_(hardwareManager), paletteManager_(paletteManager),
       presetValueStore_(*ownedPresetValueStore_), effectManager_(*ownedEffectManager_),
@@ -233,13 +210,6 @@ bool Kernel::setup()
         return false;
     }
 
-    if (!effectManager_.begin())
-    {
-        addIssue(EffectSubsystem, EffectSetupFailed, "Effect manager failed to initialize", true);
-        (void)transitionTo(KernelPhase::Faulted);
-        return false;
-    }
-
     if (!paletteManager_.begin())
     {
         addIssue(PaletteSubsystem, PaletteSetupFailed, "Palette manager failed to initialize", true);
@@ -277,7 +247,7 @@ bool Kernel::setup()
 
     for (Module* module : moduleManager_.modules())
     {
-        if (!module->isEnabled())
+        if (hasFailedModule(module->name()))
         {
             continue;
         }
@@ -288,9 +258,26 @@ bool Kernel::setup()
             return false;
         }
 
-        if (!module->isEnabled())
+        if (hasFailedModule(module->name()))
         {
             continue;
+        }
+
+        if (!module->registerEffects(effectManager_) &&
+            !handleModuleFailure(*module, ModuleEffectRegistrationFailed, "Module effect registration failed"))
+        {
+            return false;
+        }
+
+        if (hasFailedModule(module->name()))
+        {
+            continue;
+        }
+
+        if (!module->registerPalettes(paletteManager_) &&
+            !handleModuleFailure(*module, ModulePaletteRegistrationFailed, "Module palette registration failed"))
+        {
+            return false;
         }
 
         if (!module->setup(*this) && !handleModuleFailure(*module, ModuleSetupFailed, "Module setup failed"))
@@ -298,17 +285,10 @@ bool Kernel::setup()
             return false;
         }
 
-        if (!module->isEnabled())
+        if (hasFailedModule(module->name()))
         {
             continue;
         }
-    }
-
-    if (!applyPendingModulePalettes())
-    {
-        addIssue(PaletteSubsystem, PaletteSetupFailed, "Module palette registration failed", true);
-        (void)transitionTo(KernelPhase::Faulted);
-        return false;
     }
 
     return true;
@@ -359,7 +339,7 @@ bool Kernel::begin()
 
     for (Module* module : moduleManager_.modules())
     {
-        if (!module->isEnabled())
+        if (hasFailedModule(module->name()))
         {
             continue;
         }
@@ -368,13 +348,6 @@ bool Kernel::begin()
         {
             return false;
         }
-    }
-
-    if (!applyPendingModulePalettes())
-    {
-        addIssue(PaletteSubsystem, PaletteSetupFailed, "Module palette registration failed", true);
-        (void)transitionTo(KernelPhase::Faulted);
-        return false;
     }
 
     if (!startRegisteredTasks())
@@ -520,42 +493,6 @@ const Logger& Kernel::logger() const
     return logger_;
 }
 
-bool Kernel::registerModulePalette(std::string_view sourceModule, std::string paletteId, std::string displayName,
-                                   std::vector<Render::EffectParameterDescriptor> parameters,
-                                   RuntimePaletteFactory factory)
-{
-    if (!isPaletteRegistrationPhase(phase_) || sourceModule.empty() || !paletteManager_.ready())
-    {
-        return false;
-    }
-
-    if (!validateModulePaletteDefinition(paletteId, displayName, parameters, factory))
-    {
-        return false;
-    }
-
-    for (const PaletteCatalogEntry& existing : paletteManager_.palettes())
-    {
-        if (existing.id == paletteId)
-        {
-            return false;
-        }
-    }
-
-    for (const ModulePaletteContribution& contribution : pendingModulePalettes_)
-    {
-        if (contribution.paletteId == paletteId)
-        {
-            return false;
-        }
-    }
-
-    pendingModulePalettes_.push_back(ModulePaletteContribution{std::string(sourceModule), std::move(paletteId),
-                                                               std::move(displayName), std::move(parameters),
-                                                               std::move(factory)});
-    return true;
-}
-
 PaletteCatalogStore& Kernel::palettes()
 {
     return paletteManager_;
@@ -586,6 +523,19 @@ const ModuleManager& Kernel::modules() const
     return moduleManager_;
 }
 
+bool Kernel::hasFailedModule(std::string_view name) const
+{
+    for (const std::string& failedModule : failedModules_)
+    {
+        if (failedModule == name)
+        {
+            return true;
+        }
+    }
+
+    return false;
+}
+
 bool Kernel::startRegisteredTasks()
 {
     if (tasksStarted_)
@@ -612,26 +562,6 @@ bool Kernel::startRegisteredTasks()
     }
 
     tasksStarted_ = true;
-    return true;
-}
-
-bool Kernel::applyPendingModulePalettes()
-{
-    if (pendingModulePalettes_.empty())
-    {
-        return true;
-    }
-
-    for (const ModulePaletteContribution& contribution : pendingModulePalettes_)
-    {
-        if (!paletteManager_.registerPalette(contribution.paletteId, contribution.displayName, contribution.parameters,
-                                             contribution.factory))
-        {
-            return false;
-        }
-    }
-
-    pendingModulePalettes_.clear();
     return true;
 }
 
@@ -710,7 +640,6 @@ bool Kernel::handleModuleFailure(const Module& module, std::string_view code, st
 {
     messageBus_.unregisterOwner(module.name());
     (void)unregisterTasksByOwner(module.name());
-    discardPendingModulePalettes(module.name());
     addIssue(module.name(), code, message, module.isCritical());
 
     if (module.isCritical())
@@ -719,17 +648,13 @@ bool Kernel::handleModuleFailure(const Module& module, std::string_view code, st
         return false;
     }
 
-    (void)moduleManager_.disableModule(module.name());
+    if (!hasFailedModule(module.name()))
+    {
+        failedModules_.push_back(std::string(module.name()));
+    }
+
     degradedStartup_ = true;
     return true;
-}
-
-void Kernel::discardPendingModulePalettes(std::string_view sourceModule)
-{
-    pendingModulePalettes_.erase(std::remove_if(pendingModulePalettes_.begin(), pendingModulePalettes_.end(),
-                                                [sourceModule](const ModulePaletteContribution& contribution)
-                                                { return contribution.sourceModule == sourceModule; }),
-                                 pendingModulePalettes_.end());
 }
 
 bool Kernel::transitionTo(KernelPhase nextPhase)

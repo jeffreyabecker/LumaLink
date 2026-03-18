@@ -76,19 +76,6 @@ class ModuleManager
         return nullptr;
     }
 
-    [[nodiscard]] bool disableModule(std::string_view name)
-    {
-        Module* module = find(name);
-        if (module == nullptr || !module->isEnabled())
-        {
-            return false;
-        }
-
-        module->setEnabled(false);
-        catalogGeneration_ += 1;
-        return true;
-    }
-
     [[nodiscard]] uint32_t catalogGeneration() const { return catalogGeneration_; }
 
   private:

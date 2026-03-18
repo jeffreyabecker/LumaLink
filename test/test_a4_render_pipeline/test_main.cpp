@@ -535,13 +535,12 @@ void test_render_pipeline_renders_on_fixed_frame_cadence()
     HostFsFixture fixture;
     writeDefaultCatalog(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
-    EffectManager effectManager(configurationManager);
+    EffectManager effectManager;
     PaletteCatalogStore paletteManager;
     RenderingManager renderingManager(configurationManager);
     RenderQueueFixture renderQueue(renderingManager);
 
     TEST_ASSERT_TRUE(configurationManager.begin());
-    TEST_ASSERT_TRUE(effectManager.begin());
     TEST_ASSERT_TRUE(paletteManager.begin());
     TEST_ASSERT_TRUE(renderingManager.begin());
 
@@ -575,13 +574,12 @@ void test_render_pipeline_renders_multiple_registered_segments_per_frame()
     HostFsFixture fixture;
     writeDefaultCatalog(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
-    EffectManager effectManager(configurationManager);
+    EffectManager effectManager;
     PaletteCatalogStore paletteManager;
     RenderingManager renderingManager(configurationManager);
     RenderQueueFixture renderQueue(renderingManager);
 
     TEST_ASSERT_TRUE(configurationManager.begin());
-    TEST_ASSERT_TRUE(effectManager.begin());
     TEST_ASSERT_TRUE(paletteManager.begin());
     TEST_ASSERT_TRUE(renderingManager.begin());
 
@@ -615,13 +613,12 @@ void test_render_pipeline_keeps_rendering_when_output_is_busy()
     HostFsFixture fixture;
     writeDefaultCatalog(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
-    EffectManager effectManager(configurationManager);
+    EffectManager effectManager;
     PaletteCatalogStore paletteManager;
     RenderingManager renderingManager(configurationManager);
     RenderQueueFixture renderQueue(renderingManager);
 
     TEST_ASSERT_TRUE(configurationManager.begin());
-    TEST_ASSERT_TRUE(effectManager.begin());
     TEST_ASSERT_TRUE(paletteManager.begin());
     TEST_ASSERT_TRUE(renderingManager.begin());
 
@@ -682,13 +679,12 @@ void test_render_pipeline_refreshes_generator_backed_palette_between_frames()
     HostFsFixture fixture;
     writeGeneratorCatalog(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
-    EffectManager effectManager(configurationManager);
+    EffectManager effectManager;
     PaletteCatalogStore paletteManager;
     RenderingManager renderingManager(configurationManager);
     RenderQueueFixture renderQueue(renderingManager);
 
     TEST_ASSERT_TRUE(configurationManager.begin());
-    TEST_ASSERT_TRUE(effectManager.begin());
     TEST_ASSERT_TRUE(paletteManager.begin());
     TEST_ASSERT_TRUE(renderingManager.begin());
 
@@ -714,13 +710,12 @@ void test_render_pipeline_recreates_default_effect_when_segment_effect_is_reset(
     HostFsFixture fixture;
     writeDefaultCatalog(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
-    EffectManager effectManager(configurationManager);
+    EffectManager effectManager;
     PaletteCatalogStore paletteManager;
     RenderingManager renderingManager(configurationManager);
     RenderQueueFixture renderQueue(renderingManager);
 
     TEST_ASSERT_TRUE(configurationManager.begin());
-    TEST_ASSERT_TRUE(effectManager.begin());
     TEST_ASSERT_TRUE(paletteManager.begin());
     TEST_ASSERT_TRUE(renderingManager.begin());
 
@@ -756,13 +751,12 @@ void test_render_pipeline_accepts_filter_only_effect_stage_sequences()
     HostFsFixture fixture;
     writeDefaultCatalog(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
-    EffectManager effectManager(configurationManager);
+    EffectManager effectManager;
     PaletteCatalogStore paletteManager;
     RenderingManager renderingManager(configurationManager);
     RenderQueueFixture renderQueue(renderingManager);
 
     TEST_ASSERT_TRUE(configurationManager.begin());
-    TEST_ASSERT_TRUE(effectManager.begin());
     renderingManager.bindEffectManager(effectManager);
     TEST_ASSERT_TRUE(paletteManager.begin());
     TEST_ASSERT_TRUE(renderingManager.begin());
@@ -776,13 +770,12 @@ void test_render_pipeline_accepts_filter_only_effect_stage_sequences()
     FakePixelBus* busPtr = adoptFakeBus(pipeline, "main", 2);
     TEST_ASSERT_TRUE(renderingManager.upsertSegment(makeConfiguredSegment("main", "aurora")));
 
-    TEST_ASSERT_TRUE(renderingManager.setSegmentEffectStage(
-        "main", 0U,
-        PicoLED::ConfiguredRenderEffectStage{
-            .requestedEffectId = "overlay-half",
-            .parameterValues = {},
-            .enabled = true,
-        }));
+    TEST_ASSERT_TRUE(renderingManager.setSegmentEffectStage("main", 0U,
+                                                            PicoLED::ConfiguredRenderEffectStage{
+                                                                .requestedEffectId = "overlay-half",
+                                                                .parameterValues = {},
+                                                                .enabled = true,
+                                                            }));
 
     TEST_ASSERT_TRUE(pipeline.loop(0));
 
@@ -798,11 +791,10 @@ void test_render_pipeline_delete_stage_mutation_shifts_remaining_stages()
     HostFsFixture fixture;
     writeDefaultCatalog(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
-    EffectManager effectManager(configurationManager);
+    EffectManager effectManager;
     PaletteCatalogStore paletteManager;
 
     TEST_ASSERT_TRUE(configurationManager.begin());
-    TEST_ASSERT_TRUE(effectManager.begin());
     TEST_ASSERT_TRUE(paletteManager.begin());
 
     TEST_ASSERT_TRUE(effectManager.registerEffect(makeEffectRegistration(
@@ -823,8 +815,8 @@ void test_render_pipeline_delete_stage_mutation_shifts_remaining_stages()
     segment.effectStages.push_back(makeEffectStage("stage-2"));
     segment.effectStages.push_back(makeEffectStage("stage-3"));
 
-    TEST_ASSERT_TRUE(PicoLED::RenderPipelineTestAccess::applyCommand(
-        pipeline, AddSegmentRenderCommand(segment, std::nullopt, 0U)));
+    TEST_ASSERT_TRUE(
+        PicoLED::RenderPipelineTestAccess::applyCommand(pipeline, AddSegmentRenderCommand(segment, std::nullopt, 0U)));
     TEST_ASSERT_TRUE(PicoLED::RenderPipelineTestAccess::applyCommand(
         pipeline, PicoLED::DeleteSegmentEffectStageRenderCommand("main", 1U)));
     TEST_ASSERT_TRUE(PicoLED::RenderPipelineTestAccess::applyCommand(
@@ -848,13 +840,12 @@ void test_render_pipeline_switches_effect_instances_when_selection_changes()
     HostFsFixture fixture;
     writeDefaultCatalog(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
-    EffectManager effectManager(configurationManager);
+    EffectManager effectManager;
     PaletteCatalogStore paletteManager;
     RenderingManager renderingManager(configurationManager);
     RenderQueueFixture renderQueue(renderingManager);
 
     TEST_ASSERT_TRUE(configurationManager.begin());
-    TEST_ASSERT_TRUE(effectManager.begin());
     renderingManager.bindEffectManager(effectManager);
     TEST_ASSERT_TRUE(paletteManager.begin());
     TEST_ASSERT_TRUE(renderingManager.begin());
@@ -898,13 +889,12 @@ void test_render_pipeline_applies_overlay_after_base_effect()
     HostFsFixture fixture;
     writeDefaultCatalog(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
-    EffectManager effectManager(configurationManager);
+    EffectManager effectManager;
     PaletteCatalogStore paletteManager;
     RenderingManager renderingManager(configurationManager);
     RenderQueueFixture renderQueue(renderingManager);
 
     TEST_ASSERT_TRUE(configurationManager.begin());
-    TEST_ASSERT_TRUE(effectManager.begin());
     TEST_ASSERT_TRUE(paletteManager.begin());
     TEST_ASSERT_TRUE(renderingManager.begin());
 
@@ -944,13 +934,12 @@ void test_render_pipeline_applies_overlay_phase_offset_fraction()
     HostFsFixture fixture;
     writeDefaultCatalog(fixture);
     ConfigurationManager configurationManager(fixture.filesystem(), "/config");
-    EffectManager effectManager(configurationManager);
+    EffectManager effectManager;
     PaletteCatalogStore paletteManager;
     RenderingManager renderingManager(configurationManager);
     RenderQueueFixture renderQueue(renderingManager);
 
     TEST_ASSERT_TRUE(configurationManager.begin());
-    TEST_ASSERT_TRUE(effectManager.begin());
     TEST_ASSERT_TRUE(paletteManager.begin());
     TEST_ASSERT_TRUE(renderingManager.begin());
 

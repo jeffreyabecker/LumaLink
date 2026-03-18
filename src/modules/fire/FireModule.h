@@ -17,10 +17,8 @@ class FireModule : public PicoLED::Module
 
     FireModule();
 
-    bool configure(PicoLED::Kernel& kernel) override;
-
-  private:
-    bool registered_ = false;
+    bool registerEffects(PicoLED::EffectManager& effectManager) override;
+    bool registerPalettes(PicoLED::PaletteCatalogStore& paletteCatalogStore) override;
 };
 
 } // namespace PicoLED::Fire

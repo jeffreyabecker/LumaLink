@@ -45,7 +45,7 @@ int runCli(int argc, char** argv, std::ostream& output, std::ostream& error)
 #include "kernel/EffectManager.h"
 #include "kernel/EffectRegistration.h"
 #include "kernel/PaletteCatalogStore.h"
-#include "modules/effects_core/EffectsCoreModule.h"
+#include "module/ModuleRegistry.h"
 #include "render/FillEffect.h"
 #include "render/PaletteDefinitions.h"
 #include "render/RenderSegmentState.h"
@@ -123,16 +123,6 @@ class PixelSurface
     std::vector<Color> pixels_{};
     std::vector<PixelView::ChunkType> chunks_{};
     PixelView view_{};
-};
-
-class EffectsCoreRegistrationAdapter : public EffectsCoreModule
-{
-  public:
-    [[nodiscard]] bool registerInto(EffectManager& effectManager)
-    {
-        EffectRegistrar registrar(effectManager, ModuleName);
-        return registerEffects(registrar);
-    }
 };
 
 [[nodiscard]] std::string trimAscii(const std::string_view value)
@@ -1017,25 +1007,28 @@ void appendHexValue(std::string& output, const uint32_t value, const uint8_t dig
         return false;
     }
 
-    EffectManager effectManager(configurationManager);
-    if (!effectManager.begin())
-    {
-        message = "Failed to initialize effect manager";
-        return false;
-    }
-
-    EffectsCoreRegistrationAdapter effectsCore;
-    if (!effectsCore.registerInto(effectManager))
-    {
-        message = "Failed to register built-in effects";
-        return false;
-    }
+    EffectManager effectManager;
 
     PaletteCatalogStore paletteCatalogStore;
     if (!paletteCatalogStore.begin())
     {
         message = "Failed to initialize palette catalog";
         return false;
+    }
+
+    std::vector<std::unique_ptr<Module>> builtInModules = createBuiltInModules();
+    for (const std::unique_ptr<Module>& module : builtInModules)
+    {
+        if (module == nullptr)
+        {
+            continue;
+        }
+
+        if (!module->registerEffects(effectManager) || !module->registerPalettes(paletteCatalogStore))
+        {
+            message = "Failed to register built-in module content";
+            return false;
+        }
     }
 
     if (!loadParameterSpecsForRuns(document, paletteCatalogStore, effectManager, runs, multiRunInput, message))

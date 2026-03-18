@@ -274,10 +274,10 @@ void appendEffectStageMutationCommands(const PicoLED::ConfiguredRenderSegmentSta
                                        const PicoLED::ConfiguredRenderSegmentState& currentSegment,
                                        PicoLED::RenderCommandBatch& commands)
 {
-    const std::size_t sharedPrefixCount =
-        [&previousSegment, &currentSegment]() -> std::size_t
+    const std::size_t sharedPrefixCount = [&previousSegment, &currentSegment]() -> std::size_t
     {
-        const std::size_t compareCount = std::min(previousSegment.effectStages.size(), currentSegment.effectStages.size());
+        const std::size_t compareCount =
+            std::min(previousSegment.effectStages.size(), currentSegment.effectStages.size());
         std::size_t index = 0;
         for (; index < compareCount; ++index)
         {
@@ -457,8 +457,8 @@ bool RenderingManager::addOutput(OutputConfig outputConfig)
             return false;
         }
 
-        commands.push_back(std::make_unique<AddOutputRenderCommand>(*descriptorIterator, configuredState_.outputGeneration(),
-                                                                    configuredState_.mappingGeneration()));
+        commands.push_back(std::make_unique<AddOutputRenderCommand>(
+            *descriptorIterator, configuredState_.outputGeneration(), configuredState_.mappingGeneration()));
         publishRenderCommands(renderCommandQueue_, std::move(commands));
     }
 
@@ -1047,8 +1047,8 @@ void RenderingManager::publishFullState()
 
     for (const OutputDescriptor& descriptor : *descriptors)
     {
-        commands.push_back(std::make_unique<AddOutputRenderCommand>(
-            descriptor, configuredState_.outputGeneration(), configuredState_.mappingGeneration()));
+        commands.push_back(std::make_unique<AddOutputRenderCommand>(descriptor, configuredState_.outputGeneration(),
+                                                                    configuredState_.mappingGeneration()));
     }
 
     if (segmentConfig_.segments.empty())
@@ -1181,7 +1181,7 @@ bool RenderingManager::normalizeEffectStage(std::string effectId,
     normalizedStage.requestedEffectId = std::move(effectId);
     normalizedStage.enabled = true;
 
-    if (normalizedStage.requestedEffectId.empty() || effectManager_ == nullptr || !effectManager_->ready())
+    if (normalizedStage.requestedEffectId.empty() || effectManager_ == nullptr)
     {
         normalizedStage.parameterValues = std::move(effectParameters);
         return true;

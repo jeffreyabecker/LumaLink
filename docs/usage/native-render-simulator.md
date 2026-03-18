@@ -2,6 +2,8 @@
 
 The native render simulator is a host-side harness built into the existing native PlatformIO binary. It simulates a single memory-backed `PicoLED::RenderSegmentState` without instantiating outputs, queues, or the wider render pipeline.
 
+For a curated set of suggested regression runs and palette/effect coverage, see `docs/usage/native-render-simulator-matrix.md`.
+
 ## Purpose
 
 - Accept a JSON config that describes one simulated pixel view.

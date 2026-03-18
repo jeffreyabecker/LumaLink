@@ -23,10 +23,10 @@ using PicoLED::RenderingManager;
 using PicoLED::SegmentDefinitionConfig;
 using PicoLED::SegmentRunConfig;
 using PicoLED::StripOutputConfig;
+using PicoLED::MsgBus::MessageBus;
 using PicoLED::MsgBus::Control::ControlCatalogEntry;
 using PicoLED::MsgBus::Control::ControlCatalogSnapshot;
 using PicoLED::MsgBus::Control::GetControlCatalogMessage;
-using PicoLED::MsgBus::MessageBus;
 using PicoLED::MsgBus::Rendering::DeleteRenderingOutputMessage;
 using PicoLED::MsgBus::Rendering::GetRenderingOutputMessage;
 using PicoLED::MsgBus::Rendering::GetRenderingSegmentStateMessage;
@@ -88,12 +88,12 @@ namespace
     return result.value();
 }
 
-[[nodiscard]] const ControlCatalogEntry*
-findDescriptor(const ControlCatalogSnapshot& snapshot, const std::string_view messageId)
+[[nodiscard]] const ControlCatalogEntry* findDescriptor(const ControlCatalogSnapshot& snapshot,
+                                                        const std::string_view messageId)
 {
-    const auto iterator = std::find_if(snapshot.messages.begin(), snapshot.messages.end(),
-                                       [messageId](const ControlCatalogEntry& descriptor)
-                                       { return descriptor.messageId == messageId; });
+    const auto iterator =
+        std::find_if(snapshot.messages.begin(), snapshot.messages.end(),
+                     [messageId](const ControlCatalogEntry& descriptor) { return descriptor.messageId == messageId; });
     if (iterator == snapshot.messages.end())
     {
         return nullptr;
@@ -106,11 +106,9 @@ class RenderingMessageFixture
 {
   public:
     RenderingMessageFixture()
-        : configurationManager(filesystemFixture.filesystem(), "/config"), effectManager(configurationManager),
-          renderingManager(configurationManager)
+        : configurationManager(filesystemFixture.filesystem(), "/config"), renderingManager(configurationManager)
     {
         TEST_ASSERT_TRUE(configurationManager.begin());
-        TEST_ASSERT_TRUE(effectManager.begin());
 
         renderingManager.bindEffectManager(effectManager);
         renderingManager.bindRenderCommandQueue(renderCommandQueue);

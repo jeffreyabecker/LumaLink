@@ -3,11 +3,8 @@
 #include <memory>
 #include <variant>
 
-#include "HostFsFixture.h"
-#include "kernel/ConfigurationManager.h"
 #include "kernel/EffectManager.h"
 
-using PicoLED::ConfigurationManager;
 using PicoLED::EffectManager;
 using PicoLED::PixelView;
 using PicoLED::Render::BaseEffect;
@@ -18,7 +15,6 @@ using PicoLED::Render::EffectParameterOption;
 using PicoLED::Render::EffectParameterValue;
 using PicoLED::Render::EffectParameterValueType;
 using PicoLED::Render::EffectRegistration;
-using PicoLED::Test::HostFsFixture;
 
 namespace
 {
@@ -98,15 +94,6 @@ EffectRegistration makeRegistration()
     return registration;
 }
 
-EffectRegistration makeRegistrationWithId(const char* effectId, const char* sourceModule)
-{
-    EffectRegistration registration = makeRegistration();
-    registration.id = effectId;
-    registration.sourceModule = sourceModule;
-    registration.displayName = effectId;
-    return registration;
-}
-
 } // namespace
 
 void setUp()
@@ -117,39 +104,26 @@ void tearDown()
 {
 }
 
-void test_effect_manager_requires_configuration_manager_ready_before_begin()
+void test_effect_manager_starts_empty_and_returns_missing_lookup()
 {
-    HostFsFixture fixture;
-    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
-    EffectManager effectManager(configurationManager);
+    EffectManager effectManager;
 
-    TEST_ASSERT_FALSE(effectManager.begin());
-    TEST_ASSERT_FALSE(effectManager.ready());
-    TEST_ASSERT_FALSE(effectManager.registerEffect(makeRegistration()));
-    TEST_ASSERT_EQUAL_UINT32(0, static_cast<uint32_t>(effectManager.registrationCount()));
-    TEST_ASSERT_NULL(effectManager.find("effects.test.solid"));
-    TEST_ASSERT_FALSE(effectManager.unregisterEffect("effects.test.solid"));
-    TEST_ASSERT_EQUAL_UINT32(0, static_cast<uint32_t>(effectManager.unregisterEffectsFromModule("effects.test")));
+    TEST_ASSERT_EQUAL_UINT32(0, static_cast<uint32_t>(effectManager.registrations().size()));
+    TEST_ASSERT_NULL(effectManager.find("effects.test.missing"));
 }
 
 void test_effect_manager_registers_effects_and_exposes_factories()
 {
-    HostFsFixture fixture;
-    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
-    EffectManager effectManager(configurationManager);
-
-    TEST_ASSERT_TRUE(configurationManager.begin());
-    TEST_ASSERT_TRUE(effectManager.begin());
-    TEST_ASSERT_TRUE(effectManager.ready());
+    EffectManager effectManager;
 
     EffectRegistration registration = makeRegistration();
     TEST_ASSERT_TRUE(effectManager.registerEffect(registration));
-    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(effectManager.registrationCount()));
-    TEST_ASSERT_EQUAL_UINT32(1, effectManager.catalogVersion());
+    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(effectManager.registrations().size()));
 
     const EffectRegistration* stored = effectManager.find("effects.test.solid");
     TEST_ASSERT_NOT_NULL(stored);
     TEST_ASSERT_EQUAL_STRING("Test Solid", stored->displayName.c_str());
+    TEST_ASSERT_EQUAL_STRING("effects.test", stored->sourceModule.c_str());
     TEST_ASSERT_EQUAL_STRING("core,test,solid", stored->tags.c_str());
     TEST_ASSERT_EQUAL_UINT32(4, static_cast<uint32_t>(stored->parameters.size()));
     TEST_ASSERT_EQUAL_STRING("gauge", stored->parameters[0].icon.c_str());
@@ -182,119 +156,36 @@ void test_effect_manager_registers_effects_and_exposes_factories()
     TEST_ASSERT_NOT_EQUAL(effectA.get(), effectB.get());
 }
 
-void test_effect_manager_register_effect_from_module_stamps_source_module_and_rejects_mismatch()
-{
-    HostFsFixture fixture;
-    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
-    EffectManager effectManager(configurationManager);
-
-    TEST_ASSERT_TRUE(configurationManager.begin());
-    TEST_ASSERT_TRUE(effectManager.begin());
-
-    EffectRegistration registration = makeRegistration();
-    registration.id = "effects.test.module-owned";
-    registration.displayName = "Module Owned";
-    registration.sourceModule.clear();
-
-    TEST_ASSERT_TRUE(effectManager.registerEffectFromModule("effects.alpha", registration));
-
-    const EffectRegistration* stored = effectManager.find("effects.test.module-owned");
-    TEST_ASSERT_NOT_NULL(stored);
-    TEST_ASSERT_EQUAL_STRING("effects.alpha", stored->sourceModule.c_str());
-
-    EffectRegistration mismatched = makeRegistration();
-    mismatched.id = "effects.test.mismatch";
-    mismatched.displayName = "Mismatch";
-    mismatched.sourceModule = "effects.beta";
-    TEST_ASSERT_FALSE(effectManager.registerEffectFromModule("effects.alpha", std::move(mismatched)));
-    TEST_ASSERT_NULL(effectManager.find("effects.test.mismatch"));
-}
-
 void test_effect_manager_rejects_invalid_and_duplicate_registrations()
 {
-    HostFsFixture fixture;
-    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
-    EffectManager effectManager(configurationManager);
-
-    TEST_ASSERT_TRUE(configurationManager.begin());
-    TEST_ASSERT_TRUE(effectManager.begin());
+    EffectManager effectManager;
 
     EffectRegistration invalid;
     invalid.id = "effects.invalid";
     invalid.displayName = "Invalid";
     TEST_ASSERT_FALSE(effectManager.registerEffect(std::move(invalid)));
-    TEST_ASSERT_EQUAL_UINT32(0, effectManager.catalogVersion());
 
     EffectRegistration missingSourceModule = makeRegistration();
     missingSourceModule.sourceModule.clear();
     TEST_ASSERT_FALSE(effectManager.registerEffect(std::move(missingSourceModule)));
-    TEST_ASSERT_EQUAL_UINT32(0, effectManager.catalogVersion());
 
     EffectRegistration invalidControlMetadata = makeRegistration();
     invalidControlMetadata.id = "effects.invalid.control";
     invalidControlMetadata.displayName = "Invalid Control";
     invalidControlMetadata.parameters[0].controlType = EffectParameterControlType::ColorPicker;
     TEST_ASSERT_FALSE(effectManager.registerEffect(std::move(invalidControlMetadata)));
-    TEST_ASSERT_EQUAL_UINT32(0, effectManager.catalogVersion());
 
     EffectRegistration registration = makeRegistration();
     TEST_ASSERT_TRUE(effectManager.registerEffect(registration));
     TEST_ASSERT_FALSE(effectManager.registerEffect(std::move(registration)));
-    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(effectManager.registrationCount()));
-    TEST_ASSERT_EQUAL_UINT32(1, effectManager.catalogVersion());
-}
-
-void test_effect_manager_unregister_updates_catalog_version()
-{
-    HostFsFixture fixture;
-    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
-    EffectManager effectManager(configurationManager);
-
-    TEST_ASSERT_TRUE(configurationManager.begin());
-    TEST_ASSERT_TRUE(effectManager.begin());
-    TEST_ASSERT_TRUE(effectManager.registerEffect(makeRegistration()));
-
-    TEST_ASSERT_FALSE(effectManager.unregisterEffect("effects.missing"));
-    TEST_ASSERT_EQUAL_UINT32(1, effectManager.catalogVersion());
-    TEST_ASSERT_TRUE(effectManager.unregisterEffect("effects.test.solid"));
-    TEST_ASSERT_EQUAL_UINT32(2, effectManager.catalogVersion());
-    TEST_ASSERT_EQUAL_UINT32(0, static_cast<uint32_t>(effectManager.registrationCount()));
-    TEST_ASSERT_NULL(effectManager.find("effects.test.solid"));
-}
-
-void test_effect_manager_unregisters_module_slice_with_single_version_bump()
-{
-    HostFsFixture fixture;
-    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
-    EffectManager effectManager(configurationManager);
-
-    TEST_ASSERT_TRUE(configurationManager.begin());
-    TEST_ASSERT_TRUE(effectManager.begin());
-    TEST_ASSERT_TRUE(effectManager.registerEffect(makeRegistrationWithId("effects.test.one", "effects.alpha")));
-    TEST_ASSERT_TRUE(effectManager.registerEffect(makeRegistrationWithId("effects.test.two", "effects.alpha")));
-    TEST_ASSERT_TRUE(effectManager.registerEffect(makeRegistrationWithId("effects.test.three", "effects.beta")));
-    TEST_ASSERT_EQUAL_UINT32(3, static_cast<uint32_t>(effectManager.registrationCount()));
-    TEST_ASSERT_EQUAL_UINT32(3, effectManager.catalogVersion());
-
-    TEST_ASSERT_EQUAL_UINT32(2, static_cast<uint32_t>(effectManager.unregisterEffectsFromModule("effects.alpha")));
-    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(effectManager.registrationCount()));
-    TEST_ASSERT_NULL(effectManager.find("effects.test.one"));
-    TEST_ASSERT_NULL(effectManager.find("effects.test.two"));
-    TEST_ASSERT_NOT_NULL(effectManager.find("effects.test.three"));
-    TEST_ASSERT_EQUAL_UINT32(4, effectManager.catalogVersion());
-
-    TEST_ASSERT_EQUAL_UINT32(0, static_cast<uint32_t>(effectManager.unregisterEffectsFromModule("effects.missing")));
-    TEST_ASSERT_EQUAL_UINT32(4, effectManager.catalogVersion());
+    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(effectManager.registrations().size()));
 }
 
 int main()
 {
     UNITY_BEGIN();
-    RUN_TEST(test_effect_manager_requires_configuration_manager_ready_before_begin);
+    RUN_TEST(test_effect_manager_starts_empty_and_returns_missing_lookup);
     RUN_TEST(test_effect_manager_registers_effects_and_exposes_factories);
-    RUN_TEST(test_effect_manager_register_effect_from_module_stamps_source_module_and_rejects_mismatch);
     RUN_TEST(test_effect_manager_rejects_invalid_and_duplicate_registrations);
-    RUN_TEST(test_effect_manager_unregister_updates_catalog_version);
-    RUN_TEST(test_effect_manager_unregisters_module_slice_with_single_version_bump);
     return UNITY_END();
 }

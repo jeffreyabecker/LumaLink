@@ -2,7 +2,8 @@
 
 #include <utility>
 
-#include "kernel/Kernel.h"
+#include "kernel/EffectManager.h"
+#include "kernel/PaletteCatalogStore.h"
 #include "modules/fire/FireBrightnessOverlay.h"
 #include "modules/fire/FireHeatFieldPalette.h"
 #include "render/RuntimePaletteTypes.h"
@@ -77,19 +78,26 @@ Render::EffectRegistration makeFireBrightnessOverlayRegistration()
     return registration;
 }
 
+[[nodiscard]] bool registerModuleEffect(EffectManager& effectManager, const std::string_view sourceModule,
+                                        Render::EffectRegistration registration)
+{
+    registration.sourceModule = std::string(sourceModule);
+    return effectManager.registerEffect(std::move(registration));
+}
+
 } // namespace
 
-FireModule::FireModule() : Module(ModuleName, 20, false, true)
+FireModule::FireModule() : Module(ModuleName, 20, false)
 {
 }
 
-bool FireModule::configure(PicoLED::Kernel& kernel)
+bool FireModule::registerEffects(EffectManager& effectManager)
 {
-    if (registered_)
-    {
-        return true;
-    }
+    return registerModuleEffect(effectManager, name(), makeFireBrightnessOverlayRegistration());
+}
 
+bool FireModule::registerPalettes(PaletteCatalogStore& paletteCatalogStore)
+{
     const std::vector<Render::EffectParameterDescriptor> paletteParameters = {
         makeIntegerNumericParameter(PaletteResolutionParameterId, "Palette Resolution",
                                     static_cast<int32_t>(Fire::FireHeatFieldPalette::DefaultPaletteResolution), 2,
@@ -100,20 +108,9 @@ bool FireModule::configure(PicoLED::Kernel& kernel)
         makeIntegerNumericParameter(HotspotThresholdParameterId, "Hotspot Threshold", DefaultHotspotThreshold, 0, 255),
     };
 
-    if (!kernel.registerModulePalette(
-            name(), std::string(FireHeatFieldPaletteId), std::string(FireHeatFieldPaletteDisplayName),
-            paletteParameters, []() -> RuntimePaletteHandle { return std::make_unique<Fire::FireHeatFieldPalette>(); }))
-    {
-        return false;
-    }
-
-    if (!kernel.effects().registerEffectFromModule(name(), makeFireBrightnessOverlayRegistration()))
-    {
-        return false;
-    }
-
-    registered_ = true;
-    return true;
+    return paletteCatalogStore.registerPalette(
+        std::string(FireHeatFieldPaletteId), std::string(FireHeatFieldPaletteDisplayName), paletteParameters,
+        []() -> RuntimePaletteHandle { return std::make_unique<Fire::FireHeatFieldPalette>(); });
 }
 
 } // namespace PicoLED::Fire

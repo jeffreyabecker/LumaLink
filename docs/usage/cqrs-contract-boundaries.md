@@ -121,9 +121,9 @@ Unified message registration rule:
 Unified msgbus codec and implementation rule:
 
 - Treat `src/msgbus/` as a narrow transport/runtime seam, not as a generic DTO utility layer.
-- Do not use `JsonContractTraits<T>` for new `src/msgbus/` message contracts, msgbus result DTOs, or other firmware-owned DTOs in that seam.
+- Do not use `JsonContractTraits<T>`, `DocumentTraits`, or other trait-based codec patterns for new `src/msgbus/` message contracts, msgbus result DTOs, or other firmware-owned DTOs in that seam.
 - Do not use member-owned codec patterns such as static `T::fromJsonObject(...)`, `writeJsonObject(...)`, or `toJsonObject()` for new `src/msgbus/` DTOs.
-- Prefer explicit free codec functions next to the owning msgbus type or boundary code.
+- Prefer explicit, well-named free codec functions next to the owning msgbus type or boundary code.
 - Add only the codec direction that an active caller needs in the same change. If only outbound transport serialization is used, do not also add inbound parsing helpers. If only inbound parsing is used, do not also add outbound serialization helpers.
 - Prefer one concrete free function per msgbus endpoint implementation, such as `handlePostSystemRebootMessage(...)`, over generic helper templates such as `dispatchThing(...)` when the helper would only hide straightforward endpoint logic.
 - If an implementation helper exists only to share one or two lines of setup or result mapping, prefer keeping that setup local unless the shared code has already become repeated enough to justify a named helper.
@@ -143,7 +143,7 @@ Completing `P1-07` should mean the following rules are true across the codebase.
 
 - A command type represents intent only.
 - A command type must not contain transport metadata such as `actor`, `source`, `correlationId`, framing data, or envelope status fields.
-- A command type may contain JSON serialization helpers and JSON schema metadata.
+- A command type may expose JSON schema metadata, but transport or persistence serialization should live in well-named free functions owned by the boundary rather than on the DTO.
 - A command type may depend on value/config DTOs when those values are part of the contract.
 - A command type must not depend on `Kernel`, services, dispatcher classes, adapter classes, or module runtime objects.
 
@@ -151,7 +151,7 @@ Completing `P1-07` should mean the following rules are true across the codebase.
 
 - A query type represents request shape only.
 - A query type must stay side-effect free by design.
-- A query type may expose JSON schema metadata and serialization helpers.
+- A query type may expose JSON schema metadata, but transport or persistence serialization should live in well-named free functions owned by the boundary rather than on the DTO.
 - A query type must not include adapter or subsystem implementation details.
 
 ### Rules for read models
@@ -282,7 +282,7 @@ Treat these as refactor triggers:
 - A second public validator interface appears beside `ICommandHandler` for the same command-side acceptance seam.
 - An adapter header starts defining domain command or read-model types because "it only uses them here".
 - A read model exposes fields whose only purpose is to help a handler perform mutation.
-- A `src/msgbus/` DTO grows trait-based codecs, member-owned codecs, or unused reverse-direction codecs that no live caller needs.
+- A firmware-owned DTO or `src/msgbus/` DTO grows trait-based codecs, member-owned codecs, `ConfigurationManager`-owned typed serialization helpers, or unused reverse-direction codecs that no live caller needs.
 - A `src/msgbus/` endpoint implementation is hidden behind a generic helper template or wrapper class instead of a direct free function with the real behavior visible at the call site.
 
 ## What This Means for `P1-07`
@@ -292,14 +292,17 @@ If `P1-07` is implemented well, it should do two things at once:
 1. Enforce serialization and schema metadata for CQRS DTOs.
 2. Freeze the boundary between CQRS contract types, transport support types, and control subsystem implementation.
 
-So the success condition for `P1-07` is not just "every DTO has JSON helpers".
+So the success condition for `P1-07` is not just "every DTO can be serialized somehow".
+
+It is also not "put helpers on every DTO".
 
 It is also:
 
 - clients can consume DTOs without knowing control-service internals,
 - adapters can wrap CQRS contracts without redefining them,
 - handlers can evolve without forcing transport schema churn,
-- read models remain projections, not leaked subsystem state.
+- read models remain projections, not leaked subsystem state,
+- serialization stays in explicit, well-named free functions owned by the relevant boundary instead of traits, DTO members, or `ConfigurationManager` typed helper APIs.
 
 ## Suggested Review Checklist
 
@@ -309,13 +312,14 @@ When adding a new command/query/read model, review it with these checks:
 - Does the file location match that role?
 - Does the type expose only contract fields?
 - Does it include schema metadata where required?
+- If serialization is needed, does it live in well-named free functions beside the owning boundary rather than on the DTO itself?
 - If it is a read model, does it include `schemaVersion` and `stateVersion`?
 - Can adapters consume it without including service headers?
 - Can handlers use it without pushing implementation-only fields into the contract?
 
 When adding a new `src/msgbus/` endpoint, also review it with these checks:
 
-- Did I avoid `JsonContractTraits<T>` and member-owned codec patterns for the msgbus DTOs?
+- Did I avoid `JsonContractTraits<T>`, `DocumentTraits`, `ConfigurationManager`-owned typed helpers, and member-owned codec patterns for the msgbus DTOs?
 - Did I add only the codec direction that the active caller needs?
 - Is the endpoint implementation a direct free function rather than a wrapper class or generic helper template?
 - If I introduced a helper, is it carrying real repeated domain semantics rather than hiding a few obvious lines?

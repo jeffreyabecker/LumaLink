@@ -15,11 +15,16 @@ namespace Detail
 
 static constexpr std::string_view EffectCatalogOwner = "EffectCatalog";
 
+[[nodiscard]] inline uint32_t effectCatalogStateVersion(const EffectManager& effectManager)
+{
+    return static_cast<uint32_t>(effectManager.registrations().size());
+}
+
 [[nodiscard]] inline EffectCatalogSnapshot buildEffectCatalogSnapshot(const EffectManager& effectManager)
 {
     EffectCatalogSnapshot snapshot;
-    snapshot.stateVersion = effectManager.catalogVersion();
-    snapshot.catalogVersion = effectManager.catalogVersion();
+    snapshot.stateVersion = effectCatalogStateVersion(effectManager);
+    snapshot.catalogVersion = effectCatalogStateVersion(effectManager);
 
     for (const Render::EffectRegistration& registration : effectManager.registrations())
     {
@@ -42,11 +47,7 @@ handleGetEffectCatalogMessage(const EffectManager& effectManager, GetEffectCatal
 {
     (void)message;
 
-    if (!effectManager.ready())
-    {
-        return std::unexpected(std::vector{MessageDispatchError::failed(
-            context.correlationId, "EFFECT_CATALOG_UNAVAILABLE", "Effect catalog message handler is not initialized")});
-    }
+    (void)context;
 
     return buildEffectCatalogSnapshot(effectManager);
 }

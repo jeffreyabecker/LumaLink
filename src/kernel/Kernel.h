@@ -20,7 +20,6 @@
 #include "kernel/RenderingManager.h"
 
 #include "module/ModuleManager.h"
-#include "render/RuntimePaletteTypes.h"
 #include "render/RenderCommandQueue.h"
 #include "render/RenderPipeline.h"
 
@@ -104,10 +103,6 @@ class Kernel
 
     [[nodiscard]] Logger& logger();
     [[nodiscard]] const Logger& logger() const;
-    [[nodiscard]] bool registerModulePalette(std::string_view sourceModule, std::string paletteId,
-                                             std::string displayName,
-                                             std::vector<Render::EffectParameterDescriptor> parameters,
-                                             RuntimePaletteFactory factory);
     [[nodiscard]] PaletteCatalogStore& palettes();
     [[nodiscard]] const PaletteCatalogStore& palettes() const;
     [[nodiscard]] EffectManager& effects();
@@ -121,11 +116,10 @@ class Kernel
     [[nodiscard]] bool registerBaselineMessages();
     [[nodiscard]] bool registerBuiltInModules();
     [[nodiscard]] bool startRegisteredTasks();
-    [[nodiscard]] bool applyPendingModulePalettes();
     [[nodiscard]] KernelTaskRegistration* findTask(std::string_view name);
     [[nodiscard]] const KernelTaskRegistration* findTask(std::string_view name) const;
+    [[nodiscard]] bool hasFailedModule(std::string_view name) const;
     bool unregisterTasksByOwner(std::string_view owner);
-    void discardPendingModulePalettes(std::string_view sourceModule);
     [[nodiscard]] bool handleInvalidTransition(KernelPhase expectedPhase, std::string_view attemptedAction);
     [[nodiscard]] bool handleModuleFailure(const class Module& module, std::string_view code, std::string_view message);
     [[nodiscard]] bool transitionTo(KernelPhase nextPhase);
@@ -153,17 +147,7 @@ class Kernel
     std::size_t startupIssueCount_ = 0;
     bool degradedStartup_ = false;
     bool tasksStarted_ = false;
-
-    struct ModulePaletteContribution
-    {
-        std::string sourceModule;
-        std::string paletteId;
-        std::string displayName;
-        std::vector<Render::EffectParameterDescriptor> parameters;
-        RuntimePaletteFactory factory;
-    };
-
-    std::vector<ModulePaletteContribution> pendingModulePalettes_{};
+    std::vector<std::string> failedModules_{};
     std::vector<KernelTaskRegistration> tasks_{};
     std::vector<std::unique_ptr<Module>> builtInModules_{};
 };

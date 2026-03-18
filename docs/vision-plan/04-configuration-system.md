@@ -10,7 +10,7 @@ PicoLED centralizes persistence through `ConfigurationManager`, but **ownership 
 
 1. **Single source of truth** — Each config domain lives under `/config` on LittleFS through `ConfigurationManager`.
 2. **Owner-owned** — Each persisted domain owns its schema, defaults, and persistence lifecycle.
-3. **Schema-aware** — Owners declare defaults, types, and validation rules in their own codec helpers or stores.
+3. **Schema-aware** — Owners declare defaults, types, and validation rules in their own free codec functions or stores.
 4. **Change notification** — Config changes emit events so modules can react.
 5. **Atomic writes** — Config is written to a temp file and renamed to prevent corruption.
 6. **Codec-neutral persistence gateway** — `ConfigurationManager` only moves owned byte payloads; JSON or MessagePack parsing happens in owner-side code.
@@ -81,6 +81,12 @@ private:
 } // namespace PicoLED
 ```
 
+`ConfigurationManager` is intentionally a raw-byte persistence gateway only.
+
+- Domain owners should build named free functions around it, such as `readWifiConfigDocument(...)`, `writeWifiConfigDocument(...)`, `parseWifiConfigPayload(...)`, or `serializeWifiConfigPayload(...)`.
+- Any typed, templated, or trait-based helper API layered onto `ConfigurationManager` is deprecated and out of bounds, including historical or hypothetical helpers such as `readConfig<T>(...)`, `writeConfig<T>(...)`, `readJson<T>(...)`, `writeJson<T>(...)`, or wrappers backed by `JsonContractTraits<T>` or `DocumentTraits`.
+- If such helpers exist in a legacy branch or old example, treat them as deprecated compatibility shims and migrate call sites to well-named owner-side free functions.
+
 ---
 
 ## Module Config Lifecycle
@@ -90,7 +96,7 @@ private:
 ```
 1. ConfigurationManager::begin()  →  mounts FS and ensures `/config` exists
 2. Owning managers or modules read raw config documents through `readDocument()`
-3. Each owner decodes, validates, and applies defaults in its own codec helper or store
+3. Each owner decodes, validates, and applies defaults in its own free codec functions or store
 4. Any normalized or migrated document is re-encoded by the owner and persisted through `writeDocument()`
 ```
 
@@ -144,12 +150,13 @@ bool ConfigurationManager::writeDocument(std::string_view documentKey, std::span
 
 Typed config preference:
 
-- When a config slice has a stable, named shape, model it as a dedicated class or struct with an owner-side codec.
-- Prefer owner-side codecs over open-coded `JsonObject` field access, even when the current on-disk format is still JSON.
-- Reserve direct `JsonObject` access for codec helpers or genuinely dynamic payloads, not for `ConfigurationManager` itself.
+- When a config slice has a stable, named shape, model it as a dedicated class or struct with owner-side free codec functions.
+- Prefer owner-side free codec functions over open-coded `JsonObject` field access, even when the current on-disk format is still JSON.
+- Reserve direct `JsonObject` access for codec free functions or genuinely dynamic payloads, not for `ConfigurationManager` itself.
 - Hardware/output config falls into the typed category: prefer `HardwareConfig`, `StripOutputConfig`, and `LightOutputConfig` over ad-hoc field access.
 - Rendering-owned persistence codecs for `OutputsConfig`, `SegmentConfig`, and `RenderStateConfig` are centralized in `src/control/contracts/rendering/RenderingJsonPersistence.h`, with rendering field/shape helpers in `src/control/contracts/rendering/RenderingJsonCodecDetail.h`; the DTO definitions are consolidated in `src/config/RenderingConfigs.h`.
 - `RenderingManager` persists `outputs`, `segments`, and `render-state` through raw `ConfigurationManager::readDocument()` and `writeDocument()` byte payloads using MessagePack documents (`outputs.msgpack`, `segments.msgpack`, `render-state.msgpack`).
+- Do not use trait-based serialization systems or member-owned DTO codec methods for persisted config models. Prefer named free functions owned by the domain.
 
 ---
 
@@ -161,7 +168,7 @@ Prefer typed config objects or owner-side static configuration for stable config
 const DeviceConfig& deviceConfig = StaticDeviceConfig;
 ```
 
-Use owner-side codec helpers when the schema is stable, and reserve raw `JsonObject` access for intentionally dynamic payloads.
+Use owner-side free codec functions when the schema is stable, and reserve raw `JsonObject` access for intentionally dynamic payloads.
 
 Owners should decode immediately after `readDocument()` and persist by re-encoding their authoritative DTO:
 
@@ -182,7 +189,7 @@ WifiConfig readWifiConfig(ConfigurationManager& configurationManager, const Wifi
         return fallback;
     }
 
-    return WifiConfig::fromJsonObject(jsonDocument.as<JsonObjectConst>());
+    return parseWifiConfigDocument(jsonDocument.as<JsonObjectConst>(), fallback);
 }
 ```
 
@@ -195,10 +202,10 @@ WifiConfig readWifiConfig(ConfigurationManager& configurationManager, const Wifi
 | **Storage** | `/cfg.json` on SPIFFS/LittleFS | `/config/<domain>.*` on LittleFS for persisted domains; compile-time static config where persistence is unnecessary |
 | **Write safety** | Direct overwrite | Atomic write-rename |
 | **State ownership** | 200+ global variables | Module-scoped fields |
-| **Serialization** | ~500-line `serializeConfig()` manually listing every var | Each owning domain serializes its own DTO or document codec |
-| **Deserialization** | ~500-line `deserializeConfig()` with `CJSON()` macro | Each owning domain deserializes through its own codec helper |
+| **Serialization** | ~500-line `serializeConfig()` manually listing every var | Each owning domain serializes through its own well-named free codec functions |
+| **Deserialization** | ~500-line `deserializeConfig()` with `CJSON()` macro | Each owning domain deserializes through its own well-named free codec functions |
 | **Secrets** | WiFi PSK in separate `/wsec.json` | WiFi secrets stored in `/config/wifi.json`; `WiFiModule` redacts sensitive fields from API responses and `/config` is not served by HTTP |
 | **Change notification** | Flag `doSerializeConfig` checked in main loop | `EventId::ConfigChanged` broadcast by the owning module |
-| **Defaults** | Hardcoded in variable declarations, re-applied by deserialize | Codified in owner-side DTO or codec helpers |
+| **Defaults** | Hardcoded in variable declarations, re-applied by deserialize | Codified in owner-side DTOs plus named free codec functions |
 | **Access pattern** | Any code reads/writes globals directly | Owning domain reads or writes its own document through `ConfigurationManager::readDocument()` / `writeDocument()` |
 | **API pattern** | Centralized `addToConfig`/`readFromConfig` callbacks | Each module owns its `/api/<module>/config` endpoints |

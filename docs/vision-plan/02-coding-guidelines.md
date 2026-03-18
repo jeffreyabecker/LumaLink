@@ -254,16 +254,17 @@ using ConfigResult = std::expected<JsonDocument, ConfigError>; // via include/ex
 ## Typed Config Models
 
 - If a configuration slice has a dedicated shape, represent it with a dedicated class or struct instead of manipulating `JsonObject` fields inline at the call site.
-- Typed config classes should expose explicit owner-side codec helpers close to the owning domain type or store.
+- Typed config classes should use explicit owner-side free codec functions with concrete names placed close to the owning domain type or store.
 - `ConfigurationManager` should only move opaque document bytes through `readDocument()`, `writeDocument()`, and `removeDocument()`.
+- Any typed, templated, or trait-backed persistence helpers on `ConfigurationManager` are deprecated and out of bounds. Do not add or reintroduce APIs such as `readConfig<T>(...)`, `writeConfig<T>(...)`, `readJson<T>(...)`, `writeJson<T>(...)`, or any `JsonContractTraits<T>` or `DocumentTraits`-driven persistence wrapper around the manager.
 - Owner-side codecs may still use ArduinoJson for JSON or MessagePack, but codec choice belongs to the owning domain rather than `ConfigurationManager`.
-- Use direct `JsonObject` field access only inside an owner-side codec or for intentionally dynamic, schema-less payloads.
-- Do not use trait-based JSON serialization or deserialization such as `JsonContractTraits<T>` for firmware-owned models, message contracts, read models, or msgbus message results.
+- Use direct `JsonObject` field access only inside owner-side free codec functions or for intentionally dynamic, schema-less payloads.
+- Do not use trait-based JSON or MessagePack serialization patterns such as `JsonContractTraits<T>`, `DocumentTraits`, or similar specialization-driven codec systems for firmware-owned models, configuration DTOs, message contracts, read models, or msgbus message results.
 - Do not use member-owned JSON codec methods such as static `T::fromJsonObject(...)`, `writeJsonObject(...)`, or instance `toJsonObject()` for new firmware-owned models or msgbus message types.
-- Prefer explicit free codec functions with domain-owned names and placement, such as `parseControlCatalogSnapshot(...)`, `parseSegmentStateMessage(...)`, and `toJsonDocument(const T&)` next to the owning type or boundary.
-- Add only the codec direction the owning boundary actually needs. By default, `TMessage` request types should not grow a `toJsonDocument(const TMessage&)` helper, and `TResponse` result types should not grow `parseThing(const JsonObjectConst&)` helpers unless a real caller in the same change needs that reverse direction.
+- Prefer explicit free codec functions with domain-owned names and placement, such as `parseControlCatalogSnapshot(...)`, `serializeControlCatalogSnapshot(...)`, `readWifiConfigDocument(...)`, `writeWifiConfigDocument(...)`, and `parseSegmentStateMessage(...)` next to the owning type or boundary.
+- Add only the codec direction the owning boundary actually needs. By default, request DTOs should not grow outbound serializer helpers, and response DTOs should not grow inbound parser helpers, unless a real caller in the same change needs that reverse direction.
 - Do not add reverse-direction codecs "for completeness", future-proofing, symmetry, or test convenience when no live caller needs them.
-- `toJsonDocument(const T&)` should return a fresh `JsonDocument` directly; do not route new codecs through `JsonObject` return values backed by mutable cached state inside the model.
+- Serializer free functions should return a fresh `JsonDocument` directly when a document result is needed; do not route new codecs through `JsonObject` return values backed by mutable cached state inside the model.
 - For `src/msgbus/` specifically, JSON transport serialization belongs to explicit boundary-owned free codec functions, not to trait specializations or member codec methods.
 
 ## Msgbus Implementation Rules

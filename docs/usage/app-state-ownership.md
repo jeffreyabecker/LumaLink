@@ -91,13 +91,14 @@ Notes:
 
 | State domain                                                                                           | Storage                                              | Authoritative owner                                                                                     | Accessors                                            | Access path                                                                                  | Expected core ownership                                                          |
 | ------------------------------------------------------------------                                     | -------------------------------------------------    | ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | -------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| Module configuration documents such as `outputs` and `segments` | Filesystem (`LittleFS` on device, temp FS on native) | `ConfigurationManager` as persistence gateway; logical domain owner depends on the module or manager using the file | `RenderingManager`, modules, tests | `ConfigurationManager::readDocument()` and `writeDocument()` plus owner-side JSON or MessagePack codecs | Core 0 policy; do not mutate from multiple tasks concurrently                   |
+| Module configuration documents such as `outputs` and `segments` | Filesystem (`LittleFS` on device, temp FS on native) | `ConfigurationManager` as persistence gateway; logical domain owner depends on the module or manager using the file | `RenderingManager`, modules, tests | `ConfigurationManager::readDocument()` and `writeDocument()` plus owner-side free JSON or MessagePack codec functions | Core 0 policy; do not mutate from multiple tasks concurrently                   |
 | Active palette catalog                                                                                 | RAM only                                            | `PaletteCatalogStore`                                                                                   | Palette control queries, render palette resolution, tests | `PaletteCatalogStore::palettes()`, startup registration, and query-time read-model projection | Core 0 startup ownership; render consumes palette instances created from immutable startup catalog data |
 | Client preset key/value store                                                                          | Filesystem directory tree plus RAM metadata cache    | `PresetValueStore` as authoritative owner for opaque client-owned preset entries                         | preset msgbus handlers, adapters, tests              | preset msgbus handlers backed by `PresetValueStore`; clients fetch values and apply them via normal commands | Core 0 policy; persistence and versioning stay on Core 0                        |
 
 Notes:
 
-- `ConfigurationManager` now returns owned byte payloads only, so decoded JSON or MessagePack state should stay local to the owning codec helper rather than being shared across tasks.
+- `ConfigurationManager` now returns owned byte payloads only, so decoded JSON or MessagePack state should stay local to the owning free codec function rather than being shared across tasks.
+- Typed or trait-backed persistence helpers layered onto `ConfigurationManager` are deprecated and should not be used as an ownership shortcut; keep persistence as raw bytes plus domain-owned free codec functions.
 - The `ConfigurationManager.cpp` file already contains `//TODO: guard fs operations`; this is a real concurrency boundary, not a cosmetic note.
 - The preset store is intentionally a client-owned opaque value domain: the device persists and returns JSON-backed values, supports hierarchical `/`-separated keys, and clients still apply device state through the canonical CQRS command path.
 
@@ -178,7 +179,7 @@ The allowed access modes for state should be narrow and explicit.
 | -------------------------------------------       | -----------------------------------------         | ------------------------------------------------------------------------------------- |
 | Direct immutable read                             | Shared constants and descriptors                  | Contract type ids, static limits, schema metadata                                     |
 | Direct owner method call in same task/core domain | Normal synchronous service use                    | `PaletteCatalogStore::palettes()`, `RenderingManager::snapshot()`, `HardwareManager::allocate()` |
-| Raw document persistence through gateway          | Filesystem-backed config                          | `ConfigurationManager::readDocument()`, `ConfigurationManager::writeDocument()` plus owner-side codecs |
+| Raw document persistence through gateway          | Filesystem-backed config                          | `ConfigurationManager::readDocument()`, `ConfigurationManager::writeDocument()` plus owner-side free codec functions |
 | Command/query dispatch                            | Cross-interface control and read-model projection | `CommandBus::execute()`, `QueryBus::execute()`, `ControlDispatcher::dispatch()`       |
 | Typed message dispatch / boundary JSON dispatch   | Unified control-runtime path and adapter-facing message transport | `MessageBus::dispatch()`, handler registration plus JSON binding setup, `IJsonDocumentDispatcher::dispatch()` |
 | Task registration plus private task loop          | Long-running ingress or background work           | `Kernel::registerTask(..., std::function<void()>)` from a module `begin()` method      |
@@ -186,7 +187,7 @@ The allowed access modes for state should be narrow and explicit.
 
 The following access modes should be treated as invalid design unless a dedicated synchronization mechanism is introduced:
 
-- retaining parsed config state across async boundaries instead of keeping parsing local to the owning codec or store,
+- retaining parsed config state across async boundaries instead of keeping parsing local to the owning free codec function or store,
 - mutating `CommandBus`, `QueryBus`, `ControlCatalogProvider`, or `ControlDispatcher` from multiple tasks at runtime,
 - mutating future `src/msgbus/` registration tables or JSON binding registries from multiple tasks at runtime,
 - writing render-owned output state directly from HTTP or serial ingress code,

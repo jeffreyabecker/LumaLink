@@ -54,13 +54,7 @@ uint32_t testNow()
 class DisabledQueryModule : public Module
 {
   public:
-    DisabledQueryModule() : Module("disabled.query", 20, false, true) {}
-
-    bool setup(Kernel&) override
-    {
-        setEnabled(false);
-        return true;
-    }
+  DisabledQueryModule() : Module("disabled.query", 20, false) {}
 };
 
 } // namespace
@@ -73,7 +67,7 @@ void tearDown()
 {
 }
 
-void test_module_manager_lists_registered_modules_and_runtime_status()
+void test_module_manager_lists_registered_modules_and_metadata()
 {
     HostFsFixture fixture;
     writeDefaultPalettes(fixture);
@@ -99,23 +93,19 @@ void test_module_manager_lists_registered_modules_and_runtime_status()
     TEST_ASSERT_EQUAL_STRING("effects.fire", std::string(modules[3]->name()).c_str());
 
     TEST_ASSERT_EQUAL_UINT32(0, modules[0]->rank());
-    TEST_ASSERT_TRUE(modules[0]->isEnabled());
     TEST_ASSERT_TRUE(modules[0]->isCritical());
 
     TEST_ASSERT_EQUAL_UINT32(20, modules[1]->rank());
-    TEST_ASSERT_FALSE(modules[1]->isEnabled());
     TEST_ASSERT_FALSE(modules[1]->isCritical());
 
     TEST_ASSERT_EQUAL_UINT32(20, modules[2]->rank());
-    TEST_ASSERT_TRUE(modules[2]->isEnabled());
     TEST_ASSERT_FALSE(modules[2]->isCritical());
 
     TEST_ASSERT_EQUAL_UINT32(20, modules[3]->rank());
-    TEST_ASSERT_TRUE(modules[3]->isEnabled());
     TEST_ASSERT_FALSE(modules[3]->isCritical());
 }
 
-void test_module_catalog_state_version_increments_when_module_is_disabled_by_startup_failure()
+  void test_module_catalog_generation_stays_stable_when_optional_module_fails_startup()
 {
     HostFsFixture fixture;
     writeDefaultPalettes(fixture);
@@ -128,7 +118,7 @@ void test_module_catalog_state_version_increments_when_module_is_disabled_by_sta
     class FailingModule : public Module
     {
       public:
-        FailingModule() : Module("failing.module", 10, false, true) {}
+        FailingModule() : Module("failing.module", 10, false) {}
 
         bool begin(Kernel&) override { return false; }
     } failingModule;
@@ -143,14 +133,15 @@ void test_module_catalog_state_version_increments_when_module_is_disabled_by_sta
 
     TEST_ASSERT_TRUE(kernel.begin());
     TEST_ASSERT_TRUE(kernel.isDegraded());
-    TEST_ASSERT_FALSE(failingModule.isEnabled());
-    TEST_ASSERT_TRUE(moduleManager.catalogGeneration() > setupGeneration);
+    TEST_ASSERT_EQUAL_UINT32(setupGeneration, moduleManager.catalogGeneration());
+    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(kernel.startupIssues().size()));
+    TEST_ASSERT_EQUAL_STRING("failing.module", kernel.startupIssues().front().subsystem.data());
 }
 
 int main(int, char**)
 {
     UNITY_BEGIN();
-    RUN_TEST(test_module_manager_lists_registered_modules_and_runtime_status);
-    RUN_TEST(test_module_catalog_state_version_increments_when_module_is_disabled_by_startup_failure);
+    RUN_TEST(test_module_manager_lists_registered_modules_and_metadata);
+    RUN_TEST(test_module_catalog_generation_stays_stable_when_optional_module_fails_startup);
     return UNITY_END();
 }

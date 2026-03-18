@@ -36,7 +36,7 @@ static constexpr std::string_view SerialControlModuleName = "serial.control";
 
 } // namespace
 
-SerialControlModule::SerialControlModule() : Module("serial.control", 0, false, true)
+SerialControlModule::SerialControlModule() : Module("serial.control", 0, false)
 {
 }
 

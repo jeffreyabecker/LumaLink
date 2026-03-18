@@ -4,7 +4,7 @@
 
 #include <iostream>
 
-#include "NativeRenderSimulator.h"
+#include "../lib/native_render_simulator/include/NativeRenderSimulator.h"
 
 int main(int argc, char** argv)
 {

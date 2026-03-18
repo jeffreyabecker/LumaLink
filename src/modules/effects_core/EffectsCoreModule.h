@@ -1,11 +1,13 @@
 #pragma once
 
-#include "module/EffectModule.h"
+#include "module/Module.h"
 
 namespace PicoLED
 {
 
-class EffectsCoreModule : public EffectModule
+class EffectManager;
+
+class EffectsCoreModule : public Module
 {
   public:
     static constexpr std::string_view ModuleName = "effects.core";
@@ -39,7 +41,7 @@ class EffectsCoreModule : public EffectModule
     EffectsCoreModule();
 
   protected:
-    bool registerEffects(EffectRegistrar& registrar) override;
+    bool registerEffects(EffectManager& effectManager) override;
 };
 
 } // namespace PicoLED

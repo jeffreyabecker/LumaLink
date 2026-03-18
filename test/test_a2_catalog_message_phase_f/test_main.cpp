@@ -65,11 +65,9 @@ namespace
 class EffectCatalogMessageFixture
 {
   public:
-    EffectCatalogMessageFixture()
-        : configurationManager(filesystemFixture.filesystem(), "/config"), effectManager(configurationManager)
+    EffectCatalogMessageFixture() : configurationManager(filesystemFixture.filesystem(), "/config")
     {
         TEST_ASSERT_TRUE(configurationManager.begin());
-        TEST_ASSERT_TRUE(effectManager.begin());
         TEST_ASSERT_TRUE(effectManager.registerEffect(makeEffectRegistration()));
         TEST_ASSERT_TRUE(PicoLED::MsgBus::Effects::registerEffectCatalogMessages(messageBus, effectManager));
     }
@@ -126,8 +124,9 @@ void test_effect_phase_f_typed_dispatch_returns_effect_catalog_snapshot()
 
     TEST_ASSERT_TRUE(result.has_value());
     TEST_ASSERT_EQUAL_UINT32(1, result->schemaVersion);
-    TEST_ASSERT_EQUAL_UINT32(fixture.effectManager.catalogVersion(), result->stateVersion);
-    TEST_ASSERT_EQUAL_UINT32(fixture.effectManager.catalogVersion(), result->catalogVersion);
+    TEST_ASSERT_EQUAL_UINT32(static_cast<uint32_t>(fixture.effectManager.registrations().size()), result->stateVersion);
+    TEST_ASSERT_EQUAL_UINT32(static_cast<uint32_t>(fixture.effectManager.registrations().size()),
+                             result->catalogVersion);
     TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(result->effects.size()));
     TEST_ASSERT_EQUAL_STRING("effects.test.wave", result->effects[0].id.c_str());
     TEST_ASSERT_EQUAL_STRING("Brightness", result->effects[0].parameters[0].displayName.c_str());
@@ -156,8 +155,10 @@ void test_effect_phase_f_json_dispatch_routes_effect_catalog_message()
     const JsonObjectConst parameter = parameters[0].as<JsonObjectConst>();
 
     TEST_ASSERT_EQUAL_UINT32(1, payload["schemaVersion"] | 0);
-    TEST_ASSERT_EQUAL_UINT32(fixture.effectManager.catalogVersion(), payload["stateVersion"] | 0);
-    TEST_ASSERT_EQUAL_UINT32(fixture.effectManager.catalogVersion(), payload["catalogVersion"] | 0);
+    TEST_ASSERT_EQUAL_UINT32(static_cast<uint32_t>(fixture.effectManager.registrations().size()),
+                             payload["stateVersion"] | 0);
+    TEST_ASSERT_EQUAL_UINT32(static_cast<uint32_t>(fixture.effectManager.registrations().size()),
+                             payload["catalogVersion"] | 0);
     TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(effects.size()));
     TEST_ASSERT_EQUAL_STRING("effects.test.wave", effect["id"] | "");
     TEST_ASSERT_EQUAL_STRING("test,wave", effect["tags"] | "");
