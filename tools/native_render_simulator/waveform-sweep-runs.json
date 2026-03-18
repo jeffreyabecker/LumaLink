@@ -1,0 +1,254 @@
+{
+    "runs": {
+        "fill-single-color-space-sine": {
+            "pixelCount": 16,
+            "durationMs": 60000,
+            "outputFormat": "RGB8",
+            "palette": "0,FF4000|1023,FF4000",
+            "effects": [
+                {
+                    "effects.core.default": {
+                        "phase_time_ms": 0,
+                        "scale_palette": true,
+                        "palette_step": 1
+                    }
+                },
+                {
+                    "effects.core.intensity-in-space-overlay": {
+                        "phase_time_ms": 256,
+                        "minimum_level": 0.0,
+                        "maximum_level": 1.0,
+                        "waveform": "sine",
+                        "background_mode": "black",
+                        "palette_step": 1
+                    }
+                }
+            ]
+        },
+        "fill-single-color-space-triangle": {
+            "pixelCount": 16,
+            "durationMs": 60000,
+            "outputFormat": "RGB8",
+            "palette": "0,FF4000|1023,FF4000",
+            "effects": [
+                {
+                    "effects.core.default": {
+                        "phase_time_ms": 0,
+                        "scale_palette": true,
+                        "palette_step": 1
+                    }
+                },
+                {
+                    "effects.core.intensity-in-space-overlay": {
+                        "phase_time_ms": 256,
+                        "minimum_level": 0.0,
+                        "maximum_level": 1.0,
+                        "waveform": "triangle",
+                        "background_mode": "black",
+                        "palette_step": 1
+                    }
+                }
+            ]
+        },
+        "fill-single-color-space-saw": {
+            "pixelCount": 16,
+            "durationMs": 60000,
+            "outputFormat": "RGB8",
+            "palette": "0,FF4000|1023,FF4000",
+            "effects": [
+                {
+                    "effects.core.default": {
+                        "phase_time_ms": 0,
+                        "scale_palette": true,
+                        "palette_step": 1
+                    }
+                },
+                {
+                    "effects.core.intensity-in-space-overlay": {
+                        "phase_time_ms": 256,
+                        "minimum_level": 0.0,
+                        "maximum_level": 1.0,
+                        "waveform": "saw",
+                        "background_mode": "black",
+                        "palette_step": 1
+                    }
+                }
+            ]
+        },
+        "fill-single-color-space-pulse": {
+            "pixelCount": 16,
+            "durationMs": 60000,
+            "outputFormat": "RGB8",
+            "palette": "0,FF4000|1023,FF4000",
+            "effects": [
+                {
+                    "effects.core.default": {
+                        "phase_time_ms": 0,
+                        "scale_palette": true,
+                        "palette_step": 1
+                    }
+                },
+                {
+                    "effects.core.intensity-in-space-overlay": {
+                        "phase_time_ms": 256,
+                        "minimum_level": 0.0,
+                        "maximum_level": 1.0,
+                        "waveform": "pulse",
+                        "background_mode": "black",
+                        "palette_step": 1
+                    }
+                }
+            ]
+        },
+        "fill-single-color-space-eased-breathe": {
+            "pixelCount": 16,
+            "durationMs": 60000,
+            "outputFormat": "RGB8",
+            "palette": "0,FF4000|1023,FF4000",
+            "effects": [
+                {
+                    "effects.core.default": {
+                        "phase_time_ms": 0,
+                        "scale_palette": true,
+                        "palette_step": 1
+                    }
+                },
+                {
+                    "effects.core.intensity-in-space-overlay": {
+                        "phase_time_ms": 256,
+                        "minimum_level": 0.0,
+                        "maximum_level": 1.0,
+                        "waveform": "eased_breathe",
+                        "background_mode": "black",
+                        "palette_step": 1
+                    }
+                }
+            ]
+        },
+        "fill-single-color-time-sine": {
+            "pixelCount": 16,
+            "durationMs": 60000,
+            "outputFormat": "RGB8",
+            "palette": "0,FF4000|1023,FF4000",
+            "effects": [
+                {
+                    "effects.core.default": {
+                        "phase_time_ms": 0,
+                        "scale_palette": true,
+                        "palette_step": 1
+                    }
+                },
+                {
+                    "effects.core.intensity-in-time-overlay": {
+                        "cycle_time_ms": 256,
+                        "minimum_level": 0.0,
+                        "maximum_level": 1.0,
+                        "waveform": "sine",
+                        "background_mode": "black",
+                        "palette_step": 1
+                    }
+                }
+            ]
+        },
+        "fill-single-color-time-triangle": {
+            "pixelCount": 16,
+            "durationMs": 60000,
+            "outputFormat": "RGB8",
+            "palette": "0,FF4000|1023,FF4000",
+            "effects": [
+                {
+                    "effects.core.default": {
+                        "phase_time_ms": 0,
+                        "scale_palette": true,
+                        "palette_step": 1
+                    }
+                },
+                {
+                    "effects.core.intensity-in-time-overlay": {
+                        "cycle_time_ms": 256,
+                        "minimum_level": 0.0,
+                        "maximum_level": 1.0,
+                        "waveform": "triangle",
+                        "background_mode": "black",
+                        "palette_step": 1
+                    }
+                }
+            ]
+        },
+        "fill-single-color-time-saw": {
+            "pixelCount": 16,
+            "durationMs": 60000,
+            "outputFormat": "RGB8",
+            "palette": "0,FF4000|1023,FF4000",
+            "effects": [
+                {
+                    "effects.core.default": {
+                        "phase_time_ms": 0,
+                        "scale_palette": true,
+                        "palette_step": 1
+                    }
+                },
+                {
+                    "effects.core.intensity-in-time-overlay": {
+                        "cycle_time_ms": 256,
+                        "minimum_level": 0.0,
+                        "maximum_level": 1.0,
+                        "waveform": "saw",
+                        "background_mode": "black",
+                        "palette_step": 1
+                    }
+                }
+            ]
+        },
+        "fill-single-color-time-pulse": {
+            "pixelCount": 16,
+            "durationMs": 60000,
+            "outputFormat": "RGB8",
+            "palette": "0,FF4000|1023,FF4000",
+            "effects": [
+                {
+                    "effects.core.default": {
+                        "phase_time_ms": 0,
+                        "scale_palette": true,
+                        "palette_step": 1
+                    }
+                },
+                {
+                    "effects.core.intensity-in-time-overlay": {
+                        "cycle_time_ms": 256,
+                        "minimum_level": 0.0,
+                        "maximum_level": 1.0,
+                        "waveform": "pulse",
+                        "background_mode": "black",
+                        "palette_step": 1
+                    }
+                }
+            ]
+        },
+        "fill-single-color-time-eased-breathe": {
+            "pixelCount": 16,
+            "durationMs": 60000,
+            "outputFormat": "RGB8",
+            "palette": "0,FF4000|1023,FF4000",
+            "effects": [
+                {
+                    "effects.core.default": {
+                        "phase_time_ms": 0,
+                        "scale_palette": true,
+                        "palette_step": 1
+                    }
+                },
+                {
+                    "effects.core.intensity-in-time-overlay": {
+                        "cycle_time_ms": 256,
+                        "minimum_level": 0.0,
+                        "maximum_level": 1.0,
+                        "waveform": "eased_breathe",
+                        "background_mode": "black",
+                        "palette_step": 1
+                    }
+                }
+            ]
+        }
+    }
+}

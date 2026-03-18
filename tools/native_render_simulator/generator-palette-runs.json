@@ -1,0 +1,78 @@
+{
+    "runs": {
+        "generator-fill-rainbow": {
+            "pixelCount": 16,
+            "durationMs": 60000,
+            "outputFormat": "RGB8",
+            "palette": {
+                "id": "lw.rainbow"
+            },
+            "effects": [
+                {
+                    "effects.core.default": {
+                        "phase_time_ms": 256,
+                        "scale_palette": true,
+                        "palette_step": 1
+                    }
+                }
+            ]
+        },
+        "generator-fill-temporal-rainbow": {
+            "pixelCount": 16,
+            "durationMs": 60000,
+            "outputFormat": "RGB8",
+            "palette": {
+                "id": "lw.temporal-rainbow",
+                "step_index": 0,
+                "hue_offset": 96
+            },
+            "effects": [
+                {
+                    "effects.core.default": {
+                        "phase_time_ms": 256,
+                        "scale_palette": true,
+                        "palette_step": 1
+                    }
+                }
+            ]
+        },
+        "generator-fill-random-smooth": {
+            "pixelCount": 16,
+            "durationMs": 60000,
+            "outputFormat": "RGB8",
+            "palette": {
+                "id": "lw.random-smooth",
+                "seed": 7,
+                "progress_step": 12
+            },
+            "effects": [
+                {
+                    "effects.core.default": {
+                        "phase_time_ms": 256,
+                        "scale_palette": true,
+                        "palette_step": 1
+                    }
+                }
+            ]
+        },
+        "generator-fill-random-cycle": {
+            "pixelCount": 16,
+            "durationMs": 60000,
+            "outputFormat": "RGB8",
+            "palette": {
+                "id": "lw.random-cycle",
+                "seed": 7,
+                "cycle_step": 8
+            },
+            "effects": [
+                {
+                    "effects.core.default": {
+                        "phase_time_ms": 256,
+                        "scale_palette": true,
+                        "palette_step": 1
+                    }
+                }
+            ]
+        }
+    }
+}

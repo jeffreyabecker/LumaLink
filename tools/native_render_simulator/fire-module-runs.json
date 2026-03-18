@@ -1,0 +1,187 @@
+{
+    "runs": {
+        "fire-chroma-fill": {
+            "pixelCount": 16,
+            "durationMs": 60000,
+            "outputFormat": "RGB8",
+            "palette": {
+                "id": "effects.fire.chroma-palette",
+                "palette_resolution": 64,
+                "cooling_bias": 55,
+                "flare_intensity": 120,
+                "phase_rate": 128,
+                "hotspot_threshold": 176
+            },
+            "effects": [
+                {
+                    "effects.core.default": {
+                        "phase_time_ms": 0,
+                        "scale_palette": true,
+                        "palette_step": 1
+                    }
+                }
+            ]
+        },
+        "fire-chroma-colorloop": {
+            "pixelCount": 16,
+            "durationMs": 60000,
+            "outputFormat": "RGB8",
+            "palette": {
+                "id": "effects.fire.chroma-palette",
+                "palette_resolution": 64,
+                "phase_rate": 128
+            },
+            "effects": [
+                {
+                    "effects.core.colorloop": {
+                        "phase_time_ms": 256,
+                        "scale_palette": true,
+                        "palette_step": 1
+                    }
+                }
+            ]
+        },
+        "fire-chroma-space-overlay": {
+            "pixelCount": 16,
+            "durationMs": 60000,
+            "outputFormat": "RGB8",
+            "palette": {
+                "id": "effects.fire.chroma-palette",
+                "palette_resolution": 64,
+                "phase_rate": 128
+            },
+            "effects": [
+                {
+                    "effects.core.default": {
+                        "phase_time_ms": 0,
+                        "scale_palette": true,
+                        "palette_step": 1
+                    }
+                },
+                {
+                    "effects.core.intensity-in-space-overlay": {
+                        "phase_time_ms": 256,
+                        "minimum_level": 0.0,
+                        "maximum_level": 1.0,
+                        "waveform": "triangle",
+                        "background_mode": "black",
+                        "palette_step": 1
+                    }
+                }
+            ]
+        },
+        "fire-chroma-brightness-auto-fill": {
+            "pixelCount": 16,
+            "durationMs": 60000,
+            "outputFormat": "RGB8",
+            "palette": {
+                "id": "effects.fire.chroma-palette",
+                "palette_resolution": 64,
+                "cooling_bias": 55,
+                "flare_intensity": 120,
+                "phase_rate": 128,
+                "hotspot_threshold": 176
+            },
+            "effects": [
+                {
+                    "effects.core.default": {
+                        "phase_time_ms": 0,
+                        "scale_palette": true,
+                        "palette_step": 1
+                    }
+                },
+                {
+                    "effects.fire.brightness-overlay": {
+                        "minimum_level": 0.125,
+                        "maximum_level": 1.0,
+                        "hotspot_source": "auto"
+                    }
+                }
+            ]
+        },
+        "fire-chroma-brightness-encoded-fill": {
+            "pixelCount": 16,
+            "durationMs": 60000,
+            "outputFormat": "RGB8",
+            "palette": {
+                "id": "effects.fire.chroma-palette",
+                "palette_resolution": 64,
+                "cooling_bias": 55,
+                "flare_intensity": 120,
+                "phase_rate": 128,
+                "hotspot_threshold": 176
+            },
+            "effects": [
+                {
+                    "effects.core.default": {
+                        "phase_time_ms": 0,
+                        "scale_palette": true,
+                        "palette_step": 1
+                    }
+                },
+                {
+                    "effects.fire.brightness-overlay": {
+                        "minimum_level": 0.125,
+                        "maximum_level": 1.0,
+                        "hotspot_source": "encoded_only"
+                    }
+                }
+            ]
+        },
+        "fire-chroma-brightness-derived-fill": {
+            "pixelCount": 16,
+            "durationMs": 60000,
+            "outputFormat": "RGB8",
+            "palette": {
+                "id": "effects.fire.chroma-palette",
+                "palette_resolution": 64,
+                "cooling_bias": 55,
+                "flare_intensity": 120,
+                "phase_rate": 128,
+                "hotspot_threshold": 176
+            },
+            "effects": [
+                {
+                    "effects.core.default": {
+                        "phase_time_ms": 0,
+                        "scale_palette": true,
+                        "palette_step": 1
+                    }
+                },
+                {
+                    "effects.fire.brightness-overlay": {
+                        "minimum_level": 0.125,
+                        "maximum_level": 1.0,
+                        "hotspot_source": "derived_only"
+                    }
+                }
+            ]
+        },
+        "fire-chroma-colorloop-brightness-auto": {
+            "pixelCount": 16,
+            "durationMs": 60000,
+            "outputFormat": "RGB8",
+            "palette": {
+                "id": "effects.fire.chroma-palette",
+                "palette_resolution": 64,
+                "phase_rate": 128
+            },
+            "effects": [
+                {
+                    "effects.core.colorloop": {
+                        "phase_time_ms": 256,
+                        "scale_palette": true,
+                        "palette_step": 1
+                    }
+                },
+                {
+                    "effects.fire.brightness-overlay": {
+                        "minimum_level": 0.125,
+                        "maximum_level": 1.0,
+                        "hotspot_source": "auto"
+                    }
+                }
+            ]
+        }
+    }
+}

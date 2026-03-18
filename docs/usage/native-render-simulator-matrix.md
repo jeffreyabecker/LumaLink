@@ -96,6 +96,15 @@ Suggested module palette coverage:
 | fire-chroma-colorloop | `effects.fire.chroma-palette` | `effects.core.colorloop` | colorloop `phase_time_ms=256`; palette `palette_resolution=64`, `phase_rate=128` | `16384 ms` | Verifies interaction between source-side palette scrolling and fire-palette self-evolution |
 | fire-chroma-space-overlay | `effects.fire.chroma-palette` | `effects.core.default` + `effects.core.intensity-in-space-overlay` | fill `phase_time_ms=0`; overlay `phase_time_ms=256`, `waveform=triangle`; palette `phase_rate=128` | `16384 ms` | Verifies that the fire chroma palette behaves sensibly under post-color space-domain intensity shaping |
 
+Suggested fire module effect coverage:
+
+| Run family | Palette | Suggested effect chain | Key parameters | Minimum runtime | Why it matters |
+| --- | --- | --- | --- | --- | --- |
+| fire-chroma-brightness-auto-fill | `effects.fire.chroma-palette` | `effects.core.default` + `effects.fire.brightness-overlay` | fill `phase_time_ms=0`; fire overlay `minimum_level=0.125`, `maximum_level=1.0`, `hotspot_source=auto`; palette `palette_resolution=64`, `cooling_bias=55`, `flare_intensity=120`, `phase_rate=128`, `hotspot_threshold=176` | `16384 ms` | Verifies the intended fire-module pairing where encoded hotspot metadata from the fire chroma palette drives the fire brightness overlay |
+| fire-chroma-brightness-encoded-fill | `effects.fire.chroma-palette` | `effects.core.default` + `effects.fire.brightness-overlay` | fill `phase_time_ms=0`; fire overlay `minimum_level=0.125`, `maximum_level=1.0`, `hotspot_source=encoded_only`; palette `palette_resolution=64`, `cooling_bias=55`, `flare_intensity=120`, `phase_rate=128`, `hotspot_threshold=176` | `16384 ms` | Proves the explicit encoded-hotspot path works without falling back to derived brightness estimation |
+| fire-chroma-brightness-derived-fill | `effects.fire.chroma-palette` | `effects.core.default` + `effects.fire.brightness-overlay` | fill `phase_time_ms=0`; fire overlay `minimum_level=0.125`, `maximum_level=1.0`, `hotspot_source=derived_only`; palette `palette_resolution=64`, `cooling_bias=55`, `flare_intensity=120`, `phase_rate=128`, `hotspot_threshold=176` | `16384 ms` | Compares the derived warm-brightness fallback path against the encoded-hotspot path on the same fire source |
+| fire-chroma-colorloop-brightness-auto | `effects.fire.chroma-palette` | `effects.core.colorloop` + `effects.fire.brightness-overlay` | colorloop `phase_time_ms=256`; fire overlay `minimum_level=0.125`, `maximum_level=1.0`, `hotspot_source=auto`; palette `palette_resolution=64`, `phase_rate=128` | `16384 ms` | Verifies that fire brightness shaping remains coherent when the fire palette is also being scrolled by a source-stage effect |
+
 Suggested generator palette matrix:
 
 | Run family | Palette | Suggested effect chain | Key parameters | Minimum runtime | Why it matters |
@@ -153,6 +162,7 @@ For actual simulator input files, split the matrix into smaller themed documents
 - `colorloop-overlay-runs.json`: ColorLoop plus space/time overlay combinations
 - `waveform-sweep-runs.json`: single-color Fill plus full waveform sweeps
 - `stress-runs.json`: palette-step, background-mode, and determinism checks
+- `fire-module-runs.json`: fire module palette coverage plus the fire brightness overlay interaction runs
 
 That keeps each output set readable and makes it easier to diff one behavior family at a time.
 
