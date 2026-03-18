@@ -89,13 +89,14 @@ struct SimulationConfig
 struct NamedSimulationConfig
 {
     std::string runName{};
+    std::string serializedSpecJson{};
     SimulationConfig config{};
 };
 
 struct SimulationRow
 {
     uint32_t timestampMs = 0;
-    std::string encodedPixels{};
+    std::vector<uint8_t> pixelBytes{};
 };
 
 struct SimulationResult
@@ -528,6 +529,7 @@ findParameterDescriptor(const std::span<const Render::EffectParameterDescriptor>
     {
         NamedSimulationConfig run;
         run.runName.clear();
+        serializeJson(root, run.serializedSpecJson);
         if (!parseSingleSimulationConfig(root, run.config, errorMessage))
         {
             return false;
@@ -556,7 +558,9 @@ findParameterDescriptor(const std::span<const Render::EffectParameterDescriptor>
 
         NamedSimulationConfig run;
         run.runName = runName;
-        if (!parseSingleSimulationConfig(runEntry.value().as<JsonObjectConst>(), run.config, errorMessage))
+        const JsonObjectConst runObject = runEntry.value().as<JsonObjectConst>();
+        serializeJson(runObject, run.serializedSpecJson);
+        if (!parseSingleSimulationConfig(runObject, run.config, errorMessage))
         {
             errorMessage = "Run '" + runName + "': " + errorMessage;
             return false;
@@ -710,26 +714,56 @@ void applyPaletteParameters(RuntimePaletteInterface& palette, const std::vector<
     return color[channel];
 }
 
-void appendHexValue(std::string& output, const uint32_t value, const uint8_t digits)
-{
-    static constexpr char HexDigits[] = "0123456789ABCDEF";
-
-    for (int shift = static_cast<int>(digits - 1) * 4; shift >= 0; shift -= 4)
-    {
-        output.push_back(HexDigits[(value >> shift) & 0x0FU]);
-    }
-}
-
 [[nodiscard]] uint8_t downscaleToU8(const uint16_t value)
 {
     return static_cast<uint8_t>((static_cast<uint32_t>(value) + 128U) / 257U);
 }
 
-[[nodiscard]] std::string encodePixels(const PixelView& pixels, const OutputEncoding& encoding)
+void appendLittleEndianU16(std::vector<uint8_t>& output, const uint16_t value)
 {
-    const uint8_t digitsPerChannel = encoding.sixteenBit ? 4U : 2U;
-    std::string encoded;
-    encoded.reserve(pixels.size() * encoding.channels.size() * digitsPerChannel);
+    output.push_back(static_cast<uint8_t>(value & 0x00FFU));
+    output.push_back(static_cast<uint8_t>((value >> 8) & 0x00FFU));
+}
+
+void appendLittleEndianU32(std::ostream& output, const uint32_t value)
+{
+    const std::array<uint8_t, 4> bytes = {
+        static_cast<uint8_t>(value & 0x000000FFU),
+        static_cast<uint8_t>((value >> 8) & 0x000000FFU),
+        static_cast<uint8_t>((value >> 16) & 0x000000FFU),
+        static_cast<uint8_t>((value >> 24) & 0x000000FFU),
+    };
+    output.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
+}
+
+void appendLittleEndianU16(std::ostream& output, const uint16_t value)
+{
+    const std::array<uint8_t, 2> bytes = {
+        static_cast<uint8_t>(value & 0x00FFU),
+        static_cast<uint8_t>((value >> 8) & 0x00FFU),
+    };
+    output.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
+}
+
+[[nodiscard]] uint8_t bytesPerChannel(const OutputEncoding& encoding)
+{
+    return encoding.sixteenBit ? 2U : 1U;
+}
+
+[[nodiscard]] uint8_t channelCount(const OutputEncoding& encoding)
+{
+    return static_cast<uint8_t>(encoding.channels.size());
+}
+
+[[nodiscard]] uint32_t pixelPayloadSize(const OutputEncoding& encoding)
+{
+    return static_cast<uint32_t>(channelCount(encoding)) * bytesPerChannel(encoding);
+}
+
+[[nodiscard]] std::vector<uint8_t> encodePixels(const PixelView& pixels, const OutputEncoding& encoding)
+{
+    std::vector<uint8_t> encoded;
+    encoded.reserve(pixels.size() * pixelPayloadSize(encoding));
 
     for (const Color& pixel : pixels)
     {
@@ -738,11 +772,11 @@ void appendHexValue(std::string& output, const uint32_t value, const uint8_t dig
             const uint16_t value = channelValue(pixel, channel);
             if (encoding.sixteenBit)
             {
-                appendHexValue(encoded, value, digitsPerChannel);
+                appendLittleEndianU16(encoded, value);
             }
             else
             {
-                appendHexValue(encoded, downscaleToU8(value), digitsPerChannel);
+                encoded.push_back(downscaleToU8(value));
             }
         }
     }
@@ -751,6 +785,7 @@ void appendHexValue(std::string& output, const uint32_t value, const uint8_t dig
 }
 
 [[nodiscard]] bool writeSimulationOutput(const std::filesystem::path& outputPath, const SimulationConfig& config,
+                                         const std::string_view specTitle, const std::string_view serializedSpecJson,
                                          const SimulationResult& result, std::string& errorMessage)
 {
     if (!ensureParentDirectory(outputPath, errorMessage))
@@ -765,11 +800,78 @@ void appendHexValue(std::string& output, const uint32_t value, const uint8_t dig
         return false;
     }
 
-    output << "T:" << config.durationMs << ",P:" << config.pixelCount << ",O:" << config.outputFormat
-           << ",N:" << result.rows.size() << "\n";
+    const std::optional<OutputEncoding> encoding = tryParseOutputEncoding(config.outputFormat);
+    if (!encoding.has_value())
+    {
+        errorMessage = "Unsupported output format: " + config.outputFormat;
+        return false;
+    }
+
+    static constexpr uint16_t FormatVersion = 3;
+    static constexpr uint16_t HeaderSize = 40;
+    static constexpr std::array<char, 4> Magic = {'P', 'L', 'S', 'R'};
+
+    if (result.rows.size() > static_cast<std::size_t>(std::numeric_limits<uint32_t>::max()))
+    {
+        errorMessage = "Rendered frame count exceeds file format limits";
+        return false;
+    }
+
+    if (serializedSpecJson.size() > static_cast<std::size_t>(std::numeric_limits<uint32_t>::max()))
+    {
+        errorMessage = "Serialized spec exceeds file format limits";
+        return false;
+    }
+
+    if (specTitle.size() > static_cast<std::size_t>(std::numeric_limits<uint32_t>::max()))
+    {
+        errorMessage = "Spec title exceeds file format limits";
+        return false;
+    }
+
+    const uint32_t expectedPixelBytes = config.pixelCount * pixelPayloadSize(*encoding);
+    const uint32_t titleByteLength = static_cast<uint32_t>(specTitle.size());
+    const uint32_t specByteLength = static_cast<uint32_t>(serializedSpecJson.size());
+
+    output.write(Magic.data(), static_cast<std::streamsize>(Magic.size()));
+    appendLittleEndianU16(output, FormatVersion);
+    appendLittleEndianU16(output, HeaderSize);
+    appendLittleEndianU32(output, config.durationMs);
+    appendLittleEndianU32(output, config.pixelCount);
+    appendLittleEndianU32(output, static_cast<uint32_t>(result.rows.size()));
+
+    std::array<char, 8> formatField{};
+    const std::string_view formatName = encoding->name;
+    std::copy_n(formatName.begin(), std::min(formatName.size(), formatField.size()), formatField.begin());
+    output.write(formatField.data(), static_cast<std::streamsize>(formatField.size()));
+
+    output.put(static_cast<char>(channelCount(*encoding)));
+    output.put(static_cast<char>(bytesPerChannel(*encoding)));
+    appendLittleEndianU16(output, 0);
+    appendLittleEndianU32(output, titleByteLength);
+    appendLittleEndianU32(output, specByteLength);
+
     for (const SimulationRow& row : result.rows)
     {
-        output << row.timestampMs << ':' << row.encodedPixels << "\n";
+        if (row.pixelBytes.size() != expectedPixelBytes)
+        {
+            errorMessage = "Rendered frame payload size does not match output format";
+            return false;
+        }
+
+        appendLittleEndianU32(output, row.timestampMs);
+        output.write(reinterpret_cast<const char*>(row.pixelBytes.data()),
+                     static_cast<std::streamsize>(row.pixelBytes.size()));
+    }
+
+    if (titleByteLength > 0U)
+    {
+        output.write(specTitle.data(), static_cast<std::streamsize>(specTitle.size()));
+    }
+
+    if (specByteLength > 0U)
+    {
+        output.write(serializedSpecJson.data(), static_cast<std::streamsize>(serializedSpecJson.size()));
     }
 
     if (!output)
@@ -950,7 +1052,7 @@ void appendHexValue(std::string& output, const uint32_t value, const uint8_t dig
         {
             result.rows.push_back(SimulationRow{
                 .timestampMs = nowMs,
-                .encodedPixels = encodePixels(segment.pixels, outputEncoding),
+                .pixelBytes = encodePixels(segment.pixels, outputEncoding),
             });
         }
 
@@ -983,6 +1085,8 @@ void appendHexValue(std::string& output, const uint32_t value, const uint8_t dig
         message = std::string("Failed to parse simulation JSON: ") + parseError.c_str();
         return false;
     }
+
+    const std::string specTitle = configPath.filename().string();
 
     std::vector<NamedSimulationConfig> runs;
     bool multiRunInput = false;
@@ -1064,7 +1168,7 @@ void appendHexValue(std::string& output, const uint32_t value, const uint8_t dig
 
         const std::filesystem::path outputPath =
             multiRunInput ? appendRunNameToOutputPath(baseOutputPath, run.runName) : baseOutputPath;
-        if (!writeSimulationOutput(outputPath, run.config, result, message))
+        if (!writeSimulationOutput(outputPath, run.config, specTitle, run.serializedSpecJson, result, message))
         {
             if (!run.runName.empty())
             {

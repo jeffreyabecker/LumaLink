@@ -1,0 +1,1014 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PicoLED Native Simulator Visualizer</title>
+  <style>
+    :root {
+      --bg: #f4efe5;
+      --paper: rgba(255, 250, 242, 0.9);
+      --paper-strong: #fffdf8;
+      --ink: #1f2525;
+      --muted: #5d6865;
+      --line: rgba(31, 37, 37, 0.12);
+      --accent: #0f766e;
+      --accent-soft: rgba(15, 118, 110, 0.12);
+      --warm: #b85b24;
+      --shadow: 0 18px 40px rgba(70, 55, 35, 0.14);
+      --radius: 22px;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at top left, rgba(15, 118, 110, 0.16), transparent 28%),
+        radial-gradient(circle at top right, rgba(184, 91, 36, 0.18), transparent 24%),
+        linear-gradient(180deg, #f8f3e8 0%, #eee3d1 100%);
+      font-family: "Segoe UI", "Aptos", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      background: transparent;
+    }
+
+    code,
+    pre,
+    input,
+    button,
+    select {
+      font: inherit;
+    }
+
+    .app {
+      width: min(1080px, calc(100vw - 24px));
+      margin: 0 auto;
+      padding: 16px 0 24px;
+      display: grid;
+      gap: 16px;
+    }
+
+    .panel,
+    .dropzone {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      box-shadow: 0 10px 24px rgba(70, 55, 35, 0.08);
+    }
+
+    .eyebrow,
+    .label {
+      margin: 0 0 4px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    h1,
+    h2,
+    h3,
+    p {
+      margin: 0;
+    }
+
+    h2 {
+      font-size: 1.35rem;
+      line-height: 1.1;
+    }
+
+    h3 {
+      font-size: 1rem;
+      line-height: 1.2;
+    }
+
+    .meta-card p,
+    .hint,
+    .error-box,
+    .stat-note {
+      color: var(--muted);
+      line-height: 1.4;
+      font-size: 0.92rem;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+      align-items: start;
+    }
+
+    .panel {
+      padding: 16px;
+      display: grid;
+      gap: 12px;
+    }
+
+    .dropzone {
+      padding: 16px;
+      border-style: dashed;
+      display: grid;
+      gap: 10px;
+      background: rgba(255, 255, 255, 0.5);
+    }
+
+    .dropzone.is-dragover {
+      border-color: var(--accent);
+      background: rgba(15, 118, 110, 0.08);
+    }
+
+    .transport-row,
+    .field-grid,
+    .meta-grid,
+    .stats-grid {
+      display: grid;
+      gap: 10px;
+    }
+
+    .transport-row {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .field-grid,
+    .meta-grid,
+    .stats-grid {
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    }
+
+    .meta-card,
+    .stats-card,
+    .spec-card {
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.48);
+    }
+
+    .meta-card strong,
+    .stats-card strong {
+      display: block;
+      font-size: 0.95rem;
+      margin-top: 2px;
+      overflow-wrap: anywhere;
+    }
+
+    .input,
+    .button,
+    .range {
+      width: 100%;
+    }
+
+    .input,
+    .button {
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: var(--paper-strong);
+      color: var(--ink);
+      padding: 10px 12px;
+    }
+
+    .button {
+      cursor: pointer;
+      font-weight: 600;
+      transition: transform 120ms ease, background 120ms ease, border-color 120ms ease;
+    }
+
+    .button:hover:not(:disabled) {
+      transform: translateY(-1px);
+      border-color: rgba(15, 118, 110, 0.35);
+      background: #ffffff;
+    }
+
+    .button:disabled {
+      cursor: not-allowed;
+      opacity: 0.5;
+    }
+
+    .button.is-primary {
+      background: var(--accent);
+      color: #f6fffd;
+      border-color: var(--accent);
+    }
+
+    .button.is-warm {
+      background: rgba(184, 91, 36, 0.12);
+      color: var(--warm);
+      border-color: rgba(184, 91, 36, 0.22);
+    }
+
+    .control-block {
+      display: grid;
+      gap: 8px;
+    }
+
+    .range {
+      accent-color: var(--accent);
+    }
+
+    .range-readout {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .canvas-shell {
+      position: relative;
+      border-radius: 18px;
+      overflow-x: auto;
+      overflow-y: hidden;
+      border: 1px solid rgba(17, 24, 24, 0.12);
+      background:
+        linear-gradient(180deg, rgba(21, 30, 30, 0.95), rgba(10, 15, 15, 0.98)),
+        radial-gradient(circle at top center, rgba(255, 255, 255, 0.04), transparent 34%);
+      min-height: 200px;
+    }
+
+    canvas {
+      display: block;
+      min-width: 100%;
+      height: clamp(180px, 32vh, 260px);
+    }
+
+    .canvas-overlay {
+      position: absolute;
+      inset: auto 14px 12px 14px;
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      pointer-events: none;
+      color: rgba(239, 248, 247, 0.92);
+      font-size: 0.82rem;
+    }
+
+    .canvas-overlay strong {
+      display: block;
+      font-size: 0.95rem;
+      margin-top: 2px;
+    }
+
+    .error-box {
+      display: none;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1px solid rgba(184, 91, 36, 0.28);
+      background: rgba(184, 91, 36, 0.08);
+      color: #7b3514;
+    }
+
+    .error-box.is-visible {
+      display: block;
+    }
+
+    .empty-canvas-note {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      padding: 16px;
+      color: rgba(239, 248, 247, 0.76);
+      pointer-events: none;
+      font-size: 0.92rem;
+    }
+
+    .empty-canvas-note strong {
+      display: block;
+      font-size: 1rem;
+      margin-bottom: 6px;
+    }
+
+    .canvas-shell::-webkit-scrollbar {
+      height: 10px;
+    }
+
+    .canvas-shell::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.16);
+      border-radius: 999px;
+    }
+
+    .spec-card {
+      display: grid;
+      gap: 8px;
+    }
+
+    .spec-card summary {
+      cursor: pointer;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .spec-viewer {
+      margin: 0;
+      max-height: 220px;
+      overflow: auto;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.72);
+      color: var(--ink);
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: 0.8rem;
+      line-height: 1.45;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    @media (max-width: 980px) {
+      .app {
+        width: min(100vw - 20px, 100%);
+        padding-top: 12px;
+      }
+
+      .layout,
+      .transport-row,
+      .field-grid,
+      .meta-grid,
+      .stats-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .panel,
+      .dropzone {
+        padding: 14px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <section class="layout">
+      <section class="panel">
+        <div>
+          <p class="eyebrow">Native Simulator Visualizer</p>
+          <h2>Load Strip Output</h2>
+          <p class="hint">Open a simulator capture and preview it as a horizontal strip.</p>
+        </div>
+
+        <section id="dropzone" class="dropzone">
+          <div>
+            <p class="label">Upload</p>
+            <h3>Select or drop a simulator output file</h3>
+            <p class="hint">Validates the 32-byte header and decodes fixed-size frame records.</p>
+          </div>
+          <label class="button is-primary" for="fileInput">Choose File</label>
+          <input id="fileInput" class="input" type="file" accept=".bin,.dat,.plsr,application/octet-stream">
+        </section>
+
+        <section id="errorBox" class="error-box" aria-live="polite"></section>
+
+        <section class="transport-row">
+          <button id="playButton" class="button is-primary" type="button" disabled>Play</button>
+          <button id="pauseButton" class="button" type="button" disabled>Pause</button>
+          <button id="resetButton" class="button" type="button" disabled>Reset</button>
+          <button id="fitButton" class="button" type="button" disabled>Refit View</button>
+        </section>
+
+        <section class="field-grid">
+          <label class="control-block">
+            <span class="label">Playback Speed</span>
+            <select id="speedSelect" class="input" disabled>
+              <option value="0.25">0.25x</option>
+              <option value="0.5">0.5x</option>
+              <option value="1" selected>1x</option>
+              <option value="2">2x</option>
+              <option value="4">4x</option>
+            </select>
+          </label>
+          <label class="control-block">
+            <span class="label">Pixel Scale</span>
+            <input id="pixelScaleRange" class="range" type="range" min="2" max="48" step="1" value="18" disabled>
+            <span id="pixelScaleReadout" class="range-readout"><span>LED size</span><span>18 px</span></span>
+          </label>
+        </section>
+
+        <section class="control-block">
+          <span class="label">Timeline</span>
+          <input id="timelineRange" class="range" type="range" min="0" max="0" step="1" value="0" disabled>
+          <div id="timelineReadout" class="range-readout"><span>0 ms</span><span>Frame 0 / 0</span></div>
+        </section>
+
+        <section class="meta-grid" id="metaGrid">
+          <article class="meta-card">
+            <p class="label">Version</p>
+            <strong id="metaVersion">-</strong>
+          </article>
+          <article class="meta-card">
+            <p class="label">Spec Title</p>
+            <strong id="metaSpecTitle">-</strong>
+          </article>
+          <article class="meta-card">
+            <p class="label">Output Format</p>
+            <strong id="metaFormat">-</strong>
+          </article>
+          <article class="meta-card">
+            <p class="label">Pixel Count</p>
+            <strong id="metaPixels">-</strong>
+          </article>
+          <article class="meta-card">
+            <p class="label">Frame Count</p>
+            <strong id="metaFrames">-</strong>
+          </article>
+        </section>
+      </section>
+
+      <section class="panel">
+        <div>
+          <p class="eyebrow">Strip Preview</p>
+          <h2>Horizontal Playback</h2>
+        </div>
+
+        <div class="canvas-shell">
+          <canvas id="previewCanvas" width="1280" height="720"></canvas>
+          <div id="emptyCanvasNote" class="empty-canvas-note">
+            <div>
+              <strong>No file loaded yet</strong>
+              Drop a simulator capture to preview it.
+            </div>
+          </div>
+          <div class="canvas-overlay">
+            <div>
+              <span class="label">Current Frame</span>
+              <strong id="overlayFrame">-</strong>
+            </div>
+            <div>
+              <span class="label">Timestamp</span>
+              <strong id="overlayTime">-</strong>
+            </div>
+            <div>
+              <span class="label">Strip Span</span>
+              <strong id="overlayLayout">-</strong>
+            </div>
+          </div>
+        </div>
+
+        <section class="stats-grid">
+          <article class="stats-card">
+            <p class="label">Frame Record Size</p>
+            <strong id="statFrameRecord">-</strong>
+          </article>
+          <article class="stats-card">
+            <p class="label">Payload Per Pixel</p>
+            <strong id="statPixelPayload">-</strong>
+          </article>
+          <article class="stats-card">
+            <p class="label">Duration</p>
+            <strong id="statDuration">-</strong>
+          </article>
+          <article class="stats-card">
+            <p class="label">Channel Layout</p>
+            <strong id="statChannels">-</strong>
+          </article>
+        </section>
+
+        <details class="spec-card" id="specCard">
+          <summary>Embedded Parsed Spec</summary>
+          <p class="hint">Shown when the simulator artifact carries a parsed JSON spec blob.</p>
+          <pre id="specViewer" class="spec-viewer">No embedded spec present.</pre>
+        </details>
+      </section>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      const FORMAT_INFO = {
+        RGB8: { channelCount: 3, bytesPerChannel: 1, channels: ["R", "G", "B"] },
+        RGB16: { channelCount: 3, bytesPerChannel: 2, channels: ["R", "G", "B"] },
+        RGBW8: { channelCount: 4, bytesPerChannel: 1, channels: ["R", "G", "B", "W"] },
+        RGBW16: { channelCount: 4, bytesPerChannel: 2, channels: ["R", "G", "B", "W"] },
+        RGBCW8: { channelCount: 5, bytesPerChannel: 1, channels: ["R", "G", "B", "C", "W"] },
+        RGBCW16: { channelCount: 5, bytesPerChannel: 2, channels: ["R", "G", "B", "C", "W"] }
+      };
+
+      const elements = {
+        dropzone: document.getElementById("dropzone"),
+        fileInput: document.getElementById("fileInput"),
+        errorBox: document.getElementById("errorBox"),
+        playButton: document.getElementById("playButton"),
+        pauseButton: document.getElementById("pauseButton"),
+        resetButton: document.getElementById("resetButton"),
+        fitButton: document.getElementById("fitButton"),
+        speedSelect: document.getElementById("speedSelect"),
+        pixelScaleRange: document.getElementById("pixelScaleRange"),
+        pixelScaleReadout: document.getElementById("pixelScaleReadout"),
+        timelineRange: document.getElementById("timelineRange"),
+        timelineReadout: document.getElementById("timelineReadout"),
+        metaVersion: document.getElementById("metaVersion"),
+        metaSpecTitle: document.getElementById("metaSpecTitle"),
+        metaFormat: document.getElementById("metaFormat"),
+        metaPixels: document.getElementById("metaPixels"),
+        metaFrames: document.getElementById("metaFrames"),
+        canvasShell: document.querySelector(".canvas-shell"),
+        canvas: document.getElementById("previewCanvas"),
+        emptyCanvasNote: document.getElementById("emptyCanvasNote"),
+        overlayFrame: document.getElementById("overlayFrame"),
+        overlayTime: document.getElementById("overlayTime"),
+        overlayLayout: document.getElementById("overlayLayout"),
+        statFrameRecord: document.getElementById("statFrameRecord"),
+        statPixelPayload: document.getElementById("statPixelPayload"),
+        statDuration: document.getElementById("statDuration"),
+        statChannels: document.getElementById("statChannels"),
+        specCard: document.getElementById("specCard"),
+        specViewer: document.getElementById("specViewer")
+      };
+
+      const context = elements.canvas.getContext("2d");
+      const state = {
+        fileName: "",
+        simulation: null,
+        currentFrameIndex: 0,
+        isPlaying: false,
+        playbackStartPerformanceMs: 0,
+        playbackStartTimestampMs: 0,
+        animationFrameId: 0,
+        speed: 1,
+        pixelScale: Number.parseInt(elements.pixelScaleRange.value, 10)
+      };
+
+      const STRIP_PADDING_X = 28;
+      const STRIP_PADDING_Y = 46;
+
+      function setError(message) {
+        if (!message) {
+          elements.errorBox.textContent = "";
+          elements.errorBox.classList.remove("is-visible");
+          return;
+        }
+
+        elements.errorBox.textContent = message;
+        elements.errorBox.classList.add("is-visible");
+      }
+
+      function setControlsEnabled(enabled) {
+        elements.playButton.disabled = !enabled;
+        elements.pauseButton.disabled = !enabled;
+        elements.resetButton.disabled = !enabled;
+        elements.fitButton.disabled = !enabled;
+        elements.speedSelect.disabled = !enabled;
+        elements.pixelScaleRange.disabled = !enabled;
+        elements.timelineRange.disabled = !enabled;
+      }
+
+      function readAscii(view, start, length) {
+        let text = "";
+        for (let index = 0; index < length; index += 1) {
+          const code = view.getUint8(start + index);
+          if (code === 0) {
+            break;
+          }
+          text += String.fromCharCode(code);
+        }
+        return text;
+      }
+
+      function formatMilliseconds(value) {
+        return `${Math.round(value)} ms`;
+      }
+
+      function formatBytes(value) {
+        if (value < 1024) {
+          return `${value} bytes`;
+        }
+
+        if (value < 1024 * 1024) {
+          return `${(value / 1024).toFixed(1)} KB`;
+        }
+
+        return `${(value / (1024 * 1024)).toFixed(2)} MB`;
+      }
+
+      function parseSimulationFile(buffer) {
+        if (buffer.byteLength < 32) {
+          throw new Error("File is shorter than the 32-byte simulator header.");
+        }
+
+        const view = new DataView(buffer);
+        const magic = readAscii(view, 0, 4);
+        if (magic !== "PLSR") {
+          throw new Error("Invalid file magic. Expected PLSR.");
+        }
+
+        const version = view.getUint16(4, true);
+        const headerSize = view.getUint16(6, true);
+        const durationMs = view.getUint32(8, true);
+        const pixelCount = view.getUint32(12, true);
+        const frameCount = view.getUint32(16, true);
+        const outputFormat = readAscii(view, 20, 8);
+        const channelCount = view.getUint8(28);
+        const bytesPerChannel = view.getUint8(29);
+
+        if (headerSize < 32) {
+          throw new Error("Header size is smaller than the required 32 bytes.");
+        }
+
+        const formatInfo = FORMAT_INFO[outputFormat];
+        if (!formatInfo) {
+          throw new Error(`Unsupported output format: ${outputFormat || "<empty>"}.`);
+        }
+
+        if (formatInfo.channelCount !== channelCount || formatInfo.bytesPerChannel !== bytesPerChannel) {
+          throw new Error("Header channel layout does not match the declared output format.");
+        }
+
+        const pixelPayloadSize = channelCount * bytesPerChannel;
+        const framePayloadSize = pixelCount * pixelPayloadSize;
+        const frameRecordSize = 4 + framePayloadSize;
+        const titleByteLength = headerSize >= 40 ? view.getUint32(32, true) : 0;
+        const specByteLength = headerSize >= 40 ? view.getUint32(36, true) : (headerSize >= 36 ? view.getUint32(32, true) : 0);
+
+        if (frameRecordSize <= 4) {
+          throw new Error("Frame record size is invalid.");
+        }
+
+        const remainingBytes = buffer.byteLength - headerSize;
+        const frameBytes = frameCount * frameRecordSize;
+        if (remainingBytes < 0 || remainingBytes < (frameBytes + titleByteLength + specByteLength)) {
+          throw new Error("File is shorter than the declared frame payload and spec metadata.");
+        }
+
+        const extraBytes = remainingBytes - frameBytes - titleByteLength - specByteLength;
+        if (extraBytes !== 0) {
+          throw new Error("File length does not match the declared frame payload and embedded spec size.");
+        }
+
+        const frames = [];
+        let offset = headerSize;
+        for (let index = 0; index < frameCount; index += 1) {
+          const timestampMs = view.getUint32(offset, true);
+          const payload = new Uint8Array(buffer, offset + 4, framePayloadSize);
+          frames.push({ timestampMs, payload });
+          offset += frameRecordSize;
+        }
+
+        let specTitle = "";
+        if (titleByteLength > 0) {
+          specTitle = new TextDecoder("utf-8", { fatal: false }).decode(new Uint8Array(buffer, offset, titleByteLength));
+          offset += titleByteLength;
+        }
+
+        let specJson = "";
+        if (specByteLength > 0) {
+          specJson = new TextDecoder("utf-8", { fatal: false }).decode(new Uint8Array(buffer, offset, specByteLength));
+        }
+
+        return {
+          version,
+          headerSize,
+          durationMs,
+          pixelCount,
+          frameCount,
+          outputFormat,
+          channelCount,
+          bytesPerChannel,
+          pixelPayloadSize,
+          framePayloadSize,
+          frameRecordSize,
+          titleByteLength,
+          specTitle,
+          specByteLength,
+          specJson,
+          fileSize: buffer.byteLength,
+          channels: formatInfo.channels,
+          frames
+        };
+      }
+
+      function updateSpecView(simulation) {
+        if (simulation && simulation.specByteLength > 0 && simulation.specJson) {
+          elements.specViewer.textContent = simulation.specJson;
+          elements.specCard.open = false;
+          return;
+        }
+
+        elements.specViewer.textContent = "No embedded spec present.";
+        elements.specCard.open = false;
+      }
+
+      function decodeChannelValue(payload, offset, bytesPerChannel) {
+        if (bytesPerChannel === 1) {
+          return payload[offset] / 255;
+        }
+
+        const value = payload[offset] | (payload[offset + 1] << 8);
+        return value / 65535;
+      }
+
+      function rgbFromPixel(payload, pixelIndex, simulation) {
+        const baseOffset = pixelIndex * simulation.pixelPayloadSize;
+        const values = [];
+        for (let channelIndex = 0; channelIndex < simulation.channelCount; channelIndex += 1) {
+          values.push(decodeChannelValue(payload, baseOffset + (channelIndex * simulation.bytesPerChannel), simulation.bytesPerChannel));
+        }
+
+        const red = values[0] || 0;
+        const green = values[1] || 0;
+        const blue = values[2] || 0;
+        const cool = simulation.outputFormat.startsWith("RGBCW") ? (values[3] || 0) : 0;
+        const white = simulation.outputFormat.includes("W") ? (values[simulation.outputFormat.startsWith("RGBCW") ? 4 : 3] || 0) : 0;
+
+        const mixedRed = Math.max(0, Math.min(255, Math.round((red + white + (cool * 0.18)) * 255)));
+        const mixedGreen = Math.max(0, Math.min(255, Math.round((green + white + (cool * 0.22)) * 255)));
+        const mixedBlue = Math.max(0, Math.min(255, Math.round((blue + white + cool) * 255)));
+
+        return { red: mixedRed, green: mixedGreen, blue: mixedBlue, white, cool };
+      }
+
+      function computeStripLayout(pixelCount) {
+        return {
+          columns: Math.max(1, pixelCount),
+          rows: 1
+        };
+      }
+
+      function computeStripMetrics(pixelCount, pixelScale) {
+        const ledSize = Math.max(2, pixelScale);
+        const gap = Math.max(1, Math.floor(ledSize * 0.18));
+        const totalWidth = (pixelCount * ledSize) + (Math.max(0, pixelCount - 1) * gap);
+        return { ledSize, gap, totalWidth };
+      }
+
+      function fitPixelScale() {
+        if (!state.simulation) {
+          return;
+        }
+
+        const shellWidth = Math.max(320, Math.floor(elements.canvasShell.clientWidth || elements.canvas.width));
+        const shellHeight = Math.max(240, Math.floor(elements.canvas.getBoundingClientRect().height || elements.canvas.height));
+        const fitWidth = Math.floor((shellWidth - (STRIP_PADDING_X * 2)) / Math.max(1, state.simulation.pixelCount));
+        const fitHeight = Math.floor(shellHeight - (STRIP_PADDING_Y * 2));
+        const nextScale = Math.max(2, Math.min(48, Math.min(fitWidth, fitHeight)));
+
+        state.pixelScale = nextScale;
+        elements.pixelScaleRange.value = String(nextScale);
+        elements.pixelScaleReadout.innerHTML = `<span>LED size</span><span>${nextScale} px</span>`;
+        renderCurrentFrame();
+      }
+
+      function resizeCanvasToDisplaySize(simulation) {
+        const shellWidth = Math.max(320, Math.round(elements.canvasShell.clientWidth || elements.canvas.width));
+        const rect = elements.canvas.getBoundingClientRect();
+        const nextHeight = Math.max(240, Math.round(rect.height || elements.canvas.height));
+        let nextWidth = shellWidth;
+
+        if (simulation) {
+          const strip = computeStripMetrics(simulation.pixelCount, state.pixelScale);
+          nextWidth = Math.max(shellWidth, strip.totalWidth + (STRIP_PADDING_X * 2));
+        }
+
+        if (elements.canvas.width !== nextWidth || elements.canvas.height !== nextHeight) {
+          elements.canvas.width = nextWidth;
+          elements.canvas.height = nextHeight;
+        }
+      }
+
+      function renderBackground() {
+        resizeCanvasToDisplaySize(state.simulation);
+        const width = elements.canvas.width;
+        const height = elements.canvas.height;
+
+        const gradient = context.createLinearGradient(0, 0, 0, height);
+        gradient.addColorStop(0, "#1d2a2a");
+        gradient.addColorStop(1, "#0c1212");
+        context.fillStyle = gradient;
+        context.fillRect(0, 0, width, height);
+
+        context.strokeStyle = "rgba(255, 255, 255, 0.05)";
+        context.lineWidth = 1;
+        for (let x = 24; x < width; x += 28) {
+          context.beginPath();
+          context.moveTo(x, 0);
+          context.lineTo(x, height);
+          context.stroke();
+        }
+
+        const stripHeight = Math.max(18, Math.min(40, state.pixelScale + 10));
+        const stripY = Math.floor((height - stripHeight) / 2);
+        context.fillStyle = "rgba(255, 255, 255, 0.03)";
+        context.fillRect(18, stripY, Math.max(0, width - 36), stripHeight);
+      }
+
+      function renderFrame(frameIndex) {
+        if (!state.simulation || !state.simulation.frames.length) {
+          renderBackground();
+          return;
+        }
+
+        const safeIndex = Math.max(0, Math.min(frameIndex, state.simulation.frames.length - 1));
+        state.currentFrameIndex = safeIndex;
+
+        renderBackground();
+
+        const frame = state.simulation.frames[safeIndex];
+        const layout = computeStripLayout(state.simulation.pixelCount);
+        const strip = computeStripMetrics(state.simulation.pixelCount, state.pixelScale);
+        const originX = Math.max(STRIP_PADDING_X, Math.floor((elements.canvas.width - strip.totalWidth) / 2));
+        const originY = Math.floor((elements.canvas.height - strip.ledSize) / 2);
+
+        for (let pixelIndex = 0; pixelIndex < state.simulation.pixelCount; pixelIndex += 1) {
+          const x = originX + (pixelIndex * (strip.ledSize + strip.gap));
+          const color = rgbFromPixel(frame.payload, pixelIndex, state.simulation);
+
+          context.fillStyle = `rgb(${color.red}, ${color.green}, ${color.blue})`;
+          context.fillRect(x, originY, strip.ledSize, strip.ledSize);
+
+          context.strokeStyle = "rgba(255, 255, 255, 0.12)";
+          context.strokeRect(x + 0.5, originY + 0.5, Math.max(0, strip.ledSize - 1), Math.max(0, strip.ledSize - 1));
+        }
+
+        elements.timelineRange.value = String(safeIndex);
+        elements.timelineReadout.innerHTML = `<span>${formatMilliseconds(frame.timestampMs)}</span><span>Frame ${safeIndex + 1} / ${state.simulation.frameCount}</span>`;
+        elements.overlayFrame.textContent = `${safeIndex + 1} / ${state.simulation.frameCount}`;
+        elements.overlayTime.textContent = formatMilliseconds(frame.timestampMs);
+        elements.overlayLayout.textContent = `${layout.columns} LEDs`;
+      }
+
+      function renderCurrentFrame() {
+        renderFrame(state.currentFrameIndex);
+      }
+
+      function stopPlayback() {
+        state.isPlaying = false;
+        if (state.animationFrameId) {
+          cancelAnimationFrame(state.animationFrameId);
+          state.animationFrameId = 0;
+        }
+      }
+
+      function findFrameIndexForTimestamp(simulation, timestampMs) {
+        let index = 0;
+        while (index + 1 < simulation.frames.length && simulation.frames[index + 1].timestampMs <= timestampMs) {
+          index += 1;
+        }
+        return index;
+      }
+
+      function animationTick(nowMs) {
+        if (!state.isPlaying || !state.simulation) {
+          return;
+        }
+
+        const elapsedWallClockMs = nowMs - state.playbackStartPerformanceMs;
+        const simulatedTimeMs = state.playbackStartTimestampMs + (elapsedWallClockMs * state.speed);
+        const lastFrame = state.simulation.frames[state.simulation.frames.length - 1];
+
+        if (simulatedTimeMs >= lastFrame.timestampMs) {
+          stopPlayback();
+          renderFrame(state.simulation.frames.length - 1);
+          return;
+        }
+
+        const frameIndex = findFrameIndexForTimestamp(state.simulation, simulatedTimeMs);
+        renderFrame(frameIndex);
+        state.animationFrameId = requestAnimationFrame(animationTick);
+      }
+
+      function startPlayback() {
+        if (!state.simulation || state.simulation.frames.length === 0) {
+          return;
+        }
+
+        const currentTimestampMs = state.simulation.frames[state.currentFrameIndex].timestampMs;
+        state.isPlaying = true;
+        state.playbackStartPerformanceMs = performance.now();
+        state.playbackStartTimestampMs = currentTimestampMs;
+        state.animationFrameId = requestAnimationFrame(animationTick);
+      }
+
+      function resetPlayback() {
+        stopPlayback();
+        state.currentFrameIndex = 0;
+        renderCurrentFrame();
+      }
+
+      function updateMetadata(simulation) {
+        elements.metaVersion.textContent = `${simulation.version} (header ${simulation.headerSize} bytes)`;
+        elements.metaSpecTitle.textContent = simulation.specTitle || "-";
+        elements.metaFormat.textContent = simulation.outputFormat;
+        elements.metaPixels.textContent = simulation.pixelCount.toLocaleString();
+        elements.metaFrames.textContent = simulation.frameCount.toLocaleString();
+        elements.statFrameRecord.textContent = formatBytes(simulation.frameRecordSize);
+        elements.statPixelPayload.textContent = formatBytes(simulation.pixelPayloadSize);
+        elements.statDuration.textContent = formatMilliseconds(simulation.durationMs);
+        elements.statChannels.textContent = `${simulation.channels.join(" / ")} at ${simulation.bytesPerChannel * 8}-bit`;
+        updateSpecView(simulation);
+      }
+
+      function loadSimulation(simulation, fileName) {
+        stopPlayback();
+        state.simulation = simulation;
+        state.fileName = fileName;
+        state.currentFrameIndex = 0;
+        state.speed = Number.parseFloat(elements.speedSelect.value);
+        elements.timelineRange.min = "0";
+        elements.timelineRange.max = String(Math.max(0, simulation.frameCount - 1));
+        elements.timelineRange.value = "0";
+        elements.emptyCanvasNote.style.display = "none";
+        setControlsEnabled(true);
+        updateMetadata(simulation);
+        fitPixelScale();
+        renderCurrentFrame();
+        setError("");
+      }
+
+      async function loadFile(file) {
+        if (!file) {
+          return;
+        }
+
+        try {
+          const buffer = await file.arrayBuffer();
+          const simulation = parseSimulationFile(buffer);
+          loadSimulation(simulation, file.name);
+        } catch (error) {
+          stopPlayback();
+          state.simulation = null;
+          elements.emptyCanvasNote.style.display = "grid";
+          renderBackground();
+          setControlsEnabled(false);
+          updateSpecView(null);
+          setError(error instanceof Error ? error.message : String(error));
+        }
+      }
+
+      elements.fileInput.addEventListener("change", (event) => {
+        const input = event.currentTarget;
+        loadFile(input.files && input.files[0] ? input.files[0] : null);
+      });
+
+      ["dragenter", "dragover"].forEach((eventName) => {
+        elements.dropzone.addEventListener(eventName, (event) => {
+          event.preventDefault();
+          elements.dropzone.classList.add("is-dragover");
+        });
+      });
+
+      ["dragleave", "dragend", "drop"].forEach((eventName) => {
+        elements.dropzone.addEventListener(eventName, (event) => {
+          event.preventDefault();
+          elements.dropzone.classList.remove("is-dragover");
+        });
+      });
+
+      elements.dropzone.addEventListener("drop", (event) => {
+        const file = event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files[0]
+          ? event.dataTransfer.files[0]
+          : null;
+        loadFile(file);
+      });
+
+      elements.playButton.addEventListener("click", () => {
+        stopPlayback();
+        startPlayback();
+      });
+
+      elements.pauseButton.addEventListener("click", () => {
+        stopPlayback();
+      });
+
+      elements.resetButton.addEventListener("click", () => {
+        resetPlayback();
+      });
+
+      elements.fitButton.addEventListener("click", () => {
+        fitPixelScale();
+      });
+
+      elements.speedSelect.addEventListener("change", (event) => {
+        state.speed = Number.parseFloat(event.currentTarget.value);
+        if (state.isPlaying && state.simulation) {
+          const currentTimestampMs = state.simulation.frames[state.currentFrameIndex].timestampMs;
+          state.playbackStartPerformanceMs = performance.now();
+          state.playbackStartTimestampMs = currentTimestampMs;
+        }
+      });
+
+      elements.pixelScaleRange.addEventListener("input", (event) => {
+        state.pixelScale = Number.parseInt(event.currentTarget.value, 10);
+        elements.pixelScaleReadout.innerHTML = `<span>LED size</span><span>${state.pixelScale} px</span>`;
+        renderCurrentFrame();
+      });
+
+      elements.timelineRange.addEventListener("input", (event) => {
+        stopPlayback();
+        state.currentFrameIndex = Number.parseInt(event.currentTarget.value, 10) || 0;
+        renderCurrentFrame();
+      });
+
+      window.addEventListener("resize", () => {
+        renderCurrentFrame();
+      });
+
+      setControlsEnabled(false);
+      updateSpecView(null);
+      renderBackground();
+    })();
+  </script>
+</body>
+</html>

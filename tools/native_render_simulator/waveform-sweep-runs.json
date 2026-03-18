@@ -1,7 +1,8 @@
 {
     "runs": {
         "fill-single-color-space-sine": {
-            "pixelCount": 16,
+            "title": "Fill Single Color Space Sine",
+            "pixelCount": 768,
             "durationMs": 60000,
             "outputFormat": "RGB8",
             "palette": "0,FF4000|1023,FF4000",
@@ -26,7 +27,8 @@
             ]
         },
         "fill-single-color-space-triangle": {
-            "pixelCount": 16,
+            "title": "Fill Single Color Space Triangle",
+            "pixelCount": 768,
             "durationMs": 60000,
             "outputFormat": "RGB8",
             "palette": "0,FF4000|1023,FF4000",
@@ -51,7 +53,8 @@
             ]
         },
         "fill-single-color-space-saw": {
-            "pixelCount": 16,
+            "title": "Fill Single Color Space Saw",
+            "pixelCount": 768,
             "durationMs": 60000,
             "outputFormat": "RGB8",
             "palette": "0,FF4000|1023,FF4000",
@@ -76,7 +79,8 @@
             ]
         },
         "fill-single-color-space-pulse": {
-            "pixelCount": 16,
+            "title": "Fill Single Color Space Pulse",
+            "pixelCount": 768,
             "durationMs": 60000,
             "outputFormat": "RGB8",
             "palette": "0,FF4000|1023,FF4000",
@@ -101,7 +105,8 @@
             ]
         },
         "fill-single-color-space-eased-breathe": {
-            "pixelCount": 16,
+            "title": "Fill Single Color Space Eased Breathe",
+            "pixelCount": 768,
             "durationMs": 60000,
             "outputFormat": "RGB8",
             "palette": "0,FF4000|1023,FF4000",
@@ -126,7 +131,8 @@
             ]
         },
         "fill-single-color-time-sine": {
-            "pixelCount": 16,
+            "title": "Fill Single Color Time Sine",
+            "pixelCount": 768,
             "durationMs": 60000,
             "outputFormat": "RGB8",
             "palette": "0,FF4000|1023,FF4000",
@@ -151,7 +157,8 @@
             ]
         },
         "fill-single-color-time-triangle": {
-            "pixelCount": 16,
+            "title": "Fill Single Color Time Triangle",
+            "pixelCount": 768,
             "durationMs": 60000,
             "outputFormat": "RGB8",
             "palette": "0,FF4000|1023,FF4000",
@@ -176,7 +183,8 @@
             ]
         },
         "fill-single-color-time-saw": {
-            "pixelCount": 16,
+            "title": "Fill Single Color Time Saw",
+            "pixelCount": 768,
             "durationMs": 60000,
             "outputFormat": "RGB8",
             "palette": "0,FF4000|1023,FF4000",
@@ -201,7 +209,8 @@
             ]
         },
         "fill-single-color-time-pulse": {
-            "pixelCount": 16,
+            "title": "Fill Single Color Time Pulse",
+            "pixelCount": 768,
             "durationMs": 60000,
             "outputFormat": "RGB8",
             "palette": "0,FF4000|1023,FF4000",
@@ -226,7 +235,8 @@
             ]
         },
         "fill-single-color-time-eased-breathe": {
-            "pixelCount": 16,
+            "title": "Fill Single Color Time Eased Breathe",
+            "pixelCount": 768,
             "durationMs": 60000,
             "outputFormat": "RGB8",
             "palette": "0,FF4000|1023,FF4000",

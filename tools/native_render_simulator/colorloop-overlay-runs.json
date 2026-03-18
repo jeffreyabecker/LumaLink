@@ -1,7 +1,8 @@
 {
     "runs": {
         "colorloop-space-orangery": {
-            "pixelCount": 16,
+            "title": "ColorLoop Space Orangery",
+            "pixelCount": 768,
             "durationMs": 60000,
             "outputFormat": "RGB8",
             "palette": "0,FF5F17|120,FF5200|241,DF0D08|361,902C02|482,FF6E11|602,FF4500|723,9E0D0B|843,F15211|1023,D52504",
@@ -26,7 +27,8 @@
             ]
         },
         "colorloop-space-tiamat": {
-            "pixelCount": 16,
+            "title": "ColorLoop Space Tiamat",
+            "pixelCount": 768,
             "durationMs": 60000,
             "outputFormat": "RGB8",
             "palette": "0,01020E|132,020523|402,0D875C|482,2BFFC1|562,F707F9|643,C111D0|723,27FF9A|803,04D5EC|883,27FC87|964,C1D5FD|1023,FFF9FF",
@@ -51,7 +53,8 @@
             ]
         },
         "colorloop-time-orangery": {
-            "pixelCount": 16,
+            "title": "ColorLoop Time Orangery",
+            "pixelCount": 768,
             "durationMs": 60000,
             "outputFormat": "RGB8",
             "palette": "0,FF5F17|120,FF5200|241,DF0D08|361,902C02|482,FF6E11|602,FF4500|723,9E0D0B|843,F15211|1023,D52504",
@@ -76,7 +79,8 @@
             ]
         },
         "colorloop-time-tiamat": {
-            "pixelCount": 16,
+            "title": "ColorLoop Time Tiamat",
+            "pixelCount": 768,
             "durationMs": 60000,
             "outputFormat": "RGB8",
             "palette": "0,01020E|132,020523|402,0D875C|482,2BFFC1|562,F707F9|643,C111D0|723,27FF9A|803,04D5EC|883,27FC87|964,C1D5FD|1023,FFF9FF",

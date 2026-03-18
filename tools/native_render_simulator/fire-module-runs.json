@@ -1,7 +1,8 @@
 {
     "runs": {
         "fire-chroma-fill": {
-            "pixelCount": 16,
+            "title": "Fire Chroma Fill",
+            "pixelCount": 768,
             "durationMs": 60000,
             "outputFormat": "RGB8",
             "palette": {
@@ -23,7 +24,8 @@
             ]
         },
         "fire-chroma-colorloop": {
-            "pixelCount": 16,
+            "title": "Fire Chroma ColorLoop",
+            "pixelCount": 768,
             "durationMs": 60000,
             "outputFormat": "RGB8",
             "palette": {
@@ -42,7 +44,8 @@
             ]
         },
         "fire-chroma-space-overlay": {
-            "pixelCount": 16,
+            "title": "Fire Chroma Space Overlay",
+            "pixelCount": 768,
             "durationMs": 60000,
             "outputFormat": "RGB8",
             "palette": {
@@ -71,7 +74,8 @@
             ]
         },
         "fire-chroma-brightness-auto-fill": {
-            "pixelCount": 16,
+            "title": "Fire Chroma Brightness Auto Fill",
+            "pixelCount": 768,
             "durationMs": 60000,
             "outputFormat": "RGB8",
             "palette": {
@@ -100,7 +104,8 @@
             ]
         },
         "fire-chroma-brightness-encoded-fill": {
-            "pixelCount": 16,
+            "title": "Fire Chroma Brightness Encoded Fill",
+            "pixelCount": 768,
             "durationMs": 60000,
             "outputFormat": "RGB8",
             "palette": {
@@ -129,7 +134,8 @@
             ]
         },
         "fire-chroma-brightness-encoded-complement-fill": {
-            "pixelCount": 16,
+            "title": "Fire Chroma Brightness Encoded Complement Fill",
+            "pixelCount": 768,
             "durationMs": 60000,
             "outputFormat": "RGB8",
             "palette": {
@@ -164,7 +170,8 @@
             ]
         },
         "fire-chroma-brightness-derived-fill": {
-            "pixelCount": 16,
+            "title": "Fire Chroma Brightness Derived Fill",
+            "pixelCount": 768,
             "durationMs": 60000,
             "outputFormat": "RGB8",
             "palette": {
@@ -193,7 +200,8 @@
             ]
         },
         "fire-chroma-colorloop-brightness-auto": {
-            "pixelCount": 16,
+            "title": "Fire Chroma ColorLoop Brightness Auto",
+            "pixelCount": 768,
             "durationMs": 60000,
             "outputFormat": "RGB8",
             "palette": {

@@ -1,7 +1,8 @@
 {
     "runs": {
         "generator-colorloop-rainbow": {
-            "pixelCount": 16,
+            "title": "Generator ColorLoop Rainbow",
+            "pixelCount": 768,
             "durationMs": 60000,
             "outputFormat": "RGB8",
             "palette": {
@@ -18,7 +19,8 @@
             ]
         },
         "generator-colorloop-temporal-rainbow": {
-            "pixelCount": 16,
+            "title": "Generator ColorLoop Temporal Rainbow",
+            "pixelCount": 768,
             "durationMs": 60000,
             "outputFormat": "RGB8",
             "palette": {
@@ -37,7 +39,8 @@
             ]
         },
         "fire-space-overlay": {
-            "pixelCount": 16,
+            "title": "Fire Space Overlay",
+            "pixelCount": 768,
             "durationMs": 60000,
             "outputFormat": "RGB8",
             "palette": "0,000000|185,120000|386,710000|434,8E0301|478,AF1101|586,D52C02|699,FF5204|755,FF7304|811,FF9C04|875,FFCB04|939,FFFF04|979,FFFF47|1023,FFFFFF",
@@ -62,7 +65,8 @@
             ]
         },
         "icefire-time-overlay": {
-            "pixelCount": 16,
+            "title": "Icefire Time Overlay",
+            "pixelCount": 768,
             "durationMs": 60000,
             "outputFormat": "RGB8",
             "palette": "0,000000|237,00092D|478,0026FF|598,0364FF|723,17C7FF|871,64EBFF|1023,FFFFFF",
@@ -87,7 +91,8 @@
             ]
         },
         "background-fill-comparison-black": {
-            "pixelCount": 16,
+            "title": "Background Fill Comparison Black",
+            "pixelCount": 768,
             "durationMs": 60000,
             "outputFormat": "RGB8",
             "palette": "0,01020E|132,020523|402,0D875C|482,2BFFC1|562,F707F9|643,C111D0|723,27FF9A|803,04D5EC|883,27FC87|964,C1D5FD|1023,FFF9FF",
@@ -112,7 +117,8 @@
             ]
         },
         "background-fill-comparison-fill": {
-            "pixelCount": 16,
+            "title": "Background Fill Comparison Fill",
+            "pixelCount": 768,
             "durationMs": 60000,
             "outputFormat": "RGB8",
             "palette": "0,01020E|132,020523|402,0D875C|482,2BFFC1|562,F707F9|643,C111D0|723,27FF9A|803,04D5EC|883,27FC87|964,C1D5FD|1023,FFF9FF",
@@ -137,7 +143,8 @@
             ]
         },
         "palette-step-stress": {
-            "pixelCount": 16,
+            "title": "Palette Step Stress",
+            "pixelCount": 768,
             "durationMs": 60000,
             "outputFormat": "RGB8",
             "palette": {

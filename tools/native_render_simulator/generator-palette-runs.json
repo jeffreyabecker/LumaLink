@@ -1,7 +1,8 @@
 {
     "runs": {
         "generator-fill-rainbow": {
-            "pixelCount": 16,
+            "title": "Generator Fill Rainbow",
+            "pixelCount": 768,
             "durationMs": 60000,
             "outputFormat": "RGB8",
             "palette": {
@@ -18,7 +19,8 @@
             ]
         },
         "generator-fill-temporal-rainbow": {
-            "pixelCount": 16,
+            "title": "Generator Fill Temporal Rainbow",
+            "pixelCount": 768,
             "durationMs": 60000,
             "outputFormat": "RGB8",
             "palette": {
@@ -37,7 +39,8 @@
             ]
         },
         "generator-fill-random-smooth": {
-            "pixelCount": 16,
+            "title": "Generator Fill Random Smooth",
+            "pixelCount": 768,
             "durationMs": 60000,
             "outputFormat": "RGB8",
             "palette": {
@@ -56,7 +59,8 @@
             ]
         },
         "generator-fill-random-cycle": {
-            "pixelCount": 16,
+            "title": "Generator Fill Random Cycle",
+            "pixelCount": 768,
             "durationMs": 60000,
             "outputFormat": "RGB8",
             "palette": {

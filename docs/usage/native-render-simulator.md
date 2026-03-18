@@ -27,6 +27,20 @@ Run the simulator:
 
 If no output path is supplied, the simulator derives one from the input path by replacing `.json` with `.txt`.
 
+Batch generation helper:
+
+```powershell
+.\tools\native_render_simulator\run-all-specs.ps1 -Clean
+```
+
+The helper builds the native PlatformIO environment, runs the simulator against every JSON spec under `tools/native_render_simulator`, and writes `.bin` outputs under `tools/native_render_simulator/output`.
+
+Browser visualizer:
+
+- Open `tools/native_render_simulator/visualizer.html` directly in a desktop browser.
+- Upload a simulator output artifact and the page will validate the fixed binary header and play frames back on a canvas in real time.
+- The visualizer is a standalone single HTML file with inline vanilla JavaScript and does not depend on the main web UI or any build step.
+
 ## JSON Contract
 
 Required root fields:
@@ -135,6 +149,8 @@ File layout:
 
 1. fixed file header
 2. zero or more fixed-size frame records with no padding between records
+3. optional UTF-8 spec title for format version `3` and later
+4. optional UTF-8 JSON spec blob for format version `2` and later
 
 Important framing rule:
 
@@ -148,8 +164,8 @@ File header layout:
 | Offset | Size | Type | Meaning |
 | --- | --- | --- | --- |
 | `0` | `4` | ASCII bytes | Magic value `PLSR` |
-| `4` | `2` | `uint16` LE | Format version, initially `1` |
-| `6` | `2` | `uint16` LE | Header size in bytes, initially `32` |
+| `4` | `2` | `uint16` LE | Format version |
+| `6` | `2` | `uint16` LE | Header size in bytes |
 | `8` | `4` | `uint32` LE | Simulated duration in milliseconds |
 | `12` | `4` | `uint32` LE | Pixel count per frame |
 | `16` | `4` | `uint32` LE | Rendered frame count |
@@ -157,15 +173,19 @@ File header layout:
 | `28` | `1` | `uint8` | Channel count per pixel |
 | `29` | `1` | `uint8` | Bytes per channel sample |
 | `30` | `2` | reserved | Reserved for future use, write `0` |
+| `32` | `4` | `uint32` LE | Spec title byte length for version `3+`; omitted in versions `1..2` |
+| `36` | `4` | `uint32` LE | Parsed spec byte length for version `2+`; for version `3+` this follows the title length |
 
 The `outputFormat` field is stored as ASCII text such as `RGB8` or `RGBCW16`, followed by NUL bytes until the full `8`-byte slot is filled.
 
 File header invariants:
 
-- The header is always exactly `32` bytes for format version `1`.
 - The magic bytes are the literal ASCII sequence `0x50 0x4C 0x53 0x52` (`PLSR`).
 - `channelCount` and `bytesPerChannel` must agree with `outputFormat`.
 - The reserved bytes at offsets `30..31` must be written as `0x00 0x00` and ignored by readers.
+- Version `1` uses a `32`-byte header and carries no embedded spec metadata.
+- Version `2` uses a `36`-byte header and appends the parsed input spec as a UTF-8 JSON blob after the last frame record.
+- Version `3` uses a `40`-byte header and appends a UTF-8 spec title followed by the parsed UTF-8 JSON spec after the last frame record.
 
 Expected `outputFormat` expansion:
 
@@ -190,8 +210,8 @@ Frame record invariants:
 - Every frame record in a file has exactly the same size.
 - There is no per-frame length prefix before the timestamp field.
 - There is no trailer, checksum, or terminator byte after the frame payload.
-- The first frame record begins immediately at file offset `32`.
-- Frame `i` begins at `32 + i * frameRecordSize`.
+- The first frame record begins immediately at file offset `headerSize`.
+- Frame `i` begins at `headerSize + i * frameRecordSize`.
 
 Frame payload rules:
 
@@ -230,20 +250,22 @@ frameRecordSize = 4 + framePayloadSize
 Whole-file size:
 
 ```text
-fileSize = headerSize + (frameCount * frameRecordSize)
+fileSize = headerSize + (frameCount * frameRecordSize) + titleByteLength + specByteLength
 ```
 
-Where for version `1`:
+Where:
 
 ```text
-headerSize = 32
+headerSize = 32 for version 1, 36 for version 2, 40 for version 3
 frameCount = rendered frame count from file header
+titleByteLength = 0 for versions 1 and 2
+specByteLength = 0 for version 1
 ```
 
 Frame start offset for frame index `i`:
 
 ```text
-frameOffset(i) = 32 + (i * frameRecordSize)
+frameOffset(i) = headerSize + (i * frameRecordSize)
 ```
 
 Pixel start offset within frame `i` for pixel index `p`:
@@ -280,7 +302,7 @@ Concrete `RGBCW16` example with `pixelCount=16`:
 pixelPayloadSize = 10 bytes
 framePayloadSize = 16 * 10 = 160 bytes
 frameRecordSize = 4 + 160 = 164 bytes
-fileSize = 32 + (frameCount * 164) bytes
+fileSize = headerSize + (frameCount * 164) + specByteLength bytes
 ```
 
 Channel sample encoding details:
@@ -291,21 +313,39 @@ Channel sample encoding details:
 
 Decoder procedure:
 
-1. Read exactly `32` bytes for the file header.
+1. Read the minimum `32` bytes for the file header.
 2. Verify magic `PLSR`.
 3. Read `version`, `headerSize`, `durationMs`, `pixelCount`, `frameCount`, `outputFormat`, `channelCount`, and `bytesPerChannel` as little-endian fields.
-4. Derive `pixelPayloadSize`, `framePayloadSize`, and `frameRecordSize`.
-5. Optionally verify `actualFileSize == 32 + frameCount * frameRecordSize`.
-6. For each frame index `i`, read the `uint32` little-endian timestamp at `frameOffset(i)`.
-7. Decode the following `framePayloadSize` bytes as tightly packed pixel data using the channel order implied by `outputFormat`.
+4. If `headerSize >= 40`, read `titleByteLength` from offset `32` and `specByteLength` from offset `36`.
+5. Else if `headerSize >= 36`, treat `titleByteLength` as `0` and read `specByteLength` from offset `32`.
+6. Else treat both lengths as `0`.
+7. Derive `pixelPayloadSize`, `framePayloadSize`, and `frameRecordSize`.
+8. Optionally verify `actualFileSize == headerSize + frameCount * frameRecordSize + titleByteLength + specByteLength`.
+9. For each frame index `i`, read the `uint32` little-endian timestamp at `frameOffset(i)`.
+10. Decode the following `framePayloadSize` bytes as tightly packed pixel data using the channel order implied by `outputFormat`.
+11. If `titleByteLength > 0`, read and decode the trailing UTF-8 title bytes after the final frame record.
+12. If `specByteLength > 0`, read and decode the trailing UTF-8 JSON bytes immediately after the title bytes.
 
 Validation checks a reader should apply:
 
 - Reject files whose magic is not `PLSR`.
 - Reject files whose `headerSize` is smaller than `32`.
 - Reject files whose `outputFormat`, `channelCount`, and `bytesPerChannel` disagree.
-- Reject files whose remaining byte count is not an integer multiple of `frameRecordSize`.
+- Reject files whose byte count is smaller than `headerSize + frameCount * frameRecordSize + titleByteLength + specByteLength`.
 - Reject files whose computed frame count from file length does not match the declared `frameCount`.
+
+Embedded spec blob:
+
+- Version `2` and later append the parsed spec JSON after the final frame record.
+- The blob is UTF-8 and has no delimiter or terminator byte.
+- Single-run artifacts store the parsed single-run object.
+- Multi-run artifacts store the parsed object for the specific expanded run, not the whole top-level `runs` document.
+
+Embedded spec title:
+
+- Version `3` and later append a UTF-8 title string before the embedded parsed spec JSON.
+- The title is currently the source JSON spec filename such as `fire-module-runs.json`.
+- The title has no delimiter or terminator byte; readers must use `titleByteLength` from the header.
 
 Equivalent logical view of one frame record:
 
