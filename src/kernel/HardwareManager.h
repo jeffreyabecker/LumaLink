@@ -26,7 +26,7 @@ enum class HardwareOwner : uint8_t
 {
     ConfigurationManager,
     HardwareManager,
-    ModuleManager,
+    Kernel,
     PaletteCatalogStore,
     RenderingManager,
     RenderPipeline,

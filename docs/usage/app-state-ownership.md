@@ -58,14 +58,14 @@ PSRAM is not implemented today. When added, it should be used for large caches, 
 
 The current object graph starts in `App`.
 
-- `App` owns the long-lived manager and service roots in RAM.
-- `Kernel` orchestrates those roots by reference and owns control-plane registries and handlers.
+- `App` owns the platform entrypoint and the shared logger.
+- `Kernel` owns the core runtime service roots plus the control-plane registries and handlers.
 - Modules may own module-local state and may register tasks through `Kernel`.
 
 Current concrete roots in code:
 
-- `App`: `ConfigurationManager`, `HardwareManager`, `PaletteCatalogStore`, `PresetValueStore`, `RenderingManager`, `ModuleManager`, `Logger`, `Kernel`
-- `Kernel`: `CommandBus`, `QueryBus`, `ControlCatalogProvider`, `ControlDispatcher`, baseline control services and handlers
+- `App`: `Logger`, `Kernel`
+- `Kernel`: `ConfigurationManager`, `HardwareManager`, `PaletteCatalogStore`, module registry state, `PresetValueStore`, `RenderingManager`, `EffectManager`, render queue, render pipeline, message bus, baseline control services and handlers
 
 New-path ownership note:
 
@@ -106,9 +106,8 @@ Notes:
 
 | State domain                                                                         | Storage | Authoritative owner                    | Accessors                                       | Access path                                                 | Expected core ownership                                                                                   |
 | ------------------------------------------------------------------                   | ------- | -----------------------------------    | ----------------------------------------------- | ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| Kernel lifecycle phase, startup issues, degraded/faulted flags, registered task list | RAM     | `Kernel`                               | `App`, modules, tests                           | `Kernel::phase()`, `startupIssues()`, `tasks()`, `registerTask()` | Core 0                                                                                                   |
+| Kernel-owned runtime graph, registered module list/view, and task list | RAM     | `Kernel`                               | `App`, modules, tests                           | `registerModule()`, `sortModules()`, `modules()`, `findModule()`, `tasks()` | Core 0                                                                                                   |
 | Hardware resource pools and allocation table                                         | RAM     | `HardwareManager`                      | Output builders, modules, diagnostics, tests    | `allocate()`, `release()`, `releaseAll()`, query methods   | Core 0                                                                                                   |
-| Registered module list, enable flags, catalog generation                             | RAM     | `ModuleManager`                        | `Kernel`, modules, query handlers, tests        | `registerModule()`, `modules()`, `find()`, `disableModule()` | Core 0                                                                                                   |
 | Registered effect catalog, stable effect ids, source-module ownership, and catalog version | RAM | `EffectManager` | `Kernel`, `EffectModule`-derived modules, render/effect queries, tests | `registerEffectFromModule()`, `registerEffect()`, `find()`, `registrations()`, `unregisterEffectsFromModule()` | Core 0; mutate only during boot-time kernel/module lifecycle or other explicitly controlled activation points |
 | Command handler registry, dispatch metadata, and execution observation hooks        | RAM     | `CommandBus`                           | `Kernel`, modules, `ControlDispatcher`          | Startup registration plus `execute()` / `executeDetailed()` at runtime | Registration on Core 0 startup; runtime execution may be invoked by ingress tasks but mutation should stop after startup |
 | Query handler registry                                                               | RAM     | `QueryBus`                             | `Kernel`, modules, `ControlDispatcher`          | Startup registration plus `execute()` at runtime           | Registration on Core 0 startup; runtime execution may be invoked by ingress tasks but mutation should stop after startup |

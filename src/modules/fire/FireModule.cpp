@@ -2,6 +2,7 @@
 
 #include <utility>
 
+#include "kernel/Kernel.h"
 #include "kernel/EffectManager.h"
 #include "kernel/PaletteCatalogStore.h"
 #include "modules/fire/FireBrightnessOverlay.h"
@@ -91,8 +92,9 @@ FireModule::FireModule() : Module(ModuleName, 20, false)
 {
 }
 
-bool FireModule::registerEffects(EffectManager& effectManager)
+bool FireModule::initialize(PicoLED::Kernel& kernel)
 {
+    EffectManager& effectManager = kernel.effects();
     return registerModuleEffect(effectManager, name(), makeFireBrightnessOverlayRegistration());
 }
 

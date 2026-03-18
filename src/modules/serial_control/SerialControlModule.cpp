@@ -42,7 +42,7 @@ SerialControlModule::SerialControlModule() : Module("serial.control", 0, false)
 
 SerialControlModule::~SerialControlModule() = default;
 
-bool SerialControlModule::setup(Kernel& kernel)
+bool SerialControlModule::initialize(Kernel& kernel)
 {
     (void)kernel;
 #ifndef NATIVE_BUILD
@@ -51,7 +51,13 @@ bool SerialControlModule::setup(Kernel& kernel)
     return true;
 }
 
-bool SerialControlModule::begin(Kernel& kernel)
+bool SerialControlModule::configure(Kernel& kernel)
+{
+    (void)kernel;
+    return true;
+}
+
+bool SerialControlModule::run(Kernel& kernel)
 {
     return kernel.tasks().registerTask(
         std::string(name()) + ".io", std::string(name()), [this, &kernel]() { runIoLoop(kernel); },

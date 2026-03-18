@@ -20,8 +20,9 @@ class SerialControlModule : public Module
     SerialControlModule();
     ~SerialControlModule() override;
 
-    bool setup(Kernel& kernel) override;
-    bool begin(Kernel& kernel) override;
+    bool initialize(Kernel& kernel) override;
+    bool configure(Kernel& kernel) override;
+    bool run(Kernel& kernel) override;
 
   private:
     void runIoLoop(Kernel& kernel);

@@ -40,8 +40,7 @@ class EffectsCoreModule : public Module
 
     EffectsCoreModule();
 
-  protected:
-    bool registerEffects(EffectManager& effectManager) override;
+    bool initialize(Kernel& kernel) override;
 };
 
 } // namespace PicoLED

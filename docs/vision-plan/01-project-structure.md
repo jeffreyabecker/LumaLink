@@ -84,8 +84,6 @@ picoled/
 │   ├── module/                 # Module framework
 │   │   ├── PaletteModule.h     # Startup-time palette contribution seam
 │   │   ├── PaletteModule.cpp
-│   │   ├── ModuleManager.h
-│   │   ├── ModuleManager.cpp
 │   │   ├── Module.h            # Abstract base class
 │   │   ├── ModuleEvent.h       # Event types and bus
 │   │   ├── ModuleData.h        # Typed data exchange

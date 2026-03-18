@@ -5,6 +5,8 @@
 namespace PicoLED::Fire
 {
 
+class Kernel;
+
 class FireModule : public PicoLED::Module
 {
   public:
@@ -17,7 +19,7 @@ class FireModule : public PicoLED::Module
 
     FireModule();
 
-    bool registerEffects(PicoLED::EffectManager& effectManager) override;
+  bool initialize(PicoLED::Kernel& kernel) override;
     bool registerPalettes(PicoLED::PaletteCatalogStore& paletteCatalogStore) override;
 };
 

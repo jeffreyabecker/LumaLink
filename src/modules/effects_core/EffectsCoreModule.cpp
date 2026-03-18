@@ -2,6 +2,7 @@
 
 #include <utility>
 
+#include "kernel/Kernel.h"
 #include "kernel/EffectManager.h"
 #include "modules/effects_core/ColorLoopEffect.h"
 #include "modules/effects_core/ComplementOverlay.h"
@@ -429,8 +430,10 @@ EffectsCoreModule::EffectsCoreModule() : Module(ModuleName, 20, false)
 {
 }
 
-bool EffectsCoreModule::registerEffects(EffectManager& effectManager)
+bool EffectsCoreModule::initialize(Kernel& kernel)
 {
+    EffectManager& effectManager = kernel.effects();
+
     if (!registerModuleEffect(effectManager, name(), makeFillRegistration()))
     {
         return false;

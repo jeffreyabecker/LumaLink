@@ -15,8 +15,8 @@ class Module
   public:
     static constexpr uint16_t StartupRequiredRank = 0;
 
-        explicit Module(std::string_view name, uint16_t rank = 100, bool critical = false)
-                : name_(name), rank_(rank), critical_(critical)
+    explicit Module(std::string_view name, uint16_t rank = 100, bool critical = false)
+        : name_(name), rank_(rank), critical_(critical)
     {
     }
 
@@ -31,6 +31,17 @@ class Module
 
     [[nodiscard]] bool isCritical() const { return critical_ || rank_ == StartupRequiredRank; }
 
+    virtual bool boot(Kernel& kernel)
+    {
+        (void)kernel;
+        return true;
+    }
+    virtual bool initialize(Kernel& kernel)
+    {
+        (void)kernel;
+        return true;
+    }
+
     virtual bool configure(Kernel& kernel)
     {
         (void)kernel;
@@ -38,6 +49,12 @@ class Module
     }
 
     virtual bool setup(Kernel& kernel)
+    {
+        (void)kernel;
+        return true;
+    }
+
+    virtual bool run(Kernel& kernel)
     {
         (void)kernel;
         return true;

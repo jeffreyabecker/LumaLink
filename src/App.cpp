@@ -31,9 +31,7 @@ FS& appFilesystem()
 } // namespace
 
 App::App()
-    : config_(appFilesystem(), "/config"), hardware_(config_), paletteManager_(), presetValueStore_(config_),
-      renderingManager_(config_), moduleManager_(config_), logger_(currentTimeMs),
-      kernel_(config_, hardware_, paletteManager_, presetValueStore_, renderingManager_, moduleManager_, logger_)
+    : logger_(currentTimeMs), kernel_(appFilesystem(), logger_)
 {
 }
 
@@ -47,12 +45,8 @@ void App::setup()
     digitalWrite(LED_BUILTIN, HIGH);
 #endif
 
-    if (!kernel_.configure() || !kernel_.setup() || !kernel_.begin())
-    {
-        logger_.critical("Kernel startup failed", std::string("kernel"));
-
-        return;
-    }
+    kernel_.initialize();
+    kernel_.configure();
 
     const DeviceConfig& deviceConfig = StaticDeviceConfig;
 
@@ -61,12 +55,7 @@ void App::setup()
 
 void App::loop()
 {
-    kernel_.loop();
-
-    if (kernel_.phase() == KernelPhase::Faulted)
-    {
-        return;
-    }
+    kernel_.run();
 }
 
 App app;

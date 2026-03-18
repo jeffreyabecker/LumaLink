@@ -1,4 +1,6 @@
+#include <array>
 #include <fstream>
+#include <memory>
 
 #include <unity.h>
 
@@ -15,7 +17,6 @@
 using PicoLED::ConfigurationManager;
 using PicoLED::HardwareManager;
 using PicoLED::Kernel;
-using PicoLED::KernelPhase;
 using PicoLED::Logger;
 using PicoLED::Module;
 using PicoLED::ModuleManager;
@@ -52,10 +53,19 @@ uint32_t testNow()
     return 500;
 }
 
+template <typename ModuleType, typename... Args>
+ModuleType& registerOwnedModule(ModuleManager& moduleManager, Args&&... args)
+{
+  auto module = std::make_unique<ModuleType>(std::forward<Args>(args)...);
+  ModuleType& reference = *module;
+  TEST_ASSERT_TRUE(moduleManager.registerModule(std::move(module)));
+  return reference;
+}
+
 class DisabledQueryModule : public Module
 {
   public:
-  DisabledQueryModule() : Module("disabled.query", 20, false) {}
+    DisabledQueryModule() : Module("disabled.query", 20, false) {}
 };
 
 } // namespace
@@ -76,11 +86,10 @@ void test_module_manager_lists_registered_modules_and_metadata()
     HardwareManager hardwareManager(configurationManager);
     PaletteCatalogStore paletteManager;
     ModuleManager moduleManager(configurationManager);
-    DisabledQueryModule disabledModule;
     Logger logger(testNow, 8);
     Kernel kernel(configurationManager, hardwareManager, paletteManager, moduleManager, logger);
 
-    TEST_ASSERT_TRUE(moduleManager.registerModule(disabledModule));
+    registerOwnedModule<DisabledQueryModule>(moduleManager);
 
     TEST_ASSERT_TRUE(kernel.configure());
     TEST_ASSERT_TRUE(kernel.setup());
@@ -106,7 +115,7 @@ void test_module_manager_lists_registered_modules_and_metadata()
     TEST_ASSERT_FALSE(modules[3]->isCritical());
 }
 
-  void test_module_catalog_generation_stays_stable_when_optional_module_fails_startup()
+void test_module_catalog_membership_stays_stable_when_optional_module_fails_startup()
 {
     HostFsFixture fixture;
     writeDefaultPalettes(fixture);
@@ -122,27 +131,40 @@ void test_module_manager_lists_registered_modules_and_metadata()
         FailingModule() : Module("failing.module", 10, false) {}
 
         bool begin(Kernel&) override { return false; }
-    } failingModule;
+    };
 
     Kernel kernel(configurationManager, hardwareManager, paletteManager, moduleManager, logger);
+    std::array<PicoLED::LogEvent, 4> snapshot{};
 
-    TEST_ASSERT_TRUE(moduleManager.registerModule(failingModule));
+    registerOwnedModule<FailingModule>(moduleManager);
     TEST_ASSERT_TRUE(kernel.configure());
     TEST_ASSERT_TRUE(kernel.setup());
 
-    const uint32_t setupGeneration = moduleManager.catalogGeneration();
+    const auto modulesBeforeBegin = moduleManager.modules();
+    TEST_ASSERT_EQUAL_UINT32(4, modulesBeforeBegin.size());
 
     TEST_ASSERT_TRUE(kernel.begin());
-    TEST_ASSERT_EQUAL(KernelPhase::Degraded, kernel.phase());
-    TEST_ASSERT_EQUAL_UINT32(setupGeneration, moduleManager.catalogGeneration());
-    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(kernel.startupIssues().size()));
-    TEST_ASSERT_EQUAL_STRING("failing.module", kernel.startupIssues().front().subsystem.data());
+
+    const auto modulesAfterBegin = moduleManager.modules();
+    TEST_ASSERT_EQUAL_UINT32(modulesBeforeBegin.size(), modulesAfterBegin.size());
+    TEST_ASSERT_EQUAL_STRING("serial.control", std::string(modulesAfterBegin[0]->name()).c_str());
+    TEST_ASSERT_EQUAL_STRING("failing.module", std::string(modulesAfterBegin[1]->name()).c_str());
+    TEST_ASSERT_EQUAL_STRING("effects.core", std::string(modulesAfterBegin[2]->name()).c_str());
+    TEST_ASSERT_EQUAL_STRING("effects.fire", std::string(modulesAfterBegin[3]->name()).c_str());
+    TEST_ASSERT_EQUAL_UINT32(1, logger.size());
+
+    const std::size_t copied = logger.snapshot(snapshot);
+    TEST_ASSERT_EQUAL_UINT32(1, copied);
+    TEST_ASSERT_EQUAL(PicoLED::LogLevel::Error, snapshot[0].level);
+    TEST_ASSERT_TRUE(snapshot[0].scope.has_value());
+    TEST_ASSERT_EQUAL_STRING("failing.module", snapshot[0].scope->c_str());
+    TEST_ASSERT_EQUAL_STRING("MODULE_BEGIN_FAILED: Module begin failed", snapshot[0].message.c_str());
 }
 
 int main(int, char**)
 {
     UNITY_BEGIN();
     RUN_TEST(test_module_manager_lists_registered_modules_and_metadata);
-    RUN_TEST(test_module_catalog_generation_stays_stable_when_optional_module_fails_startup);
+    RUN_TEST(test_module_catalog_membership_stays_stable_when_optional_module_fails_startup);
     return UNITY_END();
 }
