@@ -1,6 +1,6 @@
 # PicoLED Single-Segment Render Timing Backlog
 
-Purpose: make render cadence the authoritative scheduler for a single-segment effect pipeline, while moving effect timing controls away from external wall-clock requirements and into clearly named, documented relative timing units with `_rate` as the preferred user-facing naming pattern.
+Purpose: make render cadence the authoritative scheduler for a single-segment effect pipeline, while moving effect timing controls away from wall-clock and absolute elapsed-time wording and into clearly named, documented relative cadence-tick units with `_rate` as the preferred user-facing naming pattern.
 
 Status legend:
 - `todo`: not started
@@ -17,8 +17,10 @@ Keep this backlog focused on one problem:
 
 - a single segment with an ordered effect-stage pipeline,
 - one authoritative render cadence owned by the pipeline,
-- effect timing controls that should no longer promise wall-clock millisecond behavior,
+- a future-facing assumption of one fixed global renderer `CadenceQuantumMs`,
+- effect timing controls that should no longer promise wall-clock or absolute elapsed-millisecond behavior,
 - migration to relative timing semantics without reopening the full Core 1 lifecycle redesign,
+- a lighter `EffectTimingContext` that carries only the relative cadence data effects actually need,
 - a structured rendering pipeline that can describe `_rate` controls clearly in the UI.
 
 This backlog does not replace the larger lifecycle backlog. It establishes the smaller timing contract that should be true before the wider lifecycle work expands around it.
@@ -32,7 +34,9 @@ The current render timing model mixes scheduler ownership and animation ownershi
 - time-based helpers such as `computeCyclePhaseU16(...)`, `computePalettePhaseIndex(...)`, and `computeTravelBlendState(...)` accept a value named `frameNumber`, but in practice they are often being fed a render count without a clearly documented relative-unit contract.
 - `RenderSegmentState` currently derives `frameNumber` from `renderedFrames`, which means effect settings such as `phaseTimeMs`, `cycleTimeMs`, and `travelTimeMs` neither correspond to real elapsed time nor to a clearly named relative timing model.
 - stateful effects such as `FlickerOverlay` also derive internal step sizing and residual-time progression from `defaultFrameDelayMs`, so their internal animation model is coupled to per-effect frame-delay assumptions.
-- render-pipeline coverage now includes direct assertions for eligibility-index scheduling, but effect and helper coverage still largely reflects the older render-count timing model.
+- `EffectTimingContext` has grown to carry both cadence-owned counters and absolute-time-shaped fields, even though the longer-term direction is to assume one fixed global renderer quantum and describe effect progression in ticks.
+- several docs and parameter names still describe timing in milliseconds or elapsed-time terms, even where the intended contract is relative progression per cadence tick.
+- render-pipeline coverage now includes direct assertions for eligibility-index scheduling, but the next redesign slice needs to prove that fixed-quantum tick semantics are sufficient without carrying heavier per-render timing state.
 
 ## Current Progress Snapshot
 
@@ -51,16 +55,25 @@ What remained unresolved after the first runtime slice has now been closed in fo
 - public timing controls now prefer `_rate` ids while legacy aliases remain documented as migration shims,
 - native render coverage now includes cadence-invariant regression cases and shared-clock multi-stage assertions.
 
+This backlog now reopens the design before the final regression and cleanup pass:
+
+- the next slice should reduce `EffectTimingContext` toward a lighter fixed-quantum contract,
+- timing parameters should be defined in relative cadence ticks rather than absolute elapsed time,
+- any docs that still describe absolute-time behavior should be updated or explicitly marked as legacy wording during migration,
+- stricter runtime enforcement of one global renderer `CadenceQuantumMs` remains a later follow-on scope after this design pass.
+
 ## Target Outcome
 
 The completed timing model should have these properties:
 
 - the pipeline owns one authoritative cadence for segment rendering,
+- the renderer timing contract assumes one fixed global `CadenceQuantumMs`, even if stricter runtime enforcement lands later,
 - effect-returned delays remain scheduling hints rather than independent clocks,
-- effect timing controls use clearly named relative units rather than external millisecond promises, with `_rate` as the preferred public naming pattern,
+- effect timing controls use clearly named relative tick units rather than wall-clock or elapsed-millisecond promises, with `_rate` as the preferred public naming pattern,
 - skipped segment renders preserve the intended relative animation progression for the configured cadence model,
 - multiple effect stages on one segment share the same cadence-owned relative time basis,
-- deterministic integer counters may still exist for seeding or diagnostics, but they are no longer confused with either wall-clock time or undocumented relative timing.
+- `EffectTimingContext` carries only the cadence-relative sequencing and delta data effects need under the fixed-quantum model,
+- deterministic integer counters may still exist for seeding or diagnostics, but they are no longer confused with either wall-clock time, absolute elapsed milliseconds, or undocumented relative timing.
 
 ## Scope Summary
 
@@ -68,10 +81,12 @@ In scope:
 
 - single-segment cadence ownership,
 - segment-local eligibility scheduling based on cadence quanta,
-- effect timing context for cadence-relative progression and render delta,
+- redesign of effect timing context around a fixed global renderer quantum,
+- effect timing context for cadence-relative progression and render delta in ticks,
 - migration of render helpers away from pseudo-time frame counters and ambiguous millisecond naming,
 - updates to first-party effects whose timing currently depends on render count or `defaultFrameDelayMs`,
 - parameter naming and documentation for relative timing controls, especially `_rate` fields and titles,
+- replacement of absolute-time wording in timing docs with tick-relative contract language,
 - native tests that lock in the new time contract.
 
 Out of scope:
@@ -80,7 +95,8 @@ Out of scope:
 - per-output dirty tracking redesign,
 - multicore scheduling orchestration,
 - new UI or adapter control surfaces,
-- new effect families.
+- new effect families,
+- the later rendering-pipeline enforcement pass that makes global `CadenceQuantumMs` invariants impossible to violate at runtime.
 
 ## Design Direction
 
@@ -88,8 +104,11 @@ Out of scope:
 - `RenderSegmentState` owns only segment-local eligibility and cadence-relative progression state.
 - effect instances do not own wall-clock scheduling.
 - effect-returned delays are translated into cadence quanta by the scheduler.
+- the effect timing contract should assume one fixed global renderer `CadenceQuantumMs`.
+- `EffectTimingContext` should trend toward tick-relative counters and deltas, not duplicated absolute-time fields.
 - effect timing controls should prefer clearly named `_rate` parameters or explicitly documented legacy names during migration.
-- effect logic should consume documented relative timing inputs rather than silently interpreting render count as either milliseconds or an unnamed phase domain.
+- effect logic should consume documented relative tick inputs rather than silently interpreting render count as milliseconds, elapsed milliseconds, or an unnamed phase domain.
+- tick-relative semantics are authoritative for this backlog even if older docs or compatibility aliases still mention milliseconds.
 - render count remains valid for deterministic sequencing, hashing, or diagnostics only when those uses are explicit.
 
 ## Non-Goals
@@ -99,6 +118,7 @@ Out of scope:
 - Do not combine this work with the full render-loop lifecycle cutover.
 - Do not add user-facing framerate configuration until the internal timing contract is coherent.
 - Do not widen control-plane contracts unless test or diagnostics coverage strictly requires it.
+- Do not keep expanding `EffectTimingContext` with fields that only restate fixed-quantum timing in absolute-time form.
 
 ## Phase A - Lock The Timing Contract
 
@@ -155,27 +175,42 @@ Implementation note:
 
 - Do the low-risk effects first so the timing context stabilizes before stateful effect migration.
 
-## Phase E - Regression Coverage And Documentation Cleanup
+## Phase E - Simplify Timing Context Around A Fixed Global Quantum
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| SRT-17 | done | Add native tests proving relative timing controls behave consistently across different cadences | SRT-13, SRT-14, SRT-15 | Equivalent relative timing settings produce the intended cadence-relative behavior at different pipeline cadences |
-| SRT-18 | done | Add native tests for mixed stage update hints on one shared animation clock | SRT-08, SRT-13, SRT-15 | A slower stage and a faster stage can coexist without diverging their time base |
-| SRT-19 | done | Update render timing docs to describe the implemented single-segment timing model | SRT-12, SRT-17, SRT-18 | The relevant usage docs describe cadence ownership and elapsed-time semantics as actually implemented |
-| SRT-20 | done | Audit remaining render tests and helpers for hidden render-count-as-time assumptions | SRT-16, SRT-17, SRT-18 | No in-tree tests still rely on the old pseudo-time contract unless they are explicitly marked as deferred follow-on work |
+| SRT-17 | todo | Redesign the effect timing contract around one fixed global renderer `CadenceQuantumMs` | SRT-12, SRT-16 | The backlog and implementation-facing docs define a lighter timing contract whose effect-facing fields assume one fixed renderer quantum instead of carrying redundant absolute-time state |
+| SRT-18 | todo | Convert remaining timing parameters and helper contracts to relative cadence-tick semantics | SRT-17 | Public timing controls and helper APIs are defined in relative ticks or tick-relative rates, and millisecond wording remains only where explicitly marked as legacy migration language |
+| SRT-19 | todo | Remove absolute elapsed-time wording from the timing docs and replace it with tick-relative contract language | SRT-17, SRT-18 | The relevant docs no longer describe effect timing behavior as absolute elapsed time unless the text is explicitly called out as historical or compatibility context |
+| SRT-20 | todo | Plan the follow-on renderer work needed to enforce the fixed global quantum more strictly | SRT-17 | The backlog names the concrete future pipeline changes needed to make the fixed-quantum assumption structurally enforced without blocking this redesign slice |
 
 Phase E note:
 
-- Native render coverage now includes cadence-invariant checks for phase, cycle, travel, spawn, and stateful envelope timing.
-- Mixed-stage render tests now assert that all stages on one segment share a single cadence-owned timing context.
-- Shared helper timing and remaining first-party effects were audited to remove hidden render-count-as-time behavior.
-- `SparkleOverlay` now treats `spawn_rate == 0` as an explicit disabled signal instead of a render-sequence timing path.
+- This phase deliberately reopens the contract before the final cleanup pass because the current `EffectTimingContext` is heavier than the desired end state.
+- The design target is a lighter effect-facing timing model built around relative cadence ticks.
+- The fixed global `CadenceQuantumMs` assumption is authoritative for this slice even though stricter pipeline enforcement is deferred.
+- Any doc text that still frames timing controls in absolute elapsed milliseconds should be treated as migration debt to be removed in this phase.
+
+## Phase F - Regression Coverage And Documentation Cleanup
+
+| ID | Status | Task | Depends On | Definition of Done |
+|---|---|---|---|---|
+| SRT-21 | todo | Add native tests proving relative timing controls behave consistently under the fixed-quantum tick contract | SRT-13, SRT-14, SRT-15, SRT-18 | Equivalent relative timing settings produce the intended tick-relative behavior without relying on absolute elapsed-time semantics |
+| SRT-22 | todo | Add native tests for mixed stage update hints on one shared animation clock | SRT-08, SRT-13, SRT-15, SRT-17 | A slower stage and a faster stage can coexist without diverging their shared cadence-tick time base |
+| SRT-23 | todo | Update render timing docs to describe the implemented single-segment timing model after the fixed-quantum redesign | SRT-19, SRT-21, SRT-22 | The relevant usage docs describe cadence ownership and tick-relative timing semantics as actually implemented |
+| SRT-24 | todo | Re-audit remaining render tests and helpers for hidden absolute-time or render-count-as-time assumptions | SRT-16, SRT-18, SRT-21, SRT-22 | No in-tree tests, helpers, or timing docs still rely on absolute-time or pseudo-time contracts unless they are explicitly marked as deferred follow-on work |
+
+Phase F note:
+
+- Earlier follow-on work already landed useful cadence-invariant and shared-clock coverage, but this phase should revalidate that coverage against the lighter fixed-quantum contract.
+- Documentation cleanup is intentionally last so the docs reflect the post-redesign timing model instead of the heavier intermediate one.
 
 ## Sequencing Notes
 
 - Fix the timing contract before adding new effect parameters or user-facing framerate controls.
 - Move scheduling ownership before migrating effect internals, otherwise the intermediate behavior stays ambiguous.
-- Do not let helper signatures continue to imply milliseconds while consuming render count or unnamed relative timing.
+- Simplify the effect timing contract around fixed-quantum tick semantics before declaring the documentation cleanup complete.
+- Do not let helper signatures continue to imply milliseconds or elapsed milliseconds while consuming render count or unnamed relative timing.
 - Prefer native tests that compare behavior across multiple cadences over tests that only assert one hard-coded frame count.
 - Treat `defaultFrameDelayMs` as a legacy scheduling hint seam to be demoted, not as the long-term time authority.
 - Prefer `_rate` parameter ids and UI titles for public timing controls, even if a transitional alias layer is needed during migration.
@@ -183,7 +218,7 @@ Phase E note:
 Recommended naming direction for this backlog:
 
 - use `_rate` for public timing controls such as cycle, phase, travel, spawn, and comparable progression knobs,
-- define each `_rate` control against the structured cadence-owned render model rather than against wall-clock milliseconds,
+- define each `_rate` control against the structured cadence-owned tick model rather than against wall-clock or elapsed milliseconds,
 - keep helper and runtime names aligned with that public contract so the UI description and engine behavior stay coherent.
 
 ## Suggested Ticket Slices
@@ -216,13 +251,34 @@ Recommended naming direction for this backlog:
   - waveform overlays preserve consistent behavior across cadence changes,
   - stateful overlays no longer derive internal timing from `defaultFrameDelayMs`.
 
+### SRT-T4 Fixed-Quantum Contract Simplification
+
+- Story: reduce the effect-facing timing contract to the data needed under one fixed global renderer quantum and replace absolute-time wording with tick semantics.
+- Depends on: SRT-17, SRT-18, SRT-19, SRT-20.
+- DoD:
+  - `EffectTimingContext` has a clearly documented lighter target shape,
+  - public timing controls are described in relative ticks or tick-relative rates,
+  - timing docs no longer describe the intended contract in absolute elapsed-time terms,
+  - the follow-on renderer-enforcement slice is called out explicitly rather than mixed into this redesign.
+
+### SRT-T5 Regression And Documentation Closure
+
+- Story: revalidate tests and docs after the fixed-quantum redesign so the final backlog state reflects the lighter contract rather than the intermediate one.
+- Depends on: SRT-21, SRT-22, SRT-23, SRT-24.
+- DoD:
+  - cadence-invariant and mixed-stage coverage match the tick-relative contract,
+  - docs describe the implemented model in the same units used by helpers and parameters,
+  - remaining absolute-time wording is either removed or explicitly marked as historical.
+
 ## Completion Gate
 
 This backlog is complete when all of the following are true:
 
 - the single-segment pipeline has one authoritative cadence owner,
+- the effect timing contract assumes one fixed global renderer `CadenceQuantumMs`,
 - effect-returned delays act only as scheduling hints,
-- effect timing controls use clearly named and documented `_rate` units,
+- effect timing controls use clearly named and documented tick-relative `_rate` units,
 - skipping renders for efficiency does not distort the configured relative animation behavior,
 - multiple stages on one segment share one time basis,
-- no first-party effect still depends on the old render-count-as-time contract.
+- `EffectTimingContext` no longer carries redundant absolute-time fields for the effect-facing contract,
+- no first-party effect or timing doc still depends on the old render-count-as-time or absolute-elapsed-time contract.
