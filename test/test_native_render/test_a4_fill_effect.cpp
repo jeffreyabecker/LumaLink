@@ -148,7 +148,7 @@ void test_fill_effect_equal_relative_phase_progress_matches_across_scaled_phase_
         {PicoLED::Render::EffectsHelper::PhaseRateParameterId, makeIntValue(256)},
     };
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> slowParameters = {
-        {PicoLED::Render::EffectsHelper::PhaseRateParameterId, makeIntValue(512)},
+        {PicoLED::Render::EffectsHelper::PhaseRateParameterId, makeIntValue(128)},
     };
     fastEffect.setParameters(fastParameters);
     slowEffect.setParameters(slowParameters);
@@ -160,6 +160,8 @@ void test_fill_effect_equal_relative_phase_progress_matches_across_scaled_phase_
     PixelSurface fastSurface(4);
     PixelSurface slowSurface(4);
 
+    // rate=256 at tick=64: phaseU16 = 64*256 = 16384
+    // rate=128 at tick=128: phaseU16 = 128*128 = 16384 — same phase, same output expected
     (void)fastEffect.render(fastSurface.view(), palette, makeTimingContext(64U, 64U));
     (void)slowEffect.render(slowSurface.view(), palette, makeTimingContext(128U, 128U));
 

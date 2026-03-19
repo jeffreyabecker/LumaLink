@@ -352,21 +352,19 @@ class BackgroundColorSampler
     return static_cast<uint16_t>(scaled / static_cast<uint64_t>(denominator));
 }
 
-[[nodiscard]] inline uint64_t computeTickPosition(const EffectTimingContext& timingContext)
+// rate = phase units advanced per single tick; one full U16 cycle takes 65536 / rate ticks.
+// At 30 FPS: rate ≈ 218 gives a 10-second cycle; rate ≈ 2185 gives a 1-second cycle.
+// This is the canonical interpretation of all _rate parameters across helpers and effects.
+[[nodiscard]] inline uint32_t computeRateIncrement(const uint32_t tickDelta, const uint32_t rate)
 {
-    return static_cast<uint64_t>(timingContext.tickIndex);
+    return tickDelta * rate;
 }
 
-[[nodiscard]] inline uint16_t computeTickCyclePhaseU16(const EffectTimingContext& timingContext,
-                                                       const uint32_t cycleTicks)
+// Returns the U16 phase position at the current tick: (tickIndex * rate) % 65536.
+// rate = 0 returns 0 (frozen). Higher rate = faster animation.
+[[nodiscard]] inline uint16_t computeTickCyclePhaseU16(const EffectTimingContext& timingContext, const uint32_t rate)
 {
-    if (cycleTicks == 0U)
-    {
-        return 0U;
-    }
-
-    const uint32_t remainder = static_cast<uint32_t>(computeTickPosition(timingContext) % cycleTicks);
-    return scaleRatioToU16(remainder, cycleTicks);
+    return static_cast<uint16_t>(computeRateIncrement(timingContext.tickIndex, rate));
 }
 
 struct TravelBlendState
@@ -374,57 +372,48 @@ struct TravelBlendState
     uint16_t seamPosition = 65535U;
 };
 
-[[nodiscard]] inline size_t computeTickPalettePhaseIndex(const EffectTimingContext& timingContext,
-                                                         const uint32_t phaseTicks, const uint16_t phaseOffsetFraction)
+// Returns the palette domain index [0, PaletteDomainMaxIndex] at the current tick.
+// rate = 0 returns phaseOffset only (frozen). Higher rate = faster palette scroll.
+[[nodiscard]] inline size_t computeTickPalettePhaseIndex(const EffectTimingContext& timingContext, const uint32_t rate,
+                                                         const uint16_t phaseOffsetFraction)
 {
     static constexpr size_t PaletteDomainSize = static_cast<size_t>(PicoLED::PaletteDomainMaxIndex) + 1U;
     const size_t phaseOffset =
         (static_cast<uint64_t>(phaseOffsetFraction) * static_cast<uint64_t>(PaletteDomainSize - 1U) + 32767ULL) /
         65535ULL;
 
-    if (phaseTicks == 0U)
-    {
-        return phaseOffset;
-    }
-
-    const uint32_t remainder = static_cast<uint32_t>(computeTickPosition(timingContext) % phaseTicks);
+    const uint16_t phaseU16 = static_cast<uint16_t>(computeRateIncrement(timingContext.tickIndex, rate));
     const size_t animatedPhase =
-        static_cast<size_t>((static_cast<uint64_t>(remainder) * static_cast<uint64_t>(PaletteDomainSize)) /
-                            static_cast<uint64_t>(phaseTicks));
+        static_cast<size_t>(static_cast<uint64_t>(phaseU16) * static_cast<uint64_t>(PaletteDomainSize) / 65536ULL);
     return (phaseOffset + animatedPhase) % PaletteDomainSize;
 }
 
-[[nodiscard]] inline size_t computeTickPalettePhaseIndex(const EffectTimingContext& timingContext,
-                                                         const uint32_t phaseTicks,
+[[nodiscard]] inline size_t computeTickPalettePhaseIndex(const EffectTimingContext& timingContext, const uint32_t rate,
                                                          const float phaseOffsetFraction = 0.0f)
 {
-    return computeTickPalettePhaseIndex(timingContext, phaseTicks, sanitizeUnitIntervalU16(phaseOffsetFraction));
+    return computeTickPalettePhaseIndex(timingContext, rate, sanitizeUnitIntervalU16(phaseOffsetFraction));
 }
 
+// Returns the seam blend state for travelling effects at the current tick.
+// rate = 0 returns the default state (seam past all pixels; full foreground visible).
+// bounceRefill = false: forward sweep; bounceRefill = true: forward then backward bounce.
 [[nodiscard]] inline TravelBlendState computeTickTravelBlendState(const EffectTimingContext& timingContext,
-                                                                  const uint32_t travelTicks, const bool bounceRefill)
+                                                                  const uint32_t rate, const bool bounceRefill)
 {
-    if (travelTicks == 0U)
+    if (rate == 0U)
     {
         return TravelBlendState{};
     }
 
     if (!bounceRefill)
     {
-        return TravelBlendState{computeTickCyclePhaseU16(timingContext, travelTicks)};
+        return TravelBlendState{computeTickCyclePhaseU16(timingContext, rate)};
     }
 
-    const uint32_t cycleLengthTicks = travelTicks * 2U;
-    const uint32_t cyclePhaseTicks =
-        cycleLengthTicks == 0U ? 0U : static_cast<uint32_t>(computeTickPosition(timingContext) % cycleLengthTicks);
-
-    if (cyclePhaseTicks <= travelTicks)
-    {
-        return TravelBlendState{scaleClosedRatioToU16(cyclePhaseTicks, travelTicks)};
-    }
-
-    const uint32_t reversePhaseTicks = cyclePhaseTicks - travelTicks;
-    return TravelBlendState{static_cast<uint16_t>(65535U - scaleRatioToU16(reversePhaseTicks, travelTicks))};
+    // Bounce: first half of U16 domain is forward sweep, second half is backward sweep.
+    const uint16_t fullPhase = computeTickCyclePhaseU16(timingContext, rate);
+    const uint16_t halfPhase = fullPhase <= 32767U ? fullPhase : static_cast<uint16_t>(65535U - fullPhase);
+    return TravelBlendState{scaleClosedRatioToU16(halfPhase, 32767U)};
 }
 
 [[nodiscard]] inline BackgroundMode parseBackgroundMode(const std::string_view value)

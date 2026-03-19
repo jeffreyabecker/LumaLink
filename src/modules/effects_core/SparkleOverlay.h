@@ -17,7 +17,8 @@ class SparkleOverlay : public BaseEffect
 {
   public:
     static constexpr uint32_t SyncTypeCode = 0x53504B4Fu;
-    static constexpr uint32_t DefaultSpawnRate = 120;
+    static constexpr uint32_t DefaultSpawnRate =
+        7; // 7 bucket increments per tick (≈ 210 sparkle changes/sec at 30 FPS)
     static constexpr uint16_t DefaultDensity = 7864U;
     static constexpr uint16_t DefaultBackgroundLevel = 0U;
 
@@ -59,8 +60,7 @@ class SparkleOverlay : public BaseEffect
             return defaultScheduleHintTicks();
         }
 
-        const uint64_t tickPosition = EffectsHelper::computeTickPosition(timingContext);
-        const uint32_t sparkleBucket = static_cast<uint32_t>(tickPosition / settings_.spawnRate);
+        const uint32_t sparkleBucket = timingContext.tickIndex * settings_.spawnRate;
 
         for (size_t index = 0; index < pixels.size(); ++index)
         {

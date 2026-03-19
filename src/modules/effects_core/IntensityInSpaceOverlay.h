@@ -18,7 +18,7 @@ class IntensityInSpaceOverlay : public BaseEffect
 {
   public:
     static constexpr uint32_t SyncTypeCode = 0x4949534Fu;
-    static constexpr uint32_t DefaultPhaseRate = 8415;
+    static constexpr uint32_t DefaultPhaseRate = 218; // ≈ 10-second phase cycle at 30 FPS (65536 / 300 ticks)
 
     explicit IntensityInSpaceOverlay(const uint32_t defaultScheduleHintTicks = BaseEffect::DefaultScheduleHintTicks)
         : BaseEffect(defaultScheduleHintTicks)
@@ -60,10 +60,10 @@ class IntensityInSpaceOverlay : public BaseEffect
     class ProgressSampler
     {
       public:
-        ProgressSampler(const WaveformEngine::Settings& settings, const uint32_t phaseTicks,
+        ProgressSampler(const WaveformEngine::Settings& settings, const uint32_t phaseRate,
                         const std::size_t pixelCount, const EffectTimingContext& timingContext)
             : sampler_(makeSpatialWaveformSettings(settings)), pixelCount_(pixelCount),
-              animatedPhase_(computeAnimatedPhase(timingContext, phaseTicks))
+              animatedPhase_(computeAnimatedPhase(timingContext, phaseRate))
         {
         }
 
@@ -81,9 +81,9 @@ class IntensityInSpaceOverlay : public BaseEffect
         }
 
         [[nodiscard]] static uint16_t computeAnimatedPhase(const EffectTimingContext& timingContext,
-                                                           const uint32_t phaseTicks)
+                                                           const uint32_t phaseRate)
         {
-            return phaseTicks == 0U ? 0U : EffectsHelper::computeTickCyclePhaseU16(timingContext, phaseTicks);
+            return phaseRate == 0U ? 0U : EffectsHelper::computeTickCyclePhaseU16(timingContext, phaseRate);
         }
 
         WaveformEngine::WaveFormSampler sampler_;

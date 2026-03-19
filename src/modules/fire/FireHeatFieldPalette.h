@@ -10,6 +10,7 @@
 #include "render/PaletteDomainCompat.h"
 #include "colors/palette/Types.h"
 #include "modules/fire/FireHotspotCodec.h"
+#include "render/EffectsHelper.h"
 #include "render/RuntimePaletteTypes.h"
 
 namespace PicoLED::Fire
@@ -128,7 +129,9 @@ class FireHeatFieldPalette : public ::lw::colors::palettes::IPalette<Color>
     [[nodiscard]] uint32_t computePhaseAdvance(const uint32_t updateStep) const
     {
         const uint32_t updateTicks = updateStep == 0U ? 1U : updateStep;
-        return 1U + ((updateTicks * static_cast<uint32_t>(settings_.phaseRate)) / 255U);
+        return 1U + PicoLED::Render::EffectsHelper::computeRateIncrement(updateTicks,
+                                                                         static_cast<uint32_t>(settings_.phaseRate)) /
+                        255U;
     }
 
     [[nodiscard]] std::size_t computeSimulationPassCount() const

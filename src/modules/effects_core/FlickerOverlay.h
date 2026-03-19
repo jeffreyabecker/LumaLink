@@ -19,7 +19,7 @@ class FlickerOverlay : public BaseEffect
 {
   public:
     static constexpr uint32_t SyncTypeCode = 0x464C4B4Fu;
-    static constexpr uint32_t DefaultCycleRate = 900;
+    static constexpr uint32_t DefaultCycleRate = 2185; // ≈ 1-second flicker cycle at 30 FPS (65536 / 30 ticks)
     static constexpr uint16_t DefaultFlickerDepth = 22937U;
     static constexpr uint16_t DefaultDensity = 16384U;
 
@@ -212,7 +212,10 @@ class FlickerOverlay : public BaseEffect
 
         envelope.targetLevel = nextTarget;
         envelope.targetSequenceIndex = nextSequenceIndex;
-        envelope.stepSize = computeChaseStep(envelope.currentLevel, envelope.targetLevel, settings_.cycleRate);
+        // Duration of one full cycle in ticks: 65536 / cycleRate
+        const uint32_t cycleDuration = 65536U / settings_.cycleRate;
+        envelope.stepSize =
+            computeChaseStep(envelope.currentLevel, envelope.targetLevel, std::max<uint32_t>(1U, cycleDuration));
     }
 
     [[nodiscard]] EnvelopeState makeEnvelopeState(const std::size_t envelopeIndex, const uint16_t maxBlend,
@@ -228,21 +231,23 @@ class FlickerOverlay : public BaseEffect
             return envelope;
         }
 
-        const uint32_t tickOffset = hash32(static_cast<uint32_t>(envelopeIndex) ^ SyncTypeCode) % settings_.cycleRate;
-        const uint64_t adjustedTickPosition = EffectsHelper::computeTickPosition(timingContext) + tickOffset;
-        const uint32_t segmentIndex = static_cast<uint32_t>(adjustedTickPosition / settings_.cycleRate);
-        const uint32_t elapsedWithinSegment = static_cast<uint32_t>(adjustedTickPosition % settings_.cycleRate);
+        // Desynchronise envelopes by adding a per-envelope U16 phase shift.
+        const uint32_t phaseShift = hash32(static_cast<uint32_t>(envelopeIndex) ^ SyncTypeCode) & 0xFFFFu;
+        const uint32_t rawPhase = static_cast<uint32_t>(timingContext.tickIndex) * settings_.cycleRate + phaseShift;
+        const uint32_t segmentIndex = rawPhase >> 16u;
+        const uint16_t elapsedU16 = static_cast<uint16_t>(rawPhase);
 
         const uint16_t startLevel = computeEnvelopeTargetLevel(envelopeIndex, segmentIndex, maxBlend);
         const uint16_t activeTargetLevel = computeEnvelopeTargetLevel(envelopeIndex, segmentIndex + 1U, maxBlend);
-        const uint16_t segmentProgress = EffectsHelper::scaleRatioToU16(elapsedWithinSegment, settings_.cycleRate);
 
-        envelope.currentLevel = EffectsHelper::interpolateUnitU16(startLevel, activeTargetLevel, segmentProgress);
+        envelope.currentLevel = EffectsHelper::interpolateUnitU16(startLevel, activeTargetLevel, elapsedU16);
         envelope.targetLevel = activeTargetLevel;
         envelope.targetSequenceIndex = segmentIndex + 2U;
-        const uint32_t remainingDurationMs = std::max<uint32_t>(
-            1U, settings_.cycleRate > elapsedWithinSegment ? settings_.cycleRate - elapsedWithinSegment : 1U);
-        envelope.stepSize = computeChaseStep(envelope.currentLevel, envelope.targetLevel, remainingDurationMs);
+        // Remaining ticks in current cycle: (65536 - elapsedU16) / cycleRate
+        const uint32_t remainingU16 = 65536U - static_cast<uint32_t>(elapsedU16);
+        const uint32_t remainingDuration =
+            std::max<uint32_t>(1U, remainingU16 / std::max<uint32_t>(1U, settings_.cycleRate));
+        envelope.stepSize = computeChaseStep(envelope.currentLevel, envelope.targetLevel, remainingDuration);
         return envelope;
     }
 
