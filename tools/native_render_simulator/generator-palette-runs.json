@@ -11,7 +11,7 @@
             "effects": [
                 {
                     "effects.core.default": {
-                        "phase_time_ms": 256,
+                        "phase_rate": 256,
                         "scale_palette": true,
                         "palette_step": 1
                     }
@@ -31,7 +31,7 @@
             "effects": [
                 {
                     "effects.core.default": {
-                        "phase_time_ms": 256,
+                        "phase_rate": 256,
                         "scale_palette": true,
                         "palette_step": 1
                     }
@@ -51,7 +51,7 @@
             "effects": [
                 {
                     "effects.core.default": {
-                        "phase_time_ms": 256,
+                        "phase_rate": 256,
                         "scale_palette": true,
                         "palette_step": 1
                     }
@@ -71,7 +71,7 @@
             "effects": [
                 {
                     "effects.core.default": {
-                        "phase_time_ms": 256,
+                        "phase_rate": 256,
                         "scale_palette": true,
                         "palette_step": 1
                     }

@@ -11,7 +11,7 @@
             "effects": [
                 {
                     "effects.core.colorloop": {
-                        "phase_time_ms": 192,
+                        "phase_rate": 192,
                         "scale_palette": true,
                         "palette_step": 1
                     }
@@ -31,7 +31,7 @@
             "effects": [
                 {
                     "effects.core.colorloop": {
-                        "phase_time_ms": 192,
+                        "phase_rate": 192,
                         "scale_palette": true,
                         "palette_step": 1
                     }
@@ -47,14 +47,14 @@
             "effects": [
                 {
                     "effects.core.default": {
-                        "phase_time_ms": 0,
+                        "phase_rate": 0,
                         "scale_palette": true,
                         "palette_step": 1
                     }
                 },
                 {
                     "effects.core.intensity-in-space-overlay": {
-                        "phase_time_ms": 160,
+                        "phase_rate": 160,
                         "minimum_level": 0.0,
                         "maximum_level": 1.0,
                         "waveform": "triangle",
@@ -73,14 +73,14 @@
             "effects": [
                 {
                     "effects.core.default": {
-                        "phase_time_ms": 0,
+                        "phase_rate": 0,
                         "scale_palette": true,
                         "palette_step": 1
                     }
                 },
                 {
                     "effects.core.intensity-in-time-overlay": {
-                        "cycle_time_ms": 384,
+                        "cycle_rate": 384,
                         "minimum_level": 0.0,
                         "maximum_level": 1.0,
                         "waveform": "eased_breathe",
@@ -99,14 +99,14 @@
             "effects": [
                 {
                     "effects.core.default": {
-                        "phase_time_ms": 0,
+                        "phase_rate": 0,
                         "scale_palette": true,
                         "palette_step": 1
                     }
                 },
                 {
                     "effects.core.intensity-in-space-overlay": {
-                        "phase_time_ms": 256,
+                        "phase_rate": 256,
                         "minimum_level": 0.0,
                         "maximum_level": 1.0,
                         "waveform": "triangle",
@@ -125,14 +125,14 @@
             "effects": [
                 {
                     "effects.core.default": {
-                        "phase_time_ms": 0,
+                        "phase_rate": 0,
                         "scale_palette": true,
                         "palette_step": 1
                     }
                 },
                 {
                     "effects.core.intensity-in-space-overlay": {
-                        "phase_time_ms": 256,
+                        "phase_rate": 256,
                         "minimum_level": 0.0,
                         "maximum_level": 1.0,
                         "waveform": "triangle",
@@ -153,7 +153,7 @@
             "effects": [
                 {
                     "effects.core.default": {
-                        "phase_time_ms": 128,
+                        "phase_rate": 128,
                         "scale_palette": true,
                         "palette_step": 3
                     }

@@ -149,7 +149,7 @@ Implementation note:
 | SRT-13 | done | Migrate stateless or mostly stateless palette-phase effects to documented relative timing semantics | SRT-10 | Effects such as fill, color loop, wipe, and comparable palette-phase or travel-based implementations use the new `_rate` timing controls and titles consistently |
 | SRT-14 | done | Migrate waveform-driven overlays to documented relative timing semantics | SRT-10 | Waveform overlays use the shared relative timing model and expose clearly named `_rate` controls |
 | SRT-15 | done | Migrate stateful effects that currently derive internal steps from `defaultFrameDelayMs` | SRT-10 | Effects such as `FlickerOverlay` advance internal state from explicit cadence-relative delta rather than assumed per-effect frame delay |
-| SRT-16 | todo | Remove obsolete helper logic and parameter naming that preserve the old pseudo-time behavior | SRT-13, SRT-14, SRT-15 | The new timing path no longer keeps compatibility shims that silently reinterpret frame count as milliseconds or retain misleading `*_time_ms` naming without documentation |
+| SRT-16 | done | Remove obsolete helper logic and parameter naming that preserve the old pseudo-time behavior | SRT-13, SRT-14, SRT-15 | The new timing path no longer keeps compatibility shims that silently reinterpret frame count as milliseconds or retain misleading `*_time_ms` naming without documentation |
 
 Implementation note:
 

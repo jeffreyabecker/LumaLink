@@ -924,7 +924,7 @@ void test_render_pipeline_applies_overlay_after_base_effect()
         .requestedEffectId = "overlay-half",
         .parameterValues =
             {
-                PicoLED::RenderEffectParameterDto{.id = "cycle_time_ms", .value = int32_t{0}},
+                PicoLED::RenderEffectParameterDto{.id = "cycle_rate", .value = int32_t{0}},
                 PicoLED::RenderEffectParameterDto{.id = "minimum_level", .value = 0.5f},
                 PicoLED::RenderEffectParameterDto{.id = "maximum_level", .value = 0.5f},
                 PicoLED::RenderEffectParameterDto{.id = "waveform", .value = std::string{"sine"}},
@@ -969,7 +969,7 @@ void test_render_pipeline_applies_overlay_phase_offset_fraction()
         .requestedEffectId = "overlay-shifted",
         .parameterValues =
             {
-                PicoLED::RenderEffectParameterDto{.id = "phase_time_ms", .value = int32_t{0}},
+                PicoLED::RenderEffectParameterDto{.id = "phase_rate", .value = int32_t{0}},
                 PicoLED::RenderEffectParameterDto{.id = "phase_offset_fraction", .value = 0.5f},
                 PicoLED::RenderEffectParameterDto{.id = "minimum_level", .value = 0.0f},
                 PicoLED::RenderEffectParameterDto{.id = "maximum_level", .value = 1.0f},

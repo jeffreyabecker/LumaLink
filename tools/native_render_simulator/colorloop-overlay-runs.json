@@ -9,14 +9,14 @@
             "effects": [
                 {
                     "effects.core.colorloop": {
-                        "phase_time_ms": 256,
+                        "phase_rate": 256,
                         "scale_palette": true,
                         "palette_step": 1
                     }
                 },
                 {
                     "effects.core.intensity-in-space-overlay": {
-                        "phase_time_ms": 256,
+                        "phase_rate": 256,
                         "minimum_level": 0.0,
                         "maximum_level": 1.0,
                         "waveform": "sine",
@@ -35,14 +35,14 @@
             "effects": [
                 {
                     "effects.core.colorloop": {
-                        "phase_time_ms": 256,
+                        "phase_rate": 256,
                         "scale_palette": true,
                         "palette_step": 1
                     }
                 },
                 {
                     "effects.core.intensity-in-space-overlay": {
-                        "phase_time_ms": 192,
+                        "phase_rate": 192,
                         "minimum_level": 0.0,
                         "maximum_level": 1.0,
                         "waveform": "triangle",
@@ -61,14 +61,14 @@
             "effects": [
                 {
                     "effects.core.colorloop": {
-                        "phase_time_ms": 256,
+                        "phase_rate": 256,
                         "scale_palette": true,
                         "palette_step": 1
                     }
                 },
                 {
                     "effects.core.intensity-in-time-overlay": {
-                        "cycle_time_ms": 256,
+                        "cycle_rate": 256,
                         "minimum_level": 0.0,
                         "maximum_level": 1.0,
                         "waveform": "sine",
@@ -87,14 +87,14 @@
             "effects": [
                 {
                     "effects.core.colorloop": {
-                        "phase_time_ms": 256,
+                        "phase_rate": 256,
                         "scale_palette": true,
                         "palette_step": 1
                     }
                 },
                 {
                     "effects.core.intensity-in-time-overlay": {
-                        "cycle_time_ms": 192,
+                        "cycle_rate": 192,
                         "minimum_level": 0.0,
                         "maximum_level": 1.0,
                         "waveform": "eased_breathe",
