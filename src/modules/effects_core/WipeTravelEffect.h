@@ -25,8 +25,8 @@ class WipeTravelEffect : public BaseEffect
     using BackgroundMode = EffectsHelper::BackgroundMode;
     using TravelMode = EffectsHelper::TravelMode;
 
-    explicit WipeTravelEffect(const uint32_t defaultFrameDelayMs = BaseEffect::DefaultFrameDelayMs)
-        : BaseEffect(defaultFrameDelayMs)
+    explicit WipeTravelEffect(const uint32_t defaultScheduleHintTicks = BaseEffect::DefaultScheduleHintTicks)
+        : BaseEffect(defaultScheduleHintTicks)
     {
     }
 
@@ -44,11 +44,11 @@ class WipeTravelEffect : public BaseEffect
 
         if (pixels.size() == 0U)
         {
-            return defaultFrameDelayMs();
+            return defaultScheduleHintTicks();
         }
 
         (void)EffectsHelper::writeEffectSamples<WipeTravelSampler>(pixels, palette, timingContext, settings_);
-        return defaultFrameDelayMs();
+        return defaultScheduleHintTicks();
     }
 
   private:

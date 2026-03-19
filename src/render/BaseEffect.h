@@ -20,10 +20,10 @@ using EffectParameterValue = std::variant<int32_t, float, bool, std::string>;
 class BaseEffect
 {
   public:
-    static constexpr uint32_t DefaultFrameDelayMs = 33;
+    static constexpr uint32_t DefaultScheduleHintTicks = 33;
 
-    explicit BaseEffect(const uint32_t defaultFrameDelayMs = DefaultFrameDelayMs)
-        : defaultFrameDelayMs_(sanitizeFrameDelayMs(defaultFrameDelayMs))
+    explicit BaseEffect(const uint32_t defaultScheduleHintTicks = DefaultScheduleHintTicks)
+        : defaultScheduleHintTicks_(defaultScheduleHintTicks)
     {
     }
 
@@ -44,7 +44,7 @@ class BaseEffect
             return;
         }
 
-        target.defaultFrameDelayMs_ = defaultFrameDelayMs_;
+        target.defaultScheduleHintTicks_ = defaultScheduleHintTicks_;
         syncRuntimeStateTo(target);
     }
     virtual void setParameters(const std::span<std::pair<std::string_view, EffectParameterValue>>& parameters) {}
@@ -58,15 +58,15 @@ class BaseEffect
             onBegin(pixels, palette);
         }
 
-        const uint32_t nextFrameDelayMs = sanitizeFrameDelayMs(renderEffect(pixels, palette, timingContext));
+        const uint32_t nextScheduleHintTicks = renderEffect(pixels, palette, timingContext);
 
         lastRenderSequence_ = timingContext.renderSequence;
         ++renderedFrames_;
-        return nextFrameDelayMs;
+        return nextScheduleHintTicks;
     }
 
   protected:
-    [[nodiscard]] uint32_t defaultFrameDelayMs() const { return defaultFrameDelayMs_; }
+    [[nodiscard]] uint32_t defaultScheduleHintTicks() const { return defaultScheduleHintTicks_; }
 
     void syncRuntimeStateTo(BaseEffect& target) const
     {
@@ -77,19 +77,14 @@ class BaseEffect
 
     virtual void onBegin(PixelView&, RuntimePaletteInterface&) {}
 
+    // Returns the scheduler hint in cadence ticks for the next eligible render.
     [[nodiscard]] virtual uint32_t renderEffect(PixelView& pixels, RuntimePaletteInterface& palette,
                                                 const EffectTimingContext& timingContext) = 0;
 
-    uint32_t defaultFrameDelayMs_ = DefaultFrameDelayMs;
+    uint32_t defaultScheduleHintTicks_ = DefaultScheduleHintTicks;
     uint32_t renderedFrames_ = 0;
     uint32_t lastRenderSequence_ = 0;
     bool initialized_ = false;
-
-  private:
-    [[nodiscard]] static uint32_t sanitizeFrameDelayMs(const uint32_t frameDelayMs)
-    {
-        return frameDelayMs == 0 ? 1 : frameDelayMs;
-    }
 };
 
 using BaseEffectPtr = std::unique_ptr<BaseEffect>;

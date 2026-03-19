@@ -26,7 +26,7 @@ class TestEffect : public BaseEffect
   public:
     static constexpr uint32_t SyncTypeCode = 0x54454646u;
 
-    explicit TestEffect(const uint32_t defaultFrameDelayMs) : BaseEffect(defaultFrameDelayMs) {}
+    explicit TestEffect(const uint32_t defaultScheduleHintTicks) : BaseEffect(defaultScheduleHintTicks) {}
 
     [[nodiscard]] uint32_t typeCode() const override { return SyncTypeCode; }
 
@@ -34,7 +34,7 @@ class TestEffect : public BaseEffect
     uint32_t renderEffect(PixelView&, PicoLED::RuntimePaletteInterface&,
                           const PicoLED::Render::EffectTimingContext&) override
     {
-        return defaultFrameDelayMs();
+        return defaultScheduleHintTicks();
     }
 };
 

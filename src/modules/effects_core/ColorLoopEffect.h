@@ -23,8 +23,8 @@ class ColorLoopEffect : public BaseEffect
     static constexpr uint32_t SyncTypeCode = 0x434C4F4Fu;
     static constexpr uint32_t DefaultPhaseRate = 8415;
 
-    explicit ColorLoopEffect(const uint32_t defaultFrameDelayMs = BaseEffect::DefaultFrameDelayMs)
-        : BaseEffect(defaultFrameDelayMs)
+    explicit ColorLoopEffect(const uint32_t defaultScheduleHintTicks = BaseEffect::DefaultScheduleHintTicks)
+        : BaseEffect(defaultScheduleHintTicks)
     {
     }
 
@@ -43,13 +43,13 @@ class ColorLoopEffect : public BaseEffect
 
         if (pixels.size() == 0U)
         {
-            return defaultFrameDelayMs();
+            return defaultScheduleHintTicks();
         }
 
         auto sampler =
             ColorLoopSampler(palette, pixels.size(), timingContext, settings_, samplingOptionsForRender(pixels.size()));
         (void)lw::colors::palettes::writeSampleRange(sampler, pixels);
-        return defaultFrameDelayMs();
+        return defaultScheduleHintTicks();
     }
 
   private:

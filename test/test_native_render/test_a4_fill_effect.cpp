@@ -75,14 +75,13 @@ PicoLED::Render::EffectParameterValue makeBoolValue(const bool value)
     return PicoLED::Render::EffectParameterValue{value};
 }
 
-PicoLED::Render::EffectTimingContext makeTimingContext(const uint32_t timingPositionMs,
-                                                       const uint32_t renderSequence = 0U,
-                                                       const uint32_t cadenceQuantumMs = 1U)
+PicoLED::Render::EffectTimingContext makeTimingContext(const uint32_t positionUnits, const uint32_t renderSequence = 0U,
+                                                       const uint32_t cadenceQuantum = 1U)
 {
-    const uint32_t quantum = cadenceQuantumMs == 0U ? 1U : cadenceQuantumMs;
+    const uint32_t quantum = cadenceQuantum == 0U ? 1U : cadenceQuantum;
     return PicoLED::Render::EffectTimingContext{
         .renderSequence = renderSequence,
-        .tickIndex = timingPositionMs / quantum,
+        .tickIndex = positionUnits / quantum,
     };
 }
 
@@ -104,8 +103,8 @@ void test_fill_effect_matches_legacy_default_fill_when_motion_is_zero()
         PicoLED::RuntimePalette::parse(PicoLED::makeFullRangeStopPaletteSource("000033", "00FFCC").c_str());
     PixelSurface surface(4);
 
-    const uint32_t delayMs = effect.render(surface.view(), palette, makeTimingContext(0U, 0U));
-    TEST_ASSERT_EQUAL_UINT32(16, delayMs);
+    const uint32_t scheduleHintTicks = effect.render(surface.view(), palette, makeTimingContext(0U, 0U));
+    TEST_ASSERT_EQUAL_UINT32(16, scheduleHintTicks);
 
     std::vector<PicoLED::Color> expected(4);
     const size_t written = lw::colors::palettes::samplePalette(palette, static_cast<size_t>(0), expected);
@@ -113,7 +112,7 @@ void test_fill_effect_matches_legacy_default_fill_when_motion_is_zero()
     assertPixelsEqual(surface.pixels(), expected);
 }
 
-void test_fill_effect_phase_time_scrolls_palette_sampling_over_time()
+void test_fill_effect_phase_rate_scrolls_palette_sampling_over_time()
 {
     PicoLED::Render::FillEffect effect(16);
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
@@ -127,8 +126,8 @@ void test_fill_effect_phase_time_scrolls_palette_sampling_over_time()
             .c_str());
     PixelSurface surface(4);
 
-    const uint32_t timingPositionMs = static_cast<uint32_t>(PicoLED::PaletteDomainMaxIndex);
-    const PicoLED::Render::EffectTimingContext timingContext = makeTimingContext(timingPositionMs, timingPositionMs);
+    const uint32_t positionUnits = static_cast<uint32_t>(PicoLED::PaletteDomainMaxIndex);
+    const PicoLED::Render::EffectTimingContext timingContext = makeTimingContext(positionUnits, positionUnits);
     (void)effect.render(surface.view(), palette, timingContext);
     const size_t expectedPhaseOffset =
         PicoLED::Render::EffectsHelper::computeTickPalettePhaseIndex(timingContext, 256U);
@@ -211,8 +210,8 @@ void test_fill_effect_parameter_updates_preserve_existing_sampling_settings()
             .c_str());
     PixelSurface surface(4);
 
-    const uint32_t timingPositionMs = 128U;
-    const PicoLED::Render::EffectTimingContext timingContext = makeTimingContext(timingPositionMs, timingPositionMs);
+    const uint32_t positionUnits = 128U;
+    const PicoLED::Render::EffectTimingContext timingContext = makeTimingContext(positionUnits, positionUnits);
     (void)effect.render(surface.view(), palette, timingContext);
     const size_t expectedPhaseOffset =
         PicoLED::Render::EffectsHelper::computeTickPalettePhaseIndex(timingContext, 256U);
@@ -240,8 +239,8 @@ void test_fill_effect_scale_palette_sets_scaled_sample_count_for_direct_fill_sam
             .c_str());
     PixelSurface surface(4);
 
-    const uint32_t timingPositionMs = static_cast<uint32_t>(PicoLED::PaletteDomainMaxIndex);
-    const PicoLED::Render::EffectTimingContext timingContext = makeTimingContext(timingPositionMs, timingPositionMs);
+    const uint32_t positionUnits = static_cast<uint32_t>(PicoLED::PaletteDomainMaxIndex);
+    const PicoLED::Render::EffectTimingContext timingContext = makeTimingContext(positionUnits, positionUnits);
     (void)effect.render(surface.view(), palette, timingContext);
     const size_t expectedPhaseOffset =
         PicoLED::Render::EffectsHelper::computeTickPalettePhaseIndex(timingContext, 256U);
@@ -306,7 +305,7 @@ static int runUnitySuite()
 {
     UNITY_BEGIN();
     RUN_TEST(test_fill_effect_matches_legacy_default_fill_when_motion_is_zero);
-    RUN_TEST(test_fill_effect_phase_time_scrolls_palette_sampling_over_time);
+    RUN_TEST(test_fill_effect_phase_rate_scrolls_palette_sampling_over_time);
     RUN_TEST(test_fill_effect_equal_relative_phase_progress_matches_across_scaled_phase_spans);
     RUN_TEST(test_fill_effect_matches_equal_tick_position_across_different_cadence_quanta);
     RUN_TEST(test_fill_effect_parameter_updates_preserve_existing_sampling_settings);

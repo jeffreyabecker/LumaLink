@@ -26,7 +26,8 @@ Timing references from the current effect implementations:
 - `ColorLoopEffect::DefaultPhaseRate`: `8415`
 - `IntensityInSpaceOverlay::DefaultPhaseRate`: `8415`
 - `IntensityInTimeOverlay::DefaultCycleRate`: `8415`
-- default frame delay for these effects: `33 ms` (about `30 FPS`)
+- default schedule hint for these effects: `33 ticks`
+- with the current default `CadenceQuantumMs=1`, that is about `30 FPS`
 
 Recommended waveform sweep set for overlay-focused runs:
 
@@ -46,7 +47,7 @@ Use these rules when picking `durationMs` for a run:
 	- domain coverage: enough time, and a fine enough frame cadence, to observe the palette or waveform domain at meaningful resolution
 - For palette-driven source effects such as `Fill` and `ColorLoop`, `phase_rate` is the relative span for one full sweep across the entire palette domain, not the span for one stop advance.
 - With the current build configuration, `LW_PALETTE_DOMAIN_MAX_INDEX=1023`, so one full palette sweep spans `1024` domain positions.
-- At the default `33 ms` frame delay, stop-by-stop palette-domain coverage requires at least `1024 * 33 = 33792 ms` for one domain sample opportunity per rendered frame.
+- At the default `33`-tick schedule hint, stop-by-stop palette-domain coverage requires at least `1024 * 33 = 33792` simulated milliseconds when `CadenceQuantumMs=1` for one domain sample opportunity per rendered frame.
 - If `phase_rate` is shorter than `33792`, the effect can still complete a full cycle, but it cannot expose every palette stop at the default frame cadence; frames will skip across the domain.
 - For single-domain animated first-pass coverage, use at least the larger of:
 	- one full configured cycle plus one extra frame

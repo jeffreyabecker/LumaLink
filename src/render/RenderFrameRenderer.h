@@ -17,14 +17,13 @@ class RenderFrameRenderer
     using HasOutputsFn = std::function<bool()>;
 
     RenderFrameRenderer(std::map<std::string, RenderSegmentState>& runtimeSegments, bool& pendingOutputShow,
-                        uint32_t cadenceQuantumMs, ShowOutputsFn showOutputs, HasOutputsFn hasOutputs);
+                        ShowOutputsFn showOutputs, HasOutputsFn hasOutputs);
 
     [[nodiscard]] bool renderDueFrame(uint32_t cadenceIndex);
 
   private:
     std::map<std::string, RenderSegmentState>& runtimeSegments_;
     bool& pendingOutputShow_;
-    uint32_t cadenceQuantumMs_;
     ShowOutputsFn showOutputs_;
     HasOutputsFn hasOutputs_;
 };

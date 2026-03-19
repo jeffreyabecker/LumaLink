@@ -132,7 +132,7 @@ struct EnvelopeState
 };
 
 void retargetEnvelope(EnvelopeState& envelope, const std::size_t envelopeIndex, const uint16_t maxBlend,
-                      const uint32_t cycleTimeMs)
+                      const uint32_t cycleTicks)
 {
     uint16_t nextTarget = envelope.currentLevel;
     uint32_t nextSequenceIndex = envelope.targetSequenceIndex;
@@ -144,28 +144,26 @@ void retargetEnvelope(EnvelopeState& envelope, const std::size_t envelopeIndex, 
 
     envelope.targetLevel = nextTarget;
     envelope.targetSequenceIndex = nextSequenceIndex;
-    envelope.stepSize = computeChaseStep(envelope.currentLevel, envelope.targetLevel, cycleTimeMs);
+    envelope.stepSize = computeChaseStep(envelope.currentLevel, envelope.targetLevel, cycleTicks);
 }
 
-PicoLED::Render::EffectTimingContext makeTimingContext(const uint32_t timingPositionMs,
-                                                       const uint32_t renderSequence = 0U,
-                                                       const uint32_t cadenceQuantumMs = 1U,
+PicoLED::Render::EffectTimingContext makeTimingContext(const uint32_t positionUnits, const uint32_t renderSequence = 0U,
+                                                       const uint32_t cadenceQuantum = 1U,
                                                        const uint32_t tickDelta = 0U)
 {
-    const uint32_t quantum = cadenceQuantumMs == 0U ? 1U : cadenceQuantumMs;
+    const uint32_t quantum = cadenceQuantum == 0U ? 1U : cadenceQuantum;
     return PicoLED::Render::EffectTimingContext{
         .renderSequence = renderSequence,
-        .tickIndex = timingPositionMs / quantum,
+        .tickIndex = positionUnits / quantum,
         .tickDelta = tickDelta,
     };
 }
 
-EnvelopeState makeEnvelopeState(const std::size_t envelopeIndex, const uint16_t maxBlend,
-                                const uint32_t timingPositionMs, const uint32_t cycleTimeMs,
-                                const uint32_t frameDelayMs)
+EnvelopeState makeEnvelopeState(const std::size_t envelopeIndex, const uint16_t maxBlend, const uint32_t tickPosition,
+                                const uint32_t cycleTicks)
 {
     EnvelopeState envelope{};
-    if (cycleTimeMs == 0U)
+    if (cycleTicks == 0U)
     {
         envelope.currentLevel = computeEnvelopeTargetLevel(envelopeIndex, 0U, maxBlend);
         envelope.targetLevel = envelope.currentLevel;
@@ -173,40 +171,38 @@ EnvelopeState makeEnvelopeState(const std::size_t envelopeIndex, const uint16_t 
     }
 
     const uint32_t timeOffset =
-        hash32(static_cast<uint32_t>(envelopeIndex) ^ PicoLED::Render::FlickerOverlay::SyncTypeCode) % cycleTimeMs;
-    const uint32_t adjustedTimingPositionMs = timingPositionMs + timeOffset;
-    const uint32_t segmentIndex = adjustedTimingPositionMs / cycleTimeMs;
-    const uint32_t elapsedWithinSegment = adjustedTimingPositionMs % cycleTimeMs;
+        hash32(static_cast<uint32_t>(envelopeIndex) ^ PicoLED::Render::FlickerOverlay::SyncTypeCode) % cycleTicks;
+    const uint32_t adjustedTickPosition = tickPosition + timeOffset;
+    const uint32_t segmentIndex = adjustedTickPosition / cycleTicks;
+    const uint32_t elapsedWithinSegment = adjustedTickPosition % cycleTicks;
     const uint16_t startLevel = computeEnvelopeTargetLevel(envelopeIndex, segmentIndex, maxBlend);
     const uint16_t targetLevel = computeEnvelopeTargetLevel(envelopeIndex, segmentIndex + 1U, maxBlend);
-    const uint16_t segmentProgress = PicoLED::Render::EffectsHelper::scaleRatioToU16(elapsedWithinSegment, cycleTimeMs);
+    const uint16_t segmentProgress = PicoLED::Render::EffectsHelper::scaleRatioToU16(elapsedWithinSegment, cycleTicks);
 
     envelope.currentLevel =
         PicoLED::Render::EffectsHelper::interpolateUnitU16(startLevel, targetLevel, segmentProgress);
     envelope.targetLevel = targetLevel;
     envelope.targetSequenceIndex = segmentIndex + 2U;
-    const uint32_t remainingDurationMs =
-        std::max<uint32_t>(1U, cycleTimeMs > elapsedWithinSegment ? cycleTimeMs - elapsedWithinSegment : 1U);
-    envelope.stepSize = computeChaseStep(envelope.currentLevel, envelope.targetLevel, remainingDurationMs);
+    const uint32_t remainingCycleTicks =
+        std::max<uint32_t>(1U, cycleTicks > elapsedWithinSegment ? cycleTicks - elapsedWithinSegment : 1U);
+    envelope.stepSize = computeChaseStep(envelope.currentLevel, envelope.targetLevel, remainingCycleTicks);
     return envelope;
 }
 
 void advanceEnvelope(EnvelopeState& envelope, const std::size_t envelopeIndex, const uint32_t elapsedTicks,
-                     const uint16_t maxBlend, const uint32_t cycleTimeMs, const uint32_t frameDelayMs)
+                     const uint16_t maxBlend, const uint32_t cycleTicks)
 {
-    if (cycleTimeMs == 0U)
+    if (cycleTicks == 0U)
     {
         return;
     }
-
-    (void)frameDelayMs;
 
     uint32_t remainingElapsedTicks = elapsedTicks;
     while (remainingElapsedTicks > 0U)
     {
         if (envelope.currentLevel == envelope.targetLevel)
         {
-            retargetEnvelope(envelope, envelopeIndex, maxBlend, cycleTimeMs);
+            retargetEnvelope(envelope, envelopeIndex, maxBlend, cycleTicks);
         }
 
         if (envelope.currentLevel == envelope.targetLevel || envelope.stepSize == 0U)
@@ -228,7 +224,7 @@ void advanceEnvelope(EnvelopeState& envelope, const std::size_t envelopeIndex, c
 
         if (envelope.currentLevel == envelope.targetLevel)
         {
-            retargetEnvelope(envelope, envelopeIndex, maxBlend, cycleTimeMs);
+            retargetEnvelope(envelope, envelopeIndex, maxBlend, cycleTicks);
         }
     }
 }
@@ -301,7 +297,7 @@ void test_flicker_overlay_with_zero_density_preserves_foreground()
     }
 }
 
-void test_flicker_overlay_with_zero_cycle_time_freezes_deterministic_envelope_state()
+void test_flicker_overlay_with_zero_cycle_rate_freezes_deterministic_envelope_state()
 {
     PicoLED::Render::FlickerOverlay effect(16);
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
@@ -325,7 +321,7 @@ void test_flicker_overlay_with_zero_cycle_time_freezes_deterministic_envelope_st
 
     for (size_t index = 0; index < envelopeCount; ++index)
     {
-        envelopes[index] = makeEnvelopeState(index, maxBlend, 0U, 0U, 16U);
+        envelopes[index] = makeEnvelopeState(index, maxBlend, 0U, 0U);
     }
 
     for (size_t index = 0; index < surface.pixels().size(); ++index)
@@ -354,11 +350,11 @@ void test_flicker_overlay_advances_target_chasing_envelopes_over_time()
     PixelSurface surface(2);
     fillSurface(surface, PicoLED::Color{6000, 0, 0, 0, 0});
 
-    const uint32_t frameDelayMs = 16U;
-    const uint32_t cycleTimeMs = 64U;
+    const uint32_t elapsedTicks = 16U;
+    const uint32_t cycleTicks = 64U;
     (void)effect.render(surface.view(), palette, makeTimingContext(0U, 0U));
     fillSurface(surface, PicoLED::Color{6000, 0, 0, 0, 0});
-    (void)effect.render(surface.view(), palette, makeTimingContext(frameDelayMs, 1U, frameDelayMs, frameDelayMs));
+    (void)effect.render(surface.view(), palette, makeTimingContext(elapsedTicks, 1U, elapsedTicks, elapsedTicks));
 
     const std::size_t envelopeCount = computeEnvelopeCount(surface.pixels().size(), 1.0f);
     const uint16_t maxBlend = PicoLED::Render::EffectsHelper::sanitizeUnitIntervalU16(0.5f);
@@ -366,8 +362,8 @@ void test_flicker_overlay_advances_target_chasing_envelopes_over_time()
 
     for (size_t index = 0; index < envelopeCount; ++index)
     {
-        envelopes[index] = makeEnvelopeState(index, maxBlend, 0U, cycleTimeMs, frameDelayMs);
-        advanceEnvelope(envelopes[index], index, frameDelayMs, maxBlend, cycleTimeMs, frameDelayMs);
+        envelopes[index] = makeEnvelopeState(index, maxBlend, 0U, cycleTicks);
+        advanceEnvelope(envelopes[index], index, elapsedTicks, maxBlend, cycleTicks);
     }
 
     for (size_t index = 0; index < surface.pixels().size(); ++index)
@@ -380,7 +376,7 @@ void test_flicker_overlay_advances_target_chasing_envelopes_over_time()
     }
 }
 
-void test_flicker_overlay_matches_equal_elapsed_time_across_different_cadence_quanta()
+void test_flicker_overlay_matches_equal_elapsed_ticks_across_different_cadence_quanta()
 {
     PicoLED::Render::FlickerOverlay fastCadenceEffect(16);
     PicoLED::Render::FlickerOverlay coarseCadenceEffect(16);
@@ -415,7 +411,7 @@ void test_flicker_overlay_matches_equal_elapsed_time_across_different_cadence_qu
     }
 }
 
-void test_flicker_overlay_ignores_effect_frame_delay_for_timing()
+void test_flicker_overlay_ignores_effect_schedule_hint_for_timing()
 {
     PicoLED::Render::FlickerOverlay fastStepEffect(8);
     PicoLED::Render::FlickerOverlay slowStepEffect(16);
@@ -454,10 +450,10 @@ static int runUnitySuite()
 {
     UNITY_BEGIN();
     RUN_TEST(test_flicker_overlay_with_zero_density_preserves_foreground);
-    RUN_TEST(test_flicker_overlay_with_zero_cycle_time_freezes_deterministic_envelope_state);
+    RUN_TEST(test_flicker_overlay_with_zero_cycle_rate_freezes_deterministic_envelope_state);
     RUN_TEST(test_flicker_overlay_advances_target_chasing_envelopes_over_time);
-    RUN_TEST(test_flicker_overlay_matches_equal_elapsed_time_across_different_cadence_quanta);
-    RUN_TEST(test_flicker_overlay_ignores_effect_frame_delay_for_timing);
+    RUN_TEST(test_flicker_overlay_matches_equal_elapsed_ticks_across_different_cadence_quanta);
+    RUN_TEST(test_flicker_overlay_ignores_effect_schedule_hint_for_timing);
     return UNITY_END();
 }
 

@@ -82,27 +82,25 @@ Legacy `*_time_ms` aliases may still appear in compatibility paths or older simu
 
 The value returned by `BaseEffect::render(...)` is a scheduler hint.
 
-- it is used to determine the next eligible render point,
+- it is used to determine the next eligible render point in cadence ticks,
 - it is not an independent effect-owned clock,
-- it is quantized by the scheduler into cadence eligibility.
+- the scheduler clamps invalid or zero-valued hints to one tick when computing cadence eligibility.
 
 ## Naming Contract
 
 The current contract is:
 
 - `_rate` is the preferred public naming direction for timing controls,
-- legacy `*_time_ms` names remain compatibility aliases where they still exist,
-- those names are treated as legacy labels over relative progression spans,
 - new documentation should describe the current runtime behavior in relative terms rather than promising wall-clock milliseconds.
 
 ## Timing Control Inventory
 
-| Preferred parameter id | Legacy alias | Current runtime meaning | Primary users |
-| --- | --- | --- | --- |
-| `phase_rate` | `phase_time_ms` | relative tick span used by palette or waveform phase helpers | `FillEffect`, `ColorLoopEffect`, `IntensityInSpaceOverlay`, `computeTickPalettePhaseIndex(...)`, `computeTickCyclePhaseU16(...)` |
-| `travel_rate` | `travel_time_ms` | relative tick span used by seam or motion helpers | `WipeTravelEffect`, `computeTickTravelBlendState(...)` |
-| `cycle_rate` | `cycle_time_ms` | relative tick span used by waveform and envelope helpers | `IntensityInTimeOverlay`, `FlickerOverlay`, `WaveformEngine::computeLevelU16(...)` |
-| `spawn_rate` | `spawn_time_ms` | relative tick spacing span used by spawn bucketing or event cadence logic; `0` may be a family-specific disabled signal | `SparkleOverlay` |
+| Parameter id | Current runtime meaning | Primary users |
+| --- | --- | --- |
+| `phase_rate` | relative tick span used by palette or waveform phase helpers | `FillEffect`, `ColorLoopEffect`, `IntensityInSpaceOverlay`, `computeTickPalettePhaseIndex(...)`, `computeTickCyclePhaseU16(...)` |
+| `travel_rate` | relative tick span used by seam or motion helpers | `WipeTravelEffect`, `computeTickTravelBlendState(...)` |
+| `cycle_rate` | relative tick span used by waveform and envelope helpers | `IntensityInTimeOverlay`, `FlickerOverlay`, `WaveformEngine::computeLevelU16(...)` |
+| `spawn_rate` | relative tick spacing span used by spawn bucketing or event cadence logic; `0` may be a family-specific disabled signal | `SparkleOverlay` |
 
 ## Allowed Timing Meanings In Code
 
@@ -119,12 +117,11 @@ Use these rules when choosing a timing value in effect or helper code:
 
 The following helpers define the shared timing contract and must stay aligned with it.
 
-- `EffectsHelper::computeCyclePhaseU16(...)`
 - `EffectsHelper::computeTickCyclePhaseU16(...)`
 - `EffectsHelper::computeTickPalettePhaseIndex(...)`
 - `EffectsHelper::computeTickTravelBlendState(...)`
 - `WaveformEngine::computeLevelU16(...)`
-- `EffectsHelper::fillSettingsFromParameters(...)` timing-parameter parsing branches
+- `EffectsHelper::applySettingsFromParameters(...)` timing-parameter parsing branches
 - effect descriptor creation in `EffectsCoreModule.cpp` for public timing parameter ids and titles
 
 ## First-Party Effects Covered By This Contract

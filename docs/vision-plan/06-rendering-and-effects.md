@@ -275,7 +275,7 @@ namespace PicoLED
 /// The return value from an effect instance's render function.
 struct EffectFrame
 {
-    uint16_t delayMs;   // Milliseconds until next frame
+    uint16_t scheduleHintTicks;   // Cadence ticks until the next eligible render
 };
 
 /// Describes a single configurable parameter exposed by an effect.
@@ -328,7 +328,7 @@ public:
     /// @param seg    The segment to write pixels into.
     /// @param kernel Access to palettes, config, etc.
     /// @param call   Frame counter for this instance (managed by RenderPipeline).
-    /// @return Frame timing info (delay until next frame).
+    /// @return Frame timing info (scheduler hint for the next eligible render).
     virtual EffectFrame render(Segment& seg, const Kernel& kernel, uint32_t call) = 0;
 
     /// Called once after creation, before the first render.

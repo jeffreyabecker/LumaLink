@@ -20,8 +20,8 @@ class IntensityInSpaceOverlay : public BaseEffect
     static constexpr uint32_t SyncTypeCode = 0x4949534Fu;
     static constexpr uint32_t DefaultPhaseRate = 8415;
 
-    explicit IntensityInSpaceOverlay(const uint32_t defaultFrameDelayMs = BaseEffect::DefaultFrameDelayMs)
-        : BaseEffect(defaultFrameDelayMs)
+    explicit IntensityInSpaceOverlay(const uint32_t defaultScheduleHintTicks = BaseEffect::DefaultScheduleHintTicks)
+        : BaseEffect(defaultScheduleHintTicks)
     {
     }
 
@@ -38,7 +38,7 @@ class IntensityInSpaceOverlay : public BaseEffect
     {
         if (pixels.size() == 0U)
         {
-            return defaultFrameDelayMs();
+            return defaultScheduleHintTicks();
         }
 
         EffectsHelper::updatePalette(palette, settings_);
@@ -53,17 +53,17 @@ class IntensityInSpaceOverlay : public BaseEffect
 
         (void)lw::colors::palettes::writeSampleRange(sampler, pixels);
 
-        return defaultFrameDelayMs();
+        return defaultScheduleHintTicks();
     }
 
   private:
     class ProgressSampler
     {
       public:
-        ProgressSampler(const WaveformEngine::Settings& settings, const uint32_t phaseTimeMs,
+        ProgressSampler(const WaveformEngine::Settings& settings, const uint32_t phaseTicks,
                         const std::size_t pixelCount, const EffectTimingContext& timingContext)
             : sampler_(makeSpatialWaveformSettings(settings)), pixelCount_(pixelCount),
-              animatedPhase_(computeAnimatedPhase(timingContext, phaseTimeMs))
+              animatedPhase_(computeAnimatedPhase(timingContext, phaseTicks))
         {
         }
 

@@ -73,14 +73,13 @@ PicoLED::Color blendColor(const PicoLED::Color& foreground, const PicoLED::Color
         lw::colors::palettes::ConstantSampler<uint16_t>(progress))(0);
 }
 
-PicoLED::Render::EffectTimingContext makeTimingContext(const uint32_t timingPositionMs,
-                                                       const uint32_t renderSequence = 0U,
-                                                       const uint32_t cadenceQuantumMs = 1U)
+PicoLED::Render::EffectTimingContext makeTimingContext(const uint32_t positionUnits, const uint32_t renderSequence = 0U,
+                                                       const uint32_t cadenceQuantum = 1U)
 {
-    const uint32_t quantum = cadenceQuantumMs == 0U ? 1U : cadenceQuantumMs;
+    const uint32_t quantum = cadenceQuantum == 0U ? 1U : cadenceQuantum;
     return PicoLED::Render::EffectTimingContext{
         .renderSequence = renderSequence,
-        .tickIndex = timingPositionMs / quantum,
+        .tickIndex = positionUnits / quantum,
     };
 }
 
@@ -104,7 +103,7 @@ uint16_t computeTimeOverlayLevel(const PicoLED::Render::EffectTimingContext& tim
 
 } // namespace
 
-void test_time_overlay_with_zero_cycle_time_uses_maximum_level()
+void test_time_overlay_with_zero_cycle_rate_uses_maximum_level()
 {
     PicoLED::Render::IntensityInTimeOverlay effect(16);
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
@@ -118,8 +117,8 @@ void test_time_overlay_with_zero_cycle_time_uses_maximum_level()
     surface.view()[0] = PicoLED::Color{4000, 2000, 1000, 0, 0};
     surface.view()[1] = PicoLED::Color{4000, 2000, 1000, 0, 0};
 
-    const uint32_t delayMs = effect.render(surface.view(), palette, makeTimingContext(0U, 0U));
-    TEST_ASSERT_EQUAL_UINT32(16, delayMs);
+    const uint32_t scheduleHintTicks = effect.render(surface.view(), palette, makeTimingContext(0U, 0U));
+    TEST_ASSERT_EQUAL_UINT32(16, scheduleHintTicks);
 
     const PicoLED::Color expected = scaledColor(PicoLED::Color{4000, 2000, 1000, 0, 0},
                                                 PicoLED::Render::EffectsHelper::sanitizeUnitIntervalU16(0.5f));
@@ -331,7 +330,7 @@ void test_time_overlay_interpolates_between_foreground_and_fill_background()
 static int runUnitySuite()
 {
     UNITY_BEGIN();
-    RUN_TEST(test_time_overlay_with_zero_cycle_time_uses_maximum_level);
+    RUN_TEST(test_time_overlay_with_zero_cycle_rate_uses_maximum_level);
     RUN_TEST(test_time_overlay_pulse_waveform_obeys_phase_skew_gate);
     RUN_TEST(test_time_overlay_phase_offset_shifts_pulse_window);
     RUN_TEST(test_time_overlay_equal_relative_cycle_progress_matches_across_scaled_cycle_spans);

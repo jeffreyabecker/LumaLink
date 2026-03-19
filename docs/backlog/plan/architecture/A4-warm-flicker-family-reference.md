@@ -94,7 +94,7 @@ Lower speed:
 - reduces `fadeStep`,
 - makes transitions softer and slower.
 
-For PicoLED this should become an explicit temporal control such as `cycle_time_ms` or another deterministic response-time parameter rather than preserving WLED's speed-bucket heuristic.
+For PicoLED this should become an explicit tick-relative control such as `cycle_rate` or another deterministic response-time parameter rather than preserving WLED's speed-bucket heuristic.
 
 ### 3. Multi-candle changes concurrency, not the envelope algorithm
 
@@ -171,7 +171,7 @@ PicoLED should not copy WLED's bucketed `speedFactor` behavior directly.
 
 Instead:
 
-- expose deterministic time-domain controls such as `cycle_time_ms`,
+- expose deterministic tick-relative controls such as `cycle_rate`,
 - derive envelope chase speed from those controls,
 - keep frame-rate independence explicit.
 
@@ -198,11 +198,11 @@ If PicoLED later exposes WLED-inspired variants near the same user-facing area, 
 For the Phase F backlog, the current family guidance remains sound:
 
 - core: `flicker_family`
-- canonical parameters: `cycle_time_ms`, `flicker_depth`, `density`, `background_mode`
+- canonical parameters: `cycle_rate`, `flicker_depth`, `density`, `background_mode`
 
 Recommended interpretation of those parameters based on the WLED study:
 
-- `cycle_time_ms`: target-chase cadence and overall flicker responsiveness
+- `cycle_rate`: target-chase cadence and overall flicker responsiveness
 - `flicker_depth`: amplitude of brightness-target variation
 - `density`: number or approximate density of independent flicker envelopes across the segment
 - `background_mode`: palette-derived non-flame layer behavior

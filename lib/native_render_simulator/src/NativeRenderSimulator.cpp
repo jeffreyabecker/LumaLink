@@ -1045,9 +1045,11 @@ void appendLittleEndianU16(std::ostream& output, const uint16_t value)
     }
 
     uint32_t nowMs = 0;
+    const uint32_t cadenceQuantumMs = RenderPipeline::CadenceQuantumMs > 0U ? RenderPipeline::CadenceQuantumMs : 1U;
     while (nowMs < config.durationMs)
     {
-        const RenderSegmentState::FrameRenderResult frameResult = segment.renderDueFrame(nowMs);
+        const uint32_t cadenceIndex = nowMs / cadenceQuantumMs;
+        const RenderSegmentState::FrameRenderResult frameResult = segment.renderDueFrame(cadenceIndex);
         if (frameResult.rendered)
         {
             result.rows.push_back(SimulationRow{
@@ -1056,9 +1058,9 @@ void appendLittleEndianU16(std::ostream& output, const uint16_t value)
             });
         }
 
-        if (segment.nextEligibleFrameIndex != 0U && segment.nextEligibleFrameIndex > nowMs)
+        if (segment.nextEligibleFrameIndex != 0U && segment.nextEligibleFrameIndex > cadenceIndex)
         {
-            nowMs = segment.nextEligibleFrameIndex;
+            nowMs = segment.nextEligibleFrameIndex * cadenceQuantumMs;
             continue;
         }
 

@@ -23,7 +23,7 @@ This note complements:
 
 The render loop currently has the right ownership boundary but not yet the right time model.
 
-Today, the pipeline uses wall-clock `nowMs` checks such as `nextFrameDueAtMs = nowMs + delayMs`, drains commands at loop entry, and performs `show()` when outputs report ready. That shape is workable, but it makes three separate clocks bleed into each other:
+Historically, the pipeline used wall-clock due-time checks such as advancing `nextFrameDueAtMs` from the current time plus a requested delay, drained commands at loop entry, and performed `show()` when outputs reported ready. That shape was workable, but it made three separate clocks bleed into each other:
 
 - the global render cadence,
 - per-segment effect update timing,
@@ -68,14 +68,14 @@ Each segment stores the next cadence slot in which it is eligible to render:
 - `nextEligibleFrameIndex`
 - `renderedFrames`
 
-Effects may still return a preferred delay in milliseconds, but the scheduler converts that to cadence quanta:
+Effects return a preferred schedule hint in cadence ticks, and the scheduler clamps that hint when computing the next eligible slot:
 
 ```text
-framesUntilNext = max(1, ceil(requestedDelayMs / CadenceMs))
-nextEligibleFrameIndex = frameIndex + framesUntilNext
+requestedDelayTicks = effect.render(...)
+nextEligibleFrameIndex = frameIndex + max(1, requestedDelayTicks)
 ```
 
-This keeps lower-rate effects cheap without letting them create independent wall-clock drift.
+This keeps lower-rate effects cheap without letting them create an independent wall-clock timer.
 
 ### 3. Output Readiness Clock
 

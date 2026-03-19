@@ -48,20 +48,19 @@ PicoLED::Render::EffectParameterValue makeEnumValue(const char* value)
     return PicoLED::Render::EffectParameterValue{std::string(value)};
 }
 
-PicoLED::Render::EffectTimingContext makeTimingContext(const uint32_t timingPositionMs,
-                                                       const uint32_t renderSequence = 0U,
-                                                       const uint32_t cadenceQuantumMs = 1U)
+PicoLED::Render::EffectTimingContext makeTimingContext(const uint32_t positionUnits, const uint32_t renderSequence = 0U,
+                                                       const uint32_t cadenceQuantum = 1U)
 {
-    const uint32_t quantum = cadenceQuantumMs == 0U ? 1U : cadenceQuantumMs;
+    const uint32_t quantum = cadenceQuantum == 0U ? 1U : cadenceQuantum;
     return PicoLED::Render::EffectTimingContext{
         .renderSequence = renderSequence,
-        .tickIndex = timingPositionMs / quantum,
+        .tickIndex = positionUnits / quantum,
     };
 }
 
 } // namespace
 
-void test_sweep_effect_reaches_full_foreground_at_travel_time_peak()
+void test_sweep_effect_reaches_full_foreground_at_travel_rate_peak()
 {
     PicoLED::Render::WipeTravelEffect effect(16);
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
@@ -146,7 +145,7 @@ void test_sweep_effect_equal_relative_travel_progress_matches_across_scaled_trav
 static int runUnitySuite()
 {
     UNITY_BEGIN();
-    RUN_TEST(test_sweep_effect_reaches_full_foreground_at_travel_time_peak);
+    RUN_TEST(test_sweep_effect_reaches_full_foreground_at_travel_rate_peak);
     RUN_TEST(test_sweep_effect_refills_back_toward_background_on_return_leg);
     RUN_TEST(test_sweep_effect_equal_relative_travel_progress_matches_across_scaled_travel_spans);
     return UNITY_END();

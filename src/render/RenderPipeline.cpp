@@ -74,7 +74,7 @@ RenderPipeline::RenderPipeline(IRenderCommandQueue& renderCommandQueue, const Ef
     : renderCommandQueue_(renderCommandQueue), effectManager_(effectManager), paletteCatalogStore_(paletteCatalogStore),
       commandQueueDrainer_(renderCommandQueue_, [this](const RenderCommand& command) { return applyCommand(command); }),
       frameRenderer_(
-          runtimeSegments_, pendingOutputShow_, CadenceQuantumMs, [this]() { return showOutputs(); },
+          runtimeSegments_, pendingOutputShow_, [this]() { return showOutputs(); },
           [this]() { return !outputs_.empty(); })
 {
 }

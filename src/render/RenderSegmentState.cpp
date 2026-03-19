@@ -5,8 +5,7 @@
 namespace PicoLED
 {
 
-RenderSegmentState::FrameRenderResult RenderSegmentState::renderDueFrame(const uint32_t cadenceIndex,
-                                                                         const uint32_t cadenceQuantumMs)
+RenderSegmentState::FrameRenderResult RenderSegmentState::renderDueFrame(const uint32_t cadenceIndex)
 {
     static constexpr uint32_t ResourceRetryFrameCount = 1;
 
@@ -47,14 +46,13 @@ RenderSegmentState::FrameRenderResult RenderSegmentState::renderDueFrame(const u
     const uint32_t frameNumber = renderedFrames;
     const uint32_t tickDelta =
         renderedFrames == 0U || cadenceIndex <= lastRenderedCadenceIndex ? 0U : cadenceIndex - lastRenderedCadenceIndex;
-    const uint32_t quantum = (cadenceQuantumMs > 0U) ? cadenceQuantumMs : 1U;
     const Render::EffectTimingContext timingContext{
         .renderSequence = frameNumber,
         .tickIndex = cadenceIndex,
         .tickDelta = tickDelta,
     };
 
-    uint32_t nextFrameDelayMs = UINT32_MAX;
+    uint32_t nextScheduleHintTicks = UINT32_MAX;
     bool renderedStage = false;
     for (auto& effectStage : effectStages)
     {
@@ -63,7 +61,7 @@ RenderSegmentState::FrameRenderResult RenderSegmentState::renderDueFrame(const u
             continue;
         }
 
-        nextFrameDelayMs = std::min(nextFrameDelayMs, effectStage->render(pixels, *palette, timingContext));
+        nextScheduleHintTicks = std::min(nextScheduleHintTicks, effectStage->render(pixels, *palette, timingContext));
         renderedStage = true;
     }
 
@@ -75,8 +73,8 @@ RenderSegmentState::FrameRenderResult RenderSegmentState::renderDueFrame(const u
 
     ++renderedFrames;
     lastRenderedCadenceIndex = cadenceIndex;
-    const uint32_t delayCadence = std::max(1U, nextFrameDelayMs / quantum);
-    nextEligibleFrameIndex = cadenceIndex + delayCadence;
+    const uint32_t tickDelay = std::max(1U, nextScheduleHintTicks);
+    nextEligibleFrameIndex = cadenceIndex + tickDelay;
     return FrameRenderResult{.rendered = true, .outputShowNeeded = true};
 }
 

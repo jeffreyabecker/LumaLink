@@ -8,7 +8,7 @@ For a curated set of suggested regression runs and palette/effect coverage, see 
 
 - Accept a JSON config that describes one simulated pixel view.
 - Build a runtime palette and effect-stage chain from the existing built-in catalogs.
-- Advance the segment over simulated timestamps using each effect's returned frame delay.
+- Advance the segment over simulated timestamps while converting wall-clock `durationMs` into cadence ticks using the renderer's fixed quantum and each effect's returned schedule hint ticks.
 - Write a binary output file that contains one fixed file header followed by one fixed-size frame record per rendered frame.
 
 ## Build And Run
@@ -58,7 +58,7 @@ The input file may also be a multi-run document with a top-level `runs` object. 
 Timing parameter note:
 
 - effect timing controls should prefer `_rate` ids such as `phase_rate`, `cycle_rate`, `travel_rate`, and `spawn_rate`,
-- older specs may still use legacy aliases such as `phase_time_ms`; those names are compatibility labels over the same relative progression semantics.
+- simulation inputs should use the current `_rate` ids consistently.
 
 Palette field:
 

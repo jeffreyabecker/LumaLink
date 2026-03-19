@@ -20,8 +20,8 @@ class FireBrightnessOverlay : public BaseEffect
     static constexpr uint16_t DefaultMinimumLevel = 8192U;
     static constexpr uint16_t DefaultMaximumLevel = 65535U;
 
-    explicit FireBrightnessOverlay(const uint32_t defaultFrameDelayMs = BaseEffect::DefaultFrameDelayMs)
-        : BaseEffect(defaultFrameDelayMs)
+    explicit FireBrightnessOverlay(const uint32_t defaultScheduleHintTicks = BaseEffect::DefaultScheduleHintTicks)
+        : BaseEffect(defaultScheduleHintTicks)
     {
     }
 
@@ -63,7 +63,7 @@ class FireBrightnessOverlay : public BaseEffect
             pixels[index] = scaleColor(pixel, level);
         }
 
-        return defaultFrameDelayMs();
+        return defaultScheduleHintTicks();
     }
 
   private:

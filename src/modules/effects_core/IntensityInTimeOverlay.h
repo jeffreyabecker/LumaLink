@@ -19,8 +19,8 @@ class IntensityInTimeOverlay : public BaseEffect
     static constexpr uint32_t SyncTypeCode = 0x4949544Fu;
     static constexpr uint32_t DefaultCycleRate = 8415;
 
-    explicit IntensityInTimeOverlay(const uint32_t defaultFrameDelayMs = BaseEffect::DefaultFrameDelayMs)
-        : BaseEffect(defaultFrameDelayMs)
+    explicit IntensityInTimeOverlay(const uint32_t defaultScheduleHintTicks = BaseEffect::DefaultScheduleHintTicks)
+        : BaseEffect(defaultScheduleHintTicks)
     {
     }
 
@@ -37,7 +37,7 @@ class IntensityInTimeOverlay : public BaseEffect
     {
         if (pixels.size() == 0U)
         {
-            return defaultFrameDelayMs();
+            return defaultScheduleHintTicks();
         }
 
         EffectsHelper::updatePalette(palette, settings_);
@@ -54,7 +54,7 @@ class IntensityInTimeOverlay : public BaseEffect
 
         (void)lw::colors::palettes::writeSampleRange(sampler, pixels);
 
-        return defaultFrameDelayMs();
+        return defaultScheduleHintTicks();
     }
 
   private:

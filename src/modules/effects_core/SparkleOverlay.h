@@ -21,8 +21,8 @@ class SparkleOverlay : public BaseEffect
     static constexpr uint16_t DefaultDensity = 7864U;
     static constexpr uint16_t DefaultBackgroundLevel = 0U;
 
-    explicit SparkleOverlay(const uint32_t defaultFrameDelayMs = BaseEffect::DefaultFrameDelayMs)
-        : BaseEffect(defaultFrameDelayMs)
+    explicit SparkleOverlay(const uint32_t defaultScheduleHintTicks = BaseEffect::DefaultScheduleHintTicks)
+        : BaseEffect(defaultScheduleHintTicks)
     {
     }
 
@@ -39,7 +39,7 @@ class SparkleOverlay : public BaseEffect
     {
         if (pixels.size() == 0U)
         {
-            return defaultFrameDelayMs();
+            return defaultScheduleHintTicks();
         }
 
         EffectsHelper::updatePalette(palette, settings_);
@@ -56,7 +56,7 @@ class SparkleOverlay : public BaseEffect
                 pixels[index] = scaleColor(backgroundSampler(index), backgroundLevel);
             }
 
-            return defaultFrameDelayMs();
+            return defaultScheduleHintTicks();
         }
 
         const uint64_t tickPosition = EffectsHelper::computeTickPosition(timingContext);
@@ -72,7 +72,7 @@ class SparkleOverlay : public BaseEffect
             pixels[index] = scaleColor(backgroundSampler(index), backgroundLevel);
         }
 
-        return defaultFrameDelayMs();
+        return defaultScheduleHintTicks();
     }
 
   private:

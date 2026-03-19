@@ -18,8 +18,8 @@ class FillEffect : public BaseEffect
     static constexpr uint32_t SyncTypeCode = 0x46494C4Cu;
     static constexpr uint32_t DefaultPhaseRate = 8415;
 
-    explicit FillEffect(const uint32_t defaultFrameDelayMs = BaseEffect::DefaultFrameDelayMs)
-        : BaseEffect(defaultFrameDelayMs)
+    explicit FillEffect(const uint32_t defaultScheduleHintTicks = BaseEffect::DefaultScheduleHintTicks)
+        : BaseEffect(defaultScheduleHintTicks)
     {
     }
 
@@ -38,14 +38,14 @@ class FillEffect : public BaseEffect
 
         if (pixels.size() == 0)
         {
-            return defaultFrameDelayMs();
+            return defaultScheduleHintTicks();
         }
 
         const size_t phaseOffset = EffectsHelper::computeTickPalettePhaseIndex(timingContext, settings_.phaseRate);
         (void)lw::colors::palettes::samplePalette(palette, static_cast<size_t>(phaseOffset), pixels,
                                                   EffectsHelper::samplingOptionsForRender(settings_, pixels.size()));
 
-        return defaultFrameDelayMs();
+        return defaultScheduleHintTicks();
     }
 
   private:

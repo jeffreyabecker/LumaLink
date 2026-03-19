@@ -18,8 +18,8 @@ class ComplementOverlay : public BaseEffect
     static constexpr float DefaultBlendAmount = 1.0f;
     static constexpr bool DefaultRgbOnly = true;
 
-    explicit ComplementOverlay(const uint32_t defaultFrameDelayMs = BaseEffect::DefaultFrameDelayMs)
-        : BaseEffect(defaultFrameDelayMs)
+    explicit ComplementOverlay(const uint32_t defaultScheduleHintTicks = BaseEffect::DefaultScheduleHintTicks)
+        : BaseEffect(defaultScheduleHintTicks)
     {
     }
 
@@ -39,12 +39,12 @@ class ComplementOverlay : public BaseEffect
 
         if (pixels.size() == 0U)
         {
-            return defaultFrameDelayMs();
+            return defaultScheduleHintTicks();
         }
 
         if (settings_.blendAmount == 0U)
         {
-            return defaultFrameDelayMs();
+            return defaultScheduleHintTicks();
         }
 
         for (size_t index = 0; index < pixels.size(); ++index)
@@ -52,7 +52,7 @@ class ComplementOverlay : public BaseEffect
             pixels[index] = blendTowardComplement(pixels[index], settings_.blendAmount, settings_.rgbOnly);
         }
 
-        return defaultFrameDelayMs();
+        return defaultScheduleHintTicks();
     }
 
   private:

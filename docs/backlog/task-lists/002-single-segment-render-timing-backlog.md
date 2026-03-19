@@ -30,10 +30,10 @@ This backlog does not replace the larger lifecycle backlog. It establishes the s
 The current render timing model mixes scheduler ownership and animation ownership in ways that are acceptable for a minimal prototype but incorrect for a staged renderer:
 
 - the historical runtime used wall-clock `nextFrameDueAtMs` scheduling; the first cutover slice has now replaced that field with `nextEligibleFrameIndex`, but the pipeline still needs a structured cadence index rather than reusing the caller-supplied loop value directly.
-- `BaseEffect` exposes `defaultFrameDelayMs` and returns a next-frame delay that is currently treated as the segment's real scheduler clock.
+- `BaseEffect` historically exposed a default per-effect frame-delay constant and returned a next-frame delay that was treated as the segment's real scheduler clock.
 - time-based helpers such as `computeCyclePhaseU16(...)`, `computePalettePhaseIndex(...)`, and `computeTravelBlendState(...)` accept a value named `frameNumber`, but in practice they are often being fed a render count without a clearly documented relative-unit contract.
-- `RenderSegmentState` currently derives `frameNumber` from `renderedFrames`, which means effect settings such as `phaseTimeMs`, `cycleTimeMs`, and `travelTimeMs` neither correspond to real elapsed time nor to a clearly named relative timing model.
-- stateful effects such as `FlickerOverlay` also derive internal step sizing and residual-time progression from `defaultFrameDelayMs`, so their internal animation model is coupled to per-effect frame-delay assumptions.
+- `RenderSegmentState` currently derives helper progression from `renderedFrames`, which means effect settings such as `phase_rate`, `cycle_rate`, and `travel_rate` still need an explicit cadence-tick contract instead of implicitly reusing a raw render count.
+- stateful effects such as `FlickerOverlay` also historically derived internal step sizing and residual-time progression from the base scheduling hint seam, so their internal animation model was coupled to per-effect frame-delay assumptions.
 - `EffectTimingContext` has grown to carry both cadence-owned counters and absolute-time-shaped fields, even though the longer-term direction is to assume one fixed global renderer quantum and describe effect progression in ticks.
 - several docs and parameter names still describe timing in milliseconds or elapsed-time terms, even where the intended contract is relative progression per cadence tick.
 - render-pipeline coverage now includes direct assertions for eligibility-index scheduling, but the next redesign slice needs to prove that fixed-quantum tick semantics are sufficient without carrying heavier per-render timing state.
@@ -84,7 +84,7 @@ In scope:
 - redesign of effect timing context around a fixed global renderer quantum,
 - effect timing context for cadence-relative progression and render delta in ticks,
 - migration of render helpers away from pseudo-time frame counters and ambiguous millisecond naming,
-- updates to first-party effects whose timing currently depends on render count or `defaultFrameDelayMs`,
+- updates to first-party effects whose timing currently depends on render count or the legacy base scheduling hint seam,
 - parameter naming and documentation for relative timing controls, especially `_rate` fields and titles,
 - replacement of absolute-time wording in timing docs with tick-relative contract language,
 - native tests that lock in the new time contract.
@@ -168,7 +168,7 @@ Implementation note:
 |---|---|---|---|---|
 | SRT-13 | done | Migrate stateless or mostly stateless palette-phase effects to documented relative timing semantics | SRT-10 | Effects such as fill, color loop, wipe, and comparable palette-phase or travel-based implementations use the new `_rate` timing controls and titles consistently |
 | SRT-14 | done | Migrate waveform-driven overlays to documented relative timing semantics | SRT-10 | Waveform overlays use the shared relative timing model and expose clearly named `_rate` controls |
-| SRT-15 | done | Migrate stateful effects that currently derive internal steps from `defaultFrameDelayMs` | SRT-10 | Effects such as `FlickerOverlay` advance internal state from explicit cadence-relative delta rather than assumed per-effect frame delay |
+| SRT-15 | done | Migrate stateful effects that currently derive internal steps from the legacy base scheduling hint seam | SRT-10 | Effects such as `FlickerOverlay` advance internal state from explicit cadence-relative delta rather than assumed per-effect frame delay |
 | SRT-16 | done | Remove obsolete helper logic and parameter naming that preserve the old pseudo-time behavior | SRT-13, SRT-14, SRT-15 | The new timing path no longer keeps compatibility shims that silently reinterpret frame count as milliseconds or retain misleading `*_time_ms` naming without documentation |
 
 Implementation note:
@@ -216,7 +216,7 @@ Phase F note:
 - Simplify the effect timing contract around fixed-quantum tick semantics before declaring the documentation cleanup complete.
 - Do not let helper signatures continue to imply milliseconds or elapsed milliseconds while consuming render count or unnamed relative timing.
 - Prefer native tests that compare behavior across multiple cadences over tests that only assert one hard-coded frame count.
-- Treat `defaultFrameDelayMs` as a legacy scheduling hint seam to be demoted, not as the long-term time authority.
+- Treat the historical base frame-delay seam as a legacy scheduling hint to be demoted, not as the long-term time authority.
 - Prefer `_rate` parameter ids and UI titles for public timing controls, even if a transitional alias layer is needed during migration.
 
 Recommended naming direction for this backlog:
@@ -253,7 +253,7 @@ Recommended naming direction for this backlog:
 - DoD:
   - palette-phase and travel effects honor the documented `_rate` timing contract,
   - waveform overlays preserve consistent behavior across cadence changes,
-  - stateful overlays no longer derive internal timing from `defaultFrameDelayMs`.
+  - stateful overlays no longer derive internal timing from the legacy base frame-delay seam.
 
 ### SRT-T4 Fixed-Quantum Contract Simplification
 
