@@ -457,8 +457,7 @@ bool RenderingManager::addOutput(OutputConfig outputConfig)
             return false;
         }
 
-        commands.push_back(std::make_unique<AddOutputRenderCommand>(
-            *descriptorIterator, configuredState_.outputGeneration(), configuredState_.mappingGeneration()));
+        commands.push_back(std::make_unique<AddOutputRenderCommand>(*descriptorIterator));
         publishRenderCommands(renderCommandQueue_, std::move(commands));
     }
 
@@ -508,8 +507,7 @@ bool RenderingManager::removeOutput(const std::string_view outputKey)
     if (renderCommandQueue_ != nullptr)
     {
         RenderCommandBatch commands;
-        commands.push_back(std::make_unique<DeleteOutputRenderCommand>(
-            std::string(outputKey), configuredState_.outputGeneration(), configuredState_.mappingGeneration()));
+        commands.push_back(std::make_unique<DeleteOutputRenderCommand>(std::string(outputKey)));
         publishRenderCommands(renderCommandQueue_, std::move(commands));
     }
 
@@ -569,8 +567,7 @@ bool RenderingManager::addSegmentDefinition(SegmentDefinitionConfig segmentDefin
         {
             RenderCommandBatch commands;
             commands.push_back(std::make_unique<AddSegmentRenderCommand>(
-                *configuredSegment, std::optional<SegmentDefinitionConfig>(std::move(segmentDefinition)),
-                configuredState_.mappingGeneration()));
+                *configuredSegment, std::optional<SegmentDefinitionConfig>(std::move(segmentDefinition))));
             publishRenderCommands(renderCommandQueue_, std::move(commands));
         }
     }
@@ -613,8 +610,7 @@ bool RenderingManager::removeSegmentDefinition(const std::string_view segmentKey
     if (renderCommandQueue_ != nullptr)
     {
         RenderCommandBatch commands;
-        commands.push_back(std::make_unique<DeleteSegmentRenderCommand>(std::string(segmentKey),
-                                                                        configuredState_.mappingGeneration()));
+        commands.push_back(std::make_unique<DeleteSegmentRenderCommand>(std::string(segmentKey)));
         publishRenderCommands(renderCommandQueue_, std::move(commands));
     }
 
@@ -1047,16 +1043,14 @@ void RenderingManager::publishFullState()
 
     for (const OutputDescriptor& descriptor : *descriptors)
     {
-        commands.push_back(std::make_unique<AddOutputRenderCommand>(descriptor, configuredState_.outputGeneration(),
-                                                                    configuredState_.mappingGeneration()));
+        commands.push_back(std::make_unique<AddOutputRenderCommand>(descriptor));
     }
 
     if (segmentConfig_.segments.empty())
     {
         for (const ConfiguredRenderSegmentState& configuredSegment : segments)
         {
-            commands.push_back(std::make_unique<AddSegmentRenderCommand>(configuredSegment, std::nullopt,
-                                                                         configuredState_.mappingGeneration()));
+            commands.push_back(std::make_unique<AddSegmentRenderCommand>(configuredSegment, std::nullopt));
         }
 
         publishRenderCommands(renderCommandQueue_, std::move(commands));
@@ -1071,9 +1065,8 @@ void RenderingManager::publishFullState()
             continue;
         }
 
-        commands.push_back(std::make_unique<AddSegmentRenderCommand>(*configuredSegment,
-                                                                     std::optional<SegmentDefinitionConfig>(definition),
-                                                                     configuredState_.mappingGeneration()));
+        commands.push_back(std::make_unique<AddSegmentRenderCommand>(
+            *configuredSegment, std::optional<SegmentDefinitionConfig>(definition)));
     }
 
     publishRenderCommands(renderCommandQueue_, std::move(commands));
@@ -1091,8 +1084,7 @@ void RenderingManager::appendSegmentSnapshot(const ConfiguredRenderSegmentState&
         definition = *iterator;
     }
 
-    commands.push_back(std::make_unique<AddSegmentRenderCommand>(segment, std::move(definition),
-                                                                 configuredState_.mappingGeneration()));
+    commands.push_back(std::make_unique<AddSegmentRenderCommand>(segment, std::move(definition)));
 }
 
 void RenderingManager::publishConfiguredSegmentChanges(
@@ -1111,8 +1103,7 @@ void RenderingManager::publishConfiguredSegmentChanges(
     {
         if (!containsConfiguredSegment(currentSegments, previousSegment.segmentKey))
         {
-            commands.push_back(std::make_unique<DeleteSegmentRenderCommand>(previousSegment.segmentKey,
-                                                                            configuredState_.mappingGeneration()));
+            commands.push_back(std::make_unique<DeleteSegmentRenderCommand>(previousSegment.segmentKey));
         }
     }
 

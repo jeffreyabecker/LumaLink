@@ -23,14 +23,9 @@ namespace PicoLED
 
 class PaletteCatalogStore;
 
-#ifndef PICOLED_RENDERING_BUSY_SKIP_BUDGET
-#define PICOLED_RENDERING_BUSY_SKIP_BUDGET 3
-#endif
-
 class RenderPipeline
 {
   public:
-    static constexpr uint32_t RenderingBusySkipBudget = PICOLED_RENDERING_BUSY_SKIP_BUDGET;
     RenderPipeline(IRenderCommandQueue& renderCommandQueue, const EffectManager* effectManager = nullptr,
                    const PaletteCatalogStore* paletteCatalogStore = nullptr);
 
@@ -43,7 +38,6 @@ class RenderPipeline
 
     struct OutputRuntimeState
     {
-        std::string key{};
         std::unique_ptr<lw::IPixelBus<Color>> bus{};
         uint32_t busySkipCount = 0;
     };
@@ -60,10 +54,8 @@ class RenderPipeline
     RenderFrameRenderer frameRenderer_;
 
     [[nodiscard]] bool adoptOutputBus(std::string key, std::unique_ptr<lw::IPixelBus<Color>> bus);
-    [[nodiscard]] lw::IPixelBus<Color>* findOutputBus(std::string_view key);
     [[nodiscard]] const lw::IPixelBus<Color>* findOutputBus(std::string_view key) const;
     [[nodiscard]] RenderSegmentState* findRuntimeSegment(std::string_view key);
-    [[nodiscard]] const RenderSegmentState* findRuntimeSegment(std::string_view key) const;
     [[nodiscard]] bool applyCommand(const RenderCommand& command);
     [[nodiscard]] bool addOrUpdateOutput(const AddOutputRenderCommand& command);
     [[nodiscard]] bool deleteOutput(const DeleteOutputRenderCommand& command);
@@ -74,8 +66,6 @@ class RenderPipeline
     [[nodiscard]] bool setSegmentEffectStage(const SetSegmentEffectStageRenderCommand& command);
     [[nodiscard]] bool deleteSegmentEffectStage(const DeleteSegmentEffectStageRenderCommand& command);
     [[nodiscard]] bool setSegmentDisplay(const SetSegmentDisplayRenderCommand& command);
-    [[nodiscard]] bool syncPaletteStates();
-    [[nodiscard]] bool syncEffectStates();
     [[nodiscard]] bool upsertRuntimeSegment(const ConfiguredRenderSegmentState& configuredSegment,
                                             const std::optional<SegmentDefinitionConfig>& segmentDefinition);
     [[nodiscard]] bool resolveSegmentPixels(RenderSegmentState& runtimeSegment,

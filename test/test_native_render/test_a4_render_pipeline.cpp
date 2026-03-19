@@ -266,33 +266,6 @@ class SolidColorEffect : public BaseEffect
     PicoLED::Color color_{};
 };
 
-class SyncTrackingEffect : public BaseEffect
-{
-  public:
-    static constexpr uint32_t SyncTypeCode = 0x53594E43u;
-
-    [[nodiscard]] uint32_t typeCode() const override { return SyncTypeCode; }
-
-    uint32_t syncState = 0;
-    uint32_t syncCalls = 0;
-
-    void syncTo(BaseEffect& target) const override
-    {
-        BaseEffect::syncTo(target);
-
-        auto& typedTarget = static_cast<SyncTrackingEffect&>(target);
-        typedTarget.syncState = syncState;
-        ++typedTarget.syncCalls;
-    }
-
-  protected:
-    uint32_t renderEffect(PixelView&, PicoLED::RuntimePaletteInterface&,
-                          const PicoLED::Render::EffectTimingContext&) override
-    {
-        return defaultScheduleHintTicks();
-    }
-};
-
 ConfiguredRenderSegmentState makeConfiguredSegment(std::string key, std::string paletteId, std::string effectId = "")
 {
     ConfiguredRenderSegmentState segment;
@@ -856,7 +829,7 @@ void test_render_pipeline_delete_stage_mutation_shifts_remaining_stages()
     segment.effectStages.push_back(makeEffectStage("stage-3"));
 
     TEST_ASSERT_TRUE(
-        PicoLED::RenderPipelineTestAccess::applyCommand(pipeline, AddSegmentRenderCommand(segment, std::nullopt, 0U)));
+        PicoLED::RenderPipelineTestAccess::applyCommand(pipeline, AddSegmentRenderCommand(segment, std::nullopt)));
     TEST_ASSERT_TRUE(PicoLED::RenderPipelineTestAccess::applyCommand(
         pipeline, PicoLED::DeleteSegmentEffectStageRenderCommand("main", 1U)));
     TEST_ASSERT_TRUE(PicoLED::RenderPipelineTestAccess::applyCommand(
@@ -1111,90 +1084,6 @@ void test_rendering_manager_set_segment_effect_stages_preserves_stage_order()
     TEST_ASSERT_EQUAL_STRING("minimum_level", overlayCommand->effectStage.parameterValues[0].id.c_str());
 }
 
-void test_render_pipeline_sync_palette_command_aligns_runtime_palette_state_by_type()
-{
-    InMemoryRenderCommandQueue queue;
-    RenderPipeline pipeline(queue);
-
-    auto paletteA = PicoLED::Test::makeRandomCyclePaletteFactory(4, 1234, 8)();
-    auto paletteB = PicoLED::Test::makeRandomCyclePaletteFactory(4, 1234, 8)();
-    TEST_ASSERT_TRUE(static_cast<bool>(paletteA));
-    TEST_ASSERT_TRUE(static_cast<bool>(paletteB));
-
-    paletteA->update(5);
-    paletteB->update(1);
-
-    std::array<PicoLED::Color, 4> firstBefore{};
-    std::array<PicoLED::Color, 4> secondBefore{};
-    TEST_ASSERT_EQUAL_UINT32(4, lw::colors::palettes::samplePalette(*paletteA, 0, firstBefore));
-    TEST_ASSERT_EQUAL_UINT32(4, lw::colors::palettes::samplePalette(*paletteB, 0, secondBefore));
-    TEST_ASSERT_FALSE(firstBefore == secondBefore);
-
-    PicoLED::RenderSegmentState firstSegment;
-    firstSegment.segmentKey = "first";
-    firstSegment.palette = std::move(paletteA);
-
-    PicoLED::RenderSegmentState secondSegment;
-    secondSegment.segmentKey = "second";
-    secondSegment.palette = std::move(paletteB);
-
-    auto& runtimeSegments = PicoLED::RenderPipelineTestAccess::runtimeSegments(pipeline);
-    runtimeSegments.emplace(firstSegment.segmentKey, std::move(firstSegment));
-    runtimeSegments.emplace(secondSegment.segmentKey, std::move(secondSegment));
-
-    PicoLED::SyncPaletteStatesRenderCommand syncCommand;
-    TEST_ASSERT_TRUE(PicoLED::RenderPipelineTestAccess::applyCommand(pipeline, syncCommand));
-
-    const auto& syncedSegments = PicoLED::RenderPipelineTestAccess::runtimeSegments(pipeline);
-    const auto firstIterator = syncedSegments.find("first");
-    const auto secondIterator = syncedSegments.find("second");
-    TEST_ASSERT_TRUE(firstIterator != syncedSegments.end());
-    TEST_ASSERT_TRUE(secondIterator != syncedSegments.end());
-
-    std::array<PicoLED::Color, 4> firstAfter{};
-    std::array<PicoLED::Color, 4> secondAfter{};
-    TEST_ASSERT_EQUAL_UINT32(4, lw::colors::palettes::samplePalette(*firstIterator->second.palette, 0, firstAfter));
-    TEST_ASSERT_EQUAL_UINT32(4, lw::colors::palettes::samplePalette(*secondIterator->second.palette, 0, secondAfter));
-    TEST_ASSERT_TRUE(firstAfter == secondAfter);
-}
-
-void test_render_pipeline_sync_effect_command_aligns_runtime_effect_state_by_type()
-{
-    InMemoryRenderCommandQueue queue;
-    RenderPipeline pipeline(queue);
-
-    auto sourceEffect = std::make_unique<SyncTrackingEffect>();
-    sourceEffect->syncState = 77;
-
-    auto targetEffect = std::make_unique<SyncTrackingEffect>();
-    targetEffect->syncState = 12;
-
-    PicoLED::RenderSegmentState firstSegment;
-    firstSegment.segmentKey = "first";
-    firstSegment.effectStages.push_back(std::move(sourceEffect));
-
-    PicoLED::RenderSegmentState secondSegment;
-    secondSegment.segmentKey = "second";
-    secondSegment.effectStages.push_back(std::move(targetEffect));
-
-    auto& runtimeSegments = PicoLED::RenderPipelineTestAccess::runtimeSegments(pipeline);
-    runtimeSegments.emplace(firstSegment.segmentKey, std::move(firstSegment));
-    runtimeSegments.emplace(secondSegment.segmentKey, std::move(secondSegment));
-
-    PicoLED::SyncEffectStatesRenderCommand syncCommand;
-    TEST_ASSERT_TRUE(PicoLED::RenderPipelineTestAccess::applyCommand(pipeline, syncCommand));
-
-    const auto& syncedSegments = PicoLED::RenderPipelineTestAccess::runtimeSegments(pipeline);
-    const auto secondIterator = syncedSegments.find("second");
-    TEST_ASSERT_TRUE(secondIterator != syncedSegments.end());
-
-    TEST_ASSERT_FALSE(secondIterator->second.effectStages.empty());
-    auto* syncedEffect = static_cast<SyncTrackingEffect*>(secondIterator->second.effectStages[0].get());
-    TEST_ASSERT_NOT_NULL(syncedEffect);
-    TEST_ASSERT_EQUAL_UINT32(77, syncedEffect->syncState);
-    TEST_ASSERT_EQUAL_UINT32(1, syncedEffect->syncCalls);
-}
-
 void test_rendering_manager_publishes_overlay_mutations_as_segment_snapshots()
 {
     HostFsFixture fixture;
@@ -1300,7 +1189,6 @@ void test_rendering_manager_emits_self_sufficient_runtime_mutation_commands()
                                  addSegmentCommand->configuredSegment.effectStages[0].requestedEffectId.c_str());
         TEST_ASSERT_TRUE(addSegmentCommand->segmentDefinition.has_value());
         TEST_ASSERT_EQUAL_STRING("front", addSegmentCommand->segmentDefinition->key.c_str());
-        TEST_ASSERT_EQUAL_UINT32(1, addSegmentCommand->mappingGeneration);
     }
     else
     {
@@ -1702,8 +1590,6 @@ static int runUnitySuite()
     RUN_TEST(test_render_pipeline_rejects_overlapping_segment_runs);
     RUN_TEST(test_render_pipeline_delete_stage_mutation_shifts_remaining_stages);
     RUN_TEST(test_base_effect_keeps_timing_separate_from_runtime_state);
-    RUN_TEST(test_render_pipeline_sync_palette_command_aligns_runtime_palette_state_by_type);
-    RUN_TEST(test_render_pipeline_sync_effect_command_aligns_runtime_effect_state_by_type);
     RUN_TEST(test_effects_helper_relative_timing_matches_across_equal_tick_positions);
     RUN_TEST(test_render_pipeline_pipeline_cadence_index_increments_per_call);
     RUN_TEST(test_render_segment_state_mode_behaviors_preserved_under_cadence_scheduling);

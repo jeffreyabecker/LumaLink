@@ -92,9 +92,8 @@ bool RenderPipeline::adoptOutputBus(std::string key, std::unique_ptr<lw::IPixelB
     }
 
     OutputRuntimeState runtimeOutput;
-    runtimeOutput.key = key;
     runtimeOutput.bus = std::move(bus);
-    outputs_[runtimeOutput.key] = std::move(runtimeOutput);
+    outputs_[key] = std::move(runtimeOutput);
 
     const auto outputIterator = outputs_.find(key);
     if (outputIterator == outputs_.end())
@@ -133,17 +132,6 @@ bool RenderPipeline::adoptOutputBus(std::string key, std::unique_ptr<lw::IPixelB
     return true;
 }
 
-lw::IPixelBus<Color>* RenderPipeline::findOutputBus(const std::string_view key)
-{
-    const auto iterator = outputs_.find(std::string(key));
-    if (iterator == outputs_.end())
-    {
-        return nullptr;
-    }
-
-    return iterator->second.bus.get();
-}
-
 const lw::IPixelBus<Color>* RenderPipeline::findOutputBus(const std::string_view key) const
 {
     const auto iterator = outputs_.find(std::string(key));
@@ -156,17 +144,6 @@ const lw::IPixelBus<Color>* RenderPipeline::findOutputBus(const std::string_view
 }
 
 RenderSegmentState* RenderPipeline::findRuntimeSegment(const std::string_view key)
-{
-    const auto iterator = runtimeSegments_.find(std::string(key));
-    if (iterator == runtimeSegments_.end())
-    {
-        return nullptr;
-    }
-
-    return &iterator->second;
-}
-
-const RenderSegmentState* RenderPipeline::findRuntimeSegment(const std::string_view key) const
 {
     const auto iterator = runtimeSegments_.find(std::string(key));
     if (iterator == runtimeSegments_.end())
@@ -546,85 +523,6 @@ bool RenderPipeline::setSegmentDisplay(const SetSegmentDisplayRenderCommand& com
     return true;
 }
 
-bool RenderPipeline::syncPaletteStates()
-{
-    std::map<uint32_t, std::vector<RuntimePaletteInterface*>> palettesByTypeCode;
-
-    for (auto& [segmentKey, runtimeSegment] : runtimeSegments_)
-    {
-        (void)segmentKey;
-        if (!runtimeSegment.palette)
-        {
-            continue;
-        }
-
-        palettesByTypeCode[runtimeSegment.palette->typeCode()].push_back(runtimeSegment.palette.get());
-    }
-
-    for (auto& [typeCode, paletteGroup] : palettesByTypeCode)
-    {
-        (void)typeCode;
-        if (paletteGroup.size() <= 1U || paletteGroup.front() == nullptr)
-        {
-            continue;
-        }
-
-        RuntimePaletteInterface* sourcePalette = paletteGroup.front();
-        for (std::size_t index = 1; index < paletteGroup.size(); ++index)
-        {
-            RuntimePaletteInterface* targetPalette = paletteGroup[index];
-            if (targetPalette == nullptr || targetPalette == sourcePalette)
-            {
-                continue;
-            }
-
-            sourcePalette->syncTo(targetPalette);
-        }
-    }
-
-    return true;
-}
-
-bool RenderPipeline::syncEffectStates()
-{
-    std::map<uint32_t, std::vector<Render::BaseEffect*>> effectsByTypeCode;
-
-    for (auto& [segmentKey, runtimeSegment] : runtimeSegments_)
-    {
-        (void)segmentKey;
-        for (auto& effectStage : runtimeSegment.effectStages)
-        {
-            if (effectStage != nullptr)
-            {
-                effectsByTypeCode[effectStage->typeCode()].push_back(effectStage.get());
-            }
-        }
-    }
-
-    for (auto& [typeCode, effectGroup] : effectsByTypeCode)
-    {
-        (void)typeCode;
-        if (effectGroup.size() <= 1U || effectGroup.front() == nullptr)
-        {
-            continue;
-        }
-
-        Render::BaseEffect* sourceEffect = effectGroup.front();
-        for (std::size_t index = 1; index < effectGroup.size(); ++index)
-        {
-            Render::BaseEffect* targetEffect = effectGroup[index];
-            if (targetEffect == nullptr || targetEffect == sourceEffect)
-            {
-                continue;
-            }
-
-            sourceEffect->syncTo(*targetEffect);
-        }
-    }
-
-    return true;
-}
-
 bool RenderPipeline::applyCommand(const RenderCommand& command)
 {
     switch (command.typeCode())
@@ -655,12 +553,6 @@ bool RenderPipeline::applyCommand(const RenderCommand& command)
 
         case RenderCommandType::SetSegmentDisplay:
             return setSegmentDisplay(static_cast<const SetSegmentDisplayRenderCommand&>(command));
-
-        case RenderCommandType::SyncPaletteStates:
-            return syncPaletteStates();
-
-        case RenderCommandType::SyncEffectStates:
-            return syncEffectStates();
     }
 
     return false;

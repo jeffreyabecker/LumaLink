@@ -67,20 +67,7 @@ inline constexpr std::array<std::string_view, 3> SegmentRenderModeNames = {
     return false;
 }
 
-enum class RenderChangeClass : uint8_t
-{
-    None,
-    Trivial,
-    Intrusive,
-};
-
 using RenderEffectParameterValue = Render::EffectParameterValue;
-
-enum class RenderEffectStageKind : uint8_t
-{
-    Source,
-    Filter,
-};
 
 struct RenderEffectParameterDto
 {
@@ -119,19 +106,6 @@ makeConfiguredRenderEffectStage(std::string requestedEffectId = {},
     stage.parameterValues = std::move(parameterValues);
     stage.enabled = enabled;
     return stage;
-}
-
-[[nodiscard]] inline bool hasEnabledConfiguredRenderSourceStage(const ConfiguredRenderSegmentState& segment)
-{
-    for (const ConfiguredRenderEffectStage& stage : segment.effectStages)
-    {
-        if (stage.enabled)
-        {
-            return true;
-        }
-    }
-
-    return false;
 }
 
 } // namespace PicoLED

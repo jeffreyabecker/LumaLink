@@ -16,8 +16,6 @@ class ConfiguredRenderStateStore
     [[nodiscard]] uint32_t stateVersion() const { return stateVersion_; }
     [[nodiscard]] uint32_t outputGeneration() const { return outputGeneration_; }
     [[nodiscard]] uint32_t mappingGeneration() const { return mappingGeneration_; }
-    [[nodiscard]] RenderStateChange lastCommittedChangeMask() const { return lastCommittedChangeMask_; }
-    [[nodiscard]] RenderChangeClass lastCommittedChangeClass() const { return lastCommittedChangeClass_; }
     [[nodiscard]] const std::vector<ConfiguredRenderSegmentState>& segments() const { return segments_; }
 
     [[nodiscard]] bool upsertSegment(ConfiguredRenderSegmentState segment)
@@ -264,15 +262,12 @@ class ConfiguredRenderStateStore
     void commitMutation(const RenderStateChange changeMask)
     {
         stateVersion_ += 1U;
-        lastCommittedChangeMask_ = changeMask;
-        lastCommittedChangeClass_ = classifyRenderStateChange(changeMask);
+        (void)changeMask;
     }
 
     uint32_t stateVersion_ = 0;
     uint32_t outputGeneration_ = 0;
     uint32_t mappingGeneration_ = 0;
-    RenderStateChange lastCommittedChangeMask_ = RenderStateChange::None;
-    RenderChangeClass lastCommittedChangeClass_ = RenderChangeClass::None;
     std::vector<ConfiguredRenderSegmentState> segments_{};
 };
 

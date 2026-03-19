@@ -23,35 +23,6 @@ inline RenderStateChange& operator|=(RenderStateChange& lhs, const RenderStateCh
     return lhs;
 }
 
-inline constexpr bool hasAnyRenderStateChange(const RenderStateChange value, const RenderStateChange mask)
-{
-    return static_cast<uint32_t>(value & mask) != 0U;
-}
-
-inline constexpr RenderChangeClass classifyRenderStateChange(const RenderStateChange changeMask)
-{
-    constexpr RenderStateChange IntrusiveChanges = RenderStateChange::SegmentAdded | RenderStateChange::SegmentRemoved |
-                                                   RenderStateChange::OutputTopology |
-                                                   RenderStateChange::SegmentTopology;
-
-    constexpr RenderStateChange TrivialChanges =
-        RenderStateChange::RenderMode | RenderStateChange::PaletteSelection | RenderStateChange::PaletteParameters |
-        RenderStateChange::EffectSelection | RenderStateChange::EffectParameters | RenderStateChange::OverlaySelection |
-        RenderStateChange::OverlayParameters;
-
-    if (hasAnyRenderStateChange(changeMask, IntrusiveChanges))
-    {
-        return RenderChangeClass::Intrusive;
-    }
-
-    if (hasAnyRenderStateChange(changeMask, TrivialChanges))
-    {
-        return RenderChangeClass::Trivial;
-    }
-
-    return RenderChangeClass::None;
-}
-
 inline RenderStateChange determineConfiguredSegmentChange(const ConfiguredRenderSegmentState& current,
                                                           const ConfiguredRenderSegmentState& updated)
 {
