@@ -118,15 +118,15 @@ Phase A notes:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| SRT-05 | doing | Replace segment wall-clock due tracking with cadence-slot eligibility state | SRT-02, SRT-03 | `RenderSegmentState` no longer uses `nextFrameDueAtMs` as its authoritative scheduler field |
-| SRT-06 | todo | Quantize effect-requested delays into cadence quanta for the single-segment scheduler | SRT-05 | An effect-returned delay in milliseconds is translated into the next eligible cadence slot rather than treated as its own free-running timer |
-| SRT-07 | todo | Preserve correct off-mode, external-mode, and missing-resource retry behavior under cadence scheduling | SRT-05, SRT-06 | The existing render-mode behaviors remain correct after the scheduler conversion |
-| SRT-08 | todo | Keep one shared timing basis across all effect stages on the segment | SRT-05, SRT-06 | Multi-stage segment rendering uses one cadence-owned relative time context rather than stage-local clocks |
+| SRT-05 | done | Replace segment wall-clock due tracking with cadence-slot eligibility state | SRT-02, SRT-03 | `RenderSegmentState` no longer uses `nextFrameDueAtMs` as its authoritative scheduler field |
+| SRT-06 | done | Quantize effect-requested delays into cadence quanta for the single-segment scheduler | SRT-05 | An effect-returned delay in milliseconds is translated into the next eligible cadence slot rather than treated as its own free-running timer |
+| SRT-07 | done | Preserve correct off-mode, external-mode, and missing-resource retry behavior under cadence scheduling | SRT-05, SRT-06 | The existing render-mode behaviors remain correct after the scheduler conversion |
+| SRT-08 | done | Keep one shared timing basis across all effect stages on the segment | SRT-05, SRT-06 | Multi-stage segment rendering uses one cadence-owned relative time context rather than stage-local clocks |
 
 Implementation note:
 
 - This phase is about ownership, not about solving every broader render-loop concern.
-- The initial field cutover has landed, but Phase B is not complete until the pipeline owns a structured cadence index and delay quantization stops piggybacking on the caller's loop argument.
+- The scheduler ownership cutover is now complete: the pipeline owns cadence indexing, segment eligibility is cadence-slot based, and effect delay hints are quantized into cadence quanta.
 
 ## Phase C - Introduce An Explicit Effect Timing Context
 

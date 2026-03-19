@@ -24,11 +24,16 @@ class PaletteCatalogStore;
 #ifndef PICOLED_RENDERING_BUSY_SKIP_BUDGET
 #define PICOLED_RENDERING_BUSY_SKIP_BUDGET 3
 #endif
-static constexpr uint32_t RenderingBusySkipBudget = PICOLED_RENDERING_BUSY_SKIP_BUDGET;
+
+#ifndef PICOLED_CADENCE_QUANTUM_MS
+#define PICOLED_CADENCE_QUANTUM_MS 1
+#endif
 
 class RenderPipeline
 {
   public:
+    static constexpr uint32_t RenderingBusySkipBudget = PICOLED_RENDERING_BUSY_SKIP_BUDGET;
+    static constexpr uint32_t CadenceQuantumMs = PICOLED_CADENCE_QUANTUM_MS;
     RenderPipeline(IRenderCommandQueue& renderCommandQueue, const EffectManager* effectManager = nullptr,
                    const PaletteCatalogStore* paletteCatalogStore = nullptr);
 
@@ -53,6 +58,7 @@ class RenderPipeline
     std::map<std::string, RenderSegmentState> runtimeSegments_{};
 
     bool pendingOutputShow_ = false;
+    uint32_t pipelineCadenceIndex_ = 0;
 
     [[nodiscard]] bool adoptOutputBus(std::string key, std::unique_ptr<lw::IPixelBus<Color>> bus);
     [[nodiscard]] lw::IPixelBus<Color>* findOutputBus(std::string_view key);
@@ -87,7 +93,7 @@ class RenderPipeline
     void applyEffectParameters(Render::BaseEffect* effect,
                                std::span<const RenderEffectParameterDto> effectParameters) const;
     void resetSegmentRuntime(RenderSegmentState& runtimeSegment) const;
-    [[nodiscard]] bool renderDueFrame(uint32_t nowMs);
+    [[nodiscard]] bool renderDueFrame(uint32_t cadenceIndex);
     [[nodiscard]] bool showOutputs();
     void copyDisplayBufferToPixels(std::span<const Color> colors, PixelView& pixels) const;
 };

@@ -724,7 +724,7 @@ bool RenderPipeline::showOutputs()
     return showedAny;
 }
 
-bool RenderPipeline::renderDueFrame(const uint32_t nowMs)
+bool RenderPipeline::renderDueFrame(const uint32_t cadenceIndex)
 {
     bool renderedAny = false;
     bool outputShowNeeded = pendingOutputShow_;
@@ -732,7 +732,8 @@ bool RenderPipeline::renderDueFrame(const uint32_t nowMs)
     {
         (void)segmentKey;
 
-        const RenderSegmentState::FrameRenderResult result = runtimeSegment.renderDueFrame(nowMs);
+        const RenderSegmentState::FrameRenderResult result =
+            runtimeSegment.renderDueFrame(cadenceIndex, CadenceQuantumMs);
         renderedAny = renderedAny || result.rendered;
         outputShowNeeded = outputShowNeeded || result.outputShowNeeded;
     }
@@ -749,6 +750,8 @@ bool RenderPipeline::renderDueFrame(const uint32_t nowMs)
 
 bool RenderPipeline::loop(const uint32_t nowMs)
 {
+    pipelineCadenceIndex_ = (CadenceQuantumMs > 0U) ? nowMs / CadenceQuantumMs : nowMs;
+
     if (!drainCommandQueue())
     {
         return false;
@@ -759,7 +762,7 @@ bool RenderPipeline::loop(const uint32_t nowMs)
         return false;
     }
 
-    return renderDueFrame(nowMs);
+    return renderDueFrame(pipelineCadenceIndex_);
 }
 
 } // namespace PicoLED

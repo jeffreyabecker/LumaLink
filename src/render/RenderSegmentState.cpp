@@ -5,7 +5,8 @@
 namespace PicoLED
 {
 
-RenderSegmentState::FrameRenderResult RenderSegmentState::renderDueFrame(const uint32_t currentFrameIndex)
+RenderSegmentState::FrameRenderResult RenderSegmentState::renderDueFrame(const uint32_t cadenceIndex,
+                                                                         const uint32_t cadenceQuantumMs)
 {
     static constexpr uint32_t ResourceRetryFrameCount = 1;
 
@@ -30,19 +31,19 @@ RenderSegmentState::FrameRenderResult RenderSegmentState::renderDueFrame(const u
         return {};
     }
 
-    if (nextEligibleFrameIndex != 0U && currentFrameIndex < nextEligibleFrameIndex)
+    if (nextEligibleFrameIndex != 0U && cadenceIndex < nextEligibleFrameIndex)
     {
         return {};
     }
 
     if (!palette || effectStages.empty() || pixels.size() == 0U)
     {
-        nextEligibleFrameIndex = currentFrameIndex + ResourceRetryFrameCount;
+        nextEligibleFrameIndex = cadenceIndex + ResourceRetryFrameCount;
         return {};
     }
 
     const uint32_t frameNumber = renderedFrames;
-    uint32_t nextFrameDelayFrames = UINT32_MAX;
+    uint32_t nextFrameDelayMs = UINT32_MAX;
     bool renderedStage = false;
     for (auto& effectStage : effectStages)
     {
@@ -51,18 +52,20 @@ RenderSegmentState::FrameRenderResult RenderSegmentState::renderDueFrame(const u
             continue;
         }
 
-        nextFrameDelayFrames = std::min(nextFrameDelayFrames, effectStage->render(pixels, *palette, frameNumber));
+        nextFrameDelayMs = std::min(nextFrameDelayMs, effectStage->render(pixels, *palette, frameNumber));
         renderedStage = true;
     }
 
     if (!renderedStage)
     {
-        nextEligibleFrameIndex = currentFrameIndex + ResourceRetryFrameCount;
+        nextEligibleFrameIndex = cadenceIndex + ResourceRetryFrameCount;
         return {};
     }
 
     ++renderedFrames;
-    nextEligibleFrameIndex = currentFrameIndex + std::max<uint32_t>(1U, nextFrameDelayFrames);
+    const uint32_t quantum = (cadenceQuantumMs > 0U) ? cadenceQuantumMs : 1U;
+    const uint32_t delayCadence = std::max(1U, nextFrameDelayMs / quantum);
+    nextEligibleFrameIndex = cadenceIndex + delayCadence;
     return FrameRenderResult{.rendered = true, .outputShowNeeded = true};
 }
 

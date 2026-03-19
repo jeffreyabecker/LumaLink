@@ -41,8 +41,10 @@ using PicoLED::RenderCommandBatch;
 using PicoLED::RenderCommandType;
 using PicoLED::RenderingManager;
 using PicoLED::RenderPipeline;
+using PicoLED::RenderSegmentState;
 using PicoLED::SegmentConfig;
 using PicoLED::SegmentDefinitionConfig;
+using PicoLED::SegmentRenderMode;
 using PicoLED::SegmentRunConfig;
 using PicoLED::SetSegmentDisplayRenderCommand;
 using PicoLED::Render::BaseEffect;
@@ -523,8 +525,6 @@ PicoLED::RuntimePaletteHandle buildResolvedPalette(const PaletteCatalogStore& pa
 }
 
 } // namespace
-
-
 
 void test_render_pipeline_renders_on_fixed_frame_cadence()
 {
@@ -1489,6 +1489,130 @@ void test_base_effect_keeps_timing_separate_from_runtime_state()
     TEST_ASSERT_EQUAL_UINT32(10, effect.lastReturnedFrameDelayMs);
 }
 
+void test_render_pipeline_pipeline_owns_cadence_index_derived_from_now_ms()
+{
+    // pipelineCadenceIndex_ is assigned before the empty-outputs guard, so
+    // an otherwise empty pipeline is sufficient to verify the derivation.
+    InMemoryRenderCommandQueue queue;
+    RenderPipeline pipeline(queue);
+
+    (void)pipeline.loop(100);
+    TEST_ASSERT_EQUAL_UINT32(100U / RenderPipeline::CadenceQuantumMs,
+                             PicoLED::RenderPipelineTestAccess::pipelineCadenceIndex(pipeline));
+
+    (void)pipeline.loop(500);
+    TEST_ASSERT_EQUAL_UINT32(500U / RenderPipeline::CadenceQuantumMs,
+                             PicoLED::RenderPipelineTestAccess::pipelineCadenceIndex(pipeline));
+}
+
+void test_render_segment_state_mode_behaviors_preserved_under_cadence_scheduling()
+{
+    HostFsFixture fixture;
+    writeDefaultCatalog(fixture);
+    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    PaletteCatalogStore paletteManager;
+    TEST_ASSERT_TRUE(configurationManager.begin());
+    TEST_ASSERT_TRUE(paletteManager.begin());
+
+    // Off mode: pixels cleared on first call, nextEligibleFrameIndex stays 0
+    {
+        std::vector<PicoLED::Color> storage(3, PicoLED::Color{500, 0, 0, 0, 0});
+        std::array<PicoLED::PixelView::ChunkType, 1> chunks{{{storage.data(), storage.size()}}};
+
+        RenderSegmentState segment;
+        segment.segmentKey = "test";
+        segment.renderMode = SegmentRenderMode::Off;
+        segment.pixels = PicoLED::PixelView(std::span<PicoLED::PixelView::ChunkType>(chunks.data(), 1));
+
+        const auto result = segment.renderDueFrame(50, 1U);
+        TEST_ASSERT_FALSE(result.rendered);
+        TEST_ASSERT_TRUE(result.outputShowNeeded);
+        TEST_ASSERT_EQUAL_UINT32(0, segment.nextEligibleFrameIndex);
+        TEST_ASSERT_TRUE(segment.offPixelsCleared);
+        TEST_ASSERT_TRUE(storage[0] == PicoLED::Color{});
+
+        // Second call: already cleared, no work done
+        const auto result2 = segment.renderDueFrame(60, 1U);
+        TEST_ASSERT_FALSE(result2.rendered);
+        TEST_ASSERT_FALSE(result2.outputShowNeeded);
+        TEST_ASSERT_EQUAL_UINT32(0, segment.nextEligibleFrameIndex);
+    }
+
+    // Missing palette: nextEligibleFrameIndex = cadenceIndex + 1 (one cadence slot retry)
+    {
+        std::vector<PicoLED::Color> storage(3);
+        std::array<PicoLED::PixelView::ChunkType, 1> chunks{{{storage.data(), storage.size()}}};
+
+        RenderSegmentState segment;
+        segment.segmentKey = "test";
+        segment.renderMode = SegmentRenderMode::Effect;
+        segment.effectStages.push_back(std::make_unique<CountingEffect>(10));
+        segment.pixels = PicoLED::PixelView(std::span<PicoLED::PixelView::ChunkType>(chunks.data(), 1));
+        // palette intentionally empty
+
+        const auto result = segment.renderDueFrame(70, 1U);
+        TEST_ASSERT_FALSE(result.rendered);
+        TEST_ASSERT_EQUAL_UINT32(71, segment.nextEligibleFrameIndex);
+    }
+
+    // External mode: no render, nextEligibleFrameIndex stays 0
+    {
+        std::vector<PicoLED::Color> storage(3);
+        std::array<PicoLED::PixelView::ChunkType, 1> chunks{{{storage.data(), storage.size()}}};
+
+        RenderSegmentState segment;
+        segment.segmentKey = "test";
+        segment.renderMode = SegmentRenderMode::External;
+        segment.pixels = PicoLED::PixelView(std::span<PicoLED::PixelView::ChunkType>(chunks.data(), 1));
+
+        const auto result = segment.renderDueFrame(80, 1U);
+        TEST_ASSERT_FALSE(result.rendered);
+        TEST_ASSERT_FALSE(result.outputShowNeeded);
+        TEST_ASSERT_EQUAL_UINT32(0, segment.nextEligibleFrameIndex);
+    }
+}
+
+void test_render_segment_state_multi_stage_uses_single_shared_cadence_frame_number()
+{
+    HostFsFixture fixture;
+    writeDefaultCatalog(fixture);
+    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    PaletteCatalogStore paletteManager;
+    TEST_ASSERT_TRUE(configurationManager.begin());
+    TEST_ASSERT_TRUE(paletteManager.begin());
+
+    std::vector<PicoLED::Color> storage(2);
+    std::array<PicoLED::PixelView::ChunkType, 1> chunks{{{storage.data(), storage.size()}}};
+
+    auto stageAEffect = std::make_unique<LifecycleTrackingEffect>(5U);
+    auto stageBEffect = std::make_unique<LifecycleTrackingEffect>(20U);
+    LifecycleTrackingEffect* stageAPtr = stageAEffect.get();
+    LifecycleTrackingEffect* stageBPtr = stageBEffect.get();
+
+    RenderSegmentState segment;
+    segment.segmentKey = "test";
+    segment.renderMode = SegmentRenderMode::Effect;
+    segment.palette = buildResolvedPalette(paletteManager, "fallback");
+    segment.effectStages.push_back(std::move(stageAEffect));
+    segment.effectStages.push_back(std::move(stageBEffect));
+    segment.pixels = PicoLED::PixelView(std::span<PicoLED::PixelView::ChunkType>(chunks.data(), 1));
+
+    // Both stages receive the same frameNumber (renderedFrames snapshot taken before increment)
+    const auto result = segment.renderDueFrame(0, 1U);
+    TEST_ASSERT_TRUE(result.rendered);
+    TEST_ASSERT_EQUAL_UINT32(0, stageAPtr->lastRenderedFrameNumber);
+    TEST_ASSERT_EQUAL_UINT32(0, stageBPtr->lastRenderedFrameNumber);
+
+    // Minimum delay wins: 5ms / quantum(1) = 5 cadence slots
+    TEST_ASSERT_EQUAL_UINT32(5U, segment.nextEligibleFrameIndex);
+
+    // Second render at slot 5: both stages get frameNumber == 1
+    const auto result2 = segment.renderDueFrame(5, 1U);
+    TEST_ASSERT_TRUE(result2.rendered);
+    TEST_ASSERT_EQUAL_UINT32(1, stageAPtr->lastRenderedFrameNumber);
+    TEST_ASSERT_EQUAL_UINT32(1, stageBPtr->lastRenderedFrameNumber);
+}
+
 static int runUnitySuite()
 {
     UNITY_BEGIN();
@@ -1514,6 +1638,9 @@ static int runUnitySuite()
     RUN_TEST(test_base_effect_keeps_timing_separate_from_runtime_state);
     RUN_TEST(test_render_pipeline_sync_palette_command_aligns_runtime_palette_state_by_type);
     RUN_TEST(test_render_pipeline_sync_effect_command_aligns_runtime_effect_state_by_type);
+    RUN_TEST(test_render_pipeline_pipeline_owns_cadence_index_derived_from_now_ms);
+    RUN_TEST(test_render_segment_state_mode_behaviors_preserved_under_cadence_scheduling);
+    RUN_TEST(test_render_segment_state_multi_stage_uses_single_shared_cadence_frame_number);
     return UNITY_END();
 }
 

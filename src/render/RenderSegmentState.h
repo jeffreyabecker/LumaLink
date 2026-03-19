@@ -31,7 +31,7 @@ struct RenderSegmentState
         bool outputShowNeeded = false;
     };
 
-    [[nodiscard]] FrameRenderResult renderDueFrame(uint32_t currentFrameIndex);
+    [[nodiscard]] FrameRenderResult renderDueFrame(uint32_t cadenceIndex, uint32_t cadenceQuantumMs = 1U);
 };
 
 } // namespace PicoLED
