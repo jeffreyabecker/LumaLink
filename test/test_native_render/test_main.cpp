@@ -62,27 +62,22 @@ extern "C" void tearDown()
 
 int main(int, char**)
 {
-    static constexpr std::array<SuiteRunner, 15> Suites = {{{"test_a4_colorloop_effect",
-                                                              run_test_a4_colorloop_effect},
-                                                             {"test_a4_complement_overlay",
-                                                              run_test_a4_complement_overlay},
-                                                             {"test_a4_effect_manager", run_test_a4_effect_manager},
-                                                             {"test_a4_fill_effect", run_test_a4_fill_effect},
-                                                             {"test_a4_fire_chroma_palette",
-                                                              run_test_a4_fire_chroma_palette},
-                                                             {"test_a4_flicker_overlay", run_test_a4_flicker_overlay},
-                                                             {"test_a4_intensity_in_space_overlay",
-                                                              run_test_a4_intensity_in_space_overlay},
-                                                             {"test_a4_intensity_in_time_overlay",
-                                                              run_test_a4_intensity_in_time_overlay},
-                                                             {"test_a4_palette_config_phase_a",
-                                                              run_test_a4_palette_config_phase_a},
-                                                             {"test_a4_palette_sampling", run_test_a4_palette_sampling},
-                                                             {"test_a4_render_pipeline", run_test_a4_render_pipeline},
-                                                             {"test_a4_sparkle_overlay", run_test_a4_sparkle_overlay},
-                                                             {"test_a4_sweep_effect", run_test_a4_sweep_effect},
-                                                             {"test_a4_waveform_engine", run_test_a4_waveform_engine},
-                                                             {"test_a4_wipe_effect", run_test_a4_wipe_effect}}};
+    static constexpr std::array<SuiteRunner, 15> Suites = {
+        {{"test_a4_colorloop_effect", run_test_a4_colorloop_effect},
+         {"test_a4_complement_overlay", run_test_a4_complement_overlay},
+         {"test_a4_effect_manager", run_test_a4_effect_manager},
+         {"test_a4_fill_effect", run_test_a4_fill_effect},
+         {"test_a4_fire_chroma_palette", run_test_a4_fire_chroma_palette},
+         {"test_a4_flicker_overlay", run_test_a4_flicker_overlay},
+         {"test_a4_intensity_in_space_overlay", run_test_a4_intensity_in_space_overlay},
+         {"test_a4_intensity_in_time_overlay", run_test_a4_intensity_in_time_overlay},
+         {"test_a4_palette_config_phase_a", run_test_a4_palette_config_phase_a},
+         {"test_a4_palette_sampling", run_test_a4_palette_sampling},
+         {"test_a4_render_pipeline", run_test_a4_render_pipeline},
+         {"test_a4_sparkle_overlay", run_test_a4_sparkle_overlay},
+         {"test_a4_sweep_effect", run_test_a4_sweep_effect},
+         {"test_a4_waveform_engine", run_test_a4_waveform_engine},
+         {"test_a4_wipe_effect", run_test_a4_wipe_effect}}};
 
     int failureCount = 0;
     for (const SuiteRunner& suite : Suites)

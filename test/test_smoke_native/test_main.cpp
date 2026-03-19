@@ -6,6 +6,9 @@
 using PicoLED::ConfigurationManager;
 using PicoLED::Test::HostFsFixture;
 
+extern void setUp();
+extern void tearDown();
+
 void setUp()
 {
 }

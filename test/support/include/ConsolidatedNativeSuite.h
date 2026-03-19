@@ -22,6 +22,3 @@ int runConsolidatedSuite(UnityHook setUpHook, UnityHook tearDownHook, EntryPoint
 }
 
 } // namespace PicoLED::Test
-
-extern "C" void setUp();
-extern "C" void tearDown();

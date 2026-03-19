@@ -1,16 +1,285 @@
 #include "../support/include/ConsolidatedNativeSuite.h"
 
-#define setUp picoled_suite_setUp_test_a4_intensity_in_time_overlay
-#define tearDown picoled_suite_tearDown_test_a4_intensity_in_time_overlay
-#define main picoled_suite_main_test_a4_intensity_in_time_overlay
-#include "../test_a4_intensity_in_time_overlay/test_main.cpp"
-#undef main
-#undef tearDown
-#undef setUp
+#include <unity.h>
+
+#include <span>
+#include <vector>
+
+#include "ColorTypes.h"
+#include "render/PaletteDomainCompat.h"
+#include "colors/palette/Sampling.h"
+#include "modules/effects_core/IntensityInTimeOverlay.h"
+#include "render/PaletteDefinitions.h"
+#include "render/WaveformEngine.h"
+#include "TestPaletteFactories.h"
+
+namespace
+{
+
+class PixelSurface
+{
+  public:
+    explicit PixelSurface(const size_t length) : pixels_(length), chunks_{makeChunk()}, view_(makeChunkSpan()) {}
+
+    PicoLED::PixelView& view() { return view_; }
+
+    const std::vector<PicoLED::Color>& pixels() const { return pixels_; }
+
+  private:
+    [[nodiscard]] PicoLED::PixelView::ChunkType makeChunk() { return {pixels_.data(), pixels_.size()}; }
+
+    [[nodiscard]] std::span<PicoLED::PixelView::ChunkType> makeChunkSpan() { return {chunks_.data(), chunks_.size()}; }
+
+    std::vector<PicoLED::Color> pixels_{};
+    std::vector<PicoLED::PixelView::ChunkType> chunks_{};
+    PicoLED::PixelView view_;
+};
+
+PicoLED::Render::EffectParameterValue makeIntValue(const int32_t value)
+{
+    return PicoLED::Render::EffectParameterValue{value};
+}
+
+PicoLED::Render::EffectParameterValue makeFloatValue(const float value)
+{
+    return PicoLED::Render::EffectParameterValue{value};
+}
+
+PicoLED::Render::EffectParameterValue makeEnumValue(const char* value)
+{
+    return PicoLED::Render::EffectParameterValue{std::string(value)};
+}
+
+PicoLED::Color scaledColor(const PicoLED::Color& color, const uint16_t intensity)
+{
+    return PicoLED::Color{
+        PicoLED::Render::EffectsHelper::scaleUnitU16(color['R'], intensity),
+        PicoLED::Render::EffectsHelper::scaleUnitU16(color['G'], intensity),
+        PicoLED::Render::EffectsHelper::scaleUnitU16(color['B'], intensity),
+        PicoLED::Render::EffectsHelper::scaleUnitU16(color['C'], intensity),
+        PicoLED::Render::EffectsHelper::scaleUnitU16(color['W'], intensity),
+    };
+}
+
+PicoLED::Color blendColor(const PicoLED::Color& foreground, const PicoLED::Color& background, const uint16_t progress)
+{
+    return lw::colors::palettes::TransitionSampler<PicoLED::Color,
+                                                   lw::colors::palettes::ConstantSampler<PicoLED::Color>,
+                                                   lw::colors::palettes::ConstantSampler<PicoLED::Color>,
+                                                   lw::colors::palettes::ConstantSampler<uint16_t>, uint16_t>(
+        lw::colors::palettes::ConstantSampler<PicoLED::Color>(foreground),
+        lw::colors::palettes::ConstantSampler<PicoLED::Color>(background),
+        lw::colors::palettes::ConstantSampler<uint16_t>(progress))(0);
+}
+
+uint16_t computeTimeOverlayLevel(const uint32_t frameNumber, const uint32_t cycleTimeMs,
+                                 const PicoLED::Render::WaveformEngine::Waveform waveform,
+                                 const float phaseOffsetFraction = 0.0f, const float phaseSkew = 0.5f,
+                                 const float minimumLevel = 0.0f, const float maximumLevel = 1.0f)
+{
+    const PicoLED::Render::WaveformEngine::Settings settings{
+        .cycleTimeMs = cycleTimeMs,
+        .waveform = waveform,
+        .phaseOffsetFraction = static_cast<uint16_t>(
+            0U - PicoLED::Render::EffectsHelper::sanitizeWaveformFractionU16(phaseOffsetFraction)),
+        .phaseSkew = PicoLED::Render::EffectsHelper::sanitizeWaveformFractionU16(phaseSkew),
+        .minimumLevel = PicoLED::Render::EffectsHelper::sanitizeWaveformFractionU16(minimumLevel),
+        .maximumLevel = PicoLED::Render::EffectsHelper::sanitizeWaveformFractionU16(maximumLevel),
+    };
+
+    return PicoLED::Render::WaveformEngine::computeLevelU16(frameNumber, settings);
+}
+
+} // namespace
+
+void setUp()
+{
+}
+
+void tearDown()
+{
+}
+
+void test_time_overlay_with_zero_cycle_time_uses_maximum_level()
+{
+    PicoLED::Render::IntensityInTimeOverlay effect(16);
+    std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
+        {PicoLED::Render::EffectsHelper::CycleTimeMsParameterId, makeIntValue(0)},
+        {PicoLED::Render::EffectsHelper::MaximumLevelParameterId, makeFloatValue(0.5f)},
+    };
+    effect.setParameters(parameters);
+
+    PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(PicoLED::Color{});
+    PixelSurface surface(2);
+    surface.view()[0] = PicoLED::Color{4000, 2000, 1000, 0, 0};
+    surface.view()[1] = PicoLED::Color{4000, 2000, 1000, 0, 0};
+
+    const uint32_t delayMs = effect.render(surface.view(), palette, 0);
+    TEST_ASSERT_EQUAL_UINT32(16, delayMs);
+
+    const PicoLED::Color expected = scaledColor(PicoLED::Color{4000, 2000, 1000, 0, 0},
+                                                PicoLED::Render::EffectsHelper::sanitizeUnitIntervalU16(0.5f));
+    TEST_ASSERT_TRUE(surface.pixels()[0] == expected);
+    TEST_ASSERT_TRUE(surface.pixels()[1] == expected);
+}
+
+void test_time_overlay_pulse_waveform_obeys_phase_skew_gate()
+{
+    PicoLED::Render::IntensityInTimeOverlay effect(16);
+    std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
+        {PicoLED::Render::EffectsHelper::CycleTimeMsParameterId, makeIntValue(1000)},
+        {PicoLED::Render::EffectsHelper::PhaseSkewParameterId, makeFloatValue(0.25f)},
+        {PicoLED::Render::EffectsHelper::WaveformParameterId,
+         makeEnumValue(PicoLED::Render::EffectsHelper::WaveformPulse.data())},
+        {PicoLED::Render::EffectsHelper::MinimumLevelParameterId, makeFloatValue(0.0f)},
+        {PicoLED::Render::EffectsHelper::MaximumLevelParameterId, makeFloatValue(1.0f)},
+    };
+    effect.setParameters(parameters);
+
+    PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(PicoLED::Color{});
+    PixelSurface earlySurface(1);
+    PixelSurface lateSurface(1);
+    earlySurface.view()[0] = PicoLED::Color{5000, 0, 0, 0, 0};
+    lateSurface.view()[0] = PicoLED::Color{5000, 0, 0, 0, 0};
+
+    (void)effect.render(earlySurface.view(), palette, 200);
+    (void)effect.render(lateSurface.view(), palette, 300);
+
+    const PicoLED::Color foreground{5000, 0, 0, 0, 0};
+    const PicoLED::Color background{};
+    const PicoLED::Color expectedEarly =
+        blendColor(foreground, background,
+                   computeTimeOverlayLevel(200U, 1000U, PicoLED::Render::WaveformEngine::Waveform::Pulse, 0.0f, 0.25f));
+    const PicoLED::Color expectedLate =
+        blendColor(foreground, background,
+                   computeTimeOverlayLevel(300U, 1000U, PicoLED::Render::WaveformEngine::Waveform::Pulse, 0.0f, 0.25f));
+    TEST_ASSERT_TRUE(earlySurface.pixels()[0] == expectedEarly);
+    TEST_ASSERT_TRUE(lateSurface.pixels()[0] == expectedLate);
+}
+
+void test_time_overlay_phase_offset_shifts_pulse_window()
+{
+    PicoLED::Render::IntensityInTimeOverlay effect(16);
+    std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
+        {PicoLED::Render::EffectsHelper::CycleTimeMsParameterId, makeIntValue(1000)},
+        {PicoLED::Render::EffectsHelper::PhaseOffsetFractionParameterId, makeFloatValue(0.75f)},
+        {PicoLED::Render::EffectsHelper::WaveformParameterId,
+         makeEnumValue(PicoLED::Render::EffectsHelper::WaveformPulse.data())},
+    };
+    effect.setParameters(parameters);
+
+    PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(PicoLED::Color{});
+    PixelSurface startSurface(1);
+    PixelSurface halfSurface(1);
+    startSurface.view()[0] = PicoLED::Color{6000, 0, 0, 0, 0};
+    halfSurface.view()[0] = PicoLED::Color{6000, 0, 0, 0, 0};
+
+    (void)effect.render(startSurface.view(), palette, 0);
+    (void)effect.render(halfSurface.view(), palette, 500);
+
+    const PicoLED::Color foreground{6000, 0, 0, 0, 0};
+    const PicoLED::Color background{};
+    const PicoLED::Color expectedStart =
+        blendColor(foreground, background,
+                   computeTimeOverlayLevel(0U, 1000U, PicoLED::Render::WaveformEngine::Waveform::Pulse, 0.75f));
+    const PicoLED::Color expectedHalf =
+        blendColor(foreground, background,
+                   computeTimeOverlayLevel(500U, 1000U, PicoLED::Render::WaveformEngine::Waveform::Pulse, 0.75f));
+    TEST_ASSERT_TRUE(startSurface.pixels()[0] == expectedStart);
+    TEST_ASSERT_TRUE(halfSurface.pixels()[0] == expectedHalf);
+}
+
+void test_time_overlay_minimum_and_maximum_levels_bound_output()
+{
+    PicoLED::Render::IntensityInTimeOverlay effect(16);
+    std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
+        {PicoLED::Render::EffectsHelper::CycleTimeMsParameterId, makeIntValue(1000)},
+        {PicoLED::Render::EffectsHelper::WaveformParameterId,
+         makeEnumValue(PicoLED::Render::EffectsHelper::WaveformPulse.data())},
+        {PicoLED::Render::EffectsHelper::MinimumLevelParameterId, makeFloatValue(0.25f)},
+        {PicoLED::Render::EffectsHelper::MaximumLevelParameterId, makeFloatValue(0.75f)},
+    };
+    effect.setParameters(parameters);
+
+    PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(PicoLED::Color{});
+    PixelSurface highSurface(1);
+    PixelSurface lowSurface(1);
+    highSurface.view()[0] = PicoLED::Color{8000, 0, 0, 0, 0};
+    lowSurface.view()[0] = PicoLED::Color{8000, 0, 0, 0, 0};
+
+    (void)effect.render(highSurface.view(), palette, 0);
+    (void)effect.render(lowSurface.view(), palette, 500);
+
+    TEST_ASSERT_TRUE(highSurface.pixels()[0] ==
+                     blendColor(PicoLED::Color{8000, 0, 0, 0, 0}, PicoLED::Color{},
+                                PicoLED::Render::EffectsHelper::sanitizeUnitIntervalU16(0.75f)));
+    TEST_ASSERT_TRUE(lowSurface.pixels()[0] ==
+                     blendColor(PicoLED::Color{8000, 0, 0, 0, 0}, PicoLED::Color{},
+                                PicoLED::Render::EffectsHelper::sanitizeUnitIntervalU16(0.25f)));
+}
+
+void test_time_overlay_uses_background_mode_for_high_phase_output()
+{
+    PicoLED::Render::IntensityInTimeOverlay effect(16);
+    std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
+        {PicoLED::Render::EffectsHelper::CycleTimeMsParameterId, makeIntValue(1000)},
+        {PicoLED::Render::EffectsHelper::WaveformParameterId,
+         makeEnumValue(PicoLED::Render::EffectsHelper::WaveformPulse.data())},
+        {PicoLED::Render::EffectsHelper::BackgroundModeParameterId,
+         makeEnumValue(PicoLED::Render::EffectsHelper::BackgroundModeWhite.data())},
+    };
+    effect.setParameters(parameters);
+
+    PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(PicoLED::Color{});
+    PixelSurface surface(1);
+    surface.view()[0] = PicoLED::Color{6000, 2000, 0, 0, 0};
+
+    (void)effect.render(surface.view(), palette, 0);
+
+    const PicoLED::Color expected = blendColor(
+        PicoLED::Color{6000, 2000, 0, 0, 0},
+        PicoLED::Color{PicoLED::Color::MaxComponent, PicoLED::Color::MaxComponent, PicoLED::Color::MaxComponent, 0, 0},
+        computeTimeOverlayLevel(0U, 1000U, PicoLED::Render::WaveformEngine::Waveform::Pulse));
+    TEST_ASSERT_TRUE(surface.pixels()[0] == expected);
+}
+
+void test_time_overlay_interpolates_between_foreground_and_fill_background()
+{
+    PicoLED::Render::IntensityInTimeOverlay effect(16);
+    std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
+        {PicoLED::Render::EffectsHelper::CycleTimeMsParameterId, makeIntValue(0)},
+        {PicoLED::Render::EffectsHelper::MaximumLevelParameterId, makeFloatValue(0.5f)},
+        {PicoLED::Render::EffectsHelper::BackgroundModeParameterId,
+         makeEnumValue(PicoLED::Render::EffectsHelper::BackgroundModeFill.data())},
+    };
+    effect.setParameters(parameters);
+
+    PicoLED::RuntimePalette palette =
+        PicoLED::RuntimePalette::parse(PicoLED::makeFullRangeStopPaletteSource("000000", "00FF00").c_str());
+    PixelSurface surface(1);
+    surface.view()[0] = PicoLED::Color{6000, 0, 0, 0, 0};
+
+    (void)effect.render(surface.view(), palette, 0);
+
+    const PicoLED::Color background = lw::colors::palettes::samplePaletteAt<PicoLED::Color>(palette.stops(), 0U, {});
+    const PicoLED::Color expected = blendColor(PicoLED::Color{6000, 0, 0, 0, 0}, background,
+                                               PicoLED::Render::EffectsHelper::sanitizeUnitIntervalU16(0.5f));
+    TEST_ASSERT_TRUE(surface.pixels()[0] == expected);
+}
+
+static int runUnitySuite()
+{
+    UNITY_BEGIN();
+    RUN_TEST(test_time_overlay_with_zero_cycle_time_uses_maximum_level);
+    RUN_TEST(test_time_overlay_pulse_waveform_obeys_phase_skew_gate);
+    RUN_TEST(test_time_overlay_phase_offset_shifts_pulse_window);
+    RUN_TEST(test_time_overlay_minimum_and_maximum_levels_bound_output);
+    RUN_TEST(test_time_overlay_uses_background_mode_for_high_phase_output);
+    RUN_TEST(test_time_overlay_interpolates_between_foreground_and_fill_background);
+    return UNITY_END();
+}
 
 int run_test_a4_intensity_in_time_overlay()
 {
-    return PicoLED::Test::runConsolidatedSuite(picoled_suite_setUp_test_a4_intensity_in_time_overlay,
-                                               picoled_suite_tearDown_test_a4_intensity_in_time_overlay,
-                                               picoled_suite_main_test_a4_intensity_in_time_overlay);
+    return PicoLED::Test::runConsolidatedSuite(setUp, tearDown, runUnitySuite);
 }

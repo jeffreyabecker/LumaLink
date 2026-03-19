@@ -1,16 +1,166 @@
 #include "../support/include/ConsolidatedNativeSuite.h"
 
-#define setUp picoled_suite_setUp_test_a1_hardware_manager_resources
-#define tearDown picoled_suite_tearDown_test_a1_hardware_manager_resources
-#define main picoled_suite_main_test_a1_hardware_manager_resources
-#include "../test_a1_hardware_manager_resources/test_main.cpp"
-#undef main
-#undef tearDown
-#undef setUp
+#include <unity.h>
+
+#include "kernel/ConfigurationManager.h"
+#include "kernel/HardwareManager.h"
+#include "HostFsFixture.h"
+
+using PicoLED::ConfigurationManager;
+using PicoLED::HardwareClaimRequest;
+using PicoLED::HardwareManager;
+using PicoLED::HardwareOwner;
+using PicoLED::HardwareResourceType;
+using PicoLED::Test::HostFsFixture;
+
+void setUp()
+{
+}
+
+void tearDown()
+{
+}
+
+void test_hardware_manager_exposes_platform_resource_inventory()
+{
+    HostFsFixture fixture;
+    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    HardwareManager hardwareManager(configurationManager);
+
+    TEST_ASSERT_TRUE(configurationManager.begin());
+    TEST_ASSERT_TRUE(hardwareManager.begin());
+    TEST_ASSERT_TRUE(hardwareManager.ready());
+    TEST_ASSERT_GREATER_THAN_UINT32(0, hardwareManager.resourcePools().size());
+    TEST_ASSERT_EQUAL(HardwareResourceType::GpioPin, hardwareManager.resourcePools().front().type);
+    TEST_ASSERT_EQUAL(PicoLED::GpioPinCount, hardwareManager.resourcePools().front().totalCount);
+    TEST_ASSERT_EQUAL(PicoLED::GpioPinCount, hardwareManager.totalCount(HardwareResourceType::GpioPin));
+    TEST_ASSERT_EQUAL_UINT32(0, hardwareManager.allocatedCount(HardwareResourceType::GpioPin));
+    TEST_ASSERT_EQUAL(PicoLED::GpioPinCount, hardwareManager.availableCount(HardwareResourceType::GpioPin));
+}
+
+void test_hardware_manager_prevents_conflicting_claims()
+{
+    HostFsFixture fixture;
+    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    HardwareManager hardwareManager(configurationManager);
+
+    TEST_ASSERT_TRUE(configurationManager.begin());
+    TEST_ASSERT_TRUE(hardwareManager.begin());
+
+    TEST_ASSERT_TRUE(hardwareManager.allocate(HardwareClaimRequest{
+        .type = HardwareResourceType::GpioPin,
+        .index = 2,
+        .owner = HardwareOwner::OutputInstance,
+        .ownerKey = "output.primary",
+        .purpose = "ws2812-data",
+    }));
+
+    TEST_ASSERT_FALSE(hardwareManager.allocate(HardwareClaimRequest{
+        .type = HardwareResourceType::GpioPin,
+        .index = 2,
+        .owner = HardwareOwner::ModuleInstance,
+        .ownerKey = "buttons",
+        .purpose = "button-input",
+    }));
+
+    TEST_ASSERT_TRUE(hardwareManager.isAllocated(HardwareResourceType::GpioPin, 2));
+    TEST_ASSERT_EQUAL_UINT32(1, hardwareManager.allocations().size());
+    TEST_ASSERT_EQUAL_UINT32(1, hardwareManager.allocatedCount(HardwareResourceType::GpioPin));
+    TEST_ASSERT_EQUAL(PicoLED::GpioPinCount - 1, hardwareManager.availableCount(HardwareResourceType::GpioPin));
+}
+
+void test_hardware_manager_releases_by_owner()
+{
+    HostFsFixture fixture;
+    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    HardwareManager hardwareManager(configurationManager);
+
+    TEST_ASSERT_TRUE(configurationManager.begin());
+    TEST_ASSERT_TRUE(hardwareManager.begin());
+
+    TEST_ASSERT_TRUE(hardwareManager.allocate(HardwareClaimRequest{
+        .type = HardwareResourceType::GpioPin,
+        .index = 3,
+        .owner = HardwareOwner::ModuleInstance,
+        .ownerKey = "buttons",
+        .purpose = "button-a",
+    }));
+
+    TEST_ASSERT_TRUE(hardwareManager.allocate(HardwareClaimRequest{
+        .type = HardwareResourceType::PioStateMachine,
+        .index = 1,
+        .owner = HardwareOwner::OutputInstance,
+        .ownerKey = "output.primary",
+        .purpose = "ws2812-transport",
+    }));
+
+    TEST_ASSERT_FALSE(
+        hardwareManager.release(HardwareResourceType::GpioPin, 3, HardwareOwner::ModuleInstance, "other"));
+    TEST_ASSERT_TRUE(
+        hardwareManager.release(HardwareResourceType::GpioPin, 3, HardwareOwner::ModuleInstance, "buttons"));
+    TEST_ASSERT_FALSE(hardwareManager.isAllocated(HardwareResourceType::GpioPin, 3));
+    TEST_ASSERT_TRUE(hardwareManager.isAllocated(HardwareResourceType::PioStateMachine, 1));
+
+    hardwareManager.releaseAll(HardwareOwner::OutputInstance, "output.primary");
+    TEST_ASSERT_EQUAL_UINT32(0, hardwareManager.allocations().size());
+}
+
+void test_hardware_manager_can_query_allocations_for_specific_owner()
+{
+    HostFsFixture fixture;
+    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    HardwareManager hardwareManager(configurationManager);
+
+    TEST_ASSERT_TRUE(configurationManager.begin());
+    TEST_ASSERT_TRUE(hardwareManager.begin());
+
+    TEST_ASSERT_TRUE(hardwareManager.allocate(HardwareClaimRequest{
+        .type = HardwareResourceType::GpioPin,
+        .index = 5,
+        .owner = HardwareOwner::ModuleInstance,
+        .ownerKey = "buttons",
+        .purpose = "button-a",
+    }));
+
+    TEST_ASSERT_TRUE(hardwareManager.allocate(HardwareClaimRequest{
+        .type = HardwareResourceType::GpioPin,
+        .index = 6,
+        .owner = HardwareOwner::ModuleInstance,
+        .ownerKey = "buttons",
+        .purpose = "button-b",
+    }));
+
+    TEST_ASSERT_TRUE(hardwareManager.allocate(HardwareClaimRequest{
+        .type = HardwareResourceType::PioStateMachine,
+        .index = 0,
+        .owner = HardwareOwner::OutputInstance,
+        .ownerKey = "output.primary",
+        .purpose = "transport",
+    }));
+
+    std::array<PicoLED::HardwareAllocation, 4> ownerAllocations{};
+    const std::size_t copiedCount = hardwareManager.allocationsFor(
+        HardwareOwner::ModuleInstance, "buttons", std::span<PicoLED::HardwareAllocation>(ownerAllocations));
+
+    TEST_ASSERT_EQUAL_UINT32(2, hardwareManager.allocationCountFor(HardwareOwner::ModuleInstance, "buttons"));
+    TEST_ASSERT_EQUAL_UINT32(2, copiedCount);
+    TEST_ASSERT_EQUAL(HardwareResourceType::GpioPin, ownerAllocations[0].type);
+    TEST_ASSERT_EQUAL(HardwareResourceType::GpioPin, ownerAllocations[1].type);
+    TEST_ASSERT_EQUAL_STRING("buttons", ownerAllocations[0].ownerKey.data());
+    TEST_ASSERT_EQUAL_STRING("buttons", ownerAllocations[1].ownerKey.data());
+}
+
+static int runUnitySuite()
+{
+    UNITY_BEGIN();
+    RUN_TEST(test_hardware_manager_exposes_platform_resource_inventory);
+    RUN_TEST(test_hardware_manager_prevents_conflicting_claims);
+    RUN_TEST(test_hardware_manager_releases_by_owner);
+    RUN_TEST(test_hardware_manager_can_query_allocations_for_specific_owner);
+    return UNITY_END();
+}
 
 int run_test_a1_hardware_manager_resources()
 {
-    return PicoLED::Test::runConsolidatedSuite(picoled_suite_setUp_test_a1_hardware_manager_resources,
-                                               picoled_suite_tearDown_test_a1_hardware_manager_resources,
-                                               picoled_suite_main_test_a1_hardware_manager_resources, 0, nullptr);
+    return PicoLED::Test::runConsolidatedSuite(setUp, tearDown, runUnitySuite);
 }
