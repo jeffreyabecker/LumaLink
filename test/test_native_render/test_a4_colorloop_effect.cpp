@@ -55,13 +55,7 @@ PicoLED::Render::EffectParameterValue makeBoolValue(const bool value)
 
 } // namespace
 
-void setUp()
-{
-}
 
-void tearDown()
-{
-}
 
 void test_colorloop_effect_applies_phase_offset_fraction_to_palette_scroll()
 {
@@ -130,5 +124,5 @@ static int runUnitySuite()
 
 int run_test_a4_colorloop_effect()
 {
-    return PicoLED::Test::runConsolidatedSuite(setUp, tearDown, runUnitySuite);
+    return PicoLED::Test::runConsolidatedSuite(nullptr, nullptr, runUnitySuite);
 }

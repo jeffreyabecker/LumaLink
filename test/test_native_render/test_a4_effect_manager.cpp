@@ -98,13 +98,7 @@ EffectRegistration makeRegistration()
 
 } // namespace
 
-void setUp()
-{
-}
 
-void tearDown()
-{
-}
 
 void test_effect_manager_starts_empty_and_returns_missing_lookup()
 {
@@ -194,5 +188,5 @@ static int runUnitySuite()
 
 int run_test_a4_effect_manager()
 {
-    return PicoLED::Test::runConsolidatedSuite(setUp, tearDown, runUnitySuite);
+    return PicoLED::Test::runConsolidatedSuite(nullptr, nullptr, runUnitySuite);
 }

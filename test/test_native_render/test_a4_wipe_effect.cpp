@@ -51,13 +51,7 @@ PicoLED::Render::EffectParameterValue makeEnumValue(const char* value)
 
 } // namespace
 
-void setUp()
-{
-}
 
-void tearDown()
-{
-}
 
 void test_wipe_effect_reveals_foreground_over_black_by_travel_time()
 {
@@ -126,5 +120,5 @@ static int runUnitySuite()
 
 int run_test_a4_wipe_effect()
 {
-    return PicoLED::Test::runConsolidatedSuite(setUp, tearDown, runUnitySuite);
+    return PicoLED::Test::runConsolidatedSuite(nullptr, nullptr, runUnitySuite);
 }

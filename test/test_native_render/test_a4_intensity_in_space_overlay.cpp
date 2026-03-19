@@ -109,13 +109,7 @@ uint16_t computeSpaceOverlayLevel(const std::size_t pixelIndex, const std::size_
 
 } // namespace
 
-void setUp()
-{
-}
 
-void tearDown()
-{
-}
 
 void test_space_overlay_with_constant_levels_applies_uniform_scaling()
 {
@@ -278,5 +272,5 @@ static int runUnitySuite()
 
 int run_test_a4_intensity_in_space_overlay()
 {
-    return PicoLED::Test::runConsolidatedSuite(setUp, tearDown, runUnitySuite);
+    return PicoLED::Test::runConsolidatedSuite(nullptr, nullptr, runUnitySuite);
 }

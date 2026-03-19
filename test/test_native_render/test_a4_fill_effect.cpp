@@ -85,13 +85,7 @@ void assertPixelsEqual(const std::vector<PicoLED::Color>& actual, const std::vec
 
 } // namespace
 
-void setUp()
-{
-}
 
-void tearDown()
-{
-}
 
 void test_fill_effect_matches_legacy_default_fill_when_motion_is_zero()
 {
@@ -284,5 +278,5 @@ static int runUnitySuite()
 
 int run_test_a4_fill_effect()
 {
-    return PicoLED::Test::runConsolidatedSuite(setUp, tearDown, runUnitySuite);
+    return PicoLED::Test::runConsolidatedSuite(nullptr, nullptr, runUnitySuite);
 }

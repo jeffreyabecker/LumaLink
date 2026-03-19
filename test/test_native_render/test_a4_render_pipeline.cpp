@@ -524,13 +524,7 @@ PicoLED::RuntimePaletteHandle buildResolvedPalette(const PaletteCatalogStore& pa
 
 } // namespace
 
-void setUp()
-{
-}
 
-void tearDown()
-{
-}
 
 void test_render_pipeline_renders_on_fixed_frame_cadence()
 {
@@ -1525,5 +1519,5 @@ static int runUnitySuite()
 
 int run_test_a4_render_pipeline()
 {
-    return PicoLED::Test::runConsolidatedSuite(setUp, tearDown, runUnitySuite);
+    return PicoLED::Test::runConsolidatedSuite(nullptr, nullptr, runUnitySuite);
 }

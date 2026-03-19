@@ -55,13 +55,7 @@ void fillSurface(PixelSurface& surface, const PicoLED::Color& color)
 
 } // namespace
 
-void setUp()
-{
-}
 
-void tearDown()
-{
-}
 
 void test_fire_heat_field_palette_exposes_encoded_hotspot_in_runtime_stops()
 {
@@ -167,5 +161,5 @@ static int runUnitySuite()
 
 int run_test_a4_fire_chroma_palette()
 {
-    return PicoLED::Test::runConsolidatedSuite(setUp, tearDown, runUnitySuite);
+    return PicoLED::Test::runConsolidatedSuite(nullptr, nullptr, runUnitySuite);
 }

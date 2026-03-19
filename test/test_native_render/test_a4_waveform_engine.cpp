@@ -4,13 +4,7 @@
 
 #include "render/WaveformEngine.h"
 
-void setUp()
-{
-}
 
-void tearDown()
-{
-}
 
 namespace
 {
@@ -108,5 +102,5 @@ static int runUnitySuite()
 
 int run_test_a4_waveform_engine()
 {
-    return PicoLED::Test::runConsolidatedSuite(setUp, tearDown, runUnitySuite);
+    return PicoLED::Test::runConsolidatedSuite(nullptr, nullptr, runUnitySuite);
 }

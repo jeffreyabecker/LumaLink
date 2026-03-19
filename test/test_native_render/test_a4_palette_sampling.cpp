@@ -148,13 +148,7 @@ std::vector<PicoLED::Color> renderedPixels(const RenderPipeline& pipeline)
 
 } // namespace
 
-void setUp()
-{
-}
 
-void tearDown()
-{
-}
 
 void test_palette_sampling_samples_static_palette_by_id()
 {
@@ -253,5 +247,5 @@ static int runUnitySuite()
 
 int run_test_a4_palette_sampling()
 {
-    return PicoLED::Test::runConsolidatedSuite(setUp, tearDown, runUnitySuite);
+    return PicoLED::Test::runConsolidatedSuite(nullptr, nullptr, runUnitySuite);
 }

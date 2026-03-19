@@ -77,13 +77,7 @@ PicoLED::Color blendTowardComplement(const PicoLED::Color& color, const float bl
 
 } // namespace
 
-void setUp()
-{
-}
 
-void tearDown()
-{
-}
 
 void test_complement_overlay_with_zero_blend_preserves_foreground()
 {
@@ -180,5 +174,5 @@ static int runUnitySuite()
 
 int run_test_a4_complement_overlay()
 {
-    return PicoLED::Test::runConsolidatedSuite(setUp, tearDown, runUnitySuite);
+    return PicoLED::Test::runConsolidatedSuite(nullptr, nullptr, runUnitySuite);
 }

@@ -92,13 +92,7 @@ uint16_t computeTimeOverlayLevel(const uint32_t frameNumber, const uint32_t cycl
 
 } // namespace
 
-void setUp()
-{
-}
 
-void tearDown()
-{
-}
 
 void test_time_overlay_with_zero_cycle_time_uses_maximum_level()
 {
@@ -311,5 +305,5 @@ static int runUnitySuite()
 
 int run_test_a4_intensity_in_time_overlay()
 {
-    return PicoLED::Test::runConsolidatedSuite(setUp, tearDown, runUnitySuite);
+    return PicoLED::Test::runConsolidatedSuite(nullptr, nullptr, runUnitySuite);
 }

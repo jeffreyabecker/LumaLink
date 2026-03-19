@@ -95,13 +95,7 @@ PicoLED::Color scaleColor(const PicoLED::Color& color, const float level)
 
 } // namespace
 
-void setUp()
-{
-}
 
-void tearDown()
-{
-}
 
 void test_sparkle_overlay_with_zero_density_outputs_scaled_background_only()
 {
@@ -201,5 +195,5 @@ static int runUnitySuite()
 
 int run_test_a4_sparkle_overlay()
 {
-    return PicoLED::Test::runConsolidatedSuite(setUp, tearDown, runUnitySuite);
+    return PicoLED::Test::runConsolidatedSuite(nullptr, nullptr, runUnitySuite);
 }

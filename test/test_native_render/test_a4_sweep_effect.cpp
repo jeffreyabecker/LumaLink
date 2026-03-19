@@ -50,13 +50,7 @@ PicoLED::Render::EffectParameterValue makeEnumValue(const char* value)
 
 } // namespace
 
-void setUp()
-{
-}
 
-void tearDown()
-{
-}
 
 void test_sweep_effect_reaches_full_foreground_at_travel_time_peak()
 {
@@ -151,5 +145,5 @@ static int runUnitySuite()
 
 int run_test_a4_sweep_effect()
 {
-    return PicoLED::Test::runConsolidatedSuite(setUp, tearDown, runUnitySuite);
+    return PicoLED::Test::runConsolidatedSuite(nullptr, nullptr, runUnitySuite);
 }

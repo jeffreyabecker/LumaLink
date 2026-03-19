@@ -259,13 +259,7 @@ PicoLED::Color blendColor(const PicoLED::Color& foreground, const PicoLED::Color
 
 } // namespace
 
-void setUp()
-{
-}
 
-void tearDown()
-{
-}
 
 void test_flicker_overlay_with_zero_density_preserves_foreground()
 {
@@ -383,5 +377,5 @@ static int runUnitySuite()
 
 int run_test_a4_flicker_overlay()
 {
-    return PicoLED::Test::runConsolidatedSuite(setUp, tearDown, runUnitySuite);
+    return PicoLED::Test::runConsolidatedSuite(nullptr, nullptr, runUnitySuite);
 }

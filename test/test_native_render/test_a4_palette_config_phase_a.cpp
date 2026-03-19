@@ -4,13 +4,7 @@
 
 #include "render/PaletteDefinitions.h"
 
-void setUp()
-{
-}
 
-void tearDown()
-{
-}
 
 void test_palette_source_roundtrip_supports_inline_stops()
 {
@@ -45,5 +39,5 @@ static int runUnitySuite()
 
 int run_test_a4_palette_config_phase_a()
 {
-    return PicoLED::Test::runConsolidatedSuite(setUp, tearDown, runUnitySuite);
+    return PicoLED::Test::runConsolidatedSuite(nullptr, nullptr, runUnitySuite);
 }
