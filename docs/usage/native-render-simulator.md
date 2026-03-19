@@ -25,6 +25,8 @@ Run the simulator:
 .pio\build\native\program.exe simulate tools\native_render_simulator\example-fill.json .\sim-output.txt
 ```
 
+Native test runs now clear lockers under `.pio\build\native` before they start and use per-suite executables, so a simulator process launched from `.pio\build\native\program.exe` will be stopped automatically by `pio test -e native`.
+
 If no output path is supplied, the simulator derives one from the input path by replacing `.json` with `.txt`.
 
 Batch generation helper:

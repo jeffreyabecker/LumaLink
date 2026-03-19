@@ -348,6 +348,8 @@ Run on the host machine (no hardware needed):
 pio test -e native
 ```
 
+Native test runs serialize access to the shared native build directory and emit a distinct executable per suite, so overlapping native commands do not compete for the same `program.exe` path.
+
 Tests live in `test/` and use the Unity framework. They test:
 - `ConfigurationManager` — raw document persistence semantics and owner-side codec roundtrips
 - `PinManager` — allocation/deallocation/conflict detection
@@ -361,8 +363,11 @@ Tests live in `test/` and use the Unity framework. They test:
 For testing actual hardware (GPIO, LumaWave `IPixelBus`, WiFi):
 
 ```
-pio test -e pico_w
+pio test -e pico2w -f test_smoke
 ```
+
+The `pico2w` environment is intentionally constrained to the device smoke lane. Broader control and render suites are native-only and should run under `pio test -e native`.
+If a non-smoke suite is requested explicitly against `pico2w`, the build now fails immediately with a configuration error instead of attempting an invalid embedded compile.
 
 ### Web UI Tests
 
