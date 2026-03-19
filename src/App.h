@@ -32,7 +32,7 @@ class App
     [[nodiscard]] ModuleManager::ModuleRange modules() const;
     [[nodiscard]] Module* findModule(std::string_view name) const;
 
-    void setup();
+    void setUp();
     void loop();
 
     [[nodiscard]] ConfigurationManager& configurationManager();

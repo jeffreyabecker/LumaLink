@@ -104,7 +104,7 @@ public:
     Kernel();
 
     void configure();
-    void setup();
+    static void setUp();
     void begin();
     void loop();
 

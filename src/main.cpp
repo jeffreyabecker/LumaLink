@@ -1,8 +1,8 @@
 #include "App.h"
 
-void setup()
+static void setUp()
 {
-    PicoLED::app.setup();
+    PicoLED::app.setUp();
 }
 
 void loop()

@@ -66,7 +66,7 @@ Module* App::findModule(const std::string_view name) const
     return moduleManager_.findModule(name);
 }
 
-void App::setup()
+void App::setUp()
 {
 #ifndef NATIVE_BUILD
     Serial.begin(115200);
