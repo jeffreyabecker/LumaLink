@@ -343,7 +343,8 @@ void test_flicker_overlay_advances_target_chasing_envelopes_over_time()
     const uint32_t cycleTimeMs = 64U;
     (void)effect.render(surface.view(), palette, PicoLED::Render::EffectTimingContext{.renderSequence = 0});
     fillSurface(surface, PicoLED::Color{6000, 0, 0, 0, 0});
-    (void)effect.render(surface.view(), palette, PicoLED::Render::EffectTimingContext{.renderSequence = 1, .elapsedMs = frameDelayMs});
+    (void)effect.render(surface.view(), palette,
+                        PicoLED::Render::EffectTimingContext{.renderSequence = 1, .elapsedMs = frameDelayMs});
 
     const std::size_t envelopeCount = computeEnvelopeCount(surface.pixels().size(), 1.0f);
     const uint16_t maxBlend = PicoLED::Render::EffectsHelper::sanitizeUnitIntervalU16(0.5f);
