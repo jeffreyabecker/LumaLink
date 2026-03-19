@@ -326,7 +326,7 @@ Recommended naming direction for this backlog:
   - `CadenceQuantumMs` and `PICOLED_CADENCE_QUANTUM_MS` do not exist anywhere in the tree,
   - `computeRateIncrement(tickDelta, rate)` is the canonical rate interpretation function in `EffectsHelper`,
   - all phase helpers use the increment-per-tick model internally,
-  - all `Default*Rate` constants carry calibration comments for 60-FPS cadence,
+  - all `Default*Rate` constants carry calibration comments for 30-FPS cadence,
   - native regression tests cover rate-increment semantics and mixed-stage hint independence,
   - timing docs describe the implemented model with no period-model or ms-period wording.
 
@@ -338,7 +338,7 @@ Phase E established the fixed-quantum mental model and Phase F separates renderi
 
 **Removing `CadenceQuantumMs`**
 
-`CadenceQuantumMs = 1` currently means the pipeline divides `millis()` by 1, so `tickIndex ≈ millis()`. That is an accidental identity. The real intent is that one tick equals one pipeline invocation. The FreeRTOS render task fires at a fixed interval (≈ 60 FPS, 16.67 ms); the pipeline does not need to know that interval in milliseconds — it just needs to count calls.
+`CadenceQuantumMs = 1` currently means the pipeline divides `millis()` by 1, so `tickIndex ≈ millis()`. That is an accidental identity. The real intent is that one tick equals one pipeline invocation. The FreeRTOS render task fires at a fixed interval (≈ 30 FPS, 33.33 ms); the pipeline does not need to know that interval in milliseconds — it just needs to count calls.
 
 Removing `CadenceQuantumMs` and the `nowMs` parameter from `loop()` makes this structural:
 
@@ -364,7 +364,7 @@ Phase position at any tick then becomes `tickIndex * rate`, exploiting natural u
 - **Skip-safe by construction**: `tickIndex` already accounts for any skipped invocations; no residual or accumulator is needed.
 - **Consistent**: every `_rate` parameter across all effects and helpers obeys the same formula.
 - **Intuitive direction**: higher rate = faster animation, matching the UX expectation of a "rate" or "speed" knob.
-- **Calibration**: for a U16 phase domain (0–65535), one full cycle takes `65536 / rate` ticks. At 60 FPS: `rate ≈ 1092` gives a 1-second cycle; `rate ≈ 109` gives a 10-second cycle.
+- **Calibration**: for a U16 phase domain (0–65535), one full cycle takes `65536 / rate` ticks. At 30 FPS: `rate ≈ 2185` gives a 1-second cycle; `rate ≈ 218` gives a 10-second cycle.
 
 **Phase helper migration**
 
@@ -374,18 +374,18 @@ Phase position at any tick then becomes `tickIndex * rate`, exploiting natural u
 
 **Default value calibration**
 
-All `Default*Rate` constants are updated to values calibrated for a 60-FPS tick cadence using the increment-per-tick interpretation. Old defaults that encoded millisecond cycle periods are replaced. The authoritative calibration reference is the FreeRTOS render task target period.
+All `Default*Rate` constants are updated to values calibrated for a 30-FPS tick cadence using the increment-per-tick interpretation. Old defaults that encoded millisecond cycle periods are replaced. The authoritative calibration reference is the FreeRTOS render task target period.
 
-| Field | Owner | Old default (ms-period model) | New default (increment/tick, 60 FPS) | Notes |
+| Field | Owner | Old default (ms-period model) | New default (increment/tick, 30 FPS) | Notes |
 |---|---|---|---|---|
-| `FillEffect::DefaultPhaseRate` | `FillEffect::Settings::phaseRate` | 8415 | 109 | ≈ 10-second palette cycle |
-| `ColorLoopEffect::DefaultPhaseRate` | `ColorLoopEffect::Settings::phaseRate` | 8415 | 109 | same |
-| `IntensityInSpaceOverlay::DefaultPhaseRate` | `IntensityInSpaceOverlay::Settings::phaseRate` | 8415 | 109 | same |
-| `IntensityInTimeOverlay::DefaultCycleRate` | `IntensityInTimeOverlay::Settings::cycleRate` | 8415 | 109 | same |
-| `FlickerOverlay::DefaultCycleRate` | `FlickerOverlay::Settings::cycleRate` | 900 | 1092 | ≈ 1-second flicker cycle |
-| `WaveformEngine::Settings::cycleRate` | inline struct default | 1000 | 1092 | ≈ 1-second waveform cycle |
-| `SparkleOverlay::DefaultSpawnRate` | `SparkleOverlay::Settings::spawnRate` | 120 | 7 | ≈ 7 spawns per tick (~420/sec) |
-| `WipeTravelEffect::Settings::travelRate` | no constant | 1000 | 1092 | ≈ 1-second travel duration |
+| `FillEffect::DefaultPhaseRate` | `FillEffect::Settings::phaseRate` | 8415 | 218 | ≈ 10-second palette cycle |
+| `ColorLoopEffect::DefaultPhaseRate` | `ColorLoopEffect::Settings::phaseRate` | 8415 | 218 | same |
+| `IntensityInSpaceOverlay::DefaultPhaseRate` | `IntensityInSpaceOverlay::Settings::phaseRate` | 8415 | 218 | same |
+| `IntensityInTimeOverlay::DefaultCycleRate` | `IntensityInTimeOverlay::Settings::cycleRate` | 8415 | 218 | same |
+| `FlickerOverlay::DefaultCycleRate` | `FlickerOverlay::Settings::cycleRate` | 900 | 2185 | ≈ 1-second flicker cycle |
+| `WaveformEngine::Settings::cycleRate` | inline struct default | 1000 | 2185 | ≈ 1-second waveform cycle |
+| `SparkleOverlay::DefaultSpawnRate` | `SparkleOverlay::Settings::spawnRate` | 120 | 7 | ≈ 7 spawns per tick (~210/sec at 30 FPS) |
+| `WipeTravelEffect::Settings::travelRate` | no constant | 1000 | 2185 | ≈ 1-second travel duration |
 
 `Fire::DefaultPhaseRate` (uint8_t, `FireHeatFieldPalette`) keeps its existing domain but its advance formula is unified through `computeRateIncrement`.
 
@@ -394,10 +394,10 @@ All `Default*Rate` constants are updated to values calibrated for a 60-FPS tick 
 | SRT-33 | done | Remove `PICOLED_CADENCE_QUANTUM_MS` macro, `CadenceQuantumMs` constant, and `nowMs` parameter from `RenderPipeline::loop()` | SRT-21, SRT-32 | `loop()` takes no timing argument; `pipelineCadenceIndex_` increments by 1 per call; macro and constant are removed from `RenderPipeline.h`; `.cpp` no longer contains any division by a quantum |
 | SRT-34 | done | Update the FreeRTOS render task and all `loop()` call sites to not pass `millis()` or any wall-clock value | SRT-33 | `Tasks.cpp` render task calls `pipeline.loop()` with no argument; all other call sites (native entry points, tests) updated accordingly |
 | SRT-35 | done | Update `NativeRenderSimulator` to drive the pipeline with tick counts instead of wall-clock milliseconds | SRT-33, SRT-34 | Simulator accepts `durationTicks` (or derives a tick count from a `fps + durationMs` pair for human-readable test configs); no `cadenceQuantumMs` division or multiplication remains in the simulate loop |
-| SRT-36 | todo | Add `EffectsHelper::computeRateIncrement(uint32_t tickDelta, uint32_t rate)` as the canonical rate interpretation function | SRT-33 | A free function in `EffectsHelper` returns `tickDelta * rate`; code comment states the contract: rate = phase units advanced per single tick; this is the only place the formula lives |
-| SRT-37 | todo | Migrate `computeTickCyclePhaseU16`, `computeTickPalettePhaseIndex`, and `computeTickTravelBlendState` to the increment-per-tick semantics | SRT-36 | Helpers compute position as `(tickIndex * rate) % domain` rather than `(tickIndex % period) / period`; callers that passed a period now pass a rate; period-based overloads are removed or marked deprecated |
-| SRT-38 | todo | Migrate `FireHeatFieldPalette::computePhaseAdvance` to use `computeRateIncrement` | SRT-36 | The bespoke `1U + (updateTicks * phaseRate / 255U)` formula is replaced by a call through `computeRateIncrement`; the uint8 phaseRate domain is preserved |
-| SRT-39 | todo | Update all `Default*Rate` constants and inline defaults to values calibrated for the 30-FPS increment-per-tick model | SRT-37, SRT-38 | Every `DefaultPhaseRate`, `DefaultCycleRate`, `DefaultSpawnRate`, and inline rate default carries a comment stating the target cycle duration in ticks and wall-clock equivalent at 60 FPS; old ms-period values are gone |
+| SRT-36 | done | Add `EffectsHelper::computeRateIncrement(uint32_t tickDelta, uint32_t rate)` as the canonical rate interpretation function | SRT-33 | A free function in `EffectsHelper` returns `tickDelta * rate`; code comment states the contract: rate = phase units advanced per single tick; this is the only place the formula lives |
+| SRT-37 | done | Migrate `computeTickCyclePhaseU16`, `computeTickPalettePhaseIndex`, and `computeTickTravelBlendState` to the increment-per-tick semantics | SRT-36 | Helpers compute position as `(tickIndex * rate) % domain` rather than `(tickIndex % period) / period`; callers that passed a period now pass a rate; period-based overloads are removed or marked deprecated |
+| SRT-38 | done | Migrate `FireHeatFieldPalette::computePhaseAdvance` to use `computeRateIncrement` | SRT-36 | The bespoke `1U + (updateTicks * phaseRate / 255U)` formula is replaced by a call through `computeRateIncrement`; the uint8 phaseRate domain is preserved |
+| SRT-39 | done | Update all `Default*Rate` constants and inline defaults to values calibrated for the 30-FPS increment-per-tick model | SRT-37, SRT-38 | Every `DefaultPhaseRate`, `DefaultCycleRate`, `DefaultSpawnRate`, and inline rate default carries a comment stating the target cycle duration in ticks and wall-clock equivalent at 30 FPS; old ms-period values are gone |
 | SRT-22 | todo | Add native tests proving relative timing controls behave consistently under the tick-increment model after the helpers are migrated | SRT-37, SRT-38, SRT-39 | Tests verify that equivalent `_rate` settings produce the intended phase progression in ticks without relying on ms-period semantics or `CadenceQuantumMs` |
 | SRT-23 | todo | Add native tests for mixed stage schedule hints sharing one animation clock | SRT-27, SRT-37 | A slower stage and a faster stage coexist without diverging their shared cadence-tick time base; hint-stride independence is verified against the new rate-increment helpers |
 | SRT-24 | todo | Update render timing docs and `single-segment-render-timing-contract.md` to describe the tick-increment rate model and the absence of `CadenceQuantumMs` | SRT-33, SRT-39, SRT-22, SRT-23 | The contract doc and relevant usage docs describe: one tick = one pipeline invocation; rate = phase units per tick; calibration table is present; no ms-period or `CadenceQuantumMs` wording survives |
@@ -422,7 +422,7 @@ This backlog is complete when all of the following are true:
 - effect-returned delays act only as scheduling hints,
 - `computeRateIncrement(tickDelta, rate)` is the canonical interpretation of all `_rate` values — rate means phase units advanced per single tick,
 - all phase, cycle, travel, and spawn helpers use the increment-per-tick model internally,
-- all `Default*Rate` constants carry calibration comments stating the target cycle duration and wall-clock equivalent at 60 FPS,
+- all `Default*Rate` constants carry calibration comments stating the target cycle duration and wall-clock equivalent at 30 FPS,
 - effect timing controls use clearly named and documented tick-relative `_rate` units,
 - skipping renders for efficiency does not distort the configured relative animation behavior,
 - multiple stages on one segment share one time basis,

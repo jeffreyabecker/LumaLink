@@ -17,7 +17,7 @@ class IntensityInTimeOverlay : public BaseEffect
 {
   public:
     static constexpr uint32_t SyncTypeCode = 0x4949544Fu;
-    static constexpr uint32_t DefaultCycleRate = 8415;
+    static constexpr uint32_t DefaultCycleRate = 218; // ≈ 10-second waveform cycle at 30 FPS (65536 / 300 ticks)
 
     explicit IntensityInTimeOverlay(const uint32_t defaultScheduleHintTicks = BaseEffect::DefaultScheduleHintTicks)
         : BaseEffect(defaultScheduleHintTicks)

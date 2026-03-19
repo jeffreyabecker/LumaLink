@@ -22,7 +22,7 @@ static constexpr uint16_t SymmetricPhaseSkewU16 = 32768U;
 
 struct Settings
 {
-    uint32_t cycleRate = 1000;
+    uint32_t cycleRate = 2185; // ≈ 1-second waveform cycle at 30 FPS (65536 / 30 ticks)
     Waveform waveform = Waveform::Sine;
     uint16_t phaseOffsetFraction = 0U;
     uint16_t phaseSkew = SymmetricPhaseSkewU16;

@@ -21,7 +21,7 @@ class ColorLoopEffect : public BaseEffect
 {
   public:
     static constexpr uint32_t SyncTypeCode = 0x434C4F4Fu;
-    static constexpr uint32_t DefaultPhaseRate = 8415;
+    static constexpr uint32_t DefaultPhaseRate = 218; // ≈ 10-second palette cycle at 30 FPS (65536 / 300 ticks)
 
     explicit ColorLoopEffect(const uint32_t defaultScheduleHintTicks = BaseEffect::DefaultScheduleHintTicks)
         : BaseEffect(defaultScheduleHintTicks)

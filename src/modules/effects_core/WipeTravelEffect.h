@@ -56,7 +56,7 @@ class WipeTravelEffect : public BaseEffect
     {
         // Tick span for the seam to cross the segment once. Sweep-style effects
         // use the same span for each leg of the out-and-back motion.
-        uint32_t travelRate = 1000;
+        uint32_t travelRate = 2185; // ≈ 1-second travel duration at 30 FPS (65536 / 30 ticks)
 
         // Width of the blended transition band around the seam. Zero produces a
         // hard edge, larger values soften the handoff between foreground and
