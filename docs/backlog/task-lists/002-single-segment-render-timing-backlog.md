@@ -127,6 +127,7 @@ Implementation note:
 
 - This phase is about ownership, not about solving every broader render-loop concern.
 - The scheduler ownership cutover is now complete: the pipeline owns cadence indexing, segment eligibility is cadence-slot based, and effect delay hints are quantized into cadence quanta.
+- `RenderFrameRenderer` is now the preferred surface for due-frame timing refactors; keep `RenderPipeline::loop(...)` focused on orchestration (cadence derivation, queue drain, and stage dispatch).
 
 ## Phase C - Introduce An Explicit Effect Timing Context
 
