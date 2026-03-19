@@ -54,8 +54,8 @@ class WipeTravelEffect : public BaseEffect
   private:
     struct ParameterSettings
     {
-        // Time for the seam to cross the segment once. Sweep-style effects use
-        // the same duration for each leg of the out-and-back motion.
+        // Tick span for the seam to cross the segment once. Sweep-style effects
+        // use the same span for each leg of the out-and-back motion.
         uint32_t travelRate = 1000;
 
         // Width of the blended transition band around the seam. Zero produces a
@@ -83,8 +83,8 @@ class WipeTravelEffect : public BaseEffect
                           const lw::colors::palettes::PaletteSampleOptions<Color>& options)
             : foreground_(palette, options, 0), background_(palette, settings.backgroundMode, options, 0),
               pixelCount_(pixelCount),
-              seamPosition_(EffectsHelper::computeTravelBlendState(timingContext, settings.travelRate,
-                                                                   settings.travelMode == TravelMode::BounceRefill)
+              seamPosition_(EffectsHelper::computeTickTravelBlendState(timingContext, settings.travelRate,
+                                                                       settings.travelMode == TravelMode::BounceRefill)
                                 .seamPosition),
               halfSoftness_(static_cast<uint16_t>(settings.edgeSoftness >> 1U))
         {

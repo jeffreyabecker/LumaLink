@@ -267,7 +267,7 @@ class BackgroundColorSampler
     size_t paletteFillOffset_ = 0;
 };
 
-[[nodiscard]] inline uint32_t sanitizeMilliseconds(const int32_t value)
+[[nodiscard]] inline uint32_t sanitizeTickCount(const int32_t value)
 {
     return static_cast<uint32_t>(std::max(value, int32_t{0}));
 }
@@ -352,21 +352,21 @@ class BackgroundColorSampler
     return static_cast<uint16_t>(scaled / static_cast<uint64_t>(denominator));
 }
 
-[[nodiscard]] inline uint64_t computeCadencePositionMs(const EffectTimingContext& timingContext)
+[[nodiscard]] inline uint64_t computeTickPosition(const EffectTimingContext& timingContext)
 {
-    const uint64_t cadenceQuantumMs = timingContext.cadenceQuantumMs > 0U ? timingContext.cadenceQuantumMs : 1U;
-    return static_cast<uint64_t>(timingContext.cadenceIndex) * cadenceQuantumMs;
+    return static_cast<uint64_t>(timingContext.tickIndex);
 }
 
-[[nodiscard]] inline uint16_t computeCyclePhaseU16(const EffectTimingContext& timingContext, const uint32_t cycleTimeMs)
+[[nodiscard]] inline uint16_t computeTickCyclePhaseU16(const EffectTimingContext& timingContext,
+                                                       const uint32_t cycleTicks)
 {
-    if (cycleTimeMs == 0)
+    if (cycleTicks == 0U)
     {
-        return 0;
+        return 0U;
     }
 
-    const uint32_t remainder = static_cast<uint32_t>(computeCadencePositionMs(timingContext) % cycleTimeMs);
-    return scaleRatioToU16(remainder, cycleTimeMs);
+    const uint32_t remainder = static_cast<uint32_t>(computeTickPosition(timingContext) % cycleTicks);
+    return scaleRatioToU16(remainder, cycleTicks);
 }
 
 struct TravelBlendState
@@ -374,56 +374,57 @@ struct TravelBlendState
     uint16_t seamPosition = 65535U;
 };
 
-[[nodiscard]] inline size_t computePalettePhaseIndex(const EffectTimingContext& timingContext,
-                                                     const uint32_t phaseTimeMs, const uint16_t phaseOffsetFraction)
+[[nodiscard]] inline size_t computeTickPalettePhaseIndex(const EffectTimingContext& timingContext,
+                                                         const uint32_t phaseTicks, const uint16_t phaseOffsetFraction)
 {
     static constexpr size_t PaletteDomainSize = static_cast<size_t>(PicoLED::PaletteDomainMaxIndex) + 1U;
     const size_t phaseOffset =
         (static_cast<uint64_t>(phaseOffsetFraction) * static_cast<uint64_t>(PaletteDomainSize - 1U) + 32767ULL) /
         65535ULL;
 
-    if (phaseTimeMs == 0U)
+    if (phaseTicks == 0U)
     {
         return phaseOffset;
     }
 
-    const uint32_t remainder = static_cast<uint32_t>(computeCadencePositionMs(timingContext) % phaseTimeMs);
+    const uint32_t remainder = static_cast<uint32_t>(computeTickPosition(timingContext) % phaseTicks);
     const size_t animatedPhase =
         static_cast<size_t>((static_cast<uint64_t>(remainder) * static_cast<uint64_t>(PaletteDomainSize)) /
-                            static_cast<uint64_t>(phaseTimeMs));
+                            static_cast<uint64_t>(phaseTicks));
     return (phaseOffset + animatedPhase) % PaletteDomainSize;
 }
 
-[[nodiscard]] inline size_t computePalettePhaseIndex(const EffectTimingContext& timingContext,
-                                                     const uint32_t phaseTimeMs, const float phaseOffsetFraction = 0.0f)
+[[nodiscard]] inline size_t computeTickPalettePhaseIndex(const EffectTimingContext& timingContext,
+                                                         const uint32_t phaseTicks,
+                                                         const float phaseOffsetFraction = 0.0f)
 {
-    return computePalettePhaseIndex(timingContext, phaseTimeMs, sanitizeUnitIntervalU16(phaseOffsetFraction));
+    return computeTickPalettePhaseIndex(timingContext, phaseTicks, sanitizeUnitIntervalU16(phaseOffsetFraction));
 }
 
-[[nodiscard]] inline TravelBlendState computeTravelBlendState(const EffectTimingContext& timingContext,
-                                                              const uint32_t travelTimeMs, const bool bounceRefill)
+[[nodiscard]] inline TravelBlendState computeTickTravelBlendState(const EffectTimingContext& timingContext,
+                                                                  const uint32_t travelTicks, const bool bounceRefill)
 {
-    if (travelTimeMs == 0U)
+    if (travelTicks == 0U)
     {
         return TravelBlendState{};
     }
 
     if (!bounceRefill)
     {
-        return TravelBlendState{computeCyclePhaseU16(timingContext, travelTimeMs)};
+        return TravelBlendState{computeTickCyclePhaseU16(timingContext, travelTicks)};
     }
 
-    const uint32_t cycleLengthMs = travelTimeMs * 2U;
-    const uint32_t cyclePhaseMs =
-        cycleLengthMs == 0U ? 0U : static_cast<uint32_t>(computeCadencePositionMs(timingContext) % cycleLengthMs);
+    const uint32_t cycleLengthTicks = travelTicks * 2U;
+    const uint32_t cyclePhaseTicks =
+        cycleLengthTicks == 0U ? 0U : static_cast<uint32_t>(computeTickPosition(timingContext) % cycleLengthTicks);
 
-    if (cyclePhaseMs <= travelTimeMs)
+    if (cyclePhaseTicks <= travelTicks)
     {
-        return TravelBlendState{scaleClosedRatioToU16(cyclePhaseMs, travelTimeMs)};
+        return TravelBlendState{scaleClosedRatioToU16(cyclePhaseTicks, travelTicks)};
     }
 
-    const uint32_t reversePhaseMs = cyclePhaseMs - travelTimeMs;
-    return TravelBlendState{static_cast<uint16_t>(65535U - scaleRatioToU16(reversePhaseMs, travelTimeMs))};
+    const uint32_t reversePhaseTicks = cyclePhaseTicks - travelTicks;
+    return TravelBlendState{static_cast<uint16_t>(65535U - scaleRatioToU16(reversePhaseTicks, travelTicks))};
 }
 
 [[nodiscard]] inline BackgroundMode parseBackgroundMode(const std::string_view value)
@@ -603,7 +604,7 @@ applySettingsFromParameters(const std::span<std::pair<std::string_view, EffectPa
             {
                 if (const int32_t* concreteValue = std::get_if<int32_t>(&value))
                 {
-                    settings.phaseRate = sanitizeMilliseconds(*concreteValue);
+                    settings.phaseRate = sanitizeTickCount(*concreteValue);
                 }
 
                 continue;
@@ -616,7 +617,7 @@ applySettingsFromParameters(const std::span<std::pair<std::string_view, EffectPa
             {
                 if (const int32_t* concreteValue = std::get_if<int32_t>(&value))
                 {
-                    settings.travelRate = sanitizeMilliseconds(*concreteValue);
+                    settings.travelRate = sanitizeTickCount(*concreteValue);
                 }
 
                 continue;
@@ -629,7 +630,7 @@ applySettingsFromParameters(const std::span<std::pair<std::string_view, EffectPa
             {
                 if (const int32_t* concreteValue = std::get_if<int32_t>(&value))
                 {
-                    settings.cycleRate = sanitizeMilliseconds(*concreteValue);
+                    settings.cycleRate = sanitizeTickCount(*concreteValue);
                 }
 
                 continue;
@@ -662,7 +663,7 @@ applySettingsFromParameters(const std::span<std::pair<std::string_view, EffectPa
             {
                 if (const int32_t* concreteValue = std::get_if<int32_t>(&value))
                 {
-                    settings.spawnRate = sanitizeMilliseconds(*concreteValue);
+                    settings.spawnRate = sanitizeTickCount(*concreteValue);
                 }
 
                 continue;

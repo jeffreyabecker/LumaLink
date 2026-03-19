@@ -21,14 +21,15 @@ Implemented now:
 
 - `RenderPipeline` owns cadence indexing and passes one shared timing basis into all stages rendered for a segment.
 - `RenderSegmentState` uses `nextEligibleFrameIndex` rather than `nextFrameDueAtMs`.
-- effects receive `EffectTimingContext`, which distinguishes render count, cadence position, cadence quantum, render delta, and accumulated elapsed time.
-- shared timing helpers derive relative progression from cadence-owned elapsed position rather than silently treating render count as time.
+- effects receive `EffectTimingContext`, which now exposes only render count, fixed-quantum tick index, and tick delta.
+- the fixed global `CadenceQuantumMs` assumption remains authoritative in the scheduler, but that quantum is no longer duplicated into the effect-facing contract.
+- shared timing helpers derive relative progression from tick position rather than silently treating render count as time.
 - first-party timing-sensitive effects and overlays use `_rate` ids as the preferred public timing controls, with legacy aliases retained only as compatibility shims where still needed.
 - native render coverage asserts cadence-invariant behavior across different cadence quanta and shared-clock behavior across mixed stage pipelines.
 
 ## Timing Domains
 
-Phase A treats the following timing domains as distinct, even when the current code still conflates some of them.
+The fixed-quantum contract treats the following timing domains as distinct.
 
 ### 1. Cadence Index
 
@@ -46,26 +47,24 @@ This is the per-segment counter of completed renders.
 - it is valid for deterministic sequencing, hashing, and diagnostics,
 - it must not be treated as elapsed time.
 
-### 3. Relative Progression And Elapsed Position
+### 3. Relative Progression And Tick Position
 
-Cadence-owned elapsed position is the timing basis for relative progression helpers.
+Cadence-owned tick position is the timing basis for relative progression helpers.
 
-In the current runtime this is represented by the cadence fields carried in `EffectTimingContext`, especially:
+In the current runtime this is represented by the effect-facing tick fields carried in `EffectTimingContext`:
 
-- `cadenceIndex`
-- `cadenceQuantumMs`
-- `elapsedMs`
-- `cadenceDelta`
+- `tickIndex`
+- `tickDelta`
 
 That means:
 
-- helper math should derive phase, cycle, travel, and comparable progress from cadence-owned elapsed position,
-- equivalent elapsed positions should produce equivalent output even when cadence quantum differs,
+- helper math should derive phase, cycle, travel, and comparable progress from cadence-owned tick position,
+- equivalent relative tick positions should produce equivalent output even when cadence quantum differs,
 - skipped renders preserve relative motion because scheduler eligibility and effect progression share the same cadence-owned basis.
 
 ### 4. Render Delta
 
-`cadenceDelta` is the per-render elapsed amount made explicit for effects that need stepwise advancement.
+`tickDelta` is the per-render elapsed amount made explicit for effects that need stepwise advancement.
 
 - it is the preferred input for stateful step progression,
 - it replaces hidden dependence on effect-local frame-delay assumptions as an effect-owned time source,
@@ -75,7 +74,7 @@ That means:
 
 Public timing controls now prefer `_rate` naming such as `phase_rate`, `travel_rate`, `cycle_rate`, and `spawn_rate`.
 
-These controls are documented as relative timing spans against the cadence-owned render model, not as wall-clock millisecond promises.
+These controls are documented as relative tick spans against the cadence-owned render model, not as wall-clock millisecond promises.
 
 Legacy `*_time_ms` aliases may still appear in compatibility paths or older simulator specs, but they should be treated as legacy labels over the same relative progression semantics.
 
@@ -100,17 +99,17 @@ The current contract is:
 
 | Preferred parameter id | Legacy alias | Current runtime meaning | Primary users |
 | --- | --- | --- | --- |
-| `phase_rate` | `phase_time_ms` | relative phase span used by palette or waveform phase helpers | `FillEffect`, `ColorLoopEffect`, `IntensityInSpaceOverlay`, `computePalettePhaseIndex(...)`, `computeCyclePhaseU16(...)` |
-| `travel_rate` | `travel_time_ms` | relative travel span used by seam or motion helpers | `WipeTravelEffect`, `computeTravelBlendState(...)` |
-| `cycle_rate` | `cycle_time_ms` | relative cycle span used by waveform and envelope helpers | `IntensityInTimeOverlay`, `FlickerOverlay`, `WaveformEngine::computeLevelU16(...)` |
-| `spawn_rate` | `spawn_time_ms` | relative event spacing span used by spawn bucketing or event cadence logic; `0` may be a family-specific disabled signal | `SparkleOverlay` |
+| `phase_rate` | `phase_time_ms` | relative tick span used by palette or waveform phase helpers | `FillEffect`, `ColorLoopEffect`, `IntensityInSpaceOverlay`, `computeTickPalettePhaseIndex(...)`, `computeTickCyclePhaseU16(...)` |
+| `travel_rate` | `travel_time_ms` | relative tick span used by seam or motion helpers | `WipeTravelEffect`, `computeTickTravelBlendState(...)` |
+| `cycle_rate` | `cycle_time_ms` | relative tick span used by waveform and envelope helpers | `IntensityInTimeOverlay`, `FlickerOverlay`, `WaveformEngine::computeLevelU16(...)` |
+| `spawn_rate` | `spawn_time_ms` | relative tick spacing span used by spawn bucketing or event cadence logic; `0` may be a family-specific disabled signal | `SparkleOverlay` |
 
 ## Allowed Timing Meanings In Code
 
 Use these rules when choosing a timing value in effect or helper code:
 
-- use cadence-owned elapsed position for relative phase, cycle, travel, and spawn progression,
-- use `cadenceDelta` for stateful step advancement that must respect scheduler cadence,
+- use cadence-owned tick position for relative phase, cycle, travel, and spawn progression,
+- use `tickDelta` for stateful step advancement that must respect scheduler cadence,
 - use `renderSequence` only for deterministic sequencing or diagnostics where counter semantics are explicit,
 - document family-specific zero-value behavior when a `_rate` control uses `0` as disabled or static behavior,
 - do not use render count as a silent substitute for elapsed time,
@@ -121,8 +120,9 @@ Use these rules when choosing a timing value in effect or helper code:
 The following helpers define the shared timing contract and must stay aligned with it.
 
 - `EffectsHelper::computeCyclePhaseU16(...)`
-- `EffectsHelper::computePalettePhaseIndex(...)`
-- `EffectsHelper::computeTravelBlendState(...)`
+- `EffectsHelper::computeTickCyclePhaseU16(...)`
+- `EffectsHelper::computeTickPalettePhaseIndex(...)`
+- `EffectsHelper::computeTickTravelBlendState(...)`
 - `WaveformEngine::computeLevelU16(...)`
 - `EffectsHelper::fillSettingsFromParameters(...)` timing-parameter parsing branches
 - effect descriptor creation in `EffectsCoreModule.cpp` for public timing parameter ids and titles
@@ -165,4 +165,5 @@ Multiple stages on one segment must share one timing context even when they requ
 
 - continue removing stale docs and examples that still present legacy `*_time_ms` names as the primary API,
 - keep future effect additions aligned with `_rate` naming and cadence-owned timing context,
-- carry the same timing vocabulary into broader render-loop lifecycle documentation as that work progresses.
+- carry the same timing vocabulary into broader render-loop lifecycle documentation as that work progresses,
+- follow on by moving `CadenceQuantumMs` validation and delay quantization fully into the renderer seam so `RenderSegmentState` no longer needs a per-call quantum argument.

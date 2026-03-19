@@ -88,8 +88,7 @@ PicoLED::Render::EffectTimingContext makeTimingContext(const uint32_t timingPosi
     const uint32_t quantum = cadenceQuantumMs == 0U ? 1U : cadenceQuantumMs;
     return PicoLED::Render::EffectTimingContext{
         .renderSequence = renderSequence,
-        .cadenceIndex = timingPositionMs / quantum,
-        .cadenceQuantumMs = quantum,
+        .tickIndex = timingPositionMs / quantum,
     };
 }
 
@@ -104,7 +103,7 @@ uint16_t computeSpaceOverlayLevel(const std::size_t pixelIndex, const std::size_
                          : PicoLED::Render::EffectsHelper::scaleRatioToU16(static_cast<uint32_t>(pixelIndex),
                                                                            static_cast<uint32_t>(pixelCount));
     const uint16_t animatedPhase =
-        phaseRate == 0U ? 0U : PicoLED::Render::EffectsHelper::computeCyclePhaseU16(timingContext, phaseRate);
+        phaseRate == 0U ? 0U : PicoLED::Render::EffectsHelper::computeTickCyclePhaseU16(timingContext, phaseRate);
 
     const PicoLED::Render::WaveformEngine::Settings settings{
         .cycleRate = 65536U,

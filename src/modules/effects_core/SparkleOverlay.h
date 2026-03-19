@@ -59,8 +59,8 @@ class SparkleOverlay : public BaseEffect
             return defaultFrameDelayMs();
         }
 
-        const uint64_t cadencePositionMs = EffectsHelper::computeCadencePositionMs(timingContext);
-        const uint32_t sparkleBucket = static_cast<uint32_t>(cadencePositionMs / settings_.spawnRate);
+        const uint64_t tickPosition = EffectsHelper::computeTickPosition(timingContext);
+        const uint32_t sparkleBucket = static_cast<uint32_t>(tickPosition / settings_.spawnRate);
 
         for (size_t index = 0; index < pixels.size(); ++index)
         {

@@ -55,12 +55,12 @@ What remained unresolved after the first runtime slice has now been closed in fo
 - public timing controls now prefer `_rate` ids while legacy aliases remain documented as migration shims,
 - native render coverage now includes cadence-invariant regression cases and shared-clock multi-stage assertions.
 
-This backlog now reopens the design before the final regression and cleanup pass:
+The fixed-quantum simplification slice has now landed before the final regression and cleanup pass:
 
-- the next slice should reduce `EffectTimingContext` toward a lighter fixed-quantum contract,
-- timing parameters should be defined in relative cadence ticks rather than absolute elapsed time,
-- any docs that still describe absolute-time behavior should be updated or explicitly marked as legacy wording during migration,
-- stricter runtime enforcement of one global renderer `CadenceQuantumMs` remains a later follow-on scope after this design pass.
+- `EffectTimingContext` now exposes only tick-relative effect-facing fields,
+- shared timing helpers and first-party timing-sensitive effects now use tick terminology where the contract is tick-based,
+- implementation-facing timing docs now describe `_rate` controls as relative tick spans rather than absolute elapsed time,
+- stricter runtime enforcement of one global renderer `CadenceQuantumMs` remains a named follow-on scope after this redesign pass.
 
 ## Target Outcome
 
@@ -179,11 +179,11 @@ Implementation note:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| SRT-17 | todo | Redesign the effect timing contract around one fixed global renderer `CadenceQuantumMs` | SRT-12, SRT-16 | The backlog and implementation-facing docs define a lighter timing contract whose effect-facing fields assume one fixed renderer quantum instead of carrying redundant absolute-time state |
-| SRT-18 | todo | Convert remaining timing parameters and helper contracts to relative cadence-tick semantics | SRT-17 | Public timing controls and helper APIs are defined in relative ticks or tick-relative rates, and millisecond wording remains only where explicitly marked as legacy migration language |
-| SRT-19 | todo | Update runtime and helper terminology to use tick or ticks where that is the intended contract | SRT-17, SRT-18 | Effect timing context fields, helper names, local variables, comments, and related implementation seams no longer describe tick-relative behavior with cadence-interval wording where tick or ticks is the intended term |
-| SRT-20 | todo | Remove absolute elapsed-time wording from the timing docs and replace it with tick-relative contract language | SRT-17, SRT-18, SRT-19 | The relevant docs no longer describe effect timing behavior as absolute elapsed time unless the text is explicitly called out as historical or compatibility context |
-| SRT-21 | todo | Plan the follow-on renderer work needed to enforce the fixed global quantum more strictly | SRT-17 | The backlog names the concrete future pipeline changes needed to make the fixed-quantum assumption structurally enforced without blocking this redesign slice |
+| SRT-17 | done | Redesign the effect timing contract around one fixed global renderer `CadenceQuantumMs` | SRT-12, SRT-16 | The backlog and implementation-facing docs define a lighter timing contract whose effect-facing fields assume one fixed renderer quantum instead of carrying redundant absolute-time state |
+| SRT-18 | done | Convert remaining timing parameters and helper contracts to relative cadence-tick semantics | SRT-17 | Public timing controls and helper APIs are defined in relative ticks or tick-relative rates, and millisecond wording remains only where explicitly marked as legacy migration language |
+| SRT-19 | done | Update runtime and helper terminology to use tick or ticks where that is the intended contract | SRT-17, SRT-18 | Effect timing context fields, helper names, local variables, comments, and related implementation seams no longer describe tick-relative behavior with cadence-interval wording where tick or ticks is the intended term |
+| SRT-20 | done | Remove absolute elapsed-time wording from the timing docs and replace it with tick-relative contract language | SRT-17, SRT-18, SRT-19 | The relevant docs no longer describe effect timing behavior as absolute elapsed time unless the text is explicitly called out as historical or compatibility context |
+| SRT-21 | done | Plan the follow-on renderer work needed to enforce the fixed global quantum more strictly | SRT-17 | The backlog names the concrete future pipeline changes needed to make the fixed-quantum assumption structurally enforced without blocking this redesign slice |
 
 Phase E note:
 
@@ -193,6 +193,7 @@ Phase E note:
 - Any doc text that still frames timing controls in absolute elapsed milliseconds should be treated as migration debt to be removed in this phase.
 - It is explicitly our goal to make all time-related settings relative to the global cadence so settings like `phase_rate` become the multiplier applied to phase advancement per tick.
 - This phase also includes code-facing terminology cleanup so helpers, context fields, and comments use tick or ticks when they are describing the fixed-quantum contract.
+- The concrete follow-on enforcement work is now identified as: centralizing delay quantization in the renderer seam, removing the per-call quantum argument from `RenderSegmentState::renderDueFrame(...)`, and treating non-default cadence quantum values as a renderer-level configuration invariant rather than an effect-facing concern.
 
 ## Phase F - Regression Coverage And Documentation Cleanup
 

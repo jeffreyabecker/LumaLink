@@ -150,14 +150,13 @@ void retargetEnvelope(EnvelopeState& envelope, const std::size_t envelopeIndex, 
 PicoLED::Render::EffectTimingContext makeTimingContext(const uint32_t timingPositionMs,
                                                        const uint32_t renderSequence = 0U,
                                                        const uint32_t cadenceQuantumMs = 1U,
-                                                       const uint32_t elapsedMs = 0U)
+                                                       const uint32_t tickDelta = 0U)
 {
     const uint32_t quantum = cadenceQuantumMs == 0U ? 1U : cadenceQuantumMs;
     return PicoLED::Render::EffectTimingContext{
         .renderSequence = renderSequence,
-        .cadenceIndex = timingPositionMs / quantum,
-        .cadenceQuantumMs = quantum,
-        .elapsedMs = elapsedMs,
+        .tickIndex = timingPositionMs / quantum,
+        .tickDelta = tickDelta,
     };
 }
 
@@ -186,12 +185,13 @@ EnvelopeState makeEnvelopeState(const std::size_t envelopeIndex, const uint16_t 
         PicoLED::Render::EffectsHelper::interpolateUnitU16(startLevel, targetLevel, segmentProgress);
     envelope.targetLevel = targetLevel;
     envelope.targetSequenceIndex = segmentIndex + 2U;
-    const uint32_t remainingDurationMs = std::max<uint32_t>(1U, cycleTimeMs > elapsedWithinSegment ? cycleTimeMs - elapsedWithinSegment : 1U);
+    const uint32_t remainingDurationMs =
+        std::max<uint32_t>(1U, cycleTimeMs > elapsedWithinSegment ? cycleTimeMs - elapsedWithinSegment : 1U);
     envelope.stepSize = computeChaseStep(envelope.currentLevel, envelope.targetLevel, remainingDurationMs);
     return envelope;
 }
 
-void advanceEnvelope(EnvelopeState& envelope, const std::size_t envelopeIndex, const uint32_t elapsedMs,
+void advanceEnvelope(EnvelopeState& envelope, const std::size_t envelopeIndex, const uint32_t elapsedTicks,
                      const uint16_t maxBlend, const uint32_t cycleTimeMs, const uint32_t frameDelayMs)
 {
     if (cycleTimeMs == 0U)
@@ -201,8 +201,8 @@ void advanceEnvelope(EnvelopeState& envelope, const std::size_t envelopeIndex, c
 
     (void)frameDelayMs;
 
-    uint32_t remainingElapsedMs = elapsedMs;
-    while (remainingElapsedMs > 0U)
+    uint32_t remainingElapsedTicks = elapsedTicks;
+    while (remainingElapsedTicks > 0U)
     {
         if (envelope.currentLevel == envelope.targetLevel)
         {
@@ -217,14 +217,14 @@ void advanceEnvelope(EnvelopeState& envelope, const std::size_t envelopeIndex, c
         const uint32_t distance = envelope.currentLevel < envelope.targetLevel
                                       ? static_cast<uint32_t>(envelope.targetLevel - envelope.currentLevel)
                                       : static_cast<uint32_t>(envelope.currentLevel - envelope.targetLevel);
-        const uint32_t msToTarget = std::max<uint32_t>(1U, (distance + envelope.stepSize - 1U) / envelope.stepSize);
-        const uint32_t stepDurationMs = std::min(remainingElapsedMs, msToTarget);
-        const uint64_t stepAmountRaw = static_cast<uint64_t>(envelope.stepSize) * stepDurationMs;
+        const uint32_t ticksToTarget = std::max<uint32_t>(1U, (distance + envelope.stepSize - 1U) / envelope.stepSize);
+        const uint32_t stepDurationTicks = std::min(remainingElapsedTicks, ticksToTarget);
+        const uint64_t stepAmountRaw = static_cast<uint64_t>(envelope.stepSize) * stepDurationTicks;
         const uint32_t stepAmount =
             stepAmountRaw > static_cast<uint64_t>(UINT32_MAX) ? UINT32_MAX : static_cast<uint32_t>(stepAmountRaw);
 
         envelope.currentLevel = advanceLevelTowardTarget(envelope.currentLevel, envelope.targetLevel, stepAmount);
-        remainingElapsedMs -= stepDurationMs;
+        remainingElapsedTicks -= stepDurationTicks;
 
         if (envelope.currentLevel == envelope.targetLevel)
         {

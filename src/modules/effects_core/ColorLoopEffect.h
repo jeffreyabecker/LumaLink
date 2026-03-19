@@ -55,7 +55,7 @@ class ColorLoopEffect : public BaseEffect
   private:
     struct ParameterSettings
     {
-        // Time for one full rotation through palette space. Zero freezes the
+        // Tick span for one full rotation through palette space. Zero freezes the
         // loop at the current offset.
         uint32_t phaseRate = DefaultPhaseRate;
 
@@ -73,8 +73,8 @@ class ColorLoopEffect : public BaseEffect
                          const ParameterSettings& settings,
                          const lw::colors::palettes::PaletteSampleOptions<Color>& options)
             : palette_(palette), options_(options),
-              phaseIndex_(EffectsHelper::computePalettePhaseIndex(timingContext, settings.phaseRate,
-                                                                  settings.phaseOffsetFraction))
+              phaseIndex_(EffectsHelper::computeTickPalettePhaseIndex(timingContext, settings.phaseRate,
+                                                                      settings.phaseOffsetFraction))
         {
         }
 

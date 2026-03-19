@@ -82,8 +82,7 @@ PicoLED::Render::EffectTimingContext makeTimingContext(const uint32_t timingPosi
     const uint32_t quantum = cadenceQuantumMs == 0U ? 1U : cadenceQuantumMs;
     return PicoLED::Render::EffectTimingContext{
         .renderSequence = renderSequence,
-        .cadenceIndex = timingPositionMs / quantum,
-        .cadenceQuantumMs = quantum,
+        .tickIndex = timingPositionMs / quantum,
     };
 }
 
@@ -131,7 +130,8 @@ void test_fill_effect_phase_time_scrolls_palette_sampling_over_time()
     const uint32_t timingPositionMs = static_cast<uint32_t>(PicoLED::PaletteDomainMaxIndex);
     const PicoLED::Render::EffectTimingContext timingContext = makeTimingContext(timingPositionMs, timingPositionMs);
     (void)effect.render(surface.view(), palette, timingContext);
-    const size_t expectedPhaseOffset = PicoLED::Render::EffectsHelper::computePalettePhaseIndex(timingContext, 256U);
+    const size_t expectedPhaseOffset =
+        PicoLED::Render::EffectsHelper::computeTickPalettePhaseIndex(timingContext, 256U);
 
     std::vector<PicoLED::Color> expected(4);
     lw::colors::palettes::PaletteSampleOptions<PicoLED::Color> sampleOptions;
@@ -167,7 +167,7 @@ void test_fill_effect_equal_relative_phase_progress_matches_across_scaled_phase_
     assertPixelsEqual(fastSurface.pixels(), slowSurface.pixels());
 }
 
-void test_fill_effect_matches_equal_elapsed_time_across_different_cadence_quanta()
+void test_fill_effect_matches_equal_tick_position_across_different_cadence_quanta()
 {
     PicoLED::Render::FillEffect fastCadenceEffect(16);
     PicoLED::Render::FillEffect coarseCadenceEffect(16);
@@ -185,7 +185,7 @@ void test_fill_effect_matches_equal_elapsed_time_across_different_cadence_quanta
     PixelSurface coarseSurface(4);
 
     (void)fastCadenceEffect.render(fastSurface.view(), palette, makeTimingContext(125U, 125U, 1U));
-    (void)coarseCadenceEffect.render(coarseSurface.view(), palette, makeTimingContext(125U, 25U, 5U));
+    (void)coarseCadenceEffect.render(coarseSurface.view(), palette, makeTimingContext(625U, 25U, 5U));
 
     assertPixelsEqual(fastSurface.pixels(), coarseSurface.pixels());
 }
@@ -214,7 +214,8 @@ void test_fill_effect_parameter_updates_preserve_existing_sampling_settings()
     const uint32_t timingPositionMs = 128U;
     const PicoLED::Render::EffectTimingContext timingContext = makeTimingContext(timingPositionMs, timingPositionMs);
     (void)effect.render(surface.view(), palette, timingContext);
-    const size_t expectedPhaseOffset = PicoLED::Render::EffectsHelper::computePalettePhaseIndex(timingContext, 256U);
+    const size_t expectedPhaseOffset =
+        PicoLED::Render::EffectsHelper::computeTickPalettePhaseIndex(timingContext, 256U);
 
     std::vector<PicoLED::Color> expected(4);
     lw::colors::palettes::PaletteSampleOptions<PicoLED::Color> sampleOptions;
@@ -242,7 +243,8 @@ void test_fill_effect_scale_palette_sets_scaled_sample_count_for_direct_fill_sam
     const uint32_t timingPositionMs = static_cast<uint32_t>(PicoLED::PaletteDomainMaxIndex);
     const PicoLED::Render::EffectTimingContext timingContext = makeTimingContext(timingPositionMs, timingPositionMs);
     (void)effect.render(surface.view(), palette, timingContext);
-    const size_t expectedPhaseOffset = PicoLED::Render::EffectsHelper::computePalettePhaseIndex(timingContext, 256U);
+    const size_t expectedPhaseOffset =
+        PicoLED::Render::EffectsHelper::computeTickPalettePhaseIndex(timingContext, 256U);
 
     std::vector<PicoLED::Color> expected(4);
     lw::colors::palettes::PaletteSampleOptions<PicoLED::Color> sampleOptions;
@@ -306,7 +308,7 @@ static int runUnitySuite()
     RUN_TEST(test_fill_effect_matches_legacy_default_fill_when_motion_is_zero);
     RUN_TEST(test_fill_effect_phase_time_scrolls_palette_sampling_over_time);
     RUN_TEST(test_fill_effect_equal_relative_phase_progress_matches_across_scaled_phase_spans);
-    RUN_TEST(test_fill_effect_matches_equal_elapsed_time_across_different_cadence_quanta);
+    RUN_TEST(test_fill_effect_matches_equal_tick_position_across_different_cadence_quanta);
     RUN_TEST(test_fill_effect_parameter_updates_preserve_existing_sampling_settings);
     RUN_TEST(test_fill_effect_scale_palette_sets_scaled_sample_count_for_direct_fill_sampling);
     RUN_TEST(test_fill_effect_palette_step_controls_palette_advancement);

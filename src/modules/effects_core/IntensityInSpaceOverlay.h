@@ -81,9 +81,9 @@ class IntensityInSpaceOverlay : public BaseEffect
         }
 
         [[nodiscard]] static uint16_t computeAnimatedPhase(const EffectTimingContext& timingContext,
-                                                           const uint32_t phaseTimeMs)
+                                                           const uint32_t phaseTicks)
         {
-            return phaseTimeMs == 0U ? 0U : EffectsHelper::computeCyclePhaseU16(timingContext, phaseTimeMs);
+            return phaseTicks == 0U ? 0U : EffectsHelper::computeTickCyclePhaseU16(timingContext, phaseTicks);
         }
 
         WaveformEngine::WaveFormSampler sampler_;

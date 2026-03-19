@@ -10,17 +10,11 @@ struct EffectTimingContext
     // Deterministic per-segment render sequence counter.
     uint32_t renderSequence = 0U;
 
-    // Scheduler-owned cadence slot index for this render.
-    uint32_t cadenceIndex = 0U;
+    // Effect-facing render position in fixed cadence ticks.
+    uint32_t tickIndex = 0U;
 
-    // Cadence quantum represented by each cadence slot.
-    uint32_t cadenceQuantumMs = 1U;
-
-    // Number of cadence slots elapsed since the previous completed render.
-    uint32_t cadenceDelta = 0U;
-
-    // Approximate elapsed milliseconds since the previous completed render.
-    uint32_t elapsedMs = 0U;
+    // Number of cadence ticks elapsed since the previous completed render.
+    uint32_t tickDelta = 0U;
 };
 
 } // namespace PicoLED::Render

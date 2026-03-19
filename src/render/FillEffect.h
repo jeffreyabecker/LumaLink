@@ -41,7 +41,7 @@ class FillEffect : public BaseEffect
             return defaultFrameDelayMs();
         }
 
-        const size_t phaseOffset = EffectsHelper::computePalettePhaseIndex(timingContext, settings_.phaseRate);
+        const size_t phaseOffset = EffectsHelper::computeTickPalettePhaseIndex(timingContext, settings_.phaseRate);
         (void)lw::colors::palettes::samplePalette(palette, static_cast<size_t>(phaseOffset), pixels,
                                                   EffectsHelper::samplingOptionsForRender(settings_, pixels.size()));
 

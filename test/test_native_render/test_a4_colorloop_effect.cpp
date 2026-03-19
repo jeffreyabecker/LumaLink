@@ -73,7 +73,7 @@ void test_colorloop_effect_applies_phase_offset_fraction_to_palette_scroll()
     options.blendMode = lw::colors::palettes::BlendMode::Linear;
     const PicoLED::Color expected = lw::colors::palettes::samplePaletteAt<PicoLED::Color>(
         palette.stops(),
-        PicoLED::Render::EffectsHelper::computePalettePhaseIndex(
+        PicoLED::Render::EffectsHelper::computeTickPalettePhaseIndex(
             PicoLED::Render::EffectTimingContext{.renderSequence = 0}, 0, 0.5f),
         options);
     TEST_ASSERT_TRUE(surface.pixels()[0] == expected);
@@ -102,7 +102,7 @@ void test_colorloop_effect_scale_palette_applies_render_length_to_sampling_domai
     options.blendMode = lw::colors::palettes::BlendMode::Linear;
     options.scaledSampleCount = surface.pixels().size();
 
-    const size_t phaseIndex = PicoLED::Render::EffectsHelper::computePalettePhaseIndex(
+    const size_t phaseIndex = PicoLED::Render::EffectsHelper::computeTickPalettePhaseIndex(
         PicoLED::Render::EffectTimingContext{.renderSequence = 0}, 0, 1.0f);
     for (size_t index = 0; index < surface.pixels().size(); ++index)
     {

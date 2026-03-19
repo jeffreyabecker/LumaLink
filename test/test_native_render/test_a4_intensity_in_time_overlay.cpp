@@ -80,8 +80,7 @@ PicoLED::Render::EffectTimingContext makeTimingContext(const uint32_t timingPosi
     const uint32_t quantum = cadenceQuantumMs == 0U ? 1U : cadenceQuantumMs;
     return PicoLED::Render::EffectTimingContext{
         .renderSequence = renderSequence,
-        .cadenceIndex = timingPositionMs / quantum,
-        .cadenceQuantumMs = quantum,
+        .tickIndex = timingPositionMs / quantum,
     };
 }
 
@@ -227,7 +226,7 @@ void test_time_overlay_equal_relative_cycle_progress_matches_across_scaled_cycle
     TEST_ASSERT_TRUE(fastSurface.pixels()[0] == slowSurface.pixels()[0]);
 }
 
-void test_time_overlay_matches_equal_elapsed_time_across_different_cadence_quanta()
+void test_time_overlay_matches_equal_tick_position_across_different_cadence_quanta()
 {
     PicoLED::Render::IntensityInTimeOverlay fastCadenceEffect(16);
     PicoLED::Render::IntensityInTimeOverlay coarseCadenceEffect(16);
@@ -246,7 +245,7 @@ void test_time_overlay_matches_equal_elapsed_time_across_different_cadence_quant
     coarseSurface.view()[0] = PicoLED::Color{7000, 1000, 0, 0, 0};
 
     (void)fastCadenceEffect.render(fastSurface.view(), palette, makeTimingContext(250U, 250U, 1U));
-    (void)coarseCadenceEffect.render(coarseSurface.view(), palette, makeTimingContext(250U, 50U, 5U));
+    (void)coarseCadenceEffect.render(coarseSurface.view(), palette, makeTimingContext(1250U, 50U, 5U));
 
     TEST_ASSERT_TRUE(fastSurface.pixels()[0] == coarseSurface.pixels()[0]);
 }
@@ -336,7 +335,7 @@ static int runUnitySuite()
     RUN_TEST(test_time_overlay_pulse_waveform_obeys_phase_skew_gate);
     RUN_TEST(test_time_overlay_phase_offset_shifts_pulse_window);
     RUN_TEST(test_time_overlay_equal_relative_cycle_progress_matches_across_scaled_cycle_spans);
-    RUN_TEST(test_time_overlay_matches_equal_elapsed_time_across_different_cadence_quanta);
+    RUN_TEST(test_time_overlay_matches_equal_tick_position_across_different_cadence_quanta);
     RUN_TEST(test_time_overlay_minimum_and_maximum_levels_bound_output);
     RUN_TEST(test_time_overlay_uses_background_mode_for_high_phase_output);
     RUN_TEST(test_time_overlay_interpolates_between_foreground_and_fill_background);

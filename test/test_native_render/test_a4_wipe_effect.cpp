@@ -57,8 +57,7 @@ PicoLED::Render::EffectTimingContext makeTimingContext(const uint32_t timingPosi
     const uint32_t quantum = cadenceQuantumMs == 0U ? 1U : cadenceQuantumMs;
     return PicoLED::Render::EffectTimingContext{
         .renderSequence = renderSequence,
-        .cadenceIndex = timingPositionMs / quantum,
-        .cadenceQuantumMs = quantum,
+        .tickIndex = timingPositionMs / quantum,
     };
 }
 
@@ -121,7 +120,7 @@ void test_wipe_effect_fill_background_uses_palette_field_after_seam()
     TEST_ASSERT_TRUE(surface.pixels()[3] == expectedBackground[3]);
 }
 
-void test_wipe_effect_matches_equal_elapsed_time_across_different_cadence_quanta()
+void test_wipe_effect_matches_equal_tick_position_across_different_cadence_quanta()
 {
     PicoLED::Render::WipeTravelEffect fastCadenceEffect(16);
     PicoLED::Render::WipeTravelEffect coarseCadenceEffect(16);
@@ -139,7 +138,7 @@ void test_wipe_effect_matches_equal_elapsed_time_across_different_cadence_quanta
     PixelSurface coarseSurface(4);
 
     (void)fastCadenceEffect.render(fastSurface.view(), palette, makeTimingContext(500U, 500U, 1U));
-    (void)coarseCadenceEffect.render(coarseSurface.view(), palette, makeTimingContext(500U, 100U, 5U));
+    (void)coarseCadenceEffect.render(coarseSurface.view(), palette, makeTimingContext(2500U, 100U, 5U));
 
     for (std::size_t index = 0; index < fastSurface.pixels().size(); ++index)
     {
@@ -152,7 +151,7 @@ static int runUnitySuite()
     UNITY_BEGIN();
     RUN_TEST(test_wipe_effect_reveals_foreground_over_black_by_travel_time);
     RUN_TEST(test_wipe_effect_fill_background_uses_palette_field_after_seam);
-    RUN_TEST(test_wipe_effect_matches_equal_elapsed_time_across_different_cadence_quanta);
+    RUN_TEST(test_wipe_effect_matches_equal_tick_position_across_different_cadence_quanta);
     return UNITY_END();
 }
 

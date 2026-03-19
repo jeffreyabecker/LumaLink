@@ -162,7 +162,7 @@ class FlickerOverlay : public BaseEffect
     }
 
     [[nodiscard]] static uint16_t computeChaseStep(const uint16_t currentLevel, const uint16_t targetLevel,
-                                                   const uint32_t durationMs)
+                                                   const uint32_t durationTicks)
     {
         if (currentLevel == targetLevel)
         {
@@ -171,7 +171,7 @@ class FlickerOverlay : public BaseEffect
 
         const uint32_t distance = currentLevel < targetLevel ? static_cast<uint32_t>(targetLevel - currentLevel)
                                                              : static_cast<uint32_t>(currentLevel - targetLevel);
-        const uint32_t duration = std::max<uint32_t>(1U, durationMs);
+        const uint32_t duration = std::max<uint32_t>(1U, durationTicks);
         return static_cast<uint16_t>(std::max<uint32_t>(1U, (distance + duration - 1U) / duration));
     }
 
@@ -228,10 +228,10 @@ class FlickerOverlay : public BaseEffect
             return envelope;
         }
 
-        const uint32_t timeOffset = hash32(static_cast<uint32_t>(envelopeIndex) ^ SyncTypeCode) % settings_.cycleRate;
-        const uint64_t adjustedTimingPositionMs = EffectsHelper::computeCadencePositionMs(timingContext) + timeOffset;
-        const uint32_t segmentIndex = static_cast<uint32_t>(adjustedTimingPositionMs / settings_.cycleRate);
-        const uint32_t elapsedWithinSegment = static_cast<uint32_t>(adjustedTimingPositionMs % settings_.cycleRate);
+        const uint32_t tickOffset = hash32(static_cast<uint32_t>(envelopeIndex) ^ SyncTypeCode) % settings_.cycleRate;
+        const uint64_t adjustedTickPosition = EffectsHelper::computeTickPosition(timingContext) + tickOffset;
+        const uint32_t segmentIndex = static_cast<uint32_t>(adjustedTickPosition / settings_.cycleRate);
+        const uint32_t elapsedWithinSegment = static_cast<uint32_t>(adjustedTickPosition % settings_.cycleRate);
 
         const uint16_t startLevel = computeEnvelopeTargetLevel(envelopeIndex, segmentIndex, maxBlend);
         const uint16_t activeTargetLevel = computeEnvelopeTargetLevel(envelopeIndex, segmentIndex + 1U, maxBlend);
@@ -240,8 +240,8 @@ class FlickerOverlay : public BaseEffect
         envelope.currentLevel = EffectsHelper::interpolateUnitU16(startLevel, activeTargetLevel, segmentProgress);
         envelope.targetLevel = activeTargetLevel;
         envelope.targetSequenceIndex = segmentIndex + 2U;
-        const uint32_t remainingDurationMs =
-            std::max<uint32_t>(1U, settings_.cycleRate > elapsedWithinSegment ? settings_.cycleRate - elapsedWithinSegment : 1U);
+        const uint32_t remainingDurationMs = std::max<uint32_t>(
+            1U, settings_.cycleRate > elapsedWithinSegment ? settings_.cycleRate - elapsedWithinSegment : 1U);
         envelope.stepSize = computeChaseStep(envelope.currentLevel, envelope.targetLevel, remainingDurationMs);
         return envelope;
     }
@@ -264,10 +264,10 @@ class FlickerOverlay : public BaseEffect
     }
 
     void stepEnvelope(EnvelopeState& envelope, const std::size_t envelopeIndex, const uint16_t maxBlend,
-                      uint32_t elapsedMs)
+                      uint32_t elapsedTicks)
     {
-        uint32_t remainingElapsedMs = elapsedMs;
-        while (remainingElapsedMs > 0U)
+        uint32_t remainingElapsedTicks = elapsedTicks;
+        while (remainingElapsedTicks > 0U)
         {
             if (envelope.currentLevel == envelope.targetLevel)
             {
@@ -282,14 +282,15 @@ class FlickerOverlay : public BaseEffect
             const uint32_t distance = envelope.currentLevel < envelope.targetLevel
                                           ? static_cast<uint32_t>(envelope.targetLevel - envelope.currentLevel)
                                           : static_cast<uint32_t>(envelope.currentLevel - envelope.targetLevel);
-            const uint32_t msToTarget = std::max<uint32_t>(1U, (distance + envelope.stepSize - 1U) / envelope.stepSize);
-            const uint32_t stepDurationMs = std::min(remainingElapsedMs, msToTarget);
-            const uint64_t stepAmountRaw = static_cast<uint64_t>(envelope.stepSize) * stepDurationMs;
+            const uint32_t ticksToTarget =
+                std::max<uint32_t>(1U, (distance + envelope.stepSize - 1U) / envelope.stepSize);
+            const uint32_t stepDurationTicks = std::min(remainingElapsedTicks, ticksToTarget);
+            const uint64_t stepAmountRaw = static_cast<uint64_t>(envelope.stepSize) * stepDurationTicks;
             const uint32_t stepAmount =
                 stepAmountRaw > static_cast<uint64_t>(UINT32_MAX) ? UINT32_MAX : static_cast<uint32_t>(stepAmountRaw);
 
             envelope.currentLevel = advanceLevelTowardTarget(envelope.currentLevel, envelope.targetLevel, stepAmount);
-            remainingElapsedMs -= stepDurationMs;
+            remainingElapsedTicks -= stepDurationTicks;
 
             if (envelope.currentLevel == envelope.targetLevel)
             {
@@ -305,8 +306,8 @@ class FlickerOverlay : public BaseEffect
             return;
         }
 
-        const uint32_t elapsedMs = timingContext.elapsedMs;
-        if (elapsedMs == 0U)
+        const uint32_t elapsedTicks = timingContext.tickDelta;
+        if (elapsedTicks == 0U)
         {
             return;
         }
@@ -314,7 +315,7 @@ class FlickerOverlay : public BaseEffect
         for (std::size_t index = 0; index < envelopes_.size(); ++index)
         {
             EnvelopeState& envelope = envelopes_[index];
-            stepEnvelope(envelope, index, maxBlend, elapsedMs);
+            stepEnvelope(envelope, index, maxBlend, elapsedTicks);
         }
     }
 

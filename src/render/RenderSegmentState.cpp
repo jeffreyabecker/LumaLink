@@ -45,18 +45,13 @@ RenderSegmentState::FrameRenderResult RenderSegmentState::renderDueFrame(const u
     }
 
     const uint32_t frameNumber = renderedFrames;
-    const uint32_t cadenceDelta =
+    const uint32_t tickDelta =
         renderedFrames == 0U || cadenceIndex <= lastRenderedCadenceIndex ? 0U : cadenceIndex - lastRenderedCadenceIndex;
     const uint32_t quantum = (cadenceQuantumMs > 0U) ? cadenceQuantumMs : 1U;
-    const uint64_t elapsedMsRaw = static_cast<uint64_t>(cadenceDelta) * static_cast<uint64_t>(quantum);
-    const uint32_t elapsedMs =
-        elapsedMsRaw > static_cast<uint64_t>(UINT32_MAX) ? UINT32_MAX : static_cast<uint32_t>(elapsedMsRaw);
     const Render::EffectTimingContext timingContext{
         .renderSequence = frameNumber,
-        .cadenceIndex = cadenceIndex,
-        .cadenceQuantumMs = quantum,
-        .cadenceDelta = cadenceDelta,
-        .elapsedMs = elapsedMs,
+        .tickIndex = cadenceIndex,
+        .tickDelta = tickDelta,
     };
 
     uint32_t nextFrameDelayMs = UINT32_MAX;

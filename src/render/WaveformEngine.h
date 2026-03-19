@@ -151,7 +151,7 @@ struct Settings
         return upperLevel;
     }
 
-    const uint16_t cyclePhase = EffectsHelper::computeCyclePhaseU16(timingContext, settings.cycleRate);
+    const uint16_t cyclePhase = EffectsHelper::computeTickCyclePhaseU16(timingContext, settings.cycleRate);
     return computeLevelForPhaseU16(cyclePhase, settings);
 }
 

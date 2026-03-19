@@ -17,8 +17,7 @@ PicoLED::Render::EffectTimingContext makeTimingContext(const uint32_t timingPosi
     const uint32_t quantum = cadenceQuantumMs == 0U ? 1U : cadenceQuantumMs;
     return PicoLED::Render::EffectTimingContext{
         .renderSequence = renderSequence,
-        .cadenceIndex = timingPositionMs / quantum,
-        .cadenceQuantumMs = quantum,
+        .tickIndex = timingPositionMs / quantum,
     };
 }
 

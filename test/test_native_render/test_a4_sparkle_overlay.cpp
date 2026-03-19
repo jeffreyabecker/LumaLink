@@ -89,8 +89,7 @@ PicoLED::Render::EffectTimingContext makeTimingContext(const uint32_t timingPosi
     const uint32_t quantum = cadenceQuantumMs == 0U ? 1U : cadenceQuantumMs;
     return PicoLED::Render::EffectTimingContext{
         .renderSequence = renderSequence,
-        .cadenceIndex = timingPositionMs / quantum,
-        .cadenceQuantumMs = quantum,
+        .tickIndex = timingPositionMs / quantum,
     };
 }
 
@@ -220,7 +219,7 @@ void test_sparkle_overlay_uses_bucketed_deterministic_mask()
     }
 }
 
-void test_sparkle_overlay_matches_equal_elapsed_time_across_different_cadence_quanta()
+void test_sparkle_overlay_matches_equal_tick_position_across_different_cadence_quanta()
 {
     PicoLED::Render::SparkleOverlay fastCadenceEffect(16);
     PicoLED::Render::SparkleOverlay coarseCadenceEffect(16);
@@ -241,7 +240,7 @@ void test_sparkle_overlay_matches_equal_elapsed_time_across_different_cadence_qu
     fillSurface(coarseSurface, PicoLED::Color{9000, 0, 0, 0, 0});
 
     (void)fastCadenceEffect.render(fastSurface.view(), palette, makeTimingContext(40U, 40U, 1U));
-    (void)coarseCadenceEffect.render(coarseSurface.view(), palette, makeTimingContext(40U, 8U, 5U));
+    (void)coarseCadenceEffect.render(coarseSurface.view(), palette, makeTimingContext(200U, 8U, 5U));
 
     for (size_t index = 0; index < fastSurface.pixels().size(); ++index)
     {
@@ -256,7 +255,7 @@ static int runUnitySuite()
     RUN_TEST(test_sparkle_overlay_with_full_density_preserves_foreground);
     RUN_TEST(test_sparkle_overlay_with_zero_spawn_rate_disables_spark_generation);
     RUN_TEST(test_sparkle_overlay_uses_bucketed_deterministic_mask);
-    RUN_TEST(test_sparkle_overlay_matches_equal_elapsed_time_across_different_cadence_quanta);
+    RUN_TEST(test_sparkle_overlay_matches_equal_tick_position_across_different_cadence_quanta);
     return UNITY_END();
 }
 

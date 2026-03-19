@@ -44,8 +44,7 @@ PicoLED::Render::EffectTimingContext makeTimingContext(const uint32_t timingPosi
     const uint32_t quantum = cadenceQuantumMs == 0U ? 1U : cadenceQuantumMs;
     return PicoLED::Render::EffectTimingContext{
         .renderSequence = renderSequence,
-        .cadenceIndex = timingPositionMs / quantum,
-        .cadenceQuantumMs = quantum,
+        .tickIndex = timingPositionMs / quantum,
     };
 }
 
@@ -190,7 +189,7 @@ void test_palette_sampling_missing_palette_id_uses_resolved_fallback()
     PicoLED::RuntimePaletteHandle fallback = buildPaletteFromSource(fallbackSource);
     TEST_ASSERT_TRUE(static_cast<bool>(fallback));
     std::vector<PicoLED::Color> expected(2);
-    const size_t phaseIndex = PicoLED::Render::EffectsHelper::computePalettePhaseIndex(
+    const size_t phaseIndex = PicoLED::Render::EffectsHelper::computeTickPalettePhaseIndex(
         makeTimingContext(0U, 0U), PicoLED::Render::FillEffect::DefaultPhaseRate);
     lw::colors::palettes::PaletteSampleOptions<PicoLED::Color> options;
     options.wrapMode = lw::colors::palettes::WrapMode::Circular;
@@ -244,7 +243,7 @@ void test_palette_binding_rebinds_removed_palette_to_fallback()
     PicoLED::RuntimePaletteHandle fallback = buildPaletteFromSource(fallbackSource);
     TEST_ASSERT_TRUE(static_cast<bool>(fallback));
     std::vector<PicoLED::Color> expected(2);
-    const size_t phaseIndex = PicoLED::Render::EffectsHelper::computePalettePhaseIndex(
+    const size_t phaseIndex = PicoLED::Render::EffectsHelper::computeTickPalettePhaseIndex(
         makeTimingContext(1000U, 0U), PicoLED::Render::FillEffect::DefaultPhaseRate);
     lw::colors::palettes::PaletteSampleOptions<PicoLED::Color> options;
     options.wrapMode = lw::colors::palettes::WrapMode::Circular;
