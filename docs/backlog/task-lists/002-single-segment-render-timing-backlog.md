@@ -41,6 +41,8 @@ The first runtime slice has landed:
 - `RenderSegmentState` now tracks `nextEligibleFrameIndex` instead of `nextFrameDueAtMs`.
 - `RenderPipeline` reset and render-pipeline tests now use the eligibility-index model.
 - the native render simulator has been updated to the renamed scheduler field.
+- the Phase A contract note now lives in [../../usage/single-segment-render-timing-contract.md](../../usage/single-segment-render-timing-contract.md).
+- native render coverage now proves equivalent relative phase, cycle, and travel progress across scaled legacy timing values.
 
 What remains unresolved in the timing model:
 
@@ -102,10 +104,10 @@ Out of scope:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| SRT-01 | todo | Write a timing contract note for single-segment cadence ownership and relative timing semantics | none | The repo has one design note or implementation-facing contract that defines cadence ownership, scheduling-hint semantics, and the distinction between render count and documented relative timing units |
-| SRT-02 | todo | Add failing native coverage for relative-unit effect semantics | SRT-01 | Tests fail if relative timing controls continue to behave as undocumented render-count aliases |
-| SRT-03 | doing | Add failing native coverage for cadence-quantized segment eligibility | SRT-01 | Tests fail if segment scheduling remains wall-clock `nextFrameDueAtMs` driven instead of cadence-slot driven |
-| SRT-04 | todo | Inventory the first-party effects and helpers that currently assume frame count equals time | SRT-01 | The backlog or note names the concrete helpers, effects, and parameter names that need migration in priority order, including proposed `_rate` replacements |
+| SRT-01 | done | Write a timing contract note for single-segment cadence ownership and relative timing semantics | none | The repo has one design note or implementation-facing contract that defines cadence ownership, scheduling-hint semantics, and the distinction between render count and documented relative timing units |
+| SRT-02 | done | Add failing native coverage for relative-unit effect semantics | SRT-01 | Tests fail if relative timing controls continue to behave as undocumented render-count aliases |
+| SRT-03 | done | Add failing native coverage for cadence-quantized segment eligibility | SRT-01 | Tests fail if segment scheduling remains wall-clock `nextFrameDueAtMs` driven instead of cadence-slot driven |
+| SRT-04 | done | Inventory the first-party effects and helpers that currently assume frame count equals time | SRT-01 | The backlog or note names the concrete helpers, effects, and parameter names that need migration in priority order, including proposed `_rate` replacements |
 
 Phase A notes:
 

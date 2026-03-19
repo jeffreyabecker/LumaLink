@@ -135,6 +135,32 @@ void test_fill_effect_phase_time_scrolls_palette_sampling_over_time()
     assertPixelsEqual(surface.pixels(), expected);
 }
 
+void test_fill_effect_equal_relative_phase_progress_matches_across_scaled_phase_spans()
+{
+    PicoLED::Render::FillEffect fastEffect(16);
+    PicoLED::Render::FillEffect slowEffect(16);
+    std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> fastParameters = {
+        {PicoLED::Render::EffectsHelper::PhaseTimeMsParameterId, makeIntValue(256)},
+    };
+    std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> slowParameters = {
+        {PicoLED::Render::EffectsHelper::PhaseTimeMsParameterId, makeIntValue(512)},
+    };
+    fastEffect.setParameters(fastParameters);
+    slowEffect.setParameters(slowParameters);
+
+    PicoLED::RuntimePalette palette = PicoLED::RuntimePalette::parse(
+        (std::string("0,000000|127,FF0000|") +
+         std::to_string(static_cast<unsigned long long>(PicoLED::PaletteDomainMaxIndex)) + ",FFFFFF")
+            .c_str());
+    PixelSurface fastSurface(4);
+    PixelSurface slowSurface(4);
+
+    (void)fastEffect.render(fastSurface.view(), palette, 64);
+    (void)slowEffect.render(slowSurface.view(), palette, 128);
+
+    assertPixelsEqual(fastSurface.pixels(), slowSurface.pixels());
+}
+
 void test_fill_effect_parameter_updates_preserve_existing_sampling_settings()
 {
     PicoLED::Render::FillEffect effect(16);
@@ -248,6 +274,7 @@ static int runUnitySuite()
     UNITY_BEGIN();
     RUN_TEST(test_fill_effect_matches_legacy_default_fill_when_motion_is_zero);
     RUN_TEST(test_fill_effect_phase_time_scrolls_palette_sampling_over_time);
+    RUN_TEST(test_fill_effect_equal_relative_phase_progress_matches_across_scaled_phase_spans);
     RUN_TEST(test_fill_effect_parameter_updates_preserve_existing_sampling_settings);
     RUN_TEST(test_fill_effect_scale_palette_sets_scaled_sample_count_for_direct_fill_sampling);
     RUN_TEST(test_fill_effect_palette_step_controls_palette_advancement);

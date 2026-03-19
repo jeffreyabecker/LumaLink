@@ -189,6 +189,35 @@ void test_time_overlay_phase_offset_shifts_pulse_window()
     TEST_ASSERT_TRUE(halfSurface.pixels()[0] == expectedHalf);
 }
 
+void test_time_overlay_equal_relative_cycle_progress_matches_across_scaled_cycle_spans()
+{
+    PicoLED::Render::IntensityInTimeOverlay fastEffect(16);
+    PicoLED::Render::IntensityInTimeOverlay slowEffect(16);
+    std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> fastParameters = {
+        {PicoLED::Render::EffectsHelper::CycleTimeMsParameterId, makeIntValue(1000)},
+        {PicoLED::Render::EffectsHelper::WaveformParameterId,
+         makeEnumValue(PicoLED::Render::EffectsHelper::WaveformTriangle.data())},
+    };
+    std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> slowParameters = {
+        {PicoLED::Render::EffectsHelper::CycleTimeMsParameterId, makeIntValue(2000)},
+        {PicoLED::Render::EffectsHelper::WaveformParameterId,
+         makeEnumValue(PicoLED::Render::EffectsHelper::WaveformTriangle.data())},
+    };
+    fastEffect.setParameters(fastParameters);
+    slowEffect.setParameters(slowParameters);
+
+    PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(PicoLED::Color{});
+    PixelSurface fastSurface(1);
+    PixelSurface slowSurface(1);
+    fastSurface.view()[0] = PicoLED::Color{7000, 1000, 0, 0, 0};
+    slowSurface.view()[0] = PicoLED::Color{7000, 1000, 0, 0, 0};
+
+    (void)fastEffect.render(fastSurface.view(), palette, 250);
+    (void)slowEffect.render(slowSurface.view(), palette, 500);
+
+    TEST_ASSERT_TRUE(fastSurface.pixels()[0] == slowSurface.pixels()[0]);
+}
+
 void test_time_overlay_minimum_and_maximum_levels_bound_output()
 {
     PicoLED::Render::IntensityInTimeOverlay effect(16);
@@ -273,6 +302,7 @@ static int runUnitySuite()
     RUN_TEST(test_time_overlay_with_zero_cycle_time_uses_maximum_level);
     RUN_TEST(test_time_overlay_pulse_waveform_obeys_phase_skew_gate);
     RUN_TEST(test_time_overlay_phase_offset_shifts_pulse_window);
+    RUN_TEST(test_time_overlay_equal_relative_cycle_progress_matches_across_scaled_cycle_spans);
     RUN_TEST(test_time_overlay_minimum_and_maximum_levels_bound_output);
     RUN_TEST(test_time_overlay_uses_background_mode_for_high_phase_output);
     RUN_TEST(test_time_overlay_interpolates_between_foreground_and_fill_background);

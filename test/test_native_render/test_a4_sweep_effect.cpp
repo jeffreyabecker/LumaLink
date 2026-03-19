@@ -108,11 +108,44 @@ void test_sweep_effect_refills_back_toward_background_on_return_leg()
     TEST_ASSERT_TRUE(surface.pixels()[3] == PicoLED::Color{});
 }
 
+void test_sweep_effect_equal_relative_travel_progress_matches_across_scaled_travel_spans()
+{
+    PicoLED::Render::WipeTravelEffect fastEffect(16);
+    PicoLED::Render::WipeTravelEffect slowEffect(16);
+    std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> fastParameters = {
+        {PicoLED::Render::EffectsHelper::TravelTimeMsParameterId, makeIntValue(1000)},
+        {PicoLED::Render::EffectsHelper::EdgeSoftnessParameterId, makeFloatValue(0.0f)},
+        {PicoLED::Render::EffectsHelper::BackgroundModeParameterId,
+         makeEnumValue(PicoLED::Render::EffectsHelper::BackgroundModeBlack.data())},
+    };
+    std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> slowParameters = {
+        {PicoLED::Render::EffectsHelper::TravelTimeMsParameterId, makeIntValue(2000)},
+        {PicoLED::Render::EffectsHelper::EdgeSoftnessParameterId, makeFloatValue(0.0f)},
+        {PicoLED::Render::EffectsHelper::BackgroundModeParameterId,
+         makeEnumValue(PicoLED::Render::EffectsHelper::BackgroundModeBlack.data())},
+    };
+    fastEffect.setParameters(fastParameters);
+    slowEffect.setParameters(slowParameters);
+
+    PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(PicoLED::Color{65535, 0, 0, 0, 0});
+    PixelSurface fastSurface(4);
+    PixelSurface slowSurface(4);
+
+    (void)fastEffect.render(fastSurface.view(), palette, 500);
+    (void)slowEffect.render(slowSurface.view(), palette, 1000);
+
+    for (std::size_t index = 0; index < fastSurface.pixels().size(); ++index)
+    {
+        TEST_ASSERT_TRUE(fastSurface.pixels()[index] == slowSurface.pixels()[index]);
+    }
+}
+
 static int runUnitySuite()
 {
     UNITY_BEGIN();
     RUN_TEST(test_sweep_effect_reaches_full_foreground_at_travel_time_peak);
     RUN_TEST(test_sweep_effect_refills_back_toward_background_on_return_leg);
+    RUN_TEST(test_sweep_effect_equal_relative_travel_progress_matches_across_scaled_travel_spans);
     return UNITY_END();
 }
 
