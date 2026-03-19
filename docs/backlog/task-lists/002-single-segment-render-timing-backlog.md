@@ -181,8 +181,9 @@ Implementation note:
 |---|---|---|---|---|
 | SRT-17 | todo | Redesign the effect timing contract around one fixed global renderer `CadenceQuantumMs` | SRT-12, SRT-16 | The backlog and implementation-facing docs define a lighter timing contract whose effect-facing fields assume one fixed renderer quantum instead of carrying redundant absolute-time state |
 | SRT-18 | todo | Convert remaining timing parameters and helper contracts to relative cadence-tick semantics | SRT-17 | Public timing controls and helper APIs are defined in relative ticks or tick-relative rates, and millisecond wording remains only where explicitly marked as legacy migration language |
-| SRT-19 | todo | Remove absolute elapsed-time wording from the timing docs and replace it with tick-relative contract language | SRT-17, SRT-18 | The relevant docs no longer describe effect timing behavior as absolute elapsed time unless the text is explicitly called out as historical or compatibility context |
-| SRT-20 | todo | Plan the follow-on renderer work needed to enforce the fixed global quantum more strictly | SRT-17 | The backlog names the concrete future pipeline changes needed to make the fixed-quantum assumption structurally enforced without blocking this redesign slice |
+| SRT-19 | todo | Update runtime and helper terminology to use tick or ticks where that is the intended contract | SRT-17, SRT-18 | Effect timing context fields, helper names, local variables, comments, and related implementation seams no longer describe tick-relative behavior with cadence-interval wording where tick or ticks is the intended term |
+| SRT-20 | todo | Remove absolute elapsed-time wording from the timing docs and replace it with tick-relative contract language | SRT-17, SRT-18, SRT-19 | The relevant docs no longer describe effect timing behavior as absolute elapsed time unless the text is explicitly called out as historical or compatibility context |
+| SRT-21 | todo | Plan the follow-on renderer work needed to enforce the fixed global quantum more strictly | SRT-17 | The backlog names the concrete future pipeline changes needed to make the fixed-quantum assumption structurally enforced without blocking this redesign slice |
 
 Phase E note:
 
@@ -190,15 +191,17 @@ Phase E note:
 - The design target is a lighter effect-facing timing model built around relative cadence ticks.
 - The fixed global `CadenceQuantumMs` assumption is authoritative for this slice even though stricter pipeline enforcement is deferred.
 - Any doc text that still frames timing controls in absolute elapsed milliseconds should be treated as migration debt to be removed in this phase.
+- It is explicitly our goal to make all time-related settings relative to the global cadence so settings like `phase_rate` become the multiplier applied to phase advancement per tick.
+- This phase also includes code-facing terminology cleanup so helpers, context fields, and comments use tick or ticks when they are describing the fixed-quantum contract.
 
 ## Phase F - Regression Coverage And Documentation Cleanup
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| SRT-21 | todo | Add native tests proving relative timing controls behave consistently under the fixed-quantum tick contract | SRT-13, SRT-14, SRT-15, SRT-18 | Equivalent relative timing settings produce the intended tick-relative behavior without relying on absolute elapsed-time semantics |
-| SRT-22 | todo | Add native tests for mixed stage update hints on one shared animation clock | SRT-08, SRT-13, SRT-15, SRT-17 | A slower stage and a faster stage can coexist without diverging their shared cadence-tick time base |
-| SRT-23 | todo | Update render timing docs to describe the implemented single-segment timing model after the fixed-quantum redesign | SRT-19, SRT-21, SRT-22 | The relevant usage docs describe cadence ownership and tick-relative timing semantics as actually implemented |
-| SRT-24 | todo | Re-audit remaining render tests and helpers for hidden absolute-time or render-count-as-time assumptions | SRT-16, SRT-18, SRT-21, SRT-22 | No in-tree tests, helpers, or timing docs still rely on absolute-time or pseudo-time contracts unless they are explicitly marked as deferred follow-on work |
+| SRT-22 | todo | Add native tests proving relative timing controls behave consistently under the fixed-quantum tick contract | SRT-13, SRT-14, SRT-15, SRT-18 | Equivalent relative timing settings produce the intended tick-relative behavior without relying on absolute elapsed-time semantics |
+| SRT-23 | todo | Add native tests for mixed stage update hints on one shared animation clock | SRT-08, SRT-13, SRT-15, SRT-17 | A slower stage and a faster stage can coexist without diverging their shared cadence-tick time base |
+| SRT-24 | todo | Update render timing docs to describe the implemented single-segment timing model after the fixed-quantum redesign | SRT-20, SRT-22, SRT-23 | The relevant usage docs describe cadence ownership and tick-relative timing semantics as actually implemented |
+| SRT-25 | todo | Re-audit remaining render tests, helpers, and code comments for hidden absolute-time or render-count-as-time assumptions | SRT-16, SRT-18, SRT-19, SRT-22, SRT-23 | No in-tree tests, helpers, code comments, or timing docs still rely on absolute-time or pseudo-time contracts unless they are explicitly marked as deferred follow-on work |
 
 Phase F note:
 
@@ -254,21 +257,22 @@ Recommended naming direction for this backlog:
 ### SRT-T4 Fixed-Quantum Contract Simplification
 
 - Story: reduce the effect-facing timing contract to the data needed under one fixed global renderer quantum and replace absolute-time wording with tick semantics.
-- Depends on: SRT-17, SRT-18, SRT-19, SRT-20.
+- Depends on: SRT-17, SRT-18, SRT-19, SRT-20, SRT-21.
 - DoD:
   - `EffectTimingContext` has a clearly documented lighter target shape,
   - public timing controls are described in relative ticks or tick-relative rates,
+  - code-facing terminology uses tick or ticks consistently where that is the intended contract,
   - timing docs no longer describe the intended contract in absolute elapsed-time terms,
   - the follow-on renderer-enforcement slice is called out explicitly rather than mixed into this redesign.
 
 ### SRT-T5 Regression And Documentation Closure
 
 - Story: revalidate tests and docs after the fixed-quantum redesign so the final backlog state reflects the lighter contract rather than the intermediate one.
-- Depends on: SRT-21, SRT-22, SRT-23, SRT-24.
+- Depends on: SRT-22, SRT-23, SRT-24, SRT-25.
 - DoD:
   - cadence-invariant and mixed-stage coverage match the tick-relative contract,
   - docs describe the implemented model in the same units used by helpers and parameters,
-  - remaining absolute-time wording is either removed or explicitly marked as historical.
+  - remaining absolute-time or cadence-interval wording is either removed or explicitly marked as historical.
 
 ## Completion Gate
 
