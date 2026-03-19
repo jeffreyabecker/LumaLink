@@ -31,9 +31,10 @@ class ComplementOverlay : public BaseEffect
     }
 
   protected:
-    uint32_t renderEffect(PixelView& pixels, RuntimePaletteInterface& palette, const uint32_t frameNumber) override
+    uint32_t renderEffect(PixelView& pixels, RuntimePaletteInterface& palette,
+                          const EffectTimingContext& timingContext) override
     {
-        (void)frameNumber;
+        (void)timingContext;
         EffectsHelper::updatePalette(palette, settings_);
 
         if (pixels.size() == 0U)

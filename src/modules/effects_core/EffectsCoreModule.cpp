@@ -225,22 +225,22 @@ Render::EffectParameterDescriptor makePhaseOffsetFractionParameter()
     return Render::WaveformEngine::unitIntervalU16ToFloat(value);
 }
 
-Render::EffectParameterDescriptor makePhaseTimeParameter(int32_t initialValue = Render::FillEffect::DefaultPhaseTimeMs)
+Render::EffectParameterDescriptor makePhaseRateParameter(int32_t initialValue = Render::FillEffect::DefaultPhaseRate)
 {
-    return makeIntegerNumericParameter(EffectParameters::PhaseTimeMsParameterId, "Phase Time", initialValue, 0, 10000,
-                                       "ms");
+    return makeIntegerNumericParameter(EffectParameters::PhaseRateParameterId, "Phase Rate", initialValue, 0, 10000,
+                                       "");
 }
 
-Render::EffectParameterDescriptor makeTravelTimeParameter(int32_t initialValue = 1000)
+Render::EffectParameterDescriptor makeTravelRateParameter(int32_t initialValue = 1000)
 {
-    return makeIntegerNumericParameter(EffectParameters::TravelTimeMsParameterId, "Travel Time", initialValue, 0, 10000,
-                                       "ms");
+    return makeIntegerNumericParameter(EffectParameters::TravelRateParameterId, "Travel Rate", initialValue, 0, 10000,
+                                       "");
 }
 
-Render::EffectParameterDescriptor makeSpawnTimeParameter(int32_t initialValue)
+Render::EffectParameterDescriptor makeSpawnRateParameter(int32_t initialValue)
 {
-    return makeIntegerNumericParameter(EffectParameters::SpawnTimeMsParameterId, "Spawn Time", initialValue, 0, 10000,
-                                       "ms");
+    return makeIntegerNumericParameter(EffectParameters::SpawnRateParameterId, "Spawn Rate", initialValue, 0, 10000,
+                                       "");
 }
 
 Render::EffectParameterDescriptor makePaletteStepParameter(int32_t initialValue = 1)
@@ -259,7 +259,7 @@ Render::EffectRegistration makeFillRegistration()
     registration.tags = std::string(EffectsCoreModule::DefaultEffectTags);
     registration.stageKind = Render::EffectStageKind::Source;
     registration.parameters = {
-        makePhaseTimeParameter(Render::FillEffect::DefaultPhaseTimeMs),
+        makePhaseRateParameter(Render::FillEffect::DefaultPhaseRate),
         makeWrapModeParameter(),
         makeBlendModeParameter(),
         makeScalePaletteParameter(),
@@ -279,8 +279,8 @@ Render::EffectRegistration makeIntensityInTimeOverlayRegistration()
     registration.tags = std::string(EffectsCoreModule::IntensityInTimeOverlayEffectTags);
     registration.stageKind = Render::EffectStageKind::Filter;
     registration.parameters = {
-        makeIntegerNumericParameter(EffectParameters::CycleTimeMsParameterId, "Cycle Time",
-                                    Render::IntensityInTimeOverlay::DefaultCycleTimeMs, 0, 10000, "ms"),
+        makeIntegerNumericParameter(EffectParameters::CycleRateParameterId, "Cycle Rate",
+                                    Render::IntensityInTimeOverlay::DefaultCycleRate, 0, 10000, ""),
         makePhaseOffsetFractionParameter(),
         makePhaseSkewParameter(),
         makeFloatSliderParameter(EffectParameters::MinimumLevelParameterId, "Minimum Level", 0.0f, 0.0f, 1.0f),
@@ -303,7 +303,7 @@ Render::EffectRegistration makeWipeTravelRegistration()
     registration.tags = std::string(EffectsCoreModule::WipeTravelEffectTags);
     registration.stageKind = Render::EffectStageKind::Source;
     registration.parameters = {
-        makeTravelTimeParameter(),
+        makeTravelRateParameter(),
         makeFloatSliderParameter(EffectParameters::EdgeSoftnessParameterId, "Edge Softness", 0.0f, 0.0f, 1.0f),
         makeBackgroundModeParameter(EffectParameters::BackgroundModeBlack),
         makeTravelModeParameter(EffectParameters::TravelModeOneWayReset),
@@ -324,7 +324,7 @@ Render::EffectRegistration makeColorLoopRegistration()
     registration.tags = std::string(EffectsCoreModule::ColorLoopEffectTags);
     registration.stageKind = Render::EffectStageKind::Source;
     registration.parameters = {
-        makePhaseTimeParameter(Render::ColorLoopEffect::DefaultPhaseTimeMs),
+        makePhaseRateParameter(Render::ColorLoopEffect::DefaultPhaseRate),
         makePhaseOffsetFractionParameter(),
         makeScalePaletteParameter(),
         makePaletteStepParameter(),
@@ -343,8 +343,8 @@ Render::EffectRegistration makeIntensityInSpaceOverlayRegistration()
     registration.tags = std::string(EffectsCoreModule::IntensityInSpaceOverlayEffectTags);
     registration.stageKind = Render::EffectStageKind::Filter;
     registration.parameters = {
-        makeIntegerNumericParameter(EffectParameters::PhaseTimeMsParameterId, "Phase Time",
-                                    Render::IntensityInSpaceOverlay::DefaultPhaseTimeMs, 0, 10000, "ms"),
+        makeIntegerNumericParameter(EffectParameters::PhaseRateParameterId, "Phase Rate",
+                                    Render::IntensityInSpaceOverlay::DefaultPhaseRate, 0, 10000, ""),
         makePhaseOffsetFractionParameter(),
         makePhaseSkewParameter(),
         makeMinimumLevelParameter(),
@@ -368,7 +368,7 @@ Render::EffectRegistration makeSparkleOverlayRegistration()
     registration.tags = std::string(EffectsCoreModule::SparkleOverlayEffectTags);
     registration.stageKind = Render::EffectStageKind::Filter;
     registration.parameters = {
-        makeSpawnTimeParameter(Render::SparkleOverlay::DefaultSpawnTimeMs),
+        makeSpawnRateParameter(Render::SparkleOverlay::DefaultSpawnRate),
         makeDensityParameter(unitIntervalDefault(Render::SparkleOverlay::DefaultDensity)),
         makeBackgroundModeParameter(EffectParameters::BackgroundModeBlack),
         makeBackgroundLevelParameter(unitIntervalDefault(Render::SparkleOverlay::DefaultBackgroundLevel)),
@@ -388,8 +388,8 @@ Render::EffectRegistration makeFlickerOverlayRegistration()
     registration.tags = std::string(EffectsCoreModule::FlickerOverlayEffectTags);
     registration.stageKind = Render::EffectStageKind::Filter;
     registration.parameters = {
-        makeIntegerNumericParameter(EffectParameters::CycleTimeMsParameterId, "Cycle Time",
-                                    Render::FlickerOverlay::DefaultCycleTimeMs, 0, 10000, "ms"),
+        makeIntegerNumericParameter(EffectParameters::CycleRateParameterId, "Cycle Rate",
+                                    Render::FlickerOverlay::DefaultCycleRate, 0, 10000, ""),
         makeFlickerDepthParameter(unitIntervalDefault(Render::FlickerOverlay::DefaultFlickerDepth)),
         makeDensityParameter(unitIntervalDefault(Render::FlickerOverlay::DefaultDensity)),
         makeBackgroundModeParameter(EffectParameters::BackgroundModeBlack),

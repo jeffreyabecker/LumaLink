@@ -191,7 +191,7 @@ void test_palette_sampling_uses_generator_backed_palette_across_successive_frame
     TEST_ASSERT_TRUE(fixture.pipeline.loop(0));
     const std::vector<PicoLED::Color> before = renderedPixels(fixture.pipeline);
 
-    TEST_ASSERT_TRUE(fixture.pipeline.loop(16));
+    TEST_ASSERT_TRUE(fixture.pipeline.loop(1000));
     const std::vector<PicoLED::Color> after = renderedPixels(fixture.pipeline);
 
     TEST_ASSERT_FALSE(before == after);
@@ -208,7 +208,7 @@ void test_palette_binding_rebinds_selected_palette_after_palette_edit()
     const std::string updatedSource = PicoLED::makeFullRangeStopPaletteSource("FF0000", "00FF00");
     TEST_ASSERT_TRUE(fixture.renderingManager.setSegmentPalette("main", updatedSource));
 
-    TEST_ASSERT_TRUE(fixture.pipeline.loop(16));
+    TEST_ASSERT_TRUE(fixture.pipeline.loop(1000));
     const std::vector<PicoLED::Color> after = renderedPixels(fixture.pipeline);
 
     TEST_ASSERT_FALSE(before == after);
@@ -228,7 +228,7 @@ void test_palette_binding_rebinds_removed_palette_to_fallback()
     std::vector<PicoLED::Color> expected(2);
     TEST_ASSERT_EQUAL_UINT32(2, lw::colors::palettes::samplePalette(*fallback, 0, expected));
 
-    TEST_ASSERT_TRUE(fixture.pipeline.loop(16));
+    TEST_ASSERT_TRUE(fixture.pipeline.loop(1000));
     const std::vector<PicoLED::Color> actual = renderedPixels(fixture.pipeline);
 
     TEST_ASSERT_TRUE(actual == expected);

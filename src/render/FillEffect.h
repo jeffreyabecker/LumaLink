@@ -16,7 +16,7 @@ class FillEffect : public BaseEffect
 {
   public:
     static constexpr uint32_t SyncTypeCode = 0x46494C4Cu;
-    static constexpr uint32_t DefaultPhaseTimeMs = 8415;
+    static constexpr uint32_t DefaultPhaseRate = 8415;
 
     explicit FillEffect(const uint32_t defaultFrameDelayMs = BaseEffect::DefaultFrameDelayMs)
         : BaseEffect(defaultFrameDelayMs)
@@ -31,7 +31,8 @@ class FillEffect : public BaseEffect
     }
 
   protected:
-    uint32_t renderEffect(PixelView& pixels, RuntimePaletteInterface& palette, uint32_t frameNumber) override
+    uint32_t renderEffect(PixelView& pixels, RuntimePaletteInterface& palette,
+                          const EffectTimingContext& timingContext) override
     {
         EffectsHelper::updatePalette(palette, settings_);
 
@@ -40,7 +41,7 @@ class FillEffect : public BaseEffect
             return defaultFrameDelayMs();
         }
 
-        const size_t phaseOffset = EffectsHelper::computePalettePhaseIndex(frameNumber, settings_.phaseTimeMs);
+        const size_t phaseOffset = EffectsHelper::computePalettePhaseIndex(timingContext, settings_.phaseRate);
         (void)lw::colors::palettes::samplePalette(palette, static_cast<size_t>(phaseOffset), pixels,
                                                   EffectsHelper::samplingOptionsForRender(settings_, pixels.size()));
 
@@ -50,7 +51,7 @@ class FillEffect : public BaseEffect
   private:
     struct ParameterSettings
     {
-        uint32_t phaseTimeMs = DefaultPhaseTimeMs;
+        uint32_t phaseRate = DefaultPhaseRate;
         lw::colors::palettes::PaletteSampleOptions<Color> samplingOptions = makeDefaultSampleOptions();
         bool scalePalette = false;
         uint32_t paletteStep = EffectsHelper::DefaultPaletteStep;

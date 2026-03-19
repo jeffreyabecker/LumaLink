@@ -118,11 +118,11 @@ void test_system_phase_f_registration_descriptors_include_ported_messages()
 
 } // namespace
 
-void setUp()
+static void localSetUp()
 {
 }
 
-void tearDown()
+static void localTearDown()
 {
 }
 
@@ -140,5 +140,5 @@ static int runUnitySuite()
 
 int run_test_a2_system_message_phase_f()
 {
-    return PicoLED::Test::runConsolidatedSuite(setUp, tearDown, runUnitySuite);
+    return PicoLED::Test::runConsolidatedSuite(localSetUp, localTearDown, runUnitySuite);
 }

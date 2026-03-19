@@ -44,7 +44,7 @@ class FireBrightnessOverlay : public BaseEffect
     }
 
   protected:
-    uint32_t renderEffect(PixelView& pixels, RuntimePaletteInterface&, const uint32_t) override
+    uint32_t renderEffect(PixelView& pixels, RuntimePaletteInterface&, const EffectTimingContext&) override
     {
         for (std::size_t index = 0; index < pixels.size(); ++index)
         {

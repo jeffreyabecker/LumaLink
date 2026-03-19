@@ -17,7 +17,7 @@ class SparkleOverlay : public BaseEffect
 {
   public:
     static constexpr uint32_t SyncTypeCode = 0x53504B4Fu;
-    static constexpr uint32_t DefaultSpawnTimeMs = 120;
+    static constexpr uint32_t DefaultSpawnRate = 120;
     static constexpr uint16_t DefaultDensity = 7864U;
     static constexpr uint16_t DefaultBackgroundLevel = 0U;
 
@@ -34,7 +34,8 @@ class SparkleOverlay : public BaseEffect
     }
 
   protected:
-    uint32_t renderEffect(PixelView& pixels, RuntimePaletteInterface& palette, const uint32_t frameNumber) override
+    uint32_t renderEffect(PixelView& pixels, RuntimePaletteInterface& palette,
+                          const EffectTimingContext& timingContext) override
     {
         if (pixels.size() == 0U)
         {
@@ -45,8 +46,8 @@ class SparkleOverlay : public BaseEffect
 
         const auto options = makeSamplingOptions();
         const EffectsHelper::BackgroundColorSampler backgroundSampler(palette, settings_.backgroundMode, options);
-        const uint32_t sparkleBucket =
-            settings_.spawnTimeMs == 0U ? frameNumber : (frameNumber / settings_.spawnTimeMs);
+        const uint32_t sequence = timingContext.renderSequence;
+        const uint32_t sparkleBucket = settings_.spawnRate == 0U ? sequence : (sequence / settings_.spawnRate);
         const uint16_t densityThreshold = settings_.density;
         const uint16_t backgroundLevel = settings_.backgroundLevel;
 
@@ -66,7 +67,7 @@ class SparkleOverlay : public BaseEffect
   private:
     struct ParameterSettings
     {
-        uint32_t spawnTimeMs = DefaultSpawnTimeMs;
+        uint32_t spawnRate = DefaultSpawnRate;
         // Closed unit interval threshold in 0..65535 for sparkle occupancy.
         uint16_t density = DefaultDensity;
         EffectsHelper::BackgroundMode backgroundMode = EffectsHelper::BackgroundMode::Black;

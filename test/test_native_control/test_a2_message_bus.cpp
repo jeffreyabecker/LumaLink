@@ -503,11 +503,11 @@ void test_message_bus_json_dispatch_allows_authoritative_message_id_without_enve
 
 } // namespace
 
-void setUp()
+static void localSetUp()
 {
 }
 
-void tearDown()
+static void localTearDown()
 {
 }
 
@@ -534,5 +534,5 @@ static int runUnitySuite()
 
 int run_test_a2_message_bus()
 {
-    return PicoLED::Test::runConsolidatedSuite(setUp, tearDown, runUnitySuite);
+    return PicoLED::Test::runConsolidatedSuite(localSetUp, localTearDown, runUnitySuite);
 }

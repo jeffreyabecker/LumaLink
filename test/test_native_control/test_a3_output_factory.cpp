@@ -29,11 +29,11 @@ PicoLED::OneWireTimingConfig makeGeneric800Timing()
 
 } // namespace
 
-void setUp()
+static void localSetUp()
 {
 }
 
-void tearDown()
+static void localTearDown()
 {
 }
 
@@ -179,5 +179,5 @@ static int runUnitySuite()
 
 int run_test_a3_output_factory()
 {
-    return PicoLED::Test::runConsolidatedSuite(setUp, tearDown, runUnitySuite);
+    return PicoLED::Test::runConsolidatedSuite(localSetUp, localTearDown, runUnitySuite);
 }

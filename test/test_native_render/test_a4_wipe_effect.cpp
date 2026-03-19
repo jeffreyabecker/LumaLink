@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "ColorTypes.h"
+#include "render/EffectTimingContext.h"
 #include "render/PaletteDomainCompat.h"
 #include "colors/palette/Sampling.h"
 #include "modules/effects_core/WipeTravelEffect.h"
@@ -51,13 +52,11 @@ PicoLED::Render::EffectParameterValue makeEnumValue(const char* value)
 
 } // namespace
 
-
-
 void test_wipe_effect_reveals_foreground_over_black_by_travel_time()
 {
     PicoLED::Render::WipeTravelEffect effect(16);
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::EffectsHelper::TravelTimeMsParameterId, makeIntValue(1000)},
+        {PicoLED::Render::EffectsHelper::TravelRateParameterId, makeIntValue(1000)},
         {PicoLED::Render::EffectsHelper::EdgeSoftnessParameterId, makeFloatValue(0.0f)},
         {PicoLED::Render::EffectsHelper::BackgroundModeParameterId,
          makeEnumValue(PicoLED::Render::EffectsHelper::BackgroundModeBlack.data())},
@@ -69,7 +68,7 @@ void test_wipe_effect_reveals_foreground_over_black_by_travel_time()
     PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(PicoLED::Color{65535, 65535, 65535, 0, 0});
     PixelSurface surface(4);
 
-    (void)effect.render(surface.view(), palette, 500);
+    (void)effect.render(surface.view(), palette, PicoLED::Render::EffectTimingContext{.renderSequence = 500});
 
     const PicoLED::Color white{65535, 65535, 65535, 0, 0};
     TEST_ASSERT_TRUE(surface.pixels()[0] == white);
@@ -82,7 +81,7 @@ void test_wipe_effect_fill_background_uses_palette_field_after_seam()
 {
     PicoLED::Render::WipeTravelEffect effect(16);
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::EffectsHelper::TravelTimeMsParameterId, makeIntValue(1000)},
+        {PicoLED::Render::EffectsHelper::TravelRateParameterId, makeIntValue(1000)},
         {PicoLED::Render::EffectsHelper::EdgeSoftnessParameterId, makeFloatValue(0.0f)},
         {PicoLED::Render::EffectsHelper::BackgroundModeParameterId,
          makeEnumValue(PicoLED::Render::EffectsHelper::BackgroundModeFill.data())},
@@ -97,7 +96,7 @@ void test_wipe_effect_fill_background_uses_palette_field_after_seam()
             .c_str());
     PixelSurface surface(4);
 
-    (void)effect.render(surface.view(), palette, 250);
+    (void)effect.render(surface.view(), palette, PicoLED::Render::EffectTimingContext{.renderSequence = 250});
 
     std::vector<PicoLED::Color> expectedBackground(4);
     lw::colors::palettes::PaletteSampleOptions<PicoLED::Color> options;

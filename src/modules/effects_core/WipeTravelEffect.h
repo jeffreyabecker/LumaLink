@@ -37,7 +37,8 @@ class WipeTravelEffect : public BaseEffect
         settings_ = EffectsHelper::applySettingsFromParameters(parameters, settings_);
     }
 
-    uint32_t renderEffect(PixelView& pixels, RuntimePaletteInterface& palette, uint32_t frameNumber) override
+    uint32_t renderEffect(PixelView& pixels, RuntimePaletteInterface& palette,
+                          const EffectTimingContext& timingContext) override
     {
         EffectsHelper::updatePalette(palette, settings_);
 
@@ -46,7 +47,7 @@ class WipeTravelEffect : public BaseEffect
             return defaultFrameDelayMs();
         }
 
-        (void)EffectsHelper::writeEffectSamples<WipeTravelSampler>(pixels, palette, frameNumber, settings_);
+        (void)EffectsHelper::writeEffectSamples<WipeTravelSampler>(pixels, palette, timingContext, settings_);
         return defaultFrameDelayMs();
     }
 
@@ -55,7 +56,7 @@ class WipeTravelEffect : public BaseEffect
     {
         // Time for the seam to cross the segment once. Sweep-style effects use
         // the same duration for each leg of the out-and-back motion.
-        uint32_t travelTimeMs = 1000;
+        uint32_t travelRate = 1000;
 
         // Width of the blended transition band around the seam. Zero produces a
         // hard edge, larger values soften the handoff between foreground and
@@ -77,12 +78,12 @@ class WipeTravelEffect : public BaseEffect
     class WipeTravelSampler
     {
       public:
-        WipeTravelSampler(RuntimePaletteInterface& palette, const size_t pixelCount, const uint32_t frameNumber,
-                          const ParameterSettings& settings,
+        WipeTravelSampler(RuntimePaletteInterface& palette, const size_t pixelCount,
+                          const EffectTimingContext& timingContext, const ParameterSettings& settings,
                           const lw::colors::palettes::PaletteSampleOptions<Color>& options)
             : foreground_(palette, options, 0), background_(palette, settings.backgroundMode, options, 0),
               pixelCount_(pixelCount),
-              seamPosition_(EffectsHelper::computeTravelBlendState(frameNumber, settings.travelTimeMs,
+              seamPosition_(EffectsHelper::computeTravelBlendState(timingContext, settings.travelRate,
                                                                    settings.travelMode == TravelMode::BounceRefill)
                                 .seamPosition),
               halfSoftness_(static_cast<uint16_t>(settings.edgeSoftness >> 1U))

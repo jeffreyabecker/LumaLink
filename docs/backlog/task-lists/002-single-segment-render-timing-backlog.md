@@ -133,9 +133,9 @@ Implementation note:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| SRT-09 | todo | Define an internal effect timing context that carries cadence-relative progression and render delta | SRT-05, SRT-08 | Render code has one explicit timing context for effect execution rather than implicit timing through `frameNumber` alone |
-| SRT-10 | todo | Update shared timing helpers to consume documented relative units explicitly | SRT-09 | Helpers used by phase, cycle, travel, spawn, and comparable timing controls no longer rely on render count masquerading as time |
-| SRT-11 | todo | Retain deterministic render counters only for explicit sequencing and diagnostics use cases | SRT-09 | Any remaining frame counter inputs are named and used as counters rather than undocumented time surrogates |
+| SRT-09 | done | Define an internal effect timing context that carries cadence-relative progression and render delta | SRT-05, SRT-08 | Render code has one explicit timing context for effect execution rather than implicit timing through `frameNumber` alone |
+| SRT-10 | done | Update shared timing helpers to consume documented relative units explicitly | SRT-09 | Helpers used by phase, cycle, travel, spawn, and comparable timing controls no longer rely on render count masquerading as time |
+| SRT-11 | done | Retain deterministic render counters only for explicit sequencing and diagnostics use cases | SRT-09 | Any remaining frame counter inputs are named and used as counters rather than undocumented time surrogates |
 | SRT-12 | todo | Document the allowed meanings of render count, relative progression, render delta, and user-facing timing units in code-facing docs | SRT-09, SRT-10, SRT-11 | Future effect work has one documented contract for which timing value to use for which purpose and why `_rate` is the preferred naming pattern for public timing controls |
 
 Implementation note:
@@ -146,9 +146,9 @@ Implementation note:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| SRT-13 | todo | Migrate stateless or mostly stateless palette-phase effects to documented relative timing semantics | SRT-10 | Effects such as fill, color loop, wipe, and comparable palette-phase or travel-based implementations use the new `_rate` timing controls and titles consistently |
-| SRT-14 | todo | Migrate waveform-driven overlays to documented relative timing semantics | SRT-10 | Waveform overlays use the shared relative timing model and expose clearly named `_rate` controls |
-| SRT-15 | todo | Migrate stateful effects that currently derive internal steps from `defaultFrameDelayMs` | SRT-10 | Effects such as `FlickerOverlay` advance internal state from explicit cadence-relative delta rather than assumed per-effect frame delay |
+| SRT-13 | done | Migrate stateless or mostly stateless palette-phase effects to documented relative timing semantics | SRT-10 | Effects such as fill, color loop, wipe, and comparable palette-phase or travel-based implementations use the new `_rate` timing controls and titles consistently |
+| SRT-14 | done | Migrate waveform-driven overlays to documented relative timing semantics | SRT-10 | Waveform overlays use the shared relative timing model and expose clearly named `_rate` controls |
+| SRT-15 | done | Migrate stateful effects that currently derive internal steps from `defaultFrameDelayMs` | SRT-10 | Effects such as `FlickerOverlay` advance internal state from explicit cadence-relative delta rather than assumed per-effect frame delay |
 | SRT-16 | todo | Remove obsolete helper logic and parameter naming that preserve the old pseudo-time behavior | SRT-13, SRT-14, SRT-15 | The new timing path no longer keeps compatibility shims that silently reinterpret frame count as milliseconds or retain misleading `*_time_ms` naming without documentation |
 
 Implementation note:

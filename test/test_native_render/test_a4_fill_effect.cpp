@@ -10,6 +10,7 @@
 #include "colors/palette/Palette.h"
 #include "colors/palette/Sampling.h"
 #include "render/BaseEffect.h"
+#include "render/EffectTimingContext.h"
 #include "render/FillEffect.h"
 #include "render/PaletteDefinitions.h"
 
@@ -85,8 +86,6 @@ void assertPixelsEqual(const std::vector<PicoLED::Color>& actual, const std::vec
 
 } // namespace
 
-
-
 void test_fill_effect_matches_legacy_default_fill_when_motion_is_zero()
 {
     PicoLED::Render::FillEffect effect(16);
@@ -94,7 +93,8 @@ void test_fill_effect_matches_legacy_default_fill_when_motion_is_zero()
         PicoLED::RuntimePalette::parse(PicoLED::makeFullRangeStopPaletteSource("000033", "00FFCC").c_str());
     PixelSurface surface(4);
 
-    const uint32_t delayMs = effect.render(surface.view(), palette, 0);
+    const uint32_t delayMs =
+        effect.render(surface.view(), palette, PicoLED::Render::EffectTimingContext{.renderSequence = 0});
     TEST_ASSERT_EQUAL_UINT32(16, delayMs);
 
     std::vector<PicoLED::Color> expected(4);
@@ -107,7 +107,7 @@ void test_fill_effect_phase_time_scrolls_palette_sampling_over_time()
 {
     PicoLED::Render::FillEffect effect(16);
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::EffectsHelper::PhaseTimeMsParameterId, makeIntValue(256)},
+        {PicoLED::Render::EffectsHelper::PhaseRateParameterId, makeIntValue(256)},
     };
     effect.setParameters(parameters);
 
@@ -118,8 +118,9 @@ void test_fill_effect_phase_time_scrolls_palette_sampling_over_time()
     PixelSurface surface(4);
 
     const uint32_t frameNumber = static_cast<uint32_t>(PicoLED::PaletteDomainMaxIndex);
-    (void)effect.render(surface.view(), palette, frameNumber);
-    const size_t expectedPhaseOffset = PicoLED::Render::EffectsHelper::computePalettePhaseIndex(frameNumber, 256U);
+    const PicoLED::Render::EffectTimingContext timingContext{.renderSequence = frameNumber};
+    (void)effect.render(surface.view(), palette, timingContext);
+    const size_t expectedPhaseOffset = PicoLED::Render::EffectsHelper::computePalettePhaseIndex(timingContext, 256U);
 
     std::vector<PicoLED::Color> expected(4);
     lw::colors::palettes::PaletteSampleOptions<PicoLED::Color> sampleOptions;
@@ -134,10 +135,10 @@ void test_fill_effect_equal_relative_phase_progress_matches_across_scaled_phase_
     PicoLED::Render::FillEffect fastEffect(16);
     PicoLED::Render::FillEffect slowEffect(16);
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> fastParameters = {
-        {PicoLED::Render::EffectsHelper::PhaseTimeMsParameterId, makeIntValue(256)},
+        {PicoLED::Render::EffectsHelper::PhaseRateParameterId, makeIntValue(256)},
     };
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> slowParameters = {
-        {PicoLED::Render::EffectsHelper::PhaseTimeMsParameterId, makeIntValue(512)},
+        {PicoLED::Render::EffectsHelper::PhaseRateParameterId, makeIntValue(512)},
     };
     fastEffect.setParameters(fastParameters);
     slowEffect.setParameters(slowParameters);
@@ -149,8 +150,8 @@ void test_fill_effect_equal_relative_phase_progress_matches_across_scaled_phase_
     PixelSurface fastSurface(4);
     PixelSurface slowSurface(4);
 
-    (void)fastEffect.render(fastSurface.view(), palette, 64);
-    (void)slowEffect.render(slowSurface.view(), palette, 128);
+    (void)fastEffect.render(fastSurface.view(), palette, PicoLED::Render::EffectTimingContext{.renderSequence = 64});
+    (void)slowEffect.render(slowSurface.view(), palette, PicoLED::Render::EffectTimingContext{.renderSequence = 128});
 
     assertPixelsEqual(fastSurface.pixels(), slowSurface.pixels());
 }
@@ -159,14 +160,14 @@ void test_fill_effect_parameter_updates_preserve_existing_sampling_settings()
 {
     PicoLED::Render::FillEffect effect(16);
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::EffectsHelper::PhaseTimeMsParameterId, makeIntValue(256)},
+        {PicoLED::Render::EffectsHelper::PhaseRateParameterId, makeIntValue(256)},
         {PicoLED::Render::EffectsHelper::WrapModeParameterId,
          makeEnumValue(PicoLED::Render::EffectsHelper::WrapModeClamp.data())},
     };
     effect.setParameters(parameters);
 
     parameters = {
-        {PicoLED::Render::EffectsHelper::PhaseTimeMsParameterId, makeIntValue(256)},
+        {PicoLED::Render::EffectsHelper::PhaseRateParameterId, makeIntValue(256)},
     };
     effect.setParameters(parameters);
 
@@ -177,8 +178,9 @@ void test_fill_effect_parameter_updates_preserve_existing_sampling_settings()
     PixelSurface surface(4);
 
     const uint32_t frameNumber = 128;
-    (void)effect.render(surface.view(), palette, frameNumber);
-    const size_t expectedPhaseOffset = PicoLED::Render::EffectsHelper::computePalettePhaseIndex(frameNumber, 256U);
+    const PicoLED::Render::EffectTimingContext timingContext{.renderSequence = frameNumber};
+    (void)effect.render(surface.view(), palette, timingContext);
+    const size_t expectedPhaseOffset = PicoLED::Render::EffectsHelper::computePalettePhaseIndex(timingContext, 256U);
 
     std::vector<PicoLED::Color> expected(4);
     lw::colors::palettes::PaletteSampleOptions<PicoLED::Color> sampleOptions;
@@ -192,7 +194,7 @@ void test_fill_effect_scale_palette_sets_scaled_sample_count_for_direct_fill_sam
 {
     PicoLED::Render::FillEffect effect(16);
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::EffectsHelper::PhaseTimeMsParameterId, makeIntValue(256)},
+        {PicoLED::Render::EffectsHelper::PhaseRateParameterId, makeIntValue(256)},
         {PicoLED::Render::EffectsHelper::ScalePaletteParameterId, makeBoolValue(true)},
     };
     effect.setParameters(parameters);
@@ -204,8 +206,9 @@ void test_fill_effect_scale_palette_sets_scaled_sample_count_for_direct_fill_sam
     PixelSurface surface(4);
 
     const uint32_t frameNumber = static_cast<uint32_t>(PicoLED::PaletteDomainMaxIndex);
-    (void)effect.render(surface.view(), palette, frameNumber);
-    const size_t expectedPhaseOffset = PicoLED::Render::EffectsHelper::computePalettePhaseIndex(frameNumber, 256U);
+    const PicoLED::Render::EffectTimingContext timingContext{.renderSequence = frameNumber};
+    (void)effect.render(surface.view(), palette, timingContext);
+    const size_t expectedPhaseOffset = PicoLED::Render::EffectsHelper::computePalettePhaseIndex(timingContext, 256U);
 
     std::vector<PicoLED::Color> expected(4);
     lw::colors::palettes::PaletteSampleOptions<PicoLED::Color> sampleOptions;
@@ -228,7 +231,7 @@ void test_fill_effect_palette_step_controls_palette_advancement()
     TrackingPalette palette;
     PixelSurface surface(2);
 
-    (void)effect.render(surface.view(), palette, 0);
+    (void)effect.render(surface.view(), palette, PicoLED::Render::EffectTimingContext{.renderSequence = 0});
 
     TEST_ASSERT_EQUAL_UINT32(1, palette.updateCallCount);
     TEST_ASSERT_EQUAL_UINT32(7, palette.lastStep);

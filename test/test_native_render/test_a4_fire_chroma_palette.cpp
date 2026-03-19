@@ -55,8 +55,6 @@ void fillSurface(PixelSurface& surface, const PicoLED::Color& color)
 
 } // namespace
 
-
-
 void test_fire_heat_field_palette_exposes_encoded_hotspot_in_runtime_stops()
 {
     PicoLED::Fire::FireHeatFieldPalette palette;
@@ -117,7 +115,7 @@ void test_fire_brightness_overlay_uses_encoded_hotspot_and_clears_metadata()
     PixelSurface surface(1);
     surface.view()[0] = PicoLED::Fire::writeEncodedHotspot(PicoLED::Color{10000, 5000, 1000, 0, 0}, 65535U);
 
-    (void)effect.render(surface.view(), palette, 0);
+    (void)effect.render(surface.view(), palette, PicoLED::Render::EffectTimingContext{.renderSequence = 0});
 
     TEST_ASSERT_EQUAL_UINT16(10000U, surface.pixels()[0]['R']);
     TEST_ASSERT_EQUAL_UINT16(5000U, surface.pixels()[0]['G']);
@@ -141,7 +139,7 @@ void test_fire_brightness_overlay_can_fall_back_to_derived_hotspot_when_metadata
     surface.view()[0] = PicoLED::Color{40000, 18000, 1000, 0, 0};
     surface.view()[1] = PicoLED::Color{1000, 1000, 40000, 0, 0};
 
-    (void)effect.render(surface.view(), palette, 0);
+    (void)effect.render(surface.view(), palette, PicoLED::Render::EffectTimingContext{.renderSequence = 0});
 
     TEST_ASSERT_TRUE(surface.pixels()[0]['R'] > surface.pixels()[1]['R']);
     TEST_ASSERT_TRUE(surface.pixels()[0]['G'] > surface.pixels()[1]['G']);

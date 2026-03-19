@@ -23,6 +23,7 @@ struct RenderSegmentState
     PicoLED::PixelView pixels;
     uint32_t renderedFrames = 0;
     uint32_t nextEligibleFrameIndex = 0;
+    uint32_t lastRenderedCadenceIndex = 0;
     bool offPixelsCleared = false;
 
     struct FrameRenderResult

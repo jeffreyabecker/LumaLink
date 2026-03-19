@@ -306,11 +306,11 @@ void test_rendering_phase_f_json_query_returns_output_snapshot_payload()
 
 } // namespace
 
-void setUp()
+static void localSetUp()
 {
 }
 
-void tearDown()
+static void localTearDown()
 {
 }
 
@@ -329,5 +329,5 @@ static int runUnitySuite()
 
 int run_test_a2_rendering_message_phase_f()
 {
-    return PicoLED::Test::runConsolidatedSuite(setUp, tearDown, runUnitySuite);
+    return PicoLED::Test::runConsolidatedSuite(localSetUp, localTearDown, runUnitySuite);
 }

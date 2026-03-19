@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "ColorTypes.h"
+#include "render/EffectTimingContext.h"
 #include "render/PaletteDomainCompat.h"
 #include "colors/palette/Sampling.h"
 #include "modules/effects_core/FlickerOverlay.h"
@@ -259,13 +260,11 @@ PicoLED::Color blendColor(const PicoLED::Color& foreground, const PicoLED::Color
 
 } // namespace
 
-
-
 void test_flicker_overlay_with_zero_density_preserves_foreground()
 {
     PicoLED::Render::FlickerOverlay effect(16);
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::EffectsHelper::CycleTimeMsParameterId, makeIntValue(0)},
+        {PicoLED::Render::EffectsHelper::CycleRateParameterId, makeIntValue(0)},
         {PicoLED::Render::EffectsHelper::FlickerDepthParameterId, makeFloatValue(1.0f)},
         {PicoLED::Render::EffectsHelper::DensityParameterId, makeFloatValue(0.0f)},
         {PicoLED::Render::EffectsHelper::BackgroundModeParameterId,
@@ -277,7 +276,7 @@ void test_flicker_overlay_with_zero_density_preserves_foreground()
     PixelSurface surface(3);
     fillSurface(surface, PicoLED::Color{6000, 1000, 500, 0, 0});
 
-    (void)effect.render(surface.view(), palette, 0);
+    (void)effect.render(surface.view(), palette, PicoLED::Render::EffectTimingContext{.renderSequence = 0});
 
     const PicoLED::Color expected{6000, 1000, 500, 0, 0};
 
@@ -291,7 +290,7 @@ void test_flicker_overlay_with_zero_cycle_time_freezes_deterministic_envelope_st
 {
     PicoLED::Render::FlickerOverlay effect(16);
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::EffectsHelper::CycleTimeMsParameterId, makeIntValue(0)},
+        {PicoLED::Render::EffectsHelper::CycleRateParameterId, makeIntValue(0)},
         {PicoLED::Render::EffectsHelper::FlickerDepthParameterId, makeFloatValue(0.75f)},
         {PicoLED::Render::EffectsHelper::DensityParameterId, makeFloatValue(0.5f)},
         {PicoLED::Render::EffectsHelper::BackgroundModeParameterId,
@@ -303,7 +302,7 @@ void test_flicker_overlay_with_zero_cycle_time_freezes_deterministic_envelope_st
     PixelSurface surface(4);
     fillSurface(surface, PicoLED::Color{8000, 2000, 1000, 0, 0});
 
-    (void)effect.render(surface.view(), palette, 0);
+    (void)effect.render(surface.view(), palette, PicoLED::Render::EffectTimingContext{.renderSequence = 0});
 
     const std::size_t envelopeCount = computeEnvelopeCount(surface.pixels().size(), 0.5f);
     const uint16_t maxBlend = PicoLED::Render::EffectsHelper::sanitizeUnitIntervalU16(0.75f);
@@ -327,7 +326,7 @@ void test_flicker_overlay_advances_target_chasing_envelopes_over_time()
 {
     PicoLED::Render::FlickerOverlay effect(16);
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::EffectsHelper::CycleTimeMsParameterId, makeIntValue(64)},
+        {PicoLED::Render::EffectsHelper::CycleRateParameterId, makeIntValue(64)},
         {PicoLED::Render::EffectsHelper::FlickerDepthParameterId, makeFloatValue(0.5f)},
         {PicoLED::Render::EffectsHelper::DensityParameterId, makeFloatValue(1.0f)},
         {PicoLED::Render::EffectsHelper::BackgroundModeParameterId,
@@ -342,9 +341,9 @@ void test_flicker_overlay_advances_target_chasing_envelopes_over_time()
 
     const uint32_t frameDelayMs = 16U;
     const uint32_t cycleTimeMs = 64U;
-    (void)effect.render(surface.view(), palette, 0U);
+    (void)effect.render(surface.view(), palette, PicoLED::Render::EffectTimingContext{.renderSequence = 0});
     fillSurface(surface, PicoLED::Color{6000, 0, 0, 0, 0});
-    (void)effect.render(surface.view(), palette, frameDelayMs);
+    (void)effect.render(surface.view(), palette, PicoLED::Render::EffectTimingContext{.renderSequence = 1, .elapsedMs = frameDelayMs});
 
     const std::size_t envelopeCount = computeEnvelopeCount(surface.pixels().size(), 1.0f);
     const uint16_t maxBlend = PicoLED::Render::EffectsHelper::sanitizeUnitIntervalU16(0.5f);

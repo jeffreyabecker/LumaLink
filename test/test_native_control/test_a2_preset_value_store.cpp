@@ -14,11 +14,11 @@ using PicoLED::ConfigurationManager;
 using PicoLED::PresetValueStore;
 using PicoLED::Test::HostFsFixture;
 
-void setUp()
+static void localSetUp()
 {
 }
 
-void tearDown()
+static void localTearDown()
 {
 }
 
@@ -82,5 +82,5 @@ static int runUnitySuite()
 
 int run_test_a2_preset_value_store()
 {
-    return PicoLED::Test::runConsolidatedSuite(setUp, tearDown, runUnitySuite);
+    return PicoLED::Test::runConsolidatedSuite(localSetUp, localTearDown, runUnitySuite);
 }

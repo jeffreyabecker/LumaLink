@@ -286,12 +286,12 @@ void test_message_bus_dispatch_to_json_document_accepts_authoritative_message_id
 
 } // namespace
 
-void setUp()
+static void localSetUp()
 {
     setMillis(0);
 }
 
-void tearDown()
+static void localTearDown()
 {
 }
 
@@ -313,5 +313,5 @@ static int runUnitySuite()
 
 int run_test_a2_json_message_dispatcher()
 {
-    return PicoLED::Test::runConsolidatedSuite(setUp, tearDown, runUnitySuite);
+    return PicoLED::Test::runConsolidatedSuite(localSetUp, localTearDown, runUnitySuite);
 }

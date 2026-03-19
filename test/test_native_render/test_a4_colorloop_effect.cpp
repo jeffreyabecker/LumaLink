@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "ColorTypes.h"
+#include "render/EffectTimingContext.h"
 #include "render/PaletteDomainCompat.h"
 #include "colors/palette/Sampling.h"
 #include "modules/effects_core/ColorLoopEffect.h"
@@ -55,13 +56,11 @@ PicoLED::Render::EffectParameterValue makeBoolValue(const bool value)
 
 } // namespace
 
-
-
 void test_colorloop_effect_applies_phase_offset_fraction_to_palette_scroll()
 {
     PicoLED::Render::ColorLoopEffect effect(16);
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::EffectsHelper::PhaseTimeMsParameterId, makeIntValue(0)},
+        {PicoLED::Render::EffectsHelper::PhaseRateParameterId, makeIntValue(0)},
         {PicoLED::Render::EffectsHelper::PhaseOffsetFractionParameterId, makeFloatValue(0.5f)},
     };
     effect.setParameters(parameters);
@@ -72,13 +71,16 @@ void test_colorloop_effect_applies_phase_offset_fraction_to_palette_scroll()
             .c_str());
     PixelSurface surface(3);
 
-    (void)effect.render(surface.view(), palette, 0);
+    (void)effect.render(surface.view(), palette, PicoLED::Render::EffectTimingContext{.renderSequence = 0});
 
     lw::colors::palettes::PaletteSampleOptions<PicoLED::Color> options;
     options.wrapMode = lw::colors::palettes::WrapMode::Circular;
     options.blendMode = lw::colors::palettes::BlendMode::Linear;
     const PicoLED::Color expected = lw::colors::palettes::samplePaletteAt<PicoLED::Color>(
-        palette.stops(), PicoLED::Render::EffectsHelper::computePalettePhaseIndex(0, 0, 0.5f), options);
+        palette.stops(),
+        PicoLED::Render::EffectsHelper::computePalettePhaseIndex(
+            PicoLED::Render::EffectTimingContext{.renderSequence = 0}, 0, 0.5f),
+        options);
     TEST_ASSERT_TRUE(surface.pixels()[0] == expected);
 }
 
@@ -86,7 +88,7 @@ void test_colorloop_effect_scale_palette_applies_render_length_to_sampling_domai
 {
     PicoLED::Render::ColorLoopEffect effect(16);
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::EffectsHelper::PhaseTimeMsParameterId, makeIntValue(0)},
+        {PicoLED::Render::EffectsHelper::PhaseRateParameterId, makeIntValue(0)},
         {PicoLED::Render::EffectsHelper::PhaseOffsetFractionParameterId, makeFloatValue(1.0f)},
         {PicoLED::Render::EffectsHelper::ScalePaletteParameterId, makeBoolValue(true)},
     };
@@ -98,14 +100,15 @@ void test_colorloop_effect_scale_palette_applies_render_length_to_sampling_domai
             .c_str());
     PixelSurface surface(4);
 
-    (void)effect.render(surface.view(), palette, 0);
+    (void)effect.render(surface.view(), palette, PicoLED::Render::EffectTimingContext{.renderSequence = 0});
 
     lw::colors::palettes::PaletteSampleOptions<PicoLED::Color> options;
     options.wrapMode = lw::colors::palettes::WrapMode::Circular;
     options.blendMode = lw::colors::palettes::BlendMode::Linear;
     options.scaledSampleCount = surface.pixels().size();
 
-    const size_t phaseIndex = PicoLED::Render::EffectsHelper::computePalettePhaseIndex(0, 0, 1.0f);
+    const size_t phaseIndex = PicoLED::Render::EffectsHelper::computePalettePhaseIndex(
+        PicoLED::Render::EffectTimingContext{.renderSequence = 0}, 0, 1.0f);
     for (size_t index = 0; index < surface.pixels().size(); ++index)
     {
         const PicoLED::Color expected =

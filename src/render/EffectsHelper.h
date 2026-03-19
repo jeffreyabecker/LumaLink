@@ -15,12 +15,12 @@
 namespace PicoLED::Render::EffectsHelper
 {
 
-inline constexpr std::string_view PhaseTimeMsParameterId = "phase_time_ms";
-inline constexpr std::string_view TravelTimeMsParameterId = "travel_time_ms";
+inline constexpr std::string_view PhaseRateParameterId = "phase_rate";
+inline constexpr std::string_view TravelRateParameterId = "travel_rate";
 inline constexpr std::string_view EdgeSoftnessParameterId = "edge_softness";
-inline constexpr std::string_view CycleTimeMsParameterId = "cycle_time_ms";
+inline constexpr std::string_view CycleRateParameterId = "cycle_rate";
 inline constexpr std::string_view PhaseOffsetFractionParameterId = "phase_offset_fraction";
-inline constexpr std::string_view SpawnTimeMsParameterId = "spawn_time_ms";
+inline constexpr std::string_view SpawnRateParameterId = "spawn_rate";
 inline constexpr std::string_view DensityParameterId = "density";
 inline constexpr std::string_view FlickerDepthParameterId = "flicker_depth";
 inline constexpr std::string_view BackgroundLevelParameterId = "background_level";
@@ -352,14 +352,14 @@ class BackgroundColorSampler
     return static_cast<uint16_t>(scaled / static_cast<uint64_t>(denominator));
 }
 
-[[nodiscard]] inline uint16_t computeCyclePhaseU16(const uint32_t frameNumber, const uint32_t cycleTimeMs)
+[[nodiscard]] inline uint16_t computeCyclePhaseU16(const EffectTimingContext& timingContext, const uint32_t cycleTimeMs)
 {
     if (cycleTimeMs == 0)
     {
         return 0;
     }
 
-    const uint32_t remainder = frameNumber % cycleTimeMs;
+    const uint32_t remainder = timingContext.renderSequence % cycleTimeMs;
     return scaleRatioToU16(remainder, cycleTimeMs);
 }
 
@@ -368,8 +368,8 @@ struct TravelBlendState
     uint16_t seamPosition = 65535U;
 };
 
-[[nodiscard]] inline size_t computePalettePhaseIndex(const uint32_t frameNumber, const uint32_t phaseTimeMs,
-                                                     const uint16_t phaseOffsetFraction)
+[[nodiscard]] inline size_t computePalettePhaseIndex(const EffectTimingContext& timingContext,
+                                                     const uint32_t phaseTimeMs, const uint16_t phaseOffsetFraction)
 {
     static constexpr size_t PaletteDomainSize = static_cast<size_t>(PicoLED::PaletteDomainMaxIndex) + 1U;
     const size_t phaseOffset =
@@ -381,21 +381,21 @@ struct TravelBlendState
         return phaseOffset;
     }
 
-    const uint32_t remainder = frameNumber % phaseTimeMs;
+    const uint32_t remainder = timingContext.renderSequence % phaseTimeMs;
     const size_t animatedPhase =
         static_cast<size_t>((static_cast<uint64_t>(remainder) * static_cast<uint64_t>(PaletteDomainSize)) /
                             static_cast<uint64_t>(phaseTimeMs));
     return (phaseOffset + animatedPhase) % PaletteDomainSize;
 }
 
-[[nodiscard]] inline size_t computePalettePhaseIndex(const uint32_t frameNumber, const uint32_t phaseTimeMs,
-                                                     const float phaseOffsetFraction = 0.0f)
+[[nodiscard]] inline size_t computePalettePhaseIndex(const EffectTimingContext& timingContext,
+                                                     const uint32_t phaseTimeMs, const float phaseOffsetFraction = 0.0f)
 {
-    return computePalettePhaseIndex(frameNumber, phaseTimeMs, sanitizeUnitIntervalU16(phaseOffsetFraction));
+    return computePalettePhaseIndex(timingContext, phaseTimeMs, sanitizeUnitIntervalU16(phaseOffsetFraction));
 }
 
-[[nodiscard]] inline TravelBlendState computeTravelBlendState(const uint32_t frameNumber, const uint32_t travelTimeMs,
-                                                              const bool bounceRefill)
+[[nodiscard]] inline TravelBlendState computeTravelBlendState(const EffectTimingContext& timingContext,
+                                                              const uint32_t travelTimeMs, const bool bounceRefill)
 {
     if (travelTimeMs == 0U)
     {
@@ -404,11 +404,11 @@ struct TravelBlendState
 
     if (!bounceRefill)
     {
-        return TravelBlendState{computeCyclePhaseU16(frameNumber, travelTimeMs)};
+        return TravelBlendState{computeCyclePhaseU16(timingContext, travelTimeMs)};
     }
 
     const uint32_t cycleLengthMs = travelTimeMs * 2U;
-    const uint32_t cyclePhaseMs = cycleLengthMs == 0 ? 0U : frameNumber % cycleLengthMs;
+    const uint32_t cyclePhaseMs = cycleLengthMs == 0 ? 0U : timingContext.renderSequence % cycleLengthMs;
 
     if (cyclePhaseMs <= travelTimeMs)
     {
@@ -590,39 +590,39 @@ applySettingsFromParameters(const std::span<std::pair<std::string_view, EffectPa
 {
     for (const auto& [parameterId, value] : parameters)
     {
-        if constexpr (requires(TSettings candidate, const uint32_t parsed) { candidate.phaseTimeMs = parsed; })
+        if constexpr (requires(TSettings candidate, const uint32_t parsed) { candidate.phaseRate = parsed; })
         {
-            if (parameterId == PhaseTimeMsParameterId)
+            if (parameterId == PhaseRateParameterId)
             {
                 if (const int32_t* concreteValue = std::get_if<int32_t>(&value))
                 {
-                    settings.phaseTimeMs = sanitizeMilliseconds(*concreteValue);
+                    settings.phaseRate = sanitizeMilliseconds(*concreteValue);
                 }
 
                 continue;
             }
         }
 
-        if constexpr (requires(TSettings candidate, const uint32_t parsed) { candidate.travelTimeMs = parsed; })
+        if constexpr (requires(TSettings candidate, const uint32_t parsed) { candidate.travelRate = parsed; })
         {
-            if (parameterId == TravelTimeMsParameterId)
+            if (parameterId == TravelRateParameterId)
             {
                 if (const int32_t* concreteValue = std::get_if<int32_t>(&value))
                 {
-                    settings.travelTimeMs = sanitizeMilliseconds(*concreteValue);
+                    settings.travelRate = sanitizeMilliseconds(*concreteValue);
                 }
 
                 continue;
             }
         }
 
-        if constexpr (requires(TSettings candidate, const uint32_t parsed) { candidate.cycleTimeMs = parsed; })
+        if constexpr (requires(TSettings candidate, const uint32_t parsed) { candidate.cycleRate = parsed; })
         {
-            if (parameterId == CycleTimeMsParameterId)
+            if (parameterId == CycleRateParameterId)
             {
                 if (const int32_t* concreteValue = std::get_if<int32_t>(&value))
                 {
-                    settings.cycleTimeMs = sanitizeMilliseconds(*concreteValue);
+                    settings.cycleRate = sanitizeMilliseconds(*concreteValue);
                 }
 
                 continue;
@@ -649,13 +649,13 @@ applySettingsFromParameters(const std::span<std::pair<std::string_view, EffectPa
             }
         }
 
-        if constexpr (requires(TSettings candidate, const uint32_t parsed) { candidate.spawnTimeMs = parsed; })
+        if constexpr (requires(TSettings candidate, const uint32_t parsed) { candidate.spawnRate = parsed; })
         {
-            if (parameterId == SpawnTimeMsParameterId)
+            if (parameterId == SpawnRateParameterId)
             {
                 if (const int32_t* concreteValue = std::get_if<int32_t>(&value))
                 {
-                    settings.spawnTimeMs = sanitizeMilliseconds(*concreteValue);
+                    settings.spawnRate = sanitizeMilliseconds(*concreteValue);
                 }
 
                 continue;
@@ -924,11 +924,11 @@ template <typename TSettings>
 }
 
 template <typename TSampler, typename TSettings>
-void writeEffectSamples(PixelView& pixels, RuntimePaletteInterface& palette, uint32_t frameNumber,
+void writeEffectSamples(PixelView& pixels, RuntimePaletteInterface& palette, const EffectTimingContext& timingContext,
                         const TSettings& settings)
 {
     const auto options = samplingOptionsForRender(settings, pixels.size());
-    auto sampler = TSampler(palette, pixels.size(), frameNumber, settings, options);
+    auto sampler = TSampler(palette, pixels.size(), timingContext, settings, options);
     (void)lw::colors::palettes::writeSampleRange(sampler, pixels);
 }
 } // namespace PicoLED::Render::EffectsHelper

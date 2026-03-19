@@ -30,14 +30,14 @@ void recordSink(const LogEvent& event)
 
 } // namespace
 
-void setUp()
+static void localSetUp()
 {
     fakeNowValue = 0;
     sinkInvocationCount = 0;
     lastSinkEvent = LogEvent{};
 }
 
-void tearDown()
+static void localTearDown()
 {
 }
 
@@ -128,5 +128,5 @@ static int runUnitySuite()
 
 int run_test_a8_logger()
 {
-    return PicoLED::Test::runConsolidatedSuite(setUp, tearDown, runUnitySuite);
+    return PicoLED::Test::runConsolidatedSuite(localSetUp, localTearDown, runUnitySuite);
 }

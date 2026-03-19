@@ -21,7 +21,7 @@ class ColorLoopEffect : public BaseEffect
 {
   public:
     static constexpr uint32_t SyncTypeCode = 0x434C4F4Fu;
-    static constexpr uint32_t DefaultPhaseTimeMs = 8415;
+    static constexpr uint32_t DefaultPhaseRate = 8415;
 
     explicit ColorLoopEffect(const uint32_t defaultFrameDelayMs = BaseEffect::DefaultFrameDelayMs)
         : BaseEffect(defaultFrameDelayMs)
@@ -36,7 +36,8 @@ class ColorLoopEffect : public BaseEffect
     }
 
   protected:
-    uint32_t renderEffect(PixelView& pixels, RuntimePaletteInterface& palette, uint32_t frameNumber) override
+    uint32_t renderEffect(PixelView& pixels, RuntimePaletteInterface& palette,
+                          const EffectTimingContext& timingContext) override
     {
         EffectsHelper::updatePalette(palette, settings_);
 
@@ -46,7 +47,7 @@ class ColorLoopEffect : public BaseEffect
         }
 
         auto sampler =
-            ColorLoopSampler(palette, pixels.size(), frameNumber, settings_, samplingOptionsForRender(pixels.size()));
+            ColorLoopSampler(palette, pixels.size(), timingContext, settings_, samplingOptionsForRender(pixels.size()));
         (void)lw::colors::palettes::writeSampleRange(sampler, pixels);
         return defaultFrameDelayMs();
     }
@@ -56,7 +57,7 @@ class ColorLoopEffect : public BaseEffect
     {
         // Time for one full rotation through palette space. Zero freezes the
         // loop at the current offset.
-        uint32_t phaseTimeMs = DefaultPhaseTimeMs;
+        uint32_t phaseRate = DefaultPhaseRate;
 
         // Starting point within the palette expressed as a closed unit
         // interval in 0..65535 across the full palette span.
@@ -68,11 +69,11 @@ class ColorLoopEffect : public BaseEffect
     class ColorLoopSampler
     {
       public:
-        ColorLoopSampler(RuntimePaletteInterface& palette, const size_t, const uint32_t frameNumber,
+        ColorLoopSampler(RuntimePaletteInterface& palette, const size_t, const EffectTimingContext& timingContext,
                          const ParameterSettings& settings,
                          const lw::colors::palettes::PaletteSampleOptions<Color>& options)
             : palette_(palette), options_(options),
-              phaseIndex_(EffectsHelper::computePalettePhaseIndex(frameNumber, settings.phaseTimeMs,
+              phaseIndex_(EffectsHelper::computePalettePhaseIndex(timingContext, settings.phaseRate,
                                                                   settings.phaseOffsetFraction))
         {
         }

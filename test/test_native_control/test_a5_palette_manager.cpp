@@ -26,11 +26,11 @@ std::string makeStopsSource(std::string_view stops)
 
 } // namespace
 
-void setUp()
+static void localSetUp()
 {
 }
 
-void tearDown()
+static void localTearDown()
 {
 }
 
@@ -209,5 +209,5 @@ static int runUnitySuite()
 
 int run_test_a5_palette_manager()
 {
-    return PicoLED::Test::runConsolidatedSuite(setUp, tearDown, runUnitySuite);
+    return PicoLED::Test::runConsolidatedSuite(localSetUp, localTearDown, runUnitySuite);
 }

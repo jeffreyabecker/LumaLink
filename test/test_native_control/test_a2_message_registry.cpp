@@ -68,11 +68,11 @@ void test_message_registry_removes_owner_registrations_and_updates_version()
 
 } // namespace
 
-void setUp()
+static void localSetUp()
 {
 }
 
-void tearDown()
+static void localTearDown()
 {
 }
 
@@ -86,5 +86,5 @@ static int runUnitySuite()
 
 int run_test_a2_message_registry()
 {
-    return PicoLED::Test::runConsolidatedSuite(setUp, tearDown, runUnitySuite);
+    return PicoLED::Test::runConsolidatedSuite(localSetUp, localTearDown, runUnitySuite);
 }

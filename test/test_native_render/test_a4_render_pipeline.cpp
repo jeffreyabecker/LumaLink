@@ -127,7 +127,7 @@ PicoLED::Color blendColor(const PicoLED::Color& foreground, const PicoLED::Color
 }
 
 uint16_t computeSpaceOverlayLevel(const std::size_t pixelIndex, const std::size_t pixelCount,
-                                  const uint32_t frameNumber, const uint32_t phaseTimeMs,
+                                  const uint32_t frameNumber, const uint32_t phaseRate,
                                   const PicoLED::Render::WaveformEngine::Waveform waveform,
                                   const float phaseOffsetFraction = 0.0f, const float minimumLevel = 0.0f,
                                   const float maximumLevel = 1.0f)
@@ -137,10 +137,12 @@ uint16_t computeSpaceOverlayLevel(const std::size_t pixelIndex, const std::size_
                          : PicoLED::Render::EffectsHelper::scaleRatioToU16(static_cast<uint32_t>(pixelIndex),
                                                                            static_cast<uint32_t>(pixelCount));
     const uint16_t animatedPhase =
-        phaseTimeMs == 0U ? 0U : PicoLED::Render::EffectsHelper::computeCyclePhaseU16(frameNumber, phaseTimeMs);
+        phaseRate == 0U ? 0U
+                        : PicoLED::Render::EffectsHelper::computeCyclePhaseU16(
+                              PicoLED::Render::EffectTimingContext{.renderSequence = frameNumber}, phaseRate);
 
     const PicoLED::Render::WaveformEngine::Settings settings{
-        .cycleTimeMs = 65536U,
+        .cycleRate = 65536U,
         .waveform = waveform,
         .phaseOffsetFraction = static_cast<uint16_t>(
             0U - PicoLED::Render::EffectsHelper::sanitizeWaveformFractionU16(phaseOffsetFraction)),
@@ -166,14 +168,15 @@ class CountingEffect : public BaseEffect
     uint32_t lastFrameNumber = 0;
 
   protected:
-    uint32_t renderEffect(PixelView& pixels, PicoLED::RuntimePaletteInterface&, const uint32_t frameNumber) override
+    uint32_t renderEffect(PixelView& pixels, PicoLED::RuntimePaletteInterface&,
+                          const PicoLED::Render::EffectTimingContext& timingContext) override
     {
         ++renderCount;
-        lastFrameNumber = frameNumber;
+        lastFrameNumber = timingContext.renderSequence;
 
         if (pixels.size() != 0)
         {
-            pixels[0] = PicoLED::Color{static_cast<uint16_t>(frameNumber + 1U), 0, 0, 0, 0};
+            pixels[0] = PicoLED::Color{static_cast<uint16_t>(timingContext.renderSequence + 1U), 0, 0, 0, 0};
         }
 
         return defaultFrameDelayMs();
@@ -198,15 +201,16 @@ class LifecycleTrackingEffect : public BaseEffect
   protected:
     void onBegin(PixelView&, PicoLED::RuntimePaletteInterface&) override { ++beginCalls; }
 
-    uint32_t renderEffect(PixelView& pixels, PicoLED::RuntimePaletteInterface&, const uint32_t frameNumber) override
+    uint32_t renderEffect(PixelView& pixels, PicoLED::RuntimePaletteInterface&,
+                          const PicoLED::Render::EffectTimingContext& timingContext) override
     {
         ++renderCalls;
-        lastRenderedFrameNumber = frameNumber;
+        lastRenderedFrameNumber = timingContext.renderSequence;
         lastRenderedLength = static_cast<uint32_t>(pixels.size());
 
         if (pixels.size() != 0)
         {
-            pixels[0] = PicoLED::Color{static_cast<uint16_t>(frameNumber + 1U), 0, 0, 0, 0};
+            pixels[0] = PicoLED::Color{static_cast<uint16_t>(timingContext.renderSequence + 1U), 0, 0, 0, 0};
         }
 
         lastReturnedFrameDelayMs = defaultFrameDelayMs();
@@ -227,7 +231,8 @@ class SolidColorEffect : public BaseEffect
     [[nodiscard]] uint32_t typeCode() const override { return SyncTypeCode; }
 
   protected:
-    uint32_t renderEffect(PixelView& pixels, PicoLED::RuntimePaletteInterface&, const uint32_t) override
+    uint32_t renderEffect(PixelView& pixels, PicoLED::RuntimePaletteInterface&,
+                          const PicoLED::Render::EffectTimingContext&) override
     {
         for (std::size_t index = 0; index < pixels.size(); ++index)
         {
@@ -261,7 +266,8 @@ class SyncTrackingEffect : public BaseEffect
     }
 
   protected:
-    uint32_t renderEffect(PixelView&, PicoLED::RuntimePaletteInterface&, const uint32_t) override
+    uint32_t renderEffect(PixelView&, PicoLED::RuntimePaletteInterface&,
+                          const PicoLED::Render::EffectTimingContext&) override
     {
         return defaultFrameDelayMs();
     }
@@ -1465,7 +1471,8 @@ void test_base_effect_keeps_timing_separate_from_runtime_state()
 
     LifecycleTrackingEffect effect(10);
 
-    const uint32_t firstFrameDelayMs = effect.render(firstView, *palette, 0);
+    const uint32_t firstFrameDelayMs =
+        effect.render(firstView, *palette, PicoLED::Render::EffectTimingContext{.renderSequence = 0});
 
     TEST_ASSERT_EQUAL_UINT32(10, firstFrameDelayMs);
     TEST_ASSERT_EQUAL_UINT32(1, effect.beginCalls);
@@ -1479,7 +1486,8 @@ void test_base_effect_keeps_timing_separate_from_runtime_state()
     lw::PixelView<PicoLED::Color> secondView(
         std::span<lw::PixelView<PicoLED::Color>::ChunkType>(secondChunks.data(), secondChunks.size()));
 
-    const uint32_t secondFrameDelayMs = effect.render(secondView, *palette, 1);
+    const uint32_t secondFrameDelayMs =
+        effect.render(secondView, *palette, PicoLED::Render::EffectTimingContext{.renderSequence = 1});
 
     TEST_ASSERT_EQUAL_UINT32(1, effect.beginCalls);
     TEST_ASSERT_EQUAL_UINT32(2, effect.renderCalls);

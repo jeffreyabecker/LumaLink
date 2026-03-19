@@ -13,11 +13,11 @@ using PicoLED::HardwareOwner;
 using PicoLED::HardwareResourceType;
 using PicoLED::Test::HostFsFixture;
 
-void setUp()
+static void localSetUp()
 {
 }
 
-void tearDown()
+static void localTearDown()
 {
 }
 
@@ -162,5 +162,5 @@ static int runUnitySuite()
 
 int run_test_a1_hardware_manager_resources()
 {
-    return PicoLED::Test::runConsolidatedSuite(setUp, tearDown, runUnitySuite);
+    return PicoLED::Test::runConsolidatedSuite(localSetUp, localTearDown, runUnitySuite);
 }

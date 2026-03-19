@@ -19,7 +19,7 @@ class FlickerOverlay : public BaseEffect
 {
   public:
     static constexpr uint32_t SyncTypeCode = 0x464C4B4Fu;
-    static constexpr uint32_t DefaultCycleTimeMs = 900;
+    static constexpr uint32_t DefaultCycleRate = 900;
     static constexpr uint16_t DefaultFlickerDepth = 22937U;
     static constexpr uint16_t DefaultDensity = 16384U;
 
@@ -33,7 +33,7 @@ class FlickerOverlay : public BaseEffect
     void setParameters(const std::span<std::pair<std::string_view, EffectParameterValue>>& parameters) override
     {
         const ParameterSettings updated = EffectsHelper::applySettingsFromParameters(parameters, settings_);
-        stateDirty_ = stateDirty_ || updated.cycleTimeMs != settings_.cycleTimeMs ||
+        stateDirty_ = stateDirty_ || updated.cycleRate != settings_.cycleRate ||
                       updated.flickerDepth != settings_.flickerDepth || updated.density != settings_.density;
         settings_ = updated;
     }
@@ -61,7 +61,8 @@ class FlickerOverlay : public BaseEffect
     }
 
   protected:
-    uint32_t renderEffect(PixelView& pixels, RuntimePaletteInterface& palette, const uint32_t frameNumber) override
+    uint32_t renderEffect(PixelView& pixels, RuntimePaletteInterface& palette,
+                          const EffectTimingContext& timingContext) override
     {
         if (pixels.size() == 0U)
         {
@@ -79,8 +80,8 @@ class FlickerOverlay : public BaseEffect
 
         const auto options = makeSamplingOptions();
         const EffectsHelper::BackgroundColorSampler backgroundSampler(palette, settings_.backgroundMode, options);
-        ensureEnvelopeState(envelopeCount, maxBlend, frameNumber);
-        advanceEnvelopeState(frameNumber, maxBlend);
+        ensureEnvelopeState(envelopeCount, maxBlend, timingContext);
+        advanceEnvelopeState(timingContext, maxBlend);
 
         for (std::size_t index = 0; index < pixels.size(); ++index)
         {
@@ -99,7 +100,7 @@ class FlickerOverlay : public BaseEffect
   private:
     struct ParameterSettings
     {
-        uint32_t cycleTimeMs = DefaultCycleTimeMs;
+        uint32_t cycleRate = DefaultCycleRate;
         // Closed unit interval in 0..65535 for maximum blend toward background.
         uint16_t flickerDepth = DefaultFlickerDepth;
         // Closed unit interval in 0..65535 for envelope density across pixels.
@@ -161,25 +162,6 @@ class FlickerOverlay : public BaseEffect
         return EffectsHelper::scaleUnitU16(maxBlend, biased);
     }
 
-    [[nodiscard]] static uint16_t computeEnvelopeBlendLevel(const std::size_t envelopeIndex, const uint32_t frameNumber,
-                                                            const uint32_t cycleTimeMs, const uint16_t maxBlend)
-    {
-        if (cycleTimeMs == 0U)
-        {
-            return computeEnvelopeTargetLevel(envelopeIndex, 0U, maxBlend);
-        }
-
-        const uint32_t timeOffset = hash32(static_cast<uint32_t>(envelopeIndex) ^ SyncTypeCode) % cycleTimeMs;
-        const uint32_t adjustedFrameNumber = frameNumber + timeOffset;
-        const uint32_t segmentIndex = adjustedFrameNumber / cycleTimeMs;
-        const uint32_t elapsedWithinSegment = adjustedFrameNumber % cycleTimeMs;
-        const uint16_t segmentProgress = EffectsHelper::scaleRatioToU16(elapsedWithinSegment, cycleTimeMs);
-
-        const uint16_t startLevel = computeEnvelopeTargetLevel(envelopeIndex, segmentIndex, maxBlend);
-        const uint16_t endLevel = computeEnvelopeTargetLevel(envelopeIndex, segmentIndex + 1U, maxBlend);
-        return EffectsHelper::interpolateUnitU16(startLevel, endLevel, segmentProgress);
-    }
-
     [[nodiscard]] static uint16_t computeChaseStep(const uint16_t currentLevel, const uint16_t targetLevel,
                                                    const uint32_t cycleTicks)
     {
@@ -196,12 +178,12 @@ class FlickerOverlay : public BaseEffect
 
     [[nodiscard]] uint32_t computeCycleTicks() const
     {
-        if (settings_.cycleTimeMs == 0U)
+        if (settings_.cycleRate == 0U)
         {
             return 0U;
         }
 
-        return std::max<uint32_t>(1U, (settings_.cycleTimeMs + defaultFrameDelayMs() - 1U) / defaultFrameDelayMs());
+        return std::max<uint32_t>(1U, (settings_.cycleRate + defaultFrameDelayMs() - 1U) / defaultFrameDelayMs());
     }
 
     [[nodiscard]] static uint16_t advanceLevelTowardTarget(const uint16_t currentLevel, const uint16_t targetLevel,
@@ -245,10 +227,10 @@ class FlickerOverlay : public BaseEffect
     }
 
     [[nodiscard]] EnvelopeState makeEnvelopeState(const std::size_t envelopeIndex, const uint16_t maxBlend,
-                                                  const uint32_t frameNumber) const
+                                                  const EffectTimingContext& timingContext) const
     {
         EnvelopeState envelope{};
-        if (settings_.cycleTimeMs == 0U)
+        if (settings_.cycleRate == 0U)
         {
             envelope.currentLevel = computeEnvelopeTargetLevel(envelopeIndex, 0U, maxBlend);
             envelope.targetLevel = envelope.currentLevel;
@@ -259,14 +241,14 @@ class FlickerOverlay : public BaseEffect
         }
 
         const uint32_t cycleTicks = computeCycleTicks();
-        const uint32_t timeOffset = hash32(static_cast<uint32_t>(envelopeIndex) ^ SyncTypeCode) % settings_.cycleTimeMs;
-        const uint32_t adjustedFrameNumber = frameNumber + timeOffset;
-        const uint32_t segmentIndex = adjustedFrameNumber / settings_.cycleTimeMs;
-        const uint32_t elapsedWithinSegment = adjustedFrameNumber % settings_.cycleTimeMs;
+        const uint32_t timeOffset = hash32(static_cast<uint32_t>(envelopeIndex) ^ SyncTypeCode) % settings_.cycleRate;
+        const uint32_t adjustedFrameNumber = timingContext.renderSequence + timeOffset;
+        const uint32_t segmentIndex = adjustedFrameNumber / settings_.cycleRate;
+        const uint32_t elapsedWithinSegment = adjustedFrameNumber % settings_.cycleRate;
 
         const uint16_t startLevel = computeEnvelopeTargetLevel(envelopeIndex, segmentIndex, maxBlend);
         const uint16_t activeTargetLevel = computeEnvelopeTargetLevel(envelopeIndex, segmentIndex + 1U, maxBlend);
-        const uint16_t segmentProgress = EffectsHelper::scaleRatioToU16(elapsedWithinSegment, settings_.cycleTimeMs);
+        const uint16_t segmentProgress = EffectsHelper::scaleRatioToU16(elapsedWithinSegment, settings_.cycleRate);
 
         envelope.currentLevel = EffectsHelper::interpolateUnitU16(startLevel, activeTargetLevel, segmentProgress);
         envelope.targetLevel = activeTargetLevel;
@@ -280,7 +262,8 @@ class FlickerOverlay : public BaseEffect
         return envelope;
     }
 
-    void ensureEnvelopeState(const std::size_t envelopeCount, const uint16_t maxBlend, const uint32_t frameNumber)
+    void ensureEnvelopeState(const std::size_t envelopeCount, const uint16_t maxBlend,
+                             const EffectTimingContext& timingContext)
     {
         if (!stateDirty_ && envelopes_.size() == envelopeCount)
         {
@@ -290,7 +273,7 @@ class FlickerOverlay : public BaseEffect
         envelopes_.resize(envelopeCount);
         for (std::size_t index = 0; index < envelopeCount; ++index)
         {
-            envelopes_[index] = makeEnvelopeState(index, maxBlend, frameNumber);
+            envelopes_[index] = makeEnvelopeState(index, maxBlend, timingContext);
         }
 
         stateDirty_ = false;
@@ -311,15 +294,14 @@ class FlickerOverlay : public BaseEffect
         }
     }
 
-    void advanceEnvelopeState(const uint32_t frameNumber, const uint16_t maxBlend)
+    void advanceEnvelopeState(const EffectTimingContext& timingContext, const uint16_t maxBlend)
     {
-        if (settings_.cycleTimeMs == 0U || envelopes_.empty())
+        if (settings_.cycleRate == 0U || envelopes_.empty())
         {
             return;
         }
 
-        const uint32_t elapsedMs =
-            renderedFrames_ == 0U || frameNumber <= lastFrameNumber_ ? 0U : frameNumber - lastFrameNumber_;
+        const uint32_t elapsedMs = timingContext.elapsedMs;
         if (elapsedMs == 0U)
         {
             return;

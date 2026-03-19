@@ -88,11 +88,11 @@ void test_serial_control_stream_framer_uses_terminator_to_resynchronize_after_ov
 
 } // namespace
 
-void setUp()
+static void localSetUp()
 {
 }
 
-void tearDown()
+static void localTearDown()
 {
 }
 
@@ -106,5 +106,5 @@ static int runUnitySuite()
 
 int run_test_a6_serial_stream_framer()
 {
-    return PicoLED::Test::runConsolidatedSuite(setUp, tearDown, runUnitySuite);
+    return PicoLED::Test::runConsolidatedSuite(localSetUp, localTearDown, runUnitySuite);
 }

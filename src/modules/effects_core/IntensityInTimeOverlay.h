@@ -17,7 +17,7 @@ class IntensityInTimeOverlay : public BaseEffect
 {
   public:
     static constexpr uint32_t SyncTypeCode = 0x4949544Fu;
-    static constexpr uint32_t DefaultCycleTimeMs = 8415;
+    static constexpr uint32_t DefaultCycleRate = 8415;
 
     explicit IntensityInTimeOverlay(const uint32_t defaultFrameDelayMs = BaseEffect::DefaultFrameDelayMs)
         : BaseEffect(defaultFrameDelayMs)
@@ -32,7 +32,8 @@ class IntensityInTimeOverlay : public BaseEffect
     }
 
   protected:
-    uint32_t renderEffect(PixelView& pixels, RuntimePaletteInterface& palette, const uint32_t frameNumber) override
+    uint32_t renderEffect(PixelView& pixels, RuntimePaletteInterface& palette,
+                          const EffectTimingContext& timingContext) override
     {
         if (pixels.size() == 0U)
         {
@@ -42,7 +43,7 @@ class IntensityInTimeOverlay : public BaseEffect
         EffectsHelper::updatePalette(palette, settings_);
 
         const auto options = makeSamplingOptions();
-        const uint16_t progress = WaveformEngine::computeLevelU16(frameNumber, makeWaveformSettings());
+        const uint16_t progress = WaveformEngine::computeLevelU16(timingContext, makeWaveformSettings());
         const auto sampler =
             lw::colors::palettes::TransitionSampler<Color, EffectsHelper::PixelViewSampler,
                                                     EffectsHelper::BackgroundColorSampler,
@@ -59,7 +60,7 @@ class IntensityInTimeOverlay : public BaseEffect
   private:
     struct ParameterSettings
     {
-        uint32_t cycleTimeMs = DefaultCycleTimeMs;
+        uint32_t cycleRate = DefaultCycleRate;
         WaveformEngine::Waveform waveform = WaveformEngine::Waveform::Sine;
         // Closed unit interval in 0..65535 where 65535 is one full cycle.
         uint16_t phaseOffsetFraction = 0U;
@@ -84,7 +85,7 @@ class IntensityInTimeOverlay : public BaseEffect
     [[nodiscard]] WaveformEngine::Settings makeWaveformSettings() const
     {
         return WaveformEngine::Settings{
-            .cycleTimeMs = settings_.cycleTimeMs,
+            .cycleRate = settings_.cycleRate,
             .waveform = settings_.waveform,
             .phaseOffsetFraction = static_cast<uint16_t>(0U - settings_.phaseOffsetFraction),
             .phaseSkew = settings_.phaseSkew,

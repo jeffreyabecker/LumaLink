@@ -108,11 +108,11 @@ readSerializableDeviceConfig(ConfigurationManager& manager,
 
 } // namespace
 
-void setUp()
+static void localSetUp()
 {
 }
 
-void tearDown()
+static void localTearDown()
 {
 }
 
@@ -249,5 +249,5 @@ static int runUnitySuite()
 
 int run_test_a2_configuration_manager_roundtrip()
 {
-    return PicoLED::Test::runConsolidatedSuite(setUp, tearDown, runUnitySuite);
+    return PicoLED::Test::runConsolidatedSuite(localSetUp, localTearDown, runUnitySuite);
 }

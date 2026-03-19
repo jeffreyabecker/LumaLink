@@ -22,7 +22,7 @@ static constexpr uint16_t SymmetricPhaseSkewU16 = 32768U;
 
 struct Settings
 {
-    uint32_t cycleTimeMs = 1000;
+    uint32_t cycleRate = 1000;
     Waveform waveform = Waveform::Sine;
     uint16_t phaseOffsetFraction = 0U;
     uint16_t phaseSkew = SymmetricPhaseSkewU16;
@@ -142,22 +142,22 @@ struct Settings
     return 0.5f + (0.5f * ((clampedPhase - clampedSkew) / (1.0f - clampedSkew)));
 }
 
-[[nodiscard]] inline uint16_t computeLevelU16(const uint32_t frameNumber, const Settings& settings)
+[[nodiscard]] inline uint16_t computeLevelU16(const EffectTimingContext& timingContext, const Settings& settings)
 {
     const uint16_t upperLevel = std::max(settings.minimumLevel, settings.maximumLevel);
 
-    if (settings.cycleTimeMs == 0U)
+    if (settings.cycleRate == 0U)
     {
         return upperLevel;
     }
 
-    const uint16_t cyclePhase = EffectsHelper::computeCyclePhaseU16(frameNumber, settings.cycleTimeMs);
+    const uint16_t cyclePhase = EffectsHelper::computeCyclePhaseU16(timingContext, settings.cycleRate);
     return computeLevelForPhaseU16(cyclePhase, settings);
 }
 
-[[nodiscard]] inline float computeLevel(const uint32_t frameNumber, const Settings& settings)
+[[nodiscard]] inline float computeLevel(const EffectTimingContext& timingContext, const Settings& settings)
 {
-    return static_cast<float>(computeLevelU16(frameNumber, settings)) / 65535.0f;
+    return static_cast<float>(computeLevelU16(timingContext, settings)) / 65535.0f;
 }
 
 class WaveFormSampler
@@ -165,9 +165,9 @@ class WaveFormSampler
   public:
     explicit constexpr WaveFormSampler(WaveformEngine::Settings settings) : _settings(settings) {}
 
-    constexpr uint16_t operator()(size_t frameNumber) const
+    constexpr uint16_t operator()(size_t spatialPhase) const
     {
-        return WaveformEngine::computeLevelU16(frameNumber, _settings);
+        return WaveformEngine::computeLevelForPhaseU16(static_cast<uint16_t>(spatialPhase), _settings);
     }
 
   private:

@@ -31,7 +31,8 @@ class TestEffect : public BaseEffect
     [[nodiscard]] uint32_t typeCode() const override { return SyncTypeCode; }
 
   protected:
-    uint32_t renderEffect(PixelView&, PicoLED::RuntimePaletteInterface&, uint32_t) override
+    uint32_t renderEffect(PixelView&, PicoLED::RuntimePaletteInterface&,
+                          const PicoLED::Render::EffectTimingContext&) override
     {
         return defaultFrameDelayMs();
     }
@@ -97,8 +98,6 @@ EffectRegistration makeRegistration()
 }
 
 } // namespace
-
-
 
 void test_effect_manager_starts_empty_and_returns_missing_lookup()
 {

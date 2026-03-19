@@ -18,7 +18,7 @@ class IntensityInSpaceOverlay : public BaseEffect
 {
   public:
     static constexpr uint32_t SyncTypeCode = 0x4949534Fu;
-    static constexpr uint32_t DefaultPhaseTimeMs = 8415;
+    static constexpr uint32_t DefaultPhaseRate = 8415;
 
     explicit IntensityInSpaceOverlay(const uint32_t defaultFrameDelayMs = BaseEffect::DefaultFrameDelayMs)
         : BaseEffect(defaultFrameDelayMs)
@@ -33,7 +33,8 @@ class IntensityInSpaceOverlay : public BaseEffect
     }
 
   protected:
-    uint32_t renderEffect(PixelView& pixels, RuntimePaletteInterface& palette, const uint32_t frameNumber) override
+    uint32_t renderEffect(PixelView& pixels, RuntimePaletteInterface& palette,
+                          const EffectTimingContext& timingContext) override
     {
         if (pixels.size() == 0U)
         {
@@ -48,7 +49,7 @@ class IntensityInSpaceOverlay : public BaseEffect
                                                     EffectsHelper::BackgroundColorSampler, ProgressSampler, uint16_t>(
                 EffectsHelper::PixelViewSampler(pixels),
                 EffectsHelper::BackgroundColorSampler(palette, settings_.backgroundMode, options),
-                ProgressSampler(makeWaveformSettings(), settings_.phaseTimeMs, pixels.size(), frameNumber));
+                ProgressSampler(makeWaveformSettings(), settings_.phaseRate, pixels.size(), timingContext));
 
         (void)lw::colors::palettes::writeSampleRange(sampler, pixels);
 
@@ -60,9 +61,9 @@ class IntensityInSpaceOverlay : public BaseEffect
     {
       public:
         ProgressSampler(const WaveformEngine::Settings& settings, const uint32_t phaseTimeMs,
-                        const std::size_t pixelCount, const uint32_t frameNumber)
+                        const std::size_t pixelCount, const EffectTimingContext& timingContext)
             : sampler_(makeSpatialWaveformSettings(settings)), pixelCount_(pixelCount),
-              animatedPhase_(computeAnimatedPhase(frameNumber, phaseTimeMs))
+              animatedPhase_(computeAnimatedPhase(timingContext, phaseTimeMs))
         {
         }
 
@@ -76,14 +77,13 @@ class IntensityInSpaceOverlay : public BaseEffect
         [[nodiscard]] static WaveformEngine::Settings
         makeSpatialWaveformSettings(const WaveformEngine::Settings& settings)
         {
-            WaveformEngine::Settings samplerSettings = settings;
-            samplerSettings.cycleTimeMs = 65536U;
-            return samplerSettings;
+            return settings;
         }
 
-        [[nodiscard]] static uint16_t computeAnimatedPhase(const uint32_t frameNumber, const uint32_t phaseTimeMs)
+        [[nodiscard]] static uint16_t computeAnimatedPhase(const EffectTimingContext& timingContext,
+                                                           const uint32_t phaseTimeMs)
         {
-            return phaseTimeMs == 0U ? 0U : EffectsHelper::computeCyclePhaseU16(frameNumber, phaseTimeMs);
+            return phaseTimeMs == 0U ? 0U : EffectsHelper::computeCyclePhaseU16(timingContext, phaseTimeMs);
         }
 
         WaveformEngine::WaveFormSampler sampler_;
@@ -93,7 +93,7 @@ class IntensityInSpaceOverlay : public BaseEffect
 
     struct ParameterSettings
     {
-        uint32_t phaseTimeMs = DefaultPhaseTimeMs;
+        uint32_t phaseRate = DefaultPhaseRate;
         // Closed unit interval in 0..65535 where 65535 is one full spatial cycle.
         uint16_t phaseOffsetFraction = 0U;
         // Closed unit interval in 0..65535 where 32768 is the symmetric midpoint.
@@ -118,7 +118,6 @@ class IntensityInSpaceOverlay : public BaseEffect
     [[nodiscard]] WaveformEngine::Settings makeWaveformSettings() const
     {
         return WaveformEngine::Settings{
-            .cycleTimeMs = 65536U,
             .waveform = settings_.waveform,
             .phaseOffsetFraction = static_cast<uint16_t>(0U - settings_.phaseOffsetFraction),
             .phaseSkew = settings_.phaseSkew,

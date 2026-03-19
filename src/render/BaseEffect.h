@@ -9,6 +9,7 @@
 #include <variant>
 
 #include "ColorTypes.h"
+#include "render/EffectTimingContext.h"
 #include "render/RuntimePaletteTypes.h"
 
 namespace PicoLED::Render
@@ -33,7 +34,7 @@ class BaseEffect
     virtual void resetRuntimeState()
     {
         renderedFrames_ = 0;
-        lastFrameNumber_ = 0;
+        lastRenderSequence_ = 0;
         initialized_ = false;
     }
     virtual void syncTo(BaseEffect& target) const
@@ -48,7 +49,8 @@ class BaseEffect
     }
     virtual void setParameters(const std::span<std::pair<std::string_view, EffectParameterValue>>& parameters) {}
 
-    [[nodiscard]] uint32_t render(PixelView& pixels, RuntimePaletteInterface& palette, const uint32_t frameNumber)
+    [[nodiscard]] uint32_t render(PixelView& pixels, RuntimePaletteInterface& palette,
+                                  const EffectTimingContext& timingContext)
     {
         if (!initialized_)
         {
@@ -56,9 +58,9 @@ class BaseEffect
             onBegin(pixels, palette);
         }
 
-        const uint32_t nextFrameDelayMs = sanitizeFrameDelayMs(renderEffect(pixels, palette, frameNumber));
+        const uint32_t nextFrameDelayMs = sanitizeFrameDelayMs(renderEffect(pixels, palette, timingContext));
 
-        lastFrameNumber_ = frameNumber;
+        lastRenderSequence_ = timingContext.renderSequence;
         ++renderedFrames_;
         return nextFrameDelayMs;
     }
@@ -69,18 +71,18 @@ class BaseEffect
     void syncRuntimeStateTo(BaseEffect& target) const
     {
         target.renderedFrames_ = renderedFrames_;
-        target.lastFrameNumber_ = lastFrameNumber_;
+        target.lastRenderSequence_ = lastRenderSequence_;
         target.initialized_ = initialized_;
     }
 
     virtual void onBegin(PixelView&, RuntimePaletteInterface&) {}
 
     [[nodiscard]] virtual uint32_t renderEffect(PixelView& pixels, RuntimePaletteInterface& palette,
-                                                uint32_t frameNumber) = 0;
+                                                const EffectTimingContext& timingContext) = 0;
 
     uint32_t defaultFrameDelayMs_ = DefaultFrameDelayMs;
     uint32_t renderedFrames_ = 0;
-    uint32_t lastFrameNumber_ = 0;
+    uint32_t lastRenderSequence_ = 0;
     bool initialized_ = false;
 
   private:

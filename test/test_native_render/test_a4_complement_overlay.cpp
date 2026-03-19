@@ -77,8 +77,6 @@ PicoLED::Color blendTowardComplement(const PicoLED::Color& color, const float bl
 
 } // namespace
 
-
-
 void test_complement_overlay_with_zero_blend_preserves_foreground()
 {
     PicoLED::Render::ComplementOverlay effect(16);
@@ -91,7 +89,7 @@ void test_complement_overlay_with_zero_blend_preserves_foreground()
     PixelSurface surface(2);
     fillSurface(surface, PicoLED::Color{5000, 1500, 250, 0, 3000});
 
-    (void)effect.render(surface.view(), *palette, 0);
+    (void)effect.render(surface.view(), *palette, PicoLED::Render::EffectTimingContext{.renderSequence = 0});
 
     const PicoLED::Color expected{5000, 1500, 250, 0, 3000};
     for (const PicoLED::Color& pixel : surface.pixels())
@@ -112,7 +110,7 @@ void test_complement_overlay_with_full_blend_defaults_to_rgb_only()
     PixelSurface surface(2);
     fillSurface(surface, PicoLED::Color{1000, 2000, 3000, 4000, 5000});
 
-    (void)effect.render(surface.view(), *palette, 10);
+    (void)effect.render(surface.view(), *palette, PicoLED::Render::EffectTimingContext{.renderSequence = 10});
 
     const PicoLED::Color expected = complementColor(PicoLED::Color{1000, 2000, 3000, 4000, 5000});
     for (const PicoLED::Color& pixel : surface.pixels())
@@ -138,7 +136,7 @@ void test_complement_overlay_can_complement_all_channels_when_rgb_only_is_false(
     PixelSurface surface(1);
     fillSurface(surface, PicoLED::Color{1000, 2000, 3000, 4000, 5000});
 
-    (void)effect.render(surface.view(), *palette, 10);
+    (void)effect.render(surface.view(), *palette, PicoLED::Render::EffectTimingContext{.renderSequence = 10});
 
     const PicoLED::Color expected = complementColor(PicoLED::Color{1000, 2000, 3000, 4000, 5000}, false);
     TEST_ASSERT_TRUE(surface.pixels()[0] == expected);
@@ -156,7 +154,7 @@ void test_complement_overlay_with_partial_blend_interpolates_toward_complement()
     PixelSurface surface(1);
     fillSurface(surface, PicoLED::Color{8000, 12000, 16000, 20000, 24000});
 
-    (void)effect.render(surface.view(), *palette, 123);
+    (void)effect.render(surface.view(), *palette, PicoLED::Render::EffectTimingContext{.renderSequence = 123});
 
     const PicoLED::Color expected = blendTowardComplement(PicoLED::Color{8000, 12000, 16000, 20000, 24000}, 0.25f);
     TEST_ASSERT_TRUE(surface.pixels()[0] == expected);
