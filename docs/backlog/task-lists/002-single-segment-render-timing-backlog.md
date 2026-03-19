@@ -17,7 +17,7 @@ Keep this backlog focused on one problem:
 
 - a single segment with an ordered effect-stage pipeline,
 - one authoritative render cadence owned by the pipeline,
-- a future-facing assumption of one fixed global renderer `CadenceQuantumMs`,
+- a future-facing assumption of one tick per pipeline invocation, with no wall-clock quantum divisor,
 - effect timing controls that should no longer promise wall-clock or absolute elapsed-millisecond behavior,
 - migration to relative timing semantics without reopening the full Core 1 lifecycle redesign,
 - a lighter `EffectTimingContext` that carries only the relative cadence data effects actually need,
@@ -195,19 +195,57 @@ Phase E note:
 - This phase also includes code-facing terminology cleanup so helpers, context fields, and comments use tick or ticks when they are describing the fixed-quantum contract.
 - The concrete follow-on enforcement work is now identified as: centralizing delay quantization in the renderer seam, removing the per-call quantum argument from `RenderSegmentState::renderDueFrame(...)`, and treating non-default cadence quantum values as a renderer-level configuration invariant rather than an effect-facing concern.
 
-## Phase F - Regression Coverage And Documentation Cleanup
+## Phase F - Separate Scheduling From Rendering
+
+### Design Rationale
+
+The current contract has `renderEffect(...)` return `uint32_t nextScheduleHintTicks`. This conflates two separate responsibilities in one call:
+
+- **rendering** — write pixels given the current timing context, no other side effects
+- **scheduling** — tell the pipeline when this effect is worth calling again
+
+Because the hint travels through the return value, every effect must answer both questions on every render. That coupling produced the old `DefaultScheduleHintTicks = 33` problem: a single magic constant tried to be both a "reasonable frame rate" and a scheduling optimization, and it was neither.
+
+The correct design separates the two concerns so they can evolve independently:
+
+- `renderEffect(...)` returns `void`. It writes pixels. It has no opinion about scheduling.
+- `BaseEffect` adds a separate `virtual uint32_t computeScheduleHint(const EffectTimingContext&) const` that defaults to `1` (wake every tick). The pipeline calls this after rendering all stages on the segment to compute `nextEligibleFrameIndex`.
+- `EffectsHelper` provides `computeRateBasedScheduleHint(rate, densityDivisor)` as a free helper for overrides that want to derive a coarser wake interval from a `_rate` parameter.
+
+This design has better properties than patching the default:
+
+- The render path is pure: pixels in, pixels out, timing context in, nothing else.
+- Skip-safe effects declare their skip policy once in `computeScheduleHint`, not mixed through conditionals in `renderEffect`.
+- Stateful effects that cannot skip simply do not override `computeScheduleHint`, and the default of `1` applies automatically.
+- Adding or changing a hint policy for an effect never touches its render logic.
+- Testing pixel output and testing scheduling behavior become independent.
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| SRT-22 | todo | Add native tests proving relative timing controls behave consistently under the fixed-quantum tick contract | SRT-13, SRT-14, SRT-15, SRT-18 | Equivalent relative timing settings produce the intended tick-relative behavior without relying on absolute elapsed-time semantics |
-| SRT-23 | todo | Add native tests for mixed stage update hints on one shared animation clock | SRT-08, SRT-13, SRT-15, SRT-17 | A slower stage and a faster stage can coexist without diverging their shared cadence-tick time base |
-| SRT-24 | todo | Update render timing docs to describe the implemented single-segment timing model after the fixed-quantum redesign | SRT-20, SRT-22, SRT-23 | The relevant usage docs describe cadence ownership and tick-relative timing semantics as actually implemented |
-| SRT-25 | todo | Re-audit remaining render tests, helpers, and code comments for hidden absolute-time or render-count-as-time assumptions | SRT-16, SRT-18, SRT-19, SRT-22, SRT-23 | No in-tree tests, helpers, code comments, or timing docs still rely on absolute-time or pseudo-time contracts unless they are explicitly marked as deferred follow-on work |
+| SRT-26 | todo | Change `renderEffect(...)` to return `void` in `BaseEffect` and update `BaseEffect::render(...)` to remove the return-value forwarding path | SRT-19, SRT-21 | `renderEffect` has a `void` return; `BaseEffect::render(...)` no longer returns a hint; all first-party effects compile with the new signature |
+| SRT-27 | todo | Add `virtual uint32_t computeScheduleHint(const EffectTimingContext&) const` to `BaseEffect` defaulting to `1` | SRT-26 | `BaseEffect` exposes the new virtual; the default implementation returns `1`; `RenderSegmentState` calls `computeScheduleHint` on each stage after the render loop to compute the minimum hint and advance `nextEligibleFrameIndex` |
+| SRT-28 | todo | Remove `defaultScheduleHintTicks_`, `DefaultScheduleHintTicks`, and the related constructor parameter from `BaseEffect` | SRT-27 | The field, constant, and constructor parameter no longer exist; `syncTo` no longer copies a hint field |
+| SRT-29 | todo | Add `EffectsHelper::computeRateBasedScheduleHint(uint32_t rate, uint32_t densityDivisor)` | SRT-27 | A free function returns `max(1u, rate / densityDivisor)`; a named constant `EffectsHelper::DefaultScheduleHintDensity` provides the standard divisor; the helper is the only place this formula lives |
+| SRT-30 | todo | Override `computeScheduleHint` in skip-safe effects to return a rate-derived hint | SRT-29 | Effects whose output is a pure function of `tickIndex` (such as `FillEffect`, `ColorLoopEffect`, `IntensityInTimeOverlay`, `IntensityInSpaceOverlay`, `WipeTravelEffect`) override `computeScheduleHint` using `computeRateBasedScheduleHint` from their dominant `_rate` parameter |
+| SRT-31 | todo | Add native tests that verify pixel output is identical for a skip-safe effect called every tick versus called at its rate-derived hint stride | SRT-30 | Tests render a skip-safe effect at two different call frequencies against the same `tickIndex` values and assert identical pixel output, proving `computeScheduleHint` is an efficiency hint not a phase clock |
+| SRT-32 | todo | Update the timing contract doc to describe the split render/hint API as the finalized scheduling model | SRT-27, SRT-30, SRT-31 | The timing contract doc states: `renderEffect` writes pixels only; `computeScheduleHint` is queried separately after all stages render; the base default is `1`; skip-safe effects override with rate-derived values; stateful effects that require every-tick calls do not override |
 
-Phase F note:
+Phase F notes:
 
-- Earlier follow-on work already landed useful cadence-invariant and shared-clock coverage, but this phase should revalidate that coverage against the lighter fixed-quantum contract.
-- Documentation cleanup is intentionally last so the docs reflect the post-redesign timing model instead of the heavier intermediate one.
+- The old `renderEffect` return value was a scheduling hint that leaked into the rendering contract. Separating it means effects no longer need to know or care about scheduling to write correct pixels.
+- `computeScheduleHint` receiving the `EffectTimingContext` matters: a future effect could vary its wake interval based on animation state (e.g., return `1` during a fast transition, larger during a slow hold) without touching render logic.
+- Effects that are stateful and advance from `tickDelta` (such as `FlickerOverlay`, `SparkleOverlay`) do not override `computeScheduleHint`. The base default of `1` applies and is correct. No explicit "must return 1" comment is needed because no override means no opinion.
+- The `densityDivisor` in `computeRateBasedScheduleHint` should be a named constant, not a per-call magic number. A value around `32`–`64` means the effect wakes roughly 32–64 times per animation cycle, which is sufficient for smooth visual output.
+- SRT-28 should land in the same commit as SRT-26 so no intermediate state carries dead fields.
+- `computeScheduleHint` must not have side effects. If an effect wants to communicate state to the scheduler beyond a tick count, that is out of scope for this backlog.
+
+## Sequencing Notes — Phase F Addendum
+
+- The signature change to `renderEffect` (SRT-26) must land before any other Phase F work, since everything else depends on it compiling.
+- The default of `1` is not a configuration choice; it is the mathematically safe value. Do not make it overridable at construction time — that is the pattern being removed.
+- `computeScheduleHint` is called by `RenderSegmentState` after all stages have rendered, using the same `EffectTimingContext` that was passed to `renderEffect`. The minimum across all stages sets `nextEligibleFrameIndex`, same as today but through the new channel.
+- Do not add a `setScheduleHint(...)` setter or any other in-render side channel. The separation only works if rendering and hint computation are genuinely independent paths.
+- The `EffectsHelper::DefaultScheduleHintDensity` constant should be introduced in the same commit as `computeRateBasedScheduleHint` so no override ever inlines a bare integer divisor.
 
 ## Sequencing Notes
 
@@ -266,24 +304,131 @@ Recommended naming direction for this backlog:
   - timing docs no longer describe the intended contract in absolute elapsed-time terms,
   - the follow-on renderer-enforcement slice is called out explicitly rather than mixed into this redesign.
 
-### SRT-T5 Regression And Documentation Closure
+### SRT-T5 Render/Schedule Separation
 
-- Story: revalidate tests and docs after the fixed-quantum redesign so the final backlog state reflects the lighter contract rather than the intermediate one.
-- Depends on: SRT-22, SRT-23, SRT-24, SRT-25.
+- Story: restructure `BaseEffect` so that rendering pixels and declaring a wake hint are separate virtual operations, removing the return-value coupling that produced the implicit 33-tick frame rate.
+- Depends on: SRT-26, SRT-27, SRT-28, SRT-29, SRT-30, SRT-31.
 - DoD:
-  - cadence-invariant and mixed-stage coverage match the tick-relative contract,
-  - docs describe the implemented model in the same units used by helpers and parameters,
-  - remaining absolute-time or cadence-interval wording is either removed or explicitly marked as historical.
+  - `renderEffect(...)` returns `void` for all first-party effects,
+  - `computeScheduleHint(...)` is the sole channel for schedule hints and defaults to `1`,
+  - `defaultScheduleHintTicks_` and `DefaultScheduleHintTicks` no longer exist in `BaseEffect`,
+  - `RenderSegmentState` queries `computeScheduleHint` on each stage after the pixel-write loop to compute the minimum hint,
+  - skip-safe effects override `computeScheduleHint` to return a `computeRateBasedScheduleHint` value,
+  - stateful effects have no `computeScheduleHint` override and receive the default of `1`,
+  - native tests confirm that skip-safe effects produce identical pixel output when called every tick or at their hint stride.
+
+### SRT-T6 Tick Model Completion And Documentation Closure
+
+- Story: remove `CadenceQuantumMs`, introduce the unified rate-increment interpretation, migrate helpers and defaults, then lock in regression coverage and updated docs.
+- Depends on: SRT-33, SRT-34, SRT-35, SRT-36, SRT-37, SRT-38, SRT-39, SRT-22, SRT-23, SRT-24, SRT-25.
+- DoD:
+  - `loop()` takes no timing argument; `pipelineCadenceIndex_++` is the only tick advance,
+  - `CadenceQuantumMs` and `PICOLED_CADENCE_QUANTUM_MS` do not exist anywhere in the tree,
+  - `computeRateIncrement(tickDelta, rate)` is the canonical rate interpretation function in `EffectsHelper`,
+  - all phase helpers use the increment-per-tick model internally,
+  - all `Default*Rate` constants carry calibration comments for 60-FPS cadence,
+  - native regression tests cover rate-increment semantics and mixed-stage hint independence,
+  - timing docs describe the implemented model with no period-model or ms-period wording.
+
+## Phase G — Tick Model Completion, Rate Semantics Unification, And Documentation Closure
+
+### Design Rationale
+
+Phase E established the fixed-quantum mental model and Phase F separates rendering from scheduling. Phase G completes the work by making the tick model structurally enforced rather than assumed, and by giving all `_rate` parameters a single, unambiguous mathematical interpretation.
+
+**Removing `CadenceQuantumMs`**
+
+`CadenceQuantumMs = 1` currently means the pipeline divides `millis()` by 1, so `tickIndex ≈ millis()`. That is an accidental identity. The real intent is that one tick equals one pipeline invocation. The FreeRTOS render task fires at a fixed interval (≈ 60 FPS, 16.67 ms); the pipeline does not need to know that interval in milliseconds — it just needs to count calls.
+
+Removing `CadenceQuantumMs` and the `nowMs` parameter from `loop()` makes this structural:
+
+- `pipelineCadenceIndex_` increments by 1 on each `loop()` call.
+- The FreeRTOS task owns the wall-clock period; the pipeline owns only the counter.
+- Test code and the native simulator work in raw tick counts rather than in milliseconds divided by a quantum constant.
+
+**Unified rate interpretation: increment per tick**
+
+The existing helpers use a *period* model: `rate` is the number of ticks per full animation cycle, and phase is `(tickIndex % rate)`. This is natural for "how long should one cycle take?" thinking, but it creates an implicit inverse relationship between the numeric value and perceived speed (higher rate = slower animation), and it means phase arithmetic always bottoms out in a modulo operation.
+
+The new model uses an *increment* interpretation: `rate` is the number of phase units advanced per single tick, and the canonical function is:
+
+```cpp
+[[nodiscard]] inline uint32_t computeRateIncrement(uint32_t tickDelta, uint32_t rate)
+{
+    return tickDelta * rate;
+}
+```
+
+Phase position at any tick then becomes `tickIndex * rate`, exploiting natural unsigned integer wrap. The key properties:
+
+- **Skip-safe by construction**: `tickIndex` already accounts for any skipped invocations; no residual or accumulator is needed.
+- **Consistent**: every `_rate` parameter across all effects and helpers obeys the same formula.
+- **Intuitive direction**: higher rate = faster animation, matching the UX expectation of a "rate" or "speed" knob.
+- **Calibration**: for a U16 phase domain (0–65535), one full cycle takes `65536 / rate` ticks. At 60 FPS: `rate ≈ 1092` gives a 1-second cycle; `rate ≈ 109` gives a 10-second cycle.
+
+**Phase helper migration**
+
+`computeTickCyclePhaseU16`, `computeTickPalettePhaseIndex`, and `computeTickTravelBlendState` are updated to accept a `rate` (increment per tick) rather than a period. The internal computation changes from `(tickIndex % period) / period` to `(tickIndex * rate) % domain`, maintaining skip-safety and removing the modulo-before-scale pattern.
+
+`FireHeatFieldPalette::computePhaseAdvance` already advances an accumulator by `tickDelta * phaseRate / 255`. It is brought into alignment by routing through `computeRateIncrement` and removing the bespoke scaling formula.
+
+**Default value calibration**
+
+All `Default*Rate` constants are updated to values calibrated for a 60-FPS tick cadence using the increment-per-tick interpretation. Old defaults that encoded millisecond cycle periods are replaced. The authoritative calibration reference is the FreeRTOS render task target period.
+
+| Field | Owner | Old default (ms-period model) | New default (increment/tick, 60 FPS) | Notes |
+|---|---|---|---|---|
+| `FillEffect::DefaultPhaseRate` | `FillEffect::Settings::phaseRate` | 8415 | 109 | ≈ 10-second palette cycle |
+| `ColorLoopEffect::DefaultPhaseRate` | `ColorLoopEffect::Settings::phaseRate` | 8415 | 109 | same |
+| `IntensityInSpaceOverlay::DefaultPhaseRate` | `IntensityInSpaceOverlay::Settings::phaseRate` | 8415 | 109 | same |
+| `IntensityInTimeOverlay::DefaultCycleRate` | `IntensityInTimeOverlay::Settings::cycleRate` | 8415 | 109 | same |
+| `FlickerOverlay::DefaultCycleRate` | `FlickerOverlay::Settings::cycleRate` | 900 | 1092 | ≈ 1-second flicker cycle |
+| `WaveformEngine::Settings::cycleRate` | inline struct default | 1000 | 1092 | ≈ 1-second waveform cycle |
+| `SparkleOverlay::DefaultSpawnRate` | `SparkleOverlay::Settings::spawnRate` | 120 | 7 | ≈ 7 spawns per tick (~420/sec) |
+| `WipeTravelEffect::Settings::travelRate` | no constant | 1000 | 1092 | ≈ 1-second travel duration |
+
+`Fire::DefaultPhaseRate` (uint8_t, `FireHeatFieldPalette`) keeps its existing domain but its advance formula is unified through `computeRateIncrement`.
+
+| ID | Status | Task | Depends On | Definition of Done |
+|---|---|---|---|---|
+| SRT-33 | todo | Remove `PICOLED_CADENCE_QUANTUM_MS` macro, `CadenceQuantumMs` constant, and `nowMs` parameter from `RenderPipeline::loop()` | SRT-21, SRT-32 | `loop()` takes no timing argument; `pipelineCadenceIndex_` increments by 1 per call; macro and constant are removed from `RenderPipeline.h`; `.cpp` no longer contains any division by a quantum |
+| SRT-34 | todo | Update the FreeRTOS render task and all `loop()` call sites to not pass `millis()` or any wall-clock value | SRT-33 | `Tasks.cpp` render task calls `pipeline.loop()` with no argument; all other call sites (native entry points, tests) updated accordingly |
+| SRT-35 | todo | Update `NativeRenderSimulator` to drive the pipeline with tick counts instead of wall-clock milliseconds | SRT-33, SRT-34 | Simulator accepts `durationTicks` (or derives a tick count from a `fps + durationMs` pair for human-readable test configs); no `cadenceQuantumMs` division or multiplication remains in the simulate loop |
+| SRT-36 | todo | Add `EffectsHelper::computeRateIncrement(uint32_t tickDelta, uint32_t rate)` as the canonical rate interpretation function | SRT-33 | A free function in `EffectsHelper` returns `tickDelta * rate`; code comment states the contract: rate = phase units advanced per single tick; this is the only place the formula lives |
+| SRT-37 | todo | Migrate `computeTickCyclePhaseU16`, `computeTickPalettePhaseIndex`, and `computeTickTravelBlendState` to the increment-per-tick semantics | SRT-36 | Helpers compute position as `(tickIndex * rate) % domain` rather than `(tickIndex % period) / period`; callers that passed a period now pass a rate; period-based overloads are removed or marked deprecated |
+| SRT-38 | todo | Migrate `FireHeatFieldPalette::computePhaseAdvance` to use `computeRateIncrement` | SRT-36 | The bespoke `1U + (updateTicks * phaseRate / 255U)` formula is replaced by a call through `computeRateIncrement`; the uint8 phaseRate domain is preserved |
+| SRT-39 | todo | Update all `Default*Rate` constants and inline defaults to values calibrated for the 60-FPS increment-per-tick model | SRT-37, SRT-38 | Every `DefaultPhaseRate`, `DefaultCycleRate`, `DefaultSpawnRate`, and inline rate default carries a comment stating the target cycle duration in ticks and wall-clock equivalent at 60 FPS; old ms-period values are gone |
+| SRT-22 | todo | Add native tests proving relative timing controls behave consistently under the tick-increment model after the helpers are migrated | SRT-37, SRT-38, SRT-39 | Tests verify that equivalent `_rate` settings produce the intended phase progression in ticks without relying on ms-period semantics or `CadenceQuantumMs` |
+| SRT-23 | todo | Add native tests for mixed stage schedule hints sharing one animation clock | SRT-27, SRT-37 | A slower stage and a faster stage coexist without diverging their shared cadence-tick time base; hint-stride independence is verified against the new rate-increment helpers |
+| SRT-24 | todo | Update render timing docs and `single-segment-render-timing-contract.md` to describe the tick-increment rate model and the absence of `CadenceQuantumMs` | SRT-33, SRT-39, SRT-22, SRT-23 | The contract doc and relevant usage docs describe: one tick = one pipeline invocation; rate = phase units per tick; calibration table is present; no ms-period or `CadenceQuantumMs` wording survives |
+| SRT-25 | todo | Re-audit remaining render tests, helpers, and code comments for hidden ms-period or render-count-as-time assumptions | SRT-22, SRT-23, SRT-37, SRT-38 | No in-tree tests, helpers, code comments, or timing docs still rely on period-model semantics, `CadenceQuantumMs`-based arithmetic, or pseudo-time contracts unless explicitly marked as deferred |
+
+Phase G notes:
+
+- SRT-33 through SRT-35 (pipeline and simulator changes) must land as a set — stranded intermediate states where `loop()` has no `nowMs` but the simulator still divides by `CadenceQuantumMs` are not valid build states.
+- SRT-36 introduces the formula; SRT-37 and SRT-38 are the only two consumers of `computeRateIncrement` at this stage. Do not generalise `computeRateIncrement` further than `tickDelta * rate` without a concrete caller driving it.
+- SRT-39 (default recalibration) should be a dedicated commit so the default value changes are reviewable in isolation from the helper math changes.
+- The `NativeRenderSimulator` `durationTicks` vs. `durationMs + fps` question (SRT-35) should be resolved before merging SRT-35: prefer whichever form makes existing `.json` test fixtures easiest to reason about.
+- Regression tests (SRT-22, SRT-23) are intentionally after SRT-37–39 so they are written against the final rate-increment API, not the period-based helpers.
+- Test files that currently use `100U / RenderPipeline::CadenceQuantumMs` or similar arithmetic must be updated as part of SRT-34/SRT-35 so they remain semantically correct in raw tick terms.
 
 ## Completion Gate
 
 This backlog is complete when all of the following are true:
 
 - the single-segment pipeline has one authoritative cadence owner,
-- the effect timing contract assumes one fixed global renderer `CadenceQuantumMs`,
+- `loop()` takes no timing argument and `pipelineCadenceIndex_` is incremented by 1 on each call — one tick equals one pipeline invocation,
+- `CadenceQuantumMs` and `PICOLED_CADENCE_QUANTUM_MS` do not exist anywhere in the tree,
 - effect-returned delays act only as scheduling hints,
+- `computeRateIncrement(tickDelta, rate)` is the canonical interpretation of all `_rate` values — rate means phase units advanced per single tick,
+- all phase, cycle, travel, and spawn helpers use the increment-per-tick model internally,
+- all `Default*Rate` constants carry calibration comments stating the target cycle duration and wall-clock equivalent at 60 FPS,
 - effect timing controls use clearly named and documented tick-relative `_rate` units,
 - skipping renders for efficiency does not distort the configured relative animation behavior,
 - multiple stages on one segment share one time basis,
 - `EffectTimingContext` no longer carries redundant absolute-time fields for the effect-facing contract,
-- no first-party effect or timing doc still depends on the old render-count-as-time or absolute-elapsed-time contract.
+- no first-party effect or timing doc still depends on the old render-count-as-time, ms-period, or absolute-elapsed-time contract,
+- `renderEffect(...)` returns `void` and carries no scheduling responsibility,
+- schedule hints are communicated through a dedicated `computeScheduleHint(...)` virtual that defaults to `1`,
+- skip-safe effects override `computeScheduleHint` with a rate-derived value,
+- stateful effects that require every-tick rendering carry no `computeScheduleHint` override.
