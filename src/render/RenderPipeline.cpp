@@ -707,9 +707,9 @@ bool RenderPipeline::showOutputs()
     return showedAny;
 }
 
-bool RenderPipeline::loop(const uint32_t nowMs)
+bool RenderPipeline::loop()
 {
-    pipelineCadenceIndex_ = (CadenceQuantumMs > 0U) ? nowMs / CadenceQuantumMs : nowMs;
+    const uint32_t tick = pipelineCadenceIndex_++;
 
     if (!commandQueueDrainer_.drain())
     {
@@ -721,7 +721,7 @@ bool RenderPipeline::loop(const uint32_t nowMs)
         return false;
     }
 
-    return frameRenderer_.renderDueFrame(pipelineCadenceIndex_);
+    return frameRenderer_.renderDueFrame(tick);
 }
 
 } // namespace PicoLED

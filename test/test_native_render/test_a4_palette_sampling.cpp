@@ -166,7 +166,7 @@ void test_palette_sampling_samples_static_palette_by_id()
     PipelineFixture fixture(makePaletteSourceForSelection("aurora"));
     initializePipelineFixture(fixture, 3);
 
-    TEST_ASSERT_TRUE(fixture.pipeline.loop(0));
+    TEST_ASSERT_TRUE(fixture.pipeline.loop());
 
     PicoLED::RuntimePaletteHandle aurora = buildPaletteFromSource(makePaletteSourceForSelection("aurora"));
     TEST_ASSERT_TRUE(static_cast<bool>(aurora));
@@ -182,7 +182,7 @@ void test_palette_sampling_missing_palette_id_uses_resolved_fallback()
     PipelineFixture fixture({});
     initializePipelineFixture(fixture, 2);
 
-    TEST_ASSERT_TRUE(fixture.pipeline.loop(0));
+    TEST_ASSERT_TRUE(fixture.pipeline.loop());
 
     const std::string fallbackSource = PicoLED::makeFullRangeStopPaletteSource("000000", "FFFFFF");
     PicoLED::RuntimePaletteHandle fallback = buildPaletteFromSource(fallbackSource);
@@ -204,10 +204,12 @@ void test_palette_sampling_uses_generator_backed_palette_across_successive_frame
     PipelineFixture fixture(makePaletteSourceForSelection("cycle"));
     initializePipelineFixture(fixture, 4);
 
-    TEST_ASSERT_TRUE(fixture.pipeline.loop(0));
+    TEST_ASSERT_TRUE(fixture.pipeline.loop());
     const std::vector<PicoLED::Color> before = renderedPixels(fixture.pipeline);
 
-    TEST_ASSERT_TRUE(fixture.pipeline.loop(1000));
+    for (int i = 0; i < 32; ++i)
+        (void)fixture.pipeline.loop();
+    TEST_ASSERT_TRUE(fixture.pipeline.loop());
     const std::vector<PicoLED::Color> after = renderedPixels(fixture.pipeline);
 
     TEST_ASSERT_FALSE(before == after);
@@ -218,13 +220,13 @@ void test_palette_binding_rebinds_selected_palette_after_palette_edit()
     PipelineFixture fixture(makePaletteSourceForSelection("aurora"));
     initializePipelineFixture(fixture, 2);
 
-    TEST_ASSERT_TRUE(fixture.pipeline.loop(0));
+    TEST_ASSERT_TRUE(fixture.pipeline.loop());
     const std::vector<PicoLED::Color> before = renderedPixels(fixture.pipeline);
 
     const std::string updatedSource = PicoLED::makeFullRangeStopPaletteSource("FF0000", "00FF00");
     TEST_ASSERT_TRUE(fixture.renderingManager.setSegmentPalette("main", updatedSource));
 
-    TEST_ASSERT_TRUE(fixture.pipeline.loop(1000));
+    TEST_ASSERT_TRUE(fixture.pipeline.loop());
     const std::vector<PicoLED::Color> after = renderedPixels(fixture.pipeline);
 
     TEST_ASSERT_FALSE(before == after);
@@ -235,7 +237,7 @@ void test_palette_binding_rebinds_removed_palette_to_fallback()
     PipelineFixture fixture(makePaletteSourceForSelection("aurora"));
     initializePipelineFixture(fixture, 2);
 
-    TEST_ASSERT_TRUE(fixture.pipeline.loop(0));
+    TEST_ASSERT_TRUE(fixture.pipeline.loop());
     TEST_ASSERT_TRUE(fixture.renderingManager.setSegmentPalette("main", {}));
 
     const std::string fallbackSource = PicoLED::makeFullRangeStopPaletteSource("000000", "FFFFFF");
@@ -243,13 +245,13 @@ void test_palette_binding_rebinds_removed_palette_to_fallback()
     TEST_ASSERT_TRUE(static_cast<bool>(fallback));
     std::vector<PicoLED::Color> expected(2);
     const size_t phaseIndex = PicoLED::Render::EffectsHelper::computeTickPalettePhaseIndex(
-        makeTimingContext(1000U, 0U), PicoLED::Render::FillEffect::DefaultPhaseRate);
+        makeTimingContext(1U, 0U), PicoLED::Render::FillEffect::DefaultPhaseRate);
     lw::colors::palettes::PaletteSampleOptions<PicoLED::Color> options;
     options.wrapMode = lw::colors::palettes::WrapMode::Circular;
     options.blendMode = lw::colors::palettes::BlendMode::Linear;
     TEST_ASSERT_EQUAL_UINT32(2, lw::colors::palettes::samplePalette(*fallback, phaseIndex, expected, options));
 
-    TEST_ASSERT_TRUE(fixture.pipeline.loop(1000));
+    TEST_ASSERT_TRUE(fixture.pipeline.loop());
     const std::vector<PicoLED::Color> actual = renderedPixels(fixture.pipeline);
 
     TEST_ASSERT_TRUE(actual == expected);

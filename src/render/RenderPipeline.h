@@ -27,19 +27,14 @@ class PaletteCatalogStore;
 #define PICOLED_RENDERING_BUSY_SKIP_BUDGET 3
 #endif
 
-#ifndef PICOLED_CADENCE_QUANTUM_MS
-#define PICOLED_CADENCE_QUANTUM_MS 1
-#endif
-
 class RenderPipeline
 {
   public:
     static constexpr uint32_t RenderingBusySkipBudget = PICOLED_RENDERING_BUSY_SKIP_BUDGET;
-    static constexpr uint32_t CadenceQuantumMs = PICOLED_CADENCE_QUANTUM_MS;
     RenderPipeline(IRenderCommandQueue& renderCommandQueue, const EffectManager* effectManager = nullptr,
                    const PaletteCatalogStore* paletteCatalogStore = nullptr);
 
-    [[nodiscard]] bool loop(uint32_t nowMs);
+    [[nodiscard]] bool loop();
 
     [[nodiscard]] const std::map<std::string, RenderSegmentState>& runtimeSegments() const;
 

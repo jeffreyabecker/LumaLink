@@ -580,20 +580,22 @@ void test_render_pipeline_renders_on_fixed_frame_cadence()
     FakePixelBus* busPtr = adoptFakeBus(pipeline, "main", 3);
     TEST_ASSERT_TRUE(renderingManager.upsertSegment(makeConfiguredSegment("main", "aurora", "counting")));
 
-    TEST_ASSERT_TRUE(pipeline.loop(0));
+    TEST_ASSERT_TRUE(pipeline.loop());
     const auto& runtimeSegmentsAfterFirstRender = PicoLED::RenderPipelineTestAccess::runtimeSegments(pipeline);
     const auto runtimeSegmentAfterFirstRender = runtimeSegmentsAfterFirstRender.find("main");
     TEST_ASSERT_TRUE(runtimeSegmentAfterFirstRender != runtimeSegmentsAfterFirstRender.end());
     TEST_ASSERT_EQUAL_UINT32(10, runtimeSegmentAfterFirstRender->second.nextEligibleFrameIndex);
 
-    TEST_ASSERT_FALSE(pipeline.loop(5));
+    for (int i = 0; i < 9; ++i)
+        TEST_ASSERT_FALSE(pipeline.loop());
     TEST_ASSERT_EQUAL_UINT32(10, runtimeSegmentAfterFirstRender->second.nextEligibleFrameIndex);
 
-    TEST_ASSERT_TRUE(pipeline.loop(10));
+    TEST_ASSERT_TRUE(pipeline.loop());
     TEST_ASSERT_EQUAL_UINT32(20, runtimeSegmentAfterFirstRender->second.nextEligibleFrameIndex);
 
-    TEST_ASSERT_FALSE(pipeline.loop(15));
-    TEST_ASSERT_TRUE(pipeline.loop(20));
+    for (int i = 0; i < 9; ++i)
+        TEST_ASSERT_FALSE(pipeline.loop());
+    TEST_ASSERT_TRUE(pipeline.loop());
 
     TEST_ASSERT_EQUAL_UINT32(3, countingEffectPtr->renderCount);
     TEST_ASSERT_EQUAL_UINT32(2, countingEffectPtr->lastRenderSequence);
@@ -625,7 +627,7 @@ void test_render_pipeline_renders_multiple_registered_segments_per_frame()
     TEST_ASSERT_TRUE(renderingManager.upsertSegment(makeConfiguredSegment("main", "aurora", "main-solid")));
     TEST_ASSERT_TRUE(renderingManager.upsertSegment(makeConfiguredSegment("accent", "aurora", "accent-solid")));
 
-    TEST_ASSERT_TRUE(pipeline.loop(0));
+    TEST_ASSERT_TRUE(pipeline.loop());
 
     const PicoLED::Color mainColor{1000, 0, 0, 0, 0};
     const PicoLED::Color accentColor{0, 2000, 0, 0, 0};
@@ -634,7 +636,9 @@ void test_render_pipeline_renders_multiple_registered_segments_per_frame()
     TEST_ASSERT_TRUE(accentBusPtr->pixels()[0] == accentColor);
     TEST_ASSERT_TRUE(accentBusPtr->pixels()[1] == accentColor);
 
-    TEST_ASSERT_TRUE(pipeline.loop(10));
+    for (int i = 0; i < 9; ++i)
+        (void)pipeline.loop();
+    TEST_ASSERT_TRUE(pipeline.loop());
     TEST_ASSERT_TRUE(mainBusPtr->pixels()[0] == mainColor);
     TEST_ASSERT_TRUE(accentBusPtr->pixels()[0] == accentColor);
 }
@@ -670,8 +674,10 @@ void test_render_pipeline_keeps_rendering_when_output_is_busy()
     busPtr = adoptFakeBus(pipeline, "main", std::move(bus));
     TEST_ASSERT_TRUE(renderingManager.upsertSegment(makeConfiguredSegment("main", "aurora", "counting")));
 
-    TEST_ASSERT_TRUE(pipeline.loop(0));
-    TEST_ASSERT_TRUE(pipeline.loop(10));
+    TEST_ASSERT_TRUE(pipeline.loop());
+    for (int i = 0; i < 9; ++i)
+        (void)pipeline.loop();
+    TEST_ASSERT_TRUE(pipeline.loop());
 
     TEST_ASSERT_EQUAL_UINT32(2, countingEffectPtr->renderCount);
     TEST_ASSERT_EQUAL_UINT32(0, busPtr->showCount());
@@ -694,7 +700,7 @@ void test_render_pipeline_samples_selected_static_palette_through_default_effect
     FakePixelBus* busPtr = adoptFakeBus(pipeline, "main", 3);
     TEST_ASSERT_TRUE(renderingManager.upsertSegment(makeConfiguredSegment("main", "aurora")));
 
-    TEST_ASSERT_TRUE(pipeline.loop(0));
+    TEST_ASSERT_TRUE(pipeline.loop());
 
     std::array<PicoLED::Color, 3> expected{};
     PicoLED::RuntimePaletteHandle aurora = buildResolvedPalette(paletteManager, "aurora");
@@ -725,11 +731,13 @@ void test_render_pipeline_refreshes_generator_backed_palette_between_frames()
     FakePixelBus* busPtr = adoptFakeBus(pipeline, "main", 4);
     TEST_ASSERT_TRUE(renderingManager.upsertSegment(makeConfiguredSegment("main", "cycle", "default-10")));
 
-    TEST_ASSERT_TRUE(pipeline.loop(0));
+    TEST_ASSERT_TRUE(pipeline.loop());
     const std::array<PicoLED::Color, 4> firstFrame{busPtr->pixels()[0], busPtr->pixels()[1], busPtr->pixels()[2],
                                                    busPtr->pixels()[3]};
 
-    TEST_ASSERT_TRUE(pipeline.loop(10));
+    for (int i = 0; i < 9; ++i)
+        (void)pipeline.loop();
+    TEST_ASSERT_TRUE(pipeline.loop());
     const std::array<PicoLED::Color, 4> secondFrame{busPtr->pixels()[0], busPtr->pixels()[1], busPtr->pixels()[2],
                                                     busPtr->pixels()[3]};
 
@@ -756,7 +764,7 @@ void test_render_pipeline_recreates_default_effect_when_segment_effect_is_reset(
     RenderPipeline pipeline(renderQueue.queue, &effectManager, &paletteManager);
     FakePixelBus* busPtr = adoptFakeBus(pipeline, "main", 3);
     TEST_ASSERT_TRUE(renderingManager.upsertSegment(makeConfiguredSegment("main", "aurora", "solid-red")));
-    TEST_ASSERT_TRUE(pipeline.loop(0));
+    TEST_ASSERT_TRUE(pipeline.loop());
 
     const PicoLED::Color red{65535, 0, 0, 0, 0};
     TEST_ASSERT_TRUE(busPtr->pixels()[0] == red);
@@ -764,13 +772,13 @@ void test_render_pipeline_recreates_default_effect_when_segment_effect_is_reset(
     TEST_ASSERT_TRUE(busPtr->pixels()[2] == red);
 
     TEST_ASSERT_TRUE(renderingManager.setSegmentEffectStage("main", 0U, makeEffectStage("")));
-    TEST_ASSERT_TRUE(pipeline.loop(10));
+    TEST_ASSERT_TRUE(pipeline.loop());
 
     std::vector<PicoLED::Color> expected(3);
     PicoLED::RuntimePaletteHandle aurora = buildResolvedPalette(paletteManager, "aurora");
     TEST_ASSERT_TRUE(static_cast<bool>(aurora));
     const size_t phaseIndex = PicoLED::Render::EffectsHelper::computeTickPalettePhaseIndex(
-        makeTimingContext(10U, 0U), PicoLED::Render::FillEffect::DefaultPhaseRate);
+        makeTimingContext(1U, 0U), PicoLED::Render::FillEffect::DefaultPhaseRate);
     TEST_ASSERT_EQUAL_UINT32(3, lw::colors::palettes::samplePalette(*aurora, phaseIndex, expected));
 
     TEST_ASSERT_TRUE(busPtr->pixels()[0] == expected[0]);
@@ -809,7 +817,7 @@ void test_render_pipeline_accepts_filter_only_effect_stage_sequences()
                                                                 .enabled = true,
                                                             }));
 
-    TEST_ASSERT_TRUE(pipeline.loop(0));
+    TEST_ASSERT_TRUE(pipeline.loop());
 
     const auto runtimeSegmentIterator = PicoLED::RenderPipelineTestAccess::runtimeSegments(pipeline).find("main");
     TEST_ASSERT_TRUE(runtimeSegmentIterator != PicoLED::RenderPipelineTestAccess::runtimeSegments(pipeline).end());
@@ -856,7 +864,7 @@ void test_render_pipeline_delete_stage_mutation_shifts_remaining_stages()
     TEST_ASSERT_TRUE(PicoLED::RenderPipelineTestAccess::applyCommand(
         pipeline, PicoLED::DeleteSegmentEffectStageRenderCommand("main", 1U)));
 
-    TEST_ASSERT_TRUE(pipeline.loop(0));
+    TEST_ASSERT_TRUE(pipeline.loop());
 
     const auto runtimeSegmentIterator = PicoLED::RenderPipelineTestAccess::runtimeSegments(pipeline).find("main");
     TEST_ASSERT_TRUE(runtimeSegmentIterator != PicoLED::RenderPipelineTestAccess::runtimeSegments(pipeline).end());
@@ -905,12 +913,12 @@ void test_render_pipeline_switches_effect_instances_when_selection_changes()
     adoptFakeBus(pipeline, "main", 2);
     TEST_ASSERT_TRUE(renderingManager.upsertSegment(makeConfiguredSegment("main", "aurora", "count-a")));
 
-    TEST_ASSERT_TRUE(pipeline.loop(0));
+    TEST_ASSERT_TRUE(pipeline.loop());
     TEST_ASSERT_NOT_NULL(effectAPtr);
     TEST_ASSERT_EQUAL_UINT32(1, effectAPtr->renderCount);
 
     TEST_ASSERT_TRUE(renderingManager.setSegmentEffectStage("main", 0U, makeEffectStage("count-b")));
-    TEST_ASSERT_TRUE(pipeline.loop(10));
+    TEST_ASSERT_TRUE(pipeline.loop());
 
     TEST_ASSERT_NOT_NULL(effectBPtr);
     TEST_ASSERT_EQUAL_UINT32(1, effectBPtr->renderCount);
@@ -954,7 +962,7 @@ void test_render_pipeline_applies_overlay_after_base_effect()
     });
 
     TEST_ASSERT_TRUE(renderingManager.upsertSegment(configuredSegment));
-    TEST_ASSERT_TRUE(pipeline.loop(0));
+    TEST_ASSERT_TRUE(pipeline.loop());
 
     const PicoLED::Color expected{1000, 0, 0, 0, 0};
     TEST_ASSERT_TRUE(busPtr->pixels()[0] == expected);
@@ -1000,7 +1008,7 @@ void test_render_pipeline_applies_overlay_phase_offset_fraction()
     });
 
     TEST_ASSERT_TRUE(renderingManager.upsertSegment(configuredSegment));
-    TEST_ASSERT_TRUE(pipeline.loop(0));
+    TEST_ASSERT_TRUE(pipeline.loop());
 
     const PicoLED::Color foreground{2000, 0, 0, 0, 0};
     const PicoLED::Color background{};
@@ -1356,7 +1364,7 @@ void test_render_pipeline_consumes_external_display_during_queue_drain()
     };
 
     TEST_ASSERT_TRUE(renderingManager.setSegmentDisplay("front", colors));
-    TEST_ASSERT_TRUE(pipeline.loop(0));
+    TEST_ASSERT_TRUE(pipeline.loop());
 
     TEST_ASSERT_TRUE(busPtr->pixels()[0] == colors[0]);
     TEST_ASSERT_TRUE(busPtr->pixels()[1] == colors[1]);
@@ -1384,7 +1392,7 @@ void test_render_pipeline_reconciles_topology_backed_default_segment_state_from_
     FakePixelBus* busPtr = adoptFakeBus(pipeline, "main", 3);
     addSegmentDefinitions(renderingManager, makeSegmentTopologyConfig("main", "main", 0, 3));
     TEST_ASSERT_TRUE(renderingManager.setSegmentPalette("main", makeConfiguredSegment("main", "aurora").paletteSource));
-    TEST_ASSERT_TRUE(pipeline.loop(0));
+    TEST_ASSERT_TRUE(pipeline.loop());
 
     std::array<PicoLED::Color, 3> expected{};
     PicoLED::RuntimePaletteHandle aurora = buildResolvedPalette(paletteManager, "aurora");
@@ -1427,7 +1435,7 @@ void test_render_pipeline_concatenates_segment_runs_into_external_surface()
     };
     TEST_ASSERT_TRUE(renderingManager.setSegmentDisplay("front", colors));
 
-    TEST_ASSERT_TRUE(pipeline.loop(0));
+    TEST_ASSERT_TRUE(pipeline.loop());
 
     const auto& runtimeSegments = PicoLED::RenderPipelineTestAccess::runtimeSegments(pipeline);
     TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(runtimeSegments.size()));
@@ -1469,7 +1477,7 @@ void test_render_pipeline_rejects_overlapping_segment_runs()
     segment.renderMode = PicoLED::SegmentRenderMode::External;
     TEST_ASSERT_TRUE(renderingManager.upsertSegment(segment));
 
-    TEST_ASSERT_FALSE(pipeline.loop(0));
+    TEST_ASSERT_FALSE(pipeline.loop());
     TEST_ASSERT_TRUE(PicoLED::RenderPipelineTestAccess::runtimeSegments(pipeline).empty());
 }
 
@@ -1539,20 +1547,20 @@ void test_effects_helper_relative_timing_matches_across_equal_tick_positions()
         PicoLED::Render::EffectsHelper::computeTickTravelBlendState(coarseCadence, 1000U, true).seamPosition);
 }
 
-void test_render_pipeline_pipeline_owns_cadence_index_derived_from_now_ms()
+void test_render_pipeline_pipeline_cadence_index_increments_per_call()
 {
-    // pipelineCadenceIndex_ is assigned before the empty-outputs guard, so
-    // an otherwise empty pipeline is sufficient to verify the derivation.
+    // pipelineCadenceIndex_ is incremented before the empty-outputs guard, so
+    // an otherwise empty pipeline is sufficient to verify increment behavior.
     InMemoryRenderCommandQueue queue;
     RenderPipeline pipeline(queue);
 
-    (void)pipeline.loop(100);
-    TEST_ASSERT_EQUAL_UINT32(100U / RenderPipeline::CadenceQuantumMs,
-                             PicoLED::RenderPipelineTestAccess::pipelineCadenceIndex(pipeline));
+    for (uint32_t i = 0; i < 100; ++i)
+        (void)pipeline.loop();
+    TEST_ASSERT_EQUAL_UINT32(100U, PicoLED::RenderPipelineTestAccess::pipelineCadenceIndex(pipeline));
 
-    (void)pipeline.loop(500);
-    TEST_ASSERT_EQUAL_UINT32(500U / RenderPipeline::CadenceQuantumMs,
-                             PicoLED::RenderPipelineTestAccess::pipelineCadenceIndex(pipeline));
+    for (uint32_t i = 0; i < 400; ++i)
+        (void)pipeline.loop();
+    TEST_ASSERT_EQUAL_UINT32(500U, PicoLED::RenderPipelineTestAccess::pipelineCadenceIndex(pipeline));
 }
 
 void test_render_segment_state_mode_behaviors_preserved_under_cadence_scheduling()
@@ -1697,7 +1705,7 @@ static int runUnitySuite()
     RUN_TEST(test_render_pipeline_sync_palette_command_aligns_runtime_palette_state_by_type);
     RUN_TEST(test_render_pipeline_sync_effect_command_aligns_runtime_effect_state_by_type);
     RUN_TEST(test_effects_helper_relative_timing_matches_across_equal_tick_positions);
-    RUN_TEST(test_render_pipeline_pipeline_owns_cadence_index_derived_from_now_ms);
+    RUN_TEST(test_render_pipeline_pipeline_cadence_index_increments_per_call);
     RUN_TEST(test_render_segment_state_mode_behaviors_preserved_under_cadence_scheduling);
     RUN_TEST(test_render_segment_state_multi_stage_uses_single_shared_timing_context);
     return UNITY_END();

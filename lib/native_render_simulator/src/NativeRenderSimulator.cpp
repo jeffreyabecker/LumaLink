@@ -80,7 +80,7 @@ struct EffectStageSpec
 struct SimulationConfig
 {
     uint32_t pixelCount = 0;
-    uint32_t durationMs = 0;
+    uint32_t durationTicks = 0;
     std::string outputFormat{};
     PaletteSpec palette{};
     std::vector<EffectStageSpec> effects{};
@@ -95,7 +95,7 @@ struct NamedSimulationConfig
 
 struct SimulationRow
 {
-    uint32_t timestampMs = 0;
+    uint32_t tickIndex = 0;
     std::vector<uint8_t> pixelBytes{};
 };
 
@@ -432,8 +432,9 @@ findParameterDescriptor(const std::span<const Render::EffectParameterDescriptor>
 {
     config.pixelCount = root["pixelCount"].is<uint32_t>() ? (root["pixelCount"] | uint32_t{0})
                                                           : (root["pixelViewLength"] | uint32_t{0});
-    config.durationMs =
-        root["durationMs"].is<uint32_t>() ? (root["durationMs"] | uint32_t{0}) : (root["duration"] | uint32_t{0});
+    config.durationTicks = root["durationTicks"].is<uint32_t>() ? (root["durationTicks"] | uint32_t{0})
+                           : root["durationMs"].is<uint32_t>()  ? (root["durationMs"] | uint32_t{0})
+                                                                : (root["duration"] | uint32_t{0});
 
     const std::string format =
         trimAscii(root["outputFormat"].is<const char*>() ? (root["outputFormat"] | "") : (root["channelFormat"] | ""));
@@ -472,9 +473,9 @@ findParameterDescriptor(const std::span<const Render::EffectParameterDescriptor>
         return false;
     }
 
-    if (config.durationMs == 0)
+    if (config.durationTicks == 0)
     {
-        errorMessage = "durationMs must be greater than zero";
+        errorMessage = "durationTicks must be greater than zero";
         return false;
     }
 
@@ -836,7 +837,7 @@ void appendLittleEndianU16(std::ostream& output, const uint16_t value)
     output.write(Magic.data(), static_cast<std::streamsize>(Magic.size()));
     appendLittleEndianU16(output, FormatVersion);
     appendLittleEndianU16(output, HeaderSize);
-    appendLittleEndianU32(output, config.durationMs);
+    appendLittleEndianU32(output, config.durationTicks);
     appendLittleEndianU32(output, config.pixelCount);
     appendLittleEndianU32(output, static_cast<uint32_t>(result.rows.size()));
 
@@ -859,7 +860,7 @@ void appendLittleEndianU16(std::ostream& output, const uint16_t value)
             return false;
         }
 
-        appendLittleEndianU32(output, row.timestampMs);
+        appendLittleEndianU32(output, row.tickIndex);
         output.write(reinterpret_cast<const char*>(row.pixelBytes.data()),
                      static_cast<std::streamsize>(row.pixelBytes.size()));
     }
@@ -1044,27 +1045,25 @@ void appendLittleEndianU16(std::ostream& output, const uint16_t value)
         }
     }
 
-    uint32_t nowMs = 0;
-    const uint32_t cadenceQuantumMs = RenderPipeline::CadenceQuantumMs > 0U ? RenderPipeline::CadenceQuantumMs : 1U;
-    while (nowMs < config.durationMs)
+    uint32_t tick = 0;
+    while (tick < config.durationTicks)
     {
-        const uint32_t cadenceIndex = nowMs / cadenceQuantumMs;
-        const RenderSegmentState::FrameRenderResult frameResult = segment.renderDueFrame(cadenceIndex);
+        const RenderSegmentState::FrameRenderResult frameResult = segment.renderDueFrame(tick);
         if (frameResult.rendered)
         {
             result.rows.push_back(SimulationRow{
-                .timestampMs = nowMs,
+                .tickIndex = tick,
                 .pixelBytes = encodePixels(segment.pixels, outputEncoding),
             });
         }
 
-        if (segment.nextEligibleFrameIndex != 0U && segment.nextEligibleFrameIndex > cadenceIndex)
+        if (segment.nextEligibleFrameIndex != 0U && segment.nextEligibleFrameIndex > tick)
         {
-            nowMs = segment.nextEligibleFrameIndex * cadenceQuantumMs;
+            tick = segment.nextEligibleFrameIndex;
             continue;
         }
 
-        ++nowMs;
+        ++tick;
     }
 
     return true;

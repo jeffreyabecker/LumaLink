@@ -102,7 +102,7 @@ void App::loop()
 {
     moduleManager_.run();
     (void)tasks_.startAll();
-    (void)renderPipeline_.loop(currentTimeMs());
+    (void)renderPipeline_.loop();
 }
 
 ConfigurationManager& App::configurationManager()

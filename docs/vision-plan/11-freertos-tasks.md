@@ -93,8 +93,7 @@ void renderTaskFn(void *param)
 
     for (;;)
     {
-        const uint32_t nowMs = millis();
-        pipeline.loop(nowMs);
+        pipeline.loop();
 
         vTaskDelayUntil(&lastWake, framePeriod);
     }
