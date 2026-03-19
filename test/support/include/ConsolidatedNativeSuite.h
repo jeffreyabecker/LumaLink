@@ -5,7 +5,14 @@ namespace PicoLED::Test
 
 using UnityHook = void (*)();
 
-void setActiveUnityHooks(UnityHook setUpHook, UnityHook tearDownHook);
+inline UnityHook ActiveSetUpHook = nullptr;
+inline UnityHook ActiveTearDownHook = nullptr;
+
+inline void setActiveUnityHooks(UnityHook setUpHook, UnityHook tearDownHook)
+{
+    ActiveSetUpHook = setUpHook;
+    ActiveTearDownHook = tearDownHook;
+}
 
 template <typename EntryPoint>
 int runConsolidatedSuite(UnityHook setUpHook, UnityHook tearDownHook, EntryPoint entryPoint)

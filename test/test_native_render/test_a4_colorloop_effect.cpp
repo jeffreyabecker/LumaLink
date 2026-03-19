@@ -44,11 +44,6 @@ PicoLED::Render::EffectParameterValue makeFloatValue(const float value)
     return PicoLED::Render::EffectParameterValue{value};
 }
 
-PicoLED::Render::EffectParameterValue makeEnumValue(const char* value)
-{
-    return PicoLED::Render::EffectParameterValue{std::string(value)};
-}
-
 PicoLED::Render::EffectParameterValue makeBoolValue(const bool value)
 {
     return PicoLED::Render::EffectParameterValue{value};

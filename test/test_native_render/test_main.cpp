@@ -21,10 +21,6 @@ int run_test_a4_wipe_effect();
 
 namespace
 {
-
-PicoLED::Test::UnityHook activeSetUpHook = nullptr;
-PicoLED::Test::UnityHook activeTearDownHook = nullptr;
-
 struct SuiteRunner
 {
     const char* name;
@@ -33,30 +29,19 @@ struct SuiteRunner
 
 } // namespace
 
-namespace PicoLED::Test
-{
-
-void setActiveUnityHooks(UnityHook setUpHook, UnityHook tearDownHook)
-{
-    activeSetUpHook = setUpHook;
-    activeTearDownHook = tearDownHook;
-}
-
-} // namespace PicoLED::Test
-
 extern "C" void setUp()
 {
-    if (activeSetUpHook != nullptr)
+    if (PicoLED::Test::ActiveSetUpHook != nullptr)
     {
-        activeSetUpHook();
+        PicoLED::Test::ActiveSetUpHook();
     }
 }
 
 extern "C" void tearDown()
 {
-    if (activeTearDownHook != nullptr)
+    if (PicoLED::Test::ActiveTearDownHook != nullptr)
     {
-        activeTearDownHook();
+        PicoLED::Test::ActiveTearDownHook();
     }
 }
 
