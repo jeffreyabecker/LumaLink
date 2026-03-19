@@ -126,8 +126,22 @@ PicoLED::Color blendColor(const PicoLED::Color& foreground, const PicoLED::Color
         lw::colors::palettes::ConstantSampler<uint16_t>(progress))(0);
 }
 
+PicoLED::Render::EffectTimingContext makeTimingContext(const uint32_t timingPositionMs,
+                                                       const uint32_t renderSequence = 0U,
+                                                       const uint32_t cadenceQuantumMs = 1U,
+                                                       const uint32_t elapsedMs = 0U)
+{
+    const uint32_t quantum = cadenceQuantumMs == 0U ? 1U : cadenceQuantumMs;
+    return PicoLED::Render::EffectTimingContext{
+        .renderSequence = renderSequence,
+        .cadenceIndex = timingPositionMs / quantum,
+        .cadenceQuantumMs = quantum,
+        .elapsedMs = elapsedMs,
+    };
+}
+
 uint16_t computeSpaceOverlayLevel(const std::size_t pixelIndex, const std::size_t pixelCount,
-                                  const uint32_t frameNumber, const uint32_t phaseRate,
+                                  const uint32_t timingPositionMs, const uint32_t phaseRate,
                                   const PicoLED::Render::WaveformEngine::Waveform waveform,
                                   const float phaseOffsetFraction = 0.0f, const float minimumLevel = 0.0f,
                                   const float maximumLevel = 1.0f)
@@ -137,9 +151,9 @@ uint16_t computeSpaceOverlayLevel(const std::size_t pixelIndex, const std::size_
                          : PicoLED::Render::EffectsHelper::scaleRatioToU16(static_cast<uint32_t>(pixelIndex),
                                                                            static_cast<uint32_t>(pixelCount));
     const uint16_t animatedPhase =
-        phaseRate == 0U ? 0U
-                        : PicoLED::Render::EffectsHelper::computeCyclePhaseU16(
-                              PicoLED::Render::EffectTimingContext{.renderSequence = frameNumber}, phaseRate);
+        phaseRate == 0U
+            ? 0U
+            : PicoLED::Render::EffectsHelper::computeCyclePhaseU16(makeTimingContext(timingPositionMs), phaseRate);
 
     const PicoLED::Render::WaveformEngine::Settings settings{
         .cycleRate = 65536U,
@@ -165,14 +179,18 @@ class CountingEffect : public BaseEffect
     [[nodiscard]] uint32_t typeCode() const override { return SyncTypeCode; }
 
     uint32_t renderCount = 0;
-    uint32_t lastFrameNumber = 0;
+    uint32_t lastRenderSequence = 0;
+    uint32_t lastCadenceIndex = 0;
+    uint32_t lastElapsedMs = 0;
 
   protected:
     uint32_t renderEffect(PixelView& pixels, PicoLED::RuntimePaletteInterface&,
                           const PicoLED::Render::EffectTimingContext& timingContext) override
     {
         ++renderCount;
-        lastFrameNumber = timingContext.renderSequence;
+        lastRenderSequence = timingContext.renderSequence;
+        lastCadenceIndex = timingContext.cadenceIndex;
+        lastElapsedMs = timingContext.elapsedMs;
 
         if (pixels.size() != 0)
         {
@@ -194,7 +212,9 @@ class LifecycleTrackingEffect : public BaseEffect
 
     uint32_t beginCalls = 0;
     uint32_t renderCalls = 0;
-    uint32_t lastRenderedFrameNumber = 0;
+    uint32_t lastRenderedRenderSequence = 0;
+    uint32_t lastRenderedCadenceIndex = 0;
+    uint32_t lastElapsedMs = 0;
     uint32_t lastRenderedLength = 0;
     uint32_t lastReturnedFrameDelayMs = 0;
 
@@ -205,7 +225,9 @@ class LifecycleTrackingEffect : public BaseEffect
                           const PicoLED::Render::EffectTimingContext& timingContext) override
     {
         ++renderCalls;
-        lastRenderedFrameNumber = timingContext.renderSequence;
+        lastRenderedRenderSequence = timingContext.renderSequence;
+        lastRenderedCadenceIndex = timingContext.cadenceIndex;
+        lastElapsedMs = timingContext.elapsedMs;
         lastRenderedLength = static_cast<uint32_t>(pixels.size());
 
         if (pixels.size() != 0)
@@ -576,7 +598,7 @@ void test_render_pipeline_renders_on_fixed_frame_cadence()
     TEST_ASSERT_TRUE(pipeline.loop(20));
 
     TEST_ASSERT_EQUAL_UINT32(3, countingEffectPtr->renderCount);
-    TEST_ASSERT_EQUAL_UINT32(2, countingEffectPtr->lastFrameNumber);
+    TEST_ASSERT_EQUAL_UINT32(2, countingEffectPtr->lastRenderSequence);
     TEST_ASSERT_EQUAL_UINT32(3, busPtr->showCount());
 }
 
@@ -749,8 +771,9 @@ void test_render_pipeline_recreates_default_effect_when_segment_effect_is_reset(
     std::vector<PicoLED::Color> expected(3);
     PicoLED::RuntimePaletteHandle aurora = buildResolvedPalette(paletteManager, "aurora");
     TEST_ASSERT_TRUE(static_cast<bool>(aurora));
-    aurora->update(1);
-    TEST_ASSERT_EQUAL_UINT32(3, lw::colors::palettes::samplePalette(*aurora, 0, expected));
+    const size_t phaseIndex = PicoLED::Render::EffectsHelper::computePalettePhaseIndex(
+        makeTimingContext(10U, 0U), PicoLED::Render::FillEffect::DefaultPhaseRate);
+    TEST_ASSERT_EQUAL_UINT32(3, lw::colors::palettes::samplePalette(*aurora, phaseIndex, expected));
 
     TEST_ASSERT_TRUE(busPtr->pixels()[0] == expected[0]);
     TEST_ASSERT_TRUE(busPtr->pixels()[1] == expected[1]);
@@ -1471,13 +1494,14 @@ void test_base_effect_keeps_timing_separate_from_runtime_state()
 
     LifecycleTrackingEffect effect(10);
 
-    const uint32_t firstFrameDelayMs =
-        effect.render(firstView, *palette, PicoLED::Render::EffectTimingContext{.renderSequence = 0});
+    const uint32_t firstFrameDelayMs = effect.render(firstView, *palette, makeTimingContext(0U, 0U));
 
     TEST_ASSERT_EQUAL_UINT32(10, firstFrameDelayMs);
     TEST_ASSERT_EQUAL_UINT32(1, effect.beginCalls);
     TEST_ASSERT_EQUAL_UINT32(1, effect.renderCalls);
-    TEST_ASSERT_EQUAL_UINT32(0, effect.lastRenderedFrameNumber);
+    TEST_ASSERT_EQUAL_UINT32(0, effect.lastRenderedRenderSequence);
+    TEST_ASSERT_EQUAL_UINT32(0, effect.lastRenderedCadenceIndex);
+    TEST_ASSERT_EQUAL_UINT32(0, effect.lastElapsedMs);
     TEST_ASSERT_EQUAL_UINT32(2, effect.lastRenderedLength);
     TEST_ASSERT_EQUAL_UINT32(10, effect.lastReturnedFrameDelayMs);
 
@@ -1486,15 +1510,34 @@ void test_base_effect_keeps_timing_separate_from_runtime_state()
     lw::PixelView<PicoLED::Color> secondView(
         std::span<lw::PixelView<PicoLED::Color>::ChunkType>(secondChunks.data(), secondChunks.size()));
 
-    const uint32_t secondFrameDelayMs =
-        effect.render(secondView, *palette, PicoLED::Render::EffectTimingContext{.renderSequence = 1});
+    const uint32_t secondFrameDelayMs = effect.render(secondView, *palette, makeTimingContext(1U, 1U));
 
     TEST_ASSERT_EQUAL_UINT32(1, effect.beginCalls);
     TEST_ASSERT_EQUAL_UINT32(2, effect.renderCalls);
-    TEST_ASSERT_EQUAL_UINT32(1, effect.lastRenderedFrameNumber);
+    TEST_ASSERT_EQUAL_UINT32(1, effect.lastRenderedRenderSequence);
+    TEST_ASSERT_EQUAL_UINT32(1, effect.lastRenderedCadenceIndex);
+    TEST_ASSERT_EQUAL_UINT32(0, effect.lastElapsedMs);
     TEST_ASSERT_EQUAL_UINT32(5, effect.lastRenderedLength);
     TEST_ASSERT_EQUAL_UINT32(10, secondFrameDelayMs);
     TEST_ASSERT_EQUAL_UINT32(10, effect.lastReturnedFrameDelayMs);
+}
+
+void test_effects_helper_relative_timing_matches_across_cadence_quanta()
+{
+    const PicoLED::Render::EffectTimingContext fastCadence = makeTimingContext(250U, 250U, 1U);
+    const PicoLED::Render::EffectTimingContext coarseCadence = makeTimingContext(250U, 50U, 5U);
+
+    TEST_ASSERT_EQUAL_UINT16(PicoLED::Render::EffectsHelper::computeCyclePhaseU16(fastCadence, 1000U),
+                             PicoLED::Render::EffectsHelper::computeCyclePhaseU16(coarseCadence, 1000U));
+    TEST_ASSERT_EQUAL_UINT32(
+        static_cast<uint32_t>(PicoLED::Render::EffectsHelper::computePalettePhaseIndex(fastCadence, 256U, 0.25f)),
+        static_cast<uint32_t>(PicoLED::Render::EffectsHelper::computePalettePhaseIndex(coarseCadence, 256U, 0.25f)));
+    TEST_ASSERT_EQUAL_UINT16(
+        PicoLED::Render::EffectsHelper::computeTravelBlendState(fastCadence, 1000U, false).seamPosition,
+        PicoLED::Render::EffectsHelper::computeTravelBlendState(coarseCadence, 1000U, false).seamPosition);
+    TEST_ASSERT_EQUAL_UINT16(
+        PicoLED::Render::EffectsHelper::computeTravelBlendState(fastCadence, 1000U, true).seamPosition,
+        PicoLED::Render::EffectsHelper::computeTravelBlendState(coarseCadence, 1000U, true).seamPosition);
 }
 
 void test_render_pipeline_pipeline_owns_cadence_index_derived_from_now_ms()
@@ -1580,7 +1623,7 @@ void test_render_segment_state_mode_behaviors_preserved_under_cadence_scheduling
     }
 }
 
-void test_render_segment_state_multi_stage_uses_single_shared_cadence_frame_number()
+void test_render_segment_state_multi_stage_uses_single_shared_timing_context()
 {
     HostFsFixture fixture;
     writeDefaultCatalog(fixture);
@@ -1605,20 +1648,28 @@ void test_render_segment_state_multi_stage_uses_single_shared_cadence_frame_numb
     segment.effectStages.push_back(std::move(stageBEffect));
     segment.pixels = PicoLED::PixelView(std::span<PicoLED::PixelView::ChunkType>(chunks.data(), 1));
 
-    // Both stages receive the same frameNumber (renderedFrames snapshot taken before increment)
-    const auto result = segment.renderDueFrame(0, 1U);
+    // Both stages receive the same render sequence, cadence slot, and elapsed-time delta.
+    const auto result = segment.renderDueFrame(0, 5U);
     TEST_ASSERT_TRUE(result.rendered);
-    TEST_ASSERT_EQUAL_UINT32(0, stageAPtr->lastRenderedFrameNumber);
-    TEST_ASSERT_EQUAL_UINT32(0, stageBPtr->lastRenderedFrameNumber);
+    TEST_ASSERT_EQUAL_UINT32(0, stageAPtr->lastRenderedRenderSequence);
+    TEST_ASSERT_EQUAL_UINT32(0, stageBPtr->lastRenderedRenderSequence);
+    TEST_ASSERT_EQUAL_UINT32(0, stageAPtr->lastRenderedCadenceIndex);
+    TEST_ASSERT_EQUAL_UINT32(0, stageBPtr->lastRenderedCadenceIndex);
+    TEST_ASSERT_EQUAL_UINT32(0, stageAPtr->lastElapsedMs);
+    TEST_ASSERT_EQUAL_UINT32(0, stageBPtr->lastElapsedMs);
 
-    // Minimum delay wins: 5ms / quantum(1) = 5 cadence slots
-    TEST_ASSERT_EQUAL_UINT32(5U, segment.nextEligibleFrameIndex);
+    // Minimum delay wins: 5ms / quantum(5) = 1 cadence slot.
+    TEST_ASSERT_EQUAL_UINT32(1U, segment.nextEligibleFrameIndex);
 
-    // Second render at slot 5: both stages get frameNumber == 1
-    const auto result2 = segment.renderDueFrame(5, 1U);
+    // Second render one cadence slot later: both stages still share the same timing basis.
+    const auto result2 = segment.renderDueFrame(1, 5U);
     TEST_ASSERT_TRUE(result2.rendered);
-    TEST_ASSERT_EQUAL_UINT32(1, stageAPtr->lastRenderedFrameNumber);
-    TEST_ASSERT_EQUAL_UINT32(1, stageBPtr->lastRenderedFrameNumber);
+    TEST_ASSERT_EQUAL_UINT32(1, stageAPtr->lastRenderedRenderSequence);
+    TEST_ASSERT_EQUAL_UINT32(1, stageBPtr->lastRenderedRenderSequence);
+    TEST_ASSERT_EQUAL_UINT32(1, stageAPtr->lastRenderedCadenceIndex);
+    TEST_ASSERT_EQUAL_UINT32(1, stageBPtr->lastRenderedCadenceIndex);
+    TEST_ASSERT_EQUAL_UINT32(5, stageAPtr->lastElapsedMs);
+    TEST_ASSERT_EQUAL_UINT32(5, stageBPtr->lastElapsedMs);
 }
 
 static int runUnitySuite()
@@ -1646,9 +1697,10 @@ static int runUnitySuite()
     RUN_TEST(test_base_effect_keeps_timing_separate_from_runtime_state);
     RUN_TEST(test_render_pipeline_sync_palette_command_aligns_runtime_palette_state_by_type);
     RUN_TEST(test_render_pipeline_sync_effect_command_aligns_runtime_effect_state_by_type);
+    RUN_TEST(test_effects_helper_relative_timing_matches_across_cadence_quanta);
     RUN_TEST(test_render_pipeline_pipeline_owns_cadence_index_derived_from_now_ms);
     RUN_TEST(test_render_segment_state_mode_behaviors_preserved_under_cadence_scheduling);
-    RUN_TEST(test_render_segment_state_multi_stage_uses_single_shared_cadence_frame_number);
+    RUN_TEST(test_render_segment_state_multi_stage_uses_single_shared_timing_context);
     return UNITY_END();
 }
 

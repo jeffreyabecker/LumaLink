@@ -53,6 +53,11 @@ Required root fields:
 
 The input file may also be a multi-run document with a top-level `runs` object. Each key under `runs` is the run name, and each value is a normal single-run simulation object.
 
+Timing parameter note:
+
+- effect timing controls should prefer `_rate` ids such as `phase_rate`, `cycle_rate`, `travel_rate`, and `spawn_rate`,
+- older specs may still use legacy aliases such as `phase_time_ms`; those names are compatibility labels over the same relative progression semantics.
+
 Palette field:
 
 - `palette` may be a stop string such as `0,000000|1023,FFFFFF`.
@@ -82,7 +87,7 @@ Example:
 	"effects": [
 		{
 			"effects.core.default": {
-				"phase_time_ms": 256,
+				"phase_rate": 256,
 				"scale_palette": true,
 				"palette_step": 1
 			}
@@ -104,7 +109,7 @@ Multi-run example:
 			"effects": [
 				{
 					"effects.core.default": {
-						"phase_time_ms": 256,
+						"phase_rate": 256,
 						"scale_palette": true,
 						"palette_step": 1
 					}
@@ -123,7 +128,7 @@ Multi-run example:
 			"effects": [
 				{
 					"effects.core.default": {
-						"phase_time_ms": 512,
+						"phase_rate": 512,
 						"scale_palette": true,
 						"palette_step": 1
 					}

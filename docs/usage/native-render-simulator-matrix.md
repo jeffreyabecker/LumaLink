@@ -22,10 +22,10 @@ Unless a row says otherwise, use these defaults:
 
 Timing references from the current effect implementations:
 
-- `FillEffect::DefaultPhaseTimeMs`: `8415`
-- `ColorLoopEffect::DefaultPhaseTimeMs`: `8415`
-- `IntensityInSpaceOverlay::DefaultPhaseTimeMs`: `8415`
-- `IntensityInTimeOverlay::DefaultCycleTimeMs`: `8415`
+- `FillEffect::DefaultPhaseRate`: `8415`
+- `ColorLoopEffect::DefaultPhaseRate`: `8415`
+- `IntensityInSpaceOverlay::DefaultPhaseRate`: `8415`
+- `IntensityInTimeOverlay::DefaultCycleRate`: `8415`
 - default frame delay for these effects: `33 ms` (about `30 FPS`)
 
 Recommended waveform sweep set for overlay-focused runs:
@@ -40,14 +40,14 @@ Recommended waveform sweep set for overlay-focused runs:
 
 Use these rules when picking `durationMs` for a run:
 
-- Static spatial inspections with `phase_time_ms=0` only need `48 ms` to capture three frames and prove the output is stable.
+- Static spatial inspections with `phase_rate=0` only need `48 ms` to capture three frames and prove the output is stable.
 - Animated runs have two different coverage targets:
 	- cycle coverage: enough time to see one full configured motion cycle and one extra frame
 	- domain coverage: enough time, and a fine enough frame cadence, to observe the palette or waveform domain at meaningful resolution
-- For palette-driven source effects such as `Fill` and `ColorLoop`, `phase_time_ms` is the time for one full sweep across the entire palette domain, not the time for one stop advance.
+- For palette-driven source effects such as `Fill` and `ColorLoop`, `phase_rate` is the relative span for one full sweep across the entire palette domain, not the span for one stop advance.
 - With the current build configuration, `LW_PALETTE_DOMAIN_MAX_INDEX=1023`, so one full palette sweep spans `1024` domain positions.
 - At the default `33 ms` frame delay, stop-by-stop palette-domain coverage requires at least `1024 * 33 = 33792 ms` for one domain sample opportunity per rendered frame.
-- If `phase_time_ms` is shorter than `33792 ms`, the effect can still complete a full cycle, but it cannot expose every palette stop at the default frame cadence; frames will skip across the domain.
+- If `phase_rate` is shorter than `33792`, the effect can still complete a full cycle, but it cannot expose every palette stop at the default frame cadence; frames will skip across the domain.
 - For single-domain animated first-pass coverage, use at least the larger of:
 	- one full configured cycle plus one extra frame
 	- one full domain-coverage window if the goal is to inspect palette traversal fidelity
@@ -92,28 +92,28 @@ Suggested module palette coverage:
 
 | Run family | Palette | Suggested effect chain | Key parameters | Minimum runtime | Why it matters |
 | --- | --- | --- | --- | --- | --- |
-| fire-chroma-fill | `effects.fire.chroma-palette` | `effects.core.default` | fill `phase_time_ms=0`; palette `palette_resolution=64`, `cooling_bias=55`, `flare_intensity=120`, `phase_rate=128`, `hotspot_threshold=176` | `16384 ms` | Verifies that module-contributed palettes are constructable and that palette-owned fire evolution updates over time |
-| fire-chroma-colorloop | `effects.fire.chroma-palette` | `effects.core.colorloop` | colorloop `phase_time_ms=256`; palette `palette_resolution=64`, `phase_rate=128` | `16384 ms` | Verifies interaction between source-side palette scrolling and fire-palette self-evolution |
-| fire-chroma-space-overlay | `effects.fire.chroma-palette` | `effects.core.default` + `effects.core.intensity-in-space-overlay` | fill `phase_time_ms=0`; overlay `phase_time_ms=256`, `waveform=triangle`; palette `phase_rate=128` | `16384 ms` | Verifies that the fire chroma palette behaves sensibly under post-color space-domain intensity shaping |
+| fire-chroma-fill | `effects.fire.chroma-palette` | `effects.core.default` | fill `phase_rate=0`; palette `palette_resolution=64`, `cooling_bias=55`, `flare_intensity=120`, `phase_rate=128`, `hotspot_threshold=176` | `16384 ms` | Verifies that module-contributed palettes are constructable and that palette-owned fire evolution updates over time |
+| fire-chroma-colorloop | `effects.fire.chroma-palette` | `effects.core.colorloop` | colorloop `phase_rate=256`; palette `palette_resolution=64`, `phase_rate=128` | `16384 ms` | Verifies interaction between source-side palette scrolling and fire-palette self-evolution |
+| fire-chroma-space-overlay | `effects.fire.chroma-palette` | `effects.core.default` + `effects.core.intensity-in-space-overlay` | fill `phase_rate=0`; overlay `phase_rate=256`, `waveform=triangle`; palette `phase_rate=128` | `16384 ms` | Verifies that the fire chroma palette behaves sensibly under post-color space-domain intensity shaping |
 
 Suggested fire module effect coverage:
 
 | Run family | Palette | Suggested effect chain | Key parameters | Minimum runtime | Why it matters |
 | --- | --- | --- | --- | --- | --- |
-| fire-chroma-brightness-auto-fill | `effects.fire.chroma-palette` | `effects.core.default` + `effects.fire.brightness-overlay` | fill `phase_time_ms=0`; fire overlay `minimum_level=0.125`, `maximum_level=1.0`, `hotspot_source=auto`; palette `palette_resolution=64`, `cooling_bias=55`, `flare_intensity=120`, `phase_rate=128`, `hotspot_threshold=176` | `16384 ms` | Verifies the intended fire-module pairing where encoded hotspot metadata from the fire chroma palette drives the fire brightness overlay |
-| fire-chroma-brightness-encoded-fill | `effects.fire.chroma-palette` | `effects.core.default` + `effects.fire.brightness-overlay` | fill `phase_time_ms=0`; fire overlay `minimum_level=0.125`, `maximum_level=1.0`, `hotspot_source=encoded_only`; palette `palette_resolution=64`, `cooling_bias=55`, `flare_intensity=120`, `phase_rate=128`, `hotspot_threshold=176` | `16384 ms` | Proves the explicit encoded-hotspot path works without falling back to derived brightness estimation |
-| fire-chroma-brightness-encoded-complement-fill | `effects.fire.chroma-palette` | `effects.core.default` + `effects.fire.brightness-overlay` + `effects.core.complement-overlay` | fill `phase_time_ms=0`; fire overlay `minimum_level=0.125`, `maximum_level=1.0`, `hotspot_source=encoded_only`; complement overlay `blend_amount=1.0`, `rgb_only=true`; palette `palette_resolution=64`, `cooling_bias=55`, `flare_intensity=120`, `phase_rate=128`, `hotspot_threshold=176` | `16384 ms` | Verifies the encoded fire hotspot path remains well-behaved when a downstream color remap overlay runs after fire brightness shaping |
-| fire-chroma-brightness-derived-fill | `effects.fire.chroma-palette` | `effects.core.default` + `effects.fire.brightness-overlay` | fill `phase_time_ms=0`; fire overlay `minimum_level=0.125`, `maximum_level=1.0`, `hotspot_source=derived_only`; palette `palette_resolution=64`, `cooling_bias=55`, `flare_intensity=120`, `phase_rate=128`, `hotspot_threshold=176` | `16384 ms` | Compares the derived warm-brightness fallback path against the encoded-hotspot path on the same fire source |
-| fire-chroma-colorloop-brightness-auto | `effects.fire.chroma-palette` | `effects.core.colorloop` + `effects.fire.brightness-overlay` | colorloop `phase_time_ms=256`; fire overlay `minimum_level=0.125`, `maximum_level=1.0`, `hotspot_source=auto`; palette `palette_resolution=64`, `phase_rate=128` | `16384 ms` | Verifies that fire brightness shaping remains coherent when the fire palette is also being scrolled by a source-stage effect |
+| fire-chroma-brightness-auto-fill | `effects.fire.chroma-palette` | `effects.core.default` + `effects.fire.brightness-overlay` | fill `phase_rate=0`; fire overlay `minimum_level=0.125`, `maximum_level=1.0`, `hotspot_source=auto`; palette `palette_resolution=64`, `cooling_bias=55`, `flare_intensity=120`, `phase_rate=128`, `hotspot_threshold=176` | `16384 ms` | Verifies the intended fire-module pairing where encoded hotspot metadata from the fire chroma palette drives the fire brightness overlay |
+| fire-chroma-brightness-encoded-fill | `effects.fire.chroma-palette` | `effects.core.default` + `effects.fire.brightness-overlay` | fill `phase_rate=0`; fire overlay `minimum_level=0.125`, `maximum_level=1.0`, `hotspot_source=encoded_only`; palette `palette_resolution=64`, `cooling_bias=55`, `flare_intensity=120`, `phase_rate=128`, `hotspot_threshold=176` | `16384 ms` | Proves the explicit encoded-hotspot path works without falling back to derived brightness estimation |
+| fire-chroma-brightness-encoded-complement-fill | `effects.fire.chroma-palette` | `effects.core.default` + `effects.fire.brightness-overlay` + `effects.core.complement-overlay` | fill `phase_rate=0`; fire overlay `minimum_level=0.125`, `maximum_level=1.0`, `hotspot_source=encoded_only`; complement overlay `blend_amount=1.0`, `rgb_only=true`; palette `palette_resolution=64`, `cooling_bias=55`, `flare_intensity=120`, `phase_rate=128`, `hotspot_threshold=176` | `16384 ms` | Verifies the encoded fire hotspot path remains well-behaved when a downstream color remap overlay runs after fire brightness shaping |
+| fire-chroma-brightness-derived-fill | `effects.fire.chroma-palette` | `effects.core.default` + `effects.fire.brightness-overlay` | fill `phase_rate=0`; fire overlay `minimum_level=0.125`, `maximum_level=1.0`, `hotspot_source=derived_only`; palette `palette_resolution=64`, `cooling_bias=55`, `flare_intensity=120`, `phase_rate=128`, `hotspot_threshold=176` | `16384 ms` | Compares the derived warm-brightness fallback path against the encoded-hotspot path on the same fire source |
+| fire-chroma-colorloop-brightness-auto | `effects.fire.chroma-palette` | `effects.core.colorloop` + `effects.fire.brightness-overlay` | colorloop `phase_rate=256`; fire overlay `minimum_level=0.125`, `maximum_level=1.0`, `hotspot_source=auto`; palette `palette_resolution=64`, `phase_rate=128` | `16384 ms` | Verifies that fire brightness shaping remains coherent when the fire palette is also being scrolled by a source-stage effect |
 
 Suggested generator palette matrix:
 
 | Run family | Palette | Suggested effect chain | Key parameters | Minimum runtime | Why it matters |
 | --- | --- | --- | --- | --- | --- |
-| generator-fill-rainbow | `lw.rainbow` | `effects.core.default` | `phase_time_ms=256` | `16384 ms` | Baseline registered generator sampling without extra overlay complexity |
-| generator-fill-temporal-rainbow | `lw.temporal-rainbow` | `effects.core.default` | `phase_time_ms=256`, `step_index=0`, `hue_offset=96` | `16384 ms` | Verifies time-aware palette sampling and parameter application |
-| generator-fill-random-smooth | `lw.random-smooth` | `effects.core.default` | `phase_time_ms=256`, `seed=7`, `progress_step=12` | `16384 ms` | Catches determinism and smooth interpolation issues |
-| generator-fill-random-cycle | `lw.random-cycle` | `effects.core.default` | `phase_time_ms=256`, `seed=7`, `cycle_step=8` | `16384 ms` | Catches deterministic stepped palette churn and palette wrapping behavior |
+| generator-fill-rainbow | `lw.rainbow` | `effects.core.default` | `phase_rate=256` | `16384 ms` | Baseline registered generator sampling without extra overlay complexity |
+| generator-fill-temporal-rainbow | `lw.temporal-rainbow` | `effects.core.default` | `phase_rate=256`, `step_index=0`, `hue_offset=96` | `16384 ms` | Verifies time-aware palette sampling and parameter application |
+| generator-fill-random-smooth | `lw.random-smooth` | `effects.core.default` | `phase_rate=256`, `seed=7`, `progress_step=12` | `16384 ms` | Catches determinism and smooth interpolation issues |
+| generator-fill-random-cycle | `lw.random-cycle` | `effects.core.default` | `phase_rate=256`, `seed=7`, `cycle_step=8` | `16384 ms` | Catches deterministic stepped palette churn and palette wrapping behavior |
 
 ## Core Matrix
 
@@ -121,25 +121,25 @@ This is the primary recommended simulation matrix.
 
 | Run family | Palette | Suggested effect chain | Key parameters | Minimum runtime | Notes |
 | --- | --- | --- | --- | --- | --- |
-| wled-orangery-fill | `Orangery` stop string | `effects.core.default` | `phase_time_ms=256` | `16384 ms` | Warm fixed-palette baseline |
-| wled-pink-candy-fill | `Pink Candy` stop string | `effects.core.default` | `phase_time_ms=256` | `16384 ms` | High-contrast white to magenta transitions |
-| wled-tiamat-fill | `Tiamat` stop string | `effects.core.default` | `phase_time_ms=256` | `16384 ms` | Broad hue-span fixed reference |
-| wled-icefire-fill | `Icefire` stop string | `effects.core.default` | `phase_time_ms=256` | `16384 ms` | Cold palette and highlight behavior |
-| wled-fire-fill | `Fire` stop string | `effects.core.default` | `phase_time_ms=256` | `16384 ms` | Ember-to-white heat ramp reference |
-| colorloop-space-orangery | `Orangery` stop string | `effects.core.colorloop` + `effects.core.intensity-in-space-overlay` | colorloop `phase_time_ms=256`; overlay `phase_time_ms=256`, `waveform=sine` | `16384 ms` | Requested ColorLoop plus spatial intensity coverage |
-| colorloop-space-tiamat | `Tiamat` stop string | `effects.core.colorloop` + `effects.core.intensity-in-space-overlay` | colorloop `phase_time_ms=256`; overlay `phase_time_ms=192`, `waveform=triangle` | `16384 ms` | Adds a broad-spectrum fixed palette to the same composition pattern |
-| colorloop-time-orangery | `Orangery` stop string | `effects.core.colorloop` + `effects.core.intensity-in-time-overlay` | colorloop `phase_time_ms=256`; overlay `cycle_time_ms=256`, `waveform=sine` | `16384 ms` | Requested ColorLoop plus temporal intensity coverage |
-| colorloop-time-tiamat | `Tiamat` stop string | `effects.core.colorloop` + `effects.core.intensity-in-time-overlay` | colorloop `phase_time_ms=256`; overlay `cycle_time_ms=192`, `waveform=eased_breathe` | `16384 ms` | Shows interaction between palette motion and time-domain gating |
-| fill-single-color-space-sine | `0,FF4000|1023,FF4000` | `effects.core.default` + `effects.core.intensity-in-space-overlay` | fill `phase_time_ms=0`; overlay `phase_time_ms=256`, `waveform=sine` | `16384 ms` | Requested single-color spatial waveform sweep anchor |
-| fill-single-color-space-triangle | `0,FF4000|1023,FF4000` | `effects.core.default` + `effects.core.intensity-in-space-overlay` | fill `phase_time_ms=0`; overlay `phase_time_ms=256`, `waveform=triangle` | `16384 ms` | Spatial envelope linearity check |
-| fill-single-color-space-saw | `0,FF4000|1023,FF4000` | `effects.core.default` + `effects.core.intensity-in-space-overlay` | fill `phase_time_ms=0`; overlay `phase_time_ms=256`, `waveform=saw` | `16384 ms` | Spatial wrap-edge behavior check |
-| fill-single-color-space-pulse | `0,FF4000|1023,FF4000` | `effects.core.default` + `effects.core.intensity-in-space-overlay` | fill `phase_time_ms=0`; overlay `phase_time_ms=256`, `waveform=pulse` | `16384 ms` | Hard-threshold spatial banding check |
-| fill-single-color-space-eased-breathe | `0,FF4000|1023,FF4000` | `effects.core.default` + `effects.core.intensity-in-space-overlay` | fill `phase_time_ms=0`; overlay `phase_time_ms=256`, `waveform=eased_breathe` | `16384 ms` | Nonlinear eased envelope check |
-| fill-single-color-time-sine | `0,FF4000|1023,FF4000` | `effects.core.default` + `effects.core.intensity-in-time-overlay` | fill `phase_time_ms=0`; overlay `cycle_time_ms=256`, `waveform=sine` | `16384 ms` | Added to close the duplicated-request gap with time-domain coverage |
-| fill-single-color-time-triangle | `0,FF4000|1023,FF4000` | `effects.core.default` + `effects.core.intensity-in-time-overlay` | fill `phase_time_ms=0`; overlay `cycle_time_ms=256`, `waveform=triangle` | `16384 ms` | Time-domain linear ramp check |
-| fill-single-color-time-saw | `0,FF4000|1023,FF4000` | `effects.core.default` + `effects.core.intensity-in-time-overlay` | fill `phase_time_ms=0`; overlay `cycle_time_ms=256`, `waveform=saw` | `16384 ms` | Temporal wrap-edge behavior check |
-| fill-single-color-time-pulse | `0,FF4000|1023,FF4000` | `effects.core.default` + `effects.core.intensity-in-time-overlay` | fill `phase_time_ms=0`; overlay `cycle_time_ms=256`, `waveform=pulse` | `16384 ms` | On-off gating behavior check |
-| fill-single-color-time-eased-breathe | `0,FF4000|1023,FF4000` | `effects.core.default` + `effects.core.intensity-in-time-overlay` | fill `phase_time_ms=0`; overlay `cycle_time_ms=256`, `waveform=eased_breathe` | `16384 ms` | Temporal eased envelope check |
+| wled-orangery-fill | `Orangery` stop string | `effects.core.default` | `phase_rate=256` | `16384 ms` | Warm fixed-palette baseline |
+| wled-pink-candy-fill | `Pink Candy` stop string | `effects.core.default` | `phase_rate=256` | `16384 ms` | High-contrast white to magenta transitions |
+| wled-tiamat-fill | `Tiamat` stop string | `effects.core.default` | `phase_rate=256` | `16384 ms` | Broad hue-span fixed reference |
+| wled-icefire-fill | `Icefire` stop string | `effects.core.default` | `phase_rate=256` | `16384 ms` | Cold palette and highlight behavior |
+| wled-fire-fill | `Fire` stop string | `effects.core.default` | `phase_rate=256` | `16384 ms` | Ember-to-white heat ramp reference |
+| colorloop-space-orangery | `Orangery` stop string | `effects.core.colorloop` + `effects.core.intensity-in-space-overlay` | colorloop `phase_rate=256`; overlay `phase_rate=256`, `waveform=sine` | `16384 ms` | Requested ColorLoop plus spatial intensity coverage |
+| colorloop-space-tiamat | `Tiamat` stop string | `effects.core.colorloop` + `effects.core.intensity-in-space-overlay` | colorloop `phase_rate=256`; overlay `phase_rate=192`, `waveform=triangle` | `16384 ms` | Adds a broad-spectrum fixed palette to the same composition pattern |
+| colorloop-time-orangery | `Orangery` stop string | `effects.core.colorloop` + `effects.core.intensity-in-time-overlay` | colorloop `phase_rate=256`; overlay `cycle_rate=256`, `waveform=sine` | `16384 ms` | Requested ColorLoop plus temporal intensity coverage |
+| colorloop-time-tiamat | `Tiamat` stop string | `effects.core.colorloop` + `effects.core.intensity-in-time-overlay` | colorloop `phase_rate=256`; overlay `cycle_rate=192`, `waveform=eased_breathe` | `16384 ms` | Shows interaction between palette motion and time-domain gating |
+| fill-single-color-space-sine | `0,FF4000|1023,FF4000` | `effects.core.default` + `effects.core.intensity-in-space-overlay` | fill `phase_rate=0`; overlay `phase_rate=256`, `waveform=sine` | `16384 ms` | Requested single-color spatial waveform sweep anchor |
+| fill-single-color-space-triangle | `0,FF4000|1023,FF4000` | `effects.core.default` + `effects.core.intensity-in-space-overlay` | fill `phase_rate=0`; overlay `phase_rate=256`, `waveform=triangle` | `16384 ms` | Spatial envelope linearity check |
+| fill-single-color-space-saw | `0,FF4000|1023,FF4000` | `effects.core.default` + `effects.core.intensity-in-space-overlay` | fill `phase_rate=0`; overlay `phase_rate=256`, `waveform=saw` | `16384 ms` | Spatial wrap-edge behavior check |
+| fill-single-color-space-pulse | `0,FF4000|1023,FF4000` | `effects.core.default` + `effects.core.intensity-in-space-overlay` | fill `phase_rate=0`; overlay `phase_rate=256`, `waveform=pulse` | `16384 ms` | Hard-threshold spatial banding check |
+| fill-single-color-space-eased-breathe | `0,FF4000|1023,FF4000` | `effects.core.default` + `effects.core.intensity-in-space-overlay` | fill `phase_rate=0`; overlay `phase_rate=256`, `waveform=eased_breathe` | `16384 ms` | Nonlinear eased envelope check |
+| fill-single-color-time-sine | `0,FF4000|1023,FF4000` | `effects.core.default` + `effects.core.intensity-in-time-overlay` | fill `phase_rate=0`; overlay `cycle_rate=256`, `waveform=sine` | `16384 ms` | Added to close the duplicated-request gap with time-domain coverage |
+| fill-single-color-time-triangle | `0,FF4000|1023,FF4000` | `effects.core.default` + `effects.core.intensity-in-time-overlay` | fill `phase_rate=0`; overlay `cycle_rate=256`, `waveform=triangle` | `16384 ms` | Time-domain linear ramp check |
+| fill-single-color-time-saw | `0,FF4000|1023,FF4000` | `effects.core.default` + `effects.core.intensity-in-time-overlay` | fill `phase_rate=0`; overlay `cycle_rate=256`, `waveform=saw` | `16384 ms` | Temporal wrap-edge behavior check |
+| fill-single-color-time-pulse | `0,FF4000|1023,FF4000` | `effects.core.default` + `effects.core.intensity-in-time-overlay` | fill `phase_rate=0`; overlay `cycle_rate=256`, `waveform=pulse` | `16384 ms` | On-off gating behavior check |
+| fill-single-color-time-eased-breathe | `0,FF4000|1023,FF4000` | `effects.core.default` + `effects.core.intensity-in-time-overlay` | fill `phase_rate=0`; overlay `cycle_rate=256`, `waveform=eased_breathe` | `16384 ms` | Temporal eased envelope check |
 
 ## Extra Coverage Worth Adding
 
@@ -147,12 +147,12 @@ These are the main expansions worth keeping because they cover failure modes not
 
 | Run family | Palette | Suggested effect chain | Key parameters | Minimum runtime | Why add it |
 | --- | --- | --- | --- | --- | --- |
-| generator-colorloop-rainbow | `lw.rainbow` | `effects.core.colorloop` | `phase_time_ms=192`, `palette_step=1` | `16384 ms` | Pure registered-palette ColorLoop baseline |
-| generator-colorloop-temporal-rainbow | `lw.temporal-rainbow` | `effects.core.colorloop` | `phase_time_ms=192`, `hue_offset=64`, `step_index=3` | `16384 ms` | Exposes interaction between source motion and generator parameters |
-| fire-space-overlay | `Fire` stop string | `effects.core.default` + `effects.core.intensity-in-space-overlay` | fill `phase_time_ms=0`; overlay `waveform=triangle`, `phase_time_ms=160` | `16384 ms` | Useful for ember-ramp attenuation checks |
-| icefire-time-overlay | `Icefire` stop string | `effects.core.default` + `effects.core.intensity-in-time-overlay` | fill `phase_time_ms=0`; overlay `waveform=eased_breathe`, `cycle_time_ms=384` | `16384 ms` | Useful for highlight clipping and cool-tone fade checks |
+| generator-colorloop-rainbow | `lw.rainbow` | `effects.core.colorloop` | `phase_rate=192`, `palette_step=1` | `16384 ms` | Pure registered-palette ColorLoop baseline |
+| generator-colorloop-temporal-rainbow | `lw.temporal-rainbow` | `effects.core.colorloop` | `phase_rate=192`, `hue_offset=64`, `step_index=3` | `16384 ms` | Exposes interaction between source motion and generator parameters |
+| fire-space-overlay | `Fire` stop string | `effects.core.default` + `effects.core.intensity-in-space-overlay` | fill `phase_rate=0`; overlay `waveform=triangle`, `phase_rate=160` | `16384 ms` | Useful for ember-ramp attenuation checks |
+| icefire-time-overlay | `Icefire` stop string | `effects.core.default` + `effects.core.intensity-in-time-overlay` | fill `phase_rate=0`; overlay `waveform=eased_breathe`, `cycle_rate=384` | `16384 ms` | Useful for highlight clipping and cool-tone fade checks |
 | background-fill-comparison | `Tiamat` stop string | `effects.core.default` + intensity overlay variants | compare `background_mode=black` vs `fill` | `16384 ms` | Catches overlay background compositing regressions |
-| palette-step-stress | `lw.random-cycle` | `effects.core.default` | `phase_time_ms=128`, `palette_step=3` | `16384 ms` | Catches off-by-one and uneven sampling issues |
+| palette-step-stress | `lw.random-cycle` | `effects.core.default` | `phase_rate=128`, `palette_step=3` | `16384 ms` | Catches off-by-one and uneven sampling issues |
 
 ## Suggested Multi-Run Layout
 

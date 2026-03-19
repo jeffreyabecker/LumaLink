@@ -48,9 +48,19 @@ PicoLED::Render::EffectParameterValue makeEnumValue(const char* value)
     return PicoLED::Render::EffectParameterValue{std::string(value)};
 }
 
+PicoLED::Render::EffectTimingContext makeTimingContext(const uint32_t timingPositionMs,
+                                                       const uint32_t renderSequence = 0U,
+                                                       const uint32_t cadenceQuantumMs = 1U)
+{
+    const uint32_t quantum = cadenceQuantumMs == 0U ? 1U : cadenceQuantumMs;
+    return PicoLED::Render::EffectTimingContext{
+        .renderSequence = renderSequence,
+        .cadenceIndex = timingPositionMs / quantum,
+        .cadenceQuantumMs = quantum,
+    };
+}
+
 } // namespace
-
-
 
 void test_sweep_effect_reaches_full_foreground_at_travel_time_peak()
 {
@@ -68,7 +78,7 @@ void test_sweep_effect_reaches_full_foreground_at_travel_time_peak()
     PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(PicoLED::Color{65535, 0, 0, 0, 0});
     PixelSurface surface(4);
 
-    (void)effect.render(surface.view(), palette, PicoLED::Render::EffectTimingContext{.renderSequence = 1000});
+    (void)effect.render(surface.view(), palette, makeTimingContext(1000U, 1000U));
 
     const PicoLED::Color red{65535, 0, 0, 0, 0};
     for (const PicoLED::Color& pixel : surface.pixels())
@@ -93,7 +103,7 @@ void test_sweep_effect_refills_back_toward_background_on_return_leg()
     PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(PicoLED::Color{65535, 0, 0, 0, 0});
     PixelSurface surface(4);
 
-    (void)effect.render(surface.view(), palette, PicoLED::Render::EffectTimingContext{.renderSequence = 1500});
+    (void)effect.render(surface.view(), palette, makeTimingContext(1500U, 1500U));
 
     const PicoLED::Color red{65535, 0, 0, 0, 0};
     TEST_ASSERT_TRUE(surface.pixels()[0] == red);
@@ -125,8 +135,8 @@ void test_sweep_effect_equal_relative_travel_progress_matches_across_scaled_trav
     PixelSurface fastSurface(4);
     PixelSurface slowSurface(4);
 
-    (void)fastEffect.render(fastSurface.view(), palette, PicoLED::Render::EffectTimingContext{.renderSequence = 500});
-    (void)slowEffect.render(slowSurface.view(), palette, PicoLED::Render::EffectTimingContext{.renderSequence = 1000});
+    (void)fastEffect.render(fastSurface.view(), palette, makeTimingContext(500U, 500U));
+    (void)slowEffect.render(slowSurface.view(), palette, makeTimingContext(1000U, 1000U));
 
     for (std::size_t index = 0; index < fastSurface.pixels().size(); ++index)
     {

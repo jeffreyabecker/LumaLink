@@ -44,12 +44,12 @@ The first runtime slice has landed:
 - the Phase A contract note now lives in [../../usage/single-segment-render-timing-contract.md](../../usage/single-segment-render-timing-contract.md).
 - native render coverage now proves equivalent relative phase, cycle, and travel progress across scaled legacy timing values.
 
-What remains unresolved in the timing model:
+What remained unresolved after the first runtime slice has now been closed in follow-on phases:
 
-- the pipeline still needs an explicit cadence index owned by the renderer rather than treating the loop input as the scheduling index,
-- effect-returned delays are still interpreted through the legacy `defaultFrameDelayMs` seam rather than a documented `_rate` contract,
-- effect timing helpers and effect implementations still need the relative-time migration,
-- the full native suite currently still has an unrelated palette-sampling failure outside this backlog slice.
+- the pipeline now owns cadence indexing rather than treating the caller-supplied loop input as the timing contract,
+- effect timing helpers and first-party timing-sensitive effects now consume cadence-owned timing context rather than pseudo-time render counters,
+- public timing controls now prefer `_rate` ids while legacy aliases remain documented as migration shims,
+- native render coverage now includes cadence-invariant regression cases and shared-clock multi-stage assertions.
 
 ## Target Outcome
 
@@ -136,7 +136,7 @@ Implementation note:
 | SRT-09 | done | Define an internal effect timing context that carries cadence-relative progression and render delta | SRT-05, SRT-08 | Render code has one explicit timing context for effect execution rather than implicit timing through `frameNumber` alone |
 | SRT-10 | done | Update shared timing helpers to consume documented relative units explicitly | SRT-09 | Helpers used by phase, cycle, travel, spawn, and comparable timing controls no longer rely on render count masquerading as time |
 | SRT-11 | done | Retain deterministic render counters only for explicit sequencing and diagnostics use cases | SRT-09 | Any remaining frame counter inputs are named and used as counters rather than undocumented time surrogates |
-| SRT-12 | todo | Document the allowed meanings of render count, relative progression, render delta, and user-facing timing units in code-facing docs | SRT-09, SRT-10, SRT-11 | Future effect work has one documented contract for which timing value to use for which purpose and why `_rate` is the preferred naming pattern for public timing controls |
+| SRT-12 | done | Document the allowed meanings of render count, relative progression, render delta, and user-facing timing units in code-facing docs | SRT-09, SRT-10, SRT-11 | Future effect work has one documented contract for which timing value to use for which purpose and why `_rate` is the preferred naming pattern for public timing controls |
 
 Implementation note:
 
@@ -159,10 +159,17 @@ Implementation note:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| SRT-17 | todo | Add native tests proving relative timing controls behave consistently across different cadences | SRT-13, SRT-14, SRT-15 | Equivalent relative timing settings produce the intended cadence-relative behavior at different pipeline cadences |
-| SRT-18 | todo | Add native tests for mixed stage update hints on one shared animation clock | SRT-08, SRT-13, SRT-15 | A slower stage and a faster stage can coexist without diverging their time base |
-| SRT-19 | todo | Update render timing docs to describe the implemented single-segment timing model | SRT-12, SRT-17, SRT-18 | The relevant usage docs describe cadence ownership and elapsed-time semantics as actually implemented |
-| SRT-20 | todo | Audit remaining render tests and helpers for hidden render-count-as-time assumptions | SRT-16, SRT-17, SRT-18 | No in-tree tests still rely on the old pseudo-time contract unless they are explicitly marked as deferred follow-on work |
+| SRT-17 | done | Add native tests proving relative timing controls behave consistently across different cadences | SRT-13, SRT-14, SRT-15 | Equivalent relative timing settings produce the intended cadence-relative behavior at different pipeline cadences |
+| SRT-18 | done | Add native tests for mixed stage update hints on one shared animation clock | SRT-08, SRT-13, SRT-15 | A slower stage and a faster stage can coexist without diverging their time base |
+| SRT-19 | done | Update render timing docs to describe the implemented single-segment timing model | SRT-12, SRT-17, SRT-18 | The relevant usage docs describe cadence ownership and elapsed-time semantics as actually implemented |
+| SRT-20 | done | Audit remaining render tests and helpers for hidden render-count-as-time assumptions | SRT-16, SRT-17, SRT-18 | No in-tree tests still rely on the old pseudo-time contract unless they are explicitly marked as deferred follow-on work |
+
+Phase E note:
+
+- Native render coverage now includes cadence-invariant checks for phase, cycle, travel, spawn, and stateful envelope timing.
+- Mixed-stage render tests now assert that all stages on one segment share a single cadence-owned timing context.
+- Shared helper timing and remaining first-party effects were audited to remove hidden render-count-as-time behavior.
+- `SparkleOverlay` now treats `spawn_rate == 0` as an explicit disabled signal instead of a render-sequence timing path.
 
 ## Sequencing Notes
 

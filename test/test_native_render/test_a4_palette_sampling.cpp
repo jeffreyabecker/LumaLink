@@ -8,6 +8,9 @@
 #include "kernel/ConfigurationManager.h"
 #include "kernel/PaletteCatalogStore.h"
 #include "kernel/RenderingManager.h"
+#include "render/EffectTimingContext.h"
+#include "render/EffectsHelper.h"
+#include "render/FillEffect.h"
 #include "render/PaletteDefinitions.h"
 #include "render/RenderCommandQueue.h"
 #include "render/RenderPipeline.h"
@@ -32,6 +35,18 @@ static constexpr std::string_view RandomCyclePaletteId = "lw.random-cycle";
 std::string makeStaticPaletteStops()
 {
     return PicoLED::makeFullRangeStopPaletteSource("000033", "00FFCC");
+}
+
+PicoLED::Render::EffectTimingContext makeTimingContext(const uint32_t timingPositionMs,
+                                                       const uint32_t renderSequence = 0U,
+                                                       const uint32_t cadenceQuantumMs = 1U)
+{
+    const uint32_t quantum = cadenceQuantumMs == 0U ? 1U : cadenceQuantumMs;
+    return PicoLED::Render::EffectTimingContext{
+        .renderSequence = renderSequence,
+        .cadenceIndex = timingPositionMs / quantum,
+        .cadenceQuantumMs = quantum,
+    };
 }
 
 std::string makePaletteSourceForSelection(std::string_view selection)
@@ -148,8 +163,6 @@ std::vector<PicoLED::Color> renderedPixels(const RenderPipeline& pipeline)
 
 } // namespace
 
-
-
 void test_palette_sampling_samples_static_palette_by_id()
 {
     PipelineFixture fixture(makePaletteSourceForSelection("aurora"));
@@ -177,7 +190,12 @@ void test_palette_sampling_missing_palette_id_uses_resolved_fallback()
     PicoLED::RuntimePaletteHandle fallback = buildPaletteFromSource(fallbackSource);
     TEST_ASSERT_TRUE(static_cast<bool>(fallback));
     std::vector<PicoLED::Color> expected(2);
-    TEST_ASSERT_EQUAL_UINT32(2, lw::colors::palettes::samplePalette(*fallback, 0, expected));
+    const size_t phaseIndex = PicoLED::Render::EffectsHelper::computePalettePhaseIndex(
+        makeTimingContext(0U, 0U), PicoLED::Render::FillEffect::DefaultPhaseRate);
+    lw::colors::palettes::PaletteSampleOptions<PicoLED::Color> options;
+    options.wrapMode = lw::colors::palettes::WrapMode::Circular;
+    options.blendMode = lw::colors::palettes::BlendMode::Linear;
+    TEST_ASSERT_EQUAL_UINT32(2, lw::colors::palettes::samplePalette(*fallback, phaseIndex, expected, options));
 
     const std::vector<PicoLED::Color> actual = renderedPixels(fixture.pipeline);
     TEST_ASSERT_TRUE(actual == expected);
@@ -226,7 +244,12 @@ void test_palette_binding_rebinds_removed_palette_to_fallback()
     PicoLED::RuntimePaletteHandle fallback = buildPaletteFromSource(fallbackSource);
     TEST_ASSERT_TRUE(static_cast<bool>(fallback));
     std::vector<PicoLED::Color> expected(2);
-    TEST_ASSERT_EQUAL_UINT32(2, lw::colors::palettes::samplePalette(*fallback, 0, expected));
+    const size_t phaseIndex = PicoLED::Render::EffectsHelper::computePalettePhaseIndex(
+        makeTimingContext(1000U, 0U), PicoLED::Render::FillEffect::DefaultPhaseRate);
+    lw::colors::palettes::PaletteSampleOptions<PicoLED::Color> options;
+    options.wrapMode = lw::colors::palettes::WrapMode::Circular;
+    options.blendMode = lw::colors::palettes::BlendMode::Linear;
+    TEST_ASSERT_EQUAL_UINT32(2, lw::colors::palettes::samplePalette(*fallback, phaseIndex, expected, options));
 
     TEST_ASSERT_TRUE(fixture.pipeline.loop(1000));
     const std::vector<PicoLED::Color> actual = renderedPixels(fixture.pipeline);

@@ -352,6 +352,12 @@ class BackgroundColorSampler
     return static_cast<uint16_t>(scaled / static_cast<uint64_t>(denominator));
 }
 
+[[nodiscard]] inline uint64_t computeCadencePositionMs(const EffectTimingContext& timingContext)
+{
+    const uint64_t cadenceQuantumMs = timingContext.cadenceQuantumMs > 0U ? timingContext.cadenceQuantumMs : 1U;
+    return static_cast<uint64_t>(timingContext.cadenceIndex) * cadenceQuantumMs;
+}
+
 [[nodiscard]] inline uint16_t computeCyclePhaseU16(const EffectTimingContext& timingContext, const uint32_t cycleTimeMs)
 {
     if (cycleTimeMs == 0)
@@ -359,7 +365,7 @@ class BackgroundColorSampler
         return 0;
     }
 
-    const uint32_t remainder = timingContext.renderSequence % cycleTimeMs;
+    const uint32_t remainder = static_cast<uint32_t>(computeCadencePositionMs(timingContext) % cycleTimeMs);
     return scaleRatioToU16(remainder, cycleTimeMs);
 }
 
@@ -381,7 +387,7 @@ struct TravelBlendState
         return phaseOffset;
     }
 
-    const uint32_t remainder = timingContext.renderSequence % phaseTimeMs;
+    const uint32_t remainder = static_cast<uint32_t>(computeCadencePositionMs(timingContext) % phaseTimeMs);
     const size_t animatedPhase =
         static_cast<size_t>((static_cast<uint64_t>(remainder) * static_cast<uint64_t>(PaletteDomainSize)) /
                             static_cast<uint64_t>(phaseTimeMs));
@@ -408,7 +414,8 @@ struct TravelBlendState
     }
 
     const uint32_t cycleLengthMs = travelTimeMs * 2U;
-    const uint32_t cyclePhaseMs = cycleLengthMs == 0 ? 0U : timingContext.renderSequence % cycleLengthMs;
+    const uint32_t cyclePhaseMs =
+        cycleLengthMs == 0U ? 0U : static_cast<uint32_t>(computeCadencePositionMs(timingContext) % cycleLengthMs);
 
     if (cyclePhaseMs <= travelTimeMs)
     {

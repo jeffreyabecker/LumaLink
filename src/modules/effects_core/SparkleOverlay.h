@@ -46,10 +46,21 @@ class SparkleOverlay : public BaseEffect
 
         const auto options = makeSamplingOptions();
         const EffectsHelper::BackgroundColorSampler backgroundSampler(palette, settings_.backgroundMode, options);
-        const uint32_t sequence = timingContext.renderSequence;
-        const uint32_t sparkleBucket = settings_.spawnRate == 0U ? sequence : (sequence / settings_.spawnRate);
         const uint16_t densityThreshold = settings_.density;
         const uint16_t backgroundLevel = settings_.backgroundLevel;
+
+        if (settings_.spawnRate == 0U)
+        {
+            for (size_t index = 0; index < pixels.size(); ++index)
+            {
+                pixels[index] = scaleColor(backgroundSampler(index), backgroundLevel);
+            }
+
+            return defaultFrameDelayMs();
+        }
+
+        const uint64_t cadencePositionMs = EffectsHelper::computeCadencePositionMs(timingContext);
+        const uint32_t sparkleBucket = static_cast<uint32_t>(cadencePositionMs / settings_.spawnRate);
 
         for (size_t index = 0; index < pixels.size(); ++index)
         {

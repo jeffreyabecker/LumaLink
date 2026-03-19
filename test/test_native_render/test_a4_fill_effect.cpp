@@ -75,6 +75,18 @@ PicoLED::Render::EffectParameterValue makeBoolValue(const bool value)
     return PicoLED::Render::EffectParameterValue{value};
 }
 
+PicoLED::Render::EffectTimingContext makeTimingContext(const uint32_t timingPositionMs,
+                                                       const uint32_t renderSequence = 0U,
+                                                       const uint32_t cadenceQuantumMs = 1U)
+{
+    const uint32_t quantum = cadenceQuantumMs == 0U ? 1U : cadenceQuantumMs;
+    return PicoLED::Render::EffectTimingContext{
+        .renderSequence = renderSequence,
+        .cadenceIndex = timingPositionMs / quantum,
+        .cadenceQuantumMs = quantum,
+    };
+}
+
 void assertPixelsEqual(const std::vector<PicoLED::Color>& actual, const std::vector<PicoLED::Color>& expected)
 {
     TEST_ASSERT_EQUAL_UINT32(expected.size(), actual.size());
@@ -93,8 +105,7 @@ void test_fill_effect_matches_legacy_default_fill_when_motion_is_zero()
         PicoLED::RuntimePalette::parse(PicoLED::makeFullRangeStopPaletteSource("000033", "00FFCC").c_str());
     PixelSurface surface(4);
 
-    const uint32_t delayMs =
-        effect.render(surface.view(), palette, PicoLED::Render::EffectTimingContext{.renderSequence = 0});
+    const uint32_t delayMs = effect.render(surface.view(), palette, makeTimingContext(0U, 0U));
     TEST_ASSERT_EQUAL_UINT32(16, delayMs);
 
     std::vector<PicoLED::Color> expected(4);
@@ -117,8 +128,8 @@ void test_fill_effect_phase_time_scrolls_palette_sampling_over_time()
             .c_str());
     PixelSurface surface(4);
 
-    const uint32_t frameNumber = static_cast<uint32_t>(PicoLED::PaletteDomainMaxIndex);
-    const PicoLED::Render::EffectTimingContext timingContext{.renderSequence = frameNumber};
+    const uint32_t timingPositionMs = static_cast<uint32_t>(PicoLED::PaletteDomainMaxIndex);
+    const PicoLED::Render::EffectTimingContext timingContext = makeTimingContext(timingPositionMs, timingPositionMs);
     (void)effect.render(surface.view(), palette, timingContext);
     const size_t expectedPhaseOffset = PicoLED::Render::EffectsHelper::computePalettePhaseIndex(timingContext, 256U);
 
@@ -150,10 +161,33 @@ void test_fill_effect_equal_relative_phase_progress_matches_across_scaled_phase_
     PixelSurface fastSurface(4);
     PixelSurface slowSurface(4);
 
-    (void)fastEffect.render(fastSurface.view(), palette, PicoLED::Render::EffectTimingContext{.renderSequence = 64});
-    (void)slowEffect.render(slowSurface.view(), palette, PicoLED::Render::EffectTimingContext{.renderSequence = 128});
+    (void)fastEffect.render(fastSurface.view(), palette, makeTimingContext(64U, 64U));
+    (void)slowEffect.render(slowSurface.view(), palette, makeTimingContext(128U, 128U));
 
     assertPixelsEqual(fastSurface.pixels(), slowSurface.pixels());
+}
+
+void test_fill_effect_matches_equal_elapsed_time_across_different_cadence_quanta()
+{
+    PicoLED::Render::FillEffect fastCadenceEffect(16);
+    PicoLED::Render::FillEffect coarseCadenceEffect(16);
+    std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
+        {PicoLED::Render::EffectsHelper::PhaseRateParameterId, makeIntValue(256)},
+    };
+    fastCadenceEffect.setParameters(parameters);
+    coarseCadenceEffect.setParameters(parameters);
+
+    PicoLED::RuntimePalette palette = PicoLED::RuntimePalette::parse(
+        (std::string("0,000000|127,FF0000|") +
+         std::to_string(static_cast<unsigned long long>(PicoLED::PaletteDomainMaxIndex)) + ",FFFFFF")
+            .c_str());
+    PixelSurface fastSurface(4);
+    PixelSurface coarseSurface(4);
+
+    (void)fastCadenceEffect.render(fastSurface.view(), palette, makeTimingContext(125U, 125U, 1U));
+    (void)coarseCadenceEffect.render(coarseSurface.view(), palette, makeTimingContext(125U, 25U, 5U));
+
+    assertPixelsEqual(fastSurface.pixels(), coarseSurface.pixels());
 }
 
 void test_fill_effect_parameter_updates_preserve_existing_sampling_settings()
@@ -177,8 +211,8 @@ void test_fill_effect_parameter_updates_preserve_existing_sampling_settings()
             .c_str());
     PixelSurface surface(4);
 
-    const uint32_t frameNumber = 128;
-    const PicoLED::Render::EffectTimingContext timingContext{.renderSequence = frameNumber};
+    const uint32_t timingPositionMs = 128U;
+    const PicoLED::Render::EffectTimingContext timingContext = makeTimingContext(timingPositionMs, timingPositionMs);
     (void)effect.render(surface.view(), palette, timingContext);
     const size_t expectedPhaseOffset = PicoLED::Render::EffectsHelper::computePalettePhaseIndex(timingContext, 256U);
 
@@ -205,8 +239,8 @@ void test_fill_effect_scale_palette_sets_scaled_sample_count_for_direct_fill_sam
             .c_str());
     PixelSurface surface(4);
 
-    const uint32_t frameNumber = static_cast<uint32_t>(PicoLED::PaletteDomainMaxIndex);
-    const PicoLED::Render::EffectTimingContext timingContext{.renderSequence = frameNumber};
+    const uint32_t timingPositionMs = static_cast<uint32_t>(PicoLED::PaletteDomainMaxIndex);
+    const PicoLED::Render::EffectTimingContext timingContext = makeTimingContext(timingPositionMs, timingPositionMs);
     (void)effect.render(surface.view(), palette, timingContext);
     const size_t expectedPhaseOffset = PicoLED::Render::EffectsHelper::computePalettePhaseIndex(timingContext, 256U);
 
@@ -231,7 +265,7 @@ void test_fill_effect_palette_step_controls_palette_advancement()
     TrackingPalette palette;
     PixelSurface surface(2);
 
-    (void)effect.render(surface.view(), palette, PicoLED::Render::EffectTimingContext{.renderSequence = 0});
+    (void)effect.render(surface.view(), palette, makeTimingContext(0U, 0U));
 
     TEST_ASSERT_EQUAL_UINT32(1, palette.updateCallCount);
     TEST_ASSERT_EQUAL_UINT32(7, palette.lastStep);
@@ -272,6 +306,7 @@ static int runUnitySuite()
     RUN_TEST(test_fill_effect_matches_legacy_default_fill_when_motion_is_zero);
     RUN_TEST(test_fill_effect_phase_time_scrolls_palette_sampling_over_time);
     RUN_TEST(test_fill_effect_equal_relative_phase_progress_matches_across_scaled_phase_spans);
+    RUN_TEST(test_fill_effect_matches_equal_elapsed_time_across_different_cadence_quanta);
     RUN_TEST(test_fill_effect_parameter_updates_preserve_existing_sampling_settings);
     RUN_TEST(test_fill_effect_scale_palette_sets_scaled_sample_count_for_direct_fill_sampling);
     RUN_TEST(test_fill_effect_palette_step_controls_palette_advancement);

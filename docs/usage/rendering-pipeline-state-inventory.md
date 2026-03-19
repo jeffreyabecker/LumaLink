@@ -185,8 +185,8 @@ Under the intended command-batch architecture, this structure is not fundamental
 | `effectAssignment.resolvedCatalogVersion` | effect catalog version used for resolution | diagnostics / cache |
 | `effectAssignment.requestedEffectAvailable` | whether request matched catalog | applied truth |
 | `effectAssignment.usingFallback` | whether fallback is active | applied truth |
-| `renderedFrames` | segment-local frame counter used by scheduler | required runtime state |
-| `nextFrameDueAtMs` | next scheduled render time | required runtime state |
+| `renderedFrames` | segment-local completed render counter used for sequencing and diagnostics | required runtime state |
+| `nextEligibleFrameIndex` | next cadence slot when the segment may render | required runtime state |
 | `lastAppliedChangeMask` | last segment-level applied diff | diagnostics |
 | `lastAppliedChangeClass` | trivial vs intrusive summary | diagnostics |
 | `appliedStateVersion` | version last applied to this segment | diagnostics / read model |
@@ -240,7 +240,7 @@ The following state looks justified by the current architecture:
 
 - manager-side configured snapshot, because Core 0 owns committed intent and persistence,
 - live runtime palette handles and live effect instances,
-- per-segment scheduling state such as `renderedFrames` and `nextFrameDueAtMs`,
+- per-segment scheduling state such as `renderedFrames` and `nextEligibleFrameIndex`,
 - output build results and resolver state,
 - pipeline telemetry.
 
@@ -332,7 +332,7 @@ Where `RenderSegmentState` is intentionally small and runtime-oriented:
 - `RuntimePaletteHandle`
 - `RuntimeEffectHandle`
 - `renderedFrames`
-- `nextFrameDueAtMs`
+- `nextEligibleFrameIndex`
 
 External-mode pixel payloads are intentionally not part of that target state. If `renderMode == External`, the latest `SetSegmentDisplay` command should write pixels directly during queue drain instead of being retained as a deferred external-frame buffer.
 
@@ -447,12 +447,12 @@ If an effect needs local frame history, that should live in the effect instance 
 
 The renderer-owned segment record should ideally keep only:
 
-- `nextFrameDueAtMs`
+- `nextEligibleFrameIndex`
 - runtime handles
 - display mode
 - topology binding
 
-If a per-segment frame counter still turns out to be necessary for scheduling semantics, it should be justified as runtime state, not carried forward just because the current structure already has one.
+If a per-segment frame counter still turns out to be necessary for sequencing semantics, it should be justified as runtime state, not carried forward just because the current structure already has one.
 
 #### 6. Make topology commands refresh cached `PixelView` bindings
 

@@ -199,7 +199,7 @@ These rules summarize how the WLED inventory should be translated into PicoLED e
 | `gap_width` | Gap Width | Spacing between repeated lit bands or theater windows. |
 | `edge_softness` | Edge Softness | Softness of the transition boundary between two fills. |
 | `trail_decay` | Trail Decay | How quickly prior pixels fade behind a moving element. |
-| `spawn_rate` | Spawn Rate | Average rate at which random events are born. |
+| `spawn_rate` | Spawn Rate | Average rate at which random events are born. `0` may disable event generation for families that support a disabled state, such as `SparkleOverlay`. |
 | `density` | Density | Approximate number of concurrent active elements. |
 | `fill_level` | Fill Level | Fraction or percentage of the segment considered active. |
 | `segment_count` | Segment Count | Number of repeated logical groups or zones. |

@@ -50,6 +50,18 @@ PicoLED::Render::EffectParameterValue makeEnumValue(const char* value)
     return PicoLED::Render::EffectParameterValue{std::string(value)};
 }
 
+PicoLED::Render::EffectTimingContext makeTimingContext(const uint32_t timingPositionMs,
+                                                       const uint32_t renderSequence = 0U,
+                                                       const uint32_t cadenceQuantumMs = 1U)
+{
+    const uint32_t quantum = cadenceQuantumMs == 0U ? 1U : cadenceQuantumMs;
+    return PicoLED::Render::EffectTimingContext{
+        .renderSequence = renderSequence,
+        .cadenceIndex = timingPositionMs / quantum,
+        .cadenceQuantumMs = quantum,
+    };
+}
+
 } // namespace
 
 void test_wipe_effect_reveals_foreground_over_black_by_travel_time()
@@ -68,7 +80,7 @@ void test_wipe_effect_reveals_foreground_over_black_by_travel_time()
     PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(PicoLED::Color{65535, 65535, 65535, 0, 0});
     PixelSurface surface(4);
 
-    (void)effect.render(surface.view(), palette, PicoLED::Render::EffectTimingContext{.renderSequence = 500});
+    (void)effect.render(surface.view(), palette, makeTimingContext(500U, 500U));
 
     const PicoLED::Color white{65535, 65535, 65535, 0, 0};
     TEST_ASSERT_TRUE(surface.pixels()[0] == white);
@@ -96,7 +108,7 @@ void test_wipe_effect_fill_background_uses_palette_field_after_seam()
             .c_str());
     PixelSurface surface(4);
 
-    (void)effect.render(surface.view(), palette, PicoLED::Render::EffectTimingContext{.renderSequence = 250});
+    (void)effect.render(surface.view(), palette, makeTimingContext(250U, 250U));
 
     std::vector<PicoLED::Color> expectedBackground(4);
     lw::colors::palettes::PaletteSampleOptions<PicoLED::Color> options;
@@ -109,11 +121,38 @@ void test_wipe_effect_fill_background_uses_palette_field_after_seam()
     TEST_ASSERT_TRUE(surface.pixels()[3] == expectedBackground[3]);
 }
 
+void test_wipe_effect_matches_equal_elapsed_time_across_different_cadence_quanta()
+{
+    PicoLED::Render::WipeTravelEffect fastCadenceEffect(16);
+    PicoLED::Render::WipeTravelEffect coarseCadenceEffect(16);
+    std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
+        {PicoLED::Render::EffectsHelper::TravelRateParameterId, makeIntValue(1000)},
+        {PicoLED::Render::EffectsHelper::EdgeSoftnessParameterId, makeFloatValue(0.0f)},
+        {PicoLED::Render::EffectsHelper::BackgroundModeParameterId,
+         makeEnumValue(PicoLED::Render::EffectsHelper::BackgroundModeBlack.data())},
+    };
+    fastCadenceEffect.setParameters(parameters);
+    coarseCadenceEffect.setParameters(parameters);
+
+    PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(PicoLED::Color{65535, 65535, 65535, 0, 0});
+    PixelSurface fastSurface(4);
+    PixelSurface coarseSurface(4);
+
+    (void)fastCadenceEffect.render(fastSurface.view(), palette, makeTimingContext(500U, 500U, 1U));
+    (void)coarseCadenceEffect.render(coarseSurface.view(), palette, makeTimingContext(500U, 100U, 5U));
+
+    for (std::size_t index = 0; index < fastSurface.pixels().size(); ++index)
+    {
+        TEST_ASSERT_TRUE(fastSurface.pixels()[index] == coarseSurface.pixels()[index]);
+    }
+}
+
 static int runUnitySuite()
 {
     UNITY_BEGIN();
     RUN_TEST(test_wipe_effect_reveals_foreground_over_black_by_travel_time);
     RUN_TEST(test_wipe_effect_fill_background_uses_palette_field_after_seam);
+    RUN_TEST(test_wipe_effect_matches_equal_elapsed_time_across_different_cadence_quanta);
     return UNITY_END();
 }
 

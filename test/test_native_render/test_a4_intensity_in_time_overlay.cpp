@@ -73,6 +73,18 @@ PicoLED::Color blendColor(const PicoLED::Color& foreground, const PicoLED::Color
         lw::colors::palettes::ConstantSampler<uint16_t>(progress))(0);
 }
 
+PicoLED::Render::EffectTimingContext makeTimingContext(const uint32_t timingPositionMs,
+                                                       const uint32_t renderSequence = 0U,
+                                                       const uint32_t cadenceQuantumMs = 1U)
+{
+    const uint32_t quantum = cadenceQuantumMs == 0U ? 1U : cadenceQuantumMs;
+    return PicoLED::Render::EffectTimingContext{
+        .renderSequence = renderSequence,
+        .cadenceIndex = timingPositionMs / quantum,
+        .cadenceQuantumMs = quantum,
+    };
+}
+
 uint16_t computeTimeOverlayLevel(const PicoLED::Render::EffectTimingContext& timingContext, const uint32_t cycleRate,
                                  const PicoLED::Render::WaveformEngine::Waveform waveform,
                                  const float phaseOffsetFraction = 0.0f, const float phaseSkew = 0.5f,
@@ -107,8 +119,7 @@ void test_time_overlay_with_zero_cycle_time_uses_maximum_level()
     surface.view()[0] = PicoLED::Color{4000, 2000, 1000, 0, 0};
     surface.view()[1] = PicoLED::Color{4000, 2000, 1000, 0, 0};
 
-    const uint32_t delayMs =
-        effect.render(surface.view(), palette, PicoLED::Render::EffectTimingContext{.renderSequence = 0});
+    const uint32_t delayMs = effect.render(surface.view(), palette, makeTimingContext(0U, 0U));
     TEST_ASSERT_EQUAL_UINT32(16, delayMs);
 
     const PicoLED::Color expected = scaledColor(PicoLED::Color{4000, 2000, 1000, 0, 0},
@@ -136,18 +147,18 @@ void test_time_overlay_pulse_waveform_obeys_phase_skew_gate()
     earlySurface.view()[0] = PicoLED::Color{5000, 0, 0, 0, 0};
     lateSurface.view()[0] = PicoLED::Color{5000, 0, 0, 0, 0};
 
-    (void)effect.render(earlySurface.view(), palette, PicoLED::Render::EffectTimingContext{.renderSequence = 200});
-    (void)effect.render(lateSurface.view(), palette, PicoLED::Render::EffectTimingContext{.renderSequence = 300});
+    (void)effect.render(earlySurface.view(), palette, makeTimingContext(200U, 200U));
+    (void)effect.render(lateSurface.view(), palette, makeTimingContext(300U, 300U));
 
     const PicoLED::Color foreground{5000, 0, 0, 0, 0};
     const PicoLED::Color background{};
     const PicoLED::Color expectedEarly =
         blendColor(foreground, background,
-                   computeTimeOverlayLevel(PicoLED::Render::EffectTimingContext{.renderSequence = 200}, 1000U,
+                   computeTimeOverlayLevel(makeTimingContext(200U, 200U), 1000U,
                                            PicoLED::Render::WaveformEngine::Waveform::Pulse, 0.0f, 0.25f));
     const PicoLED::Color expectedLate =
         blendColor(foreground, background,
-                   computeTimeOverlayLevel(PicoLED::Render::EffectTimingContext{.renderSequence = 300}, 1000U,
+                   computeTimeOverlayLevel(makeTimingContext(300U, 300U), 1000U,
                                            PicoLED::Render::WaveformEngine::Waveform::Pulse, 0.0f, 0.25f));
     TEST_ASSERT_TRUE(earlySurface.pixels()[0] == expectedEarly);
     TEST_ASSERT_TRUE(lateSurface.pixels()[0] == expectedLate);
@@ -170,18 +181,18 @@ void test_time_overlay_phase_offset_shifts_pulse_window()
     startSurface.view()[0] = PicoLED::Color{6000, 0, 0, 0, 0};
     halfSurface.view()[0] = PicoLED::Color{6000, 0, 0, 0, 0};
 
-    (void)effect.render(startSurface.view(), palette, PicoLED::Render::EffectTimingContext{.renderSequence = 0});
-    (void)effect.render(halfSurface.view(), palette, PicoLED::Render::EffectTimingContext{.renderSequence = 500});
+    (void)effect.render(startSurface.view(), palette, makeTimingContext(0U, 0U));
+    (void)effect.render(halfSurface.view(), palette, makeTimingContext(500U, 500U));
 
     const PicoLED::Color foreground{6000, 0, 0, 0, 0};
     const PicoLED::Color background{};
     const PicoLED::Color expectedStart =
         blendColor(foreground, background,
-                   computeTimeOverlayLevel(PicoLED::Render::EffectTimingContext{.renderSequence = 0}, 1000U,
+                   computeTimeOverlayLevel(makeTimingContext(0U, 0U), 1000U,
                                            PicoLED::Render::WaveformEngine::Waveform::Pulse, 0.75f));
     const PicoLED::Color expectedHalf =
         blendColor(foreground, background,
-                   computeTimeOverlayLevel(PicoLED::Render::EffectTimingContext{.renderSequence = 500}, 1000U,
+                   computeTimeOverlayLevel(makeTimingContext(500U, 500U), 1000U,
                                            PicoLED::Render::WaveformEngine::Waveform::Pulse, 0.75f));
     TEST_ASSERT_TRUE(startSurface.pixels()[0] == expectedStart);
     TEST_ASSERT_TRUE(halfSurface.pixels()[0] == expectedHalf);
@@ -210,10 +221,34 @@ void test_time_overlay_equal_relative_cycle_progress_matches_across_scaled_cycle
     fastSurface.view()[0] = PicoLED::Color{7000, 1000, 0, 0, 0};
     slowSurface.view()[0] = PicoLED::Color{7000, 1000, 0, 0, 0};
 
-    (void)fastEffect.render(fastSurface.view(), palette, PicoLED::Render::EffectTimingContext{.renderSequence = 250});
-    (void)slowEffect.render(slowSurface.view(), palette, PicoLED::Render::EffectTimingContext{.renderSequence = 500});
+    (void)fastEffect.render(fastSurface.view(), palette, makeTimingContext(250U, 250U));
+    (void)slowEffect.render(slowSurface.view(), palette, makeTimingContext(500U, 500U));
 
     TEST_ASSERT_TRUE(fastSurface.pixels()[0] == slowSurface.pixels()[0]);
+}
+
+void test_time_overlay_matches_equal_elapsed_time_across_different_cadence_quanta()
+{
+    PicoLED::Render::IntensityInTimeOverlay fastCadenceEffect(16);
+    PicoLED::Render::IntensityInTimeOverlay coarseCadenceEffect(16);
+    std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
+        {PicoLED::Render::EffectsHelper::CycleRateParameterId, makeIntValue(1000)},
+        {PicoLED::Render::EffectsHelper::WaveformParameterId,
+         makeEnumValue(PicoLED::Render::EffectsHelper::WaveformTriangle.data())},
+    };
+    fastCadenceEffect.setParameters(parameters);
+    coarseCadenceEffect.setParameters(parameters);
+
+    PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(PicoLED::Color{});
+    PixelSurface fastSurface(1);
+    PixelSurface coarseSurface(1);
+    fastSurface.view()[0] = PicoLED::Color{7000, 1000, 0, 0, 0};
+    coarseSurface.view()[0] = PicoLED::Color{7000, 1000, 0, 0, 0};
+
+    (void)fastCadenceEffect.render(fastSurface.view(), palette, makeTimingContext(250U, 250U, 1U));
+    (void)coarseCadenceEffect.render(coarseSurface.view(), palette, makeTimingContext(250U, 50U, 5U));
+
+    TEST_ASSERT_TRUE(fastSurface.pixels()[0] == coarseSurface.pixels()[0]);
 }
 
 void test_time_overlay_minimum_and_maximum_levels_bound_output()
@@ -234,8 +269,8 @@ void test_time_overlay_minimum_and_maximum_levels_bound_output()
     highSurface.view()[0] = PicoLED::Color{8000, 0, 0, 0, 0};
     lowSurface.view()[0] = PicoLED::Color{8000, 0, 0, 0, 0};
 
-    (void)effect.render(highSurface.view(), palette, PicoLED::Render::EffectTimingContext{.renderSequence = 0});
-    (void)effect.render(lowSurface.view(), palette, PicoLED::Render::EffectTimingContext{.renderSequence = 500});
+    (void)effect.render(highSurface.view(), palette, makeTimingContext(0U, 0U));
+    (void)effect.render(lowSurface.view(), palette, makeTimingContext(500U, 500U));
 
     TEST_ASSERT_TRUE(highSurface.pixels()[0] ==
                      blendColor(PicoLED::Color{8000, 0, 0, 0, 0}, PicoLED::Color{},
@@ -261,13 +296,12 @@ void test_time_overlay_uses_background_mode_for_high_phase_output()
     PixelSurface surface(1);
     surface.view()[0] = PicoLED::Color{6000, 2000, 0, 0, 0};
 
-    (void)effect.render(surface.view(), palette, PicoLED::Render::EffectTimingContext{.renderSequence = 0});
+    (void)effect.render(surface.view(), palette, makeTimingContext(0U, 0U));
 
     const PicoLED::Color expected = blendColor(
         PicoLED::Color{6000, 2000, 0, 0, 0},
         PicoLED::Color{PicoLED::Color::MaxComponent, PicoLED::Color::MaxComponent, PicoLED::Color::MaxComponent, 0, 0},
-        computeTimeOverlayLevel(PicoLED::Render::EffectTimingContext{.renderSequence = 0}, 1000U,
-                                PicoLED::Render::WaveformEngine::Waveform::Pulse));
+        computeTimeOverlayLevel(makeTimingContext(0U, 0U), 1000U, PicoLED::Render::WaveformEngine::Waveform::Pulse));
     TEST_ASSERT_TRUE(surface.pixels()[0] == expected);
 }
 
@@ -287,7 +321,7 @@ void test_time_overlay_interpolates_between_foreground_and_fill_background()
     PixelSurface surface(1);
     surface.view()[0] = PicoLED::Color{6000, 0, 0, 0, 0};
 
-    (void)effect.render(surface.view(), palette, PicoLED::Render::EffectTimingContext{.renderSequence = 0});
+    (void)effect.render(surface.view(), palette, makeTimingContext(0U, 0U));
 
     const PicoLED::Color background = lw::colors::palettes::samplePaletteAt<PicoLED::Color>(palette.stops(), 0U, {});
     const PicoLED::Color expected = blendColor(PicoLED::Color{6000, 0, 0, 0, 0}, background,
@@ -302,6 +336,7 @@ static int runUnitySuite()
     RUN_TEST(test_time_overlay_pulse_waveform_obeys_phase_skew_gate);
     RUN_TEST(test_time_overlay_phase_offset_shifts_pulse_window);
     RUN_TEST(test_time_overlay_equal_relative_cycle_progress_matches_across_scaled_cycle_spans);
+    RUN_TEST(test_time_overlay_matches_equal_elapsed_time_across_different_cadence_quanta);
     RUN_TEST(test_time_overlay_minimum_and_maximum_levels_bound_output);
     RUN_TEST(test_time_overlay_uses_background_mode_for_high_phase_output);
     RUN_TEST(test_time_overlay_interpolates_between_foreground_and_fill_background);

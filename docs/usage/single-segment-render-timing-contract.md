@@ -2,9 +2,9 @@
 
 ## Purpose
 
-This note defines the Phase A timing contract for the single-segment render pipeline.
+This note defines the current timing contract for the single-segment render pipeline.
 
-It is intentionally narrower than the broader render loop lifecycle work. The goal here is to pin down what the current runtime means when it talks about cadence, scheduling, render count, and legacy timing controls so follow-on `_rate` migration work has one concrete starting point.
+It is intentionally narrower than the broader render loop lifecycle work. The goal here is to document the implemented meanings of cadence, scheduling, render count, elapsed progression, and user-facing timing controls so follow-on effect work has one concrete reference.
 
 This note complements:
 
@@ -15,19 +15,16 @@ This note complements:
 
 ## Current Implemented Boundary
 
-The current implementation has crossed the first scheduling seam, but not the full timing redesign.
+The current implementation now uses a cadence-owned timing model for single-segment rendering.
 
 Implemented now:
 
+- `RenderPipeline` owns cadence indexing and passes one shared timing basis into all stages rendered for a segment.
 - `RenderSegmentState` uses `nextEligibleFrameIndex` rather than `nextFrameDueAtMs`.
-- segment scheduling is expressed as eligibility in an index domain instead of a wall-clock due timestamp.
-- render-pipeline tests assert that effect-returned delays advance `nextEligibleFrameIndex` deterministically.
-
-Not implemented yet:
-
-- `RenderPipeline` does not yet own a structured cadence index separate from the caller-supplied loop value.
-- effects still receive `frameNumber` as a render-count-oriented input rather than a richer timing context.
-- legacy `*_time_ms` parameter names still exist even though the system is moving toward `_rate` semantics.
+- effects receive `EffectTimingContext`, which distinguishes render count, cadence position, cadence quantum, render delta, and accumulated elapsed time.
+- shared timing helpers derive relative progression from cadence-owned elapsed position rather than silently treating render count as time.
+- first-party timing-sensitive effects and overlays use `_rate` ids as the preferred public timing controls, with legacy aliases retained only as compatibility shims where still needed.
+- native render coverage asserts cadence-invariant behavior across different cadence quanta and shared-clock behavior across mixed stage pipelines.
 
 ## Timing Domains
 
@@ -38,67 +35,99 @@ Phase A treats the following timing domains as distinct, even when the current c
 This is the scheduler-owned render eligibility domain.
 
 - it decides when a segment is eligible to render,
-- it should eventually be owned explicitly by `RenderPipeline`,
-- it is currently approximated by the numeric value passed into `RenderPipeline::loop(...)`.
+- it is owned explicitly by `RenderPipeline`,
+- it is the authoritative scheduler basis for segment eligibility.
 
 ### 2. Segment Render Count
 
 This is the per-segment counter of completed renders.
 
-- it currently drives the `frameNumber` passed into effect instances,
-- it is valid for deterministic sequencing and diagnostics,
-- it must not be documented or presented as wall-clock time.
+- it is exposed through `EffectTimingContext::renderSequence`,
+- it is valid for deterministic sequencing, hashing, and diagnostics,
+- it must not be treated as elapsed time.
 
-### 3. Legacy Timing Control Span
+### 3. Relative Progression And Elapsed Position
 
-Current public parameters such as `phase_time_ms`, `travel_time_ms`, `cycle_time_ms`, and `spawn_time_ms` do not reliably mean elapsed milliseconds.
+Cadence-owned elapsed position is the timing basis for relative progression helpers.
 
-In the current runtime they behave as relative progression spans interpreted against render-domain counters and helper math.
+In the current runtime this is represented by the cadence fields carried in `EffectTimingContext`, especially:
+
+- `cadenceIndex`
+- `cadenceQuantumMs`
+- `elapsedMs`
+- `cadenceDelta`
 
 That means:
 
-- doubling the configured value generally doubles the number of render-domain steps needed for equivalent progress,
-- equivalent relative positions across differently scaled parameter values should produce equivalent output,
-- the `ms` suffix is legacy naming, not a trustworthy wall-clock contract.
+- helper math should derive phase, cycle, travel, and comparable progress from cadence-owned elapsed position,
+- equivalent elapsed positions should produce equivalent output even when cadence quantum differs,
+- skipped renders preserve relative motion because scheduler eligibility and effect progression share the same cadence-owned basis.
 
-### 4. Delay Hint
+### 4. Render Delta
+
+`cadenceDelta` is the per-render elapsed amount made explicit for effects that need stepwise advancement.
+
+- it is the preferred input for stateful step progression,
+- it replaces hidden dependence on effect-local frame-delay assumptions as an effect-owned time source,
+- it does not redefine scheduling ownership, which remains pipeline-owned.
+
+### 5. User-Facing Timing Units
+
+Public timing controls now prefer `_rate` naming such as `phase_rate`, `travel_rate`, `cycle_rate`, and `spawn_rate`.
+
+These controls are documented as relative timing spans against the cadence-owned render model, not as wall-clock millisecond promises.
+
+Legacy `*_time_ms` aliases may still appear in compatibility paths or older simulator specs, but they should be treated as legacy labels over the same relative progression semantics.
+
+### 6. Delay Hint
 
 The value returned by `BaseEffect::render(...)` is a scheduler hint.
 
 - it is used to determine the next eligible render point,
 - it is not an independent effect-owned clock,
-- it still uses the legacy delay seam today and will be migrated later.
+- it is quantized by the scheduler into cadence eligibility.
 
-## Phase A Naming Contract
+## Naming Contract
 
-Until the public parameter migration lands, the contract is:
+The current contract is:
 
-- legacy `*_time_ms` names remain supported,
+- `_rate` is the preferred public naming direction for timing controls,
+- legacy `*_time_ms` names remain compatibility aliases where they still exist,
 - those names are treated as legacy labels over relative progression spans,
-- `_rate` is the preferred replacement naming direction for public timing controls,
 - new documentation should describe the current runtime behavior in relative terms rather than promising wall-clock milliseconds.
 
-## Legacy Timing Inventory And Planned `_rate` Direction
+## Timing Control Inventory
 
-| Current parameter id | Current title | Current runtime meaning | Preferred `_rate` direction | Primary users |
-| --- | --- | --- | --- | --- |
-| `phase_time_ms` | Phase Time | relative phase span used by palette or waveform phase helpers | `phase_rate` | `FillEffect`, `ColorLoopEffect`, `IntensityInSpaceOverlay`, `computePalettePhaseIndex(...)`, `computeCyclePhaseU16(...)` |
-| `travel_time_ms` | Travel Time | relative travel span used by seam or motion helpers | `travel_rate` | `WipeTravelEffect`, `computeTravelBlendState(...)` |
-| `cycle_time_ms` | Cycle Time | relative cycle span used by waveform and envelope helpers | `cycle_rate` | `IntensityInTimeOverlay`, `FlickerOverlay`, `WaveformEngine::computeLevelU16(...)` |
-| `spawn_time_ms` | Spawn Time | relative event spacing span used by spawn bucketing or event cadence logic | `spawn_rate` | `SparkleOverlay` |
+| Preferred parameter id | Legacy alias | Current runtime meaning | Primary users |
+| --- | --- | --- | --- |
+| `phase_rate` | `phase_time_ms` | relative phase span used by palette or waveform phase helpers | `FillEffect`, `ColorLoopEffect`, `IntensityInSpaceOverlay`, `computePalettePhaseIndex(...)`, `computeCyclePhaseU16(...)` |
+| `travel_rate` | `travel_time_ms` | relative travel span used by seam or motion helpers | `WipeTravelEffect`, `computeTravelBlendState(...)` |
+| `cycle_rate` | `cycle_time_ms` | relative cycle span used by waveform and envelope helpers | `IntensityInTimeOverlay`, `FlickerOverlay`, `WaveformEngine::computeLevelU16(...)` |
+| `spawn_rate` | `spawn_time_ms` | relative event spacing span used by spawn bucketing or event cadence logic; `0` may be a family-specific disabled signal | `SparkleOverlay` |
 
-## Helper Inventory Requiring Migration
+## Allowed Timing Meanings In Code
 
-The following helpers or seams still encode the legacy time model and are the primary migration targets after Phase A.
+Use these rules when choosing a timing value in effect or helper code:
+
+- use cadence-owned elapsed position for relative phase, cycle, travel, and spawn progression,
+- use `cadenceDelta` for stateful step advancement that must respect scheduler cadence,
+- use `renderSequence` only for deterministic sequencing or diagnostics where counter semantics are explicit,
+- document family-specific zero-value behavior when a `_rate` control uses `0` as disabled or static behavior,
+- do not use render count as a silent substitute for elapsed time,
+- do not document `_rate` controls as wall-clock milliseconds.
+
+## Helper Inventory Anchored To The Contract
+
+The following helpers define the shared timing contract and must stay aligned with it.
 
 - `EffectsHelper::computeCyclePhaseU16(...)`
 - `EffectsHelper::computePalettePhaseIndex(...)`
 - `EffectsHelper::computeTravelBlendState(...)`
 - `WaveformEngine::computeLevelU16(...)`
 - `EffectsHelper::fillSettingsFromParameters(...)` timing-parameter parsing branches
-- effect descriptor creation in `EffectsCoreModule.cpp` that still advertises `ms` units and legacy titles
+- effect descriptor creation in `EffectsCoreModule.cpp` for public timing parameter ids and titles
 
-## First-Party Effect Inventory Requiring Migration
+## First-Party Effects Covered By This Contract
 
 - `FillEffect`
 - `ColorLoopEffect`
@@ -108,16 +137,9 @@ The following helpers or seams still encode the legacy time model and are the pr
 - `SparkleOverlay`
 - `FlickerOverlay`
 
-Migration priority guidance:
+## Coverage Expectations
 
-1. `FillEffect`, `ColorLoopEffect`, and `WipeTravelEffect`
-2. `IntensityInTimeOverlay` and `IntensityInSpaceOverlay`
-3. `SparkleOverlay`
-4. `FlickerOverlay`
-
-## Phase A Coverage Expectations
-
-Phase A coverage should prove two things.
+Native coverage should prove these timing properties.
 
 ### Cadence Eligibility Coverage
 
@@ -125,7 +147,7 @@ The render pipeline must prove that scheduler state is expressed in eligibility 
 
 ### Relative Progress Coverage
 
-Legacy timing controls must be treated as relative progression spans.
+Timing controls must be treated as relative progression spans.
 
 Equivalent relative positions across scaled values should render equivalently for:
 
@@ -133,11 +155,14 @@ Equivalent relative positions across scaled values should render equivalently fo
 - cycle-driven effects,
 - travel-driven effects.
 
-That coverage does not bless legacy `ms` naming. It exists to expose the current semantics explicitly so the `_rate` migration can replace the names without changing the underlying relative behavior by accident.
+That coverage exists to lock in cadence-owned relative behavior so future effect changes do not regress back to render-count-as-time assumptions.
 
-## Open Gaps After Phase A
+### Shared Clock Coverage
 
-- introduce a renderer-owned structured cadence index,
-- add an explicit effect timing context,
-- replace or alias legacy `*_time_ms` parameters with `_rate` controls,
-- align helper names, parameter ids, and UI titles to the final `_rate` contract.
+Multiple stages on one segment must share one timing context even when they request different scheduling hints.
+
+## Remaining Follow-On Work
+
+- continue removing stale docs and examples that still present legacy `*_time_ms` names as the primary API,
+- keep future effect additions aligned with `_rate` naming and cadence-owned timing context,
+- carry the same timing vocabulary into broader render-loop lifecycle documentation as that work progresses.
