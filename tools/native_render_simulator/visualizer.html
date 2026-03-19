@@ -305,13 +305,175 @@
     }
 
     .spec-viewer {
-      margin: 0;
-      max-height: 220px;
+      max-height: 320px;
       overflow: auto;
+      display: grid;
+      gap: 10px;
+    }
+
+    .spec-empty,
+    .spec-parse-error {
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.72);
+      color: var(--muted);
+      line-height: 1.45;
+      font-size: 0.9rem;
+    }
+
+    .spec-parse-error {
+      border-color: rgba(184, 91, 36, 0.24);
+      background: rgba(184, 91, 36, 0.08);
+      color: #7b3514;
+    }
+
+    .spec-section,
+    .spec-stage,
+    .spec-raw-card {
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.72);
+      display: grid;
+      gap: 10px;
+    }
+
+    .spec-section-header,
+    .spec-stage-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .spec-section-title,
+    .spec-stage-title {
+      font-size: 0.98rem;
+      line-height: 1.2;
+      font-weight: 700;
+    }
+
+    .spec-section-subtitle,
+    .spec-stage-subtitle {
+      color: var(--muted);
+      font-size: 0.84rem;
+      line-height: 1.4;
+    }
+
+    .spec-badge-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .spec-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .spec-badge.is-muted {
+      background: rgba(93, 104, 101, 0.12);
+      color: var(--muted);
+    }
+
+    .spec-badge.is-warm {
+      background: rgba(184, 91, 36, 0.12);
+      color: var(--warm);
+    }
+
+    .spec-field-grid {
+      display: grid;
+      gap: 8px;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    }
+
+    .spec-field {
       padding: 10px 12px;
       border-radius: 10px;
       border: 1px solid var(--line);
-      background: rgba(255, 255, 255, 0.72);
+      background: rgba(255, 255, 255, 0.64);
+      min-width: 0;
+    }
+
+    .spec-field-label {
+      display: block;
+      margin-bottom: 4px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .spec-field-value {
+      display: block;
+      color: var(--ink);
+      line-height: 1.4;
+      font-size: 0.92rem;
+      overflow-wrap: anywhere;
+    }
+
+    .spec-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .spec-inline-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .spec-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 5px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.82);
+      color: var(--ink);
+      font-size: 0.82rem;
+      line-height: 1.2;
+    }
+
+    .spec-tree {
+      margin: 0;
+      padding-left: 18px;
+      display: grid;
+      gap: 8px;
+    }
+
+    .spec-tree-item {
+      color: var(--ink);
+      line-height: 1.45;
+      overflow-wrap: anywhere;
+    }
+
+    .spec-tree-key {
+      font-weight: 700;
+    }
+
+    .spec-raw-card summary {
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    .spec-raw {
+      margin: 0;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.64);
       color: var(--ink);
       font-family: "Consolas", "Courier New", monospace;
       font-size: 0.8rem;
@@ -476,8 +638,8 @@
 
         <details class="spec-card" id="specCard">
           <summary>Embedded Parsed Spec</summary>
-          <p class="hint">Shown when the simulator artifact carries a parsed JSON spec blob.</p>
-          <pre id="specViewer" class="spec-viewer">No embedded spec present.</pre>
+          <p class="hint">Rendered from the parsed JSON spec embedded in simulator artifacts.</p>
+          <div id="specViewer" class="spec-viewer" aria-live="polite"></div>
         </details>
       </section>
     </section>
@@ -690,14 +852,432 @@
         };
       }
 
+      function clearChildren(element) {
+        while (element.firstChild) {
+          element.removeChild(element.firstChild);
+        }
+      }
+
+      function isPlainObject(value) {
+        return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+      }
+
+      function humanizeKey(key) {
+        return String(key)
+          .replace(/[_\-.]+/g, " ")
+          .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+          .replace(/\s+/g, " ")
+          .trim()
+          .replace(/\b\w/g, (character) => character.toUpperCase());
+      }
+
+      function formatSpecScalar(value) {
+        if (typeof value === "number") {
+          return Number.isInteger(value) ? value.toLocaleString() : String(value);
+        }
+
+        if (typeof value === "boolean") {
+          return value ? "True" : "False";
+        }
+
+        if (value === null) {
+          return "null";
+        }
+
+        if (value === undefined) {
+          return "-";
+        }
+
+        return String(value);
+      }
+
+      function appendClassIf(element, className, condition) {
+        if (condition) {
+          element.classList.add(className);
+        }
+      }
+
+      function createSpecField(label, value) {
+        const field = document.createElement("article");
+        field.className = "spec-field";
+
+        const fieldLabel = document.createElement("span");
+        fieldLabel.className = "spec-field-label";
+        fieldLabel.textContent = label;
+
+        const fieldValue = document.createElement("span");
+        fieldValue.className = "spec-field-value";
+        fieldValue.textContent = formatSpecScalar(value);
+
+        field.append(fieldLabel, fieldValue);
+        return field;
+      }
+
+      function createSpecFieldGrid(entries) {
+        const grid = document.createElement("div");
+        grid.className = "spec-field-grid";
+
+        entries.forEach((entry) => {
+          if (!entry || entry.value === undefined || entry.value === "") {
+            return;
+          }
+
+          grid.appendChild(createSpecField(entry.label, entry.value));
+        });
+
+        return grid;
+      }
+
+      function createSectionHeader(title, subtitle) {
+        const header = document.createElement("div");
+        header.className = "spec-section-header";
+
+        const text = document.createElement("div");
+
+        const heading = document.createElement("h3");
+        heading.className = "spec-section-title";
+        heading.textContent = title;
+        text.appendChild(heading);
+
+        if (subtitle) {
+          const subtitleElement = document.createElement("p");
+          subtitleElement.className = "spec-section-subtitle";
+          subtitleElement.textContent = subtitle;
+          text.appendChild(subtitleElement);
+        }
+
+        header.appendChild(text);
+        return header;
+      }
+
+      function createSpecSection(title, subtitle) {
+        const section = document.createElement("section");
+        section.className = "spec-section";
+        section.appendChild(createSectionHeader(title, subtitle));
+        return section;
+      }
+
+      function createBadgeRow(items) {
+        const row = document.createElement("div");
+        row.className = "spec-badge-row";
+
+        items.forEach((item) => {
+          if (!item || !item.label) {
+            return;
+          }
+
+          const badge = document.createElement("span");
+          badge.className = "spec-badge";
+          appendClassIf(badge, "is-muted", item.tone === "muted");
+          appendClassIf(badge, "is-warm", item.tone === "warm");
+          badge.textContent = item.label;
+          row.appendChild(badge);
+        });
+
+        return row;
+      }
+
+      function createInlineList(items) {
+        const container = document.createElement("div");
+        container.className = "spec-inline-list";
+
+        items.forEach((item) => {
+          const pill = document.createElement("span");
+          pill.className = "spec-pill";
+          pill.textContent = item;
+          container.appendChild(pill);
+        });
+
+        return container;
+      }
+
+      function createTreeFromValue(value, label) {
+        const item = document.createElement("li");
+        item.className = "spec-tree-item";
+
+        if (Array.isArray(value)) {
+          if (label) {
+            const key = document.createElement("span");
+            key.className = "spec-tree-key";
+            key.textContent = `${label}: `;
+            item.appendChild(key);
+          }
+
+          if (value.length === 0) {
+            item.appendChild(document.createTextNode("[]"));
+            return item;
+          }
+
+          const list = document.createElement("ol");
+          list.className = "spec-tree";
+          value.forEach((entry, index) => {
+            list.appendChild(createTreeFromValue(entry, `Item ${index + 1}`));
+          });
+          item.appendChild(list);
+          return item;
+        }
+
+        if (isPlainObject(value)) {
+          if (label) {
+            const key = document.createElement("span");
+            key.className = "spec-tree-key";
+            key.textContent = `${label}:`;
+            item.appendChild(key);
+          }
+
+          const entries = Object.entries(value);
+          if (!entries.length) {
+            item.appendChild(document.createTextNode(label ? " {}" : "{}"));
+            return item;
+          }
+
+          const list = document.createElement("ul");
+          list.className = "spec-tree";
+          entries.forEach(([entryKey, entryValue]) => {
+            list.appendChild(createTreeFromValue(entryValue, humanizeKey(entryKey)));
+          });
+          item.appendChild(list);
+          return item;
+        }
+
+        if (label) {
+          const key = document.createElement("span");
+          key.className = "spec-tree-key";
+          key.textContent = `${label}: `;
+          item.appendChild(key);
+        }
+
+        item.appendChild(document.createTextNode(formatSpecScalar(value)));
+        return item;
+      }
+
+      function appendGenericTree(container, title, data, subtitle) {
+        if ((!Array.isArray(data) && !isPlainObject(data)) || !data) {
+          return;
+        }
+
+        const section = createSpecSection(title, subtitle);
+        const list = document.createElement(Array.isArray(data) ? "ol" : "ul");
+        list.className = "spec-tree";
+
+        if (Array.isArray(data)) {
+          data.forEach((entry, index) => {
+            list.appendChild(createTreeFromValue(entry, `Item ${index + 1}`));
+          });
+        } else {
+          Object.entries(data).forEach(([key, value]) => {
+            list.appendChild(createTreeFromValue(value, humanizeKey(key)));
+          });
+        }
+
+        section.appendChild(list);
+        container.appendChild(section);
+      }
+
+      function normalizePaletteSpec(palette) {
+        if (typeof palette === "string") {
+          return {
+            source: palette,
+            parameters: []
+          };
+        }
+
+        if (!isPlainObject(palette)) {
+          return null;
+        }
+
+        const parameters = Object.entries(palette)
+          .filter(([key]) => key !== "id" && key !== "source")
+          .map(([key, value]) => ({ label: humanizeKey(key), value }));
+
+        return {
+          source: palette.id || palette.source || "Inline Palette",
+          parameters
+        };
+      }
+
+      function normalizeEffectStage(effect, index) {
+        if (!isPlainObject(effect)) {
+          return {
+            title: `Stage ${index + 1}`,
+            effectId: "Invalid Effect Entry",
+            enabled: true,
+            parameters: [],
+            extras: effect
+          };
+        }
+
+        const effectId = typeof effect.id === "string"
+          ? effect.id
+          : (typeof effect.effectId === "string" ? effect.effectId : "");
+
+        if (effectId) {
+          const parametersSource = isPlainObject(effect.parameters)
+            ? effect.parameters
+            : Object.fromEntries(Object.entries(effect).filter(([key]) => key !== "id" && key !== "effectId" && key !== "enabled" && key !== "parameters"));
+
+          const parameters = Object.entries(parametersSource).map(([key, value]) => ({
+            label: humanizeKey(key),
+            value
+          }));
+
+          return {
+            title: `Stage ${index + 1}`,
+            effectId,
+            enabled: effect.enabled !== false,
+            parameters,
+            extras: null
+          };
+        }
+
+        const entries = Object.entries(effect);
+        if (entries.length === 1 && isPlainObject(entries[0][1])) {
+          return {
+            title: `Stage ${index + 1}`,
+            effectId: entries[0][0],
+            enabled: true,
+            parameters: Object.entries(entries[0][1]).map(([key, value]) => ({
+              label: humanizeKey(key),
+              value
+            })),
+            extras: null
+          };
+        }
+
+        return {
+          title: `Stage ${index + 1}`,
+          effectId: "Unknown Effect Shape",
+          enabled: true,
+          parameters: [],
+          extras: effect
+        };
+      }
+
+      function createRawSpecDetails(specJson, openByDefault) {
+        const details = document.createElement("details");
+        details.className = "spec-raw-card";
+        details.open = Boolean(openByDefault);
+
+        const summary = document.createElement("summary");
+        summary.textContent = "Raw JSON";
+
+        const raw = document.createElement("pre");
+        raw.className = "spec-raw";
+        raw.textContent = specJson;
+
+        details.append(summary, raw);
+        return details;
+      }
+
       function updateSpecView(simulation) {
-        if (simulation && simulation.specByteLength > 0 && simulation.specJson) {
-          elements.specViewer.textContent = simulation.specJson;
+        clearChildren(elements.specViewer);
+
+        if (!simulation || simulation.specByteLength === 0 || !simulation.specJson) {
+          const emptyState = document.createElement("div");
+          emptyState.className = "spec-empty";
+          emptyState.textContent = "No embedded spec present.";
+          elements.specViewer.appendChild(emptyState);
           elements.specCard.open = false;
           return;
         }
 
-        elements.specViewer.textContent = "No embedded spec present.";
+        let parsedSpec;
+        try {
+          parsedSpec = JSON.parse(simulation.specJson);
+        } catch (error) {
+          const parseError = document.createElement("div");
+          parseError.className = "spec-parse-error";
+          parseError.textContent = `Embedded spec could not be parsed as JSON. ${error instanceof Error ? error.message : String(error)}`;
+          elements.specViewer.append(parseError, createRawSpecDetails(simulation.specJson, true));
+          elements.specCard.open = true;
+          return;
+        }
+
+        const summarySection = createSpecSection("Run Summary", simulation.specTitle || "Expanded simulator input");
+        summarySection.appendChild(createSpecFieldGrid([
+          { label: "Title", value: parsedSpec.title || simulation.specTitle || state.fileName || "Untitled Run" },
+          { label: "Pixel Count", value: parsedSpec.pixelCount },
+          { label: "Duration", value: parsedSpec.durationMs !== undefined ? formatMilliseconds(parsedSpec.durationMs) : undefined },
+          { label: "Output Format", value: parsedSpec.outputFormat },
+          { label: "Effect Stages", value: Array.isArray(parsedSpec.effects) ? parsedSpec.effects.length : 0 }
+        ]));
+        elements.specViewer.appendChild(summarySection);
+
+        const paletteSpec = normalizePaletteSpec(parsedSpec.palette);
+        if (paletteSpec) {
+          const paletteSection = createSpecSection("Palette", typeof parsedSpec.palette === "string" ? "Inline stop string" : "Runtime palette source and parameters");
+          paletteSection.appendChild(createSpecFieldGrid([
+            { label: typeof parsedSpec.palette === "string" ? "Stops" : "Source", value: paletteSpec.source }
+          ]));
+
+          if (paletteSpec.parameters.length > 0) {
+            paletteSection.appendChild(createSpecFieldGrid(paletteSpec.parameters));
+          }
+
+          elements.specViewer.appendChild(paletteSection);
+        }
+
+        if (Array.isArray(parsedSpec.effects) && parsedSpec.effects.length > 0) {
+          const effectsSection = createSpecSection("Effect Chain", "Ordered stages applied by the simulator runtime");
+          const effectList = document.createElement("div");
+          effectList.className = "spec-list";
+
+          parsedSpec.effects.forEach((effect, index) => {
+            const stage = normalizeEffectStage(effect, index);
+            const stageCard = document.createElement("article");
+            stageCard.className = "spec-stage";
+
+            const header = document.createElement("div");
+            header.className = "spec-stage-header";
+
+            const text = document.createElement("div");
+            const title = document.createElement("h3");
+            title.className = "spec-stage-title";
+            title.textContent = stage.effectId;
+
+            const subtitle = document.createElement("p");
+            subtitle.className = "spec-stage-subtitle";
+            subtitle.textContent = stage.title;
+
+            text.append(title, subtitle);
+            header.appendChild(text);
+            header.appendChild(createBadgeRow([
+              { label: stage.title, tone: "muted" },
+              { label: stage.enabled ? "Enabled" : "Disabled", tone: stage.enabled ? undefined : "warm" }
+            ]));
+            stageCard.appendChild(header);
+
+            if (stage.parameters.length > 0) {
+              stageCard.appendChild(createSpecFieldGrid(stage.parameters));
+            } else {
+              stageCard.appendChild(createInlineList(["No explicit parameters"]));
+            }
+
+            if (stage.extras) {
+              appendGenericTree(stageCard, "Unstructured Stage Data", stage.extras, "Shown because this effect entry did not match a known simulator shape");
+            }
+
+            effectList.appendChild(stageCard);
+          });
+
+          effectsSection.appendChild(effectList);
+          elements.specViewer.appendChild(effectsSection);
+        }
+
+        const remainingFields = Object.fromEntries(Object.entries(parsedSpec).filter(([key]) => ![
+          "title",
+          "pixelCount",
+          "durationMs",
+          "outputFormat",
+          "palette",
+          "effects"
+        ].includes(key)));
+
+        if (Object.keys(remainingFields).length > 0) {
+          appendGenericTree(elements.specViewer, "Additional Fields", remainingFields, "Top-level fields not promoted into the summary sections");
+        }
+
+        elements.specViewer.appendChild(createRawSpecDetails(simulation.specJson, false));
         elements.specCard.open = false;
       }
 

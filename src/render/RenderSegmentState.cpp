@@ -5,13 +5,13 @@
 namespace PicoLED
 {
 
-RenderSegmentState::FrameRenderResult RenderSegmentState::renderDueFrame(const uint32_t nowMs)
+RenderSegmentState::FrameRenderResult RenderSegmentState::renderDueFrame(const uint32_t currentFrameIndex)
 {
-    static constexpr uint32_t ResourceRetryDelayMs = 1;
+    static constexpr uint32_t ResourceRetryFrameCount = 1;
 
     if (renderMode == SegmentRenderMode::Off)
     {
-        nextFrameDueAtMs = 0;
+        nextEligibleFrameIndex = 0;
         if (!offPixelsCleared && pixels.size() != 0U)
         {
             std::fill(pixels.begin(), pixels.end(), Color{});
@@ -26,23 +26,23 @@ RenderSegmentState::FrameRenderResult RenderSegmentState::renderDueFrame(const u
 
     if (renderMode == SegmentRenderMode::External)
     {
-        nextFrameDueAtMs = 0;
+        nextEligibleFrameIndex = 0;
         return {};
     }
 
-    if (nextFrameDueAtMs != 0U && nowMs < nextFrameDueAtMs)
+    if (nextEligibleFrameIndex != 0U && currentFrameIndex < nextEligibleFrameIndex)
     {
         return {};
     }
 
     if (!palette || effectStages.empty() || pixels.size() == 0U)
     {
-        nextFrameDueAtMs = nowMs + ResourceRetryDelayMs;
+        nextEligibleFrameIndex = currentFrameIndex + ResourceRetryFrameCount;
         return {};
     }
 
     const uint32_t frameNumber = renderedFrames;
-    uint32_t nextFrameDelayMs = UINT32_MAX;
+    uint32_t nextFrameDelayFrames = UINT32_MAX;
     bool renderedStage = false;
     for (auto& effectStage : effectStages)
     {
@@ -51,18 +51,18 @@ RenderSegmentState::FrameRenderResult RenderSegmentState::renderDueFrame(const u
             continue;
         }
 
-        nextFrameDelayMs = std::min(nextFrameDelayMs, effectStage->render(pixels, *palette, frameNumber));
+        nextFrameDelayFrames = std::min(nextFrameDelayFrames, effectStage->render(pixels, *palette, frameNumber));
         renderedStage = true;
     }
 
     if (!renderedStage)
     {
-        nextFrameDueAtMs = nowMs + ResourceRetryDelayMs;
+        nextEligibleFrameIndex = currentFrameIndex + ResourceRetryFrameCount;
         return {};
     }
 
     ++renderedFrames;
-    nextFrameDueAtMs = nowMs + std::max<uint32_t>(1U, nextFrameDelayMs);
+    nextEligibleFrameIndex = currentFrameIndex + std::max<uint32_t>(1U, nextFrameDelayFrames);
     return FrameRenderResult{.rendered = true, .outputShowNeeded = true};
 }
 

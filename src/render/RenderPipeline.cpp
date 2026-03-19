@@ -303,7 +303,7 @@ void RenderPipeline::applyPaletteParameters(RuntimePaletteInterface* palette,
 void RenderPipeline::resetSegmentRuntime(RenderSegmentState& runtimeSegment) const
 {
     runtimeSegment.renderedFrames = 0;
-    runtimeSegment.nextFrameDueAtMs = 0;
+    runtimeSegment.nextEligibleFrameIndex = 0;
     runtimeSegment.offPixelsCleared = false;
     for (auto& effectStage : runtimeSegment.effectStages)
     {

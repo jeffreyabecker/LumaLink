@@ -27,12 +27,27 @@ This backlog does not replace the larger lifecycle backlog. It establishes the s
 
 The current render timing model mixes scheduler ownership and animation ownership in ways that are acceptable for a minimal prototype but incorrect for a staged renderer:
 
-- `RenderSegmentState` schedules itself with wall-clock `nextFrameDueAtMs` rather than cadence-slot eligibility.
+- the historical runtime used wall-clock `nextFrameDueAtMs` scheduling; the first cutover slice has now replaced that field with `nextEligibleFrameIndex`, but the pipeline still needs a structured cadence index rather than reusing the caller-supplied loop value directly.
 - `BaseEffect` exposes `defaultFrameDelayMs` and returns a next-frame delay that is currently treated as the segment's real scheduler clock.
 - time-based helpers such as `computeCyclePhaseU16(...)`, `computePalettePhaseIndex(...)`, and `computeTravelBlendState(...)` accept a value named `frameNumber`, but in practice they are often being fed a render count without a clearly documented relative-unit contract.
 - `RenderSegmentState` currently derives `frameNumber` from `renderedFrames`, which means effect settings such as `phaseTimeMs`, `cycleTimeMs`, and `travelTimeMs` neither correspond to real elapsed time nor to a clearly named relative timing model.
 - stateful effects such as `FlickerOverlay` also derive internal step sizing and residual-time progression from `defaultFrameDelayMs`, so their internal animation model is coupled to per-effect frame-delay assumptions.
-- tests currently lock in parts of this behavior by asserting render-count-based timing semantics in effect and render-pipeline coverage.
+- render-pipeline coverage now includes direct assertions for eligibility-index scheduling, but effect and helper coverage still largely reflects the older render-count timing model.
+
+## Current Progress Snapshot
+
+The first runtime slice has landed:
+
+- `RenderSegmentState` now tracks `nextEligibleFrameIndex` instead of `nextFrameDueAtMs`.
+- `RenderPipeline` reset and render-pipeline tests now use the eligibility-index model.
+- the native render simulator has been updated to the renamed scheduler field.
+
+What remains unresolved in the timing model:
+
+- the pipeline still needs an explicit cadence index owned by the renderer rather than treating the loop input as the scheduling index,
+- effect-returned delays are still interpreted through the legacy `defaultFrameDelayMs` seam rather than a documented `_rate` contract,
+- effect timing helpers and effect implementations still need the relative-time migration,
+- the full native suite currently still has an unrelated palette-sampling failure outside this backlog slice.
 
 ## Target Outcome
 
@@ -89,7 +104,7 @@ Out of scope:
 |---|---|---|---|---|
 | SRT-01 | todo | Write a timing contract note for single-segment cadence ownership and relative timing semantics | none | The repo has one design note or implementation-facing contract that defines cadence ownership, scheduling-hint semantics, and the distinction between render count and documented relative timing units |
 | SRT-02 | todo | Add failing native coverage for relative-unit effect semantics | SRT-01 | Tests fail if relative timing controls continue to behave as undocumented render-count aliases |
-| SRT-03 | todo | Add failing native coverage for cadence-quantized segment eligibility | SRT-01 | Tests fail if segment scheduling remains wall-clock `nextFrameDueAtMs` driven instead of cadence-slot driven |
+| SRT-03 | doing | Add failing native coverage for cadence-quantized segment eligibility | SRT-01 | Tests fail if segment scheduling remains wall-clock `nextFrameDueAtMs` driven instead of cadence-slot driven |
 | SRT-04 | todo | Inventory the first-party effects and helpers that currently assume frame count equals time | SRT-01 | The backlog or note names the concrete helpers, effects, and parameter names that need migration in priority order, including proposed `_rate` replacements |
 
 Phase A notes:
@@ -101,7 +116,7 @@ Phase A notes:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| SRT-05 | todo | Replace segment wall-clock due tracking with cadence-slot eligibility state | SRT-02, SRT-03 | `RenderSegmentState` no longer uses `nextFrameDueAtMs` as its authoritative scheduler field |
+| SRT-05 | doing | Replace segment wall-clock due tracking with cadence-slot eligibility state | SRT-02, SRT-03 | `RenderSegmentState` no longer uses `nextFrameDueAtMs` as its authoritative scheduler field |
 | SRT-06 | todo | Quantize effect-requested delays into cadence quanta for the single-segment scheduler | SRT-05 | An effect-returned delay in milliseconds is translated into the next eligible cadence slot rather than treated as its own free-running timer |
 | SRT-07 | todo | Preserve correct off-mode, external-mode, and missing-resource retry behavior under cadence scheduling | SRT-05, SRT-06 | The existing render-mode behaviors remain correct after the scheduler conversion |
 | SRT-08 | todo | Keep one shared timing basis across all effect stages on the segment | SRT-05, SRT-06 | Multi-stage segment rendering uses one cadence-owned relative time context rather than stage-local clocks |
@@ -109,6 +124,7 @@ Phase A notes:
 Implementation note:
 
 - This phase is about ownership, not about solving every broader render-loop concern.
+- The initial field cutover has landed, but Phase B is not complete until the pipeline owns a structured cadence index and delay quantization stops piggybacking on the caller's loop argument.
 
 ## Phase C - Introduce An Explicit Effect Timing Context
 

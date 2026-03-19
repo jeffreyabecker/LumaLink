@@ -22,7 +22,7 @@ struct RenderSegmentState
     std::vector<Render::BaseEffectPtr> effectStages{};
     PicoLED::PixelView pixels;
     uint32_t renderedFrames = 0;
-    uint32_t nextFrameDueAtMs = 0;
+    uint32_t nextEligibleFrameIndex = 0;
     bool offPixelsCleared = false;
 
     struct FrameRenderResult
@@ -31,7 +31,7 @@ struct RenderSegmentState
         bool outputShowNeeded = false;
     };
 
-    [[nodiscard]] FrameRenderResult renderDueFrame(uint32_t nowMs);
+    [[nodiscard]] FrameRenderResult renderDueFrame(uint32_t currentFrameIndex);
 };
 
 } // namespace PicoLED

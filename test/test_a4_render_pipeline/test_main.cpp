@@ -559,8 +559,17 @@ void test_render_pipeline_renders_on_fixed_frame_cadence()
     TEST_ASSERT_TRUE(renderingManager.upsertSegment(makeConfiguredSegment("main", "aurora", "counting")));
 
     TEST_ASSERT_TRUE(pipeline.loop(0));
+    const auto& runtimeSegmentsAfterFirstRender = PicoLED::RenderPipelineTestAccess::runtimeSegments(pipeline);
+    const auto runtimeSegmentAfterFirstRender = runtimeSegmentsAfterFirstRender.find("main");
+    TEST_ASSERT_TRUE(runtimeSegmentAfterFirstRender != runtimeSegmentsAfterFirstRender.end());
+    TEST_ASSERT_EQUAL_UINT32(10, runtimeSegmentAfterFirstRender->second.nextEligibleFrameIndex);
+
     TEST_ASSERT_FALSE(pipeline.loop(5));
+    TEST_ASSERT_EQUAL_UINT32(10, runtimeSegmentAfterFirstRender->second.nextEligibleFrameIndex);
+
     TEST_ASSERT_TRUE(pipeline.loop(10));
+    TEST_ASSERT_EQUAL_UINT32(20, runtimeSegmentAfterFirstRender->second.nextEligibleFrameIndex);
+
     TEST_ASSERT_FALSE(pipeline.loop(15));
     TEST_ASSERT_TRUE(pipeline.loop(20));
 

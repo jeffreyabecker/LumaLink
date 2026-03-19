@@ -1056,9 +1056,9 @@ void appendLittleEndianU16(std::ostream& output, const uint16_t value)
             });
         }
 
-        if (segment.nextFrameDueAtMs != 0U && segment.nextFrameDueAtMs > nowMs)
+        if (segment.nextEligibleFrameIndex != 0U && segment.nextEligibleFrameIndex > nowMs)
         {
-            nowMs = segment.nextFrameDueAtMs;
+            nowMs = segment.nextEligibleFrameIndex;
             continue;
         }
 
