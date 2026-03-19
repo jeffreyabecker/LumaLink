@@ -12,7 +12,9 @@
 #include "config/RenderingConfigs.h"
 #include "core/IPixelBus.h"
 #include "kernel/EffectManager.h"
+#include "render/RenderCommandQueueDrainer.h"
 #include "render/RenderCommandQueue.h"
+#include "render/RenderFrameRenderer.h"
 #include "render/RenderSegmentState.h"
 #include "render/RenderStateTypes.h"
 
@@ -59,13 +61,14 @@ class RenderPipeline
 
     bool pendingOutputShow_ = false;
     uint32_t pipelineCadenceIndex_ = 0;
+    RenderCommandQueueDrainer commandQueueDrainer_;
+    RenderFrameRenderer frameRenderer_;
 
     [[nodiscard]] bool adoptOutputBus(std::string key, std::unique_ptr<lw::IPixelBus<Color>> bus);
     [[nodiscard]] lw::IPixelBus<Color>* findOutputBus(std::string_view key);
     [[nodiscard]] const lw::IPixelBus<Color>* findOutputBus(std::string_view key) const;
     [[nodiscard]] RenderSegmentState* findRuntimeSegment(std::string_view key);
     [[nodiscard]] const RenderSegmentState* findRuntimeSegment(std::string_view key) const;
-    [[nodiscard]] bool drainCommandQueue();
     [[nodiscard]] bool applyCommand(const RenderCommand& command);
     [[nodiscard]] bool addOrUpdateOutput(const AddOutputRenderCommand& command);
     [[nodiscard]] bool deleteOutput(const DeleteOutputRenderCommand& command);
@@ -93,7 +96,6 @@ class RenderPipeline
     void applyEffectParameters(Render::BaseEffect* effect,
                                std::span<const RenderEffectParameterDto> effectParameters) const;
     void resetSegmentRuntime(RenderSegmentState& runtimeSegment) const;
-    [[nodiscard]] bool renderDueFrame(uint32_t cadenceIndex);
     [[nodiscard]] bool showOutputs();
     void copyDisplayBufferToPixels(std::span<const Color> colors, PixelView& pixels) const;
 };

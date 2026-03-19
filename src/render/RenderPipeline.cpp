@@ -71,7 +71,11 @@ static constexpr std::string_view FallbackEffectId = EffectsCoreModule::DefaultE
 
 RenderPipeline::RenderPipeline(IRenderCommandQueue& renderCommandQueue, const EffectManager* effectManager,
                                const PaletteCatalogStore* paletteCatalogStore)
-    : renderCommandQueue_(renderCommandQueue), effectManager_(effectManager), paletteCatalogStore_(paletteCatalogStore)
+    : renderCommandQueue_(renderCommandQueue), effectManager_(effectManager), paletteCatalogStore_(paletteCatalogStore),
+      commandQueueDrainer_(renderCommandQueue_, [this](const RenderCommand& command) { return applyCommand(command); }),
+      frameRenderer_(
+          runtimeSegments_, pendingOutputShow_, CadenceQuantumMs, [this]() { return showOutputs(); },
+          [this]() { return !outputs_.empty(); })
 {
 }
 
@@ -621,27 +625,6 @@ bool RenderPipeline::syncEffectStates()
     return true;
 }
 
-bool RenderPipeline::drainCommandQueue()
-{
-    RenderCommandBatch commands;
-    while (renderCommandQueue_.tryDequeue(commands))
-    {
-        for (RenderCommandPtr& command : commands)
-        {
-            if (command == nullptr || !applyCommand(*command))
-            {
-                return false;
-            }
-
-            command.reset();
-        }
-
-        commands.clear();
-    }
-
-    return true;
-}
-
 bool RenderPipeline::applyCommand(const RenderCommand& command)
 {
     switch (command.typeCode())
@@ -724,35 +707,11 @@ bool RenderPipeline::showOutputs()
     return showedAny;
 }
 
-bool RenderPipeline::renderDueFrame(const uint32_t cadenceIndex)
-{
-    bool renderedAny = false;
-    bool outputShowNeeded = pendingOutputShow_;
-    for (auto& [segmentKey, runtimeSegment] : runtimeSegments_)
-    {
-        (void)segmentKey;
-
-        const RenderSegmentState::FrameRenderResult result =
-            runtimeSegment.renderDueFrame(cadenceIndex, CadenceQuantumMs);
-        renderedAny = renderedAny || result.rendered;
-        outputShowNeeded = outputShowNeeded || result.outputShowNeeded;
-    }
-
-    if (!renderedAny && !outputShowNeeded)
-    {
-        return false;
-    }
-
-    (void)showOutputs();
-    pendingOutputShow_ = false;
-    return renderedAny || !outputs_.empty();
-}
-
 bool RenderPipeline::loop(const uint32_t nowMs)
 {
     pipelineCadenceIndex_ = (CadenceQuantumMs > 0U) ? nowMs / CadenceQuantumMs : nowMs;
 
-    if (!drainCommandQueue())
+    if (!commandQueueDrainer_.drain())
     {
         return false;
     }
@@ -762,7 +721,7 @@ bool RenderPipeline::loop(const uint32_t nowMs)
         return false;
     }
 
-    return renderDueFrame(pipelineCadenceIndex_);
+    return frameRenderer_.renderDueFrame(pipelineCadenceIndex_);
 }
 
 } // namespace PicoLED
