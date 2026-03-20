@@ -29,8 +29,7 @@ class FlickerOverlay : public BaseEffect
 
     void setParameters(const EffectParameterSet& parameters, EffectRenderingContext& context) override
     {
-        const ParameterSettings updated =
-            EffectsHelper::SettingsApplicator<ParameterSettings>().apply(parameters, context, settings_);
+        const ParameterSettings updated = parameterSettingsApplicator_.apply(parameters, context, settings_);
         stateDirty_ = stateDirty_ || updated.cycleRate != settings_.cycleRate ||
                       updated.flickerDepth != settings_.flickerDepth || updated.density != settings_.density;
         settings_ = updated;
@@ -113,12 +112,30 @@ class FlickerOverlay : public BaseEffect
         uint32_t targetSequenceIndex = 1U;
     };
 
+    class FlickerOverlayParameterSettingsApplicator : public EffectsHelper::DynamicSettingsApplicator<ParameterSettings>
+    {
+      public:
+        FlickerOverlayParameterSettingsApplicator()
+            : EffectsHelper::DynamicSettingsApplicator<ParameterSettings>(makeApplicators())
+        {
+        }
+
+      private:
+        [[nodiscard]] static EffectsHelper::ParameterApplicatorMap<ParameterSettings> makeApplicators()
+        {
+            EffectsHelper::ParameterApplicatorMap<ParameterSettings> applicators;
+            EffectsHelper::addRateApplicator(applicators, EffectsHelper::CycleRateParameterId);
+            EffectsHelper::addUnitIntervalApplicator(applicators, EffectsHelper::FlickerDepthParameterId);
+            EffectsHelper::addUnitIntervalApplicator(applicators, EffectsHelper::DensityParameterId);
+            EffectsHelper::addBackgroundSettingsApplicators(applicators);
+            EffectsHelper::addPaletteSamplingApplicator(applicators, EffectsHelper::PaletteStepParameterId);
+            return applicators;
+        }
+    };
+
     [[nodiscard]] static lw::colors::palettes::PaletteSampleOptions<Color> makeSamplingOptions()
     {
-        lw::colors::palettes::PaletteSampleOptions<Color> options;
-        options.wrapMode = lw::colors::palettes::WrapMode::Circular;
-        options.blendMode = lw::colors::palettes::BlendMode::Linear;
-        return options;
+        return EffectsHelper::makeDefaultSampleOptions();
     }
 
     [[nodiscard]] static std::size_t computeEnvelopeCount(const std::size_t pixelCount, const uint16_t density)
@@ -364,6 +381,7 @@ class FlickerOverlay : public BaseEffect
         };
     }
 
+    FlickerOverlayParameterSettingsApplicator parameterSettingsApplicator_{};
     ParameterSettings settings_{};
     std::vector<EnvelopeState> envelopes_{};
     bool stateDirty_ = true;

@@ -24,7 +24,7 @@ class ComplementOverlay : public BaseEffect
 
     void setParameters(const EffectParameterSet& parameters, EffectRenderingContext& context) override
     {
-        settings_ = EffectsHelper::SettingsApplicator<ParameterSettings>().apply(parameters, context, settings_);
+        settings_ = parameterSettingsApplicator_.apply(parameters, context, settings_);
     }
 
   protected:
@@ -58,6 +58,26 @@ class ComplementOverlay : public BaseEffect
         uint32_t paletteStep = EffectsHelper::DefaultPaletteStep;
     };
 
+    class ComplementOverlayParameterSettingsApplicator
+        : public EffectsHelper::DynamicSettingsApplicator<ParameterSettings>
+    {
+      public:
+        ComplementOverlayParameterSettingsApplicator()
+            : EffectsHelper::DynamicSettingsApplicator<ParameterSettings>(makeApplicators())
+        {
+        }
+
+      private:
+        [[nodiscard]] static EffectsHelper::ParameterApplicatorMap<ParameterSettings> makeApplicators()
+        {
+            EffectsHelper::ParameterApplicatorMap<ParameterSettings> applicators;
+            EffectsHelper::addUnitIntervalApplicator(applicators, EffectsHelper::BlendAmountParameterId);
+            EffectsHelper::addUnitIntervalApplicator(applicators, EffectsHelper::RgbOnlyParameterId);
+            EffectsHelper::addPaletteSamplingApplicator(applicators, EffectsHelper::PaletteStepParameterId);
+            return applicators;
+        }
+    };
+
     [[nodiscard]] static Color complementColor(const Color& color, const bool rgbOnly)
     {
         Color result{};
@@ -82,6 +102,7 @@ class ComplementOverlay : public BaseEffect
         return result;
     }
 
+    ComplementOverlayParameterSettingsApplicator parameterSettingsApplicator_{};
     ParameterSettings settings_{};
 };
 

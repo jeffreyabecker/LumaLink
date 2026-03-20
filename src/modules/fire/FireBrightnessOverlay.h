@@ -26,18 +26,7 @@ class FireBrightnessOverlay : public BaseEffect
 
     void setParameters(const EffectParameterSet& parameters, EffectRenderingContext& context) override
     {
-        settings_ = EffectsHelper::SettingsApplicator<ParameterSettings>().apply(parameters, context, settings_);
-
-        for (const auto& [parameterId, value] : parameters)
-        {
-            if (parameterId == Fire::HotspotSourceParameterId)
-            {
-                if (const std::string* concreteValue = std::get_if<std::string>(&value))
-                {
-                    settings_.hotspotSource = Fire::parseHotspotSourceMode(*concreteValue);
-                }
-            }
-        }
+        settings_ = parameterSettingsApplicator_.apply(parameters, context, settings_);
     }
 
   protected:
@@ -69,6 +58,35 @@ class FireBrightnessOverlay : public BaseEffect
         Fire::HotspotSourceMode hotspotSource = Fire::HotspotSourceMode::Auto;
     };
 
+    class FireBrightnessOverlayParameterSettingsApplicator
+        : public EffectsHelper::DynamicSettingsApplicator<ParameterSettings>
+    {
+      public:
+        FireBrightnessOverlayParameterSettingsApplicator()
+            : EffectsHelper::DynamicSettingsApplicator<ParameterSettings>(makeApplicators())
+        {
+        }
+
+      private:
+        [[nodiscard]] static EffectsHelper::ParameterApplicatorMap<ParameterSettings> makeApplicators()
+        {
+            EffectsHelper::ParameterApplicatorMap<ParameterSettings> applicators;
+            EffectsHelper::addWaveformApplicator(applicators, EffectsHelper::MinimumLevelParameterId);
+            EffectsHelper::addWaveformApplicator(applicators, EffectsHelper::MaximumLevelParameterId);
+            applicators.emplace(Fire::HotspotSourceParameterId, &applyHotspotSource);
+            return applicators;
+        }
+
+        static void applyHotspotSource(const EffectParameterValue& value, EffectRenderingContext&,
+                                       ParameterSettings& settings)
+        {
+            if (const std::string* concreteValue = std::get_if<std::string>(&value))
+            {
+                settings.hotspotSource = Fire::parseHotspotSourceMode(*concreteValue);
+            }
+        }
+    };
+
     [[nodiscard]] static Color scaleColor(const Color& color, const uint16_t level)
     {
         return Color{
@@ -78,6 +96,7 @@ class FireBrightnessOverlay : public BaseEffect
         };
     }
 
+    FireBrightnessOverlayParameterSettingsApplicator parameterSettingsApplicator_{};
     ParameterSettings settings_{};
 };
 

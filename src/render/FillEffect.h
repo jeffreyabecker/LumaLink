@@ -67,67 +67,12 @@ class FillEffect : public BaseEffect
         }
 
       private:
-        using ParameterApplicator =
-            std::function<void(const EffectParameterValue&, EffectRenderingContext&, ParameterSettings&)>;
-
-        [[nodiscard]] static std::map<std::string_view, ParameterApplicator> makeApplicators()
+        [[nodiscard]] static EffectsHelper::ParameterApplicatorMap<ParameterSettings> makeApplicators()
         {
-            return {
-                {EffectsHelper::ScrollRateParameterId, &applyScrollRate},
-                {EffectsHelper::WrapModeParameterId, &applyWrapMode},
-                {EffectsHelper::BlendModeParameterId, &applyBlendMode},
-                {EffectsHelper::ScalePaletteParameterId, &applyScalePalette},
-                {EffectsHelper::PaletteStepParameterId, &applyPaletteStep},
-            };
-        }
-
-        static void applyScrollRate(const EffectParameterValue& value, EffectRenderingContext&,
-                                    ParameterSettings& settings)
-        {
-            if (const int32_t* iv = std::get_if<int32_t>(&value))
-            {
-                settings.scrollRate = EffectsHelper::rateToQ5(EffectsHelper::sanitizeTickCount(*iv));
-            }
-            else if (const float* fv = std::get_if<float>(&value))
-            {
-                settings.scrollRate = EffectsHelper::floatToRateQ5(*fv);
-            }
-        }
-
-        static void applyWrapMode(const EffectParameterValue& value, EffectRenderingContext&,
-                                  ParameterSettings& settings)
-        {
-            if (const std::string* concreteValue = std::get_if<std::string>(&value))
-            {
-                settings.samplingOptions.wrapMode = EffectsHelper::parseWrapMode(*concreteValue);
-            }
-        }
-
-        static void applyBlendMode(const EffectParameterValue& value, EffectRenderingContext&,
-                                   ParameterSettings& settings)
-        {
-            if (const std::string* concreteValue = std::get_if<std::string>(&value))
-            {
-                settings.samplingOptions.blendMode = EffectsHelper::parseBlendMode(*concreteValue);
-            }
-        }
-
-        static void applyScalePalette(const EffectParameterValue& value, EffectRenderingContext&,
-                                      ParameterSettings& settings)
-        {
-            if (const bool* concreteValue = std::get_if<bool>(&value))
-            {
-                settings.scalePalette = *concreteValue;
-            }
-        }
-
-        static void applyPaletteStep(const EffectParameterValue& value, EffectRenderingContext&,
-                                     ParameterSettings& settings)
-        {
-            if (const int32_t* concreteValue = std::get_if<int32_t>(&value))
-            {
-                settings.paletteStep = EffectsHelper::sanitizePaletteStep(*concreteValue);
-            }
+            EffectsHelper::ParameterApplicatorMap<ParameterSettings> applicators;
+            EffectsHelper::addRateApplicator(applicators, EffectsHelper::ScrollRateParameterId);
+            EffectsHelper::addPaletteSamplingSettingsApplicators(applicators);
+            return applicators;
         }
     };
 

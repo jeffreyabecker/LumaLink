@@ -34,7 +34,7 @@ class ColorLoopEffect : public BaseEffect
 
     void setParameters(const EffectParameterSet& parameters, EffectRenderingContext& context) override
     {
-        settings_ = EffectsHelper::SettingsApplicator<ParameterSettings>().apply(parameters, context, settings_);
+        settings_ = parameterSettingsApplicator_.apply(parameters, context, settings_);
     }
 
   protected:
@@ -67,6 +67,27 @@ class ColorLoopEffect : public BaseEffect
         uint32_t paletteStep = EffectsHelper::DefaultPaletteStep;
     };
 
+    class ColorLoopEffectParameterSettingsApplicator
+        : public EffectsHelper::DynamicSettingsApplicator<ParameterSettings>
+    {
+      public:
+        ColorLoopEffectParameterSettingsApplicator()
+            : EffectsHelper::DynamicSettingsApplicator<ParameterSettings>(makeApplicators())
+        {
+        }
+
+      private:
+        [[nodiscard]] static EffectsHelper::ParameterApplicatorMap<ParameterSettings> makeApplicators()
+        {
+            EffectsHelper::ParameterApplicatorMap<ParameterSettings> applicators;
+            EffectsHelper::addRateApplicator(applicators, EffectsHelper::ScrollRateParameterId);
+            EffectsHelper::addUnitIntervalApplicator(applicators, EffectsHelper::PhaseOffsetFractionParameterId);
+            EffectsHelper::addPaletteSamplingApplicator(applicators, EffectsHelper::ScalePaletteParameterId);
+            EffectsHelper::addPaletteSamplingApplicator(applicators, EffectsHelper::PaletteStepParameterId);
+            return applicators;
+        }
+    };
+
     class ColorLoopSampler
     {
       public:
@@ -93,13 +114,12 @@ class ColorLoopEffect : public BaseEffect
     [[nodiscard]] lw::colors::palettes::PaletteSampleOptions<Color>
     samplingOptionsForRender(const size_t pixelCount) const
     {
-        lw::colors::palettes::PaletteSampleOptions<Color> options;
-        options.wrapMode = lw::colors::palettes::WrapMode::Circular;
-        options.blendMode = lw::colors::palettes::BlendMode::Linear;
+        auto options = EffectsHelper::makeDefaultSampleOptions();
         options.scaledSampleCount = settings_.scalePalette ? pixelCount : 0U;
         return options;
     }
 
+    ColorLoopEffectParameterSettingsApplicator parameterSettingsApplicator_{};
     ParameterSettings settings_{};
 };
 

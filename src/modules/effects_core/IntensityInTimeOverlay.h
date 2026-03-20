@@ -30,7 +30,7 @@ class IntensityInTimeOverlay : public BaseEffect
 
     void setParameters(const EffectParameterSet& parameters, EffectRenderingContext& context) override
     {
-        settings_ = EffectsHelper::SettingsApplicator<ParameterSettings>().apply(parameters, context, settings_);
+        settings_ = parameterSettingsApplicator_.apply(parameters, context, settings_);
     }
 
   protected:
@@ -74,12 +74,30 @@ class IntensityInTimeOverlay : public BaseEffect
         uint32_t paletteStep = EffectsHelper::DefaultPaletteStep;
     };
 
+    class IntensityInTimeOverlayParameterSettingsApplicator
+        : public EffectsHelper::DynamicSettingsApplicator<ParameterSettings>
+    {
+      public:
+        IntensityInTimeOverlayParameterSettingsApplicator()
+            : EffectsHelper::DynamicSettingsApplicator<ParameterSettings>(makeApplicators())
+        {
+        }
+
+      private:
+        [[nodiscard]] static EffectsHelper::ParameterApplicatorMap<ParameterSettings> makeApplicators()
+        {
+            EffectsHelper::ParameterApplicatorMap<ParameterSettings> applicators;
+            EffectsHelper::addRateApplicator(applicators, EffectsHelper::CycleRateParameterId);
+            EffectsHelper::addWaveformSettingsApplicators(applicators);
+            EffectsHelper::addBackgroundSettingsApplicators(applicators);
+            EffectsHelper::addPaletteSamplingApplicator(applicators, EffectsHelper::PaletteStepParameterId);
+            return applicators;
+        }
+    };
+
     [[nodiscard]] static lw::colors::palettes::PaletteSampleOptions<Color> makeSamplingOptions()
     {
-        lw::colors::palettes::PaletteSampleOptions<Color> options;
-        options.wrapMode = lw::colors::palettes::WrapMode::Circular;
-        options.blendMode = lw::colors::palettes::BlendMode::Linear;
-        return options;
+        return EffectsHelper::makeDefaultSampleOptions();
     }
 
     [[nodiscard]] WaveformEngine::Settings makeWaveformSettings() const
@@ -94,6 +112,7 @@ class IntensityInTimeOverlay : public BaseEffect
         };
     }
 
+    IntensityInTimeOverlayParameterSettingsApplicator parameterSettingsApplicator_{};
     ParameterSettings settings_{};
 };
 

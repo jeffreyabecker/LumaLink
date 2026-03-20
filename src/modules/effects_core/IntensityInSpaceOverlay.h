@@ -31,7 +31,7 @@ class IntensityInSpaceOverlay : public BaseEffect
 
     void setParameters(const EffectParameterSet& parameters, EffectRenderingContext& context) override
     {
-        settings_ = EffectsHelper::SettingsApplicator<ParameterSettings>().apply(parameters, context, settings_);
+        settings_ = parameterSettingsApplicator_.apply(parameters, context, settings_);
     }
 
   protected:
@@ -107,12 +107,30 @@ class IntensityInSpaceOverlay : public BaseEffect
         uint32_t paletteStep = EffectsHelper::DefaultPaletteStep;
     };
 
+    class IntensityInSpaceOverlayParameterSettingsApplicator
+        : public EffectsHelper::DynamicSettingsApplicator<ParameterSettings>
+    {
+      public:
+        IntensityInSpaceOverlayParameterSettingsApplicator()
+            : EffectsHelper::DynamicSettingsApplicator<ParameterSettings>(makeApplicators())
+        {
+        }
+
+      private:
+        [[nodiscard]] static EffectsHelper::ParameterApplicatorMap<ParameterSettings> makeApplicators()
+        {
+            EffectsHelper::ParameterApplicatorMap<ParameterSettings> applicators;
+            EffectsHelper::addRateApplicator(applicators, EffectsHelper::DriftRateParameterId);
+            EffectsHelper::addWaveformSettingsApplicators(applicators);
+            EffectsHelper::addBackgroundSettingsApplicators(applicators);
+            EffectsHelper::addPaletteSamplingApplicator(applicators, EffectsHelper::PaletteStepParameterId);
+            return applicators;
+        }
+    };
+
     [[nodiscard]] static lw::colors::palettes::PaletteSampleOptions<Color> makeSamplingOptions()
     {
-        lw::colors::palettes::PaletteSampleOptions<Color> options;
-        options.wrapMode = lw::colors::palettes::WrapMode::Circular;
-        options.blendMode = lw::colors::palettes::BlendMode::Linear;
-        return options;
+        return EffectsHelper::makeDefaultSampleOptions();
     }
 
     [[nodiscard]] WaveformEngine::Settings makeWaveformSettings() const
@@ -136,6 +154,7 @@ class IntensityInSpaceOverlay : public BaseEffect
         return EffectsHelper::scaleRatioToU16(static_cast<uint32_t>(index), static_cast<uint32_t>(pixelCount));
     }
 
+    IntensityInSpaceOverlayParameterSettingsApplicator parameterSettingsApplicator_{};
     ParameterSettings settings_{};
 };
 

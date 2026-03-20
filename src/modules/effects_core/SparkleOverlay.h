@@ -28,7 +28,7 @@ class SparkleOverlay : public BaseEffect
 
     void setParameters(const EffectParameterSet& parameters, EffectRenderingContext& context) override
     {
-        settings_ = EffectsHelper::SettingsApplicator<ParameterSettings>().apply(parameters, context, settings_);
+        settings_ = parameterSettingsApplicator_.apply(parameters, context, settings_);
     }
 
   protected:
@@ -84,12 +84,29 @@ class SparkleOverlay : public BaseEffect
         uint32_t paletteStep = EffectsHelper::DefaultPaletteStep;
     };
 
+    class SparkleOverlayParameterSettingsApplicator : public EffectsHelper::DynamicSettingsApplicator<ParameterSettings>
+    {
+      public:
+        SparkleOverlayParameterSettingsApplicator()
+            : EffectsHelper::DynamicSettingsApplicator<ParameterSettings>(makeApplicators())
+        {
+        }
+
+      private:
+        [[nodiscard]] static EffectsHelper::ParameterApplicatorMap<ParameterSettings> makeApplicators()
+        {
+            EffectsHelper::ParameterApplicatorMap<ParameterSettings> applicators;
+            EffectsHelper::addRateApplicator(applicators, EffectsHelper::ChurnRateParameterId);
+            EffectsHelper::addUnitIntervalApplicator(applicators, EffectsHelper::DensityParameterId);
+            EffectsHelper::addBackgroundSettingsApplicators(applicators);
+            EffectsHelper::addPaletteSamplingApplicator(applicators, EffectsHelper::PaletteStepParameterId);
+            return applicators;
+        }
+    };
+
     [[nodiscard]] static lw::colors::palettes::PaletteSampleOptions<Color> makeSamplingOptions()
     {
-        lw::colors::palettes::PaletteSampleOptions<Color> options;
-        options.wrapMode = lw::colors::palettes::WrapMode::Circular;
-        options.blendMode = lw::colors::palettes::BlendMode::Linear;
-        return options;
+        return EffectsHelper::makeDefaultSampleOptions();
     }
 
     [[nodiscard]] static uint32_t hash32(uint32_t value)
@@ -126,6 +143,7 @@ class SparkleOverlay : public BaseEffect
         };
     }
 
+    SparkleOverlayParameterSettingsApplicator parameterSettingsApplicator_{};
     ParameterSettings settings_{};
 };
 

@@ -36,7 +36,7 @@ class WipeTravelEffect : public BaseEffect
 
     void setParameters(const EffectParameterSet& parameters, EffectRenderingContext& context) override
     {
-        settings_ = EffectsHelper::SettingsApplicator<ParameterSettings>().apply(parameters, context, settings_);
+        settings_ = parameterSettingsApplicator_.apply(parameters, context, settings_);
     }
 
     void renderEffect(PixelView& pixels, RuntimePaletteInterface& palette,
@@ -73,9 +73,31 @@ class WipeTravelEffect : public BaseEffect
         // Controls whether the seam resets after crossing the segment or
         // returns in a bounce-refill pass.
         TravelMode travelMode = TravelMode::OneWayReset;
-        lw::colors::palettes::PaletteSampleOptions<Color> samplingOptions = makeDefaultSampleOptions();
+        lw::colors::palettes::PaletteSampleOptions<Color> samplingOptions = EffectsHelper::makeDefaultSampleOptions();
         bool scalePalette = false;
         uint32_t paletteStep = EffectsHelper::DefaultPaletteStep;
+    };
+
+    class WipeTravelEffectParameterSettingsApplicator
+        : public EffectsHelper::DynamicSettingsApplicator<ParameterSettings>
+    {
+      public:
+        WipeTravelEffectParameterSettingsApplicator()
+            : EffectsHelper::DynamicSettingsApplicator<ParameterSettings>(makeApplicators())
+        {
+        }
+
+      private:
+        [[nodiscard]] static EffectsHelper::ParameterApplicatorMap<ParameterSettings> makeApplicators()
+        {
+            EffectsHelper::ParameterApplicatorMap<ParameterSettings> applicators;
+            EffectsHelper::addRateApplicator(applicators, EffectsHelper::TravelRateParameterId);
+            EffectsHelper::addUnitIntervalApplicator(applicators, EffectsHelper::EdgeSoftnessParameterId);
+            EffectsHelper::addBackgroundSettingsApplicators(applicators);
+            EffectsHelper::addEnumApplicator(applicators, EffectsHelper::TravelModeParameterId);
+            EffectsHelper::addPaletteSamplingSettingsApplicators(applicators);
+            return applicators;
+        }
     };
 
     class WipeTravelSampler
@@ -171,14 +193,7 @@ class WipeTravelEffect : public BaseEffect
         uint16_t halfSoftness_ = 0U;
     };
 
-    [[nodiscard]] static lw::colors::palettes::PaletteSampleOptions<Color> makeDefaultSampleOptions()
-    {
-        lw::colors::palettes::PaletteSampleOptions<Color> options;
-        options.wrapMode = lw::colors::palettes::WrapMode::Circular;
-        options.blendMode = lw::colors::palettes::BlendMode::Linear;
-        return options;
-    }
-
+    WipeTravelEffectParameterSettingsApplicator parameterSettingsApplicator_{};
     ParameterSettings settings_{};
 };
 
