@@ -30,14 +30,14 @@ class TestEffect : public BaseEffect
 
     [[nodiscard]] uint32_t typeCode() const override { return SyncTypeCode; }
 
-    [[nodiscard]] uint32_t computeScheduleHint(const PicoLED::Render::EffectTimingContext&) const override
+    [[nodiscard]] uint32_t computeScheduleHint(const PicoLED::Render::EffectRenderingContext&) const override
     {
         return scheduleHint_;
     }
 
   protected:
     void renderEffect(PixelView&, PicoLED::RuntimePaletteInterface&,
-                      const PicoLED::Render::EffectTimingContext&) override
+                      const PicoLED::Render::EffectRenderingContext&) override
     {
     }
 

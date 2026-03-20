@@ -29,18 +29,18 @@ class WipeTravelEffect : public BaseEffect
 
     [[nodiscard]] uint32_t typeCode() const override { return SyncTypeCode; }
 
-    [[nodiscard]] uint32_t computeScheduleHint(const EffectTimingContext&) const override
+    [[nodiscard]] uint32_t computeScheduleHint(const EffectRenderingContext&) const override
     {
         return EffectsHelper::computeRateBasedScheduleHint(settings_.travelRate);
     }
 
-    void setParameters(const std::span<std::pair<std::string_view, EffectParameterValue>>& parameters) override
+    void setParameters(const EffectParameterSet& parameters, EffectRenderingContext& context) override
     {
-        settings_ = EffectsHelper::applySettingsFromParameters(parameters, settings_);
+        settings_ = EffectsHelper::applySettingsFromParameters(parameters, context, settings_);
     }
 
     void renderEffect(PixelView& pixels, RuntimePaletteInterface& palette,
-                      const EffectTimingContext& timingContext) override
+                      const EffectRenderingContext& timingContext) override
     {
         EffectsHelper::updatePalette(palette, settings_);
 
@@ -82,7 +82,7 @@ class WipeTravelEffect : public BaseEffect
     {
       public:
         WipeTravelSampler(RuntimePaletteInterface& palette, const size_t pixelCount,
-                          const EffectTimingContext& timingContext, const ParameterSettings& settings,
+                          const EffectRenderingContext& timingContext, const ParameterSettings& settings,
                           const lw::colors::palettes::PaletteSampleOptions<Color>& options)
             : foreground_(palette, options, 0), background_(palette, settings.backgroundMode, options, 0),
               pixelCount_(pixelCount),

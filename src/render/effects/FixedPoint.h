@@ -38,13 +38,14 @@ inline constexpr uint32_t DefaultScheduleHintDensity = 32U;
     return static_cast<uint32_t>((static_cast<uint64_t>(tickDelta) * rateQ5) >> RateQ5FractionalBits);
 }
 
-[[nodiscard]] inline uint16_t computeTickCyclePhaseU16(const EffectTimingContext& timingContext, const uint32_t rateQ5)
+[[nodiscard]] inline uint16_t computeTickCyclePhaseU16(const EffectRenderingContext& timingContext,
+                                                       const uint32_t rateQ5)
 {
     return static_cast<uint16_t>(computeRateIncrement(timingContext.tickIndex, rateQ5));
 }
 
 // Returns the palette domain index [0, PaletteDomainMaxIndex] at the current tick.
-[[nodiscard]] inline size_t computeTickPalettePhaseIndex(const EffectTimingContext& timingContext,
+[[nodiscard]] inline size_t computeTickPalettePhaseIndex(const EffectRenderingContext& timingContext,
                                                          const uint32_t rateQ5, const uint16_t phaseOffsetFraction)
 {
     static constexpr size_t PaletteDomainSize = static_cast<size_t>(PicoLED::PaletteDomainMaxIndex) + 1U;
@@ -58,7 +59,7 @@ inline constexpr uint32_t DefaultScheduleHintDensity = 32U;
     return (phaseOffset + animatedPhase) % PaletteDomainSize;
 }
 
-[[nodiscard]] inline size_t computeTickPalettePhaseIndex(const EffectTimingContext& timingContext,
+[[nodiscard]] inline size_t computeTickPalettePhaseIndex(const EffectRenderingContext& timingContext,
                                                          const uint32_t rateQ5, const float phaseOffsetFraction = 0.0f)
 {
     const float clamped = std::clamp(phaseOffsetFraction, 0.0f, 1.0f);
@@ -143,7 +144,11 @@ inline constexpr uint32_t DefaultScheduleHintDensity = 32U;
     const uint64_t scaled = (static_cast<uint64_t>(remainder) * 65535ULL) + static_cast<uint64_t>(denominator / 2U);
     return static_cast<uint16_t>(scaled / static_cast<uint64_t>(denominator));
 }
+// Returns the palette domain index [0, PaletteDomainMaxIndex] at the current tick.
+// rateQ5 = 0 returns phaseOffset only (frozen). Higher rateQ5 = faster palette scroll.
 
+// Returns the seam blend state for travelling effects at the current tick.
+// rateQ5 = 0 returns the default state (seam past all pixels; full foreground visible).
 [[nodiscard]] inline uint16_t scaleClosedRatioToU16(const uint32_t numerator, const uint32_t denominator)
 {
     if (denominator == 0U || numerator == 0U)

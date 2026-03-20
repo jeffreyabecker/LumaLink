@@ -142,7 +142,7 @@ struct Settings
     return 0.5f + (0.5f * ((clampedPhase - clampedSkew) / (1.0f - clampedSkew)));
 }
 
-[[nodiscard]] inline uint16_t computeLevelU16(const EffectTimingContext& timingContext, const Settings& settings)
+[[nodiscard]] inline uint16_t computeLevelU16(const EffectRenderingContext& timingContext, const Settings& settings)
 {
     const uint16_t upperLevel = std::max(settings.minimumLevel, settings.maximumLevel);
 
@@ -155,7 +155,7 @@ struct Settings
     return computeLevelForPhaseU16(cyclePhase, settings);
 }
 
-[[nodiscard]] inline float computeLevel(const EffectTimingContext& timingContext, const Settings& settings)
+[[nodiscard]] inline float computeLevel(const EffectRenderingContext& timingContext, const Settings& settings)
 {
     return static_cast<float>(computeLevelU16(timingContext, settings)) / 65535.0f;
 }

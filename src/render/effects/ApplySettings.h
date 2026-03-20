@@ -6,9 +6,9 @@
 #include <span>
 #include <string_view>
 #include <utility>
+#include "render/EffectParameters.h"
 #include "render/PaletteDomainCompat.h"
 #include "colors/palette/Sampling.h"
-#include "render/BaseEffect.h"
 
 namespace PicoLED::Render::EffectsHelper
 {
@@ -44,11 +44,23 @@ inline constexpr uint32_t DefaultPaletteStep = 1U;
     return static_cast<uint32_t>(std::clamp<int32_t>(value, 0, MaxPaletteStep));
 }
 
-template <typename TSettings>
-[[nodiscard]] TSettings
-applySettingsFromParameters(const std::span<std::pair<std::string_view, EffectParameterValue>>& parameters,
-                            TSettings settings = {})
+template <typename TSettings> class SettingsApplicator
 {
+  public:
+    explicit SettingsApplicator(EffectRenderingContext& context) : context_(context) {}
+
+    TSettings apply(const EffectParameterSet& parameters, TSettings settings = {}) const
+    {
+        return applySettingsFromParameters(parameters, context_, settings);
+    }
+    EffectRenderingContext& context_;
+};
+
+template <typename TSettings>
+[[nodiscard]] TSettings applySettingsFromParameters(const EffectParameterSet& parameters,
+                                                    EffectRenderingContext& context, TSettings settings = {})
+{
+    (void)context;
     for (const auto& [parameterId, value] : parameters)
     {
         if constexpr (requires(TSettings candidate, const uint32_t parsed) { candidate.scrollRate = parsed; })
@@ -385,11 +397,10 @@ template <typename TSettings> void updatePalette(RuntimePaletteInterface& palett
 }
 
 template <typename TSettings>
-[[nodiscard]] TSettings
-fillSettingsFromParameters(const std::span<std::pair<std::string_view, EffectParameterValue>>& parameters,
-                           TSettings settings = {})
+[[nodiscard]] TSettings fillSettingsFromParameters(const EffectParameterSet& parameters,
+                                                   EffectRenderingContext& context, TSettings settings = {})
 {
-    return applySettingsFromParameters(parameters, std::move(settings));
+    return applySettingsFromParameters(parameters, context, std::move(settings));
 }
 
 template <typename TSettings>

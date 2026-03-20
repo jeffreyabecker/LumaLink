@@ -10,7 +10,7 @@
 #include "colors/palette/Palette.h"
 #include "colors/palette/Sampling.h"
 #include "render/BaseEffect.h"
-#include "render/EffectTimingContext.h"
+#include "render/EffectParameters.h"
 #include "render/FillEffect.h"
 #include "render/PaletteDefinitions.h"
 
@@ -75,11 +75,11 @@ PicoLED::Render::EffectParameterValue makeBoolValue(const bool value)
     return PicoLED::Render::EffectParameterValue{value};
 }
 
-PicoLED::Render::EffectTimingContext makeTimingContext(const uint32_t positionUnits, const uint32_t renderSequence = 0U,
-                                                       const uint32_t cadenceQuantum = 1U)
+PicoLED::Render::EffectRenderingContext
+makeTimingContext(const uint32_t positionUnits, const uint32_t renderSequence = 0U, const uint32_t cadenceQuantum = 1U)
 {
     const uint32_t quantum = cadenceQuantum == 0U ? 1U : cadenceQuantum;
-    return PicoLED::Render::EffectTimingContext{
+    return PicoLED::Render::EffectRenderingContext{
         .renderSequence = renderSequence,
         .tickIndex = positionUnits / quantum,
     };
@@ -103,7 +103,7 @@ void test_fill_effect_matches_legacy_default_fill_when_motion_is_zero()
         PicoLED::RuntimePalette::parse(PicoLED::makeFullRangeStopPaletteSource("000033", "00FFCC").c_str());
     PixelSurface surface(4);
 
-    const PicoLED::Render::EffectTimingContext timingContext = makeTimingContext(0U, 0U);
+    const PicoLED::Render::EffectRenderingContext timingContext = makeTimingContext(0U, 0U);
     (void)effect.render(surface.view(), palette, timingContext);
     const uint32_t scheduleHintTicks = effect.computeScheduleHint(timingContext);
     TEST_ASSERT_EQUAL_UINT32(6U, scheduleHintTicks);
@@ -120,7 +120,8 @@ void test_fill_effect_phase_rate_scrolls_palette_sampling_over_time()
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
         {PicoLED::Render::EffectsHelper::ScrollRateParameterId, makeIntValue(256)},
     };
-    effect.setParameters(parameters);
+    PicoLED::Render::EffectRenderingContext parameterContext{};
+    effect.setParameters(parameters, parameterContext);
 
     PicoLED::RuntimePalette palette = PicoLED::RuntimePalette::parse(
         (std::string("0,000000|127,FF0000|") +
@@ -129,11 +130,10 @@ void test_fill_effect_phase_rate_scrolls_palette_sampling_over_time()
     PixelSurface surface(4);
 
     const uint32_t positionUnits = static_cast<uint32_t>(PicoLED::PaletteDomainMaxIndex);
-    const PicoLED::Render::EffectTimingContext timingContext = makeTimingContext(positionUnits, positionUnits);
+    const PicoLED::Render::EffectRenderingContext timingContext = makeTimingContext(positionUnits, positionUnits);
     (void)effect.render(surface.view(), palette, timingContext);
-    const size_t expectedPhaseOffset =
-        PicoLED::Render::EffectsHelper::computeTickPalettePhaseIndex(
-            timingContext, PicoLED::Render::EffectsHelper::rateToQ5(256U));
+    const size_t expectedPhaseOffset = PicoLED::Render::EffectsHelper::computeTickPalettePhaseIndex(
+        timingContext, PicoLED::Render::EffectsHelper::rateToQ5(256U));
 
     std::vector<PicoLED::Color> expected(4);
     lw::colors::palettes::PaletteSampleOptions<PicoLED::Color> sampleOptions;
@@ -153,8 +153,9 @@ void test_fill_effect_equal_relative_phase_progress_matches_across_scaled_phase_
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> slowParameters = {
         {PicoLED::Render::EffectsHelper::ScrollRateParameterId, makeIntValue(128)},
     };
-    fastEffect.setParameters(fastParameters);
-    slowEffect.setParameters(slowParameters);
+    PicoLED::Render::EffectRenderingContext parameterContext{};
+    fastEffect.setParameters(fastParameters, parameterContext);
+    slowEffect.setParameters(slowParameters, parameterContext);
 
     PicoLED::RuntimePalette palette = PicoLED::RuntimePalette::parse(
         (std::string("0,000000|127,FF0000|") +
@@ -178,8 +179,9 @@ void test_fill_effect_matches_equal_tick_position_across_different_cadence_quant
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
         {PicoLED::Render::EffectsHelper::ScrollRateParameterId, makeIntValue(256)},
     };
-    fastCadenceEffect.setParameters(parameters);
-    coarseCadenceEffect.setParameters(parameters);
+    PicoLED::Render::EffectRenderingContext parameterContext{};
+    fastCadenceEffect.setParameters(parameters, parameterContext);
+    coarseCadenceEffect.setParameters(parameters, parameterContext);
 
     PicoLED::RuntimePalette palette = PicoLED::RuntimePalette::parse(
         (std::string("0,000000|127,FF0000|") +
@@ -202,12 +204,13 @@ void test_fill_effect_parameter_updates_preserve_existing_sampling_settings()
         {PicoLED::Render::EffectsHelper::WrapModeParameterId,
          makeEnumValue(PicoLED::Render::EffectsHelper::WrapModeClamp.data())},
     };
-    effect.setParameters(parameters);
+    PicoLED::Render::EffectRenderingContext parameterContext{};
+    effect.setParameters(parameters, parameterContext);
 
     parameters = {
         {PicoLED::Render::EffectsHelper::ScrollRateParameterId, makeIntValue(256)},
     };
-    effect.setParameters(parameters);
+    effect.setParameters(parameters, parameterContext);
 
     PicoLED::RuntimePalette palette = PicoLED::RuntimePalette::parse(
         (std::string("0,000000|127,FF0000|") +
@@ -216,11 +219,10 @@ void test_fill_effect_parameter_updates_preserve_existing_sampling_settings()
     PixelSurface surface(4);
 
     const uint32_t positionUnits = 128U;
-    const PicoLED::Render::EffectTimingContext timingContext = makeTimingContext(positionUnits, positionUnits);
+    const PicoLED::Render::EffectRenderingContext timingContext = makeTimingContext(positionUnits, positionUnits);
     (void)effect.render(surface.view(), palette, timingContext);
-    const size_t expectedPhaseOffset =
-        PicoLED::Render::EffectsHelper::computeTickPalettePhaseIndex(
-            timingContext, PicoLED::Render::EffectsHelper::rateToQ5(256U));
+    const size_t expectedPhaseOffset = PicoLED::Render::EffectsHelper::computeTickPalettePhaseIndex(
+        timingContext, PicoLED::Render::EffectsHelper::rateToQ5(256U));
 
     std::vector<PicoLED::Color> expected(4);
     lw::colors::palettes::PaletteSampleOptions<PicoLED::Color> sampleOptions;
@@ -237,7 +239,8 @@ void test_fill_effect_scale_palette_sets_scaled_sample_count_for_direct_fill_sam
         {PicoLED::Render::EffectsHelper::ScrollRateParameterId, makeIntValue(256)},
         {PicoLED::Render::EffectsHelper::ScalePaletteParameterId, makeBoolValue(true)},
     };
-    effect.setParameters(parameters);
+    PicoLED::Render::EffectRenderingContext parameterContext{};
+    effect.setParameters(parameters, parameterContext);
 
     PicoLED::RuntimePalette palette = PicoLED::RuntimePalette::parse(
         (std::string("0,000000|127,FF0000|") +
@@ -246,11 +249,10 @@ void test_fill_effect_scale_palette_sets_scaled_sample_count_for_direct_fill_sam
     PixelSurface surface(4);
 
     const uint32_t positionUnits = static_cast<uint32_t>(PicoLED::PaletteDomainMaxIndex);
-    const PicoLED::Render::EffectTimingContext timingContext = makeTimingContext(positionUnits, positionUnits);
+    const PicoLED::Render::EffectRenderingContext timingContext = makeTimingContext(positionUnits, positionUnits);
     (void)effect.render(surface.view(), palette, timingContext);
-    const size_t expectedPhaseOffset =
-        PicoLED::Render::EffectsHelper::computeTickPalettePhaseIndex(
-            timingContext, PicoLED::Render::EffectsHelper::rateToQ5(256U));
+    const size_t expectedPhaseOffset = PicoLED::Render::EffectsHelper::computeTickPalettePhaseIndex(
+        timingContext, PicoLED::Render::EffectsHelper::rateToQ5(256U));
 
     std::vector<PicoLED::Color> expected(4);
     lw::colors::palettes::PaletteSampleOptions<PicoLED::Color> sampleOptions;
@@ -268,7 +270,8 @@ void test_fill_effect_palette_step_controls_palette_advancement()
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
         {PicoLED::Render::EffectsHelper::PaletteStepParameterId, makeIntValue(7)},
     };
-    effect.setParameters(parameters);
+    PicoLED::Render::EffectRenderingContext parameterContext{};
+    effect.setParameters(parameters, parameterContext);
 
     TrackingPalette palette;
     PixelSurface surface(2);
@@ -286,8 +289,9 @@ void test_fill_effect_skip_safe_produces_identical_pixels_at_hint_stride()
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
         {PicoLED::Render::EffectsHelper::ScrollRateParameterId, makeIntValue(256)},
     };
-    continuousEffect.setParameters(parameters);
-    skippedEffect.setParameters(parameters);
+    PicoLED::Render::EffectRenderingContext parameterContext{};
+    continuousEffect.setParameters(parameters, parameterContext);
+    skippedEffect.setParameters(parameters, parameterContext);
 
     PicoLED::RuntimePalette continuousPalette = PicoLED::RuntimePalette::parse(
         (std::string("0,000000|127,FF0000|") +
@@ -300,7 +304,7 @@ void test_fill_effect_skip_safe_produces_identical_pixels_at_hint_stride()
     PixelSurface continuousSurface(4);
     PixelSurface skippedSurface(4);
 
-    const PicoLED::Render::EffectTimingContext firstTimingContext = makeTimingContext(0U, 0U);
+    const PicoLED::Render::EffectRenderingContext firstTimingContext = makeTimingContext(0U, 0U);
     const uint32_t hintStride = continuousEffect.computeScheduleHint(firstTimingContext);
     TEST_ASSERT_EQUAL_UINT32(8U, hintStride);
 
@@ -332,8 +336,9 @@ void test_effects_helper_parses_palette_sample_options_when_settings_expose_samp
         {PicoLED::Render::EffectsHelper::PaletteStepParameterId, makeIntValue(5)},
     };
 
+    PicoLED::Render::EffectRenderingContext parameterContext{};
     const SamplingSettings settings = PicoLED::Render::EffectsHelper::fillSettingsFromParameters<SamplingSettings>(
-        std::span<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>>(parameters));
+        std::span<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>>(parameters), parameterContext);
 
     TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(lw::colors::palettes::WrapMode::Mirror),
                             static_cast<uint8_t>(settings.samplingOptions.wrapMode));

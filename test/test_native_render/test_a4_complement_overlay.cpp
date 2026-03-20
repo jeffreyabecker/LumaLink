@@ -83,13 +83,14 @@ void test_complement_overlay_with_zero_blend_preserves_foreground()
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
         {PicoLED::Render::EffectsHelper::BlendAmountParameterId, makeFloatValue(0.0f)},
     };
-    effect.setParameters(parameters);
+    PicoLED::Render::EffectRenderingContext parameterContext{};
+    effect.setParameters(parameters, parameterContext);
 
     auto palette = PicoLED::Test::makeStopPalette(PicoLED::Test::makeFullRangeStopPaletteSource("000000", "000000"));
     PixelSurface surface(2);
     fillSurface(surface, PicoLED::Color{5000, 1500, 250, 0, 3000});
 
-    (void)effect.render(surface.view(), *palette, PicoLED::Render::EffectTimingContext{.renderSequence = 0});
+    (void)effect.render(surface.view(), *palette, PicoLED::Render::EffectRenderingContext{.renderSequence = 0});
 
     const PicoLED::Color expected{5000, 1500, 250, 0, 3000};
     for (const PicoLED::Color& pixel : surface.pixels())
@@ -104,13 +105,14 @@ void test_complement_overlay_with_full_blend_defaults_to_rgb_only()
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
         {PicoLED::Render::EffectsHelper::BlendAmountParameterId, makeFloatValue(1.0f)},
     };
-    effect.setParameters(parameters);
+    PicoLED::Render::EffectRenderingContext parameterContext{};
+    effect.setParameters(parameters, parameterContext);
 
     auto palette = PicoLED::Test::makeStopPalette(PicoLED::Test::makeFullRangeStopPaletteSource("000000", "000000"));
     PixelSurface surface(2);
     fillSurface(surface, PicoLED::Color{1000, 2000, 3000, 4000, 5000});
 
-    (void)effect.render(surface.view(), *palette, PicoLED::Render::EffectTimingContext{.renderSequence = 10});
+    (void)effect.render(surface.view(), *palette, PicoLED::Render::EffectRenderingContext{.renderSequence = 10});
 
     const PicoLED::Color expected = complementColor(PicoLED::Color{1000, 2000, 3000, 4000, 5000});
     for (const PicoLED::Color& pixel : surface.pixels())
@@ -130,13 +132,14 @@ void test_complement_overlay_can_complement_all_channels_when_rgb_only_is_false(
         {PicoLED::Render::EffectsHelper::BlendAmountParameterId, makeFloatValue(1.0f)},
         {PicoLED::Render::EffectsHelper::RgbOnlyParameterId, makeBoolValue(false)},
     };
-    effect.setParameters(parameters);
+    PicoLED::Render::EffectRenderingContext parameterContext{};
+    effect.setParameters(parameters, parameterContext);
 
     auto palette = PicoLED::Test::makeStopPalette(PicoLED::Test::makeFullRangeStopPaletteSource("000000", "000000"));
     PixelSurface surface(1);
     fillSurface(surface, PicoLED::Color{1000, 2000, 3000, 4000, 5000});
 
-    (void)effect.render(surface.view(), *palette, PicoLED::Render::EffectTimingContext{.renderSequence = 10});
+    (void)effect.render(surface.view(), *palette, PicoLED::Render::EffectRenderingContext{.renderSequence = 10});
 
     const PicoLED::Color expected = complementColor(PicoLED::Color{1000, 2000, 3000, 4000, 5000}, false);
     TEST_ASSERT_TRUE(surface.pixels()[0] == expected);
@@ -148,13 +151,14 @@ void test_complement_overlay_with_partial_blend_interpolates_toward_complement()
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
         {PicoLED::Render::EffectsHelper::BlendAmountParameterId, makeFloatValue(0.25f)},
     };
-    effect.setParameters(parameters);
+    PicoLED::Render::EffectRenderingContext parameterContext{};
+    effect.setParameters(parameters, parameterContext);
 
     auto palette = PicoLED::Test::makeStopPalette(PicoLED::Test::makeFullRangeStopPaletteSource("000000", "000000"));
     PixelSurface surface(1);
     fillSurface(surface, PicoLED::Color{8000, 12000, 16000, 20000, 24000});
 
-    (void)effect.render(surface.view(), *palette, PicoLED::Render::EffectTimingContext{.renderSequence = 123});
+    (void)effect.render(surface.view(), *palette, PicoLED::Render::EffectRenderingContext{.renderSequence = 123});
 
     const PicoLED::Color expected = blendTowardComplement(PicoLED::Color{8000, 12000, 16000, 20000, 24000}, 0.25f);
     TEST_ASSERT_TRUE(surface.pixels()[0] == expected);

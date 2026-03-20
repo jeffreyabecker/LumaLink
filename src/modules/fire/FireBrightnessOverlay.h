@@ -24,9 +24,9 @@ class FireBrightnessOverlay : public BaseEffect
 
     [[nodiscard]] uint32_t typeCode() const override { return SyncTypeCode; }
 
-    void setParameters(const std::span<std::pair<std::string_view, EffectParameterValue>>& parameters) override
+    void setParameters(const EffectParameterSet& parameters, EffectRenderingContext& context) override
     {
-        settings_ = EffectsHelper::applySettingsFromParameters(parameters, settings_);
+        settings_ = EffectsHelper::applySettingsFromParameters(parameters, context, settings_);
 
         for (const auto& [parameterId, value] : parameters)
         {
@@ -41,7 +41,7 @@ class FireBrightnessOverlay : public BaseEffect
     }
 
   protected:
-    void renderEffect(PixelView& pixels, RuntimePaletteInterface&, const EffectTimingContext&) override
+    void renderEffect(PixelView& pixels, RuntimePaletteInterface&, const EffectRenderingContext&) override
     {
         for (std::size_t index = 0; index < pixels.size(); ++index)
         {

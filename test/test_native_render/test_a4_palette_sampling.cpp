@@ -8,7 +8,7 @@
 #include "kernel/ConfigurationManager.h"
 #include "kernel/PaletteCatalogStore.h"
 #include "kernel/RenderingManager.h"
-#include "render/EffectTimingContext.h"
+#include "render/EffectParameters.h"
 #include "render/EffectsHelper.h"
 #include "render/FillEffect.h"
 #include "render/PaletteDefinitions.h"
@@ -37,11 +37,11 @@ std::string makeStaticPaletteStops()
     return PicoLED::makeFullRangeStopPaletteSource("000033", "00FFCC");
 }
 
-PicoLED::Render::EffectTimingContext makeTimingContext(const uint32_t positionUnits, const uint32_t renderSequence = 0U,
-                                                       const uint32_t cadenceQuantum = 1U)
+PicoLED::Render::EffectRenderingContext
+makeTimingContext(const uint32_t positionUnits, const uint32_t renderSequence = 0U, const uint32_t cadenceQuantum = 1U)
 {
     const uint32_t quantum = cadenceQuantum == 0U ? 1U : cadenceQuantum;
-    return PicoLED::Render::EffectTimingContext{
+    return PicoLED::Render::EffectRenderingContext{
         .renderSequence = renderSequence,
         .tickIndex = positionUnits / quantum,
     };
@@ -207,8 +207,8 @@ void test_palette_sampling_uses_generator_backed_palette_across_successive_frame
     std::vector<PicoLED::RenderEffectParameterDto> parameters;
     parameters.push_back(PicoLED::RenderEffectParameterDto{.id = "scroll_rate", .value = int32_t{0}});
     parameters.push_back(PicoLED::RenderEffectParameterDto{.id = "palette_step", .value = int32_t{8}});
-    TEST_ASSERT_TRUE(
-        fixture.renderingManager.setSegmentEffectStage("main", 0U, PicoLED::makeConfiguredRenderEffectStage("", parameters)));
+    TEST_ASSERT_TRUE(fixture.renderingManager.setSegmentEffectStage(
+        "main", 0U, PicoLED::makeConfiguredRenderEffectStage("", parameters)));
 
     TEST_ASSERT_TRUE(fixture.pipeline.loop());
     const std::vector<PicoLED::Color> before = renderedPixels(fixture.pipeline);
@@ -249,7 +249,8 @@ void test_palette_binding_rebinds_removed_palette_to_fallback()
     TEST_ASSERT_TRUE(static_cast<bool>(fallback));
     std::vector<PicoLED::Color> expected(2);
     const size_t phaseIndex = PicoLED::Render::EffectsHelper::computeTickPalettePhaseIndex(
-        makeTimingContext(1U, 0U), PicoLED::Render::FillEffect::DefaultPhaseRate);
+        makeTimingContext(1U, 0U),
+        PicoLED::Render::EffectsHelper::rateToQ5(PicoLED::Render::FillEffect::DefaultPhaseRate));
     lw::colors::palettes::PaletteSampleOptions<PicoLED::Color> options;
     options.wrapMode = lw::colors::palettes::WrapMode::Circular;
     options.blendMode = lw::colors::palettes::BlendMode::Linear;

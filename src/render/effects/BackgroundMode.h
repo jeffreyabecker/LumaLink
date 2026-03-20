@@ -45,6 +45,8 @@ inline constexpr std::string_view BackgroundModeAverageComplimentary = "average_
         {BackgroundModeDarkestComplimentary, BackgroundMode::DarkestComplimentary},
         {BackgroundModeAverageComplimentary, BackgroundMode::AverageComplimentary},
     };
+    return parseEnumValue(value, std::span<const std::pair<std::string_view, BackgroundMode>>(mapping),
+                          BackgroundMode::Fill);
 }
 
 } // namespace PicoLED::Render::EffectsHelper

@@ -6,7 +6,7 @@
 #include <vector>
 
 #include "ColorTypes.h"
-#include "render/EffectTimingContext.h"
+#include "render/EffectParameters.h"
 #include "render/PaletteDomainCompat.h"
 #include "modules/effects_core/SparkleOverlay.h"
 #include "TestPaletteFactories.h"
@@ -82,11 +82,11 @@ bool isSparkActive(const size_t pixelIndex, const uint32_t sparkleBucket, const 
     return static_cast<uint16_t>(mixed >> 16U) < densityThreshold;
 }
 
-PicoLED::Render::EffectTimingContext makeTimingContext(const uint32_t positionUnits, const uint32_t renderSequence = 0U,
-                                                       const uint32_t cadenceQuantum = 1U)
+PicoLED::Render::EffectRenderingContext
+makeTimingContext(const uint32_t positionUnits, const uint32_t renderSequence = 0U, const uint32_t cadenceQuantum = 1U)
 {
     const uint32_t quantum = cadenceQuantum == 0U ? 1U : cadenceQuantum;
-    return PicoLED::Render::EffectTimingContext{
+    return PicoLED::Render::EffectRenderingContext{
         .renderSequence = renderSequence,
         .tickIndex = positionUnits / quantum,
     };
@@ -116,13 +116,14 @@ void test_sparkle_overlay_with_zero_density_outputs_scaled_background_only()
          makeEnumValue(PicoLED::Render::EffectsHelper::BackgroundModeFill.data())},
         {PicoLED::Render::EffectsHelper::BackgroundLevelParameterId, makeFloatValue(0.5f)},
     };
-    effect.setParameters(parameters);
+    PicoLED::Render::EffectRenderingContext parameterContext{};
+    effect.setParameters(parameters, parameterContext);
 
     PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(PicoLED::Color{0, 8000, 0, 0, 0});
     PixelSurface surface(2);
     fillSurface(surface, PicoLED::Color{5000, 0, 0, 0, 0});
 
-    const PicoLED::Render::EffectTimingContext timingContext = makeTimingContext(0U, 0U);
+    const PicoLED::Render::EffectRenderingContext timingContext = makeTimingContext(0U, 0U);
     (void)effect.render(surface.view(), palette, timingContext);
     const uint32_t scheduleHintTicks = effect.computeScheduleHint(timingContext);
     TEST_ASSERT_EQUAL_UINT32(1U, scheduleHintTicks);
@@ -142,7 +143,8 @@ void test_sparkle_overlay_with_full_density_preserves_foreground()
          makeEnumValue(PicoLED::Render::EffectsHelper::BackgroundModeWhite.data())},
         {PicoLED::Render::EffectsHelper::BackgroundLevelParameterId, makeFloatValue(1.0f)},
     };
-    effect.setParameters(parameters);
+    PicoLED::Render::EffectRenderingContext parameterContext{};
+    effect.setParameters(parameters, parameterContext);
 
     PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(PicoLED::Color{});
     PixelSurface surface(3);
@@ -168,7 +170,8 @@ void test_sparkle_overlay_with_zero_spawn_rate_disables_spark_generation()
          makeEnumValue(PicoLED::Render::EffectsHelper::BackgroundModeFill.data())},
         {PicoLED::Render::EffectsHelper::BackgroundLevelParameterId, makeFloatValue(0.5f)},
     };
-    effect.setParameters(parameters);
+    PicoLED::Render::EffectRenderingContext parameterContext{};
+    effect.setParameters(parameters, parameterContext);
 
     PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(PicoLED::Color{0, 8000, 0, 0, 0});
     PixelSurface surface(3);
@@ -193,7 +196,8 @@ void test_sparkle_overlay_uses_bucketed_deterministic_mask()
          makeEnumValue(PicoLED::Render::EffectsHelper::BackgroundModeBlack.data())},
         {PicoLED::Render::EffectsHelper::BackgroundLevelParameterId, makeFloatValue(0.0f)},
     };
-    effect.setParameters(parameters);
+    PicoLED::Render::EffectRenderingContext parameterContext{};
+    effect.setParameters(parameters, parameterContext);
 
     PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(PicoLED::Color{});
     PixelSurface earlySurface(6);
@@ -231,8 +235,9 @@ void test_sparkle_overlay_matches_equal_tick_position_across_different_cadence_q
          makeEnumValue(PicoLED::Render::EffectsHelper::BackgroundModeBlack.data())},
         {PicoLED::Render::EffectsHelper::BackgroundLevelParameterId, makeFloatValue(0.0f)},
     };
-    fastCadenceEffect.setParameters(parameters);
-    coarseCadenceEffect.setParameters(parameters);
+    PicoLED::Render::EffectRenderingContext parameterContext{};
+    fastCadenceEffect.setParameters(parameters, parameterContext);
+    coarseCadenceEffect.setParameters(parameters, parameterContext);
 
     PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(PicoLED::Color{});
     PixelSurface fastSurface(6);

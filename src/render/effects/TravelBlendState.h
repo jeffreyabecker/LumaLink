@@ -16,14 +16,7 @@ struct TravelBlendState
     uint16_t seamPosition = 65535U;
 };
 
-// Returns the palette domain index [0, PaletteDomainMaxIndex] at the current tick.
-// rateQ5 = 0 returns phaseOffset only (frozen). Higher rateQ5 = faster palette scroll.
-
-// Returns the seam blend state for travelling effects at the current tick.
-// rateQ5 = 0 returns the default state (seam past all pixels; full foreground visible).
-[[nodiscard]] uint16_t scaleClosedRatioToU16(const uint32_t numerator, const uint32_t denominator);
-
-[[nodiscard]] inline TravelBlendState computeTickTravelBlendState(const EffectTimingContext& timingContext,
+[[nodiscard]] inline TravelBlendState computeTickTravelBlendState(const EffectRenderingContext& timingContext,
                                                                   const uint32_t rateQ5, const bool bounceRefill)
 {
     if (rateQ5 == 0U)

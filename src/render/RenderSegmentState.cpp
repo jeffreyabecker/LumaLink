@@ -46,7 +46,7 @@ RenderSegmentState::FrameRenderResult RenderSegmentState::renderDueFrame(const u
     const uint32_t frameNumber = renderedFrames;
     const uint32_t tickDelta =
         renderedFrames == 0U || cadenceIndex <= lastRenderedCadenceIndex ? 0U : cadenceIndex - lastRenderedCadenceIndex;
-    const Render::EffectTimingContext timingContext{
+    const Render::EffectRenderingContext timingContext{
         .renderSequence = frameNumber,
         .tickIndex = cadenceIndex,
         .tickDelta = tickDelta,

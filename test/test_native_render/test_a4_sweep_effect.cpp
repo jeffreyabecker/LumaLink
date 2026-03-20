@@ -48,11 +48,11 @@ PicoLED::Render::EffectParameterValue makeEnumValue(const char* value)
     return PicoLED::Render::EffectParameterValue{std::string(value)};
 }
 
-PicoLED::Render::EffectTimingContext makeTimingContext(const uint32_t positionUnits, const uint32_t renderSequence = 0U,
-                                                       const uint32_t cadenceQuantum = 1U)
+PicoLED::Render::EffectRenderingContext
+makeTimingContext(const uint32_t positionUnits, const uint32_t renderSequence = 0U, const uint32_t cadenceQuantum = 1U)
 {
     const uint32_t quantum = cadenceQuantum == 0U ? 1U : cadenceQuantum;
-    return PicoLED::Render::EffectTimingContext{
+    return PicoLED::Render::EffectRenderingContext{
         .renderSequence = renderSequence,
         .tickIndex = positionUnits / quantum,
     };
@@ -71,7 +71,8 @@ void test_sweep_effect_reaches_full_foreground_at_travel_rate_peak()
         {PicoLED::Render::EffectsHelper::TravelModeParameterId,
          makeEnumValue(PicoLED::Render::EffectsHelper::TravelModeBounceRefill.data())},
     };
-    effect.setParameters(parameters);
+    PicoLED::Render::EffectRenderingContext parameterContext{};
+    effect.setParameters(parameters, parameterContext);
 
     PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(PicoLED::Color{65535, 0, 0, 0, 0});
     PixelSurface surface(4);
@@ -96,7 +97,8 @@ void test_sweep_effect_refills_back_toward_background_on_return_leg()
         {PicoLED::Render::EffectsHelper::TravelModeParameterId,
          makeEnumValue(PicoLED::Render::EffectsHelper::TravelModeBounceRefill.data())},
     };
-    effect.setParameters(parameters);
+    PicoLED::Render::EffectRenderingContext parameterContext{};
+    effect.setParameters(parameters, parameterContext);
 
     PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(PicoLED::Color{65535, 0, 0, 0, 0});
     PixelSurface surface(4);
@@ -126,8 +128,9 @@ void test_sweep_effect_equal_relative_travel_progress_matches_across_scaled_trav
         {PicoLED::Render::EffectsHelper::BackgroundModeParameterId,
          makeEnumValue(PicoLED::Render::EffectsHelper::BackgroundModeBlack.data())},
     };
-    fastEffect.setParameters(fastParameters);
-    slowEffect.setParameters(slowParameters);
+    PicoLED::Render::EffectRenderingContext parameterContext{};
+    fastEffect.setParameters(fastParameters, parameterContext);
+    slowEffect.setParameters(slowParameters, parameterContext);
 
     PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(PicoLED::Color{65535, 0, 0, 0, 0});
     PixelSurface fastSurface(4);

@@ -24,19 +24,19 @@ class IntensityInSpaceOverlay : public BaseEffect
 
     [[nodiscard]] uint32_t typeCode() const override { return SyncTypeCode; }
 
-    [[nodiscard]] uint32_t computeScheduleHint(const EffectTimingContext&) const override
+    [[nodiscard]] uint32_t computeScheduleHint(const EffectRenderingContext&) const override
     {
         return EffectsHelper::computeRateBasedScheduleHint(settings_.driftRate);
     }
 
-    void setParameters(const std::span<std::pair<std::string_view, EffectParameterValue>>& parameters) override
+    void setParameters(const EffectParameterSet& parameters, EffectRenderingContext& context) override
     {
-        settings_ = EffectsHelper::applySettingsFromParameters(parameters, settings_);
+        settings_ = EffectsHelper::applySettingsFromParameters(parameters, context, settings_);
     }
 
   protected:
     void renderEffect(PixelView& pixels, RuntimePaletteInterface& palette,
-                      const EffectTimingContext& timingContext) override
+                      const EffectRenderingContext& timingContext) override
     {
         if (pixels.size() == 0U)
         {
@@ -61,7 +61,7 @@ class IntensityInSpaceOverlay : public BaseEffect
     {
       public:
         ProgressSampler(const WaveformEngine::Settings& settings, const uint32_t driftRate,
-                        const std::size_t pixelCount, const EffectTimingContext& timingContext)
+                        const std::size_t pixelCount, const EffectRenderingContext& timingContext)
             : sampler_(makeSpatialWaveformSettings(settings)), pixelCount_(pixelCount),
               animatedPhase_(computeAnimatedPhase(timingContext, driftRate))
         {
@@ -80,7 +80,7 @@ class IntensityInSpaceOverlay : public BaseEffect
             return settings;
         }
 
-        [[nodiscard]] static uint16_t computeAnimatedPhase(const EffectTimingContext& timingContext,
+        [[nodiscard]] static uint16_t computeAnimatedPhase(const EffectRenderingContext& timingContext,
                                                            const uint32_t driftRate)
         {
             return driftRate == 0U ? 0U : EffectsHelper::computeTickCyclePhaseU16(timingContext, driftRate);

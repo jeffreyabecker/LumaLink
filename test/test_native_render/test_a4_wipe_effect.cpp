@@ -6,7 +6,7 @@
 #include <vector>
 
 #include "ColorTypes.h"
-#include "render/EffectTimingContext.h"
+#include "render/EffectParameters.h"
 #include "render/PaletteDomainCompat.h"
 #include "colors/palette/Sampling.h"
 #include "modules/effects_core/WipeTravelEffect.h"
@@ -50,11 +50,11 @@ PicoLED::Render::EffectParameterValue makeEnumValue(const char* value)
     return PicoLED::Render::EffectParameterValue{std::string(value)};
 }
 
-PicoLED::Render::EffectTimingContext makeTimingContext(const uint32_t positionUnits, const uint32_t renderSequence = 0U,
-                                                       const uint32_t cadenceQuantum = 1U)
+PicoLED::Render::EffectRenderingContext
+makeTimingContext(const uint32_t positionUnits, const uint32_t renderSequence = 0U, const uint32_t cadenceQuantum = 1U)
 {
     const uint32_t quantum = cadenceQuantum == 0U ? 1U : cadenceQuantum;
-    return PicoLED::Render::EffectTimingContext{
+    return PicoLED::Render::EffectRenderingContext{
         .renderSequence = renderSequence,
         .tickIndex = positionUnits / quantum,
     };
@@ -73,7 +73,8 @@ void test_wipe_effect_reveals_foreground_over_black_by_travel_rate()
         {PicoLED::Render::EffectsHelper::TravelModeParameterId,
          makeEnumValue(PicoLED::Render::EffectsHelper::TravelModeOneWayReset.data())},
     };
-    effect.setParameters(parameters);
+    PicoLED::Render::EffectRenderingContext parameterContext{};
+    effect.setParameters(parameters, parameterContext);
 
     PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(PicoLED::Color{65535, 65535, 65535, 0, 0});
     PixelSurface surface(4);
@@ -98,7 +99,8 @@ void test_wipe_effect_fill_background_uses_palette_field_after_seam()
         {PicoLED::Render::EffectsHelper::TravelModeParameterId,
          makeEnumValue(PicoLED::Render::EffectsHelper::TravelModeOneWayReset.data())},
     };
-    effect.setParameters(parameters);
+    PicoLED::Render::EffectRenderingContext parameterContext{};
+    effect.setParameters(parameters, parameterContext);
 
     PicoLED::RuntimePalette palette = PicoLED::RuntimePalette::parse(
         (std::string("0,000000|127,00FF00|") +
@@ -129,8 +131,9 @@ void test_wipe_effect_matches_equal_tick_position_across_different_cadence_quant
         {PicoLED::Render::EffectsHelper::BackgroundModeParameterId,
          makeEnumValue(PicoLED::Render::EffectsHelper::BackgroundModeBlack.data())},
     };
-    fastCadenceEffect.setParameters(parameters);
-    coarseCadenceEffect.setParameters(parameters);
+    PicoLED::Render::EffectRenderingContext parameterContext{};
+    fastCadenceEffect.setParameters(parameters, parameterContext);
+    coarseCadenceEffect.setParameters(parameters, parameterContext);
 
     PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(PicoLED::Color{65535, 65535, 65535, 0, 0});
     PixelSurface fastSurface(4);

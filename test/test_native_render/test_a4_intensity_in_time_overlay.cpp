@@ -6,7 +6,7 @@
 #include <vector>
 
 #include "ColorTypes.h"
-#include "render/EffectTimingContext.h"
+#include "render/EffectParameters.h"
 #include "render/PaletteDomainCompat.h"
 #include "colors/palette/Sampling.h"
 #include "modules/effects_core/IntensityInTimeOverlay.h"
@@ -73,17 +73,17 @@ PicoLED::Color blendColor(const PicoLED::Color& foreground, const PicoLED::Color
         lw::colors::palettes::ConstantSampler<uint16_t>(progress))(0);
 }
 
-PicoLED::Render::EffectTimingContext makeTimingContext(const uint32_t positionUnits, const uint32_t renderSequence = 0U,
-                                                       const uint32_t cadenceQuantum = 1U)
+PicoLED::Render::EffectRenderingContext
+makeTimingContext(const uint32_t positionUnits, const uint32_t renderSequence = 0U, const uint32_t cadenceQuantum = 1U)
 {
     const uint32_t quantum = cadenceQuantum == 0U ? 1U : cadenceQuantum;
-    return PicoLED::Render::EffectTimingContext{
+    return PicoLED::Render::EffectRenderingContext{
         .renderSequence = renderSequence,
         .tickIndex = positionUnits / quantum,
     };
 }
 
-uint16_t computeTimeOverlayLevel(const PicoLED::Render::EffectTimingContext& timingContext, const uint32_t cycleRate,
+uint16_t computeTimeOverlayLevel(const PicoLED::Render::EffectRenderingContext& timingContext, const uint32_t cycleRate,
                                  const PicoLED::Render::WaveformEngine::Waveform waveform,
                                  const float phaseOffsetFraction = 0.0f, const float phaseSkew = 0.5f,
                                  const float minimumLevel = 0.0f, const float maximumLevel = 1.0f)
@@ -110,14 +110,15 @@ void test_time_overlay_with_zero_cycle_rate_uses_maximum_level()
         {PicoLED::Render::EffectsHelper::CycleRateParameterId, makeIntValue(0)},
         {PicoLED::Render::EffectsHelper::MaximumLevelParameterId, makeFloatValue(0.5f)},
     };
-    effect.setParameters(parameters);
+    PicoLED::Render::EffectRenderingContext parameterContext{};
+    effect.setParameters(parameters, parameterContext);
 
     PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(PicoLED::Color{});
     PixelSurface surface(2);
     surface.view()[0] = PicoLED::Color{4000, 2000, 1000, 0, 0};
     surface.view()[1] = PicoLED::Color{4000, 2000, 1000, 0, 0};
 
-    const PicoLED::Render::EffectTimingContext timingContext = makeTimingContext(0U, 0U);
+    const PicoLED::Render::EffectRenderingContext timingContext = makeTimingContext(0U, 0U);
     (void)effect.render(surface.view(), palette, timingContext);
     const uint32_t scheduleHintTicks = effect.computeScheduleHint(timingContext);
     TEST_ASSERT_EQUAL_UINT32(1U, scheduleHintTicks);
@@ -139,7 +140,8 @@ void test_time_overlay_pulse_waveform_obeys_phase_skew_gate()
         {PicoLED::Render::EffectsHelper::MinimumLevelParameterId, makeFloatValue(0.0f)},
         {PicoLED::Render::EffectsHelper::MaximumLevelParameterId, makeFloatValue(1.0f)},
     };
-    effect.setParameters(parameters);
+    PicoLED::Render::EffectRenderingContext parameterContext{};
+    effect.setParameters(parameters, parameterContext);
 
     PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(PicoLED::Color{});
     PixelSurface earlySurface(1);
@@ -173,7 +175,8 @@ void test_time_overlay_phase_offset_shifts_pulse_window()
         {PicoLED::Render::EffectsHelper::WaveformParameterId,
          makeEnumValue(PicoLED::Render::EffectsHelper::WaveformPulse.data())},
     };
-    effect.setParameters(parameters);
+    PicoLED::Render::EffectRenderingContext parameterContext{};
+    effect.setParameters(parameters, parameterContext);
 
     PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(PicoLED::Color{});
     PixelSurface startSurface(1);
@@ -212,8 +215,9 @@ void test_time_overlay_equal_relative_cycle_progress_matches_across_scaled_cycle
         {PicoLED::Render::EffectsHelper::WaveformParameterId,
          makeEnumValue(PicoLED::Render::EffectsHelper::WaveformTriangle.data())},
     };
-    fastEffect.setParameters(fastParameters);
-    slowEffect.setParameters(slowParameters);
+    PicoLED::Render::EffectRenderingContext parameterContext{};
+    fastEffect.setParameters(fastParameters, parameterContext);
+    slowEffect.setParameters(slowParameters, parameterContext);
 
     PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(PicoLED::Color{});
     PixelSurface fastSurface(1);
@@ -237,8 +241,9 @@ void test_time_overlay_matches_equal_tick_position_across_different_cadence_quan
         {PicoLED::Render::EffectsHelper::WaveformParameterId,
          makeEnumValue(PicoLED::Render::EffectsHelper::WaveformTriangle.data())},
     };
-    fastCadenceEffect.setParameters(parameters);
-    coarseCadenceEffect.setParameters(parameters);
+    PicoLED::Render::EffectRenderingContext parameterContext{};
+    fastCadenceEffect.setParameters(parameters, parameterContext);
+    coarseCadenceEffect.setParameters(parameters, parameterContext);
 
     PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(PicoLED::Color{});
     PixelSurface fastSurface(1);
@@ -262,7 +267,8 @@ void test_time_overlay_minimum_and_maximum_levels_bound_output()
         {PicoLED::Render::EffectsHelper::MinimumLevelParameterId, makeFloatValue(0.25f)},
         {PicoLED::Render::EffectsHelper::MaximumLevelParameterId, makeFloatValue(0.75f)},
     };
-    effect.setParameters(parameters);
+    PicoLED::Render::EffectRenderingContext parameterContext{};
+    effect.setParameters(parameters, parameterContext);
 
     PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(PicoLED::Color{});
     PixelSurface highSurface(1);
@@ -291,7 +297,8 @@ void test_time_overlay_uses_background_mode_for_high_phase_output()
         {PicoLED::Render::EffectsHelper::BackgroundModeParameterId,
          makeEnumValue(PicoLED::Render::EffectsHelper::BackgroundModeWhite.data())},
     };
-    effect.setParameters(parameters);
+    PicoLED::Render::EffectRenderingContext parameterContext{};
+    effect.setParameters(parameters, parameterContext);
 
     PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(PicoLED::Color{});
     PixelSurface surface(1);
@@ -315,7 +322,8 @@ void test_time_overlay_interpolates_between_foreground_and_fill_background()
         {PicoLED::Render::EffectsHelper::BackgroundModeParameterId,
          makeEnumValue(PicoLED::Render::EffectsHelper::BackgroundModeFill.data())},
     };
-    effect.setParameters(parameters);
+    PicoLED::Render::EffectRenderingContext parameterContext{};
+    effect.setParameters(parameters, parameterContext);
 
     PicoLED::RuntimePalette palette =
         PicoLED::RuntimePalette::parse(PicoLED::makeFullRangeStopPaletteSource("000000", "00FF00").c_str());

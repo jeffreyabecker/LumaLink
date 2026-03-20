@@ -27,9 +27,9 @@ class FlickerOverlay : public BaseEffect
 
     [[nodiscard]] uint32_t typeCode() const override { return SyncTypeCode; }
 
-    void setParameters(const std::span<std::pair<std::string_view, EffectParameterValue>>& parameters) override
+    void setParameters(const EffectParameterSet& parameters, EffectRenderingContext& context) override
     {
-        const ParameterSettings updated = EffectsHelper::applySettingsFromParameters(parameters, settings_);
+        const ParameterSettings updated = EffectsHelper::applySettingsFromParameters(parameters, context, settings_);
         stateDirty_ = stateDirty_ || updated.cycleRate != settings_.cycleRate ||
                       updated.flickerDepth != settings_.flickerDepth || updated.density != settings_.density;
         settings_ = updated;
@@ -59,7 +59,7 @@ class FlickerOverlay : public BaseEffect
 
   protected:
     void renderEffect(PixelView& pixels, RuntimePaletteInterface& palette,
-                      const EffectTimingContext& timingContext) override
+                      const EffectRenderingContext& timingContext) override
     {
         if (pixels.size() == 0U)
         {
@@ -216,7 +216,7 @@ class FlickerOverlay : public BaseEffect
     }
 
     [[nodiscard]] EnvelopeState makeEnvelopeState(const std::size_t envelopeIndex, const uint16_t maxBlend,
-                                                  const EffectTimingContext& timingContext) const
+                                                  const EffectRenderingContext& timingContext) const
     {
         EnvelopeState envelope{};
         if (settings_.cycleRate == 0U)
@@ -252,7 +252,7 @@ class FlickerOverlay : public BaseEffect
     }
 
     void ensureEnvelopeState(const std::size_t envelopeCount, const uint16_t maxBlend,
-                             const EffectTimingContext& timingContext)
+                             const EffectRenderingContext& timingContext)
     {
         if (!stateDirty_ && envelopes_.size() == envelopeCount)
         {
@@ -304,7 +304,7 @@ class FlickerOverlay : public BaseEffect
         }
     }
 
-    void advanceEnvelopeState(const EffectTimingContext& timingContext, const uint16_t maxBlend)
+    void advanceEnvelopeState(const EffectRenderingContext& timingContext, const uint16_t maxBlend)
     {
         if (settings_.cycleRate == 0U || envelopes_.empty())
         {

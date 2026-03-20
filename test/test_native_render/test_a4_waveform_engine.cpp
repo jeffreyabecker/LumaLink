@@ -2,7 +2,7 @@
 
 #include <unity.h>
 
-#include "render/EffectTimingContext.h"
+#include "render/EffectParameters.h"
 #include "render/WaveformEngine.h"
 
 namespace
@@ -10,11 +10,11 @@ namespace
 
 using PicoLED::Render::EffectsHelper::Waveform;
 using PicoLED::Render::WaveformEngine::Settings;
-PicoLED::Render::EffectTimingContext makeTimingContext(const uint32_t positionUnits, const uint32_t renderSequence = 0U,
-                                                       const uint32_t cadenceQuantum = 1U)
+PicoLED::Render::EffectRenderingContext
+makeTimingContext(const uint32_t positionUnits, const uint32_t renderSequence = 0U, const uint32_t cadenceQuantum = 1U)
 {
     const uint32_t quantum = cadenceQuantum == 0U ? 1U : cadenceQuantum;
-    return PicoLED::Render::EffectTimingContext{
+    return PicoLED::Render::EffectRenderingContext{
         .renderSequence = renderSequence,
         .tickIndex = positionUnits / quantum,
     };
@@ -60,10 +60,8 @@ void test_waveform_engine_phase_skew_moves_triangle_low_point()
     Settings skewedSettings = symmetricSettings;
     skewedSettings.phaseSkew = PicoLED::Render::EffectsHelper::sanitizeUnitIntervalU16(0.25f);
 
-    const uint16_t symmetricLevel =
-        PicoLED::Render::WaveformEngine::computeLevelForPhaseU16(16384U, symmetricSettings);
-    const uint16_t skewedLevel =
-        PicoLED::Render::WaveformEngine::computeLevelForPhaseU16(16384U, skewedSettings);
+    const uint16_t symmetricLevel = PicoLED::Render::WaveformEngine::computeLevelForPhaseU16(16384U, symmetricSettings);
+    const uint16_t skewedLevel = PicoLED::Render::WaveformEngine::computeLevelForPhaseU16(16384U, skewedSettings);
 
     TEST_ASSERT_TRUE(skewedLevel < symmetricLevel);
     TEST_ASSERT_TRUE(skewedLevel <= 2U);

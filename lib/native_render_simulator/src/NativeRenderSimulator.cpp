@@ -704,7 +704,8 @@ void applyPaletteParameters(RuntimePaletteInterface& palette, const std::vector<
             parameters.emplace_back(parameter.id, parameter.value);
         }
 
-        effect->setParameters(parameters);
+        Render::SettingsContext context{};
+        effect->setParameters(parameters, context);
     }
 
     return effect;

@@ -7,7 +7,7 @@
 #include <vector>
 
 #include "ColorTypes.h"
-#include "render/EffectTimingContext.h"
+#include "render/EffectParameters.h"
 #include "render/PaletteDomainCompat.h"
 #include "colors/palette/Sampling.h"
 #include "modules/effects_core/FlickerOverlay.h"
@@ -149,12 +149,13 @@ void retargetEnvelope(EnvelopeState& envelope, const std::size_t envelopeIndex, 
         computeChaseStep(envelope.currentLevel, envelope.targetLevel, std::max<uint32_t>(1U, cycleDuration));
 }
 
-PicoLED::Render::EffectTimingContext makeTimingContext(const uint32_t positionUnits, const uint32_t renderSequence = 0U,
-                                                       const uint32_t cadenceQuantum = 1U,
-                                                       const uint32_t tickDelta = 0U)
+PicoLED::Render::EffectRenderingContext makeTimingContext(const uint32_t positionUnits,
+                                                          const uint32_t renderSequence = 0U,
+                                                          const uint32_t cadenceQuantum = 1U,
+                                                          const uint32_t tickDelta = 0U)
 {
     const uint32_t quantum = cadenceQuantum == 0U ? 1U : cadenceQuantum;
-    return PicoLED::Render::EffectTimingContext{
+    return PicoLED::Render::EffectRenderingContext{
         .renderSequence = renderSequence,
         .tickIndex = positionUnits / quantum,
         .tickDelta = tickDelta,
@@ -283,7 +284,8 @@ void test_flicker_overlay_with_zero_density_preserves_foreground()
         {PicoLED::Render::EffectsHelper::BackgroundModeParameterId,
          makeEnumValue(PicoLED::Render::EffectsHelper::BackgroundModeWhite.data())},
     };
-    effect.setParameters(parameters);
+    PicoLED::Render::EffectRenderingContext parameterContext{};
+    effect.setParameters(parameters, parameterContext);
 
     PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(PicoLED::Color{});
     PixelSurface surface(3);
@@ -309,7 +311,8 @@ void test_flicker_overlay_with_zero_cycle_rate_freezes_deterministic_envelope_st
         {PicoLED::Render::EffectsHelper::BackgroundModeParameterId,
          makeEnumValue(PicoLED::Render::EffectsHelper::BackgroundModeBlack.data())},
     };
-    effect.setParameters(parameters);
+    PicoLED::Render::EffectRenderingContext parameterContext{};
+    effect.setParameters(parameters, parameterContext);
 
     PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(PicoLED::Color{});
     PixelSurface surface(4);
@@ -345,7 +348,8 @@ void test_flicker_overlay_advances_target_chasing_envelopes_over_time()
         {PicoLED::Render::EffectsHelper::BackgroundModeParameterId,
          makeEnumValue(PicoLED::Render::EffectsHelper::BackgroundModeFill.data())},
     };
-    effect.setParameters(parameters);
+    PicoLED::Render::EffectRenderingContext parameterContext{};
+    effect.setParameters(parameters, parameterContext);
 
     PicoLED::RuntimePalette palette =
         PicoLED::RuntimePalette::parse(PicoLED::makeFullRangeStopPaletteSource("000000", "00FF00").c_str());
@@ -389,8 +393,9 @@ void test_flicker_overlay_matches_equal_elapsed_ticks_across_different_cadence_q
         {PicoLED::Render::EffectsHelper::BackgroundModeParameterId,
          makeEnumValue(PicoLED::Render::EffectsHelper::BackgroundModeFill.data())},
     };
-    fastCadenceEffect.setParameters(parameters);
-    coarseCadenceEffect.setParameters(parameters);
+    PicoLED::Render::EffectRenderingContext parameterContext{};
+    fastCadenceEffect.setParameters(parameters, parameterContext);
+    coarseCadenceEffect.setParameters(parameters, parameterContext);
 
     PicoLED::RuntimePalette palette =
         PicoLED::RuntimePalette::parse(PicoLED::makeFullRangeStopPaletteSource("000000", "00FF00").c_str());
@@ -424,8 +429,9 @@ void test_flicker_overlay_ignores_effect_schedule_hint_for_timing()
         {PicoLED::Render::EffectsHelper::BackgroundModeParameterId,
          makeEnumValue(PicoLED::Render::EffectsHelper::BackgroundModeFill.data())},
     };
-    fastStepEffect.setParameters(parameters);
-    slowStepEffect.setParameters(parameters);
+    PicoLED::Render::EffectRenderingContext parameterContext{};
+    fastStepEffect.setParameters(parameters, parameterContext);
+    slowStepEffect.setParameters(parameters, parameterContext);
 
     PicoLED::RuntimePalette palette =
         PicoLED::RuntimePalette::parse(PicoLED::makeFullRangeStopPaletteSource("000000", "00FF00").c_str());

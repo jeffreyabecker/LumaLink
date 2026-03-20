@@ -2,20 +2,12 @@
 
 #include <cstdint>
 #include <memory>
-#include <span>
-#include <string>
-#include <string_view>
-#include <utility>
-#include <variant>
-
 #include "ColorTypes.h"
-#include "render/EffectTimingContext.h"
+#include "render/EffectParameters.h"
 #include "render/RuntimePaletteTypes.h"
 
 namespace PicoLED::Render
 {
-
-using EffectParameterValue = std::variant<int32_t, float, bool, std::string>;
 
 class BaseEffect
 {
@@ -39,9 +31,9 @@ class BaseEffect
 
         syncRuntimeStateTo(target);
     }
-    virtual void setParameters(const std::span<std::pair<std::string_view, EffectParameterValue>>& parameters) {}
+    virtual void setParameters(const EffectParameterSet& parameters, EffectRenderingContext& context) {}
 
-    void render(PixelView& pixels, RuntimePaletteInterface& palette, const EffectTimingContext& timingContext)
+    void render(PixelView& pixels, RuntimePaletteInterface& palette, const EffectRenderingContext& timingContext)
     {
         if (!initialized_)
         {
@@ -58,7 +50,7 @@ class BaseEffect
     // Returns the number of cadence ticks to wait before the next eligible render.
     // The default implementation returns 1 (render every tick).
     // Skip-safe effects override this to return a rate-derived hint for efficiency.
-    [[nodiscard]] virtual uint32_t computeScheduleHint(const EffectTimingContext&) const { return 1U; }
+    [[nodiscard]] virtual uint32_t computeScheduleHint(const EffectRenderingContext&) const { return 1U; }
 
   protected:
     void syncRuntimeStateTo(BaseEffect& target) const
@@ -71,7 +63,7 @@ class BaseEffect
     virtual void onBegin(PixelView&, RuntimePaletteInterface&) {}
 
     virtual void renderEffect(PixelView& pixels, RuntimePaletteInterface& palette,
-                              const EffectTimingContext& timingContext) = 0;
+                              const EffectRenderingContext& timingContext) = 0;
 
     uint32_t renderedFrames_ = 0;
     uint32_t lastRenderSequence_ = 0;

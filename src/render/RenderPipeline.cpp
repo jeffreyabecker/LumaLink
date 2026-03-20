@@ -253,7 +253,8 @@ void RenderPipeline::applyEffectParameters(Render::BaseEffect* effect,
         parameters.emplace_back(parameter.id, parameter.value);
     }
 
-    effect->setParameters(parameters);
+    Render::EffectRenderingContext context{};
+    effect->setParameters(parameters, context);
 }
 
 void RenderPipeline::applyPaletteParameters(RuntimePaletteInterface* palette,

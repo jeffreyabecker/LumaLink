@@ -3,7 +3,7 @@
 #include <unity.h>
 
 #include "render/BaseEffect.h"
-#include "render/EffectTimingContext.h"
+#include "render/EffectParameters.h"
 #include "render/EffectsHelper.h"
 #include "render/FillEffect.h"
 
@@ -12,9 +12,9 @@ namespace
 
 using namespace PicoLED::Render::EffectsHelper;
 
-PicoLED::Render::EffectTimingContext makeCtx(const uint32_t tickIndex)
+PicoLED::Render::EffectRenderingContext makeCtx(const uint32_t tickIndex)
 {
-    return PicoLED::Render::EffectTimingContext{.renderSequence = tickIndex, .tickIndex = tickIndex};
+    return PicoLED::Render::EffectRenderingContext{.renderSequence = tickIndex, .tickIndex = tickIndex};
 }
 
 PicoLED::Render::EffectParameterValue makeIntValue(const int32_t v)
@@ -84,8 +84,7 @@ void test_computeTickPalettePhaseIndex_sub1_rate_reaches_phase1_at_double_the_ti
     // Sub-1 rate is strictly slower at the same tick.
     TEST_ASSERT_TRUE(phaseHalfAtT < phaseRate1AtT);
     // At double the tick the sub-1 rate has caught up to where rate-1 was at T.
-    TEST_ASSERT_EQUAL_UINT32(static_cast<uint32_t>(phaseRate1AtT),
-                             static_cast<uint32_t>(phaseHalfAt2T));
+    TEST_ASSERT_EQUAL_UINT32(static_cast<uint32_t>(phaseRate1AtT), static_cast<uint32_t>(phaseHalfAt2T));
 }
 
 // --- RATE-14: schedule hint for fractional rates ---
@@ -121,7 +120,8 @@ void test_fill_effect_integer_phase_rate_param_maps_to_q5()
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> params = {
         {ScrollRateParameterId, makeIntValue(218)},
     };
-    effect.setParameters(params);
+    PicoLED::Render::EffectRenderingContext parameterContext{};
+    effect.setParameters(params, parameterContext);
 
     // int 218 → rateToQ5(218) = 6976 → scheduleHint = 6.
     TEST_ASSERT_EQUAL_UINT32(6U, effect.computeScheduleHint(makeCtx(0U)));
@@ -137,8 +137,9 @@ void test_fill_effect_float_phase_rate_param_matches_integer_for_whole_rates()
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> floatParams = {
         {ScrollRateParameterId, makeFloatValue(218.0f)},
     };
-    intEffect.setParameters(intParams);
-    floatEffect.setParameters(floatParams);
+    PicoLED::Render::EffectRenderingContext parameterContext{};
+    intEffect.setParameters(intParams, parameterContext);
+    floatEffect.setParameters(floatParams, parameterContext);
 
     // Both must produce identical schedule hints: Q5=6976 → hint=6.
     const uint32_t intHint = intEffect.computeScheduleHint(makeCtx(0U));
@@ -153,7 +154,8 @@ void test_fill_effect_float_fractional_phase_rate_param_routes_to_sub1_q5()
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> params = {
         {ScrollRateParameterId, makeFloatValue(0.5f)},
     };
-    effect.setParameters(params);
+    PicoLED::Render::EffectRenderingContext parameterContext{};
+    effect.setParameters(params, parameterContext);
 
     // float 0.5 → floatToRateQ5(0.5) = 16 → sub-1 path: hint = 32/16 = 2.
     TEST_ASSERT_EQUAL_UINT32(2U, effect.computeScheduleHint(makeCtx(0U)));
