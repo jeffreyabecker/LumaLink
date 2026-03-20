@@ -17,9 +17,10 @@ struct TravelBlendState
 };
 
 [[nodiscard]] inline TravelBlendState computeTickTravelBlendState(const EffectRenderingContext& timingContext,
-                                                                  const uint32_t rateQ5, const bool bounceRefill)
+                                                                  const rendering_rate_t rateQ5,
+                                                                  const bool bounceRefill)
 {
-    if (rateQ5 == 0U)
+    if (rateQ5 == 0)
     {
         return TravelBlendState{};
     }

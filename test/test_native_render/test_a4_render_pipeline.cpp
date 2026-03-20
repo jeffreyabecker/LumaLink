@@ -159,13 +159,13 @@ uint16_t computeSpaceOverlayLevel(const std::size_t pixelIndex, const std::size_
         .waveform = waveform,
         .phaseOffsetFraction = static_cast<uint16_t>(
             0U - PicoLED::Render::EffectsHelper::sanitizeWaveformFractionU16(phaseOffsetFraction)),
-        .phaseSkew = PicoLED::Render::WaveformEngine::SymmetricPhaseSkewU16,
+        .phaseSkew = PicoLED::Render::WaveformEngine::SymmetricPhaseSkewValue,
         .minimumLevel = PicoLED::Render::EffectsHelper::sanitizeWaveformFractionU16(minimumLevel),
         .maximumLevel = PicoLED::Render::EffectsHelper::sanitizeWaveformFractionU16(maximumLevel),
     };
 
-    return PicoLED::Render::WaveformEngine::computeLevelForPhaseU16(static_cast<uint16_t>(spatialPhase + animatedPhase),
-                                                                    settings);
+    return PicoLED::Render::WaveformEngine::computeLevelForPhase(
+        static_cast<PicoLED::Render::WaveformEngine::waveform_value_t>(spatialPhase + animatedPhase), settings);
 }
 
 class CountingEffect : public BaseEffect

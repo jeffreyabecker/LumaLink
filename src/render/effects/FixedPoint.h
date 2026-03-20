@@ -12,41 +12,69 @@
 namespace PicoLED::Render::EffectsHelper
 {
 // Fixed-point rate representation used by all shared timing helpers.
-inline constexpr uint32_t RateQ5FractionalBits = 5U;
-inline constexpr uint32_t RateQ5Scale = 1U << RateQ5FractionalBits;
+using rendering_rate_t = int32_t;
 
-[[nodiscard]] inline constexpr uint32_t rateToQ5(const uint32_t integerRate)
+inline constexpr uint32_t RateQ5FractionalBits = 5U;
+inline constexpr rendering_rate_t RateQ5Scale = rendering_rate_t{1} << RateQ5FractionalBits;
+
+[[nodiscard]] inline constexpr rendering_rate_t rateToQ5(const rendering_rate_t integerRate)
 {
-    return integerRate * RateQ5Scale;
+    const int64_t scaled = static_cast<int64_t>(integerRate) * static_cast<int64_t>(RateQ5Scale);
+    if (scaled > static_cast<int64_t>(std::numeric_limits<rendering_rate_t>::max()))
+    {
+        return std::numeric_limits<rendering_rate_t>::max();
+    }
+
+    if (scaled < static_cast<int64_t>(std::numeric_limits<rendering_rate_t>::min()))
+    {
+        return std::numeric_limits<rendering_rate_t>::min();
+    }
+
+    return static_cast<rendering_rate_t>(scaled);
 }
 
-[[nodiscard]] inline uint32_t floatToRateQ5(const float floatRate)
+[[nodiscard]] inline rendering_rate_t floatToRateQ5(const float floatRate)
 {
-    if (floatRate <= 0.0f)
+    const float scaled = floatRate * static_cast<float>(RateQ5Scale);
+    const float rounded = scaled >= 0.0f ? scaled + 0.5f : scaled - 0.5f;
+
+    if (rounded > static_cast<float>(std::numeric_limits<rendering_rate_t>::max()))
     {
-        return 0U;
+        return std::numeric_limits<rendering_rate_t>::max();
     }
-    return static_cast<uint32_t>(floatRate * static_cast<float>(RateQ5Scale) + 0.5f);
+
+    if (rounded < static_cast<float>(std::numeric_limits<rendering_rate_t>::min()))
+    {
+        return std::numeric_limits<rendering_rate_t>::min();
+    }
+
+    return static_cast<rendering_rate_t>(rounded);
+}
+
+[[nodiscard]] inline constexpr int64_t rateQ5Magnitude(const rendering_rate_t rateQ5)
+{
+    return rateQ5 < 0 ? -static_cast<int64_t>(rateQ5) : static_cast<int64_t>(rateQ5);
 }
 
 // Density divisor used by computeRateBasedScheduleHint. Yields roughly 2-second
 // skip windows at the default rateToQ5(218) rate.
 inline constexpr uint32_t DefaultScheduleHintDensity = 32U;
 
-[[nodiscard]] inline uint32_t computeRateIncrement(const uint32_t tickDelta, const uint32_t rateQ5)
+[[nodiscard]] inline int64_t computeRateIncrement(const uint32_t tickDelta, const rendering_rate_t rateQ5)
 {
-    return static_cast<uint32_t>((static_cast<uint64_t>(tickDelta) * rateQ5) >> RateQ5FractionalBits);
+    return (static_cast<int64_t>(tickDelta) * static_cast<int64_t>(rateQ5)) >> RateQ5FractionalBits;
 }
 
 [[nodiscard]] inline uint16_t computeTickCyclePhaseU16(const EffectRenderingContext& timingContext,
-                                                       const uint32_t rateQ5)
+                                                       const rendering_rate_t rateQ5)
 {
     return static_cast<uint16_t>(computeRateIncrement(timingContext.tickIndex, rateQ5));
 }
 
 // Returns the palette domain index [0, PaletteDomainMaxIndex] at the current tick.
 [[nodiscard]] inline size_t computeTickPalettePhaseIndex(const EffectRenderingContext& timingContext,
-                                                         const uint32_t rateQ5, const uint16_t phaseOffsetFraction)
+                                                         const rendering_rate_t rateQ5,
+                                                         const uint16_t phaseOffsetFraction)
 {
     static constexpr size_t PaletteDomainSize = static_cast<size_t>(PicoLED::PaletteDomainMaxIndex) + 1U;
     const size_t phaseOffset =
@@ -60,14 +88,15 @@ inline constexpr uint32_t DefaultScheduleHintDensity = 32U;
 }
 
 [[nodiscard]] inline size_t computeTickPalettePhaseIndex(const EffectRenderingContext& timingContext,
-                                                         const uint32_t rateQ5, const float phaseOffsetFraction = 0.0f)
+                                                         const rendering_rate_t rateQ5,
+                                                         const float phaseOffsetFraction = 0.0f)
 {
     const float clamped = std::clamp(phaseOffsetFraction, 0.0f, 1.0f);
     const uint16_t phaseOffsetFractionU16 = static_cast<uint16_t>((clamped * 65535.0f) + 0.5f);
     return computeTickPalettePhaseIndex(timingContext, rateQ5, phaseOffsetFractionU16);
 }
 
-[[nodiscard]] inline uint32_t computeRateBasedScheduleHint(const uint32_t rateQ5,
+[[nodiscard]] inline uint32_t computeRateBasedScheduleHint(const rendering_rate_t rateQ5,
                                                            const uint32_t densityDivisor = DefaultScheduleHintDensity)
 {
     if (rateQ5 == 0U)
@@ -75,17 +104,14 @@ inline constexpr uint32_t DefaultScheduleHintDensity = 32U;
         return 1U;
     }
 
-    if (rateQ5 < RateQ5Scale)
+    const uint32_t magnitude = static_cast<uint32_t>(rateQ5Magnitude(rateQ5));
+
+    if (magnitude < static_cast<uint32_t>(RateQ5Scale))
     {
-        return RateQ5Scale / rateQ5;
+        return static_cast<uint32_t>(RateQ5Scale) / magnitude;
     }
 
-    return std::max(uint32_t{1U}, (rateQ5 >> RateQ5FractionalBits) / densityDivisor);
-}
-
-[[nodiscard]] inline uint32_t sanitizeTickCount(const int32_t value)
-{
-    return static_cast<uint32_t>(std::max(value, int32_t{0}));
+    return std::max(uint32_t{1U}, (magnitude >> RateQ5FractionalBits) / densityDivisor);
 }
 
 [[nodiscard]] inline float sanitizeUnitInterval(const float value)

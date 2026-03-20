@@ -95,7 +95,7 @@ class FlickerOverlay : public BaseEffect
   private:
     struct ParameterSettings
     {
-        uint32_t cycleRate = DefaultCycleRate * EffectsHelper::RateQ5Scale;
+        EffectsHelper::rendering_rate_t cycleRate = DefaultCycleRate * EffectsHelper::RateQ5Scale;
         // Closed unit interval in 0..65535 for maximum blend toward background.
         uint16_t flickerDepth = DefaultFlickerDepth;
         // Closed unit interval in 0..65535 for envelope density across pixels.
@@ -208,7 +208,7 @@ class FlickerOverlay : public BaseEffect
 
     void retargetEnvelope(EnvelopeState& envelope, const std::size_t envelopeIndex, const uint16_t maxBlend)
     {
-        if (settings_.cycleRate == 0U)
+        if (settings_.cycleRate == 0)
         {
             envelope.targetLevel = envelope.currentLevel;
             envelope.stepSize = 0U;
@@ -227,7 +227,12 @@ class FlickerOverlay : public BaseEffect
         envelope.targetSequenceIndex = nextSequenceIndex;
         // cycleRate is stored as Q5; convert to whole-number for cycle-duration math.
         // Duration of one full cycle in ticks: 65536 / wholeRate
-        const uint32_t wholeRate = std::max(1U, settings_.cycleRate >> EffectsHelper::RateQ5FractionalBits);
+        uint32_t wholeRate = static_cast<uint32_t>(EffectsHelper::rateQ5Magnitude(settings_.cycleRate) >>
+                                                   EffectsHelper::RateQ5FractionalBits);
+        if (wholeRate == 0U)
+        {
+            wholeRate = 1U;
+        }
         const uint32_t cycleDuration = 65536U / wholeRate;
         envelope.stepSize =
             computeChaseStep(envelope.currentLevel, envelope.targetLevel, std::max<uint32_t>(1U, cycleDuration));
@@ -237,7 +242,7 @@ class FlickerOverlay : public BaseEffect
                                                   const EffectRenderingContext& timingContext) const
     {
         EnvelopeState envelope{};
-        if (settings_.cycleRate == 0U)
+        if (settings_.cycleRate == 0)
         {
             envelope.currentLevel = computeEnvelopeTargetLevel(envelopeIndex, 0U, maxBlend);
             envelope.targetLevel = envelope.currentLevel;
@@ -249,7 +254,12 @@ class FlickerOverlay : public BaseEffect
         // Desynchronise envelopes by adding a per-envelope U16 phase shift.
         // cycleRate is stored as Q5; convert to whole-number for the bespoke phase tracking.
         // Sub-1 Q5 rates floor to zero whole rate and are treated as frozen.
-        const uint32_t wholeRate = std::max(1U, settings_.cycleRate >> EffectsHelper::RateQ5FractionalBits);
+        uint32_t wholeRate = static_cast<uint32_t>(EffectsHelper::rateQ5Magnitude(settings_.cycleRate) >>
+                                                   EffectsHelper::RateQ5FractionalBits);
+        if (wholeRate == 0U)
+        {
+            wholeRate = 1U;
+        }
         const uint32_t phaseShift = hash32(static_cast<uint32_t>(envelopeIndex) ^ SyncTypeCode) & 0xFFFFu;
         const uint32_t rawPhase = static_cast<uint32_t>(timingContext.tickIndex) * wholeRate + phaseShift;
         const uint32_t segmentIndex = rawPhase >> 16u;
@@ -323,7 +333,7 @@ class FlickerOverlay : public BaseEffect
 
     void advanceEnvelopeState(const EffectRenderingContext& timingContext, const uint16_t maxBlend)
     {
-        if (settings_.cycleRate == 0U || envelopes_.empty())
+        if (settings_.cycleRate == 0 || envelopes_.empty())
         {
             return;
         }

@@ -14,39 +14,41 @@ namespace PicoLED::Render::WaveformEngine
 {
 
 using Waveform = EffectsHelper::Waveform;
+using waveform_value_t = uint16_t;
 
 inline constexpr std::string_view PhaseSkewParameterId = EffectsHelper::PhaseSkewParameterId;
 static constexpr float SymmetricPhaseSkew = 0.5f;
-static constexpr uint16_t UnitIntervalMax = 65535U;
-static constexpr uint16_t SymmetricPhaseSkewU16 = 32768U;
+static constexpr waveform_value_t UnitIntervalMax = 65535U;
+static constexpr waveform_value_t SymmetricPhaseSkewValue = 32768U;
 
 struct Settings
 {
-    uint32_t cycleRate = 2185U * EffectsHelper::RateQ5Scale; // ≈ 1-second waveform cycle at 30 FPS (Q5)
+    EffectsHelper::rendering_rate_t cycleRate = EffectsHelper::rateToQ5(2185);
     Waveform waveform = Waveform::Sine;
-    uint16_t phaseOffsetFraction = 0U;
-    uint16_t phaseSkew = SymmetricPhaseSkewU16;
-    uint16_t minimumLevel = 0U;
-    uint16_t maximumLevel = UnitIntervalMax;
+    waveform_value_t phaseOffsetFraction = 0U;
+    waveform_value_t phaseSkew = SymmetricPhaseSkewValue;
+    waveform_value_t minimumLevel = 0U;
+    waveform_value_t maximumLevel = UnitIntervalMax;
 };
 
-[[nodiscard]] inline float unitIntervalU16ToFloat(const uint16_t value)
+[[nodiscard]] inline float unitIntervalToFloat(const waveform_value_t value)
 {
     return static_cast<float>(value) / static_cast<float>(UnitIntervalMax);
 }
 
-[[nodiscard]] inline uint16_t sampleEnvelopeLut(const std::array<uint16_t, 257>& lut, const uint16_t phase)
+[[nodiscard]] inline waveform_value_t sampleEnvelopeLut(const std::array<waveform_value_t, 257>& lut,
+                                                        const waveform_value_t phase)
 {
-    const uint16_t segmentIndex = static_cast<uint16_t>(phase >> 8U);
-    const uint16_t fraction = static_cast<uint16_t>(static_cast<uint32_t>(phase & 0x00FFU) * 257U);
+    const waveform_value_t segmentIndex = static_cast<waveform_value_t>(phase >> 8U);
+    const waveform_value_t fraction = static_cast<waveform_value_t>(static_cast<uint32_t>(phase & 0x00FFU) * 257U);
     return EffectsHelper::interpolateUnitU16(lut[segmentIndex], lut[segmentIndex + 1U], fraction);
 }
 
-[[nodiscard]] inline const std::array<uint16_t, 257>& sineEnvelopeLut()
+[[nodiscard]] inline const std::array<waveform_value_t, 257>& sineEnvelopeLut()
 {
-    static const std::array<uint16_t, 257> lut = []()
+    static const std::array<waveform_value_t, 257> lut = []()
     {
-        std::array<uint16_t, 257> values{};
+        std::array<waveform_value_t, 257> values{};
         for (size_t index = 0; index < values.size(); ++index)
         {
             const float normalizedPhase = static_cast<float>(index) / 256.0f;
@@ -60,11 +62,11 @@ struct Settings
     return lut;
 }
 
-[[nodiscard]] inline const std::array<uint16_t, 257>& easedBreatheEnvelopeLut()
+[[nodiscard]] inline const std::array<waveform_value_t, 257>& easedBreatheEnvelopeLut()
 {
-    static const std::array<uint16_t, 257> lut = []()
+    static const std::array<waveform_value_t, 257> lut = []()
     {
-        std::array<uint16_t, 257> values{};
+        std::array<waveform_value_t, 257> values{};
         for (size_t index = 0; index < values.size(); ++index)
         {
             const float normalizedPhase = static_cast<float>(index) / 256.0f;
@@ -79,7 +81,7 @@ struct Settings
     return lut;
 }
 
-[[nodiscard]] inline uint16_t computeEnvelopeU16(const uint16_t phase, const Waveform waveform)
+[[nodiscard]] inline waveform_value_t computeEnvelope(const waveform_value_t phase, const Waveform waveform)
 {
     switch (waveform)
     {
@@ -87,11 +89,11 @@ struct Settings
         {
             const uint32_t distance =
                 phase > 32768U ? static_cast<uint32_t>(phase - 32768U) : static_cast<uint32_t>(32768U - phase);
-            return static_cast<uint16_t>(std::min<uint32_t>(65535U, distance * 2U));
+            return static_cast<waveform_value_t>(std::min<uint32_t>(65535U, distance * 2U));
         }
 
         case Waveform::Saw:
-            return static_cast<uint16_t>(65535U - phase);
+            return static_cast<waveform_value_t>(65535U - phase);
 
         case Waveform::Pulse:
             return phase < 32768U ? 65535U : 0U;
@@ -105,59 +107,52 @@ struct Settings
     }
 }
 
-[[nodiscard]] inline float applyPhaseSkew(const float normalizedPhase, const float phaseSkew);
-
-[[nodiscard]] inline uint16_t computeLevelForPhaseU16(const uint16_t phase, const Settings& settings)
+[[nodiscard]] inline waveform_value_t applyPhaseSkew(const waveform_value_t phase, const waveform_value_t phaseSkew)
 {
-    const uint16_t lowerLevel = std::min(settings.minimumLevel, settings.maximumLevel);
-    const uint16_t upperLevel = std::max(settings.minimumLevel, settings.maximumLevel);
-    const uint16_t shiftedPhase = static_cast<uint16_t>(phase + settings.phaseOffsetFraction);
-    const float normalizedPhase = unitIntervalU16ToFloat(shiftedPhase);
-    const float skewedPhase = applyPhaseSkew(normalizedPhase, unitIntervalU16ToFloat(settings.phaseSkew));
-    const uint16_t skewedPhaseU16 = EffectsHelper::sanitizeUnitIntervalU16(skewedPhase);
-    const uint16_t envelope = computeEnvelopeU16(skewedPhaseU16, settings.waveform);
+    if (phaseSkew == 0U)
+    {
+        return phase == 0U ? 0U : EffectsHelper::interpolateUnitU16(SymmetricPhaseSkewValue, UnitIntervalMax, phase);
+    }
+
+    if (phaseSkew == UnitIntervalMax)
+    {
+        return phase == UnitIntervalMax ? UnitIntervalMax
+                                        : EffectsHelper::interpolateUnitU16(0U, SymmetricPhaseSkewValue, phase);
+    }
+
+    if (phase < phaseSkew)
+    {
+        const waveform_value_t normalizedPhase = EffectsHelper::scaleClosedRatioToU16(phase, phaseSkew);
+        return EffectsHelper::scaleUnitU16(normalizedPhase, SymmetricPhaseSkewValue);
+    }
+
+    const waveform_value_t normalizedPhase = EffectsHelper::scaleClosedRatioToU16(
+        static_cast<uint32_t>(phase - phaseSkew), static_cast<uint32_t>(UnitIntervalMax - phaseSkew));
+    return EffectsHelper::interpolateUnitU16(SymmetricPhaseSkewValue, UnitIntervalMax, normalizedPhase);
+}
+
+[[nodiscard]] inline waveform_value_t computeLevelForPhase(const waveform_value_t phase, const Settings& settings)
+{
+    const waveform_value_t lowerLevel = std::min(settings.minimumLevel, settings.maximumLevel);
+    const waveform_value_t upperLevel = std::max(settings.minimumLevel, settings.maximumLevel);
+    const waveform_value_t shiftedPhase = static_cast<waveform_value_t>(phase + settings.phaseOffsetFraction);
+    const waveform_value_t skewedPhase = applyPhaseSkew(shiftedPhase, settings.phaseSkew);
+    const waveform_value_t envelope = computeEnvelope(skewedPhase, settings.waveform);
     return EffectsHelper::interpolateUnitU16(lowerLevel, upperLevel, envelope);
 }
 
-[[nodiscard]] inline float applyPhaseSkew(const float normalizedPhase, const float phaseSkew)
+[[nodiscard]] inline waveform_value_t computeLevel(const EffectRenderingContext& timingContext,
+                                                   const Settings& settings)
 {
-    const float clampedPhase = EffectsHelper::sanitizeUnitInterval(normalizedPhase);
-    const float clampedSkew = EffectsHelper::sanitizeUnitInterval(phaseSkew);
+    const waveform_value_t upperLevel = std::max(settings.minimumLevel, settings.maximumLevel);
 
-    if (clampedSkew <= 0.0f)
-    {
-        return clampedPhase <= 0.0f ? 0.0f : 0.5f + (clampedPhase * 0.5f);
-    }
-
-    if (clampedSkew >= 1.0f)
-    {
-        return clampedPhase >= 1.0f ? 1.0f : clampedPhase * 0.5f;
-    }
-
-    if (clampedPhase < clampedSkew)
-    {
-        return 0.5f * (clampedPhase / clampedSkew);
-    }
-
-    return 0.5f + (0.5f * ((clampedPhase - clampedSkew) / (1.0f - clampedSkew)));
-}
-
-[[nodiscard]] inline uint16_t computeLevelU16(const EffectRenderingContext& timingContext, const Settings& settings)
-{
-    const uint16_t upperLevel = std::max(settings.minimumLevel, settings.maximumLevel);
-
-    if (settings.cycleRate == 0U)
+    if (settings.cycleRate == 0)
     {
         return upperLevel;
     }
 
-    const uint16_t cyclePhase = EffectsHelper::computeTickCyclePhaseU16(timingContext, settings.cycleRate);
-    return computeLevelForPhaseU16(cyclePhase, settings);
-}
-
-[[nodiscard]] inline float computeLevel(const EffectRenderingContext& timingContext, const Settings& settings)
-{
-    return static_cast<float>(computeLevelU16(timingContext, settings)) / 65535.0f;
+    const waveform_value_t cyclePhase = EffectsHelper::computeTickCyclePhaseU16(timingContext, settings.cycleRate);
+    return computeLevelForPhase(cyclePhase, settings);
 }
 
 class WaveFormSampler
@@ -165,9 +160,9 @@ class WaveFormSampler
   public:
     explicit constexpr WaveFormSampler(WaveformEngine::Settings settings) : _settings(settings) {}
 
-    constexpr uint16_t operator()(size_t spatialPhase) const
+    constexpr waveform_value_t operator()(size_t spatialPhase) const
     {
-        return WaveformEngine::computeLevelForPhaseU16(static_cast<uint16_t>(spatialPhase), _settings);
+        return WaveformEngine::computeLevelForPhase(static_cast<waveform_value_t>(spatialPhase), _settings);
     }
 
   private:

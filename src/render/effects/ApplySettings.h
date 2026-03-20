@@ -44,26 +44,17 @@ inline constexpr uint32_t DefaultPaletteStep = 1U;
     return options;
 }
 
-[[nodiscard]] inline uint32_t sanitizePaletteStep(const int32_t value)
-{
-    static constexpr int32_t MaxPaletteStep = static_cast<int32_t>(
-        static_cast<size_t>(PicoLED::PaletteDomainMaxIndex) > static_cast<size_t>(std::numeric_limits<int32_t>::max())
-            ? std::numeric_limits<int32_t>::max()
-            : static_cast<int32_t>(PicoLED::PaletteDomainMaxIndex));
-    return static_cast<uint32_t>(std::clamp<int32_t>(value, 0, MaxPaletteStep));
-}
-
 template <typename TSettings>
 [[nodiscard]] bool applyRateParameters(const std::string_view parameterId, const EffectParameterValue& value,
                                        TSettings& settings)
 {
-    if constexpr (requires(TSettings candidate, const uint32_t parsed) { candidate.scrollRate = parsed; })
+    if constexpr (requires(TSettings candidate, const rendering_rate_t parsed) { candidate.scrollRate = parsed; })
     {
         if (parameterId == ScrollRateParameterId)
         {
             if (const int32_t* iv = std::get_if<int32_t>(&value))
             {
-                settings.scrollRate = rateToQ5(sanitizeTickCount(*iv));
+                settings.scrollRate = rateToQ5(*iv);
             }
             else if (const float* fv = std::get_if<float>(&value))
             {
@@ -74,13 +65,13 @@ template <typename TSettings>
         }
     }
 
-    if constexpr (requires(TSettings candidate, const uint32_t parsed) { candidate.driftRate = parsed; })
+    if constexpr (requires(TSettings candidate, const rendering_rate_t parsed) { candidate.driftRate = parsed; })
     {
         if (parameterId == DriftRateParameterId)
         {
             if (const int32_t* iv = std::get_if<int32_t>(&value))
             {
-                settings.driftRate = rateToQ5(sanitizeTickCount(*iv));
+                settings.driftRate = rateToQ5(*iv);
             }
             else if (const float* fv = std::get_if<float>(&value))
             {
@@ -91,13 +82,13 @@ template <typename TSettings>
         }
     }
 
-    if constexpr (requires(TSettings candidate, const uint32_t parsed) { candidate.travelRate = parsed; })
+    if constexpr (requires(TSettings candidate, const rendering_rate_t parsed) { candidate.travelRate = parsed; })
     {
         if (parameterId == TravelRateParameterId)
         {
             if (const int32_t* iv = std::get_if<int32_t>(&value))
             {
-                settings.travelRate = rateToQ5(sanitizeTickCount(*iv));
+                settings.travelRate = rateToQ5(*iv);
             }
             else if (const float* fv = std::get_if<float>(&value))
             {
@@ -108,13 +99,13 @@ template <typename TSettings>
         }
     }
 
-    if constexpr (requires(TSettings candidate, const uint32_t parsed) { candidate.cycleRate = parsed; })
+    if constexpr (requires(TSettings candidate, const rendering_rate_t parsed) { candidate.cycleRate = parsed; })
     {
         if (parameterId == CycleRateParameterId)
         {
             if (const int32_t* iv = std::get_if<int32_t>(&value))
             {
-                settings.cycleRate = rateToQ5(sanitizeTickCount(*iv));
+                settings.cycleRate = rateToQ5(*iv);
             }
             else if (const float* fv = std::get_if<float>(&value))
             {
@@ -125,13 +116,13 @@ template <typename TSettings>
         }
     }
 
-    if constexpr (requires(TSettings candidate, const uint32_t parsed) { candidate.churnRate = parsed; })
+    if constexpr (requires(TSettings candidate, const rendering_rate_t parsed) { candidate.churnRate = parsed; })
     {
         if (parameterId == ChurnRateParameterId)
         {
             if (const int32_t* iv = std::get_if<int32_t>(&value))
             {
-                settings.churnRate = rateToQ5(sanitizeTickCount(*iv));
+                settings.churnRate = rateToQ5(*iv);
             }
             else if (const float* fv = std::get_if<float>(&value))
             {
@@ -395,7 +386,12 @@ template <typename TSettings>
         {
             if (const int32_t* concreteValue = std::get_if<int32_t>(&value))
             {
-                settings.paletteStep = sanitizePaletteStep(*concreteValue);
+                static constexpr int32_t MaxPaletteStep =
+                    static_cast<int32_t>(static_cast<size_t>(PicoLED::PaletteDomainMaxIndex) >
+                                                 static_cast<size_t>(std::numeric_limits<int32_t>::max())
+                                             ? std::numeric_limits<int32_t>::max()
+                                             : static_cast<int32_t>(PicoLED::PaletteDomainMaxIndex));
+                settings.paletteStep = static_cast<uint32_t>(std::clamp<int32_t>(*concreteValue, 0, MaxPaletteStep));
             }
 
             return true;

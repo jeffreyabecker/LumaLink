@@ -98,7 +98,7 @@ uint16_t computeTimeOverlayLevel(const PicoLED::Render::EffectRenderingContext& 
         .maximumLevel = PicoLED::Render::EffectsHelper::sanitizeWaveformFractionU16(maximumLevel),
     };
 
-    return PicoLED::Render::WaveformEngine::computeLevelU16(timingContext, settings);
+    return PicoLED::Render::WaveformEngine::computeLevel(timingContext, settings);
 }
 
 } // namespace

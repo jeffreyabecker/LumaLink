@@ -60,17 +60,17 @@ class IntensityInSpaceOverlay : public BaseEffect
     class ProgressSampler
     {
       public:
-        ProgressSampler(const WaveformEngine::Settings& settings, const uint32_t driftRate,
+        ProgressSampler(const WaveformEngine::Settings& settings, const EffectsHelper::rendering_rate_t driftRate,
                         const std::size_t pixelCount, const EffectRenderingContext& timingContext)
             : sampler_(makeSpatialWaveformSettings(settings)), pixelCount_(pixelCount),
               animatedPhase_(computeAnimatedPhase(timingContext, driftRate))
         {
         }
 
-        [[nodiscard]] uint16_t operator()(const size_t index) const
+        [[nodiscard]] WaveformEngine::waveform_value_t operator()(const size_t index) const
         {
-            return sampler_(
-                static_cast<size_t>(static_cast<uint16_t>(computeSpatialPhase(index, pixelCount_) + animatedPhase_)));
+            return sampler_(static_cast<size_t>(static_cast<WaveformEngine::waveform_value_t>(
+                computeSpatialPhase(index, pixelCount_) + animatedPhase_)));
         }
 
       private:
@@ -80,28 +80,29 @@ class IntensityInSpaceOverlay : public BaseEffect
             return settings;
         }
 
-        [[nodiscard]] static uint16_t computeAnimatedPhase(const EffectRenderingContext& timingContext,
-                                                           const uint32_t driftRate)
+        [[nodiscard]] static WaveformEngine::waveform_value_t
+        computeAnimatedPhase(const EffectRenderingContext& timingContext,
+                             const EffectsHelper::rendering_rate_t driftRate)
         {
-            return driftRate == 0U ? 0U : EffectsHelper::computeTickCyclePhaseU16(timingContext, driftRate);
+            return driftRate == 0 ? 0U : EffectsHelper::computeTickCyclePhaseU16(timingContext, driftRate);
         }
 
         WaveformEngine::WaveFormSampler sampler_;
         std::size_t pixelCount_ = 0U;
-        uint16_t animatedPhase_ = 0U;
+        WaveformEngine::waveform_value_t animatedPhase_ = 0U;
     };
 
     struct ParameterSettings
     {
-        uint32_t driftRate = DefaultPhaseRate * EffectsHelper::RateQ5Scale;
+        EffectsHelper::rendering_rate_t driftRate = DefaultPhaseRate * EffectsHelper::RateQ5Scale;
         // Closed unit interval in 0..65535 where 65535 is one full spatial cycle.
-        uint16_t phaseOffsetFraction = 0U;
+        WaveformEngine::waveform_value_t phaseOffsetFraction = 0U;
         // Closed unit interval in 0..65535 where 32768 is the symmetric midpoint.
-        uint16_t phaseSkew = WaveformEngine::SymmetricPhaseSkewU16;
+        WaveformEngine::waveform_value_t phaseSkew = WaveformEngine::SymmetricPhaseSkewValue;
         // Closed unit interval in 0..65535 for the waveform output floor.
-        uint16_t minimumLevel = 13107U;
+        WaveformEngine::waveform_value_t minimumLevel = 13107U;
         // Closed unit interval in 0..65535 for the waveform output ceiling.
-        uint16_t maximumLevel = WaveformEngine::UnitIntervalMax;
+        WaveformEngine::waveform_value_t maximumLevel = WaveformEngine::UnitIntervalMax;
         WaveformEngine::Waveform waveform = WaveformEngine::Waveform::Sine;
         EffectsHelper::BackgroundMode backgroundMode = EffectsHelper::BackgroundMode::Black;
         uint32_t paletteStep = EffectsHelper::DefaultPaletteStep;
@@ -144,7 +145,8 @@ class IntensityInSpaceOverlay : public BaseEffect
         };
     }
 
-    [[nodiscard]] static uint16_t computeSpatialPhase(const std::size_t index, const std::size_t pixelCount)
+    [[nodiscard]] static WaveformEngine::waveform_value_t computeSpatialPhase(const std::size_t index,
+                                                                              const std::size_t pixelCount)
     {
         if (pixelCount <= 1U)
         {

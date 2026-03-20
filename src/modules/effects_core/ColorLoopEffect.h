@@ -58,7 +58,7 @@ class ColorLoopEffect : public BaseEffect
     {
         // Q5 fixed-point rate for one full rotation through palette space. Zero freezes the
         // loop at the current offset.
-        uint32_t scrollRate = DefaultPhaseRate * EffectsHelper::RateQ5Scale;
+        EffectsHelper::rendering_rate_t scrollRate = DefaultPhaseRate * EffectsHelper::RateQ5Scale;
 
         // Starting point within the palette expressed as a closed unit
         // interval in 0..65535 across the full palette span.

@@ -59,7 +59,7 @@ class WipeTravelEffect : public BaseEffect
     {
         // Q5 fixed-point rate controlling seam crossing speed.
         // Sweep-style effects use the same rate for each leg of the out-and-back motion.
-        uint32_t travelRate = 2185U * EffectsHelper::RateQ5Scale; // ≈ 1-second travel duration at 30 FPS
+        EffectsHelper::rendering_rate_t travelRate = 2185U * EffectsHelper::RateQ5Scale;
 
         // Width of the blended transition band around the seam. Zero produces a
         // hard edge, larger values soften the handoff between foreground and

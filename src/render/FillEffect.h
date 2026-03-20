@@ -52,7 +52,7 @@ class FillEffect : public BaseEffect
   private:
     struct ParameterSettings
     {
-        uint32_t scrollRate = DefaultPhaseRate * EffectsHelper::RateQ5Scale;
+        EffectsHelper::rendering_rate_t scrollRate = DefaultPhaseRate * EffectsHelper::RateQ5Scale;
         lw::colors::palettes::PaletteSampleOptions<Color> samplingOptions = EffectsHelper::makeDefaultSampleOptions();
         bool scalePalette = false;
         uint32_t paletteStep = EffectsHelper::DefaultPaletteStep;

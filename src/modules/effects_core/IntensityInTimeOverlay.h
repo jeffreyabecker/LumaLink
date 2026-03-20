@@ -45,7 +45,8 @@ class IntensityInTimeOverlay : public BaseEffect
         palette.update(settings_.paletteStep);
 
         const auto options = makeSamplingOptions();
-        const uint16_t progress = WaveformEngine::computeLevelU16(timingContext, makeWaveformSettings());
+        const WaveformEngine::waveform_value_t progress =
+            WaveformEngine::computeLevel(timingContext, makeWaveformSettings());
         const auto sampler =
             lw::colors::palettes::TransitionSampler<Color, EffectsHelper::PixelViewSampler,
                                                     EffectsHelper::BackgroundColorSampler,
@@ -60,16 +61,16 @@ class IntensityInTimeOverlay : public BaseEffect
   private:
     struct ParameterSettings
     {
-        uint32_t cycleRate = DefaultCycleRate * EffectsHelper::RateQ5Scale;
+        EffectsHelper::rendering_rate_t cycleRate = DefaultCycleRate * EffectsHelper::RateQ5Scale;
         WaveformEngine::Waveform waveform = WaveformEngine::Waveform::Sine;
         // Closed unit interval in 0..65535 where 65535 is one full cycle.
-        uint16_t phaseOffsetFraction = 0U;
+        WaveformEngine::waveform_value_t phaseOffsetFraction = 0U;
         // Closed unit interval in 0..65535 where 32768 is the symmetric midpoint.
-        uint16_t phaseSkew = WaveformEngine::SymmetricPhaseSkewU16;
+        WaveformEngine::waveform_value_t phaseSkew = WaveformEngine::SymmetricPhaseSkewValue;
         // Closed unit interval in 0..65535 for the waveform output floor.
-        uint16_t minimumLevel = 0U;
+        WaveformEngine::waveform_value_t minimumLevel = 0U;
         // Closed unit interval in 0..65535 for the waveform output ceiling.
-        uint16_t maximumLevel = WaveformEngine::UnitIntervalMax;
+        WaveformEngine::waveform_value_t maximumLevel = WaveformEngine::UnitIntervalMax;
         EffectsHelper::BackgroundMode backgroundMode = EffectsHelper::BackgroundMode::Black;
         uint32_t paletteStep = EffectsHelper::DefaultPaletteStep;
     };
