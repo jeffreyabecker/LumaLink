@@ -49,7 +49,9 @@ class WipeTravelEffect : public BaseEffect
             return;
         }
 
-        (void)EffectsHelper::writeEffectSamples<WipeTravelSampler>(pixels, palette, timingContext, settings_);
+        const auto options = EffectsHelper::samplingOptionsForRender(settings_, pixels.size());
+        auto sampler = WipeTravelSampler(palette, pixels.size(), timingContext, settings_, options);
+        (void)lw::colors::palettes::writeSampleRange(sampler, pixels);
     }
 
   private:

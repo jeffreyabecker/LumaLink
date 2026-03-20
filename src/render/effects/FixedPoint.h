@@ -1,0 +1,163 @@
+#pragma once
+
+#include <algorithm>
+#include <cstdint>
+#include <limits>
+#include <span>
+#include <string_view>
+#include <utility>
+#include "render/PaletteDomainCompat.h"
+#include "render/BaseEffect.h"
+
+namespace PicoLED::Render::EffectsHelper
+{
+// Fixed-point rate representation used by all shared timing helpers.
+inline constexpr uint32_t RateQ5FractionalBits = 5U;
+inline constexpr uint32_t RateQ5Scale = 1U << RateQ5FractionalBits;
+
+[[nodiscard]] inline constexpr uint32_t rateToQ5(const uint32_t integerRate)
+{
+    return integerRate * RateQ5Scale;
+}
+
+[[nodiscard]] inline uint32_t floatToRateQ5(const float floatRate)
+{
+    if (floatRate <= 0.0f)
+    {
+        return 0U;
+    }
+    return static_cast<uint32_t>(floatRate * static_cast<float>(RateQ5Scale) + 0.5f);
+}
+
+// Density divisor used by computeRateBasedScheduleHint. Yields roughly 2-second
+// skip windows at the default rateToQ5(218) rate.
+inline constexpr uint32_t DefaultScheduleHintDensity = 32U;
+
+[[nodiscard]] inline uint32_t computeRateIncrement(const uint32_t tickDelta, const uint32_t rateQ5)
+{
+    return static_cast<uint32_t>((static_cast<uint64_t>(tickDelta) * rateQ5) >> RateQ5FractionalBits);
+}
+
+[[nodiscard]] inline uint16_t computeTickCyclePhaseU16(const EffectTimingContext& timingContext, const uint32_t rateQ5)
+{
+    return static_cast<uint16_t>(computeRateIncrement(timingContext.tickIndex, rateQ5));
+}
+
+// Returns the palette domain index [0, PaletteDomainMaxIndex] at the current tick.
+[[nodiscard]] inline size_t computeTickPalettePhaseIndex(const EffectTimingContext& timingContext,
+                                                         const uint32_t rateQ5, const uint16_t phaseOffsetFraction)
+{
+    static constexpr size_t PaletteDomainSize = static_cast<size_t>(PicoLED::PaletteDomainMaxIndex) + 1U;
+    const size_t phaseOffset =
+        (static_cast<uint64_t>(phaseOffsetFraction) * static_cast<uint64_t>(PaletteDomainSize - 1U) + 32767ULL) /
+        65535ULL;
+
+    const uint16_t phaseU16 = static_cast<uint16_t>(computeRateIncrement(timingContext.tickIndex, rateQ5));
+    const size_t animatedPhase =
+        static_cast<size_t>(static_cast<uint64_t>(phaseU16) * static_cast<uint64_t>(PaletteDomainSize) / 65536ULL);
+    return (phaseOffset + animatedPhase) % PaletteDomainSize;
+}
+
+[[nodiscard]] inline size_t computeTickPalettePhaseIndex(const EffectTimingContext& timingContext,
+                                                         const uint32_t rateQ5, const float phaseOffsetFraction = 0.0f)
+{
+    const float clamped = std::clamp(phaseOffsetFraction, 0.0f, 1.0f);
+    const uint16_t phaseOffsetFractionU16 = static_cast<uint16_t>((clamped * 65535.0f) + 0.5f);
+    return computeTickPalettePhaseIndex(timingContext, rateQ5, phaseOffsetFractionU16);
+}
+
+[[nodiscard]] inline uint32_t computeRateBasedScheduleHint(const uint32_t rateQ5,
+                                                           const uint32_t densityDivisor = DefaultScheduleHintDensity)
+{
+    if (rateQ5 == 0U)
+    {
+        return 1U;
+    }
+
+    if (rateQ5 < RateQ5Scale)
+    {
+        return RateQ5Scale / rateQ5;
+    }
+
+    return std::max(uint32_t{1U}, (rateQ5 >> RateQ5FractionalBits) / densityDivisor);
+}
+
+[[nodiscard]] inline uint32_t sanitizeTickCount(const int32_t value)
+{
+    return static_cast<uint32_t>(std::max(value, int32_t{0}));
+}
+
+[[nodiscard]] inline float sanitizeUnitInterval(const float value)
+{
+    return std::clamp(value, 0.0f, 1.0f);
+}
+
+[[nodiscard]] inline uint16_t sanitizeUnitIntervalU16(const float value)
+{
+    const float clamped = sanitizeUnitInterval(value);
+    return static_cast<uint16_t>((clamped * 65535.0f) + 0.5f);
+}
+
+[[nodiscard]] inline uint16_t scaleUnitU16(const uint16_t value, const uint16_t factor)
+{
+    return static_cast<uint16_t>((static_cast<uint32_t>(value) * static_cast<uint32_t>(factor) + 32767U) / 65535U);
+}
+
+[[nodiscard]] inline uint16_t interpolateUnitU16(const uint16_t start, const uint16_t end, const uint16_t factor)
+{
+    if (start == end)
+    {
+        return start;
+    }
+
+    if (start < end)
+    {
+        return static_cast<uint16_t>(start + scaleUnitU16(static_cast<uint16_t>(end - start), factor));
+    }
+
+    return static_cast<uint16_t>(start - scaleUnitU16(static_cast<uint16_t>(start - end), factor));
+}
+
+[[nodiscard]] inline uint16_t smoothstepUnitU16(const uint16_t progress)
+{
+    if (progress == 0U || progress == 65535U)
+    {
+        return progress;
+    }
+
+    static constexpr uint64_t UnitIntervalMaxU64 = 65535ULL;
+    const uint64_t value = static_cast<uint64_t>(progress);
+    const uint64_t numerator = (3ULL * value * value * UnitIntervalMaxU64) - (2ULL * value * value * value);
+    const uint64_t denominator = UnitIntervalMaxU64 * UnitIntervalMaxU64;
+    return static_cast<uint16_t>((numerator + (denominator / 2ULL)) / denominator);
+}
+
+[[nodiscard]] inline uint16_t scaleRatioToU16(const uint32_t numerator, const uint32_t denominator)
+{
+    if (denominator == 0 || numerator == 0)
+    {
+        return 0;
+    }
+
+    const uint32_t remainder = numerator % denominator;
+    const uint64_t scaled = (static_cast<uint64_t>(remainder) * 65535ULL) + static_cast<uint64_t>(denominator / 2U);
+    return static_cast<uint16_t>(scaled / static_cast<uint64_t>(denominator));
+}
+
+[[nodiscard]] inline uint16_t scaleClosedRatioToU16(const uint32_t numerator, const uint32_t denominator)
+{
+    if (denominator == 0U || numerator == 0U)
+    {
+        return 0U;
+    }
+
+    if (numerator >= denominator)
+    {
+        return 65535U;
+    }
+
+    const uint64_t scaled = (static_cast<uint64_t>(numerator) * 65535ULL) + static_cast<uint64_t>(denominator / 2U);
+    return static_cast<uint16_t>(scaled / static_cast<uint64_t>(denominator));
+}
+
+} // namespace PicoLED::Render::EffectsHelper
