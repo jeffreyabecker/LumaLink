@@ -38,30 +38,6 @@
             "problemMatcher": []
         },
         {
-            "label": "PIO Test native_control",
-            "type": "shell",
-            "command": "pio",
-            "args": [
-                "test",
-                "-e",
-                "native_control"
-            ],
-            "group": "test",
-            "problemMatcher": []
-        },
-        {
-            "label": "PIO Test native_render",
-            "type": "shell",
-            "command": "pio",
-            "args": [
-                "test",
-                "-e",
-                "native_render"
-            ],
-            "group": "test",
-            "problemMatcher": []
-        },
-        {
             "label": "PIO Test device smoke",
             "type": "shell",
             "command": "pio",
