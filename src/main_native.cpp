@@ -14,7 +14,7 @@ int main(int argc, char** argv)
         return simulatorExitCode;
     }
 
-    PicoLED::app.setup();
+    PicoLED::app.setUp();
     return 0;
 }
 
