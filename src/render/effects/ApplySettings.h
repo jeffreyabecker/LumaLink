@@ -334,8 +334,8 @@ template <typename TSettings>
 }
 
 template <typename TSettings>
-[[nodiscard]] bool applyPaletteSamplingParameters(const std::string_view parameterId,
-                                                  const EffectParameterValue& value, TSettings& settings)
+[[nodiscard]] bool applyPaletteSamplingParameters(const std::string_view parameterId, const EffectParameterValue& value,
+                                                  TSettings& settings)
 {
     if constexpr (requires(TSettings candidate, const lw::colors::palettes::WrapMode parsed) {
                       candidate.samplingOptions.wrapMode = parsed;
@@ -403,46 +403,39 @@ template <typename TSettings> class SettingsApplicator
 
     TSettings apply(const EffectParameterSet& parameters, TSettings settings = {}) const
     {
-        return applySettingsFromParameters(parameters, context_, settings);
+        (void)context_;
+        for (const auto& [parameterId, value] : parameters)
+        {
+            if (applyRateParameters(parameterId, value, settings))
+            {
+                continue;
+            }
+
+            if (applyUnitIntervalParameters(parameterId, value, settings))
+            {
+                continue;
+            }
+
+            if (applyWaveformParameters(parameterId, value, settings))
+            {
+                continue;
+            }
+
+            if (applyEnumParameters(parameterId, value, settings))
+            {
+                continue;
+            }
+
+            if (applyPaletteSamplingParameters(parameterId, value, settings))
+            {
+                continue;
+            }
+        }
+
+        return settings;
     }
     EffectRenderingContext& context_;
 };
-
-template <typename TSettings>
-[[nodiscard]] TSettings applySettingsFromParameters(const EffectParameterSet& parameters,
-                                                    EffectRenderingContext& context, TSettings settings = {})
-{
-    (void)context;
-    for (const auto& [parameterId, value] : parameters)
-    {
-        if (applyRateParameters(parameterId, value, settings))
-        {
-            continue;
-        }
-
-        if (applyUnitIntervalParameters(parameterId, value, settings))
-        {
-            continue;
-        }
-
-        if (applyWaveformParameters(parameterId, value, settings))
-        {
-            continue;
-        }
-
-        if (applyEnumParameters(parameterId, value, settings))
-        {
-            continue;
-        }
-
-        if (applyPaletteSamplingParameters(parameterId, value, settings))
-        {
-            continue;
-        }
-    }
-
-    return settings;
-}
 
 template <typename TSettings> void updatePalette(RuntimePaletteInterface& palette, const TSettings& settings)
 {
@@ -457,28 +450,15 @@ template <typename TSettings> void updatePalette(RuntimePaletteInterface& palett
 }
 
 template <typename TSettings>
-[[nodiscard]] TSettings fillSettingsFromParameters(const EffectParameterSet& parameters,
-                                                   EffectRenderingContext& context, TSettings settings = {})
-{
-    return applySettingsFromParameters(parameters, context, std::move(settings));
-}
-
-template <typename TSettings>
-[[nodiscard]] lw::colors::palettes::PaletteSampleOptions<Color> samplingOptionsFromSettings(const TSettings& settings)
-{
-    if constexpr (requires(const TSettings candidate) { candidate.samplingOptions; })
-    {
-        return settings.samplingOptions;
-    }
-
-    return {};
-}
-
-template <typename TSettings>
 [[nodiscard]] lw::colors::palettes::PaletteSampleOptions<Color> samplingOptionsForRender(const TSettings& settings,
                                                                                          const size_t pixelCount)
 {
-    auto options = samplingOptionsFromSettings(settings);
+    lw::colors::palettes::PaletteSampleOptions<Color> options{};
+
+    if constexpr (requires(const TSettings candidate) { candidate.samplingOptions; })
+    {
+        options = settings.samplingOptions;
+    }
 
     if constexpr (requires(const TSettings candidate) { candidate.scalePalette; })
     {

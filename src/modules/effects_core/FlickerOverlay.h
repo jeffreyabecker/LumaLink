@@ -29,7 +29,8 @@ class FlickerOverlay : public BaseEffect
 
     void setParameters(const EffectParameterSet& parameters, EffectRenderingContext& context) override
     {
-        const ParameterSettings updated = EffectsHelper::applySettingsFromParameters(parameters, context, settings_);
+        const ParameterSettings updated =
+            EffectsHelper::SettingsApplicator<ParameterSettings>(context).apply(parameters, settings_);
         stateDirty_ = stateDirty_ || updated.cycleRate != settings_.cycleRate ||
                       updated.flickerDepth != settings_.flickerDepth || updated.density != settings_.density;
         settings_ = updated;
@@ -245,8 +246,7 @@ class FlickerOverlay : public BaseEffect
         envelope.targetSequenceIndex = segmentIndex + 2U;
         // Remaining ticks in current cycle: (65536 - elapsedU16) / wholeRate
         const uint32_t remainingU16 = 65536U - static_cast<uint32_t>(elapsedU16);
-        const uint32_t remainingDuration =
-            std::max<uint32_t>(1U, remainingU16 / wholeRate);
+        const uint32_t remainingDuration = std::max<uint32_t>(1U, remainingU16 / wholeRate);
         envelope.stepSize = computeChaseStep(envelope.currentLevel, envelope.targetLevel, remainingDuration);
         return envelope;
     }

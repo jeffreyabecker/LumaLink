@@ -29,7 +29,7 @@ class FillEffect : public BaseEffect
 
     void setParameters(const EffectParameterSet& parameters, EffectRenderingContext& context) override
     {
-        settings_ = EffectsHelper::applySettingsFromParameters(parameters, context, settings_);
+        settings_ = EffectsHelper::SettingsApplicator<ParameterSettings>(context).apply(parameters, settings_);
     }
 
   protected:

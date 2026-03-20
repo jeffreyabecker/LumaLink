@@ -337,8 +337,9 @@ void test_effects_helper_parses_palette_sample_options_when_settings_expose_samp
     };
 
     PicoLED::Render::EffectRenderingContext parameterContext{};
-    const SamplingSettings settings = PicoLED::Render::EffectsHelper::fillSettingsFromParameters<SamplingSettings>(
-        std::span<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>>(parameters), parameterContext);
+    const SamplingSettings settings =
+        PicoLED::Render::EffectsHelper::SettingsApplicator<SamplingSettings>(parameterContext)
+            .apply(std::span<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>>(parameters));
 
     TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(lw::colors::palettes::WrapMode::Mirror),
                             static_cast<uint8_t>(settings.samplingOptions.wrapMode));
