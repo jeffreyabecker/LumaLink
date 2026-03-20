@@ -21,3 +21,4 @@
 #include "render/effects/FixedPoint.h"
 #include "render/effects/TravelBlendState.h"
 #include "render/effects/ApplySettings.h"
+#include "render/effects/DynamicSettingsApplicator.h"

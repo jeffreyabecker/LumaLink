@@ -24,7 +24,7 @@ class ComplementOverlay : public BaseEffect
 
     void setParameters(const EffectParameterSet& parameters, EffectRenderingContext& context) override
     {
-        settings_ = EffectsHelper::SettingsApplicator<ParameterSettings>(context).apply(parameters, settings_);
+        settings_ = EffectsHelper::SettingsApplicator<ParameterSettings>().apply(parameters, context, settings_);
     }
 
   protected:
@@ -32,7 +32,7 @@ class ComplementOverlay : public BaseEffect
                       const EffectRenderingContext& timingContext) override
     {
         (void)timingContext;
-        EffectsHelper::updatePalette(palette, settings_);
+        palette.update(settings_.paletteStep);
 
         if (pixels.size() == 0U)
         {

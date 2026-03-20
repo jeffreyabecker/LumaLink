@@ -30,7 +30,7 @@ class IntensityInTimeOverlay : public BaseEffect
 
     void setParameters(const EffectParameterSet& parameters, EffectRenderingContext& context) override
     {
-        settings_ = EffectsHelper::SettingsApplicator<ParameterSettings>(context).apply(parameters, settings_);
+        settings_ = EffectsHelper::SettingsApplicator<ParameterSettings>().apply(parameters, context, settings_);
     }
 
   protected:
@@ -42,7 +42,7 @@ class IntensityInTimeOverlay : public BaseEffect
             return;
         }
 
-        EffectsHelper::updatePalette(palette, settings_);
+        palette.update(settings_.paletteStep);
 
         const auto options = makeSamplingOptions();
         const uint16_t progress = WaveformEngine::computeLevelU16(timingContext, makeWaveformSettings());

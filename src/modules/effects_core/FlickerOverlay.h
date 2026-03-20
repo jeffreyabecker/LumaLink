@@ -30,7 +30,7 @@ class FlickerOverlay : public BaseEffect
     void setParameters(const EffectParameterSet& parameters, EffectRenderingContext& context) override
     {
         const ParameterSettings updated =
-            EffectsHelper::SettingsApplicator<ParameterSettings>(context).apply(parameters, settings_);
+            EffectsHelper::SettingsApplicator<ParameterSettings>().apply(parameters, context, settings_);
         stateDirty_ = stateDirty_ || updated.cycleRate != settings_.cycleRate ||
                       updated.flickerDepth != settings_.flickerDepth || updated.density != settings_.density;
         settings_ = updated;
@@ -67,7 +67,7 @@ class FlickerOverlay : public BaseEffect
             return;
         }
 
-        EffectsHelper::updatePalette(palette, settings_);
+        palette.update(settings_.paletteStep);
 
         const uint16_t maxBlend = settings_.flickerDepth;
         const std::size_t envelopeCount = computeEnvelopeCount(pixels.size(), settings_.density);

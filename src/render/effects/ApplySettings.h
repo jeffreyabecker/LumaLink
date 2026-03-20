@@ -35,6 +35,15 @@ inline constexpr std::string_view BlendModeParameterId = "blend_mode";
 inline constexpr std::string_view ScalePaletteParameterId = "scale_palette";
 inline constexpr std::string_view PaletteStepParameterId = "palette_step";
 inline constexpr uint32_t DefaultPaletteStep = 1U;
+
+[[nodiscard]] inline lw::colors::palettes::PaletteSampleOptions<Color> makeDefaultSampleOptions()
+{
+    lw::colors::palettes::PaletteSampleOptions<Color> options;
+    options.wrapMode = lw::colors::palettes::WrapMode::Circular;
+    options.blendMode = lw::colors::palettes::BlendMode::Linear;
+    return options;
+}
+
 [[nodiscard]] inline uint32_t sanitizePaletteStep(const int32_t value)
 {
     static constexpr int32_t MaxPaletteStep = static_cast<int32_t>(
@@ -399,11 +408,10 @@ template <typename TSettings>
 template <typename TSettings> class SettingsApplicator
 {
   public:
-    explicit SettingsApplicator(EffectRenderingContext& context) : context_(context) {}
-
-    TSettings apply(const EffectParameterSet& parameters, TSettings settings = {}) const
+    TSettings apply(const EffectParameterSet& parameters, EffectRenderingContext& context,
+                    TSettings settings = {}) const
     {
-        (void)context_;
+        (void)context;
         for (const auto& [parameterId, value] : parameters)
         {
             if (applyRateParameters(parameterId, value, settings))
@@ -434,20 +442,7 @@ template <typename TSettings> class SettingsApplicator
 
         return settings;
     }
-    EffectRenderingContext& context_;
 };
-
-template <typename TSettings> void updatePalette(RuntimePaletteInterface& palette, const TSettings& settings)
-{
-    if constexpr (requires(const TSettings candidate) { candidate.paletteStep; })
-    {
-        palette.update(settings.paletteStep);
-    }
-    else
-    {
-        palette.update(DefaultPaletteStep);
-    }
-}
 
 template <typename TSettings>
 [[nodiscard]] lw::colors::palettes::PaletteSampleOptions<Color> samplingOptionsForRender(const TSettings& settings,
