@@ -205,7 +205,7 @@ void test_palette_sampling_uses_generator_backed_palette_across_successive_frame
     initializePipelineFixture(fixture, 4);
 
     std::vector<PicoLED::RenderEffectParameterDto> parameters;
-    parameters.push_back(PicoLED::RenderEffectParameterDto{.id = "phase_rate", .value = int32_t{0}});
+    parameters.push_back(PicoLED::RenderEffectParameterDto{.id = "scroll_rate", .value = int32_t{0}});
     parameters.push_back(PicoLED::RenderEffectParameterDto{.id = "palette_step", .value = int32_t{8}});
     TEST_ASSERT_TRUE(
         fixture.renderingManager.setSegmentEffectStage("main", 0U, PicoLED::makeConfiguredRenderEffectStage("", parameters)));

@@ -24,7 +24,7 @@ class FillEffect : public BaseEffect
 
     [[nodiscard]] uint32_t computeScheduleHint(const EffectTimingContext&) const override
     {
-        return EffectsHelper::computeRateBasedScheduleHint(settings_.phaseRate);
+        return EffectsHelper::computeRateBasedScheduleHint(settings_.scrollRate);
     }
 
     void setParameters(const std::span<std::pair<std::string_view, EffectParameterValue>>& parameters) override
@@ -43,7 +43,7 @@ class FillEffect : public BaseEffect
             return;
         }
 
-        const size_t phaseOffset = EffectsHelper::computeTickPalettePhaseIndex(timingContext, settings_.phaseRate);
+        const size_t phaseOffset = EffectsHelper::computeTickPalettePhaseIndex(timingContext, settings_.scrollRate);
         (void)lw::colors::palettes::samplePalette(palette, static_cast<size_t>(phaseOffset), pixels,
                                                   EffectsHelper::samplingOptionsForRender(settings_, pixels.size()));
     }
@@ -51,7 +51,7 @@ class FillEffect : public BaseEffect
   private:
     struct ParameterSettings
     {
-        uint32_t phaseRate = DefaultPhaseRate * EffectsHelper::RateQ5Scale;
+        uint32_t scrollRate = DefaultPhaseRate * EffectsHelper::RateQ5Scale;
         lw::colors::palettes::PaletteSampleOptions<Color> samplingOptions = makeDefaultSampleOptions();
         bool scalePalette = false;
         uint32_t paletteStep = EffectsHelper::DefaultPaletteStep;

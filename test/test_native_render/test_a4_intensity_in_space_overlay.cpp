@@ -125,7 +125,7 @@ void test_space_overlay_with_constant_levels_applies_uniform_scaling()
 {
     PicoLED::Render::IntensityInSpaceOverlay effect{};
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::EffectsHelper::PhaseRateParameterId, makeIntValue(0)},
+        {PicoLED::Render::EffectsHelper::DriftRateParameterId, makeIntValue(0)},
         {PicoLED::Render::EffectsHelper::MinimumLevelParameterId, makeFloatValue(0.5f)},
         {PicoLED::Render::EffectsHelper::MaximumLevelParameterId, makeFloatValue(0.5f)},
     };
@@ -152,7 +152,7 @@ void test_space_overlay_phase_offset_moves_triangle_low_point_across_segment()
 {
     PicoLED::Render::IntensityInSpaceOverlay effect{};
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::EffectsHelper::PhaseRateParameterId, makeIntValue(0)},
+        {PicoLED::Render::EffectsHelper::DriftRateParameterId, makeIntValue(0)},
         {PicoLED::Render::EffectsHelper::PhaseOffsetFractionParameterId, makeFloatValue(0.5f)},
         {PicoLED::Render::EffectsHelper::MinimumLevelParameterId, makeFloatValue(0.0f)},
         {PicoLED::Render::EffectsHelper::MaximumLevelParameterId, makeFloatValue(1.0f)},
@@ -185,7 +185,7 @@ void test_space_overlay_phase_rate_animates_spatial_pattern()
 {
     PicoLED::Render::IntensityInSpaceOverlay effect{};
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::EffectsHelper::PhaseRateParameterId, makeIntValue(1000)},
+        {PicoLED::Render::EffectsHelper::DriftRateParameterId, makeIntValue(1000)},
         {PicoLED::Render::EffectsHelper::WaveformParameterId,
          makeEnumValue(PicoLED::Render::EffectsHelper::WaveformPulse.data())},
         {PicoLED::Render::EffectsHelper::MinimumLevelParameterId, makeFloatValue(0.0f)},
@@ -220,7 +220,7 @@ void test_space_overlay_uses_background_mode_for_high_points()
 {
     PicoLED::Render::IntensityInSpaceOverlay effect{};
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::EffectsHelper::PhaseRateParameterId, makeIntValue(0)},
+        {PicoLED::Render::EffectsHelper::DriftRateParameterId, makeIntValue(0)},
         {PicoLED::Render::EffectsHelper::PhaseOffsetFractionParameterId, makeFloatValue(0.5f)},
         {PicoLED::Render::EffectsHelper::MinimumLevelParameterId, makeFloatValue(0.0f)},
         {PicoLED::Render::EffectsHelper::MaximumLevelParameterId, makeFloatValue(1.0f)},
@@ -256,7 +256,7 @@ void test_space_overlay_interpolates_against_fill_background()
 {
     PicoLED::Render::IntensityInSpaceOverlay effect{};
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::EffectsHelper::PhaseRateParameterId, makeIntValue(0)},
+        {PicoLED::Render::EffectsHelper::DriftRateParameterId, makeIntValue(0)},
         {PicoLED::Render::EffectsHelper::MinimumLevelParameterId, makeFloatValue(0.5f)},
         {PicoLED::Render::EffectsHelper::MaximumLevelParameterId, makeFloatValue(0.5f)},
         {PicoLED::Render::EffectsHelper::BackgroundModeParameterId,

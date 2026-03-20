@@ -15,12 +15,13 @@
 namespace PicoLED::Render::EffectsHelper
 {
 
-inline constexpr std::string_view PhaseRateParameterId = "phase_rate";
+inline constexpr std::string_view ScrollRateParameterId = "scroll_rate";
+inline constexpr std::string_view DriftRateParameterId = "drift_rate";
 inline constexpr std::string_view TravelRateParameterId = "travel_rate";
 inline constexpr std::string_view EdgeSoftnessParameterId = "edge_softness";
 inline constexpr std::string_view CycleRateParameterId = "cycle_rate";
 inline constexpr std::string_view PhaseOffsetFractionParameterId = "phase_offset_fraction";
-inline constexpr std::string_view SpawnRateParameterId = "spawn_rate";
+inline constexpr std::string_view ChurnRateParameterId = "churn_rate";
 inline constexpr std::string_view DensityParameterId = "density";
 inline constexpr std::string_view FlickerDepthParameterId = "flicker_depth";
 inline constexpr std::string_view BackgroundLevelParameterId = "background_level";
@@ -397,8 +398,8 @@ struct TravelBlendState
 
 // Returns the palette domain index [0, PaletteDomainMaxIndex] at the current tick.
 // rateQ5 = 0 returns phaseOffset only (frozen). Higher rateQ5 = faster palette scroll.
-[[nodiscard]] inline size_t computeTickPalettePhaseIndex(const EffectTimingContext& timingContext, const uint32_t rateQ5,
-                                                         const uint16_t phaseOffsetFraction)
+[[nodiscard]] inline size_t computeTickPalettePhaseIndex(const EffectTimingContext& timingContext,
+                                                         const uint32_t rateQ5, const uint16_t phaseOffsetFraction)
 {
     static constexpr size_t PaletteDomainSize = static_cast<size_t>(PicoLED::PaletteDomainMaxIndex) + 1U;
     const size_t phaseOffset =
@@ -411,8 +412,8 @@ struct TravelBlendState
     return (phaseOffset + animatedPhase) % PaletteDomainSize;
 }
 
-[[nodiscard]] inline size_t computeTickPalettePhaseIndex(const EffectTimingContext& timingContext, const uint32_t rateQ5,
-                                                         const float phaseOffsetFraction = 0.0f)
+[[nodiscard]] inline size_t computeTickPalettePhaseIndex(const EffectTimingContext& timingContext,
+                                                         const uint32_t rateQ5, const float phaseOffsetFraction = 0.0f)
 {
     return computeTickPalettePhaseIndex(timingContext, rateQ5, sanitizeUnitIntervalU16(phaseOffsetFraction));
 }
@@ -610,17 +611,34 @@ applySettingsFromParameters(const std::span<std::pair<std::string_view, EffectPa
 {
     for (const auto& [parameterId, value] : parameters)
     {
-        if constexpr (requires(TSettings candidate, const uint32_t parsed) { candidate.phaseRate = parsed; })
+        if constexpr (requires(TSettings candidate, const uint32_t parsed) { candidate.scrollRate = parsed; })
         {
-            if (parameterId == PhaseRateParameterId)
+            if (parameterId == ScrollRateParameterId)
             {
                 if (const int32_t* iv = std::get_if<int32_t>(&value))
                 {
-                    settings.phaseRate = rateToQ5(sanitizeTickCount(*iv));
+                    settings.scrollRate = rateToQ5(sanitizeTickCount(*iv));
                 }
                 else if (const float* fv = std::get_if<float>(&value))
                 {
-                    settings.phaseRate = floatToRateQ5(*fv);
+                    settings.scrollRate = floatToRateQ5(*fv);
+                }
+
+                continue;
+            }
+        }
+
+        if constexpr (requires(TSettings candidate, const uint32_t parsed) { candidate.driftRate = parsed; })
+        {
+            if (parameterId == DriftRateParameterId)
+            {
+                if (const int32_t* iv = std::get_if<int32_t>(&value))
+                {
+                    settings.driftRate = rateToQ5(sanitizeTickCount(*iv));
+                }
+                else if (const float* fv = std::get_if<float>(&value))
+                {
+                    settings.driftRate = floatToRateQ5(*fv);
                 }
 
                 continue;
@@ -681,17 +699,17 @@ applySettingsFromParameters(const std::span<std::pair<std::string_view, EffectPa
             }
         }
 
-        if constexpr (requires(TSettings candidate, const uint32_t parsed) { candidate.spawnRate = parsed; })
+        if constexpr (requires(TSettings candidate, const uint32_t parsed) { candidate.churnRate = parsed; })
         {
-            if (parameterId == SpawnRateParameterId)
+            if (parameterId == ChurnRateParameterId)
             {
                 if (const int32_t* iv = std::get_if<int32_t>(&value))
                 {
-                    settings.spawnRate = rateToQ5(sanitizeTickCount(*iv));
+                    settings.churnRate = rateToQ5(sanitizeTickCount(*iv));
                 }
                 else if (const float* fv = std::get_if<float>(&value))
                 {
-                    settings.spawnRate = floatToRateQ5(*fv);
+                    settings.churnRate = floatToRateQ5(*fv);
                 }
 
                 continue;
@@ -978,8 +996,8 @@ inline constexpr uint32_t DefaultScheduleHintDensity = 32U;
 //   between visible phase advances (e.g. Q5=16 → hint=2, phase changes every 2 ticks).
 // rateQ5 >= RateQ5Scale (integer rate): returns max(1, (rateQ5 >> bits) / densityDivisor),
 //   which is the same coarse density window as the pre-Q5 formula.
-[[nodiscard]] inline uint32_t computeRateBasedScheduleHint(
-    const uint32_t rateQ5, const uint32_t densityDivisor = DefaultScheduleHintDensity)
+[[nodiscard]] inline uint32_t computeRateBasedScheduleHint(const uint32_t rateQ5,
+                                                           const uint32_t densityDivisor = DefaultScheduleHintDensity)
 {
     if (rateQ5 == 0U)
     {

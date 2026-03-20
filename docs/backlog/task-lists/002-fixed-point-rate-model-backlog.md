@@ -16,7 +16,7 @@ Current status: fully implemented and tested (phases 1–5 done; phase 6 deferre
 The repo now has the core seams needed to implement this cleanly:
 
 - shared rate-driven timing helpers already exist in `src/render/EffectsHelper.h`
-- time-varying effects already route `phase_rate`, `cycle_rate`, `travel_rate`, and related controls through those shared helpers rather than each effect inventing its own clock math
+- time-varying effects already route `scroll_rate`, `drift_rate`, `cycle_rate`, `travel_rate`, `churn_rate`, and related controls through those shared helpers rather than each effect inventing its own clock math
 - effect parameter transport and persistence already support both integer and float values through the shared `EffectParameterValue` variant
 - fixed-point phase output is already effectively bounded to the existing 16-bit cycle domain used by waveform, palette-phase, and travel-phase helpers
 - current public rate descriptors in `effects.core` still expose integer-only controls, so there is no canonical way to express a sub-1 nonzero rate today
@@ -40,7 +40,7 @@ This backlog captures the intended implementation direction for rate controls:
 
 The target model is:
 
-- effects continue to expose canonical parameters such as `phase_rate`, `cycle_rate`, `travel_rate`, and `spawn_rate`
+- effects continue to expose canonical parameters such as `scroll_rate`, `drift_rate`, `cycle_rate`, `travel_rate`, and `churn_rate`
 - shared parsing converts those values into one canonical fixed-point rate representation
 - shared timing helpers consume that fixed-point representation when computing phase advance and schedule hints
 - legacy integer values continue to map to the same effective whole-number rates they represent today
@@ -79,7 +79,7 @@ The target model is:
 |---|---|---|---|---|---|
 | RATE-01 | done | Define the canonical fixed-point rate representation used by shared timing helpers | A1, A2 | none | The backlog and supporting docs state the chosen fixed-point storage shape, fractional precision, valid range, and why it is preferred over a literal 16-bit-only encoding |
 | RATE-02 | done | Define normalization rules for integer, float, zero, and sub-1 rate inputs | A1, A2 | RATE-01 | Shared rules exist for how control values map into canonical fixed-point rates, including exact handling of `0`, `1`, legacy integers, and fractional values |
-| RATE-03 | done | Define whether all canonical rate ids share one representation or whether `spawn_rate` needs explicit exception rules | A1, A4 | RATE-01, RATE-02 | The design clearly states which rate families use the shared model unchanged and any justified exclusions are documented |
+| RATE-03 | done | Define whether all canonical rate ids share one representation or whether `churn_rate` needs explicit exception rules | A1, A4 | RATE-01, RATE-02 | The design clearly states which rate families use the shared model unchanged and any justified exclusions are documented |
 
 ## Phase 2 - Shared Helper Refactor
 
@@ -109,7 +109,7 @@ The target model is:
 
 | ID | Status | Task | Source | Depends On | Definition of Done |
 |---|---|---|---|---|---|
-| RATE-13 | done | Add native tests covering sub-1 phase progression for fill and color-loop behavior | A9 | RATE-10 | Native tests prove that fractional `phase_rate` values advance visibly slower than `1` while remaining nonzero and deterministic |
+| RATE-13 | done | Add native tests covering sub-1 phase progression for fill and color-loop behavior | A9 | RATE-10 | Native tests prove that fractional `scroll_rate` values advance visibly slower than `1` while remaining nonzero and deterministic |
 | RATE-14 | done | Add native tests covering schedule-hint behavior for fractional cycle and travel rates | A5, A9 | RATE-06, RATE-11 | The scheduler does not render every cadence slot when fractional rates would make repeated frames identical |
 | RATE-15 | done | Add parsing and persistence tests for mixed integer and float rate payloads | A2, A9 | RATE-09 | Persisted and transported render-state values round-trip correctly for both legacy integer and new fractional rate inputs |
 

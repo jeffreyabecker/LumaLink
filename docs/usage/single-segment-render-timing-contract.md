@@ -73,7 +73,7 @@ That means:
 
 ### 5. User-Facing Timing Units
 
-Public timing controls now prefer `_rate` naming such as `phase_rate`, `travel_rate`, `cycle_rate`, and `spawn_rate`.
+Public timing controls now prefer `_rate` naming such as `scroll_rate`, `drift_rate`, `travel_rate`, `cycle_rate`, and `churn_rate`.
 
 These controls are documented as phase or state increments per tick against the cadence-owned render model, not as wall-clock millisecond promises.
 
@@ -101,10 +101,11 @@ The current contract is:
 
 | Parameter id | Current runtime meaning | Primary users |
 | --- | --- | --- |
-| `phase_rate` | relative tick span used by palette or waveform phase helpers | `FillEffect`, `ColorLoopEffect`, `IntensityInSpaceOverlay`, `computeTickPalettePhaseIndex(...)`, `computeTickCyclePhaseU16(...)` |
+| `scroll_rate` | relative tick span used by palette-scroll phase helpers | `FillEffect`, `ColorLoopEffect`, `computeTickPalettePhaseIndex(...)` |
+| `drift_rate` | relative tick span used by waveform-drift phase helpers | `IntensityInSpaceOverlay`, `computeTickCyclePhaseU16(...)` |
 | `travel_rate` | relative tick span used by seam or motion helpers | `WipeTravelEffect`, `computeTickTravelBlendState(...)` |
 | `cycle_rate` | relative tick span used by waveform and envelope helpers | `IntensityInTimeOverlay`, `FlickerOverlay`, `WaveformEngine::computeLevelU16(...)` |
-| `spawn_rate` | relative tick spacing span used by spawn bucketing or event cadence logic; `0` may be a family-specific disabled signal | `SparkleOverlay` |
+| `churn_rate` | relative tick spacing span used by sparkle bucket advancement; `0` disables sparkle generation | `SparkleOverlay` |
 
 ## Allowed Timing Meanings In Code
 

@@ -57,7 +57,7 @@ The input file may also be a multi-run document with a top-level `runs` object. 
 
 Timing parameter note:
 
-- effect timing controls should prefer `_rate` ids such as `phase_rate`, `cycle_rate`, `travel_rate`, and `spawn_rate`,
+- effect timing controls should prefer `_rate` ids such as `scroll_rate`, `drift_rate`, `cycle_rate`, `travel_rate`, and `churn_rate`,
 - simulation inputs should use the current `_rate` ids consistently.
 
 Palette field:

@@ -26,7 +26,7 @@ class IntensityInSpaceOverlay : public BaseEffect
 
     [[nodiscard]] uint32_t computeScheduleHint(const EffectTimingContext&) const override
     {
-        return EffectsHelper::computeRateBasedScheduleHint(settings_.phaseRate);
+        return EffectsHelper::computeRateBasedScheduleHint(settings_.driftRate);
     }
 
     void setParameters(const std::span<std::pair<std::string_view, EffectParameterValue>>& parameters) override
@@ -51,7 +51,7 @@ class IntensityInSpaceOverlay : public BaseEffect
                                                     EffectsHelper::BackgroundColorSampler, ProgressSampler, uint16_t>(
                 EffectsHelper::PixelViewSampler(pixels),
                 EffectsHelper::BackgroundColorSampler(palette, settings_.backgroundMode, options),
-                ProgressSampler(makeWaveformSettings(), settings_.phaseRate, pixels.size(), timingContext));
+                ProgressSampler(makeWaveformSettings(), settings_.driftRate, pixels.size(), timingContext));
 
         (void)lw::colors::palettes::writeSampleRange(sampler, pixels);
     }
@@ -60,10 +60,10 @@ class IntensityInSpaceOverlay : public BaseEffect
     class ProgressSampler
     {
       public:
-        ProgressSampler(const WaveformEngine::Settings& settings, const uint32_t phaseRate,
+        ProgressSampler(const WaveformEngine::Settings& settings, const uint32_t driftRate,
                         const std::size_t pixelCount, const EffectTimingContext& timingContext)
             : sampler_(makeSpatialWaveformSettings(settings)), pixelCount_(pixelCount),
-              animatedPhase_(computeAnimatedPhase(timingContext, phaseRate))
+              animatedPhase_(computeAnimatedPhase(timingContext, driftRate))
         {
         }
 
@@ -81,9 +81,9 @@ class IntensityInSpaceOverlay : public BaseEffect
         }
 
         [[nodiscard]] static uint16_t computeAnimatedPhase(const EffectTimingContext& timingContext,
-                                                           const uint32_t phaseRate)
+                                                           const uint32_t driftRate)
         {
-            return phaseRate == 0U ? 0U : EffectsHelper::computeTickCyclePhaseU16(timingContext, phaseRate);
+            return driftRate == 0U ? 0U : EffectsHelper::computeTickCyclePhaseU16(timingContext, driftRate);
         }
 
         WaveformEngine::WaveFormSampler sampler_;
@@ -93,7 +93,7 @@ class IntensityInSpaceOverlay : public BaseEffect
 
     struct ParameterSettings
     {
-        uint32_t phaseRate = DefaultPhaseRate * EffectsHelper::RateQ5Scale;
+        uint32_t driftRate = DefaultPhaseRate * EffectsHelper::RateQ5Scale;
         // Closed unit interval in 0..65535 where 65535 is one full spatial cycle.
         uint16_t phaseOffsetFraction = 0U;
         // Closed unit interval in 0..65535 where 32768 is the symmetric midpoint.

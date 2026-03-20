@@ -716,7 +716,7 @@ void test_render_pipeline_refreshes_generator_backed_palette_between_frames()
     TEST_ASSERT_TRUE(renderingManager.upsertSegment(makeConfiguredSegment("main", "cycle", "default-10")));
 
     std::vector<PicoLED::RenderEffectParameterDto> parameters;
-    parameters.push_back(PicoLED::RenderEffectParameterDto{.id = "phase_rate", .value = int32_t{0}});
+    parameters.push_back(PicoLED::RenderEffectParameterDto{.id = "scroll_rate", .value = int32_t{0}});
     parameters.push_back(PicoLED::RenderEffectParameterDto{.id = "palette_step", .value = int32_t{8}});
     TEST_ASSERT_TRUE(renderingManager.setSegmentEffectStage("main", 0U, makeEffectStage("", parameters)));
 
@@ -986,7 +986,7 @@ void test_render_pipeline_applies_overlay_phase_offset_fraction()
         .requestedEffectId = "overlay-shifted",
         .parameterValues =
             {
-                PicoLED::RenderEffectParameterDto{.id = "phase_rate", .value = int32_t{0}},
+                PicoLED::RenderEffectParameterDto{.id = "drift_rate", .value = int32_t{0}},
                 PicoLED::RenderEffectParameterDto{.id = "phase_offset_fraction", .value = 0.5f},
                 PicoLED::RenderEffectParameterDto{.id = "minimum_level", .value = 0.0f},
                 PicoLED::RenderEffectParameterDto{.id = "maximum_level", .value = 1.0f},

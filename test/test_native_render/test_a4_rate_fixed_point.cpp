@@ -119,7 +119,7 @@ void test_fill_effect_integer_phase_rate_param_maps_to_q5()
 {
     PicoLED::Render::FillEffect effect;
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> params = {
-        {PhaseRateParameterId, makeIntValue(218)},
+        {ScrollRateParameterId, makeIntValue(218)},
     };
     effect.setParameters(params);
 
@@ -132,10 +132,10 @@ void test_fill_effect_float_phase_rate_param_matches_integer_for_whole_rates()
     PicoLED::Render::FillEffect intEffect;
     PicoLED::Render::FillEffect floatEffect;
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> intParams = {
-        {PhaseRateParameterId, makeIntValue(218)},
+        {ScrollRateParameterId, makeIntValue(218)},
     };
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> floatParams = {
-        {PhaseRateParameterId, makeFloatValue(218.0f)},
+        {ScrollRateParameterId, makeFloatValue(218.0f)},
     };
     intEffect.setParameters(intParams);
     floatEffect.setParameters(floatParams);
@@ -151,7 +151,7 @@ void test_fill_effect_float_fractional_phase_rate_param_routes_to_sub1_q5()
 {
     PicoLED::Render::FillEffect effect;
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> params = {
-        {PhaseRateParameterId, makeFloatValue(0.5f)},
+        {ScrollRateParameterId, makeFloatValue(0.5f)},
     };
     effect.setParameters(params);
 

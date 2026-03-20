@@ -110,7 +110,7 @@ void test_sparkle_overlay_with_zero_density_outputs_scaled_background_only()
 {
     PicoLED::Render::SparkleOverlay effect{};
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::EffectsHelper::SpawnRateParameterId, makeIntValue(10)},
+        {PicoLED::Render::EffectsHelper::ChurnRateParameterId, makeIntValue(10)},
         {PicoLED::Render::EffectsHelper::DensityParameterId, makeFloatValue(0.0f)},
         {PicoLED::Render::EffectsHelper::BackgroundModeParameterId,
          makeEnumValue(PicoLED::Render::EffectsHelper::BackgroundModeFill.data())},
@@ -136,7 +136,7 @@ void test_sparkle_overlay_with_full_density_preserves_foreground()
 {
     PicoLED::Render::SparkleOverlay effect{};
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::EffectsHelper::SpawnRateParameterId, makeIntValue(10)},
+        {PicoLED::Render::EffectsHelper::ChurnRateParameterId, makeIntValue(10)},
         {PicoLED::Render::EffectsHelper::DensityParameterId, makeFloatValue(1.0f)},
         {PicoLED::Render::EffectsHelper::BackgroundModeParameterId,
          makeEnumValue(PicoLED::Render::EffectsHelper::BackgroundModeWhite.data())},
@@ -162,7 +162,7 @@ void test_sparkle_overlay_with_zero_spawn_rate_disables_spark_generation()
 {
     PicoLED::Render::SparkleOverlay effect{};
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::EffectsHelper::SpawnRateParameterId, makeIntValue(0)},
+        {PicoLED::Render::EffectsHelper::ChurnRateParameterId, makeIntValue(0)},
         {PicoLED::Render::EffectsHelper::DensityParameterId, makeFloatValue(1.0f)},
         {PicoLED::Render::EffectsHelper::BackgroundModeParameterId,
          makeEnumValue(PicoLED::Render::EffectsHelper::BackgroundModeFill.data())},
@@ -187,7 +187,7 @@ void test_sparkle_overlay_uses_bucketed_deterministic_mask()
 {
     PicoLED::Render::SparkleOverlay effect{};
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::EffectsHelper::SpawnRateParameterId, makeIntValue(10)},
+        {PicoLED::Render::EffectsHelper::ChurnRateParameterId, makeIntValue(10)},
         {PicoLED::Render::EffectsHelper::DensityParameterId, makeFloatValue(0.5f)},
         {PicoLED::Render::EffectsHelper::BackgroundModeParameterId,
          makeEnumValue(PicoLED::Render::EffectsHelper::BackgroundModeBlack.data())},
@@ -225,7 +225,7 @@ void test_sparkle_overlay_matches_equal_tick_position_across_different_cadence_q
     PicoLED::Render::SparkleOverlay fastCadenceEffect{};
     PicoLED::Render::SparkleOverlay coarseCadenceEffect{};
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::EffectsHelper::SpawnRateParameterId, makeIntValue(10)},
+        {PicoLED::Render::EffectsHelper::ChurnRateParameterId, makeIntValue(10)},
         {PicoLED::Render::EffectsHelper::DensityParameterId, makeFloatValue(0.5f)},
         {PicoLED::Render::EffectsHelper::BackgroundModeParameterId,
          makeEnumValue(PicoLED::Render::EffectsHelper::BackgroundModeBlack.data())},

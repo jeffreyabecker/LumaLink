@@ -47,7 +47,7 @@ class SparkleOverlay : public BaseEffect
         const uint16_t densityThreshold = settings_.density;
         const uint16_t backgroundLevel = settings_.backgroundLevel;
 
-        if (settings_.spawnRate == 0U)
+        if (settings_.churnRate == 0U)
         {
             for (size_t index = 0; index < pixels.size(); ++index)
             {
@@ -58,7 +58,7 @@ class SparkleOverlay : public BaseEffect
         }
 
         const uint32_t sparkleBucket =
-            static_cast<uint32_t>((static_cast<uint64_t>(timingContext.tickIndex) * settings_.spawnRate) >>
+            static_cast<uint32_t>((static_cast<uint64_t>(timingContext.tickIndex) * settings_.churnRate) >>
                                   EffectsHelper::RateQ5FractionalBits);
 
         for (size_t index = 0; index < pixels.size(); ++index)
@@ -75,7 +75,7 @@ class SparkleOverlay : public BaseEffect
   private:
     struct ParameterSettings
     {
-        uint32_t spawnRate = DefaultSpawnRate * EffectsHelper::RateQ5Scale;
+        uint32_t churnRate = DefaultSpawnRate * EffectsHelper::RateQ5Scale;
         // Closed unit interval threshold in 0..65535 for sparkle occupancy.
         uint16_t density = DefaultDensity;
         EffectsHelper::BackgroundMode backgroundMode = EffectsHelper::BackgroundMode::Black;

@@ -55,7 +55,7 @@ void test_colorloop_effect_applies_phase_offset_fraction_to_palette_scroll()
 {
     PicoLED::Render::ColorLoopEffect effect{};
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::EffectsHelper::PhaseRateParameterId, makeIntValue(0)},
+        {PicoLED::Render::EffectsHelper::ScrollRateParameterId, makeIntValue(0)},
         {PicoLED::Render::EffectsHelper::PhaseOffsetFractionParameterId, makeFloatValue(0.5f)},
     };
     effect.setParameters(parameters);
@@ -83,7 +83,7 @@ void test_colorloop_effect_scale_palette_applies_render_length_to_sampling_domai
 {
     PicoLED::Render::ColorLoopEffect effect{};
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::EffectsHelper::PhaseRateParameterId, makeIntValue(0)},
+        {PicoLED::Render::EffectsHelper::ScrollRateParameterId, makeIntValue(0)},
         {PicoLED::Render::EffectsHelper::PhaseOffsetFractionParameterId, makeFloatValue(1.0f)},
         {PicoLED::Render::EffectsHelper::ScalePaletteParameterId, makeBoolValue(true)},
     };

@@ -29,7 +29,7 @@ class ColorLoopEffect : public BaseEffect
 
     [[nodiscard]] uint32_t computeScheduleHint(const EffectTimingContext&) const override
     {
-        return EffectsHelper::computeRateBasedScheduleHint(settings_.phaseRate);
+        return EffectsHelper::computeRateBasedScheduleHint(settings_.scrollRate);
     }
 
     void setParameters(const std::span<std::pair<std::string_view, EffectParameterValue>>& parameters) override
@@ -58,7 +58,7 @@ class ColorLoopEffect : public BaseEffect
     {
         // Q5 fixed-point rate for one full rotation through palette space. Zero freezes the
         // loop at the current offset.
-        uint32_t phaseRate = DefaultPhaseRate * EffectsHelper::RateQ5Scale;
+        uint32_t scrollRate = DefaultPhaseRate * EffectsHelper::RateQ5Scale;
 
         // Starting point within the palette expressed as a closed unit
         // interval in 0..65535 across the full palette span.
@@ -74,7 +74,7 @@ class ColorLoopEffect : public BaseEffect
                          const ParameterSettings& settings,
                          const lw::colors::palettes::PaletteSampleOptions<Color>& options)
             : palette_(palette), options_(options),
-              phaseIndex_(EffectsHelper::computeTickPalettePhaseIndex(timingContext, settings.phaseRate,
+              phaseIndex_(EffectsHelper::computeTickPalettePhaseIndex(timingContext, settings.scrollRate,
                                                                       settings.phaseOffsetFraction))
         {
         }
