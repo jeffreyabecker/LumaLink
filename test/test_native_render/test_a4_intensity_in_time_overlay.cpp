@@ -105,7 +105,7 @@ uint16_t computeTimeOverlayLevel(const PicoLED::Render::EffectTimingContext& tim
 
 void test_time_overlay_with_zero_cycle_rate_uses_maximum_level()
 {
-    PicoLED::Render::IntensityInTimeOverlay effect(16);
+    PicoLED::Render::IntensityInTimeOverlay effect{};
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
         {PicoLED::Render::EffectsHelper::CycleRateParameterId, makeIntValue(0)},
         {PicoLED::Render::EffectsHelper::MaximumLevelParameterId, makeFloatValue(0.5f)},
@@ -117,8 +117,10 @@ void test_time_overlay_with_zero_cycle_rate_uses_maximum_level()
     surface.view()[0] = PicoLED::Color{4000, 2000, 1000, 0, 0};
     surface.view()[1] = PicoLED::Color{4000, 2000, 1000, 0, 0};
 
-    const uint32_t scheduleHintTicks = effect.render(surface.view(), palette, makeTimingContext(0U, 0U));
-    TEST_ASSERT_EQUAL_UINT32(16, scheduleHintTicks);
+    const PicoLED::Render::EffectTimingContext timingContext = makeTimingContext(0U, 0U);
+    (void)effect.render(surface.view(), palette, timingContext);
+    const uint32_t scheduleHintTicks = effect.computeScheduleHint(timingContext);
+    TEST_ASSERT_EQUAL_UINT32(1U, scheduleHintTicks);
 
     const PicoLED::Color expected = scaledColor(PicoLED::Color{4000, 2000, 1000, 0, 0},
                                                 PicoLED::Render::EffectsHelper::sanitizeUnitIntervalU16(0.5f));
@@ -128,7 +130,7 @@ void test_time_overlay_with_zero_cycle_rate_uses_maximum_level()
 
 void test_time_overlay_pulse_waveform_obeys_phase_skew_gate()
 {
-    PicoLED::Render::IntensityInTimeOverlay effect(16);
+    PicoLED::Render::IntensityInTimeOverlay effect{};
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
         {PicoLED::Render::EffectsHelper::CycleRateParameterId, makeIntValue(1000)},
         {PicoLED::Render::EffectsHelper::PhaseSkewParameterId, makeFloatValue(0.25f)},
@@ -164,7 +166,7 @@ void test_time_overlay_pulse_waveform_obeys_phase_skew_gate()
 
 void test_time_overlay_phase_offset_shifts_pulse_window()
 {
-    PicoLED::Render::IntensityInTimeOverlay effect(16);
+    PicoLED::Render::IntensityInTimeOverlay effect{};
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
         {PicoLED::Render::EffectsHelper::CycleRateParameterId, makeIntValue(1000)},
         {PicoLED::Render::EffectsHelper::PhaseOffsetFractionParameterId, makeFloatValue(0.75f)},
@@ -198,8 +200,8 @@ void test_time_overlay_phase_offset_shifts_pulse_window()
 
 void test_time_overlay_equal_relative_cycle_progress_matches_across_scaled_cycle_spans()
 {
-    PicoLED::Render::IntensityInTimeOverlay fastEffect(16);
-    PicoLED::Render::IntensityInTimeOverlay slowEffect(16);
+    PicoLED::Render::IntensityInTimeOverlay fastEffect{};
+    PicoLED::Render::IntensityInTimeOverlay slowEffect{};
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> fastParameters = {
         {PicoLED::Render::EffectsHelper::CycleRateParameterId, makeIntValue(1000)},
         {PicoLED::Render::EffectsHelper::WaveformParameterId,
@@ -219,16 +221,17 @@ void test_time_overlay_equal_relative_cycle_progress_matches_across_scaled_cycle
     fastSurface.view()[0] = PicoLED::Color{7000, 1000, 0, 0, 0};
     slowSurface.view()[0] = PicoLED::Color{7000, 1000, 0, 0, 0};
 
-    (void)fastEffect.render(fastSurface.view(), palette, makeTimingContext(250U, 250U));
-    (void)slowEffect.render(slowSurface.view(), palette, makeTimingContext(500U, 500U));
+    // Equal phase under the tick-increment model: 4*1000 == 2*2000.
+    (void)fastEffect.render(fastSurface.view(), palette, makeTimingContext(4U, 4U));
+    (void)slowEffect.render(slowSurface.view(), palette, makeTimingContext(2U, 2U));
 
     TEST_ASSERT_TRUE(fastSurface.pixels()[0] == slowSurface.pixels()[0]);
 }
 
 void test_time_overlay_matches_equal_tick_position_across_different_cadence_quanta()
 {
-    PicoLED::Render::IntensityInTimeOverlay fastCadenceEffect(16);
-    PicoLED::Render::IntensityInTimeOverlay coarseCadenceEffect(16);
+    PicoLED::Render::IntensityInTimeOverlay fastCadenceEffect{};
+    PicoLED::Render::IntensityInTimeOverlay coarseCadenceEffect{};
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
         {PicoLED::Render::EffectsHelper::CycleRateParameterId, makeIntValue(1000)},
         {PicoLED::Render::EffectsHelper::WaveformParameterId,
@@ -251,7 +254,7 @@ void test_time_overlay_matches_equal_tick_position_across_different_cadence_quan
 
 void test_time_overlay_minimum_and_maximum_levels_bound_output()
 {
-    PicoLED::Render::IntensityInTimeOverlay effect(16);
+    PicoLED::Render::IntensityInTimeOverlay effect{};
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
         {PicoLED::Render::EffectsHelper::CycleRateParameterId, makeIntValue(1000)},
         {PicoLED::Render::EffectsHelper::WaveformParameterId,
@@ -280,7 +283,7 @@ void test_time_overlay_minimum_and_maximum_levels_bound_output()
 
 void test_time_overlay_uses_background_mode_for_high_phase_output()
 {
-    PicoLED::Render::IntensityInTimeOverlay effect(16);
+    PicoLED::Render::IntensityInTimeOverlay effect{};
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
         {PicoLED::Render::EffectsHelper::CycleRateParameterId, makeIntValue(1000)},
         {PicoLED::Render::EffectsHelper::WaveformParameterId,
@@ -305,7 +308,7 @@ void test_time_overlay_uses_background_mode_for_high_phase_output()
 
 void test_time_overlay_interpolates_between_foreground_and_fill_background()
 {
-    PicoLED::Render::IntensityInTimeOverlay effect(16);
+    PicoLED::Render::IntensityInTimeOverlay effect{};
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
         {PicoLED::Render::EffectsHelper::CycleRateParameterId, makeIntValue(0)},
         {PicoLED::Render::EffectsHelper::MaximumLevelParameterId, makeFloatValue(0.5f)},

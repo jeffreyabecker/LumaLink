@@ -20,15 +20,14 @@ Unless a row says otherwise, use these defaults:
 - overlay `maximum_level`: `1.0`
 - overlay `background_mode`: `black`
 
-Timing references from the current effect implementations (increment-per-frame model):
+Timing references from the current effect implementations (increment-per-tick model):
 
 - `FillEffect::DefaultPhaseRate`: `218` (≈ 10-second palette cycle at 30 FPS)
 - `ColorLoopEffect::DefaultPhaseRate`: `218`
 - `IntensityInSpaceOverlay::DefaultPhaseRate`: `218`
 - `IntensityInTimeOverlay::DefaultCycleRate`: `218`
-- default schedule hint for these effects: `33 ticks`
-- with the current default `CadenceQuantumMs=1`, that is about `30 FPS`
-- rate semantics: `phase_rate` and `cycle_rate` are U16 phase increments per rendered frame; one full cycle takes `65536 / rate` frames. Higher value = faster.
+- default schedule hint for these effects is rate-derived; for the default `218` rate it is `6 ticks` (`max(1, 218 / 32)`)
+- rate semantics: `phase_rate` and `cycle_rate` are U16 phase increments per pipeline tick; one full cycle takes `65536 / rate` ticks. Higher value = faster.
 - calibration: `rate ≈ 218` → 10-second cycle; `rate ≈ 2185` → 1-second cycle at 30 FPS
 
 Recommended waveform sweep set for overlay-focused runs:
@@ -47,9 +46,9 @@ Use these rules when picking `durationMs` for a run:
 - Animated runs have two different coverage targets:
 	- cycle coverage: enough time to see one full configured motion cycle and one extra frame
 	- domain coverage: enough time, and a fine enough frame cadence, to observe the palette or waveform domain at meaningful resolution
-- For palette-driven source effects such as `Fill` and `ColorLoop`, `phase_rate` is the U16 phase increment added per rendered frame. One full palette cycle completes in `65536 / phase_rate` rendered frames.
+- For palette-driven source effects such as `Fill` and `ColorLoop`, `phase_rate` is the U16 phase increment added per pipeline tick. One full palette cycle completes in `65536 / phase_rate` ticks.
 - With the current build configuration, `LW_PALETTE_DOMAIN_MAX_INDEX=1023`, so one full palette sweep spans `1024` domain positions; each domain stop covers `64` U16 phase units (`65536 / 1024`).
-- At the default `33`-tick schedule hint, stop-by-stop palette-domain coverage requires at least `1024 * 33 = 33792` simulated milliseconds when `CadenceQuantumMs=1` for one domain sample opportunity per rendered frame.
+- At the default `6`-tick schedule hint for `FillEffect`, stop-by-stop palette-domain coverage requires at least `1024 * 6 = 6144` simulated ticks when you want one domain sample opportunity per rendered frame.
 - If `phase_rate` is greater than `64`, the effect advances more than one palette stop per frame and will skip domain positions; the cycle still completes, but not every stop is sampled.
 - For single-domain animated first-pass coverage, use at least the larger of:
 	- one full configured cycle plus one extra frame

@@ -26,16 +26,23 @@ class TestEffect : public BaseEffect
   public:
     static constexpr uint32_t SyncTypeCode = 0x54454646u;
 
-    explicit TestEffect(const uint32_t defaultScheduleHintTicks) : BaseEffect(defaultScheduleHintTicks) {}
+    explicit TestEffect(const uint32_t scheduleHint = 1) : scheduleHint_(scheduleHint) {}
 
     [[nodiscard]] uint32_t typeCode() const override { return SyncTypeCode; }
 
-  protected:
-    uint32_t renderEffect(PixelView&, PicoLED::RuntimePaletteInterface&,
-                          const PicoLED::Render::EffectTimingContext&) override
+    [[nodiscard]] uint32_t computeScheduleHint(const PicoLED::Render::EffectTimingContext&) const override
     {
-        return defaultScheduleHintTicks();
+        return scheduleHint_;
     }
+
+  protected:
+    void renderEffect(PixelView&, PicoLED::RuntimePaletteInterface&,
+                      const PicoLED::Render::EffectTimingContext&) override
+    {
+    }
+
+  private:
+    uint32_t scheduleHint_ = 1;
 };
 
 EffectRegistration makeRegistration()

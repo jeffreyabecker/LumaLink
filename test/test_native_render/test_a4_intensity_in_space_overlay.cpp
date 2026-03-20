@@ -122,7 +122,7 @@ uint16_t computeSpaceOverlayLevel(const std::size_t pixelIndex, const std::size_
 
 void test_space_overlay_with_constant_levels_applies_uniform_scaling()
 {
-    PicoLED::Render::IntensityInSpaceOverlay effect(16);
+    PicoLED::Render::IntensityInSpaceOverlay effect{};
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
         {PicoLED::Render::EffectsHelper::PhaseRateParameterId, makeIntValue(0)},
         {PicoLED::Render::EffectsHelper::MinimumLevelParameterId, makeFloatValue(0.5f)},
@@ -134,8 +134,10 @@ void test_space_overlay_with_constant_levels_applies_uniform_scaling()
     PixelSurface surface(4);
     fillSurface(surface, PicoLED::Color{4000, 1000, 0, 0, 0});
 
-    const uint32_t scheduleHintTicks = effect.render(surface.view(), palette, makeTimingContext(0U, 0U));
-    TEST_ASSERT_EQUAL_UINT32(16, scheduleHintTicks);
+    const PicoLED::Render::EffectTimingContext timingContext = makeTimingContext(0U, 0U);
+    (void)effect.render(surface.view(), palette, timingContext);
+    const uint32_t scheduleHintTicks = effect.computeScheduleHint(timingContext);
+    TEST_ASSERT_EQUAL_UINT32(1U, scheduleHintTicks);
 
     const PicoLED::Color expected =
         scaledColor(PicoLED::Color{4000, 1000, 0, 0, 0}, PicoLED::Render::EffectsHelper::sanitizeUnitIntervalU16(0.5f));
@@ -147,7 +149,7 @@ void test_space_overlay_with_constant_levels_applies_uniform_scaling()
 
 void test_space_overlay_phase_offset_moves_triangle_low_point_across_segment()
 {
-    PicoLED::Render::IntensityInSpaceOverlay effect(16);
+    PicoLED::Render::IntensityInSpaceOverlay effect{};
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
         {PicoLED::Render::EffectsHelper::PhaseRateParameterId, makeIntValue(0)},
         {PicoLED::Render::EffectsHelper::PhaseOffsetFractionParameterId, makeFloatValue(0.5f)},
@@ -180,7 +182,7 @@ void test_space_overlay_phase_offset_moves_triangle_low_point_across_segment()
 
 void test_space_overlay_phase_rate_animates_spatial_pattern()
 {
-    PicoLED::Render::IntensityInSpaceOverlay effect(16);
+    PicoLED::Render::IntensityInSpaceOverlay effect{};
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
         {PicoLED::Render::EffectsHelper::PhaseRateParameterId, makeIntValue(1000)},
         {PicoLED::Render::EffectsHelper::WaveformParameterId,
@@ -215,7 +217,7 @@ void test_space_overlay_phase_rate_animates_spatial_pattern()
 
 void test_space_overlay_uses_background_mode_for_high_points()
 {
-    PicoLED::Render::IntensityInSpaceOverlay effect(16);
+    PicoLED::Render::IntensityInSpaceOverlay effect{};
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
         {PicoLED::Render::EffectsHelper::PhaseRateParameterId, makeIntValue(0)},
         {PicoLED::Render::EffectsHelper::PhaseOffsetFractionParameterId, makeFloatValue(0.5f)},
@@ -251,7 +253,7 @@ void test_space_overlay_uses_background_mode_for_high_points()
 
 void test_space_overlay_interpolates_against_fill_background()
 {
-    PicoLED::Render::IntensityInSpaceOverlay effect(16);
+    PicoLED::Render::IntensityInSpaceOverlay effect{};
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
         {PicoLED::Render::EffectsHelper::PhaseRateParameterId, makeIntValue(0)},
         {PicoLED::Render::EffectsHelper::MinimumLevelParameterId, makeFloatValue(0.5f)},

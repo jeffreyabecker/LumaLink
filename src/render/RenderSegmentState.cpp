@@ -61,7 +61,7 @@ RenderSegmentState::FrameRenderResult RenderSegmentState::renderDueFrame(const u
             continue;
         }
 
-        nextScheduleHintTicks = std::min(nextScheduleHintTicks, effectStage->render(pixels, *palette, timingContext));
+        effectStage->render(pixels, *palette, timingContext);
         renderedStage = true;
     }
 
@@ -69,6 +69,16 @@ RenderSegmentState::FrameRenderResult RenderSegmentState::renderDueFrame(const u
     {
         nextEligibleFrameIndex = cadenceIndex + ResourceRetryFrameCount;
         return {};
+    }
+
+    for (auto& effectStage : effectStages)
+    {
+        if (effectStage == nullptr)
+        {
+            continue;
+        }
+
+        nextScheduleHintTicks = std::min(nextScheduleHintTicks, effectStage->computeScheduleHint(timingContext));
     }
 
     ++renderedFrames;

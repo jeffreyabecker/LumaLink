@@ -79,7 +79,7 @@ PicoLED::Color blendTowardComplement(const PicoLED::Color& color, const float bl
 
 void test_complement_overlay_with_zero_blend_preserves_foreground()
 {
-    PicoLED::Render::ComplementOverlay effect(16);
+    PicoLED::Render::ComplementOverlay effect{};
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
         {PicoLED::Render::EffectsHelper::BlendAmountParameterId, makeFloatValue(0.0f)},
     };
@@ -100,7 +100,7 @@ void test_complement_overlay_with_zero_blend_preserves_foreground()
 
 void test_complement_overlay_with_full_blend_defaults_to_rgb_only()
 {
-    PicoLED::Render::ComplementOverlay effect(16);
+    PicoLED::Render::ComplementOverlay effect{};
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
         {PicoLED::Render::EffectsHelper::BlendAmountParameterId, makeFloatValue(1.0f)},
     };
@@ -125,7 +125,7 @@ void test_complement_overlay_with_full_blend_defaults_to_rgb_only()
 
 void test_complement_overlay_can_complement_all_channels_when_rgb_only_is_false()
 {
-    PicoLED::Render::ComplementOverlay effect(16);
+    PicoLED::Render::ComplementOverlay effect{};
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
         {PicoLED::Render::EffectsHelper::BlendAmountParameterId, makeFloatValue(1.0f)},
         {PicoLED::Render::EffectsHelper::RgbOnlyParameterId, makeBoolValue(false)},
@@ -144,7 +144,7 @@ void test_complement_overlay_can_complement_all_channels_when_rgb_only_is_false(
 
 void test_complement_overlay_with_partial_blend_interpolates_toward_complement()
 {
-    PicoLED::Render::ComplementOverlay effect(16);
+    PicoLED::Render::ComplementOverlay effect{};
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
         {PicoLED::Render::EffectsHelper::BlendAmountParameterId, makeFloatValue(0.25f)},
     };

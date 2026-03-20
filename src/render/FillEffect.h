@@ -18,12 +18,14 @@ class FillEffect : public BaseEffect
     static constexpr uint32_t SyncTypeCode = 0x46494C4Cu;
     static constexpr uint32_t DefaultPhaseRate = 218; // ≈ 10-second palette cycle at 30 FPS (65536 / 300 ticks)
 
-    explicit FillEffect(const uint32_t defaultScheduleHintTicks = BaseEffect::DefaultScheduleHintTicks)
-        : BaseEffect(defaultScheduleHintTicks)
-    {
-    }
+    FillEffect() = default;
 
     [[nodiscard]] uint32_t typeCode() const override { return SyncTypeCode; }
+
+    [[nodiscard]] uint32_t computeScheduleHint(const EffectTimingContext&) const override
+    {
+        return EffectsHelper::computeRateBasedScheduleHint(settings_.phaseRate);
+    }
 
     void setParameters(const std::span<std::pair<std::string_view, EffectParameterValue>>& parameters) override
     {
@@ -31,21 +33,19 @@ class FillEffect : public BaseEffect
     }
 
   protected:
-    uint32_t renderEffect(PixelView& pixels, RuntimePaletteInterface& palette,
-                          const EffectTimingContext& timingContext) override
+    void renderEffect(PixelView& pixels, RuntimePaletteInterface& palette,
+                      const EffectTimingContext& timingContext) override
     {
         EffectsHelper::updatePalette(palette, settings_);
 
         if (pixels.size() == 0)
         {
-            return defaultScheduleHintTicks();
+            return;
         }
 
         const size_t phaseOffset = EffectsHelper::computeTickPalettePhaseIndex(timingContext, settings_.phaseRate);
         (void)lw::colors::palettes::samplePalette(palette, static_cast<size_t>(phaseOffset), pixels,
                                                   EffectsHelper::samplingOptionsForRender(settings_, pixels.size()));
-
-        return defaultScheduleHintTicks();
     }
 
   private:

@@ -928,4 +928,19 @@ void writeEffectSamples(PixelView& pixels, RuntimePaletteInterface& palette, con
     auto sampler = TSampler(palette, pixels.size(), timingContext, settings, options);
     (void)lw::colors::palettes::writeSampleRange(sampler, pixels);
 }
+
+// Density divisor used by computeRateBasedScheduleHint. Yields roughly 2-second
+// skip windows at the default 218 rate (218 / 32 ≈ 7 ticks).
+inline constexpr uint32_t DefaultScheduleHintDensity = 32U;
+
+// Converts a rate parameter to a cadence-tick schedule hint.
+// Returns max(1, rate / densityDivisor). Effects call this from computeScheduleHint
+// when their output only varies with the tick-based phase — that is, when frames
+// separated by the hint distance would produce identical pixels.
+[[nodiscard]] inline uint32_t computeRateBasedScheduleHint(
+    const uint32_t rate, const uint32_t densityDivisor = DefaultScheduleHintDensity)
+{
+    return std::max(1U, rate / densityDivisor);
+}
+
 } // namespace PicoLED::Render::EffectsHelper

@@ -62,9 +62,9 @@ PicoLED::Render::EffectTimingContext makeTimingContext(const uint32_t positionUn
 
 void test_sweep_effect_reaches_full_foreground_at_travel_rate_peak()
 {
-    PicoLED::Render::WipeTravelEffect effect(16);
+    PicoLED::Render::WipeTravelEffect effect{};
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::EffectsHelper::TravelRateParameterId, makeIntValue(1000)},
+        {PicoLED::Render::EffectsHelper::TravelRateParameterId, makeIntValue(1024)},
         {PicoLED::Render::EffectsHelper::EdgeSoftnessParameterId, makeFloatValue(0.0f)},
         {PicoLED::Render::EffectsHelper::BackgroundModeParameterId,
          makeEnumValue(PicoLED::Render::EffectsHelper::BackgroundModeBlack.data())},
@@ -76,7 +76,7 @@ void test_sweep_effect_reaches_full_foreground_at_travel_rate_peak()
     PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(PicoLED::Color{65535, 0, 0, 0, 0});
     PixelSurface surface(4);
 
-    (void)effect.render(surface.view(), palette, makeTimingContext(1000U, 1000U));
+    (void)effect.render(surface.view(), palette, makeTimingContext(32U, 32U));
 
     const PicoLED::Color red{65535, 0, 0, 0, 0};
     for (const PicoLED::Color& pixel : surface.pixels())
@@ -87,9 +87,9 @@ void test_sweep_effect_reaches_full_foreground_at_travel_rate_peak()
 
 void test_sweep_effect_refills_back_toward_background_on_return_leg()
 {
-    PicoLED::Render::WipeTravelEffect effect(16);
+    PicoLED::Render::WipeTravelEffect effect{};
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::EffectsHelper::TravelRateParameterId, makeIntValue(1000)},
+        {PicoLED::Render::EffectsHelper::TravelRateParameterId, makeIntValue(1024)},
         {PicoLED::Render::EffectsHelper::EdgeSoftnessParameterId, makeFloatValue(0.0f)},
         {PicoLED::Render::EffectsHelper::BackgroundModeParameterId,
          makeEnumValue(PicoLED::Render::EffectsHelper::BackgroundModeBlack.data())},
@@ -101,7 +101,7 @@ void test_sweep_effect_refills_back_toward_background_on_return_leg()
     PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(PicoLED::Color{65535, 0, 0, 0, 0});
     PixelSurface surface(4);
 
-    (void)effect.render(surface.view(), palette, makeTimingContext(1500U, 1500U));
+    (void)effect.render(surface.view(), palette, makeTimingContext(48U, 48U));
 
     const PicoLED::Color red{65535, 0, 0, 0, 0};
     TEST_ASSERT_TRUE(surface.pixels()[0] == red);
@@ -112,8 +112,8 @@ void test_sweep_effect_refills_back_toward_background_on_return_leg()
 
 void test_sweep_effect_equal_relative_travel_progress_matches_across_scaled_travel_spans()
 {
-    PicoLED::Render::WipeTravelEffect fastEffect(16);
-    PicoLED::Render::WipeTravelEffect slowEffect(16);
+    PicoLED::Render::WipeTravelEffect fastEffect{};
+    PicoLED::Render::WipeTravelEffect slowEffect{};
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> fastParameters = {
         {PicoLED::Render::EffectsHelper::TravelRateParameterId, makeIntValue(1000)},
         {PicoLED::Render::EffectsHelper::EdgeSoftnessParameterId, makeFloatValue(0.0f)},

@@ -108,7 +108,7 @@ PicoLED::Color scaleColor(const PicoLED::Color& color, const float level)
 
 void test_sparkle_overlay_with_zero_density_outputs_scaled_background_only()
 {
-    PicoLED::Render::SparkleOverlay effect(16);
+    PicoLED::Render::SparkleOverlay effect{};
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
         {PicoLED::Render::EffectsHelper::SpawnRateParameterId, makeIntValue(10)},
         {PicoLED::Render::EffectsHelper::DensityParameterId, makeFloatValue(0.0f)},
@@ -122,8 +122,10 @@ void test_sparkle_overlay_with_zero_density_outputs_scaled_background_only()
     PixelSurface surface(2);
     fillSurface(surface, PicoLED::Color{5000, 0, 0, 0, 0});
 
-    const uint32_t scheduleHintTicks = effect.render(surface.view(), palette, makeTimingContext(0U, 0U));
-    TEST_ASSERT_EQUAL_UINT32(16, scheduleHintTicks);
+    const PicoLED::Render::EffectTimingContext timingContext = makeTimingContext(0U, 0U);
+    (void)effect.render(surface.view(), palette, timingContext);
+    const uint32_t scheduleHintTicks = effect.computeScheduleHint(timingContext);
+    TEST_ASSERT_EQUAL_UINT32(1U, scheduleHintTicks);
 
     const PicoLED::Color expected = scaleColor(PicoLED::Color{0, 8000, 0, 0, 0}, 0.5f);
     TEST_ASSERT_TRUE(surface.pixels()[0] == expected);
@@ -132,7 +134,7 @@ void test_sparkle_overlay_with_zero_density_outputs_scaled_background_only()
 
 void test_sparkle_overlay_with_full_density_preserves_foreground()
 {
-    PicoLED::Render::SparkleOverlay effect(16);
+    PicoLED::Render::SparkleOverlay effect{};
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
         {PicoLED::Render::EffectsHelper::SpawnRateParameterId, makeIntValue(10)},
         {PicoLED::Render::EffectsHelper::DensityParameterId, makeFloatValue(1.0f)},
@@ -158,7 +160,7 @@ void test_sparkle_overlay_with_full_density_preserves_foreground()
 
 void test_sparkle_overlay_with_zero_spawn_rate_disables_spark_generation()
 {
-    PicoLED::Render::SparkleOverlay effect(16);
+    PicoLED::Render::SparkleOverlay effect{};
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
         {PicoLED::Render::EffectsHelper::SpawnRateParameterId, makeIntValue(0)},
         {PicoLED::Render::EffectsHelper::DensityParameterId, makeFloatValue(1.0f)},
@@ -183,7 +185,7 @@ void test_sparkle_overlay_with_zero_spawn_rate_disables_spark_generation()
 
 void test_sparkle_overlay_uses_bucketed_deterministic_mask()
 {
-    PicoLED::Render::SparkleOverlay effect(16);
+    PicoLED::Render::SparkleOverlay effect{};
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
         {PicoLED::Render::EffectsHelper::SpawnRateParameterId, makeIntValue(10)},
         {PicoLED::Render::EffectsHelper::DensityParameterId, makeFloatValue(0.5f)},
@@ -202,15 +204,15 @@ void test_sparkle_overlay_uses_bucketed_deterministic_mask()
     fillSurface(laterSurface, PicoLED::Color{9000, 0, 0, 0, 0});
 
     (void)effect.render(earlySurface.view(), palette, makeTimingContext(0U, 0U));
-    (void)effect.render(heldSurface.view(), palette, makeTimingContext(9U, 9U));
-    (void)effect.render(laterSurface.view(), palette, makeTimingContext(10U, 10U));
+    (void)effect.render(heldSurface.view(), palette, makeTimingContext(0U, 9U));
+    (void)effect.render(laterSurface.view(), palette, makeTimingContext(1U, 10U));
 
     for (size_t index = 0; index < earlySurface.pixels().size(); ++index)
     {
         const PicoLED::Color expectedEarly =
             isSparkActive(index, 0U, 0.5f) ? PicoLED::Color{9000, 0, 0, 0, 0} : PicoLED::Color{};
         const PicoLED::Color expectedLater =
-            isSparkActive(index, 1U, 0.5f) ? PicoLED::Color{9000, 0, 0, 0, 0} : PicoLED::Color{};
+            isSparkActive(index, 10U, 0.5f) ? PicoLED::Color{9000, 0, 0, 0, 0} : PicoLED::Color{};
 
         TEST_ASSERT_TRUE(earlySurface.pixels()[index] == expectedEarly);
         TEST_ASSERT_TRUE(heldSurface.pixels()[index] == expectedEarly);
@@ -220,8 +222,8 @@ void test_sparkle_overlay_uses_bucketed_deterministic_mask()
 
 void test_sparkle_overlay_matches_equal_tick_position_across_different_cadence_quanta()
 {
-    PicoLED::Render::SparkleOverlay fastCadenceEffect(16);
-    PicoLED::Render::SparkleOverlay coarseCadenceEffect(16);
+    PicoLED::Render::SparkleOverlay fastCadenceEffect{};
+    PicoLED::Render::SparkleOverlay coarseCadenceEffect{};
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
         {PicoLED::Render::EffectsHelper::SpawnRateParameterId, makeIntValue(10)},
         {PicoLED::Render::EffectsHelper::DensityParameterId, makeFloatValue(0.5f)},

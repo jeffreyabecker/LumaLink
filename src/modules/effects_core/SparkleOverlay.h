@@ -22,10 +22,7 @@ class SparkleOverlay : public BaseEffect
     static constexpr uint16_t DefaultDensity = 7864U;
     static constexpr uint16_t DefaultBackgroundLevel = 0U;
 
-    explicit SparkleOverlay(const uint32_t defaultScheduleHintTicks = BaseEffect::DefaultScheduleHintTicks)
-        : BaseEffect(defaultScheduleHintTicks)
-    {
-    }
+    SparkleOverlay() = default;
 
     [[nodiscard]] uint32_t typeCode() const override { return SyncTypeCode; }
 
@@ -35,12 +32,12 @@ class SparkleOverlay : public BaseEffect
     }
 
   protected:
-    uint32_t renderEffect(PixelView& pixels, RuntimePaletteInterface& palette,
-                          const EffectTimingContext& timingContext) override
+    void renderEffect(PixelView& pixels, RuntimePaletteInterface& palette,
+                      const EffectTimingContext& timingContext) override
     {
         if (pixels.size() == 0U)
         {
-            return defaultScheduleHintTicks();
+            return;
         }
 
         EffectsHelper::updatePalette(palette, settings_);
@@ -57,7 +54,7 @@ class SparkleOverlay : public BaseEffect
                 pixels[index] = scaleColor(backgroundSampler(index), backgroundLevel);
             }
 
-            return defaultScheduleHintTicks();
+            return;
         }
 
         const uint32_t sparkleBucket = timingContext.tickIndex * settings_.spawnRate;
@@ -71,8 +68,6 @@ class SparkleOverlay : public BaseEffect
 
             pixels[index] = scaleColor(backgroundSampler(index), backgroundLevel);
         }
-
-        return defaultScheduleHintTicks();
     }
 
   private:

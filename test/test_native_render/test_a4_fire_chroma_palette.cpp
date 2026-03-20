@@ -110,7 +110,7 @@ void test_fire_heat_field_palette_update_produces_time_variant_samples()
 
 void test_fire_brightness_overlay_uses_encoded_hotspot_and_clears_metadata()
 {
-    PicoLED::Render::FireBrightnessOverlay effect(16);
+    PicoLED::Render::FireBrightnessOverlay effect{};
     PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(PicoLED::Color{});
     PixelSurface surface(1);
     surface.view()[0] = PicoLED::Fire::writeEncodedHotspot(PicoLED::Color{10000, 5000, 1000, 0, 0}, 65535U);
@@ -125,7 +125,7 @@ void test_fire_brightness_overlay_uses_encoded_hotspot_and_clears_metadata()
 
 void test_fire_brightness_overlay_can_fall_back_to_derived_hotspot_when_metadata_is_missing()
 {
-    PicoLED::Render::FireBrightnessOverlay effect(16);
+    PicoLED::Render::FireBrightnessOverlay effect{};
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
         {PicoLED::Render::EffectsHelper::MinimumLevelParameterId, makeFloatValue(0.0f)},
         {PicoLED::Render::EffectsHelper::MaximumLevelParameterId, makeFloatValue(1.0f)},

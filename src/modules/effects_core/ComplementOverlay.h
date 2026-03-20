@@ -18,10 +18,7 @@ class ComplementOverlay : public BaseEffect
     static constexpr float DefaultBlendAmount = 1.0f;
     static constexpr bool DefaultRgbOnly = true;
 
-    explicit ComplementOverlay(const uint32_t defaultScheduleHintTicks = BaseEffect::DefaultScheduleHintTicks)
-        : BaseEffect(defaultScheduleHintTicks)
-    {
-    }
+    ComplementOverlay() = default;
 
     [[nodiscard]] uint32_t typeCode() const override { return SyncTypeCode; }
 
@@ -31,28 +28,26 @@ class ComplementOverlay : public BaseEffect
     }
 
   protected:
-    uint32_t renderEffect(PixelView& pixels, RuntimePaletteInterface& palette,
-                          const EffectTimingContext& timingContext) override
+    void renderEffect(PixelView& pixels, RuntimePaletteInterface& palette,
+                      const EffectTimingContext& timingContext) override
     {
         (void)timingContext;
         EffectsHelper::updatePalette(palette, settings_);
 
         if (pixels.size() == 0U)
         {
-            return defaultScheduleHintTicks();
+            return;
         }
 
         if (settings_.blendAmount == 0U)
         {
-            return defaultScheduleHintTicks();
+            return;
         }
 
         for (size_t index = 0; index < pixels.size(); ++index)
         {
             pixels[index] = blendTowardComplement(pixels[index], settings_.blendAmount, settings_.rgbOnly);
         }
-
-        return defaultScheduleHintTicks();
     }
 
   private:

@@ -64,7 +64,7 @@ PicoLED::Render::EffectTimingContext makeTimingContext(const uint32_t positionUn
 
 void test_wipe_effect_reveals_foreground_over_black_by_travel_rate()
 {
-    PicoLED::Render::WipeTravelEffect effect(16);
+    PicoLED::Render::WipeTravelEffect effect{};
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
         {PicoLED::Render::EffectsHelper::TravelRateParameterId, makeIntValue(1000)},
         {PicoLED::Render::EffectsHelper::EdgeSoftnessParameterId, makeFloatValue(0.0f)},
@@ -89,7 +89,7 @@ void test_wipe_effect_reveals_foreground_over_black_by_travel_rate()
 
 void test_wipe_effect_fill_background_uses_palette_field_after_seam()
 {
-    PicoLED::Render::WipeTravelEffect effect(16);
+    PicoLED::Render::WipeTravelEffect effect{};
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
         {PicoLED::Render::EffectsHelper::TravelRateParameterId, makeIntValue(1000)},
         {PicoLED::Render::EffectsHelper::EdgeSoftnessParameterId, makeFloatValue(0.0f)},
@@ -121,8 +121,8 @@ void test_wipe_effect_fill_background_uses_palette_field_after_seam()
 
 void test_wipe_effect_matches_equal_tick_position_across_different_cadence_quanta()
 {
-    PicoLED::Render::WipeTravelEffect fastCadenceEffect(16);
-    PicoLED::Render::WipeTravelEffect coarseCadenceEffect(16);
+    PicoLED::Render::WipeTravelEffect fastCadenceEffect{};
+    PicoLED::Render::WipeTravelEffect coarseCadenceEffect{};
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
         {PicoLED::Render::EffectsHelper::TravelRateParameterId, makeIntValue(1000)},
         {PicoLED::Render::EffectsHelper::EdgeSoftnessParameterId, makeFloatValue(0.0f)},

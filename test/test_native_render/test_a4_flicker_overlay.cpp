@@ -275,7 +275,7 @@ PicoLED::Color blendColor(const PicoLED::Color& foreground, const PicoLED::Color
 
 void test_flicker_overlay_with_zero_density_preserves_foreground()
 {
-    PicoLED::Render::FlickerOverlay effect(16);
+    PicoLED::Render::FlickerOverlay effect{};
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
         {PicoLED::Render::EffectsHelper::CycleRateParameterId, makeIntValue(0)},
         {PicoLED::Render::EffectsHelper::FlickerDepthParameterId, makeFloatValue(1.0f)},
@@ -301,7 +301,7 @@ void test_flicker_overlay_with_zero_density_preserves_foreground()
 
 void test_flicker_overlay_with_zero_cycle_rate_freezes_deterministic_envelope_state()
 {
-    PicoLED::Render::FlickerOverlay effect(16);
+    PicoLED::Render::FlickerOverlay effect{};
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
         {PicoLED::Render::EffectsHelper::CycleRateParameterId, makeIntValue(0)},
         {PicoLED::Render::EffectsHelper::FlickerDepthParameterId, makeFloatValue(0.75f)},
@@ -337,7 +337,7 @@ void test_flicker_overlay_with_zero_cycle_rate_freezes_deterministic_envelope_st
 
 void test_flicker_overlay_advances_target_chasing_envelopes_over_time()
 {
-    PicoLED::Render::FlickerOverlay effect(16);
+    PicoLED::Render::FlickerOverlay effect{};
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
         {PicoLED::Render::EffectsHelper::CycleRateParameterId, makeIntValue(64)},
         {PicoLED::Render::EffectsHelper::FlickerDepthParameterId, makeFloatValue(0.5f)},
@@ -380,8 +380,8 @@ void test_flicker_overlay_advances_target_chasing_envelopes_over_time()
 
 void test_flicker_overlay_matches_equal_elapsed_ticks_across_different_cadence_quanta()
 {
-    PicoLED::Render::FlickerOverlay fastCadenceEffect(16);
-    PicoLED::Render::FlickerOverlay coarseCadenceEffect(16);
+    PicoLED::Render::FlickerOverlay fastCadenceEffect{};
+    PicoLED::Render::FlickerOverlay coarseCadenceEffect{};
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
         {PicoLED::Render::EffectsHelper::CycleRateParameterId, makeIntValue(64)},
         {PicoLED::Render::EffectsHelper::FlickerDepthParameterId, makeFloatValue(0.5f)},
@@ -415,8 +415,8 @@ void test_flicker_overlay_matches_equal_elapsed_ticks_across_different_cadence_q
 
 void test_flicker_overlay_ignores_effect_schedule_hint_for_timing()
 {
-    PicoLED::Render::FlickerOverlay fastStepEffect(8);
-    PicoLED::Render::FlickerOverlay slowStepEffect(16);
+    PicoLED::Render::FlickerOverlay fastStepEffect{};
+    PicoLED::Render::FlickerOverlay slowStepEffect{};
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
         {PicoLED::Render::EffectsHelper::CycleRateParameterId, makeIntValue(64)},
         {PicoLED::Render::EffectsHelper::FlickerDepthParameterId, makeFloatValue(0.5f)},

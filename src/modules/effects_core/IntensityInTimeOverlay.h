@@ -19,12 +19,14 @@ class IntensityInTimeOverlay : public BaseEffect
     static constexpr uint32_t SyncTypeCode = 0x4949544Fu;
     static constexpr uint32_t DefaultCycleRate = 218; // ≈ 10-second waveform cycle at 30 FPS (65536 / 300 ticks)
 
-    explicit IntensityInTimeOverlay(const uint32_t defaultScheduleHintTicks = BaseEffect::DefaultScheduleHintTicks)
-        : BaseEffect(defaultScheduleHintTicks)
-    {
-    }
+    IntensityInTimeOverlay() = default;
 
     [[nodiscard]] uint32_t typeCode() const override { return SyncTypeCode; }
+
+    [[nodiscard]] uint32_t computeScheduleHint(const EffectTimingContext&) const override
+    {
+        return EffectsHelper::computeRateBasedScheduleHint(settings_.cycleRate);
+    }
 
     void setParameters(const std::span<std::pair<std::string_view, EffectParameterValue>>& parameters) override
     {
@@ -32,12 +34,12 @@ class IntensityInTimeOverlay : public BaseEffect
     }
 
   protected:
-    uint32_t renderEffect(PixelView& pixels, RuntimePaletteInterface& palette,
-                          const EffectTimingContext& timingContext) override
+    void renderEffect(PixelView& pixels, RuntimePaletteInterface& palette,
+                      const EffectTimingContext& timingContext) override
     {
         if (pixels.size() == 0U)
         {
-            return defaultScheduleHintTicks();
+            return;
         }
 
         EffectsHelper::updatePalette(palette, settings_);
@@ -53,8 +55,6 @@ class IntensityInTimeOverlay : public BaseEffect
                 lw::colors::palettes::ConstantSampler<uint16_t>(progress));
 
         (void)lw::colors::palettes::writeSampleRange(sampler, pixels);
-
-        return defaultScheduleHintTicks();
     }
 
   private:

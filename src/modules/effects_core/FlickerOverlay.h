@@ -23,10 +23,7 @@ class FlickerOverlay : public BaseEffect
     static constexpr uint16_t DefaultFlickerDepth = 22937U;
     static constexpr uint16_t DefaultDensity = 16384U;
 
-    explicit FlickerOverlay(const uint32_t defaultScheduleHintTicks = BaseEffect::DefaultScheduleHintTicks)
-        : BaseEffect(defaultScheduleHintTicks)
-    {
-    }
+    explicit FlickerOverlay() = default;
 
     [[nodiscard]] uint32_t typeCode() const override { return SyncTypeCode; }
 
@@ -61,12 +58,12 @@ class FlickerOverlay : public BaseEffect
     }
 
   protected:
-    uint32_t renderEffect(PixelView& pixels, RuntimePaletteInterface& palette,
-                          const EffectTimingContext& timingContext) override
+    void renderEffect(PixelView& pixels, RuntimePaletteInterface& palette,
+                      const EffectTimingContext& timingContext) override
     {
         if (pixels.size() == 0U)
         {
-            return defaultScheduleHintTicks();
+            return;
         }
 
         EffectsHelper::updatePalette(palette, settings_);
@@ -75,7 +72,7 @@ class FlickerOverlay : public BaseEffect
         const std::size_t envelopeCount = computeEnvelopeCount(pixels.size(), settings_.density);
         if (maxBlend == 0U || envelopeCount == 0U)
         {
-            return defaultScheduleHintTicks();
+            return;
         }
 
         const auto options = makeSamplingOptions();
@@ -93,8 +90,6 @@ class FlickerOverlay : public BaseEffect
 
             pixels[index] = blendColor(pixels[index], backgroundSampler(index), blendLevel);
         }
-
-        return defaultScheduleHintTicks();
     }
 
   private:

@@ -23,12 +23,14 @@ class ColorLoopEffect : public BaseEffect
     static constexpr uint32_t SyncTypeCode = 0x434C4F4Fu;
     static constexpr uint32_t DefaultPhaseRate = 218; // ≈ 10-second palette cycle at 30 FPS (65536 / 300 ticks)
 
-    explicit ColorLoopEffect(const uint32_t defaultScheduleHintTicks = BaseEffect::DefaultScheduleHintTicks)
-        : BaseEffect(defaultScheduleHintTicks)
-    {
-    }
+    ColorLoopEffect() = default;
 
     [[nodiscard]] uint32_t typeCode() const override { return SyncTypeCode; }
+
+    [[nodiscard]] uint32_t computeScheduleHint(const EffectTimingContext&) const override
+    {
+        return EffectsHelper::computeRateBasedScheduleHint(settings_.phaseRate);
+    }
 
     void setParameters(const std::span<std::pair<std::string_view, EffectParameterValue>>& parameters) override
     {
@@ -36,20 +38,19 @@ class ColorLoopEffect : public BaseEffect
     }
 
   protected:
-    uint32_t renderEffect(PixelView& pixels, RuntimePaletteInterface& palette,
-                          const EffectTimingContext& timingContext) override
+    void renderEffect(PixelView& pixels, RuntimePaletteInterface& palette,
+                      const EffectTimingContext& timingContext) override
     {
         EffectsHelper::updatePalette(palette, settings_);
 
         if (pixels.size() == 0U)
         {
-            return defaultScheduleHintTicks();
+            return;
         }
 
         auto sampler =
             ColorLoopSampler(palette, pixels.size(), timingContext, settings_, samplingOptionsForRender(pixels.size()));
         (void)lw::colors::palettes::writeSampleRange(sampler, pixels);
-        return defaultScheduleHintTicks();
     }
 
   private:

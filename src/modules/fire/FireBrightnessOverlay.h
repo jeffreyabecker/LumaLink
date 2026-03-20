@@ -20,10 +20,7 @@ class FireBrightnessOverlay : public BaseEffect
     static constexpr uint16_t DefaultMinimumLevel = 8192U;
     static constexpr uint16_t DefaultMaximumLevel = 65535U;
 
-    explicit FireBrightnessOverlay(const uint32_t defaultScheduleHintTicks = BaseEffect::DefaultScheduleHintTicks)
-        : BaseEffect(defaultScheduleHintTicks)
-    {
-    }
+    FireBrightnessOverlay() = default;
 
     [[nodiscard]] uint32_t typeCode() const override { return SyncTypeCode; }
 
@@ -44,7 +41,7 @@ class FireBrightnessOverlay : public BaseEffect
     }
 
   protected:
-    uint32_t renderEffect(PixelView& pixels, RuntimePaletteInterface&, const EffectTimingContext&) override
+    void renderEffect(PixelView& pixels, RuntimePaletteInterface&, const EffectTimingContext&) override
     {
         for (std::size_t index = 0; index < pixels.size(); ++index)
         {
@@ -62,8 +59,6 @@ class FireBrightnessOverlay : public BaseEffect
                 EffectsHelper::interpolateUnitU16(settings_.minimumLevel, settings_.maximumLevel, hotspot.level);
             pixels[index] = scaleColor(pixel, level);
         }
-
-        return defaultScheduleHintTicks();
     }
 
   private:

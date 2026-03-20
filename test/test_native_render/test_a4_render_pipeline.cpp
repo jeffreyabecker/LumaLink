@@ -172,9 +172,11 @@ class CountingEffect : public BaseEffect
   public:
     static constexpr uint32_t SyncTypeCode = 0x43544E47u;
 
-    explicit CountingEffect(const uint32_t defaultScheduleHintTicks = 10) : BaseEffect(defaultScheduleHintTicks) {}
+    explicit CountingEffect(const uint32_t scheduleHint = 10) : scheduleHint_(scheduleHint) {}
 
     [[nodiscard]] uint32_t typeCode() const override { return SyncTypeCode; }
+
+    [[nodiscard]] uint32_t computeScheduleHint(const PicoLED::Render::EffectTimingContext&) const override { return scheduleHint_; }
 
     uint32_t renderCount = 0;
     uint32_t lastRenderSequence = 0;
@@ -182,8 +184,8 @@ class CountingEffect : public BaseEffect
     uint32_t lastTickDelta = 0;
 
   protected:
-    uint32_t renderEffect(PixelView& pixels, PicoLED::RuntimePaletteInterface&,
-                          const PicoLED::Render::EffectTimingContext& timingContext) override
+    void renderEffect(PixelView& pixels, PicoLED::RuntimePaletteInterface&,
+                      const PicoLED::Render::EffectTimingContext& timingContext) override
     {
         ++renderCount;
         lastRenderSequence = timingContext.renderSequence;
@@ -194,9 +196,10 @@ class CountingEffect : public BaseEffect
         {
             pixels[0] = PicoLED::Color{static_cast<uint16_t>(timingContext.renderSequence + 1U), 0, 0, 0, 0};
         }
-
-        return defaultScheduleHintTicks();
     }
+
+  private:
+    uint32_t scheduleHint_ = 10;
 };
 
 class LifecycleTrackingEffect : public BaseEffect
@@ -204,9 +207,15 @@ class LifecycleTrackingEffect : public BaseEffect
   public:
     static constexpr uint32_t SyncTypeCode = 0x4C594645u;
 
-    explicit LifecycleTrackingEffect(const uint32_t defaultScheduleHintTicks) : BaseEffect(defaultScheduleHintTicks) {}
+    explicit LifecycleTrackingEffect(const uint32_t scheduleHint) : scheduleHint_(scheduleHint) {}
 
     [[nodiscard]] uint32_t typeCode() const override { return SyncTypeCode; }
+
+    [[nodiscard]] uint32_t computeScheduleHint(const PicoLED::Render::EffectTimingContext&) const override
+    {
+        lastReturnedScheduleHintTicks = scheduleHint_;
+        return scheduleHint_;
+    }
 
     uint32_t beginCalls = 0;
     uint32_t renderCalls = 0;
@@ -214,13 +223,13 @@ class LifecycleTrackingEffect : public BaseEffect
     uint32_t lastRenderedTickIndex = 0;
     uint32_t lastTickDelta = 0;
     uint32_t lastRenderedLength = 0;
-    uint32_t lastReturnedScheduleHintTicks = 0;
+    mutable uint32_t lastReturnedScheduleHintTicks = 0;
 
   protected:
     void onBegin(PixelView&, PicoLED::RuntimePaletteInterface&) override { ++beginCalls; }
 
-    uint32_t renderEffect(PixelView& pixels, PicoLED::RuntimePaletteInterface&,
-                          const PicoLED::Render::EffectTimingContext& timingContext) override
+    void renderEffect(PixelView& pixels, PicoLED::RuntimePaletteInterface&,
+                      const PicoLED::Render::EffectTimingContext& timingContext) override
     {
         ++renderCalls;
         lastRenderedRenderSequence = timingContext.renderSequence;
@@ -232,10 +241,10 @@ class LifecycleTrackingEffect : public BaseEffect
         {
             pixels[0] = PicoLED::Color{static_cast<uint16_t>(timingContext.renderSequence + 1U), 0, 0, 0, 0};
         }
-
-        lastReturnedScheduleHintTicks = defaultScheduleHintTicks();
-        return lastReturnedScheduleHintTicks;
     }
+
+  private:
+    uint32_t scheduleHint_ = 1;
 };
 
 class SolidColorEffect : public BaseEffect
@@ -243,26 +252,27 @@ class SolidColorEffect : public BaseEffect
   public:
     static constexpr uint32_t SyncTypeCode = 0x534F4C44u;
 
-    SolidColorEffect(const PicoLED::Color color, const uint32_t defaultScheduleHintTicks = 16)
-        : BaseEffect(defaultScheduleHintTicks), color_(color)
+    explicit SolidColorEffect(const PicoLED::Color color, const uint32_t scheduleHint = 16)
+        : scheduleHint_(scheduleHint), color_(color)
     {
     }
 
     [[nodiscard]] uint32_t typeCode() const override { return SyncTypeCode; }
 
+    [[nodiscard]] uint32_t computeScheduleHint(const PicoLED::Render::EffectTimingContext&) const override { return scheduleHint_; }
+
   protected:
-    uint32_t renderEffect(PixelView& pixels, PicoLED::RuntimePaletteInterface&,
-                          const PicoLED::Render::EffectTimingContext&) override
+    void renderEffect(PixelView& pixels, PicoLED::RuntimePaletteInterface&,
+                      const PicoLED::Render::EffectTimingContext&) override
     {
         for (std::size_t index = 0; index < pixels.size(); ++index)
         {
             pixels[index] = color_;
         }
-
-        return defaultScheduleHintTicks();
     }
 
   private:
+    uint32_t scheduleHint_ = 16;
     PicoLED::Color color_{};
 };
 
@@ -699,17 +709,20 @@ void test_render_pipeline_refreshes_generator_backed_palette_between_frames()
     TEST_ASSERT_TRUE(renderingManager.begin());
 
     TEST_ASSERT_TRUE(effectManager.registerEffect(
-        makeEffectRegistration("default-10", []() { return std::make_unique<PicoLED::Render::FillEffect>(10); })));
+        makeEffectRegistration("default-10", []() { return std::make_unique<PicoLED::Render::FillEffect>(); })));
     RenderPipeline pipeline(renderQueue.queue, &effectManager, &paletteManager);
     FakePixelBus* busPtr = adoptFakeBus(pipeline, "main", 4);
     TEST_ASSERT_TRUE(renderingManager.upsertSegment(makeConfiguredSegment("main", "cycle", "default-10")));
+
+    std::vector<PicoLED::RenderEffectParameterDto> parameters;
+    parameters.push_back(PicoLED::RenderEffectParameterDto{.id = "phase_rate", .value = int32_t{0}});
+    parameters.push_back(PicoLED::RenderEffectParameterDto{.id = "palette_step", .value = int32_t{8}});
+    TEST_ASSERT_TRUE(renderingManager.setSegmentEffectStage("main", 0U, makeEffectStage("", parameters)));
 
     TEST_ASSERT_TRUE(pipeline.loop());
     const std::array<PicoLED::Color, 4> firstFrame{busPtr->pixels()[0], busPtr->pixels()[1], busPtr->pixels()[2],
                                                    busPtr->pixels()[3]};
 
-    for (int i = 0; i < 9; ++i)
-        (void)pipeline.loop();
     TEST_ASSERT_TRUE(pipeline.loop());
     const std::array<PicoLED::Color, 4> secondFrame{busPtr->pixels()[0], busPtr->pixels()[1], busPtr->pixels()[2],
                                                     busPtr->pixels()[3]};
@@ -775,7 +788,7 @@ void test_render_pipeline_accepts_filter_only_effect_stage_sequences()
     TEST_ASSERT_TRUE(renderingManager.begin());
 
     auto overlayHalf = makeEffectRegistration(
-        "overlay-half", []() { return std::make_unique<PicoLED::Render::IntensityInTimeOverlay>(16); });
+        "overlay-half", []() { return std::make_unique<PicoLED::Render::IntensityInTimeOverlay>(); });
     overlayHalf.stageKind = PicoLED::Render::EffectStageKind::Filter;
     TEST_ASSERT_TRUE(effectManager.registerEffect(std::move(overlayHalf)));
 
@@ -914,7 +927,7 @@ void test_render_pipeline_applies_overlay_after_base_effect()
     TEST_ASSERT_TRUE(effectManager.registerEffect(makeEffectRegistration(
         "solid-red", []() { return std::make_unique<SolidColorEffect>(PicoLED::Color{2000, 0, 0, 0, 0}, 16); })));
     auto overlayHalf = makeEffectRegistration(
-        "overlay-half", []() { return std::make_unique<PicoLED::Render::IntensityInTimeOverlay>(16); });
+        "overlay-half", []() { return std::make_unique<PicoLED::Render::IntensityInTimeOverlay>(); });
     overlayHalf.stageKind = PicoLED::Render::EffectStageKind::Filter;
     TEST_ASSERT_TRUE(effectManager.registerEffect(std::move(overlayHalf)));
 
@@ -959,7 +972,7 @@ void test_render_pipeline_applies_overlay_phase_offset_fraction()
     TEST_ASSERT_TRUE(effectManager.registerEffect(makeEffectRegistration(
         "solid-red", []() { return std::make_unique<SolidColorEffect>(PicoLED::Color{2000, 0, 0, 0, 0}, 16); })));
     auto overlayShifted = makeEffectRegistration(
-        "overlay-shifted", []() { return std::make_unique<PicoLED::Render::IntensityInSpaceOverlay>(16); });
+        "overlay-shifted", []() { return std::make_unique<PicoLED::Render::IntensityInSpaceOverlay>(); });
     overlayShifted.stageKind = PicoLED::Render::EffectStageKind::Filter;
     TEST_ASSERT_TRUE(effectManager.registerEffect(std::move(overlayShifted)));
 
@@ -1388,7 +1401,8 @@ void test_base_effect_keeps_timing_separate_from_runtime_state()
 
     LifecycleTrackingEffect effect(10);
 
-    const uint32_t firstScheduleHintTicks = effect.render(firstView, *palette, makeTimingContext(0U, 0U));
+    effect.render(firstView, *palette, makeTimingContext(0U, 0U));
+    const uint32_t firstScheduleHintTicks = effect.computeScheduleHint(makeTimingContext(0U, 0U));
 
     TEST_ASSERT_EQUAL_UINT32(10, firstScheduleHintTicks);
     TEST_ASSERT_EQUAL_UINT32(1, effect.beginCalls);
@@ -1404,7 +1418,8 @@ void test_base_effect_keeps_timing_separate_from_runtime_state()
     lw::PixelView<PicoLED::Color> secondView(
         std::span<lw::PixelView<PicoLED::Color>::ChunkType>(secondChunks.data(), secondChunks.size()));
 
-    const uint32_t secondScheduleHintTicks = effect.render(secondView, *palette, makeTimingContext(1U, 1U));
+    effect.render(secondView, *palette, makeTimingContext(1U, 1U));
+    const uint32_t secondScheduleHintTicks = effect.computeScheduleHint(makeTimingContext(1U, 1U));
 
     TEST_ASSERT_EQUAL_UINT32(1, effect.beginCalls);
     TEST_ASSERT_EQUAL_UINT32(2, effect.renderCalls);
@@ -1433,6 +1448,21 @@ void test_effects_helper_relative_timing_matches_across_equal_tick_positions()
     TEST_ASSERT_EQUAL_UINT16(
         PicoLED::Render::EffectsHelper::computeTickTravelBlendState(fastCadence, 1000U, true).seamPosition,
         PicoLED::Render::EffectsHelper::computeTickTravelBlendState(coarseCadence, 1000U, true).seamPosition);
+}
+
+void test_effects_helper_tick_increment_model_consistent_across_rate_scale_pairs()
+{
+    const PicoLED::Render::EffectTimingContext fastRateTiming = makeTimingContext(64U, 64U);
+    const PicoLED::Render::EffectTimingContext slowRateTiming = makeTimingContext(128U, 128U);
+
+    TEST_ASSERT_EQUAL_UINT16(PicoLED::Render::EffectsHelper::computeTickCyclePhaseU16(fastRateTiming, 256U),
+                             PicoLED::Render::EffectsHelper::computeTickCyclePhaseU16(slowRateTiming, 128U));
+    TEST_ASSERT_EQUAL_UINT32(
+        static_cast<uint32_t>(PicoLED::Render::EffectsHelper::computeTickPalettePhaseIndex(fastRateTiming, 256U)),
+        static_cast<uint32_t>(PicoLED::Render::EffectsHelper::computeTickPalettePhaseIndex(slowRateTiming, 128U)));
+    TEST_ASSERT_EQUAL_UINT16(
+        PicoLED::Render::EffectsHelper::computeTickTravelBlendState(fastRateTiming, 256U, false).seamPosition,
+        PicoLED::Render::EffectsHelper::computeTickTravelBlendState(slowRateTiming, 128U, false).seamPosition);
 }
 
 void test_render_pipeline_pipeline_cadence_index_increments_per_call()
@@ -1591,6 +1621,7 @@ static int runUnitySuite()
     RUN_TEST(test_render_pipeline_delete_stage_mutation_shifts_remaining_stages);
     RUN_TEST(test_base_effect_keeps_timing_separate_from_runtime_state);
     RUN_TEST(test_effects_helper_relative_timing_matches_across_equal_tick_positions);
+    RUN_TEST(test_effects_helper_tick_increment_model_consistent_across_rate_scale_pairs);
     RUN_TEST(test_render_pipeline_pipeline_cadence_index_increments_per_call);
     RUN_TEST(test_render_segment_state_mode_behaviors_preserved_under_cadence_scheduling);
     RUN_TEST(test_render_segment_state_multi_stage_uses_single_shared_timing_context);

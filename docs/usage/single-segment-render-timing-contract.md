@@ -22,10 +22,11 @@ Implemented now:
 - `RenderPipeline` owns cadence indexing and passes one shared timing basis into all stages rendered for a segment.
 - `RenderSegmentState` uses `nextEligibleFrameIndex` rather than `nextFrameDueAtMs`.
 - effects receive `EffectTimingContext`, which now exposes only render count, fixed-quantum tick index, and tick delta.
-- the fixed global `CadenceQuantumMs` assumption remains authoritative in the scheduler, but that quantum is no longer duplicated into the effect-facing contract.
+- one tick now means one pipeline invocation; the effect-facing contract no longer carries or names any millisecond quantum.
 - shared timing helpers derive relative progression from tick position rather than silently treating render count as time.
 - first-party timing-sensitive effects and overlays use `_rate` ids as the preferred public timing controls, with legacy aliases retained only as compatibility shims where still needed.
 - native render coverage asserts cadence-invariant behavior across different cadence quanta and shared-clock behavior across mixed stage pipelines.
+- rendering and scheduling are split explicitly: `renderEffect(...)` writes pixels only, and `computeScheduleHint(...)` is queried separately after the stage render pass.
 
 ## Timing Domains
 
@@ -74,16 +75,19 @@ That means:
 
 Public timing controls now prefer `_rate` naming such as `phase_rate`, `travel_rate`, `cycle_rate`, and `spawn_rate`.
 
-These controls are documented as relative tick spans against the cadence-owned render model, not as wall-clock millisecond promises.
+These controls are documented as phase or state increments per tick against the cadence-owned render model, not as wall-clock millisecond promises.
 
 Legacy `*_time_ms` aliases may still appear in compatibility paths or older simulator specs, but they should be treated as legacy labels over the same relative progression semantics.
 
 ### 6. Delay Hint
 
-The value returned by `BaseEffect::render(...)` is a scheduler hint.
+`BaseEffect::computeScheduleHint(...)` is the scheduler hint path.
 
-- it is used to determine the next eligible render point in cadence ticks,
-- it is not an independent effect-owned clock,
+- `BaseEffect::render(...)` and `renderEffect(...)` write pixels only and do not return a schedule value,
+- `RenderSegmentState` queries `computeScheduleHint(...)` after all stages render and uses the minimum returned value to advance `nextEligibleFrameIndex`,
+- the base implementation returns `1`, which means render again on the next cadence tick,
+- skip-safe effects whose pixels are a pure function of `tickIndex` may override the hint with a rate-derived value,
+- stateful effects that advance from `tickDelta` should keep the base default and therefore render every tick,
 - the scheduler clamps invalid or zero-valued hints to one tick when computing cadence eligibility.
 
 ## Naming Contract
@@ -120,6 +124,7 @@ The following helpers define the shared timing contract and must stay aligned wi
 - `EffectsHelper::computeTickCyclePhaseU16(...)`
 - `EffectsHelper::computeTickPalettePhaseIndex(...)`
 - `EffectsHelper::computeTickTravelBlendState(...)`
+- `EffectsHelper::computeRateBasedScheduleHint(...)`
 - `WaveformEngine::computeLevelU16(...)`
 - `EffectsHelper::applySettingsFromParameters(...)` timing-parameter parsing branches
 - effect descriptor creation in `EffectsCoreModule.cpp` for public timing parameter ids and titles
@@ -158,9 +163,16 @@ That coverage exists to lock in cadence-owned relative behavior so future effect
 
 Multiple stages on one segment must share one timing context even when they request different scheduling hints.
 
+### Schedule-Hint Coverage
+
+Native coverage should prove both scheduling classes explicitly.
+
+- skip-safe effects must render identical pixels when called every tick or only at their computed hint stride for the same `tickIndex` values,
+- stateful effects must ignore schedule-hint widening and continue treating `tickDelta` as their advancement source.
+
 ## Remaining Follow-On Work
 
 - continue removing stale docs and examples that still present legacy `*_time_ms` names as the primary API,
 - keep future effect additions aligned with `_rate` naming and cadence-owned timing context,
 - carry the same timing vocabulary into broader render-loop lifecycle documentation as that work progresses,
-- follow on by moving `CadenceQuantumMs` validation and delay quantization fully into the renderer seam so `RenderSegmentState` no longer needs a per-call quantum argument.
+- continue auditing adjacent simulator and usage docs so any remaining references to old ms-period language are either removed or marked as historical context only.

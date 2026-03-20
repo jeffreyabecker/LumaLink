@@ -25,30 +25,31 @@ class WipeTravelEffect : public BaseEffect
     using BackgroundMode = EffectsHelper::BackgroundMode;
     using TravelMode = EffectsHelper::TravelMode;
 
-    explicit WipeTravelEffect(const uint32_t defaultScheduleHintTicks = BaseEffect::DefaultScheduleHintTicks)
-        : BaseEffect(defaultScheduleHintTicks)
-    {
-    }
+    WipeTravelEffect() = default;
 
     [[nodiscard]] uint32_t typeCode() const override { return SyncTypeCode; }
+
+    [[nodiscard]] uint32_t computeScheduleHint(const EffectTimingContext&) const override
+    {
+        return EffectsHelper::computeRateBasedScheduleHint(settings_.travelRate);
+    }
 
     void setParameters(const std::span<std::pair<std::string_view, EffectParameterValue>>& parameters) override
     {
         settings_ = EffectsHelper::applySettingsFromParameters(parameters, settings_);
     }
 
-    uint32_t renderEffect(PixelView& pixels, RuntimePaletteInterface& palette,
-                          const EffectTimingContext& timingContext) override
+    void renderEffect(PixelView& pixels, RuntimePaletteInterface& palette,
+                      const EffectTimingContext& timingContext) override
     {
         EffectsHelper::updatePalette(palette, settings_);
 
         if (pixels.size() == 0U)
         {
-            return defaultScheduleHintTicks();
+            return;
         }
 
         (void)EffectsHelper::writeEffectSamples<WipeTravelSampler>(pixels, palette, timingContext, settings_);
-        return defaultScheduleHintTicks();
     }
 
   private:

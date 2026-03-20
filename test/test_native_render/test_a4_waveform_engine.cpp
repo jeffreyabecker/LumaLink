@@ -54,7 +54,6 @@ void test_waveform_engine_phase_skew_controls_pulse_duty_window()
 void test_waveform_engine_phase_skew_moves_triangle_low_point()
 {
     Settings symmetricSettings;
-    symmetricSettings.cycleRate = 1000;
     symmetricSettings.waveform = Waveform::Triangle;
     symmetricSettings.phaseSkew = PicoLED::Render::WaveformEngine::SymmetricPhaseSkewU16;
 
@@ -62,9 +61,9 @@ void test_waveform_engine_phase_skew_moves_triangle_low_point()
     skewedSettings.phaseSkew = PicoLED::Render::EffectsHelper::sanitizeUnitIntervalU16(0.25f);
 
     const uint16_t symmetricLevel =
-        PicoLED::Render::WaveformEngine::computeLevelU16(makeTimingContext(250U, 250U), symmetricSettings);
+        PicoLED::Render::WaveformEngine::computeLevelForPhaseU16(16384U, symmetricSettings);
     const uint16_t skewedLevel =
-        PicoLED::Render::WaveformEngine::computeLevelU16(makeTimingContext(250U, 250U), skewedSettings);
+        PicoLED::Render::WaveformEngine::computeLevelForPhaseU16(16384U, skewedSettings);
 
     TEST_ASSERT_TRUE(skewedLevel < symmetricLevel);
     TEST_ASSERT_TRUE(skewedLevel <= 2U);

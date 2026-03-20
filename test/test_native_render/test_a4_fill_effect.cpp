@@ -98,13 +98,15 @@ void assertPixelsEqual(const std::vector<PicoLED::Color>& actual, const std::vec
 
 void test_fill_effect_matches_legacy_default_fill_when_motion_is_zero()
 {
-    PicoLED::Render::FillEffect effect(16);
+    PicoLED::Render::FillEffect effect{};
     PicoLED::RuntimePalette palette =
         PicoLED::RuntimePalette::parse(PicoLED::makeFullRangeStopPaletteSource("000033", "00FFCC").c_str());
     PixelSurface surface(4);
 
-    const uint32_t scheduleHintTicks = effect.render(surface.view(), palette, makeTimingContext(0U, 0U));
-    TEST_ASSERT_EQUAL_UINT32(16, scheduleHintTicks);
+    const PicoLED::Render::EffectTimingContext timingContext = makeTimingContext(0U, 0U);
+    (void)effect.render(surface.view(), palette, timingContext);
+    const uint32_t scheduleHintTicks = effect.computeScheduleHint(timingContext);
+    TEST_ASSERT_EQUAL_UINT32(6U, scheduleHintTicks);
 
     std::vector<PicoLED::Color> expected(4);
     const size_t written = lw::colors::palettes::samplePalette(palette, static_cast<size_t>(0), expected);
@@ -114,7 +116,7 @@ void test_fill_effect_matches_legacy_default_fill_when_motion_is_zero()
 
 void test_fill_effect_phase_rate_scrolls_palette_sampling_over_time()
 {
-    PicoLED::Render::FillEffect effect(16);
+    PicoLED::Render::FillEffect effect{};
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
         {PicoLED::Render::EffectsHelper::PhaseRateParameterId, makeIntValue(256)},
     };
@@ -142,8 +144,8 @@ void test_fill_effect_phase_rate_scrolls_palette_sampling_over_time()
 
 void test_fill_effect_equal_relative_phase_progress_matches_across_scaled_phase_spans()
 {
-    PicoLED::Render::FillEffect fastEffect(16);
-    PicoLED::Render::FillEffect slowEffect(16);
+    PicoLED::Render::FillEffect fastEffect{};
+    PicoLED::Render::FillEffect slowEffect{};
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> fastParameters = {
         {PicoLED::Render::EffectsHelper::PhaseRateParameterId, makeIntValue(256)},
     };
@@ -170,8 +172,8 @@ void test_fill_effect_equal_relative_phase_progress_matches_across_scaled_phase_
 
 void test_fill_effect_matches_equal_tick_position_across_different_cadence_quanta()
 {
-    PicoLED::Render::FillEffect fastCadenceEffect(16);
-    PicoLED::Render::FillEffect coarseCadenceEffect(16);
+    PicoLED::Render::FillEffect fastCadenceEffect{};
+    PicoLED::Render::FillEffect coarseCadenceEffect{};
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
         {PicoLED::Render::EffectsHelper::PhaseRateParameterId, makeIntValue(256)},
     };
@@ -193,7 +195,7 @@ void test_fill_effect_matches_equal_tick_position_across_different_cadence_quant
 
 void test_fill_effect_parameter_updates_preserve_existing_sampling_settings()
 {
-    PicoLED::Render::FillEffect effect(16);
+    PicoLED::Render::FillEffect effect{};
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
         {PicoLED::Render::EffectsHelper::PhaseRateParameterId, makeIntValue(256)},
         {PicoLED::Render::EffectsHelper::WrapModeParameterId,
@@ -228,7 +230,7 @@ void test_fill_effect_parameter_updates_preserve_existing_sampling_settings()
 
 void test_fill_effect_scale_palette_sets_scaled_sample_count_for_direct_fill_sampling()
 {
-    PicoLED::Render::FillEffect effect(16);
+    PicoLED::Render::FillEffect effect{};
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
         {PicoLED::Render::EffectsHelper::PhaseRateParameterId, makeIntValue(256)},
         {PicoLED::Render::EffectsHelper::ScalePaletteParameterId, makeBoolValue(true)},
@@ -259,7 +261,7 @@ void test_fill_effect_scale_palette_sets_scaled_sample_count_for_direct_fill_sam
 
 void test_fill_effect_palette_step_controls_palette_advancement()
 {
-    PicoLED::Render::FillEffect effect(16);
+    PicoLED::Render::FillEffect effect{};
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
         {PicoLED::Render::EffectsHelper::PaletteStepParameterId, makeIntValue(7)},
     };
@@ -272,6 +274,41 @@ void test_fill_effect_palette_step_controls_palette_advancement()
 
     TEST_ASSERT_EQUAL_UINT32(1, palette.updateCallCount);
     TEST_ASSERT_EQUAL_UINT32(7, palette.lastStep);
+}
+
+void test_fill_effect_skip_safe_produces_identical_pixels_at_hint_stride()
+{
+    PicoLED::Render::FillEffect continuousEffect{};
+    PicoLED::Render::FillEffect skippedEffect{};
+    std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
+        {PicoLED::Render::EffectsHelper::PhaseRateParameterId, makeIntValue(256)},
+    };
+    continuousEffect.setParameters(parameters);
+    skippedEffect.setParameters(parameters);
+
+    PicoLED::RuntimePalette continuousPalette = PicoLED::RuntimePalette::parse(
+        (std::string("0,000000|127,FF0000|") +
+         std::to_string(static_cast<unsigned long long>(PicoLED::PaletteDomainMaxIndex)) + ",FFFFFF")
+            .c_str());
+    PicoLED::RuntimePalette skippedPalette = PicoLED::RuntimePalette::parse(
+        (std::string("0,000000|127,FF0000|") +
+         std::to_string(static_cast<unsigned long long>(PicoLED::PaletteDomainMaxIndex)) + ",FFFFFF")
+            .c_str());
+    PixelSurface continuousSurface(4);
+    PixelSurface skippedSurface(4);
+
+    const PicoLED::Render::EffectTimingContext firstTimingContext = makeTimingContext(0U, 0U);
+    const uint32_t hintStride = continuousEffect.computeScheduleHint(firstTimingContext);
+    TEST_ASSERT_EQUAL_UINT32(8U, hintStride);
+
+    for (uint32_t tick = 0; tick <= hintStride; ++tick)
+    {
+        (void)continuousEffect.render(continuousSurface.view(), continuousPalette, makeTimingContext(tick, tick));
+    }
+
+    (void)skippedEffect.render(skippedSurface.view(), skippedPalette, makeTimingContext(hintStride, hintStride));
+
+    assertPixelsEqual(continuousSurface.pixels(), skippedSurface.pixels());
 }
 
 void test_effects_helper_parses_palette_sample_options_when_settings_expose_sampling_options()
@@ -313,6 +350,7 @@ static int runUnitySuite()
     RUN_TEST(test_fill_effect_parameter_updates_preserve_existing_sampling_settings);
     RUN_TEST(test_fill_effect_scale_palette_sets_scaled_sample_count_for_direct_fill_sampling);
     RUN_TEST(test_fill_effect_palette_step_controls_palette_advancement);
+    RUN_TEST(test_fill_effect_skip_safe_produces_identical_pixels_at_hint_stride);
     RUN_TEST(test_effects_helper_parses_palette_sample_options_when_settings_expose_sampling_options);
     return UNITY_END();
 }
