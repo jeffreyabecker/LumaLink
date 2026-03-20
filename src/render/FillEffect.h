@@ -29,7 +29,7 @@ class FillEffect : public BaseEffect
 
     void setParameters(const EffectParameterSet& parameters, EffectRenderingContext& context) override
     {
-      settings_ = EffectsHelper::applySettingsFromParameters(parameters, context, settings_);
+        settings_ = EffectsHelper::applySettingsFromParameters(parameters, context, settings_);
     }
 
   protected:
@@ -44,7 +44,7 @@ class FillEffect : public BaseEffect
         }
 
         const size_t phaseOffset =
-          EffectsHelper::computeTickPalettePhaseIndex(timingContext, settings_.scrollRate, uint16_t{0U});
+            EffectsHelper::computeTickPalettePhaseIndex(timingContext, settings_.scrollRate, uint16_t{0U});
         (void)lw::colors::palettes::samplePalette(palette, static_cast<size_t>(phaseOffset), pixels,
                                                   EffectsHelper::samplingOptionsForRender(settings_, pixels.size()));
     }
