@@ -38,6 +38,28 @@ inline constexpr std::string_view ScalePaletteParameterId = "scale_palette";
 inline constexpr std::string_view PaletteStepParameterId = "palette_step";
 inline constexpr uint32_t DefaultPaletteStep = 1U;
 
+// Fixed-point rate representation used by all shared timing helpers.
+// Rate parameters are stored and consumed as Q5 values: 5 fractional bits, uint32_t container.
+// rateToQ5(N) maps a whole-number rate N to Q5; floatToRateQ5(f) maps a fractional rate.
+// Sub-1 rates: Q5=16 = rate 0.5 (phase advance every 2 ticks), Q5=1 = rate 1/32.
+// Maximum representable whole-number rate: 10000 → Q5 = 320000 (fits in uint32_t).
+inline constexpr uint32_t RateQ5FractionalBits = 5U;
+inline constexpr uint32_t RateQ5Scale = 1U << RateQ5FractionalBits;
+
+[[nodiscard]] inline constexpr uint32_t rateToQ5(const uint32_t integerRate)
+{
+    return integerRate * RateQ5Scale;
+}
+
+[[nodiscard]] inline uint32_t floatToRateQ5(const float floatRate)
+{
+    if (floatRate <= 0.0f)
+    {
+        return 0U;
+    }
+    return static_cast<uint32_t>(floatRate * static_cast<float>(RateQ5Scale) + 0.5f);
+}
+
 inline constexpr std::string_view BackgroundModeBlack = "black";
 inline constexpr std::string_view BackgroundModeWhite = "white";
 inline constexpr std::string_view BackgroundModeFill = "fill";
@@ -352,19 +374,20 @@ class BackgroundColorSampler
     return static_cast<uint16_t>(scaled / static_cast<uint64_t>(denominator));
 }
 
-// rate = phase units advanced per single tick; one full U16 cycle takes 65536 / rate ticks.
-// At 30 FPS: rate ≈ 218 gives a 10-second cycle; rate ≈ 2185 gives a 1-second cycle.
-// This is the canonical interpretation of all _rate parameters across helpers and effects.
-[[nodiscard]] inline uint32_t computeRateIncrement(const uint32_t tickDelta, const uint32_t rate)
+// All _rate parameters are stored as Q5 fixed-point (see RateQ5FractionalBits).
+// rateToQ5(218) ≈ 10-second cycle at 30 FPS; rateToQ5(2185) ≈ 1-second cycle at 30 FPS.
+// Sub-1 rates: Q5=16 (rate 0.5) produces a visible phase change every 2 ticks.
+// Uses uint64_t intermediate to avoid overflow before the right-shift.
+[[nodiscard]] inline uint32_t computeRateIncrement(const uint32_t tickDelta, const uint32_t rateQ5)
 {
-    return tickDelta * rate;
+    return static_cast<uint32_t>((static_cast<uint64_t>(tickDelta) * rateQ5) >> RateQ5FractionalBits);
 }
 
-// Returns the U16 phase position at the current tick: (tickIndex * rate) % 65536.
-// rate = 0 returns 0 (frozen). Higher rate = faster animation.
-[[nodiscard]] inline uint16_t computeTickCyclePhaseU16(const EffectTimingContext& timingContext, const uint32_t rate)
+// Returns the U16 phase position at the current tick using a Q5 rate.
+// rateQ5 = 0 returns 0 (frozen). Higher rateQ5 = faster animation.
+[[nodiscard]] inline uint16_t computeTickCyclePhaseU16(const EffectTimingContext& timingContext, const uint32_t rateQ5)
 {
-    return static_cast<uint16_t>(computeRateIncrement(timingContext.tickIndex, rate));
+    return static_cast<uint16_t>(computeRateIncrement(timingContext.tickIndex, rateQ5));
 }
 
 struct TravelBlendState
@@ -373,8 +396,8 @@ struct TravelBlendState
 };
 
 // Returns the palette domain index [0, PaletteDomainMaxIndex] at the current tick.
-// rate = 0 returns phaseOffset only (frozen). Higher rate = faster palette scroll.
-[[nodiscard]] inline size_t computeTickPalettePhaseIndex(const EffectTimingContext& timingContext, const uint32_t rate,
+// rateQ5 = 0 returns phaseOffset only (frozen). Higher rateQ5 = faster palette scroll.
+[[nodiscard]] inline size_t computeTickPalettePhaseIndex(const EffectTimingContext& timingContext, const uint32_t rateQ5,
                                                          const uint16_t phaseOffsetFraction)
 {
     static constexpr size_t PaletteDomainSize = static_cast<size_t>(PicoLED::PaletteDomainMaxIndex) + 1U;
@@ -382,36 +405,36 @@ struct TravelBlendState
         (static_cast<uint64_t>(phaseOffsetFraction) * static_cast<uint64_t>(PaletteDomainSize - 1U) + 32767ULL) /
         65535ULL;
 
-    const uint16_t phaseU16 = static_cast<uint16_t>(computeRateIncrement(timingContext.tickIndex, rate));
+    const uint16_t phaseU16 = static_cast<uint16_t>(computeRateIncrement(timingContext.tickIndex, rateQ5));
     const size_t animatedPhase =
         static_cast<size_t>(static_cast<uint64_t>(phaseU16) * static_cast<uint64_t>(PaletteDomainSize) / 65536ULL);
     return (phaseOffset + animatedPhase) % PaletteDomainSize;
 }
 
-[[nodiscard]] inline size_t computeTickPalettePhaseIndex(const EffectTimingContext& timingContext, const uint32_t rate,
+[[nodiscard]] inline size_t computeTickPalettePhaseIndex(const EffectTimingContext& timingContext, const uint32_t rateQ5,
                                                          const float phaseOffsetFraction = 0.0f)
 {
-    return computeTickPalettePhaseIndex(timingContext, rate, sanitizeUnitIntervalU16(phaseOffsetFraction));
+    return computeTickPalettePhaseIndex(timingContext, rateQ5, sanitizeUnitIntervalU16(phaseOffsetFraction));
 }
 
 // Returns the seam blend state for travelling effects at the current tick.
-// rate = 0 returns the default state (seam past all pixels; full foreground visible).
+// rateQ5 = 0 returns the default state (seam past all pixels; full foreground visible).
 // bounceRefill = false: forward sweep; bounceRefill = true: forward then backward bounce.
 [[nodiscard]] inline TravelBlendState computeTickTravelBlendState(const EffectTimingContext& timingContext,
-                                                                  const uint32_t rate, const bool bounceRefill)
+                                                                  const uint32_t rateQ5, const bool bounceRefill)
 {
-    if (rate == 0U)
+    if (rateQ5 == 0U)
     {
         return TravelBlendState{};
     }
 
     if (!bounceRefill)
     {
-        return TravelBlendState{computeTickCyclePhaseU16(timingContext, rate)};
+        return TravelBlendState{computeTickCyclePhaseU16(timingContext, rateQ5)};
     }
 
     // Bounce: first half of U16 domain is forward sweep, second half is backward sweep.
-    const uint16_t fullPhase = computeTickCyclePhaseU16(timingContext, rate);
+    const uint16_t fullPhase = computeTickCyclePhaseU16(timingContext, rateQ5);
     const uint16_t halfPhase = fullPhase <= 32767U ? fullPhase : static_cast<uint16_t>(65535U - fullPhase);
     return TravelBlendState{scaleClosedRatioToU16(halfPhase, 32767U)};
 }
@@ -591,9 +614,13 @@ applySettingsFromParameters(const std::span<std::pair<std::string_view, EffectPa
         {
             if (parameterId == PhaseRateParameterId)
             {
-                if (const int32_t* concreteValue = std::get_if<int32_t>(&value))
+                if (const int32_t* iv = std::get_if<int32_t>(&value))
                 {
-                    settings.phaseRate = sanitizeTickCount(*concreteValue);
+                    settings.phaseRate = rateToQ5(sanitizeTickCount(*iv));
+                }
+                else if (const float* fv = std::get_if<float>(&value))
+                {
+                    settings.phaseRate = floatToRateQ5(*fv);
                 }
 
                 continue;
@@ -604,9 +631,13 @@ applySettingsFromParameters(const std::span<std::pair<std::string_view, EffectPa
         {
             if (parameterId == TravelRateParameterId)
             {
-                if (const int32_t* concreteValue = std::get_if<int32_t>(&value))
+                if (const int32_t* iv = std::get_if<int32_t>(&value))
                 {
-                    settings.travelRate = sanitizeTickCount(*concreteValue);
+                    settings.travelRate = rateToQ5(sanitizeTickCount(*iv));
+                }
+                else if (const float* fv = std::get_if<float>(&value))
+                {
+                    settings.travelRate = floatToRateQ5(*fv);
                 }
 
                 continue;
@@ -617,9 +648,13 @@ applySettingsFromParameters(const std::span<std::pair<std::string_view, EffectPa
         {
             if (parameterId == CycleRateParameterId)
             {
-                if (const int32_t* concreteValue = std::get_if<int32_t>(&value))
+                if (const int32_t* iv = std::get_if<int32_t>(&value))
                 {
-                    settings.cycleRate = sanitizeTickCount(*concreteValue);
+                    settings.cycleRate = rateToQ5(sanitizeTickCount(*iv));
+                }
+                else if (const float* fv = std::get_if<float>(&value))
+                {
+                    settings.cycleRate = floatToRateQ5(*fv);
                 }
 
                 continue;
@@ -650,9 +685,13 @@ applySettingsFromParameters(const std::span<std::pair<std::string_view, EffectPa
         {
             if (parameterId == SpawnRateParameterId)
             {
-                if (const int32_t* concreteValue = std::get_if<int32_t>(&value))
+                if (const int32_t* iv = std::get_if<int32_t>(&value))
                 {
-                    settings.spawnRate = sanitizeTickCount(*concreteValue);
+                    settings.spawnRate = rateToQ5(sanitizeTickCount(*iv));
+                }
+                else if (const float* fv = std::get_if<float>(&value))
+                {
+                    settings.spawnRate = floatToRateQ5(*fv);
                 }
 
                 continue;
@@ -930,17 +969,30 @@ void writeEffectSamples(PixelView& pixels, RuntimePaletteInterface& palette, con
 }
 
 // Density divisor used by computeRateBasedScheduleHint. Yields roughly 2-second
-// skip windows at the default 218 rate (218 / 32 ≈ 7 ticks).
+// skip windows at the default rateToQ5(218) rate ((218 >> 5) / 32 = 6 ticks).
 inline constexpr uint32_t DefaultScheduleHintDensity = 32U;
 
-// Converts a rate parameter to a cadence-tick schedule hint.
-// Returns max(1, rate / densityDivisor). Effects call this from computeScheduleHint
-// when their output only varies with the tick-based phase — that is, when frames
-// separated by the hint distance would produce identical pixels.
+// Converts a Q5 rate to a cadence-tick schedule hint.
+// rateQ5 = 0: returns 1 (frozen effect; render every tick for liveness).
+// rateQ5 < RateQ5Scale (sub-1 rate): returns RateQ5Scale / rateQ5 — the tick distance
+//   between visible phase advances (e.g. Q5=16 → hint=2, phase changes every 2 ticks).
+// rateQ5 >= RateQ5Scale (integer rate): returns max(1, (rateQ5 >> bits) / densityDivisor),
+//   which is the same coarse density window as the pre-Q5 formula.
 [[nodiscard]] inline uint32_t computeRateBasedScheduleHint(
-    const uint32_t rate, const uint32_t densityDivisor = DefaultScheduleHintDensity)
+    const uint32_t rateQ5, const uint32_t densityDivisor = DefaultScheduleHintDensity)
 {
-    return std::max(1U, rate / densityDivisor);
+    if (rateQ5 == 0U)
+    {
+        return 1U;
+    }
+
+    if (rateQ5 < RateQ5Scale)
+    {
+        // Sub-1 rate: one visible phase change occurs every (RateQ5Scale / rateQ5) ticks.
+        return RateQ5Scale / rateQ5;
+    }
+
+    return std::max(uint32_t{1U}, (rateQ5 >> RateQ5FractionalBits) / densityDivisor);
 }
 
 } // namespace PicoLED::Render::EffectsHelper

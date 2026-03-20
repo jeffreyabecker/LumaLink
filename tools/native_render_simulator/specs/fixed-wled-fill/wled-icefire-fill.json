@@ -1,0 +1,17 @@
+{
+    "title": "WLED Icefire Fill",
+    "pixelCount": 768,
+    "durationMs": 60000,
+    "outputFormat": "RGB8",
+    "palette": "0,000000|237,00092D|478,0026FF|598,0364FF|723,17C7FF|871,64EBFF|1023,FFFFFF",
+    "effects": [
+        {
+            "effects.core.default": {
+                "phase_rate": 20,
+                "wrap_mode": "mirror",
+                "scale_palette": true,
+                "palette_step": 1
+            }
+        }
+    ]
+}

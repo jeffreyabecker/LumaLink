@@ -1,0 +1,30 @@
+{
+    "title": "Fire Chroma Brightness Encoded Fill",
+    "pixelCount": 768,
+    "durationMs": 60000,
+    "outputFormat": "RGB8",
+    "palette": {
+        "id": "effects.fire.chroma-palette",
+        "palette_resolution": 64,
+        "cooling_bias": 55,
+        "flare_intensity": 120,
+        "phase_rate": 128,
+        "hotspot_threshold": 176
+    },
+    "effects": [
+        {
+            "effects.core.default": {
+                "phase_rate": 0,
+                "scale_palette": true,
+                "palette_step": 1
+            }
+        },
+        {
+            "effects.fire.brightness-overlay": {
+                "minimum_level": 0.125,
+                "maximum_level": 1.0,
+                "hotspot_source": "encoded_only"
+            }
+        }
+    ]
+}

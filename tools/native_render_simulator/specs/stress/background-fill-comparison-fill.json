@@ -1,0 +1,26 @@
+{
+    "title": "Background Fill Comparison Fill",
+    "pixelCount": 768,
+    "durationMs": 60000,
+    "outputFormat": "RGB8",
+    "palette": "0,01020E|132,020523|402,0D875C|482,2BFFC1|562,F707F9|643,C111D0|723,27FF9A|803,04D5EC|883,27FC87|964,C1D5FD|1023,FFF9FF",
+    "effects": [
+        {
+            "effects.core.default": {
+                "phase_rate": 0,
+                "scale_palette": true,
+                "palette_step": 1
+            }
+        },
+        {
+            "effects.core.intensity-in-space-overlay": {
+                "phase_rate": 256,
+                "minimum_level": 0.0,
+                "maximum_level": 1.0,
+                "waveform": "triangle",
+                "background_mode": "fill",
+                "palette_step": 1
+            }
+        }
+    ]
+}

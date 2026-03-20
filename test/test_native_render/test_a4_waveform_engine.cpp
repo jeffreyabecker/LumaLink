@@ -23,7 +23,7 @@ PicoLED::Render::EffectTimingContext makeTimingContext(const uint32_t positionUn
 void test_waveform_engine_phase_offset_shifts_pulse_phase()
 {
     Settings settings;
-    settings.cycleRate = 1000;
+    settings.cycleRate = PicoLED::Render::EffectsHelper::rateToQ5(1000U);
     settings.waveform = Waveform::Pulse;
     settings.phaseOffsetFraction = PicoLED::Render::EffectsHelper::sanitizeUnitIntervalU16(0.75f);
 
@@ -38,7 +38,7 @@ void test_waveform_engine_phase_offset_shifts_pulse_phase()
 void test_waveform_engine_phase_skew_controls_pulse_duty_window()
 {
     Settings settings;
-    settings.cycleRate = 1000;
+    settings.cycleRate = PicoLED::Render::EffectsHelper::rateToQ5(1000U);
     settings.waveform = Waveform::Pulse;
     settings.phaseSkew = PicoLED::Render::EffectsHelper::sanitizeUnitIntervalU16(0.25f);
 
@@ -72,7 +72,7 @@ void test_waveform_engine_phase_skew_moves_triangle_low_point()
 void test_waveform_engine_minimum_and_maximum_levels_bound_output()
 {
     Settings settings;
-    settings.cycleRate = 1000;
+    settings.cycleRate = PicoLED::Render::EffectsHelper::rateToQ5(1000U);
     settings.waveform = Waveform::Pulse;
     settings.minimumLevel = PicoLED::Render::EffectsHelper::sanitizeUnitIntervalU16(0.25f);
     settings.maximumLevel = PicoLED::Render::EffectsHelper::sanitizeUnitIntervalU16(0.75f);
@@ -87,7 +87,7 @@ void test_waveform_engine_minimum_and_maximum_levels_bound_output()
 void test_waveform_engine_swaps_reversed_minimum_and_maximum_levels()
 {
     Settings settings;
-    settings.cycleRate = 1000;
+    settings.cycleRate = PicoLED::Render::EffectsHelper::rateToQ5(1000U);
     settings.waveform = Waveform::Pulse;
     settings.minimumLevel = PicoLED::Render::EffectsHelper::sanitizeUnitIntervalU16(0.80f);
     settings.maximumLevel = PicoLED::Render::EffectsHelper::sanitizeUnitIntervalU16(0.20f);

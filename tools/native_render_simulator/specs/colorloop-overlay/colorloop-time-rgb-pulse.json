@@ -1,0 +1,26 @@
+{
+    "title": "ColorLoop Time RGB - Pulse",
+    "pixelCount": 600,
+    "durationMs": 15000,
+    "outputFormat": "RGB8",
+    "palette": "0,FF0000|511,00FF00|1023,0000FF",
+    "effects": [
+        {
+            "effects.core.colorloop": {
+                "phase_rate": 0,
+                "scale_palette": true,
+                "palette_step": 1
+            }
+        },
+        {
+            "effects.core.intensity-in-time-overlay": {
+                "cycle_rate": 1,
+                "minimum_level": 0.0,
+                "maximum_level": 1.0,
+                "waveform": "pulse",
+                "background_mode": "black",
+                "palette_step": 1
+            }
+        }
+    ]
+}

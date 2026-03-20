@@ -1,0 +1,26 @@
+{
+    "title": "Fill Single Color Space Sine",
+    "pixelCount": 768,
+    "durationMs": 60000,
+    "outputFormat": "RGB8",
+    "palette": "0,FF4000|1023,FF4000",
+    "effects": [
+        {
+            "effects.core.default": {
+                "phase_rate": 0,
+                "scale_palette": true,
+                "palette_step": 1
+            }
+        },
+        {
+            "effects.core.intensity-in-space-overlay": {
+                "phase_rate": 256,
+                "minimum_level": 0.0,
+                "maximum_level": 1.0,
+                "waveform": "sine",
+                "background_mode": "black",
+                "palette_step": 1
+            }
+        }
+    ]
+}

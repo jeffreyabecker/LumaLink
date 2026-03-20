@@ -1,0 +1,20 @@
+{
+    "title": "Fire Chroma ColorLoop",
+    "pixelCount": 768,
+    "durationMs": 60000,
+    "outputFormat": "RGB8",
+    "palette": {
+        "id": "effects.fire.chroma-palette",
+        "palette_resolution": 64,
+        "phase_rate": 128
+    },
+    "effects": [
+        {
+            "effects.core.colorloop": {
+                "phase_rate": 256,
+                "scale_palette": true,
+                "palette_step": 1
+            }
+        }
+    ]
+}

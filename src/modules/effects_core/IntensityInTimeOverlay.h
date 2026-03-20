@@ -60,7 +60,7 @@ class IntensityInTimeOverlay : public BaseEffect
   private:
     struct ParameterSettings
     {
-        uint32_t cycleRate = DefaultCycleRate;
+        uint32_t cycleRate = DefaultCycleRate * EffectsHelper::RateQ5Scale;
         WaveformEngine::Waveform waveform = WaveformEngine::Waveform::Sine;
         // Closed unit interval in 0..65535 where 65535 is one full cycle.
         uint16_t phaseOffsetFraction = 0U;

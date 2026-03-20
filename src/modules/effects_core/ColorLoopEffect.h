@@ -56,9 +56,9 @@ class ColorLoopEffect : public BaseEffect
   private:
     struct ParameterSettings
     {
-        // Tick span for one full rotation through palette space. Zero freezes the
+        // Q5 fixed-point rate for one full rotation through palette space. Zero freezes the
         // loop at the current offset.
-        uint32_t phaseRate = DefaultPhaseRate;
+        uint32_t phaseRate = DefaultPhaseRate * EffectsHelper::RateQ5Scale;
 
         // Starting point within the palette expressed as a closed unit
         // interval in 0..65535 across the full palette span.

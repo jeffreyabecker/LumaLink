@@ -1,0 +1,18 @@
+{
+    "title": "Generator Fill Rainbow",
+    "pixelCount": 768,
+    "durationMs": 60000,
+    "outputFormat": "RGB8",
+    "palette": {
+        "id": "lw.rainbow"
+    },
+    "effects": [
+        {
+            "effects.core.default": {
+                "phase_rate": 256,
+                "scale_palette": true,
+                "palette_step": 1
+            }
+        }
+    ]
+}

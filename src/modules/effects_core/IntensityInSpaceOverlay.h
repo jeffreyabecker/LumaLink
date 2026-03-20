@@ -93,7 +93,7 @@ class IntensityInSpaceOverlay : public BaseEffect
 
     struct ParameterSettings
     {
-        uint32_t phaseRate = DefaultPhaseRate;
+        uint32_t phaseRate = DefaultPhaseRate * EffectsHelper::RateQ5Scale;
         // Closed unit interval in 0..65535 where 65535 is one full spatial cycle.
         uint16_t phaseOffsetFraction = 0U;
         // Closed unit interval in 0..65535 where 32768 is the symmetric midpoint.

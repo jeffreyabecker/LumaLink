@@ -95,7 +95,7 @@ class FlickerOverlay : public BaseEffect
   private:
     struct ParameterSettings
     {
-        uint32_t cycleRate = DefaultCycleRate;
+        uint32_t cycleRate = DefaultCycleRate * EffectsHelper::RateQ5Scale;
         // Closed unit interval in 0..65535 for maximum blend toward background.
         uint16_t flickerDepth = DefaultFlickerDepth;
         // Closed unit interval in 0..65535 for envelope density across pixels.
@@ -207,8 +207,10 @@ class FlickerOverlay : public BaseEffect
 
         envelope.targetLevel = nextTarget;
         envelope.targetSequenceIndex = nextSequenceIndex;
-        // Duration of one full cycle in ticks: 65536 / cycleRate
-        const uint32_t cycleDuration = 65536U / settings_.cycleRate;
+        // cycleRate is stored as Q5; convert to whole-number for cycle-duration math.
+        // Duration of one full cycle in ticks: 65536 / wholeRate
+        const uint32_t wholeRate = std::max(1U, settings_.cycleRate >> EffectsHelper::RateQ5FractionalBits);
+        const uint32_t cycleDuration = 65536U / wholeRate;
         envelope.stepSize =
             computeChaseStep(envelope.currentLevel, envelope.targetLevel, std::max<uint32_t>(1U, cycleDuration));
     }
@@ -227,8 +229,11 @@ class FlickerOverlay : public BaseEffect
         }
 
         // Desynchronise envelopes by adding a per-envelope U16 phase shift.
+        // cycleRate is stored as Q5; convert to whole-number for the bespoke phase tracking.
+        // Sub-1 Q5 rates floor to zero whole rate and are treated as frozen.
+        const uint32_t wholeRate = std::max(1U, settings_.cycleRate >> EffectsHelper::RateQ5FractionalBits);
         const uint32_t phaseShift = hash32(static_cast<uint32_t>(envelopeIndex) ^ SyncTypeCode) & 0xFFFFu;
-        const uint32_t rawPhase = static_cast<uint32_t>(timingContext.tickIndex) * settings_.cycleRate + phaseShift;
+        const uint32_t rawPhase = static_cast<uint32_t>(timingContext.tickIndex) * wholeRate + phaseShift;
         const uint32_t segmentIndex = rawPhase >> 16u;
         const uint16_t elapsedU16 = static_cast<uint16_t>(rawPhase);
 
@@ -238,10 +243,10 @@ class FlickerOverlay : public BaseEffect
         envelope.currentLevel = EffectsHelper::interpolateUnitU16(startLevel, activeTargetLevel, elapsedU16);
         envelope.targetLevel = activeTargetLevel;
         envelope.targetSequenceIndex = segmentIndex + 2U;
-        // Remaining ticks in current cycle: (65536 - elapsedU16) / cycleRate
+        // Remaining ticks in current cycle: (65536 - elapsedU16) / wholeRate
         const uint32_t remainingU16 = 65536U - static_cast<uint32_t>(elapsedU16);
         const uint32_t remainingDuration =
-            std::max<uint32_t>(1U, remainingU16 / std::max<uint32_t>(1U, settings_.cycleRate));
+            std::max<uint32_t>(1U, remainingU16 / wholeRate);
         envelope.stepSize = computeChaseStep(envelope.currentLevel, envelope.targetLevel, remainingDuration);
         return envelope;
     }

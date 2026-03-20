@@ -128,10 +128,16 @@ This is the primary recommended simulation matrix.
 | wled-tiamat-fill | `Tiamat` stop string | `effects.core.default` | `phase_rate=256` | `16384 ms` | Broad hue-span fixed reference |
 | wled-icefire-fill | `Icefire` stop string | `effects.core.default` | `phase_rate=256` | `16384 ms` | Cold palette and highlight behavior |
 | wled-fire-fill | `Fire` stop string | `effects.core.default` | `phase_rate=256` | `16384 ms` | Ember-to-white heat ramp reference |
-| colorloop-space-orangery | `Orangery` stop string | `effects.core.colorloop` + `effects.core.intensity-in-space-overlay` | colorloop `phase_rate=256`; overlay `phase_rate=256`, `waveform=sine` | `16384 ms` | Requested ColorLoop plus spatial intensity coverage |
-| colorloop-space-tiamat | `Tiamat` stop string | `effects.core.colorloop` + `effects.core.intensity-in-space-overlay` | colorloop `phase_rate=256`; overlay `phase_rate=192`, `waveform=triangle` | `16384 ms` | Adds a broad-spectrum fixed palette to the same composition pattern |
-| colorloop-time-orangery | `Orangery` stop string | `effects.core.colorloop` + `effects.core.intensity-in-time-overlay` | colorloop `phase_rate=256`; overlay `cycle_rate=256`, `waveform=sine` | `16384 ms` | Requested ColorLoop plus temporal intensity coverage |
-| colorloop-time-tiamat | `Tiamat` stop string | `effects.core.colorloop` + `effects.core.intensity-in-time-overlay` | colorloop `phase_rate=256`; overlay `cycle_rate=192`, `waveform=eased_breathe` | `16384 ms` | Shows interaction between palette motion and time-domain gating |
+| colorloop-space-rgb-sine | `0,FF0000\|511,00FF00\|1023,0000FF` | `effects.core.colorloop` + `effects.core.intensity-in-space-overlay` | colorloop `phase_rate=0`; overlay `phase_rate=1`, `waveform=sine`; `pixelCount=1300` | `60000 ms` | ColorLoop frozen at palette start; spatial sine sweep across full RGB ramp |
+| colorloop-space-rgb-triangle | `0,FF0000\|511,00FF00\|1023,0000FF` | `effects.core.colorloop` + `effects.core.intensity-in-space-overlay` | colorloop `phase_rate=0`; overlay `phase_rate=1`, `waveform=triangle`; `pixelCount=1300` | `60000 ms` | Triangle waveform spatial sweep; linear ramp symmetry check |
+| colorloop-space-rgb-saw | `0,FF0000\|511,00FF00\|1023,0000FF` | `effects.core.colorloop` + `effects.core.intensity-in-space-overlay` | colorloop `phase_rate=0`; overlay `phase_rate=1`, `waveform=saw`; `pixelCount=1300` | `60000 ms` | Saw waveform; spatial wrap-edge behavior check |
+| colorloop-space-rgb-pulse | `0,FF0000\|511,00FF00\|1023,0000FF` | `effects.core.colorloop` + `effects.core.intensity-in-space-overlay` | colorloop `phase_rate=0`; overlay `phase_rate=1`, `waveform=pulse`; `pixelCount=1300` | `60000 ms` | Hard-threshold spatial banding against solid R/G/B zones |
+| colorloop-space-rgb-eased-breathe | `0,FF0000\|511,00FF00\|1023,0000FF` | `effects.core.colorloop` + `effects.core.intensity-in-space-overlay` | colorloop `phase_rate=0`; overlay `phase_rate=1`, `waveform=eased_breathe`; `pixelCount=1300` | `60000 ms` | Eased nonlinear envelope check on a static RGB source |
+| colorloop-time-rgb-sine | `0,FF0000\|511,00FF00\|1023,0000FF` | `effects.core.colorloop` + `effects.core.intensity-in-time-overlay` | colorloop `phase_rate=0`; overlay `cycle_rate=1`, `waveform=sine`; `pixelCount=1300` | `60000 ms` | ColorLoop frozen at palette start; time-domain sine gating across full RGB ramp |
+| colorloop-time-rgb-triangle | `0,FF0000\|511,00FF00\|1023,0000FF` | `effects.core.colorloop` + `effects.core.intensity-in-time-overlay` | colorloop `phase_rate=0`; overlay `cycle_rate=1`, `waveform=triangle`; `pixelCount=1300` | `60000 ms` | Time-domain linear ramp symmetry check |
+| colorloop-time-rgb-saw | `0,FF0000\|511,00FF00\|1023,0000FF` | `effects.core.colorloop` + `effects.core.intensity-in-time-overlay` | colorloop `phase_rate=0`; overlay `cycle_rate=1`, `waveform=saw`; `pixelCount=1300` | `60000 ms` | Temporal wrap-edge behavior check |
+| colorloop-time-rgb-pulse | `0,FF0000\|511,00FF00\|1023,0000FF` | `effects.core.colorloop` + `effects.core.intensity-in-time-overlay` | colorloop `phase_rate=0`; overlay `cycle_rate=1`, `waveform=pulse`; `pixelCount=1300` | `60000 ms` | On-off temporal gating against solid R/G/B zones |
+| colorloop-time-rgb-eased-breathe | `0,FF0000\|511,00FF00\|1023,0000FF` | `effects.core.colorloop` + `effects.core.intensity-in-time-overlay` | colorloop `phase_rate=0`; overlay `cycle_rate=1`, `waveform=eased_breathe`; `pixelCount=1300` | `60000 ms` | Temporal eased envelope check on a static RGB source |
 | fill-single-color-space-sine | `0,FF4000|1023,FF4000` | `effects.core.default` + `effects.core.intensity-in-space-overlay` | fill `phase_rate=0`; overlay `phase_rate=256`, `waveform=sine` | `16384 ms` | Requested single-color spatial waveform sweep anchor |
 | fill-single-color-space-triangle | `0,FF4000|1023,FF4000` | `effects.core.default` + `effects.core.intensity-in-space-overlay` | fill `phase_rate=0`; overlay `phase_rate=256`, `waveform=triangle` | `16384 ms` | Spatial envelope linearity check |
 | fill-single-color-space-saw | `0,FF4000|1023,FF4000` | `effects.core.default` + `effects.core.intensity-in-space-overlay` | fill `phase_rate=0`; overlay `phase_rate=256`, `waveform=saw` | `16384 ms` | Spatial wrap-edge behavior check |
@@ -180,8 +186,8 @@ If you only want a compact first-pass regression set, start with these eight run
 - `wled-fire-fill`
 - `generator-fill-random-smooth`
 - `generator-fill-temporal-rainbow`
-- `colorloop-space-orangery`
-- `colorloop-time-orangery`
+- `colorloop-space-rgb-sine`
+- `colorloop-time-rgb-sine`
 - `fill-single-color-space-pulse`
 
 That set covers fixed palettes, generator palettes, source motion, space-domain modulation, time-domain modulation, and hard-threshold waveform behavior with minimal output volume.

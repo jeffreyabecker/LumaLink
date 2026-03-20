@@ -21,8 +21,24 @@ function Invoke-Step {
     & $Action
 }
 
+function Get-RelativePath {
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$BasePath,
+
+        [Parameter(Mandatory = $true)]
+        [string]$TargetPath
+    )
+
+    $baseUri = [System.Uri]((Resolve-Path -LiteralPath $BasePath).Path.TrimEnd('\') + '\')
+    $targetUri = [System.Uri](Resolve-Path -LiteralPath $TargetPath).Path
+    $relativeUri = $baseUri.MakeRelativeUri($targetUri)
+    return [System.Uri]::UnescapeDataString($relativeUri.ToString()).Replace('/', '\')
+}
+
 $specRoot = $PSScriptRoot
 $projectRoot = Split-Path -Parent (Split-Path -Parent $specRoot)
+$specSearchRoot = Join-Path $specRoot "specs"
 $resolvedOutputDirectory = if ([System.IO.Path]::IsPathRooted($OutputDirectory)) {
     $OutputDirectory
 }
@@ -31,10 +47,17 @@ else {
 }
 
 $simulatorPath = Join-Path $projectRoot ".pio\build\$EnvironmentName\program.exe"
-$specFiles = Get-ChildItem -Path $specRoot -Filter *.json | Sort-Object Name
+$specDiscoveryRoot = if (Test-Path -LiteralPath $specSearchRoot) {
+    $specSearchRoot
+}
+else {
+    $specRoot
+}
+
+$specFiles = Get-ChildItem -Path $specDiscoveryRoot -Filter *.json -Recurse | Sort-Object FullName
 
 if ($specFiles.Count -eq 0) {
-    throw "No simulator spec JSON files were found under $specRoot"
+    throw "No simulator spec JSON files were found under $specDiscoveryRoot"
 }
 
 if (-not (Get-Command pio -ErrorAction SilentlyContinue)) {
@@ -45,7 +68,7 @@ New-Item -ItemType Directory -Path $resolvedOutputDirectory -Force | Out-Null
 
 if ($Clean) {
     Invoke-Step -Message "Cleaning existing simulator outputs in $resolvedOutputDirectory" -Action {
-        Get-ChildItem -Path $resolvedOutputDirectory -Filter *.bin -ErrorAction SilentlyContinue | Remove-Item -Force
+        Get-ChildItem -Path $resolvedOutputDirectory -Filter *.bin -Recurse -ErrorAction SilentlyContinue | Remove-Item -Force
     }
 }
 
@@ -67,21 +90,31 @@ try {
     $generatedFiles = New-Object System.Collections.Generic.List[string]
 
     foreach ($specFile in $specFiles) {
+        $relativeSpecPath = Get-RelativePath -BasePath $specDiscoveryRoot -TargetPath $specFile.FullName
+        $relativeSpecDirectory = Split-Path -Parent $relativeSpecPath
         $baseName = [System.IO.Path]::GetFileNameWithoutExtension($specFile.Name)
-        $requestedOutputPath = Join-Path $resolvedOutputDirectory ($baseName + ".bin")
+        $outputDirectoryForSpec = if ([string]::IsNullOrWhiteSpace($relativeSpecDirectory)) {
+            $resolvedOutputDirectory
+        }
+        else {
+            Join-Path $resolvedOutputDirectory $relativeSpecDirectory
+        }
+        $requestedOutputPath = Join-Path $outputDirectoryForSpec ($baseName + ".bin")
 
-        Get-ChildItem -Path $resolvedOutputDirectory -Filter ($baseName + "*.bin") -ErrorAction SilentlyContinue | Remove-Item -Force
+        New-Item -ItemType Directory -Path $outputDirectoryForSpec -Force | Out-Null
 
-        Invoke-Step -Message "Simulating $($specFile.Name)" -Action {
+        Get-ChildItem -Path $outputDirectoryForSpec -Filter ($baseName + "*.bin") -ErrorAction SilentlyContinue | Remove-Item -Force
+
+        Invoke-Step -Message "Simulating $relativeSpecPath" -Action {
             & $simulatorPath simulate $specFile.FullName $requestedOutputPath
             if ($LASTEXITCODE -ne 0) {
-                throw "Simulator failed for $($specFile.Name) with exit code $LASTEXITCODE"
+                throw "Simulator failed for $relativeSpecPath with exit code $LASTEXITCODE"
             }
         }
 
-        $specOutputs = Get-ChildItem -Path $resolvedOutputDirectory -Filter ($baseName + "*.bin") | Sort-Object Name
+        $specOutputs = Get-ChildItem -Path $outputDirectoryForSpec -Filter ($baseName + "*.bin") | Sort-Object Name
         if ($specOutputs.Count -eq 0) {
-            throw "Simulator completed but produced no .bin files for $($specFile.Name)"
+            throw "Simulator completed but produced no .bin files for $relativeSpecPath"
         }
 
         foreach ($specOutput in $specOutputs) {
@@ -91,8 +124,8 @@ try {
 
     Write-Host ""
     Write-Host "Generated simulator outputs:" -ForegroundColor Green
-    Get-ChildItem -Path $resolvedOutputDirectory -Filter *.bin | Sort-Object Name |
-        Select-Object Name, Length |
+    Get-ChildItem -Path $resolvedOutputDirectory -Filter *.bin -Recurse | Sort-Object FullName |
+        Select-Object FullName, Length |
         Format-Table -AutoSize
 }
 finally {

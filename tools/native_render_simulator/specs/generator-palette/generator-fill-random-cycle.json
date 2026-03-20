@@ -1,0 +1,20 @@
+{
+    "title": "Generator Fill Random Cycle",
+    "pixelCount": 768,
+    "durationMs": 60000,
+    "outputFormat": "RGB8",
+    "palette": {
+        "id": "lw.random-cycle",
+        "seed": 7,
+        "cycle_step": 8
+    },
+    "effects": [
+        {
+            "effects.core.default": {
+                "phase_rate": 256,
+                "scale_palette": true,
+                "palette_step": 1
+            }
+        }
+    ]
+}

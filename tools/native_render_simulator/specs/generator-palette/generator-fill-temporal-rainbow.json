@@ -1,0 +1,20 @@
+{
+    "title": "Generator Fill Temporal Rainbow",
+    "pixelCount": 768,
+    "durationMs": 60000,
+    "outputFormat": "RGB8",
+    "palette": {
+        "id": "lw.temporal-rainbow",
+        "step_index": 0,
+        "hue_offset": 96
+    },
+    "effects": [
+        {
+            "effects.core.default": {
+                "phase_rate": 256,
+                "scale_palette": true,
+                "palette_step": 1
+            }
+        }
+    ]
+}

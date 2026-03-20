@@ -1,0 +1,17 @@
+{
+    "title": "WLED Pink Candy Fill",
+    "pixelCount": 768,
+    "durationMs": 60000,
+    "outputFormat": "RGB8",
+    "palette": "0,FFFFFF|181,070CFF|450,E3017F|562,FFFFFF|622,E3017F|787,2D0163|1023,FFFFFF",
+    "effects": [
+        {
+            "effects.core.default": {
+                "phase_rate": 20,
+                "wrap_mode": "mirror",
+                "scale_palette": true,
+                "palette_step": 1
+            }
+        }
+    ]
+}

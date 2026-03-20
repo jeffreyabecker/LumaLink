@@ -151,7 +151,8 @@ uint16_t computeSpaceOverlayLevel(const std::size_t pixelIndex, const std::size_
     const uint16_t animatedPhase =
         phaseRate == 0U
             ? 0U
-            : PicoLED::Render::EffectsHelper::computeTickCyclePhaseU16(makeTimingContext(positionUnits), phaseRate);
+            : PicoLED::Render::EffectsHelper::computeTickCyclePhaseU16(makeTimingContext(positionUnits),
+                                                                        PicoLED::Render::EffectsHelper::rateToQ5(phaseRate));
 
     const PicoLED::Render::WaveformEngine::Settings settings{
         .cycleRate = 65536U,
@@ -764,7 +765,8 @@ void test_render_pipeline_recreates_default_effect_when_segment_effect_is_reset(
     PicoLED::RuntimePaletteHandle aurora = buildResolvedPalette(paletteManager, "aurora");
     TEST_ASSERT_TRUE(static_cast<bool>(aurora));
     const size_t phaseIndex = PicoLED::Render::EffectsHelper::computeTickPalettePhaseIndex(
-        makeTimingContext(1U, 0U), PicoLED::Render::FillEffect::DefaultPhaseRate);
+        makeTimingContext(1U, 0U),
+        PicoLED::Render::EffectsHelper::rateToQ5(PicoLED::Render::FillEffect::DefaultPhaseRate));
     TEST_ASSERT_EQUAL_UINT32(3, lw::colors::palettes::samplePalette(*aurora, phaseIndex, expected));
 
     TEST_ASSERT_TRUE(busPtr->pixels()[0] == expected[0]);

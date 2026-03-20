@@ -1,0 +1,20 @@
+{
+    "title": "Generator Fill Random Smooth",
+    "pixelCount": 768,
+    "durationMs": 60000,
+    "outputFormat": "RGB8",
+    "palette": {
+        "id": "lw.random-smooth",
+        "seed": 7,
+        "progress_step": 12
+    },
+    "effects": [
+        {
+            "effects.core.default": {
+                "phase_rate": 256,
+                "scale_palette": true,
+                "palette_step": 1
+            }
+        }
+    ]
+}

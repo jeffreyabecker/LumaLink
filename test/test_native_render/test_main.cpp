@@ -13,6 +13,7 @@ int run_test_a4_intensity_in_space_overlay();
 int run_test_a4_intensity_in_time_overlay();
 int run_test_a4_palette_config_phase_a();
 int run_test_a4_palette_sampling();
+int run_test_a4_rate_fixed_point();
 int run_test_a4_render_pipeline();
 int run_test_a4_sparkle_overlay();
 int run_test_a4_sweep_effect();
@@ -47,7 +48,7 @@ extern "C" void tearDown()
 
 int main(int, char**)
 {
-    static constexpr std::array<SuiteRunner, 15> Suites = {
+    static constexpr std::array<SuiteRunner, 16> Suites = {
         {{"test_a4_colorloop_effect", run_test_a4_colorloop_effect},
          {"test_a4_complement_overlay", run_test_a4_complement_overlay},
          {"test_a4_effect_manager", run_test_a4_effect_manager},
@@ -58,6 +59,7 @@ int main(int, char**)
          {"test_a4_intensity_in_time_overlay", run_test_a4_intensity_in_time_overlay},
          {"test_a4_palette_config_phase_a", run_test_a4_palette_config_phase_a},
          {"test_a4_palette_sampling", run_test_a4_palette_sampling},
+         {"test_a4_rate_fixed_point", run_test_a4_rate_fixed_point},
          {"test_a4_render_pipeline", run_test_a4_render_pipeline},
          {"test_a4_sparkle_overlay", run_test_a4_sparkle_overlay},
          {"test_a4_sweep_effect", run_test_a4_sweep_effect},

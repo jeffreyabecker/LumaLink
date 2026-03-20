@@ -1,0 +1,26 @@
+{
+    "title": "Fire Space Overlay",
+    "pixelCount": 768,
+    "durationMs": 60000,
+    "outputFormat": "RGB8",
+    "palette": "0,000000|185,120000|386,710000|434,8E0301|478,AF1101|586,D52C02|699,FF5204|755,FF7304|811,FF9C04|875,FFCB04|939,FFFF04|979,FFFF47|1023,FFFFFF",
+    "effects": [
+        {
+            "effects.core.default": {
+                "phase_rate": 0,
+                "scale_palette": true,
+                "palette_step": 1
+            }
+        },
+        {
+            "effects.core.intensity-in-space-overlay": {
+                "phase_rate": 160,
+                "minimum_level": 0.0,
+                "maximum_level": 1.0,
+                "waveform": "triangle",
+                "background_mode": "black",
+                "palette_step": 1
+            }
+        }
+    ]
+}

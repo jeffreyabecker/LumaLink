@@ -51,7 +51,7 @@ class FillEffect : public BaseEffect
   private:
     struct ParameterSettings
     {
-        uint32_t phaseRate = DefaultPhaseRate;
+        uint32_t phaseRate = DefaultPhaseRate * EffectsHelper::RateQ5Scale;
         lw::colors::palettes::PaletteSampleOptions<Color> samplingOptions = makeDefaultSampleOptions();
         bool scalePalette = false;
         uint32_t paletteStep = EffectsHelper::DefaultPaletteStep;
