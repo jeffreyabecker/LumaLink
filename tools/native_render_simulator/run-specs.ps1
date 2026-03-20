@@ -1,8 +1,15 @@
 [CmdletBinding()]
 param(
+    # Wildcard filter against spec relative path or base name.
+    # Examples: 'colorloop*', 'fire-module', 'wled-fire-fill'
+    # Default: run all specs.
+    [string]$Spec = "",
+
     [string]$OutputDirectory = "output",
     [string]$EnvironmentName = "native",
-    [switch]$SkipBuild,
+
+    # Opt-in flags; by default no build and no clean.
+    [switch]$Build,
     [switch]$Clean
 )
 
@@ -36,6 +43,7 @@ function Get-RelativePath {
     return [System.Uri]::UnescapeDataString($relativeUri.ToString()).Replace('/', '\')
 }
 
+$timestamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 $specRoot = $PSScriptRoot
 $projectRoot = Split-Path -Parent (Split-Path -Parent $specRoot)
 $specSearchRoot = Join-Path $specRoot "specs"
@@ -56,7 +64,18 @@ else {
 
 $specFiles = Get-ChildItem -Path $specDiscoveryRoot -Filter *.json -Recurse | Sort-Object FullName
 
-if ($specFiles.Count -eq 0) {
+if (-not [string]::IsNullOrWhiteSpace($Spec)) {
+    $pattern = if ($Spec -notmatch '\*|\?') { "*$Spec*" } else { $Spec }
+    $specFiles = $specFiles | Where-Object {
+        $rel = Get-RelativePath -BasePath $specDiscoveryRoot -TargetPath $_.FullName
+        ($rel -like $pattern) -or ($_.BaseName -like $pattern)
+    }
+    if ($specFiles.Count -eq 0) {
+        throw "No simulator spec JSON files matched the filter '$Spec' under $specDiscoveryRoot"
+    }
+    Write-Host "Spec filter '$Spec' matched $($specFiles.Count) file(s)." -ForegroundColor DarkCyan
+}
+elseif ($specFiles.Count -eq 0) {
     throw "No simulator spec JSON files were found under $specDiscoveryRoot"
 }
 
@@ -74,7 +93,7 @@ if ($Clean) {
 
 Push-Location $projectRoot
 try {
-    if (-not $SkipBuild) {
+    if ($Build) {
         Invoke-Step -Message "Building PlatformIO environment '$EnvironmentName'" -Action {
             & pio run -e $EnvironmentName
             if ($LASTEXITCODE -ne 0) {
@@ -99,11 +118,9 @@ try {
         else {
             Join-Path $resolvedOutputDirectory $relativeSpecDirectory
         }
-        $requestedOutputPath = Join-Path $outputDirectoryForSpec ($baseName + ".bin")
+        $requestedOutputPath = Join-Path $outputDirectoryForSpec ("$baseName-$timestamp.bin")
 
         New-Item -ItemType Directory -Path $outputDirectoryForSpec -Force | Out-Null
-
-        Get-ChildItem -Path $outputDirectoryForSpec -Filter ($baseName + "*.bin") -ErrorAction SilentlyContinue | Remove-Item -Force
 
         Invoke-Step -Message "Simulating $relativeSpecPath" -Action {
             & $simulatorPath simulate $specFile.FullName $requestedOutputPath
@@ -112,7 +129,7 @@ try {
             }
         }
 
-        $specOutputs = Get-ChildItem -Path $outputDirectoryForSpec -Filter ($baseName + "*.bin") | Sort-Object Name
+        $specOutputs = Get-ChildItem -Path $outputDirectoryForSpec -Filter ("$baseName-$timestamp*.bin") | Sort-Object Name
         if ($specOutputs.Count -eq 0) {
             throw "Simulator completed but produced no .bin files for $relativeSpecPath"
         }
@@ -123,7 +140,7 @@ try {
     }
 
     Write-Host ""
-    Write-Host "Generated simulator outputs:" -ForegroundColor Green
+    Write-Host "Generated simulator outputs ($timestamp):" -ForegroundColor Green
     Get-ChildItem -Path $resolvedOutputDirectory -Filter *.bin -Recurse | Sort-Object FullName |
         Select-Object FullName, Length |
         Format-Table -AutoSize
