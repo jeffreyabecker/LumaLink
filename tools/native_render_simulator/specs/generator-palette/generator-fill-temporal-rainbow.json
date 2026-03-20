@@ -1,7 +1,7 @@
 {
     "title": "Generator Fill Temporal Rainbow",
     "pixelCount": 768,
-    "durationMs": 60000,
+    "durationMs": 15000,
     "outputFormat": "RGB8",
     "palette": {
         "id": "lw.temporal-rainbow",

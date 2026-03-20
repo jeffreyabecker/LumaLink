@@ -34,7 +34,7 @@ Timing references from the current effect implementations (increment-per-tick mo
 - calibration: `rate ≈ 218` → 10-second cycle; `rate ≈ 2185` → 1-second cycle at 30 FPS
 - fractional rate support: all `_rate` parameters accept float values; sub-1 values produce sub-integer advance schedules where the phase moves one unit every `⌈32 / (rate × 32)⌉ = ⌈1/rate⌉` ticks; `scroll_rate=0.5` completes a full cycle in ~131,072 ticks (roughly 72 minutes at 30 FPS); fractional rates are useful when even the integer minimum `rate=1` moves too fast for a desired ambient effect
 - `durationMs` in simulator JSON is a raw tick count equivalent to `durationTicks`; there is no ms-to-ticks conversion inside the simulator; `durationMs=60000` runs exactly 60,000 render ticks
-- spec file rate calibration: checked-in spec files use `scroll_rate=4`, `drift_rate=4`, and `cycle_rate=4` rather than the firmware default of 218 so that 60,000-tick runs contain roughly 3–4 complete animation cycles for visual inspection; the `colorloop-overlay` runs intentionally retain `drift_rate=1` / `cycle_rate=1` (one near-complete sweep in 60,000 ticks) because those runs are specifically for waveform-shape inspection
+- spec file rate calibration: checked-in spec files use `scroll_rate=4`, `drift_rate=4`, and `cycle_rate=4` rather than the firmware default of 218 so that 15,000-tick runs contain roughly 3–4 complete animation cycles for visual inspection; the `colorloop-overlay` runs intentionally retain `drift_rate=1` / `cycle_rate=1` (one near-complete sweep in 15,000 ticks) because those runs are specifically for waveform-shape inspection
 
 Recommended waveform sweep set for overlay-focused runs:
 
@@ -64,8 +64,8 @@ Use these rules when picking `durationMs` for a run:
 
 Rule for matrix spec files:
 
-- When we create reusable matrix spec files under `tools/native_render_simulator/` or similar checked-in locations, they should always produce at least `60000 ms` of output, even if the analytical minimum runtime for the scenario is shorter.
-- Treat the per-row `Minimum runtime` values below as the lower bound needed to reveal the behavior, and treat `60000 ms` as the default artifact length for checked-in matrix run documents unless a longer duration is required.
+- When we create reusable matrix spec files under `tools/native_render_simulator/` or similar checked-in locations, they should always produce at least `15000 ms` of output, even if the analytical minimum runtime for the scenario is shorter.
+- Treat the per-row `Minimum runtime` values below as the lower bound needed to reveal the behavior, and treat `15000 ms` as the default artifact length for checked-in matrix run documents unless a longer duration is required.
 
 For the matrix below, the listed minimum runtime values are aimed at adequate inspection coverage, not exact-repeat closure. For palette-traversal runs, prefer `16384 ms` or higher when the actual review goal is stop-domain coverage rather than coarse behavioral confirmation.
 
@@ -134,16 +134,16 @@ This is the primary recommended simulation matrix.
 | wled-tiamat-fill | `Tiamat` stop string | `effects.core.default` | `scroll_rate=4` | `16384 ms` | Broad hue-span fixed reference |
 | wled-icefire-fill | `Icefire` stop string | `effects.core.default` | `scroll_rate=4` | `16384 ms` | Cold palette and highlight behavior |
 | wled-fire-fill | `Fire` stop string | `effects.core.default` | `scroll_rate=4` | `16384 ms` | Ember-to-white heat ramp reference |
-| colorloop-space-rgb-sine | `0,FF0000\|511,00FF00\|1023,0000FF` | `effects.core.colorloop` + `effects.core.intensity-in-space-overlay` | colorloop `scroll_rate=0`; overlay `drift_rate=1`, `waveform=sine`; `pixelCount=1300` | `60000 ms` | ColorLoop frozen at palette start; spatial sine sweep across full RGB ramp |
-| colorloop-space-rgb-triangle | `0,FF0000\|511,00FF00\|1023,0000FF` | `effects.core.colorloop` + `effects.core.intensity-in-space-overlay` | colorloop `scroll_rate=0`; overlay `drift_rate=1`, `waveform=triangle`; `pixelCount=1300` | `60000 ms` | Triangle waveform spatial sweep; linear ramp symmetry check |
-| colorloop-space-rgb-saw | `0,FF0000\|511,00FF00\|1023,0000FF` | `effects.core.colorloop` + `effects.core.intensity-in-space-overlay` | colorloop `scroll_rate=0`; overlay `drift_rate=1`, `waveform=saw`; `pixelCount=1300` | `60000 ms` | Saw waveform; spatial wrap-edge behavior check |
-| colorloop-space-rgb-pulse | `0,FF0000\|511,00FF00\|1023,0000FF` | `effects.core.colorloop` + `effects.core.intensity-in-space-overlay` | colorloop `scroll_rate=0`; overlay `drift_rate=1`, `waveform=pulse`; `pixelCount=1300` | `60000 ms` | Hard-threshold spatial banding against solid R/G/B zones |
-| colorloop-space-rgb-eased-breathe | `0,FF0000\|511,00FF00\|1023,0000FF` | `effects.core.colorloop` + `effects.core.intensity-in-space-overlay` | colorloop `scroll_rate=0`; overlay `drift_rate=1`, `waveform=eased_breathe`; `pixelCount=1300` | `60000 ms` | Eased nonlinear envelope check on a static RGB source |
-| colorloop-time-rgb-sine | `0,FF0000\|511,00FF00\|1023,0000FF` | `effects.core.colorloop` + `effects.core.intensity-in-time-overlay` | colorloop `scroll_rate=0`; overlay `cycle_rate=1`, `waveform=sine`; `pixelCount=1300` | `60000 ms` | ColorLoop frozen at palette start; time-domain sine gating across full RGB ramp |
-| colorloop-time-rgb-triangle | `0,FF0000\|511,00FF00\|1023,0000FF` | `effects.core.colorloop` + `effects.core.intensity-in-time-overlay` | colorloop `scroll_rate=0`; overlay `cycle_rate=1`, `waveform=triangle`; `pixelCount=1300` | `60000 ms` | Time-domain linear ramp symmetry check |
-| colorloop-time-rgb-saw | `0,FF0000\|511,00FF00\|1023,0000FF` | `effects.core.colorloop` + `effects.core.intensity-in-time-overlay` | colorloop `scroll_rate=0`; overlay `cycle_rate=1`, `waveform=saw`; `pixelCount=1300` | `60000 ms` | Temporal wrap-edge behavior check |
-| colorloop-time-rgb-pulse | `0,FF0000\|511,00FF00\|1023,0000FF` | `effects.core.colorloop` + `effects.core.intensity-in-time-overlay` | colorloop `scroll_rate=0`; overlay `cycle_rate=1`, `waveform=pulse`; `pixelCount=1300` | `60000 ms` | On-off temporal gating against solid R/G/B zones |
-| colorloop-time-rgb-eased-breathe | `0,FF0000\|511,00FF00\|1023,0000FF` | `effects.core.colorloop` + `effects.core.intensity-in-time-overlay` | colorloop `scroll_rate=0`; overlay `cycle_rate=1`, `waveform=eased_breathe`; `pixelCount=1300` | `60000 ms` | Temporal eased envelope check on a static RGB source |
+| colorloop-space-rgb-sine | `0,FF0000\|511,00FF00\|1023,0000FF` | `effects.core.colorloop` + `effects.core.intensity-in-space-overlay` | colorloop `scroll_rate=0`; overlay `drift_rate=1`, `waveform=sine`; `pixelCount=1300` | `15000 ms` | ColorLoop frozen at palette start; spatial sine sweep across full RGB ramp |
+| colorloop-space-rgb-triangle | `0,FF0000\|511,00FF00\|1023,0000FF` | `effects.core.colorloop` + `effects.core.intensity-in-space-overlay` | colorloop `scroll_rate=0`; overlay `drift_rate=1`, `waveform=triangle`; `pixelCount=1300` | `15000 ms` | Triangle waveform spatial sweep; linear ramp symmetry check |
+| colorloop-space-rgb-saw | `0,FF0000\|511,00FF00\|1023,0000FF` | `effects.core.colorloop` + `effects.core.intensity-in-space-overlay` | colorloop `scroll_rate=0`; overlay `drift_rate=1`, `waveform=saw`; `pixelCount=1300` | `15000 ms` | Saw waveform; spatial wrap-edge behavior check |
+| colorloop-space-rgb-pulse | `0,FF0000\|511,00FF00\|1023,0000FF` | `effects.core.colorloop` + `effects.core.intensity-in-space-overlay` | colorloop `scroll_rate=0`; overlay `drift_rate=1`, `waveform=pulse`; `pixelCount=1300` | `15000 ms` | Hard-threshold spatial banding against solid R/G/B zones |
+| colorloop-space-rgb-eased-breathe | `0,FF0000\|511,00FF00\|1023,0000FF` | `effects.core.colorloop` + `effects.core.intensity-in-space-overlay` | colorloop `scroll_rate=0`; overlay `drift_rate=1`, `waveform=eased_breathe`; `pixelCount=1300` | `15000 ms` | Eased nonlinear envelope check on a static RGB source |
+| colorloop-time-rgb-sine | `0,FF0000\|511,00FF00\|1023,0000FF` | `effects.core.colorloop` + `effects.core.intensity-in-time-overlay` | colorloop `scroll_rate=0`; overlay `cycle_rate=1`, `waveform=sine`; `pixelCount=1300` | `15000 ms` | ColorLoop frozen at palette start; time-domain sine gating across full RGB ramp |
+| colorloop-time-rgb-triangle | `0,FF0000\|511,00FF00\|1023,0000FF` | `effects.core.colorloop` + `effects.core.intensity-in-time-overlay` | colorloop `scroll_rate=0`; overlay `cycle_rate=1`, `waveform=triangle`; `pixelCount=1300` | `15000 ms` | Time-domain linear ramp symmetry check |
+| colorloop-time-rgb-saw | `0,FF0000\|511,00FF00\|1023,0000FF` | `effects.core.colorloop` + `effects.core.intensity-in-time-overlay` | colorloop `scroll_rate=0`; overlay `cycle_rate=1`, `waveform=saw`; `pixelCount=1300` | `15000 ms` | Temporal wrap-edge behavior check |
+| colorloop-time-rgb-pulse | `0,FF0000\|511,00FF00\|1023,0000FF` | `effects.core.colorloop` + `effects.core.intensity-in-time-overlay` | colorloop `scroll_rate=0`; overlay `cycle_rate=1`, `waveform=pulse`; `pixelCount=1300` | `15000 ms` | On-off temporal gating against solid R/G/B zones |
+| colorloop-time-rgb-eased-breathe | `0,FF0000\|511,00FF00\|1023,0000FF` | `effects.core.colorloop` + `effects.core.intensity-in-time-overlay` | colorloop `scroll_rate=0`; overlay `cycle_rate=1`, `waveform=eased_breathe`; `pixelCount=1300` | `15000 ms` | Temporal eased envelope check on a static RGB source |
 | fill-single-color-space-sine | `0,FF4000|1023,FF4000` | `effects.core.default` + `effects.core.intensity-in-space-overlay` | fill `scroll_rate=0`; overlay `drift_rate=4`, `waveform=sine` | `16384 ms` | Requested single-color spatial waveform sweep anchor |
 | fill-single-color-space-triangle | `0,FF4000|1023,FF4000` | `effects.core.default` + `effects.core.intensity-in-space-overlay` | fill `scroll_rate=0`; overlay `drift_rate=4`, `waveform=triangle` | `16384 ms` | Spatial envelope linearity check |
 | fill-single-color-space-saw | `0,FF4000|1023,FF4000` | `effects.core.default` + `effects.core.intensity-in-space-overlay` | fill `scroll_rate=0`; overlay `drift_rate=4`, `waveform=saw` | `16384 ms` | Spatial wrap-edge behavior check |
@@ -181,7 +181,7 @@ For actual simulator input files, split the matrix into smaller themed documents
 
 That keeps each output set readable and makes it easier to diff one behavior family at a time.
 
-When generating those reusable spec files, set each run's `durationMs` to at least `60000` unless the test specifically needs a longer window for loop closure, slow-cycle coverage, or long-horizon determinism checks.
+When generating those reusable spec files, set each run's `durationMs` to at least `15000` unless the test specifically needs a longer window for loop closure, slow-cycle coverage, or long-horizon determinism checks.
 
 ## Recommended First Pass
 

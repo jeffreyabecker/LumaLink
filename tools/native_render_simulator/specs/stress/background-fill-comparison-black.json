@@ -1,7 +1,7 @@
 {
     "title": "Background Fill Comparison Black",
     "pixelCount": 768,
-    "durationMs": 60000,
+    "durationMs": 15000,
     "outputFormat": "RGB8",
     "palette": "0,01020E|132,020523|402,0D875C|482,2BFFC1|562,F707F9|643,C111D0|723,27FF9A|803,04D5EC|883,27FC87|964,C1D5FD|1023,FFF9FF",
     "effects": [
