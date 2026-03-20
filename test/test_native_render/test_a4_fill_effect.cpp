@@ -327,6 +327,24 @@ void test_effects_helper_parses_palette_sample_options_when_settings_expose_samp
         uint32_t paletteStep = PicoLED::Render::EffectsHelper::DefaultPaletteStep;
     };
 
+    class SamplingSettingsApplicator
+        : public PicoLED::Render::EffectsHelper::DynamicSettingsApplicator<SamplingSettings>
+    {
+      public:
+        SamplingSettingsApplicator()
+            : PicoLED::Render::EffectsHelper::DynamicSettingsApplicator<SamplingSettings>(makeApplicators())
+        {
+        }
+
+      private:
+        [[nodiscard]] static PicoLED::Render::EffectsHelper::ParameterApplicatorMap<SamplingSettings> makeApplicators()
+        {
+            PicoLED::Render::EffectsHelper::ParameterApplicatorMap<SamplingSettings> applicators;
+            PicoLED::Render::EffectsHelper::addPaletteSamplingSettingsApplicators(applicators);
+            return applicators;
+        }
+    };
+
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
         {PicoLED::Render::EffectsHelper::WrapModeParameterId,
          makeEnumValue(PicoLED::Render::EffectsHelper::WrapModeMirror.data())},
@@ -337,7 +355,7 @@ void test_effects_helper_parses_palette_sample_options_when_settings_expose_samp
     };
 
     PicoLED::Render::EffectRenderingContext parameterContext{};
-    const SamplingSettings settings = PicoLED::Render::EffectsHelper::SettingsApplicator<SamplingSettings>().apply(
+    const SamplingSettings settings = SamplingSettingsApplicator().apply(
         std::span<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>>(parameters), parameterContext);
 
     TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(lw::colors::palettes::WrapMode::Mirror),

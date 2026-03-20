@@ -405,45 +405,6 @@ template <typename TSettings>
     return false;
 }
 
-template <typename TSettings> class SettingsApplicator
-{
-  public:
-    TSettings apply(const EffectParameterSet& parameters, EffectRenderingContext& context,
-                    TSettings settings = {}) const
-    {
-        (void)context;
-        for (const auto& [parameterId, value] : parameters)
-        {
-            if (applyRateParameters(parameterId, value, settings))
-            {
-                continue;
-            }
-
-            if (applyUnitIntervalParameters(parameterId, value, settings))
-            {
-                continue;
-            }
-
-            if (applyWaveformParameters(parameterId, value, settings))
-            {
-                continue;
-            }
-
-            if (applyEnumParameters(parameterId, value, settings))
-            {
-                continue;
-            }
-
-            if (applyPaletteSamplingParameters(parameterId, value, settings))
-            {
-                continue;
-            }
-        }
-
-        return settings;
-    }
-};
-
 template <typename TSettings>
 [[nodiscard]] lw::colors::palettes::PaletteSampleOptions<Color> samplingOptionsForRender(const TSettings& settings,
                                                                                          const size_t pixelCount)
