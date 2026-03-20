@@ -128,10 +128,10 @@ PicoLED::Color blendColor(const PicoLED::Color& foreground, const PicoLED::Color
 
 PicoLED::Render::EffectRenderingContext makeTimingContext(const uint32_t positionUnits,
                                                           const uint32_t renderSequence = 0U,
-                                                          const uint32_t cadenceQuantum = 1U,
+                                                          const uint32_t tickQuantum = 1U,
                                                           const uint32_t tickDelta = 0U)
 {
-    const uint32_t quantum = cadenceQuantum == 0U ? 1U : cadenceQuantum;
+    const uint32_t quantum = tickQuantum == 0U ? 1U : tickQuantum;
     return PicoLED::Render::EffectRenderingContext{
         .renderSequence = renderSequence,
         .tickIndex = positionUnits / quantum,
@@ -542,7 +542,7 @@ PicoLED::RuntimePaletteHandle buildResolvedPalette(const PaletteCatalogStore& pa
 
 } // namespace
 
-void test_render_pipeline_renders_on_fixed_frame_cadence()
+void test_render_pipeline_renders_on_fixed_tick_schedule()
 {
     HostFsFixture fixture;
     writeDefaultCatalog(fixture);
@@ -1441,21 +1441,21 @@ void test_base_effect_keeps_timing_separate_from_runtime_state()
 
 void test_effects_helper_relative_timing_matches_across_equal_tick_positions()
 {
-    const PicoLED::Render::EffectRenderingContext fastCadence = makeTimingContext(250U, 250U, 1U);
-    const PicoLED::Render::EffectRenderingContext coarseCadence = makeTimingContext(1250U, 50U, 5U);
+    const PicoLED::Render::EffectRenderingContext fineTickContext = makeTimingContext(250U, 250U, 1U);
+    const PicoLED::Render::EffectRenderingContext coarseTickContext = makeTimingContext(1250U, 50U, 5U);
 
-    TEST_ASSERT_EQUAL_UINT16(PicoLED::Render::EffectsHelper::computeTickCyclePhaseU16(fastCadence, 1000U),
-                             PicoLED::Render::EffectsHelper::computeTickCyclePhaseU16(coarseCadence, 1000U));
+    TEST_ASSERT_EQUAL_UINT16(PicoLED::Render::EffectsHelper::computeTickCyclePhaseU16(fineTickContext, 1000U),
+                             PicoLED::Render::EffectsHelper::computeTickCyclePhaseU16(coarseTickContext, 1000U));
     TEST_ASSERT_EQUAL_UINT32(
-        static_cast<uint32_t>(PicoLED::Render::EffectsHelper::computeTickPalettePhaseIndex(fastCadence, 256U, 0.25f)),
+        static_cast<uint32_t>(PicoLED::Render::EffectsHelper::computeTickPalettePhaseIndex(fineTickContext, 256U, 0.25f)),
         static_cast<uint32_t>(
-            PicoLED::Render::EffectsHelper::computeTickPalettePhaseIndex(coarseCadence, 256U, 0.25f)));
+            PicoLED::Render::EffectsHelper::computeTickPalettePhaseIndex(coarseTickContext, 256U, 0.25f)));
     TEST_ASSERT_EQUAL_UINT16(
-        PicoLED::Render::EffectsHelper::computeTickTravelBlendState(fastCadence, 1000U, false).seamPosition,
-        PicoLED::Render::EffectsHelper::computeTickTravelBlendState(coarseCadence, 1000U, false).seamPosition);
+        PicoLED::Render::EffectsHelper::computeTickTravelBlendState(fineTickContext, 1000U, false).seamPosition,
+        PicoLED::Render::EffectsHelper::computeTickTravelBlendState(coarseTickContext, 1000U, false).seamPosition);
     TEST_ASSERT_EQUAL_UINT16(
-        PicoLED::Render::EffectsHelper::computeTickTravelBlendState(fastCadence, 1000U, true).seamPosition,
-        PicoLED::Render::EffectsHelper::computeTickTravelBlendState(coarseCadence, 1000U, true).seamPosition);
+        PicoLED::Render::EffectsHelper::computeTickTravelBlendState(fineTickContext, 1000U, true).seamPosition,
+        PicoLED::Render::EffectsHelper::computeTickTravelBlendState(coarseTickContext, 1000U, true).seamPosition);
 }
 
 void test_effects_helper_tick_increment_model_consistent_across_rate_scale_pairs()
@@ -1473,23 +1473,23 @@ void test_effects_helper_tick_increment_model_consistent_across_rate_scale_pairs
         PicoLED::Render::EffectsHelper::computeTickTravelBlendState(slowRateTiming, 128U, false).seamPosition);
 }
 
-void test_render_pipeline_pipeline_cadence_index_increments_per_call()
+void test_render_pipeline_pipeline_tick_index_increments_per_call()
 {
-    // pipelineCadenceIndex_ is incremented before the empty-outputs guard, so
+    // pipelineTickIndex_ is incremented before the empty-outputs guard, so
     // an otherwise empty pipeline is sufficient to verify increment behavior.
     InMemoryRenderCommandQueue queue;
     RenderPipeline pipeline(queue);
 
     for (uint32_t i = 0; i < 100; ++i)
         (void)pipeline.loop();
-    TEST_ASSERT_EQUAL_UINT32(100U, PicoLED::RenderPipelineTestAccess::pipelineCadenceIndex(pipeline));
+    TEST_ASSERT_EQUAL_UINT32(100U, PicoLED::RenderPipelineTestAccess::pipelineTickIndex(pipeline));
 
     for (uint32_t i = 0; i < 400; ++i)
         (void)pipeline.loop();
-    TEST_ASSERT_EQUAL_UINT32(500U, PicoLED::RenderPipelineTestAccess::pipelineCadenceIndex(pipeline));
+    TEST_ASSERT_EQUAL_UINT32(500U, PicoLED::RenderPipelineTestAccess::pipelineTickIndex(pipeline));
 }
 
-void test_render_segment_state_mode_behaviors_preserved_under_cadence_scheduling()
+void test_render_segment_state_mode_behaviors_preserved_under_tick_scheduling()
 {
     HostFsFixture fixture;
     writeDefaultCatalog(fixture);
@@ -1522,7 +1522,7 @@ void test_render_segment_state_mode_behaviors_preserved_under_cadence_scheduling
         TEST_ASSERT_EQUAL_UINT32(0, segment.nextEligibleFrameIndex);
     }
 
-    // Missing palette: nextEligibleFrameIndex = cadenceIndex + 1 (one cadence slot retry)
+    // Missing palette: nextEligibleFrameIndex = tickIndex + 1 (one tick retry)
     {
         std::vector<PicoLED::Color> storage(3);
         std::array<PicoLED::PixelView::ChunkType, 1> chunks{{{storage.data(), storage.size()}}};
@@ -1608,7 +1608,7 @@ void test_render_segment_state_multi_stage_uses_single_shared_timing_context()
 static int runUnitySuite()
 {
     UNITY_BEGIN();
-    RUN_TEST(test_render_pipeline_renders_on_fixed_frame_cadence);
+    RUN_TEST(test_render_pipeline_renders_on_fixed_tick_schedule);
     RUN_TEST(test_render_pipeline_renders_multiple_registered_segments_per_frame);
     RUN_TEST(test_render_pipeline_keeps_rendering_when_output_is_busy);
     RUN_TEST(test_render_pipeline_samples_selected_static_palette_through_default_effect);
@@ -1630,8 +1630,8 @@ static int runUnitySuite()
     RUN_TEST(test_base_effect_keeps_timing_separate_from_runtime_state);
     RUN_TEST(test_effects_helper_relative_timing_matches_across_equal_tick_positions);
     RUN_TEST(test_effects_helper_tick_increment_model_consistent_across_rate_scale_pairs);
-    RUN_TEST(test_render_pipeline_pipeline_cadence_index_increments_per_call);
-    RUN_TEST(test_render_segment_state_mode_behaviors_preserved_under_cadence_scheduling);
+    RUN_TEST(test_render_pipeline_pipeline_tick_index_increments_per_call);
+    RUN_TEST(test_render_segment_state_mode_behaviors_preserved_under_tick_scheduling);
     RUN_TEST(test_render_segment_state_multi_stage_uses_single_shared_timing_context);
     return UNITY_END();
 }

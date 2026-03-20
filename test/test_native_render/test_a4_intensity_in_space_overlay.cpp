@@ -82,9 +82,9 @@ PicoLED::Color blendColor(const PicoLED::Color& foreground, const PicoLED::Color
 }
 
 PicoLED::Render::EffectRenderingContext
-makeTimingContext(const uint32_t positionUnits, const uint32_t renderSequence = 0U, const uint32_t cadenceQuantum = 1U)
+makeTimingContext(const uint32_t positionUnits, const uint32_t renderSequence = 0U, const uint32_t tickQuantum = 1U)
 {
-    const uint32_t quantum = cadenceQuantum == 0U ? 1U : cadenceQuantum;
+    const uint32_t quantum = tickQuantum == 0U ? 1U : tickQuantum;
     return PicoLED::Render::EffectRenderingContext{
         .renderSequence = renderSequence,
         .tickIndex = positionUnits / quantum,

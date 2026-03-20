@@ -12,7 +12,7 @@ RenderFrameRenderer::RenderFrameRenderer(std::map<std::string, RenderSegmentStat
 {
 }
 
-bool RenderFrameRenderer::renderDueFrame(const uint32_t cadenceIndex)
+bool RenderFrameRenderer::renderDueFrame(const uint32_t tickIndex)
 {
     bool renderedAny = false;
     bool outputShowNeeded = pendingOutputShow_;
@@ -21,7 +21,7 @@ bool RenderFrameRenderer::renderDueFrame(const uint32_t cadenceIndex)
     {
         (void)segmentKey;
 
-        const RenderSegmentState::FrameRenderResult result = runtimeSegment.renderDueFrame(cadenceIndex);
+        const RenderSegmentState::FrameRenderResult result = runtimeSegment.renderDueFrame(tickIndex);
         renderedAny = renderedAny || result.rendered;
         outputShowNeeded = outputShowNeeded || result.outputShowNeeded;
     }

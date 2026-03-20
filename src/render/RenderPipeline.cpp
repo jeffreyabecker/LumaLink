@@ -602,7 +602,7 @@ bool RenderPipeline::showOutputs()
 
 bool RenderPipeline::loop()
 {
-    const uint32_t tick = pipelineCadenceIndex_++;
+    const uint32_t tick = pipelineTickIndex_++;
 
     if (!commandQueueDrainer_.drain())
     {

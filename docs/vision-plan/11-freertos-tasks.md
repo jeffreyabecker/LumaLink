@@ -54,16 +54,16 @@ The render task owns the entire rendering pipeline and runs exclusively on Core 
 
 **Responsibilities:**
 
-1. Wake on the next scheduled cadence boundary.
+1. Wake on the next scheduled tick boundary.
 2. Drain the dedicated render command queue and apply any queued render deltas planned by `RenderingManager`.
-3. Render only the segments whose next eligible update falls on the current cadence slot.
+3. Render only the segments whose next eligible update falls on the current tick slot.
 4. Invoke overlay or frame-wide render policy passes.
 5. Attempt `show()` on dirty outputs that report ready, without blocking on busy outputs.
-6. Update frame telemetry and sleep until the next cadence boundary.
+6. Update frame telemetry and sleep until the next tick boundary.
 
 **Timing:**
 
-The task targets a configurable frame rate (default 60 FPS) and treats that cadence as the authoritative frame clock. Segment-local effect timing is quantized onto cadence slots rather than being allowed to free-run from wall-clock `millis()` checks. If a slot overruns, the renderer records the miss, advances to the current scheduled slot, and continues from that cadence anchor rather than sliding the schedule forward. Output readiness via `isReadyToUpdate()` only gates transmit for that output and must never stall the render task.
+The task targets a configurable frame rate (default 60 FPS) and treats that tick schedule as the authoritative frame clock. Segment-local effect timing is quantized onto tick slots rather than being allowed to free-run from wall-clock `millis()` checks. If a slot overruns, the renderer records the miss, advances to the current scheduled slot, and continues from that tick anchor rather than sliding the schedule forward. Output readiness via `isReadyToUpdate()` only gates transmit for that output and must never stall the render task.
 
 The detailed phase contract is documented in [../usage/render-loop-lifecycle.md](../usage/render-loop-lifecycle.md).
 

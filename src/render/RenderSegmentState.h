@@ -23,7 +23,7 @@ struct RenderSegmentState
     PicoLED::PixelView pixels;
     uint32_t renderedFrames = 0;
     uint32_t nextEligibleFrameIndex = 0;
-    uint32_t lastRenderedCadenceIndex = 0;
+    uint32_t lastRenderedTickIndex = 0;
     bool offPixelsCleared = false;
 
     struct FrameRenderResult
@@ -32,7 +32,7 @@ struct RenderSegmentState
         bool outputShowNeeded = false;
     };
 
-    [[nodiscard]] FrameRenderResult renderDueFrame(uint32_t cadenceIndex);
+    [[nodiscard]] FrameRenderResult renderDueFrame(uint32_t tickIndex);
 };
 
 } // namespace PicoLED

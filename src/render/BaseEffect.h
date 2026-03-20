@@ -47,7 +47,7 @@ class BaseEffect
         ++renderedFrames_;
     }
 
-    // Returns the number of cadence ticks to wait before the next eligible render.
+    // Returns the number of ticks to wait before the next eligible render.
     // The default implementation returns 1 (render every tick).
     // Skip-safe effects override this to return a rate-derived hint for efficiency.
     [[nodiscard]] virtual uint32_t computeScheduleHint(const EffectRenderingContext&) const { return 1U; }

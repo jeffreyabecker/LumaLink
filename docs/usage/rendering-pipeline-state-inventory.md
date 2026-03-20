@@ -186,7 +186,7 @@ Under the intended command-batch architecture, this structure is not fundamental
 | `effectAssignment.requestedEffectAvailable` | whether request matched catalog | applied truth |
 | `effectAssignment.usingFallback` | whether fallback is active | applied truth |
 | `renderedFrames` | segment-local completed render counter used for sequencing and diagnostics | required runtime state |
-| `nextEligibleFrameIndex` | next cadence slot when the segment may render | required runtime state |
+| `nextEligibleFrameIndex` | next tick slot when the segment may render | required runtime state |
 | `lastAppliedChangeMask` | last segment-level applied diff | diagnostics |
 | `lastAppliedChangeClass` | trivial vs intrusive summary | diagnostics |
 | `appliedStateVersion` | version last applied to this segment | diagnostics / read model |

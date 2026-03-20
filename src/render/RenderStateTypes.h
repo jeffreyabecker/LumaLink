@@ -31,6 +31,22 @@ enum class RenderStateChange : uint32_t
     SegmentTopology = 1U << 10,
 };
 
+inline constexpr RenderStateChange operator|(const RenderStateChange lhs, const RenderStateChange rhs)
+{
+    return static_cast<RenderStateChange>(static_cast<uint32_t>(lhs) | static_cast<uint32_t>(rhs));
+}
+
+inline constexpr RenderStateChange operator&(const RenderStateChange lhs, const RenderStateChange rhs)
+{
+    return static_cast<RenderStateChange>(static_cast<uint32_t>(lhs) & static_cast<uint32_t>(rhs));
+}
+
+inline RenderStateChange& operator|=(RenderStateChange& lhs, const RenderStateChange rhs)
+{
+    lhs = lhs | rhs;
+    return lhs;
+}
+
 inline constexpr std::string_view SegmentRenderModeOff = "off";
 inline constexpr std::string_view SegmentRenderModeEffect = "effect";
 inline constexpr std::string_view SegmentRenderModeExternal = "external";

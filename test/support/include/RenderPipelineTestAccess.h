@@ -34,7 +34,7 @@ struct RenderPipelineTestAccess
         return pipeline.applyCommand(command);
     }
 
-    static uint32_t pipelineCadenceIndex(const RenderPipeline& pipeline) { return pipeline.pipelineCadenceIndex_; }
+    static uint32_t pipelineTickIndex(const RenderPipeline& pipeline) { return pipeline.pipelineTickIndex_; }
 };
 
 } // namespace PicoLED

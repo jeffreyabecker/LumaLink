@@ -5,14 +5,14 @@
 namespace PicoLED
 {
 
-RenderSegmentState::FrameRenderResult RenderSegmentState::renderDueFrame(const uint32_t cadenceIndex)
+RenderSegmentState::FrameRenderResult RenderSegmentState::renderDueFrame(const uint32_t tickIndex)
 {
     static constexpr uint32_t ResourceRetryFrameCount = 1;
 
     if (renderMode == SegmentRenderMode::Off)
     {
         nextEligibleFrameIndex = 0;
-        lastRenderedCadenceIndex = cadenceIndex;
+        lastRenderedTickIndex = tickIndex;
         if (!offPixelsCleared && pixels.size() != 0U)
         {
             std::fill(pixels.begin(), pixels.end(), Color{});
@@ -28,27 +28,27 @@ RenderSegmentState::FrameRenderResult RenderSegmentState::renderDueFrame(const u
     if (renderMode == SegmentRenderMode::External)
     {
         nextEligibleFrameIndex = 0;
-        lastRenderedCadenceIndex = cadenceIndex;
+        lastRenderedTickIndex = tickIndex;
         return {};
     }
 
-    if (nextEligibleFrameIndex != 0U && cadenceIndex < nextEligibleFrameIndex)
+    if (nextEligibleFrameIndex != 0U && tickIndex < nextEligibleFrameIndex)
     {
         return {};
     }
 
     if (!palette || effectStages.empty() || pixels.size() == 0U)
     {
-        nextEligibleFrameIndex = cadenceIndex + ResourceRetryFrameCount;
+        nextEligibleFrameIndex = tickIndex + ResourceRetryFrameCount;
         return {};
     }
 
     const uint32_t frameNumber = renderedFrames;
     const uint32_t tickDelta =
-        renderedFrames == 0U || cadenceIndex <= lastRenderedCadenceIndex ? 0U : cadenceIndex - lastRenderedCadenceIndex;
+        renderedFrames == 0U || tickIndex <= lastRenderedTickIndex ? 0U : tickIndex - lastRenderedTickIndex;
     const Render::EffectRenderingContext timingContext{
         .renderSequence = frameNumber,
-        .tickIndex = cadenceIndex,
+        .tickIndex = tickIndex,
         .tickDelta = tickDelta,
         .millisecondsPerTick = 33U,
     };
@@ -68,7 +68,7 @@ RenderSegmentState::FrameRenderResult RenderSegmentState::renderDueFrame(const u
 
     if (!renderedStage)
     {
-        nextEligibleFrameIndex = cadenceIndex + ResourceRetryFrameCount;
+        nextEligibleFrameIndex = tickIndex + ResourceRetryFrameCount;
         return {};
     }
 
@@ -83,9 +83,9 @@ RenderSegmentState::FrameRenderResult RenderSegmentState::renderDueFrame(const u
     }
 
     ++renderedFrames;
-    lastRenderedCadenceIndex = cadenceIndex;
-    const uint32_t tickDelay = std::max(1U, nextScheduleHintTicks);
-    nextEligibleFrameIndex = cadenceIndex + tickDelay;
+    lastRenderedTickIndex = tickIndex;
+    const uint32_t tickDelay = std::max<uint32_t>(1U, nextScheduleHintTicks);
+    nextEligibleFrameIndex = tickIndex + tickDelay;
     return FrameRenderResult{.rendered = true, .outputShowNeeded = true};
 }
 

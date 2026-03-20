@@ -8,7 +8,7 @@ For a curated set of suggested regression runs and palette/effect coverage, see 
 
 - Accept a JSON config that describes one simulated pixel view.
 - Build a runtime palette and effect-stage chain from the existing built-in catalogs.
-- Advance the segment over simulated timestamps while converting wall-clock `durationMs` into cadence ticks using the renderer's fixed quantum and each effect's returned schedule hint ticks.
+- Advance the segment over simulated timestamps while converting wall-clock `durationMs` into ticks using the renderer's fixed quantum and each effect's returned schedule hint ticks.
 - Write a binary output file that contains one fixed file header followed by one fixed-size frame record per rendered frame.
 
 ## Build And Run

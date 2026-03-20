@@ -51,9 +51,9 @@ PicoLED::Render::EffectParameterValue makeEnumValue(const char* value)
 }
 
 PicoLED::Render::EffectRenderingContext
-makeTimingContext(const uint32_t positionUnits, const uint32_t renderSequence = 0U, const uint32_t cadenceQuantum = 1U)
+makeTimingContext(const uint32_t positionUnits, const uint32_t renderSequence = 0U, const uint32_t tickQuantum = 1U)
 {
-    const uint32_t quantum = cadenceQuantum == 0U ? 1U : cadenceQuantum;
+    const uint32_t quantum = tickQuantum == 0U ? 1U : tickQuantum;
     return PicoLED::Render::EffectRenderingContext{
         .renderSequence = renderSequence,
         .tickIndex = positionUnits / quantum,
@@ -121,10 +121,10 @@ void test_wipe_effect_fill_background_uses_palette_field_after_seam()
     TEST_ASSERT_TRUE(surface.pixels()[3] == expectedBackground[3]);
 }
 
-void test_wipe_effect_matches_equal_tick_position_across_different_cadence_quanta()
+void test_wipe_effect_matches_equal_tick_position_across_different_tick_quanta()
 {
-    PicoLED::Render::WipeTravelEffect fastCadenceEffect{};
-    PicoLED::Render::WipeTravelEffect coarseCadenceEffect{};
+    PicoLED::Render::WipeTravelEffect fineTickEffect{};
+    PicoLED::Render::WipeTravelEffect coarseTickEffect{};
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
         {PicoLED::Render::EffectsHelper::TravelRateParameterId, makeIntValue(1000)},
         {PicoLED::Render::EffectsHelper::EdgeSoftnessParameterId, makeFloatValue(0.0f)},
@@ -132,15 +132,15 @@ void test_wipe_effect_matches_equal_tick_position_across_different_cadence_quant
          makeEnumValue(PicoLED::Render::EffectsHelper::BackgroundModeBlack.data())},
     };
     PicoLED::Render::EffectRenderingContext parameterContext{};
-    fastCadenceEffect.setParameters(parameters, parameterContext);
-    coarseCadenceEffect.setParameters(parameters, parameterContext);
+    fineTickEffect.setParameters(parameters, parameterContext);
+    coarseTickEffect.setParameters(parameters, parameterContext);
 
     PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(PicoLED::Color{65535, 65535, 65535, 0, 0});
     PixelSurface fastSurface(4);
     PixelSurface coarseSurface(4);
 
-    (void)fastCadenceEffect.render(fastSurface.view(), palette, makeTimingContext(500U, 500U, 1U));
-    (void)coarseCadenceEffect.render(coarseSurface.view(), palette, makeTimingContext(2500U, 100U, 5U));
+    (void)fineTickEffect.render(fastSurface.view(), palette, makeTimingContext(500U, 500U, 1U));
+    (void)coarseTickEffect.render(coarseSurface.view(), palette, makeTimingContext(2500U, 100U, 5U));
 
     for (std::size_t index = 0; index < fastSurface.pixels().size(); ++index)
     {
@@ -153,7 +153,7 @@ static int runUnitySuite()
     UNITY_BEGIN();
     RUN_TEST(test_wipe_effect_reveals_foreground_over_black_by_travel_rate);
     RUN_TEST(test_wipe_effect_fill_background_uses_palette_field_after_seam);
-    RUN_TEST(test_wipe_effect_matches_equal_tick_position_across_different_cadence_quanta);
+    RUN_TEST(test_wipe_effect_matches_equal_tick_position_across_different_tick_quanta);
     return UNITY_END();
 }
 

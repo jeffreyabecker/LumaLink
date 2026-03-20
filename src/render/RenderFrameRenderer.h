@@ -19,7 +19,7 @@ class RenderFrameRenderer
     RenderFrameRenderer(std::map<std::string, RenderSegmentState>& runtimeSegments, bool& pendingOutputShow,
                         ShowOutputsFn showOutputs, HasOutputsFn hasOutputs);
 
-    [[nodiscard]] bool renderDueFrame(uint32_t cadenceIndex);
+    [[nodiscard]] bool renderDueFrame(uint32_t tickIndex);
 
   private:
     std::map<std::string, RenderSegmentState>& runtimeSegments_;

@@ -13,7 +13,7 @@ Unless a row says otherwise, use these defaults:
 - `pixelCount`: `16`
 - `durationMs`: `320`
 - `outputFormat`: `RGB8`
-- base frame cadence: whatever the effect chain returns naturally
+- base frame tick schedule: whatever the effect chain returns naturally
 - `scale_palette`: `true`
 - `palette_step`: `1`
 - overlay `minimum_level`: `0.0`
@@ -51,7 +51,7 @@ Use these rules when picking `durationMs` for a run:
 - Static spatial inspections with `scroll_rate=0` (fill/colorloop) or `drift_rate=0` (space overlay) only need `48 ms` to capture three frames and prove the output is stable.
 - Animated runs have two different coverage targets:
 	- cycle coverage: enough time to see one full configured motion cycle and one extra frame
-	- domain coverage: enough time, and a fine enough frame cadence, to observe the palette or waveform domain at meaningful resolution
+	- domain coverage: enough time, and a fine enough frame tick schedule, to observe the palette or waveform domain at meaningful resolution
 - For palette-driven source effects such as `Fill` and `ColorLoop`, `scroll_rate` is the U16 phase increment added per pipeline tick. One full palette cycle completes in `65536 / scroll_rate` ticks.
 - With the current build configuration, `LW_PALETTE_DOMAIN_MAX_INDEX=1023`, so one full palette sweep spans `1024` domain positions; each domain stop covers `64` U16 phase units (`65536 / 1024`).
 - At the default `6`-tick schedule hint for `FillEffect`, stop-by-stop palette-domain coverage requires at least `1024 * 6 = 6144` simulated ticks when you want one domain sample opportunity per rendered frame.

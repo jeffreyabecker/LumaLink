@@ -4,7 +4,7 @@
 
 This note defines the current timing contract for the single-segment render pipeline.
 
-It is intentionally narrower than the broader render loop lifecycle work. The goal here is to document the implemented meanings of cadence, scheduling, render count, elapsed progression, and user-facing timing controls so follow-on effect work has one concrete reference.
+It is intentionally narrower than the broader render loop lifecycle work. The goal here is to document the implemented meanings of tick scheduling, render count, elapsed progression, and user-facing timing controls so follow-on effect work has one concrete reference.
 
 This note complements:
 
@@ -15,24 +15,24 @@ This note complements:
 
 ## Current Implemented Boundary
 
-The current implementation now uses a cadence-owned timing model for single-segment rendering.
+The current implementation now uses a tick-owned timing model for single-segment rendering.
 
 Implemented now:
 
-- `RenderPipeline` owns cadence indexing and passes one shared timing basis into all stages rendered for a segment.
+- `RenderPipeline` owns tick indexing and passes one shared timing basis into all stages rendered for a segment.
 - `RenderSegmentState` uses `nextEligibleFrameIndex` rather than `nextFrameDueAtMs`.
 - effects receive `EffectTimingContext`, which now exposes only render count, fixed-quantum tick index, and tick delta.
 - one tick now means one pipeline invocation; the effect-facing contract no longer carries or names any millisecond quantum.
 - shared timing helpers derive relative progression from tick position rather than silently treating render count as time.
 - first-party timing-sensitive effects and overlays use `_rate` ids as the preferred public timing controls, with legacy aliases retained only as compatibility shims where still needed.
-- native render coverage asserts cadence-invariant behavior across different cadence quanta and shared-clock behavior across mixed stage pipelines.
+- native render coverage asserts tick-invariant behavior across different tick quanta and shared-clock behavior across mixed stage pipelines.
 - rendering and scheduling are split explicitly: `renderEffect(...)` writes pixels only, and `computeScheduleHint(...)` is queried separately after the stage render pass.
 
 ## Timing Domains
 
 The fixed-quantum contract treats the following timing domains as distinct.
 
-### 1. Cadence Index
+### 1. Tick Index
 
 This is the scheduler-owned render eligibility domain.
 
@@ -50,7 +50,7 @@ This is the per-segment counter of completed renders.
 
 ### 3. Relative Progression And Tick Position
 
-Cadence-owned tick position is the timing basis for relative progression helpers.
+Tick-owned position is the timing basis for relative progression helpers.
 
 In the current runtime this is represented by the effect-facing tick fields carried in `EffectTimingContext`:
 
@@ -59,9 +59,9 @@ In the current runtime this is represented by the effect-facing tick fields carr
 
 That means:
 
-- helper math should derive phase, cycle, travel, and comparable progress from cadence-owned tick position,
-- equivalent relative tick positions should produce equivalent output even when cadence quantum differs,
-- skipped renders preserve relative motion because scheduler eligibility and effect progression share the same cadence-owned basis.
+- helper math should derive phase, cycle, travel, and comparable progress from tick-owned position,
+- equivalent relative tick positions should produce equivalent output even when tick quantum differs,
+- skipped renders preserve relative motion because scheduler eligibility and effect progression share the same tick-owned basis.
 
 ### 4. Render Delta
 
@@ -75,7 +75,7 @@ That means:
 
 Public timing controls now prefer `_rate` naming such as `scroll_rate`, `drift_rate`, `travel_rate`, `cycle_rate`, and `churn_rate`.
 
-These controls are documented as phase or state increments per tick against the cadence-owned render model, not as wall-clock millisecond promises.
+These controls are documented as phase or state increments per tick against the tick-owned render model, not as wall-clock millisecond promises.
 
 Legacy `*_time_ms` aliases may still appear in compatibility paths or older simulator specs, but they should be treated as legacy labels over the same relative progression semantics.
 
@@ -85,10 +85,10 @@ Legacy `*_time_ms` aliases may still appear in compatibility paths or older simu
 
 - `BaseEffect::render(...)` and `renderEffect(...)` write pixels only and do not return a schedule value,
 - `RenderSegmentState` queries `computeScheduleHint(...)` after all stages render and uses the minimum returned value to advance `nextEligibleFrameIndex`,
-- the base implementation returns `1`, which means render again on the next cadence tick,
+- the base implementation returns `1`, which means render again on the next tick,
 - skip-safe effects whose pixels are a pure function of `tickIndex` may override the hint with a rate-derived value,
 - stateful effects that advance from `tickDelta` should keep the base default and therefore render every tick,
-- the scheduler clamps invalid or zero-valued hints to one tick when computing cadence eligibility.
+- the scheduler clamps invalid or zero-valued hints to one tick when computing tick eligibility.
 
 ## Naming Contract
 
@@ -111,8 +111,8 @@ The current contract is:
 
 Use these rules when choosing a timing value in effect or helper code:
 
-- use cadence-owned tick position for relative phase, cycle, travel, and spawn progression,
-- use `tickDelta` for stateful step advancement that must respect scheduler cadence,
+- use tick-owned position for relative phase, cycle, travel, and spawn progression,
+- use `tickDelta` for stateful step advancement that must respect scheduler tick timing,
 - use `renderSequence` only for deterministic sequencing or diagnostics where counter semantics are explicit,
 - document family-specific zero-value behavior when a `_rate` control uses `0` as disabled or static behavior,
 - do not use render count as a silent substitute for elapsed time,
@@ -144,7 +144,7 @@ The following helpers define the shared timing contract and must stay aligned wi
 
 Native coverage should prove these timing properties.
 
-### Cadence Eligibility Coverage
+### Tick Eligibility Coverage
 
 The render pipeline must prove that scheduler state is expressed in eligibility indexes, not wall-clock due timestamps.
 
@@ -158,7 +158,7 @@ Equivalent relative positions across scaled values should render equivalently fo
 - cycle-driven effects,
 - travel-driven effects.
 
-That coverage exists to lock in cadence-owned relative behavior so future effect changes do not regress back to render-count-as-time assumptions.
+That coverage exists to lock in tick-owned relative behavior so future effect changes do not regress back to render-count-as-time assumptions.
 
 ### Shared Clock Coverage
 
@@ -174,6 +174,6 @@ Native coverage should prove both scheduling classes explicitly.
 ## Remaining Follow-On Work
 
 - continue removing stale docs and examples that still present legacy `*_time_ms` names as the primary API,
-- keep future effect additions aligned with `_rate` naming and cadence-owned timing context,
+- keep future effect additions aligned with `_rate` naming and tick-owned timing context,
 - carry the same timing vocabulary into broader render-loop lifecycle documentation as that work progresses,
 - continue auditing adjacent simulator and usage docs so any remaining references to old ms-period language are either removed or marked as historical context only.

@@ -151,10 +151,10 @@ void retargetEnvelope(EnvelopeState& envelope, const std::size_t envelopeIndex, 
 
 PicoLED::Render::EffectRenderingContext makeTimingContext(const uint32_t positionUnits,
                                                           const uint32_t renderSequence = 0U,
-                                                          const uint32_t cadenceQuantum = 1U,
+                                                          const uint32_t tickQuantum = 1U,
                                                           const uint32_t tickDelta = 0U)
 {
-    const uint32_t quantum = cadenceQuantum == 0U ? 1U : cadenceQuantum;
+    const uint32_t quantum = tickQuantum == 0U ? 1U : tickQuantum;
     return PicoLED::Render::EffectRenderingContext{
         .renderSequence = renderSequence,
         .tickIndex = positionUnits / quantum,
@@ -382,10 +382,10 @@ void test_flicker_overlay_advances_target_chasing_envelopes_over_time()
     }
 }
 
-void test_flicker_overlay_matches_equal_elapsed_ticks_across_different_cadence_quanta()
+void test_flicker_overlay_matches_equal_elapsed_ticks_across_different_tick_quanta()
 {
-    PicoLED::Render::FlickerOverlay fastCadenceEffect{};
-    PicoLED::Render::FlickerOverlay coarseCadenceEffect{};
+    PicoLED::Render::FlickerOverlay fineTickEffect{};
+    PicoLED::Render::FlickerOverlay coarseTickEffect{};
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
         {PicoLED::Render::EffectsHelper::CycleRateParameterId, makeIntValue(64)},
         {PicoLED::Render::EffectsHelper::FlickerDepthParameterId, makeFloatValue(0.5f)},
@@ -394,8 +394,8 @@ void test_flicker_overlay_matches_equal_elapsed_ticks_across_different_cadence_q
          makeEnumValue(PicoLED::Render::EffectsHelper::BackgroundModeFill.data())},
     };
     PicoLED::Render::EffectRenderingContext parameterContext{};
-    fastCadenceEffect.setParameters(parameters, parameterContext);
-    coarseCadenceEffect.setParameters(parameters, parameterContext);
+    fineTickEffect.setParameters(parameters, parameterContext);
+    coarseTickEffect.setParameters(parameters, parameterContext);
 
     PicoLED::RuntimePalette palette =
         PicoLED::RuntimePalette::parse(PicoLED::makeFullRangeStopPaletteSource("000000", "00FF00").c_str());
@@ -404,13 +404,13 @@ void test_flicker_overlay_matches_equal_elapsed_ticks_across_different_cadence_q
     fillSurface(fastSurface, PicoLED::Color{6000, 0, 0, 0, 0});
     fillSurface(coarseSurface, PicoLED::Color{6000, 0, 0, 0, 0});
 
-    (void)fastCadenceEffect.render(fastSurface.view(), palette, makeTimingContext(0U, 0U, 1U));
-    (void)coarseCadenceEffect.render(coarseSurface.view(), palette, makeTimingContext(0U, 0U, 4U));
+    (void)fineTickEffect.render(fastSurface.view(), palette, makeTimingContext(0U, 0U, 1U));
+    (void)coarseTickEffect.render(coarseSurface.view(), palette, makeTimingContext(0U, 0U, 4U));
 
     fillSurface(fastSurface, PicoLED::Color{6000, 0, 0, 0, 0});
     fillSurface(coarseSurface, PicoLED::Color{6000, 0, 0, 0, 0});
-    (void)fastCadenceEffect.render(fastSurface.view(), palette, makeTimingContext(16U, 16U, 1U, 16U));
-    (void)coarseCadenceEffect.render(coarseSurface.view(), palette, makeTimingContext(16U, 4U, 4U, 16U));
+    (void)fineTickEffect.render(fastSurface.view(), palette, makeTimingContext(16U, 16U, 1U, 16U));
+    (void)coarseTickEffect.render(coarseSurface.view(), palette, makeTimingContext(16U, 4U, 4U, 16U));
 
     for (size_t index = 0; index < fastSurface.pixels().size(); ++index)
     {
@@ -460,7 +460,7 @@ static int runUnitySuite()
     RUN_TEST(test_flicker_overlay_with_zero_density_preserves_foreground);
     RUN_TEST(test_flicker_overlay_with_zero_cycle_rate_freezes_deterministic_envelope_state);
     RUN_TEST(test_flicker_overlay_advances_target_chasing_envelopes_over_time);
-    RUN_TEST(test_flicker_overlay_matches_equal_elapsed_ticks_across_different_cadence_quanta);
+    RUN_TEST(test_flicker_overlay_matches_equal_elapsed_ticks_across_different_tick_quanta);
     RUN_TEST(test_flicker_overlay_ignores_effect_schedule_hint_for_timing);
     return UNITY_END();
 }

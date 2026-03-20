@@ -76,9 +76,9 @@ PicoLED::Render::EffectParameterValue makeBoolValue(const bool value)
 }
 
 PicoLED::Render::EffectRenderingContext
-makeTimingContext(const uint32_t positionUnits, const uint32_t renderSequence = 0U, const uint32_t cadenceQuantum = 1U)
+makeTimingContext(const uint32_t positionUnits, const uint32_t renderSequence = 0U, const uint32_t tickQuantum = 1U)
 {
-    const uint32_t quantum = cadenceQuantum == 0U ? 1U : cadenceQuantum;
+    const uint32_t quantum = tickQuantum == 0U ? 1U : tickQuantum;
     return PicoLED::Render::EffectRenderingContext{
         .renderSequence = renderSequence,
         .tickIndex = positionUnits / quantum,
@@ -172,16 +172,16 @@ void test_fill_effect_equal_relative_phase_progress_matches_across_scaled_phase_
     assertPixelsEqual(fastSurface.pixels(), slowSurface.pixels());
 }
 
-void test_fill_effect_matches_equal_tick_position_across_different_cadence_quanta()
+void test_fill_effect_matches_equal_tick_position_across_different_tick_quanta()
 {
-    PicoLED::Render::FillEffect fastCadenceEffect{};
-    PicoLED::Render::FillEffect coarseCadenceEffect{};
+    PicoLED::Render::FillEffect fineTickEffect{};
+    PicoLED::Render::FillEffect coarseTickEffect{};
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
         {PicoLED::Render::EffectsHelper::ScrollRateParameterId, makeIntValue(256)},
     };
     PicoLED::Render::EffectRenderingContext parameterContext{};
-    fastCadenceEffect.setParameters(parameters, parameterContext);
-    coarseCadenceEffect.setParameters(parameters, parameterContext);
+    fineTickEffect.setParameters(parameters, parameterContext);
+    coarseTickEffect.setParameters(parameters, parameterContext);
 
     PicoLED::RuntimePalette palette = PicoLED::RuntimePalette::parse(
         (std::string("0,000000|127,FF0000|") +
@@ -190,8 +190,8 @@ void test_fill_effect_matches_equal_tick_position_across_different_cadence_quant
     PixelSurface fastSurface(4);
     PixelSurface coarseSurface(4);
 
-    (void)fastCadenceEffect.render(fastSurface.view(), palette, makeTimingContext(125U, 125U, 1U));
-    (void)coarseCadenceEffect.render(coarseSurface.view(), palette, makeTimingContext(625U, 25U, 5U));
+    (void)fineTickEffect.render(fastSurface.view(), palette, makeTimingContext(125U, 125U, 1U));
+    (void)coarseTickEffect.render(coarseSurface.view(), palette, makeTimingContext(625U, 25U, 5U));
 
     assertPixelsEqual(fastSurface.pixels(), coarseSurface.pixels());
 }
@@ -372,7 +372,7 @@ static int runUnitySuite()
     RUN_TEST(test_fill_effect_matches_legacy_default_fill_when_motion_is_zero);
     RUN_TEST(test_fill_effect_phase_rate_scrolls_palette_sampling_over_time);
     RUN_TEST(test_fill_effect_equal_relative_phase_progress_matches_across_scaled_phase_spans);
-    RUN_TEST(test_fill_effect_matches_equal_tick_position_across_different_cadence_quanta);
+    RUN_TEST(test_fill_effect_matches_equal_tick_position_across_different_tick_quanta);
     RUN_TEST(test_fill_effect_parameter_updates_preserve_existing_sampling_settings);
     RUN_TEST(test_fill_effect_scale_palette_sets_scaled_sample_count_for_direct_fill_sampling);
     RUN_TEST(test_fill_effect_palette_step_controls_palette_advancement);

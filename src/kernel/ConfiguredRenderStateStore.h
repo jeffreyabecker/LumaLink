@@ -5,10 +5,41 @@
 #include <utility>
 #include <vector>
 
-#include "render/RenderStateDiff.h"
+#include "render/RenderStateTypes.h"
 
 namespace PicoLED
 {
+
+[[nodiscard]] inline RenderStateChange determineConfiguredSegmentChange(const ConfiguredRenderSegmentState& current,
+                                                                        const ConfiguredRenderSegmentState& updated)
+{
+    RenderStateChange changeMask = RenderStateChange::None;
+
+    if (current.renderMode != updated.renderMode)
+    {
+        changeMask |= RenderStateChange::RenderMode;
+    }
+
+    if (current.paletteSource != updated.paletteSource)
+    {
+        changeMask |= RenderStateChange::PaletteSelection;
+    }
+
+    if (current.paletteParameters != updated.paletteParameters)
+    {
+        changeMask |= RenderStateChange::PaletteParameters;
+    }
+
+    if (current.effectStages != updated.effectStages)
+    {
+        changeMask |= RenderStateChange::EffectSelection;
+        changeMask |= RenderStateChange::EffectParameters;
+        changeMask |= RenderStateChange::OverlaySelection;
+        changeMask |= RenderStateChange::OverlayParameters;
+    }
+
+    return changeMask;
+}
 
 class ConfiguredRenderStateStore
 {

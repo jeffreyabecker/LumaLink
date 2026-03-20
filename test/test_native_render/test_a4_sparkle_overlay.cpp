@@ -83,9 +83,9 @@ bool isSparkActive(const size_t pixelIndex, const uint32_t sparkleBucket, const 
 }
 
 PicoLED::Render::EffectRenderingContext
-makeTimingContext(const uint32_t positionUnits, const uint32_t renderSequence = 0U, const uint32_t cadenceQuantum = 1U)
+makeTimingContext(const uint32_t positionUnits, const uint32_t renderSequence = 0U, const uint32_t tickQuantum = 1U)
 {
-    const uint32_t quantum = cadenceQuantum == 0U ? 1U : cadenceQuantum;
+    const uint32_t quantum = tickQuantum == 0U ? 1U : tickQuantum;
     return PicoLED::Render::EffectRenderingContext{
         .renderSequence = renderSequence,
         .tickIndex = positionUnits / quantum,
@@ -224,10 +224,10 @@ void test_sparkle_overlay_uses_bucketed_deterministic_mask()
     }
 }
 
-void test_sparkle_overlay_matches_equal_tick_position_across_different_cadence_quanta()
+void test_sparkle_overlay_matches_equal_tick_position_across_different_tick_quanta()
 {
-    PicoLED::Render::SparkleOverlay fastCadenceEffect{};
-    PicoLED::Render::SparkleOverlay coarseCadenceEffect{};
+    PicoLED::Render::SparkleOverlay fineTickEffect{};
+    PicoLED::Render::SparkleOverlay coarseTickEffect{};
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
         {PicoLED::Render::EffectsHelper::ChurnRateParameterId, makeIntValue(10)},
         {PicoLED::Render::EffectsHelper::DensityParameterId, makeFloatValue(0.5f)},
@@ -236,8 +236,8 @@ void test_sparkle_overlay_matches_equal_tick_position_across_different_cadence_q
         {PicoLED::Render::EffectsHelper::BackgroundLevelParameterId, makeFloatValue(0.0f)},
     };
     PicoLED::Render::EffectRenderingContext parameterContext{};
-    fastCadenceEffect.setParameters(parameters, parameterContext);
-    coarseCadenceEffect.setParameters(parameters, parameterContext);
+    fineTickEffect.setParameters(parameters, parameterContext);
+    coarseTickEffect.setParameters(parameters, parameterContext);
 
     PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(PicoLED::Color{});
     PixelSurface fastSurface(6);
@@ -245,8 +245,8 @@ void test_sparkle_overlay_matches_equal_tick_position_across_different_cadence_q
     fillSurface(fastSurface, PicoLED::Color{9000, 0, 0, 0, 0});
     fillSurface(coarseSurface, PicoLED::Color{9000, 0, 0, 0, 0});
 
-    (void)fastCadenceEffect.render(fastSurface.view(), palette, makeTimingContext(40U, 40U, 1U));
-    (void)coarseCadenceEffect.render(coarseSurface.view(), palette, makeTimingContext(200U, 8U, 5U));
+    (void)fineTickEffect.render(fastSurface.view(), palette, makeTimingContext(40U, 40U, 1U));
+    (void)coarseTickEffect.render(coarseSurface.view(), palette, makeTimingContext(200U, 8U, 5U));
 
     for (size_t index = 0; index < fastSurface.pixels().size(); ++index)
     {
@@ -261,7 +261,7 @@ static int runUnitySuite()
     RUN_TEST(test_sparkle_overlay_with_full_density_preserves_foreground);
     RUN_TEST(test_sparkle_overlay_with_zero_spawn_rate_disables_spark_generation);
     RUN_TEST(test_sparkle_overlay_uses_bucketed_deterministic_mask);
-    RUN_TEST(test_sparkle_overlay_matches_equal_tick_position_across_different_cadence_quanta);
+    RUN_TEST(test_sparkle_overlay_matches_equal_tick_position_across_different_tick_quanta);
     return UNITY_END();
 }
 

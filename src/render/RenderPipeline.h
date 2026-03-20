@@ -49,7 +49,7 @@ class RenderPipeline
     std::map<std::string, RenderSegmentState> runtimeSegments_{};
 
     bool pendingOutputShow_ = false;
-    uint32_t pipelineCadenceIndex_ = 0;
+    uint32_t pipelineTickIndex_ = 0;
     RenderCommandQueueDrainer commandQueueDrainer_;
     RenderFrameRenderer frameRenderer_;
 

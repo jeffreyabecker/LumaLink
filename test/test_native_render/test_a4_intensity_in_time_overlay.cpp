@@ -74,9 +74,9 @@ PicoLED::Color blendColor(const PicoLED::Color& foreground, const PicoLED::Color
 }
 
 PicoLED::Render::EffectRenderingContext
-makeTimingContext(const uint32_t positionUnits, const uint32_t renderSequence = 0U, const uint32_t cadenceQuantum = 1U)
+makeTimingContext(const uint32_t positionUnits, const uint32_t renderSequence = 0U, const uint32_t tickQuantum = 1U)
 {
-    const uint32_t quantum = cadenceQuantum == 0U ? 1U : cadenceQuantum;
+    const uint32_t quantum = tickQuantum == 0U ? 1U : tickQuantum;
     return PicoLED::Render::EffectRenderingContext{
         .renderSequence = renderSequence,
         .tickIndex = positionUnits / quantum,
@@ -232,18 +232,18 @@ void test_time_overlay_equal_relative_cycle_progress_matches_across_scaled_cycle
     TEST_ASSERT_TRUE(fastSurface.pixels()[0] == slowSurface.pixels()[0]);
 }
 
-void test_time_overlay_matches_equal_tick_position_across_different_cadence_quanta()
+void test_time_overlay_matches_equal_tick_position_across_different_tick_quanta()
 {
-    PicoLED::Render::IntensityInTimeOverlay fastCadenceEffect{};
-    PicoLED::Render::IntensityInTimeOverlay coarseCadenceEffect{};
+    PicoLED::Render::IntensityInTimeOverlay fineTickEffect{};
+    PicoLED::Render::IntensityInTimeOverlay coarseTickEffect{};
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
         {PicoLED::Render::EffectsHelper::CycleRateParameterId, makeIntValue(1000)},
         {PicoLED::Render::EffectsHelper::WaveformParameterId,
          makeEnumValue(PicoLED::Render::EffectsHelper::WaveformTriangle.data())},
     };
     PicoLED::Render::EffectRenderingContext parameterContext{};
-    fastCadenceEffect.setParameters(parameters, parameterContext);
-    coarseCadenceEffect.setParameters(parameters, parameterContext);
+    fineTickEffect.setParameters(parameters, parameterContext);
+    coarseTickEffect.setParameters(parameters, parameterContext);
 
     PicoLED::RuntimePalette palette = PicoLED::Test::makeSolidPalette(PicoLED::Color{});
     PixelSurface fastSurface(1);
@@ -251,8 +251,8 @@ void test_time_overlay_matches_equal_tick_position_across_different_cadence_quan
     fastSurface.view()[0] = PicoLED::Color{7000, 1000, 0, 0, 0};
     coarseSurface.view()[0] = PicoLED::Color{7000, 1000, 0, 0, 0};
 
-    (void)fastCadenceEffect.render(fastSurface.view(), palette, makeTimingContext(250U, 250U, 1U));
-    (void)coarseCadenceEffect.render(coarseSurface.view(), palette, makeTimingContext(1250U, 50U, 5U));
+    (void)fineTickEffect.render(fastSurface.view(), palette, makeTimingContext(250U, 250U, 1U));
+    (void)coarseTickEffect.render(coarseSurface.view(), palette, makeTimingContext(1250U, 50U, 5U));
 
     TEST_ASSERT_TRUE(fastSurface.pixels()[0] == coarseSurface.pixels()[0]);
 }
@@ -345,7 +345,7 @@ static int runUnitySuite()
     RUN_TEST(test_time_overlay_pulse_waveform_obeys_phase_skew_gate);
     RUN_TEST(test_time_overlay_phase_offset_shifts_pulse_window);
     RUN_TEST(test_time_overlay_equal_relative_cycle_progress_matches_across_scaled_cycle_spans);
-    RUN_TEST(test_time_overlay_matches_equal_tick_position_across_different_cadence_quanta);
+    RUN_TEST(test_time_overlay_matches_equal_tick_position_across_different_tick_quanta);
     RUN_TEST(test_time_overlay_minimum_and_maximum_levels_bound_output);
     RUN_TEST(test_time_overlay_uses_background_mode_for_high_phase_output);
     RUN_TEST(test_time_overlay_interpolates_between_foreground_and_fill_background);
