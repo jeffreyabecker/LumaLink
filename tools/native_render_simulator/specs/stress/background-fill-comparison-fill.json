@@ -7,14 +7,14 @@
     "effects": [
         {
             "effects.core.default": {
-                "phase_rate": 0,
+                "scroll_rate": 0,
                 "scale_palette": true,
                 "palette_step": 1
             }
         },
         {
             "effects.core.intensity-in-space-overlay": {
-                "phase_rate": 256,
+                "drift_rate": 4,
                 "minimum_level": 0.0,
                 "maximum_level": 1.0,
                 "waveform": "triangle",

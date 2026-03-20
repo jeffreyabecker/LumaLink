@@ -14,7 +14,7 @@
     "effects": [
         {
             "effects.core.default": {
-                "phase_rate": 0,
+                "scroll_rate": 0,
                 "scale_palette": true,
                 "palette_step": 1
             }

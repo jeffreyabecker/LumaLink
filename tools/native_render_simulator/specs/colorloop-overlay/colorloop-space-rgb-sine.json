@@ -7,14 +7,14 @@
     "effects": [
         {
             "effects.core.colorloop": {
-                "phase_rate": 0,
+                "scroll_rate": 0,
                 "scale_palette": true,
                 "palette_step": 1
             }
         },
         {
             "effects.core.intensity-in-space-overlay": {
-                "phase_rate": 1,
+                "drift_rate": 1,
                 "minimum_level": 0.0,
                 "maximum_level": 1.0,
                 "waveform": "sine",

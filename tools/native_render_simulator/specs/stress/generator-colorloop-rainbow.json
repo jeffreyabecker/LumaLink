@@ -9,7 +9,7 @@
     "effects": [
         {
             "effects.core.colorloop": {
-                "phase_rate": 192,
+                "scroll_rate": 4,
                 "scale_palette": true,
                 "palette_step": 1
             }

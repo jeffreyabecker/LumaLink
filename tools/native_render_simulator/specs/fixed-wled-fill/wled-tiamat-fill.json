@@ -7,7 +7,7 @@
     "effects": [
         {
             "effects.core.default": {
-                "phase_rate": 20,
+                "scroll_rate": 4,
                 "wrap_mode": "mirror",
                 "scale_palette": true,
                 "palette_step": 1
