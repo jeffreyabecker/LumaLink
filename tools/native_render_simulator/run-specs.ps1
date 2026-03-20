@@ -6,7 +6,7 @@ param(
     [string]$Spec = "",
 
     [string]$OutputDirectory = "output",
-    [string]$EnvironmentName = "native",
+    [string]$EnvironmentName = "native_simulator",
 
     # Opt-in flags; by default no build and no clean.
     [switch]$Build,

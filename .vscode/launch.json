@@ -12,7 +12,7 @@
             "name": "Native Test Debug",
             "type": "cppdbg",
             "request": "launch",
-            "program": "${workspaceFolder}/.pio/build/native/program.exe",
+            "program": "${workspaceFolder}/.pio/build/native_simulator/program.exe",
             "args": [],
             "stopAtEntry": false,
             "cwd": "${workspaceFolder}",
@@ -20,7 +20,7 @@
             "externalConsole": false,
             "MIMode": "gdb",
             "miDebuggerPath": "C:/tools/msys64/ucrt64/bin/gdb.exe",
-            "preLaunchTask": "PIO Test native"
+            "preLaunchTask": "PIO Test native_simulator"
         },
         {
             "type": "platformio-debug",

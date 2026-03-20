@@ -14,25 +14,25 @@
             "problemMatcher": []
         },
         {
-            "label": "PIO Build native",
+            "label": "PIO Build native_simulator",
             "type": "shell",
             "command": "pio",
             "args": [
                 "run",
                 "-e",
-                "native"
+                "native_simulator"
             ],
             "group": "build",
             "problemMatcher": []
         },
         {
-            "label": "PIO Test native",
+            "label": "PIO Test native_simulator",
             "type": "shell",
             "command": "pio",
             "args": [
                 "test",
                 "-e",
-                "native"
+                "native_simulator"
             ],
             "group": "test",
             "problemMatcher": []
