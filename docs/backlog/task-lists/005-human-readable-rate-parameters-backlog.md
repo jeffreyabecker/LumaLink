@@ -98,15 +98,15 @@ Zero or non-positive duration means a frozen animation.
 |---|---|---|---|---|
 | HRR-04 | done | Add `readCycleDurationValue` to parse seconds-per-cycle input | HRR-02 | `ApplySettings.h` can convert `int32_t` or `float` duration input into the internal fixed-point rate and treats non-positive values as frozen |
 | HRR-05 | done | Add `addCycleDurationValue` to `ParameterApplicatorBuilder` | HRR-04 | The dynamic settings applicator has a builder entry point that wires duration parsing the same way `addRateValue` wires raw-rate parsing |
-| HRR-06 | doing | Switch effect and overlay implementations from `addRateValue` to `addCycleDurationValue` | HRR-04, HRR-05 | Fill, ColorLoop, WipeTravel, IntensityInTime, IntensityInSpace, Flicker, and Sparkle all consume duration-based values through `addCycleDurationValue` rather than the legacy raw-rate parser |
+| HRR-06 | done | Switch effect and overlay implementations from `addRateValue` to `addCycleDurationValue` | HRR-04, HRR-05 | Fill, ColorLoop, WipeTravel, IntensityInTime, IntensityInSpace, Flicker, and Sparkle all consume duration-based values through `addCycleDurationValue` rather than the legacy raw-rate parser |
 
 ## Phase C - Descriptor And Default Migration
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| HRR-07 | doing | Update descriptor labels, units, and initial values to reflect seconds-per-cycle input | HRR-06 | Effects-core descriptors present duration-oriented labels and units, and the defaults reflect seconds rather than legacy raw-rate numbers |
-| HRR-08 | todo | Tighten descriptor min/max ranges to the intended perceptual bands | HRR-07 | The descriptor ranges in `EffectsCoreModule.cpp` match the backlog's target duration table rather than broad legacy numeric ranges |
-| HRR-09 | doing | Replace legacy raw-rate default constants in effect settings with duration-oriented defaults and migrated application flow | HRR-06 | Effect settings no longer initialize rates with `Default*Rate * RateQ5Scale`, and the runtime defaults clearly represent duration intent |
+| HRR-07 | done | Update descriptor labels, units, and initial values to reflect seconds-per-cycle input | HRR-06 | Effects-core descriptors present duration-oriented labels and units, and the defaults reflect seconds rather than legacy raw-rate numbers |
+| HRR-08 | done | Tighten descriptor min/max ranges to the intended perceptual bands | HRR-07 | The descriptor ranges in `EffectsCoreModule.cpp` match the backlog's target duration table rather than broad legacy numeric ranges |
+| HRR-09 | done | Replace legacy raw-rate default constants in effect settings with duration-oriented defaults and migrated application flow | HRR-06 | Effect settings no longer initialize rates with `Default*Rate * RateQ5Scale`, and the runtime defaults clearly represent duration intent |
 
 ## Phase D - Schedule Hint And Runtime Validation
 

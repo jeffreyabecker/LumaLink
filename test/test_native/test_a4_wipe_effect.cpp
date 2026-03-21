@@ -50,6 +50,16 @@ PicoLED::Render::EffectParameterValue makeEnumValue(const char* value)
     return PicoLED::Render::EffectParameterValue{std::string(value)};
 }
 
+float durationSecondsFromLegacyRate(const float legacyRate, const uint32_t millisecondsPerTick = 33U)
+{
+    if (!(legacyRate > 0.0f))
+    {
+        return 0.0f;
+    }
+
+    return 65536.0f / (legacyRate * (1000.0f / static_cast<float>(millisecondsPerTick)));
+}
+
 PicoLED::Render::EffectRenderingContext
 makeTimingContext(const uint32_t positionUnits, const uint32_t renderSequence = 0U, const uint32_t tickQuantum = 1U)
 {
@@ -66,7 +76,7 @@ void test_wipe_effect_reveals_foreground_over_black_by_travel_rate()
 {
     PicoLED::Render::WipeTravelEffect effect{};
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::EffectsHelper::TravelRateParameterId, makeIntValue(1000)},
+        {PicoLED::Render::EffectsHelper::TravelRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(1000.0f))},
         {PicoLED::Render::EffectsHelper::EdgeSoftnessParameterId, makeFloatValue(0.0f)},
         {PicoLED::Render::EffectsHelper::BackgroundModeParameterId,
          makeEnumValue(PicoLED::Render::EffectsHelper::BackgroundModeBlack.data())},
@@ -92,7 +102,7 @@ void test_wipe_effect_fill_background_uses_palette_field_after_seam()
 {
     PicoLED::Render::WipeTravelEffect effect{};
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::EffectsHelper::TravelRateParameterId, makeIntValue(1000)},
+        {PicoLED::Render::EffectsHelper::TravelRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(1000.0f))},
         {PicoLED::Render::EffectsHelper::EdgeSoftnessParameterId, makeFloatValue(0.0f)},
         {PicoLED::Render::EffectsHelper::BackgroundModeParameterId,
          makeEnumValue(PicoLED::Render::EffectsHelper::BackgroundModeFill.data())},
@@ -126,7 +136,7 @@ void test_wipe_effect_matches_equal_tick_position_across_different_tick_quanta()
     PicoLED::Render::WipeTravelEffect fineTickEffect{};
     PicoLED::Render::WipeTravelEffect coarseTickEffect{};
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::EffectsHelper::TravelRateParameterId, makeIntValue(1000)},
+        {PicoLED::Render::EffectsHelper::TravelRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(1000.0f))},
         {PicoLED::Render::EffectsHelper::EdgeSoftnessParameterId, makeFloatValue(0.0f)},
         {PicoLED::Render::EffectsHelper::BackgroundModeParameterId,
          makeEnumValue(PicoLED::Render::EffectsHelper::BackgroundModeBlack.data())},

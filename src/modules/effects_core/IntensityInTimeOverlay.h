@@ -17,7 +17,7 @@ class IntensityInTimeOverlay : public BaseEffect
 {
   public:
     static constexpr uint32_t SyncTypeCode = 0x4949544Fu;
-    static constexpr uint32_t DefaultCycleRate = 218; // ≈ 10-second waveform cycle at 30 FPS (65536 / 300 ticks)
+    static constexpr float DefaultCycleDurationSeconds = 4.0f;
 
     IntensityInTimeOverlay() = default;
 
@@ -61,7 +61,8 @@ class IntensityInTimeOverlay : public BaseEffect
   private:
     struct ParameterSettings
     {
-        EffectsHelper::rendering_rate_t cycleRate = DefaultCycleRate * EffectsHelper::RateQ5Scale;
+        EffectsHelper::rendering_rate_t cycleRate =
+            EffectsHelper::rateFromCycleDurationSeconds(DefaultCycleDurationSeconds);
         WaveformEngine::Waveform waveform = WaveformEngine::Waveform::Sine;
         // Closed unit interval in 0..65535 where 65535 is one full cycle.
         WaveformEngine::waveform_value_t phaseOffsetFraction = 0U;
@@ -88,9 +89,9 @@ class IntensityInTimeOverlay : public BaseEffect
         [[nodiscard]] static EffectsHelper::ParameterApplicatorMap<ParameterSettings> makeApplicators()
         {
             return EffectsHelper::ParameterApplicatorBuilder<ParameterSettings>()
-                .addRateValue(EffectsHelper::CycleRateParameterId,
-                              [](ParameterSettings& settings, const EffectsHelper::rendering_rate_t value)
-                              { settings.cycleRate = value; })
+                .addCycleDurationValue(EffectsHelper::CycleRateParameterId,
+                                       [](ParameterSettings& settings, const EffectsHelper::rendering_rate_t value)
+                                       { settings.cycleRate = value; })
                 .addWaveformFractionValue(EffectsHelper::PhaseOffsetFractionParameterId,
                                           [](ParameterSettings& settings, const uint16_t value)
                                           { settings.phaseOffsetFraction = value; })

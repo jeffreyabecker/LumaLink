@@ -773,7 +773,8 @@ void test_render_pipeline_recreates_default_effect_when_segment_effect_is_reset(
     TEST_ASSERT_TRUE(static_cast<bool>(aurora));
     const size_t phaseIndex = PicoLED::Render::EffectsHelper::computeTickPalettePhaseIndex(
         makeTimingContext(1U, 0U),
-        PicoLED::Render::EffectsHelper::rateToQ5(PicoLED::Render::FillEffect::DefaultPhaseRate));
+        PicoLED::Render::EffectsHelper::rateFromCycleDurationSeconds(
+            PicoLED::Render::FillEffect::DefaultScrollDurationSeconds));
     TEST_ASSERT_EQUAL_UINT32(3, lw::colors::palettes::samplePalette(*aurora, phaseIndex, expected));
 
     TEST_ASSERT_TRUE(busPtr->pixels()[0] == expected[0]);

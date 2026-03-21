@@ -51,6 +51,16 @@ PicoLED::Render::EffectParameterValue makeEnumValue(const char* value)
     return PicoLED::Render::EffectParameterValue{std::string(value)};
 }
 
+float durationSecondsFromLegacyRate(const float legacyRate, const uint32_t millisecondsPerTick = 33U)
+{
+    if (!(legacyRate > 0.0f))
+    {
+        return 0.0f;
+    }
+
+    return 65536.0f / (legacyRate * (1000.0f / static_cast<float>(millisecondsPerTick)));
+}
+
 void fillSurface(PixelSurface& surface, const PicoLED::Color& color)
 {
     for (size_t index = 0; index < surface.pixels().size(); ++index)
@@ -342,7 +352,7 @@ void test_flicker_overlay_advances_target_chasing_envelopes_over_time()
 {
     PicoLED::Render::FlickerOverlay effect{};
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::EffectsHelper::CycleRateParameterId, makeIntValue(64)},
+        {PicoLED::Render::EffectsHelper::CycleRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(64.0f))},
         {PicoLED::Render::EffectsHelper::FlickerDepthParameterId, makeFloatValue(0.5f)},
         {PicoLED::Render::EffectsHelper::DensityParameterId, makeFloatValue(1.0f)},
         {PicoLED::Render::EffectsHelper::BackgroundModeParameterId,
@@ -387,7 +397,7 @@ void test_flicker_overlay_matches_equal_elapsed_ticks_across_different_tick_quan
     PicoLED::Render::FlickerOverlay fineTickEffect{};
     PicoLED::Render::FlickerOverlay coarseTickEffect{};
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::EffectsHelper::CycleRateParameterId, makeIntValue(64)},
+        {PicoLED::Render::EffectsHelper::CycleRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(64.0f))},
         {PicoLED::Render::EffectsHelper::FlickerDepthParameterId, makeFloatValue(0.5f)},
         {PicoLED::Render::EffectsHelper::DensityParameterId, makeFloatValue(1.0f)},
         {PicoLED::Render::EffectsHelper::BackgroundModeParameterId,
@@ -423,7 +433,7 @@ void test_flicker_overlay_ignores_effect_schedule_hint_for_timing()
     PicoLED::Render::FlickerOverlay fastStepEffect{};
     PicoLED::Render::FlickerOverlay slowStepEffect{};
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::EffectsHelper::CycleRateParameterId, makeIntValue(64)},
+        {PicoLED::Render::EffectsHelper::CycleRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(64.0f))},
         {PicoLED::Render::EffectsHelper::FlickerDepthParameterId, makeFloatValue(0.5f)},
         {PicoLED::Render::EffectsHelper::DensityParameterId, makeFloatValue(1.0f)},
         {PicoLED::Render::EffectsHelper::BackgroundModeParameterId,

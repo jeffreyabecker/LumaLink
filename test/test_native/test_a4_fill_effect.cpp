@@ -65,6 +65,11 @@ PicoLED::Render::EffectParameterValue makeIntValue(const int32_t value)
     return PicoLED::Render::EffectParameterValue{value};
 }
 
+PicoLED::Render::EffectParameterValue makeFloatValue(const float value)
+{
+    return PicoLED::Render::EffectParameterValue{value};
+}
+
 PicoLED::Render::EffectParameterValue makeEnumValue(const char* value)
 {
     return PicoLED::Render::EffectParameterValue{std::string(value)};
@@ -73,6 +78,16 @@ PicoLED::Render::EffectParameterValue makeEnumValue(const char* value)
 PicoLED::Render::EffectParameterValue makeBoolValue(const bool value)
 {
     return PicoLED::Render::EffectParameterValue{value};
+}
+
+float durationSecondsFromLegacyRate(const float legacyRate, const uint32_t millisecondsPerTick = 33U)
+{
+    if (!(legacyRate > 0.0f))
+    {
+        return 0.0f;
+    }
+
+    return 65536.0f / (legacyRate * (1000.0f / static_cast<float>(millisecondsPerTick)));
 }
 
 PicoLED::Render::EffectRenderingContext
@@ -118,7 +133,7 @@ void test_fill_effect_phase_rate_scrolls_palette_sampling_over_time()
 {
     PicoLED::Render::FillEffect effect{};
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::EffectsHelper::ScrollRateParameterId, makeIntValue(256)},
+        {PicoLED::Render::EffectsHelper::ScrollRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(256.0f))},
     };
     PicoLED::Render::EffectRenderingContext parameterContext{};
     effect.setParameters(parameters, parameterContext);
@@ -148,10 +163,10 @@ void test_fill_effect_equal_relative_phase_progress_matches_across_scaled_phase_
     PicoLED::Render::FillEffect fastEffect{};
     PicoLED::Render::FillEffect slowEffect{};
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> fastParameters = {
-        {PicoLED::Render::EffectsHelper::ScrollRateParameterId, makeIntValue(256)},
+        {PicoLED::Render::EffectsHelper::ScrollRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(256.0f))},
     };
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> slowParameters = {
-        {PicoLED::Render::EffectsHelper::ScrollRateParameterId, makeIntValue(128)},
+        {PicoLED::Render::EffectsHelper::ScrollRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(128.0f))},
     };
     PicoLED::Render::EffectRenderingContext parameterContext{};
     fastEffect.setParameters(fastParameters, parameterContext);
@@ -177,7 +192,7 @@ void test_fill_effect_matches_equal_tick_position_across_different_tick_quanta()
     PicoLED::Render::FillEffect fineTickEffect{};
     PicoLED::Render::FillEffect coarseTickEffect{};
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::EffectsHelper::ScrollRateParameterId, makeIntValue(256)},
+        {PicoLED::Render::EffectsHelper::ScrollRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(256.0f))},
     };
     PicoLED::Render::EffectRenderingContext parameterContext{};
     fineTickEffect.setParameters(parameters, parameterContext);
@@ -200,7 +215,7 @@ void test_fill_effect_parameter_updates_preserve_existing_sampling_settings()
 {
     PicoLED::Render::FillEffect effect{};
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::EffectsHelper::ScrollRateParameterId, makeIntValue(256)},
+        {PicoLED::Render::EffectsHelper::ScrollRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(256.0f))},
         {PicoLED::Render::EffectsHelper::WrapModeParameterId,
          makeEnumValue(PicoLED::Render::EffectsHelper::WrapModeClamp.data())},
     };
@@ -208,7 +223,7 @@ void test_fill_effect_parameter_updates_preserve_existing_sampling_settings()
     effect.setParameters(parameters, parameterContext);
 
     parameters = {
-        {PicoLED::Render::EffectsHelper::ScrollRateParameterId, makeIntValue(256)},
+        {PicoLED::Render::EffectsHelper::ScrollRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(256.0f))},
     };
     effect.setParameters(parameters, parameterContext);
 
@@ -236,7 +251,7 @@ void test_fill_effect_scale_palette_sets_scaled_sample_count_for_direct_fill_sam
 {
     PicoLED::Render::FillEffect effect{};
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::EffectsHelper::ScrollRateParameterId, makeIntValue(256)},
+        {PicoLED::Render::EffectsHelper::ScrollRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(256.0f))},
         {PicoLED::Render::EffectsHelper::ScalePaletteParameterId, makeBoolValue(true)},
     };
     PicoLED::Render::EffectRenderingContext parameterContext{};
@@ -287,7 +302,7 @@ void test_fill_effect_skip_safe_produces_identical_pixels_at_hint_stride()
     PicoLED::Render::FillEffect continuousEffect{};
     PicoLED::Render::FillEffect skippedEffect{};
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::EffectsHelper::ScrollRateParameterId, makeIntValue(256)},
+        {PicoLED::Render::EffectsHelper::ScrollRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(256.0f))},
     };
     PicoLED::Render::EffectRenderingContext parameterContext{};
     continuousEffect.setParameters(parameters, parameterContext);

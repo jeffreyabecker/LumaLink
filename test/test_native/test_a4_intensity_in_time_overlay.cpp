@@ -52,6 +52,16 @@ PicoLED::Render::EffectParameterValue makeEnumValue(const char* value)
     return PicoLED::Render::EffectParameterValue{std::string(value)};
 }
 
+float durationSecondsFromLegacyRate(const float legacyRate, const uint32_t millisecondsPerTick = 33U)
+{
+    if (!(legacyRate > 0.0f))
+    {
+        return 0.0f;
+    }
+
+    return 65536.0f / (legacyRate * (1000.0f / static_cast<float>(millisecondsPerTick)));
+}
+
 PicoLED::Color scaledColor(const PicoLED::Color& color, const uint16_t intensity)
 {
     return PicoLED::Color{
@@ -134,7 +144,7 @@ void test_time_overlay_pulse_waveform_obeys_phase_skew_gate()
 {
     PicoLED::Render::IntensityInTimeOverlay effect{};
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::EffectsHelper::CycleRateParameterId, makeIntValue(1000)},
+        {PicoLED::Render::EffectsHelper::CycleRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(1000.0f))},
         {PicoLED::Render::EffectsHelper::PhaseSkewParameterId, makeFloatValue(0.25f)},
         {PicoLED::Render::EffectsHelper::WaveformParameterId,
          makeEnumValue(PicoLED::Render::EffectsHelper::WaveformPulse.data())},
@@ -171,7 +181,7 @@ void test_time_overlay_phase_offset_shifts_pulse_window()
 {
     PicoLED::Render::IntensityInTimeOverlay effect{};
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::EffectsHelper::CycleRateParameterId, makeIntValue(1000)},
+        {PicoLED::Render::EffectsHelper::CycleRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(1000.0f))},
         {PicoLED::Render::EffectsHelper::PhaseOffsetFractionParameterId, makeFloatValue(0.75f)},
         {PicoLED::Render::EffectsHelper::WaveformParameterId,
          makeEnumValue(PicoLED::Render::EffectsHelper::WaveformPulse.data())},
@@ -207,12 +217,12 @@ void test_time_overlay_equal_relative_cycle_progress_matches_across_scaled_cycle
     PicoLED::Render::IntensityInTimeOverlay fastEffect{};
     PicoLED::Render::IntensityInTimeOverlay slowEffect{};
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> fastParameters = {
-        {PicoLED::Render::EffectsHelper::CycleRateParameterId, makeIntValue(1000)},
+        {PicoLED::Render::EffectsHelper::CycleRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(1000.0f))},
         {PicoLED::Render::EffectsHelper::WaveformParameterId,
          makeEnumValue(PicoLED::Render::EffectsHelper::WaveformTriangle.data())},
     };
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> slowParameters = {
-        {PicoLED::Render::EffectsHelper::CycleRateParameterId, makeIntValue(2000)},
+        {PicoLED::Render::EffectsHelper::CycleRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(2000.0f))},
         {PicoLED::Render::EffectsHelper::WaveformParameterId,
          makeEnumValue(PicoLED::Render::EffectsHelper::WaveformTriangle.data())},
     };
@@ -238,7 +248,7 @@ void test_time_overlay_matches_equal_tick_position_across_different_tick_quanta(
     PicoLED::Render::IntensityInTimeOverlay fineTickEffect{};
     PicoLED::Render::IntensityInTimeOverlay coarseTickEffect{};
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::EffectsHelper::CycleRateParameterId, makeIntValue(1000)},
+        {PicoLED::Render::EffectsHelper::CycleRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(1000.0f))},
         {PicoLED::Render::EffectsHelper::WaveformParameterId,
          makeEnumValue(PicoLED::Render::EffectsHelper::WaveformTriangle.data())},
     };
@@ -262,7 +272,7 @@ void test_time_overlay_minimum_and_maximum_levels_bound_output()
 {
     PicoLED::Render::IntensityInTimeOverlay effect{};
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::EffectsHelper::CycleRateParameterId, makeIntValue(1000)},
+        {PicoLED::Render::EffectsHelper::CycleRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(1000.0f))},
         {PicoLED::Render::EffectsHelper::WaveformParameterId,
          makeEnumValue(PicoLED::Render::EffectsHelper::WaveformPulse.data())},
         {PicoLED::Render::EffectsHelper::MinimumLevelParameterId, makeFloatValue(0.25f)},
@@ -292,7 +302,7 @@ void test_time_overlay_uses_background_mode_for_high_phase_output()
 {
     PicoLED::Render::IntensityInTimeOverlay effect{};
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::EffectsHelper::CycleRateParameterId, makeIntValue(1000)},
+        {PicoLED::Render::EffectsHelper::CycleRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(1000.0f))},
         {PicoLED::Render::EffectsHelper::WaveformParameterId,
          makeEnumValue(PicoLED::Render::EffectsHelper::WaveformPulse.data())},
         {PicoLED::Render::EffectsHelper::BackgroundModeParameterId,

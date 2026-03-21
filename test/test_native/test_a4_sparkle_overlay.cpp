@@ -48,6 +48,16 @@ PicoLED::Render::EffectParameterValue makeEnumValue(const char* value)
     return PicoLED::Render::EffectParameterValue{std::string(value)};
 }
 
+float durationSecondsFromLegacyRate(const float legacyRate, const uint32_t millisecondsPerTick = 33U)
+{
+    if (!(legacyRate > 0.0f))
+    {
+        return 0.0f;
+    }
+
+    return 65536.0f / (legacyRate * (1000.0f / static_cast<float>(millisecondsPerTick)));
+}
+
 void fillSurface(PixelSurface& surface, const PicoLED::Color& color)
 {
     for (size_t index = 0; index < surface.pixels().size(); ++index)
@@ -190,7 +200,7 @@ void test_sparkle_overlay_uses_bucketed_deterministic_mask()
 {
     PicoLED::Render::SparkleOverlay effect{};
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::EffectsHelper::ChurnRateParameterId, makeIntValue(10)},
+        {PicoLED::Render::EffectsHelper::ChurnRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(10.0f))},
         {PicoLED::Render::EffectsHelper::DensityParameterId, makeFloatValue(0.5f)},
         {PicoLED::Render::EffectsHelper::BackgroundModeParameterId,
          makeEnumValue(PicoLED::Render::EffectsHelper::BackgroundModeBlack.data())},
@@ -229,7 +239,7 @@ void test_sparkle_overlay_matches_equal_tick_position_across_different_tick_quan
     PicoLED::Render::SparkleOverlay fineTickEffect{};
     PicoLED::Render::SparkleOverlay coarseTickEffect{};
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::EffectsHelper::ChurnRateParameterId, makeIntValue(10)},
+        {PicoLED::Render::EffectsHelper::ChurnRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(10.0f))},
         {PicoLED::Render::EffectsHelper::DensityParameterId, makeFloatValue(0.5f)},
         {PicoLED::Render::EffectsHelper::BackgroundModeParameterId,
          makeEnumValue(PicoLED::Render::EffectsHelper::BackgroundModeBlack.data())},

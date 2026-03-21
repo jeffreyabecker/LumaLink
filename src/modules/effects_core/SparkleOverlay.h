@@ -17,8 +17,7 @@ class SparkleOverlay : public BaseEffect
 {
   public:
     static constexpr uint32_t SyncTypeCode = 0x53504B4Fu;
-    static constexpr uint32_t DefaultSpawnRate =
-        7; // 7 bucket increments per tick (≈ 210 sparkle changes/sec at 30 FPS)
+    static constexpr float DefaultChurnDurationSeconds = 0.15f;
     static constexpr uint16_t DefaultDensity = 7864U;
     static constexpr uint16_t DefaultBackgroundLevel = 0U;
 
@@ -74,7 +73,8 @@ class SparkleOverlay : public BaseEffect
   private:
     struct ParameterSettings
     {
-        EffectsHelper::rendering_rate_t churnRate = DefaultSpawnRate * EffectsHelper::RateQ5Scale;
+        EffectsHelper::rendering_rate_t churnRate =
+            EffectsHelper::rateFromCycleDurationSeconds(DefaultChurnDurationSeconds);
         // Closed unit interval threshold in 0..65535 for sparkle occupancy.
         uint16_t density = DefaultDensity;
         EffectsHelper::BackgroundMode backgroundMode = EffectsHelper::BackgroundMode::Black;
@@ -95,9 +95,9 @@ class SparkleOverlay : public BaseEffect
         [[nodiscard]] static EffectsHelper::ParameterApplicatorMap<ParameterSettings> makeApplicators()
         {
             return EffectsHelper::ParameterApplicatorBuilder<ParameterSettings>()
-                .addRateValue(EffectsHelper::ChurnRateParameterId,
-                              [](ParameterSettings& settings, const EffectsHelper::rendering_rate_t value)
-                              { settings.churnRate = value; })
+                .addCycleDurationValue(EffectsHelper::ChurnRateParameterId,
+                                       [](ParameterSettings& settings, const EffectsHelper::rendering_rate_t value)
+                                       { settings.churnRate = value; })
                 .addUnitIntervalValue(EffectsHelper::DensityParameterId,
                                       [](ParameterSettings& settings, const uint16_t value)
                                       { settings.density = value; })

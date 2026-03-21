@@ -52,6 +52,16 @@ PicoLED::Render::EffectParameterValue makeEnumValue(const char* value)
     return PicoLED::Render::EffectParameterValue{std::string(value)};
 }
 
+float durationSecondsFromLegacyRate(const float legacyRate, const uint32_t millisecondsPerTick = 33U)
+{
+    if (!(legacyRate > 0.0f))
+    {
+        return 0.0f;
+    }
+
+    return 65536.0f / (legacyRate * (1000.0f / static_cast<float>(millisecondsPerTick)));
+}
+
 PicoLED::Color scaledColor(const PicoLED::Color& color, const uint16_t intensity)
 {
     return PicoLED::Color{
@@ -189,7 +199,7 @@ void test_space_overlay_phase_rate_animates_spatial_pattern()
 {
     PicoLED::Render::IntensityInSpaceOverlay effect{};
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> parameters = {
-        {PicoLED::Render::EffectsHelper::DriftRateParameterId, makeIntValue(1000)},
+        {PicoLED::Render::EffectsHelper::DriftRateParameterId, makeFloatValue(durationSecondsFromLegacyRate(1000.0f))},
         {PicoLED::Render::EffectsHelper::WaveformParameterId,
          makeEnumValue(PicoLED::Render::EffectsHelper::WaveformPulse.data())},
         {PicoLED::Render::EffectsHelper::MinimumLevelParameterId, makeFloatValue(0.0f)},

@@ -19,7 +19,7 @@ class FlickerOverlay : public BaseEffect
 {
   public:
     static constexpr uint32_t SyncTypeCode = 0x464C4B4Fu;
-    static constexpr uint32_t DefaultCycleRate = 2185; // ≈ 1-second flicker cycle at 30 FPS (65536 / 30 ticks)
+    static constexpr float DefaultCycleDurationSeconds = 1.0f;
     static constexpr uint16_t DefaultFlickerDepth = 22937U;
     static constexpr uint16_t DefaultDensity = 16384U;
 
@@ -95,7 +95,8 @@ class FlickerOverlay : public BaseEffect
   private:
     struct ParameterSettings
     {
-        EffectsHelper::rendering_rate_t cycleRate = DefaultCycleRate * EffectsHelper::RateQ5Scale;
+        EffectsHelper::rendering_rate_t cycleRate =
+            EffectsHelper::rateFromCycleDurationSeconds(DefaultCycleDurationSeconds);
         // Closed unit interval in 0..65535 for maximum blend toward background.
         uint16_t flickerDepth = DefaultFlickerDepth;
         // Closed unit interval in 0..65535 for envelope density across pixels.
@@ -124,9 +125,9 @@ class FlickerOverlay : public BaseEffect
         [[nodiscard]] static EffectsHelper::ParameterApplicatorMap<ParameterSettings> makeApplicators()
         {
             return EffectsHelper::ParameterApplicatorBuilder<ParameterSettings>()
-                .addRateValue(EffectsHelper::CycleRateParameterId,
-                              [](ParameterSettings& settings, const EffectsHelper::rendering_rate_t value)
-                              { settings.cycleRate = value; })
+                .addCycleDurationValue(EffectsHelper::CycleRateParameterId,
+                                       [](ParameterSettings& settings, const EffectsHelper::rendering_rate_t value)
+                                       { settings.cycleRate = value; })
                 .addUnitIntervalValue(EffectsHelper::FlickerDepthParameterId,
                                       [](ParameterSettings& settings, const uint16_t value)
                                       { settings.flickerDepth = value; })
@@ -238,7 +239,7 @@ class FlickerOverlay : public BaseEffect
 
         envelope.targetLevel = nextTarget;
         envelope.targetSequenceIndex = nextSequenceIndex;
-        // cycleRate is stored as Q5; convert to whole-number for cycle-duration math.
+        // Convert the internal fixed-point rate to a whole-number rate for cycle-duration math.
         // Duration of one full cycle in ticks: 65536 / wholeRate
         uint32_t wholeRate = static_cast<uint32_t>(EffectsHelper::rateQ5Magnitude(settings_.cycleRate) >>
                                                    EffectsHelper::RateQ5FractionalBits);
@@ -265,8 +266,8 @@ class FlickerOverlay : public BaseEffect
         }
 
         // Desynchronise envelopes by adding a per-envelope U16 phase shift.
-        // cycleRate is stored as Q5; convert to whole-number for the bespoke phase tracking.
-        // Sub-1 Q5 rates floor to zero whole rate and are treated as frozen.
+        // Convert the internal fixed-point rate to a whole-number rate for the bespoke phase tracking.
+        // Sub-1 rates floor to zero whole rate and are treated as frozen.
         uint32_t wholeRate = static_cast<uint32_t>(EffectsHelper::rateQ5Magnitude(settings_.cycleRate) >>
                                                    EffectsHelper::RateQ5FractionalBits);
         if (wholeRate == 0U)

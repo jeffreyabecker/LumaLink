@@ -16,7 +16,7 @@ class FillEffect : public BaseEffect
 {
   public:
     static constexpr uint32_t SyncTypeCode = 0x46494C4Cu;
-    static constexpr uint32_t DefaultPhaseRate = 218; // ≈ 10-second palette cycle at 30 FPS (65536 / 300 ticks)
+    static constexpr float DefaultScrollDurationSeconds = 10.0f;
 
     FillEffect() = default;
 
@@ -52,7 +52,8 @@ class FillEffect : public BaseEffect
   private:
     struct ParameterSettings
     {
-        EffectsHelper::rendering_rate_t scrollRate = DefaultPhaseRate * EffectsHelper::RateQ5Scale;
+        EffectsHelper::rendering_rate_t scrollRate =
+            EffectsHelper::rateFromCycleDurationSeconds(DefaultScrollDurationSeconds);
         lw::colors::palettes::PaletteSampleOptions<Color> samplingOptions = EffectsHelper::makeDefaultSampleOptions();
         bool scalePalette = false;
         uint32_t paletteStep = EffectsHelper::DefaultPaletteStep;
@@ -69,28 +70,28 @@ class FillEffect : public BaseEffect
       private:
         [[nodiscard]] static EffectsHelper::ParameterApplicatorMap<ParameterSettings> makeApplicators()
         {
-          return EffectsHelper::ParameterApplicatorBuilder<ParameterSettings>()
-            .addRateValue(EffectsHelper::ScrollRateParameterId,
-                    [](ParameterSettings& settings, const EffectsHelper::rendering_rate_t value)
-                    { settings.scrollRate = value; })
-            .addEnumValue(EffectsHelper::WrapModeParameterId,
-                    std::span<const std::pair<std::string_view, lw::colors::palettes::WrapMode>>(
-                      EffectsHelper::WrapModeMapping),
-                    lw::colors::palettes::WrapMode::Circular,
-                    [](ParameterSettings& settings, const lw::colors::palettes::WrapMode value)
-                    { settings.samplingOptions.wrapMode = value; })
-            .addEnumValue(EffectsHelper::BlendModeParameterId,
-                    std::span<const std::pair<std::string_view, lw::colors::palettes::BlendMode>>(
-                      EffectsHelper::BlendModeMapping),
-                    lw::colors::palettes::BlendMode::Linear,
-                    [](ParameterSettings& settings, const lw::colors::palettes::BlendMode value)
-                    { settings.samplingOptions.blendMode = value; })
-            .addBoolValue(EffectsHelper::ScalePaletteParameterId,
-                    [](ParameterSettings& settings, const bool value) { settings.scalePalette = value; })
-            .addParsedValue<uint32_t>(EffectsHelper::PaletteStepParameterId, &EffectsHelper::readPaletteStepValue,
-                          [](ParameterSettings& settings, const uint32_t value)
-                          { settings.paletteStep = value; })
-            .build();
+            return EffectsHelper::ParameterApplicatorBuilder<ParameterSettings>()
+                .addCycleDurationValue(EffectsHelper::ScrollRateParameterId,
+                                       [](ParameterSettings& settings, const EffectsHelper::rendering_rate_t value)
+                                       { settings.scrollRate = value; })
+                .addEnumValue(EffectsHelper::WrapModeParameterId,
+                              std::span<const std::pair<std::string_view, lw::colors::palettes::WrapMode>>(
+                                  EffectsHelper::WrapModeMapping),
+                              lw::colors::palettes::WrapMode::Circular,
+                              [](ParameterSettings& settings, const lw::colors::palettes::WrapMode value)
+                              { settings.samplingOptions.wrapMode = value; })
+                .addEnumValue(EffectsHelper::BlendModeParameterId,
+                              std::span<const std::pair<std::string_view, lw::colors::palettes::BlendMode>>(
+                                  EffectsHelper::BlendModeMapping),
+                              lw::colors::palettes::BlendMode::Linear,
+                              [](ParameterSettings& settings, const lw::colors::palettes::BlendMode value)
+                              { settings.samplingOptions.blendMode = value; })
+                .addBoolValue(EffectsHelper::ScalePaletteParameterId,
+                              [](ParameterSettings& settings, const bool value) { settings.scalePalette = value; })
+                .addParsedValue<uint32_t>(EffectsHelper::PaletteStepParameterId, &EffectsHelper::readPaletteStepValue,
+                                          [](ParameterSettings& settings, const uint32_t value)
+                                          { settings.paletteStep = value; })
+                .build();
         }
     };
 

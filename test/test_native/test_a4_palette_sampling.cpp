@@ -188,7 +188,8 @@ void test_palette_sampling_missing_palette_id_uses_resolved_fallback()
     TEST_ASSERT_TRUE(static_cast<bool>(fallback));
     std::vector<PicoLED::Color> expected(2);
     const size_t phaseIndex = PicoLED::Render::EffectsHelper::computeTickPalettePhaseIndex(
-        makeTimingContext(0U, 0U), PicoLED::Render::FillEffect::DefaultPhaseRate);
+        makeTimingContext(0U, 0U), PicoLED::Render::EffectsHelper::rateFromCycleDurationSeconds(
+                                     PicoLED::Render::FillEffect::DefaultScrollDurationSeconds));
     lw::colors::palettes::PaletteSampleOptions<PicoLED::Color> options;
     options.wrapMode = lw::colors::palettes::WrapMode::Circular;
     options.blendMode = lw::colors::palettes::BlendMode::Linear;
@@ -249,7 +250,8 @@ void test_palette_binding_rebinds_removed_palette_to_fallback()
     std::vector<PicoLED::Color> expected(2);
     const size_t phaseIndex = PicoLED::Render::EffectsHelper::computeTickPalettePhaseIndex(
         makeTimingContext(1U, 0U),
-        PicoLED::Render::EffectsHelper::rateToQ5(PicoLED::Render::FillEffect::DefaultPhaseRate));
+        PicoLED::Render::EffectsHelper::rateFromCycleDurationSeconds(
+            PicoLED::Render::FillEffect::DefaultScrollDurationSeconds));
     lw::colors::palettes::PaletteSampleOptions<PicoLED::Color> options;
     options.wrapMode = lw::colors::palettes::WrapMode::Circular;
     options.blendMode = lw::colors::palettes::BlendMode::Linear;

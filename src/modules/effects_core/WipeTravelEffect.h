@@ -21,6 +21,7 @@ class WipeTravelEffect : public BaseEffect
 {
   public:
     static constexpr uint32_t SyncTypeCode = 0x5452464Cu;
+    static constexpr float DefaultTravelDurationSeconds = 2.0f;
 
     using BackgroundMode = EffectsHelper::BackgroundMode;
     using TravelMode = EffectsHelper::TravelMode;
@@ -57,9 +58,10 @@ class WipeTravelEffect : public BaseEffect
   private:
     struct ParameterSettings
     {
-        // Q5 fixed-point rate controlling seam crossing speed.
+        // Internal fixed-point rate controlling seam crossing speed.
         // Sweep-style effects use the same rate for each leg of the out-and-back motion.
-        EffectsHelper::rendering_rate_t travelRate = 2185U * EffectsHelper::RateQ5Scale;
+        EffectsHelper::rendering_rate_t travelRate =
+            EffectsHelper::rateFromCycleDurationSeconds(DefaultTravelDurationSeconds);
 
         // Width of the blended transition band around the seam. Zero produces a
         // hard edge, larger values soften the handoff between foreground and
@@ -91,9 +93,9 @@ class WipeTravelEffect : public BaseEffect
         [[nodiscard]] static EffectsHelper::ParameterApplicatorMap<ParameterSettings> makeApplicators()
         {
             return EffectsHelper::ParameterApplicatorBuilder<ParameterSettings>()
-                .addRateValue(EffectsHelper::TravelRateParameterId,
-                              [](ParameterSettings& settings, const EffectsHelper::rendering_rate_t value)
-                              { settings.travelRate = value; })
+                .addCycleDurationValue(EffectsHelper::TravelRateParameterId,
+                                       [](ParameterSettings& settings, const EffectsHelper::rendering_rate_t value)
+                                       { settings.travelRate = value; })
                 .addUnitIntervalValue(EffectsHelper::EdgeSoftnessParameterId,
                                       [](ParameterSettings& settings, const uint16_t value)
                                       { settings.edgeSoftness = value; })
