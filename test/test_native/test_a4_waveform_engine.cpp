@@ -24,7 +24,7 @@ makeTimingContext(const uint32_t positionUnits, const uint32_t renderSequence = 
 void test_waveform_engine_phase_offset_shifts_pulse_phase()
 {
     Settings settings;
-    settings.cycleRate = PicoLED::Render::EffectsHelper::rateToQ5(1000U);
+    settings.cycleRate = PicoLED::Render::EffectsHelper::rateFromWholeUnits(1000);
     settings.waveform = Waveform::Pulse;
     settings.phaseOffsetFraction = PicoLED::Render::EffectsHelper::sanitizeUnitIntervalU16(0.75f);
 
@@ -40,7 +40,7 @@ void test_waveform_engine_phase_offset_shifts_pulse_phase()
 void test_waveform_engine_phase_skew_controls_pulse_duty_window()
 {
     Settings settings;
-    settings.cycleRate = PicoLED::Render::EffectsHelper::rateToQ5(1000U);
+    settings.cycleRate = PicoLED::Render::EffectsHelper::rateFromWholeUnits(1000);
     settings.waveform = Waveform::Pulse;
     settings.phaseSkew = PicoLED::Render::EffectsHelper::sanitizeUnitIntervalU16(0.25f);
 
@@ -99,7 +99,7 @@ void test_waveform_engine_full_phase_skew_collapse_keeps_only_final_pulse_sample
 void test_waveform_engine_minimum_and_maximum_levels_bound_output()
 {
     Settings settings;
-    settings.cycleRate = PicoLED::Render::EffectsHelper::rateToQ5(1000U);
+    settings.cycleRate = PicoLED::Render::EffectsHelper::rateFromWholeUnits(1000);
     settings.waveform = Waveform::Pulse;
     settings.minimumLevel = PicoLED::Render::EffectsHelper::sanitizeUnitIntervalU16(0.25f);
     settings.maximumLevel = PicoLED::Render::EffectsHelper::sanitizeUnitIntervalU16(0.75f);
@@ -116,7 +116,7 @@ void test_waveform_engine_minimum_and_maximum_levels_bound_output()
 void test_waveform_engine_swaps_reversed_minimum_and_maximum_levels()
 {
     Settings settings;
-    settings.cycleRate = PicoLED::Render::EffectsHelper::rateToQ5(1000U);
+    settings.cycleRate = PicoLED::Render::EffectsHelper::rateFromWholeUnits(1000);
     settings.waveform = Waveform::Pulse;
     settings.minimumLevel = PicoLED::Render::EffectsHelper::sanitizeUnitIntervalU16(0.80f);
     settings.maximumLevel = PicoLED::Render::EffectsHelper::sanitizeUnitIntervalU16(0.20f);
@@ -133,11 +133,11 @@ void test_waveform_engine_swaps_reversed_minimum_and_maximum_levels()
 void test_waveform_engine_negative_cycle_rate_runs_backward()
 {
     Settings forwardSettings;
-    forwardSettings.cycleRate = PicoLED::Render::EffectsHelper::rateToQ5(1000);
+    forwardSettings.cycleRate = PicoLED::Render::EffectsHelper::rateFromWholeUnits(1000);
     forwardSettings.waveform = Waveform::Pulse;
 
     Settings reverseSettings = forwardSettings;
-    reverseSettings.cycleRate = PicoLED::Render::EffectsHelper::rateToQ5(-1000);
+    reverseSettings.cycleRate = PicoLED::Render::EffectsHelper::rateFromWholeUnits(-1000);
 
     const waveform_value_t forwardLevel =
         PicoLED::Render::WaveformEngine::computeLevel(makeTimingContext(200U, 200U), forwardSettings);

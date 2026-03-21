@@ -23,7 +23,7 @@ static constexpr waveform_value_t SymmetricPhaseSkewValue = 32768U;
 
 struct Settings
 {
-    EffectsHelper::rendering_rate_t cycleRate = EffectsHelper::rateToQ5(2185);
+    EffectsHelper::rendering_rate_t cycleRate = EffectsHelper::rateFromCycleDurationSeconds(1.0f);
     Waveform waveform = Waveform::Sine;
     waveform_value_t phaseOffsetFraction = 0U;
     waveform_value_t phaseSkew = SymmetricPhaseSkewValue;

@@ -129,8 +129,9 @@ class FireHeatFieldPalette : public ::lw::colors::palettes::IPalette<Color>
     [[nodiscard]] uint32_t computePhaseAdvance(const uint32_t updateStep) const
     {
         const uint32_t updateTicks = updateStep == 0U ? 1U : updateStep;
-        return 1U + PicoLED::Render::EffectsHelper::computeRateIncrement(updateTicks,
-                                                                         static_cast<uint32_t>(settings_.phaseRate)) /
+        return 1U + PicoLED::Render::EffectsHelper::computeRateIncrement(
+                        updateTicks,
+                        PicoLED::Render::EffectsHelper::rateFromWholeUnits(static_cast<int32_t>(settings_.phaseRate))) /
                         255U;
     }
 

@@ -148,7 +148,7 @@ void test_fill_effect_phase_rate_scrolls_palette_sampling_over_time()
     const PicoLED::Render::EffectRenderingContext timingContext = makeTimingContext(positionUnits, positionUnits);
     (void)effect.render(surface.view(), palette, timingContext);
     const size_t expectedPhaseOffset = PicoLED::Render::EffectsHelper::computeTickPalettePhaseIndex(
-        timingContext, PicoLED::Render::EffectsHelper::rateToQ5(256U));
+        timingContext, PicoLED::Render::EffectsHelper::rateFromWholeUnits(256));
 
     std::vector<PicoLED::Color> expected(4);
     lw::colors::palettes::PaletteSampleOptions<PicoLED::Color> sampleOptions;
@@ -237,7 +237,7 @@ void test_fill_effect_parameter_updates_preserve_existing_sampling_settings()
     const PicoLED::Render::EffectRenderingContext timingContext = makeTimingContext(positionUnits, positionUnits);
     (void)effect.render(surface.view(), palette, timingContext);
     const size_t expectedPhaseOffset = PicoLED::Render::EffectsHelper::computeTickPalettePhaseIndex(
-        timingContext, PicoLED::Render::EffectsHelper::rateToQ5(256U));
+        timingContext, PicoLED::Render::EffectsHelper::rateFromWholeUnits(256));
 
     std::vector<PicoLED::Color> expected(4);
     lw::colors::palettes::PaletteSampleOptions<PicoLED::Color> sampleOptions;
@@ -267,7 +267,7 @@ void test_fill_effect_scale_palette_sets_scaled_sample_count_for_direct_fill_sam
     const PicoLED::Render::EffectRenderingContext timingContext = makeTimingContext(positionUnits, positionUnits);
     (void)effect.render(surface.view(), palette, timingContext);
     const size_t expectedPhaseOffset = PicoLED::Render::EffectsHelper::computeTickPalettePhaseIndex(
-        timingContext, PicoLED::Render::EffectsHelper::rateToQ5(256U));
+        timingContext, PicoLED::Render::EffectsHelper::rateFromWholeUnits(256));
 
     std::vector<PicoLED::Color> expected(4);
     lw::colors::palettes::PaletteSampleOptions<PicoLED::Color> sampleOptions;

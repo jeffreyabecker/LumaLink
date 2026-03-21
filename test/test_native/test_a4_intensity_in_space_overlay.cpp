@@ -115,10 +115,11 @@ uint16_t computeSpaceOverlayLevel(const std::size_t pixelIndex, const std::size_
     const uint16_t animatedPhase = phaseRate == 0U
                                        ? 0U
                                        : PicoLED::Render::EffectsHelper::computeTickCyclePhaseU16(
-                                             timingContext, PicoLED::Render::EffectsHelper::rateToQ5(phaseRate));
+                                             timingContext, PicoLED::Render::EffectsHelper::rateFromWholeUnits(
+                                                               static_cast<int32_t>(phaseRate)));
 
     const PicoLED::Render::WaveformEngine::Settings settings{
-        .cycleRate = 65536U,
+        .cycleRate = PicoLED::Render::EffectsHelper::rateFromRawValue(65536),
         .waveform = waveform,
         .phaseOffsetFraction = static_cast<uint16_t>(
             0U - PicoLED::Render::EffectsHelper::sanitizeUnitIntervalU16(std::clamp(phaseOffsetFraction, 0.0f, 1.0f))),

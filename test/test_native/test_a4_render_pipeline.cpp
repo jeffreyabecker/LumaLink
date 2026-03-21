@@ -153,10 +153,11 @@ uint16_t computeSpaceOverlayLevel(const std::size_t pixelIndex, const std::size_
     const uint16_t animatedPhase =
         phaseRate == 0U ? 0U
                         : PicoLED::Render::EffectsHelper::computeTickCyclePhaseU16(
-                              makeTimingContext(positionUnits), PicoLED::Render::EffectsHelper::rateToQ5(phaseRate));
+                              makeTimingContext(positionUnits),
+                              PicoLED::Render::EffectsHelper::rateFromWholeUnits(static_cast<int32_t>(phaseRate)));
 
     const PicoLED::Render::WaveformEngine::Settings settings{
-        .cycleRate = 65536U,
+        .cycleRate = PicoLED::Render::EffectsHelper::rateFromRawValue(65536),
         .waveform = waveform,
         .phaseOffsetFraction = static_cast<uint16_t>(
             0U - PicoLED::Render::EffectsHelper::sanitizeUnitIntervalU16(std::clamp(phaseOffsetFraction, 0.0f, 1.0f))),
@@ -1445,34 +1446,40 @@ void test_effects_helper_relative_timing_matches_across_equal_tick_positions()
 {
     const PicoLED::Render::EffectRenderingContext fineTickContext = makeTimingContext(250U, 250U, 1U);
     const PicoLED::Render::EffectRenderingContext coarseTickContext = makeTimingContext(1250U, 50U, 5U);
+    const auto cycleRate = PicoLED::Render::EffectsHelper::rateFromWholeUnits(1000);
+    const auto scrollRate = PicoLED::Render::EffectsHelper::rateFromWholeUnits(256);
 
-    TEST_ASSERT_EQUAL_UINT16(PicoLED::Render::EffectsHelper::computeTickCyclePhaseU16(fineTickContext, 1000U),
-                             PicoLED::Render::EffectsHelper::computeTickCyclePhaseU16(coarseTickContext, 1000U));
-    TEST_ASSERT_EQUAL_UINT32(
-        static_cast<uint32_t>(PicoLED::Render::EffectsHelper::computeTickPalettePhaseIndex(fineTickContext, 256U, 0.25f)),
-        static_cast<uint32_t>(
-            PicoLED::Render::EffectsHelper::computeTickPalettePhaseIndex(coarseTickContext, 256U, 0.25f)));
+    TEST_ASSERT_EQUAL_UINT16(PicoLED::Render::EffectsHelper::computeTickCyclePhaseU16(fineTickContext, cycleRate),
+                             PicoLED::Render::EffectsHelper::computeTickCyclePhaseU16(coarseTickContext, cycleRate));
+    TEST_ASSERT_EQUAL_UINT32(static_cast<uint32_t>(
+                                 PicoLED::Render::EffectsHelper::computeTickPalettePhaseIndex(fineTickContext,
+                                                                                               scrollRate, 0.25f)),
+                             static_cast<uint32_t>(
+                                 PicoLED::Render::EffectsHelper::computeTickPalettePhaseIndex(coarseTickContext,
+                                                                                               scrollRate, 0.25f)));
     TEST_ASSERT_EQUAL_UINT16(
-        PicoLED::Render::EffectsHelper::computeTickTravelBlendState(fineTickContext, 1000U, false).seamPosition,
-        PicoLED::Render::EffectsHelper::computeTickTravelBlendState(coarseTickContext, 1000U, false).seamPosition);
+        PicoLED::Render::EffectsHelper::computeTickTravelBlendState(fineTickContext, cycleRate, false).seamPosition,
+        PicoLED::Render::EffectsHelper::computeTickTravelBlendState(coarseTickContext, cycleRate, false).seamPosition);
     TEST_ASSERT_EQUAL_UINT16(
-        PicoLED::Render::EffectsHelper::computeTickTravelBlendState(fineTickContext, 1000U, true).seamPosition,
-        PicoLED::Render::EffectsHelper::computeTickTravelBlendState(coarseTickContext, 1000U, true).seamPosition);
+        PicoLED::Render::EffectsHelper::computeTickTravelBlendState(fineTickContext, cycleRate, true).seamPosition,
+        PicoLED::Render::EffectsHelper::computeTickTravelBlendState(coarseTickContext, cycleRate, true).seamPosition);
 }
 
 void test_effects_helper_tick_increment_model_consistent_across_rate_scale_pairs()
 {
     const PicoLED::Render::EffectRenderingContext fastRateTiming = makeTimingContext(64U, 64U);
     const PicoLED::Render::EffectRenderingContext slowRateTiming = makeTimingContext(128U, 128U);
+    const auto fastRate = PicoLED::Render::EffectsHelper::rateFromWholeUnits(256);
+    const auto slowRate = PicoLED::Render::EffectsHelper::rateFromWholeUnits(128);
 
-    TEST_ASSERT_EQUAL_UINT16(PicoLED::Render::EffectsHelper::computeTickCyclePhaseU16(fastRateTiming, 256U),
-                             PicoLED::Render::EffectsHelper::computeTickCyclePhaseU16(slowRateTiming, 128U));
+    TEST_ASSERT_EQUAL_UINT16(PicoLED::Render::EffectsHelper::computeTickCyclePhaseU16(fastRateTiming, fastRate),
+                             PicoLED::Render::EffectsHelper::computeTickCyclePhaseU16(slowRateTiming, slowRate));
     TEST_ASSERT_EQUAL_UINT32(
-        static_cast<uint32_t>(PicoLED::Render::EffectsHelper::computeTickPalettePhaseIndex(fastRateTiming, 256U)),
-        static_cast<uint32_t>(PicoLED::Render::EffectsHelper::computeTickPalettePhaseIndex(slowRateTiming, 128U)));
+        static_cast<uint32_t>(PicoLED::Render::EffectsHelper::computeTickPalettePhaseIndex(fastRateTiming, fastRate)),
+        static_cast<uint32_t>(PicoLED::Render::EffectsHelper::computeTickPalettePhaseIndex(slowRateTiming, slowRate)));
     TEST_ASSERT_EQUAL_UINT16(
-        PicoLED::Render::EffectsHelper::computeTickTravelBlendState(fastRateTiming, 256U, false).seamPosition,
-        PicoLED::Render::EffectsHelper::computeTickTravelBlendState(slowRateTiming, 128U, false).seamPosition);
+        PicoLED::Render::EffectsHelper::computeTickTravelBlendState(fastRateTiming, fastRate, false).seamPosition,
+        PicoLED::Render::EffectsHelper::computeTickTravelBlendState(slowRateTiming, slowRate, false).seamPosition);
 }
 
 void test_render_pipeline_pipeline_tick_index_increments_per_call()

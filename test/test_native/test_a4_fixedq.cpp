@@ -12,7 +12,7 @@ void test_fixedq_from_integer_and_parts()
 {
     using R = FixedQ<27, 5, int32_t>;
     const R r = R::fromInteger(218);
-    TEST_ASSERT_EQUAL_INT32(static_cast<int32_t>(218 << 5), r.raw);
+    TEST_ASSERT_EQUAL_INT32(static_cast<int32_t>(218 << 5), r.rawValue());
     TEST_ASSERT_EQUAL_INT32(218, r.integerPart());
 }
 
@@ -20,7 +20,7 @@ void test_fixedq_from_float_and_fractional()
 {
     using R = FixedQ<27, 5, int32_t>;
     const R r = R::fromFloat(0.5f);
-    TEST_ASSERT_EQUAL_INT32(16, r.raw); // 0.5 * 32 = 16
+    TEST_ASSERT_EQUAL_INT32(16, r.rawValue()); // 0.5 * 32 = 16
     TEST_ASSERT_EQUAL_INT32(0, r.integerPart());
     TEST_ASSERT_EQUAL_INT32(16, r.fractionalPart());
 }

@@ -53,15 +53,15 @@ inline constexpr uint32_t DefaultPaletteStep = 1U;
 
     if (const int32_t* concreteValue = std::get_if<int32_t>(&value))
     {
-        return {true, rateToQ5(*concreteValue)};
+        return {true, rateFromWholeUnits(*concreteValue)};
     }
 
     if (const float* concreteValue = std::get_if<float>(&value))
     {
-        return {true, floatToRateQ5(*concreteValue)};
+        return {true, rateFromFloatUnits(*concreteValue)};
     }
 
-    return {false, {}};
+    return {false, rendering_rate_t::zero()};
 }
 
 [[nodiscard]] inline rendering_rate_t rateFromCycleDurationSeconds(const float seconds,
@@ -69,13 +69,13 @@ inline constexpr uint32_t DefaultPaletteStep = 1U;
 {
     if (!(seconds > 0.0f))
     {
-        return static_cast<rendering_rate_t>(0);
+        return rendering_rate_t::zero();
     }
 
     const uint32_t millisecondsPerTick = std::max<uint32_t>(1U, context.millisecondsPerTick);
     const float ticksPerSecond = 1000.0f / static_cast<float>(millisecondsPerTick);
     const float rate = 65536.0f / (seconds * ticksPerSecond);
-    return floatToRateQ5(rate);
+    return rateFromFloatUnits(rate);
 }
 
 // Parse a user-facing cycle duration (seconds per cycle) into the internal fixed-point rate.
@@ -95,7 +95,7 @@ inline constexpr uint32_t DefaultPaletteStep = 1U;
     }
     else
     {
-        return {false, {}};
+        return {false, rendering_rate_t::zero()};
     }
 
     return {true, rateFromCycleDurationSeconds(seconds, context)};

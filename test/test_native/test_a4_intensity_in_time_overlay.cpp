@@ -100,7 +100,7 @@ uint16_t computeTimeOverlayLevel(const PicoLED::Render::EffectRenderingContext& 
                                  const float minimumLevel = 0.0f, const float maximumLevel = 1.0f)
 {
     const PicoLED::Render::WaveformEngine::Settings settings{
-        .cycleRate = PicoLED::Render::EffectsHelper::rateToQ5(cycleRate),
+        .cycleRate = PicoLED::Render::EffectsHelper::rateFromWholeUnits(static_cast<int32_t>(cycleRate)),
         .waveform = waveform,
         .phaseOffsetFraction = static_cast<uint16_t>(
             0U - PicoLED::Render::EffectsHelper::sanitizeUnitIntervalU16(std::clamp(phaseOffsetFraction, 0.0f, 1.0f))),

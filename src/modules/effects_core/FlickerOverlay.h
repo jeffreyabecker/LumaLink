@@ -241,8 +241,7 @@ class FlickerOverlay : public BaseEffect
         envelope.targetSequenceIndex = nextSequenceIndex;
         // Convert the internal fixed-point rate to a whole-number rate for cycle-duration math.
         // Duration of one full cycle in ticks: 65536 / wholeRate
-        uint32_t wholeRate = static_cast<uint32_t>(EffectsHelper::rateQ5Magnitude(settings_.cycleRate) >>
-                                                   EffectsHelper::RateQ5FractionalBits);
+        uint32_t wholeRate = static_cast<uint32_t>(settings_.cycleRate.wholeUnitsMagnitude());
         if (wholeRate == 0U)
         {
             wholeRate = 1U;
@@ -268,8 +267,7 @@ class FlickerOverlay : public BaseEffect
         // Desynchronise envelopes by adding a per-envelope U16 phase shift.
         // Convert the internal fixed-point rate to a whole-number rate for the bespoke phase tracking.
         // Sub-1 rates floor to zero whole rate and are treated as frozen.
-        uint32_t wholeRate = static_cast<uint32_t>(EffectsHelper::rateQ5Magnitude(settings_.cycleRate) >>
-                                                   EffectsHelper::RateQ5FractionalBits);
+        uint32_t wholeRate = static_cast<uint32_t>(settings_.cycleRate.wholeUnitsMagnitude());
         if (wholeRate == 0U)
         {
             wholeRate = 1U;
