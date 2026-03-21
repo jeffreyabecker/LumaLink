@@ -11,22 +11,22 @@ Status legend:
 
 ## Current Implementation Status
 
-Current status: partially implemented.
+Current status: Phases A through C are complete. Remaining work is now concentrated in runtime validation, compatibility decisions, and cleanup documentation.
 
-The repo has already landed part of the migration:
+Implemented baseline:
 
-- `src/render/effects/FixedQ.h` is now the concrete type behind `rendering_rate_t`, so shared timing helpers no longer use a bare `int32_t` alias.
-- `src/render/effects/FixedPoint.h` now uses 10 fractional bits, so the shared timing helpers are running with Q10 precision rather than Q5 precision.
-- `src/render/effects/ApplySettings.h` now contains `readCycleDurationValue`, so there is a parser for seconds-per-cycle inputs.
-- `src/render/effects/DynamicSettingsApplicator.h` now contains `addCycleDurationValue`, so the builder seam for duration-based parameter application exists.
-- `src/modules/effects_core/EffectsCoreModule.cpp` now uses the duration-oriented labels, defaults, and target perceptual ranges for the migrated effect parameters.
-- The legacy consolidated `test_a4_rate_fixed_point` suite is temporarily disabled in `test/test_native/test_main.cpp` because its assertions still encode the old raw-rate/Q5 expectations.
+- `rendering_rate_t` is now a wrapped `FixedQ` type rather than a bare integer alias.
+- Shared timing helpers run at Q10 precision through the generic `rateFromRawValue(...)`, `rateFromWholeUnits(...)`, `rateFromFloatUnits(...)`, and `rateMagnitude(...)` API in `src/render/effects/FixedPoint.h`.
+- Duration-based parsing and applicator seams are in place through `readCycleDurationValue(...)` and `addCycleDurationValue(...)`.
+- The migrated effects and overlays now consume duration-based inputs and ship duration-oriented descriptor defaults and ranges.
+- `pio test -e native_tests` currently passes with the legacy consolidated rate-math suite still disabled.
 
-What remains incomplete is the cleanup of the old helper surface and the remaining validation/documentation work:
+Remaining gaps:
 
-- `ApplySettings.h` still retains `readRateValue(...)` for raw-rate parsing, and `DynamicSettingsApplicator.h` still exposes `addRateValue(...)` as the legacy builder seam
-- tests and docs still contain direct `rateToQ5(...)` usage and stale Q5 wording, including the disabled `test_a4_rate_fixed_point.cpp` suite and comments in `TravelBlendState.h`
-- the compatibility story for persisted configs and external callers that still send raw internal rate values is not yet documented or implemented
+- `src/render/effects/ApplySettings.h` still exposes `readRateValue(...)`, and `src/render/effects/DynamicSettingsApplicator.h` still exposes `addRateValue(...)`, so the raw-rate compatibility seam still exists.
+- `test/test_native/test_a4_rate_fixed_point.cpp` and its disabled registration in `test/test_native/test_main.cpp` still represent the pre-migration test model and need a full rewrite rather than incremental patching.
+- The repo still lacks an explicit decision on whether raw-rate callers remain supported for persisted configs and external control surfaces, or whether they should be rejected and migrated.
+- The remaining timing-doc cleanup should describe the current Q10 plus duration model as canonical rather than preserving the migration narrative.
 
 ## Target Behavior
 
@@ -76,18 +76,19 @@ Zero or non-positive duration means a frozen animation.
 - Do not fold fire-module timing work into this backlog unless those controls are explicitly migrated to the shared duration model.
 - Do not treat temporary test disablement as completion of the test migration.
 
-## Known Follow-Up Notes
+## Remaining Work Snapshot
 
-- Replace all legacy `test_a4_rate_fixed_point` assertions before re-enabling that consolidated suite. Those tests still assume the pre-migration raw-rate/Q5 semantics.
-- Remove the old helper surface once callers are fully migrated. `rateToQ5`, `floatToRateQ5`, `rateQ5Magnitude`, `RateQ5Scale`, and `RateQ5FractionalBits` should not remain as the long-term public timing seam.
+- Compatibility seam: the only remaining production entry points for raw-rate input are `readRateValue(...)` and `addRateValue(...)`. Everything else in the shared helper layer has already moved to the generic fixed-point API.
+- Validation seam: the disabled `test_a4_rate_fixed_point` suite should be treated as a rewrite task, not a re-enable task. Its current assertions encode the old model too deeply to salvage as-is.
+- Test coverage seam: the adjacent helper and effect tests now compile against the new fixed-point API, so the next test pass should focus on restoring missing coverage rather than continuing broad mechanical renames.
+- Documentation seam: follow-on docs should explain the current model directly: duration-based user input, Q10 internal storage, generic helper API, and explicit compatibility behavior.
 
-## Q5 Helper Audit Snapshot
+## Recommended Execution Order
 
-- Legacy parser seam: `src/render/effects/ApplySettings.h` still exposes `readRateValue(...)`, and `src/render/effects/DynamicSettingsApplicator.h` still exposes `addRateValue(...)`. These are now compatibility-only paths.
-- Runtime helper migration: `FixedPoint.h` now exposes the generic `rateFromRawValue(...)`, `rateFromWholeUnits(...)`, `rateFromFloatUnits(...)`, `rateMagnitude(...)`, `RateFractionalBits`, and `RateScale` surface, and runtime callers no longer depend on the old Q5-named API.
-- Remaining docs/comments: `src/render/effects/TravelBlendState.h` still carries backlog-owned timing wording cleanup, even though the code now uses the generic helper surface.
-- Remaining test dependencies: `test/test_native/test_a4_rate_fixed_point.cpp` is still disabled and still encodes legacy-model behavior, while the adjacent helper tests have only been renamed and made compile-safe.
-- Conclusion: Phase A is complete. Remaining cleanup lives in HRR-11, HRR-12, HRR-13, and HRR-14.
+1. Decide the compatibility story for raw-rate callers and persistence.
+2. Rewrite `test_a4_rate_fixed_point.cpp` to assert the chosen compatibility contract and current helper math.
+3. Re-enable the consolidated suite in `test/test_native/test_main.cpp`.
+4. Update code-facing docs so they describe the chosen contract as implemented behavior rather than transition context.
 
 ## Backlog Phases
 
@@ -120,15 +121,15 @@ Zero or non-positive duration means a frozen animation.
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
 | HRR-10 | todo | Re-derive and validate `DefaultScheduleHintDensity` under the new duration/Q10 model | HRR-06, HRR-09 | Schedule hints remain sensible for the intended default durations, and the density constant plus helper comments are updated to the new timing model |
-| HRR-11 | doing | Replace the legacy rate math tests and re-enable the consolidated `test_a4_rate_fixed_point` suite | HRR-02, HRR-04, HRR-06 | `test/test_native/test_a4_rate_fixed_point.cpp` asserts the duration/Q10 model, the temporary suite-disable in `test/test_native/test_main.cpp` is removed, and `pio test -e native_tests` passes with the suite re-enabled |
-| HRR-12 | todo | Update adjacent native tests that still construct or assert raw-rate values directly | HRR-06 | Fill, overlay, palette-sampling, render-pipeline, and waveform tests use the migrated timing model consistently, and no non-legacy suite depends on direct `rateToQ5(...)` setup helpers |
+| HRR-11 | todo | Rewrite the legacy rate-math suite for the current fixed-point and duration contract, then re-enable it | HRR-02, HRR-04, HRR-06 | `test/test_native/test_a4_rate_fixed_point.cpp` asserts the current helper API and chosen compatibility behavior, the temporary suite-disable in `test/test_native/test_main.cpp` is removed, and `pio test -e native_tests` passes with the suite re-enabled |
+| HRR-12 | done | Update adjacent native tests that still construct or assert raw-rate values directly | HRR-06 | Fill, overlay, palette-sampling, render-pipeline, and waveform tests use the migrated timing model consistently, and no non-legacy suite depends on direct `rateToQ5(...)` setup helpers |
 
 ## Phase E - Documentation And Compatibility Cleanup
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| HRR-13 | doing | Update timing-related docs and code comments that still describe Q5/raw-rate behavior | HRR-02, HRR-06 | `12-effects-implementation-reference.md`, `single-segment-render-timing-contract.md`, `TravelBlendState.h`, and related comments reflect Q10 precision and duration-based inputs |
-| HRR-14 | todo | Document or implement the migration path for persisted configs and external callers that still send raw rate values | HRR-06, HRR-07 | The repo has one explicit compatibility story for stored presets and callers that previously treated these parameters as raw internal rate numbers, including whether `readRateValue(...)` and `addRateValue(...)` remain as compatibility shims or are fully retired |
+| HRR-13 | todo | Update timing-related docs and code comments so they describe the implemented model directly | HRR-02, HRR-06 | `12-effects-implementation-reference.md`, `single-segment-render-timing-contract.md`, and related comments describe Q10 fixed-point storage, duration-based user input, and the generic helper API without migration-era Q5 wording |
+| HRR-14 | todo | Document or implement the compatibility path for persisted configs and external callers that still send raw rate values | HRR-06, HRR-07 | The repo has one explicit compatibility story for stored presets and callers that previously treated these parameters as raw internal rate numbers, including whether `readRateValue(...)` and `addRateValue(...)` remain as compatibility shims or are fully retired |
 
 ## Verified Progress
 
@@ -137,7 +138,8 @@ Zero or non-positive duration means a frozen animation.
 - `src/render/effects/ApplySettings.h` contains `readCycleDurationValue`.
 - `src/render/effects/DynamicSettingsApplicator.h` contains `addCycleDurationValue`.
 - `src/modules/effects_core/EffectsCoreModule.cpp` now exposes duration-oriented labels, defaults, and target ranges for the migrated descriptors.
-- `test/test_native/test_main.cpp` currently disables the legacy consolidated `test_a4_rate_fixed_point` suite so `native_tests` can pass while the test migration remains open.
+- `test/test_native/test_main.cpp` currently disables the legacy consolidated `test_a4_rate_fixed_point` suite so `native_tests` can pass while the suite rewrite remains open.
+- The adjacent helper, waveform, fill, overlay, and render-pipeline tests have already been updated to the new fixed-point API.
 - `pio test -e native_tests` currently passes with the legacy `rate_fixed_point` suite disabled.
 
 ## Exit Criteria
@@ -145,7 +147,7 @@ Zero or non-positive duration means a frozen animation.
 This backlog is complete when:
 
 - all rate-bearing effects and overlays use duration-based parameter application
-- the old helper surface is removed or explicitly retired
+- the raw-rate compatibility seam is either explicitly retained and documented or fully retired
 - descriptors use the intended duration defaults and perceptual ranges
 - the legacy `rate_fixed_point` suite is replaced with migrated coverage and re-enabled
-- timing docs and comments no longer describe the old Q5/raw-rate model as canonical
+- timing docs and comments describe the implemented Q10 plus duration model as canonical
