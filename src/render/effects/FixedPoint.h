@@ -14,7 +14,8 @@ namespace PicoLED::Render::EffectsHelper
 // Fixed-point rate representation used by all shared timing helpers.
 using rendering_rate_t = int32_t;
 
-inline constexpr uint32_t RateQ5FractionalBits = 5U;
+// Upgraded from Q5 to Q10 for finer-rate precision.
+inline constexpr uint32_t RateQ5FractionalBits = 10U;
 inline constexpr rendering_rate_t RateQ5Scale = rendering_rate_t{1} << RateQ5FractionalBits;
 
 [[nodiscard]] inline constexpr rendering_rate_t rateToQ5(const rendering_rate_t integerRate)

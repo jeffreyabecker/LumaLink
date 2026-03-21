@@ -244,27 +244,27 @@ Render::EffectParameterDescriptor makePhaseOffsetFractionParameter()
 Render::EffectParameterDescriptor
 makeScrollRateParameter(float initialValue = static_cast<float>(Render::FillEffect::DefaultPhaseRate))
 {
-    return makeFloatNumericParameter(EffectParameters::ScrollRateParameterId, "Scroll Rate", initialValue, 0.0f,
-                                     3000.0f, "");
+    return makeFloatNumericParameter(EffectParameters::ScrollRateParameterId, "Scroll Duration (sec)", initialValue,
+                                     0.0f, 3000.0f, "sec");
 }
 
 Render::EffectParameterDescriptor
 makeDriftRateParameter(float initialValue = static_cast<float>(Render::IntensityInSpaceOverlay::DefaultPhaseRate))
 {
-    return makeFloatNumericParameter(EffectParameters::DriftRateParameterId, "Drift Rate", initialValue, 0.0f, 500.0f,
-                                     "");
+    return makeFloatNumericParameter(EffectParameters::DriftRateParameterId, "Drift Duration (sec)", initialValue, 0.0f,
+                                     500.0f, "sec");
 }
 
 Render::EffectParameterDescriptor makeTravelRateParameter(float initialValue = 1000.0f)
 {
-    return makeFloatNumericParameter(EffectParameters::TravelRateParameterId, "Travel Rate", initialValue, 0.0f,
-                                     5000.0f, "");
+    return makeFloatNumericParameter(EffectParameters::TravelRateParameterId, "Travel Duration (sec)", initialValue,
+                                     0.0f, 5000.0f, "sec");
 }
 
 Render::EffectParameterDescriptor makeChurnRateParameter(float initialValue)
 {
-    return makeFloatNumericParameter(EffectParameters::ChurnRateParameterId, "Churn Rate", initialValue, 0.0f, 100.0f,
-                                     "");
+    return makeFloatNumericParameter(EffectParameters::ChurnRateParameterId, "Churn Duration (sec)", initialValue, 0.0f,
+                                     100.0f, "sec");
 }
 
 Render::EffectParameterDescriptor makePaletteStepParameter(int32_t initialValue = 1)
@@ -303,9 +303,9 @@ Render::EffectRegistration makeIntensityInTimeOverlayRegistration()
     registration.tags = std::string(EffectsCoreModule::IntensityInTimeOverlayEffectTags);
     registration.stageKind = Render::EffectStageKind::Filter;
     registration.parameters = {
-        makeFloatNumericParameter(EffectParameters::CycleRateParameterId, "Cycle Rate",
+        makeFloatNumericParameter(EffectParameters::CycleRateParameterId, "Cycle Duration (sec)",
                                   static_cast<float>(Render::IntensityInTimeOverlay::DefaultCycleRate), 0.0f, 3000.0f,
-                                  ""),
+                                  "sec"),
         makePhaseOffsetFractionParameter(),
         makePhaseSkewParameter(),
         makeFloatSliderParameter(EffectParameters::MinimumLevelParameterId, "Minimum Level", 0.0f, 0.0f, 1.0f),
@@ -412,8 +412,8 @@ Render::EffectRegistration makeFlickerOverlayRegistration()
     registration.tags = std::string(EffectsCoreModule::FlickerOverlayEffectTags);
     registration.stageKind = Render::EffectStageKind::Filter;
     registration.parameters = {
-        makeFloatNumericParameter(EffectParameters::CycleRateParameterId, "Cycle Rate",
-                                  static_cast<float>(Render::FlickerOverlay::DefaultCycleRate), 0.0f, 3000.0f, ""),
+        makeFloatNumericParameter(EffectParameters::CycleRateParameterId, "Cycle Duration (sec)",
+                                  static_cast<float>(Render::FlickerOverlay::DefaultCycleRate), 0.0f, 3000.0f, "sec"),
         makeFlickerDepthParameter(unitIntervalDefault(Render::FlickerOverlay::DefaultFlickerDepth)),
         makeDensityParameter(unitIntervalDefault(Render::FlickerOverlay::DefaultDensity)),
         makeBackgroundModeParameter(EffectParameters::BackgroundModeBlack),

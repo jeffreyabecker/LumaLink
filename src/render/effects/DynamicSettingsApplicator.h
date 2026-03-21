@@ -52,6 +52,12 @@ template <typename TSettings> class ParameterApplicatorBuilder
     }
 
     template <typename TSetter>
+    ParameterApplicatorBuilder& addCycleDurationValue(const std::string_view parameterId, TSetter setter)
+    {
+        return addParsedValue<rendering_rate_t>(parameterId, &readCycleDurationValue, std::move(setter));
+    }
+
+    template <typename TSetter>
     ParameterApplicatorBuilder& addUnitIntervalValue(const std::string_view parameterId, TSetter setter)
     {
         return addParsedValue<uint16_t>(parameterId, &readUnitIntervalValue, std::move(setter));
@@ -91,7 +97,7 @@ template <typename TSettings> class ParameterApplicatorBuilder
                                          }
                                      }
                                  }
-                                     if (const int32_t* concreteValue = std::get_if<int32_t>(&value))
+                                 if (const int32_t* concreteValue = std::get_if<int32_t>(&value))
                                  {
                                      enumValue = static_cast<TEnum>(*concreteValue);
                                  }

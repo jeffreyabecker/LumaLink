@@ -64,6 +64,40 @@ inline constexpr uint32_t DefaultPaletteStep = 1U;
     return {false, {}};
 }
 
+// Parse a user-facing cycle duration (seconds per cycle) into the internal fixed-point rate.
+// Accepts either `int32_t` (interpreted as seconds) or `float` seconds.
+[[nodiscard]] inline std::tuple<bool, rendering_rate_t> readCycleDurationValue(const EffectParameterValue& value,
+                                                                              EffectRenderingContext& context)
+{
+    float seconds = 0.0f;
+
+    if (const int32_t* concreteInt = std::get_if<int32_t>(&value))
+    {
+        seconds = static_cast<float>(*concreteInt);
+    }
+    else if (const float* concreteFloat = std::get_if<float>(&value))
+    {
+        seconds = *concreteFloat;
+    }
+    else
+    {
+        return {false, {}};
+    }
+
+    // Non-positive values mean frozen (rate = 0).
+    if (!(seconds > 0.0f))
+    {
+        return {true, static_cast<rendering_rate_t>(0)};
+    }
+
+    const float ticksPerSecond = 1000.0f / static_cast<float>(context.millisecondsPerTick);
+
+    // rate such that: cycle_seconds = 65536 / (rate * ticks_per_second)
+    const float rate = 65536.0f / (seconds * ticksPerSecond);
+
+    return {true, floatToRateQ5(rate)};
+}
+
 [[nodiscard]] inline std::tuple<bool, uint16_t> readUnitIntervalValue(const EffectParameterValue& value,
                                                                       EffectRenderingContext& context)
 {
