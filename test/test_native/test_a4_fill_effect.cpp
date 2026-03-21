@@ -355,7 +355,7 @@ void test_effects_helper_parses_palette_sample_options_when_settings_expose_samp
                 .addBoolValue(PicoLED::Render::EffectsHelper::ScalePaletteParameterId,
                               [](SamplingSettings& settings, const bool value) { settings.scalePalette = value; })
                 .addParsedValue<uint32_t>(PicoLED::Render::EffectsHelper::PaletteStepParameterId,
-                                          &PicoLED::Render::EffectsHelper::applyPaletteStepValue,
+                                          &PicoLED::Render::EffectsHelper::readPaletteStepValue,
                                           [](SamplingSettings& settings, const uint32_t value)
                                           { settings.paletteStep = value; })
                 .build();

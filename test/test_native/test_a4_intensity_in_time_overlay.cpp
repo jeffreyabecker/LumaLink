@@ -2,6 +2,7 @@
 
 #include <unity.h>
 
+#include <algorithm>
 #include <span>
 #include <vector>
 
@@ -92,10 +93,10 @@ uint16_t computeTimeOverlayLevel(const PicoLED::Render::EffectRenderingContext& 
         .cycleRate = PicoLED::Render::EffectsHelper::rateToQ5(cycleRate),
         .waveform = waveform,
         .phaseOffsetFraction = static_cast<uint16_t>(
-            0U - PicoLED::Render::EffectsHelper::sanitizeWaveformFractionU16(phaseOffsetFraction)),
-        .phaseSkew = PicoLED::Render::EffectsHelper::sanitizeWaveformFractionU16(phaseSkew),
-        .minimumLevel = PicoLED::Render::EffectsHelper::sanitizeWaveformFractionU16(minimumLevel),
-        .maximumLevel = PicoLED::Render::EffectsHelper::sanitizeWaveformFractionU16(maximumLevel),
+            0U - PicoLED::Render::EffectsHelper::sanitizeUnitIntervalU16(std::clamp(phaseOffsetFraction, 0.0f, 1.0f))),
+        .phaseSkew = PicoLED::Render::EffectsHelper::sanitizeUnitIntervalU16(std::clamp(phaseSkew, 0.0f, 1.0f)),
+        .minimumLevel = PicoLED::Render::EffectsHelper::sanitizeUnitIntervalU16(std::clamp(minimumLevel, 0.0f, 1.0f)),
+        .maximumLevel = PicoLED::Render::EffectsHelper::sanitizeUnitIntervalU16(std::clamp(maximumLevel, 0.0f, 1.0f)),
     };
 
     return PicoLED::Render::WaveformEngine::computeLevel(timingContext, settings);

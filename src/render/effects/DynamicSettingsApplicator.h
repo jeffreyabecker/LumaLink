@@ -91,7 +91,7 @@ template <typename TSettings> class ParameterApplicatorBuilder
                                          }
                                      }
                                  }
-                                 if (const uint8_t* concreteValue = std::get_if<uint8_t>(&value))
+                                     if (const int32_t* concreteValue = std::get_if<int32_t>(&value))
                                  {
                                      enumValue = static_cast<TEnum>(*concreteValue);
                                  }
@@ -124,25 +124,6 @@ template <typename TSettings> class ParameterApplicatorBuilder
         }
 
         return *this;
-    }
-    ParameterApplicatorBuilder& addSamplingOptions()
-    {
-
-        if constexpr (requires(const TSettings candidate) { candidate.samplingOptions; })
-        {
-            options = settings.samplingOptions;
-            addEnumValue(WrapModeParameterId,
-                         std::span<const std::pair<std::string_view, lw::colors::palettes::WrapMode>>(WrapModeMapping),
-                         lw::colors::palettes::WrapMode::Circular,
-                         [this](TSettings& settings, const lw::colors::palettes::WrapMode value)
-                         { settings.samplingOptions.wrapMode = value; });
-            addEnumValue(
-                BlendModeParameterId,
-                std::span<const std::pair<std::string_view, lw::colors::palettes::BlendMode>>(BlendModeMapping),
-                lw::colors::palettes::BlendMode::Linear,
-                [this](TSettings& settings, const lw::colors::palettes::BlendMode value)
-                { settings.samplingOptions.blendMode = value; });
-        }
     }
 
     [[nodiscard]] ParameterApplicatorMap<TSettings> build() && { return std::move(applicators_); }

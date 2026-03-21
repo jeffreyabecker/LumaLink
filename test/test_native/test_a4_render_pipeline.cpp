@@ -2,6 +2,7 @@
 
 #include <unity.h>
 
+#include <algorithm>
 #include <memory>
 #include <fstream>
 #include <sstream>
@@ -158,10 +159,10 @@ uint16_t computeSpaceOverlayLevel(const std::size_t pixelIndex, const std::size_
         .cycleRate = 65536U,
         .waveform = waveform,
         .phaseOffsetFraction = static_cast<uint16_t>(
-            0U - PicoLED::Render::EffectsHelper::sanitizeWaveformFractionU16(phaseOffsetFraction)),
+            0U - PicoLED::Render::EffectsHelper::sanitizeUnitIntervalU16(std::clamp(phaseOffsetFraction, 0.0f, 1.0f))),
         .phaseSkew = PicoLED::Render::WaveformEngine::SymmetricPhaseSkewValue,
-        .minimumLevel = PicoLED::Render::EffectsHelper::sanitizeWaveformFractionU16(minimumLevel),
-        .maximumLevel = PicoLED::Render::EffectsHelper::sanitizeWaveformFractionU16(maximumLevel),
+        .minimumLevel = PicoLED::Render::EffectsHelper::sanitizeUnitIntervalU16(std::clamp(minimumLevel, 0.0f, 1.0f)),
+        .maximumLevel = PicoLED::Render::EffectsHelper::sanitizeUnitIntervalU16(std::clamp(maximumLevel, 0.0f, 1.0f)),
     };
 
     return PicoLED::Render::WaveformEngine::computeLevelForPhase(
