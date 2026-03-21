@@ -46,24 +46,6 @@ inline constexpr uint32_t DefaultPaletteStep = 1U;
     return options;
 }
 
-[[nodiscard]] inline std::tuple<bool, rendering_rate_t> readRateValue(const EffectParameterValue& value,
-                                                                      EffectRenderingContext& context)
-{
-    (void)context;
-
-    if (const int32_t* concreteValue = std::get_if<int32_t>(&value))
-    {
-        return {true, rateFromWholeUnits(*concreteValue)};
-    }
-
-    if (const float* concreteValue = std::get_if<float>(&value))
-    {
-        return {true, rateFromFloatUnits(*concreteValue)};
-    }
-
-    return {false, rendering_rate_t::zero()};
-}
-
 [[nodiscard]] inline rendering_rate_t rateFromCycleDurationSeconds(const float seconds,
                                                                    const EffectRenderingContext& context = {})
 {

@@ -71,7 +71,7 @@ Each segment stores the next tick slot in which it is eligible to render:
 Effects return a preferred schedule hint in ticks, and the scheduler clamps that hint when computing the next eligible slot:
 
 ```text
-requestedDelayTicks = effect.render(...)
+requestedDelayTicks = effect.computeScheduleHint(...)
 nextEligibleFrameIndex = frameIndex + max(1, requestedDelayTicks)
 ```
 

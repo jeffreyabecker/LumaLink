@@ -11,7 +11,7 @@ Status legend:
 
 ## Current Implementation Status
 
-Current status: Phases A through D are complete. Remaining work is now concentrated in compatibility decisions and cleanup documentation.
+Current status: Phases A through E are complete. The duration-based timing migration is now implemented end to end.
 
 Implemented baseline:
 
@@ -19,14 +19,12 @@ Implemented baseline:
 - Shared timing helpers run at Q10 precision through the generic `rateFromRawValue(...)`, `rateFromWholeUnits(...)`, `rateFromFloatUnits(...)`, and `rateMagnitude(...)` API in `src/render/effects/FixedPoint.h`.
 - Duration-based parsing and applicator seams are in place through `readCycleDurationValue(...)` and `addCycleDurationValue(...)`.
 - The migrated effects and overlays now consume duration-based inputs and ship duration-oriented descriptor defaults and ranges.
-- `pio test -e native_tests` currently passes with the legacy consolidated rate-math suite still disabled.
+- The legacy raw-rate parser/applicator seam has been retired from production code.
+- `pio test -e native_tests` passes with the consolidated migrated rate suite enabled.
 
 Remaining gaps:
 
-- `src/render/effects/ApplySettings.h` still exposes `readRateValue(...)`, and `src/render/effects/DynamicSettingsApplicator.h` still exposes `addRateValue(...)`, so the raw-rate compatibility seam still exists.
-- the repo still retains a compatibility seam for raw-rate parsing even though the primary user-facing model is duration-based.
-- The repo still lacks an explicit decision on whether raw-rate callers remain supported for persisted configs and external control surfaces, or whether they should be rejected and migrated.
-- The remaining timing-doc cleanup should describe the current Q10 plus duration model as canonical rather than preserving the migration narrative.
+- none inside this backlog scope.
 
 ## Target Behavior
 
@@ -66,7 +64,7 @@ Zero or non-positive duration means a frozen animation.
 - Q10 precision follow-through across shared timing helpers
 - Descriptor naming, defaults, and ranges for migrated rate parameters
 - Native test updates required to validate the migrated model
-- Documentation cleanup for the new timing model and removal of stale Q5 references
+- Documentation cleanup for the new timing model and removal of stale Q5 and raw-rate references
 
 ## Non-Goals
 
@@ -74,20 +72,18 @@ Zero or non-positive duration means a frozen animation.
 - Do not change the `uint16_t` phase output domain.
 - Do not rename stable wire ids such as `scroll_rate` or `cycle_rate` unless a separate compatibility plan is approved.
 - Do not fold fire-module timing work into this backlog unless those controls are explicitly migrated to the shared duration model.
-- Do not treat temporary test disablement as completion of the test migration.
+- Do not reintroduce raw-rate parsing or builder seams for first-party effect controls.
 
 ## Remaining Work Snapshot
 
-- Compatibility seam: the only remaining production entry points for raw-rate input are `readRateValue(...)` and `addRateValue(...)`. Everything else in the shared helper layer has already moved to the generic fixed-point API.
-- Validation seam: the consolidated rate suite now needs to stay aligned with the implemented compatibility and schedule-hint contract rather than the historical raw-rate math.
-- Test coverage seam: the adjacent helper and effect tests now compile against the new fixed-point API, so remaining work is about compatibility boundaries rather than broad mechanical renames.
-- Documentation seam: follow-on docs should explain the current model directly: duration-based user input, Q10 internal storage, generic helper API, and explicit compatibility behavior.
+- Runtime seam: first-party effect controls now use duration parsing only; any future compatibility path would need to be an explicit boundary adapter rather than a shared helper default.
+- Validation seam: the consolidated rate suite now asserts the duration-facing helper and schedule-hint contract directly.
+- Documentation seam: timing docs now describe duration-based user input, Q10 internal storage, and cycle-length-derived schedule hints as the implemented model.
 
 ## Recommended Execution Order
 
-1. Decide the compatibility story for raw-rate callers and persistence.
-2. Update code-facing docs so they describe the chosen contract as implemented behavior rather than transition context.
-3. Retire the raw-rate compatibility seam if that decision is to reject legacy callers.
+1. Keep any future external compatibility adapter outside the shared effect-helper API.
+2. Preserve stable `_rate` ids while keeping the value contract documented as seconds-per-cycle.
 
 ## Backlog Phases
 
@@ -127,8 +123,8 @@ Zero or non-positive duration means a frozen animation.
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| HRR-13 | todo | Update timing-related docs and code comments so they describe the implemented model directly | HRR-02, HRR-06 | `12-effects-implementation-reference.md`, `single-segment-render-timing-contract.md`, and related comments describe Q10 fixed-point storage, duration-based user input, and the generic helper API without migration-era Q5 wording |
-| HRR-14 | todo | Document or implement the compatibility path for persisted configs and external callers that still send raw rate values | HRR-06, HRR-07 | The repo has one explicit compatibility story for stored presets and callers that previously treated these parameters as raw internal rate numbers, including whether `readRateValue(...)` and `addRateValue(...)` remain as compatibility shims or are fully retired |
+| HRR-13 | done | Update timing-related docs and code comments so they describe the implemented model directly | HRR-02, HRR-06 | `12-effects-implementation-reference.md`, `single-segment-render-timing-contract.md`, and related comments describe Q10 fixed-point storage, duration-based user input, and the generic helper API without migration-era Q5 wording |
+| HRR-14 | done | Document or implement the compatibility path for persisted configs and external callers that still send raw rate values | HRR-06, HRR-07 | The repo has one explicit compatibility story for stored presets and callers that previously treated these parameters as raw internal rate numbers, and the shared effect-helper seam has been fully retired rather than kept as a compatibility shim |
 
 ## Verified Progress
 
@@ -136,18 +132,20 @@ Zero or non-positive duration means a frozen animation.
 - `src/render/effects/FixedQ.h` now provides the wrapped fixed-point representation used by `rendering_rate_t`.
 - `src/render/effects/ApplySettings.h` contains `readCycleDurationValue`.
 - `src/render/effects/DynamicSettingsApplicator.h` contains `addCycleDurationValue`.
+- `src/render/effects/ApplySettings.h` no longer exposes `readRateValue`, and `src/render/effects/DynamicSettingsApplicator.h` no longer exposes `addRateValue`.
 - `src/modules/effects_core/EffectsCoreModule.cpp` now exposes duration-oriented labels, defaults, and target ranges for the migrated descriptors.
 - `DefaultScheduleHintDensity` has been re-derived for the duration-based model so schedule hints scale with cycle length rather than raw rate magnitude.
 - `test/test_native/test_main.cpp` now includes the consolidated `test_a4_rate_fixed_point` suite again.
 - The adjacent helper, waveform, fill, overlay, and render-pipeline tests have already been updated to the new fixed-point API.
 - `pio test -e native_tests` passes with the consolidated `rate_fixed_point` suite enabled.
+- The timing docs now describe stable `_rate` ids with duration-valued inputs rather than raw-rate inputs.
 
 ## Exit Criteria
 
 This backlog is complete when:
 
 - all rate-bearing effects and overlays use duration-based parameter application
-- the raw-rate compatibility seam is either explicitly retained and documented or fully retired
+- the raw-rate compatibility seam is fully retired from the shared effect-helper layer
 - descriptors use the intended duration defaults and perceptual ranges
 - the legacy `rate_fixed_point` suite is replaced with migrated coverage and re-enabled
 - timing docs and comments describe the implemented Q10 plus duration model as canonical

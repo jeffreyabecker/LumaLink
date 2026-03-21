@@ -20,21 +20,15 @@ Unless a row says otherwise, use these defaults:
 - overlay `maximum_level`: `1.0`
 - overlay `background_mode`: `black`
 
-Timing references from the current effect implementations (increment-per-tick model):
+Timing references from the current effect implementations (duration-input model):
 
-- `FillEffect::DefaultPhaseRate`: `218` (≈ 10-second palette cycle at 30 FPS)
-- `ColorLoopEffect::DefaultPhaseRate`: `218`
-- `IntensityInSpaceOverlay::DefaultPhaseRate`: `218`
-- `IntensityInTimeOverlay::DefaultCycleRate`: `218`
-- default schedule hint for these effects is rate-derived; for the default `218` rate it is `6 ticks` (`max(1, 218 / 32)`)
-- rate semantics: `scroll_rate`, `drift_rate`, and `cycle_rate` are U16 phase increments per pipeline tick; one full cycle takes `65536 / rate` ticks. Higher value = faster.
-- `scroll_rate` drives palette-scroll phase in `FillEffect` and `ColorLoopEffect`; useful range `0–3000`.
-- `drift_rate` drives waveform-drift phase in `IntensityInSpaceOverlay`; useful range `0–500`.
-- `churn_rate` drives sparkle bucket advancement in `SparkleOverlay`; useful range `0–100`.
-- calibration: `rate ≈ 218` → 10-second cycle; `rate ≈ 2185` → 1-second cycle at 30 FPS
-- fractional rate support: all `_rate` parameters accept float values; sub-1 values produce sub-integer advance schedules where the phase moves one unit every `⌈32 / (rate × 32)⌉ = ⌈1/rate⌉` ticks; `scroll_rate=0.5` completes a full cycle in ~131,072 ticks (roughly 72 minutes at 30 FPS); fractional rates are useful when even the integer minimum `rate=1` moves too fast for a desired ambient effect
+- `scroll_rate`, `drift_rate`, `travel_rate`, `cycle_rate`, and `churn_rate` keep their stable wire ids, but their values are now seconds per full cycle.
+- first-party defaults are duration-oriented: `FillEffect` `scroll_rate=10.0`, `ColorLoopEffect` `scroll_rate=6.0`, `IntensityInSpaceOverlay` `drift_rate=8.0`, and `IntensityInTimeOverlay` `cycle_rate=4.0`.
+- the default schedule hint for skip-safe cadence-driven effects is derived from cycle length; the default 10-second fill cadence yields a `6`-tick hint under `DefaultScheduleHintDensity=48`.
+- `0` or non-positive duration freezes the affected animation path.
+- float durations below `1.0` are valid and provide faster-than-one-second cycles.
 - `durationMs` in simulator JSON is a raw tick count equivalent to `durationTicks`; there is no ms-to-ticks conversion inside the simulator; `durationMs=60000` runs exactly 60,000 render ticks
-- spec file rate calibration: checked-in spec files use `scroll_rate=4`, `drift_rate=4`, and `cycle_rate=4` rather than the firmware default of 218 so that 15,000-tick runs contain roughly 3–4 complete animation cycles for visual inspection; the `colorloop-overlay` runs intentionally retain `drift_rate=1` / `cycle_rate=1` (one near-complete sweep in 15,000 ticks) because those runs are specifically for waveform-shape inspection
+- the example matrix below already uses duration-style values such as `scroll_rate=4` or `cycle_rate=1`, which now mean 4-second and 1-second cycles respectively.
 
 Recommended waveform sweep set for overlay-focused runs:
 
@@ -52,10 +46,10 @@ Use these rules when picking `durationMs` for a run:
 - Animated runs have two different coverage targets:
 	- cycle coverage: enough time to see one full configured motion cycle and one extra frame
 	- domain coverage: enough time, and a fine enough frame tick schedule, to observe the palette or waveform domain at meaningful resolution
-- For palette-driven source effects such as `Fill` and `ColorLoop`, `scroll_rate` is the U16 phase increment added per pipeline tick. One full palette cycle completes in `65536 / scroll_rate` ticks.
+- For palette-driven source effects such as `Fill` and `ColorLoop`, `scroll_rate` is now seconds per full palette cycle.
 - With the current build configuration, `LW_PALETTE_DOMAIN_MAX_INDEX=1023`, so one full palette sweep spans `1024` domain positions; each domain stop covers `64` U16 phase units (`65536 / 1024`).
-- At the default `6`-tick schedule hint for `FillEffect`, stop-by-stop palette-domain coverage requires at least `1024 * 6 = 6144` simulated ticks when you want one domain sample opportunity per rendered frame.
-- If `scroll_rate` is greater than `64`, the effect advances more than one palette stop per frame and will skip domain positions; the cycle still completes, but not every stop is sampled.
+- At the default `6`-tick schedule hint for `FillEffect`, stop-by-stop palette-domain coverage still requires at least `1024 * 6 = 6144` simulated ticks when you want one domain sample opportunity per rendered frame.
+- Shorter configured durations advance the palette further per tick and can skip domain positions; longer durations provide denser per-frame coverage of the palette domain.
 - For single-domain animated first-pass coverage, use at least the larger of:
 	- one full configured cycle plus one extra frame
 	- one full domain-coverage window if the goal is to inspect palette traversal fidelity

@@ -46,12 +46,6 @@ template <typename TSettings> class ParameterApplicatorBuilder
     }
 
     template <typename TSetter>
-    ParameterApplicatorBuilder& addRateValue(const std::string_view parameterId, TSetter setter)
-    {
-        return addParsedValue<rendering_rate_t>(parameterId, &readRateValue, std::move(setter));
-    }
-
-    template <typename TSetter>
     ParameterApplicatorBuilder& addCycleDurationValue(const std::string_view parameterId, TSetter setter)
     {
         return addParsedValue<rendering_rate_t>(parameterId, &readCycleDurationValue, std::move(setter));

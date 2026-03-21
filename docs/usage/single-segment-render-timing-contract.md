@@ -24,7 +24,7 @@ Implemented now:
 - effects receive `EffectTimingContext`, which now exposes only render count, fixed-quantum tick index, and tick delta.
 - one tick now means one pipeline invocation; the effect-facing contract no longer carries or names any millisecond quantum.
 - shared timing helpers derive relative progression from tick position rather than silently treating render count as time.
-- first-party timing-sensitive effects and overlays use `_rate` ids as the preferred public timing controls, with legacy aliases retained only as compatibility shims where still needed.
+- first-party timing-sensitive effects and overlays keep stable `_rate` ids, but those values now represent seconds-per-cycle input rather than raw internal rate magnitudes.
 - native render coverage asserts tick-invariant behavior across different tick quanta and shared-clock behavior across mixed stage pipelines.
 - rendering and scheduling are split explicitly: `renderEffect(...)` writes pixels only, and `computeScheduleHint(...)` is queried separately after the stage render pass.
 
@@ -73,11 +73,11 @@ That means:
 
 ### 5. User-Facing Timing Units
 
-Public timing controls now prefer `_rate` naming such as `scroll_rate`, `drift_rate`, `travel_rate`, `cycle_rate`, and `churn_rate`.
+Public timing controls keep `_rate` ids such as `scroll_rate`, `drift_rate`, `travel_rate`, `cycle_rate`, and `churn_rate` for wire stability.
 
-These controls are documented as phase or state increments per tick against the tick-owned render model, not as wall-clock millisecond promises.
+Their values are now user-facing cycle durations in seconds, accepted as `int32_t` or `float` and converted through `readCycleDurationValue(...)` into the internal Q10 fixed-point rate.
 
-Legacy `*_time_ms` aliases may still appear in compatibility paths or older simulator specs, but they should be treated as legacy labels over the same relative progression semantics.
+Zero or non-positive values freeze the corresponding animation path. The runtime still derives motion against the tick-owned render model, but callers configure those behaviors in seconds-per-cycle rather than raw internal rate units.
 
 ### 6. Delay Hint
 
@@ -86,7 +86,7 @@ Legacy `*_time_ms` aliases may still appear in compatibility paths or older simu
 - `BaseEffect::render(...)` and `renderEffect(...)` write pixels only and do not return a schedule value,
 - `RenderSegmentState` queries `computeScheduleHint(...)` after all stages render and uses the minimum returned value to advance `nextEligibleFrameIndex`,
 - the base implementation returns `1`, which means render again on the next tick,
-- skip-safe effects whose pixels are a pure function of `tickIndex` may override the hint with a rate-derived value,
+- skip-safe effects whose pixels are a pure function of `tickIndex` may override the hint with a cycle-length-derived value,
 - stateful effects that advance from `tickDelta` should keep the base default and therefore render every tick,
 - the scheduler clamps invalid or zero-valued hints to one tick when computing tick eligibility.
 
@@ -95,17 +95,17 @@ Legacy `*_time_ms` aliases may still appear in compatibility paths or older simu
 The current contract is:
 
 - `_rate` is the preferred public naming direction for timing controls,
-- new documentation should describe the current runtime behavior in relative terms rather than promising wall-clock milliseconds.
+- new documentation should describe the current runtime behavior as duration-configured, tick-owned progression rather than raw-rate or wall-clock-ms control.
 
 ## Timing Control Inventory
 
 | Parameter id | Current runtime meaning | Primary users |
 | --- | --- | --- |
-| `scroll_rate` | relative tick span used by palette-scroll phase helpers | `FillEffect`, `ColorLoopEffect`, `computeTickPalettePhaseIndex(...)` |
-| `drift_rate` | relative tick span used by waveform-drift phase helpers | `IntensityInSpaceOverlay`, `computeTickCyclePhaseU16(...)` |
-| `travel_rate` | relative tick span used by seam or motion helpers | `WipeTravelEffect`, `computeTickTravelBlendState(...)` |
-| `cycle_rate` | relative tick span used by waveform and envelope helpers | `IntensityInTimeOverlay`, `FlickerOverlay`, `WaveformEngine::computeLevelU16(...)` |
-| `churn_rate` | relative tick spacing span used by sparkle bucket advancement; `0` disables sparkle generation | `SparkleOverlay` |
+| `scroll_rate` | seconds per full palette-scroll cycle | `FillEffect`, `ColorLoopEffect`, `computeTickPalettePhaseIndex(...)` |
+| `drift_rate` | seconds per full spatial waveform drift cycle | `IntensityInSpaceOverlay`, `computeTickCyclePhaseU16(...)` |
+| `travel_rate` | seconds per full travel or seam cycle | `WipeTravelEffect`, `computeTickTravelBlendState(...)` |
+| `cycle_rate` | seconds per full waveform or envelope cycle | `IntensityInTimeOverlay`, `FlickerOverlay`, `WaveformEngine::computeLevelU16(...)` |
+| `churn_rate` | seconds per full sparkle bucket turnover cycle; `0` disables sparkle generation | `SparkleOverlay` |
 
 ## Allowed Timing Meanings In Code
 
@@ -114,9 +114,9 @@ Use these rules when choosing a timing value in effect or helper code:
 - use tick-owned position for relative phase, cycle, travel, and spawn progression,
 - use `tickDelta` for stateful step advancement that must respect scheduler tick timing,
 - use `renderSequence` only for deterministic sequencing or diagnostics where counter semantics are explicit,
-- document family-specific zero-value behavior when a `_rate` control uses `0` as disabled or static behavior,
+- document family-specific zero-value behavior when a `_rate` control uses `0` as disabled or frozen behavior,
 - do not use render count as a silent substitute for elapsed time,
-- do not document `_rate` controls as wall-clock milliseconds.
+- do not document `_rate` controls as raw internal rate units or wall-clock milliseconds.
 
 ## Helper Inventory Anchored To The Contract
 
@@ -173,7 +173,6 @@ Native coverage should prove both scheduling classes explicitly.
 
 ## Remaining Follow-On Work
 
-- continue removing stale docs and examples that still present legacy `*_time_ms` names as the primary API,
-- keep future effect additions aligned with `_rate` naming and tick-owned timing context,
+- keep future effect additions aligned with stable `_rate` ids and duration-based input,
 - carry the same timing vocabulary into broader render-loop lifecycle documentation as that work progresses,
-- continue auditing adjacent simulator and usage docs so any remaining references to old ms-period language are either removed or marked as historical context only.
+- continue auditing adjacent simulator and usage docs so any remaining references to raw-rate input or old ms-period language are removed.
