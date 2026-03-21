@@ -602,6 +602,38 @@ Base effect: Static Fill. Fire brightness overlay followed by complement overlay
 
 ---
 
+## Section 11 — Showcase Runs
+
+These runs are not isolation tests. They are named, fully configured combinations designed to demonstrate specific visual aesthetics or validate a particular multi-parameter coupling. They are documented here so reviewers have a shared reference point.
+
+### 11.1 Temporal Rainbow Breath Cycle
+
+**Goal:** Each breath shows one distinct color from the temporal-rainbow palette, with a full fade to black between colors, producing a 2-second color-pulse rhythm.
+
+**Spec file:** `specs/showcase/temporal-rainbow-breath.json`
+
+**Run name:** `temporal-rainbow-breath-cycle`
+
+| Field | Value |
+| --- | --- |
+| `pixelCount` | `48` |
+| `durationMs` | `15000` |
+| `outputFormat` | `RGB8` |
+| Palette | `lw.temporal-rainbow`, `stop_count=8`, `saturation=255`, `brightness=255`, `hue_offset=0`, `step_index=0` |
+| Fill | `scroll_rate=0`, `scale_palette=true`, `palette_step=1` |
+| Overlay | `effects.core.intensity-in-time-overlay` |
+| `waveform` | `eased_breathe` |
+| `cycle_rate` | `2` (2-second breath cycle) |
+| `minimum_level` | `0.0` (full fade to black at trough) |
+| `maximum_level` | `1.0` (full brightness at peak) |
+| `phase_skew` | `0.35` (shorter bright peak; longer dark valley between pulses) |
+| `phase_offset_fraction` | `0.0` |
+| `background_mode` | `black` |
+
+The temporal-rainbow palette advances its hue over time independently of the intensity overlay. With `scroll_rate=0` there is no spatial scrolling — the observable color change between pulses comes entirely from the temporal-rainbow's own time-based hue advancement. The reviewer should see a strip that fully pulses on and off every 2 seconds, with each successive pulse showing a shifted hue.
+
+---
+
 ## Spec File Organization
 
 All spec files live under `tools/native_render_simulator/specs/` using multi-run JSON format. Proposed directory layout:
@@ -655,6 +687,8 @@ specs/
     fire-brightness-levels.json
     fire-colorloop.json
     fire-complement.json
+  showcase/
+    temporal-rainbow-breath.json
 ```
 
 ---
@@ -673,7 +707,8 @@ specs/
 | Flicker overlay | 5 | 19 |
 | Complement overlay | 2 | 5 |
 | Fire module integration | 4 | 8 |
-| **Total** | **43** | **152** |
+| Showcase runs | 1 | 1 |
+| **Total** | **44** | **153** |
 
 ---
 
