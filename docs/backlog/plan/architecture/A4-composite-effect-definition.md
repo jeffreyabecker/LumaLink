@@ -27,7 +27,6 @@ The purpose is to let a client present something like **"Temporal Rainbow Breath
 - Stage specs within a composite definition.
 - Storage via the A10 preset value store.
 - Client-side resolution flow (spec → segment effect stage list command).
-- Type sketches for the control layer.
 - Worked example: Temporal Rainbow Breath Cycle.
 
 ## Non-Goals
@@ -88,17 +87,17 @@ Each stage declares a single `parameters` map: `paramId → value`. A value may 
 - **An expression object** — `{ "expr": "<expression>" }`. Evaluated by the client at resolution time, with Slider/Toggle/Select abstract parameter ids substituted by their current numeric values. The result is rounded to the nearest integer and clamped to the valid backend domain for the target parameter.
 - **A ref object** — `{ "ref": "<param_id>" }`. Used with Lookup abstract parameters. The client substitutes the selected choice's `value` (string or number) directly without any arithmetic evaluation. Use this form whenever an abstract parameter may resolve to a string.
 
-Expression syntax is intentionally minimal: Slider/Toggle/Select abstract parameter ids, numeric literals, and the arithmetic operators `+`, `-`, `*`, `/`. Operator precedence follows standard rules; parentheses are supported. Lookup parameter ids must not appear inside `expr` strings; use `{ "ref": "..." }` for those.
+Expression strings are pure arithmetic; see [Expression Language Reference](#expression-language-reference) below for the complete token, operator, function, and device constant inventory. The result is rounded to the nearest integer and clamped to the valid backend domain for the target parameter. Lookup parameter ids must not appear inside `expr` strings; use `{ "ref": "..." }` for those.
 
 Example expressions:
 
 | Expression | Meaning |
 |------------|---------|
-| `"speed * -3800 + 42000"` | Inverts speed (1–10) into a tick-span rate |
+| `"speed * -3800 + 42000"` | Inverts speed (1–10) into a tick-span rate using ad-hoc scale/offset |
+| `"(6000 / breath_rate) / ms_per_tick"` | Converts a bpm-style rate into ticks using the device tick period |
 | `"breath_depth * 655"` | Scales 0–100% depth into 0–65535 maximum level |
 | `"breath_depth * -328 + 32768"` | Derives a receding floor from depth |
-
-The result is clamped to the valid backend domain for the target parameter. Because the backend operates on integer domains (see `A4-effects-normalized-parameter-domains.md`), expressions should be authored so the computed result is a valid integer in the target range.
+| `"clamp(speed * 6553, 0, 65535)"` | Scales speed (0–10) to a 0–65535 fraction, guarded against overflow |
 
 ### Stage Spec
 
@@ -111,6 +110,52 @@ A **Stage Spec** describes one entry in the composite's ordered stage list:
 | `parameters` | Map of `paramId → value`, where each value is a JSON literal or an expression object |
 
 Index 0 is always a source (fill/motion) stage; higher indices are overlays. This is consistent with the segment multi-effect composition model (A4-segment-multi-effect-composition.md).
+
+### Expression Language Reference
+
+The expression language used in `{ "expr": "..." }` values is a pure arithmetic evaluator: no side effects, no control flow, no string operations. All identifiers resolve to numeric values.
+
+#### Tokens
+
+| Token class     | Examples                  | Notes |
+|-----------------|---------------------------|-------|
+| Integer literal | `0`, `42`, `65535`        | Decimal notation; for a negative literal, apply the unary `-` operator |
+| Float literal   | `1.5`, `0.25`             | Permitted as intermediate values; the final result is rounded to the nearest integer before assignment |
+| Identifier      | `speed`, `ms_per_tick`    | Abstract parameter id (Slider / Toggle / Select only) or device constant id |
+| Operator        | `+` `-` `*` `/`           | See operator table below |
+| Grouping        | `(` `)`                   | Standard parenthesized sub-expression |
+| Function call   | `min(a, b)`, `clamp(...)` | See built-in functions table below |
+
+Lookup abstract parameter ids and string values are not valid expression tokens; use `{ "ref": "param_id" }` for Lookup parameters.
+
+#### Operators
+
+| Operator     | Arity        | Precedence  | Description |
+|--------------|--------------|-------------|-------------|
+| `-` (unary)  | Unary prefix | 4 (highest) | Arithmetic negation |
+| `*`          | Binary infix | 3           | Multiplication |
+| `/`          | Binary infix | 3           | Division (floating-point; result is rounded to nearest integer at assignment) |
+| `+`          | Binary infix | 2           | Addition |
+| `-` (binary) | Binary infix | 2           | Subtraction |
+
+Operators at the same precedence level associate left-to-right. Parentheses override precedence in the standard way. No comparison, logical, bitwise, or conditional operators are defined.
+
+#### Built-in Functions
+
+| Function | Signature            | Description |
+|----------|----------------------|-------------|
+| `min`    | `min(a, b)`          | Returns the smaller of the two values |
+| `max`    | `max(a, b)`          | Returns the larger of the two values |
+| `clamp`  | `clamp(v, lo, hi)`   | Constrains `v` to the inclusive range `[lo, hi]`; equivalent to `max(lo, min(v, hi))` |
+| `abs`    | `abs(v)`             | Returns the absolute value of `v` |
+
+All function arguments may be identifiers, numeric literals, operator expressions, or nested function calls.
+
+#### Device Constants
+
+| Identifier    | Description |
+|---------------|-------------|
+| `ms_per_tick` | Duration of one render tick in milliseconds, read from the control surface at resolution time. Use this to convert human-meaningful durations (e.g., milliseconds per cycle) into tick-span values rather than baking in raw tick counts derived from a specific device configuration. |
 
 ---
 
@@ -242,76 +287,6 @@ Clients own all composite spec data and resolution logic. The device only ever r
 
 ---
 
-## C++ Type Sketch (Control Layer Only)
-
-These types belong in the control/contract boundary. They are not render-domain types and must not leak into render headers.
-
-```cpp
-enum class AbstractParamType : uint8_t
-{
-    Slider,
-    Toggle,
-    Select,
-    Lookup,
-};
-
-/// One named option in a Lookup abstract parameter.
-/// value is either a string (backend enum name) or an integer.
-using LookupValue = std::variant<std::string, int32_t>;
-
-struct LookupChoice
-{
-    std::string_view displayName;
-    LookupValue      value;
-};
-
-struct AbstractParameterDescriptor
-{
-    std::string_view id;
-    std::string_view displayName;
-    AbstractParamType type          = AbstractParamType::Slider;
-    int32_t           minValue      = 0;         // Slider / Select only
-    int32_t           maxValue      = 100;        // Slider / Select only
-    int32_t           defaultValue  = 50;         // Slider / Select / Toggle
-    std::vector<LookupChoice> choices;            // Lookup only
-    uint8_t           defaultChoice = 0;          // Lookup only — index into choices
-    std::string_view  unit;
-    std::string_view  icon;
-};
-
-/// Wraps an expression string to distinguish it from a literal string (enum name).
-struct CompositeExpression { std::string source; };
-
-/// Direct substitution of a Lookup abstract parameter's selected choice value.
-struct CompositeRef { std::string_view abstractParamId; };
-
-/// A stage parameter value: a literal int, bool, or enum string,
-/// an arithmetic expression over numeric abstract params,
-/// or a direct ref to a Lookup abstract parameter.
-using CompositeParamValue = std::variant<int32_t, bool, std::string, CompositeExpression, CompositeRef>;
-
-struct CompositeStageSpec
-{
-    uint8_t                                                  stageIndex;
-    std::string_view                                         effectId;
-    std::vector<std::pair<std::string, CompositeParamValue>> parameters;
-};
-
-struct CompositeEffectSpec
-{
-    std::string_view                            id;
-    std::string_view                            displayName;
-    std::string_view                            description;
-    uint32_t                                    version = 1;
-    std::vector<AbstractParameterDescriptor>    abstractParameters;
-    std::vector<CompositeStageSpec>             stages;
-};
-```
-
-Note: `std::string` in `CompositeParamValue` represents a literal enum string (e.g. `"sine"`), while `CompositeExpression` holds an expression source to be evaluated over numeric abstract params, and `CompositeRef` signals direct value substitution from a Lookup parameter. The concrete expression evaluation semantics and ref resolution are the client's responsibility and should be documented alongside the client SDK.
-
----
-
 ## Authoring Notes
 
 ### Understanding the Domain Transform
@@ -319,7 +294,7 @@ Note: `std::string` in `CompositeParamValue` represents a literal enum string (e
 The backend uses these integer domains for effect parameters (see `A4-effects-normalized-parameter-domains.md`):
 
 - **Phase / intensity fractions:** `0..65535` (`uint16_t` normalized, 0 = 0%, 65535 = 100%)
-- **Rate / tick span:** `uint32_t` — larger values mean slower animation; the exact range is per-effect
+- **Rate / tick span:** `uint32_t` — larger values mean slower animation; the exact range is per-effect. Because tick spans are device-specific, prefer expressions that divide a human-meaningful duration (in milliseconds) by `ms_per_tick` rather than baking in raw tick counts derived from a specific device configuration.
 - **Enum selections:** integer index or named string, depending on the effect descriptor
 
 A user-facing speed slider (1..10, higher = faster) targeting a tick-span rate (higher = slower) must produce a decreasing output in the expression. Example expression `"speed * -3800 + 42000"`:
@@ -340,7 +315,7 @@ Clients authoring or importing specs should validate:
 
 - `stageIndex` values are unique and form a contiguous zero-based sequence.
 - Every abstract parameter id referenced in an `expr` or `ref` exists in `abstractParameters`.
-- `expr` strings reference only Slider/Toggle/Select parameter ids, numeric literals, and arithmetic operators. Lookup ids must not appear in `expr` strings.
+- `expr` strings use only the operators, built-in functions, device constants, and identifier types defined in the Expression Language Reference. Lookup ids must not appear in `expr` strings; those require `{ "ref": "..." }` instead.
 - `ref` objects reference only Lookup parameter ids.
 - Index 0 uses a source-stage effect id; higher indices use overlay effect ids.
 - Every Lookup parameter has at least one choice, and `defaultChoice` is a valid index into `choices`.
