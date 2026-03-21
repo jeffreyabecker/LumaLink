@@ -101,7 +101,7 @@ class IntensityInTimeOverlay : public BaseEffect
                               EffectsHelper::BackgroundMode::Fill,
                               [](ParameterSettings& settings, const EffectsHelper::BackgroundMode value)
                               { settings.backgroundMode = value; })
-                .addParsedValue<uint32_t>(EffectsHelper::PaletteStepParameterId, &EffectsHelper::applyPaletteStepValue,
+                .addParsedValue<uint32_t>(EffectsHelper::PaletteStepParameterId, &EffectsHelper::readPaletteStepValue,
                                           [](ParameterSettings& settings, const uint32_t value)
                                           { settings.paletteStep = value; })
                 .build();

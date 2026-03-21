@@ -1,6 +1,5 @@
 #pragma once
 #include "render/effects/EnumParserHelper.h"
-#include <algorithm>
 #include <cstdint>
 namespace PicoLED::Render::EffectsHelper
 {
@@ -20,23 +19,8 @@ enum class Waveform : uint8_t
 };
 
 inline constexpr std::pair<std::string_view, Waveform> WaveformMapping[] = {
-    {WaveformSine, Waveform::Sine},
-    {WaveformTriangle, Waveform::Triangle},
-    {WaveformSaw, Waveform::Saw},
-    {WaveformPulse, Waveform::Pulse},
-    {WaveformEasedBreathe, Waveform::EasedBreathe},
+    {WaveformSine, Waveform::Sine},   {WaveformTriangle, Waveform::Triangle},         {WaveformSaw, Waveform::Saw},
+    {WaveformPulse, Waveform::Pulse}, {WaveformEasedBreathe, Waveform::EasedBreathe},
 };
-
-[[nodiscard]] inline Waveform parseWaveform(const std::string_view value)
-{
-    return parseEnumValue<Waveform>(value, std::span<const std::pair<std::string_view, Waveform>>(WaveformMapping),
-                                    Waveform::Sine);
-}
-
-[[nodiscard]] inline uint16_t sanitizeWaveformFractionU16(const float value)
-{
-    const float clamped = std::clamp(value, 0.0f, 1.0f);
-    return static_cast<uint16_t>((clamped * 65535.0f) + 0.5f);
-}
 
 } // namespace PicoLED::Render::EffectsHelper

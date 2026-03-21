@@ -76,7 +76,7 @@ class ComplementOverlay : public BaseEffect
                                       { settings.blendAmount = value; })
                 .addBoolValue(EffectsHelper::RgbOnlyParameterId,
                               [](ParameterSettings& settings, const bool value) { settings.rgbOnly = value; })
-                .addParsedValue<uint32_t>(EffectsHelper::PaletteStepParameterId, &EffectsHelper::applyPaletteStepValue,
+                .addParsedValue<uint32_t>(EffectsHelper::PaletteStepParameterId, &EffectsHelper::readPaletteStepValue,
                                           [](ParameterSettings& settings, const uint32_t value)
                                           { settings.paletteStep = value; })
                 .build();

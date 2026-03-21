@@ -23,11 +23,4 @@ inline constexpr std::pair<std::string_view, lw::colors::palettes::WrapMode> Wra
     {WrapModeBlackout, lw::colors::palettes::WrapMode::Blackout},
 };
 
-[[nodiscard]] inline lw::colors::palettes::WrapMode parseWrapMode(const std::string_view value)
-{
-    return parseEnumValue<lw::colors::palettes::WrapMode>(
-        value, std::span<const std::pair<std::string_view, lw::colors::palettes::WrapMode>>(WrapModeMapping),
-        lw::colors::palettes::WrapMode::Circular);
-}
-
 } // namespace PicoLED::Render::EffectsHelper

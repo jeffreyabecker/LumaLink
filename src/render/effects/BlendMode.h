@@ -29,11 +29,4 @@ inline constexpr std::pair<std::string_view, lw::colors::palettes::BlendMode> Bl
     {BlendModeDitheredLinear, lw::colors::palettes::BlendMode::DitheredLinear},
 };
 
-[[nodiscard]] inline lw::colors::palettes::BlendMode parseBlendMode(const std::string_view value)
-{
-    return parseEnumValue<lw::colors::palettes::BlendMode>(
-        value, std::span<const std::pair<std::string_view, lw::colors::palettes::BlendMode>>(BlendModeMapping),
-        lw::colors::palettes::BlendMode::Linear);
-}
-
 } // namespace PicoLED::Render::EffectsHelper

@@ -9,6 +9,7 @@
 #include <utility>
 #include "render/EffectParameters.h"
 #include "render/PaletteDomainCompat.h"
+#include "render/effects/Waveform.h"
 #include "colors/palette/Sampling.h"
 
 namespace PicoLED::Render::EffectsHelper
@@ -45,8 +46,11 @@ inline constexpr uint32_t DefaultPaletteStep = 1U;
     return options;
 }
 
-[[nodiscard]] inline std::tuple<bool, rendering_rate_t> applyRateValue(const EffectParameterValue& value)
+[[nodiscard]] inline std::tuple<bool, rendering_rate_t> readRateValue(const EffectParameterValue& value,
+                                                                      EffectRenderingContext& context)
 {
+    (void)context;
+
     if (const int32_t* concreteValue = std::get_if<int32_t>(&value))
     {
         return {true, rateToQ5(*concreteValue)};
@@ -60,8 +64,11 @@ inline constexpr uint32_t DefaultPaletteStep = 1U;
     return {false, {}};
 }
 
-[[nodiscard]] inline std::tuple<bool, uint16_t> applyUnitIntervalValue(const EffectParameterValue& value)
+[[nodiscard]] inline std::tuple<bool, uint16_t> readUnitIntervalValue(const EffectParameterValue& value,
+                                                                      EffectRenderingContext& context)
 {
+    (void)context;
+
     if (const float* concreteValue = std::get_if<float>(&value))
     {
         return {true, sanitizeUnitIntervalU16(*concreteValue)};
@@ -70,18 +77,24 @@ inline constexpr uint32_t DefaultPaletteStep = 1U;
     return {false, 0U};
 }
 
-[[nodiscard]] inline std::tuple<bool, uint16_t> applyWaveformFractionValue(const EffectParameterValue& value)
+[[nodiscard]] inline std::tuple<bool, uint16_t> readWaveformFractionValue(const EffectParameterValue& value,
+                                                                          EffectRenderingContext& context)
 {
+    (void)context;
+
     if (const float* concreteValue = std::get_if<float>(&value))
     {
-        return {true, sanitizeWaveformFractionU16(*concreteValue)};
+        return {true, sanitizeUnitIntervalU16(std::clamp(*concreteValue, 0.0f, 1.0f))};
     }
 
     return {false, 0U};
 }
 
-[[nodiscard]] inline std::tuple<bool, bool> applyBoolValue(const EffectParameterValue& value)
+[[nodiscard]] inline std::tuple<bool, bool> readBoolValue(const EffectParameterValue& value,
+                                                          EffectRenderingContext& context)
 {
+    (void)context;
+
     if (const bool* concreteValue = std::get_if<bool>(&value))
     {
         return {true, *concreteValue};
@@ -90,8 +103,11 @@ inline constexpr uint32_t DefaultPaletteStep = 1U;
     return {false, false};
 }
 
-[[nodiscard]] inline std::tuple<bool, uint32_t> applyPaletteStepValue(const EffectParameterValue& value)
+[[nodiscard]] inline std::tuple<bool, uint32_t> readPaletteStepValue(const EffectParameterValue& value,
+                                                                     EffectRenderingContext& context)
 {
+    (void)context;
+
     if (const int32_t* concreteValue = std::get_if<int32_t>(&value))
     {
         static constexpr int32_t MaxPaletteStep =

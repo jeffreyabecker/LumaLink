@@ -43,10 +43,4 @@ static constexpr std::pair<std::string_view, BackgroundMode> BackgroundModeMappi
     {BackgroundModeAverageComplimentary, BackgroundMode::AverageComplimentary},
 };
 
-[[nodiscard]] inline BackgroundMode parseBackgroundMode(const std::string_view value)
-{
-    return parseEnumValue(value, std::span<const std::pair<std::string_view, BackgroundMode>>(BackgroundModeMapping),
-                          BackgroundMode::Fill);
-}
-
 } // namespace PicoLED::Render::EffectsHelper

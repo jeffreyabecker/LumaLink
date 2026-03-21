@@ -88,7 +88,7 @@ class ColorLoopEffect : public BaseEffect
                         { settings.phaseOffsetFraction = value; })
             .addBoolValue(EffectsHelper::ScalePaletteParameterId,
                     [](ParameterSettings& settings, const bool value) { settings.scalePalette = value; })
-            .addParsedValue<uint32_t>(EffectsHelper::PaletteStepParameterId, &EffectsHelper::applyPaletteStepValue,
+            .addParsedValue<uint32_t>(EffectsHelper::PaletteStepParameterId, &EffectsHelper::readPaletteStepValue,
                           [](ParameterSettings& settings, const uint32_t value)
                           { settings.paletteStep = value; })
             .build();

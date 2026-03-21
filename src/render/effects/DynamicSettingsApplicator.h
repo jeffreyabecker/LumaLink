@@ -16,7 +16,8 @@ using ParameterApplicator = std::function<void(const EffectParameterValue&, Effe
 
 template <typename TSettings> using ParameterApplicatorMap = std::map<std::string_view, ParameterApplicator<TSettings>>;
 
-template <typename TValue> using ValueParser = std::tuple<bool, TValue> (*)(const EffectParameterValue&);
+template <typename TValue>
+using ValueParser = std::function<std::tuple<bool, TValue>(const EffectParameterValue&, EffectRenderingContext&)>;
 
 template <typename TSettings> class ParameterApplicatorBuilder
 {
@@ -31,10 +32,11 @@ template <typename TSettings> class ParameterApplicatorBuilder
                                                TSetter setter)
     {
         applicators_.emplace(parameterId,
-                             [parser, setter = std::move(setter)](const EffectParameterValue& value,
-                                                                  EffectRenderingContext&, TSettings& settings)
+                             [parser = std::move(parser), setter = std::move(setter)](const EffectParameterValue& value,
+                                                                                      EffectRenderingContext& context,
+                                                                                      TSettings& settings)
                              {
-                                 const auto [parsed, parsedValue] = parser(value);
+                                 const auto [parsed, parsedValue] = parser(value, context);
                                  if (parsed)
                                  {
                                      setter(settings, parsedValue);
@@ -46,25 +48,25 @@ template <typename TSettings> class ParameterApplicatorBuilder
     template <typename TSetter>
     ParameterApplicatorBuilder& addRateValue(const std::string_view parameterId, TSetter setter)
     {
-        return addParsedValue<rendering_rate_t>(parameterId, &applyRateValue, std::move(setter));
+        return addParsedValue<rendering_rate_t>(parameterId, &readRateValue, std::move(setter));
     }
 
     template <typename TSetter>
     ParameterApplicatorBuilder& addUnitIntervalValue(const std::string_view parameterId, TSetter setter)
     {
-        return addParsedValue<uint16_t>(parameterId, &applyUnitIntervalValue, std::move(setter));
+        return addParsedValue<uint16_t>(parameterId, &readUnitIntervalValue, std::move(setter));
     }
 
     template <typename TSetter>
     ParameterApplicatorBuilder& addWaveformFractionValue(const std::string_view parameterId, TSetter setter)
     {
-        return addParsedValue<uint16_t>(parameterId, &applyWaveformFractionValue, std::move(setter));
+        return addParsedValue<uint16_t>(parameterId, &readWaveformFractionValue, std::move(setter));
     }
 
     template <typename TSetter>
     ParameterApplicatorBuilder& addBoolValue(const std::string_view parameterId, TSetter setter)
     {
-        return addParsedValue<bool>(parameterId, &applyBoolValue, std::move(setter));
+        return addParsedValue<bool>(parameterId, &readBoolValue, std::move(setter));
     }
 
     template <typename TEnum, typename TSetter>
@@ -76,10 +78,24 @@ template <typename TSettings> class ParameterApplicatorBuilder
                              [mapping, defaultValue, setter = std::move(setter)](
                                  const EffectParameterValue& value, EffectRenderingContext&, TSettings& settings)
                              {
+                                 TEnum enumValue = defaultValue;
                                  if (const std::string* concreteValue = std::get_if<std::string>(&value))
                                  {
-                                     setter(settings, parseEnumValue<TEnum>(*concreteValue, mapping, defaultValue));
+
+                                     for (const auto& [name, mappedValue] : mapping)
+                                     {
+                                         if (name == *concreteValue)
+                                         {
+                                             enumValue = mappedValue;
+                                             break;
+                                         }
+                                     }
                                  }
+                                 if (const uint8_t* concreteValue = std::get_if<uint8_t>(&value))
+                                 {
+                                     enumValue = static_cast<TEnum>(*concreteValue);
+                                 }
+                                 setter(settings, enumValue);
                              });
         return *this;
     }
@@ -108,6 +124,25 @@ template <typename TSettings> class ParameterApplicatorBuilder
         }
 
         return *this;
+    }
+    ParameterApplicatorBuilder& addSamplingOptions()
+    {
+
+        if constexpr (requires(const TSettings candidate) { candidate.samplingOptions; })
+        {
+            options = settings.samplingOptions;
+            addEnumValue(WrapModeParameterId,
+                         std::span<const std::pair<std::string_view, lw::colors::palettes::WrapMode>>(WrapModeMapping),
+                         lw::colors::palettes::WrapMode::Circular,
+                         [this](TSettings& settings, const lw::colors::palettes::WrapMode value)
+                         { settings.samplingOptions.wrapMode = value; });
+            addEnumValue(
+                BlendModeParameterId,
+                std::span<const std::pair<std::string_view, lw::colors::palettes::BlendMode>>(BlendModeMapping),
+                lw::colors::palettes::BlendMode::Linear,
+                [this](TSettings& settings, const lw::colors::palettes::BlendMode value)
+                { settings.samplingOptions.blendMode = value; });
+        }
     }
 
     [[nodiscard]] ParameterApplicatorMap<TSettings> build() && { return std::move(applicators_); }

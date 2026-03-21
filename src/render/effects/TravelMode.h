@@ -18,10 +18,4 @@ inline constexpr std::pair<std::string_view, TravelMode> TravelModeMapping[] = {
     {TravelModeBounceRefill, TravelMode::BounceRefill},
 };
 
-[[nodiscard]] inline TravelMode parseTravelMode(const std::string_view value)
-{
-    return parseEnumValue<TravelMode>(value, std::span<const std::pair<std::string_view, TravelMode>>(TravelModeMapping),
-                                      TravelMode::OneWayReset);
-}
-
 } // namespace PicoLED::Render::EffectsHelper
