@@ -25,7 +25,7 @@ The purpose is to let a client present something like **"Temporal Rainbow Breath
 - Abstract parameter descriptors and types.
 - Stage parameter model and expression evaluation.
 - Stage specs within a composite definition.
-- How specs enter and are queried from the device catalog.
+- Storage via the A10 preset value store.
 - Client-side resolution flow (spec → segment effect stage list command).
 - Type sketches for the control layer.
 - Worked example: Temporal Rainbow Breath Cycle.
@@ -234,32 +234,11 @@ The render pipeline receives a fully-resolved effect stage list. The composite s
 
 ---
 
-## Catalog Model
+## Storage and Catalog
 
-### Device-Hosted Catalog
+Composite effect specs have no dedicated device-side catalog. If a spec needs to be persisted on the device, it is stored as a value in the A10 preset value store, using a key path such as `composite_effects/temporal_rainbow_breath`. The device stores the spec as an opaque string; it has no awareness of the composite format.
 
-The device may host a composite effect catalog under a dedicated control/query surface. Suggested operations:
-
-| Operation | Description |
-|-----------|-------------|
-| Query: list | Returns `id`, `displayName`, `tags`, `version` for all registered specs |
-| Query: get by id | Returns the full spec document for one id |
-| Command: upsert | Registers a new spec or replaces an existing one with the same id |
-| Command: delete | Removes a spec by id |
-
-This catalog is independent of the effect registry, overlay registry, and palette catalog. It describes client-authored compositions, not backend algorithms.
-
-### Storage
-
-Specs are stored as JSON documents under a dedicated filesystem path (e.g., `config/composite_effects/`). The catalog module owns reading, writing, and listing. Rules:
-
-- One document per spec, identified by the spec's `id` field.
-- Spec ids must be unique within the catalog.
-- The catalog is read and queried from Core 0 only; no composite-effect content reaches the render task.
-
-### Client-Only Usage
-
-Clients that prefer to own all composite spec data may keep specs entirely client-side using the A10 preset value store (key paths like `composite_effects/temporal_rainbow_breath`). In that case no device-side catalog is needed; the resolution flow above is unchanged.
+Clients own all composite spec data and resolution logic. The device only ever receives the resulting resolved `effectStages[]` list through the normal segment render mutation command.
 
 ---
 
@@ -366,8 +345,6 @@ Clients authoring or importing specs should validate:
 - Index 0 uses a source-stage effect id; higher indices use overlay effect ids.
 - Every Lookup parameter has at least one choice, and `defaultChoice` is a valid index into `choices`.
 
-The device catalog upsert command should perform the same validation and reject malformed specs.
-
 ---
 
 ## Relationship to Other Documents
@@ -377,5 +354,5 @@ The device catalog upsert command should perform the same validation and reject 
 | `A4-segment-multi-effect-composition.md` | Defines the `effectStages[]` ordered stage model that composite resolution targets |
 | `A4-effects-normalized-parameter-domains.md` | Authoritative reference for concrete parameter ids and backend integer domains |
 | `A4-rendering-domain-effects-and-palettes.md` | Rendering pipeline ownership model; unchanged by this spec |
-| `A10-client-preset-value-store.md` | Alternative storage path for clients that keep specs entirely client-side |
+| `A10-client-preset-value-store.md` | Primary storage path for composite specs on the device; specs are stored as opaque preset values |
 | `docs/vision-plan/06-rendering-and-effects.md` | Authoritative rendering pipeline; this spec requires no changes to it |
