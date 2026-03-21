@@ -2,7 +2,6 @@
 
 #include <unity.h>
 
-#include "render/BaseEffect.h"
 #include "render/EffectParameters.h"
 #include "render/EffectsHelper.h"
 #include "render/FillEffect.h"
@@ -27,7 +26,23 @@ PicoLED::Render::EffectParameterValue makeFloatValue(const float v)
     return PicoLED::Render::EffectParameterValue{v};
 }
 
-// --- rateFromWholeUnits and rateFromFloatUnits ---
+rendering_rate_t requireParsedRate(const PicoLED::Render::EffectParameterValue& value)
+{
+    PicoLED::Render::EffectRenderingContext context{};
+    const auto [parsed, rate] = readRateValue(value, context);
+    TEST_ASSERT_TRUE(parsed);
+    return rate;
+}
+
+rendering_rate_t requireParsedDurationRate(const PicoLED::Render::EffectParameterValue& value,
+                                          PicoLED::Render::EffectRenderingContext context = {})
+{
+    const auto [parsed, rate] = readCycleDurationValue(value, context);
+    TEST_ASSERT_TRUE(parsed);
+    return rate;
+}
+
+// --- fixed-point construction helpers ---
 
 void test_rateFromWholeUnits_scales_integer_rate_by_q10_scale()
 {
@@ -53,7 +68,34 @@ void test_rateFromFloatUnits_preserves_negative_rates()
     TEST_ASSERT_EQUAL_INT32(-1, rateFromFloatUnits(-1.0f / 1024.0f).rawValue());
 }
 
-// --- RATE-13: sub-unit rate phase progression ---
+// --- compatibility and duration parsing ---
+
+void test_readRateValue_preserves_raw_rate_compatibility_for_integer_and_float_inputs()
+{
+    TEST_ASSERT_EQUAL_INT32(1024 * 218, requireParsedRate(makeIntValue(218)).rawValue());
+    TEST_ASSERT_EQUAL_INT32(512, requireParsedRate(makeFloatValue(0.5f)).rawValue());
+}
+
+void test_readCycleDurationValue_maps_seconds_to_internal_rate()
+{
+    const PicoLED::Render::EffectRenderingContext context{};
+    const rendering_rate_t fromInt = requireParsedDurationRate(makeIntValue(10), context);
+    const rendering_rate_t fromFloat = requireParsedDurationRate(makeFloatValue(10.0f), context);
+    const rendering_rate_t direct = rateFromCycleDurationSeconds(10.0f, context);
+
+    TEST_ASSERT_TRUE(fromInt == direct);
+    TEST_ASSERT_TRUE(fromFloat == direct);
+}
+
+void test_readCycleDurationValue_non_positive_values_freeze_animation()
+{
+    TEST_ASSERT_TRUE(requireParsedDurationRate(makeIntValue(0)).isZero());
+    TEST_ASSERT_TRUE(requireParsedDurationRate(makeIntValue(-1)).isZero());
+    TEST_ASSERT_TRUE(requireParsedDurationRate(makeFloatValue(0.0f)).isZero());
+    TEST_ASSERT_TRUE(requireParsedDurationRate(makeFloatValue(-0.5f)).isZero());
+}
+
+// --- phase progression ---
 
 void test_computeRateIncrement_sub_unit_rate_advances_slower_than_rate1()
 {
@@ -101,90 +143,90 @@ void test_computeTickPalettePhaseIndex_sub_unit_rate_reaches_phase1_at_double_th
     TEST_ASSERT_EQUAL_UINT32(static_cast<uint32_t>(phaseRate1AtT), static_cast<uint32_t>(phaseHalfAt2T));
 }
 
-// --- RATE-14: schedule hint for fractional rates ---
+// --- schedule hint behavior ---
 
 void test_computeRateBasedScheduleHint_frozen_rate_returns_1()
 {
     TEST_ASSERT_EQUAL_UINT32(1U, computeRateBasedScheduleHint(rendering_rate_t::zero()));
 }
 
-void test_computeRateBasedScheduleHint_sub_unit_rates_return_ticks_per_advance()
+void test_computeRateBasedScheduleHint_scales_with_cycle_length_for_duration_defaults()
 {
-    // raw=512 (rate 0.5): hint = 1024/512 = 2  → phase advances once every 2 ticks.
-    TEST_ASSERT_EQUAL_UINT32(2U, computeRateBasedScheduleHint(rateFromRawValue(512)));
-    // raw=1 (rate 1/1024): hint = 1024/1 = 1024.
-    TEST_ASSERT_EQUAL_UINT32(1024U, computeRateBasedScheduleHint(rateFromRawValue(1)));
-    // raw=1023 (just below rate-1 boundary): hint = 1024/1023 = 1 (integer division).
-    TEST_ASSERT_EQUAL_UINT32(1U, computeRateBasedScheduleHint(rateFromRawValue(1023)));
-    TEST_ASSERT_EQUAL_UINT32(2U, computeRateBasedScheduleHint(rateFromRawValue(-512)));
+    const PicoLED::Render::EffectRenderingContext context{};
+
+    TEST_ASSERT_EQUAL_UINT32(6U, computeRateBasedScheduleHint(rateFromCycleDurationSeconds(10.0f, context)));
+    TEST_ASSERT_EQUAL_UINT32(3U, computeRateBasedScheduleHint(rateFromCycleDurationSeconds(6.0f, context)));
+    TEST_ASSERT_EQUAL_UINT32(2U, computeRateBasedScheduleHint(rateFromCycleDurationSeconds(4.0f, context)));
+    TEST_ASSERT_EQUAL_UINT32(1U, computeRateBasedScheduleHint(rateFromCycleDurationSeconds(2.0f, context)));
+    TEST_ASSERT_EQUAL_UINT32(1U, computeRateBasedScheduleHint(rateFromCycleDurationSeconds(1.0f, context)));
 }
 
-void test_computeRateBasedScheduleHint_integer_rate_uses_density_window()
+void test_computeRateBasedScheduleHint_raw_rate_compatibility_still_tracks_cycle_length()
 {
-    // rate 218: 218/32 = 6 (using default density=32).
+    // Higher raw rates shorten the cycle and therefore reduce the allowed hint.
     TEST_ASSERT_EQUAL_UINT32(6U, computeRateBasedScheduleHint(rateFromWholeUnits(218)));
-    TEST_ASSERT_EQUAL_UINT32(1U, computeRateBasedScheduleHint(rateFromWholeUnits(1)));
+    TEST_ASSERT_EQUAL_UINT32(1365U, computeRateBasedScheduleHint(rateFromWholeUnits(1)));
+    TEST_ASSERT_EQUAL_UINT32(2730U, computeRateBasedScheduleHint(rateFromRawValue(512)));
+    TEST_ASSERT_EQUAL_UINT32(2730U, computeRateBasedScheduleHint(rateFromRawValue(-512)));
 }
 
-// --- RATE-15: mixed integer and float parameter parsing ---
+// --- duration-facing effect contract ---
 
-void test_fill_effect_integer_phase_rate_param_maps_to_fixed_rate()
+void test_fill_effect_duration_parameters_match_current_schedule_hint_contract()
 {
     PicoLED::Render::FillEffect effect;
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> params = {
-        {ScrollRateParameterId, makeIntValue(218)},
+        {ScrollRateParameterId, makeIntValue(10)},
     };
     PicoLED::Render::EffectRenderingContext parameterContext{};
     effect.setParameters(params, parameterContext);
 
-    // int 218 → fixed-point rate 218*1024 → scheduleHint = 6.
+    // int values on FillEffect now mean seconds-per-cycle, not raw rate units.
     TEST_ASSERT_EQUAL_UINT32(6U, effect.computeScheduleHint(makeCtx(0U)));
 }
 
-void test_fill_effect_float_phase_rate_param_matches_integer_for_whole_rates()
+void test_fill_effect_integer_and_float_duration_parameters_match()
 {
-    PicoLED::Render::FillEffect intEffect;
+    PicoLED::Render::FillEffect integerEffect;
     PicoLED::Render::FillEffect floatEffect;
-    std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> intParams = {
-        {ScrollRateParameterId, makeIntValue(218)},
+    std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> integerParams = {
+        {ScrollRateParameterId, makeIntValue(10)},
     };
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> floatParams = {
-        {ScrollRateParameterId, makeFloatValue(218.0f)},
+        {ScrollRateParameterId, makeFloatValue(10.0f)},
     };
     PicoLED::Render::EffectRenderingContext parameterContext{};
-    intEffect.setParameters(intParams, parameterContext);
+    integerEffect.setParameters(integerParams, parameterContext);
     floatEffect.setParameters(floatParams, parameterContext);
 
-    // Both must produce identical schedule hints.
-    const uint32_t intHint = intEffect.computeScheduleHint(makeCtx(0U));
+    const uint32_t intHint = integerEffect.computeScheduleHint(makeCtx(0U));
     const uint32_t floatHint = floatEffect.computeScheduleHint(makeCtx(0U));
     TEST_ASSERT_EQUAL_UINT32(6U, intHint);
     TEST_ASSERT_EQUAL_UINT32(intHint, floatHint);
 }
 
-void test_fill_effect_float_fractional_phase_rate_param_routes_to_sub_unit_rate()
+void test_fill_effect_shorter_duration_reduces_schedule_hint_to_per_tick_rendering()
 {
     PicoLED::Render::FillEffect effect;
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> params = {
-        {ScrollRateParameterId, makeFloatValue(0.5f)},
+        {ScrollRateParameterId, makeFloatValue(1.0f)},
     };
     PicoLED::Render::EffectRenderingContext parameterContext{};
     effect.setParameters(params, parameterContext);
 
-    // float 0.5 → fixed-point raw 512 → sub-unit path: hint = 1024/512 = 2.
-    TEST_ASSERT_EQUAL_UINT32(2U, effect.computeScheduleHint(makeCtx(0U)));
+    TEST_ASSERT_EQUAL_UINT32(1U, effect.computeScheduleHint(makeCtx(0U)));
 }
 
-void test_fill_effect_negative_phase_rate_param_routes_to_reverse_fixed_rate()
+void test_fill_effect_non_positive_duration_freezes_but_keeps_schedule_hint_safe()
 {
     PicoLED::Render::FillEffect effect;
     std::vector<std::pair<std::string_view, PicoLED::Render::EffectParameterValue>> params = {
-        {ScrollRateParameterId, makeFloatValue(-0.5f)},
+        {ScrollRateParameterId, makeFloatValue(0.0f)},
     };
     PicoLED::Render::EffectRenderingContext parameterContext{};
     effect.setParameters(params, parameterContext);
 
-    TEST_ASSERT_EQUAL_UINT32(2U, effect.computeScheduleHint(makeCtx(0U)));
+    TEST_ASSERT_EQUAL_UINT32(1U, effect.computeScheduleHint(makeCtx(0U)));
 }
 
 } // namespace
@@ -195,18 +237,21 @@ static int runUnitySuite()
     RUN_TEST(test_rateFromWholeUnits_scales_integer_rate_by_q10_scale);
     RUN_TEST(test_rateFromFloatUnits_rounds_fractional_rates_correctly);
     RUN_TEST(test_rateFromFloatUnits_preserves_negative_rates);
+    RUN_TEST(test_readRateValue_preserves_raw_rate_compatibility_for_integer_and_float_inputs);
+    RUN_TEST(test_readCycleDurationValue_maps_seconds_to_internal_rate);
+    RUN_TEST(test_readCycleDurationValue_non_positive_values_freeze_animation);
     RUN_TEST(test_computeRateIncrement_sub_unit_rate_advances_slower_than_rate1);
     RUN_TEST(test_computeRateIncrement_sub_unit_rate_produces_correct_values_over_longer_span);
     RUN_TEST(test_computeRateIncrement_negative_rate_advances_backward);
     RUN_TEST(test_computeTickCyclePhaseU16_negative_rate_wraps_backward);
     RUN_TEST(test_computeTickPalettePhaseIndex_sub_unit_rate_reaches_phase1_at_double_the_tick);
     RUN_TEST(test_computeRateBasedScheduleHint_frozen_rate_returns_1);
-    RUN_TEST(test_computeRateBasedScheduleHint_sub_unit_rates_return_ticks_per_advance);
-    RUN_TEST(test_computeRateBasedScheduleHint_integer_rate_uses_density_window);
-    RUN_TEST(test_fill_effect_integer_phase_rate_param_maps_to_fixed_rate);
-    RUN_TEST(test_fill_effect_float_phase_rate_param_matches_integer_for_whole_rates);
-    RUN_TEST(test_fill_effect_float_fractional_phase_rate_param_routes_to_sub_unit_rate);
-    RUN_TEST(test_fill_effect_negative_phase_rate_param_routes_to_reverse_fixed_rate);
+    RUN_TEST(test_computeRateBasedScheduleHint_scales_with_cycle_length_for_duration_defaults);
+    RUN_TEST(test_computeRateBasedScheduleHint_raw_rate_compatibility_still_tracks_cycle_length);
+    RUN_TEST(test_fill_effect_duration_parameters_match_current_schedule_hint_contract);
+    RUN_TEST(test_fill_effect_integer_and_float_duration_parameters_match);
+    RUN_TEST(test_fill_effect_shorter_duration_reduces_schedule_hint_to_per_tick_rendering);
+    RUN_TEST(test_fill_effect_non_positive_duration_freezes_but_keeps_schedule_hint_safe);
     return UNITY_END();
 }
 

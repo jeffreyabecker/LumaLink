@@ -321,7 +321,7 @@ void test_fill_effect_skip_safe_produces_identical_pixels_at_hint_stride()
 
     const PicoLED::Render::EffectRenderingContext firstTimingContext = makeTimingContext(0U, 0U);
     const uint32_t hintStride = continuousEffect.computeScheduleHint(firstTimingContext);
-    TEST_ASSERT_EQUAL_UINT32(8U, hintStride);
+    TEST_ASSERT_EQUAL_UINT32(5U, hintStride);
 
     for (uint32_t tick = 0; tick <= hintStride; ++tick)
     {

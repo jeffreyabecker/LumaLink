@@ -37,9 +37,11 @@ inline constexpr rendering_rate_t::underlying_type RateScale = rendering_rate_t:
     return rate.magnitude();
 }
 
-// Density divisor used by computeRateBasedScheduleHint. Yields roughly 2-second
-// skip windows at the historical rate equivalent to roughly a 10-second cycle.
-inline constexpr uint32_t DefaultScheduleHintDensity = 32U;
+// Density divisor used by computeRateBasedScheduleHint.
+// Target roughly 48 rendered samples per full cycle, which preserves the
+// existing ~6-tick hint for the 10-second default fill cadence while forcing
+// faster cycles back toward per-tick rendering.
+inline constexpr uint32_t DefaultScheduleHintDensity = 48U;
 
 [[nodiscard]] inline int64_t computeRateIncrement(const uint32_t tickDelta, const rendering_rate_t rate)
 {
@@ -85,14 +87,9 @@ inline constexpr uint32_t DefaultScheduleHintDensity = 32U;
         return 1U;
     }
 
-    const uint32_t magnitude = static_cast<uint32_t>(rateMagnitude(rate));
-
-    if (magnitude < static_cast<uint32_t>(RateScale))
-    {
-        return static_cast<uint32_t>(RateScale) / magnitude;
-    }
-
-    return std::max(uint32_t{1U}, (magnitude >> RateFractionalBits) / densityDivisor);
+    const uint64_t magnitude = static_cast<uint64_t>(rateMagnitude(rate));
+    const uint64_t cycleTicks = ((65536ULL * static_cast<uint64_t>(RateScale)) + magnitude - 1ULL) / magnitude;
+    return std::max(uint32_t{1U}, static_cast<uint32_t>(cycleTicks / densityDivisor));
 }
 
 [[nodiscard]] inline float sanitizeUnitInterval(const float value)

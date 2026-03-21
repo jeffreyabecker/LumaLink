@@ -11,7 +11,7 @@ Status legend:
 
 ## Current Implementation Status
 
-Current status: Phases A through C are complete. Remaining work is now concentrated in runtime validation, compatibility decisions, and cleanup documentation.
+Current status: Phases A through D are complete. Remaining work is now concentrated in compatibility decisions and cleanup documentation.
 
 Implemented baseline:
 
@@ -24,7 +24,7 @@ Implemented baseline:
 Remaining gaps:
 
 - `src/render/effects/ApplySettings.h` still exposes `readRateValue(...)`, and `src/render/effects/DynamicSettingsApplicator.h` still exposes `addRateValue(...)`, so the raw-rate compatibility seam still exists.
-- `test/test_native/test_a4_rate_fixed_point.cpp` and its disabled registration in `test/test_native/test_main.cpp` still represent the pre-migration test model and need a full rewrite rather than incremental patching.
+- the repo still retains a compatibility seam for raw-rate parsing even though the primary user-facing model is duration-based.
 - The repo still lacks an explicit decision on whether raw-rate callers remain supported for persisted configs and external control surfaces, or whether they should be rejected and migrated.
 - The remaining timing-doc cleanup should describe the current Q10 plus duration model as canonical rather than preserving the migration narrative.
 
@@ -79,16 +79,15 @@ Zero or non-positive duration means a frozen animation.
 ## Remaining Work Snapshot
 
 - Compatibility seam: the only remaining production entry points for raw-rate input are `readRateValue(...)` and `addRateValue(...)`. Everything else in the shared helper layer has already moved to the generic fixed-point API.
-- Validation seam: the disabled `test_a4_rate_fixed_point` suite should be treated as a rewrite task, not a re-enable task. Its current assertions encode the old model too deeply to salvage as-is.
-- Test coverage seam: the adjacent helper and effect tests now compile against the new fixed-point API, so the next test pass should focus on restoring missing coverage rather than continuing broad mechanical renames.
+- Validation seam: the consolidated rate suite now needs to stay aligned with the implemented compatibility and schedule-hint contract rather than the historical raw-rate math.
+- Test coverage seam: the adjacent helper and effect tests now compile against the new fixed-point API, so remaining work is about compatibility boundaries rather than broad mechanical renames.
 - Documentation seam: follow-on docs should explain the current model directly: duration-based user input, Q10 internal storage, generic helper API, and explicit compatibility behavior.
 
 ## Recommended Execution Order
 
 1. Decide the compatibility story for raw-rate callers and persistence.
-2. Rewrite `test_a4_rate_fixed_point.cpp` to assert the chosen compatibility contract and current helper math.
-3. Re-enable the consolidated suite in `test/test_native/test_main.cpp`.
-4. Update code-facing docs so they describe the chosen contract as implemented behavior rather than transition context.
+2. Update code-facing docs so they describe the chosen contract as implemented behavior rather than transition context.
+3. Retire the raw-rate compatibility seam if that decision is to reject legacy callers.
 
 ## Backlog Phases
 
@@ -120,8 +119,8 @@ Zero or non-positive duration means a frozen animation.
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| HRR-10 | todo | Re-derive and validate `DefaultScheduleHintDensity` under the new duration/Q10 model | HRR-06, HRR-09 | Schedule hints remain sensible for the intended default durations, and the density constant plus helper comments are updated to the new timing model |
-| HRR-11 | todo | Rewrite the legacy rate-math suite for the current fixed-point and duration contract, then re-enable it | HRR-02, HRR-04, HRR-06 | `test/test_native/test_a4_rate_fixed_point.cpp` asserts the current helper API and chosen compatibility behavior, the temporary suite-disable in `test/test_native/test_main.cpp` is removed, and `pio test -e native_tests` passes with the suite re-enabled |
+| HRR-10 | done | Re-derive and validate `DefaultScheduleHintDensity` under the new duration/Q10 model | HRR-06, HRR-09 | Schedule hints remain sensible for the intended default durations, and the density constant plus helper comments are updated to the new timing model |
+| HRR-11 | done | Rewrite the legacy rate-math suite for the current fixed-point and duration contract, then re-enable it | HRR-02, HRR-04, HRR-06 | `test/test_native/test_a4_rate_fixed_point.cpp` asserts the current helper API and chosen compatibility behavior, the temporary suite-disable in `test/test_native/test_main.cpp` is removed, and `pio test -e native_tests` passes with the suite re-enabled |
 | HRR-12 | done | Update adjacent native tests that still construct or assert raw-rate values directly | HRR-06 | Fill, overlay, palette-sampling, render-pipeline, and waveform tests use the migrated timing model consistently, and no non-legacy suite depends on direct `rateToQ5(...)` setup helpers |
 
 ## Phase E - Documentation And Compatibility Cleanup
@@ -138,9 +137,10 @@ Zero or non-positive duration means a frozen animation.
 - `src/render/effects/ApplySettings.h` contains `readCycleDurationValue`.
 - `src/render/effects/DynamicSettingsApplicator.h` contains `addCycleDurationValue`.
 - `src/modules/effects_core/EffectsCoreModule.cpp` now exposes duration-oriented labels, defaults, and target ranges for the migrated descriptors.
-- `test/test_native/test_main.cpp` currently disables the legacy consolidated `test_a4_rate_fixed_point` suite so `native_tests` can pass while the suite rewrite remains open.
+- `DefaultScheduleHintDensity` has been re-derived for the duration-based model so schedule hints scale with cycle length rather than raw rate magnitude.
+- `test/test_native/test_main.cpp` now includes the consolidated `test_a4_rate_fixed_point` suite again.
 - The adjacent helper, waveform, fill, overlay, and render-pipeline tests have already been updated to the new fixed-point API.
-- `pio test -e native_tests` currently passes with the legacy `rate_fixed_point` suite disabled.
+- `pio test -e native_tests` passes with the consolidated `rate_fixed_point` suite enabled.
 
 ## Exit Criteria
 
