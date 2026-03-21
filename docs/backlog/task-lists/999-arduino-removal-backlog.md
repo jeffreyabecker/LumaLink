@@ -1,6 +1,6 @@
 # PicoLED Arduino Removal Backlog
 
-Purpose: remove direct Arduino core dependencies from shared runtime code and confine platform-specific behavior to adapter layers.
+Purpose: remove Arduino core and Arduino-shaped type dependencies from shared runtime code and confine them to explicit firmware adapter boundaries.
 
 Status legend:
 - `todo`: not started
@@ -11,86 +11,111 @@ Status legend:
 
 ## Current Audit Summary
 
-Direct Arduino/platform dependencies currently remain in these areas:
+The current production seams are narrower than this backlog originally assumed, but they are in different files than the previous audit listed.
 
-- `src/main.cpp`: firmware entrypoint, `setup()/loop()`, `Serial.begin`, `millis()`, `pinMode`, `digitalWrite`, `LED_BUILTIN`, `LittleFS`
-- `src/control/CommandBus.h`: default command timestamp path calls `millis()`
-- `src/kernel/ConfigurationManager.h`: direct dependency on Arduino `FS` / `File`
-- `src/kernel/ConfigurationManager.cpp`: file IO behavior still follows Arduino `File` API shape
-- `src/observability/BootLog.cpp`: serial boot sink writes directly to `::Serial`
-- `test/native/include/Arduino.h`: host shim exists because production code still expects Arduino APIs
-- `test/native/include/FS.h`: host shim still exposes Arduino-shaped `FS` and `String` overloads
+Direct Arduino or Arduino-shaped dependencies currently remain in these areas:
 
-Non-goal for this backlog:
+- `src/App.h`: public constructor still exposes `FS&`
+- `src/App.cpp`: includes `Arduino.h` and `LittleFS.h`, owns default filesystem selection, calls `Serial.begin`, installs the boot log sink, and drives builtin LED setup through `pinMode` and `digitalWrite`
+- `src/main.cpp`: already a thin `setup()/loop()` adapter, but still depends on the global `app` object shape defined by `App`
+- `src/util/Time.cpp`: `currentTimeMs()` still calls `millis()` directly
+- `src/msgbus/MessageBus.h`: default message timestamp path flows through `currentTimeMs()`
+- `src/kernel/ConfigurationManager.h`: public API still depends on Arduino `FS` and `File`
+- `src/kernel/ConfigurationManager.cpp`: persistence logic still assumes Arduino `File` behavior and lifecycle
+- `src/modules/serial_control/SerialControlStreamFramer.h`: shared header depends on `Arduino.h` for `arduino::Stream`
+- `src/modules/serial_control/SerialControlModule.cpp`: firmware serial adapter binds directly to `Serial`
+- `src/observability/BootLog.cpp`: boot diagnostics sink writes to `::Serial`
+- `test/native/include/Arduino.h`: host shim still provides `millis`, `Print`, `Stream`, and `String`
+- `test/native/include/FS.h`: host shim still provides Arduino-shaped `FS` and `File`
 
-- Do not remove Arduino from the firmware build itself.
-- Do not replace LumaWave or PlatformIO.
-- Do not rewrite completed core modules that are already platform-neutral.
+Already-isolated seams worth preserving:
 
-## Phase A - Isolate Time and Board IO
+- `src/main.cpp` is already close to the desired thin entry adapter shape
+- `src/util/Time.h` already centralizes monotonic timestamp access behind `currentTimeMs()`
+- `src/observability/Logger.h` already has a sink callback model and injectable timestamp provider
+- `ConfigurationManager` already owns persistence centrally instead of scattering raw filesystem calls through modules
 
-| ID | Status | Task | Depends On | Definition of Done |
-|---|---|---|---|---|
-| ARD-01 | todo | Introduce a clock interface for monotonic milliseconds | none | Shared code can obtain timestamps without including `Arduino.h` or calling `millis()` directly |
-| ARD-02 | todo | Replace `CommandBus` default timestamp path with injected/project clock | ARD-01 | [src/control/CommandBus.h](src/control/CommandBus.h) no longer references `millis()` |
-| ARD-03 | todo | Route `Logger` and boot/runtime timing through the same clock seam | ARD-01 | All shared runtime timestamps use one project-owned time provider |
-| ARD-04 | todo | Introduce a board indicator abstraction for builtin LED control | none | LED setup/toggle behavior is expressed via a project-owned interface rather than `pinMode` / `digitalWrite` |
-| ARD-05 | todo | Move status LED behavior out of the shared app runtime | ARD-04 | LED pin constants and digital writes are confined to the firmware adapter layer |
+FreeRTOS task context to preserve while doing this work:
 
-## Phase B - Extract Firmware Entry Adapter
+- This backlog documents Arduino-removal boundaries only; it does not retarget the task architecture defined in `docs/vision-plan/11-freertos-tasks.md`.
+- Startup and adapter changes in `App`, `main.cpp`, boot logging, serial control, and persistence should continue to respect the ownership model in `docs/usage/app-state-ownership.md`.
+- If a task-related change is needed to complete an Arduino-removal item, document the task impact here and keep the implementation scoped to preserving the existing task and core responsibilities rather than redesigning them.
 
-| ID | Status | Task | Depends On | Definition of Done |
-|---|---|---|---|---|
-| ARD-06 | todo | Split `App` runtime from Arduino `setup()/loop()` entrypoint | ARD-01, ARD-04 | Shared app startup/loop code lives outside [src/main.cpp](src/main.cpp) and can be driven by non-Arduino adapters |
-| ARD-07 | todo | Reduce [src/main.cpp](src/main.cpp) to a thin Arduino firmware adapter | ARD-06 | `main.cpp` owns only board startup glue, not general runtime policy |
-| ARD-08 | todo | Remove direct `Serial.begin` responsibility from shared runtime startup | ARD-06 | Serial initialization is owned by the firmware adapter or a dedicated transport module |
+Non-goals for this backlog:
 
-## Phase C - Replace Arduino Filesystem Coupling
+- Do not remove Arduino from the `pico2w` PlatformIO environment.
+- Do not replace PlatformIO, Earlephilhower, or LumaWave.
+- Do not treat ArduinoJson replacement as part of this backlog; only remove Arduino core and Arduino-shaped runtime type coupling.
+- Do not rewrite platform-neutral modules that already compile without Arduino headers.
+- Do not use this backlog to introduce, remove, repartition, reprioritize, or otherwise redesign FreeRTOS tasks; track that work separately from Arduino-removal execution.
 
-| ID | Status | Task | Depends On | Definition of Done |
-|---|---|---|---|---|
-| ARD-09 | todo | Define a project-owned filesystem interface for config persistence | none | Shared config code depends on a PicoLED filesystem abstraction rather than Arduino `FS` |
-| ARD-10 | todo | Add an Arduino `FS` adapter implementing the project filesystem interface | ARD-09 | Firmware build still reads/writes config through `LittleFS`, but only through the adapter |
-| ARD-11 | todo | Add a native host filesystem adapter implementing the same interface | ARD-09 | Native tests run through the project filesystem interface without exposing Arduino types to shared code |
-| ARD-12 | todo | Migrate `ConfigurationManager` off Arduino `FS` / `File` | ARD-10, ARD-11 | [src/kernel/ConfigurationManager.h](src/kernel/ConfigurationManager.h) no longer includes `FS.h` |
-| ARD-13 | todo | Remove Arduino-shaped read/write assumptions from `ConfigurationManager` | ARD-12 | [src/kernel/ConfigurationManager.cpp](src/kernel/ConfigurationManager.cpp) uses only project filesystem operations and plain byte/string buffers |
-
-## Phase D - Isolate Serial Logging and Diagnostics Sinks
+## Phase A - Finish the Time Boundary
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| ARD-14 | todo | Define a project log sink abstraction for boot/runtime diagnostics | none | Boot logging can target serial, nil, or host sinks without direct global device references |
-| ARD-15 | todo | Replace direct `::Serial` writes in `BootLog` with an adapter-backed sink | ARD-14 | [src/observability/BootLog.cpp](src/observability/BootLog.cpp) no longer references `::Serial` directly |
-| ARD-16 | deferred | Unify boot log and future adapter diagnostics transports behind one sink model | ARD-15 | Serial/http/other diagnostics paths can share sink contracts without changing core logger behavior |
+| ARD-01 | todo | Promote the existing `currentTimeMs()` seam into the only shared-runtime timestamp path | none | Shared runtime code obtains monotonic time only through project-owned time helpers or injected providers |
+| ARD-02 | todo | Remove direct Arduino implementation details from the shared time layer | ARD-01 | `src/util/Time.cpp` no longer includes `Arduino.h`; the Arduino `millis()` binding lives in a firmware-only adapter seam |
+| ARD-03 | todo | Keep msgbus and logger default timestamping on the same project time seam | ARD-01 | `src/msgbus/MessageBus.h` and `Logger` default timestamp flow no longer rely on hidden Arduino linkage in shared code |
 
-## Phase E - Shrink Native Arduino Shims
+## Phase B - Split App Runtime from Firmware Startup Glue
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| ARD-17 | todo | Remove shared-code dependence on native `Arduino.h` shim time helpers | ARD-02, ARD-06 | Native tests no longer need `millis()` from [test/native/include/Arduino.h](test/native/include/Arduino.h) for shared runtime code |
-| ARD-18 | todo | Remove shared-code dependence on native `FS.h` shim adapter surface | ARD-11, ARD-13 | Native tests no longer include Arduino-shaped FS APIs except in adapter tests |
-| ARD-19 | todo | Delete unused `String` overloads from host FS shim | ARD-18 | [test/native/include/FS.h](test/native/include/FS.h) keeps only compatibility needed by adapter-layer tests |
-| ARD-20 | todo | Delete unused `String` helpers from host Arduino shim | ARD-17, ARD-19 | [test/native/include/Arduino.h](test/native/include/Arduino.h) is reduced to the minimum adapter-only compatibility surface |
+| ARD-04 | todo | Separate shared `App` runtime startup from firmware-specific boot responsibilities | ARD-01 | Shared app startup no longer owns `Serial.begin`, builtin LED setup, or default filesystem singleton selection |
+| ARD-05 | todo | Remove Arduino `FS` from the `App` public surface | ARD-04, ARD-07 | `src/App.h` no longer includes `FS.h` or exposes `FS&` in the public constructor |
+| ARD-06 | todo | Reduce `src/App.cpp` to runtime orchestration only | ARD-04 | `src/App.cpp` no longer includes `Arduino.h` or `LittleFS.h`, and no longer owns board-specific boot policy |
+| ARD-07 | todo | Introduce an explicit firmware bootstrap adapter that owns `LittleFS`, serial init, and board indicator setup | ARD-04 | Arduino-specific boot glue is isolated to adapter files, while `src/main.cpp` remains a thin call-through entrypoint |
+
+## Phase C - Replace Arduino Filesystem Types in Shared Code
+
+| ID | Status | Task | Depends On | Definition of Done |
+|---|---|---|---|---|
+| ARD-08 | todo | Define a project-owned filesystem and file-iteration abstraction for persistence | none | Shared code depends on PicoLED filesystem contracts rather than Arduino `FS` and `File` |
+| ARD-09 | todo | Add a LittleFS-backed firmware adapter for the project filesystem interface | ARD-08 | Firmware still persists through `LittleFS`, but only behind the project filesystem abstraction |
+| ARD-10 | todo | Add a native host filesystem adapter for the same interface | ARD-08 | Native builds and tests use the project filesystem abstraction without exposing Arduino types to shared code |
+| ARD-11 | todo | Migrate `ConfigurationManager` off Arduino `FS` and `File` | ARD-09, ARD-10 | `src/kernel/ConfigurationManager.h` no longer includes `FS.h`, and its implementation uses only project-owned filesystem contracts |
+| ARD-12 | todo | Rewire `App` and dependent stores to consume the project filesystem seam | ARD-05, ARD-11 | `App`, `PresetValueStore`, `RenderingManager`, and related startup flow reach persistence only through project-owned interfaces |
+
+## Phase D - Isolate Serial and Board-Specific IO Boundaries
+
+| ID | Status | Task | Depends On | Definition of Done |
+|---|---|---|---|---|
+| ARD-13 | todo | Move builtin LED handling behind a board-indicator adapter | ARD-07 | Shared runtime no longer references `LED_BUILTIN`, `pinMode`, or `digitalWrite` |
+| ARD-14 | todo | Replace direct `::Serial` boot logging with an adapter-provided sink | ARD-04 | `src/observability/BootLog.cpp` no longer references `::Serial` directly |
+| ARD-15 | todo | Remove `arduino::Stream` from the shared serial framing header | none | `src/modules/serial_control/SerialControlStreamFramer.h` depends on a project-owned stream or byte-source/write-sink contract instead of `Arduino.h` |
+| ARD-16 | todo | Shrink `SerialControlModule` to firmware binding and task glue only | ARD-15 | The serial control transport keeps Arduino `Serial` ownership in adapter code, while frame parsing and message dispatch stay platform-neutral |
+
+## Phase E - Shrink Native Arduino Compatibility Shims
+
+| ID | Status | Task | Depends On | Definition of Done |
+|---|---|---|---|---|
+| ARD-17 | todo | Remove shared-code dependence on native `millis` and `Stream` compatibility helpers | ARD-02, ARD-15 | Shared runtime tests no longer need `millis()` or `arduino::Stream` from `test/native/include/Arduino.h` |
+| ARD-18 | todo | Remove shared-code dependence on native Arduino filesystem shims | ARD-10, ARD-11 | Shared runtime tests no longer include Arduino-shaped `FS` or `File` types except in adapter-focused coverage |
+| ARD-19 | todo | Delete unused shim helpers and overloads after adapter migration | ARD-17, ARD-18 | `test/native/include/Arduino.h` and `test/native/include/FS.h` keep only the minimum compatibility surface still required by adapter-boundary tests |
 
 ## Recommended Execution Order
 
-1. Land the clock seam first.
-2. Split shared app runtime from Arduino entrypoint.
-3. Replace Arduino filesystem coupling.
-4. Move boot logging off direct `::Serial` usage.
-5. Delete now-unnecessary host shim surface.
+1. Finish the time seam so timestamping no longer relies on hidden Arduino linkage.
+2. Split `App` startup policy from firmware boot glue.
+3. Replace Arduino filesystem types in shared headers and manager APIs.
+4. Isolate serial boot logging and serial control transport boundaries.
+5. Delete the now-unnecessary native Arduino compatibility surface.
 
 ## Verification Gates
 
-- Native remains green with `pio test -e native` after every phase.
-- Firmware still builds with `pio run -e pico2w` after filesystem or entrypoint changes.
-- No shared runtime header under `src/` includes `Arduino.h` or `FS.h` once `ARD-13` is complete, except the firmware adapter boundary.
-- Native shims in `test/native/include/` are only required by adapter-boundary tests once `ARD-20` is complete.
+- Native simulator and host tests remain green with `pio run -e native_simulator` and `pio test -e native_simulator` after each phase that touches shared runtime code.
+- Firmware still builds with `pio run -e pico2w` after every phase that changes startup, filesystem, or transport adapters.
+- Changes that touch boot, control ingress, persistence, or serial transport continue to align with the documented FreeRTOS task and ownership model in `docs/vision-plan/11-freertos-tasks.md` and `docs/usage/app-state-ownership.md`.
+- No shared runtime header under `src/` includes `Arduino.h` or `FS.h` once `ARD-16` is complete; remaining Arduino includes are limited to explicit firmware adapter files.
+- Shared runtime code no longer references `Serial`, `LED_BUILTIN`, `pinMode`, `digitalWrite`, `millis`, `FS`, `File`, or `arduino::Stream` directly once `ARD-19` is complete.
+- Native shims under `test/native/include/` are only exercised by adapter-boundary coverage once `ARD-19` is complete.
 
 ## Exit Criteria
 
 This backlog is complete when:
 
-- Arduino is confined to the Pico firmware adapter layer.
-- Shared runtime code is buildable against project-owned interfaces for clock, filesystem, and log sinks.
+- Arduino is confined to explicit firmware adapter files for Pico boot, board IO, and transport binding.
+- Shared runtime code is buildable against project-owned seams for time, filesystem access, and serial/diagnostic sinks.
+- `App`, `ConfigurationManager`, and serial framing headers no longer expose Arduino core types.
+- The resulting adapter boundaries still fit the existing documented FreeRTOS task split and state-ownership model, unless a separate task-architecture change explicitly supersedes those docs.
 - Native tests do not require Arduino-shaped APIs outside adapter-focused compatibility coverage.
