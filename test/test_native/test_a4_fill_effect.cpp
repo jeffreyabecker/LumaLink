@@ -339,9 +339,26 @@ void test_effects_helper_parses_palette_sample_options_when_settings_expose_samp
       private:
         [[nodiscard]] static PicoLED::Render::EffectsHelper::ParameterApplicatorMap<SamplingSettings> makeApplicators()
         {
-            PicoLED::Render::EffectsHelper::ParameterApplicatorMap<SamplingSettings> applicators;
-            PicoLED::Render::EffectsHelper::addPaletteSamplingSettingsApplicators(applicators);
-            return applicators;
+            return PicoLED::Render::EffectsHelper::ParameterApplicatorBuilder<SamplingSettings>()
+                .addEnumValue(PicoLED::Render::EffectsHelper::WrapModeParameterId,
+                              std::span<const std::pair<std::string_view, lw::colors::palettes::WrapMode>>(
+                                  PicoLED::Render::EffectsHelper::WrapModeMapping),
+                              lw::colors::palettes::WrapMode::Circular,
+                              [](SamplingSettings& settings, const lw::colors::palettes::WrapMode value)
+                              { settings.samplingOptions.wrapMode = value; })
+                .addEnumValue(PicoLED::Render::EffectsHelper::BlendModeParameterId,
+                              std::span<const std::pair<std::string_view, lw::colors::palettes::BlendMode>>(
+                                  PicoLED::Render::EffectsHelper::BlendModeMapping),
+                              lw::colors::palettes::BlendMode::Linear,
+                              [](SamplingSettings& settings, const lw::colors::palettes::BlendMode value)
+                              { settings.samplingOptions.blendMode = value; })
+                .addBoolValue(PicoLED::Render::EffectsHelper::ScalePaletteParameterId,
+                              [](SamplingSettings& settings, const bool value) { settings.scalePalette = value; })
+                .addParsedValue<uint32_t>(PicoLED::Render::EffectsHelper::PaletteStepParameterId,
+                                          &PicoLED::Render::EffectsHelper::applyPaletteStepValue,
+                                          [](SamplingSettings& settings, const uint32_t value)
+                                          { settings.paletteStep = value; })
+                .build();
         }
     };
 

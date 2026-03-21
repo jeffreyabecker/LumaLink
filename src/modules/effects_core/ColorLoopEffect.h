@@ -79,12 +79,19 @@ class ColorLoopEffect : public BaseEffect
       private:
         [[nodiscard]] static EffectsHelper::ParameterApplicatorMap<ParameterSettings> makeApplicators()
         {
-            EffectsHelper::ParameterApplicatorMap<ParameterSettings> applicators;
-            EffectsHelper::addRateApplicator(applicators, EffectsHelper::ScrollRateParameterId);
-            EffectsHelper::addUnitIntervalApplicator(applicators, EffectsHelper::PhaseOffsetFractionParameterId);
-            EffectsHelper::addPaletteSamplingApplicator(applicators, EffectsHelper::ScalePaletteParameterId);
-            EffectsHelper::addPaletteSamplingApplicator(applicators, EffectsHelper::PaletteStepParameterId);
-            return applicators;
+          return EffectsHelper::ParameterApplicatorBuilder<ParameterSettings>()
+            .addRateValue(EffectsHelper::ScrollRateParameterId,
+                    [](ParameterSettings& settings, const EffectsHelper::rendering_rate_t value)
+                    { settings.scrollRate = value; })
+            .addUnitIntervalValue(EffectsHelper::PhaseOffsetFractionParameterId,
+                        [](ParameterSettings& settings, const uint16_t value)
+                        { settings.phaseOffsetFraction = value; })
+            .addBoolValue(EffectsHelper::ScalePaletteParameterId,
+                    [](ParameterSettings& settings, const bool value) { settings.scalePalette = value; })
+            .addParsedValue<uint32_t>(EffectsHelper::PaletteStepParameterId, &EffectsHelper::applyPaletteStepValue,
+                          [](ParameterSettings& settings, const uint32_t value)
+                          { settings.paletteStep = value; })
+            .build();
         }
     };
 

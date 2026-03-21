@@ -3,6 +3,7 @@
 #include <functional>
 #include <map>
 #include <string_view>
+#include <tuple>
 #include <utility>
 
 #include "render/effects/ApplySettings.h"
@@ -15,75 +16,104 @@ using ParameterApplicator = std::function<void(const EffectParameterValue&, Effe
 
 template <typename TSettings> using ParameterApplicatorMap = std::map<std::string_view, ParameterApplicator<TSettings>>;
 
-template <typename TSettings>
-using SharedSettingsParser = bool (*)(std::string_view, const EffectParameterValue&, TSettings&);
+template <typename TValue> using ValueParser = std::tuple<bool, TValue> (*)(const EffectParameterValue&);
 
-template <typename TSettings>
-inline void addSharedSettingsApplicator(ParameterApplicatorMap<TSettings>& applicators,
-                                        const std::string_view parameterId,
-                                        const SharedSettingsParser<TSettings> parser)
+template <typename TSettings> class ParameterApplicatorBuilder
 {
-    applicators.emplace(parameterId,
-                        [parameterId, parser](const EffectParameterValue& value, EffectRenderingContext&,
-                                              TSettings& settings) { (void)parser(parameterId, value, settings); });
-}
+  private:
+    ParameterApplicatorMap<TSettings> applicators_{};
 
-template <typename TSettings>
-inline void addRateApplicator(ParameterApplicatorMap<TSettings>& applicators, const std::string_view parameterId)
-{
-    addSharedSettingsApplicator(applicators, parameterId, &applyRateParameters<TSettings>);
-}
+  public:
+    ParameterApplicatorBuilder() = default;
 
-template <typename TSettings>
-inline void addUnitIntervalApplicator(ParameterApplicatorMap<TSettings>& applicators,
-                                      const std::string_view parameterId)
-{
-    addSharedSettingsApplicator(applicators, parameterId, &applyUnitIntervalParameters<TSettings>);
-}
+    template <typename TValue, typename TSetter>
+    ParameterApplicatorBuilder& addParsedValue(const std::string_view parameterId, const ValueParser<TValue> parser,
+                                               TSetter setter)
+    {
+        applicators_.emplace(parameterId,
+                             [parser, setter = std::move(setter)](const EffectParameterValue& value,
+                                                                  EffectRenderingContext&, TSettings& settings)
+                             {
+                                 const auto [parsed, parsedValue] = parser(value);
+                                 if (parsed)
+                                 {
+                                     setter(settings, parsedValue);
+                                 }
+                             });
+        return *this;
+    }
 
-template <typename TSettings>
-inline void addWaveformApplicator(ParameterApplicatorMap<TSettings>& applicators, const std::string_view parameterId)
-{
-    addSharedSettingsApplicator(applicators, parameterId, &applyWaveformParameters<TSettings>);
-}
+    template <typename TSetter>
+    ParameterApplicatorBuilder& addRateValue(const std::string_view parameterId, TSetter setter)
+    {
+        return addParsedValue<rendering_rate_t>(parameterId, &applyRateValue, std::move(setter));
+    }
 
-template <typename TSettings>
-inline void addEnumApplicator(ParameterApplicatorMap<TSettings>& applicators, const std::string_view parameterId)
-{
-    addSharedSettingsApplicator(applicators, parameterId, &applyEnumParameters<TSettings>);
-}
+    template <typename TSetter>
+    ParameterApplicatorBuilder& addUnitIntervalValue(const std::string_view parameterId, TSetter setter)
+    {
+        return addParsedValue<uint16_t>(parameterId, &applyUnitIntervalValue, std::move(setter));
+    }
 
-template <typename TSettings>
-inline void addPaletteSamplingApplicator(ParameterApplicatorMap<TSettings>& applicators,
-                                         const std::string_view parameterId)
-{
-    addSharedSettingsApplicator(applicators, parameterId, &applyPaletteSamplingParameters<TSettings>);
-}
+    template <typename TSetter>
+    ParameterApplicatorBuilder& addWaveformFractionValue(const std::string_view parameterId, TSetter setter)
+    {
+        return addParsedValue<uint16_t>(parameterId, &applyWaveformFractionValue, std::move(setter));
+    }
 
-template <typename TSettings> inline void addWaveformSettingsApplicators(ParameterApplicatorMap<TSettings>& applicators)
-{
-    addUnitIntervalApplicator(applicators, PhaseOffsetFractionParameterId);
-    addWaveformApplicator(applicators, PhaseSkewParameterId);
-    addWaveformApplicator(applicators, MinimumLevelParameterId);
-    addWaveformApplicator(applicators, MaximumLevelParameterId);
-    addWaveformApplicator(applicators, WaveformParameterId);
-}
+    template <typename TSetter>
+    ParameterApplicatorBuilder& addBoolValue(const std::string_view parameterId, TSetter setter)
+    {
+        return addParsedValue<bool>(parameterId, &applyBoolValue, std::move(setter));
+    }
 
-template <typename TSettings>
-inline void addBackgroundSettingsApplicators(ParameterApplicatorMap<TSettings>& applicators)
-{
-    addEnumApplicator(applicators, BackgroundModeParameterId);
-    addUnitIntervalApplicator(applicators, BackgroundLevelParameterId);
-}
+    template <typename TEnum, typename TSetter>
+    ParameterApplicatorBuilder& addEnumValue(const std::string_view parameterId,
+                                             const std::span<const std::pair<std::string_view, TEnum>>& mapping,
+                                             const TEnum defaultValue, TSetter setter)
+    {
+        applicators_.emplace(parameterId,
+                             [mapping, defaultValue, setter = std::move(setter)](
+                                 const EffectParameterValue& value, EffectRenderingContext&, TSettings& settings)
+                             {
+                                 if (const std::string* concreteValue = std::get_if<std::string>(&value))
+                                 {
+                                     setter(settings, parseEnumValue<TEnum>(*concreteValue, mapping, defaultValue));
+                                 }
+                             });
+        return *this;
+    }
 
-template <typename TSettings>
-inline void addPaletteSamplingSettingsApplicators(ParameterApplicatorMap<TSettings>& applicators)
-{
-    addPaletteSamplingApplicator(applicators, WrapModeParameterId);
-    addPaletteSamplingApplicator(applicators, BlendModeParameterId);
-    addPaletteSamplingApplicator(applicators, ScalePaletteParameterId);
-    addPaletteSamplingApplicator(applicators, PaletteStepParameterId);
-}
+    ParameterApplicatorBuilder& addWaveformSettingsApplicators()
+    {
+        if constexpr (requires(TSettings candidate, const uint16_t parsed) { candidate.minimumLevel = parsed; })
+        {
+            addWaveformFractionValue(MinimumLevelParameterId,
+                                     [](TSettings& settings, const uint16_t value) { settings.minimumLevel = value; });
+        }
+        if constexpr (requires(TSettings candidate, const uint16_t parsed) { candidate.maximumLevel = parsed; })
+        {
+            addWaveformFractionValue(MaximumLevelParameterId,
+                                     [](TSettings& settings, const uint16_t value) { settings.maximumLevel = value; });
+        }
+        if constexpr (requires(TSettings candidate, const uint16_t parsed) { candidate.phaseSkew = parsed; })
+        {
+            addWaveformFractionValue(PhaseSkewParameterId,
+                                     [](TSettings& settings, const uint16_t value) { settings.phaseSkew = value; });
+        }
+        if constexpr (requires(TSettings candidate, const Waveform parsed) { candidate.waveform = parsed; })
+        {
+            addEnumValue(WaveformParameterId, std::span<const std::pair<std::string_view, Waveform>>(WaveformMapping),
+                         Waveform::Sine, [](TSettings& settings, const Waveform value) { settings.waveform = value; });
+        }
+
+        return *this;
+    }
+
+    [[nodiscard]] ParameterApplicatorMap<TSettings> build() && { return std::move(applicators_); }
+
+    [[nodiscard]] ParameterApplicatorMap<TSettings> build() const& { return applicators_; }
+};
 
 template <typename TSettings> class DynamicSettingsApplicator
 {

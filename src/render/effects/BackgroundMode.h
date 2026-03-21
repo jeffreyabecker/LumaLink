@@ -30,22 +30,22 @@ inline constexpr std::string_view BackgroundModeAverage = "average";
 inline constexpr std::string_view BackgroundModeBrightestComplimentary = "brightest_complimentary";
 inline constexpr std::string_view BackgroundModeDarkestComplimentary = "darkest_complimentary";
 inline constexpr std::string_view BackgroundModeAverageComplimentary = "average_complimentary";
+static constexpr std::pair<std::string_view, BackgroundMode> BackgroundModeMapping[] = {
+    {BackgroundModeBlack, BackgroundMode::Black},
+    {BackgroundModeWhite, BackgroundMode::White},
+    {BackgroundModeFill, BackgroundMode::Fill},
+    {BackgroundModeFillComplimentary, BackgroundMode::FillComplimentary},
+    {BackgroundModeBrightest, BackgroundMode::Brightest},
+    {BackgroundModeDarkest, BackgroundMode::Darkest},
+    {BackgroundModeAverage, BackgroundMode::Average},
+    {BackgroundModeBrightestComplimentary, BackgroundMode::BrightestComplimentary},
+    {BackgroundModeDarkestComplimentary, BackgroundMode::DarkestComplimentary},
+    {BackgroundModeAverageComplimentary, BackgroundMode::AverageComplimentary},
+};
 
 [[nodiscard]] inline BackgroundMode parseBackgroundMode(const std::string_view value)
 {
-    static constexpr std::pair<std::string_view, BackgroundMode> mapping[] = {
-        {BackgroundModeBlack, BackgroundMode::Black},
-        {BackgroundModeWhite, BackgroundMode::White},
-        {BackgroundModeFill, BackgroundMode::Fill},
-        {BackgroundModeFillComplimentary, BackgroundMode::FillComplimentary},
-        {BackgroundModeBrightest, BackgroundMode::Brightest},
-        {BackgroundModeDarkest, BackgroundMode::Darkest},
-        {BackgroundModeAverage, BackgroundMode::Average},
-        {BackgroundModeBrightestComplimentary, BackgroundMode::BrightestComplimentary},
-        {BackgroundModeDarkestComplimentary, BackgroundMode::DarkestComplimentary},
-        {BackgroundModeAverageComplimentary, BackgroundMode::AverageComplimentary},
-    };
-    return parseEnumValue(value, std::span<const std::pair<std::string_view, BackgroundMode>>(mapping),
+    return parseEnumValue(value, std::span<const std::pair<std::string_view, BackgroundMode>>(BackgroundModeMapping),
                           BackgroundMode::Fill);
 }
 

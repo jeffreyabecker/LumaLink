@@ -94,12 +94,26 @@ class SparkleOverlay : public BaseEffect
       private:
         [[nodiscard]] static EffectsHelper::ParameterApplicatorMap<ParameterSettings> makeApplicators()
         {
-            EffectsHelper::ParameterApplicatorMap<ParameterSettings> applicators;
-            EffectsHelper::addRateApplicator(applicators, EffectsHelper::ChurnRateParameterId);
-            EffectsHelper::addUnitIntervalApplicator(applicators, EffectsHelper::DensityParameterId);
-            EffectsHelper::addBackgroundSettingsApplicators(applicators);
-            EffectsHelper::addPaletteSamplingApplicator(applicators, EffectsHelper::PaletteStepParameterId);
-            return applicators;
+            return EffectsHelper::ParameterApplicatorBuilder<ParameterSettings>()
+                .addRateValue(EffectsHelper::ChurnRateParameterId,
+                              [](ParameterSettings& settings, const EffectsHelper::rendering_rate_t value)
+                              { settings.churnRate = value; })
+                .addUnitIntervalValue(EffectsHelper::DensityParameterId,
+                                      [](ParameterSettings& settings, const uint16_t value)
+                                      { settings.density = value; })
+                .addUnitIntervalValue(EffectsHelper::BackgroundLevelParameterId,
+                                      [](ParameterSettings& settings, const uint16_t value)
+                                      { settings.backgroundLevel = value; })
+                .addEnumValue(EffectsHelper::BackgroundModeParameterId,
+                              std::span<const std::pair<std::string_view, EffectsHelper::BackgroundMode>>(
+                                  EffectsHelper::BackgroundModeMapping),
+                              EffectsHelper::BackgroundMode::Fill,
+                              [](ParameterSettings& settings, const EffectsHelper::BackgroundMode value)
+                              { settings.backgroundMode = value; })
+                .addParsedValue<uint32_t>(EffectsHelper::PaletteStepParameterId, &EffectsHelper::applyPaletteStepValue,
+                                          [](ParameterSettings& settings, const uint32_t value)
+                                          { settings.paletteStep = value; })
+                .build();
         }
     };
 

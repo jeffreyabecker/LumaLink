@@ -120,12 +120,24 @@ class IntensityInSpaceOverlay : public BaseEffect
       private:
         [[nodiscard]] static EffectsHelper::ParameterApplicatorMap<ParameterSettings> makeApplicators()
         {
-            EffectsHelper::ParameterApplicatorMap<ParameterSettings> applicators;
-            EffectsHelper::addRateApplicator(applicators, EffectsHelper::DriftRateParameterId);
-            EffectsHelper::addWaveformSettingsApplicators(applicators);
-            EffectsHelper::addBackgroundSettingsApplicators(applicators);
-            EffectsHelper::addPaletteSamplingApplicator(applicators, EffectsHelper::PaletteStepParameterId);
-            return applicators;
+            return EffectsHelper::ParameterApplicatorBuilder<ParameterSettings>()
+                .addRateValue(EffectsHelper::DriftRateParameterId,
+                              [](ParameterSettings& settings, const EffectsHelper::rendering_rate_t value)
+                              { settings.driftRate = value; })
+                .addWaveformFractionValue(EffectsHelper::PhaseOffsetFractionParameterId,
+                                          [](ParameterSettings& settings, const uint16_t value)
+                                          { settings.phaseOffsetFraction = value; })
+                .addWaveformSettingsApplicators()
+                .addEnumValue(EffectsHelper::BackgroundModeParameterId,
+                              std::span<const std::pair<std::string_view, EffectsHelper::BackgroundMode>>(
+                                  EffectsHelper::BackgroundModeMapping),
+                              EffectsHelper::BackgroundMode::Fill,
+                              [](ParameterSettings& settings, const EffectsHelper::BackgroundMode value)
+                              { settings.backgroundMode = value; })
+                .addParsedValue<uint32_t>(EffectsHelper::PaletteStepParameterId, &EffectsHelper::applyPaletteStepValue,
+                                          [](ParameterSettings& settings, const uint32_t value)
+                                          { settings.paletteStep = value; })
+                .build();
         }
     };
 

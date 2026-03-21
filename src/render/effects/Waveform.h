@@ -19,14 +19,18 @@ enum class Waveform : uint8_t
     EasedBreathe,
 };
 
+inline constexpr std::pair<std::string_view, Waveform> WaveformMapping[] = {
+    {WaveformSine, Waveform::Sine},
+    {WaveformTriangle, Waveform::Triangle},
+    {WaveformSaw, Waveform::Saw},
+    {WaveformPulse, Waveform::Pulse},
+    {WaveformEasedBreathe, Waveform::EasedBreathe},
+};
+
 [[nodiscard]] inline Waveform parseWaveform(const std::string_view value)
 {
-    static constexpr std::pair<std::string_view, Waveform> mapping[] = {
-        {WaveformSine, Waveform::Sine},   {WaveformTriangle, Waveform::Triangle},         {WaveformSaw, Waveform::Saw},
-        {WaveformPulse, Waveform::Pulse}, {WaveformEasedBreathe, Waveform::EasedBreathe},
-    };
-
-    return parseEnumValue<Waveform>(value, mapping, Waveform::Sine);
+    return parseEnumValue<Waveform>(value, std::span<const std::pair<std::string_view, Waveform>>(WaveformMapping),
+                                    Waveform::Sine);
 }
 
 [[nodiscard]] inline uint16_t sanitizeWaveformFractionU16(const float value)

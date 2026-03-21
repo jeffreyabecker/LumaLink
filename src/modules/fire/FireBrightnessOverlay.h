@@ -17,7 +17,7 @@ class FireBrightnessOverlay : public BaseEffect
 {
   public:
     static constexpr uint32_t SyncTypeCode = 0x4642524Fu;
-    static constexpr uint16_t DefaultMinimumLevel = 8192U;
+    static constexpr uint16_t DefaultMinimumLevel = 0U;
     static constexpr uint16_t DefaultMaximumLevel = 65535U;
 
     FireBrightnessOverlay() = default;
@@ -70,9 +70,14 @@ class FireBrightnessOverlay : public BaseEffect
       private:
         [[nodiscard]] static EffectsHelper::ParameterApplicatorMap<ParameterSettings> makeApplicators()
         {
-            EffectsHelper::ParameterApplicatorMap<ParameterSettings> applicators;
-            EffectsHelper::addWaveformApplicator(applicators, EffectsHelper::MinimumLevelParameterId);
-            EffectsHelper::addWaveformApplicator(applicators, EffectsHelper::MaximumLevelParameterId);
+            auto applicators = EffectsHelper::ParameterApplicatorBuilder<ParameterSettings>()
+                                   .addWaveformFractionValue(EffectsHelper::MinimumLevelParameterId,
+                                                             [](ParameterSettings& settings, const uint16_t value)
+                                                             { settings.minimumLevel = value; })
+                                   .addWaveformFractionValue(EffectsHelper::MaximumLevelParameterId,
+                                                             [](ParameterSettings& settings, const uint16_t value)
+                                                             { settings.maximumLevel = value; })
+                                   .build();
             applicators.emplace(Fire::HotspotSourceParameterId, &applyHotspotSource);
             return applicators;
         }

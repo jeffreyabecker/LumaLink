@@ -13,14 +13,15 @@ enum class TravelMode : uint8_t
     BounceRefill,
 };
 
+inline constexpr std::pair<std::string_view, TravelMode> TravelModeMapping[] = {
+    {TravelModeOneWayReset, TravelMode::OneWayReset},
+    {TravelModeBounceRefill, TravelMode::BounceRefill},
+};
+
 [[nodiscard]] inline TravelMode parseTravelMode(const std::string_view value)
 {
-    static constexpr std::pair<std::string_view, TravelMode> mapping[] = {
-        {TravelModeOneWayReset, TravelMode::OneWayReset},
-        {TravelModeBounceRefill, TravelMode::BounceRefill},
-    };
-
-    return parseEnumValue<TravelMode>(value, mapping, TravelMode::OneWayReset);
+    return parseEnumValue<TravelMode>(value, std::span<const std::pair<std::string_view, TravelMode>>(TravelModeMapping),
+                                      TravelMode::OneWayReset);
 }
 
 } // namespace PicoLED::Render::EffectsHelper

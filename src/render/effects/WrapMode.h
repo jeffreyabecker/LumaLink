@@ -14,18 +14,20 @@ inline constexpr std::string_view WrapModeHoldFirst = "hold_first";
 inline constexpr std::string_view WrapModeHoldLast = "hold_last";
 inline constexpr std::string_view WrapModeBlackout = "blackout";
 
+inline constexpr std::pair<std::string_view, lw::colors::palettes::WrapMode> WrapModeMapping[] = {
+    {WrapModeClamp, lw::colors::palettes::WrapMode::Clamp},
+    {WrapModeCircular, lw::colors::palettes::WrapMode::Circular},
+    {WrapModeMirror, lw::colors::palettes::WrapMode::Mirror},
+    {WrapModeHoldFirst, lw::colors::palettes::WrapMode::HoldFirst},
+    {WrapModeHoldLast, lw::colors::palettes::WrapMode::HoldLast},
+    {WrapModeBlackout, lw::colors::palettes::WrapMode::Blackout},
+};
+
 [[nodiscard]] inline lw::colors::palettes::WrapMode parseWrapMode(const std::string_view value)
 {
-    static constexpr std::pair<std::string_view, lw::colors::palettes::WrapMode> mapping[] = {
-        {WrapModeClamp, lw::colors::palettes::WrapMode::Clamp},
-        {WrapModeCircular, lw::colors::palettes::WrapMode::Circular},
-        {WrapModeMirror, lw::colors::palettes::WrapMode::Mirror},
-        {WrapModeHoldFirst, lw::colors::palettes::WrapMode::HoldFirst},
-        {WrapModeHoldLast, lw::colors::palettes::WrapMode::HoldLast},
-        {WrapModeBlackout, lw::colors::palettes::WrapMode::Blackout},
-    };
-
-    return parseEnumValue<lw::colors::palettes::WrapMode>(value, mapping, lw::colors::palettes::WrapMode::Circular);
+    return parseEnumValue<lw::colors::palettes::WrapMode>(
+        value, std::span<const std::pair<std::string_view, lw::colors::palettes::WrapMode>>(WrapModeMapping),
+        lw::colors::palettes::WrapMode::Circular);
 }
 
 } // namespace PicoLED::Render::EffectsHelper

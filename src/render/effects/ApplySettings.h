@@ -5,6 +5,7 @@
 #include <limits>
 #include <span>
 #include <string_view>
+#include <tuple>
 #include <utility>
 #include "render/EffectParameters.h"
 #include "render/PaletteDomainCompat.h"
@@ -44,361 +45,64 @@ inline constexpr uint32_t DefaultPaletteStep = 1U;
     return options;
 }
 
-template <typename TSettings>
-[[nodiscard]] bool applyRateParameters(const std::string_view parameterId, const EffectParameterValue& value,
-                                       TSettings& settings)
+[[nodiscard]] inline std::tuple<bool, rendering_rate_t> applyRateValue(const EffectParameterValue& value)
 {
-    if constexpr (requires(TSettings candidate, const rendering_rate_t parsed) { candidate.scrollRate = parsed; })
+    if (const int32_t* concreteValue = std::get_if<int32_t>(&value))
     {
-        if (parameterId == ScrollRateParameterId)
-        {
-            if (const int32_t* iv = std::get_if<int32_t>(&value))
-            {
-                settings.scrollRate = rateToQ5(*iv);
-            }
-            else if (const float* fv = std::get_if<float>(&value))
-            {
-                settings.scrollRate = floatToRateQ5(*fv);
-            }
-
-            return true;
-        }
+        return {true, rateToQ5(*concreteValue)};
     }
 
-    if constexpr (requires(TSettings candidate, const rendering_rate_t parsed) { candidate.driftRate = parsed; })
+    if (const float* concreteValue = std::get_if<float>(&value))
     {
-        if (parameterId == DriftRateParameterId)
-        {
-            if (const int32_t* iv = std::get_if<int32_t>(&value))
-            {
-                settings.driftRate = rateToQ5(*iv);
-            }
-            else if (const float* fv = std::get_if<float>(&value))
-            {
-                settings.driftRate = floatToRateQ5(*fv);
-            }
-
-            return true;
-        }
+        return {true, floatToRateQ5(*concreteValue)};
     }
 
-    if constexpr (requires(TSettings candidate, const rendering_rate_t parsed) { candidate.travelRate = parsed; })
-    {
-        if (parameterId == TravelRateParameterId)
-        {
-            if (const int32_t* iv = std::get_if<int32_t>(&value))
-            {
-                settings.travelRate = rateToQ5(*iv);
-            }
-            else if (const float* fv = std::get_if<float>(&value))
-            {
-                settings.travelRate = floatToRateQ5(*fv);
-            }
-
-            return true;
-        }
-    }
-
-    if constexpr (requires(TSettings candidate, const rendering_rate_t parsed) { candidate.cycleRate = parsed; })
-    {
-        if (parameterId == CycleRateParameterId)
-        {
-            if (const int32_t* iv = std::get_if<int32_t>(&value))
-            {
-                settings.cycleRate = rateToQ5(*iv);
-            }
-            else if (const float* fv = std::get_if<float>(&value))
-            {
-                settings.cycleRate = floatToRateQ5(*fv);
-            }
-
-            return true;
-        }
-    }
-
-    if constexpr (requires(TSettings candidate, const rendering_rate_t parsed) { candidate.churnRate = parsed; })
-    {
-        if (parameterId == ChurnRateParameterId)
-        {
-            if (const int32_t* iv = std::get_if<int32_t>(&value))
-            {
-                settings.churnRate = rateToQ5(*iv);
-            }
-            else if (const float* fv = std::get_if<float>(&value))
-            {
-                settings.churnRate = floatToRateQ5(*fv);
-            }
-
-            return true;
-        }
-    }
-
-    return false;
+    return {false, {}};
 }
 
-template <typename TSettings>
-[[nodiscard]] bool applyUnitIntervalParameters(const std::string_view parameterId, const EffectParameterValue& value,
-                                               TSettings& settings)
+[[nodiscard]] inline std::tuple<bool, uint16_t> applyUnitIntervalValue(const EffectParameterValue& value)
 {
-    if constexpr (requires(TSettings candidate, const uint16_t parsed) { candidate.phaseOffsetFraction = parsed; })
+    if (const float* concreteValue = std::get_if<float>(&value))
     {
-        if (parameterId == PhaseOffsetFractionParameterId)
-        {
-            if (const float* concreteValue = std::get_if<float>(&value))
-            {
-                if constexpr (requires(TSettings candidate) { candidate.waveform; })
-                {
-                    settings.phaseOffsetFraction = sanitizeWaveformFractionU16(*concreteValue);
-                }
-                else
-                {
-                    settings.phaseOffsetFraction = sanitizeUnitIntervalU16(*concreteValue);
-                }
-            }
-
-            return true;
-        }
+        return {true, sanitizeUnitIntervalU16(*concreteValue)};
     }
 
-    if constexpr (requires(TSettings candidate, const uint16_t parsed) { candidate.density = parsed; })
-    {
-        if (parameterId == DensityParameterId)
-        {
-            if (const float* concreteValue = std::get_if<float>(&value))
-            {
-                settings.density = sanitizeUnitIntervalU16(*concreteValue);
-            }
-
-            return true;
-        }
-    }
-
-    if constexpr (requires(TSettings candidate, const uint16_t parsed) { candidate.flickerDepth = parsed; })
-    {
-        if (parameterId == FlickerDepthParameterId)
-        {
-            if (const float* concreteValue = std::get_if<float>(&value))
-            {
-                settings.flickerDepth = sanitizeUnitIntervalU16(*concreteValue);
-            }
-
-            return true;
-        }
-    }
-
-    if constexpr (requires(TSettings candidate, const uint16_t parsed) { candidate.backgroundLevel = parsed; })
-    {
-        if (parameterId == BackgroundLevelParameterId)
-        {
-            if (const float* concreteValue = std::get_if<float>(&value))
-            {
-                settings.backgroundLevel = sanitizeUnitIntervalU16(*concreteValue);
-            }
-
-            return true;
-        }
-    }
-
-    if constexpr (requires(TSettings candidate, const uint16_t parsed) { candidate.blendAmount = parsed; })
-    {
-        if (parameterId == BlendAmountParameterId)
-        {
-            if (const float* concreteValue = std::get_if<float>(&value))
-            {
-                settings.blendAmount = sanitizeUnitIntervalU16(*concreteValue);
-            }
-
-            return true;
-        }
-    }
-
-    if constexpr (requires(TSettings candidate, const bool parsed) { candidate.rgbOnly = parsed; })
-    {
-        if (parameterId == RgbOnlyParameterId)
-        {
-            if (const bool* concreteValue = std::get_if<bool>(&value))
-            {
-                settings.rgbOnly = *concreteValue;
-            }
-
-            return true;
-        }
-    }
-
-    if constexpr (requires(TSettings candidate, const uint16_t parsed) { candidate.edgeSoftness = parsed; })
-    {
-        if (parameterId == EdgeSoftnessParameterId)
-        {
-            if (const float* concreteValue = std::get_if<float>(&value))
-            {
-                settings.edgeSoftness = sanitizeUnitIntervalU16(*concreteValue);
-            }
-
-            return true;
-        }
-    }
-
-    return false;
+    return {false, 0U};
 }
 
-template <typename TSettings>
-[[nodiscard]] bool applyWaveformParameters(const std::string_view parameterId, const EffectParameterValue& value,
-                                           TSettings& settings)
+[[nodiscard]] inline std::tuple<bool, uint16_t> applyWaveformFractionValue(const EffectParameterValue& value)
 {
-    if constexpr (requires(TSettings candidate, const uint16_t parsed) { candidate.minimumLevel = parsed; })
+    if (const float* concreteValue = std::get_if<float>(&value))
     {
-        if (parameterId == MinimumLevelParameterId)
-        {
-            if (const float* concreteValue = std::get_if<float>(&value))
-            {
-                settings.minimumLevel = sanitizeWaveformFractionU16(*concreteValue);
-            }
-
-            return true;
-        }
+        return {true, sanitizeWaveformFractionU16(*concreteValue)};
     }
 
-    if constexpr (requires(TSettings candidate, const uint16_t parsed) { candidate.maximumLevel = parsed; })
-    {
-        if (parameterId == MaximumLevelParameterId)
-        {
-            if (const float* concreteValue = std::get_if<float>(&value))
-            {
-                settings.maximumLevel = sanitizeWaveformFractionU16(*concreteValue);
-            }
-
-            return true;
-        }
-    }
-
-    if constexpr (requires(TSettings candidate, const uint16_t parsed) { candidate.phaseSkew = parsed; })
-    {
-        if (parameterId == PhaseSkewParameterId)
-        {
-            if (const float* concreteValue = std::get_if<float>(&value))
-            {
-                settings.phaseSkew = sanitizeWaveformFractionU16(*concreteValue);
-            }
-
-            return true;
-        }
-    }
-
-    if constexpr (requires(TSettings candidate, const Waveform parsed) { candidate.waveform = parsed; })
-    {
-        if (parameterId == WaveformParameterId)
-        {
-            if (const std::string* concreteValue = std::get_if<std::string>(&value))
-            {
-                settings.waveform = parseWaveform(*concreteValue);
-            }
-
-            return true;
-        }
-    }
-
-    return false;
+    return {false, 0U};
 }
 
-template <typename TSettings>
-[[nodiscard]] bool applyEnumParameters(const std::string_view parameterId, const EffectParameterValue& value,
-                                       TSettings& settings)
+[[nodiscard]] inline std::tuple<bool, bool> applyBoolValue(const EffectParameterValue& value)
 {
-    if constexpr (requires(TSettings candidate, const BackgroundMode parsed) { candidate.backgroundMode = parsed; })
+    if (const bool* concreteValue = std::get_if<bool>(&value))
     {
-        if (parameterId == BackgroundModeParameterId)
-        {
-            if (const std::string* concreteValue = std::get_if<std::string>(&value))
-            {
-                settings.backgroundMode = parseBackgroundMode(*concreteValue);
-            }
-
-            return true;
-        }
+        return {true, *concreteValue};
     }
 
-    if constexpr (requires(TSettings candidate, const TravelMode parsed) { candidate.travelMode = parsed; })
-    {
-        if (parameterId == TravelModeParameterId)
-        {
-            if (const std::string* concreteValue = std::get_if<std::string>(&value))
-            {
-                settings.travelMode = parseTravelMode(*concreteValue);
-            }
-
-            return true;
-        }
-    }
-
-    return false;
+    return {false, false};
 }
 
-template <typename TSettings>
-[[nodiscard]] bool applyPaletteSamplingParameters(const std::string_view parameterId, const EffectParameterValue& value,
-                                                  TSettings& settings)
+[[nodiscard]] inline std::tuple<bool, uint32_t> applyPaletteStepValue(const EffectParameterValue& value)
 {
-    if constexpr (requires(TSettings candidate, const lw::colors::palettes::WrapMode parsed) {
-                      candidate.samplingOptions.wrapMode = parsed;
-                  })
+    if (const int32_t* concreteValue = std::get_if<int32_t>(&value))
     {
-        if (parameterId == WrapModeParameterId)
-        {
-            if (const std::string* concreteValue = std::get_if<std::string>(&value))
-            {
-                settings.samplingOptions.wrapMode = parseWrapMode(*concreteValue);
-            }
-
-            return true;
-        }
+        static constexpr int32_t MaxPaletteStep =
+            static_cast<int32_t>(static_cast<size_t>(PicoLED::PaletteDomainMaxIndex) >
+                                         static_cast<size_t>(std::numeric_limits<int32_t>::max())
+                                     ? std::numeric_limits<int32_t>::max()
+                                     : static_cast<int32_t>(PicoLED::PaletteDomainMaxIndex));
+        return {true, static_cast<uint32_t>(std::clamp<int32_t>(*concreteValue, 0, MaxPaletteStep))};
     }
 
-    if constexpr (requires(TSettings candidate, const lw::colors::palettes::BlendMode parsed) {
-                      candidate.samplingOptions.blendMode = parsed;
-                  })
-    {
-        if (parameterId == BlendModeParameterId)
-        {
-            if (const std::string* concreteValue = std::get_if<std::string>(&value))
-            {
-                settings.samplingOptions.blendMode = parseBlendMode(*concreteValue);
-            }
-
-            return true;
-        }
-    }
-
-    if constexpr (requires(TSettings candidate, const bool parsed) { candidate.scalePalette = parsed; })
-    {
-        if (parameterId == ScalePaletteParameterId)
-        {
-            if (const bool* concreteValue = std::get_if<bool>(&value))
-            {
-                settings.scalePalette = *concreteValue;
-            }
-
-            return true;
-        }
-    }
-
-    if constexpr (requires(TSettings candidate, const uint32_t parsed) { candidate.paletteStep = parsed; })
-    {
-        if (parameterId == PaletteStepParameterId)
-        {
-            if (const int32_t* concreteValue = std::get_if<int32_t>(&value))
-            {
-                static constexpr int32_t MaxPaletteStep =
-                    static_cast<int32_t>(static_cast<size_t>(PicoLED::PaletteDomainMaxIndex) >
-                                                 static_cast<size_t>(std::numeric_limits<int32_t>::max())
-                                             ? std::numeric_limits<int32_t>::max()
-                                             : static_cast<int32_t>(PicoLED::PaletteDomainMaxIndex));
-                settings.paletteStep = static_cast<uint32_t>(std::clamp<int32_t>(*concreteValue, 0, MaxPaletteStep));
-            }
-
-            return true;
-        }
-    }
-
-    return false;
+    return {false, 0U};
 }
 
 template <typename TSettings>
