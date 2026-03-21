@@ -88,6 +88,11 @@ Each effect's `Default*Rate` constant changes from an abstract integer to a seco
 
 ## Implementation Plan
 
+### Current Follow-Up Notes
+
+- Update all legacy rate math tests before re-enabling the consolidated `test_a4_rate_fixed_point` suite. Those assertions still encode the pre-migration Q5 / raw-rate behavior and need to be replaced with expectations that match the current human-readable duration input model and Q10 precision.
+- Remove the old helper surface entirely after the migration is complete. The legacy `rateToQ5`, `floatToRateQ5`, `rateQ5Magnitude`, `RateQ5Scale`, and `RateQ5FractionalBits` path should not survive once callers and tests are fully moved onto `FixedQ` / `rendering_rate_t`.
+
 ### Task 1 — Introduce `FixedQ` Value Type
 
 **File:** new `src/render/effects/FixedQ.h`

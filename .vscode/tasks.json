@@ -26,13 +26,13 @@
             "problemMatcher": []
         },
         {
-            "label": "PIO Test native_simulator",
+            "label": "PIO Test native_tests",
             "type": "shell",
             "command": "pio",
             "args": [
                 "test",
                 "-e",
-                "native_simulator"
+                "native_tests"
             ],
             "group": "test",
             "problemMatcher": []
