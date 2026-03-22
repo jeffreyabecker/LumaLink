@@ -3,13 +3,13 @@
     "fill-step-1": {
       "title": "Fill Palette Step 1",
       "pixelCount": 144,
-      "durationMs": 15000,
+      "durationMs": 120000,
       "outputFormat": "RGB8",
       "palette": "0,FF0000|511,00FF00|1023,0000FF",
       "effects": [
         {
           "effects.core.default": {
-            "scroll_rate": 4.0,
+            "scroll_rate": 32.0,
             "scale_palette": true,
             "palette_step": 1
           }
@@ -19,13 +19,13 @@
     "fill-step-4": {
       "title": "Fill Palette Step 4",
       "pixelCount": 144,
-      "durationMs": 15000,
+      "durationMs": 120000,
       "outputFormat": "RGB8",
       "palette": "0,FF0000|511,00FF00|1023,0000FF",
       "effects": [
         {
           "effects.core.default": {
-            "scroll_rate": 4.0,
+            "scroll_rate": 32.0,
             "scale_palette": true,
             "palette_step": 4
           }
@@ -35,13 +35,13 @@
     "fill-step-16": {
       "title": "Fill Palette Step 16",
       "pixelCount": 144,
-      "durationMs": 15000,
+      "durationMs": 120000,
       "outputFormat": "RGB8",
       "palette": "0,FF0000|511,00FF00|1023,0000FF",
       "effects": [
         {
           "effects.core.default": {
-            "scroll_rate": 4.0,
+            "scroll_rate": 32.0,
             "scale_palette": true,
             "palette_step": 16
           }

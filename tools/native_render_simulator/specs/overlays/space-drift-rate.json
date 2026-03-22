@@ -3,7 +3,7 @@
     "space-drift-static": {
       "title": "Space Drift Static",
       "pixelCount": 300,
-      "durationMs": 100,
+      "durationMs": 800,
       "outputFormat": "RGB8",
       "palette": "0,FF4000|1023,FF4000",
       "effects": [
@@ -31,7 +31,7 @@
     "space-drift-fast": {
       "title": "Space Drift Fast",
       "pixelCount": 300,
-      "durationMs": 15000,
+      "durationMs": 120000,
       "outputFormat": "RGB8",
       "palette": "0,FF4000|1023,FF4000",
       "effects": [
@@ -44,7 +44,7 @@
         },
         {
           "effects.core.intensity-in-space-overlay": {
-            "drift_rate": 1.0,
+            "drift_rate": 8.0,
             "phase_offset_fraction": 0.0,
             "phase_skew": 0.5,
             "minimum_level": 0.2,
@@ -59,7 +59,7 @@
     "space-drift-default": {
       "title": "Space Drift Default",
       "pixelCount": 300,
-      "durationMs": 15000,
+      "durationMs": 120000,
       "outputFormat": "RGB8",
       "palette": "0,FF4000|1023,FF4000",
       "effects": [
@@ -72,7 +72,7 @@
         },
         {
           "effects.core.intensity-in-space-overlay": {
-            "drift_rate": 8.0,
+            "drift_rate": 64.0,
             "phase_offset_fraction": 0.0,
             "phase_skew": 0.5,
             "minimum_level": 0.2,

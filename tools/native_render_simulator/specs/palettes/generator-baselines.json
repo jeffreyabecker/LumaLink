@@ -3,7 +3,7 @@
     "rainbow-static": {
       "title": "Rainbow Static",
       "pixelCount": 144,
-      "durationMs": 15000,
+      "durationMs": 120000,
       "outputFormat": "RGB8",
       "palette": {
         "id": "lw.rainbow"
@@ -21,7 +21,7 @@
     "rainbow-scroll": {
       "title": "Rainbow Scroll",
       "pixelCount": 144,
-      "durationMs": 15000,
+      "durationMs": 120000,
       "outputFormat": "RGB8",
       "palette": {
         "id": "lw.rainbow"
@@ -29,7 +29,7 @@
       "effects": [
         {
           "effects.core.default": {
-            "scroll_rate": 4.0,
+            "scroll_rate": 32.0,
             "scale_palette": true,
             "palette_step": 1
           }
@@ -39,7 +39,7 @@
     "temporal-rainbow-static": {
       "title": "Temporal Rainbow Static",
       "pixelCount": 144,
-      "durationMs": 15000,
+      "durationMs": 120000,
       "outputFormat": "RGB8",
       "palette": {
         "id": "lw.temporal-rainbow"
@@ -57,7 +57,7 @@
     "temporal-rainbow-scroll": {
       "title": "Temporal Rainbow Scroll",
       "pixelCount": 144,
-      "durationMs": 15000,
+      "durationMs": 120000,
       "outputFormat": "RGB8",
       "palette": {
         "id": "lw.temporal-rainbow"
@@ -65,7 +65,7 @@
       "effects": [
         {
           "effects.core.default": {
-            "scroll_rate": 4.0,
+            "scroll_rate": 32.0,
             "scale_palette": true,
             "palette_step": 1
           }
@@ -75,7 +75,7 @@
     "random-smooth-static": {
       "title": "Random Smooth Static",
       "pixelCount": 144,
-      "durationMs": 15000,
+      "durationMs": 120000,
       "outputFormat": "RGB8",
       "palette": {
         "id": "lw.random-smooth",
@@ -94,7 +94,7 @@
     "random-smooth-scroll": {
       "title": "Random Smooth Scroll",
       "pixelCount": 144,
-      "durationMs": 15000,
+      "durationMs": 120000,
       "outputFormat": "RGB8",
       "palette": {
         "id": "lw.random-smooth",
@@ -103,7 +103,7 @@
       "effects": [
         {
           "effects.core.default": {
-            "scroll_rate": 4.0,
+            "scroll_rate": 32.0,
             "scale_palette": true,
             "palette_step": 1
           }
@@ -113,7 +113,7 @@
     "random-cycle-static": {
       "title": "Random Cycle Static",
       "pixelCount": 144,
-      "durationMs": 15000,
+      "durationMs": 120000,
       "outputFormat": "RGB8",
       "palette": {
         "id": "lw.random-cycle",
@@ -132,7 +132,7 @@
     "random-cycle-scroll": {
       "title": "Random Cycle Scroll",
       "pixelCount": 144,
-      "durationMs": 15000,
+      "durationMs": 120000,
       "outputFormat": "RGB8",
       "palette": {
         "id": "lw.random-cycle",
@@ -141,7 +141,7 @@
       "effects": [
         {
           "effects.core.default": {
-            "scroll_rate": 4.0,
+            "scroll_rate": 32.0,
             "scale_palette": true,
             "palette_step": 1
           }

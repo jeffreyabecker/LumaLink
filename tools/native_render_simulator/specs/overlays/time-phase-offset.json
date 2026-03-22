@@ -3,7 +3,7 @@
     "time-phase-0": {
       "title": "Time Phase Offset 0",
       "pixelCount": 48,
-      "durationMs": 15000,
+      "durationMs": 120000,
       "outputFormat": "RGB8",
       "palette": "0,FF4000|1023,FF4000",
       "effects": [
@@ -16,7 +16,7 @@
         },
         {
           "effects.core.intensity-in-time-overlay": {
-            "cycle_rate": 4.0,
+            "cycle_rate": 32.0,
             "phase_offset_fraction": 0.0,
             "phase_skew": 0.5,
             "minimum_level": 0.0,
@@ -31,7 +31,7 @@
     "time-phase-quarter": {
       "title": "Time Phase Offset Quarter",
       "pixelCount": 48,
-      "durationMs": 15000,
+      "durationMs": 120000,
       "outputFormat": "RGB8",
       "palette": "0,FF4000|1023,FF4000",
       "effects": [
@@ -44,7 +44,7 @@
         },
         {
           "effects.core.intensity-in-time-overlay": {
-            "cycle_rate": 4.0,
+            "cycle_rate": 32.0,
             "phase_offset_fraction": 0.25,
             "phase_skew": 0.5,
             "minimum_level": 0.0,
@@ -59,7 +59,7 @@
     "time-phase-half": {
       "title": "Time Phase Offset Half",
       "pixelCount": 48,
-      "durationMs": 15000,
+      "durationMs": 120000,
       "outputFormat": "RGB8",
       "palette": "0,FF4000|1023,FF4000",
       "effects": [
@@ -72,7 +72,7 @@
         },
         {
           "effects.core.intensity-in-time-overlay": {
-            "cycle_rate": 4.0,
+            "cycle_rate": 32.0,
             "phase_offset_fraction": 0.5,
             "phase_skew": 0.5,
             "minimum_level": 0.0,

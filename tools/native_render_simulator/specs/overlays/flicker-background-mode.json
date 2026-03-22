@@ -3,7 +3,7 @@
     "flicker-bg-black": {
       "title": "Flicker Background Black",
       "pixelCount": 144,
-      "durationMs": 15000,
+      "durationMs": 120000,
       "outputFormat": "RGB8",
       "palette": "0,FF0000|511,00FF00|1023,0000FF",
       "effects": [
@@ -16,7 +16,7 @@
         },
         {
           "effects.core.flicker-overlay": {
-            "cycle_rate": 1.0,
+            "cycle_rate": 8.0,
             "flicker_depth": 0.35,
             "density": 0.25,
             "background_mode": "black",
@@ -28,7 +28,7 @@
     "flicker-bg-white": {
       "title": "Flicker Background White",
       "pixelCount": 144,
-      "durationMs": 15000,
+      "durationMs": 120000,
       "outputFormat": "RGB8",
       "palette": "0,FF0000|511,00FF00|1023,0000FF",
       "effects": [
@@ -41,7 +41,7 @@
         },
         {
           "effects.core.flicker-overlay": {
-            "cycle_rate": 1.0,
+            "cycle_rate": 8.0,
             "flicker_depth": 0.35,
             "density": 0.25,
             "background_mode": "white",
@@ -53,7 +53,7 @@
     "flicker-bg-fill": {
       "title": "Flicker Background Fill",
       "pixelCount": 144,
-      "durationMs": 15000,
+      "durationMs": 120000,
       "outputFormat": "RGB8",
       "palette": "0,FF0000|511,00FF00|1023,0000FF",
       "effects": [
@@ -66,7 +66,7 @@
         },
         {
           "effects.core.flicker-overlay": {
-            "cycle_rate": 1.0,
+            "cycle_rate": 8.0,
             "flicker_depth": 0.35,
             "density": 0.25,
             "background_mode": "fill",
@@ -78,7 +78,7 @@
     "flicker-bg-fill-comp": {
       "title": "Flicker Background Fill Complementary",
       "pixelCount": 144,
-      "durationMs": 15000,
+      "durationMs": 120000,
       "outputFormat": "RGB8",
       "palette": "0,FF0000|511,00FF00|1023,0000FF",
       "effects": [
@@ -91,7 +91,7 @@
         },
         {
           "effects.core.flicker-overlay": {
-            "cycle_rate": 1.0,
+            "cycle_rate": 8.0,
             "flicker_depth": 0.35,
             "density": 0.25,
             "background_mode": "fill_complimentary",
@@ -103,7 +103,7 @@
     "flicker-bg-brightest": {
       "title": "Flicker Background Brightest",
       "pixelCount": 144,
-      "durationMs": 15000,
+      "durationMs": 120000,
       "outputFormat": "RGB8",
       "palette": "0,FF0000|511,00FF00|1023,0000FF",
       "effects": [
@@ -116,7 +116,7 @@
         },
         {
           "effects.core.flicker-overlay": {
-            "cycle_rate": 1.0,
+            "cycle_rate": 8.0,
             "flicker_depth": 0.35,
             "density": 0.25,
             "background_mode": "brightest",
@@ -128,7 +128,7 @@
     "flicker-bg-darkest": {
       "title": "Flicker Background Darkest",
       "pixelCount": 144,
-      "durationMs": 15000,
+      "durationMs": 120000,
       "outputFormat": "RGB8",
       "palette": "0,FF0000|511,00FF00|1023,0000FF",
       "effects": [
@@ -141,7 +141,7 @@
         },
         {
           "effects.core.flicker-overlay": {
-            "cycle_rate": 1.0,
+            "cycle_rate": 8.0,
             "flicker_depth": 0.35,
             "density": 0.25,
             "background_mode": "darkest",
@@ -153,7 +153,7 @@
     "flicker-bg-average": {
       "title": "Flicker Background Average",
       "pixelCount": 144,
-      "durationMs": 15000,
+      "durationMs": 120000,
       "outputFormat": "RGB8",
       "palette": "0,FF0000|511,00FF00|1023,0000FF",
       "effects": [
@@ -166,7 +166,7 @@
         },
         {
           "effects.core.flicker-overlay": {
-            "cycle_rate": 1.0,
+            "cycle_rate": 8.0,
             "flicker_depth": 0.35,
             "density": 0.25,
             "background_mode": "average",
@@ -178,7 +178,7 @@
     "flicker-bg-brightest-comp": {
       "title": "Flicker Background Brightest Complementary",
       "pixelCount": 144,
-      "durationMs": 15000,
+      "durationMs": 120000,
       "outputFormat": "RGB8",
       "palette": "0,FF0000|511,00FF00|1023,0000FF",
       "effects": [
@@ -191,7 +191,7 @@
         },
         {
           "effects.core.flicker-overlay": {
-            "cycle_rate": 1.0,
+            "cycle_rate": 8.0,
             "flicker_depth": 0.35,
             "density": 0.25,
             "background_mode": "brightest_complimentary",
@@ -203,7 +203,7 @@
     "flicker-bg-darkest-comp": {
       "title": "Flicker Background Darkest Complementary",
       "pixelCount": 144,
-      "durationMs": 15000,
+      "durationMs": 120000,
       "outputFormat": "RGB8",
       "palette": "0,FF0000|511,00FF00|1023,0000FF",
       "effects": [
@@ -216,7 +216,7 @@
         },
         {
           "effects.core.flicker-overlay": {
-            "cycle_rate": 1.0,
+            "cycle_rate": 8.0,
             "flicker_depth": 0.35,
             "density": 0.25,
             "background_mode": "darkest_complimentary",
@@ -228,7 +228,7 @@
     "flicker-bg-average-comp": {
       "title": "Flicker Background Average Complementary",
       "pixelCount": 144,
-      "durationMs": 15000,
+      "durationMs": 120000,
       "outputFormat": "RGB8",
       "palette": "0,FF0000|511,00FF00|1023,0000FF",
       "effects": [
@@ -241,7 +241,7 @@
         },
         {
           "effects.core.flicker-overlay": {
-            "cycle_rate": 1.0,
+            "cycle_rate": 8.0,
             "flicker_depth": 0.35,
             "density": 0.25,
             "background_mode": "average_complimentary",

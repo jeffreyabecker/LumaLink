@@ -3,14 +3,14 @@
     "fire-hotspot-auto": {
       "title": "Fire Hotspot Auto",
       "pixelCount": 144,
-      "durationMs": 15000,
+      "durationMs": 120000,
       "outputFormat": "RGB8",
       "palette": {
         "id": "effects.fire.chroma-palette",
         "palette_resolution": 64,
         "cooling_bias": 55,
         "flare_intensity": 120,
-        "phase_rate": 128,
+        "phase_rate": 1024.0,
         "hotspot_threshold": 176
       },
       "effects": [
@@ -33,14 +33,14 @@
     "fire-hotspot-encoded": {
       "title": "Fire Hotspot Encoded",
       "pixelCount": 144,
-      "durationMs": 15000,
+      "durationMs": 120000,
       "outputFormat": "RGB8",
       "palette": {
         "id": "effects.fire.chroma-palette",
         "palette_resolution": 64,
         "cooling_bias": 55,
         "flare_intensity": 120,
-        "phase_rate": 128,
+        "phase_rate": 1024.0,
         "hotspot_threshold": 176
       },
       "effects": [
@@ -63,14 +63,14 @@
     "fire-hotspot-derived": {
       "title": "Fire Hotspot Derived",
       "pixelCount": 144,
-      "durationMs": 15000,
+      "durationMs": 120000,
       "outputFormat": "RGB8",
       "palette": {
         "id": "effects.fire.chroma-palette",
         "palette_resolution": 64,
         "cooling_bias": 55,
         "flare_intensity": 120,
-        "phase_rate": 128,
+        "phase_rate": 1024.0,
         "hotspot_threshold": 176
       },
       "effects": [

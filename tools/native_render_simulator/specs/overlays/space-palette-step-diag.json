@@ -3,7 +3,7 @@
     "space-pstep-1": {
       "title": "Space Palette Step 1",
       "pixelCount": 300,
-      "durationMs": 15000,
+      "durationMs": 120000,
       "outputFormat": "RGB8",
       "palette": "0,FF4000|1023,FF4000",
       "effects": [
@@ -16,7 +16,7 @@
         },
         {
           "effects.core.intensity-in-space-overlay": {
-            "drift_rate": 4.0,
+            "drift_rate": 32.0,
             "phase_offset_fraction": 0.0,
             "phase_skew": 0.5,
             "minimum_level": 0.2,
@@ -31,7 +31,7 @@
     "space-pstep-16": {
       "title": "Space Palette Step 16",
       "pixelCount": 300,
-      "durationMs": 15000,
+      "durationMs": 120000,
       "outputFormat": "RGB8",
       "palette": "0,FF4000|1023,FF4000",
       "effects": [
@@ -44,7 +44,7 @@
         },
         {
           "effects.core.intensity-in-space-overlay": {
-            "drift_rate": 4.0,
+            "drift_rate": 32.0,
             "phase_offset_fraction": 0.0,
             "phase_skew": 0.5,
             "minimum_level": 0.2,

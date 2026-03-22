@@ -3,7 +3,7 @@
     "comp-blend-0": {
       "title": "Complement Blend 0",
       "pixelCount": 144,
-      "durationMs": 15000,
+      "durationMs": 120000,
       "outputFormat": "RGB8",
       "palette": "0,FF0000|511,00FF00|1023,0000FF",
       "effects": [
@@ -25,7 +25,7 @@
     "comp-blend-half": {
       "title": "Complement Blend Half",
       "pixelCount": 144,
-      "durationMs": 15000,
+      "durationMs": 120000,
       "outputFormat": "RGB8",
       "palette": "0,FF0000|511,00FF00|1023,0000FF",
       "effects": [
@@ -47,7 +47,7 @@
     "comp-blend-full": {
       "title": "Complement Blend Full",
       "pixelCount": 144,
-      "durationMs": 15000,
+      "durationMs": 120000,
       "outputFormat": "RGB8",
       "palette": "0,FF0000|511,00FF00|1023,0000FF",
       "effects": [

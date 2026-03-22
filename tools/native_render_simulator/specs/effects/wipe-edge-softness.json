@@ -3,13 +3,13 @@
     "wipe-soft-0": {
       "title": "Wipe Edge Softness 0",
       "pixelCount": 144,
-      "durationMs": 15000,
+      "durationMs": 120000,
       "outputFormat": "RGB8",
       "palette": "0,FF0000|511,00FF00|1023,0000FF",
       "effects": [
         {
           "effects.core.wipe-travel": {
-            "travel_rate": 2.0,
+            "travel_rate": 16.0,
             "edge_softness": 0.0,
             "background_mode": "black",
             "travel_mode": "one_way_reset",
@@ -22,13 +22,13 @@
     "wipe-soft-half": {
       "title": "Wipe Edge Softness Half",
       "pixelCount": 144,
-      "durationMs": 15000,
+      "durationMs": 120000,
       "outputFormat": "RGB8",
       "palette": "0,FF0000|511,00FF00|1023,0000FF",
       "effects": [
         {
           "effects.core.wipe-travel": {
-            "travel_rate": 2.0,
+            "travel_rate": 16.0,
             "edge_softness": 0.5,
             "background_mode": "black",
             "travel_mode": "one_way_reset",
@@ -41,13 +41,13 @@
     "wipe-soft-full": {
       "title": "Wipe Edge Softness Full",
       "pixelCount": 144,
-      "durationMs": 15000,
+      "durationMs": 120000,
       "outputFormat": "RGB8",
       "palette": "0,FF0000|511,00FF00|1023,0000FF",
       "effects": [
         {
           "effects.core.wipe-travel": {
-            "travel_rate": 2.0,
+            "travel_rate": 16.0,
             "edge_softness": 1.0,
             "background_mode": "black",
             "travel_mode": "one_way_reset",

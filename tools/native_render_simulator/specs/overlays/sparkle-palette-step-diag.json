@@ -3,7 +3,7 @@
     "sparkle-pstep-1": {
       "title": "Sparkle Palette Step 1",
       "pixelCount": 144,
-      "durationMs": 15000,
+      "durationMs": 120000,
       "outputFormat": "RGB8",
       "palette": "0,FF4000|1023,FF4000",
       "effects": [
@@ -16,7 +16,7 @@
         },
         {
           "effects.core.sparkle-overlay": {
-            "churn_rate": 0.15,
+            "churn_rate": 1.2,
             "density": 0.12,
             "background_mode": "black",
             "background_level": 0.0,
@@ -28,7 +28,7 @@
     "sparkle-pstep-16": {
       "title": "Sparkle Palette Step 16",
       "pixelCount": 144,
-      "durationMs": 15000,
+      "durationMs": 120000,
       "outputFormat": "RGB8",
       "palette": "0,FF4000|1023,FF4000",
       "effects": [
@@ -41,7 +41,7 @@
         },
         {
           "effects.core.sparkle-overlay": {
-            "churn_rate": 0.15,
+            "churn_rate": 1.2,
             "density": 0.12,
             "background_mode": "black",
             "background_level": 0.0,

@@ -3,7 +3,7 @@
     "time-wf-sine": {
       "title": "Time Waveform Sine",
       "pixelCount": 48,
-      "durationMs": 15000,
+      "durationMs": 120000,
       "outputFormat": "RGB8",
       "palette": "0,FF4000|1023,FF4000",
       "effects": [
@@ -16,7 +16,7 @@
         },
         {
           "effects.core.intensity-in-time-overlay": {
-            "cycle_rate": 4.0,
+            "cycle_rate": 32.0,
             "phase_offset_fraction": 0.0,
             "phase_skew": 0.5,
             "minimum_level": 0.0,
@@ -31,7 +31,7 @@
     "time-wf-triangle": {
       "title": "Time Waveform Triangle",
       "pixelCount": 48,
-      "durationMs": 15000,
+      "durationMs": 120000,
       "outputFormat": "RGB8",
       "palette": "0,FF4000|1023,FF4000",
       "effects": [
@@ -44,7 +44,7 @@
         },
         {
           "effects.core.intensity-in-time-overlay": {
-            "cycle_rate": 4.0,
+            "cycle_rate": 32.0,
             "phase_offset_fraction": 0.0,
             "phase_skew": 0.5,
             "minimum_level": 0.0,
@@ -59,7 +59,7 @@
     "time-wf-saw": {
       "title": "Time Waveform Saw",
       "pixelCount": 48,
-      "durationMs": 15000,
+      "durationMs": 120000,
       "outputFormat": "RGB8",
       "palette": "0,FF4000|1023,FF4000",
       "effects": [
@@ -72,7 +72,7 @@
         },
         {
           "effects.core.intensity-in-time-overlay": {
-            "cycle_rate": 4.0,
+            "cycle_rate": 32.0,
             "phase_offset_fraction": 0.0,
             "phase_skew": 0.5,
             "minimum_level": 0.0,
@@ -87,7 +87,7 @@
     "time-wf-pulse": {
       "title": "Time Waveform Pulse",
       "pixelCount": 48,
-      "durationMs": 15000,
+      "durationMs": 120000,
       "outputFormat": "RGB8",
       "palette": "0,FF4000|1023,FF4000",
       "effects": [
@@ -100,7 +100,7 @@
         },
         {
           "effects.core.intensity-in-time-overlay": {
-            "cycle_rate": 4.0,
+            "cycle_rate": 32.0,
             "phase_offset_fraction": 0.0,
             "phase_skew": 0.5,
             "minimum_level": 0.0,
@@ -115,7 +115,7 @@
     "time-wf-eased-breathe": {
       "title": "Time Waveform Eased Breathe",
       "pixelCount": 48,
-      "durationMs": 15000,
+      "durationMs": 120000,
       "outputFormat": "RGB8",
       "palette": "0,FF4000|1023,FF4000",
       "effects": [
@@ -128,7 +128,7 @@
         },
         {
           "effects.core.intensity-in-time-overlay": {
-            "cycle_rate": 4.0,
+            "cycle_rate": 32.0,
             "phase_offset_fraction": 0.0,
             "phase_skew": 0.5,
             "minimum_level": 0.0,

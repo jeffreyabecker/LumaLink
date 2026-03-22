@@ -3,14 +3,14 @@
     "fire-levels-default": {
       "title": "Fire Brightness Levels Default",
       "pixelCount": 144,
-      "durationMs": 15000,
+      "durationMs": 120000,
       "outputFormat": "RGB8",
       "palette": {
         "id": "effects.fire.chroma-palette",
         "palette_resolution": 64,
         "cooling_bias": 55,
         "flare_intensity": 120,
-        "phase_rate": 128,
+        "phase_rate": 1024.0,
         "hotspot_threshold": 176
       },
       "effects": [
@@ -33,14 +33,14 @@
     "fire-levels-compressed": {
       "title": "Fire Brightness Levels Compressed",
       "pixelCount": 144,
-      "durationMs": 15000,
+      "durationMs": 120000,
       "outputFormat": "RGB8",
       "palette": {
         "id": "effects.fire.chroma-palette",
         "palette_resolution": 64,
         "cooling_bias": 55,
         "flare_intensity": 120,
-        "phase_rate": 128,
+        "phase_rate": 1024.0,
         "hotspot_threshold": 176
       },
       "effects": [
@@ -63,14 +63,14 @@
     "fire-levels-full": {
       "title": "Fire Brightness Levels Full",
       "pixelCount": 144,
-      "durationMs": 15000,
+      "durationMs": 120000,
       "outputFormat": "RGB8",
       "palette": {
         "id": "effects.fire.chroma-palette",
         "palette_resolution": 64,
         "cooling_bias": 55,
         "flare_intensity": 120,
-        "phase_rate": 128,
+        "phase_rate": 1024.0,
         "hotspot_threshold": 176
       },
       "effects": [

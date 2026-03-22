@@ -3,7 +3,7 @@
     "time-bg-black": {
       "title": "Time Background Black",
       "pixelCount": 48,
-      "durationMs": 15000,
+      "durationMs": 120000,
       "outputFormat": "RGB8",
       "palette": "0,FF0000|511,00FF00|1023,0000FF",
       "effects": [
@@ -16,7 +16,7 @@
         },
         {
           "effects.core.intensity-in-time-overlay": {
-            "cycle_rate": 4.0,
+            "cycle_rate": 32.0,
             "phase_offset_fraction": 0.0,
             "phase_skew": 0.5,
             "minimum_level": 0.0,
@@ -31,7 +31,7 @@
     "time-bg-white": {
       "title": "Time Background White",
       "pixelCount": 48,
-      "durationMs": 15000,
+      "durationMs": 120000,
       "outputFormat": "RGB8",
       "palette": "0,FF0000|511,00FF00|1023,0000FF",
       "effects": [
@@ -44,7 +44,7 @@
         },
         {
           "effects.core.intensity-in-time-overlay": {
-            "cycle_rate": 4.0,
+            "cycle_rate": 32.0,
             "phase_offset_fraction": 0.0,
             "phase_skew": 0.5,
             "minimum_level": 0.0,
@@ -59,7 +59,7 @@
     "time-bg-fill": {
       "title": "Time Background Fill",
       "pixelCount": 48,
-      "durationMs": 15000,
+      "durationMs": 120000,
       "outputFormat": "RGB8",
       "palette": "0,FF0000|511,00FF00|1023,0000FF",
       "effects": [
@@ -72,7 +72,7 @@
         },
         {
           "effects.core.intensity-in-time-overlay": {
-            "cycle_rate": 4.0,
+            "cycle_rate": 32.0,
             "phase_offset_fraction": 0.0,
             "phase_skew": 0.5,
             "minimum_level": 0.0,
@@ -87,7 +87,7 @@
     "time-bg-fill-comp": {
       "title": "Time Background Fill Complementary",
       "pixelCount": 48,
-      "durationMs": 15000,
+      "durationMs": 120000,
       "outputFormat": "RGB8",
       "palette": "0,FF0000|511,00FF00|1023,0000FF",
       "effects": [
@@ -100,7 +100,7 @@
         },
         {
           "effects.core.intensity-in-time-overlay": {
-            "cycle_rate": 4.0,
+            "cycle_rate": 32.0,
             "phase_offset_fraction": 0.0,
             "phase_skew": 0.5,
             "minimum_level": 0.0,
@@ -115,7 +115,7 @@
     "time-bg-brightest": {
       "title": "Time Background Brightest",
       "pixelCount": 48,
-      "durationMs": 15000,
+      "durationMs": 120000,
       "outputFormat": "RGB8",
       "palette": "0,FF0000|511,00FF00|1023,0000FF",
       "effects": [
@@ -128,7 +128,7 @@
         },
         {
           "effects.core.intensity-in-time-overlay": {
-            "cycle_rate": 4.0,
+            "cycle_rate": 32.0,
             "phase_offset_fraction": 0.0,
             "phase_skew": 0.5,
             "minimum_level": 0.0,
@@ -143,7 +143,7 @@
     "time-bg-darkest": {
       "title": "Time Background Darkest",
       "pixelCount": 48,
-      "durationMs": 15000,
+      "durationMs": 120000,
       "outputFormat": "RGB8",
       "palette": "0,FF0000|511,00FF00|1023,0000FF",
       "effects": [
@@ -156,7 +156,7 @@
         },
         {
           "effects.core.intensity-in-time-overlay": {
-            "cycle_rate": 4.0,
+            "cycle_rate": 32.0,
             "phase_offset_fraction": 0.0,
             "phase_skew": 0.5,
             "minimum_level": 0.0,
@@ -171,7 +171,7 @@
     "time-bg-average": {
       "title": "Time Background Average",
       "pixelCount": 48,
-      "durationMs": 15000,
+      "durationMs": 120000,
       "outputFormat": "RGB8",
       "palette": "0,FF0000|511,00FF00|1023,0000FF",
       "effects": [
@@ -184,7 +184,7 @@
         },
         {
           "effects.core.intensity-in-time-overlay": {
-            "cycle_rate": 4.0,
+            "cycle_rate": 32.0,
             "phase_offset_fraction": 0.0,
             "phase_skew": 0.5,
             "minimum_level": 0.0,
@@ -199,7 +199,7 @@
     "time-bg-brightest-comp": {
       "title": "Time Background Brightest Complementary",
       "pixelCount": 48,
-      "durationMs": 15000,
+      "durationMs": 120000,
       "outputFormat": "RGB8",
       "palette": "0,FF0000|511,00FF00|1023,0000FF",
       "effects": [
@@ -212,7 +212,7 @@
         },
         {
           "effects.core.intensity-in-time-overlay": {
-            "cycle_rate": 4.0,
+            "cycle_rate": 32.0,
             "phase_offset_fraction": 0.0,
             "phase_skew": 0.5,
             "minimum_level": 0.0,
@@ -227,7 +227,7 @@
     "time-bg-darkest-comp": {
       "title": "Time Background Darkest Complementary",
       "pixelCount": 48,
-      "durationMs": 15000,
+      "durationMs": 120000,
       "outputFormat": "RGB8",
       "palette": "0,FF0000|511,00FF00|1023,0000FF",
       "effects": [
@@ -240,7 +240,7 @@
         },
         {
           "effects.core.intensity-in-time-overlay": {
-            "cycle_rate": 4.0,
+            "cycle_rate": 32.0,
             "phase_offset_fraction": 0.0,
             "phase_skew": 0.5,
             "minimum_level": 0.0,
@@ -255,7 +255,7 @@
     "time-bg-average-comp": {
       "title": "Time Background Average Complementary",
       "pixelCount": 48,
-      "durationMs": 15000,
+      "durationMs": 120000,
       "outputFormat": "RGB8",
       "palette": "0,FF0000|511,00FF00|1023,0000FF",
       "effects": [
@@ -268,7 +268,7 @@
         },
         {
           "effects.core.intensity-in-time-overlay": {
-            "cycle_rate": 4.0,
+            "cycle_rate": 32.0,
             "phase_offset_fraction": 0.0,
             "phase_skew": 0.5,
             "minimum_level": 0.0,

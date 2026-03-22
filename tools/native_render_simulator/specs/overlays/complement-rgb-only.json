@@ -3,7 +3,7 @@
     "comp-rgb-only-true": {
       "title": "Complement RGB Only True",
       "pixelCount": 144,
-      "durationMs": 15000,
+      "durationMs": 120000,
       "outputFormat": "RGB8",
       "palette": "0,FFFFFF|1023,FFFFFF",
       "effects": [
@@ -25,7 +25,7 @@
     "comp-rgb-only-false": {
       "title": "Complement RGB Only False",
       "pixelCount": 144,
-      "durationMs": 15000,
+      "durationMs": 120000,
       "outputFormat": "RGB8",
       "palette": "0,FFFFFF|1023,FFFFFF",
       "effects": [

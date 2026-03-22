@@ -3,13 +3,13 @@
     "colorloop-scroll-fast": {
       "title": "ColorLoop Scroll Fast",
       "pixelCount": 144,
-      "durationMs": 15000,
+      "durationMs": 120000,
       "outputFormat": "RGB8",
       "palette": "0,FF0000|511,00FF00|1023,0000FF",
       "effects": [
         {
           "effects.core.colorloop": {
-            "scroll_rate": 1.0,
+            "scroll_rate": 8.0,
             "phase_offset_fraction": 0.0,
             "scale_palette": true,
             "palette_step": 1
@@ -20,13 +20,13 @@
     "colorloop-scroll-default": {
       "title": "ColorLoop Scroll Default",
       "pixelCount": 144,
-      "durationMs": 15000,
+      "durationMs": 120000,
       "outputFormat": "RGB8",
       "palette": "0,FF0000|511,00FF00|1023,0000FF",
       "effects": [
         {
           "effects.core.colorloop": {
-            "scroll_rate": 6.0,
+            "scroll_rate": 48.0,
             "phase_offset_fraction": 0.0,
             "scale_palette": true,
             "palette_step": 1

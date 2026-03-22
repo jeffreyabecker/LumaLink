@@ -3,7 +3,7 @@
     "temporal-rainbow-breath-cycle": {
       "title": "Temporal Rainbow Breath Cycle",
       "pixelCount": 48,
-      "durationMs": 15000,
+      "durationMs": 120000,
       "outputFormat": "RGB8",
       "palette": {
         "id": "lw.temporal-rainbow",
@@ -24,7 +24,7 @@
         {
           "effects.core.intensity-in-time-overlay": {
             "waveform": "eased_breathe",
-            "cycle_rate": 2,
+            "cycle_rate": 16.0,
             "minimum_level": 0.0,
             "maximum_level": 1.0,
             "phase_skew": 0.35,
