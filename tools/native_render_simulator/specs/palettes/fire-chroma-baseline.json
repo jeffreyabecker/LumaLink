@@ -1,0 +1,50 @@
+{
+  "runs": {
+    "fire-chroma-static": {
+      "title": "Fire Chroma Static",
+      "pixelCount": 144,
+      "durationMs": 15000,
+      "outputFormat": "RGB8",
+      "palette": {
+        "id": "effects.fire.chroma-palette",
+        "palette_resolution": 64,
+        "cooling_bias": 55,
+        "flare_intensity": 120,
+        "phase_rate": 128,
+        "hotspot_threshold": 176
+      },
+      "effects": [
+        {
+          "effects.core.default": {
+            "scroll_rate": 0.0,
+            "scale_palette": true,
+            "palette_step": 1
+          }
+        }
+      ]
+    },
+    "fire-chroma-scroll": {
+      "title": "Fire Chroma Scroll",
+      "pixelCount": 144,
+      "durationMs": 15000,
+      "outputFormat": "RGB8",
+      "palette": {
+        "id": "effects.fire.chroma-palette",
+        "palette_resolution": 64,
+        "cooling_bias": 55,
+        "flare_intensity": 120,
+        "phase_rate": 128,
+        "hotspot_threshold": 176
+      },
+      "effects": [
+        {
+          "effects.core.default": {
+            "scroll_rate": 4.0,
+            "scale_palette": true,
+            "palette_step": 1
+          }
+        }
+      ]
+    }
+  }
+}

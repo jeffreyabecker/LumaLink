@@ -1,0 +1,52 @@
+{
+  "runs": {
+    "fill-scroll-static": {
+      "title": "Fill Scroll Static",
+      "pixelCount": 144,
+      "durationMs": 15000,
+      "outputFormat": "RGB8",
+      "palette": "0,FF0000|511,00FF00|1023,0000FF",
+      "effects": [
+        {
+          "effects.core.default": {
+            "scroll_rate": 0.0,
+            "scale_palette": true,
+            "palette_step": 1
+          }
+        }
+      ]
+    },
+    "fill-scroll-fast": {
+      "title": "Fill Scroll Fast",
+      "pixelCount": 144,
+      "durationMs": 15000,
+      "outputFormat": "RGB8",
+      "palette": "0,FF0000|511,00FF00|1023,0000FF",
+      "effects": [
+        {
+          "effects.core.default": {
+            "scroll_rate": 1.0,
+            "scale_palette": true,
+            "palette_step": 1
+          }
+        }
+      ]
+    },
+    "fill-scroll-default": {
+      "title": "Fill Scroll Default",
+      "pixelCount": 144,
+      "durationMs": 15000,
+      "outputFormat": "RGB8",
+      "palette": "0,FF0000|511,00FF00|1023,0000FF",
+      "effects": [
+        {
+          "effects.core.default": {
+            "scroll_rate": 10.0,
+            "scale_palette": true,
+            "palette_step": 1
+          }
+        }
+      ]
+    }
+  }
+}

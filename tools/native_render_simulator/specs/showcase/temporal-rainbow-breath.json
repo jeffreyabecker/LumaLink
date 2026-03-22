@@ -1,0 +1,39 @@
+{
+  "runs": {
+    "temporal-rainbow-breath-cycle": {
+      "title": "Temporal Rainbow Breath Cycle",
+      "pixelCount": 48,
+      "durationMs": 15000,
+      "outputFormat": "RGB8",
+      "palette": {
+        "id": "lw.temporal-rainbow",
+        "stop_count": 8,
+        "saturation": 255,
+        "brightness": 255,
+        "hue_offset": 0,
+        "step_index": 0
+      },
+      "effects": [
+        {
+          "effects.core.default": {
+            "scroll_rate": 0,
+            "scale_palette": true,
+            "palette_step": 1
+          }
+        },
+        {
+          "effects.core.intensity-in-time-overlay": {
+            "waveform": "eased_breathe",
+            "cycle_rate": 2,
+            "minimum_level": 0.0,
+            "maximum_level": 1.0,
+            "phase_skew": 0.35,
+            "phase_offset_fraction": 0.0,
+            "background_mode": "black",
+            "palette_step": 1
+          }
+        }
+      ]
+    }
+  }
+}

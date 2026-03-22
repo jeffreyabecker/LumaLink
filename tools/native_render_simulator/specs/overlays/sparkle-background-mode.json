@@ -1,0 +1,254 @@
+{
+  "runs": {
+    "sparkle-bg-black": {
+      "title": "Sparkle Background Black",
+      "pixelCount": 144,
+      "durationMs": 15000,
+      "outputFormat": "RGB8",
+      "palette": "0,FF0000|511,00FF00|1023,0000FF",
+      "effects": [
+        {
+          "effects.core.default": {
+            "scroll_rate": 0,
+            "scale_palette": true,
+            "palette_step": 1
+          }
+        },
+        {
+          "effects.core.sparkle-overlay": {
+            "churn_rate": 0.15,
+            "density": 0.12,
+            "background_mode": "black",
+            "background_level": 0.0,
+            "palette_step": 1
+          }
+        }
+      ]
+    },
+    "sparkle-bg-white": {
+      "title": "Sparkle Background White",
+      "pixelCount": 144,
+      "durationMs": 15000,
+      "outputFormat": "RGB8",
+      "palette": "0,FF0000|511,00FF00|1023,0000FF",
+      "effects": [
+        {
+          "effects.core.default": {
+            "scroll_rate": 0,
+            "scale_palette": true,
+            "palette_step": 1
+          }
+        },
+        {
+          "effects.core.sparkle-overlay": {
+            "churn_rate": 0.15,
+            "density": 0.12,
+            "background_mode": "white",
+            "background_level": 0.0,
+            "palette_step": 1
+          }
+        }
+      ]
+    },
+    "sparkle-bg-fill": {
+      "title": "Sparkle Background Fill",
+      "pixelCount": 144,
+      "durationMs": 15000,
+      "outputFormat": "RGB8",
+      "palette": "0,FF0000|511,00FF00|1023,0000FF",
+      "effects": [
+        {
+          "effects.core.default": {
+            "scroll_rate": 0,
+            "scale_palette": true,
+            "palette_step": 1
+          }
+        },
+        {
+          "effects.core.sparkle-overlay": {
+            "churn_rate": 0.15,
+            "density": 0.12,
+            "background_mode": "fill",
+            "background_level": 0.0,
+            "palette_step": 1
+          }
+        }
+      ]
+    },
+    "sparkle-bg-fill-comp": {
+      "title": "Sparkle Background Fill Complementary",
+      "pixelCount": 144,
+      "durationMs": 15000,
+      "outputFormat": "RGB8",
+      "palette": "0,FF0000|511,00FF00|1023,0000FF",
+      "effects": [
+        {
+          "effects.core.default": {
+            "scroll_rate": 0,
+            "scale_palette": true,
+            "palette_step": 1
+          }
+        },
+        {
+          "effects.core.sparkle-overlay": {
+            "churn_rate": 0.15,
+            "density": 0.12,
+            "background_mode": "fill_complimentary",
+            "background_level": 0.0,
+            "palette_step": 1
+          }
+        }
+      ]
+    },
+    "sparkle-bg-brightest": {
+      "title": "Sparkle Background Brightest",
+      "pixelCount": 144,
+      "durationMs": 15000,
+      "outputFormat": "RGB8",
+      "palette": "0,FF0000|511,00FF00|1023,0000FF",
+      "effects": [
+        {
+          "effects.core.default": {
+            "scroll_rate": 0,
+            "scale_palette": true,
+            "palette_step": 1
+          }
+        },
+        {
+          "effects.core.sparkle-overlay": {
+            "churn_rate": 0.15,
+            "density": 0.12,
+            "background_mode": "brightest",
+            "background_level": 0.0,
+            "palette_step": 1
+          }
+        }
+      ]
+    },
+    "sparkle-bg-darkest": {
+      "title": "Sparkle Background Darkest",
+      "pixelCount": 144,
+      "durationMs": 15000,
+      "outputFormat": "RGB8",
+      "palette": "0,FF0000|511,00FF00|1023,0000FF",
+      "effects": [
+        {
+          "effects.core.default": {
+            "scroll_rate": 0,
+            "scale_palette": true,
+            "palette_step": 1
+          }
+        },
+        {
+          "effects.core.sparkle-overlay": {
+            "churn_rate": 0.15,
+            "density": 0.12,
+            "background_mode": "darkest",
+            "background_level": 0.0,
+            "palette_step": 1
+          }
+        }
+      ]
+    },
+    "sparkle-bg-average": {
+      "title": "Sparkle Background Average",
+      "pixelCount": 144,
+      "durationMs": 15000,
+      "outputFormat": "RGB8",
+      "palette": "0,FF0000|511,00FF00|1023,0000FF",
+      "effects": [
+        {
+          "effects.core.default": {
+            "scroll_rate": 0,
+            "scale_palette": true,
+            "palette_step": 1
+          }
+        },
+        {
+          "effects.core.sparkle-overlay": {
+            "churn_rate": 0.15,
+            "density": 0.12,
+            "background_mode": "average",
+            "background_level": 0.0,
+            "palette_step": 1
+          }
+        }
+      ]
+    },
+    "sparkle-bg-brightest-comp": {
+      "title": "Sparkle Background Brightest Complementary",
+      "pixelCount": 144,
+      "durationMs": 15000,
+      "outputFormat": "RGB8",
+      "palette": "0,FF0000|511,00FF00|1023,0000FF",
+      "effects": [
+        {
+          "effects.core.default": {
+            "scroll_rate": 0,
+            "scale_palette": true,
+            "palette_step": 1
+          }
+        },
+        {
+          "effects.core.sparkle-overlay": {
+            "churn_rate": 0.15,
+            "density": 0.12,
+            "background_mode": "brightest_complimentary",
+            "background_level": 0.0,
+            "palette_step": 1
+          }
+        }
+      ]
+    },
+    "sparkle-bg-darkest-comp": {
+      "title": "Sparkle Background Darkest Complementary",
+      "pixelCount": 144,
+      "durationMs": 15000,
+      "outputFormat": "RGB8",
+      "palette": "0,FF0000|511,00FF00|1023,0000FF",
+      "effects": [
+        {
+          "effects.core.default": {
+            "scroll_rate": 0,
+            "scale_palette": true,
+            "palette_step": 1
+          }
+        },
+        {
+          "effects.core.sparkle-overlay": {
+            "churn_rate": 0.15,
+            "density": 0.12,
+            "background_mode": "darkest_complimentary",
+            "background_level": 0.0,
+            "palette_step": 1
+          }
+        }
+      ]
+    },
+    "sparkle-bg-average-comp": {
+      "title": "Sparkle Background Average Complementary",
+      "pixelCount": 144,
+      "durationMs": 15000,
+      "outputFormat": "RGB8",
+      "palette": "0,FF0000|511,00FF00|1023,0000FF",
+      "effects": [
+        {
+          "effects.core.default": {
+            "scroll_rate": 0,
+            "scale_palette": true,
+            "palette_step": 1
+          }
+        },
+        {
+          "effects.core.sparkle-overlay": {
+            "churn_rate": 0.15,
+            "density": 0.12,
+            "background_mode": "average_complimentary",
+            "background_level": 0.0,
+            "palette_step": 1
+          }
+        }
+      ]
+    }
+  }
+}

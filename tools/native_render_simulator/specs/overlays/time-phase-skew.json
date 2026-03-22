@@ -1,0 +1,88 @@
+{
+  "runs": {
+    "time-skew-0": {
+      "title": "Time Phase Skew 0",
+      "pixelCount": 48,
+      "durationMs": 15000,
+      "outputFormat": "RGB8",
+      "palette": "0,FF4000|1023,FF4000",
+      "effects": [
+        {
+          "effects.core.default": {
+            "scroll_rate": 0,
+            "scale_palette": true,
+            "palette_step": 1
+          }
+        },
+        {
+          "effects.core.intensity-in-time-overlay": {
+            "cycle_rate": 4.0,
+            "phase_offset_fraction": 0.0,
+            "phase_skew": 0.0,
+            "minimum_level": 0.0,
+            "maximum_level": 1.0,
+            "waveform": "sine",
+            "background_mode": "black",
+            "palette_step": 1
+          }
+        }
+      ]
+    },
+    "time-skew-half": {
+      "title": "Time Phase Skew Half",
+      "pixelCount": 48,
+      "durationMs": 15000,
+      "outputFormat": "RGB8",
+      "palette": "0,FF4000|1023,FF4000",
+      "effects": [
+        {
+          "effects.core.default": {
+            "scroll_rate": 0,
+            "scale_palette": true,
+            "palette_step": 1
+          }
+        },
+        {
+          "effects.core.intensity-in-time-overlay": {
+            "cycle_rate": 4.0,
+            "phase_offset_fraction": 0.0,
+            "phase_skew": 0.5,
+            "minimum_level": 0.0,
+            "maximum_level": 1.0,
+            "waveform": "sine",
+            "background_mode": "black",
+            "palette_step": 1
+          }
+        }
+      ]
+    },
+    "time-skew-full": {
+      "title": "Time Phase Skew Full",
+      "pixelCount": 48,
+      "durationMs": 15000,
+      "outputFormat": "RGB8",
+      "palette": "0,FF4000|1023,FF4000",
+      "effects": [
+        {
+          "effects.core.default": {
+            "scroll_rate": 0,
+            "scale_palette": true,
+            "palette_step": 1
+          }
+        },
+        {
+          "effects.core.intensity-in-time-overlay": {
+            "cycle_rate": 4.0,
+            "phase_offset_fraction": 0.0,
+            "phase_skew": 1.0,
+            "minimum_level": 0.0,
+            "maximum_level": 1.0,
+            "waveform": "sine",
+            "background_mode": "black",
+            "palette_step": 1
+          }
+        }
+      ]
+    }
+  }
+}

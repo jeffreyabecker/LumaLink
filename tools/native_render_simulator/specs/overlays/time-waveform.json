@@ -1,0 +1,144 @@
+{
+  "runs": {
+    "time-wf-sine": {
+      "title": "Time Waveform Sine",
+      "pixelCount": 48,
+      "durationMs": 15000,
+      "outputFormat": "RGB8",
+      "palette": "0,FF4000|1023,FF4000",
+      "effects": [
+        {
+          "effects.core.default": {
+            "scroll_rate": 0,
+            "scale_palette": true,
+            "palette_step": 1
+          }
+        },
+        {
+          "effects.core.intensity-in-time-overlay": {
+            "cycle_rate": 4.0,
+            "phase_offset_fraction": 0.0,
+            "phase_skew": 0.5,
+            "minimum_level": 0.0,
+            "maximum_level": 1.0,
+            "waveform": "sine",
+            "background_mode": "black",
+            "palette_step": 1
+          }
+        }
+      ]
+    },
+    "time-wf-triangle": {
+      "title": "Time Waveform Triangle",
+      "pixelCount": 48,
+      "durationMs": 15000,
+      "outputFormat": "RGB8",
+      "palette": "0,FF4000|1023,FF4000",
+      "effects": [
+        {
+          "effects.core.default": {
+            "scroll_rate": 0,
+            "scale_palette": true,
+            "palette_step": 1
+          }
+        },
+        {
+          "effects.core.intensity-in-time-overlay": {
+            "cycle_rate": 4.0,
+            "phase_offset_fraction": 0.0,
+            "phase_skew": 0.5,
+            "minimum_level": 0.0,
+            "maximum_level": 1.0,
+            "waveform": "triangle",
+            "background_mode": "black",
+            "palette_step": 1
+          }
+        }
+      ]
+    },
+    "time-wf-saw": {
+      "title": "Time Waveform Saw",
+      "pixelCount": 48,
+      "durationMs": 15000,
+      "outputFormat": "RGB8",
+      "palette": "0,FF4000|1023,FF4000",
+      "effects": [
+        {
+          "effects.core.default": {
+            "scroll_rate": 0,
+            "scale_palette": true,
+            "palette_step": 1
+          }
+        },
+        {
+          "effects.core.intensity-in-time-overlay": {
+            "cycle_rate": 4.0,
+            "phase_offset_fraction": 0.0,
+            "phase_skew": 0.5,
+            "minimum_level": 0.0,
+            "maximum_level": 1.0,
+            "waveform": "saw",
+            "background_mode": "black",
+            "palette_step": 1
+          }
+        }
+      ]
+    },
+    "time-wf-pulse": {
+      "title": "Time Waveform Pulse",
+      "pixelCount": 48,
+      "durationMs": 15000,
+      "outputFormat": "RGB8",
+      "palette": "0,FF4000|1023,FF4000",
+      "effects": [
+        {
+          "effects.core.default": {
+            "scroll_rate": 0,
+            "scale_palette": true,
+            "palette_step": 1
+          }
+        },
+        {
+          "effects.core.intensity-in-time-overlay": {
+            "cycle_rate": 4.0,
+            "phase_offset_fraction": 0.0,
+            "phase_skew": 0.5,
+            "minimum_level": 0.0,
+            "maximum_level": 1.0,
+            "waveform": "pulse",
+            "background_mode": "black",
+            "palette_step": 1
+          }
+        }
+      ]
+    },
+    "time-wf-eased-breathe": {
+      "title": "Time Waveform Eased Breathe",
+      "pixelCount": 48,
+      "durationMs": 15000,
+      "outputFormat": "RGB8",
+      "palette": "0,FF4000|1023,FF4000",
+      "effects": [
+        {
+          "effects.core.default": {
+            "scroll_rate": 0,
+            "scale_palette": true,
+            "palette_step": 1
+          }
+        },
+        {
+          "effects.core.intensity-in-time-overlay": {
+            "cycle_rate": 4.0,
+            "phase_offset_fraction": 0.0,
+            "phase_skew": 0.5,
+            "minimum_level": 0.0,
+            "maximum_level": 1.0,
+            "waveform": "eased_breathe",
+            "background_mode": "black",
+            "palette_step": 1
+          }
+        }
+      ]
+    }
+  }
+}

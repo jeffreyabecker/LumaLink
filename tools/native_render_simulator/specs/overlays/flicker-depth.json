@@ -1,0 +1,79 @@
+{
+  "runs": {
+    "flicker-depth-subtle": {
+      "title": "Flicker Depth Subtle",
+      "pixelCount": 144,
+      "durationMs": 15000,
+      "outputFormat": "RGB8",
+      "palette": "0,FF4000|1023,FF4000",
+      "effects": [
+        {
+          "effects.core.default": {
+            "scroll_rate": 0,
+            "scale_palette": true,
+            "palette_step": 1
+          }
+        },
+        {
+          "effects.core.flicker-overlay": {
+            "cycle_rate": 1.0,
+            "flicker_depth": 0.1,
+            "density": 0.25,
+            "background_mode": "black",
+            "palette_step": 1
+          }
+        }
+      ]
+    },
+    "flicker-depth-default": {
+      "title": "Flicker Depth Default",
+      "pixelCount": 144,
+      "durationMs": 15000,
+      "outputFormat": "RGB8",
+      "palette": "0,FF4000|1023,FF4000",
+      "effects": [
+        {
+          "effects.core.default": {
+            "scroll_rate": 0,
+            "scale_palette": true,
+            "palette_step": 1
+          }
+        },
+        {
+          "effects.core.flicker-overlay": {
+            "cycle_rate": 1.0,
+            "flicker_depth": 0.35,
+            "density": 0.25,
+            "background_mode": "black",
+            "palette_step": 1
+          }
+        }
+      ]
+    },
+    "flicker-depth-extreme": {
+      "title": "Flicker Depth Extreme",
+      "pixelCount": 144,
+      "durationMs": 15000,
+      "outputFormat": "RGB8",
+      "palette": "0,FF4000|1023,FF4000",
+      "effects": [
+        {
+          "effects.core.default": {
+            "scroll_rate": 0,
+            "scale_palette": true,
+            "palette_step": 1
+          }
+        },
+        {
+          "effects.core.flicker-overlay": {
+            "cycle_rate": 1.0,
+            "flicker_depth": 0.9,
+            "density": 0.25,
+            "background_mode": "black",
+            "palette_step": 1
+          }
+        }
+      ]
+    }
+  }
+}

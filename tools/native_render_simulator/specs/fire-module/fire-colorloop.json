@@ -1,0 +1,66 @@
+{
+  "runs": {
+    "fire-colorloop-auto": {
+      "title": "Fire ColorLoop Auto",
+      "pixelCount": 144,
+      "durationMs": 15000,
+      "outputFormat": "RGB8",
+      "palette": {
+        "id": "effects.fire.chroma-palette",
+        "palette_resolution": 64,
+        "cooling_bias": 55,
+        "flare_intensity": 120,
+        "phase_rate": 128,
+        "hotspot_threshold": 176
+      },
+      "effects": [
+        {
+          "effects.core.colorloop": {
+            "scroll_rate": 4,
+            "phase_offset_fraction": 0.0,
+            "scale_palette": true,
+            "palette_step": 1
+          }
+        },
+        {
+          "effects.fire.brightness-overlay": {
+            "minimum_level": 0.125,
+            "maximum_level": 1.0,
+            "hotspot_source": "auto"
+          }
+        }
+      ]
+    },
+    "fire-colorloop-encoded": {
+      "title": "Fire ColorLoop Encoded",
+      "pixelCount": 144,
+      "durationMs": 15000,
+      "outputFormat": "RGB8",
+      "palette": {
+        "id": "effects.fire.chroma-palette",
+        "palette_resolution": 64,
+        "cooling_bias": 55,
+        "flare_intensity": 120,
+        "phase_rate": 128,
+        "hotspot_threshold": 176
+      },
+      "effects": [
+        {
+          "effects.core.colorloop": {
+            "scroll_rate": 4,
+            "phase_offset_fraction": 0.0,
+            "scale_palette": true,
+            "palette_step": 1
+          }
+        },
+        {
+          "effects.fire.brightness-overlay": {
+            "minimum_level": 0.125,
+            "maximum_level": 1.0,
+            "hotspot_source": "encoded_only"
+          }
+        }
+      ]
+    }
+  }
+}

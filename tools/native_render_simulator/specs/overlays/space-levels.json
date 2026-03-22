@@ -1,0 +1,88 @@
+{
+  "runs": {
+    "space-levels-full": {
+      "title": "Space Levels Full",
+      "pixelCount": 300,
+      "durationMs": 15000,
+      "outputFormat": "RGB8",
+      "palette": "0,FF4000|1023,FF4000",
+      "effects": [
+        {
+          "effects.core.default": {
+            "scroll_rate": 0,
+            "scale_palette": true,
+            "palette_step": 1
+          }
+        },
+        {
+          "effects.core.intensity-in-space-overlay": {
+            "drift_rate": 4.0,
+            "phase_offset_fraction": 0.0,
+            "phase_skew": 0.5,
+            "minimum_level": 0.0,
+            "maximum_level": 1.0,
+            "waveform": "sine",
+            "background_mode": "black",
+            "palette_step": 1
+          }
+        }
+      ]
+    },
+    "space-levels-compressed": {
+      "title": "Space Levels Compressed",
+      "pixelCount": 300,
+      "durationMs": 15000,
+      "outputFormat": "RGB8",
+      "palette": "0,FF4000|1023,FF4000",
+      "effects": [
+        {
+          "effects.core.default": {
+            "scroll_rate": 0,
+            "scale_palette": true,
+            "palette_step": 1
+          }
+        },
+        {
+          "effects.core.intensity-in-space-overlay": {
+            "drift_rate": 4.0,
+            "phase_offset_fraction": 0.0,
+            "phase_skew": 0.5,
+            "minimum_level": 0.25,
+            "maximum_level": 0.75,
+            "waveform": "sine",
+            "background_mode": "black",
+            "palette_step": 1
+          }
+        }
+      ]
+    },
+    "space-levels-high-floor": {
+      "title": "Space Levels High Floor",
+      "pixelCount": 300,
+      "durationMs": 15000,
+      "outputFormat": "RGB8",
+      "palette": "0,FF4000|1023,FF4000",
+      "effects": [
+        {
+          "effects.core.default": {
+            "scroll_rate": 0,
+            "scale_palette": true,
+            "palette_step": 1
+          }
+        },
+        {
+          "effects.core.intensity-in-space-overlay": {
+            "drift_rate": 4.0,
+            "phase_offset_fraction": 0.0,
+            "phase_skew": 0.5,
+            "minimum_level": 0.5,
+            "maximum_level": 1.0,
+            "waveform": "sine",
+            "background_mode": "black",
+            "palette_step": 1
+          }
+        }
+      ]
+    }
+  }
+}

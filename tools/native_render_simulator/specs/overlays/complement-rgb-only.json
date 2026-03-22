@@ -1,0 +1,48 @@
+{
+  "runs": {
+    "comp-rgb-only-true": {
+      "title": "Complement RGB Only True",
+      "pixelCount": 144,
+      "durationMs": 15000,
+      "outputFormat": "RGB8",
+      "palette": "0,FFFFFF|1023,FFFFFF",
+      "effects": [
+        {
+          "effects.core.default": {
+            "scroll_rate": 0,
+            "scale_palette": true,
+            "palette_step": 1
+          }
+        },
+        {
+          "effects.core.complement-overlay": {
+            "blend_amount": 1.0,
+            "rgb_only": true
+          }
+        }
+      ]
+    },
+    "comp-rgb-only-false": {
+      "title": "Complement RGB Only False",
+      "pixelCount": 144,
+      "durationMs": 15000,
+      "outputFormat": "RGB8",
+      "palette": "0,FFFFFF|1023,FFFFFF",
+      "effects": [
+        {
+          "effects.core.default": {
+            "scroll_rate": 0,
+            "scale_palette": true,
+            "palette_step": 1
+          }
+        },
+        {
+          "effects.core.complement-overlay": {
+            "blend_amount": 1.0,
+            "rgb_only": false
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,79 @@
+{
+  "runs": {
+    "sparkle-churn-fast": {
+      "title": "Sparkle Churn Fast",
+      "pixelCount": 144,
+      "durationMs": 15000,
+      "outputFormat": "RGB8",
+      "palette": "0,FF4000|1023,FF4000",
+      "effects": [
+        {
+          "effects.core.default": {
+            "scroll_rate": 0,
+            "scale_palette": true,
+            "palette_step": 1
+          }
+        },
+        {
+          "effects.core.sparkle-overlay": {
+            "churn_rate": 0.03,
+            "density": 0.12,
+            "background_mode": "black",
+            "background_level": 0.0,
+            "palette_step": 1
+          }
+        }
+      ]
+    },
+    "sparkle-churn-default": {
+      "title": "Sparkle Churn Default",
+      "pixelCount": 144,
+      "durationMs": 15000,
+      "outputFormat": "RGB8",
+      "palette": "0,FF4000|1023,FF4000",
+      "effects": [
+        {
+          "effects.core.default": {
+            "scroll_rate": 0,
+            "scale_palette": true,
+            "palette_step": 1
+          }
+        },
+        {
+          "effects.core.sparkle-overlay": {
+            "churn_rate": 0.15,
+            "density": 0.12,
+            "background_mode": "black",
+            "background_level": 0.0,
+            "palette_step": 1
+          }
+        }
+      ]
+    },
+    "sparkle-churn-slow": {
+      "title": "Sparkle Churn Slow",
+      "pixelCount": 144,
+      "durationMs": 15000,
+      "outputFormat": "RGB8",
+      "palette": "0,FF4000|1023,FF4000",
+      "effects": [
+        {
+          "effects.core.default": {
+            "scroll_rate": 0,
+            "scale_palette": true,
+            "palette_step": 1
+          }
+        },
+        {
+          "effects.core.sparkle-overlay": {
+            "churn_rate": 2.0,
+            "density": 0.12,
+            "background_mode": "black",
+            "background_level": 0.0,
+            "palette_step": 1
+          }
+        }
+      ]
+    }
+  }
+}

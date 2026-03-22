@@ -1,0 +1,94 @@
+{
+  "runs": {
+    "fire-hotspot-auto": {
+      "title": "Fire Hotspot Auto",
+      "pixelCount": 144,
+      "durationMs": 15000,
+      "outputFormat": "RGB8",
+      "palette": {
+        "id": "effects.fire.chroma-palette",
+        "palette_resolution": 64,
+        "cooling_bias": 55,
+        "flare_intensity": 120,
+        "phase_rate": 128,
+        "hotspot_threshold": 176
+      },
+      "effects": [
+        {
+          "effects.core.default": {
+            "scroll_rate": 0,
+            "scale_palette": true,
+            "palette_step": 1
+          }
+        },
+        {
+          "effects.fire.brightness-overlay": {
+            "minimum_level": 0.125,
+            "maximum_level": 1.0,
+            "hotspot_source": "auto"
+          }
+        }
+      ]
+    },
+    "fire-hotspot-encoded": {
+      "title": "Fire Hotspot Encoded",
+      "pixelCount": 144,
+      "durationMs": 15000,
+      "outputFormat": "RGB8",
+      "palette": {
+        "id": "effects.fire.chroma-palette",
+        "palette_resolution": 64,
+        "cooling_bias": 55,
+        "flare_intensity": 120,
+        "phase_rate": 128,
+        "hotspot_threshold": 176
+      },
+      "effects": [
+        {
+          "effects.core.default": {
+            "scroll_rate": 0,
+            "scale_palette": true,
+            "palette_step": 1
+          }
+        },
+        {
+          "effects.fire.brightness-overlay": {
+            "minimum_level": 0.125,
+            "maximum_level": 1.0,
+            "hotspot_source": "encoded_only"
+          }
+        }
+      ]
+    },
+    "fire-hotspot-derived": {
+      "title": "Fire Hotspot Derived",
+      "pixelCount": 144,
+      "durationMs": 15000,
+      "outputFormat": "RGB8",
+      "palette": {
+        "id": "effects.fire.chroma-palette",
+        "palette_resolution": 64,
+        "cooling_bias": 55,
+        "flare_intensity": 120,
+        "phase_rate": 128,
+        "hotspot_threshold": 176
+      },
+      "effects": [
+        {
+          "effects.core.default": {
+            "scroll_rate": 0,
+            "scale_palette": true,
+            "palette_step": 1
+          }
+        },
+        {
+          "effects.fire.brightness-overlay": {
+            "minimum_level": 0.125,
+            "maximum_level": 1.0,
+            "hotspot_source": "derived_only"
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "runs": {
+    "wipe-step-1": {
+      "title": "Wipe Palette Step 1",
+      "pixelCount": 144,
+      "durationMs": 15000,
+      "outputFormat": "RGB8",
+      "palette": "0,FF0000|511,00FF00|1023,0000FF",
+      "effects": [
+        {
+          "effects.core.wipe-travel": {
+            "travel_rate": 2.0,
+            "edge_softness": 0.0,
+            "background_mode": "black",
+            "travel_mode": "one_way_reset",
+            "scale_palette": true,
+            "palette_step": 1
+          }
+        }
+      ]
+    },
+    "wipe-step-8": {
+      "title": "Wipe Palette Step 8",
+      "pixelCount": 144,
+      "durationMs": 15000,
+      "outputFormat": "RGB8",
+      "palette": "0,FF0000|511,00FF00|1023,0000FF",
+      "effects": [
+        {
+          "effects.core.wipe-travel": {
+            "travel_rate": 2.0,
+            "edge_softness": 0.0,
+            "background_mode": "black",
+            "travel_mode": "one_way_reset",
+            "scale_palette": true,
+            "palette_step": 8
+          }
+        }
+      ]
+    }
+  }
+}

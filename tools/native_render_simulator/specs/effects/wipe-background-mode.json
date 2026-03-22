@@ -1,0 +1,194 @@
+{
+  "runs": {
+    "wipe-bg-black": {
+      "title": "Wipe Background Black",
+      "pixelCount": 144,
+      "durationMs": 15000,
+      "outputFormat": "RGB8",
+      "palette": "0,FF0000|511,00FF00|1023,0000FF",
+      "effects": [
+        {
+          "effects.core.wipe-travel": {
+            "travel_rate": 2.0,
+            "edge_softness": 0.0,
+            "background_mode": "black",
+            "travel_mode": "one_way_reset",
+            "scale_palette": true,
+            "palette_step": 1
+          }
+        }
+      ]
+    },
+    "wipe-bg-white": {
+      "title": "Wipe Background White",
+      "pixelCount": 144,
+      "durationMs": 15000,
+      "outputFormat": "RGB8",
+      "palette": "0,FF0000|511,00FF00|1023,0000FF",
+      "effects": [
+        {
+          "effects.core.wipe-travel": {
+            "travel_rate": 2.0,
+            "edge_softness": 0.0,
+            "background_mode": "white",
+            "travel_mode": "one_way_reset",
+            "scale_palette": true,
+            "palette_step": 1
+          }
+        }
+      ]
+    },
+    "wipe-bg-fill": {
+      "title": "Wipe Background Fill",
+      "pixelCount": 144,
+      "durationMs": 15000,
+      "outputFormat": "RGB8",
+      "palette": "0,FF0000|511,00FF00|1023,0000FF",
+      "effects": [
+        {
+          "effects.core.wipe-travel": {
+            "travel_rate": 2.0,
+            "edge_softness": 0.0,
+            "background_mode": "fill",
+            "travel_mode": "one_way_reset",
+            "scale_palette": true,
+            "palette_step": 1
+          }
+        }
+      ]
+    },
+    "wipe-bg-fill-comp": {
+      "title": "Wipe Background Fill Complementary",
+      "pixelCount": 144,
+      "durationMs": 15000,
+      "outputFormat": "RGB8",
+      "palette": "0,FF0000|511,00FF00|1023,0000FF",
+      "effects": [
+        {
+          "effects.core.wipe-travel": {
+            "travel_rate": 2.0,
+            "edge_softness": 0.0,
+            "background_mode": "fill_complimentary",
+            "travel_mode": "one_way_reset",
+            "scale_palette": true,
+            "palette_step": 1
+          }
+        }
+      ]
+    },
+    "wipe-bg-brightest": {
+      "title": "Wipe Background Brightest",
+      "pixelCount": 144,
+      "durationMs": 15000,
+      "outputFormat": "RGB8",
+      "palette": "0,FF0000|511,00FF00|1023,0000FF",
+      "effects": [
+        {
+          "effects.core.wipe-travel": {
+            "travel_rate": 2.0,
+            "edge_softness": 0.0,
+            "background_mode": "brightest",
+            "travel_mode": "one_way_reset",
+            "scale_palette": true,
+            "palette_step": 1
+          }
+        }
+      ]
+    },
+    "wipe-bg-darkest": {
+      "title": "Wipe Background Darkest",
+      "pixelCount": 144,
+      "durationMs": 15000,
+      "outputFormat": "RGB8",
+      "palette": "0,FF0000|511,00FF00|1023,0000FF",
+      "effects": [
+        {
+          "effects.core.wipe-travel": {
+            "travel_rate": 2.0,
+            "edge_softness": 0.0,
+            "background_mode": "darkest",
+            "travel_mode": "one_way_reset",
+            "scale_palette": true,
+            "palette_step": 1
+          }
+        }
+      ]
+    },
+    "wipe-bg-average": {
+      "title": "Wipe Background Average",
+      "pixelCount": 144,
+      "durationMs": 15000,
+      "outputFormat": "RGB8",
+      "palette": "0,FF0000|511,00FF00|1023,0000FF",
+      "effects": [
+        {
+          "effects.core.wipe-travel": {
+            "travel_rate": 2.0,
+            "edge_softness": 0.0,
+            "background_mode": "average",
+            "travel_mode": "one_way_reset",
+            "scale_palette": true,
+            "palette_step": 1
+          }
+        }
+      ]
+    },
+    "wipe-bg-brightest-comp": {
+      "title": "Wipe Background Brightest Complementary",
+      "pixelCount": 144,
+      "durationMs": 15000,
+      "outputFormat": "RGB8",
+      "palette": "0,FF0000|511,00FF00|1023,0000FF",
+      "effects": [
+        {
+          "effects.core.wipe-travel": {
+            "travel_rate": 2.0,
+            "edge_softness": 0.0,
+            "background_mode": "brightest_complimentary",
+            "travel_mode": "one_way_reset",
+            "scale_palette": true,
+            "palette_step": 1
+          }
+        }
+      ]
+    },
+    "wipe-bg-darkest-comp": {
+      "title": "Wipe Background Darkest Complementary",
+      "pixelCount": 144,
+      "durationMs": 15000,
+      "outputFormat": "RGB8",
+      "palette": "0,FF0000|511,00FF00|1023,0000FF",
+      "effects": [
+        {
+          "effects.core.wipe-travel": {
+            "travel_rate": 2.0,
+            "edge_softness": 0.0,
+            "background_mode": "darkest_complimentary",
+            "travel_mode": "one_way_reset",
+            "scale_palette": true,
+            "palette_step": 1
+          }
+        }
+      ]
+    },
+    "wipe-bg-average-comp": {
+      "title": "Wipe Background Average Complementary",
+      "pixelCount": 144,
+      "durationMs": 15000,
+      "outputFormat": "RGB8",
+      "palette": "0,FF0000|511,00FF00|1023,0000FF",
+      "effects": [
+        {
+          "effects.core.wipe-travel": {
+            "travel_rate": 2.0,
+            "edge_softness": 0.0,
+            "background_mode": "average_complimentary",
+            "travel_mode": "one_way_reset",
+            "scale_palette": true,
+            "palette_step": 1
+          }
+        }
+      ]
+    }
+  }
+}

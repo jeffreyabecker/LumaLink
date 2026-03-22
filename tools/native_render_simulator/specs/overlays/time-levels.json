@@ -1,0 +1,88 @@
+{
+  "runs": {
+    "time-levels-full": {
+      "title": "Time Levels Full",
+      "pixelCount": 48,
+      "durationMs": 15000,
+      "outputFormat": "RGB8",
+      "palette": "0,FF4000|1023,FF4000",
+      "effects": [
+        {
+          "effects.core.default": {
+            "scroll_rate": 0,
+            "scale_palette": true,
+            "palette_step": 1
+          }
+        },
+        {
+          "effects.core.intensity-in-time-overlay": {
+            "cycle_rate": 4.0,
+            "phase_offset_fraction": 0.0,
+            "phase_skew": 0.5,
+            "minimum_level": 0.0,
+            "maximum_level": 1.0,
+            "waveform": "sine",
+            "background_mode": "black",
+            "palette_step": 1
+          }
+        }
+      ]
+    },
+    "time-levels-compressed": {
+      "title": "Time Levels Compressed",
+      "pixelCount": 48,
+      "durationMs": 15000,
+      "outputFormat": "RGB8",
+      "palette": "0,FF4000|1023,FF4000",
+      "effects": [
+        {
+          "effects.core.default": {
+            "scroll_rate": 0,
+            "scale_palette": true,
+            "palette_step": 1
+          }
+        },
+        {
+          "effects.core.intensity-in-time-overlay": {
+            "cycle_rate": 4.0,
+            "phase_offset_fraction": 0.0,
+            "phase_skew": 0.5,
+            "minimum_level": 0.25,
+            "maximum_level": 0.75,
+            "waveform": "sine",
+            "background_mode": "black",
+            "palette_step": 1
+          }
+        }
+      ]
+    },
+    "time-levels-high-floor": {
+      "title": "Time Levels High Floor",
+      "pixelCount": 48,
+      "durationMs": 15000,
+      "outputFormat": "RGB8",
+      "palette": "0,FF4000|1023,FF4000",
+      "effects": [
+        {
+          "effects.core.default": {
+            "scroll_rate": 0,
+            "scale_palette": true,
+            "palette_step": 1
+          }
+        },
+        {
+          "effects.core.intensity-in-time-overlay": {
+            "cycle_rate": 4.0,
+            "phase_offset_fraction": 0.0,
+            "phase_skew": 0.5,
+            "minimum_level": 0.5,
+            "maximum_level": 1.0,
+            "waveform": "sine",
+            "background_mode": "black",
+            "palette_step": 1
+          }
+        }
+      ]
+    }
+  }
+}
