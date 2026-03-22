@@ -138,7 +138,7 @@ Lookup abstract parameter ids and string values are not valid expression tokens;
 | `+`          | Binary infix | 2           | Addition |
 | `-` (binary) | Binary infix | 2           | Subtraction |
 
-Operators at the same precedence level associate left-to-right. Parentheses override precedence in the standard way. No comparison, logical, bitwise, or conditional operators are defined.
+Operators at the same precedence level associate left-to-right. Parentheses override precedence in the standard way. No comparison, logical, bitwise, or conditional operators are defined. Discrete choices between named values belong in a Lookup abstract parameter, not in expression conditionals; Toggle parameters gate values via arithmetic (`toggle * targetValue`).
 
 #### Built-in Functions
 
@@ -204,12 +204,8 @@ All function arguments may be identifiers, numeric literals, operator expression
       "id": "waveform",
       "displayName": "Waveform",
       "type": "Lookup",
+      "builtInType": "waveform",
       "defaultChoice": 0,
-      "choices": [
-        { "displayName": "Smooth Sine",   "value": "sine" },
-        { "displayName": "Sharp Triangle","value": "triangle" },
-        { "displayName": "Hard Square",   "value": "square" }
-      ],
       "icon": "wave"
     }
   ],
@@ -316,9 +312,9 @@ Clients authoring or importing specs should validate:
 - `stageIndex` values are unique and form a contiguous zero-based sequence.
 - Every abstract parameter id referenced in an `expr` or `ref` exists in `abstractParameters`.
 - `expr` strings use only the operators, built-in functions, device constants, and identifier types defined in the Expression Language Reference. Lookup ids must not appear in `expr` strings; those require `{ "ref": "..." }` instead.
+- Every Lookup parameter has exactly one of `choices` or `builtInType` — not both, not neither. `defaultChoice` must be a valid index into the effective choices list (inline or expanded from the built-in type).
 - `ref` objects reference only Lookup parameter ids.
 - Index 0 uses a source-stage effect id; higher indices use overlay effect ids.
-- Every Lookup parameter has at least one choice, and `defaultChoice` is a valid index into `choices`.
 
 ---
 
