@@ -1,7 +1,6 @@
 #pragma once
 
 #include <cstdint>
-#include <span>
 #include <string_view>
 #include <utility>
 
@@ -14,9 +13,9 @@ namespace PicoLED::Render
 
 // Full-field palette scroll effect.
 //
-// Each pixel samples the active palette with a shared animated phase offset,
-// so the whole segment cycles through palette space together rather than
-// moving a seam across the strip.
+// One palette color is sampled for each render pass using the animated phase
+// offset, then written across the entire segment so color motion happens in
+// time rather than across strip space.
 class ColorLoopEffect : public BaseEffect
 {
   public:
@@ -41,16 +40,15 @@ class ColorLoopEffect : public BaseEffect
     void renderEffect(PixelView& pixels, RuntimePaletteInterface& palette,
                       const EffectRenderingContext& timingContext) override
     {
-        palette.update(settings_.paletteStep);
-
         if (pixels.size() == 0U)
         {
             return;
         }
 
-        auto sampler =
-            ColorLoopSampler(palette, pixels.size(), timingContext, settings_, samplingOptionsForRender(pixels.size()));
-        (void)lw::colors::palettes::writeSampleRange(sampler, pixels);
+        palette.update(settings_.paletteStep);
+
+        const Color solidColor = sampleSolidColor(palette, timingContext, pixels.size());
+        (void)lw::colors::palettes::writeSampleRange(lw::colors::palettes::ConstantSampler<Color>(solidColor), pixels);
     }
 
   private:
@@ -96,35 +94,15 @@ class ColorLoopEffect : public BaseEffect
         }
     };
 
-    class ColorLoopSampler
-    {
-      public:
-        ColorLoopSampler(RuntimePaletteInterface& palette, const size_t, const EffectRenderingContext& timingContext,
-                         const ParameterSettings& settings,
-                         const lw::colors::palettes::PaletteSampleOptions<Color>& options)
-            : palette_(palette), options_(options),
-              phaseIndex_(EffectsHelper::computeTickPalettePhaseIndex(timingContext, settings.scrollRate,
-                                                                      settings.phaseOffsetFraction))
-        {
-        }
-
-        [[nodiscard]] Color operator()(const size_t paletteIndex) const
-        {
-            return lw::colors::palettes::samplePaletteAt<Color>(palette_.stops(), phaseIndex_ + paletteIndex, options_);
-        }
-
-      private:
-        const RuntimePaletteInterface& palette_;
-        lw::colors::palettes::PaletteSampleOptions<Color> options_{};
-        size_t phaseIndex_ = 0U;
-    };
-
-    [[nodiscard]] lw::colors::palettes::PaletteSampleOptions<Color>
-    samplingOptionsForRender(const size_t pixelCount) const
+    [[nodiscard]] Color sampleSolidColor(RuntimePaletteInterface& palette, const EffectRenderingContext& timingContext,
+                                         const size_t pixelCount) const
     {
         auto options = EffectsHelper::makeDefaultSampleOptions();
         options.scaledSampleCount = settings_.scalePalette ? pixelCount : 0U;
-        return options;
+
+        const size_t phaseIndex = EffectsHelper::computeTickPalettePhaseIndex(timingContext, settings_.scrollRate,
+                                                                              settings_.phaseOffsetFraction);
+        return lw::colors::palettes::samplePaletteAt<Color>(palette.stops(), phaseIndex, options);
     }
 
     ColorLoopEffectParameterSettingsApplicator parameterSettingsApplicator_{};

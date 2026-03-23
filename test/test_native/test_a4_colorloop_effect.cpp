@@ -108,10 +108,12 @@ void test_colorloop_effect_scale_palette_applies_render_length_to_sampling_domai
     const size_t phaseIndex = PicoLED::Render::EffectsHelper::computeTickPalettePhaseIndex(
         PicoLED::Render::EffectRenderingContext{.renderSequence = 0},
         PicoLED::Render::EffectsHelper::rendering_rate_t::zero(), 1.0f);
+
+    const PicoLED::Color expected =
+        lw::colors::palettes::samplePaletteAt<PicoLED::Color>(palette.stops(), phaseIndex, options);
+
     for (size_t index = 0; index < surface.pixels().size(); ++index)
     {
-        const PicoLED::Color expected =
-            lw::colors::palettes::samplePaletteAt<PicoLED::Color>(palette.stops(), phaseIndex + index, options);
         TEST_ASSERT_TRUE(surface.pixels()[index] == expected);
     }
 }

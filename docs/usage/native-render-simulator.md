@@ -32,10 +32,11 @@ If no output path is supplied, the simulator derives one from the input path by 
 Batch generation helper:
 
 ```powershell
-.\tools\native_render_simulator\run-all-specs.ps1 -Clean
+.\tools\native_render_simulator\run-specs.ps1 -Clean
 ```
 
-The helper builds the native PlatformIO environment, runs the simulator against every JSON spec under `tools/native_render_simulator`, and writes `.bin` outputs under `tools/native_render_simulator/output`.
+The helper builds the native PlatformIO environment, runs the simulator against every JSON spec under `tools/native_render_simulator`, and writes `.bin` outputs under `tools/native_render_simulator/output/<spec path>/<spec name>/<timestamp>/`.
+Multi-run specs place each run under its own child folder, for example `.../showcase/temporal-rainbow-breath/20260321-123456/temporal-rainbow-breath-cycle/output.bin`.
 
 Browser visualizer:
 
@@ -147,6 +148,12 @@ Output naming:
 - Single-run without explicit output path: replaces `.json` in the input path with `.txt`.
 - Multi-run with explicit output path: appends `-runName` before the extension for each run.
 - Multi-run without explicit output path: derives the `.txt` path from the input file, then appends `-runName` before the extension for each run.
+
+Batch helper output layout:
+
+- `run-specs.ps1` groups artifacts by spec path and spec name, then creates a timestamp folder for each invocation.
+- Single-run specs emit `output.bin` at `tools/native_render_simulator/output/<spec path>/<spec name>/<timestamp>/output.bin`.
+- Multi-run specs emit one folder per run, each containing `output.bin`, for example `tools/native_render_simulator/output/<spec path>/<spec name>/<timestamp>/<run name>/output.bin`.
 
 ## Binary Output Format
 

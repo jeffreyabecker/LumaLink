@@ -28,6 +28,31 @@ function Invoke-Step {
     & $Action
 }
 
+function Get-RunOutputDirectory {
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$RootDirectory,
+
+        [Parameter(Mandatory = $true)]
+        [string]$RelativeSpecDirectory,
+
+        [Parameter(Mandatory = $true)]
+        [string]$SpecBaseName,
+
+        [Parameter(Mandatory = $true)]
+        [string]$Timestamp
+    )
+
+    $specDirectory = if ([string]::IsNullOrWhiteSpace($RelativeSpecDirectory)) {
+        Join-Path $RootDirectory $SpecBaseName
+    }
+    else {
+        Join-Path (Join-Path $RootDirectory $RelativeSpecDirectory) $SpecBaseName
+    }
+
+    return Join-Path $specDirectory $Timestamp
+}
+
 function Get-RelativePath {
     param(
         [Parameter(Mandatory = $true)]
@@ -112,13 +137,8 @@ try {
         $relativeSpecPath = Get-RelativePath -BasePath $specDiscoveryRoot -TargetPath $specFile.FullName
         $relativeSpecDirectory = Split-Path -Parent $relativeSpecPath
         $baseName = [System.IO.Path]::GetFileNameWithoutExtension($specFile.Name)
-        $outputDirectoryForSpec = if ([string]::IsNullOrWhiteSpace($relativeSpecDirectory)) {
-            $resolvedOutputDirectory
-        }
-        else {
-            Join-Path $resolvedOutputDirectory $relativeSpecDirectory
-        }
-        $requestedOutputPath = Join-Path $outputDirectoryForSpec ("$baseName-$timestamp.bin")
+        $outputDirectoryForSpec = Get-RunOutputDirectory -RootDirectory $resolvedOutputDirectory -RelativeSpecDirectory $relativeSpecDirectory -SpecBaseName $baseName -Timestamp $timestamp
+        $requestedOutputPath = Join-Path $outputDirectoryForSpec "output.bin"
 
         New-Item -ItemType Directory -Path $outputDirectoryForSpec -Force | Out-Null
 
@@ -129,19 +149,39 @@ try {
             }
         }
 
-        $specOutputs = Get-ChildItem -Path $outputDirectoryForSpec -Filter ("$baseName-$timestamp*.bin") | Sort-Object Name
+        $specOutputs = Get-ChildItem -Path $outputDirectoryForSpec -Filter "output*.bin" | Sort-Object Name
         if ($specOutputs.Count -eq 0) {
             throw "Simulator completed but produced no .bin files for $relativeSpecPath"
         }
 
         foreach ($specOutput in $specOutputs) {
+            if ($specOutput.Name -ceq 'output.bin') {
+                $generatedFiles.Add($specOutput.FullName) | Out-Null
+                continue
+            }
+
+            if ($specOutput.BaseName.StartsWith('output-')) {
+                $runName = $specOutput.BaseName.Substring('output-'.Length)
+                $runOutputDirectory = Join-Path $outputDirectoryForSpec $runName
+                $finalOutputPath = Join-Path $runOutputDirectory 'output.bin'
+
+                New-Item -ItemType Directory -Path $runOutputDirectory -Force | Out-Null
+                Move-Item -LiteralPath $specOutput.FullName -Destination $finalOutputPath -Force
+                $generatedFiles.Add($finalOutputPath) | Out-Null
+                continue
+            }
+
             $generatedFiles.Add($specOutput.FullName) | Out-Null
         }
     }
 
     Write-Host ""
     Write-Host "Generated simulator outputs ($timestamp):" -ForegroundColor Green
-    Get-ChildItem -Path $resolvedOutputDirectory -Filter *.bin -Recurse | Sort-Object FullName |
+    $generatedFiles |
+        Sort-Object |
+        ForEach-Object {
+            Get-Item -LiteralPath $_
+        } |
         Select-Object FullName, Length |
         Format-Table -AutoSize
 }

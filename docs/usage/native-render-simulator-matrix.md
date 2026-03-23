@@ -131,6 +131,8 @@ Out of scope: `wrap_mode`, `blend_mode`, and `scale_palette` are LumaWave palett
 
 Palette: **Neutral RGB**. Base config: `scroll_rate=6`, `phase_offset_fraction=0`, `palette_step=1`.
 
+ColorLoop samples one palette color for the full strip on each render pass, so the visible motion is temporal color stepping of a uniform strip rather than a spatial palette gradient.
+
 Out of scope: `scale_palette` is a LumaWave palette-engine concern and is not tested in this matrix.
 
 ### 3.1 `scroll_rate`
@@ -139,8 +141,8 @@ Out of scope: `scale_palette` is a LumaWave palette-engine concern and is not te
 
 | Run name | `scroll_rate` | Visual target |
 | --- | --- | --- |
-| `colorloop-scroll-fast` | `1` | Fast 1-second full palette cycle |
-| `colorloop-scroll-default` | `6` | Default 6-second cycle |
+| `colorloop-scroll-fast` | `1` | Fast 1-second full-strip color cycle |
+| `colorloop-scroll-default` | `6` | Default 6-second full-strip color cycle |
 
 ### 3.2 `phase_offset_fraction`
 
@@ -148,9 +150,9 @@ Out of scope: `scale_palette` is a LumaWave palette-engine concern and is not te
 
 | Run name | `phase_offset_fraction` | Visual target |
 | --- | --- | --- |
-| `colorloop-offset-0` | `0.0` | Palette starts at domain position 0 |
-| `colorloop-offset-quarter` | `0.25` | Palette starts 25% into domain; visible shift |
-| `colorloop-offset-half` | `0.5` | Palette starts at midpoint; R and B zones swap relative position |
+| `colorloop-offset-0` | `0.0` | Strip starts at palette domain position 0 |
+| `colorloop-offset-quarter` | `0.25` | Strip starts 25% into the palette; visible initial hue shift |
+| `colorloop-offset-half` | `0.5` | Strip starts at palette midpoint |
 
 ### 3.3 `palette_step`
 
@@ -158,8 +160,8 @@ Out of scope: `scale_palette` is a LumaWave palette-engine concern and is not te
 
 | Run name | `palette_step` | Visual target |
 | --- | --- | --- |
-| `colorloop-step-1` | `1` | Default step |
-| `colorloop-step-8` | `8` | Coarser sampling; visible skip in color distribution |
+| `colorloop-step-1` | `1` | Default temporal palette update cadence |
+| `colorloop-step-8` | `8` | Coarser temporal palette updates where the active palette supports stepping |
 
 ---
 
