@@ -3,7 +3,6 @@
 #include <string>
 #include <vector>
 
-#include <Arduino.h>
 #include <unity.h>
 
 #include "modules/serial_control/SerialControlStreamFramer.h"
@@ -11,12 +10,12 @@
 namespace
 {
 
-class FakeStream : public arduino::Stream
+class FakeStream : public PicoLED::IByteChannel
 {
   public:
     explicit FakeStream(std::string input = {}) : input_(std::move(input)) {}
 
-    int available() override { return static_cast<int>(input_.size() - readIndex_); }
+        std::size_t available() override { return input_.size() - readIndex_; }
 
     int read() override
     {
@@ -38,16 +37,18 @@ class FakeStream : public arduino::Stream
         return static_cast<uint8_t>(input_[readIndex_]);
     }
 
-    size_t write(const uint8_t* buffer, std::size_t size) override
+    std::size_t write(std::span<const std::uint8_t> buffer) override
     {
-        if (buffer == nullptr)
+        if (buffer.empty())
         {
             return 0;
         }
 
-        output_.append(reinterpret_cast<const char*>(buffer), size);
-        return size;
+        output_.append(reinterpret_cast<const char*>(buffer.data()), buffer.size());
+        return buffer.size();
     }
+
+    void flush() override {}
 
     [[nodiscard]] const std::string& output() const { return output_; }
 

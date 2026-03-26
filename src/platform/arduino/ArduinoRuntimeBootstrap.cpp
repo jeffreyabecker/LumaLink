@@ -1,0 +1,71 @@
+#if defined(ARDUINO_BUILD)
+
+#include "platform/RuntimeBootstrap.h"
+
+#include <Arduino.h>
+#include <ArduinoJson.h>
+#include <LittleFS.h>
+
+#include "App.h"
+#include "observability/BootLog.h"
+#include "platform/arduino/ArduinoFileSystemAdapter.h"
+#include "util/Time.h"
+
+namespace
+{
+
+uint32_t arduinoTimeProvider()
+{
+    return static_cast<uint32_t>(millis());
+}
+
+void serialBootLogSink(const PicoLED::LogEvent& event)
+{
+    JsonDocument logDocument;
+    logDocument["v"] = 1;
+    logDocument["correlationId"] = event.correlationId;
+    logDocument["ts"] = event.tsMs;
+    logDocument["level"] = logLevelName(event.level);
+    logDocument["message"] = event.message.c_str();
+
+    if (event.scope.has_value())
+    {
+        logDocument["scope"] = event.scope->c_str();
+    }
+
+    serializeJson(logDocument, ::Serial);
+    ::Serial.println();
+}
+
+PicoLED::ArduinoFilesystemAdapter DefaultFileSystem(LittleFS);
+PicoLED::Logger DefaultLogger(PicoLED::currentTimeMs);
+
+} // namespace
+
+namespace PicoLED
+{
+
+App app(DefaultLogger, DefaultFileSystem, "/config");
+
+namespace Platform
+{
+
+void installTimeProvider()
+{
+    setTimeProvider(arduinoTimeProvider);
+}
+
+void prepareAppStartup(Logger& logger)
+{
+    Serial.begin(115200);
+    installBootLogSink(logger, serialBootLogSink);
+
+    pinMode(LED_BUILTIN, OUTPUT);
+    digitalWrite(LED_BUILTIN, HIGH);
+}
+
+} // namespace Platform
+
+} // namespace PicoLED
+
+#endif

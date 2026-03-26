@@ -1,6 +1,5 @@
 #pragma once
 
-#include <memory>
 #include <ranges>
 #include <string_view>
 
@@ -24,7 +23,6 @@ namespace PicoLED
 class App
 {
   public:
-    App();
     explicit App(Logger& logger, IFileSystem& filesystem, const char* configPath = "/config");
 
     [[nodiscard]] bool add(ModuleRegistration registration);
@@ -47,8 +45,6 @@ class App
   private:
     [[nodiscard]] ServiceRegistry makeServices() const;
 
-    IFileSystem* filesystem_ = nullptr;
-    std::unique_ptr<Logger> ownedLogger_{};
     Logger* logger_ = nullptr;
     ConfigurationManager configurationManager_;
     HardwareManager hardwareManager_;

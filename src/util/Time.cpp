@@ -1,13 +1,33 @@
 #include "util/Time.h"
 
-#include <Arduino.h>
-
 namespace PicoLED
 {
 
+namespace
+{
+
+TimeProvider& activeTimeProvider()
+{
+    static TimeProvider timeProvider = nullptr;
+    return timeProvider;
+}
+
+} // namespace
+
+void setTimeProvider(TimeProvider timeProvider)
+{
+    activeTimeProvider() = timeProvider;
+}
+
 uint32_t currentTimeMs()
 {
-    return static_cast<uint32_t>(millis());
+    const TimeProvider timeProvider = activeTimeProvider();
+    if (timeProvider == nullptr)
+    {
+        return 0;
+    }
+
+    return timeProvider();
 }
 
 } // namespace PicoLED

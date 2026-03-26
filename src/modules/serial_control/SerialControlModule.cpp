@@ -4,10 +4,11 @@
 #include "msgbus/MessageBus.h"
 #include "modules/serial_control/SerialControlStreamFramer.h"
 #include "observability/Logger.h"
+#include "platform/IByteStream.h"
 #include "util/Json.h"
 
 #ifndef NATIVE_BUILD
-#include <Arduino.h>
+#include "platform/arduino/ArduinoSerialTransport.h"
 #include "util/FreeRTOS.h"
 #include <task.h>
 #endif
@@ -47,7 +48,11 @@ bool SerialControlModule::initialize(ServiceRegistry& services)
 {
     (void)services;
 #ifndef NATIVE_BUILD
-    streamFramer_ = std::make_unique<SerialControlStreamFramer>(Serial, SerialControlMaxFrameBytes);
+    serialTransport_ = createArduinoSerialByteChannel();
+    if (serialTransport_ != nullptr)
+    {
+        streamFramer_ = std::make_unique<SerialControlStreamFramer>(*serialTransport_, SerialControlMaxFrameBytes);
+    }
 #endif
     return true;
 }
@@ -55,7 +60,7 @@ bool SerialControlModule::initialize(ServiceRegistry& services)
 bool SerialControlModule::configure(ServiceRegistry& services)
 {
     logger_ = services.find<Logger>(ServiceRegistry::LoggerServiceTag);
-    messageBus_ = services.find<MessageBus>(ServiceRegistry::MessageBusServiceTag);
+    messageBus_ = services.find<MsgBus::MessageBus>(ServiceRegistry::MessageBusServiceTag);
     Tasks* tasks = services.find<Tasks>(ServiceRegistry::TasksServiceTag);
     if (tasks == nullptr)
     {
@@ -136,11 +141,15 @@ void SerialControlModule::processBufferedFrame(const std::string_view messageId,
     const std::string_view responseMessageId =
         responseEnvelope["messageId"].is<const char*>() ? (responseEnvelope["messageId"] | messageId) : messageId;
 
-    arduino::Stream& stream = streamFramer_->stream();
-    stream.print(responseMessageId.data());
-    stream.print("\r\n");
-    serializeJson(responseDocument, stream);
-    stream.print("\r\n.\r\n");
+    std::string responsePayload;
+    serializeJson(responseDocument, responsePayload);
+
+    IByteChannel& stream = streamFramer_->stream();
+    stream.write(responseMessageId);
+    stream.write("\r\n");
+    stream.write(responsePayload);
+    stream.write("\r\n.\r\n");
+    stream.flush();
 }
 #endif
 

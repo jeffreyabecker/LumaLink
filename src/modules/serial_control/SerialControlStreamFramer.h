@@ -6,7 +6,7 @@
 #include <string>
 #include <string_view>
 
-#include <Arduino.h>
+#include "platform/IByteStream.h"
 
 namespace PicoLED
 {
@@ -16,13 +16,13 @@ class SerialControlStreamFramer
   public:
     using FrameHandler = std::function<void(std::string_view messageId, std::string_view messageEnvelope)>;
 
-    SerialControlStreamFramer(arduino::Stream& stream, std::size_t maxFrameBytes)
+    SerialControlStreamFramer(IByteChannel& stream, std::size_t maxFrameBytes)
         : stream_(stream), maxFrameBytes_(maxFrameBytes)
     {
     }
 
     void poll(const FrameHandler& handler);
-    [[nodiscard]] arduino::Stream& stream() { return stream_; }
+    [[nodiscard]] IByteChannel& stream() { return stream_; }
     void reset();
 
   private:
@@ -39,7 +39,7 @@ class SerialControlStreamFramer
     void beginDroppingFrame();
     [[nodiscard]] bool canAppendCharacter() const;
 
-    arduino::Stream& stream_;
+    IByteChannel& stream_;
     std::size_t maxFrameBytes_ = 0;
     ParsePhase parsePhase_ = ParsePhase::MessageId;
     std::string lineBuffer_{};

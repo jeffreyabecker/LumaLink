@@ -1,6 +1,10 @@
 #include <array>
 #include <cstdio>
 
+#include <Arduino.h>
+
+#include "util/Time.h"
+
 #if defined(NATIVE_BUILD) && defined(NATIVE_TESTS) && defined(UNIT_TEST)
 
 #include "../support/include/ConsolidatedNativeSuite.h"
@@ -40,6 +44,12 @@ int run_test_a8_logger();
 
 namespace
 {
+
+uint32_t testTimeProvider()
+{
+    return static_cast<uint32_t>(millis());
+}
+
 struct SuiteRunner
 {
     const char* name;
@@ -66,6 +76,8 @@ extern "C" void tearDown()
 
 int main(int, char**)
 {
+    PicoLED::setTimeProvider(testTimeProvider);
+
     static constexpr std::array<SuiteRunner, 32> Suites = {
         {{"test_a1_hardware_manager_resources", run_test_a1_hardware_manager_resources},
          {"test_a2_catalog_message_phase_f", run_test_a2_catalog_message_phase_f},

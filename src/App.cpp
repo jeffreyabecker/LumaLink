@@ -1,54 +1,16 @@
 #include "App.h"
 
-#include <Arduino.h>
-
-#ifdef NATIVE_BUILD
-#include <filesystem>
-#include "platform/native/NativeFileSystemAdapter.h"
-#else
-#include <LittleFS.h>
-#include "platform/arduino/ArduinoFileSystemAdapter.h"
-#endif
-
 #include "config/DeviceConfig.h"
 #include "module/ModuleRegistry.h"
-#include "observability/BootLog.h"
-#include "util/Time.h"
 
 namespace PicoLED
 {
 
-namespace
-{
-
-IFileSystem& appFilesystem()
-{
-#ifdef NATIVE_BUILD
-    static NativeFileSystemAdapter fileSystem(std::filesystem::temp_directory_path() / "picoled-native-app");
-    return fileSystem;
-#else
-    static ArduinoFilesystemAdapter fileSystem(LittleFS);
-    return fileSystem;
-#endif
-}
-
-} // namespace
-
-App::App()
-    : filesystem_(&appFilesystem()), ownedLogger_(std::make_unique<Logger>(currentTimeMs)), logger_(ownedLogger_.get()),
-      configurationManager_(appFilesystem(), "/config"), hardwareManager_(configurationManager_), paletteManager_(),
-      presetValueStore_(configurationManager_), effectManager_(), renderingManager_(configurationManager_),
-      renderPipeline_(renderCommandQueue_, &effectManager_, &paletteManager_), moduleManager_()
-{
-    renderingManager_.bindEffectManager(effectManager_);
-    renderingManager_.bindRenderCommandQueue(renderCommandQueue_);
-}
-
 App::App(Logger& logger, IFileSystem& filesystem, const char* configPath)
-    : filesystem_(&filesystem), logger_(&logger), configurationManager_(filesystem, configPath),
-      hardwareManager_(configurationManager_), paletteManager_(), presetValueStore_(configurationManager_),
-      effectManager_(), renderingManager_(configurationManager_),
-      renderPipeline_(renderCommandQueue_, &effectManager_, &paletteManager_), moduleManager_()
+    : logger_(&logger), configurationManager_(filesystem, configPath), hardwareManager_(configurationManager_),
+      paletteManager_(), presetValueStore_(configurationManager_), effectManager_(),
+      renderingManager_(configurationManager_), renderPipeline_(renderCommandQueue_, &effectManager_, &paletteManager_),
+      moduleManager_()
 {
     renderingManager_.bindEffectManager(effectManager_);
     renderingManager_.bindRenderCommandQueue(renderCommandQueue_);
@@ -71,14 +33,6 @@ Module* App::findModule(const std::string_view name) const
 
 void App::setUp()
 {
-#ifndef NATIVE_BUILD
-    Serial.begin(115200);
-    installBootLogSink(*logger_);
-
-    pinMode(LED_BUILTIN, OUTPUT);
-    digitalWrite(LED_BUILTIN, HIGH);
-#endif
-
     (void)initializeModules(moduleManager_);
 
     ServiceRegistry services = makeServices();
@@ -165,7 +119,5 @@ ServiceRegistry App::makeServices() const
     services.set(ServiceRegistry::MessageBusServiceTag, const_cast<MessageBus*>(&messageBus_));
     return services;
 }
-
-App app;
 
 } // namespace PicoLED

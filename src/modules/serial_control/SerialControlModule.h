@@ -8,7 +8,13 @@
 namespace PicoLED
 {
 
+namespace MsgBus
+{
+class MessageBus;
+}
+
 class Logger;
+class IByteChannel;
 
 #ifndef NATIVE_BUILD
 class SerialControlStreamFramer;
@@ -31,12 +37,13 @@ class SerialControlModule : public Module
     void processBufferedFrame(std::string_view messageId, std::string_view messageEnvelope);
 
     std::unique_ptr<SerialControlStreamFramer> streamFramer_{};
+    std::unique_ptr<IByteChannel> serialTransport_{};
 
     static constexpr std::string_view SerialSource = "serial";
 #endif
 
     Logger* logger_ = nullptr;
-    MessageBus* messageBus_ = nullptr;
+    MsgBus::MessageBus* messageBus_ = nullptr;
 };
 
 } // namespace PicoLED

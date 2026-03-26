@@ -42,7 +42,7 @@ class HostFsFixture
     }
 
     std::filesystem::path rootPath_;
-  NativeFileSystemAdapter fileSystemAdapter_;
+    NativeFileSystemAdapter fileSystemAdapter_;
 };
 
 } // namespace PicoLED::Test
