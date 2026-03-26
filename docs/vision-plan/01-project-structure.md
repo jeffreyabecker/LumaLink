@@ -50,7 +50,7 @@ picoled/
 │   │
 │   ├── platform/               # Project-owned platform abstraction seams
 │   │   ├── IByteStream.h       # Compatibility aliases for the shared HttpServerAdvanced byte-channel seam
-│   │   ├── IFileSystem.h
+│   │   ├── IFileSystem.h       # Compatibility aliases for the shared HttpServerAdvanced filesystem seam
 │   │   ├── RuntimeBootstrap.h
 │   │   ├── arduino/            # Firmware-side platform adapters
 │   │   │   ├── ArduinoBoardIndicator.h
@@ -63,8 +63,6 @@ picoled/
 │   │   │   ├── ArduinoSerialTransport.h
 │   │   │   └── ArduinoSerialTransport.cpp
 │   │   └── native/             # Host-side platform adapters
-│   │       ├── NativeFileSystemAdapter.h
-│   │       ├── NativeFileSystemAdapter.cpp
 │   │       └── NativeRuntimeBootstrap.cpp
 │   │
 │   ├── rendering/              # Rendering runtime and effect system

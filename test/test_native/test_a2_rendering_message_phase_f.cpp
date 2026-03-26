@@ -107,7 +107,8 @@ class RenderingMessageFixture
 {
   public:
     RenderingMessageFixture()
-        : configurationManager(filesystemFixture.filesystem(), "/config"), renderingManager(configurationManager)
+        : configurationManager(filesystemFixture.filesystem(), filesystemFixture.configRoot().c_str()),
+          renderingManager(configurationManager)
     {
         TEST_ASSERT_TRUE(configurationManager.begin());
 

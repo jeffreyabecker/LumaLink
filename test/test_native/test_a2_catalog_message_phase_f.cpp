@@ -66,7 +66,8 @@ namespace
 class EffectCatalogMessageFixture
 {
   public:
-    EffectCatalogMessageFixture() : configurationManager(filesystemFixture.filesystem(), "/config")
+    EffectCatalogMessageFixture()
+        : configurationManager(filesystemFixture.filesystem(), filesystemFixture.configRoot().c_str())
     {
         TEST_ASSERT_TRUE(configurationManager.begin());
         TEST_ASSERT_TRUE(effectManager.registerEffect(makeEffectRegistration()));

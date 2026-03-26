@@ -2,9 +2,10 @@
 #include <cstdio>
 
 #include "../support/include/TimeTestSupport.h"
+#include "PicoLedBuild.h"
 #include "util/Time.h"
 
-#if defined(NATIVE_BUILD) && defined(NATIVE_TESTS) && defined(UNIT_TEST)
+#if PICOLED_ENTRY_NATIVE_TESTS && defined(UNIT_TEST)
 
 #include "../support/include/ConsolidatedNativeSuite.h"
 

@@ -1,6 +1,7 @@
+#include "PicoLedBuild.h"
 #include "App.h"
 
-#if defined(NATIVE_BUILD) && defined(NATIVE_SIMULATOR) && !defined(PIO_UNIT_TESTING)
+#if PICOLED_ENTRY_NATIVE_SIMULATOR && !defined(PIO_UNIT_TESTING)
 
 #include <iostream>
 

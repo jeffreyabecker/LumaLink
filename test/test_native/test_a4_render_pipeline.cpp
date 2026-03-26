@@ -548,7 +548,7 @@ void test_render_pipeline_renders_on_fixed_tick_schedule()
 {
     HostFsFixture fixture;
     writeDefaultCatalog(fixture);
-    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    ConfigurationManager configurationManager(fixture.filesystem(), fixture.configRoot().c_str());
     EffectManager effectManager;
     PaletteCatalogStore paletteManager;
     RenderingManager renderingManager(configurationManager);
@@ -598,7 +598,7 @@ void test_render_pipeline_renders_multiple_registered_segments_per_frame()
 {
     HostFsFixture fixture;
     writeDefaultCatalog(fixture);
-    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    ConfigurationManager configurationManager(fixture.filesystem(), fixture.configRoot().c_str());
     EffectManager effectManager;
     PaletteCatalogStore paletteManager;
     RenderingManager renderingManager(configurationManager);
@@ -639,7 +639,7 @@ void test_render_pipeline_keeps_rendering_when_output_is_busy()
 {
     HostFsFixture fixture;
     writeDefaultCatalog(fixture);
-    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    ConfigurationManager configurationManager(fixture.filesystem(), fixture.configRoot().c_str());
     EffectManager effectManager;
     PaletteCatalogStore paletteManager;
     RenderingManager renderingManager(configurationManager);
@@ -679,7 +679,7 @@ void test_render_pipeline_samples_selected_static_palette_through_default_effect
 {
     HostFsFixture fixture;
     writeDefaultCatalog(fixture);
-    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    ConfigurationManager configurationManager(fixture.filesystem(), fixture.configRoot().c_str());
     PaletteCatalogStore paletteManager;
     RenderingManager renderingManager(configurationManager);
     RenderQueueFixture renderQueue(renderingManager);
@@ -707,7 +707,7 @@ void test_render_pipeline_refreshes_generator_backed_palette_between_frames()
 {
     HostFsFixture fixture;
     writeGeneratorCatalog(fixture);
-    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    ConfigurationManager configurationManager(fixture.filesystem(), fixture.configRoot().c_str());
     EffectManager effectManager;
     PaletteCatalogStore paletteManager;
     RenderingManager renderingManager(configurationManager);
@@ -743,7 +743,7 @@ void test_render_pipeline_recreates_default_effect_when_segment_effect_is_reset(
 {
     HostFsFixture fixture;
     writeDefaultCatalog(fixture);
-    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    ConfigurationManager configurationManager(fixture.filesystem(), fixture.configRoot().c_str());
     EffectManager effectManager;
     PaletteCatalogStore paletteManager;
     RenderingManager renderingManager(configurationManager);
@@ -773,9 +773,8 @@ void test_render_pipeline_recreates_default_effect_when_segment_effect_is_reset(
     PicoLED::RuntimePaletteHandle aurora = buildResolvedPalette(paletteManager, "aurora");
     TEST_ASSERT_TRUE(static_cast<bool>(aurora));
     const size_t phaseIndex = PicoLED::Render::EffectsHelper::computeTickPalettePhaseIndex(
-        makeTimingContext(1U, 0U),
-        PicoLED::Render::EffectsHelper::rateFromCycleDurationSeconds(
-            PicoLED::Render::FillEffect::DefaultScrollDurationSeconds));
+        makeTimingContext(1U, 0U), PicoLED::Render::EffectsHelper::rateFromCycleDurationSeconds(
+                                       PicoLED::Render::FillEffect::DefaultScrollDurationSeconds));
     TEST_ASSERT_EQUAL_UINT32(3, lw::colors::palettes::samplePalette(*aurora, phaseIndex, expected));
 
     TEST_ASSERT_TRUE(busPtr->pixels()[0] == expected[0]);
@@ -787,7 +786,7 @@ void test_render_pipeline_accepts_filter_only_effect_stage_sequences()
 {
     HostFsFixture fixture;
     writeDefaultCatalog(fixture);
-    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    ConfigurationManager configurationManager(fixture.filesystem(), fixture.configRoot().c_str());
     EffectManager effectManager;
     PaletteCatalogStore paletteManager;
     RenderingManager renderingManager(configurationManager);
@@ -827,7 +826,7 @@ void test_render_pipeline_delete_stage_mutation_shifts_remaining_stages()
 {
     HostFsFixture fixture;
     writeDefaultCatalog(fixture);
-    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    ConfigurationManager configurationManager(fixture.filesystem(), fixture.configRoot().c_str());
     EffectManager effectManager;
     PaletteCatalogStore paletteManager;
 
@@ -876,7 +875,7 @@ void test_render_pipeline_switches_effect_instances_when_selection_changes()
 {
     HostFsFixture fixture;
     writeDefaultCatalog(fixture);
-    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    ConfigurationManager configurationManager(fixture.filesystem(), fixture.configRoot().c_str());
     EffectManager effectManager;
     PaletteCatalogStore paletteManager;
     RenderingManager renderingManager(configurationManager);
@@ -925,7 +924,7 @@ void test_render_pipeline_applies_overlay_after_base_effect()
 {
     HostFsFixture fixture;
     writeDefaultCatalog(fixture);
-    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    ConfigurationManager configurationManager(fixture.filesystem(), fixture.configRoot().c_str());
     EffectManager effectManager;
     PaletteCatalogStore paletteManager;
     RenderingManager renderingManager(configurationManager);
@@ -970,7 +969,7 @@ void test_render_pipeline_applies_overlay_phase_offset_fraction()
 {
     HostFsFixture fixture;
     writeDefaultCatalog(fixture);
-    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    ConfigurationManager configurationManager(fixture.filesystem(), fixture.configRoot().c_str());
     EffectManager effectManager;
     PaletteCatalogStore paletteManager;
     RenderingManager renderingManager(configurationManager);
@@ -1023,7 +1022,7 @@ void test_rendering_manager_publishes_related_segment_mutations_as_single_batch(
 {
     HostFsFixture fixture;
     writeDefaultCatalog(fixture);
-    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    ConfigurationManager configurationManager(fixture.filesystem(), fixture.configRoot().c_str());
     PaletteCatalogStore paletteManager;
     RenderingManager renderingManager(configurationManager);
     RenderQueueFixture renderQueue(renderingManager);
@@ -1059,7 +1058,7 @@ void test_rendering_manager_set_segment_effect_stages_preserves_stage_order()
 {
     HostFsFixture fixture;
     writeDefaultCatalog(fixture);
-    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    ConfigurationManager configurationManager(fixture.filesystem(), fixture.configRoot().c_str());
     PaletteCatalogStore paletteManager;
     RenderingManager renderingManager(configurationManager);
     RenderQueueFixture renderQueue(renderingManager);
@@ -1112,7 +1111,7 @@ void test_rendering_manager_publishes_overlay_mutations_as_segment_snapshots()
 {
     HostFsFixture fixture;
     writeDefaultCatalog(fixture);
-    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    ConfigurationManager configurationManager(fixture.filesystem(), fixture.configRoot().c_str());
     PaletteCatalogStore paletteManager;
     RenderingManager renderingManager(configurationManager);
     RenderQueueFixture renderQueue(renderingManager);
@@ -1149,7 +1148,7 @@ void test_rendering_manager_emits_self_sufficient_runtime_mutation_commands()
 {
     HostFsFixture fixture;
     writeDefaultCatalog(fixture);
-    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    ConfigurationManager configurationManager(fixture.filesystem(), fixture.configRoot().c_str());
     PaletteCatalogStore paletteManager;
     RenderingManager renderingManager(configurationManager);
     RenderQueueFixture renderQueue(renderingManager);
@@ -1250,7 +1249,7 @@ void test_render_pipeline_consumes_external_display_during_queue_drain()
 {
     HostFsFixture fixture;
     writeDefaultCatalog(fixture);
-    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    ConfigurationManager configurationManager(fixture.filesystem(), fixture.configRoot().c_str());
     PaletteCatalogStore paletteManager;
     RenderingManager renderingManager(configurationManager);
     RenderQueueFixture renderQueue(renderingManager);
@@ -1289,7 +1288,7 @@ void test_render_pipeline_reconciles_topology_backed_default_segment_state_from_
 {
     HostFsFixture fixture;
     writeDefaultCatalog(fixture);
-    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    ConfigurationManager configurationManager(fixture.filesystem(), fixture.configRoot().c_str());
     PaletteCatalogStore paletteManager;
     RenderingManager renderingManager(configurationManager);
     RenderQueueFixture renderQueue(renderingManager);
@@ -1318,7 +1317,7 @@ void test_render_pipeline_reconciles_topology_backed_default_segment_state_from_
 void test_render_pipeline_concatenates_segment_runs_into_external_surface()
 {
     HostFsFixture fixture;
-    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    ConfigurationManager configurationManager(fixture.filesystem(), fixture.configRoot().c_str());
     RenderingManager renderingManager(configurationManager);
     RenderQueueFixture renderQueue(renderingManager);
 
@@ -1370,7 +1369,7 @@ void test_render_pipeline_concatenates_segment_runs_into_external_surface()
 void test_render_pipeline_rejects_overlapping_segment_runs()
 {
     HostFsFixture fixture;
-    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    ConfigurationManager configurationManager(fixture.filesystem(), fixture.configRoot().c_str());
     RenderingManager renderingManager(configurationManager);
     RenderQueueFixture renderQueue(renderingManager);
 
@@ -1397,7 +1396,7 @@ void test_base_effect_keeps_timing_separate_from_runtime_state()
 {
     HostFsFixture fixture;
     writeDefaultCatalog(fixture);
-    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    ConfigurationManager configurationManager(fixture.filesystem(), fixture.configRoot().c_str());
     PaletteCatalogStore paletteManager;
 
     TEST_ASSERT_TRUE(configurationManager.begin());
@@ -1451,12 +1450,10 @@ void test_effects_helper_relative_timing_matches_across_equal_tick_positions()
 
     TEST_ASSERT_EQUAL_UINT16(PicoLED::Render::EffectsHelper::computeTickCyclePhaseU16(fineTickContext, cycleRate),
                              PicoLED::Render::EffectsHelper::computeTickCyclePhaseU16(coarseTickContext, cycleRate));
-    TEST_ASSERT_EQUAL_UINT32(static_cast<uint32_t>(
-                                 PicoLED::Render::EffectsHelper::computeTickPalettePhaseIndex(fineTickContext,
-                                                                                               scrollRate, 0.25f)),
-                             static_cast<uint32_t>(
-                                 PicoLED::Render::EffectsHelper::computeTickPalettePhaseIndex(coarseTickContext,
-                                                                                               scrollRate, 0.25f)));
+    TEST_ASSERT_EQUAL_UINT32(static_cast<uint32_t>(PicoLED::Render::EffectsHelper::computeTickPalettePhaseIndex(
+                                 fineTickContext, scrollRate, 0.25f)),
+                             static_cast<uint32_t>(PicoLED::Render::EffectsHelper::computeTickPalettePhaseIndex(
+                                 coarseTickContext, scrollRate, 0.25f)));
     TEST_ASSERT_EQUAL_UINT16(
         PicoLED::Render::EffectsHelper::computeTickTravelBlendState(fineTickContext, cycleRate, false).seamPosition,
         PicoLED::Render::EffectsHelper::computeTickTravelBlendState(coarseTickContext, cycleRate, false).seamPosition);
@@ -1502,7 +1499,7 @@ void test_render_segment_state_mode_behaviors_preserved_under_tick_scheduling()
 {
     HostFsFixture fixture;
     writeDefaultCatalog(fixture);
-    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    ConfigurationManager configurationManager(fixture.filesystem(), fixture.configRoot().c_str());
     PaletteCatalogStore paletteManager;
     TEST_ASSERT_TRUE(configurationManager.begin());
     TEST_ASSERT_TRUE(paletteManager.begin());
@@ -1569,7 +1566,7 @@ void test_render_segment_state_multi_stage_uses_single_shared_timing_context()
 {
     HostFsFixture fixture;
     writeDefaultCatalog(fixture);
-    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    ConfigurationManager configurationManager(fixture.filesystem(), fixture.configRoot().c_str());
     PaletteCatalogStore paletteManager;
     TEST_ASSERT_TRUE(configurationManager.begin());
     TEST_ASSERT_TRUE(paletteManager.begin());

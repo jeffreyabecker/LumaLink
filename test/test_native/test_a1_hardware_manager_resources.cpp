@@ -24,7 +24,7 @@ static void localTearDown()
 void test_hardware_manager_exposes_platform_resource_inventory()
 {
     HostFsFixture fixture;
-    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    ConfigurationManager configurationManager(fixture.filesystem(), fixture.configRoot().c_str());
     HardwareManager hardwareManager(configurationManager);
 
     TEST_ASSERT_TRUE(configurationManager.begin());
@@ -41,7 +41,7 @@ void test_hardware_manager_exposes_platform_resource_inventory()
 void test_hardware_manager_prevents_conflicting_claims()
 {
     HostFsFixture fixture;
-    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    ConfigurationManager configurationManager(fixture.filesystem(), fixture.configRoot().c_str());
     HardwareManager hardwareManager(configurationManager);
 
     TEST_ASSERT_TRUE(configurationManager.begin());
@@ -72,7 +72,7 @@ void test_hardware_manager_prevents_conflicting_claims()
 void test_hardware_manager_releases_by_owner()
 {
     HostFsFixture fixture;
-    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    ConfigurationManager configurationManager(fixture.filesystem(), fixture.configRoot().c_str());
     HardwareManager hardwareManager(configurationManager);
 
     TEST_ASSERT_TRUE(configurationManager.begin());
@@ -108,7 +108,7 @@ void test_hardware_manager_releases_by_owner()
 void test_hardware_manager_can_query_allocations_for_specific_owner()
 {
     HostFsFixture fixture;
-    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    ConfigurationManager configurationManager(fixture.filesystem(), fixture.configRoot().c_str());
     HardwareManager hardwareManager(configurationManager);
 
     TEST_ASSERT_TRUE(configurationManager.begin());

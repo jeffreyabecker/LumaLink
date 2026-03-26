@@ -125,7 +125,7 @@ void test_static_device_config_uses_compile_time_values()
 void test_roundtrip_write_and_read_json_document_via_raw_document_api()
 {
     HostFsFixture fixture;
-    ConfigurationManager manager(fixture.filesystem(), "/config");
+    ConfigurationManager manager(fixture.filesystem(), fixture.configRoot().c_str());
     TEST_ASSERT_TRUE(manager.begin());
 
     JsonDocument doc;
@@ -144,7 +144,7 @@ void test_roundtrip_write_and_read_json_document_via_raw_document_api()
 void test_roundtrip_write_and_read_typed_config_via_owner_codec()
 {
     HostFsFixture fixture;
-    ConfigurationManager manager(fixture.filesystem(), "/config");
+    ConfigurationManager manager(fixture.filesystem(), fixture.configRoot().c_str());
     TEST_ASSERT_TRUE(manager.begin());
 
     SerializableDeviceConfig written;
@@ -164,7 +164,7 @@ void test_roundtrip_write_and_read_typed_config_via_owner_codec()
 void test_owner_codec_uses_default_constructed_fallback_for_missing_document()
 {
     HostFsFixture fixture;
-    ConfigurationManager manager(fixture.filesystem(), "/config");
+    ConfigurationManager manager(fixture.filesystem(), fixture.configRoot().c_str());
     TEST_ASSERT_TRUE(manager.begin());
 
     const SerializableDeviceConfig missingConfig = readSerializableDeviceConfig(manager);
@@ -184,7 +184,7 @@ void test_owner_codec_uses_default_constructed_fallback_for_missing_document()
 void test_roundtrip_write_and_read_raw_document()
 {
     HostFsFixture fixture;
-    ConfigurationManager manager(fixture.filesystem(), "/config");
+    ConfigurationManager manager(fixture.filesystem(), fixture.configRoot().c_str());
     TEST_ASSERT_TRUE(manager.begin());
 
     const std::vector<uint8_t> written{0xDE, 0xAD, 0xBE, 0xEF};
@@ -199,7 +199,7 @@ void test_roundtrip_write_and_read_raw_document()
 void test_remove_document_deletes_existing_payload()
 {
     HostFsFixture fixture;
-    ConfigurationManager manager(fixture.filesystem(), "/config");
+    ConfigurationManager manager(fixture.filesystem(), fixture.configRoot().c_str());
     TEST_ASSERT_TRUE(manager.begin());
 
     const std::vector<uint8_t> written{0x01, 0x02, 0x03};
@@ -214,7 +214,7 @@ void test_remove_document_deletes_existing_payload()
 void test_write_document_creates_parent_directories_and_lists_nested_document_keys()
 {
     HostFsFixture fixture;
-    ConfigurationManager manager(fixture.filesystem(), "/config");
+    ConfigurationManager manager(fixture.filesystem(), fixture.configRoot().c_str());
     TEST_ASSERT_TRUE(manager.begin());
 
     const std::vector<uint8_t> firstPayload{0x01};

@@ -32,8 +32,6 @@ class ConfigurationManager
   private:
     [[nodiscard]] bool ensureParentDirectory(std::string_view documentKey);
     [[nodiscard]] std::string documentPath(std::string_view documentKey) const;
-    void collectDocumentKeys(IFile& directory, std::string_view relativePrefix,
-                             std::vector<std::string>& documentKeys) const;
 
     IFileSystem& filesystem_;
     std::string configPath_;

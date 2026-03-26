@@ -1,4 +1,6 @@
-#if defined(ARDUINO_BUILD)
+#include "PicoLedBuild.h"
+
+#if PICOLED_PLATFORM_ARDUINO
 
 #include "platform/arduino/ArduinoSerialTransport.h"
 

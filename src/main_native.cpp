@@ -1,7 +1,8 @@
+#include "PicoLedBuild.h"
 #include "App.h"
 #include "platform/RuntimeBootstrap.h"
 
-#if defined(NATIVE_BUILD) && defined(NATIVE_APP) && !defined(PIO_UNIT_TESTING)
+#if PICOLED_ENTRY_NATIVE_APP && !defined(PIO_UNIT_TESTING)
 
 int main(int argc, char** argv)
 {

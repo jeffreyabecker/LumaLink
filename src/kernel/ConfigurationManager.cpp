@@ -4,8 +4,48 @@
 #include <string>
 #include <string_view>
 
+#include <compat/Span.h>
+
 namespace PicoLED
 {
+
+namespace
+{
+
+[[nodiscard]] bool isPathSeparator(const char value)
+{
+    return value == '/' || value == '\\';
+}
+
+[[nodiscard]] std::string normalizePath(std::string_view path)
+{
+    std::string normalized(path.begin(), path.end());
+    std::replace(normalized.begin(), normalized.end(), '\\', '/');
+    return normalized;
+}
+
+[[nodiscard]] std::string relativeListedPath(std::string_view rootPath, std::string_view entryPath)
+{
+    std::string normalizedRoot = normalizePath(rootPath);
+    while (!normalizedRoot.empty() && normalizedRoot.back() == '/')
+    {
+        normalizedRoot.pop_back();
+    }
+
+    std::string normalizedEntry = normalizePath(entryPath);
+    if (!normalizedRoot.empty() && normalizedEntry.starts_with(normalizedRoot))
+    {
+        normalizedEntry.erase(0, normalizedRoot.size());
+        while (!normalizedEntry.empty() && normalizedEntry.front() == '/')
+        {
+            normalizedEntry.erase(normalizedEntry.begin());
+        }
+    }
+
+    return normalizedEntry;
+}
+
+} // namespace
 
 ConfigurationManager::ConfigurationManager(IFileSystem& filesystem, const char* configPath)
     : filesystem_(filesystem), configPath_(configPath)
@@ -17,11 +57,6 @@ bool ConfigurationManager::begin()
     if (initialized_)
     {
         return true;
-    }
-
-    if (!filesystem_.begin())
-    {
-        return false;
     }
 
     if (!filesystem_.exists(configPath_.c_str()))
@@ -48,7 +83,7 @@ ConfigDocument ConfigurationManager::readDocument(std::string_view documentKey)
     }
 
     FileHandle file = filesystem_.open(path, FileOpenMode::Read);
-    if (!file || !file->valid())
+    if (!file || file->isDirectory())
     {
         return ConfigDocument{};
     }
@@ -62,7 +97,7 @@ ConfigDocument ConfigurationManager::readDocument(std::string_view documentKey)
         document.content.resize(*fileSize);
         if (*fileSize > 0)
         {
-            const std::size_t bytesRead = file->read(document.content);
+            const std::size_t bytesRead = file->readBytes(document.content.data(), document.content.size());
             document.content.resize(bytesRead);
         }
     }
@@ -82,12 +117,13 @@ bool ConfigurationManager::writeDocument(std::string_view documentKey, std::span
     const std::string tempPath = finalPath + ".tmp";
 
     FileHandle tempFile = filesystem_.open(tempPath, FileOpenMode::Write);
-    if (!tempFile || !tempFile->valid())
+    if (!tempFile || tempFile->isDirectory())
     {
         return false;
     }
 
-    const std::size_t bytesWritten = content.empty() ? 0 : tempFile->write(content);
+    const std::size_t bytesWritten =
+        content.empty() ? 0 : tempFile->write(HttpServerAdvanced::span<const uint8_t>(content.data(), content.size()));
     const bool writeSucceeded = content.empty() || bytesWritten == content.size();
 
     tempFile->flush();
@@ -134,23 +170,25 @@ std::vector<std::string> ConfigurationManager::listDocuments(std::string_view di
         return documentKeys;
     }
 
-    FileHandle directory = filesystem_.open(path, FileOpenMode::Read);
-    if (!directory || !directory->valid() || !directory->isDirectory())
+    const bool listed = filesystem_.list(
+        path,
+        [&documentKeys, &path](const DirectoryEntry& entry)
+        {
+            const std::string relativePath = relativeListedPath(path, entry.path);
+            if (!entry.isDirectory && !relativePath.empty())
+            {
+                documentKeys.push_back(relativePath);
+            }
+
+            return true;
+        },
+        true);
+
+    if (!listed)
     {
-        return documentKeys;
+        return {};
     }
 
-    while (!directoryKey.empty() && (directoryKey.front() == '/' || directoryKey.front() == '\\'))
-    {
-        directoryKey.remove_prefix(1);
-    }
-
-    while (!directoryKey.empty() && (directoryKey.back() == '/' || directoryKey.back() == '\\'))
-    {
-        directoryKey.remove_suffix(1);
-    }
-
-    collectDocumentKeys(*directory, {}, documentKeys);
     std::sort(documentKeys.begin(), documentKeys.end());
     return documentKeys;
 }
@@ -170,7 +208,56 @@ bool ConfigurationManager::ensureParentDirectory(std::string_view documentKey)
         return true;
     }
 
-    return filesystem_.mkdir(parentDirectory.c_str());
+    std::string currentPath;
+    std::size_t index = 0;
+
+    if (parentDirectory.size() >= 2 && parentDirectory[1] == ':')
+    {
+        currentPath = parentDirectory.substr(0, 2);
+        index = 2;
+        if (index < parentDirectory.size() && isPathSeparator(parentDirectory[index]))
+        {
+            currentPath.push_back(parentDirectory[index]);
+            index += 1;
+        }
+    }
+    else if (!parentDirectory.empty() && isPathSeparator(parentDirectory.front()))
+    {
+        currentPath.push_back(parentDirectory.front());
+        index = 1;
+    }
+
+    while (index < parentDirectory.size())
+    {
+        while (index < parentDirectory.size() && isPathSeparator(parentDirectory[index]))
+        {
+            if (!currentPath.empty() && !isPathSeparator(currentPath.back()))
+            {
+                currentPath.push_back(parentDirectory[index]);
+            }
+
+            index += 1;
+        }
+
+        const std::size_t segmentStart = index;
+        while (index < parentDirectory.size() && !isPathSeparator(parentDirectory[index]))
+        {
+            index += 1;
+        }
+
+        if (segmentStart == index)
+        {
+            continue;
+        }
+
+        currentPath.append(parentDirectory, segmentStart, index - segmentStart);
+        if (!filesystem_.exists(currentPath.c_str()) && !filesystem_.mkdir(currentPath.c_str()))
+        {
+            return false;
+        }
+    }
+
+    return true;
 }
 
 std::string ConfigurationManager::documentPath(std::string_view documentKey) const
@@ -189,42 +276,4 @@ std::string ConfigurationManager::documentPath(std::string_view documentKey) con
     path.append(documentKey.begin(), documentKey.end());
     return path;
 }
-
-void ConfigurationManager::collectDocumentKeys(IFile& directory, std::string_view relativePrefix,
-                                               std::vector<std::string>& documentKeys) const
-{
-    for (FileHandle entry = directory.openNextFile(); entry != nullptr && entry->valid();
-         entry = directory.openNextFile())
-    {
-        std::string entryName = entry->name();
-        const std::string::size_type separatorIndex = entryName.find_last_of("/\\");
-        if (separatorIndex != std::string::npos)
-        {
-            entryName.erase(0, separatorIndex + 1);
-        }
-
-        if (entryName.empty())
-        {
-            continue;
-        }
-
-        std::string childKey;
-        if (!relativePrefix.empty())
-        {
-            childKey.assign(relativePrefix.begin(), relativePrefix.end());
-            childKey += '/';
-        }
-
-        childKey += entryName;
-
-        if (entry->isDirectory())
-        {
-            collectDocumentKeys(*entry, childKey, documentKeys);
-            continue;
-        }
-
-        documentKeys.push_back(std::move(childKey));
-    }
-}
-
 } // namespace PicoLED

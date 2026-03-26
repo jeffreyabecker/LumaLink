@@ -1,12 +1,13 @@
 #pragma once
 
 #include <atomic>
+#include <compat/PosixFileAdapter.h>
 #include <cstdint>
 #include <filesystem>
 #include <string>
 #include <system_error>
 
-#include "platform/native/NativeFileSystemAdapter.h"
+#include "platform/IFileSystem.h"
 
 namespace PicoLED::Test
 {
@@ -15,10 +16,12 @@ class HostFsFixture
 {
   public:
     HostFsFixture()
-        : rootPath_(std::filesystem::temp_directory_path() / uniqueDirectoryName()), fileSystemAdapter_(rootPath_)
+        : rootPath_(std::filesystem::temp_directory_path() / uniqueDirectoryName()),
+          configRoot_((rootPath_ / "config").generic_string())
     {
         std::error_code errorCode;
         std::filesystem::remove_all(rootPath_, errorCode);
+        std::filesystem::create_directories(rootPath_, errorCode);
     }
 
     ~HostFsFixture()
@@ -30,7 +33,8 @@ class HostFsFixture
     HostFsFixture(const HostFsFixture&) = delete;
     HostFsFixture& operator=(const HostFsFixture&) = delete;
 
-    [[nodiscard]] IFileSystem& filesystem() { return fileSystemAdapter_; }
+    [[nodiscard]] IFileSystem& filesystem() { return fileSystem_; }
+    [[nodiscard]] const std::string& configRoot() const { return configRoot_; }
 
     [[nodiscard]] const std::filesystem::path& rootPath() const { return rootPath_; }
 
@@ -42,7 +46,8 @@ class HostFsFixture
     }
 
     std::filesystem::path rootPath_;
-    NativeFileSystemAdapter fileSystemAdapter_;
+    std::string configRoot_{};
+    HttpServerAdvanced::Compat::PosixFS fileSystem_{};
 };
 
 } // namespace PicoLED::Test

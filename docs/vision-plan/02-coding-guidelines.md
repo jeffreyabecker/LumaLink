@@ -32,8 +32,9 @@ Platform abstraction placement policy:
 - Put shared in-tree platform abstraction seams under `src/platform/`.
 - Put concrete firmware adapters, firmware bootstrap bindings, and firmware transport bindings under `src/platform/arduino/`, and concrete host adapters and host bootstrap bindings under `src/platform/native/`.
 - Keep domain owners such as managers, modules, and render code dependent on those seams rather than burying platform adapter types inside subsystem folders such as `kernel/`.
-- Prefer includes such as `#include "platform/IFileSystem.h"` and `#include "platform/IByteStream.h"` for project-owned platform seams.
+- Prefer includes such as `#include "platform/IFileSystem.h"` and `#include "platform/IByteStream.h"` for the project compatibility headers over the shared HttpServerAdvanced seams.
 - Treat `platform/IByteStream.h` as a compatibility include over `HttpServerAdvanced::IByteChannel`; do not introduce a second long-lived PicoLED-specific byte-channel contract for the shared serial path.
+- Treat `platform/IFileSystem.h` as a compatibility include over `HttpServerAdvanced::IFileSystem`; do not reintroduce a second PicoLED-owned filesystem interface when adapter-local helpers are sufficient.
 - Keep board-specific GPIO indicators such as the builtin LED behind explicit platform adapters under `src/platform/arduino/` rather than referencing board macros or direct pin APIs from shared runtime code.
 
 Canonical color alias policy:
@@ -78,7 +79,7 @@ private:
 | **Local variables** | `camelCase` | `segmentCount`, `frameDelay` |
 | **Member variables** | `camelCase_` with trailing underscore | `brightness_`, `stripView_` |
 | **Constants / Enums** | `PascalCase` enum type, `PascalCase` values | `enum class PinOwner { StripOutput, Button }` |
-| **Macros** | `UPPER_SNAKE_CASE` | `MODULE_DISABLE_MQTT` |
+| **Macros** | `UPPER_SNAKE_CASE` | `PICOLED_ENABLE_MODULE_SERIAL_CONTROL` |
 | **Template parameters** | `PascalCase` | `template <typename THandler>` |
 | **File names** | `PascalCase.h` / `PascalCase.cpp` | `OutputManager.h`, `WiFiModule.cpp` |
 
@@ -111,6 +112,9 @@ private:
 
 - Prefer `static constexpr` constants in C++ code over direct macro usage whenever possible.
 - Use macros primarily as compile-time override hooks for PlatformIO/build flags.
+- For target selection and module gating, include `PicoLedBuild.h` and prefer the canonical build-profile macros there over raw environment macros such as `ARDUINO_BUILD`, `NATIVE_BUILD`, `NATIVE_APP`, `NATIVE_SIMULATOR`, or `NATIVE_TESTS`.
+- Use `PICOLED_PLATFORM_ARDUINO` or `PICOLED_PLATFORM_NATIVE` to select platform adapters, `PICOLED_ENTRY_*` macros to guard entrypoints, and `PICOLED_ENABLE_MODULE_*` macros to include or exclude built-in modules from the compiled registry.
+- Treat the raw environment macros as compatibility inputs owned by the PlatformIO environment files rather than as the preferred condition surface for new code.
 - Define every overrideable compiler constant using this pattern:
 
 ```cpp

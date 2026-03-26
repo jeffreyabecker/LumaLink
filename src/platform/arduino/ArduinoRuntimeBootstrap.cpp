@@ -1,4 +1,6 @@
-#if defined(ARDUINO_BUILD)
+#include "PicoLedBuild.h"
+
+#if PICOLED_PLATFORM_ARDUINO
 
 #include "platform/RuntimeBootstrap.h"
 
@@ -61,6 +63,8 @@ void prepareAppStartup(Logger& logger)
 {
     Serial.begin(115200);
     installBootLogSink(logger, serialBootLogSink);
+
+    (void)DefaultFileSystem.begin();
 
     DefaultBoardIndicator.begin();
     DefaultBoardIndicator.setActive(true);

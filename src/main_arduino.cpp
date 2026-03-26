@@ -1,7 +1,8 @@
+#include "PicoLedBuild.h"
 #include "App.h"
 #include "platform/RuntimeBootstrap.h"
 
-#if defined(ARDUINO_BUILD)
+#if PICOLED_ENTRY_ARDUINO
 
 static void setUp()
 {

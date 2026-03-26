@@ -86,7 +86,7 @@ static void localTearDown()
 void test_missing_document_returns_default_value_from_owner_codec()
 {
     HostFsFixture fixture;
-    ConfigurationManager manager(fixture.filesystem(), "/config");
+    ConfigurationManager manager(fixture.filesystem(), fixture.configRoot().c_str());
     TEST_ASSERT_TRUE(manager.begin());
 
     const DeviceConfig fallback{"fallback", true};
@@ -105,7 +105,7 @@ void test_invalid_json_returns_empty_document_from_owner_codec()
     invalidFile << "{invalid-json";
     invalidFile.close();
 
-    ConfigurationManager manager(fixture.filesystem(), "/config");
+    ConfigurationManager manager(fixture.filesystem(), fixture.configRoot().c_str());
     TEST_ASSERT_TRUE(manager.begin());
 
     const JsonDocument document = readJsonDocument(manager, DeviceDocumentKey);

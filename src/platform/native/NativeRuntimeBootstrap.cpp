@@ -1,12 +1,15 @@
-#if defined(NATIVE_BUILD)
+#include "PicoLedBuild.h"
+
+#if PICOLED_PLATFORM_NATIVE
 
 #include "platform/RuntimeBootstrap.h"
 
 #include <chrono>
+#include <compat/PosixFileAdapter.h>
 #include <filesystem>
+#include <string>
 
 #include "App.h"
-#include "platform/native/NativeFileSystemAdapter.h"
 #include "util/Time.h"
 
 namespace
@@ -20,7 +23,9 @@ uint32_t nativeTimeProvider()
     return static_cast<uint32_t>(std::chrono::duration_cast<std::chrono::milliseconds>(now - Start).count());
 }
 
-PicoLED::NativeFileSystemAdapter DefaultFileSystem(std::filesystem::temp_directory_path() / "picoled-native-app");
+const std::filesystem::path DefaultDataRoot = std::filesystem::temp_directory_path() / "picoled-native-app";
+const std::string DefaultConfigRoot = (DefaultDataRoot / "config").generic_string();
+HttpServerAdvanced::Compat::PosixFS DefaultFileSystem;
 PicoLED::Logger DefaultLogger(PicoLED::currentTimeMs);
 
 } // namespace
@@ -28,7 +33,7 @@ PicoLED::Logger DefaultLogger(PicoLED::currentTimeMs);
 namespace PicoLED
 {
 
-App app(DefaultLogger, DefaultFileSystem, "/config");
+App app(DefaultLogger, DefaultFileSystem, DefaultConfigRoot.c_str());
 
 namespace Platform
 {
@@ -41,6 +46,8 @@ void installTimeProvider()
 void prepareAppStartup(Logger& logger)
 {
     (void)logger;
+    std::error_code errorCode;
+    std::filesystem::create_directories(DefaultDataRoot, errorCode);
 }
 
 } // namespace Platform

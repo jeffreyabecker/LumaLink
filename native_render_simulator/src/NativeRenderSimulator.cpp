@@ -26,8 +26,9 @@ int runCli(int argc, char** argv, std::ostream& output, std::ostream& error)
 #include <string>
 #include <string_view>
 
+#include <compat/PosixFileAdapter.h>
+
 #include "NativeRenderSimulatorDetail.h"
-#include "platform/native/NativeFileSystemAdapter.h"
 
 #include "NativeRenderSimulatorParsing.cpp"
 #include "NativeRenderSimulatorOutput.cpp"
@@ -77,8 +78,16 @@ namespace
         return false;
     }
 
-    NativeFileSystemAdapter fileSystemAdapter(tempRoot);
-    ConfigurationManager configurationManager(fileSystemAdapter, "/config");
+    std::filesystem::create_directories(tempRoot, errorCode);
+    if (errorCode)
+    {
+        message = "Failed to initialize native simulator data root";
+        return false;
+    }
+
+    HttpServerAdvanced::Compat::PosixFS fileSystem;
+    const std::string configRoot = (tempRoot / "config").generic_string();
+    ConfigurationManager configurationManager(fileSystem, configRoot.c_str());
     if (!configurationManager.begin())
     {
         message = "Failed to initialize native simulator configuration manager";

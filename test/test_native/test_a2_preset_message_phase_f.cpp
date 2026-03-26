@@ -38,7 +38,8 @@ class PresetMessageFixture
 {
   public:
     PresetMessageFixture()
-        : configurationManager(filesystemFixture.filesystem(), "/config"), presetValueStore(configurationManager)
+        : configurationManager(filesystemFixture.filesystem(), filesystemFixture.configRoot().c_str()),
+          presetValueStore(configurationManager)
     {
         TEST_ASSERT_TRUE(configurationManager.begin());
         TEST_ASSERT_TRUE(presetValueStore.begin());

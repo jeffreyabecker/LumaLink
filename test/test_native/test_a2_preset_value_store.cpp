@@ -25,7 +25,7 @@ static void localTearDown()
 void test_preset_value_store_roundtrips_hierarchical_json_payloads()
 {
     HostFsFixture fixture;
-    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    ConfigurationManager configurationManager(fixture.filesystem(), fixture.configRoot().c_str());
     PresetValueStore store(configurationManager);
 
     TEST_ASSERT_TRUE(configurationManager.begin());
@@ -46,7 +46,7 @@ void test_preset_value_store_roundtrips_hierarchical_json_payloads()
 void test_preset_value_store_rejects_invalid_keys()
 {
     HostFsFixture fixture;
-    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    ConfigurationManager configurationManager(fixture.filesystem(), fixture.configRoot().c_str());
     PresetValueStore store(configurationManager);
 
     TEST_ASSERT_TRUE(configurationManager.begin());
@@ -59,7 +59,7 @@ void test_preset_value_store_rejects_invalid_keys()
 void test_preset_value_store_remove_keeps_missing_delete_idempotent()
 {
     HostFsFixture fixture;
-    ConfigurationManager configurationManager(fixture.filesystem(), "/config");
+    ConfigurationManager configurationManager(fixture.filesystem(), fixture.configRoot().c_str());
     PresetValueStore store(configurationManager);
 
     TEST_ASSERT_TRUE(configurationManager.begin());
