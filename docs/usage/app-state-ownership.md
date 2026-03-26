@@ -89,7 +89,7 @@ Notes:
 
 | State domain                                                                                           | Storage                                              | Authoritative owner                                                                                     | Accessors                                            | Access path                                                                                  | Expected core ownership                                                          |
 | ------------------------------------------------------------------                                     | -------------------------------------------------    | ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | -------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| Module configuration documents such as `outputs` and `segments` | Filesystem (`LittleFS` on device, temp FS on native) | `ConfigurationManager` as persistence gateway; logical domain owner depends on the module or manager using the file | `RenderingManager`, modules, tests | `ConfigurationManager::readDocument()` and `writeDocument()` plus owner-side free JSON or MessagePack codec functions | Core 0 policy; do not mutate from multiple tasks concurrently                   |
+| Module configuration documents such as `outputs` and `segments` | Filesystem (`LittleFS` on device, temp FS in native tests/simulator today, explicit app data root for the future `native_app` target) | `ConfigurationManager` as persistence gateway; logical domain owner depends on the module or manager using the file | `RenderingManager`, modules, tests | `ConfigurationManager::readDocument()` and `writeDocument()` plus owner-side free JSON or MessagePack codec functions | Core 0 policy; do not mutate from multiple tasks concurrently                   |
 | Active palette catalog                                                                                 | RAM only                                            | `PaletteCatalogStore`                                                                                   | Palette control queries, render palette resolution, tests | `PaletteCatalogStore::palettes()`, startup registration, and query-time read-model projection | Core 0 startup ownership; render consumes palette instances created from immutable startup catalog data |
 | Client preset key/value store                                                                          | Filesystem directory tree plus RAM metadata cache    | `PresetValueStore` as authoritative owner for opaque client-owned preset entries                         | preset msgbus handlers, adapters, tests              | preset msgbus handlers backed by `PresetValueStore`; clients fetch values and apply them via normal commands | Core 0 policy; persistence and versioning stay on Core 0                        |
 
@@ -214,6 +214,11 @@ The key boundary is this:
 
 - Core 0 owns intent and persistence.
 - Core 1 owns frame production and output mutation.
+
+Host-native planning note:
+
+- For the future `native_app` target, "Core 0" and "Core 1" should be interpreted as logical control-domain and render-domain ownership executors rather than as literal RP2350 cores.
+- The ownership rules stay the same even if the host implementation uses threads, executors, or another desktop scheduling model.
 
 For render state specifically:
 

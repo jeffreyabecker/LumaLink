@@ -57,6 +57,8 @@ Use the following section plans as the authoritative backlog-seeding documents f
 | A7 | [architecture/A7-module-ecosystem-and-extension-model.md](architecture/A7-module-ecosystem-and-extension-model.md) |
 | A8 | [architecture/A8-observability-diagnostics-and-operational-safety.md](architecture/A8-observability-diagnostics-and-operational-safety.md) |
 | A9 | [architecture/A9-build-test-and-delivery-architecture.md](architecture/A9-build-test-and-delivery-architecture.md) |
+| A10 | [architecture/A10-client-preset-value-store.md](architecture/A10-client-preset-value-store.md) |
+| A11 | [architecture/A11-native-app-host-runtime.md](architecture/A11-native-app-host-runtime.md) |
 
 This document remains the master index and cross-section integration map.
 
@@ -79,6 +81,8 @@ Fine-grained execution tasks are tracked in:
 | A7 Module Ecosystem | Modular capabilities and route/event contribution | ModuleManager | Config + CQRS |
 | A8 Observability | Uniform diagnostics, structured logging, and source-aware mutation tracing | Core + Interfaces | Event bus, control adapters |
 | A9 Build/Test Delivery | Reproducible builds + architectural conformance checks | Build + CI | All sections |
+| A10 Client Preset Store | Client-owned opaque preset persistence without creating a second mutation path | Preset Module + Control Plane | A2, A7, A9 |
+| A11 Native App Host Runtime | Long-lived desktop-native process ownership, lifecycle, and delivery | Native Runtime + Infra | A1, A2, A5, A7, A9 |
 
 ---
 

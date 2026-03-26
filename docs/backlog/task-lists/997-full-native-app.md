@@ -26,9 +26,10 @@ The repository already has meaningful host-native infrastructure, but it stops w
 
 Direct constraints and missing seams currently include:
 
-- `src/main_native.cpp`: native entry either runs the render simulator CLI or calls `app.setUp()` and exits; it is not a persistent host application lifecycle.
+- `src/main_native.cpp`: native-app entry now has its own build target, but it still only calls `app.setUp()` and exits; it is not yet a persistent host application lifecycle.
+- `native_render_simulator/src/main_simulator.cpp`: the simulator CLI is now correctly isolated from `native_app`, but it remains a separate single-purpose entrypoint rather than a reusable host runtime root.
 - `src/App.h`: public constructor still exposes Arduino `FS&`, which keeps shared runtime startup coupled to Arduino-shaped persistence.
-- `src/App.cpp`: shared startup still owns default filesystem selection, `Serial.begin`, boot log sink installation, and builtin LED setup.
+- `src/App.cpp`: shared startup still owns default filesystem selection through `appFilesystem()`, native temp-root policy, `Serial.begin`, boot log sink installation, and builtin LED setup.
 - `src/util/Time.cpp`: shared runtime monotonic time still binds directly to Arduino `millis()`.
 - `src/kernel/Tasks.cpp`: native builds mark tasks as started without a host scheduler actually invoking task bodies.
 - `src/kernel/ConfigurationManager.h` and `src/kernel/ConfigurationManager.cpp`: persistence still depends on Arduino `FS` and `File` behavior.
@@ -36,6 +37,7 @@ Direct constraints and missing seams currently include:
 - `src/observability/BootLog.cpp`: boot diagnostics still treat serial logging as the concrete sink shape.
 - `src/modules/serial_control/SerialControlModule.*`: serial transport is firmware-bound and mostly compiled out for host-native builds.
 - `src/msgbus/MessageBus.h`: the shared control runtime exists, but it is not yet the obvious host-app control root.
+- `pio/env_native_app.ini`: the dedicated native-app build lane now exists, but it still lacks a dedicated runtime architecture, smoke lane, packaging story, and operator workflow.
 - `web/` and the control docs already point toward richer control hosting, but no real desktop-native control host currently exists in `src/modules/`.
 
 Already-useful seams worth preserving:
@@ -50,6 +52,11 @@ Already-useful seams worth preserving:
 ## Relationship To Other Backlogs
 
 This backlog depends heavily on the Arduino-removal and runtime-boundary work in [999-arduino-removal-backlog.md](999-arduino-removal-backlog.md).
+
+Detailed design and execution artifacts for this strategy now live in:
+
+- [../plan/architecture/A11-native-app-host-runtime.md](../plan/architecture/A11-native-app-host-runtime.md)
+- [002-native-app-host-runtime-backlog.md](002-native-app-host-runtime-backlog.md)
 
 Practical rule:
 
@@ -133,7 +140,7 @@ Practical rule:
 ## Recommended Execution Order
 
 1. Finish the Arduino-removal and shared-runtime extraction work that currently blocks a genuine host-owned runtime root.
-2. Replace the current native entrypoint with a real process lifecycle and host scheduler.
+2. Replace the current native-app entrypoint with a real process lifecycle and host scheduler.
 3. Move persistence and runtime assets onto explicit host policies instead of temp-directory defaults.
 4. Convert output construction from device-local buses into delegated host-owned output sinks.
 5. Promote `src/msgbus/` into the native control root and add real host control hosting.
