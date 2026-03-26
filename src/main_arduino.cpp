@@ -1,5 +1,7 @@
 #include "App.h"
 
+#if defined(ARDUINO_BUILD)
+
 static void setUp()
 {
     PicoLED::app.setUp();
@@ -18,3 +20,5 @@ void loop()
         PicoLED::app.loop();
     }
 }
+
+#endif

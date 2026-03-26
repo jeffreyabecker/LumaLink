@@ -1,19 +1,11 @@
 #include "App.h"
 
-#if defined(NATIVE_BUILD) && !defined(PIO_UNIT_TESTING)
-
-#include <iostream>
-
-#include "../lib/native_render_simulator/include/NativeRenderSimulator.h"
+#if defined(NATIVE_BUILD) && defined(NATIVE_APP) && !defined(PIO_UNIT_TESTING)
 
 int main(int argc, char** argv)
 {
-    const int simulatorExitCode = PicoLED::NativeRenderSimulator::runCli(argc, argv, std::cout, std::cerr);
-    if (simulatorExitCode >= 0)
-    {
-        return simulatorExitCode;
-    }
-
+    (void)argc;
+    (void)argv;
     PicoLED::app.setUp();
     return 0;
 }

@@ -45,7 +45,7 @@ Already-useful seams worth preserving:
 - `src/kernel/Tasks.h` already centralizes task registration metadata instead of scattering task creation.
 - `src/observability/Logger.h` already supports sink injection.
 - `src/main_native.cpp` and the native PlatformIO environments already provide a usable host build lane.
-- `lib/native_render_simulator/` proves that substantial portions of the render stack already compile and run on host builds.
+- `native_render_simulator/` proves that substantial portions of the render stack already compile and run on host builds.
 
 ## Relationship To Other Backlogs
 
@@ -144,7 +144,7 @@ Practical rule:
 - `PIO Build native_simulator` remains green while shared runtime seams are extracted.
 - `PIO Test native_simulator` remains green after each phase that changes shared runtime, scheduler, persistence, or control code.
 - Firmware `PIO Build pico2w` remains green after every phase that changes shared runtime headers or startup ownership boundaries.
-- Native-app work does not regress the existing render simulator lane under `lib/native_render_simulator/`.
+- Native-app work does not regress the existing render simulator lane under `native_render_simulator/`.
 - The ownership rules in [../../usage/app-state-ownership.md](../../usage/app-state-ownership.md) are kept current whenever host-native work changes who owns mutable state, queues, persistence, or lifecycle decisions.
 - Once `NAT-20` is complete, native builds no longer rely on silent no-op task startup, temp-directory default persistence hidden in `App.cpp`, or hardware-local output placeholder behavior as substitutes for real runtime behavior.
 

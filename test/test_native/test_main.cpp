@@ -1,6 +1,8 @@
 #include <array>
 #include <cstdio>
 
+#if defined(NATIVE_BUILD) && defined(NATIVE_TESTS) && defined(UNIT_TEST)
+
 #include "../support/include/ConsolidatedNativeSuite.h"
 
 int run_test_a1_hardware_manager_resources();
@@ -107,3 +109,5 @@ int main(int, char**)
 
     return failureCount;
 }
+
+#endif
