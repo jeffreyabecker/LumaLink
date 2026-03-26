@@ -1,7 +1,5 @@
 #include "../support/include/ConsolidatedNativeSuite.h"
 
-#include <Arduino.h>
-
 #include <string>
 
 #include <unity.h>

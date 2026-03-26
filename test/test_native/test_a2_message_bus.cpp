@@ -1,9 +1,9 @@
 #include "../support/include/ConsolidatedNativeSuite.h"
+#include "../support/include/TimeTestSupport.h"
 
 #include <string>
 #include <vector>
 
-#include <Arduino.h>
 #include <unity.h>
 
 #include "msgbus/MessageBus.h"
@@ -413,7 +413,7 @@ void test_message_bus_dispatch_overload_builds_context_from_source()
 
     TEST_ASSERT_TRUE(bus.registerHandler("rendering", makeBrightnessRegistration(handler)));
 
-    setMillis(9876);
+    PicoLED::Test::setCurrentTestTimeMs(9876);
 
     const MessageDispatchResult<SetBrightnessMessage::Result> result =
         bus.dispatch(SetBrightnessMessage{.value = 44}, "serial");

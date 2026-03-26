@@ -1,6 +1,5 @@
 #include "../support/include/ConsolidatedNativeSuite.h"
-
-#include <Arduino.h>
+#include "../support/include/TimeTestSupport.h"
 
 #include <unity.h>
 
@@ -288,7 +287,7 @@ void test_message_bus_dispatch_to_json_document_accepts_authoritative_message_id
 
 static void localSetUp()
 {
-    setMillis(0);
+    PicoLED::Test::setCurrentTestTimeMs(0);
 }
 
 static void localTearDown()

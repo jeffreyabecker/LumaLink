@@ -4,7 +4,6 @@
 #include <memory>
 #include <string>
 
-#include <Arduino.h>
 #include <unity.h>
 
 #include "HostFsFixture.h"
