@@ -8,6 +8,7 @@
 
 #include "App.h"
 #include "observability/BootLog.h"
+#include "platform/arduino/ArduinoBoardIndicator.h"
 #include "platform/arduino/ArduinoFileSystemAdapter.h"
 #include "util/Time.h"
 
@@ -39,6 +40,7 @@ void serialBootLogSink(const PicoLED::LogEvent& event)
 
 PicoLED::ArduinoFilesystemAdapter DefaultFileSystem(LittleFS);
 PicoLED::Logger DefaultLogger(PicoLED::currentTimeMs);
+PicoLED::ArduinoBoardIndicator DefaultBoardIndicator;
 
 } // namespace
 
@@ -60,8 +62,8 @@ void prepareAppStartup(Logger& logger)
     Serial.begin(115200);
     installBootLogSink(logger, serialBootLogSink);
 
-    pinMode(LED_BUILTIN, OUTPUT);
-    digitalWrite(LED_BUILTIN, HIGH);
+    DefaultBoardIndicator.begin();
+    DefaultBoardIndicator.setActive(true);
 }
 
 } // namespace Platform

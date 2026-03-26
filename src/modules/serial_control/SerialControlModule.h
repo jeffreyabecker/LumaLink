@@ -4,6 +4,7 @@
 #include <string>
 
 #include "module/Module.h"
+#include "platform/IByteStream.h"
 
 namespace PicoLED
 {
@@ -14,7 +15,6 @@ class MessageBus;
 }
 
 class Logger;
-class IByteChannel;
 
 #ifndef NATIVE_BUILD
 class SerialControlStreamFramer;

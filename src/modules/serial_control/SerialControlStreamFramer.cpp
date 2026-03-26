@@ -5,7 +5,7 @@ namespace PicoLED
 
 void SerialControlStreamFramer::poll(const FrameHandler& handler)
 {
-    while (stream_.available() > 0)
+    while (LegacyAvailableFromResult(stream_.available()) > 0)
     {
         const int value = stream_.read();
         if (value < 0)

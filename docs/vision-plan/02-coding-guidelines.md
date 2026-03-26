@@ -33,6 +33,8 @@ Platform abstraction placement policy:
 - Put concrete firmware adapters, firmware bootstrap bindings, and firmware transport bindings under `src/platform/arduino/`, and concrete host adapters and host bootstrap bindings under `src/platform/native/`.
 - Keep domain owners such as managers, modules, and render code dependent on those seams rather than burying platform adapter types inside subsystem folders such as `kernel/`.
 - Prefer includes such as `#include "platform/IFileSystem.h"` and `#include "platform/IByteStream.h"` for project-owned platform seams.
+- Treat `platform/IByteStream.h` as a compatibility include over `HttpServerAdvanced::IByteChannel`; do not introduce a second long-lived PicoLED-specific byte-channel contract for the shared serial path.
+- Keep board-specific GPIO indicators such as the builtin LED behind explicit platform adapters under `src/platform/arduino/` rather than referencing board macros or direct pin APIs from shared runtime code.
 
 Canonical color alias policy:
 

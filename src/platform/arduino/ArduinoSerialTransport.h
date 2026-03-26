@@ -2,10 +2,10 @@
 
 #include <memory>
 
+#include "platform/IByteStream.h"
+
 namespace PicoLED
 {
-
-class IByteChannel;
 
 [[nodiscard]] std::unique_ptr<IByteChannel> createArduinoSerialByteChannel();
 

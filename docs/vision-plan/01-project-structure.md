@@ -49,10 +49,12 @@ picoled/
 │   │   └── Kernel.h            # Forward-declares + aggregates kernel refs
 │   │
 │   ├── platform/               # Project-owned platform abstraction seams
-│   │   ├── IByteStream.h
+│   │   ├── IByteStream.h       # Compatibility aliases for the shared HttpServerAdvanced byte-channel seam
 │   │   ├── IFileSystem.h
 │   │   ├── RuntimeBootstrap.h
 │   │   ├── arduino/            # Firmware-side platform adapters
+│   │   │   ├── ArduinoBoardIndicator.h
+│   │   │   ├── ArduinoBoardIndicator.cpp
 │   │   │   ├── ArduinoByteStreamAdapter.h
 │   │   │   ├── ArduinoByteStreamAdapter.cpp
 │   │   │   ├── ArduinoFileSystemAdapter.h

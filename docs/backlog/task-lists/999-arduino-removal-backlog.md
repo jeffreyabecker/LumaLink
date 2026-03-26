@@ -15,7 +15,8 @@ The current production seams are narrower than this backlog originally assumed, 
 
 Direct Arduino or Arduino-shaped dependencies currently remain in these areas:
 
-- `src/platform/arduino/ArduinoRuntimeBootstrap.cpp`: firmware bootstrap owns the Arduino millis binding, `LittleFS`, serial startup, boot-log sink installation, and board indicator setup
+- `src/platform/arduino/ArduinoRuntimeBootstrap.cpp`: firmware bootstrap owns the Arduino millis binding, `LittleFS`, serial startup, boot-log sink installation, and board-indicator binding
+- `src/platform/arduino/ArduinoBoardIndicator.cpp`: explicit firmware board-indicator adapter owns `LED_BUILTIN`, `pinMode`, and `digitalWrite`
 - `src/platform/arduino/ArduinoFileSystemAdapter.h`: explicit firmware adapter still depends on Arduino `FS`
 - `src/platform/arduino/ArduinoByteStreamAdapter.h`: explicit firmware byte-stream adapter still depends on Arduino `arduino::Stream`
 - `src/platform/arduino/ArduinoSerialTransport.cpp`: firmware serial transport binding owns `Serial`
@@ -27,7 +28,8 @@ Required native-app blocker progress:
 
 - `ARD-08` through `ARD-12` are complete; shared persistence now runs through `src/platform/IFileSystem.h` with explicit firmware and native adapters.
 - `ARD-01` through `ARD-07` are complete once the shared time path and startup glue move behind the runtime bootstrap seam.
-- Remaining backlog work is now follow-on firmware boundary cleanup and native shim reduction rather than first-pass `native_app` blocker removal.
+- `ARD-13` through `ARD-22` are also complete; follow-on serial transport cleanup now terminates at the shared `HttpServerAdvanced::IByteChannel` contract with `src/platform/IByteStream.h` retained only as a compatibility include.
+- Remaining Arduino-shaped dependencies are confined to explicit firmware adapters and adapter-focused native compatibility shims rather than shared runtime code.
 
 Already-isolated seams worth preserving:
 
@@ -65,9 +67,7 @@ Non-goals for this backlog:
 Native-app blocker note:
 
 - For first-pass `native_app` bring-up, treat `ARD-01` through `ARD-12` as the minimum blocker set from this backlog.
-- `ARD-13` through `ARD-16` are firmware-bound or adapter cleanup items unless a concrete host-runtime dependency proves otherwise during implementation.
-- `ARD-17` through `ARD-19` are follow-on cleanup and shim-reduction tasks after the shared runtime is already off Arduino-shaped seams.
-- `ARD-20` through `ARD-22` are serial transport realignment tasks that replace the temporary PicoLED-local byte-channel seam with the `HttpServerAdvanced` byte-channel contract.
+- `ARD-13` through `ARD-22` are now complete follow-on cleanup work; the backlog remains as an audit trail and verification checklist for keeping Arduino confined to explicit adapter boundaries.
 
 ## Phase A - Finish the Time Boundary
 
@@ -118,7 +118,7 @@ Phase D migration note:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| ARD-13 | todo | Move builtin LED handling behind a board-indicator adapter | ARD-07 | Shared runtime no longer references `LED_BUILTIN`, `pinMode`, or `digitalWrite` |
+| ARD-13 | done | Move builtin LED handling behind a board-indicator adapter | ARD-07 | Shared runtime no longer references `LED_BUILTIN`, `pinMode`, or `digitalWrite` |
 | ARD-14 | done | Replace direct `::Serial` boot logging with an adapter-provided sink | ARD-04 | `src/observability/BootLog.cpp` no longer references `::Serial` directly |
 | ARD-15 | done | Remove `arduino::Stream` from the shared serial framing header | none | `src/modules/serial_control/SerialControlStreamFramer.h` depends on a project-owned stream or byte-source/write-sink contract instead of `Arduino.h` |
 | ARD-16 | done | Shrink `SerialControlModule` to firmware binding and task glue only | ARD-15 | The serial control transport keeps Arduino `Serial` ownership in adapter code, while frame parsing and message dispatch stay platform-neutral |
@@ -129,9 +129,9 @@ Native-app blocker status: follow-on cleanup and transport unification after the
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| ARD-20 | todo | Redefine the shared serial byte-channel seam around `HttpServerAdvanced::IByteChannel` | ARD-16 | Shared serial framing and transport-facing module code depend on `HttpServerAdvanced::IByteChannel` or a narrow compatibility wrapper over it rather than on a second PicoLED-local byte-channel abstraction |
-| ARD-21 | todo | Migrate firmware serial transport adapters to the `HttpServerAdvanced::IByteChannel` seam | ARD-20 | Firmware serial binding still owns configured Arduino `Serial` or `Serial1` or `Serial2` selection in adapter code, but the adapter exported to shared serial-control code presents the `HttpServerAdvanced` byte-channel contract |
-| ARD-22 | todo | Remove temporary PicoLED-local byte-stream seams and align serial transport docs | ARD-20, ARD-21 | `src/platform/IByteStream.h` is deleted or reduced to a compatibility shim with a clear removal plan, native coverage no longer depends on the temporary PicoLED-local byte-channel API, and serial transport guidance is updated to describe `HttpServerAdvanced::IByteChannel` as the shared seam instead of direct Arduino `Stream` usage |
+| ARD-20 | done | Redefine the shared serial byte-channel seam around `HttpServerAdvanced::IByteChannel` | ARD-16 | Shared serial framing and transport-facing module code depend on `HttpServerAdvanced::IByteChannel` or a narrow compatibility wrapper over it rather than on a second PicoLED-local byte-channel abstraction |
+| ARD-21 | done | Migrate firmware serial transport adapters to the `HttpServerAdvanced::IByteChannel` seam | ARD-20 | Firmware serial binding still owns configured Arduino `Serial` or `Serial1` or `Serial2` selection in adapter code, but the adapter exported to shared serial-control code presents the `HttpServerAdvanced` byte-channel contract |
+| ARD-22 | done | Remove temporary PicoLED-local byte-stream seams and align serial transport docs | ARD-20, ARD-21 | `src/platform/IByteStream.h` is deleted or reduced to a compatibility shim with a clear removal plan, native coverage no longer depends on the temporary PicoLED-local byte-channel API, and serial transport guidance is updated to describe `HttpServerAdvanced::IByteChannel` as the shared seam instead of direct Arduino `Stream` usage |
 
 ## Phase F - Shrink Native Arduino Compatibility Shims
 

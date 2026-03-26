@@ -15,29 +15,31 @@ class FakeStream : public PicoLED::IByteChannel
   public:
     explicit FakeStream(std::string input = {}) : input_(std::move(input)) {}
 
-        std::size_t available() override { return input_.size() - readIndex_; }
+    PicoLED::AvailableResult available() override { return PicoLED::AvailableBytes(input_.size() - readIndex_); }
 
-    int read() override
+    std::size_t read(const HttpServerAdvanced::span<std::uint8_t> buffer) override
     {
-        if (readIndex_ >= input_.size())
+        if (buffer.empty() || readIndex_ >= input_.size())
         {
-            return -1;
+            return 0;
         }
 
-        return static_cast<uint8_t>(input_[readIndex_++]);
+        buffer[0] = static_cast<std::uint8_t>(input_[readIndex_++]);
+        return 1;
     }
 
-    int peek() override
+    std::size_t peek(const HttpServerAdvanced::span<std::uint8_t> buffer) override
     {
-        if (readIndex_ >= input_.size())
+        if (buffer.empty() || readIndex_ >= input_.size())
         {
-            return -1;
+            return 0;
         }
 
-        return static_cast<uint8_t>(input_[readIndex_]);
+        buffer[0] = static_cast<std::uint8_t>(input_[readIndex_]);
+        return 1;
     }
 
-    std::size_t write(std::span<const std::uint8_t> buffer) override
+    std::size_t write(const HttpServerAdvanced::span<const std::uint8_t> buffer) override
     {
         if (buffer.empty())
         {

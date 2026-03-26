@@ -9,22 +9,46 @@ ArduinoByteStreamAdapter::ArduinoByteStreamAdapter(arduino::Stream& stream) : st
 {
 }
 
-std::size_t ArduinoByteStreamAdapter::available()
+AvailableResult ArduinoByteStreamAdapter::available()
 {
-    return static_cast<std::size_t>((std::max)(stream_.available(), 0));
+    return AvailableBytes(static_cast<std::size_t>((std::max)(stream_.available(), 0)));
 }
 
-int ArduinoByteStreamAdapter::read()
+std::size_t ArduinoByteStreamAdapter::read(const HttpServerAdvanced::span<std::uint8_t> buffer)
 {
-    return stream_.read();
+    if (buffer.empty())
+    {
+        return 0;
+    }
+
+    const int value = stream_.read();
+    if (value < 0)
+    {
+        return 0;
+    }
+
+    buffer[0] = static_cast<std::uint8_t>(value);
+    return 1;
 }
 
-int ArduinoByteStreamAdapter::peek()
+std::size_t ArduinoByteStreamAdapter::peek(const HttpServerAdvanced::span<std::uint8_t> buffer)
 {
-    return stream_.peek();
+    if (buffer.empty())
+    {
+        return 0;
+    }
+
+    const int value = stream_.peek();
+    if (value < 0)
+    {
+        return 0;
+    }
+
+    buffer[0] = static_cast<std::uint8_t>(value);
+    return 1;
 }
 
-std::size_t ArduinoByteStreamAdapter::write(std::span<const std::uint8_t> buffer)
+std::size_t ArduinoByteStreamAdapter::write(const HttpServerAdvanced::span<const std::uint8_t> buffer)
 {
     if (buffer.empty())
     {
