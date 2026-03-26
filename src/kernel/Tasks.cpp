@@ -1,8 +1,9 @@
 #include "kernel/Tasks.h"
 
+#include "PicoLedBuild.h"
 #include <algorithm>
 
-#ifndef NATIVE_BUILD
+#if PICOLED_RUNTIME_FREERTOS
 #include "util/FreeRTOS.h"
 #include <task.h>
 #endif
@@ -26,7 +27,7 @@ namespace
     return false;
 }
 
-#ifndef NATIVE_BUILD
+#if PICOLED_RUNTIME_FREERTOS
 void invokeKernelTaskFunction(void* context)
 {
     auto* taskFunction = static_cast<KernelTaskRegistration::TaskFunction*>(context);
@@ -103,7 +104,7 @@ bool Tasks::registerTask(KernelTaskRegistration task)
 
     KernelTaskRegistration& registeredTask = registrations_.back();
 
-#ifdef NATIVE_BUILD
+#if PICOLED_RUNTIME_HOST
     registeredTask.started = true;
     registeredTask.nativeHandle = reinterpret_cast<void*>(1);
     return true;
@@ -167,7 +168,7 @@ bool Tasks::startAll()
             continue;
         }
 
-#ifdef NATIVE_BUILD
+#if PICOLED_RUNTIME_HOST
         task.started = true;
         task.nativeHandle = reinterpret_cast<void*>(1);
 #else

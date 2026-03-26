@@ -1,5 +1,6 @@
 #include "modules/serial_control/SerialControlModule.h"
 
+#include "PicoLedBuild.h"
 #include "kernel/Tasks.h"
 #include "msgbus/MessageBus.h"
 #include "modules/serial_control/SerialControlStreamFramer.h"
@@ -7,7 +8,7 @@
 #include "platform/IByteStream.h"
 #include "util/Json.h"
 
-#ifndef NATIVE_BUILD
+#if PICOLED_PLATFORM_ARDUINO
 #include "platform/arduino/ArduinoSerialTransport.h"
 #include "util/FreeRTOS.h"
 #include <task.h>
@@ -47,7 +48,7 @@ SerialControlModule::~SerialControlModule() = default;
 bool SerialControlModule::initialize(ServiceRegistry& services)
 {
     (void)services;
-#ifndef NATIVE_BUILD
+#if PICOLED_PLATFORM_ARDUINO
     serialTransport_ = createArduinoSerialByteChannel();
     if (serialTransport_ != nullptr)
     {
@@ -74,8 +75,7 @@ bool SerialControlModule::configure(ServiceRegistry& services)
 
 void SerialControlModule::runIoLoop()
 {
-#ifdef NATIVE_BUILD
-#else
+#if PICOLED_PLATFORM_ARDUINO
     for (;;)
     {
         pollSerialIo();
@@ -84,7 +84,7 @@ void SerialControlModule::runIoLoop()
 #endif
 }
 
-#ifndef NATIVE_BUILD
+#if PICOLED_PLATFORM_ARDUINO
 void SerialControlModule::pollSerialIo()
 {
     if (streamFramer_ == nullptr)

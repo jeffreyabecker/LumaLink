@@ -6,6 +6,8 @@
 #include <string_view>
 #include <utility>
 
+#include "PicoLedBuild.h"
+
 namespace PicoLED
 {
 
@@ -167,7 +169,7 @@ void appendStripDescriptorErrors(const OutputDescriptor& descriptor, std::vector
         }
     }
 
-#if defined(ARDUINO_ARCH_RP2040) && !defined(NATIVE_BUILD)
+#if defined(ARDUINO_ARCH_RP2040) && PICOLED_PLATFORM_ARDUINO
     if (isClockedStripType(descriptor.type) && descriptor.pins.size() == 2 &&
         descriptor.pins[0] != static_cast<uint8_t>(descriptor.pins[1] + 1))
     {

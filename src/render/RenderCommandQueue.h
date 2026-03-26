@@ -6,7 +6,9 @@
 #include <utility>
 #include <vector>
 
-#ifndef NATIVE_BUILD
+#include "PicoLedBuild.h"
+
+#if PICOLED_RUNTIME_FREERTOS
 #include "util/FreeRTOS.h"
 #endif
 
@@ -92,7 +94,7 @@ class InMemoryRenderCommandQueue final : public IRenderCommandQueue
     std::deque<RenderCommandBatch> commands_{};
 };
 
-#ifndef NATIVE_BUILD
+#if PICOLED_RUNTIME_FREERTOS
 class FreeRTOSRenderCommandQueue final : public IRenderCommandQueue
 {
   public:

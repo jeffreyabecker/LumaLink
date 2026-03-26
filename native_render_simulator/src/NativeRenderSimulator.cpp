@@ -1,6 +1,8 @@
 #include "NativeRenderSimulator.h"
 
-#if !defined(NATIVE_BUILD)
+#include "PicoLedBuild.h"
+
+#if !PICOLED_PLATFORM_NATIVE
 
 #include <ostream>
 

@@ -3,6 +3,7 @@
 #include <memory>
 #include <string>
 
+#include "PicoLedBuild.h"
 #include "module/Module.h"
 #include "platform/IByteStream.h"
 
@@ -16,7 +17,7 @@ class MessageBus;
 
 class Logger;
 
-#ifndef NATIVE_BUILD
+#if PICOLED_PLATFORM_ARDUINO
 class SerialControlStreamFramer;
 #endif
 
@@ -32,7 +33,7 @@ class SerialControlModule : public Module
   private:
     void runIoLoop();
 
-#ifndef NATIVE_BUILD
+#if PICOLED_PLATFORM_ARDUINO
     void pollSerialIo();
     void processBufferedFrame(std::string_view messageId, std::string_view messageEnvelope);
 

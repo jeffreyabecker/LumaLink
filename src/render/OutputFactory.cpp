@@ -7,6 +7,7 @@
 #include <type_traits>
 #include <utility>
 
+#include "PicoLedBuild.h"
 #include "buses/PixelBus.h"
 #include "buses/ReferenceBus.h"
 #include "buses/ReferenceLightBus.h"
@@ -163,7 +164,7 @@ makeProtocol(const uint32_t pixelCount, typename TProtocol::SettingsType setting
 {
     BuiltinStripTransportSettings settings{};
 
-#if defined(ARDUINO_ARCH_RP2040) && !defined(NATIVE_BUILD)
+#if defined(ARDUINO_ARCH_RP2040) && PICOLED_PLATFORM_ARDUINO
     settings.dataPin = descriptor.pins.empty() ? -1 : descriptor.pins.front();
     settings.clockPin = descriptor.pins.size() == 2 ? descriptor.pins[1] : -1;
     settings.invert = descriptor.invertedOutput;
@@ -276,7 +277,7 @@ template <typename TProtocol>
 {
     BuiltinLightDriverSettings settings{};
 
-#if defined(ARDUINO_ARCH_RP2040) && !defined(NATIVE_BUILD)
+#if defined(ARDUINO_ARCH_RP2040) && PICOLED_PLATFORM_ARDUINO
     settings.pins['R'] = -1;
     settings.pins['G'] = -1;
     settings.pins['B'] = -1;
