@@ -51,7 +51,7 @@ Already-useful seams worth preserving:
 
 ## Relationship To Other Backlogs
 
-This backlog depends heavily on the Arduino-removal and runtime-boundary work in [999-arduino-removal-backlog.md](999-arduino-removal-backlog.md).
+The shared Arduino-removal and runtime-boundary extraction work is complete and now treated as baseline code state for this backlog.
 
 Detailed design and execution artifacts for this strategy now live in:
 
@@ -60,7 +60,7 @@ Detailed design and execution artifacts for this strategy now live in:
 
 Practical rule:
 
-- if a task is fundamentally about removing Arduino or Arduino-shaped types from shared runtime seams, do that work under `999-arduino-removal-backlog.md`,
+- if a task reopens a shared-runtime extraction seam, track it here or in a focused replacement backlog rather than restoring a retired Arduino-removal tracker,
 - if a task is fundamentally about turning the extracted runtime into a real desktop-hosted centralized engine, track it here.
 
 ## Assumptions To Preserve
@@ -79,11 +79,11 @@ Practical rule:
 - Do not treat this backlog as permission to bypass the single-writer ownership policy for render or configuration state.
 - Do not redesign firmware goals out of existence; the native app is an additional runtime target, not a declaration that device firmware is obsolete.
 
-## Phase A - Finish Shared Runtime Extraction
+## Phase A - Shared Runtime Extraction Baseline
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| NAT-01 | todo | Complete the Arduino-removal seams that block a host-owned runtime root | ARD-01 through ARD-16 | Shared runtime startup, time, persistence, logging, and control headers no longer require Arduino core or Arduino-shaped types |
+| NAT-01 | done | Complete the shared-runtime extraction that blocks a host-owned runtime root | none | Shared runtime startup, time, persistence, logging, and control headers no longer require Arduino core or Arduino-shaped types |
 | NAT-02 | todo | Split `App` into runtime orchestration plus explicit platform bootstrap adapters | NAT-01 | Shared `App` construction no longer chooses Arduino vs native boot policy internally |
 | NAT-03 | todo | Promote project-owned abstractions for time, persistence root, logging sink, and task runner into first-class runtime dependencies | NAT-01, NAT-02 | The host and firmware entrypoints both construct the same runtime graph through explicit adapters rather than hidden compile-time branches |
 
@@ -100,7 +100,7 @@ Practical rule:
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
 | NAT-07 | todo | Define a desktop-native application data-root policy for config, presets, cache, and logs | NAT-03, NAT-04 | Native runs use an explicit host-owned data root rather than a temp-directory stand-in hidden inside `App.cpp` |
-| NAT-08 | todo | Rework `ConfigurationManager` and dependent stores to operate cleanly under the project filesystem seam on desktop | NAT-07, ARD-08 through ARD-12 | Shared persistence code works the same way for host and firmware callers without leaking Arduino filesystem types |
+| NAT-08 | todo | Rework `ConfigurationManager` and dependent stores to operate cleanly under the project filesystem seam on desktop | NAT-07 | Shared persistence code works the same way for host and firmware callers without leaking Arduino filesystem types |
 | NAT-09 | todo | Separate shipped runtime assets from generated artifacts and local mutable host state | NAT-07, NAT-08 | Native packaging can distinguish built-in assets, user-edited config, cached projections, and transient outputs |
 
 ## Phase D - Turn Rendering Into A Delegation Engine
@@ -139,7 +139,7 @@ Practical rule:
 
 ## Recommended Execution Order
 
-1. Finish the Arduino-removal and shared-runtime extraction work that currently blocks a genuine host-owned runtime root.
+1. Start from the now-complete shared-runtime extraction baseline and finish the host-owned runtime root.
 2. Replace the current native-app entrypoint with a real process lifecycle and host scheduler.
 3. Move persistence and runtime assets onto explicit host policies instead of temp-directory defaults.
 4. Convert output construction from device-local buses into delegated host-owned output sinks.
