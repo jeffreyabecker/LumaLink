@@ -15,18 +15,19 @@ The current production seams are narrower than this backlog originally assumed, 
 
 Direct Arduino or Arduino-shaped dependencies currently remain in these areas:
 
-- `src/App.h`: public constructor still exposes `FS&`
-- `src/App.cpp`: includes `Arduino.h` and `LittleFS.h`, owns default filesystem selection, calls `Serial.begin`, installs the boot log sink, and drives builtin LED setup through `pinMode` and `digitalWrite`
-- `src/main.cpp`: already a thin `setup()/loop()` adapter, but still depends on the global `app` object shape defined by `App`
-- `src/util/Time.cpp`: `currentTimeMs()` still calls `millis()` directly
-- `src/msgbus/MessageBus.h`: default message timestamp path flows through `currentTimeMs()`
-- `src/kernel/ConfigurationManager.h`: public API still depends on Arduino `FS` and `File`
-- `src/kernel/ConfigurationManager.cpp`: persistence logic still assumes Arduino `File` behavior and lifecycle
-- `src/modules/serial_control/SerialControlStreamFramer.h`: shared header depends on `Arduino.h` for `arduino::Stream`
-- `src/modules/serial_control/SerialControlModule.cpp`: firmware serial adapter binds directly to `Serial`
-- `src/observability/BootLog.cpp`: boot diagnostics sink writes to `::Serial`
-- `test/native/include/Arduino.h`: host shim still provides `millis`, `Print`, `Stream`, and `String`
-- `test/native/include/FS.h`: host shim still provides Arduino-shaped `FS` and `File`
+- `src/platform/arduino/ArduinoRuntimeBootstrap.cpp`: firmware bootstrap owns the Arduino millis binding, `LittleFS`, serial startup, boot-log sink installation, and board indicator setup
+- `src/platform/arduino/ArduinoFileSystemAdapter.h`: explicit firmware adapter still depends on Arduino `FS`
+- `src/platform/arduino/ArduinoByteStreamAdapter.h`: explicit firmware byte-stream adapter still depends on Arduino `arduino::Stream`
+- `src/platform/arduino/ArduinoSerialTransport.cpp`: firmware serial transport binding owns `Serial`
+- `src/platform/arduino/ArduinoRuntimeBootstrap.cpp`: firmware boot diagnostics sink now owns the concrete serial log sink implementation
+- `test/native/include/Arduino.h`: host shim still provides `millis`, `Print`, `Stream`, and `String` for remaining compatibility coverage
+- `test/native/include/FS.h`: host shim remains for adapter-boundary compatibility coverage
+
+Required native-app blocker progress:
+
+- `ARD-08` through `ARD-12` are complete; shared persistence now runs through `src/platform/IFileSystem.h` with explicit firmware and native adapters.
+- `ARD-01` through `ARD-07` are complete once the shared time path and startup glue move behind the runtime bootstrap seam.
+- Remaining backlog work is now follow-on firmware boundary cleanup and native shim reduction rather than first-pass `native_app` blocker removal.
 
 Already-isolated seams worth preserving:
 
@@ -67,9 +68,9 @@ Native-app blocker status: required for first-pass `native_app` bring-up.
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| ARD-01 | todo | Promote the existing `currentTimeMs()` seam into the only shared-runtime timestamp path | none | Shared runtime code obtains monotonic time only through project-owned time helpers or injected providers |
-| ARD-02 | todo | Remove direct Arduino implementation details from the shared time layer | ARD-01 | `src/util/Time.cpp` no longer includes `Arduino.h`; the Arduino `millis()` binding lives in a firmware-only adapter seam |
-| ARD-03 | todo | Keep msgbus and logger default timestamping on the same project time seam | ARD-01 | `src/msgbus/MessageBus.h` and `Logger` default timestamp flow no longer rely on hidden Arduino linkage in shared code |
+| ARD-01 | done | Promote the existing `currentTimeMs()` seam into the only shared-runtime timestamp path | none | Shared runtime code obtains monotonic time only through project-owned time helpers or injected providers |
+| ARD-02 | done | Remove direct Arduino implementation details from the shared time layer | ARD-01 | `src/util/Time.cpp` no longer includes `Arduino.h`; the Arduino `millis()` binding lives in a firmware-only adapter seam |
+| ARD-03 | done | Keep msgbus and logger default timestamping on the same project time seam | ARD-01 | `src/msgbus/MessageBus.h` and `Logger` default timestamp flow no longer rely on hidden Arduino linkage in shared code |
 
 ## Phase B - Split App Runtime from Firmware Startup Glue
 
@@ -77,10 +78,10 @@ Native-app blocker status: required for first-pass `native_app` bring-up.
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| ARD-04 | todo | Separate shared `App` runtime startup from firmware-specific boot responsibilities | ARD-01 | Shared app startup no longer owns `Serial.begin`, builtin LED setup, or default filesystem singleton selection |
-| ARD-05 | todo | Remove Arduino `FS` from the `App` public surface | ARD-04, ARD-07 | `src/App.h` no longer includes `FS.h` or exposes `FS&` in the public constructor |
-| ARD-06 | todo | Reduce `src/App.cpp` to runtime orchestration only | ARD-04 | `src/App.cpp` no longer includes `Arduino.h` or `LittleFS.h`, and no longer owns board-specific boot policy |
-| ARD-07 | todo | Introduce an explicit firmware bootstrap adapter that owns `LittleFS`, serial init, and board indicator setup | ARD-04 | Arduino-specific boot glue is isolated to adapter files, while `src/main.cpp` remains a thin call-through entrypoint |
+| ARD-04 | done | Separate shared `App` runtime startup from firmware-specific boot responsibilities | ARD-01 | Shared app startup no longer owns `Serial.begin`, builtin LED setup, or default filesystem singleton selection |
+| ARD-05 | done | Remove Arduino `FS` from the `App` public surface | ARD-04, ARD-07 | `src/App.h` no longer includes `FS.h` or exposes `FS&` in the public constructor |
+| ARD-06 | done | Reduce `src/App.cpp` to runtime orchestration only | ARD-04 | `src/App.cpp` no longer includes `Arduino.h` or `LittleFS.h`, and no longer owns board-specific boot policy |
+| ARD-07 | done | Introduce an explicit firmware bootstrap adapter that owns `LittleFS`, serial init, and board indicator setup | ARD-04 | Arduino-specific boot glue is isolated to adapter files, while `src/main.cpp` remains a thin call-through entrypoint |
 
 ## Phase C - Replace Arduino Filesystem Types in Shared Code
 
@@ -93,11 +94,11 @@ Phase C migration note:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| ARD-08 | todo | Define a project-owned filesystem and file-iteration abstraction aligned with `HttpServerAdvanced::IFileSystem` | none | Shared code depends on PicoLED filesystem contracts that can directly implement or be wrapped by `HttpServerAdvanced::IFileSystem` rather than Arduino `FS` and `File` |
-| ARD-09 | todo | Add a LittleFS-backed firmware adapter for the project filesystem interface | ARD-08 | Firmware still persists through `LittleFS`, but only behind the project filesystem abstraction and any HTTP-facing file access can be satisfied without exposing Arduino types to shared code |
-| ARD-10 | todo | Add a native host filesystem adapter for the same interface | ARD-08 | Native builds and tests use the project filesystem abstraction without exposing Arduino types, with host adapters compatible with the HTTP library's host filesystem path |
-| ARD-11 | todo | Migrate `ConfigurationManager` off Arduino `FS` and `File` | ARD-09, ARD-10 | `src/kernel/ConfigurationManager.h` no longer includes `FS.h`, and its implementation uses only filesystem contracts compatible with the HTTP library abstraction |
-| ARD-12 | todo | Rewire `App` and dependent stores to consume the project filesystem seam | ARD-05, ARD-11 | `App`, `PresetValueStore`, `RenderingManager`, and related startup flow reach persistence only through the HTTP-library-compatible project filesystem seam |
+| ARD-08 | done | Define a project-owned filesystem and file-iteration abstraction aligned with `HttpServerAdvanced::IFileSystem` | none | Shared code depends on PicoLED filesystem contracts that can directly implement or be wrapped by `HttpServerAdvanced::IFileSystem` rather than Arduino `FS` and `File` |
+| ARD-09 | done | Add a LittleFS-backed firmware adapter for the project filesystem interface | ARD-08 | Firmware still persists through `LittleFS`, but only behind the project filesystem abstraction and any HTTP-facing file access can be satisfied without exposing Arduino types to shared code |
+| ARD-10 | done | Add a native host filesystem adapter for the same interface | ARD-08 | Native builds and tests use the project filesystem abstraction without exposing Arduino types, with host adapters compatible with the HTTP library's host filesystem path |
+| ARD-11 | done | Migrate `ConfigurationManager` off Arduino `FS` and `File` | ARD-09, ARD-10 | `src/kernel/ConfigurationManager.h` no longer includes `FS.h`, and its implementation uses only filesystem contracts compatible with the HTTP library abstraction |
+| ARD-12 | done | Rewire `App` and dependent stores to consume the project filesystem seam | ARD-05, ARD-11 | `App`, `PresetValueStore`, `RenderingManager`, and related startup flow reach persistence only through the HTTP-library-compatible project filesystem seam |
 
 ## Phase D - Isolate Serial and Board-Specific IO Boundaries
 
@@ -106,9 +107,9 @@ Native-app blocker status: follow-on unless a host-runtime dependency proves oth
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
 | ARD-13 | todo | Move builtin LED handling behind a board-indicator adapter | ARD-07 | Shared runtime no longer references `LED_BUILTIN`, `pinMode`, or `digitalWrite` |
-| ARD-14 | todo | Replace direct `::Serial` boot logging with an adapter-provided sink | ARD-04 | `src/observability/BootLog.cpp` no longer references `::Serial` directly |
-| ARD-15 | todo | Remove `arduino::Stream` from the shared serial framing header | none | `src/modules/serial_control/SerialControlStreamFramer.h` depends on a project-owned stream or byte-source/write-sink contract instead of `Arduino.h` |
-| ARD-16 | todo | Shrink `SerialControlModule` to firmware binding and task glue only | ARD-15 | The serial control transport keeps Arduino `Serial` ownership in adapter code, while frame parsing and message dispatch stay platform-neutral |
+| ARD-14 | done | Replace direct `::Serial` boot logging with an adapter-provided sink | ARD-04 | `src/observability/BootLog.cpp` no longer references `::Serial` directly |
+| ARD-15 | done | Remove `arduino::Stream` from the shared serial framing header | none | `src/modules/serial_control/SerialControlStreamFramer.h` depends on a project-owned stream or byte-source/write-sink contract instead of `Arduino.h` |
+| ARD-16 | done | Shrink `SerialControlModule` to firmware binding and task glue only | ARD-15 | The serial control transport keeps Arduino `Serial` ownership in adapter code, while frame parsing and message dispatch stay platform-neutral |
 
 ## Phase E - Shrink Native Arduino Compatibility Shims
 

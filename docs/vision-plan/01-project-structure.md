@@ -49,13 +49,21 @@ picoled/
 │   │   └── Kernel.h            # Forward-declares + aggregates kernel refs
 │   │
 │   ├── platform/               # Project-owned platform abstraction seams
+│   │   ├── IByteStream.h
 │   │   ├── IFileSystem.h
+│   │   ├── RuntimeBootstrap.h
 │   │   ├── arduino/            # Firmware-side platform adapters
+│   │   │   ├── ArduinoByteStreamAdapter.h
+│   │   │   ├── ArduinoByteStreamAdapter.cpp
 │   │   │   ├── ArduinoFileSystemAdapter.h
-│   │   │   └── ArduinoFileSystemAdapter.cpp
+│   │   │   ├── ArduinoFileSystemAdapter.cpp
+│   │   │   ├── ArduinoRuntimeBootstrap.cpp
+│   │   │   ├── ArduinoSerialTransport.h
+│   │   │   └── ArduinoSerialTransport.cpp
 │   │   └── native/             # Host-side platform adapters
 │   │       ├── NativeFileSystemAdapter.h
-│   │       └── NativeFileSystemAdapter.cpp
+│   │       ├── NativeFileSystemAdapter.cpp
+│   │       └── NativeRuntimeBootstrap.cpp
 │   │
 │   ├── rendering/              # Rendering runtime and effect system
 │   │   ├── RenderingManager.h  # Kernel-owned render/output runtime owner
@@ -203,7 +211,7 @@ Render/runtime convergence note:
 
 - Place firmware-owned headers (`.h` / `.hpp`) under `src/**`, typically next to their `.cpp` files.
 - Place shared platform abstraction interfaces under `src/platform/`.
-- Place concrete firmware adapters under `src/platform/arduino/` and concrete host adapters under `src/platform/native/`.
+- Place concrete firmware adapters, firmware bootstrap bindings, and firmware transport bindings under `src/platform/arduino/`, and concrete host adapters and host bootstrap bindings under `src/platform/native/`.
 - Reserve `include/` for imported/external headers and compatibility shims (`expected.hpp`, `span.hpp`, `nanorange.hpp`).
 - Prefer explicit project-relative include paths for firmware code (example: `#include "module/ModuleRegistry.h"`).
 

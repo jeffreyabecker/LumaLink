@@ -20,6 +20,7 @@ Status legend:
 This backlog now owns:
 
 - network-facing module bootstrap work such as `wifi`, `mqtt`, `mdns`, `ntp`, `http`, `ddp.control`, `e131`, and `artnet`,
+- platform transport prerequisite work needed before PicoLED can rely on platform-specific `HttpServerAdvanced` listener and peer adapters,
 - HTTP/DDP transport completion and parity work,
 - web runtime bootstrap and `ui.extensions.*` hosting,
 - palette and effect REST/web follow-on work that depends on the shared HTTP/web track.
@@ -49,25 +50,40 @@ Source backlog: [00-execution-backlog-seed.md](00-execution-backlog-seed.md)
 | P5-15 | todo | Bootstrap `mqtt` module registration and health reporting | A7, A5 | P5-14 | `mqtt` registers in the expected rank slot and exposes healthy/status metadata and planned MQTT contract surfaces |
 | P5-16 | todo | Bootstrap `mdns` module registration and health reporting | A7 | P5-15 | `mdns` registers in the expected rank slot and exposes healthy/status metadata and planned route surface |
 | P5-17 | todo | Bootstrap `ntp` module registration and health reporting | A7 | P5-16 | `ntp` registers in the expected rank slot and exposes healthy/status metadata and planned route surface |
-| P5-18 | todo | Bootstrap `http` module registration, route host shell, and health reporting | A7, A5, A6 | P5-17 | `http` registers as the HTTP route host module, exposes healthy/status metadata, and can consume the baseline module catalog query without owning it |
+| P5-18 | todo | Bootstrap `http` module registration, route host shell, and health reporting | A7, A5, A6 | P5-17, NET-02 | `http` registers as the HTTP route host module, exposes healthy/status metadata, can consume the baseline module catalog query without owning it, and starts from the platform-specific `HttpServerAdvanced::IServer` path rather than a PicoLED-local socket seam |
 | P5-19 | todo | Bootstrap `ui.extensions.*` module family registration and health reporting | A7, A6 | P5-18 | `ui.extensions.*` family modules register through the module system and expose planned extension descriptors in module metadata |
-| P5-20 | todo | Bootstrap `ddp.control` module registration and health reporting | A7, A5 | P5-19 | `ddp.control` registers in the expected rank slot and exposes healthy/status metadata and planned DDP adapter contracts |
-| P5-22 | todo | Bootstrap `e131` module registration and health reporting | A7, A5 | P5-21 | `e131` registers independently and exposes healthy/status metadata and planned ingress/config surfaces |
-| P5-23 | todo | Bootstrap `artnet` module registration and health reporting | A7, A5 | P5-22 | `artnet` registers independently and exposes healthy/status metadata and planned ingress/config surfaces |
+| P5-20 | todo | Bootstrap `ddp.control` module registration and health reporting | A7, A5 | P5-19, NET-03 | `ddp.control` registers in the expected rank slot and exposes healthy/status metadata and planned DDP adapter contracts through the platform-specific `HttpServerAdvanced::IPeer` seam |
+| P5-22 | todo | Bootstrap `e131` module registration and health reporting | A7, A5 | P5-21, NET-03 | `e131` registers independently and exposes healthy/status metadata and planned ingress/config surfaces through the shared platform peer seam |
+| P5-23 | todo | Bootstrap `artnet` module registration and health reporting | A7, A5 | P5-22, NET-03 | `artnet` registers independently and exposes healthy/status metadata and planned ingress/config surfaces through the shared platform peer seam |
 
-## Phase C - HTTP, DDP, and Web Runtime Completion
+## Phase C - HttpServerAdvanced Platform Transport Prerequisites
+
+Ownership note:
+
+- These tasks track the PicoLED-side prerequisite work needed before the `http`, `ddp.control`, `e131`, `artnet`, and host-native web/runtime work can rely on platform-specific adapters for `HttpServerAdvanced::IClient`, `IServer`, and `IPeer`.
+- The concrete adapter implementations land in the external `adv-http` dependency, but this backlog owns the readiness gate for depending on them from PicoLED modules and host-runtime plans.
+
+| ID | Status | Task | Source | Depends On | Definition of Done |
+|---|---|---|---|---|---|
+| NET-01 | todo | Define module-facing transport ownership and factory seams for `HttpServerAdvanced::IServer`, `IClient`, and `IPeer` across firmware and host builds | A5, A6, A11 | P5-17 | PicoLED modules can obtain listener, accepted-client, and datagram-peer instances through explicit platform adapter seams without embedding Pico W or host socket details in shared module code, and the ownership model stays aligned with `app-state-ownership.md` |
+| NET-02 | todo | Add firmware TCP transport adapters in `adv-http` for `IClient` and `IServer` | A5, A6 | NET-01 | The external HTTP library exposes Pico-platform listener and accepted-client adapters with stable address, port, timeout, connection, and shutdown semantics suitable for the `http` module |
+| NET-03 | todo | Add firmware UDP peer transport adapter in `adv-http` for `IPeer` with multicast support | A5, A6 | NET-01 | The external HTTP library exposes a Pico-platform datagram peer adapter with `accept()`, `sendTo()`, `beginMulticast()`, and address or port reporting semantics suitable for `ddp.control`, `e131`, and `artnet` modules |
+| NET-04 | todo | Add host-native socket transport adapters in `adv-http` for `IClient`, `IServer`, and `IPeer` and cover them with transport contract tests | A11, A9 | NET-01, NAPP-04 | Host builds can run the same module-hosted HTTP and UDP surfaces through native socket-backed adapters, and transport contract coverage exists for accept, read, write, timeout, shutdown, and multicast behavior without Arduino headers |
+
+## Phase D - HTTP, DDP, and Web Runtime Completion
 
 Source backlog: [00-execution-backlog-seed.md](00-execution-backlog-seed.md)
 
 Gate policy:
 
-- Keep this track blocked until `P5-18` is complete.
-- `P5-18` is the shell/bootstrap gate for transport-complete HTTP and web runtime work.
+- Keep HTTP listener work blocked until `P5-18` and `NET-02` are complete.
+- Keep UDP-hosted control or ingress work blocked until the owning module bootstrap task and `NET-03` are complete.
+- `P5-18` remains the shell/bootstrap gate for transport-complete HTTP and web runtime work.
 
 | ID | Status | Task | Source | Depends On | Definition of Done |
 |---|---|---|---|---|---|
-| P4-01 | blocked | Implement `http` module REST control dispatch via shared dispatcher | A5, A7 | P5-03, P3-03, P3-01 | REST commands/queries map to CQRS services only through the `http` module and shared control dispatcher |
-| P4-02 | blocked | Implement `ddp.control` module dispatch via shared dispatcher | A5, A7 | P5-03, P3-03, P3-01 | DDP control operations map to CQRS services only through the module-hosted adapter and shared control dispatcher |
+| P4-01 | blocked | Implement `http` module REST control dispatch via shared dispatcher | A5, A7 | P5-18, NET-02, P5-03, P3-03, P3-01 | REST commands and queries map to CQRS services only through the `http` module and shared control dispatcher |
+| P4-02 | blocked | Implement `ddp.control` module dispatch via shared dispatcher | A5, A7 | P5-20, NET-03, P5-03, P3-03, P3-01 | DDP control operations map to CQRS services only through the module-hosted adapter and shared control dispatcher |
 | P4-03 | blocked | Extend adapter discovery/catalog projection for `http` and `ddp.control` | A5, A7 | P5-03, P4-01, P4-02 | Discovery includes `serial.control`, `http`, and `ddp.control` capabilities consistently |
 | P4-04 | blocked | Implement web runtime bootstrap contract for metadata-driven startup through the `http` module | A6, A7 | P5-03, P4-01, P1-07 | Web app can bootstrap from runtime metadata served by the module-hosted HTTP surface |
 | P4-05 | blocked | Implement `ui.extensions.*` descriptor endpoint and mount rules | A6, A7 | P5-03, P4-04 | Module-provided settings/effect/editor extensions render correctly |
@@ -76,7 +92,7 @@ Gate policy:
 | P4-08 | blocked | Add web runtime contract tests for bootstrap payloads | A6, A9 | P5-03, P4-04 | Payload schema changes fail contract tests |
 | P4-09 | blocked | Bind file-backed HTTP routes to the shared HTTP-library-compatible filesystem seam | A6, A11 | P5-18, ARD-08, ARD-10 | The `http` module consumes file adapters compatible with `HttpServerAdvanced::IFileSystem` instead of Arduino `FS` and `File` types for static assets or other file-backed responses |
 
-## Phase D - Palette REST and Web Follow-on
+## Phase E - Palette REST and Web Follow-on
 
 Source backlog ownership: runtime palette foundations are captured in [00-execution-backlog-seed.md](00-execution-backlog-seed.md), while the REST/web follow-on tasks live here.
 
@@ -89,7 +105,7 @@ Source backlog ownership: runtime palette foundations are captured in [00-execut
 | PAL-29 | blocked | Add display-oriented palette assignment flows in the current system UI | PAL-26, PAL-27, PAL-28, PAL-20 | Users can assign palettes to the display/effect path through the same runtime catalog used by firmware |
 | PAL-32 | blocked | Add adapter parity tests for palette catalog commands and queries | PAL-24, PAL-25 | Serial and REST return equivalent outcomes for shared palette operations |
 
-## Phase E - Effects REST and Web Follow-on
+## Phase F - Effects REST and Web Follow-on
 
 Source backlog: [03-effects-implementation-backlog.md](03-effects-implementation-backlog.md)
 
@@ -101,6 +117,7 @@ Source backlog: [03-effects-implementation-backlog.md](03-effects-implementation
 ## Sequencing Notes
 
 - Build and register the network-hosting modules before expecting transport-complete HTTP or DDP behavior.
+- Treat `NET-01` through `NET-04` as the shared transport gate for any work that depends on live `HttpServerAdvanced` TCP listeners, accepted clients, or UDP peers rather than on PicoLED-local stubs.
 - Treat `P5-18` as the bootstrap gate for the rest of the HTTP/web runtime track.
 - Keep file-backed HTTP work aligned with the shared filesystem migration in [999-arduino-removal-backlog.md](999-arduino-removal-backlog.md) so host and firmware HTTP adapters do not grow a second Arduino-specific file path.
 - Keep palette and effect web work blocked until the shared HTTP adapter and web runtime surfaces exist.

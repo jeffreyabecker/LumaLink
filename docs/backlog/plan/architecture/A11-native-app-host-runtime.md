@@ -35,9 +35,8 @@ The repo now has distinct entry targets, but only one of them represents the fut
 What is still missing is the actual host-runtime architecture behind `native_app`:
 
 - `src/main_native.cpp` only calls `app.setUp()` and exits.
-- `src/App.cpp` still chooses a native temp-root filesystem internally through `appFilesystem()`.
-- `src/App.h` still exposes Arduino-shaped filesystem types in the public constructor.
-- shared persistence still centers Arduino-shaped `FS` and `File` assumptions instead of HTTP-library-compatible filesystem abstractions.
+- the new runtime bootstrap seam now owns the default logger, filesystem, and time binding, but `native_app` still relies on the global `PicoLED::app` path instead of an explicit host-owned runtime object.
+- `native_app` still uses a temp-root-oriented default native filesystem policy rather than the planned explicit `dataRoot` contract.
 - `src/kernel/Tasks.cpp` still does not execute a real host scheduler.
 - `src/msgbus/` is still a parallel-port seam instead of the live native control root.
 - `pio/env_native_app.ini` now gives us a dedicated build target, but not yet a dedicated runtime architecture, verification lane, or packaging model.
@@ -73,7 +72,7 @@ The native app should be modeled as a host process that composes the same PicoLE
 | Render host | Own frame scheduling, render-command drain, output adoption, and delegated output transmission | host render executor over `RenderPipeline` |
 | Delivery shell | Package mutable runtime state separately from built/static assets and operator-facing binaries | build and packaging docs plus native-app verification lane |
 
-The key architectural move is to stop treating `App` as both a runtime graph and a platform-policy owner. `App` should remain the shared runtime graph, while a native bootstrap/runtime-host layer constructs and injects host-native dependencies explicitly and owns the explicit `App` instance used by `native_app` instead of relying on hidden `#ifdef NATIVE_BUILD` branches in shared startup code.
+The key architectural move is to stop treating `App` as both a runtime graph and a platform-policy owner. The runtime bootstrap seam now owns the default logger, filesystem, and time-provider policy, and `App` remains the shared runtime graph. The remaining move is for `native_app` to replace the global bootstrap-owned `app` path with a dedicated native bootstrap/runtime-host object that owns an explicit `App` instance for process lifetime.
 
 Decision for the initial `native_app` architecture:
 
