@@ -4,15 +4,15 @@
 
 #ifdef NATIVE_BUILD
 #include <filesystem>
-#include <FS.h>
+#include "platform/native/NativeFileSystemAdapter.h"
 #else
 #include <LittleFS.h>
+#include "platform/arduino/ArduinoFileSystemAdapter.h"
 #endif
 
 #include "config/DeviceConfig.h"
 #include "module/ModuleRegistry.h"
 #include "observability/BootLog.h"
-#include "platform/ArduinoFileSystemAdapter.h"
 #include "util/Time.h"
 
 namespace PicoLED
@@ -24,8 +24,7 @@ namespace
 IFileSystem& appFilesystem()
 {
 #ifdef NATIVE_BUILD
-    static FS filesystem(std::filesystem::temp_directory_path() / "picoled-native-app");
-    static ArduinoFilesystemAdapter fileSystem(filesystem);
+    static NativeFileSystemAdapter fileSystem(std::filesystem::temp_directory_path() / "picoled-native-app");
     return fileSystem;
 #else
     static ArduinoFilesystemAdapter fileSystem(LittleFS);

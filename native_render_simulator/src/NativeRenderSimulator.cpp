@@ -27,7 +27,7 @@ int runCli(int argc, char** argv, std::ostream& output, std::ostream& error)
 #include <string_view>
 
 #include "NativeRenderSimulatorDetail.h"
-#include "platform/ArduinoFileSystemAdapter.h"
+#include "platform/native/NativeFileSystemAdapter.h"
 
 #include "NativeRenderSimulatorParsing.cpp"
 #include "NativeRenderSimulatorOutput.cpp"
@@ -77,8 +77,7 @@ namespace
         return false;
     }
 
-    FS filesystem(tempRoot);
-    ArduinoFilesystemAdapter fileSystemAdapter(filesystem);
+    NativeFileSystemAdapter fileSystemAdapter(tempRoot);
     ConfigurationManager configurationManager(fileSystemAdapter, "/config");
     if (!configurationManager.begin())
     {

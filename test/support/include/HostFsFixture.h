@@ -6,9 +6,7 @@
 #include <string>
 #include <system_error>
 
-#include <FS.h>
-
-#include "platform/ArduinoFileSystemAdapter.h"
+#include "platform/native/NativeFileSystemAdapter.h"
 
 namespace PicoLED::Test
 {
@@ -17,8 +15,7 @@ class HostFsFixture
 {
   public:
     HostFsFixture()
-        : rootPath_(std::filesystem::temp_directory_path() / uniqueDirectoryName()), filesystem_(rootPath_),
-          fileSystemAdapter_(filesystem_)
+        : rootPath_(std::filesystem::temp_directory_path() / uniqueDirectoryName()), fileSystemAdapter_(rootPath_)
     {
         std::error_code errorCode;
         std::filesystem::remove_all(rootPath_, errorCode);
@@ -45,8 +42,7 @@ class HostFsFixture
     }
 
     std::filesystem::path rootPath_;
-    FS filesystem_;
-    ArduinoFilesystemAdapter fileSystemAdapter_;
+  NativeFileSystemAdapter fileSystemAdapter_;
 };
 
 } // namespace PicoLED::Test

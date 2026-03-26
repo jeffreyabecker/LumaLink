@@ -66,7 +66,7 @@ The native app should be modeled as a host process that composes the same PicoLE
 | Layer | Responsibility | Expected Seams |
 |---|---|---|
 | Native app entry | Parse arguments, resolve runtime paths, choose startup policy, map shutdown/faults to process exit codes | `src/main_native.cpp` plus new native bootstrap helpers |
-| Host platform adapters | Provide filesystem roots, time source, log sinks, signal handling, process stop requests, and other host-only dependency bindings | project-owned platform abstraction files under `src/platform/` plus any native-app-specific bootstrap code |
+| Host platform adapters | Provide filesystem roots, time source, log sinks, signal handling, process stop requests, and other host-only dependency bindings | shared seams under `src/platform/`, concrete adapters under `src/platform/arduino/` or `src/platform/native/`, plus any native-app-specific bootstrap code |
 | Native runtime host | Own the host-native dependency bundle and the explicit `App` instance lifetime for `native_app` | new native bootstrap/runtime-host type |
 | Shared runtime graph | Own `ConfigurationManager`, `RenderingManager`, `RenderPipeline`, `ModuleManager`, `MessageBus`, `Tasks`, and logger | `App` remains the shared runtime graph |
 | Control host | Run module-hosted HTTP and future host adapters over shared control/runtime seams | `http` module and future host-capable control modules |

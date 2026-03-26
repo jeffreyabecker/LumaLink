@@ -29,7 +29,8 @@ LumaWave include policy:
 
 Platform abstraction placement policy:
 
-- Put in-tree platform abstraction seams and their project-owned adapters under `src/platform/`.
+- Put shared in-tree platform abstraction seams under `src/platform/`.
+- Put concrete firmware adapters under `src/platform/arduino/` and concrete host adapters under `src/platform/native/`.
 - Keep domain owners such as managers, modules, and render code dependent on those seams rather than burying platform adapter types inside subsystem folders such as `kernel/`.
 - Prefer includes such as `#include "platform/IFileSystem.h"` for project-owned platform seams.
 

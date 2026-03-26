@@ -48,10 +48,14 @@ picoled/
 │   │   ├── HardwareManager.cpp
 │   │   └── Kernel.h            # Forward-declares + aggregates kernel refs
 │   │
-│   ├── platform/               # Project-owned platform abstraction seams and adapters
+│   ├── platform/               # Project-owned platform abstraction seams
 │   │   ├── IFileSystem.h
-│   │   ├── ArduinoFileSystemAdapter.h
-│   │   └── ArduinoFileSystemAdapter.cpp
+│   │   ├── arduino/            # Firmware-side platform adapters
+│   │   │   ├── ArduinoFileSystemAdapter.h
+│   │   │   └── ArduinoFileSystemAdapter.cpp
+│   │   └── native/             # Host-side platform adapters
+│   │       ├── NativeFileSystemAdapter.h
+│   │       └── NativeFileSystemAdapter.cpp
 │   │
 │   ├── rendering/              # Rendering runtime and effect system
 │   │   ├── RenderingManager.h  # Kernel-owned render/output runtime owner
@@ -198,7 +202,8 @@ Render/runtime convergence note:
 ## Header Placement Convention
 
 - Place firmware-owned headers (`.h` / `.hpp`) under `src/**`, typically next to their `.cpp` files.
-- Place project-owned platform abstraction seams and concrete platform adapters under `src/platform/`.
+- Place shared platform abstraction interfaces under `src/platform/`.
+- Place concrete firmware adapters under `src/platform/arduino/` and concrete host adapters under `src/platform/native/`.
 - Reserve `include/` for imported/external headers and compatibility shims (`expected.hpp`, `span.hpp`, `nanorange.hpp`).
 - Prefer explicit project-relative include paths for firmware code (example: `#include "module/ModuleRegistry.h"`).
 

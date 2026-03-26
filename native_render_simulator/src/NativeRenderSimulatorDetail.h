@@ -10,7 +10,6 @@
 #include <vector>
 
 #include <ArduinoJson.h>
-#include <FS.h>
 
 #include "ColorTypes.h"
 #include "kernel/ConfigurationManager.h"

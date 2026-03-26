@@ -1,4 +1,4 @@
-#include "platform/ArduinoFileSystemAdapter.h"
+#include "platform/arduino/ArduinoFileSystemAdapter.h"
 
 #include <memory>
 #include <utility>
