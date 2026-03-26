@@ -1,7 +1,5 @@
 #pragma once
 
-#include <FS.h>
-
 #include <memory>
 #include <ranges>
 #include <string_view>
@@ -16,6 +14,7 @@
 #include "module/ModuleManager.h"
 #include "msgbus/MessageBus.h"
 #include "observability/Logger.h"
+#include "platform/IFileSystem.h"
 #include "render/RenderCommandQueue.h"
 #include "render/RenderPipeline.h"
 
@@ -26,7 +25,7 @@ class App
 {
   public:
     App();
-    explicit App(Logger& logger, FS& filesystem, const char* configPath = "/config");
+    explicit App(Logger& logger, IFileSystem& filesystem, const char* configPath = "/config");
 
     [[nodiscard]] bool add(ModuleRegistration registration);
     [[nodiscard]] ModuleManager::ModuleRange modules() const;
@@ -48,7 +47,7 @@ class App
   private:
     [[nodiscard]] ServiceRegistry makeServices() const;
 
-    FS* filesystem_ = nullptr;
+    IFileSystem* filesystem_ = nullptr;
     std::unique_ptr<Logger> ownedLogger_{};
     Logger* logger_ = nullptr;
     ConfigurationManager configurationManager_;

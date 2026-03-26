@@ -7,7 +7,7 @@
 namespace PicoLED
 {
 
-ConfigurationManager::ConfigurationManager(FS& filesystem, const char* configPath)
+ConfigurationManager::ConfigurationManager(IFileSystem& filesystem, const char* configPath)
     : filesystem_(filesystem), configPath_(configPath)
 {
 }
@@ -47,8 +47,8 @@ ConfigDocument ConfigurationManager::readDocument(std::string_view documentKey)
         return ConfigDocument{};
     }
 
-    File file = filesystem_.open(path.c_str(), "r");
-    if (!file)
+    FileHandle file = filesystem_.open(path, FileOpenMode::Read);
+    if (!file || !file->valid())
     {
         return ConfigDocument{};
     }
@@ -56,15 +56,18 @@ ConfigDocument ConfigurationManager::readDocument(std::string_view documentKey)
     ConfigDocument document;
     document.exists = true;
 
-    const size_t fileSize = static_cast<size_t>(file.size());
-    document.content.resize(fileSize);
-    if (fileSize > 0)
+    const std::optional<std::size_t> fileSize = file->size();
+    if (fileSize.has_value())
     {
-        const size_t bytesRead = file.readBytes(reinterpret_cast<char*>(document.content.data()), fileSize);
-        document.content.resize(bytesRead);
+        document.content.resize(*fileSize);
+        if (*fileSize > 0)
+        {
+            const std::size_t bytesRead = file->read(document.content);
+            document.content.resize(bytesRead);
+        }
     }
 
-    file.close();
+    file->close();
     return document;
 }
 
@@ -78,17 +81,17 @@ bool ConfigurationManager::writeDocument(std::string_view documentKey, std::span
     const std::string finalPath = documentPath(documentKey);
     const std::string tempPath = finalPath + ".tmp";
 
-    File tempFile = filesystem_.open(tempPath.c_str(), "w");
-    if (!tempFile)
+    FileHandle tempFile = filesystem_.open(tempPath, FileOpenMode::Write);
+    if (!tempFile || !tempFile->valid())
     {
         return false;
     }
 
-    const size_t bytesWritten = content.empty() ? 0 : tempFile.write(content.data(), content.size());
+    const std::size_t bytesWritten = content.empty() ? 0 : tempFile->write(content);
     const bool writeSucceeded = content.empty() || bytesWritten == content.size();
 
-    tempFile.flush();
-    tempFile.close();
+    tempFile->flush();
+    tempFile->close();
 
     if (!writeSucceeded)
     {
@@ -110,6 +113,7 @@ bool ConfigurationManager::writeDocument(std::string_view documentKey, std::span
 
     return true;
 }
+
 bool ConfigurationManager::removeDocument(std::string_view documentKey)
 {
     const std::string path = documentPath(documentKey);
@@ -130,8 +134,8 @@ std::vector<std::string> ConfigurationManager::listDocuments(std::string_view di
         return documentKeys;
     }
 
-    File directory = filesystem_.open(path.c_str(), "r");
-    if (!directory || !directory.isDirectory())
+    FileHandle directory = filesystem_.open(path, FileOpenMode::Read);
+    if (!directory || !directory->valid() || !directory->isDirectory())
     {
         return documentKeys;
     }
@@ -146,7 +150,7 @@ std::vector<std::string> ConfigurationManager::listDocuments(std::string_view di
         directoryKey.remove_suffix(1);
     }
 
-    collectDocumentKeys(directory, {}, documentKeys);
+    collectDocumentKeys(*directory, {}, documentKeys);
     std::sort(documentKeys.begin(), documentKeys.end());
     return documentKeys;
 }
@@ -186,12 +190,13 @@ std::string ConfigurationManager::documentPath(std::string_view documentKey) con
     return path;
 }
 
-void ConfigurationManager::collectDocumentKeys(File& directory, std::string_view relativePrefix,
+void ConfigurationManager::collectDocumentKeys(IFile& directory, std::string_view relativePrefix,
                                                std::vector<std::string>& documentKeys) const
 {
-    for (File entry = directory.openNextFile(); entry; entry = directory.openNextFile())
+    for (FileHandle entry = directory.openNextFile(); entry != nullptr && entry->valid();
+         entry = directory.openNextFile())
     {
-        std::string entryName = entry.name();
+        std::string entryName = entry->name();
         const std::string::size_type separatorIndex = entryName.find_last_of("/\\");
         if (separatorIndex != std::string::npos)
         {
@@ -212,9 +217,9 @@ void ConfigurationManager::collectDocumentKeys(File& directory, std::string_view
 
         childKey += entryName;
 
-        if (entry.isDirectory())
+        if (entry->isDirectory())
         {
-            collectDocumentKeys(entry, childKey, documentKeys);
+            collectDocumentKeys(*entry, childKey, documentKeys);
             continue;
         }
 

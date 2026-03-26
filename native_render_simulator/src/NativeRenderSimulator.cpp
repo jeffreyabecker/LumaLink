@@ -27,6 +27,7 @@ int runCli(int argc, char** argv, std::ostream& output, std::ostream& error)
 #include <string_view>
 
 #include "NativeRenderSimulatorDetail.h"
+#include "platform/ArduinoFileSystemAdapter.h"
 
 #include "NativeRenderSimulatorParsing.cpp"
 #include "NativeRenderSimulatorOutput.cpp"
@@ -77,7 +78,8 @@ namespace
     }
 
     FS filesystem(tempRoot);
-    ConfigurationManager configurationManager(filesystem, "/config");
+    ArduinoFilesystemAdapter fileSystemAdapter(filesystem);
+    ConfigurationManager configurationManager(fileSystemAdapter, "/config");
     if (!configurationManager.begin())
     {
         message = "Failed to initialize native simulator configuration manager";

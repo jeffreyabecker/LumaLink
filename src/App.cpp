@@ -4,6 +4,7 @@
 
 #ifdef NATIVE_BUILD
 #include <filesystem>
+#include <FS.h>
 #else
 #include <LittleFS.h>
 #endif
@@ -11,6 +12,7 @@
 #include "config/DeviceConfig.h"
 #include "module/ModuleRegistry.h"
 #include "observability/BootLog.h"
+#include "platform/ArduinoFileSystemAdapter.h"
 #include "util/Time.h"
 
 namespace PicoLED
@@ -19,13 +21,15 @@ namespace PicoLED
 namespace
 {
 
-FS& appFilesystem()
+IFileSystem& appFilesystem()
 {
 #ifdef NATIVE_BUILD
     static FS filesystem(std::filesystem::temp_directory_path() / "picoled-native-app");
-    return filesystem;
+    static ArduinoFilesystemAdapter fileSystem(filesystem);
+    return fileSystem;
 #else
-    return LittleFS;
+    static ArduinoFilesystemAdapter fileSystem(LittleFS);
+    return fileSystem;
 #endif
 }
 
@@ -41,7 +45,7 @@ App::App()
     renderingManager_.bindRenderCommandQueue(renderCommandQueue_);
 }
 
-App::App(Logger& logger, FS& filesystem, const char* configPath)
+App::App(Logger& logger, IFileSystem& filesystem, const char* configPath)
     : filesystem_(&filesystem), logger_(&logger), configurationManager_(filesystem, configPath),
       hardwareManager_(configurationManager_), paletteManager_(), presetValueStore_(configurationManager_),
       effectManager_(), renderingManager_(configurationManager_),

@@ -27,6 +27,12 @@ LumaWave include policy:
 - Do not expose LumaWave types from PicoLED public headers when avoidable.
 - In `.cpp` files and other private implementation seams, prefer the narrowest LumaWave headers needed for the concrete types in use.
 
+Platform abstraction placement policy:
+
+- Put in-tree platform abstraction seams and their project-owned adapters under `src/platform/`.
+- Keep domain owners such as managers, modules, and render code dependent on those seams rather than burying platform adapter types inside subsystem folders such as `kernel/`.
+- Prefer includes such as `#include "platform/IFileSystem.h"` for project-owned platform seams.
+
 Canonical color alias policy:
 
 - Use `PicoLED::Color` as the single project alias for `lw::Rgbcw16Color`.

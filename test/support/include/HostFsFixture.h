@@ -8,13 +8,17 @@
 
 #include <FS.h>
 
+#include "platform/ArduinoFileSystemAdapter.h"
+
 namespace PicoLED::Test
 {
 
 class HostFsFixture
 {
   public:
-    HostFsFixture() : rootPath_(std::filesystem::temp_directory_path() / uniqueDirectoryName()), filesystem_(rootPath_)
+    HostFsFixture()
+        : rootPath_(std::filesystem::temp_directory_path() / uniqueDirectoryName()), filesystem_(rootPath_),
+          fileSystemAdapter_(filesystem_)
     {
         std::error_code errorCode;
         std::filesystem::remove_all(rootPath_, errorCode);
@@ -29,7 +33,7 @@ class HostFsFixture
     HostFsFixture(const HostFsFixture&) = delete;
     HostFsFixture& operator=(const HostFsFixture&) = delete;
 
-    [[nodiscard]] FS& filesystem() { return filesystem_; }
+    [[nodiscard]] IFileSystem& filesystem() { return fileSystemAdapter_; }
 
     [[nodiscard]] const std::filesystem::path& rootPath() const { return rootPath_; }
 
@@ -42,6 +46,7 @@ class HostFsFixture
 
     std::filesystem::path rootPath_;
     FS filesystem_;
+    ArduinoFilesystemAdapter fileSystemAdapter_;
 };
 
 } // namespace PicoLED::Test

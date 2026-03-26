@@ -1,12 +1,12 @@
 #pragma once
 
-#include <FS.h>
-
 #include <cstdint>
 #include <span>
 #include <string>
 #include <string_view>
 #include <vector>
+
+#include "platform/IFileSystem.h"
 
 namespace PicoLED
 {
@@ -20,7 +20,7 @@ struct ConfigDocument
 class ConfigurationManager
 {
   public:
-    explicit ConfigurationManager(FS& filesystem, const char* configPath);
+    explicit ConfigurationManager(IFileSystem& filesystem, const char* configPath);
 
     bool begin();
     [[nodiscard]] bool ready() const;
@@ -32,10 +32,10 @@ class ConfigurationManager
   private:
     [[nodiscard]] bool ensureParentDirectory(std::string_view documentKey);
     [[nodiscard]] std::string documentPath(std::string_view documentKey) const;
-    void collectDocumentKeys(File& directory, std::string_view relativePrefix,
+    void collectDocumentKeys(IFile& directory, std::string_view relativePrefix,
                              std::vector<std::string>& documentKeys) const;
 
-    FS& filesystem_;
+    IFileSystem& filesystem_;
     std::string configPath_;
     bool initialized_ = false;
 };
