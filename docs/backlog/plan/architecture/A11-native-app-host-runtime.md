@@ -37,6 +37,7 @@ What is still missing is the actual host-runtime architecture behind `native_app
 - `src/main_native.cpp` only calls `app.setUp()` and exits.
 - `src/App.cpp` still chooses a native temp-root filesystem internally through `appFilesystem()`.
 - `src/App.h` still exposes Arduino-shaped filesystem types in the public constructor.
+- shared persistence still centers Arduino-shaped `FS` and `File` assumptions instead of HTTP-library-compatible filesystem abstractions.
 - `src/kernel/Tasks.cpp` still does not execute a real host scheduler.
 - `src/msgbus/` is still a parallel-port seam instead of the live native control root.
 - `pio/env_native_app.ini` now gives us a dedicated build target, but not yet a dedicated runtime architecture, verification lane, or packaging model.
@@ -49,10 +50,12 @@ What is still missing is the actual host-runtime architecture behind `native_app
 4. Control-domain ownership and render-domain ownership remain separate on host builds just as they do in the firmware architecture.
 5. Module-hosted HTTP, serial, and future DDP surfaces remain thin adapters over shared control/runtime seams.
 6. Static web serving on host builds uses the HTTP library's filesystem abstraction rather than ad hoc file-serving code.
-7. Native persistence uses an explicit host data-root layout for config, presets, cache, logs, and runtime scratch data.
-8. Delegated outputs remain downstream sinks; they do not become authoritative state owners.
-9. Startup, degraded operation, and shutdown produce structured diagnostics and stable process exit behavior.
-10. `native_app` is validated and delivered as a target distinct from the simulator and from embedded firmware.
+7. Shared persistence and file-backed host services migrate away from Arduino `FS` and `File` toward filesystem seams that are directly compatible with `HttpServerAdvanced::IFileSystem`.
+8. Native persistence uses an explicit host data-root layout for config, presets, cache, logs, and runtime scratch data.
+9. Delegated outputs remain downstream sinks; they do not become authoritative state owners.
+10. Startup, degraded operation, and shutdown produce structured diagnostics and stable process exit behavior.
+11. Shared task registration and execution rely on project-owned task or executor seams that can be backed by FreeRTOS on firmware and host executors on native builds.
+12. `native_app` is validated and delivered as a target distinct from the simulator and from embedded firmware.
 
 ## Design Summary
 
@@ -63,13 +66,21 @@ The native app should be modeled as a host process that composes the same PicoLE
 | Layer | Responsibility | Expected Seams |
 |---|---|---|
 | Native app entry | Parse arguments, resolve runtime paths, choose startup policy, map shutdown/faults to process exit codes | `src/main_native.cpp` plus new native bootstrap helpers |
-| Host platform adapters | Provide filesystem roots, time source, log sinks, signal handling, and process stop requests | new native runtime adapter files under `src/` or `native_app/` |
-| Shared runtime graph | Own `ConfigurationManager`, `RenderingManager`, `RenderPipeline`, `ModuleManager`, `MessageBus`, `Tasks`, and logger | evolved `App` or a renamed runtime root |
+| Host platform adapters | Provide filesystem roots, time source, log sinks, signal handling, process stop requests, and other host-only dependency bindings | new native runtime adapter files under `src/` or `native_app/` |
+| Native runtime host | Own the host-native dependency bundle and the explicit `App` instance lifetime for `native_app` | new native bootstrap/runtime-host type |
+| Shared runtime graph | Own `ConfigurationManager`, `RenderingManager`, `RenderPipeline`, `ModuleManager`, `MessageBus`, `Tasks`, and logger | `App` remains the shared runtime graph |
 | Control host | Run module-hosted HTTP and future host adapters over shared control/runtime seams | `http` module and future host-capable control modules |
 | Render host | Own frame scheduling, render-command drain, output adoption, and delegated output transmission | host render executor over `RenderPipeline` |
 | Delivery shell | Package mutable runtime state separately from built/static assets and operator-facing binaries | build and packaging docs plus native-app verification lane |
 
-The key architectural move is to stop treating `App` as both a runtime graph and a platform-policy owner. The host process should build a runtime graph through explicit dependencies, not through hidden `#ifdef NATIVE_BUILD` branches in shared startup code.
+The key architectural move is to stop treating `App` as both a runtime graph and a platform-policy owner. `App` should remain the shared runtime graph, while a native bootstrap/runtime-host layer constructs and injects host-native dependencies explicitly and owns the explicit `App` instance used by `native_app` instead of relying on hidden `#ifdef NATIVE_BUILD` branches in shared startup code.
+
+Decision for the initial `native_app` architecture:
+
+- `native_app` should not rely on the global `PicoLED::app` singleton as its runtime root.
+- `App` remains the shared runtime graph type.
+- A native bootstrap or runtime-host object should own the host-native dependency bundle and the explicit `App` instance used by `native_app`.
+- The existing global `PicoLED::app` shape may remain temporarily for Arduino entrypoint compatibility while shared runtime seams are still being extracted.
 
 ## Entrypoint Contract
 
@@ -84,12 +95,36 @@ The future `native_app` entrypoint should follow this shape:
 7. Wait for shutdown or fatal fault.
 8. Stop cleanly and map result to process exit code.
 
+Startup-input policy for the initial `native_app` implementation:
+
+- Use CLI flags only for native-app-specific startup inputs.
+- Do not add a separate native-only config file or environment-variable policy in the first pass.
+- Keep host-process bootstrap concerns such as path selection and bind policy in the CLI surface.
+- Keep long-lived PicoLED runtime behavior in the normal persisted runtime configuration under the resolved data root rather than creating a second native-only settings plane.
+- The only required startup path input in the first pass is `dataRoot`.
+- `assetRoot` and `configRoot` should be derived from `dataRoot` rather than accepted as independent required inputs.
+
 Recommended startup inputs:
 
-- `dataRoot`: root for mutable config, presets, logs, cache, and runtime scratch data.
-- `assetRoot`: root for shipped static web assets when not embedded into the installation layout.
-- `listenAddress` / `listenPort`: host control-surface bind policy.
-- `runMode`: foreground/service-test/dev-friendly execution mode if needed later.
+- `dataRoot`: the primary startup path input; root for mutable config, presets, logs, cache, runtime scratch data, and derived static-asset hosting.
+- `assetRoot`: derived as `${dataRoot}/www` in the first pass.
+- `configRoot`: derived as `${dataRoot}/config` in the first pass.
+- `listenAddress` / `listenPort`: optional host control-surface bind policy when live host control surfaces land.
+- `runMode`: `foreground` or `service` in the first pass, without modeling OS-specific service-manager integration yet.
+
+Recommended first-pass CLI flags:
+
+- `--data-root <path>` with default `${workspaceRoot}/data`
+- `--mode <foreground|service>` with default `foreground`
+- `--help`
+
+Recommended first-pass parsing rule:
+
+- `native_app` should accept a small explicit CLI contract for host bootstrap concerns only, then hand off all persisted runtime behavior to the normal PicoLED configuration model loaded from `dataRoot`.
+- On Windows, the first-pass default `dataRoot` should be the repo-local `data/` directory.
+- The initial service mode should be a lifecycle mode only; do not model Windows-specific service registration or SCM integration in Phase A.
+- `src/main_native.cpp` should construct a native runtime-host/bootstrap object that owns both the host-native dependency bundle and the explicit `App` instance for the process lifetime.
+- In Phase A, `service` mode should change almost nothing beyond mode labeling and any later logging-policy hooks; it should not introduce platform-specific lifecycle behavior yet.
 
 The native simulator should remain separate. It is acceptable for the simulator to keep a temp-root-oriented policy while `native_app` moves to a durable host data root.
 
@@ -156,6 +191,19 @@ Required handoff rules:
 - no transport adapter writes render-owned structures directly,
 - no module bypasses the configuration or render owners just because the host process has more CPU or RAM.
 
+### Portable Task Runtime Policy
+
+The portability target is not "make FreeRTOS run everywhere". The target is to keep PicoLED task roles stable while moving platform-specific task APIs behind a project-owned seam.
+
+That means:
+
+- shared runtime code should describe logical task roles, ownership, pacing, and shutdown through PicoLED task or executor contracts rather than through direct `xTaskCreate*`, `TaskHandle_t`, or host-thread calls,
+- firmware builds may continue to realize those contracts with FreeRTOS-backed adapters,
+- `native_app` should realize the same contracts with host executors or threads,
+- lifecycle operations such as start, stop, join, cancellation, and health reporting should be modeled once at the PicoLED seam and mapped to the underlying platform runtime.
+
+The goal is portability of ownership and lifecycle semantics, not identical platform primitives.
+
 ## Persistence and Runtime Asset Policy
 
 `native_app` needs an explicit host data-root contract. The current `App.cpp` temp directory policy is useful for tests and simulator flows, but it is not a valid long-lived app policy.
@@ -169,6 +217,24 @@ Recommended mutable data-root layout:
 | `logs/` | structured logs and rotation-friendly text logs |
 | `cache/` | rebuildable projections, catalogs, or intermediate runtime assets |
 | `runtime/` | PID files, sockets, temp outputs, and scratch state safe to delete |
+
+First-pass derived path policy:
+
+- `configRoot = ${dataRoot}/config`
+- `assetRoot = ${dataRoot}/www`
+- On Windows, default `dataRoot` to the repo-local `data/` path unless the CLI explicitly overrides it.
+
+First-pass directory creation policy:
+
+- Create mutable runtime directories automatically when missing.
+- This includes `config/`, `logs/`, `cache/`, and `runtime/` under `dataRoot`.
+- Do not silently invent shipped web assets under `assetRoot`; missing expected web assets should remain observable as a startup or readiness problem rather than being auto-generated.
+
+Filesystem migration policy:
+
+- Stop treating Arduino `FS` and `File` as the shared-runtime filesystem model.
+- Move shared persistence, file lookup, and static-asset hosting toward filesystem contracts that can either implement or be wrapped directly by `HttpServerAdvanced::IFileSystem`.
+- Prefer one compatible path model for both persisted host data access and HTTP static-file access rather than maintaining separate Arduino-flavored and HTTP-flavored abstractions.
 
 Recommended static asset policy:
 
@@ -198,7 +264,7 @@ The host-native design does, however, gain one useful implementation seam from `
 - the library already provides a host-compatible `Compat::PosixFS`,
 - native static-file serving should use that abstraction rather than introducing a second host-only file-serving path.
 
-That implies the native app can mount static assets through the HTTP module using the library's existing filesystem abstraction while still keeping application config and runtime persistence under PicoLED-owned filesystem policy.
+That implies the native app should not just mount static assets through the HTTP module using the library's existing filesystem abstraction. The broader migration should also retire Arduino-shaped filesystem coupling from shared runtime code so PicoLED-owned persistence seams and HTTP file-serving seams are compatible by construction.
 
 ## Delegated Output Model
 
@@ -250,15 +316,25 @@ Required host-runtime behavior:
 - graceful stop that quiesces listeners before tearing down runtime ownership roots,
 - stable process exit codes for clean stop, startup fault, and runtime fatal fault.
 
+Recommended first-pass startup result categories:
+
+- invalid CLI
+- bootstrap/path failure
+- startup dependency failure
+- degraded but running
+- runtime fatal fault
+- clean stop
+
 ## Migration Shape
 
 The recommended sequence is:
 
 1. remove hidden platform policy from `App`,
-2. add explicit native bootstrap and runtime-path policy,
-3. add a real host scheduler and render executor,
-4. move host persistence to a durable data-root layout,
-5. make msgbus and module-hosted HTTP part of the live native control host,
-6. add delegated outputs, verification, and delivery lanes.
+2. replace Arduino-shaped shared filesystem assumptions with HTTP-compatible filesystem seams,
+3. add explicit native bootstrap and runtime-path policy,
+4. introduce project-owned task and executor seams with native and FreeRTOS adapters,
+5. move host persistence to a durable data-root layout,
+6. make msgbus and module-hosted HTTP part of the live native control host,
+7. add delegated outputs, verification, and delivery lanes.
 
 This lets the repo preserve the working simulator and embedded targets while turning `native_app` into its own first-class runtime.

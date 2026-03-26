@@ -6,6 +6,13 @@ PicoLED uses FreeRTOS to isolate concerns into dedicated tasks, replacing WLED's
 
 Inter-task communication uses FreeRTOS queues and mutexes — never volatile flags, busy-wait loops, or bare shared globals.
 
+Portability rule:
+
+- This document defines PicoLED task roles, ownership, priorities, pacing, and handoff policy.
+- Shared runtime code should depend on project-owned task and executor seams rather than directly on FreeRTOS APIs.
+- Direct `xTaskCreate*`, `TaskHandle_t`, `vTaskDelay*`, queue, and mutex calls belong in firmware adapters or platform-runtime bindings that realize these roles on FreeRTOS.
+- Native builds should realize the same logical roles through host executors or threads without changing ownership or handoff semantics.
+
 ---
 
 ## Task Map
@@ -207,6 +214,8 @@ void moduleLoopTaskFn(void *param)
 ---
 
 ## Task Creation
+
+The code below is the firmware realization of the task architecture, not the shared-runtime contract. The shared runtime should register logical task roles and lifecycle requirements through PicoLED-owned seams; firmware startup is then free to map those roles onto FreeRTOS task creation.
 
 All three tasks are created after the kernel boot sequence completes (services constructed, modules registered, configured, and set up). The `Kernel` or `main.cpp` owns the task handles for shutdown.
 

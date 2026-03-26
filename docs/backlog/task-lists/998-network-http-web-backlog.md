@@ -74,6 +74,7 @@ Gate policy:
 | P4-06 | blocked | Implement conflict/override UX diagnostics projection | A6, A8 | P5-03, P4-04 | UI can display active overrides and reasons |
 | P4-07 | blocked | Add adapter parity tests across REST/Serial/DDP | A5, A9 | P5-03, P0-09, P3-09, P4-01, P4-02 | Shared operations produce equivalent status/state outcomes |
 | P4-08 | blocked | Add web runtime contract tests for bootstrap payloads | A6, A9 | P5-03, P4-04 | Payload schema changes fail contract tests |
+| P4-09 | blocked | Bind file-backed HTTP routes to the shared HTTP-library-compatible filesystem seam | A6, A11 | P5-18, ARD-08, ARD-10 | The `http` module consumes file adapters compatible with `HttpServerAdvanced::IFileSystem` instead of Arduino `FS` and `File` types for static assets or other file-backed responses |
 
 ## Phase D - Palette REST and Web Follow-on
 
@@ -101,6 +102,7 @@ Source backlog: [03-effects-implementation-backlog.md](03-effects-implementation
 
 - Build and register the network-hosting modules before expecting transport-complete HTTP or DDP behavior.
 - Treat `P5-18` as the bootstrap gate for the rest of the HTTP/web runtime track.
+- Keep file-backed HTTP work aligned with the shared filesystem migration in [999-arduino-removal-backlog.md](999-arduino-removal-backlog.md) so host and firmware HTTP adapters do not grow a second Arduino-specific file path.
 - Keep palette and effect web work blocked until the shared HTTP adapter and web runtime surfaces exist.
 - Preserve serial-first parity and runtime metadata work in the source domain backlogs; this backlog starts where HTTP/web parity begins.
 

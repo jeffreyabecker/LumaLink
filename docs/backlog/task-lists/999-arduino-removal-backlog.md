@@ -35,6 +35,12 @@ Already-isolated seams worth preserving:
 - `src/observability/Logger.h` already has a sink callback model and injectable timestamp provider
 - `ConfigurationManager` already owns persistence centrally instead of scattering raw filesystem calls through modules
 
+Filesystem migration target to preserve while doing this work:
+
+- retire Arduino-shaped `FS` and `File` coupling from shared runtime code,
+- prefer filesystem seams that can directly implement or be wrapped by `HttpServerAdvanced::IFileSystem`,
+- keep one compatible filesystem model for shared persistence and HTTP file-backed serving rather than carrying separate Arduino and HTTP abstractions.
+
 FreeRTOS task context to preserve while doing this work:
 
 - This backlog documents Arduino-removal boundaries only; it does not retarget the task architecture defined in `docs/vision-plan/11-freertos-tasks.md`.
@@ -68,13 +74,18 @@ Non-goals for this backlog:
 
 ## Phase C - Replace Arduino Filesystem Types in Shared Code
 
+Phase C migration note:
+
+- The target is not to invent a second project-local filesystem model that then needs another bridge for HTTP.
+- The target is to move shared code onto filesystem seams that are directly compatible with `HttpServerAdvanced::IFileSystem` while still allowing a firmware `LittleFS` adapter and a native host adapter.
+
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| ARD-08 | todo | Define a project-owned filesystem and file-iteration abstraction for persistence | none | Shared code depends on PicoLED filesystem contracts rather than Arduino `FS` and `File` |
-| ARD-09 | todo | Add a LittleFS-backed firmware adapter for the project filesystem interface | ARD-08 | Firmware still persists through `LittleFS`, but only behind the project filesystem abstraction |
-| ARD-10 | todo | Add a native host filesystem adapter for the same interface | ARD-08 | Native builds and tests use the project filesystem abstraction without exposing Arduino types to shared code |
-| ARD-11 | todo | Migrate `ConfigurationManager` off Arduino `FS` and `File` | ARD-09, ARD-10 | `src/kernel/ConfigurationManager.h` no longer includes `FS.h`, and its implementation uses only project-owned filesystem contracts |
-| ARD-12 | todo | Rewire `App` and dependent stores to consume the project filesystem seam | ARD-05, ARD-11 | `App`, `PresetValueStore`, `RenderingManager`, and related startup flow reach persistence only through project-owned interfaces |
+| ARD-08 | todo | Define a project-owned filesystem and file-iteration abstraction aligned with `HttpServerAdvanced::IFileSystem` | none | Shared code depends on PicoLED filesystem contracts that can directly implement or be wrapped by `HttpServerAdvanced::IFileSystem` rather than Arduino `FS` and `File` |
+| ARD-09 | todo | Add a LittleFS-backed firmware adapter for the project filesystem interface | ARD-08 | Firmware still persists through `LittleFS`, but only behind the project filesystem abstraction and any HTTP-facing file access can be satisfied without exposing Arduino types to shared code |
+| ARD-10 | todo | Add a native host filesystem adapter for the same interface | ARD-08 | Native builds and tests use the project filesystem abstraction without exposing Arduino types, with host adapters compatible with the HTTP library's host filesystem path |
+| ARD-11 | todo | Migrate `ConfigurationManager` off Arduino `FS` and `File` | ARD-09, ARD-10 | `src/kernel/ConfigurationManager.h` no longer includes `FS.h`, and its implementation uses only filesystem contracts compatible with the HTTP library abstraction |
+| ARD-12 | todo | Rewire `App` and dependent stores to consume the project filesystem seam | ARD-05, ARD-11 | `App`, `PresetValueStore`, `RenderingManager`, and related startup flow reach persistence only through the HTTP-library-compatible project filesystem seam |
 
 ## Phase D - Isolate Serial and Board-Specific IO Boundaries
 
