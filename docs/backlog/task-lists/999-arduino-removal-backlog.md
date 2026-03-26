@@ -55,7 +55,15 @@ Non-goals for this backlog:
 - Do not rewrite platform-neutral modules that already compile without Arduino headers.
 - Do not use this backlog to introduce, remove, repartition, reprioritize, or otherwise redesign FreeRTOS tasks; track that work separately from Arduino-removal execution.
 
+Native-app blocker note:
+
+- For first-pass `native_app` bring-up, treat `ARD-01` through `ARD-12` as the minimum blocker set from this backlog.
+- `ARD-13` through `ARD-16` are firmware-bound or adapter cleanup items unless a concrete host-runtime dependency proves otherwise during implementation.
+- `ARD-17` through `ARD-19` are follow-on cleanup and shim-reduction tasks after the shared runtime is already off Arduino-shaped seams.
+
 ## Phase A - Finish the Time Boundary
+
+Native-app blocker status: required for first-pass `native_app` bring-up.
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
@@ -65,6 +73,8 @@ Non-goals for this backlog:
 
 ## Phase B - Split App Runtime from Firmware Startup Glue
 
+Native-app blocker status: required for first-pass `native_app` bring-up.
+
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
 | ARD-04 | todo | Separate shared `App` runtime startup from firmware-specific boot responsibilities | ARD-01 | Shared app startup no longer owns `Serial.begin`, builtin LED setup, or default filesystem singleton selection |
@@ -73,6 +83,8 @@ Non-goals for this backlog:
 | ARD-07 | todo | Introduce an explicit firmware bootstrap adapter that owns `LittleFS`, serial init, and board indicator setup | ARD-04 | Arduino-specific boot glue is isolated to adapter files, while `src/main.cpp` remains a thin call-through entrypoint |
 
 ## Phase C - Replace Arduino Filesystem Types in Shared Code
+
+Native-app blocker status: required for first-pass `native_app` bring-up.
 
 Phase C migration note:
 
@@ -89,6 +101,8 @@ Phase C migration note:
 
 ## Phase D - Isolate Serial and Board-Specific IO Boundaries
 
+Native-app blocker status: follow-on unless a host-runtime dependency proves otherwise.
+
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
 | ARD-13 | todo | Move builtin LED handling behind a board-indicator adapter | ARD-07 | Shared runtime no longer references `LED_BUILTIN`, `pinMode`, or `digitalWrite` |
@@ -97,6 +111,8 @@ Phase C migration note:
 | ARD-16 | todo | Shrink `SerialControlModule` to firmware binding and task glue only | ARD-15 | The serial control transport keeps Arduino `Serial` ownership in adapter code, while frame parsing and message dispatch stay platform-neutral |
 
 ## Phase E - Shrink Native Arduino Compatibility Shims
+
+Native-app blocker status: follow-on cleanup after host bring-up.
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
