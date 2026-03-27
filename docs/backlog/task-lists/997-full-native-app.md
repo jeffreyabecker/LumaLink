@@ -29,7 +29,6 @@ Direct constraints and missing seams currently include:
 - `native_render_simulator/src/main_simulator.cpp`: the simulator CLI remains a separate single-purpose entrypoint and still uses the legacy native bootstrap path rather than the explicit host runtime root.
 - `src/util/Time.cpp`: shared runtime monotonic time still binds directly to Arduino `millis()`.
 - `src/kernel/Tasks.cpp`: the runtime now supports project-owned task runtime adapters, but host task stop behavior is still cooperative and only the first native adapter is implemented.
-- `src/kernel/ConfigurationManager.h` and `src/kernel/ConfigurationManager.cpp`: persistence still depends on Arduino `FS` and `File` behavior.
 - `src/render/OutputFactory.cpp`: native builds bypass RP2040 pin setup, but they do not replace device buses with a real desktop delegation sink.
 - `src/observability/BootLog.cpp`: boot diagnostics still treat serial logging as the concrete sink shape.
 - `src/modules/serial_control/SerialControlModule.*`: serial transport is firmware-bound and mostly compiled out for host-native builds.
@@ -97,7 +96,7 @@ Practical rule:
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
 | NAT-07 | done | Define a desktop-native application data-root policy for config, presets, cache, and logs | NAT-03, NAT-04 | Native runs use an explicit host-owned data root rather than a temp-directory stand-in hidden inside `App.cpp` |
-| NAT-08 | todo | Rework `ConfigurationManager` and dependent stores to operate cleanly under the project filesystem seam on desktop | NAT-07 | Shared persistence code works the same way for host and firmware callers without leaking Arduino filesystem types |
+| NAT-08 | done | Rework `ConfigurationManager` and dependent stores to operate cleanly under the project filesystem seam on desktop | NAT-07 | Shared persistence code works the same way for host and firmware callers without leaking Arduino filesystem types |
 | NAT-09 | done | Separate shipped runtime assets from generated artifacts and local mutable host state | NAT-07, NAT-08 | Native packaging can distinguish built-in assets, user-edited config, cached projections, and transient outputs |
 
 ## Phase D - Turn Rendering Into A Delegation Engine
