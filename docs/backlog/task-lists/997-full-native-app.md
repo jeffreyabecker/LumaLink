@@ -34,7 +34,7 @@ Direct constraints and missing seams currently include:
 - `src/observability/BootLog.cpp`: boot diagnostics still treat serial logging as the concrete sink shape.
 - `src/modules/serial_control/SerialControlModule.*`: serial transport is firmware-bound and mostly compiled out for host-native builds.
 - `src/msgbus/MessageBus.h`: the shared control runtime exists, but it is not yet the obvious host-app control root.
-- `pio/env_native_app.ini`: the dedicated native-app build lane now exists, but it still lacks a dedicated runtime architecture, smoke lane, packaging story, and operator workflow.
+- `pio/env_native_app.ini`: the dedicated native-app build lane and runtime host now exist, but they still lack a dedicated smoke lane, packaging story, and operator workflow.
 - `web/` and the control docs already point toward richer control hosting, but no real desktop-native control host currently exists in `src/modules/`.
 
 Already-useful seams worth preserving:
@@ -96,9 +96,9 @@ Practical rule:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| NAT-07 | todo | Define a desktop-native application data-root policy for config, presets, cache, and logs | NAT-03, NAT-04 | Native runs use an explicit host-owned data root rather than a temp-directory stand-in hidden inside `App.cpp` |
+| NAT-07 | done | Define a desktop-native application data-root policy for config, presets, cache, and logs | NAT-03, NAT-04 | Native runs use an explicit host-owned data root rather than a temp-directory stand-in hidden inside `App.cpp` |
 | NAT-08 | todo | Rework `ConfigurationManager` and dependent stores to operate cleanly under the project filesystem seam on desktop | NAT-07 | Shared persistence code works the same way for host and firmware callers without leaking Arduino filesystem types |
-| NAT-09 | todo | Separate shipped runtime assets from generated artifacts and local mutable host state | NAT-07, NAT-08 | Native packaging can distinguish built-in assets, user-edited config, cached projections, and transient outputs |
+| NAT-09 | done | Separate shipped runtime assets from generated artifacts and local mutable host state | NAT-07, NAT-08 | Native packaging can distinguish built-in assets, user-edited config, cached projections, and transient outputs |
 
 ## Phase D - Turn Rendering Into A Delegation Engine
 
@@ -150,7 +150,7 @@ Practical rule:
 - Firmware `PIO Build pico2w` remains green after every phase that changes shared runtime headers or startup ownership boundaries.
 - Native-app work does not regress the existing render simulator lane under `native_render_simulator/`.
 - The ownership rules in [../../usage/app-state-ownership.md](../../usage/app-state-ownership.md) are kept current whenever host-native work changes who owns mutable state, queues, persistence, or lifecycle decisions.
-- Once `NAT-20` is complete, native builds no longer rely on silent no-op task startup, temp-directory default persistence hidden in `App.cpp`, or hardware-local output placeholder behavior as substitutes for real runtime behavior.
+- Once `NAT-20` is complete, native builds no longer rely on cooperative-only stop behavior, Arduino-shaped persistence internals, or hardware-local output placeholder behavior as substitutes for real runtime behavior.
 
 ## Exit Criteria
 

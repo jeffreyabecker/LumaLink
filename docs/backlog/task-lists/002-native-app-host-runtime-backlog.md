@@ -14,7 +14,6 @@ Status legend:
 - Use [997-full-native-app.md](997-full-native-app.md) as the umbrella strategy and phase-level roadmap.
 - Treat the shared-runtime extraction formerly tracked under the retired Arduino-removal backlog as completed baseline work.
 - Use [998-network-http-web-backlog.md](998-network-http-web-backlog.md) for transport-specific HTTP/REST/web adapter implementation work.
-- Use [004-render-command-queue-platform-backlog.md](004-render-command-queue-platform-backlog.md) for platform-specific render-command-queue implementation and synchronization work.
 - This backlog owns host-runtime composition, lifecycle, execution, persistence-root policy, and delivery of the `native_app` process itself.
 
 ## Phase A - Runtime Root and Bootstrap Seams
@@ -63,9 +62,9 @@ Decision note for the first pass:
 
 | ID | Status | Task | Source | Depends On | Definition of Done |
 |---|---|---|---|---|---|
-| NAPP-11 | todo | Implement a durable native data-root layout for config, presets, logs, cache, and runtime scratch data | A11, 997 | NAPP-02, NAPP-04 | Native runs use durable host paths instead of simulator-style temp roots and can explain each directory's ownership purpose |
-| NAPP-12 | todo | Bind native-app persistence to the durable host data-root policy | A11, 997 | NAPP-11 | Native-app persistence uses durable host paths through the shared filesystem seam instead of simulator-style temp roots |
-| NAPP-13 | todo | Separate shipped static assets from mutable operator-owned host state | A11, A6 | NAPP-11, NAPP-12 | Native packaging and runtime layout distinguish immutable web/runtime assets from mutable config and logs while keeping both reachable through the HTTP-library-compatible filesystem model |
+| NAPP-11 | done | Implement a durable native data-root layout for config, presets, logs, cache, and runtime scratch data | A11, 997 | NAPP-02, NAPP-04 | Native runs use durable host paths instead of simulator-style temp roots and can explain each directory's ownership purpose |
+| NAPP-12 | done | Bind native-app persistence to the durable host data-root policy | A11, 997 | NAPP-11 | Native-app persistence uses durable host paths through the shared filesystem seam instead of simulator-style temp roots |
+| NAPP-13 | done | Separate shipped static assets from mutable operator-owned host state | A11, A6 | NAPP-11, NAPP-12 | Native packaging and runtime layout distinguish immutable web/runtime assets from mutable config and logs while keeping both reachable through the HTTP-library-compatible filesystem model |
 | NAPP-14 | todo | Add host-oriented log sink and runtime diagnostics file layout | A11, A8 | NAPP-11, NAPP-12 | Native app emits logs and diagnostics to host-owned sinks without depending on firmware serial boot logging |
 
 ## Phase D - Live Control Host and Static Web Serving
@@ -101,4 +100,4 @@ Decision note for the first pass:
 - Treat Arduino-removal and shared-runtime seam extraction as completed groundwork; keep this backlog focused on host-runtime composition and lifecycle.
 - Keep HTTP route semantics, web bootstrap contracts, and UI-extension behavior in [998-network-http-web-backlog.md](998-network-http-web-backlog.md); this backlog only owns how those capabilities are hosted by the native process.
 - Preserve the control-domain vs render-domain ownership rules from [../../usage/app-state-ownership.md](../../usage/app-state-ownership.md) even when the host runtime uses threads or executors instead of RP2350 cores.
-- First-pass implementation note: `native_app` now owns an explicit `NativeRuntimeHost`, CLI startup contract, host path bundle, host task runtime, dedicated render thread, and coordinated stop path; later phases still need richer health surfaces, delegated outputs, and host control adapters.
+- First-pass implementation note: `native_app` now owns an explicit `NativeRuntimeHost`, CLI startup contract, durable host path bundle for config/assets/logs/cache/runtime data, host task runtime, dedicated render thread, and coordinated stop path; later phases still need richer health surfaces, file-backed diagnostics sinks, delegated outputs, and host control adapters.
