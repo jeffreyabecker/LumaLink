@@ -99,14 +99,14 @@ Practical rule:
 | NAT-08 | done | Rework `ConfigurationManager` and dependent stores to operate cleanly under the project filesystem seam on desktop | NAT-07 | Shared persistence code works the same way for host and firmware callers without leaking Arduino filesystem types |
 | NAT-09 | done | Separate shipped runtime assets from generated artifacts and local mutable host state | NAT-07, NAT-08 | Native packaging can distinguish built-in assets, user-edited config, cached projections, and transient outputs |
 
-## Phase D - Turn Rendering Into A Delegation Engine
+## Phase D - Add A First Host Output Path
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| NAT-10 | todo | Define a project-owned render-output sink seam suitable for delegated remote outputs | NAT-03 | Render runtime code targets an abstract delegated-output sink contract instead of assuming a directly attached RP2040 bus |
-| NAT-11 | todo | Teach output construction and adoption paths to build delegated host outputs instead of hardware-local buses | NAT-10 | Native runtime outputs are concrete delegated sinks with explicit connection and health state, not silent placeholder buses |
-| NAT-12 | todo | Separate render calculation ownership from output transmission ownership | NAT-10, NAT-11 | The native host can remain the authoritative render calculator while remote output adapters remain downstream emitters only |
-| NAT-13 | todo | Add output-session health, backpressure, and degradation policy for delegated outputs | NAT-11, NAT-12 | Render and control layers can observe unavailable, slow, or partially failed outputs without losing authoritative host state |
+| NAT-10 | todo | Set up a LumaWave print transport that echoes native render output to the console | NAT-03 | Native host builds can construct a concrete first-pass output path that writes rendered transport data to the console through LumaWave print transport plumbing rather than assuming a directly attached RP2040 bus |
+| NAT-11 | todo | Teach output construction and adoption paths to bind the console-backed LumaWave print transport on host builds | NAT-10 | Native runtime output construction can realize a host-visible console echo target instead of silent placeholder buses |
+| NAT-12 | todo | Separate render calculation ownership from host transport emission ownership | NAT-10, NAT-11 | The native host remains the authoritative render calculator while the console transport acts as a downstream emission sink rather than a second source of render truth |
+| NAT-13 | todo | Add observability and pacing policy for the console-backed host output path | NAT-11, NAT-12 | Render and control layers can observe transport activity, pacing, and degraded console-output behavior without losing authoritative host state |
 
 ## Phase E - Promote Control Hosting For The Native Runtime
 
@@ -122,15 +122,15 @@ Practical rule:
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
 | NAT-18 | todo | Audit built-in modules for firmware-only assumptions and classify them as host-capable, adapter-bound, or firmware-only | NAT-03, NAT-04 | Module enablement for native builds is driven by explicit capability policy rather than scattered `#ifdef NATIVE_BUILD` exclusions |
-| NAT-19 | todo | Introduce host-capable service modules needed for centralized operation without embedding remote-output design here | NAT-15, NAT-18 | Native runtime has the module-hosted service set needed for control, configuration, orchestration, and delegated output coordination |
-| NAT-20 | todo | Define module lifecycle rules for long-lived host services, reconnect loops, and degraded remote-output operation | NAT-18, NAT-19 | Host-native modules can remain healthy across reconnects, remote output churn, and process restarts without inventing new ownership exceptions |
+| NAT-19 | todo | Introduce host-capable service modules needed for centralized operation without embedding later remote-output design here | NAT-15, NAT-18 | Native runtime has the module-hosted service set needed for control, configuration, orchestration, and console-output coordination |
+| NAT-20 | todo | Define module lifecycle rules for long-lived host services and degraded host-output operation | NAT-18, NAT-19 | Host-native modules can remain healthy across process restarts and console-output degradation without inventing new ownership exceptions |
 
 ## Phase G - Verification, Packaging, And Operations
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
 | NAT-21 | todo | Add a dedicated native-app build and verification lane distinct from the simulator harness | NAT-04, NAT-11, NAT-15 | CI and local development can build and validate the long-lived native app without conflating it with the single-segment simulator |
-| NAT-22 | todo | Add host-level integration tests for persistence, control ingress, scheduler behavior, and delegated-output failure handling | NAT-05, NAT-13, NAT-15 | Native verification covers real process behavior rather than only unit tests and simulator artifacts |
+| NAT-22 | todo | Add host-level integration tests for persistence, control ingress, scheduler behavior, and console-output behavior | NAT-05, NAT-13, NAT-15 | Native verification covers real process behavior rather than only unit tests and simulator artifacts |
 | NAT-23 | todo | Define packaging, configuration bootstrap, and operator-facing deployment expectations for desktop-native runs | NAT-07, NAT-21 | A developer or operator can install, launch, configure, and inspect the native app as a stable long-lived service |
 
 ## Recommended Execution Order
@@ -138,7 +138,7 @@ Practical rule:
 1. Start from the now-complete shared-runtime extraction baseline and finish the host-owned runtime root.
 2. Replace the current native-app entrypoint with a real process lifecycle and host scheduler.
 3. Move persistence and runtime assets onto explicit host policies instead of temp-directory defaults.
-4. Convert output construction from device-local buses into delegated host-owned output sinks.
+4. Convert output construction from device-local buses into a concrete console-backed LumaWave print transport path.
 5. Promote `src/msgbus/` into the native control root and add real host control hosting.
 6. Audit modules and verification so the native app is a supported runtime target rather than a side-effect of test infrastructure.
 
@@ -158,6 +158,6 @@ This backlog is complete when:
 - PicoLED can run as a long-lived desktop-native process with explicit startup, steady-state operation, and clean shutdown.
 - Shared runtime code no longer assumes firmware-only time, filesystem, task, logging, or output primitives.
 - The host runtime is the authoritative owner of control, configuration, and render calculation.
-- Delegated outputs are treated as downstream sinks with observable health and failure handling rather than as hidden native-build stubs.
+- The native runtime has at least one concrete host output path through the LumaWave print transport and can surface its behavior and failure state rather than hiding output behind native-build stubs.
 - Control ingress, observability, and module hosting work through project-owned seams that are valid on both firmware and host builds.
 - The native runtime is validated and packaged as a first-class target distinct from the render simulator and from Pico firmware builds.

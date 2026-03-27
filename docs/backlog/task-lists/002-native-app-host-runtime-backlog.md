@@ -77,13 +77,13 @@ Decision note for the first pass:
 | NAPP-18 | todo | Add native-app health, readiness, and shutdown control surfaces | A11, A8 | NAPP-05, NAPP-10, NAPP-15 | Operators and tests can observe startup state, degraded reasons, and request orderly shutdown through supported host surfaces |
 | NAPP-19 | todo | Add source tagging, correlation, and multi-client control audit policy for host execution | A11, A2, A8 | NAPP-15, NAPP-18 | Concurrent host control sources preserve causality and transport identity without bypassing single-writer ownership rules |
 
-## Phase E - Delegated Output Runtime and Host Module Policy
+## Phase E - First Host Output Runtime and Host Module Policy
 
 | ID | Status | Task | Source | Depends On | Definition of Done |
 |---|---|---|---|---|---|
-| NAPP-20 | todo | Define a project-owned delegated-output adapter contract for native-app runtime use | A11, A3 | NAPP-04, NAPP-09 | Host-native outputs are modeled as delegated sinks with explicit session, health, and backpressure state |
-| NAPP-21 | todo | Integrate delegated output construction and adoption into the native render path | A11, A3 | NAPP-20 | Native render runtime adopts delegated outputs instead of placeholder hardware-local native stubs |
-| NAPP-22 | todo | Add output-session degradation, retry, and backpressure telemetry for delegated outputs | A11, A8 | NAPP-21 | Output failures degrade per output/session and remain observable without collapsing native-app runtime ownership |
+| NAPP-20 | todo | Define the native-app LumaWave print transport hookup for console echo output | A11, A3 | NAPP-04, NAPP-09 | Host-native output wiring can realize a concrete console echo path through the LumaWave print transport instead of abstract placeholder stubs |
+| NAPP-21 | todo | Integrate console-backed print transport construction and adoption into the native render path | A11, A3 | NAPP-20 | Native render runtime can adopt a host-visible console echo output path instead of placeholder hardware-local native stubs |
+| NAPP-22 | todo | Add output-session observability and degradation telemetry for the console print transport path | A11, A8 | NAPP-21 | Console-output failures or pacing issues remain observable without collapsing native-app runtime ownership |
 | NAPP-23 | todo | Classify built-in modules as host-capable, adapter-bound, or firmware-only for native startup policy | A11, A7 | NAPP-04, NAPP-08 | Native-app startup enables modules by explicit capability policy instead of scattered `#ifdef NATIVE_BUILD` behavior |
 
 ## Phase F - Verification, Packaging, and Operator Workflow
@@ -100,4 +100,4 @@ Decision note for the first pass:
 - Treat Arduino-removal and shared-runtime seam extraction as completed groundwork; keep this backlog focused on host-runtime composition and lifecycle.
 - Keep HTTP route semantics, web bootstrap contracts, and UI-extension behavior in [998-network-http-web-backlog.md](998-network-http-web-backlog.md); this backlog only owns how those capabilities are hosted by the native process.
 - Preserve the control-domain vs render-domain ownership rules from [../../usage/app-state-ownership.md](../../usage/app-state-ownership.md) even when the host runtime uses threads or executors instead of RP2350 cores.
-- First-pass implementation note: `native_app` now owns an explicit `NativeRuntimeHost`, CLI startup contract, durable host path bundle for config/assets/logs/cache/runtime data, host task runtime, dedicated render thread, and coordinated stop path; later phases still need richer health surfaces, file-backed diagnostics sinks, delegated outputs, and host control adapters.
+- First-pass implementation note: `native_app` now owns an explicit `NativeRuntimeHost`, CLI startup contract, durable host path bundle for config/assets/logs/cache/runtime data, host task runtime, dedicated render thread, and coordinated stop path; later phases still need richer health surfaces, file-backed diagnostics sinks, a console-backed LumaWave print transport path, and host control adapters.
