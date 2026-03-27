@@ -1,0 +1,129 @@
+#pragma once
+
+#include "PicoLedBuild.h"
+
+#if PICOLED_PLATFORM_NATIVE
+
+#include <atomic>
+#include <cstdint>
+#include <expected>
+#include <filesystem>
+#include <string>
+#include <thread>
+#include <vector>
+
+#include <compat/PosixFileAdapter.h>
+
+#include "App.h"
+#include "observability/Logger.h"
+#include "platform/native/NativeTaskRuntime.h"
+
+namespace PicoLED
+{
+
+enum class NativeRunMode : uint8_t
+{
+    Foreground,
+    Service,
+};
+
+enum class NativeLifecycleState : uint8_t
+{
+    Constructed,
+    Configuring,
+    SettingUp,
+    Starting,
+    Running,
+    Degraded,
+    Stopping,
+    Stopped,
+    Faulted,
+};
+
+enum class NativeRuntimeOutcome : uint8_t
+{
+    InvalidCli,
+    BootstrapPathFailure,
+    StartupDependencyFailure,
+    DegradedButRunning,
+    Running,
+    RuntimeFatalFault,
+    CleanStop,
+};
+
+enum class NativeExitCode : int
+{
+    Success = 0,
+    InvalidCli = 2,
+    BootstrapPathFailure = 3,
+    StartupDependencyFailure = 4,
+    RuntimeFatalFault = 5,
+};
+
+struct NativeAppOptions
+{
+    std::filesystem::path dataRoot;
+    NativeRunMode mode = NativeRunMode::Foreground;
+    bool showHelp = false;
+};
+
+struct NativePathPolicy
+{
+    std::filesystem::path dataRoot;
+    std::filesystem::path configRoot;
+    std::filesystem::path assetRoot;
+    std::filesystem::path logsRoot;
+    std::filesystem::path cacheRoot;
+    std::filesystem::path runtimeRoot;
+};
+
+struct NativeRuntimeReport
+{
+    NativeRuntimeOutcome outcome = NativeRuntimeOutcome::StartupDependencyFailure;
+    NativeLifecycleState state = NativeLifecycleState::Constructed;
+    NativeExitCode exitCode = NativeExitCode::Success;
+    std::vector<std::string> diagnostics{};
+};
+
+class NativeRuntimeHost
+{
+  public:
+    static std::expected<NativeAppOptions, std::string> parseOptions(int argc, char** argv);
+    static std::string helpText(const char* programName);
+
+    explicit NativeRuntimeHost(NativeAppOptions options);
+
+    [[nodiscard]] NativeRuntimeReport start();
+    [[nodiscard]] NativeRuntimeReport run();
+    [[nodiscard]] NativeRuntimeReport stop();
+
+    void requestStop();
+    [[nodiscard]] App& app();
+    [[nodiscard]] Logger& logger();
+    [[nodiscard]] const NativePathPolicy& paths() const;
+
+  private:
+    [[nodiscard]] NativePathPolicy resolvePaths(const std::filesystem::path& dataRoot) const;
+    [[nodiscard]] NativeRuntimeReport makeReport(NativeRuntimeOutcome outcome, NativeLifecycleState state,
+                                                 std::vector<std::string> diagnostics = {}) const;
+    [[nodiscard]] bool ensureDataDirectories(std::vector<std::string>& diagnostics);
+    void startRenderExecutor();
+    void stopRenderExecutor();
+    void installLogSink();
+    void emitReport(const NativeRuntimeReport& report, const char* stage) const;
+
+    NativeAppOptions options_{};
+    NativePathPolicy paths_{};
+    HttpServerAdvanced::Compat::PosixFS filesystem_{};
+    NativeTaskRuntime taskRuntime_{};
+    Logger logger_{};
+    std::string configPath_{};
+    App app_;
+    std::atomic<NativeLifecycleState> state_{NativeLifecycleState::Constructed};
+    std::atomic<bool> stopRequested_{false};
+    std::jthread renderThread_{};
+};
+
+} // namespace PicoLED
+
+#endif

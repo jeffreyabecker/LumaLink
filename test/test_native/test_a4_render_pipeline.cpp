@@ -19,7 +19,7 @@
 #include "modules/effects_core/IntensityInSpaceOverlay.h"
 #include "modules/effects_core/IntensityInTimeOverlay.h"
 #include "render/BaseEffect.h"
-#include "render/RenderCommandQueue.h"
+#include "platform/native/InMemoryRenderCommandQueue.h"
 #include "render/FillEffect.h"
 #include "render/RenderPipeline.h"
 #include "render/RenderStateTypes.h"

@@ -1,0 +1,445 @@
+#include "PicoLedBuild.h"
+
+#if PICOLED_PLATFORM_NATIVE
+
+#include "platform/native/NativeRuntimeHost.h"
+
+#include <array>
+#include <chrono>
+#include <csignal>
+#include <iostream>
+#include <mutex>
+#include <sstream>
+#include <system_error>
+#include <thread>
+
+#include "platform/RuntimeBootstrap.h"
+#include "util/Time.h"
+
+namespace
+{
+
+std::atomic<bool>* g_stopRequested = nullptr;
+std::mutex g_consoleMutex;
+
+void nativeSignalHandler(int)
+{
+    if (g_stopRequested != nullptr)
+    {
+        g_stopRequested->store(true);
+    }
+}
+
+const char* runModeName(const PicoLED::NativeRunMode mode)
+{
+    switch (mode)
+    {
+        case PicoLED::NativeRunMode::Foreground:
+            return "foreground";
+        case PicoLED::NativeRunMode::Service:
+            return "service";
+    }
+
+    return "foreground";
+}
+
+const char* lifecycleStateName(const PicoLED::NativeLifecycleState state)
+{
+    switch (state)
+    {
+        case PicoLED::NativeLifecycleState::Constructed:
+            return "Constructed";
+        case PicoLED::NativeLifecycleState::Configuring:
+            return "Configuring";
+        case PicoLED::NativeLifecycleState::SettingUp:
+            return "SettingUp";
+        case PicoLED::NativeLifecycleState::Starting:
+            return "Starting";
+        case PicoLED::NativeLifecycleState::Running:
+            return "Running";
+        case PicoLED::NativeLifecycleState::Degraded:
+            return "Degraded";
+        case PicoLED::NativeLifecycleState::Stopping:
+            return "Stopping";
+        case PicoLED::NativeLifecycleState::Stopped:
+            return "Stopped";
+        case PicoLED::NativeLifecycleState::Faulted:
+            return "Faulted";
+    }
+
+    return "Constructed";
+}
+
+const char* outcomeName(const PicoLED::NativeRuntimeOutcome outcome)
+{
+    switch (outcome)
+    {
+        case PicoLED::NativeRuntimeOutcome::InvalidCli:
+            return "invalid-cli";
+        case PicoLED::NativeRuntimeOutcome::BootstrapPathFailure:
+            return "bootstrap-path-failure";
+        case PicoLED::NativeRuntimeOutcome::StartupDependencyFailure:
+            return "startup-dependency-failure";
+        case PicoLED::NativeRuntimeOutcome::DegradedButRunning:
+            return "degraded-but-running";
+        case PicoLED::NativeRuntimeOutcome::Running:
+            return "running";
+        case PicoLED::NativeRuntimeOutcome::RuntimeFatalFault:
+            return "runtime-fatal-fault";
+        case PicoLED::NativeRuntimeOutcome::CleanStop:
+            return "clean-stop";
+    }
+
+    return "startup-dependency-failure";
+}
+
+int exitCodeValue(const PicoLED::NativeRuntimeOutcome outcome)
+{
+    switch (outcome)
+    {
+        case PicoLED::NativeRuntimeOutcome::InvalidCli:
+            return static_cast<int>(PicoLED::NativeExitCode::InvalidCli);
+        case PicoLED::NativeRuntimeOutcome::BootstrapPathFailure:
+            return static_cast<int>(PicoLED::NativeExitCode::BootstrapPathFailure);
+        case PicoLED::NativeRuntimeOutcome::StartupDependencyFailure:
+            return static_cast<int>(PicoLED::NativeExitCode::StartupDependencyFailure);
+        case PicoLED::NativeRuntimeOutcome::RuntimeFatalFault:
+            return static_cast<int>(PicoLED::NativeExitCode::RuntimeFatalFault);
+        case PicoLED::NativeRuntimeOutcome::DegradedButRunning:
+        case PicoLED::NativeRuntimeOutcome::Running:
+        case PicoLED::NativeRuntimeOutcome::CleanStop:
+            return static_cast<int>(PicoLED::NativeExitCode::Success);
+    }
+
+    return static_cast<int>(PicoLED::NativeExitCode::StartupDependencyFailure);
+}
+
+std::filesystem::path defaultDataRoot()
+{
+    return std::filesystem::current_path() / "data";
+}
+
+std::string jsonEscape(const std::string& value)
+{
+    std::string escaped;
+    escaped.reserve(value.size());
+    for (const char ch : value)
+    {
+        switch (ch)
+        {
+            case '\\':
+                escaped += "\\\\";
+                break;
+            case '"':
+                escaped += "\\\"";
+                break;
+            case '\n':
+                escaped += "\\n";
+                break;
+            case '\r':
+                escaped += "\\r";
+                break;
+            case '\t':
+                escaped += "\\t";
+                break;
+            default:
+                escaped += ch;
+                break;
+        }
+    }
+
+    return escaped;
+}
+
+} // namespace
+
+namespace PicoLED
+{
+
+std::expected<NativeAppOptions, std::string> NativeRuntimeHost::parseOptions(int argc, char** argv)
+{
+    NativeAppOptions options;
+    options.dataRoot = defaultDataRoot();
+
+    for (int index = 1; index < argc; ++index)
+    {
+        const std::string_view argument = argv[index];
+        if (argument == "--help")
+        {
+            options.showHelp = true;
+            continue;
+        }
+
+        if (argument == "--data-root")
+        {
+            if ((index + 1) >= argc)
+            {
+                return std::unexpected("Missing value for --data-root");
+            }
+
+            options.dataRoot = argv[++index];
+            continue;
+        }
+
+        if (argument == "--mode")
+        {
+            if ((index + 1) >= argc)
+            {
+                return std::unexpected("Missing value for --mode");
+            }
+
+            const std::string_view value = argv[++index];
+            if (value == "foreground")
+            {
+                options.mode = NativeRunMode::Foreground;
+                continue;
+            }
+
+            if (value == "service")
+            {
+                options.mode = NativeRunMode::Service;
+                continue;
+            }
+
+            return std::unexpected("Unsupported value for --mode: " + std::string(value));
+        }
+
+        return std::unexpected("Unknown argument: " + std::string(argument));
+    }
+
+    return options;
+}
+
+std::string NativeRuntimeHost::helpText(const char* programName)
+{
+    std::ostringstream stream;
+    stream << "Usage: " << (programName == nullptr ? "native_app" : programName)
+           << " [--data-root <path>] [--mode <foreground|service>] [--help]\n";
+    stream << "  --data-root  Root directory for config, logs, cache, runtime data, and web assets\n";
+    stream << "  --mode       Lifecycle label for the host process. Default: foreground\n";
+    stream << "  --help       Print this usage text and exit\n";
+    return stream.str();
+}
+
+NativeRuntimeHost::NativeRuntimeHost(NativeAppOptions options)
+        : options_(std::move(options)), paths_(resolvePaths(options_.dataRoot)), logger_(currentTimeMs),
+            configPath_(paths_.configRoot.generic_string()),
+            app_(AppDependencies{logger_, filesystem_, configPath_.c_str(), &taskRuntime_})
+{
+}
+
+NativeRuntimeReport NativeRuntimeHost::start()
+{
+    state_.store(NativeLifecycleState::Configuring);
+    installLogSink();
+    Platform::installTimeProvider();
+
+    std::vector<std::string> diagnostics;
+    if (!ensureDataDirectories(diagnostics))
+    {
+        state_.store(NativeLifecycleState::Faulted);
+        NativeRuntimeReport report = makeReport(NativeRuntimeOutcome::BootstrapPathFailure,
+                                                NativeLifecycleState::Faulted, std::move(diagnostics));
+        emitReport(report, "startup");
+        return report;
+    }
+
+    if (!std::filesystem::exists(paths_.assetRoot))
+    {
+        diagnostics.push_back("Asset root is missing: " + paths_.assetRoot.generic_string());
+    }
+
+    state_.store(NativeLifecycleState::SettingUp);
+
+    app_.setUp();
+
+    state_.store(NativeLifecycleState::Starting);
+
+    if (!app_.start())
+    {
+        diagnostics.push_back("App start failed to realize registered tasks");
+        state_.store(NativeLifecycleState::Faulted);
+        NativeRuntimeReport report = makeReport(NativeRuntimeOutcome::StartupDependencyFailure,
+                                                NativeLifecycleState::Faulted, std::move(diagnostics));
+        emitReport(report, "startup");
+        return report;
+    }
+
+    startRenderExecutor();
+
+    const bool degraded = !diagnostics.empty();
+    state_.store(degraded ? NativeLifecycleState::Degraded : NativeLifecycleState::Running);
+    NativeRuntimeReport report = makeReport(degraded ? NativeRuntimeOutcome::DegradedButRunning
+                                                     : NativeRuntimeOutcome::Running,
+                                            state_.load(), std::move(diagnostics));
+    emitReport(report, "startup");
+    return report;
+}
+
+NativeRuntimeReport NativeRuntimeHost::run()
+{
+    g_stopRequested = &stopRequested_;
+    std::signal(SIGINT, nativeSignalHandler);
+    std::signal(SIGTERM, nativeSignalHandler);
+
+    while (!stopRequested_.load())
+    {
+        app_.runControlIteration();
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
+
+    return stop();
+}
+
+NativeRuntimeReport NativeRuntimeHost::stop()
+{
+    state_.store(NativeLifecycleState::Stopping);
+    stopRequested_.store(true);
+    stopRenderExecutor();
+    app_.requestStop();
+    app_.join();
+    state_.store(NativeLifecycleState::Stopped);
+
+    NativeRuntimeReport report = makeReport(NativeRuntimeOutcome::CleanStop, NativeLifecycleState::Stopped);
+    emitReport(report, "shutdown");
+    return report;
+}
+
+void NativeRuntimeHost::requestStop()
+{
+    stopRequested_.store(true);
+}
+
+App& NativeRuntimeHost::app()
+{
+    return app_;
+}
+
+Logger& NativeRuntimeHost::logger()
+{
+    return logger_;
+}
+
+const NativePathPolicy& NativeRuntimeHost::paths() const
+{
+    return paths_;
+}
+
+NativePathPolicy NativeRuntimeHost::resolvePaths(const std::filesystem::path& dataRoot) const
+{
+    const std::filesystem::path normalizedDataRoot = dataRoot.is_absolute() ? dataRoot : std::filesystem::absolute(dataRoot);
+
+    return NativePathPolicy{
+        .dataRoot = normalizedDataRoot,
+        .configRoot = normalizedDataRoot / "config",
+        .assetRoot = normalizedDataRoot / "www",
+        .logsRoot = normalizedDataRoot / "logs",
+        .cacheRoot = normalizedDataRoot / "cache",
+        .runtimeRoot = normalizedDataRoot / "runtime",
+    };
+}
+
+NativeRuntimeReport NativeRuntimeHost::makeReport(const NativeRuntimeOutcome outcome, const NativeLifecycleState state,
+                                                  std::vector<std::string> diagnostics) const
+{
+    return NativeRuntimeReport{
+        .outcome = outcome,
+        .state = state,
+        .exitCode = static_cast<NativeExitCode>(exitCodeValue(outcome)),
+        .diagnostics = std::move(diagnostics),
+    };
+}
+
+bool NativeRuntimeHost::ensureDataDirectories(std::vector<std::string>& diagnostics)
+{
+    constexpr std::array<const std::filesystem::path NativePathPolicy::*, 5> MutablePaths = {
+        &NativePathPolicy::dataRoot,
+        &NativePathPolicy::configRoot,
+        &NativePathPolicy::logsRoot,
+        &NativePathPolicy::cacheRoot,
+        &NativePathPolicy::runtimeRoot,
+    };
+
+    for (const auto member : MutablePaths)
+    {
+        const std::filesystem::path& path = paths_.*member;
+        std::error_code errorCode;
+        std::filesystem::create_directories(path, errorCode);
+        if (errorCode)
+        {
+            diagnostics.push_back("Failed to create directory: " + path.generic_string() + " (" +
+                                  errorCode.message() + ")");
+            return false;
+        }
+    }
+
+    return true;
+}
+
+void NativeRuntimeHost::startRenderExecutor()
+{
+    renderThread_ = std::jthread([this](std::stop_token stopToken)
+                                 {
+                                     while (!stopToken.stop_requested() && !stopRequested_.load())
+                                     {
+                                         app_.runRenderIteration();
+                                         std::this_thread::sleep_for(std::chrono::milliseconds(16));
+                                     }
+                                 });
+}
+
+void NativeRuntimeHost::stopRenderExecutor()
+{
+    if (renderThread_.joinable())
+    {
+        renderThread_.request_stop();
+    }
+}
+
+void NativeRuntimeHost::installLogSink()
+{
+    logger_.setSink([this](const LogEvent& event)
+                    {
+                        std::scoped_lock lock(g_consoleMutex);
+                        std::cerr << "{\"type\":\"log\",\"tsMs\":" << event.tsMs << ",\"level\":\""
+                                  << logLevelName(event.level) << "\",\"scope\":";
+
+                        if (event.scope.has_value())
+                        {
+                            std::cerr << "\"" << jsonEscape(*event.scope) << "\"";
+                        }
+                        else
+                        {
+                            std::cerr << "null";
+                        }
+
+                        std::cerr << ",\"message\":\"" << jsonEscape(event.message) << "\"}" << std::endl;
+                    });
+}
+
+void NativeRuntimeHost::emitReport(const NativeRuntimeReport& report, const char* stage) const
+{
+    std::scoped_lock lock(g_consoleMutex);
+    std::cout << "{\"type\":\"native-runtime-report\",\"stage\":\"" << stage << "\",\"outcome\":\""
+              << outcomeName(report.outcome) << "\",\"state\":\"" << lifecycleStateName(report.state)
+              << "\",\"exitCode\":" << static_cast<int>(report.exitCode) << ",\"mode\":\""
+              << runModeName(options_.mode) << "\",\"dataRoot\":\"" << jsonEscape(paths_.dataRoot.generic_string())
+              << "\",\"configRoot\":\"" << jsonEscape(paths_.configRoot.generic_string())
+              << "\",\"assetRoot\":\"" << jsonEscape(paths_.assetRoot.generic_string()) << "\",\"diagnostics\":[";
+
+    for (std::size_t index = 0; index < report.diagnostics.size(); ++index)
+    {
+        if (index > 0)
+        {
+            std::cout << ',';
+        }
+
+        std::cout << "\"" << jsonEscape(report.diagnostics[index]) << "\"";
+    }
+
+    std::cout << "]}" << std::endl;
+}
+
+} // namespace PicoLED
+
+#endif

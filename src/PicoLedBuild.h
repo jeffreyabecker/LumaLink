@@ -56,28 +56,9 @@
 #endif
 #endif
 
-#if (PICOLED_ENTRY_ARDUINO + PICOLED_ENTRY_NATIVE_APP + PICOLED_ENTRY_NATIVE_SIMULATOR + PICOLED_ENTRY_NATIVE_TESTS) != 1
+#if (PICOLED_ENTRY_ARDUINO + PICOLED_ENTRY_NATIVE_APP + PICOLED_ENTRY_NATIVE_SIMULATOR +                               \
+     PICOLED_ENTRY_NATIVE_TESTS) != 1
 #error "Exactly one PicoLED entry macro must be enabled."
-#endif
-
-#ifndef PICOLED_RUNTIME_FREERTOS
-#if PICOLED_PLATFORM_ARDUINO
-#define PICOLED_RUNTIME_FREERTOS 1
-#else
-#define PICOLED_RUNTIME_FREERTOS 0
-#endif
-#endif
-
-#ifndef PICOLED_RUNTIME_HOST
-#if PICOLED_PLATFORM_NATIVE
-#define PICOLED_RUNTIME_HOST 1
-#else
-#define PICOLED_RUNTIME_HOST 0
-#endif
-#endif
-
-#if (PICOLED_RUNTIME_FREERTOS + PICOLED_RUNTIME_HOST) != 1
-#error "Exactly one PicoLED runtime macro must be enabled."
 #endif
 
 // Built-in module gates. Set these from PlatformIO build flags to exclude

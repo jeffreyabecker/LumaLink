@@ -26,12 +26,9 @@ The repository already has meaningful host-native infrastructure, but it stops w
 
 Direct constraints and missing seams currently include:
 
-- `src/main_native.cpp`: native-app entry now has its own build target, but it still only calls `app.setUp()` and exits; it is not yet a persistent host application lifecycle.
-- `native_render_simulator/src/main_simulator.cpp`: the simulator CLI is now correctly isolated from `native_app`, but it remains a separate single-purpose entrypoint rather than a reusable host runtime root.
-- `src/App.h`: public constructor still exposes Arduino `FS&`, which keeps shared runtime startup coupled to Arduino-shaped persistence.
-- `src/App.cpp`: shared startup still owns default filesystem selection through `appFilesystem()`, native temp-root policy, `Serial.begin`, boot log sink installation, and builtin LED setup.
+- `native_render_simulator/src/main_simulator.cpp`: the simulator CLI remains a separate single-purpose entrypoint and still uses the legacy native bootstrap path rather than the explicit host runtime root.
 - `src/util/Time.cpp`: shared runtime monotonic time still binds directly to Arduino `millis()`.
-- `src/kernel/Tasks.cpp`: native builds mark tasks as started without a host scheduler actually invoking task bodies.
+- `src/kernel/Tasks.cpp`: the runtime now supports project-owned task runtime adapters, but host task stop behavior is still cooperative and only the first native adapter is implemented.
 - `src/kernel/ConfigurationManager.h` and `src/kernel/ConfigurationManager.cpp`: persistence still depends on Arduino `FS` and `File` behavior.
 - `src/render/OutputFactory.cpp`: native builds bypass RP2040 pin setup, but they do not replace device buses with a real desktop delegation sink.
 - `src/observability/BootLog.cpp`: boot diagnostics still treat serial logging as the concrete sink shape.
@@ -84,16 +81,16 @@ Practical rule:
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
 | NAT-01 | done | Complete the shared-runtime extraction that blocks a host-owned runtime root | none | Shared runtime startup, time, persistence, logging, and control headers no longer require Arduino core or Arduino-shaped types |
-| NAT-02 | todo | Split `App` into runtime orchestration plus explicit platform bootstrap adapters | NAT-01 | Shared `App` construction no longer chooses Arduino vs native boot policy internally |
-| NAT-03 | todo | Promote project-owned abstractions for time, persistence root, logging sink, and task runner into first-class runtime dependencies | NAT-01, NAT-02 | The host and firmware entrypoints both construct the same runtime graph through explicit adapters rather than hidden compile-time branches |
+| NAT-02 | done | Split `App` into runtime orchestration plus explicit platform bootstrap adapters | NAT-01 | Shared `App` construction no longer chooses Arduino vs native boot policy internally |
+| NAT-03 | done | Promote project-owned abstractions for time, persistence root, logging sink, and task runner into first-class runtime dependencies | NAT-01, NAT-02 | The host and firmware entrypoints both construct the same runtime graph through explicit adapters rather than hidden compile-time branches |
 
 ## Phase B - Create A Real Native Process Lifecycle
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| NAT-04 | todo | Replace the current native one-shot entrypoint with a long-lived host application lifecycle | NAT-02 | `src/main_native.cpp` or its replacement can start, run, and stop a persistent native app rather than only running the simulator or booting once |
-| NAT-05 | todo | Add a host scheduler that can execute registered kernel tasks without FreeRTOS | NAT-03, NAT-04 | Native builds can run task-owned work loops, pacing, and orderly shutdown through a project-owned scheduler seam |
-| NAT-06 | todo | Define native startup, shutdown, restart, and fatal-error policy for the desktop process | NAT-04, NAT-05 | The native app has explicit lifecycle states and can stop cleanly without relying on firmware-style infinite-loop assumptions |
+| NAT-04 | done | Replace the current native one-shot entrypoint with a long-lived host application lifecycle | NAT-02 | `src/main_native.cpp` or its replacement can start, run, and stop a persistent native app rather than only running the simulator or booting once |
+| NAT-05 | done | Add a host scheduler that can execute registered kernel tasks without FreeRTOS | NAT-03, NAT-04 | Native builds can run task-owned work loops, pacing, and orderly shutdown through a project-owned scheduler seam |
+| NAT-06 | done | Define native startup, shutdown, restart, and fatal-error policy for the desktop process | NAT-04, NAT-05 | The native app has explicit lifecycle states and can stop cleanly without relying on firmware-style infinite-loop assumptions |
 
 ## Phase C - Make Persistence And Runtime Assets Desktop-Grade
 

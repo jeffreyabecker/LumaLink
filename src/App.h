@@ -3,6 +3,7 @@
 #include <ranges>
 #include <string_view>
 
+#include "PicoLedBuild.h"
 #include "kernel/ConfigurationManager.h"
 #include "kernel/EffectManager.h"
 #include "kernel/HardwareManager.h"
@@ -17,12 +18,27 @@
 #include "render/RenderCommandQueue.h"
 #include "render/RenderPipeline.h"
 
+#if PICOLED_PLATFORM_ARDUINO
+#include "platform/arduino/FreeRTOSRenderCommandQueue.h"
+#elif PICOLED_PLATFORM_NATIVE
+#include "platform/native/LockedRenderCommandQueue.h"
+#endif
+
 namespace PicoLED
 {
+
+struct AppDependencies
+{
+    Logger& logger;
+    IFileSystem& filesystem;
+    const char* configPath = "/config";
+    ITaskRuntime* taskRuntime = nullptr;
+};
 
 class App
 {
   public:
+    explicit App(const AppDependencies& dependencies);
     explicit App(Logger& logger, IFileSystem& filesystem, const char* configPath = "/config");
 
     [[nodiscard]] bool add(ModuleRegistration registration);
@@ -30,6 +46,11 @@ class App
     [[nodiscard]] Module* findModule(std::string_view name) const;
 
     void setUp();
+    [[nodiscard]] bool start();
+    void requestStop();
+    void join();
+    void runControlIteration();
+    void runRenderIteration();
     void loop();
 
     [[nodiscard]] ConfigurationManager& configurationManager();
@@ -52,11 +73,16 @@ class App
     PresetValueStore presetValueStore_;
     EffectManager effectManager_;
     RenderingManager renderingManager_;
-    InMemoryRenderCommandQueue renderCommandQueue_{};
+#if PICOLED_PLATFORM_ARDUINO
+    FreeRTOSRenderCommandQueue renderCommandQueue_{};
+#elif PICOLED_PLATFORM_NATIVE
+    LockedRenderCommandQueue renderCommandQueue_{};
+#endif
     RenderPipeline renderPipeline_;
     MessageBus messageBus_{};
     Tasks tasks_{};
     ModuleManager moduleManager_{};
+    bool started_ = false;
 };
 
 extern App app;

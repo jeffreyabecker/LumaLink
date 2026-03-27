@@ -13,7 +13,7 @@
 #include "msgbus/MessageBus.h"
 #include "msgbus/rendering/RenderingMessageRegistration.h"
 #include "msgbus/rendering/RenderingMessages.h"
-#include "render/RenderCommandQueue.h"
+#include "platform/native/InMemoryRenderCommandQueue.h"
 
 using PicoLED::ConfigurationManager;
 using PicoLED::EffectManager;

@@ -56,14 +56,16 @@ PSRAM is not implemented today. When added, it should be used for large caches, 
 
 ## Current Root Ownership
 
-The current object graph starts in `App`.
+The current shared runtime graph starts in `App`, with platform-specific bootstrap roots above it.
 
-- `App` owns the platform entrypoint, logger, runtime service roots, module manager, render pipeline, and control-plane registries and handlers.
+- `App` owns the shared runtime graph: logger, runtime service roots, module manager, render pipeline, and control-plane registries and handlers.
+- `NativeRuntimeHost` owns the `native_app` process bootstrap contract, resolved host paths, host task runtime, render executor thread, stop policy, and the explicit `App` instance used by the desktop process.
 - Modules may own module-local state and may register tasks through `Tasks` during module lifecycle dispatch.
 
 Current concrete roots in code:
 
 - `App`: `Logger`, `ConfigurationManager`, `HardwareManager`, `PaletteCatalogStore`, `ModuleManager`, `PresetValueStore`, `RenderingManager`, `EffectManager`, render queue, render pipeline, message bus, and task registry
+- `NativeRuntimeHost`: native CLI options, host path bundle, host log sink binding, host task runtime, render thread, stop request state, and the explicit host-owned `App` instance
 
 New-path ownership note:
 
@@ -104,7 +106,8 @@ Notes:
 
 | State domain                                                                         | Storage | Authoritative owner                    | Accessors                                       | Access path                                                 | Expected core ownership                                                                                   |
 | ------------------------------------------------------------------                   | ------- | -----------------------------------    | ----------------------------------------------- | ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| App-owned runtime graph, module manager, and task list | RAM     | `App`                                  | modules, tests, platform entrypoint             | `registerModule()`, `modules()`, `findModule()`, `tasks()` | Core 0                                                                                                   |
+| App-owned runtime graph, module manager, and task list | RAM     | `App`                                  | modules, tests, platform entrypoint, `NativeRuntimeHost` | `registerModule()`, `modules()`, `findModule()`, `tasks()` | Core 0 control-domain owner on firmware; host control executor owner in `native_app`                     |
+| Native host lifecycle, CLI options, resolved path policy, render-thread ownership, and stop coordination | RAM | `NativeRuntimeHost` | `main_native.cpp`, host lifecycle/reporting code, future host diagnostics | explicit `NativeRuntimeHost` methods and process-owned lifecycle state | Host-only control root above the shared `App` graph |
 | Hardware resource pools and allocation table                                         | RAM     | `HardwareManager`                      | Output builders, modules, diagnostics, tests    | `allocate()`, `release()`, `releaseAll()`, query methods   | Core 0                                                                                                   |
 | Registered effect catalog, stable effect ids, source-module ownership, and catalog version | RAM | `EffectManager` | `App`, effect-contributing modules, render/effect queries, tests | `registerEffect()`, `find()`, `registrations()`, `unregisterEffectsFromModule()` | Core 0; mutate only during boot-time app/module lifecycle or other explicitly controlled activation points |
 | Command handler registry, dispatch metadata, and execution observation hooks        | RAM     | `CommandBus`                           | `Kernel`, modules, `ControlDispatcher`          | Startup registration plus `execute()` / `executeDetailed()` at runtime | Registration on Core 0 startup; runtime execution may be invoked by ingress tasks but mutation should stop after startup |

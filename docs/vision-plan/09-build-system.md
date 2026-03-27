@@ -77,12 +77,10 @@ Use the PlatformIO environment files to choose one canonical platform define and
 | Entry | `PICOLED_ENTRY_NATIVE_SIMULATOR=1` | Native simulator CLI entrypoint |
 | Entry | `PICOLED_ENTRY_NATIVE_TESTS=1` | Native Unity test harness entrypoint |
 
-Derived selectors provided by `src/PicoLedBuild.h`:
+Additional selectors provided by `src/PicoLedBuild.h`:
 
 | Category | Define | Meaning |
 |---|---|---|
-| Runtime | `PICOLED_RUNTIME_FREERTOS` | Derived embedded runtime selector |
-| Runtime | `PICOLED_RUNTIME_HOST` | Derived host runtime selector |
 | Modules | `PICOLED_ENABLE_MODULE_*` | Per-module compile-time include or exclude switch for built-in registry entries |
 
 Guidance:
@@ -90,6 +88,7 @@ Guidance:
 - New code should include `PicoLedBuild.h` and use `PICOLED_PLATFORM_*`, `PICOLED_ENTRY_*`, and `PICOLED_ENABLE_MODULE_*` rather than raw `ARDUINO_BUILD`, `NATIVE_BUILD`, `NATIVE_APP`, `NATIVE_SIMULATOR`, or `NATIVE_TESTS` checks.
 - The legacy raw macros remain in PlatformIO envs as compatibility inputs while the codebase migrates.
 - Exactly one platform define and one entry define must be enabled for each compiled target.
+- `PICOLED_PLATFORM_ARDUINO` implies the FreeRTOS-backed Arduino platform bindings, including the task runtime and render command queue; `PICOLED_PLATFORM_NATIVE` implies the host-native runtime bindings.
 - Built-in modules may be removed from the compiled registry with flags such as `-DPICOLED_ENABLE_MODULE_SERIAL_CONTROL=0` in the owning environment.
 
 ### `pio/common.ini`

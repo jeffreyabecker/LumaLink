@@ -12,7 +12,7 @@
 #include "render/EffectsHelper.h"
 #include "render/FillEffect.h"
 #include "render/PaletteDefinitions.h"
-#include "render/RenderCommandQueue.h"
+#include "platform/native/InMemoryRenderCommandQueue.h"
 #include "render/RenderPipeline.h"
 #include "TestPaletteFactories.h"
 #include "HostFsFixture.h"

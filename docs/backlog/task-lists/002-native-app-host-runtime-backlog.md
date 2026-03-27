@@ -14,6 +14,7 @@ Status legend:
 - Use [997-full-native-app.md](997-full-native-app.md) as the umbrella strategy and phase-level roadmap.
 - Treat the shared-runtime extraction formerly tracked under the retired Arduino-removal backlog as completed baseline work.
 - Use [998-network-http-web-backlog.md](998-network-http-web-backlog.md) for transport-specific HTTP/REST/web adapter implementation work.
+- Use [004-render-command-queue-platform-backlog.md](004-render-command-queue-platform-backlog.md) for platform-specific render-command-queue implementation and synchronization work.
 - This backlog owns host-runtime composition, lifecycle, execution, persistence-root policy, and delivery of the `native_app` process itself.
 
 ## Phase A - Runtime Root and Bootstrap Seams
@@ -42,21 +43,21 @@ Decision note for the first pass:
 
 | ID | Status | Task | Source | Depends On | Definition of Done |
 |---|---|---|---|---|---|
-| NAPP-01 | todo | Define CLI-only `NativeAppOptions` startup contract for `native_app` | A11, A9 | none | The native entrypoint supports `--data-root`, `--mode`, and `--help`, with defaults of `${workspaceRoot}/data` and `foreground`, and with `assetRoot` and `configRoot` derived from `dataRoot` rather than passed as separate required inputs |
-| NAPP-02 | todo | Define canonical host path policy for mutable data, static assets, logs, cache, and runtime scratch data | A11 | NAPP-01 | Native startup resolves one canonical path bundle from `dataRoot`, including derived `configRoot=${dataRoot}/config` and `assetRoot=${dataRoot}/www`, with the first-pass Windows default rooted at the repo-local `data/` directory |
-| NAPP-03 | todo | Remove hidden native temp-root filesystem selection from shared `App` startup | A11, 997 | NAPP-02 | Shared runtime code no longer chooses `std::filesystem::temp_directory_path()` internally for the native app |
-| NAPP-04 | todo | Introduce `NativeRuntimeHost` to construct host-native dependencies and own an explicit `App` instance | A11, A1 | NAPP-02, NAPP-03 | `src/main_native.cpp` creates a `NativeRuntimeHost` that owns the host-native dependency bundle and an explicit `App` instance instead of relying on the current implicit global-default path |
-| NAPP-05 | todo | Add structured startup report and process exit-code policy for `native_app` | A11, A1, A8 | NAPP-04 | Native startup surfaces stable invalid-CLI, bootstrap/path-failure, startup-dependency-failure, degraded-but-running, runtime-fatal-fault, and clean-stop outcomes with machine-readable diagnostics |
+| NAPP-01 | done | Define CLI-only `NativeAppOptions` startup contract for `native_app` | A11, A9 | none | The native entrypoint supports `--data-root`, `--mode`, and `--help`, with defaults of `${workspaceRoot}/data` and `foreground`, and with `assetRoot` and `configRoot` derived from `dataRoot` rather than passed as separate required inputs |
+| NAPP-02 | done | Define canonical host path policy for mutable data, static assets, logs, cache, and runtime scratch data | A11 | NAPP-01 | Native startup resolves one canonical path bundle from `dataRoot`, including derived `configRoot=${dataRoot}/config` and `assetRoot=${dataRoot}/www`, with the first-pass Windows default rooted at the repo-local `data/` directory |
+| NAPP-03 | done | Remove hidden native temp-root filesystem selection from shared `App` startup | A11, 997 | NAPP-02 | Shared runtime code no longer chooses `std::filesystem::temp_directory_path()` internally for the native app |
+| NAPP-04 | done | Introduce `NativeRuntimeHost` to construct host-native dependencies and own an explicit `App` instance | A11, A1 | NAPP-02, NAPP-03 | `src/main_native.cpp` creates a `NativeRuntimeHost` that owns the host-native dependency bundle and an explicit `App` instance instead of relying on the current implicit global-default path |
+| NAPP-05 | done | Add structured startup report and process exit-code policy for `native_app` | A11, A1, A8 | NAPP-04 | Native startup surfaces stable invalid-CLI, bootstrap/path-failure, startup-dependency-failure, degraded-but-running, runtime-fatal-fault, and clean-stop outcomes with machine-readable diagnostics |
 
 ## Phase B - Long-Lived Lifecycle and Host Scheduling
 
 | ID | Status | Task | Source | Depends On | Definition of Done |
 |---|---|---|---|---|---|
-| NAPP-06 | todo | Extend the runtime lifecycle model for host use with `Stopping` and `Stopped` semantics | A11, A1 | NAPP-04 | The native runtime can enter a clean stop path without conflating stop with fault |
-| NAPP-07 | todo | Introduce a project-owned portable task or executor abstraction with FreeRTOS and native adapters | A11, 997 | NAPP-04 | Shared runtime task registration targets PicoLED task-role and lifecycle contracts, with FreeRTOS-backed firmware adapters and host-executor-backed native adapters implementing the same ownership model |
-| NAPP-08 | todo | Rework `Tasks` integration so registrations execute through the portable task runtime seam | A11, 997 | NAPP-07 | Task registration results in live execution through the project-owned task abstraction, with pacing, stop behavior, and health reporting preserved across both native and FreeRTOS-backed builds |
-| NAPP-09 | todo | Add a dedicated render-domain executor aligned with `render-loop-lifecycle.md` | A11, A4 | NAPP-07, NAPP-08 | Render-owned state runs on a dedicated host execution domain with fixed-boundary command application and frame cadence |
-| NAPP-10 | todo | Add coordinated shutdown and cancellation across control, render, and module executors | A11, A8 | NAPP-06, NAPP-08, NAPP-09 | A stop request can quiesce listeners, drain or cancel work safely, and leave the runtime in `Stopped` rather than leaking background activity |
+| NAPP-06 | done | Extend the runtime lifecycle model for host use with `Stopping` and `Stopped` semantics | A11, A1 | NAPP-04 | The native runtime can enter a clean stop path without conflating stop with fault |
+| NAPP-07 | done | Introduce a project-owned portable task or executor abstraction with FreeRTOS and native adapters | A11, 997 | NAPP-04 | Shared runtime task registration targets PicoLED task-role and lifecycle contracts, with FreeRTOS-backed firmware adapters and host-executor-backed native adapters implementing the same ownership model |
+| NAPP-08 | done | Rework `Tasks` integration so registrations execute through the portable task runtime seam | A11, 997 | NAPP-07 | Task registration results in live execution through the project-owned task abstraction, with pacing, stop behavior, and health reporting preserved across both native and FreeRTOS-backed builds |
+| NAPP-09 | done | Add a dedicated render-domain executor aligned with `render-loop-lifecycle.md` | A11, A4 | NAPP-07, NAPP-08, RCQ-05 | Render-owned state runs on a dedicated host execution domain with fixed-boundary command application and frame cadence, using the shared locked native queue defined for host runtime and test builds |
+| NAPP-10 | done | Add coordinated shutdown and cancellation across control, render, and module executors | A11, A8 | NAPP-06, NAPP-08, NAPP-09 | A stop request can quiesce listeners, drain or cancel work safely, and leave the runtime in `Stopped` rather than leaking background activity |
 
 ## Phase C - Persistence, Assets, and Host Runtime State
 
@@ -100,3 +101,4 @@ Decision note for the first pass:
 - Treat Arduino-removal and shared-runtime seam extraction as completed groundwork; keep this backlog focused on host-runtime composition and lifecycle.
 - Keep HTTP route semantics, web bootstrap contracts, and UI-extension behavior in [998-network-http-web-backlog.md](998-network-http-web-backlog.md); this backlog only owns how those capabilities are hosted by the native process.
 - Preserve the control-domain vs render-domain ownership rules from [../../usage/app-state-ownership.md](../../usage/app-state-ownership.md) even when the host runtime uses threads or executors instead of RP2350 cores.
+- First-pass implementation note: `native_app` now owns an explicit `NativeRuntimeHost`, CLI startup contract, host path bundle, host task runtime, dedicated render thread, and coordinated stop path; later phases still need richer health surfaces, delegated outputs, and host control adapters.

@@ -6,14 +6,20 @@
 namespace PicoLED
 {
 
-App::App(Logger& logger, IFileSystem& filesystem, const char* configPath)
-    : logger_(&logger), configurationManager_(filesystem, configPath), hardwareManager_(configurationManager_),
+App::App(const AppDependencies& dependencies)
+    : logger_(&dependencies.logger), configurationManager_(dependencies.filesystem, dependencies.configPath),
+      hardwareManager_(configurationManager_),
       paletteManager_(), presetValueStore_(configurationManager_), effectManager_(),
       renderingManager_(configurationManager_), renderPipeline_(renderCommandQueue_, &effectManager_, &paletteManager_),
-      moduleManager_()
+      tasks_(dependencies.taskRuntime), moduleManager_()
 {
     renderingManager_.bindEffectManager(effectManager_);
     renderingManager_.bindRenderCommandQueue(renderCommandQueue_);
+}
+
+App::App(Logger& logger, IFileSystem& filesystem, const char* configPath)
+    : App(AppDependencies{logger, filesystem, configPath, nullptr})
+{
 }
 
 bool App::add(ModuleRegistration registration)
@@ -55,11 +61,47 @@ void App::setUp()
     }
 }
 
-void App::loop()
+bool App::start()
+{
+    if (started_)
+    {
+        return true;
+    }
+
+    if (!tasks_.startAll())
+    {
+        return false;
+    }
+
+    started_ = true;
+    return true;
+}
+
+void App::requestStop()
+{
+    tasks_.requestStop();
+}
+
+void App::join()
+{
+    tasks_.join();
+}
+
+void App::runControlIteration()
 {
     moduleManager_.run();
-    (void)tasks_.startAll();
+}
+
+void App::runRenderIteration()
+{
     (void)renderPipeline_.loop();
+}
+
+void App::loop()
+{
+    (void)start();
+    runControlIteration();
+    runRenderIteration();
 }
 
 ConfigurationManager& App::configurationManager()

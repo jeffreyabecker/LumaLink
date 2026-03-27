@@ -1,15 +1,13 @@
 #include "kernel/Tasks.h"
 
-#include "PicoLedBuild.h"
 #include <algorithm>
-
-#if PICOLED_RUNTIME_FREERTOS
-#include "util/FreeRTOS.h"
-#include <task.h>
-#endif
 
 namespace PicoLED
 {
+
+Tasks::Tasks(ITaskRuntime* runtime) : runtime_(runtime)
+{
+}
 
 namespace
 {
@@ -27,62 +25,12 @@ namespace
     return false;
 }
 
-#if PICOLED_RUNTIME_FREERTOS
-void invokeKernelTaskFunction(void* context)
-{
-    auto* taskFunction = static_cast<KernelTaskRegistration::TaskFunction*>(context);
-    if (taskFunction == nullptr || !static_cast<bool>(*taskFunction))
-    {
-        vTaskDelete(nullptr);
-        return;
-    }
-
-    (*taskFunction)();
-    vTaskDelete(nullptr);
-}
-
-[[nodiscard]] BaseType_t startKernelTask(KernelTaskRegistration& task)
-{
-    TaskHandle_t handle = nullptr;
-
-    void (*entryPoint)(void*) = task.entryPoint;
-    void* context = task.context;
-    if (task.hasTaskFunction())
-    {
-        entryPoint = &invokeKernelTaskFunction;
-        context = task.taskFunction.get();
-    }
-
-#if (configNUMBER_OF_CORES > 1) && (configUSE_CORE_AFFINITY == 1)
-    UBaseType_t coreAffinityMask = tskNO_AFFINITY;
-    if (task.coreAffinity == KernelTaskCore::Core0)
-    {
-        coreAffinityMask = static_cast<UBaseType_t>(1U << 0);
-    }
-    else if (task.coreAffinity == KernelTaskCore::Core1)
-    {
-        coreAffinityMask = static_cast<UBaseType_t>(1U << 1);
-    }
-
-    const BaseType_t result = xTaskCreateAffinitySet(entryPoint, task.name.c_str(), task.stackSizeWords, context,
-                                                     task.priority, coreAffinityMask, &handle);
-#else
-    const BaseType_t result =
-        xTaskCreate(entryPoint, task.name.c_str(), task.stackSizeWords, context, task.priority, &handle);
-#endif
-
-    if (result != pdPASS)
-    {
-        return result;
-    }
-
-    task.started = true;
-    task.nativeHandle = handle;
-    return result;
-}
-#endif
-
 } // namespace
+
+void Tasks::setRuntime(ITaskRuntime* runtime)
+{
+    runtime_ = runtime;
+}
 
 bool Tasks::registerTask(KernelTaskRegistration task)
 {
@@ -103,25 +51,17 @@ bool Tasks::registerTask(KernelTaskRegistration task)
     }
 
     KernelTaskRegistration& registeredTask = registrations_.back();
-
-#if PICOLED_RUNTIME_HOST
-    registeredTask.started = true;
-    registeredTask.nativeHandle = reinterpret_cast<void*>(1);
-    return true;
-#else
-    if (startKernelTask(registeredTask) != pdPASS)
+    if (runtime_ == nullptr || !runtime_->start(registeredTask))
     {
         registrations_.pop_back();
         return false;
     }
 
     return true;
-#endif
 }
 
 bool Tasks::registerTask(std::string name, std::string owner, std::function<void()> taskFunction,
-                         const uint32_t stackSizeWords, const uint32_t priority,
-                         const KernelTaskCore coreAffinity)
+                         const uint32_t stackSizeWords, const uint32_t priority, const KernelTaskCore coreAffinity)
 {
     if (!static_cast<bool>(taskFunction))
     {
@@ -135,6 +75,25 @@ bool Tasks::registerTask(std::string name, std::string owner, std::function<void
     task.priority = priority;
     task.coreAffinity = coreAffinity;
     task.taskFunction = std::make_unique<KernelTaskRegistration::TaskFunction>(std::move(taskFunction));
+    return registerTask(std::move(task));
+}
+
+bool Tasks::registerTask(std::string name, std::string owner, std::function<void(std::stop_token)> taskFunction,
+                         const uint32_t stackSizeWords, const uint32_t priority, const KernelTaskCore coreAffinity)
+{
+    if (!static_cast<bool>(taskFunction))
+    {
+        return false;
+    }
+
+    KernelTaskRegistration task;
+    task.name = std::move(name);
+    task.owner = std::move(owner);
+    task.stackSizeWords = stackSizeWords;
+    task.priority = priority;
+    task.coreAffinity = coreAffinity;
+    task.stoppableTaskFunction =
+        std::make_unique<KernelTaskRegistration::StoppableTaskFunction>(std::move(taskFunction));
     return registerTask(std::move(task));
 }
 
@@ -168,28 +127,39 @@ bool Tasks::startAll()
             continue;
         }
 
-#if PICOLED_RUNTIME_HOST
-        task.started = true;
-        task.nativeHandle = reinterpret_cast<void*>(1);
-#else
-        if (startKernelTask(task) != pdPASS)
+        if (runtime_ == nullptr || !runtime_->start(task))
         {
             return false;
         }
-#endif
     }
 
     started_ = true;
     return true;
 }
 
+void Tasks::requestStop()
+{
+    if (runtime_ != nullptr)
+    {
+        runtime_->requestStop();
+    }
+}
+
+void Tasks::join()
+{
+    if (runtime_ != nullptr)
+    {
+        runtime_->join();
+    }
+}
+
 bool Tasks::unregisterPendingByOwner(const std::string_view owner)
 {
     const std::size_t before = registrations_.size();
-    registrations_.erase(
-        std::remove_if(registrations_.begin(), registrations_.end(),
-                       [owner](const KernelTaskRegistration& task) { return task.owner == owner && !task.started; }),
-        registrations_.end());
+    registrations_.erase(std::remove_if(registrations_.begin(), registrations_.end(),
+                                        [owner](const KernelTaskRegistration& task)
+                                        { return task.owner == owner && !task.started; }),
+                         registrations_.end());
     return registrations_.size() != before;
 }
 

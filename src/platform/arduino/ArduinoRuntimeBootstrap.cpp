@@ -12,6 +12,7 @@
 #include "observability/BootLog.h"
 #include "platform/arduino/ArduinoBoardIndicator.h"
 #include "platform/arduino/ArduinoFileSystemAdapter.h"
+#include "platform/arduino/FreeRTOSTaskRuntime.h"
 #include "util/Time.h"
 
 namespace
@@ -43,13 +44,14 @@ void serialBootLogSink(const PicoLED::LogEvent& event)
 PicoLED::ArduinoFilesystemAdapter DefaultFileSystem(LittleFS);
 PicoLED::Logger DefaultLogger(PicoLED::currentTimeMs);
 PicoLED::ArduinoBoardIndicator DefaultBoardIndicator;
+PicoLED::FreeRTOSTaskRuntime DefaultTaskRuntime;
 
 } // namespace
 
 namespace PicoLED
 {
 
-App app(DefaultLogger, DefaultFileSystem, "/config");
+App app(AppDependencies{DefaultLogger, DefaultFileSystem, "/config", &DefaultTaskRuntime});
 
 namespace Platform
 {

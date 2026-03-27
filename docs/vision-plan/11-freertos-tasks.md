@@ -11,6 +11,7 @@ Portability rule:
 - This document defines PicoLED task roles, ownership, priorities, pacing, and handoff policy.
 - Shared runtime code should depend on project-owned task and executor seams rather than directly on FreeRTOS APIs.
 - Direct `xTaskCreate*`, `TaskHandle_t`, `vTaskDelay*`, queue, and mutex calls belong in firmware adapters or platform-runtime bindings that realize these roles on FreeRTOS.
+- The current FreeRTOS task launcher and queue bindings live under `src/platform/arduino/`; the host-native task runtime lives under `src/platform/native/`.
 - Native builds should realize the same logical roles through host executors or threads without changing ownership or handoff semantics.
 
 ---
