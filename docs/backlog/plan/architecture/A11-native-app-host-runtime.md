@@ -34,12 +34,12 @@ The repo now has distinct entry targets, but only one of them represents the fut
 
 What is still missing is the actual host-runtime architecture behind `native_app`:
 
-- `src/main_native.cpp` only calls `app.setUp()` and exits.
-- the new runtime bootstrap seam now owns the default logger, filesystem, and time binding, but `native_app` still relies on the global `PicoLED::app` path instead of an explicit host-owned runtime object.
-- `native_app` still uses a temp-root-oriented default native filesystem policy rather than the planned explicit `dataRoot` contract.
-- `src/kernel/Tasks.cpp` still does not execute a real host scheduler.
+- `src/main_native.cpp` starts the host runtime and waits for coordinated shutdown.
+- the runtime bootstrap seam now owns the default logger, filesystem, and time binding, but `native_app` still needs the full live host-control root and its process-owned policy surface.
+- `native_app` now uses a durable host data-root policy rather than a temp-root default.
+- `src/kernel/Tasks.cpp` is now the project-owned task seam, with host-backed execution underneath.
 - `src/msgbus/` is still a parallel-port seam instead of the live native control root.
-- `pio/env_native_app.ini` now gives us a dedicated build target, but not yet a dedicated runtime architecture, verification lane, or packaging model.
+- `pio/env_native_app.ini` now gives us a dedicated build target, but not yet a dedicated host-control runtime architecture, verification lane, or packaging model.
 
 ## Required Capabilities
 

@@ -13,12 +13,15 @@ Status legend:
 
 For this backlog, "full native app" means:
 
-- PicoLED runs as a long-lived desktop process on a fully fledged computer.
-- The native process is the authoritative owner of configured state, control ingress, render planning, and frame calculation.
-- Physical light emission is delegated to remote output types that are assumed to exist later as project-owned adapters.
-- The host runtime can continue operating even when one or more remote outputs are unavailable.
-
-This backlog intentionally assumes remote output families will exist, but it does not design their transport, discovery, auth, provisioning, or wire protocol details.
+ PicoLED runs as a long-lived desktop process on a fully fledged computer.
+ The native process is the authoritative owner of configured state, control ingress, render planning, and frame calculation.
+ Physical light emission is delegated to remote output types that are assumed to exist later as project-owned adapters.
+ `src/main_native.cpp` now starts and waits on the host runtime instead of exiting immediately.
+ the native runtime bootstrap seam owns the default logger, filesystem, and time binding, but `native_app` still uses an explicit host-owned runtime object only at the process edge.
+ `native_app` now uses a durable host data-root policy rather than a temp-root default.
+ `src/kernel/Tasks.cpp` now executes project-owned task registrations through the portable runtime seam.
+ `src/msgbus/` is still a parallel-port seam instead of the live native control root.
+ `pio/env_native_app.ini` now gives us a dedicated build target, but not yet a dedicated host-control runtime architecture, verification lane, or packaging model.
 
 ## Assumptions To Preserve
 
@@ -101,14 +104,15 @@ Ownership note:
 - Arduino adapters wrap the Pico W Wi-Fi stack (`WiFiClient`, `WiFiServer`, `WiFiUDP`); native adapters use host POSIX/Winsock TCP and UDP sockets.
 - `NET-01` in [998-network-http-web-backlog.md](998-network-http-web-backlog.md) must be complete before these tasks, as it defines the PicoLED-side factory seam that modules use to obtain adapter instances.
 - Once NAPP-31 is complete, `NET-02`, `NET-03`, and `NET-04` in [998-network-http-web-backlog.md](998-network-http-web-backlog.md) can be marked ready.
+- Status: done. The completed transport adapters now live behind the platform transport factory seam and feed the HTTP module's control-surface hosting path.
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| NAPP-27 | todo | Implement Arduino-platform `IClient`, `IServer`, and `ITransportFactory` TCP transport adapters in `adv-http` | NET-01 | `adv-http` exposes concrete `IClient` and `IServer` implementations wrapping `WiFiClient`/`WiFiServer` with `accept()`, `connected()`, `stop()`, `begin()`, `end()`, `remoteAddress()`, `remotePort()`, `localAddress()`, `localPort()`, `setTimeout()`, `getTimeout()`, and an `ITransportFactory` for constructing them, all satisfying the `TransportInterfaces.h` contract |
-| NAPP-28 | todo | Implement Arduino-platform `IPeer` UDP transport adapter in `adv-http` | NAPP-27 | `adv-http` exposes a concrete `IPeer` implementation wrapping `WiFiUDP` with `begin()`, `beginMulticast()`, `stop()`, `beginPacket()`, `endPacket()`, `parsePacket()`, `available()`, span-based `read()`, `peek()`, and `write()`, and `remoteAddress()`/`remotePort()` semantics matching `TransportInterfaces.h` |
-| NAPP-29 | todo | Implement native-platform `IClient`, `IServer`, and `ITransportFactory` TCP transport adapters in `adv-http` | NET-01, NAPP-04 | `adv-http` exposes concrete `IClient` and `IServer` implementations backed by host POSIX/Winsock TCP sockets with `accept()`, `connected()`, `stop()`, `begin()`, `end()`, `remoteAddress()`, `remotePort()`, `localAddress()`, `localPort()`, `setTimeout()`, `getTimeout()`, and an `ITransportFactory` for constructing them, without depending on any Arduino headers |
-| NAPP-30 | todo | Implement native-platform `IPeer` UDP transport adapter in `adv-http` | NAPP-29 | `adv-http` exposes a concrete `IPeer` implementation backed by host POSIX/Winsock UDP sockets with unicast and multicast send, `parsePacket()` loop semantics, and span-based read/write matching the `TransportInterfaces.h` contract, without depending on any Arduino headers |
-| NAPP-31 | todo | Add transport contract tests covering the native adapter families in `adv-http` | NAPP-27, NAPP-28, NAPP-29, NAPP-30 | A shared transport contract test suite in `adv-http` exercises `accept()`, bi-directional stream read/write, `connected()`, `stop()`, timeout semantics, and `IPeer` send/receive for both adapter families; native tests run on host without a hardware target; Arduino-side contract coverage runs on the device or emulation target |
+| NAPP-27 | done | Implement Arduino-platform `IClient`, `IServer`, and `ITransportFactory` TCP transport adapters in `adv-http` | NET-01 | `adv-http` exposes concrete `IClient` and `IServer` implementations wrapping `WiFiClient`/`WiFiServer` with `accept()`, `connected()`, `stop()`, `begin()`, `end()`, `remoteAddress()`, `remotePort()`, `localAddress()`, `localPort()`, `setTimeout()`, `getTimeout()`, and an `ITransportFactory` for constructing them, all satisfying the `TransportInterfaces.h` contract |
+| NAPP-28 | done | Implement Arduino-platform `IPeer` UDP transport adapter in `adv-http` | NAPP-27 | `adv-http` exposes a concrete `IPeer` implementation wrapping `WiFiUDP` with `begin()`, `beginMulticast()`, `stop()`, `beginPacket()`, `endPacket()`, `parsePacket()`, `available()`, span-based `read()`, `peek()`, and `write()`, and `remoteAddress()`/`remotePort()` semantics matching `TransportInterfaces.h` |
+| NAPP-29 | done | Implement native-platform `IClient`, `IServer`, and `ITransportFactory` TCP transport adapters in `adv-http` | NET-01, NAPP-04 | `adv-http` exposes concrete `IClient` and `IServer` implementations backed by host POSIX/Winsock TCP sockets with `accept()`, `connected()`, `stop()`, `begin()`, `end()`, `remoteAddress()`, `remotePort()`, `localAddress()`, `localPort()`, `setTimeout()`, `getTimeout()`, and an `ITransportFactory` for constructing them, without depending on any Arduino headers |
+| NAPP-30 | done | Implement native-platform `IPeer` UDP transport adapter in `adv-http` | NAPP-29 | `adv-http` exposes a concrete `IPeer` implementation backed by host POSIX/Winsock UDP sockets with unicast and multicast send, `parsePacket()` loop semantics, and span-based read/write matching the `TransportInterfaces.h` contract, without depending on any Arduino headers |
+| NAPP-31 | done | Add transport contract tests covering the native adapter families in `adv-http` | NAPP-27, NAPP-28, NAPP-29, NAPP-30 | A shared transport contract test suite in `adv-http` exercises `accept()`, bi-directional stream read/write, `connected()`, `stop()`, timeout semantics, and `IPeer` send/receive for both adapter families; native tests run on host without a hardware target; Arduino-side contract coverage runs on the device or emulation target |
 
 ## Phase E - Live Control Host and Static Web Serving
 
@@ -143,7 +147,7 @@ Recommended execution order:
 
 1. Complete the now-finished shared-runtime extraction and host-owned runtime root (Phases A–C: done).
 2. Add console output path and observability (Phase F NAPP-20 to NAPP-22: done).
-3. Implement `HttpServerAdvanced` transport adapters for Arduino and native platforms in `adv-http` (Phase D NAPP-27+).
+3. `HttpServerAdvanced` transport adapters for Arduino and native platforms in `adv-http` (Phase D NAPP-27+) are done.
 4. Promote `src/msgbus/` into the native control root and add real host control hosting (Phase E NAPP-15+).
 5. Audit modules and verification so the native app is a supported runtime target rather than a side-effect of test infrastructure (Phase G).
 
@@ -153,7 +157,7 @@ Implementation notes:
 - Treat Arduino-removal and shared-runtime seam extraction as completed groundwork; keep this backlog focused on host-runtime composition and lifecycle.
 - Keep HTTP route semantics, web bootstrap contracts, and UI-extension behavior in [998-network-http-web-backlog.md](998-network-http-web-backlog.md); this backlog only owns how those capabilities are hosted by the native process.
 - Preserve the control-domain vs render-domain ownership rules from [../../usage/app-state-ownership.md](../../usage/app-state-ownership.md) even when the host runtime uses threads or executors instead of RP2350 cores.
-- First-pass implementation note: `native_app` now owns an explicit `NativeRuntimeHost`, CLI startup contract, durable host path bundle for config/assets/logs/cache/runtime data, host task runtime, dedicated render thread, coordinated stop path, and a console-backed LumaWave print transport path; later phases still need richer health surfaces, file-backed diagnostics sinks, and host control adapters.
+- First-pass implementation note: `native_app` now owns an explicit `NativeRuntimeHost`, CLI startup contract, durable host path bundle for config/assets/logs/cache/runtime data, host task runtime, dedicated render task, coordinated stop path, and a console-backed LumaWave print transport path; later phases still need richer health surfaces, file-backed diagnostics sinks, host control adapters, and live `src/msgbus/` hosting.
 - Platform module refactor note: output registration has been extracted out of `OutputFactory` into dedicated `ArduinoModule` and `NativeModule` platform module classes, eliminating scattered `#ifdef` in the output registration path. This is partial progress toward NAPP-23 but does not yet meet the DoD; `ModuleRegistry.h` still uses compile-time `#if PICOLED_PLATFORM_NATIVE` selection rather than a runtime capability classification policy.
 
 ## Verification Gates
