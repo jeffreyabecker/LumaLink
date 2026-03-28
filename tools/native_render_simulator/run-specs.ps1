@@ -15,6 +15,20 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+throw @"
+The native render simulator helper script is deprecated.
+
+The `native_simulator` PlatformIO environment is being removed and this script
+should no longer be used for new work.
+
+Use one of the supported lanes instead:
+    - `pio run -e native_app` for the host runtime
+    - `pio test -e native_tests` for host-side verification
+
+If simulator artifact generation still matters, move that workflow onto a
+supported target before re-enabling this script.
+"@
+
 function Invoke-Step {
     param(
         [Parameter(Mandatory = $true)]
