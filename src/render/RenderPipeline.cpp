@@ -70,15 +70,35 @@ static constexpr std::string_view FallbackEffectId = EffectsCoreModule::DefaultE
 
 } // namespace
 
-RenderPipeline::RenderPipeline(IRenderCommandQueue& renderCommandQueue, const EffectManager* effectManager,
-                               const PaletteCatalogStore* paletteCatalogStore, Logger* logger)
-    : renderCommandQueue_(renderCommandQueue), effectManager_(effectManager), paletteCatalogStore_(paletteCatalogStore),
-      logger_(logger),
+RenderPipeline::RenderPipeline(IRenderCommandQueue& renderCommandQueue, OutputFactory& outputFactory,
+                               const EffectManager* effectManager, const PaletteCatalogStore* paletteCatalogStore,
+                               Logger* logger)
+    : renderCommandQueue_(renderCommandQueue), outputFactory_(outputFactory), effectManager_(effectManager),
+      paletteCatalogStore_(paletteCatalogStore), logger_(logger),
       commandQueueDrainer_(renderCommandQueue_, [this](const RenderCommand& command) { return applyCommand(command); }),
       frameRenderer_(
           runtimeSegments_, pendingOutputShow_, [this]() { return showOutputs(); },
           [this]() { return !outputs_.empty(); })
 {
+}
+
+bool RenderPipeline::registerPostRenderCallback(std::string ownerKey, PostRenderCallback callback)
+{
+    if (ownerKey.empty() || !callback)
+    {
+        return false;
+    }
+
+    const auto existing = std::find_if(postRenderCallbacks_.begin(), postRenderCallbacks_.end(),
+                                       [&ownerKey](const PostRenderCallbackRegistration& registration)
+                                       { return registration.ownerKey == ownerKey; });
+    if (existing != postRenderCallbacks_.end())
+    {
+        return false;
+    }
+
+    postRenderCallbacks_.push_back(PostRenderCallbackRegistration{std::move(ownerKey), std::move(callback)});
+    return true;
 }
 
 const std::map<std::string, RenderSegmentState>& RenderPipeline::runtimeSegments() const
@@ -413,7 +433,7 @@ bool RenderPipeline::addOrUpdateOutput(const AddOutputRenderCommand& command)
         return false;
     }
 
-    std::unique_ptr<lw::IPixelBus<Color>> bus = OutputFactory::buildBus(command.outputDescriptor, logger_);
+    std::unique_ptr<lw::IPixelBus<Color>> bus = outputFactory_.buildBus(command.outputDescriptor);
     if (bus == nullptr)
     {
         if (logger_ != nullptr)
@@ -649,7 +669,26 @@ bool RenderPipeline::loop()
         return false;
     }
 
-    return frameRenderer_.renderDueFrame(tick);
+    const bool rendered = frameRenderer_.renderDueFrame(tick);
+    if (frameRenderer_.lastOutputShowed())
+    {
+        notifyPostRenderCallbacks();
+    }
+
+    return rendered;
+}
+
+void RenderPipeline::notifyPostRenderCallbacks() const
+{
+    for (const PostRenderCallbackRegistration& registration : postRenderCallbacks_)
+    {
+        if (!registration.callback)
+        {
+            continue;
+        }
+
+        registration.callback(*this);
+    }
 }
 
 } // namespace PicoLED

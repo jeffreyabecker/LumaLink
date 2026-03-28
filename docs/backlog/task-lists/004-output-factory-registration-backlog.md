@@ -25,6 +25,13 @@ This backlog does not cover:
 - Transport protocol redesign beyond registration wiring.
 - Preset/catalog UX work.
 
+## Current Snapshot
+
+- `OutputFactory` is now instance-owned and registry-driven for output builder dispatch.
+- Platform registration moved to platform modules (`platform.arduino`, `platform.native`) under `src/modules/platform/`.
+- Native output registration currently provides `tp: "print"`; configs still using legacy native experimental types (for example `Ws2812x`) will log builder-missing warnings until migrated.
+- Post-render callback registration exists and is gated on passes where at least one output `show()` occurred; callback fault policy remains to be finalized.
+
 ## Design Constraints
 
 - Keep render-domain ownership in place: `RenderingManager` and `RenderPipeline` remain the authoritative output adopters.
@@ -56,44 +63,44 @@ This backlog does not cover:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| OFR-01 | todo | Convert `OutputFactory` from static utility to instance-owned service | none | `OutputFactory` has constructor-injected dependencies and no static/global-only build-dispatch surface |
-| OFR-02 | todo | Inject logger into `OutputFactory` constructor and route build/registration diagnostics through that instance | OFR-01 | `OutputFactory` no longer receives logger through per-call parameters, and diagnostics come from constructor-owned logger dependency |
-| OFR-03 | todo | Add `OutputFactory` builder-registry map keyed by output `type` | OFR-01 | `OutputFactory` can register and resolve builders by `descriptor.type` through `std::function<std::unique_ptr<lw::IPixelBus<Color>>(const OutputDescriptor&)>` |
-| OFR-04 | todo | Add lifecycle/initialization controls for output-builder registration | OFR-03 | There is a clear startup phase where builders are registered before runtime output adoption begins |
-| OFR-05 | todo | Add deterministic duplicate-key and unknown-type behavior | OFR-03 | Duplicate registration policy is explicit, unknown builder failures are deterministic and logged |
+| OFR-01 | done | Convert `OutputFactory` from static utility to instance-owned service | none | `OutputFactory` has constructor-injected dependencies and no static/global-only build-dispatch surface |
+| OFR-02 | done | Inject logger into `OutputFactory` constructor and route build/registration diagnostics through that instance | OFR-01 | `OutputFactory` no longer receives logger through per-call parameters, and diagnostics come from constructor-owned logger dependency |
+| OFR-03 | done | Add `OutputFactory` builder-registry map keyed by output `type` | OFR-01 | `OutputFactory` can register and resolve builders by `descriptor.type` through `std::function<std::unique_ptr<lw::IPixelBus<Color>>(const OutputDescriptor&)>` |
+| OFR-04 | done | Add lifecycle/initialization controls for output-builder registration | OFR-03 | There is a clear startup phase where builders are registered before runtime output adoption begins |
+| OFR-05 | done | Add deterministic duplicate-key and unknown-type behavior | OFR-03 | Duplicate registration policy is explicit, unknown builder failures are deterministic and logged |
 
 ## Phase B - Migrate Built-in Builders
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| OFR-06 | todo | Convert `buildBus(...)` to an `OutputFactory` instance member and remove static call sites | OFR-01, OFR-03 | Render-domain callers use an owned `OutputFactory` instance rather than static `OutputFactory::buildBus(...)` calls |
-| OFR-07 | todo | Extract current built-in strip/light builder functions from `OutputFactory.cpp` into registration-ready callables | OFR-03 | Existing builders are callable through registry registration without platform `#if` branching in build-dispatch paths |
-| OFR-08 | todo | Replace `buildStripOutput`/`buildLightOutput` switch tree with registry lookup by `descriptor.type` | OFR-05, OFR-07 | `OutputFactory::buildBus(...)` dispatches via registry lookup and no longer hardcodes full type switch trees |
-| OFR-09 | todo | Preserve and port current output validation and diagnostics for unsupported types | OFR-08 | Behavior remains stable for invalid/unsupported `type` and is surfaced via logs/dispatch errors |
+| OFR-06 | done | Convert `buildBus(...)` to an `OutputFactory` instance member and remove static call sites | OFR-01, OFR-03 | Render-domain callers use an owned `OutputFactory` instance rather than static `OutputFactory::buildBus(...)` calls |
+| OFR-07 | done | Extract current built-in strip/light builder functions from `OutputFactory.cpp` into registration-ready callables | OFR-03 | Existing builders are callable through registry registration without platform `#if` branching in build-dispatch paths |
+| OFR-08 | done | Replace `buildStripOutput`/`buildLightOutput` switch tree with registry lookup by `descriptor.type` | OFR-05, OFR-07 | `OutputFactory::buildBus(...)` dispatches via registry lookup and no longer hardcodes full type switch trees |
+| OFR-09 | done | Preserve and port current output validation and diagnostics for unsupported types | OFR-08 | Behavior remains stable for invalid/unsupported `type` and is surfaced via logs/dispatch errors |
 
 ## Phase C - Module-Driven Registration
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| OFR-10 | todo | Add module-facing output-builder registration seam/service | OFR-04 | Modules can register output builders without directly mutating global/shared static state |
-| OFR-11 | todo | Introduce Arduino-capable output registration module(s) for strip/light hardware builders | OFR-10 | Firmware startup registers hardware output types through modules and existing behavior remains functionally equivalent |
-| OFR-12 | todo | Introduce native host output registration module for print output builder with `tp: "print"` | OFR-10 | Native startup registers `print` output type through module lifecycle and host output runs via print transport path |
-| OFR-13 | todo | Remove platform-specific output builder branching from `OutputFactory` | OFR-11, OFR-12 | `OutputFactory` no longer contains broad `PICOLED_ENTRY_NATIVE_APP` dispatch branches |
+| OFR-10 | done | Add module-facing output-builder registration seam/service | OFR-04 | Modules can register output builders without directly mutating global/shared static state |
+| OFR-11 | done | Introduce Arduino-capable output registration module(s) for strip/light hardware builders | OFR-10 | Firmware startup registers hardware output types through modules and existing behavior remains functionally equivalent |
+| OFR-12 | done | Introduce native host output registration module for print output builder with `tp: "print"` | OFR-10 | Native startup registers `print` output type through module lifecycle and host output runs via print transport path |
+| OFR-13 | done | Remove platform-specific output builder branching from `OutputFactory` | OFR-11, OFR-12 | `OutputFactory` no longer contains broad `PICOLED_ENTRY_NATIVE_APP` dispatch branches |
 
 ## Phase D - Post-Render Callback Seam
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| OFR-14 | todo | Add module-facing post-render callback registration API on render pipeline services | OFR-10 | Modules can register post-render callbacks during lifecycle setup through a project-owned service seam |
-| OFR-15 | todo | Define callback contract using render pipeline state reference plus read-only/mutation guard rules | OFR-14 | Callback contract clearly specifies state reference shape, read-only expectations, and forbidden mutation paths |
-| OFR-16 | todo | Invoke registered callbacks after each render pass where at least one output `show()` was called | OFR-15 | Callback invocation occurs only on passes with output presentation activity and is skipped on idle/no-show passes |
-| OFR-17 | todo | Define deterministic callback ordering and fault isolation policy | OFR-16 | Callback execution order is deterministic and callback failures are observable without crashing render loop ownership |
+| OFR-14 | done | Add module-facing post-render callback registration API on render pipeline services | OFR-10 | Modules can register post-render callbacks during lifecycle setup through a project-owned service seam |
+| OFR-15 | doing | Define callback contract using render pipeline state reference plus read-only/mutation guard rules | OFR-14 | Callback contract clearly specifies state reference shape, read-only expectations, and forbidden mutation paths |
+| OFR-16 | done | Invoke registered callbacks after each render pass where at least one output `show()` was called | OFR-15 | Callback invocation occurs only on passes with output presentation activity and is skipped on idle/no-show passes |
+| OFR-17 | doing | Define deterministic callback ordering and fault isolation policy | OFR-16 | Callback execution order is deterministic and callback failures are observable without crashing render loop ownership |
 
 ## Phase E - Native Config And Migration
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| OFR-18 | todo | Update native sample/test config artifacts to use `tp: "print"` | OFR-12 | Native config docs and test fixtures consistently use `print` output `type` |
+| OFR-18 | doing | Update native sample/test config artifacts to use `tp: "print"` | OFR-12 | Native config docs and test fixtures consistently use `print` output `type` |
 | OFR-19 | todo | Add compatibility/migration note for prior native output types used in experiments | OFR-18 | Any legacy native output `type` values are documented with migration guidance |
 
 ## Phase F - Verification And Documentation
@@ -102,8 +109,8 @@ This backlog does not cover:
 |---|---|---|---|---|
 | OFR-20 | todo | Add unit tests for builder registration lifecycle and lookup behavior | OFR-05, OFR-08 | Tests cover registration, duplicate handling, unknown types, and build success/failure paths |
 | OFR-21 | todo | Add unit/integration tests for post-render callback invocation gating and ordering | OFR-16, OFR-17 | Tests verify callbacks run only after show-active passes, preserve deterministic ordering, and isolate callback faults |
-| OFR-22 | todo | Add native integration validation for `tp: "print"` output frames | OFR-12, OFR-18 | Native app run produces expected `native-output-frame` envelopes for registered print outputs |
-| OFR-23 | todo | Update architecture and ownership docs for module-registered output builders, instance-owned `OutputFactory`, and post-render observer hooks | OFR-13, OFR-17 | `app-state-ownership.md` and relevant backlog docs document registration roles, render ownership role, and post-render observer boundaries |
+| OFR-22 | doing | Add native integration validation for `tp: "print"` output frames | OFR-12, OFR-18 | Native app run produces expected `native-output-frame` envelopes for registered print outputs |
+| OFR-23 | doing | Update architecture and ownership docs for module-registered output builders, instance-owned `OutputFactory`, and post-render observer hooks | OFR-13, OFR-17 | `app-state-ownership.md` and relevant backlog docs document registration roles, render ownership role, and post-render observer boundaries |
 
 ## Suggested Execution Order
 

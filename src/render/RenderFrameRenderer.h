@@ -20,12 +20,14 @@ class RenderFrameRenderer
                         ShowOutputsFn showOutputs, HasOutputsFn hasOutputs);
 
     [[nodiscard]] bool renderDueFrame(uint32_t tickIndex);
+    [[nodiscard]] bool lastOutputShowed() const { return lastOutputShowed_; }
 
   private:
     std::map<std::string, RenderSegmentState>& runtimeSegments_;
     bool& pendingOutputShow_;
     ShowOutputsFn showOutputs_;
     HasOutputsFn hasOutputs_;
+    bool lastOutputShowed_ = false;
 };
 
 } // namespace PicoLED

@@ -15,6 +15,7 @@
 #include "msgbus/MessageBus.h"
 #include "observability/Logger.h"
 #include "platform/IFileSystem.h"
+#include "render/OutputFactory.h"
 #include "render/RenderCommandQueue.h"
 #include "render/RenderPipeline.h"
 
@@ -59,6 +60,8 @@ class App
     [[nodiscard]] PresetValueStore& presetValueStore();
     [[nodiscard]] EffectManager& effects();
     [[nodiscard]] RenderingManager& renderingManager();
+    [[nodiscard]] OutputFactory& outputFactory();
+    [[nodiscard]] RenderPipeline& renderPipeline();
     [[nodiscard]] MessageBus& messageBus();
     [[nodiscard]] Tasks& tasks();
     [[nodiscard]] Logger& logger();
@@ -78,6 +81,7 @@ class App
 #elif PICOLED_PLATFORM_NATIVE
     LockedRenderCommandQueue renderCommandQueue_{};
 #endif
+    OutputFactory outputFactory_;
     RenderPipeline renderPipeline_;
     MessageBus messageBus_{};
     Tasks tasks_{};

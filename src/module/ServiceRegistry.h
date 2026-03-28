@@ -18,8 +18,10 @@ class EffectManager;
 class Logger;
 class PaletteCatalogStore;
 class PresetValueStore;
+class RenderPipeline;
 class RenderingManager;
 class Tasks;
+class OutputFactory;
 
 using MessageBus = MsgBus::MessageBus;
 
@@ -29,6 +31,8 @@ struct ServiceRegistry
     static constexpr std::string_view PaletteCatalogStoreServiceTag = "palette-catalog-store";
     static constexpr std::string_view PresetValueStoreServiceTag = "preset-value-store";
     static constexpr std::string_view RenderingManagerServiceTag = "rendering-manager";
+    static constexpr std::string_view OutputFactoryServiceTag = "output-factory";
+    static constexpr std::string_view RenderPipelineServiceTag = "render-pipeline";
     static constexpr std::string_view TasksServiceTag = "tasks";
     static constexpr std::string_view LoggerServiceTag = "logger";
     static constexpr std::string_view MessageBusServiceTag = "message-bus";

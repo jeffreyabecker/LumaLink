@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <functional>
 #include <map>
 #include <memory>
 #include <optional>
@@ -23,14 +24,19 @@ namespace PicoLED
 {
 
 class PaletteCatalogStore;
+class OutputFactory;
 
 class RenderPipeline
 {
   public:
-    RenderPipeline(IRenderCommandQueue& renderCommandQueue, const EffectManager* effectManager = nullptr,
+    using PostRenderCallback = std::function<void(const RenderPipeline&)>;
+
+    RenderPipeline(IRenderCommandQueue& renderCommandQueue, OutputFactory& outputFactory,
+                   const EffectManager* effectManager = nullptr,
                    const PaletteCatalogStore* paletteCatalogStore = nullptr, Logger* logger = nullptr);
 
     [[nodiscard]] bool loop();
+    [[nodiscard]] bool registerPostRenderCallback(std::string ownerKey, PostRenderCallback callback);
 
     [[nodiscard]] const std::map<std::string, RenderSegmentState>& runtimeSegments() const;
 
@@ -43,12 +49,20 @@ class RenderPipeline
         uint32_t busySkipCount = 0;
     };
 
+    struct PostRenderCallbackRegistration
+    {
+        std::string ownerKey{};
+        PostRenderCallback callback{};
+    };
+
     IRenderCommandQueue& renderCommandQueue_;
+    OutputFactory& outputFactory_;
     const EffectManager* effectManager_ = nullptr;
     const PaletteCatalogStore* paletteCatalogStore_ = nullptr;
     Logger* logger_ = nullptr;
     std::map<std::string, OutputRuntimeState> outputs_{};
     std::map<std::string, RenderSegmentState> runtimeSegments_{};
+    std::vector<PostRenderCallbackRegistration> postRenderCallbacks_{};
 
     bool pendingOutputShow_ = false;
     uint32_t pipelineTickIndex_ = 0;
@@ -84,6 +98,7 @@ class RenderPipeline
                                std::span<const RenderEffectParameterDto> effectParameters) const;
     void resetSegmentRuntime(RenderSegmentState& runtimeSegment) const;
     [[nodiscard]] bool showOutputs();
+    void notifyPostRenderCallbacks() const;
     void copyDisplayBufferToPixels(std::span<const Color> colors, PixelView& pixels) const;
 };
 

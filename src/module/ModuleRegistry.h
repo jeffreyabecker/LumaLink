@@ -5,9 +5,7 @@
 #include "module/ModuleManager.h"
 #include "module/ModuleRegistration.h"
 
-#if PICOLED_ENABLE_MODULE_BOOT
 #include "module/BootModule.h"
-#endif
 
 #if PICOLED_ENABLE_MODULE_EFFECTS_CORE
 #include "modules/effects_core/EffectsCoreModule.h"
@@ -21,17 +19,23 @@
 #include "modules/serial_control/SerialControlModule.h"
 #endif
 
+#if PICOLED_PLATFORM_ARDUINO
+#include "modules/platform/ArduinoModule.h"
+#endif
+
+#if PICOLED_PLATFORM_NATIVE
+#include "modules/platform/NativeModule.h"
+#endif
+
 namespace PicoLED
 {
 
 [[nodiscard]] inline bool initializeModules(ModuleManager& moduleManager)
 {
-#if PICOLED_ENABLE_MODULE_BOOT
     if (!moduleManager.add(ModuleRegistration::create<BootModule>()))
     {
         return false;
     }
-#endif
 
 #if PICOLED_ENABLE_MODULE_EFFECTS_CORE
     if (!moduleManager.add(ModuleRegistration::create<EffectsCoreModule>()))
@@ -49,6 +53,20 @@ namespace PicoLED
 
 #if PICOLED_ENABLE_MODULE_SERIAL_CONTROL
     if (!moduleManager.add(ModuleRegistration::create<SerialControlModule>()))
+    {
+        return false;
+    }
+#endif
+
+#if PICOLED_PLATFORM_ARDUINO
+    if (!moduleManager.add(ModuleRegistration::create<ArduinoModule>()))
+    {
+        return false;
+    }
+#endif
+
+#if PICOLED_PLATFORM_NATIVE
+    if (!moduleManager.add(ModuleRegistration::create<NativeModule>()))
     {
         return false;
     }

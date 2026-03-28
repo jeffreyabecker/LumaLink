@@ -16,6 +16,7 @@ bool RenderFrameRenderer::renderDueFrame(const uint32_t tickIndex)
 {
     bool renderedAny = false;
     bool outputShowNeeded = pendingOutputShow_;
+    lastOutputShowed_ = false;
 
     for (auto& [segmentKey, runtimeSegment] : runtimeSegments_)
     {
@@ -31,7 +32,7 @@ bool RenderFrameRenderer::renderDueFrame(const uint32_t tickIndex)
         return false;
     }
 
-    (void)showOutputs_();
+    lastOutputShowed_ = showOutputs_();
     pendingOutputShow_ = false;
     return renderedAny || hasOutputs_();
 }

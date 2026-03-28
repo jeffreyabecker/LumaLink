@@ -63,10 +63,6 @@
 
 // Built-in module gates. Set these from PlatformIO build flags to exclude
 // modules from the compiled registry without editing ModuleRegistry.h.
-#ifndef PICOLED_ENABLE_MODULE_BOOT
-#define PICOLED_ENABLE_MODULE_BOOT 1
-#endif
-
 #ifndef PICOLED_ENABLE_MODULE_EFFECTS_CORE
 #define PICOLED_ENABLE_MODULE_EFFECTS_CORE 1
 #endif
