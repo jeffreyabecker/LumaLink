@@ -12,6 +12,7 @@
 #include <sstream>
 #include <system_error>
 #include <thread>
+#include <cstdlib>
 
 #include "platform/RuntimeBootstrap.h"
 #include "util/Time.h"
@@ -114,9 +115,57 @@ int exitCodeValue(const PicoLED::NativeRuntimeOutcome outcome)
     return static_cast<int>(PicoLED::NativeExitCode::StartupDependencyFailure);
 }
 
-std::filesystem::path defaultDataRoot()
+std::filesystem::path defaultDataRootForMode(const PicoLED::NativeRunMode mode)
 {
+    if (mode == PicoLED::NativeRunMode::Service)
+    {
+#if defined(_WIN32)
+        const char* progData = std::getenv("PROGRAMDATA");
+        if (progData && *progData)
+        {
+            return std::filesystem::path(progData) / "PicoLED" / "data" / "native_runtime";
+        }
+        return std::filesystem::path("C:/ProgramData") / "PicoLED" / "data" / "native_runtime";
+#elif defined(__APPLE__)
+        return std::filesystem::path("/Library/Application Support/PicoLED/data/native_runtime");
+#else
+        return std::filesystem::path("/var/lib/picoled/data/native_runtime");
+#endif
+    }
+
+    // Foreground (user) default
+#if defined(_WIN32)
+    const char* localAppData = std::getenv("LOCALAPPDATA");
+    if (localAppData && *localAppData)
+    {
+        return std::filesystem::path(localAppData) / "PicoLED" / "data" / "native_runtime";
+    }
+    const char* appData = std::getenv("APPDATA");
+    if (appData && *appData)
+    {
+        return std::filesystem::path(appData) / "PicoLED" / "data" / "native_runtime";
+    }
     return std::filesystem::current_path() / "data" / "native_runtime";
+#elif defined(__APPLE__)
+    const char* home = std::getenv("HOME");
+    if (home && *home)
+    {
+        return std::filesystem::path(home) / "Library" / "Application Support" / "PicoLED" / "data" / "native_runtime";
+    }
+    return std::filesystem::current_path() / "data" / "native_runtime";
+#else
+    const char* xdgDataHome = std::getenv("XDG_DATA_HOME");
+    if (xdgDataHome && *xdgDataHome)
+    {
+        return std::filesystem::path(xdgDataHome) / "picoled" / "data" / "native_runtime";
+    }
+    const char* home = std::getenv("HOME");
+    if (home && *home)
+    {
+        return std::filesystem::path(home) / ".local" / "share" / "picoled" / "data" / "native_runtime";
+    }
+    return std::filesystem::path("/var/lib/picoled/data/native_runtime");
+#endif
 }
 
 std::string jsonEscape(const std::string& value)
@@ -159,7 +208,7 @@ namespace PicoLED
 std::expected<NativeAppOptions, std::string> NativeRuntimeHost::parseOptions(int argc, char** argv)
 {
     NativeAppOptions options;
-    options.dataRoot = defaultDataRoot();
+    bool dataRootProvided = false;
 
     for (int index = 1; index < argc; ++index)
     {
@@ -178,6 +227,7 @@ std::expected<NativeAppOptions, std::string> NativeRuntimeHost::parseOptions(int
             }
 
             options.dataRoot = argv[++index];
+            dataRootProvided = true;
             continue;
         }
 
@@ -207,6 +257,11 @@ std::expected<NativeAppOptions, std::string> NativeRuntimeHost::parseOptions(int
         return std::unexpected("Unknown argument: " + std::string(argument));
     }
 
+    if (!dataRootProvided)
+    {
+        options.dataRoot = defaultDataRootForMode(options.mode);
+    }
+
     return options;
 }
 
@@ -216,6 +271,7 @@ std::string NativeRuntimeHost::helpText(const char* programName)
     stream << "Usage: " << (programName == nullptr ? "native_app" : programName)
            << " [--data-root <path>] [--mode <foreground|service>] [--help]\n";
     stream << "  --data-root  Root directory for config, logs, cache, runtime data, and web assets\n";
+    stream << "               If omitted: for foreground runs defaults to a per-user data folder; for service runs defaults to a system data folder.\n";
     stream << "  --mode       Lifecycle label for the host process. Default: foreground\n";
     stream << "  --help       Print this usage text and exit\n";
     return stream.str();
