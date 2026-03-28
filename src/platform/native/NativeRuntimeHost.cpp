@@ -271,7 +271,8 @@ std::string NativeRuntimeHost::helpText(const char* programName)
     stream << "Usage: " << (programName == nullptr ? "native_app" : programName)
            << " [--data-root <path>] [--mode <foreground|service>] [--help]\n";
     stream << "  --data-root  Root directory for config, logs, cache, runtime data, and web assets\n";
-    stream << "               If omitted: for foreground runs defaults to a per-user data folder; for service runs defaults to a system data folder.\n";
+    stream << "               If omitted: for foreground runs defaults to a per-user data folder; for service runs "
+              "defaults to a system data folder.\n";
     stream << "  --mode       Lifecycle label for the host process. Default: foreground\n";
     stream << "  --help       Print this usage text and exit\n";
     return stream.str();
