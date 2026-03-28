@@ -113,7 +113,7 @@ Ownership note:
 | NAPP-15 | done | Promote the shared msgbus runtime from parallel-port seam to live native-app control root | A11, A5 | NAPP-04, NAPP-08 | The native app's live control host dispatches through `src/msgbus/` rather than through a host-only side path |
 | NAPP-16 | done | Integrate the module-hosted HTTP adapter into the long-lived native app process | A11, 998 | NAPP-15, P5-18, P4-01 | `native_app` can host the `http` module as a real control surface instead of as an unimplemented future capability |
 | NAPP-17 | done | Serve static web assets on host builds through `HttpServerAdvanced::IFileSystem` and the host file adapter | A11, 998 | NAPP-13, NAPP-16, P4-04, P4-09 | The HTTP module serves the web shell from a host asset root using the library's filesystem abstraction instead of a native-only custom path or Arduino filesystem wrapper |
-| NAPP-18 | todo | Add native-app health, readiness, and shutdown control surfaces | A11, A8 | NAPP-05, NAPP-10, NAPP-15 | Operators and tests can observe startup state, degraded reasons, and request orderly shutdown through supported host surfaces |
+| NAPP-18 | done | Add native-app health, readiness, and shutdown control surfaces | A11, A8 | NAPP-05, NAPP-10, NAPP-15 | Operators and tests can observe startup state, degraded reasons, and request orderly shutdown through supported host surfaces |
 | NAPP-19 | todo | Add source tagging, correlation, and multi-client control audit policy for host execution | A11, A2, A8 | NAPP-15, NAPP-18 | Concurrent host control sources preserve causality and transport identity without bypassing single-writer ownership rules |
 
 ## Phase F - First Host Output Runtime and Host Module Policy
@@ -140,7 +140,7 @@ Recommended execution order:
 1. Complete the now-finished shared-runtime extraction and host-owned runtime root (Phases A–C: done).
 2. Add console output path and observability (Phase F NAPP-20 to NAPP-22: done).
 3. `HttpServerAdvanced` transport adapters for Arduino and native platforms in `adv-http` (Phase D NAPP-27+) are done.
-4. Add native-app health, readiness, and source-audit control surfaces now that msgbus-backed host control and HTTP hosting are in place (Phase E NAPP-18+).
+4. Add source tagging and audit policy now that msgbus-backed host control and HTTP hosting are in place (Phase E NAPP-19+).
 5. Audit modules and verification so the native app is a supported runtime target rather than a side-effect of test infrastructure (Phase G).
 
 Implementation notes:
@@ -149,7 +149,7 @@ Implementation notes:
 - Treat Arduino-removal and shared-runtime seam extraction as completed groundwork; keep this backlog focused on host-runtime composition and lifecycle.
 - Keep HTTP route semantics, web bootstrap contracts, and UI-extension behavior in [998-network-http-web-backlog.md](998-network-http-web-backlog.md); this backlog only owns how those capabilities are hosted by the native process.
 - Preserve the control-domain vs render-domain ownership rules from [../../usage/app-state-ownership.md](../../usage/app-state-ownership.md) even when the host runtime uses threads or executors instead of RP2350 cores.
-- First-pass implementation note: `native_app` now owns an explicit `NativeRuntimeHost`, CLI startup contract, durable host path bundle for config/assets/logs/cache/runtime data, host task runtime, dedicated render task, coordinated stop path, msgbus-backed host control dispatch, module-hosted HTTP control ingress, static-asset serving through `HttpServerAdvanced::IFileSystem`, and a console-backed LumaWave print transport path; later phases still need richer health surfaces, file-backed diagnostics sinks, source tagging/audit policy, and dedicated native-app verification and packaging lanes.
+- First-pass implementation note: `native_app` now owns an explicit `NativeRuntimeHost`, CLI startup contract, durable host path bundle for config/assets/logs/cache/runtime data, host task runtime, dedicated render task, coordinated stop path, msgbus-backed host control dispatch, module-hosted HTTP control ingress, static-asset serving through `HttpServerAdvanced::IFileSystem`, runtime health/readiness and orderly-shutdown control surfaces, and a console-backed LumaWave print transport path; later phases still need file-backed diagnostics sinks, source tagging/audit policy, and dedicated native-app verification and packaging lanes.
 - Platform module refactor note: output registration has been extracted out of `OutputFactory` into dedicated `ArduinoModule` and `NativeModule` platform module classes, eliminating scattered `#ifdef` in the output registration path. This is partial progress toward NAPP-23 but does not yet meet the DoD; `ModuleRegistry.h` still uses compile-time `#if PICOLED_PLATFORM_NATIVE` selection rather than a runtime capability classification policy.
 
 ## Verification Gates
