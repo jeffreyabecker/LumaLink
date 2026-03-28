@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <functional>
+#include <string>
 #include <type_traits>
 #include <utility>
 
@@ -70,8 +71,9 @@ static constexpr std::string_view FallbackEffectId = EffectsCoreModule::DefaultE
 } // namespace
 
 RenderPipeline::RenderPipeline(IRenderCommandQueue& renderCommandQueue, const EffectManager* effectManager,
-                               const PaletteCatalogStore* paletteCatalogStore)
+                               const PaletteCatalogStore* paletteCatalogStore, Logger* logger)
     : renderCommandQueue_(renderCommandQueue), effectManager_(effectManager), paletteCatalogStore_(paletteCatalogStore),
+      logger_(logger),
       commandQueueDrainer_(renderCommandQueue_, [this](const RenderCommand& command) { return applyCommand(command); }),
       frameRenderer_(
           runtimeSegments_, pendingOutputShow_, [this]() { return showOutputs(); },
@@ -90,6 +92,8 @@ bool RenderPipeline::adoptOutputBus(std::string key, std::unique_ptr<lw::IPixelB
     {
         return false;
     }
+
+    const bool replacingExisting = outputs_.find(key) != outputs_.end();
 
     OutputRuntimeState runtimeOutput;
     runtimeOutput.bus = std::move(bus);
@@ -127,6 +131,12 @@ bool RenderPipeline::adoptOutputBus(std::string key, std::unique_ptr<lw::IPixelB
     for (const std::string& segmentKey : invalidSegments)
     {
         runtimeSegments_.erase(segmentKey);
+    }
+
+    if (logger_ != nullptr)
+    {
+        logger_->info(std::string(replacingExisting ? "Replaced render output: " : "Adopted render output: ") + key,
+                      std::string("render:output"));
     }
 
     return true;
@@ -403,9 +413,15 @@ bool RenderPipeline::addOrUpdateOutput(const AddOutputRenderCommand& command)
         return false;
     }
 
-    std::unique_ptr<lw::IPixelBus<Color>> bus = OutputFactory::buildBus(command.outputDescriptor);
+    std::unique_ptr<lw::IPixelBus<Color>> bus = OutputFactory::buildBus(command.outputDescriptor, logger_);
     if (bus == nullptr)
     {
+        if (logger_ != nullptr)
+        {
+            logger_->warn(std::string("Failed to build render output: ") + std::string(key),
+                          std::string("render:output"));
+        }
+
         return false;
     }
 
@@ -415,6 +431,11 @@ bool RenderPipeline::addOrUpdateOutput(const AddOutputRenderCommand& command)
 bool RenderPipeline::deleteOutput(const DeleteOutputRenderCommand& command)
 {
     outputs_.erase(command.outputKey);
+
+    if (logger_ != nullptr)
+    {
+        logger_->info(std::string("Deleted render output: ") + command.outputKey, std::string("render:output"));
+    }
 
     std::vector<std::string> invalidSegments;
     for (const auto& [segmentKey, runtimeSegment] : runtimeSegments_)
@@ -575,11 +596,11 @@ void RenderPipeline::copyDisplayBufferToPixels(const std::span<const Color> colo
 
 bool RenderPipeline::showOutputs()
 {
+    static constexpr uint32_t BusySkipWarningThreshold = 60;
     bool showedAny = false;
 
     for (auto& [key, output] : outputs_)
     {
-        (void)key;
         if (output.bus == nullptr)
         {
             output.busySkipCount = 0;
@@ -589,7 +610,21 @@ bool RenderPipeline::showOutputs()
         if (!output.bus->isReadyToUpdate())
         {
             ++output.busySkipCount;
+
+            if (logger_ != nullptr && output.busySkipCount == BusySkipWarningThreshold)
+            {
+                logger_->warn(std::string("Render output is not ready to update: ") + key,
+                              std::string("render:output"));
+            }
+
             continue;
+        }
+
+        if (logger_ != nullptr && output.busySkipCount >= BusySkipWarningThreshold)
+        {
+            logger_->info(std::string("Render output resumed after skipped updates: ") + key +
+                              " (skipped=" + std::to_string(output.busySkipCount) + ")",
+                          std::string("render:output"));
         }
 
         output.bus->show();

@@ -103,10 +103,10 @@ Practical rule:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| NAT-10 | todo | Set up a LumaWave print transport that echoes native render output to the console | NAT-03 | Native host builds can construct a concrete first-pass output path that writes rendered transport data to the console through LumaWave print transport plumbing rather than assuming a directly attached RP2040 bus |
-| NAT-11 | todo | Teach output construction and adoption paths to bind the console-backed LumaWave print transport on host builds | NAT-10 | Native runtime output construction can realize a host-visible console echo target instead of silent placeholder buses |
-| NAT-12 | todo | Separate render calculation ownership from host transport emission ownership | NAT-10, NAT-11 | The native host remains the authoritative render calculator while the console transport acts as a downstream emission sink rather than a second source of render truth |
-| NAT-13 | todo | Add observability and pacing policy for the console-backed host output path | NAT-11, NAT-12 | Render and control layers can observe transport activity, pacing, and degraded console-output behavior without losing authoritative host state |
+| NAT-10 | done | Set up a LumaWave print transport that echoes native render output to the console | NAT-03 | Native host builds can construct a concrete first-pass output path that writes rendered transport data to the console through LumaWave print transport plumbing rather than assuming a directly attached RP2040 bus |
+| NAT-11 | done | Teach output construction and adoption paths to bind the console-backed LumaWave print transport on host builds | NAT-10 | Native runtime output construction can realize a host-visible console echo target instead of silent placeholder buses |
+| NAT-12 | done | Separate render calculation ownership from host transport emission ownership | NAT-10, NAT-11 | The native host remains the authoritative render calculator while the console transport acts as a downstream emission sink rather than a second source of render truth |
+| NAT-13 | done | Add observability and pacing policy for the console-backed host output path | NAT-11, NAT-12 | Render and control layers can observe transport activity, pacing, and degraded console-output behavior without losing authoritative host state |
 
 ## Phase E - Promote Control Hosting For The Native Runtime
 

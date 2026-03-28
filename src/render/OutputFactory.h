@@ -9,10 +9,13 @@
 namespace PicoLED
 {
 
+class Logger;
+
 class OutputFactory
 {
   public:
-    [[nodiscard]] static std::unique_ptr<lw::IPixelBus<Color>> buildBus(const OutputDescriptor& descriptor);
+    [[nodiscard]] static std::unique_ptr<lw::IPixelBus<Color>> buildBus(const OutputDescriptor& descriptor,
+                                                                        Logger* logger = nullptr);
 };
 
 } // namespace PicoLED

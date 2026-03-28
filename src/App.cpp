@@ -8,9 +8,9 @@ namespace PicoLED
 
 App::App(const AppDependencies& dependencies)
     : logger_(&dependencies.logger), configurationManager_(dependencies.filesystem, dependencies.configPath),
-      hardwareManager_(configurationManager_),
-      paletteManager_(), presetValueStore_(configurationManager_), effectManager_(),
-      renderingManager_(configurationManager_), renderPipeline_(renderCommandQueue_, &effectManager_, &paletteManager_),
+      hardwareManager_(configurationManager_), paletteManager_(), presetValueStore_(configurationManager_),
+      effectManager_(), renderingManager_(configurationManager_),
+      renderPipeline_(renderCommandQueue_, &effectManager_, &paletteManager_, logger_),
       tasks_(dependencies.taskRuntime), moduleManager_()
 {
     renderingManager_.bindEffectManager(effectManager_);

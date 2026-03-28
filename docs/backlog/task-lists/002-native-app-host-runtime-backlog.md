@@ -81,9 +81,9 @@ Decision note for the first pass:
 
 | ID | Status | Task | Source | Depends On | Definition of Done |
 |---|---|---|---|---|---|
-| NAPP-20 | todo | Define the native-app LumaWave print transport hookup for console echo output | A11, A3 | NAPP-04, NAPP-09 | Host-native output wiring can realize a concrete console echo path through the LumaWave print transport instead of abstract placeholder stubs |
-| NAPP-21 | todo | Integrate console-backed print transport construction and adoption into the native render path | A11, A3 | NAPP-20 | Native render runtime can adopt a host-visible console echo output path instead of placeholder hardware-local native stubs |
-| NAPP-22 | todo | Add output-session observability and degradation telemetry for the console print transport path | A11, A8 | NAPP-21 | Console-output failures or pacing issues remain observable without collapsing native-app runtime ownership |
+| NAPP-20 | done | Define the native-app LumaWave print transport hookup for console echo output | A11, A3 | NAPP-04, NAPP-09 | Host-native output wiring can realize a concrete console echo path through the LumaWave print transport instead of abstract placeholder stubs |
+| NAPP-21 | done | Integrate console-backed print transport construction and adoption into the native render path | A11, A3 | NAPP-20 | Native render runtime can adopt a host-visible console echo output path instead of placeholder hardware-local native stubs |
+| NAPP-22 | done | Add output-session observability and degradation telemetry for the console print transport path | A11, A8 | NAPP-21 | Console-output failures or pacing issues remain observable without collapsing native-app runtime ownership |
 | NAPP-23 | todo | Classify built-in modules as host-capable, adapter-bound, or firmware-only for native startup policy | A11, A7 | NAPP-04, NAPP-08 | Native-app startup enables modules by explicit capability policy instead of scattered `#ifdef NATIVE_BUILD` behavior |
 
 ## Phase F - Verification, Packaging, and Operator Workflow
@@ -100,4 +100,4 @@ Decision note for the first pass:
 - Treat Arduino-removal and shared-runtime seam extraction as completed groundwork; keep this backlog focused on host-runtime composition and lifecycle.
 - Keep HTTP route semantics, web bootstrap contracts, and UI-extension behavior in [998-network-http-web-backlog.md](998-network-http-web-backlog.md); this backlog only owns how those capabilities are hosted by the native process.
 - Preserve the control-domain vs render-domain ownership rules from [../../usage/app-state-ownership.md](../../usage/app-state-ownership.md) even when the host runtime uses threads or executors instead of RP2350 cores.
-- First-pass implementation note: `native_app` now owns an explicit `NativeRuntimeHost`, CLI startup contract, durable host path bundle for config/assets/logs/cache/runtime data, host task runtime, dedicated render thread, and coordinated stop path; later phases still need richer health surfaces, file-backed diagnostics sinks, a console-backed LumaWave print transport path, and host control adapters.
+- First-pass implementation note: `native_app` now owns an explicit `NativeRuntimeHost`, CLI startup contract, durable host path bundle for config/assets/logs/cache/runtime data, host task runtime, dedicated render thread, coordinated stop path, and a console-backed LumaWave print transport path; later phases still need richer health surfaces, file-backed diagnostics sinks, and host control adapters.

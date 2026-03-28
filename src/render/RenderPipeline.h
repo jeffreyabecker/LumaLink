@@ -12,6 +12,7 @@
 #include "config/RenderingConfigs.h"
 #include "core/IPixelBus.h"
 #include "kernel/EffectManager.h"
+#include "observability/Logger.h"
 #include "render/RenderCommandQueueDrainer.h"
 #include "render/RenderCommandQueue.h"
 #include "render/RenderFrameRenderer.h"
@@ -27,7 +28,7 @@ class RenderPipeline
 {
   public:
     RenderPipeline(IRenderCommandQueue& renderCommandQueue, const EffectManager* effectManager = nullptr,
-                   const PaletteCatalogStore* paletteCatalogStore = nullptr);
+                   const PaletteCatalogStore* paletteCatalogStore = nullptr, Logger* logger = nullptr);
 
     [[nodiscard]] bool loop();
 
@@ -45,6 +46,7 @@ class RenderPipeline
     IRenderCommandQueue& renderCommandQueue_;
     const EffectManager* effectManager_ = nullptr;
     const PaletteCatalogStore* paletteCatalogStore_ = nullptr;
+    Logger* logger_ = nullptr;
     std::map<std::string, OutputRuntimeState> outputs_{};
     std::map<std::string, RenderSegmentState> runtimeSegments_{};
 
