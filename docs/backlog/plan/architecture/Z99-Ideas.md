@@ -8,6 +8,9 @@ msgbus transport metadata follow-ons after the generic binding-list refactor:
 - add explicit schema support for binding parameters and transport-specific extension fields once the first non-HTTP adapter (`ddp.control`, direct TCP, shared serial bus) has a real caller.
 - consider a future `transport metadata registry` or policy layer if module health/discovery and msgbus exposure need to share transport capability descriptors.
 
+=============
+
+Make sure that modules are actually inlcuded / excludied from compilation / linking not just ignored during registration.
 
 ============
 
