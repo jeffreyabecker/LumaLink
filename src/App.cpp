@@ -41,8 +41,9 @@ void App::setUp()
 {
     (void)initializeModules(moduleManager_);
 
-    ServiceRegistry services = makeServices();
-    (void)moduleManager_.initialize(services);
+    services_ = ServiceRegistry{};
+    refreshServices(services_);
+    (void)moduleManager_.initialize(services_);
 
     (void)configurationManager_.begin();
     (void)hardwareManager_.begin();
@@ -50,8 +51,12 @@ void App::setUp()
     (void)presetValueStore_.begin();
     (void)renderingManager_.begin();
 
-    services = makeServices();
-    (void)moduleManager_.configure(services);
+    refreshServices(services_);
+    (void)moduleManager_.configure(services_);
+
+    started_ = false;
+    modulesStarted_ = false;
+    modulesShutdown_ = false;
 
     const DeviceConfig& deviceConfig = StaticDeviceConfig;
 
@@ -73,7 +78,20 @@ bool App::start()
         return false;
     }
 
+    refreshServices(services_);
+    if (!moduleManager_.start(services_))
+    {
+        tasks_.requestStop();
+        tasks_.join();
+        modulesStarted_ = true;
+        modulesShutdown_ = false;
+        shutdownModules();
+        return false;
+    }
+
     started_ = true;
+    modulesStarted_ = true;
+    modulesShutdown_ = false;
     return true;
 }
 
@@ -85,6 +103,7 @@ void App::requestStop()
 void App::join()
 {
     tasks_.join();
+    shutdownModules();
 }
 
 void App::runControlIteration()
@@ -159,9 +178,8 @@ Logger& App::logger()
     return *logger_;
 }
 
-ServiceRegistry App::makeServices() const
+void App::refreshServices(ServiceRegistry& services) const
 {
-    ServiceRegistry services;
     services.set(ServiceRegistry::EffectManagerServiceTag, const_cast<EffectManager*>(&effectManager_));
     services.set(ServiceRegistry::PaletteCatalogStoreServiceTag, const_cast<PaletteCatalogStore*>(&paletteManager_));
     services.set(ServiceRegistry::PresetValueStoreServiceTag, const_cast<PresetValueStore*>(&presetValueStore_));
@@ -171,7 +189,21 @@ ServiceRegistry App::makeServices() const
     services.set(ServiceRegistry::TasksServiceTag, const_cast<Tasks*>(&tasks_));
     services.set(ServiceRegistry::LoggerServiceTag, logger_);
     services.set(ServiceRegistry::MessageBusServiceTag, const_cast<MessageBus*>(&messageBus_));
-    return services;
+}
+
+void App::shutdownModules()
+{
+    if (!modulesStarted_ || modulesShutdown_)
+    {
+        started_ = false;
+        return;
+    }
+
+    refreshServices(services_);
+    moduleManager_.shutdown(services_);
+    modulesShutdown_ = true;
+    modulesStarted_ = false;
+    started_ = false;
 }
 
 } // namespace PicoLED

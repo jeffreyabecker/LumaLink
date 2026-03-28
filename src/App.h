@@ -67,7 +67,8 @@ class App
     [[nodiscard]] Logger& logger();
 
   private:
-    [[nodiscard]] ServiceRegistry makeServices() const;
+    void refreshServices(ServiceRegistry& services) const;
+    void shutdownModules();
 
     Logger* logger_ = nullptr;
     ConfigurationManager configurationManager_;
@@ -85,8 +86,11 @@ class App
     RenderPipeline renderPipeline_;
     MessageBus messageBus_{};
     Tasks tasks_{};
+    ServiceRegistry services_{};
     ModuleManager moduleManager_{};
     bool started_ = false;
+    bool modulesStarted_ = false;
+    bool modulesShutdown_ = false;
 };
 
 extern App app;

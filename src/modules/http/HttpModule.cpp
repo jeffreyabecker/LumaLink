@@ -80,22 +80,44 @@ bool HttpModule::configure(ServiceRegistry& services)
     return true;
 }
 
-void HttpModule::run()
+bool HttpModule::start(ServiceRegistry& services)
 {
-    if (server_ == nullptr)
+    publishServices(services);
+
+    if (server_ == nullptr || started_)
+    {
+        return true;
+    }
+
+    server_->begin();
+    started_ = true;
+
+    if (logger_ != nullptr)
+    {
+        logger_->info("HTTP module listener started", std::string("module:") + std::string(ModuleName));
+    }
+
+    return true;
+}
+
+void HttpModule::shutdown(ServiceRegistry& services)
+{
+    publishServices(services);
+
+    if (server_ == nullptr || !started_)
     {
         return;
     }
 
-    if (!started_)
-    {
-        server_->begin();
-        started_ = true;
+    server_->end();
+    started_ = false;
+}
 
-        if (logger_ != nullptr)
-        {
-            logger_->info("HTTP module listener started", std::string("module:") + std::string(ModuleName));
-        }
+void HttpModule::run()
+{
+    if (server_ == nullptr || !started_)
+    {
+        return;
     }
 
     server_->handleClient();

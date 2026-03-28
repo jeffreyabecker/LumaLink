@@ -28,6 +28,8 @@ class ModuleManager
 
     [[nodiscard]] bool initialize(ServiceRegistry& services);
     [[nodiscard]] bool configure(ServiceRegistry& services);
+    [[nodiscard]] bool start(ServiceRegistry& services);
+    void shutdown(ServiceRegistry& services);
     void run();
 
   private:

@@ -35,6 +35,20 @@ class Module
         return true;
     }
 
+    virtual bool configure(ServiceRegistry& services)
+    {
+        (void)services;
+        return true;
+    }
+
+    virtual bool start(ServiceRegistry& services)
+    {
+        (void)services;
+        return true;
+    }
+
+    virtual void shutdown(ServiceRegistry& services) { (void)services; }
+
     virtual void run() {}
 
   private:

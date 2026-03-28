@@ -22,6 +22,15 @@ bool forEachRegistration(RegistrationRange&& registrations, Callback&& callback)
     return true;
 }
 
+template <typename Callback>
+void forEachRegistrationReverse(std::vector<ModuleRegistration>& registrations, Callback&& callback)
+{
+    for (auto it = registrations.rbegin(); it != registrations.rend(); ++it)
+    {
+        callback(*it);
+    }
+}
+
 } // namespace
 
 bool ModuleManager::add(ModuleRegistration registration)
@@ -66,6 +75,20 @@ bool ModuleManager::configure(ServiceRegistry& services)
     ensureModulesSorted();
     return forEachRegistration(registrations_, [&services](const ModuleRegistration& registration)
                                { return registration.configure(services); });
+}
+
+bool ModuleManager::start(ServiceRegistry& services)
+{
+    ensureModulesSorted();
+    return forEachRegistration(registrations_, [&services](const ModuleRegistration& registration)
+                               { return registration.start(services); });
+}
+
+void ModuleManager::shutdown(ServiceRegistry& services)
+{
+    ensureModulesSorted();
+    forEachRegistrationReverse(registrations_, [&services](const ModuleRegistration& registration)
+                               { registration.shutdown(services); });
 }
 
 void ModuleManager::run()

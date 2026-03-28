@@ -19,7 +19,9 @@ class HttpModule : public Module
     ~HttpModule() override;
 
     bool initialize(ServiceRegistry& services) override;
-    bool configure(ServiceRegistry& services);
+    bool configure(ServiceRegistry& services) override;
+    bool start(ServiceRegistry& services) override;
+    void shutdown(ServiceRegistry& services) override;
     void run() override;
 
   private:

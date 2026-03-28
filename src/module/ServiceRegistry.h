@@ -3,7 +3,6 @@
 #include <any>
 #include <memory>
 #include <string_view>
-#include <tuple>
 #include <vector>
 
 #include "platform/IHttpServer.h"
@@ -90,17 +89,5 @@ struct ServiceRegistry
         services.push_back(ServiceEntry{tag, std::move(value)});
     }
 };
-
-[[nodiscard]] inline auto moduleServicesAsTuple(ServiceRegistry& services)
-{
-    return std::tuple<EffectManager*, PaletteCatalogStore*, PresetValueStore*, RenderingManager*, Tasks*, Logger*,
-                      MessageBus*>{services.find<EffectManager>(ServiceRegistry::EffectManagerServiceTag),
-                                   services.find<PaletteCatalogStore>(ServiceRegistry::PaletteCatalogStoreServiceTag),
-                                   services.find<PresetValueStore>(ServiceRegistry::PresetValueStoreServiceTag),
-                                   services.find<RenderingManager>(ServiceRegistry::RenderingManagerServiceTag),
-                                   services.find<Tasks>(ServiceRegistry::TasksServiceTag),
-                                   services.find<Logger>(ServiceRegistry::LoggerServiceTag),
-                                   services.find<MessageBus>(ServiceRegistry::MessageBusServiceTag)};
-}
 
 } // namespace PicoLED

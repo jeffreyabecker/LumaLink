@@ -3,7 +3,6 @@
 #include <concepts>
 #include <functional>
 #include <memory>
-#include <tuple>
 
 #include "module/Module.h"
 #include "module/ServiceRegistry.h"
@@ -18,6 +17,8 @@ struct ModuleRegistration
   public:
     template <typename TModule> using InitializeFunction = std::function<bool(TModule*, ServiceRegistry&)>;
     template <typename TModule> using ConfigureFunction = std::function<bool(TModule*, ServiceRegistry&)>;
+    template <typename TModule> using StartFunction = std::function<bool(TModule*, ServiceRegistry&)>;
+    template <typename TModule> using ShutdownFunction = std::function<void(TModule*, ServiceRegistry&)>;
     template <typename TModule> using RunFunction = std::function<void(TModule*)>;
 
     [[nodiscard]] Module* get() const { return module_.get(); }
@@ -25,9 +26,10 @@ struct ModuleRegistration
 
     template <typename TModule>
         requires std::derived_from<TModule, Module> && std::default_initializable<TModule>
-    static ModuleRegistration create(InitializeFunction<TModule> onInitialize = nullptr,
-                                     ConfigureFunction<TModule> onConfigure = nullptr,
-                                     RunFunction<TModule> onRun = nullptr)
+    static ModuleRegistration
+    create(InitializeFunction<TModule> onInitialize = nullptr, ConfigureFunction<TModule> onConfigure = nullptr,
+           StartFunction<TModule> onStart = nullptr, ShutdownFunction<TModule> onShutdown = nullptr,
+           RunFunction<TModule> onRun = nullptr)
     {
         auto module = std::make_unique<TModule>();
 
@@ -59,6 +61,33 @@ struct ModuleRegistration
             const bool extended = onConfigure == nullptr ? true : onConfigure(&typedModule, services);
             return dispatched && extended;
         };
+        registration.onStart_ = [onStart = std::move(onStart)](Module* moduleInstance, ServiceRegistry& services)
+        {
+            if (moduleInstance == nullptr)
+            {
+                return false;
+            }
+
+            TModule& typedModule = static_cast<TModule&>(*moduleInstance);
+            const bool dispatched = dispatchStart(typedModule, services);
+            const bool extended = onStart == nullptr ? true : onStart(&typedModule, services);
+            return dispatched && extended;
+        };
+        registration.onShutdown_ =
+            [onShutdown = std::move(onShutdown)](Module* moduleInstance, ServiceRegistry& services)
+        {
+            if (moduleInstance == nullptr)
+            {
+                return;
+            }
+
+            TModule& typedModule = static_cast<TModule&>(*moduleInstance);
+            dispatchShutdown(typedModule, services);
+            if (onShutdown != nullptr)
+            {
+                onShutdown(&typedModule, services);
+            }
+        };
         registration.onRun_ = [onRun = std::move(onRun)](Module* moduleInstance)
         {
             if (moduleInstance == nullptr)
@@ -80,6 +109,8 @@ struct ModuleRegistration
   private:
     using InitializeCallback = std::function<bool(Module*, ServiceRegistry&)>;
     using ConfigureCallback = std::function<bool(Module*, ServiceRegistry&)>;
+    using StartCallback = std::function<bool(Module*, ServiceRegistry&)>;
+    using ShutdownCallback = std::function<void(Module*, ServiceRegistry&)>;
     using RunCallback = std::function<void(Module*)>;
 
     friend class ModuleManager;
@@ -87,6 +118,8 @@ struct ModuleRegistration
     std::unique_ptr<Module> module_{};
     InitializeCallback onInitialize_{};
     ConfigureCallback onConfigure_{};
+    StartCallback onStart_{};
+    ShutdownCallback onShutdown_{};
     RunCallback onRun_{};
 
     [[nodiscard]] bool initialize(ServiceRegistry& services) const
@@ -97,6 +130,19 @@ struct ModuleRegistration
     [[nodiscard]] bool configure(ServiceRegistry& services) const
     {
         return onConfigure_ == nullptr ? true : onConfigure_(module_.get(), services);
+    }
+
+    [[nodiscard]] bool start(ServiceRegistry& services) const
+    {
+        return onStart_ == nullptr ? true : onStart_(module_.get(), services);
+    }
+
+    void shutdown(ServiceRegistry& services) const
+    {
+        if (onShutdown_ != nullptr)
+        {
+            onShutdown_(module_.get(), services);
+        }
     }
 
     void run() const
@@ -114,41 +160,20 @@ struct ModuleRegistration
 
     template <typename TModule> [[nodiscard]] static bool dispatchConfigure(TModule& module, ServiceRegistry& services)
     {
-        if constexpr (requires(TModule& candidate, ServiceRegistry& allServices) {
-                          { candidate.configure(allServices) } -> std::convertible_to<bool>;
-                      })
-        {
-            return module.configure(services);
-        }
+        return module.configure(services);
+    }
 
-        bool succeeded = true;
-        const auto serviceTuple = moduleServicesAsTuple(services);
-        std::apply([&module, &succeeded](auto... servicePointers)
-                   { ((succeeded = succeeded && tryConfigureWithService(module, servicePointers)), ...); },
-                   serviceTuple);
+    template <typename TModule> [[nodiscard]] static bool dispatchStart(TModule& module, ServiceRegistry& services)
+    {
+        return module.start(services);
+    }
 
-        return succeeded;
+    template <typename TModule> static void dispatchShutdown(TModule& module, ServiceRegistry& services)
+    {
+        module.shutdown(services);
     }
 
     template <typename TModule> static void dispatchRun(TModule& module) { module.run(); }
-
-    template <typename TModule, typename TService>
-    [[nodiscard]] static bool tryConfigureWithService(TModule& module, TService* service)
-    {
-        if (service == nullptr)
-        {
-            return true;
-        }
-
-        if constexpr (requires(TModule& candidate, TService& dependency) {
-                          { candidate.configure(dependency) } -> std::convertible_to<bool>;
-                      })
-        {
-            return module.configure(*service);
-        }
-
-        return true;
-    }
 };
 
 } // namespace PicoLED

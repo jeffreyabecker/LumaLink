@@ -453,44 +453,50 @@ EffectsCoreModule::EffectsCoreModule() : Module(ModuleName, 20, false)
 {
 }
 
-bool EffectsCoreModule::configure(EffectManager& effectManager)
+bool EffectsCoreModule::configure(ServiceRegistry& services)
 {
-    if (!registerModuleEffect(effectManager, name(), makeFillRegistration()))
+    EffectManager* effectManager = services.find<EffectManager>(ServiceRegistry::EffectManagerServiceTag);
+    if (effectManager == nullptr)
+    {
+        return true;
+    }
+
+    if (!registerModuleEffect(*effectManager, name(), makeFillRegistration()))
     {
         return false;
     }
 
-    if (!registerModuleEffect(effectManager, name(), makeIntensityInTimeOverlayRegistration()))
+    if (!registerModuleEffect(*effectManager, name(), makeIntensityInTimeOverlayRegistration()))
     {
         return false;
     }
 
-    if (!registerModuleEffect(effectManager, name(), makeWipeTravelRegistration()))
+    if (!registerModuleEffect(*effectManager, name(), makeWipeTravelRegistration()))
     {
         return false;
     }
 
-    if (!registerModuleEffect(effectManager, name(), makeColorLoopRegistration()))
+    if (!registerModuleEffect(*effectManager, name(), makeColorLoopRegistration()))
     {
         return false;
     }
 
-    if (!registerModuleEffect(effectManager, name(), makeIntensityInSpaceOverlayRegistration()))
+    if (!registerModuleEffect(*effectManager, name(), makeIntensityInSpaceOverlayRegistration()))
     {
         return false;
     }
 
-    if (!registerModuleEffect(effectManager, name(), makeFlickerOverlayRegistration()))
+    if (!registerModuleEffect(*effectManager, name(), makeFlickerOverlayRegistration()))
     {
         return false;
     }
 
-    if (!registerModuleEffect(effectManager, name(), makeComplementOverlayRegistration()))
+    if (!registerModuleEffect(*effectManager, name(), makeComplementOverlayRegistration()))
     {
         return false;
     }
 
-    return registerModuleEffect(effectManager, name(), makeSparkleOverlayRegistration());
+    return registerModuleEffect(*effectManager, name(), makeSparkleOverlayRegistration());
 }
 
 } // namespace PicoLED
