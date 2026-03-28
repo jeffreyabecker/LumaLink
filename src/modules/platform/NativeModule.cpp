@@ -1,5 +1,7 @@
 #include "modules/platform/NativeModule.h"
 
+#include <pipeline/NativeSocketTransport.h>
+
 #include <algorithm>
 #include <array>
 #include <iostream>
@@ -292,6 +294,7 @@ bool NativeModule::initialize(ServiceRegistry& services)
 {
     if (registered_)
     {
+        services.set(ServiceRegistry::HttpTransportFactoryServiceTag, transportFactory_.get());
         return true;
     }
 
@@ -300,6 +303,14 @@ bool NativeModule::initialize(ServiceRegistry& services)
     {
         return false;
     }
+
+    transportFactory_ = HttpServerAdvanced::createNativeSocketTransportFactory();
+    if (transportFactory_ == nullptr)
+    {
+        return false;
+    }
+
+    services.set(ServiceRegistry::HttpTransportFactoryServiceTag, transportFactory_.get());
 
     registered_ = registerNativeOutputBuilders(*outputFactory);
 

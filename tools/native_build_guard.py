@@ -14,6 +14,13 @@ Import("env")
 _lock_file_handle = None
 
 
+def apply_native_windows_link_flags() -> None:
+    if os.name != "nt":
+        return
+
+    env.AppendUnique(LIBS=["ws2_32"])
+
+
 def sanitize_test_name(test_name: str) -> str:
     sanitized = test_name.replace("\\", "__").replace("/", "__")
     sanitized = re.sub(r"[^A-Za-z0-9._-]+", "_", sanitized)
@@ -158,6 +165,7 @@ def stop_build_lockers_before_tests() -> None:
 
 
 if env.get("PIOPLATFORM") == "native":
+    apply_native_windows_link_flags()
     apply_test_specific_program_name()
     acquire_build_mutex()
     stop_build_lockers_before_tests()

@@ -1,6 +1,13 @@
 #pragma once
 
+#include <memory>
+
 #include "module/Module.h"
+
+namespace HttpServerAdvanced
+{
+class ITransportFactory;
+}
 
 namespace PicoLED
 {
@@ -15,6 +22,7 @@ class ArduinoModule : public Module
     bool initialize(ServiceRegistry& services) override;
 
   private:
+    std::unique_ptr<HttpServerAdvanced::ITransportFactory> transportFactory_{};
     bool registered_ = false;
 };
 

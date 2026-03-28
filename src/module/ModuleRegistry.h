@@ -19,6 +19,10 @@
 #include "modules/serial_control/SerialControlModule.h"
 #endif
 
+#if PICOLED_ENABLE_MODULE_HTTP
+#include "modules/http/HttpModule.h"
+#endif
+
 #if PICOLED_PLATFORM_ARDUINO
 #include "modules/platform/ArduinoModule.h"
 #endif
@@ -53,6 +57,13 @@ namespace PicoLED
 
 #if PICOLED_ENABLE_MODULE_SERIAL_CONTROL
     if (!moduleManager.add(ModuleRegistration::create<SerialControlModule>()))
+    {
+        return false;
+    }
+#endif
+
+#if PICOLED_ENABLE_MODULE_HTTP
+    if (!moduleManager.add(ModuleRegistration::create<HttpModule>()))
     {
         return false;
     }

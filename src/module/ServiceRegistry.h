@@ -6,6 +6,8 @@
 #include <tuple>
 #include <vector>
 
+#include "platform/ITransportFactory.h"
+
 namespace PicoLED
 {
 
@@ -36,6 +38,7 @@ struct ServiceRegistry
     static constexpr std::string_view TasksServiceTag = "tasks";
     static constexpr std::string_view LoggerServiceTag = "logger";
     static constexpr std::string_view MessageBusServiceTag = "message-bus";
+    static constexpr std::string_view HttpTransportFactoryServiceTag = "http-transport-factory";
 
     struct ServiceEntry
     {

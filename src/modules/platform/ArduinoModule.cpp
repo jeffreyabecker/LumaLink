@@ -1,5 +1,7 @@
 #include "modules/platform/ArduinoModule.h"
 
+#include <pipeline/ArduinoWiFiTransport.h>
+
 #include <algorithm>
 #include <array>
 #include <limits>
@@ -328,6 +330,7 @@ bool ArduinoModule::initialize(ServiceRegistry& services)
 {
     if (registered_)
     {
+        services.set(ServiceRegistry::HttpTransportFactoryServiceTag, transportFactory_.get());
         return true;
     }
 
@@ -336,6 +339,14 @@ bool ArduinoModule::initialize(ServiceRegistry& services)
     {
         return false;
     }
+
+    transportFactory_ = HttpServerAdvanced::createArduinoWiFiTransportFactory();
+    if (transportFactory_ == nullptr)
+    {
+        return false;
+    }
+
+    services.set(ServiceRegistry::HttpTransportFactoryServiceTag, transportFactory_.get());
 
     registered_ = registerArduinoOutputBuilders(*outputFactory);
 
