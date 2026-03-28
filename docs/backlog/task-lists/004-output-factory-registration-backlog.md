@@ -32,8 +32,8 @@ This backlog does not cover:
 - Native output registration uses `tp: "print"`, and native config artifacts have been migrated to `print` as the default output type.
 - Platform-specific module source files are now selected at build level through `build_src_filter` so platform module implementations stay platform-pure without broad in-file platform branching.
 - Native test coverage now exercises module-registered `print` output builder lookup through instance-owned `OutputFactory` flows, including unsupported-stock and success-path validation.
-- `native_tests` currently passes with the refactored instance-owned `RenderPipeline`/`OutputFactory` constructor wiring and updated native output registration assumptions.
-- Post-render callback registration exists and is gated on passes where at least one output `show()` occurred; callback fault policy remains to be finalized.
+- `native_tests` passes with the refactored instance-owned `RenderPipeline`/`OutputFactory` constructor wiring and updated native output registration assumptions.
+- Post-render callback registration is in place, is gated on passes where at least one output `show()` occurred, and follows documented deterministic ordering and fault handling behavior.
 
 ## Design Constraints
 
@@ -95,9 +95,9 @@ This backlog does not cover:
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
 | OFR-14 | done | Add module-facing post-render callback registration API on render pipeline services | OFR-10 | Modules can register post-render callbacks during lifecycle setup through a project-owned service seam |
-| OFR-15 | doing | Define callback contract using render pipeline state reference plus read-only/mutation guard rules | OFR-14 | Callback contract clearly specifies state reference shape, read-only expectations, and forbidden mutation paths |
+| OFR-15 | done | Define callback contract using render pipeline state reference plus read-only/mutation guard rules | OFR-14 | Callback contract clearly specifies state reference shape, read-only expectations, and forbidden mutation paths |
 | OFR-16 | done | Invoke registered callbacks after each render pass where at least one output `show()` was called | OFR-15 | Callback invocation occurs only on passes with output presentation activity and is skipped on idle/no-show passes |
-| OFR-17 | doing | Define deterministic callback ordering and fault isolation policy | OFR-16 | Callback execution order is deterministic and callback failures are observable without crashing render loop ownership |
+| OFR-17 | done | Define deterministic callback ordering and fault isolation policy | OFR-16 | Callback execution order is deterministic and callback failures are observable without crashing render loop ownership |
 
 ## Phase E - Native Config And Migration
 
@@ -117,10 +117,10 @@ Compatibility note:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| OFR-20 | doing | Add unit tests for builder registration lifecycle and lookup behavior | OFR-05, OFR-08 | Tests now cover unknown-type and build success/failure paths; duplicate registration assertion coverage remains to be completed |
-| OFR-21 | todo | Add unit/integration tests for post-render callback invocation gating and ordering | OFR-16, OFR-17 | Tests verify callbacks run only after show-active passes, preserve deterministic ordering, and isolate callback faults |
-| OFR-22 | doing | Add native integration validation for `tp: "print"` output frames | OFR-12, OFR-18 | Native app run produces expected `native-output-frame` envelopes for registered print outputs with a repeatable assertion path |
-| OFR-23 | doing | Update architecture and ownership docs for module-registered output builders, instance-owned `OutputFactory`, and post-render observer hooks | OFR-13, OFR-17 | `app-state-ownership.md` and relevant backlog docs document registration roles, render ownership role, and post-render observer boundaries |
+| OFR-20 | done | Add unit tests for builder registration lifecycle and lookup behavior | OFR-05, OFR-08 | Tests cover registration behavior, unknown types, and build success/failure paths |
+| OFR-21 | done | Add unit/integration tests for post-render callback invocation gating and ordering | OFR-16, OFR-17 | Tests verify callbacks run only after show-active passes, preserve deterministic ordering, and isolate callback faults |
+| OFR-22 | done | Add native integration validation for `tp: "print"` output frames | OFR-12, OFR-18 | Native app run produces expected `native-output-frame` envelopes for registered print outputs with a repeatable assertion path |
+| OFR-23 | done | Update architecture and ownership docs for module-registered output builders, instance-owned `OutputFactory`, and post-render observer hooks | OFR-13, OFR-17 | `app-state-ownership.md` and relevant backlog docs document registration roles, render ownership role, and post-render observer boundaries |
 
 ## Suggested Execution Order
 

@@ -1,6 +1,6 @@
 # PicoLED Native App Host Runtime Backlog
 
-Purpose: convert the native-app host-runtime architecture into a sequence-aware implementation backlog that turns `native_app` into a first-class long-lived desktop process.
+Purpose: define the long-range work required to run PicoLED as a real desktop-native application that owns control, configuration, render calculation, and delegation to remote outputs, and to sequence that into a concrete implementation backlog that turns `native_app` into a first-class long-lived desktop process.
 
 Status legend:
 - `todo`: not started
@@ -9,9 +9,35 @@ Status legend:
 - `blocked`: waiting on dependency
 - `deferred`: intentionally postponed
 
+## Target Interpretation
+
+For this backlog, "full native app" means:
+
+- PicoLED runs as a long-lived desktop process on a fully fledged computer.
+- The native process is the authoritative owner of configured state, control ingress, render planning, and frame calculation.
+- Physical light emission is delegated to remote output types that are assumed to exist later as project-owned adapters.
+- The host runtime can continue operating even when one or more remote outputs are unavailable.
+
+This backlog intentionally assumes remote output families will exist, but it does not design their transport, discovery, auth, provisioning, or wire protocol details.
+
+## Assumptions To Preserve
+
+- Keep the ownership rules in [../../usage/app-state-ownership.md](../../usage/app-state-ownership.md) as the source of truth for mutable state authority.
+- Keep the control-surface parity goals in [../../vision-plan/08-control-interfaces.md](../../vision-plan/08-control-interfaces.md).
+- Preserve the render/control ownership split from [../../vision-plan/11-freertos-tasks.md](../../vision-plan/11-freertos-tasks.md), even if the desktop-native implementation uses a different scheduler than FreeRTOS.
+- Treat remote output adapters as replaceable sinks owned behind project seams, not as new authoritative sources of render state.
+- Prefer the existing `src/msgbus/` runtime as the eventual host control core rather than inventing a parallel native-only command stack.
+
+## Non-goals For This Backlog
+
+- Do not design remote output protocol families, discovery flows, or security models here.
+- Do not require the desktop-native app to host a new UI implementation; UI work can remain a client of the control surfaces.
+- Do not replace the effect engine, palette model, or rendering pipeline with a different graphics stack.
+- Do not treat this backlog as permission to bypass the single-writer ownership policy for render or configuration state.
+- Do not redesign firmware goals out of existence; the native app is an additional runtime target, not a declaration that device firmware is obsolete.
+
 ## Relationship To Other Backlogs
 
-- Use [997-full-native-app.md](997-full-native-app.md) as the umbrella strategy and phase-level roadmap.
 - Treat the shared-runtime extraction formerly tracked under the retired Arduino-removal backlog as completed baseline work.
 - Use [998-network-http-web-backlog.md](998-network-http-web-backlog.md) for transport-specific HTTP/REST/web adapter implementation work.
 - This backlog owns host-runtime composition, lifecycle, execution, persistence-root policy, and delivery of the `native_app` process itself.
@@ -96,8 +122,38 @@ Decision note for the first pass:
 
 ## Sequencing Notes
 
+Recommended execution order:
+
+1. Complete the now-finished shared-runtime extraction and host-owned runtime root (Phases A–C: done).
+2. Add console output path and observability (Phase E NAPP-20 to NAPP-22: done).
+3. Promote `src/msgbus/` into the native control root and add real host control hosting (Phase D NAPP-15+).
+4. Audit modules and verification so the native app is a supported runtime target rather than a side-effect of test infrastructure (Phase F).
+
+Implementation notes:
+
 - Do not treat `native_app` as complete until it has its own startup, shutdown, and verification story distinct from the simulator.
 - Treat Arduino-removal and shared-runtime seam extraction as completed groundwork; keep this backlog focused on host-runtime composition and lifecycle.
 - Keep HTTP route semantics, web bootstrap contracts, and UI-extension behavior in [998-network-http-web-backlog.md](998-network-http-web-backlog.md); this backlog only owns how those capabilities are hosted by the native process.
 - Preserve the control-domain vs render-domain ownership rules from [../../usage/app-state-ownership.md](../../usage/app-state-ownership.md) even when the host runtime uses threads or executors instead of RP2350 cores.
 - First-pass implementation note: `native_app` now owns an explicit `NativeRuntimeHost`, CLI startup contract, durable host path bundle for config/assets/logs/cache/runtime data, host task runtime, dedicated render thread, coordinated stop path, and a console-backed LumaWave print transport path; later phases still need richer health surfaces, file-backed diagnostics sinks, and host control adapters.
+- Platform module refactor note: output registration has been extracted out of `OutputFactory` into dedicated `ArduinoModule` and `NativeModule` platform module classes, eliminating scattered `#ifdef` in the output registration path. This is partial progress toward NAPP-23 but does not yet meet the DoD; `ModuleRegistry.h` still uses compile-time `#if PICOLED_PLATFORM_NATIVE` selection rather than a runtime capability classification policy.
+
+## Verification Gates
+
+- `PIO Build native_simulator` remains green while shared runtime seams are extracted.
+- `PIO Test native_tests` remains green after each phase that changes shared runtime, scheduler, persistence, or control code.
+- Firmware `PIO Build pico2w` remains green after every phase that changes shared runtime headers or startup ownership boundaries.
+- Native-app work does not regress the existing render simulator lane under `native_render_simulator/`.
+- The ownership rules in [../../usage/app-state-ownership.md](../../usage/app-state-ownership.md) are kept current whenever host-native work changes who owns mutable state, queues, persistence, or lifecycle decisions.
+- Once NAPP-23 and NAPP-19 are complete, native builds no longer rely on cooperative-only stop behavior, scattered `#ifdef` module exclusions, or hardware-local output placeholder behavior as substitutes for real runtime behavior.
+
+## Exit Criteria
+
+This backlog is complete when:
+
+- PicoLED can run as a long-lived desktop-native process with explicit startup, steady-state operation, and clean shutdown.
+- Shared runtime code no longer assumes firmware-only time, filesystem, task, logging, or output primitives.
+- The host runtime is the authoritative owner of control, configuration, and render calculation.
+- The native runtime has at least one concrete host output path through the LumaWave print transport and can surface its behavior and failure state rather than hiding output behind native-build stubs.
+- Control ingress, observability, and module hosting work through project-owned seams that are valid on both firmware and host builds.
+- The native runtime is validated and packaged as a first-class target distinct from the render simulator and from Pico firmware builds.
