@@ -116,7 +116,7 @@ int exitCodeValue(const PicoLED::NativeRuntimeOutcome outcome)
 
 std::filesystem::path defaultDataRoot()
 {
-    return std::filesystem::current_path() / "data";
+    return std::filesystem::current_path() / "data" / "native_runtime";
 }
 
 std::string jsonEscape(const std::string& value)
@@ -394,12 +394,9 @@ bool NativeRuntimeHost::ensureDataDirectories(std::vector<std::string>& diagnost
     for (const auto member : MutablePaths)
     {
         const std::filesystem::path& path = paths_.*member;
-        std::error_code errorCode;
-        std::filesystem::create_directories(path, errorCode);
-        if (errorCode)
+        if (!std::filesystem::exists(path))
         {
-            diagnostics.push_back("Failed to create directory: " + path.generic_string() + " (" + errorCode.message() +
-                                  ")");
+            diagnostics.push_back("Missing required data directory: " + path.generic_string());
             return false;
         }
     }
