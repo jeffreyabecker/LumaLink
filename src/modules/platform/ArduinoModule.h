@@ -20,6 +20,7 @@ class ArduinoModule : public Module
     ArduinoModule();
 
     bool initialize(ServiceRegistry& services) override;
+    bool configure(ServiceRegistry& services);
 
   private:
     std::unique_ptr<HttpServerAdvanced::ITransportFactory> transportFactory_{};

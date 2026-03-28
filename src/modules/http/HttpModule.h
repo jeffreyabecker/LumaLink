@@ -3,11 +3,7 @@
 #include <memory>
 
 #include "module/Module.h"
-
-namespace HttpServerAdvanced
-{
-class HttpServerBase;
-}
+#include "platform/IHttpServer.h"
 
 namespace PicoLED
 {
@@ -28,10 +24,11 @@ class HttpModule : public Module
 
   private:
     bool configureRoutes();
+    void publishServices(ServiceRegistry& services);
 
     ITransportFactory* transportFactory_ = nullptr;
     Logger* logger_ = nullptr;
-    std::unique_ptr<HttpServerAdvanced::HttpServerBase> server_{};
+    std::unique_ptr<HttpServer> server_{};
     bool started_ = false;
 };
 

@@ -16,10 +16,11 @@ namespace
 {
 
 constexpr uint16_t DefaultHttpPort = 80;
+constexpr uint16_t HttpModuleRank = 10;
 
 } // namespace
 
-HttpModule::HttpModule() : Module(ModuleName)
+HttpModule::HttpModule() : Module(ModuleName, HttpModuleRank, false)
 {
 }
 
@@ -27,18 +28,22 @@ HttpModule::~HttpModule() = default;
 
 bool HttpModule::initialize(ServiceRegistry& services)
 {
-    transportFactory_ = services.find<ITransportFactory>(ServiceRegistry::HttpTransportFactoryServiceTag);
     logger_ = services.find<Logger>(ServiceRegistry::LoggerServiceTag);
-    return transportFactory_ != nullptr;
+    transportFactory_ = services.find<ITransportFactory>(ServiceRegistry::HttpTransportFactoryServiceTag);
+    return true;
 }
 
 bool HttpModule::configure(ServiceRegistry& services)
 {
-    (void)services;
-
-    if (started_)
+    if (server_ != nullptr)
     {
+        publishServices(services);
         return true;
+    }
+
+    if (transportFactory_ == nullptr)
+    {
+        transportFactory_ = services.find<ITransportFactory>(ServiceRegistry::HttpTransportFactoryServiceTag);
     }
 
     if (transportFactory_ == nullptr)
@@ -57,26 +62,19 @@ bool HttpModule::configure(ServiceRegistry& services)
         return false;
     }
 
-    auto server = std::make_unique<HttpServerAdvanced::FriendlyWebServer<HttpServerAdvanced::HttpServerBase>>(
-        std::move(listener));
+    auto server = std::make_unique<FriendlyHttpServer>(std::move(listener));
     if (!server)
     {
         return false;
     }
 
     server_ = std::move(server);
+    publishServices(services);
+
     if (!configureRoutes())
     {
         server_.reset();
         return false;
-    }
-
-    server_->begin();
-    started_ = true;
-
-    if (logger_ != nullptr)
-    {
-        logger_->info("HTTP module listener started", std::string("module:") + std::string(ModuleName));
     }
 
     return true;
@@ -89,13 +87,23 @@ void HttpModule::run()
         return;
     }
 
+    if (!started_)
+    {
+        server_->begin();
+        started_ = true;
+
+        if (logger_ != nullptr)
+        {
+            logger_->info("HTTP module listener started", std::string("module:") + std::string(ModuleName));
+        }
+    }
+
     server_->handleClient();
 }
 
 bool HttpModule::configureRoutes()
 {
-    auto* webServer =
-        dynamic_cast<HttpServerAdvanced::FriendlyWebServer<HttpServerAdvanced::HttpServerBase>*>(server_.get());
+    auto* webServer = dynamic_cast<FriendlyHttpServer*>(server_.get());
     if (webServer == nullptr)
     {
         return false;
@@ -127,6 +135,17 @@ bool HttpModule::configureRoutes()
     };
     config.onNotFound(notFoundHandler);
     return true;
+}
+
+void HttpModule::publishServices(ServiceRegistry& services)
+{
+    services.set(ServiceRegistry::HttpServerServiceTag, server_.get());
+
+    auto* webServer = dynamic_cast<FriendlyHttpServer*>(server_.get());
+    if (webServer != nullptr)
+    {
+        services.set(ServiceRegistry::HttpServerConfigServiceTag, &webServer->cfg());
+    }
 }
 
 } // namespace PicoLED

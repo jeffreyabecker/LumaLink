@@ -353,4 +353,14 @@ bool ArduinoModule::initialize(ServiceRegistry& services)
     return registered_;
 }
 
+bool ArduinoModule::configure(ServiceRegistry& services)
+{
+    if (transportFactory_ != nullptr)
+    {
+        services.set(ServiceRegistry::HttpTransportFactoryServiceTag, transportFactory_.get());
+    }
+
+    return registered_;
+}
+
 } // namespace PicoLED

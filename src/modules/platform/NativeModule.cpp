@@ -317,4 +317,14 @@ bool NativeModule::initialize(ServiceRegistry& services)
     return registered_;
 }
 
+bool NativeModule::configure(ServiceRegistry& services)
+{
+    if (transportFactory_ != nullptr)
+    {
+        services.set(ServiceRegistry::HttpTransportFactoryServiceTag, transportFactory_.get());
+    }
+
+    return registered_;
+}
+
 } // namespace PicoLED
