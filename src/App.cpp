@@ -28,6 +28,7 @@ static constexpr std::string_view RenderTaskOwner = "App";
 
 App::App(const AppDependencies& dependencies)
     : logger_(&dependencies.logger), filesystem_(&dependencies.filesystem),
+      runtimeControl_(dependencies.runtimeControl),
       configurationManager_(dependencies.filesystem, dependencies.configPath), hardwareManager_(configurationManager_),
       paletteManager_(), presetValueStore_(configurationManager_), effectManager_(),
       renderingManager_(configurationManager_), outputFactory_(logger_),
@@ -228,6 +229,7 @@ void App::refreshServices(ServiceRegistry& services) const
     services.set(ServiceRegistry::LoggerServiceTag, logger_);
     services.set(ServiceRegistry::MessageBusServiceTag, const_cast<MessageBus*>(&messageBus_));
     services.set(ServiceRegistry::FileSystemServiceTag, filesystem_);
+    services.set(ServiceRegistry::RuntimeControlServiceTag, runtimeControl_);
 }
 
 void App::shutdownModules()

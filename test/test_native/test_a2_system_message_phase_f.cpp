@@ -11,14 +11,18 @@ using PicoLED::registerSystemControlMessages;
 using PicoLED::MsgBus::MessageBus;
 using PicoLED::MsgBus::Control::ControlCatalogSnapshot;
 using PicoLED::MsgBus::Control::GetControlCatalogMessage;
+using PicoLED::MsgBus::System::GetSystemRuntimeStatusMessage;
 using PicoLED::MsgBus::System::parseSystemGlobalLightState;
 using PicoLED::MsgBus::System::parseSystemMutationResponse;
+using PicoLED::MsgBus::System::parseSystemRuntimeStatus;
 using PicoLED::MsgBus::System::PostSystemGlobalLightStateMessage;
 using PicoLED::MsgBus::System::PostSystemRebootMessage;
+using PicoLED::MsgBus::System::PostSystemRuntimeShutdownMessage;
 using PicoLED::MsgBus::System::SystemGlobalLightState;
 using PicoLED::MsgBus::System::SystemGlobalLightStateJsonSchema;
 using PicoLED::MsgBus::System::SystemMutationResponse;
 using PicoLED::MsgBus::System::SystemMutationResponseJsonSchema;
+using PicoLED::MsgBus::System::SystemRuntimeStatusJsonSchema;
 
 namespace
 {
@@ -57,6 +61,10 @@ void test_system_phase_f_messages_use_http_like_ids()
     TEST_ASSERT_EQUAL_STRING("system.reboot", std::string(PostSystemRebootMessage::MessageId).c_str());
     TEST_ASSERT_EQUAL_STRING("system.global-light-state.set",
                              std::string(PostSystemGlobalLightStateMessage::MessageId).c_str());
+    TEST_ASSERT_EQUAL_STRING("system.runtime.status.get",
+                             std::string(GetSystemRuntimeStatusMessage::MessageId).c_str());
+    TEST_ASSERT_EQUAL_STRING("system.runtime.shutdown",
+                             std::string(PostSystemRuntimeShutdownMessage::MessageId).c_str());
 }
 
 void test_system_phase_f_typed_dispatch_returns_mutation_response()
@@ -112,36 +120,92 @@ void test_system_phase_f_json_dispatch_rejects_invalid_global_light_state()
     TEST_ASSERT_EQUAL_UINT32(92, response["correlationId"] | 0);
 }
 
+void test_system_phase_f_runtime_status_defaults_when_runtime_control_is_not_bound()
+{
+    SystemMessageFixture fixture;
+    JsonDocument requestDocument;
+    JsonObject request = requestDocument.to<JsonObject>();
+    request["messageId"] = GetSystemRuntimeStatusMessage::MessageId.data();
+
+    const JsonDocument responseDocument =
+        fixture.messageBus.dispatchToJsonDocument(requestDocument.as<JsonObjectConst>(), "http");
+    const JsonObjectConst response = responseDocument.as<JsonObjectConst>();
+
+    TEST_ASSERT_TRUE(response["ok"] | false);
+    TEST_ASSERT_EQUAL_STRING(GetSystemRuntimeStatusMessage::MessageId.data(), response["messageId"] | "");
+
+    const auto status = parseSystemRuntimeStatus(response["payload"].as<JsonObjectConst>());
+    TEST_ASSERT_EQUAL_UINT32(1, status.schemaVersion);
+    TEST_ASSERT_EQUAL_UINT32(0, status.stateVersion);
+    TEST_ASSERT_FALSE(status.ready);
+    TEST_ASSERT_FALSE(status.degraded);
+}
+
+void test_system_phase_f_runtime_shutdown_without_runtime_control_returns_not_supported()
+{
+    SystemMessageFixture fixture;
+    JsonDocument requestDocument;
+    JsonObject request = requestDocument.to<JsonObject>();
+    request["messageId"] = PostSystemRuntimeShutdownMessage::MessageId.data();
+
+    const JsonDocument responseDocument =
+        fixture.messageBus.dispatchToJsonDocument(requestDocument.as<JsonObjectConst>(), "http");
+    const JsonObjectConst response = responseDocument.as<JsonObjectConst>();
+
+    TEST_ASSERT_FALSE(response["ok"] | true);
+    TEST_ASSERT_EQUAL_STRING("MSG_NOT_SUPPORTED", response["code"] | "");
+}
+
 void test_system_phase_f_registration_descriptors_include_ported_messages()
 {
     SystemMessageFixture fixture;
 
     const ControlCatalogSnapshot catalog = dispatchControlCatalogSnapshotForTest(fixture.messageBus);
 
-    TEST_ASSERT_EQUAL_UINT32(2, catalog.registrationVersion);
-    TEST_ASSERT_EQUAL_UINT32(3, static_cast<uint32_t>(catalog.messages.size()));
+    TEST_ASSERT_EQUAL_UINT32(4, catalog.registrationVersion);
+    TEST_ASSERT_EQUAL_UINT32(5, static_cast<uint32_t>(catalog.messages.size()));
     TEST_ASSERT_EQUAL_STRING("control.catalog.get", catalog.messages[0].messageId.c_str());
     const auto* catalogHttpBinding = findBinding(catalog.messages[0], "http");
     const auto* catalogWebsocketBinding = findBinding(catalog.messages[0], "websocket.rpc");
     TEST_ASSERT_NULL(catalogHttpBinding);
     TEST_ASSERT_NULL(catalogWebsocketBinding);
-    TEST_ASSERT_EQUAL_STRING("system.global-light-state.set", catalog.messages[1].messageId.c_str());
-    const auto* globalStateHttpBinding = findBinding(catalog.messages[1], "http");
-    const auto* globalStateWebsocketBinding = findBinding(catalog.messages[1], "websocket.rpc");
-    TEST_ASSERT_NOT_NULL(globalStateHttpBinding);
-    TEST_ASSERT_NOT_NULL(globalStateWebsocketBinding);
-    TEST_ASSERT_EQUAL_STRING("rest.POST", globalStateHttpBinding->bindingKind.c_str());
-    TEST_ASSERT_EQUAL_STRING("/system/global-light-state", globalStateHttpBinding->addressTemplate.c_str());
-    TEST_ASSERT_TRUE(catalog.messages[2].requestSchema.empty());
-    TEST_ASSERT_EQUAL_STRING(SystemGlobalLightStateJsonSchema.data(), catalog.messages[1].responseSchema.c_str());
-    TEST_ASSERT_EQUAL_STRING("system.reboot", catalog.messages[2].messageId.c_str());
+
+    TEST_ASSERT_EQUAL_STRING("system.runtime.status.get", catalog.messages[1].messageId.c_str());
+    TEST_ASSERT_EQUAL_STRING(SystemRuntimeStatusJsonSchema.data(), catalog.messages[1].responseSchema.c_str());
+    const auto* runtimeStatusHttpBinding = findBinding(catalog.messages[1], "http");
+    const auto* runtimeStatusWebsocketBinding = findBinding(catalog.messages[1], "websocket.rpc");
+    TEST_ASSERT_NOT_NULL(runtimeStatusHttpBinding);
+    TEST_ASSERT_NOT_NULL(runtimeStatusWebsocketBinding);
+    TEST_ASSERT_EQUAL_STRING("rest.GET", runtimeStatusHttpBinding->bindingKind.c_str());
+    TEST_ASSERT_EQUAL_STRING("/system/runtime/status", runtimeStatusHttpBinding->addressTemplate.c_str());
+
+    TEST_ASSERT_EQUAL_STRING("system.runtime.shutdown", catalog.messages[2].messageId.c_str());
     TEST_ASSERT_EQUAL_STRING(SystemMutationResponseJsonSchema.data(), catalog.messages[2].responseSchema.c_str());
-    const auto* rebootHttpBinding = findBinding(catalog.messages[2], "http");
-    const auto* rebootWebsocketBinding = findBinding(catalog.messages[2], "websocket.rpc");
+    const auto* runtimeShutdownHttpBinding = findBinding(catalog.messages[2], "http");
+    const auto* runtimeShutdownWebsocketBinding = findBinding(catalog.messages[2], "websocket.rpc");
+    TEST_ASSERT_NOT_NULL(runtimeShutdownHttpBinding);
+    TEST_ASSERT_NOT_NULL(runtimeShutdownWebsocketBinding);
+    TEST_ASSERT_EQUAL_STRING("rest.POST", runtimeShutdownHttpBinding->bindingKind.c_str());
+    TEST_ASSERT_EQUAL_STRING("/system/runtime/shutdown", runtimeShutdownHttpBinding->addressTemplate.c_str());
+
+    TEST_ASSERT_TRUE(catalog.messages[3].requestSchema.empty());
+    TEST_ASSERT_EQUAL_STRING("system.reboot", catalog.messages[3].messageId.c_str());
+    TEST_ASSERT_EQUAL_STRING(SystemMutationResponseJsonSchema.data(), catalog.messages[3].responseSchema.c_str());
+    const auto* rebootHttpBinding = findBinding(catalog.messages[3], "http");
+    const auto* rebootWebsocketBinding = findBinding(catalog.messages[3], "websocket.rpc");
     TEST_ASSERT_NOT_NULL(rebootHttpBinding);
     TEST_ASSERT_NOT_NULL(rebootWebsocketBinding);
     TEST_ASSERT_EQUAL_STRING("rest.POST", rebootHttpBinding->bindingKind.c_str());
     TEST_ASSERT_EQUAL_STRING("/system/reboot", rebootHttpBinding->addressTemplate.c_str());
+
+    TEST_ASSERT_EQUAL_STRING("system.global-light-state.set", catalog.messages[4].messageId.c_str());
+    const auto* globalStateHttpBinding = findBinding(catalog.messages[4], "http");
+    const auto* globalStateWebsocketBinding = findBinding(catalog.messages[4], "websocket.rpc");
+    TEST_ASSERT_NOT_NULL(globalStateHttpBinding);
+    TEST_ASSERT_NOT_NULL(globalStateWebsocketBinding);
+    TEST_ASSERT_EQUAL_STRING("rest.POST", globalStateHttpBinding->bindingKind.c_str());
+    TEST_ASSERT_EQUAL_STRING("/system/global-light-state", globalStateHttpBinding->addressTemplate.c_str());
+    TEST_ASSERT_EQUAL_STRING(SystemGlobalLightStateJsonSchema.data(), catalog.messages[4].responseSchema.c_str());
 }
 
 } // namespace
@@ -162,6 +226,8 @@ static int runUnitySuite()
 
     RUN_TEST(test_system_phase_f_json_dispatch_routes_global_light_state_message);
     RUN_TEST(test_system_phase_f_json_dispatch_rejects_invalid_global_light_state);
+    RUN_TEST(test_system_phase_f_runtime_status_defaults_when_runtime_control_is_not_bound);
+    RUN_TEST(test_system_phase_f_runtime_shutdown_without_runtime_control_returns_not_supported);
     RUN_TEST(test_system_phase_f_registration_descriptors_include_ported_messages);
     return UNITY_END();
 }

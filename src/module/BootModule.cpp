@@ -10,6 +10,7 @@
 #include "msgbus/presets/PresetValueMessageRegistration.h"
 #include "msgbus/rendering/RenderingMessageRegistration.h"
 #include "msgbus/system/SystemControlMessageRegistration.h"
+#include "platform/IRuntimeControlSurface.h"
 
 namespace PicoLED
 {
@@ -31,6 +32,8 @@ bool BootModule::configure(ServiceRegistry& services)
         services.find<PaletteCatalogStore>(ServiceRegistry::PaletteCatalogStoreServiceTag);
     PresetValueStore* presetValueStore = services.find<PresetValueStore>(ServiceRegistry::PresetValueStoreServiceTag);
     RenderingManager* renderingManager = services.find<RenderingManager>(ServiceRegistry::RenderingManagerServiceTag);
+    IRuntimeControlSurface* runtimeControl =
+        services.find<IRuntimeControlSurface>(ServiceRegistry::RuntimeControlServiceTag);
 
     if (messageBus == nullptr || effectManager == nullptr || paletteCatalogStore == nullptr ||
         presetValueStore == nullptr || renderingManager == nullptr)
@@ -42,7 +45,7 @@ bool BootModule::configure(ServiceRegistry& services)
                                   registerPaletteCatalogMessages(*messageBus, *paletteCatalogStore) &&
                                   registerPresetValueMessages(*messageBus, *presetValueStore) &&
                                   MsgBus::Rendering::registerRenderingMessages(*messageBus, *renderingManager) &&
-                                  registerSystemControlMessages(*messageBus);
+                                  MsgBus::System::registerSystemControlMessages(*messageBus, runtimeControl);
     return baselineMessagesRegistered_;
 }
 

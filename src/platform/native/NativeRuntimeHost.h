@@ -8,6 +8,7 @@
 #include <cstdint>
 #include <expected>
 #include <filesystem>
+#include <mutex>
 #include <string>
 #include <vector>
 
@@ -15,6 +16,7 @@
 
 #include "App.h"
 #include "observability/Logger.h"
+#include "platform/IRuntimeControlSurface.h"
 #include "platform/native/NativeTaskRuntime.h"
 
 namespace PicoLED
@@ -84,7 +86,7 @@ struct NativeRuntimeReport
     std::vector<std::string> diagnostics{};
 };
 
-class NativeRuntimeHost
+class NativeRuntimeHost : public IRuntimeControlSurface
 {
   public:
     static std::expected<NativeAppOptions, std::string> parseOptions(int argc, char** argv);
@@ -101,6 +103,9 @@ class NativeRuntimeHost
     [[nodiscard]] Logger& logger();
     [[nodiscard]] const NativePathPolicy& paths() const;
 
+    [[nodiscard]] RuntimeControlSnapshot getRuntimeControlSnapshot() const override;
+    bool requestOrderlyShutdown() override;
+
   private:
     [[nodiscard]] NativePathPolicy resolvePaths(const std::filesystem::path& dataRoot) const;
     [[nodiscard]] NativeRuntimeReport makeReport(NativeRuntimeOutcome outcome, NativeLifecycleState state,
@@ -108,6 +113,7 @@ class NativeRuntimeHost
     [[nodiscard]] bool ensureDataDirectories(std::vector<std::string>& diagnostics);
     void installLogSink();
     void emitReport(const NativeRuntimeReport& report, const char* stage) const;
+    void rememberDiagnostics(const std::vector<std::string>& diagnostics);
 
     NativeAppOptions options_{};
     NativePathPolicy paths_{};
@@ -117,7 +123,10 @@ class NativeRuntimeHost
     std::string configPath_{};
     App app_;
     std::atomic<NativeLifecycleState> state_{NativeLifecycleState::Constructed};
+    std::atomic<uint32_t> runtimeStateVersion_{0};
     std::atomic<bool> stopRequested_{false};
+    mutable std::mutex diagnosticsMutex_{};
+    std::vector<std::string> latestDiagnostics_{};
 };
 
 } // namespace PicoLED

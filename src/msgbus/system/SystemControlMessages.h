@@ -4,6 +4,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <vector>
 
 #include "util/Json.h"
 
@@ -22,6 +23,9 @@ inline constexpr std::string_view SystemMutationResponseJsonSchema =
 
 inline constexpr std::string_view SystemGlobalLightStateJsonSchema =
     R"json({"type":"object","required":["state"],"properties":{"state":{"type":"string","enum":["on","off"]}},"additionalProperties":false})json";
+
+inline constexpr std::string_view SystemRuntimeStatusJsonSchema =
+    R"json({"type":"object","required":["schemaVersion","stateVersion","lifecycleState","ready","degraded","degradedReasons"],"properties":{"schemaVersion":{"type":"integer"},"stateVersion":{"type":"integer"},"lifecycleState":{"type":"string"},"ready":{"type":"boolean"},"degraded":{"type":"boolean"},"degradedReasons":{"type":"array","items":{"type":"string"}}}})json";
 
 [[nodiscard]] inline JsonDocument serializeSystemMutationResponse(const SystemMutationResponse& response)
 {
@@ -49,6 +53,16 @@ struct SystemGlobalLightState
     std::string state;
 };
 
+struct SystemRuntimeStatus
+{
+    uint32_t schemaVersion = 1;
+    uint32_t stateVersion = 0;
+    std::string lifecycleState;
+    bool ready = false;
+    bool degraded = false;
+    std::vector<std::string> degradedReasons{};
+};
+
 [[nodiscard]] inline SystemGlobalLightState parseSystemGlobalLightState(const JsonObjectConst& json)
 {
     return SystemGlobalLightState{.state = json["state"] | "off"};
@@ -60,6 +74,46 @@ struct SystemGlobalLightState
     JsonObject json = document.to<JsonObject>();
     json["state"] = state.state.c_str();
     return document;
+}
+
+[[nodiscard]] inline JsonDocument serializeSystemRuntimeStatus(const SystemRuntimeStatus& status)
+{
+    JsonDocument document;
+    JsonObject json = document.to<JsonObject>();
+    json["schemaVersion"] = status.schemaVersion;
+    json["stateVersion"] = status.stateVersion;
+    json["lifecycleState"] = status.lifecycleState.c_str();
+    json["ready"] = status.ready;
+    json["degraded"] = status.degraded;
+
+    JsonArray reasons = json["degradedReasons"].to<JsonArray>();
+    for (const std::string& reason : status.degradedReasons)
+    {
+        reasons.add(reason.c_str());
+    }
+
+    return document;
+}
+
+[[nodiscard]] inline SystemRuntimeStatus parseSystemRuntimeStatus(const JsonObjectConst& json)
+{
+    SystemRuntimeStatus status;
+    status.schemaVersion = json["schemaVersion"] | static_cast<uint32_t>(1u);
+    status.stateVersion = json["stateVersion"] | static_cast<uint32_t>(0u);
+    status.lifecycleState = json["lifecycleState"] | "Constructed";
+    status.ready = json["ready"] | false;
+    status.degraded = json["degraded"] | false;
+
+    const JsonArrayConst degradedReasons = json["degradedReasons"].as<JsonArrayConst>();
+    for (JsonVariantConst value : degradedReasons)
+    {
+        if (value.is<const char*>())
+        {
+            status.degradedReasons.emplace_back(value.as<const char*>());
+        }
+    }
+
+    return status;
 }
 
 struct PostSystemRebootMessage
@@ -75,6 +129,20 @@ struct PostSystemGlobalLightStateMessage
     static constexpr std::string_view JsonSchema = SystemGlobalLightStateJsonSchema;
 
     using Result = SystemGlobalLightState;
+};
+
+struct GetSystemRuntimeStatusMessage
+{
+    static constexpr std::string_view MessageId = "system.runtime.status.get";
+
+    using Result = SystemRuntimeStatus;
+};
+
+struct PostSystemRuntimeShutdownMessage
+{
+    static constexpr std::string_view MessageId = "system.runtime.shutdown";
+
+    using Result = SystemMutationResponse;
 };
 
 } // namespace PicoLED::MsgBus::System

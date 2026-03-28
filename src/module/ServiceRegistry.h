@@ -25,6 +25,7 @@ class RenderPipeline;
 class RenderingManager;
 class Tasks;
 class OutputFactory;
+class IRuntimeControlSurface;
 
 using MessageBus = MsgBus::MessageBus;
 
@@ -43,6 +44,7 @@ struct ServiceRegistry
     static constexpr std::string_view HttpTransportFactoryServiceTag = "http-transport-factory";
     static constexpr std::string_view HttpServerServiceTag = "http-server";
     static constexpr std::string_view HttpServerConfigServiceTag = "http-server-config";
+    static constexpr std::string_view RuntimeControlServiceTag = "runtime-control";
 
     struct ServiceEntry
     {

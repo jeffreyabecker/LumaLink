@@ -222,15 +222,16 @@ std::string NativeRuntimeHost::helpText(const char* programName)
 }
 
 NativeRuntimeHost::NativeRuntimeHost(NativeAppOptions options)
-        : options_(std::move(options)), paths_(resolvePaths(options_.dataRoot)), logger_(currentTimeMs),
-            configPath_(paths_.configRoot.generic_string()),
-            app_(AppDependencies{logger_, filesystem_, configPath_.c_str(), &taskRuntime_})
+    : options_(std::move(options)), paths_(resolvePaths(options_.dataRoot)), logger_(currentTimeMs),
+      configPath_(paths_.configRoot.generic_string()),
+      app_(AppDependencies{logger_, filesystem_, configPath_.c_str(), &taskRuntime_, this})
 {
 }
 
 NativeRuntimeReport NativeRuntimeHost::start()
 {
     state_.store(NativeLifecycleState::Configuring);
+    runtimeStateVersion_.fetch_add(1);
     installLogSink();
     Platform::installTimeProvider();
 
@@ -238,8 +239,10 @@ NativeRuntimeReport NativeRuntimeHost::start()
     if (!ensureDataDirectories(diagnostics))
     {
         state_.store(NativeLifecycleState::Faulted);
+        runtimeStateVersion_.fetch_add(1);
         NativeRuntimeReport report = makeReport(NativeRuntimeOutcome::BootstrapPathFailure,
                                                 NativeLifecycleState::Faulted, std::move(diagnostics));
+        rememberDiagnostics(report.diagnostics);
         emitReport(report, "startup");
         return report;
     }
@@ -250,26 +253,32 @@ NativeRuntimeReport NativeRuntimeHost::start()
     }
 
     state_.store(NativeLifecycleState::SettingUp);
+    runtimeStateVersion_.fetch_add(1);
 
     app_.setUp();
 
     state_.store(NativeLifecycleState::Starting);
+    runtimeStateVersion_.fetch_add(1);
 
     if (!app_.start())
     {
         diagnostics.push_back("App start failed to realize registered tasks");
         state_.store(NativeLifecycleState::Faulted);
+        runtimeStateVersion_.fetch_add(1);
         NativeRuntimeReport report = makeReport(NativeRuntimeOutcome::StartupDependencyFailure,
                                                 NativeLifecycleState::Faulted, std::move(diagnostics));
+        rememberDiagnostics(report.diagnostics);
         emitReport(report, "startup");
         return report;
     }
 
     const bool degraded = !diagnostics.empty();
     state_.store(degraded ? NativeLifecycleState::Degraded : NativeLifecycleState::Running);
-    NativeRuntimeReport report = makeReport(degraded ? NativeRuntimeOutcome::DegradedButRunning
-                                                     : NativeRuntimeOutcome::Running,
-                                            state_.load(), std::move(diagnostics));
+    runtimeStateVersion_.fetch_add(1);
+    NativeRuntimeReport report =
+        makeReport(degraded ? NativeRuntimeOutcome::DegradedButRunning : NativeRuntimeOutcome::Running, state_.load(),
+                   std::move(diagnostics));
+    rememberDiagnostics(report.diagnostics);
     emitReport(report, "startup");
     return report;
 }
@@ -291,12 +300,15 @@ NativeRuntimeReport NativeRuntimeHost::run()
 NativeRuntimeReport NativeRuntimeHost::stop()
 {
     state_.store(NativeLifecycleState::Stopping);
+    runtimeStateVersion_.fetch_add(1);
     stopRequested_.store(true);
     app_.requestStop();
     app_.join();
     state_.store(NativeLifecycleState::Stopped);
+    runtimeStateVersion_.fetch_add(1);
 
     NativeRuntimeReport report = makeReport(NativeRuntimeOutcome::CleanStop, NativeLifecycleState::Stopped);
+    rememberDiagnostics(report.diagnostics);
     emitReport(report, "shutdown");
     return report;
 }
@@ -304,6 +316,31 @@ NativeRuntimeReport NativeRuntimeHost::stop()
 void NativeRuntimeHost::requestStop()
 {
     stopRequested_.store(true);
+}
+
+RuntimeControlSnapshot NativeRuntimeHost::getRuntimeControlSnapshot() const
+{
+    RuntimeControlSnapshot snapshot;
+    snapshot.schemaVersion = 1;
+    snapshot.stateVersion = runtimeStateVersion_.load();
+    snapshot.lifecycleState = lifecycleStateName(state_.load());
+    snapshot.ready =
+        (state_.load() == NativeLifecycleState::Running || state_.load() == NativeLifecycleState::Degraded);
+    snapshot.degraded =
+        (state_.load() == NativeLifecycleState::Degraded || state_.load() == NativeLifecycleState::Faulted);
+
+    {
+        std::scoped_lock lock(diagnosticsMutex_);
+        snapshot.degradedReasons = latestDiagnostics_;
+    }
+
+    return snapshot;
+}
+
+bool NativeRuntimeHost::requestOrderlyShutdown()
+{
+    requestStop();
+    return true;
 }
 
 App& NativeRuntimeHost::app()
@@ -323,7 +360,8 @@ const NativePathPolicy& NativeRuntimeHost::paths() const
 
 NativePathPolicy NativeRuntimeHost::resolvePaths(const std::filesystem::path& dataRoot) const
 {
-    const std::filesystem::path normalizedDataRoot = dataRoot.is_absolute() ? dataRoot : std::filesystem::absolute(dataRoot);
+    const std::filesystem::path normalizedDataRoot =
+        dataRoot.is_absolute() ? dataRoot : std::filesystem::absolute(dataRoot);
 
     return NativePathPolicy{
         .dataRoot = normalizedDataRoot,
@@ -349,11 +387,8 @@ NativeRuntimeReport NativeRuntimeHost::makeReport(const NativeRuntimeOutcome out
 bool NativeRuntimeHost::ensureDataDirectories(std::vector<std::string>& diagnostics)
 {
     constexpr std::array<const std::filesystem::path NativePathPolicy::*, 5> MutablePaths = {
-        &NativePathPolicy::dataRoot,
-        &NativePathPolicy::configRoot,
-        &NativePathPolicy::logsRoot,
-        &NativePathPolicy::cacheRoot,
-        &NativePathPolicy::runtimeRoot,
+        &NativePathPolicy::dataRoot,  &NativePathPolicy::configRoot,  &NativePathPolicy::logsRoot,
+        &NativePathPolicy::cacheRoot, &NativePathPolicy::runtimeRoot,
     };
 
     for (const auto member : MutablePaths)
@@ -363,8 +398,8 @@ bool NativeRuntimeHost::ensureDataDirectories(std::vector<std::string>& diagnost
         std::filesystem::create_directories(path, errorCode);
         if (errorCode)
         {
-            diagnostics.push_back("Failed to create directory: " + path.generic_string() + " (" +
-                                  errorCode.message() + ")");
+            diagnostics.push_back("Failed to create directory: " + path.generic_string() + " (" + errorCode.message() +
+                                  ")");
             return false;
         }
     }
@@ -374,23 +409,24 @@ bool NativeRuntimeHost::ensureDataDirectories(std::vector<std::string>& diagnost
 
 void NativeRuntimeHost::installLogSink()
 {
-    logger_.setSink([this](const LogEvent& event)
-                    {
-                        std::scoped_lock lock(g_consoleMutex);
-                        std::cerr << "{\"type\":\"log\",\"tsMs\":" << event.tsMs << ",\"level\":\""
-                                  << logLevelName(event.level) << "\",\"scope\":";
+    logger_.setSink(
+        [this](const LogEvent& event)
+        {
+            std::scoped_lock lock(g_consoleMutex);
+            std::cerr << "{\"type\":\"log\",\"tsMs\":" << event.tsMs << ",\"level\":\"" << logLevelName(event.level)
+                      << "\",\"scope\":";
 
-                        if (event.scope.has_value())
-                        {
-                            std::cerr << "\"" << jsonEscape(*event.scope) << "\"";
-                        }
-                        else
-                        {
-                            std::cerr << "null";
-                        }
+            if (event.scope.has_value())
+            {
+                std::cerr << "\"" << jsonEscape(*event.scope) << "\"";
+            }
+            else
+            {
+                std::cerr << "null";
+            }
 
-                        std::cerr << ",\"message\":\"" << jsonEscape(event.message) << "\"}" << std::endl;
-                    });
+            std::cerr << ",\"message\":\"" << jsonEscape(event.message) << "\"}" << std::endl;
+        });
 }
 
 void NativeRuntimeHost::emitReport(const NativeRuntimeReport& report, const char* stage) const
@@ -398,10 +434,10 @@ void NativeRuntimeHost::emitReport(const NativeRuntimeReport& report, const char
     std::scoped_lock lock(g_consoleMutex);
     std::cout << "{\"type\":\"native-runtime-report\",\"stage\":\"" << stage << "\",\"outcome\":\""
               << outcomeName(report.outcome) << "\",\"state\":\"" << lifecycleStateName(report.state)
-              << "\",\"exitCode\":" << static_cast<int>(report.exitCode) << ",\"mode\":\""
-              << runModeName(options_.mode) << "\",\"dataRoot\":\"" << jsonEscape(paths_.dataRoot.generic_string())
-              << "\",\"configRoot\":\"" << jsonEscape(paths_.configRoot.generic_string())
-              << "\",\"assetRoot\":\"" << jsonEscape(paths_.assetRoot.generic_string()) << "\",\"diagnostics\":[";
+              << "\",\"exitCode\":" << static_cast<int>(report.exitCode) << ",\"mode\":\"" << runModeName(options_.mode)
+              << "\",\"dataRoot\":\"" << jsonEscape(paths_.dataRoot.generic_string()) << "\",\"configRoot\":\""
+              << jsonEscape(paths_.configRoot.generic_string()) << "\",\"assetRoot\":\""
+              << jsonEscape(paths_.assetRoot.generic_string()) << "\",\"diagnostics\":[";
 
     for (std::size_t index = 0; index < report.diagnostics.size(); ++index)
     {
@@ -414,6 +450,12 @@ void NativeRuntimeHost::emitReport(const NativeRuntimeReport& report, const char
     }
 
     std::cout << "]}" << std::endl;
+}
+
+void NativeRuntimeHost::rememberDiagnostics(const std::vector<std::string>& diagnostics)
+{
+    std::scoped_lock lock(diagnosticsMutex_);
+    latestDiagnostics_ = diagnostics;
 }
 
 } // namespace PicoLED

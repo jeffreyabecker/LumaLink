@@ -15,6 +15,7 @@
 #include "msgbus/MessageBus.h"
 #include "observability/Logger.h"
 #include "platform/IFileSystem.h"
+#include "platform/IRuntimeControlSurface.h"
 #include "render/OutputFactory.h"
 #include "render/RenderCommandQueue.h"
 #include "render/RenderPipeline.h"
@@ -34,6 +35,7 @@ struct AppDependencies
     IFileSystem& filesystem;
     const char* configPath = "/config";
     ITaskRuntime* taskRuntime = nullptr;
+    IRuntimeControlSurface* runtimeControl = nullptr;
 };
 
 class App
@@ -65,13 +67,14 @@ class App
     [[nodiscard]] Logger& logger();
 
   private:
-        void runRenderIteration();
-        [[nodiscard]] bool ensureRenderTaskRegistered();
+    void runRenderIteration();
+    [[nodiscard]] bool ensureRenderTaskRegistered();
     void refreshServices(ServiceRegistry& services) const;
     void shutdownModules();
 
     Logger* logger_ = nullptr;
     IFileSystem* filesystem_ = nullptr;
+    IRuntimeControlSurface* runtimeControl_ = nullptr;
     ConfigurationManager configurationManager_;
     HardwareManager hardwareManager_;
     PaletteCatalogStore paletteManager_;
