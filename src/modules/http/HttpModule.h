@@ -34,6 +34,7 @@ class HttpModule : public Module
     Logger* logger_ = nullptr;
     Tasks* tasks_ = nullptr;
     MessageBus* messageBus_ = nullptr;
+    uint16_t* listenPort_ = nullptr;
     std::unique_ptr<HttpServer> server_{};
     bool started_ = false;
     bool taskRegistered_ = false;

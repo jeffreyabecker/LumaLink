@@ -5,8 +5,10 @@
 #include "platform/native/NativeRuntimeHost.h"
 
 #include <array>
+#include <charconv>
 #include <chrono>
 #include <csignal>
+#include <cstdint>
 #include <iostream>
 #include <mutex>
 #include <sstream>
@@ -19,6 +21,8 @@
 
 namespace
 {
+
+constexpr uint16_t DefaultHttpListenPort = 80;
 
 std::atomic<bool>* g_stopRequested = nullptr;
 std::mutex g_consoleMutex;
@@ -123,13 +127,13 @@ std::filesystem::path defaultDataRootForMode(const PicoLED::NativeRunMode mode)
         const char* progData = std::getenv("PROGRAMDATA");
         if (progData && *progData)
         {
-            return std::filesystem::path(progData) / "PicoLED" / "data" / "native_runtime";
+            return std::filesystem::path(progData) / "PicoLED" / ".app_runtime_data";
         }
-        return std::filesystem::path("C:/ProgramData") / "PicoLED" / "data" / "native_runtime";
+        return std::filesystem::path("C:/ProgramData") / "PicoLED" / ".app_runtime_data";
 #elif defined(__APPLE__)
-        return std::filesystem::path("/Library/Application Support/PicoLED/data/native_runtime");
+        return std::filesystem::path("/Library/Application Support/PicoLED/.app_runtime_data");
 #else
-        return std::filesystem::path("/var/lib/picoled/data/native_runtime");
+        return std::filesystem::path("/var/lib/picoled/.app_runtime_data");
 #endif
     }
 
@@ -138,33 +142,33 @@ std::filesystem::path defaultDataRootForMode(const PicoLED::NativeRunMode mode)
     const char* localAppData = std::getenv("LOCALAPPDATA");
     if (localAppData && *localAppData)
     {
-        return std::filesystem::path(localAppData) / "PicoLED" / "data" / "native_runtime";
+        return std::filesystem::path(localAppData) / "PicoLED" / ".app_runtime_data";
     }
     const char* appData = std::getenv("APPDATA");
     if (appData && *appData)
     {
-        return std::filesystem::path(appData) / "PicoLED" / "data" / "native_runtime";
+        return std::filesystem::path(appData) / "PicoLED" / ".app_runtime_data";
     }
-    return std::filesystem::current_path() / "data" / "native_runtime";
+    return std::filesystem::current_path() / ".app_runtime_data";
 #elif defined(__APPLE__)
     const char* home = std::getenv("HOME");
     if (home && *home)
     {
-        return std::filesystem::path(home) / "Library" / "Application Support" / "PicoLED" / "data" / "native_runtime";
+        return std::filesystem::path(home) / "Library" / "Application Support" / "PicoLED" / ".app_runtime_data";
     }
-    return std::filesystem::current_path() / "data" / "native_runtime";
+    return std::filesystem::current_path() / ".app_runtime_data";
 #else
     const char* xdgDataHome = std::getenv("XDG_DATA_HOME");
     if (xdgDataHome && *xdgDataHome)
     {
-        return std::filesystem::path(xdgDataHome) / "picoled" / "data" / "native_runtime";
+        return std::filesystem::path(xdgDataHome) / "picoled" / ".app_runtime_data";
     }
     const char* home = std::getenv("HOME");
     if (home && *home)
     {
-        return std::filesystem::path(home) / ".local" / "share" / "picoled" / "data" / "native_runtime";
+        return std::filesystem::path(home) / ".local" / "share" / "picoled" / ".app_runtime_data";
     }
-    return std::filesystem::path("/var/lib/picoled/data/native_runtime");
+    return std::filesystem::path("/var/lib/picoled/.app_runtime_data");
 #endif
 }
 
@@ -254,6 +258,25 @@ std::expected<NativeAppOptions, std::string> NativeRuntimeHost::parseOptions(int
             return std::unexpected("Unsupported value for --mode: " + std::string(value));
         }
 
+        if (argument == "--http-port")
+        {
+            if ((index + 1) >= argc)
+            {
+                return std::unexpected("Missing value for --http-port");
+            }
+
+            const std::string_view value = argv[++index];
+            uint32_t parsedPort = 0;
+            const auto [ptr, ec] = std::from_chars(value.data(), value.data() + value.size(), parsedPort);
+            if (ec != std::errc{} || ptr != (value.data() + value.size()) || parsedPort == 0 || parsedPort > 65535)
+            {
+                return std::unexpected("Unsupported value for --http-port: " + std::string(value));
+            }
+
+            options.httpListenPort = static_cast<uint16_t>(parsedPort);
+            continue;
+        }
+
         return std::unexpected("Unknown argument: " + std::string(argument));
     }
 
@@ -269,11 +292,13 @@ std::string NativeRuntimeHost::helpText(const char* programName)
 {
     std::ostringstream stream;
     stream << "Usage: " << (programName == nullptr ? "native_app" : programName)
-           << " [--data-root <path>] [--mode <foreground|service>] [--help]\n";
+           << " [--data-root <path>] [--mode <foreground|service>] [--http-port <1-65535>] [--help]\n";
     stream << "  --data-root  Root directory for config, logs, cache, runtime data, and web assets\n";
     stream << "               If omitted: for foreground runs defaults to a per-user data folder; for service runs "
               "defaults to a system data folder.\n";
     stream << "  --mode       Lifecycle label for the host process. Default: foreground\n";
+    stream << "  --http-port  HTTP listen port for the hosted control surface. Default: " << DefaultHttpListenPort
+           << "\n";
     stream << "  --help       Print this usage text and exit\n";
     return stream.str();
 }
@@ -281,7 +306,7 @@ std::string NativeRuntimeHost::helpText(const char* programName)
 NativeRuntimeHost::NativeRuntimeHost(NativeAppOptions options)
     : options_(std::move(options)), paths_(resolvePaths(options_.dataRoot)), logger_(currentTimeMs),
       configPath_(paths_.configRoot.generic_string()),
-      app_(AppDependencies{logger_, filesystem_, configPath_.c_str(), &taskRuntime_, this})
+      app_(AppDependencies{logger_, filesystem_, configPath_.c_str(), &taskRuntime_, this, options_.httpListenPort})
 {
 }
 

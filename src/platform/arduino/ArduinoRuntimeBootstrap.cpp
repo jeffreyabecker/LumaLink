@@ -51,7 +51,7 @@ PicoLED::FreeRTOSTaskRuntime DefaultTaskRuntime;
 namespace PicoLED
 {
 
-App app(AppDependencies{DefaultLogger, DefaultFileSystem, "/config", &DefaultTaskRuntime});
+App app(AppDependencies{DefaultLogger, DefaultFileSystem, "/config", &DefaultTaskRuntime, nullptr, 80});
 
 namespace Platform
 {

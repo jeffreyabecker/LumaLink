@@ -65,6 +65,7 @@ struct NativeAppOptions
 {
     std::filesystem::path dataRoot;
     NativeRunMode mode = NativeRunMode::Foreground;
+    uint16_t httpListenPort = 80;
     bool showHelp = false;
 };
 

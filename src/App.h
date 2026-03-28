@@ -36,6 +36,7 @@ struct AppDependencies
     const char* configPath = "/config";
     ITaskRuntime* taskRuntime = nullptr;
     IRuntimeControlSurface* runtimeControl = nullptr;
+    uint16_t httpListenPort = 80;
 };
 
 class App
@@ -75,6 +76,7 @@ class App
     Logger* logger_ = nullptr;
     IFileSystem* filesystem_ = nullptr;
     IRuntimeControlSurface* runtimeControl_ = nullptr;
+    uint16_t httpListenPort_ = 80;
     ConfigurationManager configurationManager_;
     HardwareManager hardwareManager_;
     PaletteCatalogStore paletteManager_;

@@ -156,7 +156,8 @@ buildQueryPayload(const HttpServerAdvanced::HttpContext& context,
         requestJson["payload"] = payload;
     }
 
-    const JsonDocument responseDocument = messageBus.dispatchToJsonDocument(requestDocument.as<JsonObjectConst>(), HttpSource);
+    const JsonDocument responseDocument =
+        messageBus.dispatchToJsonDocument(requestDocument.as<JsonObjectConst>(), HttpSource);
     const JsonObjectConst responseJson = responseDocument.as<JsonObjectConst>();
     if (!(responseJson["ok"] | false))
     {
@@ -210,7 +211,8 @@ buildQueryPayload(const HttpServerAdvanced::HttpContext& context,
             }
 
             return dispatchHttpBinding(messageBus, registration, binding,
-                                       payloadDocument.has_value() ? std::move(*payloadDocument) : std::move(emptyPayload));
+                                       payloadDocument.has_value() ? std::move(*payloadDocument)
+                                                                   : std::move(emptyPayload));
         };
 
         config.on<HttpServerAdvanced::GetRequest>(route.c_str(), handler);
@@ -232,9 +234,9 @@ buildQueryPayload(const HttpServerAdvanced::HttpContext& context,
             JsonObjectConst payload = body.as<JsonObjectConst>();
             if (!body.as<JsonVariantConst>().isNull() && payload.isNull())
             {
-                return makeJsonResult(HttpServerAdvanced::HttpStatus::BadRequest(),
-                                      makeHttpErrorBody(MessageRequestInvalidCode,
-                                                        "Request body must be a JSON object"));
+                return makeJsonResult(
+                    HttpServerAdvanced::HttpStatus::BadRequest(),
+                    makeHttpErrorBody(MessageRequestInvalidCode, "Request body must be a JSON object"));
             }
 
             return dispatchHttpBinding(messageBus, registration, binding, std::move(body));
@@ -284,6 +286,7 @@ bool HttpModule::initialize(ServiceRegistry& services)
     logger_ = services.find<Logger>(ServiceRegistry::LoggerServiceTag);
     transportFactory_ = services.find<ITransportFactory>(ServiceRegistry::HttpTransportFactoryServiceTag);
     messageBus_ = services.find<MessageBus>(ServiceRegistry::MessageBusServiceTag);
+    listenPort_ = services.find<uint16_t>(ServiceRegistry::HttpListenPortServiceTag);
     return true;
 }
 
@@ -310,6 +313,11 @@ bool HttpModule::configure(ServiceRegistry& services)
         tasks_ = services.find<Tasks>(ServiceRegistry::TasksServiceTag);
     }
 
+    if (listenPort_ == nullptr)
+    {
+        listenPort_ = services.find<uint16_t>(ServiceRegistry::HttpListenPortServiceTag);
+    }
+
     if (transportFactory_ == nullptr)
     {
         return false;
@@ -317,22 +325,22 @@ bool HttpModule::configure(ServiceRegistry& services)
 
     if (messageBus_ != nullptr)
     {
-        const bool attached =
-            messageBus_->appendTransportBindings(MsgBus::Control::GetControlCatalogMessage::MessageId,
-                                                ControlCatalogHttpBindings);
+        const bool attached = messageBus_->appendTransportBindings(MsgBus::Control::GetControlCatalogMessage::MessageId,
+                                                                   ControlCatalogHttpBindings);
         if (!attached)
         {
             return false;
         }
     }
 
-    std::unique_ptr<HttpServerAdvanced::IServer> listener = transportFactory_->createServer(DefaultHttpPort);
+    const uint16_t listenPort = (listenPort_ != nullptr && *listenPort_ != 0) ? *listenPort_ : DefaultHttpPort;
+    std::unique_ptr<HttpServerAdvanced::IServer> listener = transportFactory_->createServer(listenPort);
     if (listener == nullptr)
     {
         if (logger_ != nullptr)
         {
             logger_->warn("HTTP module could not create transport listener",
-                          std::string("module:") + std::string(ModuleName));
+                          std::string("module:") + std::string(ModuleName) + ":port=" + std::to_string(listenPort));
         }
         return false;
     }
@@ -381,7 +389,9 @@ bool HttpModule::start(ServiceRegistry& services)
 
     if (logger_ != nullptr)
     {
-        logger_->info("HTTP module listener started", std::string("module:") + std::string(ModuleName));
+        const uint16_t listenPort = (listenPort_ != nullptr && *listenPort_ != 0) ? *listenPort_ : DefaultHttpPort;
+        logger_->info("HTTP module listener started",
+                      std::string("module:") + std::string(ModuleName) + ":port=" + std::to_string(listenPort));
     }
 
     return true;

@@ -12,4 +12,4 @@ web/node_modules/
 
 tools/native_render_simulator/output/*
 native-build.log
-data/native_runtime/
+.app_runtime_data/

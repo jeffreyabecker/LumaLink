@@ -28,7 +28,7 @@ static constexpr std::string_view RenderTaskOwner = "App";
 
 App::App(const AppDependencies& dependencies)
     : logger_(&dependencies.logger), filesystem_(&dependencies.filesystem),
-      runtimeControl_(dependencies.runtimeControl),
+      runtimeControl_(dependencies.runtimeControl), httpListenPort_(dependencies.httpListenPort),
       configurationManager_(dependencies.filesystem, dependencies.configPath), hardwareManager_(configurationManager_),
       paletteManager_(), presetValueStore_(configurationManager_), effectManager_(),
       renderingManager_(configurationManager_), outputFactory_(logger_),
@@ -40,7 +40,7 @@ App::App(const AppDependencies& dependencies)
 }
 
 App::App(Logger& logger, IFileSystem& filesystem, const char* configPath)
-    : App(AppDependencies{logger, filesystem, configPath, nullptr})
+    : App(AppDependencies{logger, filesystem, configPath, nullptr, nullptr, 80})
 {
 }
 
@@ -230,6 +230,7 @@ void App::refreshServices(ServiceRegistry& services) const
     services.set(ServiceRegistry::MessageBusServiceTag, const_cast<MessageBus*>(&messageBus_));
     services.set(ServiceRegistry::FileSystemServiceTag, filesystem_);
     services.set(ServiceRegistry::RuntimeControlServiceTag, runtimeControl_);
+    services.set<uint16_t>(ServiceRegistry::HttpListenPortServiceTag, const_cast<uint16_t&>(httpListenPort_));
 }
 
 void App::shutdownModules()

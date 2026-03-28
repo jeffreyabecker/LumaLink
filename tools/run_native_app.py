@@ -11,7 +11,9 @@ import sys
 
 project_dir = Path(__file__).resolve().parents[1]
 src_data = project_dir / "data"
-dest_data = src_data / "native_runtime"
+dest_data = project_dir / ".app_runtime_data"
+default_http_port = "6402"
+required_runtime_dirs = ("config", "logs", "cache", "runtime", "www")
 
 
 def prepare_runtime_data(src: Path = src_data, dest: Path = dest_data) -> Path:
@@ -19,23 +21,28 @@ def prepare_runtime_data(src: Path = src_data, dest: Path = dest_data) -> Path:
         print(f"[run-native] source data missing: {src}")
         raise SystemExit(1)
 
-    if dest.exists():
-        print(f"[run-native] runtime data already present: {dest}")
-        return dest
-
-    print(f"[run-native] creating runtime data dir: {dest}")
     dest.mkdir(parents=True, exist_ok=True)
 
+    action = "syncing" if any(dest.iterdir()) else "creating"
+    print(f"[run-native] {action} runtime data dir: {dest}")
+
+    copied_any = False
     for item in src.iterdir():
         if item.name == dest.name:
             continue
+
         target = dest / item.name
         if item.is_dir():
-            shutil.copytree(item, target)
+            shutil.copytree(item, target, dirs_exist_ok=True)
         else:
             shutil.copy2(item, target)
+        copied_any = True
 
-    print(f"[run-native] copied data to {dest}")
+    for directory_name in required_runtime_dirs:
+        (dest / directory_name).mkdir(parents=True, exist_ok=True)
+
+    if copied_any:
+        print(f"[run-native] synced data to {dest}")
     return dest
 
 
@@ -98,7 +105,7 @@ def main(argv: list[str]) -> int:
         print("[run-native] could not locate native executable after build")
         return 2
 
-    cmd = [str(exe), "--data-root", str(dest_data)]
+    cmd = [str(exe), "--data-root", str(dest_data), "--http-port", default_http_port]
     # forward extra args
     if len(argv) > 1:
         cmd += argv[1:]
