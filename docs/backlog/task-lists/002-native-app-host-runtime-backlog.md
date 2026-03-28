@@ -49,25 +49,17 @@ For this backlog, "full native app" means:
 
 Decision note for the first pass:
 
-- `native_app` startup inputs should use CLI flags only.
-- Do not introduce a separate native-only config file or environment-variable precedence model unless native-only startup complexity later justifies it.
-- The only required startup path input is `dataRoot`.
-- `assetRoot` is derived as `${dataRoot}/www`.
-- `configRoot` is derived as `${dataRoot}/config`.
-- On Windows, default `dataRoot` to the repo-local `data/` path for the first pass.
-- Support `foreground` and `service` run modes, but do not model Windows-specific service registration in Phase A.
-- First-pass CLI flags are `--data-root`, `--mode`, and `--help`.
-- `--data-root` defaults to `${workspaceRoot}/data`.
-- `--mode` defaults to `foreground`.
-- In Phase A, `service` mode changes almost nothing beyond mode labeling and possible future logging-policy hooks.
-- Keep `App` as the shared runtime graph.
-- `native_app` should use an explicit `App` instance owned by a native bootstrap/runtime-host object rather than the global `PicoLED::app` singleton.
-- Name the native bootstrap/runtime-host type `NativeRuntimeHost`.
-- The existing global `PicoLED::app` shape may remain temporarily for Arduino entrypoint compatibility while runtime seams are being extracted.
-- Create mutable directories automatically under `dataRoot`, but do not silently invent missing web assets under `${dataRoot}/www`.
-- Treat shared task registrations as platform-neutral PicoLED task-role declarations that can be realized by FreeRTOS-backed adapters on firmware and host executors in `native_app`.
-- Replace shared Arduino-shaped filesystem usage with filesystem seams that are compatible with `HttpServerAdvanced::IFileSystem` and its host adapters.
-- First-pass startup result categories are: invalid CLI, bootstrap/path failure, startup dependency failure, degraded but running, runtime fatal fault, and clean stop.
+- The runtime control surfaces have been implemented and integrated into the `native_app` process.
+- System messages for runtime status and shutdown are now active and validated.
+- The `native_app` now uses a durable host data-root policy rather than a temp-root default.
+- The `src/kernel/Tasks.cpp` now executes project-owned task registrations through the portable runtime seam.
+- The `src/msgbus/` runtime acts as the live native control root for hosted control adapters.
+
+Pending tasks:
+
+- Validate websocket push delivery and adapter parity completion.
+- Implement richer module health or status catalog work.
+- Finalize the dedicated host-control runtime architecture, verification lane, and packaging model.
 
 | ID | Status | Task | Source | Depends On | Definition of Done |
 |---|---|---|---|---|---|
