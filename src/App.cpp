@@ -7,9 +7,10 @@ namespace PicoLED
 {
 
 App::App(const AppDependencies& dependencies)
-    : logger_(&dependencies.logger), configurationManager_(dependencies.filesystem, dependencies.configPath),
-      hardwareManager_(configurationManager_), paletteManager_(), presetValueStore_(configurationManager_),
-      effectManager_(), renderingManager_(configurationManager_), outputFactory_(logger_),
+    : logger_(&dependencies.logger), filesystem_(&dependencies.filesystem),
+      configurationManager_(dependencies.filesystem, dependencies.configPath), hardwareManager_(configurationManager_),
+      paletteManager_(), presetValueStore_(configurationManager_), effectManager_(),
+      renderingManager_(configurationManager_), outputFactory_(logger_),
       renderPipeline_(renderCommandQueue_, outputFactory_, &effectManager_, &paletteManager_, logger_),
       tasks_(dependencies.taskRuntime), moduleManager_()
 {
@@ -189,6 +190,7 @@ void App::refreshServices(ServiceRegistry& services) const
     services.set(ServiceRegistry::TasksServiceTag, const_cast<Tasks*>(&tasks_));
     services.set(ServiceRegistry::LoggerServiceTag, logger_);
     services.set(ServiceRegistry::MessageBusServiceTag, const_cast<MessageBus*>(&messageBus_));
+    services.set(ServiceRegistry::FileSystemServiceTag, filesystem_);
 }
 
 void App::shutdownModules()

@@ -71,6 +71,7 @@ class App
     void shutdownModules();
 
     Logger* logger_ = nullptr;
+    IFileSystem* filesystem_ = nullptr;
     ConfigurationManager configurationManager_;
     HardwareManager hardwareManager_;
     PaletteCatalogStore paletteManager_;

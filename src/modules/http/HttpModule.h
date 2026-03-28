@@ -3,6 +3,7 @@
 #include <memory>
 
 #include "module/Module.h"
+#include "platform/IFileSystem.h"
 #include "platform/IHttpServer.h"
 
 namespace PicoLED
@@ -28,6 +29,7 @@ class HttpModule : public Module
     bool configureRoutes();
     void publishServices(ServiceRegistry& services);
 
+    IFileSystem* filesystem_ = nullptr;
     ITransportFactory* transportFactory_ = nullptr;
     Logger* logger_ = nullptr;
     std::unique_ptr<HttpServer> server_{};

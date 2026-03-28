@@ -28,6 +28,7 @@ HttpModule::~HttpModule() = default;
 
 bool HttpModule::initialize(ServiceRegistry& services)
 {
+    filesystem_ = services.find<IFileSystem>(ServiceRegistry::FileSystemServiceTag);
     logger_ = services.find<Logger>(ServiceRegistry::LoggerServiceTag);
     transportFactory_ = services.find<ITransportFactory>(ServiceRegistry::HttpTransportFactoryServiceTag);
     return true;
@@ -131,6 +132,18 @@ bool HttpModule::configureRoutes()
         return false;
     }
 
+    if (filesystem_ == nullptr)
+    {
+        return false;
+    }
+
+    webServer->use(HttpServerAdvanced::StaticFiles(*filesystem_,
+                                                   [](HttpServerAdvanced::StaticFilesBuilder& builder)
+                                                   {
+                                                       builder.setRequestPathPrefixes("/", "/api/");
+                                                       builder.setFilesystemContentRoot("/www");
+                                                   }));
+
     HttpServerAdvanced::WebServerConfig& config = webServer->cfg();
     const HttpServerAdvanced::GetRequest::InvocationWithoutParams healthHandler =
         [](HttpServerAdvanced::HttpContext&) -> HttpServerAdvanced::IHttpHandler::HandlerResult
@@ -138,7 +151,7 @@ bool HttpModule::configureRoutes()
         return HttpServerAdvanced::HandlerResult::responseResult(HttpServerAdvanced::StringResponse::create(
             HttpServerAdvanced::HttpStatus::Ok(), std::string_view{"text/plain"}, std::string_view{"ok"}));
     };
-    config.on<HttpServerAdvanced::GetRequest>("/health", healthHandler);
+    config.on<HttpServerAdvanced::GetRequest>("/api/health", healthHandler);
 
     const HttpServerAdvanced::GetRequest::InvocationWithoutParams rootHandler =
         [](HttpServerAdvanced::HttpContext&) -> HttpServerAdvanced::IHttpHandler::HandlerResult
@@ -147,7 +160,7 @@ bool HttpModule::configureRoutes()
             HttpServerAdvanced::HttpStatus::Ok(), std::string_view{"text/plain"},
             std::string_view{"PicoLED HTTP module online"}));
     };
-    config.on<HttpServerAdvanced::GetRequest>("/", rootHandler);
+    config.on<HttpServerAdvanced::GetRequest>("/api/", rootHandler);
 
     const HttpServerAdvanced::IHttpHandler::InvocationCallback notFoundHandler =
         [](HttpServerAdvanced::HttpContext&) -> HttpServerAdvanced::IHttpHandler::HandlerResult
