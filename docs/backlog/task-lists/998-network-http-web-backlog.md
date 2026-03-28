@@ -9,6 +9,12 @@ Status legend:
 - `blocked`: waiting on dependency
 - `deferred`: intentionally postponed
 
+Recent progress snapshot:
+- PicoLED now exposes module-facing `HttpServerAdvanced` transport ownership through `ServiceRegistry`, with platform modules publishing transport factories for native and Arduino builds.
+- The first-pass `http` module is registered and running as a platform-backed route-host shell rather than a PicoLED-local socket seam.
+- Static assets are now served through the shared `HttpServerAdvanced::IFileSystem` seam from `/www` at `/`, while built-in HTTP endpoints currently live under `/api/`.
+- Metadata-driven REST generation, websocket push delivery, adapter parity, and richer module health or status catalog work are still pending.
+
 ## Consolidation Rules
 
 - Preserve original task IDs from the source backlogs so existing references and dependencies remain valid.
@@ -52,7 +58,7 @@ Source backlog: [00-execution-backlog-seed.md](00-execution-backlog-seed.md)
 | P5-15 | todo | Bootstrap `mqtt` module registration and health reporting | A7, A5 | P5-14 | `mqtt` registers in the expected rank slot and exposes healthy/status metadata and planned MQTT contract surfaces |
 | P5-16 | todo | Bootstrap `mdns` module registration and health reporting | A7 | P5-15 | `mdns` registers in the expected rank slot and exposes healthy/status metadata and planned route surface |
 | P5-17 | todo | Bootstrap `ntp` module registration and health reporting | A7 | P5-16 | `ntp` registers in the expected rank slot and exposes healthy/status metadata and planned route surface |
-| P5-18 | todo | Bootstrap `http` module registration, route host shell, and health reporting | A7, A5, A6 | P5-17, NET-02 | `http` registers as the HTTP route host module, exposes healthy/status metadata, can consume the baseline module catalog query without owning it, and starts from the platform-specific `HttpServerAdvanced::IServer` path rather than a PicoLED-local socket seam |
+| P5-18 | doing | Bootstrap `http` module registration, route host shell, and health reporting | A7, A5, A6 | P5-17, NET-02 | `http` registers as the HTTP route host module, exposes healthy/status metadata, can consume the baseline module catalog query without owning it, and starts from the platform-specific `HttpServerAdvanced::IServer` path rather than a PicoLED-local socket seam |
 | P5-19 | todo | Bootstrap `ui.extensions.*` module family registration and health reporting | A7, A6 | P5-18 | `ui.extensions.*` family modules register through the module system and expose planned extension descriptors in module metadata |
 | P5-20 | todo | Bootstrap `ddp.control` module registration and health reporting | A7, A5 | P5-19, NET-03 | `ddp.control` registers in the expected rank slot and exposes healthy/status metadata and planned DDP adapter contracts through the platform-specific `HttpServerAdvanced::IPeer` seam |
 | P5-22 | todo | Bootstrap `e131` module registration and health reporting | A7, A5 | P5-21, NET-03 | `e131` registers independently and exposes healthy/status metadata and planned ingress/config surfaces through the shared platform peer seam |
@@ -67,10 +73,10 @@ Ownership note:
 
 | ID | Status | Task | Source | Depends On | Definition of Done |
 |---|---|---|---|---|---|
-| NET-01 | todo | Define module-facing transport ownership and factory seams for `HttpServerAdvanced::IServer`, `IClient`, and `IPeer` across firmware and host builds | A5, A6, A11 | P5-17 | PicoLED modules can obtain listener, accepted-client, and datagram-peer instances through explicit platform adapter seams without embedding Pico W or host socket details in shared module code, and the ownership model stays aligned with `app-state-ownership.md` |
-| NET-02 | todo | Add firmware TCP transport adapters in `adv-http` for `IClient` and `IServer` | A5, A6 | NET-01 | The external HTTP library exposes Pico-platform listener and accepted-client adapters with stable address, port, timeout, connection, and shutdown semantics suitable for the `http` module |
-| NET-03 | todo | Add firmware UDP peer transport adapter in `adv-http` for `IPeer` with multicast support | A5, A6 | NET-01 | The external HTTP library exposes a Pico-platform datagram peer adapter with `accept()`, `sendTo()`, `beginMulticast()`, and address or port reporting semantics suitable for `ddp.control`, `e131`, and `artnet` modules |
-| NET-04 | todo | Add host-native socket transport adapters in `adv-http` for `IClient`, `IServer`, and `IPeer` and cover them with transport contract tests | A11, A9 | NET-01, NAPP-04 | Host builds can run the same module-hosted HTTP and UDP surfaces through native socket-backed adapters, and transport contract coverage exists for accept, read, write, timeout, shutdown, and multicast behavior without Arduino headers |
+| NET-01 | done | Define module-facing transport ownership and factory seams for `HttpServerAdvanced::IServer`, `IClient`, and `IPeer` across firmware and host builds | A5, A6, A11 | P5-17 | PicoLED modules can obtain listener, accepted-client, and datagram-peer instances through explicit platform adapter seams without embedding Pico W or host socket details in shared module code, and the ownership model stays aligned with `app-state-ownership.md` |
+| NET-02 | done | Add firmware TCP transport adapters in `adv-http` for `IClient` and `IServer` | A5, A6 | NET-01 | The external HTTP library exposes Pico-platform listener and accepted-client adapters with stable address, port, timeout, connection, and shutdown semantics suitable for the `http` module |
+| NET-03 | done | Add firmware UDP peer transport adapter in `adv-http` for `IPeer` with multicast support | A5, A6 | NET-01 | The external HTTP library exposes a Pico-platform datagram peer adapter with `accept()`, `sendTo()`, `beginMulticast()`, and address or port reporting semantics suitable for `ddp.control`, `e131`, and `artnet` modules |
+| NET-04 | done | Add host-native socket transport adapters in `adv-http` for `IClient`, `IServer`, and `IPeer` and cover them with transport contract tests | A11, A9 | NET-01, NAPP-04 | Host builds can run the same module-hosted HTTP and UDP surfaces through native socket-backed adapters, and transport contract coverage exists for accept, read, write, timeout, shutdown, and multicast behavior without Arduino headers |
 
 ## Phase D - HTTP, DDP, and Web Runtime Completion
 
@@ -94,7 +100,7 @@ Gate policy:
 | P4-06 | blocked | Implement conflict/override UX diagnostics projection | A6, A8 | P5-03, P4-04 | UI can display active overrides and reasons |
 | P4-07 | blocked | Add adapter parity tests across REST/Serial/DDP/websocket RPC | A5, A9 | P5-03, P0-09, P3-09, P4-01, P4-02, P4-11, P4-12 | Shared operations produce equivalent status/state outcomes across the supported request or reply adapters |
 | P4-08 | blocked | Add web runtime contract tests for bootstrap payloads | A6, A9 | P5-03, P4-04 | Payload schema changes fail contract tests |
-| P4-09 | blocked | Bind file-backed HTTP routes to the shared HTTP-library-compatible filesystem seam | A6, A11 | P5-18 | The `http` module consumes file adapters compatible with `HttpServerAdvanced::IFileSystem` instead of Arduino `FS` and `File` types for static assets or other file-backed responses |
+| P4-09 | done | Bind file-backed HTTP routes to the shared HTTP-library-compatible filesystem seam | A6, A11 | P5-18 | The `http` module consumes file adapters compatible with `HttpServerAdvanced::IFileSystem` instead of Arduino `FS` and `File` types for static assets or other file-backed responses |
 | P4-10 | todo | Extend msgbus registration and catalog metadata with transport-exposure descriptors for HTTP, websocket RPC, push streams, and future DDP control | A5, A6 | P5-03, P3-03, P3-01 | The control-boundary metadata adds transport-neutral exposure shape plus optional HTTP-specific binding details such as route template, parameter locations, success status, websocket RPC eligibility, and subscription or stream exposure without moving transport concerns into the message DTOs themselves |
 | P4-11 | blocked | Generate the `http` module REST adapter from transport-exposure metadata | A5, A6, A7 | P5-18, NET-02, P4-10 | The `http` module can enumerate exposed msgbus operations, materialize HTTP routes from metadata, bind path/query/body inputs into one request payload, dispatch through the shared JSON message boundary, and return schema-aligned JSON responses without per-route handwritten boilerplate for baseline control messages |
 | P4-12 | blocked | Add websocket push API hosting in the `http` module using transport-exposure metadata and shared request or reply envelopes | A5, A6, A7 | P5-18, NET-02, P4-10 | The `http` module hosts a websocket surface that can both accept request or reply control envelopes for metadata-marked operations and advertise or manage subscriptions for push-capable streams without inventing a second control model outside the shared msgbus boundary |
