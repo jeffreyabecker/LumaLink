@@ -3,6 +3,7 @@
 #include <memory>
 
 #include "module/Module.h"
+#include "kernel/Tasks.h"
 #include "platform/IFileSystem.h"
 #include "platform/IHttpServer.h"
 
@@ -22,18 +23,20 @@ class HttpModule : public Module
     bool configure(ServiceRegistry& services) override;
     bool start(ServiceRegistry& services) override;
     void shutdown(ServiceRegistry& services) override;
-    void run() override;
 
   private:
+    [[nodiscard]] bool registerHttpTask();
     bool configureRoutes();
     void publishServices(ServiceRegistry& services);
 
     IFileSystem* filesystem_ = nullptr;
     ITransportFactory* transportFactory_ = nullptr;
     Logger* logger_ = nullptr;
+    Tasks* tasks_ = nullptr;
     MessageBus* messageBus_ = nullptr;
     std::unique_ptr<HttpServer> server_{};
     bool started_ = false;
+    bool taskRegistered_ = false;
 };
 
 } // namespace PicoLED

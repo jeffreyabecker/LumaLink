@@ -30,7 +30,6 @@ class ModuleManager
     [[nodiscard]] bool configure(ServiceRegistry& services);
     [[nodiscard]] bool start(ServiceRegistry& services);
     void shutdown(ServiceRegistry& services);
-    void run();
 
   private:
     void ensureModulesSorted();

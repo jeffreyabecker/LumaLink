@@ -22,6 +22,7 @@ void loop()
     while (true)
     {
         PicoLED::app.loop();
+        delay(1);
     }
 }
 

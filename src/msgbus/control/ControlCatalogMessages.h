@@ -22,6 +22,8 @@ struct TransportBindingParameter
     std::string sourceName;
     std::string payloadField;
     bool required = true;
+
+    auto operator==(const TransportBindingParameter&) const -> bool = default;
 };
 
 struct TransportBindingDescriptor
@@ -34,6 +36,8 @@ struct TransportBindingDescriptor
     std::string addressTemplate;
     std::string successSemantic;
     std::vector<TransportBindingParameter> parameters{};
+
+    auto operator==(const TransportBindingDescriptor&) const -> bool = default;
 };
 
 struct ControlCatalogEntry

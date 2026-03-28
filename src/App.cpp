@@ -1,10 +1,30 @@
 #include "App.h"
 
+#include <stop_token>
+
 #include "config/DeviceConfig.h"
 #include "module/ModuleRegistry.h"
 
 namespace PicoLED
 {
+
+namespace
+{
+
+#ifndef PICOLED_RENDER_TASK_STACK_SIZE
+#define PICOLED_RENDER_TASK_STACK_SIZE (4096)
+#endif
+static constexpr uint32_t RenderTaskStackSize = PICOLED_RENDER_TASK_STACK_SIZE;
+
+#ifndef PICOLED_RENDER_TASK_PRIORITY
+#define PICOLED_RENDER_TASK_PRIORITY (5)
+#endif
+static constexpr uint32_t RenderTaskPriority = PICOLED_RENDER_TASK_PRIORITY;
+
+static constexpr std::string_view RenderTaskName = "render.loop";
+static constexpr std::string_view RenderTaskOwner = "App";
+
+} // namespace
 
 App::App(const AppDependencies& dependencies)
     : logger_(&dependencies.logger), filesystem_(&dependencies.filesystem),
@@ -42,6 +62,8 @@ void App::setUp()
 {
     (void)initializeModules(moduleManager_);
 
+    (void)ensureRenderTaskRegistered();
+
     services_ = ServiceRegistry{};
     refreshServices(services_);
     (void)moduleManager_.initialize(services_);
@@ -74,13 +96,16 @@ bool App::start()
         return true;
     }
 
-    if (!tasks_.startAll())
+    refreshServices(services_);
+    if (!moduleManager_.start(services_))
     {
+        modulesStarted_ = true;
+        modulesShutdown_ = false;
+        shutdownModules();
         return false;
     }
 
-    refreshServices(services_);
-    if (!moduleManager_.start(services_))
+    if (!tasks_.startAll())
     {
         tasks_.requestStop();
         tasks_.join();
@@ -107,11 +132,6 @@ void App::join()
     shutdownModules();
 }
 
-void App::runControlIteration()
-{
-    moduleManager_.run();
-}
-
 void App::runRenderIteration()
 {
     (void)renderPipeline_.loop();
@@ -120,8 +140,25 @@ void App::runRenderIteration()
 void App::loop()
 {
     (void)start();
-    runControlIteration();
-    runRenderIteration();
+}
+
+bool App::ensureRenderTaskRegistered()
+{
+    if (tasks_.hasTask(RenderTaskName))
+    {
+        return true;
+    }
+
+    return tasks_.registerTask(
+        std::string(RenderTaskName), std::string(RenderTaskOwner),
+        [this](std::stop_token stopToken)
+        {
+            while (!stopToken.stop_requested())
+            {
+                runRenderIteration();
+            }
+        },
+        RenderTaskStackSize, RenderTaskPriority, KernelTaskCore::Core1);
 }
 
 ConfigurationManager& App::configurationManager()

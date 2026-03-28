@@ -19,8 +19,6 @@ struct ModuleRegistration
     template <typename TModule> using ConfigureFunction = std::function<bool(TModule*, ServiceRegistry&)>;
     template <typename TModule> using StartFunction = std::function<bool(TModule*, ServiceRegistry&)>;
     template <typename TModule> using ShutdownFunction = std::function<void(TModule*, ServiceRegistry&)>;
-    template <typename TModule> using RunFunction = std::function<void(TModule*)>;
-
     [[nodiscard]] Module* get() const { return module_.get(); }
     [[nodiscard]] uint16_t rank() const { return module_->rank(); }
 
@@ -28,8 +26,7 @@ struct ModuleRegistration
         requires std::derived_from<TModule, Module> && std::default_initializable<TModule>
     static ModuleRegistration
     create(InitializeFunction<TModule> onInitialize = nullptr, ConfigureFunction<TModule> onConfigure = nullptr,
-           StartFunction<TModule> onStart = nullptr, ShutdownFunction<TModule> onShutdown = nullptr,
-           RunFunction<TModule> onRun = nullptr)
+           StartFunction<TModule> onStart = nullptr, ShutdownFunction<TModule> onShutdown = nullptr)
     {
         auto module = std::make_unique<TModule>();
 
@@ -88,21 +85,6 @@ struct ModuleRegistration
                 onShutdown(&typedModule, services);
             }
         };
-        registration.onRun_ = [onRun = std::move(onRun)](Module* moduleInstance)
-        {
-            if (moduleInstance == nullptr)
-            {
-                return;
-            }
-
-            TModule& typedModule = static_cast<TModule&>(*moduleInstance);
-            dispatchRun(typedModule);
-            if (onRun != nullptr)
-            {
-                onRun(&typedModule);
-            }
-        };
-
         return registration;
     }
 
@@ -111,8 +93,6 @@ struct ModuleRegistration
     using ConfigureCallback = std::function<bool(Module*, ServiceRegistry&)>;
     using StartCallback = std::function<bool(Module*, ServiceRegistry&)>;
     using ShutdownCallback = std::function<void(Module*, ServiceRegistry&)>;
-    using RunCallback = std::function<void(Module*)>;
-
     friend class ModuleManager;
 
     std::unique_ptr<Module> module_{};
@@ -120,7 +100,6 @@ struct ModuleRegistration
     ConfigureCallback onConfigure_{};
     StartCallback onStart_{};
     ShutdownCallback onShutdown_{};
-    RunCallback onRun_{};
 
     [[nodiscard]] bool initialize(ServiceRegistry& services) const
     {
@@ -145,14 +124,6 @@ struct ModuleRegistration
         }
     }
 
-    void run() const
-    {
-        if (onRun_ != nullptr)
-        {
-            onRun_(module_.get());
-        }
-    }
-
     template <typename TModule> [[nodiscard]] static bool dispatchInitialize(TModule& module, ServiceRegistry& services)
     {
         return module.initialize(services);
@@ -172,8 +143,6 @@ struct ModuleRegistration
     {
         module.shutdown(services);
     }
-
-    template <typename TModule> static void dispatchRun(TModule& module) { module.run(); }
 };
 
 } // namespace PicoLED

@@ -9,7 +9,6 @@
 #include <expected>
 #include <filesystem>
 #include <string>
-#include <thread>
 #include <vector>
 
 #include <compat/PosixFileAdapter.h>
@@ -107,8 +106,6 @@ class NativeRuntimeHost
     [[nodiscard]] NativeRuntimeReport makeReport(NativeRuntimeOutcome outcome, NativeLifecycleState state,
                                                  std::vector<std::string> diagnostics = {}) const;
     [[nodiscard]] bool ensureDataDirectories(std::vector<std::string>& diagnostics);
-    void startRenderExecutor();
-    void stopRenderExecutor();
     void installLogSink();
     void emitReport(const NativeRuntimeReport& report, const char* stage) const;
 
@@ -121,7 +118,6 @@ class NativeRuntimeHost
     App app_;
     std::atomic<NativeLifecycleState> state_{NativeLifecycleState::Constructed};
     std::atomic<bool> stopRequested_{false};
-    std::jthread renderThread_{};
 };
 
 } // namespace PicoLED

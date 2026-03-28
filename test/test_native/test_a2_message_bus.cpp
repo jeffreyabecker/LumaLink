@@ -1,6 +1,7 @@
 #include "../support/include/ConsolidatedNativeSuite.h"
 #include "../support/include/TimeTestSupport.h"
 
+#include <array>
 #include <string>
 #include <vector>
 
@@ -303,12 +304,7 @@ void test_message_bus_exposes_type_free_registration_queries()
                              catalog.messages[0].requestSchema.c_str());
     TEST_ASSERT_EQUAL_STRING(PicoLED::jsonSchema<ControlCatalogSnapshot>().data(),
                              catalog.messages[0].responseSchema.c_str());
-    TEST_ASSERT_EQUAL_UINT32(2, static_cast<uint32_t>(catalog.messages[0].transportBindings.size()));
-    const TransportBindingDescriptor* catalogHttpBinding = findBinding(catalog.messages[0].transportBindings, "http");
-    TEST_ASSERT_NOT_NULL(catalogHttpBinding);
-    TEST_ASSERT_EQUAL_STRING("rest.GET", catalogHttpBinding->bindingKind.c_str());
-    TEST_ASSERT_EQUAL_STRING("/control/catalog", catalogHttpBinding->addressTemplate.c_str());
-    TEST_ASSERT_EQUAL_STRING("http.200", catalogHttpBinding->successSemantic.c_str());
+    TEST_ASSERT_TRUE(catalog.messages[0].transportBindings.empty());
     TEST_ASSERT_EQUAL_STRING("message.set-brightness", catalog.messages[1].messageId.c_str());
     TEST_ASSERT_EQUAL_STRING("schema://message.set-brightness", catalog.messages[1].requestSchema.c_str());
     TEST_ASSERT_EQUAL_STRING("schema://message.set-brightness.response", catalog.messages[1].responseSchema.c_str());
@@ -371,7 +367,7 @@ void test_message_bus_snapshots_registered_message_schemas()
     TEST_ASSERT_EQUAL_UINT32(2, snapshot.registrationVersion);
     TEST_ASSERT_EQUAL_UINT32(3, static_cast<uint32_t>(snapshot.messages.size()));
     TEST_ASSERT_EQUAL_STRING("control.catalog.get", snapshot.messages[0].messageId.c_str());
-    TEST_ASSERT_EQUAL_UINT32(2, static_cast<uint32_t>(snapshot.messages[0].transportBindings.size()));
+    TEST_ASSERT_TRUE(snapshot.messages[0].transportBindings.empty());
     TEST_ASSERT_EQUAL_STRING("message.set-brightness", snapshot.messages[1].messageId.c_str());
     TEST_ASSERT_EQUAL_STRING("schema://message.set-brightness", snapshot.messages[1].requestSchema.c_str());
     TEST_ASSERT_EQUAL_STRING("schema://message.set-brightness.response", snapshot.messages[1].responseSchema.c_str());
@@ -379,6 +375,29 @@ void test_message_bus_snapshots_registered_message_schemas()
     TEST_ASSERT_EQUAL_STRING("message.toggle-power", snapshot.messages[2].messageId.c_str());
     TEST_ASSERT_TRUE(snapshot.messages[2].requestSchema.empty());
     TEST_ASSERT_TRUE(snapshot.messages[2].responseSchema.empty());
+}
+
+void test_message_bus_allows_transport_modules_to_attach_control_catalog_bindings()
+{
+    MessageBus bus;
+
+    const std::array<TransportBindingDescriptor, 1> httpBindings = {
+        PicoLED::MsgBus::Control::makeHttpGetTransportBinding("/control/catalog")};
+
+    TEST_ASSERT_TRUE(bus.appendTransportBindings(GetControlCatalogMessage::MessageId, httpBindings));
+    TEST_ASSERT_EQUAL_UINT32(1, bus.registrationVersion());
+    TEST_ASSERT_TRUE(bus.appendTransportBindings(GetControlCatalogMessage::MessageId, httpBindings));
+    TEST_ASSERT_EQUAL_UINT32(1, bus.registrationVersion());
+
+    const ControlCatalogSnapshot catalog = dispatchControlCatalogSnapshotForTest(bus);
+    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(catalog.messages.size()));
+    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(catalog.messages[0].transportBindings.size()));
+
+    const TransportBindingDescriptor* catalogHttpBinding = findBinding(catalog.messages[0].transportBindings, "http");
+    TEST_ASSERT_NOT_NULL(catalogHttpBinding);
+    TEST_ASSERT_EQUAL_STRING("rest.GET", catalogHttpBinding->bindingKind.c_str());
+    TEST_ASSERT_EQUAL_STRING("/control/catalog", catalogHttpBinding->addressTemplate.c_str());
+    TEST_ASSERT_EQUAL_STRING("http.200", catalogHttpBinding->successSemantic.c_str());
 }
 
 void test_get_control_catalog_message_dispatches_json_snapshot_from_message_bus()
@@ -560,6 +579,7 @@ static int runUnitySuite()
     RUN_TEST(test_message_bus_unregister_owner_removes_all_owned_registrations);
     RUN_TEST(test_message_bus_registration_version_tracks_registration_changes);
     RUN_TEST(test_message_bus_snapshots_registered_message_schemas);
+    RUN_TEST(test_message_bus_allows_transport_modules_to_attach_control_catalog_bindings);
     RUN_TEST(test_get_control_catalog_message_dispatches_json_snapshot_from_message_bus);
     RUN_TEST(test_message_bus_returns_message_error_for_missing_handlers);
     RUN_TEST(test_message_bus_normalizes_empty_dispatch_error_fields);

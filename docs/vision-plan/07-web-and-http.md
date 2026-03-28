@@ -95,12 +95,12 @@ private:
 
 ### FreeRTOS Threading
 
-The `HttpModule::loop()` runs on the **Network Task** (Core 0), while rendering runs on Core 1. Route handlers that modify segment state must go through the event queue or use the segment mutex.
+The `HttpModule` owns a recurring HTTP service task on the **Network Task** path (Core 0), while rendering runs on Core 1. Route handlers that modify segment state must go through the event queue or use the segment mutex.
 
 ```
 Core 0 (Network Task):
-  └─ httpModule.loop()
-       └─ server.handleClient()
+  └─ httpModule.start() registers the HTTP service task
+      └─ server.handleClient()
             └─ Route handler executes
                  └─ For state changes: kernel.modules().post(event)
                     or: MutexGuard lock(segmentMutex)
@@ -125,6 +125,7 @@ Even these core routes are hosted by the `http` module. They remain "core" in da
 Generated-adapter rule:
 
 - The `http` module should enumerate `MessageBus::registeredMessages()` and project only bindings whose `transportId` is `http`.
+- The `http` module owns the HTTP binding metadata for built-in/core catalog operations such as `control.catalog.get`; the core msgbus runtime should not hardcode HTTP exposure for builds that omit network transports.
 - Binding `addressTemplate` values are transport-local and must be mounted under the shared `/api` prefix by the adapter. Registrations should use `/system/reboot`, not `/api/system/reboot`.
 - The first generated pass should stay narrow: `rest.GET`, `rest.POST`, `rest.PUT`, and `rest.DELETE`; query-bound GET parameters; JSON-body dispatch for write routes; skip unsupported binding shapes rather than inventing adapter-specific behavior.
 - The stable vocabulary for `transportId`, `bindingKind`, `sourceKind`, and `successSemantic` is defined in [../usage/msgbus-transport-bindings.md](../usage/msgbus-transport-bindings.md).

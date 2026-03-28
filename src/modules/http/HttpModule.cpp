@@ -2,14 +2,26 @@
 
 #include <HttpServerAdvanced.h>
 
+#include <array>
+#include <chrono>
 #include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
+#include <stop_token>
+
+#include "PicoLedBuild.h"
 
 #include "msgbus/MessageBus.h"
+#include "kernel/Tasks.h"
 #include "observability/Logger.h"
 #include "platform/ITransportFactory.h"
+
+#if PICOLED_PLATFORM_ARDUINO
+#include <task.h>
+#elif PICOLED_PLATFORM_NATIVE
+#include <thread>
+#endif
 
 namespace PicoLED
 {
@@ -19,10 +31,26 @@ namespace
 
 constexpr uint16_t DefaultHttpPort = 80;
 constexpr uint16_t HttpModuleRank = 10;
+constexpr uint32_t HttpTaskStackSize = 4096;
+constexpr uint32_t HttpTaskPriority = 3;
 constexpr std::string_view HttpSource = "http";
 constexpr std::string_view ApiPrefix = "/api";
+constexpr std::string_view HttpTaskName = "http.loop";
+constexpr std::string_view HttpTaskOwner = "http";
+
+const std::array<PicoLED::MsgBus::Control::TransportBindingDescriptor, 1> ControlCatalogHttpBindings = {
+    PicoLED::MsgBus::Control::makeHttpGetTransportBinding("/control/catalog")};
 
 using HandlerResult = HttpServerAdvanced::IHttpHandler::HandlerResult;
+
+void pauseHttpTask()
+{
+#if PICOLED_PLATFORM_ARDUINO
+    vTaskDelay(pdMS_TO_TICKS(1));
+#elif PICOLED_PLATFORM_NATIVE
+    std::this_thread::sleep_for(std::chrono::milliseconds(1));
+#endif
+}
 
 [[nodiscard]] std::string mountApiRoute(std::string_view addressTemplate)
 {
@@ -277,9 +305,25 @@ bool HttpModule::configure(ServiceRegistry& services)
         messageBus_ = services.find<MessageBus>(ServiceRegistry::MessageBusServiceTag);
     }
 
+    if (tasks_ == nullptr)
+    {
+        tasks_ = services.find<Tasks>(ServiceRegistry::TasksServiceTag);
+    }
+
     if (transportFactory_ == nullptr)
     {
         return false;
+    }
+
+    if (messageBus_ != nullptr)
+    {
+        const bool attached =
+            messageBus_->appendTransportBindings(MsgBus::Control::GetControlCatalogMessage::MessageId,
+                                                ControlCatalogHttpBindings);
+        if (!attached)
+        {
+            return false;
+        }
     }
 
     std::unique_ptr<HttpServerAdvanced::IServer> listener = transportFactory_->createServer(DefaultHttpPort);
@@ -323,6 +367,18 @@ bool HttpModule::start(ServiceRegistry& services)
     server_->begin();
     started_ = true;
 
+    if (!taskRegistered_)
+    {
+        if (!registerHttpTask())
+        {
+            server_->end();
+            started_ = false;
+            return false;
+        }
+
+        taskRegistered_ = true;
+    }
+
     if (logger_ != nullptr)
     {
         logger_->info("HTTP module listener started", std::string("module:") + std::string(ModuleName));
@@ -344,14 +400,28 @@ void HttpModule::shutdown(ServiceRegistry& services)
     started_ = false;
 }
 
-void HttpModule::run()
+bool HttpModule::registerHttpTask()
 {
-    if (server_ == nullptr || !started_)
+    if (tasks_ == nullptr || taskRegistered_)
     {
-        return;
+        return tasks_ != nullptr;
     }
 
-    server_->handleClient();
+    return tasks_->registerTask(
+        std::string(HttpTaskName), std::string(HttpTaskOwner),
+        [this](std::stop_token stopToken)
+        {
+            while (!stopToken.stop_requested())
+            {
+                if (server_ != nullptr && started_)
+                {
+                    server_->handleClient();
+                }
+
+                pauseHttpTask();
+            }
+        },
+        HttpTaskStackSize, HttpTaskPriority, KernelTaskCore::Core0);
 }
 
 bool HttpModule::configureRoutes()

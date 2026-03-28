@@ -50,8 +50,6 @@ class App
     [[nodiscard]] bool start();
     void requestStop();
     void join();
-    void runControlIteration();
-    void runRenderIteration();
     void loop();
 
     [[nodiscard]] ConfigurationManager& configurationManager();
@@ -67,6 +65,8 @@ class App
     [[nodiscard]] Logger& logger();
 
   private:
+        void runRenderIteration();
+        [[nodiscard]] bool ensureRenderTaskRegistered();
     void refreshServices(ServiceRegistry& services) const;
     void shutdownModules();
 

@@ -119,6 +119,7 @@ Transport-binding metadata rule:
 
 - `transportId`, `bindingKind`, `addressTemplate`, parameter-source mapping, and transport success policy belong to the control-boundary metadata layer, not to command/query/read-model DTO headers.
 - Adapters may consume that metadata to generate routes or envelopes, but the metadata should remain descriptive rather than becoming handwritten adapter code in each domain.
+- Built-in/core msgbus messages should not assume every transport exists in every build; transport owners should attach their own bindings for those shared operations.
 - The stable vocabulary for those fields is defined in [msgbus-transport-bindings.md](./msgbus-transport-bindings.md).
 
 Unified message registration rule:

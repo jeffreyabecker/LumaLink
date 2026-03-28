@@ -8,8 +8,8 @@ The Module is the fundamental unit of extensibility in PicoLED. Unlike WLED's "U
 
 ## Design Goals
 
-1. **First-class lifecycle** — Modules have well-defined stages: configure, setup, loop, teardown.
-2. **Priority-ordered execution** — Modules declare a priority; lifecycle hooks execute in ascending order (teardown in reverse).
+1. **First-class lifecycle** — Modules have well-defined stages: initialize, configure, start, shutdown.
+2. **Priority-ordered execution** — Modules declare a priority; lifecycle hooks execute in ascending order (shutdown in reverse).
 3. **Typed data exchange** — Modules expose and consume typed data, not `void*` arrays.
 4. **Event-driven communication** — A publish/subscribe event bus replaces tight coupling.
 5. **Self-contained configuration** — Each module owns its config schema and persistence.
@@ -59,8 +59,8 @@ public:
     /// Called once at boot. Hardware init, pin allocation, etc.
     virtual void setup(Kernel& kernel) {}
 
-    /// Called periodically from the module-loop FreeRTOS task.
-    virtual void loop(Kernel& kernel) {}
+    /// Called once when the app is starting. Register recurring tasks here.
+    virtual void start(Kernel& kernel) {}
 
     /// Called when the system is shutting down or the module is disabled.
     virtual void teardown(Kernel& kernel) {}
@@ -216,7 +216,7 @@ public:
 
 ## Event Bus
 
-Modules communicate through a lightweight event bus. Events are value types dispatched synchronously within the module-loop task, or queued across tasks.
+Modules communicate through a lightweight event bus. Events are value types dispatched synchronously within the startup/control task, or queued across tasks.
 
 ```cpp
 // ModuleEvent.h
@@ -415,9 +415,9 @@ Boot
   │
   └─ Running...
          │
-         ├─ moduleManager.loop(kernel) dispatches:
+         ├─ moduleManager.start(kernel) registers module-owned tasks:
          │    • drainEventQueue() → onEvent() for cross-task events
-         │    • module.loop()     → polling work
+         │    • recurring module work lives inside tasks registered by start()
          │
          ├─ On config save:
          │    • Owning domain encodes its authoritative DTO and calls ConfigurationManager::writeDocument()

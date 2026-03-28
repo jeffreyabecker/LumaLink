@@ -59,13 +59,13 @@ PSRAM is not implemented today. When added, it should be used for large caches, 
 The current shared runtime graph starts in `App`, with platform-specific bootstrap roots above it.
 
 - `App` owns the shared runtime graph: logger, runtime service roots, module manager, render pipeline, and control-plane registries and handlers.
-- `NativeRuntimeHost` owns the `native_app` process bootstrap contract, resolved host paths, host task runtime, render executor thread, stop policy, and the explicit `App` instance used by the desktop process.
+- `NativeRuntimeHost` owns the `native_app` process bootstrap contract, resolved host paths, host task runtime, stop policy, and the explicit `App` instance used by the desktop process.
 - Modules may own module-local state and may register tasks through `Tasks` during module lifecycle dispatch.
 
 Current concrete roots in code:
 
 - `App`: `Logger`, `ConfigurationManager`, `HardwareManager`, `PaletteCatalogStore`, `ModuleManager`, `PresetValueStore`, `RenderingManager`, `EffectManager`, render queue, render pipeline, message bus, and task registry
-- `NativeRuntimeHost`: native CLI options, host path bundle, host log sink binding, host task runtime, render thread, stop request state, and the explicit host-owned `App` instance
+- `NativeRuntimeHost`: native CLI options, host path bundle, host log sink binding, host task runtime, stop request state, and the explicit host-owned `App` instance
 
 New-path ownership note:
 
@@ -92,7 +92,7 @@ Notes:
 
 | State domain                                                                                           | Storage                                              | Authoritative owner                                                                                     | Accessors                                            | Access path                                                                                  | Expected core ownership                                                          |
 | ------------------------------------------------------------------                                     | -------------------------------------------------    | ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | -------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| Module configuration documents such as `outputs` and `segments` | Filesystem (`LittleFS` on device, temp FS in native tests/simulator today, explicit app data root for the future `native_app` target) | `ConfigurationManager` as persistence gateway; logical domain owner depends on the module or manager using the file | `RenderingManager`, modules, tests | `ConfigurationManager::readDocument()` and `writeDocument()` plus owner-side free JSON or MessagePack codec functions | Core 0 policy; do not mutate from multiple tasks concurrently                   |
+| Module configuration documents such as `outputs` and `segments` | Filesystem (`LittleFS` on device, temp FS in native tests today, explicit app data root for the future `native_app` target) | `ConfigurationManager` as persistence gateway; logical domain owner depends on the module or manager using the file | `RenderingManager`, modules, tests | `ConfigurationManager::readDocument()` and `writeDocument()` plus owner-side free JSON or MessagePack codec functions | Core 0 policy; do not mutate from multiple tasks concurrently                   |
 | Active palette catalog                                                                                 | RAM only                                            | `PaletteCatalogStore`                                                                                   | Palette control queries, render palette resolution, tests | `PaletteCatalogStore::palettes()`, startup registration, and query-time read-model projection | Core 0 startup ownership; render consumes palette instances created from immutable startup catalog data |
 | Client preset key/value store                                                                          | Filesystem directory tree plus RAM metadata cache    | `PresetValueStore` as authoritative owner for opaque client-owned preset entries                         | preset msgbus handlers, adapters, tests              | preset msgbus handlers backed by `PresetValueStore`; clients fetch values and apply them via normal commands | Core 0 policy; persistence and versioning stay on Core 0                        |
 
@@ -203,7 +203,7 @@ Today, the codebase is only partially at the target task architecture.
 
 - Boot, configuration, and baseline registration are effectively Core 0 owned.
 - `SerialControlModule` already registers an I/O task pinned to Core 0.
-- `App` tracks task registrations and start state in RAM.
+- `App` tracks task registrations and start state in RAM, including the dedicated render task registered with Core 1 affinity and highest render priority.
 - `App` owns `RenderingManager`, begins it during startup, and exposes output or segment descriptor mutation through baseline rendering msgbus handlers.
 
 ### Target ownership model

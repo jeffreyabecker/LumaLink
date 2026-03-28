@@ -85,7 +85,7 @@ Unlike WLED's single-loop architecture, PicoLED uses FreeRTOS tasks to isolate c
 |------|------|----------|---------|
 | **Render** | Core 1 | High | Runs the rendering pipeline: iterates segments, calls effect functions, pushes to strip/light outputs |
 | **Network** | Core 0 | Medium | Handles HTTP server (`handleClient()`), WebSocket, MQTT, mDNS |
-| **Module Loop** | Core 0 | Low | Calls `Module::loop()` for all registered modules (sensor polling, button debounce, etc.) |
+| **Module Tasks** | Core 0 | Low | Runs module-owned recurring tasks registered during `start()` (sensor polling, button debounce, etc.) |
 
 Inter-task communication uses FreeRTOS queues and event groups — no volatile flags or busy-wait loops.
 

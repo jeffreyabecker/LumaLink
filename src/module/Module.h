@@ -49,8 +49,6 @@ class Module
 
     virtual void shutdown(ServiceRegistry& services) { (void)services; }
 
-    virtual void run() {}
-
   private:
     std::string_view name_;
     uint16_t rank_ = 100;

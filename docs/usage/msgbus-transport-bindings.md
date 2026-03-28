@@ -35,6 +35,13 @@ Each `TransportBindingDescriptor` describes one adapter projection:
 - `successSemantic`: transport-local success policy.
 - `parameters`: how transport-carried inputs should be mapped into the msgbus payload object.
 
+Ownership rule:
+
+- Transport bindings are owned by the seam that exposes that transport surface.
+- Core msgbus message definitions and built-in catalog messages should stay transport-agnostic unless the same seam is itself the transport owner.
+- A transport module may attach bindings for built-in/core messages during startup by augmenting the shared message-bus registration catalog.
+- Domain modules remain responsible for the transport bindings on the non-core msgbus operations they register.
+
 ## Stable Vocabulary
 
 ### `transportId`

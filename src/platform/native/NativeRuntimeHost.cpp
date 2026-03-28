@@ -265,8 +265,6 @@ NativeRuntimeReport NativeRuntimeHost::start()
         return report;
     }
 
-    startRenderExecutor();
-
     const bool degraded = !diagnostics.empty();
     state_.store(degraded ? NativeLifecycleState::Degraded : NativeLifecycleState::Running);
     NativeRuntimeReport report = makeReport(degraded ? NativeRuntimeOutcome::DegradedButRunning
@@ -284,7 +282,6 @@ NativeRuntimeReport NativeRuntimeHost::run()
 
     while (!stopRequested_.load())
     {
-        app_.runControlIteration();
         std::this_thread::sleep_for(std::chrono::milliseconds(1));
     }
 
@@ -295,7 +292,6 @@ NativeRuntimeReport NativeRuntimeHost::stop()
 {
     state_.store(NativeLifecycleState::Stopping);
     stopRequested_.store(true);
-    stopRenderExecutor();
     app_.requestStop();
     app_.join();
     state_.store(NativeLifecycleState::Stopped);
@@ -374,26 +370,6 @@ bool NativeRuntimeHost::ensureDataDirectories(std::vector<std::string>& diagnost
     }
 
     return true;
-}
-
-void NativeRuntimeHost::startRenderExecutor()
-{
-    renderThread_ = std::jthread([this](std::stop_token stopToken)
-                                 {
-                                     while (!stopToken.stop_requested() && !stopRequested_.load())
-                                     {
-                                         app_.runRenderIteration();
-                                         std::this_thread::sleep_for(std::chrono::milliseconds(16));
-                                     }
-                                 });
-}
-
-void NativeRuntimeHost::stopRenderExecutor()
-{
-    if (renderThread_.joinable())
-    {
-        renderThread_.request_stop();
-    }
 }
 
 void NativeRuntimeHost::installLogSink()

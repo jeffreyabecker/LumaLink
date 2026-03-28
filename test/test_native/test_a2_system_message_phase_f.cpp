@@ -123,10 +123,8 @@ void test_system_phase_f_registration_descriptors_include_ported_messages()
     TEST_ASSERT_EQUAL_STRING("control.catalog.get", catalog.messages[0].messageId.c_str());
     const auto* catalogHttpBinding = findBinding(catalog.messages[0], "http");
     const auto* catalogWebsocketBinding = findBinding(catalog.messages[0], "websocket.rpc");
-    TEST_ASSERT_NOT_NULL(catalogHttpBinding);
-    TEST_ASSERT_NOT_NULL(catalogWebsocketBinding);
-    TEST_ASSERT_EQUAL_STRING("rest.GET", catalogHttpBinding->bindingKind.c_str());
-    TEST_ASSERT_EQUAL_STRING("/control/catalog", catalogHttpBinding->addressTemplate.c_str());
+    TEST_ASSERT_NULL(catalogHttpBinding);
+    TEST_ASSERT_NULL(catalogWebsocketBinding);
     TEST_ASSERT_EQUAL_STRING("system.global-light-state.set", catalog.messages[1].messageId.c_str());
     const auto* globalStateHttpBinding = findBinding(catalog.messages[1], "http");
     const auto* globalStateWebsocketBinding = findBinding(catalog.messages[1], "websocket.rpc");

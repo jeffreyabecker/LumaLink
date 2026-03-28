@@ -160,22 +160,22 @@ void networkTaskFn(void *param)
 
 ---
 
-### Module Loop Task
+### Module Task
 
 | Property         | Value               |
 |------------------|----------------------|
 | **Core**         | 0                    |
 | **Priority**     | 1 (low)              |
 | **Stack**        | 4096 bytes           |
-| **Entry point**  | `moduleLoopTaskFn()` |
+| **Entry point**  | module-specific task entry points |
 
-The module loop task is the workhorse for all non-rendering, non-networking periodic work. It runs at the lowest application priority on Core 0, ensuring network I/O always gets CPU time first.
+Modules own their recurring work by registering tasks during `start()`. The task system runs those module-owned tasks at the priorities and core affinities they declare, instead of funneling every module through one shared loop.
 
 **Responsibilities:**
 
 1. Call `ModuleManager::drainEventQueue()` to deliver cross-task events to module `onEvent()` handlers.
-2. Call `Module::loop()` on every enabled module in priority order.
-3. Typical module work executed here:
+2. Let each module's registered task handle its own recurring work.
+3. Typical module-owned recurring work includes:
    - Sensor reads (temperature, light, audio ADC).
    - Button debounce and press detection.
    - NTP time synchronization.
@@ -184,7 +184,7 @@ The module loop task is the workhorse for all non-rendering, non-networking peri
 
 **Timing:**
 
-Modules control their own pacing inside `loop()` (e.g., checking `millis()` deltas). The task itself yields with a short `vTaskDelay(pdMS_TO_TICKS(1))` after each full iteration to avoid starving lower-priority work.
+Modules control their own pacing inside the task they register during `start()` (e.g., checking `millis()` deltas or using a platform-specific delay/yield primitive). The owning task should yield often enough to avoid starving lower-priority work.
 
 ```cpp
 #ifndef PICOLED_MODULE_TASK_STACK_SIZE
@@ -197,15 +197,16 @@ static constexpr uint32_t ModuleTaskStackSize = PICOLED_MODULE_TASK_STACK_SIZE;
 #endif
 static constexpr UBaseType_t ModuleTaskPriority = PICOLED_MODULE_TASK_PRIORITY;
 
-void moduleLoopTaskFn(void *param)
+void moduleTaskFn(void *param)
 {
     auto *kernel = static_cast<Kernel *>(param);
-    auto &modules = kernel->modules();
 
     for (;;)
     {
-        modules.drainEventQueue(*kernel);
-        modules.loop(*kernel);
+        kernel->modules().drainEventQueue(*kernel);
+        // Module-owned recurring tasks run separately; this task remains only
+        // as a placeholder for module-specific periodic work that a module
+        // explicitly registers during start().
 
         vTaskDelay(pdMS_TO_TICKS(1));
     }
@@ -478,9 +479,9 @@ Per the [roadmap](10-roadmap.md), FreeRTOS tasks are introduced incrementally:
 
 | Phase   | Tasks                   | Notes                                                        |
 |---------|-------------------------|--------------------------------------------------------------|
-| Phase 1 | Render + Combined       | A single "main" task handles both networking and module loops. `Module::loop()` and `httpServer.handleClient()` run sequentially on Core 0. Render task runs on Core 1. |
+| Phase 1 | Render + Combined       | A single "main" task handles networking while modules register their own recurring tasks during `start()`. HTTP service work and other recurring module behavior run from those tasks on Core 0. Render task runs on Core 1. |
 | Phase 2 | Render + Combined       | Same two-task model. Render pipeline formalized with frame timing. |
-| Phase 3 | Render + Network + Module | Split Core 0 into separate Network and Module Loop tasks when the module ecosystem is large enough to benefit from the separation. |
+| Phase 3 | Render + Network + Module | Split Core 0 into separate Network and module-owned recurring tasks when the module ecosystem is large enough to benefit from the separation. |
 | Phase 4 | (no change)             | Profile and tune stack sizes, priorities. Add optional audio task if needed. |
 
 ### Phase 1 Combined Task

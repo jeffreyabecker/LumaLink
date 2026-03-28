@@ -91,15 +91,6 @@ void ModuleManager::shutdown(ServiceRegistry& services)
                                { registration.shutdown(services); });
 }
 
-void ModuleManager::run()
-{
-    ensureModulesSorted();
-    for (const ModuleRegistration& registration : registrations_)
-    {
-        registration.run();
-    }
-}
-
 void ModuleManager::ensureModulesSorted()
 {
     if (modulesSorted_)
