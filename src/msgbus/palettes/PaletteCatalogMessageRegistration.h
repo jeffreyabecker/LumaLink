@@ -58,6 +58,8 @@ handleGetPaletteCatalogMessage(const PaletteCatalogStore& paletteStore, GetPalet
             .messageId = GetPaletteCatalogMessage::MessageId,
             .messageSchema = {},
             .responseSchema = PaletteCatalogSnapshot::JsonSchema,
+            .transportBindings = Control::makeRequestReplyTransportBindings(
+                GetPaletteCatalogMessage::MessageId, {Control::makeHttpGetTransportBinding("/palettes")}),
             .invoke = [&paletteStore](GetPaletteCatalogMessage&& message,
                                       const MessageContext& context) -> MessageDispatchResult<PaletteCatalogSnapshot>
             { return Detail::handleGetPaletteCatalogMessage(paletteStore, std::move(message), context); },

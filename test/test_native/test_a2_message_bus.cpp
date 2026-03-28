@@ -16,6 +16,7 @@ using PicoLED::MsgBus::MessageDispatchResult;
 using PicoLED::MsgBus::Control::ControlCatalogEntry;
 using PicoLED::MsgBus::Control::ControlCatalogSnapshot;
 using PicoLED::MsgBus::Control::GetControlCatalogMessage;
+using PicoLED::MsgBus::Control::TransportBindingDescriptor;
 
 namespace
 {
@@ -92,17 +93,30 @@ namespace
 ControlCatalogSnapshot parseControlCatalogSnapshotForTest(const JsonObjectConst& json)
 {
     ControlCatalogSnapshot snapshot;
-    snapshot.schemaVersion = json["schemaVersion"] | 1;
+    snapshot.schemaVersion = json["schemaVersion"] | 4;
     snapshot.registrationVersion = json["registrationVersion"] | 0;
 
     for (JsonVariantConst messageValue : json["messages"].as<JsonArrayConst>())
     {
         const JsonObjectConst messageJson = messageValue.as<JsonObjectConst>();
+        std::vector<TransportBindingDescriptor> transportBindings;
+
+        for (JsonVariantConst bindingValue : messageJson["transportBindings"].as<JsonArrayConst>())
+        {
+            const JsonObjectConst bindingJson = bindingValue.as<JsonObjectConst>();
+            transportBindings.push_back(TransportBindingDescriptor{
+                .transportId = bindingJson["transportId"] | "",
+                .bindingKind = bindingJson["bindingKind"] | "",
+                .addressTemplate = bindingJson["addressTemplate"] | "",
+                .successSemantic = bindingJson["successSemantic"] | "",
+            });
+        }
 
         snapshot.messages.push_back(ControlCatalogEntry{
             .messageId = messageJson["messageId"] | "",
             .requestSchema = messageJson["requestSchema"] | "",
             .responseSchema = messageJson["responseSchema"] | "",
+            .transportBindings = std::move(transportBindings),
         });
     }
 
@@ -116,6 +130,20 @@ ControlCatalogSnapshot dispatchControlCatalogSnapshotForTest(const MessageBus& b
     return result.value();
 }
 
+const TransportBindingDescriptor*
+findBinding(const std::vector<TransportBindingDescriptor>& bindings, const std::string_view id)
+{
+    for (const TransportBindingDescriptor& binding : bindings)
+    {
+        if (binding.transportId == id)
+        {
+            return &binding;
+        }
+    }
+
+    return nullptr;
+}
+
 struct BrightnessHandlerState
 {
     uint8_t lastValue = 0;
@@ -125,6 +153,7 @@ struct BrightnessHandlerState
 };
 
 struct TogglePowerHandlerState
+
 {
     bool lastEnabled = false;
 };
@@ -264,22 +293,30 @@ void test_message_bus_exposes_type_free_registration_queries()
 
     TEST_ASSERT_TRUE(bus.hasHandler("message.set-brightness"));
     TEST_ASSERT_TRUE(bus.hasHandler("message.toggle-power"));
-    TEST_ASSERT_TRUE(bus.hasHandler("get /control/catalog"));
+    TEST_ASSERT_TRUE(bus.hasHandler("control.catalog.get"));
     TEST_ASSERT_FALSE(bus.hasHandler("message.missing"));
 
     const ControlCatalogSnapshot catalog = dispatchControlCatalogSnapshotForTest(bus);
     TEST_ASSERT_EQUAL_UINT32(3, static_cast<uint32_t>(catalog.messages.size()));
-    TEST_ASSERT_EQUAL_STRING("get /control/catalog", catalog.messages[0].messageId.c_str());
+    TEST_ASSERT_EQUAL_STRING("control.catalog.get", catalog.messages[0].messageId.c_str());
     TEST_ASSERT_EQUAL_STRING(PicoLED::jsonSchema<GetControlCatalogMessage>().data(),
                              catalog.messages[0].requestSchema.c_str());
     TEST_ASSERT_EQUAL_STRING(PicoLED::jsonSchema<ControlCatalogSnapshot>().data(),
                              catalog.messages[0].responseSchema.c_str());
+    TEST_ASSERT_EQUAL_UINT32(2, static_cast<uint32_t>(catalog.messages[0].transportBindings.size()));
+    const TransportBindingDescriptor* catalogHttpBinding = findBinding(catalog.messages[0].transportBindings, "http");
+    TEST_ASSERT_NOT_NULL(catalogHttpBinding);
+    TEST_ASSERT_EQUAL_STRING("rest.GET", catalogHttpBinding->bindingKind.c_str());
+    TEST_ASSERT_EQUAL_STRING("/control/catalog", catalogHttpBinding->addressTemplate.c_str());
+    TEST_ASSERT_EQUAL_STRING("http.200", catalogHttpBinding->successSemantic.c_str());
     TEST_ASSERT_EQUAL_STRING("message.set-brightness", catalog.messages[1].messageId.c_str());
     TEST_ASSERT_EQUAL_STRING("schema://message.set-brightness", catalog.messages[1].requestSchema.c_str());
     TEST_ASSERT_EQUAL_STRING("schema://message.set-brightness.response", catalog.messages[1].responseSchema.c_str());
+    TEST_ASSERT_TRUE(catalog.messages[1].transportBindings.empty());
     TEST_ASSERT_EQUAL_STRING("message.toggle-power", catalog.messages[2].messageId.c_str());
     TEST_ASSERT_TRUE(catalog.messages[2].requestSchema.empty());
     TEST_ASSERT_TRUE(catalog.messages[2].responseSchema.empty());
+    TEST_ASSERT_TRUE(catalog.messages[2].transportBindings.empty());
 }
 
 void test_message_bus_unregister_owner_removes_all_owned_registrations()
@@ -330,13 +367,15 @@ void test_message_bus_snapshots_registered_message_schemas()
 
     const ControlCatalogSnapshot snapshot = dispatchControlCatalogSnapshotForTest(bus);
 
-    TEST_ASSERT_EQUAL_UINT32(1, snapshot.schemaVersion);
+    TEST_ASSERT_EQUAL_UINT32(4, snapshot.schemaVersion);
     TEST_ASSERT_EQUAL_UINT32(2, snapshot.registrationVersion);
     TEST_ASSERT_EQUAL_UINT32(3, static_cast<uint32_t>(snapshot.messages.size()));
-    TEST_ASSERT_EQUAL_STRING("get /control/catalog", snapshot.messages[0].messageId.c_str());
+    TEST_ASSERT_EQUAL_STRING("control.catalog.get", snapshot.messages[0].messageId.c_str());
+    TEST_ASSERT_EQUAL_UINT32(2, static_cast<uint32_t>(snapshot.messages[0].transportBindings.size()));
     TEST_ASSERT_EQUAL_STRING("message.set-brightness", snapshot.messages[1].messageId.c_str());
     TEST_ASSERT_EQUAL_STRING("schema://message.set-brightness", snapshot.messages[1].requestSchema.c_str());
     TEST_ASSERT_EQUAL_STRING("schema://message.set-brightness.response", snapshot.messages[1].responseSchema.c_str());
+    TEST_ASSERT_TRUE(snapshot.messages[1].transportBindings.empty());
     TEST_ASSERT_EQUAL_STRING("message.toggle-power", snapshot.messages[2].messageId.c_str());
     TEST_ASSERT_TRUE(snapshot.messages[2].requestSchema.empty());
     TEST_ASSERT_TRUE(snapshot.messages[2].responseSchema.empty());
@@ -361,7 +400,7 @@ void test_get_control_catalog_message_dispatches_json_snapshot_from_message_bus(
     const JsonObjectConst response = responseDocument.as<JsonObjectConst>();
 
     TEST_ASSERT_TRUE(response["ok"] | false);
-    TEST_ASSERT_EQUAL_STRING("get /control/catalog", response["messageId"] | "");
+    TEST_ASSERT_EQUAL_STRING("control.catalog.get", response["messageId"] | "");
     TEST_ASSERT_EQUAL_STRING("MSG_OK", response["code"] | "");
     TEST_ASSERT_EQUAL_UINT32(77, response["correlationId"] | 0);
 
@@ -370,7 +409,7 @@ void test_get_control_catalog_message_dispatches_json_snapshot_from_message_bus(
 
     TEST_ASSERT_EQUAL_UINT32(2, payload.registrationVersion);
     TEST_ASSERT_EQUAL_UINT32(3, static_cast<uint32_t>(payload.messages.size()));
-    TEST_ASSERT_EQUAL_STRING("get /control/catalog", payload.messages[0].messageId.c_str());
+    TEST_ASSERT_EQUAL_STRING("control.catalog.get", payload.messages[0].messageId.c_str());
     TEST_ASSERT_EQUAL_STRING("message.set-brightness", payload.messages[1].messageId.c_str());
     TEST_ASSERT_EQUAL_STRING("message.toggle-power", payload.messages[2].messageId.c_str());
 }

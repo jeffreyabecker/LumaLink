@@ -31,7 +31,7 @@ struct PaletteCatalogSnapshot
 
 struct GetPaletteCatalogMessage
 {
-    static constexpr std::string_view MessageId = "get /palettes";
+    static constexpr std::string_view MessageId = "palettes.catalog.get";
 
     using Result = PaletteCatalogSnapshot;
 };

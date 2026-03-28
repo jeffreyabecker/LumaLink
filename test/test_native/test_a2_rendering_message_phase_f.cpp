@@ -134,14 +134,14 @@ class RenderingMessageFixture
 
 void test_rendering_phase_f_messages_use_http_like_ids()
 {
-    TEST_ASSERT_EQUAL_STRING("post /rendering/outputs", std::string(PostRenderingOutputsMessage::MessageId).c_str());
-    TEST_ASSERT_EQUAL_STRING("delete /rendering/output", std::string(DeleteRenderingOutputMessage::MessageId).c_str());
-    TEST_ASSERT_EQUAL_STRING("put /rendering/segment-state/effect-stage",
+    TEST_ASSERT_EQUAL_STRING("rendering.output.add", std::string(PostRenderingOutputsMessage::MessageId).c_str());
+    TEST_ASSERT_EQUAL_STRING("rendering.output.remove", std::string(DeleteRenderingOutputMessage::MessageId).c_str());
+    TEST_ASSERT_EQUAL_STRING("rendering.segment-state.effect-stage.set",
                              std::string(PutRenderingSegmentStateEffectStageMessage::MessageId).c_str());
-    TEST_ASSERT_EQUAL_STRING("put /rendering/segment-state/display",
+    TEST_ASSERT_EQUAL_STRING("rendering.segment-state.display.set",
                              std::string(PutRenderingSegmentStateDisplayMessage::MessageId).c_str());
-    TEST_ASSERT_EQUAL_STRING("get /rendering/output", std::string(GetRenderingOutputMessage::MessageId).c_str());
-    TEST_ASSERT_EQUAL_STRING("get /rendering/segment-state",
+    TEST_ASSERT_EQUAL_STRING("rendering.output.get", std::string(GetRenderingOutputMessage::MessageId).c_str());
+    TEST_ASSERT_EQUAL_STRING("rendering.segment-state.get",
                              std::string(GetRenderingSegmentStateMessage::MessageId).c_str());
 }
 
@@ -246,21 +246,21 @@ void test_rendering_phase_f_registration_descriptors_include_all_rendering_messa
     TEST_ASSERT_EQUAL_UINT32(16, static_cast<uint32_t>(catalog.messages.size()));
 
     static constexpr std::string_view ExpectedMessageIds[] = {
-        "post /rendering/outputs",
-        "delete /rendering/output",
-        "post /rendering/segments",
-        "delete /rendering/segment-definition",
-        "put /rendering/segment-state",
-        "delete /rendering/segment-state",
-        "put /rendering/segment-state/render-mode",
-        "put /rendering/segment-state/palette",
-        "put /rendering/segment-state/effect-stage",
-        "delete /rendering/segment-state/effect-stage",
-        "put /rendering/segment-state/effect-stages",
-        "put /rendering/segment-state/display",
-        "get /rendering/output",
-        "get /rendering/segment-definition",
-        "get /rendering/segment-state",
+        "rendering.output.add",
+        "rendering.output.remove",
+        "rendering.segment-definition.add",
+        "rendering.segment-definition.remove",
+        "rendering.segment-state.upsert",
+        "rendering.segment-state.remove",
+        "rendering.segment-state.render-mode.set",
+        "rendering.segment-state.palette.set",
+        "rendering.segment-state.effect-stage.set",
+        "rendering.segment-state.effect-stage.remove",
+        "rendering.segment-state.effect-stages.set",
+        "rendering.segment-state.display.set",
+        "rendering.output.get",
+        "rendering.segment-definition.get",
+        "rendering.segment-state.get",
     };
 
     for (const std::string_view messageId : ExpectedMessageIds)

@@ -163,14 +163,14 @@ inline constexpr std::string_view RemovePresetValueMessageJsonSchema =
 
 struct GetPresetKeysMessage
 {
-    static constexpr std::string_view MessageId = "get /presets/keys";
+    static constexpr std::string_view MessageId = "presets.keys.get";
 
     using Result = PresetKeysSnapshot;
 };
 
 struct GetPresetValueMessage
 {
-    static constexpr std::string_view MessageId = "get /presets/value";
+    static constexpr std::string_view MessageId = "presets.value.get";
     static constexpr std::string_view JsonSchema = Detail::GetPresetValueMessageJsonSchema;
 
     using Result = PresetValueSnapshot;
@@ -180,7 +180,7 @@ struct GetPresetValueMessage
 
 struct SetPresetValueMessage
 {
-    static constexpr std::string_view MessageId = "put /presets/value";
+    static constexpr std::string_view MessageId = "presets.value.set";
     static constexpr std::string_view JsonSchema = Detail::SetPresetValueMessageJsonSchema;
 
     using Result = PresetMutationResponse;
@@ -191,7 +191,7 @@ struct SetPresetValueMessage
 
 struct RemovePresetValueMessage
 {
-    static constexpr std::string_view MessageId = "delete /presets/value";
+    static constexpr std::string_view MessageId = "presets.value.remove";
     static constexpr std::string_view JsonSchema = Detail::RemovePresetValueMessageJsonSchema;
 
     using Result = PresetMutationResponse;

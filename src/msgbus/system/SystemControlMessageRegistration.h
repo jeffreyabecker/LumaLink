@@ -56,6 +56,9 @@ static constexpr std::string_view SystemControlOwner = "SystemControl";
                    .messageId = PostSystemRebootMessage::MessageId,
                    .messageSchema = {},
                    .responseSchema = SystemMutationResponseJsonSchema,
+                   .transportBindings = Control::makeRequestReplyTransportBindings(
+                       PostSystemRebootMessage::MessageId, {Control::makeHttpPostTransportBinding("/system/reboot")},
+                       true),
                    .invoke = [](PostSystemRebootMessage&& message,
                                 const MessageContext& context) -> MessageDispatchResult<PostSystemRebootMessage::Result>
                    { return Detail::handlePostSystemRebootMessage(std::move(message), context); },
@@ -70,6 +73,9 @@ static constexpr std::string_view SystemControlOwner = "SystemControl";
                    .messageId = PostSystemGlobalLightStateMessage::MessageId,
                    .messageSchema = PostSystemGlobalLightStateMessage::JsonSchema,
                    .responseSchema = SystemGlobalLightStateJsonSchema,
+                   .transportBindings = Control::makeRequestReplyTransportBindings(
+                       PostSystemGlobalLightStateMessage::MessageId,
+                       {Control::makeHttpPostTransportBinding("/system/global-light-state")}, true),
                    .invoke = [](PostSystemGlobalLightStateMessage&& message, const MessageContext& context)
                        -> MessageDispatchResult<PostSystemGlobalLightStateMessage::Result>
                    { return Detail::handlePostSystemGlobalLightStateMessage(std::move(message), context); },

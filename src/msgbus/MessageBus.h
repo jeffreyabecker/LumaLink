@@ -32,6 +32,7 @@ struct HandlerRegistration
     std::string_view messageId;
     std::string_view messageSchema;
     std::string_view responseSchema;
+    std::vector<Control::TransportBindingDescriptor> transportBindings{};
     std::function<MessageDispatchResult<TResult>(TMessage&&, const MessageContext&)> invoke;
     std::function<std::expected<TMessage, MessageDispatchError>(JsonObjectConst, const MessageContext&)>
         deserializePayload;
@@ -40,9 +41,10 @@ struct HandlerRegistration
 
 struct MessageRegistrationDescriptor
 {
-    std::string_view messageId;
-    std::string_view messageSchema;
-    std::string_view responseSchema;
+    std::string messageId;
+    std::string messageSchema;
+    std::string responseSchema;
+    std::vector<Control::TransportBindingDescriptor> transportBindings;
 };
 
 class MessageBus
@@ -108,9 +110,11 @@ class MessageBus
         auto serializeResult = std::move(registration.serializeResult);
 
         OwnedHandlerRegistration ownedRegistration;
-        ownedRegistration.messageId = registration.messageId;
-        ownedRegistration.messageSchema = registration.messageSchema;
-        ownedRegistration.responseSchema = registration.responseSchema;
+        ownedRegistration.messageId = std::string(registration.messageId);
+        ownedRegistration.messageSchema = std::string(registration.messageSchema);
+        ownedRegistration.responseSchema = std::string(registration.responseSchema);
+        ownedRegistration.transportBindings =
+            resolveTransportBindings(registration.messageId, std::move(registration.transportBindings));
         ownedRegistration.owner = owner;
         ownedRegistration.messageTypeToken = typeToken<TMessage>();
         ownedRegistration.invokeTyped = [invokeTyped =
@@ -298,7 +302,7 @@ class MessageBus
                std::views::filter([ownerKey = std::string(owner)](const OwnedHandlerRegistration& registration)
                                   { return registration.owner == ownerKey; }) |
                std::views::transform([](const OwnedHandlerRegistration& registration) -> std::string_view
-                                     { return registration.messageId; });
+                                     { return std::string_view(registration.messageId); });
     }
 
     [[nodiscard]] std::span<const MessageRegistrationDescriptor> registeredMessages() const
@@ -367,9 +371,10 @@ class MessageBus
         for (const MessageRegistrationDescriptor& registration : registrationDescriptors_)
         {
             snapshot.messages.push_back(Control::ControlCatalogEntry{
-                .messageId = std::string(registration.messageId),
-                .requestSchema = std::string(registration.messageSchema),
-                .responseSchema = std::string(registration.responseSchema),
+                .messageId = registration.messageId,
+                .requestSchema = registration.messageSchema,
+                .responseSchema = registration.responseSchema,
+                .transportBindings = registration.transportBindings,
             });
         }
 
@@ -384,7 +389,7 @@ class MessageBus
 
     struct OwnedHandlerRegistration : MessageRegistrationDescriptor
     {
-        std::string_view owner;
+        std::string owner;
         const void* messageTypeToken = nullptr;
         std::function<MessageDispatchResult<bool>(void*, const MessageContext&, void*)> invokeTyped;
         std::function<MessageDispatchResult<JsonDocument>(JsonObjectConst, const MessageContext&)> dispatchPayload;
@@ -421,6 +426,7 @@ class MessageBus
                 .messageId = registration.messageId,
                 .messageSchema = registration.messageSchema,
                 .responseSchema = registration.responseSchema,
+                .transportBindings = registration.transportBindings,
             });
         }
 
@@ -628,13 +634,25 @@ class MessageBus
         return Control::serializeControlCatalogSnapshot(controlCatalogSnapshot());
     }
 
-    [[nodiscard]] static constexpr MessageRegistrationDescriptor builtInControlCatalogDescriptor()
+    [[nodiscard]] static const MessageRegistrationDescriptor& builtInControlCatalogDescriptor()
     {
-        return MessageRegistrationDescriptor{
-            .messageId = Control::GetControlCatalogMessage::MessageId,
-            .messageSchema = Control::GetControlCatalogMessage::JsonSchema,
-            .responseSchema = Control::ControlCatalogSnapshot::JsonSchema,
+        static const MessageRegistrationDescriptor Descriptor{
+            .messageId = std::string(Control::GetControlCatalogMessage::MessageId),
+            .messageSchema = std::string(Control::GetControlCatalogMessage::JsonSchema),
+            .responseSchema = std::string(Control::ControlCatalogSnapshot::JsonSchema),
+            .transportBindings = Control::makeRequestReplyTransportBindings(
+                Control::GetControlCatalogMessage::MessageId,
+                {Control::makeHttpGetTransportBinding("/control/catalog")}, true),
         };
+
+        return Descriptor;
+    }
+
+    [[nodiscard]] static std::vector<Control::TransportBindingDescriptor>
+    resolveTransportBindings(std::string_view messageId, std::vector<Control::TransportBindingDescriptor> bindings)
+    {
+        (void)messageId;
+        return bindings;
     }
 
     [[nodiscard]] static JsonDocument makeErrorResponseDocument(std::string_view messageId,

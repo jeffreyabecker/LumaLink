@@ -10,7 +10,6 @@ namespace PicoLED
 {
 
 class Logger;
-
 class HttpModule : public Module
 {
   public:
@@ -32,6 +31,7 @@ class HttpModule : public Module
     IFileSystem* filesystem_ = nullptr;
     ITransportFactory* transportFactory_ = nullptr;
     Logger* logger_ = nullptr;
+    MessageBus* messageBus_ = nullptr;
     std::unique_ptr<HttpServer> server_{};
     bool started_ = false;
 };

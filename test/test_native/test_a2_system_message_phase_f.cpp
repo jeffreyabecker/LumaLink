@@ -23,6 +23,20 @@ using PicoLED::MsgBus::System::SystemMutationResponseJsonSchema;
 namespace
 {
 
+const PicoLED::MsgBus::Control::TransportBindingDescriptor*
+findBinding(const PicoLED::MsgBus::Control::ControlCatalogEntry& entry, const std::string_view transportId)
+{
+    for (const auto& binding : entry.transportBindings)
+    {
+        if (binding.transportId == transportId)
+        {
+            return &binding;
+        }
+    }
+
+    return nullptr;
+}
+
 class SystemMessageFixture
 {
   public:
@@ -40,8 +54,8 @@ ControlCatalogSnapshot dispatchControlCatalogSnapshotForTest(const MessageBus& b
 
 void test_system_phase_f_messages_use_http_like_ids()
 {
-    TEST_ASSERT_EQUAL_STRING("post /system/reboot", std::string(PostSystemRebootMessage::MessageId).c_str());
-    TEST_ASSERT_EQUAL_STRING("post /system/global-light-state",
+    TEST_ASSERT_EQUAL_STRING("system.reboot", std::string(PostSystemRebootMessage::MessageId).c_str());
+    TEST_ASSERT_EQUAL_STRING("system.global-light-state.set",
                              std::string(PostSystemGlobalLightStateMessage::MessageId).c_str());
 }
 
@@ -106,12 +120,30 @@ void test_system_phase_f_registration_descriptors_include_ported_messages()
 
     TEST_ASSERT_EQUAL_UINT32(2, catalog.registrationVersion);
     TEST_ASSERT_EQUAL_UINT32(3, static_cast<uint32_t>(catalog.messages.size()));
-    TEST_ASSERT_EQUAL_STRING("get /control/catalog", catalog.messages[0].messageId.c_str());
-    TEST_ASSERT_EQUAL_STRING("post /system/global-light-state", catalog.messages[1].messageId.c_str());
+    TEST_ASSERT_EQUAL_STRING("control.catalog.get", catalog.messages[0].messageId.c_str());
+    const auto* catalogHttpBinding = findBinding(catalog.messages[0], "http");
+    const auto* catalogWebsocketBinding = findBinding(catalog.messages[0], "websocket.rpc");
+    TEST_ASSERT_NOT_NULL(catalogHttpBinding);
+    TEST_ASSERT_NOT_NULL(catalogWebsocketBinding);
+    TEST_ASSERT_EQUAL_STRING("rest.GET", catalogHttpBinding->bindingKind.c_str());
+    TEST_ASSERT_EQUAL_STRING("/control/catalog", catalogHttpBinding->addressTemplate.c_str());
+    TEST_ASSERT_EQUAL_STRING("system.global-light-state.set", catalog.messages[1].messageId.c_str());
+    const auto* globalStateHttpBinding = findBinding(catalog.messages[1], "http");
+    const auto* globalStateWebsocketBinding = findBinding(catalog.messages[1], "websocket.rpc");
+    TEST_ASSERT_NOT_NULL(globalStateHttpBinding);
+    TEST_ASSERT_NOT_NULL(globalStateWebsocketBinding);
+    TEST_ASSERT_EQUAL_STRING("rest.POST", globalStateHttpBinding->bindingKind.c_str());
+    TEST_ASSERT_EQUAL_STRING("/system/global-light-state", globalStateHttpBinding->addressTemplate.c_str());
     TEST_ASSERT_TRUE(catalog.messages[2].requestSchema.empty());
     TEST_ASSERT_EQUAL_STRING(SystemGlobalLightStateJsonSchema.data(), catalog.messages[1].responseSchema.c_str());
-    TEST_ASSERT_EQUAL_STRING("post /system/reboot", catalog.messages[2].messageId.c_str());
+    TEST_ASSERT_EQUAL_STRING("system.reboot", catalog.messages[2].messageId.c_str());
     TEST_ASSERT_EQUAL_STRING(SystemMutationResponseJsonSchema.data(), catalog.messages[2].responseSchema.c_str());
+    const auto* rebootHttpBinding = findBinding(catalog.messages[2], "http");
+    const auto* rebootWebsocketBinding = findBinding(catalog.messages[2], "websocket.rpc");
+    TEST_ASSERT_NOT_NULL(rebootHttpBinding);
+    TEST_ASSERT_NOT_NULL(rebootWebsocketBinding);
+    TEST_ASSERT_EQUAL_STRING("rest.POST", rebootHttpBinding->bindingKind.c_str());
+    TEST_ASSERT_EQUAL_STRING("/system/reboot", rebootHttpBinding->addressTemplate.c_str());
 }
 
 } // namespace

@@ -115,7 +115,7 @@ const ControlCatalogEntry* findCatalogEntry(const ControlCatalogSnapshot& snapsh
 
 void test_effect_phase_f_message_uses_http_like_id()
 {
-    TEST_ASSERT_EQUAL_STRING("get /effects", std::string(GetEffectCatalogMessage::MessageId).c_str());
+    TEST_ASSERT_EQUAL_STRING("effects.catalog.get", std::string(GetEffectCatalogMessage::MessageId).c_str());
 }
 
 void test_effect_phase_f_typed_dispatch_returns_effect_catalog_snapshot()
@@ -177,16 +177,16 @@ void test_effect_phase_f_registration_descriptors_include_effect_catalog_message
 
     TEST_ASSERT_EQUAL_UINT32(1, catalog.registrationVersion);
     TEST_ASSERT_EQUAL_UINT32(2, static_cast<uint32_t>(catalog.messages.size()));
-    TEST_ASSERT_EQUAL_STRING("get /control/catalog", catalog.messages[0].messageId.c_str());
+    TEST_ASSERT_EQUAL_STRING("control.catalog.get", catalog.messages[0].messageId.c_str());
     TEST_ASSERT_NOT_NULL(effectDescriptor);
-    TEST_ASSERT_EQUAL_STRING("get /effects", effectDescriptor->messageId.c_str());
+    TEST_ASSERT_EQUAL_STRING("effects.catalog.get", effectDescriptor->messageId.c_str());
     TEST_ASSERT_TRUE(effectDescriptor->requestSchema.empty());
     TEST_ASSERT_EQUAL_STRING(EffectCatalogSnapshot::JsonSchema.data(), effectDescriptor->responseSchema.c_str());
 }
 
 void test_palette_phase_f_message_uses_http_like_id()
 {
-    TEST_ASSERT_EQUAL_STRING("get /palettes", std::string(GetPaletteCatalogMessage::MessageId).c_str());
+    TEST_ASSERT_EQUAL_STRING("palettes.catalog.get", std::string(GetPaletteCatalogMessage::MessageId).c_str());
 }
 
 void test_palette_phase_f_typed_dispatch_returns_palette_catalog_snapshot()
@@ -257,9 +257,9 @@ void test_palette_phase_f_registration_descriptors_include_palette_catalog_messa
 
     TEST_ASSERT_EQUAL_UINT32(1, catalog.registrationVersion);
     TEST_ASSERT_EQUAL_UINT32(2, static_cast<uint32_t>(catalog.messages.size()));
-    TEST_ASSERT_EQUAL_STRING("get /control/catalog", catalog.messages[0].messageId.c_str());
+    TEST_ASSERT_EQUAL_STRING("control.catalog.get", catalog.messages[0].messageId.c_str());
     TEST_ASSERT_NOT_NULL(paletteDescriptor);
-    TEST_ASSERT_EQUAL_STRING("get /palettes", paletteDescriptor->messageId.c_str());
+    TEST_ASSERT_EQUAL_STRING("palettes.catalog.get", paletteDescriptor->messageId.c_str());
     TEST_ASSERT_TRUE(paletteDescriptor->requestSchema.empty());
     TEST_ASSERT_EQUAL_STRING(PaletteCatalogSnapshot::JsonSchema.data(), paletteDescriptor->responseSchema.c_str());
 }

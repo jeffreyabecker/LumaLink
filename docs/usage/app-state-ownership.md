@@ -69,8 +69,9 @@ Current concrete roots in code:
 
 New-path ownership note:
 
-- The unified message-bus runtime under `src/msgbus/` is implemented today as a parallel-port seam rather than as the active app-level control root.
-- Until caller migration begins, the new-path `MessageBus`, endpoint registrar, JSON binding registry, and `JsonDocument` dispatcher should be treated as control-boundary infrastructure owned by whichever future control integration root instantiates them.
+- The unified message-bus runtime under `src/msgbus/` is implemented today as a live app-owned control-boundary registry plus a still-in-progress adapter migration seam.
+- `App` now owns the shared `MessageBus` instance and publishes it through `ServiceRegistry`, while transport adapters and future control integration layers consume that shared registry.
+- JSON binding registries and module-facing `JsonDocument` dispatch wrappers remain control-boundary infrastructure owned by whichever integration root exposes them.
 - That state should remain startup-built and read-mostly after registration, just like the legacy control registries.
 
 ## State Inventory
@@ -123,7 +124,7 @@ Notes:
 Notes:
 
 - `EffectManager` and the message registration tables use unsynchronized `std::vector` storage. They should be treated as startup-built registries that become read-mostly once `App::configure()` completes.
-- The same startup-built, read-mostly rule should apply to the new `src/msgbus/` registration tables and JSON binding registry once the unified path is wired into the live control graph.
+- The same startup-built, read-mostly rule should apply to the new `src/msgbus/` registration tables, transport-exposure metadata, and JSON binding registry once startup registration is complete.
 - `CommandBus` no longer owns a separate validator registry; command handlers own staged validation orchestration and return validation failures through the command execution seam.
 - The new `src/msgbus/` runtime keeps transport serialization out of the typed bus itself; JSON decode and encode ownership belongs to explicit control-boundary bindings and the `JsonDocument` dispatcher wrapper.
 - `ControlDispatcher` now uses the detailed command execution path so transport response envelopes can preserve the full validation-error vector while keeping the legacy top-level error code/message fields stable.

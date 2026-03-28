@@ -3,9 +3,11 @@
 #include <HttpServerAdvanced.h>
 
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 
+#include "msgbus/MessageBus.h"
 #include "observability/Logger.h"
 #include "platform/ITransportFactory.h"
 
@@ -17,6 +19,228 @@ namespace
 
 constexpr uint16_t DefaultHttpPort = 80;
 constexpr uint16_t HttpModuleRank = 10;
+constexpr std::string_view HttpSource = "http";
+constexpr std::string_view ApiPrefix = "/api";
+
+using HandlerResult = HttpServerAdvanced::IHttpHandler::HandlerResult;
+
+[[nodiscard]] std::string mountApiRoute(std::string_view addressTemplate)
+{
+    std::string route(ApiPrefix);
+    if (!addressTemplate.starts_with('/'))
+    {
+        route += '/';
+    }
+
+    route += addressTemplate;
+    return route;
+}
+
+[[nodiscard]] HttpServerAdvanced::HttpStatus successStatusForBinding(std::string_view successSemantic)
+{
+    if (successSemantic == "http.202")
+    {
+        return HttpServerAdvanced::HttpStatus::Accepted();
+    }
+
+    if (successSemantic == "http.204")
+    {
+        return HttpServerAdvanced::HttpStatus::NoContent();
+    }
+
+    return HttpServerAdvanced::HttpStatus::Ok();
+}
+
+[[nodiscard]] HttpServerAdvanced::HttpStatus errorStatusForCode(std::string_view code)
+{
+    if (code == MessagePayloadInvalidCode || code == MessageRequestInvalidCode)
+    {
+        return HttpServerAdvanced::HttpStatus::BadRequest();
+    }
+
+    if (code == MessageNotSupportedCode || code.ends_with("NOT_FOUND"))
+    {
+        return HttpServerAdvanced::HttpStatus::NotFound();
+    }
+
+    return HttpServerAdvanced::HttpStatus::InternalServerError();
+}
+
+[[nodiscard]] JsonDocument makeHttpErrorBody(std::string_view code, std::string_view message)
+{
+    JsonDocument document;
+    JsonObject json = document.to<JsonObject>();
+    json["ok"] = false;
+    json["code"] = code.data();
+    json["message"] = message.data();
+    return document;
+}
+
+[[nodiscard]] HandlerResult makeJsonResult(const HttpServerAdvanced::HttpStatus& status, const JsonDocument& document)
+{
+    return HttpServerAdvanced::HandlerResult::responseResult(
+        HttpServerAdvanced::JsonResponse::create(status, document));
+}
+
+[[nodiscard]] std::optional<JsonDocument>
+buildQueryPayload(const HttpServerAdvanced::HttpContext& context,
+                  const PicoLED::MsgBus::Control::TransportBindingDescriptor& binding)
+{
+    JsonDocument document;
+    JsonObject payload = document.to<JsonObject>();
+
+    for (const PicoLED::MsgBus::Control::TransportBindingParameter& parameter : binding.parameters)
+    {
+        if (parameter.sourceKind != "query")
+        {
+            return std::nullopt;
+        }
+
+        const std::optional<std::string> value = context.uriView().queryView().get(parameter.sourceName);
+        if (!value.has_value())
+        {
+            if (parameter.required)
+            {
+                return std::nullopt;
+            }
+
+            continue;
+        }
+
+        payload[parameter.payloadField.c_str()] = value->c_str();
+    }
+
+    return document;
+}
+
+[[nodiscard]] HandlerResult dispatchHttpBinding(MessageBus& messageBus,
+                                                const PicoLED::MsgBus::MessageRegistrationDescriptor& registration,
+                                                const PicoLED::MsgBus::Control::TransportBindingDescriptor& binding,
+                                                JsonDocument payloadDocument)
+{
+    JsonDocument requestDocument;
+    JsonObject requestJson = requestDocument.to<JsonObject>();
+    requestJson["messageId"] = registration.messageId.c_str();
+
+    const JsonObjectConst payload = payloadDocument.as<JsonObjectConst>();
+    if (!payload.isNull())
+    {
+        requestJson["payload"] = payload;
+    }
+
+    const JsonDocument responseDocument = messageBus.dispatchToJsonDocument(requestDocument.as<JsonObjectConst>(), HttpSource);
+    const JsonObjectConst responseJson = responseDocument.as<JsonObjectConst>();
+    if (!(responseJson["ok"] | false))
+    {
+        return makeJsonResult(errorStatusForCode(responseJson["code"] | "MSG_DISPATCH_FAILED"), responseDocument);
+    }
+
+    const HttpServerAdvanced::HttpStatus status = successStatusForBinding(binding.successSemantic);
+    if (status == HttpServerAdvanced::HttpStatus::NoContent())
+    {
+        return HttpServerAdvanced::HandlerResult::responseResult(
+            HttpServerAdvanced::StringResponse::create(status, std::string_view{"text/plain"}, std::string_view{""}));
+    }
+
+    JsonDocument responseBody;
+    const JsonVariantConst payloadJson = responseJson["payload"].as<JsonVariantConst>();
+    if (payloadJson.isNull())
+    {
+        responseBody.to<JsonObject>();
+    }
+    else
+    {
+        responseBody.set(payloadJson);
+    }
+
+    return makeJsonResult(status, responseBody);
+}
+
+[[nodiscard]] bool registerHttpBinding(HttpServerAdvanced::WebServerConfig& config, MessageBus& messageBus,
+                                       const PicoLED::MsgBus::MessageRegistrationDescriptor& registration,
+                                       const PicoLED::MsgBus::Control::TransportBindingDescriptor& binding,
+                                       Logger* logger)
+{
+    const std::string route = mountApiRoute(binding.addressTemplate);
+
+    if (binding.bindingKind == "rest.GET")
+    {
+        const HttpServerAdvanced::GetRequest::InvocationWithoutParams handler =
+            [&messageBus, registration, binding](HttpServerAdvanced::HttpContext& context) -> HandlerResult
+        {
+            JsonDocument emptyPayload;
+            std::optional<JsonDocument> payloadDocument;
+            if (!binding.parameters.empty())
+            {
+                payloadDocument = buildQueryPayload(context, binding);
+                if (!payloadDocument.has_value())
+                {
+                    return makeJsonResult(HttpServerAdvanced::HttpStatus::BadRequest(),
+                                          makeHttpErrorBody(MessageRequestInvalidCode,
+                                                            "Required query parameters are missing or unsupported"));
+                }
+            }
+
+            return dispatchHttpBinding(messageBus, registration, binding,
+                                       payloadDocument.has_value() ? std::move(*payloadDocument) : std::move(emptyPayload));
+        };
+
+        config.on<HttpServerAdvanced::GetRequest>(route.c_str(), handler);
+        return true;
+    }
+
+    if (binding.bindingKind == "rest.POST" || binding.bindingKind == "rest.PUT" || binding.bindingKind == "rest.DELETE")
+    {
+        const HttpServerAdvanced::Json::InvocationWithoutParams handler =
+            [&messageBus, registration, binding](HttpServerAdvanced::HttpContext& context,
+                                                 JsonDocument&& body) -> HandlerResult
+        {
+            if (HttpServerAdvanced::Json::deserializationError(context) != nullptr)
+            {
+                return makeJsonResult(HttpServerAdvanced::HttpStatus::BadRequest(),
+                                      makeHttpErrorBody(MessageRequestInvalidCode, "Request body is not valid JSON"));
+            }
+
+            JsonObjectConst payload = body.as<JsonObjectConst>();
+            if (!body.as<JsonVariantConst>().isNull() && payload.isNull())
+            {
+                return makeJsonResult(HttpServerAdvanced::HttpStatus::BadRequest(),
+                                      makeHttpErrorBody(MessageRequestInvalidCode,
+                                                        "Request body must be a JSON object"));
+            }
+
+            return dispatchHttpBinding(messageBus, registration, binding, std::move(body));
+        };
+
+        config.on<HttpServerAdvanced::Json>(route.c_str(), handler);
+        return true;
+    }
+
+    if (logger != nullptr)
+    {
+        logger->warn("HTTP module skipped unsupported transport binding kind",
+                     std::string("http-binding:") + binding.bindingKind);
+    }
+
+    return false;
+}
+
+void registerGeneratedHttpRoutes(HttpServerAdvanced::WebServerConfig& config, MessageBus& messageBus, Logger* logger)
+{
+    for (const PicoLED::MsgBus::MessageRegistrationDescriptor& registration : messageBus.registeredMessages())
+    {
+        for (const PicoLED::MsgBus::Control::TransportBindingDescriptor& binding : registration.transportBindings)
+        {
+            if (binding.transportId != "http")
+            {
+                continue;
+            }
+
+            const bool registered = registerHttpBinding(config, messageBus, registration, binding, logger);
+            (void)registered;
+        }
+    }
+}
 
 } // namespace
 
@@ -31,6 +255,7 @@ bool HttpModule::initialize(ServiceRegistry& services)
     filesystem_ = services.find<IFileSystem>(ServiceRegistry::FileSystemServiceTag);
     logger_ = services.find<Logger>(ServiceRegistry::LoggerServiceTag);
     transportFactory_ = services.find<ITransportFactory>(ServiceRegistry::HttpTransportFactoryServiceTag);
+    messageBus_ = services.find<MessageBus>(ServiceRegistry::MessageBusServiceTag);
     return true;
 }
 
@@ -45,6 +270,11 @@ bool HttpModule::configure(ServiceRegistry& services)
     if (transportFactory_ == nullptr)
     {
         transportFactory_ = services.find<ITransportFactory>(ServiceRegistry::HttpTransportFactoryServiceTag);
+    }
+
+    if (messageBus_ == nullptr)
+    {
+        messageBus_ = services.find<MessageBus>(ServiceRegistry::MessageBusServiceTag);
     }
 
     if (transportFactory_ == nullptr)
@@ -161,6 +391,11 @@ bool HttpModule::configureRoutes()
             std::string_view{"PicoLED HTTP module online"}));
     };
     config.on<HttpServerAdvanced::GetRequest>("/api/", rootHandler);
+
+    if (messageBus_ != nullptr)
+    {
+        registerGeneratedHttpRoutes(config, *messageBus_, logger_);
+    }
 
     const HttpServerAdvanced::IHttpHandler::InvocationCallback notFoundHandler =
         [](HttpServerAdvanced::HttpContext&) -> HttpServerAdvanced::IHttpHandler::HandlerResult

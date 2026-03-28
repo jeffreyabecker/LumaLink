@@ -24,6 +24,7 @@ This document complements:
 - [08-control-interfaces.md](../vision-plan/08-control-interfaces.md)
 - [A2-configuration-and-cqrs-control-core.md](../backlog/plan/architecture/A2-configuration-and-cqrs-control-core.md)
 - [00-execution-backlog-seed.md](../backlog/task-lists/00-execution-backlog-seed.md)
+- [msgbus-transport-bindings.md](./msgbus-transport-bindings.md)
 
 ## The Boundary
 
@@ -111,7 +112,14 @@ In the unified message path, this same boundary also owns:
 
 - message-id keyed JSON decode/encode bindings,
 - endpoint-registration helpers that wire typed handlers plus JSON bindings together,
+- transport-exposure metadata that tells adapters which operations can be projected onto HTTP, websocket RPC, or future transport surfaces,
 - `JsonDocument` request/response dispatch wrappers for adapters or modules that should not depend on typed message-bus details.
+
+Transport-binding metadata rule:
+
+- `transportId`, `bindingKind`, `addressTemplate`, parameter-source mapping, and transport success policy belong to the control-boundary metadata layer, not to command/query/read-model DTO headers.
+- Adapters may consume that metadata to generate routes or envelopes, but the metadata should remain descriptive rather than becoming handwritten adapter code in each domain.
+- The stable vocabulary for those fields is defined in [msgbus-transport-bindings.md](./msgbus-transport-bindings.md).
 
 Unified message registration rule:
 

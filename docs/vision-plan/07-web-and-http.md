@@ -9,6 +9,7 @@ Architecture rule:
 - The HTTP/REST control surface is hosted by the `http` module.
 - The browser UI is a peer client of the same command/query contracts and should be extended through module metadata and `ui.extensions.*` contributions.
 - Serial, DDP, HTTP, and web-facing control surfaces all participate through the module system rather than through a special out-of-band control path.
+- Generated REST routes should come from shared msgbus transport-binding metadata rather than accumulating handwritten per-route boilerplate for baseline control operations.
 
 ---
 
@@ -120,6 +121,13 @@ Core 1 (Render Task):
 The core API covers the rendering pipeline and discovery. Everything else — device info, network config, MQTT, buttons, OTA — is served by the owning module at its own `/api/<module>/...` prefix.
 
 Even these core routes are hosted by the `http` module. They remain "core" in data ownership, but their transport surface is still module-hosted and should follow the same discovery, lifecycle, and enable/disable rules as other module APIs.
+
+Generated-adapter rule:
+
+- The `http` module should enumerate `MessageBus::registeredMessages()` and project only bindings whose `transportId` is `http`.
+- Binding `addressTemplate` values are transport-local and must be mounted under the shared `/api` prefix by the adapter. Registrations should use `/system/reboot`, not `/api/system/reboot`.
+- The first generated pass should stay narrow: `rest.GET`, `rest.POST`, `rest.PUT`, and `rest.DELETE`; query-bound GET parameters; JSON-body dispatch for write routes; skip unsupported binding shapes rather than inventing adapter-specific behavior.
+- The stable vocabulary for `transportId`, `bindingKind`, `sourceKind`, and `successSemantic` is defined in [../usage/msgbus-transport-bindings.md](../usage/msgbus-transport-bindings.md).
 
 Preset note:
 

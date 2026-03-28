@@ -64,14 +64,14 @@ struct SystemGlobalLightState
 
 struct PostSystemRebootMessage
 {
-    static constexpr std::string_view MessageId = "post /system/reboot";
+    static constexpr std::string_view MessageId = "system.reboot";
 
     using Result = SystemMutationResponse;
 };
 
 struct PostSystemGlobalLightStateMessage
 {
-    static constexpr std::string_view MessageId = "post /system/global-light-state";
+    static constexpr std::string_view MessageId = "system.global-light-state.set";
     static constexpr std::string_view JsonSchema = SystemGlobalLightStateJsonSchema;
 
     using Result = SystemGlobalLightState;

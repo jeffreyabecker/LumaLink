@@ -62,6 +62,8 @@ handleGetEffectCatalogMessage(const EffectManager& effectManager, GetEffectCatal
             .messageId = GetEffectCatalogMessage::MessageId,
             .messageSchema = {},
             .responseSchema = EffectCatalogSnapshot::JsonSchema,
+            .transportBindings = Control::makeRequestReplyTransportBindings(
+                GetEffectCatalogMessage::MessageId, {Control::makeHttpGetTransportBinding("/effects")}),
             .invoke = [&effectManager](GetEffectCatalogMessage&& message,
                                        const MessageContext& context) -> MessageDispatchResult<EffectCatalogSnapshot>
             { return Detail::handleGetEffectCatalogMessage(effectManager, std::move(message), context); },

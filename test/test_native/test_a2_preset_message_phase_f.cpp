@@ -75,10 +75,10 @@ class PresetMessageFixture
 
 void test_preset_phase_f_messages_use_http_like_ids()
 {
-    TEST_ASSERT_EQUAL_STRING("get /presets/keys", std::string(GetPresetKeysMessage::MessageId).c_str());
-    TEST_ASSERT_EQUAL_STRING("get /presets/value", std::string(GetPresetValueMessage::MessageId).c_str());
-    TEST_ASSERT_EQUAL_STRING("put /presets/value", std::string(SetPresetValueMessage::MessageId).c_str());
-    TEST_ASSERT_EQUAL_STRING("delete /presets/value", std::string(RemovePresetValueMessage::MessageId).c_str());
+    TEST_ASSERT_EQUAL_STRING("presets.keys.get", std::string(GetPresetKeysMessage::MessageId).c_str());
+    TEST_ASSERT_EQUAL_STRING("presets.value.get", std::string(GetPresetValueMessage::MessageId).c_str());
+    TEST_ASSERT_EQUAL_STRING("presets.value.set", std::string(SetPresetValueMessage::MessageId).c_str());
+    TEST_ASSERT_EQUAL_STRING("presets.value.remove", std::string(RemovePresetValueMessage::MessageId).c_str());
 }
 
 void test_preset_phase_f_typed_dispatch_returns_keys_and_values()

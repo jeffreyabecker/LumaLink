@@ -788,6 +788,9 @@ handleGetRenderingSegmentStateMessage(RenderingManager& renderingManager, GetRen
                    .messageId = PostRenderingOutputsMessage::MessageId,
                    .messageSchema = PostRenderingOutputsMessage::JsonSchema,
                    .responseSchema = RenderingMutationResponseJsonSchema,
+                   .transportBindings = Control::makeRequestReplyTransportBindings(
+                       PostRenderingOutputsMessage::MessageId,
+                       {Control::makeHttpPostTransportBinding("/rendering/outputs")}),
                    .invoke = [&renderingManager](PostRenderingOutputsMessage&& message, const MessageContext& context)
                        -> MessageDispatchResult<RenderingMutationResponse>
                    { return Detail::handlePostRenderingOutputsMessage(renderingManager, std::move(message), context); },
@@ -800,6 +803,9 @@ handleGetRenderingSegmentStateMessage(RenderingManager& renderingManager, GetRen
                    .messageId = DeleteRenderingOutputMessage::MessageId,
                    .messageSchema = DeleteRenderingOutputMessage::JsonSchema,
                    .responseSchema = RenderingMutationResponseJsonSchema,
+                   .transportBindings = Control::makeRequestReplyTransportBindings(
+                       DeleteRenderingOutputMessage::MessageId,
+                       {Control::makeHttpDeleteTransportBinding("/rendering/output")}),
                    .invoke = [&renderingManager](DeleteRenderingOutputMessage&& message, const MessageContext& context)
                        -> MessageDispatchResult<RenderingMutationResponse>
                    {
@@ -814,6 +820,9 @@ handleGetRenderingSegmentStateMessage(RenderingManager& renderingManager, GetRen
                    .messageId = PostRenderingSegmentsMessage::MessageId,
                    .messageSchema = PostRenderingSegmentsMessage::JsonSchema,
                    .responseSchema = RenderingMutationResponseJsonSchema,
+                   .transportBindings = Control::makeRequestReplyTransportBindings(
+                       PostRenderingSegmentsMessage::MessageId,
+                       {Control::makeHttpPostTransportBinding("/rendering/segments")}),
                    .invoke = [&renderingManager](PostRenderingSegmentsMessage&& message, const MessageContext& context)
                        -> MessageDispatchResult<RenderingMutationResponse>
                    {
@@ -828,6 +837,9 @@ handleGetRenderingSegmentStateMessage(RenderingManager& renderingManager, GetRen
                    .messageId = DeleteRenderingSegmentDefinitionMessage::MessageId,
                    .messageSchema = DeleteRenderingSegmentDefinitionMessage::JsonSchema,
                    .responseSchema = RenderingMutationResponseJsonSchema,
+                   .transportBindings = Control::makeRequestReplyTransportBindings(
+                       DeleteRenderingSegmentDefinitionMessage::MessageId,
+                       {Control::makeHttpDeleteTransportBinding("/rendering/segment-definition")}),
                    .invoke = [&renderingManager](
                                  DeleteRenderingSegmentDefinitionMessage&& message,
                                  const MessageContext& context) -> MessageDispatchResult<RenderingMutationResponse>
@@ -843,6 +855,9 @@ handleGetRenderingSegmentStateMessage(RenderingManager& renderingManager, GetRen
                                           .messageId = PutRenderingSegmentStateMessage::MessageId,
                                           .messageSchema = PutRenderingSegmentStateMessage::JsonSchema,
                                           .responseSchema = RenderingMutationResponseJsonSchema,
+                                          .transportBindings = Control::makeRequestReplyTransportBindings(
+                                              PutRenderingSegmentStateMessage::MessageId,
+                                              {Control::makeHttpPutTransportBinding("/rendering/segment-state")}),
                                           .invoke = [&renderingManager](PutRenderingSegmentStateMessage&& message,
                                                                         const MessageContext& context)
                                               -> MessageDispatchResult<RenderingMutationResponse>
@@ -858,6 +873,9 @@ handleGetRenderingSegmentStateMessage(RenderingManager& renderingManager, GetRen
                                           .messageId = DeleteRenderingSegmentStateMessage::MessageId,
                                           .messageSchema = DeleteRenderingSegmentStateMessage::JsonSchema,
                                           .responseSchema = RenderingMutationResponseJsonSchema,
+                                          .transportBindings = Control::makeRequestReplyTransportBindings(
+                                              DeleteRenderingSegmentStateMessage::MessageId,
+                                              {Control::makeHttpDeleteTransportBinding("/rendering/segment-state")}),
                                           .invoke = [&renderingManager](DeleteRenderingSegmentStateMessage&& message,
                                                                         const MessageContext& context)
                                               -> MessageDispatchResult<RenderingMutationResponse>
@@ -874,6 +892,9 @@ handleGetRenderingSegmentStateMessage(RenderingManager& renderingManager, GetRen
                    .messageId = PutRenderingSegmentStateRenderModeMessage::MessageId,
                    .messageSchema = PutRenderingSegmentStateRenderModeMessage::JsonSchema,
                    .responseSchema = RenderingMutationResponseJsonSchema,
+                   .transportBindings = Control::makeRequestReplyTransportBindings(
+                       PutRenderingSegmentStateRenderModeMessage::MessageId,
+                       {Control::makeHttpPutTransportBinding("/rendering/segment-state/render-mode")}),
                    .invoke = [&renderingManager](
                                  PutRenderingSegmentStateRenderModeMessage&& message,
                                  const MessageContext& context) -> MessageDispatchResult<RenderingMutationResponse>
@@ -890,6 +911,9 @@ handleGetRenderingSegmentStateMessage(RenderingManager& renderingManager, GetRen
                    .messageId = PutRenderingSegmentStatePaletteMessage::MessageId,
                    .messageSchema = PutRenderingSegmentStatePaletteMessage::JsonSchema,
                    .responseSchema = RenderingMutationResponseJsonSchema,
+                   .transportBindings = Control::makeRequestReplyTransportBindings(
+                       PutRenderingSegmentStatePaletteMessage::MessageId,
+                       {Control::makeHttpPutTransportBinding("/rendering/segment-state/palette")}),
                    .invoke = [&renderingManager](
                                  PutRenderingSegmentStatePaletteMessage&& message,
                                  const MessageContext& context) -> MessageDispatchResult<RenderingMutationResponse>
@@ -906,6 +930,9 @@ handleGetRenderingSegmentStateMessage(RenderingManager& renderingManager, GetRen
                    .messageId = PutRenderingSegmentStateEffectStageMessage::MessageId,
                    .messageSchema = PutRenderingSegmentStateEffectStageMessage::JsonSchema,
                    .responseSchema = RenderingMutationResponseJsonSchema,
+                   .transportBindings = Control::makeRequestReplyTransportBindings(
+                       PutRenderingSegmentStateEffectStageMessage::MessageId,
+                       {Control::makeHttpPutTransportBinding("/rendering/segment-state/effect-stage")}),
                    .invoke = [&renderingManager](
                                  PutRenderingSegmentStateEffectStageMessage&& message,
                                  const MessageContext& context) -> MessageDispatchResult<RenderingMutationResponse>
@@ -922,6 +949,9 @@ handleGetRenderingSegmentStateMessage(RenderingManager& renderingManager, GetRen
                    .messageId = DeleteRenderingSegmentStateEffectStageMessage::MessageId,
                    .messageSchema = DeleteRenderingSegmentStateEffectStageMessage::JsonSchema,
                    .responseSchema = RenderingMutationResponseJsonSchema,
+                   .transportBindings = Control::makeRequestReplyTransportBindings(
+                       DeleteRenderingSegmentStateEffectStageMessage::MessageId,
+                       {Control::makeHttpDeleteTransportBinding("/rendering/segment-state/effect-stage")}),
                    .invoke = [&renderingManager](
                                  DeleteRenderingSegmentStateEffectStageMessage&& message,
                                  const MessageContext& context) -> MessageDispatchResult<RenderingMutationResponse>
@@ -938,6 +968,9 @@ handleGetRenderingSegmentStateMessage(RenderingManager& renderingManager, GetRen
                    .messageId = PutRenderingSegmentStateEffectStagesMessage::MessageId,
                    .messageSchema = PutRenderingSegmentStateEffectStagesMessage::JsonSchema,
                    .responseSchema = RenderingMutationResponseJsonSchema,
+                   .transportBindings = Control::makeRequestReplyTransportBindings(
+                       PutRenderingSegmentStateEffectStagesMessage::MessageId,
+                       {Control::makeHttpPutTransportBinding("/rendering/segment-state/effect-stages")}),
                    .invoke = [&renderingManager](
                                  PutRenderingSegmentStateEffectStagesMessage&& message,
                                  const MessageContext& context) -> MessageDispatchResult<RenderingMutationResponse>
@@ -954,6 +987,9 @@ handleGetRenderingSegmentStateMessage(RenderingManager& renderingManager, GetRen
                    .messageId = PutRenderingSegmentStateDisplayMessage::MessageId,
                    .messageSchema = PutRenderingSegmentStateDisplayMessage::JsonSchema,
                    .responseSchema = RenderingMutationResponseJsonSchema,
+                   .transportBindings = Control::makeRequestReplyTransportBindings(
+                       PutRenderingSegmentStateDisplayMessage::MessageId,
+                       {Control::makeHttpPutTransportBinding("/rendering/segment-state/display")}),
                    .invoke = [&renderingManager](
                                  PutRenderingSegmentStateDisplayMessage&& message,
                                  const MessageContext& context) -> MessageDispatchResult<RenderingMutationResponse>
@@ -970,42 +1006,59 @@ handleGetRenderingSegmentStateMessage(RenderingManager& renderingManager, GetRen
                    .messageId = GetRenderingOutputMessage::MessageId,
                    .messageSchema = GetRenderingOutputMessage::JsonSchema,
                    .responseSchema = RenderingOutputSnapshot::JsonSchema,
+                   .transportBindings = Control::makeRequestReplyTransportBindings(
+                       GetRenderingOutputMessage::MessageId,
+                       {Control::makeHttpGetTransportBinding(
+                           "/rendering/output",
+                           {Control::makeTransportBindingParameter("query", "outputKey", "outputKey")})}),
                    .invoke = [&renderingManager](GetRenderingOutputMessage&& message, const MessageContext& context)
                        -> MessageDispatchResult<RenderingOutputSnapshot>
                    { return Detail::handleGetRenderingOutputMessage(renderingManager, std::move(message), context); },
                    .deserializePayload = Detail::parseGetRenderingOutputMessage,
                    .serializeResult = Detail::serializeRenderingOutputSnapshotResult,
                }) &&
-           messageBus.registerHandler(Detail::RenderingOwner,
-                                      HandlerRegistration<GetRenderingSegmentDefinitionMessage>{
-                                          .messageId = GetRenderingSegmentDefinitionMessage::MessageId,
-                                          .messageSchema = GetRenderingSegmentDefinitionMessage::JsonSchema,
-                                          .responseSchema = RenderingSegmentDefinitionSnapshot::JsonSchema,
-                                          .invoke = [&renderingManager](GetRenderingSegmentDefinitionMessage&& message,
-                                                                        const MessageContext& context)
-                                              -> MessageDispatchResult<RenderingSegmentDefinitionSnapshot>
-                                          {
-                                              return Detail::handleGetRenderingSegmentDefinitionMessage(
-                                                  renderingManager, std::move(message), context);
-                                          },
-                                          .deserializePayload = Detail::parseGetRenderingSegmentDefinitionMessage,
-                                          .serializeResult = Detail::serializeRenderingSegmentDefinitionSnapshotResult,
-                                      }) &&
-           messageBus.registerHandler(Detail::RenderingOwner,
-                                      HandlerRegistration<GetRenderingSegmentStateMessage>{
-                                          .messageId = GetRenderingSegmentStateMessage::MessageId,
-                                          .messageSchema = GetRenderingSegmentStateMessage::JsonSchema,
-                                          .responseSchema = RenderingSegmentStateSnapshot::JsonSchema,
-                                          .invoke = [&renderingManager](GetRenderingSegmentStateMessage&& message,
-                                                                        const MessageContext& context)
-                                              -> MessageDispatchResult<RenderingSegmentStateSnapshot>
-                                          {
-                                              return Detail::handleGetRenderingSegmentStateMessage(
-                                                  renderingManager, std::move(message), context);
-                                          },
-                                          .deserializePayload = Detail::parseGetRenderingSegmentStateMessage,
-                                          .serializeResult = Detail::serializeRenderingSegmentStateSnapshotResult,
-                                      });
+           messageBus.registerHandler(
+               Detail::RenderingOwner,
+               HandlerRegistration<GetRenderingSegmentDefinitionMessage>{
+                   .messageId = GetRenderingSegmentDefinitionMessage::MessageId,
+                   .messageSchema = GetRenderingSegmentDefinitionMessage::JsonSchema,
+                   .responseSchema = RenderingSegmentDefinitionSnapshot::JsonSchema,
+                   .transportBindings = Control::makeRequestReplyTransportBindings(
+                       GetRenderingSegmentDefinitionMessage::MessageId,
+                       {Control::makeHttpGetTransportBinding(
+                           "/rendering/segment-definition",
+                           {Control::makeTransportBindingParameter("query", "segmentKey", "segmentKey")})}),
+                   .invoke = [&renderingManager](GetRenderingSegmentDefinitionMessage&& message,
+                                                 const MessageContext& context)
+                       -> MessageDispatchResult<RenderingSegmentDefinitionSnapshot>
+                   {
+                       return Detail::handleGetRenderingSegmentDefinitionMessage(renderingManager, std::move(message),
+                                                                                 context);
+                   },
+                   .deserializePayload = Detail::parseGetRenderingSegmentDefinitionMessage,
+                   .serializeResult = Detail::serializeRenderingSegmentDefinitionSnapshotResult,
+               }) &&
+           messageBus.registerHandler(
+               Detail::RenderingOwner,
+               HandlerRegistration<GetRenderingSegmentStateMessage>{
+                   .messageId = GetRenderingSegmentStateMessage::MessageId,
+                   .messageSchema = GetRenderingSegmentStateMessage::JsonSchema,
+                   .responseSchema = RenderingSegmentStateSnapshot::JsonSchema,
+                   .transportBindings = Control::makeRequestReplyTransportBindings(
+                       GetRenderingSegmentStateMessage::MessageId,
+                       {Control::makeHttpGetTransportBinding(
+                           "/rendering/segment-state",
+                           {Control::makeTransportBindingParameter("query", "segmentKey", "segmentKey")})}),
+                   .invoke = [&renderingManager](
+                                 GetRenderingSegmentStateMessage&& message,
+                                 const MessageContext& context) -> MessageDispatchResult<RenderingSegmentStateSnapshot>
+                   {
+                       return Detail::handleGetRenderingSegmentStateMessage(renderingManager, std::move(message),
+                                                                            context);
+                   },
+                   .deserializePayload = Detail::parseGetRenderingSegmentStateMessage,
+                   .serializeResult = Detail::serializeRenderingSegmentStateSnapshotResult,
+               });
 }
 
 } // namespace PicoLED::MsgBus::Rendering
