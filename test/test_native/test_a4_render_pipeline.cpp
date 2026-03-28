@@ -21,6 +21,7 @@
 #include "render/BaseEffect.h"
 #include "platform/native/InMemoryRenderCommandQueue.h"
 #include "render/FillEffect.h"
+#include "render/OutputFactory.h"
 #include "render/RenderPipeline.h"
 #include "render/RenderStateTypes.h"
 #include "render/WaveformEngine.h"
@@ -34,6 +35,7 @@ using PicoLED::EffectManager;
 using PicoLED::EffectsCoreModule;
 using PicoLED::InMemoryRenderCommandQueue;
 using PicoLED::OutputConfig;
+using PicoLED::OutputFactory;
 using PicoLED::OutputKind;
 using PicoLED::OutputsConfig;
 using PicoLED::PaletteCatalogStore;
@@ -568,7 +570,8 @@ void test_render_pipeline_renders_on_fixed_tick_schedule()
                                                                              return effect;
                                                                          })));
 
-    RenderPipeline pipeline(renderQueue.queue, &effectManager, &paletteManager);
+    OutputFactory outputFactory;
+    RenderPipeline pipeline(renderQueue.queue, outputFactory, &effectManager, &paletteManager);
     FakePixelBus* busPtr = adoptFakeBus(pipeline, "main", 3);
     TEST_ASSERT_TRUE(renderingManager.upsertSegment(makeConfiguredSegment("main", "aurora", "counting")));
 
@@ -613,7 +616,8 @@ void test_render_pipeline_renders_multiple_registered_segments_per_frame()
     TEST_ASSERT_TRUE(effectManager.registerEffect(makeEffectRegistration(
         "accent-solid", []() { return std::make_unique<SolidColorEffect>(PicoLED::Color{0, 2000, 0, 0, 0}, 20); })));
 
-    RenderPipeline pipeline(renderQueue.queue, &effectManager, &paletteManager);
+    OutputFactory outputFactory;
+    RenderPipeline pipeline(renderQueue.queue, outputFactory, &effectManager, &paletteManager);
     FakePixelBus* mainBusPtr = adoptFakeBus(pipeline, "main", 2);
     FakePixelBus* accentBusPtr = adoptFakeBus(pipeline, "accent", 2);
     TEST_ASSERT_TRUE(renderingManager.upsertSegment(makeConfiguredSegment("main", "aurora", "main-solid")));
@@ -662,7 +666,8 @@ void test_render_pipeline_keeps_rendering_when_output_is_busy()
                                                                              return effect;
                                                                          })));
 
-    RenderPipeline pipeline(renderQueue.queue, &effectManager, &paletteManager);
+    OutputFactory outputFactory;
+    RenderPipeline pipeline(renderQueue.queue, outputFactory, &effectManager, &paletteManager);
     busPtr = adoptFakeBus(pipeline, "main", std::move(bus));
     TEST_ASSERT_TRUE(renderingManager.upsertSegment(makeConfiguredSegment("main", "aurora", "counting")));
 
@@ -688,7 +693,8 @@ void test_render_pipeline_samples_selected_static_palette_through_default_effect
     TEST_ASSERT_TRUE(paletteManager.begin());
     TEST_ASSERT_TRUE(renderingManager.begin());
 
-    RenderPipeline pipeline(renderQueue.queue, nullptr, &paletteManager);
+    OutputFactory outputFactory;
+    RenderPipeline pipeline(renderQueue.queue, outputFactory, nullptr, &paletteManager);
     FakePixelBus* busPtr = adoptFakeBus(pipeline, "main", 3);
     TEST_ASSERT_TRUE(renderingManager.upsertSegment(makeConfiguredSegment("main", "aurora")));
 
@@ -719,7 +725,8 @@ void test_render_pipeline_refreshes_generator_backed_palette_between_frames()
 
     TEST_ASSERT_TRUE(effectManager.registerEffect(
         makeEffectRegistration("default-10", []() { return std::make_unique<PicoLED::Render::FillEffect>(); })));
-    RenderPipeline pipeline(renderQueue.queue, &effectManager, &paletteManager);
+    OutputFactory outputFactory;
+    RenderPipeline pipeline(renderQueue.queue, outputFactory, &effectManager, &paletteManager);
     FakePixelBus* busPtr = adoptFakeBus(pipeline, "main", 4);
     TEST_ASSERT_TRUE(renderingManager.upsertSegment(makeConfiguredSegment("main", "cycle", "default-10")));
 
@@ -756,7 +763,8 @@ void test_render_pipeline_recreates_default_effect_when_segment_effect_is_reset(
     TEST_ASSERT_TRUE(effectManager.registerEffect(makeEffectRegistration(
         "solid-red", []() { return std::make_unique<SolidColorEffect>(PicoLED::Color{65535, 0, 0, 0, 0}, 10); })));
 
-    RenderPipeline pipeline(renderQueue.queue, &effectManager, &paletteManager);
+    OutputFactory outputFactory;
+    RenderPipeline pipeline(renderQueue.queue, outputFactory, &effectManager, &paletteManager);
     FakePixelBus* busPtr = adoptFakeBus(pipeline, "main", 3);
     TEST_ASSERT_TRUE(renderingManager.upsertSegment(makeConfiguredSegment("main", "aurora", "solid-red")));
     TEST_ASSERT_TRUE(pipeline.loop());
@@ -802,7 +810,8 @@ void test_render_pipeline_accepts_filter_only_effect_stage_sequences()
     overlayHalf.stageKind = PicoLED::Render::EffectStageKind::Filter;
     TEST_ASSERT_TRUE(effectManager.registerEffect(std::move(overlayHalf)));
 
-    RenderPipeline pipeline(renderQueue.queue, &effectManager, &paletteManager);
+    OutputFactory outputFactory;
+    RenderPipeline pipeline(renderQueue.queue, outputFactory, &effectManager, &paletteManager);
     FakePixelBus* busPtr = adoptFakeBus(pipeline, "main", 2);
     TEST_ASSERT_TRUE(renderingManager.upsertSegment(makeConfiguredSegment("main", "aurora")));
 
@@ -843,7 +852,8 @@ void test_render_pipeline_delete_stage_mutation_shifts_remaining_stages()
         "stage-3", []() { return std::make_unique<SolidColorEffect>(PicoLED::Color{1000, 1000, 0, 0, 0}, 10); })));
 
     InMemoryRenderCommandQueue queue;
-    RenderPipeline pipeline(queue, &effectManager, &paletteManager);
+    OutputFactory outputFactory;
+    RenderPipeline pipeline(queue, outputFactory, &effectManager, &paletteManager);
     FakePixelBus* busPtr = adoptFakeBus(pipeline, "main", 2);
 
     ConfiguredRenderSegmentState segment = makeConfiguredSegment("main", "aurora", "stage-0");
@@ -905,7 +915,8 @@ void test_render_pipeline_switches_effect_instances_when_selection_changes()
                                                                              return effect;
                                                                          })));
 
-    RenderPipeline pipeline(renderQueue.queue, &effectManager, &paletteManager);
+    OutputFactory outputFactory;
+    RenderPipeline pipeline(renderQueue.queue, outputFactory, &effectManager, &paletteManager);
     adoptFakeBus(pipeline, "main", 2);
     TEST_ASSERT_TRUE(renderingManager.upsertSegment(makeConfiguredSegment("main", "aurora", "count-a")));
 
@@ -941,7 +952,8 @@ void test_render_pipeline_applies_overlay_after_base_effect()
     overlayHalf.stageKind = PicoLED::Render::EffectStageKind::Filter;
     TEST_ASSERT_TRUE(effectManager.registerEffect(std::move(overlayHalf)));
 
-    RenderPipeline pipeline(renderQueue.queue, &effectManager, &paletteManager);
+    OutputFactory outputFactory;
+    RenderPipeline pipeline(renderQueue.queue, outputFactory, &effectManager, &paletteManager);
     FakePixelBus* busPtr = adoptFakeBus(pipeline, "main", 2);
 
     ConfiguredRenderSegmentState configuredSegment = makeConfiguredSegment("main", "aurora", "solid-red");
@@ -986,7 +998,8 @@ void test_render_pipeline_applies_overlay_phase_offset_fraction()
     overlayShifted.stageKind = PicoLED::Render::EffectStageKind::Filter;
     TEST_ASSERT_TRUE(effectManager.registerEffect(std::move(overlayShifted)));
 
-    RenderPipeline pipeline(renderQueue.queue, &effectManager, &paletteManager);
+    OutputFactory outputFactory;
+    RenderPipeline pipeline(renderQueue.queue, outputFactory, &effectManager, &paletteManager);
     FakePixelBus* busPtr = adoptFakeBus(pipeline, "main", 2);
 
     ConfiguredRenderSegmentState configuredSegment = makeConfiguredSegment("main", "aurora", "solid-red");
@@ -1265,7 +1278,8 @@ void test_render_pipeline_consumes_external_display_during_queue_drain()
     externalSegment.renderMode = PicoLED::SegmentRenderMode::External;
     TEST_ASSERT_TRUE(renderingManager.upsertSegment(externalSegment));
 
-    RenderPipeline pipeline(renderQueue.queue, nullptr, &paletteManager);
+    OutputFactory outputFactory;
+    RenderPipeline pipeline(renderQueue.queue, outputFactory, nullptr, &paletteManager);
     FakePixelBus* busPtr = adoptFakeBus(pipeline, "main", 4);
 
     const std::vector<PicoLED::Color> colors{
@@ -1299,7 +1313,8 @@ void test_render_pipeline_reconciles_topology_backed_default_segment_state_from_
     addOutputs(renderingManager, makeOutputsConfig("main", 3));
     renderQueue.queue.clear();
 
-    RenderPipeline pipeline(renderQueue.queue, nullptr, &paletteManager);
+    OutputFactory outputFactory;
+    RenderPipeline pipeline(renderQueue.queue, outputFactory, nullptr, &paletteManager);
     FakePixelBus* busPtr = adoptFakeBus(pipeline, "main", 3);
     addSegmentDefinitions(renderingManager, makeSegmentTopologyConfig("main", "main", 0, 3));
     TEST_ASSERT_TRUE(renderingManager.setSegmentPalette("main", makeConfiguredSegment("main", "aurora").paletteSource));
@@ -1332,7 +1347,8 @@ void test_render_pipeline_concatenates_segment_runs_into_external_surface()
     auto lampBus = std::make_unique<FakePixelBus>(1);
     FakePixelBus* lampBusPtr = lampBus.get();
 
-    RenderPipeline pipeline(renderQueue.queue);
+    OutputFactory outputFactory;
+    RenderPipeline pipeline(renderQueue.queue, outputFactory);
     TEST_ASSERT_TRUE(PicoLED::RenderPipelineTestAccess::adoptOutputBus(pipeline, "main", std::move(mainBus)));
     TEST_ASSERT_TRUE(PicoLED::RenderPipelineTestAccess::adoptOutputBus(pipeline, "lamp", std::move(lampBus)));
 
@@ -1381,7 +1397,8 @@ void test_render_pipeline_rejects_overlapping_segment_runs()
 
     auto mainBus = std::make_unique<FakePixelBus>(8);
 
-    RenderPipeline pipeline(renderQueue.queue);
+    OutputFactory outputFactory;
+    RenderPipeline pipeline(renderQueue.queue, outputFactory);
     TEST_ASSERT_TRUE(PicoLED::RenderPipelineTestAccess::adoptOutputBus(pipeline, "main", std::move(mainBus)));
 
     ConfiguredRenderSegmentState segment = makeConfiguredSegment("overlap", "");
@@ -1484,7 +1501,8 @@ void test_render_pipeline_pipeline_tick_index_increments_per_call()
     // pipelineTickIndex_ is incremented before the empty-outputs guard, so
     // an otherwise empty pipeline is sufficient to verify increment behavior.
     InMemoryRenderCommandQueue queue;
-    RenderPipeline pipeline(queue);
+    OutputFactory outputFactory;
+    RenderPipeline pipeline(queue, outputFactory);
 
     for (uint32_t i = 0; i < 100; ++i)
         (void)pipeline.loop();

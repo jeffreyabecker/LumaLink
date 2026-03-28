@@ -5,6 +5,8 @@
 #include <string_view>
 
 #include "config/RenderingConfigs.h"
+#include "module/ServiceRegistry.h"
+#include "modules/platform/NativeModule.h"
 #include "render/OutputFactory.h"
 #include "render/OutputDescriptor.h"
 
@@ -113,11 +115,11 @@ void test_output_factory_reports_builder_not_found_for_unsupported_stock_type()
     TEST_ASSERT_NOT_NULL(findIssue(validation.error(), BuilderNotFound));
 }
 
-void test_output_factory_builds_builtin_strip_and_light_outputs()
+void test_output_factory_builds_native_print_output_after_module_registration()
 {
     StripOutputConfig strip;
     strip.key = "main";
-    strip.type = "Ws2812x";
+    strip.type = "print";
     strip.length = 8;
     strip.pin = 2;
     strip.colorOrder = "GRB";
@@ -137,13 +139,19 @@ void test_output_factory_builds_builtin_strip_and_light_outputs()
     TEST_ASSERT_TRUE(stripDescriptor.has_value());
     TEST_ASSERT_TRUE(lightDescriptor.has_value());
 
-    std::unique_ptr<lw::IPixelBus<PicoLED::Color>> stripBus = OutputFactory::buildBus(*stripDescriptor);
-    std::unique_ptr<lw::IPixelBus<PicoLED::Color>> lightBus = OutputFactory::buildBus(*lightDescriptor);
+    OutputFactory outputFactory;
+    PicoLED::ServiceRegistry services;
+    services.set(PicoLED::ServiceRegistry::OutputFactoryServiceTag, &outputFactory);
+
+    PicoLED::NativeModule nativeModule;
+    TEST_ASSERT_TRUE(nativeModule.initialize(services));
+
+    std::unique_ptr<lw::IPixelBus<PicoLED::Color>> stripBus = outputFactory.buildBus(*stripDescriptor);
+    std::unique_ptr<lw::IPixelBus<PicoLED::Color>> lightBus = outputFactory.buildBus(*lightDescriptor);
 
     TEST_ASSERT_NOT_NULL(stripBus.get());
-    TEST_ASSERT_NOT_NULL(lightBus.get());
+    TEST_ASSERT_NULL(lightBus.get());
     TEST_ASSERT_EQUAL_UINT32(8, stripBus->pixels().size());
-    TEST_ASSERT_EQUAL_UINT32(1, lightBus->pixels().size());
 }
 
 void test_output_factory_rejects_unsupported_strip_runtime_options()
@@ -172,7 +180,7 @@ static int runUnitySuite()
     UNITY_BEGIN();
     RUN_TEST(test_output_factory_rejects_invalid_descriptors_with_stable_codes);
     RUN_TEST(test_output_factory_reports_builder_not_found_for_unsupported_stock_type);
-    RUN_TEST(test_output_factory_builds_builtin_strip_and_light_outputs);
+    RUN_TEST(test_output_factory_builds_native_print_output_after_module_registration);
     RUN_TEST(test_output_factory_rejects_unsupported_strip_runtime_options);
     return UNITY_END();
 }

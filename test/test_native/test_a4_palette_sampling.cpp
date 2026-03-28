@@ -11,6 +11,7 @@
 #include "render/EffectParameters.h"
 #include "render/EffectsHelper.h"
 #include "render/FillEffect.h"
+#include "render/OutputFactory.h"
 #include "render/PaletteDefinitions.h"
 #include "platform/native/InMemoryRenderCommandQueue.h"
 #include "render/RenderPipeline.h"
@@ -21,6 +22,7 @@
 using PicoLED::ConfigurationManager;
 using PicoLED::ConfiguredRenderSegmentState;
 using PicoLED::InMemoryRenderCommandQueue;
+using PicoLED::OutputFactory;
 using PicoLED::PaletteCatalogStore;
 using PicoLED::RenderingManager;
 using PicoLED::RenderPipeline;
@@ -108,7 +110,8 @@ struct PipelineFixture
 {
     explicit PipelineFixture(std::string selectedPaletteSource)
         : configurationManager(hostFs.filesystem(), hostFs.configRoot().c_str()), paletteManager(),
-          renderingManager(configurationManager), pipeline(renderCommandQueue, nullptr, &paletteManager),
+                    renderingManager(configurationManager), outputFactory(),
+                    pipeline(renderCommandQueue, outputFactory, nullptr, &paletteManager),
           selectedPaletteSource(std::move(selectedPaletteSource))
     {
         renderingManager.bindRenderCommandQueue(renderCommandQueue);
@@ -119,6 +122,7 @@ struct PipelineFixture
     PaletteCatalogStore paletteManager;
     RenderingManager renderingManager;
     InMemoryRenderCommandQueue renderCommandQueue{};
+    OutputFactory outputFactory;
     RenderPipeline pipeline;
     std::string selectedPaletteSource;
 };

@@ -33,10 +33,9 @@ constexpr std::array<const char*, 3> RgbcwOrders = {"RGBCW", "GRBCW", "BGRCW"};
     return type == "DotStar" || type == "Lpd8806" || type == "Lpd6803" || type == "Ws2801" || type == "P9813";
 }
 
-[[nodiscard]] bool isBuiltinStripType(const std::string_view type)
+[[nodiscard]] bool isKnownUnsupportedBuiltinStripType(const std::string_view type)
 {
-    return type == "Ws2812x" || type == "Tm1814" || type == "Tm1829" || type == "DotStar" || type == "Lpd8806" ||
-           type == "Lpd6803" || type == "Ws2801" || type == "P9813";
+    return type == "Ucs8903" || type == "Ucs8904";
 }
 
 [[nodiscard]] bool isValidOrder(const std::string_view order, const std::span<const char* const> validOrders)
@@ -179,7 +178,7 @@ void appendStripDescriptorErrors(const OutputDescriptor& descriptor, std::vector
     }
 #endif
 
-    if (!isBuiltinStripType(descriptor.type))
+    if (isKnownUnsupportedBuiltinStripType(descriptor.type))
     {
         errors.push_back(
             makeOutputError(OutputErrorCode::BuilderNotFound, "No built-in strip builder matches the configured type"));

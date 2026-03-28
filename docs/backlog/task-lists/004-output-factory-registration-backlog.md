@@ -29,7 +29,10 @@ This backlog does not cover:
 
 - `OutputFactory` is now instance-owned and registry-driven for output builder dispatch.
 - Platform registration moved to platform modules (`platform.arduino`, `platform.native`) under `src/modules/platform/`.
-- Native output registration currently provides `tp: "print"`; configs still using legacy native experimental types (for example `Ws2812x`) will log builder-missing warnings until migrated.
+- Native output registration uses `tp: "print"`, and native config artifacts have been migrated to `print` as the default output type.
+- Platform-specific module source files are now selected at build level through `build_src_filter` so platform module implementations stay platform-pure without broad in-file platform branching.
+- Native test coverage now exercises module-registered `print` output builder lookup through instance-owned `OutputFactory` flows, including unsupported-stock and success-path validation.
+- `native_tests` currently passes with the refactored instance-owned `RenderPipeline`/`OutputFactory` constructor wiring and updated native output registration assumptions.
 - Post-render callback registration exists and is gated on passes where at least one output `show()` occurred; callback fault policy remains to be finalized.
 
 ## Design Constraints
@@ -74,7 +77,7 @@ This backlog does not cover:
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
 | OFR-06 | done | Convert `buildBus(...)` to an `OutputFactory` instance member and remove static call sites | OFR-01, OFR-03 | Render-domain callers use an owned `OutputFactory` instance rather than static `OutputFactory::buildBus(...)` calls |
-| OFR-07 | done | Extract current built-in strip/light builder functions from `OutputFactory.cpp` into registration-ready callables | OFR-03 | Existing builders are callable through registry registration without platform `#if` branching in build-dispatch paths |
+| OFR-07 | done | Extract built-in strip/light builder functions from `OutputFactory` into registration-ready callables owned by platform modules | OFR-03 | Existing builders are callable through registry registration without platform `#if` branching in build-dispatch paths |
 | OFR-08 | done | Replace `buildStripOutput`/`buildLightOutput` switch tree with registry lookup by `descriptor.type` | OFR-05, OFR-07 | `OutputFactory::buildBus(...)` dispatches via registry lookup and no longer hardcodes full type switch trees |
 | OFR-09 | done | Preserve and port current output validation and diagnostics for unsupported types | OFR-08 | Behavior remains stable for invalid/unsupported `type` and is surfaced via logs/dispatch errors |
 
@@ -100,16 +103,23 @@ This backlog does not cover:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| OFR-18 | doing | Update native sample/test config artifacts to use `tp: "print"` | OFR-12 | Native config docs and test fixtures consistently use `print` output `type` |
-| OFR-19 | todo | Add compatibility/migration note for prior native output types used in experiments | OFR-18 | Any legacy native output `type` values are documented with migration guidance |
+| OFR-18 | done | Update native sample/test config artifacts to use `tp: "print"` | OFR-12 | Native config docs and test fixtures consistently use `print` output `type` |
+| OFR-19 | done | Add compatibility/migration note for prior native output types used in experiments | OFR-18 | Any legacy native output `type` values are documented with migration guidance |
+
+Compatibility note:
+
+- Legacy native experiments sometimes used strip hardware-oriented `tp` values such as `Ws2812x`.
+- The native host registration path now supports `tp: "print"` as the canonical output `type`.
+- Migration guidance: update native fixtures and local configs from legacy native `tp` values to `print`.
+- Expected behavior after migration: render outputs resolve through the native print builder, and missing-builder warnings for legacy native `tp` values are eliminated.
 
 ## Phase F - Verification And Documentation
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| OFR-20 | todo | Add unit tests for builder registration lifecycle and lookup behavior | OFR-05, OFR-08 | Tests cover registration, duplicate handling, unknown types, and build success/failure paths |
+| OFR-20 | doing | Add unit tests for builder registration lifecycle and lookup behavior | OFR-05, OFR-08 | Tests now cover unknown-type and build success/failure paths; duplicate registration assertion coverage remains to be completed |
 | OFR-21 | todo | Add unit/integration tests for post-render callback invocation gating and ordering | OFR-16, OFR-17 | Tests verify callbacks run only after show-active passes, preserve deterministic ordering, and isolate callback faults |
-| OFR-22 | doing | Add native integration validation for `tp: "print"` output frames | OFR-12, OFR-18 | Native app run produces expected `native-output-frame` envelopes for registered print outputs |
+| OFR-22 | doing | Add native integration validation for `tp: "print"` output frames | OFR-12, OFR-18 | Native app run produces expected `native-output-frame` envelopes for registered print outputs with a repeatable assertion path |
 | OFR-23 | doing | Update architecture and ownership docs for module-registered output builders, instance-owned `OutputFactory`, and post-render observer hooks | OFR-13, OFR-17 | `app-state-ownership.md` and relevant backlog docs document registration roles, render ownership role, and post-render observer boundaries |
 
 ## Suggested Execution Order
