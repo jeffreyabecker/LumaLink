@@ -1,9 +1,11 @@
 #pragma once
 
 #include <memory>
+#include <cstdint>
 #include <string>
 #include <vector>
 
+#include "ColorTypes.h"
 #include "kernel/Tasks.h"
 #include "module/Module.h"
 
@@ -36,9 +38,14 @@ class RenderStreamModule : public Module
   private:
     struct SegmentSnapshot
     {
+      SegmentSnapshot(std::string key, const uint32_t nextEligibleFrameIndexValue)
+        : segmentKey(std::move(key)), nextEligibleFrameIndex(nextEligibleFrameIndexValue), pixels()
+      {
+      }
+
         std::string segmentKey;
         uint32_t nextEligibleFrameIndex = 0;
-        std::vector<uint16_t> rgb16;
+        std::vector<uint64_t> pixels;
     };
 
     struct SnapshotState
@@ -53,7 +60,8 @@ class RenderStreamModule : public Module
     void captureSnapshot(const RenderPipeline& pipeline);
     void broadcastLoop();
 
-    [[nodiscard]] std::string snapshotToJson(uint64_t sequence, const std::vector<SegmentSnapshot>& segments) const;
+    [[nodiscard]] std::vector<uint8_t> snapshotToMsgPack(uint64_t sequence,
+                               const std::vector<SegmentSnapshot>& segments) const;
 
     HttpServerConfig* httpConfig_ = nullptr;
     RenderPipeline* renderPipeline_ = nullptr;

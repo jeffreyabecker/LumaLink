@@ -1,11 +1,12 @@
 #include "modules/render_stream/RenderStreamModule.h"
 
+#include <ArduinoJson.h>
 #include <HttpServerAdvanced.h>
 
 #include <algorithm>
 #include <array>
 #include <chrono>
-#include <sstream>
+#include <cstdint>
 #include <string_view>
 #include <thread>
 
@@ -44,38 +45,10 @@ void pauseBroadcastLoop()
 #endif
 }
 
-void appendJsonEscaped(std::string& out, std::string_view value)
+[[nodiscard]] uint64_t packRgb16(const Color& color)
 {
-    for (const char ch : value)
-    {
-        switch (ch)
-        {
-            case '"':
-                out += "\\\"";
-                break;
-            case '\\':
-                out += "\\\\";
-                break;
-            case '\b':
-                out += "\\b";
-                break;
-            case '\f':
-                out += "\\f";
-                break;
-            case '\n':
-                out += "\\n";
-                break;
-            case '\r':
-                out += "\\r";
-                break;
-            case '\t':
-                out += "\\t";
-                break;
-            default:
-                out.push_back(ch);
-                break;
-        }
-    }
+    return (static_cast<uint64_t>(color['R']) << 32U) | (static_cast<uint64_t>(color['G']) << 16U) |
+           static_cast<uint64_t>(color['B']);
 }
 
 } // namespace
@@ -237,17 +210,13 @@ void RenderStreamModule::captureSnapshot(const RenderPipeline& pipeline)
 
     for (const auto& [segmentKey, segment] : pipeline.runtimeSegments())
     {
-        SegmentSnapshot snapshot;
-        snapshot.segmentKey = segmentKey;
-        snapshot.nextEligibleFrameIndex = segment.nextEligibleFrameIndex;
-        snapshot.rgb16.reserve(segment.pixels.size() * 3U);
+        SegmentSnapshot snapshot(std::string(segmentKey), segment.nextEligibleFrameIndex);
+        snapshot.pixels.reserve(segment.pixels.size());
 
         for (size_t index = 0; index < segment.pixels.size(); ++index)
         {
             const Color& pixel = segment.pixels[index];
-            snapshot.rgb16.push_back(pixel['R']);
-            snapshot.rgb16.push_back(pixel['G']);
-            snapshot.rgb16.push_back(pixel['B']);
+            snapshot.pixels.push_back(packRgb16(pixel));
         }
 
         nextState.segments.push_back(std::move(snapshot));
@@ -276,7 +245,11 @@ void RenderStreamModule::broadcastLoop()
         return;
     }
 
-    const std::string payload = snapshotToJson(currentSnapshot.sequence, currentSnapshot.segments);
+    const std::vector<uint8_t> payload = snapshotToMsgPack(currentSnapshot.sequence, currentSnapshot.segments);
+    if (payload.empty())
+    {
+        return;
+    }
 
     for (HttpServerAdvanced::WebSocketContext* session : sessions)
     {
@@ -285,49 +258,47 @@ void RenderStreamModule::broadcastLoop()
             continue;
         }
 
-        (void)session->sendText(payload);
+        (void)session->sendBinary(std::span<const uint8_t>(payload.data(), payload.size()));
     }
 
     lastBroadcastSequence_ = currentSnapshot.sequence;
 }
 
-std::string RenderStreamModule::snapshotToJson(uint64_t sequence, const std::vector<SegmentSnapshot>& segments) const
+std::vector<uint8_t> RenderStreamModule::snapshotToMsgPack(uint64_t sequence,
+                                                           const std::vector<SegmentSnapshot>& segments) const
 {
-    std::string json;
-    json.reserve(256 + (segments.size() * 128));
-    json += "{\"type\":\"render.snapshot\",\"sequence\":";
-    json += std::to_string(sequence);
-    json += ",\"segments\":[";
+    JsonDocument document;
+    JsonObject root = document.to<JsonObject>();
+    root["type"] = "render.snapshot";
+    root["sequence"] = sequence;
 
+    JsonArray segmentsJson = root["segments"].to<JsonArray>();
     for (size_t segmentIndex = 0; segmentIndex < segments.size(); ++segmentIndex)
     {
-        if (segmentIndex > 0)
-        {
-            json += ',';
-        }
-
         const SegmentSnapshot& segment = segments[segmentIndex];
-        json += "{\"segmentKey\":\"";
-        appendJsonEscaped(json, segment.segmentKey);
-        json += "\",\"nextEligibleFrameIndex\":";
-        json += std::to_string(segment.nextEligibleFrameIndex);
-        json += ",\"rgb16\":[";
+        JsonObject segmentJson = segmentsJson.add<JsonObject>();
+        segmentJson["segmentKey"] = segment.segmentKey;
+        segmentJson["nextEligibleFrameIndex"] = segment.nextEligibleFrameIndex;
 
-        for (size_t valueIndex = 0; valueIndex < segment.rgb16.size(); ++valueIndex)
-        {
-            if (valueIndex > 0)
-            {
-                json += ',';
-            }
-
-            json += std::to_string(segment.rgb16[valueIndex]);
-        }
-
-        json += "]}";
+        const auto* pixelsData = reinterpret_cast<const uint8_t*>(segment.pixels.data());
+        const size_t pixelsBytes = segment.pixels.size() * sizeof(uint64_t);
+        segmentJson["pixels"] = MsgPackBinary(pixelsData, pixelsBytes);
     }
 
-    json += "]}";
-    return json;
+    const size_t bytesNeeded = measureMsgPack(document.as<JsonVariantConst>());
+    std::vector<uint8_t> payload(bytesNeeded);
+    if (bytesNeeded == 0U)
+    {
+        return payload;
+    }
+
+    const size_t bytesWritten = serializeMsgPack(document.as<JsonVariantConst>(), payload.data(), payload.size());
+    if (bytesWritten != payload.size())
+    {
+        payload.resize(bytesWritten);
+    }
+
+    return payload;
 }
 
 } // namespace PicoLED
