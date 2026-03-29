@@ -1,4 +1,4 @@
-import { loadEffectCatalog } from './api/effects.js';
+import { createApi } from './api/catalog.js';
 
 function formatPaletteMode(effect)
 {
@@ -53,6 +53,34 @@ function inferControlType(parameter)
     default:
       return 'numeric';
   }
+}
+
+function normalizeParameter(parameter)
+{
+  return {
+    id: parameter.id || '',
+    displayName: parameter.displayName || parameter.id || 'Parameter',
+    icon: parameter.icon || '',
+    valueType: parameter.valueType || 'integer',
+    controlType: parameter.controlType || 'auto',
+    initialValue: parameter.initialValue,
+    minValue: parameter.minValue,
+    maxValue: parameter.maxValue,
+    unit: parameter.unit || '',
+    options: Array.isArray(parameter.options) ? parameter.options : []
+  };
+}
+
+function normalizeEffect(effect)
+{
+  return {
+    id: effect.id || '',
+    displayName: effect.displayName || effect.id || 'Unnamed Effect',
+    sourceModule: effect.sourceModule || 'unknown',
+    description: effect.description || '',
+    tags: effect.tags || '',
+    parameters: Array.isArray(effect.parameters) ? effect.parameters.map(normalizeParameter) : []
+  };
 }
 
 function createLabeledShell(parameter)
@@ -403,8 +431,10 @@ export async function renderApp(root)
 
   try
   {
-    const catalog = await loadEffectCatalog();
-    renderLoadedState(root, catalog);
+    const api = await createApi();
+    const payload = await api.effects.catalog.get();
+    const effects = Array.isArray(payload?.effects) ? payload.effects.map(normalizeEffect) : [];
+    renderLoadedState(root, { source: 'live', endpointLabel: 'effects.catalog.get', effects });
   }
   catch (error)
   {
