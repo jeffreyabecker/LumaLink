@@ -1,6 +1,6 @@
 #pragma once
 
-#include <streams/ByteStream.h>
+#include <compat/ByteStream.h>
 
 namespace PicoLED
 {

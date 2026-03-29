@@ -12,7 +12,7 @@
 #include <string>
 #include <vector>
 
-#include <compat/PosixFileAdapter.h>
+#include <compat/platform/NativeFileAdapter.h>
 
 #include "App.h"
 #include "observability/Logger.h"
@@ -118,7 +118,7 @@ class NativeRuntimeHost : public IRuntimeControlSurface
 
     NativeAppOptions options_{};
     NativePathPolicy paths_{};
-    HttpServerAdvanced::Compat::PosixFS filesystem_{};
+    HttpServerAdvanced::Compat::platform::NativeFS filesystem_{};
     NativeTaskRuntime taskRuntime_{};
     Logger logger_{};
     std::string configPath_{};

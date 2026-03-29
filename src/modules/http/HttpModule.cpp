@@ -455,6 +455,7 @@ bool HttpModule::configureRoutes()
                                                    }));
 
     HttpServerAdvanced::WebServerConfig& config = webServer->cfg();
+
     const HttpServerAdvanced::GetRequest::InvocationWithoutParams healthHandler =
         [](HttpServerAdvanced::HttpContext&) -> HttpServerAdvanced::IHttpHandler::HandlerResult
     {

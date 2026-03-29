@@ -304,8 +304,8 @@ std::string NativeRuntimeHost::helpText(const char* programName)
 }
 
 NativeRuntimeHost::NativeRuntimeHost(NativeAppOptions options)
-    : options_(std::move(options)), paths_(resolvePaths(options_.dataRoot)), logger_(currentTimeMs),
-      configPath_(paths_.configRoot.generic_string()),
+    : options_(std::move(options)), paths_(resolvePaths(options_.dataRoot)),
+      filesystem_(paths_.dataRoot.generic_string()), logger_(currentTimeMs), configPath_("/config"),
       app_(AppDependencies{logger_, filesystem_, configPath_.c_str(), &taskRuntime_, this, options_.httpListenPort})
 {
 }

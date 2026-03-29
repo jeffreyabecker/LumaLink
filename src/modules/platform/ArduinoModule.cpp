@@ -1,6 +1,6 @@
 #include "modules/platform/ArduinoModule.h"
 
-#include <pipeline/ArduinoWiFiTransport.h>
+#include <compat/platform/arduino/ArduinoWiFiTransport.h>
 
 #include <algorithm>
 #include <array>

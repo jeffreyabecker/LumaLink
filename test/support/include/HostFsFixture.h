@@ -1,7 +1,7 @@
 #pragma once
 
 #include <atomic>
-#include <compat/PosixFileAdapter.h>
+#include <compat/platform/NativeFileAdapter.h>
 #include <cstdint>
 #include <filesystem>
 #include <string>
@@ -16,8 +16,8 @@ class HostFsFixture
 {
   public:
     HostFsFixture()
-        : rootPath_(std::filesystem::temp_directory_path() / uniqueDirectoryName()),
-          configRoot_((rootPath_ / "config").generic_string())
+        : rootPath_(std::filesystem::temp_directory_path() / uniqueDirectoryName()), configRoot_("/config"),
+          fileSystem_(rootPath_.generic_string())
     {
         std::error_code errorCode;
         std::filesystem::remove_all(rootPath_, errorCode);
@@ -47,7 +47,7 @@ class HostFsFixture
 
     std::filesystem::path rootPath_;
     std::string configRoot_{};
-    HttpServerAdvanced::Compat::PosixFS fileSystem_{};
+    HttpServerAdvanced::Compat::platform::NativeFS fileSystem_{};
 };
 
 } // namespace PicoLED::Test

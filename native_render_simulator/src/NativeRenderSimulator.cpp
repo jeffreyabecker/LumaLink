@@ -28,7 +28,7 @@ int runCli(int argc, char** argv, std::ostream& output, std::ostream& error)
 #include <string>
 #include <string_view>
 
-#include <compat/PosixFileAdapter.h>
+#include <compat/platform/NativeFileAdapter.h>
 
 #include "NativeRenderSimulatorDetail.h"
 
@@ -87,8 +87,8 @@ namespace
         return false;
     }
 
-    HttpServerAdvanced::Compat::PosixFS fileSystem;
-    const std::string configRoot = (tempRoot / "config").generic_string();
+    HttpServerAdvanced::Compat::platform::NativeFS fileSystem(tempRoot.generic_string());
+    const std::string configRoot = "/config";
     ConfigurationManager configurationManager(fileSystem, configRoot.c_str());
     if (!configurationManager.begin())
     {

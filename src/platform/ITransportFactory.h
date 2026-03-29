@@ -1,6 +1,6 @@
 #pragma once
 
-#include <pipeline/TransportInterfaces.h>
+#include <compat/TransportInterfaces.h>
 
 namespace PicoLED
 {

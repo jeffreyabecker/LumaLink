@@ -1,6 +1,6 @@
 #include "modules/platform/NativeModule.h"
 
-#include <pipeline/NativeSocketTransport.h>
+#include <compat/platform/NativeSocketTransport.h>
 
 #include <algorithm>
 #include <array>
