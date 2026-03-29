@@ -14,18 +14,6 @@
             "problemMatcher": []
         },
         {
-            "label": "PIO Build native_simulator",
-            "type": "shell",
-            "command": "pio",
-            "args": [
-                "run",
-                "-e",
-                "native_simulator"
-            ],
-            "group": "build",
-            "problemMatcher": []
-        },
-        {
             "label": "PIO Test native_tests",
             "type": "shell",
             "command": "pio",

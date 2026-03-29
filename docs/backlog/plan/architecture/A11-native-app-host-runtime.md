@@ -28,7 +28,6 @@ Turn PicoLED's shared runtime into a long-lived desktop-native process with an e
 The repo now has distinct entry targets, but only one of them represents the future long-lived host runtime:
 
 - `native_tests` owns the unit-test harness.
-- `native_render_simulator/src/main_simulator.cpp` owns the render-simulator CLI entrypoint.
 - `src/main_native.cpp` owns the `native_app` entrypoint.
 - `src/main_arduino.cpp` owns the embedded Arduino entrypoint.
 

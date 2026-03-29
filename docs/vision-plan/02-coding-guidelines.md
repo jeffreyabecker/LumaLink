@@ -112,7 +112,7 @@ private:
 
 - Prefer `static constexpr` constants in C++ code over direct macro usage whenever possible.
 - Use macros primarily as compile-time override hooks for PlatformIO/build flags.
-- For target selection and module gating, include `PicoLedBuild.h` and prefer the canonical build-profile macros there over raw environment macros such as `ARDUINO_BUILD`, `NATIVE_BUILD`, `NATIVE_APP`, `NATIVE_SIMULATOR`, or `NATIVE_TESTS`.
+- For target selection and module gating, include `PicoLedBuild.h` and prefer the canonical build-profile macros there over raw environment macros such as `ARDUINO_BUILD`, `NATIVE_BUILD`, `NATIVE_APP`, or `NATIVE_TESTS`.
 - Use `PICOLED_PLATFORM_ARDUINO` or `PICOLED_PLATFORM_NATIVE` to select platform adapters, `PICOLED_ENTRY_*` macros to guard entrypoints, and `PICOLED_ENABLE_MODULE_*` macros to include or exclude built-in modules from the compiled registry.
 - Treat the raw environment macros as compatibility inputs owned by the PlatformIO environment files rather than as the preferred condition surface for new code.
 - Define every overrideable compiler constant using this pattern:

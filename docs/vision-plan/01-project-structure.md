@@ -30,10 +30,6 @@ picoled/
 ├── lib/                        # Local libraries (PlatformIO lib convention)
 │   └── README.md
 │
-├── native_render_simulator/    # Host-only render simulator sources and headers
-│   ├── include/
-│   └── src/
-│
 ├── src/                        # Firmware source (including project-owned .h/.hpp headers)
 │   ├── main.cpp                # Entry point — wires up kernel and boots modules
 │   │

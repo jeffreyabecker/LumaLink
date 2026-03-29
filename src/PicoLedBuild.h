@@ -40,14 +40,6 @@
 #endif
 #endif
 
-#ifndef PICOLED_ENTRY_NATIVE_SIMULATOR
-#if defined(NATIVE_SIMULATOR)
-#define PICOLED_ENTRY_NATIVE_SIMULATOR 1
-#else
-#define PICOLED_ENTRY_NATIVE_SIMULATOR 0
-#endif
-#endif
-
 #ifndef PICOLED_ENTRY_NATIVE_TESTS
 #if defined(NATIVE_TESTS)
 #define PICOLED_ENTRY_NATIVE_TESTS 1
@@ -56,8 +48,7 @@
 #endif
 #endif
 
-#if (PICOLED_ENTRY_ARDUINO + PICOLED_ENTRY_NATIVE_APP + PICOLED_ENTRY_NATIVE_SIMULATOR +                               \
-     PICOLED_ENTRY_NATIVE_TESTS) != 1
+#if (PICOLED_ENTRY_ARDUINO + PICOLED_ENTRY_NATIVE_APP + PICOLED_ENTRY_NATIVE_TESTS) != 1
 #error "Exactly one PicoLED entry macro must be enabled."
 #endif
 

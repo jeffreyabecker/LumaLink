@@ -39,7 +39,6 @@ pio/
 ├── common.ini                 # Shared settings: flags, lib_deps, include paths
 ├── env_pico2w.ini             # Embedded firmware target
 ├── env_native_app.ini         # Host native-app runtime target
-├── env_native_simulator.ini   # Host render simulator target
 └── env_native_tests.ini       # Host unit-test target
 ```
 
@@ -60,7 +59,6 @@ extra_configs =
     pio/common.ini
     pio/env_native_app.ini
     pio/env_pico2w.ini
-    pio/env_native_simulator.ini
     pio/env_native_tests.ini
 ```
 
@@ -74,7 +72,6 @@ Use the PlatformIO environment files to choose one canonical platform define and
 | Platform | `PICOLED_PLATFORM_NATIVE=1` | Host-native build |
 | Entry | `PICOLED_ENTRY_ARDUINO=1` | Arduino `setup()`/`loop()` entrypoint |
 | Entry | `PICOLED_ENTRY_NATIVE_APP=1` | `native_app` process entrypoint |
-| Entry | `PICOLED_ENTRY_NATIVE_SIMULATOR=1` | Native simulator CLI entrypoint |
 | Entry | `PICOLED_ENTRY_NATIVE_TESTS=1` | Native Unity test harness entrypoint |
 
 Additional selectors provided by `src/PicoLedBuild.h`:
@@ -85,7 +82,7 @@ Additional selectors provided by `src/PicoLedBuild.h`:
 
 Guidance:
 
-- New code should include `PicoLedBuild.h` and use `PICOLED_PLATFORM_*`, `PICOLED_ENTRY_*`, and `PICOLED_ENABLE_MODULE_*` rather than raw `ARDUINO_BUILD`, `NATIVE_BUILD`, `NATIVE_APP`, `NATIVE_SIMULATOR`, or `NATIVE_TESTS` checks.
+- New code should include `PicoLedBuild.h` and use `PICOLED_PLATFORM_*`, `PICOLED_ENTRY_*`, and `PICOLED_ENABLE_MODULE_*` rather than raw `ARDUINO_BUILD`, `NATIVE_BUILD`, `NATIVE_APP`, or `NATIVE_TESTS` checks.
 - The legacy raw macros remain in PlatformIO envs as compatibility inputs while the codebase migrates.
 - Exactly one platform define and one entry define must be enabled for each compiled target.
 - `PICOLED_PLATFORM_ARDUINO` implies the FreeRTOS-backed Arduino platform bindings, including the task runtime and render command queue; `PICOLED_PLATFORM_NATIVE` implies the host-native runtime bindings.
@@ -177,21 +174,6 @@ build_flags =
     -DNATIVE_APP
     -DPICOLED_PLATFORM_NATIVE=1
     -DPICOLED_ENTRY_NATIVE_APP=1
-```
-
-### `pio/env_native_simulator.ini`
-
-```ini
-[env:native_simulator]
-platform = native
-framework =
-
-build_flags =
-    ${common.build_flags}
-    -DNATIVE_BUILD
-    -DNATIVE_SIMULATOR
-    -DPICOLED_PLATFORM_NATIVE=1
-    -DPICOLED_ENTRY_NATIVE_SIMULATOR=1
 ```
 
 ### `pio/env_native_tests.ini`
