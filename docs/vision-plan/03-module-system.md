@@ -1,5 +1,39 @@
 # PicoLED — Module System
 
+## Current Build-Time Module Model
+
+Module enablement and registration are config-driven.
+
+- `modules.json` at repo root is the global module list and enablement source.
+- Each module directory provides `module.json` metadata.
+- `tools/gen_module_list.py` reads both files and generates `src/module/ModuleRegistry.h`.
+- `tools/gen_web_module_aliases.py` generates `web/src/modules/module-aliases.generated.json` for Vite alias resolution.
+
+`modules.json` entries support both local module paths and external git sources:
+
+- Local module:
+    - `name`, `path`, `enabled`, optional `platforms`
+- External module:
+    - `name`, `git`, optional `ref` (defaults to `main`), `enabled`, optional `platforms`
+
+Per-module `module.json` metadata defines:
+
+- `name`, `displayName`, `description`, `rank`
+- `dependencies` for dependency ordering and validation
+- `firmware` metadata (`header`, `className`, `namespace`) when firmware code exists
+- `web` metadata (`entry`) for web alias generation
+
+Build tooling guarantees:
+
+- Dependency validation (missing dependency, disabled dependency, and cycle detection)
+- Deterministic dependency-safe module registration order
+- Platform gating for platform-specific modules (`arduino` or `native`)
+
+External module support:
+
+- Modules with a `git` field are fetched into `.modules/<name>/`.
+- The selected `ref` is checked out and treated the same as a local module path for generation.
+
 ## Overview
 
 The Module is the fundamental unit of extensibility in PicoLED. Unlike WLED's "UserMod" which is a second-class plugin bolted onto a monolithic core, PicoLED modules are **the primary way to add functionality**. WiFi, HTTP, MQTT, buttons, OTA — these are all modules.

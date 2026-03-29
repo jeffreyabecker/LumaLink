@@ -238,13 +238,13 @@ The `dependencies` array lists module names that must be enabled and loaded befo
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| MOD-30 | todo | Verify `native_tests` pass with the new module layout | MOD-21, MOD-24 | `pio test -e native_tests` runs 212+ tests with 0 failures |
-| MOD-31 | todo | Verify `native_app` builds and starts with the new module layout | MOD-21, MOD-24 | `pio run -e native_app` succeeds; native app starts and responds to `/api/health` |
-| MOD-32 | todo | Verify `pico2w` firmware builds with the new module layout | MOD-21, MOD-24 | `pio run -e pico2w` succeeds |
-| MOD-33 | todo | Verify web build with the new module layout | MOD-22 | `npm run build` in `web/` succeeds; `data/www/` output serves correctly |
-| MOD-34 | todo | Update `docs/vision-plan/01-project-structure.md` to reflect new `modules/` layout | MOD-19 | Project structure doc shows the new layout with `modules/` at top level and `module.json` + `firmware/` + `web/` per module |
-| MOD-35 | todo | Update `docs/vision-plan/03-module-system.md` to document `modules.json`, `module.json`, and external module support | MOD-01, MOD-04 | Module system doc covers the config-driven approach, per-module metadata, git sub-repo entries, and generated `ModuleRegistry.h` |
-| MOD-36 | todo | Add a `modules/README.md` with a guide for creating a new module | MOD-35 | README contains a step-by-step walkthrough: create directory, write `module.json`, add firmware and/or web code, add entry to `modules.json` |
+| MOD-30 | done | Verify `native_tests` pass with the new module layout | MOD-21, MOD-24 | `pio test -e native_tests` runs 212+ tests with 0 failures |
+| MOD-31 | done | Verify `native_app` builds and starts with the new module layout | MOD-21, MOD-24 | `pio run -e native_app` succeeds; native app starts and responds to `/api/health` |
+| MOD-32 | blocked | Verify `pico2w` firmware builds with the new module layout | MOD-21, MOD-24 | `pio run -e pico2w` succeeds |
+| MOD-33 | done | Verify web build with the new module layout | MOD-22 | `npm run build` in `web/` succeeds; `data/www/` output serves correctly |
+| MOD-34 | done | Update `docs/vision-plan/01-project-structure.md` to reflect new `modules/` layout | MOD-19 | Project structure doc shows the new layout with `modules/` at top level and `module.json` + `firmware/` + `web/` per module |
+| MOD-35 | done | Update `docs/vision-plan/03-module-system.md` to document `modules.json`, `module.json`, and external module support | MOD-01, MOD-04 | Module system doc covers the config-driven approach, per-module metadata, git sub-repo entries, and generated `ModuleRegistry.h` |
+| MOD-36 | done | Add a `modules/README.md` with a guide for creating a new module | MOD-35 | README contains a step-by-step walkthrough: create directory, write `module.json`, add firmware and/or web code, add entry to `modules.json` |
 
 ## Sequencing Notes
 
