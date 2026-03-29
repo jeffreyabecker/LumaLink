@@ -90,7 +90,7 @@ Gate policy:
 - Keep UDP-hosted control or ingress work blocked until the owning module bootstrap task and `NET-03` are complete.
 - `P5-18` remains the shell/bootstrap gate for transport-complete HTTP and web runtime work.
 - Keep generated HTTP route work blocked until the transport-exposure metadata task is complete.
-- Keep websocket push work blocked until the baseline HTTP host shell and the render-state snapshot projection task are complete.
+- Keep render-state streaming work (P4-13, P4-14) blocked until the websocket push endpoint (P4-12) is complete.
 
 | ID | Status | Task | Source | Depends On | Definition of Done |
 |---|---|---|---|---|---|
@@ -100,14 +100,14 @@ Gate policy:
 | P4-04 | blocked | Implement web runtime bootstrap contract for metadata-driven startup through the `http` module | A6, A7 | P5-03, P4-01, P1-07, P4-10 | Web app can bootstrap from runtime metadata served by the module-hosted HTTP surface |
 | P4-05 | blocked | Implement `ui.extensions.*` descriptor endpoint and mount rules | A6, A7 | P5-03, P4-04 | Module-provided settings/effect/editor extensions render correctly |
 | P4-06 | blocked | Implement conflict/override UX diagnostics projection | A6, A8 | P5-03, P4-04 | UI can display active overrides and reasons |
-| P4-07 | blocked | Add adapter parity tests across REST/Serial/DDP/websocket RPC | A5, A9 | P5-03, P0-09, P3-09, P4-01, P4-02, P4-11, P4-12 | Shared operations produce equivalent status/state outcomes across the supported request or reply adapters |
+| P4-07 | blocked | Add adapter parity tests across REST/Serial/DDP | A5, A9 | P5-03, P0-09, P3-09, P4-01, P4-02, P4-11 | Shared operations produce equivalent status/state outcomes across the supported adapters |
 | P4-08 | blocked | Add web runtime contract tests for bootstrap payloads | A6, A9 | P5-03, P4-04 | Payload schema changes fail contract tests |
 | P4-09 | done | Bind file-backed HTTP routes to the shared HTTP-library-compatible filesystem seam | A6, A11 | P5-18 | The `http` module consumes file adapters compatible with `HttpServerAdvanced::IFileSystem` instead of Arduino `FS` and `File` types for static assets or other file-backed responses |
 | P4-10 | done | Extend msgbus registration and catalog metadata with transport-exposure descriptors for HTTP, websocket RPC, push streams, and future DDP control | A5, A6 | P5-03, P3-03, P3-01 | The control-boundary metadata adds transport-neutral binding lists plus adapter-consumable route, parameter, and success-policy descriptors without moving transport concerns into the message DTOs themselves |
 | P4-11 | done | Generate the `http` module REST adapter from transport-exposure metadata | A5, A6, A7 | P5-18, NET-02, P4-10 | The `http` module can enumerate exposed msgbus operations, materialize HTTP routes from metadata, bind path/query/body inputs into one request payload, dispatch through the shared JSON message boundary, and return schema-aligned JSON responses without per-route handwritten boilerplate for baseline control messages |
-| P4-12 | ready | Add websocket push API hosting in the `http` module using transport-exposure metadata and shared request or reply envelopes | A5, A6, A7 | P5-18, NET-02, P4-10 | The `http` module hosts a websocket surface that can both accept request or reply control envelopes for metadata-marked operations and advertise or manage subscriptions for push-capable streams without inventing a second control model outside the shared msgbus boundary |
+| P4-12 | ready | Add render-state websocket push endpoint to the `http` module | A5, A6 | P5-18, NET-02 | The `http` module hosts a websocket endpoint that accepts browser connections and pushes render-state snapshot frames; no request or reply control model is required on the websocket surface |
 | P4-13 | blocked | Build a render-state push projection fed by `RenderPipeline::notifyPostRenderCallbacks()` using copy-on-write shared snapshots | A4, A5, A6 | P4-12 | Post-render callbacks publish a passive render-state projection as per-segment shared snapshots containing `segmentKey`, `pixels`, and `nextEligibleFrameIndex`, with each update performed by cloning the prior `std::shared_ptr`-owned snapshot state, overwriting the affected segment entries, and atomically swapping the shared projection so websocket push can observe rendered frames without performing network I/O on the render thread or mutating render-owned state directly |
-| P4-14 | blocked | Add websocket contract, pacing, and reconnect coverage for render-state push delivery | A6, A8, A9 | P4-12, P4-13 | Tests cover websocket request or reply envelopes, subscription lifecycle, latest-state replay after reconnect, bounded delivery behavior under slow clients, and render-state push payload stability for the snapshot projection |
+| P4-14 | blocked | Add websocket contract, pacing, and reconnect coverage for render-state push delivery | A6, A8, A9 | P4-12, P4-13 | Tests cover push delivery of render-state snapshot frames, latest-state delivery after reconnect, bounded delivery behavior under slow clients, and render-state push payload stability for the snapshot projection |
 
 ## Phase E - Palette REST and Web Follow-on
 
@@ -157,10 +157,10 @@ Ownership note:
 - Build and register the network-hosting modules before expecting transport-complete HTTP or DDP behavior.
 - Treat `NET-01` through `NET-04` as the shared transport gate for any work that depends on live `HttpServerAdvanced` TCP listeners, accepted clients, or UDP peers rather than on PicoLED-local stubs.
 - Treat `P5-18` as the bootstrap gate for the rest of the HTTP/web runtime track.
-- Land transport-exposure metadata before building generated REST routes or websocket request or reply hosting so HTTP, websocket, and future DDP adapters share one catalog-driven control boundary.
+- Land transport-exposure metadata before building generated REST routes so HTTP and future DDP adapters share one catalog-driven control boundary.
 - Treat render-state push as a projection problem, not a direct socket-write seam: `notifyPostRenderCallbacks()` should publish copy-on-write shared snapshots for transport-owned broadcasters rather than performing transport work on the render thread.
 - Keep file-backed HTTP work aligned with the existing shared HTTP-library-compatible filesystem seam so host and firmware HTTP adapters do not grow a second Arduino-specific file path.
-- Use websocket as the browser-facing push transport for live render-state and similar streams, while keeping bootstrap and request or reply control contracts aligned with the shared metadata-driven adapter model.
+- Use websocket as the browser-facing push transport for live render-state streams; websocket does not host a request or reply control surface.
 - Keep palette and effect web work blocked until the shared HTTP adapter and web runtime surfaces exist.
 - Composite effect definition work (Phase G) is purely client-side; it requires no firmware or msgbus changes and can proceed in parallel with other Phase G-independent work once FX-35 is unblocked and the A10 preset store seam is available. The expression evaluator and resolver (CE-02/CE-03) and their tests (CE-08) can be built independently of the HTTP/web track being unblocked.
 - Preserve serial-first parity and runtime metadata work in the source domain backlogs; this backlog starts where HTTP/web parity begins.
