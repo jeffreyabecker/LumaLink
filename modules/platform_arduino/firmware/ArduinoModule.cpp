@@ -1,4 +1,4 @@
-#include "modules/platform/ArduinoModule.h"
+#include "modules/platform_arduino/firmware/ArduinoModule.h"
 
 #include <compat/platform/arduino/ArduinoWiFiTransport.h>
 

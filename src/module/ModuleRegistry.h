@@ -6,16 +6,16 @@
 #include "module/ModuleRegistration.h"
 
 #include "module/BootModule.h"
-#include "modules/effects_core/EffectsCoreModule.h"
-#include "modules/fire/FireModule.h"
-#include "modules/serial_control/SerialControlModule.h"
-#include "modules/http/HttpModule.h"
-#include "modules/render_stream/RenderStreamModule.h"
+#include "modules/effects_core/firmware/EffectsCoreModule.h"
+#include "modules/fire/firmware/FireModule.h"
+#include "modules/serial_control/firmware/SerialControlModule.h"
+#include "modules/http/firmware/HttpModule.h"
+#include "modules/render_stream/firmware/RenderStreamModule.h"
 #if PICOLED_PLATFORM_ARDUINO
-#include "modules/platform/ArduinoModule.h"
+#include "modules/platform_arduino/firmware/ArduinoModule.h"
 #endif
 #if PICOLED_PLATFORM_NATIVE
-#include "modules/platform/NativeModule.h"
+#include "modules/platform_native/firmware/NativeModule.h"
 #endif
 
 namespace PicoLED

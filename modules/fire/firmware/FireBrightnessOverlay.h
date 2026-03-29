@@ -6,7 +6,7 @@
 #include <string_view>
 #include <utility>
 
-#include "modules/fire/FireHotspotCodec.h"
+#include "modules/fire/firmware/FireHotspotCodec.h"
 #include "render/BaseEffect.h"
 #include "render/EffectsHelper.h"
 

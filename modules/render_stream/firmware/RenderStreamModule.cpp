@@ -1,4 +1,4 @@
-#include "modules/render_stream/RenderStreamModule.h"
+#include "modules/render_stream/firmware/RenderStreamModule.h"
 
 #include <ArduinoJson.h>
 #include <HttpServerAdvanced.h>

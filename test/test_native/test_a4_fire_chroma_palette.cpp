@@ -8,9 +8,9 @@
 #include "ColorTypes.h"
 #include "render/PaletteDomainCompat.h"
 #include "colors/palette/Sampling.h"
-#include "modules/fire/FireBrightnessOverlay.h"
-#include "modules/fire/FireHeatFieldPalette.h"
-#include "modules/fire/FireHotspotCodec.h"
+#include "modules/fire/firmware/FireBrightnessOverlay.h"
+#include "modules/fire/firmware/FireHeatFieldPalette.h"
+#include "modules/fire/firmware/FireHotspotCodec.h"
 #include "TestPaletteFactories.h"
 
 namespace

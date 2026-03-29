@@ -1,9 +1,9 @@
-#include "modules/serial_control/SerialControlModule.h"
+#include "modules/serial_control/firmware/SerialControlModule.h"
 
 #include "PicoLedBuild.h"
 #include "kernel/Tasks.h"
 #include "msgbus/MessageBus.h"
-#include "modules/serial_control/SerialControlStreamFramer.h"
+#include "modules/serial_control/firmware/SerialControlStreamFramer.h"
 #include "observability/Logger.h"
 #include "platform/IByteStream.h"
 #include "util/Json.h"

@@ -1,19 +1,19 @@
 import { createApi } from './api/catalog.js';
-import { resolveLookupChoices } from './modules/composite/builtins.js';
+import { resolveLookupChoices } from '@modules/composite/builtins.js';
 import {
   createDefaultAbstractValues,
   resolveCompositeSpec,
   serializeResolvedStagesForPayload,
   synchronizeAbstractValues,
-} from './modules/composite/resolver.js';
-import { deleteCompositeSpec, loadCompositeSpecEntries, saveCompositeSpec } from './modules/composite/store.js';
-import { createBlankCompositeSpec } from './modules/composite/template.js';
+} from '@modules/composite/resolver.js';
+import { deleteCompositeSpec, loadCompositeSpecEntries, saveCompositeSpec } from '@modules/composite/store.js';
+import { createBlankCompositeSpec } from '@modules/composite/template.js';
 import {
   compositeSpecUsesDeviceConstant,
   createEffectCatalogIndex,
   normalizeTagList,
   validateCompositeSpec,
-} from './modules/composite/validation.js';
+} from '@modules/composite/validation.js';
 
 const DefaultSegmentKey = 'main';
 const DefaultMillisecondsPerTick = 33;

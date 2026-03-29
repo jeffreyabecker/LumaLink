@@ -1,4 +1,4 @@
-#include "modules/platform/NativeModule.h"
+#include "modules/platform_native/firmware/NativeModule.h"
 
 #include <compat/platform/NativeSocketTransport.h>
 

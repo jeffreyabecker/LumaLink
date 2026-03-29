@@ -9,7 +9,7 @@
 #include "render/EffectParameters.h"
 #include "render/PaletteDomainCompat.h"
 #include "colors/palette/Sampling.h"
-#include "modules/effects_core/ColorLoopEffect.h"
+#include "modules/effects_core/firmware/ColorLoopEffect.h"
 #include "render/PaletteDefinitions.h"
 
 namespace

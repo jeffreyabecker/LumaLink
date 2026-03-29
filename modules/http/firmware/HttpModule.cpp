@@ -1,4 +1,4 @@
-#include "modules/http/HttpModule.h"
+#include "modules/http/firmware/HttpModule.h"
 
 #include <HttpServerAdvanced.h>
 

@@ -1,11 +1,11 @@
-#include "modules/fire/FireModule.h"
+#include "modules/fire/firmware/FireModule.h"
 
 #include <utility>
 
 #include "kernel/EffectManager.h"
 #include "kernel/PaletteCatalogStore.h"
-#include "modules/fire/FireBrightnessOverlay.h"
-#include "modules/fire/FireHeatFieldPalette.h"
+#include "modules/fire/firmware/FireBrightnessOverlay.h"
+#include "modules/fire/firmware/FireHeatFieldPalette.h"
 #include "render/RuntimePaletteTypes.h"
 
 namespace PicoLED::Fire

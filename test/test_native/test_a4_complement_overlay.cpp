@@ -7,7 +7,7 @@
 
 #include "ColorTypes.h"
 #include "TestPaletteFactories.h"
-#include "modules/effects_core/ComplementOverlay.h"
+#include "modules/effects_core/firmware/ComplementOverlay.h"
 
 namespace
 {

@@ -7,7 +7,7 @@
 #include <utility>
 
 #include "kernel/PaletteCatalogStore.h"
-#include "modules/effects_core/EffectsCoreModule.h"
+#include "modules/effects_core/firmware/EffectsCoreModule.h"
 #include "render/FillEffect.h"
 #include "render/OutputFactory.h"
 #include "render/PaletteDefinitions.h"

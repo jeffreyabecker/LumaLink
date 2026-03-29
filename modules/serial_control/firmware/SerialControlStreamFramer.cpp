@@ -1,4 +1,4 @@
-#include "modules/serial_control/SerialControlStreamFramer.h"
+#include "modules/serial_control/firmware/SerialControlStreamFramer.h"
 
 namespace PicoLED
 {

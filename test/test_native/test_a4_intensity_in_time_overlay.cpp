@@ -10,7 +10,7 @@
 #include "render/EffectParameters.h"
 #include "render/PaletteDomainCompat.h"
 #include "colors/palette/Sampling.h"
-#include "modules/effects_core/IntensityInTimeOverlay.h"
+#include "modules/effects_core/firmware/IntensityInTimeOverlay.h"
 #include "render/PaletteDefinitions.h"
 #include "render/WaveformEngine.h"
 #include "TestPaletteFactories.h"

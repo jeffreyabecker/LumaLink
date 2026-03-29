@@ -6,7 +6,7 @@
 
 #include "config/RenderingConfigs.h"
 #include "module/ServiceRegistry.h"
-#include "modules/platform/NativeModule.h"
+#include "modules/platform_native/firmware/NativeModule.h"
 #include "render/OutputFactory.h"
 #include "render/OutputDescriptor.h"
 

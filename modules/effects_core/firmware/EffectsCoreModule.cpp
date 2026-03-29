@@ -1,15 +1,15 @@
-#include "modules/effects_core/EffectsCoreModule.h"
+#include "modules/effects_core/firmware/EffectsCoreModule.h"
 
 #include <utility>
 
 #include "kernel/EffectManager.h"
-#include "modules/effects_core/ColorLoopEffect.h"
-#include "modules/effects_core/ComplementOverlay.h"
-#include "modules/effects_core/FlickerOverlay.h"
-#include "modules/effects_core/IntensityInSpaceOverlay.h"
-#include "modules/effects_core/IntensityInTimeOverlay.h"
-#include "modules/effects_core/SparkleOverlay.h"
-#include "modules/effects_core/WipeTravelEffect.h"
+#include "modules/effects_core/firmware/ColorLoopEffect.h"
+#include "modules/effects_core/firmware/ComplementOverlay.h"
+#include "modules/effects_core/firmware/FlickerOverlay.h"
+#include "modules/effects_core/firmware/IntensityInSpaceOverlay.h"
+#include "modules/effects_core/firmware/IntensityInTimeOverlay.h"
+#include "modules/effects_core/firmware/SparkleOverlay.h"
+#include "modules/effects_core/firmware/WipeTravelEffect.h"
 #include "render/FillEffect.h"
 #include "render/RuntimePaletteTypes.h"
 #include "render/WaveformEngine.h"

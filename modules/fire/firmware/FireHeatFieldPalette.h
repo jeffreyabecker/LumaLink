@@ -9,7 +9,7 @@
 
 #include "render/PaletteDomainCompat.h"
 #include "colors/palette/Types.h"
-#include "modules/fire/FireHotspotCodec.h"
+#include "modules/fire/firmware/FireHotspotCodec.h"
 #include "render/EffectsHelper.h"
 #include "render/RuntimePaletteTypes.h"
 

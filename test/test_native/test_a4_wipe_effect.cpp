@@ -9,7 +9,7 @@
 #include "render/EffectParameters.h"
 #include "render/PaletteDomainCompat.h"
 #include "colors/palette/Sampling.h"
-#include "modules/effects_core/WipeTravelEffect.h"
+#include "modules/effects_core/firmware/WipeTravelEffect.h"
 #include "render/PaletteDefinitions.h"
 #include "TestPaletteFactories.h"
 
