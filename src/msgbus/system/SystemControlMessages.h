@@ -6,6 +6,7 @@
 #include <string_view>
 #include <vector>
 
+#include "render/RenderTiming.h"
 #include "util/Json.h"
 
 namespace PicoLED::MsgBus::System
@@ -25,7 +26,7 @@ inline constexpr std::string_view SystemGlobalLightStateJsonSchema =
     R"json({"type":"object","required":["state"],"properties":{"state":{"type":"string","enum":["on","off"]}},"additionalProperties":false})json";
 
 inline constexpr std::string_view SystemRuntimeStatusJsonSchema =
-    R"json({"type":"object","required":["schemaVersion","stateVersion","lifecycleState","ready","degraded","degradedReasons"],"properties":{"schemaVersion":{"type":"integer"},"stateVersion":{"type":"integer"},"lifecycleState":{"type":"string"},"ready":{"type":"boolean"},"degraded":{"type":"boolean"},"degradedReasons":{"type":"array","items":{"type":"string"}}}})json";
+    R"json({"type":"object","required":["schemaVersion","stateVersion","lifecycleState","ready","degraded","millisecondsPerTick","degradedReasons"],"properties":{"schemaVersion":{"type":"integer"},"stateVersion":{"type":"integer"},"lifecycleState":{"type":"string"},"ready":{"type":"boolean"},"degraded":{"type":"boolean"},"millisecondsPerTick":{"type":"integer","description":"Render tick period in milliseconds; clients may surface this as the ms_per_tick device constant."},"degradedReasons":{"type":"array","items":{"type":"string"}}}})json";
 
 [[nodiscard]] inline JsonDocument serializeSystemMutationResponse(const SystemMutationResponse& response)
 {
@@ -55,11 +56,12 @@ struct SystemGlobalLightState
 
 struct SystemRuntimeStatus
 {
-    uint32_t schemaVersion = 1;
+    uint32_t schemaVersion = 2;
     uint32_t stateVersion = 0;
     std::string lifecycleState;
     bool ready = false;
     bool degraded = false;
+    uint32_t millisecondsPerTick = Render::RenderTickPeriodMs;
     std::vector<std::string> degradedReasons{};
 };
 
@@ -85,6 +87,7 @@ struct SystemRuntimeStatus
     json["lifecycleState"] = status.lifecycleState.c_str();
     json["ready"] = status.ready;
     json["degraded"] = status.degraded;
+    json["millisecondsPerTick"] = status.millisecondsPerTick;
 
     JsonArray reasons = json["degradedReasons"].to<JsonArray>();
     for (const std::string& reason : status.degradedReasons)
@@ -103,6 +106,7 @@ struct SystemRuntimeStatus
     status.lifecycleState = json["lifecycleState"] | "Constructed";
     status.ready = json["ready"] | false;
     status.degraded = json["degraded"] | false;
+    status.millisecondsPerTick = json["millisecondsPerTick"] | Render::RenderTickPeriodMs;
 
     const JsonArrayConst degradedReasons = json["degradedReasons"].as<JsonArrayConst>();
     for (JsonVariantConst value : degradedReasons)

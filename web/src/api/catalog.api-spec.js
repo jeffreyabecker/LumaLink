@@ -554,6 +554,7 @@ import { createApi as createCatalogApi } from './catalog.js';
  * @property {string} lifecycleState
  * @property {boolean} ready
  * @property {boolean} degraded
+ * @property {number} millisecondsPerTick - Render tick period in milliseconds; clients may surface this as the ms_per_tick device constant.
  * @property {Array<string>} degradedReasons
  */
 

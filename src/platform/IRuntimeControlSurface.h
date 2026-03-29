@@ -4,16 +4,19 @@
 #include <string>
 #include <vector>
 
+#include "render/RenderTiming.h"
+
 namespace PicoLED
 {
 
 struct RuntimeControlSnapshot
 {
-    uint32_t schemaVersion = 1;
+    uint32_t schemaVersion = 2;
     uint32_t stateVersion = 0;
     std::string lifecycleState;
     bool ready = false;
     bool degraded = false;
+    uint32_t millisecondsPerTick = Render::RenderTickPeriodMs;
     std::vector<std::string> degradedReasons{};
 };
 

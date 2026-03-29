@@ -403,13 +403,14 @@ void NativeRuntimeHost::requestStop()
 RuntimeControlSnapshot NativeRuntimeHost::getRuntimeControlSnapshot() const
 {
     RuntimeControlSnapshot snapshot;
-    snapshot.schemaVersion = 1;
+    snapshot.schemaVersion = 2;
     snapshot.stateVersion = runtimeStateVersion_.load();
     snapshot.lifecycleState = lifecycleStateName(state_.load());
     snapshot.ready =
         (state_.load() == NativeLifecycleState::Running || state_.load() == NativeLifecycleState::Degraded);
     snapshot.degraded =
         (state_.load() == NativeLifecycleState::Degraded || state_.load() == NativeLifecycleState::Faulted);
+    snapshot.millisecondsPerTick = Render::RenderTickPeriodMs;
 
     {
         std::scoped_lock lock(diagnosticsMutex_);

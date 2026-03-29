@@ -6,6 +6,8 @@
 
 #include "msgbus/MessageBus.h"
 #include "msgbus/system/SystemControlMessageRegistration.h"
+#include "platform/IRuntimeControlSurface.h"
+#include "render/RenderTiming.h"
 
 using PicoLED::registerSystemControlMessages;
 using PicoLED::MsgBus::MessageBus;
@@ -60,6 +62,40 @@ class SystemMessageFixture
   public:
     SystemMessageFixture() { TEST_ASSERT_TRUE(registerSystemControlMessages(messageBus)); }
 
+    MessageBus messageBus;
+};
+
+class FakeRuntimeControlSurface : public PicoLED::IRuntimeControlSurface
+{
+  public:
+    [[nodiscard]] PicoLED::RuntimeControlSnapshot getRuntimeControlSnapshot() const override { return snapshot; }
+
+    bool requestOrderlyShutdown() override
+    {
+        shutdownRequested = true;
+        return true;
+    }
+
+    PicoLED::RuntimeControlSnapshot snapshot{};
+    bool shutdownRequested = false;
+};
+
+class BoundSystemMessageFixture
+{
+  public:
+    BoundSystemMessageFixture()
+    {
+        runtimeControl.snapshot.schemaVersion = 2;
+        runtimeControl.snapshot.stateVersion = 17;
+        runtimeControl.snapshot.lifecycleState = "Running";
+        runtimeControl.snapshot.ready = true;
+        runtimeControl.snapshot.degraded = false;
+        runtimeControl.snapshot.millisecondsPerTick = 20;
+
+        TEST_ASSERT_TRUE(PicoLED::MsgBus::System::registerSystemControlMessages(messageBus, &runtimeControl));
+    }
+
+    FakeRuntimeControlSurface runtimeControl;
     MessageBus messageBus;
 };
 
@@ -149,10 +185,33 @@ void test_system_phase_f_runtime_status_defaults_when_runtime_control_is_not_bou
     TEST_ASSERT_EQUAL_STRING(GetSystemRuntimeStatusMessage::MessageId.data(), response["messageId"] | "");
 
     const auto status = parseSystemRuntimeStatus(response["payload"].as<JsonObjectConst>());
-    TEST_ASSERT_EQUAL_UINT32(1, status.schemaVersion);
+    TEST_ASSERT_EQUAL_UINT32(2, status.schemaVersion);
     TEST_ASSERT_EQUAL_UINT32(0, status.stateVersion);
     TEST_ASSERT_FALSE(status.ready);
     TEST_ASSERT_FALSE(status.degraded);
+    TEST_ASSERT_EQUAL_UINT32(PicoLED::Render::RenderTickPeriodMs, status.millisecondsPerTick);
+}
+
+void test_system_phase_f_runtime_status_includes_milliseconds_per_tick_from_runtime_control()
+{
+    BoundSystemMessageFixture fixture;
+    JsonDocument requestDocument;
+    JsonObject request = requestDocument.to<JsonObject>();
+    request["messageId"] = GetSystemRuntimeStatusMessage::MessageId.data();
+
+    const JsonDocument responseDocument =
+        fixture.messageBus.dispatchToJsonDocument(requestDocument.as<JsonObjectConst>(), "http");
+    const JsonObjectConst response = responseDocument.as<JsonObjectConst>();
+
+    TEST_ASSERT_TRUE(response["ok"] | false);
+
+    const auto status = parseSystemRuntimeStatus(response["payload"].as<JsonObjectConst>());
+    TEST_ASSERT_EQUAL_UINT32(2, status.schemaVersion);
+    TEST_ASSERT_EQUAL_UINT32(17, status.stateVersion);
+    TEST_ASSERT_EQUAL_STRING("Running", status.lifecycleState.c_str());
+    TEST_ASSERT_TRUE(status.ready);
+    TEST_ASSERT_FALSE(status.degraded);
+    TEST_ASSERT_EQUAL_UINT32(20, status.millisecondsPerTick);
 }
 
 void test_system_phase_f_runtime_shutdown_without_runtime_control_returns_not_supported()
@@ -251,6 +310,7 @@ static int runUnitySuite()
     RUN_TEST(test_system_phase_f_json_dispatch_routes_global_light_state_message);
     RUN_TEST(test_system_phase_f_json_dispatch_rejects_invalid_global_light_state);
     RUN_TEST(test_system_phase_f_runtime_status_defaults_when_runtime_control_is_not_bound);
+    RUN_TEST(test_system_phase_f_runtime_status_includes_milliseconds_per_tick_from_runtime_control);
     RUN_TEST(test_system_phase_f_runtime_shutdown_without_runtime_control_returns_not_supported);
     RUN_TEST(test_system_phase_f_registration_descriptors_include_ported_messages);
     return UNITY_END();

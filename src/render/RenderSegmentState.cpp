@@ -50,7 +50,7 @@ RenderSegmentState::FrameRenderResult RenderSegmentState::renderDueFrame(const u
         .renderSequence = frameNumber,
         .tickIndex = tickIndex,
         .tickDelta = tickDelta,
-        .millisecondsPerTick = 33U,
+        .millisecondsPerTick = Render::RenderTickPeriodMs,
     };
 
     uint32_t nextScheduleHintTicks = UINT32_MAX;

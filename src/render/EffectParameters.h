@@ -7,6 +7,8 @@
 #include <utility>
 #include <variant>
 
+#include "render/RenderTiming.h"
+
 namespace PicoLED::Render
 {
 
@@ -22,7 +24,7 @@ struct EffectRenderingContext
     uint32_t tickDelta = 0U;
 
     // Target duration of one render tick in milliseconds.
-    uint32_t millisecondsPerTick = 33U;
+    uint32_t millisecondsPerTick = RenderTickPeriodMs;
 };
 using EffectParameterValue = std::variant<int32_t, float, bool, std::string>;
 using EffectParameterSet = std::span<std::pair<std::string_view, EffectParameterValue>>;

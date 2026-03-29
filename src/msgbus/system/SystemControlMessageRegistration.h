@@ -58,6 +58,7 @@ handleGetSystemRuntimeStatusMessage(GetSystemRuntimeStatusMessage&& message, con
         .lifecycleState = snapshot.lifecycleState,
         .ready = snapshot.ready,
         .degraded = snapshot.degraded,
+        .millisecondsPerTick = snapshot.millisecondsPerTick,
         .degradedReasons = snapshot.degradedReasons,
     };
 }
