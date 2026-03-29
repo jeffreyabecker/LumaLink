@@ -4,7 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "predev": "python ../tools/gen_web_module_aliases.py",
     "dev": "vite",
+    "prebuild": "python ../tools/gen_web_module_aliases.py",
     "build": "vite build",
     "preview": "vite preview",
     "test": "node --test ./test/**/*.test.js"

@@ -1,0 +1,7 @@
+{
+  "$schema": "../../../docs/schemas/modules.schema.json",
+  "generatedBy": "tools/gen_web_module_aliases.py",
+  "aliases": {
+    "composite": "modules/composite/web"
+  }
+}
