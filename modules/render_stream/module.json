@@ -11,6 +11,6 @@
     "namespace": "PicoLED"
   },
   "web": {
-    "entry": null
+    "entry": "renderStreamClient.js"
   }
 }
