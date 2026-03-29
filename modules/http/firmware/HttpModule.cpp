@@ -18,6 +18,7 @@
 #include "platform/ITransportFactory.h"
 
 #if PICOLED_PLATFORM_ARDUINO
+#include <FreeRTOS.h>
 #include <task.h>
 #elif PICOLED_PLATFORM_NATIVE
 #include <thread>

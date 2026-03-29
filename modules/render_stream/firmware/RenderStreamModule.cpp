@@ -20,6 +20,7 @@
 #include "render/RenderPipeline.h"
 
 #if PICOLED_PLATFORM_ARDUINO
+#include <FreeRTOS.h>
 #include <task.h>
 #endif
 
