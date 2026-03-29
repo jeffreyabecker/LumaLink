@@ -227,6 +227,7 @@ def generate_jsdoc_spec(catalog: dict[str, Any], source_description: str) -> str
     lines.append("/* eslint-disable */")
     lines.append("// AUTO-GENERATED FILE. DO NOT EDIT MANUALLY.")
     lines.append(f"// Source: {source_description}")
+    lines.append("import { createApi as createCatalogApi } from './catalog.js';")
     lines.append("")
     lines.extend(builder.lines())
 
@@ -245,7 +246,6 @@ def generate_jsdoc_spec(catalog: dict[str, Any], source_description: str) -> str
     lines.append(" */")
     lines.append("")
 
-    lines.append("export { createApi as createCatalogApi } from './catalog.js';")
     lines.append("/**")
     lines.append(" * @returns {CatalogApiSpec}")
     lines.append(" */")
@@ -253,6 +253,8 @@ def generate_jsdoc_spec(catalog: dict[str, Any], source_description: str) -> str
     lines.append("{")
     lines.append("  return createCatalogApi();")
     lines.append("}")
+    lines.append("")
+    lines.append("export { createCatalogApi };")
     lines.append("")
 
     return "\n".join(lines)

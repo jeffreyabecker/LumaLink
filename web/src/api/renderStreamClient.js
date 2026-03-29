@@ -1,3 +1,5 @@
+import { decode } from '@msgpack/msgpack';
+
 const RenderStreamDefaultPath = '/api/ws/render-state';
 const ReconnectDelayMs = 1000;
 
@@ -5,7 +7,7 @@ const ReconnectDelayMs = 1000;
  * @typedef {Object} RenderSnapshotSegment
  * @property {string} segmentKey
  * @property {number} nextEligibleFrameIndex
- * @property {Array<number>} rgb16
+ * @property {Uint8Array} pixels
  */
 
 /**
@@ -56,6 +58,7 @@ export class RenderStreamClient
 
     this.clearReconnectTimer();
     this.socket = new WebSocket(this.toWebSocketUrl(this.path));
+    this.socket.binaryType = 'arraybuffer';
 
     this.socket.addEventListener('open', (event) =>
     {
@@ -65,9 +68,9 @@ export class RenderStreamClient
       }
     });
 
-    this.socket.addEventListener('message', (event) =>
+    this.socket.addEventListener('message', async (event) =>
     {
-      this.handleMessage(event.data);
+      await this.handleMessage(event.data);
     });
 
     this.socket.addEventListener('close', (event) =>
@@ -117,9 +120,18 @@ export class RenderStreamClient
   /**
    * @param {unknown} rawData
    */
-  handleMessage(rawData)
+  async handleMessage(rawData)
   {
-    if (typeof rawData !== 'string')
+    let buffer;
+    if (rawData instanceof ArrayBuffer)
+    {
+      buffer = rawData;
+    }
+    else if (rawData instanceof Blob)
+    {
+      buffer = await rawData.arrayBuffer();
+    }
+    else
     {
       return;
     }
@@ -127,14 +139,14 @@ export class RenderStreamClient
     let parsed;
     try
     {
-      parsed = JSON.parse(rawData);
+      parsed = decode(new Uint8Array(buffer));
     }
     catch
     {
       return;
     }
 
-    if (!parsed || parsed.type !== 'render.snapshot')
+    if (!parsed || typeof parsed !== 'object' || parsed.type !== 'render.snapshot')
     {
       return;
     }
