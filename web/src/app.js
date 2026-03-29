@@ -1,4 +1,4 @@
-import { createApi } from './api/catalog.js';
+import { createApi } from './api';
 
 function formatPaletteMode(effect)
 {
