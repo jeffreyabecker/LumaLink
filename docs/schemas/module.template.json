@@ -1,0 +1,16 @@
+{
+  "$schema": "./module.schema.json",
+  "name": "example_module",
+  "displayName": "Example Module",
+  "description": "Describe the module's responsibility.",
+  "rank": 50,
+  "dependencies": [],
+  "firmware": {
+    "header": "ExampleModule.h",
+    "className": "ExampleModule",
+    "namespace": "PicoLED"
+  },
+  "web": {
+    "entry": null
+  }
+}

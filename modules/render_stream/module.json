@@ -1,0 +1,16 @@
+{
+  "$schema": "../../docs/schemas/module.schema.json",
+  "name": "render_stream",
+  "displayName": "Render Stream",
+  "description": "WebSocket broadcast of rendered frame data.",
+  "rank": 60,
+  "dependencies": ["http"],
+  "firmware": {
+    "header": "RenderStreamModule.h",
+    "className": "RenderStreamModule",
+    "namespace": "PicoLED"
+  },
+  "web": {
+    "entry": null
+  }
+}

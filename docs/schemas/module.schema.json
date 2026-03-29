@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "./module.schema.json",
+  "title": "PicoLED Module Metadata",
+  "description": "Per-module metadata consumed by code generation for firmware and web builds.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["name", "displayName", "description", "rank", "dependencies", "web"],
+  "properties": {
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "displayName": {
+      "type": "string",
+      "minLength": 1
+    },
+    "description": {
+      "type": "string"
+    },
+    "rank": {
+      "type": "integer"
+    },
+    "dependencies": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "firmware": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["header", "className", "namespace"],
+      "properties": {
+        "header": {
+          "type": "string",
+          "minLength": 1
+        },
+        "className": {
+          "type": "string",
+          "minLength": 1
+        },
+        "namespace": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "web": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["entry"],
+      "properties": {
+        "entry": {
+          "type": ["string", "null"],
+          "minLength": 1
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "firmware": {
+            "type": "null"
+          }
+        }
+      },
+      "then": true,
+      "else": {
+        "required": ["firmware"]
+      }
+    }
+  ]
+}

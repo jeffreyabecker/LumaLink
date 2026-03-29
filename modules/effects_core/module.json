@@ -1,0 +1,16 @@
+{
+  "$schema": "../../docs/schemas/module.schema.json",
+  "name": "effects_core",
+  "displayName": "Core Effects",
+  "description": "Baseline effect and overlay registrations.",
+  "rank": 20,
+  "dependencies": [],
+  "firmware": {
+    "header": "EffectsCoreModule.h",
+    "className": "EffectsCoreModule",
+    "namespace": "PicoLED"
+  },
+  "web": {
+    "entry": null
+  }
+}

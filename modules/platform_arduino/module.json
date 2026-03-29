@@ -1,0 +1,16 @@
+{
+  "$schema": "../../docs/schemas/module.schema.json",
+  "name": "platform_arduino",
+  "displayName": "Platform Arduino",
+  "description": "Arduino platform-specific service bindings.",
+  "rank": 70,
+  "dependencies": [],
+  "firmware": {
+    "header": "ArduinoModule.h",
+    "className": "ArduinoModule",
+    "namespace": "PicoLED"
+  },
+  "web": {
+    "entry": null
+  }
+}

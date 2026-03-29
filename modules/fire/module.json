@@ -1,0 +1,16 @@
+{
+  "$schema": "../../docs/schemas/module.schema.json",
+  "name": "fire",
+  "displayName": "Fire",
+  "description": "Fire-themed overlays and palette contributions.",
+  "rank": 30,
+  "dependencies": ["effects_core"],
+  "firmware": {
+    "header": "FireModule.h",
+    "className": "FireModule",
+    "namespace": "PicoLED::Fire"
+  },
+  "web": {
+    "entry": null
+  }
+}
