@@ -20,8 +20,7 @@ namespace
 
 } // namespace
 
-PresetValueStore::PresetValueStore(IFileSystem& filesystem)
-    : filesystem_(filesystem)
+PresetValueStore::PresetValueStore(IFileSystem& filesystem) : filesystem_(filesystem)
 {
 }
 
@@ -162,9 +161,8 @@ bool PresetValueStore::setValue(std::string_view key, std::string_view value)
         return false;
     }
 
-    const std::size_t bytesWritten = content.empty()
-                                         ? 0U
-                                         : tempFile->write(HttpServerAdvanced::span<const uint8_t>(content.data(), content.size()));
+    const std::size_t bytesWritten =
+        content.empty() ? 0U : tempFile->write(HttpServerAdvanced::span<const uint8_t>(content.data(), content.size()));
     const bool writeSucceeded = content.empty() || bytesWritten == content.size();
 
     tempFile->flush();
@@ -289,9 +287,35 @@ std::string PresetValueStore::relativeListedPath(std::string_view rootPath, std:
     }
 
     std::string normalizedEntry = normalizePath(entryPath);
-    if (!normalizedRoot.empty() && normalizedEntry.starts_with(normalizedRoot))
+    if (!normalizedRoot.empty())
     {
-        normalizedEntry.erase(0, normalizedRoot.size());
+        std::size_t rootIndex = std::string::npos;
+        std::size_t searchIndex = 0;
+        while (true)
+        {
+            const std::size_t candidateIndex = normalizedEntry.find(normalizedRoot, searchIndex);
+            if (candidateIndex == std::string::npos)
+            {
+                break;
+            }
+
+            const std::size_t candidateEnd = candidateIndex + normalizedRoot.size();
+            const bool beforeBoundary = candidateIndex == 0 || normalizedEntry[candidateIndex - 1] == '/';
+            const bool afterBoundary = candidateEnd == normalizedEntry.size() || normalizedEntry[candidateEnd] == '/';
+            if (beforeBoundary && afterBoundary)
+            {
+                rootIndex = candidateIndex;
+                break;
+            }
+
+            searchIndex = candidateIndex + 1;
+        }
+
+        if (rootIndex != std::string::npos)
+        {
+            normalizedEntry.erase(0, rootIndex + normalizedRoot.size());
+        }
+
         while (!normalizedEntry.empty() && normalizedEntry.front() == '/')
         {
             normalizedEntry.erase(normalizedEntry.begin());

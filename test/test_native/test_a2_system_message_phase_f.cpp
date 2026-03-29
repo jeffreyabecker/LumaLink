@@ -41,6 +41,20 @@ findBinding(const PicoLED::MsgBus::Control::ControlCatalogEntry& entry, const st
     return nullptr;
 }
 
+const PicoLED::MsgBus::Control::ControlCatalogEntry* findCatalogEntry(const ControlCatalogSnapshot& snapshot,
+                                                                      const std::string_view messageId)
+{
+    for (const auto& entry : snapshot.messages)
+    {
+        if (entry.messageId == messageId)
+        {
+            return &entry;
+        }
+    }
+
+    return nullptr;
+}
+
 class SystemMessageFixture
 {
   public:
@@ -161,51 +175,61 @@ void test_system_phase_f_registration_descriptors_include_ported_messages()
     SystemMessageFixture fixture;
 
     const ControlCatalogSnapshot catalog = dispatchControlCatalogSnapshotForTest(fixture.messageBus);
+    const auto* controlCatalogEntry = findCatalogEntry(catalog, "control.catalog.get");
+    const auto* runtimeStatusEntry = findCatalogEntry(catalog, "system.runtime.status.get");
+    const auto* runtimeShutdownEntry = findCatalogEntry(catalog, "system.runtime.shutdown");
+    const auto* rebootEntry = findCatalogEntry(catalog, "system.reboot");
+    const auto* globalStateEntry = findCatalogEntry(catalog, "system.global-light-state.set");
 
     TEST_ASSERT_EQUAL_UINT32(4, catalog.registrationVersion);
     TEST_ASSERT_EQUAL_UINT32(5, static_cast<uint32_t>(catalog.messages.size()));
-    TEST_ASSERT_EQUAL_STRING("control.catalog.get", catalog.messages[0].messageId.c_str());
-    const auto* catalogHttpBinding = findBinding(catalog.messages[0], "http");
-    const auto* catalogWebsocketBinding = findBinding(catalog.messages[0], "websocket.rpc");
+    TEST_ASSERT_NOT_NULL(controlCatalogEntry);
+    TEST_ASSERT_NOT_NULL(runtimeStatusEntry);
+    TEST_ASSERT_NOT_NULL(runtimeShutdownEntry);
+    TEST_ASSERT_NOT_NULL(rebootEntry);
+    TEST_ASSERT_NOT_NULL(globalStateEntry);
+
+    const auto* catalogHttpBinding = findBinding(*controlCatalogEntry, "http");
+    const auto* catalogWebsocketBinding = findBinding(*controlCatalogEntry, "websocket.rpc");
     TEST_ASSERT_NULL(catalogHttpBinding);
     TEST_ASSERT_NULL(catalogWebsocketBinding);
 
-    TEST_ASSERT_EQUAL_STRING("system.runtime.status.get", catalog.messages[1].messageId.c_str());
-    TEST_ASSERT_EQUAL_STRING(SystemRuntimeStatusJsonSchema.data(), catalog.messages[1].responseSchema.c_str());
-    const auto* runtimeStatusHttpBinding = findBinding(catalog.messages[1], "http");
-    const auto* runtimeStatusWebsocketBinding = findBinding(catalog.messages[1], "websocket.rpc");
+    TEST_ASSERT_EQUAL_STRING("system.runtime.status.get", runtimeStatusEntry->messageId.c_str());
+    TEST_ASSERT_EQUAL_STRING(SystemRuntimeStatusJsonSchema.data(), runtimeStatusEntry->responseSchema.c_str());
+    const auto* runtimeStatusHttpBinding = findBinding(*runtimeStatusEntry, "http");
+    const auto* runtimeStatusWebsocketBinding = findBinding(*runtimeStatusEntry, "websocket.rpc");
     TEST_ASSERT_NOT_NULL(runtimeStatusHttpBinding);
     TEST_ASSERT_NOT_NULL(runtimeStatusWebsocketBinding);
     TEST_ASSERT_EQUAL_STRING("rest.GET", runtimeStatusHttpBinding->bindingKind.c_str());
     TEST_ASSERT_EQUAL_STRING("/system/runtime/status", runtimeStatusHttpBinding->addressTemplate.c_str());
 
-    TEST_ASSERT_EQUAL_STRING("system.runtime.shutdown", catalog.messages[2].messageId.c_str());
-    TEST_ASSERT_EQUAL_STRING(SystemMutationResponseJsonSchema.data(), catalog.messages[2].responseSchema.c_str());
-    const auto* runtimeShutdownHttpBinding = findBinding(catalog.messages[2], "http");
-    const auto* runtimeShutdownWebsocketBinding = findBinding(catalog.messages[2], "websocket.rpc");
+    TEST_ASSERT_EQUAL_STRING("system.runtime.shutdown", runtimeShutdownEntry->messageId.c_str());
+    TEST_ASSERT_EQUAL_STRING(SystemMutationResponseJsonSchema.data(), runtimeShutdownEntry->responseSchema.c_str());
+    const auto* runtimeShutdownHttpBinding = findBinding(*runtimeShutdownEntry, "http");
+    const auto* runtimeShutdownWebsocketBinding = findBinding(*runtimeShutdownEntry, "websocket.rpc");
     TEST_ASSERT_NOT_NULL(runtimeShutdownHttpBinding);
     TEST_ASSERT_NOT_NULL(runtimeShutdownWebsocketBinding);
     TEST_ASSERT_EQUAL_STRING("rest.POST", runtimeShutdownHttpBinding->bindingKind.c_str());
     TEST_ASSERT_EQUAL_STRING("/system/runtime/shutdown", runtimeShutdownHttpBinding->addressTemplate.c_str());
 
-    TEST_ASSERT_TRUE(catalog.messages[3].requestSchema.empty());
-    TEST_ASSERT_EQUAL_STRING("system.reboot", catalog.messages[3].messageId.c_str());
-    TEST_ASSERT_EQUAL_STRING(SystemMutationResponseJsonSchema.data(), catalog.messages[3].responseSchema.c_str());
-    const auto* rebootHttpBinding = findBinding(catalog.messages[3], "http");
-    const auto* rebootWebsocketBinding = findBinding(catalog.messages[3], "websocket.rpc");
+    TEST_ASSERT_TRUE(rebootEntry->requestSchema.empty());
+    TEST_ASSERT_EQUAL_STRING("system.reboot", rebootEntry->messageId.c_str());
+    TEST_ASSERT_EQUAL_STRING(SystemMutationResponseJsonSchema.data(), rebootEntry->responseSchema.c_str());
+    const auto* rebootHttpBinding = findBinding(*rebootEntry, "http");
+    const auto* rebootWebsocketBinding = findBinding(*rebootEntry, "websocket.rpc");
     TEST_ASSERT_NOT_NULL(rebootHttpBinding);
     TEST_ASSERT_NOT_NULL(rebootWebsocketBinding);
     TEST_ASSERT_EQUAL_STRING("rest.POST", rebootHttpBinding->bindingKind.c_str());
     TEST_ASSERT_EQUAL_STRING("/system/reboot", rebootHttpBinding->addressTemplate.c_str());
 
-    TEST_ASSERT_EQUAL_STRING("system.global-light-state.set", catalog.messages[4].messageId.c_str());
-    const auto* globalStateHttpBinding = findBinding(catalog.messages[4], "http");
-    const auto* globalStateWebsocketBinding = findBinding(catalog.messages[4], "websocket.rpc");
+    TEST_ASSERT_EQUAL_STRING("system.global-light-state.set", globalStateEntry->messageId.c_str());
+    const auto* globalStateHttpBinding = findBinding(*globalStateEntry, "http");
+    const auto* globalStateWebsocketBinding = findBinding(*globalStateEntry, "websocket.rpc");
     TEST_ASSERT_NOT_NULL(globalStateHttpBinding);
     TEST_ASSERT_NOT_NULL(globalStateWebsocketBinding);
     TEST_ASSERT_EQUAL_STRING("rest.POST", globalStateHttpBinding->bindingKind.c_str());
     TEST_ASSERT_EQUAL_STRING("/system/global-light-state", globalStateHttpBinding->addressTemplate.c_str());
-    TEST_ASSERT_EQUAL_STRING(SystemGlobalLightStateJsonSchema.data(), catalog.messages[4].responseSchema.c_str());
+    TEST_ASSERT_EQUAL_STRING(SystemGlobalLightStateJsonSchema.data(), globalStateEntry->responseSchema.c_str());
 }
 
 } // namespace

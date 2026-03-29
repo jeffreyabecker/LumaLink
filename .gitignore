@@ -9,6 +9,7 @@ data/www/manifest.json
 web/node_modules/
 
 .tmp-link
+.tmp_native_tests.log
 
 tools/native_render_simulator/output/*
 native-build.log
