@@ -245,12 +245,13 @@ def generate_jsdoc_spec(catalog: dict[str, Any], source_description: str) -> str
     lines.append(" */")
     lines.append("")
 
+    lines.append("export { createApi as createCatalogApi } from './catalog.js';")
     lines.append("/**")
     lines.append(" * @returns {CatalogApiSpec}")
     lines.append(" */")
-    lines.append("export function apiSpecPlaceholder()")
+    lines.append("export function createApi()")
     lines.append("{")
-    lines.append("  throw new Error('catalog.api-spec.js is a generated JSDoc contract file and has no runtime implementation.');")
+    lines.append("  return createCatalogApi();")
     lines.append("}")
     lines.append("")
 
