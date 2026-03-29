@@ -43,7 +43,41 @@ struct TransportBindingDescriptor
 struct ControlCatalogEntry
 {
     static constexpr std::string_view JsonSchema =
-        R"json({"type":"object","required":["messageId","requestSchema","responseSchema","transportBindings"],"properties":{"messageId":{"type":"string"},"requestSchema":{"type":"string"},"responseSchema":{"type":"string"},"transportBindings":{"type":"array","items":{"type":"object","required":["transportId","bindingKind","addressTemplate","successSemantic","parameters"],"properties":{"transportId":{"type":"string"},"bindingKind":{"type":"string"},"addressTemplate":{"type":"string"},"successSemantic":{"type":"string"},"parameters":{"type":"array","items":{"type":"object","required":["sourceKind","sourceName","payloadField","required"],"properties":{"sourceKind":{"type":"string"},"sourceName":{"type":"string"},"payloadField":{"type":"string"},"required":{"type":"boolean"}}}}}}}})json";
+        R"json({
+            "type": "object",
+            "required": ["messageId", "requestSchema", "responseSchema", "transportBindings"],
+            "properties": {
+                "messageId": { "type": "string" },
+                "requestSchema": { "type": "object" },
+                "responseSchema": { "type": "object" },
+                "transportBindings": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "required": ["transportId", "bindingKind", "addressTemplate", "successSemantic", "parameters"],
+                        "properties": {
+                            "transportId": { "type": "string" },
+                            "bindingKind": { "type": "string" },
+                            "addressTemplate": { "type": "string" },
+                            "successSemantic": { "type": "string" },
+                            "parameters": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "required": ["sourceKind", "sourceName", "payloadField", "required"],
+                                    "properties": {
+                                        "sourceKind": { "type": "string" },
+                                        "sourceName": { "type": "string" },
+                                        "payloadField": { "type": "string" },
+                                        "required": { "type": "boolean" }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        })json";
 
     std::string messageId;
     std::string requestSchema;
@@ -54,7 +88,52 @@ struct ControlCatalogEntry
 struct ControlCatalogSnapshot
 {
     static constexpr std::string_view JsonSchema =
-        R"json({"type":"object","required":["schemaVersion","registrationVersion","messages"],"properties":{"schemaVersion":{"type":"integer"},"registrationVersion":{"type":"integer"},"messages":{"type":"array","items":{"type":"object","required":["messageId","requestSchema","responseSchema","transportBindings"],"properties":{"messageId":{"type":"string"},"requestSchema":{"type":"string"},"responseSchema":{"type":"string"},"transportBindings":{"type":"array","items":{"type":"object","required":["transportId","bindingKind","addressTemplate","successSemantic","parameters"],"properties":{"transportId":{"type":"string"},"bindingKind":{"type":"string"},"addressTemplate":{"type":"string"},"successSemantic":{"type":"string"},"parameters":{"type":"array","items":{"type":"object","required":["sourceKind","sourceName","payloadField","required"],"properties":{"sourceKind":{"type":"string"},"sourceName":{"type":"string"},"payloadField":{"type":"string"},"required":{"type":"boolean"}}}}}}}}}})json";
+        R"json({
+            "type": "object",
+            "required": ["schemaVersion", "registrationVersion", "messages"],
+            "properties": {
+                "schemaVersion": { "type": "integer" },
+                "registrationVersion": { "type": "integer" },
+                "messages": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "required": ["messageId", "requestSchema", "responseSchema", "transportBindings"],
+                        "properties": {
+                            "messageId": { "type": "string" },
+                            "requestSchema": { "type": "object" },
+                            "responseSchema": { "type": "object" },
+                            "transportBindings": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "required": ["transportId", "bindingKind", "addressTemplate", "successSemantic", "parameters"],
+                                    "properties": {
+                                        "transportId": { "type": "string" },
+                                        "bindingKind": { "type": "string" },
+                                        "addressTemplate": { "type": "string" },
+                                        "successSemantic": { "type": "string" },
+                                        "parameters": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "required": ["sourceKind", "sourceName", "payloadField", "required"],
+                                                "properties": {
+                                                    "sourceKind": { "type": "string" },
+                                                    "sourceName": { "type": "string" },
+                                                    "payloadField": { "type": "string" },
+                                                    "required": { "type": "boolean" }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        })json";
 
     uint32_t schemaVersion = 4;
     uint32_t registrationVersion = 0;
@@ -180,8 +259,7 @@ makeRequestReplyTransportBindings(const std::string_view messageId,
     return document;
 }
 
-[[nodiscard]] inline JsonDocument
-serializeTransportBindings(const std::vector<TransportBindingDescriptor>& bindings)
+[[nodiscard]] inline JsonDocument serializeTransportBindings(const std::vector<TransportBindingDescriptor>& bindings)
 {
     JsonDocument document;
     JsonArray bindingsJson = document.to<JsonArray>();
@@ -193,13 +271,36 @@ serializeTransportBindings(const std::vector<TransportBindingDescriptor>& bindin
     return document;
 }
 
+[[nodiscard]] inline JsonDocument materializeSchemaJson(std::string_view schemaText)
+{
+    JsonDocument schemaDocument;
+
+    if (schemaText.empty())
+    {
+        schemaDocument.to<JsonObject>();
+        return schemaDocument;
+    }
+
+    const DeserializationError error =
+        deserializeJson(schemaDocument, schemaText.data(), schemaText.size(), DeserializationOption::NestingLimit(64));
+    if (!error && schemaDocument.as<JsonVariantConst>().is<JsonObjectConst>())
+    {
+        return schemaDocument;
+    }
+
+    JsonObject fallback = schemaDocument.to<JsonObject>();
+    const std::string rawSchema(schemaText);
+    fallback["raw"] = rawSchema.c_str();
+    return schemaDocument;
+}
+
 [[nodiscard]] inline JsonDocument serializeControlCatalogEntry(const ControlCatalogEntry& entry)
 {
     JsonDocument document;
     JsonObject json = document.to<JsonObject>();
     json["messageId"] = entry.messageId.c_str();
-    json["requestSchema"] = entry.requestSchema.c_str();
-    json["responseSchema"] = entry.responseSchema.c_str();
+    json["requestSchema"] = materializeSchemaJson(entry.requestSchema).as<JsonObjectConst>();
+    json["responseSchema"] = materializeSchemaJson(entry.responseSchema).as<JsonObjectConst>();
     json["transportBindings"] = serializeTransportBindings(entry.transportBindings).as<JsonArrayConst>();
     return document;
 }

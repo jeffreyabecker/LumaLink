@@ -112,6 +112,70 @@ const demoCatalog = {
   ]
 };
 
+const ControlCatalogEndpoint = '/api/control/catalog';
+const EffectsCatalogMessageId = 'effects.catalog.get';
+const DefaultEffectsEndpoint = '/api/effects';
+
+function normalizeHttpAddressTemplate(addressTemplate)
+{
+  if (typeof addressTemplate !== 'string' || addressTemplate.length === 0)
+  {
+    return DefaultEffectsEndpoint;
+  }
+
+  if (addressTemplate.startsWith('/api/'))
+  {
+    return addressTemplate;
+  }
+
+  if (addressTemplate === '/api')
+  {
+    return '/api/';
+  }
+
+  if (addressTemplate.startsWith('/'))
+  {
+    return `/api${addressTemplate}`;
+  }
+
+  return `/api/${addressTemplate}`;
+}
+
+function findMessageRegistration(catalog, messageId)
+{
+  const messages = Array.isArray(catalog?.messages) ? catalog.messages : [];
+  return messages.find((message) => message?.messageId === messageId) || null;
+}
+
+function findHttpGetBinding(registration)
+{
+  const bindings = Array.isArray(registration?.transportBindings) ? registration.transportBindings : [];
+  return bindings.find((binding) => binding?.transportId === 'http' && binding?.bindingKind === 'rest.GET') || null;
+}
+
+function resolveEffectsCatalogEndpoint(catalog)
+{
+  const registration = findMessageRegistration(catalog, EffectsCatalogMessageId);
+  const binding = findHttpGetBinding(registration);
+  if (!binding)
+  {
+    return DefaultEffectsEndpoint;
+  }
+
+  return normalizeHttpAddressTemplate(binding.addressTemplate);
+}
+
+async function loadControlCatalog()
+{
+  const response = await fetch(ControlCatalogEndpoint, { headers: { Accept: 'application/json' } });
+  if (!response.ok)
+  {
+    throw new Error(`HTTP ${response.status}`);
+  }
+
+  return response.json();
+}
+
 function normalizeParameter(parameter)
 {
   return {
@@ -144,7 +208,10 @@ export async function loadEffectCatalog()
 {
   try
   {
-    const response = await fetch('/api/effects', { headers: { Accept: 'application/json' } });
+    const controlCatalog = await loadControlCatalog();
+    const effectsEndpoint = resolveEffectsCatalogEndpoint(controlCatalog);
+
+    const response = await fetch(effectsEndpoint, { headers: { Accept: 'application/json' } });
     if (!response.ok)
     {
       throw new Error(`HTTP ${response.status}`);
@@ -153,7 +220,7 @@ export async function loadEffectCatalog()
     const payload = await response.json();
     return {
       source: 'live',
-      endpointLabel: '/api/effects',
+      endpointLabel: `${effectsEndpoint} (discovered via ${ControlCatalogEndpoint})`,
       effects: Array.isArray(payload.effects) ? payload.effects.map(normalizeEffect) : []
     };
   }
