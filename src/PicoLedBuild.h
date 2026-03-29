@@ -51,25 +51,3 @@
 #if (PICOLED_ENTRY_ARDUINO + PICOLED_ENTRY_NATIVE_APP + PICOLED_ENTRY_NATIVE_TESTS) != 1
 #error "Exactly one PicoLED entry macro must be enabled."
 #endif
-
-// Built-in module gates. Set these from PlatformIO build flags to exclude
-// modules from the compiled registry without editing ModuleRegistry.h.
-#ifndef PICOLED_ENABLE_MODULE_EFFECTS_CORE
-#define PICOLED_ENABLE_MODULE_EFFECTS_CORE 1
-#endif
-
-#ifndef PICOLED_ENABLE_MODULE_FIRE
-#define PICOLED_ENABLE_MODULE_FIRE 1
-#endif
-
-#ifndef PICOLED_ENABLE_MODULE_SERIAL_CONTROL
-#define PICOLED_ENABLE_MODULE_SERIAL_CONTROL 1
-#endif
-
-#ifndef PICOLED_ENABLE_MODULE_HTTP
-#define PICOLED_ENABLE_MODULE_HTTP 1
-#endif
-
-#ifndef PICOLED_ENABLE_MODULE_RENDER_STREAM
-#define PICOLED_ENABLE_MODULE_RENDER_STREAM 1
-#endif
