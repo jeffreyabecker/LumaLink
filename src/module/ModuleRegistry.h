@@ -23,6 +23,10 @@
 #include "modules/http/HttpModule.h"
 #endif
 
+#if PICOLED_ENABLE_MODULE_RENDER_STREAM && PICOLED_ENABLE_MODULE_HTTP
+#include "modules/render_stream/RenderStreamModule.h"
+#endif
+
 #if PICOLED_PLATFORM_ARDUINO
 #include "modules/platform/ArduinoModule.h"
 #endif
@@ -64,6 +68,13 @@ namespace PicoLED
 
 #if PICOLED_ENABLE_MODULE_HTTP
     if (!moduleManager.add(ModuleRegistration::create<HttpModule>()))
+    {
+        return false;
+    }
+#endif
+
+#if PICOLED_ENABLE_MODULE_RENDER_STREAM && PICOLED_ENABLE_MODULE_HTTP
+    if (!moduleManager.add(ModuleRegistration::create<RenderStreamModule>()))
     {
         return false;
     }
