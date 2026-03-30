@@ -99,11 +99,14 @@ void test_missing_document_returns_default_value_from_owner_codec()
 void test_invalid_json_returns_empty_document_from_owner_codec()
 {
     HostFsFixture fixture;
-    std::filesystem::create_directories(fixture.rootPath() / "config");
-    std::ofstream invalidFile(fixture.rootPath() / "config" / std::string(DeviceDocumentKey),
-                              std::ios::binary | std::ios::trunc);
-    invalidFile << "{invalid-json";
-    invalidFile.close();
+    TEST_ASSERT_TRUE(fixture.filesystem().mkdir(fixture.configRoot()));
+    const std::string path = fixture.configRoot() + "/" + std::string(DeviceDocumentKey);
+    PicoLED::FileHandle invalidFile = fixture.filesystem().open(path, PicoLED::FileOpenMode::Write);
+    TEST_ASSERT_NOT_NULL(invalidFile.get());
+    static constexpr std::string_view InvalidJson = "{invalid-json";
+    TEST_ASSERT_EQUAL_UINT32(static_cast<uint32_t>(InvalidJson.size()),
+                             static_cast<uint32_t>(invalidFile->write(InvalidJson)));
+    invalidFile->close();
 
     ConfigurationManager manager(fixture.filesystem(), fixture.configRoot().c_str());
     TEST_ASSERT_TRUE(manager.begin());

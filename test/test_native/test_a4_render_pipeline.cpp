@@ -4,7 +4,6 @@
 
 #include <algorithm>
 #include <memory>
-#include <fstream>
 #include <sstream>
 #include <vector>
 
@@ -332,11 +331,13 @@ void addSegmentDefinitions(RenderingManager& renderingManager, const SegmentConf
     }
 }
 
-void writeFile(const std::filesystem::path& path, const std::string_view content)
+void writeFile(PicoLED::IFileSystem& filesystem, const std::string_view path, const std::string_view content)
 {
-    std::filesystem::create_directories(path.parent_path());
-    std::ofstream file(path.string(), std::ios::binary | std::ios::trunc);
-    file.write(content.data(), static_cast<std::streamsize>(content.size()));
+    TEST_ASSERT_TRUE(filesystem.mkdir("/config"));
+    PicoLED::FileHandle file = filesystem.open(path, PicoLED::FileOpenMode::Write);
+    TEST_ASSERT_NOT_NULL(file.get());
+    TEST_ASSERT_EQUAL_UINT32(static_cast<uint32_t>(content.size()), static_cast<uint32_t>(file->write(content)));
+    file->close();
 }
 
 void writeDefaultCatalog(HostFsFixture& fixture)
@@ -366,7 +367,7 @@ void writeDefaultCatalog(HostFsFixture& fixture)
     ]
 })";
 
-    writeFile(fixture.rootPath() / "config" / "default-palettes.json", content.str());
+    writeFile(fixture.filesystem(), "/config/default-palettes.json", content.str());
 }
 
 void writeGeneratorCatalog(HostFsFixture& fixture)
@@ -400,7 +401,7 @@ void writeGeneratorCatalog(HostFsFixture& fixture)
     ]
 })";
 
-    writeFile(fixture.rootPath() / "config" / "default-palettes.json", content.str());
+    writeFile(fixture.filesystem(), "/config/default-palettes.json", content.str());
 }
 
 SegmentConfig makeSegmentTopologyConfig(const char* key, const char* outputKey, const uint32_t start,

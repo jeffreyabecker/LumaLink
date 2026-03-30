@@ -35,6 +35,12 @@ Notes:
 - `web/src/modules/module-aliases.generated.json` is generated build metadata and should not be hand-edited.
 - Module inclusion in web alias output is controlled by module enablement and `web.entry` metadata.
 
+Runtime descriptor/context resolution is server-side:
+
+- The HTTP pipeline can apply `HttpServerAdvanced::ReplaceVariables` as a response filter on frontend-facing JSON/text responses.
+- Frontend contracts may include placeholder values in authored templates (for example `${api.basePath}` or `${module.render_stream.wsPath}`), but clients should consume the already-resolved payload returned by the server.
+- Variable substitution policy (strict vs lenient unresolved handling) is owned by backend route/filter configuration, not by ad-hoc frontend replacement logic.
+
 Related documents:
 
 - [app-state-ownership.md](./app-state-ownership.md)
@@ -100,7 +106,8 @@ modules.json + modules/*/module.json
     -> web/src/modules/module-aliases.generated.json
       -> web/vite.config.js alias resolution
         -> @modules/<module-name> imports
-          -> Shell composition/runtime DOM
+          -> HTTP JSON endpoints with ReplaceVariables response filter
+            -> Shell composition/runtime DOM
 ```
 
 The extension registry model below remains the target shape for richer runtime UI contributions.
@@ -277,7 +284,9 @@ Current implemented lifecycle (build + startup path):
 1. Read module metadata from `modules.json` and `modules/*/module.json`.
 2. Generate web module aliases.
 3. Resolve module imports through Vite alias config.
-4. Boot shell and compose runtime surfaces.
+4. Fetch frontend runtime context/descriptors from HTTP endpoints.
+5. Server applies `ReplaceVariables` response filter for those payloads.
+6. Boot shell and compose runtime surfaces from resolved payloads.
 
 Target runtime extension lifecycle (planned evolution):
 
@@ -300,9 +309,10 @@ Failure policy:
 ### Startup
 
 1. Shell boots core services (router, state, API client).
-2. Loader imports module extension descriptors.
-3. Registries build initial snapshots.
-4. Shell renders from snapshots.
+2. Loader fetches extension descriptors/runtime context from HTTP endpoints.
+3. Server returns payloads after `ReplaceVariables` filtering.
+4. Registries build initial snapshots.
+5. Shell renders from snapshots.
 
 ### Dynamic Change
 

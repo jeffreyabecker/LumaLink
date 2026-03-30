@@ -7,10 +7,12 @@ PicoLED replaces WLED's ESPAsyncWebServer with [HttpServerAdvanced](https://gith
 Architecture rule:
 
 - The HTTP/REST control surface is hosted by the `http` module.
+- Static web content serving and frontend-serving middleware configuration are owned by the `web_frontend` module.
 - The browser UI is a peer client of the same command/query contracts and should be extended through module metadata and `ui.extensions.*` contributions.
 - Frontend extension contracts for navigation, component registration, and theming are defined in [../usage/web-ui-module-integration-architecture.md](../usage/web-ui-module-integration-architecture.md).
 - Serial, DDP, HTTP, and web-facing control surfaces all participate through the module system rather than through a special out-of-band control path.
 - Generated REST routes should come from shared msgbus transport-binding metadata rather than accumulating handwritten per-route boilerplate for baseline control operations.
+- Frontend-facing descriptor/context payloads should use `HttpServerAdvanced::ReplaceVariables` response filtering so clients consume resolved values without bespoke frontend replacement code.
 
 ---
 
@@ -23,6 +25,7 @@ The `adv-http` library provides:
 - **Typed handler types** — `GetRequest`, `Json`, `Form`, `Multipart`, `BufferedString`, `RawBody`
 - **Fluent route registration** — `server.cfg().on<GetRequest>("/path", handler)`
 - **Middleware** — interceptors, request filters, response filters
+- **Response variable substitution** — `ReplaceVariables` filter for template-style response expansion
 - **Static file serving** — built-in `StaticFiles` handler for LittleFS
 - **JSON support** — `JsonResponse::create()` for ArduinoJson documents
 - **CORS** — built-in `CrossOriginRequestSharing` middleware
@@ -48,16 +51,6 @@ public:
     void setup(Kernel& kernel) override
     {
         auto handlers = server_.cfg();
-
-        // ─── Static Files ──────────────────────────────────
-        handlers.use([](WebServerBuilder& builder) {
-            StaticFilesBuilder::configure(builder)
-                .serveFrom("/www")     // LittleFS path
-                .mountAt("/")          // URL prefix
-                .defaultFile("index.html")
-                .cacheControl("no-cache")
-                .build();
-        });
 
         // ─── Core API Routes ───────────────────────────────
         registerCoreRoutes(handlers, kernel);
@@ -149,9 +142,14 @@ Every module that exposes an HTTP API registers its routes under `/api/<module>/
 
 Control-interface implication:
 
-- `http` hosts the REST adapter and serves the web UI shell.
+- `http` hosts the REST adapter and baseline API transport.
+- `web_frontend` owns static web-shell serving configuration and frontend-facing pipeline middleware.
 - `serial.control` and `ddp.control` are peer module-hosted control surfaces, not second-class side channels.
 - `ui.extensions.*` modules should extend the web control experience through discovery metadata rather than by patching a monolithic page.
+
+Frontend response-filter rule:
+
+- Any endpoint returning frontend runtime descriptors/context with placeholders should run through `ReplaceVariables` in the response pipeline before data is sent to the browser.
 
 ```json
 // GET /api/modules
