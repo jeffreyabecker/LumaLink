@@ -12,6 +12,29 @@ while keeping ownership and safety boundaries clear.
 
 This design keeps the web app framework-free (Vite + vanilla JS) and aligned with msgbus/catalog-driven API discovery.
 
+## Current Module-System Integration (Implemented)
+
+The current frontend module system is build-time metadata driven.
+
+- Module-owned web source files live under `modules/<module-name>/web/`.
+- Each module declares web participation in `modules/<module-name>/module.json` via `web.entry`.
+- `tools/gen_web_module_aliases.py` reads `modules.json` and per-module `module.json` metadata.
+- The generator writes `web/src/modules/module-aliases.generated.json`.
+- `web/vite.config.js` reads that generated file and creates Vite aliases in the form `@modules/<module-name>`.
+
+Example import style used by the web app:
+
+```js
+import { resolveCompositeSpec } from '@modules/composite/resolver.js';
+import { createRenderStreamClient } from '@modules/render_stream/renderStreamClient.js';
+```
+
+Notes:
+
+- `web/src/modules/` is not a source ownership location for module code.
+- `web/src/modules/module-aliases.generated.json` is generated build metadata and should not be hand-edited.
+- Module inclusion in web alias output is controlled by module enablement and `web.entry` metadata.
+
 Related documents:
 
 - [app-state-ownership.md](./app-state-ownership.md)
@@ -51,7 +74,7 @@ Related documents:
 
 Shell owns:
 
-- application lifecycle and extension loading,
+- application lifecycle and module composition/loading,
 - router and route conflict policy,
 - global state containers and persistence boundaries,
 - composition of navigation tree,
@@ -72,19 +95,15 @@ State rule:
 ## High-Level Architecture
 
 ```text
-Module Metadata Sources
-  -> Extension Loader
-      -> Schema Validation + Compatibility Checks
-          -> Registries
-              - Navigation Registry
-              - Component Registry
-              - Theme Registry
-                  -> Composition Engine
-                      -> Router/Nav Model
-                      -> Slot Render Plan
-                      -> Active Theme Variables
-                          -> Runtime DOM
+modules.json + modules/*/module.json
+  -> tools/gen_web_module_aliases.py
+    -> web/src/modules/module-aliases.generated.json
+      -> web/vite.config.js alias resolution
+        -> @modules/<module-name> imports
+          -> Shell composition/runtime DOM
 ```
+
+The extension registry model below remains the target shape for richer runtime UI contributions.
 
 ## Module Extension Contract
 
@@ -252,6 +271,15 @@ Registry guarantees:
 - explicit diagnostics for rejected entries.
 
 ## Extension Loader Lifecycle
+
+Current implemented lifecycle (build + startup path):
+
+1. Read module metadata from `modules.json` and `modules/*/module.json`.
+2. Generate web module aliases.
+3. Resolve module imports through Vite alias config.
+4. Boot shell and compose runtime surfaces.
+
+Target runtime extension lifecycle (planned evolution):
 
 1. Discover extension descriptors from module metadata.
 2. Validate descriptor and capability schemas.
