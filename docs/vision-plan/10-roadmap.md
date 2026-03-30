@@ -103,7 +103,7 @@ The project is built in four phases. Each phase produces a working system that c
   - Preset manager
   - Device info page
   - OTA update page
-- [ ] **Module manifest** — Auto-discovers module UI panels
+- [ ] **Module manifest** — Composes module UI panels from the build-selected module set
 
 ### Acceptance Criteria
 

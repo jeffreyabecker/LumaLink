@@ -24,7 +24,7 @@ The project's core philosophy is **radical modularity**: the kernel is kept inte
 |---------|--------|
 | **200+ mutable globals** | `wled.h` uses a macro trick to define/extern ~200 global variables; no encapsulation |
 | **Monolithic main loop** | `wled.cpp::loop()` is ~200 lines of sequential calls with volatile flags for coordination |
-| **Compile-time-only plugins** | UserMods must be `#ifdef`-guarded and compiled in; no runtime discovery, max 4-6 |
+| **Second-class plugin model** | UserMods are `#ifdef`-guarded with no lifecycle, no boundaries, and a hard cap of 4-6; they bolt onto the monolithic core rather than being first-class architectural units |
 | **Massive platformio.ini** | 1600+ lines covering every ESP target; unmaintainable |
 | **Rigid effect parameters** | Effects limited to 2 sliders + 3 custom sliders + 3 checkboxes; metadata encoded in cryptic PROGMEM strings |
 | **Hand-coded web UI** | HTML/CSS/JS manually coded, embedded as gzipped C arrays; no framework, no component model |
@@ -123,7 +123,7 @@ The [`adv-http`](https://github.com/jeffreyabecker/adv-http) library provides a 
 Modules register their own routes through a `configureRoutes()` lifecycle hook.
 
 ### 6. Modern Web UI
-The web UI uses a proper build toolchain (Vite + vanilla JavaScript) producing optimized bundles served from LittleFS. Modules can contribute UI components that are discovered and loaded at runtime.
+The web UI uses a proper build toolchain (Vite + vanilla JavaScript) producing optimized bundles served from LittleFS. Modules can contribute UI components that are compiled into the build and composed at startup.
 
 ---
 

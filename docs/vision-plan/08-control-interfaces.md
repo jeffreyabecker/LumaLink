@@ -272,7 +272,7 @@ Because Web UI is a peer client, it should:
 2. Refactor the `http` module's REST handlers to call those services only.
 3. Add `serial.control` module parity for core commands/queries.
 4. Add `ddp.control` module integration for peer-level operation.
-5. Add web runtime discovery and `ui.extensions.*` integration on top of the `http` module.
+5. Add web `ui.extensions.*` integration on top of the `http` module using build-selected module metadata.
 6. Add cross-interface conformance tests for parity and conflict semantics.
 
 ---

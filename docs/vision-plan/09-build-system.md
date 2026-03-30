@@ -249,7 +249,7 @@ def build_web_ui(source, target, env):
 env.AddPreAction("buildfs", build_web_ui)
 ```
 
-### `tools/gen_module_list.py` — Module Auto-Discovery
+### `tools/gen_module_list.py` — Build-Time Module Discovery
 
 Scans `src/modules/` for module classes and generates the registry header:
 

@@ -251,4 +251,4 @@ Each issue should include:
 ## Open Decisions
 
 - Whether `Faulted` should still allow limited HTTP diagnostics or serial-only diagnostics.
-- Whether degraded mode should permit dynamic module retry without reboot.
+- Whether degraded mode should permit retrying a failed optional module without a full reboot.

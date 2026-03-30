@@ -34,7 +34,9 @@ The `adv-http` library provides:
 
 ### HttpModule
 
-The HTTP server is itself a module:
+The HTTP server is itself a module. All modules present in a build are compiled in and participate in lifecycle; there is no runtime enable/disable gate.
+
+> **Note:** The code example below is illustrative of the HTTP module's role. The actual Module base class and lifecycle signatures are defined in `src/module/Module.h` and documented in [03-module-system.md](03-module-system.md).
 
 ```cpp
 class HttpModule : public Module
@@ -58,8 +60,7 @@ public:
         // ─── Module Routes ─────────────────────────────────
         for (auto& mod : kernel.modules().all())
         {
-            if (mod->enabled())
-                mod->configureRoutes(kernel, handlers);
+            mod->configureRoutes(kernel, handlers);
         }
 
         // ─── CORS ──────────────────────────────────────────
@@ -114,7 +115,7 @@ Core 1 (Render Task):
 
 The core API covers the rendering pipeline and discovery. Everything else — device info, network config, MQTT, buttons, OTA — is served by the owning module at its own `/api/<module>/...` prefix.
 
-Even these core routes are hosted by the `http` module. They remain "core" in data ownership, but their transport surface is still module-hosted and should follow the same discovery, lifecycle, and enable/disable rules as other module APIs.
+Even these core routes are hosted by the `http` module. They remain "core" in data ownership, but their transport surface is still module-hosted and should follow the same discovery and lifecycle rules as other module APIs.
 
 Generated-adapter rule:
 
@@ -376,7 +377,7 @@ WLED's web UI is ~4000 lines of hand-crafted HTML/JS/CSS in a single `index.htm`
 Vanilla JS with Web Components gives us:
 - **Native component model** — standard custom elements for reusable, encapsulated UI pieces
 - **No framework overhead** — zero dependency weight, runs directly in the browser
-- **Module panels** — dynamically loaded from a manifest
+- **Module panels** — composed from build-selected module metadata
 - **Tiny output** — no framework runtime to ship; only application code
 
 WLED's active UI is also often hard to use in practice. Interactions between effects, palettes, segments, and per-effect settings can feel coupled in ways that are not obvious to users, which increases trial-and-error and makes quick edits frustrating on small screens.
@@ -449,7 +450,7 @@ Modules declare UI panels via a manifest system. The web UI discovers and render
 }
 ```
 
-The web UI auto-generates settings panels by fetching each module's config endpoint and rendering form fields from the response. At runtime, the UI can also call `GET /api/modules` to discover modules dynamically. This replaces WLED's `settings_um.htm` approach with a data-driven UI and keeps the web control experience aligned with the same module system that hosts serial, DDP, and HTTP control surfaces.
+The web UI auto-generates settings panels by fetching each module's config endpoint and rendering form fields from the response. The `GET /api/modules` endpoint enumerates the build-selected module set so the UI can compose panels without hardcoded knowledge of which modules are present. This replaces WLED's `settings_um.htm` approach with a data-driven UI and keeps the web control experience aligned with the same module system that hosts serial, DDP, and HTTP control surfaces.
 
 ### Effect Parameter UI
 
