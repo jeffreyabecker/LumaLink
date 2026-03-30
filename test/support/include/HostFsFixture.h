@@ -12,9 +12,9 @@ namespace PicoLED::Test
 class HostFsFixture
 {
   public:
-  HostFsFixture() : rootPath_("/memory"), configRoot_("/config") {}
+    HostFsFixture() : rootPath_("/memory"), configRoot_("/config") {}
 
-  ~HostFsFixture() = default;
+    ~HostFsFixture() = default;
 
     HostFsFixture(const HostFsFixture&) = delete;
     HostFsFixture& operator=(const HostFsFixture&) = delete;
