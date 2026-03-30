@@ -4,7 +4,7 @@
 #include <string>
 #include <string_view>
 
-#include <compat/Span.h>
+#include "platform/HttpServerAdvancedCompat.h"
 
 namespace PicoLED
 {

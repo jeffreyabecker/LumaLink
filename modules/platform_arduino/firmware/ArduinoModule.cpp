@@ -1,6 +1,7 @@
 #include "modules/platform_arduino/firmware/ArduinoModule.h"
+#include "platform/HttpServerAdvancedCompat.h"
 
-#include <compat/platform/arduino/ArduinoWiFiTransport.h>
+#include <httpadv/v1/platform/arduino/ArduinoWiFiTransport.h>
 
 #include <algorithm>
 #include <array>

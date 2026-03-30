@@ -1,6 +1,6 @@
 #pragma once
 
-#include <compat/TransportInterfaces.h>
+#include "platform/HttpServerAdvancedCompat.h"
 
 namespace PicoLED
 {

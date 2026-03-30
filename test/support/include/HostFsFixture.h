@@ -2,7 +2,7 @@
 
 #include <filesystem>
 #include <string>
-#include <compat/platform/memory/MemoryFileAdapter.h>
+#include <httpadv/v1/platform/memory/MemoryFileAdapter.h>
 
 #include "platform/IFileSystem.h"
 
@@ -27,7 +27,7 @@ class HostFsFixture
   private:
     std::filesystem::path rootPath_;
     std::string configRoot_{};
-    HttpServerAdvanced::platform::memory::MemoryFileSystem fileSystem_{};
+    httpadv::v1::platform::memory::MemoryFileSystem fileSystem_{};
 };
 
 } // namespace PicoLED::Test

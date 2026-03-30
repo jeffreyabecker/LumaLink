@@ -1,6 +1,6 @@
 #include "modules/http/firmware/HttpModule.h"
 
-#include <HttpServerAdvanced.h>
+#include "platform/HttpServerAdvancedCompat.h"
 
 #include <array>
 #include <chrono>

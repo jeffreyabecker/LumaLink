@@ -1,7 +1,7 @@
 #include "modules/render_stream/firmware/RenderStreamModule.h"
 
 #include <ArduinoJson.h>
-#include <HttpServerAdvanced.h>
+#include "platform/HttpServerAdvancedCompat.h"
 
 #include <algorithm>
 #include <array>
@@ -9,9 +9,6 @@
 #include <cstdint>
 #include <string_view>
 #include <thread>
-
-#include <websocket/WebSocketCallbacks.h>
-#include <websocket/WebSocketUpgradeHandler.h>
 
 #include "PicoLedBuild.h"
 

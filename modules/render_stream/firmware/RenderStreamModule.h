@@ -8,13 +8,7 @@
 #include "ColorTypes.h"
 #include "kernel/Tasks.h"
 #include "module/Module.h"
-
-#include <websocket/WebSocketContext.h>
-
-namespace HttpServerAdvanced
-{
-class WebServerConfig;
-}
+#include "platform/HttpServerAdvancedCompat.h"
 
 namespace PicoLED
 {
@@ -38,10 +32,10 @@ class RenderStreamModule : public Module
   private:
     struct SegmentSnapshot
     {
-      SegmentSnapshot(std::string key, const uint32_t nextEligibleFrameIndexValue)
-        : segmentKey(std::move(key)), nextEligibleFrameIndex(nextEligibleFrameIndexValue), pixels()
-      {
-      }
+        SegmentSnapshot(std::string key, const uint32_t nextEligibleFrameIndexValue)
+            : segmentKey(std::move(key)), nextEligibleFrameIndex(nextEligibleFrameIndexValue), pixels()
+        {
+        }
 
         std::string segmentKey;
         uint32_t nextEligibleFrameIndex = 0;
@@ -61,7 +55,7 @@ class RenderStreamModule : public Module
     void broadcastLoop();
 
     [[nodiscard]] std::vector<uint8_t> snapshotToMsgPack(uint64_t sequence,
-                               const std::vector<SegmentSnapshot>& segments) const;
+                                                         const std::vector<SegmentSnapshot>& segments) const;
 
     HttpServerConfig* httpConfig_ = nullptr;
     RenderPipeline* renderPipeline_ = nullptr;
