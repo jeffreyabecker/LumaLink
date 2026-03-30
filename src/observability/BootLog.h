@@ -5,6 +5,6 @@
 namespace PicoLED
 {
 
-void installBootLogSink(Logger& logger);
+void installBootLogSink(Logger& logger, Logger::SinkCallback adapterSink = {});
 
 } // namespace PicoLED

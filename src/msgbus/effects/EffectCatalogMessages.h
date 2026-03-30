@@ -35,7 +35,7 @@ struct EffectCatalogSnapshot
 
 struct GetEffectCatalogMessage
 {
-    static constexpr std::string_view MessageId = "get /effects";
+    static constexpr std::string_view MessageId = "effects.catalog.get";
 
     using Result = EffectCatalogSnapshot;
 };

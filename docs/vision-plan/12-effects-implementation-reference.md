@@ -189,17 +189,19 @@ These rules summarize how the WLED inventory should be translated into PicoLED e
 
 ### Canonical Parameter Vocabulary
 
+For the first-party timing-sensitive effects currently implemented in PicoLED, stable `_rate` ids remain the public wire names, but their values are duration-oriented: callers provide seconds per full cycle rather than raw internal phase-step magnitudes.
+
 | Parameter id | Display name | Meaning |
 |---|---|---|
-| `cycle_rate` | Cycle Rate | Repetition speed for pulsing or gating effects that do not move a feature across space. |
-| `travel_rate` | Travel Rate | Positional movement speed for wipes, scans, chases, scanners, and meteors. |
-| `phase_rate` | Phase Rate | Palette, hue, or waveform phase advance over time. |
+| `cycle_rate` | Cycle Rate | Seconds per full pulse, gate, or envelope cycle for effects that do not move a feature across space. |
+| `travel_rate` | Travel Rate | Seconds per full travel cycle for wipes, scans, chases, scanners, and meteors. |
+| `phase_rate` | Phase Rate | Seconds per full palette, hue, or waveform phase cycle when that vocabulary is used by a family. |
 | `lit_fraction` | Lit Fraction | Fraction of each cycle spent visibly active in gate or strobe families. |
 | `band_width` | Band Width | Width of a lit band, moving head, or active region. |
 | `gap_width` | Gap Width | Spacing between repeated lit bands or theater windows. |
 | `edge_softness` | Edge Softness | Softness of the transition boundary between two fills. |
 | `trail_decay` | Trail Decay | How quickly prior pixels fade behind a moving element. |
-| `spawn_rate` | Spawn Rate | Average rate at which random events are born. |
+| `spawn_rate` | Spawn Rate | Average spawn cadence for random events. `0` may disable event generation for families that support a disabled state, such as `SparkleOverlay`. |
 | `density` | Density | Approximate number of concurrent active elements. |
 | `fill_level` | Fill Level | Fraction or percentage of the segment considered active. |
 | `segment_count` | Segment Count | Number of repeated logical groups or zones. |

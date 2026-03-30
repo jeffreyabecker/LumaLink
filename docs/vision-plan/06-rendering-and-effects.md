@@ -44,7 +44,7 @@ Render handoff rule:
 │   │                   RenderPipeline                        │     │
 │   │                                                        │     │
 │   │   For each Segment:                                    │     │
-│   │     1. Check cadence-slot eligibility                  │     │
+│   │     1. Check tick-slot eligibility                     │     │
 │   │     2. Prepare context (palette, brightness)           │     │
 │   │     3. Call instance.render() → writes to seg buffer   │     │
 │   │     4. Apply module overlays                           │     │
@@ -141,15 +141,15 @@ This manager should be kernel-owned in the long-term runtime graph. The current 
 
 ### Render-time behavior
 
-The render loop should be treated as a fixed-cadence lifecycle, not as an unconstrained "render whenever due" loop.
+The render loop should be treated as a fixed tick-schedule lifecycle, not as an unconstrained "render whenever due" loop.
 
-Per cadence slot:
+Per tick slot:
 
 1. Drain and apply queued render-command batches at the frame boundary.
-2. Scan runtime segments and render only those whose next eligible update falls on the current cadence slot.
+2. Scan runtime segments and render only those whose next eligible update falls on the current tick slot.
 3. Apply overlay and frame-wide output policies.
 4. Attempt `show()` on dirty outputs that report ready, without blocking on busy outputs.
-5. Publish telemetry and wait for the next scheduled cadence boundary.
+5. Publish telemetry and wait for the next scheduled tick boundary.
 
 Detailed timing and phase rules live in [../usage/render-loop-lifecycle.md](../usage/render-loop-lifecycle.md).
 
@@ -275,7 +275,7 @@ namespace PicoLED
 /// The return value from an effect instance's render function.
 struct EffectFrame
 {
-    uint16_t delayMs;   // Milliseconds until next frame
+    uint16_t scheduleHintTicks;   // Ticks until the next eligible render
 };
 
 /// Describes a single configurable parameter exposed by an effect.
@@ -316,7 +316,7 @@ struct EffectParameterValue
 
 `EffectInstance` is the base class for all running effect state. Each segment owns exactly one instance via `std::unique_ptr<EffectInstance>`. The pointer is never null: default construction uses `DefaultEffect`.
 
-The `RenderPipeline` tracks cadence-slot eligibility and frame counting externally, passing the frame count into `render()`. This keeps the instance focused on rendering logic and avoids duplicating pipeline concerns inside every effect.
+The `RenderPipeline` tracks tick-slot eligibility and frame counting externally, passing the frame count into `render()`. This keeps the instance focused on rendering logic and avoids duplicating pipeline concerns inside every effect.
 
 ```cpp
 class EffectInstance
@@ -328,7 +328,7 @@ public:
     /// @param seg    The segment to write pixels into.
     /// @param kernel Access to palettes, config, etc.
     /// @param call   Frame counter for this instance (managed by RenderPipeline).
-    /// @return Frame timing info (delay until next frame).
+    /// @return Frame timing info (scheduler hint for the next eligible render).
     virtual EffectFrame render(Segment& seg, const Kernel& kernel, uint32_t call) = 0;
 
     /// Called once after creation, before the first render.
@@ -542,7 +542,7 @@ private:
     e. seg2.effectInstance = std::move(instance)
     g. RenderPipeline records {nextEligibleFrameIndex=currentFrame, call=0} for the new instance
 3. On each render frame:
-    RenderPipeline checks cadence-slot eligibility, then calls:
+    RenderPipeline checks tick-slot eligibility, then calls:
        seg2.effectInstance->render(seg2, kernel, call++)
 4. User switches to "rainbow" → old FireInstance is destroyed,
    new RainbowInstance is created and assigned, call counter resets.
@@ -762,7 +762,7 @@ private:
     ModuleManager& modules_;
     IRenderCommandQueue& commandQueue_;
 
-    uint32_t cadenceAnchorMs_ = 0;
+    uint32_t tickAnchorMs_ = 0;
     uint32_t frameIndex_ = 0;
 
     /// Per-instance scheduling state, keyed by EffectInstance pointer.
@@ -779,7 +779,7 @@ private:
 
 ```
 loop(kernel):
-    1. waitUntil(nextCadenceBoundary)
+    1. waitUntil(nextTickBoundary)
     2. drainCommandQueue()
     3. frameIndex = computeScheduledFrameIndex()
     4. for each runtime segment:
@@ -787,16 +787,16 @@ loop(kernel):
          else if segment is external: keep external pixels
          else if segment.nextEligibleFrameIndex <= frameIndex:
              a. render effect into the segment pixel view
-             b. quantize requested delay onto cadence slots
+             b. quantize requested delay onto tick slots
              c. update segment.nextEligibleFrameIndex
     5. call overlay and frame-wide policy passes
     6. for each dirty output:
          if output.isReadyToUpdate(): output.show()
          else: keep output dirty and record busy skip
-    7. publish telemetry and sleep until the next cadence slot
+    7. publish telemetry and sleep until the next tick slot
 ```
 
-Effects may still request lower update rates, but the scheduler should translate those delays onto cadence slots rather than storing free-running wall-clock deadlines. That keeps animation pacing and frame pacing separate.
+Effects may still request lower update rates, but the scheduler should translate those delays onto tick slots rather than storing free-running wall-clock deadlines. That keeps animation pacing and frame pacing separate.
 
 ---
 

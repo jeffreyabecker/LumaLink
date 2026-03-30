@@ -56,21 +56,22 @@ PSRAM is not implemented today. When added, it should be used for large caches, 
 
 ## Current Root Ownership
 
-The current object graph starts in `App`.
+The current shared runtime graph starts in `App`, with platform-specific bootstrap roots above it.
 
-- `App` owns the long-lived manager and service roots in RAM.
-- `Kernel` orchestrates those roots by reference and owns control-plane registries and handlers.
-- Modules may own module-local state and may register tasks through `Kernel`.
+- `App` owns the shared runtime graph: logger, runtime service roots, module manager, render pipeline, and control-plane registries and handlers.
+- `NativeRuntimeHost` owns the `native_app` process bootstrap contract, resolved host paths, host task runtime, stop policy, and the explicit `App` instance used by the desktop process.
+- Modules may own module-local state and may register tasks through `Tasks` during module lifecycle dispatch.
 
 Current concrete roots in code:
 
-- `App`: `ConfigurationManager`, `HardwareManager`, `PaletteCatalogStore`, `PresetValueStore`, `RenderingManager`, `ModuleManager`, `Logger`, `Kernel`
-- `Kernel`: `CommandBus`, `QueryBus`, `ControlCatalogProvider`, `ControlDispatcher`, baseline control services and handlers
+- `App`: `Logger`, `ConfigurationManager`, `HardwareManager`, `PaletteCatalogStore`, `ModuleManager`, `PresetValueStore`, `RenderingManager`, `EffectManager`, render queue, render pipeline, message bus, and task registry
+- `NativeRuntimeHost`: native CLI options, host path bundle, host log sink binding, host task runtime, stop request state, and the explicit host-owned `App` instance
 
 New-path ownership note:
 
-- The unified message-bus runtime under `src/msgbus/` is implemented today as a parallel-port seam rather than as the active app-level control root.
-- Until caller migration begins, the new-path `MessageBus`, endpoint registrar, JSON binding registry, and `JsonDocument` dispatcher should be treated as control-boundary infrastructure owned by whichever future control integration root instantiates them.
+- The unified message-bus runtime under `src/msgbus/` is implemented today as a live app-owned control-boundary registry plus a still-in-progress adapter migration seam.
+- `App` now owns the shared `MessageBus` instance and publishes it through `ServiceRegistry`, while transport adapters and future control integration layers consume that shared registry.
+- JSON binding registries and module-facing `JsonDocument` dispatch wrappers remain control-boundary infrastructure owned by whichever integration root exposes them.
 - That state should remain startup-built and read-mostly after registration, just like the legacy control registries.
 
 ## State Inventory
@@ -91,13 +92,14 @@ Notes:
 
 | State domain                                                                                           | Storage                                              | Authoritative owner                                                                                     | Accessors                                            | Access path                                                                                  | Expected core ownership                                                          |
 | ------------------------------------------------------------------                                     | -------------------------------------------------    | ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | -------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| Module configuration documents such as `outputs` and `segments` | Filesystem (`LittleFS` on device, temp FS on native) | `ConfigurationManager` as persistence gateway; logical domain owner depends on the module or manager using the file | `RenderingManager`, modules, tests | `ConfigurationManager::readDocument()` and `writeDocument()` plus owner-side JSON or MessagePack codecs | Core 0 policy; do not mutate from multiple tasks concurrently                   |
+| Module configuration documents such as `outputs` and `segments` | Filesystem (`LittleFS` on device, temp FS in native tests today, explicit app data root for the future `native_app` target) | `ConfigurationManager` as persistence gateway; logical domain owner depends on the module or manager using the file | `RenderingManager`, modules, tests | `ConfigurationManager::readDocument()` and `writeDocument()` plus owner-side free JSON or MessagePack codec functions | Core 0 policy; do not mutate from multiple tasks concurrently                   |
 | Active palette catalog                                                                                 | RAM only                                            | `PaletteCatalogStore`                                                                                   | Palette control queries, render palette resolution, tests | `PaletteCatalogStore::palettes()`, startup registration, and query-time read-model projection | Core 0 startup ownership; render consumes palette instances created from immutable startup catalog data |
-| Client preset key/value store                                                                          | Filesystem directory tree plus RAM metadata cache    | `PresetValueStore` as authoritative owner for opaque client-owned preset entries                         | preset msgbus handlers, adapters, tests              | preset msgbus handlers backed by `PresetValueStore`; clients fetch values and apply them via normal commands | Core 0 policy; persistence and versioning stay on Core 0                        |
+| Client preset key/value store                                                                          | Filesystem directory tree plus RAM metadata cache    | `PresetValueStore` as authoritative owner for opaque client-owned preset entries                         | preset msgbus handlers, adapters, tests              | `PresetValueStore` direct filesystem reads, writes, deletes, and directory listing; clients fetch values and apply them via normal commands | Core 0 policy; persistence and versioning stay on Core 0                        |
 
 Notes:
 
-- `ConfigurationManager` now returns owned byte payloads only, so decoded JSON or MessagePack state should stay local to the owning codec helper rather than being shared across tasks.
+- `ConfigurationManager` now returns owned byte payloads only, so decoded JSON or MessagePack state should stay local to the owning free codec function rather than being shared across tasks.
+- Typed or trait-backed persistence helpers layered onto `ConfigurationManager` are deprecated and should not be used as an ownership shortcut; keep persistence as raw bytes plus domain-owned free codec functions.
 - The `ConfigurationManager.cpp` file already contains `//TODO: guard fs operations`; this is a real concurrency boundary, not a cosmetic note.
 - The preset store is intentionally a client-owned opaque value domain: the device persists and returns JSON-backed values, supports hierarchical `/`-separated keys, and clients still apply device state through the canonical CQRS command path.
 
@@ -105,10 +107,10 @@ Notes:
 
 | State domain                                                                         | Storage | Authoritative owner                    | Accessors                                       | Access path                                                 | Expected core ownership                                                                                   |
 | ------------------------------------------------------------------                   | ------- | -----------------------------------    | ----------------------------------------------- | ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| Kernel lifecycle phase, startup issues, degraded/faulted flags, registered task list | RAM     | `Kernel`                               | `App`, modules, tests                           | `Kernel::phase()`, `startupIssues()`, `tasks()`, `registerTask()` | Core 0                                                                                                   |
+| App-owned runtime graph, module manager, and task list | RAM     | `App`                                  | modules, tests, platform entrypoint, `NativeRuntimeHost` | `registerModule()`, `modules()`, `findModule()`, `tasks()` | Core 0 control-domain owner on firmware; host control executor owner in `native_app`                     |
+| Native host lifecycle, CLI options, resolved path policy, render-thread ownership, and stop coordination | RAM | `NativeRuntimeHost` | `main_native.cpp`, host lifecycle/reporting code, future host diagnostics | explicit `NativeRuntimeHost` methods and process-owned lifecycle state | Host-only control root above the shared `App` graph |
 | Hardware resource pools and allocation table                                         | RAM     | `HardwareManager`                      | Output builders, modules, diagnostics, tests    | `allocate()`, `release()`, `releaseAll()`, query methods   | Core 0                                                                                                   |
-| Registered module list, enable flags, catalog generation                             | RAM     | `ModuleManager`                        | `Kernel`, modules, query handlers, tests        | `registerModule()`, `modules()`, `find()`, `disableModule()` | Core 0                                                                                                   |
-| Registered effect catalog, stable effect ids, source-module ownership, and catalog version | RAM | `EffectManager` | `Kernel`, `EffectModule`-derived modules, render/effect queries, tests | `registerEffectFromModule()`, `registerEffect()`, `find()`, `registrations()`, `unregisterEffectsFromModule()` | Core 0; mutate only during boot-time kernel/module lifecycle or other explicitly controlled activation points |
+| Registered effect catalog, stable effect ids, source-module ownership, and catalog version | RAM | `EffectManager` | `App`, effect-contributing modules, render/effect queries, tests | `registerEffect()`, `find()`, `registrations()`, `unregisterEffectsFromModule()` | Core 0; mutate only during boot-time app/module lifecycle or other explicitly controlled activation points |
 | Command handler registry, dispatch metadata, and execution observation hooks        | RAM     | `CommandBus`                           | `Kernel`, modules, `ControlDispatcher`          | Startup registration plus `execute()` / `executeDetailed()` at runtime | Registration on Core 0 startup; runtime execution may be invoked by ingress tasks but mutation should stop after startup |
 | Query handler registry                                                               | RAM     | `QueryBus`                             | `Kernel`, modules, `ControlDispatcher`          | Startup registration plus `execute()` at runtime           | Registration on Core 0 startup; runtime execution may be invoked by ingress tasks but mutation should stop after startup |
 | Unified message registration table, typed-dispatch metadata, and message-id lookup state in the `src/msgbus/` parallel port | RAM | Future control integration owner of `MessageBus`; today this is test-owned or setup-owned parallel-port state rather than live app-root state | future control-boundary setup code, new-path tests, later transport adapters | `MessageBus::registerHandler()`, typed `dispatch()`, and message-id inspection helpers | Startup-built on Core 0; treat as read-mostly once registration is complete |
@@ -117,12 +119,12 @@ Notes:
 | Control contract catalog and catalog generation counter                              | RAM     | `ControlCatalogProvider`               | `Kernel`, modules, adapters, discovery queries  | `register*Contract()`, `snapshot()`, `catalogGeneration()` | Core 0; mutate at startup or controlled module activation points only                                    |
 | Control request dispatch registrations                                               | RAM     | `ControlDispatcher`                    | Adapters such as serial control                 | `registerCommand()`, `registerQuery()`, `dispatch()`       | Core 0; mutate at startup or controlled module activation points only                                    |
 | System power/brightness/version state                                                | RAM     | `SystemControlService` in current code | Command/query handlers, control adapters through the buses | `apply()`, `snapshot()`                                    | Core 0 today; long-term this should hand off render-owned application state to Core 1 rather than becoming a second render source of truth |
-| Log ring buffer, counters, dropped-event count, sink callback                        | RAM     | `Logger`                               | `App`, `Kernel`, boot log sink, tests           | `log()` and convenience level methods, `snapshot()`        | Core 0 today unless synchronized                                                                         |
+| Log ring buffer, counters, dropped-event count, sink callback                        | RAM     | `Logger`                               | `App`, boot log sink, tests                     | `log()` and convenience level methods, `snapshot()`        | Core 0 today unless synchronized                                                                         |
 
 Notes:
 
-- `EffectManager`, `CommandBus`, `QueryBus`, `ControlCatalogProvider`, and `ControlDispatcher` use unsynchronized `std::vector` storage. They should be treated as startup-built registries that become read-mostly once `Kernel::begin()` completes.
-- The same startup-built, read-mostly rule should apply to the new `src/msgbus/` registration tables and JSON binding registry once the unified path is wired into the live control graph.
+- `EffectManager` and the message registration tables use unsynchronized `std::vector` storage. They should be treated as startup-built registries that become read-mostly once `App::configure()` completes.
+- The same startup-built, read-mostly rule should apply to the new `src/msgbus/` registration tables, transport-exposure metadata, and JSON binding registry once startup registration is complete.
 - `CommandBus` no longer owns a separate validator registry; command handlers own staged validation orchestration and return validation failures through the command execution seam.
 - The new `src/msgbus/` runtime keeps transport serialization out of the typed bus itself; JSON decode and encode ownership belongs to explicit control-boundary bindings and the `JsonDocument` dispatcher wrapper.
 - `ControlDispatcher` now uses the detailed command execution path so transport response envelopes can preserve the full validation-error vector while keeping the legacy top-level error code/message fields stable.
@@ -147,11 +149,12 @@ Notes:
 - `OutputFactory` now lives under the rendering domain rather than as a top-level sibling subsystem.
 - `PaletteCatalogStore` now owns both the lightweight startup catalog surface and the runtime palette resolution seam used by render code.
 - Palette control adapters currently expose read-only palette queries registered directly by `PaletteCatalogStore`; runtime palette catalog mutation is not part of the adapter-facing control surface.
-- Modules may contribute additional palette registrations only during kernel initialization through the `PaletteModule` seam; once startup contributions are merged, the active catalog is treated as immutable to adapters.
+- Modules may contribute additional palette registrations only during app startup through the module lifecycle seam; once startup contributions are merged, the active catalog is treated as immutable to adapters.
 - The current codebase separates configured render intent from applied render truth through manager-owned configured snapshots plus query-time projection from `RenderPipeline` runtime state; configured effect assignments are validated/canonicalized by `RenderingManager`, while the render pipeline tracks the resolved effect id, source module, fallback reason, and live instance separately from the requested assignment.
 - `RenderPipeline` should be treated as the sole render-side applier: it drains ordered render commands at safe frame boundaries and never acts as the control-side mutation surface.
 - `RenderingManager` is responsible for turning committed control-side changes into ordered render commands; the queue, not shared mutable render structures, is the cross-core handoff.
-- The render queue contract is granular in command shape but batch-atomic in publication: output mutations use keyed add or delete commands, segment topology uses keyed add or delete commands, and configured render intent changes are handed off as explicit per-segment updates such as enabled, palette, effect selection, and effect-parameter changes, but each logical control-side commit should publish one ordered command batch so Core 1 never observes a half-published transition.
+- On `native_app` host builds, render-owned output construction may bind console-backed LumaWave print transport or print-light-driver adapters, but those remain downstream render-emission sinks owned by the render domain rather than by modules or control adapters.
+- The render queue contract is granular in command shape but batch-atomic in publication: output mutations use keyed add or delete commands, segment topology uses keyed add or delete commands, and configured render intent changes are handed off as explicit per-segment updates such as render mode changes, palette changes, and ordered effect-stage set or delete mutations, but each logical control-side commit should publish one ordered command batch so Core 1 never observes a half-published transition.
 - `DeleteOutput` is the render-side cascade boundary for output removal: applying it must prune any mapped segments from render-owned topology state, while `AddSegment` must reject segment definitions that reference unknown outputs.
 - Applied render state must remain publicly readable through passive snapshots/query projections so diagnostics and adapters can observe render truth without mutating it; configured palette/effect intent belongs on the configured render-state queries rather than being duplicated into the applied runtime read model.
 - Queue ownership transfer must be explicit: once a render command batch is enqueued it becomes immutable producer output, and once dequeued the batch is owned exclusively by the render task until apply completes.
@@ -163,7 +166,7 @@ Notes:
 | State domain                                                          | Storage | Authoritative owner          | Accessors                                        | Access path                                | Expected core ownership                                      |
 | ------------------------------------------------------------------    | ------- | ---------------------------- | ------------------------------------------------ | ------------------------------------------ | ------------------------------------------------------------ |
 | Serial control adapter instance, buffered frame text, frame-drop flag | RAM     | `SerialControlModule` | `SerialControlModule` task entry point only      | Private `pollSerialIo()` and adapter calls | Core 0                                                       |
-| Per-module task registrations and module-private runtime fields       | RAM     | Owning module                | Kernel for registration metadata; module code for behavior | Module methods plus `Kernel::registerTask()` | Usually Core 0 unless a module explicitly owns a Core 1 task |
+| Per-module task registrations and module-private runtime fields       | RAM     | Owning module                | `Tasks` for registration metadata; module code for behavior | Module methods plus `Tasks::registerTask()` | Usually Core 0 unless a module explicitly owns a Core 1 task |
 
 Notes:
 
@@ -178,15 +181,15 @@ The allowed access modes for state should be narrow and explicit.
 | -------------------------------------------       | -----------------------------------------         | ------------------------------------------------------------------------------------- |
 | Direct immutable read                             | Shared constants and descriptors                  | Contract type ids, static limits, schema metadata                                     |
 | Direct owner method call in same task/core domain | Normal synchronous service use                    | `PaletteCatalogStore::palettes()`, `RenderingManager::snapshot()`, `HardwareManager::allocate()` |
-| Raw document persistence through gateway          | Filesystem-backed config                          | `ConfigurationManager::readDocument()`, `ConfigurationManager::writeDocument()` plus owner-side codecs |
+| Raw document persistence through gateway          | Filesystem-backed config                          | `ConfigurationManager::readDocument()`, `ConfigurationManager::writeDocument()` plus owner-side free codec functions |
 | Command/query dispatch                            | Cross-interface control and read-model projection | `CommandBus::execute()`, `QueryBus::execute()`, `ControlDispatcher::dispatch()`       |
 | Typed message dispatch / boundary JSON dispatch   | Unified control-runtime path and adapter-facing message transport | `MessageBus::dispatch()`, handler registration plus JSON binding setup, `IJsonDocumentDispatcher::dispatch()` |
-| Task registration plus private task loop          | Long-running ingress or background work           | `Kernel::registerTask(..., std::function<void()>)` from a module `begin()` method      |
+| Task registration plus private task loop          | Long-running ingress or background work           | `Tasks::registerTask(..., std::function<void()>)` from a module lifecycle method        |
 | Queue or handoff to owner task                    | Cross-core mutable state transitions              | Target pattern for render-owned state                                                 |
 
 The following access modes should be treated as invalid design unless a dedicated synchronization mechanism is introduced:
 
-- retaining parsed config state across async boundaries instead of keeping parsing local to the owning codec or store,
+- retaining parsed config state across async boundaries instead of keeping parsing local to the owning free codec function or store,
 - mutating `CommandBus`, `QueryBus`, `ControlCatalogProvider`, or `ControlDispatcher` from multiple tasks at runtime,
 - mutating future `src/msgbus/` registration tables or JSON binding registries from multiple tasks at runtime,
 - writing render-owned output state directly from HTTP or serial ingress code,
@@ -198,10 +201,10 @@ The following access modes should be treated as invalid design unless a dedicate
 
 Today, the codebase is only partially at the target task architecture.
 
-- Boot, configuration, setup, and baseline registration are effectively Core 0 owned.
+- Boot, configuration, and baseline registration are effectively Core 0 owned.
 - `SerialControlModule` already registers an I/O task pinned to Core 0.
-- `Kernel` tracks task registrations and start state in RAM.
-- `App` owns `RenderingManager` and passes it into `Kernel`, which begins it during setup and exposes output/segment descriptor mutation through baseline rendering CQRS handlers.
+- `App` tracks task registrations and start state in RAM, including the dedicated render task registered with Core 1 affinity and highest render priority.
+- `App` owns `RenderingManager`, begins it during startup, and exposes output or segment descriptor mutation through baseline rendering msgbus handlers.
 
 ### Target ownership model
 
@@ -216,6 +219,11 @@ The key boundary is this:
 
 - Core 0 owns intent and persistence.
 - Core 1 owns frame production and output mutation.
+
+Host-native planning note:
+
+- For the future `native_app` target, "Core 0" and "Core 1" should be interpreted as logical control-domain and render-domain ownership executors rather than as literal RP2350 cores.
+- The ownership rules stay the same even if the host implementation uses threads, executors, or another desktop scheduling model.
 
 For render state specifically:
 

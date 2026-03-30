@@ -14,25 +14,13 @@
             "problemMatcher": []
         },
         {
-            "label": "PIO Build native",
-            "type": "shell",
-            "command": "pio",
-            "args": [
-                "run",
-                "-e",
-                "native"
-            ],
-            "group": "build",
-            "problemMatcher": []
-        },
-        {
-            "label": "PIO Test native",
+            "label": "PIO Test native_tests",
             "type": "shell",
             "command": "pio",
             "args": [
                 "test",
                 "-e",
-                "native"
+                "native_tests"
             ],
             "group": "test",
             "problemMatcher": []
@@ -49,6 +37,28 @@
                 "test_smoke"
             ],
             "group": "test",
+            "problemMatcher": []
+        },
+        {
+            "label": "Native App: Start",
+            "type": "shell",
+            "command": "python",
+            "args": [
+                "tools/run_native_app.py"
+            ],
+            "group": "build",
+            "isBackground": true,
+            "problemMatcher": []
+        },
+        {
+            "label": "Native App: Stop",
+            "type": "shell",
+            "command": "pwsh",
+            "args": [
+                "-Command",
+                "Get-Process program -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue"
+            ],
+            "group": "build",
             "problemMatcher": []
         }
     ]

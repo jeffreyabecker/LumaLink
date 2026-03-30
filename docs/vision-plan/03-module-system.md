@@ -1,41 +1,73 @@
 # PicoLED — Module System
 
+## Current Build-Time Module Model
+
+Module enablement and registration are config-driven.
+
+- `modules.json` at repo root is the global module list and enablement source.
+- Each module directory provides `module.json` metadata.
+- `tools/gen_module_list.py` reads both files and generates `src/module/ModuleRegistry.h`.
+- `tools/gen_web_module_aliases.py` generates `web/src/modules/module-aliases.generated.json` for Vite alias resolution.
+
+`modules.json` entries support both local module paths and external git sources:
+
+- Local module:
+    - `name`, `path`, `enabled`, optional `platforms`
+- External module:
+    - `name`, `git`, optional `ref` (defaults to `main`), `enabled`, optional `platforms`
+
+Per-module `module.json` metadata defines:
+
+- `name`, `displayName`, `description`, `rank`
+- `dependencies` for dependency ordering and validation
+- `firmware` metadata (`header`, `className`, `namespace`) when firmware code exists
+- `web` metadata (`entry`) for web alias generation
+
+Build tooling guarantees:
+
+- Dependency validation (missing dependency, disabled dependency, and cycle detection)
+- Deterministic dependency-safe module registration order
+- Platform gating for platform-specific modules (`arduino` or `native`)
+
+External module support:
+
+- Modules with a `git` field are fetched into `.modules/<name>/`.
+- The selected `ref` is checked out and treated the same as a local module path for generation.
+
 ## Overview
 
-The Module is the fundamental unit of extensibility in PicoLED. Unlike WLED's "UserMod" which is a second-class plugin bolted onto a monolithic core, PicoLED modules are **the primary way to add functionality**. WiFi, HTTP, MQTT, buttons, OTA — these are all modules.
+The Module is the fundamental organizational and extensibility unit in PicoLED. Unlike WLED's "UserMod" which is a second-class plugin bolted onto a monolithic core, PicoLED modules are **the primary way to add functionality**. WiFi, HTTP, MQTT, buttons, OTA — these are all modules.
+
+Module selection is entirely a **build-time concern**. One of the primary targets is embedded devices (Raspberry Pi Pico 2 W) which do not support dynamic module load/unload. Changing the module set requires producing a different build; `modules.json` and per-module compile flags control which modules are compiled into a given firmware image.
 
 ---
 
 ## Design Goals
 
-1. **First-class lifecycle** — Modules have well-defined stages: configure, setup, loop, teardown.
-2. **Priority-ordered execution** — Modules declare a priority; lifecycle hooks execute in ascending order (teardown in reverse).
-3. **Typed data exchange** — Modules expose and consume typed data, not `void*` arrays.
-4. **Event-driven communication** — A publish/subscribe event bus replaces tight coupling.
-5. **Self-contained configuration** — Each module owns its config schema and persistence.
-6. **Web UI participation** — Modules declare their routes and UI components through lifecycle hooks.
-7. **No limit on count** — Dynamic `std::vector` storage, not a fixed-size array.
+1. **First-class lifecycle** — Modules have well-defined stages: initialize, configure, start, shutdown.
+2. **Rank-ordered execution** — Modules declare a rank; lifecycle hooks execute in ascending order (shutdown in reverse).
+3. **Service-mediated communication** — Modules interact through kernel-owned services and the message bus rather than tight coupling.
+4. **Self-contained configuration** — Each module owns its config schema and persistence.
+5. **Web UI participation** — Modules declare their routes and UI contributions through lifecycle hooks and build-time metadata.
+6. **No artificial limit on count** — `std::vector` storage, not a fixed-size array.
 
 ---
 
 ## Module Base Class
 
+The module base class defines identity, rank, and lifecycle hooks. There is no runtime enable/disable mechanism — module presence is determined at build time by `modules.json` and `PICOLED_ENABLE_MODULE_*` flags.
+
 ```cpp
 namespace PicoLED
 {
 
-// Forward declarations
-class Kernel;
-class ModuleManager;
-struct ModuleEvent;
-
 class Module
 {
 public:
+    static constexpr uint16_t StartupRequiredRank = 0;
 
-    explicit Module(std::string_view name, int16_t priority = 0,
-                     bool enabledByDefault = true)
-        : name_(name), priority_(priority), enabled_(enabledByDefault)
+    explicit Module(std::string_view name, uint16_t rank = 100, bool critical = false)
+        : name_(name), rank_(rank), critical_(critical)
     {}
 
     virtual ~Module() = default;
@@ -46,58 +78,30 @@ public:
 
     // ─── Identity ──────────────────────────────────────────────
     [[nodiscard]] std::string_view name() const { return name_; }
-    [[nodiscard]] int16_t priority() const { return priority_; }
-    [[nodiscard]] bool enabled() const { return enabled_; }
-    void setEnabled(bool e) { enabled_ = e; }
+    [[nodiscard]] uint16_t rank() const { return rank_; }
+    [[nodiscard]] bool isCritical() const { return critical_ || rank_ == StartupRequiredRank; }
 
     // ─── Lifecycle Hooks ───────────────────────────────────────
 
-    /// Called once after all modules are registered but before setup.
-    /// Use this to read configuration and declare dependencies.
-    virtual void configure(Kernel& kernel) {}
+    /// Called once after all modules are registered. Resolve service
+    /// references from the ServiceRegistry here.
+    virtual bool initialize(ServiceRegistry& services) { return true; }
 
-    /// Called once at boot. Hardware init, pin allocation, etc.
-    virtual void setup(Kernel& kernel) {}
+    /// Called once after all modules have initialized. Read configuration
+    /// and prepare derived state here.
+    virtual bool configure(ServiceRegistry& services) { return true; }
 
-    /// Called periodically from the module-loop FreeRTOS task.
-    virtual void loop(Kernel& kernel) {}
+    /// Called once when the kernel is starting. Register recurring tasks,
+    /// routes, and runtime callbacks here.
+    virtual bool start(ServiceRegistry& services) { return true; }
 
-    /// Called when the system is shutting down or the module is disabled.
-    virtual void teardown(Kernel& kernel) {}
+    /// Called when the system is shutting down.
+    virtual void shutdown(ServiceRegistry& services) {}
 
-    // ─── Event Hooks ───────────────────────────────────────────
-
-    /// Called when any event is broadcast on the event bus.
-    /// Network and button events are delivered here — there are no
-    /// separate hooks. Filter on event.type:
-    ///   EventId::WiFiConnected / EventId::WiFiDisconnected
-    ///   EventId::ButtonPressed / EventId::ButtonLongPressed
-    virtual void onEvent(Kernel& kernel, const ModuleEvent& event) {}
-
-    // ─── Web Integration ───────────────────────────────────────
-
-    /// Called during HTTP server setup. Register your routes here.
-    /// Modules are expected to implement their own config / state / info
-    /// endpoints as HTTP route handlers rather than relying on kernel-level
-    /// serialization hooks.
-    virtual void configureRoutes(Kernel& kernel, WebServerConfig& server) {}
-
-
-    // ─── Rendering Hooks ───────────────────────────────────────
-
-    /// Called after effects render but before strip/light output. Use for overlays.
-    virtual void onOverlayDraw(Kernel& kernel) {}
-
-    // ─── Typed Data Exchange ───────────────────────────────────
-
-    /// Override to provide typed data to other modules.
-    /// Default implementation returns nullptr.
-    virtual void* getModuleData(std::string_view dataType) { return nullptr; }
-
-protected:
+private:
     std::string_view name_;
-    int16_t priority_ = 0;
-    bool enabled_;
+    uint16_t rank_ = 100;
+    bool critical_ = false;
 };
 
 } // namespace PicoLED
@@ -123,6 +127,8 @@ The initial default-built first-party effect-pack wave is a single `effects.core
 - Motion, sparkle, atmosphere, and showcase families should be organized for the UI with effect-registration tags rather than separate built-in module boundaries.
 
 ## Typed Data Exchange
+
+> **Note:** The API examples in the remaining sections below are illustrative of each pattern's intent. The actual Module base class and lifecycle signatures are defined in `src/module/Module.h`; code shown here may reference aspirational hooks (e.g. `getModuleData`, `enabledByDefault`, `configureRoutes`, `teardown`, `loop`, `onEvent`) that are not part of the current implementation.
 
 WLED's `um_data_t` uses a `void**` array with type tags — error-prone and untyped. PicoLED uses **a template method on ModuleManager** that returns a typed pointer:
 
@@ -216,7 +222,7 @@ public:
 
 ## Event Bus
 
-Modules communicate through a lightweight event bus. Events are value types dispatched synchronously within the module-loop task, or queued across tasks.
+Modules communicate through a lightweight event bus. Events are value types dispatched synchronously within the startup/control task, or queued across tasks.
 
 ```cpp
 // ModuleEvent.h
@@ -396,14 +402,14 @@ Boot
   │
   ├─ 5. moduleManager.setup(kernel)              // hardware init
   │          │
-  │          └─ Each enabled module: setup()
+  │          └─ Each module: setup()
   │                 • Pin allocation
     │                 • Strip/light output configuration  
   │                 • Effect registration
   │
   ├─ 5b. httpServer.configureModuleRoutes(kernel) // modules register endpoints
   │          │
-  │          └─ Each enabled module: configureRoutes(kernel, server)
+  │          └─ Each module: configureRoutes(kernel, server)
   │                 • GET/POST /api/<module>/config
   │                 • GET /api/<module>/info or /api/<module>/status
   │
@@ -415,9 +421,9 @@ Boot
   │
   └─ Running...
          │
-         ├─ moduleManager.loop(kernel) dispatches:
+         ├─ moduleManager.start(kernel) registers module-owned tasks:
          │    • drainEventQueue() → onEvent() for cross-task events
-         │    • module.loop()     → polling work
+         │    • recurring module work lives inside tasks registered by start()
          │
          ├─ On config save:
          │    • Owning domain encodes its authoritative DTO and calls ConfigurationManager::writeDocument()
@@ -547,17 +553,17 @@ private:
 
 ## Comparison: WLED UserMod vs. PicoLED Module
 
+Both WLED and PicoLED determine the module set at build time. The difference is architectural quality, not runtime dynamism.
+
 | Aspect | WLED UserMod | PicoLED Module |
 |--------|-------------|----------------|
 | **Max count** | 4-6 (fixed array) | Unlimited (`std::vector`) |
-| **Registration** | `#ifdef` + `usermods.add(new ...)` | `mm.add<T>(args...)` with RTTI |
-| **Lifecycle** | `setup()`, `loop()`, `connected()` | `configure()`, `setup()`, `loop()`, `teardown()` + `onEvent()` + rendering overlay hook |
-| **Data exchange** | `void**` + type tags | Template `getData<T>()` with compile-time safety |
-| **Events** | None — tight coupling | `broadcast()` / `onEvent()` pub-sub |
-| **Config** | `addToConfig(JsonObject)` — manual | Each module owns its config endpoints via `configureRoutes()` |
-| **Web routes** | None — must hack `wled_server.cpp` | `configureRoutes(server)` lifecycle hook |
-| **Web UI** | `appendConfigData()` appending raw HTML | Module-contributed UI components via manifest |
+| **Registration** | `#ifdef` + `usermods.add(new ...)` | `modules.json` + generated registry (`ModuleRegistry.h`) |
+| **Lifecycle** | `setup()`, `loop()`, `connected()` | `initialize()`, `configure()`, `start()`, `shutdown()` |
+| **Config** | `addToConfig(JsonObject)` — manual | Each module owns its config domain and endpoints |
+| **Web routes** | None — must hack `wled_server.cpp` | Routes registered during module lifecycle |
+| **Web UI** | `appendConfigData()` appending raw HTML | Module-contributed UI components via build-time metadata |
 | **State / info** | Centralized `addToState()` / `addToInfo()` callbacks | Modules register their own `/api/<module>/...` endpoints |
-| **Teardown** | None | `teardown()` with RAII pin/resource release |
-| **Dependencies** | Access all globals | Explicit `Kernel&` reference, `find<T>()` for inter-module |
-| **Ordering** | Registration order only | `configure` → `setup` stages allow dependency resolution |
+| **Shutdown** | None | `shutdown()` with RAII resource release |
+| **Dependencies** | Access all globals | `ServiceRegistry&` reference, explicit service resolution |
+| **Ordering** | Registration order only | Rank-ordered lifecycle with dependency-safe generation |

@@ -1,15 +1,26 @@
 #include "kernel/PresetValueStore.h"
 
-#include <ArduinoJson.h>
-
-#include <span>
+#include <algorithm>
+#include <string>
+#include <string_view>
 #include <vector>
+
+#include <compat/Span.h>
 
 namespace PicoLED
 {
 
-PresetValueStore::PresetValueStore(ConfigurationManager& configurationManager)
-    : configurationManager_(configurationManager)
+namespace
+{
+
+[[nodiscard]] bool isPathSeparator(const char value)
+{
+    return value == '/' || value == '\\';
+}
+
+} // namespace
+
+PresetValueStore::PresetValueStore(IFileSystem& filesystem) : filesystem_(filesystem)
 {
 }
 
@@ -20,7 +31,7 @@ bool PresetValueStore::begin()
         return true;
     }
 
-    if (!configurationManager_.ready())
+    if (!ensureStoreDirectory())
     {
         return false;
     }
@@ -39,7 +50,7 @@ uint32_t PresetValueStore::stateVersion() const
     return stateVersion_;
 }
 
-std::vector<std::string> PresetValueStore::keys() const
+std::vector<std::string> PresetValueStore::keys(const std::string_view startsWith) const
 {
     if (!initialized_)
     {
@@ -47,56 +58,131 @@ std::vector<std::string> PresetValueStore::keys() const
     }
 
     std::vector<std::string> storedKeys;
-    for (const std::string& key : configurationManager_.listDocuments(StoreRoot))
+    const std::string storePath = documentPathFor(StoreRoot, {});
+    if (!filesystem_.exists(storePath.c_str()))
     {
-        if (getValueJson(key).has_value())
+        return storedKeys;
+    }
+
+    const bool listed = filesystem_.list(
+        storePath,
+        [&storedKeys, &storePath, startsWith](const DirectoryEntry& entry)
         {
-            storedKeys.push_back(key);
+            const std::string relativePath = relativeListedPath(storePath, entry.path);
+            if (entry.isDirectory || relativePath.empty())
+            {
+                return true;
+            }
+
+            if (!startsWith.empty() && !std::string_view(relativePath).starts_with(startsWith))
+            {
+                return true;
+            }
+
+            storedKeys.push_back(relativePath);
+            return true;
+        },
+        true);
+
+    if (!listed)
+    {
+        return {};
+    }
+
+    std::sort(storedKeys.begin(), storedKeys.end());
+    for (auto iterator = storedKeys.begin(); iterator != storedKeys.end();)
+    {
+        if (!getValue(*iterator).has_value())
+        {
+            iterator = storedKeys.erase(iterator);
+            continue;
         }
+
+        ++iterator;
     }
 
     return storedKeys;
 }
 
-std::optional<std::string> PresetValueStore::getValueJson(std::string_view key) const
+std::optional<std::string> PresetValueStore::getValue(std::string_view key) const
 {
     if (!initialized_ || validateKey(key).has_value())
     {
         return std::nullopt;
     }
 
-    const ConfigDocument document = configurationManager_.readDocument(documentKeyFor(key));
-    if (!document.exists)
+    const std::string documentPath = documentPathFor(key);
+    if (!filesystem_.exists(documentPath.c_str()))
     {
         return std::nullopt;
     }
 
-    const auto envelope = parseStoredValueEnvelope(document);
-    if (!envelope.has_value() || envelope->key != key)
+    FileHandle file = filesystem_.open(documentPath, FileOpenMode::Read);
+    if (!file || file->isDirectory())
     {
         return std::nullopt;
     }
 
-    return envelope->value;
+    std::vector<uint8_t> content;
+    const std::optional<std::size_t> fileSize = file->size();
+    if (fileSize.has_value())
+    {
+        content.resize(*fileSize);
+        if (*fileSize > 0U)
+        {
+            const std::size_t bytesRead = file->readBytes(content.data(), content.size());
+            content.resize(bytesRead);
+        }
+    }
+
+    file->close();
+
+    return std::string(content.begin(), content.end());
 }
 
-bool PresetValueStore::setValueJson(std::string_view key, std::string_view valueJson)
+bool PresetValueStore::setValue(std::string_view key, std::string_view value)
 {
-    if (!initialized_ || validateKey(key).has_value() || valueJson.size() > MaxValueBytes)
+    if (!initialized_ || validateKey(key).has_value() || value.size() > MaxValueBytes)
     {
         return false;
     }
 
-    const StoredValueEnvelope envelope{
-        .schemaVersion = 1,
-        .key = std::string(key),
-        .value = std::string(valueJson),
-    };
-
-    const std::vector<uint8_t> content = serializeStoredValueEnvelope(envelope);
-    if (!configurationManager_.writeDocument(documentKeyFor(key),
-                                             std::span<const uint8_t>(content.data(), content.size())))
+    const std::vector<uint8_t> content(value.begin(), value.end());
+    const std::string finalPath = documentPathFor(key);
+    if (!ensureParentDirectory(finalPath))
     {
+        return false;
+    }
+
+    const std::string tempPath = finalPath + ".tmp";
+    FileHandle tempFile = filesystem_.open(tempPath, FileOpenMode::Write);
+    if (!tempFile || tempFile->isDirectory())
+    {
+        return false;
+    }
+
+    const std::size_t bytesWritten =
+        content.empty() ? 0U : tempFile->write(HttpServerAdvanced::span<const uint8_t>(content.data(), content.size()));
+    const bool writeSucceeded = content.empty() || bytesWritten == content.size();
+
+    tempFile->flush();
+    tempFile->close();
+
+    if (!writeSucceeded)
+    {
+        (void)filesystem_.remove(tempPath.c_str());
+        return false;
+    }
+
+    if (filesystem_.exists(finalPath.c_str()) && !filesystem_.remove(finalPath.c_str()))
+    {
+        (void)filesystem_.remove(tempPath.c_str());
+        return false;
+    }
+
+    if (!filesystem_.rename(tempPath.c_str(), finalPath.c_str()))
+    {
+        (void)filesystem_.remove(tempPath.c_str());
         return false;
     }
 
@@ -111,8 +197,9 @@ bool PresetValueStore::removeValue(std::string_view key)
         return false;
     }
 
-    const bool existed = configurationManager_.readDocument(documentKeyFor(key)).exists;
-    if (!configurationManager_.removeDocument(documentKeyFor(key)))
+    const std::string path = documentPathFor(key);
+    const bool existed = filesystem_.exists(path.c_str());
+    if (existed && !filesystem_.remove(path.c_str()))
     {
         return false;
     }
@@ -184,58 +271,160 @@ bool PresetValueStore::isAllowedSegmentCharacter(const char character)
            (character >= '0' && character <= '9') || character == '.' || character == '_' || character == '-';
 }
 
-std::string PresetValueStore::documentKeyFor(std::string_view key)
+std::string PresetValueStore::normalizePath(std::string_view path)
+{
+    std::string normalized(path.begin(), path.end());
+    std::replace(normalized.begin(), normalized.end(), '\\', '/');
+    return normalized;
+}
+
+std::string PresetValueStore::relativeListedPath(std::string_view rootPath, std::string_view entryPath)
+{
+    std::string normalizedRoot = normalizePath(rootPath);
+    while (!normalizedRoot.empty() && normalizedRoot.back() == '/')
+    {
+        normalizedRoot.pop_back();
+    }
+
+    std::string normalizedEntry = normalizePath(entryPath);
+    if (!normalizedRoot.empty())
+    {
+        std::size_t rootIndex = std::string::npos;
+        std::size_t searchIndex = 0;
+        while (true)
+        {
+            const std::size_t candidateIndex = normalizedEntry.find(normalizedRoot, searchIndex);
+            if (candidateIndex == std::string::npos)
+            {
+                break;
+            }
+
+            const std::size_t candidateEnd = candidateIndex + normalizedRoot.size();
+            const bool beforeBoundary = candidateIndex == 0 || normalizedEntry[candidateIndex - 1] == '/';
+            const bool afterBoundary = candidateEnd == normalizedEntry.size() || normalizedEntry[candidateEnd] == '/';
+            if (beforeBoundary && afterBoundary)
+            {
+                rootIndex = candidateIndex;
+                break;
+            }
+
+            searchIndex = candidateIndex + 1;
+        }
+
+        if (rootIndex != std::string::npos)
+        {
+            normalizedEntry.erase(0, rootIndex + normalizedRoot.size());
+        }
+
+        while (!normalizedEntry.empty() && normalizedEntry.front() == '/')
+        {
+            normalizedEntry.erase(normalizedEntry.begin());
+        }
+    }
+
+    return normalizedEntry;
+}
+
+std::string PresetValueStore::documentPathFor(std::string_view key)
+{
+    return documentPathFor(StoreRoot, key);
+}
+
+std::string PresetValueStore::documentPathFor(std::string_view rootPath, std::string_view key)
 {
     std::string documentKey(StoreRoot);
-    documentKey += '/';
-    documentKey.append(key.begin(), key.end());
+    if (!rootPath.empty())
+    {
+        documentKey.assign(rootPath.begin(), rootPath.end());
+    }
+
+    if (!key.empty())
+    {
+        if (!documentKey.empty() && !isPathSeparator(documentKey.back()))
+        {
+            documentKey += '/';
+        }
+
+        documentKey.append(key.begin(), key.end());
+    }
+
     return documentKey;
 }
-
-std::optional<PresetValueStore::StoredValueEnvelope>
-PresetValueStore::parseStoredValueEnvelope(const ConfigDocument& document)
+bool PresetValueStore::ensureStoreDirectory() const
 {
-    if (!document.exists)
+    const std::string storePath = documentPathFor(StoreRoot, {});
+    if (storePath.empty() || filesystem_.exists(storePath.c_str()))
     {
-        return std::nullopt;
+        return true;
     }
 
-    JsonDocument jsonDocument;
-    if (deserializeJson(jsonDocument, document.content.data(), document.content.size()))
-    {
-        return std::nullopt;
-    }
-
-    const JsonObjectConst json = jsonDocument.as<JsonObjectConst>();
-    if (json.isNull())
-    {
-        return std::nullopt;
-    }
-
-    if (!json["key"].is<const char*>() || !json["value"].is<const char*>())
-    {
-        return std::nullopt;
-    }
-
-    return StoredValueEnvelope{
-        .schemaVersion = json["schemaVersion"] | 1U,
-        .key = json["key"] | "",
-        .value = json["value"] | "",
-    };
+    return filesystem_.mkdir(storePath.c_str()) || filesystem_.exists(storePath.c_str());
 }
 
-std::vector<uint8_t> PresetValueStore::serializeStoredValueEnvelope(const StoredValueEnvelope& envelope)
+bool PresetValueStore::ensureParentDirectory(std::string_view filePath) const
 {
-    JsonDocument jsonDocument;
-    JsonObject json = jsonDocument.to<JsonObject>();
-    json["schemaVersion"] = envelope.schemaVersion;
-    json["key"] = envelope.key.c_str();
-    json["value"] = envelope.value.c_str();
+    const std::string::size_type separatorIndex = filePath.find_last_of("/\\");
+    if (separatorIndex == std::string::npos)
+    {
+        return true;
+    }
 
-    std::vector<uint8_t> content(measureJson(jsonDocument) + 1, 0U);
-    const std::size_t bytesWritten = serializeJson(jsonDocument, content.data(), content.size());
-    content.resize(bytesWritten);
-    return content;
+    const std::string parentDirectory(filePath.substr(0, separatorIndex));
+    if (parentDirectory.empty() || filesystem_.exists(parentDirectory.c_str()))
+    {
+        return true;
+    }
+
+    std::string currentPath;
+    std::size_t index = 0;
+
+    if (parentDirectory.size() >= 2 && parentDirectory[1] == ':')
+    {
+        currentPath = parentDirectory.substr(0, 2);
+        index = 2;
+        if (index < parentDirectory.size() && isPathSeparator(parentDirectory[index]))
+        {
+            currentPath.push_back(parentDirectory[index]);
+            index += 1;
+        }
+    }
+    else if (!parentDirectory.empty() && isPathSeparator(parentDirectory.front()))
+    {
+        currentPath.push_back(parentDirectory.front());
+        index = 1;
+    }
+
+    while (index < parentDirectory.size())
+    {
+        while (index < parentDirectory.size() && isPathSeparator(parentDirectory[index]))
+        {
+            if (!currentPath.empty() && !isPathSeparator(currentPath.back()))
+            {
+                currentPath.push_back(parentDirectory[index]);
+            }
+
+            index += 1;
+        }
+
+        const std::size_t segmentStart = index;
+        while (index < parentDirectory.size() && !isPathSeparator(parentDirectory[index]))
+        {
+            index += 1;
+        }
+
+        if (segmentStart == index)
+        {
+            continue;
+        }
+
+        currentPath.append(parentDirectory, segmentStart, index - segmentStart);
+        if (!filesystem_.exists(currentPath.c_str()) && !filesystem_.mkdir(currentPath.c_str()))
+        {
+            return false;
+        }
+    }
+
+    return true;
 }
 
 } // namespace PicoLED

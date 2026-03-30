@@ -1,0 +1,305 @@
+#include "modules/render_stream/firmware/RenderStreamModule.h"
+
+#include <ArduinoJson.h>
+#include <HttpServerAdvanced.h>
+
+#include <algorithm>
+#include <array>
+#include <chrono>
+#include <cstdint>
+#include <string_view>
+#include <thread>
+
+#include <websocket/WebSocketCallbacks.h>
+#include <websocket/WebSocketUpgradeHandler.h>
+
+#include "PicoLedBuild.h"
+
+#include "observability/Logger.h"
+#include "platform/IHttpServer.h"
+#include "render/RenderPipeline.h"
+
+#if PICOLED_PLATFORM_ARDUINO
+#include <FreeRTOS.h>
+#include <task.h>
+#endif
+
+namespace PicoLED
+{
+
+namespace
+{
+
+constexpr uint16_t RenderStreamModuleRank = 11;
+constexpr std::string_view RenderStreamPath = "/api/ws/render-state";
+constexpr std::string_view RenderStreamTaskName = "render-stream.broadcast";
+constexpr std::string_view RenderStreamTaskOwner = "render-stream";
+constexpr uint32_t RenderStreamTaskStackSize = 4096;
+constexpr uint32_t RenderStreamTaskPriority = 2;
+
+void pauseBroadcastLoop()
+{
+#if PICOLED_PLATFORM_ARDUINO
+    vTaskDelay(pdMS_TO_TICKS(10));
+#elif PICOLED_PLATFORM_NATIVE
+    std::this_thread::sleep_for(std::chrono::milliseconds(10));
+#endif
+}
+
+[[nodiscard]] uint64_t packRgb16(const Color& color)
+{
+    return (static_cast<uint64_t>(color['R']) << 32U) | (static_cast<uint64_t>(color['G']) << 16U) |
+           static_cast<uint64_t>(color['B']);
+}
+
+} // namespace
+
+RenderStreamModule::RenderStreamModule() : Module(ModuleName, RenderStreamModuleRank, false)
+{
+}
+
+RenderStreamModule::~RenderStreamModule() = default;
+
+bool RenderStreamModule::initialize(ServiceRegistry& services)
+{
+    httpConfig_ = services.find<HttpServerConfig>(ServiceRegistry::HttpServerConfigServiceTag);
+    renderPipeline_ = services.find<RenderPipeline>(ServiceRegistry::RenderPipelineServiceTag);
+    tasks_ = services.find<Tasks>(ServiceRegistry::TasksServiceTag);
+    logger_ = services.find<Logger>(ServiceRegistry::LoggerServiceTag);
+    return true;
+}
+
+bool RenderStreamModule::configure(ServiceRegistry& services)
+{
+    if (httpConfig_ == nullptr)
+    {
+        httpConfig_ = services.find<HttpServerConfig>(ServiceRegistry::HttpServerConfigServiceTag);
+    }
+
+    if (renderPipeline_ == nullptr)
+    {
+        renderPipeline_ = services.find<RenderPipeline>(ServiceRegistry::RenderPipelineServiceTag);
+    }
+
+    if (!registerRoutes())
+    {
+        return false;
+    }
+
+    if (!registerRenderCallback())
+    {
+        return false;
+    }
+
+    return true;
+}
+
+bool RenderStreamModule::start(ServiceRegistry& services)
+{
+    if (tasks_ == nullptr)
+    {
+        tasks_ = services.find<Tasks>(ServiceRegistry::TasksServiceTag);
+    }
+
+    return registerTasks();
+}
+
+void RenderStreamModule::shutdown(ServiceRegistry&)
+{
+}
+
+bool RenderStreamModule::registerRoutes()
+{
+    if (routesRegistered_)
+    {
+        return true;
+    }
+
+    if (httpConfig_ == nullptr)
+    {
+        return false;
+    }
+
+    static HttpServerAdvanced::WebSocketUpgradeHandler upgradeHandler;
+
+    const HttpServerAdvanced::GetRequest::InvocationWithoutParams websocketHandler =
+        [this](HttpServerAdvanced::HttpContext& context) -> HttpServerAdvanced::IHttpHandler::HandlerResult
+    {
+        if (!HttpServerAdvanced::WebSocketUpgradeHandler::isWebSocketUpgradeCandidate(context))
+        {
+            return HttpServerAdvanced::HandlerResult::responseResult(HttpServerAdvanced::StringResponse::create(
+                HttpServerAdvanced::HttpStatus::BadRequest(), std::string_view{"text/plain"},
+                std::string_view{"WebSocket upgrade required"}));
+        }
+
+        HttpServerAdvanced::WebSocketCallbacks callbacks;
+        callbacks.onOpen = [this](HttpServerAdvanced::WebSocketContext& ws) { sessions_.push_back(&ws); };
+
+        callbacks.onClose = [this](HttpServerAdvanced::WebSocketContext& ws, uint16_t, std::string_view)
+        {
+            const auto it = std::remove(sessions_.begin(), sessions_.end(), &ws);
+            sessions_.erase(it, sessions_.end());
+        };
+
+        callbacks.onError = [this](HttpServerAdvanced::WebSocketContext& ws, std::string_view)
+        {
+            const auto it = std::remove(sessions_.begin(), sessions_.end(), &ws);
+            sessions_.erase(it, sessions_.end());
+        };
+
+        callbacks.onText = [](HttpServerAdvanced::WebSocketContext&, std::string_view) {};
+
+        callbacks.onBinary = [](HttpServerAdvanced::WebSocketContext&, std::span<const uint8_t>) {};
+
+        return upgradeHandler.handle(context, callbacks);
+    };
+
+    httpConfig_->on<HttpServerAdvanced::GetRequest>(RenderStreamPath.data(), websocketHandler);
+    routesRegistered_ = true;
+    return true;
+}
+
+bool RenderStreamModule::registerTasks()
+{
+    if (taskRegistered_)
+    {
+        return true;
+    }
+
+    if (tasks_ == nullptr)
+    {
+        return false;
+    }
+
+    const bool registered = tasks_->registerTask(
+        std::string(RenderStreamTaskName), std::string(RenderStreamTaskOwner),
+        [this](std::stop_token stopToken)
+        {
+            while (!stopToken.stop_requested())
+            {
+                broadcastLoop();
+                pauseBroadcastLoop();
+            }
+        },
+        RenderStreamTaskStackSize, RenderStreamTaskPriority, KernelTaskCore::Core0);
+
+    taskRegistered_ = registered;
+    return registered;
+}
+
+bool RenderStreamModule::registerRenderCallback()
+{
+    if (callbackRegistered_)
+    {
+        return true;
+    }
+
+    if (renderPipeline_ == nullptr)
+    {
+        return false;
+    }
+
+    callbackRegistered_ = renderPipeline_->registerPostRenderCallback(
+        std::string(ModuleName), [this](const RenderPipeline& pipeline) { captureSnapshot(pipeline); });
+    return callbackRegistered_;
+}
+
+void RenderStreamModule::captureSnapshot(const RenderPipeline& pipeline)
+{
+    SnapshotState nextState;
+    nextState.segments.reserve(pipeline.runtimeSegments().size());
+
+    for (const auto& [segmentKey, segment] : pipeline.runtimeSegments())
+    {
+        SegmentSnapshot snapshot(std::string(segmentKey), segment.nextEligibleFrameIndex);
+        snapshot.pixels.reserve(segment.pixels.size());
+
+        for (size_t index = 0; index < segment.pixels.size(); ++index)
+        {
+            const Color& pixel = segment.pixels[index];
+            snapshot.pixels.push_back(packRgb16(pixel));
+        }
+
+        nextState.segments.push_back(std::move(snapshot));
+    }
+
+    nextState.sequence = snapshot_.sequence + 1U;
+    snapshot_ = std::move(nextState);
+}
+
+void RenderStreamModule::broadcastLoop()
+{
+    SnapshotState currentSnapshot;
+    if (snapshot_.sequence == 0 || snapshot_.sequence == lastBroadcastSequence_)
+    {
+        return;
+    }
+
+    currentSnapshot = snapshot_;
+
+    std::vector<HttpServerAdvanced::WebSocketContext*> sessions;
+    sessions = sessions_;
+
+    if (sessions.empty())
+    {
+        lastBroadcastSequence_ = currentSnapshot.sequence;
+        return;
+    }
+
+    const std::vector<uint8_t> payload = snapshotToMsgPack(currentSnapshot.sequence, currentSnapshot.segments);
+    if (payload.empty())
+    {
+        return;
+    }
+
+    for (HttpServerAdvanced::WebSocketContext* session : sessions)
+    {
+        if (session == nullptr || !session->isOpen())
+        {
+            continue;
+        }
+
+        (void)session->sendBinary(std::span<const uint8_t>(payload.data(), payload.size()));
+    }
+
+    lastBroadcastSequence_ = currentSnapshot.sequence;
+}
+
+std::vector<uint8_t> RenderStreamModule::snapshotToMsgPack(uint64_t sequence,
+                                                           const std::vector<SegmentSnapshot>& segments) const
+{
+    JsonDocument document;
+    JsonObject root = document.to<JsonObject>();
+    root["type"] = "render.snapshot";
+    root["sequence"] = sequence;
+
+    JsonArray segmentsJson = root["segments"].to<JsonArray>();
+    for (size_t segmentIndex = 0; segmentIndex < segments.size(); ++segmentIndex)
+    {
+        const SegmentSnapshot& segment = segments[segmentIndex];
+        JsonObject segmentJson = segmentsJson.add<JsonObject>();
+        segmentJson["segmentKey"] = segment.segmentKey;
+        segmentJson["nextEligibleFrameIndex"] = segment.nextEligibleFrameIndex;
+
+        const auto* pixelsData = reinterpret_cast<const uint8_t*>(segment.pixels.data());
+        const size_t pixelsBytes = segment.pixels.size() * sizeof(uint64_t);
+        segmentJson["pixels"] = MsgPackBinary(pixelsData, pixelsBytes);
+    }
+
+    const size_t bytesNeeded = measureMsgPack(document.as<JsonVariantConst>());
+    std::vector<uint8_t> payload(bytesNeeded);
+    if (bytesNeeded == 0U)
+    {
+        return payload;
+    }
+
+    const size_t bytesWritten = serializeMsgPack(document.as<JsonVariantConst>(), payload.data(), payload.size());
+    if (bytesWritten != payload.size())
+    {
+        payload.resize(bytesWritten);
+    }
+
+    return payload;
+}
+
+} // namespace PicoLED

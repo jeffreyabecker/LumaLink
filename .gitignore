@@ -9,3 +9,7 @@ data/www/manifest.json
 web/node_modules/
 
 .tmp-link
+.tmp_native_tests.log
+
+native-build.log
+.app_runtime_data/

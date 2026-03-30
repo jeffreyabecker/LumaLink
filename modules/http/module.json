@@ -1,0 +1,16 @@
+{
+  "$schema": "../../docs/schemas/module.schema.json",
+  "name": "http",
+  "displayName": "HTTP",
+  "description": "HTTP APIs, static assets, and transport services.",
+  "rank": 50,
+  "dependencies": [],
+  "firmware": {
+    "header": "HttpModule.h",
+    "className": "HttpModule",
+    "namespace": "PicoLED"
+  },
+  "web": {
+    "entry": null
+  }
+}

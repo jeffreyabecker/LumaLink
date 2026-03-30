@@ -1,0 +1,14 @@
+{
+  "$schema": "../../docs/schemas/module.schema.json",
+  "name": "web_frontend",
+  "displayName": "Web Frontend",
+  "description": "Static web asset serving configuration for the browser frontend.",
+  "rank": 12,
+  "dependencies": ["http"],
+  "firmware": {
+    "header": "WebFrontendModule.h",
+    "className": "WebFrontendModule",
+    "namespace": "PicoLED"
+  },
+  "web": null
+}

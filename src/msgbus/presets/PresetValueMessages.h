@@ -7,6 +7,7 @@
 #include <string_view>
 #include <vector>
 
+#include "expected.hpp"
 #include "msgbus/MessageBusTypes.h"
 #include "util/Json.h"
 
@@ -85,13 +86,13 @@ struct PresetKeysSnapshot
 struct PresetValueSnapshot
 {
     static constexpr std::string_view JsonSchema =
-        R"json({"type":"object","required":["schemaVersion","stateVersion","key","found"],"properties":{"schemaVersion":{"type":"integer"},"stateVersion":{"type":"integer"},"key":{"type":"string"},"found":{"type":"boolean"},"value":{"type":["object","null"]}}})json";
+        R"json({"type":"object","required":["schemaVersion","stateVersion","key","found"],"properties":{"schemaVersion":{"type":"integer"},"stateVersion":{"type":"integer"},"key":{"type":"string"},"found":{"type":"boolean"},"value":{"type":["string","null"]}}})json";
 
     uint32_t schemaVersion = 1;
     uint32_t stateVersion = 0;
     std::string key;
     bool found = false;
-    std::string valueJson;
+    std::string value;
 };
 
 [[nodiscard]] inline std::expected<JsonDocument, MessageDispatchError>
@@ -110,21 +111,7 @@ serializePresetValueSnapshot(const PresetValueSnapshot& snapshot)
         return document;
     }
 
-    JsonDocument valueDocument;
-    if (deserializeJson(valueDocument, snapshot.valueJson.data(), snapshot.valueJson.size()))
-    {
-        return std::unexpected(MessageDispatchError::failed(0, std::string(MessageResponseInvalidCode),
-                                                            "Stored preset value is not valid JSON"));
-    }
-
-    const JsonObjectConst valueObject = valueDocument.as<JsonObjectConst>();
-    if (valueObject.isNull())
-    {
-        return std::unexpected(MessageDispatchError::failed(0, std::string(MessageResponseInvalidCode),
-                                                            "Stored preset value must be a JSON object"));
-    }
-
-    json["value"].set(valueObject);
+    json["value"] = snapshot.value.c_str();
     return document;
 }
 
@@ -136,12 +123,9 @@ serializePresetValueSnapshot(const PresetValueSnapshot& snapshot)
     snapshot.key = json["key"] | "";
     snapshot.found = json["found"] | false;
 
-    if (snapshot.found && json["value"].is<JsonObjectConst>())
+    if (snapshot.found && json["value"].is<const char*>())
     {
-        const JsonObjectConst valueObject = json["value"].as<JsonObjectConst>();
-        std::vector<char> buffer(measureJson(valueObject) + 1, '\0');
-        const std::size_t bytesWritten = serializeJson(valueObject, buffer.data(), buffer.size());
-        snapshot.valueJson.assign(buffer.data(), bytesWritten);
+        snapshot.value = json["value"] | "";
     }
 
     return snapshot;
@@ -150,11 +134,14 @@ serializePresetValueSnapshot(const PresetValueSnapshot& snapshot)
 namespace Detail
 {
 
+inline constexpr std::string_view GetPresetKeysMessageJsonSchema =
+    R"json({"type":"object","properties":{"startsWith":{"type":"string"}}})json";
+
 inline constexpr std::string_view GetPresetValueMessageJsonSchema =
     R"json({"type":"object","required":["presetKey"],"properties":{"presetKey":{"type":"string"}}})json";
 
 inline constexpr std::string_view SetPresetValueMessageJsonSchema =
-    R"json({"type":"object","required":["key","value"],"properties":{"key":{"type":"string"},"value":{"type":"object"}}})json";
+    R"json({"type":"object","required":["key","value"],"properties":{"key":{"type":"string"},"value":{"type":"string"}}})json";
 
 inline constexpr std::string_view RemovePresetValueMessageJsonSchema =
     R"json({"type":"object","required":["key"],"properties":{"key":{"type":"string"}}})json";
@@ -163,14 +150,17 @@ inline constexpr std::string_view RemovePresetValueMessageJsonSchema =
 
 struct GetPresetKeysMessage
 {
-    static constexpr std::string_view MessageId = "get /presets/keys";
+    static constexpr std::string_view MessageId = "presets.keys.get";
+    static constexpr std::string_view JsonSchema = Detail::GetPresetKeysMessageJsonSchema;
 
     using Result = PresetKeysSnapshot;
+
+    std::string startsWith;
 };
 
 struct GetPresetValueMessage
 {
-    static constexpr std::string_view MessageId = "get /presets/value";
+    static constexpr std::string_view MessageId = "presets.value.get";
     static constexpr std::string_view JsonSchema = Detail::GetPresetValueMessageJsonSchema;
 
     using Result = PresetValueSnapshot;
@@ -180,18 +170,18 @@ struct GetPresetValueMessage
 
 struct SetPresetValueMessage
 {
-    static constexpr std::string_view MessageId = "put /presets/value";
+    static constexpr std::string_view MessageId = "presets.value.set";
     static constexpr std::string_view JsonSchema = Detail::SetPresetValueMessageJsonSchema;
 
     using Result = PresetMutationResponse;
 
     std::string key;
-    std::string valueJson;
+    std::string value;
 };
 
 struct RemovePresetValueMessage
 {
-    static constexpr std::string_view MessageId = "delete /presets/value";
+    static constexpr std::string_view MessageId = "presets.value.remove";
     static constexpr std::string_view JsonSchema = Detail::RemovePresetValueMessageJsonSchema;
 
     using Result = PresetMutationResponse;

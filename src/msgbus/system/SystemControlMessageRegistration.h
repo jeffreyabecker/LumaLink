@@ -3,6 +3,7 @@
 #include <string_view>
 #include <utility>
 
+#include "platform/IRuntimeControlSurface.h"
 #include "msgbus/MessageBus.h"
 #include "msgbus/system/SystemControlMessages.h"
 
@@ -38,6 +39,56 @@ handlePostSystemRebootMessage(PostSystemRebootMessage&& message, const MessageCo
     };
 }
 
+[[nodiscard]] inline MessageDispatchResult<SystemRuntimeStatus>
+handleGetSystemRuntimeStatusMessage(GetSystemRuntimeStatusMessage&& message, const MessageContext& context,
+                                    IRuntimeControlSurface* runtimeControl)
+{
+    (void)message;
+    (void)context;
+
+    if (runtimeControl == nullptr)
+    {
+        return SystemRuntimeStatus{};
+    }
+
+    const RuntimeControlSnapshot snapshot = runtimeControl->getRuntimeControlSnapshot();
+    return SystemRuntimeStatus{
+        .schemaVersion = snapshot.schemaVersion,
+        .stateVersion = snapshot.stateVersion,
+        .lifecycleState = snapshot.lifecycleState,
+        .ready = snapshot.ready,
+        .degraded = snapshot.degraded,
+        .millisecondsPerTick = snapshot.millisecondsPerTick,
+        .degradedReasons = snapshot.degradedReasons,
+    };
+}
+
+[[nodiscard]] inline MessageDispatchResult<SystemMutationResponse>
+handlePostSystemRuntimeShutdownMessage(PostSystemRuntimeShutdownMessage&& message, const MessageContext& context,
+                                       IRuntimeControlSurface* runtimeControl)
+{
+    (void)message;
+
+    if (runtimeControl == nullptr)
+    {
+        return std::unexpected(std::vector{MessageDispatchError::unsupported(context.correlationId)});
+    }
+
+    const RuntimeControlSnapshot previousSnapshot = runtimeControl->getRuntimeControlSnapshot();
+    if (!runtimeControl->requestOrderlyShutdown())
+    {
+        return std::unexpected(std::vector{MessageDispatchError::failed(
+            context.correlationId, std::string(MessageDispatchFailedCode), "Runtime shutdown request was rejected")});
+    }
+
+    const RuntimeControlSnapshot currentSnapshot = runtimeControl->getRuntimeControlSnapshot();
+    return SystemMutationResponse{
+        .schemaVersion = 1,
+        .stateVersion = currentSnapshot.stateVersion,
+        .previousStateVersion = previousSnapshot.stateVersion,
+    };
+}
+
 [[nodiscard]] inline MessageDispatchResult<SystemGlobalLightState>
 handlePostSystemGlobalLightStateMessage(PostSystemGlobalLightStateMessage&& message, const MessageContext& context)
 {
@@ -48,14 +99,55 @@ handlePostSystemGlobalLightStateMessage(PostSystemGlobalLightStateMessage&& mess
 static constexpr std::string_view SystemControlOwner = "SystemControl";
 } // namespace Detail
 
-[[nodiscard]] inline bool registerSystemControlMessages(MessageBus& messageBus)
+[[nodiscard]] inline bool registerSystemControlMessages(MessageBus& messageBus,
+                                                        IRuntimeControlSurface* runtimeControl = nullptr)
 {
     return messageBus.registerHandler(
+               Detail::SystemControlOwner,
+               HandlerRegistration<GetSystemRuntimeStatusMessage>{
+                   .messageId = GetSystemRuntimeStatusMessage::MessageId,
+                   .messageSchema = {},
+                   .responseSchema = SystemRuntimeStatusJsonSchema,
+                   .transportBindings = Control::makeRequestReplyTransportBindings(
+                       GetSystemRuntimeStatusMessage::MessageId,
+                       {Control::makeHttpGetTransportBinding("/system/runtime/status")}, true),
+                   .invoke = [runtimeControl](GetSystemRuntimeStatusMessage&& message, const MessageContext& context)
+                       -> MessageDispatchResult<GetSystemRuntimeStatusMessage::Result>
+                   { return Detail::handleGetSystemRuntimeStatusMessage(std::move(message), context, runtimeControl); },
+                   .deserializePayload = {},
+                   .serializeResult = [](SystemRuntimeStatus status,
+                                         const MessageContext&) -> std::expected<JsonDocument, MessageDispatchError>
+                   { return serializeSystemRuntimeStatus(status); },
+               }) &&
+           messageBus.registerHandler(
+               Detail::SystemControlOwner,
+               HandlerRegistration<PostSystemRuntimeShutdownMessage>{
+                   .messageId = PostSystemRuntimeShutdownMessage::MessageId,
+                   .messageSchema = {},
+                   .responseSchema = SystemMutationResponseJsonSchema,
+                   .transportBindings = Control::makeRequestReplyTransportBindings(
+                       PostSystemRuntimeShutdownMessage::MessageId,
+                       {Control::makeHttpPostTransportBinding("/system/runtime/shutdown")}, true),
+                   .invoke = [runtimeControl](PostSystemRuntimeShutdownMessage&& message, const MessageContext& context)
+                       -> MessageDispatchResult<PostSystemRuntimeShutdownMessage::Result>
+                   {
+                       return Detail::handlePostSystemRuntimeShutdownMessage(std::move(message), context,
+                                                                             runtimeControl);
+                   },
+                   .deserializePayload = {},
+                   .serializeResult = [](SystemMutationResponse response,
+                                         const MessageContext&) -> std::expected<JsonDocument, MessageDispatchError>
+                   { return serializeSystemMutationResponse(response); },
+               }) &&
+           messageBus.registerHandler(
                Detail::SystemControlOwner,
                HandlerRegistration<PostSystemRebootMessage>{
                    .messageId = PostSystemRebootMessage::MessageId,
                    .messageSchema = {},
                    .responseSchema = SystemMutationResponseJsonSchema,
+                   .transportBindings = Control::makeRequestReplyTransportBindings(
+                       PostSystemRebootMessage::MessageId, {Control::makeHttpPostTransportBinding("/system/reboot")},
+                       true),
                    .invoke = [](PostSystemRebootMessage&& message,
                                 const MessageContext& context) -> MessageDispatchResult<PostSystemRebootMessage::Result>
                    { return Detail::handlePostSystemRebootMessage(std::move(message), context); },
@@ -70,6 +162,9 @@ static constexpr std::string_view SystemControlOwner = "SystemControl";
                    .messageId = PostSystemGlobalLightStateMessage::MessageId,
                    .messageSchema = PostSystemGlobalLightStateMessage::JsonSchema,
                    .responseSchema = SystemGlobalLightStateJsonSchema,
+                   .transportBindings = Control::makeRequestReplyTransportBindings(
+                       PostSystemGlobalLightStateMessage::MessageId,
+                       {Control::makeHttpPostTransportBinding("/system/global-light-state")}, true),
                    .invoke = [](PostSystemGlobalLightStateMessage&& message, const MessageContext& context)
                        -> MessageDispatchResult<PostSystemGlobalLightStateMessage::Result>
                    { return Detail::handlePostSystemGlobalLightStateMessage(std::move(message), context); },
@@ -97,7 +192,7 @@ namespace PicoLED
 
 [[nodiscard]] inline bool registerSystemControlMessages(MessageBus& messageBus)
 {
-    return MsgBus::System::registerSystemControlMessages(messageBus);
+    return MsgBus::System::registerSystemControlMessages(messageBus, nullptr);
 }
 
 } // namespace PicoLED

@@ -36,11 +36,10 @@ PicoLED uses PlatformIO with the Earlephilhower Arduino-Pico core. The build sys
 ```
 platformio.ini          # Root — minimal, imports pio/*.ini
 pio/
-├── common.ini          # Shared settings: framework, flags, lib_deps
-├── env_pico_w.ini      # Pico W (RP2040) target
-├── env_pico2_w.ini     # Pico 2 W (RP2350) target
-├── env_debug.ini       # Debug overrides
-└── env_test.ini        # Native test runner
+├── common.ini                 # Shared settings: flags, lib_deps, include paths
+├── env_pico2w.ini             # Embedded firmware target
+├── env_native_app.ini         # Host native-app runtime target
+└── env_native_tests.ini       # Host unit-test target
 ```
 
 ### Root `platformio.ini`
@@ -51,17 +50,43 @@ pio/
 ; See docs/09-build-system.md for build instructions.
 
 [platformio]
-default_envs = pico_w
+default_envs = pico2w
 src_dir = src
-include_dir = include
-data_dir = data
+include_dir =
+    include
+    src/util
 extra_configs =
     pio/common.ini
-    pio/env_pico_w.ini
-    pio/env_pico2_w.ini
-    pio/env_debug.ini
-    pio/env_test.ini
+    pio/env_native_app.ini
+    pio/env_pico2w.ini
+    pio/env_native_tests.ini
 ```
+
+### Canonical Build Defines
+
+Use the PlatformIO environment files to choose one canonical platform define and one canonical entry define per build:
+
+| Category | Define | Meaning |
+|---|---|---|
+| Platform | `PICOLED_PLATFORM_ARDUINO=1` | Embedded Arduino-core firmware build |
+| Platform | `PICOLED_PLATFORM_NATIVE=1` | Host-native build |
+| Entry | `PICOLED_ENTRY_ARDUINO=1` | Arduino `setup()`/`loop()` entrypoint |
+| Entry | `PICOLED_ENTRY_NATIVE_APP=1` | `native_app` process entrypoint |
+| Entry | `PICOLED_ENTRY_NATIVE_TESTS=1` | Native Unity test harness entrypoint |
+
+Additional selectors provided by `src/PicoLedBuild.h`:
+
+| Category | Define | Meaning |
+|---|---|---|
+| Modules | `PICOLED_ENABLE_MODULE_*` | Per-module compile-time include or exclude switch for built-in registry entries |
+
+Guidance:
+
+- New code should include `PicoLedBuild.h` and use `PICOLED_PLATFORM_*`, `PICOLED_ENTRY_*`, and `PICOLED_ENABLE_MODULE_*` rather than raw `ARDUINO_BUILD`, `NATIVE_BUILD`, `NATIVE_APP`, or `NATIVE_TESTS` checks.
+- The legacy raw macros remain in PlatformIO envs as compatibility inputs while the codebase migrates.
+- Exactly one platform define and one entry define must be enabled for each compiled target.
+- `PICOLED_PLATFORM_ARDUINO` implies the FreeRTOS-backed Arduino platform bindings, including the task runtime and render command queue; `PICOLED_PLATFORM_NATIVE` implies the host-native runtime bindings.
+- Built-in modules may be removed from the compiled registry with flags such as `-DPICOLED_ENABLE_MODULE_SERIAL_CONTROL=0` in the owning environment.
 
 ### `pio/common.ini`
 
@@ -116,93 +141,60 @@ build_flags_freertos =
 - The `include/` directory is reserved for imported/external headers and compatibility shims.
 - `pio/common.ini` sets `-Isrc` and `-Iinclude` so both locations are available to all environments.
 
-### `pio/env_pico_w.ini`
+### `pio/env_pico2w.ini`
 
 ```ini
-[env:pico_w]
-extends = common
-board = rpipicow
-
-build_flags =
-    ${common.build_flags}
-    ${common.build_flags_freertos}
-    -DPICO_W
-    -DWIFI_ENABLED
-    -DCYW43_ARCH_FREERTOS
-    -DPICOLED_VERSION=\"0.1.0\"
-
-lib_deps =
-    ${common.lib_deps}
-
-; Upload via USB (BOOTSEL mode)
-upload_protocol = picotool
-
-; Filesystem upload
-extra_scripts =
-    pre:tools/build_web_ui.py
-```
-
-### `pio/env_pico2_w.ini`
-
-```ini
-[env:pico2_w]
-extends = common
+[env:pico2w]
+platform = https://github.com/maxgerhardt/platform-raspberrypi.git
 board = rpipico2w
+framework = arduino
+board_build.core = earlephilhower
 
 build_flags =
     ${common.build_flags}
-    ${common.build_flags_freertos}
+    -DARDUINO_BUILD
+    -DPICOLED_PLATFORM_ARDUINO=1
+    -DPICOLED_ENTRY_ARDUINO=1
+    -DARDUINO_ARCH_RP2040
     -DPICO2_W
     -DWIFI_ENABLED
-    -DRISCV_AVAILABLE
     -DPICOLED_VERSION=\"0.1.0\"
-
-lib_deps =
-    ${common.lib_deps}
-
-upload_protocol = picotool
-extra_scripts =
-    pre:tools/build_web_ui.py
 ```
 
-### `pio/env_debug.ini`
+### `pio/env_native_app.ini`
 
 ```ini
-[env:pico_w_debug]
-extends = env:pico_w
-
-build_type = debug
+[env:native_app]
+platform = native
+framework =
 
 build_flags =
-    ${env:pico_w.build_flags}
-    -DPICOLED_DEBUG
-    -DCORE_DEBUG_LEVEL=4
-    -Og
-    -g3
-
-; SWD debug probe
-debug_tool = cmsis-dap
-debug_init_break = tbreak setup
+    ${common.build_flags}
+    -DNATIVE_BUILD
+    -DNATIVE_APP
+    -DPICOLED_PLATFORM_NATIVE=1
+    -DPICOLED_ENTRY_NATIVE_APP=1
 ```
 
-### `pio/env_test.ini`
+### `pio/env_native_tests.ini`
 
 ```ini
-[env:native]
+[env:native_tests]
 platform = native
 framework =
 test_framework = unity
 
 build_flags =
-    -std=c++23
+    ${common.build_flags}
     -DUNIT_TEST
     -DNATIVE_BUILD
+    -DNATIVE_TESTS
+    -DPICOLED_PLATFORM_NATIVE=1
+    -DPICOLED_ENTRY_NATIVE_TESTS=1
 
-lib_deps =
-    bblanchon/ArduinoJson @ ^7.0.0
-
-; Run tests on the host machine, no hardware needed
-test_filter = test_*
+; Example module override:
+;   -DPICOLED_ENABLE_MODULE_SERIAL_CONTROL=0
+; removes the serial-control module from the compiled registry for this target.
 ```
 
 ---
@@ -257,7 +249,7 @@ def build_web_ui(source, target, env):
 env.AddPreAction("buildfs", build_web_ui)
 ```
 
-### `tools/gen_module_list.py` — Module Auto-Discovery
+### `tools/gen_module_list.py` — Build-Time Module Discovery
 
 Scans `src/modules/` for module classes and generates the registry header:
 
@@ -348,6 +340,8 @@ Run on the host machine (no hardware needed):
 pio test -e native
 ```
 
+Native test runs serialize access to the shared native build directory and emit a distinct executable per suite, so overlapping native commands do not compete for the same `program.exe` path.
+
 Tests live in `test/` and use the Unity framework. They test:
 - `ConfigurationManager` — raw document persistence semantics and owner-side codec roundtrips
 - `PinManager` — allocation/deallocation/conflict detection
@@ -361,8 +355,11 @@ Tests live in `test/` and use the Unity framework. They test:
 For testing actual hardware (GPIO, LumaWave `IPixelBus`, WiFi):
 
 ```
-pio test -e pico_w
+pio test -e pico2w -f test_smoke
 ```
+
+The `pico2w` environment is intentionally constrained to the device smoke lane. Broader control and render suites are native-only and should run under `pio test -e native`.
+If a non-smoke suite is requested explicitly against `pico2w`, the build now fails immediately with a configuration error instead of attempting an invalid embedded compile.
 
 ### Web UI Tests
 

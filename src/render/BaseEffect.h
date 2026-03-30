@@ -2,28 +2,16 @@
 
 #include <cstdint>
 #include <memory>
-#include <span>
-#include <string>
-#include <string_view>
-#include <utility>
-#include <variant>
-
 #include "ColorTypes.h"
+#include "render/EffectParameters.h"
 #include "render/RuntimePaletteTypes.h"
 
 namespace PicoLED::Render
 {
 
-using EffectParameterValue = std::variant<int32_t, float, bool, std::string>;
-
 class BaseEffect
 {
   public:
-    explicit BaseEffect(const uint32_t defaultFrameDelayMs = 33)
-        : defaultFrameDelayMs_(sanitizeFrameDelayMs(defaultFrameDelayMs))
-    {
-    }
-
     virtual ~BaseEffect() = default;
 
     [[nodiscard]] virtual uint32_t typeCode() const = 0;
@@ -31,7 +19,7 @@ class BaseEffect
     virtual void resetRuntimeState()
     {
         renderedFrames_ = 0;
-        lastFrameNumber_ = 0;
+        lastRenderSequence_ = 0;
         initialized_ = false;
     }
     virtual void syncTo(BaseEffect& target) const
@@ -41,12 +29,11 @@ class BaseEffect
             return;
         }
 
-        target.defaultFrameDelayMs_ = defaultFrameDelayMs_;
         syncRuntimeStateTo(target);
     }
-    virtual void setParameters(const std::span<std::pair<std::string_view, EffectParameterValue>>& parameters) {}
+    virtual void setParameters(const EffectParameterSet& parameters, EffectRenderingContext& context) {}
 
-    [[nodiscard]] uint32_t render(PixelView& pixels, RuntimePaletteInterface& palette, const uint32_t frameNumber)
+    void render(PixelView& pixels, RuntimePaletteInterface& palette, const EffectRenderingContext& timingContext)
     {
         if (!initialized_)
         {
@@ -54,38 +41,33 @@ class BaseEffect
             onBegin(pixels, palette);
         }
 
-        const uint32_t nextFrameDelayMs = sanitizeFrameDelayMs(renderEffect(pixels, palette, frameNumber));
+        renderEffect(pixels, palette, timingContext);
 
-        lastFrameNumber_ = frameNumber;
+        lastRenderSequence_ = timingContext.renderSequence;
         ++renderedFrames_;
-        return nextFrameDelayMs;
     }
 
-  protected:
-    [[nodiscard]] uint32_t defaultFrameDelayMs() const { return defaultFrameDelayMs_; }
+    // Returns the number of ticks to wait before the next eligible render.
+    // The default implementation returns 1 (render every tick).
+    // Skip-safe effects override this to return a rate-derived hint for efficiency.
+    [[nodiscard]] virtual uint32_t computeScheduleHint(const EffectRenderingContext&) const { return 1U; }
 
+  protected:
     void syncRuntimeStateTo(BaseEffect& target) const
     {
         target.renderedFrames_ = renderedFrames_;
-        target.lastFrameNumber_ = lastFrameNumber_;
+        target.lastRenderSequence_ = lastRenderSequence_;
         target.initialized_ = initialized_;
     }
 
     virtual void onBegin(PixelView&, RuntimePaletteInterface&) {}
 
-    [[nodiscard]] virtual uint32_t renderEffect(PixelView& pixels, RuntimePaletteInterface& palette,
-                                                uint32_t frameNumber) = 0;
+    virtual void renderEffect(PixelView& pixels, RuntimePaletteInterface& palette,
+                              const EffectRenderingContext& timingContext) = 0;
 
-    uint32_t defaultFrameDelayMs_ = 33;
     uint32_t renderedFrames_ = 0;
-    uint32_t lastFrameNumber_ = 0;
+    uint32_t lastRenderSequence_ = 0;
     bool initialized_ = false;
-
-  private:
-    [[nodiscard]] static uint32_t sanitizeFrameDelayMs(const uint32_t frameDelayMs)
-    {
-        return frameDelayMs == 0 ? 1 : frameDelayMs;
-    }
 };
 
 using BaseEffectPtr = std::unique_ptr<BaseEffect>;

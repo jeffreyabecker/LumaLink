@@ -1,0 +1,176 @@
+#pragma once
+
+#include <cstddef>
+#include <cstdint>
+#include <span>
+#include <string_view>
+#include <utility>
+
+#include "colors/palette/Sampling.h"
+#include "render/BaseEffect.h"
+#include "render/EffectsHelper.h"
+#include "render/WaveformEngine.h"
+
+namespace PicoLED::Render
+{
+
+class IntensityInSpaceOverlay : public BaseEffect
+{
+  public:
+    static constexpr uint32_t SyncTypeCode = 0x4949534Fu;
+    static constexpr float DefaultDriftDurationSeconds = 8.0f;
+
+    IntensityInSpaceOverlay() = default;
+
+    [[nodiscard]] uint32_t typeCode() const override { return SyncTypeCode; }
+
+    [[nodiscard]] uint32_t computeScheduleHint(const EffectRenderingContext&) const override
+    {
+        return EffectsHelper::computeRateBasedScheduleHint(settings_.driftRate);
+    }
+
+    void setParameters(const EffectParameterSet& parameters, EffectRenderingContext& context) override
+    {
+        settings_ = parameterSettingsApplicator_.apply(parameters, context, settings_);
+    }
+
+  protected:
+    void renderEffect(PixelView& pixels, RuntimePaletteInterface& palette,
+                      const EffectRenderingContext& timingContext) override
+    {
+        if (pixels.size() == 0U)
+        {
+            return;
+        }
+
+        palette.update(settings_.paletteStep);
+
+        const auto options = makeSamplingOptions();
+        const auto sampler =
+            lw::colors::palettes::TransitionSampler<Color, EffectsHelper::PixelViewSampler,
+                                                    EffectsHelper::BackgroundColorSampler, ProgressSampler, uint16_t>(
+                EffectsHelper::PixelViewSampler(pixels),
+                EffectsHelper::BackgroundColorSampler(palette, settings_.backgroundMode, options),
+                ProgressSampler(makeWaveformSettings(), settings_.driftRate, pixels.size(), timingContext));
+
+        (void)lw::colors::palettes::writeSampleRange(sampler, pixels);
+    }
+
+  private:
+    class ProgressSampler
+    {
+      public:
+        ProgressSampler(const WaveformEngine::Settings& settings, const EffectsHelper::rendering_rate_t driftRate,
+                        const std::size_t pixelCount, const EffectRenderingContext& timingContext)
+            : sampler_(makeSpatialWaveformSettings(settings)), pixelCount_(pixelCount),
+              animatedPhase_(computeAnimatedPhase(timingContext, driftRate))
+        {
+        }
+
+        [[nodiscard]] WaveformEngine::waveform_value_t operator()(const size_t index) const
+        {
+            return sampler_(static_cast<size_t>(static_cast<WaveformEngine::waveform_value_t>(
+                computeSpatialPhase(index, pixelCount_) + animatedPhase_)));
+        }
+
+      private:
+        [[nodiscard]] static WaveformEngine::Settings
+        makeSpatialWaveformSettings(const WaveformEngine::Settings& settings)
+        {
+            return settings;
+        }
+
+        [[nodiscard]] static WaveformEngine::waveform_value_t
+        computeAnimatedPhase(const EffectRenderingContext& timingContext,
+                             const EffectsHelper::rendering_rate_t driftRate)
+        {
+            return driftRate == 0 ? 0U : EffectsHelper::computeTickCyclePhaseU16(timingContext, driftRate);
+        }
+
+        WaveformEngine::WaveFormSampler sampler_;
+        std::size_t pixelCount_ = 0U;
+        WaveformEngine::waveform_value_t animatedPhase_ = 0U;
+    };
+
+    struct ParameterSettings
+    {
+        EffectsHelper::rendering_rate_t driftRate =
+            EffectsHelper::rateFromCycleDurationSeconds(DefaultDriftDurationSeconds);
+        // Closed unit interval in 0..65535 where 65535 is one full spatial cycle.
+        WaveformEngine::waveform_value_t phaseOffsetFraction = 0U;
+        // Closed unit interval in 0..65535 where 32768 is the symmetric midpoint.
+        WaveformEngine::waveform_value_t phaseSkew = WaveformEngine::SymmetricPhaseSkewValue;
+        // Closed unit interval in 0..65535 for the waveform output floor.
+        WaveformEngine::waveform_value_t minimumLevel = 13107U;
+        // Closed unit interval in 0..65535 for the waveform output ceiling.
+        WaveformEngine::waveform_value_t maximumLevel = WaveformEngine::UnitIntervalMax;
+        WaveformEngine::Waveform waveform = WaveformEngine::Waveform::Sine;
+        EffectsHelper::BackgroundMode backgroundMode = EffectsHelper::BackgroundMode::Black;
+        uint32_t paletteStep = EffectsHelper::DefaultPaletteStep;
+    };
+
+    class IntensityInSpaceOverlayParameterSettingsApplicator
+        : public EffectsHelper::DynamicSettingsApplicator<ParameterSettings>
+    {
+      public:
+        IntensityInSpaceOverlayParameterSettingsApplicator()
+            : EffectsHelper::DynamicSettingsApplicator<ParameterSettings>(makeApplicators())
+        {
+        }
+
+      private:
+        [[nodiscard]] static EffectsHelper::ParameterApplicatorMap<ParameterSettings> makeApplicators()
+        {
+            return EffectsHelper::ParameterApplicatorBuilder<ParameterSettings>()
+                .addCycleDurationValue(EffectsHelper::DriftRateParameterId,
+                                       [](ParameterSettings& settings, const EffectsHelper::rendering_rate_t value)
+                                       { settings.driftRate = value; })
+                .addWaveformFractionValue(EffectsHelper::PhaseOffsetFractionParameterId,
+                                          [](ParameterSettings& settings, const uint16_t value)
+                                          { settings.phaseOffsetFraction = value; })
+                .addWaveformSettingsApplicators()
+                .addEnumValue(EffectsHelper::BackgroundModeParameterId,
+                              std::span<const std::pair<std::string_view, EffectsHelper::BackgroundMode>>(
+                                  EffectsHelper::BackgroundModeMapping),
+                              EffectsHelper::BackgroundMode::Fill,
+                              [](ParameterSettings& settings, const EffectsHelper::BackgroundMode value)
+                              { settings.backgroundMode = value; })
+                .addParsedValue<uint32_t>(EffectsHelper::PaletteStepParameterId, &EffectsHelper::readPaletteStepValue,
+                                          [](ParameterSettings& settings, const uint32_t value)
+                                          { settings.paletteStep = value; })
+                .build();
+        }
+    };
+
+    [[nodiscard]] static lw::colors::palettes::PaletteSampleOptions<Color> makeSamplingOptions()
+    {
+        return EffectsHelper::makeDefaultSampleOptions();
+    }
+
+    [[nodiscard]] WaveformEngine::Settings makeWaveformSettings() const
+    {
+        return WaveformEngine::Settings{
+            .waveform = settings_.waveform,
+            .phaseOffsetFraction = static_cast<uint16_t>(0U - settings_.phaseOffsetFraction),
+            .phaseSkew = settings_.phaseSkew,
+            .minimumLevel = settings_.minimumLevel,
+            .maximumLevel = settings_.maximumLevel,
+        };
+    }
+
+    [[nodiscard]] static WaveformEngine::waveform_value_t computeSpatialPhase(const std::size_t index,
+                                                                              const std::size_t pixelCount)
+    {
+        if (pixelCount <= 1U)
+        {
+            return 0U;
+        }
+
+        return EffectsHelper::scaleRatioToU16(static_cast<uint32_t>(index), static_cast<uint32_t>(pixelCount));
+    }
+
+    IntensityInSpaceOverlayParameterSettingsApplicator parameterSettingsApplicator_{};
+    ParameterSettings settings_{};
+};
+
+} // namespace PicoLED::Render

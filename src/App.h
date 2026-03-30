@@ -1,33 +1,102 @@
 #pragma once
 
+#include <ranges>
+#include <string_view>
+
+#include "PicoLedBuild.h"
 #include "kernel/ConfigurationManager.h"
+#include "kernel/EffectManager.h"
 #include "kernel/HardwareManager.h"
-#include "kernel/Kernel.h"
 #include "kernel/PaletteCatalogStore.h"
 #include "kernel/PresetValueStore.h"
 #include "kernel/RenderingManager.h"
+#include "kernel/Tasks.h"
 #include "module/ModuleManager.h"
+#include "msgbus/MessageBus.h"
 #include "observability/Logger.h"
+#include "platform/IFileSystem.h"
+#include "platform/IRuntimeControlSurface.h"
+#include "render/OutputFactory.h"
+#include "render/RenderCommandQueue.h"
+#include "render/RenderPipeline.h"
+
+#if PICOLED_PLATFORM_ARDUINO
+#include "platform/arduino/FreeRTOSRenderCommandQueue.h"
+#elif PICOLED_PLATFORM_NATIVE
+#include "platform/native/LockedRenderCommandQueue.h"
+#endif
 
 namespace PicoLED
 {
 
+struct AppDependencies
+{
+    Logger& logger;
+    IFileSystem& filesystem;
+    const char* configPath = "/config";
+    ITaskRuntime* taskRuntime = nullptr;
+    IRuntimeControlSurface* runtimeControl = nullptr;
+    uint16_t httpListenPort = 80;
+};
+
 class App
 {
   public:
-    App();
-    void setup();
+    explicit App(const AppDependencies& dependencies);
+    explicit App(Logger& logger, IFileSystem& filesystem, const char* configPath = "/config");
+
+    [[nodiscard]] bool add(ModuleRegistration registration);
+    [[nodiscard]] ModuleManager::ModuleRange modules() const;
+    [[nodiscard]] Module* findModule(std::string_view name) const;
+
+    void setUp();
+    [[nodiscard]] bool start();
+    void requestStop();
+    void join();
     void loop();
 
+    [[nodiscard]] ConfigurationManager& configurationManager();
+    [[nodiscard]] HardwareManager& hardwareManager();
+    [[nodiscard]] PaletteCatalogStore& palettes();
+    [[nodiscard]] PresetValueStore& presetValueStore();
+    [[nodiscard]] EffectManager& effects();
+    [[nodiscard]] RenderingManager& renderingManager();
+    [[nodiscard]] OutputFactory& outputFactory();
+    [[nodiscard]] RenderPipeline& renderPipeline();
+    [[nodiscard]] MessageBus& messageBus();
+    [[nodiscard]] Tasks& tasks();
+    [[nodiscard]] Logger& logger();
+
   private:
-    ConfigurationManager config_;
-    HardwareManager hardware_;
+    void runRenderIteration();
+    [[nodiscard]] bool ensureRenderTaskRegistered();
+    void refreshServices(ServiceRegistry& services) const;
+    void shutdownModules();
+
+    Logger* logger_ = nullptr;
+    IFileSystem* filesystem_ = nullptr;
+    IRuntimeControlSurface* runtimeControl_ = nullptr;
+    uint16_t httpListenPort_ = 80;
+    ConfigurationManager configurationManager_;
+    HardwareManager hardwareManager_;
     PaletteCatalogStore paletteManager_;
     PresetValueStore presetValueStore_;
+    EffectManager effectManager_;
     RenderingManager renderingManager_;
-    ModuleManager moduleManager_;
-    Logger logger_;
-    Kernel kernel_;
+#if PICOLED_PLATFORM_ARDUINO
+    FreeRTOSRenderCommandQueue renderCommandQueue_{};
+#elif PICOLED_PLATFORM_NATIVE
+    LockedRenderCommandQueue renderCommandQueue_{};
+#endif
+    OutputFactory outputFactory_;
+    RenderPipeline renderPipeline_;
+    MessageBus messageBus_{};
+    Tasks tasks_{};
+    ServiceRegistry services_{};
+    ModuleManager moduleManager_{};
+    bool started_ = false;
+    bool modulesStarted_ = false;
+    bool modulesShutdown_ = false;
 };
 
 extern App app;

@@ -7,8 +7,12 @@ PicoLED replaces WLED's ESPAsyncWebServer with [HttpServerAdvanced](https://gith
 Architecture rule:
 
 - The HTTP/REST control surface is hosted by the `http` module.
+- Static web content serving and frontend-serving middleware configuration are owned by the `web_frontend` module.
 - The browser UI is a peer client of the same command/query contracts and should be extended through module metadata and `ui.extensions.*` contributions.
+- Frontend extension contracts for navigation, component registration, and theming are defined in [../usage/web-ui-module-integration-architecture.md](../usage/web-ui-module-integration-architecture.md).
 - Serial, DDP, HTTP, and web-facing control surfaces all participate through the module system rather than through a special out-of-band control path.
+- Generated REST routes should come from shared msgbus transport-binding metadata rather than accumulating handwritten per-route boilerplate for baseline control operations.
+- Prefer a static client shell built into `data/www`; the server should serve assets, APIs, websockets, and only minimal runtime bootstrap JSON when device-specific values are required.
 
 ---
 
@@ -21,6 +25,7 @@ The `adv-http` library provides:
 - **Typed handler types** — `GetRequest`, `Json`, `Form`, `Multipart`, `BufferedString`, `RawBody`
 - **Fluent route registration** — `server.cfg().on<GetRequest>("/path", handler)`
 - **Middleware** — interceptors, request filters, response filters
+- **Response filters** — useful for narrow transport concerns; not the primary frontend composition mechanism
 - **Static file serving** — built-in `StaticFiles` handler for LittleFS
 - **JSON support** — `JsonResponse::create()` for ArduinoJson documents
 - **CORS** — built-in `CrossOriginRequestSharing` middleware
@@ -29,7 +34,9 @@ The `adv-http` library provides:
 
 ### HttpModule
 
-The HTTP server is itself a module:
+The HTTP server is itself a module. All modules present in a build are compiled in and participate in lifecycle; there is no runtime enable/disable gate.
+
+> **Note:** The code example below is illustrative of the HTTP module's role. The actual Module base class and lifecycle signatures are defined in `src/module/Module.h` and documented in [03-module-system.md](03-module-system.md).
 
 ```cpp
 class HttpModule : public Module
@@ -47,24 +54,13 @@ public:
     {
         auto handlers = server_.cfg();
 
-        // ─── Static Files ──────────────────────────────────
-        handlers.use([](WebServerBuilder& builder) {
-            StaticFilesBuilder::configure(builder)
-                .serveFrom("/www")     // LittleFS path
-                .mountAt("/")          // URL prefix
-                .defaultFile("index.html")
-                .cacheControl("no-cache")
-                .build();
-        });
-
         // ─── Core API Routes ───────────────────────────────
         registerCoreRoutes(handlers, kernel);
 
         // ─── Module Routes ─────────────────────────────────
         for (auto& mod : kernel.modules().all())
         {
-            if (mod->enabled())
-                mod->configureRoutes(kernel, handlers);
+            mod->configureRoutes(kernel, handlers);
         }
 
         // ─── CORS ──────────────────────────────────────────
@@ -94,12 +90,12 @@ private:
 
 ### FreeRTOS Threading
 
-The `HttpModule::loop()` runs on the **Network Task** (Core 0), while rendering runs on Core 1. Route handlers that modify segment state must go through the event queue or use the segment mutex.
+The `HttpModule` owns a recurring HTTP service task on the **Network Task** path (Core 0), while rendering runs on Core 1. Route handlers that modify segment state must go through the event queue or use the segment mutex.
 
 ```
 Core 0 (Network Task):
-  └─ httpModule.loop()
-       └─ server.handleClient()
+  └─ httpModule.start() registers the HTTP service task
+      └─ server.handleClient()
             └─ Route handler executes
                  └─ For state changes: kernel.modules().post(event)
                     or: MutexGuard lock(segmentMutex)
@@ -119,11 +115,19 @@ Core 1 (Render Task):
 
 The core API covers the rendering pipeline and discovery. Everything else — device info, network config, MQTT, buttons, OTA — is served by the owning module at its own `/api/<module>/...` prefix.
 
-Even these core routes are hosted by the `http` module. They remain "core" in data ownership, but their transport surface is still module-hosted and should follow the same discovery, lifecycle, and enable/disable rules as other module APIs.
+Even these core routes are hosted by the `http` module. They remain "core" in data ownership, but their transport surface is still module-hosted and should follow the same discovery and lifecycle rules as other module APIs.
+
+Generated-adapter rule:
+
+- The `http` module should enumerate `MessageBus::registeredMessages()` and project only bindings whose `transportId` is `http`.
+- The `http` module owns the HTTP binding metadata for built-in/core catalog operations such as `control.catalog.get`; the core msgbus runtime should not hardcode HTTP exposure for builds that omit network transports.
+- Binding `addressTemplate` values are transport-local and must be mounted under the shared `/api` prefix by the adapter. Registrations should use `/system/reboot`, not `/api/system/reboot`.
+- The first generated pass should stay narrow: `rest.GET`, `rest.POST`, `rest.PUT`, and `rest.DELETE`; query-bound GET parameters; JSON-body dispatch for write routes; skip unsupported binding shapes rather than inventing adapter-specific behavior.
+- The stable vocabulary for `transportId`, `bindingKind`, `sourceKind`, and `successSemantic` is defined in [../usage/msgbus-transport-bindings.md](../usage/msgbus-transport-bindings.md).
 
 Preset note:
 
-- Preset endpoints are intentionally out of the current core HTTP surface until preset work is explicitly scheduled. The first-pass REST surface should focus on live state, effect metadata, palette metadata, and module discovery.
+- Preset endpoints are intentionally out of the current core HTTP surface until preset work is explicitly scheduled. The first-pass REST surface should focus on live state, effect metadata, palette metadata, and module enumeration.
 
 | Method | Path | Description |
 |--------|------|-------------|
@@ -131,17 +135,24 @@ Preset note:
 | `POST` | `/api/state` | Update LED state |
 | `GET` | `/api/effects` | List of effects with full metadata |
 | `GET` | `/api/palettes` | List of palettes |
-| `GET` | `/api/modules` | List of loaded modules with endpoint prefixes |
+| `GET` | `/api/modules` | List of build-selected modules with endpoint prefixes |
 
 ### Module Endpoint Convention
 
-Every module that exposes an HTTP API registers its routes under `/api/<module>/...` in `configureRoutes()`. The `/api/modules` endpoint returns the list of active modules and their endpoint prefixes so the web UI can discover them at runtime.
+Every module that exposes an HTTP API registers its routes under `/api/<module>/...` in `configureRoutes()`. The `/api/modules` endpoint returns the build-selected module set and their endpoint prefixes so the web UI can compose module-aware surfaces without hardcoding which modules are present in a given build.
 
 Control-interface implication:
 
-- `http` hosts the REST adapter and serves the web UI shell.
+- `http` hosts the REST adapter and baseline API transport.
+- `web_frontend` owns static web-shell serving configuration and optional SPA fallback behavior for browser routes.
 - `serial.control` and `ddp.control` are peer module-hosted control surfaces, not second-class side channels.
-- `ui.extensions.*` modules should extend the web control experience through discovery metadata rather than by patching a monolithic page.
+- `ui.extensions.*` modules should extend the web control experience through build-time metadata and generated manifests rather than by patching a monolithic page.
+
+Frontend delivery rule:
+
+- Do not rely on server-generated frontend routes or page templates.
+- Prefer a static shell plus ordinary JSON/bootstrap payloads for device-specific values such as display name, transport paths, or feature availability.
+- Keep frontend composition in the browser runtime.
 
 ```json
 // GET /api/modules
@@ -150,28 +161,28 @@ Control-interface implication:
         {
             "name": "wifi",
             "label": "WiFi",
-            "enabled": true,
+            "present": true,
             "priority": -500,
             "endpoints": ["/api/wifi/config", "/api/wifi/status"]
         },
         {
             "name": "http",
             "label": "HTTP Server",
-            "enabled": true,
+            "present": true,
             "priority": -400,
             "endpoints": []
         },
         {
             "name": "mqtt",
             "label": "MQTT",
-            "enabled": true,
+            "present": true,
             "priority": 0,
             "endpoints": ["/api/mqtt/config", "/api/mqtt/status"]
         },
         {
             "name": "buttons",
             "label": "Buttons",
-            "enabled": true,
+            "present": true,
             "priority": 10,
             "endpoints": ["/api/buttons/config", "/api/buttons/info"]
         }
@@ -234,7 +245,7 @@ Module-specific state and config are served by each module's own endpoints (e.g.
 | **Config API** | Monolithic `/json/cfg` with every setting | Each module serves `/api/<module>/config` |
 | **Info API** | Monolithic `/json/info` | Modules serve `/api/<module>/status` or `/info` |
 | **Module state** | Modules inject into root state via `addToState()` callback | Each module owns its own `/api/<module>/...` endpoints |
-| **Discovery** | None — client must know all endpoints | `GET /api/modules` lists modules + endpoint prefixes |
+| **Discovery** | None — client must know all endpoints | `GET /api/modules` enumerates the build-selected module set + endpoint prefixes |
 | **Errors** | Silent failure or 200 with no body | Proper HTTP status codes + JSON error body |
 
 ### Route Handler Example
@@ -291,7 +302,7 @@ void HttpModule::registerCoreRoutes(WebServerConfig& handlers, Kernel& kernel)
             return JsonResponse::create(HttpStatus::Ok(), body);
         });
 
-    // GET /api/modules — discovery endpoint
+    // GET /api/modules — module enumeration endpoint
     handlers.on<GetRequest>("/api/modules",
         [&kernel](HttpRequest& req) -> Response
         {
@@ -301,8 +312,8 @@ void HttpModule::registerCoreRoutes(WebServerConfig& handlers, Kernel& kernel)
             {
                 auto m = arr.add<JsonObject>();
                 m["name"] = mod->name();
-                m["enabled"] = mod->enabled();
-                m["priority"] = mod->priority();
+                m["present"] = true;
+                m["rank"] = mod->rank();
                 // Endpoint list populated by module metadata
             }
             return JsonResponse::create(doc);
@@ -351,13 +362,23 @@ public:
 
 | Tool | Role |
 |------|------|
-| **Vite** | Bundler — fast dev server, optimized production builds |
-| **Vanilla JS** | No framework — plain JavaScript with standard Web APIs |
-| **Web Components** | Native custom elements for reusable, encapsulated UI pieces |
-| **CSS Modules** | Scoped styles, no global pollution |
-| **Service Worker** | installable as an app via service-worker |
+| **Vite** | Bundler for the static shell and module-owned frontend code |
+| **Vanilla JS** | Framework-free browser runtime using standard Web APIs |
+| **Generated manifests** | Build-time navigation, route, alias, and theme integration metadata |
+| **PostCSS** | Deterministic CSS processing with `autoprefixer` |
 
-### Why Vanilla JS + Web Components Over Raw HTML
+### Build-Time Frontend Position
+
+The frontend is a static shell compiled from the build-selected module set.
+
+- Module-owned frontend code is pulled into the bundle at build time.
+- Navigation, route ownership, and theme baselines should be generated before the bundle is built.
+- The browser composes UI from build-generated manifests plus ordinary runtime API/bootstrap data.
+- The server serves assets, APIs, websockets, and optional SPA fallback behavior. It is not a frontend composition engine.
+
+This keeps the web architecture compatible with embedded deployment while still allowing strong module boundaries in frontend source ownership.
+
+### Why Vanilla JS Over Hand-Built HTML
 
 WLED's web UI is ~4000 lines of hand-crafted HTML/JS/CSS in a single `index.htm`. This makes:
 - Adding features painful (no component reuse)
@@ -365,10 +386,10 @@ WLED's web UI is ~4000 lines of hand-crafted HTML/JS/CSS in a single `index.htm`
 - Responsive design ad-hoc
 - State management manual
 
-Vanilla JS with Web Components gives us:
-- **Native component model** — standard custom elements for reusable, encapsulated UI pieces
+Vanilla JS with standard browser primitives gives us:
+- **Native browser primitives** — reusable UI without introducing a heavy framework runtime
 - **No framework overhead** — zero dependency weight, runs directly in the browser
-- **Module panels** — dynamically loaded from a manifest
+- **Module composition** — build-generated manifests and module-owned code selected into the current build
 - **Tiny output** — no framework runtime to ship; only application code
 
 WLED's active UI is also often hard to use in practice. Interactions between effects, palettes, segments, and per-effect settings can feel coupled in ways that are not obvious to users, which increases trial-and-error and makes quick edits frustrating on small screens.
@@ -378,40 +399,56 @@ PicoLED should treat this as a primary UX problem to solve, not just a cosmetic 
 ### Build Pipeline
 
 ```
-web/src/**                          data/www/
-  ├── main.js           ──Vite──►   ├── index.html  (~1KB)
-  ├── app.js                        ├── assets/
-  ├── components/                   │   ├── index-[hash].js   (~20KB gzipped)
-  ├── pages/                        │   └── index-[hash].css  (~5KB gzipped)
-  └── modules/                      └── manifest.json
+modules.json + module metadata
+module-owned web sources   ─┐
+generated manifests        ─┼─Vite──► data/www/
+web/src shell sources      ─┘         ├── index.html
+                                        └── assets/
 ```
 
-The output goes to `data/www/` which is packed into the LittleFS image at build time.
+The output goes to `data/www/` and is packed into the LittleFS image at build time.
 
 ### Vite Config
 
 ```javascript
 // vite.config.js
+import fs from 'node:fs';
+import path from 'node:path';
 import { defineConfig } from 'vite';
 
+function loadModuleAliases()
+{
+    const repoRoot = path.resolve(__dirname, '..');
+    const generatedAliasesPath = path.resolve(__dirname, 'src/modules/module-aliases.generated.json');
+    if (!fs.existsSync(generatedAliasesPath))
+    {
+        return [];
+    }
+
+    const document = JSON.parse(fs.readFileSync(generatedAliasesPath, 'utf8'));
+    const aliases = document?.aliases ?? {};
+    return Object.entries(aliases).map(([name, relativePath]) => ({
+        find: `@modules/${name}`,
+        replacement: path.resolve(repoRoot, relativePath)
+    }));
+}
+
 export default defineConfig({
+    resolve: {
+        alias: loadModuleAliases(),
+    },
     build: {
         outDir: '../data/www',
         emptyOutDir: true,
         rollupOptions: {
             output: {
-                manualChunks: undefined, // single bundle for embedded
+                manualChunks: undefined,
             },
-        },
-        // Target small output
-        minify: 'terser',
-        terserOptions: {
-            compress: { passes: 2 },
         },
     },
     server: {
         proxy: {
-            '/api': 'http://picoled.local',  // Dev proxy to real device
+            '/api': 'http://picoled.local',
         },
     },
 });
@@ -419,29 +456,26 @@ export default defineConfig({
 
 ### Module UI Contribution
 
-Modules declare UI panels via a manifest system. The web UI discovers and renders them:
+Modules contribute frontend integration metadata at build time. The shell then consumes generated manifests at startup:
 
 ```json
-// manifest.json (generated at build time from module metadata)
+// navigation.generated.json or similar build artifact
 {
-    "modules": [
+    "entries": [
         {
-            "name": "mqtt",
+            "id": "settings.mqtt",
             "label": "MQTT",
-            "configEndpoint": "/api/mqtt/config",
-            "statusEndpoint": "/api/mqtt/status"
-        },
-        {
-            "name": "buttons",
-            "label": "Buttons",
-            "configEndpoint": "/api/buttons/config",
-            "infoEndpoint": "/api/buttons/info"
+            "route": "/settings/mqtt",
+            "sourceModule": "mqtt",
+            "order": 30
         }
     ]
 }
 ```
 
-The web UI auto-generates settings panels by fetching each module's config endpoint and rendering form fields from the response. At runtime, the UI can also call `GET /api/modules` to discover modules dynamically. This replaces WLED's `settings_um.htm` approach with a data-driven UI and keeps the web control experience aligned with the same module system that hosts serial, DDP, and HTTP control surfaces.
+The shell should not wait for the server to tell it which navigation entries or routes exist. That knowledge belongs in the generated frontend manifests for the current build. Runtime APIs are still used for live config, status, and device-specific values.
+
+For settings-oriented flows, the UI can still fetch module config/status endpoints and render forms from those responses. The important boundary is that page structure and route ownership are build-time concerns, while live values remain runtime concerns.
 
 ### Effect Parameter UI
 
@@ -550,6 +584,7 @@ function renderEffectParams(container, effect, segment, onChange) {
 - UI updates only require uploading new files to the filesystem
 - No firmware rebuild needed for UI changes
 - Development mode: Vite dev server proxies API calls to the device
+- Frontend browser routes may use a minimal SPA fallback to `index.html`, but route ownership still comes from build-generated frontend metadata
 
 ### Caching
 
@@ -577,8 +612,8 @@ Files with content hashes in their names (e.g., `index-a1b2c3.js`) get long cach
 | **UI rebuild** | Full firmware rebuild (`npm run build` + `pio run`) | `npm run build` only (or upload files) |
 | **Route registration** | Centralized in `wled_server.cpp` | Modules register via `configureRoutes()` |
 | **JSON handling** | Raw string building + ArduinoJson | `JsonResponse::create()` + ArduinoJson 7 |
-| **Settings pages** | 10+ separate HTML files with `GetV()` JS injection | Single SPA with data-driven forms |
-| **Module UI** | `appendConfigData()` appending raw HTML strings | Manifest-based auto-generated panels |
+| **Settings pages** | 10+ separate HTML files with `GetV()` JS injection | Static shell with generated route/navigation metadata and data-driven forms |
+| **Module UI** | `appendConfigData()` appending raw HTML strings | Build-generated manifests + module-owned web code |
 | **Effect params UI** | Shared fixed control model (speed/intensity + limited generic slots) parsed from PROGMEM strings | Per-effect metadata-driven controls with rich parameter schemas |
 | **Active UX clarity** | Confusing cross-dependencies between effects, palettes, segments, and settings | Explicit ownership + visible dependencies + phone-first simplified flows |
 | **Dev experience** | Edit HTML → rebuild → flash → test | Vite HMR → proxy to device API |

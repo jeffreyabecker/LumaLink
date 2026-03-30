@@ -6,6 +6,14 @@ PicoLED uses FreeRTOS to isolate concerns into dedicated tasks, replacing WLED's
 
 Inter-task communication uses FreeRTOS queues and mutexes — never volatile flags, busy-wait loops, or bare shared globals.
 
+Portability rule:
+
+- This document defines PicoLED task roles, ownership, priorities, pacing, and handoff policy.
+- Shared runtime code should depend on project-owned task and executor seams rather than directly on FreeRTOS APIs.
+- Direct `xTaskCreate*`, `TaskHandle_t`, `vTaskDelay*`, queue, and mutex calls belong in firmware adapters or platform-runtime bindings that realize these roles on FreeRTOS.
+- The current FreeRTOS task launcher and queue bindings live under `src/platform/arduino/`; the host-native task runtime lives under `src/platform/native/`.
+- Native builds should realize the same logical roles through host executors or threads without changing ownership or handoff semantics.
+
 ---
 
 ## Task Map
@@ -54,16 +62,16 @@ The render task owns the entire rendering pipeline and runs exclusively on Core 
 
 **Responsibilities:**
 
-1. Wake on the next scheduled cadence boundary.
+1. Wake on the next scheduled tick boundary.
 2. Drain the dedicated render command queue and apply any queued render deltas planned by `RenderingManager`.
-3. Render only the segments whose next eligible update falls on the current cadence slot.
+3. Render only the segments whose next eligible update falls on the current tick slot.
 4. Invoke overlay or frame-wide render policy passes.
 5. Attempt `show()` on dirty outputs that report ready, without blocking on busy outputs.
-6. Update frame telemetry and sleep until the next cadence boundary.
+6. Update frame telemetry and sleep until the next tick boundary.
 
 **Timing:**
 
-The task targets a configurable frame rate (default 60 FPS) and treats that cadence as the authoritative frame clock. Segment-local effect timing is quantized onto cadence slots rather than being allowed to free-run from wall-clock `millis()` checks. If a slot overruns, the renderer records the miss, advances to the current scheduled slot, and continues from that cadence anchor rather than sliding the schedule forward. Output readiness via `isReadyToUpdate()` only gates transmit for that output and must never stall the render task.
+The task targets a configurable frame rate (default 60 FPS) and treats that tick schedule as the authoritative frame clock. Segment-local effect timing is quantized onto tick slots rather than being allowed to free-run from wall-clock `millis()` checks. If a slot overruns, the renderer records the miss, advances to the current scheduled slot, and continues from that tick anchor rather than sliding the schedule forward. Output readiness via `isReadyToUpdate()` only gates transmit for that output and must never stall the render task.
 
 The detailed phase contract is documented in [../usage/render-loop-lifecycle.md](../usage/render-loop-lifecycle.md).
 
@@ -93,8 +101,7 @@ void renderTaskFn(void *param)
 
     for (;;)
     {
-        const uint32_t nowMs = millis();
-        pipeline.loop(nowMs);
+        pipeline.loop();
 
         vTaskDelayUntil(&lastWake, framePeriod);
     }
@@ -153,22 +160,22 @@ void networkTaskFn(void *param)
 
 ---
 
-### Module Loop Task
+### Module Task
 
 | Property         | Value               |
 |------------------|----------------------|
 | **Core**         | 0                    |
 | **Priority**     | 1 (low)              |
 | **Stack**        | 4096 bytes           |
-| **Entry point**  | `moduleLoopTaskFn()` |
+| **Entry point**  | module-specific task entry points |
 
-The module loop task is the workhorse for all non-rendering, non-networking periodic work. It runs at the lowest application priority on Core 0, ensuring network I/O always gets CPU time first.
+Modules own their recurring work by registering tasks during `start()`. The task system runs those module-owned tasks at the priorities and core affinities they declare, instead of funneling every module through one shared loop.
 
 **Responsibilities:**
 
 1. Call `ModuleManager::drainEventQueue()` to deliver cross-task events to module `onEvent()` handlers.
-2. Call `Module::loop()` on every enabled module in priority order.
-3. Typical module work executed here:
+2. Let each module's registered task handle its own recurring work.
+3. Typical module-owned recurring work includes:
    - Sensor reads (temperature, light, audio ADC).
    - Button debounce and press detection.
    - NTP time synchronization.
@@ -177,7 +184,7 @@ The module loop task is the workhorse for all non-rendering, non-networking peri
 
 **Timing:**
 
-Modules control their own pacing inside `loop()` (e.g., checking `millis()` deltas). The task itself yields with a short `vTaskDelay(pdMS_TO_TICKS(1))` after each full iteration to avoid starving lower-priority work.
+Modules control their own pacing inside the task they register during `start()` (e.g., checking `millis()` deltas or using a platform-specific delay/yield primitive). The owning task should yield often enough to avoid starving lower-priority work.
 
 ```cpp
 #ifndef PICOLED_MODULE_TASK_STACK_SIZE
@@ -190,15 +197,16 @@ static constexpr uint32_t ModuleTaskStackSize = PICOLED_MODULE_TASK_STACK_SIZE;
 #endif
 static constexpr UBaseType_t ModuleTaskPriority = PICOLED_MODULE_TASK_PRIORITY;
 
-void moduleLoopTaskFn(void *param)
+void moduleTaskFn(void *param)
 {
     auto *kernel = static_cast<Kernel *>(param);
-    auto &modules = kernel->modules();
 
     for (;;)
     {
-        modules.drainEventQueue(*kernel);
-        modules.loop(*kernel);
+        kernel->modules().drainEventQueue(*kernel);
+        // Module-owned recurring tasks run separately; this task remains only
+        // as a placeholder for module-specific periodic work that a module
+        // explicitly registers during start().
 
         vTaskDelay(pdMS_TO_TICKS(1));
     }
@@ -208,6 +216,8 @@ void moduleLoopTaskFn(void *param)
 ---
 
 ## Task Creation
+
+The code below is the firmware realization of the task architecture, not the shared-runtime contract. The shared runtime should register logical task roles and lifecycle requirements through PicoLED-owned seams; firmware startup is then free to map those roles onto FreeRTOS task creation.
 
 All three tasks are created after the kernel boot sequence completes (services constructed, modules registered, configured, and set up). The `Kernel` or `main.cpp` owns the task handles for shutdown.
 
@@ -469,9 +479,9 @@ Per the [roadmap](10-roadmap.md), FreeRTOS tasks are introduced incrementally:
 
 | Phase   | Tasks                   | Notes                                                        |
 |---------|-------------------------|--------------------------------------------------------------|
-| Phase 1 | Render + Combined       | A single "main" task handles both networking and module loops. `Module::loop()` and `httpServer.handleClient()` run sequentially on Core 0. Render task runs on Core 1. |
+| Phase 1 | Render + Combined       | A single "main" task handles networking while modules register their own recurring tasks during `start()`. HTTP service work and other recurring module behavior run from those tasks on Core 0. Render task runs on Core 1. |
 | Phase 2 | Render + Combined       | Same two-task model. Render pipeline formalized with frame timing. |
-| Phase 3 | Render + Network + Module | Split Core 0 into separate Network and Module Loop tasks when the module ecosystem is large enough to benefit from the separation. |
+| Phase 3 | Render + Network + Module | Split Core 0 into separate Network and module-owned recurring tasks when the module ecosystem is large enough to benefit from the separation. |
 | Phase 4 | (no change)             | Profile and tune stack sizes, priorities. Add optional audio task if needed. |
 
 ### Phase 1 Combined Task

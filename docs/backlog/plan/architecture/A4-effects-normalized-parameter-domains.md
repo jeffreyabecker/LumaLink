@@ -17,24 +17,24 @@ This domain is used for runtime blend, threshold, phase, and envelope math so th
 
 ### Fill
 
-`Fill` does not currently retain normalized runtime settings.
-
-- `phase_time_ms`: `uint32_t` milliseconds
+- `scroll_rate`: `uint32_t` relative tick span
 - `wrap_mode`: enum
 - `blend_mode`: enum
 - `scale_palette`: bool
+- `palette_step`: `uint32_t`
 
 ### ColorLoop
 
-- `phase_time_ms`: `uint32_t` milliseconds
+- `scroll_rate`: `uint32_t` relative tick span
 - `phase_offset_fraction`: `uint16_t` in `0..65535`
   Interpretation: normalized starting offset through palette space.
   Runtime use: converted to an 8-bit palette index phase by taking the high byte.
 - `scale_palette`: bool
+- `palette_step`: `uint32_t`
 
 ### Intensity In Time Overlay
 
-- `cycle_time_ms`: `uint32_t` milliseconds
+- `cycle_rate`: `uint32_t` relative tick span
 - `phase_offset_fraction`: `uint16_t` in `0..65535`
   Interpretation: normalized cycle offset.
 - `phase_skew`: `uint16_t` in `0..65535`
@@ -45,10 +45,11 @@ This domain is used for runtime blend, threshold, phase, and envelope math so th
   Interpretation: normalized upper intensity bound.
 - `waveform`: enum
 - `background_mode`: enum
+- `palette_step`: `uint32_t`
 
 ### Intensity In Space Overlay
 
-- `phase_time_ms`: `uint32_t` milliseconds
+- `drift_rate`: `uint32_t` relative tick span
 - `phase_offset_fraction`: `uint16_t` in `0..65535`
   Interpretation: normalized spatial phase offset.
 - `phase_skew`: `uint16_t` in `0..65535`
@@ -59,16 +60,18 @@ This domain is used for runtime blend, threshold, phase, and envelope math so th
   Interpretation: normalized upper intensity bound.
 - `waveform`: enum
 - `background_mode`: enum
+- `palette_step`: `uint32_t`
 
 ### Wipe And Sweep
 
-- `travel_time_ms`: `uint32_t` milliseconds
+- `travel_rate`: `uint32_t` relative tick span
 - `edge_softness`: `uint16_t` in `0..65535`
   Interpretation: normalized transition-band width across the segment.
   Runtime use: seam softness is evaluated in the same `0..65535` domain as pixel position and seam position.
 - `background_mode`: enum
 - `travel_mode`: enum
 - `scale_palette`: bool
+- `palette_step`: `uint32_t`
 
 Associated runtime-only values for `WipeTravelEffect` also use the same closed 16-bit unit domain:
 
@@ -78,26 +81,30 @@ Associated runtime-only values for `WipeTravelEffect` also use the same closed 1
 
 ### Sparkle Overlay
 
-- `spawn_time_ms`: `uint32_t` milliseconds
+- `churn_rate`: `uint32_t` relative tick span
 - `density`: `uint16_t` in `0..65535`
   Interpretation: normalized occupancy threshold for deterministic sparkle activation.
 - `background_mode`: enum
 - `background_level`: `uint16_t` in `0..65535`
   Interpretation: normalized background brightness multiplier.
+- `palette_step`: `uint32_t`
 
 ### Complement Overlay
 
 - `blend_amount`: `uint16_t` in `0..65535`
   Interpretation: normalized blend toward the per-channel complement of the current foreground color.
+- `rgb_only`: bool
+  Interpretation: when true, complement mapping is applied to the RGB channels only (hue-preserving).
 
 ### Flicker Overlay
 
-- `cycle_time_ms`: `uint32_t` milliseconds
+- `cycle_rate`: `uint32_t` relative tick span
 - `flicker_depth`: `uint16_t` in `0..65535`
   Interpretation: normalized maximum blend toward the background field.
 - `density`: `uint16_t` in `0..65535`
   Interpretation: normalized envelope-density control across the segment.
 - `background_mode`: enum
+- `palette_step`: `uint32_t`
 
 ## Notes
 

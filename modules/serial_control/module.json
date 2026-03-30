@@ -1,0 +1,16 @@
+{
+  "$schema": "../../docs/schemas/module.schema.json",
+  "name": "serial_control",
+  "displayName": "Serial Control",
+  "description": "Serial transport framing for message bus control.",
+  "rank": 40,
+  "dependencies": [],
+  "firmware": {
+    "header": "SerialControlModule.h",
+    "className": "SerialControlModule",
+    "namespace": "PicoLED"
+  },
+  "web": {
+    "entry": null
+  }
+}

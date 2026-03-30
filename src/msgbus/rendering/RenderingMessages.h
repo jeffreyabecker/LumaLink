@@ -193,7 +193,7 @@ inline constexpr std::string_view GetRenderingSegmentStateMessageJsonSchema =
 
 struct PostRenderingOutputsMessage
 {
-    static constexpr std::string_view MessageId = "post /rendering/outputs";
+    static constexpr std::string_view MessageId = "rendering.output.add";
     static constexpr std::string_view JsonSchema = Detail::PostRenderingOutputsMessageJsonSchema;
 
     using Result = RenderingMutationResponse;
@@ -203,7 +203,7 @@ struct PostRenderingOutputsMessage
 
 struct DeleteRenderingOutputMessage
 {
-    static constexpr std::string_view MessageId = "delete /rendering/output";
+    static constexpr std::string_view MessageId = "rendering.output.remove";
     static constexpr std::string_view JsonSchema = Detail::DeleteRenderingOutputMessageJsonSchema;
 
     using Result = RenderingMutationResponse;
@@ -213,7 +213,7 @@ struct DeleteRenderingOutputMessage
 
 struct PostRenderingSegmentsMessage
 {
-    static constexpr std::string_view MessageId = "post /rendering/segments";
+    static constexpr std::string_view MessageId = "rendering.segment-definition.add";
     static constexpr std::string_view JsonSchema = Detail::PostRenderingSegmentsMessageJsonSchema;
 
     using Result = RenderingMutationResponse;
@@ -223,7 +223,7 @@ struct PostRenderingSegmentsMessage
 
 struct DeleteRenderingSegmentDefinitionMessage
 {
-    static constexpr std::string_view MessageId = "delete /rendering/segment-definition";
+    static constexpr std::string_view MessageId = "rendering.segment-definition.remove";
     static constexpr std::string_view JsonSchema = Detail::DeleteRenderingSegmentDefinitionMessageJsonSchema;
 
     using Result = RenderingMutationResponse;
@@ -233,7 +233,7 @@ struct DeleteRenderingSegmentDefinitionMessage
 
 struct PutRenderingSegmentStateMessage
 {
-    static constexpr std::string_view MessageId = "put /rendering/segment-state";
+    static constexpr std::string_view MessageId = "rendering.segment-state.upsert";
     static constexpr std::string_view JsonSchema = Detail::PutRenderingSegmentStateMessageJsonSchema;
 
     using Result = RenderingMutationResponse;
@@ -243,7 +243,7 @@ struct PutRenderingSegmentStateMessage
 
 struct DeleteRenderingSegmentStateMessage
 {
-    static constexpr std::string_view MessageId = "delete /rendering/segment-state";
+    static constexpr std::string_view MessageId = "rendering.segment-state.remove";
     static constexpr std::string_view JsonSchema = Detail::DeleteRenderingSegmentStateMessageJsonSchema;
 
     using Result = RenderingMutationResponse;
@@ -253,7 +253,7 @@ struct DeleteRenderingSegmentStateMessage
 
 struct PutRenderingSegmentStateRenderModeMessage
 {
-    static constexpr std::string_view MessageId = "put /rendering/segment-state/render-mode";
+    static constexpr std::string_view MessageId = "rendering.segment-state.render-mode.set";
     static constexpr std::string_view JsonSchema = Detail::PutRenderingSegmentStateRenderModeMessageJsonSchema;
 
     using Result = RenderingMutationResponse;
@@ -264,7 +264,7 @@ struct PutRenderingSegmentStateRenderModeMessage
 
 struct PutRenderingSegmentStatePaletteMessage
 {
-    static constexpr std::string_view MessageId = "put /rendering/segment-state/palette";
+    static constexpr std::string_view MessageId = "rendering.segment-state.palette.set";
     static constexpr std::string_view JsonSchema = Detail::PutRenderingSegmentStatePaletteMessageJsonSchema;
 
     using Result = RenderingMutationResponse;
@@ -276,7 +276,7 @@ struct PutRenderingSegmentStatePaletteMessage
 
 struct PutRenderingSegmentStateEffectStageMessage
 {
-    static constexpr std::string_view MessageId = "put /rendering/segment-state/effect-stage";
+    static constexpr std::string_view MessageId = "rendering.segment-state.effect-stage.set";
     static constexpr std::string_view JsonSchema = Detail::PutRenderingSegmentStateEffectStageMessageJsonSchema;
 
     using Result = RenderingMutationResponse;
@@ -288,7 +288,7 @@ struct PutRenderingSegmentStateEffectStageMessage
 
 struct DeleteRenderingSegmentStateEffectStageMessage
 {
-    static constexpr std::string_view MessageId = "delete /rendering/segment-state/effect-stage";
+    static constexpr std::string_view MessageId = "rendering.segment-state.effect-stage.remove";
     static constexpr std::string_view JsonSchema = Detail::DeleteRenderingSegmentStateEffectStageMessageJsonSchema;
 
     using Result = RenderingMutationResponse;
@@ -299,7 +299,7 @@ struct DeleteRenderingSegmentStateEffectStageMessage
 
 struct PutRenderingSegmentStateEffectStagesMessage
 {
-    static constexpr std::string_view MessageId = "put /rendering/segment-state/effect-stages";
+    static constexpr std::string_view MessageId = "rendering.segment-state.effect-stages.set";
     static constexpr std::string_view JsonSchema = Detail::PutRenderingSegmentStateEffectStagesMessageJsonSchema;
 
     using Result = RenderingMutationResponse;
@@ -310,7 +310,7 @@ struct PutRenderingSegmentStateEffectStagesMessage
 
 struct PutRenderingSegmentStateDisplayMessage
 {
-    static constexpr std::string_view MessageId = "put /rendering/segment-state/display";
+    static constexpr std::string_view MessageId = "rendering.segment-state.display.set";
     static constexpr std::string_view JsonSchema = Detail::PutRenderingSegmentStateDisplayMessageJsonSchema;
 
     using Result = RenderingMutationResponse;
@@ -321,7 +321,7 @@ struct PutRenderingSegmentStateDisplayMessage
 
 struct GetRenderingOutputMessage
 {
-    static constexpr std::string_view MessageId = "get /rendering/output";
+    static constexpr std::string_view MessageId = "rendering.output.get";
     static constexpr std::string_view JsonSchema = Detail::GetRenderingOutputMessageJsonSchema;
 
     using Result = RenderingOutputSnapshot;
@@ -331,7 +331,7 @@ struct GetRenderingOutputMessage
 
 struct GetRenderingSegmentDefinitionMessage
 {
-    static constexpr std::string_view MessageId = "get /rendering/segment-definition";
+    static constexpr std::string_view MessageId = "rendering.segment-definition.get";
     static constexpr std::string_view JsonSchema = Detail::GetRenderingSegmentDefinitionMessageJsonSchema;
 
     using Result = RenderingSegmentDefinitionSnapshot;
@@ -341,7 +341,7 @@ struct GetRenderingSegmentDefinitionMessage
 
 struct GetRenderingSegmentStateMessage
 {
-    static constexpr std::string_view MessageId = "get /rendering/segment-state";
+    static constexpr std::string_view MessageId = "rendering.segment-state.get";
     static constexpr std::string_view JsonSchema = Detail::GetRenderingSegmentStateMessageJsonSchema;
 
     using Result = RenderingSegmentStateSnapshot;

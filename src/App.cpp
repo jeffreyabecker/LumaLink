@@ -1,16 +1,9 @@
 #include "App.h"
 
-#include <Arduino.h>
-
-#ifdef NATIVE_BUILD
-#include <filesystem>
-#else
-#include <LittleFS.h>
-#endif
+#include <stop_token>
 
 #include "config/DeviceConfig.h"
-#include "observability/BootLog.h"
-#include "util/Time.h"
+#include "module/ModuleRegistry.h"
 
 namespace PicoLED
 {
@@ -18,57 +11,241 @@ namespace PicoLED
 namespace
 {
 
-FS& appFilesystem()
-{
-#ifdef NATIVE_BUILD
-    static FS filesystem(std::filesystem::temp_directory_path() / "picoled-native-app");
-    return filesystem;
-#else
-    return LittleFS;
+#ifndef PICOLED_RENDER_TASK_STACK_SIZE
+#define PICOLED_RENDER_TASK_STACK_SIZE (4096)
 #endif
-}
+static constexpr uint32_t RenderTaskStackSize = PICOLED_RENDER_TASK_STACK_SIZE;
+
+#ifndef PICOLED_RENDER_TASK_PRIORITY
+#define PICOLED_RENDER_TASK_PRIORITY (5)
+#endif
+static constexpr uint32_t RenderTaskPriority = PICOLED_RENDER_TASK_PRIORITY;
+
+static constexpr std::string_view RenderTaskName = "render.loop";
+static constexpr std::string_view RenderTaskOwner = "App";
 
 } // namespace
 
-App::App()
-    : config_(appFilesystem(), "/config"), hardware_(config_), paletteManager_(), presetValueStore_(config_),
-      renderingManager_(config_), moduleManager_(config_), logger_(currentTimeMs),
-      kernel_(config_, hardware_, paletteManager_, presetValueStore_, renderingManager_, moduleManager_, logger_)
+App::App(const AppDependencies& dependencies)
+    : logger_(&dependencies.logger), filesystem_(&dependencies.filesystem),
+      runtimeControl_(dependencies.runtimeControl), httpListenPort_(dependencies.httpListenPort),
+      configurationManager_(dependencies.filesystem, dependencies.configPath), hardwareManager_(configurationManager_),
+            paletteManager_(), presetValueStore_(dependencies.filesystem), effectManager_(),
+      renderingManager_(configurationManager_), outputFactory_(logger_),
+      renderPipeline_(renderCommandQueue_, outputFactory_, &effectManager_, &paletteManager_, logger_),
+      tasks_(dependencies.taskRuntime), moduleManager_()
+{
+    renderingManager_.bindEffectManager(effectManager_);
+    renderingManager_.bindRenderCommandQueue(renderCommandQueue_);
+}
+
+App::App(Logger& logger, IFileSystem& filesystem, const char* configPath)
+    : App(AppDependencies{logger, filesystem, configPath, nullptr, nullptr, 80})
 {
 }
 
-void App::setup()
+bool App::add(ModuleRegistration registration)
 {
-#ifndef NATIVE_BUILD
-    Serial.begin(115200);
-    installBootLogSink(logger_);
+    return moduleManager_.add(std::move(registration));
+}
 
-    pinMode(LED_BUILTIN, OUTPUT);
-    digitalWrite(LED_BUILTIN, HIGH);
-#endif
+ModuleManager::ModuleRange App::modules() const
+{
+    return moduleManager_.modules();
+}
 
-    if (!kernel_.configure() || !kernel_.setup() || !kernel_.begin())
-    {
-        logger_.critical("Kernel startup failed", std::string("kernel"));
+Module* App::findModule(const std::string_view name) const
+{
+    return moduleManager_.findModule(name);
+}
 
-        return;
-    }
+void App::setUp()
+{
+    (void)initializeModules(moduleManager_);
+
+    (void)ensureRenderTaskRegistered();
+
+    services_ = ServiceRegistry{};
+    refreshServices(services_);
+    (void)moduleManager_.initialize(services_);
+
+    (void)configurationManager_.begin();
+    (void)hardwareManager_.begin();
+    (void)paletteManager_.begin();
+    (void)presetValueStore_.begin();
+    (void)renderingManager_.begin();
+
+    refreshServices(services_);
+    (void)moduleManager_.configure(services_);
+
+    started_ = false;
+    modulesStarted_ = false;
+    modulesShutdown_ = false;
 
     const DeviceConfig& deviceConfig = StaticDeviceConfig;
 
-    logger_.info(std::string("Device name: ") + deviceConfig.name, std::string("config:device"));
+    if (logger_ != nullptr)
+    {
+        logger_->info(std::string("Device name: ") + deviceConfig.name, std::string("config:device"));
+    }
+}
+
+bool App::start()
+{
+    if (started_)
+    {
+        return true;
+    }
+
+    refreshServices(services_);
+    if (!moduleManager_.start(services_))
+    {
+        modulesStarted_ = true;
+        modulesShutdown_ = false;
+        shutdownModules();
+        return false;
+    }
+
+    if (!tasks_.startAll())
+    {
+        tasks_.requestStop();
+        tasks_.join();
+        modulesStarted_ = true;
+        modulesShutdown_ = false;
+        shutdownModules();
+        return false;
+    }
+
+    started_ = true;
+    modulesStarted_ = true;
+    modulesShutdown_ = false;
+    return true;
+}
+
+void App::requestStop()
+{
+    tasks_.requestStop();
+}
+
+void App::join()
+{
+    tasks_.join();
+    shutdownModules();
+}
+
+void App::runRenderIteration()
+{
+    (void)renderPipeline_.loop();
 }
 
 void App::loop()
 {
-    kernel_.loop();
-
-    if (kernel_.isFaulted())
-    {
-        return;
-    }
+    (void)start();
 }
 
-App app;
+bool App::ensureRenderTaskRegistered()
+{
+    if (tasks_.hasTask(RenderTaskName))
+    {
+        return true;
+    }
+
+    return tasks_.registerTask(
+        std::string(RenderTaskName), std::string(RenderTaskOwner),
+        [this](std::stop_token stopToken)
+        {
+            while (!stopToken.stop_requested())
+            {
+                runRenderIteration();
+            }
+        },
+        RenderTaskStackSize, RenderTaskPriority, KernelTaskCore::Core1);
+}
+
+ConfigurationManager& App::configurationManager()
+{
+    return configurationManager_;
+}
+
+HardwareManager& App::hardwareManager()
+{
+    return hardwareManager_;
+}
+
+PaletteCatalogStore& App::palettes()
+{
+    return paletteManager_;
+}
+
+PresetValueStore& App::presetValueStore()
+{
+    return presetValueStore_;
+}
+
+EffectManager& App::effects()
+{
+    return effectManager_;
+}
+
+RenderingManager& App::renderingManager()
+{
+    return renderingManager_;
+}
+
+OutputFactory& App::outputFactory()
+{
+    return outputFactory_;
+}
+
+RenderPipeline& App::renderPipeline()
+{
+    return renderPipeline_;
+}
+
+MessageBus& App::messageBus()
+{
+    return messageBus_;
+}
+
+Tasks& App::tasks()
+{
+    return tasks_;
+}
+
+Logger& App::logger()
+{
+    return *logger_;
+}
+
+void App::refreshServices(ServiceRegistry& services) const
+{
+    services.set(ServiceRegistry::EffectManagerServiceTag, const_cast<EffectManager*>(&effectManager_));
+    services.set(ServiceRegistry::PaletteCatalogStoreServiceTag, const_cast<PaletteCatalogStore*>(&paletteManager_));
+    services.set(ServiceRegistry::PresetValueStoreServiceTag, const_cast<PresetValueStore*>(&presetValueStore_));
+    services.set(ServiceRegistry::RenderingManagerServiceTag, const_cast<RenderingManager*>(&renderingManager_));
+    services.set(ServiceRegistry::OutputFactoryServiceTag, const_cast<OutputFactory*>(&outputFactory_));
+    services.set(ServiceRegistry::RenderPipelineServiceTag, const_cast<RenderPipeline*>(&renderPipeline_));
+    services.set(ServiceRegistry::TasksServiceTag, const_cast<Tasks*>(&tasks_));
+    services.set(ServiceRegistry::LoggerServiceTag, logger_);
+    services.set(ServiceRegistry::MessageBusServiceTag, const_cast<MessageBus*>(&messageBus_));
+    services.set(ServiceRegistry::FileSystemServiceTag, filesystem_);
+    services.set(ServiceRegistry::RuntimeControlServiceTag, runtimeControl_);
+    services.set<uint16_t>(ServiceRegistry::HttpListenPortServiceTag, const_cast<uint16_t&>(httpListenPort_));
+}
+
+void App::shutdownModules()
+{
+    if (!modulesStarted_ || modulesShutdown_)
+    {
+        started_ = false;
+        return;
+    }
+
+    refreshServices(services_);
+    moduleManager_.shutdown(services_);
+    modulesShutdown_ = true;
+    modulesStarted_ = false;
+    started_ = false;
+}
 
 } // namespace PicoLED

@@ -33,6 +33,8 @@ struct RenderPipelineTestAccess
     {
         return pipeline.applyCommand(command);
     }
+
+    static uint32_t pipelineTickIndex(const RenderPipeline& pipeline) { return pipeline.pipelineTickIndex_; }
 };
 
 } // namespace PicoLED

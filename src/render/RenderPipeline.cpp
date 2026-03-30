@@ -2,13 +2,15 @@
 
 #include <algorithm>
 #include <functional>
+#include <string>
 #include <type_traits>
 #include <utility>
 
 #include "kernel/PaletteCatalogStore.h"
-#include "modules/effects_core/EffectsCoreModule.h"
+#include "modules/effects_core/firmware/EffectsCoreModule.h"
 #include "render/FillEffect.h"
 #include "render/OutputFactory.h"
+#include "render/PaletteDefinitions.h"
 
 namespace PicoLED
 {
@@ -17,12 +19,6 @@ namespace
 {
 
 static constexpr std::string_view FallbackEffectId = EffectsCoreModule::DefaultEffectId;
-
-[[nodiscard]] std::string_view outputConfigKey(const OutputConfig& outputConfig)
-{
-    return std::visit([](const auto& concreteConfig) -> std::string_view { return concreteConfig.key; },
-                      outputConfig.value);
-}
 
 [[nodiscard]] bool rangesOverlap(uint32_t firstStart, uint32_t firstLength, uint32_t secondStart, uint32_t secondLength)
 {
@@ -47,11 +43,6 @@ static constexpr std::string_view FallbackEffectId = EffectsCoreModule::DefaultE
     }
 
     return false;
-}
-
-void bumpSegmentVersion(RenderSegmentState& runtimeSegment)
-{
-    ++runtimeSegment.appliedStateVersion;
 }
 
 [[nodiscard]] std::string serializePaletteParameterValue(const RenderEffectParameterValue& value)
@@ -79,10 +70,35 @@ void bumpSegmentVersion(RenderSegmentState& runtimeSegment)
 
 } // namespace
 
-RenderPipeline::RenderPipeline(IRenderCommandQueue& renderCommandQueue, const EffectManager* effectManager,
-                               const PaletteCatalogStore* paletteCatalogStore)
-    : renderCommandQueue_(renderCommandQueue), effectManager_(effectManager), paletteCatalogStore_(paletteCatalogStore)
+RenderPipeline::RenderPipeline(IRenderCommandQueue& renderCommandQueue, OutputFactory& outputFactory,
+                               const EffectManager* effectManager, const PaletteCatalogStore* paletteCatalogStore,
+                               Logger* logger)
+    : renderCommandQueue_(renderCommandQueue), outputFactory_(outputFactory), effectManager_(effectManager),
+      paletteCatalogStore_(paletteCatalogStore), logger_(logger),
+      commandQueueDrainer_(renderCommandQueue_, [this](const RenderCommand& command) { return applyCommand(command); }),
+      frameRenderer_(
+          runtimeSegments_, pendingOutputShow_, [this]() { return showOutputs(); },
+          [this]() { return !outputs_.empty(); })
 {
+}
+
+bool RenderPipeline::registerPostRenderCallback(std::string ownerKey, PostRenderCallback callback)
+{
+    if (ownerKey.empty() || !callback)
+    {
+        return false;
+    }
+
+    const auto existing = std::find_if(postRenderCallbacks_.begin(), postRenderCallbacks_.end(),
+                                       [&ownerKey](const PostRenderCallbackRegistration& registration)
+                                       { return registration.ownerKey == ownerKey; });
+    if (existing != postRenderCallbacks_.end())
+    {
+        return false;
+    }
+
+    postRenderCallbacks_.push_back(PostRenderCallbackRegistration{std::move(ownerKey), std::move(callback)});
+    return true;
 }
 
 const std::map<std::string, RenderSegmentState>& RenderPipeline::runtimeSegments() const
@@ -97,10 +113,11 @@ bool RenderPipeline::adoptOutputBus(std::string key, std::unique_ptr<lw::IPixelB
         return false;
     }
 
+    const bool replacingExisting = outputs_.find(key) != outputs_.end();
+
     OutputRuntimeState runtimeOutput;
-    runtimeOutput.key = key;
     runtimeOutput.bus = std::move(bus);
-    outputs_[runtimeOutput.key] = std::move(runtimeOutput);
+    outputs_[key] = std::move(runtimeOutput);
 
     const auto outputIterator = outputs_.find(key);
     if (outputIterator == outputs_.end())
@@ -136,18 +153,13 @@ bool RenderPipeline::adoptOutputBus(std::string key, std::unique_ptr<lw::IPixelB
         runtimeSegments_.erase(segmentKey);
     }
 
-    return true;
-}
-
-lw::IPixelBus<Color>* RenderPipeline::findOutputBus(const std::string_view key)
-{
-    const auto iterator = outputs_.find(std::string(key));
-    if (iterator == outputs_.end())
+    if (logger_ != nullptr)
     {
-        return nullptr;
+        logger_->info(std::string(replacingExisting ? "Replaced render output: " : "Adopted render output: ") + key,
+                      std::string("render:output"));
     }
 
-    return iterator->second.bus.get();
+    return true;
 }
 
 const lw::IPixelBus<Color>* RenderPipeline::findOutputBus(const std::string_view key) const
@@ -172,17 +184,6 @@ RenderSegmentState* RenderPipeline::findRuntimeSegment(const std::string_view ke
     return &iterator->second;
 }
 
-const RenderSegmentState* RenderPipeline::findRuntimeSegment(const std::string_view key) const
-{
-    const auto iterator = runtimeSegments_.find(std::string(key));
-    if (iterator == runtimeSegments_.end())
-    {
-        return nullptr;
-    }
-
-    return &iterator->second;
-}
-
 RuntimePaletteHandle RenderPipeline::resolvePalette(const std::string_view paletteSource) const
 {
     RuntimePaletteHandle palette =
@@ -192,13 +193,13 @@ RuntimePaletteHandle RenderPipeline::resolvePalette(const std::string_view palet
         return palette;
     }
 
-    static constexpr std::string_view FallbackPaletteSource = "0,000000|255,FFFFFF";
+    const std::string fallbackPaletteSource = makeFullRangeStopPaletteSource("000000", "FFFFFF");
     if (paletteCatalogStore_ != nullptr)
     {
-        return paletteCatalogStore_->createPalette(FallbackPaletteSource);
+        return paletteCatalogStore_->createPalette(fallbackPaletteSource);
     }
 
-    return ::lw::colors::palettes::Palette<Color>::parseDynamic(FallbackPaletteSource.data());
+    return ::lw::colors::palettes::Palette<Color>::parseDynamic(fallbackPaletteSource.c_str());
 }
 
 Render::BaseEffectPtr RenderPipeline::resolveEffect(const std::string_view effectId) const
@@ -232,78 +233,38 @@ Render::BaseEffectPtr RenderPipeline::resolveEffect(const std::string_view effec
     return std::make_unique<Render::FillEffect>();
 }
 
-Render::BaseEffectPtr RenderPipeline::resolveFilter(const std::string_view effectId) const
+Render::BaseEffectPtr RenderPipeline::makeEffectStageRuntime(const ConfiguredRenderEffectStage& configuredStage) const
 {
-    if (effectManager_ == nullptr || effectId.empty())
+    if (!configuredStage.enabled)
     {
         return nullptr;
     }
 
-    const Render::EffectRegistration* registration = effectManager_->find(effectId);
-    if (registration == nullptr)
+    Render::BaseEffectPtr instance = resolveEffect(configuredStage.requestedEffectId);
+    if (instance == nullptr)
     {
         return nullptr;
     }
 
-    return registration->createInstance();
+    applyEffectParameters(instance.get(), configuredStage.parameterValues);
+    return instance;
 }
 
 void RenderPipeline::buildEffectStages(RenderSegmentState& runtimeSegment,
                                        const std::span<const ConfiguredRenderEffectStage> configuredStages) const
 {
     runtimeSegment.effectStages.clear();
-    runtimeSegment.effectStages.reserve(configuredStages.size() + 1U);
+    runtimeSegment.effectStages.reserve(configuredStages.size());
 
-    bool foundSource = false;
+    if (configuredStages.empty())
+    {
+        runtimeSegment.effectStages.push_back(makeEffectStageRuntime(makeConfiguredRenderEffectStage()));
+        return;
+    }
 
     for (const ConfiguredRenderEffectStage& configuredStage : configuredStages)
     {
-        if (!configuredStage.enabled)
-        {
-            continue;
-        }
-
-        RenderEffectStageKind stageKind = RenderEffectStageKind::Source;
-        const Render::EffectRegistration* registration =
-            effectManager_ != nullptr ? effectManager_->find(configuredStage.requestedEffectId) : nullptr;
-        if (registration != nullptr)
-        {
-            stageKind = registration->stageKind == Render::EffectStageKind::Filter ? RenderEffectStageKind::Filter
-                                                                                   : RenderEffectStageKind::Source;
-        }
-        else if (foundSource)
-        {
-            continue;
-        }
-
-        Render::BaseEffectPtr instance = stageKind == RenderEffectStageKind::Source
-                                             ? resolveEffect(configuredStage.requestedEffectId)
-                                             : resolveFilter(configuredStage.requestedEffectId);
-        if (instance == nullptr)
-        {
-            continue;
-        }
-
-        applyEffectParameters(instance.get(), configuredStage.parameterValues);
-
-        RenderSegmentState::EffectStageRuntime stageRuntime;
-        stageRuntime.requestedEffectId = configuredStage.requestedEffectId;
-        stageRuntime.stageKind = stageKind;
-        stageRuntime.instance = std::move(instance);
-        runtimeSegment.effectStages.push_back(std::move(stageRuntime));
-
-        if (stageKind == RenderEffectStageKind::Source)
-        {
-            foundSource = true;
-        }
-    }
-
-    if (!foundSource)
-    {
-        RenderSegmentState::EffectStageRuntime fallbackStage;
-        fallbackStage.stageKind = RenderEffectStageKind::Source;
-        fallbackStage.instance = resolveEffect({});
-        runtimeSegment.effectStages.insert(runtimeSegment.effectStages.begin(), std::move(fallbackStage));
+        runtimeSegment.effectStages.push_back(makeEffectStageRuntime(configuredStage));
     }
 }
 
@@ -322,7 +283,8 @@ void RenderPipeline::applyEffectParameters(Render::BaseEffect* effect,
         parameters.emplace_back(parameter.id, parameter.value);
     }
 
-    effect->setParameters(parameters);
+    Render::EffectRenderingContext context{};
+    effect->setParameters(parameters, context);
 }
 
 void RenderPipeline::applyPaletteParameters(RuntimePaletteInterface* palette,
@@ -353,17 +315,15 @@ void RenderPipeline::applyPaletteParameters(RuntimePaletteInterface* palette,
 void RenderPipeline::resetSegmentRuntime(RenderSegmentState& runtimeSegment) const
 {
     runtimeSegment.renderedFrames = 0;
-    runtimeSegment.nextFrameDueAtMs = 0;
+    runtimeSegment.nextEligibleFrameIndex = 0;
     runtimeSegment.offPixelsCleared = false;
     for (auto& effectStage : runtimeSegment.effectStages)
     {
-        if (effectStage.instance != nullptr)
+        if (effectStage != nullptr)
         {
-            effectStage.instance->resetRuntimeState();
+            effectStage->resetRuntimeState();
         }
     }
-
-    bumpSegmentVersion(runtimeSegment);
 }
 
 bool RenderPipeline::resolveSegmentPixels(RenderSegmentState& runtimeSegment,
@@ -467,17 +427,21 @@ bool RenderPipeline::upsertRuntimeSegment(const ConfiguredRenderSegmentState& co
 
 bool RenderPipeline::addOrUpdateOutput(const AddOutputRenderCommand& command)
 {
-    const std::string_view key = outputConfigKey(command.outputConfig);
+    const std::string_view key = command.outputDescriptor.key;
     if (key.empty())
     {
         return false;
     }
 
-    OutputsConfig outputsConfig;
-    outputsConfig.outputs.push_back(command.outputConfig);
-    std::unique_ptr<lw::IPixelBus<Color>> bus = OutputFactory::buildBus(command.outputConfig);
+    std::unique_ptr<lw::IPixelBus<Color>> bus = outputFactory_.buildBus(command.outputDescriptor);
     if (bus == nullptr)
     {
+        if (logger_ != nullptr)
+        {
+            logger_->warn(std::string("Failed to build render output: ") + std::string(key),
+                          std::string("render:output"));
+        }
+
         return false;
     }
 
@@ -487,6 +451,11 @@ bool RenderPipeline::addOrUpdateOutput(const AddOutputRenderCommand& command)
 bool RenderPipeline::deleteOutput(const DeleteOutputRenderCommand& command)
 {
     outputs_.erase(command.outputKey);
+
+    if (logger_ != nullptr)
+    {
+        logger_->info(std::string("Deleted render output: ") + command.outputKey, std::string("render:output"));
+    }
 
     std::vector<std::string> invalidSegments;
     for (const auto& [segmentKey, runtimeSegment] : runtimeSegments_)
@@ -545,7 +514,7 @@ bool RenderPipeline::setSegmentPalette(const SetSegmentPaletteRenderCommand& com
     return true;
 }
 
-bool RenderPipeline::setSegmentEffectStages(const SetSegmentEffectStagesRenderCommand& command)
+bool RenderPipeline::setSegmentEffectStage(const SetSegmentEffectStageRenderCommand& command)
 {
     RenderSegmentState* runtimeSegment = findRuntimeSegment(command.segmentKey);
     if (runtimeSegment == nullptr)
@@ -553,7 +522,26 @@ bool RenderPipeline::setSegmentEffectStages(const SetSegmentEffectStagesRenderCo
         return false;
     }
 
-    buildEffectStages(*runtimeSegment, command.effectStages);
+    while (runtimeSegment->effectStages.size() <= command.stageIndex)
+    {
+        runtimeSegment->effectStages.push_back(nullptr);
+    }
+
+    runtimeSegment->effectStages[command.stageIndex] = makeEffectStageRuntime(command.effectStage);
+    resetSegmentRuntime(*runtimeSegment);
+    return true;
+}
+
+bool RenderPipeline::deleteSegmentEffectStage(const DeleteSegmentEffectStageRenderCommand& command)
+{
+    RenderSegmentState* runtimeSegment = findRuntimeSegment(command.segmentKey);
+    if (runtimeSegment == nullptr || command.stageIndex >= runtimeSegment->effectStages.size())
+    {
+        return false;
+    }
+
+    runtimeSegment->effectStages.erase(runtimeSegment->effectStages.begin() +
+                                       static_cast<std::ptrdiff_t>(command.stageIndex));
     resetSegmentRuntime(*runtimeSegment);
     return true;
 }
@@ -573,108 +561,7 @@ bool RenderPipeline::setSegmentDisplay(const SetSegmentDisplayRenderCommand& com
 
     copyDisplayBufferToPixels(command.colors, runtimeSegment->pixels);
     runtimeSegment->offPixelsCleared = false;
-    bumpSegmentVersion(*runtimeSegment);
     pendingOutputShow_ = true;
-    return true;
-}
-
-bool RenderPipeline::syncPaletteStates()
-{
-    std::map<uint32_t, std::vector<RuntimePaletteInterface*>> palettesByTypeCode;
-
-    for (auto& [segmentKey, runtimeSegment] : runtimeSegments_)
-    {
-        (void)segmentKey;
-        if (!runtimeSegment.palette)
-        {
-            continue;
-        }
-
-        palettesByTypeCode[runtimeSegment.palette->typeCode()].push_back(runtimeSegment.palette.get());
-    }
-
-    for (auto& [typeCode, paletteGroup] : palettesByTypeCode)
-    {
-        (void)typeCode;
-        if (paletteGroup.size() <= 1U || paletteGroup.front() == nullptr)
-        {
-            continue;
-        }
-
-        RuntimePaletteInterface* sourcePalette = paletteGroup.front();
-        for (std::size_t index = 1; index < paletteGroup.size(); ++index)
-        {
-            RuntimePaletteInterface* targetPalette = paletteGroup[index];
-            if (targetPalette == nullptr || targetPalette == sourcePalette)
-            {
-                continue;
-            }
-
-            sourcePalette->syncTo(targetPalette);
-        }
-    }
-
-    return true;
-}
-
-bool RenderPipeline::syncEffectStates()
-{
-    std::map<uint32_t, std::vector<Render::BaseEffect*>> effectsByTypeCode;
-
-    for (auto& [segmentKey, runtimeSegment] : runtimeSegments_)
-    {
-        (void)segmentKey;
-        for (auto& effectStage : runtimeSegment.effectStages)
-        {
-            if (effectStage.instance != nullptr)
-            {
-                effectsByTypeCode[effectStage.instance->typeCode()].push_back(effectStage.instance.get());
-            }
-        }
-    }
-
-    for (auto& [typeCode, effectGroup] : effectsByTypeCode)
-    {
-        (void)typeCode;
-        if (effectGroup.size() <= 1U || effectGroup.front() == nullptr)
-        {
-            continue;
-        }
-
-        Render::BaseEffect* sourceEffect = effectGroup.front();
-        for (std::size_t index = 1; index < effectGroup.size(); ++index)
-        {
-            Render::BaseEffect* targetEffect = effectGroup[index];
-            if (targetEffect == nullptr || targetEffect == sourceEffect)
-            {
-                continue;
-            }
-
-            sourceEffect->syncTo(*targetEffect);
-        }
-    }
-
-    return true;
-}
-
-bool RenderPipeline::drainCommandQueue()
-{
-    RenderCommandBatch commands;
-    while (renderCommandQueue_.tryDequeue(commands))
-    {
-        for (RenderCommandPtr& command : commands)
-        {
-            if (command == nullptr || !applyCommand(*command))
-            {
-                return false;
-            }
-
-            command.reset();
-        }
-
-        commands.clear();
-    }
-
     return true;
 }
 
@@ -700,28 +587,17 @@ bool RenderPipeline::applyCommand(const RenderCommand& command)
         case RenderCommandType::SetSegmentPalette:
             return setSegmentPalette(static_cast<const SetSegmentPaletteRenderCommand&>(command));
 
-        case RenderCommandType::SetSegmentEffectStages:
-            return setSegmentEffectStages(static_cast<const SetSegmentEffectStagesRenderCommand&>(command));
+        case RenderCommandType::SetSegmentEffectStage:
+            return setSegmentEffectStage(static_cast<const SetSegmentEffectStageRenderCommand&>(command));
+
+        case RenderCommandType::DeleteSegmentEffectStage:
+            return deleteSegmentEffectStage(static_cast<const DeleteSegmentEffectStageRenderCommand&>(command));
 
         case RenderCommandType::SetSegmentDisplay:
             return setSegmentDisplay(static_cast<const SetSegmentDisplayRenderCommand&>(command));
-
-        case RenderCommandType::SyncPaletteStates:
-            return syncPaletteStates();
-
-        case RenderCommandType::SyncEffectStates:
-            return syncEffectStates();
     }
 
     return false;
-}
-
-void RenderPipeline::clearPixels(PixelView& pixels) const
-{
-    for (std::size_t index = 0; index < pixels.size(); ++index)
-    {
-        pixels[index] = Color{};
-    }
 }
 
 void RenderPipeline::copyDisplayBufferToPixels(const std::span<const Color> colors, PixelView& pixels) const
@@ -740,11 +616,11 @@ void RenderPipeline::copyDisplayBufferToPixels(const std::span<const Color> colo
 
 bool RenderPipeline::showOutputs()
 {
+    static constexpr uint32_t BusySkipWarningThreshold = 60;
     bool showedAny = false;
 
     for (auto& [key, output] : outputs_)
     {
-        (void)key;
         if (output.bus == nullptr)
         {
             output.busySkipCount = 0;
@@ -754,7 +630,21 @@ bool RenderPipeline::showOutputs()
         if (!output.bus->isReadyToUpdate())
         {
             ++output.busySkipCount;
+
+            if (logger_ != nullptr && output.busySkipCount == BusySkipWarningThreshold)
+            {
+                logger_->warn(std::string("Render output is not ready to update: ") + key,
+                              std::string("render:output"));
+            }
+
             continue;
+        }
+
+        if (logger_ != nullptr && output.busySkipCount >= BusySkipWarningThreshold)
+        {
+            logger_->info(std::string("Render output resumed after skipped updates: ") + key +
+                              " (skipped=" + std::to_string(output.busySkipCount) + ")",
+                          std::string("render:output"));
         }
 
         output.bus->show();
@@ -765,88 +655,11 @@ bool RenderPipeline::showOutputs()
     return showedAny;
 }
 
-bool RenderPipeline::renderDueFrame(const uint32_t nowMs)
+bool RenderPipeline::loop()
 {
-    static constexpr uint32_t ResourceRetryDelayMs = 1;
+    const uint32_t tick = pipelineTickIndex_++;
 
-    bool renderedAny = false;
-    for (auto& [segmentKey, runtimeSegment] : runtimeSegments_)
-    {
-        (void)segmentKey;
-
-        if (runtimeSegment.renderMode == SegmentRenderMode::Off)
-        {
-            runtimeSegment.nextFrameDueAtMs = 0;
-            if (!runtimeSegment.offPixelsCleared && runtimeSegment.pixels.size() != 0U)
-            {
-                clearPixels(runtimeSegment.pixels);
-                runtimeSegment.offPixelsCleared = true;
-                pendingOutputShow_ = true;
-                bumpSegmentVersion(runtimeSegment);
-            }
-            continue;
-        }
-
-        runtimeSegment.offPixelsCleared = false;
-
-        if (runtimeSegment.renderMode == SegmentRenderMode::External)
-        {
-            runtimeSegment.nextFrameDueAtMs = 0;
-            continue;
-        }
-
-        if (runtimeSegment.nextFrameDueAtMs != 0U && nowMs < runtimeSegment.nextFrameDueAtMs)
-        {
-            continue;
-        }
-
-        if (!runtimeSegment.palette || runtimeSegment.effectStages.empty() || runtimeSegment.pixels.size() == 0U)
-        {
-            runtimeSegment.nextFrameDueAtMs = nowMs + ResourceRetryDelayMs;
-            continue;
-        }
-
-        const uint32_t frameNumber = runtimeSegment.renderedFrames;
-        uint32_t nextFrameDelayMs = UINT32_MAX;
-        bool renderedStage = false;
-        for (auto& effectStage : runtimeSegment.effectStages)
-        {
-            if (effectStage.instance == nullptr)
-            {
-                continue;
-            }
-
-            nextFrameDelayMs =
-                std::min(nextFrameDelayMs,
-                         effectStage.instance->render(runtimeSegment.pixels, *runtimeSegment.palette, frameNumber));
-            renderedStage = true;
-        }
-
-        if (!renderedStage)
-        {
-            runtimeSegment.nextFrameDueAtMs = nowMs + ResourceRetryDelayMs;
-            continue;
-        }
-
-        ++runtimeSegment.renderedFrames;
-        runtimeSegment.nextFrameDueAtMs = nowMs + std::max<uint32_t>(1U, nextFrameDelayMs);
-        pendingOutputShow_ = true;
-        renderedAny = true;
-    }
-
-    if (!renderedAny && !pendingOutputShow_)
-    {
-        return false;
-    }
-
-    (void)showOutputs();
-    pendingOutputShow_ = false;
-    return renderedAny || !outputs_.empty();
-}
-
-bool RenderPipeline::loop(const uint32_t nowMs)
-{
-    if (!drainCommandQueue())
+    if (!commandQueueDrainer_.drain())
     {
         return false;
     }
@@ -856,7 +669,26 @@ bool RenderPipeline::loop(const uint32_t nowMs)
         return false;
     }
 
-    return renderDueFrame(nowMs);
+    const bool rendered = frameRenderer_.renderDueFrame(tick);
+    if (frameRenderer_.lastOutputShowed())
+    {
+        notifyPostRenderCallbacks();
+    }
+
+    return rendered;
+}
+
+void RenderPipeline::notifyPostRenderCallbacks() const
+{
+    for (const PostRenderCallbackRegistration& registration : postRenderCallbacks_)
+    {
+        if (!registration.callback)
+        {
+            continue;
+        }
+
+        registration.callback(*this);
+    }
 }
 
 } // namespace PicoLED

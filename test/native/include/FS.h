@@ -1,15 +1,11 @@
 #pragma once
 
+#include <cstdint>
 #include <filesystem>
 #include <fstream>
-#include <cstdint>
-#include <sstream>
 #include <string>
 #include <system_error>
-#include <utility>
 #include <vector>
-
-#include "Arduino.h"
 
 class File
 {
@@ -76,13 +72,6 @@ class File
         return File(entryPath, std::ios::in);
     }
 
-    [[nodiscard]] std::string readString()
-    {
-        std::ostringstream buffer;
-        buffer << stream_.rdbuf();
-        return buffer.str();
-    }
-
     [[nodiscard]] std::size_t size()
     {
         const std::streampos currentPosition = stream_.tellg();
@@ -101,12 +90,6 @@ class File
 
         stream_.read(buffer, static_cast<std::streamsize>(length));
         return static_cast<std::size_t>(stream_.gcount());
-    }
-
-    [[nodiscard]] std::size_t write(const std::string& content)
-    {
-        stream_.write(content.data(), static_cast<std::streamsize>(content.size()));
-        return stream_ ? content.size() : 0;
     }
 
     [[nodiscard]] std::size_t write(const uint8_t* content, std::size_t length)
@@ -165,8 +148,6 @@ class FS
 
     [[nodiscard]] bool exists(const char* path) const { return std::filesystem::exists(resolve(path)); }
 
-    [[nodiscard]] bool exists(const String& path) const { return std::filesystem::exists(resolve(path)); }
-
     [[nodiscard]] bool mkdir(const char* path)
     {
         std::error_code errorCode;
@@ -174,18 +155,16 @@ class FS
         return !errorCode;
     }
 
-    [[nodiscard]] File open(const String& path, const char* mode) { return open(resolve(path), mode); }
-
     [[nodiscard]] File open(const char* path, const char* mode) { return open(resolve(path), mode); }
 
-    [[nodiscard]] bool remove(const String& path)
+    [[nodiscard]] bool remove(const char* path)
     {
         std::error_code errorCode;
         const bool removed = std::filesystem::remove(resolve(path), errorCode);
         return !errorCode && removed;
     }
 
-    [[nodiscard]] bool rename(const String& from, const String& to)
+    [[nodiscard]] bool rename(const char* from, const char* to)
     {
         std::error_code errorCode;
         const std::filesystem::path fromPath = resolve(from);
@@ -220,6 +199,10 @@ class FS
         {
             openMode |= std::ios::out | std::ios::trunc;
         }
+        else if (mode != nullptr && std::string(mode).find('+') != std::string::npos)
+        {
+            openMode |= std::ios::in | std::ios::out;
+        }
         else
         {
             openMode |= std::ios::in;
@@ -227,8 +210,6 @@ class FS
 
         return File(path, openMode);
     }
-
-    [[nodiscard]] std::filesystem::path resolve(const String& path) const { return resolve(path.c_str()); }
 
     [[nodiscard]] std::filesystem::path resolve(const char* path) const
     {

@@ -1,0 +1,16 @@
+{
+  "$schema": "../../docs/schemas/module.schema.json",
+  "name": "platform_native",
+  "displayName": "Platform Native",
+  "description": "Native platform-specific service bindings.",
+  "rank": 70,
+  "dependencies": [],
+  "firmware": {
+    "header": "NativeModule.h",
+    "className": "NativeModule",
+    "namespace": "PicoLED"
+  },
+  "web": {
+    "entry": null
+  }
+}

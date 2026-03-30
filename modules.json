@@ -1,0 +1,52 @@
+{
+  "$schema": "./docs/schemas/modules.schema.json",
+  "modules": [
+    {
+      "name": "effects_core",
+      "path": "modules/effects_core",
+      "enabled": true
+    },
+    {
+      "name": "fire",
+      "path": "modules/fire",
+      "enabled": true
+    },
+    {
+      "name": "http",
+      "path": "modules/http",
+      "enabled": true
+    },
+    {
+      "name": "render_stream",
+      "path": "modules/render_stream",
+      "enabled": true
+    },
+    {
+      "name": "serial_control",
+      "path": "modules/serial_control",
+      "enabled": true
+    },
+    {
+      "name": "platform_arduino",
+      "path": "modules/platform_arduino",
+      "enabled": true,
+      "platforms": ["arduino"]
+    },
+    {
+      "name": "platform_native",
+      "path": "modules/platform_native",
+      "enabled": true,
+      "platforms": ["native"]
+    },
+    {
+      "name": "composite",
+      "path": "modules/composite",
+      "enabled": true
+    },
+    {
+      "name": "web_frontend",
+      "path": "modules/web_frontend",
+      "enabled": true
+    }
+  ]
+}

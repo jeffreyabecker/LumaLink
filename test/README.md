@@ -1,16 +1,14 @@
 # PicoLED Test Layout
 
-Folder naming follows the architecture tracks so host and device coverage stay easy to map back to the backlog:
+Top-level folders under `test/` should represent actual PlatformIO test suites:
 
-- `test/test_a1_*` kernel lifecycle and composition
-- `test/test_a2_*` configuration and CQRS control core
-- `test/test_a3_*` output runtime
-- `test/test_a4_*` rendering, effects, palettes
-- `test/test_a5_*` control adapters
-- `test/test_a6_*` web and HTTP contracts
-- `test/test_a7_*` module ecosystem
-- `test/test_a8_*` diagnostics and observability
-- `test/test_a9_*` build, test, and delivery contracts
-- `test/test_smoke*` smoke suites that validate the lane itself
+- `test/test_native/` native consolidated host lane
+- `test/test_smoke/` device smoke lane
+- `test/test_smoke_native/` native smoke lane
 
-Each suite should live in its own folder and expose a `test_main.cpp` entry point.
+Native PlatformIO execution is consolidated to avoid recompiling the full app for every architecture-track suite:
+
+- `test/test_native/` inlines the former `test_a1_*`, `test_a2_*`, `test_a3_*`, `test_a4_*`, `test_a5_*`, `test_a6_*`, and `test_a8_*` suite bodies into one executable.
+- `test/test_smoke_native/` remains a standalone lane smoke suite.
+
+The consolidated native runner files now contain the legacy suite bodies directly, so there is no separate source-only test tree left to maintain.

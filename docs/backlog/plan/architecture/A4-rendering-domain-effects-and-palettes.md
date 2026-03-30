@@ -25,7 +25,7 @@ Include policy:
 4. Variable-size palettes represented as LumaWave `PaletteStop` sequences.
 5. Palette generators are first-class runtime sources (`StaticStops`, `Solid`, `Rainbow`, `RandomSmooth`, `RandomCycle`).
 6. Deterministic sampling from palette sources into strip/light pixel views via `samplePalette(...)`.
-7. Stable frame scheduling (`delayMs`, `call` counters) for both effects and palette generators.
+7. Stable frame scheduling (`scheduleHintTicks`, cadence-owned call or tick counters) for both effects and palette generators.
 8. Blend/wrap/sampling policy is explicit and serializable in segment render config.
 9. Modules may contribute effect descriptors and palette/generator sources through a controlled registry seam.
 10. Registry mutations are atomic at safe frame/reconfigure boundaries and never mid-frame.

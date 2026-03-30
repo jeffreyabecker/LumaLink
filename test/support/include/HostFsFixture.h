@@ -1,12 +1,10 @@
 #pragma once
 
-#include <atomic>
-#include <cstdint>
 #include <filesystem>
 #include <string>
-#include <system_error>
+#include <compat/platform/memory/MemoryFileAdapter.h>
 
-#include <FS.h>
+#include "platform/IFileSystem.h"
 
 namespace PicoLED::Test
 {
@@ -14,34 +12,22 @@ namespace PicoLED::Test
 class HostFsFixture
 {
   public:
-    HostFsFixture() : rootPath_(std::filesystem::temp_directory_path() / uniqueDirectoryName()), filesystem_(rootPath_)
-    {
-        std::error_code errorCode;
-        std::filesystem::remove_all(rootPath_, errorCode);
-    }
+    HostFsFixture() : rootPath_("/memory"), configRoot_("/config") {}
 
-    ~HostFsFixture()
-    {
-        std::error_code errorCode;
-        std::filesystem::remove_all(rootPath_, errorCode);
-    }
+    ~HostFsFixture() = default;
 
     HostFsFixture(const HostFsFixture&) = delete;
     HostFsFixture& operator=(const HostFsFixture&) = delete;
 
-    [[nodiscard]] FS& filesystem() { return filesystem_; }
+    [[nodiscard]] IFileSystem& filesystem() { return fileSystem_; }
+    [[nodiscard]] const std::string& configRoot() const { return configRoot_; }
 
     [[nodiscard]] const std::filesystem::path& rootPath() const { return rootPath_; }
 
   private:
-    [[nodiscard]] static std::string uniqueDirectoryName()
-    {
-        static std::atomic<std::uint32_t> counter = 0;
-        return "picoled-test-" + std::to_string(counter.fetch_add(1, std::memory_order_relaxed));
-    }
-
     std::filesystem::path rootPath_;
-    FS filesystem_;
+    std::string configRoot_{};
+    HttpServerAdvanced::platform::memory::MemoryFileSystem fileSystem_{};
 };
 
 } // namespace PicoLED::Test

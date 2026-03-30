@@ -1,40 +1,11 @@
 #include "observability/BootLog.h"
 
-#include <ArduinoJson.h>
-
 #include "PicoLedConfig.h"
 
 namespace PicoLED
 {
 
-namespace
-{
-
-void serialBootLogSink(const LogEvent& event)
-{
-#if defined(NATIVE_BUILD) || !defined(ARDUINO)
-    nilLogSink(event);
-#else
-    JsonDocument logDocument;
-    logDocument["v"] = 1;
-    logDocument["correlationId"] = event.correlationId;
-    logDocument["ts"] = event.tsMs;
-    logDocument["level"] = logLevelName(event.level);
-    logDocument["message"] = event.message.c_str();
-
-    if (event.scope.has_value())
-    {
-        logDocument["scope"] = event.scope->c_str();
-    }
-
-    serializeJson(logDocument, ::Serial);
-    ::Serial.println();
-#endif
-}
-
-} // namespace
-
-void installBootLogSink(Logger& logger)
+void installBootLogSink(Logger& logger, Logger::SinkCallback adapterSink)
 {
     switch (static_cast<LogSinkKind>(BootLogSink))
     {
@@ -42,11 +13,11 @@ void installBootLogSink(Logger& logger)
             logger.setSink(nilLogSink);
             return;
         case LogSinkKind::Serial:
-            logger.setSink(serialBootLogSink);
+            logger.setSink(adapterSink ? std::move(adapterSink) : Logger::SinkCallback(nilLogSink));
             return;
     }
 
-    logger.setSink(serialBootLogSink);
+    logger.setSink(adapterSink ? std::move(adapterSink) : Logger::SinkCallback(nilLogSink));
 }
 
 } // namespace PicoLED

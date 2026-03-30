@@ -3,19 +3,18 @@
 #include <cstdint>
 #include <string_view>
 
+#include "module/ServiceRegistry.h"
+
 namespace PicoLED
 {
-
-
-class Kernel;
 
 class Module
 {
   public:
     static constexpr uint16_t StartupRequiredRank = 0;
 
-    explicit Module(std::string_view name, uint16_t rank = 100, bool critical = false, bool enabledByDefault = true)
-        : name_(name), rank_(rank), critical_(critical), enabled_(enabledByDefault)
+    explicit Module(std::string_view name, uint16_t rank = 100, bool critical = false)
+        : name_(name), rank_(rank), critical_(critical)
     {
     }
 
@@ -30,35 +29,30 @@ class Module
 
     [[nodiscard]] bool isCritical() const { return critical_ || rank_ == StartupRequiredRank; }
 
-    [[nodiscard]] bool isEnabled() const { return enabled_; }
-
-    void setEnabled(bool enabled) { enabled_ = enabled; }
-
-    virtual bool configure(Kernel& kernel)
+    virtual bool initialize(ServiceRegistry& services)
     {
-        (void)kernel;
+        (void)services;
         return true;
     }
 
-    virtual bool setup(Kernel& kernel)
+    virtual bool configure(ServiceRegistry& services)
     {
-        (void)kernel;
+        (void)services;
         return true;
     }
 
-    virtual bool begin(Kernel& kernel)
+    virtual bool start(ServiceRegistry& services)
     {
-        (void)kernel;
+        (void)services;
         return true;
     }
 
-    virtual void loop(Kernel& kernel) { (void)kernel; }
+    virtual void shutdown(ServiceRegistry& services) { (void)services; }
 
   private:
     std::string_view name_;
     uint16_t rank_ = 100;
     bool critical_ = false;
-    bool enabled_ = true;
 };
 
 } // namespace PicoLED

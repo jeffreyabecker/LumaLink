@@ -1,10 +1,12 @@
 #pragma once
 
+#include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
 #include <vector>
 
+#include "expected.hpp"
 #include "kernel/PresetValueStore.h"
 #include "msgbus/MessageBus.h"
 #include "msgbus/presets/PresetValueMessages.h"
@@ -16,6 +18,78 @@ namespace Detail
 {
 
 static constexpr std::string_view PresetValueOwner = "Presets";
+
+[[nodiscard]] inline std::optional<MessageDispatchError> validatePresetKeyPrefixField(const char* fieldName,
+                                                                                      const JsonObjectConst& json)
+{
+    if (!json[fieldName].is<const char*>())
+    {
+        return MessageDispatchError::failed(0, std::string(MessagePayloadInvalidCode),
+                                            std::string("Field '") + fieldName + "' must be a string");
+    }
+
+    const std::string_view prefix = json[fieldName] | "";
+    if (prefix.size() > PresetValueStore::MaxKeyLength)
+    {
+        return MessageDispatchError::failed(0, std::string(MessagePayloadInvalidCode),
+                                            "Preset key filter exceeds the maximum length");
+    }
+
+    if (!prefix.empty() && (prefix.front() == '/' || prefix.front() == '\\'))
+    {
+        return MessageDispatchError::failed(0, std::string(MessagePayloadInvalidCode),
+                                            "Preset key filter must not begin with a path separator");
+    }
+
+    std::size_t segmentStart = 0;
+    while (segmentStart < prefix.size())
+    {
+        const std::size_t separatorIndex = prefix.find('/', segmentStart);
+        const std::size_t segmentEnd = separatorIndex == std::string_view::npos ? prefix.size() : separatorIndex;
+        const std::string_view segment = prefix.substr(segmentStart, segmentEnd - segmentStart);
+
+        if (segment.empty())
+        {
+            if (separatorIndex == std::string_view::npos)
+            {
+                break;
+            }
+
+            return MessageDispatchError::failed(0, std::string(MessagePayloadInvalidCode),
+                                                "Preset key filter must not contain empty path segments");
+        }
+
+        if (segment == "." || segment == "..")
+        {
+            return MessageDispatchError::failed(0, std::string(MessagePayloadInvalidCode),
+                                                "Preset key filter must not contain '.' or '..' segments");
+        }
+
+        for (const char character : segment)
+        {
+            if (!PresetValueStore::validateKey(std::string(segment)).has_value())
+            {
+                break;
+            }
+
+            if (!((character >= 'a' && character <= 'z') || (character >= 'A' && character <= 'Z') ||
+                  (character >= '0' && character <= '9') || character == '.' || character == '_' || character == '-'))
+            {
+                return MessageDispatchError::failed(0, std::string(MessagePayloadInvalidCode),
+                                                    "Preset key filter contains unsupported characters");
+            }
+        }
+
+        if (separatorIndex == std::string_view::npos)
+        {
+            break;
+        }
+
+        segmentStart = separatorIndex + 1;
+    }
+
+    return std::nullopt;
+}
 
 [[nodiscard]] inline std::optional<MessageDispatchError> validatePresetKeyField(const char* fieldName,
                                                                                 const JsonObjectConst& json)
@@ -41,32 +115,43 @@ parseGetPresetValueMessage(const JsonObjectConst& json, const MessageContext&)
 {
     if (const auto error = validatePresetKeyField("presetKey", json); error.has_value())
     {
-        return std::unexpected(std::move(*error));
+        return std::unexpected(*error);
     }
 
     return GetPresetValueMessage{.presetKey = json["presetKey"] | ""};
+}
+
+[[nodiscard]] inline std::expected<GetPresetKeysMessage, MessageDispatchError>
+parseGetPresetKeysMessage(const JsonObjectConst& json, const MessageContext&)
+{
+    if (!json["startsWith"].isUnbound() && !json["startsWith"].isNull())
+    {
+        if (const auto error = validatePresetKeyPrefixField("startsWith", json); error.has_value())
+        {
+            return std::unexpected(*error);
+        }
+    }
+
+    return GetPresetKeysMessage{.startsWith = json["startsWith"] | ""};
 }
 
 [[nodiscard]] inline std::expected<SetPresetValueMessage, MessageDispatchError>
 parseSetPresetValueMessage(const JsonObjectConst& json, const MessageContext&)
 {
     ValidationBuilder validation;
-    validation.requireStringNotEmpty(json, "key")
-        .requireObjectField(json, "value", "Field 'value' must be a JSON object");
+    validation.requireStringNotEmpty(json, "key").requireStringNotEmpty(json, "value");
     if (const auto error = validation.firstError(); error.has_value())
     {
-        return std::unexpected(std::move(*error));
+        return std::unexpected(*error);
     }
 
     if (const auto error = validatePresetKeyField("key", json); error.has_value())
     {
-        return std::unexpected(std::move(*error));
+        return std::unexpected(*error);
     }
 
-    const JsonObjectConst valueObject = json["value"].as<JsonObjectConst>();
-    std::vector<char> buffer(measureJson(valueObject) + 1, '\0');
-    const std::size_t bytesWritten = serializeJson(valueObject, buffer.data(), buffer.size());
-    if (bytesWritten > PresetValueStore::MaxValueBytes)
+    const std::string_view value = json["value"] | "";
+    if (value.size() > PresetValueStore::MaxValueBytes)
     {
         return std::unexpected(MessageDispatchError::failed(0, std::string(MessagePayloadInvalidCode),
                                                             "Preset value exceeds the maximum supported size"));
@@ -74,7 +159,7 @@ parseSetPresetValueMessage(const JsonObjectConst& json, const MessageContext&)
 
     return SetPresetValueMessage{
         .key = json["key"] | "",
-        .valueJson = std::string(buffer.data(), bytesWritten),
+        .value = std::string(value),
     };
 }
 
@@ -83,7 +168,7 @@ parseRemovePresetValueMessage(const JsonObjectConst& json, const MessageContext&
 {
     if (const auto error = validatePresetKeyField("key", json); error.has_value())
     {
-        return std::unexpected(std::move(*error));
+        return std::unexpected(*error);
     }
 
     return RemovePresetValueMessage{.key = json["key"] | ""};
@@ -93,8 +178,6 @@ parseRemovePresetValueMessage(const JsonObjectConst& json, const MessageContext&
 handleGetPresetKeysMessage(const PresetValueStore& presetValueStore, GetPresetKeysMessage&& message,
                            const MessageContext& context)
 {
-    (void)message;
-
     if (!presetValueStore.ready())
     {
         return std::unexpected(std::vector{MessageDispatchError::failed(
@@ -104,7 +187,7 @@ handleGetPresetKeysMessage(const PresetValueStore& presetValueStore, GetPresetKe
     return PresetKeysSnapshot{
         .schemaVersion = 1,
         .stateVersion = presetValueStore.stateVersion(),
-        .keys = presetValueStore.keys(),
+        .keys = presetValueStore.keys(message.startsWith),
     };
 }
 
@@ -118,13 +201,13 @@ handleGetPresetValueMessage(const PresetValueStore& presetValueStore, GetPresetV
             context.correlationId, "PRESET_STORE_UNAVAILABLE", "Preset value store is not initialized")});
     }
 
-    const auto valueJson = presetValueStore.getValueJson(message.presetKey);
+    const auto value = presetValueStore.getValue(message.presetKey);
     return PresetValueSnapshot{
         .schemaVersion = 1,
         .stateVersion = presetValueStore.stateVersion(),
         .key = std::move(message.presetKey),
-        .found = valueJson.has_value(),
-        .valueJson = valueJson.value_or(std::string{}),
+        .found = value.has_value(),
+        .value = value.value_or(std::string{}),
     };
 }
 
@@ -138,7 +221,7 @@ handleSetPresetValueMessage(PresetValueStore& presetValueStore, SetPresetValueMe
             context.correlationId, "PRESET_STORE_UNAVAILABLE", "Preset value store is not initialized")});
     }
 
-    if (!presetValueStore.setValueJson(message.key, message.valueJson))
+    if (!presetValueStore.setValue(message.key, message.value))
     {
         return std::unexpected(std::vector{MessageDispatchError::failed(
             context.correlationId, "PRESET_STORE_WRITE_FAILED", "Preset value could not be persisted")});
@@ -182,13 +265,19 @@ handleRemovePresetValueMessage(PresetValueStore& presetValueStore, RemovePresetV
                Detail::PresetValueOwner,
                HandlerRegistration<GetPresetKeysMessage>{
                    .messageId = GetPresetKeysMessage::MessageId,
-                   .messageSchema = {},
+                   .messageSchema = GetPresetKeysMessage::JsonSchema,
                    .responseSchema = PresetKeysSnapshot::JsonSchema,
+                   .transportBindings = Control::makeRequestReplyTransportBindings(
+                       GetPresetKeysMessage::MessageId,
+                       {Control::makeHttpGetTransportBinding(
+                           "/presets/keys",
+                           {Control::makeTransportBindingParameter("query", "startsWith", "startsWith", false)})}),
                    .invoke = [&presetValueStore](GetPresetKeysMessage&& message, const MessageContext& context)
                        -> MessageDispatchResult<PresetKeysSnapshot>
                    { return Detail::handleGetPresetKeysMessage(presetValueStore, std::move(message), context); },
-                   .deserializePayload = [](JsonObjectConst, const MessageContext&)
-                       -> std::expected<GetPresetKeysMessage, MessageDispatchError> { return GetPresetKeysMessage{}; },
+                   .deserializePayload = [](JsonObjectConst payload, const MessageContext& context)
+                       -> std::expected<GetPresetKeysMessage, MessageDispatchError>
+                   { return Detail::parseGetPresetKeysMessage(payload, context); },
                    .serializeResult = [](PresetKeysSnapshot snapshot,
                                          const MessageContext&) -> std::expected<JsonDocument, MessageDispatchError>
                    { return serializePresetKeysSnapshot(snapshot); },
@@ -199,6 +288,11 @@ handleRemovePresetValueMessage(PresetValueStore& presetValueStore, RemovePresetV
                    .messageId = GetPresetValueMessage::MessageId,
                    .messageSchema = GetPresetValueMessage::JsonSchema,
                    .responseSchema = PresetValueSnapshot::JsonSchema,
+                   .transportBindings = Control::makeRequestReplyTransportBindings(
+                       GetPresetValueMessage::MessageId,
+                       {Control::makeHttpGetTransportBinding(
+                           "/presets/value",
+                           {Control::makeTransportBindingParameter("query", "presetKey", "presetKey")})}),
                    .invoke = [&presetValueStore](GetPresetValueMessage&& message, const MessageContext& context)
                        -> MessageDispatchResult<PresetValueSnapshot>
                    { return Detail::handleGetPresetValueMessage(presetValueStore, std::move(message), context); },
@@ -215,6 +309,8 @@ handleRemovePresetValueMessage(PresetValueStore& presetValueStore, RemovePresetV
                    .messageId = SetPresetValueMessage::MessageId,
                    .messageSchema = SetPresetValueMessage::JsonSchema,
                    .responseSchema = PresetMutationResponse::JsonSchema,
+                   .transportBindings = Control::makeRequestReplyTransportBindings(
+                       SetPresetValueMessage::MessageId, {Control::makeHttpPutTransportBinding("/presets/value")}),
                    .invoke = [&presetValueStore](SetPresetValueMessage&& message, const MessageContext& context)
                        -> MessageDispatchResult<PresetMutationResponse>
                    { return Detail::handleSetPresetValueMessage(presetValueStore, std::move(message), context); },
@@ -231,6 +327,9 @@ handleRemovePresetValueMessage(PresetValueStore& presetValueStore, RemovePresetV
                    .messageId = RemovePresetValueMessage::MessageId,
                    .messageSchema = RemovePresetValueMessage::JsonSchema,
                    .responseSchema = PresetMutationResponse::JsonSchema,
+                   .transportBindings = Control::makeRequestReplyTransportBindings(
+                       RemovePresetValueMessage::MessageId,
+                       {Control::makeHttpDeleteTransportBinding("/presets/value")}),
                    .invoke = [&presetValueStore](RemovePresetValueMessage&& message, const MessageContext& context)
                        -> MessageDispatchResult<PresetMutationResponse>
                    { return Detail::handleRemovePresetValueMessage(presetValueStore, std::move(message), context); },

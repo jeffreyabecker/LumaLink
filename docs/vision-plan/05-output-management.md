@@ -243,7 +243,7 @@ Selection policy:
 
 ### Boot
 
-1. Load `outputs.msgpack` via `ConfigurationManager` and the rendering-owned codec helpers.
+1. Load `outputs.msgpack` via `ConfigurationManager` and the rendering-owned free codec functions.
 2. Validate against schema.
 3. Build output runtimes and claim resources through `HardwareManager`.
 4. Initialize each output surface.

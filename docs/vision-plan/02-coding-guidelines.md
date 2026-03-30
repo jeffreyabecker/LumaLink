@@ -27,6 +27,16 @@ LumaWave include policy:
 - Do not expose LumaWave types from PicoLED public headers when avoidable.
 - In `.cpp` files and other private implementation seams, prefer the narrowest LumaWave headers needed for the concrete types in use.
 
+Platform abstraction placement policy:
+
+- Put shared in-tree platform abstraction seams under `src/platform/`.
+- Put concrete firmware adapters, firmware bootstrap bindings, and firmware transport bindings under `src/platform/arduino/`, and concrete host adapters and host bootstrap bindings under `src/platform/native/`.
+- Keep domain owners such as managers, modules, and render code dependent on those seams rather than burying platform adapter types inside subsystem folders such as `kernel/`.
+- Prefer includes such as `#include "platform/IFileSystem.h"` and `#include "platform/IByteStream.h"` for the project compatibility headers over the shared HttpServerAdvanced seams.
+- Treat `platform/IByteStream.h` as a compatibility include over `HttpServerAdvanced::IByteChannel`; do not introduce a second long-lived PicoLED-specific byte-channel contract for the shared serial path.
+- Treat `platform/IFileSystem.h` as a compatibility include over `HttpServerAdvanced::IFileSystem`; do not reintroduce a second PicoLED-owned filesystem interface when adapter-local helpers are sufficient.
+- Keep board-specific GPIO indicators such as the builtin LED behind explicit platform adapters under `src/platform/arduino/` rather than referencing board macros or direct pin APIs from shared runtime code.
+
 Canonical color alias policy:
 
 - Use `PicoLED::Color` as the single project alias for `lw::Rgbcw16Color`.
@@ -69,7 +79,7 @@ private:
 | **Local variables** | `camelCase` | `segmentCount`, `frameDelay` |
 | **Member variables** | `camelCase_` with trailing underscore | `brightness_`, `stripView_` |
 | **Constants / Enums** | `PascalCase` enum type, `PascalCase` values | `enum class PinOwner { StripOutput, Button }` |
-| **Macros** | `UPPER_SNAKE_CASE` | `MODULE_DISABLE_MQTT` |
+| **Macros** | `UPPER_SNAKE_CASE` | `PICOLED_ENABLE_MODULE_SERIAL_CONTROL` |
 | **Template parameters** | `PascalCase` | `template <typename THandler>` |
 | **File names** | `PascalCase.h` / `PascalCase.cpp` | `OutputManager.h`, `WiFiModule.cpp` |
 
@@ -102,6 +112,9 @@ private:
 
 - Prefer `static constexpr` constants in C++ code over direct macro usage whenever possible.
 - Use macros primarily as compile-time override hooks for PlatformIO/build flags.
+- For target selection and module gating, include `PicoLedBuild.h` and prefer the canonical build-profile macros there over raw environment macros such as `ARDUINO_BUILD`, `NATIVE_BUILD`, `NATIVE_APP`, or `NATIVE_TESTS`.
+- Use `PICOLED_PLATFORM_ARDUINO` or `PICOLED_PLATFORM_NATIVE` to select platform adapters, `PICOLED_ENTRY_*` macros to guard entrypoints, and `PICOLED_ENABLE_MODULE_*` macros to include or exclude built-in modules from the compiled registry.
+- Treat the raw environment macros as compatibility inputs owned by the PlatformIO environment files rather than as the preferred condition surface for new code.
 - Define every overrideable compiler constant using this pattern:
 
 ```cpp
@@ -254,16 +267,17 @@ using ConfigResult = std::expected<JsonDocument, ConfigError>; // via include/ex
 ## Typed Config Models
 
 - If a configuration slice has a dedicated shape, represent it with a dedicated class or struct instead of manipulating `JsonObject` fields inline at the call site.
-- Typed config classes should expose explicit owner-side codec helpers close to the owning domain type or store.
+- Typed config classes should use explicit owner-side free codec functions with concrete names placed close to the owning domain type or store.
 - `ConfigurationManager` should only move opaque document bytes through `readDocument()`, `writeDocument()`, and `removeDocument()`.
+- Any typed, templated, or trait-backed persistence helpers on `ConfigurationManager` are deprecated and out of bounds. Do not add or reintroduce APIs such as `readConfig<T>(...)`, `writeConfig<T>(...)`, `readJson<T>(...)`, `writeJson<T>(...)`, or any `JsonContractTraits<T>` or `DocumentTraits`-driven persistence wrapper around the manager.
 - Owner-side codecs may still use ArduinoJson for JSON or MessagePack, but codec choice belongs to the owning domain rather than `ConfigurationManager`.
-- Use direct `JsonObject` field access only inside an owner-side codec or for intentionally dynamic, schema-less payloads.
-- Do not use trait-based JSON serialization or deserialization such as `JsonContractTraits<T>` for firmware-owned models, message contracts, read models, or msgbus message results.
+- Use direct `JsonObject` field access only inside owner-side free codec functions or for intentionally dynamic, schema-less payloads.
+- Do not use trait-based JSON or MessagePack serialization patterns such as `JsonContractTraits<T>`, `DocumentTraits`, or similar specialization-driven codec systems for firmware-owned models, configuration DTOs, message contracts, read models, or msgbus message results.
 - Do not use member-owned JSON codec methods such as static `T::fromJsonObject(...)`, `writeJsonObject(...)`, or instance `toJsonObject()` for new firmware-owned models or msgbus message types.
-- Prefer explicit free codec functions with domain-owned names and placement, such as `parseControlCatalogSnapshot(...)`, `parseSegmentStateMessage(...)`, and `toJsonDocument(const T&)` next to the owning type or boundary.
-- Add only the codec direction the owning boundary actually needs. By default, `TMessage` request types should not grow a `toJsonDocument(const TMessage&)` helper, and `TResponse` result types should not grow `parseThing(const JsonObjectConst&)` helpers unless a real caller in the same change needs that reverse direction.
+- Prefer explicit free codec functions with domain-owned names and placement, such as `parseControlCatalogSnapshot(...)`, `serializeControlCatalogSnapshot(...)`, `readWifiConfigDocument(...)`, `writeWifiConfigDocument(...)`, and `parseSegmentStateMessage(...)` next to the owning type or boundary.
+- Add only the codec direction the owning boundary actually needs. By default, request DTOs should not grow outbound serializer helpers, and response DTOs should not grow inbound parser helpers, unless a real caller in the same change needs that reverse direction.
 - Do not add reverse-direction codecs "for completeness", future-proofing, symmetry, or test convenience when no live caller needs them.
-- `toJsonDocument(const T&)` should return a fresh `JsonDocument` directly; do not route new codecs through `JsonObject` return values backed by mutable cached state inside the model.
+- Serializer free functions should return a fresh `JsonDocument` directly when a document result is needed; do not route new codecs through `JsonObject` return values backed by mutable cached state inside the model.
 - For `src/msgbus/` specifically, JSON transport serialization belongs to explicit boundary-owned free codec functions, not to trait specializations or member codec methods.
 
 ## Msgbus Implementation Rules
