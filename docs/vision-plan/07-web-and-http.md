@@ -8,6 +8,7 @@ Architecture rule:
 
 - The HTTP/REST control surface is hosted by the `http` module.
 - Static web content serving and frontend-serving middleware configuration are owned by the `web_frontend` module.
+- The entire browser frontend build is gated by the `web_frontend` module; if it is not enabled in `modules.json`, browser frontend asset generation should be skipped.
 - The browser UI is a peer client of the same command/query contracts and should be extended through module metadata and `ui.extensions.*` contributions.
 - Frontend extension contracts for navigation, component registration, and theming are defined in [../usage/web-ui-module-integration-architecture.md](../usage/web-ui-module-integration-architecture.md).
 - Serial, DDP, HTTP, and web-facing control surfaces all participate through the module system rather than through a special out-of-band control path.
@@ -152,6 +153,7 @@ Frontend delivery rule:
 
 - Do not rely on server-generated frontend routes or page templates.
 - Prefer a static shell plus ordinary JSON/bootstrap payloads for device-specific values such as display name, transport paths, or feature availability.
+- Only build and ship browser frontend assets for module sets that include `web_frontend`.
 - Keep frontend composition in the browser runtime.
 
 ```json

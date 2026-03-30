@@ -8,8 +8,8 @@ This document is intentionally narrow. It covers:
 
 - module-owned frontend source layout,
 - build-time metadata inputs,
-- generation of aliases and other frontend manifests,
-- shell ownership of navigation, route metadata, and theme baselines,
+- generation of aliases and navigation manifests,
+- shell ownership of navigation hierarchy, routes, and theme baselines,
 - static output into `data/www`.
 
 It does not define a server-side frontend routing model. PicoLED's browser UI is a static shell built during the web build and served as static assets.
@@ -20,7 +20,8 @@ Frontend module integration is a build-time concern.
 
 - Modules are organizational units selected into a build.
 - Module-owned frontend code is compiled into the web bundle for that build.
-- Navigation structure, route ownership, and theme baselines should be derived from build inputs, not discovered from the server at page load.
+- Navigation structure should be derived from build inputs, not discovered from the server at page load.
+- Route ownership and theme baselines remain shell-owned concerns unless a later design proves they need a broader contract.
 - The server should serve static assets, APIs, and websocket endpoints. It should not act as a frontend composition engine.
 
 This matches the project's embedded targets. Changing the module set means producing a different build.
@@ -34,6 +35,8 @@ The frontend build is derived from a small set of authoritative inputs.
 - `modules.json` defines which modules participate in the current build.
 - Each module provides `modules/<module-name>/module.json` metadata.
 - Module inclusion is gated by build configuration and module metadata, not runtime discovery.
+- The entire browser-frontend build is gated by the `web_frontend` module.
+- If `web_frontend` is not selected in `modules.json`, the web UI build should be skipped and no browser frontend assets should be emitted for that build.
 
 ### Frontend Source Ownership
 
@@ -43,21 +46,279 @@ The frontend build is derived from a small set of authoritative inputs.
 
 ### Build Tooling
 
+- `web_frontend` is the build gate for the browser UI. Other modules may contribute frontend code or navigation metadata only when that module is enabled.
 - `tools/gen_web_module_aliases.py` reads the build-selected module set and produces frontend alias metadata.
-- Vite consumes generated metadata and compiles the shell plus module-owned frontend code into static output.
+- A frontend generator should also emit navigation metadata from module declarations.
+- Vite consumes generated metadata and compiles the shell plus module-owned frontend code into static output only for builds where `web_frontend` is enabled.
 
 ## High-Level Pipeline
 
 ```text
 modules.json + modules/*/module.json
-  -> frontend metadata generators
-    -> generated aliases / manifests / route metadata
-      -> Vite build
-        -> static assets in data/www
-          -> device serves static shell
+  -> check whether web_frontend is enabled
+    -> if disabled: skip browser frontend build
+    -> if enabled:
+      -> frontend metadata generators
+        -> generated aliases / navigation manifests
+          -> Vite build
+            -> static assets in data/www
+              -> device serves static shell
 ```
 
-The browser runtime composes UI from assets and manifests that were already selected and validated at build time.
+The browser runtime enhances and hydrates UI from assets and manifests that were already selected and validated at build time.
+
+## HTML Transformation Phases
+
+This section explains where navigation-related HTML is actually composed.
+
+The important distinction is:
+
+- build time produces the shell HTML entry point, generated manifests, and static navigation HTML,
+- browser runtime code binds behavior and live state onto that pre-rendered shell,
+- the server only serves the resulting static files.
+
+The current target model is not server-side HTML composition and not module-owned page templating.
+
+### Phase 0 - Metadata Preparation
+
+Before Vite processes `web/index.html`, project tooling prepares the build inputs:
+
+- selected modules from `modules.json`,
+- per-module `module.json`,
+- generated alias metadata,
+- generated navigation metadata,
+- generated diagnostics when validation fails.
+
+Before any of that work runs, the build should first check whether the `web_frontend` module is enabled. If it is not enabled, the browser frontend build should terminate early as an intentional no-op.
+
+If metadata is invalid, the build should fail here rather than trying to continue into HTML or bundle transforms.
+
+### Phase 1 - Shell HTML Entry Processing
+
+Vite treats `web/index.html` as a build entry point.
+
+For a larger static site, this should generalize to one or more shell-owned HTML entry files, with each page entry declaring which shell template it wants to use.
+
+At this phase, the HTML file should remain intentionally small:
+
+- document head metadata,
+- one root app mount or shell page slot such as `<main id="app"></main>`,
+- the shell module entry script.
+
+This phase is appropriate for:
+
+- title or meta tag updates,
+- adding script or link tags,
+- resolving a shell template identifier for the current HTML page,
+- stamping page context such as nav root and current page,
+- injecting static build-time tags into the HTML entry.
+
+This phase may compose shell-owned layout chrome into the page and stamp the shell page context, but final static navigation markup should be produced during the build, not invented later by the server.
+
+### Phase 2 - Module Graph Resolution And Bundling
+
+After HTML entry processing, Vite resolves the shell's JavaScript module graph:
+
+- `src/main.js` and shell-owned modules,
+- generated JSON artifacts such as navigation metadata,
+- module-owned code reached through generated aliases such as `@modules/composite`.
+
+This is where coarse module entry points become bundle inputs. It is not a page-template expansion phase.
+
+### Phase 3 - Static Asset Emission
+
+Vite emits the processed `index.html`, JavaScript, CSS, and other static assets into `data/www`.
+
+At the end of this phase, the filesystem contains:
+
+- one or more processed shell HTML entries,
+- one or more JS bundles,
+- CSS assets,
+- generated JSON artifacts needed by the shell at startup.
+
+The emitted HTML should still be shell-owned chrome plus page context and mount points, including shell-rendered navigation markup derived from validated manifests rather than from module templates.
+
+### Phase 4 - Browser Runtime Enhancement
+
+Navigation HTML should already exist in the emitted page before the browser runs application code.
+
+The shell should:
+
+- read the baked page context,
+- bind event handlers onto pre-rendered shell navigation,
+- attach active-state classes or other page-local markers if needed,
+- hydrate shell-owned interactive regions,
+- bind nav selection to shell-owned route and view policy.
+
+Under this model, modules contribute navigation metadata and coarse feature code, but they do not contribute HTML templates that directly rewrite shell structure.
+
+## Static Page Generation Model
+
+This section defines how shell-owned static HTML pages should be produced.
+
+### Shell Template Ownership
+
+Shell templates should be exposed only by shell-owned code.
+
+The shell should define a small template registry with stable template ids such as:
+
+- `app-shell`,
+- `settings-shell`,
+- `bare-shell`.
+
+At the architecture level, a shell template is a named layout transform that defines:
+
+- the outer page chrome,
+- the fixed shell containers,
+- the static navigation container and navigation markup rules,
+- the shell slot where page content mounts,
+- optional shell containers for navigation, header, footer, or diagnostics.
+
+Templates should remain shell-owned and shell-versioned. Modules should not register or mutate templates in this first architecture.
+
+### How The Shell Exposes Templates
+
+The shell should expose templates through a shell-owned template registry used by build tooling.
+
+Conceptually, the registry maps a template id to a layout transform.
+
+Example conceptual shape:
+
+```js
+{
+  'app-shell': {
+    description: 'Default application chrome with navigation and content panes'
+  },
+  'settings-shell': {
+    description: 'Settings-focused shell with the settings navigation branch active'
+  }
+}
+```
+
+The exact implementation can be:
+
+- a small repo-owned Vite plugin using `transformIndexHtml`,
+- a shell-owned JavaScript registry consumed by that plugin,
+- or a shell-owned prebuild step that rewrites HTML entry files before Vite continues.
+
+The important rule is that template ownership stays in shell code, not in module metadata.
+
+### How An HTML File Specifies Which Template To Use
+
+Each HTML page should declare its template explicitly using shell-owned metadata in the HTML source.
+
+Use one canonical mechanism. The recommended mechanism is `<meta>` tags in the page `<head>` because they are easy to inspect and easy for a Vite HTML transform to read.
+
+Recommended metadata:
+
+```html
+<meta name="picoled:shell-template" content="app-shell" />
+```
+
+Example page entry:
+
+```html
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="picoled:shell-template" content="app-shell" />
+  <title>PicoLED UI</title>
+</head>
+<body>
+  <main data-shell-slot="page"></main>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
+```
+
+If the tag is missing, the build should either:
+
+- fall back to one documented default such as `app-shell`, or
+- fail with an explicit build error.
+
+The stricter option is preferred once more than one shell template exists.
+
+### How An HTML File Specifies Nav Root And Current Page
+
+Each page should also declare the shell context needed for navigation rendering.
+
+Recommended metadata:
+
+```html
+<meta name="picoled:nav-root" content="root.tools" />
+<meta name="picoled:current-page" content="tools.composite" />
+```
+
+Meaning:
+
+- `picoled:nav-root` identifies which navigation branch should be treated as the active shell root for the page,
+- `picoled:current-page` identifies the current page or nav entry id that should be highlighted as active.
+
+This metadata is shell-owned page context. It is not module-owned route metadata.
+
+### HTML Transformation Flow For Static Pages
+
+For each HTML page entry, the build should perform the following steps:
+
+1. Read the page source HTML.
+2. Read `picoled:shell-template`, `picoled:nav-root`, and `picoled:current-page` from the page metadata.
+3. Validate that the requested shell template exists.
+4. Validate that the nav-root and current-page identifiers are structurally valid for the generated navigation manifest.
+5. Build the relevant static navigation HTML from the validated navigation manifest plus the selected page context.
+6. Apply the selected shell template to inject shell-owned chrome, navigation markup, and placeholders.
+7. Stamp the resolved page context into the emitted HTML in a form the runtime can read.
+7. Let Vite continue normal script, asset, and CSS processing.
+
+This keeps page authorship declarative while leaving composition policy in shell-owned tooling.
+
+### What The Emitted HTML Should Contain
+
+After static generation, each emitted HTML page should contain:
+
+- shell-owned outer layout,
+- shell-rendered navigation HTML,
+- shell placeholders such as content containers,
+- baked page context for template id, nav root, and current page,
+- the shell entry script.
+
+The emitted HTML should not contain:
+
+- server-generated navigation trees,
+- module-authored page templates that rewrite shell chrome,
+- ad hoc per-module routing policy.
+
+### Runtime Use Of Baked Page Context
+
+At browser startup, shell runtime code should read the baked page context from the emitted HTML.
+
+That can be done through:
+
+- retained `<meta>` tags,
+- or shell-stamped `data-*` attributes on the root shell container,
+- or a small inline JSON bootstrap blob owned by the shell.
+
+The simplest first choice is to preserve the page `<meta>` tags and let the shell read them at startup.
+
+The runtime should use those values to:
+
+- confirm or refine the active navigation branch state,
+- confirm or refine the current page highlight state,
+- choose any shell-owned layout behavior tied to the selected template.
+
+It should not need to ask the server which template or nav state belongs to the page.
+
+### Phase 5 - Runtime Data Hydration
+
+After the shell is mounted, ordinary runtime API/bootstrap calls may provide live device state such as:
+
+- device name,
+- health summaries,
+- websocket endpoints,
+- feature availability.
+
+That runtime data can affect visibility or status indicators inside the already-composed shell, but it should not redefine navigation ownership or rebuild the route map from server-issued descriptors.
 
 ## Ownership Boundaries
 
@@ -65,8 +326,8 @@ The browser runtime composes UI from assets and manifests that were already sele
 
 - application bootstrap,
 - navigation tree structure,
-- route registry and conflict policy,
-- layout primitives and named slots,
+- route registry and route-to-view mapping,
+- layout primitives,
 - shared state containers,
 - theme token graph,
 - diagnostics for rejected or conflicting contributions.
@@ -74,9 +335,9 @@ The browser runtime composes UI from assets and manifests that were already sele
 ### Module Frontend Owns
 
 - module-local views and components,
-- declarative contribution metadata,
-- module-scoped CSS and theme tokens,
-- code behind declared shell extension points.
+- declarative navigation metadata,
+- one coarse-grained web entry point for build inclusion,
+- any helper code imported through that web entry point.
 
 ### Server Owns
 
@@ -86,6 +347,42 @@ The browser runtime composes UI from assets and manifests that were already sele
 - optional SPA fallback to `index.html` for frontend browser routes.
 
 The server does not own frontend route composition, navigation generation, or page-template generation.
+
+## Lightweight Module Contract
+
+WUI-01 should stay intentionally small.
+
+Each module should be able to do only two frontend-facing things:
+
+- contribute one coarse-grained web entry point to the build,
+- add one or more navigation items into the shell-owned navigation tree.
+
+The module contract should therefore stay close to this shape:
+
+```json
+{
+  "web": {
+    "entry": "index.js",
+    "navigation": [
+      {
+        "id": "tools.composite",
+        "label": "Composite",
+        "parentId": "root.tools",
+        "order": 30
+      }
+    ]
+  }
+}
+```
+
+Design constraints:
+
+- `web.entry` is coarse-grained. It opts the module's `web/` folder into the build and acts as the shell import root for anything the shell needs from that module.
+- Modules do not declare routes directly in this first contract. The shell maps navigation ids to routes and views using shell-owned policy.
+- Modules do not contribute arbitrary slots, page templates, or theme mutation hooks in this first contract.
+- Modules do not describe fine-grained file lists. If a module has a web entry, its frontend code is treated as a normal build input under `modules/<module-name>/web/`.
+
+This keeps module metadata small and keeps the shell in charge of composition policy.
 
 ## Build-Time Integration Contracts
 
@@ -105,6 +402,7 @@ Rules:
 - Only modules selected into the current build appear in generated alias output.
 - Alias generation should fail clearly when metadata references missing frontend entry points.
 - Generated alias files are build artifacts and should not be hand-edited.
+- Alias generation should stay coarse-grained: one module entry seam is preferred over per-file metadata.
 
 ### Navigation Metadata
 
@@ -115,7 +413,7 @@ Goals:
 - no page-load discovery request just to know what navigation exists,
 - deterministic ordering,
 - deterministic conflict detection,
-- one place to validate route ownership.
+- one place to validate navigation ownership before shell route mapping happens.
 
 Suggested generated shape:
 
@@ -126,43 +424,112 @@ Suggested generated shape:
     {
       "id": "settings.http",
       "label": "HTTP",
-      "route": "/settings/http",
       "parentId": "root.settings",
       "sourceModule": "http",
-      "order": 20,
-      "present": true
+      "order": 20
     }
   ]
 }
 ```
 
-### Route Metadata
+Generator validation should focus on:
 
-Route ownership should also be a build-time artifact.
-
-Generators should validate:
-
-- duplicate routes,
 - duplicate contribution identifiers,
 - invalid parent relationships,
-- unsupported target kinds,
+- ordering stability,
 - references to modules not selected into the build.
 
-The browser runtime may still decide whether to show or hide route-linked UI based on live device state, but route registration itself is not a server responsibility.
+Any of those failures should abort the build with an explicit error.
+
+Routes remain shell-owned. The shell can map navigation ids or module ids onto routes using one central policy instead of pushing route design into every module.
+
+### Generated Artifact Shapes
+
+The first manifest contract should stay minimal.
+
+#### Alias Artifact
+
+Suggested shape:
+
+```json
+{
+  "contractVersion": 1,
+  "generatedBy": "tools/gen_web_module_aliases.py",
+  "aliases": {
+    "composite": "modules/composite/web",
+    "render_stream": "modules/render_stream/web"
+  }
+}
+```
+
+This artifact exists only to map build-selected module names onto coarse web import roots.
+
+#### Navigation Artifact
+
+Suggested shape:
+
+```json
+{
+  "contractVersion": 1,
+  "generatedBy": "tools/gen_web_module_aliases.py",
+  "entries": [
+    {
+      "id": "tools.composite",
+      "label": "Composite",
+      "parentId": "root.tools",
+      "order": 30,
+      "sourceModule": "composite"
+    }
+  ]
+}
+```
+
+Keep navigation entries flat. The shell should build the displayed hierarchy from a validated flat list rather than consume a second nested representation.
+
+#### Diagnostics Artifact
+
+Suggested shape:
+
+```json
+{
+  "contractVersion": 1,
+  "generatedBy": "tools/gen_web_module_aliases.py",
+  "errors": [
+    {
+      "code": "duplicate-navigation-id",
+      "message": "Navigation id 'tools.composite' is declared by more than one module.",
+      "sourceModule": "composite",
+      "metadataPath": "modules/composite/module.json",
+      "field": "web.navigation[0].id"
+    }
+  ]
+}
+```
+
+This artifact is for diagnostics and testing. It does not make invalid metadata recoverable at runtime.
+
+### Minimal Generator Inputs
+
+The generator should consume only:
+
+- selected modules from `modules.json`,
+- the enabled or disabled state of the `web_frontend` module,
+- resolved module paths,
+- each selected module's `module.json`,
+- `web.entry`,
+- `web.navigation[]`,
+- shell-owned root navigation ids,
+- strict validation rules.
+
+It should not consume route definitions, theme tokens, or slot metadata in this first contract.
+
+If `web_frontend` is disabled, generators that exist only to support the browser UI should skip work rather than emitting partial browser artifacts.
 
 ### Theme Baselines
 
-Theme baselines should be generated at build time from shell defaults plus module token contributions.
+Theme baselines should stay shell-owned in this first contract.
 
-Use build-time generation for:
-
-- token namespaces,
-- default variants,
-- stable semantic token names,
-- module-scoped CSS imports,
-- baseline theme manifests.
-
-Keep runtime theme data narrow. If the client needs device-specific values such as display name or active theme name, fetch them as ordinary JSON/bootstrap data rather than as server-authored page templates.
+If the project later proves that module-scoped theme tokens are needed, they should be added as a separate follow-on contract rather than bundled into the minimal WUI-01 metadata shape.
 
 ## Contribution Model
 
@@ -171,9 +538,7 @@ The shell should accept declarative contribution metadata from modules and compi
 Typical contribution areas:
 
 - navigation entries,
-- route-to-view bindings,
-- slot/component registration metadata,
-- theme token additions.
+- one module entry point that the shell can import from as needed.
 
 The important architectural point is that these are build inputs. They are not runtime-loadable plugins.
 
@@ -184,9 +549,7 @@ The browser shell may still use registries internally, but those registries shou
 Useful registries include:
 
 - navigation registry,
-- route registry,
-- component registry,
-- theme registry.
+- shell-owned route registry.
 
 Those registries should provide:
 
@@ -209,21 +572,80 @@ Guidance:
 
 - keep frontend integration deterministic and build-only,
 - prefer generated JSON/manifests over ad hoc codegen hidden inside app startup,
+- keep the metadata contract coarse-grained and easy to audit,
 - keep output suitable for embedded static serving,
 - preserve framework-free browser code unless the project explicitly changes direction.
+
+### Built-In Vite Capabilities To Prefer
+
+The current architecture does not need a heavy templating or route-generation plugin.
+
+Useful built-in Vite capabilities are:
+
+- `index.html` as the native build entry,
+- the `transformIndexHtml` hook for small build-time tag injection or HTML rewriting,
+- JSON imports for generated manifest files,
+- alias resolution for coarse module entry points,
+- `import.meta.glob` if the shell ever needs controlled file discovery inside shell-owned code.
+
+For this project, the most relevant built-in hook is `transformIndexHtml`.
+
+It can help with:
+
+- injecting build metadata tags,
+- injecting a bootstrap script tag,
+- stamping static shell placeholders,
+- resolving per-page shell template metadata,
+- applying shell-owned layout transforms to HTML entry files,
+- injecting shell-rendered navigation markup into page templates,
+- small HTML rewrites that should happen before the bundle is emitted.
+
+It should not be treated as the main navigation composition mechanism. Navigation HTML should still be rendered by shell JavaScript from `navigation.generated.json`.
+It should be treated as the shell-entry transformation mechanism. Navigation structure should be rendered into the emitted HTML at build time from validated manifests, while runtime JavaScript handles interactivity and live state.
+
+### Recommendation On Plugins
+
+There does not appear to be an out-of-the-box Vite plugin that cleanly matches this repo's lightweight contract better than Vite's built-in features.
+
+Why:
+
+- route-generation plugins are usually file-system-router oriented, which conflicts with shell-owned route policy,
+- HTML templating plugins are usually aimed at variable substitution or page-template expansion, which is broader than this project's needs,
+- this project already has explicit build-time metadata generation outside Vite, so a small inline Vite plugin or plain config hook is a better fit than a generic plugin framework.
+
+Recommendation:
+
+- keep metadata generation in repo-owned Python tooling,
+- keep HTML entry transforms minimal,
+- use Vite's built-in `transformIndexHtml` hook only for small shell-entry transforms,
+- use a small repo-owned Vite plugin for shell-template application if static pages need shell chrome expansion,
+- keep navigation markup generation in build-time shell transforms rather than in server logic,
+- keep runtime code focused on interactivity, activation state, and live-data hydration.
 
 ## Static Output Contract
 
 The result of the web build is a static artifact set written to `data/www`.
 
+That build should only run when `web_frontend` is enabled in the selected module set.
+
 That output should contain:
 
-- the shell entry HTML,
+- one or more shell-owned HTML entry files,
 - compiled JavaScript,
 - compiled CSS,
 - any generated manifest assets required by the shell at startup.
 
+Each emitted HTML page should carry enough shell-owned metadata to identify:
+
+- which shell template was used,
+- which navigation root is active,
+- which current page id is active.
+
+Each emitted HTML page should also already contain the shell-rendered navigation markup for that page context.
+
 It should not depend on server-generated HTML or server-authored frontend route trees.
+
+If `web_frontend` is disabled, the browser frontend output should be treated as absent by design rather than as a build failure.
 
 ## Runtime Boundary
 
@@ -249,8 +671,10 @@ Inappropriate runtime responsibilities:
 - No runtime module loading or unloading.
 - No server-side frontend routing design.
 - No server-generated page-template system.
-- No module-owned mutation of shell internals outside declared extension points.
+- No module-owned mutation of shell internals outside the minimal shell-owned integration seam.
 - No duplicated ownership between shell manifests and server-issued frontend descriptors.
+- No first-pass module contract for routes, slots, or theme mutation.
+- No module-owned template registry.
 
 ## Recommended Build Outputs
 
@@ -258,8 +682,7 @@ As the frontend grows, prefer explicit generated artifacts such as:
 
 - `web/src/modules/module-aliases.generated.json`
 - `web/src/modules/navigation.generated.json`
-- `web/src/modules/routes.generated.json`
-- `web/src/modules/theme.generated.json`
+- shell-owned HTML entry pages such as `index.html` or future shell page entries
 
 Exact filenames may evolve, but the architectural rule should stay the same: frontend composition metadata is generated before the bundle is built.
 
@@ -269,9 +692,9 @@ Build-time generators should fail fast on:
 
 - missing module web entries,
 - malformed contribution metadata,
-- duplicate route ownership,
 - conflicting navigation identifiers,
-- invalid theme token shapes,
+- unknown shell template ids in page HTML,
+- missing required page context metadata when strict page templates are enabled,
 - references to modules excluded from the current build.
 
 This keeps integration errors in the build, where they are cheap and deterministic, instead of pushing them into browser startup behavior.
@@ -282,9 +705,10 @@ Minimum useful coverage:
 
 - generated aliases match the build-selected module set,
 - generated navigation manifest ordering is deterministic,
-- route conflicts fail generation,
 - excluded modules do not appear in generated frontend metadata,
-- theme baseline generation is deterministic,
+- shell template application produces deterministic HTML output,
+- static navigation HTML is generated deterministically from the manifest plus page context,
+- page metadata for template, nav root, and current page is preserved or stamped correctly,
 - Vite build succeeds with generated artifacts present.
 
 ## Related Documents

@@ -10,9 +10,9 @@ PicoLED uses PlatformIO with the Earlephilhower Arduino-Pico core. The build sys
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
-│  1. Web UI Build (npm run build)                                │
-│     web/src/** ──Vite──► data/www/**                            │
-│     ~5 seconds                                                   │
+│  1. Conditional Web UI Build (only if web_frontend enabled)     │
+│     web/** + modules/*/web/** ──Vite──► data/www/**             │
+│     skipped entirely when web_frontend is disabled              │
 ├─────────────────────────────────────────────────────────────────┤
 │  2. LittleFS Image (automatic via PIO)                          │
 │     data/** ──mklittlefs──► .pio/build/*/littlefs.bin           │
@@ -201,13 +201,27 @@ build_flags =
 
 ## Build Scripts
 
+### Browser Frontend Build Gate
+
+The browser frontend build is controlled by the `web_frontend` module entry in `modules.json`.
+
+Required rule:
+
+- if `web_frontend` is enabled, the web build pipeline may run and emit browser frontend assets into `data/www`,
+- if `web_frontend` is disabled, the browser frontend build should be skipped intentionally,
+- builds that omit `web_frontend` should not be treated as failed simply because browser assets were not emitted.
+
+Other modules may contribute frontend code or navigation metadata only in builds where `web_frontend` is enabled.
+
 ### `tools/build_web_ui.py` — Pre-build Hook
 
-Automatically builds the web UI before firmware compilation:
+The browser frontend pre-build hook should check the selected module set before invoking npm or Vite. If `web_frontend` is disabled, it should skip browser asset generation and return successfully.
+
+Illustrative target behavior:
 
 ```python
 #!/usr/bin/env python3
-"""Pre-build script: ensures web UI is built before firmware compilation."""
+"""Pre-build script: builds browser UI only when web_frontend is enabled."""
 
 import subprocess
 import os
@@ -220,6 +234,18 @@ def build_web_ui(source, target, env):
     project_dir = Path(env["PROJECT_DIR"])
     web_dir = project_dir / "web"
     output_dir = project_dir / "data" / "www"
+    modules_path = project_dir / "modules.json"
+
+    modules = json.loads(modules_path.read_text(encoding="utf-8")).get("modules", [])
+    web_frontend_enabled = any(
+        item.get("name") == "web_frontend" and item.get("enabled") is True
+        for item in modules
+        if isinstance(item, dict)
+    )
+
+    if not web_frontend_enabled:
+        print("web_frontend disabled, skipping browser frontend build")
+        return
 
     # Check if web source is newer than output
     if output_dir.exists():
@@ -248,6 +274,11 @@ def build_web_ui(source, target, env):
 
 env.AddPreAction("buildfs", build_web_ui)
 ```
+
+Current implementation note:
+
+- the checked-in `tools/build_web_ui.py` hook is still more permissive than this target rule and should be brought into line by follow-on work,
+- the architecture and backlog now treat the `web_frontend` gate as the required behavior.
 
 ### `tools/gen_module_list.py` — Build-Time Module Discovery
 
