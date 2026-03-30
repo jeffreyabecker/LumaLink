@@ -42,6 +42,11 @@
       "name": "composite",
       "path": "modules/composite",
       "enabled": true
+    },
+    {
+      "name": "web_frontend",
+      "path": "modules/web_frontend",
+      "enabled": true
     }
   ]
 }

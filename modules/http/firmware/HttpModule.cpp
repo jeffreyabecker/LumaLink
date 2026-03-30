@@ -283,7 +283,6 @@ HttpModule::~HttpModule() = default;
 
 bool HttpModule::initialize(ServiceRegistry& services)
 {
-    filesystem_ = services.find<IFileSystem>(ServiceRegistry::FileSystemServiceTag);
     logger_ = services.find<Logger>(ServiceRegistry::LoggerServiceTag);
     transportFactory_ = services.find<ITransportFactory>(ServiceRegistry::HttpTransportFactoryServiceTag);
     messageBus_ = services.find<MessageBus>(ServiceRegistry::MessageBusServiceTag);
@@ -442,18 +441,6 @@ bool HttpModule::configureRoutes()
     {
         return false;
     }
-
-    if (filesystem_ == nullptr)
-    {
-        return false;
-    }
-
-    webServer->use(HttpServerAdvanced::StaticFiles(*filesystem_,
-                                                   [](HttpServerAdvanced::StaticFilesBuilder& builder)
-                                                   {
-                                                       builder.setRequestPathPrefixes("/", "/api/");
-                                                       builder.setFilesystemContentRoot("/www");
-                                                   }));
 
     HttpServerAdvanced::WebServerConfig& config = webServer->cfg();
 

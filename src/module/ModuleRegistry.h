@@ -10,6 +10,7 @@
 #include "modules/fire/firmware/FireModule.h"
 #include "modules/serial_control/firmware/SerialControlModule.h"
 #include "modules/http/firmware/HttpModule.h"
+#include "modules/web_frontend/firmware/WebFrontendModule.h"
 #include "modules/render_stream/firmware/RenderStreamModule.h"
 #if PICOLED_PLATFORM_ARDUINO
 #include "modules/platform_arduino/firmware/ArduinoModule.h"
@@ -44,6 +45,11 @@ namespace PicoLED
     }
 
     if (!moduleManager.add(ModuleRegistration::create<PicoLED::HttpModule>()))
+    {
+        return false;
+    }
+
+    if (!moduleManager.add(ModuleRegistration::create<PicoLED::WebFrontendModule>()))
     {
         return false;
     }

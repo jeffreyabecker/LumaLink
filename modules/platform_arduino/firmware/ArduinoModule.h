@@ -3,11 +3,7 @@
 #include <memory>
 
 #include "module/Module.h"
-
-namespace HttpServerAdvanced
-{
-class ITransportFactory;
-}
+#include "platform/ITransportFactory.h"
 
 namespace PicoLED
 {
@@ -23,7 +19,7 @@ class ArduinoModule : public Module
     bool configure(ServiceRegistry& services);
 
   private:
-    std::unique_ptr<HttpServerAdvanced::ITransportFactory> transportFactory_{};
+    std::unique_ptr<ITransportFactory> transportFactory_{};
     bool registered_ = false;
 };
 

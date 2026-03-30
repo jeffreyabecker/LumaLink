@@ -1,6 +1,10 @@
 #include "modules/platform_native/firmware/NativeModule.h"
 
-#include <compat/platform/NativeSocketTransport.h>
+#if defined(_WIN32)
+#include <compat/platform/windows/WindowsSocketTransport.h>
+#else
+#include <compat/platform/posix/PosixSocketTransport.h>
+#endif
 
 #include <algorithm>
 #include <array>
@@ -304,7 +308,11 @@ bool NativeModule::initialize(ServiceRegistry& services)
         return false;
     }
 
-    transportFactory_ = HttpServerAdvanced::createNativeSocketTransportFactory();
+    #if defined(_WIN32)
+    transportFactory_ = std::make_unique<HttpServerAdvanced::platform::windows::NativeSocketTransportFactory>();
+    #else
+    transportFactory_ = std::make_unique<HttpServerAdvanced::platform::posix::NativeSocketTransportFactory>();
+    #endif
     if (transportFactory_ == nullptr)
     {
         return false;

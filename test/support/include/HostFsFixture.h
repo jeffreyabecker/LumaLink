@@ -1,11 +1,16 @@
 #pragma once
 
 #include <atomic>
-#include <compat/platform/NativeFileAdapter.h>
 #include <cstdint>
 #include <filesystem>
 #include <string>
 #include <system_error>
+
+#if defined(_WIN32)
+#include <compat/platform/windows/WindowsFileAdapter.h>
+#else
+#include <compat/platform/posix/PosixFileAdapter.h>
+#endif
 
 #include "platform/IFileSystem.h"
 
@@ -47,7 +52,11 @@ class HostFsFixture
 
     std::filesystem::path rootPath_;
     std::string configRoot_{};
-    HttpServerAdvanced::Compat::platform::NativeFS fileSystem_{};
+    #if defined(_WIN32)
+    HttpServerAdvanced::platform::windows::WindowsFs fileSystem_{};
+    #else
+    HttpServerAdvanced::platform::posix::PosixFS fileSystem_{};
+    #endif
 };
 
 } // namespace PicoLED::Test
