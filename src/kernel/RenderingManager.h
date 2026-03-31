@@ -1,5 +1,6 @@
 #pragma once
 
+#include <optional>
 #include <span>
 #include <string_view>
 
@@ -54,6 +55,24 @@ class RenderingManager
     [[nodiscard]] bool setSegmentEffectStages(std::string_view segmentKey,
                                               std::vector<ConfiguredRenderEffectStage> effectStages);
     [[nodiscard]] bool setSegmentDisplay(std::string_view segmentKey, std::vector<Color> colors);
+    [[nodiscard]] bool stageSegment(ConfiguredRenderSegmentState segment);
+    [[nodiscard]] bool stageRemoveSegment(std::string_view segmentKey);
+    [[nodiscard]] bool stageClearSegments();
+    [[nodiscard]] bool stageSegmentRenderMode(std::string_view segmentKey, SegmentRenderMode renderMode);
+    [[nodiscard]] bool stageSegmentPalette(std::string_view segmentKey, std::string paletteSource,
+                                           std::vector<RenderPaletteParameterDto> paletteParameters = {});
+    [[nodiscard]] bool stageSegmentEffectStage(std::string_view segmentKey, uint32_t stageIndex,
+                                               ConfiguredRenderEffectStage effectStage);
+    [[nodiscard]] bool stageRemoveSegmentEffectStage(std::string_view segmentKey, uint32_t stageIndex);
+    [[nodiscard]] bool stageSegmentEffectStages(std::string_view segmentKey,
+                                                std::vector<ConfiguredRenderEffectStage> effectStages);
+    [[nodiscard]] bool applyStagedSegments();
+    [[nodiscard]] bool discardStagedSegments();
+    [[nodiscard]] bool hasStagedSegments() const { return stagedState_.has_value(); }
+    [[nodiscard]] uint32_t stagedStateVersion() const
+    {
+        return stagedState_.has_value() ? stagedState_->stateVersion() : configuredState_.stateVersion();
+    }
     [[nodiscard]] bool setGlobalLightEnabled(bool enabled);
     [[nodiscard]] bool setGlobalBrightness(Color::ComponentType brightness);
     [[nodiscard]] uint32_t stateVersion() const;
@@ -102,6 +121,7 @@ class RenderingManager
     OutputsConfig outputsConfig_{};
     SegmentConfig segmentConfig_{};
     ConfiguredRenderStateStore configuredState_{};
+    std::optional<ConfiguredRenderStateStore> stagedState_{};
     uint32_t globalLightStateVersion_ = 0;
     bool globalLightEnabled_ = true;
     Color::ComponentType globalBrightness_ = Color::MaxComponent;

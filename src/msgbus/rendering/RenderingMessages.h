@@ -189,6 +189,11 @@ inline constexpr std::string_view GetRenderingSegmentDefinitionMessageJsonSchema
 inline constexpr std::string_view GetRenderingSegmentStateMessageJsonSchema =
     R"json({"type":"object","required":["segmentKey"],"properties":{"segmentKey":{"type":"string"}}})json";
 
+inline constexpr std::string_view PostRenderingApplyMessageJsonSchema = R"json({"type":"object","properties":{}})json";
+
+inline constexpr std::string_view PostRenderingDiscardMessageJsonSchema =
+    R"json({"type":"object","properties":{}})json";
+
 } // namespace Detail
 
 struct PostRenderingOutputsMessage
@@ -317,6 +322,22 @@ struct PutRenderingSegmentStateDisplayMessage
 
     std::string segmentKey;
     std::vector<Color> colors;
+};
+
+struct PostRenderingApplyMessage
+{
+    static constexpr std::string_view MessageId = "rendering.apply";
+    static constexpr std::string_view JsonSchema = Detail::PostRenderingApplyMessageJsonSchema;
+
+    using Result = RenderingMutationResponse;
+};
+
+struct PostRenderingDiscardMessage
+{
+    static constexpr std::string_view MessageId = "rendering.discard";
+    static constexpr std::string_view JsonSchema = Detail::PostRenderingDiscardMessageJsonSchema;
+
+    using Result = RenderingMutationResponse;
 };
 
 struct GetRenderingOutputMessage

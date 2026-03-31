@@ -82,10 +82,11 @@ This backlog does not own:
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
 | UXB-07 | todo | Implement `home.overview.get` msgbus contract and registration | UXB-01, UXB-02, UXB-03, UXB-05, UXB-06 | A new msgbus contract and registration return the documented shell-facing overview payload using in-bounds free codec helpers and direct handler registration |
-| UXB-08 | todo | Implement aggregate segment-summary reads for Home and Segments | UXB-01, UXB-07 | The backend can return compact active segment summaries without forcing the frontend to enumerate and stitch individual segment queries |
-| UXB-09 | todo | Implement active palette summary projection in aggregate reads | UXB-01, UXB-04, UXB-08 | Aggregate reads expose summary-ready palette labels or identifiers needed by Home, Segments, and Palettes |
-| UXB-10 | todo | Implement composite runtime summary projection in UX-facing reads | UXB-05, UXB-07 | Home or library-facing reads can expose saved composite runtime items as first-class playable entries with stable display metadata without requiring a special launch command |
-| UXB-11 | todo | Implement capability-discovery read or fold capability hints into overview payloads | UXB-06, UXB-07 | The shell can discover which runtime-facing UX features are present, including palette curation and separate composite editor availability |
+| UXB-07 | deferred | Defer implementing `home.overview.get` msgbus contract; reuse existing per-segment reads and client aggregation | runtime health reads, per-segment reads, effect/palette catalogs | The shell should compose the overview from existing per-segment reads, runtime health, and catalog surfaces; no new msgbus contract required. |
+| UXB-08 | deferred | Defer aggregate segment-summary reads for Home and Segments; reuse per-segment reads | per-segment reads | Use existing per-segment reads to build compact active segment summaries; no aggregate-specific read required. |
+| UXB-09 | deferred | Defer active palette summary projection — reuse palette/effect catalogs | effect/palette catalogs | Active palette summaries are available from the existing palette/effect catalogs; fold summary metadata into existing responses instead of adding a new projection. |
+| UXB-10 | deferred | Defer composite runtime summary projection — reuse saved composite storage | composite storage/read APIs | Saved composite runtime entries already expose metadata suitable for UX summaries; reuse that storage instead of adding a new runtime projection. |
+| UXB-11 | deferred | Defer capability-discovery read; fold hints into existing overview payloads | UXB-06 (capability fields) | Capability discovery is defined by UXB-06 and can be folded into existing overview payloads; no separate read required. |
 
 ## Phase C - Global Controls, Rendering Apply, And Diagnostics Commands
 
@@ -94,25 +95,25 @@ This backlog does not own:
 | UXB-12 | done | Implement global-light state read contract and JSON binding | UXB-02 | The backend exposes a stable new-path read for current global light state suitable for shell hydration, including brightness sourced consistently from the authoritative PicoLED layer even if that value is backed by `IPixelBus::brightness()` |
 | UXB-13 | done | Implement explicit global brightness write contract outside staged rendering-manager apply | UXB-02, UXB-12 | Brightness can be changed through one clear UX-facing command path with documented ownership and validation, without requiring rendering-manager staging or an apply call |
 | UXB-13A | done | Implement the immediate render-side handoff for committed global brightness changes | UXB-02, UXB-13 | Global brightness updates reach the render or output layer through one immediate handoff path, and the implementation can delegate to `IPixelBus::setBrightness(TColor::ComponentType)` where that is the correct output-layer application seam |
-| UXB-14 | todo | Implement override diagnostics msgbus contract and binding | UXB-03 | The backend exposes one user-facing diagnostics projection for override state, source tagging, and explanatory reasons |
-| UXB-15 | todo | Implement buffered rendering-manager mutation support for effect, palette, and composite changes | UXB-04, UXB-04A, UXB-08 | The backend can accept client-driven rendering mutations into a control-side buffered draft without immediately publishing each change into the render pipeline or persisting a second staged truth model |
-| UXB-16 | todo | Implement required explicit apply command for buffered rendering-manager mutations | UXB-04, UXB-04A, UXB-15 | Buffered rendering changes do not reach committed configured state or the render pipeline until one explicit apply command is invoked, providing a required batching boundary for the UX |
-| UXB-16A | todo | Define discard or rollback semantics for buffered rendering-manager edits | UXB-04A, UXB-15 | The repo defines what clears buffered edits, how abandoned drafts behave, and how the system avoids leaking stale staged changes across sessions or restarts |
+| UXB-14 | deferred | Implement override diagnostics msgbus contract and binding | UXB-03 | The backend exposes one user-facing diagnostics projection for override state, source tagging, and explanatory reasons |
+| UXB-15 | done | Implement buffered rendering-manager mutation support behind the existing rendering mutation contracts | UXB-04, UXB-04A | Existing rendering mutation messages for effect, palette, and composite-style segment edits stage into a control-side buffered draft without immediately publishing to the render pipeline or persisting a second staged truth model |
+| UXB-16 | done | Implement required explicit apply command for buffered rendering-manager mutations | UXB-04, UXB-04A, UXB-15 | Staged rendering changes do not reach committed configured state or the render pipeline until one explicit apply command is invoked, while existing rendering read contracts continue to report committed state |
+| UXB-16A | done | Define and implement discard semantics for buffered rendering-manager edits | UXB-04A, UXB-15 | One explicit discard path clears the in-RAM draft, draft state is also cleared on restart or cold boot, and existing rendering read contracts remain committed-only rather than exposing the staged working copy |
 
 ## Phase D - Registry Exposure And Discovery
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| UXB-17 | todo | Register the new overview, diagnostics, global brightness, and buffered-apply contracts in the unified message registry with HTTP exposure through the standard binding path | UXB-07, UXB-12, UXB-13, UXB-13A, UXB-14, UXB-15, UXB-16, UXB-16A | The finalized UX contracts are exposed through the shared message-registry and HTTP-module binding path without bespoke transport-specific work |
-| UXB-18 | todo | Add the new contracts to generated client discovery surfaces | UXB-17 | Generated API manifests or equivalent client discovery surfaces include the new overview, diagnostics, global brightness, buffered-mutation, apply, discard or rollback, and capability contracts |
-| UXB-19 | todo | Verify contract naming against the shell IA and top-level page model | UXB-17, UXB-18 | Message and HTTP naming stays coherent with the intended Home, Effects, Palettes, Segments, Library, Settings, and Tools UX model |
+| UXB-17 | deferred | No standalone Phase D registry task: overview and diagnostics registration should land in the owning handler slices | UXB-07, UXB-14 | The shared message-registry and HTTP binding path already expose contracts as soon as their owning msgbus handlers are registered, so no separate registry-only implementation step remains |
+| UXB-18 | doing | Keep generated client discovery surfaces current with landed UX contracts | UXB-07, UXB-14 | Generated API manifests or equivalent client discovery surfaces already include landed global brightness and rendering apply or discard contracts, and should automatically pick up overview or diagnostics once those handlers exist and the catalog generator is refreshed |
+| UXB-19 | deferred | Verify contract naming against the shell IA and top-level page model | UXB-17, UXB-18 | Message and HTTP naming stays coherent with the intended Home, Effects, Palettes, Segments, Library, Settings, and Tools UX model |
 
 ## Phase E - Freshness And Delivery Hardening
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
 | UXB-20 | todo | Define the first-pass freshness strategy for shell and page hydration | UXB-07, UXB-14, UXB-17 | The docs and backend define whether the first rollout uses polling, targeted refresh, or a minimal event feed before a richer subscription model exists |
-| UXB-21 | todo | Add native or integration tests for overview, diagnostics, immediate global brightness, buffered rendering apply, and capability discovery contracts | UXB-07, UXB-12, UXB-13, UXB-13A, UXB-14, UXB-15, UXB-16, UXB-16A, UXB-17 | Tests cover success, validation failure, immediate brightness behavior, buffered-versus-committed behavior, discard behavior, and representative override or capability cases for the new UX-facing contracts |
+| UXB-21 | todo | Add native or integration tests for overview, diagnostics, and remaining capability discovery contracts | UXB-07, UXB-14 | Tests cover success, validation failure, representative override cases, and any remaining overview or capability projection behavior not already covered by the landed global brightness, generated discovery refresh, and buffered rendering apply or discard tests |
 | UXB-22 | todo | Update architecture and usage docs after the contracts land | UXB-17, UXB-20, UXB-21 | The docs describe the implemented ownership boundaries, contract ids, and transport surfaces instead of only the proposed UX target |
 
 ## Suggested Execution Order

@@ -199,12 +199,13 @@ Required rules for the draft model:
 - Draft state is cleared on restart, cold boot, and explicit discard.
 - If committed state changes through a non-draft path while a draft exists, PicoLED should reject the conflicting draft mutation or require the draft to be discarded before continuing.
 - Global brightness is excluded from this model and remains on its own immediate contract path.
+- Existing rendering read contracts continue to report committed state rather than the staged working copy.
 
-Message-id family guidance:
+Message-id guidance:
 
-- Use the `rendering.draft.*` namespace for draft mutations and lifecycle commands.
+- Existing rendering mutation contracts remain the staging write path for effect, palette, and composite-style segment edits.
 - Provide one explicit apply command and one explicit discard command.
-- Mirror only the rendering mutations that the UX actually needs for effect, palette, and composite editing.
+- Existing rendering read contracts remain committed-state queries; client-side editors own their local working copy view until apply.
 
 ## 5. Composite Runtime Summary Projection
 
@@ -255,6 +256,7 @@ The following ids are the intended stable names for the next implementation phas
 - `system.global-light.get`
 - `system.global-brightness.set`
 - `system.override-diagnostics.get`
-- `rendering.draft.*`
+- `rendering.apply`
+- `rendering.discard`
 
 Existing mutations such as `system.global-light-state.set` may remain as transition-era contracts, but new shell hydration and new UX-facing implementation work should target the ids above.

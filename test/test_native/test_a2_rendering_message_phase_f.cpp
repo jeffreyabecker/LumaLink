@@ -34,6 +34,8 @@ using PicoLED::MsgBus::Rendering::GetRenderingSegmentStateMessage;
 using PicoLED::MsgBus::Rendering::parseRenderingMutationResponse;
 using PicoLED::MsgBus::Rendering::parseRenderingOutputSnapshot;
 using PicoLED::MsgBus::Rendering::parseRenderingSegmentStateSnapshot;
+using PicoLED::MsgBus::Rendering::PostRenderingApplyMessage;
+using PicoLED::MsgBus::Rendering::PostRenderingDiscardMessage;
 using PicoLED::MsgBus::Rendering::PostRenderingOutputsMessage;
 using PicoLED::MsgBus::Rendering::PutRenderingSegmentStateDisplayMessage;
 using PicoLED::MsgBus::Rendering::PutRenderingSegmentStateEffectStageMessage;
@@ -140,6 +142,8 @@ void test_rendering_phase_f_messages_use_http_like_ids()
                              std::string(PutRenderingSegmentStateEffectStageMessage::MessageId).c_str());
     TEST_ASSERT_EQUAL_STRING("rendering.segment-state.display.set",
                              std::string(PutRenderingSegmentStateDisplayMessage::MessageId).c_str());
+    TEST_ASSERT_EQUAL_STRING("rendering.apply", std::string(PostRenderingApplyMessage::MessageId).c_str());
+    TEST_ASSERT_EQUAL_STRING("rendering.discard", std::string(PostRenderingDiscardMessage::MessageId).c_str());
     TEST_ASSERT_EQUAL_STRING("rendering.output.get", std::string(GetRenderingOutputMessage::MessageId).c_str());
     TEST_ASSERT_EQUAL_STRING("rendering.segment-state.get",
                              std::string(GetRenderingSegmentStateMessage::MessageId).c_str());
@@ -157,7 +161,7 @@ void test_rendering_phase_f_typed_dispatch_returns_output_snapshot()
     TEST_ASSERT_EQUAL_STRING("main", std::string(outputConfigKey(result->output)).c_str());
 }
 
-void test_rendering_phase_f_json_dispatch_updates_segment_effect_stage()
+void test_rendering_phase_f_json_dispatch_stages_segment_effect_stage_until_apply()
 {
     RenderingMessageFixture fixture;
     JsonDocument requestDocument;
@@ -184,13 +188,59 @@ void test_rendering_phase_f_json_dispatch_updates_segment_effect_stage()
         parseRenderingMutationResponse(response["payload"].as<JsonObjectConst>());
     TEST_ASSERT_TRUE(mutation.previousStateVersion.has_value());
     TEST_ASSERT_TRUE(mutation.stateVersion > *mutation.previousStateVersion);
+    TEST_ASSERT_EQUAL_UINT32(0, fixture.renderCommandQueue.count());
 
     const auto segmentState =
         fixture.messageBus.dispatch(GetRenderingSegmentStateMessage{.segmentKey = "front"}, "http", 303, 45);
     TEST_ASSERT_TRUE(segmentState.has_value());
-    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(segmentState->segment.effectStages.size()));
-    TEST_ASSERT_EQUAL_STRING("effects.test.wave", segmentState->segment.effectStages[0].effectId.c_str());
-    TEST_ASSERT_TRUE(segmentState->segment.effectStages[0].enabled);
+    TEST_ASSERT_EQUAL_UINT32(0, static_cast<uint32_t>(segmentState->segment.effectStages.size()));
+
+    const auto applyResult = fixture.messageBus.dispatch(PostRenderingApplyMessage{}, "http", 304, 46);
+    TEST_ASSERT_TRUE(applyResult.has_value());
+    TEST_ASSERT_TRUE(applyResult->previousStateVersion.has_value());
+    TEST_ASSERT_TRUE(applyResult->stateVersion > *applyResult->previousStateVersion);
+    TEST_ASSERT_EQUAL_UINT32(1, fixture.renderCommandQueue.count());
+
+    const auto appliedSegmentState =
+        fixture.messageBus.dispatch(GetRenderingSegmentStateMessage{.segmentKey = "front"}, "http", 305, 47);
+    TEST_ASSERT_TRUE(appliedSegmentState.has_value());
+    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(appliedSegmentState->segment.effectStages.size()));
+    TEST_ASSERT_EQUAL_STRING("effects.test.wave", appliedSegmentState->segment.effectStages[0].effectId.c_str());
+    TEST_ASSERT_TRUE(appliedSegmentState->segment.effectStages[0].enabled);
+}
+
+void test_rendering_phase_f_json_dispatch_discard_drops_staged_segment_effect_change()
+{
+    RenderingMessageFixture fixture;
+    JsonDocument requestDocument;
+    JsonObject request = requestDocument.to<JsonObject>();
+    request["messageId"] = PutRenderingSegmentStateEffectStageMessage::MessageId.data();
+    request["correlationId"] = 306;
+    JsonObject payload = request["payload"].to<JsonObject>();
+    payload["segmentKey"] = "front";
+    payload["stageIndex"] = 0;
+    JsonObject effectStage = payload["effectStage"].to<JsonObject>();
+    effectStage["eid"] = "effects.test.wave";
+    effectStage["en"] = true;
+    effectStage["prm"].to<JsonArray>();
+
+    const JsonDocument responseDocument =
+        fixture.messageBus.dispatchToJsonDocument(requestDocument.as<JsonObjectConst>(), "serial");
+    const JsonObjectConst response = responseDocument.as<JsonObjectConst>();
+
+    TEST_ASSERT_TRUE(response["ok"] | false);
+    TEST_ASSERT_EQUAL_UINT32(0, fixture.renderCommandQueue.count());
+
+    const auto discardResult = fixture.messageBus.dispatch(PostRenderingDiscardMessage{}, "http", 307, 48);
+    TEST_ASSERT_TRUE(discardResult.has_value());
+    TEST_ASSERT_TRUE(discardResult->previousStateVersion.has_value());
+    TEST_ASSERT_TRUE(*discardResult->previousStateVersion > discardResult->stateVersion);
+
+    const auto segmentState =
+        fixture.messageBus.dispatch(GetRenderingSegmentStateMessage{.segmentKey = "front"}, "http", 308, 49);
+    TEST_ASSERT_TRUE(segmentState.has_value());
+    TEST_ASSERT_EQUAL_UINT32(0, static_cast<uint32_t>(segmentState->segment.effectStages.size()));
+    TEST_ASSERT_EQUAL_UINT32(0, fixture.renderCommandQueue.count());
 }
 
 void test_rendering_phase_f_json_dispatch_routes_display_message_and_enqueues_render_work()
@@ -242,8 +292,8 @@ void test_rendering_phase_f_registration_descriptors_include_all_rendering_messa
 
     const ControlCatalogSnapshot catalog = dispatchControlCatalogSnapshotForTest(fixture.messageBus);
 
-    TEST_ASSERT_EQUAL_UINT32(15, catalog.registrationVersion);
-    TEST_ASSERT_EQUAL_UINT32(16, static_cast<uint32_t>(catalog.messages.size()));
+    TEST_ASSERT_EQUAL_UINT32(17, catalog.registrationVersion);
+    TEST_ASSERT_EQUAL_UINT32(18, static_cast<uint32_t>(catalog.messages.size()));
 
     static constexpr std::string_view ExpectedMessageIds[] = {
         "rendering.output.add",
@@ -258,6 +308,8 @@ void test_rendering_phase_f_registration_descriptors_include_all_rendering_messa
         "rendering.segment-state.effect-stage.remove",
         "rendering.segment-state.effect-stages.set",
         "rendering.segment-state.display.set",
+        "rendering.apply",
+        "rendering.discard",
         "rendering.output.get",
         "rendering.segment-definition.get",
         "rendering.segment-state.get",
@@ -319,7 +371,8 @@ static int runUnitySuite()
     UNITY_BEGIN();
     RUN_TEST(test_rendering_phase_f_messages_use_http_like_ids);
     RUN_TEST(test_rendering_phase_f_typed_dispatch_returns_output_snapshot);
-    RUN_TEST(test_rendering_phase_f_json_dispatch_updates_segment_effect_stage);
+    RUN_TEST(test_rendering_phase_f_json_dispatch_stages_segment_effect_stage_until_apply);
+    RUN_TEST(test_rendering_phase_f_json_dispatch_discard_drops_staged_segment_effect_change);
     RUN_TEST(test_rendering_phase_f_json_dispatch_routes_display_message_and_enqueues_render_work);
     RUN_TEST(test_rendering_phase_f_json_dispatch_reports_missing_output);
     RUN_TEST(test_rendering_phase_f_registration_descriptors_include_all_rendering_messages);

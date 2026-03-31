@@ -501,13 +501,13 @@ handlePutRenderingSegmentStateMessage(RenderingManager& renderingManager, PutRen
                                     "Segment state command handler is not initialized");
     }
 
-    const uint32_t previousStateVersion = renderingManager.stateVersion();
-    if (!renderingManager.upsertSegment(makeDefaultConfiguredRenderSegment(message.segmentKey)))
+    const uint32_t previousStateVersion = renderingManager.stagedStateVersion();
+    if (!renderingManager.stageSegment(makeDefaultConfiguredRenderSegment(message.segmentKey)))
     {
         return makeRenderingFailure(context, "SEGMENT_STATE_UPSERT_FAILED", "Segment state update was rejected");
     }
 
-    return makeRenderingMutationSuccess(previousStateVersion, renderingManager.stateVersion());
+    return makeRenderingMutationSuccess(previousStateVersion, renderingManager.stagedStateVersion());
 }
 
 [[nodiscard]] inline MessageDispatchResult<RenderingMutationResponse>
@@ -520,13 +520,13 @@ handleDeleteRenderingSegmentStateMessage(RenderingManager& renderingManager,
                                     "Segment state command handler is not initialized");
     }
 
-    const uint32_t previousStateVersion = renderingManager.stateVersion();
-    if (!renderingManager.removeSegment(message.segmentKey))
+    const uint32_t previousStateVersion = renderingManager.stagedStateVersion();
+    if (!renderingManager.stageRemoveSegment(message.segmentKey))
     {
         return makeRenderingFailure(context, "SEGMENT_STATE_REMOVE_FAILED", "Segment state remove was rejected");
     }
 
-    return makeRenderingMutationSuccess(previousStateVersion, renderingManager.stateVersion());
+    return makeRenderingMutationSuccess(previousStateVersion, renderingManager.stagedStateVersion());
 }
 
 [[nodiscard]] inline MessageDispatchResult<RenderingMutationResponse>
@@ -546,14 +546,14 @@ handlePutRenderingSegmentStateRenderModeMessage(RenderingManager& renderingManag
         return makeRenderingFailure(context, "SEGMENT_RENDER_MODE_INVALID", "Segment render mode update was rejected");
     }
 
-    const uint32_t previousStateVersion = renderingManager.stateVersion();
-    if (!renderingManager.setSegmentRenderMode(message.segmentKey, renderMode))
+    const uint32_t previousStateVersion = renderingManager.stagedStateVersion();
+    if (!renderingManager.stageSegmentRenderMode(message.segmentKey, renderMode))
     {
         return makeRenderingFailure(context, "SEGMENT_RENDER_MODE_SET_FAILED",
                                     "Segment render mode update was rejected");
     }
 
-    return makeRenderingMutationSuccess(previousStateVersion, renderingManager.stateVersion());
+    return makeRenderingMutationSuccess(previousStateVersion, renderingManager.stagedStateVersion());
 }
 
 [[nodiscard]] inline std::vector<RenderPaletteParameterDto>
@@ -614,14 +614,14 @@ toConfiguredRenderEffectStages(const std::vector<RenderEffectStageConfig>& stage
                                     "Segment palette command handler is not initialized");
     }
 
-    const uint32_t previousStateVersion = renderingManager.stateVersion();
-    if (!renderingManager.setSegmentPalette(message.segmentKey, std::move(message.paletteSource),
-                                            toRenderPaletteParameterDtos(message.paletteParameters)))
+    const uint32_t previousStateVersion = renderingManager.stagedStateVersion();
+    if (!renderingManager.stageSegmentPalette(message.segmentKey, std::move(message.paletteSource),
+                                              toRenderPaletteParameterDtos(message.paletteParameters)))
     {
         return makeRenderingFailure(context, "SEGMENT_PALETTE_SET_FAILED", "Segment palette update was rejected");
     }
 
-    return makeRenderingMutationSuccess(previousStateVersion, renderingManager.stateVersion());
+    return makeRenderingMutationSuccess(previousStateVersion, renderingManager.stagedStateVersion());
 }
 
 [[nodiscard]] inline MessageDispatchResult<RenderingMutationResponse>
@@ -635,15 +635,15 @@ handlePutRenderingSegmentStateEffectStageMessage(RenderingManager& renderingMana
                                     "Segment effect stage command handler is not initialized");
     }
 
-    const uint32_t previousStateVersion = renderingManager.stateVersion();
-    if (!renderingManager.setSegmentEffectStage(message.segmentKey, message.stageIndex,
-                                                toConfiguredRenderEffectStage(message.effectStage)))
+    const uint32_t previousStateVersion = renderingManager.stagedStateVersion();
+    if (!renderingManager.stageSegmentEffectStage(message.segmentKey, message.stageIndex,
+                                                  toConfiguredRenderEffectStage(message.effectStage)))
     {
         return makeRenderingFailure(context, "SEGMENT_EFFECT_STAGE_SET_FAILED",
                                     "Segment effect stage update was rejected");
     }
 
-    return makeRenderingMutationSuccess(previousStateVersion, renderingManager.stateVersion());
+    return makeRenderingMutationSuccess(previousStateVersion, renderingManager.stagedStateVersion());
 }
 
 [[nodiscard]] inline MessageDispatchResult<RenderingMutationResponse>
@@ -657,14 +657,14 @@ handleDeleteRenderingSegmentStateEffectStageMessage(RenderingManager& renderingM
                                     "Segment effect stage command handler is not initialized");
     }
 
-    const uint32_t previousStateVersion = renderingManager.stateVersion();
-    if (!renderingManager.removeSegmentEffectStage(message.segmentKey, message.stageIndex))
+    const uint32_t previousStateVersion = renderingManager.stagedStateVersion();
+    if (!renderingManager.stageRemoveSegmentEffectStage(message.segmentKey, message.stageIndex))
     {
         return makeRenderingFailure(context, "SEGMENT_EFFECT_STAGE_REMOVE_FAILED",
                                     "Segment effect stage remove was rejected");
     }
 
-    return makeRenderingMutationSuccess(previousStateVersion, renderingManager.stateVersion());
+    return makeRenderingMutationSuccess(previousStateVersion, renderingManager.stagedStateVersion());
 }
 
 [[nodiscard]] inline MessageDispatchResult<RenderingMutationResponse>
@@ -678,12 +678,54 @@ handlePutRenderingSegmentStateEffectStagesMessage(RenderingManager& renderingMan
                                     "Segment effect stages command handler is not initialized");
     }
 
-    const uint32_t previousStateVersion = renderingManager.stateVersion();
-    if (!renderingManager.setSegmentEffectStages(message.segmentKey,
-                                                 toConfiguredRenderEffectStages(message.effectStages)))
+    const uint32_t previousStateVersion = renderingManager.stagedStateVersion();
+    if (!renderingManager.stageSegmentEffectStages(message.segmentKey,
+                                                   toConfiguredRenderEffectStages(message.effectStages)))
     {
         return makeRenderingFailure(context, "SEGMENT_EFFECT_STAGES_SET_FAILED",
                                     "Segment effect stages update was rejected");
+    }
+
+    return makeRenderingMutationSuccess(previousStateVersion, renderingManager.stagedStateVersion());
+}
+
+[[nodiscard]] inline MessageDispatchResult<RenderingMutationResponse>
+handlePostRenderingApplyMessage(RenderingManager& renderingManager, PostRenderingApplyMessage&& message,
+                                const MessageContext& context)
+{
+    (void)message;
+
+    if (!renderingManager.ready())
+    {
+        return makeRenderingFailure(context, "RENDERING_COMMAND_UNAVAILABLE",
+                                    "Apply command handler is not initialized");
+    }
+
+    const uint32_t previousStateVersion = renderingManager.stateVersion();
+    if (!renderingManager.applyStagedSegments())
+    {
+        return makeRenderingFailure(context, "RENDERING_APPLY_FAILED", "Rendering apply was rejected");
+    }
+
+    return makeRenderingMutationSuccess(previousStateVersion, renderingManager.stateVersion());
+}
+
+[[nodiscard]] inline MessageDispatchResult<RenderingMutationResponse>
+handlePostRenderingDiscardMessage(RenderingManager& renderingManager, PostRenderingDiscardMessage&& message,
+                                  const MessageContext& context)
+{
+    (void)message;
+
+    if (!renderingManager.ready())
+    {
+        return makeRenderingFailure(context, "RENDERING_COMMAND_UNAVAILABLE",
+                                    "Discard command handler is not initialized");
+    }
+
+    const uint32_t previousStateVersion = renderingManager.stagedStateVersion();
+    if (!renderingManager.discardStagedSegments())
+    {
+        return makeRenderingFailure(context, "RENDERING_DISCARD_FAILED", "Rendering discard was rejected");
     }
 
     return makeRenderingMutationSuccess(previousStateVersion, renderingManager.stateVersion());
@@ -998,6 +1040,40 @@ handleGetRenderingSegmentStateMessage(RenderingManager& renderingManager, GetRen
                                                                                    context);
                    },
                    .deserializePayload = Detail::parsePutRenderingSegmentStateDisplayMessage,
+                   .serializeResult = Detail::serializeRenderingMutationResponseResult,
+               }) &&
+           messageBus.registerHandler(
+               Detail::RenderingOwner,
+               HandlerRegistration<PostRenderingApplyMessage>{
+                   .messageId = PostRenderingApplyMessage::MessageId,
+                   .messageSchema = PostRenderingApplyMessage::JsonSchema,
+                   .responseSchema = RenderingMutationResponseJsonSchema,
+                   .transportBindings = Control::makeRequestReplyTransportBindings(
+                       PostRenderingApplyMessage::MessageId,
+                       {Control::makeHttpPostTransportBinding("/rendering/apply")}),
+                   .invoke = [&renderingManager](PostRenderingApplyMessage&& message, const MessageContext& context)
+                       -> MessageDispatchResult<RenderingMutationResponse>
+                   { return Detail::handlePostRenderingApplyMessage(renderingManager, std::move(message), context); },
+                   .deserializePayload = [](JsonObjectConst, const MessageContext&)
+                       -> std::expected<PostRenderingApplyMessage, MessageDispatchError>
+                   { return PostRenderingApplyMessage{}; },
+                   .serializeResult = Detail::serializeRenderingMutationResponseResult,
+               }) &&
+           messageBus.registerHandler(
+               Detail::RenderingOwner,
+               HandlerRegistration<PostRenderingDiscardMessage>{
+                   .messageId = PostRenderingDiscardMessage::MessageId,
+                   .messageSchema = PostRenderingDiscardMessage::JsonSchema,
+                   .responseSchema = RenderingMutationResponseJsonSchema,
+                   .transportBindings = Control::makeRequestReplyTransportBindings(
+                       PostRenderingDiscardMessage::MessageId,
+                       {Control::makeHttpPostTransportBinding("/rendering/discard")}),
+                   .invoke = [&renderingManager](PostRenderingDiscardMessage&& message, const MessageContext& context)
+                       -> MessageDispatchResult<RenderingMutationResponse>
+                   { return Detail::handlePostRenderingDiscardMessage(renderingManager, std::move(message), context); },
+                   .deserializePayload = [](JsonObjectConst, const MessageContext&)
+                       -> std::expected<PostRenderingDiscardMessage, MessageDispatchError>
+                   { return PostRenderingDiscardMessage{}; },
                    .serializeResult = Detail::serializeRenderingMutationResponseResult,
                }) &&
            messageBus.registerHandler(

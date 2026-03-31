@@ -144,6 +144,30 @@ import { createApi as createCatalogApi } from './catalog.js';
  */
 
 /**
+ * @typedef {Object} RenderingApplyRequest
+ * @property {*=} _ Reserved object payload
+ */
+
+/**
+ * @typedef {Object} RenderingApplyResponse
+ * @property {number} schemaVersion
+ * @property {number} stateVersion
+ * @property {number=} previousStateVersion
+ */
+
+/**
+ * @typedef {Object} RenderingDiscardRequest
+ * @property {*=} _ Reserved object payload
+ */
+
+/**
+ * @typedef {Object} RenderingDiscardResponse
+ * @property {number} schemaVersion
+ * @property {number} stateVersion
+ * @property {number=} previousStateVersion
+ */
+
+/**
  * @typedef {Object} RenderingOutputAddRequestOutputOption1Tim
  * @property {number} tah
  * @property {number} tal
@@ -524,6 +548,27 @@ import { createApi as createCatalogApi } from './catalog.js';
  */
 
 /**
+ * @typedef {Object} SystemGlobalBrightnessSetRequest
+ * @property {number} brightness
+ */
+
+/**
+ * @typedef {Object} SystemGlobalBrightnessSetResponseBrightnessRange
+ * @property {number} min
+ * @property {number} max
+ */
+
+/**
+ * @typedef {Object} SystemGlobalBrightnessSetResponse
+ * @property {number} schemaVersion
+ * @property {number} stateVersion
+ * @property {'on'|'off'} power
+ * @property {number} brightness
+ * @property {SystemGlobalBrightnessSetResponseBrightnessRange} brightnessRange
+ * @property {number=} transitionMs
+ */
+
+/**
  * @typedef {Object} SystemGlobalLightStateSetRequest
  * @property {'on'|'off'} state
  */
@@ -531,6 +576,22 @@ import { createApi as createCatalogApi } from './catalog.js';
 /**
  * @typedef {Object} SystemGlobalLightStateSetResponse
  * @property {'on'|'off'} state
+ */
+
+/**
+ * @typedef {Object} SystemGlobalLightGetResponseBrightnessRange
+ * @property {number} min
+ * @property {number} max
+ */
+
+/**
+ * @typedef {Object} SystemGlobalLightGetResponse
+ * @property {number} schemaVersion
+ * @property {number} stateVersion
+ * @property {'on'|'off'} power
+ * @property {number} brightness
+ * @property {SystemGlobalLightGetResponseBrightnessRange} brightnessRange
+ * @property {number=} transitionMs
  */
 
 /**
@@ -570,6 +631,8 @@ export const catalogApiManifest = {
   "presetsValueGet": { messageId: "presets.value.get", proxyPath: "presets.value.get", bindingKind: "rest.GET", addressTemplate: "/presets/value" },
   "presetsValueRemove": { messageId: "presets.value.remove", proxyPath: "presets.value.remove", bindingKind: "rest.DELETE", addressTemplate: "/presets/value" },
   "presetsValueSet": { messageId: "presets.value.set", proxyPath: "presets.value.set", bindingKind: "rest.PUT", addressTemplate: "/presets/value" },
+  "renderingApply": { messageId: "rendering.apply", proxyPath: "rendering.apply", bindingKind: "rest.POST", addressTemplate: "/rendering/apply" },
+  "renderingDiscard": { messageId: "rendering.discard", proxyPath: "rendering.discard", bindingKind: "rest.POST", addressTemplate: "/rendering/discard" },
   "renderingOutputAdd": { messageId: "rendering.output.add", proxyPath: "rendering.output.add", bindingKind: "rest.POST", addressTemplate: "/rendering/outputs" },
   "renderingOutputGet": { messageId: "rendering.output.get", proxyPath: "rendering.output.get", bindingKind: "rest.GET", addressTemplate: "/rendering/output" },
   "renderingOutputRemove": { messageId: "rendering.output.remove", proxyPath: "rendering.output.remove", bindingKind: "rest.DELETE", addressTemplate: "/rendering/output" },
@@ -585,7 +648,9 @@ export const catalogApiManifest = {
   "renderingSegmentStateRemove": { messageId: "rendering.segment-state.remove", proxyPath: "rendering.segmentState.remove", bindingKind: "rest.DELETE", addressTemplate: "/rendering/segment-state" },
   "renderingSegmentStateRenderModeSet": { messageId: "rendering.segment-state.render-mode.set", proxyPath: "rendering.segmentState.renderMode.set", bindingKind: "rest.PUT", addressTemplate: "/rendering/segment-state/render-mode" },
   "renderingSegmentStateUpsert": { messageId: "rendering.segment-state.upsert", proxyPath: "rendering.segmentState.upsert", bindingKind: "rest.PUT", addressTemplate: "/rendering/segment-state" },
+  "systemGlobalBrightnessSet": { messageId: "system.global-brightness.set", proxyPath: "system.globalBrightness.set", bindingKind: "rest.POST", addressTemplate: "/system/global-brightness" },
   "systemGlobalLightStateSet": { messageId: "system.global-light-state.set", proxyPath: "system.globalLightState.set", bindingKind: "rest.POST", addressTemplate: "/system/global-light-state" },
+  "systemGlobalLightGet": { messageId: "system.global-light.get", proxyPath: "system.globalLight.get", bindingKind: "rest.GET", addressTemplate: "/system/global-light" },
   "systemReboot": { messageId: "system.reboot", proxyPath: "system.reboot", bindingKind: "rest.POST", addressTemplate: "/system/reboot" },
   "systemRuntimeShutdown": { messageId: "system.runtime.shutdown", proxyPath: "system.runtime.shutdown", bindingKind: "rest.POST", addressTemplate: "/system/runtime/shutdown" },
   "systemRuntimeStatusGet": { messageId: "system.runtime.status.get", proxyPath: "system.runtime.status.get", bindingKind: "rest.GET", addressTemplate: "/system/runtime/status" },
@@ -600,6 +665,8 @@ export const catalogApiManifest = {
  * @property {(payload: PresetsValueGetRequest) => Promise<PresetsValueGetResponse>} presetsValueGet - presets.value.get [rest.GET /presets/value]
  * @property {(payload: PresetsValueRemoveRequest) => Promise<PresetsValueRemoveResponse>} presetsValueRemove - presets.value.remove [rest.DELETE /presets/value]
  * @property {(payload: PresetsValueSetRequest) => Promise<PresetsValueSetResponse>} presetsValueSet - presets.value.set [rest.PUT /presets/value]
+ * @property {(payload=: RenderingApplyRequest) => Promise<RenderingApplyResponse>} renderingApply - rendering.apply [rest.POST /rendering/apply]
+ * @property {(payload=: RenderingDiscardRequest) => Promise<RenderingDiscardResponse>} renderingDiscard - rendering.discard [rest.POST /rendering/discard]
  * @property {(payload: RenderingOutputAddRequest) => Promise<RenderingOutputAddResponse>} renderingOutputAdd - rendering.output.add [rest.POST /rendering/outputs]
  * @property {(payload: RenderingOutputGetRequest) => Promise<RenderingOutputGetResponse>} renderingOutputGet - rendering.output.get [rest.GET /rendering/output]
  * @property {(payload: RenderingOutputRemoveRequest) => Promise<RenderingOutputRemoveResponse>} renderingOutputRemove - rendering.output.remove [rest.DELETE /rendering/output]
@@ -615,7 +682,9 @@ export const catalogApiManifest = {
  * @property {(payload: RenderingSegmentStateRemoveRequest) => Promise<RenderingSegmentStateRemoveResponse>} renderingSegmentStateRemove - rendering.segment-state.remove [rest.DELETE /rendering/segment-state]
  * @property {(payload: RenderingSegmentStateRenderModeSetRequest) => Promise<RenderingSegmentStateRenderModeSetResponse>} renderingSegmentStateRenderModeSet - rendering.segment-state.render-mode.set [rest.PUT /rendering/segment-state/render-mode]
  * @property {(payload: RenderingSegmentStateUpsertRequest) => Promise<RenderingSegmentStateUpsertResponse>} renderingSegmentStateUpsert - rendering.segment-state.upsert [rest.PUT /rendering/segment-state]
+ * @property {(payload: SystemGlobalBrightnessSetRequest) => Promise<SystemGlobalBrightnessSetResponse>} systemGlobalBrightnessSet - system.global-brightness.set [rest.POST /system/global-brightness]
  * @property {(payload: SystemGlobalLightStateSetRequest) => Promise<SystemGlobalLightStateSetResponse>} systemGlobalLightStateSet - system.global-light-state.set [rest.POST /system/global-light-state]
+ * @property {(payload=: Object) => Promise<SystemGlobalLightGetResponse>} systemGlobalLightGet - system.global-light.get [rest.GET /system/global-light]
  * @property {(payload=: Object) => Promise<SystemRebootResponse>} systemReboot - system.reboot [rest.POST /system/reboot]
  * @property {(payload=: Object) => Promise<SystemRuntimeShutdownResponse>} systemRuntimeShutdown - system.runtime.shutdown [rest.POST /system/runtime/shutdown]
  * @property {(payload=: Object) => Promise<SystemRuntimeStatusGetResponse>} systemRuntimeStatusGet - system.runtime.status.get [rest.GET /system/runtime/status]
