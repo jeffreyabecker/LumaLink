@@ -1,11 +1,4 @@
 #include "modules/platform_native/firmware/NativeModule.h"
-#include "platform/HttpServerAdvancedCompat.h"
-
-#if defined(_WIN32)
-#include <httpadv/v1/platform/windows/WindowsSocketTransport.h>
-#else
-#include <httpadv/v1/platform/posix/PosixSocketTransport.h>
-#endif
 
 #include <algorithm>
 #include <array>
@@ -299,7 +292,6 @@ bool NativeModule::initialize(ServiceRegistry& services)
 {
     if (registered_)
     {
-        services.set(ServiceRegistry::HttpTransportFactoryServiceTag, transportFactory_.get());
         return true;
     }
 
@@ -309,18 +301,6 @@ bool NativeModule::initialize(ServiceRegistry& services)
         return false;
     }
 
-#if defined(_WIN32)
-    transportFactory_ = std::make_unique<httpadv::v1::platform::windows::NativeSocketTransportFactory>();
-#else
-    transportFactory_ = std::make_unique<httpadv::v1::platform::posix::NativeSocketTransportFactory>();
-#endif
-    if (transportFactory_ == nullptr)
-    {
-        return false;
-    }
-
-    services.set(ServiceRegistry::HttpTransportFactoryServiceTag, transportFactory_.get());
-
     registered_ = registerNativeOutputBuilders(*outputFactory);
 
     return registered_;
@@ -328,10 +308,7 @@ bool NativeModule::initialize(ServiceRegistry& services)
 
 bool NativeModule::configure(ServiceRegistry& services)
 {
-    if (transportFactory_ != nullptr)
-    {
-        services.set(ServiceRegistry::HttpTransportFactoryServiceTag, transportFactory_.get());
-    }
+    (void)services;
 
     return registered_;
 }

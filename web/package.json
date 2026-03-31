@@ -4,9 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "predev": "python ../tools/gen_web_module_aliases.py",
+    "predev": "python ../tools/gen_web_module_aliases.py --target pico2w",
     "dev": "vite",
-    "prebuild": "python ../tools/gen_web_module_aliases.py",
+    "prebuild": "python ../tools/gen_web_module_aliases.py --target pico2w",
     "build": "vite build",
     "preview": "vite preview",
     "test": "node --test ./test/**/*.test.js"

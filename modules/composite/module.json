@@ -7,6 +7,14 @@
   "dependencies": [],
   "firmware": null,
   "web": {
-    "entry": "index.js"
+    "entry": "index.js",
+    "navigation": [
+      {
+        "id": "tools.composite",
+        "label": "Composite",
+        "parentId": "root.tools",
+        "order": 30
+      }
+    ]
   }
 }

@@ -11,6 +11,14 @@
     "namespace": "PicoLED"
   },
   "web": {
-    "entry": null
+    "entry": "index.js",
+    "navigation": [
+      {
+        "id": "tools.example_module",
+        "label": "Example Module",
+        "parentId": "root.tools",
+        "order": 50
+      }
+    ]
   }
 }

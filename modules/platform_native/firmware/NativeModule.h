@@ -1,9 +1,6 @@
 #pragma once
 
-#include <memory>
-
 #include "module/Module.h"
-#include "platform/ITransportFactory.h"
 
 namespace PicoLED
 {
@@ -19,7 +16,6 @@ class NativeModule : public Module
     bool configure(ServiceRegistry& services);
 
   private:
-    std::unique_ptr<ITransportFactory> transportFactory_{};
     bool registered_ = false;
 };
 

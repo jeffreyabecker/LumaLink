@@ -4,9 +4,16 @@
 from __future__ import annotations
 
 import argparse
-import json
 import sys
 from pathlib import Path
+
+from module_config import load_selected_modules
+
+import json
+
+
+def _fail(message: str) -> None:
+    raise ValueError(message)
 
 
 def _load_json(path: Path) -> dict:
@@ -14,42 +21,12 @@ def _load_json(path: Path) -> dict:
         return json.load(handle)
 
 
-def _fail(message: str) -> None:
-    raise ValueError(message)
-
-
-def _collect_aliases(repo_root: Path) -> dict[str, str]:
-    modules_path = repo_root / "modules.json"
-    modules_doc = _load_json(modules_path)
-    items = modules_doc.get("modules")
-    if not isinstance(items, list):
-        _fail(f"Expected an array at 'modules' in {modules_path}.")
-
+def _collect_aliases(repo_root: Path, target: str | None) -> dict[str, str]:
+    _, items = load_selected_modules(repo_root, target)
     aliases: dict[str, str] = {}
-    for index, item in enumerate(items):
-        if not isinstance(item, dict):
-            _fail(f"modules[{index}] must be an object.")
-
-        name = item.get("name")
-        enabled = item.get("enabled")
-        if not isinstance(name, str) or not name:
-            _fail(f"modules[{index}].name must be a non-empty string.")
-        if not isinstance(enabled, bool):
-            _fail(f"Module '{name}' requires boolean 'enabled'.")
-        if not enabled:
-            continue
-
-        module_path_value = item.get("path")
-        git_value = item.get("git")
-        if bool(module_path_value) == bool(git_value):
-            _fail(f"Module '{name}' must define exactly one of 'path' or 'git'.")
-
-        if isinstance(module_path_value, str) and module_path_value:
-            module_path = module_path_value
-        elif isinstance(git_value, str) and git_value:
-            module_path = f".modules/{name}"
-        else:
-            _fail(f"Module '{name}' has invalid 'path'/'git' values.")
+    for spec in items:
+        name = spec.name
+        module_path = spec.path
 
         metadata_path = repo_root / module_path / "module.json"
         if not metadata_path.exists():
@@ -71,15 +48,17 @@ def _collect_aliases(repo_root: Path) -> dict[str, str]:
     return aliases
 
 
-def generate_alias_file(repo_root: Path) -> Path:
-    aliases = _collect_aliases(repo_root)
+def generate_alias_file(repo_root: Path, target: str | None = None) -> Path:
+    resolved_target, _ = load_selected_modules(repo_root, target)
+    alias_map = _collect_aliases(repo_root, resolved_target)
     output_path = repo_root / "web" / "src" / "modules" / "module-aliases.generated.json"
     output_path.parent.mkdir(parents=True, exist_ok=True)
 
     payload = {
         "$schema": "../../../docs/schemas/modules.schema.json",
         "generatedBy": "tools/gen_web_module_aliases.py",
-        "aliases": aliases,
+        "target": resolved_target,
+        "aliases": alias_map,
     }
     output_path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
     return output_path
@@ -93,6 +72,12 @@ def _parse_args() -> argparse.Namespace:
         default=Path(__file__).resolve().parents[1],
         help="Repository root. Defaults to parent of tools/.",
     )
+    parser.add_argument(
+        "--target",
+        type=str,
+        default=None,
+        help="Active build target name. Defaults to PICOLED_BUILD_TARGET or PIOENV when set.",
+    )
     return parser.parse_args()
 
 
@@ -100,7 +85,7 @@ def main() -> int:
     args = _parse_args()
     repo_root = args.root.resolve()
     try:
-        output = generate_alias_file(repo_root)
+        output = generate_alias_file(repo_root, args.target)
         print(f"[gen-web-module-aliases] Wrote {output.relative_to(repo_root)}")
         return 0
     except ValueError as error:

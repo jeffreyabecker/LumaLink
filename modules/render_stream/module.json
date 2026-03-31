@@ -11,6 +11,14 @@
     "namespace": "PicoLED"
   },
   "web": {
-    "entry": "renderStreamClient.js"
+    "entry": "renderStreamClient.js",
+    "navigation": [
+      {
+        "id": "tools.render_stream",
+        "label": "Render Stream",
+        "parentId": "root.tools",
+        "order": 60
+      }
+    ]
   }
 }

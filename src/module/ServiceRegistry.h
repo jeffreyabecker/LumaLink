@@ -41,7 +41,7 @@ struct ServiceRegistry
     static constexpr std::string_view LoggerServiceTag = "logger";
     static constexpr std::string_view MessageBusServiceTag = "message-bus";
     static constexpr std::string_view FileSystemServiceTag = "filesystem";
-    static constexpr std::string_view HttpTransportFactoryServiceTag = "http-transport-factory";
+    static constexpr std::string_view NetworkTransportFactoryServiceTag = "network-transport-factory";
     static constexpr std::string_view HttpServerServiceTag = "http-server";
     static constexpr std::string_view HttpServerConfigServiceTag = "http-server-config";
     static constexpr std::string_view HttpListenPortServiceTag = "http-listen-port";

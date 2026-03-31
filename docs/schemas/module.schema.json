@@ -49,13 +49,40 @@
       }
     },
     "web": {
-      "type": "object",
+      "type": ["object", "null"],
       "additionalProperties": false,
       "required": ["entry"],
       "properties": {
         "entry": {
           "type": ["string", "null"],
-          "minLength": 1
+          "minLength": 1,
+          "description": "Single coarse-grained frontend entry point for this module. Null means the module contributes no frontend build input."
+        },
+        "navigation": {
+          "type": "array",
+          "description": "Optional shell-facing navigation contributions declared by the module.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "label", "parentId", "order"],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1
+              },
+              "parentId": {
+                "type": "string",
+                "minLength": 1
+              },
+              "order": {
+                "type": "integer"
+              }
+            }
+          }
         }
       }
     }
@@ -72,6 +99,23 @@
       "then": true,
       "else": {
         "required": ["firmware"]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "web": {
+            "type": "null"
+          }
+        }
+      },
+      "then": true,
+      "else": {
+        "properties": {
+          "web": {
+            "required": ["entry"]
+          }
+        }
       }
     }
   ]

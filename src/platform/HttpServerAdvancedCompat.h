@@ -1,6 +1,7 @@
 #pragma once
 
 #include <HttpServerAdvanced.h>
+#include <httpadv/v1/platform/TransportFactory.h>
 #include <httpadv/v1/staticfiles/StaticFilesBuilder.h>
 #include <httpadv/v1/websocket/WebSocketCallbacks.h>
 #include <httpadv/v1/websocket/WebSocketContext.h>
@@ -64,7 +65,5 @@ using staticfiles::StaticFilesBuilder;
 using websocket::WebSocketCallbacks;
 using websocket::WebSocketContext;
 using websocket::WebSocketUpgradeHandler;
-
-using transport::createArduinoWiFiTransportFactory;
 
 } // namespace HttpServerAdvanced

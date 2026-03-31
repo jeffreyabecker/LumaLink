@@ -284,7 +284,7 @@ HttpModule::~HttpModule() = default;
 bool HttpModule::initialize(ServiceRegistry& services)
 {
     logger_ = services.find<Logger>(ServiceRegistry::LoggerServiceTag);
-    transportFactory_ = services.find<ITransportFactory>(ServiceRegistry::HttpTransportFactoryServiceTag);
+    transportFactory_ = services.find<ITransportFactory>(ServiceRegistry::NetworkTransportFactoryServiceTag);
     messageBus_ = services.find<MessageBus>(ServiceRegistry::MessageBusServiceTag);
     listenPort_ = services.find<uint16_t>(ServiceRegistry::HttpListenPortServiceTag);
     return true;
@@ -300,7 +300,7 @@ bool HttpModule::configure(ServiceRegistry& services)
 
     if (transportFactory_ == nullptr)
     {
-        transportFactory_ = services.find<ITransportFactory>(ServiceRegistry::HttpTransportFactoryServiceTag);
+        transportFactory_ = services.find<ITransportFactory>(ServiceRegistry::NetworkTransportFactoryServiceTag);
     }
 
     if (messageBus_ == nullptr)

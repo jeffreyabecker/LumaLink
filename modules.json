@@ -12,6 +12,11 @@
       "enabled": true
     },
     {
+      "name": "network",
+      "path": "modules/network",
+      "enabled": true
+    },
+    {
       "name": "http",
       "path": "modules/http",
       "enabled": true
@@ -24,19 +29,26 @@
     {
       "name": "serial_control",
       "path": "modules/serial_control",
-      "enabled": true
+      "enabled": false,
+      "targets": {
+        "include": ["pico2w"]
+      }
     },
     {
       "name": "platform_arduino",
       "path": "modules/platform_arduino",
       "enabled": true,
-      "platforms": ["arduino"]
+      "targets": {
+        "include": ["pico2w"]
+      }
     },
     {
       "name": "platform_native",
       "path": "modules/platform_native",
       "enabled": true,
-      "platforms": ["native"]
+      "targets": {
+        "include": ["native_app", "native_tests"]
+      }
     },
     {
       "name": "composite",
@@ -46,7 +58,10 @@
     {
       "name": "web_frontend",
       "path": "modules/web_frontend",
-      "enabled": true
+      "enabled": true,
+      "targets": {
+        "include": ["pico2w"]
+      }
     }
   ]
 }

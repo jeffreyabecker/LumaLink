@@ -12,9 +12,9 @@ Module enablement and registration are config-driven.
 `modules.json` entries support both local module paths and external git sources:
 
 - Local module:
-    - `name`, `path`, `enabled`, optional `platforms`
+    - `name`, `path`, `enabled`, optional `targets`
 - External module:
-    - `name`, `git`, optional `ref` (defaults to `main`), `enabled`, optional `platforms`
+    - `name`, `git`, optional `ref` (defaults to `main`), `enabled`, optional `targets`
 
 Per-module `module.json` metadata defines:
 
@@ -27,7 +27,7 @@ Build tooling guarantees:
 
 - Dependency validation (missing dependency, disabled dependency, and cycle detection)
 - Deterministic dependency-safe module registration order
-- Platform gating for platform-specific modules (`arduino` or `native`)
+- Build-target gating for target-specific modules (for example `pico2w`, `native_app`, or `native_tests`)
 
 External module support:
 

@@ -10,15 +10,12 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+from module_config import ModuleSpec, load_selected_modules, parse_modules
 
-@dataclass(frozen=True)
-class ModuleSpec:
-    name: str
-    path: str
-    enabled: bool
-    platforms: tuple[str, ...]
-    git_url: str | None
-    git_ref: str | None
+try:
+    Import("env")
+except Exception:
+    env = None
 
 
 @dataclass(frozen=True)
@@ -50,75 +47,6 @@ def _load_json(path: Path) -> dict:
 
 def _fail(message: str) -> None:
     raise ValueError(message)
-
-
-def _parse_modules(modules_path: Path) -> list[ModuleSpec]:
-    document = _load_json(modules_path)
-    items = document.get("modules")
-    if not isinstance(items, list):
-        _fail(f"Expected an array at 'modules' in {modules_path}.")
-
-    parsed: list[ModuleSpec] = []
-    seen_names: set[str] = set()
-    for index, item in enumerate(items):
-        if not isinstance(item, dict):
-            _fail(f"modules[{index}] must be an object.")
-
-        name = item.get("name")
-        if not isinstance(name, str) or not name:
-            _fail(f"modules[{index}].name must be a non-empty string.")
-        if name in seen_names:
-            _fail(f"Duplicate module name '{name}' in {modules_path}.")
-        seen_names.add(name)
-
-        path = item.get("path")
-        git = item.get("git")
-        if bool(path) == bool(git):
-            _fail(f"Module '{name}' must define exactly one of 'path' or 'git'.")
-
-        git_url: str | None = None
-        git_ref: str | None = None
-        if isinstance(path, str) and path:
-            module_path = path
-        elif isinstance(git, str) and git:
-            git_url = git
-            raw_ref = item.get("ref", "main")
-            if not isinstance(raw_ref, str) or not raw_ref:
-                _fail(f"Module '{name}' has invalid 'ref'.")
-            git_ref = raw_ref
-            module_path = f".modules/{name}"
-        else:
-            _fail(f"Module '{name}' has invalid 'path'/'git' values.")
-
-        enabled = item.get("enabled")
-        if not isinstance(enabled, bool):
-            _fail(f"Module '{name}' requires boolean 'enabled'.")
-
-        raw_platforms = item.get("platforms", [])
-        if raw_platforms is None:
-            raw_platforms = []
-        if not isinstance(raw_platforms, list) or not all(
-            isinstance(value, str) for value in raw_platforms
-        ):
-            _fail(f"Module '{name}' has invalid 'platforms' value.")
-
-        normalized_platforms = tuple(sorted(set(raw_platforms)))
-        unknown = [value for value in normalized_platforms if value not in {"arduino", "native"}]
-        if unknown:
-            _fail(f"Module '{name}' has unsupported platforms: {', '.join(unknown)}")
-
-        parsed.append(
-            ModuleSpec(
-                name=name,
-                path=module_path,
-                enabled=enabled,
-                platforms=normalized_platforms,
-                git_url=git_url,
-                git_ref=git_ref,
-            )
-        )
-
-    return parsed
 
 
 def _parse_module_metadata(path: Path, expected_name: str) -> ModuleMetadata:
@@ -235,16 +163,6 @@ def _ensure_git_module(root: Path, spec: ModuleSpec) -> None:
     )
 
 
-def _platform_macro(platforms: tuple[str, ...]) -> str | None:
-    if not platforms:
-        return None
-    if platforms == ("arduino",):
-        return "PICOLED_PLATFORM_ARDUINO"
-    if platforms == ("native",):
-        return "PICOLED_PLATFORM_NATIVE"
-    return None
-
-
 def _topological_order(modules: list[RegistryModule]) -> list[RegistryModule]:
     by_name = {module.spec.name: module for module in modules}
 
@@ -295,17 +213,6 @@ def _qualified_class(metadata: ModuleMetadata) -> str:
     return f"{namespace}::{class_name}"
 
 
-def _wrap_platform_guard(lines: list[str], platforms: tuple[str, ...]) -> list[str]:
-    macro = _platform_macro(platforms)
-    if macro is None:
-        return lines
-
-    wrapped = [f"#if {macro}"]
-    wrapped.extend(lines)
-    wrapped.append("#endif")
-    return wrapped
-
-
 def _render_registry(modules: list[RegistryModule]) -> str:
     include_lines = ["#include \"module/BootModule.h\""]
     add_lines = [
@@ -317,8 +224,7 @@ def _render_registry(modules: list[RegistryModule]) -> str:
     ]
 
     for module in modules:
-        include_block = _wrap_platform_guard([f"#include \"{module.include_path}\""], module.spec.platforms)
-        include_lines.extend(include_block)
+        include_lines.append(f"#include \"{module.include_path}\"")
 
         qualified_class = _qualified_class(module.metadata)
         add_block = [
@@ -328,7 +234,7 @@ def _render_registry(modules: list[RegistryModule]) -> str:
             "    }",
             "",
         ]
-        add_lines.extend(_wrap_platform_guard(add_block, module.spec.platforms))
+        add_lines.extend(add_block)
 
     rendered = [
         "#pragma once",
@@ -363,10 +269,8 @@ def _render_registry(modules: list[RegistryModule]) -> str:
     return "\n".join(rendered)
 
 
-def _load_enabled_firmware_modules(root: Path) -> list[RegistryModule]:
-    modules_path = root / "modules.json"
-    module_specs = _parse_modules(modules_path)
-    enabled_specs = [spec for spec in module_specs if spec.enabled]
+def _load_enabled_firmware_modules(root: Path, target: str | None) -> list[RegistryModule]:
+    _, enabled_specs = load_selected_modules(root, target)
 
     registry_modules: list[RegistryModule] = []
     for spec in enabled_specs:
@@ -388,8 +292,25 @@ def _load_enabled_firmware_modules(root: Path) -> list[RegistryModule]:
     return _topological_order(registry_modules)
 
 
-def generate_module_registry(root: Path) -> Path:
-    ordered_modules = _load_enabled_firmware_modules(root)
+def _apply_platformio_module_filters(root: Path, target: str | None) -> None:
+    if env is None:
+        return
+
+    all_specs = parse_modules(root / "modules.json")
+    _, selected_specs = load_selected_modules(root, target)
+    selected_names = {spec.name for spec in selected_specs}
+
+    excluded_patterns = [
+        f"-<../{spec.path}/firmware/*.cpp>"
+        for spec in all_specs
+        if spec.name not in selected_names
+    ]
+    if excluded_patterns:
+        env.Append(SRC_FILTER=excluded_patterns)
+
+
+def generate_module_registry(root: Path, target: str | None = None) -> Path:
+    ordered_modules = _load_enabled_firmware_modules(root, target)
     output_path = root / "src" / "module" / "ModuleRegistry.h"
     output_path.write_text(_render_registry(ordered_modules), encoding="utf-8")
     return output_path
@@ -403,6 +324,12 @@ def _parse_args() -> argparse.Namespace:
         default=Path(__file__).resolve().parents[1],
         help="Repository root. Defaults to parent of tools/.",
     )
+    parser.add_argument(
+        "--target",
+        type=str,
+        default=None,
+        help="Active build target name. Defaults to PICOLED_BUILD_TARGET or PIOENV when set.",
+    )
     return parser.parse_args()
 
 
@@ -411,7 +338,7 @@ def main() -> int:
     root = args.root.resolve()
 
     try:
-        output = generate_module_registry(root)
+        output = generate_module_registry(root, args.target)
         print(f"[gen-module-list] Wrote {output.relative_to(root)}")
         return 0
     except ValueError as error:
@@ -419,5 +346,15 @@ def main() -> int:
         return 1
 
 
+def _run_platformio_pre_script() -> None:
+    project_root = Path(env.subst("$PROJECT_DIR")).resolve()
+    active_target = env.subst("$PIOENV")
+    output_path = generate_module_registry(project_root, active_target)
+    _apply_platformio_module_filters(project_root, active_target)
+    print(f"[gen-module-list] Wrote {output_path.relative_to(project_root)}")
+
+
 if __name__ == "__main__":
     sys.exit(main())
+elif env is not None:
+    _run_platformio_pre_script()
