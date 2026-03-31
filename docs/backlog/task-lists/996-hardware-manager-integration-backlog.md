@@ -1,6 +1,6 @@
 # PicoLED HardwareManager Integration Backlog
 
-Purpose: make `HardwareManager` the real kernel-owned authority for runtime hardware claims, collapse duplicate command intake work that reparses heavy payloads, simplify hardware-owner identity, expose read-only hardware diagnostics through the system control surface, and require services or modules to claim resources through the manager instead of treating ownership as implicit.
+Purpose: make `HardwareManager` the real kernel-owned authority for runtime hardware claims, collapse duplicate command intake work that reparses heavy payloads, simplify hardware-owner identity, expose read-only hardware diagnostics and output capability discovery through the system control surface, and require services or modules to claim resources through the manager instead of treating ownership as implicit.
 
 Status legend:
 - `todo`: not started
@@ -17,6 +17,7 @@ The current codebase has the initial `HardwareManager` shape, but it is not yet 
 - The current ownership model splits identity across `HardwareOwner` plus a free-form `ownerKey`, which creates two competing notions of ownership and makes dynamic owners such as module instances or output instances awkward to model consistently.
 - The command-bus seam has already been consolidated so handlers now own validation and execution through one expected-based command interface. The remaining intake risk is duplicated decode or normalization work across adapters and any future validate-only or dry-run flows, especially for heavier payloads.
 - `SystemControlService` currently exposes reboot, turn-off-lights, and system-state scaffolding only. There is no system query surface for hardware resource pools, active claims, or owner-scoped allocation diagnostics.
+- There is no frontend-facing discovery contract that tells an output-management screen which output kinds, protocol families, light drivers, or provider-backed hardware configuration paths are supported on the current platform.
 - Services that should arbitrate real hardware use such as rendering, output adoption, serial transport, and other peripheral-owning modules are not yet consistently claiming and releasing resources through `HardwareManager`, so exclusivity is weaker than the intended ownership model.
 
 ## Design Direction
@@ -24,8 +25,14 @@ The current codebase has the initial `HardwareManager` shape, but it is not yet 
 - `HardwareManager` remains the single runtime writer for hardware resource inventory and the allocation table.
 - Control ingress should deserialize each command payload once per request. Schema validation, semantic validation, and execution should all operate on the same decoded command instance or a normalized intake object derived from it.
 - Hardware ownership should become one canonical identifier, not an enum-plus-key pair. The preferred direction is a stable owner id string as the source of truth, with optional compile-time hashing or a thin value type for compact storage and faster comparison.
-- The system control surface may expose hardware-manager read models and queries, but it must not expose commands that mutate allocations directly.
+- The system control surface may expose hardware-manager read models, output capability catalogs, and related queries, but it must not expose commands that mutate allocations directly.
 - Services, managers, and modules that touch hardware must claim required resources before use and release them on teardown, rollback, or reconfiguration.
+
+Output capability direction:
+
+- The backend should expose a read-only capability catalog for output-management clients that distinguishes static platform support from live hardware availability.
+- Capability discovery should tell clients which logical output kinds are supported, which strip protocol families or light drivers are compiled in, which field shapes apply to each output kind, and which hardware-backed configuration paths are currently usable.
+- Live hardware availability should remain a separate read model from static capability support so the UI can distinguish "supported on this build" from "currently unavailable because another owner already claimed it".
 
 ## Non-Goals
 
@@ -61,8 +68,11 @@ The current codebase has the initial `HardwareManager` shape, but it is not yet 
 |---|---|---|---|---|
 | HWM-09 | todo | Define system-domain read models for hardware pools, allocations, and availability | HWM-05 | The control contracts include read-only DTOs that reflect hardware-manager state without exposing internal mutation APIs |
 | HWM-10 | todo | Define query contracts for full inventory and focused hardware diagnostics | HWM-09 | The system module can answer queries such as overall resource inventory, active allocations, and optionally owner-scoped or resource-scoped views |
-| HWM-11 | todo | Register the hardware queries in the system catalog and dispatcher without adding mutation commands | HWM-09, HWM-10 | Adapters can discover and execute hardware queries through the system control surface, and no hardware-allocation command contracts are published |
-| HWM-12 | todo | Add system-query tests for hardware snapshots and catalog exposure | HWM-11 | Native tests cover DTO encoding, query execution, and catalog or dispatcher registration for the new read-only hardware surface |
+| HWM-10A | todo | Define output capability read models for supported output kinds, protocol families, drivers, and configuration affordances | HWM-09 | The control contracts include read-only DTOs that let clients discover supported strip and light output paths, relevant field shapes, and platform-scoped capability hints without inferring them from validation failures |
+| HWM-10B | todo | Define query contracts for output capability catalog and current output-configuration availability | HWM-09, HWM-10A | The system module can answer queries for supported output types plus the current availability of required hardware-backed resources needed by those output paths |
+| HWM-10C | todo | Keep static output capability support and live hardware availability as separate but linkable read models | HWM-10A, HWM-10B | The contract model lets clients distinguish build-supported output types from runtime-unavailable resources caused by active hardware claims or platform state |
+| HWM-11 | todo | Register the hardware and output capability queries in the system catalog and dispatcher without adding mutation commands | HWM-09, HWM-10, HWM-10A, HWM-10B, HWM-10C | Adapters can discover and execute hardware and output capability queries through the system control surface, and no hardware-allocation command contracts are published |
+| HWM-12 | todo | Add system-query tests for hardware snapshots, output capability discovery, and catalog exposure | HWM-11 | Native tests cover DTO encoding, query execution, and catalog or dispatcher registration for the new read-only hardware and output capability surface |
 
 ## Phase D - Make Services And Modules Claim Hardware Explicitly
 
@@ -86,6 +96,8 @@ The current codebase has the initial `HardwareManager` shape, but it is not yet 
 
 - Heavy command payloads are deserialized once per request path rather than separately for decode-time validation and execute-time validation.
 - Hardware claims are discoverable through read-only system queries but are not remotely mutable through CQRS commands.
+- Output-management clients can discover supported output kinds, protocol families, light drivers, and relevant configuration affordances without hardcoded platform tables.
+- Clients can distinguish static output support from live runtime unavailability caused by existing hardware claims or platform conditions.
 - Resource-owning services fail fast and predictably when claims cannot be acquired.
 - Failed startup, teardown, and reconfiguration paths release any partially acquired claims.
 - Dynamic owners such as modules and output instances have stable, testable owner identities.
@@ -97,5 +109,5 @@ This backlog is complete when:
 - `HardwareManager` is the enforced runtime authority for hardware claims rather than a mostly passive registry.
 - The command intake path no longer performs avoidable duplicate deserialization for validate and execute flows.
 - Hardware ownership is represented by one canonical identifier type instead of `HardwareOwner` plus `ownerKey`.
-- The system module exposes hardware diagnostics through queries and read models only.
+- The system module exposes hardware diagnostics and output capability discovery through queries and read models only.
 - Services and modules that touch hardware explicitly claim and release resources through `HardwareManager` across normal and failure paths.
