@@ -20,7 +20,7 @@ The repo now has the contract and architecture foundation for the static-generat
 - The architecture doc now defines shell-owned templates, page metadata tags, build-time static navigation HTML generation, and browser-side enhancement rather than browser-side composition.
 - The intended architecture now explicitly treats the entire browser frontend build as gated by the `web_frontend` module, and the current build tooling now enforces that gate for alias generation, navigation manifest generation, diagnostics emission, and Vite entry flows.
 - The shell now exposes a build-time template registry, validates page metadata during Vite HTML transforms, and renders static shell navigation HTML into emitted pages before runtime enhancement.
-- `web/index.html` now declares shell-owned page metadata and slot markup, while `web/src/app.js` still represents a hand-wired page body that Phase C will narrow to runtime enhancement responsibilities.
+- The remaining page-entry seam is still repo-owned: Vite currently falls back to `web/index.html` as the default HTML input, so module-owned page discovery and explicit page-input generation for HTML entries plus their JavaScript and CSS assets still need to land before `web_frontend` can own the landing page directly.
 
 This backlog replaces the earlier runtime-registry framing with the current static-generation model.
 
@@ -50,7 +50,7 @@ This backlog does not own:
 - Treat module frontend integration as a build concern, not a server-discovery concern.
 - Treat static navigation HTML as a build output, not a browser-runtime composition step.
 - Keep the shell authoritative for template ownership, page composition, route policy, and page-context rules.
-- Keep the first module contract deliberately small: selected module `web/` folders contribute frontend source, while modules use `web.navigation[]` only for shell-facing navigation metadata.
+- Keep the first module contract deliberately small: selected module `web/` folders contribute frontend source, HTML page entries, and page-local JavaScript/CSS assets, while modules use `web.navigation[]` only for shell-facing navigation metadata.
 - Treat `web_frontend` as the browser-frontend build gate. If it is disabled, browser frontend generation and Vite build steps should be skipped intentionally.
 - Require each HTML page to declare shell-owned page context such as template id, nav root, and current page.
 - Fail the build clearly when module metadata, page metadata, or generated navigation state is invalid.
@@ -80,7 +80,14 @@ This backlog does not own:
 | WUI-11 | done | Render static navigation HTML into emitted pages at build time | WUI-07, WUI-09, WUI-10 | The build renders shell-owned navigation markup from `web/generated/navigation.generated.json` plus page context and injects it into emitted HTML pages before the final bundle is written |
 | WUI-12 | done | Integrate manifest generation and HTML transforms into normal Vite flows | WUI-06, WUI-08, WUI-09, WUI-10, WUI-11 | `dev`, `build`, and related flows refresh artifacts, apply shell templates, and emit deterministic HTML without requiring handwritten per-page post-processing |
 
-## Phase C - Runtime Enhancement And Shell Policy
+## Phase C - Module-Owned Page Entries And Landing-Page Ownership
+
+| ID | Status | Task | Depends On | Definition of Done |
+|---|---|---|---|---|
+| WUI-12A | todo | Discover module-owned page entries and generate explicit Vite inputs for HTML, JavaScript, and CSS | WUI-10, WUI-11, WUI-12 | Build tooling discovers shell-compatible HTML pages under selected module `web/` folders, validates them, resolves their page-local JavaScript and CSS dependencies through normal Vite bundling, and hands Vite an explicit multi-page input set instead of relying on the repo-owned default `web/index.html` fallback |
+| WUI-12B | todo | Move landing-page ownership into the `web_frontend` module and remove the repo-owned `web/index.html` assumption | WUI-12A | The landing page lives under `modules/web_frontend/web/`, its module-owned JavaScript and CSS assets bundle and emit correctly in normal dev/build flows, and the build no longer depends on a shell-owned root `web/index.html` placeholder to produce the primary browser entry |
+
+## Phase D - Runtime Enhancement And Shell Policy
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
@@ -93,25 +100,25 @@ This backlog does not own:
 | WUI-16C | todo | Define and implement responsive shell layout policy for desktop, tablet, and phone breakpoints | WUI-13, WUI-16A, WUI-16B | The shell defines explicit desktop, tablet, and phone breakpoint behavior for navigation, page framing, and content layout, and emitted pages plus runtime enhancement stay consistent across those breakpoint classes |
 | WUI-16D | todo | Add a shell-owned settings area entry point and page-policy seam | WUI-15, WUI-16A, WUI-16C | The shell exposes a dedicated settings area entry point, navigation placement, and page-policy seam for future settings pages without handing route ownership or shell composition control to modules |
 
-## Phase D - Core Frontend Pages And Editing Flows
+## Phase E - Core Frontend Pages And Editing Flows
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| WUI-17 | todo | Implement the `web_frontend` module device info page as a shell-owned frontend route | WUI-13, WUI-15, WUI-16 | The `web_frontend` module exposes a shell-owned device page that hydrates live device identity and status data without redefining shell structure or routing ownership |
+| WUI-17 | todo | Implement the `web_frontend` module device info page as a shell-owned frontend route | WUI-12B, WUI-13, WUI-15, WUI-16 | The `web_frontend` module exposes a shell-owned device page that hydrates live device identity and status data without redefining shell structure or routing ownership |
 | WUI-18 | todo | Implement `web_frontend` module output configuration pages and editing flows | WUI-13, WUI-15, WUI-16 | The `web_frontend` module exposes shell-owned output pages that can list, inspect, create, edit, and persist output configuration through the intended runtime API surfaces |
 | WUI-19 | todo | Implement `web_frontend` module segment configuration pages and editing flows | WUI-13, WUI-15, WUI-16, WUI-18 | The `web_frontend` module exposes shell-owned segment pages that can list, inspect, create, edit, reorder, and persist segment configuration while staying aligned with the app-state ownership model |
 | WUI-20 | todo | Implement `web_frontend` module palette authoring pages for stop-based palettes via the presets service | WUI-13, WUI-15, WUI-16 | The `web_frontend` module exposes shell-owned palette pages that can browse presets-service palette records and create, edit, save, and delete stop-based palettes using the established palette spelling and contracts -- this should use HTML5 <input type="color" /> inputs for color selection |
 | WUI-21 | todo | Implement `web_frontend` module current palette and effect selection flows | WUI-13, WUI-15, WUI-16, WUI-20 | The `web_frontend` module exposes shell-owned controls for viewing and changing the active palette and effect using the intended runtime control surfaces, with live state hydration and clear ownership boundaries |
-| WUI-22 | todo | Define `web_frontend` module page entry conventions and document the new core page set | WUI-05, WUI-09, WUI-10, WUI-17, WUI-18, WUI-19, WUI-20, WUI-21 | The repo has one documented convention for `web_frontend` module HTML entry pages, template selection, page metadata tags, shell slots, and the initial core page inventory for device, outputs, segments, palettes, and effect/palette selection |
+| WUI-22 | todo | Define `web_frontend` module page entry conventions and document the new core page set | WUI-05, WUI-09, WUI-10, WUI-12A, WUI-12B, WUI-17, WUI-18, WUI-19, WUI-20, WUI-21 | The repo has one documented convention for `web_frontend` module page entries, including HTML file placement, JavaScript and CSS asset ownership, template selection, page metadata tags, shell slots, landing-page ownership, and the initial core page inventory for device, outputs, segments, palettes, and effect/palette selection |
 
-## Phase E - Render Stream Frontend
+## Phase F - Render Stream Frontend
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| WUI-23 | todo | Implement `render_stream` module front-end page that subscribes to the current render stream | WUI-13, WUI-14, WUI-16C | `render_stream` exposes a module-owned page under its `web/` folder that the shell emits; the page subscribes to the current render stream feed (via the planned runtime API/bootstrap) and renders live frame or stream metadata without redefining shell routing or templates |
+| WUI-23 | todo | Implement `render_stream` module front-end page that subscribes to the current render stream | WUI-12A, WUI-13, WUI-14, WUI-16C | `render_stream` exposes a module-owned page under its `web/` folder that the shell emits; the page subscribes to the current render stream feed (via the planned runtime API/bootstrap) and renders live frame or stream metadata without redefining shell routing or templates |
 | WUI-24 | todo | Integrate `render_stream` front-end page into generated navigation and runtime enhancement | WUI-07, WUI-11, WUI-23 | The navigation manifest includes the `render_stream` page entry, the static nav HTML contains the entry, and the shell runtime binds the subscription lifecycle (start/stop) and active-state markers without moving route ownership to the module |
 
-## Phase F - Validation And Delivery Hardening
+## Phase G - Validation And Delivery Hardening
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
@@ -124,9 +131,108 @@ This backlog does not own:
 1. Land the `web_frontend` build gate first so browser frontend tooling does no work for builds that intentionally omit browser UI support.
 2. Finish the build-time generation pipeline before changing runtime behavior. The shell should not be refactored until navigation manifests, page metadata validation, and static navigation HTML rendering exist.
 3. Land the shell template registry and page metadata validation before trying to emit multiple static pages.
-4. Refactor runtime code only after emitted HTML already contains shell-owned navigation markup and baked page context.
-5. Land the first `web_frontend` module core pages next so device info, outputs, segments, palettes, and active palette/effect control all use the same page-policy and hydration model.
-6. Convert existing modules and remove manual shell wiring after the shell-owned core page set exists, then finish with hardening and output verification.
+4. Add module-owned HTML page discovery and explicit Vite page inputs before moving the landing page or defining the core page set.
+5. Move the landing page into `modules/web_frontend/web/` before adding the first `web_frontend` core workflow pages.
+6. Refactor runtime code only after emitted HTML already contains shell-owned navigation markup and baked page context.
+7. Land the first `web_frontend` module core pages next so device info, outputs, segments, palettes, and active palette/effect control all use the same page-policy and hydration model.
+8. Convert existing modules and remove manual shell wiring after the shell-owned core page set exists, then finish with hardening and output verification.
+
+## Example Module Page Mapping
+
+The following example is theoretical and exists to make the intended page-entry seam concrete.
+
+Example module-owned source layout:
+
+```text
+modules/
+	web_frontend/
+		web/
+			index.html
+			device/
+				index.html
+				devicePage.js
+				devicePage.css
+			outputs/
+				index.html
+				outputsPage.js
+				outputsPage.css
+```
+
+Example page entry content model:
+
+- `modules/web_frontend/web/index.html` declares shell metadata for the landing page and imports the landing page's module-owned JavaScript.
+- `modules/web_frontend/web/device/index.html` declares shell metadata for the device page and imports `./devicePage.js`.
+- `modules/web_frontend/web/device/devicePage.js` imports `./devicePage.css` and binds page-local behavior onto the shell-owned page slot.
+- `modules/web_frontend/web/device/devicePage.css` contains page-local styling for that route.
+
+Conceptual source example:
+
+```html
+<!doctype html>
+<html lang="en">
+<head>
+	<meta name="picoled:shell-template" content="app-shell" />
+	<meta name="picoled:nav-root" content="root.settings" />
+	<meta name="picoled:current-page" content="settings.device" />
+	<title>Device</title>
+</head>
+<body>
+	<main id="app" data-shell-slot="page"></main>
+	<script type="module" src="./devicePage.js"></script>
+</body>
+</html>
+```
+
+```js
+import './devicePage.css';
+
+const root = document.querySelector('[data-shell-slot="page"]');
+
+if (root)
+{
+	root.innerHTML = '<section><h1>Device</h1><p>Theoretical page content.</p></section>';
+}
+```
+
+Expected build-time interpretation:
+
+- build tooling discovers `modules/web_frontend/web/index.html` and `modules/web_frontend/web/device/index.html` as explicit HTML page inputs,
+- the shell HTML transform validates their page metadata and injects shell-owned navigation/chrome,
+- Vite follows each page's JavaScript imports,
+- Vite bundles referenced CSS into emitted assets,
+- output paths preserve page identity while emitted JS/CSS filenames may be content-hashed.
+
+Theoretical emitted output shape:
+
+```text
+data/
+	www/
+		index.html
+		device/
+			index.html
+		outputs/
+			index.html
+		assets/
+			devicePage-A1B2C3.js
+			devicePage-D4E5F6.css
+			outputsPage-G7H8I9.js
+			outputsPage-J1K2L3.css
+			shared-M4N5O6.js
+```
+
+Conceptual source-to-output mapping:
+
+| Module source | Emitted output |
+|---|---|
+| `modules/web_frontend/web/index.html` | `data/www/index.html` |
+| `modules/web_frontend/web/device/index.html` | `data/www/device/index.html` |
+| `modules/web_frontend/web/device/devicePage.js` | `data/www/assets/devicePage-<hash>.js` |
+| `modules/web_frontend/web/device/devicePage.css` | `data/www/assets/devicePage-<hash>.css` |
+| `modules/web_frontend/web/outputs/index.html` | `data/www/outputs/index.html` |
+| `modules/web_frontend/web/outputs/outputsPage.js` | `data/www/assets/outputsPage-<hash>.js` |
+| `modules/web_frontend/web/outputs/outputsPage.css` | `data/www/assets/outputsPage-<hash>.css` |
+
+Under this model, the module owns the page entry files and page-local assets inside its `web/` folder, while the shell still owns template selection rules, shell HTML transforms, navigation rendering, and emitted page-context policy.
 
 ## Backlog Cross-References
 
