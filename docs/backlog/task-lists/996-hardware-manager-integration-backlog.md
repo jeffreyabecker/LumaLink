@@ -15,7 +15,7 @@ The current codebase has the initial `HardwareManager` shape, but it is not yet 
 
 - `HardwareManager` already owns resource-pool metadata and an allocation table, but current in-tree usage is effectively limited to built-in platform reservations such as the CYW43 Wi-Fi claim path.
 - The current ownership model splits identity across `HardwareOwner` plus a free-form `ownerKey`, which creates two competing notions of ownership and makes dynamic owners such as module instances or output instances awkward to model consistently.
-- The command-bus seam has already been consolidated so handlers now own validation and execution through one expected-based command interface. The remaining intake risk is duplicated decode or normalization work across adapters and any future validate-only or dry-run flows, especially for heavier payloads.
+- The message-dispatch seam has already been consolidated so handlers now own validation and execution through one expected-based request interface. The remaining intake risk is duplicated decode or normalization work across adapters and any future validate-only or dry-run flows, especially for heavier payloads.
 - `SystemControlService` currently exposes reboot, turn-off-lights, and system-state scaffolding only. There is no system query surface for hardware resource pools, active claims, or owner-scoped allocation diagnostics.
 - There is no frontend-facing discovery contract that tells an output-management screen which output kinds, protocol families, light drivers, or provider-backed hardware configuration paths are supported on the current platform.
 - Services that should arbitrate real hardware use such as rendering, output adoption, serial transport, and other peripheral-owning modules are not yet consistently claiming and releasing resources through `HardwareManager`, so exclusivity is weaker than the intended ownership model.
@@ -23,7 +23,7 @@ The current codebase has the initial `HardwareManager` shape, but it is not yet 
 ## Design Direction
 
 - `HardwareManager` remains the single runtime writer for hardware resource inventory and the allocation table.
-- Control ingress should deserialize each command payload once per request. Schema validation, semantic validation, and execution should all operate on the same decoded command instance or a normalized intake object derived from it.
+- Control ingress should deserialize each request payload once per request. Schema validation, semantic validation, and execution should all operate on the same decoded request instance or a normalized intake object derived from it.
 - Hardware ownership should become one canonical identifier, not an enum-plus-key pair. The preferred direction is a stable owner id string as the source of truth, with optional compile-time hashing or a thin value type for compact storage and faster comparison.
 - The system control surface may expose hardware-manager read models, output capability catalogs, and related queries, but it must not expose commands that mutate allocations directly.
 - Services, managers, and modules that touch hardware must claim required resources before use and release them on teardown, rollback, or reconfiguration.
@@ -47,14 +47,14 @@ Output capability direction:
 
 ## Backlog Phases
 
-## Phase A - Collapse Duplicate Command Intake
+## Phase A - Collapse Duplicate Command Intake and Expose Read-Only Hardware Queries
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| HWM-01 | todo | Audit the current command decode, normalization, and execution flow across `ControlDispatcher`, `CommandBus`, and baseline handlers | none | The repo has one agreed design note or implementation plan that identifies where decode, normalization, and command acceptance still duplicate work |
-| HWM-02 | todo | Introduce a single decoded command intake path shared by validation and execution | HWM-01 | A command payload is deserialized once per request, and the decoded command object or normalized intake result is reused through the rest of the pipeline |
+| HWM-01 | todo | Audit the current message decode, normalization, and execution flow across the `MessageBus` and baseline handlers | none | The repo has one agreed design note or implementation plan that identifies where decode, normalization, and message acceptance still duplicate work |
+| HWM-02 | todo | Introduce a single decoded request intake path shared by validation and execution and register read-only hardware queries in the catalog | HWM-01 | A request payload is deserialized once per request, the decoded request or normalized intake result is reused through the rest of the pipeline, and the system catalog exposes hardware-query read models |
 | HWM-03 | todo | Ensure validate-only flows reuse the same intake pipeline instead of reparsing payload JSON | HWM-02 | Any explicit validate endpoint, dry-run path, or preflight path uses the same decode and normalization logic as execute |
-| HWM-04 | todo | Update handler and service seams so validation and execution share one canonical command shape | HWM-02 | Command-side services no longer need parallel parse-time and execute-time normalization logic for the same command contract |
+| HWM-04 | todo | Update handler and service seams so validation and execution share one canonical request shape | HWM-02 | Request-side services no longer need parallel parse-time and execute-time normalization logic for the same contract |
 
 ## Phase B - Canonicalize Hardware Owner Identity
 
@@ -65,17 +65,7 @@ Output capability direction:
 | HWM-07 | todo | Update `HardwareManager` storage and comparison logic to use the canonical owner id | HWM-05 | Allocation records no longer store split enum and key fields, and owner comparison does not require dual-field matching |
 | HWM-08 | todo | Add native tests that cover owner-id equality, owner-scoped release, and migration safety | HWM-06, HWM-07 | Tests prove that static owners and dynamic instance owners compare and release claims correctly |
 
-## Phase C - Expose Read-Only Hardware Queries Through The System Module
 
-| ID | Status | Task | Depends On | Definition of Done |
-|---|---|---|---|---|
-| HWM-09 | todo | Define system-domain read models for hardware pools, allocations, and availability | HWM-05 | The control contracts include read-only DTOs that reflect hardware-manager state without exposing internal mutation APIs |
-| HWM-10 | todo | Define query contracts for full inventory and focused hardware diagnostics | HWM-09 | The system module can answer queries such as overall resource inventory, active allocations, and optionally owner-scoped or resource-scoped views |
-| HWM-10A | todo | Define output capability read models for supported output kinds, protocol families, drivers, and configuration affordances | HWM-09 | The control contracts include read-only DTOs that let clients discover supported strip and light output paths, relevant field shapes, and platform-scoped capability hints without inferring them from validation failures |
-| HWM-10B | todo | Define query contracts for output capability catalog and current output-configuration availability | HWM-09, HWM-10A | The system module can answer queries for supported output types plus the current availability of required hardware-backed resources needed by those output paths |
-| HWM-10C | todo | Keep static output capability support and live hardware availability as separate but linkable read models | HWM-10A, HWM-10B | The contract model lets clients distinguish build-supported output types from runtime-unavailable resources caused by active hardware claims or platform state |
-| HWM-11 | todo | Register the hardware and output capability queries in the system catalog and dispatcher without adding mutation commands | HWM-09, HWM-10, HWM-10A, HWM-10B, HWM-10C, HWM-12A, HWM-12B, HWM-12C | Adapters can discover and execute hardware and output capability queries through the system control surface, and no hardware-allocation command contracts are published |
-| HWM-12 | todo | Add system-query tests for hardware snapshots, output capability discovery, and catalog exposure | HWM-11, HWM-12A, HWM-12B, HWM-12C | Native tests cover DTO encoding, query execution, output-type metadata projection, and catalog or dispatcher registration for the new read-only hardware and output capability surface |
 
 ## Phase D - Enrich Output Factory Type Metadata And Catalog Projection
 
