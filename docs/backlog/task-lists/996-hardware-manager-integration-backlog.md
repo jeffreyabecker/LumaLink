@@ -27,12 +27,15 @@ The current codebase has the initial `HardwareManager` shape, but it is not yet 
 - Hardware ownership should become one canonical identifier, not an enum-plus-key pair. The preferred direction is a stable owner id string as the source of truth, with optional compile-time hashing or a thin value type for compact storage and faster comparison.
 - The system control surface may expose hardware-manager read models, output capability catalogs, and related queries, but it must not expose commands that mutate allocations directly.
 - Services, managers, and modules that touch hardware must claim required resources before use and release them on teardown, rollback, or reconfiguration.
+- Output-type capability discovery should be sourced from the output factory's registered type descriptors so query surfaces and control-catalog metadata reuse one authoritative description of supported output types, validation, builder behavior, and per-type config schema.
 
 Output capability direction:
 
 - The backend should expose a read-only capability catalog for output-management clients that distinguishes static platform support from live hardware availability.
 - Capability discovery should tell clients which logical output kinds are supported, which strip protocol families or light drivers are compiled in, which field shapes apply to each output kind, and which hardware-backed configuration paths are currently usable.
 - Live hardware availability should remain a separate read model from static capability support so the UI can distinguish "supported on this build" from "currently unavailable because another owner already claimed it".
+- Output-type metadata should be rich enough to describe per-type builders, validation, human-readable descriptions, and config-schema fragments without forcing clients to reverse-engineer valid configuration shapes from generic message schemas or validation failures.
+- Output configuration payloads should move toward dynamic JSON-owned storage for output-specific fields so the system can represent widely varying per-type config shapes without repeatedly projecting through rigid descriptor structs.
 
 ## Non-Goals
 
@@ -71,10 +74,19 @@ Output capability direction:
 | HWM-10A | todo | Define output capability read models for supported output kinds, protocol families, drivers, and configuration affordances | HWM-09 | The control contracts include read-only DTOs that let clients discover supported strip and light output paths, relevant field shapes, and platform-scoped capability hints without inferring them from validation failures |
 | HWM-10B | todo | Define query contracts for output capability catalog and current output-configuration availability | HWM-09, HWM-10A | The system module can answer queries for supported output types plus the current availability of required hardware-backed resources needed by those output paths |
 | HWM-10C | todo | Keep static output capability support and live hardware availability as separate but linkable read models | HWM-10A, HWM-10B | The contract model lets clients distinguish build-supported output types from runtime-unavailable resources caused by active hardware claims or platform state |
-| HWM-11 | todo | Register the hardware and output capability queries in the system catalog and dispatcher without adding mutation commands | HWM-09, HWM-10, HWM-10A, HWM-10B, HWM-10C | Adapters can discover and execute hardware and output capability queries through the system control surface, and no hardware-allocation command contracts are published |
-| HWM-12 | todo | Add system-query tests for hardware snapshots, output capability discovery, and catalog exposure | HWM-11 | Native tests cover DTO encoding, query execution, and catalog or dispatcher registration for the new read-only hardware and output capability surface |
+| HWM-11 | todo | Register the hardware and output capability queries in the system catalog and dispatcher without adding mutation commands | HWM-09, HWM-10, HWM-10A, HWM-10B, HWM-10C, HWM-12A, HWM-12B, HWM-12C | Adapters can discover and execute hardware and output capability queries through the system control surface, and no hardware-allocation command contracts are published |
+| HWM-12 | todo | Add system-query tests for hardware snapshots, output capability discovery, and catalog exposure | HWM-11, HWM-12A, HWM-12B, HWM-12C | Native tests cover DTO encoding, query execution, output-type metadata projection, and catalog or dispatcher registration for the new read-only hardware and output capability surface |
 
-## Phase D - Make Services And Modules Claim Hardware Explicitly
+## Phase D - Enrich Output Factory Type Metadata And Catalog Projection
+
+| ID | Status | Task | Depends On | Definition of Done |
+|---|---|---|---|---|
+| HWM-12A | todo | Replace rigid output config and descriptor structs with JSON-owned output payloads that preserve per-type shape through command, storage, validation, and catalog paths | HWM-10A | Output configuration and output-descriptor style data move to `JsonDocument` or equivalent JSON-owned dynamic payloads so per-type fields are not lossy or forced through one broad struct, and catalog serialization keeps embedded config schemas as real JSON objects rather than escaped JSON strings |
+| HWM-12B | todo | Replace function-based output-factory registration with descriptor objects that own type id, description, builder, validator, and config-schema access | HWM-12A | `OutputFactory` registers `OutputTypeDescriptor` implementations instead of a plain map of builder callbacks, and each registered type can expose its build path, validation path, description text, and config-schema fragment from one authoritative class seam |
+| HWM-12C | todo | Generate output capability and control-catalog metadata from the output-factory descriptor registry | HWM-10A, HWM-10B, HWM-12B | Output capability queries and catalog metadata enumerate supported output types by reading the `OutputFactory` descriptor database, including per-type descriptions and config schemas, without duplicating hard-coded tables elsewhere |
+| HWM-12D | todo | Add tests for per-type descriptor registration, validation, build dispatch, and non-escaped catalog schema serialization | HWM-12A, HWM-12B, HWM-12C | Native tests prove descriptor-backed registration works per type, validation and build dispatch use the right descriptor, and control-catalog serialization emits nested schema objects without double-escaped JSON |
+
+## Phase E - Make Services And Modules Claim Hardware Explicitly
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
@@ -84,7 +96,7 @@ Output capability direction:
 | HWM-16 | todo | Make module-owned hardware use claim resources through the manager during setup and release them during teardown | HWM-07, HWM-13 | Module code paths that touch hardware have explicit claim and release behavior tied to module lifecycle |
 | HWM-17 | todo | Add rollback-safe release behavior for failed reconfiguration and partial startup paths | HWM-14, HWM-15, HWM-16 | Failed setup or reconfiguration does not leak hardware claims, and tests cover partial-claim rollback |
 
-## Phase E - Ownership And CQRS Documentation Cleanup
+## Phase F - Ownership And CQRS Documentation Cleanup
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
@@ -97,6 +109,7 @@ Output capability direction:
 - Heavy command payloads are deserialized once per request path rather than separately for decode-time validation and execute-time validation.
 - Hardware claims are discoverable through read-only system queries but are not remotely mutable through CQRS commands.
 - Output-management clients can discover supported output kinds, protocol families, light drivers, and relevant configuration affordances without hardcoded platform tables.
+- Output-management clients can also discover per-type descriptions and config-schema fragments sourced from the output-factory registry without parsing escaped JSON blobs.
 - Clients can distinguish static output support from live runtime unavailability caused by existing hardware claims or platform conditions.
 - Resource-owning services fail fast and predictably when claims cannot be acquired.
 - Failed startup, teardown, and reconfiguration paths release any partially acquired claims.
@@ -110,4 +123,5 @@ This backlog is complete when:
 - The command intake path no longer performs avoidable duplicate deserialization for validate and execute flows.
 - Hardware ownership is represented by one canonical identifier type instead of `HardwareOwner` plus `ownerKey`.
 - The system module exposes hardware diagnostics and output capability discovery through queries and read models only.
+- Output-type metadata, builder dispatch, validation, and per-type config-schema exposure are all sourced from one output-factory descriptor registry.
 - Services and modules that touch hardware explicitly claim and release resources through `HardwareManager` across normal and failure paths.
