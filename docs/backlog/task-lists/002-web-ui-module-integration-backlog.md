@@ -18,7 +18,7 @@ The repo now has the contract and architecture foundation for the static-generat
 - `web/vite.config.js` already consumes the generated alias file and resolves `@modules/<name>` imports at build time.
 - `docs/schemas/module.schema.json` now supports the minimal `web.entry` plus `web.navigation[]` contract.
 - The architecture doc now defines shell-owned templates, page metadata tags, build-time static navigation HTML generation, and browser-side enhancement rather than browser-side composition.
-- The intended architecture now also requires the entire browser frontend build to be gated by the `web_frontend` module, but that gate is not yet documented in the implementation plan or enforced in tooling.
+- The intended architecture now explicitly treats the entire browser frontend build as gated by the `web_frontend` module, but that gate is not yet enforced in tooling.
 - Implementation is still behind the architecture: there is no generated `navigation.generated.json`, no generated diagnostics artifact, no shell template registry consumed by build tooling, no HTML transform that applies templates, no build-time rendering of navigation HTML into emitted pages, and no enforced skip path for builds that omit `web_frontend`.
 - `web/index.html` is still a minimal shell entry and `web/src/app.js` still represents a hand-wired shell rather than a build-time rendered static page pipeline.
 
@@ -65,7 +65,7 @@ This backlog does not own:
 | WUI-03 | done | Define deterministic ordering and conflict policy for generated navigation | WUI-01 | The architecture and backlog rules define a deterministic sort order, and duplicate ids, invalid parents, and ordering conflicts abort the build with explicit errors |
 | WUI-04 | done | Define generated artifact contracts for aliases, navigation, and diagnostics | WUI-01, WUI-03 | The docs define the minimal generated artifact shapes and the small input set required by Phase B |
 | WUI-05 | done | Define the shell template and page-context contract for static pages | WUI-04 | The architecture doc defines shell-owned templates, page metadata tags for `picoled:shell-template`, `picoled:nav-root`, and `picoled:current-page`, and the rule that navigation HTML is rendered at build time |
-| WUI-05A | todo | Define the `web_frontend` module as the browser frontend build gate | WUI-01 | The docs and implementation plan explicitly state that browser frontend generation runs only when `web_frontend` is enabled, and skips intentionally when it is absent |
+| WUI-05A | done | Define the `web_frontend` module as the browser frontend build gate | WUI-01 | The docs and implementation plan explicitly state that browser frontend generation runs only when `web_frontend` is enabled, and skips intentionally when it is absent |
 
 ## Phase B - Build-Time Generation And HTML Transforms
 
