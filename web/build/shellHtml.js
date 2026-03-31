@@ -546,8 +546,8 @@ function writeDiagnosticsFile(diagnosticsPath, target, errors)
 
 export function createShellHtmlPlugin({ webRoot, repoRoot })
 {
-  const navigationManifestPath = path.resolve(webRoot, 'src/modules/navigation.generated.json');
-  const diagnosticsPath = path.resolve(webRoot, 'src/modules/navigation-diagnostics.generated.json');
+  const navigationManifestPath = path.resolve(webRoot, 'generated/navigation.generated.json');
+  const diagnosticsPath = path.resolve(webRoot, 'generated/navigation-diagnostics.generated.json');
   const target = process.env.PICOLED_BUILD_TARGET ?? null;
 
   return {

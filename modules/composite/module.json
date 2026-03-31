@@ -7,7 +7,6 @@
   "dependencies": [],
   "firmware": null,
   "web": {
-    "entry": "index.js",
     "navigation": [
       {
         "id": "tools.composite",

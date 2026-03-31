@@ -11,7 +11,7 @@ This directory contains all module-owned firmware and web assets.
 - Create `modules/<module-name>/module.json`
 - Use `docs/schemas/module.template.json` as a starting point
 - Set firmware metadata when the module has firmware code (`header`, `className`, `namespace`)
-- Set `web.entry` when the module has web assets
+- Add `web.navigation` only when the module contributes shell-facing navigation metadata
 
 3. Add firmware code (optional)
 - Create `modules/<module-name>/firmware/`
@@ -19,7 +19,7 @@ This directory contains all module-owned firmware and web assets.
 
 4. Add web code (optional)
 - Create `modules/<module-name>/web/`
-- Add web files and set `web.entry` in `module.json`
+- Add web files under that folder; its presence is what opts the module into the web build
 
 5. Register the module in `modules.json`
 - Add an entry under `modules`
@@ -36,4 +36,5 @@ This directory contains all module-owned firmware and web assets.
 
 - Keep module-owned firmware headers and sources under `modules/<module-name>/firmware/`.
 - Keep module-owned web sources under `modules/<module-name>/web/`.
+- Treat the presence of `modules/<module-name>/web/` as the web-build inclusion seam.
 - Do not edit `src/module/ModuleRegistry.h` manually; it is generated.

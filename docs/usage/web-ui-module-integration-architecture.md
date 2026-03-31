@@ -42,7 +42,7 @@ The frontend build is derived from a small set of authoritative inputs.
 
 - Shared shell code lives under `web/src/`.
 - Module-owned frontend code lives under `modules/<module-name>/web/`.
-- `web/src/modules/` is reserved for generated integration artifacts, not as a module ownership location.
+- `web/generated/` is reserved for generated integration artifacts, not as a module ownership location.
 
 ### Build Tooling
 
@@ -381,10 +381,10 @@ The module contract should therefore stay close to this shape:
 
 Design constraints:
 
-- `web.entry` is coarse-grained. It opts the module's `web/` folder into the build and acts as the shell import root for anything the shell needs from that module.
+- The module's `web/` folder is the coarse-grained build seam. If `modules/<module-name>/web/` exists for a selected module, that subtree becomes importable and can contribute pages, scripts, styles, and assets.
 - Modules do not declare routes directly in this first contract. The shell maps navigation ids to routes and views using shell-owned policy.
 - Modules do not contribute arbitrary slots, page templates, or theme mutation hooks in this first contract.
-- Modules do not describe fine-grained file lists. If a module has a web entry, its frontend code is treated as a normal build input under `modules/<module-name>/web/`.
+- Modules do not describe fine-grained file lists. If a selected module has a `web/` folder, its frontend code is treated as a normal build input under `modules/<module-name>/web/`.
 
 This keeps module metadata small and keeps the shell in charge of composition policy.
 
@@ -520,7 +520,7 @@ The generator should consume only:
 - the enabled or disabled state of the `web_frontend` module,
 - resolved module paths,
 - each selected module's `module.json`,
-- `web.entry`,
+- each selected module's `web/` directory,
 - `web.navigation[]`,
 - shell-owned root navigation ids,
 - strict validation rules.
@@ -684,8 +684,8 @@ Inappropriate runtime responsibilities:
 
 As the frontend grows, prefer explicit generated artifacts such as:
 
-- `web/src/modules/module-aliases.generated.json`
-- `web/src/modules/navigation.generated.json`
+- `web/generated/module-aliases.generated.json`
+- `web/generated/navigation.generated.json`
 - shell-owned HTML entry pages such as `index.html` or future shell page entries
 
 Exact filenames may evolve, but the architectural rule should stay the same: frontend composition metadata is generated before the bundle is built.

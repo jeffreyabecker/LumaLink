@@ -4,7 +4,11 @@
   "generatedBy": "tools/gen_web_module_aliases.py",
   "target": "pico2w",
   "aliases": {
+    "effects_core": "modules/effects_core/web",
+    "fire": "modules/fire/web",
+    "http": "modules/http/web",
     "render_stream": "modules/render_stream/web",
-    "composite": "modules/composite/web"
+    "composite": "modules/composite/web",
+    "web_frontend": "modules/web_frontend/web"
   }
 }

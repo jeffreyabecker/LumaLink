@@ -421,7 +421,7 @@ import { defineConfig } from 'vite';
 function loadModuleAliases()
 {
     const repoRoot = path.resolve(__dirname, '..');
-    const generatedAliasesPath = path.resolve(__dirname, 'src/modules/module-aliases.generated.json');
+    const generatedAliasesPath = path.resolve(__dirname, 'generated/module-aliases.generated.json');
     if (!fs.existsSync(generatedAliasesPath))
     {
         return [];
@@ -475,7 +475,7 @@ Modules contribute frontend integration metadata at build time. The shell then c
 }
 ```
 
-The shell should not wait for the server to tell it which navigation entries or routes exist. That knowledge belongs in the generated frontend manifests for the current build. Runtime APIs are still used for live config, status, and device-specific values.
+The shell should not wait for the server to tell it which navigation entries or routes exist. That knowledge belongs in the selected module `web/` folders plus any generated frontend manifests needed for the current build. Runtime APIs are still used for live config, status, and device-specific values.
 
 For settings-oriented flows, the UI can still fetch module config/status endpoints and render forms from those responses. The important boundary is that page structure and route ownership are build-time concerns, while live values remain runtime concerns.
 

@@ -51,16 +51,15 @@
     "web": {
       "type": ["object", "null"],
       "additionalProperties": false,
-      "required": ["entry"],
       "properties": {
         "entry": {
           "type": ["string", "null"],
           "minLength": 1,
-          "description": "Single coarse-grained frontend entry point for this module. Null means the module contributes no frontend build input."
+          "description": "Deprecated compatibility field. The current web build includes a selected module when modules/<name>/web/ exists rather than reading web.entry."
         },
         "navigation": {
           "type": "array",
-          "description": "Optional shell-facing navigation contributions declared by the module.",
+          "description": "Optional shell-facing navigation contributions declared by the module. A module that contributes navigation must also provide a modules/<name>/web/ directory.",
           "items": {
             "type": "object",
             "additionalProperties": false,
@@ -99,23 +98,6 @@
       "then": true,
       "else": {
         "required": ["firmware"]
-      }
-    },
-    {
-      "if": {
-        "properties": {
-          "web": {
-            "type": "null"
-          }
-        }
-      },
-      "then": true,
-      "else": {
-        "properties": {
-          "web": {
-            "required": ["entry"]
-          }
-        }
       }
     }
   ]

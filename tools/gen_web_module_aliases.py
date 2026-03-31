@@ -51,31 +51,21 @@ def _collect_aliases(repo_root: Path, target: str | None) -> dict[str, str]:
             )
         metadata = _load_json(metadata_path)
 
+        web_root = repo_root / module_path / "web"
+        if not web_root.exists():
+            continue
+        if not web_root.is_dir():
+            _fail(
+                "invalid-web-root",
+                f"Module '{name}' has a non-directory web path at {web_root}",
+                source_module=name,
+                metadata_path=metadata_path,
+                field="web",
+            )
+
         web = metadata.get("web")
-        if not isinstance(web, dict):
+        if web is not None and not isinstance(web, dict):
             continue
-
-        entry = web.get("entry")
-        if entry is None:
-            continue
-        if not isinstance(entry, str) or not entry:
-            _fail(
-                "invalid-web-entry",
-                f"Module '{name}' has invalid web.entry in {metadata_path}",
-                source_module=name,
-                metadata_path=metadata_path,
-                field="web.entry",
-            )
-
-        entry_path = repo_root / module_path / "web" / entry
-        if not entry_path.exists() or not entry_path.is_file():
-            _fail(
-                "missing-web-entry-file",
-                f"Module '{name}' declares web.entry '{entry}' but {entry_path} does not exist",
-                source_module=name,
-                metadata_path=metadata_path,
-                field="web.entry",
-            )
 
         aliases[name] = f"{module_path}/web"
 
@@ -92,7 +82,7 @@ def generate_alias_file(repo_root: Path, target: str | None = None) -> tuple[Pat
         write_diagnostics_file(repo_root, resolved_target, [error.to_record(repo_root)], "tools/gen_web_module_aliases.py")
         raise
 
-    output_path = repo_root / "web" / "src" / "modules" / "module-aliases.generated.json"
+    output_path = repo_root / "web" / "generated" / "module-aliases.generated.json"
     output_path.parent.mkdir(parents=True, exist_ok=True)
 
     payload = {

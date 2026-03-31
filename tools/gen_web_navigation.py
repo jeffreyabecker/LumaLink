@@ -124,15 +124,14 @@ def _collect_navigation_entries(repo_root: Path, target: str | None) -> list[dic
         if navigation is None:
             continue
 
-        entry = web.get("entry")
-        if not isinstance(entry, str) or not entry:
+        web_root = repo_root / spec.path / "web"
+        if not web_root.exists() or not web_root.is_dir():
             _fail(
-                "invalid-web-entry",
-                f"Module '{spec.name}' declares web.navigation in {metadata_path} but has no valid web.entry"
-                ,
+                "missing-web-root",
+                f"Module '{spec.name}' declares web.navigation in {metadata_path} but has no modules/{spec.name}/web directory",
                 source_module=spec.name,
                 metadata_path=metadata_path,
-                field="web.entry",
+                field="web.navigation",
             )
         if not isinstance(navigation, list):
             _fail(
@@ -241,7 +240,7 @@ def generate_navigation_file(repo_root: Path, target: str | None = None) -> tupl
         write_diagnostics_file(repo_root, resolved_target, [error.to_record(repo_root)], "tools/gen_web_navigation.py")
         raise
 
-    output_path = repo_root / "web" / "src" / "modules" / "navigation.generated.json"
+    output_path = repo_root / "web" / "generated" / "navigation.generated.json"
     output_path.parent.mkdir(parents=True, exist_ok=True)
     payload = {
         "contractVersion": 1,

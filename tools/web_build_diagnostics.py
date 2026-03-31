@@ -44,7 +44,7 @@ class WebBuildDiagnosticError(ValueError):
 
 
 def write_diagnostics_file(repo_root: Path, target: str | None, errors: list[dict], generated_by: str) -> Path:
-    output_path = repo_root / "web" / "src" / "modules" / "navigation-diagnostics.generated.json"
+    output_path = repo_root / "web" / "generated" / "navigation-diagnostics.generated.json"
     output_path.parent.mkdir(parents=True, exist_ok=True)
     payload = {
         "contractVersion": 1,
