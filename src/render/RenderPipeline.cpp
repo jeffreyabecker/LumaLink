@@ -427,13 +427,19 @@ bool RenderPipeline::upsertRuntimeSegment(const ConfiguredRenderSegmentState& co
 
 bool RenderPipeline::addOrUpdateOutput(const AddOutputRenderCommand& command)
 {
-    const std::string_view key = command.outputDescriptor.key;
+    const std::string_view key = command.outputKey;
     if (key.empty())
     {
         return false;
     }
 
-    std::unique_ptr<lw::IPixelBus<Color>> bus = outputFactory_.buildBus(command.outputDescriptor);
+    const JsonObjectConst config = command.outputConfig.as<JsonObjectConst>();
+    if (config.isNull())
+    {
+        return false;
+    }
+
+    std::unique_ptr<lw::IPixelBus<Color>> bus = outputFactory_.buildBus(config);
     if (bus == nullptr)
     {
         if (logger_ != nullptr)

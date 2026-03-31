@@ -20,19 +20,11 @@ namespace PicoLED::MsgBus::Rendering::Detail
 
 using ::PicoLED::MsgBus::Detail::StaticSchemaString;
 
-static constexpr auto OutputConfigSchema = StaticSchemaString{
-    R"json({"oneOf":[{"type":"object","required":["id","en","tp","len","rev","inv","igm","gam","awl","ord","pcm","tim","idh","pio"],"properties":{"kd":{"type":"integer","enum":[0]},"id":{"type":"string"},"en":{"type":"boolean"},"tp":{"type":"string"},"len":{"type":"integer","minimum":0},"rev":{"type":"boolean"},"inv":{"type":"boolean"},"igm":{"type":"boolean"},"gam":{"type":"string"},"awl":{"type":"string"},"ord":{"type":"string"},"pcm":{"type":"string"},"tim":{"type":"object","required":["tah","tal","tbh","tbl","rst","cad"],"properties":{"tah":{"type":"integer","minimum":0},"tal":{"type":"integer","minimum":0},"tbh":{"type":"integer","minimum":0},"tbl":{"type":"integer","minimum":0},"rst":{"type":"integer","minimum":0},"cad":{"type":"integer","enum":[3,4]}}},"idh":{"type":"boolean"},"pin":{"type":"integer","minimum":0,"maximum":255},"pins":{"type":"array","minItems":2,"maxItems":2,"items":{"type":"integer","minimum":0,"maximum":255}},"pio":{"type":"integer","minimum":0,"maximum":255},"freq":{"type":"integer","minimum":0}}},{"type":"object","required":["id","en","drv","chan","px"],"properties":{"kd":{"type":"integer","enum":[1]},"id":{"type":"string"},"en":{"type":"boolean"},"drv":{"type":"string"},"prov":{"type":"string"},"chan":{"type":"object","properties":{"r":{"type":"integer","minimum":0,"maximum":255},"g":{"type":"integer","minimum":0,"maximum":255},"b":{"type":"integer","minimum":0,"maximum":255},"w":{"type":"integer","minimum":0,"maximum":255},"c":{"type":"integer","minimum":0,"maximum":255}},"additionalProperties":false},"px":{"type":"boolean"}}}]})json"};
-
 static constexpr auto SegmentDefinitionConfigSchema = StaticSchemaString{
     R"json({"type":"object","required":["ttl","id","runs"],"properties":{"ttl":{"type":"string"},"id":{"type":"string"},"runs":{"type":"array","items":{"type":"object","required":["out","ps","pl"],"properties":{"out":{"type":"string"},"ps":{"type":"integer","minimum":0},"pl":{"type":"integer","minimum":0}}}}}})json"};
 
 static constexpr auto SegmentRenderStateConfigSchema = StaticSchemaString{
     R"json({"type":"object","required":["seg","rm","pal","pp","stg"],"properties":{"seg":{"type":"string"},"rm":{"oneOf":[{"type":"integer","enum":[0,1,2]},{"type":"string","enum":["off","effect","external"]}]},"pal":{"type":"string"},"pp":{"type":"array","items":{"type":"object","required":["id","val"],"properties":{"id":{"type":"string"},"val":{"oneOf":[{"type":"boolean"},{"type":"string"},{"type":"integer"},{"type":"number"}]}}}},"stg":{"type":"array","items":{"type":"object","required":["eid","en","prm"],"properties":{"eid":{"type":"string"},"en":{"type":"boolean"},"prm":{"type":"array","items":{"type":"object","required":["id","val"],"properties":{"id":{"type":"string"},"val":{"oneOf":[{"type":"boolean"},{"type":"string"},{"type":"integer"},{"type":"number"}]}}}}}}}}})json"};
-
-static constexpr auto OutputReadModelSchema =
-    StaticSchemaString{
-        R"json({"type":"object","required":["schemaVersion","stateVersion","output"],"properties":{"schemaVersion":{"type":"integer","minimum":1},"stateVersion":{"type":"integer","minimum":0},"output":)json"} +
-    OutputConfigSchema + StaticSchemaString{R"json(}})json"};
 
 static constexpr auto SegmentDefinitionReadModelSchema =
     StaticSchemaString{
@@ -61,7 +53,6 @@ static constexpr const char* Segments = "segs";
 
 namespace OutputJsonKeys
 {
-static constexpr const char* Kind = "kd";
 static constexpr const char* Key = "id";
 static constexpr const char* Enabled = "en";
 static constexpr const char* Type = "tp";
@@ -109,20 +100,6 @@ static constexpr const char* OverlayId = "oid";
 static constexpr const char* OverlayParameters = "op";
 static constexpr const char* Segments = "segs";
 } // namespace RenderStateJsonKeys
-
-static constexpr std::array<char, 5> LightChannels = {'R', 'G', 'B', 'W', 'C'};
-static constexpr std::array<const char*, 5> LightChannelNames = {"r", "g", "b", "w", "c"};
-
-struct OneWireTimingEntry
-{
-    std::string_view typeName;
-    OneWireTimingConfig timing;
-};
-
-static constexpr std::array<OneWireTimingEntry, 2> OneWireTimingEntries = {{
-    {"Tm1814", OneWireTimingConfig{360, 720, 720, 360, 200000, OneWireCadence::ThreeStep}},
-    {"Tm1829", OneWireTimingConfig{300, 800, 800, 300, 500000, OneWireCadence::ThreeStep}},
-}};
 
 [[nodiscard]] inline bool isDisplayColorComponent(const char value)
 {
@@ -395,114 +372,6 @@ static constexpr std::array<OneWireTimingEntry, 2> OneWireTimingEntries = {{
     return true;
 }
 
-[[nodiscard]] inline uint8_t outputKindToStoredValue(const OutputKind kind)
-{
-    return static_cast<uint8_t>(kind);
-}
-
-[[nodiscard]] inline OutputKind outputKindFromJson(const JsonVariantConst& json)
-{
-    if (json.is<uint8_t>() || json.is<uint16_t>() || json.is<uint32_t>() || json.is<int>())
-    {
-        const uint8_t storedValue = static_cast<uint8_t>(json.as<uint32_t>());
-        if (storedValue <= static_cast<uint8_t>(OutputKind::Light))
-        {
-            return static_cast<OutputKind>(storedValue);
-        }
-    }
-
-    return OutputKind::Strip;
-}
-
-[[nodiscard]] inline const char* lightChannelKey(const char channel)
-{
-    for (uint8_t index = 0; index < static_cast<uint8_t>(LightChannels.size()); ++index)
-    {
-        if (channel == LightChannels[index])
-        {
-            return LightChannelNames[index];
-        }
-    }
-
-    return LightChannelNames[3];
-}
-
-[[nodiscard]] inline char normalizeLightChannel(const char channel)
-{
-    if (channel >= 'a' && channel <= 'z')
-    {
-        return static_cast<char>(channel - ('a' - 'A'));
-    }
-
-    return channel;
-}
-
-[[nodiscard]] inline uint8_t oneWireCadenceToStoredValue(const OneWireCadence cadence)
-{
-    return static_cast<uint8_t>(cadence);
-}
-
-[[nodiscard]] inline OneWireCadence oneWireCadenceFromJson(const JsonVariantConst& json,
-                                                           const OneWireCadence fallback = OneWireCadence::ThreeStep)
-{
-    if (json.is<uint8_t>() || json.is<uint16_t>() || json.is<uint32_t>() || json.is<int>())
-    {
-        const uint8_t storedValue = static_cast<uint8_t>(json.as<uint32_t>());
-        if (storedValue == static_cast<uint8_t>(OneWireCadence::ThreeStep))
-        {
-            return OneWireCadence::ThreeStep;
-        }
-
-        if (storedValue == static_cast<uint8_t>(OneWireCadence::FourStep))
-        {
-            return OneWireCadence::FourStep;
-        }
-    }
-
-    return fallback;
-}
-
-[[nodiscard]] inline OneWireTimingConfig defaultOneWireTimingForType(const std::string_view type)
-{
-    for (uint8_t index = 0; index < static_cast<uint8_t>(OneWireTimingEntries.size()); ++index)
-    {
-        if (type == OneWireTimingEntries[index].typeName)
-        {
-            return OneWireTimingEntries[index].timing;
-        }
-    }
-
-    return OneWireTimingConfig{};
-}
-
-[[nodiscard]] inline OneWireTimingConfig oneWireTimingFromJsonObject(const JsonObjectConst& json,
-                                                                     const OneWireTimingConfig fallback)
-{
-    if (json.isNull())
-    {
-        return fallback;
-    }
-
-    OneWireTimingConfig timing = fallback;
-    timing.t0hNs = json[OutputJsonKeys::T0hNs] | timing.t0hNs;
-    timing.t0lNs = json[OutputJsonKeys::T0lNs] | timing.t0lNs;
-    timing.t1hNs = json[OutputJsonKeys::T1hNs] | timing.t1hNs;
-    timing.t1lNs = json[OutputJsonKeys::T1lNs] | timing.t1lNs;
-    timing.resetNs = json[OutputJsonKeys::ResetNs] | timing.resetNs;
-    timing.cadence = oneWireCadenceFromJson(json[OutputJsonKeys::Cadence], timing.cadence);
-    return timing;
-}
-
-inline void writeOneWireTimingJson(JsonObject& json, const OneWireTimingConfig& timing)
-{
-    json[OutputJsonKeys::T0hNs] = timing.t0hNs;
-    json[OutputJsonKeys::T0lNs] = timing.t0lNs;
-    json[OutputJsonKeys::T1hNs] = timing.t1hNs;
-    json[OutputJsonKeys::T1lNs] = timing.t1lNs;
-    json[OutputJsonKeys::ResetNs] = timing.resetNs;
-    json[OutputJsonKeys::Cadence] = oneWireCadenceToStoredValue(timing.cadence);
-}
-
 [[nodiscard]] inline RenderStateConfigParameterValue renderStateParameterValueFromJson(const JsonVariantConst& json)
 {
     if (json.is<bool>())
@@ -578,164 +447,6 @@ inline void writeSegmentDefinitionConfig(JsonObject& json, const SegmentDefiniti
         JsonObject runJson = runsJson.add<JsonObject>();
         writeSegmentRunConfig(runJson, run);
     }
-}
-
-[[nodiscard]] inline StripOutputConfig parseStripOutputConfig(const JsonObjectConst& json)
-{
-    StripOutputConfig config;
-    config.key = json[OutputJsonKeys::Key] | "";
-    config.enabled = json[OutputJsonKeys::Enabled] | true;
-    config.type = json[OutputJsonKeys::Type] | "Ws2812x";
-    config.length = json[OutputJsonKeys::Length] | 1U;
-    config.reversed = json[OutputJsonKeys::Reversed] | false;
-    config.invertedOutput = json[OutputJsonKeys::InvertedOutput] | false;
-    config.invertGamma = json[OutputJsonKeys::InvertGamma] | false;
-    config.gammaMethod = json[OutputJsonKeys::GammaMethod] | "none";
-    config.autoWhiteLevel = json[OutputJsonKeys::AutoWhiteLevel] | "none";
-    config.colorOrder = json[OutputJsonKeys::ColorOrder] | "GRB";
-    config.protocolColorModel = json[OutputJsonKeys::ProtocolColorModel] | "rgb";
-    config.idleHigh = json[OutputJsonKeys::IdleHigh] | false;
-    config.pioUnit = static_cast<uint8_t>(json[OutputJsonKeys::PioUnit] | 0);
-    config.timing = defaultOneWireTimingForType(config.type);
-
-    JsonObjectConst timingJson = json[OutputJsonKeys::Timing].as<JsonObjectConst>();
-    config.timing = oneWireTimingFromJsonObject(timingJson, config.timing);
-
-    if (!json[OutputJsonKeys::Pin].isNull())
-    {
-        config.pin = static_cast<uint8_t>(json[OutputJsonKeys::Pin].as<uint32_t>());
-    }
-
-    JsonArrayConst pinArray = json[OutputJsonKeys::Pins].as<JsonArrayConst>();
-    if (!pinArray.isNull() && pinArray.size() == 2)
-    {
-        config.pins = std::array<uint8_t, 2>{static_cast<uint8_t>(pinArray[0].as<uint32_t>()),
-                                             static_cast<uint8_t>(pinArray[1].as<uint32_t>())};
-    }
-
-    if (!json[OutputJsonKeys::FrequencyKHz].isNull())
-    {
-        config.frequencyKHz = json[OutputJsonKeys::FrequencyKHz].as<uint32_t>();
-    }
-
-    return config;
-}
-
-inline void writeStripOutputConfig(JsonObject& json, const StripOutputConfig& config)
-{
-    json[OutputJsonKeys::Kind] = outputKindToStoredValue(OutputKind::Strip);
-    json[OutputJsonKeys::Key] = config.key.c_str();
-    json[OutputJsonKeys::Enabled] = config.enabled;
-    json[OutputJsonKeys::Type] = config.type.c_str();
-    json[OutputJsonKeys::Length] = config.length;
-    json[OutputJsonKeys::Reversed] = config.reversed;
-    json[OutputJsonKeys::InvertedOutput] = config.invertedOutput;
-    json[OutputJsonKeys::InvertGamma] = config.invertGamma;
-    json[OutputJsonKeys::GammaMethod] = config.gammaMethod.c_str();
-    json[OutputJsonKeys::AutoWhiteLevel] = config.autoWhiteLevel.c_str();
-    json[OutputJsonKeys::ColorOrder] = config.colorOrder.c_str();
-    json[OutputJsonKeys::ProtocolColorModel] = config.protocolColorModel.c_str();
-    json[OutputJsonKeys::IdleHigh] = config.idleHigh;
-    json[OutputJsonKeys::PioUnit] = config.pioUnit;
-
-    JsonObject timingJson = json[OutputJsonKeys::Timing].to<JsonObject>();
-    writeOneWireTimingJson(timingJson, config.timing);
-
-    writeOptional(json, OutputJsonKeys::Pin, config.pin);
-    if (config.pins.has_value())
-    {
-        JsonArray jsonPins = json[OutputJsonKeys::Pins].to<JsonArray>();
-        jsonPins.add((*config.pins)[0]);
-        jsonPins.add((*config.pins)[1]);
-    }
-
-    writeOptional(json, OutputJsonKeys::FrequencyKHz, config.frequencyKHz);
-}
-
-[[nodiscard]] inline LightOutputConfig parseLightOutputConfig(const JsonObjectConst& json)
-{
-    LightOutputConfig config;
-    config.key = json[OutputJsonKeys::Key] | "";
-    config.enabled = json[OutputJsonKeys::Enabled] | true;
-    config.driver = json[OutputJsonKeys::Driver] | "pwm";
-    config.providerId = json[OutputJsonKeys::ProviderId] | "";
-    config.pixelBacked = json[OutputJsonKeys::PixelBacked] | false;
-
-    JsonObjectConst channelPinsJson = json[OutputJsonKeys::ChannelPins].as<JsonObjectConst>();
-    if (!channelPinsJson.isNull())
-    {
-        for (JsonPairConst channelPinEntry : channelPinsJson)
-        {
-            const char* channelKey = channelPinEntry.key().c_str();
-            if (channelKey == nullptr || channelKey[0] == '\0' || channelPinEntry.value().isNull())
-            {
-                continue;
-            }
-
-            config.channelPins[normalizeLightChannel(channelKey[0])] =
-                static_cast<uint8_t>(channelPinEntry.value().as<uint32_t>());
-        }
-    }
-
-    return config;
-}
-
-[[nodiscard]] inline OutputConfig parseOutputConfig(const JsonObjectConst& json)
-{
-    const OutputKind parsedKind = outputKindFromJson(json[OutputJsonKeys::Kind]);
-
-    switch (parsedKind)
-    {
-        case OutputKind::Light:
-            return OutputConfig{parsedKind,
-                                std::variant<StripOutputConfig, LightOutputConfig>(parseLightOutputConfig(json))};
-        case OutputKind::Strip:
-        default:
-            return OutputConfig{parsedKind,
-                                std::variant<StripOutputConfig, LightOutputConfig>(parseStripOutputConfig(json))};
-    }
-}
-
-inline void writeLightOutputConfig(JsonObject& json, const LightOutputConfig& config)
-{
-    json[OutputJsonKeys::Kind] = outputKindToStoredValue(OutputKind::Light);
-    json[OutputJsonKeys::Key] = config.key.c_str();
-    json[OutputJsonKeys::Enabled] = config.enabled;
-    json[OutputJsonKeys::Driver] = config.driver.c_str();
-    json[OutputJsonKeys::PixelBacked] = config.pixelBacked;
-
-    if (!config.providerId.empty())
-    {
-        json[OutputJsonKeys::ProviderId] = config.providerId.c_str();
-    }
-
-    JsonObject jsonChannelPins = json[OutputJsonKeys::ChannelPins].to<JsonObject>();
-    for (const char channel : LightChannels)
-    {
-        const auto pinIterator = config.channelPins.find(channel);
-        if (pinIterator != config.channelPins.end())
-        {
-            jsonChannelPins[lightChannelKey(channel)] = pinIterator->second;
-        }
-    }
-}
-
-inline void writeOutputConfig(JsonObject& json, const OutputConfig& config)
-{
-    std::visit(
-        [&json](const auto& outputConfig)
-        {
-            using TOutputConfig = std::decay_t<decltype(outputConfig)>;
-            if constexpr (std::same_as<TOutputConfig, StripOutputConfig>)
-            {
-                writeStripOutputConfig(json, outputConfig);
-            }
-            else
-            {
-                writeLightOutputConfig(json, outputConfig);
-            }
-        },
-        config.value);
 }
 
 [[nodiscard]] inline RenderEffectParameterConfig parseRenderEffectParameterConfig(const JsonObjectConst& json)

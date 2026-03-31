@@ -14,9 +14,11 @@
 #include "kernel/EffectManager.h"
 #include "kernel/PaletteCatalogStore.h"
 #include "kernel/RenderingManager.h"
+#include "module/ServiceRegistry.h"
 #include "modules/effects_core/firmware/EffectsCoreModule.h"
 #include "modules/effects_core/firmware/IntensityInSpaceOverlay.h"
 #include "modules/effects_core/firmware/IntensityInTimeOverlay.h"
+#include "modules/platform_native/firmware/NativeModule.h"
 #include "render/BaseEffect.h"
 #include "platform/native/InMemoryRenderCommandQueue.h"
 #include "render/FillEffect.h"
@@ -24,6 +26,7 @@
 #include "render/RenderPipeline.h"
 #include "render/RenderStateTypes.h"
 #include "render/WaveformEngine.h"
+#include "test/support/include/OutputTestBuilders.h"
 #include "TestPaletteFactories.h"
 #include "RenderPipelineTestAccess.h"
 
@@ -33,9 +36,9 @@ using PicoLED::ConfiguredRenderSegmentState;
 using PicoLED::EffectManager;
 using PicoLED::EffectsCoreModule;
 using PicoLED::InMemoryRenderCommandQueue;
-using PicoLED::OutputConfig;
+using PicoLED::NativeModule;
+using PicoLED::OutputDefinition;
 using PicoLED::OutputFactory;
-using PicoLED::OutputKind;
 using PicoLED::OutputsConfig;
 using PicoLED::PaletteCatalogStore;
 using PicoLED::PixelView;
@@ -48,10 +51,12 @@ using PicoLED::SegmentConfig;
 using PicoLED::SegmentDefinitionConfig;
 using PicoLED::SegmentRenderMode;
 using PicoLED::SegmentRunConfig;
+using PicoLED::ServiceRegistry;
 using PicoLED::SetGlobalBrightnessRenderCommand;
 using PicoLED::SetSegmentDisplayRenderCommand;
 using PicoLED::Render::BaseEffect;
 using PicoLED::Test::HostFsFixture;
+using PicoLED::Test::StripOutputOptions;
 
 namespace
 {
@@ -323,7 +328,7 @@ PicoLED::ConfiguredRenderEffectStage makeEffectStage(std::string effectId,
 
 void addOutputs(RenderingManager& renderingManager, const OutputsConfig& outputsConfig)
 {
-    for (const OutputConfig& outputConfig : outputsConfig.outputs)
+    for (const OutputDefinition& outputConfig : outputsConfig.outputs)
     {
         TEST_ASSERT_TRUE(renderingManager.addOutput(outputConfig));
     }
@@ -425,11 +430,12 @@ SegmentConfig makeSegmentTopologyConfig(const char* key, const char* outputKey, 
 OutputsConfig makeOutputsConfig(const char* key, const uint32_t length)
 {
     OutputsConfig outputsConfig;
-    PicoLED::StripOutputConfig strip;
-    strip.key = key;
-    strip.length = length;
-    strip.pin = 2;
-    outputsConfig.outputs.emplace_back(OutputKind::Strip, strip);
+    outputsConfig.outputs.push_back(PicoLED::Test::makeStripOutputDefinition({
+        .key = key,
+        .type = "print",
+        .length = length,
+        .pin = 2,
+    }));
     return outputsConfig;
 }
 
@@ -437,23 +443,24 @@ OutputsConfig makeMappedOutputsConfig()
 {
     OutputsConfig outputsConfig;
 
-    PicoLED::StripOutputConfig mainStrip;
-    mainStrip.key = "main";
-    mainStrip.length = 8;
-    mainStrip.pin = 2;
-    outputsConfig.outputs.emplace_back(OutputKind::Strip, mainStrip);
-
-    PicoLED::StripOutputConfig accentStrip;
-    accentStrip.key = "accent";
-    accentStrip.length = 4;
-    accentStrip.pin = 3;
-    outputsConfig.outputs.emplace_back(OutputKind::Strip, accentStrip);
-
-    PicoLED::StripOutputConfig lampStrip;
-    lampStrip.key = "lamp";
-    lampStrip.length = 1;
-    lampStrip.pin = 4;
-    outputsConfig.outputs.emplace_back(OutputKind::Strip, lampStrip);
+    outputsConfig.outputs.push_back(PicoLED::Test::makeStripOutputDefinition({
+        .key = "main",
+        .type = "print",
+        .length = 8,
+        .pin = 2,
+    }));
+    outputsConfig.outputs.push_back(PicoLED::Test::makeStripOutputDefinition({
+        .key = "accent",
+        .type = "print",
+        .length = 4,
+        .pin = 3,
+    }));
+    outputsConfig.outputs.push_back(PicoLED::Test::makeStripOutputDefinition({
+        .key = "lamp",
+        .type = "print",
+        .length = 1,
+        .pin = 4,
+    }));
 
     return outputsConfig;
 }
@@ -1199,9 +1206,15 @@ void test_rendering_manager_emits_self_sufficient_runtime_mutation_commands()
     PaletteCatalogStore paletteManager;
     RenderingManager renderingManager(configurationManager);
     RenderQueueFixture renderQueue(renderingManager);
+    OutputFactory outputFactory;
+    ServiceRegistry services;
+    NativeModule nativeModule;
 
     TEST_ASSERT_TRUE(configurationManager.begin());
     TEST_ASSERT_TRUE(paletteManager.begin());
+    services.set(ServiceRegistry::OutputFactoryServiceTag, &outputFactory);
+    TEST_ASSERT_TRUE(nativeModule.initialize(services));
+    renderingManager.bindOutputFactory(outputFactory);
     TEST_ASSERT_TRUE(renderingManager.begin());
     addOutputs(renderingManager, makeOutputsConfig("main", 4));
     addSegmentDefinitions(renderingManager, makeSegmentTopologyConfig("front", "main", 1, 3));
@@ -1300,9 +1313,15 @@ void test_render_pipeline_consumes_external_display_during_queue_drain()
     PaletteCatalogStore paletteManager;
     RenderingManager renderingManager(configurationManager);
     RenderQueueFixture renderQueue(renderingManager);
+    OutputFactory outputFactory;
+    ServiceRegistry services;
+    NativeModule nativeModule;
 
     TEST_ASSERT_TRUE(configurationManager.begin());
     TEST_ASSERT_TRUE(paletteManager.begin());
+    services.set(ServiceRegistry::OutputFactoryServiceTag, &outputFactory);
+    TEST_ASSERT_TRUE(nativeModule.initialize(services));
+    renderingManager.bindOutputFactory(outputFactory);
     TEST_ASSERT_TRUE(renderingManager.begin());
     addOutputs(renderingManager, makeOutputsConfig("main", 4));
     addSegmentDefinitions(renderingManager, makeSegmentTopologyConfig("front", "main", 0, 3));
@@ -1312,7 +1331,6 @@ void test_render_pipeline_consumes_external_display_during_queue_drain()
     externalSegment.renderMode = PicoLED::SegmentRenderMode::External;
     TEST_ASSERT_TRUE(renderingManager.upsertSegment(externalSegment));
 
-    OutputFactory outputFactory;
     RenderPipeline pipeline(renderQueue.queue, outputFactory, nullptr, &paletteManager);
     FakePixelBus* busPtr = adoptFakeBus(pipeline, "main", 4);
 
@@ -1340,14 +1358,19 @@ void test_render_pipeline_reconciles_topology_backed_default_segment_state_from_
     PaletteCatalogStore paletteManager;
     RenderingManager renderingManager(configurationManager);
     RenderQueueFixture renderQueue(renderingManager);
+    OutputFactory outputFactory;
+    ServiceRegistry services;
+    NativeModule nativeModule;
 
     TEST_ASSERT_TRUE(configurationManager.begin());
     TEST_ASSERT_TRUE(paletteManager.begin());
+    services.set(ServiceRegistry::OutputFactoryServiceTag, &outputFactory);
+    TEST_ASSERT_TRUE(nativeModule.initialize(services));
+    renderingManager.bindOutputFactory(outputFactory);
     TEST_ASSERT_TRUE(renderingManager.begin());
     addOutputs(renderingManager, makeOutputsConfig("main", 3));
     renderQueue.queue.clear();
 
-    OutputFactory outputFactory;
     RenderPipeline pipeline(renderQueue.queue, outputFactory, nullptr, &paletteManager);
     FakePixelBus* busPtr = adoptFakeBus(pipeline, "main", 3);
     addSegmentDefinitions(renderingManager, makeSegmentTopologyConfig("main", "main", 0, 3));
@@ -1369,8 +1392,14 @@ void test_render_pipeline_concatenates_segment_runs_into_external_surface()
     ConfigurationManager configurationManager(fixture.filesystem(), fixture.configRoot().c_str());
     RenderingManager renderingManager(configurationManager);
     RenderQueueFixture renderQueue(renderingManager);
+    OutputFactory outputFactory;
+    ServiceRegistry services;
+    NativeModule nativeModule;
 
     TEST_ASSERT_TRUE(configurationManager.begin());
+    services.set(ServiceRegistry::OutputFactoryServiceTag, &outputFactory);
+    TEST_ASSERT_TRUE(nativeModule.initialize(services));
+    renderingManager.bindOutputFactory(outputFactory);
     TEST_ASSERT_TRUE(renderingManager.begin());
     addOutputs(renderingManager, makeMappedOutputsConfig());
     addSegmentDefinitions(renderingManager, makeMappedSegmentConfig());
@@ -1381,7 +1410,6 @@ void test_render_pipeline_concatenates_segment_runs_into_external_surface()
     auto lampBus = std::make_unique<FakePixelBus>(1);
     FakePixelBus* lampBusPtr = lampBus.get();
 
-    OutputFactory outputFactory;
     RenderPipeline pipeline(renderQueue.queue, outputFactory);
     TEST_ASSERT_TRUE(PicoLED::RenderPipelineTestAccess::adoptOutputBus(pipeline, "main", std::move(mainBus)));
     TEST_ASSERT_TRUE(PicoLED::RenderPipelineTestAccess::adoptOutputBus(pipeline, "lamp", std::move(lampBus)));
@@ -1422,8 +1450,14 @@ void test_render_pipeline_rejects_overlapping_segment_runs()
     ConfigurationManager configurationManager(fixture.filesystem(), fixture.configRoot().c_str());
     RenderingManager renderingManager(configurationManager);
     RenderQueueFixture renderQueue(renderingManager);
+    OutputFactory outputFactory;
+    ServiceRegistry services;
+    NativeModule nativeModule;
 
     TEST_ASSERT_TRUE(configurationManager.begin());
+    services.set(ServiceRegistry::OutputFactoryServiceTag, &outputFactory);
+    TEST_ASSERT_TRUE(nativeModule.initialize(services));
+    renderingManager.bindOutputFactory(outputFactory);
     TEST_ASSERT_TRUE(renderingManager.begin());
     addOutputs(renderingManager, makeOutputsConfig("main", 8));
     addSegmentDefinitions(renderingManager, makeOverlappingMappedSegmentConfig());
@@ -1431,7 +1465,6 @@ void test_render_pipeline_rejects_overlapping_segment_runs()
 
     auto mainBus = std::make_unique<FakePixelBus>(8);
 
-    OutputFactory outputFactory;
     RenderPipeline pipeline(renderQueue.queue, outputFactory);
     TEST_ASSERT_TRUE(PicoLED::RenderPipelineTestAccess::adoptOutputBus(pipeline, "main", std::move(mainBus)));
 

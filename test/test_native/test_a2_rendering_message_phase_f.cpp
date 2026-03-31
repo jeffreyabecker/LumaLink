@@ -1,6 +1,7 @@
 #include "../support/include/ConsolidatedNativeSuite.h"
 
 #include <algorithm>
+#include <cstring>
 #include <memory>
 #include <string>
 
@@ -10,20 +11,25 @@
 #include "kernel/ConfigurationManager.h"
 #include "kernel/EffectManager.h"
 #include "kernel/RenderingManager.h"
+#include "module/ServiceRegistry.h"
 #include "msgbus/MessageBus.h"
 #include "msgbus/rendering/RenderingMessageRegistration.h"
 #include "msgbus/rendering/RenderingMessages.h"
+#include "modules/platform_native/firmware/NativeModule.h"
+#include "render/OutputFactory.h"
+#include "render/OutputJson.h"
 #include "platform/native/InMemoryRenderCommandQueue.h"
+#include "test/support/include/OutputTestBuilders.h"
 
 using PicoLED::ConfigurationManager;
 using PicoLED::EffectManager;
 using PicoLED::InMemoryRenderCommandQueue;
-using PicoLED::OutputConfig;
-using PicoLED::OutputKind;
+using PicoLED::NativeModule;
+using PicoLED::OutputFactory;
 using PicoLED::RenderingManager;
 using PicoLED::SegmentDefinitionConfig;
 using PicoLED::SegmentRunConfig;
-using PicoLED::StripOutputConfig;
+using PicoLED::ServiceRegistry;
 using PicoLED::MsgBus::MessageBus;
 using PicoLED::MsgBus::Control::ControlCatalogEntry;
 using PicoLED::MsgBus::Control::ControlCatalogSnapshot;
@@ -50,13 +56,14 @@ using PicoLED::Test::HostFsFixture;
 namespace
 {
 
-[[nodiscard]] OutputConfig makeOutputConfig()
+[[nodiscard]] PicoLED::OutputDefinition makeOutputConfig()
 {
-    StripOutputConfig strip;
-    strip.key = "main";
-    strip.length = 24;
-    strip.pin = 2;
-    return OutputConfig{OutputKind::Strip, strip};
+    return PicoLED::Test::makeStripOutputDefinition({
+        .key = "main",
+        .type = "print",
+        .length = 24,
+        .pin = 2,
+    });
 }
 
 [[nodiscard]] SegmentDefinitionConfig makeSegmentDefinition()
@@ -115,13 +122,16 @@ class RenderingMessageFixture
         TEST_ASSERT_TRUE(configurationManager.begin());
 
         renderingManager.bindEffectManager(effectManager);
+        renderingManager.bindOutputFactory(outputFactory);
         renderingManager.bindRenderCommandQueue(renderCommandQueue);
+        services.set(ServiceRegistry::OutputFactoryServiceTag, &outputFactory);
+        TEST_ASSERT_TRUE(nativeModule.initialize(services));
 
         TEST_ASSERT_TRUE(renderingManager.begin());
         TEST_ASSERT_TRUE(effectManager.registerEffect(makeEffectRegistration()));
         TEST_ASSERT_TRUE(renderingManager.addOutput(makeOutputConfig()));
         TEST_ASSERT_TRUE(renderingManager.addSegmentDefinition(makeSegmentDefinition()));
-        TEST_ASSERT_TRUE(registerRenderingMessages(messageBus, renderingManager));
+        TEST_ASSERT_TRUE(registerRenderingMessages(messageBus, renderingManager, outputFactory));
 
         renderCommandQueue.clear();
     }
@@ -132,6 +142,9 @@ class RenderingMessageFixture
     RenderingManager renderingManager;
     InMemoryRenderCommandQueue renderCommandQueue{};
     MessageBus messageBus;
+    OutputFactory outputFactory;
+    ServiceRegistry services;
+    NativeModule nativeModule;
 };
 
 void test_rendering_phase_f_messages_use_http_like_ids()
@@ -158,7 +171,7 @@ void test_rendering_phase_f_typed_dispatch_returns_output_snapshot()
     TEST_ASSERT_TRUE(result.has_value());
     TEST_ASSERT_EQUAL_UINT32(1, result->schemaVersion);
     TEST_ASSERT_TRUE(result->stateVersion > 0);
-    TEST_ASSERT_EQUAL_STRING("main", std::string(outputConfigKey(result->output)).c_str());
+    TEST_ASSERT_EQUAL_STRING("main", std::string(PicoLED::outputKey(result->output)).c_str());
 }
 
 void test_rendering_phase_f_json_dispatch_stages_segment_effect_stage_until_apply()
@@ -327,11 +340,21 @@ void test_rendering_phase_f_registration_descriptors_include_all_rendering_messa
     TEST_ASSERT_EQUAL_STRING(PutRenderingSegmentStateEffectStageMessage::JsonSchema.data(),
                              effectStageDescriptor->requestSchema.c_str());
 
+    const ControlCatalogEntry* outputAddDescriptor = findDescriptor(catalog, PostRenderingOutputsMessage::MessageId);
+    TEST_ASSERT_NOT_NULL(outputAddDescriptor);
+    TEST_ASSERT_NOT_NULL(strstr(outputAddDescriptor->requestSchema.c_str(), "Native console print strip output"));
+    TEST_ASSERT_NOT_NULL(strstr(outputAddDescriptor->requestSchema.c_str(), "\"const\":\"print\""));
+
     const ControlCatalogEntry* segmentStateDescriptor =
         findDescriptor(catalog, GetRenderingSegmentStateMessage::MessageId);
     TEST_ASSERT_NOT_NULL(segmentStateDescriptor);
     TEST_ASSERT_EQUAL_STRING(RenderingSegmentStateSnapshot::JsonSchema.data(),
                              segmentStateDescriptor->responseSchema.c_str());
+
+    const ControlCatalogEntry* outputSnapshotDescriptor = findDescriptor(catalog, GetRenderingOutputMessage::MessageId);
+    TEST_ASSERT_NOT_NULL(outputSnapshotDescriptor);
+    TEST_ASSERT_NOT_NULL(strstr(outputSnapshotDescriptor->responseSchema.c_str(), "Native console print strip output"));
+    TEST_ASSERT_NOT_NULL(strstr(outputSnapshotDescriptor->responseSchema.c_str(), "\"const\":\"print\""));
 }
 
 void test_rendering_phase_f_json_query_returns_output_snapshot_payload()
@@ -352,7 +375,7 @@ void test_rendering_phase_f_json_query_returns_output_snapshot_payload()
     TEST_ASSERT_EQUAL_UINT32(306, response["correlationId"] | 0);
 
     const RenderingOutputSnapshot snapshot = parseRenderingOutputSnapshot(response["payload"].as<JsonObjectConst>());
-    TEST_ASSERT_EQUAL_STRING("main", std::string(outputConfigKey(snapshot.output)).c_str());
+    TEST_ASSERT_EQUAL_STRING("main", std::string(PicoLED::outputKey(snapshot.output)).c_str());
     TEST_ASSERT_TRUE(snapshot.stateVersion > 0);
 }
 

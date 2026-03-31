@@ -14,6 +14,7 @@ namespace PicoLED
 {
 
 class RenderingManager;
+class OutputFactory;
 
 namespace MsgBus
 {
@@ -21,7 +22,8 @@ class MessageBus;
 
 namespace Rendering
 {
-[[nodiscard]] bool registerRenderingMessages(MessageBus& messageBus, RenderingManager& renderingManager);
+[[nodiscard]] bool registerRenderingMessages(MessageBus& messageBus, RenderingManager& renderingManager,
+                                             const OutputFactory& outputFactory);
 }
 } // namespace MsgBus
 
@@ -35,11 +37,12 @@ class RenderingManager
     explicit RenderingManager(ConfigurationManager& configurationManager);
 
     void bindEffectManager(const EffectManager& effectManager);
+    void bindOutputFactory(const OutputFactory& outputFactory);
     void bindRenderCommandQueue(IRenderCommandQueue& renderCommandQueue);
     bool begin();
     [[nodiscard]] bool ready() const;
 
-    [[nodiscard]] bool addOutput(OutputConfig outputConfig);
+    [[nodiscard]] bool addOutput(OutputDefinition outputConfig);
     [[nodiscard]] bool removeOutput(std::string_view outputKey);
     [[nodiscard]] bool addSegmentDefinition(SegmentDefinitionConfig segmentDefinition);
     [[nodiscard]] bool removeSegmentDefinition(std::string_view segmentKey);
@@ -112,11 +115,12 @@ class RenderingManager
     [[nodiscard]] SegmentRenderStateConfig
     toSegmentRenderStateConfig(const ConfiguredRenderSegmentState& segment) const;
 
-    friend bool MsgBus::Rendering::registerRenderingMessages(MessageBus& messageBus,
-                                                             RenderingManager& renderingManager);
+    friend bool MsgBus::Rendering::registerRenderingMessages(MessageBus& messageBus, RenderingManager& renderingManager,
+                                                             const OutputFactory& outputFactory);
 
     ConfigurationManager& configurationManager_;
     const EffectManager* effectManager_ = nullptr;
+    const OutputFactory* outputFactory_ = nullptr;
     IRenderCommandQueue* renderCommandQueue_ = nullptr;
     OutputsConfig outputsConfig_{};
     SegmentConfig segmentConfig_{};

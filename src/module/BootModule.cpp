@@ -11,6 +11,7 @@
 #include "msgbus/rendering/RenderingMessageRegistration.h"
 #include "msgbus/system/SystemControlMessageRegistration.h"
 #include "platform/IRuntimeControlSurface.h"
+#include "render/OutputFactory.h"
 
 namespace PicoLED
 {
@@ -32,21 +33,22 @@ bool BootModule::configure(ServiceRegistry& services)
         services.find<PaletteCatalogStore>(ServiceRegistry::PaletteCatalogStoreServiceTag);
     PresetValueStore* presetValueStore = services.find<PresetValueStore>(ServiceRegistry::PresetValueStoreServiceTag);
     RenderingManager* renderingManager = services.find<RenderingManager>(ServiceRegistry::RenderingManagerServiceTag);
+    OutputFactory* outputFactory = services.find<OutputFactory>(ServiceRegistry::OutputFactoryServiceTag);
     IRuntimeControlSurface* runtimeControl =
         services.find<IRuntimeControlSurface>(ServiceRegistry::RuntimeControlServiceTag);
 
     if (messageBus == nullptr || effectManager == nullptr || paletteCatalogStore == nullptr ||
-        presetValueStore == nullptr || renderingManager == nullptr)
+        presetValueStore == nullptr || renderingManager == nullptr || outputFactory == nullptr)
     {
         return true;
     }
 
-    baselineMessagesRegistered_ = registerEffectCatalogMessages(*messageBus, *effectManager) &&
-                                  registerPaletteCatalogMessages(*messageBus, *paletteCatalogStore) &&
-                                  registerPresetValueMessages(*messageBus, *presetValueStore) &&
-                                  MsgBus::Rendering::registerRenderingMessages(*messageBus, *renderingManager) &&
-                                  MsgBus::System::registerSystemControlMessages(*messageBus, renderingManager,
-                                                                               runtimeControl);
+    baselineMessagesRegistered_ =
+        registerEffectCatalogMessages(*messageBus, *effectManager) &&
+        registerPaletteCatalogMessages(*messageBus, *paletteCatalogStore) &&
+        registerPresetValueMessages(*messageBus, *presetValueStore) &&
+        MsgBus::Rendering::registerRenderingMessages(*messageBus, *renderingManager, *outputFactory) &&
+        MsgBus::System::registerSystemControlMessages(*messageBus, renderingManager, runtimeControl);
     return baselineMessagesRegistered_;
 }
 

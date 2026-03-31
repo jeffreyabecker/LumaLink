@@ -3,13 +3,14 @@
 #include <cstdint>
 #include <memory>
 #include <optional>
+#include <string>
 #include <vector>
 
 #include "ColorTypes.h"
 #include "config/RenderingConfigs.h"
-#include "render/OutputDescriptor.h"
 #include "render/PaletteDefinitions.h"
 #include "render/RenderStateTypes.h"
+#include "util/Json.h"
 
 namespace PicoLED
 {
@@ -53,12 +54,14 @@ class AddOutputRenderCommand final : public RenderCommand
   public:
     AddOutputRenderCommand() : RenderCommand(RenderCommandType::AddOutput) {}
 
-    explicit AddOutputRenderCommand(OutputDescriptor outputDescriptor)
-        : RenderCommand(RenderCommandType::AddOutput), outputDescriptor(std::move(outputDescriptor))
+    AddOutputRenderCommand(std::string outputKeyValue, JsonDocument outputConfigValue)
+        : RenderCommand(RenderCommandType::AddOutput), outputKey(std::move(outputKeyValue)),
+          outputConfig(std::move(outputConfigValue))
     {
     }
 
-    OutputDescriptor outputDescriptor{};
+    std::string outputKey{};
+    JsonDocument outputConfig{};
 };
 
 class DeleteOutputRenderCommand final : public RenderCommand

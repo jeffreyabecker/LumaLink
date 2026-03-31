@@ -1,48 +1,76 @@
 #pragma once
 
-// Descriptor interface for output types. Modules own descriptor instances; OutputFactory
-// stores non-owning references to these descriptors.
-
-#include <string_view>
+#include <cstdint>
 #include <memory>
 #include <optional>
+#include <span>
+#include <string>
+#include <string_view>
 
-namespace lw
-{
-template <typename T> class IPixelBus;
-}
-struct Color;
-struct JsonObjectConst;      // forward-declare the project's JSON view type
-struct MessageDispatchError; // forward-declare error type used by dispatch/validation
+#include "ColorTypes.h"
+#include "core/IPixelBus.h"
+#include "msgbus/MessageBusTypes.h"
 
-namespace module
+namespace PicoLED
 {
+
+namespace OutputErrorCode
+{
+
+static constexpr const char* DescriptorInvalid = "OUTPUT_DESCRIPTOR_INVALID";
+static constexpr const char* BuilderNotFound = "OUTPUT_BUILDER_NOT_FOUND";
+static constexpr const char* BuilderAmbiguous = "OUTPUT_BUILDER_AMBIGUOUS";
+
+} // namespace OutputErrorCode
+
+enum class OutputTypePropertyKind : uint8_t
+{
+    Boolean,
+    Integer,
+    String,
+    Object,
+    Array,
+};
+
+struct OutputTypePropertyMetadata
+{
+    std::string_view key;
+    OutputTypePropertyKind kind = OutputTypePropertyKind::String;
+    bool required = false;
+    std::string_view description{};
+    std::optional<int64_t> minimum = std::nullopt;
+    std::optional<int64_t> maximum = std::nullopt;
+    std::span<const std::string_view> enumValues{};
+    std::string_view constValue{};
+    std::string_view schemaOverride{};
+};
+
+struct OutputTypeMetadata
+{
+    std::string_view type;
+    std::string_view description;
+    std::span<const OutputTypePropertyMetadata> properties{};
+};
 
 class OutputTypeDescriptor
 {
   protected:
-    std::string_view _type;
-    std::string_view _description;
+    OutputTypeMetadata metadata_;
 
-    OutputTypeDescriptor(std::string_view type, std::string_view description) : _type(type), _description(description)
-    {
-    }
+    explicit OutputTypeDescriptor(OutputTypeMetadata metadata) : metadata_(metadata) {}
 
   public:
     virtual ~OutputTypeDescriptor() = default;
 
-    virtual std::string_view type() const { return _type; }
-    virtual std::string_view description() const { return _description; }
+    [[nodiscard]] virtual std::string_view type() const { return metadata_.type; }
+    [[nodiscard]] virtual std::string_view description() const { return metadata_.description; }
+    [[nodiscard]] virtual const OutputTypeMetadata& metadata() const { return metadata_; }
 
-    // Build an output instance for this descriptor. Returns a unique_ptr to the pixel bus.
-    virtual std::unique_ptr<lw::IPixelBus<Color>> build(const JsonObjectConst& config) = 0;
+    [[nodiscard]] virtual bool matches(JsonObjectConst config) const = 0;
 
-    // Validate the provided JSON config for this output type. Return std::nullopt on success,
-    // otherwise return a MessageDispatchError describing the problem.
-    virtual std::optional<MessageDispatchError> validate(const JsonObjectConst& config) = 0;
+    virtual std::unique_ptr<lw::IPixelBus<Color>> build(JsonObjectConst config) const = 0;
 
-    // Optional: return a JSON schema fragment or human-readable schema reference.
-    virtual std::string_view configSchema() const { return {}; }
+    [[nodiscard]] virtual std::optional<MsgBus::MessageDispatchError> validate(JsonObjectConst config) const = 0;
 };
 
-} // namespace module
+} // namespace PicoLED

@@ -6,7 +6,9 @@
 
 #include "kernel/EffectManager.h"
 #include "msgbus/rendering/RenderingJsonSupport.h"
-#include "render/OutputDescriptor.h"
+#include "render/OutputConfigJson.h"
+#include "render/OutputFactory.h"
+#include "render/OutputJson.h"
 
 namespace
 {
@@ -21,21 +23,15 @@ template <typename TConfig> struct DocumentTraits;
 
 template <> struct DocumentTraits<PicoLED::OutputsConfig>
 {
-    using Item = PicoLED::OutputConfig;
+    using Item = PicoLED::OutputDefinition;
 
     static constexpr const char* DocumentKey = PicoLED::MsgBus::Rendering::Detail::OutputsDocumentKey;
     static constexpr const char* CollectionKey = PicoLED::MsgBus::Rendering::Detail::OutputJsonKeys::Outputs;
 
     [[nodiscard]] static std::vector<Item>& items(PicoLED::OutputsConfig& config) { return config.outputs; }
     [[nodiscard]] static const std::vector<Item>& items(const PicoLED::OutputsConfig& config) { return config.outputs; }
-    [[nodiscard]] static Item parseItem(const JsonObjectConst& json)
-    {
-        return PicoLED::MsgBus::Rendering::Detail::parseOutputConfig(json);
-    }
-    static void writeItem(JsonObject& json, const Item& item)
-    {
-        PicoLED::MsgBus::Rendering::Detail::writeOutputConfig(json, item);
-    }
+    [[nodiscard]] static Item parseItem(const JsonObjectConst& json) { return PicoLED::OutputDefinition(json); }
+    static void writeItem(JsonObject& json, const Item& item) { json.set(PicoLED::outputJson(item)); }
 };
 
 template <> struct DocumentTraits<PicoLED::SegmentConfig>
@@ -318,6 +314,11 @@ void RenderingManager::bindEffectManager(const EffectManager& effectManager)
     effectManager_ = &effectManager;
 }
 
+void RenderingManager::bindOutputFactory(const OutputFactory& outputFactory)
+{
+    outputFactory_ = &outputFactory;
+}
+
 void RenderingManager::bindRenderCommandQueue(IRenderCommandQueue& renderCommandQueue)
 {
     renderCommandQueue_ = &renderCommandQueue;
@@ -341,9 +342,17 @@ bool RenderingManager::begin()
     }
 
     outputsConfig_ = RenderingManagerSerialization::readOutputsConfigDocument(configurationManager_);
-    if (!makeOutputDescriptors(outputsConfig_).has_value())
+    if (outputFactory_ == nullptr && !outputsConfig_.outputs.empty())
     {
         return false;
+    }
+
+    for (const OutputDefinition& output : outputsConfig_.outputs)
+    {
+        if (outputFactory_->validateConfig(outputJson(output)).has_value())
+        {
+            return false;
+        }
     }
 
     segmentConfig_ = RenderingManagerSerialization::readSegmentConfigDocument(configurationManager_);
@@ -399,7 +408,7 @@ bool RenderingManager::ready() const
     return initialized_;
 }
 
-bool RenderingManager::addOutput(OutputConfig outputConfig)
+bool RenderingManager::addOutput(OutputDefinition outputConfig)
 {
     if (!initialized_)
     {
@@ -411,7 +420,18 @@ bool RenderingManager::addOutput(OutputConfig outputConfig)
         return false;
     }
 
-    const std::string outputKey(outputConfigKey(outputConfig));
+    if (outputFactory_ == nullptr)
+    {
+        return false;
+    }
+
+    const JsonObjectConst outputConfigJson = outputJson(outputConfig);
+    if (outputFactory_->validateConfig(outputConfigJson).has_value())
+    {
+        return false;
+    }
+
+    const std::string outputKey(PicoLED::outputKey(outputConfigJson));
     if (outputKey.empty())
     {
         return false;
@@ -419,9 +439,9 @@ bool RenderingManager::addOutput(OutputConfig outputConfig)
 
     OutputsConfig nextOutputs = outputsConfig_;
     bool replaced = false;
-    for (OutputConfig& existingOutput : nextOutputs.outputs)
+    for (OutputDefinition& existingOutput : nextOutputs.outputs)
     {
-        if (outputConfigKey(existingOutput) == outputKey)
+        if (PicoLED::outputKey(existingOutput) == outputKey)
         {
             existingOutput = std::move(outputConfig);
             replaced = true;
@@ -434,10 +454,12 @@ bool RenderingManager::addOutput(OutputConfig outputConfig)
         nextOutputs.outputs.push_back(std::move(outputConfig));
     }
 
-    const auto descriptors = makeOutputDescriptors(nextOutputs);
-    if (!descriptors.has_value())
+    for (const OutputDefinition& output : nextOutputs.outputs)
     {
-        return false;
+        if (outputFactory_->validateConfig(outputJson(output)).has_value())
+        {
+            return false;
+        }
     }
 
     if (!RenderingManagerSerialization::writeOutputsConfigDocument(configurationManager_, nextOutputs))
@@ -455,15 +477,16 @@ bool RenderingManager::addOutput(OutputConfig outputConfig)
     if (renderCommandQueue_ != nullptr)
     {
         RenderCommandBatch commands;
-        const auto descriptorIterator =
-            std::find_if(descriptors->begin(), descriptors->end(),
-                         [&outputKey](const OutputDescriptor& descriptor) { return descriptor.key == outputKey; });
-        if (descriptorIterator == descriptors->end())
+        const auto outputIterator = std::find_if(outputsConfig_.outputs.begin(), outputsConfig_.outputs.end(),
+                                                 [&outputKey](const OutputDefinition& config)
+                                                 { return PicoLED::outputKey(config) == outputKey; });
+        if (outputIterator == outputsConfig_.outputs.end())
         {
             return false;
         }
 
-        commands.push_back(std::make_unique<AddOutputRenderCommand>(*descriptorIterator));
+        commands.push_back(std::make_unique<AddOutputRenderCommand>(std::string(outputKey),
+                                                                    makeOutputConfigDocument(*outputIterator)));
         publishRenderCommands(renderCommandQueue_, std::move(commands));
     }
 
@@ -483,8 +506,8 @@ bool RenderingManager::removeOutput(const std::string_view outputKey)
     }
 
     OutputsConfig nextOutputs = outputsConfig_;
-    std::erase_if(nextOutputs.outputs,
-                  [outputKey](const OutputConfig& outputConfig) { return outputConfigKey(outputConfig) == outputKey; });
+    std::erase_if(nextOutputs.outputs, [outputKey](const OutputDefinition& outputConfig)
+                  { return PicoLED::outputKey(outputConfig) == outputKey; });
 
     SegmentConfig nextSegmentConfig = segmentConfig_;
     ConfiguredRenderStateStore nextConfiguredState = configuredState_;
@@ -1403,8 +1426,8 @@ bool RenderingManager::discardStagedSegments()
 bool RenderingManager::hasOutputDefinition(const std::string_view outputKey) const
 {
     return std::any_of(outputsConfig_.outputs.begin(), outputsConfig_.outputs.end(),
-                       [outputKey](const OutputConfig& outputConfig)
-                       { return outputConfigKey(outputConfig) == outputKey; });
+                       [outputKey](const OutputDefinition& outputConfig)
+                       { return PicoLED::outputKey(outputConfig) == outputKey; });
 }
 
 bool RenderingManager::segmentDefinitionReferencesKnownOutputs(const SegmentDefinitionConfig& definition) const
@@ -1446,18 +1469,13 @@ void RenderingManager::publishFullState()
     }
 
     const std::span<const ConfiguredRenderSegmentState> segments = configuredState_.segments();
-    const auto descriptors = makeOutputDescriptors(outputsConfig_);
-    if (!descriptors.has_value())
-    {
-        return;
-    }
-
     RenderCommandBatch commands;
     commands.reserve(outputsConfig_.outputs.size() + segments.size() + 4U);
 
-    for (const OutputDescriptor& descriptor : *descriptors)
+    for (const OutputDefinition& outputConfig : outputsConfig_.outputs)
     {
-        commands.push_back(std::make_unique<AddOutputRenderCommand>(descriptor));
+        commands.push_back(std::make_unique<AddOutputRenderCommand>(std::string(PicoLED::outputKey(outputConfig)),
+                                                                    makeOutputConfigDocument(outputConfig)));
     }
 
     commands.push_back(std::make_unique<SetGlobalLightStateRenderCommand>(globalLightEnabled_));

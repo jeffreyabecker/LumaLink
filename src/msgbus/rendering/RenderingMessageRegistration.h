@@ -8,7 +8,8 @@
 #include "kernel/RenderingManager.h"
 #include "msgbus/MessageBus.h"
 #include "msgbus/rendering/RenderingMessages.h"
-#include "render/OutputDescriptor.h"
+#include "render/OutputFactory.h"
+#include "render/OutputJson.h"
 
 namespace PicoLED::MsgBus::Rendering
 {
@@ -25,12 +26,12 @@ static constexpr std::string_view RenderingOwner = "Rendering";
     return segment;
 }
 
-[[nodiscard]] inline std::optional<OutputConfig> findOutputSnapshot(const RenderingManager& renderingManager,
-                                                                    const std::string_view outputKey)
+[[nodiscard]] inline std::optional<OutputDefinition> findOutputSnapshot(const RenderingManager& renderingManager,
+                                                                        const std::string_view outputKey)
 {
-    for (const OutputConfig& output : renderingManager.outputsConfig().outputs)
+    for (const OutputDefinition& output : renderingManager.outputsConfig().outputs)
     {
-        if (outputConfigKey(output) == outputKey)
+        if (PicoLED::outputKey(output) == outputKey)
         {
             return output;
         }
@@ -139,7 +140,7 @@ parsePostRenderingOutputsMessage(const JsonObjectConst& json, const MessageConte
     }
 
     return PostRenderingOutputsMessage{
-        .output = Detail::parseOutputConfig(json["output"].as<JsonObjectConst>()),
+        .output = OutputDefinition(json["output"].as<JsonObjectConst>()),
     };
 }
 
@@ -822,13 +823,20 @@ handleGetRenderingSegmentStateMessage(RenderingManager& renderingManager, GetRen
 
 } // namespace Detail
 
-[[nodiscard]] inline bool registerRenderingMessages(MessageBus& messageBus, RenderingManager& renderingManager)
+[[nodiscard]] inline bool registerRenderingMessages(MessageBus& messageBus, RenderingManager& renderingManager,
+                                                    const OutputFactory& outputFactory)
 {
+    const std::string outputConfigSchema = outputFactory.catalogOutputConfigSchema();
+    const std::string postRenderingOutputsMessageSchema =
+        std::string(R"json({"type":"object","required":["output"],"properties":{"output":)json") + outputConfigSchema +
+        R"json(}})json";
+    const std::string renderingOutputSnapshotSchema = outputFactory.catalogOutputReadModelSchema();
+
     return messageBus.registerHandler(
                Detail::RenderingOwner,
                HandlerRegistration<PostRenderingOutputsMessage>{
                    .messageId = PostRenderingOutputsMessage::MessageId,
-                   .messageSchema = PostRenderingOutputsMessage::JsonSchema,
+                   .messageSchema = postRenderingOutputsMessageSchema,
                    .responseSchema = RenderingMutationResponseJsonSchema,
                    .transportBindings = Control::makeRequestReplyTransportBindings(
                        PostRenderingOutputsMessage::MessageId,
@@ -1081,7 +1089,7 @@ handleGetRenderingSegmentStateMessage(RenderingManager& renderingManager, GetRen
                HandlerRegistration<GetRenderingOutputMessage>{
                    .messageId = GetRenderingOutputMessage::MessageId,
                    .messageSchema = GetRenderingOutputMessage::JsonSchema,
-                   .responseSchema = RenderingOutputSnapshot::JsonSchema,
+                   .responseSchema = renderingOutputSnapshotSchema,
                    .transportBindings = Control::makeRequestReplyTransportBindings(
                        GetRenderingOutputMessage::MessageId,
                        {Control::makeHttpGetTransportBinding(

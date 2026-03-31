@@ -1,13 +1,13 @@
 #pragma once
 
-#include <functional>
 #include <map>
 #include <memory>
+#include <optional>
 #include <string>
 
-#include "ColorTypes.h"
-#include "core/IPixelBus.h"
-#include "render/OutputDescriptor.h"
+#include <functional>
+
+#include "module/OutputTypeDescriptor.h"
 
 namespace PicoLED
 {
@@ -17,18 +17,20 @@ class Logger;
 class OutputFactory
 {
   public:
-    using BuilderFunction = std::function<std::unique_ptr<lw::IPixelBus<Color>>(const OutputDescriptor&)>;
-
     explicit OutputFactory(Logger* logger = nullptr);
 
-    [[nodiscard]] bool registerBuilder(std::string type, BuilderFunction builder);
-    void clearBuilders();
+    [[nodiscard]] bool registerOutputType(OutputTypeDescriptor& descriptor);
+    void clearDescriptors();
 
-    [[nodiscard]] std::unique_ptr<lw::IPixelBus<Color>> buildBus(const OutputDescriptor& descriptor) const;
+    [[nodiscard]] const OutputTypeDescriptor* findDescriptor(JsonObjectConst config) const;
+    [[nodiscard]] std::optional<MsgBus::MessageDispatchError> validateConfig(JsonObjectConst config) const;
+    [[nodiscard]] std::unique_ptr<lw::IPixelBus<Color>> buildBus(JsonObjectConst config) const;
+    [[nodiscard]] std::string catalogOutputConfigSchema() const;
+    [[nodiscard]] std::string catalogOutputReadModelSchema() const;
 
   private:
     Logger* logger_ = nullptr;
-    std::map<std::string, BuilderFunction> builders_{};
+    std::map<std::string, std::reference_wrapper<OutputTypeDescriptor>> builders_{};
 };
 
 } // namespace PicoLED

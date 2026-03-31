@@ -9,6 +9,7 @@
 #include "ColorTypes.h"
 #include "config/RenderingConfigs.h"
 #include "msgbus/rendering/RenderingJsonSupport.h"
+#include "render/OutputJson.h"
 #include "util/Json.h"
 
 namespace PicoLED::MsgBus::Rendering
@@ -47,11 +48,11 @@ inline constexpr std::string_view RenderingMutationResponseJsonSchema =
 
 struct RenderingOutputSnapshot
 {
-    static constexpr std::string_view JsonSchema = Detail::OutputReadModelSchema;
+    static constexpr std::string_view JsonSchema = "{}";
 
     uint32_t schemaVersion = 1;
     uint32_t stateVersion = 0;
-    OutputConfig output;
+    OutputDefinition output;
 };
 
 [[nodiscard]] inline JsonDocument serializeRenderingOutputSnapshot(const RenderingOutputSnapshot& snapshot)
@@ -61,8 +62,8 @@ struct RenderingOutputSnapshot
     json["schemaVersion"] = snapshot.schemaVersion;
     json["stateVersion"] = snapshot.stateVersion;
 
-    JsonObject outputJson = json["output"].to<JsonObject>();
-    Detail::writeOutputConfig(outputJson, snapshot.output);
+    JsonObject outputJsonObject = json["output"].to<JsonObject>();
+    outputJsonObject.set(outputJson(snapshot.output));
     return document;
 }
 
@@ -71,7 +72,7 @@ struct RenderingOutputSnapshot
     return RenderingOutputSnapshot{
         .schemaVersion = json["schemaVersion"] | 1U,
         .stateVersion = json["stateVersion"] | 0U,
-        .output = Detail::parseOutputConfig(json["output"].as<JsonObjectConst>()),
+        .output = OutputDefinition(json["output"].as<JsonObjectConst>()),
     };
 }
 
@@ -143,8 +144,7 @@ namespace Detail
 using ::PicoLED::MsgBus::Detail::StaticSchemaString;
 
 inline constexpr auto PostRenderingOutputsMessageJsonSchema =
-    StaticSchemaString{R"json({"type":"object","required":["output"],"properties":{"output":)json"} +
-    OutputConfigSchema + StaticSchemaString{R"json(}})json"};
+    StaticSchemaString{R"json({"type":"object","required":["output"],"properties":{"output":{"type":"object"}}})json"};
 
 inline constexpr auto PostRenderingSegmentsMessageJsonSchema =
     StaticSchemaString{R"json({"type":"object","required":["segment"],"properties":{"segment":)json"} +
@@ -203,7 +203,7 @@ struct PostRenderingOutputsMessage
 
     using Result = RenderingMutationResponse;
 
-    OutputConfig output;
+    OutputDefinition output;
 };
 
 struct DeleteRenderingOutputMessage

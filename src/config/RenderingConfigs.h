@@ -1,11 +1,10 @@
 #pragma once
 
+#include <ArduinoJson.h>
+
 #include <array>
 #include <cstdint>
-#include <map>
-#include <optional>
 #include <string>
-#include <variant>
 #include <vector>
 
 #include "render/BaseEffect.h"
@@ -14,74 +13,36 @@
 namespace PicoLED
 {
 
-enum class OutputKind : uint8_t
+struct OutputDefinition
 {
-    Strip,
-    Light,
-};
+    JsonDocument document{};
 
-enum class OneWireCadence : uint8_t
-{
-    ThreeStep = 3,
-    FourStep = 4,
-};
+    OutputDefinition() = default;
 
-struct OneWireTimingConfig
-{
-    uint32_t t0hNs = 400;
-    uint32_t t0lNs = 850;
-    uint32_t t1hNs = 800;
-    uint32_t t1lNs = 450;
-    uint32_t resetNs = 50000;
-    OneWireCadence cadence = OneWireCadence::ThreeStep;
-};
+    explicit OutputDefinition(JsonDocument documentValue) : document(std::move(documentValue)) {}
 
-struct StripOutputConfig
-{
-    std::string key;
-    bool enabled = true;
-    std::string type = "Ws2812x";
-    uint32_t length = 1;
-    bool reversed = false;
-    bool invertedOutput = false;
-    bool invertGamma = false;
-    std::string gammaMethod = "none";
-    std::string autoWhiteLevel = "none";
-    std::string colorOrder = "GRB";
-    std::string protocolColorModel = "rgb";
-    OneWireTimingConfig timing{};
-    bool idleHigh = false;
-    std::optional<uint8_t> pin;
-    std::optional<std::array<uint8_t, 2>> pins;
-    uint8_t pioUnit = 0;
-    std::optional<uint32_t> frequencyKHz;
-};
+    explicit OutputDefinition(const JsonObjectConst json) { document.set(json); }
 
-struct LightOutputConfig
-{
-    std::string key;
-    bool enabled = true;
-    std::string driver = "pwm";
-    std::string providerId;
-    std::map<char, uint8_t> channelPins;
-    bool pixelBacked = false;
-};
+    OutputDefinition(const OutputDefinition& other) { document.set(other.document.as<JsonVariantConst>()); }
 
-struct OutputConfig
-{
-    OutputKind kind = OutputKind::Strip;
-    std::variant<StripOutputConfig, LightOutputConfig> value = StripOutputConfig{};
-
-    OutputConfig() = default;
-    OutputConfig(OutputKind kindValue, std::variant<StripOutputConfig, LightOutputConfig> valueValue)
-        : kind(kindValue), value(std::move(valueValue))
+    OutputDefinition& operator=(const OutputDefinition& other)
     {
+        if (this != &other)
+        {
+            document.clear();
+            document.set(other.document.as<JsonVariantConst>());
+        }
+
+        return *this;
     }
+
+    OutputDefinition(OutputDefinition&&) noexcept = default;
+    OutputDefinition& operator=(OutputDefinition&&) noexcept = default;
 };
 
 struct OutputsConfig
 {
-    std::vector<OutputConfig> outputs;
+    std::vector<OutputDefinition> outputs;
 };
 
 struct SegmentRunConfig
