@@ -1,8 +1,4 @@
 import './styles.css';
-import { renderApp } from './app.js';
+import { bootstrapShell } from './app.js';
 
-const root = document.getElementById('app');
-if (root)
-{
-  renderApp(root);
-}
+bootstrapShell();
