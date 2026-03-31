@@ -732,11 +732,37 @@ bool RenderingManager::setGlobalLightEnabled(const bool enabled)
     }
 
     globalLightEnabled_ = enabled;
+    ++globalLightStateVersion_;
 
     if (renderCommandQueue_ != nullptr)
     {
         RenderCommandBatch commands;
         commands.push_back(std::make_unique<SetGlobalLightStateRenderCommand>(globalLightEnabled_));
+        publishRenderCommands(renderCommandQueue_, std::move(commands));
+    }
+
+    return true;
+}
+
+bool RenderingManager::setGlobalBrightness(const Color::ComponentType brightness)
+{
+    if (!initialized_)
+    {
+        return false;
+    }
+
+    if (globalBrightness_ == brightness)
+    {
+        return true;
+    }
+
+    globalBrightness_ = brightness;
+    ++globalLightStateVersion_;
+
+    if (renderCommandQueue_ != nullptr)
+    {
+        RenderCommandBatch commands;
+        commands.push_back(std::make_unique<SetGlobalBrightnessRenderCommand>(globalBrightness_));
         publishRenderCommands(renderCommandQueue_, std::move(commands));
     }
 
@@ -1063,14 +1089,15 @@ void RenderingManager::publishFullState()
     }
 
     RenderCommandBatch commands;
-    commands.reserve(outputsConfig_.outputs.size() + segments.size() + 3U);
-
-    commands.push_back(std::make_unique<SetGlobalLightStateRenderCommand>(globalLightEnabled_));
+    commands.reserve(outputsConfig_.outputs.size() + segments.size() + 4U);
 
     for (const OutputDescriptor& descriptor : *descriptors)
     {
         commands.push_back(std::make_unique<AddOutputRenderCommand>(descriptor));
     }
+
+    commands.push_back(std::make_unique<SetGlobalLightStateRenderCommand>(globalLightEnabled_));
+    commands.push_back(std::make_unique<SetGlobalBrightnessRenderCommand>(globalBrightness_));
 
     if (segmentConfig_.segments.empty())
     {

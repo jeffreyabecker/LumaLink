@@ -15,6 +15,7 @@ The goal is not to copy WLED's main screen. The goal is to define:
 This note should be read alongside:
 
 - [docs/usage/app-state-ownership.md](../usage/app-state-ownership.md)
+- [docs/usage/web-ux-backend-contracts.md](../usage/web-ux-backend-contracts.md)
 - [docs/usage/web-ui-module-integration-architecture.md](../usage/web-ui-module-integration-architecture.md)
 - [docs/vision-plan/07-web-and-http.md](../vision-plan/07-web-and-http.md)
 - [docs/vision-plan/08-control-interfaces.md](../vision-plan/08-control-interfaces.md)

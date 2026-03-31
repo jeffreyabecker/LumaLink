@@ -445,6 +445,8 @@ bool RenderPipeline::addOrUpdateOutput(const AddOutputRenderCommand& command)
         return false;
     }
 
+    bus->setBrightness(globalBrightness_);
+
     return adoptOutputBus(std::string(key), std::move(bus));
 }
 
@@ -490,6 +492,23 @@ bool RenderPipeline::deleteSegment(const DeleteSegmentRenderCommand& command)
 bool RenderPipeline::setGlobalLightState(const SetGlobalLightStateRenderCommand& command)
 {
     globalLightEnabled_ = command.enabled;
+    pendingOutputShow_ = true;
+    return true;
+}
+
+bool RenderPipeline::setGlobalBrightness(const SetGlobalBrightnessRenderCommand& command)
+{
+    globalBrightness_ = command.brightness;
+
+    for (auto& [key, output] : outputs_)
+    {
+        (void)key;
+        if (output.bus != nullptr)
+        {
+            output.bus->setBrightness(globalBrightness_);
+        }
+    }
+
     pendingOutputShow_ = true;
     return true;
 }
@@ -590,6 +609,9 @@ bool RenderPipeline::applyCommand(const RenderCommand& command)
 
         case RenderCommandType::SetGlobalLightState:
             return setGlobalLightState(static_cast<const SetGlobalLightStateRenderCommand&>(command));
+
+        case RenderCommandType::SetGlobalBrightness:
+            return setGlobalBrightness(static_cast<const SetGlobalBrightnessRenderCommand&>(command));
 
         case RenderCommandType::SetSegmentRenderMode:
             return setSegmentRenderMode(static_cast<const SetSegmentRenderModeRenderCommand&>(command));

@@ -1,0 +1,260 @@
+# Web UX Backend Contracts
+
+## Purpose
+
+This note defines the backend contract model that supports the shell and page hydration flows proposed in [web-landing-page-ux-recommendations.md](./web-landing-page-ux-recommendations.md) without turning the backend into a browser-specific workflow engine.
+
+It exists to settle the Phase A decisions in [004-backend-ux-support-backlog.md](../backlog/task-lists/004-backend-ux-support-backlog.md) before new msgbus handlers are added.
+
+This document complements:
+
+- [app-state-ownership.md](./app-state-ownership.md)
+- [cqrs-contract-boundaries.md](./cqrs-contract-boundaries.md)
+- [msgbus-implementation-task-rules.md](./msgbus-implementation-task-rules.md)
+- [web-landing-page-ux-recommendations.md](./web-landing-page-ux-recommendations.md)
+- [07-web-and-http.md](../vision-plan/07-web-and-http.md)
+- [08-control-interfaces.md](../vision-plan/08-control-interfaces.md)
+
+## Contract Goals
+
+- Keep shell hydration compact and projection-oriented.
+- Keep `RenderingManager` as the authoritative control-side owner for committed render intent.
+- Keep `RenderPipeline` and output buses as the render-side application seam rather than the UX contract surface.
+- Keep global brightness immediate and outside any buffered render-edit apply flow.
+- Keep composite runtime launch support in the everyday UX surface while leaving editor-only concerns out of runtime-facing reads.
+
+## Non-Goals
+
+- This document does not define browser layouts, page composition, or frontend state containers.
+- This document does not require per-client draft sessions or transport-specific behavior.
+- This document does not expose full configured render state or render-runtime internals to the shell.
+
+## 1. Shell Overview Contract
+
+The shell should hydrate from one compact overview read:
+
+- Message id: `home.overview.get`
+- Intended role: first-pass shell hydration and lightweight refresh for Home and shared chrome
+- Shape rule: the payload is a curated projection, not a full dump of outputs, segments, render stages, or module internals
+
+Required top-level fields:
+
+| Field | Purpose |
+|---|---|
+| `schemaVersion` | Read-model version |
+| `stateVersion` | Version of the committed control-side state that produced the projection |
+| `runtime` | Shell header status derived from runtime health |
+| `globalLight` | Stable global power and brightness projection |
+| `overrideSummary` | Compact shell banner projection |
+| `segments` | Aggregate segment summary rollup plus compact active items |
+| `launches` | Curated runtime launch slices for Home |
+| `capabilities` | Shell routing and feature-presence hints |
+
+Recommended payload shape:
+
+```json
+{
+  "schemaVersion": 1,
+  "stateVersion": 42,
+  "runtime": {
+    "lifecycleState": "Running",
+    "ready": true,
+    "degraded": false,
+    "degradedReasons": []
+  },
+  "globalLight": {
+    "power": "on",
+    "brightness": 196,
+    "brightnessRange": {
+      "min": 0,
+      "max": 255
+    }
+  },
+  "overrideSummary": {
+    "active": false,
+    "authority": "local",
+    "summary": "Local control active"
+  },
+  "segments": {
+    "totalCount": 4,
+    "activeCount": 3,
+    "externalCount": 1,
+    "items": [
+      {
+        "segmentKey": "main",
+        "title": "Main",
+        "renderMode": "effect",
+        "displayLabel": "Fire",
+        "paletteLabel": "Aurora",
+        "controlState": "local"
+      }
+    ]
+  },
+  "launches": {
+    "effects": [],
+    "palettes": [],
+    "composites": []
+  },
+  "capabilities": {
+    "paletteCuration": true,
+    "compositeRuntime": true,
+    "compositeEditor": false,
+    "bufferedRenderApply": true,
+    "tools": []
+  }
+}
+```
+
+Rules:
+
+- `runtime` should stay aligned with the existing runtime-status projection instead of inventing a second health model.
+- `segments.items` should contain only summary-ready entries needed for Home and shell decisions.
+- `launches` should expose only launchable runtime items, not editor definitions or raw persisted documents.
+- `capabilities` should answer routing questions directly so the shell does not infer feature presence from unrelated module metadata.
+
+## 2. Global Light Semantics
+
+The UX-facing global light model is a PicoLED control contract above the output-bus seam.
+
+Ownership:
+
+- `RenderingManager` owns committed global power and committed global brightness intent on the control side.
+- `RenderPipeline` and output buses own render-side application of those committed values.
+- `IPixelBus::brightness()` and `IPixelBus::setBrightness(...)` are implementation aids for the render or output layer and are not themselves the UX contract.
+
+Required UX-facing contracts:
+
+- Read: `system.global-light.get`
+- Power write: keep the existing power mutation path, with the long-term target of returning the same read-model shape as the read contract.
+- Brightness write: `system.global-brightness.set`
+
+Required read-model fields:
+
+| Field | Meaning |
+|---|---|
+| `schemaVersion` | Read-model version |
+| `stateVersion` | Version of the authoritative committed control-side light state |
+| `power` | `on` or `off` |
+| `brightness` | Integer brightness value in the device-global range |
+| `brightnessRange` | Explicit min and max supported by the contract |
+| `transitionMs` | Optional retained global transition intent if PicoLED preserves one global transition setting |
+
+Rules:
+
+- Global brightness is immediate. It does not require a render draft, an apply call, or a browser-owned commit boundary.
+- Shell hydration must read brightness from the authoritative PicoLED layer even if the final applied value is delegated to bus-level brightness storage.
+- Brightness validation stays integer-domain and device-global.
+- Power and brightness remain device-wide controls, not segment-scoped edits.
+
+## 3. Override And Conflict Diagnostics
+
+The shell needs one explicit diagnostics projection instead of inferring override state from unrelated command failures.
+
+- Message id: `system.override-diagnostics.get`
+- Intended role: drive the shared override banner, attention region, and explanatory detail surfaces
+
+Required payload fields:
+
+| Field | Purpose |
+|---|---|
+| `schemaVersion` | Read-model version |
+| `stateVersion` | Version of the observed control authority state |
+| `active` | Whether any override or conflict is currently affecting local control |
+| `authority` | `local`, `external`, or another stable authority classification chosen by the implementation |
+| `sources` | Compact source tags such as `ddp`, `serial`, `composite-runtime`, or `module:<id>` |
+| `reasons` | User-readable short explanations |
+| `affectedScopes` | Which scopes are impacted, such as `global` or `segment:<key>` |
+| `localWritesAllowed` | Whether PicoLED will currently accept local UX mutations |
+
+Rules:
+
+- This projection is user-facing, not a raw dump of arbitration internals.
+- `home.overview.get` should carry only a compact `overrideSummary`; detailed reasons belong here.
+- Source tags should stay stable enough for frontend copy and diagnostics filtering.
+
+## 4. Buffered Render Edit Model
+
+PicoLED chooses the buffered draft model for apply-driven rendering edits.
+
+Chosen model:
+
+- `RenderingManager` owns one optional in-RAM render-edit draft.
+- The draft is seeded from the currently committed configured render state when the first draft mutation is accepted.
+- Draft mutations change only the draft.
+- `apply` commits the draft into the authoritative configured render state, persists the committed result, and publishes one ordered render-command batch.
+- `discard` deletes the draft without changing committed state.
+
+This is intentionally not the mutate-then-defer-flush model.
+
+Reason:
+
+- The committed configured render state must remain the one persisted truth.
+- A buffered draft avoids ambiguous "saved but not applied" behavior.
+- The render queue contract already expects committed changes to publish an ordered batch at a boundary; a draft model matches that handoff cleanly.
+
+Required rules for the draft model:
+
+- Draft state is RAM-only and never persisted.
+- Draft state is process-global, owner-global state rather than a transport-specific browser session.
+- Draft state is cleared on restart, cold boot, and explicit discard.
+- If committed state changes through a non-draft path while a draft exists, PicoLED should reject the conflicting draft mutation or require the draft to be discarded before continuing.
+- Global brightness is excluded from this model and remains on its own immediate contract path.
+
+Message-id family guidance:
+
+- Use the `rendering.draft.*` namespace for draft mutations and lifecycle commands.
+- Provide one explicit apply command and one explicit discard command.
+- Mirror only the rendering mutations that the UX actually needs for effect, palette, and composite editing.
+
+## 5. Composite Runtime Summary Projection
+
+Composite runtime launch support belongs in the normal UX-facing runtime surface.
+
+The composite runtime projection should expose only launch-ready summary metadata:
+
+| Field | Purpose |
+|---|---|
+| `compositeId` | Stable runtime-facing identifier |
+| `title` | Primary display label |
+| `subtitle` | Optional short secondary label |
+| `sourcePresetKey` | Stable link back to the persisted preset entry when needed |
+| `tags` | Optional shell-facing categorization tags |
+| `available` | Whether the item is currently launchable in this build/runtime |
+
+Rules:
+
+- This projection is for launch and browsing, not composite authoring.
+- Do not expose editor-only validation state, raw composition documents, or transport-specific launch affordances.
+- Applying a composite remains an ordinary rendering mutation path rather than a dedicated composite-only launch RPC.
+
+## 6. Capability Discovery
+
+The shell needs explicit capability fields so routing and page promotion do not depend on guesswork.
+
+Minimum required capability hints:
+
+| Field | Meaning |
+|---|---|
+| `paletteCuration` | Curated palette runtime slices are available |
+| `compositeRuntime` | Runtime-facing composite launch entries are available |
+| `compositeEditor` | Advanced composite authoring tools are available |
+| `bufferedRenderApply` | Draft-plus-apply editing is supported |
+| `tools` | Stable shell-facing tool identifiers that may appear under Tools or More |
+
+Rules:
+
+- Runtime features and editor features must be separate fields.
+- Capability hints may be folded into `home.overview.get` for first-pass hydration.
+- A later dedicated discovery read is allowed if the overview payload becomes too dense, but the meaning of these fields should stay the same.
+
+## 7. Naming Decisions For The Next Implementation Phase
+
+The following ids are the intended stable names for the next implementation phase:
+
+- `home.overview.get`
+- `system.global-light.get`
+- `system.global-brightness.set`
+- `system.override-diagnostics.get`
+- `rendering.draft.*`
+
+Existing mutations such as `system.global-light-state.set` may remain as transition-era contracts, but new shell hydration and new UX-facing implementation work should target the ids above.

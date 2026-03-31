@@ -129,6 +129,7 @@ Notes:
 - The new `src/msgbus/` runtime keeps transport serialization out of the typed bus itself; JSON decode and encode ownership belongs to explicit control-boundary bindings and the `JsonDocument` dispatcher wrapper.
 - `ControlDispatcher` now uses the detailed command execution path so transport response envelopes can preserve the full validation-error vector while keeping the legacy top-level error code/message fields stable.
 - `Logger` is currently an in-memory ring buffer with no visible locking. That implies either single-task ownership or a future synchronization wrapper if multiple tasks will log concurrently.
+- The Phase A UX backend contract chooses one optional in-RAM render-edit draft owned by `RenderingManager` for apply-driven effect, palette, and composite edits. That draft is not persisted, does not replace committed configured render state as the source of truth, and does not own global brightness.
 
 ### Output and rendering state
 
@@ -151,8 +152,10 @@ Notes:
 - Palette control adapters currently expose read-only palette queries registered directly by `PaletteCatalogStore`; runtime palette catalog mutation is not part of the adapter-facing control surface.
 - Modules may contribute additional palette registrations only during app startup through the module lifecycle seam; once startup contributions are merged, the active catalog is treated as immutable to adapters.
 - The current codebase separates configured render intent from applied render truth through manager-owned configured snapshots plus query-time projection from `RenderPipeline` runtime state; configured effect assignments are validated/canonicalized by `RenderingManager`, while the render pipeline tracks the resolved effect id, source module, fallback reason, and live instance separately from the requested assignment.
+- Apply-driven UX edits should preserve that split by mutating only a manager-owned RAM draft until explicit apply; committed configured render state remains the only persisted truth.
 - `RenderPipeline` should be treated as the sole render-side applier: it drains ordered render commands at safe frame boundaries and never acts as the control-side mutation surface.
 - `RenderingManager` is responsible for turning committed control-side changes into ordered render commands; the queue, not shared mutable render structures, is the cross-core handoff.
+- Global power and global brightness are device-wide system-light controls owned on the control side by `RenderingManager` and handed off immediately to the render or output layer. They are not part of the buffered render-edit draft.
 - On `native_app` host builds, render-owned output construction may bind console-backed LumaWave print transport or print-light-driver adapters, but those remain downstream render-emission sinks owned by the render domain rather than by modules or control adapters.
 - The render queue contract is granular in command shape but batch-atomic in publication: output mutations use keyed add or delete commands, segment topology uses keyed add or delete commands, and configured render intent changes are handed off as explicit per-segment updates such as render mode changes, palette changes, and ordered effect-stage set or delete mutations, but each logical control-side commit should publish one ordered command batch so Core 1 never observes a half-published transition.
 - `DeleteOutput` is the render-side cascade boundary for output removal: applying it must prune any mapped segments from render-owned topology state, while `AddSegment` must reject segment definitions that reference unknown outputs.

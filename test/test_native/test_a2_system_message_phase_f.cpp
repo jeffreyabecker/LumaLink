@@ -20,13 +20,17 @@ using PicoLED::registerSystemControlMessages;
 using PicoLED::MsgBus::MessageBus;
 using PicoLED::MsgBus::Control::ControlCatalogSnapshot;
 using PicoLED::MsgBus::Control::GetControlCatalogMessage;
+using PicoLED::MsgBus::System::GetSystemGlobalLightMessage;
 using PicoLED::MsgBus::System::GetSystemRuntimeStatusMessage;
+using PicoLED::MsgBus::System::parseSystemGlobalLightSnapshot;
 using PicoLED::MsgBus::System::parseSystemGlobalLightState;
 using PicoLED::MsgBus::System::parseSystemMutationResponse;
 using PicoLED::MsgBus::System::parseSystemRuntimeStatus;
+using PicoLED::MsgBus::System::PostSystemGlobalBrightnessMessage;
 using PicoLED::MsgBus::System::PostSystemGlobalLightStateMessage;
 using PicoLED::MsgBus::System::PostSystemRebootMessage;
 using PicoLED::MsgBus::System::PostSystemRuntimeShutdownMessage;
+using PicoLED::MsgBus::System::SystemGlobalLightSnapshotJsonSchema;
 using PicoLED::MsgBus::System::SystemGlobalLightState;
 using PicoLED::MsgBus::System::SystemGlobalLightStateJsonSchema;
 using PicoLED::MsgBus::System::SystemMutationResponse;
@@ -34,6 +38,7 @@ using PicoLED::MsgBus::System::SystemMutationResponseJsonSchema;
 using PicoLED::MsgBus::System::SystemRuntimeStatusJsonSchema;
 using PicoLED::RenderCommandBatch;
 using PicoLED::RenderCommandType;
+using PicoLED::SetGlobalBrightnessRenderCommand;
 using PicoLED::SetGlobalLightStateRenderCommand;
 using PicoLED::Test::HostFsFixture;
 
@@ -148,10 +153,32 @@ void test_system_phase_f_messages_use_http_like_ids()
     TEST_ASSERT_EQUAL_STRING("system.reboot", std::string(PostSystemRebootMessage::MessageId).c_str());
     TEST_ASSERT_EQUAL_STRING("system.global-light-state.set",
                              std::string(PostSystemGlobalLightStateMessage::MessageId).c_str());
+    TEST_ASSERT_EQUAL_STRING("system.global-light.get", std::string(GetSystemGlobalLightMessage::MessageId).c_str());
+    TEST_ASSERT_EQUAL_STRING("system.global-brightness.set",
+                             std::string(PostSystemGlobalBrightnessMessage::MessageId).c_str());
     TEST_ASSERT_EQUAL_STRING("system.runtime.status.get",
                              std::string(GetSystemRuntimeStatusMessage::MessageId).c_str());
     TEST_ASSERT_EQUAL_STRING("system.runtime.shutdown",
                              std::string(PostSystemRuntimeShutdownMessage::MessageId).c_str());
+}
+
+void test_system_phase_f_global_light_read_returns_current_power_and_brightness()
+{
+    SystemMessageFixture fixture;
+
+    TEST_ASSERT_TRUE(fixture.renderingManager.setGlobalLightEnabled(false));
+    TEST_ASSERT_TRUE(fixture.renderingManager.setGlobalBrightness(123));
+    fixture.renderCommandQueue.clear();
+
+    const auto result = fixture.messageBus.dispatch(GetSystemGlobalLightMessage{}, "http", 51, 0);
+
+    TEST_ASSERT_TRUE(result.has_value());
+    TEST_ASSERT_EQUAL_UINT32(1, result->schemaVersion);
+    TEST_ASSERT_EQUAL_UINT32(2, result->stateVersion);
+    TEST_ASSERT_EQUAL_STRING("off", result->power.c_str());
+    TEST_ASSERT_EQUAL_UINT32(123, result->brightness);
+    TEST_ASSERT_EQUAL_UINT32(0, result->brightnessMin);
+    TEST_ASSERT_EQUAL_UINT32(PicoLED::Color::MaxComponent, result->brightnessMax);
 }
 
 void test_system_phase_f_typed_dispatch_returns_mutation_response()
@@ -200,6 +227,40 @@ void test_system_phase_f_json_dispatch_routes_global_light_state_message()
     TEST_ASSERT_FALSE(globalLightCommand->enabled);
 }
 
+void test_system_phase_f_json_dispatch_routes_global_brightness_message()
+{
+    SystemMessageFixture fixture;
+    JsonDocument requestDocument;
+    JsonObject request = requestDocument.to<JsonObject>();
+    request["messageId"] = PostSystemGlobalBrightnessMessage::MessageId.data();
+    request["correlationId"] = 82;
+    JsonObject payloadJson = request["payload"].to<JsonObject>();
+    payloadJson["brightness"] = 77;
+
+    const JsonDocument responseDocument =
+        fixture.messageBus.dispatchToJsonDocument(requestDocument.as<JsonObjectConst>(), "serial");
+    const JsonObjectConst response = responseDocument.as<JsonObjectConst>();
+
+    TEST_ASSERT_TRUE(response["ok"] | false);
+    TEST_ASSERT_EQUAL_STRING(PostSystemGlobalBrightnessMessage::MessageId.data(), response["messageId"] | "");
+    TEST_ASSERT_EQUAL_UINT32(82, response["correlationId"] | 0);
+
+    const auto payload = parseSystemGlobalLightSnapshot(response["payload"].as<JsonObjectConst>());
+    TEST_ASSERT_EQUAL_STRING("on", payload.power.c_str());
+    TEST_ASSERT_EQUAL_UINT32(77, payload.brightness);
+    TEST_ASSERT_EQUAL_UINT32(1, payload.stateVersion);
+    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(fixture.renderCommandQueue.count()));
+
+    RenderCommandBatch commands;
+    TEST_ASSERT_TRUE(fixture.renderCommandQueue.tryDequeue(commands));
+    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(commands.size()));
+    TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(RenderCommandType::SetGlobalBrightness),
+                            static_cast<uint8_t>(commands[0]->typeCode()));
+
+    const auto* brightnessCommand = static_cast<const SetGlobalBrightnessRenderCommand*>(commands[0].get());
+    TEST_ASSERT_EQUAL_UINT32(77, brightnessCommand->brightness);
+}
+
 void test_system_phase_f_json_dispatch_rejects_invalid_global_light_state()
 {
     SystemMessageFixture fixture;
@@ -216,6 +277,25 @@ void test_system_phase_f_json_dispatch_rejects_invalid_global_light_state()
     TEST_ASSERT_FALSE(response["ok"] | true);
     TEST_ASSERT_EQUAL_STRING("MSG_PAYLOAD_INVALID", response["code"] | "");
     TEST_ASSERT_EQUAL_UINT32(92, response["correlationId"] | 0);
+}
+
+void test_system_phase_f_json_dispatch_rejects_invalid_global_brightness()
+{
+    SystemMessageFixture fixture;
+    JsonDocument requestDocument;
+    JsonObject request = requestDocument.to<JsonObject>();
+    request["messageId"] = PostSystemGlobalBrightnessMessage::MessageId.data();
+    request["correlationId"] = 93;
+    JsonObject payload = request["payload"].to<JsonObject>();
+    payload["brightness"] = static_cast<uint32_t>(PicoLED::Color::MaxComponent) + 1U;
+
+    const JsonDocument responseDocument =
+        fixture.messageBus.dispatchToJsonDocument(requestDocument.as<JsonObjectConst>(), "serial");
+    const JsonObjectConst response = responseDocument.as<JsonObjectConst>();
+
+    TEST_ASSERT_FALSE(response["ok"] | true);
+    TEST_ASSERT_EQUAL_STRING("MSG_PAYLOAD_INVALID", response["code"] | "");
+    TEST_ASSERT_EQUAL_UINT32(93, response["correlationId"] | 0);
 }
 
 void test_system_phase_f_runtime_status_defaults_when_runtime_control_is_not_bound()
@@ -283,23 +363,36 @@ void test_system_phase_f_registration_descriptors_include_ported_messages()
 
     const ControlCatalogSnapshot catalog = dispatchControlCatalogSnapshotForTest(fixture.messageBus);
     const auto* controlCatalogEntry = findCatalogEntry(catalog, "control.catalog.get");
+    const auto* globalLightReadEntry = findCatalogEntry(catalog, "system.global-light.get");
     const auto* runtimeStatusEntry = findCatalogEntry(catalog, "system.runtime.status.get");
     const auto* runtimeShutdownEntry = findCatalogEntry(catalog, "system.runtime.shutdown");
     const auto* rebootEntry = findCatalogEntry(catalog, "system.reboot");
     const auto* globalStateEntry = findCatalogEntry(catalog, "system.global-light-state.set");
+    const auto* brightnessEntry = findCatalogEntry(catalog, "system.global-brightness.set");
 
-    TEST_ASSERT_EQUAL_UINT32(4, catalog.registrationVersion);
-    TEST_ASSERT_EQUAL_UINT32(5, static_cast<uint32_t>(catalog.messages.size()));
+    TEST_ASSERT_EQUAL_UINT32(6, catalog.registrationVersion);
+    TEST_ASSERT_EQUAL_UINT32(7, static_cast<uint32_t>(catalog.messages.size()));
     TEST_ASSERT_NOT_NULL(controlCatalogEntry);
+    TEST_ASSERT_NOT_NULL(globalLightReadEntry);
     TEST_ASSERT_NOT_NULL(runtimeStatusEntry);
     TEST_ASSERT_NOT_NULL(runtimeShutdownEntry);
     TEST_ASSERT_NOT_NULL(rebootEntry);
     TEST_ASSERT_NOT_NULL(globalStateEntry);
+    TEST_ASSERT_NOT_NULL(brightnessEntry);
 
     const auto* catalogHttpBinding = findBinding(*controlCatalogEntry, "http");
     const auto* catalogWebsocketBinding = findBinding(*controlCatalogEntry, "websocket.rpc");
     TEST_ASSERT_NULL(catalogHttpBinding);
     TEST_ASSERT_NULL(catalogWebsocketBinding);
+
+    TEST_ASSERT_EQUAL_STRING("system.global-light.get", globalLightReadEntry->messageId.c_str());
+    TEST_ASSERT_EQUAL_STRING(SystemGlobalLightSnapshotJsonSchema.data(), globalLightReadEntry->responseSchema.c_str());
+    const auto* globalLightReadHttpBinding = findBinding(*globalLightReadEntry, "http");
+    const auto* globalLightReadWebsocketBinding = findBinding(*globalLightReadEntry, "websocket.rpc");
+    TEST_ASSERT_NOT_NULL(globalLightReadHttpBinding);
+    TEST_ASSERT_NOT_NULL(globalLightReadWebsocketBinding);
+    TEST_ASSERT_EQUAL_STRING("rest.GET", globalLightReadHttpBinding->bindingKind.c_str());
+    TEST_ASSERT_EQUAL_STRING("/system/global-light", globalLightReadHttpBinding->addressTemplate.c_str());
 
     TEST_ASSERT_EQUAL_STRING("system.runtime.status.get", runtimeStatusEntry->messageId.c_str());
     TEST_ASSERT_EQUAL_STRING(SystemRuntimeStatusJsonSchema.data(), runtimeStatusEntry->responseSchema.c_str());
@@ -337,6 +430,15 @@ void test_system_phase_f_registration_descriptors_include_ported_messages()
     TEST_ASSERT_EQUAL_STRING("rest.POST", globalStateHttpBinding->bindingKind.c_str());
     TEST_ASSERT_EQUAL_STRING("/system/global-light-state", globalStateHttpBinding->addressTemplate.c_str());
     TEST_ASSERT_EQUAL_STRING(SystemGlobalLightStateJsonSchema.data(), globalStateEntry->responseSchema.c_str());
+
+    TEST_ASSERT_EQUAL_STRING("system.global-brightness.set", brightnessEntry->messageId.c_str());
+    TEST_ASSERT_EQUAL_STRING(SystemGlobalLightSnapshotJsonSchema.data(), brightnessEntry->responseSchema.c_str());
+    const auto* brightnessHttpBinding = findBinding(*brightnessEntry, "http");
+    const auto* brightnessWebsocketBinding = findBinding(*brightnessEntry, "websocket.rpc");
+    TEST_ASSERT_NOT_NULL(brightnessHttpBinding);
+    TEST_ASSERT_NOT_NULL(brightnessWebsocketBinding);
+    TEST_ASSERT_EQUAL_STRING("rest.POST", brightnessHttpBinding->bindingKind.c_str());
+    TEST_ASSERT_EQUAL_STRING("/system/global-brightness", brightnessHttpBinding->addressTemplate.c_str());
 }
 
 } // namespace
@@ -353,10 +455,13 @@ static int runUnitySuite()
 {
     UNITY_BEGIN();
     RUN_TEST(test_system_phase_f_messages_use_http_like_ids);
+    RUN_TEST(test_system_phase_f_global_light_read_returns_current_power_and_brightness);
     RUN_TEST(test_system_phase_f_typed_dispatch_returns_mutation_response);
 
     RUN_TEST(test_system_phase_f_json_dispatch_routes_global_light_state_message);
+    RUN_TEST(test_system_phase_f_json_dispatch_routes_global_brightness_message);
     RUN_TEST(test_system_phase_f_json_dispatch_rejects_invalid_global_light_state);
+    RUN_TEST(test_system_phase_f_json_dispatch_rejects_invalid_global_brightness);
     RUN_TEST(test_system_phase_f_runtime_status_defaults_when_runtime_control_is_not_bound);
     RUN_TEST(test_system_phase_f_runtime_status_includes_milliseconds_per_tick_from_runtime_control);
     RUN_TEST(test_system_phase_f_runtime_shutdown_without_runtime_control_returns_not_supported);

@@ -12,6 +12,7 @@ Status legend:
 ## Source Documents
 
 - `docs/usage/web-landing-page-ux-recommendations.md`
+- `docs/usage/web-ux-backend-contracts.md`
 - `docs/usage/app-state-ownership.md`
 - `docs/usage/cqrs-contract-boundaries.md`
 - `docs/usage/msgbus-implementation-task-rules.md`
@@ -68,13 +69,13 @@ This backlog does not own:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| UXB-01 | todo | Define the shell-facing `home.overview.get` contract | none | The repo documents one compact overview payload that covers shell header state, global light state, override summary, aggregate segment summaries, curated launch slices, and capability hints without degenerating into a full state dump |
-| UXB-02 | todo | Define explicit global-light read semantics for shell-owned power and brightness controls | UXB-01 | The repo defines stable read and write ownership for global power, global brightness, and any retained global transition semantics, including how the PicoLED control surface maps onto the lower-level `IPixelBus` brightness getter or setter seam where appropriate and how global brightness stays outside staged rendering-manager apply |
-| UXB-03 | todo | Define an explicit override and conflict diagnostics projection | UXB-01 | The repo defines one dedicated diagnostics payload for user-visible override state, control authority, source tagging, and explanatory reasons |
-| UXB-04 | todo | Define required staged-mutation and explicit apply semantics for rendering-manager UX flows | UXB-01, UXB-02 | The repo defines how client-driven effect, palette, and composite mutations can be staged through rendering-manager-facing commands and committed only when an explicit apply call is issued, while explicitly excluding global brightness from that staged path and avoiding a second persisted staged-state model |
-| UXB-04A | todo | Choose the control-side staging model for apply-driven rendering edits | UXB-04 | The repo explicitly chooses between a buffered begin-or-commit style draft model and a mutate-then-defer-flush model, and documents why the chosen model does not create ambiguous persisted versus applied truth |
-| UXB-05 | todo | Define the runtime-facing composite summary projection and its ownership boundary | UXB-01 | The repo defines how saved composite runtime entries appear in UX-facing reads without exposing editor-only validation or raw authoring concerns or requiring a dedicated composite-launch command |
-| UXB-06 | todo | Define capability-discovery fields required by shell routing and Tools separation | UXB-01, UXB-05 | The repo defines how the shell can discover support for palette curation, composite runtime, and composite editor availability without confusing runtime and editor ownership |
+| UXB-01 | done | Define the shell-facing `home.overview.get` contract | none | The repo documents one compact overview payload that covers shell header state, global light state, override summary, aggregate segment summaries, curated launch slices, and capability hints without degenerating into a full state dump |
+| UXB-02 | done | Define explicit global-light read semantics for shell-owned power and brightness controls | UXB-01 | The repo defines stable read and write ownership for global power, global brightness, and any retained global transition semantics, including how the PicoLED control surface maps onto the lower-level `IPixelBus` brightness getter or setter seam where appropriate and how global brightness stays outside staged rendering-manager apply |
+| UXB-03 | done | Define an explicit override and conflict diagnostics projection | UXB-01 | The repo defines one dedicated diagnostics payload for user-visible override state, control authority, source tagging, and explanatory reasons |
+| UXB-04 | done | Define required staged-mutation and explicit apply semantics for rendering-manager UX flows | UXB-01, UXB-02 | The repo defines how client-driven effect, palette, and composite mutations can be staged through rendering-manager-facing commands and committed only when an explicit apply call is issued, while explicitly excluding global brightness from that staged path and avoiding a second persisted staged-state model |
+| UXB-04A | done | Choose the control-side staging model for apply-driven rendering edits | UXB-04 | The repo explicitly chooses between a buffered begin-or-commit style draft model and a mutate-then-defer-flush model, and documents why the chosen model does not create ambiguous persisted versus applied truth |
+| UXB-05 | done | Define the runtime-facing composite summary projection and its ownership boundary | UXB-01 | The repo defines how saved composite runtime entries appear in UX-facing reads without exposing editor-only validation or raw authoring concerns or requiring a dedicated composite-launch command |
+| UXB-06 | done | Define capability-discovery fields required by shell routing and Tools separation | UXB-01, UXB-05 | The repo defines how the shell can discover support for palette curation, composite runtime, and composite editor availability without confusing runtime and editor ownership |
 
 ## Phase B - Aggregate Read Models And Message Registrations
 
@@ -90,9 +91,9 @@ This backlog does not own:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| UXB-12 | todo | Implement global-light state read contract and JSON binding | UXB-02 | The backend exposes a stable new-path read for current global light state suitable for shell hydration, including brightness sourced consistently from the authoritative PicoLED layer even if that value is backed by `IPixelBus::brightness()` |
-| UXB-13 | todo | Implement explicit global brightness write contract outside staged rendering-manager apply | UXB-02, UXB-12 | Brightness can be changed through one clear UX-facing command path with documented ownership and validation, without requiring rendering-manager staging or an apply call |
-| UXB-13A | todo | Implement the immediate render-side handoff for committed global brightness changes | UXB-02, UXB-13 | Global brightness updates reach the render or output layer through one immediate handoff path, and the implementation can delegate to `IPixelBus::setBrightness(TColor::ComponentType)` where that is the correct output-layer application seam |
+| UXB-12 | done | Implement global-light state read contract and JSON binding | UXB-02 | The backend exposes a stable new-path read for current global light state suitable for shell hydration, including brightness sourced consistently from the authoritative PicoLED layer even if that value is backed by `IPixelBus::brightness()` |
+| UXB-13 | done | Implement explicit global brightness write contract outside staged rendering-manager apply | UXB-02, UXB-12 | Brightness can be changed through one clear UX-facing command path with documented ownership and validation, without requiring rendering-manager staging or an apply call |
+| UXB-13A | done | Implement the immediate render-side handoff for committed global brightness changes | UXB-02, UXB-13 | Global brightness updates reach the render or output layer through one immediate handoff path, and the implementation can delegate to `IPixelBus::setBrightness(TColor::ComponentType)` where that is the correct output-layer application seam |
 | UXB-14 | todo | Implement override diagnostics msgbus contract and binding | UXB-03 | The backend exposes one user-facing diagnostics projection for override state, source tagging, and explanatory reasons |
 | UXB-15 | todo | Implement buffered rendering-manager mutation support for effect, palette, and composite changes | UXB-04, UXB-04A, UXB-08 | The backend can accept client-driven rendering mutations into a control-side buffered draft without immediately publishing each change into the render pipeline or persisting a second staged truth model |
 | UXB-16 | todo | Implement required explicit apply command for buffered rendering-manager mutations | UXB-04, UXB-04A, UXB-15 | Buffered rendering changes do not reach committed configured state or the render pipeline until one explicit apply command is invoked, providing a required batching boundary for the UX |

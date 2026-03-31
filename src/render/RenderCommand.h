@@ -20,7 +20,8 @@ enum class RenderCommandType : uint8_t
     DeleteOutput,
     AddSegment,
     DeleteSegment,
-  SetGlobalLightState,
+    SetGlobalLightState,
+    SetGlobalBrightness,
     SetSegmentRenderMode,
     SetSegmentPalette,
     SetSegmentEffectStage,
@@ -105,14 +106,27 @@ class DeleteSegmentRenderCommand final : public RenderCommand
 class SetGlobalLightStateRenderCommand final : public RenderCommand
 {
   public:
-  SetGlobalLightStateRenderCommand() : RenderCommand(RenderCommandType::SetGlobalLightState) {}
+    SetGlobalLightStateRenderCommand() : RenderCommand(RenderCommandType::SetGlobalLightState) {}
 
-  explicit SetGlobalLightStateRenderCommand(const bool enabled)
-    : RenderCommand(RenderCommandType::SetGlobalLightState), enabled(enabled)
-  {
-  }
+    explicit SetGlobalLightStateRenderCommand(const bool enabled)
+        : RenderCommand(RenderCommandType::SetGlobalLightState), enabled(enabled)
+    {
+    }
 
-  bool enabled = true;
+    bool enabled = true;
+};
+
+class SetGlobalBrightnessRenderCommand final : public RenderCommand
+{
+  public:
+    SetGlobalBrightnessRenderCommand() : RenderCommand(RenderCommandType::SetGlobalBrightness) {}
+
+    explicit SetGlobalBrightnessRenderCommand(const Color::ComponentType brightness)
+        : RenderCommand(RenderCommandType::SetGlobalBrightness), brightness(brightness)
+    {
+    }
+
+    Color::ComponentType brightness = Color::MaxComponent;
 };
 
 class SetSegmentRenderModeRenderCommand final : public RenderCommand

@@ -48,6 +48,7 @@ using PicoLED::SegmentConfig;
 using PicoLED::SegmentDefinitionConfig;
 using PicoLED::SegmentRenderMode;
 using PicoLED::SegmentRunConfig;
+using PicoLED::SetGlobalBrightnessRenderCommand;
 using PicoLED::SetSegmentDisplayRenderCommand;
 using PicoLED::Render::BaseEffect;
 using PicoLED::Test::HostFsFixture;
@@ -82,9 +83,9 @@ class FakePixelBus : public lw::IPixelBus<PicoLED::Color>
 
     [[nodiscard]] bool isReadyToUpdate() const override { return ready_; }
 
-        void setBrightness(const BrightnessType brightness) override { brightness_ = brightness; }
+    void setBrightness(const BrightnessType brightness) override { brightness_ = brightness; }
 
-        [[nodiscard]] BrightnessType brightness() const override { return brightness_; }
+    [[nodiscard]] BrightnessType brightness() const override { return brightness_; }
 
     lw::PixelView<PicoLED::Color>& pixels() override { return view_; }
 
@@ -887,6 +888,33 @@ void test_render_pipeline_delete_stage_mutation_shifts_remaining_stages()
     TEST_ASSERT_TRUE(busPtr->pixels()[1] == stage0Color);
 }
 
+void test_render_pipeline_applies_global_brightness_to_existing_and_new_outputs()
+{
+    EffectManager effectManager;
+    PaletteCatalogStore paletteManager;
+    InMemoryRenderCommandQueue queue;
+    OutputFactory outputFactory;
+    RenderPipeline pipeline(queue, outputFactory, &effectManager, &paletteManager);
+
+    FakePixelBus* mainBus = adoptFakeBus(pipeline, "main", 2);
+    TEST_ASSERT_EQUAL_UINT32(PicoLED::Color::MaxComponent, mainBus->brightness());
+
+    TEST_ASSERT_TRUE(PicoLED::RenderPipelineTestAccess::applyCommand(
+        pipeline, SetGlobalBrightnessRenderCommand(static_cast<PicoLED::Color::ComponentType>(77))));
+    TEST_ASSERT_EQUAL_UINT32(77, mainBus->brightness());
+
+    auto accentBus = std::make_unique<FakePixelBus>(1);
+    FakePixelBus* accentBusPtr = accentBus.get();
+    accentBus->setBrightness(12);
+    TEST_ASSERT_TRUE(PicoLED::RenderPipelineTestAccess::adoptOutputBus(pipeline, "accent", std::move(accentBus)));
+
+    TEST_ASSERT_EQUAL_UINT32(12, accentBusPtr->brightness());
+    TEST_ASSERT_TRUE(PicoLED::RenderPipelineTestAccess::applyCommand(
+        pipeline, SetGlobalBrightnessRenderCommand(static_cast<PicoLED::Color::ComponentType>(91))));
+    TEST_ASSERT_EQUAL_UINT32(91, mainBus->brightness());
+    TEST_ASSERT_EQUAL_UINT32(91, accentBusPtr->brightness());
+}
+
 void test_render_pipeline_switches_effect_instances_when_selection_changes()
 {
     HostFsFixture fixture;
@@ -1657,6 +1685,7 @@ static int runUnitySuite()
     RUN_TEST(test_render_pipeline_concatenates_segment_runs_into_external_surface);
     RUN_TEST(test_render_pipeline_rejects_overlapping_segment_runs);
     RUN_TEST(test_render_pipeline_delete_stage_mutation_shifts_remaining_stages);
+    RUN_TEST(test_render_pipeline_applies_global_brightness_to_existing_and_new_outputs);
     RUN_TEST(test_base_effect_keeps_timing_separate_from_runtime_state);
     RUN_TEST(test_effects_helper_relative_timing_matches_across_equal_tick_positions);
     RUN_TEST(test_effects_helper_tick_increment_model_consistent_across_rate_scale_pairs);

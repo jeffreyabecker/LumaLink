@@ -27,6 +27,48 @@ validateSystemGlobalLightStatePayload(const JsonObjectConst& json)
     return validation.firstError();
 }
 
+[[nodiscard]] inline std::optional<MessageDispatchError>
+validateSystemGlobalBrightnessPayload(const JsonObjectConst& json)
+{
+    static constexpr std::array<std::string_view, 1> AllowedFields = {"brightness"};
+
+    ValidationBuilder validation;
+    validation.requireUint32Field(json, "brightness", "Payload field 'brightness' must be an integer")
+        .requireOnlyFields(json, AllowedFields, "Global brightness does not accept extra payload fields");
+
+    if (validation.failed())
+    {
+        return validation.firstError();
+    }
+
+    const uint32_t brightness = json["brightness"] | static_cast<uint32_t>(0u);
+    if (brightness > static_cast<uint32_t>(Color::MaxComponent))
+    {
+        return MessageDispatchError::failed(0, std::string(MessagePayloadInvalidCode),
+                                            "Payload field 'brightness' must be within the supported range");
+    }
+
+    return std::nullopt;
+}
+
+[[nodiscard]] inline SystemGlobalLightSnapshot buildSystemGlobalLightSnapshot(const RenderingManager* renderingManager)
+{
+    if (renderingManager == nullptr)
+    {
+        return SystemGlobalLightSnapshot{};
+    }
+
+    return SystemGlobalLightSnapshot{
+        .schemaVersion = 1,
+        .stateVersion = renderingManager->globalLightStateVersion(),
+        .power = renderingManager->globalLightEnabled() ? "on" : "off",
+        .brightness = static_cast<uint32_t>(renderingManager->globalBrightness()),
+        .brightnessMin = 0,
+        .brightnessMax = static_cast<uint32_t>(Color::MaxComponent),
+        .transitionMs = std::nullopt,
+    };
+}
+
 [[nodiscard]] inline MessageDispatchResult<SystemMutationResponse>
 handlePostSystemRebootMessage(PostSystemRebootMessage&& message, const MessageContext& context)
 {
@@ -108,6 +150,34 @@ handlePostSystemGlobalLightStateMessage(PostSystemGlobalLightStateMessage&& mess
 
     return SystemGlobalLightState{.state = renderingManager->globalLightEnabled() ? "on" : "off"};
 }
+
+[[nodiscard]] inline MessageDispatchResult<SystemGlobalLightSnapshot>
+handleGetSystemGlobalLightMessage(GetSystemGlobalLightMessage&& message, const MessageContext& context,
+                                  RenderingManager* renderingManager)
+{
+    (void)message;
+    (void)context;
+
+    return buildSystemGlobalLightSnapshot(renderingManager);
+}
+
+[[nodiscard]] inline MessageDispatchResult<SystemGlobalLightSnapshot>
+handlePostSystemGlobalBrightnessMessage(PostSystemGlobalBrightnessMessage&& message, const MessageContext& context,
+                                        RenderingManager* renderingManager)
+{
+    if (renderingManager == nullptr)
+    {
+        return std::unexpected(std::vector{MessageDispatchError::unsupported(context.correlationId)});
+    }
+
+    if (!renderingManager->setGlobalBrightness(message.brightness))
+    {
+        return std::unexpected(std::vector{MessageDispatchError::failed(
+            context.correlationId, std::string(MessageDispatchFailedCode), "Global brightness update was rejected")});
+    }
+
+    return buildSystemGlobalLightSnapshot(renderingManager);
+}
 static constexpr std::string_view SystemControlOwner = "SystemControl";
 } // namespace Detail
 
@@ -116,6 +186,25 @@ static constexpr std::string_view SystemControlOwner = "SystemControl";
                                                         IRuntimeControlSurface* runtimeControl = nullptr)
 {
     return messageBus.registerHandler(
+               Detail::SystemControlOwner,
+               HandlerRegistration<GetSystemGlobalLightMessage>{
+                   .messageId = GetSystemGlobalLightMessage::MessageId,
+                   .messageSchema = {},
+                   .responseSchema = SystemGlobalLightSnapshotJsonSchema,
+                   .transportBindings = Control::makeRequestReplyTransportBindings(
+                       GetSystemGlobalLightMessage::MessageId,
+                       {Control::makeHttpGetTransportBinding("/system/global-light")}, true),
+                   .invoke = [renderingManager](GetSystemGlobalLightMessage&& message, const MessageContext& context)
+                       -> MessageDispatchResult<GetSystemGlobalLightMessage::Result>
+                   { return Detail::handleGetSystemGlobalLightMessage(std::move(message), context, renderingManager); },
+                   .deserializePayload = [](JsonObjectConst, const MessageContext&)
+                       -> std::expected<GetSystemGlobalLightMessage, MessageDispatchError>
+                   { return GetSystemGlobalLightMessage{}; },
+                   .serializeResult = [](SystemGlobalLightSnapshot snapshot,
+                                         const MessageContext&) -> std::expected<JsonDocument, MessageDispatchError>
+                   { return serializeSystemGlobalLightSnapshot(snapshot); },
+               }) &&
+           messageBus.registerHandler(
                Detail::SystemControlOwner,
                HandlerRegistration<GetSystemRuntimeStatusMessage>{
                    .messageId = GetSystemRuntimeStatusMessage::MessageId,
@@ -199,6 +288,38 @@ static constexpr std::string_view SystemControlOwner = "SystemControl";
                    .serializeResult = [](SystemGlobalLightState state,
                                          const MessageContext&) -> std::expected<JsonDocument, MessageDispatchError>
                    { return serializeSystemGlobalLightState(state); },
+               }) &&
+           messageBus.registerHandler(
+               Detail::SystemControlOwner,
+               HandlerRegistration<PostSystemGlobalBrightnessMessage>{
+                   .messageId = PostSystemGlobalBrightnessMessage::MessageId,
+                   .messageSchema = PostSystemGlobalBrightnessMessage::JsonSchema,
+                   .responseSchema = SystemGlobalLightSnapshotJsonSchema,
+                   .transportBindings = Control::makeRequestReplyTransportBindings(
+                       PostSystemGlobalBrightnessMessage::MessageId,
+                       {Control::makeHttpPostTransportBinding("/system/global-brightness")}, true),
+                   .invoke = [renderingManager](PostSystemGlobalBrightnessMessage&& message,
+                                                const MessageContext& context)
+                       -> MessageDispatchResult<PostSystemGlobalBrightnessMessage::Result>
+                   {
+                       return Detail::handlePostSystemGlobalBrightnessMessage(std::move(message), context,
+                                                                              renderingManager);
+                   },
+                   .deserializePayload = [](JsonObjectConst payload, const MessageContext&)
+                       -> std::expected<PostSystemGlobalBrightnessMessage, MessageDispatchError>
+                   {
+                       if (auto validation = Detail::validateSystemGlobalBrightnessPayload(payload);
+                           validation.has_value())
+                       {
+                           return std::unexpected(std::move(*validation));
+                       }
+
+                       return PostSystemGlobalBrightnessMessage{.brightness = static_cast<Color::ComponentType>(
+                                                                    payload["brightness"] | static_cast<uint32_t>(0u))};
+                   },
+                   .serializeResult = [](SystemGlobalLightSnapshot snapshot,
+                                         const MessageContext&) -> std::expected<JsonDocument, MessageDispatchError>
+                   { return serializeSystemGlobalLightSnapshot(snapshot); },
                });
 }
 
