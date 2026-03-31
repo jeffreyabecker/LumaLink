@@ -22,10 +22,12 @@ Status legend:
 The build-time shell and responsive runtime seams already exist, but they stop well short of the proposed UX.
 
 - Shell-owned page metadata, static navigation generation, and responsive shell enhancement are already in place.
-- The current shell can frame pages and bind navigation behavior, but it does not yet implement the proposed header, global control strip, notifications region, or override surfaces.
-- The shell destination map is now frozen in generated metadata, but the rendered shell navigation does not yet reflect the full proposed Home, Effects, Palettes, Segments, Library, Settings, and Tools experience.
-- The shell does not yet own a compact mobile More surface for lower-frequency destinations.
-- The shell does not yet hydrate itself from a compact overview payload or capability hints.
+- The shell now renders a shell-owned header with device identity, connection state, runtime health, a notifications region, and a first-pass global control strip for power, brightness, and scope summary.
+- The shell destination map is now frozen in generated metadata and rendered through a shell-owned desktop and tablet rail plus a phone bottom-nav and More split.
+- The shell now owns the dedicated phone More surface for lower-frequency destinations together with shell-owned active-state and open-close behavior.
+- The shell now applies breakpoint-aware status density so phone layouts stay compact while desktop and tablet retain richer shell summaries and sticky shell chrome.
+- The shell now hydrates shared chrome from one shell-owned overview source built on the existing runtime-status and global-light reads, rather than keeping fetch composition embedded in page-local logic.
+- The shell now derives shared diagnostics and override banner state from those same existing reads, keeping the shell on one frontend-owned projection path while duplicate backend overview or diagnostics APIs remain deferred.
 - The shell does not yet distinguish runtime-facing composite availability from advanced composite editor availability.
 
 ## Scope
@@ -60,32 +62,32 @@ This backlog does not own:
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
 | SHX-01 | done | Freeze the shell-owned top-level destination map | none | The shell documents and implements one stable destination map covering Home, Effects, Palettes, Segments, Library, Settings, and Tools |
-| SHX-02 | todo | Define mobile bottom-nav versus More-surface rules for the destination map | SHX-01 | The shell has one documented and implemented policy for which destinations appear in phone bottom navigation and which route through More |
-| SHX-03 | todo | Update generated navigation metadata and shell page policy to reflect the new IA | SHX-01, SHX-02 | Shell-owned navigation generation and page policy expose the intended destination hierarchy without handing route ownership to modules |
+| SHX-02 | done | Define mobile bottom-nav versus More-surface rules for the destination map | SHX-01 | The shell has one documented and implemented policy for which destinations appear in phone bottom navigation and which route through More |
+| SHX-03 | done | Update generated navigation metadata and shell page policy to reflect the new IA | SHX-01, SHX-02 | Shell-owned navigation generation and page policy expose the intended destination hierarchy without handing route ownership to modules |
 
 ## Phase B - Header, Global Controls, And Status Surfaces
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| SHX-04 | todo | Implement the shell header with device identity, connection state, runtime health, and notifications region | SHX-03 | The shell renders a compact header that can hydrate from runtime status and shell notifications without page-specific duplication |
-| SHX-05 | todo | Implement the shell-owned global control strip for power, brightness, and current scope summary | SHX-03 | Primary control pages render the shared control strip with shell-owned behaviors and page-aware scope summary presentation |
-| SHX-06 | todo | Implement the shell-owned override or conflict banner region | SHX-04 | Override and control-authority state render in a dedicated shell status region instead of page-local warning text |
-| SHX-07 | todo | Implement shell notifications and post-command feedback presentation | SHX-04 | The shell exposes a consistent notifications surface for command failures, transient feedback, and stale-data warnings |
+| SHX-04 | done | Implement the shell header with device identity, connection state, runtime health, and notifications region | SHX-03 | The shell renders a compact header that can hydrate from runtime status and shell notifications without page-specific duplication |
+| SHX-05 | done | Implement the shell-owned global control strip for power, brightness, and current scope summary | SHX-03 | Primary control pages render the shared control strip with shell-owned behaviors and page-aware scope summary presentation |
+| SHX-06 | done | Implement the shell-owned override or conflict banner region | SHX-04 | Override and control-authority state render in a dedicated shell status region instead of page-local warning text |
+| SHX-07 | done | Implement shell notifications and post-command feedback presentation | SHX-04 | The shell exposes a consistent notifications surface for command failures, transient feedback, and stale-data warnings |
 
 ## Phase C - Responsive Layout And Mobile Interaction
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| SHX-08 | todo | Update the desktop and tablet shell chrome to support the new left-rail and sticky-status behavior | SHX-03, SHX-04, SHX-05, SHX-06 | Larger breakpoints use the intended shell rail and sticky chrome model without page-specific layout hacks |
-| SHX-09 | todo | Implement the mobile More surface for Palettes, Settings, and Tools | SHX-02, SHX-03 | Phone layouts expose a shell-owned More surface with correct active-state, open-close, focus, and route behavior |
-| SHX-10 | todo | Implement responsive shell behavior for coarse mobile status versus richer desktop summaries | SHX-04, SHX-05, SHX-08, SHX-09 | The shell exposes the intended breakpoint-aware status density, keeping mobile chrome compact while preserving richer desktop context |
+| SHX-08 | done | Update the desktop and tablet shell chrome to support the new left-rail and sticky-status behavior | SHX-03, SHX-04, SHX-05, SHX-06 | Larger breakpoints use the intended shell rail and sticky chrome model without page-specific layout hacks |
+| SHX-09 | done | Implement the mobile More surface for Palettes, Settings, and Tools | SHX-02, SHX-03 | Phone layouts expose a shell-owned More surface with correct active-state, open-close, focus, and route behavior |
+| SHX-10 | done | Implement responsive shell behavior for coarse mobile status versus richer desktop summaries | SHX-04, SHX-05, SHX-08, SHX-09 | The shell exposes the intended breakpoint-aware status density, keeping mobile chrome compact while preserving richer desktop context |
 
 ## Phase D - Shell Hydration And Backend Integration
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| SHX-11 | todo | Hydrate shell chrome from `home.overview.get` or the finalized shell overview source | SHX-04, SHX-05, SHX-06 | The shell can populate header, control strip, and shell status regions from one compact overview read rather than stitched page-local requests |
-| SHX-12 | todo | Hydrate shell override surfaces from explicit diagnostics reads | SHX-06, SHX-11 | The shell can render control-authority and override messaging from a dedicated diagnostics contract |
+| SHX-11 | done | Hydrate shell chrome from `home.overview.get` or the finalized shell overview source | SHX-04, SHX-05, SHX-06 | The shell can populate header, control strip, and shell status regions from one compact overview read rather than stitched page-local requests |
+| SHX-12 | done | Hydrate shell override surfaces from explicit diagnostics reads | SHX-06, SHX-11 | The shell can render control-authority and override messaging from a dedicated diagnostics contract |
 | SHX-13 | todo | Implement capability-aware shell routing for palette curation and composite editor separation | SHX-03, SHX-09, SHX-11 | The shell can show runtime-facing composite access in the core UX while routing the separate composite editor only through Tools when available |
 
 ## Phase E - Shell-Owned Home Framing Support

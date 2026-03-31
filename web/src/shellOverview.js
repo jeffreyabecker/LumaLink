@@ -1,0 +1,138 @@
+const RuntimeStatusEndpoint = '/api/system/runtime/status';
+const GlobalLightEndpoint = '/api/system/global-light';
+
+async function requestJson(endpoint, init, fetchImpl = fetch)
+{
+  const response = await fetchImpl(endpoint, {
+    headers: {
+      Accept: 'application/json',
+      ...(init?.body ? { 'Content-Type': 'application/json' } : {}),
+    },
+    ...init,
+  });
+
+  if (!response.ok)
+  {
+    throw new Error(`${init?.method ?? 'GET'} ${endpoint} -> HTTP ${response.status}`);
+  }
+
+  return response.status === 204 ? null : response.json();
+}
+
+export function deriveShellDiagnostics({ runtimeStatus = null, runtimeError = null, globalLight = null, globalLightError = null } = {})
+{
+  const degradedReasons = Array.isArray(runtimeStatus?.degradedReasons)
+    ? runtimeStatus.degradedReasons.filter((reason) => typeof reason === 'string' && reason.length > 0)
+    : [];
+
+  if (runtimeStatus?.degraded)
+  {
+    return {
+      active: true,
+      tone: 'warning',
+      summary: 'Runtime degraded',
+      detail: degradedReasons.join(' ') || 'One or more runtime surfaces need attention.',
+      sources: ['system.runtime.status.get'],
+      reasons: degradedReasons,
+      affectedScopes: ['global'],
+      localWritesAllowed: true,
+    };
+  }
+
+  if (runtimeError && globalLightError)
+  {
+    return {
+      active: true,
+      tone: 'danger',
+      summary: 'Shell control unavailable',
+      detail: 'Runtime status and global light surfaces are both unavailable.',
+      sources: ['system.runtime.status.get', 'system.global-light.get'],
+      reasons: ['Runtime status unavailable', 'Global light unavailable'],
+      affectedScopes: ['global'],
+      localWritesAllowed: false,
+    };
+  }
+
+  if (runtimeError)
+  {
+    return {
+      active: true,
+      tone: 'warning',
+      summary: 'Runtime status unavailable',
+      detail: 'The shell could not refresh runtime status. Control state may be stale.',
+      sources: ['system.runtime.status.get'],
+      reasons: ['Runtime status unavailable'],
+      affectedScopes: ['global'],
+      localWritesAllowed: !!globalLight,
+    };
+  }
+
+  if (globalLightError)
+  {
+    return {
+      active: true,
+      tone: 'warning',
+      summary: 'Global controls unavailable',
+      detail: 'The shell could not refresh global power and brightness state.',
+      sources: ['system.global-light.get'],
+      reasons: ['Global light unavailable'],
+      affectedScopes: ['global'],
+      localWritesAllowed: false,
+    };
+  }
+
+  return {
+    active: false,
+    tone: 'warning',
+    summary: 'Local control active',
+    detail: '',
+    sources: [],
+    reasons: [],
+    affectedScopes: [],
+    localWritesAllowed: true,
+  };
+}
+
+export function createShellOverview({ runtimeStatus = null, runtimeError = null, globalLight = null, globalLightError = null } = {})
+{
+  const diagnostics = deriveShellDiagnostics({ runtimeStatus, runtimeError, globalLight, globalLightError });
+  const partial = !!(runtimeError || globalLightError);
+  const notifications = [];
+
+  if (partial)
+  {
+    notifications.push({
+      level: 'warning',
+      message: 'Shell hydration loaded partial data; some shell state may be stale.',
+    });
+  }
+
+  return {
+    runtimeStatus,
+    globalLight,
+    diagnostics,
+    notifications,
+    partial,
+  };
+}
+
+export async function readShellOverview(fetchImpl = fetch)
+{
+  const [runtimeResult, globalLightResult] = await Promise.allSettled([
+    requestJson(RuntimeStatusEndpoint, undefined, fetchImpl),
+    requestJson(GlobalLightEndpoint, undefined, fetchImpl),
+  ]);
+
+  return createShellOverview({
+    runtimeStatus: runtimeResult.status === 'fulfilled' ? runtimeResult.value : null,
+    runtimeError: runtimeResult.status === 'rejected' ? runtimeResult.reason : null,
+    globalLight: globalLightResult.status === 'fulfilled' ? globalLightResult.value : null,
+    globalLightError: globalLightResult.status === 'rejected' ? globalLightResult.reason : null,
+  });
+}
+
+export async function readShellDiagnostics(fetchImpl = fetch)
+{
+  const overview = await readShellOverview(fetchImpl);
+  return overview.diagnostics;
+}

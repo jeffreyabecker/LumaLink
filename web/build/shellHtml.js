@@ -5,7 +5,9 @@ import posthtml from 'posthtml';
 import { render } from 'posthtml-render';
 
 import {
+  collectPhoneNavRoots,
   buildShellRootLookup,
+  resolvePhoneNavPlacement,
   resolveShellArea,
   resolveShellRootLabel,
   shellRootDefinitions,
@@ -370,6 +372,28 @@ function resolveNavigationRoots(navigationManifest)
   return shellRootDefinitions;
 }
 
+function createRootRouteMap(roots, routeByPageId = new Map(), entries = [])
+{
+  const branchLeads = new Map();
+
+  for (const entry of entries)
+  {
+    if (!entry.parentId?.startsWith?.('root.'))
+    {
+      continue;
+    }
+
+    if (!routeByPageId.has(entry.id) || branchLeads.has(entry.parentId))
+    {
+      continue;
+    }
+
+    branchLeads.set(entry.parentId, routeByPageId.get(entry.id));
+  }
+
+  return new Map((roots ?? []).map((root) => [root.id, branchLeads.get(root.id) ?? '#']));
+}
+
 function buildChildrenLookup(entries)
 {
   const children = new Map();
@@ -542,6 +566,50 @@ function renderNavigationNodes(entries, navRoot, currentPage, routeByPageId = ne
   ];
 }
 
+function renderDestinationNodes(roots, currentDestinationId, rootRouteMap = new Map(), placement)
+{
+  const destinationRoots = placement
+    ? collectPhoneNavRoots(roots, placement)
+    : (roots ?? []);
+
+  if (destinationRoots.length === 0)
+  {
+    return [];
+  }
+
+  const listClassName = placement === 'more'
+    ? 'picoled-shell__destination-list picoled-shell__destination-list--more'
+    : 'picoled-shell__destination-list picoled-shell__destination-list--bottom';
+
+  return [createElement(
+    'ul',
+    { class: listClassName },
+    destinationRoots.map((root) => {
+      const classNames = ['picoled-shell__destination-link'];
+      const isCurrent = root.destinationId === currentDestinationId;
+      if (isCurrent)
+      {
+        classNames.push('is-current');
+      }
+
+      const linkAttrs = {
+        class: classNames.join(' '),
+        href: rootRouteMap.get(root.id) ?? '#',
+        'data-shell-destination-id': root.destinationId,
+        'data-shell-nav-root': root.id,
+      };
+      if (isCurrent)
+      {
+        linkAttrs['aria-current'] = 'page';
+      }
+
+      return createElement('li', { class: 'picoled-shell__destination-item' }, [
+        createElement('a', linkAttrs, [root.label]),
+      ]);
+    })
+  )];
+}
+
 export function renderNavigationHtml(entries, navRoot, currentPage, routeByPageId = new Map(), rootLookup = buildShellRootLookup())
 {
   const navigationNodes = renderNavigationNodes(entries, navRoot, currentPage, routeByPageId, rootLookup);
@@ -552,7 +620,7 @@ export const shellTemplateRegistry = {
   'app-shell': {
     description: 'Default application chrome with navigation and content panes',
     templatePath: path.resolve(shellIncludeRoot, 'app-shell.html'),
-    render({ pageHeadNodes, pageNodes, pageScriptNodes, pageContext, navigationNodes, pagePolicy })
+    render({ pageHeadNodes, pageNodes, pageScriptNodes, pageContext, navigationNodes, phoneBottomNavigationNodes, phoneMoreNavigationNodes, pagePolicy })
     {
       const templateDocument = loadTemplateDocument(this.templatePath);
       const templateTree = cloneNodes(templateDocument.tree);
@@ -566,11 +634,13 @@ export const shellTemplateRegistry = {
       const titleSlot = findFirstElementByAttribute(templateTree, 'data-shell-template-slot', 'title');
       const navRootLabelSlot = findFirstElementByAttribute(templateTree, 'data-shell-template-slot', 'nav-root-label');
       const navigationSlot = findFirstElementByAttribute(templateTree, 'data-shell-template-slot', 'navigation');
+      const phoneBottomNavigationSlot = findFirstElementByAttribute(templateTree, 'data-shell-template-slot', 'phone-bottom-navigation');
+      const phoneMoreNavigationSlot = findFirstElementByAttribute(templateTree, 'data-shell-template-slot', 'phone-more-navigation');
       const settingsEntry = findFirstElementByAttribute(templateTree, 'data-shell-settings-entry');
       const pageSlot = findFirstElementByAttribute(templateTree, 'data-shell-template-slot', 'page');
       const body = findFirstElement(templateTree, 'body');
 
-      if (!pageHeadSlotReplaced || shellRoot === null || titleSlot === null || navRootLabelSlot === null || navigationSlot === null || pageSlot === null || body === null)
+      if (!pageHeadSlotReplaced || shellRoot === null || titleSlot === null || navRootLabelSlot === null || navigationSlot === null || phoneBottomNavigationSlot === null || phoneMoreNavigationSlot === null || pageSlot === null || body === null)
       {
         throw new Error(`Template '${pageContext.shellTemplate}' is missing required shell slots.`);
       }
@@ -579,6 +649,14 @@ export const shellTemplateRegistry = {
       shellRoot.attrs['data-shell-template'] = pageContext.shellTemplate;
       shellRoot.attrs['data-nav-root'] = pageContext.navRoot;
       shellRoot.attrs['data-current-page'] = pageContext.currentPage;
+      shellRoot.attrs['data-shell-page-title'] = pageContext.resolvedShellTitle;
+      shellRoot.attrs['data-shell-nav-root-label'] = pagePolicy.navRootLabel;
+      shellRoot.attrs['data-shell-destination-id'] = pagePolicy.destinationId;
+      shellRoot.attrs['data-shell-phone-nav-placement'] = pagePolicy.phoneNavPlacement;
+      shellRoot.attrs['data-shell-phone-bottom-destinations'] = pagePolicy.phoneBottomDestinationIds.join(' ');
+      shellRoot.attrs['data-shell-phone-more-destinations'] = pagePolicy.phoneMoreDestinationIds.join(' ');
+      shellRoot.attrs['data-shell-status-density'] = 'full';
+      shellRoot.attrs['data-shell-more-open'] = 'false';
 
       delete titleSlot.attrs['data-shell-template-slot'];
       titleSlot.content = [pageContext.resolvedShellTitle];
@@ -588,6 +666,12 @@ export const shellTemplateRegistry = {
 
       delete navigationSlot.attrs['data-shell-template-slot'];
       navigationSlot.content = cloneNodes(navigationNodes);
+
+  delete phoneBottomNavigationSlot.attrs['data-shell-template-slot'];
+  phoneBottomNavigationSlot.content = cloneNodes(phoneBottomNavigationNodes);
+
+  delete phoneMoreNavigationSlot.attrs['data-shell-template-slot'];
+  phoneMoreNavigationSlot.content = cloneNodes(phoneMoreNavigationNodes);
 
       if (settingsEntry !== null)
       {
@@ -705,7 +789,10 @@ export function validatePageMetadata(pageContext, navigationManifest)
 export function applyShellHtmlTransform(html, pagePath, navigationManifest, routeByPageId = new Map())
 {
   const pageContext = parsePageMetadata(html, pagePath);
-  const rootLookup = buildShellRootLookup(resolveNavigationRoots(navigationManifest));
+  const navigationRoots = resolveNavigationRoots(navigationManifest);
+  const rootLookup = buildShellRootLookup(navigationRoots);
+  const currentRoot = rootLookup.get(pageContext.navRoot) ?? null;
+  const rootRouteMap = createRootRouteMap(navigationRoots, routeByPageId, navigationManifest.entries ?? []);
   pageContext.resolvedShellTitle = pageContext.shellTitle || pageContext.documentTitle || inferTitleFromPagePath(pagePath);
   pageContext.resolvedDocumentTitle = pageContext.documentTitle || pageContext.resolvedShellTitle;
   const errors = validatePageMetadata(pageContext, navigationManifest);
@@ -762,8 +849,13 @@ export function applyShellHtmlTransform(html, pagePath, navigationManifest, rout
     ? renderSettingsOverviewNodes(navigationManifest.entries ?? [], routeByPageId)
     : pageNodes;
   const pagePolicy = {
+    destinationId: currentRoot?.destinationId ?? 'unknown',
     shellArea: resolveShellArea(pageContext.navRoot, rootLookup),
     navRootLabel: resolveShellRootLabel(pageContext.navRoot, rootLookup) ?? toLabelFragment(pageContext.navRoot.replace(/^root\./, '')),
+    phoneNavPlacement: resolvePhoneNavPlacement(pageContext.navRoot, rootLookup),
+    phoneBottomDestinationIds: collectPhoneNavRoots(navigationRoots, 'bottom').map((root) => root.destinationId),
+    phoneMoreDestinationIds: collectPhoneNavRoots(navigationRoots, 'more').map((root) => root.destinationId),
+    rootRoutes: Object.fromEntries(rootRouteMap),
     settingsEntryRoute: routeByPageId.get('settings.overview') ?? null,
   };
   const navigationNodes = renderNavigationNodes(
@@ -773,6 +865,18 @@ export function applyShellHtmlTransform(html, pagePath, navigationManifest, rout
     routeByPageId,
     rootLookup
   );
+  const phoneBottomNavigationNodes = renderDestinationNodes(
+    navigationRoots,
+    pagePolicy.destinationId,
+    rootRouteMap,
+    'bottom'
+  );
+  const phoneMoreNavigationNodes = renderDestinationNodes(
+    navigationRoots,
+    pagePolicy.destinationId,
+    rootRouteMap,
+    'more'
+  );
   const template = shellTemplateRegistry[pageContext.shellTemplate];
 
   const renderedTemplateTree = template.render({
@@ -780,6 +884,8 @@ export function applyShellHtmlTransform(html, pagePath, navigationManifest, rout
     pageNodes: cloneNodes(renderedPageNodes),
     pageScriptNodes: cloneNodes(scriptNodes),
     navigationNodes,
+    phoneBottomNavigationNodes,
+    phoneMoreNavigationNodes,
     pageContext,
     pagePolicy,
   });

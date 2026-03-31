@@ -26,11 +26,10 @@
             "type": "platformio-debug",
             "request": "launch",
             "name": "PIO Debug",
-            "executable": "C:/ode/pled/.pio/build/pico2w/firmware.elf",
-            "projectEnvName": "pico2w",
-            "toolchainBinDir": "C:/Users/jeffr/.platformio/packages/toolchain-rp2040-earlephilhower/bin",
+            "executable": "C:/ode/pled/.pio/build/native_app/program.exe",
+            "projectEnvName": "native_app",
+            "toolchainBinDir": "C:/tools/msys64/ucrt64/bin",
             "internalConsoleOptions": "openOnSessionStart",
-            "svdPath": "C:/Users/jeffr/.platformio/platforms/raspberrypi@src-ff76a3915224135aafad379817f41edd/misc/svd/rp2350.svd",
             "preLaunchTask": {
                 "type": "PlatformIO",
                 "task": "Pre-Debug"
@@ -40,21 +39,19 @@
             "type": "platformio-debug",
             "request": "launch",
             "name": "PIO Debug (skip Pre-Debug)",
-            "executable": "C:/ode/pled/.pio/build/pico2w/firmware.elf",
-            "projectEnvName": "pico2w",
-            "toolchainBinDir": "C:/Users/jeffr/.platformio/packages/toolchain-rp2040-earlephilhower/bin",
-            "internalConsoleOptions": "openOnSessionStart",
-            "svdPath": "C:/Users/jeffr/.platformio/platforms/raspberrypi@src-ff76a3915224135aafad379817f41edd/misc/svd/rp2350.svd"
+            "executable": "C:/ode/pled/.pio/build/native_app/program.exe",
+            "projectEnvName": "native_app",
+            "toolchainBinDir": "C:/tools/msys64/ucrt64/bin",
+            "internalConsoleOptions": "openOnSessionStart"
         },
         {
             "type": "platformio-debug",
             "request": "launch",
             "name": "PIO Debug (without uploading)",
-            "executable": "C:/ode/pled/.pio/build/pico2w/firmware.elf",
-            "projectEnvName": "pico2w",
-            "toolchainBinDir": "C:/Users/jeffr/.platformio/packages/toolchain-rp2040-earlephilhower/bin",
+            "executable": "C:/ode/pled/.pio/build/native_app/program.exe",
+            "projectEnvName": "native_app",
+            "toolchainBinDir": "C:/tools/msys64/ucrt64/bin",
             "internalConsoleOptions": "openOnSessionStart",
-            "svdPath": "C:/Users/jeffr/.platformio/platforms/raspberrypi@src-ff76a3915224135aafad379817f41edd/misc/svd/rp2350.svd",
             "loadMode": "manual"
         }
     ]

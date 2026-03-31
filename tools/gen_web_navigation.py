@@ -41,6 +41,7 @@ SHELL_ROOTS = [
         "label": "Home",
         "order": 10,
         "shellArea": "primary",
+        "phoneNav": "bottom",
     },
     {
         "id": "root.effects",
@@ -48,6 +49,7 @@ SHELL_ROOTS = [
         "label": "Effects",
         "order": 20,
         "shellArea": "primary",
+        "phoneNav": "bottom",
     },
     {
         "id": "root.palettes",
@@ -55,6 +57,7 @@ SHELL_ROOTS = [
         "label": "Palettes",
         "order": 30,
         "shellArea": "primary",
+        "phoneNav": "more",
     },
     {
         "id": "root.segments",
@@ -62,6 +65,7 @@ SHELL_ROOTS = [
         "label": "Segments",
         "order": 40,
         "shellArea": "primary",
+        "phoneNav": "bottom",
     },
     {
         "id": "root.library",
@@ -69,6 +73,7 @@ SHELL_ROOTS = [
         "label": "Library",
         "order": 50,
         "shellArea": "primary",
+        "phoneNav": "bottom",
     },
     {
         "id": "root.settings",
@@ -76,6 +81,7 @@ SHELL_ROOTS = [
         "label": "Settings",
         "order": 60,
         "shellArea": "settings",
+        "phoneNav": "more",
     },
     {
         "id": "root.tools",
@@ -83,6 +89,7 @@ SHELL_ROOTS = [
         "label": "Tools",
         "order": 70,
         "shellArea": "primary",
+        "phoneNav": "more",
     },
 ]
 SHELL_ROOT_IDS = frozenset(root["id"] for root in SHELL_ROOTS)

@@ -2,9 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
+  applyShellChromeState,
   bindNavigationEnhancement,
+  bindShellChromeEnhancement,
   bindShellFrameEnhancement,
+  createShellChromeState,
   enhanceShell,
+  enqueueShellNotification,
+  hydrateShellChrome,
+  resolvePhoneNavPlacement,
   resolveShellArea,
   resolveShellBreakpoint,
 } from '../src/shellRuntime.js';
@@ -12,35 +18,37 @@ import {
 
 function createDocumentStub()
 {
-  const currentLink = {
-    navId: 'home.overview',
-    focused: false,
-    classList: {
-      state: new Set(),
-      toggle(name, enabled)
+  const createClassList = (initial = []) => ({
+    state: new Set(initial),
+    toggle(name, enabled)
+    {
+      if (enabled)
       {
-        if (enabled)
-        {
-          this.state.add(name);
-        }
-        else
-        {
-          this.state.delete(name);
-        }
+        this.state.add(name);
       }
-    },
+      else
+      {
+        this.state.delete(name);
+      }
+    }
+  });
+
+  const createSelectableLink = (attributeName, value, initialClasses = []) => ({
+    [attributeName]: value,
+    focused: false,
+    classList: createClassList(initialClasses),
     getAttribute(name)
     {
-      if (name === 'data-nav-id')
+      if (name === attributeName)
       {
-        return this.navId;
+        return this[attributeName];
       }
 
       return this[name] ?? null;
     },
-    setAttribute(name, value)
+    setAttribute(name, valueToSet)
     {
-      this[name] = value;
+      this[name] = valueToSet;
     },
     removeAttribute(name)
     {
@@ -50,42 +58,40 @@ function createDocumentStub()
     {
       this.focused = true;
     }
-  };
+  });
 
-  const otherLink = {
-    navId: 'tools.composite',
-    classList: {
-      state: new Set(['is-current']),
-      toggle(name, enabled)
-      {
-        if (enabled)
-        {
-          this.state.add(name);
-        }
-        else
-        {
-          this.state.delete(name);
-        }
-      }
-    },
+  const createInteractiveNode = (attrs = {}, classNames = []) => ({
+    attrs: { ...attrs },
+    listeners: {},
+    classList: createClassList(classNames),
+    textContent: '',
+    disabled: false,
     getAttribute(name)
     {
-      if (name === 'data-nav-id')
-      {
-        return this.navId;
-      }
-
-      return this[name] ?? null;
+      return this.attrs[name] ?? null;
     },
     setAttribute(name, value)
     {
+      this.attrs[name] = value;
       this[name] = value;
     },
     removeAttribute(name)
     {
+      delete this.attrs[name];
       delete this[name];
+    },
+    addEventListener(name, handler)
+    {
+      this.listeners[name] = handler;
     }
-  };
+  });
+
+  const currentLink = createSelectableLink('data-nav-id', 'home.overview');
+  const otherLink = createSelectableLink('data-nav-id', 'tools.composite', ['is-current']);
+  const phoneHomeLink = createSelectableLink('data-shell-destination-id', 'home');
+  const phoneEffectsLink = createSelectableLink('data-shell-destination-id', 'effects');
+  const morePalettesLink = createSelectableLink('data-shell-destination-id', 'palettes');
+  const moreSettingsLink = createSelectableLink('data-shell-destination-id', 'settings');
 
   const navigationRoot = {
     attrs: {},
@@ -108,18 +114,40 @@ function createDocumentStub()
     }
   };
 
-  const navigationToggle = {
-    attrs: {
-      'aria-expanded': 'false'
-    },
+  const navigationToggle = createInteractiveNode({ 'aria-expanded': 'false' });
+
+  const navigationDismiss = createInteractiveNode();
+  const phoneNav = {
     listeners: {},
-    getAttribute(name)
+    addEventListener(name, handler)
     {
-      return this.attrs[name] ?? null;
+      this.listeners[name] = handler;
+    },
+    querySelectorAll()
+    {
+      return [phoneHomeLink, phoneEffectsLink];
+    }
+  };
+  const phoneMoreToggle = createInteractiveNode({ 'aria-expanded': 'false' });
+  const phoneMoreBackdrop = createInteractiveNode();
+  const phoneMoreDismiss = createInteractiveNode();
+  const phoneMoreSurface = {
+    attrs: {},
+    listeners: {},
+    hidden: 'hidden',
+    querySelectorAll()
+    {
+      return [morePalettesLink, moreSettingsLink];
     },
     setAttribute(name, value)
     {
       this.attrs[name] = value;
+      this[name] = value;
+    },
+    removeAttribute(name)
+    {
+      delete this.attrs[name];
+      delete this[name];
     },
     addEventListener(name, handler)
     {
@@ -127,12 +155,92 @@ function createDocumentStub()
     }
   };
 
-  const navigationDismiss = {
-    listeners: {},
-    addEventListener(name, handler)
+  const makeTextNode = () => ({
+    textContent: '',
+    attrs: {},
+    setAttribute(name, value)
     {
-      this.listeners[name] = handler;
+      this.attrs[name] = value;
+      this[name] = value;
+    },
+    removeAttribute(name)
+    {
+      delete this.attrs[name];
+      delete this[name];
     }
+  });
+
+  const notificationsList = {
+    attrs: {},
+    items: [],
+    setAttribute(name, value)
+    {
+      this.attrs[name] = value;
+      this[name] = value;
+    },
+    removeAttribute(name)
+    {
+      delete this.attrs[name];
+      delete this[name];
+    }
+  };
+
+  const shellNodes = {
+    compactSummary: makeTextNode(),
+    deviceName: makeTextNode(),
+    connectionState: makeTextNode(),
+    runtimeHealth: makeTextNode(),
+    notificationsRegion: makeTextNode(),
+    notificationsEmpty: makeTextNode(),
+    notificationsList,
+    overrideBanner: makeTextNode(),
+    overrideSummary: makeTextNode(),
+    overrideDetail: makeTextNode(),
+    controlStatus: makeTextNode(),
+    scopeSummary: makeTextNode(),
+    powerToggle: {
+      attrs: {},
+      listeners: {},
+      textContent: '',
+      disabled: false,
+      setAttribute(name, value)
+      {
+        this.attrs[name] = value;
+        this[name] = value;
+      },
+      removeAttribute(name)
+      {
+        delete this.attrs[name];
+        delete this[name];
+      },
+      addEventListener(name, handler)
+      {
+        this.listeners[name] = handler;
+      }
+    },
+    brightnessInput: {
+      attrs: {},
+      listeners: {},
+      value: '0',
+      min: '0',
+      max: '255',
+      disabled: true,
+      setAttribute(name, value)
+      {
+        this.attrs[name] = value;
+        this[name] = value;
+      },
+      removeAttribute(name)
+      {
+        delete this.attrs[name];
+        delete this[name];
+      },
+      addEventListener(name, handler)
+      {
+        this.listeners[name] = handler;
+      }
+    },
+    brightnessValue: makeTextNode(),
   };
 
   const shellRoot = {
@@ -140,6 +248,9 @@ function createDocumentStub()
       'data-shell-template': 'app-shell',
       'data-nav-root': 'root.home',
       'data-current-page': 'home.overview',
+      'data-shell-destination-id': 'home',
+      'data-shell-page-title': 'PicoLED Home',
+      'data-shell-nav-root-label': 'Home',
     },
     getAttribute(name)
     {
@@ -170,6 +281,86 @@ function createDocumentStub()
       if (selector === '[data-shell-nav-dismiss]')
       {
         return navigationDismiss;
+      }
+      if (selector === '[data-shell-compact-summary]')
+      {
+        return shellNodes.compactSummary;
+      }
+      if (selector === '[data-shell-device-name]')
+      {
+        return shellNodes.deviceName;
+      }
+      if (selector === '[data-shell-connection-state]')
+      {
+        return shellNodes.connectionState;
+      }
+      if (selector === '[data-shell-runtime-health]')
+      {
+        return shellNodes.runtimeHealth;
+      }
+      if (selector === '[data-shell-notifications-region]')
+      {
+        return shellNodes.notificationsRegion;
+      }
+      if (selector === '[data-shell-notifications-empty]')
+      {
+        return shellNodes.notificationsEmpty;
+      }
+      if (selector === '[data-shell-notifications-list]')
+      {
+        return shellNodes.notificationsList;
+      }
+      if (selector === '[data-shell-override-banner]')
+      {
+        return shellNodes.overrideBanner;
+      }
+      if (selector === '[data-shell-override-summary]')
+      {
+        return shellNodes.overrideSummary;
+      }
+      if (selector === '[data-shell-override-detail]')
+      {
+        return shellNodes.overrideDetail;
+      }
+      if (selector === '[data-shell-control-status]')
+      {
+        return shellNodes.controlStatus;
+      }
+      if (selector === '[data-shell-scope-summary]')
+      {
+        return shellNodes.scopeSummary;
+      }
+      if (selector === '[data-shell-power-toggle]')
+      {
+        return shellNodes.powerToggle;
+      }
+      if (selector === '[data-shell-brightness-input]')
+      {
+        return shellNodes.brightnessInput;
+      }
+      if (selector === '[data-shell-brightness-value]')
+      {
+        return shellNodes.brightnessValue;
+      }
+      if (selector === '[data-shell-phone-nav]')
+      {
+        return phoneNav;
+      }
+      if (selector === '[data-shell-more-toggle]')
+      {
+        return phoneMoreToggle;
+      }
+      if (selector === '[data-shell-more-backdrop]')
+      {
+        return phoneMoreBackdrop;
+      }
+      if (selector === '[data-shell-phone-more-surface]')
+      {
+        return phoneMoreSurface;
+      }
+      if (selector === '[data-shell-more-dismiss]')
+      {
+        return phoneMoreDismiss;
       }
 
       return null;
@@ -204,10 +395,24 @@ function createDocumentStub()
     navigationRoot,
     navigationToggle,
     navigationDismiss,
+    phoneNav,
+    phoneMoreToggle,
+    phoneMoreBackdrop,
+    phoneMoreDismiss,
+    phoneMoreSurface,
+    phoneHomeLink,
+    phoneEffectsLink,
+    morePalettesLink,
+    moreSettingsLink,
+    shellNodes,
     document: {
       listeners: {},
       defaultView: {
         innerWidth: 1280,
+        location: {
+          hostname: 'picoled.local',
+          protocol: 'http:'
+        },
         listeners: {},
         addEventListener(name, handler)
         {
@@ -237,7 +442,7 @@ function createDocumentStub()
 
 
 test('enhanceShell reads baked shell context and refines nav state', () => {
-  const { document, currentLink, otherLink, navigationRoot, navigationToggle } = createDocumentStub();
+  const { document, currentLink, otherLink, navigationRoot, navigationToggle, phoneHomeLink } = createDocumentStub();
   const context = enhanceShell(document);
 
   assert.equal(context?.currentPage, 'home.overview');
@@ -248,7 +453,9 @@ test('enhanceShell reads baked shell context and refines nav state', () => {
   assert.equal(document.documentElement.attrs['data-current-page'], 'home.overview');
   assert.equal(navigationRoot.attrs['data-shell-navigation-bound'], 'true');
   assert.equal(context.shellRoot.attrs['data-shell-breakpoint'], 'desktop');
+  assert.equal(context.shellRoot.attrs['data-shell-status-density'], 'full');
   assert.equal(navigationToggle.attrs['aria-expanded'], 'false');
+  assert.equal(phoneHomeLink['aria-current'], 'page');
 });
 
 
@@ -316,9 +523,159 @@ test('resolveShellArea returns primary and settings areas', () => {
 });
 
 
-test('bindShellFrameEnhancement toggles navigation on constrained layouts', () => {
+test('resolvePhoneNavPlacement returns bottom more and none placements', () => {
+  assert.equal(resolvePhoneNavPlacement('root.home'), 'bottom');
+  assert.equal(resolvePhoneNavPlacement('root.settings'), 'more');
+  assert.equal(resolvePhoneNavPlacement('root.unknown'), 'none');
+});
+
+
+test('createShellChromeState derives initial shell chrome projection from shell context', () => {
+  const { document } = createDocumentStub();
+  const context = enhanceShell(document);
+  const state = createShellChromeState(context);
+
+  assert.equal(state.deviceName, 'picoled.local');
+  assert.equal(state.scopeSummary, 'PicoLED Home in Home');
+  assert.equal(state.connectionLabel, 'Connecting');
+});
+
+
+test('applyShellChromeState updates shell header and control strip nodes', () => {
+  const { document, shellNodes } = createDocumentStub();
+  const context = enhanceShell(document);
+
+  applyShellChromeState(context, {
+    deviceName: 'picoled-office',
+    connectionLabel: 'Connected',
+    connectionTone: 'success',
+    runtimeLabel: 'Runtime ready',
+    runtimeTone: 'success',
+    power: 'on',
+    brightness: 128,
+    brightnessMin: 0,
+    brightnessMax: 255,
+    brightnessEnabled: true,
+    controlStatus: 'Power on; brightness 50%',
+    scopeSummary: 'Effects in Home',
+  });
+
+  assert.equal(shellNodes.deviceName.textContent, 'picoled-office');
+  assert.equal(shellNodes.connectionState.textContent, 'Connected');
+  assert.equal(shellNodes.connectionState.attrs['data-tone'], 'success');
+  assert.equal(shellNodes.runtimeHealth.textContent, 'Runtime ready');
+  assert.equal(shellNodes.overrideBanner.hidden, 'hidden');
+  assert.equal(shellNodes.powerToggle.textContent, 'Turn off');
+  assert.equal(shellNodes.powerToggle.attrs['data-power'], 'on');
+  assert.equal(shellNodes.brightnessInput.disabled, false);
+  assert.equal(shellNodes.brightnessInput.value, '128');
+  assert.equal(shellNodes.brightnessValue.textContent, '50%');
+  assert.equal(shellNodes.compactSummary.hidden, 'hidden');
+});
+
+
+test('applyShellChromeState exposes a compact shell summary on phone breakpoints', () => {
+  const { document, shellNodes } = createDocumentStub();
+  document.defaultView.innerWidth = 640;
+
+  const context = enhanceShell(document);
+  applyShellChromeState(context, {
+    connectionLabel: 'Connected',
+    runtimeLabel: 'Runtime ready',
+    power: 'on',
+    brightness: 128,
+    brightnessMax: 255,
+  });
+
+  assert.equal(shellNodes.compactSummary.hidden, undefined);
+  assert.match(shellNodes.compactSummary.textContent, /Connected/);
+  assert.match(shellNodes.compactSummary.textContent, /Home/);
+});
+
+
+test('enqueueShellNotification keeps a bounded shell notification list', () => {
+  const { document, shellNodes } = createDocumentStub();
+  const context = enhanceShell(document);
+
+  applyShellChromeState(context, createShellChromeState(context));
+  enqueueShellNotification(context, { level: 'info', message: 'One' });
+  enqueueShellNotification(context, { level: 'info', message: 'Two' });
+
+  assert.equal(shellNodes.notificationsList.items.length, 2);
+  assert.equal(shellNodes.notificationsEmpty.attrs.hidden, 'hidden');
+});
+
+
+test('applyShellChromeState shows the shell override banner when control status is degraded', () => {
+  const { document, shellNodes } = createDocumentStub();
+  const context = enhanceShell(document);
+
+  applyShellChromeState(context, {
+    overrideVisible: true,
+    overrideTone: 'warning',
+    overrideSummary: 'Shell state may be stale',
+    overrideDetail: 'Only part of the shell status could be refreshed.',
+  });
+
+  assert.equal(shellNodes.overrideBanner.attrs.hidden, undefined);
+  assert.equal(shellNodes.overrideBanner.attrs['data-tone'], 'warning');
+  assert.equal(shellNodes.overrideSummary.textContent, 'Shell state may be stale');
+});
+
+
+test('bindShellChromeEnhancement binds shell-owned control handlers', () => {
+  const { document, shellNodes } = createDocumentStub();
+  const context = enhanceShell(document);
+
+  bindShellChromeEnhancement(context);
+
+  assert.equal(typeof shellNodes.powerToggle.listeners.click, 'function');
+  assert.equal(typeof shellNodes.brightnessInput.listeners.input, 'function');
+  assert.equal(typeof shellNodes.brightnessInput.listeners.change, 'function');
+});
+
+
+test('hydrateShellChrome applies fetched runtime and global light state', async () => {
+  const originalFetch = global.fetch;
+  global.fetch = async (url) => {
+    if (String(url).endsWith('/system/runtime/status'))
+    {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ lifecycleState: 'Running', ready: true, degraded: false, degradedReasons: [] })
+      };
+    }
+
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({ power: 'on', brightness: 64, brightnessRange: { min: 0, max: 255 } })
+    };
+  };
+
+  try
+  {
+    const { document, shellNodes } = createDocumentStub();
+    const context = enhanceShell(document);
+    await hydrateShellChrome(context);
+
+    assert.equal(shellNodes.connectionState.textContent, 'Connected');
+    assert.equal(shellNodes.runtimeHealth.textContent, 'Runtime ready');
+    assert.equal(shellNodes.overrideBanner.hidden, 'hidden');
+    assert.equal(shellNodes.powerToggle.attrs['data-power'], 'on');
+    assert.equal(shellNodes.brightnessValue.textContent, '25%');
+  }
+  finally
+  {
+    global.fetch = originalFetch;
+  }
+});
+
+
+test('bindShellFrameEnhancement toggles navigation on phone layouts', () => {
   const { document, navigationToggle, navigationDismiss } = createDocumentStub();
-  document.defaultView.innerWidth = 900;
+  document.defaultView.innerWidth = 640;
 
   const context = enhanceShell(document);
   bindShellFrameEnhancement(context);
@@ -333,21 +690,68 @@ test('bindShellFrameEnhancement toggles navigation on constrained layouts', () =
 });
 
 
+test('bindShellFrameEnhancement toggles the phone More surface and closes it from the backdrop', () => {
+  const { document, phoneMoreToggle, phoneMoreBackdrop, phoneMoreSurface } = createDocumentStub();
+  document.defaultView.innerWidth = 640;
+
+  const context = enhanceShell(document);
+  bindShellFrameEnhancement(context);
+
+  phoneMoreToggle.listeners.click();
+  assert.equal(context.shellRoot.attrs['data-shell-more-open'], 'true');
+  assert.equal(phoneMoreToggle.attrs['aria-expanded'], 'true');
+  assert.equal(phoneMoreSurface.hidden, undefined);
+
+  phoneMoreBackdrop.listeners.click();
+  assert.equal(context.shellRoot.attrs['data-shell-more-open'], 'false');
+  assert.equal(phoneMoreToggle.attrs['aria-expanded'], 'false');
+  assert.equal(phoneMoreSurface.hidden, 'hidden');
+});
+
+
+test('phone destination clicks prevent redundant navigation for the current destination', () => {
+  const { document, phoneNav, phoneHomeLink } = createDocumentStub();
+  const context = enhanceShell(document);
+
+  let prevented = false;
+  phoneNav.listeners.click({
+    target: {
+      closest()
+      {
+        return phoneHomeLink;
+      }
+    },
+    preventDefault()
+    {
+      prevented = true;
+    }
+  });
+
+  assert.equal(prevented, true);
+  assert.equal(phoneHomeLink.focused, true);
+});
+
+
 test('bindShellFrameEnhancement closes constrained navigation on escape and resize', () => {
-  const { document, navigationToggle } = createDocumentStub();
+  const { document, navigationToggle, phoneMoreToggle } = createDocumentStub();
   document.defaultView.innerWidth = 640;
 
   const context = enhanceShell(document);
   navigationToggle.listeners.click();
   assert.equal(context.shellRoot.attrs['data-shell-nav-open'], 'true');
+  phoneMoreToggle.listeners.click();
+  assert.equal(context.shellRoot.attrs['data-shell-nav-open'], 'false');
+  assert.equal(context.shellRoot.attrs['data-shell-more-open'], 'true');
 
   document.listeners.keydown({ key: 'Escape' });
   assert.equal(context.shellRoot.attrs['data-shell-nav-open'], 'false');
+  assert.equal(context.shellRoot.attrs['data-shell-more-open'], 'false');
 
   document.defaultView.innerWidth = 1320;
   document.defaultView.listeners.resize();
   assert.equal(context.shellRoot.attrs['data-shell-breakpoint'], 'desktop');
   assert.equal(context.shellRoot.attrs['data-shell-nav-open'], 'false');
+  assert.equal(context.shellRoot.attrs['data-shell-status-density'], 'full');
 });
 
 
@@ -454,5 +858,7 @@ test('enhanceShell stamps shell area for settings pages', () => {
 
   const context = enhanceShell(document);
   assert.equal(context?.shellRoot.attrs['data-shell-area'], 'settings');
+  assert.equal(context?.shellRoot.attrs['data-shell-phone-nav-placement'], 'more');
   assert.equal(document.documentElement.attrs['data-shell-area'], 'settings');
+  assert.equal(document.documentElement.attrs['data-shell-phone-nav-placement'], 'more');
 });

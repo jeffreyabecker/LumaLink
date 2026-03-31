@@ -31,6 +31,12 @@ This document complements:
 
 ## 1. Shell Overview Contract
 
+Current implementation note:
+
+- Do not add a dedicated `home.overview.get` backend read while the shell can compose the required shared-chrome projection from existing reads.
+- The current shell overview source is a frontend-owned projection built from `system.runtime.status.get` and `system.global-light.get`.
+- Keep the shape of that shell overview source aligned with the compact model below so a later backend aggregation pass stays optional rather than mandatory.
+
 The shell should hydrate from one compact overview read:
 
 - Message id: `home.overview.get`
@@ -147,6 +153,12 @@ Rules:
 - Power and brightness remain device-wide controls, not segment-scoped edits.
 
 ## 3. Override And Conflict Diagnostics
+
+Current implementation note:
+
+- Do not add a dedicated `system.override-diagnostics.get` backend read while the shell banner can be driven from existing diagnostics inputs.
+- The current shell diagnostics projection is frontend-owned and derives banner state from `system.runtime.status.get` degraded reasons plus availability of `system.global-light.get`.
+- If a later backend diagnostics read is introduced, it should only replace this frontend composition when it adds non-duplicative information.
 
 The shell needs one explicit diagnostics projection instead of inferring override state from unrelated command failures.
 

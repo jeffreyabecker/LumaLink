@@ -152,6 +152,8 @@ The shell should:
 - attach active-state classes or other page-local markers if needed,
 - expose a shell-owned settings entry point in the shared chrome when a settings landing route exists,
 - stamp shell area state such as `primary` or `settings` onto the document and shell root,
+- keep the tablet and desktop shell in the left-rail layout while reserving the phone drawer and phone More sheet for compact breakpoints,
+- project breakpoint-aware shell status density so phone chrome stays compact while larger breakpoints keep the richer header and control summaries,
 - hydrate shell-owned interactive regions,
 - bind nav selection to shell-owned route and view policy.
 
@@ -441,49 +443,56 @@ Suggested generated shape:
       "destinationId": "home",
       "label": "Home",
       "order": 10,
-      "shellArea": "primary"
+      "shellArea": "primary",
+      "phoneNav": "bottom"
     },
     {
       "id": "root.effects",
       "destinationId": "effects",
       "label": "Effects",
       "order": 20,
-      "shellArea": "primary"
+      "shellArea": "primary",
+      "phoneNav": "bottom"
     },
     {
       "id": "root.palettes",
       "destinationId": "palettes",
       "label": "Palettes",
       "order": 30,
-      "shellArea": "primary"
+      "shellArea": "primary",
+      "phoneNav": "more"
     },
     {
       "id": "root.segments",
       "destinationId": "segments",
       "label": "Segments",
       "order": 40,
-      "shellArea": "primary"
+      "shellArea": "primary",
+      "phoneNav": "bottom"
     },
     {
       "id": "root.library",
       "destinationId": "library",
       "label": "Library",
       "order": 50,
-      "shellArea": "primary"
+      "shellArea": "primary",
+      "phoneNav": "bottom"
     },
     {
       "id": "root.settings",
       "destinationId": "settings",
       "label": "Settings",
       "order": 60,
-      "shellArea": "settings"
+      "shellArea": "settings",
+      "phoneNav": "more"
     },
     {
       "id": "root.tools",
       "destinationId": "tools",
       "label": "Tools",
       "order": 70,
-      "shellArea": "primary"
+      "shellArea": "primary",
+      "phoneNav": "more"
     }
   ],
   "entries": [
@@ -555,6 +564,10 @@ Suggested shape:
 Keep navigation entries flat. The shell should build the displayed hierarchy from a validated flat list rather than consume a second nested representation.
 
 The shell should also publish one stable top-level destination map in the same manifest. The current frozen shell roots are Home, Effects, Palettes, Segments, Library, Settings, and Tools. Modules may contribute pages under those roots, but they do not define new top-level shell destinations.
+
+For the current phone policy, Home, Effects, Segments, and Library are bottom-navigation destinations. Palettes, Settings, and Tools route through the shell-owned More surface. The generated root metadata should carry that policy so the shell runtime and shell HTML transform do not infer it ad hoc.
+
+At render time, the shell uses that root metadata to emit the phone destination bar and More surface directly in the shell template. Browser runtime code only binds active-state and open-close behavior; it does not invent shell destinations or breakpoint policy after load.
 
 #### Diagnostics Artifact
 
