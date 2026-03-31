@@ -1,6 +1,6 @@
 export { createBlankCompositeSpec } from './template.js';
 export { deleteCompositeSpec, loadCompositeSpecEntries, saveCompositeSpec } from './store.js';
-export { renderCompositeStudioPage } from './page.js';
+export { bootstrapCompositeStudioPage, renderCompositeStudioPage } from './page.js';
 export {
   createDefaultAbstractValues,
   resolveCompositeSpec,

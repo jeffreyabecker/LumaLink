@@ -337,7 +337,7 @@ export const shellTemplateRegistry = {
   'app-shell': {
     description: 'Default application chrome with navigation and content panes',
     templatePath: path.resolve(shellIncludeRoot, 'app-shell.html'),
-    render({ pageHeadNodes, pageNodes, pageContext, navigationNodes })
+    render({ pageHeadNodes, pageNodes, pageScriptNodes, pageContext, navigationNodes })
     {
       const templateDocument = loadTemplateDocument(this.templatePath);
       const templateTree = cloneNodes(templateDocument.tree);
@@ -352,8 +352,9 @@ export const shellTemplateRegistry = {
       const navRootLabelSlot = findFirstElementByAttribute(templateTree, 'data-shell-template-slot', 'nav-root-label');
       const navigationSlot = findFirstElementByAttribute(templateTree, 'data-shell-template-slot', 'navigation');
       const pageSlot = findFirstElementByAttribute(templateTree, 'data-shell-template-slot', 'page');
+      const body = findFirstElement(templateTree, 'body');
 
-      if (!pageHeadSlotReplaced || shellRoot === null || titleSlot === null || navRootLabelSlot === null || navigationSlot === null || pageSlot === null)
+      if (!pageHeadSlotReplaced || shellRoot === null || titleSlot === null || navRootLabelSlot === null || navigationSlot === null || pageSlot === null || body === null)
       {
         throw new Error(`Template '${pageContext.shellTemplate}' is missing required shell slots.`);
       }
@@ -374,6 +375,7 @@ export const shellTemplateRegistry = {
 
       delete pageSlot.attrs['data-shell-template-slot'];
       pageSlot.content = cloneNodes(pageNodes);
+      body.content.push(...cloneNodes(pageScriptNodes));
 
       return templateTree;
     }
@@ -512,13 +514,14 @@ export function applyShellHtmlTransform(html, pagePath, navigationManifest)
   }
 
   const { pageHeadNodes } = splitHeadContent(head);
-  const { pageNodes } = splitBodyContent(body);
+  const { pageNodes, scriptNodes } = splitBodyContent(body);
   const navigationNodes = renderNavigationNodes(navigationManifest.entries ?? [], pageContext.navRoot, pageContext.currentPage);
   const template = shellTemplateRegistry[pageContext.shellTemplate];
 
   const renderedTemplateTree = template.render({
     pageHeadNodes: cloneNodes(pageHeadNodes),
     pageNodes: cloneNodes(pageNodes),
+    pageScriptNodes: cloneNodes(scriptNodes),
     navigationNodes,
     pageContext,
   });

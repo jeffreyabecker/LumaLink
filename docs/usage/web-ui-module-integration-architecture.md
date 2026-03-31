@@ -103,7 +103,7 @@ At this phase, the HTML file should remain intentionally small:
 
 - document head metadata,
 - one root app mount or shell page slot such as `<main id="app"></main>`,
-- the shell module entry script.
+- the page-owned module script imports needed for that page.
 
 This phase is appropriate for:
 
@@ -228,7 +228,9 @@ Example page entry:
 </head>
 <body>
   <main data-shell-slot="page"></main>
-  <script type="module" src="/src/main.js"></script>
+  <script type="module">
+    import '@modules/composite/page.js';
+  </script>
 </body>
 </html>
 ```
@@ -255,6 +257,8 @@ Meaning:
 
 - `picoled:nav-root` identifies which navigation branch should be treated as the active shell root for the page,
 - `picoled:current-page` identifies the current page or nav entry id that should be highlighted as active.
+
+The page HTML is also responsible for importing the module-owned runtime scripts that render that page's content. The shell should preserve those page-owned scripts during HTML transformation rather than inject a separate shell-owned page bootstrap.
 
 This metadata is shell-owned page context. It is not module-owned route metadata.
 

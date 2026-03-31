@@ -1,3 +1,4 @@
+import '../../../web/src/styles.css';
 import { createApi } from '../../../web/src/api/catalog.js';
 import { resolveLookupChoices } from './builtins.js';
 import {
@@ -17,6 +18,25 @@ import {
 
 const DefaultSegmentKey = 'main';
 const DefaultMillisecondsPerTick = 33;
+const CompositePageId = 'tools.composite';
+
+function getMetaContent(name, documentRef = document)
+{
+  const meta = documentRef.querySelector(`meta[name="${name}"]`);
+  return meta?.getAttribute('content') ?? '';
+}
+
+function readPageContext(documentRef = document)
+{
+  return {
+    currentPage: getMetaContent('picoled:current-page', documentRef),
+  };
+}
+
+function findPageRoot(documentRef = document)
+{
+  return documentRef.querySelector('[data-shell-slot="page"]');
+}
 
 function normalizeParameter(parameter)
 {
@@ -917,4 +937,26 @@ export async function renderCompositeStudioPage(root)
   {
     renderError(root, error);
   }
+}
+
+export async function bootstrapCompositeStudioPage(documentRef = document)
+{
+  const pageContext = readPageContext(documentRef);
+  if (pageContext.currentPage !== CompositePageId)
+  {
+    return;
+  }
+
+  const root = findPageRoot(documentRef);
+  if (!root)
+  {
+    return;
+  }
+
+  await renderCompositeStudioPage(root);
+}
+
+if (typeof document !== 'undefined')
+{
+  void bootstrapCompositeStudioPage();
 }

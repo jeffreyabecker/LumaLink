@@ -17,7 +17,9 @@ test('applyShellHtmlTransform renders shell navigation and preserves page slot',
 </head>
 <body>
   <main id="app" data-shell-slot="page"></main>
-  <script type="module" src="/src/main.js"></script>
+  <script type="module">
+    import '@modules/composite/page.js';
+  </script>
 </body>
 </html>`;
 
@@ -48,6 +50,7 @@ test('applyShellHtmlTransform renders shell navigation and preserves page slot',
   assert.match(result.html, /Render Stream/);
   assert.match(result.html, /aria-current="page"/);
   assert.match(result.html, /<main id="app" data-shell-slot="page"><\/main>/);
+  assert.match(result.html, /import '@modules\/composite\/page\.js';/);
 });
 
 
