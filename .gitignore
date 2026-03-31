@@ -13,3 +13,5 @@ web/node_modules/
 
 native-build.log
 .app_runtime_data/
+# Python cache directories
+tools/__pycache__/
