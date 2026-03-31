@@ -277,8 +277,8 @@ env.AddPreAction("buildfs", build_web_ui)
 
 Current implementation note:
 
-- the checked-in `tools/build_web_ui.py` hook is still more permissive than this target rule and should be brought into line by follow-on work,
-- the architecture and backlog now treat the `web_frontend` gate as the required behavior.
+- the checked-in `tools/build_web_ui.py` hook and direct `web/package.json` build flows now both honor the `web_frontend` gate,
+- later backlog work still needs to add generated navigation, diagnostics artifacts, and shell HTML transforms on top of that gate.
 
 ### `tools/gen_module_list.py` — Build-Time Module Discovery
 

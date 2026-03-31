@@ -7,7 +7,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from module_config import load_selected_modules
+from module_config import has_selected_module, load_selected_modules
 
 import json
 
@@ -48,9 +48,12 @@ def _collect_aliases(repo_root: Path, target: str | None) -> dict[str, str]:
     return aliases
 
 
-def generate_alias_file(repo_root: Path, target: str | None = None) -> Path:
-    resolved_target, _ = load_selected_modules(repo_root, target)
-    alias_map = _collect_aliases(repo_root, resolved_target)
+def generate_alias_file(repo_root: Path, target: str | None = None) -> tuple[Path, bool]:
+    resolved_target, web_frontend_selected = has_selected_module(repo_root, "web_frontend", target)
+    alias_map: dict[str, str] = {}
+    if web_frontend_selected:
+        alias_map = _collect_aliases(repo_root, resolved_target)
+
     output_path = repo_root / "web" / "src" / "modules" / "module-aliases.generated.json"
     output_path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -61,7 +64,7 @@ def generate_alias_file(repo_root: Path, target: str | None = None) -> Path:
         "aliases": alias_map,
     }
     output_path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
-    return output_path
+    return output_path, web_frontend_selected
 
 
 def _parse_args() -> argparse.Namespace:
@@ -85,8 +88,14 @@ def main() -> int:
     args = _parse_args()
     repo_root = args.root.resolve()
     try:
-        output = generate_alias_file(repo_root, args.target)
-        print(f"[gen-web-module-aliases] Wrote {output.relative_to(repo_root)}")
+        output, web_frontend_selected = generate_alias_file(repo_root, args.target)
+        if web_frontend_selected:
+            print(f"[gen-web-module-aliases] Wrote {output.relative_to(repo_root)}")
+        else:
+            print(
+                "[gen-web-module-aliases] web_frontend is not selected; "
+                f"wrote empty aliases to {output.relative_to(repo_root)}"
+            )
         return 0
     except ValueError as error:
         print(f"[gen-web-module-aliases] Error: {error}", file=sys.stderr)

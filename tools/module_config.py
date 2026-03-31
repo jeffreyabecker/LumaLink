@@ -157,3 +157,10 @@ def load_selected_modules(root: Path, explicit_target: str | None = None) -> tup
     module_specs = parse_modules(root / "modules.json")
     selected_specs = [spec for spec in module_specs if is_module_selected(spec, target)]
     return target, selected_specs
+
+
+def has_selected_module(
+    root: Path, module_name: str, explicit_target: str | None = None
+) -> tuple[str | None, bool]:
+    target, selected_specs = load_selected_modules(root, explicit_target)
+    return target, any(spec.name == module_name for spec in selected_specs)

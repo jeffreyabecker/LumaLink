@@ -1,0 +1,21 @@
+{
+  "contractVersion": 1,
+  "generatedBy": "tools/gen_web_navigation.py",
+  "target": "pico2w",
+  "entries": [
+    {
+      "id": "tools.composite",
+      "label": "Composite",
+      "parentId": "root.tools",
+      "order": 30,
+      "sourceModule": "composite"
+    },
+    {
+      "id": "tools.render_stream",
+      "label": "Render Stream",
+      "parentId": "root.tools",
+      "order": 60,
+      "sourceModule": "render_stream"
+    }
+  ]
+}
