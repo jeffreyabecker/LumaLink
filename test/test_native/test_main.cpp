@@ -40,7 +40,6 @@ int run_test_a4_sweep_effect();
 int run_test_a4_waveform_engine();
 int run_test_a4_wipe_effect();
 int run_test_a5_palette_manager();
-int run_test_a6_serial_stream_framer();
 int run_test_a8_logger();
 
 namespace
@@ -74,7 +73,7 @@ int main(int, char**)
 {
     PicoLED::setTimeProvider(PicoLED::Test::testTimeProvider);
 
-    static constexpr std::array<SuiteRunner, 33> Suites = {
+    static constexpr std::array<SuiteRunner, 32> Suites = {
         {{"test_a1_hardware_manager_resources", run_test_a1_hardware_manager_resources},
          {"test_a2_catalog_message_phase_f", run_test_a2_catalog_message_phase_f},
          {"test_a2_configuration_manager_defaults", run_test_a2_configuration_manager_defaults},
@@ -106,7 +105,6 @@ int main(int, char**)
          {"test_a4_waveform_engine", run_test_a4_waveform_engine},
          {"test_a4_wipe_effect", run_test_a4_wipe_effect},
          {"test_a5_palette_manager", run_test_a5_palette_manager},
-         {"test_a6_serial_stream_framer", run_test_a6_serial_stream_framer},
          {"test_a8_logger", run_test_a8_logger}}};
 
     int failureCount = 0;

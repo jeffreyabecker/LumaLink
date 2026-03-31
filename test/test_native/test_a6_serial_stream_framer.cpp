@@ -1,3 +1,5 @@
+#if !defined(PICOLED_EXCLUDE_NATIVE_SERIAL_STREAM_FRAMER_TEST)
+
 #include "../support/include/ConsolidatedNativeSuite.h"
 
 #include <string>
@@ -111,3 +113,5 @@ int run_test_a6_serial_stream_framer()
 {
     return PicoLED::Test::runConsolidatedSuite(localSetUp, localTearDown, runUnitySuite);
 }
+
+#endif

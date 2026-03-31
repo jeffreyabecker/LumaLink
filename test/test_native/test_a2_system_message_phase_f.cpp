@@ -78,6 +78,7 @@ class SystemMessageFixture
                 TEST_ASSERT_TRUE(configurationManager.begin());
                 renderingManager.bindRenderCommandQueue(renderCommandQueue);
                 TEST_ASSERT_TRUE(renderingManager.begin());
+            renderCommandQueue.clear();
                 TEST_ASSERT_TRUE(PicoLED::MsgBus::System::registerSystemControlMessages(messageBus, &renderingManager,
                                                     nullptr));
         }
@@ -114,6 +115,7 @@ class BoundSystemMessageFixture
                 TEST_ASSERT_TRUE(configurationManager.begin());
                 renderingManager.bindRenderCommandQueue(renderCommandQueue);
                 TEST_ASSERT_TRUE(renderingManager.begin());
+            renderCommandQueue.clear();
 
         runtimeControl.snapshot.schemaVersion = 2;
         runtimeControl.snapshot.stateVersion = 17;
