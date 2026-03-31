@@ -90,7 +90,7 @@ These functions belong in shared shell chrome or a shell-owned global status reg
 ### Not always on-screen, but always one tap away
 
 - Search or quick jump.
-- Recent presets or recent effects.
+- Curated effects and curated palettes.
 - Restart, shutdown, and advanced diagnostics.
 - Module-specific tools.
 
@@ -123,15 +123,18 @@ PicoLED is not a good fit for bottom navigation as the only navigation model bec
 
 ### Recommended primary destinations
 
-The shell should own a stable small set of primary destinations. A reasonable initial set is:
+The shell should own a stable set of app destinations, even if not every destination occupies a mobile bottom-nav slot. A reasonable initial map is:
 
 - Home
 - Effects
+- Palettes
 - Segments
 - Library
 - Settings
 
-"Library" can cover presets, saved composite entries, favorites, or recent items.
+"Library" can cover presets, saved composite entries, and other reusable saved items.
+
+On phones, the bottom bar can still stay compact by showing only the highest-frequency destinations and routing lower-frequency destinations such as Palettes or Settings through a shell-owned More surface.
 
 Module-contributed tools such as Composite Studio or Render Stream should not automatically claim bottom-nav slots. They should live under Tools or More unless the shell deliberately promotes one of them.
 
@@ -162,13 +165,16 @@ The landing page should include quick actions for:
 - brightness adjustment,
 - jump to segment selection,
 - jump to effect selection,
+- jump to palette selection,
 - jump to settings when the device is not fully configured.
 
 These should be launch points, not dense editing panels.
 
 ### 3. Summarize what is active right now
 
-The page should show an "Active Now" section that answers:
+The page should show an "Active Now" section, but the density should change by breakpoint.
+
+Desktop and larger tablet layouts should answer:
 
 - which segments exist,
 - which segments are active,
@@ -176,16 +182,32 @@ The page should show an "Active Now" section that answers:
 - what palette is applied,
 - whether the segment is in effect mode, off, or external mode.
 
-This should be a compact summary card or list, not a full parameter editor.
+Phone layouts should default to a coarser summary that keeps only the most decision-making information visible at once. A mobile-first Home view should usually emphasize:
+
+- whether output is on,
+- whether local control is active or overridden,
+- a short "now playing" label for the current look,
+- the number of active or external segments,
+- a clear path into detailed segment inspection when needed.
+
+Desktop can afford compact per-segment cards. Mobile should prefer a single rollup summary plus an optional expandable list. In both cases, this remains a summary surface rather than a full parameter editor.
 
 ### 4. Help the user start from something recognizable
 
-The landing page should expose a lightweight effect launcher. That may include:
+The landing page should expose a lightweight launcher, with stronger emphasis on curated launch choices on phones.
 
-- favorite effects,
-- recently used effects,
+That launcher may include:
+
+- curated effect entries surfaced from the shared effects curation screen,
+- curated palette entries surfaced from the shared palettes curation screen,
 - saved composite entries,
-- curated quick-start entries such as "Solid", "Rainbow", "Fire", or "Breathing".
+- a first-class single-color action that opens a color picker and applies a one-color palette immediately.
+
+This single-color action should be treated as a primary control path, not buried under advanced palette editing. For many users, "pick one color and play it now" is as fundamental as choosing an effect.
+
+Desktop Home can show curated launch items and a richer active-state summary side by side. Mobile Home should bias more aggressively toward curated launches and fast apply actions, even if that means hiding most segment-level detail behind a drill-in.
+
+Home should not invent its own separate favorites or quick-start taxonomy. The app should have one curation screen for effects and one curation screen for palettes, and Home should surface a small, shell-owned slice of those same curated sources.
 
 The landing page does not need the full effect catalog grid if that would make the page noisy. A short launcher with a clear "Browse all effects" action is enough.
 
@@ -225,9 +247,9 @@ One reasonable default structure is:
 1. Global status hero
 2. Quick controls row
 3. Active Now section
-4. Start With section for favorite or recent effects and composites
+4. Start With section for curated effects, curated palettes, and saved composites
 5. Attention section for warnings and degraded reasons
-6. Optional secondary shortcuts to Segments, Library, and Settings
+6. Optional secondary shortcuts to Palettes, Segments, Library, and Settings
 
 In plain language, the landing page should help a user answer:
 
@@ -298,10 +320,36 @@ The effect catalog already exists, and composite specs can already be stored thr
 
 That model may be implemented in either of two ways:
 
-- a client-side merger of effect catalog plus saved composite entries plus favorites or recents,
+- a client-side merger of effect catalog, curated effect entries, curated palette entries, and saved composite entries,
 - a dedicated read model that exposes a unified launch library.
 
 The backend does not need to understand composite resolution in the render domain, but the frontend does need a coherent library concept.
+
+### 6. Missing explicit palette-launch contract
+
+Now that Palettes is a first-class destination, the backend contract should acknowledge palette launching as more than passive catalog browsing.
+
+The shell and the Palettes page need a stable way to:
+
+- browse curated palette entries,
+- apply a palette directly to the current target,
+- support the one-color palette fast path from the color picker,
+- report the currently active palette in a summary-friendly way.
+
+The existing palette catalog is a strong baseline, but a serious Palettes page should not have to infer all launch semantics from unrelated effect or segment writes.
+
+### 7. Missing clean ownership boundary for composite runtime versus editor flows
+
+Rolling the composite runtime into `web_frontend` changes what the shell should expect from backend and frontend contracts.
+
+The main frontend needs runtime-facing composite support for:
+
+- browsing saved composite entries,
+- applying saved composite entries like ordinary playable items,
+- surfacing active composite labels in Home, Effects, and Segments,
+- exposing lightweight launch metadata in the same read models that already support effects and palettes.
+
+The separate composite editor module can keep its advanced authoring, validation, and raw-edit responsibilities, but those editor concerns should not leak into the everyday shell contract.
 
 ## Recommendation For Composite Versus Web Frontend
 
@@ -316,29 +364,17 @@ That suggests a split in presentation, not necessarily a split in capability.
 
 ### Recommended structural direction
 
-If the product goal is that composite entries appear alongside ordinary effects in the default UX, then the browse and apply surface should be owned by `web_frontend`.
+If the product goal is that composite entries appear alongside ordinary effects in the default UX, then the composite runtime path should be owned by `web_frontend`.
 
-There are two reasonable implementation directions.
+That means the browse, apply, launch, and lightweight runtime-facing composite flows should move into `web_frontend` so the default user experience does not depend on a separate advanced module.
 
-#### Option A: Keep `composite` as an advanced module, but let `web_frontend` import reusable composite browser utilities
-
-This keeps module isolation for the advanced tool while allowing the main frontend to show composite entries as first-class launch items.
-
-#### Option B: Fold `composite` into `web_frontend`
-
-This is reasonable if:
-
-- composite is no longer meant to be an optional advanced add-on,
-- its main user-facing value is now part of the standard effect-selection experience,
-- the separate module boundary no longer provides meaningful product value.
-
-If this path is chosen, the advanced authoring view should still stay visually and navigationally separate from the landing page.
+The composite effect editor should still remain a separate module. Raw composite JSON editing, validation details, and advanced authoring workflows are still better treated as an advanced tool surface rather than part of the everyday shell.
 
 ### Recommendation
 
-Prefer Option A first.
+Roll the composite runtime into `web_frontend`, but keep the composite effect editor as a separate module.
 
-It preserves the advanced-tool boundary while still making saved composite entries visible in the core UX. If that split later proves artificial, folding the module into `web_frontend` becomes a cleanup step rather than a prerequisite for a better landing page.
+That split matches the product intent better than the earlier either-or framing. Everyday playback, browsing, and launch behavior should feel native to the main frontend. Advanced authoring should remain isolated behind a dedicated tool entry point.
 
 ## Proposed Default Landing Page Plan
 
@@ -360,7 +396,7 @@ It preserves the advanced-tool boundary while still making saved composite entri
 - Show current device and runtime status.
 - Show quick global controls.
 - Show active segment summaries.
-- Show a lightweight launcher for favorite, recent, or recommended effects and composites.
+- Show a lightweight launcher for curated effects, curated palettes, and saved composites.
 - Show attention items separately from ordinary controls.
 
 ### Phase 4: Move deep editing out of home
@@ -390,7 +426,7 @@ The shell should own a small number of stable regions across the app.
 |---|---|---|---|
 | Header | Device identity, connection, runtime health, notifications | Yes | Should stay compact and status-oriented |
 | Global control strip | Power, brightness, override status, current scope summary | Yes on primary control pages | On phone this can collapse into two rows |
-| Primary navigation | Move between Home, Effects, Segments, Library, Settings | Yes | Rail on larger screens, bottom nav on phone |
+| Primary navigation | Move between Home, Effects, Palettes, Segments, Library, Settings | Yes | Rail on larger screens, compact bottom nav plus More on phone |
 | Page body | Page-specific content | Yes | Each page gets one primary job |
 | Secondary tools entry | Composite Studio, Render Stream, future advanced tools | No | Should live behind Tools or More |
 
@@ -398,10 +434,11 @@ The shell should own a small number of stable regions across the app.
 
 | Destination | Primary Job | Secondary Job | Should Not Contain |
 |---|---|---|---|
-| Home | Overview and launch surface | Resume recent work | Full editors |
-| Effects | Browse and apply playable looks | Light parameter adjustment entry | Segment topology editing |
+| Home | Overview and launch surface | Resume current control context | Full editors |
+| Effects | Browse and apply curated effect looks | Light parameter adjustment entry | Palette curation |
+| Palettes | Browse and apply curated palette looks, including single-color palettes | Fast color-driven launching | Effect parameter editing |
 | Segments | Choose target scope and inspect active segment states | Segment-focused launches | Global diagnostics dump |
-| Library | Presets, saved composite entries, favorites, recents | Reuse and organization | Raw JSON authoring |
+| Library | Presets, saved composite entries, and reusable saved items | Reuse and organization | Raw JSON authoring |
 | Settings | Device and module configuration | Status pages linked from config | Everyday effect browsing |
 | Tools | Advanced workflows such as Composite Studio and Render Stream | Expert diagnostics entry points | Core daily control path |
 
@@ -418,7 +455,7 @@ Home owns:
 - runtime summary,
 - global quick controls,
 - active segment summary,
-- recommended launches,
+- curated launch slices,
 - warnings and override states.
 
 Home does not own:
@@ -436,14 +473,31 @@ Effects should be the place where users browse playable visual outcomes.
 Effects owns:
 
 - effect catalog browsing,
+- effect curation,
 - saved composite entry browsing,
-- filtering by tags, source kind, or favorites,
+- filtering by tags, source kind, or curated collections,
 - preview or inspect state for a selected playable item,
 - apply-to-target flow.
 
 Effects should present ordinary effects and saved composite entries in one user-facing browsing model even if they come from different internal sources.
 
 Effects does not need to expose advanced composite JSON authoring.
+
+Effects curation should be centralized here rather than redefined on Home.
+
+### Palettes
+
+Palettes should be the place where users browse color-driven looks.
+
+Palettes owns:
+
+- palette catalog browsing,
+- palette curation,
+- one-color palette launching through the color picker fast path,
+- preview or inspect state for a selected palette,
+- apply-to-target flow for palette-driven looks.
+
+Palettes should be the one canonical palette curation screen across the app. Home can surface a small curated slice from it, but should not create a parallel palette-launch model.
 
 ### Segments
 
@@ -467,8 +521,6 @@ Library owns:
 
 - saved presets,
 - saved composite entries,
-- favorites,
-- recents,
 - organization and naming workflows.
 
 If PicoLED wants a more opinionated consumer-style UX, Home can surface a small slice of Library, but Library remains the management page.
@@ -512,9 +564,10 @@ The target shell should promote additional first-class destinations over time ra
 Recommended transition order:
 
 1. Keep `home.overview` as the current root entry.
-2. Add shell-owned top-level destinations for Effects, Segments, and Library.
-3. Keep Composite and Render Stream under Tools unless one is deliberately promoted.
-4. Keep Settings as a separate shell-owned branch.
+2. Add shell-owned top-level destinations for Effects, Palettes, Segments, and Library.
+3. Roll composite runtime-facing browsing and apply flows into `web_frontend`.
+4. Keep the composite effect editor and Render Stream under Tools unless one is deliberately promoted.
+5. Keep Settings as a separate shell-owned branch.
 
 ## Landing Page Wireframe And Content Model
 
@@ -531,6 +584,7 @@ This section describes a concrete default landing page without prescribing final
 |                      | --------------------------------------------------------- |
 | Home                 | Hero: Current State                                      |
 | Effects              | - Power state                                            |
+| Palettes             | - Quick color access                                     |
 | Segments             | - Brightness                                             |
 | Library              | - Runtime health                                         |
 | Settings             | - External override status                               |
@@ -543,8 +597,8 @@ This section describes a concrete default landing page without prescribing final
 |                      | - Render mode summary                                    |
 |                      |                                                           |
 |                      | Start With                                               |
-|                      | - Favorites                                              |
-|                      | - Recent effects                                          |
+|                      | - Curated effects                                        |
+|                      | - Curated palettes                                       |
 |                      | - Saved composite entries                                |
 |                      |                                                           |
 |                      | Attention                                                |
@@ -565,11 +619,17 @@ This section describes a concrete default landing page without prescribing final
 | Home                                 |
 | Hero: current state                  |
 | Quick actions                        |
-| Active Now                           |
+| - Solid color                        |
+| - Curated effects                    |
+| - Curated palettes                   |
+| Now Playing                          |
+| - Current look                       |
+| - Active/external segment count      |
 | Start With                           |
 | Attention                            |
 +--------------------------------------+
 | Home | Effects | Segments | Library | More |
+| More: Palettes, Settings, Tools      |
 +--------------------------------------+
 ```
 
@@ -625,9 +685,13 @@ Hero logic examples:
 
 #### Section 4: Active Now
 
-Active Now should be a list of compact segment summary cards.
+Active Now should adapt to the viewport.
 
-Each card should carry:
+Desktop should use a list of compact segment summary cards.
+
+Mobile should default to a rollup card or short list that summarizes the current look and segment state without forcing a long scroll.
+
+Desktop cards should carry:
 
 - `segmentKey`
 - `segmentTitle`
@@ -638,6 +702,14 @@ Each card should carry:
 - `isOff`
 - `lastSourceLabel` when available
 
+Mobile rollup should carry at least:
+
+- `currentLookLabel`
+- `activeSegmentCount`
+- `externalSegmentCount`
+- `dominantPaletteLabel`
+- `hasExpandableSegmentList`
+
 This is intentionally summary-level. It should not expose the full parameter surface.
 
 #### Section 5: Start With
@@ -646,10 +718,10 @@ This section should merge several user-facing launch sources into one compact ar
 
 Buckets:
 
-- favorites,
-- recents,
-- recommended defaults,
-- saved composite entries.
+- curated effects,
+- curated palettes,
+- saved composite entries,
+- a single-color quick action.
 
 Each item should have:
 
@@ -660,6 +732,12 @@ Each item should have:
 - `sourceLabel`,
 - `tagList`,
 - `applyTargetHint`.
+
+Single-color launch items should additionally support:
+
+- `supportsColorPicker`
+- `defaultColor`
+- `appliesOneColorPalette`
 
 #### Section 6: Attention
 
@@ -682,13 +760,15 @@ The landing page should follow these interaction rules.
 3. Warnings should be actionable when possible.
 4. Cards should favor "inspect and jump" over inline heavy editing.
 5. Empty states should explain the next action instead of just showing absence.
+6. Mobile Home should prefer coarse summaries and fast launch actions over dense state inspection.
+7. Picking a single color should be available as a fast-path action without opening the full palette editor.
 
 ### Empty State Guidance
 
 Suggested empty states:
 
 - No segments configured: route the user to Settings or Segments setup.
-- No saved items: show recommended effect launches.
+- No saved items: show curated effect launches.
 - No network connectivity: explain whether the page is stale or disconnected.
 - Runtime degraded: show the first reason with a "View details" action.
 
@@ -707,20 +787,27 @@ Status labels:
 | Runtime status read | Shell header, home hero, degraded banner | available | `GET /api/system/runtime/status` | Good baseline, but not sufficient on its own |
 | Effect catalog read | Effects page, launcher population | available | `GET /api/effects` | Good baseline |
 | Palette catalog read | Effect summaries, future palette browsing | available | `GET /api/palettes` | Good baseline |
+| Curated effect collection read | Home launcher, Effects curation | missing | none visible in current generated API | Add explicit curated collection read or a stable frontend-owned source |
+| Curated palette collection read | Home launcher, Palettes curation | missing | none visible in current generated API | Add explicit curated collection read or a stable frontend-owned source |
 | Composite entry storage read/write | Library, Start With, advanced authoring | available | `GET/PUT/DELETE /api/presets/*` through `composite_effects/` keys | Good enough for first pass |
 | Global power set | Quick toggle on Home and shell | available | `POST /api/system/global-light-state` | Setter exists, but read semantics are incomplete |
 | Global power read | Shell state hydration | missing | none visible in current generated API | Add a dedicated read or fold into overview snapshot |
 | Global brightness read | Shell control strip, home hero | missing | none visible in current generated API | Add dedicated read or fold into overview snapshot |
 | Global brightness write | Shell control strip | missing | none visible in current generated API | Add dedicated command with clear ownership |
+| Palette apply command | Palettes page, Home launcher, segment workflow | missing | none visible in current generated API | Add explicit palette apply command with clear target ownership |
+| One-color palette fast-path command | Color picker launch flow | missing | none visible in current generated API | Add a direct apply path for a single-color palette or a well-defined equivalent |
 | Transition read | Home summary, advanced playback controls | missing | none visible in current generated API | Decide whether transition is global UX state in PicoLED |
 | Segment definition list | Active Now section, Segments page | missing | only single-segment definition get is visible | Add list query or include in overview snapshot |
 | Segment render-state list | Active Now section, Segments page | missing | only single-segment state get is visible | Add list query or include in overview snapshot |
 | Segment render-mode summary | Active Now, override banner | partial | visible only through per-segment state if key is known | Needs aggregate read |
+| Active palette summary projection | Home, Segments, Palettes | partial | implied through segment state and catalog stitching | Add summary-ready palette labels in aggregate reads |
+| Composite runtime launch projection | Home, Effects, Library | partial | preset storage exists, but launch semantics are stitched client-side | Expose composite runtime items as first-class playable entries in runtime-facing reads |
+| Composite editor capability separation | Tools routing, module discovery | missing | none visible in current generated API | Make editor availability discoverable without making it part of the core runtime contract |
 | Override diagnostics projection | Override banner, Attention section | missing | none visible in current generated API | Add explicit diagnostics read model |
 | Conflict source tagging | Explain why UI controls are ineffective | missing | none visible in current generated API | Add source and reason fields to diagnostics projection |
 | Module list and capability hints | Nav shaping, settings landing, feature discovery | missing | docs envision `/api/modules`, but no current generated helper is visible | Add intentional module discovery read |
 | Unified home overview snapshot | Home page hydration | missing | none | Strongly recommended |
-| Unified playable library snapshot | Effects and Library browsing | partial | effect catalog plus preset keys can be merged client-side | Decide whether client merge is enough for first pass |
+| Unified playable library snapshot | Effects, Palettes, and Library browsing | partial | effect catalog plus preset keys can be merged client-side | Decide whether client merge is enough for first pass or whether curated sources should be explicit |
 | Push or subscription transport | Live banners and status freshness | missing | none visible in current generated client API | Add websocket or equivalent subscription model |
 | Notification/event feed | Shell notifications and post-command UI sync | missing | none visible in current generated API | Decide between event stream and optimistic refresh |
 
@@ -732,7 +819,8 @@ If the goal is to build a credible landing page without overdesigning the API, t
 2. `system.global-brightness.set`
 3. `system.global-light-state.get`
 4. `diagnostics.control-override.get`
-5. a simple freshness strategy such as polling or a later push transport
+5. a palette apply path that supports both curated palettes and one-color palette launch
+6. a simple freshness strategy such as polling or a later push transport
 
 ### Suggested `home.overview.get` Shape
 
@@ -776,10 +864,14 @@ The exact transport id can vary, but the payload should be compact and shell-ori
 		}
 	],
 	"launchLibrary": {
-		"favorites": [],
-		"recents": [],
-		"recommended": [],
+		"curatedEffects": [],
+		"curatedPalettes": [],
 		"savedComposites": []
+	},
+	"capabilities": {
+		"paletteCuration": true,
+		"compositeRuntimeInWebFrontend": true,
+		"compositeEditorModule": true
 	}
 }
 ```
@@ -792,7 +884,9 @@ Recommended order of backend work:
 
 1. Add aggregate reads before adding more homepage UI.
 2. Add override diagnostics before adding prominent quick controls.
-3. Add brightness semantics before making master brightness a shell-level control.
-4. Add push or subscription after the read models are stable.
+3. Add palette apply semantics before making Palettes and single-color launch first-class shell actions.
+4. Add brightness semantics before making master brightness a shell-level control.
+5. Separate composite runtime-facing reads from composite editor availability so the shell can treat them differently.
+6. Add push or subscription after the read models are stable.
 
 This keeps the UX honest. The shell should not promise authoritative control until the backend can explain when that authority is limited.
