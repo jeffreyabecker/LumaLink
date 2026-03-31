@@ -2,6 +2,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { defineConfig } from 'vite';
 
+import {
+  createBuildInputMap,
+  createGeneratedPageOutputPlugin,
+  createModulePageDevServerPlugin,
+  loadPageInputs,
+} from './build/pageInputs.js';
 import { createShellHtmlPlugin } from './build/shellHtml.js';
 
 function loadModuleAliases()
@@ -22,12 +28,21 @@ function loadModuleAliases()
 }
 
 const repoRoot = path.resolve(__dirname, '..');
+const pageInputs = loadPageInputs({ webRoot: __dirname, repoRoot });
 
 export default defineConfig({
   plugins: [
+    createModulePageDevServerPlugin({
+      pageInputs,
+    }),
+    createGeneratedPageOutputPlugin({
+      pageInputs,
+      outputRoot: path.resolve(__dirname, '../data/www'),
+    }),
     createShellHtmlPlugin({
       webRoot: __dirname,
       repoRoot,
+      pageInputs,
     })
   ],
   resolve: {
@@ -37,6 +52,7 @@ export default defineConfig({
     outDir: '../data/www',
     emptyOutDir: true,
     rollupOptions: {
+      input: createBuildInputMap(pageInputs),
       output: {
         manualChunks: undefined
       }

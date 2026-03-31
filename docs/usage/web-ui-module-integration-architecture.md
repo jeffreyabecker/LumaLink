@@ -77,16 +77,17 @@ The important distinction is:
 - browser runtime code binds behavior and live state onto that pre-rendered shell,
 - the server only serves the resulting static files.
 
-The current target model is not server-side HTML composition and not module-owned page templating.
+The current target model is not server-side HTML composition and not module-owned page templating, but it does now support module-owned HTML page entries that are transformed by the shell during normal Vite flows.
 
 ### Phase 0 - Metadata Preparation
 
-Before Vite processes `web/index.html`, project tooling prepares the build inputs:
+Before Vite processes the generated HTML entry set, project tooling prepares the build inputs:
 
 - selected modules from `modules.json`,
 - per-module `module.json`,
 - generated alias metadata,
 - generated navigation metadata,
+- generated page-input metadata,
 - generated diagnostics when validation fails.
 
 Before any of that work runs, the build should first check whether the `web_frontend` module is enabled. If it is not enabled, the browser frontend build should terminate early as an intentional no-op.
@@ -95,9 +96,11 @@ If metadata is invalid, the build should fail here rather than trying to continu
 
 ### Phase 1 - Shell HTML Entry Processing
 
-Vite treats `web/index.html` as a build entry point.
+Vite treats the generated page-input set as build entry points.
 
-For a larger static site, this should generalize to one or more shell-owned HTML entry files, with each page entry declaring which shell template it wants to use.
+Each generated Vite input normally mirrors a module-owned HTML page entry from `modules/<module-name>/web/`, including the landing page owned by `modules/web_frontend/web/index.html`.
+
+The `/settings/` landing page is the exception. It is synthesized by shell-owned build tooling so the settings overview remains shell-owned even when concrete settings pages are contributed by modules.
 
 At this phase, the HTML file should remain intentionally small:
 
@@ -127,11 +130,11 @@ This is where coarse module entry points become bundle inputs. It is not a page-
 
 ### Phase 3 - Static Asset Emission
 
-Vite emits the processed `index.html`, JavaScript, CSS, and other static assets into `data/www`.
+Vite emits the processed HTML pages, JavaScript, CSS, and other static assets into `data/www`.
 
 At the end of this phase, the filesystem contains:
 
-- one or more processed shell HTML entries,
+- one or more processed shell HTML entries derived from module-owned page sources,
 - one or more JS bundles,
 - CSS assets,
 - generated JSON artifacts needed by the shell at startup.
@@ -147,10 +150,14 @@ The shell should:
 - read the baked page context,
 - bind event handlers onto pre-rendered shell navigation,
 - attach active-state classes or other page-local markers if needed,
+- expose a shell-owned settings entry point in the shared chrome when a settings landing route exists,
+- stamp shell area state such as `primary` or `settings` onto the document and shell root,
 - hydrate shell-owned interactive regions,
 - bind nav selection to shell-owned route and view policy.
 
 Under this model, modules contribute navigation metadata and coarse feature code, but they do not contribute HTML templates that directly rewrite shell structure.
+
+The settings area entry point should remain shell-owned even when future settings pages are module-backed. Modules may contribute pages under the `root.settings` navigation branch, but the shell owns where and how the settings-area affordance appears in shared chrome and also owns the generated `/settings/` landing page that links to those contributed settings pages.
 
 ## Static Page Generation Model
 
@@ -213,7 +220,11 @@ Recommended metadata:
 
 ```html
 <meta name="picoled:shell-template" content="app-shell" />
+<meta name="picoled:shell-title" content="Control Center" />
 ```
+
+`picoled:shell-title` is optional. When present, it controls the shell header title slot without changing the page's browser `<title>`.
+When it is omitted, the shell header falls back to the page `<title>`. When neither is present, the shell transform calculates a title from the module and page path and also emits a `<title>` element so the document still has a sensible browser title.
 
 Example page entry:
 
@@ -447,6 +458,8 @@ Any of those failures should abort the build with an explicit error.
 
 Routes remain shell-owned. The shell can map navigation ids or module ids onto routes using one central policy instead of pushing route design into every module.
 
+That page policy should also reserve a stable shell-owned settings landing route such as `/settings/` so future settings pages can join a dedicated shell area without each module inventing its own settings entry placement or top-level route family.
+
 ### Generated Artifact Shapes
 
 The first manifest contract should stay minimal.
@@ -542,7 +555,8 @@ The shell should accept declarative contribution metadata from modules and compi
 Typical contribution areas:
 
 - navigation entries,
-- one module entry point that the shell can import from as needed.
+- module-owned HTML page entries,
+- module-owned JavaScript and CSS assets that those pages import.
 
 The important architectural point is that these are build inputs. They are not runtime-loadable plugins.
 
@@ -635,6 +649,7 @@ That build should only run when `web_frontend` is enabled in the selected module
 That output should contain:
 
 - one or more shell-owned HTML entry files,
+- one generated page-input manifest that records the discovered module-owned HTML entry set,
 - compiled JavaScript,
 - compiled CSS,
 - any generated manifest assets required by the shell at startup.
@@ -646,6 +661,8 @@ Each emitted HTML page should carry enough shell-owned metadata to identify:
 - which current page id is active.
 
 Each emitted HTML page should also already contain the shell-rendered navigation markup for that page context.
+
+When a settings landing page exists, emitted pages may also include a shell-owned settings entry affordance in the shared header chrome that links into the settings route family.
 
 It should not depend on server-generated HTML or server-authored frontend route trees.
 
@@ -686,7 +703,8 @@ As the frontend grows, prefer explicit generated artifacts such as:
 
 - `web/generated/module-aliases.generated.json`
 - `web/generated/navigation.generated.json`
-- shell-owned HTML entry pages such as `index.html` or future shell page entries
+- `web/generated/page-inputs.generated.json`
+- transformed HTML entry pages such as `index.html` and future module-owned page outputs
 
 Exact filenames may evolve, but the architectural rule should stay the same: frontend composition metadata is generated before the bundle is built.
 

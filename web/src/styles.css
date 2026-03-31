@@ -60,17 +60,80 @@ body {
   padding: 22px 24px;
 }
 
+.picoled-shell__header-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.picoled-shell__settings-entry {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.72);
+  color: var(--ink);
+  text-decoration: none;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.picoled-shell__settings-entry:hover {
+  border-color: rgba(11, 118, 109, 0.18);
+  background: rgba(255, 255, 255, 0.92);
+}
+
 .picoled-shell__layout {
   display: grid;
   grid-template-columns: minmax(220px, 280px) minmax(0, 1fr);
   gap: 24px;
   align-items: start;
+  position: relative;
+}
+
+.picoled-shell__nav-frame {
+  min-width: 0;
 }
 
 .picoled-shell__nav {
   position: sticky;
   top: 16px;
   padding: 18px;
+}
+
+.picoled-shell__nav-backdrop {
+  display: none;
+}
+
+.picoled-shell__menu-toggle {
+  display: none;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.72);
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  gap: 4px;
+  transition: transform 120ms ease, border-color 120ms ease, background 120ms ease;
+}
+
+.picoled-shell__menu-toggle:hover {
+  transform: translateY(-1px);
+  border-color: rgba(11, 118, 109, 0.18);
+  background: rgba(255, 255, 255, 0.92);
+}
+
+.picoled-shell__menu-toggle-bar {
+  display: block;
+  width: 18px;
+  height: 2px;
+  border-radius: 999px;
+  background: var(--ink);
 }
 
 .picoled-shell__page {
@@ -145,6 +208,23 @@ body {
 
 .picoled-shell__nav-link.is-ancestor {
   color: var(--accent);
+}
+
+.picoled-shell__nav-link.is-pending {
+  background: var(--warm-soft);
+  color: var(--warm);
+  border-color: rgba(197, 104, 41, 0.28);
+}
+
+.picoled-shell[data-shell-area='settings'] .picoled-shell__settings-entry {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: rgba(11, 118, 109, 0.28);
+}
+
+.picoled-shell[data-shell-nav-pending] .picoled-shell__page {
+  opacity: 0.88;
+  transition: opacity 120ms ease;
 }
 
 button,
@@ -421,6 +501,55 @@ pre {
   background: var(--success-soft);
 }
 
+.settings-index__groups {
+  display: grid;
+  gap: 18px;
+  margin-top: 20px;
+}
+
+.settings-index__group {
+  display: grid;
+  gap: 12px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.62);
+}
+
+.settings-index__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.settings-index__item {
+  display: grid;
+  gap: 4px;
+}
+
+.settings-index__link {
+  width: fit-content;
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.settings-index__link:hover {
+  text-decoration: underline;
+}
+
+.settings-index__meta {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.settings-index__empty {
+  margin-top: 20px;
+}
+
 .issue-list {
   margin: 12px 0 0;
   padding-left: 18px;
@@ -637,8 +766,47 @@ input[type='number'] {
     grid-template-columns: 1fr;
   }
 
+  .picoled-shell__menu-toggle {
+    display: inline-flex;
+    flex-direction: column;
+  }
+
+  .picoled-shell__nav-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    border: 0;
+    padding: 0;
+    background: rgba(25, 37, 40, 0.22);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 120ms ease;
+    z-index: 40;
+  }
+
+  .picoled-shell__nav-frame {
+    position: fixed;
+    top: 16px;
+    left: 10px;
+    width: min(340px, calc(100vw - 20px));
+    max-height: calc(100vh - 32px);
+    overflow: auto;
+    z-index: 50;
+    transform: translateX(calc(-100% - 18px));
+    transition: transform 180ms ease;
+  }
+
   .picoled-shell__nav {
     position: static;
+  }
+
+  .picoled-shell[data-shell-nav-open='true'] .picoled-shell__nav-frame {
+    transform: translateX(0);
+  }
+
+  .picoled-shell[data-shell-nav-open='true'] .picoled-shell__nav-backdrop {
+    opacity: 1;
+    pointer-events: auto;
   }
 
   #app {
@@ -666,6 +834,31 @@ input[type='number'] {
   .picoled-shell__header {
     flex-direction: column;
     align-items: start;
+  }
+
+  .picoled-shell__header-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .picoled-shell__settings-entry {
+    order: 1;
+  }
+
+  .picoled-shell__context {
+    order: 2;
+  }
+
+  .picoled-shell__menu-toggle {
+    order: 3;
+    align-self: end;
+  }
+
+  .picoled-shell__nav-frame {
+    top: 12px;
+    left: 10px;
+    width: calc(100vw - 20px);
+    max-height: calc(100vh - 24px);
   }
 
   .panel-header,

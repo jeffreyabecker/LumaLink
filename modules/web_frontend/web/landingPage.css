@@ -1,0 +1,29 @@
+.web-landing {
+  display: grid;
+  gap: 14px;
+  padding: 28px 8px 36px;
+}
+
+.web-landing__eyebrow {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.web-landing__title {
+  margin: 0;
+  font-family: 'Aptos Display', 'Trebuchet MS', sans-serif;
+  font-size: clamp(1.9rem, 3vw, 2.8rem);
+  line-height: 1;
+}
+
+.web-landing__body {
+  max-width: 60ch;
+  margin: 0;
+  color: var(--muted);
+  font-size: 1rem;
+  line-height: 1.6;
+}

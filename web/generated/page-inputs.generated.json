@@ -1,0 +1,25 @@
+{
+  "contractVersion": 1,
+  "generatedBy": "tools/gen_web_page_inputs.py",
+  "target": "pico2w",
+  "pages": [
+    {
+      "sourceModule": "web_frontend",
+      "sourcePath": "modules/web_frontend/web/index.html",
+      "outputPath": "index.html",
+      "shellTemplate": "app-shell",
+      "navRoot": "root.home",
+      "currentPage": "home.overview",
+      "inputPath": "web/generated/pages/index.html"
+    },
+    {
+      "sourceModule": "shell",
+      "sourcePath": "web/generated/shell-pages/settings/index.html",
+      "outputPath": "settings/index.html",
+      "shellTemplate": "app-shell",
+      "navRoot": "root.settings",
+      "currentPage": "settings.overview",
+      "inputPath": "web/generated/pages/settings/index.html"
+    }
+  ]
+}

@@ -10,5 +10,14 @@
     "className": "WebFrontendModule",
     "namespace": "PicoLED"
   },
-  "web": null
+  "web": {
+    "navigation": [
+      {
+        "id": "home.overview",
+        "label": "Overview",
+        "parentId": "root.home",
+        "order": 10
+      }
+    ]
+  }
 }

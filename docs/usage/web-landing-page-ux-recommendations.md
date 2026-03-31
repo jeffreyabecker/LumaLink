@@ -1,0 +1,798 @@
+# Web Landing Page UX Recommendations
+
+## Purpose
+
+This note reviews the observed WLED landing page at `http://wled-wall-art.home.arpa/` and proposes a clearer default landing-page direction for PicoLED.
+
+The goal is not to copy WLED's main screen. The goal is to define:
+
+- which functions belong in shared app chrome,
+- whether PicoLED is a good fit for a more modern navigation model,
+- which backend capabilities are still missing for a good shell and landing page,
+- what the default landing page should and should not do,
+- how composite effects should relate to the main frontend experience.
+
+This note should be read alongside:
+
+- [docs/usage/app-state-ownership.md](../usage/app-state-ownership.md)
+- [docs/usage/web-ui-module-integration-architecture.md](../usage/web-ui-module-integration-architecture.md)
+- [docs/vision-plan/07-web-and-http.md](../vision-plan/07-web-and-http.md)
+- [docs/vision-plan/08-control-interfaces.md](../vision-plan/08-control-interfaces.md)
+
+## Short Answer
+
+- The current WLED landing page is confusing because it mixes global state, segment editing, effect browsing, preset workflows, diagnostics, and multi-instance controls into one surface.
+- PicoLED should treat the landing page as an overview and launch surface, not as the full control editor.
+- PicoLED is a good candidate for modern responsive navigation, but not for bottom navigation as the only navigation model.
+- A small set of elements should stay globally present: device identity, runtime status, override/conflict banner, primary navigation, power, and master brightness.
+- The backend is still missing a clean overview snapshot, a first-class global power and brightness read model, explicit override diagnostics, and a push or subscription story for live status.
+- Composite effect browsing should feel first-class in the main frontend, while composite authoring should remain an advanced tool.
+
+## What Is Confusing About The Current WLED Landing Page
+
+The observed WLED page exposes many useful functions, but the information architecture is hard to parse.
+
+It appears to mix all of the following on the first screen:
+
+- global controls such as power and brightness,
+- runtime utilities such as timer, sync, peek, info, and nodes,
+- color and palette selection,
+- effect selection,
+- transition settings,
+- preset selection,
+- tabs or sections for Colors, Effects, Segments, and Presets,
+- multi-instance controls,
+- live-data override messaging.
+
+That creates several UX problems.
+
+- It is hard to tell what is global versus segment-scoped.
+- It is hard to tell what is status versus an editor.
+- It is hard to tell what is a frequent action versus an advanced tool.
+- It is easy for the page to become a dumping ground for every feature that needs visibility.
+- Important warnings such as live override compete with ordinary controls instead of owning a clear status region.
+- New users are forced to understand the whole product model before they can do one simple thing.
+
+The main lesson is not that WLED has too many features. The main lesson is that the landing page is doing too many jobs.
+
+## UX Principles For PicoLED
+
+PicoLED should use a stricter page-responsibility model.
+
+1. The landing page should answer "what is happening now?" before it asks the user to edit anything.
+2. Shared app chrome should hold global controls and global status so feature pages can stay focused.
+3. Each major page should have one primary job.
+4. Scope must be obvious at all times: device-wide, segment-specific, output-specific, or tool-specific.
+5. Common actions should be immediately reachable, but deep editing should be progressively disclosed.
+6. Conflict and override states should be treated as first-class status, not as incidental warning text.
+7. The web UI should behave like a client of the control surface, not as the source of truth.
+
+## What Should Be Global On Every Page
+
+These functions belong in shared shell chrome or a shell-owned global status region rather than being reimplemented per page.
+
+### Always visible in the shell
+
+- Device identity: name or host label for the current device.
+- Connection state: connected, reconnecting, unavailable, or stale.
+- Runtime health: ready, degraded, or faulted.
+- Primary navigation.
+- Settings entry point.
+- A global notifications region for command failures or completion feedback.
+
+### Always visible on primary control pages
+
+- Global power toggle.
+- Master brightness control.
+- Override or conflict banner when local control is not authoritative.
+- Current target summary when the page is control-oriented, such as the selected segment or "all segments" scope.
+
+### Not always on-screen, but always one tap away
+
+- Search or quick jump.
+- Recent presets or recent effects.
+- Restart, shutdown, and advanced diagnostics.
+- Module-specific tools.
+
+The key rule is that global chrome should expose status and quick control, not full editors.
+
+## Is PicoLED A Good Candidate For Bottom Navigation
+
+Yes, but only as part of a responsive shell.
+
+Bottom navigation is a good fit on phones when:
+
+- the top-level destinations are few and stable,
+- users need frequent switching between those destinations,
+- the content is task-based rather than document-based.
+
+PicoLED matches that pattern on mobile if the top-level information architecture is kept disciplined.
+
+PicoLED is not a good fit for bottom navigation as the only navigation model because:
+
+- the module set is build-dependent,
+- tool pages can grow over time,
+- settings is a distinct branch rather than just another peer tab,
+- desktop and tablet layouts can take advantage of a left rail much better than a bottom strip.
+
+### Recommended navigation model
+
+- Desktop: shell-owned left rail plus sticky header/status region.
+- Tablet: collapsible rail, still shell-owned.
+- Phone: bottom navigation for a small fixed set of primary destinations plus a "More" or "Tools" overflow.
+
+### Recommended primary destinations
+
+The shell should own a stable small set of primary destinations. A reasonable initial set is:
+
+- Home
+- Effects
+- Segments
+- Library
+- Settings
+
+"Library" can cover presets, saved composite entries, favorites, or recent items.
+
+Module-contributed tools such as Composite Studio or Render Stream should not automatically claim bottom-nav slots. They should live under Tools or More unless the shell deliberately promotes one of them.
+
+This fits the current shell architecture well because navigation is already intended to be shell-owned and build-time generated.
+
+## What The Landing Page Should Do
+
+The landing page should be an overview, launcher, and "resume where I left off" surface.
+
+It should do the following.
+
+### 1. Explain current device state quickly
+
+The top of the page should summarize:
+
+- whether output is on,
+- master brightness,
+- runtime health,
+- whether any segment is in external mode,
+- whether local effect playback is currently overridden,
+- whether there are warnings that need attention.
+
+### 2. Offer the most common global actions
+
+The landing page should include quick actions for:
+
+- power on or off,
+- brightness adjustment,
+- jump to segment selection,
+- jump to effect selection,
+- jump to settings when the device is not fully configured.
+
+These should be launch points, not dense editing panels.
+
+### 3. Summarize what is active right now
+
+The page should show an "Active Now" section that answers:
+
+- which segments exist,
+- which segments are active,
+- what effect or composite is applied,
+- what palette is applied,
+- whether the segment is in effect mode, off, or external mode.
+
+This should be a compact summary card or list, not a full parameter editor.
+
+### 4. Help the user start from something recognizable
+
+The landing page should expose a lightweight effect launcher. That may include:
+
+- favorite effects,
+- recently used effects,
+- saved composite entries,
+- curated quick-start entries such as "Solid", "Rainbow", "Fire", or "Breathing".
+
+The landing page does not need the full effect catalog grid if that would make the page noisy. A short launcher with a clear "Browse all effects" action is enough.
+
+### 5. Surface attention items clearly
+
+Warnings should be explicit and separate from ordinary controls. Examples:
+
+- external live data is active,
+- runtime is degraded,
+- required modules are absent for a requested feature,
+- a command failed,
+- the current page is showing stale data.
+
+### 6. Provide orientation, not full authoring
+
+The landing page should help a user decide where to go next. It should not become the all-in-one editor.
+
+## What The Landing Page Should Not Do
+
+The landing page should not contain:
+
+- full effect parameter editing,
+- full palette editing,
+- segment topology editing,
+- full preset management,
+- advanced composite authoring,
+- multi-node management,
+- raw diagnostics pages,
+- large settings forms.
+
+Those concerns deserve dedicated pages.
+
+## Suggested Landing Page Structure
+
+One reasonable default structure is:
+
+1. Global status hero
+2. Quick controls row
+3. Active Now section
+4. Start With section for favorite or recent effects and composites
+5. Attention section for warnings and degraded reasons
+6. Optional secondary shortcuts to Segments, Library, and Settings
+
+In plain language, the landing page should help a user answer:
+
+- Is the device healthy?
+- Is it currently doing what I expect?
+- Am I in local control or overridden by something else?
+- What is the fastest next action?
+
+## Backend Gaps That Matter For This UX
+
+The current control surface already provides useful pieces for a future shell:
+
+- runtime status,
+- effect catalog metadata,
+- palette catalog metadata,
+- per-segment render state,
+- client-visible preset storage used by composite specs.
+
+That is enough to build prototypes, but not enough for a clean landing page without extra client stitching.
+
+### 1. Missing overview snapshot
+
+The landing page should not have to assemble itself from a large number of unrelated requests.
+
+PicoLED needs a compact overview query that returns the minimum shell-facing snapshot for the home page. That snapshot should include:
+
+- device identity,
+- runtime status,
+- global power state,
+- master brightness,
+- transition state if applicable,
+- active segment summaries,
+- override or conflict summary,
+- high-level module and capability hints relevant to navigation.
+
+### 2. Missing first-class global power and brightness read model
+
+The architecture docs talk about reading current power, brightness, and transition state, but the current new-path system messages are still thinner than that target.
+
+The shell needs a stable read model for:
+
+- current global light state,
+- master brightness,
+- transition value if PicoLED keeps one at the global UX level.
+
+The landing page should not need to infer these from unrelated domains.
+
+### 3. Missing override and conflict diagnostics projection
+
+This is a major UX requirement.
+
+If a segment or the whole device is in external mode, or if live streaming is suppressing local effect playback, that state must be queryable in one explicit place with user-facing reasons.
+
+Without that, the UI will reproduce one of WLED's most confusing behaviors: controls appear available while another control path is actually in charge.
+
+### 4. Missing push or subscription story for live shell state
+
+The landing page is status-heavy. Polling can work at first, but the shell ultimately needs a push or subscription mechanism for:
+
+- runtime health changes,
+- override changes,
+- active segment summary changes,
+- command-result feedback that changes visible page state.
+
+### 5. Missing unified library model for playable items
+
+The effect catalog already exists, and composite specs can already be stored through the preset value store, but the home page still needs a simple "things you can play" model.
+
+That model may be implemented in either of two ways:
+
+- a client-side merger of effect catalog plus saved composite entries plus favorites or recents,
+- a dedicated read model that exposes a unified launch library.
+
+The backend does not need to understand composite resolution in the render domain, but the frontend does need a coherent library concept.
+
+## Recommendation For Composite Versus Web Frontend
+
+Composite effects should feel first-class to users, but composite authoring should still be treated as advanced.
+
+That suggests a split in presentation, not necessarily a split in capability.
+
+### Recommended product behavior
+
+- Browsing and applying saved composite entries should be part of the main effect and library experience.
+- Editing raw composite JSON, validation details, and authoring workflows should remain in an advanced tool page.
+
+### Recommended structural direction
+
+If the product goal is that composite entries appear alongside ordinary effects in the default UX, then the browse and apply surface should be owned by `web_frontend`.
+
+There are two reasonable implementation directions.
+
+#### Option A: Keep `composite` as an advanced module, but let `web_frontend` import reusable composite browser utilities
+
+This keeps module isolation for the advanced tool while allowing the main frontend to show composite entries as first-class launch items.
+
+#### Option B: Fold `composite` into `web_frontend`
+
+This is reasonable if:
+
+- composite is no longer meant to be an optional advanced add-on,
+- its main user-facing value is now part of the standard effect-selection experience,
+- the separate module boundary no longer provides meaningful product value.
+
+If this path is chosen, the advanced authoring view should still stay visually and navigationally separate from the landing page.
+
+### Recommendation
+
+Prefer Option A first.
+
+It preserves the advanced-tool boundary while still making saved composite entries visible in the core UX. If that split later proves artificial, folding the module into `web_frontend` becomes a cleanup step rather than a prerequisite for a better landing page.
+
+## Proposed Default Landing Page Plan
+
+### Phase 1: Define shell contract
+
+- Freeze the shell-owned top-level destinations.
+- Define which shell elements are always visible.
+- Define a shell status banner contract for degraded and override states.
+
+### Phase 2: Add the minimum backend read models
+
+- Add a compact home or overview snapshot.
+- Add stable reads for global power and brightness.
+- Add explicit override or conflict diagnostics.
+- Define how shell state is refreshed or subscribed to.
+
+### Phase 3: Build the default landing page as an overview
+
+- Show current device and runtime status.
+- Show quick global controls.
+- Show active segment summaries.
+- Show a lightweight launcher for favorite, recent, or recommended effects and composites.
+- Show attention items separately from ordinary controls.
+
+### Phase 4: Move deep editing out of home
+
+- Keep full effect editing on the Effects page.
+- Keep segment topology and scope editing on the Segments page.
+- Keep presets and saved items in Library.
+- Keep composite authoring in Tools or Advanced.
+
+## Recommended Decision Summary
+
+- Treat the landing page as overview plus launcher, not as the main editor.
+- Use hybrid navigation: rail on larger screens, bottom nav only on phones.
+- Keep power, brightness, runtime health, and override status globally visible.
+- Add a compact backend overview snapshot before building a serious home page.
+- Treat composite entries as first-class playable items in the main UX, while keeping authoring advanced.
+
+## Page-By-Page Information Architecture
+
+This section turns the earlier recommendations into a tighter page map.
+
+### Shell-Level Regions
+
+The shell should own a small number of stable regions across the app.
+
+| Region | Purpose | Always Visible | Notes |
+|---|---|---|---|
+| Header | Device identity, connection, runtime health, notifications | Yes | Should stay compact and status-oriented |
+| Global control strip | Power, brightness, override status, current scope summary | Yes on primary control pages | On phone this can collapse into two rows |
+| Primary navigation | Move between Home, Effects, Segments, Library, Settings | Yes | Rail on larger screens, bottom nav on phone |
+| Page body | Page-specific content | Yes | Each page gets one primary job |
+| Secondary tools entry | Composite Studio, Render Stream, future advanced tools | No | Should live behind Tools or More |
+
+### Recommended Top-Level Destinations
+
+| Destination | Primary Job | Secondary Job | Should Not Contain |
+|---|---|---|---|
+| Home | Overview and launch surface | Resume recent work | Full editors |
+| Effects | Browse and apply playable looks | Light parameter adjustment entry | Segment topology editing |
+| Segments | Choose target scope and inspect active segment states | Segment-focused launches | Global diagnostics dump |
+| Library | Presets, saved composite entries, favorites, recents | Reuse and organization | Raw JSON authoring |
+| Settings | Device and module configuration | Status pages linked from config | Everyday effect browsing |
+| Tools | Advanced workflows such as Composite Studio and Render Stream | Expert diagnostics entry points | Core daily control path |
+
+### Home
+
+Home should answer three questions quickly:
+
+- Is the device healthy and reachable?
+- What is it doing right now?
+- What is the fastest next action?
+
+Home owns:
+
+- runtime summary,
+- global quick controls,
+- active segment summary,
+- recommended launches,
+- warnings and override states.
+
+Home does not own:
+
+- full effect editing,
+- full palette editing,
+- segment topology editing,
+- full preset management,
+- advanced tool workflows.
+
+### Effects
+
+Effects should be the place where users browse playable visual outcomes.
+
+Effects owns:
+
+- effect catalog browsing,
+- saved composite entry browsing,
+- filtering by tags, source kind, or favorites,
+- preview or inspect state for a selected playable item,
+- apply-to-target flow.
+
+Effects should present ordinary effects and saved composite entries in one user-facing browsing model even if they come from different internal sources.
+
+Effects does not need to expose advanced composite JSON authoring.
+
+### Segments
+
+Segments should make target scope obvious.
+
+Segments owns:
+
+- segment list,
+- segment identity and title,
+- render mode summary,
+- active effect and palette summary per segment,
+- entry into segment-specific editing flows.
+
+Segments is where the user understands whether they are editing one segment, all segments, or a future grouped scope.
+
+### Library
+
+Library should contain reusable and user-curated items.
+
+Library owns:
+
+- saved presets,
+- saved composite entries,
+- favorites,
+- recents,
+- organization and naming workflows.
+
+If PicoLED wants a more opinionated consumer-style UX, Home can surface a small slice of Library, but Library remains the management page.
+
+### Settings
+
+Settings should remain its own branch and should not compete with everyday playback control.
+
+Settings owns:
+
+- device configuration,
+- module configuration,
+- network and transport configuration,
+- output and hardware setup,
+- advanced system actions such as reboot and shutdown.
+
+### Tools
+
+Tools is where advanced and specialized workflows live.
+
+Examples:
+
+- Composite Studio,
+- Render Stream,
+- advanced diagnostics viewers,
+- future developer-oriented pages.
+
+Tools should not become a second primary navigation system. It is an overflow area for high-complexity workflows.
+
+### Current-To-Target Navigation Transition
+
+The current generated navigation only exposes:
+
+- `home.overview`,
+- `settings.overview`,
+- `tools.composite`,
+- `tools.render_stream`.
+
+The target shell should promote additional first-class destinations over time rather than letting module pages define the app's main structure by accident.
+
+Recommended transition order:
+
+1. Keep `home.overview` as the current root entry.
+2. Add shell-owned top-level destinations for Effects, Segments, and Library.
+3. Keep Composite and Render Stream under Tools unless one is deliberately promoted.
+4. Keep Settings as a separate shell-owned branch.
+
+## Landing Page Wireframe And Content Model
+
+This section describes a concrete default landing page without prescribing final styling.
+
+### Desktop Wireframe
+
+```text
++-----------------------------------------------------------------------------------+
+| PicoLED      Device Name         Ready / Degraded        Notifications            |
+| Power [on]   Brightness [====]   Scope: All Segments     Override: None/Active    |
++----------------------+------------------------------------------------------------+
+| Nav Rail             | Home                                                     |
+|                      | --------------------------------------------------------- |
+| Home                 | Hero: Current State                                      |
+| Effects              | - Power state                                            |
+| Segments             | - Brightness                                             |
+| Library              | - Runtime health                                         |
+| Settings             | - External override status                               |
+| Tools                | - Primary CTA row                                        |
+|                      |                                                           |
+|                      | Active Now                                               |
+|                      | - Segment card list                                      |
+|                      | - Effect / composite summary                             |
+|                      | - Palette summary                                        |
+|                      | - Render mode summary                                    |
+|                      |                                                           |
+|                      | Start With                                               |
+|                      | - Favorites                                              |
+|                      | - Recent effects                                          |
+|                      | - Saved composite entries                                |
+|                      |                                                           |
+|                      | Attention                                                |
+|                      | - Degraded reasons                                       |
+|                      | - Override reasons                                       |
+|                      | - Setup blockers                                         |
++----------------------+------------------------------------------------------------+
+```
+
+### Mobile Wireframe
+
+```text
++--------------------------------------+
+| PicoLED   Device Name   Ready        |
+| Override: None / Active              |
+| Power [on]  Brightness [====]        |
++--------------------------------------+
+| Home                                 |
+| Hero: current state                  |
+| Quick actions                        |
+| Active Now                           |
+| Start With                           |
+| Attention                            |
++--------------------------------------+
+| Home | Effects | Segments | Library | More |
++--------------------------------------+
+```
+
+### Home Content Model
+
+The landing page should be driven by a small view model with explicit sections.
+
+#### Section 1: Shell status bar
+
+Fields:
+
+- `deviceName`
+- `connectionState`
+- `runtime.lifecycleState`
+- `runtime.ready`
+- `runtime.degraded`
+- `notificationCount`
+
+#### Section 2: Global control strip
+
+Fields:
+
+- `globalPower.state`
+- `globalBrightness.value`
+- `scopeSummary.label`
+- `overrideSummary.active`
+- `overrideSummary.label`
+
+Actions:
+
+- toggle power,
+- adjust brightness,
+- jump to Effects,
+- jump to Segments,
+- jump to Settings when setup is incomplete.
+
+#### Section 3: Hero summary
+
+Fields:
+
+- `headline`
+- `subheadline`
+- `healthTone`
+- `activeSegmentCount`
+- `externalSegmentCount`
+- `warningCount`
+
+Hero logic examples:
+
+- "Ready. 3 segments active."
+- "External control active on 1 segment."
+- "Degraded. Network configured but runtime reports startup issues."
+
+#### Section 4: Active Now
+
+Active Now should be a list of compact segment summary cards.
+
+Each card should carry:
+
+- `segmentKey`
+- `segmentTitle`
+- `renderMode`
+- `primaryLookLabel`
+- `paletteLabel`
+- `isExternal`
+- `isOff`
+- `lastSourceLabel` when available
+
+This is intentionally summary-level. It should not expose the full parameter surface.
+
+#### Section 5: Start With
+
+This section should merge several user-facing launch sources into one compact area.
+
+Buckets:
+
+- favorites,
+- recents,
+- recommended defaults,
+- saved composite entries.
+
+Each item should have:
+
+- `itemType` such as `effect`, `composite`, or `preset`,
+- `id`,
+- `displayName`,
+- `description`,
+- `sourceLabel`,
+- `tagList`,
+- `applyTargetHint`.
+
+#### Section 6: Attention
+
+This section is reserved for things that change user expectations.
+
+Items may include:
+
+- degraded runtime reasons,
+- active override reasons,
+- missing configuration prerequisites,
+- stale data warnings,
+- command failures requiring user awareness.
+
+### Home Interaction Rules
+
+The landing page should follow these interaction rules.
+
+1. Quick actions must complete without forcing navigation away from Home.
+2. Deep edits should navigate to the owning page.
+3. Warnings should be actionable when possible.
+4. Cards should favor "inspect and jump" over inline heavy editing.
+5. Empty states should explain the next action instead of just showing absence.
+
+### Empty State Guidance
+
+Suggested empty states:
+
+- No segments configured: route the user to Settings or Segments setup.
+- No saved items: show recommended effect launches.
+- No network connectivity: explain whether the page is stale or disconnected.
+- Runtime degraded: show the first reason with a "View details" action.
+
+## Backend Contract Checklist For The Proposed UX
+
+This checklist is derived from the current generated client API and the earlier landing-page recommendations.
+
+Status labels:
+
+- `available`: visible in the current generated client API or existing frontend store flow
+- `partial`: some pieces exist, but the UX would need extra stitching or would expose weak semantics
+- `missing`: not visible in the current generated client API and should be added intentionally
+
+| Capability | Needed For | Status | Current Surface | Gap Or Decision |
+|---|---|---|---|---|
+| Runtime status read | Shell header, home hero, degraded banner | available | `GET /api/system/runtime/status` | Good baseline, but not sufficient on its own |
+| Effect catalog read | Effects page, launcher population | available | `GET /api/effects` | Good baseline |
+| Palette catalog read | Effect summaries, future palette browsing | available | `GET /api/palettes` | Good baseline |
+| Composite entry storage read/write | Library, Start With, advanced authoring | available | `GET/PUT/DELETE /api/presets/*` through `composite_effects/` keys | Good enough for first pass |
+| Global power set | Quick toggle on Home and shell | available | `POST /api/system/global-light-state` | Setter exists, but read semantics are incomplete |
+| Global power read | Shell state hydration | missing | none visible in current generated API | Add a dedicated read or fold into overview snapshot |
+| Global brightness read | Shell control strip, home hero | missing | none visible in current generated API | Add dedicated read or fold into overview snapshot |
+| Global brightness write | Shell control strip | missing | none visible in current generated API | Add dedicated command with clear ownership |
+| Transition read | Home summary, advanced playback controls | missing | none visible in current generated API | Decide whether transition is global UX state in PicoLED |
+| Segment definition list | Active Now section, Segments page | missing | only single-segment definition get is visible | Add list query or include in overview snapshot |
+| Segment render-state list | Active Now section, Segments page | missing | only single-segment state get is visible | Add list query or include in overview snapshot |
+| Segment render-mode summary | Active Now, override banner | partial | visible only through per-segment state if key is known | Needs aggregate read |
+| Override diagnostics projection | Override banner, Attention section | missing | none visible in current generated API | Add explicit diagnostics read model |
+| Conflict source tagging | Explain why UI controls are ineffective | missing | none visible in current generated API | Add source and reason fields to diagnostics projection |
+| Module list and capability hints | Nav shaping, settings landing, feature discovery | missing | docs envision `/api/modules`, but no current generated helper is visible | Add intentional module discovery read |
+| Unified home overview snapshot | Home page hydration | missing | none | Strongly recommended |
+| Unified playable library snapshot | Effects and Library browsing | partial | effect catalog plus preset keys can be merged client-side | Decide whether client merge is enough for first pass |
+| Push or subscription transport | Live banners and status freshness | missing | none visible in current generated client API | Add websocket or equivalent subscription model |
+| Notification/event feed | Shell notifications and post-command UI sync | missing | none visible in current generated API | Decide between event stream and optimistic refresh |
+
+### Minimum Contract Bundle For A First Serious Home Page
+
+If the goal is to build a credible landing page without overdesigning the API, the minimum useful contract bundle is:
+
+1. `home.overview.get`
+2. `system.global-brightness.set`
+3. `system.global-light-state.get`
+4. `diagnostics.control-override.get`
+5. a simple freshness strategy such as polling or a later push transport
+
+### Suggested `home.overview.get` Shape
+
+The exact transport id can vary, but the payload should be compact and shell-oriented.
+
+```json
+{
+	"schemaVersion": 1,
+	"stateVersion": 42,
+	"device": {
+		"name": "PicoLED",
+		"connectionState": "connected"
+	},
+	"runtime": {
+		"lifecycleState": "Running",
+		"ready": true,
+		"degraded": false,
+		"degradedReasons": [],
+		"millisecondsPerTick": 33
+	},
+	"global": {
+		"power": "on",
+		"brightness": 192,
+		"transitionMs": 0
+	},
+	"override": {
+		"active": false,
+		"scope": "none",
+		"label": "No active override",
+		"reasons": []
+	},
+	"segments": [
+		{
+			"segmentKey": "main",
+			"title": "Main",
+			"renderMode": "effect",
+			"primaryLookLabel": "Fire",
+			"paletteLabel": "Lava",
+			"external": false,
+			"off": false
+		}
+	],
+	"launchLibrary": {
+		"favorites": [],
+		"recents": [],
+		"recommended": [],
+		"savedComposites": []
+	}
+}
+```
+
+This is intentionally not a full device state dump. It is the minimum shell-facing read model for Home.
+
+### Contract Sequencing Recommendation
+
+Recommended order of backend work:
+
+1. Add aggregate reads before adding more homepage UI.
+2. Add override diagnostics before adding prominent quick controls.
+3. Add brightness semantics before making master brightness a shell-level control.
+4. Add push or subscription after the read models are stable.
+
+This keeps the UX honest. The shell should not promise authoritative control until the backend can explain when that authority is limited.

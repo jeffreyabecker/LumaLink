@@ -5,6 +5,7 @@ import posthtml from 'posthtml';
 import { render } from 'posthtml-render';
 
 const shellIncludeRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'include');
+const defaultAppIconHref = 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Ctext x=%2250%25%22 y=%2250%25%22 dominant-baseline=%22central%22 text-anchor=%22middle%22 font-size=%2252%22%3E%F0%9F%8C%A0%3C/text%3E%3C/svg%3E';
 
 function toLabelFragment(value)
 {
@@ -19,6 +20,109 @@ function toLabelFragment(value)
     .filter(Boolean)
     .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
     .join(' ');
+}
+
+function stripHtmlExtension(value)
+{
+  return value.replace(/\.html?$/i, '');
+}
+
+function collectNodeText(node)
+{
+  if (typeof node === 'string')
+  {
+    return node;
+  }
+
+  if (typeof node !== 'object' || node === null)
+  {
+    return '';
+  }
+
+  return (node.content ?? []).map((child) => collectNodeText(child)).join('');
+}
+
+function isIconRel(value)
+{
+  return String(value || '')
+    .split(/\s+/)
+    .filter(Boolean)
+    .some((token) => token === 'icon' || token === 'apple-touch-icon' || token === 'mask-icon');
+}
+
+function isIconLinkNode(node)
+{
+  return typeof node === 'object'
+    && node !== null
+    && node.tag === 'link'
+    && isIconRel(node.attrs?.rel);
+}
+
+function hasIconLink(nodes)
+{
+  return (nodes ?? []).some((node) => isIconLinkNode(node));
+}
+
+function findDocumentTitle(documentTree)
+{
+  const head = findFirstElement(documentTree, 'head');
+  if (head === null)
+  {
+    return null;
+  }
+
+  for (const node of head.content ?? [])
+  {
+    if (typeof node !== 'object' || node === null || node.tag !== 'title')
+    {
+      continue;
+    }
+
+    const title = collectNodeText(node).trim();
+    return title || null;
+  }
+
+  return null;
+}
+
+function inferTitleFromPagePath(pagePath)
+{
+  const normalizedPath = String(pagePath || '').replace(/\\/g, '/');
+  const pathSegments = normalizedPath.split('/').filter(Boolean);
+  const titleParts = [];
+
+  const modulesIndex = pathSegments.indexOf('modules');
+  if (modulesIndex >= 0 && pathSegments.length > modulesIndex + 1)
+  {
+    titleParts.push(toLabelFragment(pathSegments[modulesIndex + 1]));
+
+    const webIndex = pathSegments.indexOf('web', modulesIndex + 2);
+    const relativeSegments = (webIndex >= 0 ? pathSegments.slice(webIndex + 1) : pathSegments.slice(modulesIndex + 2))
+      .map((segment) => stripHtmlExtension(segment))
+      .filter(Boolean);
+
+    if (relativeSegments.at(-1) === 'index')
+    {
+      relativeSegments.pop();
+    }
+
+    titleParts.push(...relativeSegments.map((segment) => toLabelFragment(segment)));
+  }
+  else
+  {
+    const fallbackSegments = pathSegments
+      .map((segment) => stripHtmlExtension(segment))
+      .filter(Boolean);
+
+    if (fallbackSegments.at(-1) === 'index')
+    {
+      fallbackSegments.pop();
+    }
+
+    titleParts.push(...fallbackSegments.map((segment) => toLabelFragment(segment)));
+  }
+
+  return titleParts.filter(Boolean).join(' ') || 'Shell';
 }
 
 function createDiagnostic(code, message, extras = {})
@@ -178,9 +282,10 @@ function splitBodyContent(body)
   };
 }
 
-function splitHeadContent(head)
+function splitHeadContent(head, fallbackDocumentTitle = null)
 {
   const pageHeadNodes = [];
+  let foundTitle = false;
   for (const node of head.content ?? [])
   {
     if (typeof node !== 'object' || node === null)
@@ -196,8 +301,20 @@ function splitHeadContent(head)
 
     if (node.tag === 'title')
     {
+      foundTitle = true;
+      pageHeadNodes.push(node);
+      continue;
+    }
+
+    if (isIconLinkNode(node))
+    {
       pageHeadNodes.push(node);
     }
+  }
+
+  if (!foundTitle && fallbackDocumentTitle)
+  {
+    pageHeadNodes.push(createElement('title', {}, [fallbackDocumentTitle]));
   }
 
   return {
@@ -223,6 +340,8 @@ export function parsePageMetadata(html, pagePath)
   return {
     pagePath,
     shellTemplate: findMetaContent(document.tree, 'picoled:shell-template'),
+    shellTitle: findMetaContent(document.tree, 'picoled:shell-title'),
+    documentTitle: findDocumentTitle(document.tree),
     navRoot: findMetaContent(document.tree, 'picoled:nav-root'),
     currentPage: findMetaContent(document.tree, 'picoled:current-page'),
   };
@@ -254,6 +373,83 @@ function buildChildrenLookup(entries)
   return children;
 }
 
+function collectSettingsOverviewEntries(entries, routeByPageId = new Map())
+{
+  const childrenLookup = buildChildrenLookup(entries);
+  const collected = [];
+
+  const visit = (parentId, lineage = []) => {
+    for (const entry of childrenLookup.get(parentId) ?? [])
+    {
+      if (entry.id === 'settings.overview')
+      {
+        visit(entry.id, lineage);
+        continue;
+      }
+
+      const nextLineage = [...lineage, entry.label];
+      const routePath = routeByPageId.get(entry.id) ?? null;
+      if (routePath)
+      {
+        collected.push({
+          ...entry,
+          routePath,
+          lineage,
+        });
+      }
+
+      visit(entry.id, nextLineage);
+    }
+  };
+
+  visit('root.settings');
+  return collected;
+}
+
+function renderSettingsOverviewNodes(entries, routeByPageId = new Map())
+{
+  const settingsEntries = collectSettingsOverviewEntries(entries, routeByPageId);
+  const groups = new Map();
+
+  for (const entry of settingsEntries)
+  {
+    const groupKey = entry.sourceModule;
+    if (!groups.has(groupKey))
+    {
+      groups.set(groupKey, []);
+    }
+
+    groups.get(groupKey).push(entry);
+  }
+
+  const groupNodes = Array.from(groups.entries())
+    .sort(([left], [right]) => left.localeCompare(right))
+    .map(([sourceModule, moduleEntries]) => createElement('article', { class: 'settings-index__group' }, [
+      createElement('p', { class: 'stack-label' }, [toLabelFragment(sourceModule)]),
+      createElement('ul', { class: 'settings-index__list' }, moduleEntries.map((entry) => createElement('li', { class: 'settings-index__item' }, [
+        createElement('a', { class: 'settings-index__link', href: entry.routePath }, [entry.label]),
+        ...(entry.lineage.length > 0
+          ? [createElement('p', { class: 'settings-index__meta' }, [entry.lineage.join(' / ')])]
+          : []),
+      ]))),
+    ]));
+
+  return [
+    createElement('div', { class: 'app-shell settings-index' }, [
+      createElement('section', { class: 'panel' }, [
+        createElement('p', { class: 'eyebrow' }, ['Settings']),
+        createElement('h2', { class: 'section-title' }, ['Available settings pages']),
+        createElement('p', { class: 'panel-copy' }, ['This shell-owned page is generated from the settings routes contributed by enabled modules.']),
+        ...(groupNodes.length > 0
+          ? [createElement('div', { class: 'settings-index__groups' }, groupNodes)]
+          : [createElement('div', { class: 'notice-card is-warning settings-index__empty' }, [
+            createElement('p', { class: 'panel-copy' }, ['No module settings pages are currently registered for this build.']),
+          ])]),
+      ]),
+    ]),
+  ];
+}
+
 function getAncestorIds(entryLookup, entryId)
 {
   const ancestorIds = new Set();
@@ -273,7 +469,7 @@ function getAncestorIds(entryLookup, entryId)
   return ancestorIds;
 }
 
-function renderNavigationNodes(entries, navRoot, currentPage)
+function renderNavigationNodes(entries, navRoot, currentPage, routeByPageId = new Map())
 {
   const entryLookup = buildEntryLookup(entries);
   const childrenLookup = buildChildrenLookup(entries);
@@ -304,7 +500,7 @@ function renderNavigationNodes(entries, navRoot, currentPage)
 
           const linkAttrs = {
             class: classNames.join(' '),
-            href: '#',
+            href: routeByPageId.get(entry.id) ?? '#',
             'data-nav-id': entry.id,
           };
           if (current)
@@ -327,9 +523,9 @@ function renderNavigationNodes(entries, navRoot, currentPage)
   ];
 }
 
-export function renderNavigationHtml(entries, navRoot, currentPage)
+export function renderNavigationHtml(entries, navRoot, currentPage, routeByPageId = new Map())
 {
-  const navigationNodes = renderNavigationNodes(entries, navRoot, currentPage);
+  const navigationNodes = renderNavigationNodes(entries, navRoot, currentPage, routeByPageId);
   return render(navigationNodes);
 }
 
@@ -337,7 +533,7 @@ export const shellTemplateRegistry = {
   'app-shell': {
     description: 'Default application chrome with navigation and content panes',
     templatePath: path.resolve(shellIncludeRoot, 'app-shell.html'),
-    render({ pageHeadNodes, pageNodes, pageScriptNodes, pageContext, navigationNodes })
+    render({ pageHeadNodes, pageNodes, pageScriptNodes, pageContext, navigationNodes, pagePolicy })
     {
       const templateDocument = loadTemplateDocument(this.templatePath);
       const templateTree = cloneNodes(templateDocument.tree);
@@ -351,6 +547,7 @@ export const shellTemplateRegistry = {
       const titleSlot = findFirstElementByAttribute(templateTree, 'data-shell-template-slot', 'title');
       const navRootLabelSlot = findFirstElementByAttribute(templateTree, 'data-shell-template-slot', 'nav-root-label');
       const navigationSlot = findFirstElementByAttribute(templateTree, 'data-shell-template-slot', 'navigation');
+      const settingsEntry = findFirstElementByAttribute(templateTree, 'data-shell-settings-entry');
       const pageSlot = findFirstElementByAttribute(templateTree, 'data-shell-template-slot', 'page');
       const body = findFirstElement(templateTree, 'body');
 
@@ -365,13 +562,27 @@ export const shellTemplateRegistry = {
       shellRoot.attrs['data-current-page'] = pageContext.currentPage;
 
       delete titleSlot.attrs['data-shell-template-slot'];
-      titleSlot.content = [toLabelFragment(pageContext.currentPage.split('.').slice(-1)[0])];
+      titleSlot.content = [pageContext.resolvedShellTitle];
 
       delete navRootLabelSlot.attrs['data-shell-template-slot'];
       navRootLabelSlot.content = [toLabelFragment(pageContext.navRoot.replace(/^root\./, ''))];
 
       delete navigationSlot.attrs['data-shell-template-slot'];
       navigationSlot.content = cloneNodes(navigationNodes);
+
+      if (settingsEntry !== null)
+      {
+        if (pagePolicy.settingsEntryRoute)
+        {
+          settingsEntry.attrs.href = pagePolicy.settingsEntryRoute;
+          delete settingsEntry.attrs.hidden;
+        }
+        else
+        {
+          settingsEntry.attrs.hidden = 'hidden';
+          settingsEntry.attrs.href = '#';
+        }
+      }
 
       delete pageSlot.attrs['data-shell-template-slot'];
       pageSlot.content = cloneNodes(pageNodes);
@@ -471,9 +682,11 @@ export function validatePageMetadata(pageContext, navigationManifest)
   return errors;
 }
 
-export function applyShellHtmlTransform(html, pagePath, navigationManifest)
+export function applyShellHtmlTransform(html, pagePath, navigationManifest, routeByPageId = new Map())
 {
   const pageContext = parsePageMetadata(html, pagePath);
+  pageContext.resolvedShellTitle = pageContext.shellTitle || pageContext.documentTitle || inferTitleFromPagePath(pagePath);
+  pageContext.resolvedDocumentTitle = pageContext.documentTitle || pageContext.resolvedShellTitle;
   const errors = validatePageMetadata(pageContext, navigationManifest);
   const document = posthtml().process(html, { sync: true, recognizeSelfClosing: true });
   const head = findFirstElement(document.tree, 'head');
@@ -513,17 +726,39 @@ export function applyShellHtmlTransform(html, pagePath, navigationManifest)
     };
   }
 
-  const { pageHeadNodes } = splitHeadContent(head);
+  const { pageHeadNodes } = splitHeadContent(head, pageContext.resolvedDocumentTitle);
+  if (!hasIconLink(pageHeadNodes))
+  {
+    pageHeadNodes.push(createElement('link', {
+      rel: 'icon',
+      type: 'image/svg+xml',
+      href: defaultAppIconHref,
+      'data-shell-default-icon': 'shooting-star',
+    }));
+  }
   const { pageNodes, scriptNodes } = splitBodyContent(body);
-  const navigationNodes = renderNavigationNodes(navigationManifest.entries ?? [], pageContext.navRoot, pageContext.currentPage);
+  const renderedPageNodes = pageContext.currentPage === 'settings.overview'
+    ? renderSettingsOverviewNodes(navigationManifest.entries ?? [], routeByPageId)
+    : pageNodes;
+  const pagePolicy = {
+    shellArea: pageContext.navRoot === 'root.settings' ? 'settings' : 'primary',
+    settingsEntryRoute: routeByPageId.get('settings.overview') ?? null,
+  };
+  const navigationNodes = renderNavigationNodes(
+    navigationManifest.entries ?? [],
+    pageContext.navRoot,
+    pageContext.currentPage,
+    routeByPageId
+  );
   const template = shellTemplateRegistry[pageContext.shellTemplate];
 
   const renderedTemplateTree = template.render({
     pageHeadNodes: cloneNodes(pageHeadNodes),
-    pageNodes: cloneNodes(pageNodes),
+    pageNodes: cloneNodes(renderedPageNodes),
     pageScriptNodes: cloneNodes(scriptNodes),
     navigationNodes,
     pageContext,
+    pagePolicy,
   });
 
   return {
@@ -544,11 +779,19 @@ function writeDiagnosticsFile(diagnosticsPath, target, errors)
   fs.writeFileSync(diagnosticsPath, `${JSON.stringify(payload, null, 2)}\n`, 'utf8');
 }
 
-export function createShellHtmlPlugin({ webRoot, repoRoot })
+export function createShellHtmlPlugin({ webRoot, repoRoot, pageInputs = [] })
 {
   const navigationManifestPath = path.resolve(webRoot, 'generated/navigation.generated.json');
   const diagnosticsPath = path.resolve(webRoot, 'generated/navigation-diagnostics.generated.json');
   const target = process.env.PICOLED_BUILD_TARGET ?? null;
+  const sourcePageLookup = new Map(
+    pageInputs.map((pageInput) => [path.resolve(pageInput.inputPath), path.resolve(pageInput.sourcePath)])
+  );
+  const routeByPageId = new Map(
+    pageInputs
+      .filter((pageInput) => typeof pageInput.currentPage === 'string' && pageInput.currentPage.length > 0)
+      .map((pageInput) => [pageInput.currentPage, pageInput.routePath])
+  );
 
   return {
     name: 'picoled-shell-html',
@@ -561,8 +804,9 @@ export function createShellHtmlPlugin({ webRoot, repoRoot })
       handler(html, context)
       {
         const navigationManifest = JSON.parse(fs.readFileSync(navigationManifestPath, 'utf8'));
-        const pagePath = path.relative(repoRoot, context.filename).split(path.sep).join('/');
-        const result = applyShellHtmlTransform(html, pagePath, navigationManifest);
+        const sourcePath = sourcePageLookup.get(path.resolve(context.filename)) ?? context.filename;
+        const pagePath = path.relative(repoRoot, sourcePath).split(path.sep).join('/');
+        const result = applyShellHtmlTransform(html, pagePath, navigationManifest, routeByPageId);
         if (result.errors.length > 0)
         {
           writeDiagnosticsFile(diagnosticsPath, target, result.errors);

@@ -12,12 +12,43 @@
         <p class="picoled-shell__eyebrow">PicoLED</p>
         <h1 class="picoled-shell__title" data-shell-template-slot="title"></h1>
       </div>
-      <p class="picoled-shell__context" data-shell-template-slot="nav-root-label"></p>
+      <div class="picoled-shell__header-actions">
+        <a class="picoled-shell__settings-entry" href="#" hidden data-shell-settings-entry>Settings</a>
+        <p class="picoled-shell__context" data-shell-template-slot="nav-root-label"></p>
+        <button
+          class="picoled-shell__menu-toggle"
+          type="button"
+          aria-controls="picoled-shell-navigation"
+          aria-expanded="false"
+          aria-label="Toggle navigation"
+          data-shell-nav-toggle
+        >
+          <span class="picoled-shell__menu-toggle-bar"></span>
+          <span class="picoled-shell__menu-toggle-bar"></span>
+          <span class="picoled-shell__menu-toggle-bar"></span>
+        </button>
+      </div>
     </header>
     <div class="picoled-shell__layout">
-      <nav class="picoled-shell__nav" aria-label="Section navigation" data-shell-navigation data-shell-template-slot="navigation"></nav>
+      <button
+        class="picoled-shell__nav-backdrop"
+        type="button"
+        aria-label="Close navigation"
+        tabindex="-1"
+        data-shell-nav-dismiss
+      ></button>
+      <div class="picoled-shell__nav-frame" data-shell-nav-frame>
+        <nav
+          id="picoled-shell-navigation"
+          class="picoled-shell__nav"
+          aria-label="Section navigation"
+          data-shell-navigation
+          data-shell-template-slot="navigation"
+        ></nav>
+      </div>
       <section class="picoled-shell__page" data-shell-template-slot="page"></section>
     </div>
   </div>
+  <script type="module" src="/src/shellRuntime.js"></script>
 </body>
 </html>

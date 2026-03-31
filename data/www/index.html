@@ -3,23 +3,43 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="picoled:shell-template" content="app-shell"><meta name="picoled:nav-root" content="root.tools"><meta name="picoled:current-page" content="tools.composite"><title>PicoLED UI</title>
+  <meta name="picoled:shell-template" content="app-shell"><meta name="picoled:nav-root" content="root.home"><meta name="picoled:current-page" content="home.overview"><title>PicoLED Home</title><link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Ctext x=%2250%25%22 y=%2250%25%22 dominant-baseline=%22central%22 text-anchor=%22middle%22 font-size=%2252%22%3E%F0%9F%8C%A0%3C/text%3E%3C/svg%3E" data-shell-default-icon="shooting-star">
+  <script type="module" crossorigin src="/assets/index-Ddh1KaBU.js"></script>
+  <link rel="modulepreload" crossorigin href="/assets/shellRuntime-Rf9uEnOd.js">
+  <link rel="stylesheet" crossorigin href="/assets/index-DZXpZC0K.css">
 </head>
 <body>
-  <div class="picoled-shell" data-shell-template="app-shell" data-nav-root="root.tools" data-current-page="tools.composite">
+  <div class="picoled-shell" data-shell-template="app-shell" data-nav-root="root.home" data-current-page="home.overview">
     <header class="picoled-shell__header">
       <div class="picoled-shell__brand-block">
         <p class="picoled-shell__eyebrow">PicoLED</p>
-        <h1 class="picoled-shell__title">Composite</h1>
+        <h1 class="picoled-shell__title">PicoLED Home</h1>
       </div>
-      <p class="picoled-shell__context">Tools</p>
+      <div class="picoled-shell__header-actions">
+        <a class="picoled-shell__settings-entry" href="/settings/" data-shell-settings-entry="">Settings</a>
+        <p class="picoled-shell__context">Home</p>
+        <button class="picoled-shell__menu-toggle" type="button" aria-controls="picoled-shell-navigation" aria-expanded="false" aria-label="Toggle navigation" data-shell-nav-toggle="">
+          <span class="picoled-shell__menu-toggle-bar"></span>
+          <span class="picoled-shell__menu-toggle-bar"></span>
+          <span class="picoled-shell__menu-toggle-bar"></span>
+        </button>
+      </div>
     </header>
     <div class="picoled-shell__layout">
-      <nav class="picoled-shell__nav" aria-label="Section navigation" data-shell-navigation=""><div class="picoled-shell__nav-header">Tools</div><ul class="picoled-shell__nav-list"><li class="picoled-shell__nav-item"><a class="picoled-shell__nav-link is-current" href="#" data-nav-id="tools.composite" aria-current="page">Composite</a></li><li class="picoled-shell__nav-item"><a class="picoled-shell__nav-link" href="#" data-nav-id="tools.render_stream">Render Stream</a></li></ul></nav>
+      <button class="picoled-shell__nav-backdrop" type="button" aria-label="Close navigation" tabindex="-1" data-shell-nav-dismiss=""></button>
+      <div class="picoled-shell__nav-frame" data-shell-nav-frame="">
+        <nav id="picoled-shell-navigation" class="picoled-shell__nav" aria-label="Section navigation" data-shell-navigation=""><div class="picoled-shell__nav-header">Home</div><ul class="picoled-shell__nav-list"><li class="picoled-shell__nav-item"><a class="picoled-shell__nav-link is-current" href="/" data-nav-id="home.overview" aria-current="page">Overview</a></li></ul></nav>
+      </div>
       <section class="picoled-shell__page">
-  <main id="app" data-shell-slot="page"></main>
+  <main id="app" data-shell-slot="page">
+    <section class="web-landing">
+      <p class="web-landing__eyebrow">Web Frontend</p>
+      <h1 class="web-landing__title">PicoLED browser shell</h1>
+      <p class="web-landing__body">The landing page now lives in the web_frontend module and participates in the normal shell transform pipeline.</p>
+    </section>
+  </main>
+  
 </section>
     </div>
-  </div>
-</body>
+  </div></body>
 </html>

@@ -11,16 +11,18 @@ Status legend:
 
 ## Current Audit Summary
 
-The repo now has the contract and architecture foundation for the static-generation model, but not the implementation.
+The repo now has the contract foundation plus the completed build-time implementation through module-owned page entry discovery and landing-page ownership.
 
 - `tools/gen_web_module_aliases.py` already reads `modules.json` plus `modules/*/module.json` and emits `web/generated/module-aliases.generated.json`.
 - `web/package.json` already runs the alias generator in `predev` and `prebuild`.
 - `web/vite.config.js` already consumes the generated alias file and resolves `@modules/<name>` imports at build time.
+- `tools/gen_web_page_inputs.py` now discovers module-owned HTML page entries, mirrors them into generated Vite inputs, and emits `web/generated/page-inputs.generated.json`.
 - `docs/schemas/module.schema.json` now supports shell-facing `web.navigation[]` metadata while selected module `web/` folders act as the coarse build seam.
 - The architecture doc now defines shell-owned templates, page metadata tags, build-time static navigation HTML generation, and browser-side enhancement rather than browser-side composition.
 - The intended architecture now explicitly treats the entire browser frontend build as gated by the `web_frontend` module, and the current build tooling now enforces that gate for alias generation, navigation manifest generation, diagnostics emission, and Vite entry flows.
 - The shell now exposes a build-time template registry, validates page metadata during Vite HTML transforms, and renders static shell navigation HTML into emitted pages before runtime enhancement.
-- The remaining page-entry seam is still repo-owned: Vite currently falls back to `web/index.html` as the default HTML input, so module-owned page discovery and explicit page-input generation for HTML entries plus their JavaScript and CSS assets still need to land before `web_frontend` can own the landing page directly.
+- The browser landing page now lives under `modules/web_frontend/web/index.html`, and normal Vite flows consume generated explicit page inputs rather than relying on a repo-owned `web/index.html` fallback.
+- The `/settings/` landing page is now synthesized by shell-owned build tooling and populated from the registered settings routes instead of being sourced from the `web_frontend` module.
 
 This backlog replaces the earlier runtime-registry framing with the current static-generation model.
 
@@ -84,21 +86,21 @@ This backlog does not own:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| WUI-12A | todo | Discover module-owned page entries and generate explicit Vite inputs for HTML, JavaScript, and CSS | WUI-10, WUI-11, WUI-12 | Build tooling discovers shell-compatible HTML pages under selected module `web/` folders, validates them, resolves their page-local JavaScript and CSS dependencies through normal Vite bundling, and hands Vite an explicit multi-page input set instead of relying on the repo-owned default `web/index.html` fallback |
-| WUI-12B | todo | Move landing-page ownership into the `web_frontend` module and remove the repo-owned `web/index.html` assumption | WUI-12A | The landing page lives under `modules/web_frontend/web/`, its module-owned JavaScript and CSS assets bundle and emit correctly in normal dev/build flows, and the build no longer depends on a shell-owned root `web/index.html` placeholder to produce the primary browser entry |
+| WUI-12A | done | Discover module-owned page entries and generate explicit Vite inputs for HTML, JavaScript, and CSS | WUI-10, WUI-11, WUI-12 | Build tooling discovers shell-compatible HTML pages under selected module `web/` folders, validates them, resolves their page-local JavaScript and CSS dependencies through normal Vite bundling, and hands Vite an explicit multi-page input set instead of relying on the repo-owned default `web/index.html` fallback |
+| WUI-12B | done | Move landing-page ownership into the `web_frontend` module and remove the repo-owned `web/index.html` assumption | WUI-12A | The landing page lives under `modules/web_frontend/web/`, its module-owned JavaScript and CSS assets bundle and emit correctly in normal dev/build flows, and the build no longer depends on a shell-owned root `web/index.html` placeholder to produce the primary browser entry |
 
 ## Phase D - Runtime Enhancement And Shell Policy
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| WUI-13 | todo | Refactor shell bootstrap to read baked page context and enhance pre-rendered shell pages | WUI-11, WUI-12 | Runtime startup reads baked template and page-context metadata instead of inventing shell structure or navigation markup from scratch |
-| WUI-14 | todo | Bind interactivity and active-state enhancement onto static navigation HTML | WUI-11, WUI-13 | Shell runtime attaches event handlers, active markers, and other shell-owned behaviors to build-generated navigation markup without rebuilding the navigation DOM |
-| WUI-15 | todo | Keep route mapping shell-owned and driven by shell page policy | WUI-13, WUI-14 | The shell uses one central route or page policy derived from shell-owned page context; modules still do not declare route definitions |
-| WUI-16 | todo | Keep runtime bootstrap narrow and separate from build-generated shell structure | WUI-13 | Live API/bootstrap payloads remain limited to device/runtime state and do not redefine templates, navigation trees, or page ownership |
-| WUI-16A | todo | Implement a shell-owned top navigation frame for static pages | WUI-13, WUI-14, WUI-15 | The runtime enhancement layer treats the top navigation as shell-owned chrome, binds only the required shell behaviors onto build-generated markup, and keeps modules out of top-level shell layout decisions |
-| WUI-16B | todo | Implement shell hamburger menu behavior for constrained layouts | WUI-14, WUI-16A | The shell provides one hamburger menu interaction model for narrow layouts, including open-close state, focus handling, and non-destructive enhancement of the pre-rendered navigation DOM |
-| WUI-16C | todo | Define and implement responsive shell layout policy for desktop, tablet, and phone breakpoints | WUI-13, WUI-16A, WUI-16B | The shell defines explicit desktop, tablet, and phone breakpoint behavior for navigation, page framing, and content layout, and emitted pages plus runtime enhancement stay consistent across those breakpoint classes |
-| WUI-16D | todo | Add a shell-owned settings area entry point and page-policy seam | WUI-15, WUI-16A, WUI-16C | The shell exposes a dedicated settings area entry point, navigation placement, and page-policy seam for future settings pages without handing route ownership or shell composition control to modules |
+| WUI-13 | done | Refactor shell bootstrap to read baked page context and enhance pre-rendered shell pages | WUI-11, WUI-12 | Runtime startup reads baked template and page-context metadata instead of inventing shell structure or navigation markup from scratch |
+| WUI-14 | done | Bind interactivity and active-state enhancement onto static navigation HTML | WUI-11, WUI-13 | Shell runtime attaches event handlers, active markers, and other shell-owned behaviors to build-generated navigation markup without rebuilding the navigation DOM |
+| WUI-15 | done | Keep route mapping shell-owned and driven by shell page policy | WUI-13, WUI-14 | The shell uses one central route or page policy derived from shell-owned page context; modules still do not declare route definitions |
+| WUI-16 | done | Keep runtime bootstrap narrow and separate from build-generated shell structure | WUI-13 | Live API/bootstrap payloads remain limited to device/runtime state and do not redefine templates, navigation trees, or page ownership |
+| WUI-16A | done | Implement a shell-owned top navigation frame for static pages | WUI-13, WUI-14, WUI-15 | The runtime enhancement layer treats the top navigation as shell-owned chrome, binds only the required shell behaviors onto build-generated markup, and keeps modules out of top-level shell layout decisions |
+| WUI-16B | done | Implement shell hamburger menu behavior for constrained layouts | WUI-14, WUI-16A | The shell provides one hamburger menu interaction model for narrow layouts, including open-close state, focus handling, and non-destructive enhancement of the pre-rendered navigation DOM |
+| WUI-16C | done | Define and implement responsive shell layout policy for desktop, tablet, and phone breakpoints | WUI-13, WUI-16A, WUI-16B | The shell defines explicit desktop, tablet, and phone breakpoint behavior for navigation, page framing, and content layout, and emitted pages plus runtime enhancement stay consistent across those breakpoint classes |
+| WUI-16D | done | Add a shell-owned settings area entry point and page-policy seam | WUI-15, WUI-16A, WUI-16C | The shell exposes a dedicated settings area entry point, navigation placement, a generated `/settings/` landing page, and a page-policy seam for future settings pages without handing route ownership or shell composition control to modules |
 
 ## Phase E - Core Frontend Pages And Editing Flows
 
@@ -131,11 +133,9 @@ This backlog does not own:
 1. Land the `web_frontend` build gate first so browser frontend tooling does no work for builds that intentionally omit browser UI support.
 2. Finish the build-time generation pipeline before changing runtime behavior. The shell should not be refactored until navigation manifests, page metadata validation, and static navigation HTML rendering exist.
 3. Land the shell template registry and page metadata validation before trying to emit multiple static pages.
-4. Add module-owned HTML page discovery and explicit Vite page inputs before moving the landing page or defining the core page set.
-5. Move the landing page into `modules/web_frontend/web/` before adding the first `web_frontend` core workflow pages.
-6. Refactor runtime code only after emitted HTML already contains shell-owned navigation markup and baked page context.
-7. Land the first `web_frontend` module core pages next so device info, outputs, segments, palettes, and active palette/effect control all use the same page-policy and hydration model.
-8. Convert existing modules and remove manual shell wiring after the shell-owned core page set exists, then finish with hardening and output verification.
+4. Refactor runtime code only after emitted HTML already contains shell-owned navigation markup and baked page context.
+5. Land the first `web_frontend` module core pages next so device info, outputs, segments, palettes, and active palette/effect control all use the same page-policy and hydration model.
+6. Convert existing modules and remove manual shell wiring after the shell-owned core page set exists, then finish with hardening and output verification.
 
 ## Example Module Page Mapping
 

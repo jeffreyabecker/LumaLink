@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { applyShellHtmlTransform, validatePageMetadata } from '../build/shellHtml.js';
+import { toPublicRoute } from '../build/pageInputs.js';
 
 
 test('applyShellHtmlTransform renders shell navigation and preserves page slot', () => {
@@ -42,12 +43,13 @@ test('applyShellHtmlTransform renders shell navigation and preserves page slot',
     ]
   };
 
-  const result = applyShellHtmlTransform(html, 'web/index.html', manifest);
+  const result = applyShellHtmlTransform(html, 'modules/composite/web/index.html', manifest);
   assert.equal(result.errors.length, 0);
   assert.match(result.html, /data-shell-template="app-shell"/);
   assert.match(result.html, /data-shell-navigation/);
   assert.match(result.html, /Composite/);
   assert.match(result.html, /Render Stream/);
+  assert.match(result.html, /<h1 class="picoled-shell__title">PicoLED UI<\/h1>/);
   assert.match(result.html, /aria-current="page"/);
   assert.match(result.html, /<main id="app" data-shell-slot="page"><\/main>/);
   assert.match(result.html, /import '@modules\/composite\/page\.js';/);
@@ -57,7 +59,7 @@ test('applyShellHtmlTransform renders shell navigation and preserves page slot',
 test('validatePageMetadata rejects unknown shell template and page ids', () => {
   const errors = validatePageMetadata(
     {
-      pagePath: 'web/index.html',
+      pagePath: 'modules/composite/web/index.html',
       shellTemplate: 'missing-template',
       navRoot: 'root.tools',
       currentPage: 'tools.unknown',
@@ -79,4 +81,274 @@ test('validatePageMetadata rejects unknown shell template and page ids', () => {
     errors.map((error) => error.code),
     ['unknown-shell-template', 'unknown-current-page']
   );
+});
+
+
+test('applyShellHtmlTransform renders shell navigation links from shell-owned route policy', () => {
+  const html = `<!doctype html>
+<html lang="en">
+<head>
+  <meta name="picoled:shell-template" content="app-shell" />
+  <meta name="picoled:nav-root" content="root.tools" />
+  <meta name="picoled:current-page" content="tools.composite" />
+  <title>PicoLED UI</title>
+</head>
+<body>
+  <main id="app" data-shell-slot="page"></main>
+</body>
+</html>`;
+
+  const manifest = {
+    entries: [
+      {
+        id: 'tools.composite',
+        label: 'Composite',
+        parentId: 'root.tools',
+        order: 30,
+        sourceModule: 'composite'
+      }
+    ]
+  };
+
+  const result = applyShellHtmlTransform(
+    html,
+    'modules/composite/web/index.html',
+    manifest,
+    new Map([['tools.composite', toPublicRoute('tools/composite/index.html')]])
+  );
+
+  assert.equal(result.errors.length, 0);
+  assert.match(result.html, /href="\/tools\/composite\/"/);
+});
+
+
+test('applyShellHtmlTransform exposes shell-owned settings entry point when settings route exists', () => {
+  const html = `<!doctype html>
+<html lang="en">
+<head>
+  <meta name="picoled:shell-template" content="app-shell" />
+  <meta name="picoled:nav-root" content="root.home" />
+  <meta name="picoled:current-page" content="home.overview" />
+  <title>PicoLED UI</title>
+</head>
+<body>
+  <main id="app" data-shell-slot="page"></main>
+</body>
+</html>`;
+
+  const manifest = {
+    entries: [
+      {
+        id: 'home.overview',
+        label: 'Overview',
+        parentId: 'root.home',
+        order: 10,
+        sourceModule: 'web_frontend'
+      },
+      {
+        id: 'settings.overview',
+        label: 'Settings',
+        parentId: 'root.settings',
+        order: 10,
+        sourceModule: 'web_frontend'
+      }
+    ]
+  };
+
+  const result = applyShellHtmlTransform(
+    html,
+    'modules/web_frontend/web/index.html',
+    manifest,
+    new Map([
+      ['home.overview', toPublicRoute('index.html')],
+      ['settings.overview', toPublicRoute('settings/index.html')]
+    ])
+  );
+
+  assert.equal(result.errors.length, 0);
+  assert.match(result.html, /data-shell-settings-entry/);
+  assert.match(result.html, /href="\/settings\/"/);
+});
+
+
+test('applyShellHtmlTransform lets pages override shell title separately from the document title', () => {
+  const html = `<!doctype html>
+<html lang="en">
+<head>
+  <meta name="picoled:shell-template" content="app-shell" />
+  <meta name="picoled:shell-title" content="Control Center" />
+  <meta name="picoled:nav-root" content="root.settings" />
+  <meta name="picoled:current-page" content="settings.overview" />
+  <title>PicoLED Settings</title>
+</head>
+<body>
+  <main id="app" data-shell-slot="page"></main>
+</body>
+</html>`;
+
+  const manifest = {
+    entries: [
+      {
+        id: 'settings.overview',
+        label: 'Settings',
+        parentId: 'root.settings',
+        order: 10,
+        sourceModule: 'web_frontend'
+      }
+    ]
+  };
+
+  const result = applyShellHtmlTransform(
+    html,
+    'modules/web_frontend/web/settings/index.html',
+    manifest,
+    new Map([['settings.overview', toPublicRoute('settings/index.html')]])
+  );
+
+  assert.equal(result.errors.length, 0);
+  assert.match(result.html, /<title>PicoLED Settings<\/title>/);
+  assert.match(result.html, /<h1 class="picoled-shell__title">Control Center<\/h1>/);
+});
+
+
+test('applyShellHtmlTransform calculates a fallback title when the page provides none', () => {
+  const html = `<!doctype html>
+<html lang="en">
+<head>
+  <meta name="picoled:shell-template" content="app-shell" />
+  <meta name="picoled:nav-root" content="root.tools" />
+  <meta name="picoled:current-page" content="tools.composite" />
+</head>
+<body>
+  <main id="app" data-shell-slot="page"></main>
+</body>
+</html>`;
+
+  const manifest = {
+    entries: [
+      {
+        id: 'tools.composite',
+        label: 'Composite',
+        parentId: 'root.tools',
+        order: 10,
+        sourceModule: 'composite'
+      }
+    ]
+  };
+
+  const result = applyShellHtmlTransform(
+    html,
+    'modules/composite/web/tools/composite/index.html',
+    manifest,
+    new Map([['tools.composite', toPublicRoute('tools/composite/index.html')]])
+  );
+
+  assert.equal(result.errors.length, 0);
+  assert.match(result.html, /<title>Composite Tools Composite<\/title>/);
+  assert.match(result.html, /<h1 class="picoled-shell__title">Composite Tools Composite<\/h1>/);
+  assert.match(result.html, /data-shell-default-icon="shooting-star"/);
+  assert.match(result.html, /rel="icon"/);
+  assert.match(result.html, /%F0%9F%8C%A0/);
+});
+
+
+test('applyShellHtmlTransform preserves a page-provided icon instead of injecting the default icon', () => {
+  const html = `<!doctype html>
+<html lang="en">
+<head>
+  <meta name="picoled:shell-template" content="app-shell" />
+  <meta name="picoled:nav-root" content="root.home" />
+  <meta name="picoled:current-page" content="home.overview" />
+  <title>PicoLED Home</title>
+  <link rel="icon" href="/custom.ico" />
+</head>
+<body>
+  <main id="app" data-shell-slot="page"></main>
+</body>
+</html>`;
+
+  const manifest = {
+    entries: [
+      {
+        id: 'home.overview',
+        label: 'Overview',
+        parentId: 'root.home',
+        order: 10,
+        sourceModule: 'web_frontend'
+      }
+    ]
+  };
+
+  const result = applyShellHtmlTransform(
+    html,
+    'modules/web_frontend/web/index.html',
+    manifest,
+    new Map([['home.overview', toPublicRoute('index.html')]])
+  );
+
+  assert.equal(result.errors.length, 0);
+  assert.match(result.html, /<link rel="icon" href="\/custom\.ico">/);
+  assert.doesNotMatch(result.html, /data-shell-default-icon="shooting-star"/);
+});
+
+
+test('applyShellHtmlTransform renders a shell-owned settings overview from registered module settings pages', () => {
+  const html = `<!doctype html>
+<html lang="en">
+<head>
+  <meta name="picoled:shell-template" content="app-shell" />
+  <meta name="picoled:nav-root" content="root.settings" />
+  <meta name="picoled:current-page" content="settings.overview" />
+  <title>PicoLED Settings</title>
+</head>
+<body>
+  <main id="app" data-shell-slot="page"></main>
+</body>
+</html>`;
+
+  const manifest = {
+    entries: [
+      {
+        id: 'settings.overview',
+        label: 'Settings',
+        parentId: 'root.settings',
+        order: 10,
+        sourceModule: 'shell'
+      },
+      {
+        id: 'settings.device',
+        label: 'Device',
+        parentId: 'root.settings',
+        order: 20,
+        sourceModule: 'web_frontend'
+      },
+      {
+        id: 'settings.palette.catalog',
+        label: 'Palette Catalog',
+        parentId: 'settings.device',
+        order: 30,
+        sourceModule: 'effects_core'
+      }
+    ]
+  };
+
+  const result = applyShellHtmlTransform(
+    html,
+    'web/generated/shell-pages/settings/index.html',
+    manifest,
+    new Map([
+      ['settings.overview', toPublicRoute('settings/index.html')],
+      ['settings.device', toPublicRoute('settings/device/index.html')],
+      ['settings.palette.catalog', toPublicRoute('settings/palettes/index.html')]
+    ])
+  );
+
+  assert.equal(result.errors.length, 0);
+  assert.match(result.html, /Available settings pages/);
+  assert.match(result.html, /This shell-owned page is generated from the settings routes contributed by enabled modules\./);
+  assert.match(result.html, /href="\/settings\/device\/"/);
+  assert.match(result.html, /href="\/settings\/palettes\/"/);
+  assert.match(result.html, /Web Frontend/);
+  assert.match(result.html, /Effects Core/);
+  assert.match(result.html, /Device/);
 });

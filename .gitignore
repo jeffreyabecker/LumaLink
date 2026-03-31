@@ -7,6 +7,7 @@ data/www/manifest.json
 
 # Node artifacts
 web/node_modules/
+web/generated/pages/
 
 .tmp-link
 .tmp_native_tests.log

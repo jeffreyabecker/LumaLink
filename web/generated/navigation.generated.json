@@ -4,6 +4,20 @@
   "target": "pico2w",
   "entries": [
     {
+      "id": "home.overview",
+      "label": "Overview",
+      "parentId": "root.home",
+      "order": 10,
+      "sourceModule": "web_frontend"
+    },
+    {
+      "id": "settings.overview",
+      "label": "Settings",
+      "parentId": "root.settings",
+      "order": 10,
+      "sourceModule": "shell"
+    },
+    {
       "id": "tools.composite",
       "label": "Composite",
       "parentId": "root.tools",

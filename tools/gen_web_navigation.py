@@ -38,6 +38,49 @@ def _is_shell_root_navigation_id(value: str) -> bool:
     return value.startswith("root.")
 
 
+def _append_shell_navigation_entries(entries: list[dict], entry_by_id: dict[str, dict], order_slots: dict[tuple[str, int], dict]) -> None:
+    shell_entries = [
+        {
+            "id": "settings.overview",
+            "label": "Settings",
+            "parentId": "root.settings",
+            "order": 10,
+            "sourceModule": "shell",
+        }
+    ]
+
+    for entry_record in shell_entries:
+        navigation_id = entry_record["id"]
+        parent_id = entry_record["parentId"]
+        order = entry_record["order"]
+
+        existing_entry = entry_by_id.get(navigation_id)
+        if existing_entry is not None:
+            _fail(
+                "duplicate-navigation-id",
+                "Duplicate navigation id "
+                f"'{navigation_id}' declared by modules '{existing_entry['sourceModule']}' and the shell",
+                source_module=existing_entry["sourceModule"],
+                field="web.navigation[].id",
+            )
+
+        order_slot = (parent_id, order)
+        existing_order = order_slots.get(order_slot)
+        if existing_order is not None:
+            _fail(
+                "navigation-order-conflict",
+                "Navigation ordering conflict under parent "
+                f"'{parent_id}' at order {order}: modules '{existing_order['sourceModule']}' "
+                "and the shell both declare that slot",
+                source_module=existing_order["sourceModule"],
+                field="web.navigation[].order",
+            )
+
+        entries.append(entry_record)
+        entry_by_id[navigation_id] = entry_record
+        order_slots[order_slot] = entry_record
+
+
 def _validate_navigation_item(item: object, metadata_path: Path, index: int) -> dict:
     if not isinstance(item, dict):
         _fail(
@@ -181,6 +224,8 @@ def _collect_navigation_entries(repo_root: Path, target: str | None) -> list[dic
             entries.append(entry_record)
             entry_by_id[navigation_id] = entry_record
             order_slots[order_slot] = entry_record
+
+    _append_shell_navigation_entries(entries, entry_by_id, order_slots)
 
     entry_ids = {entry["id"] for entry in entries}
     for entry in entries:
