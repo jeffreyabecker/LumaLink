@@ -312,6 +312,7 @@ test('resolveShellBreakpoint returns desktop tablet and phone bands', () => {
 test('resolveShellArea returns primary and settings areas', () => {
   assert.equal(resolveShellArea('root.home'), 'primary');
   assert.equal(resolveShellArea('root.settings'), 'settings');
+  assert.equal(resolveShellArea('root.unknown'), 'unknown');
 });
 
 

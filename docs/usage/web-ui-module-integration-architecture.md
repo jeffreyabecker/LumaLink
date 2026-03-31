@@ -435,6 +435,57 @@ Suggested generated shape:
 ```json
 {
   "contractVersion": 1,
+  "roots": [
+    {
+      "id": "root.home",
+      "destinationId": "home",
+      "label": "Home",
+      "order": 10,
+      "shellArea": "primary"
+    },
+    {
+      "id": "root.effects",
+      "destinationId": "effects",
+      "label": "Effects",
+      "order": 20,
+      "shellArea": "primary"
+    },
+    {
+      "id": "root.palettes",
+      "destinationId": "palettes",
+      "label": "Palettes",
+      "order": 30,
+      "shellArea": "primary"
+    },
+    {
+      "id": "root.segments",
+      "destinationId": "segments",
+      "label": "Segments",
+      "order": 40,
+      "shellArea": "primary"
+    },
+    {
+      "id": "root.library",
+      "destinationId": "library",
+      "label": "Library",
+      "order": 50,
+      "shellArea": "primary"
+    },
+    {
+      "id": "root.settings",
+      "destinationId": "settings",
+      "label": "Settings",
+      "order": 60,
+      "shellArea": "settings"
+    },
+    {
+      "id": "root.tools",
+      "destinationId": "tools",
+      "label": "Tools",
+      "order": 70,
+      "shellArea": "primary"
+    }
+  ],
   "entries": [
     {
       "id": "settings.http",
@@ -503,6 +554,8 @@ Suggested shape:
 
 Keep navigation entries flat. The shell should build the displayed hierarchy from a validated flat list rather than consume a second nested representation.
 
+The shell should also publish one stable top-level destination map in the same manifest. The current frozen shell roots are Home, Effects, Palettes, Segments, Library, Settings, and Tools. Modules may contribute pages under those roots, but they do not define new top-level shell destinations.
+
 #### Diagnostics Artifact
 
 Suggested shape:
@@ -535,7 +588,7 @@ The generator should consume only:
 - each selected module's `module.json`,
 - each selected module's `web/` directory,
 - `web.navigation[]`,
-- shell-owned root navigation ids,
+- one shell-owned root destination map covering Home, Effects, Palettes, Segments, Library, Settings, and Tools,
 - strict validation rules.
 
 It should not consume route definitions, theme tokens, or slot metadata in this first contract.

@@ -23,7 +23,7 @@ The build-time shell and responsive runtime seams already exist, but they stop w
 
 - Shell-owned page metadata, static navigation generation, and responsive shell enhancement are already in place.
 - The current shell can frame pages and bind navigation behavior, but it does not yet implement the proposed header, global control strip, notifications region, or override surfaces.
-- The current top-level navigation does not yet reflect the proposed Home, Effects, Palettes, Segments, Library, Settings, and Tools model.
+- The shell destination map is now frozen in generated metadata, but the rendered shell navigation does not yet reflect the full proposed Home, Effects, Palettes, Segments, Library, Settings, and Tools experience.
 - The shell does not yet own a compact mobile More surface for lower-frequency destinations.
 - The shell does not yet hydrate itself from a compact overview payload or capability hints.
 - The shell does not yet distinguish runtime-facing composite availability from advanced composite editor availability.
@@ -59,7 +59,7 @@ This backlog does not own:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| SHX-01 | todo | Freeze the shell-owned top-level destination map | none | The shell documents and implements one stable destination map covering Home, Effects, Palettes, Segments, Library, Settings, and Tools |
+| SHX-01 | done | Freeze the shell-owned top-level destination map | none | The shell documents and implements one stable destination map covering Home, Effects, Palettes, Segments, Library, Settings, and Tools |
 | SHX-02 | todo | Define mobile bottom-nav versus More-surface rules for the destination map | SHX-01 | The shell has one documented and implemented policy for which destinations appear in phone bottom navigation and which route through More |
 | SHX-03 | todo | Update generated navigation metadata and shell page policy to reflect the new IA | SHX-01, SHX-02 | Shell-owned navigation generation and page policy expose the intended destination hierarchy without handing route ownership to modules |
 

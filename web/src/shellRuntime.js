@@ -1,3 +1,7 @@
+import { resolveShellArea } from './shellRoots.js';
+
+export { resolveShellArea } from './shellRoots.js';
+
 export function readShellContext(documentRef = document)
 {
   const shellRoot = documentRef.querySelector('[data-shell-template][data-nav-root][data-current-page]');
@@ -40,11 +44,6 @@ export function resolveShellBreakpoint(windowRef)
   }
 
   return 'desktop';
-}
-
-export function resolveShellArea(navRoot)
-{
-  return navRoot === 'root.settings' ? 'settings' : 'primary';
 }
 
 function setNavigationExpandedState(context, expanded)

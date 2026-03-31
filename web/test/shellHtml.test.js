@@ -84,6 +84,34 @@ test('validatePageMetadata rejects unknown shell template and page ids', () => {
 });
 
 
+test('validatePageMetadata rejects unknown shell nav roots even with a root prefix', () => {
+  const errors = validatePageMetadata(
+    {
+      pagePath: 'modules/composite/web/index.html',
+      shellTemplate: 'app-shell',
+      navRoot: 'root.unknown',
+      currentPage: 'tools.composite',
+    },
+    {
+      entries: [
+        {
+          id: 'tools.composite',
+          label: 'Composite',
+          parentId: 'root.tools',
+          order: 30,
+          sourceModule: 'composite'
+        }
+      ]
+    }
+  );
+
+  assert.deepEqual(
+    errors.map((error) => error.code),
+    ['invalid-nav-root']
+  );
+});
+
+
 test('applyShellHtmlTransform renders shell navigation links from shell-owned route policy', () => {
   const html = `<!doctype html>
 <html lang="en">

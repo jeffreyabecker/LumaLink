@@ -4,6 +4,13 @@ import { fileURLToPath } from 'node:url';
 import posthtml from 'posthtml';
 import { render } from 'posthtml-render';
 
+import {
+  buildShellRootLookup,
+  resolveShellArea,
+  resolveShellRootLabel,
+  shellRootDefinitions,
+} from '../src/shellRoots.js';
+
 const shellIncludeRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'include');
 const defaultAppIconHref = 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Ctext x=%2250%25%22 y=%2250%25%22 dominant-baseline=%22central%22 text-anchor=%22middle%22 font-size=%2252%22%3E%F0%9F%8C%A0%3C/text%3E%3C/svg%3E';
 
@@ -352,6 +359,17 @@ function buildEntryLookup(entries)
   return new Map(entries.map((entry) => [entry.id, entry]));
 }
 
+function resolveNavigationRoots(navigationManifest)
+{
+  const manifestRoots = navigationManifest?.roots;
+  if (Array.isArray(manifestRoots) && manifestRoots.length > 0)
+  {
+    return manifestRoots;
+  }
+
+  return shellRootDefinitions;
+}
+
 function buildChildrenLookup(entries)
 {
   const children = new Map();
@@ -469,11 +487,12 @@ function getAncestorIds(entryLookup, entryId)
   return ancestorIds;
 }
 
-function renderNavigationNodes(entries, navRoot, currentPage, routeByPageId = new Map())
+function renderNavigationNodes(entries, navRoot, currentPage, routeByPageId = new Map(), rootLookup = buildShellRootLookup())
 {
   const entryLookup = buildEntryLookup(entries);
   const childrenLookup = buildChildrenLookup(entries);
   const activeTrail = getAncestorIds(entryLookup, currentPage);
+  const navRootLabel = resolveShellRootLabel(navRoot, rootLookup) ?? toLabelFragment(navRoot.replace(/^root\./, ''));
 
   const renderBranch = (parentId) => {
     const branchEntries = childrenLookup.get(parentId) ?? [];
@@ -518,14 +537,14 @@ function renderNavigationNodes(entries, navRoot, currentPage, routeByPageId = ne
   };
 
   return [
-    createElement('div', { class: 'picoled-shell__nav-header' }, [toLabelFragment(navRoot.replace(/^root\./, ''))]),
+    createElement('div', { class: 'picoled-shell__nav-header' }, [navRootLabel]),
     ...renderBranch(navRoot),
   ];
 }
 
-export function renderNavigationHtml(entries, navRoot, currentPage, routeByPageId = new Map())
+export function renderNavigationHtml(entries, navRoot, currentPage, routeByPageId = new Map(), rootLookup = buildShellRootLookup())
 {
-  const navigationNodes = renderNavigationNodes(entries, navRoot, currentPage, routeByPageId);
+  const navigationNodes = renderNavigationNodes(entries, navRoot, currentPage, routeByPageId, rootLookup);
   return render(navigationNodes);
 }
 
@@ -565,7 +584,7 @@ export const shellTemplateRegistry = {
       titleSlot.content = [pageContext.resolvedShellTitle];
 
       delete navRootLabelSlot.attrs['data-shell-template-slot'];
-      navRootLabelSlot.content = [toLabelFragment(pageContext.navRoot.replace(/^root\./, ''))];
+      navRootLabelSlot.content = [pagePolicy.navRootLabel];
 
       delete navigationSlot.attrs['data-shell-template-slot'];
       navigationSlot.content = cloneNodes(navigationNodes);
@@ -598,6 +617,7 @@ export function validatePageMetadata(pageContext, navigationManifest)
   const errors = [];
   const pagePath = pageContext.pagePath;
   const entryLookup = buildEntryLookup(navigationManifest.entries ?? []);
+  const rootLookup = buildShellRootLookup(resolveNavigationRoots(navigationManifest));
 
   if (!pageContext.shellTemplate)
   {
@@ -621,9 +641,9 @@ export function validatePageMetadata(pageContext, navigationManifest)
       field: 'picoled:nav-root',
     }));
   }
-  else if (!pageContext.navRoot.startsWith('root.'))
+  else if (!rootLookup.has(pageContext.navRoot))
   {
-    errors.push(createDiagnostic('invalid-nav-root', `Invalid nav root '${pageContext.navRoot}'.`, {
+    errors.push(createDiagnostic('invalid-nav-root', `Unknown shell nav root '${pageContext.navRoot}'.`, {
       pagePath,
       field: 'picoled:nav-root',
     }));
@@ -685,6 +705,7 @@ export function validatePageMetadata(pageContext, navigationManifest)
 export function applyShellHtmlTransform(html, pagePath, navigationManifest, routeByPageId = new Map())
 {
   const pageContext = parsePageMetadata(html, pagePath);
+  const rootLookup = buildShellRootLookup(resolveNavigationRoots(navigationManifest));
   pageContext.resolvedShellTitle = pageContext.shellTitle || pageContext.documentTitle || inferTitleFromPagePath(pagePath);
   pageContext.resolvedDocumentTitle = pageContext.documentTitle || pageContext.resolvedShellTitle;
   const errors = validatePageMetadata(pageContext, navigationManifest);
@@ -741,14 +762,16 @@ export function applyShellHtmlTransform(html, pagePath, navigationManifest, rout
     ? renderSettingsOverviewNodes(navigationManifest.entries ?? [], routeByPageId)
     : pageNodes;
   const pagePolicy = {
-    shellArea: pageContext.navRoot === 'root.settings' ? 'settings' : 'primary',
+    shellArea: resolveShellArea(pageContext.navRoot, rootLookup),
+    navRootLabel: resolveShellRootLabel(pageContext.navRoot, rootLookup) ?? toLabelFragment(pageContext.navRoot.replace(/^root\./, '')),
     settingsEntryRoute: routeByPageId.get('settings.overview') ?? null,
   };
   const navigationNodes = renderNavigationNodes(
     navigationManifest.entries ?? [],
     pageContext.navRoot,
     pageContext.currentPage,
-    routeByPageId
+    routeByPageId,
+    rootLookup
   );
   const template = shellTemplateRegistry[pageContext.shellTemplate];
 
