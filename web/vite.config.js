@@ -2,6 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { defineConfig } from 'vite';
 
+import { createShellHtmlPlugin } from './build/shellHtml.js';
+
 function loadModuleAliases()
 {
   const repoRoot = path.resolve(__dirname, '..');
@@ -19,7 +21,15 @@ function loadModuleAliases()
   }));
 }
 
+const repoRoot = path.resolve(__dirname, '..');
+
 export default defineConfig({
+  plugins: [
+    createShellHtmlPlugin({
+      webRoot: __dirname,
+      repoRoot,
+    })
+  ],
   resolve: {
     alias: loadModuleAliases()
   },

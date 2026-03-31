@@ -18,9 +18,9 @@ The repo now has the contract and architecture foundation for the static-generat
 - `web/vite.config.js` already consumes the generated alias file and resolves `@modules/<name>` imports at build time.
 - `docs/schemas/module.schema.json` now supports the minimal `web.entry` plus `web.navigation[]` contract.
 - The architecture doc now defines shell-owned templates, page metadata tags, build-time static navigation HTML generation, and browser-side enhancement rather than browser-side composition.
-- The intended architecture now explicitly treats the entire browser frontend build as gated by the `web_frontend` module, and the current build tooling now enforces that gate for alias generation, navigation manifest generation, and Vite entry flows.
-- Implementation is still behind the architecture: there is no generated diagnostics artifact, no shell template registry consumed by build tooling, no HTML transform that applies templates, and no build-time rendering of navigation HTML into emitted pages.
-- `web/index.html` is still a minimal shell entry and `web/src/app.js` still represents a hand-wired shell rather than a build-time rendered static page pipeline.
+- The intended architecture now explicitly treats the entire browser frontend build as gated by the `web_frontend` module, and the current build tooling now enforces that gate for alias generation, navigation manifest generation, diagnostics emission, and Vite entry flows.
+- The shell now exposes a build-time template registry, validates page metadata during Vite HTML transforms, and renders static shell navigation HTML into emitted pages before runtime enhancement.
+- `web/index.html` now declares shell-owned page metadata and slot markup, while `web/src/app.js` still represents a hand-wired page body that Phase C will narrow to runtime enhancement responsibilities.
 
 This backlog replaces the earlier runtime-registry framing with the current static-generation model.
 
@@ -74,11 +74,11 @@ This backlog does not own:
 |---|---|---|---|---|
 | WUI-06 | done | Implement `web_frontend` gating for browser frontend generators and Vite flows | WUI-05A | Build tooling checks the selected module set first, skips browser frontend generation and Vite work when `web_frontend` is disabled, and runs the normal browser pipeline only when it is enabled |
 | WUI-07 | done | Generate a validated navigation manifest from module metadata | WUI-02, WUI-03, WUI-04, WUI-06 | Build tooling reads the selected modules and emits `web/src/modules/navigation.generated.json` with a validated flat `entries[]` list that includes `id`, `label`, `parentId`, `order`, and `sourceModule` |
-| WUI-08 | todo | Generate diagnostics artifacts and fail-fast build errors for invalid inputs | WUI-03, WUI-04, WUI-07 | Build tooling emits `web/src/modules/navigation-diagnostics.generated.json` with actionable error records and aborts the build on invalid navigation metadata, missing entry files, invalid page metadata, or unknown shell templates |
-| WUI-09 | todo | Implement a shell-owned template registry for build tooling | WUI-05 | The shell exposes a small registry of stable template ids and layout transforms that build tooling can use to apply page templates without involving module metadata |
-| WUI-10 | todo | Implement page metadata parsing and validation for HTML entries | WUI-05, WUI-09 | Build tooling reads each HTML entry's `picoled:shell-template`, `picoled:nav-root`, and `picoled:current-page` metadata, validates it against shell policy and generated navigation state, and aborts on invalid declarations |
-| WUI-11 | todo | Render static navigation HTML into emitted pages at build time | WUI-07, WUI-09, WUI-10 | The build renders shell-owned navigation markup from `navigation.generated.json` plus page context and injects it into emitted HTML pages before the final bundle is written |
-| WUI-12 | todo | Integrate manifest generation and HTML transforms into normal Vite flows | WUI-06, WUI-08, WUI-09, WUI-10, WUI-11 | `dev`, `build`, and related flows refresh artifacts, apply shell templates, and emit deterministic HTML without requiring handwritten per-page post-processing |
+| WUI-08 | done | Generate diagnostics artifacts and fail-fast build errors for invalid inputs | WUI-03, WUI-04, WUI-07 | Build tooling emits `web/src/modules/navigation-diagnostics.generated.json` with actionable error records and aborts the build on invalid navigation metadata, missing entry files, invalid page metadata, or unknown shell templates |
+| WUI-09 | done | Implement a shell-owned template registry for build tooling | WUI-05 | The shell exposes a small registry of stable template ids and layout transforms that build tooling can use to apply page templates without involving module metadata |
+| WUI-10 | done | Implement page metadata parsing and validation for HTML entries | WUI-05, WUI-09 | Build tooling reads each HTML entry's `picoled:shell-template`, `picoled:nav-root`, and `picoled:current-page` metadata, validates it against shell policy and generated navigation state, and aborts on invalid declarations |
+| WUI-11 | done | Render static navigation HTML into emitted pages at build time | WUI-07, WUI-09, WUI-10 | The build renders shell-owned navigation markup from `navigation.generated.json` plus page context and injects it into emitted HTML pages before the final bundle is written |
+| WUI-12 | done | Integrate manifest generation and HTML transforms into normal Vite flows | WUI-06, WUI-08, WUI-09, WUI-10, WUI-11 | `dev`, `build`, and related flows refresh artifacts, apply shell templates, and emit deterministic HTML without requiring handwritten per-page post-processing |
 
 ## Phase C - Runtime Enhancement And Shell Policy
 
@@ -104,12 +104,12 @@ This backlog does not own:
 | WUI-21 | todo | Implement `web_frontend` module current palette and effect selection flows | WUI-13, WUI-15, WUI-16, WUI-20 | The `web_frontend` module exposes shell-owned controls for viewing and changing the active palette and effect using the intended runtime control surfaces, with live state hydration and clear ownership boundaries |
 | WUI-22 | todo | Define `web_frontend` module page entry conventions and document the new core page set | WUI-05, WUI-09, WUI-10, WUI-17, WUI-18, WUI-19, WUI-20, WUI-21 | The repo has one documented convention for `web_frontend` module HTML entry pages, template selection, page metadata tags, shell slots, and the initial core page inventory for device, outputs, segments, palettes, and effect/palette selection |
 
-## Phase E - Rollout And Migration
+## Phase E - Render Stream Frontend
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| WUI-23 | todo | Convert existing web-capable modules to declarative frontend metadata | WUI-02, WUI-07, WUI-12 | Current modules with web code, starting with `composite` and `render_stream`, publish nav items and a coarse web entry through metadata instead of relying on shell-local knowledge |
-| WUI-24 | todo | Remove obsolete runtime nav construction and manual shell wiring | WUI-11, WUI-13, WUI-14, WUI-23 | Manual shell code that builds navigation structure or hard-wires module integration is deleted once build-time rendering and runtime enhancement cover the same behavior |
+| WUI-23 | todo | Implement `render_stream` module front-end page that subscribes to the current render stream | WUI-13, WUI-14, WUI-16C | `render_stream` exposes a declarative `web.entry` page that the shell emits; the page subscribes to the current render stream feed (via the planned runtime API/bootstrap) and renders live frame or stream metadata without redefining shell routing or templates |
+| WUI-24 | todo | Integrate `render_stream` front-end page into generated navigation and runtime enhancement | WUI-07, WUI-11, WUI-23 | The navigation manifest includes the `render_stream` page entry, the static nav HTML contains the entry, and the shell runtime binds the subscription lifecycle (start/stop) and active-state markers without moving route ownership to the module |
 
 ## Phase F - Validation And Delivery Hardening
 

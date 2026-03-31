@@ -9,10 +9,24 @@ import sys
 from pathlib import Path
 
 from module_config import has_selected_module, load_selected_modules
+from web_build_diagnostics import WebBuildDiagnosticError, write_diagnostics_file
 
 
-def _fail(message: str) -> None:
-    raise ValueError(message)
+def _fail(
+    code: str,
+    message: str,
+    *,
+    source_module: str | None = None,
+    metadata_path: Path | None = None,
+    field: str | None = None,
+) -> None:
+    raise WebBuildDiagnosticError(
+        code,
+        message,
+        source_module=source_module,
+        metadata_path=metadata_path,
+        field=field,
+    )
 
 
 def _load_json(path: Path) -> dict:
@@ -26,12 +40,22 @@ def _is_shell_root_navigation_id(value: str) -> bool:
 
 def _validate_navigation_item(item: object, metadata_path: Path, index: int) -> dict:
     if not isinstance(item, dict):
-        _fail(f"Module navigation item {index} in {metadata_path} must be an object")
+        _fail(
+            "invalid-navigation-item",
+            f"Module navigation item {index} in {metadata_path} must be an object",
+            metadata_path=metadata_path,
+            field=f"web.navigation[{index}]",
+        )
 
     required_fields = ("id", "label", "parentId", "order")
     for field in required_fields:
         if field not in item:
-            _fail(f"Module navigation item {index} in {metadata_path} is missing '{field}'")
+            _fail(
+                "invalid-navigation-item",
+                f"Module navigation item {index} in {metadata_path} is missing '{field}'",
+                metadata_path=metadata_path,
+                field=f"web.navigation[{index}].{field}",
+            )
 
     entry_id = item.get("id")
     label = item.get("label")
@@ -39,13 +63,33 @@ def _validate_navigation_item(item: object, metadata_path: Path, index: int) -> 
     order = item.get("order")
 
     if not isinstance(entry_id, str) or not entry_id:
-        _fail(f"Module navigation item {index} in {metadata_path} has invalid 'id'")
+        _fail(
+            "invalid-navigation-item",
+            f"Module navigation item {index} in {metadata_path} has invalid 'id'",
+            metadata_path=metadata_path,
+            field=f"web.navigation[{index}].id",
+        )
     if not isinstance(label, str) or not label:
-        _fail(f"Module navigation item {index} in {metadata_path} has invalid 'label'")
+        _fail(
+            "invalid-navigation-item",
+            f"Module navigation item {index} in {metadata_path} has invalid 'label'",
+            metadata_path=metadata_path,
+            field=f"web.navigation[{index}].label",
+        )
     if not isinstance(parent_id, str) or not parent_id:
-        _fail(f"Module navigation item {index} in {metadata_path} has invalid 'parentId'")
+        _fail(
+            "invalid-navigation-item",
+            f"Module navigation item {index} in {metadata_path} has invalid 'parentId'",
+            metadata_path=metadata_path,
+            field=f"web.navigation[{index}].parentId",
+        )
     if not isinstance(order, int):
-        _fail(f"Module navigation item {index} in {metadata_path} has invalid 'order'")
+        _fail(
+            "invalid-navigation-item",
+            f"Module navigation item {index} in {metadata_path} has invalid 'order'",
+            metadata_path=metadata_path,
+            field=f"web.navigation[{index}].order",
+        )
 
     return {
         "id": entry_id,
@@ -64,7 +108,12 @@ def _collect_navigation_entries(repo_root: Path, target: str | None) -> list[dic
     for spec in selected_modules:
         metadata_path = repo_root / spec.path / "module.json"
         if not metadata_path.exists():
-            _fail(f"Missing module metadata for '{spec.name}': expected {metadata_path}")
+            _fail(
+                "missing-module-metadata",
+                f"Missing module metadata for '{spec.name}': expected {metadata_path}",
+                source_module=spec.name,
+                metadata_path=metadata_path,
+            )
 
         metadata = _load_json(metadata_path)
         web = metadata.get("web")
@@ -78,10 +127,21 @@ def _collect_navigation_entries(repo_root: Path, target: str | None) -> list[dic
         entry = web.get("entry")
         if not isinstance(entry, str) or not entry:
             _fail(
+                "invalid-web-entry",
                 f"Module '{spec.name}' declares web.navigation in {metadata_path} but has no valid web.entry"
+                ,
+                source_module=spec.name,
+                metadata_path=metadata_path,
+                field="web.entry",
             )
         if not isinstance(navigation, list):
-            _fail(f"Module '{spec.name}' has invalid web.navigation in {metadata_path}")
+            _fail(
+                "invalid-navigation-item",
+                f"Module '{spec.name}' has invalid web.navigation in {metadata_path}",
+                source_module=spec.name,
+                metadata_path=metadata_path,
+                field="web.navigation",
+            )
 
         for index, raw_item in enumerate(navigation):
             navigation_item = _validate_navigation_item(raw_item, metadata_path, index)
@@ -92,17 +152,27 @@ def _collect_navigation_entries(repo_root: Path, target: str | None) -> list[dic
             existing_entry = entry_by_id.get(navigation_id)
             if existing_entry is not None:
                 _fail(
+                    "duplicate-navigation-id",
                     "Duplicate navigation id "
                     f"'{navigation_id}' declared by modules '{existing_entry['sourceModule']}' and '{spec.name}'"
+                    ,
+                    source_module=spec.name,
+                    metadata_path=metadata_path,
+                    field=f"web.navigation[{index}].id",
                 )
 
             order_slot = (parent_id, order)
             existing_order = order_slots.get(order_slot)
             if existing_order is not None:
                 _fail(
+                    "navigation-order-conflict",
                     "Navigation ordering conflict under parent "
                     f"'{parent_id}' at order {order}: modules '{existing_order['sourceModule']}' "
                     f"and '{spec.name}' both declare that slot"
+                    ,
+                    source_module=spec.name,
+                    metadata_path=metadata_path,
+                    field=f"web.navigation[{index}].order",
                 )
 
             entry_record = {
@@ -117,10 +187,17 @@ def _collect_navigation_entries(repo_root: Path, target: str | None) -> list[dic
     for entry in entries:
         parent_id = entry["parentId"]
         if parent_id == entry["id"]:
-            _fail(f"Navigation entry '{entry['id']}' cannot parent itself")
+            _fail(
+                "invalid-navigation-parent",
+                f"Navigation entry '{entry['id']}' cannot parent itself",
+                source_module=entry["sourceModule"],
+            )
         if not _is_shell_root_navigation_id(parent_id) and parent_id not in entry_ids:
             _fail(
+                "unknown-navigation-parent",
                 f"Navigation entry '{entry['id']}' references unknown parent '{parent_id}'"
+                ,
+                source_module=entry["sourceModule"],
             )
 
     parent_map = {
@@ -133,7 +210,12 @@ def _collect_navigation_entries(repo_root: Path, target: str | None) -> list[dic
     def visit(entry_id: str) -> None:
         state = visited.get(entry_id, 0)
         if state == 1:
-            _fail(f"Navigation cycle detected at '{entry_id}'")
+            entry = entry_by_id.get(entry_id, {})
+            _fail(
+                "navigation-cycle",
+                f"Navigation cycle detected at '{entry_id}'",
+                source_module=entry.get("sourceModule"),
+            )
         if state == 2:
             return
 
@@ -152,8 +234,12 @@ def _collect_navigation_entries(repo_root: Path, target: str | None) -> list[dic
 def generate_navigation_file(repo_root: Path, target: str | None = None) -> tuple[Path, bool]:
     resolved_target, web_frontend_selected = has_selected_module(repo_root, "web_frontend", target)
     entries: list[dict] = []
-    if web_frontend_selected:
-        entries = _collect_navigation_entries(repo_root, resolved_target)
+    try:
+        if web_frontend_selected:
+            entries = _collect_navigation_entries(repo_root, resolved_target)
+    except WebBuildDiagnosticError as error:
+        write_diagnostics_file(repo_root, resolved_target, [error.to_record(repo_root)], "tools/gen_web_navigation.py")
+        raise
 
     output_path = repo_root / "web" / "src" / "modules" / "navigation.generated.json"
     output_path.parent.mkdir(parents=True, exist_ok=True)
@@ -164,6 +250,7 @@ def generate_navigation_file(repo_root: Path, target: str | None = None) -> tupl
         "entries": entries,
     }
     output_path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    write_diagnostics_file(repo_root, resolved_target, [], "tools/gen_web_navigation.py")
     return output_path, web_frontend_selected
 
 
@@ -197,7 +284,7 @@ def main() -> int:
                 f"wrote empty entries to {output.relative_to(repo_root)}"
             )
         return 0
-    except ValueError as error:
+    except WebBuildDiagnosticError as error:
         print(f"[gen-web-navigation] Error: {error}", file=sys.stderr)
         return 1
 

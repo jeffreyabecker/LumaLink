@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <template data-shell-template-slot="page-head"></template>
+</head>
+<body>
+  <div class="picoled-shell" data-shell-root>
+    <header class="picoled-shell__header">
+      <div class="picoled-shell__brand-block">
+        <p class="picoled-shell__eyebrow">PicoLED</p>
+        <h1 class="picoled-shell__title" data-shell-template-slot="title"></h1>
+      </div>
+      <p class="picoled-shell__context" data-shell-template-slot="nav-root-label"></p>
+    </header>
+    <div class="picoled-shell__layout">
+      <nav class="picoled-shell__nav" aria-label="Section navigation" data-shell-navigation data-shell-template-slot="navigation"></nav>
+      <section class="picoled-shell__page" data-shell-template-slot="page"></section>
+    </div>
+  </div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

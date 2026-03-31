@@ -277,8 +277,9 @@ env.AddPreAction("buildfs", build_web_ui)
 
 Current implementation note:
 
-- the checked-in `tools/build_web_ui.py` hook and direct `web/package.json` build flows now both honor the `web_frontend` gate,
-- later backlog work still needs to add generated navigation, diagnostics artifacts, and shell HTML transforms on top of that gate.
+- the checked-in `tools/build_web_ui.py` hook and direct `web/package.json` build flows now honor the `web_frontend` gate,
+- browser-frontend build flows now generate aliases, navigation, and diagnostics artifacts and apply shell-owned HTML transforms during Vite entry processing,
+- later backlog work should focus on runtime enhancement of the pre-rendered shell rather than adding a second composition path.
 
 ### `tools/gen_module_list.py` — Build-Time Module Discovery
 

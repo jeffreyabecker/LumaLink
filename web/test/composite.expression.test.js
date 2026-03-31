@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { evaluateCompositeExpression } from '../src/modules/composite/expression.js';
+import { evaluateCompositeExpression } from '../../modules/composite/web/expression.js';
 
 test('expression evaluator respects precedence and left associativity', () =>
 {

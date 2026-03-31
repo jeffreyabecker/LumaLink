@@ -4,16 +4,29 @@
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from pathlib import Path
 
 from module_config import has_selected_module, load_selected_modules
+from web_build_diagnostics import WebBuildDiagnosticError, write_diagnostics_file
 
-import json
 
-
-def _fail(message: str) -> None:
-    raise ValueError(message)
+def _fail(
+    code: str,
+    message: str,
+    *,
+    source_module: str | None = None,
+    metadata_path: Path | None = None,
+    field: str | None = None,
+) -> None:
+    raise WebBuildDiagnosticError(
+        code,
+        message,
+        source_module=source_module,
+        metadata_path=metadata_path,
+        field=field,
+    )
 
 
 def _load_json(path: Path) -> dict:
@@ -30,7 +43,12 @@ def _collect_aliases(repo_root: Path, target: str | None) -> dict[str, str]:
 
         metadata_path = repo_root / module_path / "module.json"
         if not metadata_path.exists():
-            _fail(f"Missing module metadata for '{name}': expected {metadata_path}")
+            _fail(
+                "missing-module-metadata",
+                f"Missing module metadata for '{name}': expected {metadata_path}",
+                source_module=name,
+                metadata_path=metadata_path,
+            )
         metadata = _load_json(metadata_path)
 
         web = metadata.get("web")
@@ -41,7 +59,23 @@ def _collect_aliases(repo_root: Path, target: str | None) -> dict[str, str]:
         if entry is None:
             continue
         if not isinstance(entry, str) or not entry:
-            _fail(f"Module '{name}' has invalid web.entry in {metadata_path}")
+            _fail(
+                "invalid-web-entry",
+                f"Module '{name}' has invalid web.entry in {metadata_path}",
+                source_module=name,
+                metadata_path=metadata_path,
+                field="web.entry",
+            )
+
+        entry_path = repo_root / module_path / "web" / entry
+        if not entry_path.exists() or not entry_path.is_file():
+            _fail(
+                "missing-web-entry-file",
+                f"Module '{name}' declares web.entry '{entry}' but {entry_path} does not exist",
+                source_module=name,
+                metadata_path=metadata_path,
+                field="web.entry",
+            )
 
         aliases[name] = f"{module_path}/web"
 
@@ -51,19 +85,25 @@ def _collect_aliases(repo_root: Path, target: str | None) -> dict[str, str]:
 def generate_alias_file(repo_root: Path, target: str | None = None) -> tuple[Path, bool]:
     resolved_target, web_frontend_selected = has_selected_module(repo_root, "web_frontend", target)
     alias_map: dict[str, str] = {}
-    if web_frontend_selected:
-        alias_map = _collect_aliases(repo_root, resolved_target)
+    try:
+        if web_frontend_selected:
+            alias_map = _collect_aliases(repo_root, resolved_target)
+    except WebBuildDiagnosticError as error:
+        write_diagnostics_file(repo_root, resolved_target, [error.to_record(repo_root)], "tools/gen_web_module_aliases.py")
+        raise
 
     output_path = repo_root / "web" / "src" / "modules" / "module-aliases.generated.json"
     output_path.parent.mkdir(parents=True, exist_ok=True)
 
     payload = {
+        "contractVersion": 1,
         "$schema": "../../../docs/schemas/modules.schema.json",
         "generatedBy": "tools/gen_web_module_aliases.py",
         "target": resolved_target,
         "aliases": alias_map,
     }
     output_path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    write_diagnostics_file(repo_root, resolved_target, [], "tools/gen_web_module_aliases.py")
     return output_path, web_frontend_selected
 
 
@@ -97,7 +137,7 @@ def main() -> int:
                 f"wrote empty aliases to {output.relative_to(repo_root)}"
             )
         return 0
-    except ValueError as error:
+    except WebBuildDiagnosticError as error:
         print(f"[gen-web-module-aliases] Error: {error}", file=sys.stderr)
         return 1
 
