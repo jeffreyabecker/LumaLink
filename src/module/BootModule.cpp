@@ -45,7 +45,8 @@ bool BootModule::configure(ServiceRegistry& services)
                                   registerPaletteCatalogMessages(*messageBus, *paletteCatalogStore) &&
                                   registerPresetValueMessages(*messageBus, *presetValueStore) &&
                                   MsgBus::Rendering::registerRenderingMessages(*messageBus, *renderingManager) &&
-                                  MsgBus::System::registerSystemControlMessages(*messageBus, runtimeControl);
+                                  MsgBus::System::registerSystemControlMessages(*messageBus, renderingManager,
+                                                                               runtimeControl);
     return baselineMessagesRegistered_;
 }
 

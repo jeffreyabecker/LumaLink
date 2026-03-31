@@ -3,6 +3,7 @@
 #include <string_view>
 #include <utility>
 
+#include "kernel/RenderingManager.h"
 #include "platform/IRuntimeControlSurface.h"
 #include "msgbus/MessageBus.h"
 #include "msgbus/system/SystemControlMessages.h"
@@ -90,16 +91,28 @@ handlePostSystemRuntimeShutdownMessage(PostSystemRuntimeShutdownMessage&& messag
 }
 
 [[nodiscard]] inline MessageDispatchResult<SystemGlobalLightState>
-handlePostSystemGlobalLightStateMessage(PostSystemGlobalLightStateMessage&& message, const MessageContext& context)
+handlePostSystemGlobalLightStateMessage(PostSystemGlobalLightStateMessage&& message, const MessageContext& context,
+                                        RenderingManager* renderingManager)
 {
-    (void)message;
-    (void)context;
-    return SystemGlobalLightState{.state = "off"};
+    if (renderingManager == nullptr)
+    {
+        return std::unexpected(std::vector{MessageDispatchError::unsupported(context.correlationId)});
+    }
+
+    const bool enabled = message.state != "off";
+    if (!renderingManager->setGlobalLightEnabled(enabled))
+    {
+        return std::unexpected(std::vector{MessageDispatchError::failed(
+            context.correlationId, std::string(MessageDispatchFailedCode), "Global light state update was rejected")});
+    }
+
+    return SystemGlobalLightState{.state = renderingManager->globalLightEnabled() ? "on" : "off"};
 }
 static constexpr std::string_view SystemControlOwner = "SystemControl";
 } // namespace Detail
 
 [[nodiscard]] inline bool registerSystemControlMessages(MessageBus& messageBus,
+                                                        RenderingManager* renderingManager = nullptr,
                                                         IRuntimeControlSurface* runtimeControl = nullptr)
 {
     return messageBus.registerHandler(
@@ -165,9 +178,13 @@ static constexpr std::string_view SystemControlOwner = "SystemControl";
                    .transportBindings = Control::makeRequestReplyTransportBindings(
                        PostSystemGlobalLightStateMessage::MessageId,
                        {Control::makeHttpPostTransportBinding("/system/global-light-state")}, true),
-                   .invoke = [](PostSystemGlobalLightStateMessage&& message, const MessageContext& context)
+                   .invoke = [renderingManager](PostSystemGlobalLightStateMessage&& message,
+                                                const MessageContext& context)
                        -> MessageDispatchResult<PostSystemGlobalLightStateMessage::Result>
-                   { return Detail::handlePostSystemGlobalLightStateMessage(std::move(message), context); },
+                   {
+                       return Detail::handlePostSystemGlobalLightStateMessage(std::move(message), context,
+                                                                              renderingManager);
+                   },
                    .deserializePayload = [](JsonObjectConst payload, const MessageContext&)
                        -> std::expected<PostSystemGlobalLightStateMessage, MessageDispatchError>
                    {
@@ -177,7 +194,7 @@ static constexpr std::string_view SystemControlOwner = "SystemControl";
                            return std::unexpected(std::move(*validation));
                        }
 
-                       return PostSystemGlobalLightStateMessage{};
+                       return PostSystemGlobalLightStateMessage{.state = std::string(payload["state"] | "off")};
                    },
                    .serializeResult = [](SystemGlobalLightState state,
                                          const MessageContext&) -> std::expected<JsonDocument, MessageDispatchError>
@@ -192,7 +209,7 @@ namespace PicoLED
 
 [[nodiscard]] inline bool registerSystemControlMessages(MessageBus& messageBus)
 {
-    return MsgBus::System::registerSystemControlMessages(messageBus, nullptr);
+    return MsgBus::System::registerSystemControlMessages(messageBus, nullptr, nullptr);
 }
 
 } // namespace PicoLED

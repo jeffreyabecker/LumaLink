@@ -133,6 +133,8 @@ struct PostSystemGlobalLightStateMessage
     static constexpr std::string_view JsonSchema = SystemGlobalLightStateJsonSchema;
 
     using Result = SystemGlobalLightState;
+
+    std::string state;
 };
 
 struct GetSystemRuntimeStatusMessage

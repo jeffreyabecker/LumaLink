@@ -4,11 +4,18 @@
 
 #include <unity.h>
 
+#include "HostFsFixture.h"
+#include "kernel/ConfigurationManager.h"
+#include "kernel/RenderingManager.h"
 #include "msgbus/MessageBus.h"
 #include "msgbus/system/SystemControlMessageRegistration.h"
 #include "platform/IRuntimeControlSurface.h"
+#include "platform/native/InMemoryRenderCommandQueue.h"
 #include "render/RenderTiming.h"
 
+using PicoLED::ConfigurationManager;
+using PicoLED::InMemoryRenderCommandQueue;
+using PicoLED::RenderingManager;
 using PicoLED::registerSystemControlMessages;
 using PicoLED::MsgBus::MessageBus;
 using PicoLED::MsgBus::Control::ControlCatalogSnapshot;
@@ -25,6 +32,10 @@ using PicoLED::MsgBus::System::SystemGlobalLightStateJsonSchema;
 using PicoLED::MsgBus::System::SystemMutationResponse;
 using PicoLED::MsgBus::System::SystemMutationResponseJsonSchema;
 using PicoLED::MsgBus::System::SystemRuntimeStatusJsonSchema;
+using PicoLED::RenderCommandBatch;
+using PicoLED::RenderCommandType;
+using PicoLED::SetGlobalLightStateRenderCommand;
+using PicoLED::Test::HostFsFixture;
 
 namespace
 {
@@ -60,8 +71,21 @@ const PicoLED::MsgBus::Control::ControlCatalogEntry* findCatalogEntry(const Cont
 class SystemMessageFixture
 {
   public:
-    SystemMessageFixture() { TEST_ASSERT_TRUE(registerSystemControlMessages(messageBus)); }
+        SystemMessageFixture()
+                : configurationManager(filesystemFixture.filesystem(), filesystemFixture.configRoot().c_str()),
+                    renderingManager(configurationManager)
+        {
+                TEST_ASSERT_TRUE(configurationManager.begin());
+                renderingManager.bindRenderCommandQueue(renderCommandQueue);
+                TEST_ASSERT_TRUE(renderingManager.begin());
+                TEST_ASSERT_TRUE(PicoLED::MsgBus::System::registerSystemControlMessages(messageBus, &renderingManager,
+                                                    nullptr));
+        }
 
+        HostFsFixture filesystemFixture{};
+        ConfigurationManager configurationManager;
+        RenderingManager renderingManager;
+        InMemoryRenderCommandQueue renderCommandQueue{};
     MessageBus messageBus;
 };
 
@@ -83,8 +107,14 @@ class FakeRuntimeControlSurface : public PicoLED::IRuntimeControlSurface
 class BoundSystemMessageFixture
 {
   public:
-    BoundSystemMessageFixture()
+        BoundSystemMessageFixture()
+                : configurationManager(filesystemFixture.filesystem(), filesystemFixture.configRoot().c_str()),
+                    renderingManager(configurationManager)
     {
+                TEST_ASSERT_TRUE(configurationManager.begin());
+                renderingManager.bindRenderCommandQueue(renderCommandQueue);
+                TEST_ASSERT_TRUE(renderingManager.begin());
+
         runtimeControl.snapshot.schemaVersion = 2;
         runtimeControl.snapshot.stateVersion = 17;
         runtimeControl.snapshot.lifecycleState = "Running";
@@ -92,9 +122,14 @@ class BoundSystemMessageFixture
         runtimeControl.snapshot.degraded = false;
         runtimeControl.snapshot.millisecondsPerTick = 20;
 
-        TEST_ASSERT_TRUE(PicoLED::MsgBus::System::registerSystemControlMessages(messageBus, &runtimeControl));
+                TEST_ASSERT_TRUE(
+                        PicoLED::MsgBus::System::registerSystemControlMessages(messageBus, &renderingManager, &runtimeControl));
     }
 
+        HostFsFixture filesystemFixture{};
+        ConfigurationManager configurationManager;
+        RenderingManager renderingManager;
+        InMemoryRenderCommandQueue renderCommandQueue{};
     FakeRuntimeControlSurface runtimeControl;
     MessageBus messageBus;
 };
@@ -150,6 +185,17 @@ void test_system_phase_f_json_dispatch_routes_global_light_state_message()
 
     const SystemGlobalLightState payload = parseSystemGlobalLightState(response["payload"].as<JsonObjectConst>());
     TEST_ASSERT_EQUAL_STRING("off", payload.state.c_str());
+    TEST_ASSERT_FALSE(fixture.renderingManager.globalLightEnabled());
+    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(fixture.renderCommandQueue.count()));
+
+    RenderCommandBatch commands;
+    TEST_ASSERT_TRUE(fixture.renderCommandQueue.tryDequeue(commands));
+    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(commands.size()));
+    TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(RenderCommandType::SetGlobalLightState),
+                            static_cast<uint8_t>(commands[0]->typeCode()));
+
+    const auto* globalLightCommand = static_cast<const SetGlobalLightStateRenderCommand*>(commands[0].get());
+    TEST_ASSERT_FALSE(globalLightCommand->enabled);
 }
 
 void test_system_phase_f_json_dispatch_rejects_invalid_global_light_state()

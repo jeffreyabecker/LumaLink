@@ -719,6 +719,30 @@ bool RenderingManager::clear()
     return true;
 }
 
+bool RenderingManager::setGlobalLightEnabled(const bool enabled)
+{
+    if (!initialized_)
+    {
+        return false;
+    }
+
+    if (globalLightEnabled_ == enabled)
+    {
+        return true;
+    }
+
+    globalLightEnabled_ = enabled;
+
+    if (renderCommandQueue_ != nullptr)
+    {
+        RenderCommandBatch commands;
+        commands.push_back(std::make_unique<SetGlobalLightStateRenderCommand>(globalLightEnabled_));
+        publishRenderCommands(renderCommandQueue_, std::move(commands));
+    }
+
+    return true;
+}
+
 bool RenderingManager::setSegmentRenderMode(std::string_view segmentKey, const SegmentRenderMode renderMode)
 {
     if (!initialized_)
@@ -1039,7 +1063,9 @@ void RenderingManager::publishFullState()
     }
 
     RenderCommandBatch commands;
-    commands.reserve(outputsConfig_.outputs.size() + segments.size() + 2U);
+    commands.reserve(outputsConfig_.outputs.size() + segments.size() + 3U);
+
+    commands.push_back(std::make_unique<SetGlobalLightStateRenderCommand>(globalLightEnabled_));
 
     for (const OutputDescriptor& descriptor : *descriptors)
     {

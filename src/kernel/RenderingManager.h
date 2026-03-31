@@ -54,7 +54,9 @@ class RenderingManager
     [[nodiscard]] bool setSegmentEffectStages(std::string_view segmentKey,
                                               std::vector<ConfiguredRenderEffectStage> effectStages);
     [[nodiscard]] bool setSegmentDisplay(std::string_view segmentKey, std::vector<Color> colors);
+    [[nodiscard]] bool setGlobalLightEnabled(bool enabled);
     [[nodiscard]] uint32_t stateVersion() const;
+    [[nodiscard]] bool globalLightEnabled() const { return globalLightEnabled_; }
     [[nodiscard]] const OutputsConfig& outputsConfig() const { return outputsConfig_; }
     [[nodiscard]] const SegmentConfig& segmentConfig() const { return segmentConfig_; }
     [[nodiscard]] std::span<const ConfiguredRenderSegmentState> configuredSegments() const
@@ -97,6 +99,7 @@ class RenderingManager
     OutputsConfig outputsConfig_{};
     SegmentConfig segmentConfig_{};
     ConfiguredRenderStateStore configuredState_{};
+    bool globalLightEnabled_ = true;
     bool initialized_ = false;
 };
 

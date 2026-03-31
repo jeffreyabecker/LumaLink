@@ -487,6 +487,13 @@ bool RenderPipeline::deleteSegment(const DeleteSegmentRenderCommand& command)
     return runtimeSegments_.erase(command.segmentKey) != 0U;
 }
 
+bool RenderPipeline::setGlobalLightState(const SetGlobalLightStateRenderCommand& command)
+{
+    globalLightEnabled_ = command.enabled;
+    pendingOutputShow_ = true;
+    return true;
+}
+
 bool RenderPipeline::setSegmentRenderMode(const SetSegmentRenderModeRenderCommand& command)
 {
     RenderSegmentState* runtimeSegment = findRuntimeSegment(command.segmentKey);
@@ -581,6 +588,9 @@ bool RenderPipeline::applyCommand(const RenderCommand& command)
         case RenderCommandType::DeleteSegment:
             return deleteSegment(static_cast<const DeleteSegmentRenderCommand&>(command));
 
+        case RenderCommandType::SetGlobalLightState:
+            return setGlobalLightState(static_cast<const SetGlobalLightStateRenderCommand&>(command));
+
         case RenderCommandType::SetSegmentRenderMode:
             return setSegmentRenderMode(static_cast<const SetSegmentRenderModeRenderCommand&>(command));
 
@@ -598,6 +608,14 @@ bool RenderPipeline::applyCommand(const RenderCommand& command)
     }
 
     return false;
+}
+
+void RenderPipeline::clearOutputPixels(PixelView& pixels) const
+{
+    for (std::size_t index = 0; index < pixels.size(); ++index)
+    {
+        pixels[index] = Color{};
+    }
 }
 
 void RenderPipeline::copyDisplayBufferToPixels(const std::span<const Color> colors, PixelView& pixels) const
@@ -645,6 +663,11 @@ bool RenderPipeline::showOutputs()
             logger_->info(std::string("Render output resumed after skipped updates: ") + key +
                               " (skipped=" + std::to_string(output.busySkipCount) + ")",
                           std::string("render:output"));
+        }
+
+        if (!globalLightEnabled_)
+        {
+            clearOutputPixels(output.bus->pixels());
         }
 
         output.bus->show();

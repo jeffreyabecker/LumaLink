@@ -20,6 +20,7 @@ enum class RenderCommandType : uint8_t
     DeleteOutput,
     AddSegment,
     DeleteSegment,
+  SetGlobalLightState,
     SetSegmentRenderMode,
     SetSegmentPalette,
     SetSegmentEffectStage,
@@ -99,6 +100,19 @@ class DeleteSegmentRenderCommand final : public RenderCommand
     }
 
     std::string segmentKey{};
+};
+
+class SetGlobalLightStateRenderCommand final : public RenderCommand
+{
+  public:
+  SetGlobalLightStateRenderCommand() : RenderCommand(RenderCommandType::SetGlobalLightState) {}
+
+  explicit SetGlobalLightStateRenderCommand(const bool enabled)
+    : RenderCommand(RenderCommandType::SetGlobalLightState), enabled(enabled)
+  {
+  }
+
+  bool enabled = true;
 };
 
 class SetSegmentRenderModeRenderCommand final : public RenderCommand
