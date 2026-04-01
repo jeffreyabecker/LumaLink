@@ -378,6 +378,10 @@ void test_rendering_phase_f_registration_descriptors_include_all_rendering_messa
     const ControlCatalogEntry* outputAddDescriptor = findDescriptor(catalog, PostRenderingOutputsMessage::MessageId);
     TEST_ASSERT_NOT_NULL(outputAddDescriptor);
     TEST_ASSERT_NOT_NULL(strstr(outputAddDescriptor->requestSchema.c_str(), "Native console print strip output"));
+    TEST_ASSERT_NOT_NULL(strstr(outputAddDescriptor->requestSchema.c_str(), "\"title\":\"Output ID\""));
+    TEST_ASSERT_NOT_NULL(strstr(outputAddDescriptor->requestSchema.c_str(),
+                                "\"description\":\"Unique key used to identify this output configuration.\""));
+    TEST_ASSERT_NOT_NULL(strstr(outputAddDescriptor->requestSchema.c_str(), "\"title\":\"Output Type\""));
     TEST_ASSERT_NOT_NULL(strstr(outputAddDescriptor->requestSchema.c_str(), "\"const\":\"print\""));
 
     const ControlCatalogEntry* segmentStateDescriptor =

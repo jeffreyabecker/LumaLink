@@ -3,6 +3,10 @@ import '@modules/web_frontend/settings/outputs/page.css';
 
 import { createApi } from '@shell/api/catalog.js';
 import {
+  readCachedOutputCapabilities,
+  writeCachedOutputCapabilities,
+} from '@modules/web_frontend/settings/outputs/capabilitiesCache.js';
+import {
   buildOutputManagementViewModel,
   buildOutputPayload,
   createDraftForCapability,
@@ -50,6 +54,11 @@ function stringifyDraftValue(field, value)
 
 function createStatusChip(documentRef, availability)
 {
+  if (!availability || (availability.status === 'available' && availability.label === 'No hardware constraint'))
+  {
+    return null;
+  }
+
   const chip = cloneTemplate(documentRef, 'outputs-status-chip-template');
   if (!chip)
   {
@@ -68,9 +77,17 @@ function findCardByType(viewModel, type)
 
 async function loadOutputManagementData(api)
 {
+  const cachedCapabilitiesSnapshot = readCachedOutputCapabilities();
+  const capabilitiesPromise = cachedCapabilitiesSnapshot
+    ? Promise.resolve(cachedCapabilitiesSnapshot)
+    : api.rendering.outputCapabilities.get().then((snapshot) => {
+      writeCachedOutputCapabilities(snapshot);
+      return snapshot;
+    });
+
   const [outputsSnapshot, capabilitiesSnapshot, hardwareSnapshot] = await Promise.all([
     api.rendering.outputs.get(),
-    api.rendering.outputCapabilities.get(),
+    capabilitiesPromise,
     api.system.hardware.get(),
   ]);
 
@@ -85,12 +102,9 @@ function getPageElements(root)
     error: qs(root, '[data-banner="error"]'),
     outputsList: qs(root, '[data-region="outputs-list"]'),
     startCreateButton: qs(root, '[data-action="start-create"]'),
-    editorMode: qs(root, '[data-editor="mode"]'),
     editorTitle: qs(root, '[data-editor="title"]'),
-    editorDescription: qs(root, '[data-editor="description"]'),
     typeField: qs(root, '[data-editor="type-field"]'),
     typeLabel: qs(root, '[data-editor="type-label"]'),
-    typeDescription: qs(root, '[data-editor="type-description"]'),
     typeSelect: qs(root, '[data-editor="type-select"]'),
     editorAvailability: qs(root, '[data-editor="availability"]'),
     resourceList: qs(root, '[data-region="resource-list"]'),
@@ -111,7 +125,6 @@ function validatePageElements(elements)
     ['startCreateButton', elements.startCreateButton],
     ['typeField', elements.typeField],
     ['typeLabel', elements.typeLabel],
-    ['typeDescription', elements.typeDescription],
     ['typeSelect', elements.typeSelect],
     ['editorAvailability', elements.editorAvailability],
     ['resourceList', elements.resourceList],
@@ -313,6 +326,8 @@ function renderTypeSelect(state, selectedOutput, selectedCapability)
   const { documentRef, elements } = state;
   elements.typeSelect.replaceChildren();
 
+  const typeField = projectCapabilityFields(selectedCapability).find((field) => field.key === 'tp' || field.key === 'drv') ?? null;
+
   for (const cardModel of state.viewModel.capabilityCards)
   {
     const option = documentRef.createElement('option');
@@ -325,13 +340,11 @@ function renderTypeSelect(state, selectedOutput, selectedCapability)
 
   elements.typeField.hidden = state.viewModel.capabilityCards.length === 0;
   elements.typeSelect.disabled = Boolean(selectedOutput);
-  setText(elements.typeLabel, 'Output type');
-  setText(
-    elements.typeDescription,
-    selectedOutput
-      ? 'Type is fixed while editing an existing output.'
-      : (selectedCapability?.description || 'Choose the output type to configure its available settings.')
-  );
+  setText(elements.typeLabel, typeField?.label || 'Output type');
+  elements.typeField.title = typeField?.description || '';
+  elements.typeSelect.title = selectedOutput
+    ? (typeField?.description || 'Type is fixed while editing an existing output.')
+    : (typeField?.description || 'Choose the output type to configure its available settings.');
 }
 
 function readRawFormValues(form, fields)
@@ -365,11 +378,6 @@ function renderAvailability(state, availability)
   {
     state.elements.editorAvailability.appendChild(chip);
   }
-
-  const detail = state.documentRef.createElement('p');
-  detail.className = 'outputs-note';
-  detail.textContent = availability.detail;
-  state.elements.editorAvailability.appendChild(detail);
 }
 
 async function submitDraft(state, form, selectedCapability)
@@ -506,6 +514,7 @@ function renderFields(state, selectedCapability, selectedOutput)
 
     const input = createFieldInput(documentRef, field, value);
     input.name = field.key;
+    input.title = field.description;
     if (field.required)
     {
       input.required = true;
@@ -534,18 +543,7 @@ function renderEditor(state)
     ? state.viewModel.outputs.find((output) => output.key === state.selectedOutputKey) ?? null
     : null;
   const selectedCapability = selectedOutput?.capability ?? findCardByType(state.viewModel, state.selectedType)?.capability ?? null;
-  const isCreateMode = !selectedOutput;
-
-  setText(state.elements.editorMode, selectedOutput ? 'Edit configured output' : 'Create output');
   setText(state.elements.editorTitle, selectedOutput ? selectedOutput.title : (selectedCapability ? getCapabilityTitle(selectedCapability) : 'Select a type'));
-  setText(
-    state.elements.editorDescription,
-    selectedOutput
-      ? 'Edits are submitted through rendering.output.add using the configured output key, which the backend treats as an upsert.'
-      : (selectedCapability
-        ? `New outputs are projected from the ${getCapabilityTitle(selectedCapability)} descriptor. The output id is generated automatically and the type is fixed by the selected output descriptor.`
-        : 'Choose a supported output type to configure a new output.')
-  );
   renderTypeSelect(state, selectedOutput, selectedCapability);
 
   if (!selectedCapability)

@@ -13,7 +13,7 @@
     <div class="app-shell outputs-page" data-outputs-page hidden>
       <section class="outputs-hero">
         <p class="eyebrow">Phase D Output Management</p>
-        <h1>Inspect configured outputs and manage one output at a time from backend-projected metadata.</h1>
+        <h1>Manage outputs.</h1>
         <p class="outputs-note">This page reads configured outputs from rendering.outputs.get, type metadata from rendering.output-capabilities.get, and live pool state from system.hardware.get. The browser keeps no separate output source of truth.</p>
         <p class="outputs-note" data-banner="notice" hidden></p>
         <p class="outputs-error" data-banner="error" hidden></p>
@@ -23,9 +23,7 @@
         <section class="outputs-summary-panel">
           <div class="outputs-section-header">
             <div>
-              <p class="eyebrow">Configured outputs</p>
-              <h2 class="section-title">Runtime output inventory</h2>
-              <p class="outputs-note">Configured outputs come from the rendering manager. Select one to inspect details, or start a new output from the detail pane.</p>
+              <h2 class="section-title">Outputs</h2>
             </div>
             <button class="outputs-button is-primary" type="button" data-action="start-create">Add output</button>
           </div>
@@ -33,12 +31,9 @@
         </section>
 
         <section class="outputs-editor">
-          <p class="eyebrow" data-editor="mode">Create output</p>
           <h2 class="section-title" data-editor="title">Select a type</h2>
-          <p class="outputs-note" data-editor="description">Select a supported output type to start a draft.</p>
           <label class="field outputs-type-field" data-editor="type-field">
             <span data-editor="type-label">Output type</span>
-            <span class="outputs-note" data-editor="type-description">The output type determines which settings are available.</span>
             <select data-editor="type-select"></select>
           </label>
           <div data-editor="availability"></div>

@@ -20,11 +20,10 @@ namespace Detail
 {
 
 inline constexpr std::array<std::string_view, 4> OneWireResourceHints = {
-    {"gpio-pin", "pio-unit", "pio-state-machine", "dma-channel"}
-};
+    {"gpio-pin", "pio-unit", "pio-state-machine", "dma-channel"}};
 
 inline constexpr std::string_view TimingSchema =
-    R"json({"type":"object","required":["tah","tal","tbh","tbl","rst","cad"],"properties":{"tah":{"type":"integer","minimum":0},"tal":{"type":"integer","minimum":0},"tbh":{"type":"integer","minimum":0},"tbl":{"type":"integer","minimum":0},"rst":{"type":"integer","minimum":0},"cad":{"type":"integer","enum":[3,4]}}})json";
+    R"json({"type":"object","required":["tah","tal","tbh","tbl","rst","cad"],"properties":{"tah":{"type":"integer","title":"T0H Nanoseconds","description":"High time for a logical 0 bit in nanoseconds.","minimum":0},"tal":{"type":"integer","title":"T0L Nanoseconds","description":"Low time for a logical 0 bit in nanoseconds.","minimum":0},"tbh":{"type":"integer","title":"T1H Nanoseconds","description":"High time for a logical 1 bit in nanoseconds.","minimum":0},"tbl":{"type":"integer","title":"T1L Nanoseconds","description":"Low time for a logical 1 bit in nanoseconds.","minimum":0},"rst":{"type":"integer","title":"Reset Nanoseconds","description":"Latch or reset duration between frames in nanoseconds.","minimum":0},"cad":{"type":"integer","title":"Timing Cadence","description":"Protocol cadence used to encode timing values.","enum":[3,4]}}})json";
 
 [[nodiscard]] inline StripTimingSettings defaultTimingForType(const std::string_view type)
 {
@@ -110,9 +109,9 @@ class BuiltinOneWireStripOutputTypeDescriptor : public OutputTypeDescriptor
 {
   public:
     BuiltinOneWireStripOutputTypeDescriptor(std::string_view type, std::string_view description)
-        : OutputTypeDescriptor(
-              OutputTypeMetadata{type, description, std::span<const OutputTypePropertyMetadata>{Properties},
-                                 std::span<const std::string_view>{OneWireResourceHints}})
+        : OutputTypeDescriptor(OutputTypeMetadata{type, description,
+                                                  std::span<const OutputTypePropertyMetadata>{Properties},
+                                                  std::span<const std::string_view>{OneWireResourceHints}})
     {
     }
 
@@ -134,23 +133,30 @@ class BuiltinOneWireStripOutputTypeDescriptor : public OutputTypeDescriptor
 
   protected:
     inline static constexpr std::array<OutputTypePropertyMetadata, 9> Properties = {{
-        {"id", OutputTypePropertyKind::String, true, "Output key"},
-        {"tp", OutputTypePropertyKind::String, true, "Output type"},
-        {"len", OutputTypePropertyKind::Integer, true, "Strip length", 1},
-        {"inv", OutputTypePropertyKind::Boolean, false, "Invert output"},
-        {"ord", OutputTypePropertyKind::String, true, "Color order"},
-        {"pcm", OutputTypePropertyKind::String, true, "Protocol color model"},
+        {"id", OutputTypePropertyKind::String, true, "Output ID",
+         "Unique key used to identify this output configuration."},
+        {"tp", OutputTypePropertyKind::String, true, "Output Type",
+         "Registered output type identifier for this configuration."},
+        {"len", OutputTypePropertyKind::Integer, true, "Strip Length", "Number of addressable pixels on this output.",
+         1},
+        {"inv", OutputTypePropertyKind::Boolean, false, "Invert Output",
+         "Whether the output signal should be inverted."},
+        {"ord", OutputTypePropertyKind::String, true, "Color Order", "Channel ordering expected by the target strip."},
+        {"pcm", OutputTypePropertyKind::String, true, "Protocol Color Model",
+         "Protocol color model required by the target strip."},
         {"tim",
          OutputTypePropertyKind::Object,
          true,
-         "One-wire timing",
+         "One-Wire Timing",
+         "Per-bit timing configuration for the one-wire transport.",
          std::nullopt,
          std::nullopt,
          {},
          {},
          TimingSchema},
-        {"idh", OutputTypePropertyKind::Boolean, false, "Idle high"},
-        {"pin", OutputTypePropertyKind::Integer, true, "Data pin", 0, 255},
+        {"idh", OutputTypePropertyKind::Boolean, false, "Idle High",
+         "Whether the line should idle high between frames."},
+        {"pin", OutputTypePropertyKind::Integer, true, "Data Pin", "GPIO pin used for one-wire data output.", 0, 255},
     }};
 };
 

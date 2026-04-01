@@ -37,6 +37,7 @@ struct OutputTypePropertyMetadata
     std::string_view key;
     OutputTypePropertyKind kind = OutputTypePropertyKind::String;
     bool required = false;
+    std::string_view title{};
     std::string_view description{};
     std::optional<int64_t> minimum = std::nullopt;
     std::optional<int64_t> maximum = std::nullopt;
@@ -50,7 +51,7 @@ struct OutputTypeMetadata
     std::string_view type;
     std::string_view description;
     std::span<const OutputTypePropertyMetadata> properties{};
-  std::span<const std::string_view> resourceHints{};
+    std::span<const std::string_view> resourceHints{};
 };
 
 class OutputTypeDescriptor

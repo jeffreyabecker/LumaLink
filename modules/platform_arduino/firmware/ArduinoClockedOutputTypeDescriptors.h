@@ -71,9 +71,9 @@ class ClockedStripOutputTypeDescriptor : public OutputTypeDescriptor
 {
   public:
     ClockedStripOutputTypeDescriptor(std::string_view type, std::string_view description)
-        : OutputTypeDescriptor(
-              OutputTypeMetadata{type, description, std::span<const OutputTypePropertyMetadata>{Properties},
-                                 std::span<const std::string_view>{ClockedResourceHints}})
+        : OutputTypeDescriptor(OutputTypeMetadata{type, description,
+                                                  std::span<const OutputTypePropertyMetadata>{Properties},
+                                                  std::span<const std::string_view>{ClockedResourceHints}})
     {
     }
 
@@ -95,13 +95,18 @@ class ClockedStripOutputTypeDescriptor : public OutputTypeDescriptor
 
   protected:
     inline static constexpr std::array<OutputTypePropertyMetadata, 7> Properties = {{
-        {"id", OutputTypePropertyKind::String, true, "Output key"},
-        {"tp", OutputTypePropertyKind::String, true, "Output type"},
-        {"len", OutputTypePropertyKind::Integer, true, "Strip length", 1},
-        {"inv", OutputTypePropertyKind::Boolean, false, "Invert output"},
-        {"ord", OutputTypePropertyKind::String, true, "Color order"},
-        {"pins", OutputTypePropertyKind::Array, true, "Data and clock pins"},
-        {"freq", OutputTypePropertyKind::Integer, false, "Clock rate KHz", 0},
+        {"id", OutputTypePropertyKind::String, true, "Output ID",
+         "Unique key used to identify this output configuration."},
+        {"tp", OutputTypePropertyKind::String, true, "Output Type",
+         "Registered output type identifier for this configuration."},
+        {"len", OutputTypePropertyKind::Integer, true, "Strip Length", "Number of addressable pixels on this output.",
+         1},
+        {"inv", OutputTypePropertyKind::Boolean, false, "Invert Output",
+         "Whether the output signal should be inverted."},
+        {"ord", OutputTypePropertyKind::String, true, "Color Order", "Channel ordering expected by the target strip."},
+        {"pins", OutputTypePropertyKind::Array, true, "Data And Clock Pins", "GPIO pins ordered as [data, clock]."},
+        {"freq", OutputTypePropertyKind::Integer, false, "Clock Rate KHz",
+         "Clock rate for the strip transport in kilohertz.", 0},
     }};
 };
 

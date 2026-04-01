@@ -78,10 +78,54 @@ namespace
 {
     if (!property.schemaOverride.empty())
     {
-        return std::string(property.schemaOverride);
+        std::string schema(property.schemaOverride);
+
+        if ((property.title.empty() && property.description.empty()) || schema.empty() || schema.front() != '{')
+        {
+            return schema;
+        }
+
+        std::string prefix;
+        if (!property.title.empty())
+        {
+            prefix += "\"title\":\"";
+            prefix += escapeSchemaString(property.title);
+            prefix += '\"';
+        }
+
+        if (!property.description.empty())
+        {
+            if (!prefix.empty())
+            {
+                prefix += ',';
+            }
+
+            prefix += "\"description\":\"";
+            prefix += escapeSchemaString(property.description);
+            prefix += '\"';
+        }
+
+        if (prefix.empty())
+        {
+            return schema;
+        }
+
+        if (schema.size() == 2 && schema == "{}")
+        {
+            return std::string("{") + prefix + '}';
+        }
+
+        return std::string("{") + prefix + ',' + schema.substr(1);
     }
 
     std::string schema = std::string("{\"type\":\"") + std::string(propertyTypeName(property.kind)) + "\"";
+    if (!property.title.empty())
+    {
+        schema += ",\"title\":\"";
+        schema += escapeSchemaString(property.title);
+        schema += '\"';
+    }
+
     if (!property.description.empty())
     {
         schema += ",\"description\":\"";

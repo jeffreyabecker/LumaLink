@@ -21,7 +21,7 @@ namespace Detail
 inline constexpr std::array<std::string_view, 2> PwmLightResourceHints = {{"gpio-pin", "pwm-slice"}};
 
 inline constexpr std::string_view ChannelPinsSchema =
-    R"json({"type":"object","properties":{"r":{"type":"integer","minimum":0,"maximum":255},"g":{"type":"integer","minimum":0,"maximum":255},"b":{"type":"integer","minimum":0,"maximum":255},"w":{"type":"integer","minimum":0,"maximum":255},"c":{"type":"integer","minimum":0,"maximum":255}},"additionalProperties":false})json";
+    R"json({"type":"object","properties":{"r":{"type":"integer","title":"Red Pin","description":"GPIO pin used for the red channel.","minimum":0,"maximum":255},"g":{"type":"integer","title":"Green Pin","description":"GPIO pin used for the green channel.","minimum":0,"maximum":255},"b":{"type":"integer","title":"Blue Pin","description":"GPIO pin used for the blue channel.","minimum":0,"maximum":255},"w":{"type":"integer","title":"White Pin","description":"GPIO pin used for the white channel.","minimum":0,"maximum":255},"c":{"type":"integer","title":"Cool Pin","description":"GPIO pin used for the cool-white channel.","minimum":0,"maximum":255}},"additionalProperties":false})json";
 
 class PwmLightOutputTypeDescriptor final : public OutputTypeDescriptor
 {
@@ -62,12 +62,22 @@ class PwmLightOutputTypeDescriptor final : public OutputTypeDescriptor
 
   private:
     inline static constexpr std::array<OutputTypePropertyMetadata, 3> Properties = {{
-        {"id", OutputTypePropertyKind::String, true, "Output key"},
-        {"drv", OutputTypePropertyKind::String, true, "Driver", std::nullopt, std::nullopt, {}, "pwm"},
+        {"id", OutputTypePropertyKind::String, true, "Output ID",
+         "Unique key used to identify this output configuration."},
+        {"drv",
+         OutputTypePropertyKind::String,
+         true,
+         "Driver",
+         "Registered driver identifier for this light output.",
+         std::nullopt,
+         std::nullopt,
+         {},
+         "pwm"},
         {"chan",
          OutputTypePropertyKind::Object,
          true,
-         "Channel pins",
+         "Channel Pins",
+         "GPIO pins assigned to each PWM light channel.",
          std::nullopt,
          std::nullopt,
          {},
