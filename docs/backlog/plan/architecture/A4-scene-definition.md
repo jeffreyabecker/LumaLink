@@ -1,8 +1,8 @@
-# A4 — Composite Effect Definition Specification
+# A4 — Scene Definition Specification
 
 ## Objective
 
-Define a specification format that lets clients describe named, multi-stage effects as abstract, user-friendly compositions of the underlying effect-and-overlay layer stack.
+Define a specification format that lets clients describe named Scenes as abstract, user-friendly compositions of the underlying effect-and-overlay layer stack.
 
 The purpose is to let a client present something like **"Temporal Rainbow Breath Cycle"** to a user with abstract settings such as _Speed_, _Breath Rate_, and _Breath Depth_, while the backend render pipeline remains wholly agnostic of how those abstract settings map to the underlying `colorloop` source effect, `intensity_in_time` overlay, parameter ids, and unit domains.
 
@@ -10,8 +10,8 @@ The purpose is to let a client present something like **"Temporal Rainbow Breath
 
 ## Design Principles
 
-- **Backend is unchanged.** The render pipeline applies an ordered `effectStages[]` list regardless of whether that list originated from a direct parameter mutation or from a client resolving a composite effect spec. No composite-effect parsing or evaluation crosses into the render domain.
-- **The spec is a control-side concept.** `CompositeEffectSpec` documents live in configuration storage and are consumed by clients. The render task has no knowledge of them.
+- **Backend is unchanged.** The render pipeline applies an ordered `effectStages[]` list regardless of whether that list originated from a direct parameter mutation or from a client resolving a Scene spec. No Scene-spec parsing or evaluation crosses into the render domain.
+- **The spec is a control-side concept.** `SceneSpec` documents live in configuration storage and are consumed by clients. The render task has no knowledge of them.
 - **Parameters are literal or expression.** Each stage parameter value is either a JSON literal (fixed) or an expression string that references abstract parameters by id. There is no separate fixed vs. binding concept.
 - **A single abstract parameter may appear in multiple expressions.** A "Depth" control can simultaneously drive `maximum_level` upward and `minimum_level` downward by appearing in both parameters' expressions.
 - **Expression evaluation is client-side.** The device stores and transmits specs as authored; clients evaluate expressions at resolution time with the concrete abstract parameter values substituted.
@@ -21,10 +21,10 @@ The purpose is to let a client present something like **"Temporal Rainbow Breath
 
 ## Scope
 
-- Composite effect spec schema and field semantics.
+- Scene spec schema and field semantics.
 - Abstract parameter descriptors and types.
 - Stage parameter model and expression evaluation.
-- Stage specs within a composite definition.
+- Stage specs within a Scene definition.
 - Storage via the A10 preset value store.
 - Client-side resolution flow (spec → segment effect stage list command).
 - Worked example: Temporal Rainbow Breath Cycle.
@@ -32,22 +32,22 @@ The purpose is to let a client present something like **"Temporal Rainbow Breath
 ## Non-Goals
 
 - Backend changes to `RenderPipeline`, `EffectManager`, or effect/overlay instances.
-- Runtime-side composite effect parsing or execution.
+- Runtime-side Scene-spec parsing or execution.
 - New effect or overlay implementations.
-- Shipped or default composite effect definitions.
+- Shipped or default Scene definitions.
 - Multi-source blend graphs or node-editor style effect routing.
 
 ---
 
 ## Core Concepts
 
-### Composite Effect Spec
+### Scene Spec
 
-A **Composite Effect Spec** is a named, versioned document that describes:
+A **Scene Spec** is a named, versioned document that describes:
 
 1. A human-readable identity: `id`, `displayName`, optional `description` and `tags`.
 2. An ordered list of **Stage Specs** — one entry per effect layer in the composition.
-3. An ordered list of **Abstract Parameter Descriptors** — the user-visible controls exposed by the composite.
+3. An ordered list of **Abstract Parameter Descriptors** — the user-visible controls exposed by the Scene.
 
 The spec is a template. Applying it means the client resolves abstract parameter values into a concrete `effectStages[]` list and issues the normal segment render mutation command.
 
@@ -101,7 +101,7 @@ Example expressions:
 
 ### Stage Spec
 
-A **Stage Spec** describes one entry in the composite's ordered stage list:
+A **Stage Spec** describes one entry in the Scene's ordered stage list:
 
 | Field        | Description |
 |--------------|-------------|
@@ -109,7 +109,7 @@ A **Stage Spec** describes one entry in the composite's ordered stage list:
 | `effectId`   | Backend effect or overlay id (e.g., `"colorloop"`, `"intensity_in_time"`) |
 | `parameters` | Map of `paramId → value`, where each value is a JSON literal or an expression object |
 
-Index 0 is always a source (fill/motion) stage; higher indices are overlays. This is consistent with the segment multi-effect composition model (A4-segment-multi-effect-composition.md).
+Index 0 is always a source (fill or motion) stage; higher indices are later stages and, under the current Scene authoring rules, are expected to use filter or overlay-style effects. This is consistent with the segment scene-stage composition model (A4-segment-scene-stage-composition.md). The Scene spec does not impose a fixed maximum stage count.
 
 ### Expression Language Reference
 
@@ -252,13 +252,13 @@ The spec above resolves as follows for a user who sets Speed=5, Breath Rate=4, D
 - `waveform`: ref `waveform` → choice 0 value `"sine"` (substituted directly)
 - `background_mode`, `phase_offset_fraction`: literals `"hold_minimum"`, `0`
 
-The render pipeline receives this as a normal two-stage `effectStages[]` assignment. It has no awareness that a composite spec was involved.
+For this worked example, the render pipeline receives a two-stage `effectStages[]` assignment. It has no awareness that a Scene spec was involved.
 
 ---
 
 ## Resolution Flow
 
-When a client applies a composite effect spec to a segment:
+When a client applies a Scene spec to a segment:
 
 1. **Obtain the spec** — fetch from device catalog or local client storage.
 2. **Collect abstract parameter values** — from user input or fall back to `defaultValue` per descriptor.
@@ -271,15 +271,15 @@ When a client applies a composite effect spec to a segment:
 4. **Construct the effect stage list** — produce an ordered `effectStages[]` using the resolved parameter maps and the `effectId` from each stage spec.
 5. **Issue the segment render mutation command** — same CQRS command path used for any other segment effect stage list change.
 
-The render pipeline receives a fully-resolved effect stage list. The composite spec identity is not transmitted in the command.
+The render pipeline receives a fully-resolved effect stage list. The Scene spec identity is not transmitted in the command.
 
 ---
 
 ## Storage and Catalog
 
-Composite effect specs have no dedicated device-side catalog. If a spec needs to be persisted on the device, it is stored as a value in the A10 preset value store, using a key path such as `composite_effects/temporal_rainbow_breath`. The device stores the spec as an opaque string; it has no awareness of the composite format.
+Scene specs have no dedicated device-side catalog. If a spec needs to be persisted on the device, it is stored as a value in the A10 preset value store, using a key path such as `scenes/temporal_rainbow_breath`. The device stores the spec as an opaque string; it has no awareness of the Scene format.
 
-Clients own all composite spec data and resolution logic. The device only ever receives the resulting resolved `effectStages[]` list through the normal segment render mutation command.
+Clients own all Scene spec data and resolution logic. The device only ever receives the resulting resolved `effectStages[]` list through the normal segment render mutation command.
 
 ---
 
@@ -310,6 +310,7 @@ One abstract parameter id may appear in multiple expression strings — targetin
 Clients authoring or importing specs should validate:
 
 - `stageIndex` values are unique and form a contiguous zero-based sequence.
+- Scene specs do not have a fixed stage-count limit; any number of stages is valid as long as the stage indexes and stage-kind rules remain valid.
 - Every abstract parameter id referenced in an `expr` or `ref` exists in `abstractParameters`.
 - `expr` strings use only the operators, built-in functions, device constants, and identifier types defined in the Expression Language Reference. Lookup ids must not appear in `expr` strings; those require `{ "ref": "..." }` instead.
 - Every Lookup parameter has exactly one of `choices` or `builtInType` — not both, not neither. `defaultChoice` must be a valid index into the effective choices list (inline or expanded from the built-in type).
@@ -322,8 +323,8 @@ Clients authoring or importing specs should validate:
 
 | Document | Relationship |
 |----------|-------------|
-| `A4-segment-multi-effect-composition.md` | Defines the `effectStages[]` ordered stage model that composite resolution targets |
+| `A4-segment-scene-stage-composition.md` | Defines the `effectStages[]` ordered stage model that Scene resolution targets |
 | `A4-effects-normalized-parameter-domains.md` | Authoritative reference for concrete parameter ids and backend integer domains |
 | `A4-rendering-domain-effects-and-palettes.md` | Rendering pipeline ownership model; unchanged by this spec |
-| `A10-client-preset-value-store.md` | Primary storage path for composite specs on the device; specs are stored as opaque preset values |
+| `A10-client-preset-value-store.md` | Primary storage path for Scene specs on the device; specs are stored as opaque preset values |
 | `docs/vision-plan/06-rendering-and-effects.md` | Authoritative rendering pipeline; this spec requires no changes to it |

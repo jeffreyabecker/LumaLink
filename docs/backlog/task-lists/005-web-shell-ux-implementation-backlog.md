@@ -28,7 +28,7 @@ The build-time shell and responsive runtime seams already exist, but they stop w
 - The shell now applies breakpoint-aware status density so phone layouts stay compact while desktop and tablet retain richer shell summaries and sticky shell chrome.
 - The shell now hydrates shared chrome from one shell-owned overview source built on the existing runtime-status and global-light reads, rather than keeping fetch composition embedded in page-local logic.
 - The shell now derives shared diagnostics and override banner state from those same existing reads, keeping the shell on one frontend-owned projection path while duplicate backend overview or diagnostics APIs remain deferred.
-- The shell does not yet distinguish runtime-facing composite availability from advanced composite editor availability.
+- The shell does not yet consistently surface Scene availability alongside palette curation in the main navigation model.
 
 ## Scope
 
@@ -46,7 +46,7 @@ This backlog does not own:
 
 - backend msgbus or transport contracts,
 - page-specific business logic beyond shell framing,
-- advanced composite editor UI,
+- advanced Scene authoring UI,
 - module-defined shell layout mutations.
 
 ## Implementation Rules
@@ -55,7 +55,7 @@ This backlog does not own:
 - Keep the shell client behavior narrow: it may hydrate, enhance, and coordinate shell-owned controls, but it should not become a second application state store.
 - Treat Home, Effects, Palettes, Segments, Library, Settings, and Tools as shell-level information architecture, even if not every destination occupies a mobile bottom-nav slot.
 - Keep mobile navigation compact and use a shell-owned More surface for lower-frequency destinations such as Palettes, Settings, or Tools.
-- Keep runtime-facing composite availability in the main shell UX, but keep composite editor entry points visually and navigationally separate under Tools.
+- Keep Scene browsing and management in the main shell UX rather than treating authoring as a separate module-owned tool.
 - Align all shell hydration with the ownership model in `docs/usage/app-state-ownership.md`; shell state is a projection of backend-owned runtime state.
 
 ## Phase A - Shell IA And Navigation Policy
@@ -89,7 +89,7 @@ This backlog does not own:
 |---|---|---|---|---|
 | SHX-11 | done | Hydrate shell chrome from `home.overview.get` or the finalized shell overview source | SHX-04, SHX-05, SHX-06 | The shell can populate header, control strip, and shell status regions from one compact overview read rather than stitched page-local requests |
 | SHX-12 | done | Hydrate shell override surfaces from explicit diagnostics reads | SHX-06, SHX-11 | The shell can render control-authority and override messaging from a dedicated diagnostics contract |
-| SHX-13 | todo | Implement capability-aware shell routing for palette curation and composite editor separation | SHX-03, SHX-09, SHX-11 | The shell can show runtime-facing composite access in the core UX while routing the separate composite editor only through Tools when available |
+| SHX-13 | todo | Implement capability-aware shell routing for palette curation and Scene availability | SHX-03, SHX-09, SHX-11 | The shell can promote Scene browsing and management in the core UX whenever the main frontend exposes that destination and its required data |
 
 ## Phase E - Shell-Owned Home Framing Support
 
@@ -112,7 +112,7 @@ This backlog does not own:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| SHX-21 | todo | Add tests for shell navigation, More behavior, shell hydration, and responsive chrome | SHX-08, SHX-09, SHX-10, SHX-11, SHX-12, SHX-13, SHX-20 | Tests cover breakpoint policy, active-state rendering, shell hydration paths, compact-shell collapse rules, compact control-strip icon affordances, and the separation between runtime composite access and editor Tools routing |
+| SHX-21 | todo | Add tests for shell navigation, More behavior, shell hydration, and responsive chrome | SHX-08, SHX-09, SHX-10, SHX-11, SHX-12, SHX-13, SHX-20 | Tests cover breakpoint policy, active-state rendering, shell hydration paths, compact-shell collapse rules, compact control-strip icon affordances, and capability-aware routing for Scene and palette destinations |
 | SHX-22 | todo | Update shell architecture and usage docs after the new UX framing lands | SHX-21 | The docs describe the implemented shell-owned navigation, chrome, responsive behavior, compact-shell policies, compact control-strip affordances, and capability-aware routing rather than only the target proposal |
 
 ## Suggested Execution Order

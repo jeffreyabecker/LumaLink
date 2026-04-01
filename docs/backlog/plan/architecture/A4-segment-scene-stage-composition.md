@@ -1,4 +1,4 @@
-# A4 — Segment Multi-Effect Composition
+# A4 — Segment Scene Stage Composition
 
 ## Objective
 

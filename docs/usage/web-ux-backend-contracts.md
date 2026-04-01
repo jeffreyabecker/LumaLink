@@ -21,7 +21,7 @@ This document complements:
 - Keep `RenderingManager` as the authoritative control-side owner for committed render intent.
 - Keep `RenderPipeline` and output buses as the render-side application seam rather than the UX contract surface.
 - Keep global brightness immediate and outside any buffered render-edit apply flow.
-- Keep composite runtime launch support in the everyday UX surface while leaving editor-only concerns out of runtime-facing reads.
+- Keep Scene launch support in the everyday UX surface while leaving raw Scene-spec authoring concerns out of runtime-facing reads.
 
 ## Non-Goals
 
@@ -103,12 +103,11 @@ Recommended payload shape:
   "launches": {
     "effects": [],
     "palettes": [],
-    "composites": []
+    "scenes": []
   },
   "capabilities": {
     "paletteCuration": true,
-    "compositeRuntime": true,
-    "compositeEditor": false,
+    "scenes": true,
     "bufferedRenderApply": true,
     "tools": []
   }
@@ -180,7 +179,7 @@ Required payload fields:
 | `stateVersion` | Version of the observed control authority state |
 | `active` | Whether any override or conflict is currently affecting local control |
 | `authority` | `local`, `external`, or another stable authority classification chosen by the implementation |
-| `sources` | Compact source tags such as `ddp`, `serial`, `composite-runtime`, or `module:<id>` |
+| `sources` | Compact source tags such as `ddp`, `serial`, `scene-runtime`, or `module:<id>` |
 | `reasons` | User-readable short explanations |
 | `affectedScopes` | Which scopes are impacted, such as `global` or `segment:<key>` |
 | `localWritesAllowed` | Whether PicoLED will currently accept local UX mutations |
@@ -222,19 +221,19 @@ Required rules for the draft model:
 
 Message-id guidance:
 
-- Existing rendering mutation contracts remain the staging write path for effect, palette, and composite-style segment edits.
+- Existing rendering mutation contracts remain the staging write path for effect, palette, and Scene-style segment edits.
 - Provide one explicit apply command and one explicit discard command.
 - Existing rendering read contracts remain committed-state queries; client-side editors own their local working copy view until apply.
 
-## 5. Composite Runtime Summary Projection
+## 5. Scene Launch Summary Projection
 
-Composite runtime launch support belongs in the normal UX-facing runtime surface.
+Scene launch support belongs in the normal UX-facing runtime surface.
 
-The composite runtime projection should expose only launch-ready summary metadata:
+The Scene launch projection should expose only launch-ready summary metadata:
 
 | Field | Purpose |
 |---|---|
-| `compositeId` | Stable runtime-facing identifier |
+| `sceneId` | Stable runtime-facing identifier |
 | `title` | Primary display label |
 | `subtitle` | Optional short secondary label |
 | `sourcePresetKey` | Stable link back to the persisted preset entry when needed |
@@ -243,9 +242,9 @@ The composite runtime projection should expose only launch-ready summary metadat
 
 Rules:
 
-- This projection is for launch and browsing, not composite authoring.
-- Do not expose editor-only validation state, raw composition documents, or transport-specific launch affordances.
-- Applying a composite remains an ordinary rendering mutation path rather than a dedicated composite-only launch RPC.
+- This projection is for launch and browsing, not raw Scene authoring.
+- Do not expose editor-only validation state, raw Scene documents, or transport-specific launch affordances.
+- Applying a Scene remains an ordinary rendering mutation path rather than a dedicated Scene-only launch RPC.
 
 ## 6. Capability Discovery
 
@@ -256,8 +255,7 @@ Minimum required capability hints:
 | Field | Meaning |
 |---|---|
 | `paletteCuration` | Curated palette runtime slices are available |
-| `compositeRuntime` | Runtime-facing composite launch entries are available |
-| `compositeEditor` | Advanced composite authoring tools are available |
+| `scenes` | Runtime-facing Scene launch and management entries are available |
 
 ## 7. Segment Catalog And Active-Set Semantics
 

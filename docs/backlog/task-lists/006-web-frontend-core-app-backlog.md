@@ -1,6 +1,6 @@
 # PicoLED Web Frontend Core App Backlog
 
-Purpose: implement the core `web_frontend` pages and shared browser-side behaviors required by the proposed UX, with the Home screen as the main runtime usage surface for applying composite effects and palettes to segments, alongside a composite effects manager or builder, a palette management or curation screen, and Segments.
+Purpose: implement the core `web_frontend` pages and shared browser-side behaviors required by the proposed UX, with the Home screen as the main runtime usage surface for applying Scenes and palettes to segments, alongside a Scene manager or builder, a palette management or curation screen, and Segments.
 
 Status legend:
 - `todo`: not started
@@ -22,9 +22,9 @@ Status legend:
 The browser-side shell and build pipeline exist, and much of the earlier shell-oriented groundwork is already landed, but the core app experience still needs substantial page work.
 
 - The shell groundwork that used to dominate early backlog phases is now largely complete, so the remaining work should concentrate on runtime usage screens.
-- The existing `web_frontend` landing page is still lightweight and does not yet implement the Home screen as the main runtime apply surface for composites, palettes, and segment targeting.
+- The existing `web_frontend` landing page is still lightweight and does not yet implement the Home screen as the main runtime apply surface for Scenes, palettes, and segment targeting.
 - The current app does not yet expose the new palette management destination with presets-backed curation, editing, and live-preview behavior in the browser UX.
-- The current app does not yet have a `web_frontend`-owned composite effects manager or builder that subsumes the separate composite editor module.
+- The current app does not yet have a `web_frontend`-owned Scene manager or builder that subsumes the separate Scene editor workflow.
 - The current app does not yet have a presets-backed palette management or curation screen with durable browser-side caching and live-apply editing flows.
 - The current app does not yet implement the intended apply-to-all-by-default targeting model with explicit per-segment override from Home.
 - The mobile Home experience does not yet bias hard enough toward the most collapsed possible segment-targeting view.
@@ -50,11 +50,11 @@ This backlog does not own:
 ## Implementation Rules
 
 - Keep page implementations framework-free and aligned with the existing Vite plus vanilla JavaScript architecture.
-- Keep Home as the primary runtime usage screen for applying saved composites, curated palettes, and the dynamic single-color path to segments.
+- Keep Home as the primary runtime usage screen for applying saved Scenes, curated palettes, and the dynamic single-color path to segments.
 - Keep apply scope biased toward speed: apply-to-all is the default, with explicit opt-in selection for individual segments.
 - Keep breakpoint behavior intentional: mobile should default to the most collapsed practical segment-list view even if that makes repeated per-segment interactions tedious.
 - Desktop can expose richer active-state summaries and segment targeting context, but should still preserve the same default apply-to-all model.
-- Treat the composite effects manager as the primary composite authoring, curation, and runtime-preview surface rather than preserving a separate editor module.
+- Treat the Scene manager as the primary Scene authoring, curation, and runtime-preview surface rather than preserving a separate editor module.
 - Treat palette management as a first-class curation and editing destination backed by durable presets-store reads plus browser-side cache hydration.
 - Keep browser-side state as a projection over backend-owned contracts; do not create new browser-side sources of truth for runtime control state.
 - Treat output-management UI as a distinct dedicated page set inside this backlog that consumes the existing capability catalog and live hardware-availability queries without redefining those backend contracts.
@@ -63,27 +63,27 @@ This backlog does not own:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| WFC-01 | todo | Define the Home screen as the main runtime usage model for composites, palettes, and segment targeting | WFC-10, WFC-11, WFC-09 | The backlog documents one coherent Home interaction model centered on applying saved composite effects, curated palettes, and the dynamic single-color path to runtime segments after the underlying composite, palette, and segment destinations define the records and targeting surfaces Home depends on |
+| WFC-01 | todo | Define the Home screen as the main runtime usage model for Scenes, palettes, and segment targeting | WFC-10, WFC-11, WFC-09 | The backlog documents one coherent Home interaction model centered on applying saved Scenes, curated palettes, and the dynamic single-color path to runtime segments after the underlying Scene, palette, and segment destinations define the records and targeting surfaces Home depends on |
 | WFC-02 | todo | Define the Home-screen projection and apply helpers for runtime launch, scope selection, and segment targeting | WFC-01, WFC-10, WFC-11, WFC-09 | `web_frontend` has one consistent browser-side adaptation seam for Home status, curated launch items, selected apply scope, and segment-targeting projection without inventing new browser-owned render truth |
-| WFC-03 | todo | Implement Home apply flows for curated composite effects, curated palettes, and the dynamic single-color palette path | WFC-02, WFC-10, WFC-11, WFC-09, WFC-13 | From Home, users can apply curated composite effects, curated palettes, and an on-the-fly single-color palette path to the current apply scope without detouring into management screens |
+| WFC-03 | todo | Implement Home apply flows for curated Scenes, curated palettes, and the dynamic single-color palette path | WFC-02, WFC-10, WFC-11, WFC-09, WFC-13 | From Home, users can apply curated Scenes, curated palettes, and an on-the-fly single-color palette path to the current apply scope without detouring into management screens |
 | WFC-04 | todo | Implement the apply-to-all-by-default targeting model with explicit individual-segment override | WFC-02, WFC-03, WFC-10 | Home defaults to applying changes to all active segments, while still allowing the user to switch into an explicit per-segment targeting mode when needed |
 | WFC-05 | todo | Implement the mobile-first collapsed segment list and drill-in targeting behavior | WFC-03, WFC-04, WFC-10 | On phones, the segment list stays as collapsed as possible by default and requires explicit drill-in to target individual segments, even when that makes repetitive per-segment actions more tedious |
-| WFC-06 | todo | Implement Home runtime controls, status summary, and fast navigation handoff without recreating shell chrome | WFC-03, WFC-04, WFC-05 | Home exposes power, brightness, active-runtime summary, and handoff into composite management, palette management, Segments, and Settings while staying focused on runtime application rather than shell duplication |
+| WFC-06 | todo | Implement Home runtime controls, status summary, and fast navigation handoff without recreating shell chrome | WFC-03, WFC-04, WFC-05 | Home exposes power, brightness, active-runtime summary, and handoff into Scene management, palette management, Segments, and Settings while staying focused on runtime application rather than shell duplication |
 
 ### Phase A Home Screen Design
 
 Core concept:
 
 - Home is the main runtime usage screen in the app.
-- The primary job of Home is to let the user apply composite effects and palettes to segments quickly.
+- The primary job of Home is to let the user apply Scenes and palettes to segments quickly.
 - Home should support both curated saved items and the dynamic single-color palette path as first-class launch surfaces.
-- Home depends on the composite manager, palette management screen, and Segments screen to define the saved-item sets, curation surfaces, and segment-targeting model that it reuses as a runtime apply surface.
+- Home depends on the Scene manager, palette management screen, and Segments screen to define the saved-item sets, curation surfaces, and segment-targeting model that it reuses as a runtime apply surface.
 
 Apply-scope model:
 
 - Home should be apply-to-all by default.
 - Users should only move into individual-segment targeting when they explicitly opt out of the default global apply scope.
-- The UI should make the current apply scope obvious before the user commits a composite or palette change.
+- The UI should make the current apply scope obvious before the user commits a Scene or palette change.
 
 Segment targeting model:
 
@@ -97,59 +97,59 @@ Mobile behavior:
 - That collapsed default is preferred even if it causes more repetitive taps when the user wants to apply settings to individual segments.
 - Mobile Home should therefore optimize for the fast common path of apply-to-all rather than for low-friction per-segment batch editing.
 
-## Phase B - Composite Effects Manager And Builder
+## Phase B - Scene Manager And Builder
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| WFC-07 | todo | Define a reusable presets-backed composite effects service with durable browser-side caching | WFC-01 | `web_frontend` has one service seam for listing, loading, saving, deleting, and curating composite effects from the presets store, and it durably caches composite records so repeat page loads can hydrate faster before backend refresh completes |
-| WFC-11 | todo | Implement the composite effects manager or builder screen that subsumes the old composite editor module | WFC-01, WFC-07 | Users can manage a list of composite effects, add or remove or edit records, curate which ones appear on the main screen, define ordered effect pipeline stages plus the composite spec, and work entirely from `web_frontend` without depending on a separate composite editor module |
-| WFC-12 | todo | Implement live preview and apply flows for composite editing with output and palette targeting | WFC-02, WFC-07, WFC-11 | While editing a composite effect, users can select an output and a palette, live-apply the current composite build to that target, and iterate without leaving the editor workflow |
+| WFC-07 | todo | Define a reusable presets-backed Scene service with durable browser-side caching | none | `web_frontend` has one service seam for listing, loading, saving, deleting, and curating Scenes from the presets store, and it durably caches Scene records so repeat page loads can hydrate faster before backend refresh completes |
+| WFC-11 | todo | Implement the Scene manager or builder screen that subsumes the old standalone authoring workflow | WFC-01, WFC-07 | Users can manage a list of Scenes, add or remove or edit records, curate which ones appear on the main screen, define ordered effect pipeline stages plus the Scene spec, and work entirely from `web_frontend` without depending on a separate editor workflow |
+| WFC-12 | todo | Implement live preview and apply flows for Scene editing with output and palette targeting | WFC-02, WFC-07, WFC-11 | While editing a Scene, users can select an output and a palette, live-apply the current Scene build to that target, and iterate without leaving the editor workflow |
 
-### Phase C Composite Manager Design
+### Phase B Scene Manager Design
 
 Core concept:
 
-- The composite destination is no longer just a runtime launcher. It becomes the primary composite effects manager and builder inside `web_frontend`.
-- This work subsumes the old separate composite editor module rather than preserving it as the advanced authoring path.
-- The primary records on the page are saved composite effects backed by the presets store.
+- The Scene destination is no longer just a runtime launcher. It becomes the primary Scene manager and builder inside `web_frontend`.
+- This work subsumes the old separate Scene editor workflow rather than preserving it as the advanced authoring path.
+- The primary records on the page are saved Scenes backed by the presets store.
 
 Service and persistence rules:
 
-- One reusable browser-side composite effects service should own presets-store reads, writes, deletes, list projection, and curation metadata for composite records.
-- That service should durably cache the composite list and record payloads in browser storage so page loads can hydrate from the last known good snapshot before the live presets-store refresh completes.
-- The durable browser cache is a performance layer only. The presets store remains the authoritative source of truth for saved composite effects.
+- One reusable browser-side Scene service should own presets-store reads, writes, deletes, list projection, and curation metadata for Scene records.
+- That service should durably cache the Scene list and record payloads in browser storage so page loads can hydrate from the last known good snapshot before the live presets-store refresh completes.
+- The durable browser cache is a performance layer only. The presets store remains the authoritative source of truth for saved Scenes.
 - Cache invalidation should be version-aware or timestamp-aware so stale browser cache entries do not silently overwrite fresher presets-store records.
 
-Composite management requirements:
+Scene management requirements:
 
-- Users should be able to browse a list of saved composite effects.
-- Users should be able to add a new composite effect, remove an existing composite effect, and edit an existing composite effect.
-- Users should be able to curate which composite effects are surfaced on the main screen.
+- Users should be able to browse a list of saved Scenes.
+- Users should be able to add a new Scene, remove an existing Scene, and edit an existing Scene.
+- Users should be able to curate which Scenes are surfaced on the main screen.
 - The list view should make curation state visible rather than hiding it behind a separate management mode.
 
-Composite editing requirements:
+Scene editing requirements:
 
-- Editing must allow the user to define the effect pipeline stages that make up the composite effect.
+- Editing must allow the user to define the effect pipeline stages that make up the Scene.
 - Stage editing must cover stage ordering, stage creation and removal, and stage effect-id selection.
-- Editing must also allow the user to define and revise the composite spec associated with that composite effect.
-- The editor should treat pipeline-stage structure and composite-spec authoring as one coherent workflow rather than as separate disconnected tools.
+- Editing must also allow the user to define and revise the Scene spec associated with that Scene.
+- The editor should treat pipeline-stage structure and Scene-spec authoring as one coherent workflow rather than as separate disconnected tools.
 
 Live preview requirements:
 
 - While editing, users must be able to choose an output target for preview.
-- While editing, users must also be able to choose a palette target or palette input used by the composite preview.
-- The editor must support live-apply of the current in-progress composite effect so users can iterate without leaving the composite workflow.
-- Live preview state is draft-only browser state layered over authoritative backend-owned runtime state. It must not silently become the persisted composite record until the user explicitly saves.
+- While editing, users must also be able to choose a palette target or palette input used by the Scene preview.
+- The editor must support live-apply of the current in-progress Scene so users can iterate without leaving the Scene workflow.
+- Live preview state is draft-only browser state layered over authoritative backend-owned runtime state. It must not silently become the persisted Scene record until the user explicitly saves.
 
 ## Phase C - Palette Management And Curation
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| WFC-08 | todo | Define a reusable presets-backed palette management service with durable browser-side caching | WFC-01 | `web_frontend` has one service seam for listing, loading, saving, deleting, and curating stopped palettes from the presets store, merging in baked animated palette inventory where needed, and durably caching palette records so repeat page loads hydrate faster |
+| WFC-08 | todo | Define a reusable presets-backed palette management service with durable browser-side caching | none | `web_frontend` has one service seam for listing, loading, saving, deleting, and curating stopped palettes from the presets store, merging in baked animated palette inventory where needed, and durably caching palette records so repeat page loads hydrate faster |
 | WFC-09 | todo | Implement the palette management or curation screen for stopped and baked animated palettes | WFC-01, WFC-08 | Users can manage stopped palettes, browse baked animated palettes, and curate which palettes from both sources appear on the main screen through one `web_frontend` destination |
 | WFC-13 | todo | Implement live preview and apply flows for palette editing with output-targeted static-effect preview | WFC-02, WFC-08, WFC-09 | While editing a palette, users can select an output and have the frontend automatically configure a static effect plus live-apply the palette to preview edits without leaving the palette workflow |
 
-### Phase D Palette Management Design
+### Phase C Palette Management Design
 
 Core concept:
 
@@ -227,7 +227,7 @@ List item requirements:
 Definition editing scope:
 
 - Segment create or edit flows should own definition concerns such as key, title, output binding, addressing or range, and any future definition metadata.
-- The Segments page should not become a deep effect-stage editor. Rendering-pipeline authoring stays on the composite manager, palette management screens, or later dedicated editors.
+- The Segments page should not become a deep effect-stage editor. Rendering-pipeline authoring stays on the Scene manager, palette management screens, or later dedicated editors.
 - If a segment is active, the page may show its current pipeline summary and provide handoff actions, but detailed pipeline editing should remain progressive disclosure into the owning pages.
 
 Active checkbox behavior:
@@ -266,13 +266,13 @@ Dependencies and backend assumptions:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| WFC-17 | todo | Add tests for Home, composite management, palette management, output management, and Segments flows | WFC-03, WFC-04, WFC-05, WFC-06, WFC-07, WFC-08, WFC-09, WFC-10, WFC-11, WFC-12, WFC-13, WFC-19, WFC-20, WFC-21 | Browser-side tests cover the core page view models, breakpoint behavior, default apply-to-all behavior, collapsed mobile targeting, durable cache hydration, curation flows, and live-apply editing behavior |
-| WFC-18 | todo | Update frontend docs and page-entry conventions after the core app rollout lands | WFC-17 | The docs describe the implemented composite manager, palette management destination, output management destination, Segments page, and shared frontend services rather than only the proposed UX |
+| WFC-17 | todo | Add tests for Home, Scene management, palette management, output management, and Segments flows | WFC-03, WFC-04, WFC-05, WFC-06, WFC-07, WFC-08, WFC-09, WFC-10, WFC-11, WFC-12, WFC-13, WFC-19, WFC-20, WFC-21 | Browser-side tests cover the core page view models, breakpoint behavior, default apply-to-all behavior, collapsed mobile targeting, durable cache hydration, curation flows, and live-apply editing behavior |
+| WFC-18 | todo | Update frontend docs and page-entry conventions after the core app rollout lands | WFC-17 | The docs describe the implemented Scene manager, palette management destination, output management destination, Segments page, and shared frontend services rather than only the proposed UX |
 
 ## Suggested Execution Order
 
-1. Land the composite manager, palette management screen, and Segments screen first so the saved-item sets, curation surfaces, preview behavior, and segment-targeting model are all defined before Home tries to unify them.
-2. Once those destination models exist, land the Home-screen runtime usage model as the integration surface that applies curated composites, curated palettes, and the dynamic single-color path to the chosen segment scope.
+1. Land the Scene manager, palette management screen, and Segments screen first so the saved-item sets, curation surfaces, preview behavior, and segment-targeting model are all defined before Home tries to unify them.
+2. Once those destination models exist, land the Home-screen runtime usage model as the integration surface that applies curated Scenes, curated palettes, and the dynamic single-color path to the chosen segment scope.
 3. Lock the apply-to-all default, explicit per-segment override, and mobile-collapsed targeting behavior as part of the Home integration pass.
 4. Land output-management screens once the shared page seams and live-apply helpers are stable so they can reuse the settled browser-side adaptation patterns and the existing backend capability reads.
 5. Finish with shared test coverage and documentation once the main page set is in place.

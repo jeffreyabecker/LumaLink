@@ -494,7 +494,7 @@ REST/web effect follow-on items `FX-35` and `FX-36` now live in [01-network-http
 
 ## Phase I - Multi-Effect Segment Composition
 
-Design reference: [../plan/architecture/A4-segment-multi-effect-composition.md](../plan/architecture/A4-segment-multi-effect-composition.md).
+Design reference: [../plan/architecture/A4-segment-scene-stage-composition.md](../plan/architecture/A4-segment-scene-stage-composition.md).
 
 Goal: replace the fixed `base effect + optional overlay` segment model with an ordered effect-stage list addressed by index, so execution order is explicit and supports one source stage plus multiple filter stages in the first rollout.
 

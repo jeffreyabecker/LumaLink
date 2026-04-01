@@ -125,7 +125,7 @@ After HTML entry processing, Vite resolves the shell's JavaScript module graph:
 
 - `src/main.js` and shell-owned modules,
 - generated JSON artifacts such as navigation metadata,
-- module-owned code reached through generated aliases such as `@modules/composite`.
+- module-owned code reached through generated aliases such as `@modules/web_frontend`.
 
 This is where coarse module entry points become bundle inputs. It is not a page-template expansion phase.
 

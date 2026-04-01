@@ -29,7 +29,7 @@ picoled/
 │   ├── platform_native/
 │   │   ├── module.json
 │   │   └── firmware/
-│   └── composite/
+│   └── web_frontend/
 │       ├── module.json
 │       └── web/
 ├── src/
@@ -42,7 +42,7 @@ picoled/
 ```
 
 Notes:
-- `src/modules/` and `web/src/modules/composite/` are no longer the ownership locations for module source.
+- `src/modules/` and `web/src/modules/web_frontend/` are no longer the ownership locations for module source.
 - `web/generated/module-aliases.generated.json` is generated from `modules.json` and module web metadata.
 
 ## Repository Layout

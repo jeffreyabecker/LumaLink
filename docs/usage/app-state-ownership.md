@@ -50,7 +50,7 @@ Compile-time constants, schemas, type ids, and static descriptors stored in prog
 
 Persistent configuration lives on the filesystem, but callers should not treat the filesystem as shared mutable state they can manipulate directly. Runtime code should go through `ConfigurationManager` or through a higher-level owner such as `PaletteCatalogStore`.
 
-Browser clients should follow the same rule for presets-backed UX data: they may project, cache, and stage edits locally, but they should treat the device-side presets store as the authoritative persisted owner for saved composite-effect and stopped-palette records.
+Browser clients should follow the same rule for presets-backed UX data: they may project, cache, and stage edits locally, but they should treat the device-side presets store as the authoritative persisted owner for saved Scene and stopped-palette records.
 
 ### 5. PSRAM is not authoritative state
 
@@ -97,7 +97,7 @@ Notes:
 | Module configuration documents such as `outputs` and `segments` | Filesystem (`LittleFS` on device, temp FS in native tests today, explicit app data root for the future `native_app` target) | `ConfigurationManager` as persistence gateway; logical domain owner depends on the module or manager using the file | `RenderingManager`, modules, tests | `ConfigurationManager::readDocument()` and `writeDocument()` plus owner-side free JSON or MessagePack codec functions | Core 0 policy; do not mutate from multiple tasks concurrently                   |
 | Active palette catalog                                                                                 | RAM only                                            | `PaletteCatalogStore`                                                                                   | Palette control queries, render palette resolution, tests | `PaletteCatalogStore::palettes()`, startup registration, and query-time read-model projection | Core 0 startup ownership; render consumes palette instances created from immutable startup catalog data |
 | Client preset key/value store                                                                          | Filesystem directory tree plus RAM metadata cache    | `PresetValueStore` as authoritative owner for opaque client-owned preset entries                         | preset msgbus handlers, adapters, tests              | `PresetValueStore` direct filesystem reads, writes, deletes, and directory listing; clients fetch values and apply them via normal commands | Core 0 policy; persistence and versioning stay on Core 0                        |
-| Saved composite-effect records and stopped-palette records used by browser management screens          | Device-side presets store, plus browser durable cache as an acceleration layer | `PresetValueStore` for persisted device truth; browser composite/palette services for cache projection only | browser services, preset handlers, tests             | browser loads through presets queries, durably caches last-known records locally, and saves or deletes through presets commands rather than mutating local cache as truth | Core 0 owns persisted truth; browser cache is client-local and non-authoritative |
+| Saved Scene records and stopped-palette records used by browser management screens          | Device-side presets store, plus browser durable cache as an acceleration layer | `PresetValueStore` for persisted device truth; browser Scene/palette services for cache projection only | browser services, preset handlers, tests             | browser loads through presets queries, durably caches last-known records locally, and saves or deletes through presets commands rather than mutating local cache as truth | Core 0 owns persisted truth; browser cache is client-local and non-authoritative |
 
 Notes:
 
@@ -105,8 +105,8 @@ Notes:
 - Typed or trait-backed persistence helpers layered onto `ConfigurationManager` are deprecated and should not be used as an ownership shortcut; keep persistence as raw bytes plus domain-owned free codec functions.
 - The `ConfigurationManager.cpp` file already contains `//TODO: guard fs operations`; this is a real concurrency boundary, not a cosmetic note.
 - The preset store is intentionally a client-owned opaque value domain: the device persists and returns JSON-backed values, supports hierarchical `/`-separated keys, and clients still apply device state through the canonical CQRS command path.
-- Composite-effect and stopped-palette management screens should therefore treat the presets store as the authoritative saved-record surface and keep browser durable cache state strictly as a read-acceleration and offline-hydration layer.
-- Curation metadata for which composite effects or palettes appear on the main screen should live alongside the corresponding presets-backed browser-managed record domain rather than being inferred from ad hoc UI-only state.
+- Scene and stopped-palette management screens should therefore treat the presets store as the authoritative saved-record surface and keep browser durable cache state strictly as a read-acceleration and offline-hydration layer.
+- Curation metadata for which Scenes or palettes appear on the main screen should live alongside the corresponding presets-backed browser-managed record domain rather than being inferred from ad hoc UI-only state.
 
 ### Runtime service and manager state in RAM
 
@@ -134,7 +134,7 @@ Notes:
 - The new `src/msgbus/` runtime keeps transport serialization out of the typed bus itself; JSON decode and encode ownership belongs to explicit control-boundary bindings and the `JsonDocument` dispatcher wrapper.
 - `ControlDispatcher` now uses the detailed command execution path so transport response envelopes can preserve the full validation-error vector while keeping the legacy top-level error code/message fields stable.
 - `Logger` is currently an in-memory ring buffer with no visible locking. That implies either single-task ownership or a future synchronization wrapper if multiple tasks will log concurrently.
-- The Phase A UX backend contract chooses one optional in-RAM render-edit draft owned by `RenderingManager` for apply-driven effect, palette, and composite edits. That draft is not persisted, does not replace committed configured render state as the source of truth, and does not own global brightness.
+- The Phase A UX backend contract chooses one optional in-RAM render-edit draft owned by `RenderingManager` for apply-driven effect, palette, and Scene edits. That draft is not persisted, does not replace committed configured render state as the source of truth, and does not own global brightness.
 
 ### Output and rendering state
 
@@ -192,10 +192,10 @@ The browser now has a meaningful but still non-authoritative state layer for cor
 
 | State domain | Storage | Authoritative owner | Accessors | Access path | Expected ownership |
 | ------------------------------------------------------------------ | ------- | ------------------- | --------- | ----------- | ------------------ |
-| Durable browser cache of composite-effect records loaded from presets | Browser storage plus in-memory page cache | Browser composite-effects service as cache owner; persisted truth remains `PresetValueStore` | composite manager pages, tests | browser service hydrates cache from presets queries, serves warm-start projections, then reconciles with live refresh | Browser-local only; never treated as authoritative saved truth |
+| Durable browser cache of Scene records loaded from presets | Browser storage plus in-memory page cache | Browser Scene service as cache owner; persisted truth remains `PresetValueStore` | Scene manager pages, tests | browser service hydrates cache from presets queries, serves warm-start projections, then reconciles with live refresh | Browser-local only; never treated as authoritative saved truth |
 | Durable browser cache of stopped-palette records and palette curation metadata loaded from presets | Browser storage plus in-memory page cache | Browser palette-management service as cache owner; persisted truth remains `PresetValueStore` for saved palettes | palette management pages, tests | browser service hydrates cache from presets queries, merges live refresh, and exposes one list model for saved plus built-in palette entries | Browser-local only; never treated as authoritative saved truth |
 | Browser-only projection of baked animated palette inventory | Browser RAM, possibly bundled static asset payload | `web_frontend` browser code as projection owner over immutable built-in descriptors | palette management pages, tests | static import or query-time projection merged with service-managed stopped palette records | Browser-local projection over immutable program-text or API-exposed descriptors |
-| In-progress composite editor working copy, stage ordering, selected preview output, selected preview palette, and unsaved composite spec edits | Browser RAM | Composite manager page/editor workflow | composite builder UI only | page-local state plus shared browser service helpers for live apply | Browser-local draft only; save required before presets-store mutation |
+| In-progress Scene editor working copy, stage ordering, selected preview output, selected preview palette, and unsaved Scene spec edits | Browser RAM | Scene manager page/editor workflow | Scene builder UI only | page-local state plus shared browser service helpers for live apply | Browser-local draft only; save required before presets-store mutation |
 | In-progress stopped-palette editor working copy and selected preview output | Browser RAM | Palette management page/editor workflow | palette editor UI only | page-local state plus shared browser service helpers for live apply | Browser-local draft only; save required before presets-store mutation |
 
 Notes:
@@ -225,7 +225,7 @@ The following access modes should be treated as invalid design unless a dedicate
 - mutating `CommandBus`, `QueryBus`, `ControlCatalogProvider`, or `ControlDispatcher` from multiple tasks at runtime,
 - mutating future `src/msgbus/` registration tables or JSON binding registries from multiple tasks at runtime,
 - writing render-owned output state directly from HTTP or serial ingress code,
-- treating browser durable cache entries for composite effects or palettes as authoritative persisted state,
+- treating browser durable cache entries for Scenes or palettes as authoritative persisted state,
 - writing live-preview edits into presets-backed saved records without an explicit save boundary,
 - bypassing `PaletteCatalogStore` to manipulate persisted palette files directly.
 

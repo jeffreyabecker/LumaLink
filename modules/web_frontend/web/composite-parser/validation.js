@@ -270,23 +270,23 @@ export function validateCompositeSpec(spec, options = {})
   {
     return {
       valid: false,
-      issues: [createIssue('spec', 'Composite spec must be an object.')],
+      issues: [createIssue('spec', 'Scene spec must be an object.')],
     };
   }
 
   if (typeof spec.id !== 'string' || spec.id.trim().length === 0)
   {
-    issues.push(createIssue('id', 'Composite spec id is required.'));
+    issues.push(createIssue('id', 'Scene spec id is required.'));
   }
 
   if (typeof spec.displayName !== 'string' || spec.displayName.trim().length === 0)
   {
-    issues.push(createIssue('displayName', 'Composite spec displayName is required.'));
+    issues.push(createIssue('displayName', 'Scene spec displayName is required.'));
   }
 
   if (!Array.isArray(spec.abstractParameters))
   {
-    issues.push(createIssue('abstractParameters', 'Composite spec abstractParameters must be an array.'));
+    issues.push(createIssue('abstractParameters', 'Scene spec abstractParameters must be an array.'));
   }
   else
   {
@@ -299,7 +299,7 @@ export function validateCompositeSpec(spec, options = {})
   const seenStageIndexes = new Set();
   if (!Array.isArray(spec.stages))
   {
-    issues.push(createIssue('stages', 'Composite spec stages must be an array.'));
+    issues.push(createIssue('stages', 'Scene spec stages must be an array.'));
   }
   else
   {

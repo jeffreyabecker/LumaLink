@@ -10,7 +10,7 @@ The goal is not to copy WLED's main screen. The goal is to define:
 - whether PicoLED is a good fit for a more modern navigation model,
 - which backend capabilities are still missing for a good shell and landing page,
 - what the default landing page should and should not do,
-- how composite effects should relate to the main frontend experience.
+- how Scenes should relate to the main frontend experience.
 
 This note should be read alongside:
 
@@ -27,7 +27,7 @@ This note should be read alongside:
 - PicoLED should keep a responsive shell, but compact breakpoints should default to a shell-owned utility-first mobile action dock, not a conventional persistent navigation bar, because Home is supposed to be a curated low-noise launch surface.
 - A small set of elements should stay globally present: device identity, runtime status, override/conflict banner, primary navigation, power, and master brightness.
 - The current shell now uses a short-lived cached bootstrap, targeted refresh after local writes, and lightweight polling so healthy-state collapse can stay frontend-owned without adding a dedicated shell-status projection.
-- Composite effect browsing should feel first-class in the main frontend, while composite authoring should remain an advanced tool.
+- Scene browsing and authoring should feel first-class in the main frontend.
 
 ## Current Shell Concerns And Revised Direction
 
@@ -304,11 +304,11 @@ The shell should own a stable set of app destinations, even if not every destina
 - Library
 - Settings
 
-"Library" can cover presets, saved composite entries, and other reusable saved items.
+"Library" can cover presets, saved Scene entries, and other reusable saved items.
 
 On phone and tablet breakpoints, the shell should assume that most route switching is lower frequency than direct control. The default bottom-edge model should therefore be the action dock. If a destination strip survives anywhere, it should stay extremely small, be limited to high-frequency browse contexts, and never displace the dock's fast control role.
 
-Module-contributed tools such as Composite Studio or Render Stream should not automatically claim bottom-nav slots. They should live under Tools or More unless the shell deliberately promotes one of them.
+Module-contributed tools such as Render Stream should not automatically claim bottom-nav slots. They should live under Tools or More unless the shell deliberately promotes one of them.
 
 This fits the current shell architecture well because navigation is already intended to be shell-owned and build-time generated.
 
@@ -350,7 +350,7 @@ Desktop and larger tablet layouts should answer:
 
 - which segments exist,
 - which segments are active,
-- what effect or composite is applied,
+- what effect or Scene is applied,
 - what palette is applied,
 - whether the segment is in effect mode, off, or external mode.
 
@@ -372,7 +372,7 @@ That launcher may include:
 
 - curated effect entries surfaced from the shared effects curation screen,
 - curated palette entries surfaced from the shared palettes curation screen,
-- saved composite entries,
+- saved Scene entries,
 - a first-class single-color action that opens a color picker and applies a one-color palette immediately.
 
 This single-color action should be treated as a primary control path, not buried under advanced palette editing. For many users, "pick one color and play it now" is as fundamental as choosing an effect.
@@ -405,7 +405,7 @@ The landing page should not contain:
 - full palette editing,
 - segment topology editing,
 - full preset management,
-- advanced composite authoring,
+- advanced Scene authoring,
 - multi-node management,
 - raw diagnostics pages,
 - large settings forms.
@@ -419,7 +419,7 @@ One reasonable default structure is:
 1. Global status hero
 2. Quick controls row
 3. Active Now section
-4. Start With section for curated effects, curated palettes, and saved composites
+4. Start With section for curated effects, curated palettes, and saved Scenes
 5. Attention section for warnings and degraded reasons
 6. Optional secondary shortcuts to Palettes, Segments, Library, and Settings
 
@@ -438,7 +438,7 @@ The current control surface already provides useful pieces for a future shell:
 - effect catalog metadata,
 - palette catalog metadata,
 - per-segment render state,
-- client-visible preset storage used by composite specs.
+- client-visible preset storage used by Scene specs.
 
 That is enough to build prototypes, but not enough for a clean landing page without extra client stitching.
 
@@ -488,14 +488,14 @@ The landing page is status-heavy. Polling can work at first, but the shell ultim
 
 ### 5. Missing unified library model for playable items
 
-The effect catalog already exists, and composite specs can already be stored through the preset value store, but the home page still needs a simple "things you can play" model.
+The effect catalog already exists, and Scene specs can already be stored through the preset value store, but the home page still needs a simple "things you can play" model.
 
 That model may be implemented in either of two ways:
 
-- a client-side merger of effect catalog, curated effect entries, curated palette entries, and saved composite entries,
+- a client-side merger of effect catalog, curated effect entries, curated palette entries, and saved Scene entries,
 - a dedicated read model that exposes a unified launch library.
 
-The backend does not need to understand composite resolution in the render domain, but the frontend does need a coherent library concept.
+The backend does not need to understand Scene resolution in the render domain, but the frontend does need a coherent library concept.
 
 ### 6. Missing explicit palette-launch contract
 
@@ -510,43 +510,40 @@ The shell and the Palettes page need a stable way to:
 
 The existing palette catalog is a strong baseline, but a serious Palettes page should not have to infer all launch semantics from unrelated effect or segment writes.
 
-### 7. Missing clean ownership boundary for composite runtime versus editor flows
+### 7. Missing clean ownership boundary for Scene launch versus authoring flows
 
-Rolling the composite runtime into `web_frontend` changes what the shell should expect from backend and frontend contracts.
+Rolling Scene support into `web_frontend` changes what the shell should expect from backend and frontend contracts.
 
-The main frontend needs runtime-facing composite support for:
+The main frontend needs Scene support for:
 
-- browsing saved composite entries,
-- applying saved composite entries like ordinary playable items,
-- surfacing active composite labels in Home, Effects, and Segments,
-- exposing lightweight launch metadata in the same read models that already support effects and palettes.
+- browsing saved Scene entries,
+- applying saved Scene entries like ordinary playable items,
+- surfacing active Scene labels in Home, Effects, and Segments,
+- exposing lightweight launch metadata in the same read models that already support effects and palettes,
+- opening the integrated Scene manager and builder workflow without detouring into a separate module.
 
-The separate composite editor module can keep its advanced authoring, validation, and raw-edit responsibilities, but those editor concerns should not leak into the everyday shell contract.
+Those everyday launch and authoring concerns should stay in the main frontend contract rather than being split between runtime and editor modules.
 
-## Recommendation For Composite Versus Web Frontend
+## Recommendation For Scenes In Web Frontend
 
-Composite effects should feel first-class to users, but composite authoring should still be treated as advanced.
-
-That suggests a split in presentation, not necessarily a split in capability.
+Scenes should feel first-class to users in both browsing and authoring.
 
 ### Recommended product behavior
 
-- Browsing and applying saved composite entries should be part of the main effect and library experience.
-- Editing raw composite JSON, validation details, and authoring workflows should remain in an advanced tool page.
+- Browsing and applying saved Scene entries should be part of the main effect and library experience.
+- Editing Scene structure, validation details, and authoring workflows should be part of the main frontend Scene manager rather than a separate tool module.
 
 ### Recommended structural direction
 
-If the product goal is that composite entries appear alongside ordinary effects in the default UX, then the composite runtime path should be owned by `web_frontend`.
+If the product goal is that Scene entries appear alongside ordinary effects in the default UX, then both Scene launch and Scene management should be owned by `web_frontend`.
 
-That means the browse, apply, launch, and lightweight runtime-facing composite flows should move into `web_frontend` so the default user experience does not depend on a separate advanced module.
-
-The composite effect editor should still remain a separate module. Raw composite JSON editing, validation details, and advanced authoring workflows are still better treated as an advanced tool surface rather than part of the everyday shell.
+That means browse, apply, curation, and authoring flows should live in `web_frontend` so the default user experience does not depend on a separate advanced module.
 
 ### Recommendation
 
-Roll the composite runtime into `web_frontend`, but keep the composite effect editor as a separate module.
+Keep Scene launch and Scene authoring in `web_frontend`.
 
-That split matches the product intent better than the earlier either-or framing. Everyday playback, browsing, and launch behavior should feel native to the main frontend. Advanced authoring should remain isolated behind a dedicated tool entry point.
+That direction matches the product intent better than the earlier split-runtime-versus-editor framing. Everyday playback, browsing, launch, and authoring behavior should all feel native to the main frontend.
 
 ## Proposed Default Landing Page Plan
 
@@ -568,7 +565,7 @@ That split matches the product intent better than the earlier either-or framing.
 - Show current device and runtime status.
 - Show quick global controls.
 - Show active segment summaries.
-- Show a lightweight launcher for curated effects, curated palettes, and saved composites.
+- Show a lightweight launcher for curated effects, curated palettes, and saved Scenes.
 - Show attention items separately from ordinary controls.
 
 ### Phase 4: Move deep editing out of home
@@ -576,7 +573,7 @@ That split matches the product intent better than the earlier either-or framing.
 - Keep full effect editing on the Effects page.
 - Keep segment topology and scope editing on the Segments page.
 - Keep presets and saved items in Library.
-- Keep composite authoring in Tools or Advanced.
+- Keep advanced diagnostics in Tools or Advanced.
 
 ## Recommended Decision Summary
 
@@ -584,7 +581,7 @@ That split matches the product intent better than the earlier either-or framing.
 - Use hybrid navigation: rail on larger screens, bottom nav only on phones.
 - Keep power, brightness, runtime health, and override status globally visible.
 - Add a compact backend overview snapshot before building a serious home page.
-- Treat composite entries as first-class playable items in the main UX, while keeping authoring advanced.
+- Treat Scene entries as first-class playable items in the main UX.
 
 ## Page-By-Page Information Architecture
 
@@ -600,7 +597,7 @@ The shell should own a small number of stable regions across the app.
 | Global control strip | Power, brightness, override status, current scope summary | Yes on primary control pages | On phone and tablet this should coordinate with the utility dock rather than duplicating bottom-edge controls |
 | Primary navigation | Move between Home, Effects, Palettes, Segments, Library, Settings | Yes | Rail on larger screens; on phone and tablet, navigation is primarily exposed through the utility dock Menu panel |
 | Page body | Page-specific content | Yes | Each page gets one primary job |
-| Secondary tools entry | Composite Studio, Render Stream, future advanced tools | No | Should live behind Tools or More |
+| Secondary tools entry | Render Stream and future advanced tools | No | Should live behind Tools or More |
 
 ### Recommended Top-Level Destinations
 
@@ -610,9 +607,9 @@ The shell should own a small number of stable regions across the app.
 | Effects | Browse and apply curated effect looks | Light parameter adjustment entry | Palette curation |
 | Palettes | Browse and apply curated palette looks, including single-color palettes | Fast color-driven launching | Effect parameter editing |
 | Segments | Choose target scope and inspect active segment states | Segment-focused launches | Global diagnostics dump |
-| Library | Presets, saved composite entries, and reusable saved items | Reuse and organization | Raw JSON authoring |
+| Library | Presets, saved Scene entries, and reusable saved items | Reuse and organization | Raw JSON authoring |
 | Settings | Device and module configuration | Status pages linked from config | Everyday effect browsing |
-| Tools | Advanced workflows such as Composite Studio and Render Stream | Expert diagnostics entry points | Core daily control path |
+| Tools | Advanced workflows such as Render Stream | Expert diagnostics entry points | Core daily control path |
 
 ### Home
 
@@ -646,14 +643,14 @@ Effects owns:
 
 - effect catalog browsing,
 - effect curation,
-- saved composite entry browsing,
+- saved Scene entry browsing,
 - filtering by tags, source kind, or curated collections,
 - preview or inspect state for a selected playable item,
 - apply-to-target flow.
 
-Effects should present ordinary effects and saved composite entries in one user-facing browsing model even if they come from different internal sources.
+Effects should present ordinary effects and saved Scene entries in one user-facing browsing model even if they come from different internal sources.
 
-Effects does not need to expose advanced composite JSON authoring.
+Effects does not need to expose advanced Scene-spec authoring.
 
 Effects curation should be centralized here rather than redefined on Home.
 
@@ -692,7 +689,7 @@ Library should contain reusable and user-curated items.
 Library owns:
 
 - saved presets,
-- saved composite entries,
+- saved Scene entries,
 - organization and naming workflows.
 
 If PicoLED wants a more opinionated consumer-style UX, Home can surface a small slice of Library, but Library remains the management page.
@@ -715,7 +712,6 @@ Tools is where advanced and specialized workflows live.
 
 Examples:
 
-- Composite Studio,
 - Render Stream,
 - advanced diagnostics viewers,
 - future developer-oriented pages.
@@ -736,8 +732,8 @@ Recommended transition order:
 
 1. Keep `home.overview` as the current root entry.
 2. Add shell-owned top-level destinations for Effects, Palettes, Segments, and Library.
-3. Rebuild composite runtime-facing browsing and apply flows inside `web_frontend` rather than as a standalone module.
-4. Keep the composite effect editor and Render Stream under Tools unless one is deliberately promoted.
+3. Rebuild Scene browsing, apply, and authoring flows inside `web_frontend` rather than as a standalone module.
+4. Keep Render Stream under Tools unless it is deliberately promoted.
 5. Keep Settings as a separate shell-owned branch.
 
 ## Landing Page Wireframe And Content Model
@@ -763,14 +759,14 @@ This section describes a concrete default landing page without prescribing final
 |                      |                                                           |
 |                      | Active Now                                               |
 |                      | - Segment card list                                      |
-|                      | - Effect / composite summary                             |
+|                      | - Effect / Scene summary                                 |
 |                      | - Palette summary                                        |
 |                      | - Render mode summary                                    |
 |                      |                                                           |
 |                      | Start With                                               |
 |                      | - Curated effects                                        |
 |                      | - Curated palettes                                       |
-|                      | - Saved composite entries                                |
+|                      | - Saved Scene entries                                    |
 |                      |                                                           |
 |                      | Attention                                                |
 |                      | - Degraded reasons                                       |
@@ -893,12 +889,12 @@ Buckets:
 
 - curated effects,
 - curated palettes,
-- saved composite entries,
+- saved Scene entries,
 - a single-color quick action.
 
 Each item should have:
 
-- `itemType` such as `effect`, `composite`, or `preset`,
+- `itemType` such as `effect`, `scene`, or `preset`,
 - `id`,
 - `displayName`,
 - `description`,
@@ -962,7 +958,7 @@ Status labels:
 | Palette catalog read | Effect summaries, future palette browsing | available | `GET /api/palettes` | Good baseline |
 | Curated effect collection read | Home launcher, Effects curation | missing | none visible in current generated API | Add explicit curated collection read or a stable frontend-owned source |
 | Curated palette collection read | Home launcher, Palettes curation | missing | none visible in current generated API | Add explicit curated collection read or a stable frontend-owned source |
-| Composite entry storage read/write | Library, Start With, advanced authoring | available | `GET/PUT/DELETE /api/presets/*` through `composite_effects/` keys | Good enough for first pass |
+| Scene entry storage read/write | Library, Start With, Scene management | available | `GET/PUT/DELETE /api/presets/*` through `scenes/` keys | Good enough for first pass |
 | Global power set | Quick toggle on Home and shell | available | `POST /api/system/global-light-state` | Setter exists, but read semantics are incomplete |
 | Global power read | Shell state hydration | missing | none visible in current generated API | Add a dedicated read or fold into overview snapshot |
 | Global brightness read | Shell control strip, home hero | missing | none visible in current generated API | Add dedicated read or fold into overview snapshot |
@@ -974,8 +970,8 @@ Status labels:
 | Segment render-state list | Active Now section, Segments page | missing | only single-segment state get is visible | Add list query or include in overview snapshot |
 | Segment render-mode summary | Active Now, override banner | partial | visible only through per-segment state if key is known | Needs aggregate read |
 | Active palette summary projection | Home, Segments, Palettes | partial | implied through segment state and catalog stitching | Add summary-ready palette labels in aggregate reads |
-| Composite runtime launch projection | Home, Effects, Library | partial | preset storage exists, but launch semantics are stitched client-side | Expose composite runtime items as first-class playable entries in runtime-facing reads |
-| Composite editor capability separation | Tools routing, module discovery | missing | none visible in current generated API | Make editor availability discoverable without making it part of the core runtime contract |
+| Scene launch projection | Home, Effects, Library | partial | preset storage exists, but launch semantics are stitched client-side | Expose Scene items as first-class playable entries in runtime-facing reads |
+| Scene management availability | Home routing, Effects handoff, module discovery | missing | none visible in current generated API | Make Scene availability discoverable as part of the core runtime contract |
 | Override diagnostics projection | Override banner, Attention section | missing | none visible in current generated API | Add explicit diagnostics read model |
 | Conflict source tagging | Explain why UI controls are ineffective | missing | none visible in current generated API | Add source and reason fields to diagnostics projection |
 | Module list and capability hints | Nav shaping, settings landing, feature discovery | missing | docs envision `/api/modules`, but no current generated helper is visible | Add intentional module discovery read |
@@ -1039,12 +1035,11 @@ The exact transport id can vary, but the payload should be compact and shell-ori
 	"launchLibrary": {
 		"curatedEffects": [],
 		"curatedPalettes": [],
-		"savedComposites": []
+		"savedScenes": []
 	},
 	"capabilities": {
 		"paletteCuration": true,
-		"compositeRuntimeInWebFrontend": true,
-		"compositeEditorModule": true
+		"scenes": true
 	}
 }
 ```
@@ -1059,7 +1054,7 @@ Recommended order of backend work:
 2. Add override diagnostics before adding prominent quick controls.
 3. Add palette apply semantics before making Palettes and single-color launch first-class shell actions.
 4. Add brightness semantics before making master brightness a shell-level control.
-5. Separate composite runtime-facing reads from composite editor availability so the shell can treat them differently.
+5. Make Scene launch and management support discoverable so the shell can route to the integrated frontend surfaces cleanly.
 6. Add push or subscription after the read models are stable.
 
 This keeps the UX honest. The shell should not promise authoritative control until the backend can explain when that authority is limited.
