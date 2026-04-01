@@ -275,6 +275,8 @@ Mutation rules:
 - `rendering.segment-state.upsert` activates a catalog-backed segment by creating or replacing its configured state entry.
 - `rendering.segment-state.remove` deactivates a segment by removing its configured state entry while preserving the segment definition.
 - Segment-state mutations that update enabled state, palette, render mode, or effect stages operate on active configured entries; callers should activate a catalog-backed segment first when no active state exists yet.
+- The first activation path may be surfaced in the UX as "add to active render state" from the segment library. That activation should seed the default configured segment-state baseline so the segment is immediately renderable without requiring a separate bootstrap command.
+- That default activation baseline is `enabled = true` and `renderMode = effect` with the existing runtime fallback palette or effect resolution remaining authoritative until the user chooses explicit palette or effect settings.
 
 Output-add rule:
 

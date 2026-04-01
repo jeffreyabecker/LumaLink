@@ -301,7 +301,7 @@ Example page entry:
 <body>
   <main data-shell-slot="page"></main>
   <script type="module">
-    import '@modules/composite/page.js';
+    import '@modules/web_frontend/settings/outputs/page.js';
   </script>
 </body>
 </html>
@@ -321,8 +321,8 @@ Each page should also declare the shell context needed for navigation rendering.
 Recommended metadata:
 
 ```html
-<meta name="picoled:nav-root" content="root.tools" />
-<meta name="picoled:current-page" content="tools.composite" />
+<meta name="picoled:nav-root" content="root.settings" />
+<meta name="picoled:current-page" content="settings.outputs" />
 ```
 
 Meaning:
@@ -441,10 +441,10 @@ The module contract should therefore stay close to this shape:
     "entry": "index.js",
     "navigation": [
       {
-        "id": "tools.composite",
-        "label": "Composite",
-        "parentId": "root.tools",
-        "order": 30
+        "id": "settings.outputs",
+        "label": "Outputs",
+        "parentId": "root.settings",
+        "order": 20
       }
     ]
   }
@@ -469,7 +469,7 @@ Generated aliases make build-selected module frontend code importable from the s
 Example import style:
 
 ```js
-import { resolveCompositeSpec } from '@modules/composite/resolver.js';
+import '@modules/web_frontend/settings/outputs/page.js';
 import { createRenderStreamClient } from '@modules/render_stream/renderStreamClient.js';
 ```
 
@@ -592,7 +592,7 @@ Suggested shape:
   "contractVersion": 1,
   "generatedBy": "tools/gen_web_module_aliases.py",
   "aliases": {
-    "composite": "modules/composite/web",
+    "web_frontend": "modules/web_frontend/web",
     "render_stream": "modules/render_stream/web"
   }
 }
@@ -610,11 +610,11 @@ Suggested shape:
   "generatedBy": "tools/gen_web_module_aliases.py",
   "entries": [
     {
-      "id": "tools.composite",
-      "label": "Composite",
-      "parentId": "root.tools",
-      "order": 30,
-      "sourceModule": "composite"
+      "id": "settings.outputs",
+      "label": "Outputs",
+      "parentId": "root.settings",
+      "order": 20,
+      "sourceModule": "web_frontend"
     }
   ]
 }
@@ -639,9 +639,9 @@ Suggested shape:
   "errors": [
     {
       "code": "duplicate-navigation-id",
-      "message": "Navigation id 'tools.composite' is declared by more than one module.",
-      "sourceModule": "composite",
-      "metadataPath": "modules/composite/module.json",
+      "message": "Navigation id 'settings.outputs' is declared by more than one module.",
+      "sourceModule": "web_frontend",
+      "metadataPath": "modules/web_frontend/module.json",
       "field": "web.navigation[0].id"
     }
   ]

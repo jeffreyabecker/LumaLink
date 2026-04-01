@@ -727,8 +727,7 @@ Tools should not become a second primary navigation system. It is an overflow ar
 The current generated navigation only exposes:
 
 - `home.overview`,
-- `settings.overview`,
-- `tools.composite`,
+- `settings.outputs`,
 - `tools.render_stream`.
 
 The target shell should promote additional first-class destinations over time rather than letting module pages define the app's main structure by accident.
@@ -737,7 +736,7 @@ Recommended transition order:
 
 1. Keep `home.overview` as the current root entry.
 2. Add shell-owned top-level destinations for Effects, Palettes, Segments, and Library.
-3. Roll composite runtime-facing browsing and apply flows into `web_frontend`.
+3. Rebuild composite runtime-facing browsing and apply flows inside `web_frontend` rather than as a standalone module.
 4. Keep the composite effect editor and Render Stream under Tools unless one is deliberately promoted.
 5. Keep Settings as a separate shell-owned branch.
 

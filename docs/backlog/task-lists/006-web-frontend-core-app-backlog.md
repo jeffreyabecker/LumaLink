@@ -1,6 +1,6 @@
 # PicoLED Web Frontend Core App Backlog
 
-Purpose: implement the core `web_frontend` pages and shared browser-side behaviors required by the proposed UX, including Home, Effects, Palettes, Segments, Library, and migration of composite runtime behavior into `web_frontend` while keeping the composite editor as a separate advanced module.
+Purpose: implement the core `web_frontend` pages and shared browser-side behaviors required by the proposed UX, including Home, a composite effects manager or builder, a palette management or curation screen, and Segments.
 
 Status legend:
 - `todo`: not started
@@ -21,11 +21,11 @@ Status legend:
 
 The browser-side shell and build pipeline exist, but the core app experience still needs substantial page work.
 
-- The shell can emit and enhance static pages, but the proposed Home, Effects, Palettes, Segments, and Library flows do not yet exist as finished page implementations.
+- The shell can emit and enhance static pages, but the proposed Home, composite management, palette management, and Segments flows do not yet exist as finished page implementations.
 - The existing `web_frontend` landing page is still lightweight and does not yet implement the proposed overview, curated launch, and attention surfaces.
-- The current app does not yet expose a dedicated Palettes destination or single-color palette fast path in the browser UX.
-- Composite runtime browsing and apply behavior still live conceptually outside the main `web_frontend` experience and need to be rolled into the core app.
-- The separate composite editor module should remain available as an advanced tool rather than being absorbed into the everyday page set.
+- The current app does not yet expose the new palette management destination with presets-backed curation, editing, and live-preview behavior in the browser UX.
+- The current app does not yet have a `web_frontend`-owned composite effects manager or builder that subsumes the separate composite editor module.
+- The current app does not yet have a presets-backed palette management or curation screen with durable browser-side caching and live-apply editing flows.
 - Output capability and hardware-availability groundwork for output-management screens now exists, but the corresponding browser UX still needs to be planned and implemented as a later phase of this backlog.
 
 ## Scope
@@ -35,16 +35,14 @@ This backlog owns:
 - page implementations under `modules/web_frontend/web/` for the core destination set,
 - shared browser-side hydration and interaction logic needed by those pages,
 - page-local styling and component-level utilities that stay inside `web_frontend`,
-- integration of runtime-facing composite browsing and launch flows into the core UX,
 - output-management screens that consume the existing output capability and hardware-availability reads,
-- separation of composite editor entry from the core runtime page set.
+- page-entry and interaction patterns that stay inside `web_frontend`.
 
 This backlog does not own:
 
 - shell-owned navigation or chrome behavior,
 - backend contract or msgbus implementation,
 - output capability discovery or hardware-availability queries themselves,
-- advanced composite JSON authoring UI within the core app pages,
 - non-core module tools such as Render Stream.
 
 ## Implementation Rules
@@ -52,9 +50,8 @@ This backlog does not own:
 - Keep page implementations framework-free and aligned with the existing Vite plus vanilla JavaScript architecture.
 - Keep Home as an overview and launcher, not as a dense all-in-one editor.
 - Keep breakpoint behavior intentional: mobile defaults to coarse summary plus curated launch actions; desktop can expose richer active-state summaries.
-- Treat Effects and Palettes as separate core destinations with distinct curation surfaces.
-- Treat the single-color palette picker as a first-class palette-launch path, not as an advanced palette authoring detour.
-- Move runtime-facing composite browse, apply, and summary behavior into `web_frontend`, but keep the composite editor itself as a separate advanced page under Tools.
+- Treat the composite effects manager as the primary composite authoring, curation, and runtime-preview surface rather than preserving a separate editor module.
+- Treat palette management as a first-class curation and editing destination backed by durable presets-store reads plus browser-side cache hydration.
 - Keep browser-side state as a projection over backend-owned contracts; do not create new browser-side sources of truth for runtime control state.
 - Treat output-management UI as a distinct dedicated page set inside this backlog that consumes the existing capability catalog and live hardware-availability queries without redefining those backend contracts.
 
@@ -62,9 +59,9 @@ This backlog does not own:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| WFC-01 | todo | Define the page inventory and route-to-file mapping for Home, Effects, Palettes, Segments, Library, and Settings entry flows | none | The `web_frontend` module has one documented page inventory and source layout that matches the shell destination map |
+| WFC-01 | todo | Define the page inventory and route-to-file mapping for Home, composite management, palette management, Segments, and Settings entry flows | none | The `web_frontend` module has one documented page inventory and source layout that matches the shell destination map |
 | WFC-02 | todo | Define shared frontend view-model adapters for overview, segment summaries, curated launch slices, and capability hints | WFC-01 | `web_frontend` has one consistent client-side adaptation seam for the aggregate backend payloads used across Home and the core pages |
-| WFC-03 | todo | Define shared browser utilities for palette launch, one-color apply, and runtime composite launch | WFC-01, WFC-02 | The core app has reusable browser-side helpers for invoking the finalized palette and composite runtime contracts without duplicating glue across pages |
+| WFC-03 | todo | Define shared browser utilities for output-targeted live apply, palette launch, and preview flows | WFC-01, WFC-02 | The core app has reusable browser-side helpers for live-applying presets-backed composite and palette edits to a selected output without duplicating glue across pages |
 
 ## Phase B - Home Page Implementation
 
@@ -72,17 +69,90 @@ This backlog does not own:
 |---|---|---|---|---|
 | WFC-04 | todo | Implement the new Home page hero, active summary, curated launch slices, and attention region | WFC-01, WFC-02 | Home presents the overview and launcher behavior described in the UX note without becoming a parameter editor |
 | WFC-05 | todo | Implement breakpoint-aware Home behavior for desktop versus mobile | WFC-04 | Desktop shows richer active summaries while mobile emphasizes concise status, curated actions, and drill-in paths |
-| WFC-06 | todo | Implement Home quick actions for power, brightness, Effects, Palettes, Segments, and Settings navigation | WFC-03, WFC-04 | Home exposes the intended shell or page actions without duplicating shell-owned chrome responsibilities |
+| WFC-06 | todo | Implement Home quick actions for power, brightness, composite management, palette management, Segments, and Settings navigation | WFC-03, WFC-04 | Home exposes the intended shell or page actions without duplicating shell-owned chrome responsibilities |
 
-## Phase C - Effects And Palettes Core Destinations
+## Phase C - Composite Effects Manager And Builder
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| WFC-07 | todo | Implement the Effects page as the canonical effect curation surface | WFC-01, WFC-02, WFC-03 | Effects supports curated effect browsing, runtime-facing composite entries, filtering, inspect state, and handoff into the main launch flows without becoming a second Home page |
-| WFC-08 | todo | Implement the Palettes page as the canonical palette curation surface | WFC-01, WFC-02, WFC-03 | Palettes supports curated palette browsing, preview or inspect state, and target-aware handoff into the main launch flows while Home remains the primary launcher |
-| WFC-09 | todo | Implement the single-color palette fast path within the Palettes experience and Home launcher slices | WFC-03, WFC-04, WFC-08 | Users can pick one color and apply a one-color palette without entering advanced palette editing workflows |
+| WFC-07 | todo | Define a reusable presets-backed composite effects service with durable browser-side caching | WFC-01, WFC-02 | `web_frontend` has one service seam for listing, loading, saving, deleting, and curating composite effects from the presets store, and it durably caches composite records so repeat page loads can hydrate faster before backend refresh completes |
+| WFC-11 | todo | Implement the composite effects manager or builder screen that subsumes the old composite editor module | WFC-01, WFC-02, WFC-03, WFC-07 | Users can manage a list of composite effects, add or remove or edit records, curate which ones appear on the main screen, define ordered effect pipeline stages plus the composite spec, and work entirely from `web_frontend` without depending on a separate composite editor module |
+| WFC-12 | todo | Implement live preview and apply flows for composite editing with output and palette targeting | WFC-03, WFC-07, WFC-11 | While editing a composite effect, users can select an output and a palette, live-apply the current composite build to that target, and iterate without leaving the editor workflow |
 
-## Phase D - Output Management Screens
+### Phase C Composite Manager Design
+
+Core concept:
+
+- The composite destination is no longer just a runtime launcher. It becomes the primary composite effects manager and builder inside `web_frontend`.
+- This work subsumes the old separate composite editor module rather than preserving it as the advanced authoring path.
+- The primary records on the page are saved composite effects backed by the presets store.
+
+Service and persistence rules:
+
+- One reusable browser-side composite effects service should own presets-store reads, writes, deletes, list projection, and curation metadata for composite records.
+- That service should durably cache the composite list and record payloads in browser storage so page loads can hydrate from the last known good snapshot before the live presets-store refresh completes.
+- The durable browser cache is a performance layer only. The presets store remains the authoritative source of truth for saved composite effects.
+- Cache invalidation should be version-aware or timestamp-aware so stale browser cache entries do not silently overwrite fresher presets-store records.
+
+Composite management requirements:
+
+- Users should be able to browse a list of saved composite effects.
+- Users should be able to add a new composite effect, remove an existing composite effect, and edit an existing composite effect.
+- Users should be able to curate which composite effects are surfaced on the main screen.
+- The list view should make curation state visible rather than hiding it behind a separate management mode.
+
+Composite editing requirements:
+
+- Editing must allow the user to define the effect pipeline stages that make up the composite effect.
+- Stage editing must cover stage ordering, stage creation and removal, and stage effect-id selection.
+- Editing must also allow the user to define and revise the composite spec associated with that composite effect.
+- The editor should treat pipeline-stage structure and composite-spec authoring as one coherent workflow rather than as separate disconnected tools.
+
+Live preview requirements:
+
+- While editing, users must be able to choose an output target for preview.
+- While editing, users must also be able to choose a palette target or palette input used by the composite preview.
+- The editor must support live-apply of the current in-progress composite effect so users can iterate without leaving the composite workflow.
+- Live preview state is draft-only browser state layered over authoritative backend-owned runtime state. It must not silently become the persisted composite record until the user explicitly saves.
+
+## Phase D - Palette Management And Curation
+
+| ID | Status | Task | Depends On | Definition of Done |
+|---|---|---|---|---|
+| WFC-08 | todo | Define a reusable presets-backed palette management service with durable browser-side caching | WFC-01, WFC-02 | `web_frontend` has one service seam for listing, loading, saving, deleting, and curating stopped palettes from the presets store, merging in baked animated palette inventory where needed, and durably caching palette records so repeat page loads hydrate faster |
+| WFC-09 | todo | Implement the palette management or curation screen for stopped and baked animated palettes | WFC-01, WFC-02, WFC-03, WFC-08 | Users can manage stopped palettes, browse baked animated palettes, and curate which palettes from both sources appear on the main screen through one `web_frontend` destination |
+| WFC-13 | todo | Implement live preview and apply flows for palette editing with output-targeted static-effect preview | WFC-03, WFC-08, WFC-09 | While editing a palette, users can select an output and have the frontend automatically configure a static effect plus live-apply the palette to preview edits without leaving the palette workflow |
+
+### Phase D Palette Management Design
+
+Core concept:
+
+- The palette destination is a management and curation screen, not just a picker.
+- The page should unify user-managed stopped palettes and baked-in animated palettes in one destination while keeping their ownership differences explicit.
+- The primary saved records are presets-store-backed stopped palettes, with baked animated palettes projected alongside them as read-only built-ins.
+
+Service and persistence rules:
+
+- One reusable browser-side palette management service should own presets-store reads, writes, deletes, list projection, and curation metadata for stopped palettes.
+- That service should also merge baked animated palette inventory into the page view model without trying to persist those built-ins back into the presets store.
+- The service should durably cache stopped palette records and curation metadata in browser storage so page loads can hydrate from the last known snapshot before live refresh completes.
+- The durable browser cache is only a read-acceleration layer. The presets store remains authoritative for saved stopped palettes and curated selections that belong to that store-backed domain.
+
+Palette management requirements:
+
+- Users should be able to browse and manage a list of saved stopped palettes.
+- Users should be able to add, remove, and edit stopped palettes.
+- Users should be able to browse the list of baked-in animated palettes even though those are not editable presets-store records.
+- Users should be able to curate which palettes from both the stopped and animated sets are surfaced on the main screen.
+
+Palette editing requirements:
+
+- Palette editing should focus on stopped-palette authoring and revision.
+- While editing, the user must be able to choose an output target for preview.
+- The preview flow should automatically configure a static effect on that target and live-apply the palette under edit so the editing experience does not require separate effect setup work.
+- Live preview state is draft-only browser state layered over authoritative backend-owned runtime state. It must not silently become the persisted palette record until the user explicitly saves.
+
+## Phase E - Output Management Screens
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
@@ -91,38 +161,96 @@ This backlog does not own:
 | WFC-21 | done | Implement output create or edit entry flows that render per-type field shapes from descriptor-backed metadata and respect availability constraints | WFC-19, WFC-20 | Output-management screens can drive create or edit flows from the backend-provided per-type metadata, while clearly blocking or explaining unavailable hardware-backed options |
 | WFC-22 | done | Add browser-side tests and documentation for output-management browsing, type-specific form projection, and availability-aware UX behavior | WFC-20, WFC-21 | Tests cover capability-versus-availability presentation and per-type field projection, and the docs describe the output-management page ownership and dependency on backend-provided output metadata |
 
-## Phase E - Segments And Library Flows
+## Phase F - Segments
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| WFC-10 | todo | Implement the Segments page with aggregate segment summaries and target-scope clarity | WFC-01, WFC-02 | Segments exposes list and summary flows that make target scope obvious and connect cleanly to effect or palette application |
-| WFC-11 | todo | Implement the Library page for presets, saved composite entries, and reusable saved items | WFC-01, WFC-02, WFC-03 | Library supports browsing and launching reusable saved items without becoming the composite editor |
+| WFC-10 | todo | Implement the Segments page as the segment library and active render-set curation surface | WFC-01, WFC-02 | Segments presents catalog-backed segment definitions as the primary list, makes active-set membership a first-class checkbox on each definition, supports create or edit and remove flows for definitions, and makes the add or remove handoff into committed render state predictable without turning the page into a full effect editor |
 
-## Phase F - Composite Runtime Migration Into `web_frontend`
+### Phase F Segments Screen Design
 
-| ID | Status | Task | Depends On | Definition of Done |
-|---|---|---|---|---|
-| WFC-13 | done | Identify and extract runtime-facing composite browse or apply logic that should move into `web_frontend` | WFC-01, WFC-03 | The repo identifies which composite browser, store, and launch behaviors belong to the core app versus the separate editor module |
-| WFC-14 | done | Move saved composite runtime browsing and launch flows into Effects, Home, and Library | WFC-07, WFC-11, WFC-13 | Runtime-facing composite entries appear as first-class playable items in the core app without requiring the editor module page |
-| WFC-15 | done | Keep the composite editor module as a separate advanced tool entry | WFC-13, WFC-14 | The composite editor remains its own module-owned page and tool workflow, while the core runtime UX no longer depends on it for everyday browsing and apply behavior |
-| WFC-16 | done | Remove obsolete duplication between the migrated composite runtime path and the separate editor module | WFC-14, WFC-15 | Runtime-facing composite logic is owned in one place, while editor-only authoring and validation concerns stay isolated |
+Core concept:
+
+- The Segments page is the segment library and curation page rather than a narrow active-now inspector.
+- The primary records on the page are segment definitions from the catalog, not only currently active render-state entries.
+- The page has two coupled jobs on one screen: curate segment definitions and curate membership in the active render state.
+- Active render-state membership should be controlled by one simple checkbox on each segment definition so activation does not feel like a separate mode or secondary workflow.
+
+Ownership alignment:
+
+- Segment definitions remain catalog data backed by `segments.msgpack`.
+- Active render-state membership remains committed render intent backed by the sparse `render-state.msgpack` active set.
+- The browser should project those two backend-owned sources together into one list model and must not invent its own third state tier for "selected", "armed", or "present in library but locally active".
+- A checked active-state box means the segment currently has a committed render-state entry. An unchecked box means the definition exists in the catalog but is not currently part of the active render state.
+
+Primary page structure:
+
+- Header summary: total segment definitions, active count, inactive count, and a concise scope explanation that this page manages both library entries and active render membership.
+- Library list: one list row or card per segment definition with the active checkbox, title, key, output mapping summary, pixel-range summary, and compact active-pipeline summary when active.
+- Definition inspector: create or edit form for the selected segment definition with topology and scope fields only.
+- Quick curation rail or panel: lightweight actions such as add segment, duplicate definition, remove definition, activate, deactivate, and jump to Effects or Palettes for the selected active segment.
+
+List item requirements:
+
+- Each segment definition row should show a stable title, the segment key, the mapped output or outputs, and the resolved coverage summary such as start, length, or addressing mode.
+- The row should include one checkbox labeled for active render-set membership rather than a separate add button and remove button pair.
+- When active, the row should also show a compact rendering summary: enabled state, render mode, primary effect label, and palette label when available.
+- When inactive, the row should clearly show that the definition exists but no active render-state entry is currently committed.
+- The row should expose direct edit and delete actions for the definition itself, with delete copy making the active-state cascade explicit.
+
+Definition editing scope:
+
+- Segment create or edit flows should own definition concerns such as key, title, output binding, addressing or range, and any future definition metadata.
+- The Segments page should not become a deep effect-stage editor. Rendering-pipeline authoring stays on the composite manager, palette management screens, or later dedicated editors.
+- If a segment is active, the page may show its current pipeline summary and provide handoff actions, but detailed pipeline editing should remain progressive disclosure into the owning pages.
+
+Active checkbox behavior:
+
+- Checking the box should add the segment definition to the active render state by issuing the catalog-backed activation mutation.
+- Unchecking the box should remove the committed active-state entry while preserving the segment definition in the library.
+- The checkbox should be optimistic only within the normal buffered render-edit model. If apply is required by the landed backend behavior, the page should reflect draft-versus-committed state clearly without inventing a browser-owned source of truth.
+- If the active-state mutation is rejected, the checkbox should revert and surface the backend reason inline.
+
+Default pipeline behavior on activation:
+
+- The first activation path from this page should seed a predictable default rendering pipeline rather than leaving the user with an apparently broken or undefined active segment.
+- Phase E should treat that default as the backend-owned default configured segment state: `enabled = true`, `renderMode = effect`, no user-curated stage stack yet, and default palette or fallback effect resolution supplied by the existing rendering runtime until the user picks a specific look.
+- The page should describe that state as a default pipeline or default look in UI copy so users understand that activation immediately makes the segment renderable even before they curate effect or palette choices.
+- Once activated, quick actions should make it easy to hand off directly into Effects or Palettes for the newly active segment.
+
+Delete semantics:
+
+- Removing a segment definition from this page should delete the catalog entry and also remove any committed active render-state entry for the same segment key.
+- The confirmation language should make that cascade explicit so deleting a definition never looks like a reversible active-state toggle.
+
+Breakpoint behavior:
+
+- Desktop should keep the library list and definition inspector visible together so curation feels fast and library-oriented.
+- Phone and tablet should keep the list as the primary surface and open the definition inspector as a full-height panel or routed detail view.
+- Compact layouts should keep the active checkbox and active or inactive summary visible without requiring the inspector to understand current state.
+
+Dependencies and backend assumptions:
+
+- This page depends on the existing catalog-versus-active-set ownership split and should consume a unified overview projection such as `rendering.segments.overview.get` for list hydration.
+- Activation and deactivation should continue to map to the existing segment-state upsert and remove semantics rather than introducing a Segments-page-specific command surface.
+- If the backend keeps the current minimal default configured segment seed, the frontend copy should still present that activation result as the default pipeline baseline rather than implying a fully curated effect stack already exists.
+- If backend work later promotes that baseline into a more explicit default effect-stage or palette seed, the page model should absorb that without changing the checkbox-centric interaction model.
 
 ## Phase G - Shared UX Hardening
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| WFC-17 | todo | Add tests for Home, Effects, Palettes, Segments, Library, and runtime composite launch flows | WFC-04, WFC-05, WFC-07, WFC-08, WFC-09, WFC-10, WFC-11, WFC-14 | Browser-side tests cover the core page view models, breakpoint behavior, curated launch flows, one-color launch, and runtime composite integration |
-| WFC-18 | todo | Update frontend docs and page-entry conventions after the core app rollout lands | WFC-17 | The docs describe the implemented core page set, runtime composite ownership split, and shared frontend utilities rather than only the proposed UX |
+| WFC-17 | todo | Add tests for Home, composite management, palette management, output management, and Segments flows | WFC-04, WFC-05, WFC-07, WFC-08, WFC-09, WFC-10, WFC-11, WFC-12, WFC-13, WFC-19, WFC-20, WFC-21 | Browser-side tests cover the core page view models, breakpoint behavior, durable cache hydration, curation flows, and live-apply editing behavior |
+| WFC-18 | todo | Update frontend docs and page-entry conventions after the core app rollout lands | WFC-17 | The docs describe the implemented composite manager, palette management destination, output management destination, Segments page, and shared frontend services rather than only the proposed UX |
 
 ## Suggested Execution Order
 
 1. Freeze the core page inventory and shared view-model or helper seams first.
-2. Land Home, Effects, and Palettes before the secondary pages because they define the core UX model.
-3. Land the one-color palette fast path with the Palettes work rather than as a later add-on.
-4. Land output-management screens once the core page seams are stable so they can reuse the settled browser-side adaptation patterns and the existing backend capability reads.
-5. Follow output management with Segments and Library work so the broader app navigation model stays coherent.
-6. Migrate runtime-facing composite flows into `web_frontend` before final hardening so the reusable saved-item model settles once.
-7. Keep the composite editor separate throughout the migration and finish by removing duplicated runtime logic.
+2. Land the reusable presets-backed composite and palette services early so the management screens and Home curation slices share one caching and storage model.
+3. Land Home alongside the composite manager and palette management screens because those destinations now define the core authoring and curation UX.
+4. Land output-management screens once the shared page seams and live-apply helpers are stable so they can reuse the settled browser-side adaptation patterns and the existing backend capability reads.
+5. Follow output management with Segments so the broader app navigation model stays coherent.
+6. Finish with shared test coverage and documentation once the main page set is in place.
 
 ## Backlog Cross-References
 
