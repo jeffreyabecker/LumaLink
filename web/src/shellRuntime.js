@@ -1,3 +1,4 @@
+import './styles.css';
 import { resolvePhoneNavPlacement, resolveShellArea } from './shellRoots.js';
 import { readShellOverview } from './shellOverview.js';
 

@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "ColorTypes.h"
+#include "kernel/HardwareManager.h"
 #include "render/RenderTiming.h"
 #include "util/Json.h"
 
@@ -34,6 +35,9 @@ inline constexpr std::string_view SystemGlobalBrightnessMutationJsonSchema =
 
 inline constexpr std::string_view SystemRuntimeStatusJsonSchema =
     R"json({"type":"object","required":["schemaVersion","stateVersion","lifecycleState","ready","degraded","millisecondsPerTick","degradedReasons"],"properties":{"schemaVersion":{"type":"integer"},"stateVersion":{"type":"integer"},"lifecycleState":{"type":"string"},"ready":{"type":"boolean"},"degraded":{"type":"boolean"},"millisecondsPerTick":{"type":"integer","description":"Render tick period in milliseconds; clients may surface this as the ms_per_tick device constant."},"degradedReasons":{"type":"array","items":{"type":"string"}}}})json";
+
+inline constexpr std::string_view SystemHardwareSnapshotJsonSchema =
+    R"json({"type":"object","required":["schemaVersion","stateVersion","resourcePools","allocations"],"properties":{"schemaVersion":{"type":"integer"},"stateVersion":{"type":"integer"},"resourcePools":{"type":"array","items":{"type":"object","required":["resourceType","totalCount","allocatedCount","availableCount","individuallyAddressable"],"properties":{"resourceType":{"type":"string"},"totalCount":{"type":"integer"},"allocatedCount":{"type":"integer"},"availableCount":{"type":"integer"},"individuallyAddressable":{"type":"boolean"}}}},"allocations":{"type":"array","items":{"type":"object","required":["resourceType","index","owner","ownerKey","purpose"],"properties":{"resourceType":{"type":"string"},"index":{"type":"integer"},"owner":{"type":"string"},"ownerKey":{"type":"string"},"purpose":{"type":"string"}}}}}})json";
 
 [[nodiscard]] inline JsonDocument serializeSystemMutationResponse(const SystemMutationResponse& response)
 {
@@ -81,6 +85,32 @@ struct SystemRuntimeStatus
     bool degraded = false;
     uint32_t millisecondsPerTick = Render::RenderTickPeriodMs;
     std::vector<std::string> degradedReasons{};
+};
+
+struct SystemHardwareResourcePoolSnapshot
+{
+    std::string resourceType;
+    uint32_t totalCount = 0;
+    uint32_t allocatedCount = 0;
+    uint32_t availableCount = 0;
+    bool individuallyAddressable = false;
+};
+
+struct SystemHardwareAllocationSnapshot
+{
+    std::string resourceType;
+    uint32_t index = 0;
+    std::string owner;
+    std::string ownerKey;
+    std::string purpose;
+};
+
+struct SystemHardwareSnapshot
+{
+    uint32_t schemaVersion = 1;
+    uint32_t stateVersion = 1;
+    std::vector<SystemHardwareResourcePoolSnapshot> resourcePools{};
+    std::vector<SystemHardwareAllocationSnapshot> allocations{};
 };
 
 [[nodiscard]] inline SystemGlobalLightState parseSystemGlobalLightState(const JsonObjectConst& json)
@@ -171,6 +201,72 @@ struct SystemRuntimeStatus
     return status;
 }
 
+[[nodiscard]] inline JsonDocument serializeSystemHardwareSnapshot(const SystemHardwareSnapshot& snapshot)
+{
+    JsonDocument document;
+    JsonObject json = document.to<JsonObject>();
+    json["schemaVersion"] = snapshot.schemaVersion;
+    json["stateVersion"] = snapshot.stateVersion;
+
+    JsonArray resourcePoolsJson = json["resourcePools"].to<JsonArray>();
+    for (const SystemHardwareResourcePoolSnapshot& resourcePool : snapshot.resourcePools)
+    {
+        JsonObject poolJson = resourcePoolsJson.add<JsonObject>();
+        poolJson["resourceType"] = resourcePool.resourceType;
+        poolJson["totalCount"] = resourcePool.totalCount;
+        poolJson["allocatedCount"] = resourcePool.allocatedCount;
+        poolJson["availableCount"] = resourcePool.availableCount;
+        poolJson["individuallyAddressable"] = resourcePool.individuallyAddressable;
+    }
+
+    JsonArray allocationsJson = json["allocations"].to<JsonArray>();
+    for (const SystemHardwareAllocationSnapshot& allocation : snapshot.allocations)
+    {
+        JsonObject allocationJson = allocationsJson.add<JsonObject>();
+        allocationJson["resourceType"] = allocation.resourceType;
+        allocationJson["index"] = allocation.index;
+        allocationJson["owner"] = allocation.owner;
+        allocationJson["ownerKey"] = allocation.ownerKey;
+        allocationJson["purpose"] = allocation.purpose;
+    }
+
+    return document;
+}
+
+[[nodiscard]] inline SystemHardwareSnapshot parseSystemHardwareSnapshot(const JsonObjectConst& json)
+{
+    SystemHardwareSnapshot snapshot{
+        .schemaVersion = json["schemaVersion"] | static_cast<uint32_t>(1u),
+        .stateVersion = json["stateVersion"] | static_cast<uint32_t>(1u),
+    };
+
+    for (JsonVariantConst resourcePoolValue : json["resourcePools"].as<JsonArrayConst>())
+    {
+        const JsonObjectConst poolJson = resourcePoolValue.as<JsonObjectConst>();
+        snapshot.resourcePools.push_back(SystemHardwareResourcePoolSnapshot{
+            .resourceType = poolJson["resourceType"] | "",
+            .totalCount = poolJson["totalCount"] | static_cast<uint32_t>(0u),
+            .allocatedCount = poolJson["allocatedCount"] | static_cast<uint32_t>(0u),
+            .availableCount = poolJson["availableCount"] | static_cast<uint32_t>(0u),
+            .individuallyAddressable = poolJson["individuallyAddressable"] | false,
+        });
+    }
+
+    for (JsonVariantConst allocationValue : json["allocations"].as<JsonArrayConst>())
+    {
+        const JsonObjectConst allocationJson = allocationValue.as<JsonObjectConst>();
+        snapshot.allocations.push_back(SystemHardwareAllocationSnapshot{
+            .resourceType = allocationJson["resourceType"] | "",
+            .index = allocationJson["index"] | static_cast<uint32_t>(0u),
+            .owner = allocationJson["owner"] | "",
+            .ownerKey = allocationJson["ownerKey"] | "",
+            .purpose = allocationJson["purpose"] | "",
+        });
+    }
+
+    return snapshot;
+}
+
 struct PostSystemRebootMessage
 {
     static constexpr std::string_view MessageId = "system.reboot";
@@ -203,6 +299,13 @@ struct PostSystemGlobalBrightnessMessage
     using Result = SystemGlobalLightSnapshot;
 
     Color::ComponentType brightness = Color::MaxComponent;
+};
+
+struct GetSystemHardwareSnapshotMessage
+{
+    static constexpr std::string_view MessageId = "system.hardware.get";
+
+    using Result = SystemHardwareSnapshot;
 };
 
 struct GetSystemRuntimeStatusMessage

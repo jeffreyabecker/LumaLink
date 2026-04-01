@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="picoled:shell-template" content="app-shell"><meta name="picoled:nav-root" content="root.settings"><meta name="picoled:current-page" content="settings.outputs"><title>Output Management</title><link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Ctext x=%2250%25%22 y=%2250%25%22 dominant-baseline=%22central%22 text-anchor=%22middle%22 font-size=%2252%22%3E%F0%9F%8C%A0%3C/text%3E%3C/svg%3E" data-shell-default-icon="shooting-star">
+  <script type="module" crossorigin src="/assets/settings/outputs/index-5_EUcU3x.js"></script>
+  <link rel="modulepreload" crossorigin href="/assets/shellRuntime-D4zXcyAn.js">
+  <link rel="stylesheet" crossorigin href="/assets/shellRuntime-BI9gqKy-.css">
+  <link rel="stylesheet" crossorigin href="/assets/index-jR7WuIkX.css">
+</head>
+<body>
+  <div class="picoled-shell" data-shell-template="app-shell" data-nav-root="root.settings" data-current-page="settings.outputs" data-shell-page-title="Output Management" data-shell-nav-root-label="Settings" data-shell-destination-id="settings" data-shell-phone-nav-placement="more" data-shell-phone-bottom-destinations="home effects segments library" data-shell-phone-more-destinations="palettes settings tools" data-shell-status-density="full" data-shell-more-open="false">
+    <div class="picoled-shell__chrome">
+      <header class="picoled-shell__header">
+        <div class="picoled-shell__brand-block">
+          <p class="picoled-shell__eyebrow">PicoLED</p>
+          <h1 class="picoled-shell__title">Output Management</h1>
+          <p class="picoled-shell__context">Settings</p>
+        </div>
+        <div class="picoled-shell__header-main">
+          <section class="picoled-shell__status-cluster" aria-label="Device and runtime status">
+            <div class="picoled-shell__identity-block">
+              <p class="picoled-shell__status-label">Device</p>
+              <p class="picoled-shell__identity" data-shell-device-name="">PicoLED Device</p>
+            </div>
+            <div class="picoled-shell__status-pills">
+              <p class="picoled-shell__status-pill" data-tone="loading" data-shell-connection-state="">Connecting</p>
+              <p class="picoled-shell__status-pill" data-tone="loading" data-shell-runtime-health="">Syncing runtime</p>
+            </div>
+          </section>
+          <div class="picoled-shell__header-actions">
+            <a class="picoled-shell__settings-entry" href="/settings/" data-shell-settings-entry="">Settings</a>
+            <button class="picoled-shell__menu-toggle" type="button" aria-controls="picoled-shell-navigation" aria-expanded="false" aria-label="Toggle navigation" data-shell-nav-toggle="">
+              <span class="picoled-shell__menu-toggle-bar"></span>
+              <span class="picoled-shell__menu-toggle-bar"></span>
+              <span class="picoled-shell__menu-toggle-bar"></span>
+            </button>
+          </div>
+        </div>
+        <section class="picoled-shell__notifications" aria-live="polite" aria-label="Shell notifications" data-shell-notifications-region="">
+          <p class="picoled-shell__notifications-empty" data-shell-notifications-empty="">No shell notifications.</p>
+          <ul class="picoled-shell__notifications-list" hidden="" data-shell-notifications-list=""></ul>
+        </section>
+        <p class="picoled-shell__compact-summary" hidden="" data-shell-compact-summary=""></p>
+      </header>
+      <section class="picoled-shell__control-strip" aria-label="Global controls" data-shell-control-strip="">
+        <div class="picoled-shell__control-group picoled-shell__control-group--actions">
+          <div>
+            <p class="picoled-shell__status-label">Global controls</p>
+            <p class="picoled-shell__control-copy" data-shell-control-status="">Waiting for shell hydration.</p>
+          </div>
+          <div class="picoled-shell__control-actions">
+            <button class="picoled-shell__power-toggle" type="button" data-shell-power-toggle="">Toggle power</button>
+            <label class="picoled-shell__brightness-control">
+              <span class="picoled-shell__brightness-label">Brightness</span>
+              <input class="picoled-shell__brightness-input" type="range" min="0" max="255" value="0" disabled="" data-shell-brightness-input="">
+              <span class="picoled-shell__brightness-value" data-shell-brightness-value="">0%</span>
+            </label>
+          </div>
+        </div>
+        <div class="picoled-shell__control-group picoled-shell__control-group--summary">
+          <p class="picoled-shell__status-label">Current scope</p>
+          <p class="picoled-shell__scope-summary" data-shell-scope-summary="">Preparing shell context.</p>
+        </div>
+      </section>
+      <section class="picoled-shell__override-banner" hidden="" aria-live="polite" data-shell-override-banner="">
+        <p class="picoled-shell__override-summary" data-shell-override-summary="">Local control active.</p>
+        <p class="picoled-shell__override-detail" data-shell-override-detail=""></p>
+      </section>
+    </div>
+    <div class="picoled-shell__layout">
+      <button class="picoled-shell__nav-backdrop" type="button" aria-label="Close navigation" tabindex="-1" data-shell-nav-dismiss=""></button>
+      <div class="picoled-shell__nav-frame" data-shell-nav-frame="">
+        <nav id="picoled-shell-navigation" class="picoled-shell__nav" aria-label="Section navigation" data-shell-navigation=""><div class="picoled-shell__nav-header">Settings</div><ul class="picoled-shell__nav-list"><li class="picoled-shell__nav-item"><a class="picoled-shell__nav-link" href="/settings/" data-nav-id="settings.overview">Settings</a></li><li class="picoled-shell__nav-item"><a class="picoled-shell__nav-link is-current" href="/settings/outputs/" data-nav-id="settings.outputs" aria-current="page">Outputs</a></li></ul></nav>
+      </div>
+      <section class="picoled-shell__page">
+  <main id="app" data-shell-slot="page">
+    <div class="app-shell outputs-page" data-outputs-page="" hidden="">
+      <section class="outputs-hero">
+        <p class="eyebrow">Phase D Output Management</p>
+        <h1>Inspect configured outputs, browse supported types, and project type-specific forms from backend metadata.</h1>
+        <p class="outputs-note">This page reads configured outputs from rendering.outputs.get, type metadata from rendering.output-capabilities.get, and live pool state from system.hardware.get. The browser keeps no separate output source of truth.</p>
+        <div class="outputs-kpis">
+          <article class="outputs-kpi">
+            <span class="outputs-note">Configured outputs</span>
+            <strong data-kpi="configured-count">0</strong>
+          </article>
+          <article class="outputs-kpi">
+            <span class="outputs-note">Supported output types</span>
+            <strong data-kpi="supported-count">0</strong>
+          </article>
+          <article class="outputs-kpi">
+            <span class="outputs-note">Output state version</span>
+            <strong data-kpi="state-version">0</strong>
+          </article>
+          <article class="outputs-kpi">
+            <span class="outputs-note">Hardware snapshot</span>
+            <strong data-kpi="hardware-version">0</strong>
+          </article>
+        </div>
+        <p class="outputs-note" data-banner="notice" hidden=""></p>
+        <p class="outputs-error" data-banner="error" hidden=""></p>
+      </section>
+
+      <div class="outputs-grid">
+        <section>
+          <p class="eyebrow">Configured outputs</p>
+          <h2 class="section-title">Runtime output inventory</h2>
+          <p class="outputs-note">Configured outputs come from the rendering manager. Availability badges reflect the current hardware snapshot, not client-side guesses.</p>
+          <div class="outputs-list" data-region="outputs-list"></div>
+        </section>
+
+        <section>
+          <p class="eyebrow">Supported types</p>
+          <h2 class="section-title">Descriptor-backed capability catalog</h2>
+          <p class="outputs-note">Each card projects one backend descriptor and shows whether the hardware snapshot makes it currently usable.</p>
+          <div class="capability-list" data-region="capability-list"></div>
+        </section>
+      </div>
+
+      <section class="outputs-editor">
+        <p class="eyebrow" data-editor="mode">Create output</p>
+        <h2 class="section-title" data-editor="title">Select a type</h2>
+        <p class="outputs-note" data-editor="description">Select a supported output type to start a draft.</p>
+        <div data-editor="availability"></div>
+        <div class="resource-list" data-region="resource-list"></div>
+        <form data-role="output-form" hidden="">
+          <div class="field-grid" data-region="field-grid"></div>
+          <div class="editor-actions">
+            <button class="outputs-button is-primary" type="submit" data-action="save-output">Create output</button>
+            <button class="outputs-button" type="button" data-action="reset-draft">Reset draft</button>
+            <button class="outputs-button is-danger" type="button" data-action="remove-output" hidden="">Remove output</button>
+          </div>
+        </form>
+        <div class="outputs-empty" data-editor="empty">Select a supported output type to start a draft.</div>
+      </section>
+    </div>
+  </main>
+
+  <template id="outputs-empty-template">
+    <div class="outputs-empty"></div>
+  </template>
+
+  <template id="outputs-status-chip-template">
+    <span class="status-chip"></span>
+  </template>
+
+  <template id="outputs-card-template">
+    <article class="outputs-card">
+      <header>
+        <div>
+          <h3 data-field="title"></h3>
+          <p class="outputs-note" data-field="summary"></p>
+        </div>
+      </header>
+      <p class="outputs-note" data-field="detail"></p>
+      <div class="outputs-actions">
+        <button class="outputs-button" type="button" data-action="inspect">Inspect or edit</button>
+      </div>
+    </article>
+  </template>
+
+  <template id="capability-card-template">
+    <article class="capability-card">
+      <header>
+        <div>
+          <h3 data-field="title"></h3>
+          <p class="outputs-note" data-field="summary"></p>
+        </div>
+      </header>
+      <p class="outputs-note" data-field="detail"></p>
+      <div class="field-list" data-field="fields"></div>
+      <div class="outputs-actions">
+        <button class="outputs-button is-primary" type="button" data-action="select-capability">Create or edit</button>
+      </div>
+    </article>
+  </template>
+
+  <template id="outputs-resource-template">
+    <article class="resource-card">
+      <strong data-field="resource-type"></strong>
+      <p class="outputs-note" data-field="resource-summary"></p>
+    </article>
+  </template>
+
+  <template id="outputs-field-template">
+    <label class="field">
+      <span data-field="label"></span>
+      <span class="outputs-note" data-field="description" hidden=""></span>
+    </label>
+  </template>
+
+  
+</section>
+    </div>
+    <nav class="picoled-shell__phone-nav" aria-label="Primary destinations" data-shell-phone-nav="">
+      <div class="picoled-shell__phone-nav-links"><ul class="picoled-shell__destination-list picoled-shell__destination-list--bottom"><li class="picoled-shell__destination-item"><a class="picoled-shell__destination-link" href="/" data-shell-destination-id="home" data-shell-nav-root="root.home">Home</a></li><li class="picoled-shell__destination-item"><a class="picoled-shell__destination-link" href="#" data-shell-destination-id="effects" data-shell-nav-root="root.effects">Effects</a></li><li class="picoled-shell__destination-item"><a class="picoled-shell__destination-link" href="#" data-shell-destination-id="segments" data-shell-nav-root="root.segments">Segments</a></li><li class="picoled-shell__destination-item"><a class="picoled-shell__destination-link" href="#" data-shell-destination-id="library" data-shell-nav-root="root.library">Library</a></li></ul></div>
+      <button class="picoled-shell__phone-more-toggle" type="button" aria-controls="picoled-shell-phone-more-surface" aria-expanded="false" aria-label="Open more destinations" data-shell-more-toggle="">
+        More
+      </button>
+    </nav>
+    <button class="picoled-shell__phone-more-backdrop" type="button" aria-label="Close more destinations" hidden="" data-shell-more-backdrop=""></button>
+    <section id="picoled-shell-phone-more-surface" class="picoled-shell__phone-more-surface" hidden="" aria-label="More destinations" data-shell-phone-more-surface="">
+      <div class="picoled-shell__phone-more-header">
+        <div>
+          <p class="picoled-shell__status-label">More</p>
+          <p class="picoled-shell__phone-more-title">More destinations</p>
+        </div>
+        <button class="picoled-shell__phone-more-close" type="button" data-shell-more-dismiss="">Close</button>
+      </div>
+      <nav class="picoled-shell__phone-more-nav" aria-label="More destinations"><ul class="picoled-shell__destination-list picoled-shell__destination-list--more"><li class="picoled-shell__destination-item"><a class="picoled-shell__destination-link" href="#" data-shell-destination-id="palettes" data-shell-nav-root="root.palettes">Palettes</a></li><li class="picoled-shell__destination-item"><a class="picoled-shell__destination-link is-current" href="/settings/" data-shell-destination-id="settings" data-shell-nav-root="root.settings" aria-current="page">Settings</a></li><li class="picoled-shell__destination-item"><a class="picoled-shell__destination-link" href="#" data-shell-destination-id="tools" data-shell-nav-root="root.tools">Tools</a></li></ul></nav>
+    </section>
+  </div></body>
+</html>

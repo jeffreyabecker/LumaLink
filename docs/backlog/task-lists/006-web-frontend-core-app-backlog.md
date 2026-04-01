@@ -86,10 +86,10 @@ This backlog does not own:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| WFC-19 | todo | Define the output-management page inventory, route ownership, and view-model seams for configured outputs, capability hints, and live availability state | WFC-01, WFC-02 | `web_frontend` has one clear output-management page shape and client adaptation seam that consumes the existing output capability and availability reads without inventing new browser-owned source data |
-| WFC-20 | todo | Implement output list and inspect flows that distinguish configured outputs, supported output types, and temporarily unavailable hardware-backed options | WFC-19 | Users can browse existing outputs, inspect type-specific configuration shape and description data, and see the difference between static support and live availability without reverse-engineering backend payloads |
-| WFC-21 | todo | Implement output create or edit entry flows that render per-type field shapes from descriptor-backed metadata and respect availability constraints | WFC-19, WFC-20 | Output-management screens can drive create or edit flows from the backend-provided per-type metadata, while clearly blocking or explaining unavailable hardware-backed options |
-| WFC-22 | todo | Add browser-side tests and documentation for output-management browsing, type-specific form projection, and availability-aware UX behavior | WFC-20, WFC-21 | Tests cover capability-versus-availability presentation and per-type field projection, and the docs describe the output-management page ownership and dependency on backend-provided output metadata |
+| WFC-19 | done | Define the output-management page inventory, route ownership, and view-model seams for configured outputs, capability hints, and live availability state | WFC-01, WFC-02 | `web_frontend` has one clear output-management page shape and client adaptation seam that consumes the existing output capability and availability reads without inventing new browser-owned source data |
+| WFC-20 | done | Implement output list and inspect flows that distinguish configured outputs, supported output types, and temporarily unavailable hardware-backed options | WFC-19 | Users can browse existing outputs, inspect type-specific configuration shape and description data, and see the difference between static support and live availability without reverse-engineering backend payloads |
+| WFC-21 | done | Implement output create or edit entry flows that render per-type field shapes from descriptor-backed metadata and respect availability constraints | WFC-19, WFC-20 | Output-management screens can drive create or edit flows from the backend-provided per-type metadata, while clearly blocking or explaining unavailable hardware-backed options |
+| WFC-22 | done | Add browser-side tests and documentation for output-management browsing, type-specific form projection, and availability-aware UX behavior | WFC-20, WFC-21 | Tests cover capability-versus-availability presentation and per-type field projection, and the docs describe the output-management page ownership and dependency on backend-provided output metadata |
 
 ## Phase E - Segments And Library Flows
 
@@ -102,10 +102,10 @@ This backlog does not own:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| WFC-13 | todo | Identify and extract runtime-facing composite browse or apply logic that should move into `web_frontend` | WFC-01, WFC-03 | The repo identifies which composite browser, store, and launch behaviors belong to the core app versus the separate editor module |
-| WFC-14 | todo | Move saved composite runtime browsing and launch flows into Effects, Home, and Library | WFC-07, WFC-11, WFC-13 | Runtime-facing composite entries appear as first-class playable items in the core app without requiring the editor module page |
-| WFC-15 | todo | Keep the composite editor module as a separate advanced tool entry | WFC-13, WFC-14 | The composite editor remains its own module-owned page and tool workflow, while the core runtime UX no longer depends on it for everyday browsing and apply behavior |
-| WFC-16 | todo | Remove obsolete duplication between the migrated composite runtime path and the separate editor module | WFC-14, WFC-15 | Runtime-facing composite logic is owned in one place, while editor-only authoring and validation concerns stay isolated |
+| WFC-13 | done | Identify and extract runtime-facing composite browse or apply logic that should move into `web_frontend` | WFC-01, WFC-03 | The repo identifies which composite browser, store, and launch behaviors belong to the core app versus the separate editor module |
+| WFC-14 | done | Move saved composite runtime browsing and launch flows into Effects, Home, and Library | WFC-07, WFC-11, WFC-13 | Runtime-facing composite entries appear as first-class playable items in the core app without requiring the editor module page |
+| WFC-15 | done | Keep the composite editor module as a separate advanced tool entry | WFC-13, WFC-14 | The composite editor remains its own module-owned page and tool workflow, while the core runtime UX no longer depends on it for everyday browsing and apply behavior |
+| WFC-16 | done | Remove obsolete duplication between the migrated composite runtime path and the separate editor module | WFC-14, WFC-15 | Runtime-facing composite logic is owned in one place, while editor-only authoring and validation concerns stay isolated |
 
 ## Phase G - Shared UX Hardening
 

@@ -76,11 +76,11 @@
       "sourceModule": "shell"
     },
     {
-      "id": "tools.composite",
-      "label": "Composite",
-      "parentId": "root.tools",
-      "order": 30,
-      "sourceModule": "composite"
+      "id": "settings.outputs",
+      "label": "Outputs",
+      "parentId": "root.settings",
+      "order": 20,
+      "sourceModule": "web_frontend"
     },
     {
       "id": "tools.render_stream",

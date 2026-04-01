@@ -10,6 +10,7 @@
 #include "modules/effects_core/firmware/EffectsCoreModule.h"
 #include "modules/fire/firmware/FireModule.h"
 #include "modules/http/firmware/HttpModule.h"
+#include "modules/web_frontend/firmware/WebFrontendModule.h"
 #include "modules/render_stream/firmware/RenderStreamModule.h"
 #include "modules/platform_native/firmware/NativeModule.h"
 
@@ -39,6 +40,11 @@ namespace PicoLED
     }
 
     if (!moduleManager.add(ModuleRegistration::create<PicoLED::HttpModule>()))
+    {
+        return false;
+    }
+
+    if (!moduleManager.add(ModuleRegistration::create<PicoLED::WebFrontendModule>()))
     {
         return false;
     }

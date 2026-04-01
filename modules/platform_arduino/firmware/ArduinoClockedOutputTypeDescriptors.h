@@ -19,6 +19,8 @@ namespace ArduinoOutputTypeDescriptors
 namespace Detail
 {
 
+inline constexpr std::array<std::string_view, 2> ClockedResourceHints = {{"gpio-pin", "spi-bus"}};
+
 [[nodiscard]] inline std::expected<BuiltinStripConfig, MsgBus::MessageDispatchError>
 parseClockedStripConfig(JsonObjectConst config, const std::string_view expectedType)
 {
@@ -70,7 +72,8 @@ class ClockedStripOutputTypeDescriptor : public OutputTypeDescriptor
   public:
     ClockedStripOutputTypeDescriptor(std::string_view type, std::string_view description)
         : OutputTypeDescriptor(
-              OutputTypeMetadata{type, description, std::span<const OutputTypePropertyMetadata>{Properties}})
+              OutputTypeMetadata{type, description, std::span<const OutputTypePropertyMetadata>{Properties},
+                                 std::span<const std::string_view>{ClockedResourceHints}})
     {
     }
 

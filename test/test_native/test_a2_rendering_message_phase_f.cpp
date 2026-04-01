@@ -35,10 +35,14 @@ using PicoLED::MsgBus::Control::ControlCatalogEntry;
 using PicoLED::MsgBus::Control::ControlCatalogSnapshot;
 using PicoLED::MsgBus::Control::GetControlCatalogMessage;
 using PicoLED::MsgBus::Rendering::DeleteRenderingOutputMessage;
+using PicoLED::MsgBus::Rendering::GetRenderingOutputCapabilitiesMessage;
 using PicoLED::MsgBus::Rendering::GetRenderingOutputMessage;
+using PicoLED::MsgBus::Rendering::GetRenderingOutputsMessage;
 using PicoLED::MsgBus::Rendering::GetRenderingSegmentStateMessage;
 using PicoLED::MsgBus::Rendering::parseRenderingMutationResponse;
+using PicoLED::MsgBus::Rendering::parseRenderingOutputCapabilitiesSnapshot;
 using PicoLED::MsgBus::Rendering::parseRenderingOutputSnapshot;
+using PicoLED::MsgBus::Rendering::parseRenderingOutputsSnapshot;
 using PicoLED::MsgBus::Rendering::parseRenderingSegmentStateSnapshot;
 using PicoLED::MsgBus::Rendering::PostRenderingApplyMessage;
 using PicoLED::MsgBus::Rendering::PostRenderingDiscardMessage;
@@ -157,9 +161,38 @@ void test_rendering_phase_f_messages_use_http_like_ids()
                              std::string(PutRenderingSegmentStateDisplayMessage::MessageId).c_str());
     TEST_ASSERT_EQUAL_STRING("rendering.apply", std::string(PostRenderingApplyMessage::MessageId).c_str());
     TEST_ASSERT_EQUAL_STRING("rendering.discard", std::string(PostRenderingDiscardMessage::MessageId).c_str());
+    TEST_ASSERT_EQUAL_STRING("rendering.outputs.get", std::string(GetRenderingOutputsMessage::MessageId).c_str());
+    TEST_ASSERT_EQUAL_STRING("rendering.output-capabilities.get",
+                             std::string(GetRenderingOutputCapabilitiesMessage::MessageId).c_str());
     TEST_ASSERT_EQUAL_STRING("rendering.output.get", std::string(GetRenderingOutputMessage::MessageId).c_str());
     TEST_ASSERT_EQUAL_STRING("rendering.segment-state.get",
                              std::string(GetRenderingSegmentStateMessage::MessageId).c_str());
+}
+
+void test_rendering_phase_f_typed_dispatch_returns_output_list_snapshot()
+{
+    RenderingMessageFixture fixture;
+
+    const auto result = fixture.messageBus.dispatch(GetRenderingOutputsMessage{}, "http", 311, 50);
+
+    TEST_ASSERT_TRUE(result.has_value());
+    TEST_ASSERT_EQUAL_UINT32(1, result->schemaVersion);
+    TEST_ASSERT_TRUE(result->stateVersion > 0);
+    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(result->outputs.size()));
+    TEST_ASSERT_EQUAL_STRING("main", std::string(PicoLED::outputKey(result->outputs[0])).c_str());
+}
+
+void test_rendering_phase_f_typed_dispatch_returns_output_capabilities_snapshot()
+{
+    RenderingMessageFixture fixture;
+
+    const auto result = fixture.messageBus.dispatch(GetRenderingOutputCapabilitiesMessage{}, "http", 312, 51);
+
+    TEST_ASSERT_TRUE(result.has_value());
+    TEST_ASSERT_EQUAL_UINT32(1, result->schemaVersion);
+    TEST_ASSERT_EQUAL_UINT32(1, result->capabilityVersion);
+    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(result->capabilities.size()));
+    TEST_ASSERT_EQUAL_STRING("print", result->capabilities[0].type.c_str());
 }
 
 void test_rendering_phase_f_typed_dispatch_returns_output_snapshot()
@@ -305,12 +338,14 @@ void test_rendering_phase_f_registration_descriptors_include_all_rendering_messa
 
     const ControlCatalogSnapshot catalog = dispatchControlCatalogSnapshotForTest(fixture.messageBus);
 
-    TEST_ASSERT_EQUAL_UINT32(17, catalog.registrationVersion);
-    TEST_ASSERT_EQUAL_UINT32(18, static_cast<uint32_t>(catalog.messages.size()));
+    TEST_ASSERT_EQUAL_UINT32(19, catalog.registrationVersion);
+    TEST_ASSERT_EQUAL_UINT32(20, static_cast<uint32_t>(catalog.messages.size()));
 
     static constexpr std::string_view ExpectedMessageIds[] = {
         "rendering.output.add",
         "rendering.output.remove",
+        "rendering.outputs.get",
+        "rendering.output-capabilities.get",
         "rendering.segment-definition.add",
         "rendering.segment-definition.remove",
         "rendering.segment-state.upsert",
@@ -379,6 +414,42 @@ void test_rendering_phase_f_json_query_returns_output_snapshot_payload()
     TEST_ASSERT_TRUE(snapshot.stateVersion > 0);
 }
 
+void test_rendering_phase_f_json_query_returns_output_list_payload()
+{
+    RenderingMessageFixture fixture;
+    JsonDocument requestDocument;
+    JsonObject request = requestDocument.to<JsonObject>();
+    request["messageId"] = GetRenderingOutputsMessage::MessageId.data();
+    request["correlationId"] = 313;
+
+    const JsonDocument responseDocument =
+        fixture.messageBus.dispatchToJsonDocument(requestDocument.as<JsonObjectConst>(), "serial");
+    const JsonObjectConst response = responseDocument.as<JsonObjectConst>();
+
+    TEST_ASSERT_TRUE(response["ok"] | false);
+    const auto snapshot = parseRenderingOutputsSnapshot(response["payload"].as<JsonObjectConst>());
+    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(snapshot.outputs.size()));
+    TEST_ASSERT_EQUAL_STRING("main", std::string(PicoLED::outputKey(snapshot.outputs[0])).c_str());
+}
+
+void test_rendering_phase_f_json_query_returns_output_capabilities_payload()
+{
+    RenderingMessageFixture fixture;
+    JsonDocument requestDocument;
+    JsonObject request = requestDocument.to<JsonObject>();
+    request["messageId"] = GetRenderingOutputCapabilitiesMessage::MessageId.data();
+    request["correlationId"] = 314;
+
+    const JsonDocument responseDocument =
+        fixture.messageBus.dispatchToJsonDocument(requestDocument.as<JsonObjectConst>(), "serial");
+    const JsonObjectConst response = responseDocument.as<JsonObjectConst>();
+
+    TEST_ASSERT_TRUE(response["ok"] | false);
+    const auto snapshot = parseRenderingOutputCapabilitiesSnapshot(response["payload"].as<JsonObjectConst>());
+    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(snapshot.capabilities.size()));
+    TEST_ASSERT_EQUAL_STRING("print", snapshot.capabilities[0].type.c_str());
+}
+
 } // namespace
 
 static void localSetUp()
@@ -394,12 +465,16 @@ static int runUnitySuite()
     UNITY_BEGIN();
     RUN_TEST(test_rendering_phase_f_messages_use_http_like_ids);
     RUN_TEST(test_rendering_phase_f_typed_dispatch_returns_output_snapshot);
+    RUN_TEST(test_rendering_phase_f_typed_dispatch_returns_output_list_snapshot);
+    RUN_TEST(test_rendering_phase_f_typed_dispatch_returns_output_capabilities_snapshot);
     RUN_TEST(test_rendering_phase_f_json_dispatch_stages_segment_effect_stage_until_apply);
     RUN_TEST(test_rendering_phase_f_json_dispatch_discard_drops_staged_segment_effect_change);
     RUN_TEST(test_rendering_phase_f_json_dispatch_routes_display_message_and_enqueues_render_work);
     RUN_TEST(test_rendering_phase_f_json_dispatch_reports_missing_output);
     RUN_TEST(test_rendering_phase_f_registration_descriptors_include_all_rendering_messages);
     RUN_TEST(test_rendering_phase_f_json_query_returns_output_snapshot_payload);
+    RUN_TEST(test_rendering_phase_f_json_query_returns_output_list_payload);
+    RUN_TEST(test_rendering_phase_f_json_query_returns_output_capabilities_payload);
     return UNITY_END();
 }
 

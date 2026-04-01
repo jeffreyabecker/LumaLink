@@ -18,6 +18,7 @@ class MessageBus;
 }
 
 class EffectManager;
+class HardwareManager;
 class Logger;
 class PaletteCatalogStore;
 class PresetValueStore;
@@ -34,6 +35,7 @@ struct ServiceRegistry
     static constexpr std::string_view EffectManagerServiceTag = "effect-manager";
     static constexpr std::string_view PaletteCatalogStoreServiceTag = "palette-catalog-store";
     static constexpr std::string_view PresetValueStoreServiceTag = "preset-value-store";
+    static constexpr std::string_view HardwareManagerServiceTag = "hardware-manager";
     static constexpr std::string_view RenderingManagerServiceTag = "rendering-manager";
     static constexpr std::string_view OutputFactoryServiceTag = "output-factory";
     static constexpr std::string_view RenderPipelineServiceTag = "render-pipeline";

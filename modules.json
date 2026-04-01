@@ -60,7 +60,7 @@
       "path": "modules/web_frontend",
       "enabled": true,
       "targets": {
-        "include": ["pico2w"]
+        "include": ["pico2w", "native_app"]
       }
     }
   ]

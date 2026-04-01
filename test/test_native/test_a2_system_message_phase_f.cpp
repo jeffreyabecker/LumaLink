@@ -6,6 +6,7 @@
 
 #include "HostFsFixture.h"
 #include "kernel/ConfigurationManager.h"
+#include "kernel/HardwareManager.h"
 #include "kernel/RenderingManager.h"
 #include "msgbus/MessageBus.h"
 #include "msgbus/system/SystemControlMessageRegistration.h"
@@ -21,9 +22,11 @@ using PicoLED::MsgBus::MessageBus;
 using PicoLED::MsgBus::Control::ControlCatalogSnapshot;
 using PicoLED::MsgBus::Control::GetControlCatalogMessage;
 using PicoLED::MsgBus::System::GetSystemGlobalLightMessage;
+using PicoLED::MsgBus::System::GetSystemHardwareSnapshotMessage;
 using PicoLED::MsgBus::System::GetSystemRuntimeStatusMessage;
 using PicoLED::MsgBus::System::parseSystemGlobalLightSnapshot;
 using PicoLED::MsgBus::System::parseSystemGlobalLightState;
+using PicoLED::MsgBus::System::parseSystemHardwareSnapshot;
 using PicoLED::MsgBus::System::parseSystemMutationResponse;
 using PicoLED::MsgBus::System::parseSystemRuntimeStatus;
 using PicoLED::MsgBus::System::PostSystemGlobalBrightnessMessage;
@@ -78,18 +81,20 @@ class SystemMessageFixture
   public:
         SystemMessageFixture()
                 : configurationManager(filesystemFixture.filesystem(), filesystemFixture.configRoot().c_str()),
-                    renderingManager(configurationManager)
+                    hardwareManager(configurationManager), renderingManager(configurationManager)
         {
                 TEST_ASSERT_TRUE(configurationManager.begin());
+                TEST_ASSERT_TRUE(hardwareManager.begin());
                 renderingManager.bindRenderCommandQueue(renderCommandQueue);
                 TEST_ASSERT_TRUE(renderingManager.begin());
             renderCommandQueue.clear();
                 TEST_ASSERT_TRUE(PicoLED::MsgBus::System::registerSystemControlMessages(messageBus, &renderingManager,
-                                                    nullptr));
+                                                    nullptr, &hardwareManager));
         }
 
         HostFsFixture filesystemFixture{};
         ConfigurationManager configurationManager;
+        PicoLED::HardwareManager hardwareManager;
         RenderingManager renderingManager;
         InMemoryRenderCommandQueue renderCommandQueue{};
     MessageBus messageBus;
@@ -115,9 +120,10 @@ class BoundSystemMessageFixture
   public:
         BoundSystemMessageFixture()
                 : configurationManager(filesystemFixture.filesystem(), filesystemFixture.configRoot().c_str()),
-                    renderingManager(configurationManager)
+                    hardwareManager(configurationManager), renderingManager(configurationManager)
     {
                 TEST_ASSERT_TRUE(configurationManager.begin());
+                TEST_ASSERT_TRUE(hardwareManager.begin());
                 renderingManager.bindRenderCommandQueue(renderCommandQueue);
                 TEST_ASSERT_TRUE(renderingManager.begin());
             renderCommandQueue.clear();
@@ -130,11 +136,12 @@ class BoundSystemMessageFixture
         runtimeControl.snapshot.millisecondsPerTick = 20;
 
                 TEST_ASSERT_TRUE(
-                        PicoLED::MsgBus::System::registerSystemControlMessages(messageBus, &renderingManager, &runtimeControl));
+                                PicoLED::MsgBus::System::registerSystemControlMessages(messageBus, &renderingManager, &runtimeControl, &hardwareManager));
     }
 
         HostFsFixture filesystemFixture{};
         ConfigurationManager configurationManager;
+                PicoLED::HardwareManager hardwareManager;
         RenderingManager renderingManager;
         InMemoryRenderCommandQueue renderCommandQueue{};
     FakeRuntimeControlSurface runtimeControl;
@@ -156,10 +163,23 @@ void test_system_phase_f_messages_use_http_like_ids()
     TEST_ASSERT_EQUAL_STRING("system.global-light.get", std::string(GetSystemGlobalLightMessage::MessageId).c_str());
     TEST_ASSERT_EQUAL_STRING("system.global-brightness.set",
                              std::string(PostSystemGlobalBrightnessMessage::MessageId).c_str());
+    TEST_ASSERT_EQUAL_STRING("system.hardware.get", std::string(GetSystemHardwareSnapshotMessage::MessageId).c_str());
     TEST_ASSERT_EQUAL_STRING("system.runtime.status.get",
                              std::string(GetSystemRuntimeStatusMessage::MessageId).c_str());
     TEST_ASSERT_EQUAL_STRING("system.runtime.shutdown",
                              std::string(PostSystemRuntimeShutdownMessage::MessageId).c_str());
+}
+
+void test_system_phase_f_hardware_snapshot_returns_pools_and_allocations()
+{
+    SystemMessageFixture fixture;
+
+    const auto result = fixture.messageBus.dispatch(GetSystemHardwareSnapshotMessage{}, "http", 52, 0);
+
+    TEST_ASSERT_TRUE(result.has_value());
+    TEST_ASSERT_EQUAL_UINT32(1, result->schemaVersion);
+    TEST_ASSERT_TRUE(result->resourcePools.size() > 0);
+    TEST_ASSERT_EQUAL_UINT32(0, static_cast<uint32_t>(result->allocations.size()));
 }
 
 void test_system_phase_f_global_light_read_returns_current_power_and_brightness()
@@ -364,16 +384,18 @@ void test_system_phase_f_registration_descriptors_include_ported_messages()
     const ControlCatalogSnapshot catalog = dispatchControlCatalogSnapshotForTest(fixture.messageBus);
     const auto* controlCatalogEntry = findCatalogEntry(catalog, "control.catalog.get");
     const auto* globalLightReadEntry = findCatalogEntry(catalog, "system.global-light.get");
+    const auto* hardwareEntry = findCatalogEntry(catalog, "system.hardware.get");
     const auto* runtimeStatusEntry = findCatalogEntry(catalog, "system.runtime.status.get");
     const auto* runtimeShutdownEntry = findCatalogEntry(catalog, "system.runtime.shutdown");
     const auto* rebootEntry = findCatalogEntry(catalog, "system.reboot");
     const auto* globalStateEntry = findCatalogEntry(catalog, "system.global-light-state.set");
     const auto* brightnessEntry = findCatalogEntry(catalog, "system.global-brightness.set");
 
-    TEST_ASSERT_EQUAL_UINT32(6, catalog.registrationVersion);
-    TEST_ASSERT_EQUAL_UINT32(7, static_cast<uint32_t>(catalog.messages.size()));
+    TEST_ASSERT_EQUAL_UINT32(7, catalog.registrationVersion);
+    TEST_ASSERT_EQUAL_UINT32(8, static_cast<uint32_t>(catalog.messages.size()));
     TEST_ASSERT_NOT_NULL(controlCatalogEntry);
     TEST_ASSERT_NOT_NULL(globalLightReadEntry);
+    TEST_ASSERT_NOT_NULL(hardwareEntry);
     TEST_ASSERT_NOT_NULL(runtimeStatusEntry);
     TEST_ASSERT_NOT_NULL(runtimeShutdownEntry);
     TEST_ASSERT_NOT_NULL(rebootEntry);
@@ -393,6 +415,16 @@ void test_system_phase_f_registration_descriptors_include_ported_messages()
     TEST_ASSERT_NOT_NULL(globalLightReadWebsocketBinding);
     TEST_ASSERT_EQUAL_STRING("rest.GET", globalLightReadHttpBinding->bindingKind.c_str());
     TEST_ASSERT_EQUAL_STRING("/system/global-light", globalLightReadHttpBinding->addressTemplate.c_str());
+
+    TEST_ASSERT_EQUAL_STRING("system.hardware.get", hardwareEntry->messageId.c_str());
+    TEST_ASSERT_EQUAL_STRING(PicoLED::MsgBus::System::SystemHardwareSnapshotJsonSchema.data(),
+                             hardwareEntry->responseSchema.c_str());
+    const auto* hardwareHttpBinding = findBinding(*hardwareEntry, "http");
+    const auto* hardwareWebsocketBinding = findBinding(*hardwareEntry, "websocket.rpc");
+    TEST_ASSERT_NOT_NULL(hardwareHttpBinding);
+    TEST_ASSERT_NOT_NULL(hardwareWebsocketBinding);
+    TEST_ASSERT_EQUAL_STRING("rest.GET", hardwareHttpBinding->bindingKind.c_str());
+    TEST_ASSERT_EQUAL_STRING("/system/hardware", hardwareHttpBinding->addressTemplate.c_str());
 
     TEST_ASSERT_EQUAL_STRING("system.runtime.status.get", runtimeStatusEntry->messageId.c_str());
     TEST_ASSERT_EQUAL_STRING(SystemRuntimeStatusJsonSchema.data(), runtimeStatusEntry->responseSchema.c_str());
@@ -441,6 +473,24 @@ void test_system_phase_f_registration_descriptors_include_ported_messages()
     TEST_ASSERT_EQUAL_STRING("/system/global-brightness", brightnessHttpBinding->addressTemplate.c_str());
 }
 
+void test_system_phase_f_json_query_returns_hardware_snapshot_payload()
+{
+    SystemMessageFixture fixture;
+    JsonDocument requestDocument;
+    JsonObject request = requestDocument.to<JsonObject>();
+    request["messageId"] = GetSystemHardwareSnapshotMessage::MessageId.data();
+    request["correlationId"] = 94;
+
+    const JsonDocument responseDocument =
+        fixture.messageBus.dispatchToJsonDocument(requestDocument.as<JsonObjectConst>(), "http");
+    const JsonObjectConst response = responseDocument.as<JsonObjectConst>();
+
+    TEST_ASSERT_TRUE(response["ok"] | false);
+    const auto snapshot = parseSystemHardwareSnapshot(response["payload"].as<JsonObjectConst>());
+    TEST_ASSERT_TRUE(snapshot.resourcePools.size() > 0);
+    TEST_ASSERT_EQUAL_UINT32(0, static_cast<uint32_t>(snapshot.allocations.size()));
+}
+
 } // namespace
 
 static void localSetUp()
@@ -456,6 +506,7 @@ static int runUnitySuite()
     UNITY_BEGIN();
     RUN_TEST(test_system_phase_f_messages_use_http_like_ids);
     RUN_TEST(test_system_phase_f_global_light_read_returns_current_power_and_brightness);
+    RUN_TEST(test_system_phase_f_hardware_snapshot_returns_pools_and_allocations);
     RUN_TEST(test_system_phase_f_typed_dispatch_returns_mutation_response);
 
     RUN_TEST(test_system_phase_f_json_dispatch_routes_global_light_state_message);
@@ -466,6 +517,7 @@ static int runUnitySuite()
     RUN_TEST(test_system_phase_f_runtime_status_includes_milliseconds_per_tick_from_runtime_control);
     RUN_TEST(test_system_phase_f_runtime_shutdown_without_runtime_control_returns_not_supported);
     RUN_TEST(test_system_phase_f_registration_descriptors_include_ported_messages);
+    RUN_TEST(test_system_phase_f_json_query_returns_hardware_snapshot_payload);
     return UNITY_END();
 }
 

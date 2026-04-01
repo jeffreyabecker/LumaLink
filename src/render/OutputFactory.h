@@ -27,6 +27,7 @@ class OutputFactory
     [[nodiscard]] std::unique_ptr<lw::IPixelBus<Color>> buildBus(JsonObjectConst config) const;
     [[nodiscard]] std::string catalogOutputConfigSchema() const;
     [[nodiscard]] std::string catalogOutputReadModelSchema() const;
+    [[nodiscard]] std::vector<const OutputTypeDescriptor*> descriptors() const;
 
   private:
     Logger* logger_ = nullptr;

@@ -50,6 +50,7 @@ struct OutputTypeMetadata
     std::string_view type;
     std::string_view description;
     std::span<const OutputTypePropertyMetadata> properties{};
+  std::span<const std::string_view> resourceHints{};
 };
 
 class OutputTypeDescriptor

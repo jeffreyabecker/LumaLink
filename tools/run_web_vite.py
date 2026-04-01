@@ -13,6 +13,23 @@ from pathlib import Path
 from module_config import has_selected_module
 
 
+def sync_runtime_web_assets(repo_root: Path) -> None:
+    source_root = repo_root / "data" / "www"
+    runtime_root = repo_root / ".app_runtime_data"
+    destination_root = runtime_root / "www"
+
+    if not source_root.exists() or not source_root.is_dir():
+        print(f"[run-web-vite] built web assets missing at {source_root}", file=sys.stderr)
+        raise SystemExit(1)
+
+    runtime_root.mkdir(parents=True, exist_ok=True)
+    if destination_root.exists():
+        shutil.rmtree(destination_root)
+
+    shutil.copytree(source_root, destination_root)
+    print(f"[run-web-vite] synced web assets to {destination_root}")
+
+
 def _parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=("build", "dev"))
@@ -63,6 +80,9 @@ def main() -> int:
         build_env["PICOLED_BUILD_TARGET"] = resolved_target
 
     completed = subprocess.run(command, cwd=str(repo_root / "web"), env=build_env)
+    if completed.returncode == 0 and args.command == "build":
+        sync_runtime_web_assets(repo_root)
+
     return completed.returncode
 
 

@@ -307,4 +307,17 @@ std::string OutputFactory::catalogOutputReadModelSchema() const
     return makeOutputReadModelSchema(catalogOutputConfigSchema());
 }
 
+std::vector<const OutputTypeDescriptor*> OutputFactory::descriptors() const
+{
+    std::vector<const OutputTypeDescriptor*> descriptors;
+    descriptors.reserve(builders_.size());
+
+    for (const auto& [_, descriptorRef] : builders_)
+    {
+        descriptors.push_back(&descriptorRef.get());
+    }
+
+    return descriptors;
+}
+
 } // namespace PicoLED

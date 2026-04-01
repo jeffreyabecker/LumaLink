@@ -22,13 +22,13 @@
       "inputPath": "web/generated/pages/settings/index.html"
     },
     {
-      "sourceModule": "composite",
-      "sourcePath": "modules/composite/web/tools/composite/index.html",
-      "outputPath": "tools/composite/index.html",
+      "sourceModule": "web_frontend",
+      "sourcePath": "modules/web_frontend/web/settings/outputs/index.html",
+      "outputPath": "settings/outputs/index.html",
       "shellTemplate": "app-shell",
-      "navRoot": "root.tools",
-      "currentPage": "tools.composite",
-      "inputPath": "web/generated/pages/tools/composite/index.html"
+      "navRoot": "root.settings",
+      "currentPage": "settings.outputs",
+      "inputPath": "web/generated/pages/settings/outputs/index.html"
     }
   ]
 }

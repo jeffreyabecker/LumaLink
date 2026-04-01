@@ -76,6 +76,144 @@ struct RenderingOutputSnapshot
     };
 }
 
+struct RenderingOutputsSnapshot
+{
+    static constexpr std::string_view JsonSchema = "{}";
+
+    uint32_t schemaVersion = 1;
+    uint32_t stateVersion = 0;
+    std::vector<OutputDefinition> outputs{};
+};
+
+[[nodiscard]] inline JsonDocument serializeRenderingOutputsSnapshot(const RenderingOutputsSnapshot& snapshot)
+{
+    JsonDocument document;
+    JsonObject json = document.to<JsonObject>();
+    json["schemaVersion"] = snapshot.schemaVersion;
+    json["stateVersion"] = snapshot.stateVersion;
+
+    JsonArray outputsJson = json["outputs"].to<JsonArray>();
+    for (const OutputDefinition& output : snapshot.outputs)
+    {
+        JsonObject outputJsonObject = outputsJson.add<JsonObject>();
+        outputJsonObject.set(outputJson(output));
+    }
+
+    return document;
+}
+
+[[nodiscard]] inline RenderingOutputsSnapshot parseRenderingOutputsSnapshot(const JsonObjectConst& json)
+{
+    RenderingOutputsSnapshot snapshot{
+        .schemaVersion = json["schemaVersion"] | 1U,
+        .stateVersion = json["stateVersion"] | 0U,
+    };
+
+    for (JsonVariantConst outputValue : json["outputs"].as<JsonArrayConst>())
+    {
+        snapshot.outputs.emplace_back(outputValue.as<JsonObjectConst>());
+    }
+
+    return snapshot;
+}
+
+struct RenderingOutputTypeCapability
+{
+    std::string type;
+    std::string description;
+    JsonDocument configSchema{};
+    std::vector<std::string> resourceHints{};
+
+    RenderingOutputTypeCapability() = default;
+
+    RenderingOutputTypeCapability(const RenderingOutputTypeCapability& other)
+        : type(other.type), description(other.description), resourceHints(other.resourceHints)
+    {
+        configSchema.set(other.configSchema.as<JsonVariantConst>());
+    }
+
+    RenderingOutputTypeCapability& operator=(const RenderingOutputTypeCapability& other)
+    {
+        if (this != &other)
+        {
+            type = other.type;
+            description = other.description;
+            resourceHints = other.resourceHints;
+            configSchema.clear();
+            configSchema.set(other.configSchema.as<JsonVariantConst>());
+        }
+
+        return *this;
+    }
+
+    RenderingOutputTypeCapability(RenderingOutputTypeCapability&&) noexcept = default;
+    RenderingOutputTypeCapability& operator=(RenderingOutputTypeCapability&&) noexcept = default;
+};
+
+struct RenderingOutputCapabilitiesSnapshot
+{
+    static constexpr std::string_view JsonSchema = "{}";
+
+    uint32_t schemaVersion = 1;
+    uint32_t capabilityVersion = 1;
+    std::vector<RenderingOutputTypeCapability> capabilities{};
+};
+
+[[nodiscard]] inline JsonDocument
+serializeRenderingOutputCapabilitiesSnapshot(const RenderingOutputCapabilitiesSnapshot& snapshot)
+{
+    JsonDocument document;
+    JsonObject json = document.to<JsonObject>();
+    json["schemaVersion"] = snapshot.schemaVersion;
+    json["capabilityVersion"] = snapshot.capabilityVersion;
+
+    JsonArray capabilitiesJson = json["capabilities"].to<JsonArray>();
+    for (const RenderingOutputTypeCapability& capability : snapshot.capabilities)
+    {
+        JsonObject capabilityJson = capabilitiesJson.add<JsonObject>();
+        capabilityJson["type"] = capability.type;
+        capabilityJson["description"] = capability.description;
+
+        JsonObject configSchemaJson = capabilityJson["configSchema"].to<JsonObject>();
+        configSchemaJson.set(capability.configSchema.as<JsonVariantConst>());
+
+        JsonArray resourceHintsJson = capabilityJson["resourceHints"].to<JsonArray>();
+        for (const std::string& resourceHint : capability.resourceHints)
+        {
+            resourceHintsJson.add(resourceHint);
+        }
+    }
+
+    return document;
+}
+
+[[nodiscard]] inline RenderingOutputCapabilitiesSnapshot
+parseRenderingOutputCapabilitiesSnapshot(const JsonObjectConst& json)
+{
+    RenderingOutputCapabilitiesSnapshot snapshot{
+        .schemaVersion = json["schemaVersion"] | 1U,
+        .capabilityVersion = json["capabilityVersion"] | 1U,
+    };
+
+    for (JsonVariantConst capabilityValue : json["capabilities"].as<JsonArrayConst>())
+    {
+        const JsonObjectConst capabilityJson = capabilityValue.as<JsonObjectConst>();
+        RenderingOutputTypeCapability capability;
+        capability.type = capabilityJson["type"] | "";
+        capability.description = capabilityJson["description"] | "";
+        capability.configSchema.set(capabilityJson["configSchema"].as<JsonVariantConst>());
+
+        for (JsonVariantConst resourceHintValue : capabilityJson["resourceHints"].as<JsonArrayConst>())
+        {
+            capability.resourceHints.push_back(resourceHintValue.as<std::string>());
+        }
+
+        snapshot.capabilities.push_back(std::move(capability));
+    }
+
+    return snapshot;
+}
+
 struct RenderingSegmentDefinitionSnapshot
 {
     static constexpr std::string_view JsonSchema = Detail::SegmentDefinitionReadModelSchema;
@@ -182,6 +320,10 @@ inline constexpr std::string_view PutRenderingSegmentStateDisplayMessageJsonSche
 
 inline constexpr std::string_view GetRenderingOutputMessageJsonSchema =
     R"json({"type":"object","required":["outputKey"],"properties":{"outputKey":{"type":"string"}}})json";
+
+inline constexpr std::string_view GetRenderingOutputsMessageJsonSchema{};
+
+inline constexpr std::string_view GetRenderingOutputCapabilitiesMessageJsonSchema{};
 
 inline constexpr std::string_view GetRenderingSegmentDefinitionMessageJsonSchema =
     R"json({"type":"object","required":["segmentKey"],"properties":{"segmentKey":{"type":"string"}}})json";
@@ -348,6 +490,22 @@ struct GetRenderingOutputMessage
     using Result = RenderingOutputSnapshot;
 
     std::string outputKey;
+};
+
+struct GetRenderingOutputsMessage
+{
+    static constexpr std::string_view MessageId = "rendering.outputs.get";
+    static constexpr std::string_view JsonSchema = Detail::GetRenderingOutputsMessageJsonSchema;
+
+    using Result = RenderingOutputsSnapshot;
+};
+
+struct GetRenderingOutputCapabilitiesMessage
+{
+    static constexpr std::string_view MessageId = "rendering.output-capabilities.get";
+    static constexpr std::string_view JsonSchema = Detail::GetRenderingOutputCapabilitiesMessageJsonSchema;
+
+    using Result = RenderingOutputCapabilitiesSnapshot;
 };
 
 struct GetRenderingSegmentDefinitionMessage

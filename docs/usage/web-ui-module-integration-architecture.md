@@ -162,6 +162,12 @@ Under this model, modules contribute navigation metadata and coarse feature code
 
 The settings area entry point should remain shell-owned even when future settings pages are module-backed. Modules may contribute pages under the `root.settings` navigation branch, but the shell owns where and how the settings-area affordance appears in shared chrome and also owns the generated `/settings/` landing page that links to those contributed settings pages.
 
+The output-management page follows that split directly:
+
+- shell owns the `root.settings` branch and the generated `/settings/` landing page,
+- `web_frontend` owns the concrete page entry at `modules/web_frontend/web/settings/outputs/index.html`,
+- the page consumes backend-owned output and hardware read models instead of inventing browser-owned availability state.
+
 ## Static Page Generation Model
 
 This section defines how shell-owned static HTML pages should be produced.

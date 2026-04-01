@@ -264,7 +264,7 @@ class NativePrintOutputTypeDescriptor final : public OutputTypeDescriptor
     NativePrintOutputTypeDescriptor()
         : OutputTypeDescriptor(
               OutputTypeMetadata{"print", "Native console print strip output",
-                                 std::span<const OutputTypePropertyMetadata>{NativePrintStripProperties}})
+                                 std::span<const OutputTypePropertyMetadata>{NativePrintStripProperties}, {}})
     {
     }
 

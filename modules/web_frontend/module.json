@@ -17,6 +17,12 @@
         "label": "Overview",
         "parentId": "root.home",
         "order": 10
+      },
+      {
+        "id": "settings.outputs",
+        "label": "Outputs",
+        "parentId": "root.settings",
+        "order": 20
       }
     ]
   }

@@ -116,6 +116,14 @@ This backlog does not own:
 | UXB-21 | todo | Add native or integration tests for overview, diagnostics, and remaining capability discovery contracts | UXB-07, UXB-14 | Tests cover success, validation failure, representative override cases, and any remaining overview or capability projection behavior not already covered by the landed global brightness, generated discovery refresh, and buffered rendering apply or discard tests |
 | UXB-22 | todo | Update architecture and usage docs after the contracts land | UXB-17, UXB-20, UXB-21 | The docs describe the implemented ownership boundaries, contract ids, and transport surfaces instead of only the proposed UX target |
 
+## Phase F - Compact Shell Projection Support
+
+| ID | Status | Task | Depends On | Definition of Done |
+|---|---|---|---|---|
+| UXB-23 | todo | Define compact-shell projection requirements for low-chrome header and control hydration | UXB-01, UXB-02, UXB-03 | The repo documents which shell-facing fields are truly required for an always-visible compact header, which fields are page-conditional, and which derived strings or labels should remain browser-owned so the backend does not bloat the shell projection |
+| UXB-24 | todo | Define explicit empty-state semantics for shell notifications, override messaging, and scope summary projections | UXB-01, UXB-03, UXB-23 | Backend-facing UX contracts clearly distinguish absent versus present-but-empty shell status so the browser can collapse non-functional chrome instead of reserving space for placeholder copy |
+| UXB-25 | todo | Verify current and deferred UX contracts are sufficient for a low-chrome shell without adding extra stitched reads | UXB-12, UXB-14, UXB-20, UXB-23, UXB-24 | The backlog and docs explicitly confirm whether the existing global-light, runtime-status, diagnostics, and capability surfaces are enough to support compact shell behavior, and identify only the missing backend projections that are genuinely required |
+
 ## Suggested Execution Order
 
 1. Define overview, diagnostics, buffered-apply, and composite-runtime summary contract shapes before writing handlers.

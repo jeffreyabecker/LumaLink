@@ -17,6 +17,20 @@ namespace PicoLED::MsgBus::Rendering
 namespace Detail
 {
 
+[[nodiscard]] inline std::string makeRenderingOutputsSnapshotSchema(const std::string_view outputSchema)
+{
+    std::string schema =
+        R"json({"type":"object","required":["schemaVersion","stateVersion","outputs"],"properties":{"schemaVersion":{"type":"integer","minimum":1},"stateVersion":{"type":"integer","minimum":0},"outputs":{"type":"array","items":)json";
+    schema.append(outputSchema.data(), outputSchema.size());
+    schema += R"json(}}})json";
+    return schema;
+}
+
+[[nodiscard]] inline std::string makeRenderingOutputCapabilitiesSnapshotSchema()
+{
+    return R"json({"type":"object","required":["schemaVersion","capabilityVersion","capabilities"],"properties":{"schemaVersion":{"type":"integer","minimum":1},"capabilityVersion":{"type":"integer","minimum":1},"capabilities":{"type":"array","items":{"type":"object","required":["type","description","configSchema","resourceHints"],"properties":{"type":{"type":"string"},"description":{"type":"string"},"configSchema":{"type":"object"},"resourceHints":{"type":"array","items":{"type":"string"}}}}}}})json";
+}
+
 static constexpr std::string_view RenderingOwner = "Rendering";
 
 [[nodiscard]] inline ConfiguredRenderSegmentState makeDefaultConfiguredRenderSegment(const std::string_view segmentKey)
@@ -38,6 +52,73 @@ static constexpr std::string_view RenderingOwner = "Rendering";
     }
 
     return std::nullopt;
+}
+
+[[nodiscard]] inline RenderingOutputsSnapshot buildRenderingOutputsSnapshot(const RenderingManager& renderingManager)
+{
+    RenderingOutputsSnapshot snapshot{
+        .schemaVersion = 1,
+        .stateVersion = renderingManager.stateVersion(),
+    };
+
+    snapshot.outputs.reserve(renderingManager.outputsConfig().outputs.size());
+    for (const OutputDefinition& output : renderingManager.outputsConfig().outputs)
+    {
+        snapshot.outputs.push_back(output);
+    }
+
+    return snapshot;
+}
+
+[[nodiscard]] inline RenderingOutputCapabilitiesSnapshot
+buildRenderingOutputCapabilitiesSnapshot(const OutputFactory& outputFactory)
+{
+    RenderingOutputCapabilitiesSnapshot snapshot{};
+    const auto descriptors = outputFactory.descriptors();
+    snapshot.capabilities.reserve(descriptors.size());
+
+    JsonDocument catalogSchemaDocument;
+    const auto catalogSchemaError = deserializeJson(catalogSchemaDocument, outputFactory.catalogOutputConfigSchema());
+    const JsonObjectConst catalogSchemaObject = catalogSchemaError ? JsonObjectConst() : catalogSchemaDocument.as<JsonObjectConst>();
+
+    for (const OutputTypeDescriptor* descriptor : descriptors)
+    {
+        if (descriptor == nullptr)
+        {
+            continue;
+        }
+
+        RenderingOutputTypeCapability capability;
+        capability.type = std::string(descriptor->type());
+        capability.description = std::string(descriptor->description());
+
+        if (!catalogSchemaObject.isNull())
+        {
+            for (JsonVariantConst schemaVariant : catalogSchemaObject["oneOf"].as<JsonArrayConst>())
+            {
+                const JsonObjectConst schemaObject = schemaVariant.as<JsonObjectConst>();
+                const JsonVariantConst typeProperty = schemaObject["properties"]["tp"];
+                const JsonVariantConst driverProperty = schemaObject["properties"]["drv"];
+                const std::string_view typeConst = typeProperty.isNull() ? "" : (typeProperty["const"] | "");
+                const std::string_view driverConst = driverProperty.isNull() ? "" : (driverProperty["const"] | "");
+
+                if (typeConst == descriptor->type() || driverConst == descriptor->type())
+                {
+                    capability.configSchema.set(schemaObject);
+                    break;
+                }
+            }
+        }
+
+        for (const std::string_view resourceHint : descriptor->metadata().resourceHints)
+        {
+            capability.resourceHints.emplace_back(resourceHint);
+        }
+
+        snapshot.capabilities.push_back(std::move(capability));
+    }
+
+    return snapshot;
 }
 
 [[nodiscard]] inline std::optional<SegmentDefinitionConfig>
@@ -401,6 +482,18 @@ serializeRenderingMutationResponseResult(RenderingMutationResponse response, con
 serializeRenderingOutputSnapshotResult(RenderingOutputSnapshot snapshot, const MessageContext&)
 {
     return serializeRenderingOutputSnapshot(snapshot);
+}
+
+[[nodiscard]] inline std::expected<JsonDocument, MessageDispatchError>
+serializeRenderingOutputsSnapshotResult(RenderingOutputsSnapshot snapshot, const MessageContext&)
+{
+    return serializeRenderingOutputsSnapshot(snapshot);
+}
+
+[[nodiscard]] inline std::expected<JsonDocument, MessageDispatchError>
+serializeRenderingOutputCapabilitiesSnapshotResult(RenderingOutputCapabilitiesSnapshot snapshot, const MessageContext&)
+{
+    return serializeRenderingOutputCapabilitiesSnapshot(snapshot);
 }
 
 [[nodiscard]] inline std::expected<JsonDocument, MessageDispatchError>
@@ -772,6 +865,31 @@ handleGetRenderingOutputMessage(RenderingManager& renderingManager, GetRendering
     };
 }
 
+[[nodiscard]] inline MessageDispatchResult<RenderingOutputsSnapshot>
+handleGetRenderingOutputsMessage(RenderingManager& renderingManager, GetRenderingOutputsMessage&& message,
+                                 const MessageContext& context)
+{
+    (void)message;
+
+    if (!renderingManager.ready())
+    {
+        return makeRenderingFailure(context, "RENDERING_QUERY_UNAVAILABLE",
+                                    "Output list query handler is not initialized");
+    }
+
+    return buildRenderingOutputsSnapshot(renderingManager);
+}
+
+[[nodiscard]] inline MessageDispatchResult<RenderingOutputCapabilitiesSnapshot>
+handleGetRenderingOutputCapabilitiesMessage(const OutputFactory& outputFactory,
+                                            GetRenderingOutputCapabilitiesMessage&& message,
+                                            const MessageContext& context)
+{
+    (void)message;
+    (void)context;
+    return buildRenderingOutputCapabilitiesSnapshot(outputFactory);
+}
+
 [[nodiscard]] inline MessageDispatchResult<RenderingSegmentDefinitionSnapshot>
 handleGetRenderingSegmentDefinitionMessage(RenderingManager& renderingManager,
                                            GetRenderingSegmentDefinitionMessage&& message,
@@ -831,6 +949,8 @@ handleGetRenderingSegmentStateMessage(RenderingManager& renderingManager, GetRen
         std::string(R"json({"type":"object","required":["output"],"properties":{"output":)json") + outputConfigSchema +
         R"json(}})json";
     const std::string renderingOutputSnapshotSchema = outputFactory.catalogOutputReadModelSchema();
+    const std::string renderingOutputsSnapshotSchema = Detail::makeRenderingOutputsSnapshotSchema(outputConfigSchema);
+    const std::string renderingOutputCapabilitiesSnapshotSchema = Detail::makeRenderingOutputCapabilitiesSnapshotSchema();
 
     return messageBus.registerHandler(
                Detail::RenderingOwner,
@@ -863,6 +983,40 @@ handleGetRenderingSegmentStateMessage(RenderingManager& renderingManager, GetRen
                    },
                    .deserializePayload = Detail::parseDeleteRenderingOutputMessage,
                    .serializeResult = Detail::serializeRenderingMutationResponseResult,
+               }) &&
+           messageBus.registerHandler(
+               Detail::RenderingOwner,
+               HandlerRegistration<GetRenderingOutputsMessage>{
+                   .messageId = GetRenderingOutputsMessage::MessageId,
+                   .messageSchema = GetRenderingOutputsMessage::JsonSchema,
+                   .responseSchema = renderingOutputsSnapshotSchema,
+                   .transportBindings = Control::makeRequestReplyTransportBindings(
+                       GetRenderingOutputsMessage::MessageId,
+                       {Control::makeHttpGetTransportBinding("/rendering/outputs")}, true),
+                   .invoke = [&renderingManager](GetRenderingOutputsMessage&& message, const MessageContext& context)
+                       -> MessageDispatchResult<RenderingOutputsSnapshot>
+                   { return Detail::handleGetRenderingOutputsMessage(renderingManager, std::move(message), context); },
+                   .deserializePayload = {},
+                   .serializeResult = Detail::serializeRenderingOutputsSnapshotResult,
+               }) &&
+           messageBus.registerHandler(
+               Detail::RenderingOwner,
+               HandlerRegistration<GetRenderingOutputCapabilitiesMessage>{
+                   .messageId = GetRenderingOutputCapabilitiesMessage::MessageId,
+                   .messageSchema = GetRenderingOutputCapabilitiesMessage::JsonSchema,
+                   .responseSchema = renderingOutputCapabilitiesSnapshotSchema,
+                   .transportBindings = Control::makeRequestReplyTransportBindings(
+                       GetRenderingOutputCapabilitiesMessage::MessageId,
+                       {Control::makeHttpGetTransportBinding("/rendering/output-capabilities")}, true),
+                   .invoke = [&outputFactory](GetRenderingOutputCapabilitiesMessage&& message,
+                                              const MessageContext& context)
+                       -> MessageDispatchResult<RenderingOutputCapabilitiesSnapshot>
+                   {
+                       return Detail::handleGetRenderingOutputCapabilitiesMessage(outputFactory, std::move(message),
+                                                                                 context);
+                   },
+                   .deserializePayload = {},
+                   .serializeResult = Detail::serializeRenderingOutputCapabilitiesSnapshotResult,
                }) &&
            messageBus.registerHandler(
                Detail::RenderingOwner,

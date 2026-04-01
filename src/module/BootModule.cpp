@@ -1,6 +1,7 @@
 #include "module/BootModule.h"
 
 #include "kernel/EffectManager.h"
+#include "kernel/HardwareManager.h"
 #include "kernel/PaletteCatalogStore.h"
 #include "kernel/PresetValueStore.h"
 #include "kernel/RenderingManager.h"
@@ -32,6 +33,7 @@ bool BootModule::configure(ServiceRegistry& services)
     PaletteCatalogStore* paletteCatalogStore =
         services.find<PaletteCatalogStore>(ServiceRegistry::PaletteCatalogStoreServiceTag);
     PresetValueStore* presetValueStore = services.find<PresetValueStore>(ServiceRegistry::PresetValueStoreServiceTag);
+    HardwareManager* hardwareManager = services.find<HardwareManager>(ServiceRegistry::HardwareManagerServiceTag);
     RenderingManager* renderingManager = services.find<RenderingManager>(ServiceRegistry::RenderingManagerServiceTag);
     OutputFactory* outputFactory = services.find<OutputFactory>(ServiceRegistry::OutputFactoryServiceTag);
     IRuntimeControlSurface* runtimeControl =
@@ -48,7 +50,7 @@ bool BootModule::configure(ServiceRegistry& services)
         registerPaletteCatalogMessages(*messageBus, *paletteCatalogStore) &&
         registerPresetValueMessages(*messageBus, *presetValueStore) &&
         MsgBus::Rendering::registerRenderingMessages(*messageBus, *renderingManager, *outputFactory) &&
-        MsgBus::System::registerSystemControlMessages(*messageBus, renderingManager, runtimeControl);
+        MsgBus::System::registerSystemControlMessages(*messageBus, renderingManager, runtimeControl, hardwareManager);
     return baselineMessagesRegistered_;
 }
 

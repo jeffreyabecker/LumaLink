@@ -1,0 +1,316 @@
+function toTitleCase(value)
+{
+  return String(value || '')
+    .split(/[-_]/)
+    .filter(Boolean)
+    .map((segment) => segment.charAt(0).toUpperCase() + segment.slice(1))
+    .join(' ');
+}
+
+function cloneValue(value)
+{
+  if (Array.isArray(value))
+  {
+    return value.map((entry) => cloneValue(entry));
+  }
+
+  if (value && typeof value === 'object')
+  {
+    return Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, cloneValue(entry)]));
+  }
+
+  return value;
+}
+
+export function indexHardwarePools(snapshot)
+{
+  const pools = new Map();
+
+  for (const pool of snapshot?.resourcePools ?? [])
+  {
+    if (pool?.resourceType)
+    {
+      pools.set(pool.resourceType, pool);
+    }
+  }
+
+  return pools;
+}
+
+export function projectCapabilityFields(capability)
+{
+  const properties = capability?.configSchema?.properties;
+  const required = new Set(Array.isArray(capability?.configSchema?.required) ? capability.configSchema.required : []);
+
+  if (!properties || typeof properties !== 'object')
+  {
+    return [];
+  }
+
+  return Object.entries(properties).map(([key, schema]) => ({
+    key,
+    label: toTitleCase(key),
+    type: schema?.type || 'string',
+    required: required.has(key),
+    description: schema?.description || '',
+    enumValues: Array.isArray(schema?.enum) ? schema.enum : [],
+    constValue: schema?.const,
+    minimum: schema?.minimum,
+    maximum: schema?.maximum,
+    schema,
+  }));
+}
+
+export function classifyCapabilityAvailability(capability, hardwareSnapshot)
+{
+  const resourceHints = Array.isArray(capability?.resourceHints) ? capability.resourceHints : [];
+  if (resourceHints.length === 0)
+  {
+    return {
+      status: 'available',
+      tone: 'available',
+      label: 'No hardware constraint',
+      detail: 'This output type does not depend on a tracked hardware pool.',
+      resourceHints: [],
+    };
+  }
+
+  const pools = indexHardwarePools(hardwareSnapshot);
+  const missing = [];
+  const exhausted = [];
+  const resources = [];
+
+  for (const hint of resourceHints)
+  {
+    const pool = pools.get(hint) ?? null;
+    resources.push({
+      resourceType: hint,
+      totalCount: pool?.totalCount ?? 0,
+      allocatedCount: pool?.allocatedCount ?? 0,
+      availableCount: pool?.availableCount ?? 0,
+      individuallyAddressable: pool?.individuallyAddressable ?? false,
+    });
+
+    if (!pool || (pool.totalCount ?? 0) === 0)
+    {
+      missing.push(hint);
+      continue;
+    }
+
+    if ((pool.availableCount ?? 0) === 0)
+    {
+      exhausted.push(hint);
+    }
+  }
+
+  if (missing.length > 0)
+  {
+    return {
+      status: 'unsupported',
+      tone: 'warning',
+      label: 'Unsupported on this device',
+      detail: `Missing hardware pool${missing.length === 1 ? '' : 's'}: ${missing.join(', ')}.`,
+      resourceHints: resources,
+    };
+  }
+
+  if (exhausted.length > 0)
+  {
+    return {
+      status: 'unavailable',
+      tone: 'warning',
+      label: 'Temporarily unavailable',
+      detail: `All tracked capacity is currently allocated for: ${exhausted.join(', ')}.`,
+      resourceHints: resources,
+    };
+  }
+
+  return {
+    status: 'available',
+    tone: 'available',
+    label: 'Ready to configure',
+    detail: 'Required hardware pools report available capacity.',
+    resourceHints: resources,
+  };
+}
+
+export function findCapabilityForOutput(output, capabilities)
+{
+  if (!output || typeof output !== 'object')
+  {
+    return null;
+  }
+
+  for (const capability of capabilities ?? [])
+  {
+    const fields = projectCapabilityFields(capability);
+    for (const field of fields)
+    {
+      if (field.constValue !== undefined && output[field.key] === field.constValue)
+      {
+        return capability;
+      }
+    }
+
+    if (output.tp === capability.type || output.drv === capability.type)
+    {
+      return capability;
+    }
+  }
+
+  return null;
+}
+
+export function createDraftForCapability(capability, existingOutput = null)
+{
+  const draft = {};
+
+  for (const field of projectCapabilityFields(capability))
+  {
+    if (existingOutput && Object.prototype.hasOwnProperty.call(existingOutput, field.key))
+    {
+      draft[field.key] = cloneValue(existingOutput[field.key]);
+      continue;
+    }
+
+    if (field.constValue !== undefined)
+    {
+      draft[field.key] = cloneValue(field.constValue);
+      continue;
+    }
+
+    if (field.enumValues.length > 0)
+    {
+      draft[field.key] = cloneValue(field.enumValues[0]);
+      continue;
+    }
+
+    switch (field.type)
+    {
+      case 'boolean':
+        draft[field.key] = false;
+        break;
+      case 'integer':
+        draft[field.key] = Number.isFinite(field.minimum) ? field.minimum : 0;
+        break;
+      case 'array':
+        draft[field.key] = [];
+        break;
+      case 'object':
+        draft[field.key] = {};
+        break;
+      default:
+        draft[field.key] = '';
+        break;
+    }
+  }
+
+  return draft;
+}
+
+export function parseFieldValue(field, rawValue)
+{
+  if (field.constValue !== undefined)
+  {
+    return cloneValue(field.constValue);
+  }
+
+  switch (field.type)
+  {
+    case 'boolean':
+      return Boolean(rawValue);
+    case 'integer':
+      return rawValue === '' || rawValue === null || rawValue === undefined ? 0 : Number.parseInt(String(rawValue), 10);
+    case 'array':
+      if (Array.isArray(rawValue))
+      {
+        return rawValue.map((entry) => cloneValue(entry));
+      }
+      if (typeof rawValue !== 'string' || rawValue.trim() === '')
+      {
+        return [];
+      }
+      return JSON.parse(rawValue);
+    case 'object':
+      if (rawValue && typeof rawValue === 'object' && !Array.isArray(rawValue))
+      {
+        return cloneValue(rawValue);
+      }
+      if (typeof rawValue !== 'string' || rawValue.trim() === '')
+      {
+        return {};
+      }
+      return JSON.parse(rawValue);
+    default:
+      return rawValue ?? '';
+  }
+}
+
+export function buildOutputPayload(fieldDefinitions, rawValues)
+{
+  const payload = {};
+
+  for (const field of fieldDefinitions)
+  {
+    payload[field.key] = parseFieldValue(field, rawValues[field.key]);
+  }
+
+  return payload;
+}
+
+function describeConfiguredOutput(output, capability, availability)
+{
+  const key = output?.id || 'unnamed-output';
+  const type = capability?.type || output?.tp || output?.drv || 'unknown';
+  const enabled = output?.en === false ? 'Disabled' : 'Enabled';
+
+  return {
+    key,
+    title: key,
+    type,
+    enabled,
+    availability,
+    output,
+    capability,
+    summary: `${type} · ${enabled}`,
+  };
+}
+
+export function buildOutputManagementViewModel(outputsSnapshot, capabilitiesSnapshot, hardwareSnapshot)
+{
+  const capabilities = Array.isArray(capabilitiesSnapshot?.capabilities) ? capabilitiesSnapshot.capabilities : [];
+  const configuredOutputs = Array.isArray(outputsSnapshot?.outputs) ? outputsSnapshot.outputs : [];
+
+  const capabilityCards = capabilities.map((capability) => ({
+    type: capability.type,
+    description: capability.description || 'No descriptor summary available.',
+    availability: classifyCapabilityAvailability(capability, hardwareSnapshot),
+    fields: projectCapabilityFields(capability),
+    capability,
+  }));
+
+  const outputs = configuredOutputs.map((output) => {
+    const capability = findCapabilityForOutput(output, capabilities);
+    const availability = capability
+      ? classifyCapabilityAvailability(capability, hardwareSnapshot)
+      : {
+          status: 'unknown',
+          tone: 'warning',
+          label: 'Descriptor unavailable',
+          detail: 'The configured output no longer matches any registered output descriptor.',
+          resourceHints: [],
+        };
+
+    return describeConfiguredOutput(output, capability, availability);
+  });
+
+  return {
+    stateVersion: outputsSnapshot?.stateVersion ?? 0,
+    capabilityVersion: capabilitiesSnapshot?.capabilityVersion ?? 0,
+    hardwareStateVersion: hardwareSnapshot?.stateVersion ?? 0,
+    outputs,
+    capabilityCards,
+    supportedCount: capabilityCards.length,
+    configuredCount: outputs.length,
+  };
+}

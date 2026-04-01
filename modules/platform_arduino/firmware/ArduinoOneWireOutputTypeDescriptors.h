@@ -19,6 +19,10 @@ namespace ArduinoOutputTypeDescriptors
 namespace Detail
 {
 
+inline constexpr std::array<std::string_view, 4> OneWireResourceHints = {
+    {"gpio-pin", "pio-unit", "pio-state-machine", "dma-channel"}
+};
+
 inline constexpr std::string_view TimingSchema =
     R"json({"type":"object","required":["tah","tal","tbh","tbl","rst","cad"],"properties":{"tah":{"type":"integer","minimum":0},"tal":{"type":"integer","minimum":0},"tbh":{"type":"integer","minimum":0},"tbl":{"type":"integer","minimum":0},"rst":{"type":"integer","minimum":0},"cad":{"type":"integer","enum":[3,4]}}})json";
 
@@ -107,7 +111,8 @@ class BuiltinOneWireStripOutputTypeDescriptor : public OutputTypeDescriptor
   public:
     BuiltinOneWireStripOutputTypeDescriptor(std::string_view type, std::string_view description)
         : OutputTypeDescriptor(
-              OutputTypeMetadata{type, description, std::span<const OutputTypePropertyMetadata>{Properties}})
+              OutputTypeMetadata{type, description, std::span<const OutputTypePropertyMetadata>{Properties},
+                                 std::span<const std::string_view>{OneWireResourceHints}})
     {
     }
 

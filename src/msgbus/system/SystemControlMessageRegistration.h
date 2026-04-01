@@ -3,6 +3,7 @@
 #include <string_view>
 #include <utility>
 
+#include "kernel/HardwareManager.h"
 #include "kernel/RenderingManager.h"
 #include "platform/IRuntimeControlSurface.h"
 #include "msgbus/MessageBus.h"
@@ -106,6 +107,118 @@ handleGetSystemRuntimeStatusMessage(GetSystemRuntimeStatusMessage&& message, con
     };
 }
 
+[[nodiscard]] inline std::string_view hardwareResourceTypeName(const HardwareResourceType type)
+{
+    switch (type)
+    {
+        case HardwareResourceType::GpioPin:
+            return "gpio-pin";
+        case HardwareResourceType::PioUnit:
+            return "pio-unit";
+        case HardwareResourceType::PioStateMachine:
+            return "pio-state-machine";
+        case HardwareResourceType::DmaChannel:
+            return "dma-channel";
+        case HardwareResourceType::SpiBus:
+            return "spi-bus";
+        case HardwareResourceType::I2cBus:
+            return "i2c-bus";
+        case HardwareResourceType::Uart:
+            return "uart";
+        case HardwareResourceType::PwmSlice:
+            return "pwm-slice";
+        default:
+            return "unknown";
+    }
+}
+
+[[nodiscard]] inline std::string_view hardwareOwnerName(const HardwareOwner owner)
+{
+    switch (owner)
+    {
+        case HardwareOwner::ConfigurationManager:
+            return "configuration-manager";
+        case HardwareOwner::HardwareManager:
+            return "hardware-manager";
+        case HardwareOwner::App:
+            return "app";
+        case HardwareOwner::PaletteCatalogStore:
+            return "palette-catalog-store";
+        case HardwareOwner::RenderingManager:
+            return "rendering-manager";
+        case HardwareOwner::RenderPipeline:
+            return "render-pipeline";
+        case HardwareOwner::SerialAdapter:
+            return "serial-adapter";
+        case HardwareOwner::HttpAdapter:
+            return "http-adapter";
+        case HardwareOwner::DdpAdapter:
+            return "ddp-adapter";
+        case HardwareOwner::Cyw43WifiStack:
+            return "cyw43-wifi-stack";
+        case HardwareOwner::ModuleInstance:
+            return "module-instance";
+        case HardwareOwner::OutputInstance:
+            return "output-instance";
+        case HardwareOwner::SystemComponent:
+            return "system-component";
+        default:
+            return "unknown";
+    }
+}
+
+[[nodiscard]] inline std::string trimHardwareLabel(const std::array<char, 32>& label)
+{
+    std::size_t length = 0;
+    while (length < label.size() && label[length] != '\0')
+    {
+        length += 1;
+    }
+
+    return std::string(label.data(), length);
+}
+
+[[nodiscard]] inline MessageDispatchResult<SystemHardwareSnapshot>
+handleGetSystemHardwareSnapshotMessage(GetSystemHardwareSnapshotMessage&& message, const MessageContext& context,
+                                       HardwareManager* hardwareManager)
+{
+    (void)message;
+    (void)context;
+
+    if (hardwareManager == nullptr || !hardwareManager->ready())
+    {
+        return SystemHardwareSnapshot{};
+    }
+
+    SystemHardwareSnapshot snapshot{};
+    snapshot.resourcePools.reserve(hardwareManager->resourcePools().size());
+    snapshot.allocations.reserve(hardwareManager->allocations().size());
+
+    for (const HardwareResourcePool& resourcePool : hardwareManager->resourcePools())
+    {
+        snapshot.resourcePools.push_back(SystemHardwareResourcePoolSnapshot{
+            .resourceType = std::string(hardwareResourceTypeName(resourcePool.type)),
+            .totalCount = resourcePool.totalCount,
+            .allocatedCount = hardwareManager->allocatedCount(resourcePool.type),
+            .availableCount = hardwareManager->availableCount(resourcePool.type),
+            .individuallyAddressable = resourcePool.individuallyAddressable,
+        });
+    }
+
+    for (const HardwareAllocation& allocation : hardwareManager->allocations())
+    {
+        snapshot.allocations.push_back(SystemHardwareAllocationSnapshot{
+            .resourceType = std::string(hardwareResourceTypeName(allocation.type)),
+            .index = allocation.index,
+            .owner = std::string(hardwareOwnerName(allocation.owner)),
+            .ownerKey = trimHardwareLabel(allocation.ownerKey),
+            .purpose = trimHardwareLabel(allocation.purpose),
+        });
+    }
+
+    return snapshot;
+}
+
 [[nodiscard]] inline MessageDispatchResult<SystemMutationResponse>
 handlePostSystemRuntimeShutdownMessage(PostSystemRuntimeShutdownMessage&& message, const MessageContext& context,
                                        IRuntimeControlSurface* runtimeControl)
@@ -183,7 +296,8 @@ static constexpr std::string_view SystemControlOwner = "SystemControl";
 
 [[nodiscard]] inline bool registerSystemControlMessages(MessageBus& messageBus,
                                                         RenderingManager* renderingManager = nullptr,
-                                                        IRuntimeControlSurface* runtimeControl = nullptr)
+                                                        IRuntimeControlSurface* runtimeControl = nullptr,
+                                                        HardwareManager* hardwareManager = nullptr)
 {
     return messageBus.registerHandler(
                Detail::SystemControlOwner,
@@ -203,6 +317,27 @@ static constexpr std::string_view SystemControlOwner = "SystemControl";
                    .serializeResult = [](SystemGlobalLightSnapshot snapshot,
                                          const MessageContext&) -> std::expected<JsonDocument, MessageDispatchError>
                    { return serializeSystemGlobalLightSnapshot(snapshot); },
+               }) &&
+           messageBus.registerHandler(
+               Detail::SystemControlOwner,
+               HandlerRegistration<GetSystemHardwareSnapshotMessage>{
+                   .messageId = GetSystemHardwareSnapshotMessage::MessageId,
+                   .messageSchema = {},
+                   .responseSchema = SystemHardwareSnapshotJsonSchema,
+                   .transportBindings = Control::makeRequestReplyTransportBindings(
+                       GetSystemHardwareSnapshotMessage::MessageId,
+                       {Control::makeHttpGetTransportBinding("/system/hardware")}, true),
+                   .invoke = [hardwareManager](GetSystemHardwareSnapshotMessage&& message,
+                                               const MessageContext& context)
+                       -> MessageDispatchResult<GetSystemHardwareSnapshotMessage::Result>
+                   {
+                       return Detail::handleGetSystemHardwareSnapshotMessage(std::move(message), context,
+                                                                             hardwareManager);
+                   },
+                   .deserializePayload = {},
+                   .serializeResult = [](SystemHardwareSnapshot snapshot,
+                                         const MessageContext&) -> std::expected<JsonDocument, MessageDispatchError>
+                   { return serializeSystemHardwareSnapshot(snapshot); },
                }) &&
            messageBus.registerHandler(
                Detail::SystemControlOwner,
@@ -330,7 +465,7 @@ namespace PicoLED
 
 [[nodiscard]] inline bool registerSystemControlMessages(MessageBus& messageBus)
 {
-    return MsgBus::System::registerSystemControlMessages(messageBus, nullptr, nullptr);
+    return MsgBus::System::registerSystemControlMessages(messageBus, nullptr, nullptr, nullptr);
 }
 
 } // namespace PicoLED
