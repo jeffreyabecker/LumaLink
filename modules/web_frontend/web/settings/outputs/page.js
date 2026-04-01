@@ -309,7 +309,6 @@ function renderConfiguredOutputs(state)
     card.dataset.outputKey = output.key;
     setText(qs(card, '[data-field="title"]'), output.title);
     setText(qs(card, '[data-field="summary"]'), output.summary);
-    setText(qs(card, '[data-field="detail"]'), output.availability.detail);
     const chip = createStatusChip(documentRef, output.availability);
     if (chip)
     {
@@ -694,7 +693,6 @@ async function bootstrapOutputManagementPage(documentRef = document)
     root.removeAttribute('aria-busy');
     root.innerHTML = `
       <section class="outputs-editor">
-        <p class="eyebrow">Output management unavailable</p>
         <h1>Unable to load output-management data</h1>
         <p class="outputs-error">${error instanceof Error ? error.message : 'Unknown page bootstrap failure.'}</p>
       </section>

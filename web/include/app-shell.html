@@ -9,22 +9,12 @@
   <div class="picoled-shell" data-shell-root>
     <div class="picoled-shell__chrome">
       <header class="picoled-shell__header">
-        <div class="picoled-shell__brand-block">
-          <p class="picoled-shell__eyebrow">PicoLED</p>
-          <h1 class="picoled-shell__title" data-shell-template-slot="title"></h1>
-          <p class="picoled-shell__context" data-shell-template-slot="nav-root-label"></p>
-        </div>
-        <div class="picoled-shell__header-main">
-          <section class="picoled-shell__status-cluster" aria-label="Device and runtime status">
-            <div class="picoled-shell__identity-block">
-              <p class="picoled-shell__status-label">Device</p>
-              <p class="picoled-shell__identity" data-shell-device-name>PicoLED Device</p>
-            </div>
-            <div class="picoled-shell__status-pills">
-              <p class="picoled-shell__status-pill" data-tone="loading" data-shell-connection-state>Connecting</p>
-              <p class="picoled-shell__status-pill" data-tone="loading" data-shell-runtime-health>Syncing runtime</p>
-            </div>
-          </section>
+        <div class="picoled-shell__header-top">
+          <div class="picoled-shell__brand-block">
+            <p class="picoled-shell__eyebrow">PicoLED</p>
+            <h1 class="picoled-shell__title" data-shell-template-slot="title"></h1>
+          </div>
+          <p class="picoled-shell__compact-summary" hidden data-shell-compact-summary></p>
           <div class="picoled-shell__header-actions">
             <a class="picoled-shell__settings-entry" href="#" hidden data-shell-settings-entry>Settings</a>
             <button
@@ -41,20 +31,22 @@
             </button>
           </div>
         </div>
-        <section class="picoled-shell__notifications" aria-live="polite" aria-label="Shell notifications" data-shell-notifications-region>
-          <p class="picoled-shell__notifications-empty" data-shell-notifications-empty>No shell notifications.</p>
-          <ul class="picoled-shell__notifications-list" hidden data-shell-notifications-list></ul>
-        </section>
-        <p class="picoled-shell__compact-summary" hidden data-shell-compact-summary></p>
       </header>
-      <section class="picoled-shell__control-strip" aria-label="Global controls" data-shell-control-strip>
-        <div class="picoled-shell__control-group picoled-shell__control-group--actions">
-          <div>
-            <p class="picoled-shell__status-label">Global controls</p>
-            <p class="picoled-shell__control-copy" data-shell-control-status>Waiting for shell hydration.</p>
+      <section class="picoled-shell__control-strip" aria-label="Global controls and shell status" data-shell-control-strip>
+        <div class="picoled-shell__control-strip-main">
+          <div class="picoled-shell__control-group picoled-shell__control-group--status">
+            <div class="picoled-shell__status-pills">
+              <p class="picoled-shell__status-pill" data-tone="loading" data-shell-connection-state>Connecting</p>
+              <p class="picoled-shell__status-pill" data-tone="loading" data-shell-runtime-health>Syncing runtime</p>
+              <p class="picoled-shell__status-pill" data-tone="success" data-shell-control-authority>Local control active</p>
+            </div>
           </div>
+          <div class="picoled-shell__control-group picoled-shell__control-group--actions">
           <div class="picoled-shell__control-actions">
-            <button class="picoled-shell__power-toggle" type="button" data-shell-power-toggle>Toggle power</button>
+            <button class="picoled-shell__power-toggle" type="button" aria-label="Toggle power" data-shell-power-toggle>
+              <span class="picoled-shell__power-toggle-icon" aria-hidden="true"></span>
+              <span class="picoled-shell__power-toggle-label" data-shell-power-toggle-label>Power</span>
+            </button>
             <label class="picoled-shell__brightness-control">
               <span class="picoled-shell__brightness-label">Brightness</span>
               <input class="picoled-shell__brightness-input" type="range" min="0" max="255" value="0" disabled data-shell-brightness-input />
@@ -62,14 +54,12 @@
             </label>
           </div>
         </div>
-        <div class="picoled-shell__control-group picoled-shell__control-group--summary">
-          <p class="picoled-shell__status-label">Current scope</p>
-          <p class="picoled-shell__scope-summary" data-shell-scope-summary>Preparing shell context.</p>
         </div>
-      </section>
-      <section class="picoled-shell__override-banner" hidden aria-live="polite" data-shell-override-banner>
-        <p class="picoled-shell__override-summary" data-shell-override-summary>Local control active.</p>
-        <p class="picoled-shell__override-detail" data-shell-override-detail></p>
+        <div class="picoled-shell__control-strip-meta">
+          <section class="picoled-shell__notifications" hidden aria-live="polite" aria-label="Shell notifications" data-shell-notifications-region>
+            <ul class="picoled-shell__notifications-list" hidden data-shell-notifications-list></ul>
+          </section>
+        </div>
       </section>
     </div>
     <div class="picoled-shell__layout">

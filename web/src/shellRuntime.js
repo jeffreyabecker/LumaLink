@@ -27,18 +27,13 @@ export function readShellContext(documentRef = document)
     navigationToggle: shellRoot.querySelector('[data-shell-nav-toggle]'),
     navigationDismiss: shellRoot.querySelector('[data-shell-nav-dismiss]'),
     compactSummary: shellRoot.querySelector('[data-shell-compact-summary]'),
-    deviceName: shellRoot.querySelector('[data-shell-device-name]'),
     connectionState: shellRoot.querySelector('[data-shell-connection-state]'),
     runtimeHealth: shellRoot.querySelector('[data-shell-runtime-health]'),
+    controlAuthority: shellRoot.querySelector('[data-shell-control-authority]'),
     notificationsRegion: shellRoot.querySelector('[data-shell-notifications-region]'),
-    notificationsEmpty: shellRoot.querySelector('[data-shell-notifications-empty]'),
     notificationsList: shellRoot.querySelector('[data-shell-notifications-list]'),
-    overrideBanner: shellRoot.querySelector('[data-shell-override-banner]'),
-    overrideSummary: shellRoot.querySelector('[data-shell-override-summary]'),
-    overrideDetail: shellRoot.querySelector('[data-shell-override-detail]'),
-    controlStatus: shellRoot.querySelector('[data-shell-control-status]'),
-    scopeSummary: shellRoot.querySelector('[data-shell-scope-summary]'),
     powerToggle: shellRoot.querySelector('[data-shell-power-toggle]'),
+    powerToggleLabel: shellRoot.querySelector('[data-shell-power-toggle-label]'),
     brightnessInput: shellRoot.querySelector('[data-shell-brightness-input]'),
     brightnessValue: shellRoot.querySelector('[data-shell-brightness-value]'),
     phoneNav: shellRoot.querySelector('[data-shell-phone-nav]'),
@@ -189,21 +184,9 @@ function createCompactStatusSummary(context, state)
     powerSummary = `Off ${brightnessText}`;
   }
 
-  const rootLabel = context.shellRoot.getAttribute('data-shell-nav-root-label') ?? context.navRoot;
-  return [state.connectionLabel, state.runtimeLabel, powerSummary, rootLabel].join(' · ');
-}
-
-function resolveDeviceIdentity(windowRef)
-{
-  const hostname = windowRef?.location?.hostname?.trim?.();
-  return hostname || 'PicoLED Device';
-}
-
-function resolveScopeSummary(context)
-{
-  const pageTitle = context.shellRoot.getAttribute('data-shell-page-title') ?? context.currentPage;
-  const rootLabel = context.shellRoot.getAttribute('data-shell-nav-root-label') ?? context.navRoot;
-  return `${pageTitle} in ${rootLabel}`;
+  return [state.connectionLabel, state.runtimeLabel, state.overrideSummary, powerSummary]
+    .filter((value) => typeof value === 'string' && value.length > 0)
+    .join(' · ');
 }
 
 function resolveRuntimeHealth(runtimeStatus)
@@ -239,7 +222,6 @@ function createNotification(level, message)
 export function createShellChromeState(context)
 {
   return {
-    deviceName: resolveDeviceIdentity(context.windowRef),
     connectionLabel: 'Connecting',
     connectionTone: 'loading',
     runtimeLabel: 'Waiting for runtime',
@@ -249,12 +231,9 @@ export function createShellChromeState(context)
     brightnessMin: 0,
     brightnessMax: 255,
     brightnessEnabled: false,
-    controlStatus: 'Waiting for shell hydration.',
-    scopeSummary: resolveScopeSummary(context),
     overrideVisible: false,
-    overrideTone: 'warning',
+    overrideTone: 'success',
     overrideSummary: 'Local control active',
-    overrideDetail: '',
     notifications: [],
   };
 }
@@ -267,29 +246,24 @@ export function applyShellChromeState(context, nextState)
   };
 
   const state = context.shellState;
-  setElementText(context.deviceName, state.deviceName);
   setElementText(context.connectionState, state.connectionLabel);
   setTone(context.connectionState, state.connectionTone);
   setElementText(context.runtimeHealth, state.runtimeLabel);
   setTone(context.runtimeHealth, state.runtimeTone);
-  if (context.overrideBanner)
-  {
-    setHidden(context.overrideBanner, !state.overrideVisible);
-    context.overrideBanner.setAttribute('data-tone', state.overrideTone);
-  }
-  setElementText(context.overrideSummary, state.overrideSummary);
-  setElementText(context.overrideDetail, state.overrideDetail);
-  setElementText(context.controlStatus, state.controlStatus);
-  setElementText(context.scopeSummary, state.scopeSummary);
+  setElementText(context.controlAuthority, state.overrideSummary);
+  setTone(context.controlAuthority, state.overrideVisible ? state.overrideTone : 'success');
   setElementText(context.compactSummary, createCompactStatusSummary(context, state));
   setHidden(context.compactSummary, context.shellRoot.getAttribute('data-shell-status-density') !== 'compact');
 
   if (context.powerToggle)
   {
     const isOn = state.power === 'on';
+    const toggleLabel = isOn ? 'On' : state.power === 'off' ? 'Off' : 'Power';
+    const toggleAriaLabel = isOn ? 'Turn off global power' : 'Turn on global power';
     context.powerToggle.setAttribute('data-power', state.power);
     context.powerToggle.disabled = state.power === 'unknown';
-    setElementText(context.powerToggle, isOn ? 'Turn off' : 'Turn on');
+    context.powerToggle.setAttribute('aria-label', state.power === 'unknown' ? 'Global power unavailable' : toggleAriaLabel);
+    setElementText(context.powerToggleLabel, toggleLabel);
   }
 
   if (context.brightnessInput)
@@ -322,10 +296,8 @@ function renderShellNotifications(context)
 {
   const notifications = context.shellState?.notifications ?? [];
   const list = context.notificationsList;
-  const compact = context.shellRoot.getAttribute('data-shell-status-density') === 'compact';
-  setHidden(context.notificationsEmpty, notifications.length > 0);
   setHidden(list, notifications.length === 0);
-  setHidden(context.notificationsRegion, compact && notifications.length === 0);
+  setHidden(context.notificationsRegion, notifications.length === 0);
 
   if (!list)
   {
@@ -394,7 +366,6 @@ export async function hydrateShellChrome(context)
   const globalLight = overview.globalLight;
   const runtimeHealth = resolveRuntimeHealth(runtimeStatus);
   const nextState = {
-    deviceName: resolveDeviceIdentity(context.windowRef),
     connectionLabel: runtimeStatus || globalLight ? 'Connected' : 'Unavailable',
     connectionTone: runtimeStatus || globalLight ? 'success' : 'danger',
     runtimeLabel: runtimeHealth.label,
@@ -404,14 +375,9 @@ export async function hydrateShellChrome(context)
     brightnessMin: globalLight?.brightnessRange?.min ?? 0,
     brightnessMax: globalLight?.brightnessRange?.max ?? 255,
     brightnessEnabled: !!globalLight,
-    controlStatus: globalLight
-      ? `Power ${globalLight.power}; brightness ${formatBrightnessPercent(globalLight.brightness, globalLight.brightnessRange?.max ?? 255)}`
-      : 'Global controls unavailable.',
-    scopeSummary: resolveScopeSummary(context),
     overrideVisible: overview.diagnostics.active,
     overrideTone: overview.diagnostics.tone,
     overrideSummary: overview.diagnostics.summary,
-    overrideDetail: overview.diagnostics.detail,
   };
 
   applyShellChromeState(context, nextState);
@@ -435,9 +401,6 @@ async function refreshGlobalLightState(context)
       brightnessMin: globalLight?.brightnessRange?.min ?? 0,
       brightnessMax: globalLight?.brightnessRange?.max ?? 255,
       brightnessEnabled: !!globalLight,
-      controlStatus: globalLight
-        ? `Power ${globalLight.power}; brightness ${formatBrightnessPercent(globalLight.brightness, globalLight.brightnessRange?.max ?? 255)}`
-        : 'Global controls unavailable.',
     });
   }
   catch

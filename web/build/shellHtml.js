@@ -632,7 +632,6 @@ export const shellTemplateRegistry = {
       );
       const shellRoot = findFirstElementByAttribute(templateTree, 'data-shell-root');
       const titleSlot = findFirstElementByAttribute(templateTree, 'data-shell-template-slot', 'title');
-      const navRootLabelSlot = findFirstElementByAttribute(templateTree, 'data-shell-template-slot', 'nav-root-label');
       const navigationSlot = findFirstElementByAttribute(templateTree, 'data-shell-template-slot', 'navigation');
       const phoneBottomNavigationSlot = findFirstElementByAttribute(templateTree, 'data-shell-template-slot', 'phone-bottom-navigation');
       const phoneMoreNavigationSlot = findFirstElementByAttribute(templateTree, 'data-shell-template-slot', 'phone-more-navigation');
@@ -640,7 +639,7 @@ export const shellTemplateRegistry = {
       const pageSlot = findFirstElementByAttribute(templateTree, 'data-shell-template-slot', 'page');
       const body = findFirstElement(templateTree, 'body');
 
-      if (!pageHeadSlotReplaced || shellRoot === null || titleSlot === null || navRootLabelSlot === null || navigationSlot === null || phoneBottomNavigationSlot === null || phoneMoreNavigationSlot === null || pageSlot === null || body === null)
+      if (!pageHeadSlotReplaced || shellRoot === null || titleSlot === null || navigationSlot === null || phoneBottomNavigationSlot === null || phoneMoreNavigationSlot === null || pageSlot === null || body === null)
       {
         throw new Error(`Template '${pageContext.shellTemplate}' is missing required shell slots.`);
       }
@@ -650,7 +649,6 @@ export const shellTemplateRegistry = {
       shellRoot.attrs['data-nav-root'] = pageContext.navRoot;
       shellRoot.attrs['data-current-page'] = pageContext.currentPage;
       shellRoot.attrs['data-shell-page-title'] = pageContext.resolvedShellTitle;
-      shellRoot.attrs['data-shell-nav-root-label'] = pagePolicy.navRootLabel;
       shellRoot.attrs['data-shell-destination-id'] = pagePolicy.destinationId;
       shellRoot.attrs['data-shell-phone-nav-placement'] = pagePolicy.phoneNavPlacement;
       shellRoot.attrs['data-shell-phone-bottom-destinations'] = pagePolicy.phoneBottomDestinationIds.join(' ');
@@ -660,9 +658,6 @@ export const shellTemplateRegistry = {
 
       delete titleSlot.attrs['data-shell-template-slot'];
       titleSlot.content = [pageContext.resolvedShellTitle];
-
-      delete navRootLabelSlot.attrs['data-shell-template-slot'];
-      navRootLabelSlot.content = [pagePolicy.navRootLabel];
 
       delete navigationSlot.attrs['data-shell-template-slot'];
       navigationSlot.content = cloneNodes(navigationNodes);

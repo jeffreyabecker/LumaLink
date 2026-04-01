@@ -36,6 +36,7 @@ Current implementation note:
 - Do not add a dedicated `home.overview.get` backend read while the shell can compose the required shared-chrome projection from existing reads.
 - The current shell overview source is a frontend-owned projection built from `system.runtime.status.get` and `system.global-light.get`.
 - Keep the shape of that shell overview source aligned with the compact model below so a later backend aggregation pass stays optional rather than mandatory.
+- The compact control strip now derives device identity from browser context, scope summary from shell page metadata, control status from `globalLight`, authority state from diagnostics summary, and shell notifications from partial-hydration or control-update outcomes without introducing shell-only backend fields.
 
 The shell should hydrate from one compact overview read:
 
@@ -117,6 +118,7 @@ Rules:
 - `segments.items` should contain only summary-ready entries needed for Home and shell decisions.
 - `launches` should expose only launchable runtime items, not editor definitions or raw persisted documents.
 - `capabilities` should answer routing questions directly so the shell does not infer feature presence from unrelated module metadata.
+- Compact-shell display labels such as control-strip scope copy, icon-button aria labels, and partial-hydration notifications remain browser-owned composition concerns unless a future backend read adds genuinely new information.
 
 ## 2. Global Light Semantics
 
@@ -159,6 +161,7 @@ Current implementation note:
 - Do not add a dedicated `system.override-diagnostics.get` backend read while the shell banner can be driven from existing diagnostics inputs.
 - The current shell diagnostics projection is frontend-owned and derives banner state from `system.runtime.status.get` degraded reasons plus availability of `system.global-light.get`.
 - If a later backend diagnostics read is introduced, it should only replace this frontend composition when it adds non-duplicative information.
+- The shared shell now uses that same diagnostics summary as the always-visible authority pill inside the compact control strip while reserving the separate override banner for active detailed messaging.
 
 The shell needs one explicit diagnostics projection instead of inferring override state from unrelated command failures.
 

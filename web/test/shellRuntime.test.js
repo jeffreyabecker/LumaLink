@@ -187,17 +187,12 @@ function createDocumentStub()
 
   const shellNodes = {
     compactSummary: makeTextNode(),
-    deviceName: makeTextNode(),
     connectionState: makeTextNode(),
     runtimeHealth: makeTextNode(),
+    controlAuthority: makeTextNode(),
     notificationsRegion: makeTextNode(),
-    notificationsEmpty: makeTextNode(),
     notificationsList,
-    overrideBanner: makeTextNode(),
-    overrideSummary: makeTextNode(),
-    overrideDetail: makeTextNode(),
-    controlStatus: makeTextNode(),
-    scopeSummary: makeTextNode(),
+    powerToggleLabel: makeTextNode(),
     powerToggle: {
       attrs: {},
       listeners: {},
@@ -286,10 +281,6 @@ function createDocumentStub()
       {
         return shellNodes.compactSummary;
       }
-      if (selector === '[data-shell-device-name]')
-      {
-        return shellNodes.deviceName;
-      }
       if (selector === '[data-shell-connection-state]')
       {
         return shellNodes.connectionState;
@@ -298,41 +289,25 @@ function createDocumentStub()
       {
         return shellNodes.runtimeHealth;
       }
+      if (selector === '[data-shell-control-authority]')
+      {
+        return shellNodes.controlAuthority;
+      }
       if (selector === '[data-shell-notifications-region]')
       {
         return shellNodes.notificationsRegion;
-      }
-      if (selector === '[data-shell-notifications-empty]')
-      {
-        return shellNodes.notificationsEmpty;
       }
       if (selector === '[data-shell-notifications-list]')
       {
         return shellNodes.notificationsList;
       }
-      if (selector === '[data-shell-override-banner]')
-      {
-        return shellNodes.overrideBanner;
-      }
-      if (selector === '[data-shell-override-summary]')
-      {
-        return shellNodes.overrideSummary;
-      }
-      if (selector === '[data-shell-override-detail]')
-      {
-        return shellNodes.overrideDetail;
-      }
-      if (selector === '[data-shell-control-status]')
-      {
-        return shellNodes.controlStatus;
-      }
-      if (selector === '[data-shell-scope-summary]')
-      {
-        return shellNodes.scopeSummary;
-      }
       if (selector === '[data-shell-power-toggle]')
       {
         return shellNodes.powerToggle;
+      }
+      if (selector === '[data-shell-power-toggle-label]')
+      {
+        return shellNodes.powerToggleLabel;
       }
       if (selector === '[data-shell-brightness-input]')
       {
@@ -535,8 +510,6 @@ test('createShellChromeState derives initial shell chrome projection from shell 
   const context = enhanceShell(document);
   const state = createShellChromeState(context);
 
-  assert.equal(state.deviceName, 'picoled.local');
-  assert.equal(state.scopeSummary, 'PicoLED Home in Home');
   assert.equal(state.connectionLabel, 'Connecting');
 });
 
@@ -546,7 +519,6 @@ test('applyShellChromeState updates shell header and control strip nodes', () =>
   const context = enhanceShell(document);
 
   applyShellChromeState(context, {
-    deviceName: 'picoled-office',
     connectionLabel: 'Connected',
     connectionTone: 'success',
     runtimeLabel: 'Runtime ready',
@@ -556,17 +528,16 @@ test('applyShellChromeState updates shell header and control strip nodes', () =>
     brightnessMin: 0,
     brightnessMax: 255,
     brightnessEnabled: true,
-    controlStatus: 'Power on; brightness 50%',
-    scopeSummary: 'Effects in Home',
   });
 
-  assert.equal(shellNodes.deviceName.textContent, 'picoled-office');
   assert.equal(shellNodes.connectionState.textContent, 'Connected');
   assert.equal(shellNodes.connectionState.attrs['data-tone'], 'success');
   assert.equal(shellNodes.runtimeHealth.textContent, 'Runtime ready');
-  assert.equal(shellNodes.overrideBanner.hidden, 'hidden');
-  assert.equal(shellNodes.powerToggle.textContent, 'Turn off');
+  assert.equal(shellNodes.controlAuthority.textContent, 'Local control active');
+  assert.equal(shellNodes.controlAuthority.attrs['data-tone'], 'success');
+  assert.equal(shellNodes.powerToggleLabel.textContent, 'On');
   assert.equal(shellNodes.powerToggle.attrs['data-power'], 'on');
+  assert.equal(shellNodes.powerToggle.attrs['aria-label'], 'Turn off global power');
   assert.equal(shellNodes.brightnessInput.disabled, false);
   assert.equal(shellNodes.brightnessInput.value, '128');
   assert.equal(shellNodes.brightnessValue.textContent, '50%');
@@ -589,7 +560,7 @@ test('applyShellChromeState exposes a compact shell summary on phone breakpoints
 
   assert.equal(shellNodes.compactSummary.hidden, undefined);
   assert.match(shellNodes.compactSummary.textContent, /Connected/);
-  assert.match(shellNodes.compactSummary.textContent, /Home/);
+  assert.match(shellNodes.compactSummary.textContent, /On 50%/);
 });
 
 
@@ -602,7 +573,17 @@ test('enqueueShellNotification keeps a bounded shell notification list', () => {
   enqueueShellNotification(context, { level: 'info', message: 'Two' });
 
   assert.equal(shellNodes.notificationsList.items.length, 2);
-  assert.equal(shellNodes.notificationsEmpty.attrs.hidden, 'hidden');
+  assert.equal(shellNodes.notificationsRegion.attrs.hidden, undefined);
+});
+
+
+test('applyShellChromeState collapses empty shell notifications', () => {
+  const { document, shellNodes } = createDocumentStub();
+  const context = enhanceShell(document);
+
+  applyShellChromeState(context, createShellChromeState(context));
+
+  assert.equal(shellNodes.notificationsRegion.hidden, 'hidden');
 });
 
 
@@ -614,12 +595,10 @@ test('applyShellChromeState shows the shell override banner when control status 
     overrideVisible: true,
     overrideTone: 'warning',
     overrideSummary: 'Shell state may be stale',
-    overrideDetail: 'Only part of the shell status could be refreshed.',
   });
 
-  assert.equal(shellNodes.overrideBanner.attrs.hidden, undefined);
-  assert.equal(shellNodes.overrideBanner.attrs['data-tone'], 'warning');
-  assert.equal(shellNodes.overrideSummary.textContent, 'Shell state may be stale');
+  assert.equal(shellNodes.controlAuthority.textContent, 'Shell state may be stale');
+  assert.equal(shellNodes.controlAuthority.attrs['data-tone'], 'warning');
 });
 
 
@@ -662,7 +641,6 @@ test('hydrateShellChrome applies fetched runtime and global light state', async 
 
     assert.equal(shellNodes.connectionState.textContent, 'Connected');
     assert.equal(shellNodes.runtimeHealth.textContent, 'Runtime ready');
-    assert.equal(shellNodes.overrideBanner.hidden, 'hidden');
     assert.equal(shellNodes.powerToggle.attrs['data-power'], 'on');
     assert.equal(shellNodes.brightnessValue.textContent, '25%');
   }

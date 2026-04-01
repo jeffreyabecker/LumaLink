@@ -154,7 +154,7 @@ The shell should:
 - expose a shell-owned settings entry point in the shared chrome when a settings landing route exists,
 - stamp shell area state such as `primary` or `settings` onto the document and shell root,
 - keep the tablet and desktop shell in the left-rail layout while reserving the phone drawer and phone More sheet for compact breakpoints,
-- project breakpoint-aware shell status density so phone chrome stays compact while larger breakpoints keep the richer header and control summaries,
+- project breakpoint-aware shell status density so phone chrome stays compact while larger breakpoints keep richer summaries inside the shared control strip rather than splitting status, notifications, and controls across separate chrome surfaces,
 - hydrate shell-owned interactive regions,
 - bind nav selection to shell-owned route and view policy.
 

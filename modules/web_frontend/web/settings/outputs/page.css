@@ -18,6 +18,10 @@
   gap: 1rem;
 }
 
+.outputs-hero h1 {
+  margin: 0;
+}
+
 .outputs-grid {
   display: grid;
   gap: 1.25rem;
