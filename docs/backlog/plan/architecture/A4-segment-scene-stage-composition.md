@@ -9,14 +9,14 @@ The design should remove the schema and runtime assumptions that every segment h
 - Core 0 owns configured render intent and persistence.
 - Core 1 owns live effect instances and frame execution.
 
-## Current Constraint
+## Historical Constraint
 
-Today the stack is structurally limited to two effect slots per segment:
+Before the stage-list rollout, the stack was structurally limited to two effect slots per segment:
 
-- persisted config uses `effectId/effectParameters` plus `overlayId/overlayParameters`,
-- configured state stores `effectAssignment` plus `overlayAssignment`,
-- `RenderPipeline` keeps one `instance` plus one `overlayInstance`,
-- the render loop executes at most two effect instances in fixed order.
+- persisted config used `effectId/effectParameters` plus `overlayId/overlayParameters`,
+- configured state stored `effectAssignment` plus `overlayAssignment`,
+- `RenderPipeline` kept one `instance` plus one `overlayInstance`,
+- the render loop executed at most two effect instances in fixed order.
 
 That shape is sufficient for `fill + intensity-in-time overlay`, but it blocks any segment composition such as:
 
@@ -204,17 +204,17 @@ Suggested JSON shape:
 }
 ```
 
-### Backward migration
+### Migration outcome
 
-Read compatibility should remain during migration:
+The migration seam is now closed:
 
-- if `effectStages[]` exists, use it,
-- otherwise synthesize `effectStages[]` from legacy `effectId/effectParameters` and `overlayId/overlayParameters`,
-- write only the canonical `effectStages[]` shape once the config is normalized.
+- persisted and read-model payloads use `effectStages[]` as the only supported configured shape,
+- legacy `effectId/effectParameters` and `overlayId/overlayParameters` fields are no longer synthesized into stage indexes on read,
+- writes continue to emit only the canonical `effectStages[]` shape.
 
 ### CQRS contract direction
 
-Keep legacy commands temporarily as compatibility shims, but move the canonical model to stage-list operations.
+The canonical control model is stage-list only. Legacy fixed-slot commands should be treated as removed compatibility debt rather than active shims.
 
 Recommended new commands:
 
@@ -225,11 +225,11 @@ Recommended new commands:
 - `SetSegmentEffectStageParameters`
 - `ReorderSegmentEffectStages`
 
-Migration policy:
+Implementation policy:
 
-- `SetSegmentEffect` becomes a shim for stage index `0`,
-- `SetSegmentOverlay` becomes a compatibility shim that targets index `1` when present and otherwise inserts the first filter stage after the source stage,
-- new read models should return the full ordered stage list so adapters and later UI work stop depending on the two-slot model.
+- control writes target ordered stage indexes or whole-pipeline replacement,
+- no transport-level privilege is assigned to stage index `0` or stage index `1`,
+- read models return the full ordered stage list so adapters and later UI work do not depend on fixed slot names.
 
 Suggested command payload direction:
 
@@ -359,13 +359,13 @@ Normalization note:
 
 ### A4-ME-T5 Contract Migration
 
-- Story: Add stage-list command/query contracts while preserving temporary compatibility for legacy single-effect and overlay commands.
+- Story: Add stage-list command/query contracts and retire legacy single-effect and overlay compatibility seams.
 - Depends on: A4-ME-T1, A4-ME-T3.
 - Deliverables:
     - canonical stage-list CQRS contracts,
     - legacy shim behavior,
     - read-model updates.
-- DoD: adapters can consume the canonical stage list without depending on fixed slot names.
+- DoD: adapters can consume the canonical stage list without depending on fixed slot names or legacy fixed-slot fallbacks.
 
 ### A4-ME-T6 Multi-Stage Coverage
 

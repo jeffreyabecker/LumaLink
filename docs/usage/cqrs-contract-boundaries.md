@@ -258,7 +258,7 @@ For example:
 
 - `RebootCommand` and `TurnOffLightsCommand` belong in contracts headers.
 - `SystemStateReadModel` belongs in a contracts header.
-- `ReplaceOutputsConfigCommand`, `ReplaceSegmentConfigCommand`, `ReplaceRenderStateConfigCommand`, `SetSegmentEnabledCommand`, `SetSegmentPaletteCommand`, `SetSegmentEffectCommand`, `GetOutputQuery`, `GetSegmentDefinitionQuery`, and `GetSegmentStateQuery` belong in rendering contracts headers.
+- `ReplaceOutputsConfigCommand`, `ReplaceSegmentConfigCommand`, `ReplaceRenderStateConfigCommand`, `SetSegmentEnabledCommand`, `SetSegmentPaletteCommand`, `SetSegmentEffectStageCommand`, `SetSegmentEffectStagesCommand`, `RemoveSegmentEffectStageCommand`, `GetOutputQuery`, `GetSegmentDefinitionQuery`, and `GetSegmentStateQuery` belong in rendering contracts headers.
 - `GetControlCatalogQuery` and `ControlCatalogReadModel` belong in a contracts header.
 - `ControlRequestEnvelope` does not belong in a contracts header for the system domain; it belongs in control support.
 - `JsonMessage` decode/encode bindings and the `JsonDocument` dispatcher wrapper do not belong in CQRS contract headers; they belong in control-boundary implementation code.
@@ -274,7 +274,7 @@ Terminology rule:
 For rendering specifically:
 
 - output and segment descriptor mutation belongs behind rendering CQRS handlers registered by `RenderingManager` rather than direct adapter access to its mutation methods,
-- configured per-segment render intent (`enabled`, embedded `PaletteSourceConfig`, effect id, effect parameters) belongs behind rendering CQRS handlers as a separate `render-state` contract surface rather than being smuggled through topology DTOs,
+- configured per-segment render intent (`enabled`, embedded `PaletteSourceConfig`, ordered effect stages, and validated stage parameters) belongs behind rendering CQRS handlers as a separate `render-state` contract surface rather than being smuggled through topology DTOs,
 - read models such as `OutputsConfigReadModel` and `SegmentConfigReadModel` are projections over manager-owned state, not the mutable store itself,
 - `RenderStateConfigReadModel` is the projection for committed render intent and remains separate from the descriptor `segments` read model,
 - transport adapters should only see rendering contract ids, schemas, and JSON payloads, not `RenderingManager` implementation details.

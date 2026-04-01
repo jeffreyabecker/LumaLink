@@ -22,12 +22,12 @@
 #include "test/support/include/OutputTestBuilders.h"
 
 using PicoLED::ConfigurationManager;
+using PicoLED::ConfiguredRenderSegmentState;
 using PicoLED::EffectManager;
 using PicoLED::InMemoryRenderCommandQueue;
 using PicoLED::NativeModule;
 using PicoLED::OutputFactory;
 using PicoLED::RenderingManager;
-using PicoLED::ConfiguredRenderSegmentState;
 using PicoLED::SegmentDefinitionConfig;
 using PicoLED::SegmentRunConfig;
 using PicoLED::ServiceRegistry;
@@ -41,22 +41,22 @@ using PicoLED::MsgBus::Rendering::GetRenderingOutputCapabilitiesMessage;
 using PicoLED::MsgBus::Rendering::GetRenderingOutputMessage;
 using PicoLED::MsgBus::Rendering::GetRenderingOutputsMessage;
 using PicoLED::MsgBus::Rendering::GetRenderingSegmentDefinitionMessage;
+using PicoLED::MsgBus::Rendering::GetRenderingSegmentsOverviewMessage;
 using PicoLED::MsgBus::Rendering::GetRenderingSegmentStateMessage;
 using PicoLED::MsgBus::Rendering::GetRenderingSegmentStatesMessage;
-using PicoLED::MsgBus::Rendering::GetRenderingSegmentsOverviewMessage;
 using PicoLED::MsgBus::Rendering::parseRenderingMutationResponse;
 using PicoLED::MsgBus::Rendering::parseRenderingOutputCapabilitiesSnapshot;
 using PicoLED::MsgBus::Rendering::parseRenderingOutputSnapshot;
 using PicoLED::MsgBus::Rendering::parseRenderingOutputsSnapshot;
+using PicoLED::MsgBus::Rendering::parseRenderingSegmentsOverviewSnapshot;
 using PicoLED::MsgBus::Rendering::parseRenderingSegmentStateSnapshot;
 using PicoLED::MsgBus::Rendering::parseRenderingSegmentStatesSnapshot;
-using PicoLED::MsgBus::Rendering::parseRenderingSegmentsOverviewSnapshot;
 using PicoLED::MsgBus::Rendering::PostRenderingApplyMessage;
 using PicoLED::MsgBus::Rendering::PostRenderingDiscardMessage;
 using PicoLED::MsgBus::Rendering::PostRenderingOutputsMessage;
 using PicoLED::MsgBus::Rendering::PutRenderingSegmentStateDisplayMessage;
-using PicoLED::MsgBus::Rendering::PutRenderingSegmentStateEnabledMessage;
 using PicoLED::MsgBus::Rendering::PutRenderingSegmentStateEffectStageMessage;
+using PicoLED::MsgBus::Rendering::PutRenderingSegmentStateEnabledMessage;
 using PicoLED::MsgBus::Rendering::registerRenderingMessages;
 using PicoLED::MsgBus::Rendering::RenderingMutationResponse;
 using PicoLED::MsgBus::Rendering::RenderingOutputSnapshot;
@@ -357,8 +357,8 @@ void test_rendering_phase_f_json_dispatch_stages_segment_enabled_change_until_ap
     TEST_ASSERT_TRUE(response["ok"] | false);
     TEST_ASSERT_EQUAL_UINT32(0, fixture.renderCommandQueue.count());
 
-    const auto stagedQuery = fixture.messageBus.dispatch(GetRenderingSegmentStateMessage{.segmentKey = "front"},
-                                                         "http", 310, 52);
+    const auto stagedQuery =
+        fixture.messageBus.dispatch(GetRenderingSegmentStateMessage{.segmentKey = "front"}, "http", 310, 52);
     TEST_ASSERT_TRUE(stagedQuery.has_value());
     TEST_ASSERT_TRUE(stagedQuery->segment.enabled);
 
@@ -366,8 +366,8 @@ void test_rendering_phase_f_json_dispatch_stages_segment_enabled_change_until_ap
     TEST_ASSERT_TRUE(applyResult.has_value());
     TEST_ASSERT_EQUAL_UINT32(1, fixture.renderCommandQueue.count());
 
-    const auto appliedQuery = fixture.messageBus.dispatch(GetRenderingSegmentStateMessage{.segmentKey = "front"},
-                                                          "http", 312, 54);
+    const auto appliedQuery =
+        fixture.messageBus.dispatch(GetRenderingSegmentStateMessage{.segmentKey = "front"}, "http", 312, 54);
     TEST_ASSERT_TRUE(appliedQuery.has_value());
     TEST_ASSERT_FALSE(appliedQuery->segment.enabled);
 }
@@ -423,8 +423,8 @@ void test_rendering_phase_f_segment_state_remove_deactivates_catalog_backed_segm
 {
     RenderingMessageFixture fixture;
 
-    const auto stagedRemove = fixture.messageBus.dispatch(DeleteRenderingSegmentStateMessage{.segmentKey = "front"},
-                                                          "http", 323, 63);
+    const auto stagedRemove =
+        fixture.messageBus.dispatch(DeleteRenderingSegmentStateMessage{.segmentKey = "front"}, "http", 323, 63);
     TEST_ASSERT_TRUE(stagedRemove.has_value());
 
     const auto committedBeforeApply =
@@ -438,8 +438,8 @@ void test_rendering_phase_f_segment_state_remove_deactivates_catalog_backed_segm
         fixture.messageBus.dispatch(GetRenderingSegmentStateMessage{.segmentKey = "front"}, "http", 326, 66);
     TEST_ASSERT_FALSE(removedState.has_value());
 
-    const auto preservedDefinition = fixture.messageBus.dispatch(
-        GetRenderingSegmentDefinitionMessage{.segmentKey = "front"}, "http", 327, 67);
+    const auto preservedDefinition =
+        fixture.messageBus.dispatch(GetRenderingSegmentDefinitionMessage{.segmentKey = "front"}, "http", 327, 67);
     TEST_ASSERT_TRUE(preservedDefinition.has_value());
 }
 
@@ -447,7 +447,8 @@ void test_rendering_phase_f_catalog_only_segment_definition_stays_inactive_acros
 {
     HostFsFixture filesystemFixture;
     {
-        ConfigurationManager configurationManager(filesystemFixture.filesystem(), filesystemFixture.configRoot().c_str());
+        ConfigurationManager configurationManager(filesystemFixture.filesystem(),
+                                                  filesystemFixture.configRoot().c_str());
         RenderingManager renderingManager(configurationManager);
         OutputFactory outputFactory;
         EffectManager effectManager;
@@ -469,7 +470,8 @@ void test_rendering_phase_f_catalog_only_segment_definition_stays_inactive_acros
         TEST_ASSERT_EQUAL_STRING("main", renderingManager.configuredSegments()[0].segmentKey.c_str());
     }
 
-    ConfigurationManager restartedConfigurationManager(filesystemFixture.filesystem(), filesystemFixture.configRoot().c_str());
+    ConfigurationManager restartedConfigurationManager(filesystemFixture.filesystem(),
+                                                       filesystemFixture.configRoot().c_str());
     RenderingManager restartedManager(restartedConfigurationManager);
     OutputFactory restartedOutputFactory;
     EffectManager restartedEffectManager;
@@ -507,6 +509,38 @@ void test_rendering_phase_f_json_dispatch_reports_missing_output()
     TEST_ASSERT_FALSE(response["ok"] | true);
     TEST_ASSERT_EQUAL_STRING("RENDERING_OUTPUT_NOT_FOUND", response["code"] | "");
     TEST_ASSERT_EQUAL_UINT32(305, response["correlationId"] | 0);
+}
+
+void test_rendering_phase_f_segment_state_parser_ignores_legacy_effect_and_overlay_fields()
+{
+    JsonDocument document;
+    JsonObject segmentJson = document.to<JsonObject>();
+    segmentJson["seg"] = "front";
+    segmentJson["en"] = true;
+    segmentJson["rm"] = "effect";
+    segmentJson["pal"] = "palette.test";
+    segmentJson["pp"].to<JsonArray>();
+    segmentJson["eid"] = "effects.test.wave";
+    segmentJson["ep"].to<JsonArray>();
+    segmentJson["oid"] = "effects.test.overlay";
+    segmentJson["op"].to<JsonArray>();
+
+    const auto parsed =
+        PicoLED::MsgBus::Rendering::Detail::parseSegmentRenderStateConfig(document.as<JsonObjectConst>());
+
+    TEST_ASSERT_EQUAL_STRING("front", parsed.segmentKey.c_str());
+    TEST_ASSERT_EQUAL_UINT32(0, static_cast<uint32_t>(parsed.effectStages.size()));
+
+    JsonDocument encodedDocument;
+    JsonObject encodedJson = encodedDocument.to<JsonObject>();
+    PicoLED::MsgBus::Rendering::Detail::writeSegmentRenderStateConfig(encodedJson, parsed);
+
+    TEST_ASSERT_TRUE(encodedJson["stg"].is<JsonArrayConst>());
+    TEST_ASSERT_EQUAL_UINT32(0, encodedJson["stg"].as<JsonArrayConst>().size());
+    TEST_ASSERT_TRUE(encodedJson["eid"].isNull());
+    TEST_ASSERT_TRUE(encodedJson["ep"].isNull());
+    TEST_ASSERT_TRUE(encodedJson["oid"].isNull());
+    TEST_ASSERT_TRUE(encodedJson["op"].isNull());
 }
 
 void test_rendering_phase_f_registration_descriptors_include_all_rendering_messages()
@@ -702,6 +736,7 @@ static int runUnitySuite()
     RUN_TEST(test_rendering_phase_f_segment_state_remove_deactivates_catalog_backed_segment);
     RUN_TEST(test_rendering_phase_f_catalog_only_segment_definition_stays_inactive_across_restart);
     RUN_TEST(test_rendering_phase_f_json_dispatch_reports_missing_output);
+    RUN_TEST(test_rendering_phase_f_segment_state_parser_ignores_legacy_effect_and_overlay_fields);
     RUN_TEST(test_rendering_phase_f_registration_descriptors_include_all_rendering_messages);
     RUN_TEST(test_rendering_phase_f_json_query_returns_output_snapshot_payload);
     RUN_TEST(test_rendering_phase_f_json_query_returns_output_list_payload);

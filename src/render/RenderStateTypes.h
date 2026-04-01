@@ -24,12 +24,9 @@ enum class RenderStateChange : uint32_t
     RenderMode = 1U << 3,
     PaletteParameters = 1U << 4,
     PaletteSelection = 1U << 5,
-    EffectSelection = 1U << 6,
-    EffectParameters = 1U << 7,
-    OverlaySelection = 1U << 8,
-    OverlayParameters = 1U << 9,
-    OutputTopology = 1U << 10,
-    SegmentTopology = 1U << 11,
+    EffectStages = 1U << 6,
+    OutputTopology = 1U << 7,
+    SegmentTopology = 1U << 8,
 };
 
 inline constexpr RenderStateChange operator|(const RenderStateChange lhs, const RenderStateChange rhs)

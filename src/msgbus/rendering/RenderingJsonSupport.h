@@ -95,9 +95,6 @@ static constexpr const char* RenderMode = "rm";
 static constexpr const char* PaletteSource = "pal";
 static constexpr const char* PaletteParameters = "pp";
 static constexpr const char* EffectStages = "stg";
-static constexpr const char* EffectParameters = "ep";
-static constexpr const char* OverlayId = "oid";
-static constexpr const char* OverlayParameters = "op";
 static constexpr const char* Segments = "segs";
 } // namespace RenderStateJsonKeys
 
@@ -528,46 +525,11 @@ inline void writeRenderEffectStageConfig(JsonObject& json, const RenderEffectSta
         config.paletteParameters.push_back(parseRenderEffectParameterConfig(parameterValue.as<JsonObjectConst>()));
     }
 
-    if (json[RenderStateJsonKeys::EffectStages].is<JsonArrayConst>())
+    JsonArrayConst stagesJson = json[RenderStateJsonKeys::EffectStages].as<JsonArrayConst>();
+    config.effectStages.reserve(stagesJson.size());
+    for (JsonVariantConst stageValue : stagesJson)
     {
-        JsonArrayConst stagesJson = json[RenderStateJsonKeys::EffectStages].as<JsonArrayConst>();
-        config.effectStages.reserve(stagesJson.size());
-        for (JsonVariantConst stageValue : stagesJson)
-        {
-            config.effectStages.push_back(parseRenderEffectStageConfig(stageValue.as<JsonObjectConst>()));
-        }
-    }
-    else
-    {
-        RenderEffectStageConfig baseStage;
-        baseStage.effectId = json[RenderStateJsonKeys::EffectId] | "";
-
-        JsonArrayConst parametersJson = json[RenderStateJsonKeys::EffectParameters].as<JsonArrayConst>();
-        baseStage.parameters.reserve(parametersJson.size());
-        for (JsonVariantConst parameterValue : parametersJson)
-        {
-            baseStage.parameters.push_back(parseRenderEffectParameterConfig(parameterValue.as<JsonObjectConst>()));
-        }
-
-        if (!baseStage.effectId.empty() || !baseStage.parameters.empty())
-        {
-            config.effectStages.push_back(std::move(baseStage));
-        }
-
-        RenderEffectStageConfig overlayStage;
-        overlayStage.effectId = json[RenderStateJsonKeys::OverlayId] | "";
-
-        JsonArrayConst overlayParametersJson = json[RenderStateJsonKeys::OverlayParameters].as<JsonArrayConst>();
-        overlayStage.parameters.reserve(overlayParametersJson.size());
-        for (JsonVariantConst parameterValue : overlayParametersJson)
-        {
-            overlayStage.parameters.push_back(parseRenderEffectParameterConfig(parameterValue.as<JsonObjectConst>()));
-        }
-
-        if (!overlayStage.effectId.empty() || !overlayStage.parameters.empty())
-        {
-            config.effectStages.push_back(std::move(overlayStage));
-        }
+        config.effectStages.push_back(parseRenderEffectStageConfig(stageValue.as<JsonObjectConst>()));
     }
 
     return config;
