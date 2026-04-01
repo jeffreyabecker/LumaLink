@@ -24,7 +24,7 @@ Status legend:
 The first shell implementation established useful shell-owned seams, but it also made several UX problems concrete.
 
 - The persistent phone bottom navigation claims too much height for a mobile Home surface whose real job is curated launch plus fast control.
-- `picoled-shell__control-strip` is more valuable than the phone bottom navigation because it contains the actions users are likely to need continuously on mobile.
+- The phone bottom edge should be reimagined as a shell-owned mobile action dock for power, brightness, status exceptions, and menu access rather than as a permanent row of destinations.
 - The current shell and page treatment spends too much visual budget on nested framing, grouped wrappers, and repeated card-level hierarchy.
 - The static status-pill list communicates too much healthy-state information all the time and not enough exceptional-state information when it matters.
 - Eyebrow usage is inconsistent and sometimes downgrades or duplicates important labels rather than clarifying scope.
@@ -33,7 +33,7 @@ The first shell implementation established useful shell-owned seams, but it also
 
 This backlog owns:
 
-- revised shell navigation policy for phone layouts,
+- revised phone bottom-edge shell policy built around a mobile action dock,
 - shell and page-level visual hierarchy simplification,
 - dynamic status visibility policy and any required backend support,
 - heading and eyebrow usage rules for shell-owned surfaces,
@@ -49,20 +49,21 @@ This backlog does not own:
 ## Implementation Rules
 
 - Treat mobile Home as a launcher and control surface first, and a navigation hub second.
-- Keep `picoled-shell__control-strip` as the primary persistent mobile shell affordance unless a stronger replacement is proven.
+- Treat the phone bottom edge as a shell-owned mobile action dock, not as a default destination bar.
+- Keep power, brightness, exception status, and menu access one gesture away from the dock.
 - Require every persistent shell element to justify its constant use of vertical space.
 - Collapse healthy state; expand exceptional state.
 - Prefer one strong shell frame plus flatter content sections over nested card-on-card treatment.
 - Use one visible title per region by default; only use eyebrows when they add distinct semantic context.
 - Keep any new backend status support projection-oriented and aligned with `docs/usage/app-state-ownership.md`.
 
-## Phase A - Re-Baseline Mobile Shell Navigation
+## Phase A - Re-Baseline The Phone Bottom Edge As A Mobile Action Dock
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| SSX-01 | todo | Decide the default phone navigation posture for Home and primary control pages | none | The repo documents whether phone Home removes persistent bottom navigation entirely or reduces it to a minimal contextual variant, with rationale tied to launch-surface and fast-control goals |
-| SSX-02 | todo | Define page-policy rules for when phone navigation is persistent, contextual, or drawer-only | SSX-01 | Shell page policy explicitly states which page classes keep visible phone navigation and which rely on header or More entry points |
-| SSX-03 | todo | Update shell navigation generation and template rules to support the revised phone posture | SSX-01, SSX-02 | Generated shell metadata and templates can express the revised mobile navigation policy without page-local hacks |
+| SSX-01 | todo | Decide the default mobile action dock model for Home and primary control pages | none | The repo documents the default phone dock model, including Power as a direct action, Brightness as a compact slider panel, Status as an exception-driven panel, and Menu as the primary route launcher, with rationale tied to launch-surface and fast-control goals |
+| SSX-02 | todo | Define page-policy rules for when the mobile action dock is utility-first, contextual, or minimized | SSX-01 | Shell page policy explicitly states which page classes keep the full dock, which use a reduced or contextual dock, and how route navigation moves through the dock's Menu panel |
+| SSX-03 | todo | Update shell navigation generation and template rules to support the mobile action dock model | SSX-01, SSX-02 | Generated shell metadata and templates can express the dock model, panel triggers, and menu-owned route access without page-local hacks |
 
 ## Phase B - Flatten Visual Hierarchy
 
@@ -92,12 +93,12 @@ This backlog does not own:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| SSX-13 | todo | Add or update tests for phone shell posture, status collapse, and simplified shell chrome | SSX-03, SSX-06, SSX-09, SSX-12 | Frontend tests cover conditional phone navigation visibility, simplified status rendering, and the removal of redundant shell hierarchy where behavior is shell-owned |
+| SSX-13 | todo | Add or update tests for dock behavior, status collapse, and simplified shell chrome | SSX-03, SSX-06, SSX-09, SSX-12 | Frontend tests cover dock trigger visibility, compact panel behavior for brightness, status, and menu, simplified status rendering, and the removal of redundant shell hierarchy where behavior is shell-owned |
 | SSX-14 | todo | Update shell and frontend docs after the simplification pass lands | SSX-13 | The repo documents the implemented simplified shell rules instead of only the first-pass responsive shell design |
 
 ## Suggested Execution Order
 
-1. Re-baseline mobile navigation policy before touching shell markup.
+1. Re-baseline the phone bottom edge as a mobile action dock before touching shell markup.
 2. Define anti-nesting rules before doing visual cleanup so the flattening pass has an explicit standard.
 3. Decide the shell-status contract before changing control-strip rendering.
 4. Clean up heading hierarchy after the larger shell structure is flatter.
