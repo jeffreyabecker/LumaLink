@@ -1,7 +1,10 @@
-import './types.js';
+import '@modules/web_frontend/composite-parser/types.js';
 
-import { resolveLookupChoices } from './builtins.js';
-import { collectExpressionIdentifiers, parseCompositeExpression } from './expression.js';
+import { resolveLookupChoices } from '@modules/web_frontend/composite-parser/builtins.js';
+import {
+  collectExpressionIdentifiers,
+  parseCompositeExpression,
+} from '@modules/web_frontend/composite-parser/expression.js';
 
 const DeviceConstantIdentifiers = new Set(['ms_per_tick']);
 

@@ -283,11 +283,11 @@ function callBuiltIn(name, args)
       return Math.abs(args[0]);
 
     default:
-      throw new Error(`Unsupported function '${name}'.`);
+      throw new Error(`Unknown function '${name}'.`);
   }
 }
 
-function evaluateNode(node, context)
+function evaluateExpressionNode(node, context)
 {
   switch (node.type)
   {
@@ -303,12 +303,13 @@ function evaluateNode(node, context)
       return Number(context[node.name]);
 
     case 'unary':
-      return -evaluateNode(node.operand, context);
+      return -evaluateExpressionNode(node.operand, context);
 
     case 'binary':
     {
-      const left = evaluateNode(node.left, context);
-      const right = evaluateNode(node.right, context);
+      const left = evaluateExpressionNode(node.left, context);
+      const right = evaluateExpressionNode(node.right, context);
+
       switch (node.operator)
       {
         case '+': return left + right;
@@ -320,63 +321,52 @@ function evaluateNode(node, context)
     }
 
     case 'call':
-      return callBuiltIn(node.name, node.args.map((arg) => evaluateNode(arg, context)));
+      return callBuiltIn(node.name, node.args.map((arg) => evaluateExpressionNode(arg, context)));
 
     default:
       throw new Error(`Unsupported node type '${node.type}'.`);
   }
 }
 
-function collectNodeIdentifiers(node, identifiers)
+function collectIdentifiers(node, into)
 {
   switch (node.type)
   {
     case 'identifier':
-      identifiers.add(node.name);
-      return identifiers;
-
-    case 'unary':
-      return collectNodeIdentifiers(node.operand, identifiers);
+      into.add(node.name);
+      return;
 
     case 'binary':
-      collectNodeIdentifiers(node.left, identifiers);
-      collectNodeIdentifiers(node.right, identifiers);
-      return identifiers;
+      collectIdentifiers(node.left, into);
+      collectIdentifiers(node.right, into);
+      return;
+
+    case 'unary':
+      collectIdentifiers(node.operand, into);
+      return;
 
     case 'call':
-      for (const arg of node.args)
-      {
-        collectNodeIdentifiers(arg, identifiers);
-      }
-      return identifiers;
+      node.args.forEach((arg) => collectIdentifiers(arg, into));
+      return;
 
     default:
-      return identifiers;
+      return;
   }
 }
 
 export function parseCompositeExpression(expression)
 {
-  if (typeof expression !== 'string' || expression.trim().length === 0)
-  {
-    throw new Error('Expression must be a non-empty string.');
-  }
-
-  const parser = new ExpressionParser(tokenizeExpression(expression));
-  return parser.parse();
+  return new ExpressionParser(tokenizeExpression(String(expression ?? ''))).parse();
 }
 
-export function collectExpressionIdentifiers(ast)
+export function collectExpressionIdentifiers(expressionTree)
 {
-  return collectNodeIdentifiers(ast, new Set());
-}
-
-export function evaluateParsedExpression(ast, context = {})
-{
-  return evaluateNode(ast, context);
+  const identifiers = new Set();
+  collectIdentifiers(expressionTree, identifiers);
+  return identifiers;
 }
 
 export function evaluateCompositeExpression(expression, context = {})
 {
-  return evaluateParsedExpression(parseCompositeExpression(expression), context);
+  return evaluateExpressionNode(parseCompositeExpression(expression), context);
 }

@@ -1,4 +1,4 @@
-import './types.js';
+import '@modules/web_frontend/composite-parser/types.js';
 
 export const CompositeSpecKeyPrefix = 'composite_effects/';
 

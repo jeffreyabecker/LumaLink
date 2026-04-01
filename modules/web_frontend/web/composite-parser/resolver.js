@@ -1,8 +1,13 @@
-import './types.js';
+import '@modules/web_frontend/composite-parser/types.js';
 
-import { resolveLookupChoices } from './builtins.js';
-import { evaluateCompositeExpression } from './expression.js';
-import { createEffectCatalogIndex, isExpressionValue, isRefValue, validateCompositeSpec } from './validation.js';
+import { resolveLookupChoices } from '@modules/web_frontend/composite-parser/builtins.js';
+import { evaluateCompositeExpression } from '@modules/web_frontend/composite-parser/expression.js';
+import {
+  createEffectCatalogIndex,
+  isExpressionValue,
+  isRefValue,
+  validateCompositeSpec,
+} from '@modules/web_frontend/composite-parser/validation.js';
 
 function readDefaultValue(parameter)
 {

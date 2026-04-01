@@ -53,7 +53,7 @@
     {
       "name": "composite",
       "path": "modules/composite",
-      "enabled": true
+      "enabled": false
     },
     {
       "name": "web_frontend",

@@ -11,7 +11,7 @@
     "build": "python ../tools/run_web_vite.py build --target pico2w",
     "build:raw": "vite build",
     "preview": "vite preview",
-    "test": "node --test ./test/**/*.test.js"
+    "test": "node --import ./test/register-aliases.mjs --test ./test/**/*.test.js"
   },
   "dependencies": {
     "@msgpack/msgpack": "^3.1.2"

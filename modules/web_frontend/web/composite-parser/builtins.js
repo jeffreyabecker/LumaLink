@@ -23,10 +23,6 @@ export function listBuiltInLookupTypes()
   return Object.keys(BuiltInLookupChoices);
 }
 
-/**
- * @param {{ choices?: Array<LookupChoice>, builtInType?: string } | null | undefined} descriptor
- * @returns {Array<LookupChoice> | null}
- */
 export function resolveLookupChoices(descriptor)
 {
   if (Array.isArray(descriptor?.choices))

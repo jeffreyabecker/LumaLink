@@ -1,22 +1,23 @@
-import '../../../web/src/styles.css';
-import { createApi } from '../../../web/src/api/catalog.js';
-import {
-  DefaultCompositeMillisecondsPerTick as DefaultMillisecondsPerTick,
-  DefaultCompositeSegmentKey as DefaultSegmentKey,
-  applyCompositeRuntimeSelection,
-  loadCompositeRuntimeCatalog,
-  prepareCompositeRuntimeState,
-} from '../../web_frontend/web/compositeRuntimeClient.js';
-import { resolveLookupChoices } from './builtins.js';
+import '@shell/styles.css';
+import { createApi } from '@shell/api/catalog.js';
 import {
   createDefaultAbstractValues,
+  resolveCompositeSpec,
   serializeResolvedStagesForPayload,
-} from './resolver.js';
-import { deleteCompositeSpec, loadCompositeSpecEntries, saveCompositeSpec } from './store.js';
-import { createBlankCompositeSpec } from './template.js';
+  synchronizeAbstractValues,
+} from '@modules/web_frontend/composite-parser/resolver.js';
+import { resolveLookupChoices } from '@modules/web_frontend/composite-parser/builtins.js';
+import { deleteCompositeSpec, loadCompositeSpecEntries, saveCompositeSpec } from '@modules/composite/store.js';
+import { createBlankCompositeSpec } from '@modules/composite/template.js';
 import {
+  compositeSpecUsesDeviceConstant,
+  createEffectCatalogIndex,
   normalizeTagList,
-} from './validation.js';
+  validateCompositeSpec,
+} from '@modules/web_frontend/composite-parser/validation.js';
+
+const DefaultSegmentKey = 'main';
+const DefaultMillisecondsPerTick = 33;
 const CompositePageId = 'tools.composite';
 
 function getMetaContent(name, documentRef = document)
@@ -40,6 +41,36 @@ function findPageRoot(documentRef = document)
 function prettyJson(value)
 {
   return JSON.stringify(value, null, 2);
+}
+
+function normalizeParameter(parameter)
+{
+  return {
+    id: parameter?.id || '',
+    displayName: parameter?.displayName || parameter?.id || 'Parameter',
+    icon: parameter?.icon || '',
+    valueType: parameter?.valueType || 'integer',
+    controlType: parameter?.controlType || 'auto',
+    initialValue: parameter?.initialValue,
+    minValue: parameter?.minValue,
+    maxValue: parameter?.maxValue,
+    unit: parameter?.unit || '',
+    options: Array.isArray(parameter?.options) ? parameter.options : [],
+  };
+}
+
+function normalizeEffect(effect)
+{
+  const tags = normalizeTagList(effect?.tags);
+  return {
+    id: effect?.id || '',
+    displayName: effect?.displayName || effect?.id || 'Unnamed Effect',
+    sourceModule: effect?.sourceModule || 'unknown',
+    description: effect?.description || '',
+    tags,
+    stageKind: tags.includes('overlay') ? 'filter' : 'source',
+    parameters: Array.isArray(effect?.parameters) ? effect.parameters.map(normalizeParameter) : [],
+  };
 }
 
 function formatTags(tags)
@@ -103,15 +134,17 @@ function refreshResolution(state)
     return;
   }
 
-  const prepared = prepareCompositeRuntimeState(state.parsedSpec, state.effectsById, {
-    abstractValues: state.abstractValues,
-    msPerTick: state.millisecondsPerTick,
-  });
-  state.abstractValues = prepared.abstractValues;
-  state.validation = prepared.validation;
-  state.usesMillisecondsPerTick = prepared.usesMillisecondsPerTick;
-  state.resolvedStages = prepared.resolvedStages;
-  state.resolutionError = prepared.resolutionError;
+  try
+  {
+    state.resolvedStages = resolveCompositeSpec(state.parsedSpec, state.abstractValues, {
+      effectsById: state.effectsById,
+      msPerTick: state.millisecondsPerTick,
+    });
+  }
+  catch (error)
+  {
+    state.resolutionError = error instanceof Error ? error.message : 'Unable to resolve the composite spec.';
+  }
 }
 
 function refreshEditorState(state)
@@ -124,20 +157,16 @@ function refreshEditorState(state)
   try
   {
     state.parsedSpec = JSON.parse(state.editorText);
-    const prepared = prepareCompositeRuntimeState(state.parsedSpec, state.effectsById, {
-      abstractValues: state.abstractValues,
-      msPerTick: state.millisecondsPerTick,
-    });
-    state.abstractValues = prepared.abstractValues;
-    state.validation = prepared.validation;
-    state.usesMillisecondsPerTick = prepared.usesMillisecondsPerTick;
-    state.resolvedStages = prepared.resolvedStages;
-    state.resolutionError = prepared.resolutionError;
+    state.validation = validateCompositeSpec(state.parsedSpec, { effectsById: state.effectsById });
+    state.abstractValues = synchronizeAbstractValues(state.abstractValues, state.parsedSpec);
+    state.usesMillisecondsPerTick = compositeSpecUsesDeviceConstant(state.parsedSpec, 'ms_per_tick');
   }
   catch (error)
   {
     state.editorParseError = error instanceof Error ? error.message : 'Invalid JSON.';
   }
+
+  refreshResolution(state);
 }
 
 function loadSpecIntoEditor(state, spec, selectedEntryId = null)
@@ -638,12 +667,24 @@ function createApplyPanel(state)
       }
 
       const segmentKey = state.segmentKey.trim() || DefaultSegmentKey;
-      const applied = await applyCompositeRuntimeSelection(state.api, {
+      const payload = {
         segmentKey,
-        resolvedStages: state.resolvedStages,
-      });
-      state.lastAppliedPayload = applied.payload;
-      state.lastAppliedSnapshot = applied.snapshot;
+        effectStages: serializeResolvedStagesForPayload(state.resolvedStages),
+      };
+
+      await state.api.rendering.segmentState.upsert({ segmentKey });
+      await state.api.rendering.segmentState.renderMode.set({ segmentKey, renderMode: 'effect' });
+      await state.api.rendering.segmentState.effectStages.set(payload);
+      state.lastAppliedPayload = payload;
+
+      try
+      {
+        state.lastAppliedSnapshot = await state.api.rendering.segmentState.get({ segmentKey });
+      }
+      catch
+      {
+        state.lastAppliedSnapshot = null;
+      }
     });
   }, Boolean(state.busyLabel) || !state.parsedSpec || !state.validation.valid || !Array.isArray(state.resolvedStages));
 
@@ -886,8 +927,10 @@ export async function renderCompositeStudioPage(root)
   try
   {
     const api = await createApi();
-    const runtimeCatalog = await loadCompositeRuntimeCatalog(api);
-    const state = createInitialState(root, api, runtimeCatalog.effects, runtimeCatalog.entries, runtimeCatalog.entryIssues);
+    const payload = await api.effects.catalog.get();
+    const effects = Array.isArray(payload?.effects) ? payload.effects.map(normalizeEffect) : [];
+    const loadedEntries = await loadCompositeSpecEntries(api);
+    const state = createInitialState(root, api, effects, loadedEntries.entries, loadedEntries.issues);
     renderLoadedState(root, state);
   }
   catch (error)

@@ -17,18 +17,6 @@
         "label": "Overview",
         "parentId": "root.home",
         "order": 10
-      },
-      {
-        "id": "effects.overview",
-        "label": "Effects",
-        "parentId": "root.effects",
-        "order": 10
-      },
-      {
-        "id": "library.overview",
-        "label": "Library",
-        "parentId": "root.library",
-        "order": 10
       }
     ]
   }

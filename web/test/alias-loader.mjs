@@ -1,0 +1,53 @@
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const testRoot = path.dirname(fileURLToPath(import.meta.url));
+const webRoot = path.resolve(testRoot, '..');
+const repoRoot = path.resolve(webRoot, '..');
+
+function resolveShellSpecifier(specifier)
+{
+  if (specifier === '@shell')
+  {
+    return path.resolve(webRoot, 'src');
+  }
+
+  if (specifier.startsWith('@shell/'))
+  {
+    return path.resolve(webRoot, 'src', specifier.slice('@shell/'.length));
+  }
+
+  return null;
+}
+
+function resolveModuleSpecifier(specifier)
+{
+  if (!specifier.startsWith('@modules/'))
+  {
+    return null;
+  }
+
+  const modulePath = specifier.slice('@modules/'.length);
+  const segments = modulePath.split('/').filter(Boolean);
+  const moduleName = segments.shift();
+  if (!moduleName)
+  {
+    return null;
+  }
+
+  return path.resolve(repoRoot, 'modules', moduleName, 'web', ...segments);
+}
+
+export async function resolve(specifier, context, defaultResolve)
+{
+  const resolvedPath = resolveShellSpecifier(specifier) ?? resolveModuleSpecifier(specifier);
+  if (resolvedPath !== null)
+  {
+    return {
+      shortCircuit: true,
+      url: pathToFileURL(resolvedPath).href,
+    };
+  }
+
+  return defaultResolve(specifier, context, defaultResolve);
+}

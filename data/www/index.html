@@ -4,27 +4,71 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="picoled:shell-template" content="app-shell"><meta name="picoled:nav-root" content="root.home"><meta name="picoled:current-page" content="home.overview"><title>PicoLED Home</title><link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Ctext x=%2250%25%22 y=%2250%25%22 dominant-baseline=%22central%22 text-anchor=%22middle%22 font-size=%2252%22%3E%F0%9F%8C%A0%3C/text%3E%3C/svg%3E" data-shell-default-icon="shooting-star">
-  <script type="module" crossorigin src="/assets/index-Ddh1KaBU.js"></script>
-  <link rel="modulepreload" crossorigin href="/assets/shellRuntime-Rf9uEnOd.js">
-  <link rel="stylesheet" crossorigin href="/assets/index-DZXpZC0K.css">
+  <script type="module" crossorigin src="/assets/index-BYDdw1e7.js"></script>
+  <link rel="modulepreload" crossorigin href="/assets/shellRuntime-JXyrNgTY.js">
+  <link rel="stylesheet" crossorigin href="/assets/index--jQwAH16.css">
+  <link rel="stylesheet" crossorigin href="/assets/styles-C7eVKsuY.css">
 </head>
 <body>
-  <div class="picoled-shell" data-shell-template="app-shell" data-nav-root="root.home" data-current-page="home.overview">
-    <header class="picoled-shell__header">
-      <div class="picoled-shell__brand-block">
-        <p class="picoled-shell__eyebrow">PicoLED</p>
-        <h1 class="picoled-shell__title">PicoLED Home</h1>
-      </div>
-      <div class="picoled-shell__header-actions">
-        <a class="picoled-shell__settings-entry" href="/settings/" data-shell-settings-entry="">Settings</a>
-        <p class="picoled-shell__context">Home</p>
-        <button class="picoled-shell__menu-toggle" type="button" aria-controls="picoled-shell-navigation" aria-expanded="false" aria-label="Toggle navigation" data-shell-nav-toggle="">
-          <span class="picoled-shell__menu-toggle-bar"></span>
-          <span class="picoled-shell__menu-toggle-bar"></span>
-          <span class="picoled-shell__menu-toggle-bar"></span>
-        </button>
-      </div>
-    </header>
+  <div class="picoled-shell" data-shell-template="app-shell" data-nav-root="root.home" data-current-page="home.overview" data-shell-page-title="PicoLED Home" data-shell-nav-root-label="Home" data-shell-destination-id="home" data-shell-phone-nav-placement="bottom" data-shell-phone-bottom-destinations="home effects segments library" data-shell-phone-more-destinations="palettes settings tools" data-shell-status-density="full" data-shell-more-open="false">
+    <div class="picoled-shell__chrome">
+      <header class="picoled-shell__header">
+        <div class="picoled-shell__brand-block">
+          <p class="picoled-shell__eyebrow">PicoLED</p>
+          <h1 class="picoled-shell__title">PicoLED Home</h1>
+          <p class="picoled-shell__context">Home</p>
+        </div>
+        <div class="picoled-shell__header-main">
+          <section class="picoled-shell__status-cluster" aria-label="Device and runtime status">
+            <div class="picoled-shell__identity-block">
+              <p class="picoled-shell__status-label">Device</p>
+              <p class="picoled-shell__identity" data-shell-device-name="">PicoLED Device</p>
+            </div>
+            <div class="picoled-shell__status-pills">
+              <p class="picoled-shell__status-pill" data-tone="loading" data-shell-connection-state="">Connecting</p>
+              <p class="picoled-shell__status-pill" data-tone="loading" data-shell-runtime-health="">Syncing runtime</p>
+            </div>
+          </section>
+          <div class="picoled-shell__header-actions">
+            <a class="picoled-shell__settings-entry" href="/settings/" data-shell-settings-entry="">Settings</a>
+            <button class="picoled-shell__menu-toggle" type="button" aria-controls="picoled-shell-navigation" aria-expanded="false" aria-label="Toggle navigation" data-shell-nav-toggle="">
+              <span class="picoled-shell__menu-toggle-bar"></span>
+              <span class="picoled-shell__menu-toggle-bar"></span>
+              <span class="picoled-shell__menu-toggle-bar"></span>
+            </button>
+          </div>
+        </div>
+        <section class="picoled-shell__notifications" aria-live="polite" aria-label="Shell notifications" data-shell-notifications-region="">
+          <p class="picoled-shell__notifications-empty" data-shell-notifications-empty="">No shell notifications.</p>
+          <ul class="picoled-shell__notifications-list" hidden="" data-shell-notifications-list=""></ul>
+        </section>
+        <p class="picoled-shell__compact-summary" hidden="" data-shell-compact-summary=""></p>
+      </header>
+      <section class="picoled-shell__control-strip" aria-label="Global controls" data-shell-control-strip="">
+        <div class="picoled-shell__control-group picoled-shell__control-group--actions">
+          <div>
+            <p class="picoled-shell__status-label">Global controls</p>
+            <p class="picoled-shell__control-copy" data-shell-control-status="">Waiting for shell hydration.</p>
+          </div>
+          <div class="picoled-shell__control-actions">
+            <button class="picoled-shell__power-toggle" type="button" data-shell-power-toggle="">Toggle power</button>
+            <label class="picoled-shell__brightness-control">
+              <span class="picoled-shell__brightness-label">Brightness</span>
+              <input class="picoled-shell__brightness-input" type="range" min="0" max="255" value="0" disabled="" data-shell-brightness-input="">
+              <span class="picoled-shell__brightness-value" data-shell-brightness-value="">0%</span>
+            </label>
+          </div>
+        </div>
+        <div class="picoled-shell__control-group picoled-shell__control-group--summary">
+          <p class="picoled-shell__status-label">Current scope</p>
+          <p class="picoled-shell__scope-summary" data-shell-scope-summary="">Preparing shell context.</p>
+        </div>
+      </section>
+      <section class="picoled-shell__override-banner" hidden="" aria-live="polite" data-shell-override-banner="">
+        <p class="picoled-shell__override-summary" data-shell-override-summary="">Local control active.</p>
+        <p class="picoled-shell__override-detail" data-shell-override-detail=""></p>
+      </section>
+    </div>
     <div class="picoled-shell__layout">
       <button class="picoled-shell__nav-backdrop" type="button" aria-label="Close navigation" tabindex="-1" data-shell-nav-dismiss=""></button>
       <div class="picoled-shell__nav-frame" data-shell-nav-frame="">
@@ -41,5 +85,22 @@
   
 </section>
     </div>
+    <nav class="picoled-shell__phone-nav" aria-label="Primary destinations" data-shell-phone-nav="">
+      <div class="picoled-shell__phone-nav-links"><ul class="picoled-shell__destination-list picoled-shell__destination-list--bottom"><li class="picoled-shell__destination-item"><a class="picoled-shell__destination-link is-current" href="/" data-shell-destination-id="home" data-shell-nav-root="root.home" aria-current="page">Home</a></li><li class="picoled-shell__destination-item"><a class="picoled-shell__destination-link" href="#" data-shell-destination-id="effects" data-shell-nav-root="root.effects">Effects</a></li><li class="picoled-shell__destination-item"><a class="picoled-shell__destination-link" href="#" data-shell-destination-id="segments" data-shell-nav-root="root.segments">Segments</a></li><li class="picoled-shell__destination-item"><a class="picoled-shell__destination-link" href="#" data-shell-destination-id="library" data-shell-nav-root="root.library">Library</a></li></ul></div>
+      <button class="picoled-shell__phone-more-toggle" type="button" aria-controls="picoled-shell-phone-more-surface" aria-expanded="false" aria-label="Open more destinations" data-shell-more-toggle="">
+        More
+      </button>
+    </nav>
+    <button class="picoled-shell__phone-more-backdrop" type="button" aria-label="Close more destinations" hidden="" data-shell-more-backdrop=""></button>
+    <section id="picoled-shell-phone-more-surface" class="picoled-shell__phone-more-surface" hidden="" aria-label="More destinations" data-shell-phone-more-surface="">
+      <div class="picoled-shell__phone-more-header">
+        <div>
+          <p class="picoled-shell__status-label">More</p>
+          <p class="picoled-shell__phone-more-title">More destinations</p>
+        </div>
+        <button class="picoled-shell__phone-more-close" type="button" data-shell-more-dismiss="">Close</button>
+      </div>
+      <nav class="picoled-shell__phone-more-nav" aria-label="More destinations"><ul class="picoled-shell__destination-list picoled-shell__destination-list--more"><li class="picoled-shell__destination-item"><a class="picoled-shell__destination-link" href="#" data-shell-destination-id="palettes" data-shell-nav-root="root.palettes">Palettes</a></li><li class="picoled-shell__destination-item"><a class="picoled-shell__destination-link" href="/settings/" data-shell-destination-id="settings" data-shell-nav-root="root.settings">Settings</a></li><li class="picoled-shell__destination-item"><a class="picoled-shell__destination-link" href="/tools/composite/" data-shell-destination-id="tools" data-shell-nav-root="root.tools">Tools</a></li></ul></nav>
+    </section>
   </div></body>
 </html>

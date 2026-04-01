@@ -43,6 +43,7 @@ The frontend build is derived from a small set of authoritative inputs.
 - Shared shell code lives under `web/src/`.
 - Module-owned frontend code lives under `modules/<module-name>/web/`.
 - `web/generated/` is reserved for generated integration artifacts, not as a module ownership location.
+- Module-owned runtime code should import shell-owned shared code through the stable `@shell/...` alias and module-owned code through `@modules/<module-name>/...` aliases instead of walking relative paths across ownership boundaries.
 
 ### Build Tooling
 

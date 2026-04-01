@@ -20,6 +20,15 @@
       "navRoot": "root.settings",
       "currentPage": "settings.overview",
       "inputPath": "web/generated/pages/settings/index.html"
+    },
+    {
+      "sourceModule": "composite",
+      "sourcePath": "modules/composite/web/tools/composite/index.html",
+      "outputPath": "tools/composite/index.html",
+      "shellTemplate": "app-shell",
+      "navRoot": "root.tools",
+      "currentPage": "tools.composite",
+      "inputPath": "web/generated/pages/tools/composite/index.html"
     }
   ]
 }

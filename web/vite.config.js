@@ -14,17 +14,23 @@ function loadModuleAliases()
 {
   const repoRoot = path.resolve(__dirname, '..');
   const generatedAliasesPath = path.resolve(__dirname, 'generated/module-aliases.generated.json');
+  const aliases = [
+    {
+      find: '@shell',
+      replacement: path.resolve(__dirname, 'src')
+    }
+  ];
   if (!fs.existsSync(generatedAliasesPath))
   {
-    return [];
+    return aliases;
   }
 
   const document = JSON.parse(fs.readFileSync(generatedAliasesPath, 'utf8'));
-  const aliases = document?.aliases ?? {};
-  return Object.entries(aliases).map(([name, relativePath]) => ({
+  const moduleAliases = document?.aliases ?? {};
+  return aliases.concat(Object.entries(moduleAliases).map(([name, relativePath]) => ({
     find: `@modules/${name}`,
     replacement: path.resolve(repoRoot, relativePath)
-  }));
+  })));
 }
 
 const repoRoot = path.resolve(__dirname, '..');

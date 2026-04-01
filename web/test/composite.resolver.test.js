@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { createDefaultAbstractValues, resolveCompositeSpec } from '../../modules/composite/web/resolver.js';
-import { createEffectCatalogIndex, validateCompositeSpec } from '../../modules/composite/web/validation.js';
+import { createDefaultAbstractValues, resolveCompositeSpec } from '../../modules/web_frontend/web/composite-parser/resolver.js';
+import { createEffectCatalogIndex, validateCompositeSpec } from '../../modules/web_frontend/web/composite-parser/validation.js';
 
 const effectCatalog = createEffectCatalogIndex([
   {
