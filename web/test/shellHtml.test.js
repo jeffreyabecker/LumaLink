@@ -12,14 +12,14 @@ test('applyShellHtmlTransform renders shell navigation and preserves page slot',
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="picoled:shell-template" content="app-shell" />
-  <meta name="picoled:nav-root" content="root.tools" />
-  <meta name="picoled:current-page" content="tools.composite" />
-  <title>PicoLED UI</title>
+  <meta name="picoled:nav-root" content="root.settings" />
+  <meta name="picoled:current-page" content="settings.outputs" />
+  <title>Output Management</title>
 </head>
 <body>
   <main id="app" data-shell-slot="page"></main>
   <script type="module">
-    import '@modules/composite/page.js';
+    import '@modules/web_frontend/settings/outputs/page.js';
   </script>
 </body>
 </html>`;
@@ -27,11 +27,11 @@ test('applyShellHtmlTransform renders shell navigation and preserves page slot',
   const manifest = {
     entries: [
       {
-        id: 'tools.composite',
-        label: 'Composite',
-        parentId: 'root.tools',
-        order: 30,
-        sourceModule: 'composite'
+        id: 'settings.outputs',
+        label: 'Outputs',
+        parentId: 'root.settings',
+        order: 20,
+        sourceModule: 'web_frontend'
       },
       {
         id: 'tools.render_stream',
@@ -43,7 +43,7 @@ test('applyShellHtmlTransform renders shell navigation and preserves page slot',
     ]
   };
 
-  const result = applyShellHtmlTransform(html, 'modules/composite/web/tools/composite/index.html', manifest);
+  const result = applyShellHtmlTransform(html, 'modules/web_frontend/web/settings/outputs/index.html', manifest);
   assert.equal(result.errors.length, 0);
   assert.match(result.html, /data-shell-template="app-shell"/);
   assert.match(result.html, /data-shell-navigation/);
@@ -56,31 +56,31 @@ test('applyShellHtmlTransform renders shell navigation and preserves page slot',
   assert.match(result.html, /data-shell-phone-nav/);
   assert.match(result.html, /data-shell-more-toggle/);
   assert.match(result.html, /data-shell-phone-more-surface/);
-  assert.match(result.html, /Composite/);
+  assert.match(result.html, /Outputs/);
   assert.match(result.html, /Render Stream/);
-  assert.match(result.html, /<h1 class="picoled-shell__title">PicoLED UI<\/h1>/);
+  assert.match(result.html, /<h1 class="picoled-shell__title">Output Management<\/h1>/);
   assert.match(result.html, /aria-current="page"/);
   assert.match(result.html, /<main id="app" data-shell-slot="page"><\/main>/);
-  assert.match(result.html, /import '@modules\/composite\/page\.js';/);
+  assert.match(result.html, /import '@modules\/web_frontend\/settings\/outputs\/page\.js';/);
 });
 
 
 test('validatePageMetadata rejects unknown shell template and page ids', () => {
   const errors = validatePageMetadata(
     {
-      pagePath: 'modules/composite/web/tools/composite/index.html',
+      pagePath: 'modules/web_frontend/web/settings/outputs/index.html',
       shellTemplate: 'missing-template',
-      navRoot: 'root.tools',
-      currentPage: 'tools.unknown',
+      navRoot: 'root.settings',
+      currentPage: 'settings.unknown',
     },
     {
       entries: [
         {
-          id: 'tools.composite',
-          label: 'Composite',
-          parentId: 'root.tools',
-          order: 30,
-          sourceModule: 'composite'
+          id: 'settings.outputs',
+          label: 'Outputs',
+          parentId: 'root.settings',
+          order: 20,
+          sourceModule: 'web_frontend'
         }
       ]
     }
@@ -96,19 +96,19 @@ test('validatePageMetadata rejects unknown shell template and page ids', () => {
 test('validatePageMetadata rejects unknown shell nav roots even with a root prefix', () => {
   const errors = validatePageMetadata(
     {
-      pagePath: 'modules/composite/web/tools/composite/index.html',
+      pagePath: 'modules/web_frontend/web/settings/outputs/index.html',
       shellTemplate: 'app-shell',
       navRoot: 'root.unknown',
-      currentPage: 'tools.composite',
+      currentPage: 'settings.outputs',
     },
     {
       entries: [
         {
-          id: 'tools.composite',
-          label: 'Composite',
-          parentId: 'root.tools',
-          order: 30,
-          sourceModule: 'composite'
+          id: 'settings.outputs',
+          label: 'Outputs',
+          parentId: 'root.settings',
+          order: 20,
+          sourceModule: 'web_frontend'
         }
       ]
     }
@@ -126,9 +126,9 @@ test('applyShellHtmlTransform renders shell navigation links from shell-owned ro
 <html lang="en">
 <head>
   <meta name="picoled:shell-template" content="app-shell" />
-  <meta name="picoled:nav-root" content="root.tools" />
-  <meta name="picoled:current-page" content="tools.composite" />
-  <title>PicoLED UI</title>
+  <meta name="picoled:nav-root" content="root.settings" />
+  <meta name="picoled:current-page" content="settings.outputs" />
+  <title>Output Management</title>
 </head>
 <body>
   <main id="app" data-shell-slot="page"></main>
@@ -138,24 +138,24 @@ test('applyShellHtmlTransform renders shell navigation links from shell-owned ro
   const manifest = {
     entries: [
       {
-        id: 'tools.composite',
-        label: 'Composite',
-        parentId: 'root.tools',
-        order: 30,
-        sourceModule: 'composite'
+        id: 'settings.outputs',
+        label: 'Outputs',
+        parentId: 'root.settings',
+        order: 20,
+        sourceModule: 'web_frontend'
       }
     ]
   };
 
   const result = applyShellHtmlTransform(
     html,
-    'modules/composite/web/tools/composite/index.html',
+    'modules/web_frontend/web/settings/outputs/index.html',
     manifest,
-    new Map([['tools.composite', toPublicRoute('tools/composite/index.html')]])
+    new Map([['settings.outputs', toPublicRoute('settings/outputs/index.html')]])
   );
 
   assert.equal(result.errors.length, 0);
-  assert.match(result.html, /href="\/tools\/composite\/"/);
+  assert.match(result.html, /href="\/settings\/outputs\/"/);
 });
 
 
@@ -327,8 +327,8 @@ test('applyShellHtmlTransform calculates a fallback title when the page provides
 <html lang="en">
 <head>
   <meta name="picoled:shell-template" content="app-shell" />
-  <meta name="picoled:nav-root" content="root.tools" />
-  <meta name="picoled:current-page" content="tools.composite" />
+  <meta name="picoled:nav-root" content="root.settings" />
+  <meta name="picoled:current-page" content="settings.outputs" />
 </head>
 <body>
   <main id="app" data-shell-slot="page"></main>
@@ -338,25 +338,25 @@ test('applyShellHtmlTransform calculates a fallback title when the page provides
   const manifest = {
     entries: [
       {
-        id: 'tools.composite',
-        label: 'Composite',
-        parentId: 'root.tools',
+        id: 'settings.outputs',
+        label: 'Outputs',
+        parentId: 'root.settings',
         order: 10,
-        sourceModule: 'composite'
+        sourceModule: 'web_frontend'
       }
     ]
   };
 
   const result = applyShellHtmlTransform(
     html,
-    'modules/composite/web/tools/composite/index.html',
+    'modules/web_frontend/web/settings/outputs/index.html',
     manifest,
-    new Map([['tools.composite', toPublicRoute('tools/composite/index.html')]])
+    new Map([['settings.outputs', toPublicRoute('settings/outputs/index.html')]])
   );
 
   assert.equal(result.errors.length, 0);
-  assert.match(result.html, /<title>Composite Tools Composite<\/title>/);
-  assert.match(result.html, /<h1 class="picoled-shell__title">Composite Tools Composite<\/h1>/);
+  assert.match(result.html, /<title>Output Management Settings Outputs<\/title>/);
+  assert.match(result.html, /<h1 class="picoled-shell__title">Output Management Settings Outputs<\/h1>/);
   assert.match(result.html, /data-shell-default-icon="shooting-star"/);
   assert.match(result.html, /rel="icon"/);
   assert.match(result.html, /%F0%9F%8C%A0/);

@@ -51,11 +51,6 @@
       }
     },
     {
-      "name": "composite",
-      "path": "modules/composite",
-      "enabled": false
-    },
-    {
       "name": "web_frontend",
       "path": "modules/web_frontend",
       "enabled": true,

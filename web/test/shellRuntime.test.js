@@ -102,7 +102,7 @@ function createDocumentStub()
   });
 
   const currentLink = createSelectableLink('data-nav-id', 'home.overview');
-  const otherLink = createSelectableLink('data-nav-id', 'tools.composite', ['is-current']);
+  const otherLink = createSelectableLink('data-nav-id', 'settings.outputs', ['is-current']);
   const phoneHomeLink = createSelectableLink('data-shell-destination-id', 'home');
   const phoneEffectsLink = createSelectableLink('data-shell-destination-id', 'effects');
   const morePalettesLink = createSelectableLink('data-shell-destination-id', 'palettes');
@@ -584,7 +584,7 @@ test('bindNavigationEnhancement marks pending navigation for other pages', () =>
   });
 
   assert.equal(prevented, false);
-  assert.equal(context.shellRoot.attrs['data-shell-nav-pending'], 'tools.composite');
+  assert.equal(context.shellRoot.attrs['data-shell-nav-pending'], 'settings.outputs');
   assert.equal(context.pageRoot['aria-busy'], 'true');
   assert.equal(otherLink.classList.state.has('is-pending'), true);
 });
