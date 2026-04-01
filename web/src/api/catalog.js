@@ -102,6 +102,11 @@ function buildProxy(messages, pathParts)
   return new Proxy(function () {}, {
     get(_, prop)
     {
+      if (prop === 'then')
+      {
+        return undefined;
+      }
+
       if (typeof prop !== 'string')
       {
         return undefined;

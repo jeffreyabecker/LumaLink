@@ -6,6 +6,9 @@ import {
   buildOutputPayload,
   classifyCapabilityAvailability,
   createDraftForCapability,
+  ensureDraftIdentity,
+  getCapabilityTitle,
+  getVisibleCapabilityFields,
   projectCapabilityFields,
 } from '@modules/web_frontend/settings/outputs/model.js';
 
@@ -61,8 +64,21 @@ test('projectCapabilityFields preserves required flags and const projections', (
   const fields = projectCapabilityFields(createCapability());
 
   assert.deepEqual(fields.map((field) => field.key), ['id', 'tp', 'len', 'en']);
+  assert.equal(fields.find((field) => field.key === 'id')?.description, 'Output key');
   assert.equal(fields.find((field) => field.key === 'tp')?.constValue, 'print');
   assert.equal(fields.find((field) => field.key === 'len')?.required, true);
+  assert.equal(fields.find((field) => field.key === 'en')?.description, 'Toggle en.');
+});
+
+test('getVisibleCapabilityFields omits hidden identity and type fields', () => {
+  const fields = getVisibleCapabilityFields(createCapability());
+
+  assert.deepEqual(fields.map((field) => field.key), ['len', 'en']);
+});
+
+test('getCapabilityTitle prefers schema titles and falls back to the type label', () => {
+  assert.equal(getCapabilityTitle(createCapability({ configSchema: { title: 'Console Print Output', properties: {}, required: [] } })), 'Console Print Output');
+  assert.equal(getCapabilityTitle(createCapability({ type: 'onewire_rgb' })), 'Onewire Rgb');
 });
 
 test('createDraftForCapability seeds const and typed defaults', () => {
@@ -74,6 +90,20 @@ test('createDraftForCapability seeds const and typed defaults', () => {
     len: 1,
     en: false,
   });
+});
+
+test('ensureDraftIdentity preserves existing ids and auto-generates new ids by type', () => {
+  const capability = createCapability();
+
+  assert.deepEqual(
+    ensureDraftIdentity(capability, { id: 'existing-output', tp: 'print' }, []),
+    { id: 'existing-output', tp: 'print' }
+  );
+
+  assert.deepEqual(
+    ensureDraftIdentity(capability, { tp: 'print', len: 8 }, [{ output: { id: 'print' } }, { output: { id: 'print-2' } }]),
+    { id: 'print-3', tp: 'print', len: 8 }
+  );
 });
 
 test('buildOutputPayload converts typed raw values into an output config', () => {
@@ -132,6 +162,8 @@ test('buildOutputManagementViewModel separates configured outputs from capabilit
   assert.equal(viewModel.configuredCount, 1);
   assert.equal(viewModel.supportedCount, 2);
   assert.equal(viewModel.outputs[0].key, 'console');
+  assert.equal(viewModel.outputs[0].capabilityTitle, 'Print');
   assert.equal(viewModel.outputs[0].availability.status, 'available');
+  assert.deepEqual(viewModel.capabilityCards.find((card) => card.type === 'print')?.fields.map((field) => field.key), ['len', 'en']);
   assert.equal(viewModel.capabilityCards.find((card) => card.type === 'onewire')?.availability.status, 'unavailable');
 });

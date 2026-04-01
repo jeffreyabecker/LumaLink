@@ -4,10 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="picoled:shell-template" content="app-shell"><meta name="picoled:nav-root" content="root.settings"><meta name="picoled:current-page" content="settings.outputs"><title>Output Management</title><link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Ctext x=%2250%25%22 y=%2250%25%22 dominant-baseline=%22central%22 text-anchor=%22middle%22 font-size=%2252%22%3E%F0%9F%8C%A0%3C/text%3E%3C/svg%3E" data-shell-default-icon="shooting-star">
-  <script type="module" crossorigin src="/assets/settings/outputs/index-5_EUcU3x.js"></script>
+  <script type="module" crossorigin src="/assets/settings/outputs/index-BC9UiVs7.js"></script>
   <link rel="modulepreload" crossorigin href="/assets/shellRuntime-D4zXcyAn.js">
   <link rel="stylesheet" crossorigin href="/assets/shellRuntime-BI9gqKy-.css">
-  <link rel="stylesheet" crossorigin href="/assets/index-jR7WuIkX.css">
+  <link rel="stylesheet" crossorigin href="/assets/index-DgXY-X_c.css">
 </head>
 <body>
   <div class="picoled-shell" data-shell-template="app-shell" data-nav-root="root.settings" data-current-page="settings.outputs" data-shell-page-title="Output Management" data-shell-nav-root-label="Settings" data-shell-destination-id="settings" data-shell-phone-nav-placement="more" data-shell-phone-bottom-destinations="home effects segments library" data-shell-phone-more-destinations="palettes settings tools" data-shell-status-density="full" data-shell-more-open="false">
@@ -79,62 +79,47 @@
     <div class="app-shell outputs-page" data-outputs-page="" hidden="">
       <section class="outputs-hero">
         <p class="eyebrow">Phase D Output Management</p>
-        <h1>Inspect configured outputs, browse supported types, and project type-specific forms from backend metadata.</h1>
+        <h1>Inspect configured outputs and manage one output at a time from backend-projected metadata.</h1>
         <p class="outputs-note">This page reads configured outputs from rendering.outputs.get, type metadata from rendering.output-capabilities.get, and live pool state from system.hardware.get. The browser keeps no separate output source of truth.</p>
-        <div class="outputs-kpis">
-          <article class="outputs-kpi">
-            <span class="outputs-note">Configured outputs</span>
-            <strong data-kpi="configured-count">0</strong>
-          </article>
-          <article class="outputs-kpi">
-            <span class="outputs-note">Supported output types</span>
-            <strong data-kpi="supported-count">0</strong>
-          </article>
-          <article class="outputs-kpi">
-            <span class="outputs-note">Output state version</span>
-            <strong data-kpi="state-version">0</strong>
-          </article>
-          <article class="outputs-kpi">
-            <span class="outputs-note">Hardware snapshot</span>
-            <strong data-kpi="hardware-version">0</strong>
-          </article>
-        </div>
         <p class="outputs-note" data-banner="notice" hidden=""></p>
         <p class="outputs-error" data-banner="error" hidden=""></p>
       </section>
 
       <div class="outputs-grid">
-        <section>
-          <p class="eyebrow">Configured outputs</p>
-          <h2 class="section-title">Runtime output inventory</h2>
-          <p class="outputs-note">Configured outputs come from the rendering manager. Availability badges reflect the current hardware snapshot, not client-side guesses.</p>
+        <section class="outputs-summary-panel">
+          <div class="outputs-section-header">
+            <div>
+              <p class="eyebrow">Configured outputs</p>
+              <h2 class="section-title">Runtime output inventory</h2>
+              <p class="outputs-note">Configured outputs come from the rendering manager. Select one to inspect details, or start a new output from the detail pane.</p>
+            </div>
+            <button class="outputs-button is-primary" type="button" data-action="start-create">Add output</button>
+          </div>
           <div class="outputs-list" data-region="outputs-list"></div>
         </section>
 
-        <section>
-          <p class="eyebrow">Supported types</p>
-          <h2 class="section-title">Descriptor-backed capability catalog</h2>
-          <p class="outputs-note">Each card projects one backend descriptor and shows whether the hardware snapshot makes it currently usable.</p>
-          <div class="capability-list" data-region="capability-list"></div>
+        <section class="outputs-editor">
+          <p class="eyebrow" data-editor="mode">Create output</p>
+          <h2 class="section-title" data-editor="title">Select a type</h2>
+          <p class="outputs-note" data-editor="description">Select a supported output type to start a draft.</p>
+          <label class="field outputs-type-field" data-editor="type-field">
+            <span data-editor="type-label">Output type</span>
+            <span class="outputs-note" data-editor="type-description">The output type determines which settings are available.</span>
+            <select data-editor="type-select"></select>
+          </label>
+          <div data-editor="availability"></div>
+          <div class="resource-list" data-region="resource-list"></div>
+          <form data-role="output-form" hidden="">
+            <div class="field-grid" data-region="field-grid"></div>
+            <div class="editor-actions">
+              <button class="outputs-button is-primary" type="submit" data-action="save-output">Create output</button>
+              <button class="outputs-button" type="button" data-action="reset-draft">Reset draft</button>
+              <button class="outputs-button is-danger" type="button" data-action="remove-output" hidden="">Remove output</button>
+            </div>
+          </form>
+          <div class="outputs-empty" data-editor="empty">Select an output from the list or start a new one.</div>
         </section>
       </div>
-
-      <section class="outputs-editor">
-        <p class="eyebrow" data-editor="mode">Create output</p>
-        <h2 class="section-title" data-editor="title">Select a type</h2>
-        <p class="outputs-note" data-editor="description">Select a supported output type to start a draft.</p>
-        <div data-editor="availability"></div>
-        <div class="resource-list" data-region="resource-list"></div>
-        <form data-role="output-form" hidden="">
-          <div class="field-grid" data-region="field-grid"></div>
-          <div class="editor-actions">
-            <button class="outputs-button is-primary" type="submit" data-action="save-output">Create output</button>
-            <button class="outputs-button" type="button" data-action="reset-draft">Reset draft</button>
-            <button class="outputs-button is-danger" type="button" data-action="remove-output" hidden="">Remove output</button>
-          </div>
-        </form>
-        <div class="outputs-empty" data-editor="empty">Select a supported output type to start a draft.</div>
-      </section>
     </div>
   </main>
 
@@ -157,22 +142,6 @@
       <p class="outputs-note" data-field="detail"></p>
       <div class="outputs-actions">
         <button class="outputs-button" type="button" data-action="inspect">Inspect or edit</button>
-      </div>
-    </article>
-  </template>
-
-  <template id="capability-card-template">
-    <article class="capability-card">
-      <header>
-        <div>
-          <h3 data-field="title"></h3>
-          <p class="outputs-note" data-field="summary"></p>
-        </div>
-      </header>
-      <p class="outputs-note" data-field="detail"></p>
-      <div class="field-list" data-field="fields"></div>
-      <div class="outputs-actions">
-        <button class="outputs-button is-primary" type="button" data-action="select-capability">Create or edit</button>
       </div>
     </article>
   </template>

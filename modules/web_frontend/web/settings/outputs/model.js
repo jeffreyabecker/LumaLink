@@ -22,6 +22,33 @@ function cloneValue(value)
   return value;
 }
 
+function toKebabCase(value)
+{
+  return String(value || '')
+    .trim()
+    .replace(/([a-z0-9])([A-Z])/g, '$1-$2')
+    .replace(/[^a-zA-Z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .toLowerCase();
+}
+
+function fallbackFieldDescription(label, type)
+{
+  if (type === 'boolean')
+  {
+    return `Toggle ${label.toLowerCase()}.`;
+  }
+
+  return `Configure ${label.toLowerCase()}.`;
+}
+
+export function getCapabilityTitle(capability)
+{
+  return capability?.title
+    || capability?.configSchema?.title
+    || toTitleCase(capability?.type || 'Output');
+}
+
 export function indexHardwarePools(snapshot)
 {
   const pools = new Map();
@@ -49,16 +76,49 @@ export function projectCapabilityFields(capability)
 
   return Object.entries(properties).map(([key, schema]) => ({
     key,
-    label: toTitleCase(key),
+    label: schema?.title || toTitleCase(key),
     type: schema?.type || 'string',
     required: required.has(key),
-    description: schema?.description || '',
+    description: schema?.description || fallbackFieldDescription(schema?.title || toTitleCase(key), schema?.type || 'string'),
     enumValues: Array.isArray(schema?.enum) ? schema.enum : [],
     constValue: schema?.const,
     minimum: schema?.minimum,
     maximum: schema?.maximum,
     schema,
   }));
+}
+
+export function getVisibleCapabilityFields(capability)
+{
+  return projectCapabilityFields(capability).filter((field) => field.key !== 'tp' && field.key !== 'id');
+}
+
+export function ensureDraftIdentity(capability, draft, configuredOutputs = [])
+{
+  const nextDraft = cloneValue(draft ?? {});
+
+  if (nextDraft.id)
+  {
+    return nextDraft;
+  }
+
+  const baseId = toKebabCase(capability?.type || 'output') || 'output';
+  const existingIds = new Set(
+    (configuredOutputs ?? [])
+      .map((output) => output?.output?.id ?? output?.id)
+      .filter((id) => typeof id === 'string' && id.length > 0)
+  );
+
+  let candidate = baseId;
+  let suffix = 1;
+  while (existingIds.has(candidate))
+  {
+    suffix += 1;
+    candidate = `${baseId}-${suffix}`;
+  }
+
+  nextDraft.id = candidate;
+  return nextDraft;
 }
 
 export function classifyCapabilityAvailability(capability, hardwareSnapshot)
@@ -263,16 +323,18 @@ function describeConfiguredOutput(output, capability, availability)
   const key = output?.id || 'unnamed-output';
   const type = capability?.type || output?.tp || output?.drv || 'unknown';
   const enabled = output?.en === false ? 'Disabled' : 'Enabled';
+  const capabilityTitle = getCapabilityTitle(capability ?? { type });
 
   return {
     key,
     title: key,
+    capabilityTitle,
     type,
     enabled,
     availability,
     output,
     capability,
-    summary: `${type} · ${enabled}`,
+    summary: `${capabilityTitle} · ${enabled}`,
   };
 }
 
@@ -283,9 +345,10 @@ export function buildOutputManagementViewModel(outputsSnapshot, capabilitiesSnap
 
   const capabilityCards = capabilities.map((capability) => ({
     type: capability.type,
+    title: getCapabilityTitle(capability),
     description: capability.description || 'No descriptor summary available.',
     availability: classifyCapabilityAvailability(capability, hardwareSnapshot),
-    fields: projectCapabilityFields(capability),
+    fields: getVisibleCapabilityFields(capability),
     capability,
   }));
 

@@ -6,6 +6,9 @@ import {
   buildOutputManagementViewModel,
   buildOutputPayload,
   createDraftForCapability,
+  ensureDraftIdentity,
+  getCapabilityTitle,
+  getVisibleCapabilityFields,
   projectCapabilityFields,
 } from '@modules/web_frontend/settings/outputs/model.js';
 
@@ -78,17 +81,17 @@ function getPageElements(root)
 {
   return {
     page: qs(root, '[data-outputs-page]'),
-    configuredCount: qs(root, '[data-kpi="configured-count"]'),
-    supportedCount: qs(root, '[data-kpi="supported-count"]'),
-    stateVersion: qs(root, '[data-kpi="state-version"]'),
-    hardwareVersion: qs(root, '[data-kpi="hardware-version"]'),
     notice: qs(root, '[data-banner="notice"]'),
     error: qs(root, '[data-banner="error"]'),
     outputsList: qs(root, '[data-region="outputs-list"]'),
-    capabilityList: qs(root, '[data-region="capability-list"]'),
+    startCreateButton: qs(root, '[data-action="start-create"]'),
     editorMode: qs(root, '[data-editor="mode"]'),
     editorTitle: qs(root, '[data-editor="title"]'),
     editorDescription: qs(root, '[data-editor="description"]'),
+    typeField: qs(root, '[data-editor="type-field"]'),
+    typeLabel: qs(root, '[data-editor="type-label"]'),
+    typeDescription: qs(root, '[data-editor="type-description"]'),
+    typeSelect: qs(root, '[data-editor="type-select"]'),
     editorAvailability: qs(root, '[data-editor="availability"]'),
     resourceList: qs(root, '[data-region="resource-list"]'),
     form: qs(root, '[data-role="output-form"]'),
@@ -105,7 +108,11 @@ function validatePageElements(elements)
   const requiredEntries = [
     ['page', elements.page],
     ['outputsList', elements.outputsList],
-    ['capabilityList', elements.capabilityList],
+    ['startCreateButton', elements.startCreateButton],
+    ['typeField', elements.typeField],
+    ['typeLabel', elements.typeLabel],
+    ['typeDescription', elements.typeDescription],
+    ['typeSelect', elements.typeSelect],
     ['editorAvailability', elements.editorAvailability],
     ['resourceList', elements.resourceList],
     ['form', elements.form],
@@ -125,6 +132,21 @@ function validatePageElements(elements)
   }
 }
 
+function startCreateFlow(state)
+{
+  state.selectedOutputKey = null;
+
+  const preferredCard = findCardByType(state.viewModel, state.selectedType) ?? state.viewModel.capabilityCards[0] ?? null;
+  if (preferredCard)
+  {
+    state.selectedType = preferredCard.type;
+    state.draft = ensureDraftIdentity(preferredCard.capability, createDraftForCapability(preferredCard.capability), state.viewModel.outputs);
+  }
+
+  state.notice = '';
+  state.error = '';
+}
+
 function syncDraftFromSelectedOutput(state)
 {
   if (!state.selectedOutputKey)
@@ -139,7 +161,7 @@ function syncDraftFromSelectedOutput(state)
   }
 
   state.selectedType = selected.capability.type;
-  state.draft = createDraftForCapability(selected.capability, selected.output);
+  state.draft = ensureDraftIdentity(selected.capability, createDraftForCapability(selected.capability, selected.output), state.viewModel.outputs);
 }
 
 function selectCapability(state, type)
@@ -152,7 +174,7 @@ function selectCapability(state, type)
 
   state.selectedOutputKey = null;
   state.selectedType = card.type;
-  state.draft = createDraftForCapability(card.capability);
+  state.draft = ensureDraftIdentity(card.capability, createDraftForCapability(card.capability), state.viewModel.outputs);
   state.notice = '';
   state.error = '';
 }
@@ -202,15 +224,24 @@ async function refreshState(state)
     if (card)
     {
       state.draft = createDraftForCapability(card.capability, state.draft);
+      state.draft = ensureDraftIdentity(card.capability, state.draft, state.viewModel.outputs);
       return;
     }
+  }
+
+  const firstOutput = state.viewModel.outputs[0] ?? null;
+  if (firstOutput)
+  {
+    state.selectedOutputKey = firstOutput.key;
+    syncDraftFromSelectedOutput(state);
+    return;
   }
 
   const firstCard = state.viewModel.capabilityCards[0] ?? null;
   if (firstCard)
   {
     state.selectedType = firstCard.type;
-    state.draft = createDraftForCapability(firstCard.capability);
+    state.draft = ensureDraftIdentity(firstCard.capability, createDraftForCapability(firstCard.capability), state.viewModel.outputs);
   }
 }
 
@@ -235,10 +266,6 @@ function setBanner(element, value)
 
 function renderHero(state)
 {
-  setText(state.elements.configuredCount, String(state.viewModel.configuredCount));
-  setText(state.elements.supportedCount, String(state.viewModel.supportedCount));
-  setText(state.elements.stateVersion, String(state.viewModel.stateVersion));
-  setText(state.elements.hardwareVersion, String(state.viewModel.hardwareStateVersion));
   setBanner(state.elements.notice, state.notice);
   setBanner(state.elements.error, state.error);
 }
@@ -277,46 +304,34 @@ function renderConfiguredOutputs(state)
     }
     elements.outputsList.appendChild(card);
   }
+
+  state.elements.startCreateButton.disabled = state.viewModel.capabilityCards.length === 0;
 }
 
-function renderCapabilityCatalog(state)
+function renderTypeSelect(state, selectedOutput, selectedCapability)
 {
   const { documentRef, elements } = state;
-  elements.capabilityList.replaceChildren();
+  elements.typeSelect.replaceChildren();
 
   for (const cardModel of state.viewModel.capabilityCards)
   {
-    const card = cloneTemplate(documentRef, 'capability-card-template');
-    if (!card)
-    {
-      continue;
-    }
-
-    card.classList.toggle('is-selected', state.selectedType === cardModel.type && !state.selectedOutputKey);
-    card.dataset.capabilityType = cardModel.type;
-    setText(qs(card, '[data-field="title"]'), cardModel.type);
-    setText(qs(card, '[data-field="summary"]'), cardModel.description);
-    setText(qs(card, '[data-field="detail"]'), cardModel.availability.detail);
-    const chip = createStatusChip(documentRef, cardModel.availability);
-    if (chip)
-    {
-      qs(card, 'header')?.appendChild(chip);
-    }
-
-    const fieldList = qs(card, '[data-field="fields"]');
-    for (const field of cardModel.fields)
-    {
-      const detail = documentRef.createElement('p');
-      detail.className = 'outputs-note';
-      detail.textContent = `${field.key} · ${field.type}${field.required ? ' · required' : ''}`;
-      fieldList?.appendChild(detail);
-    }
-
-    const createButton = qs(card, '[data-action="select-capability"]');
-    setText(createButton, state.selectedOutputKey === null && state.selectedType === cardModel.type ? 'Selected' : 'Create or edit');
-    createButton.disabled = cardModel.availability.status !== 'available' && state.selectedOutputKey === null;
-    elements.capabilityList.appendChild(card);
+    const option = documentRef.createElement('option');
+    option.value = cardModel.type;
+    option.textContent = cardModel.title;
+    option.disabled = cardModel.availability.status === 'unsupported' || cardModel.availability.status === 'unavailable';
+    option.selected = cardModel.type === state.selectedType;
+    elements.typeSelect.appendChild(option);
   }
+
+  elements.typeField.hidden = state.viewModel.capabilityCards.length === 0;
+  elements.typeSelect.disabled = Boolean(selectedOutput);
+  setText(elements.typeLabel, 'Output type');
+  setText(
+    elements.typeDescription,
+    selectedOutput
+      ? 'Type is fixed while editing an existing output.'
+      : (selectedCapability?.description || 'Choose the output type to configure its available settings.')
+  );
 }
 
 function readRawFormValues(form, fields)
@@ -361,10 +376,11 @@ async function submitDraft(state, form, selectedCapability)
 {
   const fields = projectCapabilityFields(selectedCapability);
   const rawValues = readRawFormValues(form, fields);
+  const draftWithIdentity = ensureDraftIdentity(selectedCapability, state.draft, state.viewModel.outputs);
 
   try
   {
-    const output = buildOutputPayload(fields, rawValues);
+    const output = buildOutputPayload(fields, { ...draftWithIdentity, ...rawValues });
     await state.api.rendering.output.add({ output });
     state.notice = state.selectedOutputKey
       ? `Updated output '${output.id || state.selectedOutputKey}'.`
@@ -466,7 +482,7 @@ function renderFields(state, selectedCapability, selectedOutput)
 {
   const { documentRef, elements } = state;
   elements.fieldGrid.replaceChildren();
-  const fields = projectCapabilityFields(selectedCapability);
+  const fields = getVisibleCapabilityFields(selectedCapability);
 
   for (const field of fields)
   {
@@ -484,8 +500,8 @@ function renderFields(state, selectedCapability, selectedOutput)
     setText(label, `${field.label}${field.required ? ' *' : ''}`);
     if (description)
     {
-      description.hidden = !field.description;
-      description.textContent = field.description || (field.type === 'boolean' ? 'Toggle this output setting.' : '');
+      description.hidden = false;
+      description.textContent = field.description;
     }
 
     const input = createFieldInput(documentRef, field, value);
@@ -518,15 +534,19 @@ function renderEditor(state)
     ? state.viewModel.outputs.find((output) => output.key === state.selectedOutputKey) ?? null
     : null;
   const selectedCapability = selectedOutput?.capability ?? findCardByType(state.viewModel, state.selectedType)?.capability ?? null;
+  const isCreateMode = !selectedOutput;
 
   setText(state.elements.editorMode, selectedOutput ? 'Edit configured output' : 'Create output');
-  setText(state.elements.editorTitle, selectedOutput ? selectedOutput.title : (selectedCapability?.type || 'Select a type'));
+  setText(state.elements.editorTitle, selectedOutput ? selectedOutput.title : (selectedCapability ? getCapabilityTitle(selectedCapability) : 'Select a type'));
   setText(
     state.elements.editorDescription,
     selectedOutput
       ? 'Edits are submitted through rendering.output.add using the configured output key, which the backend treats as an upsert.'
-      : 'New outputs are projected from the selected descriptor schema. Const fields come from the backend metadata and are locked in the editor.'
+      : (selectedCapability
+        ? `New outputs are projected from the ${getCapabilityTitle(selectedCapability)} descriptor. The output id is generated automatically and the type is fixed by the selected output descriptor.`
+        : 'Choose a supported output type to configure a new output.')
   );
+  renderTypeSelect(state, selectedOutput, selectedCapability);
 
   if (!selectedCapability)
   {
@@ -534,7 +554,7 @@ function renderEditor(state)
     state.elements.resourceList.replaceChildren();
     state.elements.form.hidden = true;
     state.elements.emptyEditor.hidden = false;
-    state.elements.emptyEditor.textContent = 'Select a supported output type to start a draft.';
+    state.elements.emptyEditor.textContent = 'Select an output from the list or start a new one.';
     return;
   }
 
@@ -564,7 +584,6 @@ function renderPage(state)
   state.elements.page.hidden = false;
   renderHero(state);
   renderConfiguredOutputs(state);
-  renderCapabilityCatalog(state);
   renderEditor(state);
 }
 
@@ -582,15 +601,21 @@ function bindEvents(state)
     renderPage(state);
   });
 
-  state.elements.capabilityList.addEventListener('click', (event) =>
+  state.elements.startCreateButton.addEventListener('click', () =>
   {
-    const card = event.target.closest('[data-capability-type]');
-    if (!card)
+    startCreateFlow(state);
+    renderPage(state);
+  });
+
+  state.elements.typeSelect.addEventListener('change', (event) =>
+  {
+    const nextType = event.target.value;
+    if (!nextType)
     {
       return;
     }
 
-    selectCapability(state, card.dataset.capabilityType);
+    selectCapability(state, nextType);
     renderPage(state);
   });
 
@@ -616,6 +641,7 @@ function bindEvents(state)
     }
 
     state.draft = createDraftForCapability(selectedCapability, selectedOutput?.output ?? null);
+    state.draft = ensureDraftIdentity(selectedCapability, state.draft, state.viewModel.outputs);
     renderPage(state);
   });
 
@@ -648,10 +674,10 @@ async function bootstrapOutputManagementPage(documentRef = document)
       viewModel: {
         outputs: [],
         capabilityCards: [],
-        configuredCount: 0,
-        supportedCount: 0,
-        stateVersion: 0,
-        hardwareStateVersion: 0,
+          configuredCount: 0,
+          supportedCount: 0,
+          stateVersion: 0,
+          hardwareStateVersion: 0,
       },
       selectedOutputKey: null,
       selectedType: '',
