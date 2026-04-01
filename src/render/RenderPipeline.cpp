@@ -492,7 +492,20 @@ bool RenderPipeline::addOrUpdateSegment(const AddSegmentRenderCommand& command)
 
 bool RenderPipeline::deleteSegment(const DeleteSegmentRenderCommand& command)
 {
-    return runtimeSegments_.erase(command.segmentKey) != 0U;
+    const auto runtimeSegmentIterator = runtimeSegments_.find(command.segmentKey);
+    if (runtimeSegmentIterator == runtimeSegments_.end())
+    {
+        return false;
+    }
+
+    if (runtimeSegmentIterator->second.pixels.size() != 0U)
+    {
+        clearOutputPixels(runtimeSegmentIterator->second.pixels);
+        pendingOutputShow_ = true;
+    }
+
+    runtimeSegments_.erase(runtimeSegmentIterator);
+    return true;
 }
 
 bool RenderPipeline::setGlobalLightState(const SetGlobalLightStateRenderCommand& command)
@@ -715,7 +728,7 @@ bool RenderPipeline::loop()
         return false;
     }
 
-    if (outputs_.empty() || runtimeSegments_.empty())
+    if (outputs_.empty() || (runtimeSegments_.empty() && !pendingOutputShow_))
     {
         return false;
     }

@@ -1386,6 +1386,115 @@ void test_render_pipeline_reconciles_topology_backed_default_segment_state_from_
     TEST_ASSERT_TRUE(busPtr->pixels()[2] == expected[2]);
 }
 
+void test_render_pipeline_clears_pixels_when_standalone_segment_is_removed()
+{
+    HostFsFixture fixture;
+    ConfigurationManager configurationManager(fixture.filesystem(), fixture.configRoot().c_str());
+    RenderingManager renderingManager(configurationManager);
+    RenderQueueFixture renderQueue(renderingManager);
+    OutputFactory outputFactory;
+
+    TEST_ASSERT_TRUE(configurationManager.begin());
+    TEST_ASSERT_TRUE(renderingManager.begin());
+
+    RenderPipeline pipeline(renderQueue.queue, outputFactory);
+    FakePixelBus* busPtr = adoptFakeBus(pipeline, "main", 5);
+
+    ConfiguredRenderSegmentState segment = makeConfiguredSegment("main", "");
+    segment.renderMode = PicoLED::SegmentRenderMode::External;
+    TEST_ASSERT_TRUE(renderingManager.upsertSegment(segment));
+
+    const std::vector<PicoLED::Color> colors{
+        PicoLED::Color{1, 2, 3, 0, 0},    PicoLED::Color{4, 5, 6, 0, 0},    PicoLED::Color{7, 8, 9, 0, 0},
+        PicoLED::Color{10, 11, 12, 0, 0}, PicoLED::Color{13, 14, 15, 0, 0},
+    };
+
+    TEST_ASSERT_TRUE(renderingManager.setSegmentDisplay("main", colors));
+    TEST_ASSERT_TRUE(pipeline.loop());
+
+    for (std::size_t index = 0; index < colors.size(); ++index)
+    {
+        TEST_ASSERT_TRUE(busPtr->pixels()[index] == colors[index]);
+    }
+
+    TEST_ASSERT_TRUE(renderingManager.removeSegment("main"));
+    TEST_ASSERT_TRUE(pipeline.loop());
+
+    for (std::size_t index = 0; index < colors.size(); ++index)
+    {
+        TEST_ASSERT_TRUE(busPtr->pixels()[index] == PicoLED::Color{});
+    }
+
+    TEST_ASSERT_TRUE(PicoLED::RenderPipelineTestAccess::runtimeSegments(pipeline).empty());
+    TEST_ASSERT_EQUAL_UINT32(2, busPtr->showCount());
+}
+
+void test_render_pipeline_clears_pixels_when_mapped_segment_definition_is_removed()
+{
+    HostFsFixture fixture;
+    ConfigurationManager configurationManager(fixture.filesystem(), fixture.configRoot().c_str());
+    RenderingManager renderingManager(configurationManager);
+    RenderQueueFixture renderQueue(renderingManager);
+    OutputFactory outputFactory;
+    ServiceRegistry services;
+    NativeModule nativeModule;
+
+    TEST_ASSERT_TRUE(configurationManager.begin());
+    services.set(ServiceRegistry::OutputFactoryServiceTag, &outputFactory);
+    TEST_ASSERT_TRUE(nativeModule.initialize(services));
+    renderingManager.bindOutputFactory(outputFactory);
+    TEST_ASSERT_TRUE(renderingManager.begin());
+    addOutputs(renderingManager, makeMappedOutputsConfig());
+    addSegmentDefinitions(renderingManager, makeMappedSegmentConfig());
+    renderQueue.queue.clear();
+
+    auto mainBus = std::make_unique<FakePixelBus>(8);
+    FakePixelBus* mainBusPtr = mainBus.get();
+    auto lampBus = std::make_unique<FakePixelBus>(1);
+    FakePixelBus* lampBusPtr = lampBus.get();
+
+    RenderPipeline pipeline(renderQueue.queue, outputFactory);
+    TEST_ASSERT_TRUE(PicoLED::RenderPipelineTestAccess::adoptOutputBus(pipeline, "main", std::move(mainBus)));
+    TEST_ASSERT_TRUE(PicoLED::RenderPipelineTestAccess::adoptOutputBus(pipeline, "lamp", std::move(lampBus)));
+
+    ConfiguredRenderSegmentState segment = makeConfiguredSegment("front", "");
+    segment.renderMode = PicoLED::SegmentRenderMode::External;
+    TEST_ASSERT_TRUE(renderingManager.upsertSegment(segment));
+
+    const std::vector<PicoLED::Color> colors{
+        PicoLED::Color{1, 2, 3, 0, 0},    PicoLED::Color{4, 5, 6, 0, 0},    PicoLED::Color{7, 8, 9, 0, 0},
+        PicoLED::Color{10, 11, 12, 0, 0}, PicoLED::Color{13, 14, 15, 0, 0}, PicoLED::Color{16, 17, 18, 0, 0},
+    };
+
+    TEST_ASSERT_TRUE(renderingManager.setSegmentDisplay("front", colors));
+    TEST_ASSERT_TRUE(pipeline.loop());
+
+    TEST_ASSERT_TRUE(mainBusPtr->pixels()[0] == colors[0]);
+    TEST_ASSERT_TRUE(mainBusPtr->pixels()[1] == colors[1]);
+    TEST_ASSERT_TRUE(mainBusPtr->pixels()[2] == colors[2]);
+    TEST_ASSERT_TRUE(mainBusPtr->pixels()[3] == PicoLED::Color{});
+    TEST_ASSERT_TRUE(mainBusPtr->pixels()[4] == PicoLED::Color{});
+    TEST_ASSERT_TRUE(mainBusPtr->pixels()[5] == colors[3]);
+    TEST_ASSERT_TRUE(mainBusPtr->pixels()[6] == colors[4]);
+    TEST_ASSERT_TRUE(mainBusPtr->pixels()[7] == PicoLED::Color{});
+    TEST_ASSERT_TRUE(lampBusPtr->pixels()[0] == colors[5]);
+
+    TEST_ASSERT_TRUE(renderingManager.removeSegmentDefinition("front"));
+    TEST_ASSERT_TRUE(pipeline.loop());
+
+    for (const uint32_t index : {0U, 1U, 2U, 5U, 6U, 7U})
+    {
+        TEST_ASSERT_TRUE(mainBusPtr->pixels()[index] == PicoLED::Color{});
+    }
+
+    TEST_ASSERT_TRUE(mainBusPtr->pixels()[3] == PicoLED::Color{});
+    TEST_ASSERT_TRUE(mainBusPtr->pixels()[4] == PicoLED::Color{});
+    TEST_ASSERT_TRUE(lampBusPtr->pixels()[0] == PicoLED::Color{});
+    TEST_ASSERT_TRUE(PicoLED::RenderPipelineTestAccess::runtimeSegments(pipeline).empty());
+    TEST_ASSERT_EQUAL_UINT32(2, mainBusPtr->showCount());
+    TEST_ASSERT_EQUAL_UINT32(2, lampBusPtr->showCount());
+}
+
 void test_render_pipeline_concatenates_segment_runs_into_external_surface()
 {
     HostFsFixture fixture;
@@ -1715,6 +1824,8 @@ static int runUnitySuite()
     RUN_TEST(test_rendering_manager_emits_self_sufficient_runtime_mutation_commands);
     RUN_TEST(test_render_pipeline_consumes_external_display_during_queue_drain);
     RUN_TEST(test_render_pipeline_reconciles_topology_backed_default_segment_state_from_rendering_manager);
+    RUN_TEST(test_render_pipeline_clears_pixels_when_standalone_segment_is_removed);
+    RUN_TEST(test_render_pipeline_clears_pixels_when_mapped_segment_definition_is_removed);
     RUN_TEST(test_render_pipeline_concatenates_segment_runs_into_external_surface);
     RUN_TEST(test_render_pipeline_rejects_overlapping_segment_runs);
     RUN_TEST(test_render_pipeline_delete_stage_mutation_shifts_remaining_stages);

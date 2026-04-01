@@ -43,7 +43,7 @@ test('applyShellHtmlTransform renders shell navigation and preserves page slot',
     ]
   };
 
-  const result = applyShellHtmlTransform(html, 'modules/composite/web/index.html', manifest);
+  const result = applyShellHtmlTransform(html, 'modules/composite/web/tools/composite/index.html', manifest);
   assert.equal(result.errors.length, 0);
   assert.match(result.html, /data-shell-template="app-shell"/);
   assert.match(result.html, /data-shell-navigation/);
@@ -66,7 +66,7 @@ test('applyShellHtmlTransform renders shell navigation and preserves page slot',
 test('validatePageMetadata rejects unknown shell template and page ids', () => {
   const errors = validatePageMetadata(
     {
-      pagePath: 'modules/composite/web/index.html',
+      pagePath: 'modules/composite/web/tools/composite/index.html',
       shellTemplate: 'missing-template',
       navRoot: 'root.tools',
       currentPage: 'tools.unknown',
@@ -94,7 +94,7 @@ test('validatePageMetadata rejects unknown shell template and page ids', () => {
 test('validatePageMetadata rejects unknown shell nav roots even with a root prefix', () => {
   const errors = validatePageMetadata(
     {
-      pagePath: 'modules/composite/web/index.html',
+      pagePath: 'modules/composite/web/tools/composite/index.html',
       shellTemplate: 'app-shell',
       navRoot: 'root.unknown',
       currentPage: 'tools.composite',
@@ -147,7 +147,7 @@ test('applyShellHtmlTransform renders shell navigation links from shell-owned ro
 
   const result = applyShellHtmlTransform(
     html,
-    'modules/composite/web/index.html',
+    'modules/composite/web/tools/composite/index.html',
     manifest,
     new Map([['tools.composite', toPublicRoute('tools/composite/index.html')]])
   );
