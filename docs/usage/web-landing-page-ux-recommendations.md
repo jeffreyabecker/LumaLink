@@ -24,7 +24,7 @@ This note should be read alongside:
 
 - The current WLED landing page is confusing because it mixes global state, segment editing, effect browsing, preset workflows, diagnostics, and multi-instance controls into one surface.
 - PicoLED should treat the landing page as an overview and launch surface, not as the full control editor.
-- PicoLED should keep a responsive shell, but the phone bottom edge should default to a shell-owned mobile action dock, not a conventional persistent navigation bar, because Home is supposed to be a curated low-noise launch surface.
+- PicoLED should keep a responsive shell, but compact breakpoints should default to a shell-owned utility-first mobile action dock, not a conventional persistent navigation bar, because Home is supposed to be a curated low-noise launch surface.
 - A small set of elements should stay globally present: device identity, runtime status, override/conflict banner, primary navigation, power, and master brightness.
 - The backend is still missing a clean freshness strategy for live shell status and may still need a narrower dynamic shell-status projection if the current client-composed pills cannot collapse healthy state cleanly.
 - Composite effect browsing should feel first-class in the main frontend, while composite authoring should remain an advanced tool.
@@ -33,17 +33,17 @@ This note should be read alongside:
 
 The first shell pass proved some useful things, but it also exposed a few incorrect assumptions.
 
-### 1. The phone bottom edge should be an action dock, not a navigation bar
+### 1. Compact breakpoints should use an action dock, not a navigation bar
 
-The current phone bottom navigation consumes persistent space even though PicoLED's mobile Home goal is a curated launch screen with very little actual navigation demand.
+The current phone bottom navigation consumes persistent space even though PicoLED's mobile Home goal is a curated launch screen with very little actual navigation demand. Tablet should follow the same utility-first rule so the compact shell does not split into two unrelated interaction models.
 
 The better rule is:
 
 - keep navigation available,
 - do not keep it visually dominant when the user is primarily controlling the device,
-- treat the phone bottom edge as a shell-owned mobile action dock for the highest-frequency utilities.
+- treat the compact-breakpoint bottom edge as a shell-owned mobile action dock for the highest-frequency utilities.
 
-That means phone route switching should become less structural and the bottom edge should focus on immediate utility.
+That means compact-breakpoint route switching should become less structural and the bottom edge should focus on immediate utility.
 
 - Home should prioritize status, power, brightness, active-now summary, and curated launch actions.
 - Lower-frequency route switching should prefer a shell-owned Menu panel rather than a permanently reserved row of destinations.
@@ -55,6 +55,21 @@ The default dock model should be:
 - `Brightness`: opens a compact vertical slider panel.
 - `Status`: opens an exception-only status panel.
 - `Menu`: opens destinations and secondary shell actions.
+
+Breakpoint rules for that model should be:
+
+- Phone: use the utility-first dock as the primary bottom-edge shell affordance.
+- Tablet: use the same utility-first dock so compact layouts keep one interaction model.
+- Desktop: do not render the dock, but always show the same power, brightness, status, and menu-entry information in the header.
+
+The global shell policy for that dock should be:
+
+- `utility-first`: the default compact-breakpoint mode. Show the full dock with `Power`, `Brightness`, `Status`, and `Menu`.
+- `contextual`: keep the same four functions reachable, but allow the shell to tighten labels, reduce visual prominence, or bias the presented panel toward the current task when more content room is needed.
+- `minimized`: allow the shell to reduce the resting dock footprint when space is extremely constrained, but do not remove access to power, brightness, status exceptions, or menu-owned navigation.
+- Desktop mirroring is always on. Desktop layouts should not render the dock itself, but they should always expose the same power, brightness, status, and menu-entry information in the header chrome.
+
+These are global shell modes, not page-owned widgets. Pages may request the shell's documented dock mode, but they should not invent their own bottom-edge interaction model.
 
 ### 2. The shell needs flatter visual hierarchy
 
@@ -194,9 +209,9 @@ PicoLED is not a good fit for persistent bottom navigation as the dominant mobil
 
 ### Recommended navigation model
 
-- Desktop: shell-owned left rail plus sticky header/status region.
-- Tablet: collapsible rail, still shell-owned.
-- Phone: shell-owned header entry plus a mobile action dock, with route changes exposed through the dock's Menu panel and only an optional minimal destination strip if later usage proves it is worth the height.
+- Desktop: shell-owned left rail plus sticky header that always shows the same power, brightness, status, and menu-entry information carried by the compact-breakpoint dock.
+- Tablet: collapsible rail plus the same utility-first dock used on phone layouts.
+- Phone: shell-owned header entry plus the utility-first dock, with route changes exposed through the dock's Menu panel and only an optional minimal destination strip if later usage proves it is worth the height.
 
 ### Recommended primary destinations
 
@@ -211,7 +226,7 @@ The shell should own a stable set of app destinations, even if not every destina
 
 "Library" can cover presets, saved composite entries, and other reusable saved items.
 
-On phones, the shell should assume that most route switching is lower frequency than direct control. The default bottom-edge model should therefore be the action dock. If a destination strip survives anywhere, it should stay extremely small, be limited to high-frequency browse contexts, and never displace the dock's fast control role.
+On phone and tablet breakpoints, the shell should assume that most route switching is lower frequency than direct control. The default bottom-edge model should therefore be the action dock. If a destination strip survives anywhere, it should stay extremely small, be limited to high-frequency browse contexts, and never displace the dock's fast control role.
 
 Module-contributed tools such as Composite Studio or Render Stream should not automatically claim bottom-nav slots. They should live under Tools or More unless the shell deliberately promotes one of them.
 
@@ -501,9 +516,9 @@ The shell should own a small number of stable regions across the app.
 
 | Region | Purpose | Always Visible | Notes |
 |---|---|---|---|
-| Header | Device identity, connection, runtime health, notifications | Yes | Should stay compact and status-oriented |
-| Global control strip | Power, brightness, override status, current scope summary | Yes on primary control pages | On phone this should coordinate with the mobile action dock rather than duplicating bottom-edge controls |
-| Primary navigation | Move between Home, Effects, Palettes, Segments, Library, Settings | Yes | Rail on larger screens; on phone, navigation is primarily exposed through the mobile action dock Menu panel |
+| Header | Device identity, connection, runtime health, notifications, and on desktop the same power, brightness, status, and menu-entry information exposed by the compact-breakpoint dock | Yes | Should stay compact and status-oriented |
+| Global control strip | Power, brightness, override status, current scope summary | Yes on primary control pages | On phone and tablet this should coordinate with the utility dock rather than duplicating bottom-edge controls |
+| Primary navigation | Move between Home, Effects, Palettes, Segments, Library, Settings | Yes | Rail on larger screens; on phone and tablet, navigation is primarily exposed through the utility dock Menu panel |
 | Page body | Page-specific content | Yes | Each page gets one primary job |
 | Secondary tools entry | Composite Studio, Render Stream, future advanced tools | No | Should live behind Tools or More |
 
@@ -709,6 +724,8 @@ This section describes a concrete default landing page without prescribing final
 | Menu: Home, Effects, Segments, Library, Palettes, Settings, Tools |
 +--------------------------------------+
 ```
+
+Tablet should use the same dock model, with more horizontal room for labels or expanded panel widths but without changing the underlying action set.
 
 ### Home Content Model
 

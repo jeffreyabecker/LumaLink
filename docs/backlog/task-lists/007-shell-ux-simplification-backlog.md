@@ -24,7 +24,7 @@ Status legend:
 The first shell implementation established useful shell-owned seams, but it also made several UX problems concrete.
 
 - The persistent phone bottom navigation claims too much height for a mobile Home surface whose real job is curated launch plus fast control.
-- The phone bottom edge should be reimagined as a shell-owned mobile action dock for power, brightness, status exceptions, and menu access rather than as a permanent row of destinations.
+- The phone and tablet bottom edge should be reimagined as a shell-owned utility-first action dock for power, brightness, status exceptions, and menu access rather than as a permanent row of destinations.
 - The current shell and page treatment spends too much visual budget on nested framing, grouped wrappers, and repeated card-level hierarchy.
 - The static status-pill list communicates too much healthy-state information all the time and not enough exceptional-state information when it matters.
 - Eyebrow usage is inconsistent and sometimes downgrades or duplicates important labels rather than clarifying scope.
@@ -33,7 +33,7 @@ The first shell implementation established useful shell-owned seams, but it also
 
 This backlog owns:
 
-- revised phone bottom-edge shell policy built around a mobile action dock,
+- revised compact-breakpoint bottom-edge shell policy built around a utility-first mobile action dock,
 - shell and page-level visual hierarchy simplification,
 - dynamic status visibility policy and any required backend support,
 - heading and eyebrow usage rules for shell-owned surfaces,
@@ -49,21 +49,28 @@ This backlog does not own:
 ## Implementation Rules
 
 - Treat mobile Home as a launcher and control surface first, and a navigation hub second.
-- Treat the phone bottom edge as a shell-owned mobile action dock, not as a default destination bar.
+- Treat phone and tablet compact layouts as sharing one shell-owned utility-first mobile action dock instead of separate bottom-edge patterns.
 - Keep power, brightness, exception status, and menu access one gesture away from the dock.
+- Require desktop headers to surface the same power, brightness, exception status, and menu-entry information carried by the compact-breakpoint dock.
 - Require every persistent shell element to justify its constant use of vertical space.
 - Collapse healthy state; expand exceptional state.
 - Prefer one strong shell frame plus flatter content sections over nested card-on-card treatment.
 - Use one visible title per region by default; only use eyebrows when they add distinct semantic context.
 - Keep any new backend status support projection-oriented and aligned with `docs/usage/app-state-ownership.md`.
 
-## Phase A - Re-Baseline The Phone Bottom Edge As A Mobile Action Dock
+## Phase A - Re-Baseline Compact Breakpoints Around A Utility-First Mobile Action Dock
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| SSX-01 | todo | Decide the default mobile action dock model for Home and primary control pages | none | The repo documents the default phone dock model, including Power as a direct action, Brightness as a compact slider panel, Status as an exception-driven panel, and Menu as the primary route launcher, with rationale tied to launch-surface and fast-control goals |
-| SSX-02 | todo | Define page-policy rules for when the mobile action dock is utility-first, contextual, or minimized | SSX-01 | Shell page policy explicitly states which page classes keep the full dock, which use a reduced or contextual dock, and how route navigation moves through the dock's Menu panel |
-| SSX-03 | todo | Update shell navigation generation and template rules to support the mobile action dock model | SSX-01, SSX-02 | Generated shell metadata and templates can express the dock model, panel triggers, and menu-owned route access without page-local hacks |
+| SSX-01 | done | Decide the default utility-first mobile action dock model for compact breakpoints | none | The repo documents one shared phone and tablet dock model, including Power as a direct action, Brightness as a compact slider panel, Status as an exception-driven panel, and Menu as the primary route launcher, with rationale tied to launch-surface and fast-control goals |
+| SSX-02 | done | Define the global shell policy for when the compact-breakpoint dock is utility-first, contextual, or minimized and how desktop mirrors it in the header | SSX-01 | Shell policy explicitly states the global breakpoint-wide rules for the compact-breakpoint dock and how desktop headers always expose the same dock information without rendering the dock itself |
+| SSX-03 | done | Update shell navigation generation, template rules, and desktop header contracts to support the dock model | SSX-01, SSX-02 | Generated shell metadata and templates can express the shared compact-breakpoint dock model, panel triggers, menu-owned route access, and desktop header mirroring without page-local hacks |
+
+Phase A completion note:
+
+- The dock model and global shell policy are now documented in `docs/usage/web-landing-page-ux-recommendations.md`.
+- The shell template, emitted metadata, and desktop header mirroring contract are now documented in `docs/usage/web-ui-module-integration-architecture.md`.
+- Remaining work for the dock now belongs to implementation, testing, and later hardening phases rather than Phase A policy definition.
 
 ## Phase B - Flatten Visual Hierarchy
 
@@ -93,12 +100,12 @@ This backlog does not own:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| SSX-13 | todo | Add or update tests for dock behavior, status collapse, and simplified shell chrome | SSX-03, SSX-06, SSX-09, SSX-12 | Frontend tests cover dock trigger visibility, compact panel behavior for brightness, status, and menu, simplified status rendering, and the removal of redundant shell hierarchy where behavior is shell-owned |
+| SSX-13 | todo | Add or update tests for dock behavior, desktop header mirroring, status collapse, and simplified shell chrome | SSX-03, SSX-06, SSX-09, SSX-12 | Frontend tests cover dock trigger visibility on phone and tablet, compact panel behavior for brightness, status, and menu, desktop header mirroring of dock information, simplified status rendering, and the removal of redundant shell hierarchy where behavior is shell-owned |
 | SSX-14 | todo | Update shell and frontend docs after the simplification pass lands | SSX-13 | The repo documents the implemented simplified shell rules instead of only the first-pass responsive shell design |
 
 ## Suggested Execution Order
 
-1. Re-baseline the phone bottom edge as a mobile action dock before touching shell markup.
+1. Re-baseline compact breakpoints around one shared utility-first mobile action dock before touching shell markup.
 2. Define anti-nesting rules before doing visual cleanup so the flattening pass has an explicit standard.
 3. Decide the shell-status contract before changing control-strip rendering.
 4. Clean up heading hierarchy after the larger shell structure is flatter.

@@ -153,7 +153,7 @@ The shell should:
 - attach active-state classes or other page-local markers if needed,
 - expose a shell-owned settings entry point in the shared chrome when a settings landing route exists,
 - stamp shell area state such as `primary` or `settings` onto the document and shell root,
-- keep the tablet and desktop shell in the left-rail layout while reserving the phone drawer and phone More sheet for compact breakpoints,
+- keep desktop in the left-rail layout while using one shared utility-first mobile action dock for compact breakpoints,
 - project breakpoint-aware shell status density so phone chrome stays compact while larger breakpoints keep richer summaries inside the shared control strip rather than splitting status, notifications, and controls across separate chrome surfaces,
 - hydrate shell-owned interactive regions,
 - bind nav selection to shell-owned route and view policy.
@@ -191,6 +191,26 @@ At the architecture level, a shell template is a named layout transform that def
 - optional shell containers for navigation, header, footer, or diagnostics.
 
 Templates should remain shell-owned and shell-versioned. Modules should not register or mutate templates in this first architecture.
+
+### Compact-Breakpoint Dock And Desktop Header Contract
+
+The shell template contract should treat the compact-breakpoint bottom edge and the desktop header as two presentations of the same shell-owned utility set.
+
+Rules:
+
+- `app-shell` owns one compact-breakpoint utility dock containing `Power`, `Brightness`, `Status`, and `Menu`.
+- Phone and tablet use the same dock model; tablet may widen labels or panel width, but should not introduce a different bottom-edge pattern.
+- Desktop should not render the dock itself, but must mirror the same power, brightness, status, and menu-entry information in the shared header.
+- The dock's `Menu` panel should consume the same shell-generated destination metadata used by the rail and other shell navigation surfaces.
+- Pages do not own dock composition. A page may select from shell-defined dock modes such as `utility-first`, `contextual`, or `minimized`, but may not invent a custom bottom-edge control model.
+- Dock triggers, panel containers, and desktop header mirrors should be emitted by shell templates rather than added ad hoc by page-local markup.
+
+Required shell-owned metadata for emitted pages should therefore be able to express:
+
+- the selected shell template,
+- the active navigation root and page id,
+- the shell-selected compact-breakpoint dock mode,
+- whether desktop header mirroring is enabled.
 
 ### How The Shell Exposes Templates
 
@@ -731,7 +751,9 @@ Each emitted HTML page should carry enough shell-owned metadata to identify:
 
 - which shell template was used,
 - which navigation root is active,
-- which current page id is active.
+- which current page id is active,
+- which compact-breakpoint dock mode applies,
+- whether desktop header mirroring is enabled.
 
 Each emitted HTML page should also already contain the shell-rendered navigation markup for that page context.
 
