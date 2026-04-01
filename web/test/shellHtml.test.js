@@ -50,6 +50,9 @@ test('applyShellHtmlTransform renders shell navigation and preserves page slot',
   assert.match(result.html, /data-shell-control-strip/);
   assert.match(result.html, /data-shell-control-authority/);
   assert.match(result.html, /data-shell-power-toggle/);
+  assert.match(result.html, /data-shell-dock-power-toggle/);
+  assert.match(result.html, /data-shell-dock-brightness-toggle/);
+  assert.match(result.html, /data-shell-dock-status-toggle/);
   assert.match(result.html, /data-shell-phone-nav/);
   assert.match(result.html, /data-shell-more-toggle/);
   assert.match(result.html, /data-shell-phone-more-surface/);
@@ -271,9 +274,9 @@ test('applyShellHtmlTransform stamps shell page policy for phone bottom-nav vers
   assert.match(result.html, /data-shell-page-title="PicoLED Palettes"/);
   assert.match(result.html, /data-shell-phone-bottom-destinations="home effects segments library"/);
   assert.match(result.html, /data-shell-phone-more-destinations="palettes settings tools"/);
-  assert.match(result.html, /data-shell-destination-id="home"/);
   assert.match(result.html, /data-shell-destination-id="palettes"/);
   assert.match(result.html, /data-shell-destination-id="settings"/);
+  assert.match(result.html, /data-shell-destination-id="tools"/);
   assert.match(result.html, /aria-controls="picoled-shell-phone-more-surface"/);
 });
 

@@ -38,6 +38,22 @@ export function readShellContext(documentRef = document)
     brightnessInput: shellRoot.querySelector('[data-shell-brightness-input]'),
     brightnessValue: shellRoot.querySelector('[data-shell-brightness-value]'),
     phoneNav: shellRoot.querySelector('[data-shell-phone-nav]'),
+    dockPowerToggle: shellRoot.querySelector('[data-shell-dock-power-toggle]'),
+    dockPowerLabel: shellRoot.querySelector('[data-shell-dock-power-label]'),
+    dockBrightnessToggle: shellRoot.querySelector('[data-shell-dock-brightness-toggle]'),
+    dockBrightnessValue: shellRoot.querySelector('[data-shell-dock-brightness-value]'),
+    dockBrightnessInput: shellRoot.querySelector('[data-shell-dock-brightness-input]'),
+    dockBrightnessPanelValue: shellRoot.querySelector('[data-shell-dock-brightness-panel-value]'),
+    dockStatusToggle: shellRoot.querySelector('[data-shell-dock-status-toggle]'),
+    dockStatusValue: shellRoot.querySelector('[data-shell-dock-status-value]'),
+    dockPanelLabel: shellRoot.querySelector('[data-shell-dock-panel-label]'),
+    dockPanelTitle: shellRoot.querySelector('[data-shell-dock-panel-title]'),
+    dockPanels: Array.from(shellRoot.querySelectorAll?.('[data-shell-dock-panel]') ?? []),
+    dockStatusSummary: shellRoot.querySelector('[data-shell-dock-status-summary]'),
+    dockConnectionState: shellRoot.querySelector('[data-shell-dock-connection-state]'),
+    dockRuntimeHealth: shellRoot.querySelector('[data-shell-dock-runtime-health]'),
+    dockControlAuthority: shellRoot.querySelector('[data-shell-dock-control-authority]'),
+    dockNotificationsList: shellRoot.querySelector('[data-shell-dock-notifications-list]'),
     phoneMoreToggle: shellRoot.querySelector('[data-shell-more-toggle]'),
     phoneMoreBackdrop: shellRoot.querySelector('[data-shell-more-backdrop]'),
     phoneMoreSurface: shellRoot.querySelector('[data-shell-phone-more-surface]'),
@@ -78,9 +94,34 @@ function setNavigationExpandedState(context, expanded)
 function setMoreExpandedState(context, expanded)
 {
   context.shellRoot.setAttribute('data-shell-more-open', expanded ? 'true' : 'false');
-  context.phoneMoreToggle?.setAttribute('aria-expanded', expanded ? 'true' : 'false');
   setHidden(context.phoneMoreSurface, !expanded);
   setHidden(context.phoneMoreBackdrop, !expanded);
+}
+
+function setDockPanelState(context, panelName)
+{
+  const expanded = typeof panelName === 'string' && panelName.length > 0;
+  context.shellRoot.setAttribute('data-shell-dock-panel', panelName ?? '');
+  setMoreExpandedState(context, expanded);
+
+  const panelTitles = {
+    brightness: 'Brightness',
+    status: 'Status',
+    menu: 'Menu',
+  };
+  const title = panelTitles[panelName] ?? 'Menu';
+  setElementText(context.dockPanelLabel, title);
+  setElementText(context.dockPanelTitle, title);
+
+  for (const panel of context.dockPanels ?? [])
+  {
+    const isActive = panel.getAttribute?.('data-shell-dock-panel') === panelName;
+    setHidden(panel, !isActive);
+  }
+
+  context.dockBrightnessToggle?.setAttribute('aria-expanded', panelName === 'brightness' ? 'true' : 'false');
+  context.dockStatusToggle?.setAttribute('aria-expanded', panelName === 'status' ? 'true' : 'false');
+  context.phoneMoreToggle?.setAttribute('aria-expanded', panelName === 'menu' ? 'true' : 'false');
 }
 
 function syncResponsiveShellState(context)
@@ -98,10 +139,15 @@ function syncResponsiveShellState(context)
   context.documentRef.documentElement.setAttribute('data-shell-phone-nav-placement', phoneNavPlacement);
   context.documentRef.documentElement.setAttribute('data-shell-status-density', statusDensity);
 
-  if (breakpoint !== 'phone')
+  if (!isCompactBreakpoint(breakpoint))
   {
     setNavigationExpandedState(context, false);
-    setMoreExpandedState(context, false);
+    setDockPanelState(context, null);
+  }
+
+  if (breakpoint === 'tablet')
+  {
+    setNavigationExpandedState(context, false);
   }
 
   return breakpoint;
@@ -125,10 +171,12 @@ function clearPendingNavigationState(context)
 
 function getDestinationLinks(context)
 {
-  return [
-    ...Array.from(context.phoneNav?.querySelectorAll?.('[data-shell-destination-id]') ?? []),
-    ...Array.from(context.phoneMoreSurface?.querySelectorAll?.('[data-shell-destination-id]') ?? []),
-  ];
+  return Array.from(context.phoneMoreSurface?.querySelectorAll?.('[data-shell-destination-id]') ?? []);
+}
+
+function isCompactBreakpoint(breakpoint)
+{
+  return breakpoint === 'phone' || breakpoint === 'tablet';
 }
 
 function setElementText(element, value)
@@ -324,13 +372,21 @@ export function applyShellChromeState(context, nextState)
   setElementText(context.connectionState, state.connectionLabel);
   setTone(context.connectionState, state.connectionTone);
   setHidden(context.connectionState, !shouldShowConnectionPill(state));
+  setElementText(context.dockConnectionState, state.connectionLabel);
+  setTone(context.dockConnectionState, state.connectionTone);
   setElementText(context.runtimeHealth, state.runtimeLabel);
   setTone(context.runtimeHealth, state.runtimeTone);
   setHidden(context.runtimeHealth, !shouldShowRuntimePill(state));
+  setElementText(context.dockRuntimeHealth, state.runtimeLabel);
+  setTone(context.dockRuntimeHealth, state.runtimeTone);
   setElementText(context.controlAuthority, state.overrideSummary);
   setTone(context.controlAuthority, state.overrideVisible ? state.overrideTone : 'success');
   setHidden(context.controlAuthority, !shouldShowAuthorityPill(state));
+  setElementText(context.dockControlAuthority, state.overrideSummary);
+  setTone(context.dockControlAuthority, state.overrideVisible ? state.overrideTone : 'success');
   setElementText(context.compactSummary, createCompactStatusSummary(context, state));
+  setElementText(context.dockStatusSummary, state.statusSummary);
+  setElementText(context.dockStatusValue, state.statusLevel === 'healthy' ? 'Ready' : state.overrideSummary);
   setHidden(context.compactSummary, context.shellRoot.getAttribute('data-shell-status-density') !== 'compact');
   context.shellRoot.setAttribute('data-shell-status-level', state.statusLevel);
   context.shellRoot.setAttribute('data-shell-freshness-level', state.freshnessLevel);
@@ -345,6 +401,13 @@ export function applyShellChromeState(context, nextState)
     context.powerToggle.disabled = state.power === 'unknown';
     context.powerToggle.setAttribute('aria-label', state.power === 'unknown' ? 'Global power unavailable' : toggleAriaLabel);
     setElementText(context.powerToggleLabel, toggleLabel);
+    context.dockPowerToggle?.setAttribute('data-power', state.power);
+    context.dockPowerToggle?.setAttribute('aria-label', state.power === 'unknown' ? 'Global power unavailable' : toggleAriaLabel);
+    if (context.dockPowerToggle)
+    {
+      context.dockPowerToggle.disabled = state.power === 'unknown';
+    }
+    setElementText(context.dockPowerLabel, toggleLabel);
   }
 
   if (context.brightnessInput)
@@ -355,7 +418,17 @@ export function applyShellChromeState(context, nextState)
     context.brightnessInput.disabled = state.brightnessEnabled === false;
   }
 
+  if (context.dockBrightnessInput)
+  {
+    context.dockBrightnessInput.min = String(state.brightnessMin);
+    context.dockBrightnessInput.max = String(state.brightnessMax);
+    context.dockBrightnessInput.value = String(state.brightness);
+    context.dockBrightnessInput.disabled = state.brightnessEnabled === false;
+  }
+
   setElementText(context.brightnessValue, formatBrightnessPercent(state.brightness, state.brightnessMax));
+  setElementText(context.dockBrightnessValue, formatBrightnessPercent(state.brightness, state.brightnessMax));
+  setElementText(context.dockBrightnessPanelValue, formatBrightnessPercent(state.brightness, state.brightnessMax));
   renderShellNotifications(context);
   return state;
 }
@@ -377,32 +450,50 @@ function renderShellNotifications(context)
 {
   const notifications = context.shellState?.notifications ?? [];
   const list = context.notificationsList;
+  const dockList = context.dockNotificationsList;
   setHidden(list, notifications.length === 0);
   setHidden(context.notificationsRegion, notifications.length === 0);
+  setHidden(dockList, notifications.length === 0);
 
-  if (!list)
+  if (!list && !dockList)
   {
     return;
   }
 
   clearList(list);
+  clearList(dockList);
   if (!context.documentRef.createElement)
   {
-    list.items = notifications;
+    if (list)
+    {
+      list.items = notifications;
+    }
+    if (dockList)
+    {
+      dockList.items = notifications;
+    }
     return;
   }
 
   for (const notification of notifications)
   {
-    const item = context.documentRef.createElement('li');
-    item.className = 'picoled-shell__notification-item';
-    item.setAttribute('data-level', notification.level);
+    for (const targetList of [list, dockList])
+    {
+      if (!targetList)
+      {
+        continue;
+      }
 
-    const text = context.documentRef.createElement('p');
-    text.className = 'picoled-shell__notification-text';
-    text.textContent = notification.message;
-    item.appendChild(text);
-    list.appendChild(item);
+      const item = context.documentRef.createElement('li');
+      item.className = 'picoled-shell__notification-item';
+      item.setAttribute('data-level', notification.level);
+
+      const text = context.documentRef.createElement('p');
+      text.className = 'picoled-shell__notification-text';
+      text.textContent = notification.message;
+      item.appendChild(text);
+      targetList.appendChild(item);
+    }
   }
 }
 
@@ -531,6 +622,53 @@ function bindShellStatusRefresh(context)
   }, intervalMs);
 }
 
+async function submitGlobalPowerToggle(context)
+{
+  const nextPower = context.shellState?.power === 'on' ? 'off' : 'on';
+  try
+  {
+    await requestJson(GlobalLightStateEndpoint, {
+      method: 'POST',
+      body: JSON.stringify({ state: nextPower }),
+    });
+    enqueueShellNotification(context, createNotification('success', `Global power set ${nextPower}.`));
+    await refreshGlobalLightState(context);
+    setDockPanelState(context, null);
+  }
+  catch
+  {
+    enqueueShellNotification(context, createNotification('error', 'Global power update failed.'));
+  }
+}
+
+function bindBrightnessInput(input, context)
+{
+  input?.addEventListener?.('input', (event) => {
+    const value = Number(event?.target?.value ?? 0);
+    const brightnessText = formatBrightnessPercent(value, Number(input?.max ?? 255));
+    setElementText(context.brightnessValue, brightnessText);
+    setElementText(context.dockBrightnessValue, brightnessText);
+    setElementText(context.dockBrightnessPanelValue, brightnessText);
+  });
+
+  input?.addEventListener?.('change', async (event) => {
+    const brightness = Number(event?.target?.value ?? 0);
+    try
+    {
+      await requestJson(GlobalBrightnessEndpoint, {
+        method: 'POST',
+        body: JSON.stringify({ brightness }),
+      });
+      enqueueShellNotification(context, createNotification('success', `Brightness set to ${formatBrightnessPercent(brightness, Number(input?.max ?? 255))}.`));
+      await refreshGlobalLightState(context);
+    }
+    catch
+    {
+      enqueueShellNotification(context, createNotification('error', 'Brightness update failed.'));
+    }
+  });
+}
+
 export function bindShellChromeEnhancement(context)
 {
   if (context.shellRoot.getAttribute('data-shell-chrome-bound') === 'true')
@@ -542,43 +680,14 @@ export function bindShellChromeEnhancement(context)
   applyShellChromeState(context, createShellChromeState(context));
 
   context.powerToggle?.addEventListener?.('click', async () => {
-    const nextPower = context.shellState?.power === 'on' ? 'off' : 'on';
-    try
-    {
-      await requestJson(GlobalLightStateEndpoint, {
-        method: 'POST',
-        body: JSON.stringify({ state: nextPower }),
-      });
-      enqueueShellNotification(context, createNotification('success', `Global power set ${nextPower}.`));
-      await refreshGlobalLightState(context);
-    }
-    catch
-    {
-      enqueueShellNotification(context, createNotification('error', 'Global power update failed.'));
-    }
+    await submitGlobalPowerToggle(context);
+  });
+  context.dockPowerToggle?.addEventListener?.('click', async () => {
+    await submitGlobalPowerToggle(context);
   });
 
-  context.brightnessInput?.addEventListener?.('input', (event) => {
-    const value = Number(event?.target?.value ?? 0);
-    setElementText(context.brightnessValue, formatBrightnessPercent(value, Number(context.brightnessInput?.max ?? 255)));
-  });
-
-  context.brightnessInput?.addEventListener?.('change', async (event) => {
-    const brightness = Number(event?.target?.value ?? 0);
-    try
-    {
-      await requestJson(GlobalBrightnessEndpoint, {
-        method: 'POST',
-        body: JSON.stringify({ brightness }),
-      });
-      enqueueShellNotification(context, createNotification('success', `Brightness set to ${formatBrightnessPercent(brightness, Number(context.brightnessInput?.max ?? 255))}.`));
-      await refreshGlobalLightState(context);
-    }
-    catch
-    {
-      enqueueShellNotification(context, createNotification('error', 'Brightness update failed.'));
-    }
-  });
+  bindBrightnessInput(context.brightnessInput, context);
+  bindBrightnessInput(context.dockBrightnessInput, context);
 }
 
 function bindPhoneDestinationEnhancement(context)
@@ -695,13 +804,13 @@ export function bindShellFrameEnhancement(context)
 
   context.navigationToggle?.addEventListener?.('click', () => {
     const breakpoint = syncResponsiveShellState(context);
-    if (breakpoint !== 'phone')
+    if (!isCompactBreakpoint(breakpoint))
     {
       return;
     }
 
     const isOpen = context.shellRoot.getAttribute('data-shell-nav-open') === 'true';
-    setMoreExpandedState(context, false);
+    setDockPanelState(context, null);
     setNavigationExpandedState(context, !isOpen);
   });
 
@@ -709,31 +818,55 @@ export function bindShellFrameEnhancement(context)
     setNavigationExpandedState(context, false);
   });
 
-  context.phoneMoreToggle?.addEventListener?.('click', () => {
+  context.dockBrightnessToggle?.addEventListener?.('click', () => {
     const breakpoint = syncResponsiveShellState(context);
-    if (breakpoint !== 'phone')
+    if (!isCompactBreakpoint(breakpoint))
     {
       return;
     }
 
-    const isOpen = context.shellRoot.getAttribute('data-shell-more-open') === 'true';
+    const currentPanel = context.shellRoot.getAttribute('data-shell-dock-panel') ?? '';
     setNavigationExpandedState(context, false);
-    setMoreExpandedState(context, !isOpen);
+    setDockPanelState(context, currentPanel === 'brightness' ? null : 'brightness');
+  });
+
+  context.dockStatusToggle?.addEventListener?.('click', () => {
+    const breakpoint = syncResponsiveShellState(context);
+    if (!isCompactBreakpoint(breakpoint))
+    {
+      return;
+    }
+
+    const currentPanel = context.shellRoot.getAttribute('data-shell-dock-panel') ?? '';
+    setNavigationExpandedState(context, false);
+    setDockPanelState(context, currentPanel === 'status' ? null : 'status');
+  });
+
+  context.phoneMoreToggle?.addEventListener?.('click', () => {
+    const breakpoint = syncResponsiveShellState(context);
+    if (!isCompactBreakpoint(breakpoint))
+    {
+      return;
+    }
+
+    const currentPanel = context.shellRoot.getAttribute('data-shell-dock-panel') ?? '';
+    setNavigationExpandedState(context, false);
+    setDockPanelState(context, currentPanel === 'menu' ? null : 'menu');
   });
 
   context.phoneMoreBackdrop?.addEventListener?.('click', () => {
-    setMoreExpandedState(context, false);
+    setDockPanelState(context, null);
   });
 
   context.phoneMoreDismiss?.addEventListener?.('click', () => {
-    setMoreExpandedState(context, false);
+    setDockPanelState(context, null);
   });
 
   context.documentRef.addEventListener?.('keydown', (event) => {
     if (event.key === 'Escape')
     {
       setNavigationExpandedState(context, false);
-      setMoreExpandedState(context, false);
+      setDockPanelState(context, null);
     }
   });
 

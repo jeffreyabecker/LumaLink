@@ -438,6 +438,89 @@ body {
   display: none;
 }
 
+.picoled-shell__dock {
+  gap: 8px;
+}
+
+.picoled-shell__dock-action {
+  display: inline-flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 48px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: rgba(8, 14, 22, 0.76);
+  color: var(--ink);
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.picoled-shell__dock-action[data-power='on'],
+.picoled-shell__dock-action.is-current,
+.picoled-shell__dock-action[aria-expanded='true'] {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: var(--accent-line);
+}
+
+.picoled-shell__dock-action[data-power='off'] {
+  background: var(--warm-soft);
+  color: var(--warm);
+  border-color: var(--warm-line);
+}
+
+.picoled-shell__dock-action-label,
+.picoled-shell__dock-action-value {
+  line-height: 1;
+}
+
+.picoled-shell__dock-action-value {
+  color: var(--muted);
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.picoled-shell__dock-panel-surface {
+  bottom: 88px;
+}
+
+.picoled-shell__dock-panel {
+  display: grid;
+  gap: 14px;
+}
+
+.picoled-shell__dock-panel[hidden] {
+  display: none;
+}
+
+.picoled-shell__dock-brightness-panel {
+  display: grid;
+  gap: 12px;
+}
+
+.picoled-shell__dock-brightness-input {
+  width: 100%;
+}
+
+.picoled-shell__dock-status-summary {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.picoled-shell__dock-status-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.picoled-shell__dock-status-notifications {
+  justify-content: flex-start;
+}
+
 .picoled-shell__phone-nav-links {
   flex: 1 1 auto;
   min-width: 0;
@@ -1199,10 +1282,37 @@ input[type='number'] {
   }
 }
 
-@media (max-width: 720px) {
+@media (max-width: 1024px) {
   .picoled-shell {
     padding-bottom: 116px;
   }
+
+  .picoled-shell__phone-nav {
+    display: flex;
+    position: fixed;
+    left: 10px;
+    right: 10px;
+    bottom: 10px;
+    align-items: stretch;
+    padding: 10px;
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    background: rgba(255, 250, 243, 0.96);
+    backdrop-filter: blur(18px);
+    box-shadow: var(--shadow);
+    z-index: 60;
+  }
+
+  .picoled-shell__phone-more-backdrop:not([hidden]) {
+    display: block;
+  }
+
+  .picoled-shell__phone-more-surface:not([hidden]) {
+    display: block;
+  }
+}
+
+@media (max-width: 720px) {
 
   .picoled-shell__chrome,
   .picoled-shell__page {
@@ -1308,22 +1418,6 @@ input[type='number'] {
     pointer-events: auto;
   }
 
-  .picoled-shell__phone-nav {
-    display: flex;
-    position: fixed;
-    left: 10px;
-    right: 10px;
-    bottom: 10px;
-    align-items: stretch;
-    padding: 10px;
-    border: 1px solid var(--line);
-    border-radius: 24px;
-    background: rgba(255, 250, 243, 0.96);
-    backdrop-filter: blur(18px);
-    box-shadow: var(--shadow);
-    z-index: 60;
-  }
-
   .picoled-shell__destination-list--bottom {
     gap: 8px;
   }
@@ -1332,14 +1426,6 @@ input[type='number'] {
   .picoled-shell__phone-more-toggle {
     min-height: 48px;
     font-size: 0.88rem;
-  }
-
-  .picoled-shell__phone-more-backdrop:not([hidden]) {
-    display: block;
-  }
-
-  .picoled-shell__phone-more-surface:not([hidden]) {
-    display: block;
   }
 
   .picoled-shell[data-shell-status-density='compact'] .picoled-shell__status-label {

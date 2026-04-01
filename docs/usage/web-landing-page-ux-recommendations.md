@@ -26,7 +26,7 @@ This note should be read alongside:
 - PicoLED should treat the landing page as an overview and launch surface, not as the full control editor.
 - PicoLED should keep a responsive shell, but compact breakpoints should default to a shell-owned utility-first mobile action dock, not a conventional persistent navigation bar, because Home is supposed to be a curated low-noise launch surface.
 - A small set of elements should stay globally present: device identity, runtime status, override/conflict banner, primary navigation, power, and master brightness.
-- The backend is still missing a clean freshness strategy for live shell status and may still need a narrower dynamic shell-status projection if the current client-composed pills cannot collapse healthy state cleanly.
+- The current shell now uses a short-lived cached bootstrap, targeted refresh after local writes, and lightweight polling so healthy-state collapse can stay frontend-owned without adding a dedicated shell-status projection.
 - Composite effect browsing should feel first-class in the main frontend, while composite authoring should remain an advanced tool.
 
 ## Current Shell Concerns And Revised Direction
@@ -71,6 +71,13 @@ The global shell policy for that dock should be:
 
 These are global shell modes, not page-owned widgets. Pages may request the shell's documented dock mode, but they should not invent their own bottom-edge interaction model.
 
+Current implementation notes:
+
+- The shared `app-shell` template now renders one compact dock with four resting actions: `Power`, `Brightness`, `Status`, and `Menu`.
+- `Power` is a direct shell-owned toggle, while `Brightness`, `Status`, and `Menu` all open one shared upward panel surface rather than separate floating widgets.
+- The `Brightness` panel reuses the same global-light contract as the desktop control strip, the `Status` panel mirrors the simplified shell diagnostics, and the `Menu` panel owns compact-breakpoint route launching.
+- The older phone-only destination strip is no longer the primary compact navigation pattern. Route-destination placement remains shell metadata, but the compact runtime interaction model is the dock plus Menu panel.
+
 ### 2. The shell needs flatter visual hierarchy
 
 The current shell has too many visible frames inside frames: shell chrome, control-strip grouping, page sections, and card-level headers can stack into a matryoshka-doll layout that spends more space explaining containers than showing content.
@@ -108,6 +115,13 @@ The Phase B target should therefore be:
 - card treatment reserved for alerts, editors, or independently actionable modules,
 - spacing-token and typography cleanup that reduces the need for repeated borders and shadows.
 
+Current implementation notes:
+
+- The shared shell chrome now presents one primary framed shell surface rather than stacked heavyweight shell wrappers.
+- The control strip remains a distinct shell-owned region, but its internal status and action groups stay visually subordinate to the strip itself.
+- Shell-owned overview content such as the bootstrap Home page and generated settings landing page now defaults to open-flow sections rather than re-creating full-page chrome inside the shared page frame.
+- Compact dock panels reuse the shell's existing modal or overlay language instead of introducing another persistent card grammar at the bottom edge.
+
 ### 3. Healthy statuses should collapse instead of living as a static list
 
 The current `picoled-shell__control-group picoled-shell__control-group--status` pattern is too noisy when everything is healthy. A permanent list of "connected", "healthy", and "local control" pills is only useful when one of those values changes or becomes exceptional.
@@ -135,6 +149,13 @@ Phase C freshness policy should be:
 - First-pass shell freshness should use targeted refresh after local power and brightness writes plus lightweight polling for runtime and global-light reads while the shell is active.
 - When refresh fails, the shell should preserve the last known values but promote the status surface into an explicit stale state instead of continuing to render a healthy summary.
 
+Current implementation notes:
+
+- Healthy shell state now collapses into summary copy instead of keeping three always-visible healthy pills on screen.
+- Reconnecting, degraded, override, and stale conditions expand the shell status surfaces back into explicit pill-level detail.
+- The compact dock `Status` panel mirrors the same derived diagnostics and notification list used by the shared control strip so compact layouts do not lose exception visibility.
+- Shell notifications remain transient command and refresh feedback; they are not used as a replacement for steady-state status.
+
 ### 4. Eyebrows should be rare and semantic
 
 The current eyebrow usage is inconsistent. In some places it duplicates the visible header. In others, such as the PicoLED app title treatment, it downgrades information that should probably be the primary identity line.
@@ -153,6 +174,12 @@ Phase D title and eyebrow policy should therefore be:
 - Bootstrap Home content should use one visible page title and body copy unless a later surface adds a genuinely distinct scope label.
 - Secondary metadata such as module origin, route lineage, or mode may appear as labels when they introduce new information, but they should stay attached to the specific subsection they qualify rather than floating above the page title.
 - If a shell-owned surface needs both identity and task context, the identity should remain readable as primary content or adjacent chrome, while the task label occupies the title slot.
+
+Current implementation notes:
+
+- The shared shell header no longer renders a decorative PicoLED eyebrow above the active page title.
+- The bootstrap Home page and generated settings overview no longer duplicate their primary heading as eyebrow-plus-title pairs.
+- Dock panel headings now use one shell-owned label and title slot that changes with the active panel instead of introducing per-panel decorative eyebrow treatments.
 
 ## Streamlined Shell Guidelines
 
@@ -261,6 +288,10 @@ PicoLED is not a good fit for persistent bottom navigation as the dominant mobil
 - Desktop: shell-owned left rail plus sticky header that always shows the same power, brightness, status, and menu-entry information carried by the compact-breakpoint dock.
 - Tablet: collapsible rail plus the same utility-first dock used on phone layouts.
 - Phone: shell-owned header entry plus the utility-first dock, with route changes exposed through the dock's Menu panel and only an optional minimal destination strip if later usage proves it is worth the height.
+
+Current implementation note:
+
+- The current shell implements the compact-breakpoint route launcher through the dock's `Menu` panel and keeps desktop on the existing rail-plus-header layout without rendering the dock itself.
 
 ### Recommended primary destinations
 

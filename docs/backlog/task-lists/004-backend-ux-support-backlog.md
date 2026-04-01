@@ -64,6 +64,7 @@ This backlog does not own:
 - Keep global brightness outside the staged rendering-manager apply architecture. Brightness changes should use their own immediate control contract and immediate render-side update path.
 - Treat the new LumaWave `IPixelBus` brightness getter and setter seam as an implementation aid for backend ownership, not as the UX contract itself; PicoLED still needs one stable global brightness read or write model above the bus layer.
 - Treat composite runtime launch support as part of the main `web_frontend` UX contract, but keep composite editor capabilities separate from the everyday shell-facing runtime surface.
+- If the Segments UX needs a catalog of possible segments separate from the currently active render set, treat segment definitions as catalog data and configured render state as the active-set surface rather than auto-materializing default state entries for every catalog item.
 
 ## Phase A - Contract Definition And Ownership Boundaries
 
@@ -116,6 +117,16 @@ This backlog does not own:
 | UXB-21 | todo | Add native or integration tests for overview, diagnostics, and remaining capability discovery contracts | UXB-07, UXB-14 | Tests cover success, validation failure, representative override cases, and any remaining overview or capability projection behavior not already covered by the landed global brightness, generated discovery refresh, and buffered rendering apply or discard tests |
 | UXB-22 | todo | Update architecture and usage docs after the contracts land | UXB-17, UXB-20, UXB-21 | The docs describe the implemented ownership boundaries, contract ids, and transport surfaces instead of only the proposed UX target |
 
+## Phase F - Segment Catalog And Sparse Active-Set Semantics
+
+| ID | Status | Task | Depends On | Definition of Done |
+|---|---|---|---|---|
+| UXB-23 | todo | Define the ownership and contract semantics for segment catalog entries versus the active render set | UXB-04, UXB-04A | The docs explicitly define segment definitions as the catalog of possible segments, configured render state as the active render-set surface, and missing render state as meaning a segment is not currently active rather than meaning default active state |
+| UXB-24 | todo | Remove RenderingManager normalization that auto-materializes default render state for catalog-only segments | UXB-23 | `RenderingManager::begin()` and catalog-management flows stop creating default configured segment entries for every defined segment, and startup preserves catalog-only segment definitions without implicitly activating them |
+| UXB-24A | todo | Auto-create catalog and disabled segment state when `rendering.output.add` introduces a new output | UXB-23, UXB-24 | Handling `rendering.output.add` creates the corresponding segment definition automatically, creates a default segment-state entry for that segment with `enabled = false`, and keeps the new output discoverable without implicitly activating rendering |
+| UXB-25 | todo | Align rendering mutation semantics with explicit activation and deactivation against the segment catalog | UXB-23, UXB-24 | `rendering.segment-state.upsert` and related staged mutations only operate on catalog-backed keys and define activation explicitly, `rendering.segment-state.remove` deactivates without deleting the catalog entry, and delete behavior for active catalog entries is documented and enforced consistently |
+| UXB-26 | todo | Add tests and document publish or query behavior for sparse active-set semantics | UXB-24, UXB-25 | Tests cover startup, activation, deactivation, and catalog-only segment behavior, and the docs describe how full-state publication, committed reads, and buffered draft flows behave when only a subset of catalog entries are active |
+
 ## Suggested Execution Order
 
 1. Define overview, diagnostics, buffered-apply, and composite-runtime summary contract shapes before writing handlers.
@@ -125,6 +136,7 @@ This backlog does not own:
 5. Land buffered rendering mutations and the required apply boundary before the Palettes page or richer client-driven editing flows depend on them.
 6. Keep capability discovery explicit so the shell can separate runtime features from advanced editor tooling.
 7. Rely on the shared message-registry and HTTP binding path rather than adding bespoke transport exposure work.
+8. Land the segment-catalog versus active-render-set semantics before the Segments UX depends on sparse activation or library-like segment browsing.
 
 ## Backlog Cross-References
 

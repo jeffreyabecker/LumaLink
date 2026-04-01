@@ -632,13 +632,12 @@ export const shellTemplateRegistry = {
       const shellRoot = findFirstElementByAttribute(templateTree, 'data-shell-root');
       const titleSlot = findFirstElementByAttribute(templateTree, 'data-shell-template-slot', 'title');
       const navigationSlot = findFirstElementByAttribute(templateTree, 'data-shell-template-slot', 'navigation');
-      const phoneBottomNavigationSlot = findFirstElementByAttribute(templateTree, 'data-shell-template-slot', 'phone-bottom-navigation');
       const phoneMoreNavigationSlot = findFirstElementByAttribute(templateTree, 'data-shell-template-slot', 'phone-more-navigation');
       const settingsEntry = findFirstElementByAttribute(templateTree, 'data-shell-settings-entry');
       const pageSlot = findFirstElementByAttribute(templateTree, 'data-shell-template-slot', 'page');
       const body = findFirstElement(templateTree, 'body');
 
-      if (!pageHeadSlotReplaced || shellRoot === null || titleSlot === null || navigationSlot === null || phoneBottomNavigationSlot === null || phoneMoreNavigationSlot === null || pageSlot === null || body === null)
+      if (!pageHeadSlotReplaced || shellRoot === null || titleSlot === null || navigationSlot === null || phoneMoreNavigationSlot === null || pageSlot === null || body === null)
       {
         throw new Error(`Template '${pageContext.shellTemplate}' is missing required shell slots.`);
       }
@@ -660,9 +659,6 @@ export const shellTemplateRegistry = {
 
       delete navigationSlot.attrs['data-shell-template-slot'];
       navigationSlot.content = cloneNodes(navigationNodes);
-
-  delete phoneBottomNavigationSlot.attrs['data-shell-template-slot'];
-  phoneBottomNavigationSlot.content = cloneNodes(phoneBottomNavigationNodes);
 
   delete phoneMoreNavigationSlot.attrs['data-shell-template-slot'];
   phoneMoreNavigationSlot.content = cloneNodes(phoneMoreNavigationNodes);

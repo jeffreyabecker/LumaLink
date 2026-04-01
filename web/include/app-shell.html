@@ -80,17 +80,42 @@
       </div>
       <section class="picoled-shell__page" data-shell-template-slot="page"></section>
     </div>
-    <nav class="picoled-shell__phone-nav" aria-label="Primary destinations" data-shell-phone-nav>
-      <div class="picoled-shell__phone-nav-links" data-shell-template-slot="phone-bottom-navigation"></div>
+    <nav class="picoled-shell__phone-nav picoled-shell__dock" aria-label="Compact shell utilities" data-shell-phone-nav>
+      <button class="picoled-shell__dock-action picoled-shell__dock-action--power" type="button" aria-label="Toggle power" data-shell-dock-power-toggle>
+        <span class="picoled-shell__power-toggle-icon" aria-hidden="true"></span>
+        <span class="picoled-shell__dock-action-label" data-shell-dock-power-label>Power</span>
+      </button>
       <button
-        class="picoled-shell__phone-more-toggle"
+        class="picoled-shell__dock-action"
         type="button"
         aria-controls="picoled-shell-phone-more-surface"
         aria-expanded="false"
-        aria-label="Open more destinations"
+        aria-label="Open brightness controls"
+        data-shell-dock-brightness-toggle
+      >
+        <span class="picoled-shell__dock-action-label">Brightness</span>
+        <span class="picoled-shell__dock-action-value" data-shell-dock-brightness-value>0%</span>
+      </button>
+      <button
+        class="picoled-shell__dock-action"
+        type="button"
+        aria-controls="picoled-shell-phone-more-surface"
+        aria-expanded="false"
+        aria-label="Open status panel"
+        data-shell-dock-status-toggle
+      >
+        <span class="picoled-shell__dock-action-label">Status</span>
+        <span class="picoled-shell__dock-action-value" data-shell-dock-status-value>Connecting</span>
+      </button>
+      <button
+        class="picoled-shell__dock-action picoled-shell__phone-more-toggle"
+        type="button"
+        aria-controls="picoled-shell-phone-more-surface"
+        aria-expanded="false"
+        aria-label="Open menu"
         data-shell-more-toggle
       >
-        More
+        <span class="picoled-shell__dock-action-label">Menu</span>
       </button>
     </nav>
     <button
@@ -102,19 +127,37 @@
     ></button>
     <section
       id="picoled-shell-phone-more-surface"
-      class="picoled-shell__phone-more-surface"
+      class="picoled-shell__phone-more-surface picoled-shell__dock-panel-surface"
       hidden
-      aria-label="More destinations"
+      aria-label="Compact shell panel"
       data-shell-phone-more-surface
     >
       <div class="picoled-shell__phone-more-header">
         <div>
-          <p class="picoled-shell__status-label">More</p>
-          <p class="picoled-shell__phone-more-title">More destinations</p>
+          <p class="picoled-shell__status-label" data-shell-dock-panel-label>Menu</p>
+          <p class="picoled-shell__phone-more-title" data-shell-dock-panel-title>Menu</p>
         </div>
         <button class="picoled-shell__phone-more-close" type="button" data-shell-more-dismiss>Close</button>
       </div>
-      <nav class="picoled-shell__phone-more-nav" aria-label="More destinations" data-shell-template-slot="phone-more-navigation"></nav>
+      <section class="picoled-shell__dock-panel" data-shell-dock-panel="brightness" hidden>
+        <label class="picoled-shell__dock-brightness-panel">
+          <span class="picoled-shell__brightness-label">Brightness</span>
+          <input class="picoled-shell__dock-brightness-input" type="range" min="0" max="255" value="0" disabled data-shell-dock-brightness-input />
+          <span class="picoled-shell__brightness-value" data-shell-dock-brightness-panel-value>0%</span>
+        </label>
+      </section>
+      <section class="picoled-shell__dock-panel" data-shell-dock-panel="status" hidden>
+        <p class="picoled-shell__dock-status-summary" data-shell-dock-status-summary>Connecting</p>
+        <div class="picoled-shell__dock-status-pills">
+          <p class="picoled-shell__status-pill" data-tone="loading" data-shell-dock-connection-state>Connecting</p>
+          <p class="picoled-shell__status-pill" data-tone="loading" data-shell-dock-runtime-health>Syncing runtime</p>
+          <p class="picoled-shell__status-pill" data-tone="success" data-shell-dock-control-authority>Local control active</p>
+        </div>
+        <ul class="picoled-shell__notifications-list picoled-shell__dock-status-notifications" hidden data-shell-dock-notifications-list></ul>
+      </section>
+      <section class="picoled-shell__dock-panel" data-shell-dock-panel="menu" hidden>
+        <nav class="picoled-shell__phone-more-nav" aria-label="Menu destinations" data-shell-template-slot="phone-more-navigation"></nav>
+      </section>
     </section>
   </div>
   <script type="module" src="/src/shellRuntime.js"></script>

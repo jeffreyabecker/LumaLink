@@ -38,7 +38,8 @@ Current implementation note:
 - Keep the shape of that shell overview source aligned with the compact model below so a later backend aggregation pass stays optional rather than mandatory.
 - The compact control strip now derives device identity from browser context, scope summary from shell page metadata, control status from `globalLight`, authority state from diagnostics summary, and shell notifications from partial-hydration or control-update outcomes without introducing shell-only backend fields.
 - Phase C keeps that frontend-owned composition path. The repo should not add a dedicated compact status read until the existing runtime and global-light reads can no longer support healthy-state collapse plus stale-state escalation.
-- First-pass freshness should use short-lived cached global-light bootstrap data, targeted refresh after local writes, and lightweight polling while the shell is active.
+- First-pass freshness now uses short-lived cached global-light bootstrap data, targeted refresh after local writes, and lightweight polling while the shell is active.
+- The same composed status and global-light projection now drives both the desktop control strip and the compact dock panels, so no dock-specific backend read is required.
 
 The shell should hydrate from one compact overview read:
 

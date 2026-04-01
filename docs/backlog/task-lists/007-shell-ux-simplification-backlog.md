@@ -123,13 +123,18 @@ Phase D completion note:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| SSX-13 | todo | Add or update tests for dock behavior, desktop header mirroring, status collapse, and simplified shell chrome | SSX-03, SSX-06, SSX-09, SSX-12 | Frontend tests cover dock trigger visibility on phone and tablet, compact panel behavior for brightness, status, and menu, desktop header mirroring of dock information, simplified status rendering, and the removal of redundant shell hierarchy where behavior is shell-owned |
-| SSX-14 | todo | Update shell and frontend docs after the simplification pass lands | SSX-13 | The repo documents the implemented simplified shell rules instead of only the first-pass responsive shell design |
+| SSX-13 | done | Add or update tests for dock behavior, desktop header mirroring, status collapse, and simplified shell chrome | SSX-03, SSX-06, SSX-09, SSX-12 | Frontend tests cover dock trigger visibility on phone and tablet, compact panel behavior for brightness, status, and menu, desktop header mirroring of dock information, simplified status rendering, and the removal of redundant shell hierarchy where behavior is shell-owned |
+| SSX-14 | done | Update shell and frontend docs after the simplification pass lands | SSX-13 | The repo documents the implemented simplified shell rules instead of only the first-pass responsive shell design |
 
 Phase E progress note:
 
-- Status-collapse and simplified shell-chrome tests now exist, but dock-trigger and desktop-header-mirroring validation still depends on the later dock implementation pass.
-- The simplification docs are substantially updated through Phases B through D, but the final closeout task remains open until the remaining shell validation scope is complete.
+- Dock-trigger, compact-panel, status-collapse, and simplified shell-chrome coverage now exists in the frontend test suite, closing the validation pass for the implemented dock model.
+- The UX, shell-architecture, and backend-contract notes now describe the landed compact dock, shared panel surface, healthy-state collapse behavior, and current desktop mirroring approach.
+
+Phase E completion note:
+
+- The shell simplification backlog is now fully closed.
+- The repo docs now describe the implemented dock model, simplified shell chrome, current status freshness strategy, and shell-owned build-time template behavior instead of leaving those points as future-facing policy only.
 
 ## Suggested Execution Order
 

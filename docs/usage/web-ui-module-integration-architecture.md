@@ -158,6 +158,13 @@ The shell should:
 - hydrate shell-owned interactive regions,
 - bind nav selection to shell-owned route and view policy.
 
+Current implementation notes:
+
+- Browser runtime enhancement now owns which compact dock panel is active and closes dock panels when the shell leaves a compact breakpoint, when the backdrop is pressed, or when `Escape` is used.
+- Shell runtime binds the dock controls to the same global-light and diagnostics reads used by the shared header or control strip instead of inventing panel-only data sources.
+- Compact notifications and status pills are mirrored into the dock `Status` panel so exception-state visibility is preserved on phone and tablet layouts.
+- Desktop header mirroring is currently satisfied by the shared shell header and control strip surfaces rather than a separate desktop-only dock abstraction.
+
 Under this model, modules contribute navigation metadata and coarse feature code, but they do not contribute HTML templates that directly rewrite shell structure.
 
 The settings area entry point should remain shell-owned even when future settings pages are module-backed. Modules may contribute pages under the `root.settings` navigation branch, but the shell owns where and how the settings-area affordance appears in shared chrome and also owns the generated `/settings/` landing page that links to those contributed settings pages.
@@ -205,12 +212,23 @@ Rules:
 - Pages do not own dock composition. A page may select from shell-defined dock modes such as `utility-first`, `contextual`, or `minimized`, but may not invent a custom bottom-edge control model.
 - Dock triggers, panel containers, and desktop header mirrors should be emitted by shell templates rather than added ad hoc by page-local markup.
 
+Current implementation notes:
+
+- `app-shell` now emits one compact dock with shell-owned triggers for `Power`, `Brightness`, `Status`, and `Menu`.
+- The shell template also emits one shared compact panel surface containing dedicated `brightness`, `status`, and `menu` panel regions rather than separate per-page bottom-edge containers.
+- The build-time transform no longer depends on a separate `phone-bottom-navigation` template slot; compact route launching is emitted inside the shell-owned `Menu` panel.
+- Route-placement metadata such as `data-shell-phone-bottom-destinations` and `data-shell-phone-more-destinations` still exists as shell policy output even though the primary compact interaction is now the dock plus panel surface.
+
 Required shell-owned metadata for emitted pages should therefore be able to express:
 
 - the selected shell template,
 - the active navigation root and page id,
 - the shell-selected compact-breakpoint dock mode,
 - whether desktop header mirroring is enabled.
+
+Current implementation note:
+
+- The current emitted shell already stamps the active navigation root and page id, compact phone-nav placement metadata, destination-group metadata, and shared shell state attributes that the browser runtime uses to manage dock panels, responsive status density, and compact navigation behavior.
 
 ### Flatter Page Framing Contract
 
