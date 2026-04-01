@@ -79,6 +79,7 @@ class RenderPipeline
     [[nodiscard]] bool deleteSegment(const DeleteSegmentRenderCommand& command);
     [[nodiscard]] bool setGlobalLightState(const SetGlobalLightStateRenderCommand& command);
     [[nodiscard]] bool setGlobalBrightness(const SetGlobalBrightnessRenderCommand& command);
+    [[nodiscard]] bool setSegmentEnabled(const SetSegmentEnabledRenderCommand& command);
     [[nodiscard]] bool setSegmentRenderMode(const SetSegmentRenderModeRenderCommand& command);
     [[nodiscard]] bool setSegmentPalette(const SetSegmentPaletteRenderCommand& command);
     [[nodiscard]] bool setSegmentEffectStage(const SetSegmentEffectStageRenderCommand& command);

@@ -622,6 +622,14 @@ pre {
   padding: 30px 0 52px;
 }
 
+#app p.eyebrow {
+  display: none;
+}
+
+#app section > h1 {
+  margin: 0;
+}
+
 .app-shell {
   display: grid;
   gap: 24px;

@@ -385,6 +385,19 @@ import { createApi as createCatalogApi } from './catalog.js';
  */
 
 /**
+ * @typedef {Object} RenderingSegmentStateEnabledSetRequest
+ * @property {string} segmentKey
+ * @property {boolean} enabled
+ */
+
+/**
+ * @typedef {Object} RenderingSegmentStateEnabledSetResponse
+ * @property {number} schemaVersion
+ * @property {number} stateVersion
+ * @property {number=} previousStateVersion
+ */
+
+/**
  * @typedef {Object} RenderingSegmentStateEffectStageRemoveRequest
  * @property {string} segmentKey
  * @property {number} stageIndex
@@ -477,6 +490,7 @@ import { createApi as createCatalogApi } from './catalog.js';
 /**
  * @typedef {Object} RenderingSegmentStateGetResponseSegment
  * @property {string} seg
+ * @property {boolean} en
  * @property {0|1|2|'off'|'effect'|'external'} rm
  * @property {string} pal
  * @property {Array<RenderingSegmentStateGetResponseSegmentPpItem>} pp
@@ -640,6 +654,7 @@ export const catalogApiManifest = {
   "renderingSegmentDefinitionGet": { messageId: "rendering.segment-definition.get", proxyPath: "rendering.segmentDefinition.get", bindingKind: "rest.GET", addressTemplate: "/rendering/segment-definition" },
   "renderingSegmentDefinitionRemove": { messageId: "rendering.segment-definition.remove", proxyPath: "rendering.segmentDefinition.remove", bindingKind: "rest.DELETE", addressTemplate: "/rendering/segment-definition" },
   "renderingSegmentStateDisplaySet": { messageId: "rendering.segment-state.display.set", proxyPath: "rendering.segmentState.display.set", bindingKind: "rest.PUT", addressTemplate: "/rendering/segment-state/display" },
+  "renderingSegmentStateEnabledSet": { messageId: "rendering.segment-state.enabled.set", proxyPath: "rendering.segmentState.enabled.set", bindingKind: "rest.PUT", addressTemplate: "/rendering/segment-state/enabled" },
   "renderingSegmentStateEffectStageRemove": { messageId: "rendering.segment-state.effect-stage.remove", proxyPath: "rendering.segmentState.effectStage.remove", bindingKind: "rest.DELETE", addressTemplate: "/rendering/segment-state/effect-stage" },
   "renderingSegmentStateEffectStageSet": { messageId: "rendering.segment-state.effect-stage.set", proxyPath: "rendering.segmentState.effectStage.set", bindingKind: "rest.PUT", addressTemplate: "/rendering/segment-state/effect-stage" },
   "renderingSegmentStateEffectStagesSet": { messageId: "rendering.segment-state.effect-stages.set", proxyPath: "rendering.segmentState.effectStages.set", bindingKind: "rest.PUT", addressTemplate: "/rendering/segment-state/effect-stages" },
@@ -674,6 +689,7 @@ export const catalogApiManifest = {
  * @property {(payload: RenderingSegmentDefinitionGetRequest) => Promise<RenderingSegmentDefinitionGetResponse>} renderingSegmentDefinitionGet - rendering.segment-definition.get [rest.GET /rendering/segment-definition]
  * @property {(payload: RenderingSegmentDefinitionRemoveRequest) => Promise<RenderingSegmentDefinitionRemoveResponse>} renderingSegmentDefinitionRemove - rendering.segment-definition.remove [rest.DELETE /rendering/segment-definition]
  * @property {(payload: RenderingSegmentStateDisplaySetRequest) => Promise<RenderingSegmentStateDisplaySetResponse>} renderingSegmentStateDisplaySet - rendering.segment-state.display.set [rest.PUT /rendering/segment-state/display]
+ * @property {(payload: RenderingSegmentStateEnabledSetRequest) => Promise<RenderingSegmentStateEnabledSetResponse>} renderingSegmentStateEnabledSet - rendering.segment-state.enabled.set [rest.PUT /rendering/segment-state/enabled]
  * @property {(payload: RenderingSegmentStateEffectStageRemoveRequest) => Promise<RenderingSegmentStateEffectStageRemoveResponse>} renderingSegmentStateEffectStageRemove - rendering.segment-state.effect-stage.remove [rest.DELETE /rendering/segment-state/effect-stage]
  * @property {(payload: RenderingSegmentStateEffectStageSetRequest) => Promise<RenderingSegmentStateEffectStageSetResponse>} renderingSegmentStateEffectStageSet - rendering.segment-state.effect-stage.set [rest.PUT /rendering/segment-state/effect-stage]
  * @property {(payload: RenderingSegmentStateEffectStagesSetRequest) => Promise<RenderingSegmentStateEffectStagesSetResponse>} renderingSegmentStateEffectStagesSet - rendering.segment-state.effect-stages.set [rest.PUT /rendering/segment-state/effect-stages]

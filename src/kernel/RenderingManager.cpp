@@ -869,6 +869,47 @@ bool RenderingManager::setSegmentRenderMode(std::string_view segmentKey, const S
     return true;
 }
 
+bool RenderingManager::setSegmentEnabled(std::string_view segmentKey, const bool enabled)
+{
+    if (!initialized_)
+    {
+        return false;
+    }
+
+    if (stagedState_.has_value())
+    {
+        return false;
+    }
+
+    const std::vector<std::string> targets = resolveSegmentMutationTargets(segmentKey);
+    if (targets.empty())
+    {
+        return false;
+    }
+
+    const std::vector<ConfiguredRenderSegmentState> previousSegments = configuredState_.segments();
+    ConfiguredRenderStateStore candidate = configuredState_;
+    bool changed = false;
+    for (const std::string& target : targets)
+    {
+        changed = candidate.setSegmentEnabled(target, enabled) || changed;
+    }
+
+    if (!changed)
+    {
+        return false;
+    }
+
+    if (!persistConfiguredState(candidate))
+    {
+        return false;
+    }
+
+    configuredState_ = std::move(candidate);
+    publishConfiguredSegmentChanges(previousSegments, configuredState_.segments());
+    return true;
+}
+
 bool RenderingManager::setSegmentPalette(std::string_view segmentKey, std::string paletteSource,
                                          std::vector<RenderPaletteParameterDto> paletteParameters)
 {
@@ -1215,6 +1256,35 @@ bool RenderingManager::stageSegmentRenderMode(std::string_view segmentKey, const
     return true;
 }
 
+bool RenderingManager::stageSegmentEnabled(std::string_view segmentKey, const bool enabled)
+{
+    if (!initialized_)
+    {
+        return false;
+    }
+
+    const std::vector<std::string> targets = resolveSegmentMutationTargets(segmentKey);
+    if (targets.empty())
+    {
+        return false;
+    }
+
+    ConfiguredRenderStateStore candidate = stagedState_.has_value() ? *stagedState_ : configuredState_;
+    bool changed = false;
+    for (const std::string& target : targets)
+    {
+        changed = candidate.setSegmentEnabled(target, enabled) || changed;
+    }
+
+    if (!changed)
+    {
+        return false;
+    }
+
+    stagedState_ = std::move(candidate);
+    return true;
+}
+
 bool RenderingManager::stageSegmentPalette(std::string_view segmentKey, std::string paletteSource,
                                            std::vector<RenderPaletteParameterDto> paletteParameters)
 {
@@ -1532,7 +1602,7 @@ void RenderingManager::publishConfiguredSegmentChanges(
     }
 
     RenderCommandBatch commands;
-    commands.reserve(previousSegments.size() + (currentSegments.size() * 8U));
+    commands.reserve(previousSegments.size() + (currentSegments.size() * 9U));
 
     for (const ConfiguredRenderSegmentState& previousSegment : previousSegments)
     {
@@ -1552,16 +1622,24 @@ void RenderingManager::publishConfiguredSegmentChanges(
             continue;
         }
 
+        const bool enabledChanged = previousSegment->enabled != currentSegment.enabled;
         const bool renderModeChanged = previousSegment->renderMode != currentSegment.renderMode;
         const bool paletteChanged = previousSegment->paletteSource != currentSegment.paletteSource;
         const bool paletteParametersChanged = previousSegment->paletteParameters != currentSegment.paletteParameters;
         const bool effectStagesChanged = previousSegment->effectStages != currentSegment.effectStages;
         const bool hasTopologyDefinition = hasSegmentDefinition(currentSegment.segmentKey);
         if (hasTopologyDefinition &&
-            (renderModeChanged || paletteChanged || paletteParametersChanged || effectStagesChanged))
+            (enabledChanged || renderModeChanged || paletteChanged || paletteParametersChanged ||
+             effectStagesChanged))
         {
             appendSegmentSnapshot(currentSegment, commands);
             continue;
+        }
+
+        if (enabledChanged)
+        {
+            commands.push_back(
+                std::make_unique<SetSegmentEnabledRenderCommand>(currentSegment.segmentKey, currentSegment.enabled));
         }
 
         if (renderModeChanged)
@@ -1816,6 +1894,7 @@ ConfiguredRenderSegmentState RenderingManager::toConfiguredRenderSegment(const S
 {
     ConfiguredRenderSegmentState segment;
     segment.segmentKey = config.segmentKey;
+    segment.enabled = config.enabled;
     segment.renderMode = config.renderMode;
     segment.paletteSource = config.paletteSource;
     segment.paletteParameters.reserve(config.paletteParameters.size());
@@ -1853,6 +1932,7 @@ SegmentRenderStateConfig RenderingManager::toSegmentRenderStateConfig(const Conf
 {
     SegmentRenderStateConfig entry;
     entry.segmentKey = segment.segmentKey;
+    entry.enabled = segment.enabled;
     entry.renderMode = segment.renderMode;
     entry.paletteSource = segment.paletteSource;
     entry.paletteParameters.reserve(segment.paletteParameters.size());

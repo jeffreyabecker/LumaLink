@@ -49,6 +49,7 @@ class RenderingManager
     [[nodiscard]] bool upsertSegment(ConfiguredRenderSegmentState segment);
     [[nodiscard]] bool removeSegment(std::string_view segmentKey);
     [[nodiscard]] bool clear();
+    [[nodiscard]] bool setSegmentEnabled(std::string_view segmentKey, bool enabled);
     [[nodiscard]] bool setSegmentRenderMode(std::string_view segmentKey, SegmentRenderMode renderMode);
     [[nodiscard]] bool setSegmentPalette(std::string_view segmentKey, std::string paletteSource,
                                          std::vector<RenderPaletteParameterDto> paletteParameters = {});
@@ -61,6 +62,7 @@ class RenderingManager
     [[nodiscard]] bool stageSegment(ConfiguredRenderSegmentState segment);
     [[nodiscard]] bool stageRemoveSegment(std::string_view segmentKey);
     [[nodiscard]] bool stageClearSegments();
+    [[nodiscard]] bool stageSegmentEnabled(std::string_view segmentKey, bool enabled);
     [[nodiscard]] bool stageSegmentRenderMode(std::string_view segmentKey, SegmentRenderMode renderMode);
     [[nodiscard]] bool stageSegmentPalette(std::string_view segmentKey, std::string paletteSource,
                                            std::vector<RenderPaletteParameterDto> paletteParameters = {});

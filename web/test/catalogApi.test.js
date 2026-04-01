@@ -2,6 +2,16 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { createApi } from '../src/api/catalog.js';
+import { catalogApiManifest } from '../src/api/catalog.api-spec.js';
+
+test('catalog api spec exposes segment enabled toggle', () => {
+  assert.deepEqual(catalogApiManifest.renderingSegmentStateEnabledSet, {
+    messageId: 'rendering.segment-state.enabled.set',
+    proxyPath: 'rendering.segmentState.enabled.set',
+    bindingKind: 'rest.PUT',
+    addressTemplate: '/rendering/segment-state/enabled',
+  });
+});
 
 test('createApi returns a usable proxy without being treated as a thenable', async () => {
   const responses = [

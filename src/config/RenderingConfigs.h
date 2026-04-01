@@ -88,6 +88,7 @@ struct RenderEffectStageConfig
 struct SegmentRenderStateConfig
 {
     std::string segmentKey;
+    bool enabled = true;
     SegmentRenderMode renderMode = SegmentRenderMode::Effect;
     std::string paletteSource{};
     std::vector<RenderPaletteParameterConfig> paletteParameters;
@@ -95,7 +96,7 @@ struct SegmentRenderStateConfig
 
     [[nodiscard]] bool operator==(const SegmentRenderStateConfig& other) const
     {
-        return segmentKey == other.segmentKey && renderMode == other.renderMode &&
+        return segmentKey == other.segmentKey && enabled == other.enabled && renderMode == other.renderMode &&
                paletteSource == other.paletteSource && paletteParameters == other.paletteParameters &&
                effectStages == other.effectStages;
     }

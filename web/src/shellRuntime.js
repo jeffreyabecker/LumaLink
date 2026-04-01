@@ -1,6 +1,6 @@
 import './styles.css';
 import { resolvePhoneNavPlacement, resolveShellArea } from './shellRoots.js';
-import { readShellOverview } from './shellOverview.js';
+import { readShellOverview, writeCachedShellGlobalLight } from './shellOverview.js';
 
 export { resolveShellArea } from './shellRoots.js';
 export { resolvePhoneNavPlacement } from './shellRoots.js';
@@ -395,6 +395,7 @@ async function refreshGlobalLightState(context)
   try
   {
     const globalLight = await requestJson(GlobalLightEndpoint);
+    writeCachedShellGlobalLight(globalLight, context.windowRef?.sessionStorage ?? globalThis.sessionStorage);
     applyShellChromeState(context, {
       power: globalLight?.power ?? 'unknown',
       brightness: globalLight?.brightness ?? 0,

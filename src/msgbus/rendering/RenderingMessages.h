@@ -303,6 +303,9 @@ inline constexpr std::string_view DeleteRenderingSegmentStateMessageJsonSchema =
 inline constexpr std::string_view PutRenderingSegmentStateRenderModeMessageJsonSchema =
     R"json({"type":"object","required":["segmentKey","renderMode"],"properties":{"segmentKey":{"type":"string"},"renderMode":{"type":"string","enum":["off","effect","external"]}}})json";
 
+inline constexpr std::string_view PutRenderingSegmentStateEnabledMessageJsonSchema =
+    R"json({"type":"object","required":["segmentKey","enabled"],"properties":{"segmentKey":{"type":"string"},"enabled":{"type":"boolean"}}})json";
+
 inline constexpr std::string_view PutRenderingSegmentStatePaletteMessageJsonSchema =
     R"json({"type":"object","required":["segmentKey","paletteSource"],"properties":{"segmentKey":{"type":"string"},"paletteSource":{"type":"string"},"paletteParameters":{"type":"array","items":{"type":"object","required":["id","val"],"properties":{"id":{"type":"string"},"val":{"oneOf":[{"type":"boolean"},{"type":"string"},{"type":"integer"},{"type":"number"}]}}}}}})json";
 
@@ -407,6 +410,17 @@ struct PutRenderingSegmentStateRenderModeMessage
 
     std::string segmentKey;
     std::string renderMode;
+};
+
+struct PutRenderingSegmentStateEnabledMessage
+{
+    static constexpr std::string_view MessageId = "rendering.segment-state.enabled.set";
+    static constexpr std::string_view JsonSchema = Detail::PutRenderingSegmentStateEnabledMessageJsonSchema;
+
+    using Result = RenderingMutationResponse;
+
+    std::string segmentKey;
+    bool enabled = true;
 };
 
 struct PutRenderingSegmentStatePaletteMessage

@@ -20,15 +20,16 @@ enum class RenderStateChange : uint32_t
     None = 0,
     SegmentAdded = 1U << 0,
     SegmentRemoved = 1U << 1,
-    RenderMode = 1U << 2,
-    PaletteParameters = 1U << 3,
-    PaletteSelection = 1U << 4,
-    EffectSelection = 1U << 5,
-    EffectParameters = 1U << 6,
-    OverlaySelection = 1U << 7,
-    OverlayParameters = 1U << 8,
-    OutputTopology = 1U << 9,
-    SegmentTopology = 1U << 10,
+    SegmentEnabled = 1U << 2,
+    RenderMode = 1U << 3,
+    PaletteParameters = 1U << 4,
+    PaletteSelection = 1U << 5,
+    EffectSelection = 1U << 6,
+    EffectParameters = 1U << 7,
+    OverlaySelection = 1U << 8,
+    OverlayParameters = 1U << 9,
+    OutputTopology = 1U << 10,
+    SegmentTopology = 1U << 11,
 };
 
 inline constexpr RenderStateChange operator|(const RenderStateChange lhs, const RenderStateChange rhs)
@@ -107,6 +108,7 @@ struct ConfiguredRenderEffectStage
 struct ConfiguredRenderSegmentState
 {
     std::string segmentKey{};
+    bool enabled = true;
     SegmentRenderMode renderMode = SegmentRenderMode::Effect;
     std::string paletteSource{};
     std::vector<RenderPaletteParameterDto> paletteParameters{};

@@ -15,6 +15,11 @@ namespace PicoLED
 {
     RenderStateChange changeMask = RenderStateChange::None;
 
+    if (current.enabled != updated.enabled)
+    {
+        changeMask |= RenderStateChange::SegmentEnabled;
+    }
+
     if (current.renderMode != updated.renderMode)
     {
         changeMask |= RenderStateChange::RenderMode;
@@ -71,6 +76,7 @@ class ConfiguredRenderStateStore
         }
 
         existing->renderMode = segment.renderMode;
+        existing->enabled = segment.enabled;
         existing->paletteSource = std::move(segment.paletteSource);
         existing->paletteParameters = std::move(segment.paletteParameters);
         existing->effectStages = std::move(segment.effectStages);
@@ -116,6 +122,19 @@ class ConfiguredRenderStateStore
 
         ConfiguredRenderSegmentState updated = *segment;
         updated.renderMode = renderMode;
+        return upsertSegment(std::move(updated));
+    }
+
+    [[nodiscard]] bool setSegmentEnabled(std::string_view segmentKey, const bool enabled)
+    {
+        ConfiguredRenderSegmentState* segment = findSegmentMutable(segmentKey);
+        if (segment == nullptr)
+        {
+            return false;
+        }
+
+        ConfiguredRenderSegmentState updated = *segment;
+        updated.enabled = enabled;
         return upsertSegment(std::move(updated));
     }
 

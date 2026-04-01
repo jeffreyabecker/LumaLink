@@ -54,6 +54,7 @@ using PicoLED::SegmentRunConfig;
 using PicoLED::ServiceRegistry;
 using PicoLED::SetGlobalBrightnessRenderCommand;
 using PicoLED::SetSegmentDisplayRenderCommand;
+using PicoLED::SetSegmentEnabledRenderCommand;
 using PicoLED::Render::BaseEffect;
 using PicoLED::Test::HostFsFixture;
 using PicoLED::Test::StripOutputOptions;
@@ -694,6 +695,125 @@ void test_render_pipeline_keeps_rendering_when_output_is_busy()
     TEST_ASSERT_EQUAL_UINT32(0, busPtr->showCount());
 }
 
+void test_render_pipeline_skips_rendering_for_disabled_segments()
+{
+    HostFsFixture fixture;
+    writeDefaultCatalog(fixture);
+    ConfigurationManager configurationManager(fixture.filesystem(), fixture.configRoot().c_str());
+    EffectManager effectManager;
+    PaletteCatalogStore paletteManager;
+    RenderingManager renderingManager(configurationManager);
+    RenderQueueFixture renderQueue(renderingManager);
+
+    TEST_ASSERT_TRUE(configurationManager.begin());
+    TEST_ASSERT_TRUE(paletteManager.begin());
+    TEST_ASSERT_TRUE(renderingManager.begin());
+
+    CountingEffect* countingEffectPtr = nullptr;
+    TEST_ASSERT_TRUE(effectManager.registerEffect(makeEffectRegistration("counting",
+                                                                         [&countingEffectPtr]()
+                                                                         {
+                                                                             auto effect =
+                                                                                 std::make_unique<CountingEffect>(1);
+                                                                             countingEffectPtr = effect.get();
+                                                                             return effect;
+                                                                         })));
+
+    OutputFactory outputFactory;
+    RenderPipeline pipeline(renderQueue.queue, outputFactory, &effectManager, &paletteManager);
+    FakePixelBus* busPtr = adoptFakeBus(pipeline, "main", 3);
+
+    ConfiguredRenderSegmentState configuredSegment = makeConfiguredSegment("main", "aurora", "counting");
+    configuredSegment.enabled = false;
+    TEST_ASSERT_TRUE(renderingManager.upsertSegment(configuredSegment));
+
+    TEST_ASSERT_TRUE(pipeline.loop());
+
+    TEST_ASSERT_NOT_NULL(countingEffectPtr);
+    TEST_ASSERT_EQUAL_UINT32(0, countingEffectPtr->renderCount);
+    TEST_ASSERT_TRUE(busPtr->pixels()[0] == PicoLED::Color{});
+    TEST_ASSERT_TRUE(busPtr->pixels()[1] == PicoLED::Color{});
+    TEST_ASSERT_TRUE(busPtr->pixels()[2] == PicoLED::Color{});
+}
+
+void test_render_pipeline_clears_pixels_when_segment_transitions_to_disabled()
+{
+    HostFsFixture fixture;
+    writeDefaultCatalog(fixture);
+    ConfigurationManager configurationManager(fixture.filesystem(), fixture.configRoot().c_str());
+    EffectManager effectManager;
+    PaletteCatalogStore paletteManager;
+    RenderingManager renderingManager(configurationManager);
+    RenderQueueFixture renderQueue(renderingManager);
+
+    TEST_ASSERT_TRUE(configurationManager.begin());
+    TEST_ASSERT_TRUE(paletteManager.begin());
+    TEST_ASSERT_TRUE(renderingManager.begin());
+    TEST_ASSERT_TRUE(effectManager.registerEffect(makeEffectRegistration(
+        "solid-red", []() { return std::make_unique<SolidColorEffect>(PicoLED::Color{2000, 0, 0, 0, 0}, 16); })));
+
+    OutputFactory outputFactory;
+    RenderPipeline pipeline(renderQueue.queue, outputFactory, &effectManager, &paletteManager);
+    FakePixelBus* busPtr = adoptFakeBus(pipeline, "main", 2);
+    const PicoLED::Color expectedColor{2000, 0, 0, 0, 0};
+
+    TEST_ASSERT_TRUE(renderingManager.upsertSegment(makeConfiguredSegment("main", "aurora", "solid-red")));
+    TEST_ASSERT_TRUE(pipeline.loop());
+    TEST_ASSERT_TRUE(busPtr->pixels()[0] == expectedColor);
+    TEST_ASSERT_TRUE(busPtr->pixels()[1] == expectedColor);
+
+    TEST_ASSERT_TRUE(renderingManager.setSegmentEnabled("main", false));
+    TEST_ASSERT_TRUE(pipeline.loop());
+
+    TEST_ASSERT_TRUE(busPtr->pixels()[0] == PicoLED::Color{});
+    TEST_ASSERT_TRUE(busPtr->pixels()[1] == PicoLED::Color{});
+}
+
+void test_render_pipeline_renders_again_after_segment_transitions_to_enabled()
+{
+    HostFsFixture fixture;
+    writeDefaultCatalog(fixture);
+    ConfigurationManager configurationManager(fixture.filesystem(), fixture.configRoot().c_str());
+    EffectManager effectManager;
+    PaletteCatalogStore paletteManager;
+    RenderingManager renderingManager(configurationManager);
+    RenderQueueFixture renderQueue(renderingManager);
+
+    TEST_ASSERT_TRUE(configurationManager.begin());
+    TEST_ASSERT_TRUE(paletteManager.begin());
+    TEST_ASSERT_TRUE(renderingManager.begin());
+
+    CountingEffect* countingEffectPtr = nullptr;
+    TEST_ASSERT_TRUE(effectManager.registerEffect(makeEffectRegistration("counting",
+                                                                         [&countingEffectPtr]()
+                                                                         {
+                                                                             auto effect =
+                                                                                 std::make_unique<CountingEffect>(1);
+                                                                             countingEffectPtr = effect.get();
+                                                                             return effect;
+                                                                         })));
+
+    OutputFactory outputFactory;
+    RenderPipeline pipeline(renderQueue.queue, outputFactory, &effectManager, &paletteManager);
+    FakePixelBus* busPtr = adoptFakeBus(pipeline, "main", 2);
+
+    ConfiguredRenderSegmentState configuredSegment = makeConfiguredSegment("main", "aurora", "counting");
+    configuredSegment.enabled = false;
+    TEST_ASSERT_TRUE(renderingManager.upsertSegment(configuredSegment));
+    TEST_ASSERT_TRUE(pipeline.loop());
+
+    TEST_ASSERT_NOT_NULL(countingEffectPtr);
+    TEST_ASSERT_EQUAL_UINT32(0, countingEffectPtr->renderCount);
+    TEST_ASSERT_TRUE(busPtr->pixels()[0] == PicoLED::Color{});
+
+    TEST_ASSERT_TRUE(renderingManager.setSegmentEnabled("main", true));
+    TEST_ASSERT_TRUE(pipeline.loop());
+
+    TEST_ASSERT_EQUAL_UINT32(1, countingEffectPtr->renderCount);
+    const PicoLED::Color expectedFirstRender{1, 0, 0, 0, 0};
+    TEST_ASSERT_TRUE(busPtr->pixels()[0] == expectedFirstRender);
+}
+
 void test_render_pipeline_samples_selected_static_palette_through_default_effect()
 {
     HostFsFixture fixture;
@@ -1106,6 +1226,36 @@ void test_rendering_manager_publishes_related_segment_mutations_as_single_batch(
     TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(effectStageCommand->effectStage.parameterValues.size()));
     TEST_ASSERT_EQUAL_STRING("speed", effectStageCommand->effectStage.parameterValues[0].id.c_str());
     TEST_ASSERT_FALSE(renderQueue.queue.tryDequeue(commands));
+}
+
+void test_rendering_manager_publishes_segment_enabled_mutation_as_render_command()
+{
+    HostFsFixture fixture;
+    writeDefaultCatalog(fixture);
+    ConfigurationManager configurationManager(fixture.filesystem(), fixture.configRoot().c_str());
+    PaletteCatalogStore paletteManager;
+    RenderingManager renderingManager(configurationManager);
+    RenderQueueFixture renderQueue(renderingManager);
+
+    TEST_ASSERT_TRUE(configurationManager.begin());
+    TEST_ASSERT_TRUE(paletteManager.begin());
+    TEST_ASSERT_TRUE(renderingManager.begin());
+    TEST_ASSERT_TRUE(renderingManager.upsertSegment(makeConfiguredSegment("main", "aurora")));
+
+    renderQueue.queue.clear();
+
+    TEST_ASSERT_TRUE(renderingManager.setSegmentEnabled("main", false));
+    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(renderQueue.queue.count()));
+
+    RenderCommandBatch commands;
+    TEST_ASSERT_TRUE(renderQueue.queue.tryDequeue(commands));
+    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(commands.size()));
+    TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(RenderCommandType::SetSegmentEnabled),
+                            static_cast<uint8_t>(commands[0]->typeCode()));
+
+    const auto* enabledCommand = static_cast<const SetSegmentEnabledRenderCommand*>(commands[0].get());
+    TEST_ASSERT_EQUAL_STRING("main", enabledCommand->segmentKey.c_str());
+    TEST_ASSERT_FALSE(enabledCommand->enabled);
 }
 
 void test_rendering_manager_set_segment_effect_stages_preserves_stage_order()
@@ -1811,6 +1961,9 @@ static int runUnitySuite()
     RUN_TEST(test_render_pipeline_renders_on_fixed_tick_schedule);
     RUN_TEST(test_render_pipeline_renders_multiple_registered_segments_per_frame);
     RUN_TEST(test_render_pipeline_keeps_rendering_when_output_is_busy);
+    RUN_TEST(test_render_pipeline_skips_rendering_for_disabled_segments);
+    RUN_TEST(test_render_pipeline_clears_pixels_when_segment_transitions_to_disabled);
+    RUN_TEST(test_render_pipeline_renders_again_after_segment_transitions_to_enabled);
     RUN_TEST(test_render_pipeline_samples_selected_static_palette_through_default_effect);
     RUN_TEST(test_render_pipeline_refreshes_generator_backed_palette_between_frames);
     RUN_TEST(test_render_pipeline_recreates_default_effect_when_segment_effect_is_reset);
@@ -1819,6 +1972,7 @@ static int runUnitySuite()
     RUN_TEST(test_render_pipeline_applies_overlay_after_base_effect);
     RUN_TEST(test_render_pipeline_applies_overlay_phase_offset_fraction);
     RUN_TEST(test_rendering_manager_publishes_related_segment_mutations_as_single_batch);
+    RUN_TEST(test_rendering_manager_publishes_segment_enabled_mutation_as_render_command);
     RUN_TEST(test_rendering_manager_set_segment_effect_stages_preserves_stage_order);
     RUN_TEST(test_rendering_manager_publishes_overlay_mutations_as_segment_snapshots);
     RUN_TEST(test_rendering_manager_emits_self_sufficient_runtime_mutation_commands);

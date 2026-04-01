@@ -24,7 +24,7 @@ static constexpr auto SegmentDefinitionConfigSchema = StaticSchemaString{
     R"json({"type":"object","required":["ttl","id","runs"],"properties":{"ttl":{"type":"string"},"id":{"type":"string"},"runs":{"type":"array","items":{"type":"object","required":["out","ps","pl"],"properties":{"out":{"type":"string"},"ps":{"type":"integer","minimum":0},"pl":{"type":"integer","minimum":0}}}}}})json"};
 
 static constexpr auto SegmentRenderStateConfigSchema = StaticSchemaString{
-    R"json({"type":"object","required":["seg","rm","pal","pp","stg"],"properties":{"seg":{"type":"string"},"rm":{"oneOf":[{"type":"integer","enum":[0,1,2]},{"type":"string","enum":["off","effect","external"]}]},"pal":{"type":"string"},"pp":{"type":"array","items":{"type":"object","required":["id","val"],"properties":{"id":{"type":"string"},"val":{"oneOf":[{"type":"boolean"},{"type":"string"},{"type":"integer"},{"type":"number"}]}}}},"stg":{"type":"array","items":{"type":"object","required":["eid","en","prm"],"properties":{"eid":{"type":"string"},"en":{"type":"boolean"},"prm":{"type":"array","items":{"type":"object","required":["id","val"],"properties":{"id":{"type":"string"},"val":{"oneOf":[{"type":"boolean"},{"type":"string"},{"type":"integer"},{"type":"number"}]}}}}}}}}})json"};
+    R"json({"type":"object","required":["seg","en","rm","pal","pp","stg"],"properties":{"seg":{"type":"string"},"en":{"type":"boolean"},"rm":{"oneOf":[{"type":"integer","enum":[0,1,2]},{"type":"string","enum":["off","effect","external"]}]},"pal":{"type":"string"},"pp":{"type":"array","items":{"type":"object","required":["id","val"],"properties":{"id":{"type":"string"},"val":{"oneOf":[{"type":"boolean"},{"type":"string"},{"type":"integer"},{"type":"number"}]}}}},"stg":{"type":"array","items":{"type":"object","required":["eid","en","prm"],"properties":{"eid":{"type":"string"},"en":{"type":"boolean"},"prm":{"type":"array","items":{"type":"object","required":["id","val"],"properties":{"id":{"type":"string"},"val":{"oneOf":[{"type":"boolean"},{"type":"string"},{"type":"integer"},{"type":"number"}]}}}}}}}}})json"};
 
 static constexpr auto SegmentDefinitionReadModelSchema =
     StaticSchemaString{
@@ -498,6 +498,9 @@ inline void writeRenderEffectStageConfig(JsonObject& json, const RenderEffectSta
 {
     SegmentRenderStateConfig config;
     config.segmentKey = json[RenderStateJsonKeys::SegmentKey] | "";
+    config.enabled = json[RenderStateJsonKeys::Enabled].isNull()
+                         ? true
+                         : static_cast<bool>(json[RenderStateJsonKeys::Enabled] | true);
 
     SegmentRenderMode renderMode = SegmentRenderMode::Effect;
     const JsonVariantConst renderModeJson = json[RenderStateJsonKeys::RenderMode].as<JsonVariantConst>();
@@ -509,15 +512,10 @@ inline void writeRenderEffectStageConfig(JsonObject& json, const RenderEffectSta
         {
             renderMode = static_cast<SegmentRenderMode>(storedValue);
         }
-        else
-        {
-            renderMode =
-                (json[RenderStateJsonKeys::Enabled] | true) ? SegmentRenderMode::Effect : SegmentRenderMode::Off;
-        }
     }
     else if (!tryParseSegmentRenderMode(renderModeJson | "", renderMode))
     {
-        renderMode = (json[RenderStateJsonKeys::Enabled] | true) ? SegmentRenderMode::Effect : SegmentRenderMode::Off;
+        renderMode = SegmentRenderMode::Effect;
     }
 
     config.renderMode = renderMode;
@@ -578,6 +576,7 @@ inline void writeRenderEffectStageConfig(JsonObject& json, const RenderEffectSta
 inline void writeSegmentRenderStateConfig(JsonObject& json, const SegmentRenderStateConfig& config)
 {
     json[RenderStateJsonKeys::SegmentKey] = config.segmentKey.c_str();
+    json[RenderStateJsonKeys::Enabled] = config.enabled;
     json[RenderStateJsonKeys::RenderMode] = static_cast<uint8_t>(config.renderMode);
     json[RenderStateJsonKeys::PaletteSource] = config.paletteSource.c_str();
 

@@ -1,5 +1,70 @@
 const RuntimeStatusEndpoint = '/api/system/runtime/status';
 const GlobalLightEndpoint = '/api/system/global-light';
+const ShellGlobalLightCacheKey = 'picoled:shell:global-light:v1';
+
+function getStorage(storage = globalThis.sessionStorage)
+{
+  if (!storage || typeof storage.getItem !== 'function' || typeof storage.setItem !== 'function')
+  {
+    return null;
+  }
+
+  return storage;
+}
+
+function isValidGlobalLightSnapshot(snapshot)
+{
+  return Boolean(snapshot)
+    && typeof snapshot === 'object'
+    && typeof snapshot.power === 'string'
+    && Number.isFinite(snapshot.brightness)
+    && typeof snapshot.brightnessRange === 'object'
+    && Number.isFinite(snapshot.brightnessRange?.min)
+    && Number.isFinite(snapshot.brightnessRange?.max);
+}
+
+export function readCachedShellGlobalLight(storage = globalThis.sessionStorage)
+{
+  const activeStorage = getStorage(storage);
+  if (!activeStorage)
+  {
+    return null;
+  }
+
+  try
+  {
+    const rawValue = activeStorage.getItem(ShellGlobalLightCacheKey);
+    if (!rawValue)
+    {
+      return null;
+    }
+
+    const parsed = JSON.parse(rawValue);
+    return isValidGlobalLightSnapshot(parsed) ? parsed : null;
+  }
+  catch
+  {
+    return null;
+  }
+}
+
+export function writeCachedShellGlobalLight(snapshot, storage = globalThis.sessionStorage)
+{
+  const activeStorage = getStorage(storage);
+  if (!activeStorage || !isValidGlobalLightSnapshot(snapshot))
+  {
+    return;
+  }
+
+  try
+  {
+    activeStorage.setItem(ShellGlobalLightCacheKey, JSON.stringify(snapshot));
+  }
+  catch
+  {
+    // Ignore storage failures and fall back to uncached reads.
+  }
+}
 
 async function requestJson(endpoint, init, fetchImpl = fetch)
 {
@@ -116,17 +181,29 @@ export function createShellOverview({ runtimeStatus = null, runtimeError = null,
   };
 }
 
-export async function readShellOverview(fetchImpl = fetch)
+export async function readShellOverview(fetchImpl = fetch, options = {})
 {
+  const storage = options?.storage ?? globalThis.sessionStorage;
+  const cachedGlobalLight = readCachedShellGlobalLight(storage);
+  const globalLightRequest = cachedGlobalLight
+    ? Promise.resolve(cachedGlobalLight)
+    : requestJson(GlobalLightEndpoint, undefined, fetchImpl);
+
   const [runtimeResult, globalLightResult] = await Promise.allSettled([
     requestJson(RuntimeStatusEndpoint, undefined, fetchImpl),
-    requestJson(GlobalLightEndpoint, undefined, fetchImpl),
+    globalLightRequest,
   ]);
+
+  const globalLight = globalLightResult.status === 'fulfilled' ? globalLightResult.value : null;
+  if (!cachedGlobalLight && globalLight)
+  {
+    writeCachedShellGlobalLight(globalLight, storage);
+  }
 
   return createShellOverview({
     runtimeStatus: runtimeResult.status === 'fulfilled' ? runtimeResult.value : null,
     runtimeError: runtimeResult.status === 'rejected' ? runtimeResult.reason : null,
-    globalLight: globalLightResult.status === 'fulfilled' ? globalLightResult.value : null,
+    globalLight,
     globalLightError: globalLightResult.status === 'rejected' ? globalLightResult.reason : null,
   });
 }

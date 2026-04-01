@@ -410,6 +410,7 @@ bool RenderPipeline::upsertRuntimeSegment(const ConfiguredRenderSegmentState& co
 
     RenderSegmentState runtimeSegment;
     runtimeSegment.segmentKey = configuredSegment.segmentKey;
+    runtimeSegment.enabled = configuredSegment.enabled;
     runtimeSegment.renderMode = configuredSegment.renderMode;
     runtimeSegment.palette = resolvePalette(configuredSegment.paletteSource);
     applyPaletteParameters(runtimeSegment.palette.get(), configuredSegment.paletteParameters);
@@ -545,6 +546,19 @@ bool RenderPipeline::setSegmentRenderMode(const SetSegmentRenderModeRenderComman
     return true;
 }
 
+bool RenderPipeline::setSegmentEnabled(const SetSegmentEnabledRenderCommand& command)
+{
+    RenderSegmentState* runtimeSegment = findRuntimeSegment(command.segmentKey);
+    if (runtimeSegment == nullptr)
+    {
+        return false;
+    }
+
+    runtimeSegment->enabled = command.enabled;
+    resetSegmentRuntime(*runtimeSegment);
+    return true;
+}
+
 bool RenderPipeline::setSegmentPalette(const SetSegmentPaletteRenderCommand& command)
 {
     RenderSegmentState* runtimeSegment = findRuntimeSegment(command.segmentKey);
@@ -599,7 +613,8 @@ bool RenderPipeline::setSegmentDisplay(const SetSegmentDisplayRenderCommand& com
         return false;
     }
 
-    if (runtimeSegment->renderMode != SegmentRenderMode::External || runtimeSegment->pixels.size() == 0U)
+    if (!runtimeSegment->enabled || runtimeSegment->renderMode != SegmentRenderMode::External ||
+        runtimeSegment->pixels.size() == 0U)
     {
         return true;
     }
@@ -631,6 +646,9 @@ bool RenderPipeline::applyCommand(const RenderCommand& command)
 
         case RenderCommandType::SetGlobalBrightness:
             return setGlobalBrightness(static_cast<const SetGlobalBrightnessRenderCommand&>(command));
+
+        case RenderCommandType::SetSegmentEnabled:
+            return setSegmentEnabled(static_cast<const SetSegmentEnabledRenderCommand&>(command));
 
         case RenderCommandType::SetSegmentRenderMode:
             return setSegmentRenderMode(static_cast<const SetSegmentRenderModeRenderCommand&>(command));

@@ -17,6 +17,7 @@ struct RenderSegmentState
 {
     std::string segmentKey{};
     std::vector<std::string_view> outputKeys{};
+    bool enabled = true;
     SegmentRenderMode renderMode = SegmentRenderMode::Effect;
     RuntimePaletteHandle palette{};
     std::vector<Render::BaseEffectPtr> effectStages{};

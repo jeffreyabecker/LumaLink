@@ -139,6 +139,7 @@ findSegmentDefinitionSnapshot(const RenderingManager& renderingManager, const st
 {
     SegmentRenderStateConfig entry;
     entry.segmentKey = segment.segmentKey;
+    entry.enabled = segment.enabled;
     entry.renderMode = segment.renderMode;
     entry.paletteSource = segment.paletteSource;
     entry.paletteParameters.reserve(segment.paletteParameters.size());
@@ -315,6 +316,28 @@ parsePutRenderingSegmentStateRenderModeMessage(const JsonObjectConst& json, cons
     return PutRenderingSegmentStateRenderModeMessage{
         .segmentKey = json["segmentKey"] | "",
         .renderMode = json["renderMode"] | "",
+    };
+}
+
+[[nodiscard]] inline std::expected<PutRenderingSegmentStateEnabledMessage, MessageDispatchError>
+parsePutRenderingSegmentStateEnabledMessage(const JsonObjectConst& json, const MessageContext&)
+{
+    ValidationBuilder validation;
+    validation.requireStringField(json, "segmentKey", "Field 'segmentKey' must be a string");
+    if (!json["enabled"].is<bool>())
+    {
+        validation.require(MessageDispatchError::failed(0, std::string(MessagePayloadInvalidCode),
+                                                        "Field 'enabled' must be a boolean"));
+    }
+
+    if (const auto error = validation.firstError(); error.has_value())
+    {
+        return makeRenderingInvalidPayload<PutRenderingSegmentStateEnabledMessage>(*error);
+    }
+
+    return PutRenderingSegmentStateEnabledMessage{
+        .segmentKey = json["segmentKey"] | "",
+        .enabled = json["enabled"] | true,
     };
 }
 
@@ -645,6 +668,27 @@ handlePutRenderingSegmentStateRenderModeMessage(RenderingManager& renderingManag
     {
         return makeRenderingFailure(context, "SEGMENT_RENDER_MODE_SET_FAILED",
                                     "Segment render mode update was rejected");
+    }
+
+    return makeRenderingMutationSuccess(previousStateVersion, renderingManager.stagedStateVersion());
+}
+
+[[nodiscard]] inline MessageDispatchResult<RenderingMutationResponse>
+handlePutRenderingSegmentStateEnabledMessage(RenderingManager& renderingManager,
+                                             PutRenderingSegmentStateEnabledMessage&& message,
+                                             const MessageContext& context)
+{
+    if (!renderingManager.ready())
+    {
+        return makeRenderingFailure(context, "RENDERING_COMMAND_UNAVAILABLE",
+                                    "Segment enabled command handler is not initialized");
+    }
+
+    const uint32_t previousStateVersion = renderingManager.stagedStateVersion();
+    if (!renderingManager.stageSegmentEnabled(message.segmentKey, message.enabled))
+    {
+        return makeRenderingFailure(context, "SEGMENT_ENABLED_SET_FAILED",
+                                    "Segment enabled update was rejected");
     }
 
     return makeRenderingMutationSuccess(previousStateVersion, renderingManager.stagedStateVersion());
@@ -1107,6 +1151,25 @@ handleGetRenderingSegmentStateMessage(RenderingManager& renderingManager, GetRen
                                                                                       std::move(message), context);
                    },
                    .deserializePayload = Detail::parsePutRenderingSegmentStateRenderModeMessage,
+                   .serializeResult = Detail::serializeRenderingMutationResponseResult,
+               }) &&
+           messageBus.registerHandler(
+               Detail::RenderingOwner,
+               HandlerRegistration<PutRenderingSegmentStateEnabledMessage>{
+                   .messageId = PutRenderingSegmentStateEnabledMessage::MessageId,
+                   .messageSchema = PutRenderingSegmentStateEnabledMessage::JsonSchema,
+                   .responseSchema = RenderingMutationResponseJsonSchema,
+                   .transportBindings = Control::makeRequestReplyTransportBindings(
+                       PutRenderingSegmentStateEnabledMessage::MessageId,
+                       {Control::makeHttpPutTransportBinding("/rendering/segment-state/enabled")}),
+                   .invoke = [&renderingManager](PutRenderingSegmentStateEnabledMessage&& message,
+                                                 const MessageContext& context)
+                       -> MessageDispatchResult<RenderingMutationResponse>
+                   {
+                       return Detail::handlePutRenderingSegmentStateEnabledMessage(renderingManager,
+                                                                                   std::move(message), context);
+                   },
+                   .deserializePayload = Detail::parsePutRenderingSegmentStateEnabledMessage,
                    .serializeResult = Detail::serializeRenderingMutationResponseResult,
                }) &&
            messageBus.registerHandler(

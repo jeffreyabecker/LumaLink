@@ -1,7 +1,34 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { createShellOverview, deriveShellDiagnostics, readShellDiagnostics, readShellOverview } from '../src/shellOverview.js';
+import {
+  createShellOverview,
+  deriveShellDiagnostics,
+  readCachedShellGlobalLight,
+  readShellDiagnostics,
+  readShellOverview,
+  writeCachedShellGlobalLight,
+} from '../src/shellOverview.js';
+
+function createStorageStub()
+{
+  const values = new Map();
+
+  return {
+    getItem(key)
+    {
+      return values.has(key) ? values.get(key) : null;
+    },
+    setItem(key, value)
+    {
+      values.set(key, value);
+    },
+    removeItem(key)
+    {
+      values.delete(key);
+    },
+  };
+}
 
 
 test('deriveShellDiagnostics reports degraded runtime state from existing runtime status reads', () => {
@@ -81,11 +108,72 @@ test('readShellOverview composes the shell view from existing runtime and global
 
   const overview = await readShellOverview(fetchImpl);
 
-  assert.deepEqual(fetchCalls, ['/api/system/runtime/status', '/api/system/global-light']);
+  assert.deepEqual([...fetchCalls].sort(), ['/api/system/global-light', '/api/system/runtime/status']);
   assert.equal(overview.partial, false);
   assert.equal(overview.runtimeStatus.lifecycleState, 'Running');
   assert.equal(overview.globalLight.power, 'on');
   assert.equal(overview.diagnostics.active, false);
+});
+
+
+test('readShellOverview writes global light state into session storage after a live fetch', async () => {
+  const storage = createStorageStub();
+  const fetchImpl = async (url) => {
+    if (String(url).endsWith('/system/runtime/status'))
+    {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ lifecycleState: 'Running', ready: true, degraded: false, degradedReasons: [] })
+      };
+    }
+
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({ power: 'off', brightness: 32, brightnessRange: { min: 0, max: 255 } })
+    };
+  };
+
+  await readShellOverview(fetchImpl, { storage });
+
+  assert.deepEqual(readCachedShellGlobalLight(storage), {
+    power: 'off',
+    brightness: 32,
+    brightnessRange: { min: 0, max: 255 },
+  });
+});
+
+
+test('readShellOverview reuses cached global light state for later page loads in the same session', async () => {
+  const storage = createStorageStub();
+  writeCachedShellGlobalLight({
+    power: 'on',
+    brightness: 96,
+    brightnessRange: { min: 0, max: 255 },
+  }, storage);
+
+  const fetchCalls = [];
+  const fetchImpl = async (url) => {
+    fetchCalls.push(String(url));
+
+    if (String(url).endsWith('/system/runtime/status'))
+    {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ lifecycleState: 'Running', ready: true, degraded: false, degradedReasons: [] })
+      };
+    }
+
+    throw new Error(`Unexpected fetch for ${url}`);
+  };
+
+  const overview = await readShellOverview(fetchImpl, { storage });
+
+  assert.deepEqual(fetchCalls, ['/api/system/runtime/status']);
+  assert.equal(overview.globalLight.power, 'on');
+  assert.equal(overview.globalLight.brightness, 96);
 });
 
 

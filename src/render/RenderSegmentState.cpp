@@ -9,7 +9,7 @@ RenderSegmentState::FrameRenderResult RenderSegmentState::renderDueFrame(const u
 {
     static constexpr uint32_t ResourceRetryFrameCount = 1;
 
-    if (renderMode == SegmentRenderMode::Off)
+    if (!enabled || renderMode == SegmentRenderMode::Off)
     {
         nextEligibleFrameIndex = 0;
         lastRenderedTickIndex = tickIndex;
