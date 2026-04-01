@@ -1500,7 +1500,7 @@ void test_render_pipeline_consumes_external_display_during_queue_drain()
     TEST_ASSERT_EQUAL_UINT32(1, busPtr->showCount());
 }
 
-void test_render_pipeline_reconciles_topology_backed_default_segment_state_from_rendering_manager()
+void test_render_pipeline_renders_output_backed_segment_after_explicit_activation()
 {
     HostFsFixture fixture;
     writeDefaultCatalog(fixture);
@@ -1525,6 +1525,7 @@ void test_render_pipeline_reconciles_topology_backed_default_segment_state_from_
     FakePixelBus* busPtr = adoptFakeBus(pipeline, "main", 3);
     addSegmentDefinitions(renderingManager, makeSegmentTopologyConfig("main", "main", 0, 3));
     TEST_ASSERT_TRUE(renderingManager.setSegmentPalette("main", makeConfiguredSegment("main", "aurora").paletteSource));
+    TEST_ASSERT_TRUE(renderingManager.setSegmentEnabled("main", true));
     TEST_ASSERT_TRUE(pipeline.loop());
 
     std::array<PicoLED::Color, 3> expected{};
@@ -1977,7 +1978,7 @@ static int runUnitySuite()
     RUN_TEST(test_rendering_manager_publishes_overlay_mutations_as_segment_snapshots);
     RUN_TEST(test_rendering_manager_emits_self_sufficient_runtime_mutation_commands);
     RUN_TEST(test_render_pipeline_consumes_external_display_during_queue_drain);
-    RUN_TEST(test_render_pipeline_reconciles_topology_backed_default_segment_state_from_rendering_manager);
+    RUN_TEST(test_render_pipeline_renders_output_backed_segment_after_explicit_activation);
     RUN_TEST(test_render_pipeline_clears_pixels_when_standalone_segment_is_removed);
     RUN_TEST(test_render_pipeline_clears_pixels_when_mapped_segment_definition_is_removed);
     RUN_TEST(test_render_pipeline_concatenates_segment_runs_into_external_surface);

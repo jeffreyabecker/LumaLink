@@ -258,6 +258,32 @@ Minimum required capability hints:
 | `paletteCuration` | Curated palette runtime slices are available |
 | `compositeRuntime` | Runtime-facing composite launch entries are available |
 | `compositeEditor` | Advanced composite authoring tools are available |
+
+## 7. Segment Catalog And Active-Set Semantics
+
+Phase F chooses sparse active-set semantics for segments.
+
+Ownership rules:
+
+- `segments.msgpack` is the catalog of possible segments.
+- `render-state.msgpack` is the active render-state set only.
+- If a segment definition exists but no configured render-state entry exists for that key, the segment is inactive rather than implicitly active with defaults.
+- Aggregate reads now expose both sides of that split: `rendering.segment-states.get` returns the committed active render-state set only, while `rendering.segments.overview.get` returns segment catalog entries annotated with active or inactive status and an optional committed active-state snapshot.
+
+Mutation rules:
+
+- `rendering.segment-state.upsert` activates a catalog-backed segment by creating or replacing its configured state entry.
+- `rendering.segment-state.remove` deactivates a segment by removing its configured state entry while preserving the segment definition.
+- Segment-state mutations that update enabled state, palette, render mode, or effect stages operate on active configured entries; callers should activate a catalog-backed segment first when no active state exists yet.
+
+Output-add rule:
+
+- `rendering.output.add` automatically creates a matching segment definition for the new output and seeds one default configured segment-state entry with `enabled = false`.
+- That automatic seed keeps the output discoverable to the UX without treating the new segment as actively rendering.
+
+Delete rule:
+
+- Deleting a segment definition removes the catalog entry and also removes any active configured state for that same segment key.
 | `bufferedRenderApply` | Draft-plus-apply editing is supported |
 | `tools` | Stable shell-facing tool identifiers that may appear under Tools or More |
 

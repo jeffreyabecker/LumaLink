@@ -27,6 +27,7 @@ using PicoLED::InMemoryRenderCommandQueue;
 using PicoLED::NativeModule;
 using PicoLED::OutputFactory;
 using PicoLED::RenderingManager;
+using PicoLED::ConfiguredRenderSegmentState;
 using PicoLED::SegmentDefinitionConfig;
 using PicoLED::SegmentRunConfig;
 using PicoLED::ServiceRegistry;
@@ -35,15 +36,21 @@ using PicoLED::MsgBus::Control::ControlCatalogEntry;
 using PicoLED::MsgBus::Control::ControlCatalogSnapshot;
 using PicoLED::MsgBus::Control::GetControlCatalogMessage;
 using PicoLED::MsgBus::Rendering::DeleteRenderingOutputMessage;
+using PicoLED::MsgBus::Rendering::DeleteRenderingSegmentStateMessage;
 using PicoLED::MsgBus::Rendering::GetRenderingOutputCapabilitiesMessage;
 using PicoLED::MsgBus::Rendering::GetRenderingOutputMessage;
 using PicoLED::MsgBus::Rendering::GetRenderingOutputsMessage;
+using PicoLED::MsgBus::Rendering::GetRenderingSegmentDefinitionMessage;
 using PicoLED::MsgBus::Rendering::GetRenderingSegmentStateMessage;
+using PicoLED::MsgBus::Rendering::GetRenderingSegmentStatesMessage;
+using PicoLED::MsgBus::Rendering::GetRenderingSegmentsOverviewMessage;
 using PicoLED::MsgBus::Rendering::parseRenderingMutationResponse;
 using PicoLED::MsgBus::Rendering::parseRenderingOutputCapabilitiesSnapshot;
 using PicoLED::MsgBus::Rendering::parseRenderingOutputSnapshot;
 using PicoLED::MsgBus::Rendering::parseRenderingOutputsSnapshot;
 using PicoLED::MsgBus::Rendering::parseRenderingSegmentStateSnapshot;
+using PicoLED::MsgBus::Rendering::parseRenderingSegmentStatesSnapshot;
+using PicoLED::MsgBus::Rendering::parseRenderingSegmentsOverviewSnapshot;
 using PicoLED::MsgBus::Rendering::PostRenderingApplyMessage;
 using PicoLED::MsgBus::Rendering::PostRenderingDiscardMessage;
 using PicoLED::MsgBus::Rendering::PostRenderingOutputsMessage;
@@ -61,13 +68,14 @@ using PicoLED::Test::HostFsFixture;
 namespace
 {
 
-[[nodiscard]] PicoLED::OutputDefinition makeOutputConfig()
+[[nodiscard]] PicoLED::OutputDefinition makeOutputConfig(const char* key = "main", const uint32_t length = 24,
+                                                         const uint8_t pin = 2)
 {
     return PicoLED::Test::makeStripOutputDefinition({
-        .key = "main",
+        .key = key,
         .type = "print",
-        .length = 24,
-        .pin = 2,
+        .length = length,
+        .pin = pin,
     });
 }
 
@@ -136,6 +144,9 @@ class RenderingMessageFixture
         TEST_ASSERT_TRUE(effectManager.registerEffect(makeEffectRegistration()));
         TEST_ASSERT_TRUE(renderingManager.addOutput(makeOutputConfig()));
         TEST_ASSERT_TRUE(renderingManager.addSegmentDefinition(makeSegmentDefinition()));
+        ConfiguredRenderSegmentState segment;
+        segment.segmentKey = "front";
+        TEST_ASSERT_TRUE(renderingManager.upsertSegment(std::move(segment)));
         TEST_ASSERT_TRUE(registerRenderingMessages(messageBus, renderingManager, outputFactory));
 
         renderCommandQueue.clear();
@@ -170,6 +181,10 @@ void test_rendering_phase_f_messages_use_http_like_ids()
     TEST_ASSERT_EQUAL_STRING("rendering.output.get", std::string(GetRenderingOutputMessage::MessageId).c_str());
     TEST_ASSERT_EQUAL_STRING("rendering.segment-state.get",
                              std::string(GetRenderingSegmentStateMessage::MessageId).c_str());
+    TEST_ASSERT_EQUAL_STRING("rendering.segment-states.get",
+                             std::string(GetRenderingSegmentStatesMessage::MessageId).c_str());
+    TEST_ASSERT_EQUAL_STRING("rendering.segments.overview.get",
+                             std::string(GetRenderingSegmentsOverviewMessage::MessageId).c_str());
 }
 
 void test_rendering_phase_f_typed_dispatch_returns_output_list_snapshot()
@@ -208,6 +223,38 @@ void test_rendering_phase_f_typed_dispatch_returns_output_snapshot()
     TEST_ASSERT_EQUAL_UINT32(1, result->schemaVersion);
     TEST_ASSERT_TRUE(result->stateVersion > 0);
     TEST_ASSERT_EQUAL_STRING("main", std::string(PicoLED::outputKey(result->output)).c_str());
+}
+
+void test_rendering_phase_f_typed_dispatch_returns_active_segment_states_snapshot()
+{
+    RenderingMessageFixture fixture;
+
+    const auto result = fixture.messageBus.dispatch(GetRenderingSegmentStatesMessage{}, "http", 315, 55);
+
+    TEST_ASSERT_TRUE(result.has_value());
+    TEST_ASSERT_EQUAL_UINT32(1, result->schemaVersion);
+    TEST_ASSERT_TRUE(result->stateVersion > 0);
+    TEST_ASSERT_EQUAL_UINT32(2, static_cast<uint32_t>(result->segments.size()));
+    TEST_ASSERT_EQUAL_STRING("main", result->segments[0].segmentKey.c_str());
+    TEST_ASSERT_EQUAL_STRING("front", result->segments[1].segmentKey.c_str());
+}
+
+void test_rendering_phase_f_typed_dispatch_returns_segment_overview_snapshot()
+{
+    RenderingMessageFixture fixture;
+
+    const auto result = fixture.messageBus.dispatch(GetRenderingSegmentsOverviewMessage{}, "http", 316, 56);
+
+    TEST_ASSERT_TRUE(result.has_value());
+    TEST_ASSERT_EQUAL_UINT32(1, result->schemaVersion);
+    TEST_ASSERT_TRUE(result->stateVersion > 0);
+    TEST_ASSERT_EQUAL_UINT32(2, static_cast<uint32_t>(result->segments.size()));
+    TEST_ASSERT_EQUAL_STRING("main", result->segments[0].segment.key.c_str());
+    TEST_ASSERT_TRUE(result->segments[0].active);
+    TEST_ASSERT_TRUE(result->segments[0].activeState.has_value());
+    TEST_ASSERT_EQUAL_STRING("front", result->segments[1].segment.key.c_str());
+    TEST_ASSERT_TRUE(result->segments[1].active);
+    TEST_ASSERT_TRUE(result->segments[1].activeState.has_value());
 }
 
 void test_rendering_phase_f_json_dispatch_stages_segment_effect_stage_until_apply()
@@ -349,6 +396,100 @@ void test_rendering_phase_f_json_dispatch_routes_display_message_and_enqueues_re
     TEST_ASSERT_EQUAL_UINT32(*mutation.previousStateVersion, mutation.stateVersion);
 }
 
+void test_rendering_phase_f_output_add_auto_creates_disabled_segment_catalog_entry()
+{
+    RenderingMessageFixture fixture;
+
+    const auto mutation = fixture.messageBus.dispatch(
+        PostRenderingOutputsMessage{.output = makeOutputConfig("accent", 9, 3)}, "http", 320, 60);
+
+    TEST_ASSERT_TRUE(mutation.has_value());
+
+    const auto segmentDefinition =
+        fixture.messageBus.dispatch(GetRenderingSegmentDefinitionMessage{.segmentKey = "accent"}, "http", 321, 61);
+    TEST_ASSERT_TRUE(segmentDefinition.has_value());
+    TEST_ASSERT_EQUAL_STRING("accent", segmentDefinition->segment.key.c_str());
+    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(segmentDefinition->segment.runs.size()));
+    TEST_ASSERT_EQUAL_STRING("accent", segmentDefinition->segment.runs[0].outputKey.c_str());
+    TEST_ASSERT_EQUAL_UINT32(9, segmentDefinition->segment.runs[0].physicalLength);
+
+    const auto segmentState =
+        fixture.messageBus.dispatch(GetRenderingSegmentStateMessage{.segmentKey = "accent"}, "http", 322, 62);
+    TEST_ASSERT_TRUE(segmentState.has_value());
+    TEST_ASSERT_FALSE(segmentState->segment.enabled);
+}
+
+void test_rendering_phase_f_segment_state_remove_deactivates_catalog_backed_segment()
+{
+    RenderingMessageFixture fixture;
+
+    const auto stagedRemove = fixture.messageBus.dispatch(DeleteRenderingSegmentStateMessage{.segmentKey = "front"},
+                                                          "http", 323, 63);
+    TEST_ASSERT_TRUE(stagedRemove.has_value());
+
+    const auto committedBeforeApply =
+        fixture.messageBus.dispatch(GetRenderingSegmentStateMessage{.segmentKey = "front"}, "http", 324, 64);
+    TEST_ASSERT_TRUE(committedBeforeApply.has_value());
+
+    const auto applyResult = fixture.messageBus.dispatch(PostRenderingApplyMessage{}, "http", 325, 65);
+    TEST_ASSERT_TRUE(applyResult.has_value());
+
+    const auto removedState =
+        fixture.messageBus.dispatch(GetRenderingSegmentStateMessage{.segmentKey = "front"}, "http", 326, 66);
+    TEST_ASSERT_FALSE(removedState.has_value());
+
+    const auto preservedDefinition = fixture.messageBus.dispatch(
+        GetRenderingSegmentDefinitionMessage{.segmentKey = "front"}, "http", 327, 67);
+    TEST_ASSERT_TRUE(preservedDefinition.has_value());
+}
+
+void test_rendering_phase_f_catalog_only_segment_definition_stays_inactive_across_restart()
+{
+    HostFsFixture filesystemFixture;
+    {
+        ConfigurationManager configurationManager(filesystemFixture.filesystem(), filesystemFixture.configRoot().c_str());
+        RenderingManager renderingManager(configurationManager);
+        OutputFactory outputFactory;
+        EffectManager effectManager;
+        InMemoryRenderCommandQueue renderCommandQueue;
+        ServiceRegistry services;
+        NativeModule nativeModule;
+
+        TEST_ASSERT_TRUE(configurationManager.begin());
+        services.set(ServiceRegistry::OutputFactoryServiceTag, &outputFactory);
+        TEST_ASSERT_TRUE(nativeModule.initialize(services));
+        renderingManager.bindEffectManager(effectManager);
+        renderingManager.bindOutputFactory(outputFactory);
+        renderingManager.bindRenderCommandQueue(renderCommandQueue);
+        TEST_ASSERT_TRUE(renderingManager.begin());
+        TEST_ASSERT_TRUE(renderingManager.addOutput(makeOutputConfig()));
+        TEST_ASSERT_TRUE(renderingManager.addSegmentDefinition(makeSegmentDefinition()));
+
+        TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(renderingManager.configuredSegments().size()));
+        TEST_ASSERT_EQUAL_STRING("main", renderingManager.configuredSegments()[0].segmentKey.c_str());
+    }
+
+    ConfigurationManager restartedConfigurationManager(filesystemFixture.filesystem(), filesystemFixture.configRoot().c_str());
+    RenderingManager restartedManager(restartedConfigurationManager);
+    OutputFactory restartedOutputFactory;
+    EffectManager restartedEffectManager;
+    InMemoryRenderCommandQueue restartedRenderCommandQueue;
+    ServiceRegistry restartedServices;
+    NativeModule restartedNativeModule;
+
+    TEST_ASSERT_TRUE(restartedConfigurationManager.begin());
+    restartedServices.set(ServiceRegistry::OutputFactoryServiceTag, &restartedOutputFactory);
+    TEST_ASSERT_TRUE(restartedNativeModule.initialize(restartedServices));
+    restartedManager.bindEffectManager(restartedEffectManager);
+    restartedManager.bindOutputFactory(restartedOutputFactory);
+    restartedManager.bindRenderCommandQueue(restartedRenderCommandQueue);
+    TEST_ASSERT_TRUE(restartedManager.begin());
+
+    TEST_ASSERT_EQUAL_UINT32(2, static_cast<uint32_t>(restartedManager.segmentConfig().segments.size()));
+    TEST_ASSERT_EQUAL_UINT32(1, static_cast<uint32_t>(restartedManager.configuredSegments().size()));
+    TEST_ASSERT_EQUAL_STRING("main", restartedManager.configuredSegments()[0].segmentKey.c_str());
+}
+
 void test_rendering_phase_f_json_dispatch_reports_missing_output()
 {
     RenderingMessageFixture fixture;
@@ -374,8 +515,8 @@ void test_rendering_phase_f_registration_descriptors_include_all_rendering_messa
 
     const ControlCatalogSnapshot catalog = dispatchControlCatalogSnapshotForTest(fixture.messageBus);
 
-    TEST_ASSERT_EQUAL_UINT32(20, catalog.registrationVersion);
-    TEST_ASSERT_EQUAL_UINT32(21, static_cast<uint32_t>(catalog.messages.size()));
+    TEST_ASSERT_EQUAL_UINT32(22, catalog.registrationVersion);
+    TEST_ASSERT_EQUAL_UINT32(23, static_cast<uint32_t>(catalog.messages.size()));
 
     static constexpr std::string_view ExpectedMessageIds[] = {
         "rendering.output.add",
@@ -398,6 +539,8 @@ void test_rendering_phase_f_registration_descriptors_include_all_rendering_messa
         "rendering.output.get",
         "rendering.segment-definition.get",
         "rendering.segment-state.get",
+        "rendering.segment-states.get",
+        "rendering.segments.overview.get",
     };
 
     for (const std::string_view messageId : ExpectedMessageIds)
@@ -491,6 +634,47 @@ void test_rendering_phase_f_json_query_returns_output_capabilities_payload()
     TEST_ASSERT_EQUAL_STRING("print", snapshot.capabilities[0].type.c_str());
 }
 
+void test_rendering_phase_f_json_query_returns_active_segment_states_payload()
+{
+    RenderingMessageFixture fixture;
+    JsonDocument requestDocument;
+    JsonObject request = requestDocument.to<JsonObject>();
+    request["messageId"] = GetRenderingSegmentStatesMessage::MessageId.data();
+    request["correlationId"] = 317;
+
+    const JsonDocument responseDocument =
+        fixture.messageBus.dispatchToJsonDocument(requestDocument.as<JsonObjectConst>(), "serial");
+    const JsonObjectConst response = responseDocument.as<JsonObjectConst>();
+
+    TEST_ASSERT_TRUE(response["ok"] | false);
+    const auto snapshot = parseRenderingSegmentStatesSnapshot(response["payload"].as<JsonObjectConst>());
+    TEST_ASSERT_EQUAL_UINT32(2, static_cast<uint32_t>(snapshot.segments.size()));
+    TEST_ASSERT_EQUAL_STRING("main", snapshot.segments[0].segmentKey.c_str());
+    TEST_ASSERT_EQUAL_STRING("front", snapshot.segments[1].segmentKey.c_str());
+}
+
+void test_rendering_phase_f_json_query_returns_segments_overview_payload()
+{
+    RenderingMessageFixture fixture;
+    JsonDocument requestDocument;
+    JsonObject request = requestDocument.to<JsonObject>();
+    request["messageId"] = GetRenderingSegmentsOverviewMessage::MessageId.data();
+    request["correlationId"] = 318;
+
+    const JsonDocument responseDocument =
+        fixture.messageBus.dispatchToJsonDocument(requestDocument.as<JsonObjectConst>(), "serial");
+    const JsonObjectConst response = responseDocument.as<JsonObjectConst>();
+
+    TEST_ASSERT_TRUE(response["ok"] | false);
+    const auto snapshot = parseRenderingSegmentsOverviewSnapshot(response["payload"].as<JsonObjectConst>());
+    TEST_ASSERT_EQUAL_UINT32(2, static_cast<uint32_t>(snapshot.segments.size()));
+    TEST_ASSERT_EQUAL_STRING("main", snapshot.segments[0].segment.key.c_str());
+    TEST_ASSERT_TRUE(snapshot.segments[0].active);
+    TEST_ASSERT_TRUE(snapshot.segments[0].activeState.has_value());
+    TEST_ASSERT_EQUAL_STRING("front", snapshot.segments[1].segment.key.c_str());
+    TEST_ASSERT_TRUE(snapshot.segments[1].active);
+}
+
 } // namespace
 
 static void localSetUp()
@@ -506,17 +690,24 @@ static int runUnitySuite()
     UNITY_BEGIN();
     RUN_TEST(test_rendering_phase_f_messages_use_http_like_ids);
     RUN_TEST(test_rendering_phase_f_typed_dispatch_returns_output_snapshot);
+    RUN_TEST(test_rendering_phase_f_typed_dispatch_returns_active_segment_states_snapshot);
+    RUN_TEST(test_rendering_phase_f_typed_dispatch_returns_segment_overview_snapshot);
     RUN_TEST(test_rendering_phase_f_typed_dispatch_returns_output_list_snapshot);
     RUN_TEST(test_rendering_phase_f_typed_dispatch_returns_output_capabilities_snapshot);
     RUN_TEST(test_rendering_phase_f_json_dispatch_stages_segment_effect_stage_until_apply);
     RUN_TEST(test_rendering_phase_f_json_dispatch_discard_drops_staged_segment_effect_change);
     RUN_TEST(test_rendering_phase_f_json_dispatch_stages_segment_enabled_change_until_apply);
     RUN_TEST(test_rendering_phase_f_json_dispatch_routes_display_message_and_enqueues_render_work);
+    RUN_TEST(test_rendering_phase_f_output_add_auto_creates_disabled_segment_catalog_entry);
+    RUN_TEST(test_rendering_phase_f_segment_state_remove_deactivates_catalog_backed_segment);
+    RUN_TEST(test_rendering_phase_f_catalog_only_segment_definition_stays_inactive_across_restart);
     RUN_TEST(test_rendering_phase_f_json_dispatch_reports_missing_output);
     RUN_TEST(test_rendering_phase_f_registration_descriptors_include_all_rendering_messages);
     RUN_TEST(test_rendering_phase_f_json_query_returns_output_snapshot_payload);
     RUN_TEST(test_rendering_phase_f_json_query_returns_output_list_payload);
     RUN_TEST(test_rendering_phase_f_json_query_returns_output_capabilities_payload);
+    RUN_TEST(test_rendering_phase_f_json_query_returns_active_segment_states_payload);
+    RUN_TEST(test_rendering_phase_f_json_query_returns_segments_overview_payload);
     return UNITY_END();
 }
 

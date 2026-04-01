@@ -31,6 +31,29 @@ namespace Detail
     return R"json({"type":"object","required":["schemaVersion","capabilityVersion","capabilities"],"properties":{"schemaVersion":{"type":"integer","minimum":1},"capabilityVersion":{"type":"integer","minimum":1},"capabilities":{"type":"array","items":{"type":"object","required":["type","description","configSchema","resourceHints"],"properties":{"type":{"type":"string"},"description":{"type":"string"},"configSchema":{"type":"object"},"resourceHints":{"type":"array","items":{"type":"string"}}}}}}})json";
 }
 
+[[nodiscard]] inline std::string makeRenderingSegmentStatesSnapshotSchema()
+{
+    const std::string_view segmentStateSchema = SegmentRenderStateConfigSchema;
+    std::string schema =
+        R"json({"type":"object","required":["schemaVersion","stateVersion","segments"],"properties":{"schemaVersion":{"type":"integer","minimum":1},"stateVersion":{"type":"integer","minimum":0},"segments":{"type":"array","items":)json";
+    schema.append(segmentStateSchema.data(), segmentStateSchema.size());
+    schema += R"json(}}})json";
+    return schema;
+}
+
+[[nodiscard]] inline std::string makeRenderingSegmentsOverviewSnapshotSchema()
+{
+    const std::string_view segmentDefinitionSchema = SegmentDefinitionConfigSchema;
+    const std::string_view segmentStateSchema = SegmentRenderStateConfigSchema;
+    std::string schema =
+        R"json({"type":"object","required":["schemaVersion","stateVersion","segments"],"properties":{"schemaVersion":{"type":"integer","minimum":1},"stateVersion":{"type":"integer","minimum":0},"segments":{"type":"array","items":{"type":"object","required":["segment","active"],"properties":{"segment":)json";
+    schema.append(segmentDefinitionSchema.data(), segmentDefinitionSchema.size());
+    schema += R"json(,"active":{"type":"boolean"},"activeState":)json";
+    schema.append(segmentStateSchema.data(), segmentStateSchema.size());
+    schema += R"json(}}}}})json";
+    return schema;
+}
+
 static constexpr std::string_view RenderingOwner = "Rendering";
 
 [[nodiscard]] inline ConfiguredRenderSegmentState makeDefaultConfiguredRenderSegment(const std::string_view segmentKey)
@@ -178,6 +201,50 @@ findSegmentStateSnapshot(const RenderingManager& renderingManager, const std::st
     }
 
     return std::nullopt;
+}
+
+[[nodiscard]] inline RenderingSegmentStatesSnapshot
+buildRenderingSegmentStatesSnapshot(const RenderingManager& renderingManager)
+{
+    RenderingSegmentStatesSnapshot snapshot{
+        .schemaVersion = 1,
+        .stateVersion = renderingManager.stateVersion(),
+    };
+
+    snapshot.segments.reserve(renderingManager.configuredSegments().size());
+    for (const ConfiguredRenderSegmentState& segment : renderingManager.configuredSegments())
+    {
+        snapshot.segments.push_back(toSegmentRenderStateConfig(segment));
+    }
+
+    return snapshot;
+}
+
+[[nodiscard]] inline RenderingSegmentsOverviewSnapshot
+buildRenderingSegmentsOverviewSnapshot(const RenderingManager& renderingManager)
+{
+    RenderingSegmentsOverviewSnapshot snapshot{
+        .schemaVersion = 1,
+        .stateVersion = renderingManager.stateVersion(),
+    };
+
+    snapshot.segments.reserve(renderingManager.segmentConfig().segments.size());
+    for (const SegmentDefinitionConfig& segmentDefinition : renderingManager.segmentConfig().segments)
+    {
+        RenderingSegmentOverviewEntry entry;
+        entry.segment = segmentDefinition;
+
+        const auto activeState = findSegmentStateSnapshot(renderingManager, segmentDefinition.key);
+        entry.active = activeState.has_value();
+        if (activeState.has_value())
+        {
+            entry.activeState = std::move(*activeState);
+        }
+
+        snapshot.segments.push_back(std::move(entry));
+    }
+
+    return snapshot;
 }
 
 [[nodiscard]] inline std::expected<RenderingMutationResponse, std::vector<MessageDispatchError>>
@@ -529,6 +596,18 @@ serializeRenderingSegmentDefinitionSnapshotResult(RenderingSegmentDefinitionSnap
 serializeRenderingSegmentStateSnapshotResult(RenderingSegmentStateSnapshot snapshot, const MessageContext&)
 {
     return serializeRenderingSegmentStateSnapshot(snapshot);
+}
+
+[[nodiscard]] inline std::expected<JsonDocument, MessageDispatchError>
+serializeRenderingSegmentStatesSnapshotResult(RenderingSegmentStatesSnapshot snapshot, const MessageContext&)
+{
+    return serializeRenderingSegmentStatesSnapshot(snapshot);
+}
+
+[[nodiscard]] inline std::expected<JsonDocument, MessageDispatchError>
+serializeRenderingSegmentsOverviewSnapshotResult(RenderingSegmentsOverviewSnapshot snapshot, const MessageContext&)
+{
+    return serializeRenderingSegmentsOverviewSnapshot(snapshot);
 }
 
 [[nodiscard]] inline MessageDispatchResult<RenderingMutationResponse>
@@ -983,6 +1062,37 @@ handleGetRenderingSegmentStateMessage(RenderingManager& renderingManager, GetRen
     };
 }
 
+[[nodiscard]] inline MessageDispatchResult<RenderingSegmentStatesSnapshot>
+handleGetRenderingSegmentStatesMessage(RenderingManager& renderingManager, GetRenderingSegmentStatesMessage&& message,
+                                       const MessageContext& context)
+{
+    (void)message;
+
+    if (!renderingManager.ready())
+    {
+        return makeRenderingFailure(context, "RENDERING_QUERY_UNAVAILABLE",
+                                    "Segment states query handler is not initialized");
+    }
+
+    return buildRenderingSegmentStatesSnapshot(renderingManager);
+}
+
+[[nodiscard]] inline MessageDispatchResult<RenderingSegmentsOverviewSnapshot>
+handleGetRenderingSegmentsOverviewMessage(RenderingManager& renderingManager,
+                                          GetRenderingSegmentsOverviewMessage&& message,
+                                          const MessageContext& context)
+{
+    (void)message;
+
+    if (!renderingManager.ready())
+    {
+        return makeRenderingFailure(context, "RENDERING_QUERY_UNAVAILABLE",
+                                    "Segments overview query handler is not initialized");
+    }
+
+    return buildRenderingSegmentsOverviewSnapshot(renderingManager);
+}
+
 } // namespace Detail
 
 [[nodiscard]] inline bool registerRenderingMessages(MessageBus& messageBus, RenderingManager& renderingManager,
@@ -995,6 +1105,8 @@ handleGetRenderingSegmentStateMessage(RenderingManager& renderingManager, GetRen
     const std::string renderingOutputSnapshotSchema = outputFactory.catalogOutputReadModelSchema();
     const std::string renderingOutputsSnapshotSchema = Detail::makeRenderingOutputsSnapshotSchema(outputConfigSchema);
     const std::string renderingOutputCapabilitiesSnapshotSchema = Detail::makeRenderingOutputCapabilitiesSnapshotSchema();
+    const std::string renderingSegmentStatesSnapshotSchema = Detail::makeRenderingSegmentStatesSnapshotSchema();
+    const std::string renderingSegmentsOverviewSnapshotSchema = Detail::makeRenderingSegmentsOverviewSnapshotSchema();
 
     return messageBus.registerHandler(
                Detail::RenderingOwner,
@@ -1061,6 +1173,44 @@ handleGetRenderingSegmentStateMessage(RenderingManager& renderingManager, GetRen
                    },
                    .deserializePayload = {},
                    .serializeResult = Detail::serializeRenderingOutputCapabilitiesSnapshotResult,
+               }) &&
+           messageBus.registerHandler(
+               Detail::RenderingOwner,
+               HandlerRegistration<GetRenderingSegmentStatesMessage>{
+                   .messageId = GetRenderingSegmentStatesMessage::MessageId,
+                   .messageSchema = GetRenderingSegmentStatesMessage::JsonSchema,
+                   .responseSchema = renderingSegmentStatesSnapshotSchema,
+                   .transportBindings = Control::makeRequestReplyTransportBindings(
+                       GetRenderingSegmentStatesMessage::MessageId,
+                       {Control::makeHttpGetTransportBinding("/rendering/segment-states")}, true),
+                   .invoke = [&renderingManager](GetRenderingSegmentStatesMessage&& message,
+                                                 const MessageContext& context)
+                       -> MessageDispatchResult<RenderingSegmentStatesSnapshot>
+                   {
+                       return Detail::handleGetRenderingSegmentStatesMessage(renderingManager, std::move(message),
+                                                                            context);
+                   },
+                   .deserializePayload = {},
+                   .serializeResult = Detail::serializeRenderingSegmentStatesSnapshotResult,
+               }) &&
+           messageBus.registerHandler(
+               Detail::RenderingOwner,
+               HandlerRegistration<GetRenderingSegmentsOverviewMessage>{
+                   .messageId = GetRenderingSegmentsOverviewMessage::MessageId,
+                   .messageSchema = GetRenderingSegmentsOverviewMessage::JsonSchema,
+                   .responseSchema = renderingSegmentsOverviewSnapshotSchema,
+                   .transportBindings = Control::makeRequestReplyTransportBindings(
+                       GetRenderingSegmentsOverviewMessage::MessageId,
+                       {Control::makeHttpGetTransportBinding("/rendering/segments/overview")}, true),
+                   .invoke = [&renderingManager](GetRenderingSegmentsOverviewMessage&& message,
+                                                 const MessageContext& context)
+                       -> MessageDispatchResult<RenderingSegmentsOverviewSnapshot>
+                   {
+                       return Detail::handleGetRenderingSegmentsOverviewMessage(renderingManager,
+                                                                               std::move(message), context);
+                   },
+                   .deserializePayload = {},
+                   .serializeResult = Detail::serializeRenderingSegmentsOverviewSnapshotResult,
                }) &&
            messageBus.registerHandler(
                Detail::RenderingOwner,
