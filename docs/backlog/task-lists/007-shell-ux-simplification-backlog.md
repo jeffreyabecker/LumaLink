@@ -110,8 +110,14 @@ Phase C completion note:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| SSX-11 | todo | Define shell-wide title, subtitle, and eyebrow usage rules | none | The docs clearly state when eyebrows are allowed, when titles stand alone, and how device or app identity should be treated in shell chrome |
-| SSX-12 | todo | Remove redundant eyebrow treatments and promote primary identity labels in shell-owned surfaces | SSX-11 | Shell-owned headers and cards no longer duplicate the same label in eyebrow and title form, and primary identity text is styled as primary content |
+| SSX-11 | done | Define shell-wide title, subtitle, and eyebrow usage rules | none | The docs clearly state when eyebrows are allowed, when titles stand alone, and how device or app identity should be treated in shell chrome |
+| SSX-12 | done | Remove redundant eyebrow treatments and promote primary identity labels in shell-owned surfaces | SSX-11 | Shell-owned headers and cards no longer duplicate the same label in eyebrow and title form, and primary identity text is styled as primary content |
+
+Phase D completion note:
+
+- The shell-wide title and eyebrow rules are now documented in `docs/usage/web-landing-page-ux-recommendations.md`.
+- The shared shell header, Home bootstrap page, and generated settings overview no longer use redundant eyebrow-plus-title stacks for the same label.
+- Remaining work now shifts to validation closure and final simplification documentation in Phase E.
 
 ## Phase E - Validation And Documentation
 
@@ -119,6 +125,11 @@ Phase C completion note:
 |---|---|---|---|---|
 | SSX-13 | todo | Add or update tests for dock behavior, desktop header mirroring, status collapse, and simplified shell chrome | SSX-03, SSX-06, SSX-09, SSX-12 | Frontend tests cover dock trigger visibility on phone and tablet, compact panel behavior for brightness, status, and menu, desktop header mirroring of dock information, simplified status rendering, and the removal of redundant shell hierarchy where behavior is shell-owned |
 | SSX-14 | todo | Update shell and frontend docs after the simplification pass lands | SSX-13 | The repo documents the implemented simplified shell rules instead of only the first-pass responsive shell design |
+
+Phase E progress note:
+
+- Status-collapse and simplified shell-chrome tests now exist, but dock-trigger and desktop-header-mirroring validation still depends on the later dock implementation pass.
+- The simplification docs are substantially updated through Phases B through D, but the final closeout task remains open until the remaining shell validation scope is complete.
 
 ## Suggested Execution Order
 

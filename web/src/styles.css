@@ -545,7 +545,6 @@ body {
   display: grid;
 }
 
-.picoled-shell__eyebrow,
 .picoled-shell__nav-header {
   margin: 0;
   font-size: 0.78rem;
@@ -556,7 +555,7 @@ body {
 }
 
 .picoled-shell__title {
-  margin: 8px 0 0;
+  margin: 0;
   font-family: 'Aptos Display', 'Trebuchet MS', sans-serif;
   font-size: clamp(1.6rem, 2vw, 2.3rem);
   line-height: 1;

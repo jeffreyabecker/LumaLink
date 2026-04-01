@@ -146,6 +146,14 @@ Rules going forward:
 - Do not pair an eyebrow with a title when both communicate the same label.
 - Treat device or app identity as primary header content, not decorative pre-title copy.
 
+Phase D title and eyebrow policy should therefore be:
+
+- The shared shell header should present the page or shell title directly as the primary line instead of preceding it with a decorative app eyebrow.
+- Shell-owned overview pages such as the generated settings landing page should default to one strong section title plus supporting copy, not an eyebrow-plus-title stack that repeats the same concept.
+- Bootstrap Home content should use one visible page title and body copy unless a later surface adds a genuinely distinct scope label.
+- Secondary metadata such as module origin, route lineage, or mode may appear as labels when they introduce new information, but they should stay attached to the specific subsection they qualify rather than floating above the page title.
+- If a shell-owned surface needs both identity and task context, the identity should remain readable as primary content or adjacent chrome, while the task label occupies the title slot.
+
 ## Streamlined Shell Guidelines
 
 These guidelines should govern future shell and page work.

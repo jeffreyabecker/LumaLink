@@ -479,7 +479,6 @@ function renderSettingsOverviewNodes(entries, routeByPageId = new Map())
   return [
     createElement('div', { class: 'app-shell settings-index' }, [
       createElement('section', { class: 'panel' }, [
-        createElement('p', { class: 'eyebrow' }, ['Settings']),
         createElement('h2', { class: 'section-title' }, ['Available settings pages']),
         createElement('p', { class: 'panel-copy' }, ['This shell-owned page is generated from the settings routes contributed by enabled modules.']),
         ...(groupNodes.length > 0

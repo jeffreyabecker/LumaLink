@@ -4,15 +4,6 @@
   align-content: start;
 }
 
-.web-landing__eyebrow {
-  margin: 0;
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-
 .web-landing__title {
   margin: 0;
   font-family: 'Aptos Display', 'Trebuchet MS', sans-serif;

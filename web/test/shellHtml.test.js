@@ -315,6 +315,7 @@ test('applyShellHtmlTransform lets pages override shell title separately from th
   assert.equal(result.errors.length, 0);
   assert.match(result.html, /<title>PicoLED Settings<\/title>/);
   assert.match(result.html, /<h1 class="picoled-shell__title">Control Center<\/h1>/);
+  assert.doesNotMatch(result.html, /picoled-shell__eyebrow/);
 });
 
 
@@ -455,6 +456,7 @@ test('applyShellHtmlTransform renders a shell-owned settings overview from regis
   assert.match(result.html, /This shell-owned page is generated from the settings routes contributed by enabled modules\./);
   assert.match(result.html, /href="\/settings\/device\/"/);
   assert.match(result.html, /href="\/settings\/palettes\/"/);
+  assert.doesNotMatch(result.html, /<p class="eyebrow">Settings<\/p>/);
   assert.match(result.html, /Web Frontend/);
   assert.match(result.html, /Effects Core/);
   assert.match(result.html, /Device/);
