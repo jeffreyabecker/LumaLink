@@ -24,10 +24,77 @@ This note should be read alongside:
 
 - The current WLED landing page is confusing because it mixes global state, segment editing, effect browsing, preset workflows, diagnostics, and multi-instance controls into one surface.
 - PicoLED should treat the landing page as an overview and launch surface, not as the full control editor.
-- PicoLED is a good candidate for modern responsive navigation, but not for bottom navigation as the only navigation model.
+- PicoLED should keep a responsive shell, but a persistent phone bottom navigation bar is not a good default for the whole app when Home is supposed to be a curated low-noise launch surface.
 - A small set of elements should stay globally present: device identity, runtime status, override/conflict banner, primary navigation, power, and master brightness.
-- The backend is still missing a clean overview snapshot, a first-class global power and brightness read model, explicit override diagnostics, and a push or subscription story for live status.
+- The backend is still missing a clean freshness strategy for live shell status and may still need a narrower dynamic shell-status projection if the current client-composed pills cannot collapse healthy state cleanly.
 - Composite effect browsing should feel first-class in the main frontend, while composite authoring should remain an advanced tool.
+
+## Current Shell Concerns And Revised Direction
+
+The first shell pass proved some useful things, but it also exposed a few incorrect assumptions.
+
+### 1. Bottom navigation should not dominate the phone shell
+
+The current phone bottom navigation consumes persistent space even though PicoLED's mobile Home goal is a curated launch screen with very little actual navigation demand.
+
+The better rule is:
+
+- keep navigation available,
+- do not keep it visually dominant when the user is primarily controlling the device,
+- treat the control strip as the primary always-reachable mobile shell affordance.
+
+That means phone navigation should become more conditional and less structural.
+
+- Home should prioritize status, power, brightness, active-now summary, and curated launch actions.
+- Lower-frequency route switching should prefer shell-owned menu or More affordances rather than a permanently reserved bottom band.
+- Persistent bottom navigation should only survive if it proves it is frequently used enough to justify the height it consumes.
+
+### 2. The shell needs flatter visual hierarchy
+
+The current shell has too many visible frames inside frames: shell chrome, control-strip grouping, page sections, and card-level headers can stack into a matryoshka-doll layout that spends more space explaining containers than showing content.
+
+PicoLED should adopt a flatter surface model.
+
+- Use one strong shell frame, not repeated ornamental framing at every level.
+- Prefer spacing, alignment, and typography to communicate grouping before adding bordered or filled containers.
+- Only add a card when the content needs independent interaction, collapse, alert treatment, or contrast from surrounding content.
+- Avoid card-inside-card patterns unless the inner region introduces a genuinely different task or state.
+- On phones, bias toward full-width sections and direct action rows instead of nested panels.
+
+### 3. Healthy statuses should collapse instead of living as a static list
+
+The current `picoled-shell__control-group picoled-shell__control-group--status` pattern is too noisy when everything is healthy. A permanent list of "connected", "healthy", and "local control" pills is only useful when one of those values changes or becomes exceptional.
+
+The shell should move to a dynamic status policy.
+
+- In healthy steady state, show one compact summary or no dedicated status row at all.
+- When state is degraded, reconnecting, overridden, stale, or blocked, expand the status surface and make the exceptional state explicit.
+- Authority and override messaging should remain first-class, but only occupy prominent space when they change the user's ability to act.
+- The backend should support this with either a compact dynamic status projection or a clearly documented client-composed summary built from existing reads plus a freshness strategy.
+
+### 4. Eyebrows should be rare and semantic
+
+The current eyebrow usage is inconsistent. In some places it duplicates the visible header. In others, such as the PicoLED app title treatment, it downgrades information that should probably be the primary identity line.
+
+Rules going forward:
+
+- Use one visible title per region as the default.
+- Only use an eyebrow when it adds a different semantic layer such as scope, source, or mode.
+- Do not pair an eyebrow with a title when both communicate the same label.
+- Treat device or app identity as primary header content, not decorative pre-title copy.
+
+## Streamlined Shell Guidelines
+
+These guidelines should govern future shell and page work.
+
+1. Every persistent chrome element must justify its constant use of vertical space.
+2. Mobile Home is a launcher and control surface first, a navigation hub second.
+3. Healthy state collapses; exceptional state expands.
+4. Use one level of visual emphasis at a time; avoid stacked framing.
+5. Prefer direct launch actions over explanatory chrome.
+6. Use typography and spacing before borders and boxes.
+7. Use one title per region unless an eyebrow adds genuinely different context.
+8. Keep power and brightness one tap away on mobile.
 
 ## What Is Confusing About The Current WLED Landing Page
 
@@ -99,7 +166,7 @@ The key rule is that global chrome should expose status and quick control, not f
 
 ## Is PicoLED A Good Candidate For Bottom Navigation
 
-Yes, but only as part of a responsive shell.
+Only as a narrow optional part of a responsive shell, not as the default mobile frame for the whole app.
 
 Bottom navigation is a good fit on phones when:
 
@@ -107,20 +174,22 @@ Bottom navigation is a good fit on phones when:
 - users need frequent switching between those destinations,
 - the content is task-based rather than document-based.
 
-PicoLED matches that pattern on mobile if the top-level information architecture is kept disciplined.
+PicoLED only partially matches that pattern.
 
-PicoLED is not a good fit for bottom navigation as the only navigation model because:
+PicoLED is not a good fit for persistent bottom navigation as the dominant mobile shell because:
 
 - the module set is build-dependent,
 - tool pages can grow over time,
 - settings is a distinct branch rather than just another peer tab,
-- desktop and tablet layouts can take advantage of a left rail much better than a bottom strip.
+- desktop and tablet layouts can take advantage of a left rail much better than a bottom strip,
+- the mobile Home goal is a curated launch and control surface rather than a route-switching workspace,
+- the control strip is a more valuable persistent mobile affordance than a permanent navigation bar.
 
 ### Recommended navigation model
 
 - Desktop: shell-owned left rail plus sticky header/status region.
 - Tablet: collapsible rail, still shell-owned.
-- Phone: bottom navigation for a small fixed set of primary destinations plus a "More" or "Tools" overflow.
+- Phone: shell-owned header entry plus control strip, with route changes exposed through menu or More affordances and only a minimal persistent bottom navigation surface if usage proves it is worth the height.
 
 ### Recommended primary destinations
 
@@ -135,7 +204,7 @@ The shell should own a stable set of app destinations, even if not every destina
 
 "Library" can cover presets, saved composite entries, and other reusable saved items.
 
-On phones, the bottom bar can still stay compact by showing only the highest-frequency destinations and routing lower-frequency destinations such as Palettes or Settings through a shell-owned More surface.
+On phones, the shell should assume that most route switching is lower frequency than direct control. If a bottom bar survives, it should stay extremely small, expose only the highest-frequency destinations, and route lower-frequency destinations such as Palettes or Settings through a shell-owned More surface.
 
 Module-contributed tools such as Composite Studio or Render Stream should not automatically claim bottom-nav slots. They should live under Tools or More unless the shell deliberately promotes one of them.
 

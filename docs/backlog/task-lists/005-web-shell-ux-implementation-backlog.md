@@ -128,3 +128,4 @@ This backlog does not own:
 
 - Backend work: `docs/backlog/task-lists/004-backend-ux-support-backlog.md`
 - Core frontend work: `docs/backlog/task-lists/006-web-frontend-core-app-backlog.md`
+- Simplification follow-up: `docs/backlog/task-lists/007-shell-ux-simplification-backlog.md`
