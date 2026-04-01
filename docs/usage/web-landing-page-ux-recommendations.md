@@ -24,7 +24,7 @@ This note should be read alongside:
 
 - The current WLED landing page is confusing because it mixes global state, segment editing, effect browsing, preset workflows, diagnostics, and multi-instance controls into one surface.
 - PicoLED should treat the landing page as an overview and launch surface, not as the full control editor.
-- PicoLED should keep a responsive shell, but a persistent phone bottom navigation bar is not a good default for the whole app when Home is supposed to be a curated low-noise launch surface.
+- PicoLED should keep a responsive shell, but the phone bottom edge should default to a shell-owned mobile action dock, not a conventional persistent navigation bar, because Home is supposed to be a curated low-noise launch surface.
 - A small set of elements should stay globally present: device identity, runtime status, override/conflict banner, primary navigation, power, and master brightness.
 - The backend is still missing a clean freshness strategy for live shell status and may still need a narrower dynamic shell-status projection if the current client-composed pills cannot collapse healthy state cleanly.
 - Composite effect browsing should feel first-class in the main frontend, while composite authoring should remain an advanced tool.
@@ -33,7 +33,7 @@ This note should be read alongside:
 
 The first shell pass proved some useful things, but it also exposed a few incorrect assumptions.
 
-### 1. Bottom navigation should not dominate the phone shell
+### 1. The phone bottom edge should be an action dock, not a navigation bar
 
 The current phone bottom navigation consumes persistent space even though PicoLED's mobile Home goal is a curated launch screen with very little actual navigation demand.
 
@@ -41,13 +41,20 @@ The better rule is:
 
 - keep navigation available,
 - do not keep it visually dominant when the user is primarily controlling the device,
-- treat the control strip as the primary always-reachable mobile shell affordance.
+- treat the phone bottom edge as a shell-owned mobile action dock for the highest-frequency utilities.
 
-That means phone navigation should become more conditional and less structural.
+That means phone route switching should become less structural and the bottom edge should focus on immediate utility.
 
 - Home should prioritize status, power, brightness, active-now summary, and curated launch actions.
-- Lower-frequency route switching should prefer shell-owned menu or More affordances rather than a permanently reserved bottom band.
-- Persistent bottom navigation should only survive if it proves it is frequently used enough to justify the height it consumes.
+- Lower-frequency route switching should prefer a shell-owned Menu panel rather than a permanently reserved row of destinations.
+- The resting dock should stay calm and legible, while secondary controls open compact upward mini-panels.
+
+The default dock model should be:
+
+- `Power`: direct toggle.
+- `Brightness`: opens a compact vertical slider panel.
+- `Status`: opens an exception-only status panel.
+- `Menu`: opens destinations and secondary shell actions.
 
 ### 2. The shell needs flatter visual hierarchy
 
@@ -183,13 +190,13 @@ PicoLED is not a good fit for persistent bottom navigation as the dominant mobil
 - settings is a distinct branch rather than just another peer tab,
 - desktop and tablet layouts can take advantage of a left rail much better than a bottom strip,
 - the mobile Home goal is a curated launch and control surface rather than a route-switching workspace,
-- the control strip is a more valuable persistent mobile affordance than a permanent navigation bar.
+- a mobile action dock for power, brightness, status, and menu is a more valuable persistent affordance than a permanent row of destinations.
 
 ### Recommended navigation model
 
 - Desktop: shell-owned left rail plus sticky header/status region.
 - Tablet: collapsible rail, still shell-owned.
-- Phone: shell-owned header entry plus control strip, with route changes exposed through menu or More affordances and only a minimal persistent bottom navigation surface if usage proves it is worth the height.
+- Phone: shell-owned header entry plus a mobile action dock, with route changes exposed through the dock's Menu panel and only an optional minimal destination strip if later usage proves it is worth the height.
 
 ### Recommended primary destinations
 
@@ -204,7 +211,7 @@ The shell should own a stable set of app destinations, even if not every destina
 
 "Library" can cover presets, saved composite entries, and other reusable saved items.
 
-On phones, the shell should assume that most route switching is lower frequency than direct control. If a bottom bar survives, it should stay extremely small, expose only the highest-frequency destinations, and route lower-frequency destinations such as Palettes or Settings through a shell-owned More surface.
+On phones, the shell should assume that most route switching is lower frequency than direct control. The default bottom-edge model should therefore be the action dock. If a destination strip survives anywhere, it should stay extremely small, be limited to high-frequency browse contexts, and never displace the dock's fast control role.
 
 Module-contributed tools such as Composite Studio or Render Stream should not automatically claim bottom-nav slots. They should live under Tools or More unless the shell deliberately promotes one of them.
 
@@ -495,8 +502,8 @@ The shell should own a small number of stable regions across the app.
 | Region | Purpose | Always Visible | Notes |
 |---|---|---|---|
 | Header | Device identity, connection, runtime health, notifications | Yes | Should stay compact and status-oriented |
-| Global control strip | Power, brightness, override status, current scope summary | Yes on primary control pages | On phone this can collapse into two rows |
-| Primary navigation | Move between Home, Effects, Palettes, Segments, Library, Settings | Yes | Rail on larger screens, compact bottom nav plus More on phone |
+| Global control strip | Power, brightness, override status, current scope summary | Yes on primary control pages | On phone this should coordinate with the mobile action dock rather than duplicating bottom-edge controls |
+| Primary navigation | Move between Home, Effects, Palettes, Segments, Library, Settings | Yes | Rail on larger screens; on phone, navigation is primarily exposed through the mobile action dock Menu panel |
 | Page body | Page-specific content | Yes | Each page gets one primary job |
 | Secondary tools entry | Composite Studio, Render Stream, future advanced tools | No | Should live behind Tools or More |
 
@@ -698,8 +705,8 @@ This section describes a concrete default landing page without prescribing final
 | Start With                           |
 | Attention                            |
 +--------------------------------------+
-| Home | Effects | Segments | Library | More |
-| More: Palettes, Settings, Tools      |
+| Dock: Power | Brightness | Status | Menu |
+| Menu: Home, Effects, Segments, Library, Palettes, Settings, Tools |
 +--------------------------------------+
 ```
 
