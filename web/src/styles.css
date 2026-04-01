@@ -19,6 +19,8 @@
   --success-soft: rgba(114, 215, 161, 0.16);
   --shadow: 0 26px 68px rgba(0, 0, 0, 0.42);
   --radius: 24px;
+  --shell-gap: 20px;
+  --shell-pad: 24px;
   color-scheme: dark;
   font-family: 'IBM Plex Sans', 'Segoe UI', sans-serif;
   color: var(--ink);
@@ -44,15 +46,20 @@ body {
   margin: 0 auto;
   padding: 18px 0 42px;
   display: grid;
-  gap: 22px;
+  gap: var(--shell-gap);
 }
 
 .picoled-shell__chrome {
   display: grid;
-  gap: 22px;
+  gap: 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
+  backdrop-filter: blur(16px);
+  box-shadow: var(--shadow);
+  padding: var(--shell-pad);
 }
 
-.picoled-shell__header,
 .picoled-shell__nav,
 .picoled-shell__page,
 .picoled-shell__phone-more-surface {
@@ -68,7 +75,6 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 18px;
-  padding: 22px 24px;
 }
 
 .picoled-shell__header-top {
@@ -177,6 +183,10 @@ body {
   font-weight: 600;
 }
 
+.picoled-shell__status-pill[hidden] {
+  display: none;
+}
+
 .picoled-shell__status-pill[data-tone='success'] {
   background: var(--success-soft);
   color: var(--success);
@@ -235,17 +245,35 @@ body {
 }
 
 .picoled-shell__control-strip {
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--paper);
-  backdrop-filter: blur(16px);
-  box-shadow: var(--shadow);
-  padding: 18px 24px;
+  border-top: 1px solid rgba(148, 163, 184, 0.12);
+  padding-top: 18px;
 }
 
 .picoled-shell__control-group--status {
   justify-content: space-between;
   flex-wrap: wrap;
+}
+
+.picoled-shell[data-shell-status-level='healthy'] .picoled-shell__control-group--status::before {
+  content: attr(data-shell-status-summary);
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: rgba(8, 14, 22, 0.6);
+  color: var(--muted);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.picoled-shell[data-shell-status-level='healthy'] .picoled-shell__status-pills {
+  display: none;
+}
+
+.picoled-shell[data-shell-status-density='compact'] .picoled-shell__control-group--status::before {
+  display: none;
 }
 
 .picoled-shell__control-group--actions {
@@ -508,7 +536,7 @@ body {
 
 .picoled-shell__page {
   min-width: 0;
-  padding: 0 18px;
+  padding: 24px;
 }
 
 .picoled-shell__brand-block,
@@ -1177,6 +1205,11 @@ input[type='number'] {
     padding-bottom: 116px;
   }
 
+  .picoled-shell__chrome,
+  .picoled-shell__page {
+    padding: 18px;
+  }
+
   .picoled-shell__chrome {
     position: static;
   }
@@ -1320,7 +1353,7 @@ input[type='number'] {
   }
 
   .picoled-shell[data-shell-status-density='compact'] .picoled-shell__control-strip {
-    padding: 16px 18px;
+    padding-top: 14px;
   }
 
   .picoled-shell[data-shell-status-density='compact'] .picoled-shell__status-pill {

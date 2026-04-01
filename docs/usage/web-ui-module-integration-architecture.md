@@ -212,6 +212,20 @@ Required shell-owned metadata for emitted pages should therefore be able to expr
 - the shell-selected compact-breakpoint dock mode,
 - whether desktop header mirroring is enabled.
 
+### Flatter Page Framing Contract
+
+The shell template contract should also preserve one clear visual hierarchy boundary between shell chrome and page content.
+
+Rules:
+
+- `app-shell` already provides the primary page frame through the shared page container, so module pages should default to open flow content inside that slot rather than re-creating another shell-like frame around the entire page.
+- Shell templates may expose stable layout regions, spacing hooks, and section containers, but they should not force every page feature into a bordered card.
+- Module pages may introduce local cards only for content that has its own interaction boundary, alert treatment, collapse state, or materially different surface tone.
+- Shell-owned chrome regions such as header, control strip, navigation, dock panels, and overlays may keep distinct framing because they represent shell-level surfaces; page-local content should default to flatter grouping.
+- Build-time template transforms and page metadata should support shell-owned layout policy without requiring module HTML entries to hardcode repeated wrapper stacks.
+
+This keeps the shell authoritative for the outer frame while preventing module pages from drifting into page-inside-page chrome duplication.
+
 ### How The Shell Exposes Templates
 
 The shell should expose templates through a shell-owned template registry used by build tooling.

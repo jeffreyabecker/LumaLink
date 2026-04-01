@@ -1,6 +1,7 @@
 const RuntimeStatusEndpoint = '/api/system/runtime/status';
 const GlobalLightEndpoint = '/api/system/global-light';
 const ShellGlobalLightCacheKey = 'picoled:shell:global-light:v1';
+const ShellGlobalLightCacheTtlMs = 30 * 1000;
 
 function getStorage(storage = globalThis.sessionStorage)
 {
@@ -20,10 +21,12 @@ function isValidGlobalLightSnapshot(snapshot)
     && Number.isFinite(snapshot.brightness)
     && typeof snapshot.brightnessRange === 'object'
     && Number.isFinite(snapshot.brightnessRange?.min)
-    && Number.isFinite(snapshot.brightnessRange?.max);
+    && Number.isFinite(snapshot.brightnessRange?.max)
+    && (!('schemaVersion' in snapshot) || Number.isInteger(snapshot.schemaVersion))
+    && (!('stateVersion' in snapshot) || Number.isInteger(snapshot.stateVersion));
 }
 
-export function readCachedShellGlobalLight(storage = globalThis.sessionStorage)
+  export function readCachedShellGlobalLight(storage = globalThis.sessionStorage, now = Date.now())
 {
   const activeStorage = getStorage(storage);
   if (!activeStorage)
@@ -40,7 +43,18 @@ export function readCachedShellGlobalLight(storage = globalThis.sessionStorage)
     }
 
     const parsed = JSON.parse(rawValue);
-    return isValidGlobalLightSnapshot(parsed) ? parsed : null;
+    if (!parsed || typeof parsed !== 'object')
+    {
+      return null;
+    }
+
+    if (!Number.isInteger(parsed.expiresAt) || parsed.expiresAt <= now)
+    {
+      activeStorage.removeItem?.(ShellGlobalLightCacheKey);
+      return null;
+    }
+
+    return isValidGlobalLightSnapshot(parsed.snapshot) ? parsed.snapshot : null;
   }
   catch
   {
@@ -48,7 +62,7 @@ export function readCachedShellGlobalLight(storage = globalThis.sessionStorage)
   }
 }
 
-export function writeCachedShellGlobalLight(snapshot, storage = globalThis.sessionStorage)
+export function writeCachedShellGlobalLight(snapshot, storage = globalThis.sessionStorage, now = Date.now())
 {
   const activeStorage = getStorage(storage);
   if (!activeStorage || !isValidGlobalLightSnapshot(snapshot))
@@ -56,9 +70,14 @@ export function writeCachedShellGlobalLight(snapshot, storage = globalThis.sessi
     return;
   }
 
+  const payload = {
+    expiresAt: now + ShellGlobalLightCacheTtlMs,
+    snapshot,
+  };
+
   try
   {
-    activeStorage.setItem(ShellGlobalLightCacheKey, JSON.stringify(snapshot));
+    activeStorage.setItem(ShellGlobalLightCacheKey, JSON.stringify(payload));
   }
   catch
   {
@@ -163,6 +182,13 @@ export function createShellOverview({ runtimeStatus = null, runtimeError = null,
   const diagnostics = deriveShellDiagnostics({ runtimeStatus, runtimeError, globalLight, globalLightError });
   const partial = !!(runtimeError || globalLightError);
   const notifications = [];
+  const freshness = {
+    strategy: 'polling',
+    pollIntervalMs: 15000,
+    staleAfterMs: 30000,
+    level: partial ? 'stale' : 'fresh',
+    summary: partial ? 'Shell state may be stale' : 'Shell state live',
+  };
 
   if (partial)
   {
@@ -176,6 +202,7 @@ export function createShellOverview({ runtimeStatus = null, runtimeError = null,
     runtimeStatus,
     globalLight,
     diagnostics,
+    freshness,
     notifications,
     partial,
   };

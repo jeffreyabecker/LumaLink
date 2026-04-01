@@ -37,6 +37,8 @@ Current implementation note:
 - The current shell overview source is a frontend-owned projection built from `system.runtime.status.get` and `system.global-light.get`.
 - Keep the shape of that shell overview source aligned with the compact model below so a later backend aggregation pass stays optional rather than mandatory.
 - The compact control strip now derives device identity from browser context, scope summary from shell page metadata, control status from `globalLight`, authority state from diagnostics summary, and shell notifications from partial-hydration or control-update outcomes without introducing shell-only backend fields.
+- Phase C keeps that frontend-owned composition path. The repo should not add a dedicated compact status read until the existing runtime and global-light reads can no longer support healthy-state collapse plus stale-state escalation.
+- First-pass freshness should use short-lived cached global-light bootstrap data, targeted refresh after local writes, and lightweight polling while the shell is active.
 
 The shell should hydrate from one compact overview read:
 
@@ -119,6 +121,7 @@ Rules:
 - `launches` should expose only launchable runtime items, not editor definitions or raw persisted documents.
 - `capabilities` should answer routing questions directly so the shell does not infer feature presence from unrelated module metadata.
 - Compact-shell display labels such as control-strip scope copy, icon-button aria labels, and partial-hydration notifications remain browser-owned composition concerns unless a future backend read adds genuinely new information.
+- Healthy-state collapse remains browser-owned composition. Existing reads are sufficient as long as the shell can collapse healthy state into one summary, expand exceptional states clearly, and mark stale refresh failures explicitly.
 
 ## 2. Global Light Semantics
 

@@ -177,6 +177,22 @@ test('readShellOverview reuses cached global light state for later page loads in
 });
 
 
+test('readCachedShellGlobalLight expires stale cached snapshots', () => {
+  const storage = createStorageStub();
+  storage.setItem('picoled:shell:global-light:v1', JSON.stringify({
+    expiresAt: 1000,
+    snapshot: {
+      power: 'on',
+      brightness: 64,
+      brightnessRange: { min: 0, max: 255 },
+    },
+  }));
+
+  assert.equal(readCachedShellGlobalLight(storage, 1001), null);
+  assert.equal(storage.getItem('picoled:shell:global-light:v1'), null);
+});
+
+
 test('readShellDiagnostics returns derived diagnostics from the existing shell reads', async () => {
   const fetchImpl = async (url) => {
     if (String(url).endsWith('/system/runtime/status'))

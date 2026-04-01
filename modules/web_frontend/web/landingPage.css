@@ -1,7 +1,7 @@
 .web-landing {
   display: grid;
-  gap: 14px;
-  padding: 28px 8px 36px;
+  gap: 12px;
+  align-content: start;
 }
 
 .web-landing__eyebrow {

@@ -76,18 +76,35 @@ Phase A completion note:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| SSX-04 | todo | Define shell and page anti-nesting layout rules | none | The docs define when a section earns a card, when full-width layout should be used, and which nested framing patterns are no longer allowed |
-| SSX-05 | todo | Audit current shell and Home framing against the anti-nesting rules | SSX-04 | The repo has one concrete audit of current shell wrappers, grouped containers, and repeated card hierarchy that identifies what should be removed, merged, or restyled |
-| SSX-06 | todo | Simplify shell-owned wrappers, section framing, and spacing tokens to implement the flatter hierarchy | SSX-05 | The shell uses fewer visible frames, flatter section grouping, and better density on phones without losing task clarity |
+| SSX-04 | done | Define shell and page anti-nesting layout rules | none | The docs define when a section earns a card, when full-width layout should be used, and which nested framing patterns are no longer allowed |
+| SSX-05 | done | Audit current shell and Home framing against the anti-nesting rules | SSX-04 | The repo has one concrete audit of current shell wrappers, grouped containers, and repeated card hierarchy that identifies what should be removed, merged, or restyled |
+| SSX-06 | done | Simplify shell-owned wrappers, section framing, and spacing tokens to implement the flatter hierarchy | SSX-05 | The shell uses fewer visible frames, flatter section grouping, and better density on phones without losing task clarity |
+
+Phase B progress note:
+
+- The anti-nesting rules and concrete shell/Home framing audit are now documented in `docs/usage/web-landing-page-ux-recommendations.md`.
+- The shell template contract now states that `app-shell` provides the primary page frame and that module pages should default to open flow sections instead of recreating full-page chrome in `docs/usage/web-ui-module-integration-architecture.md`.
+- The shared top shell chrome now uses one primary framed surface while the landing-page content defaults to open flow layout inside the page container, closing SSX-06's flatter-hierarchy implementation pass.
+
+Phase B completion note:
+
+- The shell simplification policy, concrete audit, and first implementation pass are now complete.
+- Remaining follow-up now moves to status simplification, title hierarchy cleanup, tests, and later shell hardening phases.
 
 ## Phase C - Dynamic Status And Noise Reduction
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| SSX-07 | todo | Define the healthy-state collapse policy for shell status surfaces | none | The shell docs specify which statuses stay visible in steady healthy state, which collapse into summary copy, and which only appear when exceptional |
-| SSX-08 | todo | Decide whether existing reads are sufficient for dynamic shell status or whether a dedicated compact status projection is required | SSX-07 | The repo records a clear contract decision for shell status: client-composed from existing reads with a freshness policy, or backed by a new compact backend projection |
-| SSX-09 | todo | Implement the simplified control-strip status model and exceptional-state expansion behavior | SSX-07, SSX-08 | Healthy shell state no longer renders a permanent three-pill list, while reconnecting, degraded, stale, or override conditions expand clearly and consistently |
-| SSX-10 | todo | Verify freshness and live-update behavior for dynamic shell status | SSX-08, SSX-09 | The chosen polling, targeted refresh, or event strategy keeps shell status current enough that collapsed healthy state does not hide meaningful change |
+| SSX-07 | done | Define the healthy-state collapse policy for shell status surfaces | none | The shell docs specify which statuses stay visible in steady healthy state, which collapse into summary copy, and which only appear when exceptional |
+| SSX-08 | done | Decide whether existing reads are sufficient for dynamic shell status or whether a dedicated compact status projection is required | SSX-07 | The repo records a clear contract decision for shell status: client-composed from existing reads with a freshness policy, or backed by a new compact backend projection |
+| SSX-09 | done | Implement the simplified control-strip status model and exceptional-state expansion behavior | SSX-07, SSX-08 | Healthy shell state no longer renders a permanent three-pill list, while reconnecting, degraded, stale, or override conditions expand clearly and consistently |
+| SSX-10 | done | Verify freshness and live-update behavior for dynamic shell status | SSX-08, SSX-09 | The chosen polling, targeted refresh, or event strategy keeps shell status current enough that collapsed healthy state does not hide meaningful change |
+
+Phase C completion note:
+
+- The shell status collapse rules and freshness policy are now documented in `docs/usage/web-landing-page-ux-recommendations.md` and `docs/usage/web-ux-backend-contracts.md`.
+- The shell keeps the existing frontend-owned composition path from `system.runtime.status.get` and `system.global-light.get`; no dedicated compact status projection was required for this phase.
+- The current shell now collapses healthy status into a calmer summary, expands degraded or stale states back into explicit pills, and refreshes runtime plus global-light state through targeted updates plus lightweight polling.
 
 ## Phase D - Heading And Eyebrow Hierarchy
 

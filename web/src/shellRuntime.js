@@ -7,6 +7,7 @@ export { resolvePhoneNavPlacement } from './shellRoots.js';
 
 const GlobalLightStateEndpoint = '/api/system/global-light-state';
 const GlobalBrightnessEndpoint = '/api/system/global-brightness';
+const RuntimeStatusEndpoint = '/api/system/runtime/status';
 
 export function readShellContext(documentRef = document)
 {
@@ -41,6 +42,7 @@ export function readShellContext(documentRef = document)
     phoneMoreBackdrop: shellRoot.querySelector('[data-shell-more-backdrop]'),
     phoneMoreSurface: shellRoot.querySelector('[data-shell-phone-more-surface]'),
     phoneMoreDismiss: shellRoot.querySelector('[data-shell-more-dismiss]'),
+    refreshTimerId: null,
     windowRef: documentRef.defaultView ?? (typeof window !== 'undefined' ? window : null),
     documentRef,
   };
@@ -189,6 +191,68 @@ function createCompactStatusSummary(context, state)
     .join(' · ');
 }
 
+function shouldShowConnectionPill(state)
+{
+  return state.statusLevel !== 'healthy' || state.connectionTone !== 'success';
+}
+
+function shouldShowRuntimePill(state)
+{
+  return state.statusLevel !== 'healthy' || state.runtimeTone !== 'success';
+}
+
+function shouldShowAuthorityPill(state)
+{
+  return state.statusLevel !== 'healthy' || state.overrideVisible;
+}
+
+function resolveHealthyStatusSummary(state)
+{
+  if (state.power === 'on')
+  {
+    return `Ready · Power on · ${formatBrightnessPercent(state.brightness, state.brightnessMax)}`;
+  }
+
+  if (state.power === 'off')
+  {
+    return `Ready · Power off · ${formatBrightnessPercent(state.brightness, state.brightnessMax)}`;
+  }
+
+  return 'Ready';
+}
+
+function resolveFullStatusSummary(state)
+{
+  if (state.statusLevel === 'healthy')
+  {
+    return resolveHealthyStatusSummary(state);
+  }
+
+  return [state.connectionLabel, state.runtimeLabel, state.overrideSummary]
+    .filter((value) => typeof value === 'string' && value.length > 0)
+    .join(' · ');
+}
+
+function resolveStatusLevel(state)
+{
+  if (state.connectionTone === 'danger' || state.runtimeTone === 'danger' || state.overrideTone === 'danger')
+  {
+    return 'critical';
+  }
+
+  if (state.overrideVisible || state.connectionTone === 'warning' || state.runtimeTone === 'warning')
+  {
+    return 'warning';
+  }
+
+  if (state.connectionTone === 'loading' || state.runtimeTone === 'loading')
+  {
+    return 'loading';
+  }
+
+  return 'healthy';
+}
+
 function resolveRuntimeHealth(runtimeStatus)
 {
   if (!runtimeStatus)
@@ -231,29 +295,46 @@ export function createShellChromeState(context)
     brightnessMin: 0,
     brightnessMax: 255,
     brightnessEnabled: false,
+    statusLevel: 'loading',
+    statusSummary: 'Connecting',
     overrideVisible: false,
     overrideTone: 'success',
     overrideSummary: 'Local control active',
+    freshnessLevel: 'fresh',
+    freshnessSummary: 'Shell state live',
+    refreshStrategy: 'polling',
+    refreshIntervalMs: 15000,
+    staleAfterMs: 30000,
     notifications: [],
   };
 }
 
 export function applyShellChromeState(context, nextState)
 {
-  context.shellState = {
+  const mergedState = {
     ...(context.shellState ?? createShellChromeState(context)),
     ...(nextState ?? {}),
   };
 
+  mergedState.statusLevel = resolveStatusLevel(mergedState);
+  mergedState.statusSummary = resolveFullStatusSummary(mergedState);
+  context.shellState = mergedState;
+
   const state = context.shellState;
   setElementText(context.connectionState, state.connectionLabel);
   setTone(context.connectionState, state.connectionTone);
+  setHidden(context.connectionState, !shouldShowConnectionPill(state));
   setElementText(context.runtimeHealth, state.runtimeLabel);
   setTone(context.runtimeHealth, state.runtimeTone);
+  setHidden(context.runtimeHealth, !shouldShowRuntimePill(state));
   setElementText(context.controlAuthority, state.overrideSummary);
   setTone(context.controlAuthority, state.overrideVisible ? state.overrideTone : 'success');
+  setHidden(context.controlAuthority, !shouldShowAuthorityPill(state));
   setElementText(context.compactSummary, createCompactStatusSummary(context, state));
   setHidden(context.compactSummary, context.shellRoot.getAttribute('data-shell-status-density') !== 'compact');
+  context.shellRoot.setAttribute('data-shell-status-level', state.statusLevel);
+  context.shellRoot.setAttribute('data-shell-freshness-level', state.freshnessLevel);
+  context.shellRoot.setAttribute('data-shell-status-summary', state.statusSummary);
 
   if (context.powerToggle)
   {
@@ -378,9 +459,15 @@ export async function hydrateShellChrome(context)
     overrideVisible: overview.diagnostics.active,
     overrideTone: overview.diagnostics.tone,
     overrideSummary: overview.diagnostics.summary,
+    freshnessLevel: overview.freshness?.level ?? (overview.partial ? 'stale' : 'fresh'),
+    freshnessSummary: overview.freshness?.summary ?? (overview.partial ? 'Shell state may be stale' : 'Shell state live'),
+    refreshStrategy: overview.freshness?.strategy ?? 'polling',
+    refreshIntervalMs: overview.freshness?.pollIntervalMs ?? 15000,
+    staleAfterMs: overview.freshness?.staleAfterMs ?? 30000,
   };
 
   applyShellChromeState(context, nextState);
+  bindShellStatusRefresh(context);
 
   for (const notification of overview.notifications)
   {
@@ -394,20 +481,54 @@ async function refreshGlobalLightState(context)
 {
   try
   {
-    const globalLight = await requestJson(GlobalLightEndpoint);
+    const [runtimeStatus, globalLight] = await Promise.all([
+      requestJson(RuntimeStatusEndpoint),
+      requestJson(GlobalLightEndpoint),
+    ]);
     writeCachedShellGlobalLight(globalLight, context.windowRef?.sessionStorage ?? globalThis.sessionStorage);
+    const runtimeHealth = resolveRuntimeHealth(runtimeStatus);
     applyShellChromeState(context, {
+      connectionLabel: 'Connected',
+      connectionTone: 'success',
+      runtimeLabel: runtimeHealth.label,
+      runtimeTone: runtimeHealth.tone,
       power: globalLight?.power ?? 'unknown',
       brightness: globalLight?.brightness ?? 0,
       brightnessMin: globalLight?.brightnessRange?.min ?? 0,
       brightnessMax: globalLight?.brightnessRange?.max ?? 255,
       brightnessEnabled: !!globalLight,
+      freshnessLevel: 'fresh',
+      freshnessSummary: 'Shell state live',
     });
   }
   catch
   {
-    enqueueShellNotification(context, createNotification('error', 'Global light state refresh failed.'));
+    applyShellChromeState(context, {
+      connectionLabel: 'Stale',
+      connectionTone: 'warning',
+      overrideVisible: true,
+      overrideTone: 'warning',
+      overrideSummary: 'Shell state may be stale',
+      freshnessLevel: 'stale',
+      freshnessSummary: 'Shell state may be stale',
+    });
+    enqueueShellNotification(context, createNotification('warning', 'Shell status refresh failed; showing stale state.'));
   }
+}
+
+function bindShellStatusRefresh(context)
+{
+  if (context.refreshTimerId || !context.windowRef?.setInterval)
+  {
+    return;
+  }
+
+  const intervalMs = Math.max(5000, Number(context.shellState?.refreshIntervalMs ?? 15000));
+  context.refreshTimerId = context.windowRef.setInterval(() => {
+    refreshGlobalLightState(context).catch(() => {
+      // Refresh failures are reflected in shell state and notifications.
+    });
+  }, intervalMs);
 }
 
 export function bindShellChromeEnhancement(context)

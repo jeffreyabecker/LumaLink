@@ -388,10 +388,17 @@ function createDocumentStub()
           hostname: 'picoled.local',
           protocol: 'http:'
         },
+        nextTimerId: 1,
         listeners: {},
         addEventListener(name, handler)
         {
           this.listeners[name] = handler;
+        },
+        setInterval(handler, intervalMs)
+        {
+          this.intervalHandler = handler;
+          this.intervalMs = intervalMs;
+          return this.nextTimerId++;
         }
       },
       documentElement,
@@ -535,6 +542,10 @@ test('applyShellChromeState updates shell header and control strip nodes', () =>
   assert.equal(shellNodes.runtimeHealth.textContent, 'Runtime ready');
   assert.equal(shellNodes.controlAuthority.textContent, 'Local control active');
   assert.equal(shellNodes.controlAuthority.attrs['data-tone'], 'success');
+  assert.equal(shellNodes.connectionState.hidden, 'hidden');
+  assert.equal(shellNodes.runtimeHealth.hidden, 'hidden');
+  assert.equal(shellNodes.controlAuthority.hidden, 'hidden');
+  assert.equal(context.shellRoot.attrs['data-shell-status-level'], 'healthy');
   assert.equal(shellNodes.powerToggleLabel.textContent, 'On');
   assert.equal(shellNodes.powerToggle.attrs['data-power'], 'on');
   assert.equal(shellNodes.powerToggle.attrs['aria-label'], 'Turn off global power');
@@ -561,6 +572,27 @@ test('applyShellChromeState exposes a compact shell summary on phone breakpoints
   assert.equal(shellNodes.compactSummary.hidden, undefined);
   assert.match(shellNodes.compactSummary.textContent, /Connected/);
   assert.match(shellNodes.compactSummary.textContent, /On 50%/);
+});
+
+
+test('applyShellChromeState expands shell status pills for degraded state', () => {
+  const { document, shellNodes } = createDocumentStub();
+  const context = enhanceShell(document);
+
+  applyShellChromeState(context, {
+    connectionLabel: 'Stale',
+    connectionTone: 'warning',
+    runtimeLabel: 'Runtime degraded',
+    runtimeTone: 'warning',
+    overrideVisible: true,
+    overrideTone: 'warning',
+    overrideSummary: 'Shell state may be stale',
+  });
+
+  assert.equal(shellNodes.connectionState.hidden, undefined);
+  assert.equal(shellNodes.runtimeHealth.hidden, undefined);
+  assert.equal(shellNodes.controlAuthority.hidden, undefined);
+  assert.equal(context.shellRoot.attrs['data-shell-status-level'], 'warning');
 });
 
 
@@ -643,6 +675,8 @@ test('hydrateShellChrome applies fetched runtime and global light state', async 
     assert.equal(shellNodes.runtimeHealth.textContent, 'Runtime ready');
     assert.equal(shellNodes.powerToggle.attrs['data-power'], 'on');
     assert.equal(shellNodes.brightnessValue.textContent, '25%');
+    assert.equal(context.refreshTimerId, 1);
+    assert.equal(document.defaultView.intervalMs, 15000);
   }
   finally
   {

@@ -83,6 +83,31 @@ PicoLED should adopt a flatter surface model.
 - Avoid card-inside-card patterns unless the inner region introduces a genuinely different task or state.
 - On phones, bias toward full-width sections and direct action rows instead of nested panels.
 
+Anti-nesting rules for shell-owned and page-owned surfaces should be:
+
+- The shell template already provides the primary frame through the shared page container, so a page should default to flow-layout sections inside that container rather than wrapping the whole page in another visual shell.
+- A section earns a card only when it contains its own interaction boundary, expansion state, alert state, or materially different background treatment from adjacent content.
+- Intro copy, launch lists, status summaries, and ordinary grouped controls should default to open sections with spacing and typographic hierarchy instead of bordered panels.
+- A section header should not be followed immediately by another full-width framed wrapper unless the inner wrapper introduces a new task boundary such as an editor, alert block, or collapsible details region.
+- On phone and tablet breakpoints, the default section shape is full-width content with direct rows, chips, or compact lists; multi-column card grids should be earned, not assumed.
+- Repeated ornamental treatments should be collapsed. If adjacent regions share the same tone, border, and elevation, they should usually become one section with internal spacing.
+- Shell-owned chrome should use distinct framing only for shell-level regions such as header, control strip, navigation, or modal surfaces. Page content should not mirror every shell chrome treatment by default.
+
+Current shell and Home audit against those rules:
+
+- The shared `app-shell` template currently gives the header, control strip, navigation rail, page container, and phone more surface the same bordered, blurred, elevated treatment. That establishes the shell frame clearly, but it also means page content already begins inside a strong framed surface.
+- The current Home entry is still lightweight, but it already stacks page-container framing with a local `web-landing` section that adds eyebrow, title, and body hierarchy inside the shell card. That is acceptable for bootstrap content, but it should not become the pattern for future Home slices.
+- The control strip still contains extra internal grouping wrappers for status and actions. Those wrappers are useful semantically, but visually they should stay subordinate to the strip itself and should not evolve into another layer of panel treatment.
+- The compact shell currently keeps both a persistent bottom destination bar and a separate more surface. Phase A already re-baselined the bottom edge around a utility-first dock; Phase B should therefore avoid introducing another decorated container language for the dock panels.
+- The biggest upcoming risk is Home implementation. If hero, active-summary, launch, and attention sections each arrive as separate card shells inside the already framed page container, the Home surface will immediately regress into stacked chrome.
+
+The Phase B target should therefore be:
+
+- one strong shell page frame,
+- flatter full-width Home sections inside that frame,
+- card treatment reserved for alerts, editors, or independently actionable modules,
+- spacing-token and typography cleanup that reduces the need for repeated borders and shadows.
+
 ### 3. Healthy statuses should collapse instead of living as a static list
 
 The current `picoled-shell__control-group picoled-shell__control-group--status` pattern is too noisy when everything is healthy. A permanent list of "connected", "healthy", and "local control" pills is only useful when one of those values changes or becomes exceptional.
@@ -93,6 +118,22 @@ The shell should move to a dynamic status policy.
 - When state is degraded, reconnecting, overridden, stale, or blocked, expand the status surface and make the exceptional state explicit.
 - Authority and override messaging should remain first-class, but only occupy prominent space when they change the user's ability to act.
 - The backend should support this with either a compact dynamic status projection or a clearly documented client-composed summary built from existing reads plus a freshness strategy.
+
+Phase C status policy should be:
+
+- In steady healthy state, the full control strip should collapse connection, runtime, and authority pills into one calm status summary rather than rendering three separate healthy pills.
+- Compact phone summaries may continue to synthesize one inline sentence, but larger breakpoints should also collapse healthy-state noise instead of only hiding it on phone.
+- Connection should expand into a dedicated pill when the shell is reconnecting, unavailable, or stale.
+- Runtime health should expand into a dedicated pill when startup is incomplete, runtime is degraded, or runtime is faulted.
+- Authority should expand into a dedicated pill only when local control is no longer fully healthy or the shell needs to call out stale state.
+- Notifications remain separate from the status summary and should be used for transient command outcomes or refresh failures, not as a permanent healthy-state substitute.
+
+Phase C freshness policy should be:
+
+- The current shell may continue to compose status from `system.runtime.status.get` and `system.global-light.get`; a dedicated compact status projection is not required yet.
+- Cached global-light state is acceptable only as a short-lived startup bridge and must expire quickly enough that the shell cannot silently present old healthy state as live truth.
+- First-pass shell freshness should use targeted refresh after local power and brightness writes plus lightweight polling for runtime and global-light reads while the shell is active.
+- When refresh fails, the shell should preserve the last known values but promote the status surface into an explicit stale state instead of continuing to render a healthy summary.
 
 ### 4. Eyebrows should be rare and semantic
 
