@@ -37,6 +37,7 @@ This backlog owns:
 - shell navigation model updates,
 - responsive header and control-strip implementation,
 - shell-owned status, notifications, and override surfaces,
+- compact-shell density and empty-state presentation policy,
 - page-policy and route framing updates,
 - mobile More surface behavior,
 - shell hydration from backend overview or diagnostics contracts.
@@ -97,12 +98,22 @@ This backlog does not own:
 | SHX-14 | todo | Define shell-owned slots and layout regions required by the new Home page | SHX-03, SHX-10 | The shell exposes stable Home framing slots for hero, active summary, curated launch slices, and attention surfaces without baking page business logic into the shell runtime |
 | SHX-15 | todo | Implement shell support for Home quick actions that route into Effects, Palettes, Segments, Library, Settings, and Tools | SHX-11, SHX-14 | Home can trigger shell-owned navigation and shell-owned global actions without page-local reinvention of routing or global controls |
 
-## Phase F - Hardening And Documentation
+## Phase F - Compact Shell Behavior And Empty-State Policy
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| SHX-16 | todo | Add tests for shell navigation, More behavior, shell hydration, and responsive chrome | SHX-08, SHX-09, SHX-10, SHX-11, SHX-12, SHX-13 | Tests cover breakpoint policy, active-state rendering, shell hydration paths, and the separation between runtime composite access and editor Tools routing |
-| SHX-17 | todo | Update shell architecture and usage docs after the new UX framing lands | SHX-16 | The docs describe the implemented shell-owned navigation, chrome, responsive behavior, and capability-aware routing rather than only the target proposal |
+| SHX-16 | todo | Define compact-shell requirements for low-chrome header, controls, and page-conditional status density | SHX-04, SHX-05, SHX-07, SHX-10, SHX-11 | The shell documents which header and control-strip elements remain always visible in compact chrome, which regions are page-conditional, and which derived labels or summary copy stay browser-owned rather than becoming backend projection fields |
+| SHX-17 | todo | Reduce low-priority control-strip chrome so local-control state and notifications consume less space | SHX-16 | The shell keeps the Local Control Active indicator inside `picoled-shell__control-strip` with compact visual treatment, removes the superfluous `picoled-shell__control-group picoled-shell__control-group--summary` block, and represents shell notifications as a compact icon affordance in the control strip rather than a wide text region |
+| SHX-18 | todo | Normalize compact control-strip affordances for primary actions | SHX-16, SHX-17 | The global power toggle uses a power icon treatment for turn-on and turn-off state, and compact-shell controls prioritize recognizable iconography over verbose labels where the action remains clear |
+| SHX-19 | todo | Define empty-state presentation rules for shell notifications, override messaging, and scope summary surfaces | SHX-06, SHX-07, SHX-16, SHX-17 | The shell explicitly distinguishes absent versus present-but-empty status regions so compact chrome can collapse unused surfaces without reserving placeholder space or requiring backend-specific empty labels |
+| SHX-20 | todo | Verify existing and deferred backend reads are sufficient for compact shell behavior without adding shell-specific backend projections | SHX-11, SHX-12, SHX-13, SHX-16, SHX-19 | The shell backlog confirms whether the landed global-light, runtime-status, diagnostics, and capability reads are sufficient for compact shell behavior, and identifies only genuinely missing backend inputs rather than moving browser-owned composition into backend contracts |
+
+## Phase G - Hardening And Documentation
+
+| ID | Status | Task | Depends On | Definition of Done |
+|---|---|---|---|---|
+| SHX-21 | todo | Add tests for shell navigation, More behavior, shell hydration, and responsive chrome | SHX-08, SHX-09, SHX-10, SHX-11, SHX-12, SHX-13, SHX-20 | Tests cover breakpoint policy, active-state rendering, shell hydration paths, compact-shell collapse rules, compact control-strip icon affordances, and the separation between runtime composite access and editor Tools routing |
+| SHX-22 | todo | Update shell architecture and usage docs after the new UX framing lands | SHX-21 | The docs describe the implemented shell-owned navigation, chrome, responsive behavior, compact-shell policies, compact control-strip affordances, and capability-aware routing rather than only the target proposal |
 
 ## Suggested Execution Order
 
@@ -110,7 +121,8 @@ This backlog does not own:
 2. Land header, control strip, override, and notifications regions before building page-specific UX on top of them.
 3. Land mobile More behavior before trying to finalize the Palettes and Tools routing model.
 4. Hydrate the shell from aggregate backend reads before page implementations depend on stitched shell state.
-5. Finish with tests and docs so the shell contract is stable for page work.
+5. Define compact-shell behavior and empty-state collapse rules in the shell once hydration inputs are stable.
+6. Finish with tests and docs so the shell contract is stable for page work.
 
 ## Backlog Cross-References
 
