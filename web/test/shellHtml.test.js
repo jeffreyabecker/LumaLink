@@ -159,6 +159,45 @@ test('applyShellHtmlTransform renders shell navigation links from shell-owned ro
 });
 
 
+test('applyShellHtmlTransform renders settings-hosted segments route links', () => {
+  const html = `<!doctype html>
+<html lang="en">
+<head>
+  <meta name="picoled:shell-template" content="app-shell" />
+  <meta name="picoled:nav-root" content="root.settings" />
+  <meta name="picoled:current-page" content="settings.segments" />
+  <title>Segments</title>
+</head>
+<body>
+  <main id="app" data-shell-slot="page"></main>
+</body>
+</html>`;
+
+  const manifest = {
+    entries: [
+      {
+        id: 'settings.segments',
+        label: 'Segments',
+        parentId: 'root.settings',
+        order: 30,
+        sourceModule: 'web_frontend'
+      }
+    ]
+  };
+
+  const result = applyShellHtmlTransform(
+    html,
+    'modules/web_frontend/web/settings/segments/index.html',
+    manifest,
+    new Map([['settings.segments', toPublicRoute('settings/segments/index.html')]])
+  );
+
+  assert.equal(result.errors.length, 0);
+  assert.match(result.html, /href="\/settings\/segments\/"/);
+  assert.match(result.html, /aria-current="page"/);
+});
+
+
 test('applyShellHtmlTransform exposes shell-owned settings entry point when settings route exists', () => {
   const html = `<!doctype html>
 <html lang="en">

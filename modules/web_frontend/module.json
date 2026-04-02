@@ -19,6 +19,12 @@
         "order": 10
       },
       {
+        "id": "settings.segments",
+        "label": "Segments",
+        "parentId": "root.settings",
+        "order": 30
+      },
+      {
         "id": "settings.outputs",
         "label": "Outputs",
         "parentId": "root.settings",

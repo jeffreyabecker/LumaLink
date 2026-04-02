@@ -83,6 +83,13 @@
       "sourceModule": "web_frontend"
     },
     {
+      "id": "settings.segments",
+      "label": "Segments",
+      "parentId": "root.settings",
+      "order": 30,
+      "sourceModule": "web_frontend"
+    },
+    {
       "id": "tools.render_stream",
       "label": "Render Stream",
       "parentId": "root.tools",

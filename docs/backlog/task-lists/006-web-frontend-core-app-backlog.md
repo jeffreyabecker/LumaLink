@@ -1,6 +1,6 @@
 # PicoLED Web Frontend Core App Backlog
 
-Purpose: implement the core `web_frontend` pages and shared browser-side behaviors required by the proposed UX, with the Home screen as the main runtime usage surface for applying Scenes and palettes to segments, alongside a Scene manager or builder, a palette management or curation screen, and Segments.
+Purpose: implement the core `web_frontend` pages and shared browser-side behaviors required by the proposed UX, with the Home screen as the main runtime usage surface for applying Scenes and palettes to segments, alongside Settings-owned Scene, palette, and segment management screens.
 
 Status legend:
 - `todo`: not started
@@ -23,9 +23,9 @@ The browser-side shell and build pipeline exist, and much of the earlier shell-o
 
 - The shell groundwork that used to dominate early backlog phases is now largely complete, so the remaining work should concentrate on runtime usage screens.
 - The existing `web_frontend` landing page is still lightweight and does not yet implement the Home screen as the main runtime apply surface for Scenes, palettes, and segment targeting.
-- The current app does not yet expose the new palette management destination with presets-backed curation, editing, and live-preview behavior in the browser UX.
-- The current app does not yet have a `web_frontend`-owned Scene manager or builder that subsumes the separate Scene editor workflow.
-- The current app does not yet have a presets-backed palette management or curation screen with durable browser-side caching and live-apply editing flows.
+- The current app does not yet expose the new Settings-owned palette management destination with presets-backed curation, editing, and live-preview behavior in the browser UX.
+- The current app does not yet have a `web_frontend`-owned Settings Scene manager or builder that subsumes the separate Scene editor workflow.
+- The current app does not yet have a Settings-owned presets-backed palette management or curation screen with durable browser-side caching and live-apply editing flows.
 - The current app does not yet implement the intended apply-to-all-by-default targeting model with explicit per-segment override from Home.
 - The mobile Home experience does not yet bias hard enough toward the most collapsed possible segment-targeting view.
 - Output capability and hardware-availability groundwork for output-management screens now exists, but the corresponding browser UX still needs to be planned and implemented as a later phase of this backlog.
@@ -54,8 +54,8 @@ This backlog does not own:
 - Keep apply scope biased toward speed: apply-to-all is the default, with explicit opt-in selection for individual segments.
 - Keep breakpoint behavior intentional: mobile should default to the most collapsed practical segment-list view even if that makes repeated per-segment interactions tedious.
 - Desktop can expose richer active-state summaries and segment targeting context, but should still preserve the same default apply-to-all model.
-- Treat the Scene manager as the primary Scene authoring, curation, and runtime-preview surface rather than preserving a separate editor module.
-- Treat palette management as a first-class curation and editing destination backed by durable presets-store reads plus browser-side cache hydration.
+- Treat the Scene manager as a Settings-owned Scene authoring, curation, and runtime-preview surface rather than preserving a separate editor module.
+- Treat palette management as a Settings-owned curation and editing destination backed by durable presets-store reads plus browser-side cache hydration.
 - Keep browser-side state as a projection over backend-owned contracts; do not create new browser-side sources of truth for runtime control state.
 - Treat output-management UI as a distinct dedicated page set inside this backlog that consumes the existing capability catalog and live hardware-availability queries without redefining those backend contracts.
 
@@ -68,7 +68,7 @@ This backlog does not own:
 | WFC-03 | todo | Implement Home apply flows for curated Scenes, curated palettes, and the dynamic single-color palette path | WFC-02, WFC-10, WFC-11, WFC-09, WFC-13 | From Home, users can apply curated Scenes, curated palettes, and an on-the-fly single-color palette path to the current apply scope without detouring into management screens |
 | WFC-04 | todo | Implement the apply-to-all-by-default targeting model with explicit individual-segment override | WFC-02, WFC-03, WFC-10 | Home defaults to applying changes to all active segments, while still allowing the user to switch into an explicit per-segment targeting mode when needed |
 | WFC-05 | todo | Implement the mobile-first collapsed segment list and drill-in targeting behavior | WFC-03, WFC-04, WFC-10 | On phones, the segment list stays as collapsed as possible by default and requires explicit drill-in to target individual segments, even when that makes repetitive per-segment actions more tedious |
-| WFC-06 | todo | Implement Home runtime controls, status summary, and fast navigation handoff without recreating shell chrome | WFC-03, WFC-04, WFC-05 | Home exposes power, brightness, active-runtime summary, and handoff into Scene management, palette management, Segments, and Settings while staying focused on runtime application rather than shell duplication |
+| WFC-06 | todo | Implement Home runtime controls, status summary, and fast navigation handoff without recreating shell chrome | WFC-03, WFC-04, WFC-05 | Home exposes power, brightness, active-runtime summary, and handoff into the Settings-hosted Scene management, palette management, and Segments screens while staying focused on runtime application rather than shell duplication |
 
 ### Phase A Home Screen Design
 
@@ -77,7 +77,7 @@ Core concept:
 - Home is the main runtime usage screen in the app.
 - The primary job of Home is to let the user apply Scenes and palettes to segments quickly.
 - Home should support both curated saved items and the dynamic single-color palette path as first-class launch surfaces.
-- Home depends on the Scene manager, palette management screen, and Segments screen to define the saved-item sets, curation surfaces, and segment-targeting model that it reuses as a runtime apply surface.
+- Home depends on the Settings-hosted Scene manager, palette management screen, and Segments screen to define the saved-item sets, curation surfaces, and segment-targeting model that it reuses as a runtime apply surface.
 
 Apply-scope model:
 
@@ -109,7 +109,7 @@ Mobile behavior:
 
 Core concept:
 
-- The Scene destination is no longer just a runtime launcher. It becomes the primary Scene manager and builder inside `web_frontend`.
+- The Scene destination should live under Settings rather than as a top-level runtime destination. It becomes the primary Scene manager and builder inside `web_frontend`.
 - This work subsumes the old separate Scene editor workflow rather than preserving it as the advanced authoring path.
 - The primary records on the page are saved Scenes backed by the presets store.
 
@@ -153,7 +153,7 @@ Live preview requirements:
 
 Core concept:
 
-- The palette destination is a management and curation screen, not just a picker.
+- The palette destination should live under Settings as a management and curation screen, not just a picker.
 - The page should unify user-managed stopped palettes and baked-in animated palettes in one destination while keeping their ownership differences explicit.
 - The primary saved records are presets-store-backed stopped palettes, with baked animated palettes projected alongside them as read-only built-ins.
 
@@ -191,13 +191,13 @@ Palette editing requirements:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| WFC-10 | todo | Implement the Segments page as the segment library and active render-set curation surface | WFC-01, WFC-02, WFC-04 | Segments presents catalog-backed segment definitions as the primary list, makes active-set membership a first-class checkbox on each definition, supports create or edit and remove flows for definitions, and makes the add or remove handoff into committed render state predictable without turning the page into a full effect editor |
+| WFC-10 | done | Implement the Segments page as the segment library and active render-set curation surface | WFC-01, WFC-02, WFC-04 | `web_frontend` now ships a Settings-owned Segments page that hydrates from `rendering.segments.overview.get`, saves catalog-backed definition edits through `rendering.segment-definition.add/remove`, and stages active-set membership through `rendering.segment-state.upsert/remove` plus explicit apply or discard controls |
 
 ### Phase E Segments Screen Design
 
 Core concept:
 
-- The Segments page is the segment library and curation page rather than a narrow active-now inspector.
+- The Segments page lives under Settings and serves as the segment library and curation page rather than a narrow active-now inspector.
 - The primary records on the page are segment definitions from the catalog, not only currently active render-state entries.
 - The page has two coupled jobs on one screen: curate segment definitions and curate membership in the active render state.
 - Active render-state membership should be controlled by one simple checkbox on each segment definition so activation does not feel like a separate mode or secondary workflow.
@@ -271,7 +271,7 @@ Dependencies and backend assumptions:
 
 ## Suggested Execution Order
 
-1. Land the Scene manager, palette management screen, and Segments screen first so the saved-item sets, curation surfaces, preview behavior, and segment-targeting model are all defined before Home tries to unify them.
+1. Land the Settings-owned Scene manager, palette management screen, and Segments screen first so the saved-item sets, curation surfaces, preview behavior, and segment-targeting model are all defined before Home tries to unify them.
 2. Once those destination models exist, land the Home-screen runtime usage model as the integration surface that applies curated Scenes, curated palettes, and the dynamic single-color path to the chosen segment scope.
 3. Lock the apply-to-all default, explicit per-segment override, and mobile-collapsed targeting behavior as part of the Home integration pass.
 4. Land output-management screens once the shared page seams and live-apply helpers are stable so they can reuse the settled browser-side adaptation patterns and the existing backend capability reads.

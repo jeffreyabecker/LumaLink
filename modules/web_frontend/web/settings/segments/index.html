@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="picoled:shell-template" content="app-shell" />
+  <meta name="picoled:nav-root" content="root.settings" />
+  <meta name="picoled:current-page" content="settings.segments" />
+  <title>Segments</title>
+</head>
+<body>
+  <main id="app" data-shell-slot="page">
+    <div class="app-shell segments-page" data-segments-page hidden>
+      <section class="segments-hero">
+        <h1>Manage segment library and active membership.</h1>
+        <p class="segments-note">This Settings screen projects `rendering.segments.overview.get` with `rendering.outputs.get`. Segment definitions stay catalog-backed, while active render membership is staged through the normal render apply or discard flow.</p>
+        <div class="segments-summary">
+          <article class="segments-stat">
+            <span class="segments-inline-note">Definitions</span>
+            <strong data-summary="total">0</strong>
+          </article>
+          <article class="segments-stat">
+            <span class="segments-inline-note">Active</span>
+            <strong data-summary="active">0</strong>
+          </article>
+          <article class="segments-stat">
+            <span class="segments-inline-note">Inactive</span>
+            <strong data-summary="inactive">0</strong>
+          </article>
+          <article class="segments-stat">
+            <span class="segments-inline-note">Pending</span>
+            <strong data-summary="pending">0</strong>
+          </article>
+        </div>
+        <p class="segments-note" data-banner="notice" hidden></p>
+        <p class="segments-error" data-banner="error" hidden></p>
+      </section>
+
+      <section class="segments-pending-bar" data-pending-bar hidden>
+        <div>
+          <strong>Pending active-set changes</strong>
+          <p class="segments-inline-note" data-pending-text></p>
+        </div>
+        <div>
+          <button class="segments-button is-primary" type="button" data-action="apply">Apply staged changes</button>
+          <button class="segments-button is-subtle" type="button" data-action="discard">Discard staged changes</button>
+        </div>
+      </section>
+
+      <div class="segments-grid">
+        <section>
+          <div class="segments-section-header">
+            <div>
+              <h2 class="section-title">Segment library</h2>
+              <p class="segments-inline-note">Definitions and active-set membership stay on one list so activation does not become a separate workflow.</p>
+            </div>
+            <button class="segments-button is-primary" type="button" data-action="start-create">Add segment</button>
+          </div>
+          <div class="segments-list" data-region="segments-list"></div>
+        </section>
+
+        <section class="segments-inspector">
+          <div class="segments-inspector-header">
+            <div>
+              <h2 class="section-title" data-inspector="title">Select a segment</h2>
+              <p class="segments-inline-note" data-inspector="subtitle">Definition edits save to the catalog immediately. Active checkbox changes stage render-state membership until apply.</p>
+            </div>
+            <span class="segments-state-chip" data-inspector="state-chip" data-tone="inactive">Inactive</span>
+          </div>
+
+          <form data-role="segment-form">
+            <div class="segments-form-grid">
+              <label class="field">
+                <span>Title</span>
+                <input type="text" name="ttl" data-field="title" maxlength="64" />
+              </label>
+              <label class="field">
+                <span>Key</span>
+                <input type="text" name="id" data-field="key" maxlength="64" />
+              </label>
+            </div>
+
+            <div class="segments-run-toolbar">
+              <div>
+                <h3 class="section-title">Output runs</h3>
+                <p class="segments-inline-note">Topology stays here; effect and palette authoring stays on its owning pages.</p>
+              </div>
+              <button class="segments-button" type="button" data-action="add-run">Add run</button>
+            </div>
+
+            <div class="segments-run-list" data-region="runs"></div>
+
+            <div class="segments-inspector-actions">
+              <button class="segments-button is-primary" type="submit" data-action="save">Save definition</button>
+              <button class="segments-button" type="button" data-action="reset">Reset</button>
+              <button class="segments-button" type="button" data-action="duplicate">Duplicate</button>
+              <button class="segments-button" type="button" data-action="activate">Activate</button>
+              <button class="segments-button" type="button" data-action="deactivate">Deactivate</button>
+              <button class="segments-button is-danger" type="button" data-action="remove">Delete definition</button>
+            </div>
+          </form>
+
+          <div class="segments-empty" data-editor="empty">Select a segment from the library or start a new definition.</div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <template id="segments-empty-template">
+    <div class="segments-empty"></div>
+  </template>
+
+  <template id="segments-card-template">
+    <article class="segments-card">
+      <div class="segments-card-topline">
+        <label class="segments-toggle">
+          <input type="checkbox" data-action="toggle-active" />
+          <span>Active</span>
+        </label>
+        <div>
+          <h3 data-field="title"></h3>
+          <span class="segments-key" data-field="key"></span>
+        </div>
+      </div>
+      <div class="segments-card-body">
+        <span class="segments-state-chip" data-field="state-chip" data-tone="inactive"></span>
+        <div class="segments-card-metrics">
+          <div>
+            <strong>Outputs</strong>
+            <p class="segments-meta" data-field="outputs"></p>
+          </div>
+          <div>
+            <strong>Coverage</strong>
+            <p class="segments-meta" data-field="coverage"></p>
+          </div>
+        </div>
+        <div>
+          <strong>Pipeline</strong>
+          <p class="segments-meta" data-field="active-summary"></p>
+        </div>
+        <div class="segments-warning-list" data-field="warnings" hidden></div>
+      </div>
+      <div class="segments-card-footer">
+        <button class="segments-button is-subtle" type="button" data-action="inspect">Inspect</button>
+      </div>
+    </article>
+  </template>
+
+  <template id="segments-run-template">
+    <div class="segments-run-row">
+      <label class="field">
+        <span>Output</span>
+        <select data-run-field="out"></select>
+      </label>
+      <label class="field">
+        <span>Start</span>
+        <input type="number" min="0" step="1" data-run-field="ps" />
+      </label>
+      <label class="field">
+        <span>Length</span>
+        <input type="number" min="1" step="1" data-run-field="pl" />
+      </label>
+      <button class="segments-button is-danger" type="button" data-action="remove-run">Remove</button>
+    </div>
+  </template>
+
+  <script type="module">
+    import '@modules/web_frontend/segments/page.js';
+  </script>
+</body>
+</html>

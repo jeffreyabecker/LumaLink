@@ -29,6 +29,15 @@
       "navRoot": "root.settings",
       "currentPage": "settings.outputs",
       "inputPath": "web/generated/pages/settings/outputs/index.html"
+    },
+    {
+      "sourceModule": "web_frontend",
+      "sourcePath": "modules/web_frontend/web/settings/segments/index.html",
+      "outputPath": "settings/segments/index.html",
+      "shellTemplate": "app-shell",
+      "navRoot": "root.settings",
+      "currentPage": "settings.segments",
+      "inputPath": "web/generated/pages/settings/segments/index.html"
     }
   ]
 }
