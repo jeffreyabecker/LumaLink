@@ -23,9 +23,9 @@ The browser-side shell and build pipeline exist, and much of the earlier shell-o
 
 - The shell groundwork that used to dominate early backlog phases is now largely complete, so the remaining work should concentrate on runtime usage screens.
 - The existing `web_frontend` landing page is still lightweight and does not yet implement the Home screen as the main runtime apply surface for Scenes, palettes, and segment targeting.
-- The current app does not yet expose the new Settings-owned palette management destination with presets-backed curation, editing, and live-preview behavior in the browser UX.
+- The current app now exposes a Settings-owned palette management destination with presets-backed stopped-palette editing, built-in animated catalog browsing, and curated palette selection, while live preview or apply behavior remains future work.
 - The current app does not yet have a `web_frontend`-owned Settings Scene manager or builder that subsumes the separate Scene editor workflow.
-- The current app does not yet have a Settings-owned presets-backed palette management or curation screen with durable browser-side caching and live-apply editing flows.
+- The current app now ships a Settings-owned presets-backed palette management screen with durable browser-side cache hydration; output-targeted live preview or apply flows remain future work.
 - The current app does not yet implement the intended apply-to-all-by-default targeting model with explicit per-segment override from Home.
 - The mobile Home experience does not yet bias hard enough toward the most collapsed possible segment-targeting view.
 - Output capability and hardware-availability groundwork for output-management screens now exists, but the corresponding browser UX still needs to be planned and implemented as a later phase of this backlog.
@@ -145,8 +145,8 @@ Live preview requirements:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| WFC-08 | todo | Define a reusable presets-backed palette management service with durable browser-side caching | none | `web_frontend` has one service seam for listing, loading, saving, deleting, and curating stopped palettes from the presets store, merging in baked animated palette inventory where needed, and durably caching palette records so repeat page loads hydrate faster |
-| WFC-09 | todo | Implement the palette management or curation screen for stopped and baked animated palettes | WFC-01, WFC-08 | Users can manage stopped palettes, browse baked animated palettes, and curate which palettes from both sources appear on the main screen through one `web_frontend` destination |
+| WFC-08 | done | Define a reusable presets-backed palette management service with durable browser-side caching | none | `web_frontend` now has one browser-side palette-management service seam for listing, loading, saving, deleting, and curating stopped palettes from the presets store, merging in built-in animated palette inventory, and durably caching saved palette records plus curation metadata for warm-start hydration |
+| WFC-09 | done | Implement the palette management or curation screen for stopped and baked animated palettes | WFC-01, WFC-08 | `web_frontend` now ships a Settings-owned Palettes screen where users can create, edit, duplicate, and delete saved stopped palettes, browse read-only built-in animated palettes, curate entries from both sources through one destination, and rely on landed model, service, and cache tests for the first-pass browser-side palette workflow |
 | WFC-13 | todo | Implement live preview and apply flows for palette editing with output-targeted static-effect preview | WFC-02, WFC-08, WFC-09 | While editing a palette, users can select an output and have the frontend automatically configure a static effect plus live-apply the palette to preview edits without leaving the palette workflow |
 
 ### Phase C Palette Management Design
@@ -266,7 +266,7 @@ Dependencies and backend assumptions:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| WFC-17 | todo | Add tests for Home, Scene management, palette management, output management, and Segments flows | WFC-03, WFC-04, WFC-05, WFC-06, WFC-07, WFC-08, WFC-09, WFC-10, WFC-11, WFC-12, WFC-13, WFC-19, WFC-20, WFC-21 | Browser-side tests cover the core page view models, breakpoint behavior, default apply-to-all behavior, collapsed mobile targeting, durable cache hydration, curation flows, and live-apply editing behavior |
+| WFC-17 | todo | Add tests for Home, Scene management, palette management, output management, and Segments flows | WFC-03, WFC-04, WFC-05, WFC-06, WFC-07, WFC-08, WFC-09, WFC-10, WFC-11, WFC-12, WFC-13, WFC-19, WFC-20, WFC-21 | Browser-side tests cover the core page view models, breakpoint behavior, default apply-to-all behavior, collapsed mobile targeting, durable cache hydration, curation flows, and live-apply editing behavior; first-pass palette-management model, service, and cache tests are already landed but broader cross-page coverage remains open |
 | WFC-18 | todo | Update frontend docs and page-entry conventions after the core app rollout lands | WFC-17 | The docs describe the implemented Scene manager, palette management destination, output management destination, Segments page, and shared frontend services rather than only the proposed UX |
 
 ## Suggested Execution Order

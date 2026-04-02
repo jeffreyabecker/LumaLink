@@ -38,6 +38,17 @@
     },
     {
       "sourceModule": "web_frontend",
+      "sourcePath": "modules/web_frontend/web/settings/palettes/index.html",
+      "outputPath": "settings/palettes/index.html",
+      "shellTemplate": "app-shell",
+      "navRoot": "root.settings",
+      "currentPage": "settings.palettes",
+      "navLabel": "Palettes",
+      "navOrder": 40,
+      "inputPath": "web/generated/pages/settings/palettes/index.html"
+    },
+    {
+      "sourceModule": "web_frontend",
       "sourcePath": "modules/web_frontend/web/settings/segments/index.html",
       "outputPath": "settings/segments/index.html",
       "shellTemplate": "app-shell",

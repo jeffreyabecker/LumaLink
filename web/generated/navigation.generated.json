@@ -78,6 +78,14 @@
       "sourcePath": "modules/web_frontend/web/settings/segments/index.html"
     },
     {
+      "id": "settings.palettes",
+      "label": "Palettes",
+      "parentId": "root.settings",
+      "order": 40,
+      "sourceModule": "web_frontend",
+      "sourcePath": "modules/web_frontend/web/settings/palettes/index.html"
+    },
+    {
       "id": "tools.render_stream",
       "label": "Render Stream",
       "parentId": "root.tools",
