@@ -147,10 +147,10 @@ Normalized HTTP outcome model:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| HTTP-04 | todo | Finalize the draft rendering contract set and normalized path mappings | HTTP-02, HTTP-03 | Rendering operations in the draft such as `/api/rendering/outputs/{outputKey}`, `/api/rendering/segment-definitions/{segmentKey}`, `/api/rendering/segment-states/{segmentKey}`, `/api/rendering/segments/overview`, `/api/rendering/draft/apply`, and `/api/rendering/draft/discard` have stable request or response DTO definitions and explicit status semantics |
-| HTTP-05 | todo | Implement handwritten rendering routes in the `http` module for the draft API | HTTP-04 | Rendering routes are no longer generated from msgbus metadata; each draft rendering route has an explicit handler with endpoint-owned request parsing and response shaping |
-| HTTP-06 | todo | Add rendering HTTP-domain service seams with normalized outcomes | HTTP-04, HTTP-05 | HTTP handlers call explicit rendering-facing service seams that return HTTP-ready outcome categories rather than relying on generic envelope translation |
-| HTTP-07 | todo | Add direct HTTP integration tests for draft rendering semantics | HTTP-04, HTTP-05, HTTP-06 | Tests exercise the normalized draft rendering routes via HTTP requests and assert status code, body shape, path-parameter behavior, and committed-versus-staged state semantics for activation, deactivation, apply, discard, and missing-key cases |
+| HTTP-04 | done | Finalize the draft rendering contract set and normalized path mappings | HTTP-01 | The approved draft OpenAPI artifact already defines the rendering route set, normalized path mappings, request or response DTO shapes, and status semantics for the rendering surface |
+| HTTP-05 | todo | Implement handwritten rendering routes in the `http` module for the draft API | HTTP-02, HTTP-03, HTTP-04 | Rendering routes are implemented only at the approved draft paths, are no longer generated from msgbus metadata, and do not preserve or emulate the deleted generalized rendering route surface |
+| HTTP-06 | todo | Add rendering HTTP-domain service seams with normalized outcomes | HTTP-05 | HTTP handlers call explicit rendering-facing service seams that return HTTP-ready outcome categories defined by the draft contract rather than relying on generic envelope translation or wrapper-era behavior |
+| HTTP-07 | todo | Add direct HTTP integration tests for draft rendering semantics | HTTP-05, HTTP-06 | Tests exercise only the normalized draft rendering routes via HTTP requests and assert status code, body shape, path-parameter behavior, and committed-versus-staged state semantics for activation, deactivation, apply, discard, and missing-key cases |
 
 ### Rendering Semantics Requirements
 
@@ -160,6 +160,12 @@ Normalized HTTP outcome model:
 - Overview and item reads must document whether they reflect committed state only or include staged projections.
 - Request-shape handling must be explicit for each route; DELETE routes must not inherit generic merge behavior by accident.
 - Normalized rendering resource paths must use path parameters where the draft specifies them.
+
+### Phase B Notes
+
+- Rendering is the first real proof that the old generalized API layer is gone; do not keep legacy rendering endpoints alive during implementation.
+- Implement the rendering handlers directly against the approved draft paths and DTOs rather than translating old rendering route shapes.
+- Rendering integration tests should target the new draft endpoints only.
 
 ## Phase C - System, Catalog, Preset, and Output Migration
 
