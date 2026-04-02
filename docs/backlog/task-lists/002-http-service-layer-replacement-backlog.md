@@ -24,6 +24,7 @@ Status legend:
 
 - Initial design draft: `docs/backlog/plan/http-service-layer-openapi-draft.yaml`
 - Treat the draft as the implementation target for this backlog unless a later task explicitly revises it.
+- The draft is approved for implementation for this backlog.
 - The draft intentionally normalizes current generated route shapes such as `/item`, `/set`, `/remove`, and `/upsert` into clearer resource-oriented paths where the new HTTP layer is expected to own explicit semantics.
 - The first implementation target includes `control`, `system`, `rendering`, `effects`, `palettes`, and `presets` tags from the draft.
 - The `scenes` tag is intentionally reserved in the draft and should not be treated as an implementation requirement for this backlog until Scene msgbus or HTTP contracts are designed.
@@ -41,7 +42,7 @@ That means the backlog is no longer just replacing generalized HTTP machinery in
 - catalog and preset routes reflected by the draft,
 - generated frontend clients and services that consume the emitted draft-shaped API rather than current generated msgbus bindings.
 
-The current generated REST surface remains relevant only as migration input. The draft API is the desired steady-state surface.
+The current generated REST surface is not a migration input. The draft API is the desired steady-state surface, and the existing generalized API layer should be deleted rather than adapted.
 
 ## Problem Statement
 
@@ -95,7 +96,7 @@ This backlog does not own:
 - Idempotency must be defined at the HTTP contract layer for endpoints such as segment-state upsert, segment-state delete, apply, and discard.
 - The dedicated HTTP API layer must emit an OpenAPI specification that is treated as the authoritative machine-readable contract for browser-facing REST endpoints.
 - The build must generate the frontend API surface from the emitted OpenAPI specification rather than relying on handwritten generalized API shims.
-- Current generated route families must either be removed or explicitly redirected to the normalized draft route families during migration; do not allow both shapes to linger indefinitely as peer public contracts.
+- Current generated route families must be removed rather than redirected, shimmed, or preserved for compatibility; do not allow both shapes to linger as peer public contracts.
 - Frontend code must not depend on control-catalog transport metadata for semantic API behavior.
 - Frontend code must consume the generated API surface once the migration is complete.
 - Msgbus DTOs and registrations must remain transport-agnostic with respect to HTTP once migration is complete.
@@ -117,9 +118,9 @@ Target ownership:
 
 Draft-route migration rule:
 
-- Current generated REST bindings should be treated as migration inputs only.
-- The implementation target is the normalized draft route family, even where that means replacing current paths such as `/api/system/runtime/status` with `/api/system/runtime`.
-- Each migrated route family should maintain one explicit current-to-target mapping table until the old public route is deleted.
+- Current generated REST bindings should be treated as obsolete implementation that is scheduled for deletion.
+- The implementation target is the normalized draft route family and should be implemented from scratch rather than derived from the existing API shapes.
+- Do not maintain compatibility tables, fallback routes, redirects, or route-by-route migration shims for the deleted API layer.
 
 Normalized HTTP outcome model:
 
@@ -127,20 +128,20 @@ Normalized HTTP outcome model:
 - Map those outcomes to HTTP status codes and error bodies directly in the HTTP layer.
 - Do not expose raw msgbus envelope internals as the de facto HTTP contract.
 
-## Phase A - Draft API Alignment and Route Inventory
+## Phase A - Draft API Alignment and Legacy API Removal
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| HTTP-01 | todo | Lock the draft OpenAPI artifact as the implementation target for this backlog | none | This backlog and related design docs treat `docs/backlog/plan/http-service-layer-openapi-draft.yaml` as the target HTTP surface for this migration |
-| HTTP-02 | todo | Inventory all current `/api` routes and map them to draft OpenAPI operations | HTTP-01 | The repo has one complete route inventory table covering current path, current method, owner, message id, target draft path, target operation id, target success status, target error statuses, and mismatch class |
-| HTTP-03 | todo | Classify current wrapper-induced semantic mismatches and draft-route normalization work by route family | HTTP-02 | Each current route is labeled with mismatch classes such as idempotency drift, staged-versus-committed ambiguity, request-shape leakage, generic error-status collapse, or path normalization required |
+| HTTP-01 | done | Lock the draft OpenAPI artifact as the implementation target for this backlog | none | This backlog and related design docs treat `docs/backlog/plan/http-service-layer-openapi-draft.yaml` as the target HTTP surface for this migration |
+| HTTP-02 | todo | Delete the existing generalized API layer rather than inventorying or mapping it | HTTP-01 | The backlog explicitly treats the current generated `/api` surface as obsolete implementation to remove, not as a basis for route mapping, compatibility analysis, or migration planning |
+| HTTP-03 | todo | Enforce a from-scratch rewrite policy with no API compatibility or shim layer | HTTP-02 | This backlog explicitly forbids compatibility routes, redirects, fallback handlers, wrapper reuse, or shim APIs for the deleted generated surface and treats the draft API as a clean-slate replacement |
 
 ### Phase A Notes
 
 - Start with rendering because it currently has the highest semantic cost and highest browser impact.
-- Include current frontend call sites in the inventory so route migration can be sequenced with generated-client migration.
-- Do not write replacement handlers until the inventory exists.
-- Explicitly call out which current routes collapse into one draft resource route and which draft routes have no current equivalent.
+- Do not spend effort cataloging, mapping, or preserving the existing generated API surface.
+- Do not write compatibility routes, redirects, or route-by-route transition helpers.
+- Replacement handlers should be authored directly against the approved draft API.
 
 ## Phase B - Rendering HTTP Vertical Slice
 
@@ -174,17 +175,22 @@ Normalized HTTP outcome model:
 - Scene endpoints remain out of scope for implementation in this backlog because the draft reserves the tag but does not define live paths.
 - The emitted OpenAPI document must not claim live Scene endpoints until dedicated Scene contracts exist.
 
-## Phase D - Frontend API and Service Migration
+## Phase D - OpenAPI Emission and Generated Surface
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| HTTP-12 | todo | Replace `web/src/api/catalog.js` as the page-facing semantic API layer | HTTP-04, HTTP-09 | The dynamic control-catalog proxy is no longer used as the semantic browser API for app pages and is replaced by draft-API-oriented consumers |
-| HTTP-13 | todo | Emit the OpenAPI spec implemented by the dedicated HTTP API layer | HTTP-04, HTTP-08, HTTP-09 | The dedicated HTTP layer emits an OpenAPI document at `/api/openapi.json` that matches the implemented draft route families with stable schema names and route semantics |
-| HTTP-14 | todo | Add build-time generation of the frontend API surface from the emitted OpenAPI spec | HTTP-13 | Repo build flow generates the frontend API surface from the emitted OpenAPI document and includes drift detection so stale generated API output cannot silently ship |
-| HTTP-15 | todo | Migrate browser-side services and pages onto the generated draft API surface | HTTP-12, HTTP-14 | Page-facing services under `modules/web_frontend/web/` consume the generated API surface for the implemented draft routes and no longer reason directly about msgbus transport bindings, control-catalog REST metadata, or generic envelope semantics |
-| HTTP-16 | todo | Remove frontend dependence on control-catalog HTTP metadata and legacy API shims | HTTP-12, HTTP-15 | No page behavior depends on `transportBindings`, generated route manifests, dynamic catalog-discovered REST semantics, or compatibility-layer API shims |
+| HTTP-12 | todo | Emit the OpenAPI spec implemented by the dedicated HTTP API layer | HTTP-04, HTTP-08, HTTP-09 | The dedicated HTTP layer emits an OpenAPI document at `/api/openapi.json` that matches the implemented draft route families with stable schema names and route semantics |
+| HTTP-13 | todo | Add build-time generation of the frontend API surface from the emitted OpenAPI spec | HTTP-12 | Repo build flow generates the frontend API surface from the emitted OpenAPI document and includes drift detection so stale generated API output cannot silently ship |
 
-## Phase E - Msgbus HTTP Metadata Retirement
+## Phase E - Frontend API Layer Migration
+
+| ID | Status | Task | Depends On | Definition of Done |
+|---|---|---|---|---|
+| HTTP-14 | todo | Replace `web/src/api/catalog.js` as the page-facing semantic API layer | HTTP-13 | The dynamic control-catalog proxy is no longer used as the semantic browser API for app pages and is replaced by draft-API-oriented consumers |
+| HTTP-15 | todo | Migrate browser-side services and pages onto the generated draft API surface | HTTP-13, HTTP-14 | Page-facing services under `modules/web_frontend/web/` consume the generated API surface for the implemented draft routes and no longer reason directly about msgbus transport bindings, control-catalog REST metadata, or generic envelope semantics |
+| HTTP-16 | todo | Remove frontend dependence on control-catalog HTTP metadata and legacy API shims | HTTP-14, HTTP-15 | No page behavior depends on `transportBindings`, generated route manifests, dynamic catalog-discovered REST semantics, or compatibility-layer API shims |
+
+## Phase F - Msgbus HTTP Metadata Retirement
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
@@ -192,7 +198,7 @@ Normalized HTTP outcome model:
 | HTTP-18 | todo | Remove HTTP transport metadata from control-catalog exposure | HTTP-17 | `control.catalog.get` no longer claims that runtime REST routes are generated from msgbus metadata |
 | HTTP-19 | todo | Update docs to describe msgbus as transport-agnostic and HTTP as a dedicated adapter layer | HTTP-17, HTTP-18 | Documentation no longer describes HTTP as a generated projection of msgbus metadata and instead reflects the dedicated HTTP service-layer architecture |
 
-## Phase F - Cleanup and Hardening
+## Phase G - Cleanup and Hardening
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
@@ -200,7 +206,7 @@ Normalized HTTP outcome model:
 | HTTP-21 | todo | Remove stale helper assumptions from browser, generated-surface consumers, and tests | HTTP-15, HTTP-16, HTTP-20 | Browser utilities, generated API surface consumers, tests, and supporting code no longer assume generic envelope-shaped HTTP behavior, control-catalog REST discovery, or compatibility-layer fallback behavior |
 | HTTP-22 | todo | Add final regression coverage for the dedicated HTTP layer as the authoritative REST surface | HTTP-07, HTTP-11, HTTP-20, HTTP-21 | The repo has direct HTTP regression coverage for critical browser-facing workflows and the dedicated HTTP layer is treated as the authoritative REST surface implemented by the emitted OpenAPI document |
 
-## Phase G - Exit Gate
+## Phase H - Exit Gate
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
@@ -209,18 +215,19 @@ Normalized HTTP outcome model:
 
 ## Suggested Execution Order
 
-1. Lock the current draft OpenAPI artifact as the target route surface and complete the current-to-target route inventory before writing replacement handlers.
-2. Migrate rendering first because it has the densest normalization work and is the clearest proof point for explicit HTTP semantics.
+1. Lock the current draft OpenAPI artifact as the target route surface and delete the generalized legacy API layer rather than mapping it.
+2. Implement rendering first because it has the densest normalization work and is the clearest proof point for explicit HTTP semantics.
 3. Add direct HTTP integration tests during the rendering migration, not after it.
 4. Emit `/api/openapi.json` as soon as the first dedicated route family is stable so generated clients can converge with the real HTTP layer.
-5. Generate the frontend API surface from the emitted OpenAPI spec before migrating the remaining browser services.
-6. Migrate non-rendering draft route families and keep Scene endpoints explicitly deferred until their contracts exist.
-7. Retire HTTP transport metadata from msgbus only after frontend and integration tests no longer depend on it.
-8. Delete the generated HTTP wrapper path and all legacy API shims once implemented draft route families have full coverage.
+5. Generate the frontend API surface from the emitted OpenAPI spec before starting frontend-layer migration work.
+6. Migrate the frontend API layer and browser-side services only after generated surface output is stable.
+7. Migrate non-rendering draft route families and keep Scene endpoints explicitly deferred until their contracts exist.
+8. Retire HTTP transport metadata from msgbus only after frontend and integration tests no longer depend on it.
+9. Delete the generated HTTP wrapper path and all legacy API shims once implemented draft route families have full coverage.
 
 ## Primary Risks
 
-- Coexistence drift if generated and handwritten routes overlap without a clear route inventory.
+- Partial rewrite drift if legacy generated API code survives beside the new draft API implementation.
 - Spec drift if emitted OpenAPI output, generated frontend API surface, and live handler semantics are allowed to evolve independently.
 - Draft drift if this backlog text, the draft artifact, and the actual implemented route set stop describing the same public API.
 - Reintroducing domain logic duplication if HTTP handlers become too smart instead of delegating to dedicated service seams.
