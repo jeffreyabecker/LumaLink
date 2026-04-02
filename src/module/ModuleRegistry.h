@@ -8,7 +8,7 @@
 #include "modules/network/firmware/NetworkModule.h"
 #include "modules/effects_core/firmware/EffectsCoreModule.h"
 #include "modules/fire/firmware/FireModule.h"
-#include "modules/platform_native/firmware/NativeModule.h"
+#include "modules/platform_arduino/firmware/ArduinoModule.h"
 
 namespace PicoLED
 {
@@ -30,7 +30,7 @@ namespace PicoLED
         return false;
     }
 
-    if (!moduleManager.add(ModuleRegistration::create<PicoLED::NativeModule>()))
+    if (!moduleManager.add(ModuleRegistration::create<PicoLED::ArduinoModule>()))
     {
         return false;
     }

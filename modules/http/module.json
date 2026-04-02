@@ -1,0 +1,13 @@
+{
+  "$schema": "../../docs/schemas/module.schema.json",
+  "name": "http",
+  "displayName": "HTTP",
+  "description": "Dedicated HTTP module rebuild skeleton.",
+  "rank": 50,
+  "dependencies": ["network"],
+  "firmware": {
+    "header": "HttpModule.h",
+    "className": "HttpModule",
+    "namespace": "PicoLED"
+  }
+}

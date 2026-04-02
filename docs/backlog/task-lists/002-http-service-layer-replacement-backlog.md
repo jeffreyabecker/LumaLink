@@ -113,6 +113,9 @@ This backlog does not own:
 - Reserved draft tags such as `scenes` must not be emitted as live route families until the repo has corresponding domain contracts.
 - Route registration, path-parameter matching, handler signatures, and direct HTTP testing assumptions must stay aligned with the current `HttpServerAdvanced` library behavior rather than copied examples from outdated docs or earlier wrapper-era assumptions.
 - The rebuilt module must re-enable disabled dependents only after their required HTTP-owned services and routes exist again.
+- Handwritten and generated HTTP-related files must stay reasonably sized and organized by concern so the rebuild does not collapse back into one giant translation unit or one giant generated artifact.
+- Prefer splitting rebuilt HTTP code by domain or responsibility such as route registration, boundary DTOs, service adapters, OpenAPI emission, and tests rather than accumulating unrelated logic in one `HttpModule.cpp` file.
+- When generating artifacts for the rebuilt HTTP layer, prefer multiple focused outputs or well-partitioned sections over a single oversized file when that keeps the codebase easier for both humans and coding tools to navigate.
 
 ## Target Architecture
 
@@ -139,14 +142,22 @@ Normalized HTTP outcome model:
 - Map those outcomes to HTTP status codes and error bodies directly in the HTTP layer.
 - Do not expose raw msgbus envelope internals as the de facto HTTP contract.
 
+Implementation structure guidance:
+
+- Treat the previous giant-file HTTP implementation as a failure mode to avoid during the rebuild.
+- Keep files small enough that route ownership, DTO shape, and service behavior remain locally understandable without scrolling through unrelated domains.
+- Organize rebuilt HTTP code into clear seams such as `routes/`, `dto/`, `services/`, `openapi/`, or similar domain-focused groupings when practical.
+- If a file starts collecting multiple route families or multiple unrelated responsibilities, split it before it becomes the new bottleneck for maintenance or coding-tool effectiveness.
+- Apply the same discipline to generated outputs: prefer readable, scoped artifacts that support incremental regeneration and review instead of one monolithic generated file.
+
 ## Phase A - Draft API Alignment and Legacy API Removal
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| HTTP-01 | todo | Lock the draft OpenAPI artifact as the implementation target for this backlog | none | This backlog and related design docs treat `docs/backlog/plan/http-service-layer-openapi-draft.yaml` as the target HTTP surface for this migration |
+| HTTP-01 | done | Lock the draft OpenAPI artifact as the implementation target for this backlog | none | `docs/backlog/plan/http-service-layer-openapi-draft.yaml` is accepted as correct for the rebuild baseline, and this backlog plus related design docs treat it as the target HTTP surface for this migration |
 | HTTP-02 | done | Delete the existing generalized API layer rather than inventorying or mapping it | HTTP-01 | The old `http` module implementation is removed from the active module graph, and the backlog treats the deleted `/api` surface as obsolete implementation rather than as a basis for route mapping, compatibility analysis, or migration planning |
 | HTTP-03 | done | Enforce a from-scratch rebuild policy with no API compatibility or shim layer | HTTP-02 | The repo state and backlog explicitly forbid compatibility routes, redirects, fallback handlers, wrapper reuse, or shim APIs for the deleted generated surface and treat the rebuild as a clean-slate replacement |
-| HTTP-03A | todo | Reintroduce a minimal `http` module rebuild skeleton with no legacy route carryover | HTTP-02, HTTP-03 | A new `modules/http/` module exists again with only the minimum route-registration, service-publication, and task bootstrap seams needed for the rebuild, and it does not restore legacy generalized route behavior |
+| HTTP-03A | done | Reintroduce a minimal `http` module rebuild skeleton with no legacy route carryover | HTTP-02, HTTP-03 | A new `modules/http/` module exists again with only the minimum dependency-capture, service-publication, and future task or route bootstrap seams needed for the rebuild, and it does not restore legacy generalized route behavior |
 
 ### Phase A Notes
 
