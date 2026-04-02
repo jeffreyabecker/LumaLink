@@ -17,6 +17,12 @@ Status legend:
 - `docs/usage/msgbus-transport-bindings.md`
 - `docs/usage/app-state-ownership.md`
 - `docs/backlog/plan/http-service-layer-openapi-draft.yaml`
+- `docs/backlog/plan/control-catalog-rehoming-responsibilities.md`
+- `docs/backlog/plan/control-plane-removal-exit-gate.md`
+- `docs/backlog/plan/control-plane-removal-handoff-checklist.md`
+- `docs/backlog/plan/control-plane-runtime-consumer-map.md`
+- `docs/backlog/plan/control-plane-validation-requirements-capture.md`
+- Local `HttpServerAdvanced` library documentation and source, including current route-matching and handler-signature behavior
 - `docs/backlog/task-lists/998-network-http-web-backlog.md`
 - `docs/backlog/task-lists/006-web-frontend-core-app-backlog.md`
 
@@ -65,6 +71,7 @@ The replacement should make HTTP behavior readable, testable, and explicit witho
 - `control.catalog.get` currently exposes HTTP route metadata that the frontend can consume through `web/src/api/catalog.js`.
 - The frontend currently builds a dynamic proxy from the control catalog instead of depending on dedicated HTTP API clients.
 - Recent rendering activation, deactivation, and apply debugging showed repeated mismatches between desired HTTP semantics and generic wrapper behavior.
+- Recent implementation work also showed that backlog assumptions must track the live `HttpServerAdvanced` library rather than stale route-registration examples or outdated matcher expectations.
 
 ## Scope
 
@@ -103,6 +110,7 @@ This backlog does not own:
 - Direct HTTP integration tests are required before retiring any generated route family.
 - Migration is not complete while any generalized API surface, compatibility layer, or shim remains in active use for migrated browser flows.
 - Reserved draft tags such as `scenes` must not be emitted as live route families until the repo has corresponding domain contracts.
+- Route registration, path-parameter matching, handler signatures, and direct HTTP testing assumptions must stay aligned with the current `HttpServerAdvanced` library behavior rather than copied examples from outdated docs or earlier wrapper-era assumptions.
 
 ## Target Architecture
 
@@ -166,6 +174,7 @@ Normalized HTTP outcome model:
 - Rendering is the first real proof that the old generalized API layer is gone; do not keep legacy rendering endpoints alive during implementation.
 - Implement the rendering handlers directly against the approved draft paths and DTOs rather than translating old rendering route shapes.
 - Rendering integration tests should target the new draft endpoints only.
+- Before closing rendering-route work, verify that route patterns, parameter extraction, and handler signatures match the current `HttpServerAdvanced` library implementation rather than stale assumptions.
 
 ## Phase C - System, Catalog, Preset, and Output Migration
 
@@ -202,7 +211,14 @@ Normalized HTTP outcome model:
 |---|---|---|---|---|
 | HTTP-17 | todo | Stop attaching `http` transport bindings to msgbus registrations for migrated draft route families | HTTP-05, HTTP-10, HTTP-15 | Migrated draft route families no longer expose HTTP transport bindings through msgbus registration metadata |
 | HTTP-18 | todo | Remove HTTP transport metadata from control-catalog exposure | HTTP-17 | `control.catalog.get` no longer claims that runtime REST routes are generated from msgbus metadata |
+| HTTP-18A | done | Fold captured control-plane removal rules and `HttpServerAdvanced` update constraints into this backlog before metadata retirement closes | HTTP-17, HTTP-18 | This backlog incorporates the preserved business rules, rehoming responsibilities, consumer cutover constraints, removal-exit expectations, and current `HttpServerAdvanced` route or handler assumptions that affect HTTP implementation and testing |
 | HTTP-19 | todo | Update docs to describe msgbus as transport-agnostic and HTTP as a dedicated adapter layer | HTTP-17, HTTP-18 | Documentation no longer describes HTTP as a generated projection of msgbus metadata and instead reflects the dedicated HTTP service-layer architecture |
+
+### Phase F Notes
+
+- Before Phase F closes, this backlog must absorb the control-plane removal findings that affect HTTP replacement scope: browser API discovery must move to explicit HTTP contracts or generated clients, control-catalog transport metadata is deleted rather than preserved, and preserved domain rules must remain visible as HTTP-owned contract requirements rather than hidden inside removed msgbus validation.
+- Before Phase F closes, this backlog must also absorb any `HttpServerAdvanced` library changes that affect route pattern syntax, parameter matching behavior, handler-signature expectations, or test-harness assumptions.
+- Phase F documentation updates must keep the removal exit gate intact: no fallback catalog route, no compatibility shim that republishes old transport metadata, and no lingering tests or docs that treat msgbus-generated HTTP behavior as a supported production architecture.
 
 ## Phase G - Cleanup and Hardening
 

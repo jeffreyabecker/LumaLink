@@ -36,6 +36,30 @@ Status legend:
 
 - `docs/backlog/plan/control-plane-removal-exit-gate.md`
 
+## Phase B Artifacts
+
+- `docs/backlog/plan/control-plane-removal-handoff-checklist.md`
+- `docs/backlog/plan/control-catalog-rehoming-responsibilities.md`
+- `docs/backlog/plan/serial-control-removal-disposition.md`
+
+## Phase C Artifacts
+
+- `docs/backlog/plan/http-browser-msgbus-cutover-plan.md`
+- `docs/backlog/plan/msgbus-domain-glue-teardown-plan.md`
+- `docs/backlog/plan/control-plane-removal-verification-plan.md`
+
+## Phase D Artifacts
+
+- `docs/backlog/plan/first-removal-slice-plan.md`
+- `docs/backlog/plan/first-removal-slice-update-checklist.md`
+
+## Phase E Execution Guides
+
+- `docs/backlog/plan/msgbus-runtime-teardown-execution-plan.md`
+- `docs/backlog/plan/control-catalog-removal-execution-plan.md`
+- `docs/backlog/plan/serial-control-removal-execution-plan.md`
+- `docs/backlog/plan/validation-scaffolding-cleanup-plan.md`
+
 ## Intent
 
 This backlog is not a narrow refactor of the current control runtime.
@@ -148,30 +172,45 @@ After this backlog is complete:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| RESET-05 | todo | Define the removal handoff inputs required from HTTP, browser, and domain owners | RESET-02, RESET-03 | The repo has a concrete handoff checklist describing what a future replacement backlog must cover for HTTP, browser, transport, and domain callers after this teardown |
-| RESET-06 | todo | Identify discovery and client-contract responsibilities that must be rehomed after control-catalog removal | RESET-02, RESET-03 | The repo has an explicit list of capabilities currently provided by the control catalog that must be replaced later, without choosing the replacement mechanism here |
-| RESET-07 | todo | Decide the removal disposition for serial control in this backlog | RESET-03 | This backlog explicitly states whether serial control is removed immediately, disabled first, or retired behind an implementation gate, without designing its future replacement |
+| RESET-05 | done | Define the removal handoff inputs required from HTTP, browser, and domain owners | RESET-02, RESET-03 | `docs/backlog/plan/control-plane-removal-handoff-checklist.md` defines the concrete handoff checklist for HTTP, browser, and domain-owner teardown responsibilities |
+| RESET-06 | done | Identify discovery and client-contract responsibilities that must be rehomed after control-catalog removal | RESET-02, RESET-03 | `docs/backlog/plan/control-catalog-rehoming-responsibilities.md` lists what the control catalog is currently doing and what must be rehomed later versus dropped with the catalog |
+| RESET-07 | done | Decide the removal disposition for serial control in this backlog | RESET-03 | `docs/backlog/plan/serial-control-removal-disposition.md` records that serial control is a removal target in this backlog and is not being preserved or redesigned here |
 
 ### Phase B Notes
 
 - This phase is still part of removal planning; it should produce handoff inputs, not a new runtime design.
 - If the best answer is to retire serial control for now, document that directly instead of preserving a weak abstraction.
 - During teardown, if msgbus-dependent HTTP code blocks progress, it is acceptable to comment out obsolete code paths temporarily and delete tests that only preserve the removed runtime behavior.
+- Phase B is complete only when HTTP, browser, and serial removal responsibilities are explicit enough that Phase C can cut over consumers without inventing new architecture on the fly.
 
 ## Phase C - Consumer Cutover Planning
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| RESET-08 | todo | Plan cutover of HTTP and browser code away from control-catalog and msgbus assumptions | RESET-05, RESET-06 | HTTP and browser consumers have a staged cutover plan that removes dependency on the old catalog and JSON-dispatch runtime while documenting what the follow-on replacement backlog must provide |
-| RESET-09 | todo | Plan teardown of domain registrations and runtime services that currently depend on msgbus registration helpers | RESET-05 | Each currently registered control domain has a deletion sequence for its msgbus-specific glue and a documented handoff expectation for the future replacement backlog |
-| RESET-10 | todo | Plan test and verification coverage for safe removal of the current runtime | RESET-05, RESET-08, RESET-09 | The repo has a verification strategy for proving business behavior is not silently lost during msgbus and serial removal, including transport-level and service-level checks where appropriate |
+| RESET-08 | done | Plan cutover of HTTP and browser code away from control-catalog and msgbus assumptions | RESET-05, RESET-06 | `docs/backlog/plan/http-browser-msgbus-cutover-plan.md` defines the staged HTTP and browser cutover away from control-catalog and msgbus assumptions |
+| RESET-09 | done | Plan teardown of domain registrations and runtime services that currently depend on msgbus registration helpers | RESET-05 | `docs/backlog/plan/msgbus-domain-glue-teardown-plan.md` gives each affected domain a deletion sequence for msgbus-specific glue and identifies the central wiring root in `BootModule` |
+| RESET-10 | done | Plan test and verification coverage for safe removal of the current runtime | RESET-05, RESET-08, RESET-09 | `docs/backlog/plan/control-plane-removal-verification-plan.md` identifies deletable old-runtime tests, mixed tests needing review, and the verification rules for safe teardown |
+| RESET-10A | done | Update the HTTP service-layer replacement backlog for control-plane removal and `HttpServerAdvanced` library changes | RESET-08, RESET-09, RESET-10 | `docs/backlog/task-lists/002-http-service-layer-replacement-backlog.md` explicitly reflects both the msgbus-removal implications of this backlog and any behavior, route-registration, testing, or implementation assumptions that changed because of the updated `HttpServerAdvanced` library |
+
+### Phase C Notes
+
+- HTTP cutover should hand surviving REST ownership to `docs/backlog/task-lists/002-http-service-layer-replacement-backlog.md` rather than preserving the old msgbus wrapper.
+- `BootModule` is the central production wiring root for old msgbus registrations and should be treated as the main teardown pivot once ingress cutover is in place.
+- Tests that only protect old msgbus registration, control-catalog publication, JSON-envelope dispatch, or serial framing should be deleted rather than repaired.
+- `docs/backlog/task-lists/002-http-service-layer-replacement-backlog.md` must stay aligned not only with msgbus-removal consequences but also with live `HttpServerAdvanced` library behavior when that library changes route, handler, or testing assumptions.
 
 ## Phase D - Removal Slice Preparation
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| RESET-11 | todo | Sequence the first removal slice so one live dependency is eliminated cleanly | RESET-08, RESET-09, RESET-10 | One dependency slice is selected as the first removal target with explicit implementation order, risk notes, and success criteria |
-| RESET-12 | todo | Define repo and documentation updates required during the first removal slice | RESET-11 | The first removal slice names the docs, modules, runtime roots, and tests that must be updated as part of the cutover |
+| RESET-11 | done | Sequence the first removal slice so one live dependency is eliminated cleanly | RESET-08, RESET-09, RESET-10 | `docs/backlog/plan/first-removal-slice-plan.md` selects serial-control residue removal as the first slice, with explicit scope, ordering, risks, and success criteria |
+| RESET-12 | done | Define repo and documentation updates required during the first removal slice | RESET-11 | `docs/backlog/plan/first-removal-slice-update-checklist.md` names the modules, build files, tests, and docs that should be updated in the first serial-removal slice |
+
+### Phase D Notes
+
+- The first slice should delete serial residue because it is already mostly disconnected and has the lowest live-ingress risk.
+- This slice is meant to prove clean deletion discipline before the harder HTTP and browser cutover work.
+- Build include paths and current-architecture docs must be updated in the same slice so serial does not linger as dead residue.
 
 ## Phase E - Runtime Teardown and Cleanup
 
@@ -181,6 +220,12 @@ After this backlog is complete:
 | RESET-14 | todo | Remove the built-in control catalog and all semantic client dependence on it | RESET-04, RESET-06, RESET-08, RESET-13 | No runtime or browser flow treats control-catalog data as a semantic control manifest and the built-in catalog implementation is removed |
 | RESET-15 | todo | Remove the serial adapter module and any transport-specific framing code tied to the old runtime | RESET-04, RESET-07, RESET-13 | `modules/serial_control/` is deleted or fully retired from active builds and no remaining production path depends on its msgbus framing or dispatch model |
 | RESET-16 | todo | Delete stale validation scaffolding that only existed to support the old runtime shape | RESET-02, RESET-13, RESET-14, RESET-15 | Old validation helpers that were only transport/runtime scaffolding are removed, while durable business requirements are preserved in documented handoff artifacts for the follow-on replacement backlog |
+
+### Phase E Notes
+
+- Phase E is execution work, not planning-complete work; these task statuses stay `todo` until code and tests are actually removed.
+- The execution guides above define the deletion order and guard rails so teardown can proceed without adding compatibility shims.
+- Serial removal remains the first concrete deletion slice, followed by HTTP cutover and then the broader msgbus runtime teardown.
 
 ## Phase F - Exit Gate
 
