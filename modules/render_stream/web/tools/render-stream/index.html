@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="picoled:shell-template" content="app-shell" />
+  <meta name="picoled:nav-root" content="root.tools" />
+  <meta name="picoled:current-page" content="tools.render_stream" />
+  <meta name="picoled:nav-label" content="Render Stream" />
+  <meta name="picoled:nav-order" content="60" />
+  <title>Render Stream</title>
+</head>
+<body>
+  <main id="app" data-shell-slot="page">
+    <section data-render-stream-page hidden>
+      <h1>Inspect live render snapshots.</h1>
+      <p>This tool connects to <code>/api/ws/render-state</code> and shows the latest frame metadata without introducing a second browser-owned render cache.</p>
+
+      <p>
+        <strong>Connection:</strong>
+        <span data-field="connection-state">Connecting</span>
+      </p>
+
+      <section>
+        <h2>Latest frame</h2>
+        <p><strong>Sequence:</strong> <span data-field="sequence">-</span></p>
+        <p><strong>Segments:</strong> <span data-field="segment-count">0</span></p>
+        <ul data-field="segment-list"></ul>
+      </section>
+    </section>
+  </main>
+
+  <template id="render-stream-segment-template">
+    <li>
+      <strong data-field="segment-key"></strong>
+      <span data-field="segment-summary"></span>
+    </li>
+  </template>
+
+  <script type="module">
+    import '@modules/render_stream/tools/render-stream/page.js';
+  </script>
+</body>
+</html>

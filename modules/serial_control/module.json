@@ -9,8 +9,5 @@
     "header": "SerialControlModule.h",
     "className": "SerialControlModule",
     "namespace": "PicoLED"
-  },
-  "web": {
-    "entry": null
   }
 }

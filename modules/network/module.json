@@ -9,8 +9,5 @@
     "header": "NetworkModule.h",
     "className": "NetworkModule",
     "namespace": "PicoLED"
-  },
-  "web": {
-    "entry": null
   }
 }

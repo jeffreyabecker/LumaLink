@@ -9,8 +9,5 @@
     "header": "ArduinoModule.h",
     "className": "ArduinoModule",
     "namespace": "PicoLED"
-  },
-  "web": {
-    "entry": null
   }
 }

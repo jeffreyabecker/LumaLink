@@ -9,8 +9,5 @@
     "header": "NativeModule.h",
     "className": "NativeModule",
     "namespace": "PicoLED"
-  },
-  "web": {
-    "entry": null
   }
 }

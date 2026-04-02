@@ -5,7 +5,7 @@
   "description": "Per-module metadata consumed by code generation for firmware and web builds.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["name", "displayName", "description", "rank", "dependencies", "web"],
+  "required": ["name", "rank", "dependencies"],
   "properties": {
     "name": {
       "type": "string",
@@ -45,43 +45,6 @@
         "namespace": {
           "type": "string",
           "minLength": 1
-        }
-      }
-    },
-    "web": {
-      "type": ["object", "null"],
-      "additionalProperties": false,
-      "properties": {
-        "entry": {
-          "type": ["string", "null"],
-          "minLength": 1,
-          "description": "Deprecated compatibility field. The current web build includes a selected module when modules/<name>/web/ exists rather than reading web.entry."
-        },
-        "navigation": {
-          "type": "array",
-          "description": "Optional shell-facing navigation contributions declared by the module. A module that contributes navigation must also provide a modules/<name>/web/ directory.",
-          "items": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": ["id", "label", "parentId", "order"],
-            "properties": {
-              "id": {
-                "type": "string",
-                "minLength": 1
-              },
-              "label": {
-                "type": "string",
-                "minLength": 1
-              },
-              "parentId": {
-                "type": "string",
-                "minLength": 1
-              },
-              "order": {
-                "type": "integer"
-              }
-            }
-          }
         }
       }
     }

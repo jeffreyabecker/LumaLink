@@ -67,9 +67,9 @@ This backlog does not own:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| DNV-01 | todo | Define the one-source-of-truth model for shell roots, discovered pages, and inferred leaf navigation | none | The docs clearly state that shell roots remain explicit shell policy while ordinary leaf navigation entries come from discovered HTML pages rather than `module.json` registration |
-| DNV-02 | todo | Define the page-local metadata contract for label, ordering, and optional nav visibility | DNV-01 | The repo documents which page-local meta tags are required or optional for inferred navigation, including stable rules for label and order without relying on `module.json` duplication |
-| DNV-03 | todo | Decide the boundary for exceptions such as shell-generated landing pages or non-page tool entry points | DNV-01, DNV-02 | The repo documents which navigation entries are inferred from real pages, which remain shell-generated, and whether any explicit override seam is still justified |
+| DNV-01 | done | Define the one-source-of-truth model for shell roots, discovered pages, and inferred leaf navigation | none | The docs clearly state that shell roots remain explicit shell policy while ordinary leaf navigation entries come from discovered HTML pages rather than `module.json` registration |
+| DNV-02 | done | Define the page-local metadata contract for label, ordering, and optional nav visibility | DNV-01 | The repo documents which page-local meta tags are required or optional for inferred navigation, including stable rules for label and order without relying on `module.json` duplication |
+| DNV-03 | done | Decide the boundary for exceptions such as shell-generated landing pages or non-page tool entry points | DNV-01, DNV-02 | The repo documents which navigation entries are inferred from real pages, which remain shell-generated, and whether any explicit override seam is still justified |
 
 ### Phase A Design Notes
 
@@ -99,9 +99,9 @@ Related module-metadata direction:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| DNV-04 | todo | Refactor navigation generation to build entries from discovered page inputs instead of `module.json` navigation arrays | DNV-01, DNV-02 | `tools/gen_web_navigation.py` consumes discovered page entries and page-local metadata to emit leaf navigation entries without requiring ordinary page registration in `module.json` |
-| DNV-05 | todo | Add validation for inferred navigation collisions, parent mismatches, missing labels, and ordering conflicts | DNV-04 | The build fails with precise diagnostics when inferred page navigation is malformed or when two pages collide on id, parent, output path, or order |
-| DNV-06 | todo | Preserve documented shell-owned exceptions while keeping inferred-page handling as the default path | DNV-03, DNV-04 | Shell-generated pages such as the settings landing page continue to work without forcing an always-on manual registration model back into module metadata |
+| DNV-04 | done | Refactor navigation generation to build entries from discovered page inputs instead of `module.json` navigation arrays | DNV-01, DNV-02 | `tools/gen_web_navigation.py` consumes discovered page entries and page-local metadata to emit leaf navigation entries without requiring ordinary page registration in `module.json` |
+| DNV-05 | done | Add validation for inferred navigation collisions, parent mismatches, missing labels, and ordering conflicts | DNV-04 | The build fails with precise diagnostics when inferred page navigation is malformed or when two pages collide on id, parent, output path, or order |
+| DNV-06 | done | Preserve documented shell-owned exceptions while keeping inferred-page handling as the default path | DNV-03, DNV-04 | Shell-generated pages such as the settings landing page continue to work without forcing an always-on manual registration model back into module metadata |
 
 ### Phase B Generator Notes
 
@@ -128,10 +128,10 @@ Generator simplification goals:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| DNV-09 | todo | Add page-local navigation label and ordering metadata to current navigable pages | DNV-02 | Current navigable HTML pages declare the small metadata set needed for inferred navigation without relying on parallel module-level registration |
-| DNV-10 | todo | Remove or deprecate ordinary `web.navigation` usage from module metadata and schema | DNV-04, DNV-09 | `docs/schemas/module.schema.json` and current module metadata no longer present ordinary leaf-page navigation registration as the normal source of truth |
-| DNV-11 | todo | Resolve current drift cases where pages exist without nav registration or nav registration exists without a page | DNV-04, DNV-09, DNV-10 | Current module pages and generated navigation agree on which routes exist, and stale registration-only entries or page-only omissions are eliminated |
-| DNV-12 | todo | Clean up dead web metadata and unnecessary empty `web` declarations after the inferred path lands | DNV-10, DNV-11 | Deprecated fields such as `web.entry`, null-only `web` blocks, and similar page-registration leftovers are removed or formally deprecated so `module.json` no longer carries obsolete web ceremony |
+| DNV-09 | done | Add page-local navigation label and ordering metadata to current navigable pages | DNV-02 | Current navigable HTML pages declare the small metadata set needed for inferred navigation without relying on parallel module-level registration |
+| DNV-10 | done | Remove or deprecate ordinary `web.navigation` usage from module metadata and schema | DNV-04, DNV-09 | `docs/schemas/module.schema.json` and current module metadata no longer present ordinary leaf-page navigation registration as the normal source of truth |
+| DNV-11 | done | Resolve current drift cases where pages exist without nav registration or nav registration exists without a page | DNV-04, DNV-09, DNV-10 | Current module pages and generated navigation agree on which routes exist, and stale registration-only entries or page-only omissions are eliminated |
+| DNV-12 | done | Clean up dead web metadata and unnecessary empty `web` declarations after the inferred path lands | DNV-10, DNV-11 | Deprecated fields such as `web.entry`, null-only `web` blocks, and similar page-registration leftovers are removed or formally deprecated so `module.json` no longer carries obsolete web ceremony |
 | DNV-13 | todo | Remove or relax other redundant or weakly justified module fields once convention-backed replacements exist | DNV-07, DNV-08, DNV-12 | Redundant identity fields, always-required descriptive fields, and convention-derivable firmware metadata are either removed, made optional, or replaced by documented defaults without weakening build correctness |
 
 ### Phase D Migration Notes
@@ -148,8 +148,15 @@ Known migration pressure points:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| DNV-14 | todo | Update build and shell tests to validate inferred-navigation behavior and simplified module metadata rules | DNV-05, DNV-11, DNV-12, DNV-13 | Tests cover page discovery, inferred navigation labels and ordering, shell-generated exceptions, failure diagnostics for malformed page metadata, and the accepted simplified `module.json` shapes |
-| DNV-15 | todo | Update architecture and build documentation to describe the inferred-navigation contract and reduced module metadata model | DNV-01, DNV-04, DNV-08, DNV-10, DNV-12, DNV-13, DNV-14 | The docs explain the implemented source-of-truth split and no longer describe ordinary `module.json` navigation registration or unnecessary manifest boilerplate as the default integration path |
+| DNV-14 | doing | Update build and shell tests to validate inferred-navigation behavior and simplified module metadata rules | DNV-05, DNV-11, DNV-12, DNV-13 | Tests cover page discovery, inferred navigation labels and ordering, shell-generated exceptions, failure diagnostics for malformed page metadata, and the accepted simplified `module.json` shapes |
+| DNV-15 | done | Update architecture and build documentation to describe the inferred-navigation contract and reduced module metadata model | DNV-01, DNV-04, DNV-08, DNV-10, DNV-12, DNV-13, DNV-14 | The docs explain the implemented source-of-truth split and no longer describe ordinary `module.json` navigation registration or unnecessary manifest boilerplate as the default integration path |
+
+## Progress Notes
+
+- The inferred-navigation path now ships: `tools/gen_web_navigation.py` consumes `web/generated/page-inputs.generated.json`, ordinary page registration has been removed from `module.json`, and current shell pages declare `picoled:nav-label` plus `picoled:nav-order` next to `picoled:nav-root` and `picoled:current-page`.
+- The shell-owned settings landing page remains a documented exception, but it now flows through the same generated page-input inventory as other navigable pages.
+- The previous registration-only `render_stream` tool entry now has a real page at `modules/render_stream/web/tools/render-stream/index.html`, eliminating the drift case where generated navigation could name a route without a backing page.
+- Remaining work is concentrated in Phase C and DNV-13 or DNV-14: classify broader non-web manifest fields, decide which firmware metadata can become convention-derived, and add dedicated automated coverage for malformed inferred-navigation metadata and accepted simplified manifest shapes.
 
 ## Suggested Execution Order
 

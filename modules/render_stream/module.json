@@ -9,15 +9,5 @@
     "header": "RenderStreamModule.h",
     "className": "RenderStreamModule",
     "namespace": "PicoLED"
-  },
-  "web": {
-    "navigation": [
-      {
-        "id": "tools.render_stream",
-        "label": "Render Stream",
-        "parentId": "root.tools",
-        "order": 60
-      }
-    ]
   }
 }

@@ -44,6 +44,8 @@ def _create_shell_settings_page_html() -> str:
   <meta name=\"picoled:shell-title\" content=\"Settings\" />
   <meta name=\"picoled:nav-root\" content=\"root.settings\" />
   <meta name=\"picoled:current-page\" content=\"settings.overview\" />
+    <meta name=\"picoled:nav-label\" content=\"Settings\" />
+    <meta name=\"picoled:nav-order\" content=\"10\" />
   <title>PicoLED Settings</title>
 </head>
 <body>
@@ -77,17 +79,43 @@ def _append_shell_page_entries(repo_root: Path, entries: list[dict], output_path
         "shellTemplate": "app-shell",
         "navRoot": "root.settings",
         "currentPage": "settings.overview",
+        "navLabel": "Settings",
+        "navOrder": 10,
     }
     entries.append(entry)
     output_paths[settings_output_path] = entry
 
 
-def _parse_page_metadata(page_path: Path) -> dict[str, str | None]:
+def _parse_nav_order(content: str, page_path: Path) -> int:
+    raw_value = content.strip()
+    if not raw_value:
+        _fail(
+            "invalid-nav-order",
+            f"Page {page_path} has an empty picoled:nav-order value",
+            page_path=page_path,
+            field="meta[name='picoled:nav-order']",
+        )
+
+    try:
+        return int(raw_value, 10)
+    except ValueError as error:
+        _fail(
+            "invalid-nav-order",
+            f"Page {page_path} has invalid picoled:nav-order value '{raw_value}'",
+            page_path=page_path,
+            field="meta[name='picoled:nav-order']",
+        )
+        raise error
+
+
+def _parse_page_metadata(page_path: Path) -> dict[str, str | int | None]:
     html = page_path.read_text(encoding="utf-8")
-    metadata: dict[str, str | None] = {
+    metadata: dict[str, str | int | None] = {
         "shellTemplate": None,
         "navRoot": None,
         "currentPage": None,
+        "navLabel": None,
+        "navOrder": None,
     }
 
     for match in _META_TAG_PATTERN.finditer(html):
@@ -99,6 +127,10 @@ def _parse_page_metadata(page_path: Path) -> dict[str, str | None]:
             metadata["navRoot"] = content
         elif name == "picoled:current-page":
             metadata["currentPage"] = content
+        elif name == "picoled:nav-label":
+            metadata["navLabel"] = content.strip()
+        elif name == "picoled:nav-order":
+            metadata["navOrder"] = _parse_nav_order(content, page_path)
 
     return metadata
 
@@ -153,6 +185,8 @@ def _collect_page_entries(repo_root: Path, target: str | None) -> list[dict]:
                 "shellTemplate": page_metadata["shellTemplate"],
                 "navRoot": page_metadata["navRoot"],
                 "currentPage": page_metadata["currentPage"],
+                "navLabel": page_metadata["navLabel"],
+                "navOrder": page_metadata["navOrder"],
             }
             entries.append(entry)
             output_paths[output_path] = entry

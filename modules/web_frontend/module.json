@@ -9,27 +9,5 @@
     "header": "WebFrontendModule.h",
     "className": "WebFrontendModule",
     "namespace": "PicoLED"
-  },
-  "web": {
-    "navigation": [
-      {
-        "id": "home.overview",
-        "label": "Overview",
-        "parentId": "root.home",
-        "order": 10
-      },
-      {
-        "id": "settings.segments",
-        "label": "Segments",
-        "parentId": "root.settings",
-        "order": 30
-      },
-      {
-        "id": "settings.outputs",
-        "label": "Outputs",
-        "parentId": "root.settings",
-        "order": 20
-      }
-    ]
   }
 }

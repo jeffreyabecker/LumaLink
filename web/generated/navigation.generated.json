@@ -50,35 +50,40 @@
       "label": "Overview",
       "parentId": "root.home",
       "order": 10,
-      "sourceModule": "web_frontend"
+      "sourceModule": "web_frontend",
+      "sourcePath": "modules/web_frontend/web/index.html"
     },
     {
       "id": "settings.overview",
       "label": "Settings",
       "parentId": "root.settings",
       "order": 10,
-      "sourceModule": "shell"
+      "sourceModule": "shell",
+      "sourcePath": "web/generated/shell-pages/settings/index.html"
     },
     {
       "id": "settings.outputs",
       "label": "Outputs",
       "parentId": "root.settings",
       "order": 20,
-      "sourceModule": "web_frontend"
+      "sourceModule": "web_frontend",
+      "sourcePath": "modules/web_frontend/web/settings/outputs/index.html"
     },
     {
       "id": "settings.segments",
       "label": "Segments",
       "parentId": "root.settings",
       "order": 30,
-      "sourceModule": "web_frontend"
+      "sourceModule": "web_frontend",
+      "sourcePath": "modules/web_frontend/web/settings/segments/index.html"
     },
     {
       "id": "tools.render_stream",
       "label": "Render Stream",
       "parentId": "root.tools",
       "order": 60,
-      "sourceModule": "render_stream"
+      "sourceModule": "render_stream",
+      "sourcePath": "modules/render_stream/web/tools/render-stream/index.html"
     }
   ]
 }

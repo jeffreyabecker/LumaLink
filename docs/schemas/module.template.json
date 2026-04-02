@@ -9,15 +9,5 @@
     "header": "ExampleModule.h",
     "className": "ExampleModule",
     "namespace": "PicoLED"
-  },
-  "web": {
-    "navigation": [
-      {
-        "id": "tools.example_module",
-        "label": "Example Module",
-        "parentId": "root.tools",
-        "order": 50
-      }
-    ]
   }
 }

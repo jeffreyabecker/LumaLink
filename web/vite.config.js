@@ -18,6 +18,10 @@ function loadModuleAliases()
     {
       find: '@shell',
       replacement: path.resolve(__dirname, 'src')
+    },
+    {
+      find: '@msgpack/msgpack',
+      replacement: path.resolve(__dirname, 'node_modules/@msgpack/msgpack/dist.esm/index.mjs')
     }
   ];
   if (!fs.existsSync(generatedAliasesPath))

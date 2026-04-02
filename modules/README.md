@@ -11,7 +11,7 @@ This directory contains all module-owned firmware and web assets.
 - Create `modules/<module-name>/module.json`
 - Use `docs/schemas/module.template.json` as a starting point
 - Set firmware metadata when the module has firmware code (`header`, `className`, `namespace`)
-- Add `web.navigation` only when the module contributes shell-facing navigation metadata
+- Add `modules/<module-name>/web/` only when the module contributes browser assets or shell pages; navigable pages declare shell metadata in their HTML rather than in `module.json`
 
 3. Add firmware code (optional)
 - Create `modules/<module-name>/firmware/`
