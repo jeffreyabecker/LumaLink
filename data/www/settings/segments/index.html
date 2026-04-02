@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="picoled:shell-template" content="app-shell"><meta name="picoled:nav-root" content="root.settings"><meta name="picoled:current-page" content="settings.segments"><title>Segments</title><link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Ctext x=%2250%25%22 y=%2250%25%22 dominant-baseline=%22central%22 text-anchor=%22middle%22 font-size=%2252%22%3E%F0%9F%8C%A0%3C/text%3E%3C/svg%3E" data-shell-default-icon="shooting-star">
+  <script type="module" crossorigin src="/assets/settings/segments/index-DCjE6pPc.js"></script>
+  <link rel="modulepreload" crossorigin href="/assets/shellRuntime-Dbb2ejjH.js">
+  <link rel="modulepreload" crossorigin href="/assets/catalog-BFFrmGiG.js">
+  <link rel="stylesheet" crossorigin href="/assets/shellRuntime-DMoLaezv.css">
+  <link rel="stylesheet" crossorigin href="/assets/index-2UMgt9YT.css">
+</head>
+<body>
+  <div class="picoled-shell" data-shell-template="app-shell" data-nav-root="root.settings" data-current-page="settings.segments" data-shell-page-title="Segments" data-shell-destination-id="settings" data-shell-phone-nav-placement="more" data-shell-phone-bottom-destinations="home effects library" data-shell-phone-more-destinations="settings tools" data-shell-status-density="full" data-shell-more-open="false">
+    <div class="picoled-shell__chrome">
+      <header class="picoled-shell__header">
+        <div class="picoled-shell__header-top">
+          <div class="picoled-shell__brand-block">
+            <h1 class="picoled-shell__title">Segments</h1>
+          </div>
+          <p class="picoled-shell__compact-summary" hidden="" data-shell-compact-summary=""></p>
+          <div class="picoled-shell__header-actions">
+            <a class="picoled-shell__settings-entry" href="/settings/" data-shell-settings-entry="">Settings</a>
+            <button class="picoled-shell__menu-toggle" type="button" aria-controls="picoled-shell-navigation" aria-expanded="false" aria-label="Toggle navigation" data-shell-nav-toggle="">
+              <span class="picoled-shell__menu-toggle-bar"></span>
+              <span class="picoled-shell__menu-toggle-bar"></span>
+              <span class="picoled-shell__menu-toggle-bar"></span>
+            </button>
+          </div>
+        </div>
+      </header>
+      <section class="picoled-shell__control-strip" aria-label="Global controls and shell status" data-shell-control-strip="">
+        <div class="picoled-shell__control-strip-main">
+          <div class="picoled-shell__control-group picoled-shell__control-group--status">
+            <div class="picoled-shell__status-pills">
+              <p class="picoled-shell__status-pill" data-tone="loading" data-shell-connection-state="">Connecting</p>
+              <p class="picoled-shell__status-pill" data-tone="loading" data-shell-runtime-health="">Syncing runtime</p>
+              <p class="picoled-shell__status-pill" data-tone="success" data-shell-control-authority="">Local control active</p>
+            </div>
+          </div>
+          <div class="picoled-shell__control-group picoled-shell__control-group--actions">
+          <div class="picoled-shell__control-actions">
+            <button class="picoled-shell__power-toggle" type="button" aria-label="Toggle power" data-shell-power-toggle="">
+              <span class="picoled-shell__power-toggle-icon" aria-hidden="true"></span>
+              <span class="picoled-shell__power-toggle-label" data-shell-power-toggle-label="">Power</span>
+            </button>
+            <label class="picoled-shell__brightness-control">
+              <span class="picoled-shell__brightness-label">Brightness</span>
+              <input class="picoled-shell__brightness-input" type="range" min="0" max="255" value="0" disabled="" data-shell-brightness-input="">
+              <span class="picoled-shell__brightness-value" data-shell-brightness-value="">0%</span>
+            </label>
+          </div>
+        </div>
+        </div>
+        <div class="picoled-shell__control-strip-meta">
+          <section class="picoled-shell__notifications" hidden="" aria-live="polite" aria-label="Shell notifications" data-shell-notifications-region="">
+            <ul class="picoled-shell__notifications-list" hidden="" data-shell-notifications-list=""></ul>
+          </section>
+        </div>
+      </section>
+    </div>
+    <div class="picoled-shell__layout">
+      <button class="picoled-shell__nav-backdrop" type="button" aria-label="Close navigation" tabindex="-1" data-shell-nav-dismiss=""></button>
+      <div class="picoled-shell__nav-frame" data-shell-nav-frame="">
+        <nav id="picoled-shell-navigation" class="picoled-shell__nav" aria-label="Section navigation" data-shell-navigation=""><div class="picoled-shell__nav-header">Settings</div><ul class="picoled-shell__nav-list"><li class="picoled-shell__nav-item"><a class="picoled-shell__nav-link" href="/settings/" data-nav-id="settings.overview">Settings</a></li><li class="picoled-shell__nav-item"><a class="picoled-shell__nav-link" href="/settings/outputs/" data-nav-id="settings.outputs">Outputs</a></li><li class="picoled-shell__nav-item"><a class="picoled-shell__nav-link is-current" href="/settings/segments/" data-nav-id="settings.segments" aria-current="page">Segments</a></li></ul></nav>
+      </div>
+      <section class="picoled-shell__page">
+  <main id="app" data-shell-slot="page">
+    <div class="app-shell segments-page" data-segments-page="" hidden="">
+      <section class="segments-hero">
+        <h1>Manage segment library and active membership.</h1>
+        <p class="segments-note">This Settings screen projects `rendering.segments.overview.get` with `rendering.outputs.get`. Segment definitions stay catalog-backed, while active render membership is staged through the normal render apply or discard flow.</p>
+        <div class="segments-summary">
+          <article class="segments-stat">
+            <span class="segments-inline-note">Definitions</span>
+            <strong data-summary="total">0</strong>
+          </article>
+          <article class="segments-stat">
+            <span class="segments-inline-note">Active</span>
+            <strong data-summary="active">0</strong>
+          </article>
+          <article class="segments-stat">
+            <span class="segments-inline-note">Inactive</span>
+            <strong data-summary="inactive">0</strong>
+          </article>
+          <article class="segments-stat">
+            <span class="segments-inline-note">Pending</span>
+            <strong data-summary="pending">0</strong>
+          </article>
+        </div>
+        <p class="segments-note" data-banner="notice" hidden=""></p>
+        <p class="segments-error" data-banner="error" hidden=""></p>
+      </section>
+
+      <section class="segments-pending-bar" data-pending-bar="" hidden="">
+        <div>
+          <strong>Pending active-set changes</strong>
+          <p class="segments-inline-note" data-pending-text=""></p>
+        </div>
+        <div>
+          <button class="segments-button is-primary" type="button" data-action="apply">Apply staged changes</button>
+          <button class="segments-button is-subtle" type="button" data-action="discard">Discard staged changes</button>
+        </div>
+      </section>
+
+      <div class="segments-grid">
+        <section>
+          <div class="segments-section-header">
+            <div>
+              <h2 class="section-title">Segment library</h2>
+              <p class="segments-inline-note">Definitions and active-set membership stay on one list so activation does not become a separate workflow.</p>
+            </div>
+            <button class="segments-button is-primary" type="button" data-action="start-create">Add segment</button>
+          </div>
+          <div class="segments-list" data-region="segments-list"></div>
+        </section>
+
+        <section class="segments-inspector">
+          <div class="segments-inspector-header">
+            <div>
+              <h2 class="section-title" data-inspector="title">Select a segment</h2>
+              <p class="segments-inline-note" data-inspector="subtitle">Definition edits save to the catalog immediately. Active checkbox changes stage render-state membership until apply.</p>
+            </div>
+            <span class="segments-state-chip" data-inspector="state-chip" data-tone="inactive">Inactive</span>
+          </div>
+
+          <form data-role="segment-form">
+            <div class="segments-form-grid">
+              <label class="field">
+                <span>Title</span>
+                <input type="text" name="ttl" data-field="title" maxlength="64">
+              </label>
+              <label class="field">
+                <span>Key</span>
+                <input type="text" name="id" data-field="key" maxlength="64">
+              </label>
+            </div>
+
+            <div class="segments-run-toolbar">
+              <div>
+                <h3 class="section-title">Output runs</h3>
+                <p class="segments-inline-note">Topology stays here; effect and palette authoring stays on its owning pages.</p>
+              </div>
+              <button class="segments-button" type="button" data-action="add-run">Add run</button>
+            </div>
+
+            <div class="segments-run-list" data-region="runs"></div>
+
+            <div class="segments-inspector-actions">
+              <button class="segments-button is-primary" type="submit" data-action="save">Save definition</button>
+              <button class="segments-button" type="button" data-action="reset">Reset</button>
+              <button class="segments-button" type="button" data-action="duplicate">Duplicate</button>
+              <button class="segments-button" type="button" data-action="activate">Activate</button>
+              <button class="segments-button" type="button" data-action="deactivate">Deactivate</button>
+              <button class="segments-button is-danger" type="button" data-action="remove">Delete definition</button>
+            </div>
+          </form>
+
+          <div class="segments-empty" data-editor="empty">Select a segment from the library or start a new definition.</div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <template id="segments-empty-template">
+    <div class="segments-empty"></div>
+  </template>
+
+  <template id="segments-card-template">
+    <article class="segments-card">
+      <div class="segments-card-topline">
+        <label class="segments-toggle">
+          <input type="checkbox" data-action="toggle-active">
+          <span>Active</span>
+        </label>
+        <div>
+          <h3 data-field="title"></h3>
+          <span class="segments-key" data-field="key"></span>
+        </div>
+      </div>
+      <div class="segments-card-body">
+        <span class="segments-state-chip" data-field="state-chip" data-tone="inactive"></span>
+        <div class="segments-card-metrics">
+          <div>
+            <strong>Outputs</strong>
+            <p class="segments-meta" data-field="outputs"></p>
+          </div>
+          <div>
+            <strong>Coverage</strong>
+            <p class="segments-meta" data-field="coverage"></p>
+          </div>
+        </div>
+        <div>
+          <strong>Pipeline</strong>
+          <p class="segments-meta" data-field="active-summary"></p>
+        </div>
+        <div class="segments-warning-list" data-field="warnings" hidden=""></div>
+      </div>
+      <div class="segments-card-footer">
+        <button class="segments-button is-subtle" type="button" data-action="inspect">Inspect</button>
+      </div>
+    </article>
+  </template>
+
+  <template id="segments-run-template">
+    <div class="segments-run-row">
+      <label class="field">
+        <span>Output</span>
+        <select data-run-field="out"></select>
+      </label>
+      <label class="field">
+        <span>Start</span>
+        <input type="number" min="0" step="1" data-run-field="ps">
+      </label>
+      <label class="field">
+        <span>Length</span>
+        <input type="number" min="1" step="1" data-run-field="pl">
+      </label>
+      <button class="segments-button is-danger" type="button" data-action="remove-run">Remove</button>
+    </div>
+  </template>
+
+  
+</section>
+    </div>
+    <nav class="picoled-shell__phone-nav picoled-shell__dock" aria-label="Compact shell utilities" data-shell-phone-nav="">
+      <button class="picoled-shell__dock-action picoled-shell__dock-action--power" type="button" aria-label="Toggle power" data-shell-dock-power-toggle="">
+        <span class="picoled-shell__power-toggle-icon" aria-hidden="true"></span>
+        <span class="picoled-shell__dock-action-label" data-shell-dock-power-label="">Power</span>
+      </button>
+      <button class="picoled-shell__dock-action" type="button" aria-controls="picoled-shell-phone-more-surface" aria-expanded="false" aria-label="Open brightness controls" data-shell-dock-brightness-toggle="">
+        <span class="picoled-shell__dock-action-label">Brightness</span>
+        <span class="picoled-shell__dock-action-value" data-shell-dock-brightness-value="">0%</span>
+      </button>
+      <button class="picoled-shell__dock-action" type="button" aria-controls="picoled-shell-phone-more-surface" aria-expanded="false" aria-label="Open status panel" data-shell-dock-status-toggle="">
+        <span class="picoled-shell__dock-action-label">Status</span>
+        <span class="picoled-shell__dock-action-value" data-shell-dock-status-value="">Connecting</span>
+      </button>
+      <button class="picoled-shell__dock-action picoled-shell__phone-more-toggle" type="button" aria-controls="picoled-shell-phone-more-surface" aria-expanded="false" aria-label="Open menu" data-shell-more-toggle="">
+        <span class="picoled-shell__dock-action-label">Menu</span>
+      </button>
+    </nav>
+    <button class="picoled-shell__phone-more-backdrop" type="button" aria-label="Close more destinations" hidden="" data-shell-more-backdrop=""></button>
+    <section id="picoled-shell-phone-more-surface" class="picoled-shell__phone-more-surface picoled-shell__dock-panel-surface" hidden="" aria-label="Compact shell panel" data-shell-phone-more-surface="">
+      <div class="picoled-shell__phone-more-header">
+        <div>
+          <p class="picoled-shell__status-label" data-shell-dock-panel-label="">Menu</p>
+          <p class="picoled-shell__phone-more-title" data-shell-dock-panel-title="">Menu</p>
+        </div>
+        <button class="picoled-shell__phone-more-close" type="button" data-shell-more-dismiss="">Close</button>
+      </div>
+      <section class="picoled-shell__dock-panel" data-shell-dock-panel="brightness" hidden="">
+        <label class="picoled-shell__dock-brightness-panel">
+          <span class="picoled-shell__brightness-label">Brightness</span>
+          <input class="picoled-shell__dock-brightness-input" type="range" min="0" max="255" value="0" disabled="" data-shell-dock-brightness-input="">
+          <span class="picoled-shell__brightness-value" data-shell-dock-brightness-panel-value="">0%</span>
+        </label>
+      </section>
+      <section class="picoled-shell__dock-panel" data-shell-dock-panel="status" hidden="">
+        <p class="picoled-shell__dock-status-summary" data-shell-dock-status-summary="">Connecting</p>
+        <div class="picoled-shell__dock-status-pills">
+          <p class="picoled-shell__status-pill" data-tone="loading" data-shell-dock-connection-state="">Connecting</p>
+          <p class="picoled-shell__status-pill" data-tone="loading" data-shell-dock-runtime-health="">Syncing runtime</p>
+          <p class="picoled-shell__status-pill" data-tone="success" data-shell-dock-control-authority="">Local control active</p>
+        </div>
+        <ul class="picoled-shell__notifications-list picoled-shell__dock-status-notifications" hidden="" data-shell-dock-notifications-list=""></ul>
+      </section>
+      <section class="picoled-shell__dock-panel" data-shell-dock-panel="menu" hidden="">
+        <nav class="picoled-shell__phone-more-nav" aria-label="Menu destinations"><ul class="picoled-shell__destination-list picoled-shell__destination-list--more"><li class="picoled-shell__destination-item"><a class="picoled-shell__destination-link is-current" href="/settings/" data-shell-destination-id="settings" data-shell-nav-root="root.settings" aria-current="page">Settings</a></li><li class="picoled-shell__destination-item"><a class="picoled-shell__destination-link" href="#" data-shell-destination-id="tools" data-shell-nav-root="root.tools">Tools</a></li></ul></nav>
+      </section>
+    </section>
+  </div></body>
+</html>

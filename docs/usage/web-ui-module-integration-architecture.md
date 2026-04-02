@@ -514,22 +514,6 @@ Suggested generated shape:
       "phoneNav": "bottom"
     },
     {
-      "id": "root.palettes",
-      "destinationId": "palettes",
-      "label": "Palettes",
-      "order": 30,
-      "shellArea": "primary",
-      "phoneNav": "more"
-    },
-    {
-      "id": "root.segments",
-      "destinationId": "segments",
-      "label": "Segments",
-      "order": 40,
-      "shellArea": "primary",
-      "phoneNav": "bottom"
-    },
-    {
       "id": "root.library",
       "destinationId": "library",
       "label": "Library",
