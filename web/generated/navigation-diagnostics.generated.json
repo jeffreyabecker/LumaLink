@@ -1,6 +1,6 @@
 {
   "contractVersion": 1,
-  "generatedBy": "web/build/shellHtml.js",
+  "generatedBy": "tools/gen_web_navigation.py",
   "target": "pico2w",
   "errors": []
 }
