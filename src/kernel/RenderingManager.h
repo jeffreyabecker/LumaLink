@@ -90,6 +90,11 @@ class RenderingManager
     {
         return configuredState_.segments();
     }
+    [[nodiscard]] std::span<const ConfiguredRenderSegmentState> effectiveSegments() const
+    {
+        return stagedState_.has_value() ? std::span<const ConfiguredRenderSegmentState>(stagedState_->segments())
+                                        : std::span<const ConfiguredRenderSegmentState>(configuredState_.segments());
+    }
 
   private:
     [[nodiscard]] uint32_t outputGeneration() const;
