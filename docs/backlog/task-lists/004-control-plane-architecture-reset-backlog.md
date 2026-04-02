@@ -188,14 +188,14 @@ After this backlog is complete:
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
 | RESET-08 | done | Plan cutover of HTTP and browser code away from control-catalog and msgbus assumptions | RESET-05, RESET-06 | `docs/backlog/plan/http-browser-msgbus-cutover-plan.md` defines the staged HTTP and browser cutover away from control-catalog and msgbus assumptions |
-| RESET-09 | done | Plan teardown of domain registrations and runtime services that currently depend on msgbus registration helpers | RESET-05 | `docs/backlog/plan/msgbus-domain-glue-teardown-plan.md` gives each affected domain a deletion sequence for msgbus-specific glue and identifies the central wiring root in `BootModule` |
+| RESET-09 | done | Plan teardown of domain registrations and runtime services that currently depend on msgbus registration helpers | RESET-05 | `docs/backlog/plan/msgbus-domain-glue-teardown-plan.md` gives each affected domain a deletion sequence for msgbus-specific glue and identifies the former centralized wiring root used by the old runtime |
 | RESET-10 | done | Plan test and verification coverage for safe removal of the current runtime | RESET-05, RESET-08, RESET-09 | `docs/backlog/plan/control-plane-removal-verification-plan.md` identifies deletable old-runtime tests, mixed tests needing review, and the verification rules for safe teardown |
 | RESET-10A | done | Update the HTTP service-layer replacement backlog for control-plane removal and `HttpServerAdvanced` library changes | RESET-08, RESET-09, RESET-10 | `docs/backlog/task-lists/002-http-service-layer-replacement-backlog.md` explicitly reflects both the msgbus-removal implications of this backlog and any behavior, route-registration, testing, or implementation assumptions that changed because of the updated `HttpServerAdvanced` library |
 
 ### Phase C Notes
 
 - HTTP cutover should hand surviving REST ownership to `docs/backlog/task-lists/002-http-service-layer-replacement-backlog.md` rather than preserving the old msgbus wrapper.
-- `BootModule` is the central production wiring root for old msgbus registrations and should be treated as the main teardown pivot once ingress cutover is in place.
+- The old runtime used a central production wiring root for msgbus registrations and should be treated as the main teardown pivot once ingress cutover is in place.
 - Tests that only protect old msgbus registration, control-catalog publication, JSON-envelope dispatch, or serial framing should be deleted rather than repaired.
 - `docs/backlog/task-lists/002-http-service-layer-replacement-backlog.md` must stay aligned not only with msgbus-removal consequences but also with live `HttpServerAdvanced` library behavior when that library changes route, handler, or testing assumptions.
 

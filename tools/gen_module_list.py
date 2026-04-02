@@ -214,14 +214,8 @@ def _qualified_class(metadata: ModuleMetadata) -> str:
 
 
 def _render_registry(modules: list[RegistryModule]) -> str:
-    include_lines = ["#include \"module/BootModule.h\""]
-    add_lines = [
-        "    if (!moduleManager.add(ModuleRegistration::create<BootModule>()))",
-        "    {",
-        "        return false;",
-        "    }",
-        "",
-    ]
+    include_lines: list[str] = []
+    add_lines: list[str] = []
 
     for module in modules:
         include_lines.append(f"#include \"{module.include_path}\"")

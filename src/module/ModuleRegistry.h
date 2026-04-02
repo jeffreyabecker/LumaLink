@@ -5,7 +5,6 @@
 #include "module/ModuleManager.h"
 #include "module/ModuleRegistration.h"
 
-#include "module/BootModule.h"
 #include "modules/network/firmware/NetworkModule.h"
 #include "modules/effects_core/firmware/EffectsCoreModule.h"
 #include "modules/fire/firmware/FireModule.h"
@@ -19,11 +18,6 @@ namespace PicoLED
 
 [[nodiscard]] inline bool initializeModules(ModuleManager& moduleManager)
 {
-    if (!moduleManager.add(ModuleRegistration::create<BootModule>()))
-    {
-        return false;
-    }
-
     if (!moduleManager.add(ModuleRegistration::create<PicoLED::NetworkModule>()))
     {
         return false;

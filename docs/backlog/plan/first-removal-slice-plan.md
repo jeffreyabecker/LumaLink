@@ -48,7 +48,7 @@ Out of scope for the first slice:
 
 - HTTP route rewrite,
 - browser cutover away from `web/src/api/catalog.js`,
-- removal of `BootModule` msgbus registrations,
+- removal of the remaining centralized msgbus registrations,
 - deletion of broader `src/msgbus/**` runtime infrastructure.
 
 ## Risks
@@ -69,5 +69,5 @@ Out of scope for the first slice:
 After this slice:
 
 - HTTP becomes the next and only remaining live ingress cutover target,
-- `BootModule` registration teardown becomes easier to reason about,
+- centralized msgbus registration teardown becomes easier to reason about,
 - the repo has proven that removal prefers deletion over dormant compatibility residue.

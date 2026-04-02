@@ -15,14 +15,13 @@ This artifact supports `RESET-13` from `docs/backlog/task-lists/004-control-plan
 
 1. Remove the last HTTP dependency on msgbus transport bindings and JSON-envelope dispatch.
 2. Remove built-in control-catalog publication from the HTTP module.
-3. Remove `BootModule` registration of msgbus domain handlers.
+3. Remove the last remaining msgbus domain-handler registration root.
 4. Delete domain registration helpers under `src/msgbus/**` once no live ingress depends on them.
 5. Delete the shared msgbus runtime files once no production wiring references them.
 
 ## Primary Code Targets
 
 - `modules/http/firmware/HttpModule.cpp`
-- `src/module/BootModule.cpp`
 - `src/msgbus/system/**`
 - `src/msgbus/rendering/**`
 - `src/msgbus/presets/**`
@@ -35,7 +34,7 @@ This artifact supports `RESET-13` from `docs/backlog/task-lists/004-control-plan
 ## Guard Rails
 
 - Do not leave fallback msgbus route generation in place for unmigrated HTTP behavior.
-- Do not leave `BootModule` half-registering dead runtime handlers.
+- Do not leave any half-removed runtime registration root behind.
 - Do not keep `src/msgbus/**` files around merely because they still compile.
 - Prefer deletion over deactivation once production wiring is cut.
 

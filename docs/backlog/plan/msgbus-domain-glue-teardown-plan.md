@@ -15,11 +15,7 @@ The goal is therefore:
 
 ## Registration Root To Unwind
 
-Primary bootstrap file:
-
-- `src/module/BootModule.cpp`
-
-Current registration root:
+Historical registration root:
 
 - `registerEffectCatalogMessages(...)`
 - `registerPaletteCatalogMessages(...)`
@@ -29,7 +25,7 @@ Current registration root:
 
 Teardown implication:
 
-- `BootModule` is the central production wiring point for the old runtime,
+- the old runtime used a centralized bootstrap registration point,
 - once replacement ingress paths exist or temporary feature loss is accepted, these registrations should be removed rather than left dormant.
 
 ## Domain Glue Targets
@@ -131,7 +127,7 @@ Business rules to preserve separately:
 1. Remove serial ingress.
 2. Cut HTTP off from msgbus-generated routes and control-catalog publication.
 3. Remove browser dependence on the catalog.
-4. Remove `BootModule` msgbus registrations.
+4. Remove the remaining msgbus registrations.
 5. Delete domain-specific msgbus glue files once no active ingress depends on them.
 
 ## Done Condition
