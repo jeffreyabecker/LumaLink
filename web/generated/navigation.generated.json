@@ -70,6 +70,14 @@
       "sourcePath": "modules/web_frontend/web/settings/outputs/index.html"
     },
     {
+      "id": "settings.scenes",
+      "label": "Scenes",
+      "parentId": "root.settings",
+      "order": 25,
+      "sourceModule": "web_frontend",
+      "sourcePath": "modules/web_frontend/web/settings/scenes/index.html"
+    },
+    {
       "id": "settings.segments",
       "label": "Segments",
       "parentId": "root.settings",

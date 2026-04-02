@@ -103,8 +103,8 @@ Mobile behavior:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| WFC-07 | todo | Define a reusable presets-backed Scene service with durable browser-side caching | none | `web_frontend` has one service seam for listing, loading, saving, deleting, and curating Scenes from the presets store, and it durably caches Scene records so repeat page loads can hydrate faster before backend refresh completes |
-| WFC-11 | todo | Implement the Scene manager or builder screen that subsumes the old standalone authoring workflow | WFC-01, WFC-07 | Users can manage a list of Scenes, add or remove or edit records, curate which ones appear on the main screen, define ordered effect pipeline stages plus the Scene spec, and work entirely from `web_frontend` without depending on a separate editor workflow |
+| WFC-07 | done | Define a reusable presets-backed Scene service with durable browser-side caching | none | `web_frontend` now has one browser-side Scene-management service seam for listing, loading, saving, deleting, and curating Scene specs from the presets store, reading legacy `composite_effects/` keys for migration compatibility, and durably caching saved Scene records plus curation metadata for warm-start hydration |
+| WFC-11 | done | Implement the Scene manager or builder screen that subsumes the old standalone authoring workflow | WFC-01, WFC-07 | `web_frontend` now ships a Settings-owned Scenes screen where users can browse saved Scene records, create or edit or duplicate or delete Scenes, curate which ones appear on Home, define ordered stage pipelines plus abstract control descriptors through one builder workflow, and inspect the generated Scene spec plus resolved runtime payload without depending on the old standalone composite page |
 | WFC-12 | todo | Implement live preview and apply flows for Scene editing with output and palette targeting | WFC-02, WFC-07, WFC-11 | While editing a Scene, users can select an output and a palette, live-apply the current Scene build to that target, and iterate without leaving the editor workflow |
 
 ### Phase B Scene Manager Design
@@ -268,7 +268,7 @@ Dependencies and backend assumptions:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| WFC-17 | todo | Add tests for Home, Scene management, palette management, output management, and Segments flows | WFC-03, WFC-04, WFC-05, WFC-06, WFC-07, WFC-08, WFC-09, WFC-10, WFC-11, WFC-12, WFC-13, WFC-19, WFC-20, WFC-21 | Browser-side tests cover the core page view models, breakpoint behavior, default apply-to-all behavior, collapsed mobile targeting, durable cache hydration, curation flows, and live-apply editing behavior; first-pass palette-management model, service, and cache tests are already landed but broader cross-page coverage remains open |
+| WFC-17 | todo | Add tests for Home, Scene management, palette management, output management, and Segments flows | WFC-03, WFC-04, WFC-05, WFC-06, WFC-07, WFC-08, WFC-09, WFC-10, WFC-11, WFC-12, WFC-13, WFC-19, WFC-20, WFC-21 | Browser-side tests cover the core page view models, breakpoint behavior, default apply-to-all behavior, collapsed mobile targeting, durable cache hydration, curation flows, and live-apply editing behavior; first-pass Scene-management and palette-management model, service, and cache tests are already landed but broader cross-page coverage remains open |
 | WFC-18 | todo | Update frontend docs and page-entry conventions after the core app rollout lands | WFC-17 | The docs describe the implemented Scene manager, palette management destination, output management destination, Segments page, and shared frontend services rather than only the proposed UX |
 
 ## Suggested Execution Order

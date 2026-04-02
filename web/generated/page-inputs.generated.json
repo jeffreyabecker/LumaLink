@@ -49,6 +49,17 @@
     },
     {
       "sourceModule": "web_frontend",
+      "sourcePath": "modules/web_frontend/web/settings/scenes/index.html",
+      "outputPath": "settings/scenes/index.html",
+      "shellTemplate": "app-shell",
+      "navRoot": "root.settings",
+      "currentPage": "settings.scenes",
+      "navLabel": "Scenes",
+      "navOrder": 25,
+      "inputPath": "web/generated/pages/settings/scenes/index.html"
+    },
+    {
+      "sourceModule": "web_frontend",
       "sourcePath": "modules/web_frontend/web/settings/segments/index.html",
       "outputPath": "settings/segments/index.html",
       "shellTemplate": "app-shell",
