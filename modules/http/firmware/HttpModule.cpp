@@ -39,6 +39,11 @@ constexpr std::string_view ApiPrefix = "/api";
 constexpr std::string_view HttpTaskName = "http.loop";
 constexpr std::string_view HttpTaskOwner = "http";
 
+[[nodiscard]] std::string buildLocalRuntimeUrl(const uint16_t listenPort)
+{
+    return std::string("http://localhost:") + std::to_string(listenPort) + '/';
+}
+
 const std::array<PicoLED::MsgBus::Control::TransportBindingDescriptor, 1> ControlCatalogHttpBindings = {
     PicoLED::MsgBus::Control::makeHttpGetTransportBinding("/control/catalog")};
 
@@ -392,6 +397,10 @@ bool HttpModule::start(ServiceRegistry& services)
         const uint16_t listenPort = (listenPort_ != nullptr && *listenPort_ != 0) ? *listenPort_ : DefaultHttpPort;
         logger_->info("HTTP module listener started",
                       std::string("module:") + std::string(ModuleName) + ":port=" + std::to_string(listenPort));
+#if PICOLED_PLATFORM_NATIVE
+        logger_->info(std::string("Native app ready at ") + buildLocalRuntimeUrl(listenPort),
+                      std::string("module:") + std::string(ModuleName) + ":url");
+#endif
     }
 
     return true;
