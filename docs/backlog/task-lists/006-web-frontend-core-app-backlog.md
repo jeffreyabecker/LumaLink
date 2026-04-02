@@ -289,4 +289,5 @@ Dependencies and backend assumptions:
 
 - Backend work: `docs/backlog/task-lists/004-backend-ux-support-backlog.md`
 - Shell work: `docs/backlog/task-lists/005-web-shell-ux-implementation-backlog.md`
+- Dedicated HTTP service-layer replacement: `docs/backlog/task-lists/002-http-service-layer-replacement-backlog.md`
 - Output capability and hardware discovery groundwork: `docs/backlog/task-lists/996-hardware-manager-integration-backlog.md`

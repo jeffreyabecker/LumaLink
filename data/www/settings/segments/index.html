@@ -4,11 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="picoled:shell-template" content="app-shell"><meta name="picoled:nav-root" content="root.settings"><meta name="picoled:current-page" content="settings.segments"><meta name="picoled:nav-label" content="Segments"><meta name="picoled:nav-order" content="30"><title>Segments</title><link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Ctext x=%2250%25%22 y=%2250%25%22 dominant-baseline=%22central%22 text-anchor=%22middle%22 font-size=%2252%22%3E%F0%9F%8C%A0%3C/text%3E%3C/svg%3E" data-shell-default-icon="shooting-star">
-  <script type="module" crossorigin src="/assets/settings/segments/index-DLkpDcXc.js"></script>
+  <script type="module" crossorigin src="/assets/settings/segments/index-BBBe_cmO.js"></script>
   <link rel="modulepreload" crossorigin href="/assets/shellRuntime-PdkYRW6T.js">
-  <link rel="modulepreload" crossorigin href="/assets/catalog-BFFrmGiG.js">
+  <link rel="modulepreload" crossorigin href="/assets/catalog-BcbPPdos.js">
   <link rel="stylesheet" crossorigin href="/assets/shellRuntime-DMoLaezv.css">
-  <link rel="stylesheet" crossorigin href="/assets/index-2UMgt9YT.css">
+  <link rel="stylesheet" crossorigin href="/assets/index-C_ByM1vg.css">
 </head>
 <body>
   <div class="picoled-shell" data-shell-template="app-shell" data-nav-root="root.settings" data-current-page="settings.segments" data-shell-page-title="Segments" data-shell-destination-id="settings" data-shell-phone-nav-placement="more" data-shell-phone-bottom-destinations="home effects library" data-shell-phone-more-destinations="settings tools" data-shell-status-density="full" data-shell-more-open="false">
@@ -67,48 +67,15 @@
       <section class="picoled-shell__page">
   <main id="app" data-shell-slot="page">
     <div class="app-shell segments-page" data-segments-page="" hidden="">
-      <section class="segments-hero">
-        <h1>Manage segment library and active membership.</h1>
-        <p class="segments-note">This Settings screen projects `rendering.segments.overview.get` with `rendering.outputs.get`. Segment definitions stay catalog-backed, while active render membership is staged through the normal render apply or discard flow.</p>
-        <div class="segments-summary">
-          <article class="segments-stat">
-            <span class="segments-inline-note">Definitions</span>
-            <strong data-summary="total">0</strong>
-          </article>
-          <article class="segments-stat">
-            <span class="segments-inline-note">Active</span>
-            <strong data-summary="active">0</strong>
-          </article>
-          <article class="segments-stat">
-            <span class="segments-inline-note">Inactive</span>
-            <strong data-summary="inactive">0</strong>
-          </article>
-          <article class="segments-stat">
-            <span class="segments-inline-note">Pending</span>
-            <strong data-summary="pending">0</strong>
-          </article>
-        </div>
-        <p class="segments-note" data-banner="notice" hidden=""></p>
-        <p class="segments-error" data-banner="error" hidden=""></p>
-      </section>
-
-      <section class="segments-pending-bar" data-pending-bar="" hidden="">
-        <div>
-          <strong>Pending active-set changes</strong>
-          <p class="segments-inline-note" data-pending-text=""></p>
-        </div>
-        <div>
-          <button class="segments-button is-primary" type="button" data-action="apply">Apply staged changes</button>
-          <button class="segments-button is-subtle" type="button" data-action="discard">Discard staged changes</button>
-        </div>
-      </section>
+      <p class="segments-note" data-banner="notice" hidden=""></p>
+      <p class="segments-error" data-banner="error" hidden=""></p>
 
       <div class="segments-grid">
         <section>
           <div class="segments-section-header">
             <div>
               <h2 class="section-title">Segment library</h2>
-              <p class="segments-inline-note">Definitions and active-set membership stay on one list so activation does not become a separate workflow.</p>
+              <p class="segments-inline-note">Definitions and active membership stay on one list so a segment render-state entry is controlled directly from the checkbox.</p>
             </div>
             <button class="segments-button is-primary" type="button" data-action="start-create">Add segment</button>
           </div>
@@ -119,7 +86,7 @@
           <div class="segments-inspector-header">
             <div>
               <h2 class="section-title" data-inspector="title">Select a segment</h2>
-              <p class="segments-inline-note" data-inspector="subtitle">Definition edits save to the catalog immediately. Active checkbox changes stage render-state membership until apply.</p>
+              <p class="segments-inline-note" data-inspector="subtitle">Definition edits save to the catalog immediately. Active means the definition has a corresponding render-state entry.</p>
             </div>
             <span class="segments-state-chip" data-inspector="state-chip" data-tone="inactive">Inactive</span>
           </div>
@@ -150,8 +117,6 @@
               <button class="segments-button is-primary" type="submit" data-action="save">Save definition</button>
               <button class="segments-button" type="button" data-action="reset">Reset</button>
               <button class="segments-button" type="button" data-action="duplicate">Duplicate</button>
-              <button class="segments-button" type="button" data-action="activate">Activate</button>
-              <button class="segments-button" type="button" data-action="deactivate">Deactivate</button>
               <button class="segments-button is-danger" type="button" data-action="remove">Delete definition</button>
             </div>
           </form>

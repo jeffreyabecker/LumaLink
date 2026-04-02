@@ -1,6 +1,27 @@
 const ApiPrefix = '/api';
 const CatalogEndpoint = `${ApiPrefix}/control/catalog`;
 
+class HttpApiError extends Error
+{
+  constructor(method, url, status, details = null)
+  {
+    const code = typeof details?.code === 'string' && details.code.length > 0
+      ? ` ${details.code}`
+      : '';
+    const message = typeof details?.message === 'string' && details.message.length > 0
+      ? `: ${details.message}`
+      : '';
+    super(`${method} ${url} -> HTTP ${status}${code}${message}`);
+    this.name = 'HttpApiError';
+    this.method = method;
+    this.url = url;
+    this.status = status;
+    this.code = details?.code ?? null;
+    this.responseMessage = details?.message ?? null;
+    this.details = details;
+  }
+}
+
 function toKebabCase(segment)
 {
   return segment.replace(/([A-Z])/g, (m) => `-${m.toLowerCase()}`);
@@ -63,10 +84,7 @@ async function dispatchHttpBinding(binding, payload)
 {
   const method = httpMethodFromBindingKind(binding.bindingKind);
   const isGet = method === 'GET';
-
-  const url = isGet
-    ? buildUrlWithQuery(binding.addressTemplate, payload, binding.parameters)
-    : normalizeAddress(binding.addressTemplate);
+  const url = buildUrlWithQuery(binding.addressTemplate, payload, binding.parameters);
 
   const headers = { Accept: 'application/json' };
   let body;
@@ -81,7 +99,18 @@ async function dispatchHttpBinding(binding, payload)
 
   if (!response.ok)
   {
-    throw new Error(`${method} ${url} → HTTP ${response.status}`);
+    let details = null;
+
+    try
+    {
+      details = await response.json();
+    }
+    catch
+    {
+      details = null;
+    }
+
+    throw new HttpApiError(method, url, response.status, details);
   }
 
   if (response.status === 204 || binding.successSemantic === 'http.204')

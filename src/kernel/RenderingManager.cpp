@@ -1211,7 +1211,7 @@ bool RenderingManager::stageSegment(ConfiguredRenderSegmentState segment)
     }
 
     ConfiguredRenderStateStore candidate = stagedState_.has_value() ? *stagedState_ : configuredState_;
-    if (!candidate.upsertSegment(std::move(segment)))
+    if (!candidate.upsertSegment(segment) && !candidate.hasEquivalentSegment(segment))
     {
         return false;
     }
@@ -1230,6 +1230,12 @@ bool RenderingManager::stageRemoveSegment(std::string_view segmentKey)
     ConfiguredRenderStateStore candidate = stagedState_.has_value() ? *stagedState_ : configuredState_;
     if (!candidate.removeSegment(segmentKey))
     {
+        if (stagedState_.has_value() && containsConfiguredSegment(configuredState_.segments(), segmentKey))
+        {
+            stagedState_ = std::move(candidate);
+            return true;
+        }
+
         return false;
     }
 

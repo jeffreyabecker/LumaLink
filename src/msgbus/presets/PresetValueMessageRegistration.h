@@ -291,7 +291,7 @@ handleRemovePresetValueMessage(PresetValueStore& presetValueStore, RemovePresetV
                    .transportBindings = Control::makeRequestReplyTransportBindings(
                        GetPresetValueMessage::MessageId,
                        {Control::makeHttpGetTransportBinding(
-                           "/presets/value",
+                           "/presets/value/item",
                            {Control::makeTransportBindingParameter("query", "presetKey", "presetKey")})}),
                    .invoke = [&presetValueStore](GetPresetValueMessage&& message, const MessageContext& context)
                        -> MessageDispatchResult<PresetValueSnapshot>
@@ -310,7 +310,7 @@ handleRemovePresetValueMessage(PresetValueStore& presetValueStore, RemovePresetV
                    .messageSchema = SetPresetValueMessage::JsonSchema,
                    .responseSchema = PresetMutationResponse::JsonSchema,
                    .transportBindings = Control::makeRequestReplyTransportBindings(
-                       SetPresetValueMessage::MessageId, {Control::makeHttpPutTransportBinding("/presets/value")}),
+                       SetPresetValueMessage::MessageId, {Control::makeHttpPutTransportBinding("/presets/value/set")}),
                    .invoke = [&presetValueStore](SetPresetValueMessage&& message, const MessageContext& context)
                        -> MessageDispatchResult<PresetMutationResponse>
                    { return Detail::handleSetPresetValueMessage(presetValueStore, std::move(message), context); },
@@ -329,7 +329,8 @@ handleRemovePresetValueMessage(PresetValueStore& presetValueStore, RemovePresetV
                    .responseSchema = PresetMutationResponse::JsonSchema,
                    .transportBindings = Control::makeRequestReplyTransportBindings(
                        RemovePresetValueMessage::MessageId,
-                       {Control::makeHttpDeleteTransportBinding("/presets/value")}),
+                       {Control::makeHttpDeleteTransportBinding(
+                           "/presets/value/remove", {Control::makeTransportBindingParameter("query", "key", "key")})}),
                    .invoke = [&presetValueStore](RemovePresetValueMessage&& message, const MessageContext& context)
                        -> MessageDispatchResult<PresetMutationResponse>
                    { return Detail::handleRemovePresetValueMessage(presetValueStore, std::move(message), context); },

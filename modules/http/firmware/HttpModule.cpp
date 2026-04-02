@@ -147,6 +147,50 @@ buildQueryPayload(const HttpServerAdvanced::HttpContext& context,
     return document;
 }
 
+[[nodiscard]] bool mergeQueryPayload(JsonDocument& payloadDocument, const HttpServerAdvanced::HttpContext& context,
+                                     const PicoLED::MsgBus::Control::TransportBindingDescriptor& binding)
+{
+    if (binding.parameters.empty())
+    {
+        return true;
+    }
+
+    JsonDocument queryPayloadDocument;
+    JsonObject queryPayload = queryPayloadDocument.to<JsonObject>();
+
+    for (const PicoLED::MsgBus::Control::TransportBindingParameter& parameter : binding.parameters)
+    {
+        if (parameter.sourceKind != "query")
+        {
+            return false;
+        }
+
+        const std::optional<std::string> value = context.uriView().queryView().get(parameter.sourceName);
+        if (!value.has_value())
+        {
+            continue;
+        }
+
+        queryPayload[parameter.payloadField.c_str()] = value->c_str();
+    }
+
+    JsonObject payload = payloadDocument.as<JsonObject>();
+    if (payload.isNull())
+    {
+        payload = payloadDocument.to<JsonObject>();
+    }
+
+    for (JsonPairConst keyValue : queryPayloadDocument.as<JsonObjectConst>())
+    {
+        if (payload[keyValue.key().c_str()].isNull())
+        {
+            payload[keyValue.key().c_str()] = keyValue.value();
+        }
+    }
+
+    return true;
+}
+
 [[nodiscard]] HandlerResult dispatchHttpBinding(MessageBus& messageBus,
                                                 const PicoLED::MsgBus::MessageRegistrationDescriptor& registration,
                                                 const PicoLED::MsgBus::Control::TransportBindingDescriptor& binding,
@@ -243,6 +287,13 @@ buildQueryPayload(const HttpServerAdvanced::HttpContext& context,
                 return makeJsonResult(
                     HttpServerAdvanced::HttpStatus::BadRequest(),
                     makeHttpErrorBody(MessageRequestInvalidCode, "Request body must be a JSON object"));
+            }
+
+            if (!mergeQueryPayload(body, context, binding))
+            {
+                return makeJsonResult(HttpServerAdvanced::HttpStatus::BadRequest(),
+                                      makeHttpErrorBody(MessageRequestInvalidCode,
+                                                        "Required query parameters are missing or unsupported"));
             }
 
             return dispatchHttpBinding(messageBus, registration, binding, std::move(body));

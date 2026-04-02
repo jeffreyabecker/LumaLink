@@ -3,9 +3,7 @@
   gap: 1.5rem;
 }
 
-.segments-hero,
 .segments-grid > section,
-.segments-pending-bar,
 .segments-inspector {
   background: linear-gradient(180deg, rgba(17, 25, 37, 0.95), rgba(10, 16, 24, 0.98));
   border: 1px solid rgba(148, 163, 184, 0.16);
@@ -14,8 +12,6 @@
   padding: 1.25rem;
 }
 
-.segments-hero,
-.segments-pending-bar,
 .segments-summary,
 .segments-list,
 .segments-inspector,
@@ -24,6 +20,10 @@
 .segments-card-body {
   display: grid;
   gap: 0.9rem;
+}
+
+.segments-hero {
+  display: none;
 }
 
 .segments-summary {
@@ -62,7 +62,6 @@
 .segments-section-header,
 .segments-card-header,
 .segments-card-footer,
-.segments-pending-bar,
 .segments-run-toolbar,
 .segments-inspector-header {
   display: flex;
@@ -114,10 +113,6 @@
   box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.18);
 }
 
-.segments-card.is-pending {
-  border-color: rgba(250, 204, 21, 0.48);
-}
-
 .segments-card-topline {
   display: flex;
   gap: 0.85rem;
@@ -159,11 +154,6 @@
 
 .segments-state-chip[data-tone="inactive"] {
   color: rgba(226, 232, 240, 0.72);
-}
-
-.segments-state-chip[data-tone="pending"] {
-  color: #fde68a;
-  border-color: rgba(250, 204, 21, 0.4);
 }
 
 .segments-warning-list,
@@ -230,7 +220,6 @@
   .segments-card-topline,
   .segments-card-footer,
   .segments-section-header,
-  .segments-pending-bar,
   .segments-inspector-header,
   .segments-run-toolbar {
     flex-direction: column;

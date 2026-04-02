@@ -4,12 +4,17 @@ import '@modules/web_frontend/segments/page.css';
 import { createApi } from '@shell/api/catalog.js';
 import {
   buildSegmentDefinitionPayload,
-  buildSegmentsManagementViewModel,
   createDuplicateSegmentDraft,
   createSegmentDraft,
   createSegmentDraftFromEntry,
   validateSegmentDraft,
 } from '@modules/web_frontend/segments/model.js';
+import {
+  loadSegmentManagementSnapshot,
+  removeSegmentDefinition,
+  saveSegmentDefinition,
+  setSegmentActive,
+} from '@modules/web_frontend/segments/service.js';
 
 function getPageRoot(documentRef = document)
 {
@@ -31,18 +36,11 @@ function getPageElements(root)
 {
   return {
     page: qs(root, '[data-segments-page]'),
-    total: qs(root, '[data-summary="total"]'),
-    active: qs(root, '[data-summary="active"]'),
-    inactive: qs(root, '[data-summary="inactive"]'),
-    pending: qs(root, '[data-summary="pending"]'),
+    hero: qs(root, '.segments-hero'),
     notice: qs(root, '[data-banner="notice"]'),
     error: qs(root, '[data-banner="error"]'),
-    pendingBar: qs(root, '[data-pending-bar]'),
-    pendingText: qs(root, '[data-pending-text]'),
     segmentsList: qs(root, '[data-region="segments-list"]'),
     startCreate: qs(root, '[data-action="start-create"]'),
-    apply: qs(root, '[data-action="apply"]'),
-    discard: qs(root, '[data-action="discard"]'),
     inspectorTitle: qs(root, '[data-inspector="title"]'),
     inspectorSubtitle: qs(root, '[data-inspector="subtitle"]'),
     inspectorStateChip: qs(root, '[data-inspector="state-chip"]'),
@@ -55,31 +53,40 @@ function getPageElements(root)
     save: qs(root, '[data-action="save"]'),
     reset: qs(root, '[data-action="reset"]'),
     duplicate: qs(root, '[data-action="duplicate"]'),
-    activate: qs(root, '[data-action="activate"]'),
-    deactivate: qs(root, '[data-action="deactivate"]'),
     remove: qs(root, '[data-action="remove"]'),
   };
 }
 
 function validatePageElements(elements)
 {
-  for (const [key, value] of Object.entries(elements))
+  const requiredEntries = [
+    ['page', elements.page],
+    ['notice', elements.notice],
+    ['error', elements.error],
+    ['segmentsList', elements.segmentsList],
+    ['startCreate', elements.startCreate],
+    ['inspectorTitle', elements.inspectorTitle],
+    ['inspectorSubtitle', elements.inspectorSubtitle],
+    ['inspectorStateChip', elements.inspectorStateChip],
+    ['form', elements.form],
+    ['emptyEditor', elements.emptyEditor],
+    ['titleInput', elements.titleInput],
+    ['keyInput', elements.keyInput],
+    ['runs', elements.runs],
+    ['addRun', elements.addRun],
+    ['save', elements.save],
+    ['reset', elements.reset],
+    ['duplicate', elements.duplicate],
+    ['remove', elements.remove],
+  ];
+
+  for (const [key, value] of requiredEntries)
   {
     if (!value)
     {
       throw new Error(`Segments page is missing required element '${key}'.`);
     }
   }
-}
-
-async function loadSegmentsData(api)
-{
-  const [overviewSnapshot, outputsSnapshot] = await Promise.all([
-    api.rendering.segments.overview.get(),
-    api.rendering.outputs.get(),
-  ]);
-
-  return { overviewSnapshot, outputsSnapshot };
 }
 
 function setText(element, value)
@@ -198,20 +205,13 @@ function renderEmptyState(documentRef, text)
 
 function renderSummary(state)
 {
-  setText(state.elements.total, String(state.viewModel.totalCount));
-  setText(state.elements.active, String(state.viewModel.activeCount));
-  setText(state.elements.inactive, String(state.viewModel.inactiveCount));
-  setText(state.elements.pending, String(state.viewModel.pendingActivationCount));
+  if (state.elements.hero)
+  {
+    state.elements.hero.hidden = true;
+  }
+
   setBanner(state.elements.notice, state.notice);
   setBanner(state.elements.error, state.error);
-
-  state.elements.pendingBar.hidden = !state.viewModel.hasPendingActivationChanges;
-  setText(
-    state.elements.pendingText,
-    state.viewModel.hasPendingActivationChanges
-      ? `${state.viewModel.pendingActivationCount} segment activation change${state.viewModel.pendingActivationCount === 1 ? '' : 's'} staged locally.`
-      : ''
-  );
 }
 
 function renderSegmentsList(state)
@@ -239,7 +239,6 @@ function renderSegmentsList(state)
 
     card.dataset.segmentKey = segment.key;
     card.classList.toggle('is-selected', state.selectedSegmentKey === segment.key);
-    card.classList.toggle('is-pending', segment.renderState.hasPendingActivation);
 
     const checkbox = qs(card, '[data-action="toggle-active"]');
     if (checkbox)
@@ -256,12 +255,7 @@ function renderSegmentsList(state)
     const stateChip = qs(card, '[data-field="state-chip"]');
     if (stateChip)
     {
-      if (segment.renderState.hasPendingActivation)
-      {
-        stateChip.dataset.tone = 'pending';
-        stateChip.textContent = segment.renderState.active ? 'Pending activation' : 'Pending removal';
-      }
-      else if (segment.renderState.active)
+      if (segment.renderState.active)
       {
         stateChip.dataset.tone = 'active';
         stateChip.textContent = 'Active';
@@ -316,7 +310,6 @@ function renderInspector(state)
 {
   const selectedEntry = getSelectedEntry(state);
   const isEditing = state.editorMode === 'edit' && Boolean(selectedEntry);
-  const hasPending = state.viewModel.hasPendingActivationChanges;
 
   state.elements.form.hidden = !state.draft;
   state.elements.emptyEditor.hidden = Boolean(state.draft);
@@ -331,9 +324,7 @@ function renderInspector(state)
   }
 
   state.elements.inspectorTitle.textContent = isEditing ? `Edit ${selectedEntry.title}` : 'Create segment';
-  state.elements.inspectorSubtitle.textContent = hasPending
-    ? 'Resolve staged active-set changes before saving or deleting definitions.'
-    : 'Definition edits save to the catalog immediately. Active-set changes stage until apply.';
+  state.elements.inspectorSubtitle.textContent = 'Definition edits save to the catalog immediately. Active means the definition has a corresponding render-state entry.';
   state.elements.inspectorStateChip.dataset.tone = selectedEntry?.renderState.active ? 'active' : 'inactive';
   state.elements.inspectorStateChip.textContent = selectedEntry?.renderState.active ? 'Active' : 'Inactive';
 
@@ -377,12 +368,10 @@ function renderInspector(state)
   }
 
   state.elements.addRun.disabled = state.viewModel.outputs.length === 0;
-  state.elements.save.disabled = hasPending || state.viewModel.outputs.length === 0;
+  state.elements.save.disabled = state.viewModel.outputs.length === 0;
   state.elements.reset.disabled = false;
   state.elements.duplicate.disabled = !selectedEntry;
-  state.elements.activate.disabled = !selectedEntry || selectedEntry.renderState.active;
-  state.elements.deactivate.disabled = !selectedEntry || !selectedEntry.renderState.active;
-  state.elements.remove.disabled = !selectedEntry || hasPending;
+  state.elements.remove.disabled = !selectedEntry;
 }
 
 function render(state)
@@ -392,19 +381,10 @@ function render(state)
   renderInspector(state);
 }
 
-function rebuildViewModel(state)
-{
-  state.viewModel = buildSegmentsManagementViewModel(
-    state.snapshots.overviewSnapshot,
-    state.snapshots.outputsSnapshot,
-    state.pendingActivations
-  );
-}
-
 async function refreshState(state)
 {
-  state.snapshots = await loadSegmentsData(state.api);
-  rebuildViewModel(state);
+  state.snapshots = await loadSegmentManagementSnapshot(state.api);
+  state.viewModel = state.snapshots.viewModel;
 
   if (state.selectedSegmentKey && !state.viewModel.segments.some((segment) => segment.key === state.selectedSegmentKey))
   {
@@ -426,54 +406,17 @@ async function stageActivation(state, segmentKey, active)
 {
   try
   {
-    if (active)
-    {
-      await state.api.rendering.segmentState.upsert({ segmentKey });
-    }
-    else
-    {
-      await state.api.rendering.segmentState.remove({ segmentKey });
-    }
-
-    state.pendingActivations.set(segmentKey, active);
-    rebuildViewModel(state);
+    await setSegmentActive(state.api, segmentKey, active);
     state.notice = active
-      ? `Staged activation for ${segmentKey}. Apply to commit the default look.`
-      : `Staged deactivation for ${segmentKey}. Apply to remove it from the active render set.`;
-    state.error = '';
-    render(state);
-  }
-  catch (error)
-  {
-    state.error = error instanceof Error ? error.message : 'Segment activation change failed.';
-    state.notice = '';
-    render(state);
-  }
-}
-
-async function applyPendingChanges(state, discardOnly = false)
-{
-  try
-  {
-    if (discardOnly)
-    {
-      await state.api.rendering.discard({});
-      state.notice = 'Discarded staged active-set changes.';
-    }
-    else
-    {
-      await state.api.rendering.apply({});
-      state.notice = 'Applied staged active-set changes.';
-    }
-
-    state.pendingActivations.clear();
+      ? `Activated ${segmentKey}.`
+      : `Deactivated ${segmentKey}.`;
     state.error = '';
     await refreshState(state);
     render(state);
   }
   catch (error)
   {
-    state.error = error instanceof Error ? error.message : 'Render apply command failed.';
+    state.error = error instanceof Error ? error.message : 'Segment activation change failed.';
     state.notice = '';
     render(state);
   }
@@ -493,7 +436,7 @@ async function saveDefinition(state)
   try
   {
     const payload = buildSegmentDefinitionPayload(state.draft);
-    await state.api.rendering.segmentDefinition.add(payload);
+    await saveSegmentDefinition(state.api, payload);
     state.notice = state.editorMode === 'edit'
       ? `Saved segment definition ${payload.segment.id}.`
       : `Created segment definition ${payload.segment.id}.`;
@@ -529,7 +472,7 @@ async function removeDefinition(state)
 
   try
   {
-    await state.api.rendering.segmentDefinition.remove({ segmentKey: selectedEntry.key });
+    await removeSegmentDefinition(state.api, selectedEntry.key);
     state.notice = `Deleted segment definition ${selectedEntry.key}.`;
     state.error = '';
     state.selectedSegmentKey = null;
@@ -583,14 +526,6 @@ function wireEvents(state)
   state.elements.startCreate.addEventListener('click', () => {
     enterCreateMode(state);
     render(state);
-  });
-
-  state.elements.apply.addEventListener('click', () => {
-    void applyPendingChanges(state, false);
-  });
-
-  state.elements.discard.addEventListener('click', () => {
-    void applyPendingChanges(state, true);
   });
 
   state.elements.segmentsList.addEventListener('click', (event) => {
@@ -697,20 +632,6 @@ function wireEvents(state)
     duplicateSelection(state);
   });
 
-  state.elements.activate.addEventListener('click', () => {
-    if (state.selectedSegmentKey)
-    {
-      void stageActivation(state, state.selectedSegmentKey, true);
-    }
-  });
-
-  state.elements.deactivate.addEventListener('click', () => {
-    if (state.selectedSegmentKey)
-    {
-      void stageActivation(state, state.selectedSegmentKey, false);
-    }
-  });
-
   state.elements.remove.addEventListener('click', () => {
     void removeDefinition(state);
   });
@@ -738,12 +659,10 @@ async function bootstrap(documentRef = document)
     viewModel: {
       outputs: [],
       segments: [],
-      hasPendingActivationChanges: false,
     },
     draft: null,
     editorMode: 'edit',
     selectedSegmentKey: null,
-    pendingActivations: new Map(),
     notice: '',
     error: '',
   };

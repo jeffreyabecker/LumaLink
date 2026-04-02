@@ -168,60 +168,35 @@ import { createApi as createCatalogApi } from './catalog.js';
  */
 
 /**
- * @typedef {Object} RenderingOutputAddRequestOutputOption1Tim
- * @property {number} tah
- * @property {number} tal
- * @property {number} tbh
- * @property {number} tbl
- * @property {number} rst
- * @property {3|4} cad
+ * @typedef {Object} RenderingOutputCapabilitiesGetResponseCapabilitiesItemConfigSchema
+ * @property {*=} _ Reserved object payload
+ */
+
+/**
+ * @typedef {Object} RenderingOutputCapabilitiesGetResponseCapabilitiesItem
+ * @property {string} type
+ * @property {string} description
+ * @property {RenderingOutputCapabilitiesGetResponseCapabilitiesItemConfigSchema} configSchema
+ * @property {Array<string>} resourceHints
+ */
+
+/**
+ * @typedef {Object} RenderingOutputCapabilitiesGetResponse
+ * @property {number} schemaVersion
+ * @property {number} capabilityVersion
+ * @property {Array<RenderingOutputCapabilitiesGetResponseCapabilitiesItem>} capabilities
  */
 
 /**
  * @typedef {Object} RenderingOutputAddRequestOutputOption1
- * @property {0=} kd
- * @property {string} id
- * @property {boolean} en
- * @property {string} tp
- * @property {number} len
- * @property {boolean} rev
- * @property {boolean} inv
- * @property {boolean} igm
- * @property {string} gam
- * @property {string} awl
- * @property {string} ord
- * @property {string} pcm
- * @property {RenderingOutputAddRequestOutputOption1Tim} tim
- * @property {boolean} idh
- * @property {number=} pin
- * @property {Array<number>=} pins
- * @property {number} pio
- * @property {number=} freq
- */
-
-/**
- * @typedef {Object} RenderingOutputAddRequestOutputOption2Chan
- * @property {number=} r
- * @property {number=} g
- * @property {number=} b
- * @property {number=} w
- * @property {number=} c
- */
-
-/**
- * @typedef {Object} RenderingOutputAddRequestOutputOption2
- * @property {1=} kd
- * @property {string} id
- * @property {boolean} en
- * @property {string} drv
- * @property {string=} prov
- * @property {RenderingOutputAddRequestOutputOption2Chan} chan
- * @property {boolean} px
+ * @property {string} id - Unique key used to identify this output configuration.
+ * @property {string} tp - Registered output type identifier for this configuration.
+ * @property {number} len - Number of addressable pixels on this output.
  */
 
 /**
  * @typedef {Object} RenderingOutputAddRequest
- * @property {RenderingOutputAddRequestOutputOption1|RenderingOutputAddRequestOutputOption2} output
+ * @property {RenderingOutputAddRequestOutputOption1} output
  */
 
 /**
@@ -237,62 +212,17 @@ import { createApi as createCatalogApi } from './catalog.js';
  */
 
 /**
- * @typedef {Object} RenderingOutputGetResponseOutputOption1Tim
- * @property {number} tah
- * @property {number} tal
- * @property {number} tbh
- * @property {number} tbl
- * @property {number} rst
- * @property {3|4} cad
- */
-
-/**
  * @typedef {Object} RenderingOutputGetResponseOutputOption1
- * @property {0=} kd
- * @property {string} id
- * @property {boolean} en
- * @property {string} tp
- * @property {number} len
- * @property {boolean} rev
- * @property {boolean} inv
- * @property {boolean} igm
- * @property {string} gam
- * @property {string} awl
- * @property {string} ord
- * @property {string} pcm
- * @property {RenderingOutputGetResponseOutputOption1Tim} tim
- * @property {boolean} idh
- * @property {number=} pin
- * @property {Array<number>=} pins
- * @property {number} pio
- * @property {number=} freq
- */
-
-/**
- * @typedef {Object} RenderingOutputGetResponseOutputOption2Chan
- * @property {number=} r
- * @property {number=} g
- * @property {number=} b
- * @property {number=} w
- * @property {number=} c
- */
-
-/**
- * @typedef {Object} RenderingOutputGetResponseOutputOption2
- * @property {1=} kd
- * @property {string} id
- * @property {boolean} en
- * @property {string} drv
- * @property {string=} prov
- * @property {RenderingOutputGetResponseOutputOption2Chan} chan
- * @property {boolean} px
+ * @property {string} id - Unique key used to identify this output configuration.
+ * @property {string} tp - Registered output type identifier for this configuration.
+ * @property {number} len - Number of addressable pixels on this output.
  */
 
 /**
  * @typedef {Object} RenderingOutputGetResponse
  * @property {number} schemaVersion
  * @property {number} stateVersion
- * @property {RenderingOutputGetResponseOutputOption1|RenderingOutputGetResponseOutputOption2} output
+ * @property {RenderingOutputGetResponseOutputOption1} output
  */
 
 /**
@@ -305,6 +235,20 @@ import { createApi as createCatalogApi } from './catalog.js';
  * @property {number} schemaVersion
  * @property {number} stateVersion
  * @property {number=} previousStateVersion
+ */
+
+/**
+ * @typedef {Object} RenderingOutputsGetResponseOutputsItemOption1
+ * @property {string} id - Unique key used to identify this output configuration.
+ * @property {string} tp - Registered output type identifier for this configuration.
+ * @property {number} len - Number of addressable pixels on this output.
+ */
+
+/**
+ * @typedef {Object} RenderingOutputsGetResponse
+ * @property {number} schemaVersion
+ * @property {number} stateVersion
+ * @property {Array<RenderingOutputsGetResponseOutputsItemOption1>} outputs
  */
 
 /**
@@ -385,19 +329,6 @@ import { createApi as createCatalogApi } from './catalog.js';
  */
 
 /**
- * @typedef {Object} RenderingSegmentStateEnabledSetRequest
- * @property {string} segmentKey
- * @property {boolean} enabled
- */
-
-/**
- * @typedef {Object} RenderingSegmentStateEnabledSetResponse
- * @property {number} schemaVersion
- * @property {number} stateVersion
- * @property {number=} previousStateVersion
- */
-
-/**
  * @typedef {Object} RenderingSegmentStateEffectStageRemoveRequest
  * @property {string} segmentKey
  * @property {number} stageIndex
@@ -458,6 +389,19 @@ import { createApi as createCatalogApi } from './catalog.js';
 
 /**
  * @typedef {Object} RenderingSegmentStateEffectStagesSetResponse
+ * @property {number} schemaVersion
+ * @property {number} stateVersion
+ * @property {number=} previousStateVersion
+ */
+
+/**
+ * @typedef {Object} RenderingSegmentStateEnabledSetRequest
+ * @property {string} segmentKey
+ * @property {boolean} enabled
+ */
+
+/**
+ * @typedef {Object} RenderingSegmentStateEnabledSetResponse
  * @property {number} schemaVersion
  * @property {number} stateVersion
  * @property {number=} previousStateVersion
@@ -562,6 +506,99 @@ import { createApi as createCatalogApi } from './catalog.js';
  */
 
 /**
+ * @typedef {Object} RenderingSegmentStatesGetResponseSegmentsItemPpItem
+ * @property {string} id
+ * @property {boolean|string|number|number} val
+ */
+
+/**
+ * @typedef {Object} RenderingSegmentStatesGetResponseSegmentsItemStgItemPrmItem
+ * @property {string} id
+ * @property {boolean|string|number|number} val
+ */
+
+/**
+ * @typedef {Object} RenderingSegmentStatesGetResponseSegmentsItemStgItem
+ * @property {string} eid
+ * @property {boolean} en
+ * @property {Array<RenderingSegmentStatesGetResponseSegmentsItemStgItemPrmItem>} prm
+ */
+
+/**
+ * @typedef {Object} RenderingSegmentStatesGetResponseSegmentsItem
+ * @property {string} seg
+ * @property {boolean} en
+ * @property {0|1|2|'off'|'effect'|'external'} rm
+ * @property {string} pal
+ * @property {Array<RenderingSegmentStatesGetResponseSegmentsItemPpItem>} pp
+ * @property {Array<RenderingSegmentStatesGetResponseSegmentsItemStgItem>} stg
+ */
+
+/**
+ * @typedef {Object} RenderingSegmentStatesGetResponse
+ * @property {number} schemaVersion
+ * @property {number} stateVersion
+ * @property {Array<RenderingSegmentStatesGetResponseSegmentsItem>} segments
+ */
+
+/**
+ * @typedef {Object} RenderingSegmentsOverviewGetResponseSegmentsItemSegmentRunsItem
+ * @property {string} out
+ * @property {number} ps
+ * @property {number} pl
+ */
+
+/**
+ * @typedef {Object} RenderingSegmentsOverviewGetResponseSegmentsItemSegment
+ * @property {string} ttl
+ * @property {string} id
+ * @property {Array<RenderingSegmentsOverviewGetResponseSegmentsItemSegmentRunsItem>} runs
+ */
+
+/**
+ * @typedef {Object} RenderingSegmentsOverviewGetResponseSegmentsItemActiveStatePpItem
+ * @property {string} id
+ * @property {boolean|string|number|number} val
+ */
+
+/**
+ * @typedef {Object} RenderingSegmentsOverviewGetResponseSegmentsItemActiveStateStgItemPrmItem
+ * @property {string} id
+ * @property {boolean|string|number|number} val
+ */
+
+/**
+ * @typedef {Object} RenderingSegmentsOverviewGetResponseSegmentsItemActiveStateStgItem
+ * @property {string} eid
+ * @property {boolean} en
+ * @property {Array<RenderingSegmentsOverviewGetResponseSegmentsItemActiveStateStgItemPrmItem>} prm
+ */
+
+/**
+ * @typedef {Object} RenderingSegmentsOverviewGetResponseSegmentsItemActiveState
+ * @property {string} seg
+ * @property {boolean} en
+ * @property {0|1|2|'off'|'effect'|'external'} rm
+ * @property {string} pal
+ * @property {Array<RenderingSegmentsOverviewGetResponseSegmentsItemActiveStatePpItem>} pp
+ * @property {Array<RenderingSegmentsOverviewGetResponseSegmentsItemActiveStateStgItem>} stg
+ */
+
+/**
+ * @typedef {Object} RenderingSegmentsOverviewGetResponseSegmentsItem
+ * @property {RenderingSegmentsOverviewGetResponseSegmentsItemSegment} segment
+ * @property {boolean} active
+ * @property {RenderingSegmentsOverviewGetResponseSegmentsItemActiveState=} activeState
+ */
+
+/**
+ * @typedef {Object} RenderingSegmentsOverviewGetResponse
+ * @property {number} schemaVersion
+ * @property {number} stateVersion
+ * @property {Array<RenderingSegmentsOverviewGetResponseSegmentsItem>} segments
+ */
+
+/**
  * @typedef {Object} SystemGlobalBrightnessSetRequest
  * @property {number} brightness
  */
@@ -609,6 +646,32 @@ import { createApi as createCatalogApi } from './catalog.js';
  */
 
 /**
+ * @typedef {Object} SystemHardwareGetResponseResourcePoolsItem
+ * @property {string} resourceType
+ * @property {number} totalCount
+ * @property {number} allocatedCount
+ * @property {number} availableCount
+ * @property {boolean} individuallyAddressable
+ */
+
+/**
+ * @typedef {Object} SystemHardwareGetResponseAllocationsItem
+ * @property {string} resourceType
+ * @property {number} index
+ * @property {string} owner
+ * @property {string} ownerKey
+ * @property {string} purpose
+ */
+
+/**
+ * @typedef {Object} SystemHardwareGetResponse
+ * @property {number} schemaVersion
+ * @property {number} stateVersion
+ * @property {Array<SystemHardwareGetResponseResourcePoolsItem>} resourcePools
+ * @property {Array<SystemHardwareGetResponseAllocationsItem>} allocations
+ */
+
+/**
  * @typedef {Object} SystemRebootResponse
  * @property {number} schemaVersion
  * @property {number} stateVersion
@@ -642,32 +705,35 @@ export const catalogApiManifest = {
   "effectsCatalogGet": { messageId: "effects.catalog.get", proxyPath: "effects.catalog.get", bindingKind: "rest.GET", addressTemplate: "/effects" },
   "palettesCatalogGet": { messageId: "palettes.catalog.get", proxyPath: "palettes.catalog.get", bindingKind: "rest.GET", addressTemplate: "/palettes" },
   "presetsKeysGet": { messageId: "presets.keys.get", proxyPath: "presets.keys.get", bindingKind: "rest.GET", addressTemplate: "/presets/keys" },
-  "presetsValueGet": { messageId: "presets.value.get", proxyPath: "presets.value.get", bindingKind: "rest.GET", addressTemplate: "/presets/value" },
-  "presetsValueRemove": { messageId: "presets.value.remove", proxyPath: "presets.value.remove", bindingKind: "rest.DELETE", addressTemplate: "/presets/value" },
-  "presetsValueSet": { messageId: "presets.value.set", proxyPath: "presets.value.set", bindingKind: "rest.PUT", addressTemplate: "/presets/value" },
+  "presetsValueGet": { messageId: "presets.value.get", proxyPath: "presets.value.get", bindingKind: "rest.GET", addressTemplate: "/presets/value/item" },
+  "presetsValueRemove": { messageId: "presets.value.remove", proxyPath: "presets.value.remove", bindingKind: "rest.DELETE", addressTemplate: "/presets/value/remove" },
+  "presetsValueSet": { messageId: "presets.value.set", proxyPath: "presets.value.set", bindingKind: "rest.PUT", addressTemplate: "/presets/value/set" },
   "renderingApply": { messageId: "rendering.apply", proxyPath: "rendering.apply", bindingKind: "rest.POST", addressTemplate: "/rendering/apply" },
   "renderingDiscard": { messageId: "rendering.discard", proxyPath: "rendering.discard", bindingKind: "rest.POST", addressTemplate: "/rendering/discard" },
+  "renderingOutputCapabilitiesGet": { messageId: "rendering.output-capabilities.get", proxyPath: "rendering.outputCapabilities.get", bindingKind: "rest.GET", addressTemplate: "/rendering/output-capabilities" },
   "renderingOutputAdd": { messageId: "rendering.output.add", proxyPath: "rendering.output.add", bindingKind: "rest.POST", addressTemplate: "/rendering/outputs" },
-  "renderingOutputGet": { messageId: "rendering.output.get", proxyPath: "rendering.output.get", bindingKind: "rest.GET", addressTemplate: "/rendering/output" },
+  "renderingOutputGet": { messageId: "rendering.output.get", proxyPath: "rendering.output.get", bindingKind: "rest.GET", addressTemplate: "/rendering/output/item" },
   "renderingOutputRemove": { messageId: "rendering.output.remove", proxyPath: "rendering.output.remove", bindingKind: "rest.DELETE", addressTemplate: "/rendering/output" },
+  "renderingOutputsGet": { messageId: "rendering.outputs.get", proxyPath: "rendering.outputs.get", bindingKind: "rest.GET", addressTemplate: "/rendering/outputs" },
   "renderingSegmentDefinitionAdd": { messageId: "rendering.segment-definition.add", proxyPath: "rendering.segmentDefinition.add", bindingKind: "rest.POST", addressTemplate: "/rendering/segments" },
-  "renderingSegmentDefinitionGet": { messageId: "rendering.segment-definition.get", proxyPath: "rendering.segmentDefinition.get", bindingKind: "rest.GET", addressTemplate: "/rendering/segment-definition" },
+  "renderingSegmentDefinitionGet": { messageId: "rendering.segment-definition.get", proxyPath: "rendering.segmentDefinition.get", bindingKind: "rest.GET", addressTemplate: "/rendering/segment-definition/item" },
   "renderingSegmentDefinitionRemove": { messageId: "rendering.segment-definition.remove", proxyPath: "rendering.segmentDefinition.remove", bindingKind: "rest.DELETE", addressTemplate: "/rendering/segment-definition" },
-  "renderingSegmentsOverviewGet": { messageId: "rendering.segments.overview.get", proxyPath: "rendering.segments.overview.get", bindingKind: "rest.GET", addressTemplate: "/rendering/segments/overview" },
   "renderingSegmentStateDisplaySet": { messageId: "rendering.segment-state.display.set", proxyPath: "rendering.segmentState.display.set", bindingKind: "rest.PUT", addressTemplate: "/rendering/segment-state/display" },
-  "renderingSegmentStateEnabledSet": { messageId: "rendering.segment-state.enabled.set", proxyPath: "rendering.segmentState.enabled.set", bindingKind: "rest.PUT", addressTemplate: "/rendering/segment-state/enabled" },
   "renderingSegmentStateEffectStageRemove": { messageId: "rendering.segment-state.effect-stage.remove", proxyPath: "rendering.segmentState.effectStage.remove", bindingKind: "rest.DELETE", addressTemplate: "/rendering/segment-state/effect-stage" },
-  "renderingSegmentStateEffectStageSet": { messageId: "rendering.segment-state.effect-stage.set", proxyPath: "rendering.segmentState.effectStage.set", bindingKind: "rest.PUT", addressTemplate: "/rendering/segment-state/effect-stage" },
+  "renderingSegmentStateEffectStageSet": { messageId: "rendering.segment-state.effect-stage.set", proxyPath: "rendering.segmentState.effectStage.set", bindingKind: "rest.PUT", addressTemplate: "/rendering/segment-state/effect-stage/set" },
   "renderingSegmentStateEffectStagesSet": { messageId: "rendering.segment-state.effect-stages.set", proxyPath: "rendering.segmentState.effectStages.set", bindingKind: "rest.PUT", addressTemplate: "/rendering/segment-state/effect-stages" },
-  "renderingSegmentStateGet": { messageId: "rendering.segment-state.get", proxyPath: "rendering.segmentState.get", bindingKind: "rest.GET", addressTemplate: "/rendering/segment-state" },
-  "renderingSegmentStatesGet": { messageId: "rendering.segment-states.get", proxyPath: "rendering.segmentStates.get", bindingKind: "rest.GET", addressTemplate: "/rendering/segment-states" },
+  "renderingSegmentStateEnabledSet": { messageId: "rendering.segment-state.enabled.set", proxyPath: "rendering.segmentState.enabled.set", bindingKind: "rest.PUT", addressTemplate: "/rendering/segment-state/enabled" },
+  "renderingSegmentStateGet": { messageId: "rendering.segment-state.get", proxyPath: "rendering.segmentState.get", bindingKind: "rest.GET", addressTemplate: "/rendering/segment-state/item" },
   "renderingSegmentStatePaletteSet": { messageId: "rendering.segment-state.palette.set", proxyPath: "rendering.segmentState.palette.set", bindingKind: "rest.PUT", addressTemplate: "/rendering/segment-state/palette" },
   "renderingSegmentStateRemove": { messageId: "rendering.segment-state.remove", proxyPath: "rendering.segmentState.remove", bindingKind: "rest.DELETE", addressTemplate: "/rendering/segment-state" },
   "renderingSegmentStateRenderModeSet": { messageId: "rendering.segment-state.render-mode.set", proxyPath: "rendering.segmentState.renderMode.set", bindingKind: "rest.PUT", addressTemplate: "/rendering/segment-state/render-mode" },
-  "renderingSegmentStateUpsert": { messageId: "rendering.segment-state.upsert", proxyPath: "rendering.segmentState.upsert", bindingKind: "rest.PUT", addressTemplate: "/rendering/segment-state" },
+  "renderingSegmentStateUpsert": { messageId: "rendering.segment-state.upsert", proxyPath: "rendering.segmentState.upsert", bindingKind: "rest.PUT", addressTemplate: "/rendering/segment-state/upsert" },
+  "renderingSegmentStatesGet": { messageId: "rendering.segment-states.get", proxyPath: "rendering.segmentStates.get", bindingKind: "rest.GET", addressTemplate: "/rendering/segment-states" },
+  "renderingSegmentsOverviewGet": { messageId: "rendering.segments.overview.get", proxyPath: "rendering.segments.overview.get", bindingKind: "rest.GET", addressTemplate: "/rendering/segments/overview" },
   "systemGlobalBrightnessSet": { messageId: "system.global-brightness.set", proxyPath: "system.globalBrightness.set", bindingKind: "rest.POST", addressTemplate: "/system/global-brightness" },
   "systemGlobalLightStateSet": { messageId: "system.global-light-state.set", proxyPath: "system.globalLightState.set", bindingKind: "rest.POST", addressTemplate: "/system/global-light-state" },
   "systemGlobalLightGet": { messageId: "system.global-light.get", proxyPath: "system.globalLight.get", bindingKind: "rest.GET", addressTemplate: "/system/global-light" },
+  "systemHardwareGet": { messageId: "system.hardware.get", proxyPath: "system.hardware.get", bindingKind: "rest.GET", addressTemplate: "/system/hardware" },
   "systemReboot": { messageId: "system.reboot", proxyPath: "system.reboot", bindingKind: "rest.POST", addressTemplate: "/system/reboot" },
   "systemRuntimeShutdown": { messageId: "system.runtime.shutdown", proxyPath: "system.runtime.shutdown", bindingKind: "rest.POST", addressTemplate: "/system/runtime/shutdown" },
   "systemRuntimeStatusGet": { messageId: "system.runtime.status.get", proxyPath: "system.runtime.status.get", bindingKind: "rest.GET", addressTemplate: "/system/runtime/status" },
@@ -679,32 +745,35 @@ export const catalogApiManifest = {
  * @property {(payload=: Object) => Promise<EffectsCatalogGetResponse>} effectsCatalogGet - effects.catalog.get [rest.GET /effects]
  * @property {(payload=: Object) => Promise<PalettesCatalogGetResponse>} palettesCatalogGet - palettes.catalog.get [rest.GET /palettes]
  * @property {(payload: PresetsKeysGetRequest) => Promise<PresetsKeysGetResponse>} presetsKeysGet - presets.keys.get [rest.GET /presets/keys]
- * @property {(payload: PresetsValueGetRequest) => Promise<PresetsValueGetResponse>} presetsValueGet - presets.value.get [rest.GET /presets/value]
- * @property {(payload: PresetsValueRemoveRequest) => Promise<PresetsValueRemoveResponse>} presetsValueRemove - presets.value.remove [rest.DELETE /presets/value]
- * @property {(payload: PresetsValueSetRequest) => Promise<PresetsValueSetResponse>} presetsValueSet - presets.value.set [rest.PUT /presets/value]
+ * @property {(payload: PresetsValueGetRequest) => Promise<PresetsValueGetResponse>} presetsValueGet - presets.value.get [rest.GET /presets/value/item]
+ * @property {(payload: PresetsValueRemoveRequest) => Promise<PresetsValueRemoveResponse>} presetsValueRemove - presets.value.remove [rest.DELETE /presets/value/remove]
+ * @property {(payload: PresetsValueSetRequest) => Promise<PresetsValueSetResponse>} presetsValueSet - presets.value.set [rest.PUT /presets/value/set]
  * @property {(payload=: RenderingApplyRequest) => Promise<RenderingApplyResponse>} renderingApply - rendering.apply [rest.POST /rendering/apply]
  * @property {(payload=: RenderingDiscardRequest) => Promise<RenderingDiscardResponse>} renderingDiscard - rendering.discard [rest.POST /rendering/discard]
+ * @property {(payload=: Object) => Promise<RenderingOutputCapabilitiesGetResponse>} renderingOutputCapabilitiesGet - rendering.output-capabilities.get [rest.GET /rendering/output-capabilities]
  * @property {(payload: RenderingOutputAddRequest) => Promise<RenderingOutputAddResponse>} renderingOutputAdd - rendering.output.add [rest.POST /rendering/outputs]
- * @property {(payload: RenderingOutputGetRequest) => Promise<RenderingOutputGetResponse>} renderingOutputGet - rendering.output.get [rest.GET /rendering/output]
+ * @property {(payload: RenderingOutputGetRequest) => Promise<RenderingOutputGetResponse>} renderingOutputGet - rendering.output.get [rest.GET /rendering/output/item]
  * @property {(payload: RenderingOutputRemoveRequest) => Promise<RenderingOutputRemoveResponse>} renderingOutputRemove - rendering.output.remove [rest.DELETE /rendering/output]
+ * @property {(payload=: Object) => Promise<RenderingOutputsGetResponse>} renderingOutputsGet - rendering.outputs.get [rest.GET /rendering/outputs]
  * @property {(payload: RenderingSegmentDefinitionAddRequest) => Promise<RenderingSegmentDefinitionAddResponse>} renderingSegmentDefinitionAdd - rendering.segment-definition.add [rest.POST /rendering/segments]
- * @property {(payload: RenderingSegmentDefinitionGetRequest) => Promise<RenderingSegmentDefinitionGetResponse>} renderingSegmentDefinitionGet - rendering.segment-definition.get [rest.GET /rendering/segment-definition]
+ * @property {(payload: RenderingSegmentDefinitionGetRequest) => Promise<RenderingSegmentDefinitionGetResponse>} renderingSegmentDefinitionGet - rendering.segment-definition.get [rest.GET /rendering/segment-definition/item]
  * @property {(payload: RenderingSegmentDefinitionRemoveRequest) => Promise<RenderingSegmentDefinitionRemoveResponse>} renderingSegmentDefinitionRemove - rendering.segment-definition.remove [rest.DELETE /rendering/segment-definition]
- * @property {(payload=: Object) => Promise<Object>} renderingSegmentsOverviewGet - rendering.segments.overview.get [rest.GET /rendering/segments/overview]
  * @property {(payload: RenderingSegmentStateDisplaySetRequest) => Promise<RenderingSegmentStateDisplaySetResponse>} renderingSegmentStateDisplaySet - rendering.segment-state.display.set [rest.PUT /rendering/segment-state/display]
- * @property {(payload: RenderingSegmentStateEnabledSetRequest) => Promise<RenderingSegmentStateEnabledSetResponse>} renderingSegmentStateEnabledSet - rendering.segment-state.enabled.set [rest.PUT /rendering/segment-state/enabled]
  * @property {(payload: RenderingSegmentStateEffectStageRemoveRequest) => Promise<RenderingSegmentStateEffectStageRemoveResponse>} renderingSegmentStateEffectStageRemove - rendering.segment-state.effect-stage.remove [rest.DELETE /rendering/segment-state/effect-stage]
- * @property {(payload: RenderingSegmentStateEffectStageSetRequest) => Promise<RenderingSegmentStateEffectStageSetResponse>} renderingSegmentStateEffectStageSet - rendering.segment-state.effect-stage.set [rest.PUT /rendering/segment-state/effect-stage]
+ * @property {(payload: RenderingSegmentStateEffectStageSetRequest) => Promise<RenderingSegmentStateEffectStageSetResponse>} renderingSegmentStateEffectStageSet - rendering.segment-state.effect-stage.set [rest.PUT /rendering/segment-state/effect-stage/set]
  * @property {(payload: RenderingSegmentStateEffectStagesSetRequest) => Promise<RenderingSegmentStateEffectStagesSetResponse>} renderingSegmentStateEffectStagesSet - rendering.segment-state.effect-stages.set [rest.PUT /rendering/segment-state/effect-stages]
- * @property {(payload: RenderingSegmentStateGetRequest) => Promise<RenderingSegmentStateGetResponse>} renderingSegmentStateGet - rendering.segment-state.get [rest.GET /rendering/segment-state]
- * @property {(payload=: Object) => Promise<Object>} renderingSegmentStatesGet - rendering.segment-states.get [rest.GET /rendering/segment-states]
+ * @property {(payload: RenderingSegmentStateEnabledSetRequest) => Promise<RenderingSegmentStateEnabledSetResponse>} renderingSegmentStateEnabledSet - rendering.segment-state.enabled.set [rest.PUT /rendering/segment-state/enabled]
+ * @property {(payload: RenderingSegmentStateGetRequest) => Promise<RenderingSegmentStateGetResponse>} renderingSegmentStateGet - rendering.segment-state.get [rest.GET /rendering/segment-state/item]
  * @property {(payload: RenderingSegmentStatePaletteSetRequest) => Promise<RenderingSegmentStatePaletteSetResponse>} renderingSegmentStatePaletteSet - rendering.segment-state.palette.set [rest.PUT /rendering/segment-state/palette]
  * @property {(payload: RenderingSegmentStateRemoveRequest) => Promise<RenderingSegmentStateRemoveResponse>} renderingSegmentStateRemove - rendering.segment-state.remove [rest.DELETE /rendering/segment-state]
  * @property {(payload: RenderingSegmentStateRenderModeSetRequest) => Promise<RenderingSegmentStateRenderModeSetResponse>} renderingSegmentStateRenderModeSet - rendering.segment-state.render-mode.set [rest.PUT /rendering/segment-state/render-mode]
- * @property {(payload: RenderingSegmentStateUpsertRequest) => Promise<RenderingSegmentStateUpsertResponse>} renderingSegmentStateUpsert - rendering.segment-state.upsert [rest.PUT /rendering/segment-state]
+ * @property {(payload: RenderingSegmentStateUpsertRequest) => Promise<RenderingSegmentStateUpsertResponse>} renderingSegmentStateUpsert - rendering.segment-state.upsert [rest.PUT /rendering/segment-state/upsert]
+ * @property {(payload=: Object) => Promise<RenderingSegmentStatesGetResponse>} renderingSegmentStatesGet - rendering.segment-states.get [rest.GET /rendering/segment-states]
+ * @property {(payload=: Object) => Promise<RenderingSegmentsOverviewGetResponse>} renderingSegmentsOverviewGet - rendering.segments.overview.get [rest.GET /rendering/segments/overview]
  * @property {(payload: SystemGlobalBrightnessSetRequest) => Promise<SystemGlobalBrightnessSetResponse>} systemGlobalBrightnessSet - system.global-brightness.set [rest.POST /system/global-brightness]
  * @property {(payload: SystemGlobalLightStateSetRequest) => Promise<SystemGlobalLightStateSetResponse>} systemGlobalLightStateSet - system.global-light-state.set [rest.POST /system/global-light-state]
  * @property {(payload=: Object) => Promise<SystemGlobalLightGetResponse>} systemGlobalLightGet - system.global-light.get [rest.GET /system/global-light]
+ * @property {(payload=: Object) => Promise<SystemHardwareGetResponse>} systemHardwareGet - system.hardware.get [rest.GET /system/hardware]
  * @property {(payload=: Object) => Promise<SystemRebootResponse>} systemReboot - system.reboot [rest.POST /system/reboot]
  * @property {(payload=: Object) => Promise<SystemRuntimeShutdownResponse>} systemRuntimeShutdown - system.runtime.shutdown [rest.POST /system/runtime/shutdown]
  * @property {(payload=: Object) => Promise<SystemRuntimeStatusGetResponse>} systemRuntimeStatusGet - system.runtime.status.get [rest.GET /system/runtime/status]

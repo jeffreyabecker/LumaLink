@@ -57,6 +57,7 @@ using PicoLED::MsgBus::Rendering::PostRenderingOutputsMessage;
 using PicoLED::MsgBus::Rendering::PutRenderingSegmentStateDisplayMessage;
 using PicoLED::MsgBus::Rendering::PutRenderingSegmentStateEffectStageMessage;
 using PicoLED::MsgBus::Rendering::PutRenderingSegmentStateEnabledMessage;
+using PicoLED::MsgBus::Rendering::PutRenderingSegmentStateMessage;
 using PicoLED::MsgBus::Rendering::registerRenderingMessages;
 using PicoLED::MsgBus::Rendering::RenderingMutationResponse;
 using PicoLED::MsgBus::Rendering::RenderingOutputSnapshot;
@@ -706,6 +707,102 @@ void test_rendering_phase_f_json_query_returns_output_capabilities_payload()
     TEST_ASSERT_EQUAL_STRING("print", snapshot.capabilities[0].type.c_str());
 }
 
+void test_rendering_phase_f_json_delete_missing_segment_definition_reports_not_found()
+{
+    RenderingMessageFixture fixture;
+    JsonDocument requestDocument;
+    JsonObject request = requestDocument.to<JsonObject>();
+    request["messageId"] = PicoLED::MsgBus::Rendering::DeleteRenderingSegmentDefinitionMessage::MessageId.data();
+    request["correlationId"] = 319;
+    JsonObject payload = request["payload"].to<JsonObject>();
+    payload["segmentKey"] = "seg0";
+
+    const JsonDocument responseDocument =
+        fixture.messageBus.dispatchToJsonDocument(requestDocument.as<JsonObjectConst>(), "serial");
+    const JsonObjectConst response = responseDocument.as<JsonObjectConst>();
+
+    TEST_ASSERT_FALSE(response["ok"] | true);
+    TEST_ASSERT_EQUAL_UINT32(319, response["correlationId"] | 0);
+    TEST_ASSERT_EQUAL_STRING("RENDERING_SEGMENT_NOT_FOUND", response["code"] | "");
+    TEST_ASSERT_EQUAL_STRING("Requested segment definition was not found", response["message"] | "");
+}
+
+void test_rendering_phase_f_json_upsert_missing_segment_definition_reports_not_found()
+{
+    RenderingMessageFixture fixture;
+    JsonDocument requestDocument;
+    JsonObject request = requestDocument.to<JsonObject>();
+    request["messageId"] = PutRenderingSegmentStateMessage::MessageId.data();
+    request["correlationId"] = 320;
+    JsonObject payload = request["payload"].to<JsonObject>();
+    payload["segmentKey"] = "seg0";
+
+    const JsonDocument responseDocument =
+        fixture.messageBus.dispatchToJsonDocument(requestDocument.as<JsonObjectConst>(), "serial");
+    const JsonObjectConst response = responseDocument.as<JsonObjectConst>();
+
+    TEST_ASSERT_FALSE(response["ok"] | true);
+    TEST_ASSERT_EQUAL_UINT32(320, response["correlationId"] | 0);
+    TEST_ASSERT_EQUAL_STRING("RENDERING_SEGMENT_NOT_FOUND", response["code"] | "");
+    TEST_ASSERT_EQUAL_STRING("Requested segment definition was not found", response["message"] | "");
+}
+
+void test_rendering_phase_f_json_upsert_existing_active_segment_is_idempotent()
+{
+    RenderingMessageFixture fixture;
+
+    JsonDocument upsertRequestDocument;
+    JsonObject upsertRequest = upsertRequestDocument.to<JsonObject>();
+    upsertRequest["messageId"] = PutRenderingSegmentStateMessage::MessageId.data();
+    upsertRequest["correlationId"] = 321;
+    JsonObject upsertPayload = upsertRequest["payload"].to<JsonObject>();
+    upsertPayload["segmentKey"] = "front";
+
+    const JsonDocument upsertResponseDocument =
+        fixture.messageBus.dispatchToJsonDocument(upsertRequestDocument.as<JsonObjectConst>(), "serial");
+    const JsonObjectConst upsertResponse = upsertResponseDocument.as<JsonObjectConst>();
+
+    TEST_ASSERT_TRUE(upsertResponse["ok"] | false);
+    TEST_ASSERT_EQUAL_UINT32(321, upsertResponse["correlationId"] | 0);
+
+    JsonDocument applyRequestDocument;
+    JsonObject applyRequest = applyRequestDocument.to<JsonObject>();
+    applyRequest["messageId"] = PostRenderingApplyMessage::MessageId.data();
+    applyRequest["correlationId"] = 322;
+    applyRequest["payload"].to<JsonObject>();
+
+    const JsonDocument applyResponseDocument =
+        fixture.messageBus.dispatchToJsonDocument(applyRequestDocument.as<JsonObjectConst>(), "serial");
+    const JsonObjectConst applyResponse = applyResponseDocument.as<JsonObjectConst>();
+
+    TEST_ASSERT_TRUE(applyResponse["ok"] | false);
+    TEST_ASSERT_EQUAL_UINT32(322, applyResponse["correlationId"] | 0);
+}
+
+void test_rendering_phase_f_segment_state_remove_is_idempotent_while_staged()
+{
+    RenderingMessageFixture fixture;
+
+    const auto firstRemove =
+        fixture.messageBus.dispatch(DeleteRenderingSegmentStateMessage{.segmentKey = "front"}, "http", 330, 70);
+    TEST_ASSERT_TRUE(firstRemove.has_value());
+
+    const auto repeatedRemove =
+        fixture.messageBus.dispatch(DeleteRenderingSegmentStateMessage{.segmentKey = "front"}, "http", 331, 71);
+    TEST_ASSERT_TRUE(repeatedRemove.has_value());
+
+    const auto committedBeforeApply =
+        fixture.messageBus.dispatch(GetRenderingSegmentStateMessage{.segmentKey = "front"}, "http", 332, 72);
+    TEST_ASSERT_TRUE(committedBeforeApply.has_value());
+
+    const auto applyResult = fixture.messageBus.dispatch(PostRenderingApplyMessage{}, "http", 333, 73);
+    TEST_ASSERT_TRUE(applyResult.has_value());
+
+    const auto committedAfterApply =
+        fixture.messageBus.dispatch(GetRenderingSegmentStateMessage{.segmentKey = "front"}, "http", 334, 74);
+    TEST_ASSERT_FALSE(committedAfterApply.has_value());
+}
+
 void test_rendering_phase_f_json_query_returns_active_segment_states_payload()
 {
     RenderingMessageFixture fixture;
@@ -780,6 +877,10 @@ static int runUnitySuite()
     RUN_TEST(test_rendering_phase_f_json_query_returns_output_snapshot_payload);
     RUN_TEST(test_rendering_phase_f_json_query_returns_output_list_payload);
     RUN_TEST(test_rendering_phase_f_json_query_returns_output_capabilities_payload);
+    RUN_TEST(test_rendering_phase_f_json_delete_missing_segment_definition_reports_not_found);
+    RUN_TEST(test_rendering_phase_f_json_upsert_missing_segment_definition_reports_not_found);
+    RUN_TEST(test_rendering_phase_f_json_upsert_existing_active_segment_is_idempotent);
+    RUN_TEST(test_rendering_phase_f_segment_state_remove_is_idempotent_while_staged);
     RUN_TEST(test_rendering_phase_f_json_query_returns_active_segment_states_payload);
     RUN_TEST(test_rendering_phase_f_json_query_returns_segments_overview_payload);
     return UNITY_END();

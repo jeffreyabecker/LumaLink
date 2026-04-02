@@ -51,6 +51,17 @@ class ConfiguredRenderStateStore
     [[nodiscard]] uint32_t mappingGeneration() const { return mappingGeneration_; }
     [[nodiscard]] const std::vector<ConfiguredRenderSegmentState>& segments() const { return segments_; }
 
+    [[nodiscard]] bool hasEquivalentSegment(const ConfiguredRenderSegmentState& segment) const
+    {
+        const ConfiguredRenderSegmentState* existing = findSegment(segment.segmentKey);
+        if (existing == nullptr)
+        {
+            return false;
+        }
+
+        return determineConfiguredSegmentChange(*existing, segment) == RenderStateChange::None;
+    }
+
     [[nodiscard]] bool upsertSegment(ConfiguredRenderSegmentState segment)
     {
         if (segment.segmentKey.empty())
@@ -190,6 +201,20 @@ class ConfiguredRenderStateStore
     }
 
   private:
+    [[nodiscard]] const ConfiguredRenderSegmentState* findSegment(std::string_view segmentKey) const
+    {
+        const auto iterator =
+            std::find_if(segments_.begin(), segments_.end(), [segmentKey](const ConfiguredRenderSegmentState& segment)
+                         { return segment.segmentKey == segmentKey; });
+
+        if (iterator == segments_.end())
+        {
+            return nullptr;
+        }
+
+        return &(*iterator);
+    }
+
     [[nodiscard]] ConfiguredRenderSegmentState* findSegmentMutable(std::string_view segmentKey)
     {
         const auto iterator =

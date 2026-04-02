@@ -3,11 +3,6 @@ import '@modules/web_frontend/settings/outputs/page.css';
 
 import { createApi } from '@shell/api/catalog.js';
 import {
-  readCachedOutputCapabilities,
-  writeCachedOutputCapabilities,
-} from '@modules/web_frontend/settings/outputs/capabilitiesCache.js';
-import {
-  buildOutputManagementViewModel,
   buildOutputPayload,
   createDraftForCapability,
   ensureDraftIdentity,
@@ -15,6 +10,11 @@ import {
   getVisibleCapabilityFields,
   projectCapabilityFields,
 } from '@modules/web_frontend/settings/outputs/model.js';
+import {
+  loadOutputManagementSnapshot,
+  removeOutputDefinition,
+  saveOutputDefinition,
+} from '@modules/web_frontend/settings/outputs/service.js';
 
 function getPageRoot(documentRef = document)
 {
@@ -73,25 +73,6 @@ function createStatusChip(documentRef, availability)
 function findCardByType(viewModel, type)
 {
   return viewModel.capabilityCards.find((card) => card.type === type) ?? null;
-}
-
-async function loadOutputManagementData(api)
-{
-  const cachedCapabilitiesSnapshot = readCachedOutputCapabilities();
-  const capabilitiesPromise = cachedCapabilitiesSnapshot
-    ? Promise.resolve(cachedCapabilitiesSnapshot)
-    : api.rendering.outputCapabilities.get().then((snapshot) => {
-      writeCachedOutputCapabilities(snapshot);
-      return snapshot;
-    });
-
-  const [outputsSnapshot, capabilitiesSnapshot, hardwareSnapshot] = await Promise.all([
-    api.rendering.outputs.get(),
-    capabilitiesPromise,
-    api.system.hardware.get(),
-  ]);
-
-  return buildOutputManagementViewModel(outputsSnapshot, capabilitiesSnapshot, hardwareSnapshot);
 }
 
 function getPageElements(root)
@@ -214,7 +195,8 @@ function renderEmptyState(documentRef, text)
 
 async function refreshState(state)
 {
-  state.viewModel = await loadOutputManagementData(state.api);
+  state.snapshot = await loadOutputManagementSnapshot(state.api);
+  state.viewModel = state.snapshot.viewModel;
 
   if (state.selectedOutputKey)
   {
@@ -388,7 +370,7 @@ async function submitDraft(state, form, selectedCapability)
   try
   {
     const output = buildOutputPayload(fields, { ...draftWithIdentity, ...rawValues });
-    await state.api.rendering.output.add({ output });
+    await saveOutputDefinition(state.api, output);
     state.notice = state.selectedOutputKey
       ? `Updated output '${output.id || state.selectedOutputKey}'.`
       : `Created output '${output.id || selectedCapability.type}'.`;
@@ -415,7 +397,7 @@ async function removeSelectedOutput(state)
   try
   {
     const outputKey = state.selectedOutputKey;
-    await state.api.rendering.output.remove({ outputKey });
+    await removeOutputDefinition(state.api, outputKey);
     state.notice = `Removed output '${outputKey}'.`;
     state.error = '';
     state.selectedOutputKey = null;
@@ -671,11 +653,12 @@ async function bootstrapOutputManagementPage(documentRef = document)
       viewModel: {
         outputs: [],
         capabilityCards: [],
-          configuredCount: 0,
-          supportedCount: 0,
-          stateVersion: 0,
-          hardwareStateVersion: 0,
+        configuredCount: 0,
+        supportedCount: 0,
+        stateVersion: 0,
+        hardwareStateVersion: 0,
       },
+      snapshot: null,
       selectedOutputKey: null,
       selectedType: '',
       draft: {},
