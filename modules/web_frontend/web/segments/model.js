@@ -144,7 +144,7 @@ function normalizePendingActivations(pendingActivations)
 
 function countPendingActivations(projectedSegments)
 {
-  return projectedSegments.filter((segment) => segment.hasPendingActivation).length;
+  return projectedSegments.filter((segment) => segment.renderState?.hasPendingActivation).length;
 }
 
 function createDefaultRun(outputOptions, seed = {})
@@ -210,14 +210,14 @@ export function createSegmentDraft(outputOptions = [], seed = {})
 
 export function createSegmentDraftFromEntry(entry, outputOptions = [])
 {
-  return createSegmentDraft(outputOptions, entry?.segment || {});
+  return createSegmentDraft(outputOptions, entry?.definition || entry?.segment || {});
 }
 
 export function createDuplicateSegmentDraft(entry, existingEntries = [], outputOptions = [])
 {
-  const sourceSegment = entry?.segment || {};
-  const existingKeys = existingEntries.map((item) => item?.segment?.id || item?.key || '');
-  const existingTitles = existingEntries.map((item) => item?.segment?.ttl || item?.title || '');
+  const sourceSegment = entry?.definition || entry?.segment || {};
+  const existingKeys = existingEntries.map((item) => item?.definition?.id || item?.segment?.id || item?.key || '');
+  const existingTitles = existingEntries.map((item) => item?.definition?.ttl || item?.segment?.ttl || item?.title || '');
   const baseTitle = `${sourceSegment.ttl || sourceSegment.id || 'Segment'} Copy`;
   const duplicateTitle = nextDuplicateTitle(baseTitle, existingTitles);
   const duplicateKey = nextUniqueKey(`${sourceSegment.id || sourceSegment.ttl || 'segment'}-copy`, existingKeys);
@@ -312,32 +312,34 @@ export function buildSegmentsManagementViewModel(overviewSnapshot, outputsSnapsh
     return {
       key,
       title,
-      segment: {
+      definition: {
         ttl: title,
         id: key,
         runs,
+        outputSummary,
+        coverageSummary,
+        outputWarnings,
       },
-      active: projectedActive,
-      committedActive,
-      pendingActive,
-      hasPendingActivation,
-      outputSummary,
-      coverageSummary,
-      activeSummary,
-      outputWarnings,
-      activeState: entry?.activeState || null,
+      renderState: {
+        active: projectedActive,
+        committedActive,
+        pendingActive,
+        hasPendingActivation,
+        summary: activeSummary,
+        committedState: entry?.activeState || null,
+      },
     };
   }).sort((left, right) => {
-    if (left.active !== right.active)
+    if (left.renderState.active !== right.renderState.active)
     {
-      return left.active ? -1 : 1;
+      return left.renderState.active ? -1 : 1;
     }
 
     return left.title.localeCompare(right.title);
   });
 
   const pendingActivationCount = countPendingActivations(segments);
-  const activeCount = segments.filter((segment) => segment.active).length;
+  const activeCount = segments.filter((segment) => segment.renderState.active).length;
 
   return {
     schemaVersion: Number(overviewSnapshot?.schemaVersion || 1),

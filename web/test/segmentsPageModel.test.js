@@ -67,11 +67,13 @@ test('buildSegmentsManagementViewModel projects counts and active summaries', ()
   assert.equal(viewModel.inactiveCount, 1);
   assert.equal(viewModel.pendingActivationCount, 0);
   assert.equal(viewModel.segments[0].key, 'front');
-  assert.equal(viewModel.segments[0].active, true);
-  assert.match(viewModel.segments[0].activeSummary, /Enabled/);
-  assert.match(viewModel.segments[0].activeSummary, /wave/);
-  assert.match(viewModel.segments[0].activeSummary, /sunset/);
-  assert.equal(viewModel.segments[1].activeSummary, 'Library only. No committed render-state entry.');
+  assert.equal(viewModel.segments[0].definition.id, 'front');
+  assert.equal(viewModel.segments[0].renderState.active, true);
+  assert.equal(viewModel.segments[0].renderState.committedActive, true);
+  assert.match(viewModel.segments[0].renderState.summary, /Enabled/);
+  assert.match(viewModel.segments[0].renderState.summary, /wave/);
+  assert.match(viewModel.segments[0].renderState.summary, /sunset/);
+  assert.equal(viewModel.segments[1].renderState.summary, 'Library only. No committed render-state entry.');
 });
 
 test('buildSegmentsManagementViewModel overlays pending activation changes', () => {
@@ -86,12 +88,12 @@ test('buildSegmentsManagementViewModel overlays pending activation changes', () 
 
   assert.equal(viewModel.activeCount, 1);
   assert.equal(viewModel.pendingActivationCount, 2);
-  assert.equal(front?.active, false);
-  assert.equal(front?.hasPendingActivation, true);
-  assert.match(front?.activeSummary || '', /Pending removal/);
-  assert.equal(accent?.active, true);
-  assert.equal(accent?.hasPendingActivation, true);
-  assert.match(accent?.activeSummary || '', /Pending activation/);
+  assert.equal(front?.renderState.active, false);
+  assert.equal(front?.renderState.hasPendingActivation, true);
+  assert.match(front?.renderState.summary || '', /Pending removal/);
+  assert.equal(accent?.renderState.active, true);
+  assert.equal(accent?.renderState.hasPendingActivation, true);
+  assert.match(accent?.renderState.summary || '', /Pending activation/);
 });
 
 test('createSegmentDraft seeds a first run from configured outputs', () => {
@@ -108,12 +110,12 @@ test('createSegmentDraft seeds a first run from configured outputs', () => {
 
 test('createDuplicateSegmentDraft generates a unique title and key', () => {
   const existingEntries = createOverviewSnapshot().segments.map((entry) => ({
-    segment: entry.segment,
+    definition: entry.segment,
   }));
-  existingEntries.push({ segment: { ttl: 'Front rail Copy', id: 'front-copy', runs: [] } });
+  existingEntries.push({ definition: { ttl: 'Front rail Copy', id: 'front-copy', runs: [] } });
 
   const duplicate = createDuplicateSegmentDraft(
-    { segment: createOverviewSnapshot().segments[0].segment },
+    { definition: createOverviewSnapshot().segments[0].segment },
     existingEntries,
     [{ id: 'main', length: 60 }]
   );

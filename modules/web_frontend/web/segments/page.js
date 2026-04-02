@@ -239,29 +239,29 @@ function renderSegmentsList(state)
 
     card.dataset.segmentKey = segment.key;
     card.classList.toggle('is-selected', state.selectedSegmentKey === segment.key);
-    card.classList.toggle('is-pending', segment.hasPendingActivation);
+    card.classList.toggle('is-pending', segment.renderState.hasPendingActivation);
 
     const checkbox = qs(card, '[data-action="toggle-active"]');
     if (checkbox)
     {
-      checkbox.checked = segment.active;
+      checkbox.checked = segment.renderState.active;
     }
 
     setText(qs(card, '[data-field="title"]'), segment.title);
     setText(qs(card, '[data-field="key"]'), segment.key);
-    setText(qs(card, '[data-field="outputs"]'), segment.outputSummary);
-    setText(qs(card, '[data-field="coverage"]'), segment.coverageSummary);
-    setText(qs(card, '[data-field="active-summary"]'), segment.activeSummary);
+    setText(qs(card, '[data-field="outputs"]'), segment.definition.outputSummary);
+    setText(qs(card, '[data-field="coverage"]'), segment.definition.coverageSummary);
+    setText(qs(card, '[data-field="active-summary"]'), segment.renderState.summary);
 
     const stateChip = qs(card, '[data-field="state-chip"]');
     if (stateChip)
     {
-      if (segment.hasPendingActivation)
+      if (segment.renderState.hasPendingActivation)
       {
         stateChip.dataset.tone = 'pending';
-        stateChip.textContent = segment.active ? 'Pending activation' : 'Pending removal';
+        stateChip.textContent = segment.renderState.active ? 'Pending activation' : 'Pending removal';
       }
-      else if (segment.active)
+      else if (segment.renderState.active)
       {
         stateChip.dataset.tone = 'active';
         stateChip.textContent = 'Active';
@@ -276,8 +276,8 @@ function renderSegmentsList(state)
     const warnings = qs(card, '[data-field="warnings"]');
     if (warnings)
     {
-      warnings.hidden = segment.outputWarnings.length === 0;
-      warnings.replaceChildren(...segment.outputWarnings.map((warning) => {
+      warnings.hidden = segment.definition.outputWarnings.length === 0;
+      warnings.replaceChildren(...segment.definition.outputWarnings.map((warning) => {
         const warningElement = documentRef.createElement('p');
         warningElement.className = 'segments-error';
         warningElement.textContent = warning;
@@ -334,8 +334,8 @@ function renderInspector(state)
   state.elements.inspectorSubtitle.textContent = hasPending
     ? 'Resolve staged active-set changes before saving or deleting definitions.'
     : 'Definition edits save to the catalog immediately. Active-set changes stage until apply.';
-  state.elements.inspectorStateChip.dataset.tone = selectedEntry?.active ? 'active' : 'inactive';
-  state.elements.inspectorStateChip.textContent = selectedEntry?.active ? 'Active' : 'Inactive';
+  state.elements.inspectorStateChip.dataset.tone = selectedEntry?.renderState.active ? 'active' : 'inactive';
+  state.elements.inspectorStateChip.textContent = selectedEntry?.renderState.active ? 'Active' : 'Inactive';
 
   state.elements.titleInput.value = state.draft.ttl;
   state.elements.keyInput.value = state.draft.id;
@@ -380,8 +380,8 @@ function renderInspector(state)
   state.elements.save.disabled = hasPending || state.viewModel.outputs.length === 0;
   state.elements.reset.disabled = false;
   state.elements.duplicate.disabled = !selectedEntry;
-  state.elements.activate.disabled = !selectedEntry || selectedEntry.active;
-  state.elements.deactivate.disabled = !selectedEntry || !selectedEntry.active;
+  state.elements.activate.disabled = !selectedEntry || selectedEntry.renderState.active;
+  state.elements.deactivate.disabled = !selectedEntry || !selectedEntry.renderState.active;
   state.elements.remove.disabled = !selectedEntry || hasPending;
 }
 

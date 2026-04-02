@@ -29,6 +29,7 @@ The browser-side shell and build pipeline exist, and much of the earlier shell-o
 - The current app does not yet implement the intended apply-to-all-by-default targeting model with explicit per-segment override from Home.
 - The mobile Home experience does not yet bias hard enough toward the most collapsed possible segment-targeting view.
 - Output capability and hardware-availability groundwork for output-management screens now exists, but the corresponding browser UX still needs to be planned and implemented as a later phase of this backlog.
+- The current outputs and Segments pages still lean too directly on the transport-shaped rendering proxy; they need browser-side service seams that preserve the documented distinction between descriptor catalog state, committed render-state, and page-local draft state.
 
 ## Scope
 
@@ -188,12 +189,16 @@ Palette editing requirements:
 | WFC-20 | done | Implement output list and inspect flows that distinguish configured outputs, supported output types, and temporarily unavailable hardware-backed options | WFC-19 | Users can browse existing outputs, inspect type-specific configuration shape and description data, and see the difference between static support and live availability without reverse-engineering backend payloads |
 | WFC-21 | done | Implement output create or edit entry flows that render per-type field shapes from descriptor-backed metadata and respect availability constraints | WFC-19, WFC-20 | Output-management screens can drive create or edit flows from the backend-provided per-type metadata, while clearly blocking or explaining unavailable hardware-backed options |
 | WFC-22 | done | Add browser-side tests and documentation for output-management browsing, type-specific form projection, and availability-aware UX behavior | WFC-20, WFC-21 | Tests cover capability-versus-availability presentation and per-type field projection, and the docs describe the output-management page ownership and dependency on backend-provided output metadata |
+| WFC-23 | todo | Define a browser-side output management service that treats the catalog proxy as transport infrastructure rather than the page-facing API layer | WFC-19, WFC-20, WFC-21 | `web_frontend` has one reusable output-management service seam above the raw msgbus transport proxy that composes output descriptors, capability metadata, hardware availability, and the documented output-to-segment bridge semantics without teaching pages to reason directly about transport-shaped reads and writes |
+| WFC-24 | todo | Refactor the output-management page to consume an explicit descriptor-versus-derived projection from the new output service | WFC-23 | The output page no longer calls the transport proxy directly for its page semantics, and its view model keeps output descriptor state separate from derived companion segment or render-state implications so editing an output does not blur descriptor ownership with rendering-side side effects |
 
 ## Phase E - Segments
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
 | WFC-10 | done | Implement the Segments page as the segment library and active render-set curation surface | WFC-01, WFC-02, WFC-04 | `web_frontend` now ships a Settings-owned Segments page that hydrates from `rendering.segments.overview.get`, saves catalog-backed definition edits through `rendering.segment-definition.add/remove`, and stages active-set membership through `rendering.segment-state.upsert/remove` plus explicit apply or discard controls |
+| WFC-25 | todo | Define a browser-side Segments service that preserves the distinction between segment definitions and committed render-state | WFC-10 | `web_frontend` has one reusable Segments service seam above the raw rendering transport proxy that composes segment catalog entries, committed active render-state snapshots, and page-ready overview data while keeping definition ownership and render-state ownership explicit in the returned model |
+| WFC-26 | todo | Refactor the Segments page to consume the new Segments service rather than treating the rendering proxy as its semantic API layer | WFC-25 | The Segments page loads, mutates, and reprojects through a dedicated browser-side Segments service, and its page model keeps definition edits, active-set membership, committed render-state summaries, and page-local draft state as separate concerns rather than flattening them into one ambiguous segment record |
 
 ### Phase E Segments Screen Design
 
@@ -263,12 +268,13 @@ Dependencies and backend assumptions:
 - Activation and deactivation should continue to map to the existing segment-state upsert and remove semantics rather than introducing a Segments-page-specific command surface.
 - If the backend keeps the current minimal default configured segment seed, the frontend copy should still present that activation result as the default pipeline baseline rather than implying a fully curated effect stack already exists.
 - If backend work later promotes that baseline into a more explicit default effect-stage or palette seed, the page model should absorb that without changing the checkbox-centric interaction model.
+- The raw catalog-backed proxy should be treated as transport infrastructure only; browser page semantics should move into a dedicated Segments service that preserves the documented boundary between `segments.msgpack` definitions and sparse `render-state.msgpack` membership.
 
 ## Phase F - Shared UX Hardening
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| WFC-17 | todo | Add tests for Home, Scene management, palette management, output management, and Segments flows | WFC-03, WFC-04, WFC-05, WFC-06, WFC-07, WFC-08, WFC-09, WFC-10, WFC-11, WFC-12, WFC-13, WFC-19, WFC-20, WFC-21 | Browser-side tests cover the core page view models, breakpoint behavior, default apply-to-all behavior, collapsed mobile targeting, durable cache hydration, curation flows, and live-apply editing behavior; first-pass Scene-management and palette-management model, service, and cache tests are already landed but broader cross-page coverage remains open |
+| WFC-17 | todo | Add tests for Home, Scene management, palette management, output management, and Segments flows | WFC-03, WFC-04, WFC-05, WFC-06, WFC-07, WFC-08, WFC-09, WFC-10, WFC-11, WFC-12, WFC-13, WFC-19, WFC-20, WFC-21, WFC-23, WFC-24, WFC-25, WFC-26 | Browser-side tests cover the core page view models, breakpoint behavior, default apply-to-all behavior, collapsed mobile targeting, durable cache hydration, curation flows, live-apply editing behavior, and the output-versus-segment plus definition-versus-render-state ownership boundaries enforced by the new browser-side services |
 | WFC-18 | todo | Update frontend docs and page-entry conventions after the core app rollout lands | WFC-17 | The docs describe the implemented Scene manager, palette management destination, output management destination, Segments page, and shared frontend services rather than only the proposed UX |
 
 ## Suggested Execution Order
@@ -276,8 +282,8 @@ Dependencies and backend assumptions:
 1. Land the Settings-owned Scene manager, palette management screen, and Segments screen first so the saved-item sets, curation surfaces, preview behavior, and segment-targeting model are all defined before Home tries to unify them.
 2. Once those destination models exist, land the Home-screen runtime usage model as the integration surface that applies curated Scenes, curated palettes, and the dynamic single-color path to the chosen segment scope.
 3. Lock the apply-to-all default, explicit per-segment override, and mobile-collapsed targeting behavior as part of the Home integration pass.
-4. Land output-management screens once the shared page seams and live-apply helpers are stable so they can reuse the settled browser-side adaptation patterns and the existing backend capability reads.
-5. Finish with shared test coverage and documentation once the main page set is in place.
+4. Refactor output-management and Segments flows to sit on browser-side domain services above the raw transport proxy so page semantics align with `RenderingManager` ownership and do not flatten descriptor catalog data together with render-state projection.
+5. Finish with shared test coverage and documentation once the main page set and service seams are in place.
 
 ## Backlog Cross-References
 

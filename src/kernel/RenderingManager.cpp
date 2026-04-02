@@ -249,7 +249,8 @@ findConfiguredSegment(const std::span<const PicoLED::ConfiguredRenderSegmentStat
     return PicoLED::outputJson(output)[PicoLED::MsgBus::Rendering::Detail::OutputJsonKeys::Length] | 0U;
 }
 
-[[nodiscard]] PicoLED::SegmentDefinitionConfig makeOutputBackedSegmentDefinition(const PicoLED::OutputDefinition& output)
+[[nodiscard]] PicoLED::SegmentDefinitionConfig
+makeOutputBackedSegmentDefinition(const PicoLED::OutputDefinition& output)
 {
     PicoLED::SegmentDefinitionConfig definition;
     definition.key = std::string(PicoLED::outputKey(output));
@@ -488,7 +489,7 @@ bool RenderingManager::addOutput(OutputDefinition outputConfig)
 
     SegmentConfig nextSegmentConfig = segmentConfig_;
     bool createdSegmentDefinition = false;
-    if (!hasSegmentDefinition(outputKey))
+    if (!replaced && !hasSegmentDefinition(outputKey))
     {
         nextSegmentConfig.segments.push_back(autoSegmentDefinition);
         createdSegmentDefinition = true;
@@ -496,13 +497,13 @@ bool RenderingManager::addOutput(OutputDefinition outputConfig)
 
     ConfiguredRenderStateStore nextConfiguredState = configuredState_;
     bool createdSegmentState = false;
-    if (!containsConfiguredSegment(nextConfiguredState.segments(), outputKey))
+    if (!replaced && !containsConfiguredSegment(nextConfiguredState.segments(), outputKey))
     {
         createdSegmentState = nextConfiguredState.upsertSegment(makeDisabledConfiguredRenderSegment(outputKey));
     }
 
-    const uint32_t nextMappingGeneration = configuredState_.mappingGeneration() +
-                                           ((createdSegmentDefinition || createdSegmentState) ? 1U : 0U);
+    const uint32_t nextMappingGeneration =
+        configuredState_.mappingGeneration() + ((createdSegmentDefinition || createdSegmentState) ? 1U : 0U);
     (void)nextConfiguredState.setTopologyGenerations(configuredState_.outputGeneration() + 1U, nextMappingGeneration);
 
     if (createdSegmentDefinition &&
@@ -1660,8 +1661,7 @@ void RenderingManager::publishConfiguredSegmentChanges(
         const bool effectStagesChanged = previousSegment->effectStages != currentSegment.effectStages;
         const bool hasTopologyDefinition = hasSegmentDefinition(currentSegment.segmentKey);
         if (hasTopologyDefinition &&
-            (enabledChanged || renderModeChanged || paletteChanged || paletteParametersChanged ||
-             effectStagesChanged))
+            (enabledChanged || renderModeChanged || paletteChanged || paletteParametersChanged || effectStagesChanged))
         {
             appendSegmentSnapshot(currentSegment, commands);
             continue;

@@ -419,6 +419,44 @@ void test_rendering_phase_f_output_add_auto_creates_disabled_segment_catalog_ent
     TEST_ASSERT_FALSE(segmentState->segment.enabled);
 }
 
+void test_rendering_phase_f_output_update_does_not_auto_create_output_backed_segment_for_existing_output()
+{
+    RenderingMessageFixture fixture;
+
+    TEST_ASSERT_TRUE(fixture.renderingManager.removeSegmentDefinition("main"));
+
+    const auto removedAutoSegmentDefinition =
+        fixture.messageBus.dispatch(GetRenderingSegmentDefinitionMessage{.segmentKey = "main"}, "http", 323, 63);
+    TEST_ASSERT_FALSE(removedAutoSegmentDefinition.has_value());
+
+    const auto removedAutoSegmentState =
+        fixture.messageBus.dispatch(GetRenderingSegmentStateMessage{.segmentKey = "main"}, "http", 324, 64);
+    TEST_ASSERT_FALSE(removedAutoSegmentState.has_value());
+
+    const auto mutation = fixture.messageBus.dispatch(
+        PostRenderingOutputsMessage{.output = makeOutputConfig("main", 30, 4)}, "http", 325, 65);
+
+    TEST_ASSERT_TRUE(mutation.has_value());
+
+    const auto outputSnapshot =
+        fixture.messageBus.dispatch(GetRenderingOutputMessage{.outputKey = "main"}, "http", 326, 66);
+    TEST_ASSERT_TRUE(outputSnapshot.has_value());
+    TEST_ASSERT_EQUAL_UINT32(30, outputSnapshot->output.document.as<JsonObjectConst>()["len"] | 0U);
+
+    const auto autoSegmentDefinition =
+        fixture.messageBus.dispatch(GetRenderingSegmentDefinitionMessage{.segmentKey = "main"}, "http", 327, 67);
+    TEST_ASSERT_FALSE(autoSegmentDefinition.has_value());
+
+    const auto autoSegmentState =
+        fixture.messageBus.dispatch(GetRenderingSegmentStateMessage{.segmentKey = "main"}, "http", 328, 68);
+    TEST_ASSERT_FALSE(autoSegmentState.has_value());
+
+    const auto preservedSegmentDefinition =
+        fixture.messageBus.dispatch(GetRenderingSegmentDefinitionMessage{.segmentKey = "front"}, "http", 329, 69);
+    TEST_ASSERT_TRUE(preservedSegmentDefinition.has_value());
+    TEST_ASSERT_EQUAL_STRING("main", preservedSegmentDefinition->segment.runs[0].outputKey.c_str());
+}
+
 void test_rendering_phase_f_segment_state_remove_deactivates_catalog_backed_segment()
 {
     RenderingMessageFixture fixture;
@@ -733,6 +771,7 @@ static int runUnitySuite()
     RUN_TEST(test_rendering_phase_f_json_dispatch_stages_segment_enabled_change_until_apply);
     RUN_TEST(test_rendering_phase_f_json_dispatch_routes_display_message_and_enqueues_render_work);
     RUN_TEST(test_rendering_phase_f_output_add_auto_creates_disabled_segment_catalog_entry);
+    RUN_TEST(test_rendering_phase_f_output_update_does_not_auto_create_output_backed_segment_for_existing_output);
     RUN_TEST(test_rendering_phase_f_segment_state_remove_deactivates_catalog_backed_segment);
     RUN_TEST(test_rendering_phase_f_catalog_only_segment_definition_stays_inactive_across_restart);
     RUN_TEST(test_rendering_phase_f_json_dispatch_reports_missing_output);
