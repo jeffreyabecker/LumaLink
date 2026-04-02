@@ -4,9 +4,7 @@
 #include <cstddef>
 #include <string_view>
 
-#include "msgbus/MessageBusTypes.h"
-
-namespace PicoLED::MsgBus::Detail
+namespace PicoLED::Detail
 {
 
 template <size_t N> struct StaticSchemaString
@@ -47,4 +45,4 @@ template <size_t NLeft, size_t NRight>
     return combined;
 }
 
-} // namespace PicoLED::MsgBus::Detail
+} // namespace PicoLED::Detail

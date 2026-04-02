@@ -9,7 +9,8 @@
 
 #include "ColorTypes.h"
 #include "core/IPixelBus.h"
-#include "msgbus/MessageBusTypes.h"
+#include "util/Json.h"
+#include "util/DispatchError.h"
 
 namespace PicoLED
 {
@@ -72,7 +73,7 @@ class OutputTypeDescriptor
 
     virtual std::unique_ptr<lw::IPixelBus<Color>> build(JsonObjectConst config) const = 0;
 
-    [[nodiscard]] virtual std::optional<MsgBus::MessageDispatchError> validate(JsonObjectConst config) const = 0;
+    [[nodiscard]] virtual std::optional<MessageDispatchError> validate(JsonObjectConst config) const = 0;
 };
 
 } // namespace PicoLED

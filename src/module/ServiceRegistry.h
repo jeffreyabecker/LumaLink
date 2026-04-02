@@ -12,11 +12,6 @@
 namespace PicoLED
 {
 
-namespace MsgBus
-{
-class MessageBus;
-}
-
 class EffectManager;
 class HardwareManager;
 class Logger;
@@ -27,8 +22,6 @@ class RenderingManager;
 class Tasks;
 class OutputFactory;
 class IRuntimeControlSurface;
-
-using MessageBus = MsgBus::MessageBus;
 
 struct ServiceRegistry
 {
@@ -41,7 +34,6 @@ struct ServiceRegistry
     static constexpr std::string_view RenderPipelineServiceTag = "render-pipeline";
     static constexpr std::string_view TasksServiceTag = "tasks";
     static constexpr std::string_view LoggerServiceTag = "logger";
-    static constexpr std::string_view MessageBusServiceTag = "message-bus";
     static constexpr std::string_view FileSystemServiceTag = "filesystem";
     static constexpr std::string_view NetworkTransportFactoryServiceTag = "network-transport-factory";
     static constexpr std::string_view HttpServerServiceTag = "http-server";

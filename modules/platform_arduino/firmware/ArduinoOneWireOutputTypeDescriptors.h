@@ -40,7 +40,7 @@ inline constexpr std::string_view TimingSchema =
     return StripTimingSettings{};
 }
 
-[[nodiscard]] inline std::expected<BuiltinStripConfig, MsgBus::MessageDispatchError>
+[[nodiscard]] inline std::expected<BuiltinStripConfig, MessageDispatchError>
 parseOneWireStripConfig(JsonObjectConst config, const std::string_view expectedType)
 {
     auto parsed = parseStripConfig(config, expectedType);
@@ -51,7 +51,7 @@ parseOneWireStripConfig(JsonObjectConst config, const std::string_view expectedT
 
     parsed->timing = defaultTimingForType(expectedType);
 
-    using namespace MsgBus::Rendering::Detail;
+    using namespace RenderingJson::Detail;
     const JsonObjectConst timing = config[OutputJsonKeys::Timing].as<JsonObjectConst>();
     if (!timing.isNull())
     {
@@ -68,38 +68,38 @@ parseOneWireStripConfig(JsonObjectConst config, const std::string_view expectedT
         (parsed->timing.cadence != 3 && parsed->timing.cadence != 4))
     {
         return std::unexpected(
-            MsgBus::MessageDispatchError::failed(0, std::string(OutputErrorCode::DescriptorInvalid),
-                                                 "One-wire strip outputs require a valid timing object"));
+            MessageDispatchError::failed(0, std::string(OutputErrorCode::DescriptorInvalid),
+                                         "One-wire strip outputs require a valid timing object"));
     }
 
     if (stableColorOrderCString(*parsed) == nullptr)
     {
-        return std::unexpected(MsgBus::MessageDispatchError::failed(0, std::string(OutputErrorCode::DescriptorInvalid),
-                                                                    "Strip output requires a valid color order"));
+        return std::unexpected(MessageDispatchError::failed(0, std::string(OutputErrorCode::DescriptorInvalid),
+                                    "Strip output requires a valid color order"));
     }
 
     return parsed;
 }
 
-[[nodiscard]] inline std::optional<MsgBus::MessageDispatchError>
+[[nodiscard]] inline std::optional<MessageDispatchError>
 validateOneWireStripConstraints(const BuiltinStripConfig& config, const std::string_view type)
 {
     if (config.pins.size() != 1)
     {
-        return MsgBus::MessageDispatchError::failed(0, std::string(OutputErrorCode::DescriptorInvalid),
-                                                    "One-wire strip outputs require exactly one data pin");
+        return MessageDispatchError::failed(0, std::string(OutputErrorCode::DescriptorInvalid),
+                                            "One-wire strip outputs require exactly one data pin");
     }
 
     if (type == "Tm1814" && (config.protocolColorModel != "rgbw" || config.colorOrder != "WRGB" || !config.idleHigh))
     {
-        return MsgBus::MessageDispatchError::failed(0, std::string(OutputErrorCode::DescriptorInvalid),
-                                                    "Tm1814 requires rgbw, WRGB, and idleHigh=true");
+        return MessageDispatchError::failed(0, std::string(OutputErrorCode::DescriptorInvalid),
+                            "Tm1814 requires rgbw, WRGB, and idleHigh=true");
     }
 
     if (type == "Tm1829" && (config.protocolColorModel != "rgb" || !config.idleHigh))
     {
-        return MsgBus::MessageDispatchError::failed(0, std::string(OutputErrorCode::DescriptorInvalid),
-                                                    "Tm1829 requires rgb and idleHigh=true");
+        return MessageDispatchError::failed(0, std::string(OutputErrorCode::DescriptorInvalid),
+                            "Tm1829 requires rgb and idleHigh=true");
     }
 
     return std::nullopt;
@@ -117,10 +117,10 @@ class BuiltinOneWireStripOutputTypeDescriptor : public OutputTypeDescriptor
 
     [[nodiscard]] bool matches(JsonObjectConst config) const override
     {
-        return (config[MsgBus::Rendering::Detail::OutputJsonKeys::Type] | "") == type();
+        return (config[RenderingJson::Detail::OutputJsonKeys::Type] | "") == type();
     }
 
-    [[nodiscard]] std::optional<MsgBus::MessageDispatchError> validate(JsonObjectConst config) const override
+    [[nodiscard]] std::optional<MessageDispatchError> validate(JsonObjectConst config) const override
     {
         const auto parsed = parseOneWireStripConfig(config, type());
         if (!parsed.has_value())

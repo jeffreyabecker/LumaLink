@@ -27,14 +27,6 @@
       "enabled": true
     },
     {
-      "name": "serial_control",
-      "path": "modules/serial_control",
-      "enabled": false,
-      "targets": {
-        "include": ["pico2w"]
-      }
-    },
-    {
       "name": "platform_arduino",
       "path": "modules/platform_arduino",
       "enabled": true,

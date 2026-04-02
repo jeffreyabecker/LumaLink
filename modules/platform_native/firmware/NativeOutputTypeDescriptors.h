@@ -16,8 +16,8 @@
 #include "buses/ReferenceBus.h"
 #include "colors/Color.h"
 #include "module/OutputTypeDescriptor.h"
-#include "msgbus/rendering/RenderingJsonSupport.h"
 #include "protocols/Ws2812xProtocol.h"
+#include "render/RenderingJsonSupport.h"
 #include "transports/Transports.h"
 
 namespace PicoLED
@@ -194,17 +194,17 @@ class NativeConsoleTransport final : public lw::transports::ITransport
     lw::transports::PrintTransportT<NativeConsoleWritable> transport_;
 };
 
-[[nodiscard]] inline std::expected<NativePrintStripConfig, MsgBus::MessageDispatchError>
+[[nodiscard]] inline std::expected<NativePrintStripConfig, MessageDispatchError>
 parseNativePrintStripConfig(JsonObjectConst config, const std::string_view expectedType)
 {
-    using namespace MsgBus::Rendering::Detail;
+    using namespace RenderingJson::Detail;
 
     const std::string_view type = config[OutputJsonKeys::Type] | "";
     if (type != expectedType)
     {
         return std::unexpected(
-            MsgBus::MessageDispatchError::failed(0, std::string(OutputErrorCode::BuilderNotFound),
-                                                 "No native strip descriptor matches the configured type"));
+            MessageDispatchError::failed(0, std::string(OutputErrorCode::BuilderNotFound),
+                                         "No native strip descriptor matches the configured type"));
     }
 
     NativePrintStripConfig parsed;
@@ -213,14 +213,14 @@ parseNativePrintStripConfig(JsonObjectConst config, const std::string_view expec
 
     if (parsed.key.empty())
     {
-        return std::unexpected(MsgBus::MessageDispatchError::failed(0, std::string(OutputErrorCode::DescriptorInvalid),
-                                                                    "Output key must not be empty"));
+        return std::unexpected(MessageDispatchError::failed(0, std::string(OutputErrorCode::DescriptorInvalid),
+                                    "Output key must not be empty"));
     }
 
     if (parsed.length == 0)
     {
-        return std::unexpected(MsgBus::MessageDispatchError::failed(0, std::string(OutputErrorCode::DescriptorInvalid),
-                                                                    "Strip outputs require length > 0"));
+        return std::unexpected(MessageDispatchError::failed(0, std::string(OutputErrorCode::DescriptorInvalid),
+                                    "Strip outputs require length > 0"));
     }
 
     return parsed;
@@ -280,7 +280,7 @@ class NativePrintOutputTypeDescriptor final : public OutputTypeDescriptor
 
     [[nodiscard]] bool matches(JsonObjectConst config) const override
     {
-        return (config[MsgBus::Rendering::Detail::OutputJsonKeys::Type] | "") == type();
+        return (config[RenderingJson::Detail::OutputJsonKeys::Type] | "") == type();
     }
 
     std::unique_ptr<lw::IPixelBus<Color>> build(JsonObjectConst config) const override
@@ -294,7 +294,7 @@ class NativePrintOutputTypeDescriptor final : public OutputTypeDescriptor
         return buildPrintStripOutput(*parsed);
     }
 
-    [[nodiscard]] std::optional<MsgBus::MessageDispatchError> validate(JsonObjectConst config) const override
+    [[nodiscard]] std::optional<MessageDispatchError> validate(JsonObjectConst config) const override
     {
         const auto parsed = parseNativePrintStripConfig(config, type());
         if (!parsed.has_value())

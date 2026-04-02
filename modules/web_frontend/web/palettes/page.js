@@ -1,7 +1,7 @@
 import '@shell/styles.css';
 import '@modules/web_frontend/palettes/page.css';
 
-import { createApi } from '@shell/api/catalog.js';
+import { createApi } from '@shell/api/http-api.js';
 import {
   readCachedPaletteManagementSnapshot,
   writeCachedPaletteManagementSnapshot,

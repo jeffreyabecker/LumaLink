@@ -1,5 +1,5 @@
 import '@shell/styles.css';
-import { createApi } from '@shell/api/catalog.js';
+import { createApi } from '@shell/api/http-api.js';
 import {
   createDefaultAbstractValues,
   resolveCompositeSpec,
@@ -907,7 +907,7 @@ function renderLoadedState(root, state)
 
 function renderLoading(root)
 {
-  root.innerHTML = '<section class="empty-state"><h1>Loading composite effect studio</h1><p>Fetching the control catalog, effect registrations, and stored composite specs.</p></section>';
+  root.innerHTML = '<section class="empty-state"><h1>Loading composite effect studio</h1><p>Fetching the checked-in API manifest, effect registrations, and stored composite specs.</p></section>';
 }
 
 function renderError(root, error)

@@ -10,16 +10,9 @@
 #include "../support/include/ConsolidatedNativeSuite.h"
 
 int run_test_a1_hardware_manager_resources();
-int run_test_a2_catalog_message_phase_f();
 int run_test_a2_configuration_manager_defaults();
 int run_test_a2_configuration_manager_roundtrip();
-int run_test_a2_json_message_dispatcher();
-int run_test_a2_message_bus();
-int run_test_a2_message_registry();
-int run_test_a2_preset_message_phase_f();
 int run_test_a2_preset_value_store();
-int run_test_a2_rendering_message_phase_f();
-int run_test_a2_system_message_phase_f();
 int run_test_a3_output_factory();
 int run_test_a4_colorloop_effect();
 int run_test_a4_complement_overlay();
@@ -73,18 +66,11 @@ int main(int, char**)
 {
     PicoLED::setTimeProvider(PicoLED::Test::testTimeProvider);
 
-    static constexpr std::array<SuiteRunner, 32> Suites = {
+    static constexpr std::array<SuiteRunner, 25> Suites = {
         {{"test_a1_hardware_manager_resources", run_test_a1_hardware_manager_resources},
-         {"test_a2_catalog_message_phase_f", run_test_a2_catalog_message_phase_f},
          {"test_a2_configuration_manager_defaults", run_test_a2_configuration_manager_defaults},
          {"test_a2_configuration_manager_roundtrip", run_test_a2_configuration_manager_roundtrip},
-         {"test_a2_json_message_dispatcher", run_test_a2_json_message_dispatcher},
-         {"test_a2_message_bus", run_test_a2_message_bus},
-         {"test_a2_message_registry", run_test_a2_message_registry},
-         {"test_a2_preset_message_phase_f", run_test_a2_preset_message_phase_f},
          {"test_a2_preset_value_store", run_test_a2_preset_value_store},
-         {"test_a2_rendering_message_phase_f", run_test_a2_rendering_message_phase_f},
-         {"test_a2_system_message_phase_f", run_test_a2_system_message_phase_f},
          {"test_a3_output_factory", run_test_a3_output_factory},
          {"test_a4_colorloop_effect", run_test_a4_colorloop_effect},
          {"test_a4_complement_overlay", run_test_a4_complement_overlay},

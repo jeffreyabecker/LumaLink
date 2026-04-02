@@ -4,13 +4,12 @@
 
 This note defines the backend contract model that supports the shell and page hydration flows proposed in [web-landing-page-ux-recommendations.md](./web-landing-page-ux-recommendations.md) without turning the backend into a browser-specific workflow engine.
 
-It exists to settle the Phase A decisions in [004-backend-ux-support-backlog.md](../backlog/task-lists/004-backend-ux-support-backlog.md) before new msgbus handlers are added.
+It exists to settle the Phase A decisions in [004-backend-ux-support-backlog.md](../backlog/task-lists/004-backend-ux-support-backlog.md) before new control-side backend reads or handlers are added.
 
 This document complements:
 
 - [app-state-ownership.md](./app-state-ownership.md)
 - [cqrs-contract-boundaries.md](./cqrs-contract-boundaries.md)
-- [msgbus-implementation-task-rules.md](./msgbus-implementation-task-rules.md)
 - [web-landing-page-ux-recommendations.md](./web-landing-page-ux-recommendations.md)
 - [07-web-and-http.md](../vision-plan/07-web-and-http.md)
 - [08-control-interfaces.md](../vision-plan/08-control-interfaces.md)

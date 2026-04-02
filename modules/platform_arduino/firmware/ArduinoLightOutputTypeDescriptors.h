@@ -35,7 +35,7 @@ class PwmLightOutputTypeDescriptor final : public OutputTypeDescriptor
 
     [[nodiscard]] bool matches(JsonObjectConst config) const override
     {
-        return (config[MsgBus::Rendering::Detail::OutputJsonKeys::Driver] | "") == type();
+        return (config[RenderingJson::Detail::OutputJsonKeys::Driver] | "") == type();
     }
 
     std::unique_ptr<lw::IPixelBus<Color>> build(JsonObjectConst config) const override
@@ -49,7 +49,7 @@ class PwmLightOutputTypeDescriptor final : public OutputTypeDescriptor
         return buildPwmLightOutput(*parsed);
     }
 
-    [[nodiscard]] std::optional<MsgBus::MessageDispatchError> validate(JsonObjectConst config) const override
+    [[nodiscard]] std::optional<MessageDispatchError> validate(JsonObjectConst config) const override
     {
         const auto parsed = parsePwmLightConfig(config, type());
         if (!parsed.has_value())

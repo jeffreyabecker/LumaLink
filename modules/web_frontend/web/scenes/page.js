@@ -1,7 +1,7 @@
 import '@shell/styles.css';
 import '@modules/web_frontend/scenes/page.css';
 
-import { createApi } from '@shell/api/catalog.js';
+import { createApi } from '@shell/api/http-api.js';
 import { resolveLookupChoices } from '@modules/web_frontend/composite-parser/builtins.js';
 import { createEffectCatalogIndex } from '@modules/web_frontend/composite-parser/validation.js';
 import { serializeResolvedStagesForPayload } from '@modules/web_frontend/composite-parser/resolver.js';

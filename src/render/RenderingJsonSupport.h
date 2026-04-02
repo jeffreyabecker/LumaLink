@@ -11,14 +11,14 @@
 
 #include "ColorTypes.h"
 #include "config/RenderingConfigs.h"
-#include "msgbus/MsgBusJsonCodecSupport.h"
 #include "render/PaletteDefinitions.h"
 #include "util/Json.h"
+#include "util/StaticSchemaString.h"
 
-namespace PicoLED::MsgBus::Rendering::Detail
+namespace PicoLED::RenderingJson::Detail
 {
 
-using ::PicoLED::MsgBus::Detail::StaticSchemaString;
+using ::PicoLED::Detail::StaticSchemaString;
 
 static constexpr auto SegmentDefinitionConfigSchema = StaticSchemaString{
     R"json({"type":"object","required":["ttl","id","runs"],"properties":{"ttl":{"type":"string"},"id":{"type":"string"},"runs":{"type":"array","items":{"type":"object","required":["out","ps","pl"],"properties":{"out":{"type":"string"},"ps":{"type":"integer","minimum":0},"pl":{"type":"integer","minimum":0}}}}}})json"};
@@ -557,4 +557,4 @@ inline void writeSegmentRenderStateConfig(JsonObject& json, const SegmentRenderS
     }
 }
 
-} // namespace PicoLED::MsgBus::Rendering::Detail
+} // namespace PicoLED::RenderingJson::Detail

@@ -203,11 +203,6 @@ RenderPipeline& App::renderPipeline()
     return renderPipeline_;
 }
 
-MessageBus& App::messageBus()
-{
-    return messageBus_;
-}
-
 Tasks& App::tasks()
 {
     return tasks_;
@@ -229,7 +224,6 @@ void App::refreshServices(ServiceRegistry& services) const
     services.set(ServiceRegistry::RenderPipelineServiceTag, const_cast<RenderPipeline*>(&renderPipeline_));
     services.set(ServiceRegistry::TasksServiceTag, const_cast<Tasks*>(&tasks_));
     services.set(ServiceRegistry::LoggerServiceTag, logger_);
-    services.set(ServiceRegistry::MessageBusServiceTag, const_cast<MessageBus*>(&messageBus_));
     services.set(ServiceRegistry::FileSystemServiceTag, filesystem_);
     services.set(ServiceRegistry::RuntimeControlServiceTag, runtimeControl_);
     services.set<uint16_t>(ServiceRegistry::HttpListenPortServiceTag, const_cast<uint16_t&>(httpListenPort_));

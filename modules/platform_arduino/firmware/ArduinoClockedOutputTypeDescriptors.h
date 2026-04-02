@@ -21,7 +21,7 @@ namespace Detail
 
 inline constexpr std::array<std::string_view, 2> ClockedResourceHints = {{"gpio-pin", "spi-bus"}};
 
-[[nodiscard]] inline std::expected<BuiltinStripConfig, MsgBus::MessageDispatchError>
+[[nodiscard]] inline std::expected<BuiltinStripConfig, MessageDispatchError>
 parseClockedStripConfig(JsonObjectConst config, const std::string_view expectedType)
 {
     auto parsed = parseStripConfig(config, expectedType);
@@ -32,25 +32,25 @@ parseClockedStripConfig(JsonObjectConst config, const std::string_view expectedT
 
     if (stableColorOrderCString(*parsed) == nullptr)
     {
-        return std::unexpected(MsgBus::MessageDispatchError::failed(0, std::string(OutputErrorCode::DescriptorInvalid),
-                                                                    "Strip output requires a valid color order"));
+        return std::unexpected(MessageDispatchError::failed(0, std::string(OutputErrorCode::DescriptorInvalid),
+                                    "Strip output requires a valid color order"));
     }
 
     return parsed;
 }
 
-[[nodiscard]] inline std::optional<MsgBus::MessageDispatchError>
+[[nodiscard]] inline std::optional<MessageDispatchError>
 validateClockedStripConstraints(const BuiltinStripConfig& config)
 {
     if (config.pins.size() != 2)
     {
-        return MsgBus::MessageDispatchError::failed(0, std::string(OutputErrorCode::DescriptorInvalid),
-                                                    "Clocked strip outputs require exactly two pins [data, clock]");
+        return MessageDispatchError::failed(0, std::string(OutputErrorCode::DescriptorInvalid),
+                                            "Clocked strip outputs require exactly two pins [data, clock]");
     }
 
     if (config.protocolColorModel != "rgb")
     {
-        return MsgBus::MessageDispatchError::failed(
+        return MessageDispatchError::failed(
             0, std::string(OutputErrorCode::DescriptorInvalid),
             "Clocked strip built-ins currently support rgb protocolColorModel only");
     }
@@ -58,7 +58,7 @@ validateClockedStripConstraints(const BuiltinStripConfig& config)
 #if defined(ARDUINO_ARCH_RP2040)
     if (config.pins[0] != static_cast<uint8_t>(config.pins[1] + 1))
     {
-        return MsgBus::MessageDispatchError::failed(
+        return MessageDispatchError::failed(
             0, std::string(OutputErrorCode::DescriptorInvalid),
             "RP2040 clocked built-ins currently require adjacent pins ordered as [data, clock]");
     }
@@ -79,10 +79,10 @@ class ClockedStripOutputTypeDescriptor : public OutputTypeDescriptor
 
     [[nodiscard]] bool matches(JsonObjectConst config) const override
     {
-        return (config[MsgBus::Rendering::Detail::OutputJsonKeys::Type] | "") == type();
+        return (config[RenderingJson::Detail::OutputJsonKeys::Type] | "") == type();
     }
 
-    [[nodiscard]] std::optional<MsgBus::MessageDispatchError> validate(JsonObjectConst config) const override
+    [[nodiscard]] std::optional<MessageDispatchError> validate(JsonObjectConst config) const override
     {
         const auto parsed = parseClockedStripConfig(config, type());
         if (!parsed.has_value())

@@ -16,19 +16,6 @@ namespace PicoLED
 class RenderingManager;
 class OutputFactory;
 
-namespace MsgBus
-{
-class MessageBus;
-
-namespace Rendering
-{
-[[nodiscard]] bool registerRenderingMessages(MessageBus& messageBus, RenderingManager& renderingManager,
-                                             const OutputFactory& outputFactory);
-}
-} // namespace MsgBus
-
-using MessageBus = MsgBus::MessageBus;
-
 class EffectManager;
 
 class RenderingManager
@@ -121,9 +108,6 @@ class RenderingManager
     [[nodiscard]] ConfiguredRenderSegmentState toConfiguredRenderSegment(const SegmentRenderStateConfig& config) const;
     [[nodiscard]] SegmentRenderStateConfig
     toSegmentRenderStateConfig(const ConfiguredRenderSegmentState& segment) const;
-
-    friend bool MsgBus::Rendering::registerRenderingMessages(MessageBus& messageBus, RenderingManager& renderingManager,
-                                                             const OutputFactory& outputFactory);
 
     ConfigurationManager& configurationManager_;
     const EffectManager* effectManager_ = nullptr;

@@ -5,9 +5,9 @@
 #include <utility>
 
 #include "kernel/EffectManager.h"
-#include "msgbus/rendering/RenderingJsonSupport.h"
 #include "render/OutputConfigJson.h"
 #include "render/OutputFactory.h"
+#include "render/RenderingJsonSupport.h"
 #include "render/OutputJson.h"
 
 namespace
@@ -25,8 +25,8 @@ template <> struct DocumentTraits<PicoLED::OutputsConfig>
 {
     using Item = PicoLED::OutputDefinition;
 
-    static constexpr const char* DocumentKey = PicoLED::MsgBus::Rendering::Detail::OutputsDocumentKey;
-    static constexpr const char* CollectionKey = PicoLED::MsgBus::Rendering::Detail::OutputJsonKeys::Outputs;
+    static constexpr const char* DocumentKey = PicoLED::RenderingJson::Detail::OutputsDocumentKey;
+    static constexpr const char* CollectionKey = PicoLED::RenderingJson::Detail::OutputJsonKeys::Outputs;
 
     [[nodiscard]] static std::vector<Item>& items(PicoLED::OutputsConfig& config) { return config.outputs; }
     [[nodiscard]] static const std::vector<Item>& items(const PicoLED::OutputsConfig& config) { return config.outputs; }
@@ -38,8 +38,8 @@ template <> struct DocumentTraits<PicoLED::SegmentConfig>
 {
     using Item = PicoLED::SegmentDefinitionConfig;
 
-    static constexpr const char* DocumentKey = PicoLED::MsgBus::Rendering::Detail::SegmentDocumentKey;
-    static constexpr const char* CollectionKey = PicoLED::MsgBus::Rendering::Detail::SegmentJsonKeys::Segments;
+    static constexpr const char* DocumentKey = PicoLED::RenderingJson::Detail::SegmentDocumentKey;
+    static constexpr const char* CollectionKey = PicoLED::RenderingJson::Detail::SegmentJsonKeys::Segments;
 
     [[nodiscard]] static std::vector<Item>& items(PicoLED::SegmentConfig& config) { return config.segments; }
     [[nodiscard]] static const std::vector<Item>& items(const PicoLED::SegmentConfig& config)
@@ -48,11 +48,11 @@ template <> struct DocumentTraits<PicoLED::SegmentConfig>
     }
     [[nodiscard]] static Item parseItem(const JsonObjectConst& json)
     {
-        return PicoLED::MsgBus::Rendering::Detail::parseSegmentDefinitionConfig(json);
+        return PicoLED::RenderingJson::Detail::parseSegmentDefinitionConfig(json);
     }
     static void writeItem(JsonObject& json, const Item& item)
     {
-        PicoLED::MsgBus::Rendering::Detail::writeSegmentDefinitionConfig(json, item);
+        PicoLED::RenderingJson::Detail::writeSegmentDefinitionConfig(json, item);
     }
 };
 
@@ -60,8 +60,8 @@ template <> struct DocumentTraits<PicoLED::RenderStateConfig>
 {
     using Item = PicoLED::SegmentRenderStateConfig;
 
-    static constexpr const char* DocumentKey = PicoLED::MsgBus::Rendering::Detail::RenderStateDocumentKey;
-    static constexpr const char* CollectionKey = PicoLED::MsgBus::Rendering::Detail::RenderStateJsonKeys::Segments;
+    static constexpr const char* DocumentKey = PicoLED::RenderingJson::Detail::RenderStateDocumentKey;
+    static constexpr const char* CollectionKey = PicoLED::RenderingJson::Detail::RenderStateJsonKeys::Segments;
 
     [[nodiscard]] static std::vector<Item>& items(PicoLED::RenderStateConfig& config) { return config.segments; }
     [[nodiscard]] static const std::vector<Item>& items(const PicoLED::RenderStateConfig& config)
@@ -70,11 +70,11 @@ template <> struct DocumentTraits<PicoLED::RenderStateConfig>
     }
     [[nodiscard]] static Item parseItem(const JsonObjectConst& json)
     {
-        return PicoLED::MsgBus::Rendering::Detail::parseSegmentRenderStateConfig(json);
+        return PicoLED::RenderingJson::Detail::parseSegmentRenderStateConfig(json);
     }
     static void writeItem(JsonObject& json, const Item& item)
     {
-        PicoLED::MsgBus::Rendering::Detail::writeSegmentRenderStateConfig(json, item);
+        PicoLED::RenderingJson::Detail::writeSegmentRenderStateConfig(json, item);
     }
 };
 
@@ -246,7 +246,7 @@ findConfiguredSegment(const std::span<const PicoLED::ConfiguredRenderSegmentStat
 
 [[nodiscard]] uint32_t outputPhysicalLength(const PicoLED::OutputDefinition& output)
 {
-    return PicoLED::outputJson(output)[PicoLED::MsgBus::Rendering::Detail::OutputJsonKeys::Length] | 0U;
+    return PicoLED::outputJson(output)[PicoLED::RenderingJson::Detail::OutputJsonKeys::Length] | 0U;
 }
 
 [[nodiscard]] PicoLED::SegmentDefinitionConfig

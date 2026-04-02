@@ -1,54 +1,7 @@
 /* eslint-disable */
 // AUTO-GENERATED FILE. DO NOT EDIT MANUALLY.
-// Source: http://localhost:6402/api/control/catalog
-import { createApi as createCatalogApi } from './catalog.js';
-
-/**
- * @typedef {Object} ControlCatalogGetRequest
- * @property {*=} _ Reserved object payload
- */
-
-/**
- * @typedef {Object} ControlCatalogGetResponseMessagesItemRequestSchema
- * @property {*=} _ Reserved object payload
- */
-
-/**
- * @typedef {Object} ControlCatalogGetResponseMessagesItemResponseSchema
- * @property {*=} _ Reserved object payload
- */
-
-/**
- * @typedef {Object} ControlCatalogGetResponseMessagesItemTransportBindingsItemParametersItem
- * @property {string} sourceKind
- * @property {string} sourceName
- * @property {string} payloadField
- * @property {boolean} required
- */
-
-/**
- * @typedef {Object} ControlCatalogGetResponseMessagesItemTransportBindingsItem
- * @property {string} transportId
- * @property {string} bindingKind
- * @property {string} addressTemplate
- * @property {string} successSemantic
- * @property {Array<ControlCatalogGetResponseMessagesItemTransportBindingsItemParametersItem>} parameters
- */
-
-/**
- * @typedef {Object} ControlCatalogGetResponseMessagesItem
- * @property {string} messageId
- * @property {ControlCatalogGetResponseMessagesItemRequestSchema} requestSchema
- * @property {ControlCatalogGetResponseMessagesItemResponseSchema} responseSchema
- * @property {Array<ControlCatalogGetResponseMessagesItemTransportBindingsItem>} transportBindings
- */
-
-/**
- * @typedef {Object} ControlCatalogGetResponse
- * @property {number} schemaVersion
- * @property {number} registrationVersion
- * @property {Array<ControlCatalogGetResponseMessagesItem>} messages
- */
+// Source: checked-in HTTP API manifest snapshot
+import { createApiFromManifest } from './catalog-runtime.js';
 
 /**
  * @typedef {Object} EffectsCatalogGetResponseEffectsItemParametersItem
@@ -697,11 +650,10 @@ import { createApi as createCatalogApi } from './catalog.js';
  */
 
 /**
- * Flat API manifest derived from control catalog message registrations.
- * Each entry maps a callable helper name to message id and transport metadata.
+ * Flat HTTP API manifest checked into the repo.
+ * Each entry maps a callable helper name to transport metadata.
  */
 export const catalogApiManifest = {
-  "controlCatalogGet": { messageId: "control.catalog.get", proxyPath: "control.catalog.get", bindingKind: "rest.GET", addressTemplate: "/control/catalog" },
   "effectsCatalogGet": { messageId: "effects.catalog.get", proxyPath: "effects.catalog.get", bindingKind: "rest.GET", addressTemplate: "/effects" },
   "palettesCatalogGet": { messageId: "palettes.catalog.get", proxyPath: "palettes.catalog.get", bindingKind: "rest.GET", addressTemplate: "/palettes" },
   "presetsKeysGet": { messageId: "presets.keys.get", proxyPath: "presets.keys.get", bindingKind: "rest.GET", addressTemplate: "/presets/keys" },
@@ -741,7 +693,6 @@ export const catalogApiManifest = {
 
 /**
  * @typedef {Object} CatalogApiSpec
- * @property {(payload=: ControlCatalogGetRequest) => Promise<ControlCatalogGetResponse>} controlCatalogGet - control.catalog.get [rest.GET /control/catalog]
  * @property {(payload=: Object) => Promise<EffectsCatalogGetResponse>} effectsCatalogGet - effects.catalog.get [rest.GET /effects]
  * @property {(payload=: Object) => Promise<PalettesCatalogGetResponse>} palettesCatalogGet - palettes.catalog.get [rest.GET /palettes]
  * @property {(payload: PresetsKeysGetRequest) => Promise<PresetsKeysGetResponse>} presetsKeysGet - presets.keys.get [rest.GET /presets/keys]
@@ -784,7 +735,5 @@ export const catalogApiManifest = {
  */
 export function createApi()
 {
-  return createCatalogApi();
+  return createApiFromManifest(catalogApiManifest);
 }
-
-export { createCatalogApi };

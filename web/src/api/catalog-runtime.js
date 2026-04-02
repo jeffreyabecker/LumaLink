@@ -1,7 +1,6 @@
 const ApiPrefix = '/api';
-const CatalogEndpoint = `${ApiPrefix}/control/catalog`;
 
-class HttpApiError extends Error
+export class HttpApiError extends Error
 {
   constructor(method, url, status, details = null)
   {
@@ -20,11 +19,6 @@ class HttpApiError extends Error
     this.responseMessage = details?.message ?? null;
     this.details = details;
   }
-}
-
-function toKebabCase(segment)
-{
-  return segment.replace(/([A-Z])/g, (m) => `-${m.toLowerCase()}`);
 }
 
 function normalizeAddress(addressTemplate)
@@ -47,12 +41,24 @@ function normalizeAddress(addressTemplate)
   return `${ApiPrefix}/${addressTemplate}`;
 }
 
-function buildUrlWithQuery(addressTemplate, payload, parameters)
+function buildUrlWithQuery(addressTemplate, payload, parameters, method)
 {
   const base = normalizeAddress(addressTemplate);
   const queryParams = new URLSearchParams();
+  const parameterList = Array.isArray(parameters) ? parameters : [];
 
-  for (const param of parameters ?? [])
+  if (parameterList.length === 0 && (method === 'GET' || method === 'DELETE'))
+  {
+    for (const [key, value] of Object.entries(payload ?? {}))
+    {
+      if (value !== undefined && value !== null)
+      {
+        queryParams.set(key, String(value));
+      }
+    }
+  }
+
+  for (const param of parameterList)
   {
     if (param.sourceKind === 'query')
     {
@@ -72,11 +78,16 @@ function httpMethodFromBindingKind(bindingKind)
 {
   switch (bindingKind)
   {
-    case 'rest.GET':    return 'GET';
-    case 'rest.POST':   return 'POST';
-    case 'rest.PUT':    return 'PUT';
-    case 'rest.DELETE': return 'DELETE';
-    default: throw new Error(`Unsupported binding kind: ${bindingKind}`);
+    case 'rest.GET':
+      return 'GET';
+    case 'rest.POST':
+      return 'POST';
+    case 'rest.PUT':
+      return 'PUT';
+    case 'rest.DELETE':
+      return 'DELETE';
+    default:
+      throw new Error(`Unsupported binding kind: ${bindingKind}`);
   }
 }
 
@@ -84,7 +95,7 @@ async function dispatchHttpBinding(binding, payload)
 {
   const method = httpMethodFromBindingKind(binding.bindingKind);
   const isGet = method === 'GET';
-  const url = buildUrlWithQuery(binding.addressTemplate, payload, binding.parameters);
+  const url = buildUrlWithQuery(binding.addressTemplate, payload, binding.parameters, method);
 
   const headers = { Accept: 'application/json' };
   let body;
@@ -121,12 +132,7 @@ async function dispatchHttpBinding(binding, payload)
   return response.json();
 }
 
-function findHttpBinding(message)
-{
-  return (message.transportBindings ?? []).find((b) => b.transportId === 'http') ?? null;
-}
-
-function buildProxy(messages, pathParts)
+function buildProxy(entriesByPath, pathParts)
 {
   return new Proxy(function () {}, {
     get(_, prop)
@@ -140,50 +146,42 @@ function buildProxy(messages, pathParts)
       {
         return undefined;
       }
-      return buildProxy(messages, [...pathParts, prop]);
+
+      return buildProxy(entriesByPath, [...pathParts, prop]);
     },
 
     apply(_, __, args)
     {
-      const messageId = pathParts.map(toKebabCase).join('.');
-      const message = messages.find((m) => m.messageId === messageId);
+      const proxyPath = pathParts.join('.');
+      const entry = entriesByPath.get(proxyPath);
 
-      if (!message)
+      if (!entry)
       {
-        return Promise.reject(new Error(`Unknown message id: ${messageId}`));
+        return Promise.reject(new Error(`Unknown API path: ${proxyPath}`));
       }
 
-      const binding = findHttpBinding(message);
-      if (!binding)
-      {
-        return Promise.reject(new Error(`No HTTP binding for message: ${messageId}`));
-      }
-
-      return dispatchHttpBinding(binding, args[0] ?? {});
+      return dispatchHttpBinding(entry, args[0] ?? {});
     },
   });
 }
 
-/**
- * Fetches the control catalog from the device and returns a Proxy-based API
- * surface whose methods map 1:1 to registered message ids.
- *
- * Message ids are addressed as camelCase property chains. For example:
- *   rendering.segment-state.effect-stage.set  →  api.rendering.segmentState.effectStage.set(payload)
- *
- * Each method returns a Promise resolving to the parsed JSON response, or null
- * for 204 No Content responses.
- */
-export async function createApi()
+export function createApiFromManifest(manifest)
 {
-  const response = await fetch(CatalogEndpoint, { headers: { Accept: 'application/json' } });
+  const entriesByPath = new Map();
 
-  if (!response.ok)
+  for (const entry of Object.values(manifest ?? {}))
   {
-    throw new Error(`Failed to load control catalog: HTTP ${response.status}`);
+    if (!entry || typeof entry.proxyPath !== 'string' || !entry.proxyPath)
+    {
+      continue;
+    }
+
+    entriesByPath.set(entry.proxyPath, {
+      ...entry,
+      parameters: Array.isArray(entry.parameters) ? entry.parameters : [],
+      successSemantic: entry.successSemantic ?? 'http.200',
+    });
   }
 
-  const catalog = await response.json();
-  const messages = Array.isArray(catalog.messages) ? catalog.messages : [];
-  return buildProxy(messages, []);
+  return buildProxy(entriesByPath, []);
 }

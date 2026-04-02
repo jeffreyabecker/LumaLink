@@ -278,13 +278,13 @@ const OutputTypeDescriptor* OutputFactory::findDescriptor(JsonObjectConst config
     return match;
 }
 
-std::optional<MsgBus::MessageDispatchError> OutputFactory::validateConfig(JsonObjectConst config) const
+std::optional<MessageDispatchError> OutputFactory::validateConfig(JsonObjectConst config) const
 {
     const OutputTypeDescriptor* descriptor = findDescriptor(config);
     if (descriptor == nullptr)
     {
-        return MsgBus::MessageDispatchError::failed(0, std::string(OutputErrorCode::BuilderNotFound),
-                                                    "No output descriptor matches the configured properties");
+        return MessageDispatchError::failed(0, std::string(OutputErrorCode::BuilderNotFound),
+                                            "No output descriptor matches the configured properties");
     }
 
     return descriptor->validate(config);
@@ -305,7 +305,7 @@ std::unique_ptr<lw::IPixelBus<Color>> OutputFactory::buildBus(JsonObjectConst co
         return nullptr;
     }
 
-    const std::optional<MsgBus::MessageDispatchError> validationError = descriptor->validate(config);
+    const std::optional<MessageDispatchError> validationError = descriptor->validate(config);
     if (validationError.has_value())
     {
         if (logger_ != nullptr)

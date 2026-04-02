@@ -216,23 +216,31 @@ After this backlog is complete:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| RESET-13 | todo | Remove the current msgbus runtime and registration stack once cutover slices cover live callers | RESET-04, RESET-09, RESET-11 | `src/msgbus/` runtime usage is removed from production paths and the old registration or JSON-dispatch stack is deleted rather than left dormant |
-| RESET-14 | todo | Remove the built-in control catalog and all semantic client dependence on it | RESET-04, RESET-06, RESET-08, RESET-13 | No runtime or browser flow treats control-catalog data as a semantic control manifest and the built-in catalog implementation is removed |
-| RESET-15 | todo | Remove the serial adapter module and any transport-specific framing code tied to the old runtime | RESET-04, RESET-07, RESET-13 | `modules/serial_control/` is deleted or fully retired from active builds and no remaining production path depends on its msgbus framing or dispatch model |
-| RESET-16 | todo | Delete stale validation scaffolding that only existed to support the old runtime shape | RESET-02, RESET-13, RESET-14, RESET-15 | Old validation helpers that were only transport/runtime scaffolding are removed, while durable business requirements are preserved in documented handoff artifacts for the follow-on replacement backlog |
+| RESET-13 | done | Remove the current msgbus runtime and registration stack once cutover slices cover live callers | RESET-04, RESET-09, RESET-11 | `src/msgbus/` runtime usage is removed from production paths and the old registration or JSON-dispatch stack is deleted rather than left dormant |
+| RESET-14 | done | Remove the built-in control catalog and all semantic client dependence on it | RESET-04, RESET-06, RESET-08, RESET-13 | No runtime or browser flow treats control-catalog data as a semantic control manifest and the built-in catalog implementation is removed |
+| RESET-15 | done | Remove the serial adapter module and any transport-specific framing code tied to the old runtime | RESET-04, RESET-07, RESET-11 | `modules/serial_control/` is deleted or fully retired from active builds and no remaining production path depends on its msgbus framing or dispatch model |
+| RESET-16 | done | Delete stale validation scaffolding that only existed to support the old runtime shape | RESET-02, RESET-13, RESET-14, RESET-15 | Old validation helpers that were only transport/runtime scaffolding are removed, while durable business requirements are preserved in documented handoff artifacts for the follow-on replacement backlog |
 
 ### Phase E Notes
 
 - Phase E is execution work, not planning-complete work; these task statuses stay `todo` until code and tests are actually removed.
 - The execution guides above define the deletion order and guard rails so teardown can proceed without adding compatibility shims.
-- Serial removal remains the first concrete deletion slice, followed by HTTP cutover and then the broader msgbus runtime teardown.
+- Serial removal is complete as the first concrete deletion slice.
+- HTTP no longer projects msgbus-generated routes, the built-in control catalog is gone, and browser pages now depend on the checked-in HTTP API surface instead of runtime catalog discovery.
+- The old `src/msgbus/` runtime tree and its dedicated native validation scaffolding are deleted from the repo.
 
 ## Phase F - Exit Gate
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| RESET-17 | todo | Enforce a clean-architecture exit gate for the reset | RESET-13, RESET-14, RESET-15, RESET-16 | The old msgbus runtime, control catalog, serial adapter module, and their compatibility helpers are absent from active production architecture, documentation, and tests |
-| RESET-18 | todo | Verify captured business rules remain visible after teardown | RESET-02, RESET-16, RESET-17 | The repo can point to durable documentation or surviving ownership seams for the previously captured validation-driven business requirements and no critical behavior is preserved only by accident |
+| RESET-17 | done | Enforce a clean-architecture exit gate for the reset | RESET-13, RESET-14, RESET-15, RESET-16 | The old msgbus runtime, control catalog, serial adapter module, and their compatibility helpers are absent from active production architecture, documentation, and tests |
+| RESET-18 | done | Verify captured business rules remain visible after teardown | RESET-02, RESET-16, RESET-17 | The repo can point to durable documentation or surviving ownership seams for the previously captured validation-driven business requirements and no critical behavior is preserved only by accident |
+
+### Phase F Notes
+
+- Active usage and vision docs no longer present `src/msgbus/`, transport-binding metadata, or the control catalog as current implementation guidance.
+- Surviving helper code needed by rendering and output parsing now lives under neutral utility and rendering namespaces instead of msgbus compatibility namespaces.
+- The captured business-rule handoff artifacts from `RESET-02` remain the durable reference for validation-driven requirements that survived the teardown.
 
 ## Suggested Execution Order
 

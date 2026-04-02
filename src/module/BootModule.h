@@ -5,18 +5,6 @@
 namespace PicoLED
 {
 
-namespace MsgBus
-{
-class MessageBus;
-}
-
-class EffectManager;
-class PaletteCatalogStore;
-class PresetValueStore;
-class RenderingManager;
-
-using MessageBus = MsgBus::MessageBus;
-
 class BootModule : public Module
 {
   public:

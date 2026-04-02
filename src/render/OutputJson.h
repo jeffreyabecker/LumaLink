@@ -3,7 +3,7 @@
 #include <string_view>
 
 #include "config/RenderingConfigs.h"
-#include "msgbus/rendering/RenderingJsonSupport.h"
+#include "render/RenderingJsonSupport.h"
 
 namespace PicoLED
 {
@@ -29,7 +29,7 @@ namespace PicoLED
 
 [[nodiscard]] inline std::string_view outputKey(const JsonObjectConst outputConfig)
 {
-    return outputConfig[MsgBus::Rendering::Detail::OutputJsonKeys::Key] | "";
+    return outputConfig[RenderingJson::Detail::OutputJsonKeys::Key] | "";
 }
 
 [[nodiscard]] inline std::string_view outputKey(const OutputDefinition& output)

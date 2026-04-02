@@ -20,9 +20,6 @@ picoled/
 │   ├── render_stream/
 │   │   ├── module.json
 │   │   └── firmware/
-│   ├── serial_control/
-│   │   ├── module.json
-│   │   └── firmware/
 │   ├── platform_arduino/
 │   │   ├── module.json
 │   │   └── firmware/

@@ -10,7 +10,7 @@
 #include <vector>
 
 #include "config/RenderingConfigs.h"
-#include "msgbus/rendering/RenderingJsonSupport.h"
+#include "render/RenderingJsonSupport.h"
 
 namespace PicoLED::Test
 {
@@ -45,7 +45,7 @@ struct LightOutputOptions
 
 [[nodiscard]] inline OutputDefinition makeStripOutputDefinition(const StripOutputOptions& options)
 {
-    using namespace MsgBus::Rendering::Detail;
+    using namespace RenderingJson::Detail;
 
     JsonDocument document;
     JsonObject json = document.to<JsonObject>();
@@ -89,7 +89,7 @@ struct LightOutputOptions
 
 [[nodiscard]] inline OutputDefinition makeLightOutputDefinition(const LightOutputOptions& options)
 {
-    using namespace MsgBus::Rendering::Detail;
+    using namespace RenderingJson::Detail;
 
     JsonDocument document;
     JsonObject json = document.to<JsonObject>();

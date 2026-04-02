@@ -86,7 +86,7 @@ Guidance:
 - The legacy raw macros remain in PlatformIO envs as compatibility inputs while the codebase migrates.
 - Exactly one platform define and one entry define must be enabled for each compiled target.
 - `PICOLED_PLATFORM_ARDUINO` implies the FreeRTOS-backed Arduino platform bindings, including the task runtime and render command queue; `PICOLED_PLATFORM_NATIVE` implies the host-native runtime bindings.
-- Built-in modules may be removed from the compiled registry with flags such as `-DPICOLED_ENABLE_MODULE_SERIAL_CONTROL=0` in the owning environment.
+- Built-in modules may be removed from the compiled registry with flags such as `-DPICOLED_ENABLE_MODULE_HTTP=0` in the owning environment.
 
 ### `pio/common.ini`
 
@@ -193,8 +193,8 @@ build_flags =
     -DPICOLED_ENTRY_NATIVE_TESTS=1
 
 ; Example module override:
-;   -DPICOLED_ENABLE_MODULE_SERIAL_CONTROL=0
-; removes the serial-control module from the compiled registry for this target.
+;   -DPICOLED_ENABLE_MODULE_HTTP=0
+; removes the http module from the compiled registry for this target.
 ```
 
 ---
