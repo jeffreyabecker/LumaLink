@@ -1,17 +1,12 @@
 const RuntimeStatusEndpoint = '/api/system/runtime/status';
 const GlobalLightEndpoint = '/api/system/global-light';
+import {
+  readExpiringSnapshotCache,
+  writeExpiringSnapshotCache,
+} from './storageSnapshotCache.js';
+
 const ShellGlobalLightCacheKey = 'picoled:shell:global-light:v1';
 const ShellGlobalLightCacheTtlMs = 30 * 1000;
-
-function getStorage(storage = globalThis.sessionStorage)
-{
-  if (!storage || typeof storage.getItem !== 'function' || typeof storage.setItem !== 'function')
-  {
-    return null;
-  }
-
-  return storage;
-}
 
 function isValidGlobalLightSnapshot(snapshot)
 {
@@ -26,63 +21,14 @@ function isValidGlobalLightSnapshot(snapshot)
     && (!('stateVersion' in snapshot) || Number.isInteger(snapshot.stateVersion));
 }
 
-  export function readCachedShellGlobalLight(storage = globalThis.sessionStorage, now = Date.now())
+export function readCachedShellGlobalLight(storage = globalThis.sessionStorage, now = Date.now())
 {
-  const activeStorage = getStorage(storage);
-  if (!activeStorage)
-  {
-    return null;
-  }
-
-  try
-  {
-    const rawValue = activeStorage.getItem(ShellGlobalLightCacheKey);
-    if (!rawValue)
-    {
-      return null;
-    }
-
-    const parsed = JSON.parse(rawValue);
-    if (!parsed || typeof parsed !== 'object')
-    {
-      return null;
-    }
-
-    if (!Number.isInteger(parsed.expiresAt) || parsed.expiresAt <= now)
-    {
-      activeStorage.removeItem?.(ShellGlobalLightCacheKey);
-      return null;
-    }
-
-    return isValidGlobalLightSnapshot(parsed.snapshot) ? parsed.snapshot : null;
-  }
-  catch
-  {
-    return null;
-  }
+  return readExpiringSnapshotCache(ShellGlobalLightCacheKey, isValidGlobalLightSnapshot, storage, now);
 }
 
 export function writeCachedShellGlobalLight(snapshot, storage = globalThis.sessionStorage, now = Date.now())
 {
-  const activeStorage = getStorage(storage);
-  if (!activeStorage || !isValidGlobalLightSnapshot(snapshot))
-  {
-    return;
-  }
-
-  const payload = {
-    expiresAt: now + ShellGlobalLightCacheTtlMs,
-    snapshot,
-  };
-
-  try
-  {
-    activeStorage.setItem(ShellGlobalLightCacheKey, JSON.stringify(payload));
-  }
-  catch
-  {
-    // Ignore storage failures and fall back to uncached reads.
-  }
+  writeExpiringSnapshotCache(ShellGlobalLightCacheKey, ShellGlobalLightCacheTtlMs, snapshot, isValidGlobalLightSnapshot, storage, now);
 }
 
 async function requestJson(endpoint, init, fetchImpl = fetch)
