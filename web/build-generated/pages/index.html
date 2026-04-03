@@ -11,8 +11,67 @@
 <body>
   <main id="app" data-shell-slot="page">
     <section class="web-landing">
-      <h1 class="web-landing__title">PicoLED browser shell</h1>
-      <p class="web-landing__body">The landing page now lives in the web_frontend module and participates in the normal shell transform pipeline.</p>
+      <section class="web-landing__hero">
+        <div class="web-landing__hero-copy">
+          <h1 class="web-landing__title">Overview</h1>
+          <p class="web-landing__body">Start here to launch the management surfaces that already exist today. This page stays an overview and launcher while deeper editing lives on the settings pages that own each record type.</p>
+        </div>
+        <div class="web-landing__hero-actions">
+          <a class="web-landing__action web-landing__action--primary" href="/settings/scenes/">Open Scenes</a>
+          <a class="web-landing__action" href="/settings/palettes/">Browse Palettes</a>
+          <a class="web-landing__action" href="/settings/segments/">Inspect Segments</a>
+        </div>
+      </section>
+
+      <div class="web-landing__grid">
+        <section class="web-landing__panel">
+          <div class="web-landing__section-heading">
+            <h2>Launch Surfaces</h2>
+            <p>Jump straight into the pages that already own editing and curation.</p>
+          </div>
+          <div class="web-landing__launch-list">
+            <a class="web-landing__launch-card" href="/settings/scenes/">
+              <strong>Scenes</strong>
+              <span>Build saved Scene records, stage pipelines, and curation in one flow.</span>
+            </a>
+            <a class="web-landing__launch-card" href="/settings/palettes/">
+              <strong>Palettes</strong>
+              <span>Manage saved stopped palettes and the animated catalog slice that Home can reuse later.</span>
+            </a>
+            <a class="web-landing__launch-card" href="/settings/segments/">
+              <strong>Segments</strong>
+              <span>Inspect segment definitions, active membership, and topology without mixing in effect editing.</span>
+            </a>
+            <a class="web-landing__launch-card" href="/settings/outputs/">
+              <strong>Outputs</strong>
+              <span>Configure hardware-backed output definitions and browse supported output types.</span>
+            </a>
+          </div>
+        </section>
+
+        <section class="web-landing__panel">
+          <div class="web-landing__section-heading">
+            <h2>Home Direction</h2>
+            <p>This page establishes the section and action language future Home work should inherit.</p>
+          </div>
+          <ul class="web-landing__checklist">
+            <li>Keep Home as overview plus launcher, not the all-in-one editor.</li>
+            <li>Let the shell own global status, power, and brightness context.</li>
+            <li>Move deep record editing into the settings pages that already own each domain.</li>
+          </ul>
+        </section>
+
+        <section class="web-landing__panel web-landing__panel--accent">
+          <div class="web-landing__section-heading">
+            <h2>Useful Right Now</h2>
+            <p>The current app already exposes strong management routes even before the richer Home runtime snapshot lands.</p>
+          </div>
+          <div class="web-landing__pill-row">
+            <a class="web-landing__mini-link" href="/settings/">Settings index</a>
+            <a class="web-landing__mini-link" href="/tools/render-stream/">Render Stream</a>
+          </div>
+        </section>
+      </div>
     </section>
   </main>
   <script type="module">

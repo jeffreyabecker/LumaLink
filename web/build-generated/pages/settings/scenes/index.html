@@ -14,23 +14,25 @@
   <main id="app" data-shell-slot="page">
     <div class="app-shell scenes-page" data-scenes-page hidden>
       <section class="scenes-hero">
-        <h1>Manage saved Scenes and build their stage pipelines in one Settings screen.</h1>
-        <p class="scenes-note">Scene records persist through the presets store. This screen owns curation, stage ordering, abstract control definitions, and scene-spec generation without creating a second browser-side source of truth.</p>
+        <div class="scenes-hero-copy">
+          <h1>Scenes</h1>
+          <p class="scenes-note scenes-optional-note">Browse saved Scene records, build stage pipelines, and validate the generated Scene spec without turning the browser into a second source of truth.</p>
+        </div>
         <div class="scenes-summary">
           <article class="scenes-stat">
-            <span class="scenes-inline-note">Saved Scenes</span>
+            <span class="scenes-inline-note">Saved</span>
             <strong data-summary="saved">0</strong>
           </article>
           <article class="scenes-stat">
-            <span class="scenes-inline-note">Curated for Home</span>
+            <span class="scenes-inline-note">Curated</span>
             <strong data-summary="curated">0</strong>
           </article>
           <article class="scenes-stat">
-            <span class="scenes-inline-note">Live effects</span>
+            <span class="scenes-inline-note">Effects</span>
             <strong data-summary="effects">0</strong>
           </article>
           <article class="scenes-stat">
-            <span class="scenes-inline-note">Legacy composite keys</span>
+            <span class="scenes-inline-note">Legacy</span>
             <strong data-summary="legacy">0</strong>
           </article>
         </div>
@@ -42,12 +44,18 @@
         <section class="scenes-library">
           <div class="scenes-toolbar">
             <div>
-              <h2>Scene library</h2>
-              <p class="scenes-inline-note">One screen owns browsing, curation, and builder edits so Scene authoring does not stay split across separate flows.</p>
+              <h2>Scenes</h2>
+              <p class="scenes-inline-note scenes-optional-note">Select a saved Scene or start a new draft from the library header.</p>
             </div>
             <div class="scenes-actions">
-              <button class="scenes-button is-primary" type="button" data-action="start-create">Add Scene</button>
-              <button class="scenes-button is-subtle" type="button" data-action="refresh">Refresh</button>
+              <button class="scenes-button is-primary" type="button" data-action="start-create" aria-label="Add Scene">
+                <span class="scenes-button__icon scenes-button__icon--add" aria-hidden="true"></span>
+                <span class="scenes-button__label">Add</span>
+              </button>
+              <button class="scenes-button is-subtle" type="button" data-action="refresh" aria-label="Refresh Scenes">
+                <span class="scenes-button__icon scenes-button__icon--refresh" aria-hidden="true"></span>
+                <span class="scenes-button__label">Refresh</span>
+              </button>
             </div>
           </div>
 
@@ -57,15 +65,16 @@
         <section class="scenes-inspector">
           <div class="scenes-inspector-header">
             <div>
-              <h2 data-inspector="title">Create a Scene</h2>
-              <p class="scenes-inline-note" data-inspector="subtitle">Define metadata, abstract controls, and ordered stages, then save the generated Scene spec through the presets store.</p>
+              <h2 data-inspector="title">Select a Scene</h2>
+              <p class="scenes-inline-note scenes-optional-note" data-inspector="subtitle">Choose a saved record or start a new draft from the library.</p>
             </div>
-            <span class="scenes-state-chip" data-inspector="state-chip" data-tone="draft">New draft</span>
+            <span class="scenes-state-chip" data-inspector="state-chip" data-tone="default">Empty</span>
           </div>
 
           <p class="scenes-warning" data-editor="legacy-note" hidden></p>
+          <div class="scenes-empty" data-inspector="empty">Select a Scene from the library or start a new draft.</div>
 
-          <form class="scenes-editor-form" data-role="scene-form">
+          <form class="scenes-editor-form" data-role="scene-form" hidden>
             <div class="scenes-form-grid">
               <label class="field">
                 <span>Name</span>
@@ -97,9 +106,12 @@
               <div class="scenes-section-header">
                 <div>
                   <h3>Abstract controls</h3>
-                  <p class="scenes-inline-note">These are the runtime-facing controls the Scene spec exposes.</p>
+                  <p class="scenes-inline-note scenes-optional-note">These are the runtime-facing controls the Scene spec exposes.</p>
                 </div>
-                <button class="scenes-button" type="button" data-action="add-parameter">Add control</button>
+                <button class="scenes-button" type="button" data-action="add-parameter" aria-label="Add abstract control">
+                  <span class="scenes-button__icon scenes-button__icon--add" aria-hidden="true"></span>
+                  <span class="scenes-button__label">Add</span>
+                </button>
               </div>
               <div class="scenes-stack" data-region="parameter-list"></div>
             </section>
@@ -108,27 +120,42 @@
               <div class="scenes-section-header">
                 <div>
                   <h3>Ordered stages</h3>
-                  <p class="scenes-inline-note">Stage 0 must be a source effect. Later stages must use filter or overlay-style effects.</p>
+                  <p class="scenes-inline-note scenes-optional-note">Stage 0 must be a source effect. Later stages must use filter or overlay-style effects.</p>
                 </div>
-                <button class="scenes-button" type="button" data-action="add-stage">Add stage</button>
+                <button class="scenes-button" type="button" data-action="add-stage" aria-label="Add stage">
+                  <span class="scenes-button__icon scenes-button__icon--add" aria-hidden="true"></span>
+                  <span class="scenes-button__label">Add</span>
+                </button>
               </div>
               <div class="scenes-stack" data-region="stage-list"></div>
             </section>
 
             <div class="scenes-actions">
-              <button class="scenes-button is-primary" type="submit" data-action="save">Save Scene</button>
-              <button class="scenes-button" type="button" data-action="reset">Reset</button>
-              <button class="scenes-button" type="button" data-action="duplicate">Duplicate</button>
-              <button class="scenes-button is-danger" type="button" data-action="remove">Delete</button>
+              <button class="scenes-button is-primary" type="submit" data-action="save" aria-label="Save Scene">
+                <span class="scenes-button__icon scenes-button__icon--save" aria-hidden="true"></span>
+                <span class="scenes-button__label">Save</span>
+              </button>
+              <button class="scenes-button" type="button" data-action="reset" aria-label="Reset Scene draft">
+                <span class="scenes-button__icon scenes-button__icon--reset" aria-hidden="true"></span>
+                <span class="scenes-button__label">Reset</span>
+              </button>
+              <button class="scenes-button" type="button" data-action="duplicate" aria-label="Copy Scene" hidden>
+                <span class="scenes-button__icon scenes-button__icon--copy" aria-hidden="true"></span>
+                <span class="scenes-button__label">Copy</span>
+              </button>
+              <button class="scenes-button is-danger" type="button" data-action="remove" aria-label="Remove Scene" hidden>
+                <span class="scenes-button__icon scenes-button__icon--remove" aria-hidden="true"></span>
+                <span class="scenes-button__label">Remove</span>
+              </button>
             </div>
           </form>
 
-          <div class="scenes-derived-grid">
+          <div class="scenes-derived-grid" data-inspector="derived" hidden>
             <section class="scenes-callout">
               <div class="scenes-section-header">
                 <div>
                   <h3>Validation</h3>
-                  <p class="scenes-inline-note">Builder edits compile into a Scene spec and validate against the live effect catalog.</p>
+                  <p class="scenes-inline-note scenes-optional-note">Builder edits compile into a Scene spec and validate against the live effect catalog.</p>
                 </div>
                 <span class="scenes-state-chip" data-preview="validation-chip" data-tone="warm">Needs attention</span>
               </div>
@@ -139,7 +166,7 @@
               <div class="scenes-section-header">
                 <div>
                   <h3>Runtime controls preview</h3>
-                  <p class="scenes-inline-note">This shows the controls the generated Scene spec will expose at runtime using default values.</p>
+                  <p class="scenes-inline-note scenes-optional-note">This shows the controls the generated Scene spec will expose at runtime using default values.</p>
                 </div>
               </div>
               <div class="scenes-preview-grid" data-region="runtime-controls"></div>
@@ -149,7 +176,7 @@
               <div class="scenes-section-header">
                 <div>
                   <h3>Scene spec JSON</h3>
-                  <p class="scenes-inline-note">The saved preset payload remains an opaque Scene spec document.</p>
+                  <p class="scenes-inline-note scenes-optional-note">The saved preset payload remains an opaque Scene spec document.</p>
                 </div>
               </div>
               <pre class="scenes-code" data-preview="scene-spec"></pre>
@@ -159,7 +186,7 @@
               <div class="scenes-section-header">
                 <div>
                   <h3>Resolved effect payload</h3>
-                  <p class="scenes-inline-note">Default abstract values resolve into the normal rendering effect-stages payload.</p>
+                  <p class="scenes-inline-note scenes-optional-note">Default abstract values resolve into the normal rendering effect-stages payload.</p>
                 </div>
               </div>
               <p class="scenes-inline-note" data-preview="resolution-note"></p>
@@ -178,23 +205,21 @@
   <template id="scene-card-template">
     <article class="scenes-card">
       <div class="scenes-card-topline">
-        <div>
+        <div class="scenes-card-heading">
           <h3 data-field="title"></h3>
           <span class="scenes-key" data-field="key"></span>
         </div>
-        <label class="scenes-curation-toggle">
-          <input type="checkbox" data-action="toggle-curated" />
-          <span>Curated</span>
-        </label>
       </div>
       <div class="scenes-card-chips">
         <span class="scenes-kind-chip" data-field="source-chip"></span>
+        <span class="scenes-kind-chip" data-field="curation-chip" hidden>Curated</span>
       </div>
       <p class="scenes-meta" data-field="summary"></p>
-      <p class="scenes-meta" data-field="description"></p>
-      <p class="scenes-meta" data-field="tags"></p>
       <div class="scenes-card-footer">
-        <button class="scenes-button is-subtle" type="button" data-action="inspect">Inspect</button>
+        <button class="scenes-button is-subtle" type="button" data-action="inspect" aria-label="Open Scene">
+          <span class="scenes-button__icon scenes-button__icon--inspect" aria-hidden="true"></span>
+          <span class="scenes-button__label">Open</span>
+        </button>
       </div>
     </article>
   </template>
@@ -204,9 +229,12 @@
       <div class="scenes-item-topline">
         <div>
           <strong data-field="ordinal"></strong>
-          <p class="scenes-inline-note" data-field="summary"></p>
+          <p class="scenes-inline-note scenes-optional-note" data-field="summary"></p>
         </div>
-        <button class="scenes-button is-danger" type="button" data-action="remove-parameter">Remove</button>
+        <button class="scenes-button is-danger" type="button" data-action="remove-parameter" aria-label="Remove abstract control">
+          <span class="scenes-button__icon scenes-button__icon--remove" aria-hidden="true"></span>
+          <span class="scenes-button__label">Remove</span>
+        </button>
       </div>
       <div class="scenes-form-grid">
         <label class="field">
@@ -262,12 +290,21 @@
       <div class="scenes-item-topline">
         <div>
           <strong data-field="ordinal"></strong>
-          <p class="scenes-inline-note" data-field="stage-kind"></p>
+          <p class="scenes-inline-note scenes-optional-note" data-field="stage-kind"></p>
         </div>
         <div class="scenes-actions">
-          <button class="scenes-button" type="button" data-action="move-stage-up">Up</button>
-          <button class="scenes-button" type="button" data-action="move-stage-down">Down</button>
-          <button class="scenes-button is-danger" type="button" data-action="remove-stage">Remove</button>
+          <button class="scenes-button" type="button" data-action="move-stage-up" aria-label="Move stage up">
+            <span class="scenes-button__icon scenes-button__icon--up" aria-hidden="true"></span>
+            <span class="scenes-button__label">Up</span>
+          </button>
+          <button class="scenes-button" type="button" data-action="move-stage-down" aria-label="Move stage down">
+            <span class="scenes-button__icon scenes-button__icon--down" aria-hidden="true"></span>
+            <span class="scenes-button__label">Down</span>
+          </button>
+          <button class="scenes-button is-danger" type="button" data-action="remove-stage" aria-label="Remove stage">
+            <span class="scenes-button__icon scenes-button__icon--remove" aria-hidden="true"></span>
+            <span class="scenes-button__label">Remove</span>
+          </button>
         </div>
       </div>
       <div class="scenes-form-grid">
@@ -276,7 +313,7 @@
           <select data-stage-field="effectId"></select>
         </label>
       </div>
-      <p class="scenes-inline-note" data-stage-field="effect-hint"></p>
+      <p class="scenes-inline-note scenes-optional-note" data-stage-field="effect-hint"></p>
       <label class="field">
         <span>Parameters JSON</span>
         <textarea data-stage-field="parametersText" spellcheck="false"></textarea>

@@ -15,7 +15,7 @@
     <div class="app-shell palettes-page" data-palettes-page hidden>
       <section class="palettes-hero">
         <h1>Palette library</h1>
-        <p class="palettes-note">Saved palettes stay editable here. Animated catalog entries stay read-only.</p>
+        <p class="palettes-note palettes-optional-note">Saved palettes stay editable here. Animated catalog entries stay read-only.</p>
         <div class="palettes-summary">
           <article class="palettes-stat">
             <span class="palettes-inline-note">Saved</span>
@@ -39,7 +39,7 @@
           <div class="palettes-toolbar">
             <div>
               <h2 class="section-title">Palettes</h2>
-              <p class="palettes-inline-note">Saved and animated entries share one library so Home can reuse the same available set later.</p>
+              <p class="palettes-inline-note palettes-optional-note">Saved and animated entries share one library so Home can reuse the same available set later.</p>
             </div>
             <button class="palettes-button palettes-button--action is-primary" type="button" data-action="start-create" aria-label="Add palette">
               <span class="palettes-button__icon palettes-button__icon--add" aria-hidden="true"></span>
@@ -51,7 +51,7 @@
             <div class="palettes-section-header">
               <div>
                 <h2 class="section-title">Saved</h2>
-                <p class="palettes-inline-note">Editable presets-store palettes with explicit stops.</p>
+                <p class="palettes-inline-note palettes-optional-note">Editable presets-store palettes with explicit stops.</p>
               </div>
               <button class="palettes-button palettes-button--action is-subtle" type="button" data-action="refresh" aria-label="Refresh palettes">
                 <span class="palettes-button__icon palettes-button__icon--refresh" aria-hidden="true"></span>
@@ -65,7 +65,7 @@
             <div class="palettes-section-header">
               <div>
                 <h2 class="section-title">Animated</h2>
-                <p class="palettes-inline-note">Startup-owned catalog entries projected live from the device.</p>
+                <p class="palettes-inline-note palettes-optional-note">Startup-owned catalog entries projected live from the device.</p>
               </div>
             </div>
             <div data-region="builtin-list"></div>
@@ -75,14 +75,14 @@
         <section class="palettes-inspector">
           <div class="palettes-inspector-header">
             <div>
-              <h2 class="section-title" data-inspector="title">Create a palette</h2>
-              <p class="palettes-inline-note" data-inspector="subtitle">Author stops here. Animated catalog entries stay read-only.</p>
+              <h2 class="section-title" data-inspector="title">Select a palette</h2>
+              <p class="palettes-inline-note" data-inspector="subtitle">Choose a saved or animated entry, or start a new draft.</p>
             </div>
-            <span class="palettes-state-chip" data-inspector="state-chip" data-tone="saved">Saved</span>
+            <span class="palettes-state-chip" data-inspector="state-chip" data-tone="empty">Empty</span>
           </div>
 
           <div class="palettes-inspector-body">
-            <form class="palettes-editor-form" data-role="palette-form">
+            <form class="palettes-editor-form" data-role="palette-form" hidden>
               <label class="field">
                 <span>Name</span>
                 <input type="text" maxlength="64" data-field="display-name" />
@@ -96,7 +96,7 @@
               <div class="palettes-stop-toolbar">
                 <div>
                   <h3 class="section-title">Stops</h3>
-                  <p class="palettes-inline-note">Adjust index and color directly. Duplicate indices create hard transitions.</p>
+                  <p class="palettes-inline-note palettes-optional-note">Adjust index and color directly. Duplicate indices create hard transitions.</p>
                 </div>
                 <button class="palettes-button palettes-button--action" type="button" data-action="add-stop" aria-label="Add stop">
                   <span class="palettes-button__icon palettes-button__icon--add" aria-hidden="true"></span>
@@ -154,6 +154,13 @@
                 <h3>Parameters</h3>
                 <ul class="palettes-parameter-list" data-readonly="parameters"></ul>
               </div>
+
+              <div class="palettes-inspector-actions palettes-readonly-actions">
+                <button class="palettes-button" type="button" data-action="duplicate-readonly" aria-label="Copy animated palette into a new draft">
+                  <span class="palettes-button__icon palettes-button__icon--duplicate" aria-hidden="true"></span>
+                  <span class="palettes-button__label">Copy</span>
+                </button>
+              </div>
             </section>
 
             <div class="palettes-empty" data-editor="empty" hidden>Select a palette from the library or start a new draft.</div>
@@ -171,18 +178,15 @@
     <article class="palettes-card">
       <div class="palettes-card-topline">
         <div class="palettes-card-heading">
-          <div>
+          <div class="palettes-card-chips">
             <span class="palettes-kind-chip" data-field="kind-chip" data-kind="saved"></span>
+            <span class="palettes-kind-chip palettes-kind-chip--status" data-field="curated-chip" hidden>Available</span>
           </div>
           <div>
             <h3 data-field="title"></h3>
             <span class="palettes-key" data-field="key"></span>
           </div>
         </div>
-        <label class="palettes-curation-toggle">
-          <input type="checkbox" data-action="toggle-curated" />
-          <span>Available</span>
-        </label>
       </div>
       <div class="palettes-preview" data-field="preview"></div>
       <p class="palettes-meta" data-field="summary"></p>

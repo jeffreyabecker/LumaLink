@@ -20,8 +20,8 @@
         <section>
           <div class="segments-section-header">
             <div>
-              <h2 class="section-title">Segment library</h2>
-              <p class="segments-inline-note">Definitions and active membership stay on one list so a segment render-state entry is controlled directly from the checkbox.</p>
+              <h2 class="section-title">Segments</h2>
+              <p class="segments-inline-note segments-optional-note">Definitions and active membership stay on one list so activation remains controlled directly from the checkbox.</p>
             </div>
             <button class="segments-button segments-button--action is-primary" type="button" data-action="start-create" aria-label="Add segment">
               <span class="segments-button__icon segments-button__icon--add" aria-hidden="true"></span>
@@ -35,7 +35,7 @@
           <div class="segments-inspector-header">
             <div>
               <h2 class="section-title" data-inspector="title">Select a segment</h2>
-              <p class="segments-inline-note" data-inspector="subtitle">Definition edits save to the catalog immediately. Active means the definition has a corresponding render-state entry.</p>
+              <p class="segments-inline-note" data-inspector="subtitle">Choose a library entry or start a new definition.</p>
             </div>
           </div>
 
@@ -54,7 +54,7 @@
             <div class="segments-run-toolbar">
               <div>
                 <h3 class="section-title">Output runs</h3>
-                <p class="segments-inline-note">Topology stays here; effect and palette authoring stays on its owning pages.</p>
+                <p class="segments-inline-note segments-optional-note">Topology stays here; effect and palette authoring stays on their own pages.</p>
               </div>
               <button class="segments-button" type="button" data-action="add-run" aria-label="Add output run">
                 <span class="segments-button__icon segments-button__icon--add" aria-hidden="true"></span>
@@ -75,7 +75,7 @@
               </button>
               <button class="segments-button" type="button" data-action="duplicate" aria-label="Duplicate segment definition">
                 <span class="segments-button__icon segments-button__icon--duplicate" aria-hidden="true"></span>
-                <span class="segments-button__label">Duplicate</span>
+                <span class="segments-button__label">Copy</span>
               </button>
               <button class="segments-button is-danger" type="button" data-action="remove" aria-label="Delete segment definition">
                 <span class="segments-button__icon segments-button__icon--remove" aria-hidden="true"></span>
@@ -107,26 +107,17 @@
         </div>
       </div>
       <div class="segments-card-body">
-        <div class="segments-card-metrics">
-          <div>
-            <strong>Outputs</strong>
-            <p class="segments-meta" data-field="outputs"></p>
-          </div>
-          <div>
-            <strong>Coverage</strong>
-            <p class="segments-meta" data-field="coverage"></p>
-          </div>
+        <p class="segments-meta" data-field="summary"></p>
+        <div class="segments-card-chips">
+          <span class="segments-meta-chip" data-field="coverage-chip"></span>
+          <span class="segments-meta-chip segments-meta-chip--warning" data-field="warnings-chip" hidden></span>
         </div>
-        <div>
-          <strong>Pipeline</strong>
-          <p class="segments-meta" data-field="active-summary"></p>
-        </div>
-        <div class="segments-warning-list" data-field="warnings" hidden></div>
+        <p class="segments-meta" data-field="active-summary"></p>
       </div>
       <div class="segments-card-footer">
-        <button class="segments-button is-subtle" type="button" data-action="inspect" aria-label="Inspect segment definition">
+        <button class="segments-button is-subtle" type="button" data-action="inspect" aria-label="Open segment definition">
           <span class="segments-button__icon segments-button__icon--inspect" aria-hidden="true"></span>
-          <span class="segments-button__label">Inspect</span>
+          <span class="segments-button__label">Open</span>
         </button>
       </div>
     </article>
