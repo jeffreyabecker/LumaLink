@@ -19,12 +19,12 @@
     {
       "name": "http",
       "path": "modules/http",
-      "enabled": false
+      "enabled": true
     },
     {
       "name": "render_stream",
       "path": "modules/render_stream",
-      "enabled": false
+      "enabled": true
     },
     {
       "name": "platform_arduino",
@@ -45,7 +45,7 @@
     {
       "name": "web_frontend",
       "path": "modules/web_frontend",
-      "enabled": false,
+      "enabled": true,
       "targets": {
         "include": ["pico2w", "native_app"]
       }

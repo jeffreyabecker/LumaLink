@@ -12,6 +12,7 @@
 #include "kernel/RenderingManager.h"
 #include "modules/http/firmware/HttpCatalogController.h"
 #include "modules/http/firmware/HttpCatalogService.h"
+#include "modules/http/firmware/HttpOpenApiController.h"
 #include "modules/http/firmware/HttpPresetController.h"
 #include "modules/http/firmware/HttpPresetService.h"
 #include "modules/http/firmware/HttpRenderingMutationController.h"
@@ -148,6 +149,7 @@ void HttpModule::shutdown(ServiceRegistry& services)
     presetController_.reset();
     catalogController_.reset();
     systemController_.reset();
+    openApiController_.reset();
     presetService_.reset();
     catalogService_.reset();
     systemService_.reset();
@@ -269,8 +271,13 @@ bool HttpModule::ensureNonRenderingRoutes(ServiceRegistry& services)
         presetController_ = std::make_unique<HttpPresetController>(*presetService_);
     }
 
-    if (!systemController_->registerRoutes(server_->cfg()) || !catalogController_->registerRoutes(server_->cfg()) ||
-        !presetController_->registerRoutes(server_->cfg()))
+    if (openApiController_ == nullptr)
+    {
+        openApiController_ = std::make_unique<HttpOpenApiController>();
+    }
+
+    if (!openApiController_->registerRoutes(server_->cfg()) || !systemController_->registerRoutes(server_->cfg()) ||
+        !catalogController_->registerRoutes(server_->cfg()) || !presetController_->registerRoutes(server_->cfg()))
     {
         return false;
     }

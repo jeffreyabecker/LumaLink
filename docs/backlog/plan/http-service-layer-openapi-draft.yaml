@@ -130,7 +130,7 @@ paths:
       tags: [system]
       operationId: setSystemGlobalLightPower
       summary: Set global light power state.
-      description: Synchronously updates the global-light enabled state. The response returns the resulting power state and uses 200 both for real changes and for idempotent writes that request the already-active state.
+      description: Synchronously updates the global-light enabled state. The response returns the resulting global-light snapshot and uses 200 both for real changes and for idempotent writes that request the already-active state.
       x-picoled-derived-from:
         messageId: system.global-light-state.set
         currentBinding: POST /api/system/global-light-state
@@ -142,11 +142,11 @@ paths:
               $ref: '#/components/schemas/SystemGlobalLightPowerUpdate'
       responses:
         '200':
-          description: Updated power state.
+          description: Updated global light snapshot.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/SystemGlobalLightPowerState'
+                $ref: '#/components/schemas/SystemGlobalLight'
         '400':
           $ref: '#/components/responses/ProblemBadRequest'
         '409':
@@ -157,7 +157,7 @@ paths:
       tags: [system]
       operationId: setSystemGlobalBrightness
       summary: Set global brightness.
-      description: Synchronously updates the committed global brightness. Brightness is an integer in the inclusive range 0 to 255, and a successful response returns the resulting global-light snapshot even when the requested value was already active.
+      description: Synchronously updates the committed global brightness. Brightness is an integer in the inclusive range 0 to 65535, and a successful response returns the resulting global-light snapshot even when the requested value was already active.
       x-picoled-derived-from:
         messageId: system.global-brightness.set
         currentBinding: POST /api/system/global-brightness
@@ -1139,7 +1139,7 @@ components:
         state:
           type: string
           enum: [on, off]
-      description: Resulting committed power state after a successful global-light power write.
+      description: Legacy power-only response shape retained for historical reference; live HTTP responses now return SystemGlobalLight snapshots.
     SystemGlobalBrightnessUpdate:
       type: object
       required: [brightness]
@@ -1147,8 +1147,8 @@ components:
         brightness:
           type: integer
           minimum: 0
-          maximum: 255
-      description: Requested committed global brightness value. The HTTP layer rejects values outside the inclusive 0-255 range with 400.
+          maximum: 65535
+      description: Requested committed global brightness value. The HTTP layer rejects values outside the inclusive 0-65535 range with 400.
     SystemGlobalLight:
       type: object
       required: [schemaVersion, stateVersion, power, brightness, brightnessRange]

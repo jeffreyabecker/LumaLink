@@ -41,11 +41,34 @@ function normalizeAddress(addressTemplate)
   return `${ApiPrefix}/${addressTemplate}`;
 }
 
+function replacePathParameters(addressTemplate, payload, parameters)
+{
+  let address = normalizeAddress(addressTemplate);
+
+  for (const param of parameters)
+  {
+    if (param.sourceKind !== 'path')
+    {
+      continue;
+    }
+
+    const value = payload?.[param.payloadField];
+    if (value === undefined || value === null || String(value).length === 0)
+    {
+      throw new Error(`Missing path parameter: ${param.payloadField}`);
+    }
+
+    address = address.replace(`{${param.sourceName}}`, encodeURIComponent(String(value)));
+  }
+
+  return address;
+}
+
 function buildUrlWithQuery(addressTemplate, payload, parameters, method)
 {
-  const base = normalizeAddress(addressTemplate);
   const queryParams = new URLSearchParams();
   const parameterList = Array.isArray(parameters) ? parameters : [];
+  const base = replacePathParameters(addressTemplate, payload, parameterList);
 
   if (parameterList.length === 0 && (method === 'GET' || method === 'DELETE'))
   {
@@ -74,6 +97,23 @@ function buildUrlWithQuery(addressTemplate, payload, parameters, method)
   return qs ? `${base}?${qs}` : base;
 }
 
+function buildRequestBody(payload, parameters)
+{
+  const parameterList = Array.isArray(parameters) ? parameters : [];
+  const excludedFields = new Set(parameterList.map((param) => param.payloadField));
+  const body = {};
+
+  for (const [key, value] of Object.entries(payload ?? {}))
+  {
+    if (!excludedFields.has(key))
+    {
+      body[key] = value;
+    }
+  }
+
+  return JSON.stringify(body);
+}
+
 function httpMethodFromBindingKind(bindingKind)
 {
   switch (bindingKind)
@@ -94,16 +134,15 @@ function httpMethodFromBindingKind(bindingKind)
 async function dispatchHttpBinding(binding, payload)
 {
   const method = httpMethodFromBindingKind(binding.bindingKind);
-  const isGet = method === 'GET';
   const url = buildUrlWithQuery(binding.addressTemplate, payload, binding.parameters, method);
 
   const headers = { Accept: 'application/json' };
   let body;
 
-  if (!isGet)
+  if (binding.hasBody)
   {
     headers['Content-Type'] = 'application/json';
-    body = JSON.stringify(payload ?? {});
+    body = buildRequestBody(payload, binding.parameters);
   }
 
   const response = await fetch(url, { method, headers, body });

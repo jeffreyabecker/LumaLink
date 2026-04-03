@@ -232,9 +232,9 @@ Implementation structure guidance:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| HTTP-12 | todo | Emit the OpenAPI spec implemented by the dedicated HTTP API layer | HTTP-04, HTTP-08, HTTP-09 | The dedicated HTTP layer emits an OpenAPI document at `/api/openapi.json` that matches the implemented draft route families with stable schema names and route semantics |
-| HTTP-13 | todo | Add build-time generation of the frontend API surface from the emitted OpenAPI spec | HTTP-12 | Repo build flow generates the frontend API surface from the emitted OpenAPI document, preferably through a repo-local Python generator under `tools/`, and includes drift detection so stale generated API output cannot silently ship |
-| HTTP-13A | todo | Re-enable dependent modules once rebuild prerequisites are met | HTTP-05, HTTP-10, HTTP-12, HTTP-13 | `http`, `render_stream`, and `web_frontend` are re-enabled only after the rebuilt module provides the required route and service baseline and generated web metadata can be emitted again without compatibility fallback |
+| HTTP-12 | done | Emit the OpenAPI spec implemented by the dedicated HTTP API layer | HTTP-04, HTTP-08, HTTP-09 | The dedicated HTTP layer emits an OpenAPI document at `/api/openapi.json` that matches the implemented draft route families with stable schema names and route semantics |
+| HTTP-13 | done | Add build-time generation of the frontend API surface from the emitted OpenAPI spec | HTTP-12 | Repo build flow generates the frontend API surface from the emitted OpenAPI document, preferably through a repo-local Python generator under `tools/`, and includes drift detection so stale generated API output cannot silently ship |
+| HTTP-13A | done | Re-enable dependent modules once rebuild prerequisites are met | HTTP-05, HTTP-10, HTTP-12, HTTP-13 | `http`, `render_stream`, and `web_frontend` are re-enabled only after the rebuilt module provides the required route and service baseline and generated web metadata can be emitted again without compatibility fallback |
 
 ### Phase D Notes
 
@@ -242,17 +242,23 @@ Implementation structure guidance:
 - The generator should consume the emitted `/api/openapi.json` contract rather than the draft file once `HTTP-12` is complete.
 - Favor a small Python stack such as OpenAPI validation or parsing plus templated JS emission rather than a Python client generator that targets Python runtime consumers.
 - Generated output should replace the checked-in manifest-style `web/src/api/http-api.js` plus `web/src/api/catalog.api-spec.js` interim seam rather than layering on top of it.
+- `HTTP-12` is satisfied by the rebuilt HTTP module serving an emitted document at `/api/openapi.json` from generated firmware artifacts, with the draft aligned to the current live system-route semantics before emission.
+- `HTTP-13` is satisfied by the repo-local `tools/gen_http_openapi.py` plus `tools/gen_web_http_api.py` flow, with `web/package.json` and PlatformIO build hooks regenerating artifacts and `--check` drift detection available for validation.
+- `HTTP-13A` is satisfied by re-enabling `http`, `render_stream`, and `web_frontend` in `modules.json` once the emitted spec, generated browser API surface, and dependent module builds all passed again.
+- Follow-on work to convert the generated firmware OpenAPI artifact into a service-published builder or accessor seam is tracked in `docs/backlog/task-lists/008-openapi-accessor-service-backlog.md`.
 
 ## Phase E - Frontend API Layer Migration
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| HTTP-14 | doing | Replace `web/src/api/catalog.js` as the page-facing semantic API layer | HTTP-13 | The dynamic control-catalog proxy is no longer used as the semantic browser API for app pages and is replaced by draft-API-oriented consumers |
-| HTTP-15 | todo | Migrate browser-side services and pages onto the generated draft API surface | HTTP-13, HTTP-14 | Page-facing services under `modules/web_frontend/web/` consume the generated API surface for the implemented draft routes and no longer reason directly about msgbus transport bindings, control-catalog REST metadata, or generic envelope semantics |
-| HTTP-16 | todo | Remove frontend dependence on control-catalog HTTP metadata and legacy API shims | HTTP-14, HTTP-15 | No page behavior depends on `transportBindings`, generated route manifests, dynamic catalog-discovered REST semantics, or compatibility-layer API shims |
+| HTTP-14 | done | Replace `web/src/api/catalog.js` as the page-facing semantic API layer | HTTP-13 | The dynamic control-catalog proxy is no longer used as the semantic browser API for app pages and is replaced by draft-API-oriented consumers |
+| HTTP-15 | done | Migrate browser-side services and pages onto the generated draft API surface | HTTP-13, HTTP-14 | Page-facing services under `modules/web_frontend/web/` consume the generated API surface for the implemented draft routes and no longer reason directly about msgbus transport bindings, control-catalog REST metadata, or generic envelope semantics |
+| HTTP-16 | doing | Remove frontend dependence on control-catalog HTTP metadata and legacy API shims | HTTP-14, HTTP-15 | No page behavior depends on `transportBindings`, generated route manifests, dynamic catalog-discovered REST semantics, or compatibility-layer API shims |
 
-- `web/src/api/catalog.js` is already removed, but the interim replacement is still the checked-in `web/src/api/http-api.js` plus `web/src/api/catalog.api-spec.js` manifest layer rather than the emitted OpenAPI-generated draft API expected by this phase.
-- `HTTP-15` should cut browser services over to the generated client emitted by the preferred Python-based OpenAPI generator rather than preserving or extending the manifest-proxy runtime.
+- `HTTP-14` is satisfied because the removed `web/src/api/catalog.js` dynamic catalog proxy is no longer the semantic browser API entrypoint; current pages import `createApi()` from `web/src/api/http-api.js` instead.
+- `HTTP-15` is satisfied because page-facing services and pages under `modules/web_frontend/web/` now call draft-route methods on the generated API object rather than reasoning directly about msgbus `transportBindings`, control-catalog REST metadata, or generic envelope conventions.
+- `HTTP-16` remains active because the surviving `web/src/api/http-api.js`, `web/src/api/catalog.api-spec.js`, and `web/src/api/catalog-runtime.js` seam still encodes manifest-proxy concepts such as `proxyPath` and `bindingKind` even though browser pages no longer consume control-catalog metadata directly.
+- Completing `HTTP-16` should replace the manifest-proxy runtime with a generated draft client surface that encodes direct HTTP operations without preserving catalog-era route-manifest semantics as a compatibility layer.
 
 ## Phase F - Msgbus HTTP Metadata Retirement
 
@@ -268,6 +274,7 @@ Implementation structure guidance:
 - The control-plane removal findings and `HttpServerAdvanced` update constraints have already been folded into this backlog and must stay aligned as implementation continues.
 - Runtime control-catalog publication and msgbus HTTP transport metadata are removed production architecture; do not revive them as scaffolding for unfinished browser migration work.
 - Remaining browser migration work must land on explicit HTTP contracts or generated clients rather than on a checked-in successor manifest that preserves legacy route semantics.
+- Any leftover archival references or generated runtime-data artifacts that still mention `transportBindings` should be treated as non-production residue unless a live firmware, browser, or test path still consumes them.
 
 ## Phase G - Cleanup and Hardening
 

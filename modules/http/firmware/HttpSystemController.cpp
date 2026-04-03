@@ -180,8 +180,7 @@ HttpServerAdvanced::HandlerResult HttpSystemController::setGlobalBrightness(Json
     {
         const std::string message =
             "Field 'brightness' must be an integer from 0 to " + std::to_string(Color::MaxComponent);
-        return problemResponse(HttpServerAdvanced::HttpStatus::BadRequest(), "invalid_request",
-                               message);
+        return problemResponse(HttpServerAdvanced::HttpStatus::BadRequest(), "invalid_request", message);
     }
 
     if (result.outcome == HttpSystemMutationOutcome::Conflict)

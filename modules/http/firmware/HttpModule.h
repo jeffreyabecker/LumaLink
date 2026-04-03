@@ -27,6 +27,7 @@ class HttpRenderingMutationController;
 class HttpSystemService;
 class HttpCatalogService;
 class HttpPresetService;
+class HttpOpenApiController;
 class HttpSystemController;
 class HttpCatalogController;
 class HttpPresetController;
@@ -72,6 +73,7 @@ class HttpModule : public Module
     std::unique_ptr<HttpSystemService> systemService_{};
     std::unique_ptr<HttpCatalogService> catalogService_{};
     std::unique_ptr<HttpPresetService> presetService_{};
+    std::unique_ptr<HttpOpenApiController> openApiController_{};
     std::unique_ptr<HttpSystemController> systemController_{};
     std::unique_ptr<HttpCatalogController> catalogController_{};
     std::unique_ptr<HttpPresetController> presetController_{};

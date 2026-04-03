@@ -11,6 +11,7 @@
 #include "HostFsFixture.h"
 #include "modules/http/firmware/HttpCatalogController.h"
 #include "modules/http/firmware/HttpCatalogService.h"
+#include "modules/http/firmware/HttpOpenApiController.h"
 #include "modules/http/firmware/HttpPresetController.h"
 #include "modules/http/firmware/HttpPresetService.h"
 #include "modules/http/firmware/HttpSystemController.h"
@@ -23,6 +24,7 @@ using PicoLED::App;
 using PicoLED::AppDependencies;
 using PicoLED::HttpCatalogController;
 using PicoLED::HttpCatalogService;
+using PicoLED::HttpOpenApiController;
 using PicoLED::HttpPresetController;
 using PicoLED::HttpPresetService;
 using PicoLED::HttpSystemController;
@@ -207,11 +209,26 @@ void test_http_catalog_and_preset_routes_expose_expected_shapes()
     TEST_ASSERT_EQUAL_INT(404, removeMissing.statusCode);
 }
 
+void test_http_openapi_route_returns_emitted_contract_document()
+{
+    const HttpOpenApiController controller;
+    const HttpResponse response = captureResponse(controller.getOpenApiDocument());
+    TEST_ASSERT_EQUAL_INT(200, response.statusCode);
+
+    JsonDocument json;
+    JsonObjectConst root = parseResponseRoot(response, json);
+    TEST_ASSERT_EQUAL_STRING("3.1.0", root["openapi"] | "");
+    TEST_ASSERT_TRUE(root["paths"].is<JsonObjectConst>());
+    TEST_ASSERT_TRUE(root["paths"]["/api/openapi.json"].is<JsonObjectConst>());
+    TEST_ASSERT_TRUE(root["paths"]["/api/system/runtime"].is<JsonObjectConst>());
+}
+
 static int runUnitySuite()
 {
     UNITY_BEGIN();
     RUN_TEST(test_http_system_global_light_routes_return_committed_snapshot_and_accept_idempotent_writes);
     RUN_TEST(test_http_catalog_and_preset_routes_expose_expected_shapes);
+    RUN_TEST(test_http_openapi_route_returns_emitted_contract_document);
     return UNITY_END();
 }
 
