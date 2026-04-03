@@ -2,8 +2,7 @@
 .vscode/
 
 # LittleFS build artifacts
-data/www/assets/
-data/www/manifest.json
+data/www/
 
 # Node artifacts
 web/node_modules/

@@ -3,18 +3,15 @@ import '@modules/web_frontend/segments/page.css';
 
 import { createApi } from '@shell/api/index.js';
 import {
-  buildSegmentDefinitionPayload,
   createDuplicateSegmentDraft,
-  createSegmentDraft,
-  createSegmentDraftFromEntry,
   validateSegmentDraft,
 } from '@modules/web_frontend/segments/model.js';
+import { setSegmentActive } from '@modules/web_frontend/segments/service.js';
 import {
-  loadSegmentManagementSnapshot,
-  removeSegmentDefinition,
-  saveSegmentDefinition,
-  setSegmentActive,
-} from '@modules/web_frontend/segments/service.js';
+  createEmptySegmentManagementViewModel,
+  createSegmentManagementController,
+  getSelectedSegmentEntry,
+} from '@modules/web_frontend/settings/segments/workflow.js';
 
 function getPageRoot(documentRef = document)
 {
@@ -36,7 +33,6 @@ function getPageElements(root)
 {
   return {
     page: qs(root, '[data-segments-page]'),
-    hero: qs(root, '.segments-hero'),
     notice: qs(root, '[data-banner="notice"]'),
     error: qs(root, '[data-banner="error"]'),
     segmentsList: qs(root, '[data-region="segments-list"]'),
@@ -106,89 +102,6 @@ function setBanner(element, value)
   element.textContent = value || '';
 }
 
-function getSelectedEntry(state)
-{
-  if (!state.selectedSegmentKey)
-  {
-    return null;
-  }
-
-  return state.viewModel.segments.find((segment) => segment.key === state.selectedSegmentKey) ?? null;
-}
-
-function enterCreateMode(state)
-{
-  state.selectedSegmentKey = null;
-  state.editorMode = 'create';
-  state.draft = createSegmentDraft(state.viewModel.outputs);
-  state.notice = '';
-  state.error = '';
-}
-
-function selectSegment(state, segmentKey)
-{
-  const selected = state.viewModel.segments.find((segment) => segment.key === segmentKey) ?? null;
-  if (!selected)
-  {
-    return;
-  }
-
-  state.selectedSegmentKey = selected.key;
-  state.editorMode = 'edit';
-  state.draft = createSegmentDraftFromEntry(selected, state.viewModel.outputs);
-  state.notice = '';
-  state.error = '';
-}
-
-function syncDraftField(state, field, value)
-{
-  state.draft = {
-    ...state.draft,
-    [field]: value,
-  };
-}
-
-function syncRunField(state, index, field, value)
-{
-  state.draft = {
-    ...state.draft,
-    runs: state.draft.runs.map((run, runIndex) => {
-      if (runIndex !== index)
-      {
-        return run;
-      }
-
-      return {
-        ...run,
-        [field]: field === 'outputKey' ? value : Number(value),
-      };
-    }),
-  };
-}
-
-function addRun(state)
-{
-  const nextRun = {
-    outputKey: state.viewModel.outputs[0]?.id || '',
-    pixelStart: 0,
-    pixelLength: state.viewModel.outputs[0]?.length || 1,
-  };
-
-  state.draft = {
-    ...state.draft,
-    runs: [...state.draft.runs, nextRun],
-  };
-}
-
-function removeRun(state, index)
-{
-  const nextRuns = state.draft.runs.filter((_, runIndex) => runIndex !== index);
-  state.draft = {
-    ...state.draft,
-    runs: nextRuns.length > 0 ? nextRuns : [{ outputKey: state.viewModel.outputs[0]?.id || '', pixelStart: 0, pixelLength: 1 }],
-  };
-}
-
 function renderEmptyState(documentRef, text)
 {
   const empty = cloneTemplate(documentRef, 'segments-empty-template');
@@ -201,123 +114,173 @@ function renderEmptyState(documentRef, text)
   return empty;
 }
 
-function renderSummary(state)
+function getWorkflowState(state)
 {
-  if (state.elements.hero)
+  return state.controller.state;
+}
+
+function getViewModel(state)
+{
+  return getWorkflowState(state).viewModel ?? createEmptySegmentManagementViewModel();
+}
+
+function getSelectedEntry(state)
+{
+  const workflowState = getWorkflowState(state);
+  return getSelectedSegmentEntry(workflowState.snapshot, workflowState.selectionKey);
+}
+
+function clearFlash(state)
+{
+  state.flashNotice = '';
+  state.flashError = '';
+}
+
+function buildDefaultRun(state)
+{
+  const output = getViewModel(state).outputs[0] || {};
+  return {
+    outputKey: output.id || '',
+    pixelStart: 0,
+    pixelLength: output.length || 1,
+  };
+}
+
+function patchRuns(state, update)
+{
+  const draft = getWorkflowState(state).draft;
+  if (!draft)
   {
-    state.elements.hero.hidden = true;
+    return;
   }
 
-  setBanner(state.elements.notice, state.notice);
-  setBanner(state.elements.error, state.error);
+  const nextRuns = typeof update === 'function'
+    ? update(draft.runs.map((run) => ({ ...run })))
+    : Array.isArray(update)
+      ? update
+      : draft.runs;
+
+  clearFlash(state);
+  state.controller.dispatch('patchDraft', {
+    runs: nextRuns.length > 0 ? nextRuns : [buildDefaultRun(state)],
+  });
+}
+
+function renderSummary(state)
+{
+  const workflowState = getWorkflowState(state);
+  setBanner(state.elements.notice, state.flashNotice || workflowState.notice);
+  setBanner(state.elements.error, state.flashError || workflowState.error);
 }
 
 function renderSegmentsList(state)
 {
-  const { documentRef, elements } = state;
-  elements.segmentsList.replaceChildren();
+  const workflowState = getWorkflowState(state);
+  const viewModel = getViewModel(state);
+  state.elements.segmentsList.replaceChildren();
 
-  if (state.viewModel.segments.length === 0)
+  if (viewModel.segments.length === 0)
   {
-    const empty = renderEmptyState(documentRef, 'No segment definitions exist yet. Add a segment to curate the library and active render set.');
+    const empty = renderEmptyState(state.documentRef, 'No segment definitions exist yet. Add one to build the library and active render set.');
     if (empty)
     {
-      elements.segmentsList.appendChild(empty);
+      state.elements.segmentsList.appendChild(empty);
     }
     return;
   }
 
-  for (const segment of state.viewModel.segments)
-  {
-    const card = cloneTemplate(documentRef, 'segments-card-template');
+  viewModel.segments.forEach((segment) => {
+    const card = cloneTemplate(state.documentRef, 'segments-card-template');
     if (!card)
     {
-      continue;
+      return;
     }
 
     card.dataset.segmentKey = segment.key;
-    card.classList.toggle('is-selected', state.selectedSegmentKey === segment.key);
+    card.classList.toggle('is-selected', workflowState.selectionKey === segment.key);
 
     const checkbox = qs(card, '[data-action="toggle-active"]');
     if (checkbox)
     {
-      checkbox.checked = segment.renderState.active;
+      checkbox.checked = Boolean(segment.renderState.active);
     }
 
     setText(qs(card, '[data-field="title"]'), segment.title);
     setText(qs(card, '[data-field="key"]'), segment.key);
-    setText(qs(card, '[data-field="outputs"]'), segment.definition.outputSummary);
-    setText(qs(card, '[data-field="coverage"]'), segment.definition.coverageSummary);
-    setText(qs(card, '[data-field="active-summary"]'), segment.renderState.summary);
+    setText(qs(card, '[data-field="summary"]'), segment.definition.outputSummary || 'No output runs assigned.');
+    setText(qs(card, '[data-field="active-summary"]'), segment.renderState.summary || 'Inactive');
+    setText(qs(card, '[data-field="coverage-chip"]'), segment.definition.coverageSummary || 'Coverage unavailable');
 
-    const warnings = qs(card, '[data-field="warnings"]');
-    if (warnings)
+    const warningsChip = qs(card, '[data-field="warnings-chip"]');
+    if (warningsChip)
     {
-      warnings.hidden = segment.definition.outputWarnings.length === 0;
-      warnings.replaceChildren(...segment.definition.outputWarnings.map((warning) => {
-        const warningElement = documentRef.createElement('p');
-        warningElement.className = 'segments-error';
-        warningElement.textContent = warning;
-        return warningElement;
-      }));
+      const warningCount = Array.isArray(segment.definition.outputWarnings) ? segment.definition.outputWarnings.length : 0;
+      warningsChip.hidden = warningCount === 0;
+      warningsChip.textContent = `${warningCount} warning${warningCount === 1 ? '' : 's'}`;
     }
 
-    elements.segmentsList.appendChild(card);
-  }
+    state.elements.segmentsList.appendChild(card);
+  });
 }
 
-function renderRunOptions(state, select, selectedValue)
+function renderRunOptions(state, selectElement, selectedValue)
 {
-  select.replaceChildren();
+  const viewModel = getViewModel(state);
+  selectElement.replaceChildren();
 
-  for (const output of state.viewModel.outputs)
-  {
+  viewModel.outputs.forEach((output) => {
     const option = state.documentRef.createElement('option');
     option.value = output.id;
     option.textContent = output.length ? `${output.title} (${output.length}px)` : output.title;
     option.selected = output.id === selectedValue;
-    select.appendChild(option);
-  }
+    selectElement.appendChild(option);
+  });
 
-  if (selectedValue && !state.viewModel.outputs.some((output) => output.id === selectedValue))
+  if (selectedValue && !viewModel.outputs.some((output) => output.id === selectedValue))
   {
     const option = state.documentRef.createElement('option');
     option.value = selectedValue;
     option.textContent = `${selectedValue} (unavailable)`;
     option.selected = true;
-    select.appendChild(option);
+    selectElement.appendChild(option);
   }
 }
 
 function renderInspector(state)
 {
+  const workflowState = getWorkflowState(state);
   const selectedEntry = getSelectedEntry(state);
-  const isEditing = state.editorMode === 'edit' && Boolean(selectedEntry);
+  const isEditing = workflowState.mode === 'edit' && Boolean(selectedEntry);
 
-  state.elements.form.hidden = !state.draft;
-  state.elements.emptyEditor.hidden = Boolean(state.draft);
+  state.elements.emptyEditor.hidden = workflowState.mode !== 'empty';
+  state.elements.form.hidden = !(workflowState.mode === 'create' || workflowState.mode === 'edit');
 
-  if (!state.draft)
+  if (workflowState.mode === 'empty')
   {
-    state.elements.inspectorTitle.textContent = 'Select a segment';
-    state.elements.inspectorSubtitle.textContent = 'Choose a library entry or start a new definition.';
+    setText(state.elements.inspectorTitle, 'Select a segment');
+    setText(state.elements.inspectorSubtitle, 'Choose a library entry or start a new definition.');
     return;
   }
 
-  state.elements.inspectorTitle.textContent = isEditing ? `Edit ${selectedEntry.title}` : 'Create segment';
-  state.elements.inspectorSubtitle.textContent = 'Definition edits save to the catalog immediately. Active means the definition has a corresponding render-state entry.';
+  const draft = workflowState.draft;
+  setText(state.elements.inspectorTitle, isEditing ? selectedEntry.title : 'New segment');
+  setText(
+    state.elements.inspectorSubtitle,
+    isEditing
+      ? 'Definition edits save to the catalog immediately. Active stays controlled from the library list.'
+      : 'Create a definition first, then activate it from the library list when needed.'
+  );
 
-  state.elements.titleInput.value = state.draft.title;
-  state.elements.keyInput.value = state.draft.segmentKey;
+  state.elements.titleInput.value = draft?.title || '';
+  state.elements.keyInput.value = draft?.segmentKey || '';
   state.elements.keyInput.readOnly = isEditing;
-
   state.elements.runs.replaceChildren();
-  for (const [index, run] of state.draft.runs.entries())
-  {
+
+  draft?.runs?.forEach((run, index) => {
     const row = cloneTemplate(state.documentRef, 'segments-run-template');
     if (!row)
     {
-      continue;
+      return;
     }
 
     row.dataset.runIndex = String(index);
@@ -330,27 +293,29 @@ function renderInspector(state)
     {
       renderRunOptions(state, outputSelect, run.outputKey);
     }
+
     if (startInput)
     {
       startInput.value = String(run.pixelStart);
     }
+
     if (lengthInput)
     {
       lengthInput.value = String(run.pixelLength);
     }
+
     if (removeButton)
     {
-      removeButton.disabled = state.draft.runs.length <= 1;
+      removeButton.disabled = draft.runs.length <= 1;
     }
 
     state.elements.runs.appendChild(row);
-  }
+  });
 
-  state.elements.addRun.disabled = state.viewModel.outputs.length === 0;
-  state.elements.save.disabled = state.viewModel.outputs.length === 0;
-  state.elements.reset.disabled = false;
-  state.elements.duplicate.disabled = !selectedEntry;
-  state.elements.remove.disabled = !selectedEntry;
+  state.elements.addRun.disabled = getViewModel(state).outputs.length === 0;
+  state.elements.save.disabled = getViewModel(state).outputs.length === 0;
+  state.elements.duplicate.hidden = !isEditing;
+  state.elements.remove.hidden = !isEditing;
 }
 
 function render(state)
@@ -360,104 +325,241 @@ function render(state)
   renderInspector(state);
 }
 
-async function refreshState(state)
-{
-  state.snapshots = await loadSegmentManagementSnapshot(state.api);
-
-  const nextViewModel = state.snapshots?.viewModel ?? {};
-  state.viewModel = {
-    outputs: Array.isArray(nextViewModel.outputs) ? nextViewModel.outputs : [],
-    segments: Array.isArray(nextViewModel.segments) ? nextViewModel.segments : [],
-  };
-
-  if (state.selectedSegmentKey && !state.viewModel.segments.some((segment) => segment.key === state.selectedSegmentKey))
-  {
-    state.selectedSegmentKey = null;
-  }
-
-  if (state.editorMode === 'edit' && state.selectedSegmentKey)
-  {
-    const selectedEntry = getSelectedEntry(state);
-    state.draft = selectedEntry ? createSegmentDraftFromEntry(selectedEntry, state.viewModel.outputs) : null;
-  }
-  else if (!state.draft && state.viewModel.segments[0])
-  {
-    selectSegment(state, state.viewModel.segments[0].key);
-  }
-}
-
-async function stageActivation(state, segmentKey, active)
+async function updateActivation(state, segmentKey, active)
 {
   try
   {
+    clearFlash(state);
     await setSegmentActive(state.api, segmentKey, active);
-    state.notice = active
+    state.flashNotice = active
       ? `Activated ${segmentKey}.`
       : `Deactivated ${segmentKey}.`;
-    state.error = '';
-    await refreshState(state);
-    render(state);
+    await state.controller.dispatch('loadSnapshot', { reason: 'activation' });
   }
   catch (error)
   {
-    state.error = error instanceof Error ? error.message : 'Segment activation change failed.';
-    state.notice = '';
-    render(state);
+    state.flashError = error instanceof Error ? error.message : 'Segment activation change failed.';
   }
+
+  render(state);
 }
 
-async function saveDefinition(state)
+function bindEvents(state)
 {
-  const validationError = validateSegmentDraft(state.draft);
-  if (validationError)
-  {
-    state.error = validationError;
-    state.notice = '';
-    render(state);
-    return;
-  }
+  state.elements.startCreate.addEventListener('click', () => {
+    clearFlash(state);
+    state.controller.dispatch('startCreate');
+  });
 
-  try
-  {
-    const payload = buildSegmentDefinitionPayload(state.draft);
-    await saveSegmentDefinition(state.api, payload);
-    state.notice = state.editorMode === 'edit'
-      ? `Saved segment definition ${payload.segment.segmentKey}.`
-      : `Created segment definition ${payload.segment.segmentKey}.`;
-    state.error = '';
-    state.selectedSegmentKey = payload.segment.segmentKey;
-    state.editorMode = 'edit';
-    await refreshState(state);
-    render(state);
-  }
-  catch (error)
-  {
-    state.error = error instanceof Error ? error.message : 'Segment definition save failed.';
-    state.notice = '';
-    render(state);
-  }
+  state.elements.form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const draft = getWorkflowState(state).draft;
+    const validationError = validateSegmentDraft(draft);
+    if (validationError)
+    {
+      clearFlash(state);
+      state.flashError = validationError;
+      render(state);
+      return;
+    }
+
+    clearFlash(state);
+    await state.controller.dispatch('saveDraft');
+  });
+
+  state.elements.titleInput.addEventListener('input', (event) => {
+    clearFlash(state);
+    state.controller.dispatch('patchDraft', { title: event.target.value });
+  });
+
+  state.elements.keyInput.addEventListener('input', (event) => {
+    clearFlash(state);
+    state.controller.dispatch('patchDraft', { segmentKey: event.target.value });
+  });
+
+  state.elements.addRun.addEventListener('click', () => {
+    patchRuns(state, (runs) => [...runs, buildDefaultRun(state)]);
+  });
+
+  state.elements.runs.addEventListener('input', (event) => {
+    if (!(event.target instanceof Element))
+    {
+      return;
+    }
+
+    const row = event.target.closest('[data-run-index]');
+    if (!(row instanceof HTMLElement))
+    {
+      return;
+    }
+
+    const runIndex = Number.parseInt(row.dataset.runIndex || '-1', 10);
+    if (!Number.isInteger(runIndex) || runIndex < 0)
+    {
+      return;
+    }
+
+    const field = event.target.getAttribute('data-run-field');
+    if (!field)
+    {
+      return;
+    }
+
+    patchRuns(state, (runs) => runs.map((run, index) => {
+      if (index !== runIndex)
+      {
+        return run;
+      }
+
+      return {
+        ...run,
+        [field]: field === 'outputKey' ? event.target.value : Number(event.target.value),
+      };
+    }));
+  });
+
+  state.elements.runs.addEventListener('click', (event) => {
+    if (!(event.target instanceof Element))
+    {
+      return;
+    }
+
+    const removeButton = event.target.closest('[data-action="remove-run"]');
+    if (!(removeButton instanceof HTMLElement))
+    {
+      return;
+    }
+
+    const row = removeButton.closest('[data-run-index]');
+    if (!(row instanceof HTMLElement))
+    {
+      return;
+    }
+
+    const runIndex = Number.parseInt(row.dataset.runIndex || '-1', 10);
+    if (!Number.isInteger(runIndex) || runIndex < 0)
+    {
+      return;
+    }
+
+    patchRuns(state, (runs) => runs.filter((_, index) => index !== runIndex));
+  });
+
+  state.elements.reset.addEventListener('click', () => {
+    clearFlash(state);
+    state.controller.dispatch('resetDraft');
+  });
+
+  state.elements.duplicate.addEventListener('click', () => {
+    const selectedEntry = getSelectedEntry(state);
+    if (!selectedEntry)
+    {
+      return;
+    }
+
+    clearFlash(state);
+    state.controller.dispatch('startCreate', {
+      seed: createDuplicateSegmentDraft(selectedEntry, getViewModel(state).segments, getViewModel(state).outputs),
+    });
+  });
+
+  state.elements.remove.addEventListener('click', async () => {
+    const selectedEntry = getSelectedEntry(state);
+    if (!selectedEntry)
+    {
+      return;
+    }
+
+    const confirmed = globalThis.confirm?.(
+      `Delete segment definition '${selectedEntry.key}'? This also removes any committed active render-state entry for the same key.`
+    );
+    if (confirmed === false)
+    {
+      return;
+    }
+
+    clearFlash(state);
+    await state.controller.dispatch('deleteSelection');
+  });
+
+  state.elements.page.addEventListener('change', (event) => {
+    if (!(event.target instanceof Element))
+    {
+      return;
+    }
+
+    const activeToggle = event.target.closest('[data-action="toggle-active"]');
+    if (!(activeToggle instanceof HTMLInputElement))
+    {
+      return;
+    }
+
+    const card = activeToggle.closest('[data-segment-key]');
+    const segmentKey = card?.getAttribute('data-segment-key') || '';
+    if (segmentKey)
+    {
+      void updateActivation(state, segmentKey, activeToggle.checked);
+    }
+  });
+
+  state.elements.page.addEventListener('click', (event) => {
+    if (!(event.target instanceof Element))
+    {
+      return;
+    }
+
+    const inspectButton = event.target.closest('[data-action="inspect"]');
+    if (!(inspectButton instanceof HTMLElement))
+    {
+      return;
+    }
+
+    const card = inspectButton.closest('[data-segment-key]');
+    const selectionKey = card?.getAttribute('data-segment-key') || '';
+    if (selectionKey)
+    {
+      clearFlash(state);
+      state.controller.dispatch('selectEntry', { selectionKey });
+    }
+  });
 }
 
-async function removeDefinition(state)
+async function initializeSegmentsPage(documentRef = document)
 {
-  const selectedEntry = getSelectedEntry(state);
-  if (!selectedEntry)
+  const root = getPageRoot(documentRef);
+  if (!root)
   {
     return;
   }
 
-  const confirmed = globalThis.confirm?.(
-    `Delete segment definition '${selectedEntry.key}'? This also removes any committed active render-state entry for the same key.`
-  );
-  if (confirmed === false)
-  {
-    return;
-  }
+  root.setAttribute('aria-busy', 'true');
 
-  try
-  {
-    await removeSegmentDefinition(state.api, selectedEntry.key);
-    state.notice = `Deleted segment definition ${selectedEntry.key}.`;
+  const elements = getPageElements(root);
+  validatePageElements(elements);
+
+  const api = await createApi();
+  const controller = createSegmentManagementController(api);
+  const state = {
+    root,
+    documentRef,
+    elements,
+    api,
+    controller,
+    flashNotice: '',
+    flashError: '',
+  };
+
+  controller.store.addStartListener(() => render(state));
+  controller.store.addListener(() => render(state));
+
+  bindEvents(state);
+  render(state);
+  await controller.dispatch('loadSnapshot');
+  render(state);
+  root.removeAttribute('aria-busy');
+}
+
+initializeSegmentsPage();
     state.error = '';
     state.selectedSegmentKey = null;
     state.draft = null;

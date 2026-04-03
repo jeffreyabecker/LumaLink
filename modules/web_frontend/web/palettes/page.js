@@ -3,26 +3,19 @@ import '@modules/web_frontend/palettes/page.css';
 
 import { createApi } from '@shell/api/index.js';
 import {
-  readCachedPaletteManagementSnapshot,
-  writeCachedPaletteManagementSnapshot,
-} from '@modules/web_frontend/palettes/cache.js';
-import {
   buildPaletteGradient,
-  buildPaletteManagementViewModel,
-  buildStoppedPaletteRecordPayload,
   createDuplicateStoppedPaletteDraft,
-  createStoppedPaletteDraft,
-  createStoppedPaletteDraftFromEntry,
   parsePaletteStops,
   suggestStoppedPaletteId,
   validateStoppedPaletteDraft,
 } from '@modules/web_frontend/palettes/model.js';
+import { savePaletteCuration } from '@modules/web_frontend/palettes/service.js';
 import {
-  deleteStoppedPalette,
-  loadPaletteManagementSnapshot,
-  savePaletteCuration,
-  saveStoppedPalette,
-} from '@modules/web_frontend/palettes/service.js';
+  buildNextPaletteCuration,
+  createEmptyPaletteManagementViewModel,
+  createPaletteManagementController,
+  getSelectedPaletteEntry,
+} from '@modules/web_frontend/settings/palettes/workflow.js';
 
 function getPageRoot(documentRef = document)
 {
@@ -76,6 +69,7 @@ function getPageElements(root)
     readonlyCurated: qs(root, '[data-readonly="curated"]'),
     readonlyPreview: qs(root, '[data-readonly="preview"]'),
     readonlyParameters: qs(root, '[data-readonly="parameters"]'),
+    duplicateReadonly: qs(root, '[data-action="duplicate-readonly"]'),
   };
 }
 
@@ -150,42 +144,79 @@ function previewColorValue(encodedColor)
   return `#${rgb}`;
 }
 
+function renderEmptyState(documentRef, text)
+{
+  const empty = cloneTemplate(documentRef, 'palettes-empty-template');
+  if (!empty)
+  {
+    return null;
+  }
+
+  empty.textContent = text;
+  return empty;
+}
+
+function getWorkflowState(state)
+{
+  return state.controller.state;
+}
+
+function getViewModel(state)
+{
+  return getWorkflowState(state).viewModel ?? createEmptyPaletteManagementViewModel();
+}
+
+function getSelectedEntry(state)
+{
+  const workflowState = getWorkflowState(state);
+  return getSelectedPaletteEntry(workflowState.snapshot, workflowState.selectionKey);
+}
+
+function clearFlash(state)
+{
+  state.flashNotice = '';
+  state.flashError = '';
+}
+
+function syncStopRows(state)
+{
+  const workflowState = getWorkflowState(state);
+  const nextStops = workflowState.draft?.stops || '';
+
+  if (workflowState.mode === state.lastMode && nextStops === state.lastDraftStops)
+  {
+    return;
+  }
+
+  state.stopRows = buildStopRowsFromStops(nextStops);
+  state.lastDraftStops = nextStops;
+  state.lastMode = workflowState.mode;
+}
+
 function buildDraftKeyLabel(state, currentId = '')
 {
-  const existing = currentId
-    ? state.savedPalettes.filter((entry) => entry.id !== currentId)
-    : state.savedPalettes;
-  const suggested = suggestStoppedPaletteId(state.draft.displayName, existing, currentId);
-  if (state.draft.id)
+  const draft = getWorkflowState(state).draft;
+  const existingEntries = currentId
+    ? getViewModel(state).savedPalettes.filter((entry) => entry.id !== currentId)
+    : getViewModel(state).savedPalettes;
+  const suggested = suggestStoppedPaletteId(draft?.displayName, existingEntries, currentId);
+  if (draft?.id)
   {
-    return state.draft.id;
+    return draft.id;
   }
 
   return suggested || 'Generated on save';
 }
 
-function syncDraftStopsFromRows(state)
+function updatePreview(previewElement, gradient, generated = false)
 {
-  state.draft = {
-    ...state.draft,
-    stops: serializeStopRows(state.draftStopRows),
-  };
-}
+  if (!previewElement)
+  {
+    return;
+  }
 
-function updateDraftPreview(state)
-{
-  const parsed = parsePaletteStops(state.draft.stops);
-  updatePreview(state.elements.preview, buildPaletteGradient(state.draft.stops));
-
-  setText(
-    state.elements.stopsHint,
-    parsed.ok
-      ? `${parsed.stops.length} stop${parsed.stops.length === 1 ? '' : 's'} • ${parsed.normalized}`
-      : parsed.error
-  );
-
-  const selected = getSelectedEntry(state);
-  setText(state.elements.draftKey, buildDraftKeyLabel(state, selected?.kind === 'saved' ? selected.id : ''));
+  previewElement.style.backgroundImage = gradient;
+  previewElement.classList.toggle('is-generated', generated);
 }
 
 function createNextStopRow(stopRows)
@@ -207,20 +238,134 @@ function createNextStopRow(stopRows)
   };
 }
 
-function renderStopRows(state)
+function updateStopRows(state, update)
 {
-  state.elements.stopList.replaceChildren();
+  const nextRows = typeof update === 'function'
+    ? update(state.stopRows.map((row) => ({ ...row })))
+    : Array.isArray(update)
+      ? update
+      : state.stopRows;
+  const nextStops = serializeStopRows(nextRows);
 
-  for (const [index, stop] of state.draftStopRows.entries())
+  state.stopRows = nextRows;
+  state.lastDraftStops = nextStops;
+  clearFlash(state);
+  state.controller.dispatch('patchDraft', { stops: nextStops });
+}
+
+function renderSummary(state)
+{
+  const workflowState = getWorkflowState(state);
+  const viewModel = getViewModel(state);
+
+  setText(state.elements.savedCount, String(viewModel.savedCount ?? 0));
+  setText(state.elements.builtInCount, String(viewModel.builtInCount ?? 0));
+  setText(state.elements.availableCount, String(viewModel.curatedCount ?? 0));
+  setBanner(state.elements.notice, state.flashNotice || workflowState.notice);
+  setBanner(state.elements.error, state.flashError || workflowState.error);
+}
+
+function renderPaletteCards(state, entries, targetList, emptyText)
+{
+  const workflowState = getWorkflowState(state);
+  targetList.replaceChildren();
+
+  if (entries.length === 0)
   {
-    const row = cloneTemplate(state.documentRef, 'palette-stop-template');
-    if (!row)
+    const empty = renderEmptyState(state.documentRef, emptyText);
+    if (empty)
+    {
+      targetList.appendChild(empty);
+    }
+    return;
+  }
+
+  for (const entry of entries)
+  {
+    const card = cloneTemplate(state.documentRef, 'palette-card-template');
+    if (!card)
     {
       continue;
     }
 
-    row.dataset.stopIndex = String(index);
+    card.dataset.entryId = entry.entryId;
+    card.classList.toggle('is-selected', workflowState.selectionKey === entry.entryId);
 
+    setText(qs(card, '[data-field="title"]'), entry.displayName);
+    setText(qs(card, '[data-field="key"]'), entry.id);
+    setText(qs(card, '[data-field="summary"]'), entry.summary || (entry.kind === 'saved' ? 'Stopped palette' : 'Animated palette'));
+
+    const kindChip = qs(card, '[data-field="kind-chip"]');
+    if (kindChip)
+    {
+      kindChip.dataset.kind = entry.kind;
+      kindChip.textContent = entry.kind === 'saved' ? 'Saved' : 'Animated';
+    }
+
+    const curatedChip = qs(card, '[data-field="curated-chip"]');
+    if (curatedChip)
+    {
+      curatedChip.hidden = !entry.curated;
+    }
+
+    updatePreview(qs(card, '[data-field="preview"]'), entry.gradient, entry.kind === 'builtin');
+    targetList.appendChild(card);
+  }
+}
+
+function renderInspectorHeader(state)
+{
+  const workflowState = getWorkflowState(state);
+  const selectedEntry = getSelectedEntry(state);
+
+  if (workflowState.mode === 'empty')
+  {
+    setText(state.elements.inspectorTitle, 'Select a palette');
+    setText(state.elements.inspectorSubtitle, 'Choose a saved or animated entry, or start a new draft.');
+    state.elements.inspectorStateChip.dataset.tone = 'empty';
+    state.elements.inspectorStateChip.textContent = 'Empty';
+    return;
+  }
+
+  if (workflowState.mode === 'readonly' && selectedEntry)
+  {
+    setText(state.elements.inspectorTitle, selectedEntry.displayName);
+    setText(state.elements.inspectorSubtitle, 'Animated entries stay read-only here. Copy one into a saved draft to customize it.');
+    state.elements.inspectorStateChip.dataset.tone = 'builtin';
+    state.elements.inspectorStateChip.textContent = 'Animated';
+    return;
+  }
+
+  const isEditing = workflowState.mode === 'edit' && Boolean(selectedEntry);
+  setText(state.elements.inspectorTitle, isEditing ? selectedEntry.displayName : 'New palette');
+  setText(
+    state.elements.inspectorSubtitle,
+    isEditing
+      ? 'Edit stops and availability, then save the updated stopped palette.'
+      : 'Build a stopped palette draft and save it into the presets store.'
+  );
+  state.elements.inspectorStateChip.dataset.tone = isEditing ? 'saved' : 'draft';
+  state.elements.inspectorStateChip.textContent = isEditing ? 'Saved' : 'New draft';
+}
+
+function renderStopRows(state)
+{
+  const workflowState = getWorkflowState(state);
+  state.elements.stopList.replaceChildren();
+
+  if (workflowState.mode !== 'create' && workflowState.mode !== 'edit')
+  {
+    return;
+  }
+
+  state.stopRows.forEach((stop, index) => {
+    const row = cloneTemplate(state.documentRef, 'palette-stop-template');
+    if (!row)
+    {
+      return;
+    }
+
+    row.dataset.stopIndex = String(index);
     const indexInput = qs(row, '[data-stop-field="index"]');
     const colorPicker = qs(row, '[data-stop-field="color-picker"]');
     const colorInput = qs(row, '[data-stop-field="color"]');
@@ -243,181 +388,367 @@ function renderStopRows(state)
 
     if (removeButton)
     {
-      removeButton.hidden = state.draftStopRows.length <= 1;
+      removeButton.hidden = state.stopRows.length <= 1;
     }
 
     state.elements.stopList.appendChild(row);
-  }
-}
-
-function updatePreview(previewElement, gradient, generated = false)
-{
-  if (!previewElement)
-  {
-    return;
-  }
-
-  previewElement.style.backgroundImage = gradient;
-  previewElement.classList.toggle('is-generated', generated);
-}
-
-function getSelectedEntry(state)
-{
-  const entryId = String(state.selectedEntryId || '');
-  if (!entryId)
-  {
-    return null;
-  }
-
-  return state.viewModel.savedPalettes.find((entry) => entry.entryId === entryId)
-    ?? state.viewModel.builtInPalettes.find((entry) => entry.entryId === entryId)
-    ?? null;
-}
-
-function syncViewModel(state)
-{
-  state.viewModel = buildPaletteManagementViewModel(state.savedPalettes, state.builtInPalettes, state.curation);
-
-  if (state.selectedEntryId)
-  {
-    const selected = getSelectedEntry(state);
-    if (!selected)
-    {
-      state.selectedEntryId = '';
-      state.editorMode = 'create';
-      state.draft = createStoppedPaletteDraft();
-    }
-    else if (selected.kind === 'saved' && state.editorMode === 'edit')
-    {
-      state.draft = createStoppedPaletteDraftFromEntry(selected);
-      state.draftStopRows = buildStopRowsFromStops(state.draft.stops);
-    }
-  }
-}
-
-function applyCachedSnapshot(state, snapshot)
-{
-  state.savedPalettes = Array.isArray(snapshot?.savedPalettes) ? snapshot.savedPalettes : [];
-  state.curation = snapshot?.curation || { schemaVersion: 1, curatedSavedPaletteIds: [], curatedBuiltInPaletteIds: [] };
-  syncViewModel(state);
-}
-
-function applyLiveSnapshot(state, snapshot, selectionHint = state.selectedEntryId)
-{
-  state.savedPalettes = Array.isArray(snapshot?.savedPalettes) ? snapshot.savedPalettes : [];
-  state.builtInPalettes = Array.isArray(snapshot?.builtInPalettes) ? snapshot.builtInPalettes : [];
-  state.curation = snapshot?.curation || { schemaVersion: 1, curatedSavedPaletteIds: [], curatedBuiltInPaletteIds: [] };
-  syncViewModel(state);
-
-  if (selectionHint)
-  {
-    const nextSelection = state.viewModel.savedPalettes.find((entry) => entry.entryId === selectionHint)
-      ?? state.viewModel.builtInPalettes.find((entry) => entry.entryId === selectionHint)
-      ?? null;
-    if (nextSelection)
-    {
-      selectEntry(state, nextSelection.entryId);
-    }
-  }
-
-  writeCachedPaletteManagementSnapshot({
-    savedPalettes: state.savedPalettes,
-    curation: state.curation,
   });
 }
 
-function enterCreateMode(state)
+function renderEditableInspector(state)
 {
-  state.selectedEntryId = '';
-  state.editorMode = 'create';
-  state.draft = createStoppedPaletteDraft();
-  state.notice = '';
-  state.error = '';
-}
+  const workflowState = getWorkflowState(state);
+  const selectedEntry = getSelectedEntry(state);
+  const draft = workflowState.draft;
+  const isEditing = workflowState.mode === 'edit' && Boolean(selectedEntry);
 
-function selectEntry(state, entryId)
-{
-  state.selectedEntryId = entryId;
-  const selected = getSelectedEntry(state);
-  if (!selected)
+  state.elements.form.hidden = !(workflowState.mode === 'create' || workflowState.mode === 'edit');
+  if (state.elements.form.hidden)
   {
     return;
   }
 
-  state.notice = '';
-  state.error = '';
-  if (selected.kind === 'saved')
+  state.elements.nameInput.value = draft?.displayName || '';
+  state.elements.availableInput.checked = Boolean(draft?.curated);
+  setText(state.elements.draftKey, buildDraftKeyLabel(state, isEditing ? selectedEntry.id : ''));
+
+  const parsed = parsePaletteStops(draft?.stops || '');
+  updatePreview(state.elements.preview, buildPaletteGradient(draft?.stops || ''));
+  setText(
+    state.elements.stopsHint,
+    parsed.ok
+      ? `${parsed.stops.length} stop${parsed.stops.length === 1 ? '' : 's'} • ${parsed.normalized}`
+      : parsed.error
+  );
+
+  renderStopRows(state);
+  state.elements.duplicate.hidden = !isEditing;
+  state.elements.remove.hidden = !isEditing;
+}
+
+function renderReadonlyInspector(state)
+{
+  const workflowState = getWorkflowState(state);
+  const selectedEntry = getSelectedEntry(state);
+  state.elements.readonlyPanel.hidden = workflowState.mode !== 'readonly' || !selectedEntry;
+
+  if (state.elements.readonlyPanel.hidden)
   {
-    state.editorMode = 'edit';
-    state.draft = createStoppedPaletteDraftFromEntry(selected);
     return;
   }
 
-  state.editorMode = 'builtin';
-}
+  setText(state.elements.readonlyName, selectedEntry.displayName);
+  setText(state.elements.readonlyKey, selectedEntry.id);
+  setText(state.elements.readonlySummary, selectedEntry.summary || 'Animated palette');
+  state.elements.readonlyCurated.checked = Boolean(selectedEntry.curated);
+  updatePreview(state.elements.readonlyPreview, selectedEntry.gradient, true);
 
-function renderSummary(state)
-{
-  setText(state.elements.savedCount, String(state.viewModel.savedCount));
-  setText(state.elements.builtInCount, String(state.viewModel.builtInCount));
-  setText(state.elements.availableCount, String(state.viewModel.curatedCount));
-  setBanner(state.elements.notice, state.notice);
-  setBanner(state.elements.error, state.error);
-}
-
-function renderEmptyState(documentRef, text)
-{
-  const empty = cloneTemplate(documentRef, 'palettes-empty-template');
-  if (!empty)
+  state.elements.readonlyParameters.replaceChildren();
+  if (Array.isArray(selectedEntry.parameters) && selectedEntry.parameters.length > 0)
   {
-    return null;
+    selectedEntry.parameters.forEach((parameter) => {
+      const item = state.documentRef.createElement('li');
+      item.textContent = `${parameter.displayName || parameter.id || 'Parameter'} · ${parameter.type || 'value'}`;
+      state.elements.readonlyParameters.appendChild(item);
+    });
   }
-
-  empty.textContent = text;
-  return empty;
+  else
+  {
+    const item = state.documentRef.createElement('li');
+    item.textContent = 'This animated palette does not expose runtime parameters.';
+    state.elements.readonlyParameters.appendChild(item);
+  }
 }
 
-function renderPaletteCards(state, entries, targetList, emptyText)
+function renderInspector(state)
 {
-  targetList.replaceChildren();
+  const workflowState = getWorkflowState(state);
+  renderInspectorHeader(state);
 
-  if (entries.length === 0)
+  state.elements.emptyEditor.hidden = workflowState.mode !== 'empty';
+  state.elements.form.hidden = true;
+  state.elements.readonlyPanel.hidden = true;
+
+  if (workflowState.mode === 'create' || workflowState.mode === 'edit')
   {
-    const empty = renderEmptyState(state.documentRef, emptyText);
-    if (empty)
-    {
-      targetList.appendChild(empty);
-    }
+    renderEditableInspector(state);
     return;
   }
 
-  for (const entry of entries)
+  if (workflowState.mode === 'readonly')
   {
-    const card = cloneTemplate(state.documentRef, 'palette-card-template');
-    if (!card)
+    renderReadonlyInspector(state);
+  }
+}
+
+function render(state)
+{
+  syncStopRows(state);
+  renderSummary(state);
+  renderPaletteCards(state, getViewModel(state).savedPalettes, state.elements.savedList, 'No saved palettes yet. Add one to start curating stopped palettes.');
+  renderPaletteCards(state, getViewModel(state).builtInPalettes, state.elements.builtInList, 'No animated palette catalog entries are available right now.');
+  renderInspector(state);
+}
+
+async function updateSelectedAvailability(state, curated)
+{
+  const workflowState = getWorkflowState(state);
+  const selectedEntry = getSelectedEntry(state);
+  if (!selectedEntry)
+  {
+    return;
+  }
+
+  try
+  {
+    clearFlash(state);
+    await savePaletteCuration(
+      state.api,
+      buildNextPaletteCuration(workflowState.snapshot?.curation, selectedEntry, curated)
+    );
+    state.flashNotice = curated
+      ? `Made '${selectedEntry.displayName}' available on Home.`
+      : `Removed '${selectedEntry.displayName}' from Home availability.`;
+    await state.controller.dispatch('loadSnapshot', { reason: 'curation' });
+  }
+  catch (error)
+  {
+    state.flashError = error instanceof Error ? error.message : 'Unable to update palette availability.';
+  }
+
+  render(state);
+}
+
+function bindEvents(state)
+{
+  state.elements.startCreate.addEventListener('click', () => {
+    clearFlash(state);
+    state.controller.dispatch('startCreate');
+  });
+
+  state.elements.refresh.addEventListener('click', async () => {
+    clearFlash(state);
+    await state.controller.dispatch('loadSnapshot', { reason: 'manual' });
+  });
+
+  state.elements.form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const draft = getWorkflowState(state).draft;
+    const validationError = validateStoppedPaletteDraft(draft);
+    if (validationError)
     {
-      continue;
+      clearFlash(state);
+      state.flashError = validationError;
+      render(state);
+      return;
     }
 
-    card.dataset.entryId = entry.entryId;
-    card.classList.toggle('is-selected', state.selectedEntryId === entry.entryId);
+    clearFlash(state);
+    await state.controller.dispatch('saveDraft');
+  });
 
-    setText(qs(card, '[data-field="title"]'), entry.displayName);
-    setText(qs(card, '[data-field="key"]'), entry.id);
-    setText(qs(card, '[data-field="summary"]'), entry.summary);
+  state.elements.nameInput.addEventListener('input', (event) => {
+    clearFlash(state);
+    state.controller.dispatch('patchDraft', { displayName: event.target.value });
+  });
 
-    const kindChip = qs(card, '[data-field="kind-chip"]');
-    if (kindChip)
+  state.elements.availableInput.addEventListener('change', (event) => {
+    clearFlash(state);
+    state.controller.dispatch('patchDraft', { curated: event.target.checked });
+  });
+
+  state.elements.addStop.addEventListener('click', () => {
+    updateStopRows(state, (stopRows) => [...stopRows, createNextStopRow(stopRows)]);
+  });
+
+  state.elements.stopList.addEventListener('input', (event) => {
+    if (!(event.target instanceof Element))
     {
-      kindChip.dataset.kind = entry.kind;
-      kindChip.textContent = entry.kind === 'saved' ? 'Saved' : 'Animated';
+      return;
     }
 
-    const curatedToggle = qs(card, '[data-action="toggle-curated"]');
-    if (curatedToggle)
+    const row = event.target.closest('[data-stop-index]');
+    if (!(row instanceof HTMLElement))
     {
-      curatedToggle.checked = entry.curated;
+      return;
     }
+
+    const rowIndex = Number.parseInt(row.dataset.stopIndex || '-1', 10);
+    if (!Number.isInteger(rowIndex) || rowIndex < 0)
+    {
+      return;
+    }
+
+    const field = event.target.getAttribute('data-stop-field');
+    if (!field)
+    {
+      return;
+    }
+
+    updateStopRows(state, (stopRows) => stopRows.map((stop, index) => {
+      if (index !== rowIndex)
+      {
+        return stop;
+      }
+
+      if (field === 'color-picker')
+      {
+        return { ...stop, color: normalizeStopRowColor(event.target.value) };
+      }
+
+      if (field === 'color')
+      {
+        return { ...stop, color: normalizeStopRowColor(event.target.value) };
+      }
+
+      return { ...stop, index: String(event.target.value || '').trim() };
+    }));
+  });
+
+  state.elements.stopList.addEventListener('click', (event) => {
+    if (!(event.target instanceof Element))
+    {
+      return;
+    }
+
+    const removeButton = event.target.closest('[data-action="remove-stop"]');
+    if (!(removeButton instanceof HTMLElement))
+    {
+      return;
+    }
+
+    const row = removeButton.closest('[data-stop-index]');
+    if (!(row instanceof HTMLElement))
+    {
+      return;
+    }
+
+    const rowIndex = Number.parseInt(row.dataset.stopIndex || '-1', 10);
+    if (!Number.isInteger(rowIndex) || rowIndex < 0)
+    {
+      return;
+    }
+
+    updateStopRows(state, (stopRows) => {
+      const nextRows = stopRows.filter((_, index) => index !== rowIndex);
+      return nextRows.length > 0 ? nextRows : defaultStopRows();
+    });
+  });
+
+  state.elements.reset.addEventListener('click', () => {
+    clearFlash(state);
+    state.controller.dispatch('resetDraft');
+  });
+
+  state.elements.duplicate.addEventListener('click', () => {
+    const selectedEntry = getSelectedEntry(state);
+    if (!selectedEntry)
+    {
+      return;
+    }
+
+    clearFlash(state);
+    state.controller.dispatch('startCreate', {
+      seed: createDuplicateStoppedPaletteDraft(selectedEntry, getViewModel(state).savedPalettes),
+    });
+  });
+
+  state.elements.duplicateReadonly.addEventListener('click', () => {
+    const selectedEntry = getSelectedEntry(state);
+    if (!selectedEntry)
+    {
+      return;
+    }
+
+    clearFlash(state);
+    state.controller.dispatch('startCreate', {
+      seed: createDuplicateStoppedPaletteDraft(selectedEntry, getViewModel(state).savedPalettes),
+    });
+  });
+
+  state.elements.remove.addEventListener('click', async () => {
+    const selectedEntry = getSelectedEntry(state);
+    if (!selectedEntry)
+    {
+      return;
+    }
+
+    const confirmed = globalThis.confirm?.(`Delete palette '${selectedEntry.displayName || selectedEntry.id}'?`);
+    if (confirmed === false)
+    {
+      return;
+    }
+
+    clearFlash(state);
+    await state.controller.dispatch('deleteSelection');
+  });
+
+  state.elements.readonlyCurated.addEventListener('change', async (event) => {
+    await updateSelectedAvailability(state, event.target.checked);
+  });
+
+  state.elements.page.addEventListener('click', (event) => {
+    if (!(event.target instanceof Element))
+    {
+      return;
+    }
+
+    const inspectButton = event.target.closest('[data-action="inspect"]');
+    if (!(inspectButton instanceof HTMLElement))
+    {
+      return;
+    }
+
+    const card = inspectButton.closest('[data-entry-id]');
+    const entryId = card?.getAttribute('data-entry-id') || '';
+    if (entryId)
+    {
+      clearFlash(state);
+      state.controller.dispatch('selectEntry', { selectionKey: entryId });
+    }
+  });
+}
+
+async function initializePalettePage(documentRef = document)
+{
+  const root = getPageRoot(documentRef);
+  if (!root)
+  {
+    return;
+  }
+
+  root.setAttribute('aria-busy', 'true');
+
+  const elements = getPageElements(root);
+  validatePageElements(elements);
+
+  const api = await createApi();
+  const controller = createPaletteManagementController(api);
+  const state = {
+    root,
+    documentRef,
+    elements,
+    api,
+    controller,
+    flashNotice: '',
+    flashError: '',
+    stopRows: defaultStopRows(),
+    lastDraftStops: '',
+    lastMode: '',
+  };
+
+  controller.store.addStartListener(() => render(state));
+  controller.store.addListener(() => render(state));
+
+  bindEvents(state);
+  render(state);
+  await controller.dispatch('hydrateFromCache');
+  await controller.dispatch('loadSnapshot');
+  render(state);
+  root.removeAttribute('aria-busy');
+}
+
+initializePalettePage();
 
     const preview = qs(card, '[data-field="preview"]');
     updatePreview(preview, entry.gradient, entry.kind === 'builtin');

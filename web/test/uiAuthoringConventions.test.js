@@ -42,6 +42,7 @@ test('app shell compact utilities keep accessible labels for icon-led actions', 
 test('representative settings pages keep add CTAs in the primary region and expose explicit empty detail states', () => {
   const landingPage = readRepoFile('modules/web_frontend/web/index.html');
   const outputsPage = readRepoFile('modules/web_frontend/web/settings/outputs/index.html');
+  const palettesPage = readRepoFile('modules/web_frontend/web/settings/palettes/index.html');
   const scenesPage = readRepoFile('modules/web_frontend/web/settings/scenes/index.html');
   const segmentsPage = readRepoFile('modules/web_frontend/web/settings/segments/index.html');
 
@@ -58,6 +59,18 @@ test('representative settings pages keep add CTAs in the primary region and expo
   assert.match(outputsPage, />Save<\/span>/);
   assert.match(outputsPage, />Open<\/span>/);
   assert.doesNotMatch(outputsPage, />Add output<|>Create output<|>Inspect or edit</);
+
+  assert.match(
+    palettesPage,
+    /<section class="palettes-list">[\s\S]*data-action="start-create"[\s\S]*<section class="palettes-inspector">/
+  );
+  assert.match(palettesPage, /<form class="palettes-editor-form" data-role="palette-form" hidden>/);
+  assert.match(palettesPage, /data-editor="empty" hidden>Select a palette from the library or start a new draft\.<\/div>/);
+  assert.match(palettesPage, />Add<\/span>/);
+  assert.match(palettesPage, />Save<\/span>/);
+  assert.match(palettesPage, />Copy<\/span>/);
+  assert.match(palettesPage, />Open<\/span>/);
+  assert.doesNotMatch(palettesPage, />Add palette<|>Save palette<|>Inspect/);
 
   assert.match(
     scenesPage,
@@ -77,6 +90,11 @@ test('representative settings pages keep add CTAs in the primary region and expo
   );
   assert.match(segmentsPage, /<form data-role="segment-form" hidden>/);
   assert.match(segmentsPage, /data-editor="empty">Select a segment from the library or start a new definition\.<\/div>/);
+  assert.match(segmentsPage, />Add<\/span>/);
+  assert.match(segmentsPage, />Save<\/span>/);
+  assert.match(segmentsPage, />Copy<\/span>/);
+  assert.match(segmentsPage, />Open<\/span>/);
+  assert.doesNotMatch(segmentsPage, />Add segment<|>Inspect segment definition<|>Inspect<\/span>/);
 });
 
 test('shared and representative page styles keep action groups flexible instead of rigid by default', () => {
@@ -97,5 +115,11 @@ test('shared and representative page styles keep action groups flexible instead 
   assert.match(scenesStyles, /\.scenes-toolbar,[\s\S]*\.scenes-card-chips[\s\S]*flex-wrap: wrap;/);
   assert.doesNotMatch(scenesStyles, /@media \(max-width: 720px\)[\s\S]*flex-direction: column/);
   assert.match(palettesStyles, /\.palettes-inspector-actions[\s\S]*flex-wrap: wrap;/);
+  assert.match(palettesStyles, /\.palettes-card-chips[\s\S]*flex-wrap: wrap;/);
+  assert.doesNotMatch(palettesStyles, /@media \(max-width: 720px\)[\s\S]*flex-direction: column/);
+  assert.doesNotMatch(palettesStyles, /@media \(max-width: 720px\)[\s\S]*width: 100%/);
   assert.match(segmentsStyles, /\.segments-inspector-actions[\s\S]*flex-wrap: wrap;/);
+  assert.match(segmentsStyles, /\.segments-card-topline[\s\S]*flex-wrap: wrap;/);
+  assert.doesNotMatch(segmentsStyles, /@media \(max-width: 720px\)[\s\S]*flex-direction: column/);
+  assert.doesNotMatch(segmentsStyles, /@media \(max-width: 720px\)[\s\S]*width: 100%/);
 });
