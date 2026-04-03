@@ -1,11 +1,18 @@
 #include "modules/http/firmware/HttpModule.h"
 
+#include <chrono>
 #include <string>
+#include <thread>
 
 #include "kernel/Tasks.h"
 #include "observability/Logger.h"
 #include "platform/IHttpServer.h"
 #include "platform/ITransportFactory.h"
+
+#if PICOLED_PLATFORM_ARDUINO
+#include <FreeRTOS.h>
+#include <task.h>
+#endif
 
 namespace PicoLED
 {
@@ -14,6 +21,27 @@ namespace
 {
 
 constexpr uint16_t HttpModuleRank = 50;
+constexpr std::string_view HttpServerTaskName = "http.server";
+constexpr std::string_view HttpServerTaskOwner = "http";
+
+#ifndef PICOLED_HTTP_SERVER_TASK_STACK_SIZE
+#define PICOLED_HTTP_SERVER_TASK_STACK_SIZE (4096)
+#endif
+static constexpr uint32_t HttpServerTaskStackSize = PICOLED_HTTP_SERVER_TASK_STACK_SIZE;
+
+#ifndef PICOLED_HTTP_SERVER_TASK_PRIORITY
+#define PICOLED_HTTP_SERVER_TASK_PRIORITY (2)
+#endif
+static constexpr uint32_t HttpServerTaskPriority = PICOLED_HTTP_SERVER_TASK_PRIORITY;
+
+void pauseServerLoop()
+{
+#if PICOLED_PLATFORM_ARDUINO
+    vTaskDelay(pdMS_TO_TICKS(10));
+#elif PICOLED_PLATFORM_NATIVE
+    std::this_thread::sleep_for(std::chrono::milliseconds(10));
+#endif
+}
 
 } // namespace
 
@@ -24,6 +52,11 @@ HttpModule::HttpModule() : Module(ModuleName, HttpModuleRank, false)
 bool HttpModule::initialize(ServiceRegistry& services)
 {
     refreshDependencies(services);
+    if (!ensureServer(services))
+    {
+        return false;
+    }
+
     publishServices(services);
     return true;
 }
@@ -31,6 +64,11 @@ bool HttpModule::initialize(ServiceRegistry& services)
 bool HttpModule::configure(ServiceRegistry& services)
 {
     refreshDependencies(services);
+    if (!ensureServer(services))
+    {
+        return false;
+    }
+
     publishServices(services);
     return true;
 }
@@ -38,11 +76,28 @@ bool HttpModule::configure(ServiceRegistry& services)
 bool HttpModule::start(ServiceRegistry& services)
 {
     refreshDependencies(services);
+    if (!ensureServer(services))
+    {
+        return false;
+    }
+
+    if (!ensureServerTask())
+    {
+        return false;
+    }
+
+    if (!serverStarted_)
+    {
+        server_->begin();
+        serverStarted_ = true;
+    }
+
     publishServices(services);
 
     if (logger_ != nullptr)
     {
-        logger_->info("HTTP rebuild skeleton active without route registration",
+        logger_->info(std::string("HTTP server bootstrap ready on port ") +
+                          std::to_string(listenPort_ == nullptr ? 0U : *listenPort_),
                       std::string("module:") + std::string(ModuleName));
     }
 
@@ -51,7 +106,64 @@ bool HttpModule::start(ServiceRegistry& services)
 
 void HttpModule::shutdown(ServiceRegistry& services)
 {
+    if (serverStarted_ && server_ != nullptr)
+    {
+        server_->end();
+        serverStarted_ = false;
+    }
+
+    server_.reset();
     publishServices(services);
+}
+
+bool HttpModule::ensureServer(ServiceRegistry& services)
+{
+    if (server_ != nullptr)
+    {
+        publishServices(services);
+        return true;
+    }
+
+    if (transportFactory_ == nullptr || listenPort_ == nullptr)
+    {
+        publishServices(services);
+        return false;
+    }
+
+    std::unique_ptr<IServerTransport> transport = transportFactory_->createServer(*listenPort_);
+    if (transport == nullptr)
+    {
+        publishServices(services);
+        return false;
+    }
+
+    server_ = std::make_unique<FriendlyHttpServer>(std::move(transport));
+    publishServices(services);
+    return true;
+}
+
+bool HttpModule::ensureServerTask()
+{
+    if (taskRegistered_)
+    {
+        return true;
+    }
+
+    if (tasks_ == nullptr)
+    {
+        return false;
+    }
+
+    if (tasks_->hasTask(HttpServerTaskName))
+    {
+        taskRegistered_ = true;
+        return true;
+    }
+
+    taskRegistered_ = tasks_->registerTask(
+        std::string(HttpServerTaskName), std::string(HttpServerTaskOwner), [this](std::stop_token stopToken)
+        { serviceServer(stopToken); }, HttpServerTaskStackSize, HttpServerTaskPriority, KernelTaskCore::Core0);
+    return taskRegistered_;
 }
 
 void HttpModule::refreshDependencies(ServiceRegistry& services)
@@ -62,10 +174,24 @@ void HttpModule::refreshDependencies(ServiceRegistry& services)
     listenPort_ = services.find<uint16_t>(ServiceRegistry::HttpListenPortServiceTag);
 }
 
-void HttpModule::publishServices(ServiceRegistry& services) const
+void HttpModule::publishServices(ServiceRegistry& services)
 {
-    services.set(ServiceRegistry::HttpServerServiceTag, static_cast<HttpServer*>(nullptr));
-    services.set(ServiceRegistry::HttpServerConfigServiceTag, static_cast<HttpServerConfig*>(nullptr));
+    services.set(ServiceRegistry::HttpServerServiceTag, static_cast<HttpServer*>(server_.get()));
+    services.set(ServiceRegistry::HttpServerConfigServiceTag,
+                 server_ == nullptr ? static_cast<HttpServerConfig*>(nullptr) : &server_->cfg());
+}
+
+void HttpModule::serviceServer(std::stop_token stopToken)
+{
+    while (!stopToken.stop_requested())
+    {
+        if (server_ != nullptr)
+        {
+            server_->handleClient();
+        }
+
+        pauseServerLoop();
+    }
 }
 
 } // namespace PicoLED

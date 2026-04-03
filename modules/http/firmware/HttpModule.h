@@ -1,8 +1,11 @@
 #pragma once
 
 #include <cstdint>
+#include <memory>
+#include <stop_token>
 
 #include "module/Module.h"
+#include "platform/IHttpServer.h"
 
 namespace PicoLED
 {
@@ -24,13 +27,19 @@ class HttpModule : public Module
     void shutdown(ServiceRegistry& services) override;
 
   private:
+    bool ensureServer(ServiceRegistry& services);
+    bool ensureServerTask();
     void refreshDependencies(ServiceRegistry& services);
-    void publishServices(ServiceRegistry& services) const;
+    void publishServices(ServiceRegistry& services);
+    void serviceServer(std::stop_token stopToken);
 
     Logger* logger_ = nullptr;
     ITransportFactory* transportFactory_ = nullptr;
     Tasks* tasks_ = nullptr;
     uint16_t* listenPort_ = nullptr;
+    std::unique_ptr<FriendlyHttpServer> server_{};
+    bool taskRegistered_ = false;
+    bool serverStarted_ = false;
 };
 
 } // namespace PicoLED
