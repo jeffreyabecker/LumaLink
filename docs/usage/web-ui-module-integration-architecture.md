@@ -42,7 +42,7 @@ The frontend build is derived from a small set of authoritative inputs.
 
 - Shared shell code lives under `web/src/`.
 - Module-owned frontend code lives under `modules/<module-name>/web/`.
-- `web/generated/` is reserved for generated integration artifacts, not as a module ownership location.
+- `web/build-generated/` is reserved for build-only generated integration artifacts, not as a module ownership location.
 - Module-owned runtime code should import shell-owned shared code through the stable `@shell/...` alias and module-owned code through `@modules/<module-name>/...` aliases instead of walking relative paths across ownership boundaries.
 
 ### Build Tooling
@@ -501,26 +501,10 @@ Suggested generated shape:
       "phoneNav": "bottom"
     },
     {
-      "id": "root.effects",
-      "destinationId": "effects",
-      "label": "Effects",
-      "order": 20,
-      "shellArea": "primary",
-      "phoneNav": "bottom"
-    },
-    {
-      "id": "root.library",
-      "destinationId": "library",
-      "label": "Library",
-      "order": 50,
-      "shellArea": "primary",
-      "phoneNav": "bottom"
-    },
-    {
       "id": "root.settings",
       "destinationId": "settings",
       "label": "Settings",
-      "order": 60,
+      "order": 20,
       "shellArea": "settings",
       "phoneNav": "more"
     },
@@ -528,7 +512,7 @@ Suggested generated shape:
       "id": "root.tools",
       "destinationId": "tools",
       "label": "Tools",
-      "order": 70,
+      "order": 30,
       "shellArea": "primary",
       "phoneNav": "more"
     }
@@ -807,9 +791,9 @@ Inappropriate runtime responsibilities:
 
 As the frontend grows, prefer explicit generated artifacts such as:
 
-- `web/generated/module-aliases.generated.json`
-- `web/generated/navigation.generated.json`
-- `web/generated/page-inputs.generated.json`
+- `web/build-generated/module-aliases.generated.json`
+- `web/build-generated/navigation.generated.json`
+- `web/build-generated/page-inputs.generated.json`
 - transformed HTML entry pages such as `index.html` and future module-owned page outputs
 
 Exact filenames may evolve, but the architectural rule should stay the same: frontend composition metadata is generated before the bundle is built.

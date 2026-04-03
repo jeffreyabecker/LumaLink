@@ -13,7 +13,7 @@ import { createShellHtmlPlugin } from './build/shellHtml.js';
 function loadModuleAliases()
 {
   const repoRoot = path.resolve(__dirname, '..');
-  const generatedAliasesPath = path.resolve(__dirname, 'generated/module-aliases.generated.json');
+  const generatedAliasesPath = path.resolve(__dirname, 'build-generated/module-aliases.generated.json');
   const aliases = [
     {
       find: '@shell',

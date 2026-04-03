@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta name="picoled:shell-template" content="app-shell" />
+  <meta name="picoled:nav-root" content="root.home" />
+  <meta name="picoled:current-page" content="home.overview" />
+  <meta name="picoled:nav-label" content="Overview" />
+  <meta name="picoled:nav-order" content="10" />
+  <title>PicoLED Home</title>
+</head>
+<body>
+  <main id="app" data-shell-slot="page">
+    <section class="web-landing">
+      <h1 class="web-landing__title">PicoLED browser shell</h1>
+      <p class="web-landing__body">The landing page now lives in the web_frontend module and participates in the normal shell transform pipeline.</p>
+    </section>
+  </main>
+  <script type="module">
+    import '@modules/web_frontend/landingPage.js';
+  </script>
+</body>
+</html>

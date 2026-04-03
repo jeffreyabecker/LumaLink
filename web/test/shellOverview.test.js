@@ -145,7 +145,7 @@ test('readShellOverview writes global light state into session storage after a l
 });
 
 
-test('readShellOverview reuses cached global light state for later page loads in the same session', async () => {
+test('readShellOverview prefers live global light state even when session cache is populated', async () => {
   const storage = createStorageStub();
   writeCachedShellGlobalLight({
     power: 'on',
@@ -166,14 +166,18 @@ test('readShellOverview reuses cached global light state for later page loads in
       };
     }
 
-    throw new Error(`Unexpected fetch for ${url}`);
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({ power: 'off', brightness: 24, brightnessRange: { min: 0, max: 255 } })
+    };
   };
 
   const overview = await readShellOverview(fetchImpl, { storage });
 
-  assert.deepEqual(fetchCalls, ['/api/system/runtime']);
-  assert.equal(overview.globalLight.power, 'on');
-  assert.equal(overview.globalLight.brightness, 96);
+  assert.deepEqual([...fetchCalls].sort(), ['/api/system/global-light', '/api/system/runtime']);
+  assert.equal(overview.globalLight.power, 'off');
+  assert.equal(overview.globalLight.brightness, 24);
 });
 
 

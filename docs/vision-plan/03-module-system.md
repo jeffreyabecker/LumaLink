@@ -7,7 +7,7 @@ Module enablement and registration are config-driven.
 - `modules.json` at repo root is the global module list and enablement source.
 - Each module directory provides `module.json` metadata.
 - `tools/gen_module_list.py` reads both files and generates `src/module/ModuleRegistry.h`.
-- `tools/gen_web_module_aliases.py` generates `web/generated/module-aliases.generated.json` for Vite alias resolution.
+- `tools/gen_web_module_aliases.py` generates `web/build-generated/module-aliases.generated.json` for Vite alias resolution.
 
 `modules.json` entries support both local module paths and external git sources:
 

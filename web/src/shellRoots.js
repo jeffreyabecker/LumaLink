@@ -8,26 +8,10 @@ export const shellRootDefinitions = Object.freeze([
     phoneNav: 'bottom'
   },
   {
-    id: 'root.effects',
-    destinationId: 'effects',
-    label: 'Effects',
-    order: 20,
-    shellArea: 'primary',
-    phoneNav: 'bottom'
-  },
-  {
-    id: 'root.library',
-    destinationId: 'library',
-    label: 'Library',
-    order: 50,
-    shellArea: 'primary',
-    phoneNav: 'bottom'
-  },
-  {
     id: 'root.settings',
     destinationId: 'settings',
     label: 'Settings',
-    order: 60,
+    order: 20,
     shellArea: 'settings',
     phoneNav: 'more'
   },
@@ -35,14 +19,21 @@ export const shellRootDefinitions = Object.freeze([
     id: 'root.tools',
     destinationId: 'tools',
     label: 'Tools',
-    order: 70,
+    order: 30,
     shellArea: 'primary',
     phoneNav: 'more'
   }
 ]);
 
+const shellRootLookup = new Map(shellRootDefinitions.map((root) => [root.id, root]));
+
 export function buildShellRootLookup(roots = shellRootDefinitions)
 {
+  if (roots === shellRootDefinitions)
+  {
+    return shellRootLookup;
+  }
+
   return new Map((roots ?? []).map((root) => [root.id, root]));
 }
 

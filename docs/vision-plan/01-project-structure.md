@@ -40,7 +40,7 @@ picoled/
 
 Notes:
 - `src/modules/` and `web/src/modules/web_frontend/` are no longer the ownership locations for module source.
-- `web/generated/module-aliases.generated.json` is generated from `modules.json` and module web metadata.
+- `web/build-generated/module-aliases.generated.json` is generated from `modules.json` and module web metadata.
 - `modules/outputs/` owns built-in output descriptor registration; platform bootstrap and adapter code remains under `src/platform/arduino/` and `src/platform/native/`.
 
 ## Repository Layout

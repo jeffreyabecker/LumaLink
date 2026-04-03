@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
 
@@ -41,16 +40,3 @@ class WebBuildDiagnosticError(ValueError):
         if self.page_path is not None:
             record["pagePath"] = _repo_relative_path(repo_root, self.page_path)
         return record
-
-
-def write_diagnostics_file(repo_root: Path, target: str | None, errors: list[dict], generated_by: str) -> Path:
-    output_path = repo_root / "web" / "generated" / "navigation-diagnostics.generated.json"
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    payload = {
-        "contractVersion": 1,
-        "generatedBy": generated_by,
-        "target": target,
-        "errors": errors,
-    }
-    output_path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
-    return output_path

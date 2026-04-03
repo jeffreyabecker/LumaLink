@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="picoled:shell-template" content="app-shell" />
+  <meta name="picoled:nav-root" content="root.settings" />
+  <meta name="picoled:current-page" content="settings.outputs" />
+  <meta name="picoled:nav-label" content="Outputs" />
+  <meta name="picoled:nav-order" content="20" />
+  <title>Output Management</title>
+</head>
+<body>
+  <main id="app" data-shell-slot="page">
+    <div class="app-shell outputs-page" data-outputs-page hidden>
+      <section class="outputs-hero">
+        <h1>Manage outputs.</h1>
+        <p class="outputs-note">This page reads configured outputs, output-type metadata, and live hardware pool state directly from the runtime HTTP surfaces. The browser keeps no separate output source of truth.</p>
+        <p class="outputs-note" data-banner="notice" hidden></p>
+        <p class="outputs-error" data-banner="error" hidden></p>
+      </section>
+
+      <div class="outputs-grid">
+        <section class="outputs-summary-panel">
+          <div class="outputs-section-header">
+            <div>
+              <h2 class="section-title">Outputs</h2>
+            </div>
+            <button class="outputs-button is-primary" type="button" data-action="start-create">Add output</button>
+          </div>
+          <div class="outputs-list" data-region="outputs-list"></div>
+        </section>
+
+        <section class="outputs-editor">
+          <h2 class="section-title" data-editor="title">Select a type</h2>
+          <label class="field outputs-type-field" data-editor="type-field">
+            <span data-editor="type-label">Output type</span>
+            <select data-editor="type-select"></select>
+          </label>
+          <div data-editor="availability"></div>
+          <div class="resource-list" data-region="resource-list"></div>
+          <form data-role="output-form" hidden>
+            <label class="field">
+              <span>Title</span>
+              <span class="outputs-note">User-facing output label. The output key remains the stable identifier.</span>
+              <input type="text" name="title" data-editor="title-input" maxlength="64" />
+            </label>
+            <div class="field-grid" data-region="field-grid"></div>
+            <div class="editor-actions">
+              <button class="outputs-button is-primary" type="submit" data-action="save-output">Create output</button>
+              <button class="outputs-button" type="button" data-action="reset-draft">Reset draft</button>
+              <button class="outputs-button is-danger" type="button" data-action="remove-output" hidden>Remove output</button>
+            </div>
+          </form>
+          <div class="outputs-empty" data-editor="empty">Select an output from the list or start a new one.</div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <template id="outputs-empty-template">
+    <div class="outputs-empty"></div>
+  </template>
+
+  <template id="outputs-status-chip-template">
+    <span class="status-chip"></span>
+  </template>
+
+  <template id="outputs-card-template">
+    <article class="outputs-card">
+      <header>
+        <div>
+          <h3 data-field="title"></h3>
+          <p class="outputs-note" data-field="summary"></p>
+        </div>
+      </header>
+      <div class="outputs-actions">
+        <button class="outputs-button" type="button" data-action="inspect">Inspect or edit</button>
+      </div>
+    </article>
+  </template>
+
+  <template id="outputs-resource-template">
+    <article class="resource-card">
+      <strong data-field="resource-type"></strong>
+      <p class="outputs-note" data-field="resource-summary"></p>
+    </article>
+  </template>
+
+  <template id="outputs-field-template">
+    <label class="field">
+      <span data-field="label"></span>
+      <span class="outputs-note" data-field="description" hidden></span>
+    </label>
+  </template>
+
+  <script type="module">
+    import '@modules/web_frontend/settings/outputs/page.js';
+  </script>
+</body>
+</html>

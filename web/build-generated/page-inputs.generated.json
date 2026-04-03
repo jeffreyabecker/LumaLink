@@ -12,18 +12,18 @@
       "currentPage": "home.overview",
       "navLabel": "Overview",
       "navOrder": 10,
-      "inputPath": "web/generated/pages/index.html"
+      "inputPath": "web/build-generated/pages/index.html"
     },
     {
       "sourceModule": "shell",
-      "sourcePath": "web/generated/shell-pages/settings/index.html",
+      "sourcePath": "web/build-generated/shell-pages/settings/index.html",
       "outputPath": "settings/index.html",
       "shellTemplate": "app-shell",
       "navRoot": "root.settings",
       "currentPage": "settings.overview",
       "navLabel": "Settings",
       "navOrder": 10,
-      "inputPath": "web/generated/pages/settings/index.html"
+      "inputPath": "web/build-generated/pages/settings/index.html"
     },
     {
       "sourceModule": "web_frontend",
@@ -34,7 +34,7 @@
       "currentPage": "settings.outputs",
       "navLabel": "Outputs",
       "navOrder": 20,
-      "inputPath": "web/generated/pages/settings/outputs/index.html"
+      "inputPath": "web/build-generated/pages/settings/outputs/index.html"
     },
     {
       "sourceModule": "web_frontend",
@@ -45,7 +45,7 @@
       "currentPage": "settings.palettes",
       "navLabel": "Palettes",
       "navOrder": 40,
-      "inputPath": "web/generated/pages/settings/palettes/index.html"
+      "inputPath": "web/build-generated/pages/settings/palettes/index.html"
     },
     {
       "sourceModule": "web_frontend",
@@ -56,7 +56,7 @@
       "currentPage": "settings.scenes",
       "navLabel": "Scenes",
       "navOrder": 25,
-      "inputPath": "web/generated/pages/settings/scenes/index.html"
+      "inputPath": "web/build-generated/pages/settings/scenes/index.html"
     },
     {
       "sourceModule": "web_frontend",
@@ -67,7 +67,7 @@
       "currentPage": "settings.segments",
       "navLabel": "Segments",
       "navOrder": 30,
-      "inputPath": "web/generated/pages/settings/segments/index.html"
+      "inputPath": "web/build-generated/pages/settings/segments/index.html"
     },
     {
       "sourceModule": "render_stream",
@@ -78,7 +78,7 @@
       "currentPage": "tools.render_stream",
       "navLabel": "Render Stream",
       "navOrder": 60,
-      "inputPath": "web/generated/pages/tools/render-stream/index.html"
+      "inputPath": "web/build-generated/pages/tools/render-stream/index.html"
     }
   ]
 }

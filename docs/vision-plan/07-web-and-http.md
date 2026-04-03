@@ -401,7 +401,7 @@ PicoLED should treat this as a primary UX problem to solve, not just a cosmetic 
 ```
 modules.json + module metadata
 module-owned web sources   ─┐
-generated manifests        ─┼─Vite──► data/www/
+web/build-generated/**     ─┼─Vite──► data/www/
 web/src shell sources      ─┘         ├── index.html
                                         └── assets/
 ```
@@ -419,7 +419,7 @@ import { defineConfig } from 'vite';
 function loadModuleAliases()
 {
     const repoRoot = path.resolve(__dirname, '..');
-    const generatedAliasesPath = path.resolve(__dirname, 'generated/module-aliases.generated.json');
+    const generatedAliasesPath = path.resolve(__dirname, 'build-generated/module-aliases.generated.json');
     if (!fs.existsSync(generatedAliasesPath))
     {
         return [];

@@ -137,7 +137,7 @@ class WebBuildContractTests(unittest.TestCase):
             ]
         )
         write_json(
-            self.repo_root / "web" / "generated" / "page-inputs.generated.json",
+            self.repo_root / "web" / "build-generated" / "page-inputs.generated.json",
             {
                 "contractVersion": 1,
                 "generatedBy": "test",
@@ -172,7 +172,7 @@ class WebBuildContractTests(unittest.TestCase):
             ]
         )
         write_json(
-            self.repo_root / "web" / "generated" / "page-inputs.generated.json",
+            self.repo_root / "web" / "build-generated" / "page-inputs.generated.json",
             {
                 "contractVersion": 1,
                 "generatedBy": "test",

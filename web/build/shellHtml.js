@@ -369,7 +369,13 @@ function resolveNavigationRoots(navigationManifest)
     return manifestRoots;
   }
 
-  return shellRootDefinitions;
+  const activeRootIds = new Set(
+    (navigationManifest?.entries ?? [])
+      .map((entry) => entry?.parentId)
+      .filter((parentId) => typeof parentId === 'string' && parentId.startsWith('root.'))
+  );
+
+  return shellRootDefinitions.filter((root) => activeRootIds.has(root.id));
 }
 
 function createRootRouteMap(roots, routeByPageId = new Map(), entries = [])
@@ -391,7 +397,22 @@ function createRootRouteMap(roots, routeByPageId = new Map(), entries = [])
     branchLeads.set(entry.parentId, routeByPageId.get(entry.id));
   }
 
-  return new Map((roots ?? []).map((root) => [root.id, branchLeads.get(root.id) ?? '#']));
+  const missingRootRoutes = [];
+  const routeMap = new Map();
+
+  for (const root of roots ?? [])
+  {
+    const route = branchLeads.get(root.id) ?? null;
+    if (!route)
+    {
+      missingRootRoutes.push(root);
+      continue;
+    }
+
+    routeMap.set(root.id, route);
+  }
+
+  return { routeMap, missingRootRoutes };
 }
 
 function buildChildrenLookup(entries)
@@ -652,7 +673,7 @@ export const shellTemplateRegistry = {
       shellRoot.attrs['data-shell-phone-bottom-destinations'] = pagePolicy.phoneBottomDestinationIds.join(' ');
       shellRoot.attrs['data-shell-phone-more-destinations'] = pagePolicy.phoneMoreDestinationIds.join(' ');
       shellRoot.attrs['data-shell-status-density'] = 'full';
-      shellRoot.attrs['data-shell-more-open'] = 'false';
+      shellRoot.attrs['data-shell-frame-mode'] = 'closed';
 
       delete titleSlot.attrs['data-shell-template-slot'];
       titleSlot.content = [pageContext.resolvedShellTitle];
@@ -782,10 +803,21 @@ export function applyShellHtmlTransform(html, pagePath, navigationManifest, rout
   const navigationRoots = resolveNavigationRoots(navigationManifest);
   const rootLookup = buildShellRootLookup(navigationRoots);
   const currentRoot = rootLookup.get(pageContext.navRoot) ?? null;
-  const rootRouteMap = createRootRouteMap(navigationRoots, routeByPageId, navigationManifest.entries ?? []);
+  const { routeMap: rootRouteMap, missingRootRoutes } = createRootRouteMap(navigationRoots, routeByPageId, navigationManifest.entries ?? []);
   pageContext.resolvedShellTitle = pageContext.shellTitle || pageContext.documentTitle || inferTitleFromPagePath(pagePath);
   pageContext.resolvedDocumentTitle = pageContext.documentTitle || pageContext.resolvedShellTitle;
   const errors = validatePageMetadata(pageContext, navigationManifest);
+  for (const root of missingRootRoutes)
+  {
+    errors.push(createDiagnostic(
+      'missing-root-route',
+      `Shell navigation destination '${root.id}' does not resolve to a landing route.`,
+      {
+        pagePath,
+        field: 'navigation.roots',
+      }
+    ));
+  }
   const document = posthtml().process(html, { sync: true, recognizeSelfClosing: true });
   const head = findFirstElement(document.tree, 'head');
   const body = findFirstElement(document.tree, 'body');
@@ -886,22 +918,9 @@ export function applyShellHtmlTransform(html, pagePath, navigationManifest, rout
   };
 }
 
-function writeDiagnosticsFile(diagnosticsPath, target, errors)
-{
-  const payload = {
-    contractVersion: 1,
-    generatedBy: 'web/build/shellHtml.js',
-    target,
-    errors,
-  };
-  fs.mkdirSync(path.dirname(diagnosticsPath), { recursive: true });
-  fs.writeFileSync(diagnosticsPath, `${JSON.stringify(payload, null, 2)}\n`, 'utf8');
-}
-
 export function createShellHtmlPlugin({ webRoot, repoRoot, pageInputs = [] })
 {
-  const navigationManifestPath = path.resolve(webRoot, 'generated/navigation.generated.json');
-  const diagnosticsPath = path.resolve(webRoot, 'generated/navigation-diagnostics.generated.json');
+  const navigationManifestPath = path.resolve(webRoot, 'build-generated/navigation.generated.json');
   const target = process.env.PICOLED_BUILD_TARGET ?? null;
   const sourcePageLookup = new Map(
     pageInputs.map((pageInput) => [path.resolve(pageInput.inputPath), path.resolve(pageInput.sourcePath)])
@@ -914,10 +933,6 @@ export function createShellHtmlPlugin({ webRoot, repoRoot, pageInputs = [] })
 
   return {
     name: 'picoled-shell-html',
-    configResolved()
-    {
-      writeDiagnosticsFile(diagnosticsPath, target, []);
-    },
     transformIndexHtml: {
       order: 'pre',
       handler(html, context)
@@ -928,11 +943,9 @@ export function createShellHtmlPlugin({ webRoot, repoRoot, pageInputs = [] })
         const result = applyShellHtmlTransform(html, pagePath, navigationManifest, routeByPageId);
         if (result.errors.length > 0)
         {
-          writeDiagnosticsFile(diagnosticsPath, target, result.errors);
           throw new Error(result.errors.map((error) => error.message).join('\n'));
         }
 
-        writeDiagnosticsFile(diagnosticsPath, target, []);
         return result.html;
       }
     }

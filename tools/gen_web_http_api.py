@@ -9,9 +9,9 @@ from pathlib import Path
 import sys
 
 
-SPEC_PATH = Path("web/generated/http-openapi.json")
-OUTPUT_PATH = Path("web/src/api/catalog.api-spec.js")
+SPEC_PATH = Path("web/build-generated/http-openapi.json")
 GENERATED_MANIFEST_PATH = Path("web/src/api/generated-manifest.js")
+LEGACY_OUTPUT_PATH = Path("web/src/api/catalog.api-spec.js")
 
 
 def _camel_segment(value: str) -> str:
@@ -105,24 +105,26 @@ def _write_if_changed(path: Path, content: str, check: bool) -> bool:
     return True
 
 
+def _delete_if_exists(path: Path, check: bool) -> bool:
+    if not path.exists():
+        return False
+
+    if check:
+        print(f"[gen-web-http-api] Legacy generated file should be removed: {path}", file=sys.stderr)
+        raise SystemExit(1)
+
+    path.unlink()
+    print(f"[gen-web-http-api] Removed {path}")
+    return True
+
+
 def generate_web_http_api(root: Path, check: bool = False) -> None:
     spec = json.loads((root / SPEC_PATH).read_text(encoding="utf-8"))
     manifest = _build_manifest(spec)
     manifest_json = json.dumps(manifest, indent=2, ensure_ascii=True)
-    content = (
-        "/* eslint-disable */\n"
-        "// AUTO-GENERATED FILE. DO NOT EDIT MANUALLY.\n"
-        "// Source: emitted OpenAPI document\n"
-        "import { createApiFromManifest } from './catalog-runtime.js';\n\n"
-        f"const catalogApiManifest = {manifest_json};\n\n"
-        "export function createApi()\n"
-        "{\n"
-        "  return createApiFromManifest(catalogApiManifest);\n"
-        "}\n"
-    )
-    _write_if_changed(root / OUTPUT_PATH, content, check)
+    _delete_if_exists(root / LEGACY_OUTPUT_PATH, check)
 
-    # Also write a generated manifest module for direct import by the frontend.
+    # Write the generated manifest module consumed by the frontend runtime.
     manifest_module = (
         "// AUTO-GENERATED MANIFEST. DO NOT EDIT.\n"
         "// This file exports `catalogApiManifest` for static imports.\n"

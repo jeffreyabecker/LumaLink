@@ -76,7 +76,7 @@ function rewriteRelativeAssetUrls(html, oldFileName, newFileName)
 
 export function loadPageInputs({ webRoot, repoRoot })
 {
-  const generatedPageInputsPath = path.resolve(webRoot, 'generated/page-inputs.generated.json');
+  const generatedPageInputsPath = path.resolve(webRoot, 'build-generated/page-inputs.generated.json');
   if (!fs.existsSync(generatedPageInputsPath))
   {
     return [];

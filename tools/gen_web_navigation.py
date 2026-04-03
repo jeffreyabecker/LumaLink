@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 from module_config import has_selected_module
-from web_build_diagnostics import WebBuildDiagnosticError, write_diagnostics_file
+from web_build_diagnostics import WebBuildDiagnosticError
 
 
 def _fail(
@@ -46,26 +46,10 @@ SHELL_ROOTS = [
         "phoneNav": "bottom",
     },
     {
-        "id": "root.effects",
-        "destinationId": "effects",
-        "label": "Effects",
-        "order": 20,
-        "shellArea": "primary",
-        "phoneNav": "bottom",
-    },
-    {
-        "id": "root.library",
-        "destinationId": "library",
-        "label": "Library",
-        "order": 50,
-        "shellArea": "primary",
-        "phoneNav": "bottom",
-    },
-    {
         "id": "root.settings",
         "destinationId": "settings",
         "label": "Settings",
-        "order": 60,
+        "order": 20,
         "shellArea": "settings",
         "phoneNav": "more",
     },
@@ -73,7 +57,7 @@ SHELL_ROOTS = [
         "id": "root.tools",
         "destinationId": "tools",
         "label": "Tools",
-        "order": 70,
+        "order": 30,
         "shellArea": "primary",
         "phoneNav": "more",
     },
@@ -86,7 +70,7 @@ def _is_shell_root_navigation_id(value: str) -> bool:
 
 
 def _load_generated_page_inputs(repo_root: Path) -> list[dict]:
-    page_inputs_path = repo_root / "web" / "generated" / "page-inputs.generated.json"
+    page_inputs_path = repo_root / "web" / "build-generated" / "page-inputs.generated.json"
     if not page_inputs_path.exists():
         _fail(
             "missing-page-inputs",
@@ -117,7 +101,7 @@ def _collect_navigation_entries(repo_root: Path, target: str | None) -> list[dic
             _fail(
                 "invalid-page-input",
                 f"Generated page input {index} must be an object",
-                metadata_path=repo_root / "web" / "generated" / "page-inputs.generated.json",
+                metadata_path=repo_root / "web" / "build-generated" / "page-inputs.generated.json",
                 field=f"pages[{index}]",
             )
 
@@ -138,7 +122,7 @@ def _collect_navigation_entries(repo_root: Path, target: str | None) -> list[dic
             _fail(
                 "invalid-page-input",
                 f"Generated page input {index} is missing a valid sourceModule",
-                metadata_path=repo_root / "web" / "generated" / "page-inputs.generated.json",
+                metadata_path=repo_root / "web" / "build-generated" / "page-inputs.generated.json",
                 field=f"pages[{index}].sourceModule",
                 page_path=page_path,
             )
@@ -230,14 +214,10 @@ def _collect_navigation_entries(repo_root: Path, target: str | None) -> list[dic
 def generate_navigation_file(repo_root: Path, target: str | None = None) -> tuple[Path, bool]:
     resolved_target, web_frontend_selected = has_selected_module(repo_root, "web_frontend", target)
     entries: list[dict] = []
-    try:
-        if web_frontend_selected:
-            entries = _collect_navigation_entries(repo_root, resolved_target)
-    except WebBuildDiagnosticError as error:
-        write_diagnostics_file(repo_root, resolved_target, [error.to_record(repo_root)], "tools/gen_web_navigation.py")
-        raise
+    if web_frontend_selected:
+        entries = _collect_navigation_entries(repo_root, resolved_target)
 
-    output_path = repo_root / "web" / "generated" / "navigation.generated.json"
+    output_path = repo_root / "web" / "build-generated" / "navigation.generated.json"
     output_path.parent.mkdir(parents=True, exist_ok=True)
     payload = {
         "contractVersion": 1,
@@ -247,7 +227,6 @@ def generate_navigation_file(repo_root: Path, target: str | None = None) -> tupl
         "entries": entries,
     }
     output_path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
-    write_diagnostics_file(repo_root, resolved_target, [], "tools/gen_web_navigation.py")
     return output_path, web_frontend_selected
 
 

@@ -4,7 +4,7 @@
 Usage: fetch_runtime_openapi.py [--url URL] [--root ROOT]
 
 - Fetches URL (default http://localhost:6402/api/openapi.json)
-- Writes web/generated/http-openapi.json under ROOT (default repo root)
+- Writes web/build-generated/http-openapi.json under ROOT (default repo root)
 - Invokes tools/gen_web_http_api.py --root ROOT to produce the web API surface
 """
 from __future__ import annotations
@@ -64,7 +64,7 @@ def main() -> int:
         print(f"Failed to parse JSON from {args.url}: {e}", file=sys.stderr)
         return 6
 
-    out_path = args.root / "web" / "generated" / "http-openapi.json"
+    out_path = args.root / "web" / "build-generated" / "http-openapi.json"
     write_file(out_path, json.dumps(parsed, indent=2, ensure_ascii=False) + "\n")
 
     rc = run_gen_web(args.root)

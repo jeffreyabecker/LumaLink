@@ -43,7 +43,15 @@ test('applyShellHtmlTransform renders shell navigation and preserves page slot',
     ]
   };
 
-  const result = applyShellHtmlTransform(html, 'modules/web_frontend/web/settings/outputs/index.html', manifest);
+  const result = applyShellHtmlTransform(
+    html,
+    'modules/web_frontend/web/settings/outputs/index.html',
+    manifest,
+    new Map([
+      ['settings.outputs', toPublicRoute('settings/outputs/index.html')],
+      ['tools.render_stream', toPublicRoute('tools/render-stream/index.html')]
+    ])
+  );
   assert.equal(result.errors.length, 0);
   assert.match(result.html, /data-shell-template="app-shell"/);
   assert.match(result.html, /data-shell-navigation/);
@@ -264,10 +272,8 @@ test('applyShellHtmlTransform stamps shell page policy for phone bottom-nav vers
   const manifest = {
     roots: [
       { id: 'root.home', destinationId: 'home', label: 'Home', order: 10, shellArea: 'primary', phoneNav: 'bottom' },
-      { id: 'root.effects', destinationId: 'effects', label: 'Effects', order: 20, shellArea: 'primary', phoneNav: 'bottom' },
-      { id: 'root.library', destinationId: 'library', label: 'Library', order: 50, shellArea: 'primary', phoneNav: 'bottom' },
-      { id: 'root.settings', destinationId: 'settings', label: 'Settings', order: 60, shellArea: 'settings', phoneNav: 'more' },
-      { id: 'root.tools', destinationId: 'tools', label: 'Tools', order: 70, shellArea: 'primary', phoneNav: 'more' }
+      { id: 'root.settings', destinationId: 'settings', label: 'Settings', order: 20, shellArea: 'settings', phoneNav: 'more' },
+      { id: 'root.tools', destinationId: 'tools', label: 'Tools', order: 30, shellArea: 'primary', phoneNav: 'more' }
     ],
     entries: [
       {
@@ -283,6 +289,13 @@ test('applyShellHtmlTransform stamps shell page policy for phone bottom-nav vers
         parentId: 'root.settings',
         order: 10,
         sourceModule: 'shell'
+      },
+      {
+        id: 'tools.render_stream',
+        label: 'Render Stream',
+        parentId: 'root.tools',
+        order: 60,
+        sourceModule: 'render_stream'
       }
     ]
   };
@@ -293,18 +306,60 @@ test('applyShellHtmlTransform stamps shell page policy for phone bottom-nav vers
     manifest,
     new Map([
       ['home.overview', toPublicRoute('index.html')],
-      ['settings.overview', toPublicRoute('settings/index.html')]
+      ['settings.overview', toPublicRoute('settings/index.html')],
+      ['tools.render_stream', toPublicRoute('tools/render-stream/index.html')]
     ])
   );
 
   assert.equal(result.errors.length, 0);
   assert.match(result.html, /data-shell-phone-nav-placement="more"/);
   assert.match(result.html, /data-shell-page-title="PicoLED Settings"/);
-  assert.match(result.html, /data-shell-phone-bottom-destinations="home effects library"/);
+  assert.match(result.html, /data-shell-phone-bottom-destinations="home"/);
   assert.match(result.html, /data-shell-phone-more-destinations="settings tools"/);
   assert.match(result.html, /data-shell-destination-id="settings"/);
   assert.match(result.html, /data-shell-destination-id="tools"/);
   assert.match(result.html, /aria-controls="picoled-shell-phone-more-surface"/);
+});
+
+
+test('applyShellHtmlTransform fails when a shell destination has no landing route', () => {
+  const html = `<!doctype html>
+<html lang="en">
+<head>
+  <meta name="picoled:shell-template" content="app-shell" />
+  <meta name="picoled:nav-root" content="root.home" />
+  <meta name="picoled:current-page" content="home.overview" />
+  <title>PicoLED UI</title>
+</head>
+<body>
+  <main id="app" data-shell-slot="page"></main>
+</body>
+</html>`;
+
+  const manifest = {
+    roots: [
+      { id: 'root.home', destinationId: 'home', label: 'Home', order: 10, shellArea: 'primary', phoneNav: 'bottom' },
+      { id: 'root.tools', destinationId: 'tools', label: 'Tools', order: 30, shellArea: 'primary', phoneNav: 'more' }
+    ],
+    entries: [
+      {
+        id: 'home.overview',
+        label: 'Overview',
+        parentId: 'root.home',
+        order: 10,
+        sourceModule: 'web_frontend'
+      }
+    ]
+  };
+
+  const result = applyShellHtmlTransform(
+    html,
+    'modules/web_frontend/web/index.html',
+    manifest,
+    new Map([['home.overview', toPublicRoute('index.html')]])
+  );
+
+  assert.deepEqual(result.errors.map((error) => error.code), ['missing-root-route']);
 });
 
 
@@ -472,7 +527,7 @@ test('applyShellHtmlTransform renders a shell-owned settings overview from regis
 
   const result = applyShellHtmlTransform(
     html,
-    'web/generated/shell-pages/settings/index.html',
+    'web/build-generated/shell-pages/settings/index.html',
     manifest,
     new Map([
       ['settings.overview', toPublicRoute('settings/index.html')],

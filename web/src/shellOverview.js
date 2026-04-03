@@ -150,19 +150,14 @@ export function createShellOverview({ runtimeStatus = null, runtimeError = null,
 export async function readShellOverview(fetchImpl = fetch, options = {})
 {
   const api = await createApi({ fetchImpl });
-  const storage = options?.storage ?? globalThis.sessionStorage;
-  const cachedGlobalLight = readCachedShellGlobalLight(storage);
-  const globalLightRequest = cachedGlobalLight
-    ? Promise.resolve(cachedGlobalLight)
-    : getGlobalLight(api);
-
   const [runtimeResult, globalLightResult] = await Promise.allSettled([
     getRuntimeStatus(api),
-    globalLightRequest,
+    getGlobalLight(api),
   ]);
 
   const globalLight = globalLightResult.status === 'fulfilled' ? globalLightResult.value : null;
-  if (!cachedGlobalLight && globalLight)
+  const storage = options?.storage ?? globalThis.sessionStorage;
+  if (globalLight)
   {
     writeCachedShellGlobalLight(globalLight, storage);
   }

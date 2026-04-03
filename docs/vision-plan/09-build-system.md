@@ -205,6 +205,12 @@ build_flags =
 
 The browser frontend build is controlled by the `web_frontend` module entry in `modules.json`.
 
+Build-location rule:
+
+- build-only generated metadata and staging HTML live under `web/build-generated/`,
+- shipped browser assets live under `data/www/`,
+- runtime code should not depend on files in `web/build-generated/`.
+
 Required rule:
 
 - if `web_frontend` is enabled, the web build pipeline may run and emit browser frontend assets into `data/www`,

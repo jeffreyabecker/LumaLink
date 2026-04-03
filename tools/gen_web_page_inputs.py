@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 
 from module_config import has_selected_module, load_selected_modules
-from web_build_diagnostics import WebBuildDiagnosticError, write_diagnostics_file
+from web_build_diagnostics import WebBuildDiagnosticError
 
 
 def _fail(
@@ -67,7 +67,7 @@ def _append_shell_page_entries(repo_root: Path, entries: list[dict], output_path
             page_path=repo_root / existing["sourcePath"],
         )
 
-    shell_source_root = repo_root / "web" / "generated" / "shell-pages"
+    shell_source_root = repo_root / "web" / "build-generated" / "shell-pages"
     shell_source_path = shell_source_root / "settings" / "index.html"
     shell_source_path.parent.mkdir(parents=True, exist_ok=True)
     shell_source_path.write_text(_create_shell_settings_page_html(), encoding="utf-8")
@@ -214,7 +214,7 @@ def _collect_page_entries(repo_root: Path, target: str | None) -> list[dict]:
 
 
 def _write_generated_page_inputs(repo_root: Path, pages: list[dict]) -> None:
-    generated_pages_root = repo_root / "web" / "generated" / "pages"
+    generated_pages_root = repo_root / "web" / "build-generated" / "pages"
     if generated_pages_root.exists():
         shutil.rmtree(generated_pages_root)
     generated_pages_root.mkdir(parents=True, exist_ok=True)
@@ -230,22 +230,18 @@ def _write_generated_page_inputs(repo_root: Path, pages: list[dict]) -> None:
 def generate_page_inputs_file(repo_root: Path, target: str | None = None) -> tuple[Path, bool]:
     resolved_target, web_frontend_selected = has_selected_module(repo_root, "web_frontend", target)
     pages: list[dict] = []
-    try:
-        if web_frontend_selected:
-            pages = _collect_page_entries(repo_root, resolved_target)
-            _write_generated_page_inputs(repo_root, pages)
-        else:
-            generated_pages_root = repo_root / "web" / "generated" / "pages"
-            generated_shell_pages_root = repo_root / "web" / "generated" / "shell-pages"
-            if generated_pages_root.exists():
-                shutil.rmtree(generated_pages_root)
-            if generated_shell_pages_root.exists():
-                shutil.rmtree(generated_shell_pages_root)
-    except WebBuildDiagnosticError as error:
-        write_diagnostics_file(repo_root, resolved_target, [error.to_record(repo_root)], "tools/gen_web_page_inputs.py")
-        raise
+    if web_frontend_selected:
+        pages = _collect_page_entries(repo_root, resolved_target)
+        _write_generated_page_inputs(repo_root, pages)
+    else:
+        generated_pages_root = repo_root / "web" / "build-generated" / "pages"
+        generated_shell_pages_root = repo_root / "web" / "build-generated" / "shell-pages"
+        if generated_pages_root.exists():
+            shutil.rmtree(generated_pages_root)
+        if generated_shell_pages_root.exists():
+            shutil.rmtree(generated_shell_pages_root)
 
-    output_path = repo_root / "web" / "generated" / "page-inputs.generated.json"
+    output_path = repo_root / "web" / "build-generated" / "page-inputs.generated.json"
     output_path.parent.mkdir(parents=True, exist_ok=True)
     payload = {
         "contractVersion": 1,
@@ -254,7 +250,6 @@ def generate_page_inputs_file(repo_root: Path, target: str | None = None) -> tup
         "pages": pages,
     }
     output_path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
-    write_diagnostics_file(repo_root, resolved_target, [], "tools/gen_web_page_inputs.py")
     return output_path, web_frontend_selected
 
 

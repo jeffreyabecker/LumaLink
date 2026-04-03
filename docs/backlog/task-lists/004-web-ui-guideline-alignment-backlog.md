@@ -94,7 +94,27 @@ This backlog does not own:
 | WUI-42 | done | Extract global light controls into a shared shell component seam instead of duplicating desktop and compact bindings | WUI-02, WUI-35, WUI-36 | The shell power toggle and brightness controls are owned by one reusable light-DOM component or similarly narrow behavior seam that centralizes label updates, input synchronization, and backend action flow across the desktop strip and compact dock surfaces |
 | WUI-43 | done | Refactor the compact shell dock and panel surface into a dedicated light-DOM component boundary | WUI-02, WUI-34, WUI-35 | The compact shell dock, phone-more surface, and panel-title wiring stop being managed as scattered node references in `web/src/shellRuntime.js`, and instead live behind one light-DOM component boundary that still preserves shared shell styling and frame-mode coordination |
 
-## Phase C - `web_frontend` Module Root And Outputs
+## Phase C - Shell Store State Cleanup
+
+| ID | Status | Task | Depends On | Definition of Done |
+|---|---|---|---|---|
+| WUI-44 | todo | Define the shell-owned store boundary and action model | WUI-34, WUI-35, WUI-36, WUI-41, WUI-42, WUI-43 | The shared shell has one explicit state-store boundary covering shell chrome state, frame mode, hydration status, and notification flow, with a documented action vocabulary that replaces ad hoc direct orchestration paths |
+| WUI-45 | todo | Refactor shell chrome and frame flow onto the shared state manager | WUI-44 | `web/src/shellRuntime.js` and the split shell modules stop coordinating flow primarily through direct imperative calls, and instead dispatch typed store actions that drive projection updates and frame-mode changes through one shared shell state owner |
+| WUI-46 | todo | Keep shell async effects narrow and explicit outside the store mutation path | WUI-44, WUI-45 | Shell hydration, polling refresh, and power or brightness write operations stay in effect helpers that dispatch success or failure actions into the shell store rather than mutating rendered shell state directly from async service code |
+| WUI-47 | todo | Replace ad hoc shell change payloads with typed state change events for shell-local subscribers | WUI-44, WUI-45 | The shell store exposes one typed state change event contract for shell-local subscribers, and shell components or helpers no longer depend on unstructured event payloads or implicit cross-module state assumptions |
+| WUI-48 | todo | Limit pub-sub usage to shell invalidation and cross-surface refresh signals | WUI-44, WUI-45, WUI-46 | Any introduced pub-sub or event-bus behavior is limited to typed invalidation and refresh signals, with shell flow control remaining traceable through store actions rather than open-ended event choreography |
+
+## Phase D - Shared Page Workflow Primitive
+
+| ID | Status | Task | Depends On | Definition of Done |
+|---|---|---|---|---|
+| WUI-49 | todo | Define the shared management-page workflow primitive boundary and ownership rules | WUI-04 | The frontend has one explicit primitive boundary for management-page workflows covering snapshot load, selection, create mode, draft state, save or delete lifecycle, and banner state without replacing device-owned truth with browser-global truth |
+| WUI-50 | todo | Extract a reusable controller helper for selection, draft, and mutation lifecycle flow | WUI-49 | Outputs, segments, scenes, and palettes can share one browser-side workflow helper for common page control flow instead of each page hand-rolling selection, draft initialization, reset, save completion, and deletion reconciliation |
+| WUI-51 | todo | Keep page workflow primitives aligned with page-local state and service-owned persistence seams | WUI-49, WUI-50 | The shared workflow helper does not become a global application store; management pages still keep drafts page-local, load through service seams, and treat browser durable caches only as acceleration layers where already justified |
+| WUI-52 | todo | Add typed invalidation hooks so management pages can refresh related snapshots without broad global event choreography | WUI-49, WUI-50, WUI-51 | Shared workflow helpers can react to narrow typed invalidation signals such as saved palette, scene, output, or segment changes without requiring direct page-to-page coupling or a generic browser event bus |
+| WUI-53 | todo | Add tests that lock down the shared workflow primitive contract before page migrations | WUI-49, WUI-50, WUI-51 | The web test suite covers the shared workflow primitive expectations for selection state, explicit empty detail states, create mode, draft reset, save reconciliation, delete reconciliation, and invalidation-driven refresh |
+
+## Phase E - `web_frontend` Module Root And Outputs
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
@@ -106,7 +126,7 @@ This backlog does not own:
 | WUI-23 | todo | Reduce Outputs list-card clutter so the primary region stays selection-focused | WUI-04 | The Outputs primary list keeps record cards to identity plus compact selection-relevant metadata and moves low-value explanatory or structural detail into the detail region |
 | WUI-30 | todo | Move the Outputs create-entry CTA fully into the primary region | WUI-04, WUI-10 | The Outputs page exposes `Add` as a primary-region collection action and does not rely on the detail region to advertise record creation entry |
 
-## Phase D - `web_frontend` Scenes Alignment
+## Phase F - `web_frontend` Scenes Alignment
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
@@ -118,7 +138,7 @@ This backlog does not own:
 | WUI-25 | todo | Reduce Scenes library-card clutter so the primary region emphasizes identity and selection | WUI-04, WUI-14 | The Scenes primary list avoids mini-dashboard cards, keeps only selection-relevant metadata in the collection items, and moves verbose summaries or structural detail into the detail region |
 | WUI-31 | todo | Keep the Scenes create-entry CTA in the primary region rather than the detail action row | WUI-04, WUI-13 | The Scenes page enters record creation from the library header area, and the detail action row remains focused on the currently active draft or selected record lifecycle |
 
-## Phase E - `web_frontend` Palettes And Segments Alignment
+## Phase G - `web_frontend` Palettes And Segments Alignment
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
@@ -137,5 +157,7 @@ This backlog does not own:
 
 - Start with the shared action-button, action-group, and primary/detail patterns because the page-level cleanup depends on those rules being explicit first.
 - Fix the shared shell next so compact interaction rules stop drifting before more page work lands.
+- Land the shell store cleanup before broad management-page workflow refactors so the shared shell flow-control model stabilizes before more page-local controllers are introduced or simplified.
+- Land the shared page workflow primitive before page-by-page outputs, scenes, palettes, and segments rewrites so the common draft, selection, and mutation lifecycle can be reused instead of reintroduced independently.
 - Address Outputs and Scenes before Palettes and Segments because they currently have the biggest gap from the documented guidance, especially around explicit empty-detail states and cluttered primary-region content.
 - Leave larger Home implementation work to `006-web-frontend-core-app-backlog.md`, but use this backlog to establish the UI authoring baseline that Home should inherit.

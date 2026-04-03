@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 from module_config import has_selected_module, load_selected_modules
-from web_build_diagnostics import WebBuildDiagnosticError, write_diagnostics_file
+from web_build_diagnostics import WebBuildDiagnosticError
 
 
 def _fail(
@@ -75,14 +75,10 @@ def _collect_aliases(repo_root: Path, target: str | None) -> dict[str, str]:
 def generate_alias_file(repo_root: Path, target: str | None = None) -> tuple[Path, bool]:
     resolved_target, web_frontend_selected = has_selected_module(repo_root, "web_frontend", target)
     alias_map: dict[str, str] = {}
-    try:
-        if web_frontend_selected:
-            alias_map = _collect_aliases(repo_root, resolved_target)
-    except WebBuildDiagnosticError as error:
-        write_diagnostics_file(repo_root, resolved_target, [error.to_record(repo_root)], "tools/gen_web_module_aliases.py")
-        raise
+    if web_frontend_selected:
+        alias_map = _collect_aliases(repo_root, resolved_target)
 
-    output_path = repo_root / "web" / "generated" / "module-aliases.generated.json"
+    output_path = repo_root / "web" / "build-generated" / "module-aliases.generated.json"
     output_path.parent.mkdir(parents=True, exist_ok=True)
 
     payload = {
@@ -93,7 +89,6 @@ def generate_alias_file(repo_root: Path, target: str | None = None) -> tuple[Pat
         "aliases": alias_map,
     }
     output_path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
-    write_diagnostics_file(repo_root, resolved_target, [], "tools/gen_web_module_aliases.py")
     return output_path, web_frontend_selected
 
 
