@@ -215,8 +215,8 @@ Implementation structure guidance:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| HTTP-08 | todo | Finalize explicit draft contracts for system routes | HTTP-02, HTTP-03 | Draft system routes such as `/api/system/runtime`, `/api/system/global-light`, `/api/system/global-light/power`, `/api/system/global-light/brightness`, `/api/system/hardware`, `/api/system/reboot`, and `/api/system/runtime/shutdown` have explicit request or response semantics independent of msgbus envelope behavior |
-| HTTP-09 | todo | Finalize explicit draft contracts for effects, palettes, presets, and remaining non-rendering routes | HTTP-02, HTTP-03 | The draft `effects`, `palettes`, `presets`, and non-rendering route families have stable HTTP contracts that reflect the target OpenAPI artifact rather than generated msgbus route descriptors |
+| HTTP-08 | done | Finalize explicit draft contracts for system routes | HTTP-02, HTTP-03 | Draft system routes such as `/api/system/runtime`, `/api/system/global-light`, `/api/system/global-light/power`, `/api/system/global-light/brightness`, `/api/system/hardware`, `/api/system/reboot`, and `/api/system/runtime/shutdown` have explicit request or response semantics independent of msgbus envelope behavior |
+| HTTP-09 | done | Finalize explicit draft contracts for effects, palettes, presets, and remaining non-rendering routes | HTTP-02, HTTP-03 | The draft `effects`, `palettes`, `presets`, and non-rendering route families have stable HTTP contracts that reflect the target OpenAPI artifact rather than generated msgbus route descriptors |
 | HTTP-10 | todo | Implement handwritten routes and HTTP-domain service seams for non-rendering draft domains | HTTP-03A, HTTP-08, HTTP-09 | The rebuilt `http` module exposes explicit handlers for the remaining draft route families without depending on generated msgbus HTTP registration |
 | HTTP-11 | todo | Add direct HTTP integration tests for non-rendering draft route families | HTTP-08, HTTP-09, HTTP-10 | Route-level tests assert status, body semantics, normalized path behavior, and error behavior for system, outputs, effects, palettes, and presets draft endpoints |
 
@@ -224,6 +224,8 @@ Implementation structure guidance:
 
 - Scene endpoints remain out of scope for implementation in this backlog because the draft reserves the tag but does not define live paths.
 - The emitted OpenAPI document must not claim live Scene endpoints until dedicated Scene contracts exist.
+- `HTTP-08` locks the system-route semantics as follows: runtime and hardware reads return current snapshots, shutdown and reboot are asynchronous accepted-control operations, and global-light power or brightness writes are synchronous 200 responses that return the resulting committed state even when the requested value was already active.
+- `HTTP-09` locks the non-rendering catalog semantics as follows: effects and palettes are read-only HTTP-owned catalog snapshots, preset reads return 200 with an explicit `found` flag for syntactically valid keys, preset writes use 400 for validation failure and 409 for store refusal, and preset delete returns 404 when the addressed key is absent.
 
 ## Phase D - OpenAPI Emission and Generated Surface
 

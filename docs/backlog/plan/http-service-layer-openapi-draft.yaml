@@ -17,6 +17,9 @@ info:
     - Resource-oriented paths should replace current item/set/remove/upsert suffixes where practical.
     - Preset keys stay query-addressed for now because hierarchical keys may include slash-separated segments.
     - Scenes are intentionally reserved for later addition; no current msgbus message family exists yet.
+      - System control mutations expose explicit HTTP semantics: asynchronous lifecycle actions return 202 accepted, while synchronous global-light mutations return 200 with the resulting state snapshot even when the requested state was already active.
+      - Preset lookups return 200 with an explicit found flag; preset delete returns 404 when the addressed key does not exist rather than silently reporting success.
+      - Effects and palettes are read-only catalog snapshots in this phase and do not expose control-catalog transport metadata as part of the HTTP contract.
 servers:
   - url: http://localhost
     description: Device runtime
@@ -57,6 +60,7 @@ paths:
       tags: [system]
       operationId: getSystemRuntimeStatus
       summary: Get runtime status.
+      description: Returns the current runtime-control snapshot owned by the runtime control surface. The response always reflects current runtime state and does not participate in rendering draft semantics.
       x-picoled-derived-from:
         messageId: system.runtime.status.get
         currentBinding: GET /api/system/runtime/status
@@ -73,6 +77,7 @@ paths:
       tags: [system]
       operationId: requestSystemRuntimeShutdown
       summary: Request orderly runtime shutdown.
+      description: Queues an asynchronous orderly shutdown request. Returns 202 only when the runtime accepted the request for later execution; returns 409 when the runtime refuses the request in its current lifecycle state.
       x-picoled-derived-from:
         messageId: system.runtime.shutdown
         currentBinding: POST /api/system/runtime/shutdown
@@ -91,6 +96,7 @@ paths:
       tags: [system]
       operationId: requestSystemReboot
       summary: Request device reboot.
+      description: Queues an asynchronous reboot request. The HTTP layer treats reboot as an accepted control action rather than an already-completed state change.
       x-picoled-derived-from:
         messageId: system.reboot
         currentBinding: POST /api/system/reboot
@@ -107,6 +113,7 @@ paths:
       tags: [system]
       operationId: getSystemGlobalLight
       summary: Get global light state.
+      description: Returns the committed global-light snapshot, including power, brightness, and supported brightness range.
       x-picoled-derived-from:
         messageId: system.global-light.get
         currentBinding: GET /api/system/global-light
@@ -123,6 +130,7 @@ paths:
       tags: [system]
       operationId: setSystemGlobalLightPower
       summary: Set global light power state.
+      description: Synchronously updates the global-light enabled state. The response returns the resulting power state and uses 200 both for real changes and for idempotent writes that request the already-active state.
       x-picoled-derived-from:
         messageId: system.global-light-state.set
         currentBinding: POST /api/system/global-light-state
@@ -149,6 +157,7 @@ paths:
       tags: [system]
       operationId: setSystemGlobalBrightness
       summary: Set global brightness.
+      description: Synchronously updates the committed global brightness. Brightness is an integer in the inclusive range 0 to 255, and a successful response returns the resulting global-light snapshot even when the requested value was already active.
       x-picoled-derived-from:
         messageId: system.global-brightness.set
         currentBinding: POST /api/system/global-brightness
@@ -175,6 +184,7 @@ paths:
       tags: [system]
       operationId: getSystemHardware
       summary: Get hardware allocation snapshot.
+      description: Returns the current hardware-manager snapshot of resource pools and active allocations. This route is read-only and reports current runtime ownership rather than persisted configuration intent.
       x-picoled-derived-from:
         messageId: system.hardware.get
         currentBinding: GET /api/system/hardware
@@ -191,6 +201,7 @@ paths:
       tags: [effects]
       operationId: getEffectCatalog
       summary: Get effect catalog.
+      description: Returns the current effect catalog snapshot used by the dedicated HTTP layer. This route is read-only and does not expose transport-binding metadata.
       x-picoled-derived-from:
         messageId: effects.catalog.get
         currentBinding: GET /api/effects
@@ -207,6 +218,7 @@ paths:
       tags: [palettes]
       operationId: getPaletteCatalog
       summary: Get palette catalog.
+      description: Returns the current palette catalog snapshot. This route is read-only and exposes palette metadata directly rather than through control-catalog discovery.
       x-picoled-derived-from:
         messageId: palettes.catalog.get
         currentBinding: GET /api/palettes
@@ -223,6 +235,7 @@ paths:
       tags: [presets]
       operationId: getPresetKeys
       summary: List preset keys.
+      description: Returns keys currently known to the preset store. When provided, startsWith filters by prefix only and does not change the response schema.
       x-picoled-derived-from:
         messageId: presets.keys.get
         currentBinding: GET /api/presets/keys
@@ -243,6 +256,7 @@ paths:
       tags: [presets]
       operationId: getPresetValue
       summary: Get a preset value by key.
+      description: Returns 200 for a syntactically valid key whether or not a stored value exists. Callers distinguish lookup success through the found flag in the response body.
       x-picoled-derived-from:
         messageId: presets.value.get
         currentBinding: GET /api/presets/value/item?presetKey=...
@@ -261,6 +275,7 @@ paths:
       tags: [presets]
       operationId: setPresetValue
       summary: Set a preset value.
+      description: Creates or replaces the stored value for a preset key. A successful write returns 200 for both create and update outcomes; 400 covers key-shape or value-size validation failures, and 409 is reserved for persistence-layer refusal or store-unavailable conditions.
       x-picoled-derived-from:
         messageId: presets.value.set
         currentBinding: PUT /api/presets/value/set
@@ -285,6 +300,7 @@ paths:
       tags: [presets]
       operationId: removePresetValue
       summary: Remove a preset value.
+      description: Removes the stored value for a preset key. The contract returns 404 when the addressed key is absent, so repeated deletes are observable rather than silently treated as success.
       x-picoled-derived-from:
         messageId: presets.value.remove
         currentBinding: DELETE /api/presets/value/remove?key=...
@@ -1115,6 +1131,7 @@ components:
         state:
           type: string
           enum: [on, off]
+      description: Requested committed power state for the global-light controller.
     SystemGlobalLightPowerState:
       type: object
       required: [state]
@@ -1122,6 +1139,7 @@ components:
         state:
           type: string
           enum: [on, off]
+      description: Resulting committed power state after a successful global-light power write.
     SystemGlobalBrightnessUpdate:
       type: object
       required: [brightness]
@@ -1130,6 +1148,7 @@ components:
           type: integer
           minimum: 0
           maximum: 255
+      description: Requested committed global brightness value. The HTTP layer rejects values outside the inclusive 0-255 range with 400.
     SystemGlobalLight:
       type: object
       required: [schemaVersion, stateVersion, power, brightness, brightnessRange]
@@ -1245,6 +1264,7 @@ components:
                 items:
                   type: object
                   additionalProperties: true
+      description: Read-only effect catalog snapshot returned directly by the dedicated HTTP layer.
     PaletteCatalogSnapshot:
       type: object
       required: [schemaVersion, stateVersion, palettes]
@@ -1268,6 +1288,7 @@ components:
                 items:
                   type: object
                   additionalProperties: true
+      description: Read-only palette catalog snapshot returned directly by the dedicated HTTP layer.
     PresetKeysSnapshot:
       type: object
       required: [schemaVersion, stateVersion, keys]
@@ -1295,14 +1316,18 @@ components:
         value:
           type: string
           nullable: true
+      description: Preset lookup snapshot. When found is false, value is null and the response still uses HTTP 200.
     PresetValueWriteRequest:
       type: object
       required: [key, value]
       properties:
         key:
           type: string
+          maxLength: 200
         value:
           type: string
+          maxLength: 4096
+      description: Preset write request validated against PresetValueStore key and value limits before persistence is attempted.
     PresetMutationResult:
       type: object
       required: [schemaVersion, stateVersion, key]
@@ -1313,3 +1338,4 @@ components:
           type: integer
         key:
           type: string
+      description: Successful preset write or delete result for a specific key.
