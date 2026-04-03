@@ -2,18 +2,20 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-  applyShellChromeState,
   bindNavigationEnhancement,
-  bindShellChromeEnhancement,
-  bindShellFrameEnhancement,
-  createShellChromeState,
-  enhanceShell,
-  enqueueShellNotification,
-  hydrateShellChrome,
-  resolvePhoneNavPlacement,
-  resolveShellArea,
-  resolveShellBreakpoint,
-} from '../src/shellRuntime.js';
+  bindFrameEnhancement as bindShellFrameEnhancement,
+  resolveBreakpoint as resolveShellBreakpoint,
+} from '../src/shell/navigation.js';
+import {
+  bindChromeEnhancement as bindShellChromeEnhancement,
+  hydrateChrome as hydrateShellChrome,
+} from '../src/shell/service.js';
+import {
+  applyState as applyShellChromeState,
+  createState as createShellChromeState,
+  enqueueNotification as enqueueShellNotification,
+} from '../src/shell/state.js';
+import { enhance as enhanceShell } from '../src/shell/index.js';
 import { ActionDispatchEvent } from '../src/stateManager.js';
 
 
@@ -456,7 +458,9 @@ function createDocumentStub()
       'data-shell-template': 'app-shell',
       'data-nav-root': 'root.home',
       'data-current-page': 'home.overview',
+      'data-shell-area': 'primary',
       'data-shell-destination-id': 'home',
+      'data-shell-phone-nav-placement': 'bottom',
       'data-shell-page-title': 'PicoLED Home',
       'data-shell-nav-root-label': 'Home',
     },
@@ -723,7 +727,7 @@ test('enhanceShell reads baked shell context and refines nav state', () => {
 
   assert.equal(context?.currentPage, 'home.overview');
   assert.equal(context?.shellTemplate, 'app-shell');
-  assert.ok(context?.shellStore);
+  assert.ok(context?.store);
   assert.equal(currentLink['aria-current'], 'page');
   assert.equal(otherLink['aria-current'], undefined);
   assert.equal(otherLink.classList.state.has('is-current'), false);
@@ -732,7 +736,7 @@ test('enhanceShell reads baked shell context and refines nav state', () => {
   assert.equal(context.shellRoot.attrs['data-shell-breakpoint'], 'desktop');
   assert.equal(context.shellRoot.attrs['data-shell-status-density'], 'full');
   assert.equal(context.shellRoot.attrs['data-shell-frame-mode'], 'closed');
-  assert.equal(context.shellStore.state.breakpoint, 'desktop');
+  assert.equal(context.store.state.breakpoint, 'desktop');
   assert.equal(navigationToggle.attrs['aria-expanded'], 'false');
   assert.equal(phoneHomeLink['aria-current'], undefined);
 });
@@ -742,7 +746,7 @@ test('shell store emits typed dispatch events for shell subscribers', () => {
   const { document } = createDocumentStub();
   const context = enhanceShell(document);
   let receivedEvent = null;
-  context.shellStore.addListener((event) => {
+  context.store.addListener((event) => {
     if (event.actionKey === 'applyChromeState')
     {
       receivedEvent = event;
@@ -757,7 +761,7 @@ test('shell store emits typed dispatch events for shell subscribers', () => {
   assert.ok(receivedEvent instanceof ActionDispatchEvent);
   assert.equal(receivedEvent?.actionKey, 'applyChromeState');
   assert.equal(receivedEvent?.payload?.connectionLabel, 'Connected');
-  assert.equal(context.shellStore.state.connectionLabel, 'Connected');
+  assert.equal(context.store.state.connectionLabel, 'Connected');
 });
 
 
@@ -815,20 +819,6 @@ test('resolveShellBreakpoint returns desktop tablet and phone bands', () => {
   assert.equal(resolveShellBreakpoint({ innerWidth: 1440 }), 'desktop');
   assert.equal(resolveShellBreakpoint({ innerWidth: 960 }), 'tablet');
   assert.equal(resolveShellBreakpoint({ innerWidth: 640 }), 'phone');
-});
-
-
-test('resolveShellArea returns primary and settings areas', () => {
-  assert.equal(resolveShellArea('root.home'), 'primary');
-  assert.equal(resolveShellArea('root.settings'), 'settings');
-  assert.equal(resolveShellArea('root.unknown'), 'unknown');
-});
-
-
-test('resolvePhoneNavPlacement returns bottom more and none placements', () => {
-  assert.equal(resolvePhoneNavPlacement('root.home'), 'bottom');
-  assert.equal(resolvePhoneNavPlacement('root.settings'), 'more');
-  assert.equal(resolvePhoneNavPlacement('root.unknown'), 'none');
 });
 
 
@@ -1157,7 +1147,7 @@ test('bindShellFrameEnhancement closes constrained navigation on escape and resi
 });
 
 
-test('enhanceShell stamps shell area for settings pages', () => {
+test('enhanceShell uses build-stamped shell policy for settings pages', () => {
   const { document } = createDocumentStub();
   document.querySelector = (selector) => {
     if (selector === '[data-shell-template][data-nav-root][data-current-page]')
@@ -1167,6 +1157,8 @@ test('enhanceShell stamps shell area for settings pages', () => {
           'data-shell-template': 'app-shell',
           'data-nav-root': 'root.settings',
           'data-current-page': 'settings.overview',
+          'data-shell-area': 'settings',
+          'data-shell-phone-nav-placement': 'more',
         },
         getAttribute(name)
         {

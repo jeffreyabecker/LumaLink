@@ -1,4 +1,4 @@
-const ShellGlobalLightControlsElementBase = globalThis.HTMLElement ?? class {};
+const GlobalLightControlsElementBase = globalThis.HTMLElement ?? class {};
 
 function setElementText(element, value)
 {
@@ -109,7 +109,7 @@ export function bindGlobalLightTarget(target, handlers = {})
   });
 }
 
-export function connectShellGlobalLightControlsHost(host)
+export function connectGlobalLightControlsHost(host)
 {
   if (!host)
   {
@@ -144,11 +144,11 @@ export function connectShellGlobalLightControlsHost(host)
   return host;
 }
 
-class PicoLedGlobalLightControlsElement extends ShellGlobalLightControlsElementBase
+class PicoLedGlobalLightControlsElement extends GlobalLightControlsElementBase
 {
   connectedCallback()
   {
-    connectShellGlobalLightControlsHost(this);
+    connectGlobalLightControlsHost(this);
   }
 }
 

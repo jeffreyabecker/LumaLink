@@ -2,10 +2,10 @@ import {
   applyGlobalLightProjectionToTarget,
   bindGlobalLightTarget,
   createGlobalLightControlTarget,
-} from './shellGlobalLightControls.js';
-import { connectShellNotificationsHost } from './shellNotifications.js';
+} from './globalLightControls.js';
+import { connectNotificationsHost } from './notifications.js';
 
-const ShellCompactDockElementBase = globalThis.HTMLElement ?? class {};
+const CompactDockElementBase = globalThis.HTMLElement ?? class {};
 
 function setElementText(element, value)
 {
@@ -53,7 +53,7 @@ function resolvePanelTitle(mode)
   return 'Menu';
 }
 
-export function connectShellCompactDockHost(host, documentRef = globalThis.document)
+export function connectDockHost(host, documentRef = globalThis.document)
 {
   if (!host)
   {
@@ -77,7 +77,7 @@ export function connectShellCompactDockHost(host, documentRef = globalThis.docum
       dismiss: host.querySelector?.('[data-shell-more-dismiss]') ?? null,
       panelTitle: host.querySelector?.('[data-shell-dock-panel-title]') ?? null,
       dockPanels: Array.from(host.querySelectorAll?.('[data-shell-dock-panel]') ?? []),
-      notificationsHost: connectShellNotificationsHost(host.querySelector?.('[data-shell-notifications="compact"]') ?? null, documentRef),
+      notificationsHost: connectNotificationsHost(host.querySelector?.('[data-shell-notifications="compact"]') ?? null, documentRef),
       globalLightTarget: createGlobalLightControlTarget(host, {
         powerToggleSelector: '[data-shell-dock-power-toggle]',
         powerLabelSelector: '[data-shell-dock-power-label]',
@@ -196,11 +196,11 @@ export function connectShellCompactDockHost(host, documentRef = globalThis.docum
   return host;
 }
 
-class PicoLedShellCompactDockElement extends ShellCompactDockElementBase
+class PicoLedShellCompactDockElement extends CompactDockElementBase
 {
   connectedCallback()
   {
-    connectShellCompactDockHost(this, this.ownerDocument ?? globalThis.document);
+    connectDockHost(this, this.ownerDocument ?? globalThis.document);
   }
 }
 

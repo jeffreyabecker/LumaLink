@@ -1,7 +1,6 @@
-import { resolvePhoneNavPlacement, resolveShellArea } from './shellRoots.js';
-import { dispatchShellAction } from './shellStore.js';
+import { dispatchAction } from './store.js';
 
-export function resolveShellBreakpoint(windowRef)
+export function resolveBreakpoint(windowRef)
 {
   const viewportWidth = windowRef?.innerWidth;
   if (typeof viewportWidth !== 'number')
@@ -22,15 +21,25 @@ export function resolveShellBreakpoint(windowRef)
   return 'desktop';
 }
 
-function resolveShellFrameMode(context)
+function resolveFrameMode(context)
 {
-  return context.shellStore.state.frameMode ?? 'closed';
+  return context.store.state.frameMode ?? 'closed';
 }
 
-export function setShellFrameMode(context, nextMode)
+function resolveArea(context)
+{
+  return context.shellArea ?? context.shellRoot.getAttribute('data-shell-area') ?? 'unknown';
+}
+
+function resolvePhonePlacement(context)
+{
+  return context.phoneNavPlacement ?? context.shellRoot.getAttribute('data-shell-phone-nav-placement') ?? 'none';
+}
+
+export function setFrameMode(context, nextMode)
 {
   const mode = ['closed', 'nav', 'brightness', 'status'].includes(nextMode) ? nextMode : 'closed';
-  return dispatchShellAction(context, 'setFrameMode', mode);
+  return dispatchAction(context, 'setFrameMode', mode);
 }
 
 function isCompactBreakpoint(breakpoint)
@@ -38,13 +47,11 @@ function isCompactBreakpoint(breakpoint)
   return breakpoint === 'phone' || breakpoint === 'tablet';
 }
 
-function syncResponsiveShellState(context)
+function syncResponsiveState(context)
 {
-  const breakpoint = resolveShellBreakpoint(context.windowRef);
-  const shellArea = resolveShellArea(context.navRoot);
-  const phoneNavPlacement = resolvePhoneNavPlacement(context.navRoot);
+  const breakpoint = resolveBreakpoint(context.windowRef);
   const statusDensity = isCompactBreakpoint(breakpoint) ? 'compact' : 'full';
-  let frameMode = resolveShellFrameMode(context);
+  let frameMode = resolveFrameMode(context);
 
   if (!isCompactBreakpoint(breakpoint))
   {
@@ -56,10 +63,10 @@ function syncResponsiveShellState(context)
     frameMode = 'closed';
   }
 
-  dispatchShellAction(context, 'syncResponsiveState', {
+  dispatchAction(context, 'syncResponsiveState', {
     breakpoint,
-    shellArea,
-    phoneNavPlacement,
+    shellArea: resolveArea(context),
+    phoneNavPlacement: resolvePhonePlacement(context),
     statusDensity,
     frameMode,
   });
@@ -67,14 +74,14 @@ function syncResponsiveShellState(context)
   return breakpoint;
 }
 
-export function clearPendingNavigationState(context)
+export function clearPendingNavigation(context)
 {
-  dispatchShellAction(context, 'clearNavigationPending');
+  dispatchAction(context, 'clearNavigationPending');
 }
 
-function setPendingNavigationState(context, nextPageId)
+function setPendingNavigation(context, nextPageId)
 {
-  dispatchShellAction(context, 'setNavigationPending', nextPageId);
+  dispatchAction(context, 'setNavigationPending', nextPageId);
 }
 
 export function bindPhoneDestinationEnhancement(context)
@@ -102,12 +109,12 @@ export function bindPhoneDestinationEnhancement(context)
     if (destinationId === context.shellRoot.getAttribute('data-shell-destination-id'))
     {
       event.preventDefault?.();
-      setShellFrameMode(context, 'closed');
+      setFrameMode(context, 'closed');
       link.focus?.();
       return;
     }
 
-    setShellFrameMode(context, 'closed');
+    setFrameMode(context, 'closed');
   };
 
   context.compactDock?.bindDestinationHandler(handleDestinationClick);
@@ -137,18 +144,18 @@ export function bindNavigationEnhancement(context)
     if (nextPageId === context.currentPage)
     {
       event.preventDefault?.();
-      clearPendingNavigationState(context);
-      setShellFrameMode(context, 'closed');
+      clearPendingNavigation(context);
+      setFrameMode(context, 'closed');
       link.focus?.();
       return;
     }
 
-    setPendingNavigationState(context, nextPageId);
-    setShellFrameMode(context, 'closed');
+    setPendingNavigation(context, nextPageId);
+    setFrameMode(context, 'closed');
   });
 }
 
-export function bindShellFrameEnhancement(context)
+export function bindFrameEnhancement(context)
 {
   if (context.shellRoot.getAttribute('data-shell-frame-bound') === 'true')
   {
@@ -156,76 +163,76 @@ export function bindShellFrameEnhancement(context)
   }
 
   context.shellRoot.setAttribute('data-shell-frame-bound', 'true');
-  syncResponsiveShellState(context);
+  syncResponsiveState(context);
 
   context.navigationToggle?.addEventListener?.('click', () => {
-    const breakpoint = syncResponsiveShellState(context);
+    const breakpoint = syncResponsiveState(context);
     if (!isCompactBreakpoint(breakpoint))
     {
       return;
     }
 
-    const isOpen = resolveShellFrameMode(context) === 'nav';
-    setShellFrameMode(context, isOpen ? 'closed' : 'nav');
+    const isOpen = resolveFrameMode(context) === 'nav';
+    setFrameMode(context, isOpen ? 'closed' : 'nav');
   });
 
   context.navigationDismiss?.addEventListener?.('click', () => {
-    setShellFrameMode(context, 'closed');
+    setFrameMode(context, 'closed');
   });
 
   context.compactDock?.bindFrameHandlers({
     onBrightnessToggle: () => {
-      const breakpoint = syncResponsiveShellState(context);
+      const breakpoint = syncResponsiveState(context);
       if (!isCompactBreakpoint(breakpoint))
       {
         return;
       }
 
-      const currentMode = resolveShellFrameMode(context);
-      setShellFrameMode(context, currentMode === 'brightness' ? 'closed' : 'brightness');
+      const currentMode = resolveFrameMode(context);
+      setFrameMode(context, currentMode === 'brightness' ? 'closed' : 'brightness');
     },
     onStatusToggle: () => {
-      const breakpoint = syncResponsiveShellState(context);
+      const breakpoint = syncResponsiveState(context);
       if (!isCompactBreakpoint(breakpoint))
       {
         return;
       }
 
-      const currentMode = resolveShellFrameMode(context);
-      setShellFrameMode(context, currentMode === 'status' ? 'closed' : 'status');
+      const currentMode = resolveFrameMode(context);
+      setFrameMode(context, currentMode === 'status' ? 'closed' : 'status');
     },
     onMenuToggle: () => {
-      const breakpoint = syncResponsiveShellState(context);
+      const breakpoint = syncResponsiveState(context);
       if (!isCompactBreakpoint(breakpoint))
       {
         return;
       }
 
-      const isOpen = resolveShellFrameMode(context) === 'nav';
-      setShellFrameMode(context, isOpen ? 'closed' : 'nav');
+      const isOpen = resolveFrameMode(context) === 'nav';
+      setFrameMode(context, isOpen ? 'closed' : 'nav');
     },
     onBackdropDismiss: () => {
-      setShellFrameMode(context, 'closed');
+      setFrameMode(context, 'closed');
     },
     onDismiss: () => {
-      setShellFrameMode(context, 'closed');
+      setFrameMode(context, 'closed');
     },
   });
 
   context.documentRef.addEventListener?.('keydown', (event) => {
     if (event.key === 'Escape')
     {
-      setShellFrameMode(context, 'closed');
+      setFrameMode(context, 'closed');
     }
   });
 
   context.windowRef?.addEventListener?.('resize', () => {
-    syncResponsiveShellState(context);
+    syncResponsiveState(context);
   });
 }
 
-export function initializeShellNavigationState(context)
+export function initializeNavigationState(context)
 {
-  syncResponsiveShellState(context);
-  clearPendingNavigationState(context);
+  syncResponsiveState(context);
+  clearPendingNavigation(context);
 }

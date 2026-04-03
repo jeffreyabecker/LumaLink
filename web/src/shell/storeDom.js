@@ -1,4 +1,4 @@
-import { renderShellChromeState } from './shellChromeState.js';
+import { renderState } from './state.js';
 
 function getNavigationLinks(context)
 {
@@ -79,25 +79,24 @@ function renderFrameState(context, state, normalizeFrameMode)
   context.compactDock?.setFrameMode(frameMode);
 }
 
-export function renderShellStore(context, state, normalizeFrameMode)
+export function render(context, state, normalizeFrameMode)
 {
-  context.shellState = state;
+  context.state = state;
   renderResponsiveState(context, state);
   renderFrameState(context, state, normalizeFrameMode);
   renderNavigationState(context, state);
-  renderShellChromeState(context, state);
+  renderState(context, state);
 }
 
-export function bindShellStoreRendering(store, context, renderActions, normalizeFrameMode)
+export function bindRendering(store, context, actionKeys, normalizeFrameMode)
 {
-  const renderActionSet = new Set(renderActions);
-  store.addListener((event) =>
-  {
+  const renderActionSet = new Set(actionKeys);
+  store.addListener((event) => {
     if (!renderActionSet.has(event.actionKey))
     {
       return;
     }
 
-    renderShellStore(context, store.state, normalizeFrameMode);
+    render(context, store.state, normalizeFrameMode);
   });
 }

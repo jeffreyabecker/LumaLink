@@ -2,13 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-  createShellOverview,
-  deriveShellDiagnostics,
-  readCachedShellGlobalLight,
-  readShellDiagnostics,
-  readShellOverview,
-  writeCachedShellGlobalLight,
-} from '../src/shellOverview.js';
+  createOverview as createShellOverview,
+  deriveDiagnostics as deriveShellDiagnostics,
+  readCachedGlobalLight as readCachedShellGlobalLight,
+  readDiagnostics as readShellDiagnostics,
+  readOverview as readShellOverview,
+  writeCachedGlobalLight as writeCachedShellGlobalLight,
+} from '../src/shell/overview.js';
 
 function createStorageStub()
 {

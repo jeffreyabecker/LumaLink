@@ -54,6 +54,8 @@ test('applyShellHtmlTransform renders shell navigation and preserves page slot',
   );
   assert.equal(result.errors.length, 0);
   assert.match(result.html, /data-shell-template="app-shell"/);
+  assert.match(result.html, /data-shell-area="settings"/);
+  assert.match(result.html, /data-shell-phone-nav-placement="more"/);
   assert.match(result.html, /data-shell-navigation/);
   assert.match(result.html, /data-shell-control-strip/);
   assert.match(result.html, /data-shell-control-authority/);

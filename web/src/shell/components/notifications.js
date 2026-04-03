@@ -1,4 +1,4 @@
-const ShellNotificationsElementBase = globalThis.HTMLElement ?? class {};
+const NotificationsElementBase = globalThis.HTMLElement ?? class {};
 
 function setHidden(element, hidden)
 {
@@ -63,7 +63,7 @@ function renderNotifications(host, notifications, documentRef)
   }
 }
 
-export function connectShellNotificationsHost(host, documentRef = globalThis.document)
+export function connectNotificationsHost(host, documentRef = globalThis.document)
 {
   if (!host)
   {
@@ -80,11 +80,11 @@ export function connectShellNotificationsHost(host, documentRef = globalThis.doc
   return host;
 }
 
-class PicoLedShellNotificationsElement extends ShellNotificationsElementBase
+class PicoLedShellNotificationsElement extends NotificationsElementBase
 {
   connectedCallback()
   {
-    connectShellNotificationsHost(this, this.ownerDocument ?? globalThis.document);
+    connectNotificationsHost(this, this.ownerDocument ?? globalThis.document);
   }
 }
 

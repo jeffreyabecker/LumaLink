@@ -1,24 +1,24 @@
-import { createApi } from './api/index.js';
-import { readShellOverview } from './shellOverview.js';
+import { createApi } from '../api/index.js';
+import { readOverview } from './overview.js';
 import {
-  applyShellChromeState,
-  createShellChromeState,
-  enqueueShellNotification,
+  applyState,
+  createState,
+  enqueueNotification,
   formatBrightnessPercent,
   resolveRuntimeHealth,
-} from './shellChromeState.js';
+} from './state.js';
 
 function createNotification(level, message)
 {
   return { level, message };
 }
 
-function shouldHydrateShell(context)
+function shouldHydrate(context)
 {
   return typeof fetch === 'function' && /^https?:$/.test(context.windowRef?.location?.protocol ?? '');
 }
 
-async function getShellApi()
+async function getApi()
 {
   return createApi();
 }
@@ -43,14 +43,14 @@ async function setGlobalBrightness(api, brightness)
   return api.setSystemGlobalBrightness({ brightness });
 }
 
-export async function hydrateShellChrome(context)
+export async function hydrateChrome(context)
 {
-  if (!shouldHydrateShell(context))
+  if (!shouldHydrate(context))
   {
-    return context.shellStore?.state ?? context.shellState ?? createShellChromeState();
+    return context.store?.state ?? context.state ?? createState();
   }
 
-  const overview = await readShellOverview();
+  const overview = await readOverview();
   const runtimeStatus = overview.runtimeStatus;
   const globalLight = overview.globalLight;
   const runtimeHealth = resolveRuntimeHealth(runtimeStatus);
@@ -74,28 +74,28 @@ export async function hydrateShellChrome(context)
     staleAfterMs: overview.freshness?.staleAfterMs ?? 30000,
   };
 
-  applyShellChromeState(context, nextState);
-  bindShellStatusRefresh(context);
+  applyState(context, nextState);
+  bindStatusRefresh(context);
 
   for (const notification of overview.notifications)
   {
-    enqueueShellNotification(context, createNotification(notification.level, notification.message));
+    enqueueNotification(context, createNotification(notification.level, notification.message));
   }
 
-  return context.shellStore?.state ?? context.shellState;
+  return context.store?.state ?? context.state;
 }
 
 async function refreshGlobalLightState(context)
 {
   try
   {
-    const api = await getShellApi();
+    const api = await getApi();
     const [runtimeStatus, globalLight] = await Promise.all([
       readRuntimeStatus(api),
       readGlobalLight(api),
     ]);
     const runtimeHealth = resolveRuntimeHealth(runtimeStatus);
-    applyShellChromeState(context, {
+    applyState(context, {
       connectionLabel: 'Connected',
       connectionTone: 'success',
       runtimeLabel: runtimeHealth.label,
@@ -111,7 +111,7 @@ async function refreshGlobalLightState(context)
   }
   catch
   {
-    applyShellChromeState(context, {
+    applyState(context, {
       connectionLabel: 'Stale',
       connectionTone: 'warning',
       overrideVisible: true,
@@ -120,18 +120,18 @@ async function refreshGlobalLightState(context)
       freshnessLevel: 'stale',
       freshnessSummary: 'Shell state may be stale',
     });
-    enqueueShellNotification(context, createNotification('warning', 'Shell status refresh failed; showing stale state.'));
+    enqueueNotification(context, createNotification('warning', 'Shell status refresh failed; showing stale state.'));
   }
 }
 
-function bindShellStatusRefresh(context)
+function bindStatusRefresh(context)
 {
   if (context.refreshTimerId || !context.windowRef?.setInterval)
   {
     return;
   }
 
-  const intervalMs = Math.max(5000, Number(context.shellStore?.state?.refreshIntervalMs ?? context.shellState?.refreshIntervalMs ?? 15000));
+  const intervalMs = Math.max(5000, Number(context.store?.state?.refreshIntervalMs ?? context.state?.refreshIntervalMs ?? 15000));
   context.refreshTimerId = context.windowRef.setInterval(() => {
     refreshGlobalLightState(context).catch(() => {
       // Refresh failures are reflected in shell state and notifications.
@@ -139,25 +139,25 @@ function bindShellStatusRefresh(context)
   }, intervalMs);
 }
 
-async function submitGlobalPowerToggle(context, closeShellFrame)
+async function submitGlobalPowerToggle(context, closeFrame)
 {
-  const currentPower = context.shellStore?.state?.power ?? context.shellState?.power;
+  const currentPower = context.store?.state?.power ?? context.state?.power;
   const nextPower = currentPower === 'on' ? 'off' : 'on';
   try
   {
-    const api = await getShellApi();
+    const api = await getApi();
     await setGlobalPower(api, nextPower);
-    enqueueShellNotification(context, createNotification('success', `Global power set ${nextPower}.`));
+    enqueueNotification(context, createNotification('success', `Global power set ${nextPower}.`));
     await refreshGlobalLightState(context);
-    closeShellFrame(context, 'closed');
+    closeFrame(context, 'closed');
   }
   catch
   {
-    enqueueShellNotification(context, createNotification('error', 'Global power update failed.'));
+    enqueueNotification(context, createNotification('error', 'Global power update failed.'));
   }
 }
 
-export function bindShellChromeEnhancement(context, closeShellFrame)
+export function bindChromeEnhancement(context, closeFrame)
 {
   if (context.shellRoot.getAttribute('data-shell-chrome-bound') === 'true')
   {
@@ -165,23 +165,23 @@ export function bindShellChromeEnhancement(context, closeShellFrame)
   }
 
   context.shellRoot.setAttribute('data-shell-chrome-bound', 'true');
-  applyShellChromeState(context, createShellChromeState());
+  applyState(context, createState());
 
   const controlHandlers = {
     onPowerToggle: async () => {
-      await submitGlobalPowerToggle(context, closeShellFrame);
+      await submitGlobalPowerToggle(context, closeFrame);
     },
     onBrightnessCommit: async (brightness, max) => {
       try
       {
-        const api = await getShellApi();
+        const api = await getApi();
         await setGlobalBrightness(api, brightness);
-        enqueueShellNotification(context, createNotification('success', `Brightness set to ${formatBrightnessPercent(brightness, max)}.`));
+        enqueueNotification(context, createNotification('success', `Brightness set to ${formatBrightnessPercent(brightness, max)}.`));
         await refreshGlobalLightState(context);
       }
       catch
       {
-        enqueueShellNotification(context, createNotification('error', 'Brightness update failed.'));
+        enqueueNotification(context, createNotification('error', 'Brightness update failed.'));
       }
     },
   };

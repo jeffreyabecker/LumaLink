@@ -1,11 +1,11 @@
-import { createApi } from './api/index.js';
-import { StorageCache } from './storageCache.js';
+import { createApi } from '../api/index.js';
+import { StorageCache } from '../storageCache.js';
 
 const RuntimeStatusEndpoint = '/api/system/runtime';
 const GlobalLightEndpoint = '/api/system/global-light';
-const ShellGlobalLightCachePrefix = 'picoled:shell';
-const ShellGlobalLightCacheEntryKey = 'global-light:v1';
-const ShellGlobalLightCacheTtlMs = 30 * 1000;
+const GlobalLightCachePrefix = 'picoled:shell';
+const GlobalLightCacheEntryKey = 'global-light:v1';
+const GlobalLightCacheTtlMs = 30 * 1000;
 
 function isValidGlobalLightSnapshot(snapshot)
 {
@@ -20,26 +20,26 @@ function isValidGlobalLightSnapshot(snapshot)
     && (!('stateVersion' in snapshot) || Number.isInteger(snapshot.stateVersion));
 }
 
-export function readCachedShellGlobalLight(storage = globalThis.sessionStorage, now = Date.now())
+export function readCachedGlobalLight(storage = globalThis.sessionStorage, now = Date.now())
 {
-  const cache = new StorageCache(storage, ShellGlobalLightCachePrefix, {
-    ttlMs: ShellGlobalLightCacheTtlMs,
+  const cache = new StorageCache(storage, GlobalLightCachePrefix, {
+    ttlMs: GlobalLightCacheTtlMs,
     validator: isValidGlobalLightSnapshot,
     getCurrentTime: () => now,
   });
 
-  return cache.get(ShellGlobalLightCacheEntryKey);
+  return cache.get(GlobalLightCacheEntryKey);
 }
 
-export function writeCachedShellGlobalLight(snapshot, storage = globalThis.sessionStorage, now = Date.now())
+export function writeCachedGlobalLight(snapshot, storage = globalThis.sessionStorage, now = Date.now())
 {
-  const cache = new StorageCache(storage, ShellGlobalLightCachePrefix, {
-    ttlMs: ShellGlobalLightCacheTtlMs,
+  const cache = new StorageCache(storage, GlobalLightCachePrefix, {
+    ttlMs: GlobalLightCacheTtlMs,
     validator: isValidGlobalLightSnapshot,
     getCurrentTime: () => now,
   });
 
-  cache.set(ShellGlobalLightCacheEntryKey, snapshot);
+  cache.set(GlobalLightCacheEntryKey, snapshot);
 }
 
 async function getRuntimeStatus(api)
@@ -52,7 +52,7 @@ async function getGlobalLight(api)
   return api.getSystemGlobalLight();
 }
 
-export function deriveShellDiagnostics({ runtimeStatus = null, runtimeError = null, globalLight = null, globalLightError = null } = {})
+export function deriveDiagnostics({ runtimeStatus = null, runtimeError = null, globalLight = null, globalLightError = null } = {})
 {
   const degradedReasons = Array.isArray(runtimeStatus?.degradedReasons)
     ? runtimeStatus.degradedReasons.filter((reason) => typeof reason === 'string' && reason.length > 0)
@@ -126,9 +126,9 @@ export function deriveShellDiagnostics({ runtimeStatus = null, runtimeError = nu
   };
 }
 
-export function createShellOverview({ runtimeStatus = null, runtimeError = null, globalLight = null, globalLightError = null } = {})
+export function createOverview({ runtimeStatus = null, runtimeError = null, globalLight = null, globalLightError = null } = {})
 {
-  const diagnostics = deriveShellDiagnostics({ runtimeStatus, runtimeError, globalLight, globalLightError });
+  const diagnostics = deriveDiagnostics({ runtimeStatus, runtimeError, globalLight, globalLightError });
   const partial = !!(runtimeError || globalLightError);
   const notifications = [];
   const freshness = {
@@ -157,7 +157,7 @@ export function createShellOverview({ runtimeStatus = null, runtimeError = null,
   };
 }
 
-export async function readShellOverview(fetchImpl = fetch, options = {})
+export async function readOverview(fetchImpl = fetch, options = {})
 {
   const api = await createApi({ fetchImpl });
   const [runtimeResult, globalLightResult] = await Promise.allSettled([
@@ -169,10 +169,10 @@ export async function readShellOverview(fetchImpl = fetch, options = {})
   const storage = options?.storage ?? globalThis.sessionStorage;
   if (globalLight)
   {
-    writeCachedShellGlobalLight(globalLight, storage);
+    writeCachedGlobalLight(globalLight, storage);
   }
 
-  return createShellOverview({
+  return createOverview({
     runtimeStatus: runtimeResult.status === 'fulfilled' ? runtimeResult.value : null,
     runtimeError: runtimeResult.status === 'rejected' ? runtimeResult.reason : null,
     globalLight,
@@ -180,8 +180,8 @@ export async function readShellOverview(fetchImpl = fetch, options = {})
   });
 }
 
-export async function readShellDiagnostics(fetchImpl = fetch)
+export async function readDiagnostics(fetchImpl = fetch)
 {
-  const overview = await readShellOverview(fetchImpl);
+  const overview = await readOverview(fetchImpl);
   return overview.diagnostics;
 }

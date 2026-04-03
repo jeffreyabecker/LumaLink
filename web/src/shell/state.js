@@ -171,7 +171,7 @@ export function resolveRuntimeHealth(runtimeStatus)
   return { label: 'Runtime starting', tone: 'loading' };
 }
 
-function createShellChromeProjection(context, state)
+function createProjection(context, state)
 {
   const brightnessText = formatBrightnessPercent(state.brightness, state.brightnessMax);
   const powerAvailable = state.power === 'on' || state.power === 'off';
@@ -225,7 +225,7 @@ function createShellChromeProjection(context, state)
   };
 }
 
-export function createShellChromeState()
+export function createState()
 {
   return {
     connectionLabel: 'Connecting',
@@ -251,18 +251,18 @@ export function createShellChromeState()
   };
 }
 
-export function renderShellChromeState(context, state)
+export function renderState(context, state)
 {
   const resolvedState = {
-    ...createShellChromeState(),
+    ...createState(),
     ...(state ?? {}),
   };
 
   resolvedState.statusLevel = resolveStatusLevel(resolvedState);
   resolvedState.statusSummary = resolveFullStatusSummary(resolvedState);
-  context.shellState = resolvedState;
+  context.state = resolvedState;
 
-  const projection = createShellChromeProjection(context, resolvedState);
+  const projection = createProjection(context, resolvedState);
   setElementText(context.connectionState, projection.connection.label);
   setTone(context.connectionState, projection.connection.tone);
   setHidden(context.connectionState, !projection.connection.visible);
@@ -293,12 +293,12 @@ export function renderShellChromeState(context, state)
   return resolvedState;
 }
 
-export function applyShellChromeState(context, nextState)
+export function applyState(context, nextState)
 {
-  return context.shellStore.dispatch('applyChromeState', nextState ?? {});
+  return context.store.dispatch('applyChromeState', nextState ?? {});
 }
 
-export function enqueueShellNotification(context, notification)
+export function enqueueNotification(context, notification)
 {
-  return context.shellStore.dispatch('enqueueNotification', notification);
+  return context.store.dispatch('enqueueNotification', notification);
 }

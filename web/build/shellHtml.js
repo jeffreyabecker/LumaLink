@@ -5,13 +5,13 @@ import posthtml from 'posthtml';
 import { render } from 'posthtml-render';
 
 import {
-  collectPhoneNavRoots,
-  buildShellRootLookup,
-  resolvePhoneNavPlacement,
-  resolveShellArea,
-  resolveShellRootLabel,
-  shellRootDefinitions,
-} from '../src/shellRoots.js';
+  collectPhoneRoots,
+  buildLookup,
+  resolvePhonePlacement,
+  resolveArea,
+  resolveLabel,
+  rootDefinitions,
+} from './shell/roots.js';
 
 const shellIncludeRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'include');
 const defaultAppIconHref = 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Ctext x=%2250%25%22 y=%2250%25%22 dominant-baseline=%22central%22 text-anchor=%22middle%22 font-size=%2252%22%3E%F0%9F%8C%A0%3C/text%3E%3C/svg%3E';
@@ -375,7 +375,7 @@ function resolveNavigationRoots(navigationManifest)
       .filter((parentId) => typeof parentId === 'string' && parentId.startsWith('root.'))
   );
 
-  return shellRootDefinitions.filter((root) => activeRootIds.has(root.id));
+  return rootDefinitions.filter((root) => activeRootIds.has(root.id));
 }
 
 function createRootRouteMap(roots, routeByPageId = new Map(), entries = [])
@@ -531,12 +531,12 @@ function getAncestorIds(entryLookup, entryId)
   return ancestorIds;
 }
 
-function renderNavigationNodes(entries, navRoot, currentPage, routeByPageId = new Map(), rootLookup = buildShellRootLookup())
+function renderNavigationNodes(entries, navRoot, currentPage, routeByPageId = new Map(), rootLookup = buildLookup())
 {
   const entryLookup = buildEntryLookup(entries);
   const childrenLookup = buildChildrenLookup(entries);
   const activeTrail = getAncestorIds(entryLookup, currentPage);
-  const navRootLabel = resolveShellRootLabel(navRoot, rootLookup) ?? toLabelFragment(navRoot.replace(/^root\./, ''));
+  const navRootLabel = resolveLabel(navRoot, rootLookup) ?? toLabelFragment(navRoot.replace(/^root\./, ''));
 
   const renderBranch = (parentId) => {
     const branchEntries = childrenLookup.get(parentId) ?? [];
@@ -589,7 +589,7 @@ function renderNavigationNodes(entries, navRoot, currentPage, routeByPageId = ne
 function renderDestinationNodes(roots, currentDestinationId, rootRouteMap = new Map(), placement)
 {
   const destinationRoots = placement
-    ? collectPhoneNavRoots(roots, placement)
+    ? collectPhoneRoots(roots, placement)
     : (roots ?? []);
 
   if (destinationRoots.length === 0)
@@ -630,7 +630,7 @@ function renderDestinationNodes(roots, currentDestinationId, rootRouteMap = new 
   )];
 }
 
-export function renderNavigationHtml(entries, navRoot, currentPage, routeByPageId = new Map(), rootLookup = buildShellRootLookup())
+export function renderNavigationHtml(entries, navRoot, currentPage, routeByPageId = new Map(), rootLookup = buildLookup())
 {
   const navigationNodes = renderNavigationNodes(entries, navRoot, currentPage, routeByPageId, rootLookup);
   return render(navigationNodes);
@@ -669,6 +669,8 @@ export const shellTemplateRegistry = {
       shellRoot.attrs['data-current-page'] = pageContext.currentPage;
       shellRoot.attrs['data-shell-page-title'] = pageContext.resolvedShellTitle;
       shellRoot.attrs['data-shell-destination-id'] = pagePolicy.destinationId;
+      shellRoot.attrs['data-shell-area'] = pagePolicy.shellArea;
+      shellRoot.attrs['data-shell-nav-root-label'] = pagePolicy.navRootLabel;
       shellRoot.attrs['data-shell-phone-nav-placement'] = pagePolicy.phoneNavPlacement;
       shellRoot.attrs['data-shell-phone-bottom-destinations'] = pagePolicy.phoneBottomDestinationIds.join(' ');
       shellRoot.attrs['data-shell-phone-more-destinations'] = pagePolicy.phoneMoreDestinationIds.join(' ');
@@ -712,7 +714,7 @@ export function validatePageMetadata(pageContext, navigationManifest)
   const errors = [];
   const pagePath = pageContext.pagePath;
   const entryLookup = buildEntryLookup(navigationManifest.entries ?? []);
-  const rootLookup = buildShellRootLookup(resolveNavigationRoots(navigationManifest));
+  const rootLookup = buildLookup(resolveNavigationRoots(navigationManifest));
 
   if (!pageContext.shellTemplate)
   {
@@ -801,7 +803,7 @@ export function applyShellHtmlTransform(html, pagePath, navigationManifest, rout
 {
   const pageContext = parsePageMetadata(html, pagePath);
   const navigationRoots = resolveNavigationRoots(navigationManifest);
-  const rootLookup = buildShellRootLookup(navigationRoots);
+  const rootLookup = buildLookup(navigationRoots);
   const currentRoot = rootLookup.get(pageContext.navRoot) ?? null;
   const { routeMap: rootRouteMap, missingRootRoutes } = createRootRouteMap(navigationRoots, routeByPageId, navigationManifest.entries ?? []);
   pageContext.resolvedShellTitle = pageContext.shellTitle || pageContext.documentTitle || inferTitleFromPagePath(pagePath);
@@ -872,11 +874,11 @@ export function applyShellHtmlTransform(html, pagePath, navigationManifest, rout
     : pageNodes;
   const pagePolicy = {
     destinationId: currentRoot?.destinationId ?? 'unknown',
-    shellArea: resolveShellArea(pageContext.navRoot, rootLookup),
-    navRootLabel: resolveShellRootLabel(pageContext.navRoot, rootLookup) ?? toLabelFragment(pageContext.navRoot.replace(/^root\./, '')),
-    phoneNavPlacement: resolvePhoneNavPlacement(pageContext.navRoot, rootLookup),
-    phoneBottomDestinationIds: collectPhoneNavRoots(navigationRoots, 'bottom').map((root) => root.destinationId),
-    phoneMoreDestinationIds: collectPhoneNavRoots(navigationRoots, 'more').map((root) => root.destinationId),
+    shellArea: resolveArea(pageContext.navRoot, rootLookup),
+    navRootLabel: resolveLabel(pageContext.navRoot, rootLookup) ?? toLabelFragment(pageContext.navRoot.replace(/^root\./, '')),
+    phoneNavPlacement: resolvePhonePlacement(pageContext.navRoot, rootLookup),
+    phoneBottomDestinationIds: collectPhoneRoots(navigationRoots, 'bottom').map((root) => root.destinationId),
+    phoneMoreDestinationIds: collectPhoneRoots(navigationRoots, 'more').map((root) => root.destinationId),
     rootRoutes: Object.fromEntries(rootRouteMap),
     settingsEntryRoute: routeByPageId.get('settings.overview') ?? null,
   };

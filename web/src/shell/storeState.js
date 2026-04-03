@@ -1,4 +1,4 @@
-import { createShellChromeState } from './shellChromeState.js';
+import { createState } from './state.js';
 
 export function normalizeFrameMode(mode)
 {
@@ -10,20 +10,20 @@ function patchState(state, patch)
   return { ...state, ...(patch ?? {}) };
 }
 
-export function createInitialShellStoreState()
+export function createInitialState(context = {})
 {
   return {
-    ...createShellChromeState(),
+    ...createState(),
     frameMode: 'closed',
     navPendingPageId: '',
     breakpoint: 'desktop',
-    shellArea: 'unknown',
-    phoneNavPlacement: 'none',
+    shellArea: context.shellArea ?? 'unknown',
+    phoneNavPlacement: context.phoneNavPlacement ?? 'none',
     statusDensity: 'full',
   };
 }
 
-export function createShellStoreActions()
+export function createActions()
 {
   return {
     applyChromeState(state, patch)
@@ -61,7 +61,7 @@ export function createShellStoreActions()
   };
 }
 
-export const ShellStoreRenderActions = Object.freeze([
+export const renderActions = Object.freeze([
   'applyChromeState',
   'enqueueNotification',
   'setFrameMode',
