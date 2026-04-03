@@ -69,8 +69,8 @@ That implementation has now been deleted from the active module graph. The rebui
 - The old `modules/http/firmware/HttpModule.cpp` implementation has been deleted rather than retained as a migration base.
 - `modules.json` no longer selects the `http` module, and the repo is currently operating without a production HTTP module.
 - `render_stream` and `web_frontend` are currently disabled in `modules.json` because they declared a dependency on the deleted `http` module.
-- `src/msgbus/control/ControlCatalogMessages.h` defines HTTP transport-binding metadata alongside other transport descriptors.
-- Historical browser and integration assumptions still reflect control-catalog-driven API discovery and generalized wrapper behavior.
+- Active `src/msgbus/` production wiring no longer carries HTTP transport-binding registration metadata or built-in control-catalog publication as a live architecture seam.
+- Historical browser and integration assumptions have been partially cut over: runtime control-catalog discovery is gone, but `web/src/api/http-api.js` still fronts the checked-in `web/src/api/catalog.api-spec.js` manifest layer rather than an emitted OpenAPI-generated draft client.
 - Rebuild planning must stay aligned with the live `HttpServerAdvanced` library rather than stale route-registration examples or outdated matcher expectations.
 
 ## Scope
@@ -217,8 +217,8 @@ Implementation structure guidance:
 |---|---|---|---|---|
 | HTTP-08 | done | Finalize explicit draft contracts for system routes | HTTP-02, HTTP-03 | Draft system routes such as `/api/system/runtime`, `/api/system/global-light`, `/api/system/global-light/power`, `/api/system/global-light/brightness`, `/api/system/hardware`, `/api/system/reboot`, and `/api/system/runtime/shutdown` have explicit request or response semantics independent of msgbus envelope behavior |
 | HTTP-09 | done | Finalize explicit draft contracts for effects, palettes, presets, and remaining non-rendering routes | HTTP-02, HTTP-03 | The draft `effects`, `palettes`, `presets`, and non-rendering route families have stable HTTP contracts that reflect the target OpenAPI artifact rather than generated msgbus route descriptors |
-| HTTP-10 | todo | Implement handwritten routes and HTTP-domain service seams for non-rendering draft domains | HTTP-03A, HTTP-08, HTTP-09 | The rebuilt `http` module exposes explicit handlers for the remaining draft route families without depending on generated msgbus HTTP registration |
-| HTTP-11 | todo | Add direct HTTP integration tests for non-rendering draft route families | HTTP-08, HTTP-09, HTTP-10 | Route-level tests assert status, body semantics, normalized path behavior, and error behavior for system, outputs, effects, palettes, and presets draft endpoints |
+| HTTP-10 | done | Implement handwritten routes and HTTP-domain service seams for non-rendering draft domains | HTTP-03A, HTTP-08, HTTP-09 | The rebuilt `http` module exposes explicit handlers for the remaining draft route families without depending on generated msgbus HTTP registration |
+| HTTP-11 | done | Add direct HTTP integration tests for non-rendering draft route families | HTTP-08, HTTP-09, HTTP-10 | Route-level tests assert status, body semantics, normalized path behavior, and error behavior for system, outputs, effects, palettes, and presets draft endpoints |
 
 ### Phase C Notes
 
@@ -226,43 +226,54 @@ Implementation structure guidance:
 - The emitted OpenAPI document must not claim live Scene endpoints until dedicated Scene contracts exist.
 - `HTTP-08` locks the system-route semantics as follows: runtime and hardware reads return current snapshots, shutdown and reboot are asynchronous accepted-control operations, and global-light power or brightness writes are synchronous 200 responses that return the resulting committed state even when the requested value was already active.
 - `HTTP-09` locks the non-rendering catalog semantics as follows: effects and palettes are read-only HTTP-owned catalog snapshots, preset reads return 200 with an explicit `found` flag for syntactically valid keys, preset writes use 400 for validation failure and 409 for store refusal, and preset delete returns 404 when the addressed key is absent.
+- `HTTP-10` and `HTTP-11` are satisfied by the added system, effects, palettes, and presets controllers plus direct native HTTP tests; output endpoints remain covered by the existing rendering-slice routes and tests landed earlier in the reboot.
 
 ## Phase D - OpenAPI Emission and Generated Surface
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
 | HTTP-12 | todo | Emit the OpenAPI spec implemented by the dedicated HTTP API layer | HTTP-04, HTTP-08, HTTP-09 | The dedicated HTTP layer emits an OpenAPI document at `/api/openapi.json` that matches the implemented draft route families with stable schema names and route semantics |
-| HTTP-13 | todo | Add build-time generation of the frontend API surface from the emitted OpenAPI spec | HTTP-12 | Repo build flow generates the frontend API surface from the emitted OpenAPI document and includes drift detection so stale generated API output cannot silently ship |
+| HTTP-13 | todo | Add build-time generation of the frontend API surface from the emitted OpenAPI spec | HTTP-12 | Repo build flow generates the frontend API surface from the emitted OpenAPI document, preferably through a repo-local Python generator under `tools/`, and includes drift detection so stale generated API output cannot silently ship |
 | HTTP-13A | todo | Re-enable dependent modules once rebuild prerequisites are met | HTTP-05, HTTP-10, HTTP-12, HTTP-13 | `http`, `render_stream`, and `web_frontend` are re-enabled only after the rebuilt module provides the required route and service baseline and generated web metadata can be emitted again without compatibility fallback |
+
+### Phase D Notes
+
+- Prefer a repo-local Python generator such as `tools/gen_web_http_api.py` over a generic external JS-client codegen dependency so the generated surface fits the existing Python-first build orchestration.
+- The generator should consume the emitted `/api/openapi.json` contract rather than the draft file once `HTTP-12` is complete.
+- Favor a small Python stack such as OpenAPI validation or parsing plus templated JS emission rather than a Python client generator that targets Python runtime consumers.
+- Generated output should replace the checked-in manifest-style `web/src/api/http-api.js` plus `web/src/api/catalog.api-spec.js` interim seam rather than layering on top of it.
 
 ## Phase E - Frontend API Layer Migration
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| HTTP-14 | todo | Replace `web/src/api/catalog.js` as the page-facing semantic API layer | HTTP-13 | The dynamic control-catalog proxy is no longer used as the semantic browser API for app pages and is replaced by draft-API-oriented consumers |
+| HTTP-14 | doing | Replace `web/src/api/catalog.js` as the page-facing semantic API layer | HTTP-13 | The dynamic control-catalog proxy is no longer used as the semantic browser API for app pages and is replaced by draft-API-oriented consumers |
 | HTTP-15 | todo | Migrate browser-side services and pages onto the generated draft API surface | HTTP-13, HTTP-14 | Page-facing services under `modules/web_frontend/web/` consume the generated API surface for the implemented draft routes and no longer reason directly about msgbus transport bindings, control-catalog REST metadata, or generic envelope semantics |
 | HTTP-16 | todo | Remove frontend dependence on control-catalog HTTP metadata and legacy API shims | HTTP-14, HTTP-15 | No page behavior depends on `transportBindings`, generated route manifests, dynamic catalog-discovered REST semantics, or compatibility-layer API shims |
+
+- `web/src/api/catalog.js` is already removed, but the interim replacement is still the checked-in `web/src/api/http-api.js` plus `web/src/api/catalog.api-spec.js` manifest layer rather than the emitted OpenAPI-generated draft API expected by this phase.
+- `HTTP-15` should cut browser services over to the generated client emitted by the preferred Python-based OpenAPI generator rather than preserving or extending the manifest-proxy runtime.
 
 ## Phase F - Msgbus HTTP Metadata Retirement
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| HTTP-17 | todo | Stop attaching `http` transport bindings to msgbus registrations for migrated draft route families | HTTP-05, HTTP-10, HTTP-15 | Migrated draft route families no longer expose HTTP transport bindings through msgbus registration metadata |
-| HTTP-18 | todo | Remove HTTP transport metadata from control-catalog exposure | HTTP-17 | `control.catalog.get` no longer claims that runtime REST routes are generated from msgbus metadata |
-| HTTP-18A | todo | Fold captured control-plane removal rules and `HttpServerAdvanced` update constraints into this backlog before metadata retirement closes | HTTP-17, HTTP-18 | This backlog incorporates the preserved business rules, rehoming responsibilities, consumer cutover constraints, removal-exit expectations, and current `HttpServerAdvanced` route or handler assumptions that affect HTTP implementation and testing |
-| HTTP-19 | todo | Update docs to describe msgbus as transport-agnostic and HTTP as a dedicated adapter layer | HTTP-17, HTTP-18 | Documentation no longer describes HTTP as a generated projection of msgbus metadata and instead reflects the dedicated HTTP service-layer architecture |
+| HTTP-17 | done | Stop attaching `http` transport bindings to msgbus registrations for migrated draft route families | HTTP-05, HTTP-10, HTTP-15 | Migrated draft route families no longer expose HTTP transport bindings through msgbus registration metadata |
+| HTTP-18 | done | Remove HTTP transport metadata from control-catalog exposure | HTTP-17 | `control.catalog.get` no longer claims that runtime REST routes are generated from msgbus metadata |
+| HTTP-18A | done | Fold captured control-plane removal rules and `HttpServerAdvanced` update constraints into this backlog before metadata retirement closes | HTTP-17, HTTP-18 | This backlog incorporates the preserved business rules, rehoming responsibilities, consumer cutover constraints, removal-exit expectations, and current `HttpServerAdvanced` route or handler assumptions that affect HTTP implementation and testing |
+| HTTP-19 | done | Update docs to describe msgbus as transport-agnostic and HTTP as a dedicated adapter layer | HTTP-17, HTTP-18 | Documentation no longer describes HTTP as a generated projection of msgbus metadata and instead reflects the dedicated HTTP service-layer architecture |
 
 ### Phase F Notes
 
-- Before Phase F closes, this backlog must absorb the control-plane removal findings that affect HTTP replacement scope: browser API discovery must move to explicit HTTP contracts or generated clients, control-catalog transport metadata is deleted rather than preserved, and preserved domain rules must remain visible as HTTP-owned contract requirements rather than hidden inside removed msgbus validation.
-- Before Phase F closes, this backlog must also absorb any `HttpServerAdvanced` library changes that affect route pattern syntax, parameter matching behavior, handler-signature expectations, or test-harness assumptions.
-- Phase F documentation updates must keep the removal exit gate intact: no fallback catalog route, no compatibility shim that republishes old transport metadata, and no lingering tests or docs that treat msgbus-generated HTTP behavior as a supported production architecture.
+- The control-plane removal findings and `HttpServerAdvanced` update constraints have already been folded into this backlog and must stay aligned as implementation continues.
+- Runtime control-catalog publication and msgbus HTTP transport metadata are removed production architecture; do not revive them as scaffolding for unfinished browser migration work.
+- Remaining browser migration work must land on explicit HTTP contracts or generated clients rather than on a checked-in successor manifest that preserves legacy route semantics.
 
 ## Phase G - Cleanup and Hardening
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| HTTP-20 | todo | Keep obsolete generic route-generation helpers out of the rebuilt `http` module | HTTP-05, HTTP-10, HTTP-17 | The old generated REST route materialization path stays removed rather than being reintroduced beside the dedicated HTTP layer, and the rebuilt `http` module is left owning only the implemented draft API surface |
+| HTTP-20 | done | Keep obsolete generic route-generation helpers out of the rebuilt `http` module | HTTP-05, HTTP-10, HTTP-17 | The old generated REST route materialization path stays removed rather than being reintroduced beside the dedicated HTTP layer, and the rebuilt `http` module is left owning only the implemented draft API surface |
 | HTTP-21 | todo | Remove stale helper assumptions from browser, generated-surface consumers, and tests | HTTP-15, HTTP-16, HTTP-20 | Browser utilities, generated API surface consumers, tests, and supporting code no longer assume generic envelope-shaped HTTP behavior, control-catalog REST discovery, or compatibility-layer fallback behavior |
 | HTTP-22 | todo | Add final regression coverage for the dedicated HTTP layer as the authoritative REST surface | HTTP-07, HTTP-11, HTTP-20, HTTP-21 | The repo has direct HTTP regression coverage for critical browser-facing workflows and the dedicated HTTP layer is treated as the authoritative REST surface implemented by the emitted OpenAPI document |
 

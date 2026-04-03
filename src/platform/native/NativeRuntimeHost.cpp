@@ -426,6 +426,12 @@ bool NativeRuntimeHost::requestOrderlyShutdown()
     return true;
 }
 
+bool NativeRuntimeHost::requestReboot()
+{
+    requestStop();
+    return true;
+}
+
 App& NativeRuntimeHost::app()
 {
     return app_;

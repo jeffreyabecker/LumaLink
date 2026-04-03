@@ -5,13 +5,24 @@
 #include <thread>
 
 #include "kernel/Tasks.h"
+#include "kernel/EffectManager.h"
+#include "kernel/HardwareManager.h"
+#include "kernel/PaletteCatalogStore.h"
+#include "kernel/PresetValueStore.h"
 #include "kernel/RenderingManager.h"
+#include "modules/http/firmware/HttpCatalogController.h"
+#include "modules/http/firmware/HttpCatalogService.h"
+#include "modules/http/firmware/HttpPresetController.h"
+#include "modules/http/firmware/HttpPresetService.h"
 #include "modules/http/firmware/HttpRenderingMutationController.h"
 #include "modules/http/firmware/HttpRenderingRoutes.h"
 #include "modules/http/firmware/HttpRenderingReadController.h"
 #include "modules/http/firmware/HttpRenderingServices.h"
+#include "modules/http/firmware/HttpSystemController.h"
+#include "modules/http/firmware/HttpSystemService.h"
 #include "observability/Logger.h"
 #include "platform/IHttpServer.h"
+#include "platform/IRuntimeControlSurface.h"
 #include "platform/ITransportFactory.h"
 #include "render/OutputFactory.h"
 
@@ -82,6 +93,11 @@ bool HttpModule::configure(ServiceRegistry& services)
         return false;
     }
 
+    if (!ensureNonRenderingRoutes(services))
+    {
+        return false;
+    }
+
     publishServices(services);
     return true;
 }
@@ -129,8 +145,15 @@ void HttpModule::shutdown(ServiceRegistry& services)
     renderingReadController_.reset();
     renderingMutationService_.reset();
     renderingReadService_.reset();
+    presetController_.reset();
+    catalogController_.reset();
+    systemController_.reset();
+    presetService_.reset();
+    catalogService_.reset();
+    systemService_.reset();
     server_.reset();
     renderingRoutesRegistered_ = false;
+    nonRenderingRoutesRegistered_ = false;
     publishServices(services);
 }
 
@@ -202,6 +225,60 @@ bool HttpModule::ensureRenderingRoutes(ServiceRegistry& services)
     return true;
 }
 
+bool HttpModule::ensureNonRenderingRoutes(ServiceRegistry& services)
+{
+    if (nonRenderingRoutesRegistered_)
+    {
+        return true;
+    }
+
+    refreshDependencies(services);
+    if (server_ == nullptr || renderingManager_ == nullptr || hardwareManager_ == nullptr ||
+        effectManager_ == nullptr || paletteCatalogStore_ == nullptr || presetValueStore_ == nullptr)
+    {
+        return false;
+    }
+
+    if (systemService_ == nullptr)
+    {
+        systemService_ = std::make_unique<HttpSystemService>(*renderingManager_, *hardwareManager_, runtimeControl_);
+    }
+
+    if (catalogService_ == nullptr)
+    {
+        catalogService_ = std::make_unique<HttpCatalogService>(*effectManager_, *paletteCatalogStore_);
+    }
+
+    if (presetService_ == nullptr)
+    {
+        presetService_ = std::make_unique<HttpPresetService>(*presetValueStore_);
+    }
+
+    if (systemController_ == nullptr)
+    {
+        systemController_ = std::make_unique<HttpSystemController>(*systemService_);
+    }
+
+    if (catalogController_ == nullptr)
+    {
+        catalogController_ = std::make_unique<HttpCatalogController>(*catalogService_);
+    }
+
+    if (presetController_ == nullptr)
+    {
+        presetController_ = std::make_unique<HttpPresetController>(*presetService_);
+    }
+
+    if (!systemController_->registerRoutes(server_->cfg()) || !catalogController_->registerRoutes(server_->cfg()) ||
+        !presetController_->registerRoutes(server_->cfg()))
+    {
+        return false;
+    }
+
+    nonRenderingRoutesRegistered_ = true;
+    return true;
+}
+
 bool HttpModule::ensureServerTask()
 {
     if (taskRegistered_)
@@ -234,6 +311,11 @@ void HttpModule::refreshDependencies(ServiceRegistry& services)
     listenPort_ = services.find<uint16_t>(ServiceRegistry::HttpListenPortServiceTag);
     renderingManager_ = services.find<RenderingManager>(ServiceRegistry::RenderingManagerServiceTag);
     outputFactory_ = services.find<OutputFactory>(ServiceRegistry::OutputFactoryServiceTag);
+    hardwareManager_ = services.find<HardwareManager>(ServiceRegistry::HardwareManagerServiceTag);
+    effectManager_ = services.find<EffectManager>(ServiceRegistry::EffectManagerServiceTag);
+    paletteCatalogStore_ = services.find<PaletteCatalogStore>(ServiceRegistry::PaletteCatalogStoreServiceTag);
+    presetValueStore_ = services.find<PresetValueStore>(ServiceRegistry::PresetValueStoreServiceTag);
+    runtimeControl_ = services.find<IRuntimeControlSurface>(ServiceRegistry::RuntimeControlServiceTag);
 }
 
 void HttpModule::publishServices(ServiceRegistry& services)

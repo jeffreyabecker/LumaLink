@@ -112,6 +112,7 @@ class NativeRuntimeHost : public IRuntimeControlSurface
 
     [[nodiscard]] RuntimeControlSnapshot getRuntimeControlSnapshot() const override;
     bool requestOrderlyShutdown() override;
+    bool requestReboot() override;
 
   private:
     [[nodiscard]] NativePathPolicy resolvePaths(const std::filesystem::path& dataRoot) const;
