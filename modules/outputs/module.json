@@ -1,0 +1,13 @@
+{
+  "$schema": "../../docs/schemas/module.schema.json",
+  "name": "outputs",
+  "displayName": "Outputs",
+  "description": "Built-in output descriptor registration.",
+  "rank": 70,
+  "dependencies": [],
+  "firmware": {
+    "header": "OutputsModule.h",
+    "className": "OutputsModule",
+    "namespace": "PicoLED"
+  }
+}

@@ -7,27 +7,29 @@ Module enablement and registration are config-driven.
 - `modules.json` at repo root is the global module list and enablement source.
 - Each module directory provides `module.json` metadata.
 - `tools/gen_module_list.py` reads both files and generates `src/module/ModuleRegistry.h`.
-- `tools/gen_web_module_aliases.py` generates `web/src/modules/module-aliases.generated.json` for Vite alias resolution.
+- `tools/gen_web_module_aliases.py` generates `web/generated/module-aliases.generated.json` for Vite alias resolution.
 
 `modules.json` entries support both local module paths and external git sources:
 
 - Local module:
-    - `name`, `path`, `enabled`, optional `platforms`
+    - `name`, `path`, `enabled`, optional `targets`
 - External module:
-    - `name`, `git`, optional `ref` (defaults to `main`), `enabled`, optional `platforms`
+    - `name`, `git`, optional `ref` (defaults to `main`), `enabled`, optional `targets`
 
 Per-module `module.json` metadata defines:
 
 - `name`, `displayName`, `description`, `rank`
 - `dependencies` for dependency ordering and validation
 - `firmware` metadata (`header`, `className`, `namespace`) when firmware code exists
-- `web` metadata (`entry`) for web alias generation
+- `web` metadata (`navigation`) for shell-facing navigation contributions when needed
+
+Selected modules that provide a `modules/<name>/web/` directory are included in the web build automatically.
 
 Build tooling guarantees:
 
 - Dependency validation (missing dependency, disabled dependency, and cycle detection)
 - Deterministic dependency-safe module registration order
-- Platform gating for platform-specific modules (`arduino` or `native`)
+- Build-target gating for target-specific modules (for example `pico2w`, `native_app`, or `native_tests`)
 
 External module support:
 

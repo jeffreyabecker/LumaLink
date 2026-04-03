@@ -7,6 +7,10 @@
   "additionalProperties": false,
   "required": ["modules"],
   "properties": {
+    "$schema": {
+      "type": "string",
+      "minLength": 1
+    },
     "modules": {
       "type": "array",
       "items": {
@@ -40,14 +44,37 @@
         "enabled": {
           "type": "boolean"
         },
-        "platforms": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "enum": ["arduino", "native"]
+        "targets": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "include": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true,
+              "minItems": 1
+            },
+            "exclude": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true,
+              "minItems": 1
+            }
           },
-          "uniqueItems": true,
-          "minItems": 1
+          "anyOf": [
+            {
+              "required": ["include"]
+            },
+            {
+              "required": ["exclude"]
+            }
+          ]
         }
       },
       "oneOf": [

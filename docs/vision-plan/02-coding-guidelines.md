@@ -79,7 +79,7 @@ private:
 | **Local variables** | `camelCase` | `segmentCount`, `frameDelay` |
 | **Member variables** | `camelCase_` with trailing underscore | `brightness_`, `stripView_` |
 | **Constants / Enums** | `PascalCase` enum type, `PascalCase` values | `enum class PinOwner { StripOutput, Button }` |
-| **Macros** | `UPPER_SNAKE_CASE` | `PICOLED_ENABLE_MODULE_SERIAL_CONTROL` |
+| **Macros** | `UPPER_SNAKE_CASE` | `PICOLED_ENABLE_MODULE_HTTP` |
 | **Template parameters** | `PascalCase` | `template <typename THandler>` |
 | **File names** | `PascalCase.h` / `PascalCase.cpp` | `OutputManager.h`, `WiFiModule.cpp` |
 
@@ -278,16 +278,13 @@ using ConfigResult = std::expected<JsonDocument, ConfigError>; // via include/ex
 - Add only the codec direction the owning boundary actually needs. By default, request DTOs should not grow outbound serializer helpers, and response DTOs should not grow inbound parser helpers, unless a real caller in the same change needs that reverse direction.
 - Do not add reverse-direction codecs "for completeness", future-proofing, symmetry, or test convenience when no live caller needs them.
 - Serializer free functions should return a fresh `JsonDocument` directly when a document result is needed; do not route new codecs through `JsonObject` return values backed by mutable cached state inside the model.
-- For `src/msgbus/` specifically, JSON transport serialization belongs to explicit boundary-owned free codec functions, not to trait specializations or member codec methods.
+- JSON transport serialization belongs to explicit boundary-owned free codec functions, not to trait specializations or member codec methods.
 
-## Msgbus Implementation Rules
+## Removed Runtime Rule
 
-- Prefer one concrete free function per endpoint implementation in `src/msgbus/`, with the real behavior visible directly in that function.
-- Do not introduce wrapper classes such as `*MessageHandlers` in `src/msgbus/` when they only forward to an existing owner or service.
-- Do not introduce generic helper templates for msgbus endpoint execution when they only hide straightforward validation, context mapping, or result mapping for one or two endpoints.
-- If a helper exists in `src/msgbus/`, it should encode real repeated domain behavior, not just avoid writing a few explicit lines twice.
-- Treat `src/msgbus/system/SystemControlMessages.h` plus `src/msgbus/system/SystemControlMessageRegistration.h` as the current known-good reference pattern for new msgbus endpoint work: contracts and boundary-owned codec helpers stay with the domain file, while registration stays as direct `MessageBus::registerHandler(...)` calls backed by concrete free endpoint functions.
-- Use `test/test_a2_system_message_phase_f/test_main.cpp` as the regression pattern for new msgbus domains: cover stable message ids, typed dispatch, JSON dispatch, payload validation failures, and registration-descriptor visibility from the same fixture.
+- Do not add new code under `src/msgbus/`; the old runtime and registration stack were removed in Phase E.
+- Put surviving transport-neutral helpers under their owning domains such as `src/render/` or `src/util/` instead of recreating a generic cross-domain control runtime folder.
+- If a future replacement backlog introduces a new shared control runtime, it should arrive as explicit new architecture rather than by restoring deleted msgbus-era files.
 
 ## `[[nodiscard]]` Usage
 
@@ -325,8 +322,8 @@ using ConfigResult = std::expected<JsonDocument, ConfigError>; // via include/ex
 7. **`include/` is for imported/compatibility headers** — Use `include/` for external/imported headers or compatibility shims (`expected.hpp`, `span.hpp`, `nanorange.hpp`).
 8. **Prefer path-stable includes** — Use explicit project-relative includes for firmware headers (example: `#include "module/ModuleRegistry.h"`).
 9. **Contain LumaWave dependencies** — Keep LumaWave types out of PicoLED public headers when practical, and prefer narrow LumaWave includes inside `.cpp` files.
-10. **Keep `src/msgbus/MessageBus.h` narrow** — Put only shared message-bus runtime mechanics in `MessageBus.h`; prefer smaller domain files under `src/msgbus/<domain>/` for message contracts, results, handlers, and provider helpers.
-11. **Use domain folders for msgbus code** — Organize message-bus files under `src/msgbus/system/`, `src/msgbus/control/`, `src/msgbus/rendering/`, `src/msgbus/palettes/`, and `src/msgbus/effects/`. Keep serial-control message files under the serial-control module's own `messages/` folder.
+10. **Keep helpers in owning domains** — Put render/config/transport-neutral helpers under the domain that owns them instead of rebuilding a generic control-runtime folder.
+11. **Do not reintroduce deleted runtime seams** — New shared control infrastructure must be justified by explicit replacement architecture work, not by reviving removed Phase E files.
 
 ---
 

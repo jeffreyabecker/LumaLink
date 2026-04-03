@@ -81,8 +81,9 @@ The direct-mutation contract is:
 | `DeleteSegment` | `segmentKey`, `mappingGeneration` |
 | `SetSegmentRenderMode` | `segmentKey`, replacement `renderMode` |
 | `SetSegmentPalette` | `segmentKey`, replacement `PaletteSourceConfig` |
-| `SetSegmentEffect` | `segmentKey`, replacement requested effect id |
-| `SetSegmentEffectParameters` | `segmentKey`, full replacement parameter vector |
+| `SetSegmentEffectStage` | `segmentKey`, `stageIndex`, replacement effect-stage payload |
+| `DeleteSegmentEffectStage` | `segmentKey`, `stageIndex` |
+| `SetSegmentEffectStages` | `segmentKey`, full replacement ordered stage vector |
 | `SetSegmentDisplay` | `segmentKey`, full replacement external pixel payload |
 
 These commands do not need to represent minimal serialized deltas. They need to be sufficient commands for direct runtime mutation after dequeue.

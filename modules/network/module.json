@@ -1,0 +1,13 @@
+{
+  "$schema": "../../docs/schemas/module.schema.json",
+  "name": "network",
+  "displayName": "Network",
+  "description": "Network transport services and platform transport factory registration.",
+  "rank": 9,
+  "dependencies": [],
+  "firmware": {
+    "header": "NetworkModule.h",
+    "className": "NetworkModule",
+    "namespace": "PicoLED"
+  }
+}

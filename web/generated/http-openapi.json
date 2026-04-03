@@ -1,0 +1,407 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "PicoLED HTTP API",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/api/openapi.json": {
+      "get": {
+        "operationId": "getOpenApiDocument",
+        "summary": "Get the emitted OpenAPI document."
+      }
+    },
+    "/api/system/runtime": {
+      "get": {
+        "operationId": "getSystemRuntimeStatus",
+        "summary": "Get runtime status."
+      }
+    },
+    "/api/system/hardware": {
+      "get": {
+        "operationId": "getSystemHardware",
+        "summary": "Get hardware resource availability."
+      }
+    },
+    "/api/system/global-light/brightness": {
+      "put": {
+        "operationId": "setSystemGlobalBrightness",
+        "summary": "Set global brightness.",
+        "requestBody": {
+          "required": true
+        }
+      }
+    },
+    "/api/system/reboot": {
+      "post": {
+        "operationId": "requestSystemReboot",
+        "summary": "Request device reboot."
+      }
+    },
+    "/api/system/runtime/shutdown": {
+      "post": {
+        "operationId": "requestSystemRuntimeShutdown",
+        "summary": "Request orderly runtime shutdown."
+      }
+    },
+    "/api/presets/keys": {
+      "get": {
+        "operationId": "getPresetKeys",
+        "summary": "List preset keys.",
+        "parameters": [
+          {
+            "name": "startsWith",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/palettes": {
+      "get": {
+        "operationId": "getPaletteCatalog",
+        "summary": "Get palette catalog."
+      }
+    },
+    "/api/rendering/draft/discard": {
+      "post": {
+        "operationId": "discardRenderingDraft"
+      }
+    },
+    "/api/rendering/draft/apply": {
+      "post": {
+        "operationId": "applyRenderingDraft"
+      }
+    },
+    "/api/rendering/segment-states/{segmentKey}/effect-stages/{stageIndex}": {
+      "put": {
+        "operationId": "setRenderingSegmentEffectStage",
+        "requestBody": {
+          "required": true
+        },
+        "parameters": [
+          {
+            "name": "segmentKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "stageIndex",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      },
+      "delete": {
+        "operationId": "removeRenderingSegmentEffectStage",
+        "parameters": [
+          {
+            "name": "segmentKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "stageIndex",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      }
+    },
+    "/api/rendering/segment-states/{segmentKey}/effect-stages": {
+      "put": {
+        "operationId": "replaceRenderingSegmentEffectStages",
+        "requestBody": {
+          "required": true
+        },
+        "parameters": [
+          {
+            "name": "segmentKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/rendering/outputs": {
+      "get": {
+        "operationId": "getRenderingOutputs"
+      },
+      "post": {
+        "operationId": "addRenderingOutput",
+        "requestBody": {
+          "required": true
+        }
+      }
+    },
+    "/api/rendering/outputs/{outputKey}": {
+      "get": {
+        "operationId": "getRenderingOutput",
+        "parameters": [
+          {
+            "name": "outputKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "delete": {
+        "operationId": "removeRenderingOutput",
+        "parameters": [
+          {
+            "name": "outputKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/rendering/segment-states/{segmentKey}": {
+      "get": {
+        "operationId": "getRenderingSegmentState",
+        "parameters": [
+          {
+            "name": "segmentKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "put": {
+        "operationId": "upsertRenderingSegmentState",
+        "parameters": [
+          {
+            "name": "segmentKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "delete": {
+        "operationId": "removeRenderingSegmentState",
+        "parameters": [
+          {
+            "name": "segmentKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/effects": {
+      "get": {
+        "operationId": "getEffectCatalog",
+        "summary": "Get effect catalog."
+      }
+    },
+    "/api/rendering/segment-states/{segmentKey}/render-mode": {
+      "put": {
+        "operationId": "setRenderingSegmentRenderMode",
+        "requestBody": {
+          "required": true
+        },
+        "parameters": [
+          {
+            "name": "segmentKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/rendering/output-capabilities": {
+      "get": {
+        "operationId": "getRenderingOutputCapabilities"
+      }
+    },
+    "/api/rendering/segment-definitions/{segmentKey}": {
+      "get": {
+        "operationId": "getRenderingSegmentDefinition",
+        "parameters": [
+          {
+            "name": "segmentKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "delete": {
+        "operationId": "removeRenderingSegmentDefinition",
+        "parameters": [
+          {
+            "name": "segmentKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/presets/value": {
+      "get": {
+        "operationId": "getPresetValue",
+        "summary": "Get a preset value by key.",
+        "parameters": [
+          {
+            "name": "presetKey",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "put": {
+        "operationId": "setPresetValue",
+        "summary": "Set a preset value by key.",
+        "requestBody": {
+          "required": true
+        }
+      },
+      "delete": {
+        "operationId": "removePresetValue",
+        "summary": "Remove a preset value by key.",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/rendering/segment-states/{segmentKey}/palette": {
+      "put": {
+        "operationId": "setRenderingSegmentPalette",
+        "requestBody": {
+          "required": true
+        },
+        "parameters": [
+          {
+            "name": "segmentKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/rendering/segment-states": {
+      "get": {
+        "operationId": "getRenderingSegmentStates"
+      }
+    },
+    "/api/rendering/segments/overview": {
+      "get": {
+        "operationId": "getRenderingSegmentsOverview"
+      }
+    },
+    "/api/system/global-light/power": {
+      "put": {
+        "operationId": "setSystemGlobalLightPower",
+        "summary": "Set global light power state.",
+        "requestBody": {
+          "required": true
+        }
+      }
+    },
+    "/api/rendering/segment-definitions": {
+      "post": {
+        "operationId": "addRenderingSegmentDefinition",
+        "requestBody": {
+          "required": true
+        }
+      }
+    },
+    "/api/rendering/segment-states/{segmentKey}/enabled": {
+      "put": {
+        "operationId": "setRenderingSegmentEnabled",
+        "requestBody": {
+          "required": true
+        },
+        "parameters": [
+          {
+            "name": "segmentKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/system/global-light": {
+      "get": {
+        "operationId": "getSystemGlobalLight",
+        "summary": "Get global light state."
+      }
+    },
+    "/api/rendering/segment-states/{segmentKey}/display": {
+      "put": {
+        "operationId": "setRenderingSegmentDisplay",
+        "requestBody": {
+          "required": true
+        },
+        "parameters": [
+          {
+            "name": "segmentKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "components": {}
+}

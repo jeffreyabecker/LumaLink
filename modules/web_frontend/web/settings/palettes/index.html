@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="picoled:shell-template" content="app-shell" />
+  <meta name="picoled:nav-root" content="root.settings" />
+  <meta name="picoled:current-page" content="settings.palettes" />
+  <meta name="picoled:nav-label" content="Palettes" />
+  <meta name="picoled:nav-order" content="40" />
+  <title>Palettes</title>
+</head>
+<body>
+  <main id="app" data-shell-slot="page">
+    <div class="app-shell palettes-page" data-palettes-page hidden>
+      <section class="palettes-hero">
+        <h1>Manage stopped palettes and curated animated inventory.</h1>
+        <p class="palettes-note">Saved stopped palettes persist through the presets store under the normal browser-management boundary. Built-in animated palettes remain startup-owned catalog entries and stay read-only here.</p>
+        <div class="palettes-summary">
+          <article class="palettes-stat">
+            <span class="palettes-inline-note">Saved stopped</span>
+            <strong data-summary="saved">0</strong>
+          </article>
+          <article class="palettes-stat">
+            <span class="palettes-inline-note">Built-in animated</span>
+            <strong data-summary="builtin">0</strong>
+          </article>
+          <article class="palettes-stat">
+            <span class="palettes-inline-note">Curated for Home</span>
+            <strong data-summary="curated">0</strong>
+          </article>
+        </div>
+        <p class="palettes-note" data-banner="notice" hidden></p>
+        <p class="palettes-error" data-banner="error" hidden></p>
+      </section>
+
+      <div class="palettes-grid">
+        <section class="palettes-list">
+          <div class="palettes-toolbar">
+            <div>
+              <h2>Palette library</h2>
+              <p class="palettes-inline-note">One screen owns browsing, stopped-palette editing, and curation visibility so Home can reuse the same curated set later.</p>
+            </div>
+            <div class="palettes-actions">
+              <button class="palettes-button is-primary" type="button" data-action="start-create">Add stopped palette</button>
+              <button class="palettes-button is-subtle" type="button" data-action="refresh">Refresh</button>
+            </div>
+          </div>
+
+          <section class="palettes-section">
+            <div class="palettes-section-header">
+              <div>
+                <h2>Saved stopped palettes</h2>
+                <p class="palettes-inline-note">Editable presets-store records with explicit stop strings.</p>
+              </div>
+            </div>
+            <div data-region="saved-list"></div>
+          </section>
+
+          <section class="palettes-section">
+            <div class="palettes-section-header">
+              <div>
+                <h2>Built-in animated palettes</h2>
+                <p class="palettes-inline-note">Startup-owned catalog entries projected live from the device. They are curatable but not editable presets.</p>
+              </div>
+            </div>
+            <div data-region="builtin-list"></div>
+          </section>
+        </section>
+
+        <section class="palettes-inspector">
+          <div class="palettes-inspector-header">
+            <div>
+              <h2 data-inspector="title">Create a stopped palette</h2>
+              <p class="palettes-inline-note" data-inspector="subtitle">Author explicit stop strings for saved palettes. Built-in animated palettes remain read-only here.</p>
+            </div>
+            <span class="palettes-state-chip" data-inspector="state-chip" data-tone="saved">Stopped palette</span>
+          </div>
+
+          <div class="palettes-inspector-body">
+            <form class="palettes-editor-form" data-role="palette-form">
+              <div class="palettes-form-grid">
+                <label class="field">
+                  <span>Name</span>
+                  <input type="text" maxlength="64" data-field="display-name" />
+                </label>
+                <label class="field">
+                  <span>Key</span>
+                  <input type="text" maxlength="64" data-field="id" />
+                </label>
+              </div>
+
+              <label class="field">
+                <span>Stops</span>
+                <textarea data-field="stops" spellcheck="false"></textarea>
+              </label>
+
+              <div class="palettes-callout">
+                <strong>Draft preview</strong>
+                <div class="palettes-preview" data-editor="preview"></div>
+                <p class="palettes-inline-note" data-editor="stops-hint">Use `index,color|index,color` with indices from 0 to 255.</p>
+              </div>
+
+              <label class="palettes-curation-toggle">
+                <input type="checkbox" data-field="curated" />
+                <span>Curate this saved palette for Home</span>
+              </label>
+
+              <div class="palettes-actions">
+                <button class="palettes-button is-primary" type="submit" data-action="save">Save palette</button>
+                <button class="palettes-button" type="button" data-action="reset">Reset</button>
+                <button class="palettes-button" type="button" data-action="duplicate">Duplicate</button>
+                <button class="palettes-button is-danger" type="button" data-action="remove">Delete</button>
+              </div>
+            </form>
+
+            <section class="palettes-readonly-panel" data-editor="readonly" hidden>
+              <div class="palettes-callout">
+                <strong data-readonly="name"></strong>
+                <span class="palettes-key" data-readonly="key"></span>
+                <div class="palettes-preview is-generated" data-readonly="preview"></div>
+                <p class="palettes-inline-note" data-readonly="summary"></p>
+              </div>
+
+              <label class="palettes-curation-toggle">
+                <input type="checkbox" data-readonly="curated" />
+                <span>Curate this animated palette for Home</span>
+              </label>
+
+              <div>
+                <h3>Advertised parameters</h3>
+                <ul class="palettes-parameter-list" data-readonly="parameters"></ul>
+              </div>
+            </section>
+
+            <div class="palettes-empty" data-editor="empty" hidden>Select a palette from the library or start a new stopped palette draft.</div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <template id="palettes-empty-template">
+    <div class="palettes-empty"></div>
+  </template>
+
+  <template id="palette-card-template">
+    <article class="palettes-card">
+      <div class="palettes-card-topline">
+        <div class="palettes-card-body">
+          <div>
+            <span class="palettes-kind-chip" data-field="kind-chip" data-kind="saved"></span>
+          </div>
+          <div>
+            <h3 data-field="title"></h3>
+            <span class="palettes-key" data-field="key"></span>
+          </div>
+        </div>
+        <label class="palettes-curation-toggle">
+          <input type="checkbox" data-action="toggle-curated" />
+          <span>Curated</span>
+        </label>
+      </div>
+      <div class="palettes-preview" data-field="preview"></div>
+      <p class="palettes-meta" data-field="summary"></p>
+      <div class="palettes-card-footer">
+        <button class="palettes-button is-subtle" type="button" data-action="inspect">Inspect</button>
+      </div>
+    </article>
+  </template>
+
+  <script type="module">
+    import '@modules/web_frontend/palettes/page.js';
+  </script>
+</body>
+</html>

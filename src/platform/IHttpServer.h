@@ -1,6 +1,6 @@
 #pragma once
 
-#include <server/WebServer.h>
+#include "platform/HttpServerAdvancedCompat.h"
 
 namespace PicoLED
 {

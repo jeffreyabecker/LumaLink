@@ -9,8 +9,5 @@
     "header": "EffectsCoreModule.h",
     "className": "EffectsCoreModule",
     "namespace": "PicoLED"
-  },
-  "web": {
-    "entry": null
   }
 }

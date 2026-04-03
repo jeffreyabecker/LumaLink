@@ -12,10 +12,12 @@
 #include <string>
 #include <vector>
 
+#include "platform/HttpServerAdvancedCompat.h"
+
 #if defined(_WIN32)
-#include <compat/platform/windows/WindowsFileAdapter.h>
+#include <httpadv/v1/platform/windows/WindowsFileAdapter.h>
 #else
-#include <compat/platform/posix/PosixFileAdapter.h>
+#include <httpadv/v1/platform/posix/PosixFileAdapter.h>
 #endif
 
 #include "App.h"
@@ -110,6 +112,7 @@ class NativeRuntimeHost : public IRuntimeControlSurface
 
     [[nodiscard]] RuntimeControlSnapshot getRuntimeControlSnapshot() const override;
     bool requestOrderlyShutdown() override;
+    bool requestReboot() override;
 
   private:
     [[nodiscard]] NativePathPolicy resolvePaths(const std::filesystem::path& dataRoot) const;
@@ -122,11 +125,11 @@ class NativeRuntimeHost : public IRuntimeControlSurface
 
     NativeAppOptions options_{};
     NativePathPolicy paths_{};
-    #if defined(_WIN32)
-    HttpServerAdvanced::platform::windows::WindowsFs filesystem_{};
-    #else
-    HttpServerAdvanced::platform::posix::PosixFS filesystem_{};
-    #endif
+#if defined(_WIN32)
+    httpadv::v1::platform::windows::WindowsFs filesystem_{};
+#else
+    httpadv::v1::platform::posix::PosixFS filesystem_{};
+#endif
     NativeTaskRuntime taskRuntime_{};
     Logger logger_{};
     std::string configPath_{};

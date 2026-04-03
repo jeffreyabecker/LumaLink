@@ -50,6 +50,8 @@ Compile-time constants, schemas, type ids, and static descriptors stored in prog
 
 Persistent configuration lives on the filesystem, but callers should not treat the filesystem as shared mutable state they can manipulate directly. Runtime code should go through `ConfigurationManager` or through a higher-level owner such as `PaletteCatalogStore`.
 
+Browser clients should follow the same rule for presets-backed UX data: they may project, cache, and stage edits locally, but they should treat the device-side presets store as the authoritative persisted owner for saved Scene and stopped-palette records.
+
 ### 5. PSRAM is not authoritative state
 
 PSRAM is not implemented today. When added, it should be used for large caches, frame buffers, or bulk temporary data. It should not become the primary source of truth for configuration or control state.
@@ -64,15 +66,14 @@ The current shared runtime graph starts in `App`, with platform-specific bootstr
 
 Current concrete roots in code:
 
-- `App`: `Logger`, `ConfigurationManager`, `HardwareManager`, `PaletteCatalogStore`, `ModuleManager`, `PresetValueStore`, `RenderingManager`, `EffectManager`, render queue, render pipeline, message bus, and task registry
+- `App`: `Logger`, `ConfigurationManager`, `HardwareManager`, `PaletteCatalogStore`, `ModuleManager`, `PresetValueStore`, `RenderingManager`, `EffectManager`, render queue, render pipeline, and task registry
 - `NativeRuntimeHost`: native CLI options, host path bundle, host log sink binding, host task runtime, stop request state, and the explicit host-owned `App` instance
 
-New-path ownership note:
+Control-plane reset note:
 
-- The unified message-bus runtime under `src/msgbus/` is implemented today as a live app-owned control-boundary registry plus a still-in-progress adapter migration seam.
-- `App` now owns the shared `MessageBus` instance and publishes it through `ServiceRegistry`, while transport adapters and future control integration layers consume that shared registry.
-- JSON binding registries and module-facing `JsonDocument` dispatch wrappers remain control-boundary infrastructure owned by whichever integration root exposes them.
-- That state should remain startup-built and read-mostly after registration, just like the legacy control registries.
+- Phase E removed the old `src/msgbus/` runtime and the built-in control catalog from the shipped repo state.
+- `App` no longer owns or publishes a shared `MessageBus` service.
+- Browser-facing API discovery now comes from checked-in HTTP API surface files rather than runtime catalog publication.
 
 ## State Inventory
 
@@ -95,6 +96,7 @@ Notes:
 | Module configuration documents such as `outputs` and `segments` | Filesystem (`LittleFS` on device, temp FS in native tests today, explicit app data root for the future `native_app` target) | `ConfigurationManager` as persistence gateway; logical domain owner depends on the module or manager using the file | `RenderingManager`, modules, tests | `ConfigurationManager::readDocument()` and `writeDocument()` plus owner-side free JSON or MessagePack codec functions | Core 0 policy; do not mutate from multiple tasks concurrently                   |
 | Active palette catalog                                                                                 | RAM only                                            | `PaletteCatalogStore`                                                                                   | Palette control queries, render palette resolution, tests | `PaletteCatalogStore::palettes()`, startup registration, and query-time read-model projection | Core 0 startup ownership; render consumes palette instances created from immutable startup catalog data |
 | Client preset key/value store                                                                          | Filesystem directory tree plus RAM metadata cache    | `PresetValueStore` as authoritative owner for opaque client-owned preset entries                         | preset msgbus handlers, adapters, tests              | `PresetValueStore` direct filesystem reads, writes, deletes, and directory listing; clients fetch values and apply them via normal commands | Core 0 policy; persistence and versioning stay on Core 0                        |
+| Saved Scene records and stopped-palette records used by browser management screens          | Device-side presets store, plus browser durable cache as an acceleration layer | `PresetValueStore` for persisted device truth; browser Scene/palette services for cache projection only | browser services, preset handlers, tests             | browser loads through presets queries, durably caches last-known records locally, and saves or deletes through presets commands rather than mutating local cache as truth | Core 0 owns persisted truth; browser cache is client-local and non-authoritative |
 
 Notes:
 
@@ -102,6 +104,8 @@ Notes:
 - Typed or trait-backed persistence helpers layered onto `ConfigurationManager` are deprecated and should not be used as an ownership shortcut; keep persistence as raw bytes plus domain-owned free codec functions.
 - The `ConfigurationManager.cpp` file already contains `//TODO: guard fs operations`; this is a real concurrency boundary, not a cosmetic note.
 - The preset store is intentionally a client-owned opaque value domain: the device persists and returns JSON-backed values, supports hierarchical `/`-separated keys, and clients still apply device state through the canonical CQRS command path.
+- Scene and stopped-palette management screens should therefore treat the presets store as the authoritative saved-record surface and keep browser durable cache state strictly as a read-acceleration and offline-hydration layer.
+- Curation metadata for which Scenes or palettes appear on the main screen should live alongside the corresponding presets-backed browser-managed record domain rather than being inferred from ad hoc UI-only state.
 
 ### Runtime service and manager state in RAM
 
@@ -113,22 +117,17 @@ Notes:
 | Registered effect catalog, stable effect ids, source-module ownership, and catalog version | RAM | `EffectManager` | `App`, effect-contributing modules, render/effect queries, tests | `registerEffect()`, `find()`, `registrations()`, `unregisterEffectsFromModule()` | Core 0; mutate only during boot-time app/module lifecycle or other explicitly controlled activation points |
 | Command handler registry, dispatch metadata, and execution observation hooks        | RAM     | `CommandBus`                           | `Kernel`, modules, `ControlDispatcher`          | Startup registration plus `execute()` / `executeDetailed()` at runtime | Registration on Core 0 startup; runtime execution may be invoked by ingress tasks but mutation should stop after startup |
 | Query handler registry                                                               | RAM     | `QueryBus`                             | `Kernel`, modules, `ControlDispatcher`          | Startup registration plus `execute()` at runtime           | Registration on Core 0 startup; runtime execution may be invoked by ingress tasks but mutation should stop after startup |
-| Unified message registration table, typed-dispatch metadata, and message-id lookup state in the `src/msgbus/` parallel port | RAM | Future control integration owner of `MessageBus`; today this is test-owned or setup-owned parallel-port state rather than live app-root state | future control-boundary setup code, new-path tests, later transport adapters | `MessageBus::registerHandler()`, typed `dispatch()`, and message-id inspection helpers | Startup-built on Core 0; treat as read-mostly once registration is complete |
-| JSON binding registry for transport-exposed message ids in the `src/msgbus/` parallel port | RAM | Future control integration owner of the control-boundary binding registry; today this is new-path setup/test state | future endpoint-registration code, JSON dispatcher wrapper, new-path tests | explicit message-id decode/encode binding registration at control-boundary setup | Startup-built on Core 0; read-mostly after registration |
-| `JsonDocument` dispatcher wrapper and module-facing JSON dispatch interface in the `src/msgbus/` parallel port | RAM | Future control-module integration root that exposes transport-facing JSON dispatch; today this is new-path seam state | future HTTP/serial/DDP adapters, module-facing dispatch users, tests | `IJsonDocumentDispatcher` and the control-boundary wrapper over `MessageBus` | Core 0 control-boundary ownership unless a later transport task model requires a synchronized handoff |
-| Control contract catalog and catalog generation counter                              | RAM     | `ControlCatalogProvider`               | `Kernel`, modules, adapters, discovery queries  | `register*Contract()`, `snapshot()`, `catalogGeneration()` | Core 0; mutate at startup or controlled module activation points only                                    |
-| Control request dispatch registrations                                               | RAM     | `ControlDispatcher`                    | Adapters such as serial control                 | `registerCommand()`, `registerQuery()`, `dispatch()`       | Core 0; mutate at startup or controlled module activation points only                                    |
-| System power/brightness/version state                                                | RAM     | `SystemControlService` in current code | Command/query handlers, control adapters through the buses | `apply()`, `snapshot()`                                    | Core 0 today; long-term this should hand off render-owned application state to Core 1 rather than becoming a second render source of truth |
+| Control request dispatch registrations                                               | RAM     | `ControlDispatcher`                    | Legacy control adapters                         | `registerCommand()`, `registerQuery()`, `dispatch()`       | Core 0; mutate at startup or controlled module activation points only                                    |
+| Runtime-owned global light state plus future power/brightness UX state               | RAM     | `RenderingManager` for committed control-side ownership; `RenderPipeline` for ordered render-side application | Command/query handlers, control adapters through the buses | `RenderingManager` mutation methods and render-command publication, plus render-side command apply | Core 0 authoritative writer for committed intent; Core 1 applies the handed-off render state |
 | Log ring buffer, counters, dropped-event count, sink callback                        | RAM     | `Logger`                               | `App`, boot log sink, tests                     | `log()` and convenience level methods, `snapshot()`        | Core 0 today unless synchronized                                                                         |
 
 Notes:
 
-- `EffectManager` and the message registration tables use unsynchronized `std::vector` storage. They should be treated as startup-built registries that become read-mostly once `App::configure()` completes.
-- The same startup-built, read-mostly rule should apply to the new `src/msgbus/` registration tables, transport-exposure metadata, and JSON binding registry once startup registration is complete.
+- `EffectManager` uses unsynchronized `std::vector` storage. It should be treated as a startup-built registry that becomes read-mostly once `App::configure()` completes.
 - `CommandBus` no longer owns a separate validator registry; command handlers own staged validation orchestration and return validation failures through the command execution seam.
-- The new `src/msgbus/` runtime keeps transport serialization out of the typed bus itself; JSON decode and encode ownership belongs to explicit control-boundary bindings and the `JsonDocument` dispatcher wrapper.
 - `ControlDispatcher` now uses the detailed command execution path so transport response envelopes can preserve the full validation-error vector while keeping the legacy top-level error code/message fields stable.
 - `Logger` is currently an in-memory ring buffer with no visible locking. That implies either single-task ownership or a future synchronization wrapper if multiple tasks will log concurrently.
+- The Phase A UX backend contract chooses one optional in-RAM render-edit draft owned by `RenderingManager` for apply-driven effect, palette, and Scene edits. That draft is not persisted, does not replace committed configured render state as the source of truth, and does not own global brightness.
 
 ### Output and rendering state
 
@@ -139,20 +138,27 @@ Notes:
 | Output descriptor validation/build results                                           | RAM, derived from manager-owned descriptor config | rendering-owned `OutputFactory` during construction, then `RenderPipeline` after adoption | `RenderPipeline`, tests  | rendering build/adopt path from `RenderingManager`-owned descriptor config | Core 1 after startup handoff; build may start on Core 0 if initialization remains serialized |
 | Segment-to-output mapping runtime resolver                                           | RAM                                 | `RenderPipeline`-owned mapping resolver           | Rendering code           | `RenderPipeline` segment/view lookup path using manager-owned segment descriptors | Target Core 1 render ownership                                                      |
 | Runtime palette materialization from committed palette source strings and explicit palette parameter values | RAM, derived from committed configured render state | `PaletteCatalogStore` as the runtime palette resolver plus `RenderPipeline` as the palette-settings applier | Rendering code, tests    | `PaletteCatalogStore::createPalette(...)` from inline stops or registered catalog ids, followed by ordered render-command-driven `updateSettings(...)` application | Core 0 startup catalog ownership; Core 1 consumes runtime palette instances only |
-| Configured render state (segment render mode, palette source string, explicit palette parameters, requested effect stages, validated parameter values, and change metadata) | RAM plus persisted filesystem copy (`render-state`) | `RenderingManager` | Commands, queries, adapters, boot/reconfigure code | `RenderingManager` mutation API plus persisted `render-state.msgpack` document, followed by ordered render-command planning into the render queue | Core 0 authoritative writer; Core 1 consumes ordered render commands only |
+| Configured render state (the active segment-state set: segment enabled state, segment render mode, palette source string, explicit palette parameters, requested effect stages, validated parameter values, and change metadata for currently active segments) | RAM plus persisted filesystem copy (`render-state`) | `RenderingManager` | Commands, queries, adapters, boot/reconfigure code | `RenderingManager` mutation API plus persisted `render-state.msgpack` document, followed by ordered render-command planning into the render queue | Core 0 authoritative writer; Core 1 consumes ordered render commands only |
 | Applied render state (live effect instances, resolved effect id/source module, fallback status, resolved palette handles, per-segment scheduling state, apply generations, and last applied change classification) | RAM | `RenderPipeline` | Render task, diagnostics, tests, passive read models | `RenderPipeline` loop/apply path plus read-only state snapshots/telemetry projection | Core 1 render ownership |
 
 Notes:
 
 - `RenderingManager` is now the kernel-owned owner of configured render state plus persisted output and segment descriptor configuration; runtime output ownership and render execution live in `RenderPipeline`.
 - Output and segment descriptor mutations now cross the control boundary through explicit rendering CQRS contracts registered directly by `RenderingManager`; the separate persisted rendering documents (`outputs.msgpack`, `segments.msgpack`, `render-state.msgpack`) carry descriptor state and per-segment render intent, and adapters should not mutate `RenderingManager` directly.
+- Segment definitions are the catalog of possible segments; `render-state.msgpack` is the sparse active set. A missing configured segment-state entry means that segment is currently inactive rather than implicitly active with defaults.
+- `rendering.segment-state.upsert` activates a catalog-backed segment by creating or replacing its configured state entry, while `rendering.segment-state.remove` deactivates it by removing that active-state entry without deleting the catalog definition.
+- The default activation baseline for a newly activated catalog segment is the owner-defined default configured segment state: `enabled = true`, `renderMode = effect`, and runtime fallback palette or effect resolution until explicit pipeline choices are committed.
+- `POST /api/rendering/outputs` is the explicit exception that bridges descriptor and active-state ownership automatically: it creates an output-key-matched segment definition plus a default configured segment-state entry with `enabled = false` so the new output is discoverable without becoming immediately active.
 - `OutputFactory` now lives under the rendering domain rather than as a top-level sibling subsystem.
 - `PaletteCatalogStore` now owns both the lightweight startup catalog surface and the runtime palette resolution seam used by render code.
 - Palette control adapters currently expose read-only palette queries registered directly by `PaletteCatalogStore`; runtime palette catalog mutation is not part of the adapter-facing control surface.
 - Modules may contribute additional palette registrations only during app startup through the module lifecycle seam; once startup contributions are merged, the active catalog is treated as immutable to adapters.
 - The current codebase separates configured render intent from applied render truth through manager-owned configured snapshots plus query-time projection from `RenderPipeline` runtime state; configured effect assignments are validated/canonicalized by `RenderingManager`, while the render pipeline tracks the resolved effect id, source module, fallback reason, and live instance separately from the requested assignment.
+- Apply-driven UX edits should preserve that split by mutating only a manager-owned RAM draft until explicit apply; committed configured render state remains the only persisted truth, and existing rendering read contracts continue to expose committed state rather than the staged working copy.
 - `RenderPipeline` should be treated as the sole render-side applier: it drains ordered render commands at safe frame boundaries and never acts as the control-side mutation surface.
 - `RenderingManager` is responsible for turning committed control-side changes into ordered render commands; the queue, not shared mutable render structures, is the cross-core handoff.
+- Global power and global brightness are device-wide system-light controls owned on the control side by `RenderingManager` and handed off immediately to the render or output layer. They are not part of the buffered render-edit draft.
+- The output-management settings page under `modules/web_frontend/web/settings/outputs/` is a browser-side projection only. It reads configured outputs from `/api/rendering/outputs`, descriptor metadata from `/api/rendering/output-capabilities`, and hardware pool state from `/api/system/hardware`, then writes through `POST /api/rendering/outputs` and `DELETE /api/rendering/outputs/{outputKey}`. The browser must not infer a separate output source of truth.
 - On `native_app` host builds, render-owned output construction may bind console-backed LumaWave print transport or print-light-driver adapters, but those remain downstream render-emission sinks owned by the render domain rather than by modules or control adapters.
 - The render queue contract is granular in command shape but batch-atomic in publication: output mutations use keyed add or delete commands, segment topology uses keyed add or delete commands, and configured render intent changes are handed off as explicit per-segment updates such as render mode changes, palette changes, and ordered effect-stage set or delete mutations, but each logical control-side commit should publish one ordered command batch so Core 1 never observes a half-published transition.
 - `DeleteOutput` is the render-side cascade boundary for output removal: applying it must prune any mapped segments from render-owned topology state, while `AddSegment` must reject segment definitions that reference unknown outputs.
@@ -163,15 +169,33 @@ Notes:
 
 ### Module-local adapter state
 
-| State domain                                                          | Storage | Authoritative owner          | Accessors                                        | Access path                                | Expected core ownership                                      |
-| ------------------------------------------------------------------    | ------- | ---------------------------- | ------------------------------------------------ | ------------------------------------------ | ------------------------------------------------------------ |
-| Serial control adapter instance, buffered frame text, frame-drop flag | RAM     | `SerialControlModule` | `SerialControlModule` task entry point only      | Private `pollSerialIo()` and adapter calls | Core 0                                                       |
-| Per-module task registrations and module-private runtime fields       | RAM     | Owning module                | `Tasks` for registration metadata; module code for behavior | Module methods plus `Tasks::registerTask()` | Usually Core 0 unless a module explicitly owns a Core 1 task |
+| State domain                                                    | Storage | Authoritative owner | Accessors                                        | Access path                                | Expected core ownership                                      |
+| ------------------------------------------------------------------ | ------- | ------------------- | ------------------------------------------------ | ------------------------------------------ | ------------------------------------------------------------ |
+| Per-module task registrations and module-private runtime fields | RAM     | Owning module       | `Tasks` for registration metadata; module code for behavior | Module methods plus `Tasks::registerTask()` | Usually Core 0 unless a module explicitly owns a Core 1 task |
 
 Notes:
 
 - Module-local state should remain private to the module and should not be reached through unrelated managers.
 - Transport adapters should own transport buffers and framing state, not push those concerns into domain services.
+
+### Browser-managed client cache and draft state
+
+The browser now has a meaningful but still non-authoritative state layer for core management screens.
+
+| State domain | Storage | Authoritative owner | Accessors | Access path | Expected ownership |
+| ------------------------------------------------------------------ | ------- | ------------------- | --------- | ----------- | ------------------ |
+| Durable browser cache of Scene records loaded from presets | Browser storage plus in-memory page cache | Browser Scene service as cache owner; persisted truth remains `PresetValueStore` | Scene manager pages, tests | browser service hydrates cache from presets queries, serves warm-start projections, then reconciles with live refresh | Browser-local only; never treated as authoritative saved truth |
+| Durable browser cache of stopped-palette records and palette curation metadata loaded from presets | Browser storage plus in-memory page cache | Browser palette-management service as cache owner; persisted truth remains `PresetValueStore` for saved palettes | palette management pages, tests | browser service hydrates cache from presets queries, merges live refresh, and exposes one list model for saved plus built-in palette entries | Browser-local only; never treated as authoritative saved truth |
+| Browser-only projection of baked animated palette inventory | Browser RAM, possibly bundled static asset payload | `web_frontend` browser code as projection owner over immutable built-in descriptors | palette management pages, tests | static import or query-time projection merged with service-managed stopped palette records | Browser-local projection over immutable program-text or API-exposed descriptors |
+| In-progress Scene editor working copy, stage ordering, selected preview output, selected preview palette, and unsaved Scene spec edits | Browser RAM | Scene manager page/editor workflow | Scene builder UI only | page-local state plus shared browser service helpers for live apply | Browser-local draft only; save required before presets-store mutation |
+| In-progress stopped-palette editor working copy and selected preview output | Browser RAM | Palette management page/editor workflow | palette editor UI only | page-local state plus shared browser service helpers for live apply | Browser-local draft only; save required before presets-store mutation |
+
+Notes:
+
+- Browser durable caches may survive reloads to accelerate page startup, but they must reconcile against the live presets store before claiming freshness.
+- Browser-managed draft edit state must remain separate from both the durable browser cache and the device-side presets store.
+- Unsaved browser drafts must never be mistaken for committed render-state truth or persisted preset truth.
+- Built-in animated palettes are immutable inventory, not presets-store records; browser management flows may curate their visibility, but should not model them as editable saved palettes.
 
 ## Access Modes
 
@@ -191,8 +215,10 @@ The following access modes should be treated as invalid design unless a dedicate
 
 - retaining parsed config state across async boundaries instead of keeping parsing local to the owning free codec function or store,
 - mutating `CommandBus`, `QueryBus`, `ControlCatalogProvider`, or `ControlDispatcher` from multiple tasks at runtime,
-- mutating future `src/msgbus/` registration tables or JSON binding registries from multiple tasks at runtime,
+- mutating any future shared control registration tables or adapter binding registries from multiple tasks at runtime,
 - writing render-owned output state directly from HTTP or serial ingress code,
+- treating browser durable cache entries for Scenes or palettes as authoritative persisted state,
+- writing live-preview edits into presets-backed saved records without an explicit save boundary,
 - bypassing `PaletteCatalogStore` to manipulate persisted palette files directly.
 
 ## Core Ownership Model
@@ -202,7 +228,6 @@ The following access modes should be treated as invalid design unless a dedicate
 Today, the codebase is only partially at the target task architecture.
 
 - Boot, configuration, and baseline registration are effectively Core 0 owned.
-- `SerialControlModule` already registers an I/O task pinned to Core 0.
 - `App` tracks task registrations and start state in RAM, including the dedicated render task registered with Core 1 affinity and highest render priority.
 - `App` owns `RenderingManager`, begins it during startup, and exposes output or segment descriptor mutation through baseline rendering msgbus handlers.
 
@@ -281,10 +306,10 @@ Do not use PSRAM as the only copy of authoritative control or configuration stat
 These are the main places where concurrency work can go wrong if ownership is not enforced:
 
 - `ConfigurationManager` has a shared mutable JSON scratch document and no filesystem guard yet.
-- `SystemControlService` currently owns power and brightness in RAM, but render integration is still shallow; that state must not diverge from future render-owned application state.
+- Global light on or off is now committed through `RenderingManager` and handed off to `RenderPipeline` as an ordered render command, so adapters should not introduce a second mutable power owner outside the rendering domain.
 - `Logger` is currently unsynchronized and should not silently become a cross-core shared mutable structure.
 - Control registries are mutable vectors today and should be treated as startup-built state, not hot-reloaded shared state, until synchronization rules exist.
-- The new `src/msgbus/` runtime follows the same ownership expectation: registration and binding setup should happen during controlled startup or controlled module activation, not as ad hoc hot-reload mutation from arbitrary tasks.
+- Any future shared control-runtime registry should follow the same ownership expectation: registration and binding setup should happen during controlled startup or controlled module activation, not as ad hoc hot-reload mutation from arbitrary tasks.
 - `OutputManager` has a good ownership shape but is not yet the wired top-level authority in the live app graph.
 - The remaining render command queue risks are around bounded-queue overflow policy and whether future batching or coalescing rules are allowed; ownership transfer and the current granular command vocabulary should remain explicit in code and docs.
 

@@ -79,6 +79,7 @@ static constexpr <type> [CompilerConstant] = PICOLED_[COMPILER_CONSTANT];
 - Keep frontend framework-free unless explicitly requested.
 - Use Vite for bundling and output to `data/www/`.
 - Prefer semantic HTML and native browser APIs.
+- Prefer HTML `<template>` tags and template cloning/binding patterns over imperative DOM node construction for structured or repeated UI content.
 - Keep payload size small and embedded-friendly.
 - Until the user explicitly asks for UI implementation, do not build or modify actual web UI pages, components, styles, or generated `data/www/` assets. For UI-related requests, limit work to contracts, backend/control surfaces, metadata, and documentation that prepare for a later UI pass.
 - If a request touches both runtime contracts and UI, complete the non-UI contract/design work first and stop before frontend implementation unless the user clearly asks to proceed with the UI itself.

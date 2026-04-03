@@ -30,12 +30,13 @@ App::App(const AppDependencies& dependencies)
     : logger_(&dependencies.logger), filesystem_(&dependencies.filesystem),
       runtimeControl_(dependencies.runtimeControl), httpListenPort_(dependencies.httpListenPort),
       configurationManager_(dependencies.filesystem, dependencies.configPath), hardwareManager_(configurationManager_),
-            paletteManager_(), presetValueStore_(dependencies.filesystem), effectManager_(),
+      paletteManager_(), presetValueStore_(dependencies.filesystem), effectManager_(),
       renderingManager_(configurationManager_), outputFactory_(logger_),
       renderPipeline_(renderCommandQueue_, outputFactory_, &effectManager_, &paletteManager_, logger_),
       tasks_(dependencies.taskRuntime), moduleManager_()
 {
     renderingManager_.bindEffectManager(effectManager_);
+    renderingManager_.bindOutputFactory(outputFactory_);
     renderingManager_.bindRenderCommandQueue(renderCommandQueue_);
 }
 
@@ -202,11 +203,6 @@ RenderPipeline& App::renderPipeline()
     return renderPipeline_;
 }
 
-MessageBus& App::messageBus()
-{
-    return messageBus_;
-}
-
 Tasks& App::tasks()
 {
     return tasks_;
@@ -222,12 +218,12 @@ void App::refreshServices(ServiceRegistry& services) const
     services.set(ServiceRegistry::EffectManagerServiceTag, const_cast<EffectManager*>(&effectManager_));
     services.set(ServiceRegistry::PaletteCatalogStoreServiceTag, const_cast<PaletteCatalogStore*>(&paletteManager_));
     services.set(ServiceRegistry::PresetValueStoreServiceTag, const_cast<PresetValueStore*>(&presetValueStore_));
+    services.set(ServiceRegistry::HardwareManagerServiceTag, const_cast<HardwareManager*>(&hardwareManager_));
     services.set(ServiceRegistry::RenderingManagerServiceTag, const_cast<RenderingManager*>(&renderingManager_));
     services.set(ServiceRegistry::OutputFactoryServiceTag, const_cast<OutputFactory*>(&outputFactory_));
     services.set(ServiceRegistry::RenderPipelineServiceTag, const_cast<RenderPipeline*>(&renderPipeline_));
     services.set(ServiceRegistry::TasksServiceTag, const_cast<Tasks*>(&tasks_));
     services.set(ServiceRegistry::LoggerServiceTag, logger_);
-    services.set(ServiceRegistry::MessageBusServiceTag, const_cast<MessageBus*>(&messageBus_));
     services.set(ServiceRegistry::FileSystemServiceTag, filesystem_);
     services.set(ServiceRegistry::RuntimeControlServiceTag, runtimeControl_);
     services.set<uint16_t>(ServiceRegistry::HttpListenPortServiceTag, const_cast<uint16_t&>(httpListenPort_));

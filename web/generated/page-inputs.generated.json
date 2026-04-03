@@ -1,0 +1,84 @@
+{
+  "contractVersion": 1,
+  "generatedBy": "tools/gen_web_page_inputs.py",
+  "target": "pico2w",
+  "pages": [
+    {
+      "sourceModule": "web_frontend",
+      "sourcePath": "modules/web_frontend/web/index.html",
+      "outputPath": "index.html",
+      "shellTemplate": "app-shell",
+      "navRoot": "root.home",
+      "currentPage": "home.overview",
+      "navLabel": "Overview",
+      "navOrder": 10,
+      "inputPath": "web/generated/pages/index.html"
+    },
+    {
+      "sourceModule": "shell",
+      "sourcePath": "web/generated/shell-pages/settings/index.html",
+      "outputPath": "settings/index.html",
+      "shellTemplate": "app-shell",
+      "navRoot": "root.settings",
+      "currentPage": "settings.overview",
+      "navLabel": "Settings",
+      "navOrder": 10,
+      "inputPath": "web/generated/pages/settings/index.html"
+    },
+    {
+      "sourceModule": "web_frontend",
+      "sourcePath": "modules/web_frontend/web/settings/outputs/index.html",
+      "outputPath": "settings/outputs/index.html",
+      "shellTemplate": "app-shell",
+      "navRoot": "root.settings",
+      "currentPage": "settings.outputs",
+      "navLabel": "Outputs",
+      "navOrder": 20,
+      "inputPath": "web/generated/pages/settings/outputs/index.html"
+    },
+    {
+      "sourceModule": "web_frontend",
+      "sourcePath": "modules/web_frontend/web/settings/palettes/index.html",
+      "outputPath": "settings/palettes/index.html",
+      "shellTemplate": "app-shell",
+      "navRoot": "root.settings",
+      "currentPage": "settings.palettes",
+      "navLabel": "Palettes",
+      "navOrder": 40,
+      "inputPath": "web/generated/pages/settings/palettes/index.html"
+    },
+    {
+      "sourceModule": "web_frontend",
+      "sourcePath": "modules/web_frontend/web/settings/scenes/index.html",
+      "outputPath": "settings/scenes/index.html",
+      "shellTemplate": "app-shell",
+      "navRoot": "root.settings",
+      "currentPage": "settings.scenes",
+      "navLabel": "Scenes",
+      "navOrder": 25,
+      "inputPath": "web/generated/pages/settings/scenes/index.html"
+    },
+    {
+      "sourceModule": "web_frontend",
+      "sourcePath": "modules/web_frontend/web/settings/segments/index.html",
+      "outputPath": "settings/segments/index.html",
+      "shellTemplate": "app-shell",
+      "navRoot": "root.settings",
+      "currentPage": "settings.segments",
+      "navLabel": "Segments",
+      "navOrder": 30,
+      "inputPath": "web/generated/pages/settings/segments/index.html"
+    },
+    {
+      "sourceModule": "render_stream",
+      "sourcePath": "modules/render_stream/web/tools/render-stream/index.html",
+      "outputPath": "tools/render-stream/index.html",
+      "shellTemplate": "app-shell",
+      "navRoot": "root.tools",
+      "currentPage": "tools.render_stream",
+      "navLabel": "Render Stream",
+      "navOrder": 60,
+      "inputPath": "web/generated/pages/tools/render-stream/index.html"
+    }
+  ]
+}

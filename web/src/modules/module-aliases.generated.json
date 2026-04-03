@@ -1,8 +1,0 @@
-{
-  "$schema": "../../../docs/schemas/modules.schema.json",
-  "generatedBy": "tools/gen_web_module_aliases.py",
-  "aliases": {
-    "render_stream": "modules/render_stream/web",
-    "composite": "modules/composite/web"
-  }
-}

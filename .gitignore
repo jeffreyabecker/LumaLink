@@ -7,9 +7,12 @@ data/www/manifest.json
 
 # Node artifacts
 web/node_modules/
+web/generated/pages/
 
 .tmp-link
 .tmp_native_tests.log
 
 native-build.log
 .app_runtime_data/
+# Python cache directories
+tools/__pycache__/

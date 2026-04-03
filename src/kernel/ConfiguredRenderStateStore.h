@@ -15,6 +15,11 @@ namespace PicoLED
 {
     RenderStateChange changeMask = RenderStateChange::None;
 
+    if (current.enabled != updated.enabled)
+    {
+        changeMask |= RenderStateChange::SegmentEnabled;
+    }
+
     if (current.renderMode != updated.renderMode)
     {
         changeMask |= RenderStateChange::RenderMode;
@@ -32,10 +37,7 @@ namespace PicoLED
 
     if (current.effectStages != updated.effectStages)
     {
-        changeMask |= RenderStateChange::EffectSelection;
-        changeMask |= RenderStateChange::EffectParameters;
-        changeMask |= RenderStateChange::OverlaySelection;
-        changeMask |= RenderStateChange::OverlayParameters;
+        changeMask |= RenderStateChange::EffectStages;
     }
 
     return changeMask;
@@ -48,6 +50,17 @@ class ConfiguredRenderStateStore
     [[nodiscard]] uint32_t outputGeneration() const { return outputGeneration_; }
     [[nodiscard]] uint32_t mappingGeneration() const { return mappingGeneration_; }
     [[nodiscard]] const std::vector<ConfiguredRenderSegmentState>& segments() const { return segments_; }
+
+    [[nodiscard]] bool hasEquivalentSegment(const ConfiguredRenderSegmentState& segment) const
+    {
+        const ConfiguredRenderSegmentState* existing = findSegment(segment.segmentKey);
+        if (existing == nullptr)
+        {
+            return false;
+        }
+
+        return determineConfiguredSegmentChange(*existing, segment) == RenderStateChange::None;
+    }
 
     [[nodiscard]] bool upsertSegment(ConfiguredRenderSegmentState segment)
     {
@@ -71,6 +84,7 @@ class ConfiguredRenderStateStore
         }
 
         existing->renderMode = segment.renderMode;
+        existing->enabled = segment.enabled;
         existing->paletteSource = std::move(segment.paletteSource);
         existing->paletteParameters = std::move(segment.paletteParameters);
         existing->effectStages = std::move(segment.effectStages);
@@ -119,6 +133,19 @@ class ConfiguredRenderStateStore
         return upsertSegment(std::move(updated));
     }
 
+    [[nodiscard]] bool setSegmentEnabled(std::string_view segmentKey, const bool enabled)
+    {
+        ConfiguredRenderSegmentState* segment = findSegmentMutable(segmentKey);
+        if (segment == nullptr)
+        {
+            return false;
+        }
+
+        ConfiguredRenderSegmentState updated = *segment;
+        updated.enabled = enabled;
+        return upsertSegment(std::move(updated));
+    }
+
     [[nodiscard]] bool setSegmentPalette(std::string_view segmentKey, std::string paletteSource,
                                          std::vector<RenderPaletteParameterDto> paletteParameters = {})
     {
@@ -131,108 +158,6 @@ class ConfiguredRenderStateStore
         ConfiguredRenderSegmentState updated = *segment;
         updated.paletteSource = std::move(paletteSource);
         updated.paletteParameters = std::move(paletteParameters);
-        return upsertSegment(std::move(updated));
-    }
-
-    [[nodiscard]] bool setSegmentEffect(std::string_view segmentKey, std::string effectId,
-                                        std::vector<RenderEffectParameterDto> effectParameters = {})
-    {
-        ConfiguredRenderSegmentState* segment = findSegmentMutable(segmentKey);
-        if (segment == nullptr)
-        {
-            return false;
-        }
-
-        ConfiguredRenderSegmentState updated = *segment;
-        if (updated.effectStages.empty())
-        {
-            updated.effectStages.push_back(makeConfiguredRenderEffectStage());
-        }
-
-        updated.effectStages[0].requestedEffectId = std::move(effectId);
-        updated.effectStages[0].parameterValues = std::move(effectParameters);
-        updated.effectStages[0].enabled = true;
-        return upsertSegment(std::move(updated));
-    }
-
-    [[nodiscard]] bool setSegmentEffectId(std::string_view segmentKey, std::string effectId)
-    {
-        ConfiguredRenderSegmentState* segment = findSegmentMutable(segmentKey);
-        if (segment == nullptr)
-        {
-            return false;
-        }
-
-        ConfiguredRenderSegmentState updated = *segment;
-        if (updated.effectStages.empty())
-        {
-            updated.effectStages.push_back(makeConfiguredRenderEffectStage());
-        }
-
-        updated.effectStages[0].requestedEffectId = std::move(effectId);
-        updated.effectStages[0].parameterValues.clear();
-        updated.effectStages[0].enabled = true;
-        return upsertSegment(std::move(updated));
-    }
-
-    [[nodiscard]] bool setSegmentEffectParameters(std::string_view segmentKey,
-                                                  std::vector<RenderEffectParameterDto> effectParameters)
-    {
-        ConfiguredRenderSegmentState* segment = findSegmentMutable(segmentKey);
-        if (segment == nullptr)
-        {
-            return false;
-        }
-
-        ConfiguredRenderSegmentState updated = *segment;
-        if (updated.effectStages.empty())
-        {
-            updated.effectStages.push_back(makeConfiguredRenderEffectStage());
-        }
-
-        updated.effectStages[0].parameterValues = std::move(effectParameters);
-        updated.effectStages[0].enabled = true;
-        return upsertSegment(std::move(updated));
-    }
-
-    [[nodiscard]] bool setSegmentOverlay(std::string_view segmentKey, std::string effectId,
-                                         std::vector<RenderEffectParameterDto> effectParameters = {})
-    {
-        ConfiguredRenderSegmentState* segment = findSegmentMutable(segmentKey);
-        if (segment == nullptr)
-        {
-            return false;
-        }
-
-        ConfiguredRenderSegmentState updated = *segment;
-        if (updated.effectStages.size() < 2U)
-        {
-            updated.effectStages.resize(2U);
-        }
-
-        updated.effectStages[1].requestedEffectId = std::move(effectId);
-        updated.effectStages[1].parameterValues = std::move(effectParameters);
-        updated.effectStages[1].enabled = true;
-        return upsertSegment(std::move(updated));
-    }
-
-    [[nodiscard]] bool setSegmentOverlayParameters(std::string_view segmentKey,
-                                                   std::vector<RenderEffectParameterDto> effectParameters)
-    {
-        ConfiguredRenderSegmentState* segment = findSegmentMutable(segmentKey);
-        if (segment == nullptr)
-        {
-            return false;
-        }
-
-        ConfiguredRenderSegmentState updated = *segment;
-        if (updated.effectStages.size() < 2U)
-        {
-            updated.effectStages.resize(2U);
-        }
-
-        updated.effectStages[1].parameterValues = std::move(effectParameters);
-        updated.effectStages[1].enabled = true;
         return upsertSegment(std::move(updated));
     }
 
@@ -276,6 +201,20 @@ class ConfiguredRenderStateStore
     }
 
   private:
+    [[nodiscard]] const ConfiguredRenderSegmentState* findSegment(std::string_view segmentKey) const
+    {
+        const auto iterator =
+            std::find_if(segments_.begin(), segments_.end(), [segmentKey](const ConfiguredRenderSegmentState& segment)
+                         { return segment.segmentKey == segmentKey; });
+
+        if (iterator == segments_.end())
+        {
+            return nullptr;
+        }
+
+        return &(*iterator);
+    }
+
     [[nodiscard]] ConfiguredRenderSegmentState* findSegmentMutable(std::string_view segmentKey)
     {
         const auto iterator =

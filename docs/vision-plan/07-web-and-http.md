@@ -12,7 +12,7 @@ Architecture rule:
 - The browser UI is a peer client of the same command/query contracts and should be extended through module metadata and `ui.extensions.*` contributions.
 - Frontend extension contracts for navigation, component registration, and theming are defined in [../usage/web-ui-module-integration-architecture.md](../usage/web-ui-module-integration-architecture.md).
 - Serial, DDP, HTTP, and web-facing control surfaces all participate through the module system rather than through a special out-of-band control path.
-- Generated REST routes should come from shared msgbus transport-binding metadata rather than accumulating handwritten per-route boilerplate for baseline control operations.
+- REST routes should remain explicit and readable in the HTTP layer rather than being generated from hidden runtime metadata.
 - Prefer a static client shell built into `data/www`; the server should serve assets, APIs, websockets, and only minimal runtime bootstrap JSON when device-specific values are required.
 
 ---
@@ -118,13 +118,11 @@ The core API covers the rendering pipeline and discovery. Everything else — de
 
 Even these core routes are hosted by the `http` module. They remain "core" in data ownership, but their transport surface is still module-hosted and should follow the same discovery and lifecycle rules as other module APIs.
 
-Generated-adapter rule:
+Current adapter rule:
 
-- The `http` module should enumerate `MessageBus::registeredMessages()` and project only bindings whose `transportId` is `http`.
-- The `http` module owns the HTTP binding metadata for built-in/core catalog operations such as `control.catalog.get`; the core msgbus runtime should not hardcode HTTP exposure for builds that omit network transports.
-- Binding `addressTemplate` values are transport-local and must be mounted under the shared `/api` prefix by the adapter. Registrations should use `/system/reboot`, not `/api/system/reboot`.
-- The first generated pass should stay narrow: `rest.GET`, `rest.POST`, `rest.PUT`, and `rest.DELETE`; query-bound GET parameters; JSON-body dispatch for write routes; skip unsupported binding shapes rather than inventing adapter-specific behavior.
-- The stable vocabulary for `transportId`, `bindingKind`, `sourceKind`, and `successSemantic` is defined in [../usage/msgbus-transport-bindings.md](../usage/msgbus-transport-bindings.md).
+- The shipped repo no longer generates REST routes from msgbus metadata.
+- The `http` module owns the explicit baseline API routes that remain in-tree and should continue to mount them under the shared `/api` prefix.
+- Browser callers should depend on checked-in HTTP API clients or generated manifests, not runtime control-catalog discovery.
 
 Preset note:
 
@@ -146,7 +144,7 @@ Control-interface implication:
 
 - `http` hosts the REST adapter and baseline API transport.
 - `web_frontend` owns static web-shell serving configuration and optional SPA fallback behavior for browser routes.
-- `serial.control` and `ddp.control` are peer module-hosted control surfaces, not second-class side channels.
+- `ddp.control` remains the only non-HTTP peer control surface described in the current architecture; legacy serial control is intentionally removed.
 - `ui.extensions.*` modules should extend the web control experience through build-time metadata and generated manifests rather than by patching a monolithic page.
 
 Frontend delivery rule:
@@ -421,7 +419,7 @@ import { defineConfig } from 'vite';
 function loadModuleAliases()
 {
     const repoRoot = path.resolve(__dirname, '..');
-    const generatedAliasesPath = path.resolve(__dirname, 'src/modules/module-aliases.generated.json');
+    const generatedAliasesPath = path.resolve(__dirname, 'generated/module-aliases.generated.json');
     if (!fs.existsSync(generatedAliasesPath))
     {
         return [];
@@ -475,7 +473,7 @@ Modules contribute frontend integration metadata at build time. The shell then c
 }
 ```
 
-The shell should not wait for the server to tell it which navigation entries or routes exist. That knowledge belongs in the generated frontend manifests for the current build. Runtime APIs are still used for live config, status, and device-specific values.
+The shell should not wait for the server to tell it which navigation entries or routes exist. That knowledge belongs in the selected module `web/` folders plus any generated frontend manifests needed for the current build. Runtime APIs are still used for live config, status, and device-specific values.
 
 For settings-oriented flows, the UI can still fetch module config/status endpoints and render forms from those responses. The important boundary is that page structure and route ownership are build-time concerns, while live values remain runtime concerns.
 

@@ -12,12 +12,8 @@
 namespace PicoLED
 {
 
-namespace MsgBus
-{
-class MessageBus;
-}
-
 class EffectManager;
+class HardwareManager;
 class Logger;
 class PaletteCatalogStore;
 class PresetValueStore;
@@ -27,24 +23,23 @@ class Tasks;
 class OutputFactory;
 class IRuntimeControlSurface;
 
-using MessageBus = MsgBus::MessageBus;
-
 struct ServiceRegistry
 {
     static constexpr std::string_view EffectManagerServiceTag = "effect-manager";
     static constexpr std::string_view PaletteCatalogStoreServiceTag = "palette-catalog-store";
     static constexpr std::string_view PresetValueStoreServiceTag = "preset-value-store";
+    static constexpr std::string_view HardwareManagerServiceTag = "hardware-manager";
     static constexpr std::string_view RenderingManagerServiceTag = "rendering-manager";
     static constexpr std::string_view OutputFactoryServiceTag = "output-factory";
     static constexpr std::string_view RenderPipelineServiceTag = "render-pipeline";
     static constexpr std::string_view TasksServiceTag = "tasks";
     static constexpr std::string_view LoggerServiceTag = "logger";
-    static constexpr std::string_view MessageBusServiceTag = "message-bus";
     static constexpr std::string_view FileSystemServiceTag = "filesystem";
-    static constexpr std::string_view HttpTransportFactoryServiceTag = "http-transport-factory";
+    static constexpr std::string_view NetworkTransportFactoryServiceTag = "network-transport-factory";
     static constexpr std::string_view HttpServerServiceTag = "http-server";
     static constexpr std::string_view HttpServerConfigServiceTag = "http-server-config";
     static constexpr std::string_view HttpListenPortServiceTag = "http-listen-port";
+    static constexpr std::string_view HttpOpenApiAccessorServiceTag = "http-openapi-accessor";
     static constexpr std::string_view RuntimeControlServiceTag = "runtime-control";
 
     struct ServiceEntry

@@ -27,6 +27,7 @@ class IRuntimeControlSurface
 
     [[nodiscard]] virtual RuntimeControlSnapshot getRuntimeControlSnapshot() const = 0;
     virtual bool requestOrderlyShutdown() = 0;
+    virtual bool requestReboot() = 0;
 };
 
 } // namespace PicoLED

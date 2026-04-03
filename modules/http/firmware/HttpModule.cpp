@@ -1,27 +1,36 @@
 #include "modules/http/firmware/HttpModule.h"
 
-#include <HttpServerAdvanced.h>
-
-#include <array>
 #include <chrono>
-#include <memory>
-#include <optional>
 #include <string>
-#include <string_view>
-#include <stop_token>
+#include <thread>
 
-#include "PicoLedBuild.h"
-
-#include "msgbus/MessageBus.h"
 #include "kernel/Tasks.h"
+#include "kernel/EffectManager.h"
+#include "kernel/HardwareManager.h"
+#include "kernel/PaletteCatalogStore.h"
+#include "kernel/PresetValueStore.h"
+#include "kernel/RenderingManager.h"
+#include "modules/http/firmware/HttpCatalogController.h"
+#include "modules/http/firmware/HttpCatalogService.h"
+#include "modules/http/firmware/HttpOpenApiController.h"
+#include "modules/http/firmware/HttpOpenApiAccessorImpl.h"
+#include "modules/http/firmware/HttpPresetController.h"
+#include "modules/http/firmware/HttpPresetService.h"
+#include "modules/http/firmware/HttpRenderingMutationController.h"
+#include "modules/http/firmware/HttpRenderingRoutes.h"
+#include "modules/http/firmware/HttpRenderingReadController.h"
+#include "modules/http/firmware/HttpRenderingServices.h"
+#include "modules/http/firmware/HttpSystemController.h"
+#include "modules/http/firmware/HttpSystemService.h"
 #include "observability/Logger.h"
+#include "platform/IHttpServer.h"
+#include "platform/IRuntimeControlSurface.h"
 #include "platform/ITransportFactory.h"
+#include "render/OutputFactory.h"
 
 #if PICOLED_PLATFORM_ARDUINO
 #include <FreeRTOS.h>
 #include <task.h>
-#elif PICOLED_PLATFORM_NATIVE
-#include <thread>
 #endif
 
 namespace PicoLED
@@ -30,247 +39,27 @@ namespace PicoLED
 namespace
 {
 
-constexpr uint16_t DefaultHttpPort = 80;
-constexpr uint16_t HttpModuleRank = 10;
-constexpr uint32_t HttpTaskStackSize = 4096;
-constexpr uint32_t HttpTaskPriority = 3;
-constexpr std::string_view HttpSource = "http";
-constexpr std::string_view ApiPrefix = "/api";
-constexpr std::string_view HttpTaskName = "http.loop";
-constexpr std::string_view HttpTaskOwner = "http";
+constexpr uint16_t HttpModuleRank = 50;
+constexpr std::string_view HttpServerTaskName = "http.server";
+constexpr std::string_view HttpServerTaskOwner = "http";
 
-const std::array<PicoLED::MsgBus::Control::TransportBindingDescriptor, 1> ControlCatalogHttpBindings = {
-    PicoLED::MsgBus::Control::makeHttpGetTransportBinding("/control/catalog")};
+#ifndef PICOLED_HTTP_SERVER_TASK_STACK_SIZE
+#define PICOLED_HTTP_SERVER_TASK_STACK_SIZE (4096)
+#endif
+static constexpr uint32_t HttpServerTaskStackSize = PICOLED_HTTP_SERVER_TASK_STACK_SIZE;
 
-using HandlerResult = HttpServerAdvanced::IHttpHandler::HandlerResult;
+#ifndef PICOLED_HTTP_SERVER_TASK_PRIORITY
+#define PICOLED_HTTP_SERVER_TASK_PRIORITY (2)
+#endif
+static constexpr uint32_t HttpServerTaskPriority = PICOLED_HTTP_SERVER_TASK_PRIORITY;
 
-void pauseHttpTask()
+void pauseServerLoop()
 {
 #if PICOLED_PLATFORM_ARDUINO
-    vTaskDelay(pdMS_TO_TICKS(1));
+    vTaskDelay(pdMS_TO_TICKS(10));
 #elif PICOLED_PLATFORM_NATIVE
-    std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    std::this_thread::sleep_for(std::chrono::milliseconds(10));
 #endif
-}
-
-[[nodiscard]] std::string mountApiRoute(std::string_view addressTemplate)
-{
-    std::string route(ApiPrefix);
-    if (!addressTemplate.starts_with('/'))
-    {
-        route += '/';
-    }
-
-    route += addressTemplate;
-    return route;
-}
-
-[[nodiscard]] HttpServerAdvanced::HttpStatus successStatusForBinding(std::string_view successSemantic)
-{
-    if (successSemantic == "http.202")
-    {
-        return HttpServerAdvanced::HttpStatus::Accepted();
-    }
-
-    if (successSemantic == "http.204")
-    {
-        return HttpServerAdvanced::HttpStatus::NoContent();
-    }
-
-    return HttpServerAdvanced::HttpStatus::Ok();
-}
-
-[[nodiscard]] HttpServerAdvanced::HttpStatus errorStatusForCode(std::string_view code)
-{
-    if (code == MessagePayloadInvalidCode || code == MessageRequestInvalidCode)
-    {
-        return HttpServerAdvanced::HttpStatus::BadRequest();
-    }
-
-    if (code == MessageNotSupportedCode || code.ends_with("NOT_FOUND"))
-    {
-        return HttpServerAdvanced::HttpStatus::NotFound();
-    }
-
-    return HttpServerAdvanced::HttpStatus::InternalServerError();
-}
-
-[[nodiscard]] JsonDocument makeHttpErrorBody(std::string_view code, std::string_view message)
-{
-    JsonDocument document;
-    JsonObject json = document.to<JsonObject>();
-    json["ok"] = false;
-    json["code"] = code.data();
-    json["message"] = message.data();
-    return document;
-}
-
-[[nodiscard]] HandlerResult makeJsonResult(const HttpServerAdvanced::HttpStatus& status, const JsonDocument& document)
-{
-    return HttpServerAdvanced::HandlerResult::responseResult(
-        HttpServerAdvanced::JsonResponse::create(status, document));
-}
-
-[[nodiscard]] std::optional<JsonDocument>
-buildQueryPayload(const HttpServerAdvanced::HttpContext& context,
-                  const PicoLED::MsgBus::Control::TransportBindingDescriptor& binding)
-{
-    JsonDocument document;
-    JsonObject payload = document.to<JsonObject>();
-
-    for (const PicoLED::MsgBus::Control::TransportBindingParameter& parameter : binding.parameters)
-    {
-        if (parameter.sourceKind != "query")
-        {
-            return std::nullopt;
-        }
-
-        const std::optional<std::string> value = context.uriView().queryView().get(parameter.sourceName);
-        if (!value.has_value())
-        {
-            if (parameter.required)
-            {
-                return std::nullopt;
-            }
-
-            continue;
-        }
-
-        payload[parameter.payloadField.c_str()] = value->c_str();
-    }
-
-    return document;
-}
-
-[[nodiscard]] HandlerResult dispatchHttpBinding(MessageBus& messageBus,
-                                                const PicoLED::MsgBus::MessageRegistrationDescriptor& registration,
-                                                const PicoLED::MsgBus::Control::TransportBindingDescriptor& binding,
-                                                JsonDocument payloadDocument)
-{
-    JsonDocument requestDocument;
-    JsonObject requestJson = requestDocument.to<JsonObject>();
-    requestJson["messageId"] = registration.messageId.c_str();
-
-    const JsonObjectConst payload = payloadDocument.as<JsonObjectConst>();
-    if (!payload.isNull())
-    {
-        requestJson["payload"] = payload;
-    }
-
-    const JsonDocument responseDocument =
-        messageBus.dispatchToJsonDocument(requestDocument.as<JsonObjectConst>(), HttpSource);
-    const JsonObjectConst responseJson = responseDocument.as<JsonObjectConst>();
-    if (!(responseJson["ok"] | false))
-    {
-        return makeJsonResult(errorStatusForCode(responseJson["code"] | "MSG_DISPATCH_FAILED"), responseDocument);
-    }
-
-    const HttpServerAdvanced::HttpStatus status = successStatusForBinding(binding.successSemantic);
-    if (status == HttpServerAdvanced::HttpStatus::NoContent())
-    {
-        return HttpServerAdvanced::HandlerResult::responseResult(
-            HttpServerAdvanced::StringResponse::create(status, std::string_view{"text/plain"}, std::string_view{""}));
-    }
-
-    JsonDocument responseBody;
-    const JsonVariantConst payloadJson = responseJson["payload"].as<JsonVariantConst>();
-    if (payloadJson.isNull())
-    {
-        responseBody.to<JsonObject>();
-    }
-    else
-    {
-        responseBody.set(payloadJson);
-    }
-
-    return makeJsonResult(status, responseBody);
-}
-
-[[nodiscard]] bool registerHttpBinding(HttpServerAdvanced::WebServerConfig& config, MessageBus& messageBus,
-                                       const PicoLED::MsgBus::MessageRegistrationDescriptor& registration,
-                                       const PicoLED::MsgBus::Control::TransportBindingDescriptor& binding,
-                                       Logger* logger)
-{
-    const std::string route = mountApiRoute(binding.addressTemplate);
-
-    if (binding.bindingKind == "rest.GET")
-    {
-        const HttpServerAdvanced::GetRequest::InvocationWithoutParams handler =
-            [&messageBus, registration, binding](HttpServerAdvanced::HttpContext& context) -> HandlerResult
-        {
-            JsonDocument emptyPayload;
-            std::optional<JsonDocument> payloadDocument;
-            if (!binding.parameters.empty())
-            {
-                payloadDocument = buildQueryPayload(context, binding);
-                if (!payloadDocument.has_value())
-                {
-                    return makeJsonResult(HttpServerAdvanced::HttpStatus::BadRequest(),
-                                          makeHttpErrorBody(MessageRequestInvalidCode,
-                                                            "Required query parameters are missing or unsupported"));
-                }
-            }
-
-            return dispatchHttpBinding(messageBus, registration, binding,
-                                       payloadDocument.has_value() ? std::move(*payloadDocument)
-                                                                   : std::move(emptyPayload));
-        };
-
-        config.on<HttpServerAdvanced::GetRequest>(route.c_str(), handler);
-        return true;
-    }
-
-    if (binding.bindingKind == "rest.POST" || binding.bindingKind == "rest.PUT" || binding.bindingKind == "rest.DELETE")
-    {
-        const HttpServerAdvanced::Json::InvocationWithoutParams handler =
-            [&messageBus, registration, binding](HttpServerAdvanced::HttpContext& context,
-                                                 JsonDocument&& body) -> HandlerResult
-        {
-            if (HttpServerAdvanced::Json::deserializationError(context) != nullptr)
-            {
-                return makeJsonResult(HttpServerAdvanced::HttpStatus::BadRequest(),
-                                      makeHttpErrorBody(MessageRequestInvalidCode, "Request body is not valid JSON"));
-            }
-
-            JsonObjectConst payload = body.as<JsonObjectConst>();
-            if (!body.as<JsonVariantConst>().isNull() && payload.isNull())
-            {
-                return makeJsonResult(
-                    HttpServerAdvanced::HttpStatus::BadRequest(),
-                    makeHttpErrorBody(MessageRequestInvalidCode, "Request body must be a JSON object"));
-            }
-
-            return dispatchHttpBinding(messageBus, registration, binding, std::move(body));
-        };
-
-        config.on<HttpServerAdvanced::Json>(route.c_str(), handler);
-        return true;
-    }
-
-    if (logger != nullptr)
-    {
-        logger->warn("HTTP module skipped unsupported transport binding kind",
-                     std::string("http-binding:") + binding.bindingKind);
-    }
-
-    return false;
-}
-
-void registerGeneratedHttpRoutes(HttpServerAdvanced::WebServerConfig& config, MessageBus& messageBus, Logger* logger)
-{
-    for (const PicoLED::MsgBus::MessageRegistrationDescriptor& registration : messageBus.registeredMessages())
-    {
-        for (const PicoLED::MsgBus::Control::TransportBindingDescriptor& binding : registration.transportBindings)
-        {
-            if (binding.transportId != "http")
-            {
-                continue;
-            }
-
-            const bool registered = registerHttpBinding(config, messageBus, registration, binding, logger);
-            (void)registered;
-        }
-    }
 }
 
 } // namespace
@@ -283,115 +72,64 @@ HttpModule::~HttpModule() = default;
 
 bool HttpModule::initialize(ServiceRegistry& services)
 {
-    logger_ = services.find<Logger>(ServiceRegistry::LoggerServiceTag);
-    transportFactory_ = services.find<ITransportFactory>(ServiceRegistry::HttpTransportFactoryServiceTag);
-    messageBus_ = services.find<MessageBus>(ServiceRegistry::MessageBusServiceTag);
-    listenPort_ = services.find<uint16_t>(ServiceRegistry::HttpListenPortServiceTag);
+    refreshDependencies(services);
+    if (!ensureServer(services))
+    {
+        return false;
+    }
+
+    publishServices(services);
     return true;
 }
 
 bool HttpModule::configure(ServiceRegistry& services)
 {
-    if (server_ != nullptr)
-    {
-        publishServices(services);
-        return true;
-    }
-
-    if (transportFactory_ == nullptr)
-    {
-        transportFactory_ = services.find<ITransportFactory>(ServiceRegistry::HttpTransportFactoryServiceTag);
-    }
-
-    if (messageBus_ == nullptr)
-    {
-        messageBus_ = services.find<MessageBus>(ServiceRegistry::MessageBusServiceTag);
-    }
-
-    if (tasks_ == nullptr)
-    {
-        tasks_ = services.find<Tasks>(ServiceRegistry::TasksServiceTag);
-    }
-
-    if (listenPort_ == nullptr)
-    {
-        listenPort_ = services.find<uint16_t>(ServiceRegistry::HttpListenPortServiceTag);
-    }
-
-    if (transportFactory_ == nullptr)
+    refreshDependencies(services);
+    if (!ensureServer(services))
     {
         return false;
     }
 
-    if (messageBus_ != nullptr)
-    {
-        const bool attached = messageBus_->appendTransportBindings(MsgBus::Control::GetControlCatalogMessage::MessageId,
-                                                                   ControlCatalogHttpBindings);
-        if (!attached)
-        {
-            return false;
-        }
-    }
-
-    const uint16_t listenPort = (listenPort_ != nullptr && *listenPort_ != 0) ? *listenPort_ : DefaultHttpPort;
-    std::unique_ptr<HttpServerAdvanced::IServer> listener = transportFactory_->createServer(listenPort);
-    if (listener == nullptr)
-    {
-        if (logger_ != nullptr)
-        {
-            logger_->warn("HTTP module could not create transport listener",
-                          std::string("module:") + std::string(ModuleName) + ":port=" + std::to_string(listenPort));
-        }
-        return false;
-    }
-
-    auto server = std::make_unique<FriendlyHttpServer>(std::move(listener));
-    if (!server)
+    if (!ensureRenderingRoutes(services))
     {
         return false;
     }
 
-    server_ = std::move(server);
+    if (!ensureNonRenderingRoutes(services))
+    {
+        return false;
+    }
+
     publishServices(services);
-
-    if (!configureRoutes())
-    {
-        server_.reset();
-        return false;
-    }
-
     return true;
 }
 
 bool HttpModule::start(ServiceRegistry& services)
 {
+    refreshDependencies(services);
+    if (!ensureServer(services))
+    {
+        return false;
+    }
+
+    if (!ensureServerTask())
+    {
+        return false;
+    }
+
+    if (!serverStarted_)
+    {
+        server_->begin();
+        serverStarted_ = true;
+    }
+
     publishServices(services);
-
-    if (server_ == nullptr || started_)
-    {
-        return true;
-    }
-
-    server_->begin();
-    started_ = true;
-
-    if (!taskRegistered_)
-    {
-        if (!registerHttpTask())
-        {
-            server_->end();
-            started_ = false;
-            return false;
-        }
-
-        taskRegistered_ = true;
-    }
 
     if (logger_ != nullptr)
     {
-        const uint16_t listenPort = (listenPort_ != nullptr && *listenPort_ != 0) ? *listenPort_ : DefaultHttpPort;
-        logger_->info("HTTP module listener started",
-                      std::string("module:") + std::string(ModuleName) + ":port=" + std::to_string(listenPort));
+        logger_->info(std::string("HTTP server bootstrap ready on port ") +
+                          std::to_string(listenPort_ == nullptr ? 0U : *listenPort_),
+                      std::string("module:") + std::string(ModuleName));
     }
 
     return true;
@@ -399,91 +137,265 @@ bool HttpModule::start(ServiceRegistry& services)
 
 void HttpModule::shutdown(ServiceRegistry& services)
 {
+    if (serverStarted_ && server_ != nullptr)
+    {
+        server_->end();
+        serverStarted_ = false;
+    }
+
+    renderingMutationController_.reset();
+    renderingReadController_.reset();
+    renderingMutationService_.reset();
+    renderingReadService_.reset();
+    presetController_.reset();
+    catalogController_.reset();
+    systemController_.reset();
+    openApiController_.reset();
+    presetService_.reset();
+    catalogService_.reset();
+    systemService_.reset();
+    server_.reset();
+    renderingRoutesRegistered_ = false;
+    nonRenderingRoutesRegistered_ = false;
     publishServices(services);
-
-    if (server_ == nullptr || !started_)
-    {
-        return;
-    }
-
-    server_->end();
-    started_ = false;
 }
 
-bool HttpModule::registerHttpTask()
+bool HttpModule::ensureServer(ServiceRegistry& services)
 {
-    if (tasks_ == nullptr || taskRegistered_)
+    if (server_ != nullptr)
     {
-        return tasks_ != nullptr;
+        publishServices(services);
+        return true;
     }
 
-    return tasks_->registerTask(
-        std::string(HttpTaskName), std::string(HttpTaskOwner),
-        [this](std::stop_token stopToken)
-        {
-            while (!stopToken.stop_requested())
-            {
-                if (server_ != nullptr && started_)
-                {
-                    server_->handleClient();
-                }
+    if (transportFactory_ == nullptr || listenPort_ == nullptr)
+    {
+        publishServices(services);
+        return false;
+    }
 
-                pauseHttpTask();
-            }
-        },
-        HttpTaskStackSize, HttpTaskPriority, KernelTaskCore::Core0);
+    std::unique_ptr<IServerTransport> transport = transportFactory_->createServer(*listenPort_);
+    if (transport == nullptr)
+    {
+        publishServices(services);
+        return false;
+    }
+
+    server_ = std::make_unique<FriendlyHttpServer>(std::move(transport));
+    publishServices(services);
+    return true;
 }
 
-bool HttpModule::configureRoutes()
+bool HttpModule::ensureRenderingRoutes(ServiceRegistry& services)
 {
-    auto* webServer = dynamic_cast<FriendlyHttpServer*>(server_.get());
-    if (webServer == nullptr)
+    if (renderingRoutesRegistered_)
+    {
+        return true;
+    }
+
+    refreshDependencies(services);
+    if (renderingManager_ == nullptr || outputFactory_ == nullptr || server_ == nullptr)
     {
         return false;
     }
 
-    HttpServerAdvanced::WebServerConfig& config = webServer->cfg();
-
-    const HttpServerAdvanced::GetRequest::InvocationWithoutParams healthHandler =
-        [](HttpServerAdvanced::HttpContext&) -> HttpServerAdvanced::IHttpHandler::HandlerResult
+    if (renderingReadService_ == nullptr)
     {
-        return HttpServerAdvanced::HandlerResult::responseResult(HttpServerAdvanced::StringResponse::create(
-            HttpServerAdvanced::HttpStatus::Ok(), std::string_view{"text/plain"}, std::string_view{"ok"}));
-    };
-    config.on<HttpServerAdvanced::GetRequest>("/api/health", healthHandler);
-
-    const HttpServerAdvanced::GetRequest::InvocationWithoutParams rootHandler =
-        [](HttpServerAdvanced::HttpContext&) -> HttpServerAdvanced::IHttpHandler::HandlerResult
-    {
-        return HttpServerAdvanced::HandlerResult::responseResult(HttpServerAdvanced::StringResponse::create(
-            HttpServerAdvanced::HttpStatus::Ok(), std::string_view{"text/plain"},
-            std::string_view{"PicoLED HTTP module online"}));
-    };
-    config.on<HttpServerAdvanced::GetRequest>("/api/", rootHandler);
-
-    if (messageBus_ != nullptr)
-    {
-        registerGeneratedHttpRoutes(config, *messageBus_, logger_);
+        renderingReadService_ = std::make_unique<HttpRenderingReadService>(*renderingManager_, *outputFactory_);
     }
 
-    const HttpServerAdvanced::IHttpHandler::InvocationCallback notFoundHandler =
-        [](HttpServerAdvanced::HttpContext&) -> HttpServerAdvanced::IHttpHandler::HandlerResult
+    if (renderingMutationService_ == nullptr)
     {
-        return HttpServerAdvanced::HandlerResult::responseResult(HttpServerAdvanced::StringResponse::create(
-            HttpServerAdvanced::HttpStatus::NotFound(), std::string_view{"text/plain"}, std::string_view{"Not Found"}));
-    };
-    config.onNotFound(notFoundHandler);
+        renderingMutationService_ = std::make_unique<HttpRenderingMutationService>(*renderingManager_);
+    }
+
+    if (renderingReadController_ == nullptr)
+    {
+        renderingReadController_ = std::make_unique<HttpRenderingReadController>(*renderingReadService_);
+    }
+
+    if (renderingMutationController_ == nullptr)
+    {
+        renderingMutationController_ = std::make_unique<HttpRenderingMutationController>(*renderingMutationService_);
+    }
+
+    if (openApiAccessor_ == nullptr)
+    {
+        openApiAccessor_ = std::make_unique<HttpOpenApiAccessorImpl>();
+    }
+
+    if (!registerRenderingHttpRoutes(*renderingReadController_, *renderingMutationController_, server_->cfg()))
+    {
+        return false;
+    }
+
+    renderingRoutesRegistered_ = true;
+    if (renderingReadController_ != nullptr)
+    {
+        if (!renderingReadController_->registerOpenApi(openApiAccessor_.get()))
+        {
+            return false;
+        }
+    }
+
+    if (renderingMutationController_ != nullptr)
+    {
+        if (!renderingMutationController_->registerOpenApi(openApiAccessor_.get()))
+        {
+            return false;
+        }
+    }
     return true;
+}
+
+bool HttpModule::ensureNonRenderingRoutes(ServiceRegistry& services)
+{
+    if (nonRenderingRoutesRegistered_)
+    {
+        return true;
+    }
+
+    refreshDependencies(services);
+    if (server_ == nullptr || renderingManager_ == nullptr || hardwareManager_ == nullptr ||
+        effectManager_ == nullptr || paletteCatalogStore_ == nullptr || presetValueStore_ == nullptr)
+    {
+        return false;
+    }
+
+    if (systemService_ == nullptr)
+    {
+        systemService_ = std::make_unique<HttpSystemService>(*renderingManager_, *hardwareManager_, runtimeControl_);
+    }
+
+    if (catalogService_ == nullptr)
+    {
+        catalogService_ = std::make_unique<HttpCatalogService>(*effectManager_, *paletteCatalogStore_);
+    }
+
+    if (presetService_ == nullptr)
+    {
+        presetService_ = std::make_unique<HttpPresetService>(*presetValueStore_);
+    }
+
+    if (systemController_ == nullptr)
+    {
+        systemController_ = std::make_unique<HttpSystemController>(*systemService_);
+    }
+
+    if (catalogController_ == nullptr)
+    {
+        catalogController_ = std::make_unique<HttpCatalogController>(*catalogService_);
+    }
+
+    if (presetController_ == nullptr)
+    {
+        presetController_ = std::make_unique<HttpPresetController>(*presetService_);
+    }
+
+    if (openApiAccessor_ == nullptr)
+    {
+        openApiAccessor_ = std::make_unique<HttpOpenApiAccessorImpl>();
+    }
+
+    if (openApiController_ == nullptr)
+    {
+        openApiController_ = std::make_unique<HttpOpenApiController>(openApiAccessor_.get());
+    }
+
+    // Let controllers register their OpenAPI fragments with the accessor.
+    if (catalogController_ != nullptr)
+    {
+        if (!catalogController_->registerOpenApi(openApiAccessor_.get()))
+        {
+            return false;
+        }
+    }
+
+    if (presetController_ != nullptr)
+    {
+        if (!presetController_->registerOpenApi(openApiAccessor_.get()))
+        {
+            return false;
+        }
+    }
+
+    if (systemController_ != nullptr)
+    {
+        if (!systemController_->registerOpenApi(openApiAccessor_.get()))
+        {
+            return false;
+        }
+    }
+
+    if (!openApiController_->registerRoutes(server_->cfg()) || !systemController_->registerRoutes(server_->cfg()) ||
+        !catalogController_->registerRoutes(server_->cfg()) || !presetController_->registerRoutes(server_->cfg()))
+    {
+        return false;
+    }
+
+    nonRenderingRoutesRegistered_ = true;
+    return true;
+}
+
+bool HttpModule::ensureServerTask()
+{
+    if (taskRegistered_)
+    {
+        return true;
+    }
+
+    if (tasks_ == nullptr)
+    {
+        return false;
+    }
+
+    if (tasks_->hasTask(HttpServerTaskName))
+    {
+        taskRegistered_ = true;
+        return true;
+    }
+
+    taskRegistered_ = tasks_->registerTask(
+        std::string(HttpServerTaskName), std::string(HttpServerTaskOwner), [this](std::stop_token stopToken)
+        { serviceServer(stopToken); }, HttpServerTaskStackSize, HttpServerTaskPriority, KernelTaskCore::Core0);
+    return taskRegistered_;
+}
+
+void HttpModule::refreshDependencies(ServiceRegistry& services)
+{
+    logger_ = services.find<Logger>(ServiceRegistry::LoggerServiceTag);
+    transportFactory_ = services.find<ITransportFactory>(ServiceRegistry::NetworkTransportFactoryServiceTag);
+    tasks_ = services.find<Tasks>(ServiceRegistry::TasksServiceTag);
+    listenPort_ = services.find<uint16_t>(ServiceRegistry::HttpListenPortServiceTag);
+    renderingManager_ = services.find<RenderingManager>(ServiceRegistry::RenderingManagerServiceTag);
+    outputFactory_ = services.find<OutputFactory>(ServiceRegistry::OutputFactoryServiceTag);
+    hardwareManager_ = services.find<HardwareManager>(ServiceRegistry::HardwareManagerServiceTag);
+    effectManager_ = services.find<EffectManager>(ServiceRegistry::EffectManagerServiceTag);
+    paletteCatalogStore_ = services.find<PaletteCatalogStore>(ServiceRegistry::PaletteCatalogStoreServiceTag);
+    presetValueStore_ = services.find<PresetValueStore>(ServiceRegistry::PresetValueStoreServiceTag);
+    runtimeControl_ = services.find<IRuntimeControlSurface>(ServiceRegistry::RuntimeControlServiceTag);
 }
 
 void HttpModule::publishServices(ServiceRegistry& services)
 {
-    services.set(ServiceRegistry::HttpServerServiceTag, server_.get());
+    services.set(ServiceRegistry::HttpServerServiceTag, static_cast<HttpServer*>(server_.get()));
+    services.set(ServiceRegistry::HttpServerConfigServiceTag,
+                 server_ == nullptr ? static_cast<HttpServerConfig*>(nullptr) : &server_->cfg());
+    // Publish OpenAPI accessor service if available
+    services.set(ServiceRegistry::HttpOpenApiAccessorServiceTag,
+                 openApiAccessor_ == nullptr ? static_cast<IHttpOpenApiAccessor*>(nullptr) : openApiAccessor_.get());
+}
 
-    auto* webServer = dynamic_cast<FriendlyHttpServer*>(server_.get());
-    if (webServer != nullptr)
+void HttpModule::serviceServer(std::stop_token stopToken)
+{
+    while (!stopToken.stop_requested())
     {
-        services.set(ServiceRegistry::HttpServerConfigServiceTag, &webServer->cfg());
+        if (server_ != nullptr)
+        {
+            server_->handleClient();
+        }
+
+        pauseServerLoop();
     }
 }
 

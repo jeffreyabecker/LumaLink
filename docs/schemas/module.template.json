@@ -9,8 +9,5 @@
     "header": "ExampleModule.h",
     "className": "ExampleModule",
     "namespace": "PicoLED"
-  },
-  "web": {
-    "entry": null
   }
 }

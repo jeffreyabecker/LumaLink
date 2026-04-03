@@ -77,6 +77,9 @@ class RenderPipeline
     [[nodiscard]] bool deleteOutput(const DeleteOutputRenderCommand& command);
     [[nodiscard]] bool addOrUpdateSegment(const AddSegmentRenderCommand& command);
     [[nodiscard]] bool deleteSegment(const DeleteSegmentRenderCommand& command);
+    [[nodiscard]] bool setGlobalLightState(const SetGlobalLightStateRenderCommand& command);
+    [[nodiscard]] bool setGlobalBrightness(const SetGlobalBrightnessRenderCommand& command);
+    [[nodiscard]] bool setSegmentEnabled(const SetSegmentEnabledRenderCommand& command);
     [[nodiscard]] bool setSegmentRenderMode(const SetSegmentRenderModeRenderCommand& command);
     [[nodiscard]] bool setSegmentPalette(const SetSegmentPaletteRenderCommand& command);
     [[nodiscard]] bool setSegmentEffectStage(const SetSegmentEffectStageRenderCommand& command);
@@ -98,8 +101,12 @@ class RenderPipeline
                                std::span<const RenderEffectParameterDto> effectParameters) const;
     void resetSegmentRuntime(RenderSegmentState& runtimeSegment) const;
     [[nodiscard]] bool showOutputs();
+    void clearOutputPixels(PixelView& pixels) const;
     void notifyPostRenderCallbacks() const;
     void copyDisplayBufferToPixels(std::span<const Color> colors, PixelView& pixels) const;
+
+    bool globalLightEnabled_ = true;
+  Color::ComponentType globalBrightness_ = Color::MaxComponent;
 };
 
 } // namespace PicoLED

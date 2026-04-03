@@ -3,13 +3,14 @@
 #include <cstdint>
 #include <memory>
 #include <optional>
+#include <string>
 #include <vector>
 
 #include "ColorTypes.h"
 #include "config/RenderingConfigs.h"
-#include "render/OutputDescriptor.h"
 #include "render/PaletteDefinitions.h"
 #include "render/RenderStateTypes.h"
+#include "util/Json.h"
 
 namespace PicoLED
 {
@@ -20,6 +21,9 @@ enum class RenderCommandType : uint8_t
     DeleteOutput,
     AddSegment,
     DeleteSegment,
+    SetGlobalLightState,
+    SetGlobalBrightness,
+  SetSegmentEnabled,
     SetSegmentRenderMode,
     SetSegmentPalette,
     SetSegmentEffectStage,
@@ -51,12 +55,14 @@ class AddOutputRenderCommand final : public RenderCommand
   public:
     AddOutputRenderCommand() : RenderCommand(RenderCommandType::AddOutput) {}
 
-    explicit AddOutputRenderCommand(OutputDescriptor outputDescriptor)
-        : RenderCommand(RenderCommandType::AddOutput), outputDescriptor(std::move(outputDescriptor))
+    AddOutputRenderCommand(std::string outputKeyValue, JsonDocument outputConfigValue)
+        : RenderCommand(RenderCommandType::AddOutput), outputKey(std::move(outputKeyValue)),
+          outputConfig(std::move(outputConfigValue))
     {
     }
 
-    OutputDescriptor outputDescriptor{};
+    std::string outputKey{};
+    JsonDocument outputConfig{};
 };
 
 class DeleteOutputRenderCommand final : public RenderCommand
@@ -101,6 +107,32 @@ class DeleteSegmentRenderCommand final : public RenderCommand
     std::string segmentKey{};
 };
 
+class SetGlobalLightStateRenderCommand final : public RenderCommand
+{
+  public:
+    SetGlobalLightStateRenderCommand() : RenderCommand(RenderCommandType::SetGlobalLightState) {}
+
+    explicit SetGlobalLightStateRenderCommand(const bool enabled)
+        : RenderCommand(RenderCommandType::SetGlobalLightState), enabled(enabled)
+    {
+    }
+
+    bool enabled = true;
+};
+
+class SetGlobalBrightnessRenderCommand final : public RenderCommand
+{
+  public:
+    SetGlobalBrightnessRenderCommand() : RenderCommand(RenderCommandType::SetGlobalBrightness) {}
+
+    explicit SetGlobalBrightnessRenderCommand(const Color::ComponentType brightness)
+        : RenderCommand(RenderCommandType::SetGlobalBrightness), brightness(brightness)
+    {
+    }
+
+    Color::ComponentType brightness = Color::MaxComponent;
+};
+
 class SetSegmentRenderModeRenderCommand final : public RenderCommand
 {
   public:
@@ -115,6 +147,20 @@ class SetSegmentRenderModeRenderCommand final : public RenderCommand
     std::string segmentKey{};
     SegmentRenderMode renderMode = SegmentRenderMode::Effect;
 };
+
+  class SetSegmentEnabledRenderCommand final : public RenderCommand
+  {
+    public:
+    SetSegmentEnabledRenderCommand() : RenderCommand(RenderCommandType::SetSegmentEnabled) {}
+
+    SetSegmentEnabledRenderCommand(std::string segmentKey, const bool enabled)
+      : RenderCommand(RenderCommandType::SetSegmentEnabled), segmentKey(std::move(segmentKey)), enabled(enabled)
+    {
+    }
+
+    std::string segmentKey{};
+    bool enabled = true;
+  };
 
 class SetSegmentPaletteRenderCommand final : public RenderCommand
 {

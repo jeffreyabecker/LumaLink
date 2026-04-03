@@ -89,6 +89,10 @@ class FakePixelBus : public lw::IPixelBus<PicoLED::Color>
 
     [[nodiscard]] bool isReadyToUpdate() const override { return true; }
 
+        void setBrightness(const BrightnessType brightness) override { brightness_ = brightness; }
+
+        [[nodiscard]] BrightnessType brightness() const override { return brightness_; }
+
     lw::PixelView<PicoLED::Color>& pixels() override { return view_; }
 
     const lw::PixelView<PicoLED::Color>& pixels() const override { return view_; }
@@ -104,6 +108,7 @@ class FakePixelBus : public lw::IPixelBus<PicoLED::Color>
     std::vector<PicoLED::Color> pixels_;
     std::vector<lw::PixelView<PicoLED::Color>::ChunkType> chunks_;
     lw::PixelView<PicoLED::Color> view_;
+    BrightnessType brightness_ = std::numeric_limits<BrightnessType>::max();
 };
 
 struct PipelineFixture

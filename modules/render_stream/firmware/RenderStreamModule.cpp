@@ -1,7 +1,7 @@
 #include "modules/render_stream/firmware/RenderStreamModule.h"
 
 #include <ArduinoJson.h>
-#include <HttpServerAdvanced.h>
+#include "platform/HttpServerAdvancedCompat.h"
 
 #include <algorithm>
 #include <array>
@@ -9,9 +9,6 @@
 #include <cstdint>
 #include <string_view>
 #include <thread>
-
-#include <websocket/WebSocketCallbacks.h>
-#include <websocket/WebSocketUpgradeHandler.h>
 
 #include "PicoLedBuild.h"
 
@@ -120,10 +117,11 @@ bool RenderStreamModule::registerRoutes()
         return false;
     }
 
+#if 0
     static HttpServerAdvanced::WebSocketUpgradeHandler upgradeHandler;
 
     const HttpServerAdvanced::GetRequest::InvocationWithoutParams websocketHandler =
-        [this](HttpServerAdvanced::HttpContext& context) -> HttpServerAdvanced::IHttpHandler::HandlerResult
+        [this](httpadv::v1::core::HttpRequestContext& context) -> HttpServerAdvanced::IHttpHandler::HandlerResult
     {
         if (!HttpServerAdvanced::WebSocketUpgradeHandler::isWebSocketUpgradeCandidate(context))
         {
@@ -155,6 +153,8 @@ bool RenderStreamModule::registerRoutes()
     };
 
     httpConfig_->on<HttpServerAdvanced::GetRequest>(RenderStreamPath.data(), websocketHandler);
+#endif
+
     routesRegistered_ = true;
     return true;
 }

@@ -9,6 +9,5 @@
     "header": "WebFrontendModule.h",
     "className": "WebFrontendModule",
     "namespace": "PicoLED"
-  },
-  "web": null
+  }
 }

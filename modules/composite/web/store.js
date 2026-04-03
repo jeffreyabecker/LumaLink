@@ -1,4 +1,4 @@
-import './types.js';
+import '@modules/web_frontend/composite-parser/types.js';
 
 export const CompositeSpecKeyPrefix = 'composite_effects/';
 
@@ -32,12 +32,12 @@ export async function loadCompositeSpecEntries(api, bundledSpecs = [])
 
   try
   {
-    const keysResponse = await api.presets.keys.get({ startsWith: CompositeSpecKeyPrefix });
+    const keysResponse = await api.getPresetKeys({ startsWith: CompositeSpecKeyPrefix });
     const keys = Array.isArray(keysResponse?.keys) ? keysResponse.keys : [];
 
     const loadedEntries = await Promise.all(keys.map(async (storageKey) =>
     {
-      const response = await api.presets.value.get({ presetKey: storageKey });
+      const response = await api.getPresetValue({ presetKey: storageKey });
       if (!response?.found || typeof response.value !== 'string')
       {
         return null;
@@ -82,7 +82,7 @@ export async function loadCompositeSpecEntries(api, bundledSpecs = [])
 export async function saveCompositeSpec(api, spec)
 {
   const key = `${CompositeSpecKeyPrefix}${spec.id}`;
-  await api.presets.value.set({
+  await api.setPresetValue({
     key,
     value: prettyJson(spec),
   });
@@ -92,5 +92,5 @@ export async function saveCompositeSpec(api, spec)
 
 export async function deleteCompositeSpec(api, specId)
 {
-  await api.presets.value.remove({ key: `${CompositeSpecKeyPrefix}${specId}` });
+  await api.removePresetValue({ key: `${CompositeSpecKeyPrefix}${specId}` });
 }

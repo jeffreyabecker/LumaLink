@@ -1,7 +1,7 @@
-import './types.js';
+import '@modules/web_frontend/composite-parser/types.js';
 
 /**
- * @returns {import('./types.js').CompositeEffectSpec}
+ * @returns {import('@modules/web_frontend/composite-parser/types.js').CompositeEffectSpec}
  */
 export function createBlankCompositeSpec()
 {

@@ -12,7 +12,6 @@
 #include "kernel/RenderingManager.h"
 #include "kernel/Tasks.h"
 #include "module/ModuleManager.h"
-#include "msgbus/MessageBus.h"
 #include "observability/Logger.h"
 #include "platform/IFileSystem.h"
 #include "platform/IRuntimeControlSurface.h"
@@ -63,7 +62,6 @@ class App
     [[nodiscard]] RenderingManager& renderingManager();
     [[nodiscard]] OutputFactory& outputFactory();
     [[nodiscard]] RenderPipeline& renderPipeline();
-    [[nodiscard]] MessageBus& messageBus();
     [[nodiscard]] Tasks& tasks();
     [[nodiscard]] Logger& logger();
 
@@ -90,7 +88,6 @@ class App
 #endif
     OutputFactory outputFactory_;
     RenderPipeline renderPipeline_;
-    MessageBus messageBus_{};
     Tasks tasks_{};
     ServiceRegistry services_{};
     ModuleManager moduleManager_{};

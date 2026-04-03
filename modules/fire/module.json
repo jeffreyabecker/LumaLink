@@ -9,8 +9,5 @@
     "header": "FireModule.h",
     "className": "FireModule",
     "namespace": "PicoLED::Fire"
-  },
-  "web": {
-    "entry": null
   }
 }

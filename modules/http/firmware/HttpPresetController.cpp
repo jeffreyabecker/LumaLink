@@ -1,0 +1,215 @@
+#include "modules/http/firmware/HttpPresetController.h"
+
+#include "modules/http/firmware/HttpCommonSerialization.h"
+
+namespace PicoLED
+{
+
+namespace
+{
+
+using HttpRequestContext = httpadv::v1::core::HttpRequestContext;
+using RouteParameters = httpadv::v1::handlers::RouteParameters;
+using JsonWithoutParams = HttpServerAdvanced::Json::InvocationWithoutParams;
+
+using namespace HttpCommonSerialization;
+
+[[nodiscard]] std::string queryValue(const HttpRequestContext& context, const std::string_view key)
+{
+    const std::optional<std::string> value = context.uriView().queryView().get(std::string(key));
+    return value.value_or(std::string{});
+}
+
+} // namespace
+
+HttpPresetController::HttpPresetController(const HttpPresetService& service) : service_(service)
+{
+}
+
+HttpServerAdvanced::HandlerResult HttpPresetController::listKeys(std::string_view startsWith) const
+{
+    JsonDocument response;
+    JsonObject root = response.to<JsonObject>();
+    root["schemaVersion"] = HttpApiSchemaVersion;
+    root["stateVersion"] = service_.stateVersion();
+    JsonArray keys = root["keys"].to<JsonArray>();
+    for (const std::string& key : service_.keys(startsWith))
+    {
+        keys.add(key);
+    }
+
+    return jsonResponse(HttpServerAdvanced::HttpStatus::Ok(), std::move(response));
+}
+
+HttpServerAdvanced::HandlerResult HttpPresetController::getValue(std::string_view key) const
+{
+    if (const std::optional<std::string> error = service_.validateKey(key); error.has_value())
+    {
+        return problemResponse(HttpServerAdvanced::HttpStatus::BadRequest(), "invalid_request", *error);
+    }
+
+    JsonDocument response;
+    JsonObject root = response.to<JsonObject>();
+    root["schemaVersion"] = HttpApiSchemaVersion;
+    root["stateVersion"] = service_.stateVersion();
+    root["key"] = std::string(key);
+    const std::optional<std::string> value = service_.getValue(key);
+    root["found"] = value.has_value();
+    if (value.has_value())
+    {
+        root["value"] = *value;
+    }
+    else
+    {
+        root["value"].set(nullptr);
+    }
+
+    return jsonResponse(HttpServerAdvanced::HttpStatus::Ok(), std::move(response));
+}
+
+HttpServerAdvanced::HandlerResult HttpPresetController::setValue(JsonDocument&& body) const
+{
+    const std::string key = body["key"] | "";
+    if (key.empty() || body["value"].isNull())
+    {
+        return problemResponse(HttpServerAdvanced::HttpStatus::BadRequest(), "invalid_request",
+                               "Fields 'key' and 'value' are required");
+    }
+
+    std::string value;
+    if (body["value"].is<const char*>())
+    {
+        value = body["value"] | "";
+    }
+    else
+    {
+        serializeJson(body["value"], value);
+    }
+
+    const HttpPresetMutationResult result = service_.setValue(key, value);
+    if (result.outcome == HttpPresetMutationOutcome::InvalidRequest)
+    {
+        return problemResponse(HttpServerAdvanced::HttpStatus::BadRequest(), "invalid_request",
+                               "Preset key or value is invalid");
+    }
+
+    if (result.outcome == HttpPresetMutationOutcome::Conflict)
+    {
+        return problemResponse(HttpServerAdvanced::HttpStatus::Conflict(), "conflict",
+                               "Preset value could not be persisted");
+    }
+
+    JsonDocument response;
+    JsonObject root = response.to<JsonObject>();
+    root["schemaVersion"] = HttpApiSchemaVersion;
+    root["stateVersion"] = result.stateVersion;
+    root["key"] = result.key;
+    return jsonResponse(HttpServerAdvanced::HttpStatus::Ok(), std::move(response));
+}
+
+HttpServerAdvanced::HandlerResult HttpPresetController::removeValue(std::string_view key) const
+{
+    const HttpPresetMutationResult result = service_.removeValue(key);
+    if (result.outcome == HttpPresetMutationOutcome::InvalidRequest)
+    {
+        return problemResponse(HttpServerAdvanced::HttpStatus::BadRequest(), "invalid_request",
+                               "Preset key is invalid");
+    }
+
+    if (result.outcome == HttpPresetMutationOutcome::NotFound)
+    {
+        return problemResponse(HttpServerAdvanced::HttpStatus::NotFound(), "not_found", "Preset value was not found");
+    }
+
+    if (result.outcome == HttpPresetMutationOutcome::Conflict)
+    {
+        return problemResponse(HttpServerAdvanced::HttpStatus::Conflict(), "conflict",
+                               "Preset value could not be removed");
+    }
+
+    JsonDocument response;
+    JsonObject root = response.to<JsonObject>();
+    root["schemaVersion"] = HttpApiSchemaVersion;
+    root["stateVersion"] = result.stateVersion;
+    root["key"] = result.key;
+    return jsonResponse(HttpServerAdvanced::HttpStatus::Ok(), std::move(response));
+}
+
+bool HttpPresetController::registerRoutes(HttpServerConfig& httpConfig)
+{
+    httpConfig
+        .on<HttpServerAdvanced::GetRequest>("/api/presets/keys", [this](HttpRequestContext& context, RouteParameters&&)
+                                            { return listKeys(queryValue(context, "startsWith")); })
+        .allowMethods("GET");
+
+    httpConfig
+        .on<HttpServerAdvanced::GetRequest>("/api/presets/value", [this](HttpRequestContext& context, RouteParameters&&)
+                                            { return getValue(queryValue(context, "presetKey")); })
+        .allowMethods("GET");
+
+    httpConfig
+        .on<HttpServerAdvanced::Json>(
+            "/api/presets/value",
+            JsonWithoutParams([this](HttpRequestContext&, JsonDocument&& body) { return setValue(std::move(body)); }))
+        .allowMethods("PUT");
+
+    httpConfig
+        .on<HttpServerAdvanced::GetRequest>("/api/presets/value", [this](HttpRequestContext& context, RouteParameters&&)
+                                            { return removeValue(queryValue(context, "key")); })
+        .allowMethods("DELETE");
+
+    return true;
+}
+
+bool HttpPresetController::registerOpenApi(IHttpOpenApiAccessor* accessor) const
+{
+    if (accessor == nullptr)
+    {
+        return false;
+    }
+
+    JsonDocument keysDoc;
+    JsonObject keysRoot = keysDoc.to<JsonObject>();
+    JsonObject keysGet = keysRoot["get"].to<JsonObject>();
+    keysGet["operationId"] = "getPresetKeys";
+    keysGet["summary"] = "List preset keys.";
+    JsonArray keysParameters = keysGet["parameters"].to<JsonArray>();
+    JsonObject startsWithParam = keysParameters.add<JsonObject>();
+    startsWithParam["name"] = "startsWith";
+    startsWithParam["in"] = "query";
+    startsWithParam["required"] = false;
+    startsWithParam["schema"].to<JsonObject>()["type"] = "string";
+
+    JsonDocument valueDoc;
+    JsonObject valueRoot = valueDoc.to<JsonObject>();
+    JsonObject valueGet = valueRoot["get"].to<JsonObject>();
+    valueGet["operationId"] = "getPresetValue";
+    valueGet["summary"] = "Get a preset value by key.";
+    JsonArray valueGetParameters = valueGet["parameters"].to<JsonArray>();
+    JsonObject presetKeyParam = valueGetParameters.add<JsonObject>();
+    presetKeyParam["name"] = "presetKey";
+    presetKeyParam["in"] = "query";
+    presetKeyParam["required"] = true;
+    presetKeyParam["schema"].to<JsonObject>()["type"] = "string";
+
+    JsonObject valuePut = valueRoot["put"].to<JsonObject>();
+    valuePut["operationId"] = "setPresetValue";
+    valuePut["summary"] = "Set a preset value by key.";
+    valuePut["requestBody"].to<JsonObject>()["required"] = true;
+
+    JsonObject valueDelete = valueRoot["delete"].to<JsonObject>();
+    valueDelete["operationId"] = "removePresetValue";
+    valueDelete["summary"] = "Remove a preset value by key.";
+    JsonArray valueDeleteParameters = valueDelete["parameters"].to<JsonArray>();
+    JsonObject deleteKeyParam = valueDeleteParameters.add<JsonObject>();
+    deleteKeyParam["name"] = "key";
+    deleteKeyParam["in"] = "query";
+    deleteKeyParam["required"] = true;
+    deleteKeyParam["schema"].to<JsonObject>()["type"] = "string";
+
+    const bool keysOk = accessor->registerRoute("/api/presets/keys", keysDoc);
+    const bool valueOk = accessor->registerRoute("/api/presets/value", valueDoc);
+    return keysOk && valueOk;
+}
+
+} // namespace PicoLED

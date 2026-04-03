@@ -9,8 +9,5 @@
     "header": "RenderStreamModule.h",
     "className": "RenderStreamModule",
     "namespace": "PicoLED"
-  },
-  "web": {
-    "entry": "renderStreamClient.js"
   }
 }

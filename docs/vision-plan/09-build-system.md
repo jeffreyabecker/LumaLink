@@ -86,7 +86,7 @@ Guidance:
 - The legacy raw macros remain in PlatformIO envs as compatibility inputs while the codebase migrates.
 - Exactly one platform define and one entry define must be enabled for each compiled target.
 - `PICOLED_PLATFORM_ARDUINO` implies the FreeRTOS-backed Arduino platform bindings, including the task runtime and render command queue; `PICOLED_PLATFORM_NATIVE` implies the host-native runtime bindings.
-- Built-in modules may be removed from the compiled registry with flags such as `-DPICOLED_ENABLE_MODULE_SERIAL_CONTROL=0` in the owning environment.
+- Built-in modules may be removed from the compiled registry with flags such as `-DPICOLED_ENABLE_MODULE_HTTP=0` in the owning environment.
 
 ### `pio/common.ini`
 
@@ -193,8 +193,8 @@ build_flags =
     -DPICOLED_ENTRY_NATIVE_TESTS=1
 
 ; Example module override:
-;   -DPICOLED_ENABLE_MODULE_SERIAL_CONTROL=0
-; removes the serial-control module from the compiled registry for this target.
+;   -DPICOLED_ENABLE_MODULE_HTTP=0
+; removes the http module from the compiled registry for this target.
 ```
 
 ---
@@ -277,8 +277,9 @@ env.AddPreAction("buildfs", build_web_ui)
 
 Current implementation note:
 
-- the checked-in `tools/build_web_ui.py` hook is still more permissive than this target rule and should be brought into line by follow-on work,
-- the architecture and backlog now treat the `web_frontend` gate as the required behavior.
+- the checked-in `tools/build_web_ui.py` hook and direct `web/package.json` build flows now honor the `web_frontend` gate,
+- browser-frontend build flows now generate aliases, navigation, and diagnostics artifacts and apply shell-owned HTML transforms during Vite entry processing,
+- later backlog work should focus on runtime enhancement of the pre-rendered shell rather than adding a second composition path.
 
 ### `tools/gen_module_list.py` — Build-Time Module Discovery
 

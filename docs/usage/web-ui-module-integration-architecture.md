@@ -42,13 +42,14 @@ The frontend build is derived from a small set of authoritative inputs.
 
 - Shared shell code lives under `web/src/`.
 - Module-owned frontend code lives under `modules/<module-name>/web/`.
-- `web/src/modules/` is reserved for generated integration artifacts, not as a module ownership location.
+- `web/generated/` is reserved for generated integration artifacts, not as a module ownership location.
+- Module-owned runtime code should import shell-owned shared code through the stable `@shell/...` alias and module-owned code through `@modules/<module-name>/...` aliases instead of walking relative paths across ownership boundaries.
 
 ### Build Tooling
 
-- `web_frontend` is the build gate for the browser UI. Other modules may contribute frontend code or navigation metadata only when that module is enabled.
+- `web_frontend` is the build gate for the browser UI. Other modules may contribute frontend code or module-owned shell pages only when that module is enabled.
 - `tools/gen_web_module_aliases.py` reads the build-selected module set and produces frontend alias metadata.
-- A frontend generator should also emit navigation metadata from module declarations.
+- Frontend generators should emit page inputs from discovered HTML files and navigation metadata from that page inventory plus shell-owned root policy.
 - Vite consumes generated metadata and compiles the shell plus module-owned frontend code into static output only for builds where `web_frontend` is enabled.
 
 ## High-Level Pipeline
@@ -77,16 +78,17 @@ The important distinction is:
 - browser runtime code binds behavior and live state onto that pre-rendered shell,
 - the server only serves the resulting static files.
 
-The current target model is not server-side HTML composition and not module-owned page templating.
+The current target model is not server-side HTML composition and not module-owned page templating, but it does now support module-owned HTML page entries that are transformed by the shell during normal Vite flows.
 
 ### Phase 0 - Metadata Preparation
 
-Before Vite processes `web/index.html`, project tooling prepares the build inputs:
+Before Vite processes the generated HTML entry set, project tooling prepares the build inputs:
 
 - selected modules from `modules.json`,
 - per-module `module.json`,
 - generated alias metadata,
 - generated navigation metadata,
+- generated page-input metadata,
 - generated diagnostics when validation fails.
 
 Before any of that work runs, the build should first check whether the `web_frontend` module is enabled. If it is not enabled, the browser frontend build should terminate early as an intentional no-op.
@@ -95,15 +97,17 @@ If metadata is invalid, the build should fail here rather than trying to continu
 
 ### Phase 1 - Shell HTML Entry Processing
 
-Vite treats `web/index.html` as a build entry point.
+Vite treats the generated page-input set as build entry points.
 
-For a larger static site, this should generalize to one or more shell-owned HTML entry files, with each page entry declaring which shell template it wants to use.
+Each generated Vite input normally mirrors a module-owned HTML page entry from `modules/<module-name>/web/`, including the landing page owned by `modules/web_frontend/web/index.html`.
+
+The `/settings/` landing page is the exception. It is synthesized by shell-owned build tooling so the settings overview remains shell-owned even when concrete settings pages are contributed by modules.
 
 At this phase, the HTML file should remain intentionally small:
 
 - document head metadata,
 - one root app mount or shell page slot such as `<main id="app"></main>`,
-- the shell module entry script.
+- the page-owned module script imports needed for that page.
 
 This phase is appropriate for:
 
@@ -121,17 +125,17 @@ After HTML entry processing, Vite resolves the shell's JavaScript module graph:
 
 - `src/main.js` and shell-owned modules,
 - generated JSON artifacts such as navigation metadata,
-- module-owned code reached through generated aliases such as `@modules/composite`.
+- module-owned code reached through generated aliases such as `@modules/web_frontend`.
 
 This is where coarse module entry points become bundle inputs. It is not a page-template expansion phase.
 
 ### Phase 3 - Static Asset Emission
 
-Vite emits the processed `index.html`, JavaScript, CSS, and other static assets into `data/www`.
+Vite emits the processed HTML pages, JavaScript, CSS, and other static assets into `data/www`.
 
 At the end of this phase, the filesystem contains:
 
-- one or more processed shell HTML entries,
+- one or more processed shell HTML entries derived from module-owned page sources,
 - one or more JS bundles,
 - CSS assets,
 - generated JSON artifacts needed by the shell at startup.
@@ -147,10 +151,29 @@ The shell should:
 - read the baked page context,
 - bind event handlers onto pre-rendered shell navigation,
 - attach active-state classes or other page-local markers if needed,
+- expose a shell-owned settings entry point in the shared chrome when a settings landing route exists,
+- stamp shell area state such as `primary` or `settings` onto the document and shell root,
+- keep desktop in the left-rail layout while using one shared utility-first mobile action dock for compact breakpoints,
+- project breakpoint-aware shell status density so phone chrome stays compact while larger breakpoints keep richer summaries inside the shared control strip rather than splitting status, notifications, and controls across separate chrome surfaces,
 - hydrate shell-owned interactive regions,
 - bind nav selection to shell-owned route and view policy.
 
+Current implementation notes:
+
+- Browser runtime enhancement now owns which compact dock panel is active and closes dock panels when the shell leaves a compact breakpoint, when the backdrop is pressed, or when `Escape` is used.
+- Shell runtime binds the dock controls to the same global-light and diagnostics reads used by the shared header or control strip instead of inventing panel-only data sources.
+- Compact notifications and status pills are mirrored into the dock `Status` panel so exception-state visibility is preserved on phone and tablet layouts.
+- Desktop header mirroring is currently satisfied by the shared shell header and control strip surfaces rather than a separate desktop-only dock abstraction.
+
 Under this model, modules contribute navigation metadata and coarse feature code, but they do not contribute HTML templates that directly rewrite shell structure.
+
+The settings area entry point should remain shell-owned even when future settings pages are module-backed. Modules may contribute pages under the `root.settings` navigation branch, but the shell owns where and how the settings-area affordance appears in shared chrome and also owns the generated `/settings/` landing page that links to those contributed settings pages.
+
+The output-management page follows that split directly:
+
+- shell owns the `root.settings` branch and the generated `/settings/` landing page,
+- `web_frontend` owns the concrete page entry at `modules/web_frontend/web/settings/outputs/index.html`,
+- the page consumes backend-owned output and hardware read models instead of inventing browser-owned availability state.
 
 ## Static Page Generation Model
 
@@ -175,6 +198,51 @@ At the architecture level, a shell template is a named layout transform that def
 - optional shell containers for navigation, header, footer, or diagnostics.
 
 Templates should remain shell-owned and shell-versioned. Modules should not register or mutate templates in this first architecture.
+
+### Compact-Breakpoint Dock And Desktop Header Contract
+
+The shell template contract should treat the compact-breakpoint bottom edge and the desktop header as two presentations of the same shell-owned utility set.
+
+Rules:
+
+- `app-shell` owns one compact-breakpoint utility dock containing `Power`, `Brightness`, `Status`, and `Menu`.
+- Phone and tablet use the same dock model; tablet may widen labels or panel width, but should not introduce a different bottom-edge pattern.
+- Desktop should not render the dock itself, but must mirror the same power, brightness, status, and menu-entry information in the shared header.
+- The dock's `Menu` panel should consume the same shell-generated destination metadata used by the rail and other shell navigation surfaces.
+- Pages do not own dock composition. A page may select from shell-defined dock modes such as `utility-first`, `contextual`, or `minimized`, but may not invent a custom bottom-edge control model.
+- Dock triggers, panel containers, and desktop header mirrors should be emitted by shell templates rather than added ad hoc by page-local markup.
+
+Current implementation notes:
+
+- `app-shell` now emits one compact dock with shell-owned triggers for `Power`, `Brightness`, `Status`, and `Menu`.
+- The shell template also emits one shared compact panel surface containing dedicated `brightness`, `status`, and `menu` panel regions rather than separate per-page bottom-edge containers.
+- The build-time transform no longer depends on a separate `phone-bottom-navigation` template slot; compact route launching is emitted inside the shell-owned `Menu` panel.
+- Route-placement metadata such as `data-shell-phone-bottom-destinations` and `data-shell-phone-more-destinations` still exists as shell policy output even though the primary compact interaction is now the dock plus panel surface.
+
+Required shell-owned metadata for emitted pages should therefore be able to express:
+
+- the selected shell template,
+- the active navigation root and page id,
+- the shell-selected compact-breakpoint dock mode,
+- whether desktop header mirroring is enabled.
+
+Current implementation note:
+
+- The current emitted shell already stamps the active navigation root and page id, compact phone-nav placement metadata, destination-group metadata, and shared shell state attributes that the browser runtime uses to manage dock panels, responsive status density, and compact navigation behavior.
+
+### Flatter Page Framing Contract
+
+The shell template contract should also preserve one clear visual hierarchy boundary between shell chrome and page content.
+
+Rules:
+
+- `app-shell` already provides the primary page frame through the shared page container, so module pages should default to open flow content inside that slot rather than re-creating another shell-like frame around the entire page.
+- Shell templates may expose stable layout regions, spacing hooks, and section containers, but they should not force every page feature into a bordered card.
+- Module pages may introduce local cards only for content that has its own interaction boundary, alert treatment, collapse state, or materially different surface tone.
+- Shell-owned chrome regions such as header, control strip, navigation, dock panels, and overlays may keep distinct framing because they represent shell-level surfaces; page-local content should default to flatter grouping.
+- Build-time template transforms and page metadata should support shell-owned layout policy without requiring module HTML entries to hardcode repeated wrapper stacks.
+
+This keeps the shell authoritative for the outer frame while preventing module pages from drifting into page-inside-page chrome duplication.
 
 ### How The Shell Exposes Templates
 
@@ -213,7 +281,11 @@ Recommended metadata:
 
 ```html
 <meta name="picoled:shell-template" content="app-shell" />
+<meta name="picoled:shell-title" content="Control Center" />
 ```
+
+`picoled:shell-title` is optional. When present, it controls the shell header title slot without changing the page's browser `<title>`.
+When it is omitted, the shell header falls back to the page `<title>`. When neither is present, the shell transform calculates a title from the module and page path and also emits a `<title>` element so the document still has a sensible browser title.
 
 Example page entry:
 
@@ -228,7 +300,9 @@ Example page entry:
 </head>
 <body>
   <main data-shell-slot="page"></main>
-  <script type="module" src="/src/main.js"></script>
+  <script type="module">
+    import '@modules/web_frontend/settings/outputs/page.js';
+  </script>
 </body>
 </html>
 ```
@@ -247,14 +321,16 @@ Each page should also declare the shell context needed for navigation rendering.
 Recommended metadata:
 
 ```html
-<meta name="picoled:nav-root" content="root.tools" />
-<meta name="picoled:current-page" content="tools.composite" />
+<meta name="picoled:nav-root" content="root.settings" />
+<meta name="picoled:current-page" content="settings.outputs" />
 ```
 
 Meaning:
 
 - `picoled:nav-root` identifies which navigation branch should be treated as the active shell root for the page,
 - `picoled:current-page` identifies the current page or nav entry id that should be highlighted as active.
+
+The page HTML is also responsible for importing the module-owned runtime scripts that render that page's content. The shell should preserve those page-owned scripts during HTML transformation rather than inject a separate shell-owned page bootstrap.
 
 This metadata is shell-owned page context. It is not module-owned route metadata.
 
@@ -335,9 +411,9 @@ That runtime data can affect visibility or status indicators inside the already-
 ### Module Frontend Owns
 
 - module-local views and components,
-- declarative navigation metadata,
-- one coarse-grained web entry point for build inclusion,
-- any helper code imported through that web entry point.
+- module-owned HTML page entries under `modules/<module-name>/web/`,
+- page-local shell metadata on navigable pages,
+- helper code, styles, and assets imported by those pages.
 
 ### Server Owns
 
@@ -354,33 +430,28 @@ WUI-01 should stay intentionally small.
 
 Each module should be able to do only two frontend-facing things:
 
-- contribute one coarse-grained web entry point to the build,
-- add one or more navigation items into the shell-owned navigation tree.
+- contribute a `modules/<module-name>/web/` subtree to the build,
+- add one or more real HTML pages that opt into shell navigation through page-local metadata.
 
 The module contract should therefore stay close to this shape:
 
-```json
-{
-  "web": {
-    "entry": "index.js",
-    "navigation": [
-      {
-        "id": "tools.composite",
-        "label": "Composite",
-        "parentId": "root.tools",
-        "order": 30
-      }
-    ]
-  }
-}
+```html
+<head>
+  <meta name="picoled:shell-template" content="app-shell" />
+  <meta name="picoled:nav-root" content="root.settings" />
+  <meta name="picoled:current-page" content="settings.outputs" />
+  <meta name="picoled:nav-label" content="Outputs" />
+  <meta name="picoled:nav-order" content="20" />
+</head>
 ```
 
 Design constraints:
 
-- `web.entry` is coarse-grained. It opts the module's `web/` folder into the build and acts as the shell import root for anything the shell needs from that module.
-- Modules do not declare routes directly in this first contract. The shell maps navigation ids to routes and views using shell-owned policy.
+- The module's `web/` folder is the coarse-grained build seam. If `modules/<module-name>/web/` exists for a selected module, that subtree becomes importable and can contribute pages, scripts, styles, and assets.
+- Navigable pages keep route identity explicit through page-local shell metadata instead of repeating that metadata in `module.json`.
+- Modules do not declare routes directly in this first contract. The shell maps page ids to routes and views using shell-owned policy.
 - Modules do not contribute arbitrary slots, page templates, or theme mutation hooks in this first contract.
-- Modules do not describe fine-grained file lists. If a module has a web entry, its frontend code is treated as a normal build input under `modules/<module-name>/web/`.
+- Modules do not describe fine-grained file lists. If a selected module has a `web/` folder, its frontend code is treated as a normal build input under `modules/<module-name>/web/`.
 
 This keeps module metadata small and keeps the shell in charge of composition policy.
 
@@ -393,7 +464,7 @@ Generated aliases make build-selected module frontend code importable from the s
 Example import style:
 
 ```js
-import { resolveCompositeSpec } from '@modules/composite/resolver.js';
+import '@modules/web_frontend/settings/outputs/page.js';
 import { createRenderStreamClient } from '@modules/render_stream/renderStreamClient.js';
 ```
 
@@ -406,20 +477,62 @@ Rules:
 
 ### Navigation Metadata
 
-Navigation should be generated at build time from shell defaults plus module contribution metadata.
+Navigation should be generated at build time from shell defaults plus discovered page inputs.
 
 Goals:
 
 - no page-load discovery request just to know what navigation exists,
 - deterministic ordering,
 - deterministic conflict detection,
-- one place to validate navigation ownership before shell route mapping happens.
+- one place to validate page-local navigation metadata before shell route mapping happens.
 
 Suggested generated shape:
 
 ```json
 {
   "contractVersion": 1,
+  "roots": [
+    {
+      "id": "root.home",
+      "destinationId": "home",
+      "label": "Home",
+      "order": 10,
+      "shellArea": "primary",
+      "phoneNav": "bottom"
+    },
+    {
+      "id": "root.effects",
+      "destinationId": "effects",
+      "label": "Effects",
+      "order": 20,
+      "shellArea": "primary",
+      "phoneNav": "bottom"
+    },
+    {
+      "id": "root.library",
+      "destinationId": "library",
+      "label": "Library",
+      "order": 50,
+      "shellArea": "primary",
+      "phoneNav": "bottom"
+    },
+    {
+      "id": "root.settings",
+      "destinationId": "settings",
+      "label": "Settings",
+      "order": 60,
+      "shellArea": "settings",
+      "phoneNav": "more"
+    },
+    {
+      "id": "root.tools",
+      "destinationId": "tools",
+      "label": "Tools",
+      "order": 70,
+      "shellArea": "primary",
+      "phoneNav": "more"
+    }
+  ],
   "entries": [
     {
       "id": "settings.http",
@@ -434,14 +547,17 @@ Suggested generated shape:
 
 Generator validation should focus on:
 
-- duplicate contribution identifiers,
-- invalid parent relationships,
+- duplicate page identifiers,
+- invalid shell-root relationships,
+- missing or malformed page-local labels and ordering metadata,
 - ordering stability,
-- references to modules not selected into the build.
+- conflicts between two discovered pages claiming the same navigation slot.
 
 Any of those failures should abort the build with an explicit error.
 
 Routes remain shell-owned. The shell can map navigation ids or module ids onto routes using one central policy instead of pushing route design into every module.
+
+That page policy should also reserve a stable shell-owned settings landing route such as `/settings/` so future settings pages can join a dedicated shell area without each module inventing its own settings entry placement or top-level route family.
 
 ### Generated Artifact Shapes
 
@@ -456,7 +572,7 @@ Suggested shape:
   "contractVersion": 1,
   "generatedBy": "tools/gen_web_module_aliases.py",
   "aliases": {
-    "composite": "modules/composite/web",
+    "web_frontend": "modules/web_frontend/web",
     "render_stream": "modules/render_stream/web"
   }
 }
@@ -471,20 +587,26 @@ Suggested shape:
 ```json
 {
   "contractVersion": 1,
-  "generatedBy": "tools/gen_web_module_aliases.py",
+  "generatedBy": "tools/gen_web_navigation.py",
   "entries": [
     {
-      "id": "tools.composite",
-      "label": "Composite",
-      "parentId": "root.tools",
-      "order": 30,
-      "sourceModule": "composite"
+      "id": "settings.outputs",
+      "label": "Outputs",
+      "parentId": "root.settings",
+      "order": 20,
+      "sourceModule": "web_frontend"
     }
   ]
 }
 ```
 
 Keep navigation entries flat. The shell should build the displayed hierarchy from a validated flat list rather than consume a second nested representation.
+
+The shell should also publish one stable top-level destination map in the same manifest. The current frozen shell roots are Home, Effects, Library, Settings, and Tools. Modules may contribute pages under those roots, but they do not define new top-level shell destinations.
+
+For the current phone policy, Home, Effects, and Library are bottom-navigation destinations. Settings and Tools route through the shell-owned More surface. The generated root metadata should carry that policy so the shell runtime and shell HTML transform do not infer it ad hoc.
+
+At render time, the shell uses that root metadata to emit the phone destination bar and More surface directly in the shell template. Browser runtime code only binds active-state and open-close behavior; it does not invent shell destinations or breakpoint policy after load.
 
 #### Diagnostics Artifact
 
@@ -493,14 +615,14 @@ Suggested shape:
 ```json
 {
   "contractVersion": 1,
-  "generatedBy": "tools/gen_web_module_aliases.py",
+  "generatedBy": "tools/gen_web_navigation.py",
   "errors": [
     {
-      "code": "duplicate-navigation-id",
-      "message": "Navigation id 'tools.composite' is declared by more than one module.",
-      "sourceModule": "composite",
-      "metadataPath": "modules/composite/module.json",
-      "field": "web.navigation[0].id"
+      "code": "missing-navigation-label",
+      "message": "Page modules/web_frontend/web/settings/outputs/index.html must declare picoled:nav-label to participate in shell navigation",
+      "sourceModule": "web_frontend",
+      "pagePath": "modules/web_frontend/web/settings/outputs/index.html",
+      "field": "meta[name='picoled:nav-label']"
     }
   ]
 }
@@ -515,10 +637,10 @@ The generator should consume only:
 - selected modules from `modules.json`,
 - the enabled or disabled state of the `web_frontend` module,
 - resolved module paths,
-- each selected module's `module.json`,
-- `web.entry`,
-- `web.navigation[]`,
-- shell-owned root navigation ids,
+- each selected module's `web/` directory,
+- discovered HTML pages under those `web/` directories,
+- page-local shell metadata such as `picoled:nav-root`, `picoled:current-page`, `picoled:nav-label`, and `picoled:nav-order`,
+- one shell-owned root destination map covering Home, Effects, Library, Settings, and Tools,
 - strict validation rules.
 
 It should not consume route definitions, theme tokens, or slot metadata in this first contract.
@@ -533,12 +655,12 @@ If the project later proves that module-scoped theme tokens are needed, they sho
 
 ## Contribution Model
 
-The shell should accept declarative contribution metadata from modules and compile that into generated manifests.
+The shell should accept module-owned HTML page entries and page-local shell metadata from modules and compile that into generated manifests.
 
 Typical contribution areas:
 
-- navigation entries,
-- one module entry point that the shell can import from as needed.
+- module-owned HTML page entries that opt into shell navigation,
+- module-owned JavaScript and CSS assets that those pages import.
 
 The important architectural point is that these are build inputs. They are not runtime-loadable plugins.
 
@@ -631,6 +753,7 @@ That build should only run when `web_frontend` is enabled in the selected module
 That output should contain:
 
 - one or more shell-owned HTML entry files,
+- one generated page-input manifest that records the discovered module-owned HTML entry set,
 - compiled JavaScript,
 - compiled CSS,
 - any generated manifest assets required by the shell at startup.
@@ -639,9 +762,13 @@ Each emitted HTML page should carry enough shell-owned metadata to identify:
 
 - which shell template was used,
 - which navigation root is active,
-- which current page id is active.
+- which current page id is active,
+- which compact-breakpoint dock mode applies,
+- whether desktop header mirroring is enabled.
 
 Each emitted HTML page should also already contain the shell-rendered navigation markup for that page context.
+
+When a settings landing page exists, emitted pages may also include a shell-owned settings entry affordance in the shared header chrome that links into the settings route family.
 
 It should not depend on server-generated HTML or server-authored frontend route trees.
 
@@ -680,9 +807,10 @@ Inappropriate runtime responsibilities:
 
 As the frontend grows, prefer explicit generated artifacts such as:
 
-- `web/src/modules/module-aliases.generated.json`
-- `web/src/modules/navigation.generated.json`
-- shell-owned HTML entry pages such as `index.html` or future shell page entries
+- `web/generated/module-aliases.generated.json`
+- `web/generated/navigation.generated.json`
+- `web/generated/page-inputs.generated.json`
+- transformed HTML entry pages such as `index.html` and future module-owned page outputs
 
 Exact filenames may evolve, but the architectural rule should stay the same: frontend composition metadata is generated before the bundle is built.
 

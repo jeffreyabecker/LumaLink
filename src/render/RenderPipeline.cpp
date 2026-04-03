@@ -410,6 +410,7 @@ bool RenderPipeline::upsertRuntimeSegment(const ConfiguredRenderSegmentState& co
 
     RenderSegmentState runtimeSegment;
     runtimeSegment.segmentKey = configuredSegment.segmentKey;
+    runtimeSegment.enabled = configuredSegment.enabled;
     runtimeSegment.renderMode = configuredSegment.renderMode;
     runtimeSegment.palette = resolvePalette(configuredSegment.paletteSource);
     applyPaletteParameters(runtimeSegment.palette.get(), configuredSegment.paletteParameters);
@@ -427,13 +428,19 @@ bool RenderPipeline::upsertRuntimeSegment(const ConfiguredRenderSegmentState& co
 
 bool RenderPipeline::addOrUpdateOutput(const AddOutputRenderCommand& command)
 {
-    const std::string_view key = command.outputDescriptor.key;
+    const std::string_view key = command.outputKey;
     if (key.empty())
     {
         return false;
     }
 
-    std::unique_ptr<lw::IPixelBus<Color>> bus = outputFactory_.buildBus(command.outputDescriptor);
+    const JsonObjectConst config = command.outputConfig.as<JsonObjectConst>();
+    if (config.isNull())
+    {
+        return false;
+    }
+
+    std::unique_ptr<lw::IPixelBus<Color>> bus = outputFactory_.buildBus(config);
     if (bus == nullptr)
     {
         if (logger_ != nullptr)
@@ -444,6 +451,8 @@ bool RenderPipeline::addOrUpdateOutput(const AddOutputRenderCommand& command)
 
         return false;
     }
+
+    bus->setBrightness(globalBrightness_);
 
     return adoptOutputBus(std::string(key), std::move(bus));
 }
@@ -484,7 +493,44 @@ bool RenderPipeline::addOrUpdateSegment(const AddSegmentRenderCommand& command)
 
 bool RenderPipeline::deleteSegment(const DeleteSegmentRenderCommand& command)
 {
-    return runtimeSegments_.erase(command.segmentKey) != 0U;
+    const auto runtimeSegmentIterator = runtimeSegments_.find(command.segmentKey);
+    if (runtimeSegmentIterator == runtimeSegments_.end())
+    {
+        return false;
+    }
+
+    if (runtimeSegmentIterator->second.pixels.size() != 0U)
+    {
+        clearOutputPixels(runtimeSegmentIterator->second.pixels);
+        pendingOutputShow_ = true;
+    }
+
+    runtimeSegments_.erase(runtimeSegmentIterator);
+    return true;
+}
+
+bool RenderPipeline::setGlobalLightState(const SetGlobalLightStateRenderCommand& command)
+{
+    globalLightEnabled_ = command.enabled;
+    pendingOutputShow_ = true;
+    return true;
+}
+
+bool RenderPipeline::setGlobalBrightness(const SetGlobalBrightnessRenderCommand& command)
+{
+    globalBrightness_ = command.brightness;
+
+    for (auto& [key, output] : outputs_)
+    {
+        (void)key;
+        if (output.bus != nullptr)
+        {
+            output.bus->setBrightness(globalBrightness_);
+        }
+    }
+
+    pendingOutputShow_ = true;
+    return true;
 }
 
 bool RenderPipeline::setSegmentRenderMode(const SetSegmentRenderModeRenderCommand& command)
@@ -496,6 +542,19 @@ bool RenderPipeline::setSegmentRenderMode(const SetSegmentRenderModeRenderComman
     }
 
     runtimeSegment->renderMode = command.renderMode;
+    resetSegmentRuntime(*runtimeSegment);
+    return true;
+}
+
+bool RenderPipeline::setSegmentEnabled(const SetSegmentEnabledRenderCommand& command)
+{
+    RenderSegmentState* runtimeSegment = findRuntimeSegment(command.segmentKey);
+    if (runtimeSegment == nullptr)
+    {
+        return false;
+    }
+
+    runtimeSegment->enabled = command.enabled;
     resetSegmentRuntime(*runtimeSegment);
     return true;
 }
@@ -554,7 +613,8 @@ bool RenderPipeline::setSegmentDisplay(const SetSegmentDisplayRenderCommand& com
         return false;
     }
 
-    if (runtimeSegment->renderMode != SegmentRenderMode::External || runtimeSegment->pixels.size() == 0U)
+    if (!runtimeSegment->enabled || runtimeSegment->renderMode != SegmentRenderMode::External ||
+        runtimeSegment->pixels.size() == 0U)
     {
         return true;
     }
@@ -581,6 +641,15 @@ bool RenderPipeline::applyCommand(const RenderCommand& command)
         case RenderCommandType::DeleteSegment:
             return deleteSegment(static_cast<const DeleteSegmentRenderCommand&>(command));
 
+        case RenderCommandType::SetGlobalLightState:
+            return setGlobalLightState(static_cast<const SetGlobalLightStateRenderCommand&>(command));
+
+        case RenderCommandType::SetGlobalBrightness:
+            return setGlobalBrightness(static_cast<const SetGlobalBrightnessRenderCommand&>(command));
+
+        case RenderCommandType::SetSegmentEnabled:
+            return setSegmentEnabled(static_cast<const SetSegmentEnabledRenderCommand&>(command));
+
         case RenderCommandType::SetSegmentRenderMode:
             return setSegmentRenderMode(static_cast<const SetSegmentRenderModeRenderCommand&>(command));
 
@@ -598,6 +667,14 @@ bool RenderPipeline::applyCommand(const RenderCommand& command)
     }
 
     return false;
+}
+
+void RenderPipeline::clearOutputPixels(PixelView& pixels) const
+{
+    for (std::size_t index = 0; index < pixels.size(); ++index)
+    {
+        pixels[index] = Color{};
+    }
 }
 
 void RenderPipeline::copyDisplayBufferToPixels(const std::span<const Color> colors, PixelView& pixels) const
@@ -647,6 +724,11 @@ bool RenderPipeline::showOutputs()
                           std::string("render:output"));
         }
 
+        if (!globalLightEnabled_)
+        {
+            clearOutputPixels(output.bus->pixels());
+        }
+
         output.bus->show();
         output.busySkipCount = 0;
         showedAny = true;
@@ -664,7 +746,7 @@ bool RenderPipeline::loop()
         return false;
     }
 
-    if (outputs_.empty() || runtimeSegments_.empty())
+    if (outputs_.empty() || (runtimeSegments_.empty() && !pendingOutputShow_))
     {
         return false;
     }

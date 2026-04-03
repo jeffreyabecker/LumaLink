@@ -1,6 +1,6 @@
 #include "modules/web_frontend/firmware/WebFrontendModule.h"
 
-#include <HttpServerAdvanced.h>
+#include "platform/HttpServerAdvancedCompat.h"
 
 namespace PicoLED
 {

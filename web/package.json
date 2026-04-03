@@ -4,12 +4,16 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "predev": "python ../tools/gen_web_module_aliases.py",
-    "dev": "vite",
-    "prebuild": "python ../tools/gen_web_module_aliases.py",
-    "build": "vite build",
+    "generate:api": "python ../tools/fetch_runtime_openapi.py --root ..",
+    "check:api": "python ../tools/fetch_runtime_openapi.py --root .. --url http://localhost:6402/api/openapi.json --check",
+    "predev": "python ../tools/fetch_runtime_openapi.py --root .. && python ../tools/gen_web_module_aliases.py --target pico2w && python ../tools/gen_web_page_inputs.py --target pico2w && python ../tools/gen_web_navigation.py --target pico2w",
+    "dev": "python ../tools/run_web_vite.py dev --target pico2w",
+    "dev:raw": "vite",
+    "prebuild": "python ../tools/fetch_runtime_openapi.py --root .. && python ../tools/gen_web_module_aliases.py --target pico2w && python ../tools/gen_web_page_inputs.py --target pico2w && python ../tools/gen_web_navigation.py --target pico2w",
+    "build": "python ../tools/run_web_vite.py build --target pico2w",
+    "build:raw": "vite build",
     "preview": "vite preview",
-    "test": "node --test ./test/**/*.test.js"
+    "test": "node --import ./test/register-aliases.mjs --test ./test/**/*.test.js"
   },
   "dependencies": {
     "@msgpack/msgpack": "^3.1.2"
@@ -17,6 +21,8 @@
   "devDependencies": {
     "autoprefixer": "^10.4.27",
     "postcss": "^8.5.8",
+    "posthtml": "^0.16.7",
+    "posthtml-render": "^3.0.0",
     "vite": "^5.4.0"
   }
 }
