@@ -27,6 +27,8 @@ Status legend:
 - `HttpModule` currently publishes `HttpServer` and `HttpServerConfig` through `ServiceRegistry`, but it does not publish an OpenAPI document accessor or builder service.
 - The emitted OpenAPI document exists as a useful firmware-side artifact, but it is not yet exposed as a reusable module service for other in-process consumers.
 
+NOTE: Generator removal and accessor work are now implemented. The repository no longer contains `tools/gen_http_openapi.py` nor the firmware generated header; controllers register OpenAPI fragments at module setup and `HttpModule` publishes an `IHttpOpenApiAccessor` implementation. A runtime compose endpoint (`/api/openapi.json`) is served from the published accessor; web build tooling uses `tools/fetch_runtime_openapi.py` to obtain the composed document for browser generation.
+
 ## Problem Statement
 
 The current implementation is good enough for serving `/api/openapi.json`, but it is too tightly coupled to one delivery mechanism.
@@ -93,15 +95,18 @@ This backlog does not own:
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
 | OAS-04 | doing | Remove `tools/gen_http_openapi.py` and migrate OpenAPI fragment emission into controllers and modules | OAS-01 | Each HTTP controller exposes a `registerOpenApi(const std::string& route, JsonDocument&&)` (or equivalent) and `registerComponent(const std::string& name, JsonDocument&&)` method; controllers register their paths/components with the `IHttpOpenApiAccessor` during module setup so the composed document is produced at runtime. The generator script is removed and browser tooling adapts to consume the composed emitted document or an equivalent build artifact. |
-| OAS-05 | todo | Publish the OpenAPI accessor service from `HttpModule` | OAS-02, OAS-04 | `HttpModule::publishServices()` publishes the OpenAPI accessor alongside `HttpServer` and `HttpServerConfig` |
-| OAS-06 | todo | Refactor `HttpOpenApiController` to consume the published accessor service | OAS-04, OAS-05 | The controller no longer includes or references the generated document header directly and serves the route through the module-owned service seam |
+| OAS-04 | done | Remove `tools/gen_http_openapi.py` and migrate OpenAPI fragment emission into controllers and modules | OAS-01 | Each HTTP controller exposes a `registerOpenApi(const std::string& route, JsonDocument&&)` (or equivalent) and `registerComponent(const std::string& name, JsonDocument&&)` method; controllers register their paths/components with the `IHttpOpenApiAccessor` during module setup so the composed document is produced at runtime. The generator script is removed and browser tooling adapts to consume the composed emitted document or an equivalent build artifact. |
+| OAS-05 | done | Publish the OpenAPI accessor service from `HttpModule` | OAS-02, OAS-04 | `HttpModule::publishServices()` publishes the OpenAPI accessor alongside `HttpServer` and `HttpServerConfig` |
+| OAS-06 | done | Refactor `HttpOpenApiController` to consume the published accessor service | OAS-04, OAS-05 | The controller no longer includes or references the generated document header directly and serves the route through the module-owned service seam |
 
 ### Phase C - Validation And Cleanup
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
 | OAS-07 | todo | Add tests for service publication and document access parity | OAS-05, OAS-06 | Native tests prove the registry-published accessor resolves successfully and that `/api/openapi.json` serves the same content exposed by the service |
-| OAS-08 | todo | Remove stale generated-header assumptions from docs and helper code | OAS-06 | No active design doc or helper describes the OpenAPI document as a controller-private generated constant include |
+| OAS-07 | done | Add tests for service publication and document access parity | OAS-05, OAS-06 | Native tests prove the registry-published accessor resolves successfully and that `/api/openapi.json` serves the same content exposed by the service |
+| OAS-08 | done | Remove stale generated-header assumptions from docs and helper code | OAS-06 | No active design doc or helper describes the OpenAPI document as a controller-private generated constant include |
+| OAS-09 | done | Ensure `web_frontend` consumes the runtime-composed OpenAPI document | OAS-04, OAS-06 | `web_frontend` build scripts and dev server consume `web/generated/http-openapi.json` produced by `tools/fetch_runtime_openapi.py`; the frontend's API-generation step (`gen_web_http_api.py`) is invoked successfully in `npm run generate:api` and dev/prod builds. |
 | OAS-09 | todo | Cross-link the follow-on work from the main HTTP rebuild backlog | OAS-01 | `002-http-service-layer-replacement-backlog.md` points readers to this backlog for the service-publication refactor |
 
 ## Acceptance Criteria
