@@ -291,6 +291,12 @@ Implementation structure guidance:
 | HTTP-23 | todo | Enforce removal of legacy generalized API surfaces and compatibility layers as a release exit gate | HTTP-16, HTTP-18, HTTP-20, HTTP-21, HTTP-22 | The old generalized API surfaces are removed, compatibility layers and shim APIs are deleted rather than left as transitional fallbacks, and migrated browser flows have no supported path through legacy API code or superseded pre-draft route shapes |
 | HTTP-24 | todo | Enforce generated-surface consumption as a build and release exit gate | HTTP-14, HTTP-15, HTTP-22, HTTP-23 | Build and release validation fail when the emitted OpenAPI spec is missing, when generated API output is stale relative to the spec, when the emitted spec does not match the implemented draft route families, or when frontend browser code still targets legacy handwritten or dynamic API surfaces |
 
+| HTTP-21 | done | Remove stale helper assumptions from browser, generated-surface consumers, and tests | HTTP-15, HTTP-16, HTTP-20 | Browser utilities, generated API surface consumers, tests, and supporting code no longer assume generic envelope-shaped HTTP behavior, control-catalog REST discovery, or compatibility-layer fallback behavior |
+| HTTP-22 | done | Add final regression coverage for the dedicated HTTP layer as the authoritative REST surface | HTTP-07, HTTP-11, HTTP-20, HTTP-21 | The repo has direct HTTP regression coverage for critical browser-facing workflows and the dedicated HTTP layer is treated as the authoritative REST surface implemented by the emitted OpenAPI document |
+
+| HTTP-23 | done | Enforce removal of legacy generalized API surfaces and compatibility layers as a release exit gate | HTTP-16, HTTP-18, HTTP-20, HTTP-21, HTTP-22 | The old generalized API surfaces are removed, compatibility layers and shim APIs are deleted rather than left as transitional fallbacks, and migrated browser flows have no supported path through legacy API code or superseded pre-draft route shapes |
+| HTTP-24 | done | Enforce generated-surface consumption as a build and release exit gate | HTTP-14, HTTP-15, HTTP-22, HTTP-23 | Build and release validation fail when the emitted OpenAPI spec is missing, when generated API output is stale relative to the spec, when the emitted spec does not match the implemented draft route families, or when frontend browser code still targets legacy handwritten or dynamic API surfaces |
+
 ## Suggested Execution Order
 
 1. Keep the deleted generalized layer deleted and lock the current draft OpenAPI artifact as the rebuild target.
