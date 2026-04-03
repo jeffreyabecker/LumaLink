@@ -15,6 +15,10 @@ function readRepoFile(relativePath)
 test('app shell compact utilities keep accessible labels for icon-led actions', () => {
   const shellTemplate = readRepoFile('web/include/app-shell.html');
 
+  assert.match(shellTemplate, /<picoled-global-light-controls[\s\S]*data-shell-global-light-controls>/);
+  assert.match(shellTemplate, /<picoled-shell-notifications[\s\S]*data-shell-notifications="desktop">/);
+  assert.match(shellTemplate, /<picoled-shell-compact-dock[\s\S]*data-shell-compact-dock>/);
+  assert.match(shellTemplate, /<picoled-shell-notifications hidden data-shell-notifications="compact">/);
   assert.match(shellTemplate, /data-shell-dock-power-toggle/);
   assert.match(shellTemplate, /data-shell-dock-brightness-toggle/);
   assert.match(shellTemplate, /data-shell-dock-status-toggle/);
@@ -23,9 +27,16 @@ test('app shell compact utilities keep accessible labels for icon-led actions', 
   assert.match(shellTemplate, /aria-label="Open brightness controls"/);
   assert.match(shellTemplate, /aria-label="Open status panel"/);
   assert.match(shellTemplate, /aria-label="Open navigation menu"/);
+  assert.match(shellTemplate, /title="Power"/);
+  assert.match(shellTemplate, /title="Brightness"/);
+  assert.match(shellTemplate, /title="Status"/);
+  assert.match(shellTemplate, /title="Menu"/);
+  assert.doesNotMatch(shellTemplate, /class="picoled-shell__dock-action-label" data-shell-dock-power-label/);
   assert.match(shellTemplate, /<span class="picoled-shell__sr-only">Brightness<\/span>/);
   assert.match(shellTemplate, /<span class="picoled-shell__sr-only">Status<\/span>/);
   assert.match(shellTemplate, /<span class="picoled-shell__sr-only">Menu<\/span>/);
+  assert.match(shellTemplate, /class="picoled-shell__sr-only" data-shell-dock-power-label>Power<\/span>/);
+  assert.doesNotMatch(shellTemplate, /data-shell-dock-panel-label/);
 });
 
 test('representative settings pages keep add CTAs in the primary region and expose explicit empty detail states', () => {
@@ -55,6 +66,8 @@ test('shared and representative page styles keep action groups flexible instead 
 
   assert.match(shellStyles, /\.picoled-shell__control-strip,[\s\S]*flex-wrap: wrap;/);
   assert.match(shellStyles, /\.picoled-shell__control-actions[\s\S]*flex-wrap: wrap;/);
+  assert.match(shellStyles, /\.picoled-shell__dock[\s\S]*flex-wrap: wrap;/);
+  assert.match(shellStyles, /\.picoled-shell__destination-list--bottom[\s\S]*flex-wrap: wrap;/);
   assert.match(outputsStyles, /\.outputs-actions,[\s\S]*\.editor-actions[\s\S]*flex-wrap: wrap;/);
   assert.match(palettesStyles, /\.palettes-inspector-actions[\s\S]*flex-wrap: wrap;/);
   assert.match(segmentsStyles, /\.segments-inspector-actions[\s\S]*flex-wrap: wrap;/);

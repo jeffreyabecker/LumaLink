@@ -178,6 +178,28 @@ function createDocumentStub()
       delete this[name];
     }
   };
+  const compactNotificationsHost = {
+    attrs: {},
+    querySelector(selector)
+    {
+      if (selector === '[data-shell-notifications-list]')
+      {
+        return dockNotificationsList;
+      }
+
+      return null;
+    },
+    setAttribute(name, value)
+    {
+      this.attrs[name] = value;
+      this[name] = value;
+    },
+    removeAttribute(name)
+    {
+      delete this.attrs[name];
+      delete this[name];
+    }
+  };
   const phoneMoreToggle = createInteractiveNode({ 'aria-expanded': 'false' });
   const phoneMoreBackdrop = createInteractiveNode();
   const phoneMoreDismiss = createInteractiveNode();
@@ -219,6 +241,28 @@ function createDocumentStub()
       delete this[name];
     }
   };
+  const desktopNotificationsHost = {
+    attrs: {},
+    querySelector(selector)
+    {
+      if (selector === '[data-shell-notifications-list]')
+      {
+        return notificationsList;
+      }
+
+      return null;
+    },
+    setAttribute(name, value)
+    {
+      this.attrs[name] = value;
+      this[name] = value;
+    },
+    removeAttribute(name)
+    {
+      delete this.attrs[name];
+      delete this[name];
+    }
+  };
 
   const shellNodes = {
     statusGroup: makeTextNode(),
@@ -241,7 +285,7 @@ function createDocumentStub()
     dockRuntimeHealth,
     dockControlAuthority,
     dockNotificationsList,
-    notificationsRegion: makeTextNode(),
+    notificationsRegion: desktopNotificationsHost,
     notificationsList,
     powerToggleLabel: makeTextNode(),
     powerToggle: {
@@ -287,6 +331,123 @@ function createDocumentStub()
       }
     },
     brightnessValue: makeTextNode(),
+  };
+
+  const globalLightControlsHost = {
+    querySelector(selector)
+    {
+      if (selector === '[data-shell-power-toggle]')
+      {
+        return shellNodes.powerToggle;
+      }
+      if (selector === '[data-shell-power-toggle-label]')
+      {
+        return shellNodes.powerToggleLabel;
+      }
+      if (selector === '[data-shell-brightness-input]')
+      {
+        return shellNodes.brightnessInput;
+      }
+      if (selector === '[data-shell-brightness-value]')
+      {
+        return shellNodes.brightnessValue;
+      }
+
+      return null;
+    }
+  };
+
+  const compactDockHost = {
+    querySelector(selector)
+    {
+      if (selector === '[data-shell-phone-nav]')
+      {
+        return phoneNav;
+      }
+      if (selector === '[data-shell-dock-brightness-toggle]')
+      {
+        return shellNodes.dockBrightnessToggle;
+      }
+      if (selector === '[data-shell-dock-status-toggle]')
+      {
+        return shellNodes.dockStatusToggle;
+      }
+      if (selector === '[data-shell-dock-status-value]')
+      {
+        return shellNodes.dockStatusValue;
+      }
+      if (selector === '[data-shell-dock-status-summary]')
+      {
+        return shellNodes.dockStatusSummary;
+      }
+      if (selector === '[data-shell-dock-connection-state]')
+      {
+        return shellNodes.dockConnectionState;
+      }
+      if (selector === '[data-shell-dock-runtime-health]')
+      {
+        return shellNodes.dockRuntimeHealth;
+      }
+      if (selector === '[data-shell-dock-control-authority]')
+      {
+        return shellNodes.dockControlAuthority;
+      }
+      if (selector === '[data-shell-more-toggle]')
+      {
+        return phoneMoreToggle;
+      }
+      if (selector === '[data-shell-more-backdrop]')
+      {
+        return phoneMoreBackdrop;
+      }
+      if (selector === '[data-shell-phone-more-surface]')
+      {
+        return phoneMoreSurface;
+      }
+      if (selector === '[data-shell-more-dismiss]')
+      {
+        return phoneMoreDismiss;
+      }
+      if (selector === '[data-shell-dock-panel-title]')
+      {
+        return shellNodes.dockPanelTitle;
+      }
+      if (selector === '[data-shell-notifications="compact"]')
+      {
+        return compactNotificationsHost;
+      }
+      if (selector === '[data-shell-dock-power-toggle]')
+      {
+        return shellNodes.dockPowerToggle;
+      }
+      if (selector === '[data-shell-dock-power-label]')
+      {
+        return shellNodes.dockPowerLabel;
+      }
+      if (selector === '[data-shell-dock-brightness-input]')
+      {
+        return shellNodes.dockBrightnessInput;
+      }
+      if (selector === '[data-shell-dock-brightness-value]')
+      {
+        return shellNodes.dockBrightnessValue;
+      }
+      if (selector === '[data-shell-dock-brightness-panel-value]')
+      {
+        return shellNodes.dockBrightnessPanelValue;
+      }
+
+      return null;
+    },
+    querySelectorAll(selector)
+    {
+      if (selector === '[data-shell-dock-panel]')
+      {
+        return [dockPanelBrightness, dockPanelStatus, dockPanelMenu];
+      }
+
+      return [];
+    }
   };
 
   const shellRoot = {
@@ -357,13 +518,17 @@ function createDocumentStub()
       {
         return shellNodes.controlAuthority;
       }
-      if (selector === '[data-shell-notifications-region]')
+      if (selector === '[data-shell-global-light-controls]')
       {
-        return shellNodes.notificationsRegion;
+        return globalLightControlsHost;
       }
-      if (selector === '[data-shell-notifications-list]')
+      if (selector === '[data-shell-notifications="desktop"]')
       {
-        return shellNodes.notificationsList;
+        return desktopNotificationsHost;
+      }
+      if (selector === '[data-shell-compact-dock]')
+      {
+        return compactDockHost;
       }
       if (selector === '[data-shell-power-toggle]')
       {
@@ -564,6 +729,7 @@ test('enhanceShell reads baked shell context and refines nav state', () => {
   assert.equal(navigationRoot.attrs['data-shell-navigation-bound'], 'true');
   assert.equal(context.shellRoot.attrs['data-shell-breakpoint'], 'desktop');
   assert.equal(context.shellRoot.attrs['data-shell-status-density'], 'full');
+  assert.equal(context.shellRoot.attrs['data-shell-frame-mode'], 'closed');
   assert.equal(navigationToggle.attrs['aria-expanded'], 'false');
   assert.equal(phoneHomeLink['aria-current'], undefined);
 });
@@ -681,12 +847,16 @@ test('applyShellChromeState updates shell header and control strip nodes', () =>
   assert.equal(shellNodes.powerToggle.attrs['data-power'], 'on');
   assert.equal(shellNodes.dockPowerToggle.attrs['data-power'], 'on');
   assert.equal(shellNodes.powerToggle.attrs['aria-label'], 'Turn off global power');
+  assert.equal(shellNodes.powerToggle.attrs.title, 'Turn off global power');
+  assert.equal(shellNodes.dockPowerToggle.attrs.title, 'Turn off global power');
   assert.equal(shellNodes.brightnessInput.disabled, false);
   assert.equal(shellNodes.dockBrightnessInput.disabled, false);
   assert.equal(shellNodes.brightnessInput.value, '128');
   assert.equal(shellNodes.dockBrightnessInput.value, '128');
   assert.equal(shellNodes.brightnessValue.textContent, '50%');
   assert.equal(shellNodes.dockBrightnessValue.textContent, '50%');
+  assert.equal(shellNodes.dockBrightnessToggle.attrs.title, 'Brightness 50%');
+  assert.equal(shellNodes.dockStatusToggle.attrs.title, 'Status: Ready · Power on · 50%');
   assert.equal(shellNodes.compactSummary.hidden, 'hidden');
 });
 
@@ -853,11 +1023,11 @@ test('bindShellFrameEnhancement toggles navigation on phone layouts', () => {
   bindShellFrameEnhancement(context);
 
   navigationToggle.listeners.click();
-  assert.equal(context.shellRoot.attrs['data-shell-nav-open'], 'true');
+  assert.equal(context.shellRoot.attrs['data-shell-frame-mode'], 'nav');
   assert.equal(navigationToggle.attrs['aria-expanded'], 'true');
 
   navigationDismiss.listeners.click();
-  assert.equal(context.shellRoot.attrs['data-shell-nav-open'], 'false');
+  assert.equal(context.shellRoot.attrs['data-shell-frame-mode'], 'closed');
   assert.equal(navigationToggle.attrs['aria-expanded'], 'false');
 });
 
@@ -870,12 +1040,12 @@ test('bindShellFrameEnhancement routes the phone menu button to the navigation d
   bindShellFrameEnhancement(context);
 
   phoneMoreToggle.listeners.click();
-  assert.equal(context.shellRoot.attrs['data-shell-nav-open'], 'true');
+  assert.equal(context.shellRoot.attrs['data-shell-frame-mode'], 'nav');
   assert.equal(phoneMoreToggle.attrs['aria-expanded'], 'true');
   assert.equal(navigationToggle.attrs['aria-expanded'], 'true');
 
   phoneMoreToggle.listeners.click();
-  assert.equal(context.shellRoot.attrs['data-shell-nav-open'], 'false');
+  assert.equal(context.shellRoot.attrs['data-shell-frame-mode'], 'closed');
   assert.equal(phoneMoreToggle.attrs['aria-expanded'], 'false');
 });
 
@@ -912,12 +1082,12 @@ test('bindShellFrameEnhancement toggles brightness and status dock panels on com
   bindShellFrameEnhancement(context);
 
   shellNodes.dockBrightnessToggle.listeners.click();
-  assert.equal(context.shellRoot.attrs['data-shell-dock-panel'], 'brightness');
+  assert.equal(context.shellRoot.attrs['data-shell-frame-mode'], 'brightness');
   assert.equal(dockPanelBrightness.hidden, undefined);
   assert.equal(phoneMoreSurface.hidden, undefined);
 
   shellNodes.dockStatusToggle.listeners.click();
-  assert.equal(context.shellRoot.attrs['data-shell-dock-panel'], 'status');
+  assert.equal(context.shellRoot.attrs['data-shell-frame-mode'], 'status');
   assert.equal(dockPanelStatus.hidden, undefined);
   assert.equal(phoneMoreSurface.hidden, undefined);
 });
@@ -934,7 +1104,7 @@ test('bindShellFrameEnhancement opens the brightness dock panel at tablet-sized 
 
   assert.equal(context.shellRoot.attrs['data-shell-breakpoint'], 'tablet');
   assert.equal(context.shellRoot.attrs['data-shell-status-density'], 'compact');
-  assert.equal(context.shellRoot.attrs['data-shell-dock-panel'], 'brightness');
+  assert.equal(context.shellRoot.attrs['data-shell-frame-mode'], 'brightness');
   assert.equal(dockPanelBrightness.hidden, undefined);
   assert.equal(phoneMoreSurface.hidden, undefined);
 });
@@ -946,19 +1116,17 @@ test('bindShellFrameEnhancement closes constrained navigation on escape and resi
 
   const context = enhanceShell(document);
   navigationToggle.listeners.click();
-  assert.equal(context.shellRoot.attrs['data-shell-nav-open'], 'true');
+  assert.equal(context.shellRoot.attrs['data-shell-frame-mode'], 'nav');
   phoneMoreToggle.listeners.click();
-  assert.equal(context.shellRoot.attrs['data-shell-nav-open'], 'false');
-  assert.equal(context.shellRoot.attrs['data-shell-more-open'], 'false');
+  assert.equal(context.shellRoot.attrs['data-shell-frame-mode'], 'closed');
 
   document.listeners.keydown({ key: 'Escape' });
-  assert.equal(context.shellRoot.attrs['data-shell-nav-open'], 'false');
-  assert.equal(context.shellRoot.attrs['data-shell-more-open'], 'false');
+  assert.equal(context.shellRoot.attrs['data-shell-frame-mode'], 'closed');
 
   document.defaultView.innerWidth = 1320;
   document.defaultView.listeners.resize();
   assert.equal(context.shellRoot.attrs['data-shell-breakpoint'], 'desktop');
-  assert.equal(context.shellRoot.attrs['data-shell-nav-open'], 'false');
+  assert.equal(context.shellRoot.attrs['data-shell-frame-mode'], 'closed');
   assert.equal(context.shellRoot.attrs['data-shell-status-density'], 'full');
 });
 
