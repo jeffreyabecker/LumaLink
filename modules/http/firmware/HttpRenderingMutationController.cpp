@@ -29,8 +29,8 @@ using namespace HttpRenderingSerialization;
 }
 
 [[nodiscard]] HttpServerAdvanced::HandlerResult serviceMutationResponse(const HttpRenderingMutationResult& result,
-                                                                       std::string_view notFoundMessage,
-                                                                       std::string_view conflictMessage)
+                                                                        std::string_view notFoundMessage,
+                                                                        std::string_view conflictMessage)
 {
     switch (result.outcome)
     {
@@ -47,9 +47,11 @@ using namespace HttpRenderingSerialization;
         case HttpRenderingMutationOutcome::NoChange:
             return mutationResponse("noChange", result.stateVersion, result.previousStateVersion);
         case HttpRenderingMutationOutcome::NotFound:
-            return problemResponse(HttpServerAdvanced::HttpStatus::NotFound(), "not_found", std::string(notFoundMessage));
+            return problemResponse(HttpServerAdvanced::HttpStatus::NotFound(), "not_found",
+                                   std::string(notFoundMessage));
         case HttpRenderingMutationOutcome::Conflict:
-            return problemResponse(HttpServerAdvanced::HttpStatus::Conflict(), "conflict", std::string(conflictMessage));
+            return problemResponse(HttpServerAdvanced::HttpStatus::Conflict(), "conflict",
+                                   std::string(conflictMessage));
     }
 
     return problemResponse(HttpServerAdvanced::HttpStatus::Conflict(), "conflict", std::string(conflictMessage));
@@ -77,7 +79,8 @@ HttpServerAdvanced::HandlerResult HttpRenderingMutationController::upsertOutput(
         return problemResponse(HttpServerAdvanced::HttpStatus::BadRequest(), "invalid_request", std::move(error));
     }
 
-    return serviceMutationResponse(service_.upsertOutput(std::move(output)), "Requested output definition was not found",
+    return serviceMutationResponse(service_.upsertOutput(std::move(output)),
+                                   "Requested output definition was not found",
                                    "Output definition was rejected by the rendering manager");
 }
 
@@ -139,7 +142,7 @@ HttpServerAdvanced::HandlerResult HttpRenderingMutationController::updateSegment
 }
 
 HttpServerAdvanced::HandlerResult HttpRenderingMutationController::updateSegmentEnabled(std::string_view segmentKey,
-                                                                                       JsonDocument&& body) const
+                                                                                        JsonDocument&& body) const
 {
     if (body["enabled"].isNull())
     {
@@ -158,7 +161,7 @@ HttpServerAdvanced::HandlerResult HttpRenderingMutationController::updateSegment
 }
 
 HttpServerAdvanced::HandlerResult HttpRenderingMutationController::updateSegmentPalette(std::string_view segmentKey,
-                                                                                       JsonDocument&& body) const
+                                                                                        JsonDocument&& body) const
 {
     const std::string paletteSource = body["paletteSource"] | "";
     if (paletteSource.empty())
@@ -194,7 +197,7 @@ HttpServerAdvanced::HandlerResult HttpRenderingMutationController::updateSegment
 }
 
 HttpServerAdvanced::HandlerResult HttpRenderingMutationController::updateSegmentDisplay(std::string_view segmentKey,
-                                                                                       JsonDocument&& body) const
+                                                                                        JsonDocument&& body) const
 {
     std::vector<Color> colors;
     std::string error;
@@ -231,8 +234,7 @@ HttpRenderingMutationController::replaceSegmentEffectStages(std::string_view seg
         effectStages.push_back(std::move(stage));
     }
 
-    const HttpRenderingMutationResult result =
-        service_.replaceSegmentEffectStages(segmentKey, std::move(effectStages));
+    const HttpRenderingMutationResult result = service_.replaceSegmentEffectStages(segmentKey, std::move(effectStages));
     if (result.outcome == HttpRenderingMutationOutcome::NotFound)
     {
         return missingSegmentStateResponse("Segment state must exist before its effect stages can be replaced");
@@ -242,8 +244,9 @@ HttpRenderingMutationController::replaceSegmentEffectStages(std::string_view seg
                                    "Effect-stage replacement was rejected by the rendering manager");
 }
 
-HttpServerAdvanced::HandlerResult HttpRenderingMutationController::deleteSegmentEffectStage(
-    std::string_view segmentKey, std::string_view stageIndexValue) const
+HttpServerAdvanced::HandlerResult
+HttpRenderingMutationController::deleteSegmentEffectStage(std::string_view segmentKey,
+                                                          std::string_view stageIndexValue) const
 {
     const std::optional<uint32_t> stageIndex = parseUint32(stageIndexValue);
     if (!stageIndex.has_value())
@@ -262,8 +265,9 @@ HttpServerAdvanced::HandlerResult HttpRenderingMutationController::deleteSegment
                                    "Effect-stage removal was rejected by the rendering manager");
 }
 
-HttpServerAdvanced::HandlerResult HttpRenderingMutationController::updateSegmentEffectStage(
-    std::string_view segmentKey, std::string_view stageIndexValue, JsonDocument&& body) const
+HttpServerAdvanced::HandlerResult
+HttpRenderingMutationController::updateSegmentEffectStage(std::string_view segmentKey, std::string_view stageIndexValue,
+                                                          JsonDocument&& body) const
 {
     const std::optional<uint32_t> stageIndex = parseUint32(stageIndexValue);
     if (!stageIndex.has_value())
@@ -305,138 +309,93 @@ HttpServerAdvanced::HandlerResult HttpRenderingMutationController::discardDraft(
 bool HttpRenderingMutationController::registerRoutes(HttpServerConfig& httpConfig)
 {
     httpConfig
-        .on<HttpServerAdvanced::GetRequest>(
-            ParameterizedUri("/api/rendering/outputs/:outputKey"),
-            [this](HttpRequestContext&, RouteParameters&& params)
-            {
-                return deleteOutput(params.at("outputKey"));
-            })
+        .on<HttpServerAdvanced::GetRequest>(ParameterizedUri("/api/rendering/outputs/:outputKey"),
+                                            [this](HttpRequestContext&, RouteParameters&& params)
+                                            { return deleteOutput(params.at("outputKey")); })
         .allowMethods("DELETE");
 
     httpConfig
-        .on<HttpServerAdvanced::Json>(
-            "/api/rendering/outputs",
-            JsonWithoutParams([this](HttpRequestContext&, JsonDocument&& body)
-                              {
-                                  return upsertOutput(std::move(body));
-                              }))
+        .on<HttpServerAdvanced::Json>("/api/rendering/outputs",
+                                      JsonWithoutParams([this](HttpRequestContext&, JsonDocument&& body)
+                                                        { return upsertOutput(std::move(body)); }))
         .allowMethods("POST");
 
     httpConfig
-        .on<HttpServerAdvanced::GetRequest>(
-            ParameterizedUri("/api/rendering/segment-definitions/:segmentKey"),
-            [this](HttpRequestContext&, RouteParameters&& params)
-            {
-                return deleteSegmentDefinition(params.at("segmentKey"));
-            })
+        .on<HttpServerAdvanced::GetRequest>(ParameterizedUri("/api/rendering/segment-definitions/:segmentKey"),
+                                            [this](HttpRequestContext&, RouteParameters&& params)
+                                            { return deleteSegmentDefinition(params.at("segmentKey")); })
         .allowMethods("DELETE");
 
     httpConfig
-        .on<HttpServerAdvanced::Json>(
-            "/api/rendering/segment-definitions",
-            JsonWithoutParams([this](HttpRequestContext&, JsonDocument&& body)
-                              {
-                                  return upsertSegmentDefinition(std::move(body));
-                              }))
+        .on<HttpServerAdvanced::Json>("/api/rendering/segment-definitions",
+                                      JsonWithoutParams([this](HttpRequestContext&, JsonDocument&& body)
+                                                        { return upsertSegmentDefinition(std::move(body)); }))
         .allowMethods("POST");
 
     httpConfig
-        .on<HttpServerAdvanced::Json>(
-            ParameterizedUri("/api/rendering/segment-states/:segmentKey"),
-            [this](HttpRequestContext&, RouteParameters&& params, JsonDocument&&)
-            {
-                return upsertSegmentState(params.at("segmentKey"));
-            })
+        .on<HttpServerAdvanced::Json>(ParameterizedUri("/api/rendering/segment-states/:segmentKey"),
+                                      [this](HttpRequestContext&, RouteParameters&& params, JsonDocument&&)
+                                      { return upsertSegmentState(params.at("segmentKey")); })
         .allowMethods("PUT");
 
     httpConfig
-        .on<HttpServerAdvanced::GetRequest>(
-            ParameterizedUri("/api/rendering/segment-states/:segmentKey"),
-            [this](HttpRequestContext&, RouteParameters&& params)
-            {
-                return deleteSegmentState(params.at("segmentKey"));
-            })
+        .on<HttpServerAdvanced::GetRequest>(ParameterizedUri("/api/rendering/segment-states/:segmentKey"),
+                                            [this](HttpRequestContext&, RouteParameters&& params)
+                                            { return deleteSegmentState(params.at("segmentKey")); })
         .allowMethods("DELETE");
 
     httpConfig
-        .on<HttpServerAdvanced::Json>(
-            ParameterizedUri("/api/rendering/segment-states/:segmentKey/render-mode"),
-            [this](HttpRequestContext&, RouteParameters&& params, JsonDocument&& body)
-            {
-                return updateSegmentRenderMode(params.at("segmentKey"), std::move(body));
-            })
+        .on<HttpServerAdvanced::Json>(ParameterizedUri("/api/rendering/segment-states/:segmentKey/render-mode"),
+                                      [this](HttpRequestContext&, RouteParameters&& params, JsonDocument&& body)
+                                      { return updateSegmentRenderMode(params.at("segmentKey"), std::move(body)); })
         .allowMethods("PUT");
 
     httpConfig
-        .on<HttpServerAdvanced::Json>(
-            ParameterizedUri("/api/rendering/segment-states/:segmentKey/enabled"),
-            [this](HttpRequestContext&, RouteParameters&& params, JsonDocument&& body)
-            {
-                return updateSegmentEnabled(params.at("segmentKey"), std::move(body));
-            })
+        .on<HttpServerAdvanced::Json>(ParameterizedUri("/api/rendering/segment-states/:segmentKey/enabled"),
+                                      [this](HttpRequestContext&, RouteParameters&& params, JsonDocument&& body)
+                                      { return updateSegmentEnabled(params.at("segmentKey"), std::move(body)); })
         .allowMethods("PUT");
 
     httpConfig
-        .on<HttpServerAdvanced::Json>(
-            ParameterizedUri("/api/rendering/segment-states/:segmentKey/palette"),
-            [this](HttpRequestContext&, RouteParameters&& params, JsonDocument&& body)
-            {
-                return updateSegmentPalette(params.at("segmentKey"), std::move(body));
-            })
+        .on<HttpServerAdvanced::Json>(ParameterizedUri("/api/rendering/segment-states/:segmentKey/palette"),
+                                      [this](HttpRequestContext&, RouteParameters&& params, JsonDocument&& body)
+                                      { return updateSegmentPalette(params.at("segmentKey"), std::move(body)); })
         .allowMethods("PUT");
 
     httpConfig
-        .on<HttpServerAdvanced::Json>(
-            ParameterizedUri("/api/rendering/segment-states/:segmentKey/display"),
-            [this](HttpRequestContext&, RouteParameters&& params, JsonDocument&& body)
-            {
-                return updateSegmentDisplay(params.at("segmentKey"), std::move(body));
-            })
+        .on<HttpServerAdvanced::Json>(ParameterizedUri("/api/rendering/segment-states/:segmentKey/display"),
+                                      [this](HttpRequestContext&, RouteParameters&& params, JsonDocument&& body)
+                                      { return updateSegmentDisplay(params.at("segmentKey"), std::move(body)); })
         .allowMethods("PUT");
 
     httpConfig
-        .on<HttpServerAdvanced::Json>(
-            ParameterizedUri("/api/rendering/segment-states/:segmentKey/effect-stages"),
-            [this](HttpRequestContext&, RouteParameters&& params, JsonDocument&& body)
-            {
-                return replaceSegmentEffectStages(params.at("segmentKey"), std::move(body));
-            })
+        .on<HttpServerAdvanced::Json>(ParameterizedUri("/api/rendering/segment-states/:segmentKey/effect-stages"),
+                                      [this](HttpRequestContext&, RouteParameters&& params, JsonDocument&& body)
+                                      { return replaceSegmentEffectStages(params.at("segmentKey"), std::move(body)); })
         .allowMethods("PUT");
 
     httpConfig
         .on<HttpServerAdvanced::GetRequest>(
             ParameterizedUri("/api/rendering/segment-states/:segmentKey/effect-stages/:stageIndex"),
             [this](HttpRequestContext&, RouteParameters&& params)
-            {
-                return deleteSegmentEffectStage(params.at("segmentKey"), params.at("stageIndex"));
-            })
+            { return deleteSegmentEffectStage(params.at("segmentKey"), params.at("stageIndex")); })
         .allowMethods("DELETE");
 
     httpConfig
         .on<HttpServerAdvanced::Json>(
             ParameterizedUri("/api/rendering/segment-states/:segmentKey/effect-stages/:stageIndex"),
             [this](HttpRequestContext&, RouteParameters&& params, JsonDocument&& body)
-            {
-                return updateSegmentEffectStage(params.at("segmentKey"), params.at("stageIndex"), std::move(body));
-            })
+            { return updateSegmentEffectStage(params.at("segmentKey"), params.at("stageIndex"), std::move(body)); })
         .allowMethods("PUT");
 
     httpConfig
-        .on<HttpServerAdvanced::GetRequest>(
-            "/api/rendering/draft/apply",
-            GetWithoutParams([this](HttpRequestContext&)
-                             {
-                                 return applyDraft();
-                             }))
+        .on<HttpServerAdvanced::GetRequest>("/api/rendering/draft/apply",
+                                            GetWithoutParams([this](HttpRequestContext&) { return applyDraft(); }))
         .allowMethods("POST");
 
     httpConfig
-        .on<HttpServerAdvanced::GetRequest>(
-            "/api/rendering/draft/discard",
-            GetWithoutParams([this](HttpRequestContext&)
-                             {
-                                 return discardDraft();
-                             }))
+        .on<HttpServerAdvanced::GetRequest>("/api/rendering/draft/discard",
+                                            GetWithoutParams([this](HttpRequestContext&) { return discardDraft(); }))
         .allowMethods("POST");
 
     return true;

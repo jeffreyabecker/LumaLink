@@ -18,7 +18,7 @@ class HttpRenderingMutationController
     [[nodiscard]] HttpServerAdvanced::HandlerResult upsertSegmentState(std::string_view segmentKey) const;
     [[nodiscard]] HttpServerAdvanced::HandlerResult deleteSegmentState(std::string_view segmentKey) const;
     [[nodiscard]] HttpServerAdvanced::HandlerResult updateSegmentRenderMode(std::string_view segmentKey,
-                                                                           JsonDocument&& body) const;
+                                                                            JsonDocument&& body) const;
     [[nodiscard]] HttpServerAdvanced::HandlerResult updateSegmentEnabled(std::string_view segmentKey,
                                                                          JsonDocument&& body) const;
     [[nodiscard]] HttpServerAdvanced::HandlerResult updateSegmentPalette(std::string_view segmentKey,
@@ -29,9 +29,8 @@ class HttpRenderingMutationController
                                                                                JsonDocument&& body) const;
     [[nodiscard]] HttpServerAdvanced::HandlerResult deleteSegmentEffectStage(std::string_view segmentKey,
                                                                              std::string_view stageIndex) const;
-    [[nodiscard]] HttpServerAdvanced::HandlerResult updateSegmentEffectStage(std::string_view segmentKey,
-                                                                             std::string_view stageIndex,
-                                                                             JsonDocument&& body) const;
+    [[nodiscard]] HttpServerAdvanced::HandlerResult
+    updateSegmentEffectStage(std::string_view segmentKey, std::string_view stageIndex, JsonDocument&& body) const;
     [[nodiscard]] HttpServerAdvanced::HandlerResult applyDraft() const;
     [[nodiscard]] HttpServerAdvanced::HandlerResult discardDraft() const;
 

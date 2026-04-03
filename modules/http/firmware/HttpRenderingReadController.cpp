@@ -19,8 +19,7 @@ using namespace HttpRenderingSerialization;
 
 } // namespace
 
-HttpRenderingReadController::HttpRenderingReadController(const HttpRenderingReadService& service)
-    : service_(service)
+HttpRenderingReadController::HttpRenderingReadController(const HttpRenderingReadService& service) : service_(service)
 {
 }
 
@@ -119,7 +118,8 @@ HttpServerAdvanced::HandlerResult HttpRenderingReadController::getSegmentsOvervi
         JsonObject segmentJson = item["segment"].to<JsonObject>();
         writeSegmentDefinition(segmentJson, definition);
 
-        const HttpRenderingLookupResult<ConfiguredRenderSegmentState> activeState = service_.findSegmentState(definition.key);
+        const HttpRenderingLookupResult<ConfiguredRenderSegmentState> activeState =
+            service_.findSegmentState(definition.key);
         item["active"] = activeState.outcome == HttpRenderingLookupOutcome::Ok && activeState.value != nullptr;
         if (activeState.value != nullptr)
         {
@@ -154,64 +154,42 @@ bool HttpRenderingReadController::registerRoutes(HttpServerConfig& httpConfig)
     httpConfig
         .on<HttpServerAdvanced::GetRequest>(
             "/api/rendering/output-capabilities",
-            GetWithoutParams([this](HttpRequestContext&)
-                             {
-                                 return getOutputCapabilities();
-                             }))
+            GetWithoutParams([this](HttpRequestContext&) { return getOutputCapabilities(); }))
         .allowMethods("GET");
 
     httpConfig
-        .on<HttpServerAdvanced::GetRequest>(
-            "/api/rendering/outputs",
-            GetWithoutParams([this](HttpRequestContext&)
-                             {
-                                 return listOutputs();
-                             }))
+        .on<HttpServerAdvanced::GetRequest>("/api/rendering/outputs",
+                                            GetWithoutParams([this](HttpRequestContext&) { return listOutputs(); }))
         .allowMethods("GET");
 
     httpConfig
-        .on<HttpServerAdvanced::GetRequest>(
-            ParameterizedUri("/api/rendering/outputs/:outputKey"),
-            [this](HttpRequestContext&, RouteParameters&& params)
-            {
-                return getOutput(params.at("outputKey"));
-            })
+        .on<HttpServerAdvanced::GetRequest>(ParameterizedUri("/api/rendering/outputs/:outputKey"),
+                                            [this](HttpRequestContext&, RouteParameters&& params)
+                                            { return getOutput(params.at("outputKey")); })
         .allowMethods("GET");
 
     httpConfig
-        .on<HttpServerAdvanced::GetRequest>(
-            ParameterizedUri("/api/rendering/segment-definitions/:segmentKey"),
-            [this](HttpRequestContext&, RouteParameters&& params)
-            {
-                return getSegmentDefinition(params.at("segmentKey"));
-            })
+        .on<HttpServerAdvanced::GetRequest>(ParameterizedUri("/api/rendering/segment-definitions/:segmentKey"),
+                                            [this](HttpRequestContext&, RouteParameters&& params)
+                                            { return getSegmentDefinition(params.at("segmentKey")); })
         .allowMethods("GET");
 
     httpConfig
         .on<HttpServerAdvanced::GetRequest>(
             "/api/rendering/segment-states",
-            GetWithoutParams([this](HttpRequestContext&)
-                             {
-                                 return listSegmentStates();
-                             }))
+            GetWithoutParams([this](HttpRequestContext&) { return listSegmentStates(); }))
         .allowMethods("GET");
 
     httpConfig
         .on<HttpServerAdvanced::GetRequest>(
             "/api/rendering/segments/overview",
-            GetWithoutParams([this](HttpRequestContext&)
-                             {
-                                 return getSegmentsOverview();
-                             }))
+            GetWithoutParams([this](HttpRequestContext&) { return getSegmentsOverview(); }))
         .allowMethods("GET");
 
     httpConfig
-        .on<HttpServerAdvanced::GetRequest>(
-            ParameterizedUri("/api/rendering/segment-states/:segmentKey"),
-            [this](HttpRequestContext&, RouteParameters&& params)
-            {
-                return getSegmentState(params.at("segmentKey"));
-            })
+        .on<HttpServerAdvanced::GetRequest>(ParameterizedUri("/api/rendering/segment-states/:segmentKey"),
+                                            [this](HttpRequestContext&, RouteParameters&& params)
+                                            { return getSegmentState(params.at("segmentKey")); })
         .allowMethods("GET");
 
     return true;
