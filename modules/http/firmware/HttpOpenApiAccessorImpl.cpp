@@ -91,8 +91,8 @@ std::string HttpOpenApiAccessorImpl::getComposedOpenApiDocument() const
             if (deserializeJson(tmp, value) == DeserializationError::Ok)
             {
                 JsonObject target = components[name.c_str()].is<JsonObject>()
-                    ? components[name.c_str()].as<JsonObject>()
-                    : components[name.c_str()].to<JsonObject>();
+                                        ? components[name.c_str()].as<JsonObject>()
+                                        : components[name.c_str()].to<JsonObject>();
                 JsonObjectConst source = tmp.as<JsonObjectConst>();
                 for (JsonPairConst item : source)
                 {
@@ -105,9 +105,8 @@ std::string HttpOpenApiAccessorImpl::getComposedOpenApiDocument() const
             DynamicJsonDocument tmp(value.size() + 256);
             if (deserializeJson(tmp, value) == DeserializationError::Ok)
             {
-                JsonObject target = paths[key.c_str()].is<JsonObject>()
-                    ? paths[key.c_str()].as<JsonObject>()
-                    : paths[key.c_str()].to<JsonObject>();
+                JsonObject target = paths[key.c_str()].is<JsonObject>() ? paths[key.c_str()].as<JsonObject>()
+                                                                        : paths[key.c_str()].to<JsonObject>();
                 JsonObjectConst source = tmp.as<JsonObjectConst>();
                 for (JsonPairConst item : source)
                 {
@@ -141,8 +140,8 @@ bool HttpOpenApiAccessorImpl::registerRoute(const std::string& route, const Json
                 if (item.value().is<JsonObjectConst>())
                 {
                     JsonObject targetMethod = targetRoot[item.key()].is<JsonObject>()
-                        ? targetRoot[item.key()].as<JsonObject>()
-                        : targetRoot[item.key()].to<JsonObject>();
+                                                  ? targetRoot[item.key()].as<JsonObject>()
+                                                  : targetRoot[item.key()].to<JsonObject>();
                     JsonObjectConst sourceMethod = item.value().as<JsonObjectConst>();
                     for (JsonPairConst methodField : sourceMethod)
                     {
