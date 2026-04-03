@@ -6,4 +6,5 @@ const root = document.querySelector('[data-shell-slot="page"]');
 if (root)
 {
   root.setAttribute('data-page-enhanced', 'true');
+  root.classList.add('web-landing-root');
 }

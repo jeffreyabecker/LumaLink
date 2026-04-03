@@ -40,8 +40,12 @@ test('app shell compact utilities keep accessible labels for icon-led actions', 
 });
 
 test('representative settings pages keep add CTAs in the primary region and expose explicit empty detail states', () => {
+  const landingPage = readRepoFile('modules/web_frontend/web/index.html');
   const outputsPage = readRepoFile('modules/web_frontend/web/settings/outputs/index.html');
   const segmentsPage = readRepoFile('modules/web_frontend/web/settings/segments/index.html');
+
+  assert.match(landingPage, /<section class="web-landing__hero">[\s\S]*<div class="web-landing__hero-actions">/);
+  assert.match(landingPage, /<div class="web-landing__grid">[\s\S]*Launch Surfaces[\s\S]*Home Direction/);
 
   assert.match(
     outputsPage,
@@ -49,6 +53,10 @@ test('representative settings pages keep add CTAs in the primary region and expo
   );
   assert.match(outputsPage, /<form data-role="output-form" hidden>/);
   assert.match(outputsPage, /data-editor="empty">Select an output from the list or start a new one\.<\/div>/);
+  assert.match(outputsPage, />Add<\/span>/);
+  assert.match(outputsPage, />Save<\/span>/);
+  assert.match(outputsPage, />Open<\/span>/);
+  assert.doesNotMatch(outputsPage, />Add output<|>Create output<|>Inspect or edit</);
 
   assert.match(
     segmentsPage,
@@ -60,6 +68,7 @@ test('representative settings pages keep add CTAs in the primary region and expo
 
 test('shared and representative page styles keep action groups flexible instead of rigid by default', () => {
   const shellStyles = readRepoFile('web/src/styles.css');
+  const landingStyles = readRepoFile('modules/web_frontend/web/landingPage.css');
   const outputsStyles = readRepoFile('modules/web_frontend/web/settings/outputs/page.css');
   const palettesStyles = readRepoFile('modules/web_frontend/web/palettes/page.css');
   const segmentsStyles = readRepoFile('modules/web_frontend/web/segments/page.css');
@@ -68,7 +77,9 @@ test('shared and representative page styles keep action groups flexible instead 
   assert.match(shellStyles, /\.picoled-shell__control-actions[\s\S]*flex-wrap: wrap;/);
   assert.match(shellStyles, /\.picoled-shell__dock[\s\S]*flex-wrap: wrap;/);
   assert.match(shellStyles, /\.picoled-shell__destination-list--bottom[\s\S]*flex-wrap: wrap;/);
+  assert.match(landingStyles, /\.web-landing__hero-actions,[\s\S]*\.web-landing__pill-row[\s\S]*flex-wrap: wrap;/);
   assert.match(outputsStyles, /\.outputs-actions,[\s\S]*\.editor-actions[\s\S]*flex-wrap: wrap;/);
+  assert.match(outputsStyles, /\.outputs-section-header[\s\S]*flex-wrap: wrap;/);
   assert.match(palettesStyles, /\.palettes-inspector-actions[\s\S]*flex-wrap: wrap;/);
   assert.match(segmentsStyles, /\.segments-inspector-actions[\s\S]*flex-wrap: wrap;/);
 });

@@ -3,18 +3,18 @@ import '@modules/web_frontend/settings/outputs/page.css';
 
 import { createApi } from '@shell/api/index.js';
 import {
-  buildOutputPayload,
-  createDraftForCapability,
-  ensureDraftIdentity,
   getCapabilityTitle,
   getVisibleCapabilityFields,
   projectCapabilityFields,
 } from '@modules/web_frontend/settings/outputs/model.js';
 import {
-  loadOutputManagementSnapshot,
-  removeOutputDefinition,
-  saveOutputDefinition,
-} from '@modules/web_frontend/settings/outputs/service.js';
+  createEmptyOutputManagementViewModel,
+  createOutputManagementController,
+  findOutputCapabilityCard,
+  getSelectedOutputEntry,
+  resolvePreferredOutputCapabilityCard,
+  resolveDraftCapabilityType,
+} from '@modules/web_frontend/settings/outputs/workflow.js';
 
 function getPageRoot(documentRef = document)
 {
@@ -70,22 +70,23 @@ function createStatusChip(documentRef, availability)
   return chip;
 }
 
-function findCardByType(viewModel, type)
-{
-  return viewModel.capabilityCards.find((card) => card.type === type) ?? null;
-}
-
 function getPageElements(root)
 {
   return {
     page: qs(root, '[data-outputs-page]'),
+    configuredCount: qs(root, '[data-summary="configured"]'),
+    supportedCount: qs(root, '[data-summary="supported"]'),
+    readyCount: qs(root, '[data-summary="ready"]'),
     notice: qs(root, '[data-banner="notice"]'),
     error: qs(root, '[data-banner="error"]'),
     outputsList: qs(root, '[data-region="outputs-list"]'),
     startCreateButton: qs(root, '[data-action="start-create"]'),
     editorTitle: qs(root, '[data-editor="title"]'),
+    editorSubtitle: qs(root, '[data-editor="subtitle"]'),
+    stateChip: qs(root, '[data-editor="state-chip"]'),
     typeField: qs(root, '[data-editor="type-field"]'),
     typeLabel: qs(root, '[data-editor="type-label"]'),
+    typeDescription: qs(root, '[data-editor="type-description"]'),
     typeSelect: qs(root, '[data-editor="type-select"]'),
     editorAvailability: qs(root, '[data-editor="availability"]'),
     resourceList: qs(root, '[data-region="resource-list"]'),
@@ -93,6 +94,7 @@ function getPageElements(root)
     titleInput: qs(root, '[data-editor="title-input"]'),
     fieldGrid: qs(root, '[data-region="field-grid"]'),
     saveButton: qs(root, '[data-action="save-output"]'),
+    saveButtonLabel: qs(root, '[data-action-label="save-output"]'),
     resetButton: qs(root, '[data-action="reset-draft"]'),
     removeButton: qs(root, '[data-action="remove-output"]'),
     emptyEditor: qs(root, '[data-editor="empty"]'),
@@ -103,10 +105,16 @@ function validatePageElements(elements)
 {
   const requiredEntries = [
     ['page', elements.page],
+    ['configuredCount', elements.configuredCount],
+    ['supportedCount', elements.supportedCount],
+    ['readyCount', elements.readyCount],
     ['outputsList', elements.outputsList],
     ['startCreateButton', elements.startCreateButton],
+    ['editorSubtitle', elements.editorSubtitle],
+    ['stateChip', elements.stateChip],
     ['typeField', elements.typeField],
     ['typeLabel', elements.typeLabel],
+    ['typeDescription', elements.typeDescription],
     ['typeSelect', elements.typeSelect],
     ['editorAvailability', elements.editorAvailability],
     ['resourceList', elements.resourceList],
@@ -114,6 +122,7 @@ function validatePageElements(elements)
     ['titleInput', elements.titleInput],
     ['fieldGrid', elements.fieldGrid],
     ['saveButton', elements.saveButton],
+    ['saveButtonLabel', elements.saveButtonLabel],
     ['resetButton', elements.resetButton],
     ['removeButton', elements.removeButton],
     ['emptyEditor', elements.emptyEditor],
@@ -128,59 +137,37 @@ function validatePageElements(elements)
   }
 }
 
-function startCreateFlow(state)
+function getWorkflowState(state)
 {
-  state.selectedOutputKey = null;
-
-  const preferredCard = findCardByType(state.viewModel, state.selectedType) ?? state.viewModel.capabilityCards[0] ?? null;
-  if (preferredCard)
-  {
-    state.selectedType = preferredCard.type;
-    state.draft = ensureDraftIdentity(preferredCard.capability, createDraftForCapability(preferredCard.capability), state.viewModel.outputs);
-  }
-
-  state.notice = '';
-  state.error = '';
+  return state.controller.state;
 }
 
-function syncDraftFromSelectedOutput(state)
+function getViewModel(state)
 {
-  if (!state.selectedOutputKey)
-  {
-    return;
-  }
-
-  const selected = state.viewModel.outputs.find((output) => output.key === state.selectedOutputKey) ?? null;
-  if (!selected?.capability)
-  {
-    return;
-  }
-
-  state.selectedType = selected.capability.type;
-  state.draft = ensureDraftIdentity(selected.capability, createDraftForCapability(selected.capability, selected.output), state.viewModel.outputs);
+  return getWorkflowState(state).viewModel ?? createEmptyOutputManagementViewModel();
 }
 
-function selectCapability(state, type)
+function getSelectedOutput(state)
 {
-  const card = findCardByType(state.viewModel, type);
-  if (!card)
-  {
-    return;
-  }
-
-  state.selectedOutputKey = null;
-  state.selectedType = card.type;
-  state.draft = ensureDraftIdentity(card.capability, createDraftForCapability(card.capability), state.viewModel.outputs);
-  state.notice = '';
-  state.error = '';
+  const workflowState = getWorkflowState(state);
+  return getSelectedOutputEntry(workflowState.snapshot, workflowState.selectionKey);
 }
 
-function selectOutput(state, outputKey)
+function getCurrentCapabilityCard(state)
 {
-  state.selectedOutputKey = outputKey;
-  syncDraftFromSelectedOutput(state);
-  state.notice = '';
-  state.error = '';
+  const workflowState = getWorkflowState(state);
+  const selectedOutput = getSelectedOutput(state);
+  if (selectedOutput?.capability)
+  {
+    return findOutputCapabilityCard(workflowState.snapshot, selectedOutput.capability.type);
+  }
+
+  return resolvePreferredOutputCapabilityCard(workflowState.snapshot, resolveDraftCapabilityType(workflowState.draft));
+}
+
+function getReadyCapabilityCount(viewModel)
+{
+  return (viewModel.capabilityCards ?? []).filter((card) => card?.availability?.status === 'available').length;
 }
 
 function renderEmptyState(documentRef, text)
@@ -193,53 +180,6 @@ function renderEmptyState(documentRef, text)
 
   empty.textContent = text;
   return empty;
-}
-
-async function refreshState(state)
-{
-  state.snapshot = await loadOutputManagementSnapshot(state.api);
-  state.viewModel = state.snapshot.viewModel;
-
-  if (state.selectedOutputKey)
-  {
-    const stillExists = state.viewModel.outputs.some((output) => output.key === state.selectedOutputKey);
-    if (!stillExists)
-    {
-      state.selectedOutputKey = null;
-    }
-  }
-
-  if (state.selectedOutputKey)
-  {
-    syncDraftFromSelectedOutput(state);
-    return;
-  }
-
-  if (state.selectedType)
-  {
-    const card = findCardByType(state.viewModel, state.selectedType);
-    if (card)
-    {
-      state.draft = createDraftForCapability(card.capability, state.draft);
-      state.draft = ensureDraftIdentity(card.capability, state.draft, state.viewModel.outputs);
-      return;
-    }
-  }
-
-  const firstOutput = state.viewModel.outputs[0] ?? null;
-  if (firstOutput)
-  {
-    state.selectedOutputKey = firstOutput.key;
-    syncDraftFromSelectedOutput(state);
-    return;
-  }
-
-  const firstCard = state.viewModel.capabilityCards[0] ?? null;
-  if (firstCard)
-  {
-    state.selectedType = firstCard.type;
-    state.draft = ensureDraftIdentity(firstCard.capability, createDraftForCapability(firstCard.capability), state.viewModel.outputs);
-  }
 }
 
 function setText(element, value)
@@ -263,25 +203,32 @@ function setBanner(element, value)
 
 function renderHero(state)
 {
-  setBanner(state.elements.notice, state.notice);
-  setBanner(state.elements.error, state.error);
+  const workflowState = getWorkflowState(state);
+  const viewModel = getViewModel(state);
+  setText(state.elements.configuredCount, String(viewModel.configuredCount ?? 0));
+  setText(state.elements.supportedCount, String(viewModel.supportedCount ?? 0));
+  setText(state.elements.readyCount, String(getReadyCapabilityCount(viewModel)));
+  setBanner(state.elements.notice, workflowState.notice);
+  setBanner(state.elements.error, workflowState.error);
 }
 
 function renderConfiguredOutputs(state)
 {
+  const workflowState = getWorkflowState(state);
+  const viewModel = getViewModel(state);
   const { documentRef, elements } = state;
   elements.outputsList.replaceChildren();
 
-  if (state.viewModel.outputs.length === 0)
+  if (viewModel.outputs.length === 0)
   {
-    const empty = renderEmptyState(documentRef, 'No outputs are configured yet. Start from a supported type below.');
+    const empty = renderEmptyState(documentRef, 'No outputs are configured yet. Add one to choose a supported type and configure its settings.');
     if (empty)
     {
       elements.outputsList.appendChild(empty);
     }
   }
 
-  for (const output of state.viewModel.outputs)
+  for (const output of viewModel.outputs)
   {
     const card = cloneTemplate(documentRef, 'outputs-card-template');
     if (!card)
@@ -289,63 +236,50 @@ function renderConfiguredOutputs(state)
       continue;
     }
 
-    card.classList.toggle('is-selected', state.selectedOutputKey === output.key);
+    card.classList.toggle('is-selected', workflowState.selectionKey === output.key);
     card.dataset.outputKey = output.key;
     setText(qs(card, '[data-field="title"]'), output.title);
+    setText(qs(card, '[data-field="capability"]'), output.capabilityTitle || output.type || 'Unknown type');
     setText(qs(card, '[data-field="summary"]'), output.summary);
     const chip = createStatusChip(documentRef, output.availability);
     if (chip)
     {
-      qs(card, 'header')?.appendChild(chip);
+      qs(card, '.outputs-card-topline')?.appendChild(chip);
     }
     elements.outputsList.appendChild(card);
   }
 
-  state.elements.startCreateButton.disabled = state.viewModel.capabilityCards.length === 0;
+  state.elements.startCreateButton.disabled = viewModel.capabilityCards.length === 0;
 }
 
-function renderTypeSelect(state, selectedOutput, selectedCapability)
+function renderTypeSelect(state, selectedOutput, capabilityCard)
 {
+  const viewModel = getViewModel(state);
   const { documentRef, elements } = state;
   elements.typeSelect.replaceChildren();
 
-  const typeField = projectCapabilityFields(selectedCapability).find((field) => field.key === 'tp' || field.key === 'drv') ?? null;
+  const typeField = capabilityCard?.capability
+    ? projectCapabilityFields(capabilityCard.capability).find((field) => field.key === 'tp' || field.key === 'drv') ?? null
+    : null;
 
-  for (const cardModel of state.viewModel.capabilityCards)
+  for (const cardModel of viewModel.capabilityCards)
   {
     const option = documentRef.createElement('option');
     option.value = cardModel.type;
     option.textContent = cardModel.title;
     option.disabled = cardModel.availability.status === 'unsupported' || cardModel.availability.status === 'unavailable';
-    option.selected = cardModel.type === state.selectedType;
+    option.selected = capabilityCard?.type === cardModel.type;
     elements.typeSelect.appendChild(option);
   }
 
-  elements.typeField.hidden = state.viewModel.capabilityCards.length === 0;
+  elements.typeField.hidden = viewModel.capabilityCards.length === 0;
   elements.typeSelect.disabled = Boolean(selectedOutput);
-  setText(elements.typeLabel, typeField?.label || 'Output type');
+  setText(elements.typeLabel, typeField?.label || 'Type');
+  setText(elements.typeDescription, typeField?.description || 'Choose the output type before editing its settings.');
   elements.typeField.title = typeField?.description || '';
   elements.typeSelect.title = selectedOutput
     ? (typeField?.description || 'Type is fixed while editing an existing output.')
     : (typeField?.description || 'Choose the output type to configure its available settings.');
-}
-
-function readRawFormValues(form, fields)
-{
-  const rawValues = {};
-
-  for (const field of fields)
-  {
-    const input = form.elements.namedItem(field.key);
-    if (!input)
-    {
-      continue;
-    }
-
-    rawValues[field.key] = field.type === 'boolean' ? input.checked : input.value;
-  }
-
-  return rawValues;
 }
 
 function renderAvailability(state, availability)
@@ -360,57 +294,6 @@ function renderAvailability(state, availability)
   if (chip)
   {
     state.elements.editorAvailability.appendChild(chip);
-  }
-}
-
-async function submitDraft(state, form, selectedCapability)
-{
-  const fields = projectCapabilityFields(selectedCapability);
-  const rawValues = readRawFormValues(form, fields);
-  const draftWithIdentity = ensureDraftIdentity(selectedCapability, state.draft, state.viewModel.outputs);
-
-  try
-  {
-    const output = buildOutputPayload(fields, { ...draftWithIdentity, ...rawValues });
-    output.title = String(state.elements.titleInput.value || draftWithIdentity.title || draftWithIdentity.id || '').trim();
-    await saveOutputDefinition(state.api, output);
-    state.notice = state.selectedOutputKey
-      ? `Updated output '${output.title || output.id || state.selectedOutputKey}'.`
-      : `Created output '${output.title || output.id || selectedCapability.type}'.`;
-    state.error = '';
-    state.selectedOutputKey = output.id || null;
-    state.draft = output;
-    await refreshState(state);
-    renderPage(state);
-  }
-  catch (error)
-  {
-    state.error = error instanceof Error ? error.message : 'Unable to save output configuration.';
-    renderPage(state);
-  }
-}
-
-async function removeSelectedOutput(state)
-{
-  if (!state.selectedOutputKey)
-  {
-    return;
-  }
-
-  try
-  {
-    const outputKey = state.selectedOutputKey;
-    await removeOutputDefinition(state.api, outputKey);
-    state.notice = `Removed output '${outputKey}'.`;
-    state.error = '';
-    state.selectedOutputKey = null;
-    await refreshState(state);
-    renderPage(state);
-  }
-  catch (error)
-  {
-    state.error = error instanceof Error ? error.message : 'Unable to remove output.';
-    renderPage(state);
   }
 }
 
@@ -470,12 +353,14 @@ function createFieldInput(documentRef, field, value)
   return input;
 }
 
-function renderFields(state, selectedCapability, selectedOutput)
+function renderFields(state, capabilityCard)
 {
+  const workflowState = getWorkflowState(state);
   const { documentRef, elements } = state;
   elements.fieldGrid.replaceChildren();
+  const selectedCapability = capabilityCard?.capability ?? null;
   const fields = getVisibleCapabilityFields(selectedCapability);
-  elements.titleInput.value = String(state.draft?.title || state.draft?.id || '');
+  elements.titleInput.value = String(workflowState.draft?.title || workflowState.draft?.id || '');
 
   for (const field of fields)
   {
@@ -485,7 +370,7 @@ function renderFields(state, selectedCapability, selectedOutput)
       continue;
     }
 
-    const value = stringifyDraftValue(field, state.draft?.[field.key]);
+    const value = stringifyDraftValue(field, workflowState.draft?.[field.key]);
     const label = qs(fieldWrapper, '[data-field="label"]');
     const description = qs(fieldWrapper, '[data-field="description"]');
 
@@ -493,8 +378,8 @@ function renderFields(state, selectedCapability, selectedOutput)
     setText(label, `${field.label}${field.required ? ' *' : ''}`);
     if (description)
     {
-      description.hidden = false;
-      description.textContent = field.description;
+      description.hidden = !field.description;
+      description.textContent = field.description || '';
     }
 
     const input = createFieldInput(documentRef, field, value);
@@ -519,29 +404,45 @@ function renderFields(state, selectedCapability, selectedOutput)
 
   elements.form.hidden = false;
   elements.emptyEditor.hidden = true;
-  setText(elements.saveButton, selectedOutput ? 'Save output' : 'Create output');
+  setText(elements.saveButtonLabel, 'Save');
 }
 
 function renderEditor(state)
 {
-  const selectedOutput = state.selectedOutputKey
-    ? state.viewModel.outputs.find((output) => output.key === state.selectedOutputKey) ?? null
-    : null;
-  const selectedCapability = selectedOutput?.capability ?? findCardByType(state.viewModel, state.selectedType)?.capability ?? null;
-  setText(state.elements.editorTitle, selectedOutput ? selectedOutput.title : (selectedCapability ? getCapabilityTitle(selectedCapability) : 'Select a type'));
-  renderTypeSelect(state, selectedOutput, selectedCapability);
+  const workflowState = getWorkflowState(state);
+  const selectedOutput = getSelectedOutput(state);
+  const capabilityCard = getCurrentCapabilityCard(state);
+  const selectedCapability = capabilityCard?.capability ?? null;
 
-  if (!selectedCapability)
+  if (workflowState.mode === 'empty')
   {
+    setText(state.elements.editorTitle, 'Select an output');
+    setText(state.elements.editorSubtitle, 'Choose a configured output or start a new draft.');
+    state.elements.stateChip.dataset.tone = 'default';
+    state.elements.stateChip.textContent = 'Empty';
+    renderTypeSelect(state, null, capabilityCard);
     state.elements.editorAvailability.replaceChildren();
     state.elements.resourceList.replaceChildren();
     state.elements.form.hidden = true;
     state.elements.emptyEditor.hidden = false;
     state.elements.emptyEditor.textContent = 'Select an output from the list or start a new one.';
+    state.elements.removeButton.hidden = true;
     return;
   }
 
-  const availability = selectedOutput?.availability ?? findCardByType(state.viewModel, selectedCapability.type)?.availability;
+  const isEditing = workflowState.mode === 'edit' && Boolean(selectedOutput);
+  setText(state.elements.editorTitle, isEditing ? selectedOutput.title : 'New output');
+  setText(
+    state.elements.editorSubtitle,
+    isEditing
+      ? `${selectedOutput.capabilityTitle || getCapabilityTitle(selectedCapability)} settings and hardware details.`
+      : 'Choose a type, then fill in the required settings for the new output.'
+  );
+  state.elements.stateChip.dataset.tone = isEditing ? 'saved' : 'draft';
+  state.elements.stateChip.textContent = isEditing ? 'Saved' : 'New draft';
+  renderTypeSelect(state, selectedOutput, capabilityCard);
+
+  const availability = selectedOutput?.availability ?? capabilityCard?.availability;
   renderAvailability(state, availability);
 
   state.elements.resourceList.replaceChildren();
@@ -557,37 +458,56 @@ function renderEditor(state)
     setText(qs(card, '[data-field="resource-summary"]'), `Total ${resource.totalCount} · Allocated ${resource.allocatedCount} · Available ${resource.availableCount}`);
     state.elements.resourceList.appendChild(card);
   }
-  renderFields(state, selectedCapability, selectedOutput);
+  renderFields(state, capabilityCard);
   state.elements.saveButton.disabled = availability?.status === 'unsupported';
-  state.elements.removeButton.hidden = !selectedOutput;
+  state.elements.removeButton.hidden = !isEditing;
 }
 
 function renderPage(state)
 {
   state.elements.page.hidden = false;
+  state.root.setAttribute('aria-busy', state.controller.store.status === 'processing' ? 'true' : 'false');
   renderHero(state);
   renderConfiguredOutputs(state);
   renderEditor(state);
+}
+
+function normalizeDraftFieldValue(field, input)
+{
+  if (field.type === 'boolean')
+  {
+    return input.checked;
+  }
+
+  return input.value;
 }
 
 function bindEvents(state)
 {
   state.elements.outputsList.addEventListener('click', (event) =>
   {
-    const card = event.target.closest('[data-output-key]');
+    const target = event.target;
+    if (!(target instanceof Element))
+    {
+      return;
+    }
+
+    const card = target.closest('[data-output-key]');
     if (!card)
     {
       return;
     }
 
-    selectOutput(state, card.dataset.outputKey);
-    renderPage(state);
+    void state.controller.dispatch('selectEntry', { selectionKey: card.dataset.outputKey });
   });
 
   state.elements.startCreateButton.addEventListener('click', () =>
   {
-    startCreateFlow(state);
-    renderPage(state);
+    const capabilityCard = getCurrentCapabilityCard(state) ?? getViewModel(state).capabilityCards[0] ?? null;
+    void state.controller.dispatch('startCreate', {
+      type: capabilityCard?.type,
+      seed: { title: getWorkflowState(state).draft?.title || '' },
+    });
   });
 
   state.elements.typeSelect.addEventListener('change', (event) =>
@@ -598,39 +518,54 @@ function bindEvents(state)
       return;
     }
 
-    selectCapability(state, nextType);
-    renderPage(state);
+    void state.controller.dispatch('startCreate', {
+      type: nextType,
+      seed: { title: getWorkflowState(state).draft?.title || '' },
+    });
+  });
+
+  state.elements.titleInput.addEventListener('input', (event) => {
+    void state.controller.dispatch('patchDraft', { title: event.target.value });
+  });
+
+  state.elements.fieldGrid.addEventListener('input', (event) => {
+    const input = event.target;
+    if (!(input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement || input instanceof HTMLSelectElement))
+    {
+      return;
+    }
+
+    const capabilityCard = getCurrentCapabilityCard(state);
+    if (!capabilityCard?.capability || !input.name)
+    {
+      return;
+    }
+
+    const field = projectCapabilityFields(capabilityCard.capability).find((entry) => entry.key === input.name);
+    if (!field)
+    {
+      return;
+    }
+
+    void state.controller.dispatch('patchDraft', {
+      [field.key]: normalizeDraftFieldValue(field, input),
+    });
   });
 
   state.elements.form.addEventListener('submit', (event) =>
   {
     event.preventDefault();
-    const selectedCapability = findCardByType(state.viewModel, state.selectedType)?.capability ?? null;
-    if (selectedCapability)
-    {
-      void submitDraft(state, state.elements.form, selectedCapability);
-    }
+    void state.controller.dispatch('saveDraft');
   });
 
   state.elements.resetButton.addEventListener('click', () =>
   {
-    const selectedOutput = state.selectedOutputKey
-      ? state.viewModel.outputs.find((output) => output.key === state.selectedOutputKey) ?? null
-      : null;
-    const selectedCapability = selectedOutput?.capability ?? findCardByType(state.viewModel, state.selectedType)?.capability ?? null;
-    if (!selectedCapability)
-    {
-      return;
-    }
-
-    state.draft = createDraftForCapability(selectedCapability, selectedOutput?.output ?? null);
-    state.draft = ensureDraftIdentity(selectedCapability, state.draft, state.viewModel.outputs);
-    renderPage(state);
+    void state.controller.dispatch('resetDraft');
   });
 
   state.elements.removeButton.addEventListener('click', () =>
   {
-    void removeSelectedOutput(state);
+    void state.controller.dispatch('deleteSelection');
   });
 }
 
@@ -649,29 +584,19 @@ async function bootstrapOutputManagementPage(documentRef = document)
     const api = await createApi();
     const elements = getPageElements(root);
     validatePageElements(elements);
+    const controller = createOutputManagementController(api);
     const state = {
-      api,
       root,
       documentRef,
       elements,
-      viewModel: {
-        outputs: [],
-        capabilityCards: [],
-        configuredCount: 0,
-        supportedCount: 0,
-        stateVersion: 0,
-        hardwareStateVersion: 0,
-      },
-      snapshot: null,
-      selectedOutputKey: null,
-      selectedType: '',
-      draft: {},
-      notice: '',
-      error: '',
+      controller,
     };
 
+    controller.store.addStartListener(() => renderPage(state));
+    controller.store.addListener(() => renderPage(state));
     bindEvents(state);
-    await refreshState(state);
+    renderPage(state);
+    await controller.dispatch('loadSnapshot');
     renderPage(state);
     root.removeAttribute('aria-busy');
   }
