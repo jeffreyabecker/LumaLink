@@ -85,8 +85,8 @@ This backlog does not own:
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
 | OAS-01 | done | Define the firmware-side OpenAPI accessor or builder contract | none | A narrow `IHttpOpenApiAccessor` C++ interface exposes the emitted OpenAPI document as a `std::string_view` and is checked into `modules/http/firmware/HttpOpenApiAccessor.h` |
-| OAS-02 | todo | Add `ServiceRegistry` support for the OpenAPI document service | OAS-01 | `ServiceRegistry` exposes a dedicated tag and the chosen contract type can be published and resolved like other HTTP-owned services |
-| OAS-03 | todo | Document lifetime and ownership rules for the generated OpenAPI document service | OAS-01, OAS-02 | Backlog and related docs state whether the accessor returns `std::string_view`, builder-produced immutable storage, or equivalent read-only data, and clarify who owns lifetime |
+| OAS-02 | done | Add `ServiceRegistry` support for the OpenAPI document service | OAS-01 | `ServiceRegistry` exposes `HttpOpenApiAccessorServiceTag` and the `HttpModule` publishes the chosen accessor contract during `publishServices()` |
+| OAS-03 | done | Document lifetime and ownership rules for the generated OpenAPI document service | OAS-01, OAS-02 | The accessor returns `std::string_view` pointing at generator-owned static storage (the generated header constant). `HttpModule` constructs the accessor implementation and publishes it; consumers must treat the view as valid for read-only use and must not retain references across module teardown. |
 
 ### Phase B - Generator And Module Refactor
 

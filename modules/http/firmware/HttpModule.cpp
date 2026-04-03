@@ -13,6 +13,7 @@
 #include "modules/http/firmware/HttpCatalogController.h"
 #include "modules/http/firmware/HttpCatalogService.h"
 #include "modules/http/firmware/HttpOpenApiController.h"
+#include "modules/http/firmware/HttpOpenApiAccessorImpl.h"
 #include "modules/http/firmware/HttpPresetController.h"
 #include "modules/http/firmware/HttpPresetService.h"
 #include "modules/http/firmware/HttpRenderingMutationController.h"
@@ -276,6 +277,11 @@ bool HttpModule::ensureNonRenderingRoutes(ServiceRegistry& services)
         openApiController_ = std::make_unique<HttpOpenApiController>();
     }
 
+    if (openApiAccessor_ == nullptr)
+    {
+        openApiAccessor_ = std::make_unique<HttpOpenApiAccessorImpl>();
+    }
+
     if (!openApiController_->registerRoutes(server_->cfg()) || !systemController_->registerRoutes(server_->cfg()) ||
         !catalogController_->registerRoutes(server_->cfg()) || !presetController_->registerRoutes(server_->cfg()))
     {
@@ -330,6 +336,9 @@ void HttpModule::publishServices(ServiceRegistry& services)
     services.set(ServiceRegistry::HttpServerServiceTag, static_cast<HttpServer*>(server_.get()));
     services.set(ServiceRegistry::HttpServerConfigServiceTag,
                  server_ == nullptr ? static_cast<HttpServerConfig*>(nullptr) : &server_->cfg());
+    // Publish OpenAPI accessor service if available
+    services.set(ServiceRegistry::HttpOpenApiAccessorServiceTag,
+                 openApiAccessor_ == nullptr ? static_cast<IHttpOpenApiAccessor*>(nullptr) : openApiAccessor_.get());
 }
 
 void HttpModule::serviceServer(std::stop_token stopToken)
