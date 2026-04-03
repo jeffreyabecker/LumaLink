@@ -28,6 +28,10 @@ The current frontend already follows part of the new guidance, but it does so in
 - The `web_frontend` landing page in `modules/web_frontend/web/index.html` is still a minimal placeholder and does not yet establish the intended reusable component or section authoring pattern for future Home work.
 - The `web_frontend` Scenes screen is the furthest from the new guidance. It still uses long labels such as `Add Scene` and `Save Scene`, does not use icons for its action buttons, and its phone breakpoint in `modules/web_frontend/web/scenes/page.css` forces action groups into a single column.
 - The `web_frontend` Outputs screen also diverges noticeably. It still uses long button labels such as `Add output`, `Create output`, and `Inspect or edit`, has no icon-bearing action language, and mixes long helper descriptors directly into the primary form flow.
+- Several record-management screens still blur the primary/detail contract by exposing too much information in the primary record cards and by making the detail area feel form-first instead of state-first.
+- The newer primary/detail guidance now requires an explicit empty detail state and forbids unbound editors when no record is selected or being created. Existing record pages should now be reviewed against that rule directly.
+- The primary record displays on several pages still carry too much duplicate or low-value information for a browsing surface. They should be reduced to identity, compact metadata, and only the small amount of state that actually helps selection.
+- Record-creation entry points also need to be normalized. The newer guidance now treats `Add` as a primary-region collection action, not a detail-region action.
 - The `web_frontend` Palettes and Segments screens are closer to the new guidance because they already use shorter button labels and icons, but both still need responsive cleanup so action rows do not degrade into rigid full-width single-column patterns on narrow screens.
 - Phone-mode descriptor collapse is inconsistent across pages. Some pages hide too much content globally, while others still keep long explanatory text visible in places where it should become optional supporting copy.
 
@@ -56,6 +60,10 @@ This backlog does not own:
 - Keep action buttons icon-led where practical, with accessible names preserved when visible text collapses on compact layouts.
 - Do not solve compact layout pressure by forcing action groups into a permanent single column or a permanent single row.
 - Prefer shared action-button and action-group conventions before inventing page-specific exceptions.
+- Treat Settings-style record pages as primary/detail layouts by default.
+- Treat `Add` or equivalent record-creation entry as a primary-region collection action.
+- Do not render an unbound detail editor when no record is selected or no explicit draft is active.
+- Keep primary record cards scan-focused and relatively clutter free; move long descriptions, previews, validation detail, and other low-selection-value content into the detail region.
 
 ## Phase A - Shared Frontend Architecture And Primitives
 
@@ -64,7 +72,8 @@ This backlog does not own:
 | WUI-01 | done | Audit the shared shell and `web_frontend` pages against the UI guidance | none | The repo has one explicit backlog document summarizing where the current shell and `web_frontend` module do and do not align with `docs/usage/web-ui-authoring-guidance.md` |
 | WUI-02 | todo | Define the shared light-DOM component adoption rules for repeated shell and module UI behavior | WUI-01 | The backlog and supporting docs identify which repeated UI behaviors should remain template fragments and which should become light-DOM custom elements or shared helpers, without introducing Shadow DOM |
 | WUI-03 | todo | Design one shared action-button and action-group pattern for the shell and `web_frontend` module pages | WUI-01 | The frontend has one documented pattern for icon placement, short labels, compact-mode label collapse, tooltip behavior, and wrapping action-group layout that page CSS can reuse instead of re-implementing independently |
-| WUI-04 | todo | Add frontend test coverage for compact action labeling and responsive action-group behavior | WUI-02, WUI-03 | The frontend test suite covers the shared expectations for accessible compact buttons, descriptor collapse hooks, and non-rigid action-group layout behavior at compact breakpoints |
+| WUI-04 | todo | Define the shared primary/detail record-editing pattern for Settings-style pages | WUI-01 | The frontend has one documented primary/detail pattern covering empty-state behavior, draft versus editing versus read-only detail states, collection-versus-detail action placement, primary-region `Add` entry, and uncluttered primary record displays that page implementations can follow consistently |
+| WUI-21 | todo | Add frontend test coverage for compact action labeling, primary/detail states, and responsive action-group behavior | WUI-02, WUI-03, WUI-04 | The frontend test suite covers the shared expectations for accessible compact buttons, descriptor collapse hooks, explicit empty detail states, and non-rigid action-group layout behavior at compact breakpoints |
 
 ## Phase B - Shared Shell Alignment
 
@@ -83,6 +92,9 @@ This backlog does not own:
 | WUI-10 | todo | Rework the Outputs page action language around short icon-bearing actions | WUI-03 | `modules/web_frontend/web/settings/outputs/index.html` and `page.css` replace verbose button copy such as `Add output`, `Create output`, and `Inspect or edit` with a shorter, icon-led action system that still preserves accessible names |
 | WUI-11 | todo | Split primary Outputs labels from optional helper descriptors and collapse optional copy on phone layouts | WUI-01, WUI-10 | The Outputs page keeps field labels and editor headings short, moves explanatory text into optional supporting descriptors, and hides only the optional descriptors at compact breakpoints |
 | WUI-12 | todo | Make Outputs page action groups and section headers responsive without falling into one rigid axis | WUI-03, WUI-10 | The Outputs page header and editor action areas wrap or rebalance responsively instead of relying on a single row at wide widths and a forced single-column stack at narrow widths |
+| WUI-22 | todo | Refactor the Outputs page to use an explicit empty detail state and no unbound editor | WUI-04, WUI-10 | The Outputs detail region shows an explicit empty state until the user selects or creates a record, and the page does not render a normal editor form bound only to placeholder or implicit default values |
+| WUI-23 | todo | Reduce Outputs list-card clutter so the primary region stays selection-focused | WUI-04 | The Outputs primary list keeps record cards to identity plus compact selection-relevant metadata and moves low-value explanatory or structural detail into the detail region |
+| WUI-30 | todo | Move the Outputs create-entry CTA fully into the primary region | WUI-04, WUI-10 | The Outputs page exposes `Add` as a primary-region collection action and does not rely on the detail region to advertise record creation entry |
 
 ## Phase D - `web_frontend` Scenes Alignment
 
@@ -92,6 +104,9 @@ This backlog does not own:
 | WUI-14 | todo | Break up long Scenes explanatory copy into primary headings plus optional descriptors | WUI-01, WUI-13 | The Scenes page hero, section headers, and inspector copy stop repeating context in every adjacent paragraph, and optional descriptors collapse on phone layouts without removing primary meaning |
 | WUI-15 | todo | Refactor Scenes compact-breakpoint action groups so they wrap instead of forcing a single column | WUI-03, WUI-13 | The phone breakpoint in `modules/web_frontend/web/scenes/page.css` no longer forces every `.scenes-actions` cluster into one column, and stage-row actions can rebalance in wrapped clusters |
 | WUI-16 | todo | Identify repeated Scenes UI behaviors that should become shared light-DOM components or helpers | WUI-02, WUI-13 | Repeated Scenes patterns such as stage-item actions, inspector header states, or validation callouts are either intentionally kept local or extracted into a documented shared light-DOM component/helper pattern |
+| WUI-24 | todo | Refactor the Scenes detail region so it is explicitly state-driven rather than always form-dominant | WUI-04, WUI-13 | The Scenes page clearly distinguishes empty, draft, editing, and read-only or derived-detail states, and it does not present an unbound editor when no record is being created or edited |
+| WUI-25 | todo | Reduce Scenes library-card clutter so the primary region emphasizes identity and selection | WUI-04, WUI-14 | The Scenes primary list avoids mini-dashboard cards, keeps only selection-relevant metadata in the collection items, and moves verbose summaries or structural detail into the detail region |
+| WUI-31 | todo | Keep the Scenes create-entry CTA in the primary region rather than the detail action row | WUI-04, WUI-13 | The Scenes page enters record creation from the library header area, and the detail action row remains focused on the currently active draft or selected record lifecycle |
 
 ## Phase E - `web_frontend` Palettes And Segments Alignment
 
@@ -101,10 +116,16 @@ This backlog does not own:
 | WUI-18 | todo | Refactor Palettes mobile action rows and stop-row actions to wrap cleanly without full-width forced stacking | WUI-03, WUI-17 | Palette inspector actions, card actions, and stop-row actions remain readable on narrow screens without defaulting to rigid one-column button stacks |
 | WUI-19 | todo | Refactor Segments mobile action rows and run-row actions to follow the shared wrapping action-group pattern | WUI-03 | `modules/web_frontend/web/settings/segments/index.html` and `page.css` keep action clusters flexible on phone layouts instead of forcing footer and run-row actions to full-width single-column treatments |
 | WUI-20 | todo | Reduce redundant Segments descriptor copy while preserving important topology and active-state context | WUI-01, WUI-19 | The Segments page preserves the necessary distinction between definition editing and active membership while collapsing optional supporting descriptors on phone layouts |
+| WUI-26 | todo | Refactor the Palettes detail region to honor explicit empty, draft, editing, and read-only states | WUI-04, WUI-17 | The Palettes page shows an explicit empty detail state when nothing is selected, preserves a real draft state for creation, and keeps read-only built-in entries from looking like normal editable forms |
+| WUI-27 | todo | Reduce Palettes primary-card clutter to identity, compact metadata, and selection-relevant status | WUI-04, WUI-17 | The Palettes primary list removes low-selection-value explanatory content and keeps collection items focused on title, kind, compact status, and lightweight actions |
+| WUI-28 | todo | Refactor the Segments detail region so no unbound editor appears before selection or explicit create flow | WUI-04, WUI-20 | The Segments page uses an explicit empty detail state when nothing is selected and only renders a bound editor when the user has selected a definition or started a new one |
+| WUI-29 | todo | Reduce Segments primary-card clutter while preserving the minimum active-state context needed for selection | WUI-04, WUI-20 | The Segments primary list keeps record cards scan-friendly and selection-focused, retaining only the compact metadata needed to choose a segment and moving longer structural or warning detail out of the collection card |
+| WUI-32 | todo | Keep the Palettes create-entry CTA in the primary region and out of detail lifecycle actions | WUI-04, WUI-17 | The Palettes page keeps `Add` in the collection header area so creation entry is clearly owned by the primary region |
+| WUI-33 | todo | Keep the Segments create-entry CTA in the primary region and out of detail lifecycle actions | WUI-04, WUI-20 | The Segments page keeps `Add` in the collection header area so the detail region remains focused on the selected or newly created definition |
 
 ## Suggested Execution Order
 
-- Start with the shared action-button and action-group pattern because the shell, Outputs, and Scenes pages all depend on it.
+- Start with the shared action-button, action-group, and primary/detail patterns because the page-level cleanup depends on those rules being explicit first.
 - Fix the shared shell next so compact interaction rules stop drifting before more page work lands.
-- Address Outputs and Scenes before Palettes and Segments because they currently have the biggest gap from the documented guidance.
+- Address Outputs and Scenes before Palettes and Segments because they currently have the biggest gap from the documented guidance, especially around explicit empty-detail states and cluttered primary-region content.
 - Leave larger Home implementation work to `006-web-frontend-core-app-backlog.md`, but use this backlog to establish the UI authoring baseline that Home should inherit.
