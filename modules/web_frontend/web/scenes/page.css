@@ -3,6 +3,10 @@
   gap: 1.5rem;
 }
 
+.scenes-hero h1 {
+  margin: 0;
+}
+
 .scenes-hero,
 .scenes-grid > section,
 .scenes-inspector,
@@ -84,9 +88,14 @@
   gap: 0.75rem;
   justify-content: space-between;
   align-items: start;
+  flex-wrap: wrap;
 }
 
 .scenes-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
   border: 1px solid rgba(148, 163, 184, 0.18);
   background: rgba(15, 23, 42, 0.9);
   color: #e2e8f0;
@@ -115,6 +124,136 @@
   border-color: rgba(248, 113, 113, 0.32);
 }
 
+.scenes-button__icon {
+  position: relative;
+  display: inline-block;
+  width: 0.95rem;
+  height: 0.95rem;
+  flex: 0 0 auto;
+}
+
+.scenes-button__icon::before,
+.scenes-button__icon::after {
+  content: '';
+  position: absolute;
+  box-sizing: border-box;
+}
+
+.scenes-button__icon--add::before,
+.scenes-button__icon--add::after,
+.scenes-button__icon--remove::before,
+.scenes-button__icon--remove::after {
+  left: 50%;
+  top: 50%;
+  width: 0.8rem;
+  height: 0.12rem;
+  border-radius: 999px;
+  background: currentColor;
+  transform: translate(-50%, -50%);
+}
+
+.scenes-button__icon--add::after {
+  width: 0.12rem;
+  height: 0.8rem;
+}
+
+.scenes-button__icon--remove::before {
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+
+.scenes-button__icon--remove::after {
+  transform: translate(-50%, -50%) rotate(-45deg);
+}
+
+.scenes-button__icon--save::before {
+  inset: 0.06rem;
+  border: 0.12rem solid currentColor;
+  border-radius: 0.22rem;
+}
+
+.scenes-button__icon--save::after {
+  left: 0.23rem;
+  right: 0.23rem;
+  bottom: 0.14rem;
+  height: 0.2rem;
+  border-radius: 0.08rem;
+  background: currentColor;
+}
+
+.scenes-button__icon--reset::before,
+.scenes-button__icon--refresh::before {
+  inset: 0.08rem;
+  border: 0.12rem solid currentColor;
+  border-right-color: transparent;
+  border-radius: 999px;
+}
+
+.scenes-button__icon--reset::after,
+.scenes-button__icon--refresh::after {
+  top: 0.05rem;
+  right: 0.02rem;
+  width: 0.34rem;
+  height: 0.34rem;
+  border-top: 0.12rem solid currentColor;
+  border-right: 0.12rem solid currentColor;
+  transform: rotate(12deg);
+}
+
+.scenes-button__icon--copy::before,
+.scenes-button__icon--copy::after {
+  width: 0.56rem;
+  height: 0.56rem;
+  border: 0.12rem solid currentColor;
+  border-radius: 0.12rem;
+}
+
+.scenes-button__icon--copy::before {
+  left: 0.1rem;
+  top: 0.26rem;
+}
+
+.scenes-button__icon--copy::after {
+  right: 0.1rem;
+  top: 0.1rem;
+}
+
+.scenes-button__icon--inspect::before {
+  left: 0.08rem;
+  top: 0.08rem;
+  width: 0.54rem;
+  height: 0.54rem;
+  border: 0.12rem solid currentColor;
+  border-radius: 999px;
+}
+
+.scenes-button__icon--inspect::after {
+  right: 0.06rem;
+  bottom: 0.02rem;
+  width: 0.36rem;
+  height: 0.12rem;
+  border-radius: 999px;
+  background: currentColor;
+  transform: rotate(45deg);
+}
+
+.scenes-button__icon--up::before,
+.scenes-button__icon--down::before {
+  left: 50%;
+  top: 50%;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-left: 0.12rem solid currentColor;
+  border-top: 0.12rem solid currentColor;
+}
+
+.scenes-button__icon--up::before {
+  transform: translate(-50%, -35%) rotate(45deg);
+}
+
+.scenes-button__icon--down::before {
+  transform: translate(-50%, -65%) rotate(225deg);
+}
+
 .scenes-card,
 .scenes-item-card,
 .scenes-preview-card,
@@ -136,6 +275,11 @@
 .scenes-section-header h3,
 .scenes-item-topline strong {
   margin: 0;
+}
+
+.scenes-card-heading {
+  display: grid;
+  gap: 0.2rem;
 }
 
 .scenes-key,
@@ -163,6 +307,16 @@
 .scenes-kind-chip[data-source="scene"] {
   color: #bbf7d0;
   border-color: rgba(74, 222, 128, 0.35);
+}
+
+.scenes-kind-chip[data-tone="curated"] {
+  color: #93c5fd;
+  border-color: rgba(96, 165, 250, 0.32);
+}
+
+.scenes-state-chip[data-tone="default"] {
+  color: rgba(226, 232, 240, 0.78);
+  border-color: rgba(148, 163, 184, 0.22);
 }
 
 .scenes-state-chip[data-tone="draft"] {
@@ -241,6 +395,10 @@
   color: rgba(226, 232, 240, 0.72);
 }
 
+.scenes-optional-note[hidden] {
+  display: none;
+}
+
 .scenes-code,
 .scenes-preview-card pre {
   margin: 0;
@@ -295,15 +453,7 @@
 }
 
 @media (max-width: 720px) {
-  .scenes-toolbar,
-  .scenes-inspector-header,
-  .scenes-section-header,
-  .scenes-card-topline,
-  .scenes-card-footer,
-  .scenes-item-topline,
-  .scenes-actions,
-  .scenes-card-chips {
-    flex-direction: column;
-    align-items: stretch;
+  .scenes-optional-note {
+    display: none;
   }
 }

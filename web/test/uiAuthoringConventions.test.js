@@ -42,6 +42,7 @@ test('app shell compact utilities keep accessible labels for icon-led actions', 
 test('representative settings pages keep add CTAs in the primary region and expose explicit empty detail states', () => {
   const landingPage = readRepoFile('modules/web_frontend/web/index.html');
   const outputsPage = readRepoFile('modules/web_frontend/web/settings/outputs/index.html');
+  const scenesPage = readRepoFile('modules/web_frontend/web/settings/scenes/index.html');
   const segmentsPage = readRepoFile('modules/web_frontend/web/settings/segments/index.html');
 
   assert.match(landingPage, /<section class="web-landing__hero">[\s\S]*<div class="web-landing__hero-actions">/);
@@ -59,6 +60,18 @@ test('representative settings pages keep add CTAs in the primary region and expo
   assert.doesNotMatch(outputsPage, />Add output<|>Create output<|>Inspect or edit</);
 
   assert.match(
+    scenesPage,
+    /<section class="scenes-library">[\s\S]*data-action="start-create"[\s\S]*<section class="scenes-inspector">/
+  );
+  assert.match(scenesPage, /<form class="scenes-editor-form" data-role="scene-form" hidden>/);
+  assert.match(scenesPage, /data-inspector="empty">Select a Scene from the library or start a new draft\.<\/div>/);
+  assert.match(scenesPage, />Add<\/span>/);
+  assert.match(scenesPage, />Save<\/span>/);
+  assert.match(scenesPage, />Copy<\/span>/);
+  assert.match(scenesPage, />Open<\/span>/);
+  assert.doesNotMatch(scenesPage, />Add Scene<|>Save Scene<|>Inspect</);
+
+  assert.match(
     segmentsPage,
     /<div class="segments-grid">[\s\S]*data-action="start-create"[\s\S]*<section class="segments-inspector">/
   );
@@ -70,6 +83,7 @@ test('shared and representative page styles keep action groups flexible instead 
   const shellStyles = readRepoFile('web/src/styles.css');
   const landingStyles = readRepoFile('modules/web_frontend/web/landingPage.css');
   const outputsStyles = readRepoFile('modules/web_frontend/web/settings/outputs/page.css');
+  const scenesStyles = readRepoFile('modules/web_frontend/web/scenes/page.css');
   const palettesStyles = readRepoFile('modules/web_frontend/web/palettes/page.css');
   const segmentsStyles = readRepoFile('modules/web_frontend/web/segments/page.css');
 
@@ -80,6 +94,8 @@ test('shared and representative page styles keep action groups flexible instead 
   assert.match(landingStyles, /\.web-landing__hero-actions,[\s\S]*\.web-landing__pill-row[\s\S]*flex-wrap: wrap;/);
   assert.match(outputsStyles, /\.outputs-actions,[\s\S]*\.editor-actions[\s\S]*flex-wrap: wrap;/);
   assert.match(outputsStyles, /\.outputs-section-header[\s\S]*flex-wrap: wrap;/);
+  assert.match(scenesStyles, /\.scenes-toolbar,[\s\S]*\.scenes-card-chips[\s\S]*flex-wrap: wrap;/);
+  assert.doesNotMatch(scenesStyles, /@media \(max-width: 720px\)[\s\S]*flex-direction: column/);
   assert.match(palettesStyles, /\.palettes-inspector-actions[\s\S]*flex-wrap: wrap;/);
   assert.match(segmentsStyles, /\.segments-inspector-actions[\s\S]*flex-wrap: wrap;/);
 });
