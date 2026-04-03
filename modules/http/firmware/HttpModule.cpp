@@ -225,6 +225,16 @@ bool HttpModule::ensureRenderingRoutes(ServiceRegistry& services)
     }
 
     renderingRoutesRegistered_ = true;
+    // Allow rendering controllers to register OpenAPI fragments
+    if (renderingReadController_ != nullptr)
+    {
+        renderingReadController_->registerOpenApi(openApiAccessor_.get());
+    }
+
+    if (renderingMutationController_ != nullptr)
+    {
+        renderingMutationController_->registerOpenApi(openApiAccessor_.get());
+    }
     return true;
 }
 

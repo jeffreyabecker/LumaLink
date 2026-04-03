@@ -36,6 +36,7 @@ class HttpRenderingMutationController
     [[nodiscard]] HttpServerAdvanced::HandlerResult discardDraft() const;
 
     [[nodiscard]] bool registerRoutes(HttpServerConfig& httpConfig);
+    [[nodiscard]] bool registerOpenApi(IHttpOpenApiAccessor* accessor) const;
 
   private:
     const HttpRenderingMutationService& service_;

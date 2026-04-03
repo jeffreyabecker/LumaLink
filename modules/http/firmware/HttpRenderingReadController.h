@@ -20,6 +20,7 @@ class HttpRenderingReadController
     [[nodiscard]] HttpServerAdvanced::HandlerResult getSegmentState(std::string_view segmentKey) const;
 
     [[nodiscard]] bool registerRoutes(HttpServerConfig& httpConfig);
+    [[nodiscard]] bool registerOpenApi(IHttpOpenApiAccessor* accessor) const;
 
   private:
     const HttpRenderingReadService& service_;

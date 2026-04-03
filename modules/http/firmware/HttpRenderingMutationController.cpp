@@ -442,4 +442,26 @@ bool HttpRenderingMutationController::registerRoutes(HttpServerConfig& httpConfi
     return true;
 }
 
+bool HttpRenderingMutationController::registerOpenApi(IHttpOpenApiAccessor* accessor) const
+{
+    if (accessor == nullptr)
+    {
+        return false;
+    }
+
+    DynamicJsonDocument doc(1024);
+    JsonObject root = doc.to<JsonObject>();
+    JsonObject paths = root.createNestedObject("paths");
+
+    paths.createNestedObject("/api/rendering/outputs").createNestedObject("post")["operationId"] = "addRenderingOutput";
+    paths.createNestedObject("/api/rendering/outputs/{outputKey}").createNestedObject("delete")["operationId"] =
+        "removeRenderingOutput";
+
+    String out;
+    serializeJson(doc, out);
+    accessor->registerRoute("/api/rendering/outputs", out.c_str());
+    accessor->registerRoute("/api/rendering/outputs/{outputKey}", out.c_str());
+    return true;
+}
+
 } // namespace PicoLED
