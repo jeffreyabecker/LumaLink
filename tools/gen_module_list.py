@@ -294,6 +294,11 @@ def _apply_platformio_module_filters(root: Path, target: str | None) -> None:
     _, selected_specs = load_selected_modules(root, target)
     selected_names = {spec.name for spec in selected_specs}
 
+    # Native tests may explicitly add disabled modules such as http to App so their
+    # sources must remain compilable even while the runtime module graph keeps them disabled.
+    if target == "native_tests":
+        selected_names.add("http")
+
     excluded_patterns = [
         f"-<../{spec.path}/firmware/*.cpp>"
         for spec in all_specs

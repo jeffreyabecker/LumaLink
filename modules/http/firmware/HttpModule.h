@@ -6,13 +6,13 @@
 
 #include "module/Module.h"
 #include "platform/IHttpServer.h"
+#include "platform/ITransportFactory.h"
 
 namespace PicoLED
 {
 
 class Logger;
 class Tasks;
-class ITransportFactory;
 class RenderingManager;
 class OutputFactory;
 

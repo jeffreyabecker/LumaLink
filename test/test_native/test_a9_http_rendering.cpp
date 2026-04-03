@@ -1,0 +1,290 @@
+#include "../support/include/ConsolidatedNativeSuite.h"
+
+#include <unity.h>
+
+#include <ArduinoJson.h>
+
+#include <memory>
+#include <string>
+
+#include "App.h"
+#include "HostFsFixture.h"
+#include "modules/http/firmware/HttpRenderingMutationController.h"
+#include "modules/http/firmware/HttpRenderingReadController.h"
+#include "observability/Logger.h"
+#include "platform/native/NativeTaskRuntime.h"
+#include "test/support/include/OutputTestBuilders.h"
+
+#include <httpadv/v1/transport/ByteStream.h>
+
+using PicoLED::App;
+using PicoLED::AppDependencies;
+using PicoLED::HttpRenderingMutationController;
+using PicoLED::HttpRenderingReadController;
+using PicoLED::Logger;
+using PicoLED::NativeTaskRuntime;
+using PicoLED::SegmentDefinitionConfig;
+using PicoLED::SegmentRunConfig;
+using PicoLED::Test::HostFsFixture;
+using PicoLED::Test::StripOutputOptions;
+
+namespace
+{
+
+struct HttpResponse
+{
+    int statusCode = 0;
+    std::string body;
+};
+
+class HttpRenderingTestFixture
+{
+  public:
+    HttpRenderingTestFixture()
+        : logger_(), app_(AppDependencies{logger_, hostFs_.filesystem(), hostFs_.configRoot().c_str(), &taskRuntime_,
+                                          nullptr, 0}),
+          readController_(nullptr), mutationController_(nullptr)
+    {
+        logger_.setSink(PicoLED::nilLogSink);
+    }
+
+    void setUp()
+    {
+        TEST_ASSERT_TRUE(hostFs_.filesystem().mkdir(hostFs_.configRoot()));
+        app_.setUp();
+        seedRenderingTopology();
+        readController_ = std::make_unique<HttpRenderingReadController>(app_.renderingManager(), app_.outputFactory());
+        mutationController_ = std::make_unique<HttpRenderingMutationController>(app_.renderingManager());
+    }
+
+    void tearDown()
+    {
+        mutationController_.reset();
+        readController_.reset();
+    }
+
+    [[nodiscard]] HttpRenderingReadController& readController() const
+    {
+        TEST_ASSERT_NOT_NULL(readController_.get());
+        return *readController_;
+    }
+
+    [[nodiscard]] HttpRenderingMutationController& mutationController() const
+    {
+        TEST_ASSERT_NOT_NULL(mutationController_.get());
+        return *mutationController_;
+    }
+
+  private:
+
+    void seedRenderingTopology()
+    {
+        TEST_ASSERT_TRUE(app_.renderingManager().addOutput(PicoLED::Test::makeStripOutputDefinition(StripOutputOptions{
+            .key = "main",
+            .type = "print",
+            .length = 8,
+            .pin = 2,
+            .colorOrder = "GRB",
+            .protocolColorModel = "rgb",
+            .frequencyKHz = 800,
+        })));
+
+        SegmentDefinitionConfig definition;
+        definition.key = "main";
+        definition.title = "Main";
+        definition.runs.push_back(SegmentRunConfig{
+            .outputKey = "main",
+            .physicalStart = 0,
+            .physicalLength = 8,
+        });
+        TEST_ASSERT_TRUE(app_.renderingManager().addSegmentDefinition(std::move(definition)));
+    }
+
+    Logger logger_;
+    HostFsFixture hostFs_;
+    NativeTaskRuntime taskRuntime_{};
+    App app_;
+    std::unique_ptr<HttpRenderingReadController> readController_;
+    std::unique_ptr<HttpRenderingMutationController> mutationController_;
+};
+
+std::unique_ptr<HttpRenderingTestFixture> ActiveFixture;
+
+HttpResponse captureResponse(HttpServerAdvanced::HandlerResult result)
+{
+    TEST_ASSERT_TRUE(result.isResponse());
+    TEST_ASSERT_NOT_NULL(result.get());
+
+    HttpResponse response;
+    response.statusCode = static_cast<int>(result.get()->status());
+
+    std::unique_ptr<httpadv::v1::transport::IByteSource> body = result.get()->getBody();
+    if (body != nullptr)
+    {
+        response.body = httpadv::v1::transport::ReadAsStdString(*body);
+    }
+
+    return response;
+}
+
+JsonObjectConst parseResponseRoot(const HttpResponse& response, JsonDocument& storage)
+{
+    const DeserializationError error = deserializeJson(storage, response.body);
+    TEST_ASSERT_FALSE(error);
+    return storage.as<JsonObjectConst>();
+}
+
+static void localSetUp()
+{
+    ActiveFixture = std::make_unique<HttpRenderingTestFixture>();
+    ActiveFixture->setUp();
+}
+
+static void localTearDown()
+{
+    if (ActiveFixture != nullptr)
+    {
+        ActiveFixture->tearDown();
+        ActiveFixture.reset();
+    }
+}
+
+void test_http_rendering_segment_state_routes_use_staged_projection_and_discard_semantics()
+{
+    JsonDocument renderModeBody;
+    renderModeBody["renderMode"] = "off";
+
+    const HttpResponse updateResponse =
+        captureResponse(ActiveFixture->mutationController().updateSegmentRenderMode("main", std::move(renderModeBody)));
+    TEST_ASSERT_EQUAL_INT(200, updateResponse.statusCode);
+
+    JsonDocument updateJson;
+    JsonObjectConst updateRoot = parseResponseRoot(updateResponse, updateJson);
+    TEST_ASSERT_EQUAL_STRING("updated", updateRoot["outcome"] | "");
+
+    const HttpResponse getResponse = captureResponse(ActiveFixture->readController().getSegmentState("main"));
+    TEST_ASSERT_EQUAL_INT(200, getResponse.statusCode);
+
+    JsonDocument getJson;
+    JsonObjectConst getRoot = parseResponseRoot(getResponse, getJson);
+    TEST_ASSERT_EQUAL_STRING("main", getRoot["segment"]["segmentKey"] | "");
+    TEST_ASSERT_EQUAL_STRING("off", getRoot["segment"]["renderMode"] | "");
+
+    const HttpResponse discardResponse = captureResponse(ActiveFixture->mutationController().discardDraft());
+    TEST_ASSERT_EQUAL_INT(200, discardResponse.statusCode);
+
+    JsonDocument discardJson;
+    JsonObjectConst discardRoot = parseResponseRoot(discardResponse, discardJson);
+    TEST_ASSERT_EQUAL_STRING("discarded", discardRoot["outcome"] | "");
+
+    const HttpResponse discardAgainResponse = captureResponse(ActiveFixture->mutationController().discardDraft());
+    TEST_ASSERT_EQUAL_INT(200, discardAgainResponse.statusCode);
+
+    JsonDocument discardAgainJson;
+    JsonObjectConst discardAgainRoot = parseResponseRoot(discardAgainResponse, discardAgainJson);
+    TEST_ASSERT_EQUAL_STRING("noChange", discardAgainRoot["outcome"] | "");
+
+    const HttpResponse restoredResponse = captureResponse(ActiveFixture->readController().getSegmentState("main"));
+    TEST_ASSERT_EQUAL_INT(200, restoredResponse.statusCode);
+
+    JsonDocument restoredJson;
+    JsonObjectConst restoredRoot = parseResponseRoot(restoredResponse, restoredJson);
+    TEST_ASSERT_EQUAL_STRING("effect", restoredRoot["segment"]["renderMode"] | "");
+}
+
+void test_http_rendering_segment_state_delete_is_idempotent_for_known_topology_keys()
+{
+    const HttpResponse deleteResponse = captureResponse(ActiveFixture->mutationController().deleteSegmentState("main"));
+    TEST_ASSERT_EQUAL_INT(200, deleteResponse.statusCode);
+
+    JsonDocument deleteJson;
+    JsonObjectConst deleteRoot = parseResponseRoot(deleteResponse, deleteJson);
+    TEST_ASSERT_EQUAL_STRING("deleted", deleteRoot["outcome"] | "");
+
+    const HttpResponse missingKnownResponse = captureResponse(ActiveFixture->mutationController().deleteSegmentState("main"));
+    TEST_ASSERT_EQUAL_INT(200, missingKnownResponse.statusCode);
+
+    JsonDocument missingKnownJson;
+    JsonObjectConst missingKnownRoot = parseResponseRoot(missingKnownResponse, missingKnownJson);
+    TEST_ASSERT_EQUAL_STRING("noChange", missingKnownRoot["outcome"] | "");
+
+    const HttpResponse unknownKeyResponse = captureResponse(ActiveFixture->mutationController().deleteSegmentState("unknown"));
+    TEST_ASSERT_EQUAL_INT(404, unknownKeyResponse.statusCode);
+}
+
+void test_http_rendering_apply_delete_and_render_mode_routes_preserve_committed_state()
+{
+    TEST_ASSERT_EQUAL_INT(200, captureResponse(ActiveFixture->mutationController().upsertSegmentState("main")).statusCode);
+
+    JsonDocument renderModeBody;
+    renderModeBody["renderMode"] = "off";
+
+    const HttpResponse renderModeResponse =
+        captureResponse(ActiveFixture->mutationController().updateSegmentRenderMode("main", std::move(renderModeBody)));
+    TEST_ASSERT_EQUAL_INT(200, renderModeResponse.statusCode);
+
+    JsonDocument renderModeJson;
+    JsonObjectConst renderModeRoot = parseResponseRoot(renderModeResponse, renderModeJson);
+    TEST_ASSERT_EQUAL_STRING("updated", renderModeRoot["outcome"] | "");
+
+    const HttpResponse applyResponse = captureResponse(ActiveFixture->mutationController().applyDraft());
+    TEST_ASSERT_EQUAL_INT(200, applyResponse.statusCode);
+
+    JsonDocument applyJson;
+    JsonObjectConst applyRoot = parseResponseRoot(applyResponse, applyJson);
+    TEST_ASSERT_EQUAL_STRING("applied", applyRoot["outcome"] | "");
+
+    const HttpResponse postApplyResponse = captureResponse(ActiveFixture->readController().getSegmentState("main"));
+    TEST_ASSERT_EQUAL_INT(200, postApplyResponse.statusCode);
+
+    JsonDocument postApplyJson;
+    JsonObjectConst postApplyRoot = parseResponseRoot(postApplyResponse, postApplyJson);
+    TEST_ASSERT_EQUAL_STRING("off", postApplyRoot["segment"]["renderMode"] | "");
+
+    const HttpResponse deleteResponse = captureResponse(ActiveFixture->mutationController().deleteSegmentState("main"));
+    TEST_ASSERT_EQUAL_INT(200, deleteResponse.statusCode);
+
+    JsonDocument deleteJson;
+    JsonObjectConst deleteRoot = parseResponseRoot(deleteResponse, deleteJson);
+    TEST_ASSERT_EQUAL_STRING("deleted", deleteRoot["outcome"] | "");
+
+    const HttpResponse stagedMissingResponse = captureResponse(ActiveFixture->readController().getSegmentState("main"));
+    TEST_ASSERT_EQUAL_INT(404, stagedMissingResponse.statusCode);
+
+    const HttpResponse discardResponse = captureResponse(ActiveFixture->mutationController().discardDraft());
+    TEST_ASSERT_EQUAL_INT(200, discardResponse.statusCode);
+
+    JsonDocument discardJson;
+    JsonObjectConst discardRoot = parseResponseRoot(discardResponse, discardJson);
+    TEST_ASSERT_EQUAL_STRING("discarded", discardRoot["outcome"] | "");
+
+    const HttpResponse restoredResponse = captureResponse(ActiveFixture->readController().getSegmentState("main"));
+    TEST_ASSERT_EQUAL_INT(200, restoredResponse.statusCode);
+
+    JsonDocument restoredJson;
+    JsonObjectConst restoredRoot = parseResponseRoot(restoredResponse, restoredJson);
+    TEST_ASSERT_EQUAL_STRING("off", restoredRoot["segment"]["renderMode"] | "");
+
+    const HttpResponse noDraftDiscardResponse = captureResponse(ActiveFixture->mutationController().discardDraft());
+    TEST_ASSERT_EQUAL_INT(200, noDraftDiscardResponse.statusCode);
+
+    JsonDocument noDraftDiscardJson;
+    JsonObjectConst noDraftDiscardRoot = parseResponseRoot(noDraftDiscardResponse, noDraftDiscardJson);
+    TEST_ASSERT_EQUAL_STRING("noChange", noDraftDiscardRoot["outcome"] | "");
+}
+
+static int runUnitySuite()
+{
+    UNITY_BEGIN();
+    RUN_TEST(test_http_rendering_segment_state_routes_use_staged_projection_and_discard_semantics);
+    RUN_TEST(test_http_rendering_segment_state_delete_is_idempotent_for_known_topology_keys);
+    RUN_TEST(test_http_rendering_apply_delete_and_render_mode_routes_preserve_committed_state);
+    return UNITY_END();
+}
+
+} // namespace
+
+int run_test_a9_http_rendering()
+{
+    return PicoLED::Test::runConsolidatedSuite(localSetUp, localTearDown, runUnitySuite);
+}

@@ -34,6 +34,7 @@ int run_test_a4_waveform_engine();
 int run_test_a4_wipe_effect();
 int run_test_a5_palette_manager();
 int run_test_a8_logger();
+int run_test_a9_http_rendering();
 
 namespace
 {
@@ -66,7 +67,7 @@ int main(int, char**)
 {
     PicoLED::setTimeProvider(PicoLED::Test::testTimeProvider);
 
-    static constexpr std::array<SuiteRunner, 25> Suites = {
+    static constexpr std::array<SuiteRunner, 26> Suites = {
         {{"test_a1_hardware_manager_resources", run_test_a1_hardware_manager_resources},
          {"test_a2_configuration_manager_defaults", run_test_a2_configuration_manager_defaults},
          {"test_a2_configuration_manager_roundtrip", run_test_a2_configuration_manager_roundtrip},
@@ -91,7 +92,8 @@ int main(int, char**)
          {"test_a4_waveform_engine", run_test_a4_waveform_engine},
          {"test_a4_wipe_effect", run_test_a4_wipe_effect},
          {"test_a5_palette_manager", run_test_a5_palette_manager},
-         {"test_a8_logger", run_test_a8_logger}}};
+         {"test_a8_logger", run_test_a8_logger},
+         {"test_a9_http_rendering", run_test_a9_http_rendering}}};
 
     int failureCount = 0;
     for (const SuiteRunner& suite : Suites)
