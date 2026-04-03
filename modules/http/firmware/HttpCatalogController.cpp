@@ -1,6 +1,7 @@
 #include "modules/http/firmware/HttpCatalogController.h"
 
 #include "modules/http/firmware/HttpCommonSerialization.h"
+#include "modules/http/firmware/HttpOpenApiSupport.h"
 
 namespace PicoLED
 {
@@ -93,21 +94,26 @@ bool HttpCatalogController::registerOpenApi(IHttpOpenApiAccessor* accessor) cons
         return false;
     }
 
+    const bool schemasOk =
+        HttpOpenApiSupport::registerCommonSchemas(*accessor) && HttpOpenApiSupport::registerCatalogSchemas(*accessor);
+
     JsonDocument effectsDoc;
     JsonObject effectsRoot = effectsDoc.to<JsonObject>();
     JsonObject effectsGet = effectsRoot["get"].to<JsonObject>();
     effectsGet["operationId"] = "getEffectCatalog";
     effectsGet["summary"] = "Get effect catalog.";
+    HttpOpenApiSupport::addJsonResponse(effectsGet, "200", "Effect catalog response.", "EffectCatalogResponse");
 
     JsonDocument palettesDoc;
     JsonObject palettesRoot = palettesDoc.to<JsonObject>();
     JsonObject palettesGet = palettesRoot["get"].to<JsonObject>();
     palettesGet["operationId"] = "getPaletteCatalog";
     palettesGet["summary"] = "Get palette catalog.";
+    HttpOpenApiSupport::addJsonResponse(palettesGet, "200", "Palette catalog response.", "PaletteCatalogResponse");
 
     const bool effectsOk = accessor->registerRoute("/api/effects", effectsDoc);
     const bool palettesOk = accessor->registerRoute("/api/palettes", palettesDoc);
-    return effectsOk && palettesOk;
+    return schemasOk && effectsOk && palettesOk;
 }
 
 } // namespace PicoLED

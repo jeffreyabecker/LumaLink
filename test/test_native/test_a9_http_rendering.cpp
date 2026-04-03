@@ -362,6 +362,25 @@ void test_rendering_openapi_registrations_cover_all_routes()
                                "delete");
     assertPathMethodRegistered(paths, "/api/rendering/draft/apply", "post");
     assertPathMethodRegistered(paths, "/api/rendering/draft/discard", "post");
+
+    TEST_ASSERT_TRUE(root["components"]["schemas"]["OutputDefinition"].is<JsonObjectConst>());
+    TEST_ASSERT_TRUE(root["components"]["schemas"]["SegmentState"].is<JsonObjectConst>());
+    TEST_ASSERT_TRUE(root["components"]["schemas"]["ConfiguredRenderEffectStage"].is<JsonObjectConst>());
+    TEST_ASSERT_EQUAL_STRING(
+        "#/components/schemas/OutputDefinitionRequest",
+        paths["/api/rendering/outputs"]["post"]["requestBody"]["content"]["application/json"]["schema"]["$ref"] | "");
+    TEST_ASSERT_EQUAL_STRING(
+        "#/components/schemas/MutationEnvelope",
+        paths["/api/rendering/outputs"]["post"]["responses"]["200"]["content"]["application/json"]["schema"]["$ref"] |
+            "");
+    TEST_ASSERT_EQUAL_STRING("#/components/schemas/SegmentStateResponse",
+                             paths["/api/rendering/segment-states/{segmentKey}"]["get"]["responses"]["200"]["content"]
+                                  ["application/json"]["schema"]["$ref"] |
+                                 "");
+    TEST_ASSERT_EQUAL_STRING("#/components/schemas/SegmentEffectStageRequest",
+                             paths["/api/rendering/segment-states/{segmentKey}/effect-stages/{stageIndex}"]["put"]
+                                  ["requestBody"]["content"]["application/json"]["schema"]["$ref"] |
+                                 "");
 }
 
 static int runUnitySuite()

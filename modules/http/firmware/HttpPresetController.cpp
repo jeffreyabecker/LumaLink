@@ -1,6 +1,7 @@
 #include "modules/http/firmware/HttpPresetController.h"
 
 #include "modules/http/firmware/HttpCommonSerialization.h"
+#include "modules/http/firmware/HttpOpenApiSupport.h"
 
 namespace PicoLED
 {
@@ -168,6 +169,9 @@ bool HttpPresetController::registerOpenApi(IHttpOpenApiAccessor* accessor) const
         return false;
     }
 
+    const bool schemasOk =
+        HttpOpenApiSupport::registerCommonSchemas(*accessor) && HttpOpenApiSupport::registerPresetSchemas(*accessor);
+
     JsonDocument keysDoc;
     JsonObject keysRoot = keysDoc.to<JsonObject>();
     JsonObject keysGet = keysRoot["get"].to<JsonObject>();
@@ -179,6 +183,7 @@ bool HttpPresetController::registerOpenApi(IHttpOpenApiAccessor* accessor) const
     startsWithParam["in"] = "query";
     startsWithParam["required"] = false;
     startsWithParam["schema"].to<JsonObject>()["type"] = "string";
+    HttpOpenApiSupport::addJsonResponse(keysGet, "200", "Preset key list.", "PresetKeysResponse");
 
     JsonDocument valueDoc;
     JsonObject valueRoot = valueDoc.to<JsonObject>();
@@ -191,11 +196,16 @@ bool HttpPresetController::registerOpenApi(IHttpOpenApiAccessor* accessor) const
     presetKeyParam["in"] = "query";
     presetKeyParam["required"] = true;
     presetKeyParam["schema"].to<JsonObject>()["type"] = "string";
+    HttpOpenApiSupport::addJsonResponse(valueGet, "200", "Preset lookup response.", "PresetValueResponse");
+    HttpOpenApiSupport::addProblemResponse(valueGet, "400", "Invalid preset lookup request.");
 
     JsonObject valuePut = valueRoot["put"].to<JsonObject>();
     valuePut["operationId"] = "setPresetValue";
     valuePut["summary"] = "Set a preset value by key.";
-    valuePut["requestBody"].to<JsonObject>()["required"] = true;
+    HttpOpenApiSupport::addJsonRequestBody(valuePut, "PresetMutationRequest");
+    HttpOpenApiSupport::addJsonResponse(valuePut, "200", "Preset mutation response.", "PresetMutationResponse");
+    HttpOpenApiSupport::addProblemResponse(valuePut, "400", "Invalid preset mutation request.");
+    HttpOpenApiSupport::addProblemResponse(valuePut, "409", "Preset mutation conflict.");
 
     JsonObject valueDelete = valueRoot["delete"].to<JsonObject>();
     valueDelete["operationId"] = "removePresetValue";
@@ -206,10 +216,14 @@ bool HttpPresetController::registerOpenApi(IHttpOpenApiAccessor* accessor) const
     deleteKeyParam["in"] = "query";
     deleteKeyParam["required"] = true;
     deleteKeyParam["schema"].to<JsonObject>()["type"] = "string";
+    HttpOpenApiSupport::addJsonResponse(valueDelete, "200", "Preset removal response.", "PresetMutationResponse");
+    HttpOpenApiSupport::addProblemResponse(valueDelete, "400", "Invalid preset removal request.");
+    HttpOpenApiSupport::addProblemResponse(valueDelete, "404", "Preset value not found.");
+    HttpOpenApiSupport::addProblemResponse(valueDelete, "409", "Preset removal conflict.");
 
     const bool keysOk = accessor->registerRoute("/api/presets/keys", keysDoc);
     const bool valueOk = accessor->registerRoute("/api/presets/value", valueDoc);
-    return keysOk && valueOk;
+    return schemasOk && keysOk && valueOk;
 }
 
 } // namespace PicoLED

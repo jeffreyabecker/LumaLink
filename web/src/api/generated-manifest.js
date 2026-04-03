@@ -63,14 +63,6 @@ export const catalogApiManifest = {
     ],
     "hasBody": false
   },
-  "getPaletteCatalog": {
-    "operationId": "getPaletteCatalog",
-    "proxyPath": "getPaletteCatalog",
-    "bindingKind": "rest.GET",
-    "addressTemplate": "/api/palettes",
-    "parameters": [],
-    "hasBody": false
-  },
   "discardRenderingDraft": {
     "operationId": "discardRenderingDraft",
     "proxyPath": "discardRenderingDraft",
@@ -138,6 +130,14 @@ export const catalogApiManifest = {
       }
     ],
     "hasBody": true
+  },
+  "getPaletteCatalog": {
+    "operationId": "getPaletteCatalog",
+    "proxyPath": "getPaletteCatalog",
+    "bindingKind": "rest.GET",
+    "addressTemplate": "/api/palettes",
+    "parameters": [],
+    "hasBody": false
   },
   "getRenderingOutputs": {
     "operationId": "getRenderingOutputs",

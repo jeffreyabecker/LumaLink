@@ -1,6 +1,7 @@
 #include "modules/http/firmware/HttpSystemController.h"
 
 #include "modules/http/firmware/HttpCommonSerialization.h"
+#include "modules/http/firmware/HttpOpenApiSupport.h"
 
 #include <httpadv/v1/routing/HandlerMatcher.h>
 
@@ -275,49 +276,67 @@ bool HttpSystemController::registerOpenApi(IHttpOpenApiAccessor* accessor) const
         return false;
     }
 
+    const bool schemasOk =
+        HttpOpenApiSupport::registerCommonSchemas(*accessor) && HttpOpenApiSupport::registerSystemSchemas(*accessor);
+
     JsonDocument runtimeDoc;
     JsonObject runtimeRoot = runtimeDoc.to<JsonObject>();
     JsonObject getRuntimeGet = runtimeRoot["get"].to<JsonObject>();
     getRuntimeGet["operationId"] = "getSystemRuntimeStatus";
     getRuntimeGet["summary"] = "Get runtime status.";
+    HttpOpenApiSupport::addJsonResponse(getRuntimeGet, "200", "Runtime status response.", "RuntimeStatusResponse");
 
     JsonDocument shutdownDoc;
     JsonObject shutdownRoot = shutdownDoc.to<JsonObject>();
     JsonObject shutdownPost = shutdownRoot["post"].to<JsonObject>();
     shutdownPost["operationId"] = "requestSystemRuntimeShutdown";
     shutdownPost["summary"] = "Request orderly runtime shutdown.";
+    HttpOpenApiSupport::addJsonResponse(shutdownPost, "202", "Shutdown request accepted.", "AcceptedEnvelope");
+    HttpOpenApiSupport::addProblemResponse(shutdownPost, "409", "Shutdown request conflict.");
 
     JsonDocument rebootDoc;
     JsonObject rebootRoot = rebootDoc.to<JsonObject>();
     JsonObject rebootPost = rebootRoot["post"].to<JsonObject>();
     rebootPost["operationId"] = "requestSystemReboot";
     rebootPost["summary"] = "Request device reboot.";
+    HttpOpenApiSupport::addJsonResponse(rebootPost, "202", "Reboot request accepted.", "AcceptedEnvelope");
+    HttpOpenApiSupport::addProblemResponse(rebootPost, "409", "Reboot request conflict.");
 
     JsonDocument globalLightDoc;
     JsonObject globalLightRoot = globalLightDoc.to<JsonObject>();
     JsonObject globalLightGet = globalLightRoot["get"].to<JsonObject>();
     globalLightGet["operationId"] = "getSystemGlobalLight";
     globalLightGet["summary"] = "Get global light state.";
+    HttpOpenApiSupport::addJsonResponse(globalLightGet, "200", "Global light snapshot.", "GlobalLightSnapshot");
 
     JsonDocument globalLightPowerDoc;
     JsonObject globalLightPowerRoot = globalLightPowerDoc.to<JsonObject>();
     JsonObject globalLightPowerPut = globalLightPowerRoot["put"].to<JsonObject>();
     globalLightPowerPut["operationId"] = "setSystemGlobalLightPower";
     globalLightPowerPut["summary"] = "Set global light power state.";
-    globalLightPowerPut["requestBody"].to<JsonObject>()["required"] = true;
+    HttpOpenApiSupport::addJsonRequestBody(globalLightPowerPut, "GlobalLightPowerRequest");
+    HttpOpenApiSupport::addJsonResponse(globalLightPowerPut, "200", "Updated global light snapshot.",
+                                        "GlobalLightSnapshot");
+    HttpOpenApiSupport::addProblemResponse(globalLightPowerPut, "400", "Invalid global light power request.");
+    HttpOpenApiSupport::addProblemResponse(globalLightPowerPut, "409", "Global light power conflict.");
 
     JsonDocument globalBrightnessDoc;
     JsonObject globalBrightnessRoot = globalBrightnessDoc.to<JsonObject>();
     JsonObject globalBrightnessPut = globalBrightnessRoot["put"].to<JsonObject>();
     globalBrightnessPut["operationId"] = "setSystemGlobalBrightness";
     globalBrightnessPut["summary"] = "Set global brightness.";
-    globalBrightnessPut["requestBody"].to<JsonObject>()["required"] = true;
+    HttpOpenApiSupport::addJsonRequestBody(globalBrightnessPut, "GlobalBrightnessRequest");
+    HttpOpenApiSupport::addJsonResponse(globalBrightnessPut, "200", "Updated global light snapshot.",
+                                        "GlobalLightSnapshot");
+    HttpOpenApiSupport::addProblemResponse(globalBrightnessPut, "400", "Invalid global brightness request.");
+    HttpOpenApiSupport::addProblemResponse(globalBrightnessPut, "409", "Global brightness conflict.");
 
     JsonDocument hardwareDoc;
     JsonObject hardwareRoot = hardwareDoc.to<JsonObject>();
     JsonObject hardwareGet = hardwareRoot["get"].to<JsonObject>();
     hardwareGet["operationId"] = "getSystemHardware";
     hardwareGet["summary"] = "Get hardware resource availability.";
+    HttpOpenApiSupport::addJsonResponse(hardwareGet, "200", "Hardware resource snapshot.", "HardwareSnapshotResponse");
 
     const bool runtimeOk = accessor->registerRoute("/api/system/runtime", runtimeDoc);
     const bool shutdownOk = accessor->registerRoute("/api/system/runtime/shutdown", shutdownDoc);
@@ -326,8 +345,8 @@ bool HttpSystemController::registerOpenApi(IHttpOpenApiAccessor* accessor) const
     const bool globalLightPowerOk = accessor->registerRoute("/api/system/global-light/power", globalLightPowerDoc);
     const bool globalBrightnessOk = accessor->registerRoute("/api/system/global-light/brightness", globalBrightnessDoc);
     const bool hardwareOk = accessor->registerRoute("/api/system/hardware", hardwareDoc);
-    return runtimeOk && shutdownOk && rebootOk && globalLightOk && globalLightPowerOk && globalBrightnessOk &&
-           hardwareOk;
+    return schemasOk && runtimeOk && shutdownOk && rebootOk && globalLightOk && globalLightPowerOk &&
+           globalBrightnessOk && hardwareOk;
 }
 
 } // namespace PicoLED

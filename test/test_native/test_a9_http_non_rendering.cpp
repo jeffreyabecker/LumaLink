@@ -251,9 +251,17 @@ void test_http_openapi_accessor_merges_methods_and_components_into_composed_docu
     TEST_ASSERT_TRUE(accessor.registerRoute("/api/test", postRoute));
 
     JsonDocument component;
-    component["type"] = "object";
-    component["properties"].to<JsonObject>()["name"].to<JsonObject>()["type"] = "string";
+    JsonObject exampleOne = component["ExampleOne"].to<JsonObject>();
+    exampleOne["type"] = "object";
+    exampleOne["properties"].to<JsonObject>()["name"].to<JsonObject>()["type"] = "string";
     TEST_ASSERT_TRUE(accessor.registerComponent("schemas", component));
+
+    JsonDocument secondComponent;
+    JsonObject exampleTwo = secondComponent["ExampleTwo"].to<JsonObject>();
+    exampleTwo["type"] = "object";
+    exampleTwo["required"].to<JsonArray>().add("enabled");
+    exampleTwo["properties"].to<JsonObject>()["enabled"].to<JsonObject>()["type"] = "boolean";
+    TEST_ASSERT_TRUE(accessor.registerComponent("schemas", secondComponent));
 
     JsonDocument json;
     JsonObjectConst root = parseDocumentRoot(accessor.getComposedOpenApiDocument(), json);
@@ -261,7 +269,10 @@ void test_http_openapi_accessor_merges_methods_and_components_into_composed_docu
     assertPathMethodRegistered(paths, "/api/test", "get");
     assertPathMethodRegistered(paths, "/api/test", "post");
     TEST_ASSERT_TRUE(root["components"]["schemas"].is<JsonObjectConst>());
-    TEST_ASSERT_EQUAL_STRING("string", root["components"]["schemas"]["properties"]["name"]["type"] | "");
+    TEST_ASSERT_EQUAL_STRING("string", root["components"]["schemas"]["ExampleOne"]["properties"]["name"]["type"] | "");
+    TEST_ASSERT_EQUAL_STRING("boolean",
+                             root["components"]["schemas"]["ExampleTwo"]["properties"]["enabled"]["type"] | "");
+    TEST_ASSERT_EQUAL_STRING("enabled", root["components"]["schemas"]["ExampleTwo"]["required"][0] | "");
 }
 
 void test_non_rendering_openapi_registrations_cover_all_routes()
@@ -289,6 +300,27 @@ void test_non_rendering_openapi_registrations_cover_all_routes()
     assertPathMethodRegistered(paths, "/api/presets/value", "get");
     assertPathMethodRegistered(paths, "/api/presets/value", "put");
     assertPathMethodRegistered(paths, "/api/presets/value", "delete");
+
+    TEST_ASSERT_TRUE(root["components"]["schemas"]["ProblemResponse"].is<JsonObjectConst>());
+    TEST_ASSERT_TRUE(root["components"]["schemas"]["GlobalLightSnapshot"].is<JsonObjectConst>());
+    TEST_ASSERT_EQUAL_STRING("#/components/schemas/GlobalBrightnessRequest",
+                             paths["/api/system/global-light/brightness"]["put"]["requestBody"]["content"]
+                                  ["application/json"]["schema"]["$ref"] |
+                                 "");
+    TEST_ASSERT_EQUAL_STRING("#/components/schemas/GlobalLightSnapshot",
+                             paths["/api/system/global-light/brightness"]["put"]["responses"]["200"]["content"]
+                                  ["application/json"]["schema"]["$ref"] |
+                                 "");
+    TEST_ASSERT_EQUAL_STRING("#/components/schemas/AcceptedEnvelope",
+                             paths["/api/system/runtime/shutdown"]["post"]["responses"]["202"]["content"]
+                                  ["application/json"]["schema"]["$ref"] |
+                                 "");
+    TEST_ASSERT_EQUAL_STRING(
+        "#/components/schemas/PresetMutationRequest",
+        paths["/api/presets/value"]["put"]["requestBody"]["content"]["application/json"]["schema"]["$ref"] | "");
+    TEST_ASSERT_EQUAL_STRING(
+        "#/components/schemas/PresetMutationResponse",
+        paths["/api/presets/value"]["put"]["responses"]["200"]["content"]["application/json"]["schema"]["$ref"] | "");
 }
 
 static int runUnitySuite()

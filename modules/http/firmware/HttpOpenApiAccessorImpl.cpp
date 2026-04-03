@@ -168,9 +168,34 @@ bool HttpOpenApiAccessorImpl::registerRoute(const std::string& route, const Json
 
 bool HttpOpenApiAccessorImpl::registerComponent(const std::string& name, const JsonDocument& doc)
 {
+    const std::string contributionKey = std::string("component:") + name;
+    auto existing = contributions_.find(contributionKey);
+    if (existing != contributions_.end())
+    {
+        DynamicJsonDocument merged(existing->second.size() + measureJson(doc) + 512);
+        if (deserializeJson(merged, existing->second) != DeserializationError::Ok)
+        {
+            contributions_.erase(existing);
+        }
+        else
+        {
+            JsonObject targetRoot = merged.as<JsonObject>();
+            JsonObjectConst sourceRoot = doc.as<JsonObjectConst>();
+            for (JsonPairConst item : sourceRoot)
+            {
+                targetRoot[item.key()] = item.value();
+            }
+
+            std::string out;
+            serializeJson(merged, out);
+            existing->second = std::move(out);
+            return true;
+        }
+    }
+
     std::string out;
     serializeJson(doc, out);
-    return registerPathContribution(std::string("component:") + name, out);
+    return registerPathContribution(contributionKey, out);
 }
 
 } // namespace PicoLED
