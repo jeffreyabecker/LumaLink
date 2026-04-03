@@ -1,9 +1,7 @@
-import {
-  readExpiringSnapshotCache,
-  writeExpiringSnapshotCache,
-} from '@shell/storageSnapshotCache.js';
+import { StorageCache } from '@shell/storageCache.js';
 
-const PaletteManagementCacheKey = 'picoled:settings:palettes:snapshot:v1';
+const PaletteManagementCachePrefix = 'picoled:settings:palettes';
+const PaletteManagementCacheEntryKey = 'snapshot:v1';
 const PaletteManagementCacheTtlMs = 24 * 60 * 60 * 1000;
 
 function isValidPaletteRecord(record)
@@ -38,10 +36,18 @@ function isValidSnapshot(snapshot)
 
 export function readCachedPaletteManagementSnapshot(storage = globalThis.localStorage, now = Date.now())
 {
-  return readExpiringSnapshotCache(PaletteManagementCacheKey, isValidSnapshot, storage, now);
+  return new StorageCache(storage, PaletteManagementCachePrefix, {
+    ttlMs: PaletteManagementCacheTtlMs,
+    validator: isValidSnapshot,
+    getCurrentTime: () => now,
+  }).get(PaletteManagementCacheEntryKey);
 }
 
 export function writeCachedPaletteManagementSnapshot(snapshot, storage = globalThis.localStorage, now = Date.now())
 {
-  writeExpiringSnapshotCache(PaletteManagementCacheKey, PaletteManagementCacheTtlMs, snapshot, isValidSnapshot, storage, now);
+  return new StorageCache(storage, PaletteManagementCachePrefix, {
+    ttlMs: PaletteManagementCacheTtlMs,
+    validator: isValidSnapshot,
+    getCurrentTime: () => now,
+  }).set(PaletteManagementCacheEntryKey, snapshot);
 }

@@ -2,17 +2,17 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-  bindNavigationEnhancement,
-  bindFrameEnhancement as bindShellFrameEnhancement,
-  resolveBreakpoint as resolveShellBreakpoint,
-} from '../src/shell/navigation.js';
+  bindShellFrameController,
+  bindShellNavigation,
+  resolveShellBreakpoint,
+} from '../src/shell/components/navigationController.js';
 import {
   bindChromeEnhancement as bindShellChromeEnhancement,
   hydrateChrome as hydrateShellChrome,
-} from '../src/shell/service.js';
+} from '../src/shell/app.js';
 import {
-  createState as createShellChromeState,
-} from '../src/shell/state.js';
+  createShellState as createShellChromeState,
+} from '../src/shell/storeModel.js';
 import { enhance as enhanceShell } from '../src/shell/index.js';
 import { ActionDispatchEvent } from '../src/stateManager.js';
 
@@ -763,10 +763,10 @@ test('shell store emits typed dispatch events for shell subscribers', () => {
 });
 
 
-test('bindNavigationEnhancement marks pending navigation for other pages', () => {
+test('bindShellNavigation marks pending navigation for other pages', () => {
   const { document, navigationRoot, otherLink } = createDocumentStub();
   const context = enhanceShell(document);
-  bindNavigationEnhancement(context);
+  bindShellNavigation(context);
 
   let prevented = false;
   navigationRoot.listeners.click({
@@ -789,7 +789,7 @@ test('bindNavigationEnhancement marks pending navigation for other pages', () =>
 });
 
 
-test('bindNavigationEnhancement prevents redundant same-page navigation', () => {
+test('bindShellNavigation prevents redundant same-page navigation', () => {
   const { document, navigationRoot, currentLink } = createDocumentStub();
   const context = enhanceShell(document);
 
@@ -832,7 +832,6 @@ test('createShellChromeState derives initial shell chrome projection from shell 
 test('applyShellChromeState updates shell header and control strip nodes', () => {
   const { document, shellNodes } = createDocumentStub();
   const context = enhanceShell(document);
-
   context.store.dispatch('applyChromeState', {
     connectionLabel: 'Connected',
     connectionTone: 'success',
@@ -850,7 +849,7 @@ test('applyShellChromeState updates shell header and control strip nodes', () =>
   assert.equal(shellNodes.runtimeHealth.textContent, 'Runtime ready');
   assert.equal(shellNodes.controlAuthority.textContent, 'Local control active');
   assert.equal(shellNodes.controlAuthority.attrs['data-tone'], 'success');
-  assert.equal(shellNodes.connectionState.hidden, 'hidden');
+    assert.equal(shellNodes.connectionState.hidden, 'hidden');
   assert.equal(shellNodes.runtimeHealth.hidden, 'hidden');
   assert.equal(shellNodes.controlAuthority.hidden, 'hidden');
   assert.equal(shellNodes.statusGroup.hidden, undefined);
@@ -1030,12 +1029,12 @@ test('hydrateShellChrome applies fetched runtime and global light state', async 
 });
 
 
-test('bindShellFrameEnhancement toggles navigation on phone layouts', () => {
+test('bindShellFrameController toggles navigation on phone layouts', () => {
   const { document, navigationToggle, navigationDismiss } = createDocumentStub();
   document.defaultView.innerWidth = 640;
 
   const context = enhanceShell(document);
-  bindShellFrameEnhancement(context);
+  bindShellFrameController(context);
 
   navigationToggle.listeners.click();
   assert.equal(context.shellRoot.attrs['data-shell-frame-mode'], 'nav');
@@ -1047,12 +1046,12 @@ test('bindShellFrameEnhancement toggles navigation on phone layouts', () => {
 });
 
 
-test('bindShellFrameEnhancement routes the phone menu button to the navigation drawer', () => {
+test('bindShellFrameController routes the phone menu button to the navigation drawer', () => {
   const { document, phoneMoreToggle, navigationToggle } = createDocumentStub();
   document.defaultView.innerWidth = 640;
 
   const context = enhanceShell(document);
-  bindShellFrameEnhancement(context);
+  bindShellFrameController(context);
 
   phoneMoreToggle.listeners.click();
   assert.equal(context.shellRoot.attrs['data-shell-frame-mode'], 'nav');
@@ -1089,12 +1088,12 @@ test('menu destination clicks prevent redundant navigation for the current desti
 });
 
 
-test('bindShellFrameEnhancement toggles brightness and status dock panels on compact breakpoints', () => {
+test('bindShellFrameController toggles brightness and status dock panels on compact breakpoints', () => {
   const { document, shellNodes, dockPanelBrightness, dockPanelStatus, phoneMoreSurface } = createDocumentStub();
   document.defaultView.innerWidth = 640;
 
   const context = enhanceShell(document);
-  bindShellFrameEnhancement(context);
+  bindShellFrameController(context);
 
   shellNodes.dockBrightnessToggle.listeners.click();
   assert.equal(context.shellRoot.attrs['data-shell-frame-mode'], 'brightness');
@@ -1108,12 +1107,12 @@ test('bindShellFrameEnhancement toggles brightness and status dock panels on com
 });
 
 
-test('bindShellFrameEnhancement opens the brightness dock panel at tablet-sized compact breakpoints', () => {
+test('bindShellFrameController opens the brightness dock panel at tablet-sized compact breakpoints', () => {
   const { document, shellNodes, dockPanelBrightness, phoneMoreSurface } = createDocumentStub();
   document.defaultView.innerWidth = 960;
 
   const context = enhanceShell(document);
-  bindShellFrameEnhancement(context);
+  bindShellFrameController(context);
 
   shellNodes.dockBrightnessToggle.listeners.click();
 
@@ -1125,11 +1124,12 @@ test('bindShellFrameEnhancement opens the brightness dock panel at tablet-sized 
 });
 
 
-test('bindShellFrameEnhancement closes constrained navigation on escape and resize', () => {
+test('bindShellFrameController closes constrained navigation on escape and resize', () => {
   const { document, navigationToggle, phoneMoreToggle } = createDocumentStub();
   document.defaultView.innerWidth = 640;
 
   const context = enhanceShell(document);
+  bindShellFrameController(context);
   navigationToggle.listeners.click();
   assert.equal(context.shellRoot.attrs['data-shell-frame-mode'], 'nav');
   phoneMoreToggle.listeners.click();

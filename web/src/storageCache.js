@@ -1,10 +1,16 @@
-function hasStorageApi(storage)
+function hasBasicStorageApi(storage)
 {
   return Boolean(storage)
     && typeof storage.getItem === 'function'
     && typeof storage.setItem === 'function'
-    && typeof storage.removeItem === 'function'
-    && typeof storage.key === 'function';
+        && typeof storage.removeItem === 'function';
+}
+
+function hasEnumerableStorageApi(storage)
+{
+    return hasBasicStorageApi(storage)
+        && typeof storage.key === 'function'
+        && Number.isInteger(storage.length);
 }
 
 
@@ -20,7 +26,7 @@ export class StorageCache {
         }, options);
     }
     get(key){
-        if (!hasStorageApi(this.storage)) {
+        if (!hasBasicStorageApi(this.storage)) {
             return null;
         }
         const cacheKey = `${this.keyPrefix}:${key}`;
@@ -43,7 +49,7 @@ export class StorageCache {
         }
     }
     set(key, snapshot){
-        if (!hasStorageApi(this.storage)) {
+        if (!hasBasicStorageApi(this.storage)) {
             return false;
         }
         const cacheKey = `${this.keyPrefix}:${key}`;
@@ -60,7 +66,7 @@ export class StorageCache {
         }
     }
     delete(key){
-        if (!hasStorageApi(this.storage)) {
+        if (!hasBasicStorageApi(this.storage)) {
             return false;
         }
         const cacheKey = `${this.keyPrefix}:${key}`;
@@ -72,7 +78,7 @@ export class StorageCache {
         }   
     }
     clear(){
-        if (!hasStorageApi(this.storage)) {
+        if (!hasEnumerableStorageApi(this.storage)) {
             return false;
         }
         const prefix = `${this.keyPrefix}:`;

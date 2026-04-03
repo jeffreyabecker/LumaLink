@@ -1,9 +1,7 @@
-import {
-  readExpiringSnapshotCache,
-  writeExpiringSnapshotCache,
-} from '@shell/storageSnapshotCache.js';
+import { StorageCache } from '@shell/storageCache.js';
 
-const SceneManagementCacheKey = 'picoled:settings:scenes:snapshot:v1';
+const SceneManagementCachePrefix = 'picoled:settings:scenes';
+const SceneManagementCacheEntryKey = 'snapshot:v1';
 const SceneManagementCacheTtlMs = 24 * 60 * 60 * 1000;
 
 function isValidSceneRecord(record)
@@ -39,10 +37,18 @@ function isValidSnapshot(snapshot)
 
 export function readCachedSceneManagementSnapshot(storage = globalThis.localStorage, now = Date.now())
 {
-  return readExpiringSnapshotCache(SceneManagementCacheKey, isValidSnapshot, storage, now);
+  return new StorageCache(storage, SceneManagementCachePrefix, {
+    ttlMs: SceneManagementCacheTtlMs,
+    validator: isValidSnapshot,
+    getCurrentTime: () => now,
+  }).get(SceneManagementCacheEntryKey);
 }
 
 export function writeCachedSceneManagementSnapshot(snapshot, storage = globalThis.localStorage, now = Date.now())
 {
-  writeExpiringSnapshotCache(SceneManagementCacheKey, SceneManagementCacheTtlMs, snapshot, isValidSnapshot, storage, now);
+  return new StorageCache(storage, SceneManagementCachePrefix, {
+    ttlMs: SceneManagementCacheTtlMs,
+    validator: isValidSnapshot,
+    getCurrentTime: () => now,
+  }).set(SceneManagementCacheEntryKey, snapshot);
 }

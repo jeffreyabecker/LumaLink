@@ -1,23 +1,18 @@
 import { StateManager } from '../stateManager.js';
-import { bindRendering, render } from './storeDom.js';
+import { bindShellView } from './view.js';
 import {
-  createActions,
   createInitialState,
   normalizeFrameMode,
-  renderActions,
-} from './storeState.js';
+  renderActionKeys,
+} from './storeModel.js';
+import { createShellStoreActions } from './storeActions.js';
 
-export function createStore(context)
+export function createShellStore(app)
 {
-  const store = new StateManager(createInitialState(context), createActions(context));
+  const store = new StateManager(createInitialState(app), createShellStoreActions(app));
 
-  bindRendering(store, context, renderActions, normalizeFrameMode);
-  context.store = store;
+  bindShellView(store, app, renderActionKeys, normalizeFrameMode);
+  app.store = store;
   store.dispatch('bootstrap');
   return store;
-}
-
-export function dispatchAction(context, actionKey, payload)
-{
-  return (context.store ?? createStore(context)).dispatch(actionKey, payload);
 }

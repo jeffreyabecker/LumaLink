@@ -1,33 +1,18 @@
 import '../styles.css';
 
-import { bindChromeEnhancement, hydrateChrome } from './service.js';
-import { readContext } from './context.js';
-import {
-  bindNavigationEnhancement,
-  bindPhoneDestinationEnhancement,
-  bindFrameEnhancement,
-  initializeNavigationState,
-} from './navigation.js';
-import { createStore } from './store.js';
+import { ShellApp } from './app.js';
 
-export { readContext } from './context.js';
+export { ShellApp } from './app.js';
 
 export function enhance(documentRef = document)
 {
-  const context = readContext(documentRef);
-  if (!context)
+  const app = ShellApp.fromDocument(documentRef);
+  if (!app)
   {
     return null;
   }
 
-  createStore(context);
-  initializeNavigationState(context);
-  bindNavigationEnhancement(context);
-  bindPhoneDestinationEnhancement(context);
-  bindFrameEnhancement(context);
-  bindChromeEnhancement(context);
-  hydrateChrome(context);
-  return context;
+  return app.initialize();
 }
 
 if (typeof document !== 'undefined')

@@ -1,9 +1,7 @@
-import {
-  readExpiringSnapshotCache,
-  writeExpiringSnapshotCache,
-} from '@shell/storageSnapshotCache.js';
+import { StorageCache } from '@shell/storageCache.js';
 
-const OutputCapabilitiesCacheKey = 'picoled:settings:outputs:capabilities:v1';
+const OutputCapabilitiesCachePrefix = 'picoled:settings:outputs';
+const OutputCapabilitiesCacheEntryKey = 'capabilities:v1';
 const OutputCapabilitiesCacheTtlMs = 12 * 60 * 60 * 1000;
 
 function isValidSnapshot(snapshot)
@@ -17,10 +15,18 @@ function isValidSnapshot(snapshot)
 
 export function readCachedOutputCapabilities(storage = globalThis.localStorage, now = Date.now())
 {
-  return readExpiringSnapshotCache(OutputCapabilitiesCacheKey, isValidSnapshot, storage, now);
+  return new StorageCache(storage, OutputCapabilitiesCachePrefix, {
+    ttlMs: OutputCapabilitiesCacheTtlMs,
+    validator: isValidSnapshot,
+    getCurrentTime: () => now,
+  }).get(OutputCapabilitiesCacheEntryKey);
 }
 
 export function writeCachedOutputCapabilities(snapshot, storage = globalThis.localStorage, now = Date.now())
 {
-  writeExpiringSnapshotCache(OutputCapabilitiesCacheKey, OutputCapabilitiesCacheTtlMs, snapshot, isValidSnapshot, storage, now);
+  return new StorageCache(storage, OutputCapabilitiesCachePrefix, {
+    ttlMs: OutputCapabilitiesCacheTtlMs,
+    validator: isValidSnapshot,
+    getCurrentTime: () => now,
+  }).set(OutputCapabilitiesCacheEntryKey, snapshot);
 }

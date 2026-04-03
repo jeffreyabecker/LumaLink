@@ -1,47 +1,7 @@
-import { StorageCache } from '../storageCache.js';
-
 const RuntimeStatusEndpoint = '/api/system/runtime';
 const GlobalLightEndpoint = '/api/system/global-light';
-const GlobalLightCachePrefix = 'picoled:shell';
-const GlobalLightCacheEntryKey = 'global-light:v1';
-const GlobalLightCacheTtlMs = 30 * 1000;
 
-function isValidGlobalLightSnapshot(snapshot)
-{
-  return Boolean(snapshot)
-    && typeof snapshot === 'object'
-    && typeof snapshot.power === 'string'
-    && Number.isFinite(snapshot.brightness)
-    && typeof snapshot.brightnessRange === 'object'
-    && Number.isFinite(snapshot.brightnessRange?.min)
-    && Number.isFinite(snapshot.brightnessRange?.max)
-    && (!('schemaVersion' in snapshot) || Number.isInteger(snapshot.schemaVersion))
-    && (!('stateVersion' in snapshot) || Number.isInteger(snapshot.stateVersion));
-}
-
-export function readCachedGlobalLight(storage = globalThis.sessionStorage, now = Date.now())
-{
-  const cache = new StorageCache(storage, GlobalLightCachePrefix, {
-    ttlMs: GlobalLightCacheTtlMs,
-    validator: isValidGlobalLightSnapshot,
-    getCurrentTime: () => now,
-  });
-
-  return cache.get(GlobalLightCacheEntryKey);
-}
-
-export function writeCachedGlobalLight(snapshot, storage = globalThis.sessionStorage, now = Date.now())
-{
-  const cache = new StorageCache(storage, GlobalLightCachePrefix, {
-    ttlMs: GlobalLightCacheTtlMs,
-    validator: isValidGlobalLightSnapshot,
-    getCurrentTime: () => now,
-  });
-
-  cache.set(GlobalLightCacheEntryKey, snapshot);
-}
-
-export function deriveDiagnostics({ runtimeStatus = null, runtimeError = null, globalLight = null, globalLightError = null } = {})
+export function deriveChromeDiagnostics({ runtimeStatus = null, runtimeError = null, globalLight = null, globalLightError = null } = {})
 {
   const degradedReasons = Array.isArray(runtimeStatus?.degradedReasons)
     ? runtimeStatus.degradedReasons.filter((reason) => typeof reason === 'string' && reason.length > 0)
@@ -115,9 +75,9 @@ export function deriveDiagnostics({ runtimeStatus = null, runtimeError = null, g
   };
 }
 
-export function createOverview({ runtimeStatus = null, runtimeError = null, globalLight = null, globalLightError = null } = {})
+export function createChromeSnapshot({ runtimeStatus = null, runtimeError = null, globalLight = null, globalLightError = null } = {})
 {
-  const diagnostics = deriveDiagnostics({ runtimeStatus, runtimeError, globalLight, globalLightError });
+  const diagnostics = deriveChromeDiagnostics({ runtimeStatus, runtimeError, globalLight, globalLightError });
   const partial = !!(runtimeError || globalLightError);
   const notifications = [];
   const freshness = {

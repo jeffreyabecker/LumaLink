@@ -1,32 +1,11 @@
-function setElementText(element, value)
+export function formatBrightnessPercent(brightness, max)
 {
-  if (!element)
+  if (typeof brightness !== 'number' || typeof max !== 'number' || max <= 0)
   {
-    return;
+    return '0%';
   }
 
-  element.textContent = value;
-}
-
-function setHidden(element, hidden)
-{
-  if (!element)
-  {
-    return;
-  }
-
-  if (hidden)
-  {
-    element.setAttribute?.('hidden', 'hidden');
-    return;
-  }
-
-  element.removeAttribute?.('hidden');
-}
-
-function setTone(element, tone)
-{
-  element?.setAttribute?.('data-tone', tone);
+  return `${Math.round((brightness / max) * 100)}%`;
 }
 
 function hasStatusAlert(state)
@@ -39,17 +18,7 @@ function hasStatusAlert(state)
   return (state.notifications ?? []).some((notification) => notification?.level === 'warning' || notification?.level === 'error');
 }
 
-export function formatBrightnessPercent(brightness, max)
-{
-  if (typeof brightness !== 'number' || typeof max !== 'number' || max <= 0)
-  {
-    return '0%';
-  }
-
-  return `${Math.round((brightness / max) * 100)}%`;
-}
-
-function createCompactStatusSummary(context, state)
+function createCompactStatusSummary(app, state)
 {
   const brightnessText = formatBrightnessPercent(state.brightness, state.brightnessMax);
   let powerSummary = 'Light unavailable';
@@ -83,17 +52,17 @@ function shouldShowAuthorityPill(state)
   return state.statusLevel !== 'healthy' || state.overrideVisible;
 }
 
-function hasHealthyStatusSummary(context, state)
+function hasHealthyStatusSummary(app, state)
 {
   return state.statusLevel === 'healthy'
-    && context.shellRoot.getAttribute('data-shell-status-density') !== 'compact'
+    && app.shellRoot.getAttribute('data-shell-status-density') !== 'compact'
     && typeof state.statusSummary === 'string'
     && state.statusSummary.length > 0;
 }
 
-function shouldShowStatusGroup(context, state)
+function shouldShowStatusGroup(app, state)
 {
-  return hasHealthyStatusSummary(context, state)
+  return hasHealthyStatusSummary(app, state)
     || shouldShowConnectionPill(state)
     || shouldShowRuntimePill(state)
     || shouldShowAuthorityPill(state);
@@ -126,7 +95,7 @@ function resolveFullStatusSummary(state)
     .join(' · ');
 }
 
-function resolveStatusLevel(state)
+export function resolveStatusLevel(state)
 {
   if (state.connectionTone === 'danger' || state.runtimeTone === 'danger' || state.overrideTone === 'danger')
   {
@@ -171,7 +140,15 @@ export function resolveRuntimeHealth(runtimeStatus)
   return { label: 'Runtime starting', tone: 'loading' };
 }
 
-function createProjection(context, state)
+export function resolveShellState(state)
+{
+  const resolvedState = { ...(state ?? {}) };
+  resolvedState.statusLevel = resolveStatusLevel(resolvedState);
+  resolvedState.statusSummary = resolveFullStatusSummary(resolvedState);
+  return resolvedState;
+}
+
+export function createShellProjection(app, state)
 {
   const brightnessText = formatBrightnessPercent(state.brightness, state.brightnessMax);
   const powerAvailable = state.power === 'on' || state.power === 'off';
@@ -199,10 +176,10 @@ function createProjection(context, state)
     status: {
       level: state.statusLevel,
       summary: state.statusSummary,
-      compactSummary: createCompactStatusSummary(context, state),
+      compactSummary: createCompactStatusSummary(app, state),
       compactVisible: false,
-      groupVisible: shouldShowStatusGroup(context, state),
-      hasSummary: hasHealthyStatusSummary(context, state),
+      groupVisible: shouldShowStatusGroup(app, state),
+      hasSummary: hasHealthyStatusSummary(app, state),
       alert: hasStatusAlert(state),
       dockValue: state.statusLevel === 'healthy' ? 'Ready' : 'Alert',
       dockTitle: `Status: ${state.statusSummary}`,
@@ -223,72 +200,4 @@ function createProjection(context, state)
       dockTitle: `Brightness ${brightnessText}`,
     },
   };
-}
-
-export function createState()
-{
-  return {
-    connectionLabel: 'Connecting',
-    connectionTone: 'loading',
-    runtimeLabel: 'Waiting for runtime',
-    runtimeTone: 'loading',
-    power: 'unknown',
-    brightness: 0,
-    brightnessMin: 0,
-    brightnessMax: 255,
-    brightnessEnabled: false,
-    statusLevel: 'loading',
-    statusSummary: 'Connecting',
-    overrideVisible: false,
-    overrideTone: 'success',
-    overrideSummary: 'Local control active',
-    freshnessLevel: 'fresh',
-    freshnessSummary: 'Shell state live',
-    refreshStrategy: 'polling',
-    refreshIntervalMs: 15000,
-    staleAfterMs: 30000,
-    notifications: [],
-  };
-}
-
-export function renderState(context, state)
-{
-  const resolvedState = {
-    ...createState(),
-    ...(state ?? {}),
-  };
-
-  resolvedState.statusLevel = resolveStatusLevel(resolvedState);
-  resolvedState.statusSummary = resolveFullStatusSummary(resolvedState);
-  context.state = resolvedState;
-
-  const projection = createProjection(context, resolvedState);
-  setElementText(context.connectionState, projection.connection.label);
-  setTone(context.connectionState, projection.connection.tone);
-  setHidden(context.connectionState, !projection.connection.visible);
-  setElementText(context.dockConnectionState, projection.connection.label);
-  setTone(context.dockConnectionState, projection.connection.tone);
-  setElementText(context.runtimeHealth, projection.runtime.label);
-  setTone(context.runtimeHealth, projection.runtime.tone);
-  setHidden(context.runtimeHealth, !projection.runtime.visible);
-  setElementText(context.dockRuntimeHealth, projection.runtime.label);
-  setTone(context.dockRuntimeHealth, projection.runtime.tone);
-  setElementText(context.controlAuthority, projection.authority.label);
-  setTone(context.controlAuthority, projection.authority.tone);
-  setHidden(context.controlAuthority, !projection.authority.visible);
-  setElementText(context.dockControlAuthority, projection.authority.label);
-  setTone(context.dockControlAuthority, projection.authority.tone);
-  setElementText(context.compactSummary, projection.status.compactSummary);
-  setElementText(context.dockStatusSummary, projection.status.summary);
-  setElementText(context.dockStatusValue, projection.status.dockValue);
-  setHidden(context.compactSummary, !projection.status.compactVisible);
-  setHidden(context.statusGroup, !projection.status.groupVisible);
-  context.shellRoot.setAttribute('data-shell-status-level', projection.status.level);
-  context.shellRoot.setAttribute('data-shell-freshness-level', resolvedState.freshnessLevel);
-  context.shellRoot.setAttribute('data-shell-status-summary', projection.status.summary);
-  context.shellRoot.setAttribute('data-shell-has-status-summary', projection.status.hasSummary ? 'true' : 'false');
-  context.globalLightControls?.applyProjection(projection);
-  context.notificationsHost?.setNotifications(resolvedState.notifications ?? []);
-  context.compactDock?.applyProjection(projection, resolvedState.notifications ?? []);
-  return resolvedState;
 }

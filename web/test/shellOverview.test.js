@@ -2,11 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-  createOverview as createShellOverview,
-  deriveDiagnostics as deriveShellDiagnostics,
+  createChromeSnapshot,
+  deriveChromeDiagnostics,
+} from '../src/shell/chromeSnapshot.js';
+import {
   readCachedGlobalLight as readCachedShellGlobalLight,
   writeCachedGlobalLight as writeCachedShellGlobalLight,
-} from '../src/shell/overview.js';
+} from '../src/shell/chromeCache.js';
 
 function createStorageStub()
 {
@@ -38,7 +40,7 @@ function createStorageStub()
 
 
 test('deriveShellDiagnostics reports degraded runtime state from existing runtime status reads', () => {
-  const diagnostics = deriveShellDiagnostics({
+  const diagnostics = deriveChromeDiagnostics({
     runtimeStatus: {
       degraded: true,
       degradedReasons: ['External controller is active.'],
@@ -59,7 +61,7 @@ test('deriveShellDiagnostics reports degraded runtime state from existing runtim
 
 
 test('createShellOverview flags partial hydration when one existing shell read fails', () => {
-  const overview = createShellOverview({
+  const overview = createChromeSnapshot({
     runtimeStatus: {
       lifecycleState: 'Running',
       ready: true,
@@ -128,7 +130,7 @@ test('readCachedShellGlobalLight expires stale cached snapshots', () => {
 
 
 test('createShellOverview carries derived diagnostics for runtime failures', () => {
-  const diagnostics = createShellOverview({
+  const diagnostics = createChromeSnapshot({
     runtimeError: new Error('runtime unavailable'),
     globalLight: {
       power: 'on',
