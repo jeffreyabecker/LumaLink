@@ -272,14 +272,14 @@ bool HttpModule::ensureNonRenderingRoutes(ServiceRegistry& services)
         presetController_ = std::make_unique<HttpPresetController>(*presetService_);
     }
 
-    if (openApiController_ == nullptr)
-    {
-        openApiController_ = std::make_unique<HttpOpenApiController>();
-    }
-
     if (openApiAccessor_ == nullptr)
     {
         openApiAccessor_ = std::make_unique<HttpOpenApiAccessorImpl>();
+    }
+
+    if (openApiController_ == nullptr)
+    {
+        openApiController_ = std::make_unique<HttpOpenApiController>(openApiAccessor_.get());
     }
 
     if (!openApiController_->registerRoutes(server_->cfg()) || !systemController_->registerRoutes(server_->cfg()) ||

@@ -1,6 +1,7 @@
 #include "modules/http/firmware/HttpOpenApiController.h"
-
 #include "modules/http/firmware/generated/HttpOpenApiDocument.h"
+
+#include <ArduinoJson.h>
 
 namespace PicoLED
 {
@@ -15,6 +16,15 @@ using GetWithoutParams = HttpServerAdvanced::GetRequest::InvocationWithoutParams
 
 HttpServerAdvanced::HandlerResult HttpOpenApiController::getOpenApiDocument() const
 {
+    if (accessor_ != nullptr) {
+        std::string composed = accessor_->getComposedOpenApiDocument();
+        return HttpServerAdvanced::HandlerResult::responseResult(
+            HttpServerAdvanced::StringResponse::create(HttpServerAdvanced::HttpStatus::Ok(),
+                                                      std::string_view{"application/json"},
+                                                      std::string_view{composed.data(), composed.size()}));
+    }
+
+    // Fallback to emitted document if accessor not provided.
     return HttpServerAdvanced::HandlerResult::responseResult(HttpServerAdvanced::StringResponse::create(
         HttpServerAdvanced::HttpStatus::Ok(), std::string_view{"application/json"}, HttpOpenApiDocumentJson));
 }
