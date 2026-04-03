@@ -6,7 +6,10 @@
 
 #include "kernel/Tasks.h"
 #include "kernel/RenderingManager.h"
+#include "modules/http/firmware/HttpRenderingMutationController.h"
 #include "modules/http/firmware/HttpRenderingRoutes.h"
+#include "modules/http/firmware/HttpRenderingReadController.h"
+#include "modules/http/firmware/HttpRenderingServices.h"
 #include "observability/Logger.h"
 #include "platform/IHttpServer.h"
 #include "platform/ITransportFactory.h"
@@ -52,6 +55,8 @@ HttpModule::HttpModule() : Module(ModuleName, HttpModuleRank, false)
 {
 }
 
+HttpModule::~HttpModule() = default;
+
 bool HttpModule::initialize(ServiceRegistry& services)
 {
     refreshDependencies(services);
@@ -72,15 +77,9 @@ bool HttpModule::configure(ServiceRegistry& services)
         return false;
     }
 
-    if (!renderingRoutesRegistered_)
+    if (!ensureRenderingRoutes(services))
     {
-        if (renderingManager_ == nullptr || outputFactory_ == nullptr ||
-            !registerRenderingHttpRoutes(services, server_->cfg()))
-        {
-            return false;
-        }
-
-        renderingRoutesRegistered_ = true;
+        return false;
     }
 
     publishServices(services);
@@ -126,6 +125,10 @@ void HttpModule::shutdown(ServiceRegistry& services)
         serverStarted_ = false;
     }
 
+    renderingMutationController_.reset();
+    renderingReadController_.reset();
+    renderingMutationService_.reset();
+    renderingReadService_.reset();
     server_.reset();
     renderingRoutesRegistered_ = false;
     publishServices(services);
@@ -154,6 +157,48 @@ bool HttpModule::ensureServer(ServiceRegistry& services)
 
     server_ = std::make_unique<FriendlyHttpServer>(std::move(transport));
     publishServices(services);
+    return true;
+}
+
+bool HttpModule::ensureRenderingRoutes(ServiceRegistry& services)
+{
+    if (renderingRoutesRegistered_)
+    {
+        return true;
+    }
+
+    refreshDependencies(services);
+    if (renderingManager_ == nullptr || outputFactory_ == nullptr || server_ == nullptr)
+    {
+        return false;
+    }
+
+    if (renderingReadService_ == nullptr)
+    {
+        renderingReadService_ = std::make_unique<HttpRenderingReadService>(*renderingManager_, *outputFactory_);
+    }
+
+    if (renderingMutationService_ == nullptr)
+    {
+        renderingMutationService_ = std::make_unique<HttpRenderingMutationService>(*renderingManager_);
+    }
+
+    if (renderingReadController_ == nullptr)
+    {
+        renderingReadController_ = std::make_unique<HttpRenderingReadController>(*renderingReadService_);
+    }
+
+    if (renderingMutationController_ == nullptr)
+    {
+        renderingMutationController_ = std::make_unique<HttpRenderingMutationController>(*renderingMutationService_);
+    }
+
+    if (!registerRenderingHttpRoutes(*renderingReadController_, *renderingMutationController_, server_->cfg()))
+    {
+        return false;
+    }
+
+    renderingRoutesRegistered_ = true;
     return true;
 }
 

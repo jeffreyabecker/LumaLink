@@ -1,6 +1,6 @@
 #pragma once
 
-#include "kernel/RenderingManager.h"
+#include "modules/http/firmware/HttpRenderingServices.h"
 #include "platform/IHttpServer.h"
 
 namespace PicoLED
@@ -9,7 +9,7 @@ namespace PicoLED
 class HttpRenderingMutationController
 {
   public:
-    explicit HttpRenderingMutationController(RenderingManager& renderingManager);
+    explicit HttpRenderingMutationController(const HttpRenderingMutationService& service);
 
     [[nodiscard]] HttpServerAdvanced::HandlerResult deleteOutput(std::string_view outputKey) const;
     [[nodiscard]] HttpServerAdvanced::HandlerResult upsertOutput(JsonDocument&& body) const;
@@ -38,7 +38,7 @@ class HttpRenderingMutationController
     [[nodiscard]] bool registerRoutes(HttpServerConfig& httpConfig);
 
   private:
-    RenderingManager& renderingManager_;
+    const HttpRenderingMutationService& service_;
 };
 
 } // namespace PicoLED

@@ -1,11 +1,15 @@
 #pragma once
 
-#include "module/ServiceRegistry.h"
 #include "platform/IHttpServer.h"
 
 namespace PicoLED
 {
 
-[[nodiscard]] bool registerRenderingHttpRoutes(ServiceRegistry& services, HttpServerConfig& httpConfig);
+class HttpRenderingMutationController;
+class HttpRenderingReadController;
+
+[[nodiscard]] bool registerRenderingHttpRoutes(HttpRenderingReadController& readController,
+											   HttpRenderingMutationController& mutationController,
+											   HttpServerConfig& httpConfig);
 
 } // namespace PicoLED

@@ -11,6 +11,7 @@
 #include "HostFsFixture.h"
 #include "modules/http/firmware/HttpRenderingMutationController.h"
 #include "modules/http/firmware/HttpRenderingReadController.h"
+#include "modules/http/firmware/HttpRenderingServices.h"
 #include "observability/Logger.h"
 #include "platform/native/NativeTaskRuntime.h"
 #include "test/support/include/OutputTestBuilders.h"
@@ -43,7 +44,7 @@ class HttpRenderingTestFixture
     HttpRenderingTestFixture()
         : logger_(), app_(AppDependencies{logger_, hostFs_.filesystem(), hostFs_.configRoot().c_str(), &taskRuntime_,
                                           nullptr, 0}),
-          readController_(nullptr), mutationController_(nullptr)
+          readService_(nullptr), mutationService_(nullptr), readController_(nullptr), mutationController_(nullptr)
     {
         logger_.setSink(PicoLED::nilLogSink);
     }
@@ -53,14 +54,18 @@ class HttpRenderingTestFixture
         TEST_ASSERT_TRUE(hostFs_.filesystem().mkdir(hostFs_.configRoot()));
         app_.setUp();
         seedRenderingTopology();
-        readController_ = std::make_unique<HttpRenderingReadController>(app_.renderingManager(), app_.outputFactory());
-        mutationController_ = std::make_unique<HttpRenderingMutationController>(app_.renderingManager());
+        readService_ = std::make_unique<PicoLED::HttpRenderingReadService>(app_.renderingManager(), app_.outputFactory());
+        mutationService_ = std::make_unique<PicoLED::HttpRenderingMutationService>(app_.renderingManager());
+        readController_ = std::make_unique<HttpRenderingReadController>(*readService_);
+        mutationController_ = std::make_unique<HttpRenderingMutationController>(*mutationService_);
     }
 
     void tearDown()
     {
         mutationController_.reset();
         readController_.reset();
+        mutationService_.reset();
+        readService_.reset();
     }
 
     [[nodiscard]] HttpRenderingReadController& readController() const
@@ -104,6 +109,8 @@ class HttpRenderingTestFixture
     HostFsFixture hostFs_;
     NativeTaskRuntime taskRuntime_{};
     App app_;
+    std::unique_ptr<PicoLED::HttpRenderingReadService> readService_;
+    std::unique_ptr<PicoLED::HttpRenderingMutationService> mutationService_;
     std::unique_ptr<HttpRenderingReadController> readController_;
     std::unique_ptr<HttpRenderingMutationController> mutationController_;
 };

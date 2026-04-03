@@ -1,8 +1,7 @@
 #pragma once
 
-#include "kernel/RenderingManager.h"
+#include "modules/http/firmware/HttpRenderingServices.h"
 #include "platform/IHttpServer.h"
-#include "render/OutputFactory.h"
 
 namespace PicoLED
 {
@@ -10,7 +9,7 @@ namespace PicoLED
 class HttpRenderingReadController
 {
   public:
-    HttpRenderingReadController(RenderingManager& renderingManager, OutputFactory& outputFactory);
+    explicit HttpRenderingReadController(const HttpRenderingReadService& service);
 
     [[nodiscard]] HttpServerAdvanced::HandlerResult getOutputCapabilities() const;
     [[nodiscard]] HttpServerAdvanced::HandlerResult listOutputs() const;
@@ -23,8 +22,7 @@ class HttpRenderingReadController
     [[nodiscard]] bool registerRoutes(HttpServerConfig& httpConfig);
 
   private:
-    RenderingManager& renderingManager_;
-    OutputFactory& outputFactory_;
+    const HttpRenderingReadService& service_;
 };
 
 } // namespace PicoLED

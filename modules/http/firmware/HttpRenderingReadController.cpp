@@ -1,7 +1,5 @@
 #include "modules/http/firmware/HttpRenderingReadController.h"
 
-#include <string>
-
 #include "modules/http/firmware/HttpRenderingSerialization.h"
 
 #include <httpadv/v1/routing/HandlerMatcher.h>
@@ -21,26 +19,27 @@ using namespace HttpRenderingSerialization;
 
 } // namespace
 
-HttpRenderingReadController::HttpRenderingReadController(RenderingManager& renderingManager,
-                                                         OutputFactory& outputFactory)
-    : renderingManager_(renderingManager), outputFactory_(outputFactory)
+HttpRenderingReadController::HttpRenderingReadController(const HttpRenderingReadService& service)
+    : service_(service)
 {
 }
 
 HttpServerAdvanced::HandlerResult HttpRenderingReadController::getOutputCapabilities() const
 {
-    return jsonResponse(HttpServerAdvanced::HttpStatus::Ok(), makeOutputCapabilitiesDocument(outputFactory_));
+    return jsonResponse(HttpServerAdvanced::HttpStatus::Ok(), makeOutputCapabilitiesDocument(service_.outputFactory()));
 }
 
 HttpServerAdvanced::HandlerResult HttpRenderingReadController::listOutputs() const
 {
+    const HttpRenderingOutputsView outputsView = service_.listOutputs();
+
     JsonDocument response;
     JsonObject root = response.to<JsonObject>();
     root["schemaVersion"] = HttpApiSchemaVersion;
-    root["stateVersion"] = renderingManager_.stateVersion();
+    root["stateVersion"] = outputsView.stateVersion;
 
     JsonArray outputs = root["outputs"].to<JsonArray>();
-    for (const OutputDefinition& output : renderingManager_.outputsConfig().outputs)
+    for (const OutputDefinition& output : outputsView.outputs)
     {
         JsonObject outputJson = outputs.add<JsonObject>();
         writeOutputDefinition(outputJson, output);
@@ -51,8 +50,8 @@ HttpServerAdvanced::HandlerResult HttpRenderingReadController::listOutputs() con
 
 HttpServerAdvanced::HandlerResult HttpRenderingReadController::getOutput(std::string_view outputKey) const
 {
-    const OutputDefinition* output = findOutput(renderingManager_, outputKey);
-    if (output == nullptr)
+    const HttpRenderingLookupResult<OutputDefinition> output = service_.findOutput(outputKey);
+    if (output.outcome != HttpRenderingLookupOutcome::Ok || output.value == nullptr)
     {
         return problemResponse(HttpServerAdvanced::HttpStatus::NotFound(), "not_found",
                                "Requested output definition was not found");
@@ -61,16 +60,16 @@ HttpServerAdvanced::HandlerResult HttpRenderingReadController::getOutput(std::st
     JsonDocument response;
     JsonObject root = response.to<JsonObject>();
     root["schemaVersion"] = HttpApiSchemaVersion;
-    root["stateVersion"] = renderingManager_.stateVersion();
+    root["stateVersion"] = output.stateVersion;
     JsonObject outputJson = root["output"].to<JsonObject>();
-    writeOutputDefinition(outputJson, *output);
+    writeOutputDefinition(outputJson, *output.value);
     return jsonResponse(HttpServerAdvanced::HttpStatus::Ok(), std::move(response));
 }
 
 HttpServerAdvanced::HandlerResult HttpRenderingReadController::getSegmentDefinition(std::string_view segmentKey) const
 {
-    const SegmentDefinitionConfig* segment = findSegmentDefinition(renderingManager_, segmentKey);
-    if (segment == nullptr)
+    const HttpRenderingLookupResult<SegmentDefinitionConfig> segment = service_.findSegmentDefinition(segmentKey);
+    if (segment.outcome != HttpRenderingLookupOutcome::Ok || segment.value == nullptr)
     {
         return problemResponse(HttpServerAdvanced::HttpStatus::NotFound(), "not_found",
                                "Requested segment definition was not found");
@@ -79,21 +78,23 @@ HttpServerAdvanced::HandlerResult HttpRenderingReadController::getSegmentDefinit
     JsonDocument response;
     JsonObject root = response.to<JsonObject>();
     root["schemaVersion"] = HttpApiSchemaVersion;
-    root["stateVersion"] = renderingManager_.stateVersion();
+    root["stateVersion"] = segment.stateVersion;
     JsonObject segmentJson = root["segment"].to<JsonObject>();
-    writeSegmentDefinition(segmentJson, *segment);
+    writeSegmentDefinition(segmentJson, *segment.value);
     return jsonResponse(HttpServerAdvanced::HttpStatus::Ok(), std::move(response));
 }
 
 HttpServerAdvanced::HandlerResult HttpRenderingReadController::listSegmentStates() const
 {
+    const HttpRenderingSegmentStatesView segmentStates = service_.listSegmentStates();
+
     JsonDocument response;
     JsonObject root = response.to<JsonObject>();
     root["schemaVersion"] = HttpApiSchemaVersion;
-    root["stateVersion"] = effectiveStateVersion(renderingManager_);
+    root["stateVersion"] = segmentStates.stateVersion;
 
     JsonArray segments = root["segments"].to<JsonArray>();
-    for (const ConfiguredRenderSegmentState& segment : renderingManager_.effectiveSegments())
+    for (const ConfiguredRenderSegmentState& segment : segmentStates.segments)
     {
         JsonObject segmentJson = segments.add<JsonObject>();
         writeSegmentState(segmentJson, segment);
@@ -104,24 +105,26 @@ HttpServerAdvanced::HandlerResult HttpRenderingReadController::listSegmentStates
 
 HttpServerAdvanced::HandlerResult HttpRenderingReadController::getSegmentsOverview() const
 {
+    const HttpRenderingSegmentDefinitionsView definitions = service_.listSegmentDefinitions();
+
     JsonDocument response;
     JsonObject root = response.to<JsonObject>();
     root["schemaVersion"] = HttpApiSchemaVersion;
-    root["stateVersion"] = effectiveStateVersion(renderingManager_);
+    root["stateVersion"] = definitions.stateVersion;
 
     JsonArray segments = root["segments"].to<JsonArray>();
-    for (const SegmentDefinitionConfig& definition : renderingManager_.segmentConfig().segments)
+    for (const SegmentDefinitionConfig& definition : definitions.definitions)
     {
         JsonObject item = segments.add<JsonObject>();
         JsonObject segmentJson = item["segment"].to<JsonObject>();
         writeSegmentDefinition(segmentJson, definition);
 
-        const ConfiguredRenderSegmentState* activeState = findEffectiveSegment(renderingManager_, definition.key);
-        item["active"] = activeState != nullptr;
-        if (activeState != nullptr)
+        const HttpRenderingLookupResult<ConfiguredRenderSegmentState> activeState = service_.findSegmentState(definition.key);
+        item["active"] = activeState.outcome == HttpRenderingLookupOutcome::Ok && activeState.value != nullptr;
+        if (activeState.value != nullptr)
         {
             JsonObject activeStateJson = item["activeState"].to<JsonObject>();
-            writeSegmentState(activeStateJson, *activeState);
+            writeSegmentState(activeStateJson, *activeState.value);
         }
     }
 
@@ -130,8 +133,8 @@ HttpServerAdvanced::HandlerResult HttpRenderingReadController::getSegmentsOvervi
 
 HttpServerAdvanced::HandlerResult HttpRenderingReadController::getSegmentState(std::string_view segmentKey) const
 {
-    const ConfiguredRenderSegmentState* segment = findEffectiveSegment(renderingManager_, segmentKey);
-    if (segment == nullptr)
+    const HttpRenderingLookupResult<ConfiguredRenderSegmentState> segment = service_.findSegmentState(segmentKey);
+    if (segment.outcome != HttpRenderingLookupOutcome::Ok || segment.value == nullptr)
     {
         return problemResponse(HttpServerAdvanced::HttpStatus::NotFound(), "not_found",
                                "Requested segment state was not found");
@@ -140,9 +143,9 @@ HttpServerAdvanced::HandlerResult HttpRenderingReadController::getSegmentState(s
     JsonDocument response;
     JsonObject root = response.to<JsonObject>();
     root["schemaVersion"] = HttpApiSchemaVersion;
-    root["stateVersion"] = effectiveStateVersion(renderingManager_);
+    root["stateVersion"] = segment.stateVersion;
     JsonObject segmentJson = root["segment"].to<JsonObject>();
-    writeSegmentState(segmentJson, *segment);
+    writeSegmentState(segmentJson, *segment.value);
     return jsonResponse(HttpServerAdvanced::HttpStatus::Ok(), std::move(response));
 }
 
