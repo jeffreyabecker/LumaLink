@@ -31,7 +31,61 @@ std::string HttpOpenApiAccessorImpl::getComposedOpenApiDocument() const
 {
     // For now, return the emitted document verbatim. Contributions are
     // stored and may be merged in a follow-up change.
-    return std::string(HttpOpenApiDocumentJson);
+    std::lock_guard<std::mutex> lk(mtx_);
+
+    // Estimate capacity: base document size + contributions.
+    size_t baseLen = strlen(HttpOpenApiDocumentJson);
+    size_t contribLen = 0;
+    for (const auto &kv : contributions_) {
+        contribLen += kv.second.size();
+    }
+
+    size_t cap = baseLen + contribLen * 2 + 2048;
+    DynamicJsonDocument doc(cap);
+
+    // Parse base document.
+    DeserializationError err = deserializeJson(doc, HttpOpenApiDocumentJson);
+    if (err) {
+        // Fall back to returning the raw emitted document on parse error.
+        return std::string(HttpOpenApiDocumentJson);
+    }
+
+    // Ensure paths and components objects exist.
+    if (!doc.containsKey("paths")) {
+        doc.createNestedObject("paths");
+    }
+    if (!doc.containsKey("components")) {
+        doc.createNestedObject("components");
+    }
+
+    // Merge contributions: stored path fragments are either paths or prefixed components.
+    for (const auto &kv : contributions_) {
+        const std::string &key = kv.first;
+        const std::string &value = kv.second;
+
+        if (key.rfind("component:", 0) == 0) {
+            // component:<name>
+            std::string name = key.substr(strlen("component:"));
+            DynamicJsonDocument tmp(value.size() + 256);
+            if (deserializeJson(tmp, value) == DeserializationError::Ok) {
+                // Merge under components[name]
+                JsonVariant target = doc["components"][name];
+                target.set(tmp.as<JsonVariant>());
+            }
+        } else {
+            // treat as path contribution
+            DynamicJsonDocument tmp(value.size() + 256);
+            if (deserializeJson(tmp, value) == DeserializationError::Ok) {
+                // Overwrite or set doc["paths"][key] = tmp
+                JsonVariant target = doc["paths"][key];
+                target.set(tmp.as<JsonVariant>());
+            }
+        }
+    }
+
+    std::string out;
+    serializeJson(doc, out);
+    return out;
 }
 
 bool HttpOpenApiAccessorImpl::registerRoute(const std::string& route, const JsonDocument& doc)
