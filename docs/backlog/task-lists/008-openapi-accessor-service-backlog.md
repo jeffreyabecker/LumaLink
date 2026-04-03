@@ -84,7 +84,7 @@ This backlog does not own:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| OAS-01 | todo | Define the firmware-side OpenAPI accessor or builder contract | none | The repo has one explicit C++ seam for retrieving the emitted OpenAPI document in firmware without depending on controller-local generated globals |
+| OAS-01 | done | Define the firmware-side OpenAPI accessor or builder contract | none | A narrow `IHttpOpenApiAccessor` C++ interface exposes the emitted OpenAPI document as a `std::string_view` and is checked into `modules/http/firmware/HttpOpenApiAccessor.h` |
 | OAS-02 | todo | Add `ServiceRegistry` support for the OpenAPI document service | OAS-01 | `ServiceRegistry` exposes a dedicated tag and the chosen contract type can be published and resolved like other HTTP-owned services |
 | OAS-03 | todo | Document lifetime and ownership rules for the generated OpenAPI document service | OAS-01, OAS-02 | Backlog and related docs state whether the accessor returns `std::string_view`, builder-produced immutable storage, or equivalent read-only data, and clarify who owns lifetime |
 
