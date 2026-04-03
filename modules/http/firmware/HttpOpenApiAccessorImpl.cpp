@@ -1,5 +1,5 @@
 #include "modules/http/firmware/HttpOpenApiAccessorImpl.h"
-#include "modules/http/firmware/generated/HttpOpenApiDocument.h"
+#include <string>
 #include <ArduinoJson.h>
 
 namespace PicoLED
@@ -7,7 +7,9 @@ namespace PicoLED
 
 std::string_view HttpOpenApiAccessorImpl::getOpenApiDocument() const noexcept
 {
-    return HttpOpenApiDocumentJson;
+    // No generated header available after generator removal; return empty base document.
+    static constexpr const char* BaseOpenApi = "{}";
+    return std::string_view{BaseOpenApi};
 }
 
 bool HttpOpenApiAccessorImpl::registerPathContribution(const std::string& path, const std::string& jsonFragment)
@@ -36,7 +38,8 @@ std::string HttpOpenApiAccessorImpl::getComposedOpenApiDocument() const
     // Estimate capacity: base document size + contributions.
     size_t baseLen = strlen(HttpOpenApiDocumentJson);
     size_t contribLen = 0;
-    for (const auto &kv : contributions_) {
+    for (const auto& kv : contributions_)
+    {
         contribLen += kv.second.size();
     }
 
@@ -45,37 +48,46 @@ std::string HttpOpenApiAccessorImpl::getComposedOpenApiDocument() const
 
     // Parse base document.
     DeserializationError err = deserializeJson(doc, HttpOpenApiDocumentJson);
-    if (err) {
+    if (err)
+    {
         // Fall back to returning the raw emitted document on parse error.
         return std::string(HttpOpenApiDocumentJson);
     }
 
     // Ensure paths and components objects exist.
-    if (!doc.containsKey("paths")) {
+    if (!doc.containsKey("paths"))
+    {
         doc.createNestedObject("paths");
     }
-    if (!doc.containsKey("components")) {
+    if (!doc.containsKey("components"))
+    {
         doc.createNestedObject("components");
     }
 
     // Merge contributions: stored path fragments are either paths or prefixed components.
-    for (const auto &kv : contributions_) {
-        const std::string &key = kv.first;
-        const std::string &value = kv.second;
+    for (const auto& kv : contributions_)
+    {
+        const std::string& key = kv.first;
+        const std::string& value = kv.second;
 
-        if (key.rfind("component:", 0) == 0) {
+        if (key.rfind("component:", 0) == 0)
+        {
             // component:<name>
             std::string name = key.substr(strlen("component:"));
             DynamicJsonDocument tmp(value.size() + 256);
-            if (deserializeJson(tmp, value) == DeserializationError::Ok) {
+            if (deserializeJson(tmp, value) == DeserializationError::Ok)
+            {
                 // Merge under components[name]
                 JsonVariant target = doc["components"][name];
                 target.set(tmp.as<JsonVariant>());
             }
-        } else {
+        }
+        else
+        {
             // treat as path contribution
             DynamicJsonDocument tmp(value.size() + 256);
-            if (deserializeJson(tmp, value) == DeserializationError::Ok) {
+            if (deserializeJson(tmp, value) == DeserializationError::Ok)
+            {
                 // Overwrite or set doc["paths"][key] = tmp
                 JsonVariant target = doc["paths"][key];
                 target.set(tmp.as<JsonVariant>());
