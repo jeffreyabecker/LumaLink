@@ -32,9 +32,19 @@ namespace PicoLED
     return outputConfig[RenderingJson::Detail::OutputJsonKeys::Key] | "";
 }
 
+[[nodiscard]] inline std::string_view outputTitle(const JsonObjectConst outputConfig)
+{
+    return outputConfig[RenderingJson::Detail::OutputJsonKeys::Title] | "";
+}
+
 [[nodiscard]] inline std::string_view outputKey(const OutputDefinition& output)
 {
     return outputKey(outputJson(output));
+}
+
+[[nodiscard]] inline std::string_view outputTitle(const OutputDefinition& output)
+{
+    return outputTitle(outputJson(output));
 }
 
 } // namespace PicoLED

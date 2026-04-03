@@ -15,7 +15,7 @@ function createApi()
     getRenderingOutputs: async () => ({
       stateVersion: 3,
       outputs: [
-        { outputKey: 'out0', type: 'print', length: 16, config: { en: true } },
+        { outputKey: 'out0', title: 'Output Zero', type: 'print', length: 16, config: { en: true } },
       ],
     }),
     getRenderingOutputCapabilities: async () => ({
@@ -82,7 +82,9 @@ test('loadOutputManagementSnapshot keeps output definitions separate from derive
 
   assert.equal(snapshot.outputDefinitions.length, 1);
   assert.equal(snapshot.outputDefinitions[0].id, 'out0');
+  assert.equal(snapshot.outputDefinitions[0].title, 'Output Zero');
   assert.equal(snapshot.viewModel.outputs[0].key, 'out0');
+  assert.equal(snapshot.viewModel.outputs[0].title, 'Output Zero');
   assert.equal(snapshot.companionSegmentsByOutputKey.get('out0')?.segmentKey, 'out0');
   assert.equal(snapshot.companionSegmentsByOutputKey.get('out0')?.isOutputBackedCandidate, true);
   assert.equal(snapshot.companionSegmentsByOutputKey.has('front'), false);
@@ -91,11 +93,11 @@ test('loadOutputManagementSnapshot keeps output definitions separate from derive
 test('saveOutputDefinition and removeOutputDefinition delegate through the output service seam', async () => {
   const api = createApi();
 
-  await saveOutputDefinition(api, { id: 'out1', tp: 'print', len: 24 });
+  await saveOutputDefinition(api, { id: 'out1', title: 'Output One', tp: 'print', len: 24 });
   await removeOutputDefinition(api, 'out1');
 
   assert.deepEqual(api.calls, [
-    ['add', { outputKey: 'out1', type: 'print', length: 24 }],
+    ['add', { outputKey: 'out1', title: 'Output One', type: 'print', length: 24 }],
     ['remove', 'out1'],
   ]);
 });

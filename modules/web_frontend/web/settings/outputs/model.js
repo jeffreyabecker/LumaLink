@@ -110,14 +110,23 @@ export function ensureDraftIdentity(capability, draft, configuredOutputs = [])
 {
   const nextDraft = cloneValue(draft ?? {});
 
+  const ensureTitle = (fallback) => {
+    if (typeof nextDraft.title !== 'string' || nextDraft.title.trim().length === 0)
+    {
+      nextDraft.title = fallback;
+    }
+  };
+
   if (nextDraft.id)
   {
+    ensureTitle(nextDraft.id);
     return nextDraft;
   }
 
   if (typeof nextDraft.outputKey === 'string' && nextDraft.outputKey.length > 0)
   {
     nextDraft.id = nextDraft.outputKey;
+    ensureTitle(nextDraft.id);
     return nextDraft;
   }
 
@@ -137,6 +146,7 @@ export function ensureDraftIdentity(capability, draft, configuredOutputs = [])
   }
 
   nextDraft.id = candidate;
+  ensureTitle(candidate);
   return nextDraft;
 }
 
@@ -244,6 +254,11 @@ export function createDraftForCapability(capability, existingOutput = null)
 {
   const draft = {};
 
+  if (typeof existingOutput?.title === 'string' && existingOutput.title.trim().length > 0)
+  {
+    draft.title = existingOutput.title;
+  }
+
   for (const field of projectCapabilityFields(capability))
   {
     if (existingOutput && Object.prototype.hasOwnProperty.call(existingOutput, field.key))
@@ -348,6 +363,7 @@ export function normalizeOutputDefinition(output)
     ? cloneValue(output.config)
     : {};
   const outputKey = firstDefined(output.outputKey, output.id, config.outputKey, config.id);
+  const outputTitle = firstDefined(output.title, config.title);
   const outputType = firstDefined(output.type, output.tp, output.drv, config.type, config.tp, config.drv);
   const outputLength = firstDefined(output.length, output.len, config.length, config.len);
 
@@ -359,6 +375,15 @@ export function normalizeOutputDefinition(output)
   {
     normalized.outputKey = outputKey;
     normalized.id = normalized.id ?? outputKey;
+  }
+
+  if (outputTitle !== undefined)
+  {
+    normalized.title = outputTitle;
+  }
+  else if (outputKey !== undefined)
+  {
+    normalized.title = outputKey;
   }
 
   if (outputType !== undefined)
@@ -386,6 +411,7 @@ export function buildOutputMutationPayload(output)
 {
   const normalized = normalizeOutputDefinition(output) ?? {};
   const outputKey = String(firstDefined(output?.outputKey, output?.id, normalized.outputKey, normalized.id) ?? '').trim();
+  const outputTitle = String(firstDefined(output?.title, normalized.title, outputKey) ?? '').trim();
   const outputType = String(firstDefined(output?.type, output?.tp, output?.drv, normalized.type, normalized.tp, normalized.drv) ?? '').trim();
   const outputLength = Number(firstDefined(output?.length, output?.len, normalized.length, normalized.len) ?? 0);
 
@@ -395,6 +421,7 @@ export function buildOutputMutationPayload(output)
   };
   delete config.id;
   delete config.outputKey;
+  delete config.title;
   delete config.tp;
   delete config.type;
   delete config.drv;
@@ -403,6 +430,7 @@ export function buildOutputMutationPayload(output)
 
   const payload = {
     outputKey,
+    title: outputTitle || outputKey,
     type: outputType,
     length: outputLength,
   };
@@ -418,20 +446,21 @@ export function buildOutputMutationPayload(output)
 function describeConfiguredOutput(output, capability, availability)
 {
   const key = output?.outputKey || output?.id || 'unnamed-output';
+  const title = String(output?.title || key);
   const type = capability?.type || output?.type || output?.tp || output?.drv || 'unknown';
   const enabled = output?.en === false ? 'Disabled' : 'Enabled';
   const capabilityTitle = getCapabilityTitle(capability ?? { type });
 
   return {
     key,
-    title: key,
+    title,
     capabilityTitle,
     type,
     enabled,
     availability,
     output,
     capability,
-    summary: `${capabilityTitle} · ${enabled}`,
+    summary: `${capabilityTitle} · ${enabled} · ${key}`,
   };
 }
 

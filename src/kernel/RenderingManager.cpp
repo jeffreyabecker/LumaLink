@@ -254,7 +254,8 @@ makeOutputBackedSegmentDefinition(const PicoLED::OutputDefinition& output)
 {
     PicoLED::SegmentDefinitionConfig definition;
     definition.key = std::string(PicoLED::outputKey(output));
-    definition.title = definition.key;
+    const std::string_view title = PicoLED::outputTitle(output);
+    definition.title = title.empty() ? definition.key : std::string(title);
     definition.runs.push_back(PicoLED::SegmentRunConfig{
         .outputKey = definition.key,
         .physicalStart = 0,

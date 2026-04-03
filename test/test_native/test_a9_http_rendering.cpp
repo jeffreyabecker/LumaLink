@@ -298,6 +298,37 @@ void test_http_rendering_apply_delete_and_render_mode_routes_preserve_committed_
     TEST_ASSERT_EQUAL_STRING("noChange", noDraftDiscardRoot["outcome"] | "");
 }
 
+void test_http_rendering_output_title_round_trips_and_seeds_auto_segment_title()
+{
+    JsonDocument body;
+    JsonObject output = body["output"].to<JsonObject>();
+    output["outputKey"] = "accent";
+    output["title"] = "Accent Strip";
+    output["type"] = "print";
+    output["length"] = 6;
+    output["config"].to<JsonObject>()["en"] = true;
+
+    const HttpResponse addResponse = captureResponse(ActiveFixture->mutationController().upsertOutput(std::move(body)));
+    TEST_ASSERT_EQUAL_INT(200, addResponse.statusCode);
+
+    const HttpResponse getOutputResponse = captureResponse(ActiveFixture->readController().getOutput("accent"));
+    TEST_ASSERT_EQUAL_INT(200, getOutputResponse.statusCode);
+
+    JsonDocument outputJson;
+    JsonObjectConst outputRoot = parseResponseRoot(getOutputResponse, outputJson);
+    TEST_ASSERT_EQUAL_STRING("accent", outputRoot["output"]["outputKey"] | "");
+    TEST_ASSERT_EQUAL_STRING("Accent Strip", outputRoot["output"]["title"] | "");
+
+    const HttpResponse getSegmentResponse =
+        captureResponse(ActiveFixture->readController().getSegmentDefinition("accent"));
+    TEST_ASSERT_EQUAL_INT(200, getSegmentResponse.statusCode);
+
+    JsonDocument segmentJson;
+    JsonObjectConst segmentRoot = parseResponseRoot(getSegmentResponse, segmentJson);
+    TEST_ASSERT_EQUAL_STRING("accent", segmentRoot["segment"]["segmentKey"] | "");
+    TEST_ASSERT_EQUAL_STRING("Accent Strip", segmentRoot["segment"]["title"] | "");
+}
+
 void test_rendering_openapi_registrations_cover_all_routes()
 {
     HttpOpenApiAccessorImpl accessor;
@@ -339,6 +370,7 @@ static int runUnitySuite()
     RUN_TEST(test_http_rendering_segment_state_routes_use_staged_projection_and_discard_semantics);
     RUN_TEST(test_http_rendering_segment_state_delete_is_idempotent_for_known_topology_keys);
     RUN_TEST(test_http_rendering_apply_delete_and_render_mode_routes_preserve_committed_state);
+    RUN_TEST(test_http_rendering_output_title_round_trips_and_seeds_auto_segment_title);
     RUN_TEST(test_rendering_openapi_registrations_cover_all_routes);
     return UNITY_END();
 }

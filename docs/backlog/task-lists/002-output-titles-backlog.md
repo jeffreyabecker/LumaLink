@@ -58,14 +58,14 @@ This backlog does not own:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| OT-01 | todo | Add title to the backend-owned output definition model | none | The canonical configured output definition type now carries a user-facing `title` field alongside stable `outputKey`, and existing callers compile against the updated model without treating title as identity |
-| OT-02 | todo | Update persistence and output JSON codecs to round-trip title | OT-01 | Stored output definitions can serialize and deserialize `title`, and missing-title legacy data still loads with deterministic fallback behavior |
-| OT-03 | todo | Flow title through rendering queries and mutation services | OT-01, OT-02 | The rendering read and mutation service path accepts, stores, and returns output titles as part of the standard output definition contract |
-| OT-04 | todo | Expose title through HTTP and emitted OpenAPI contracts | OT-03 | `/api/rendering/outputs` and related item reads or writes include `title`, OpenAPI documents describe the field, and generated client manifests expose the updated payload shape |
-| OT-05 | todo | Define companion segment title seeding rules for output adds | OT-03 | The automatic output-to-segment bridge has one documented rule for how a new output title influences the seeded segment definition title, including fallback behavior when no title is provided |
-| OT-06 | todo | Update browser-side output models and services to treat title as editable metadata | OT-04 | Output-management model normalization, mutation payload building, and page-facing projections preserve separate `title` and `outputKey` semantics without collapsing them back together |
-| OT-07 | todo | Add editable output title UX to the Settings output-management page | OT-06 | Users can view and edit an output title in the existing output-management flow, and user-facing summaries prefer title while still surfacing the underlying key where needed |
-| OT-08 | todo | Extend tests and docs for output title ownership and fallbacks | OT-02, OT-04, OT-05, OT-07 | Native and web tests cover title read or write behavior, fallback behavior, and companion-segment expectations, and relevant docs describe title ownership and API semantics |
+| OT-01 | done | Add title to the backend-owned output definition model | none | The canonical configured output definition type now carries a user-facing `title` field alongside stable `outputKey`, and existing callers compile against the updated model without treating title as identity |
+| OT-02 | done | Update persistence and output JSON codecs to round-trip title | OT-01 | Stored output definitions can serialize and deserialize `title`, and missing-title legacy data still loads with deterministic fallback behavior |
+| OT-03 | done | Flow title through rendering queries and mutation services | OT-01, OT-02 | The rendering read and mutation service path accepts, stores, and returns output titles as part of the standard output definition contract |
+| OT-04 | done | Expose title through HTTP and emitted OpenAPI contracts | OT-03 | `/api/rendering/outputs` and related item reads or writes include `title`, OpenAPI documents describe the field, and generated client manifests expose the updated payload shape |
+| OT-05 | done | Define companion segment title seeding rules for output adds | OT-03 | The automatic output-to-segment bridge has one documented rule for how a new output title influences the seeded segment definition title, including fallback behavior when no title is provided |
+| OT-06 | done | Update browser-side output models and services to treat title as editable metadata | OT-04 | Output-management model normalization, mutation payload building, and page-facing projections preserve separate `title` and `outputKey` semantics without collapsing them back together |
+| OT-07 | done | Add editable output title UX to the Settings output-management page | OT-06 | Users can view and edit an output title in the existing output-management flow, and user-facing summaries prefer title while still surfacing the underlying key where needed |
+| OT-08 | done | Extend tests and docs for output title ownership and fallbacks | OT-02, OT-04, OT-05, OT-07 | Native and web tests cover title read or write behavior, fallback behavior, and companion-segment expectations, and relevant docs describe title ownership and API semantics |
 
 ## Design Notes
 

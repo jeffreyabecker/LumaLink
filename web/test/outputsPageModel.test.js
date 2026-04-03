@@ -99,12 +99,12 @@ test('ensureDraftIdentity preserves existing ids and auto-generates new ids by t
 
   assert.deepEqual(
     ensureDraftIdentity(capability, { id: 'existing-output', tp: 'print' }, []),
-    { id: 'existing-output', tp: 'print' }
+    { id: 'existing-output', title: 'existing-output', tp: 'print' }
   );
 
   assert.deepEqual(
     ensureDraftIdentity(capability, { tp: 'print', len: 8 }, [{ output: { id: 'print' } }, { output: { id: 'print-2' } }]),
-    { id: 'print-3', tp: 'print', len: 8 }
+    { id: 'print-3', title: 'print-3', tp: 'print', len: 8 }
   );
 });
 
@@ -128,6 +128,7 @@ test('buildOutputPayload converts typed raw values into an output config', () =>
 test('normalizeOutputDefinition flattens runtime output snapshots into the page draft shape', () => {
   const normalized = normalizeOutputDefinition({
     outputKey: 'main',
+    title: 'Main Strip',
     type: 'print',
     length: 24,
     config: {
@@ -138,6 +139,7 @@ test('normalizeOutputDefinition flattens runtime output snapshots into the page 
   assert.deepEqual(normalized, {
     outputKey: 'main',
     id: 'main',
+    title: 'Main Strip',
     type: 'print',
     tp: 'print',
     length: 24,
@@ -149,6 +151,7 @@ test('normalizeOutputDefinition flattens runtime output snapshots into the page 
 test('buildOutputMutationPayload translates page drafts into the runtime output contract', () => {
   const payload = buildOutputMutationPayload({
     id: 'main',
+    title: 'Main Strip',
     tp: 'print',
     len: 24,
     en: true,
@@ -156,6 +159,7 @@ test('buildOutputMutationPayload translates page drafts into the runtime output 
 
   assert.deepEqual(payload, {
     outputKey: 'main',
+    title: 'Main Strip',
     type: 'print',
     length: 24,
     config: {
@@ -187,7 +191,7 @@ test('buildOutputManagementViewModel separates configured outputs from capabilit
   const outputsSnapshot = {
     stateVersion: 9,
     outputs: [
-      { outputKey: 'console', type: 'print', length: 16, config: { en: true } },
+      { outputKey: 'console', title: 'Console Output', type: 'print', length: 16, config: { en: true } },
     ],
   };
   const hardwareSnapshot = {
@@ -203,8 +207,21 @@ test('buildOutputManagementViewModel separates configured outputs from capabilit
   assert.equal(viewModel.configuredCount, 1);
   assert.equal(viewModel.supportedCount, 2);
   assert.equal(viewModel.outputs[0].key, 'console');
+  assert.equal(viewModel.outputs[0].title, 'Console Output');
   assert.equal(viewModel.outputs[0].capabilityTitle, 'Print');
   assert.equal(viewModel.outputs[0].availability.status, 'available');
   assert.deepEqual(viewModel.capabilityCards.find((card) => card.type === 'print')?.fields.map((field) => field.key), ['len', 'en']);
   assert.equal(viewModel.capabilityCards.find((card) => card.type === 'onewire')?.availability.status, 'unavailable');
+});
+
+test('createDraftForCapability preserves an existing output title', () => {
+  const draft = createDraftForCapability(createCapability(), {
+    id: 'main',
+    title: 'Main Strip',
+    tp: 'print',
+    len: 24,
+    en: true,
+  });
+
+  assert.equal(draft.title, 'Main Strip');
 });

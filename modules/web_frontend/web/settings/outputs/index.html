@@ -40,6 +40,11 @@
           <div data-editor="availability"></div>
           <div class="resource-list" data-region="resource-list"></div>
           <form data-role="output-form" hidden>
+            <label class="field">
+              <span>Title</span>
+              <span class="outputs-note">User-facing output label. The output key remains the stable identifier.</span>
+              <input type="text" name="title" data-editor="title-input" maxlength="64" />
+            </label>
             <div class="field-grid" data-region="field-grid"></div>
             <div class="editor-actions">
               <button class="outputs-button is-primary" type="submit" data-action="save-output">Create output</button>

@@ -19,6 +19,11 @@ namespace
     return outputConfig[RenderingJson::Detail::OutputJsonKeys::Type] | "";
 }
 
+[[nodiscard]] std::string_view outputTitle(const JsonObjectConst outputConfig)
+{
+    return PicoLED::outputTitle(outputConfig);
+}
+
 [[nodiscard]] uint32_t outputLength(const JsonObjectConst outputConfig)
 {
     return outputConfig[RenderingJson::Detail::OutputJsonKeys::Length] | 0U;
@@ -202,6 +207,7 @@ bool parseOutputDefinitionRequest(const JsonDocument& body, OutputDefinition& ou
     }
 
     const std::string outputKeyValue = request["outputKey"] | "";
+    const std::string titleValue = request["title"] | "";
     const std::string typeValue = request["type"] | "";
     const uint32_t lengthValue = request["length"] | 0U;
     if (outputKeyValue.empty() || typeValue.empty() || lengthValue == 0U)
@@ -219,6 +225,10 @@ bool parseOutputDefinitionRequest(const JsonDocument& body, OutputDefinition& ou
     }
 
     internal[RenderingJson::Detail::OutputJsonKeys::Key] = outputKeyValue;
+    if (!titleValue.empty())
+    {
+        internal[RenderingJson::Detail::OutputJsonKeys::Title] = titleValue;
+    }
     internal[RenderingJson::Detail::OutputJsonKeys::Type] = typeValue;
     internal[RenderingJson::Detail::OutputJsonKeys::Length] = lengthValue;
     output = OutputDefinition(std::move(document));
@@ -279,14 +289,16 @@ void writeOutputDefinition(JsonObject json, const OutputDefinition& output)
 {
     const JsonObjectConst outputConfig = outputJson(output);
     json["outputKey"] = std::string(outputKey(output));
+    const std::string_view title = outputTitle(outputConfig);
+    json["title"] = title.empty() ? std::string(outputKey(output)) : std::string(title);
     json["type"] = std::string(outputType(outputConfig));
     json["length"] = outputLength(outputConfig);
 
     JsonObject config = json["config"].to<JsonObject>();
-    copyJsonObjectExcludingKeys(config, outputConfig,
-                                {RenderingJson::Detail::OutputJsonKeys::Key,
-                                 RenderingJson::Detail::OutputJsonKeys::Type,
-                                 RenderingJson::Detail::OutputJsonKeys::Length});
+    copyJsonObjectExcludingKeys(
+        config, outputConfig,
+        {RenderingJson::Detail::OutputJsonKeys::Key, RenderingJson::Detail::OutputJsonKeys::Title,
+         RenderingJson::Detail::OutputJsonKeys::Type, RenderingJson::Detail::OutputJsonKeys::Length});
 }
 
 void writeSegmentDefinition(JsonObject json, const SegmentDefinitionConfig& segment)

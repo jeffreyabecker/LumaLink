@@ -54,6 +54,7 @@ static constexpr const char* Segments = "segs";
 namespace OutputJsonKeys
 {
 static constexpr const char* Key = "id";
+static constexpr const char* Title = "ttl";
 static constexpr const char* Enabled = "en";
 static constexpr const char* Type = "tp";
 static constexpr const char* Length = "len";

@@ -18,6 +18,7 @@ namespace PicoLED::Test
 struct StripOutputOptions
 {
     std::string key = "main";
+    std::string title{};
     std::string type = "Ws2812x";
     uint32_t length = 1;
     std::optional<uint8_t> pin = 2;
@@ -39,6 +40,7 @@ struct StripOutputOptions
 struct LightOutputOptions
 {
     std::string key = "light";
+    std::string title{};
     std::string driver = "pwm";
     std::vector<std::pair<char, uint8_t>> channelPins{};
 };
@@ -50,6 +52,10 @@ struct LightOutputOptions
     JsonDocument document;
     JsonObject json = document.to<JsonObject>();
     json[OutputJsonKeys::Key] = options.key;
+    if (!options.title.empty())
+    {
+        json[OutputJsonKeys::Title] = options.title;
+    }
     json[OutputJsonKeys::Enabled] = true;
     json[OutputJsonKeys::Type] = options.type;
     json[OutputJsonKeys::Length] = options.length;
@@ -94,6 +100,10 @@ struct LightOutputOptions
     JsonDocument document;
     JsonObject json = document.to<JsonObject>();
     json[OutputJsonKeys::Key] = options.key;
+    if (!options.title.empty())
+    {
+        json[OutputJsonKeys::Title] = options.title;
+    }
     json[OutputJsonKeys::Enabled] = true;
     json[OutputJsonKeys::Driver] = options.driver;
 

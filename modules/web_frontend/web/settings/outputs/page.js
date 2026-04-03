@@ -90,6 +90,7 @@ function getPageElements(root)
     editorAvailability: qs(root, '[data-editor="availability"]'),
     resourceList: qs(root, '[data-region="resource-list"]'),
     form: qs(root, '[data-role="output-form"]'),
+    titleInput: qs(root, '[data-editor="title-input"]'),
     fieldGrid: qs(root, '[data-region="field-grid"]'),
     saveButton: qs(root, '[data-action="save-output"]'),
     resetButton: qs(root, '[data-action="reset-draft"]'),
@@ -110,6 +111,7 @@ function validatePageElements(elements)
     ['editorAvailability', elements.editorAvailability],
     ['resourceList', elements.resourceList],
     ['form', elements.form],
+    ['titleInput', elements.titleInput],
     ['fieldGrid', elements.fieldGrid],
     ['saveButton', elements.saveButton],
     ['resetButton', elements.resetButton],
@@ -370,10 +372,11 @@ async function submitDraft(state, form, selectedCapability)
   try
   {
     const output = buildOutputPayload(fields, { ...draftWithIdentity, ...rawValues });
+    output.title = String(state.elements.titleInput.value || draftWithIdentity.title || draftWithIdentity.id || '').trim();
     await saveOutputDefinition(state.api, output);
     state.notice = state.selectedOutputKey
-      ? `Updated output '${output.id || state.selectedOutputKey}'.`
-      : `Created output '${output.id || selectedCapability.type}'.`;
+      ? `Updated output '${output.title || output.id || state.selectedOutputKey}'.`
+      : `Created output '${output.title || output.id || selectedCapability.type}'.`;
     state.error = '';
     state.selectedOutputKey = output.id || null;
     state.draft = output;
@@ -472,6 +475,7 @@ function renderFields(state, selectedCapability, selectedOutput)
   const { documentRef, elements } = state;
   elements.fieldGrid.replaceChildren();
   const fields = getVisibleCapabilityFields(selectedCapability);
+  elements.titleInput.value = String(state.draft?.title || state.draft?.id || '');
 
   for (const field of fields)
   {
