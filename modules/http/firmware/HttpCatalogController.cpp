@@ -86,4 +86,33 @@ bool HttpCatalogController::registerRoutes(HttpServerConfig& httpConfig)
     return true;
 }
 
+bool HttpCatalogController::registerOpenApi(IHttpOpenApiAccessor* accessor) const
+{
+    if (accessor == nullptr)
+    {
+        return false;
+    }
+
+    DynamicJsonDocument doc(512);
+    JsonObject root = doc.to<JsonObject>();
+    JsonObject paths = root.createNestedObject("paths");
+
+    JsonObject effects = paths.createNestedObject("/api/effects");
+    JsonObject effectsGet = effects.createNestedObject("get");
+    effectsGet["operationId"] = "getEffectCatalog";
+    effectsGet["summary"] = "Get effect catalog.";
+
+    JsonObject palettes = paths.createNestedObject("/api/palettes");
+    JsonObject palettesGet = palettes.createNestedObject("get");
+    palettesGet["operationId"] = "getPaletteCatalog";
+    palettesGet["summary"] = "Get palette catalog.";
+
+    String out;
+    serializeJson(doc, out);
+    bool ok = accessor->registerRoute("/api/effects", out.c_str());
+    // Also register palettes under its own key
+    accessor->registerRoute("/api/palettes", out.c_str());
+    return ok;
+}
+
 } // namespace PicoLED

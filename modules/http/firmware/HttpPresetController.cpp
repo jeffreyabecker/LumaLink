@@ -161,4 +161,32 @@ bool HttpPresetController::registerRoutes(HttpServerConfig& httpConfig)
     return true;
 }
 
+bool HttpPresetController::registerOpenApi(IHttpOpenApiAccessor* accessor) const
+{
+    if (accessor == nullptr)
+    {
+        return false;
+    }
+
+    DynamicJsonDocument doc(512);
+    JsonObject root = doc.to<JsonObject>();
+    JsonObject paths = root.createNestedObject("paths");
+
+    JsonObject keys = paths.createNestedObject("/api/presets/keys");
+    JsonObject keysGet = keys.createNestedObject("get");
+    keysGet["operationId"] = "getPresetKeys";
+    keysGet["summary"] = "List preset keys.";
+
+    JsonObject value = paths.createNestedObject("/api/presets/value");
+    JsonObject valueGet = value.createNestedObject("get");
+    valueGet["operationId"] = "getPresetValue";
+    valueGet["summary"] = "Get a preset value by key.";
+
+    String out;
+    serializeJson(doc, out);
+    accessor->registerRoute("/api/presets/keys", out.c_str());
+    accessor->registerRoute("/api/presets/value", out.c_str());
+    return true;
+}
+
 } // namespace PicoLED

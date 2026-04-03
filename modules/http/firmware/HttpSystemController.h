@@ -20,6 +20,8 @@ class HttpSystemController
     [[nodiscard]] HttpServerAdvanced::HandlerResult getHardware() const;
 
     [[nodiscard]] bool registerRoutes(HttpServerConfig& httpConfig);
+    // Register OpenAPI fragments for this controller with the provided accessor.
+    [[nodiscard]] bool registerOpenApi(IHttpOpenApiAccessor* accessor) const;
 
   private:
     const HttpSystemService& service_;

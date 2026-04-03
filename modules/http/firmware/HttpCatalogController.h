@@ -15,6 +15,7 @@ class HttpCatalogController
     [[nodiscard]] HttpServerAdvanced::HandlerResult getPalettes() const;
 
     [[nodiscard]] bool registerRoutes(HttpServerConfig& httpConfig);
+    [[nodiscard]] bool registerOpenApi(IHttpOpenApiAccessor* accessor) const;
 
   private:
     const HttpCatalogService& service_;

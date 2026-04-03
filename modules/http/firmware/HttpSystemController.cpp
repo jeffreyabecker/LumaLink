@@ -268,4 +268,25 @@ bool HttpSystemController::registerRoutes(HttpServerConfig& httpConfig)
     return true;
 }
 
+bool HttpSystemController::registerOpenApi(IHttpOpenApiAccessor* accessor) const
+{
+    if (accessor == nullptr)
+    {
+        return false;
+    }
+
+    DynamicJsonDocument doc(512);
+    JsonObject root = doc.to<JsonObject>();
+    JsonObject paths = root.createNestedObject("paths");
+
+    JsonObject getRuntime = paths.createNestedObject("/api/system/runtime");
+    JsonObject getRuntimeGet = getRuntime.createNestedObject("get");
+    getRuntimeGet["operationId"] = "getSystemRuntimeStatus";
+    getRuntimeGet["summary"] = "Get runtime status.";
+
+    String out;
+    serializeJson(doc, out);
+    return accessor->registerRoute("/api/system/runtime", out.c_str());
+}
+
 } // namespace PicoLED

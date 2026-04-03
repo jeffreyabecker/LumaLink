@@ -282,6 +282,22 @@ bool HttpModule::ensureNonRenderingRoutes(ServiceRegistry& services)
         openApiController_ = std::make_unique<HttpOpenApiController>(openApiAccessor_.get());
     }
 
+    // Let controllers register their OpenAPI fragments with the accessor.
+    if (catalogController_ != nullptr)
+    {
+        catalogController_->registerOpenApi(openApiAccessor_.get());
+    }
+
+    if (presetController_ != nullptr)
+    {
+        presetController_->registerOpenApi(openApiAccessor_.get());
+    }
+
+    if (systemController_ != nullptr)
+    {
+        systemController_->registerOpenApi(openApiAccessor_.get());
+    }
+
     if (!openApiController_->registerRoutes(server_->cfg()) || !systemController_->registerRoutes(server_->cfg()) ||
         !catalogController_->registerRoutes(server_->cfg()) || !presetController_->registerRoutes(server_->cfg()))
     {

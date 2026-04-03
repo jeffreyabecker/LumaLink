@@ -17,6 +17,7 @@ class HttpPresetController
     [[nodiscard]] HttpServerAdvanced::HandlerResult removeValue(std::string_view key) const;
 
     [[nodiscard]] bool registerRoutes(HttpServerConfig& httpConfig);
+    [[nodiscard]] bool registerOpenApi(IHttpOpenApiAccessor* accessor) const;
 
   private:
     const HttpPresetService& service_;
