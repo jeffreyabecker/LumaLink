@@ -11,6 +11,7 @@ import sys
 
 SPEC_PATH = Path("web/generated/http-openapi.json")
 OUTPUT_PATH = Path("web/src/api/catalog.api-spec.js")
+GENERATED_MANIFEST_PATH = Path("web/src/api/generated-manifest.js")
 
 
 def _camel_segment(value: str) -> str:
@@ -120,6 +121,15 @@ def generate_web_http_api(root: Path, check: bool = False) -> None:
         "}\n"
     )
     _write_if_changed(root / OUTPUT_PATH, content, check)
+
+    # Also write a generated manifest module for direct import by the frontend.
+    manifest_module = (
+        "// AUTO-GENERATED MANIFEST. DO NOT EDIT.\n"
+        "// This file exports `catalogApiManifest` for static imports.\n"
+        f"export const catalogApiManifest = {manifest_json};\n"
+        "export default { catalogApiManifest };\n"
+    )
+    _write_if_changed(root / GENERATED_MANIFEST_PATH, manifest_module, check)
 
 
 def _parse_args() -> argparse.Namespace:
