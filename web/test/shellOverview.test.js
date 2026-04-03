@@ -48,7 +48,7 @@ test('deriveShellDiagnostics reports degraded runtime state from existing runtim
   assert.equal(diagnostics.tone, 'warning');
   assert.equal(diagnostics.summary, 'Runtime degraded');
   assert.match(diagnostics.detail, /External controller is active/);
-  assert.deepEqual(diagnostics.sources, ['system.runtime.status.get']);
+  assert.deepEqual(diagnostics.sources, ['/api/system/runtime']);
 });
 
 
@@ -76,7 +76,7 @@ test('readShellOverview composes the shell view from existing runtime and global
   const fetchImpl = async (url) => {
     fetchCalls.push(String(url));
 
-    if (String(url).endsWith('/system/runtime/status'))
+    if (String(url).endsWith('/system/runtime'))
     {
       return {
         ok: true,
@@ -108,7 +108,7 @@ test('readShellOverview composes the shell view from existing runtime and global
 
   const overview = await readShellOverview(fetchImpl);
 
-  assert.deepEqual([...fetchCalls].sort(), ['/api/system/global-light', '/api/system/runtime/status']);
+  assert.deepEqual([...fetchCalls].sort(), ['/api/system/global-light', '/api/system/runtime']);
   assert.equal(overview.partial, false);
   assert.equal(overview.runtimeStatus.lifecycleState, 'Running');
   assert.equal(overview.globalLight.power, 'on');
@@ -119,7 +119,7 @@ test('readShellOverview composes the shell view from existing runtime and global
 test('readShellOverview writes global light state into session storage after a live fetch', async () => {
   const storage = createStorageStub();
   const fetchImpl = async (url) => {
-    if (String(url).endsWith('/system/runtime/status'))
+    if (String(url).endsWith('/system/runtime'))
     {
       return {
         ok: true,
@@ -157,7 +157,7 @@ test('readShellOverview reuses cached global light state for later page loads in
   const fetchImpl = async (url) => {
     fetchCalls.push(String(url));
 
-    if (String(url).endsWith('/system/runtime/status'))
+    if (String(url).endsWith('/system/runtime'))
     {
       return {
         ok: true,
@@ -171,7 +171,7 @@ test('readShellOverview reuses cached global light state for later page loads in
 
   const overview = await readShellOverview(fetchImpl, { storage });
 
-  assert.deepEqual(fetchCalls, ['/api/system/runtime/status']);
+  assert.deepEqual(fetchCalls, ['/api/system/runtime']);
   assert.equal(overview.globalLight.power, 'on');
   assert.equal(overview.globalLight.brightness, 96);
 });
@@ -195,7 +195,7 @@ test('readCachedShellGlobalLight expires stale cached snapshots', () => {
 
 test('readShellDiagnostics returns derived diagnostics from the existing shell reads', async () => {
   const fetchImpl = async (url) => {
-    if (String(url).endsWith('/system/runtime/status'))
+    if (String(url).endsWith('/system/runtime'))
     {
       return {
         ok: false,
@@ -221,5 +221,5 @@ test('readShellDiagnostics returns derived diagnostics from the existing shell r
 
   assert.equal(diagnostics.active, true);
   assert.equal(diagnostics.summary, 'Runtime status unavailable');
-  assert.deepEqual(diagnostics.sources, ['system.runtime.status.get']);
+  assert.deepEqual(diagnostics.sources, ['/api/system/runtime']);
 });

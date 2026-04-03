@@ -14,6 +14,7 @@ src_data = project_dir / "data"
 dest_data = project_dir / ".app_runtime_data"
 default_http_port = "6402"
 required_runtime_dirs = ("config", "logs", "cache", "runtime", "www")
+obsolete_runtime_files = ("catalog.json",)
 
 
 def prepare_runtime_data(src: Path = src_data, dest: Path = dest_data) -> Path:
@@ -40,6 +41,12 @@ def prepare_runtime_data(src: Path = src_data, dest: Path = dest_data) -> Path:
 
     for directory_name in required_runtime_dirs:
         (dest / directory_name).mkdir(parents=True, exist_ok=True)
+
+    for file_name in obsolete_runtime_files:
+        obsolete_path = dest / file_name
+        if obsolete_path.exists():
+            obsolete_path.unlink()
+            print(f"[run-native] removed obsolete runtime artifact: {obsolete_path}")
 
     if copied_any:
         print(f"[run-native] synced data to {dest}")

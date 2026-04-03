@@ -22,6 +22,19 @@ function cloneValue(value)
   return value;
 }
 
+function firstDefined(...values)
+{
+  for (const value of values)
+  {
+    if (value !== undefined && value !== null)
+    {
+      return value;
+    }
+  }
+
+  return undefined;
+}
+
 function toKebabCase(value)
 {
   return String(value || '')
@@ -102,10 +115,16 @@ export function ensureDraftIdentity(capability, draft, configuredOutputs = [])
     return nextDraft;
   }
 
+  if (typeof nextDraft.outputKey === 'string' && nextDraft.outputKey.length > 0)
+  {
+    nextDraft.id = nextDraft.outputKey;
+    return nextDraft;
+  }
+
   const baseId = toKebabCase(capability?.type || 'output') || 'output';
   const existingIds = new Set(
     (configuredOutputs ?? [])
-      .map((output) => output?.output?.id ?? output?.id)
+      .map((output) => output?.output?.id ?? output?.output?.outputKey ?? output?.id ?? output?.outputKey)
       .filter((id) => typeof id === 'string' && id.length > 0)
   );
 
@@ -212,7 +231,7 @@ export function findCapabilityForOutput(output, capabilities)
       }
     }
 
-    if (output.tp === capability.type || output.drv === capability.type)
+    if (output.type === capability.type || output.tp === capability.type || output.drv === capability.type)
     {
       return capability;
     }
@@ -318,10 +337,88 @@ export function buildOutputPayload(fieldDefinitions, rawValues)
   return payload;
 }
 
+export function normalizeOutputDefinition(output)
+{
+  if (!output || typeof output !== 'object')
+  {
+    return null;
+  }
+
+  const config = output.config && typeof output.config === 'object' && !Array.isArray(output.config)
+    ? cloneValue(output.config)
+    : {};
+  const outputKey = firstDefined(output.outputKey, output.id, config.outputKey, config.id);
+  const outputType = firstDefined(output.type, output.tp, output.drv, config.type, config.tp, config.drv);
+  const outputLength = firstDefined(output.length, output.len, config.length, config.len);
+
+  const normalized = {
+    ...config,
+  };
+
+  if (outputKey !== undefined)
+  {
+    normalized.outputKey = outputKey;
+    normalized.id = normalized.id ?? outputKey;
+  }
+
+  if (outputType !== undefined)
+  {
+    normalized.type = outputType;
+    if (normalized.tp === undefined)
+    {
+      normalized.tp = outputType;
+    }
+  }
+
+  if (outputLength !== undefined)
+  {
+    normalized.length = outputLength;
+    if (normalized.len === undefined)
+    {
+      normalized.len = outputLength;
+    }
+  }
+
+  return normalized;
+}
+
+export function buildOutputMutationPayload(output)
+{
+  const normalized = normalizeOutputDefinition(output) ?? {};
+  const outputKey = String(firstDefined(output?.outputKey, output?.id, normalized.outputKey, normalized.id) ?? '').trim();
+  const outputType = String(firstDefined(output?.type, output?.tp, output?.drv, normalized.type, normalized.tp, normalized.drv) ?? '').trim();
+  const outputLength = Number(firstDefined(output?.length, output?.len, normalized.length, normalized.len) ?? 0);
+
+  const config = {
+    ...cloneValue(output ?? {}),
+    ...cloneValue(normalized),
+  };
+  delete config.id;
+  delete config.outputKey;
+  delete config.tp;
+  delete config.type;
+  delete config.drv;
+  delete config.len;
+  delete config.length;
+
+  const payload = {
+    outputKey,
+    type: outputType,
+    length: outputLength,
+  };
+
+  if (Object.keys(config).length > 0)
+  {
+    payload.config = config;
+  }
+
+  return payload;
+}
+
 function describeConfiguredOutput(output, capability, availability)
 {
-  const key = output?.id || 'unnamed-output';
-  const type = capability?.type || output?.tp || output?.drv || 'unknown';
+  const key = output?.outputKey || output?.id || 'unnamed-output';
+  const type = capability?.type || output?.type || output?.tp || output?.drv || 'unknown';
   const enabled = output?.en === false ? 'Disabled' : 'Enabled';
   const capabilityTitle = getCapabilityTitle(capability ?? { type });
 
@@ -341,7 +438,9 @@ function describeConfiguredOutput(output, capability, availability)
 export function buildOutputManagementViewModel(outputsSnapshot, capabilitiesSnapshot, hardwareSnapshot)
 {
   const capabilities = Array.isArray(capabilitiesSnapshot?.capabilities) ? capabilitiesSnapshot.capabilities : [];
-  const configuredOutputs = Array.isArray(outputsSnapshot?.outputs) ? outputsSnapshot.outputs : [];
+  const configuredOutputs = Array.isArray(outputsSnapshot?.outputs)
+    ? outputsSnapshot.outputs.map((output) => normalizeOutputDefinition(output)).filter(Boolean)
+    : [];
 
   const capabilityCards = capabilities.map((capability) => ({
     type: capability.type,

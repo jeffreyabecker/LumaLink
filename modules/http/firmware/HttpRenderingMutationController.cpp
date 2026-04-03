@@ -410,15 +410,183 @@ bool HttpRenderingMutationController::registerOpenApi(IHttpOpenApiAccessor* acce
 
     JsonDocument addOutputDoc;
     JsonObject addOutputRoot = addOutputDoc.to<JsonObject>();
-    addOutputRoot["post"].to<JsonObject>()["operationId"] = "addRenderingOutput";
+    JsonObject addOutputPost = addOutputRoot["post"].to<JsonObject>();
+    addOutputPost["operationId"] = "addRenderingOutput";
+    addOutputPost["requestBody"].to<JsonObject>()["required"] = true;
 
     JsonDocument removeOutputDoc;
     JsonObject removeOutputRoot = removeOutputDoc.to<JsonObject>();
-    removeOutputRoot["delete"].to<JsonObject>()["operationId"] = "removeRenderingOutput";
+    JsonObject removeOutputDelete = removeOutputRoot["delete"].to<JsonObject>();
+    removeOutputDelete["operationId"] = "removeRenderingOutput";
+    JsonArray removeOutputParameters = removeOutputDelete["parameters"].to<JsonArray>();
+    JsonObject removeOutputKeyParameter = removeOutputParameters.add<JsonObject>();
+    removeOutputKeyParameter["name"] = "outputKey";
+    removeOutputKeyParameter["in"] = "path";
+    removeOutputKeyParameter["required"] = true;
+    removeOutputKeyParameter["schema"].to<JsonObject>()["type"] = "string";
+
+    JsonDocument addSegmentDefinitionDoc;
+    JsonObject addSegmentDefinitionRoot = addSegmentDefinitionDoc.to<JsonObject>();
+    JsonObject addSegmentDefinitionPost = addSegmentDefinitionRoot["post"].to<JsonObject>();
+    addSegmentDefinitionPost["operationId"] = "addRenderingSegmentDefinition";
+    addSegmentDefinitionPost["requestBody"].to<JsonObject>()["required"] = true;
+
+    JsonDocument removeSegmentDefinitionDoc;
+    JsonObject removeSegmentDefinitionRoot = removeSegmentDefinitionDoc.to<JsonObject>();
+    JsonObject removeSegmentDefinitionDelete = removeSegmentDefinitionRoot["delete"].to<JsonObject>();
+    removeSegmentDefinitionDelete["operationId"] = "removeRenderingSegmentDefinition";
+    JsonArray removeSegmentDefinitionParameters = removeSegmentDefinitionDelete["parameters"].to<JsonArray>();
+    JsonObject removeSegmentDefinitionKeyParameter = removeSegmentDefinitionParameters.add<JsonObject>();
+    removeSegmentDefinitionKeyParameter["name"] = "segmentKey";
+    removeSegmentDefinitionKeyParameter["in"] = "path";
+    removeSegmentDefinitionKeyParameter["required"] = true;
+    removeSegmentDefinitionKeyParameter["schema"].to<JsonObject>()["type"] = "string";
+
+    JsonDocument upsertSegmentStateDoc;
+    JsonObject upsertSegmentStateRoot = upsertSegmentStateDoc.to<JsonObject>();
+    JsonObject upsertSegmentStatePut = upsertSegmentStateRoot["put"].to<JsonObject>();
+    upsertSegmentStatePut["operationId"] = "upsertRenderingSegmentState";
+
+    JsonDocument removeSegmentStateDoc;
+    JsonObject removeSegmentStateRoot = removeSegmentStateDoc.to<JsonObject>();
+    JsonObject removeSegmentStateDelete = removeSegmentStateRoot["delete"].to<JsonObject>();
+    removeSegmentStateDelete["operationId"] = "removeRenderingSegmentState";
+    JsonArray segmentStateParameters = removeSegmentStateDelete["parameters"].to<JsonArray>();
+    JsonObject segmentStateKeyParameter = segmentStateParameters.add<JsonObject>();
+    segmentStateKeyParameter["name"] = "segmentKey";
+    segmentStateKeyParameter["in"] = "path";
+    segmentStateKeyParameter["required"] = true;
+    segmentStateKeyParameter["schema"].to<JsonObject>()["type"] = "string";
+    JsonArray upsertSegmentStateParameters = upsertSegmentStatePut["parameters"].to<JsonArray>();
+    JsonObject upsertSegmentStateKeyParameter = upsertSegmentStateParameters.add<JsonObject>();
+    upsertSegmentStateKeyParameter["name"] = "segmentKey";
+    upsertSegmentStateKeyParameter["in"] = "path";
+    upsertSegmentStateKeyParameter["required"] = true;
+    upsertSegmentStateKeyParameter["schema"].to<JsonObject>()["type"] = "string";
+
+    JsonDocument renderModeDoc;
+    JsonObject renderModeRoot = renderModeDoc.to<JsonObject>();
+    JsonObject renderModePut = renderModeRoot["put"].to<JsonObject>();
+    renderModePut["operationId"] = "setRenderingSegmentRenderMode";
+    renderModePut["requestBody"].to<JsonObject>()["required"] = true;
+    JsonArray renderModeParameters = renderModePut["parameters"].to<JsonArray>();
+    JsonObject renderModeSegmentKeyParameter = renderModeParameters.add<JsonObject>();
+    renderModeSegmentKeyParameter["name"] = "segmentKey";
+    renderModeSegmentKeyParameter["in"] = "path";
+    renderModeSegmentKeyParameter["required"] = true;
+    renderModeSegmentKeyParameter["schema"].to<JsonObject>()["type"] = "string";
+
+    JsonDocument enabledDoc;
+    JsonObject enabledRoot = enabledDoc.to<JsonObject>();
+    JsonObject enabledPut = enabledRoot["put"].to<JsonObject>();
+    enabledPut["operationId"] = "setRenderingSegmentEnabled";
+    enabledPut["requestBody"].to<JsonObject>()["required"] = true;
+    JsonArray enabledParameters = enabledPut["parameters"].to<JsonArray>();
+    JsonObject enabledSegmentKeyParameter = enabledParameters.add<JsonObject>();
+    enabledSegmentKeyParameter["name"] = "segmentKey";
+    enabledSegmentKeyParameter["in"] = "path";
+    enabledSegmentKeyParameter["required"] = true;
+    enabledSegmentKeyParameter["schema"].to<JsonObject>()["type"] = "string";
+
+    JsonDocument paletteDoc;
+    JsonObject paletteRoot = paletteDoc.to<JsonObject>();
+    JsonObject palettePut = paletteRoot["put"].to<JsonObject>();
+    palettePut["operationId"] = "setRenderingSegmentPalette";
+    palettePut["requestBody"].to<JsonObject>()["required"] = true;
+    JsonArray paletteParameters = palettePut["parameters"].to<JsonArray>();
+    JsonObject paletteSegmentKeyParameter = paletteParameters.add<JsonObject>();
+    paletteSegmentKeyParameter["name"] = "segmentKey";
+    paletteSegmentKeyParameter["in"] = "path";
+    paletteSegmentKeyParameter["required"] = true;
+    paletteSegmentKeyParameter["schema"].to<JsonObject>()["type"] = "string";
+
+    JsonDocument displayDoc;
+    JsonObject displayRoot = displayDoc.to<JsonObject>();
+    JsonObject displayPut = displayRoot["put"].to<JsonObject>();
+    displayPut["operationId"] = "setRenderingSegmentDisplay";
+    displayPut["requestBody"].to<JsonObject>()["required"] = true;
+    JsonArray displayParameters = displayPut["parameters"].to<JsonArray>();
+    JsonObject displaySegmentKeyParameter = displayParameters.add<JsonObject>();
+    displaySegmentKeyParameter["name"] = "segmentKey";
+    displaySegmentKeyParameter["in"] = "path";
+    displaySegmentKeyParameter["required"] = true;
+    displaySegmentKeyParameter["schema"].to<JsonObject>()["type"] = "string";
+
+    JsonDocument effectStagesDoc;
+    JsonObject effectStagesRoot = effectStagesDoc.to<JsonObject>();
+    JsonObject effectStagesPut = effectStagesRoot["put"].to<JsonObject>();
+    effectStagesPut["operationId"] = "replaceRenderingSegmentEffectStages";
+    effectStagesPut["requestBody"].to<JsonObject>()["required"] = true;
+    JsonArray effectStagesParameters = effectStagesPut["parameters"].to<JsonArray>();
+    JsonObject effectStagesSegmentKeyParameter = effectStagesParameters.add<JsonObject>();
+    effectStagesSegmentKeyParameter["name"] = "segmentKey";
+    effectStagesSegmentKeyParameter["in"] = "path";
+    effectStagesSegmentKeyParameter["required"] = true;
+    effectStagesSegmentKeyParameter["schema"].to<JsonObject>()["type"] = "string";
+
+    JsonDocument effectStageItemDoc;
+    JsonObject effectStageItemRoot = effectStageItemDoc.to<JsonObject>();
+    JsonObject effectStageItemPut = effectStageItemRoot["put"].to<JsonObject>();
+    effectStageItemPut["operationId"] = "setRenderingSegmentEffectStage";
+    effectStageItemPut["requestBody"].to<JsonObject>()["required"] = true;
+    JsonArray effectStageItemPutParameters = effectStageItemPut["parameters"].to<JsonArray>();
+    JsonObject effectStageItemPutSegmentKeyParameter = effectStageItemPutParameters.add<JsonObject>();
+    effectStageItemPutSegmentKeyParameter["name"] = "segmentKey";
+    effectStageItemPutSegmentKeyParameter["in"] = "path";
+    effectStageItemPutSegmentKeyParameter["required"] = true;
+    effectStageItemPutSegmentKeyParameter["schema"].to<JsonObject>()["type"] = "string";
+    JsonObject effectStageItemPutStageIndexParameter = effectStageItemPutParameters.add<JsonObject>();
+    effectStageItemPutStageIndexParameter["name"] = "stageIndex";
+    effectStageItemPutStageIndexParameter["in"] = "path";
+    effectStageItemPutStageIndexParameter["required"] = true;
+    effectStageItemPutStageIndexParameter["schema"].to<JsonObject>()["type"] = "integer";
+
+    JsonObject effectStageItemDelete = effectStageItemRoot["delete"].to<JsonObject>();
+    effectStageItemDelete["operationId"] = "removeRenderingSegmentEffectStage";
+    JsonArray effectStageItemDeleteParameters = effectStageItemDelete["parameters"].to<JsonArray>();
+    JsonObject effectStageItemDeleteSegmentKeyParameter = effectStageItemDeleteParameters.add<JsonObject>();
+    effectStageItemDeleteSegmentKeyParameter["name"] = "segmentKey";
+    effectStageItemDeleteSegmentKeyParameter["in"] = "path";
+    effectStageItemDeleteSegmentKeyParameter["required"] = true;
+    effectStageItemDeleteSegmentKeyParameter["schema"].to<JsonObject>()["type"] = "string";
+    JsonObject effectStageItemDeleteStageIndexParameter = effectStageItemDeleteParameters.add<JsonObject>();
+    effectStageItemDeleteStageIndexParameter["name"] = "stageIndex";
+    effectStageItemDeleteStageIndexParameter["in"] = "path";
+    effectStageItemDeleteStageIndexParameter["required"] = true;
+    effectStageItemDeleteStageIndexParameter["schema"].to<JsonObject>()["type"] = "integer";
+
+    JsonDocument applyDraftDoc;
+    JsonObject applyDraftRoot = applyDraftDoc.to<JsonObject>();
+    applyDraftRoot["post"].to<JsonObject>()["operationId"] = "applyRenderingDraft";
+
+    JsonDocument discardDraftDoc;
+    JsonObject discardDraftRoot = discardDraftDoc.to<JsonObject>();
+    discardDraftRoot["post"].to<JsonObject>()["operationId"] = "discardRenderingDraft";
 
     const bool addOk = accessor->registerRoute("/api/rendering/outputs", addOutputDoc);
     const bool removeOk = accessor->registerRoute("/api/rendering/outputs/{outputKey}", removeOutputDoc);
-    return addOk && removeOk;
+    const bool addSegmentDefinitionOk =
+        accessor->registerRoute("/api/rendering/segment-definitions", addSegmentDefinitionDoc);
+    const bool removeSegmentDefinitionOk =
+        accessor->registerRoute("/api/rendering/segment-definitions/{segmentKey}", removeSegmentDefinitionDoc);
+    const bool upsertSegmentStateOk =
+        accessor->registerRoute("/api/rendering/segment-states/{segmentKey}", upsertSegmentStateDoc);
+    const bool removeSegmentStateOk =
+        accessor->registerRoute("/api/rendering/segment-states/{segmentKey}", removeSegmentStateDoc);
+    const bool renderModeOk =
+        accessor->registerRoute("/api/rendering/segment-states/{segmentKey}/render-mode", renderModeDoc);
+    const bool enabledOk = accessor->registerRoute("/api/rendering/segment-states/{segmentKey}/enabled", enabledDoc);
+    const bool paletteOk = accessor->registerRoute("/api/rendering/segment-states/{segmentKey}/palette", paletteDoc);
+    const bool displayOk = accessor->registerRoute("/api/rendering/segment-states/{segmentKey}/display", displayDoc);
+    const bool effectStagesOk =
+        accessor->registerRoute("/api/rendering/segment-states/{segmentKey}/effect-stages", effectStagesDoc);
+    const bool effectStageItemOk = accessor->registerRoute(
+        "/api/rendering/segment-states/{segmentKey}/effect-stages/{stageIndex}", effectStageItemDoc);
+    const bool applyDraftOk = accessor->registerRoute("/api/rendering/draft/apply", applyDraftDoc);
+    const bool discardDraftOk = accessor->registerRoute("/api/rendering/draft/discard", discardDraftDoc);
+    return addOk && removeOk && addSegmentDefinitionOk && removeSegmentDefinitionOk && upsertSegmentStateOk &&
+           removeSegmentStateOk && renderModeOk && enabledOk && paletteOk && displayOk && effectStagesOk &&
+           effectStageItemOk && applyDraftOk && discardDraftOk;
 }
 
 } // namespace PicoLED

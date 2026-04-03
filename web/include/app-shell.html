@@ -33,7 +33,7 @@
       </header>
       <section class="picoled-shell__control-strip" aria-label="Global controls and shell status" data-shell-control-strip>
         <div class="picoled-shell__control-strip-main">
-          <div class="picoled-shell__control-group picoled-shell__control-group--status">
+          <div class="picoled-shell__control-group picoled-shell__control-group--status" data-shell-status-group>
             <div class="picoled-shell__status-pills">
               <p class="picoled-shell__status-pill" data-tone="loading" data-shell-connection-state>Connecting</p>
               <p class="picoled-shell__status-pill" data-tone="loading" data-shell-runtime-health>Syncing runtime</p>
@@ -93,29 +93,32 @@
         aria-label="Open brightness controls"
         data-shell-dock-brightness-toggle
       >
-        <span class="picoled-shell__dock-action-label">Brightness</span>
+        <span class="picoled-shell__dock-action-icon picoled-shell__dock-action-icon--brightness" aria-hidden="true"></span>
+        <span class="picoled-shell__sr-only">Brightness</span>
         <span class="picoled-shell__dock-action-value" data-shell-dock-brightness-value>0%</span>
       </button>
       <button
-        class="picoled-shell__dock-action"
+        class="picoled-shell__dock-action picoled-shell__dock-action--status"
         type="button"
         aria-controls="picoled-shell-phone-more-surface"
         aria-expanded="false"
         aria-label="Open status panel"
         data-shell-dock-status-toggle
       >
-        <span class="picoled-shell__dock-action-label">Status</span>
+        <span class="picoled-shell__dock-action-icon picoled-shell__dock-action-icon--status" aria-hidden="true"></span>
+        <span class="picoled-shell__sr-only">Status</span>
         <span class="picoled-shell__dock-action-value" data-shell-dock-status-value>Connecting</span>
       </button>
       <button
         class="picoled-shell__dock-action picoled-shell__phone-more-toggle"
         type="button"
-        aria-controls="picoled-shell-phone-more-surface"
+        aria-controls="picoled-shell-navigation"
         aria-expanded="false"
-        aria-label="Open menu"
+        aria-label="Open navigation menu"
         data-shell-more-toggle
       >
-        <span class="picoled-shell__dock-action-label">Menu</span>
+        <span class="picoled-shell__dock-action-icon picoled-shell__dock-action-icon--menu" aria-hidden="true"></span>
+        <span class="picoled-shell__sr-only">Menu</span>
       </button>
     </nav>
     <button

@@ -275,13 +275,59 @@ bool HttpSystemController::registerOpenApi(IHttpOpenApiAccessor* accessor) const
         return false;
     }
 
-    JsonDocument routeDoc;
-    JsonObject root = routeDoc.to<JsonObject>();
-    JsonObject getRuntimeGet = root["get"].to<JsonObject>();
+    JsonDocument runtimeDoc;
+    JsonObject runtimeRoot = runtimeDoc.to<JsonObject>();
+    JsonObject getRuntimeGet = runtimeRoot["get"].to<JsonObject>();
     getRuntimeGet["operationId"] = "getSystemRuntimeStatus";
     getRuntimeGet["summary"] = "Get runtime status.";
 
-    return accessor->registerRoute("/api/system/runtime", routeDoc);
+    JsonDocument shutdownDoc;
+    JsonObject shutdownRoot = shutdownDoc.to<JsonObject>();
+    JsonObject shutdownPost = shutdownRoot["post"].to<JsonObject>();
+    shutdownPost["operationId"] = "requestSystemRuntimeShutdown";
+    shutdownPost["summary"] = "Request orderly runtime shutdown.";
+
+    JsonDocument rebootDoc;
+    JsonObject rebootRoot = rebootDoc.to<JsonObject>();
+    JsonObject rebootPost = rebootRoot["post"].to<JsonObject>();
+    rebootPost["operationId"] = "requestSystemReboot";
+    rebootPost["summary"] = "Request device reboot.";
+
+    JsonDocument globalLightDoc;
+    JsonObject globalLightRoot = globalLightDoc.to<JsonObject>();
+    JsonObject globalLightGet = globalLightRoot["get"].to<JsonObject>();
+    globalLightGet["operationId"] = "getSystemGlobalLight";
+    globalLightGet["summary"] = "Get global light state.";
+
+    JsonDocument globalLightPowerDoc;
+    JsonObject globalLightPowerRoot = globalLightPowerDoc.to<JsonObject>();
+    JsonObject globalLightPowerPut = globalLightPowerRoot["put"].to<JsonObject>();
+    globalLightPowerPut["operationId"] = "setSystemGlobalLightPower";
+    globalLightPowerPut["summary"] = "Set global light power state.";
+    globalLightPowerPut["requestBody"].to<JsonObject>()["required"] = true;
+
+    JsonDocument globalBrightnessDoc;
+    JsonObject globalBrightnessRoot = globalBrightnessDoc.to<JsonObject>();
+    JsonObject globalBrightnessPut = globalBrightnessRoot["put"].to<JsonObject>();
+    globalBrightnessPut["operationId"] = "setSystemGlobalBrightness";
+    globalBrightnessPut["summary"] = "Set global brightness.";
+    globalBrightnessPut["requestBody"].to<JsonObject>()["required"] = true;
+
+    JsonDocument hardwareDoc;
+    JsonObject hardwareRoot = hardwareDoc.to<JsonObject>();
+    JsonObject hardwareGet = hardwareRoot["get"].to<JsonObject>();
+    hardwareGet["operationId"] = "getSystemHardware";
+    hardwareGet["summary"] = "Get hardware resource availability.";
+
+    const bool runtimeOk = accessor->registerRoute("/api/system/runtime", runtimeDoc);
+    const bool shutdownOk = accessor->registerRoute("/api/system/runtime/shutdown", shutdownDoc);
+    const bool rebootOk = accessor->registerRoute("/api/system/reboot", rebootDoc);
+    const bool globalLightOk = accessor->registerRoute("/api/system/global-light", globalLightDoc);
+    const bool globalLightPowerOk = accessor->registerRoute("/api/system/global-light/power", globalLightPowerDoc);
+    const bool globalBrightnessOk = accessor->registerRoute("/api/system/global-light/brightness", globalBrightnessDoc);
+    const bool hardwareOk = accessor->registerRoute("/api/system/hardware", hardwareDoc);
+    return runtimeOk && shutdownOk && rebootOk && globalLightOk && globalLightPowerOk && globalBrightnessOk &&
+           hardwareOk;
 }
 
 } // namespace PicoLED

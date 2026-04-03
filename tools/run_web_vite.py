@@ -13,6 +13,30 @@ from pathlib import Path
 from module_config import has_selected_module
 
 
+SEGMENTS_COMPATIBILITY_ALIASES = (
+    "index-Bi7T9rEd.js",
+)
+
+
+def write_compatibility_asset_aliases(repo_root: Path) -> None:
+    segments_assets_root = repo_root / "data" / "www" / "assets" / "settings" / "segments"
+    if not segments_assets_root.exists() or not segments_assets_root.is_dir():
+        return
+
+    segment_bundles = sorted(segments_assets_root.glob("index-*.js"))
+    if not segment_bundles:
+        return
+
+    active_bundle = segment_bundles[0]
+    for alias_name in SEGMENTS_COMPATIBILITY_ALIASES:
+        alias_path = segments_assets_root / alias_name
+        if alias_path == active_bundle:
+            continue
+
+        shutil.copyfile(active_bundle, alias_path)
+        print(f"[run-web-vite] wrote compatibility asset alias: {alias_path.name} -> {active_bundle.name}")
+
+
 def sync_runtime_web_assets(repo_root: Path) -> None:
     source_root = repo_root / "data" / "www"
     runtime_root = repo_root / ".app_runtime_data"
@@ -81,6 +105,7 @@ def main() -> int:
 
     completed = subprocess.run(command, cwd=str(repo_root / "web"), env=build_env)
     if completed.returncode == 0 and args.command == "build":
+        write_compatibility_asset_aliases(repo_root)
         sync_runtime_web_assets(repo_root)
 
     return completed.returncode

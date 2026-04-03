@@ -18,56 +18,46 @@ function createApi(overrides = {})
   ]);
 
   const api = {
-    presets: {
-      keys: {
-        async get(payload)
-        {
-          calls.push(['presets.keys.get', payload]);
-          return {
-            keys: [buildStoppedPalettePresetKey('sunset')],
-          };
-        },
-      },
-      value: {
-        async get(payload)
-        {
-          calls.push(['presets.value.get', payload]);
-          const value = values.get(payload.presetKey);
-          return {
-            found: value !== undefined,
-            value: value ?? null,
-          };
-        },
-        async set(payload)
-        {
-          calls.push(['presets.value.set', payload]);
-          values.set(payload.key, payload.value);
-          return { key: payload.key };
-        },
-        async remove(payload)
-        {
-          calls.push(['presets.value.remove', payload]);
-          values.delete(payload.key);
-          return { key: payload.key };
-        },
-      },
+    async getPresetKeys(payload)
+    {
+      calls.push(['getPresetKeys', payload]);
+      return {
+        keys: [buildStoppedPalettePresetKey('sunset')],
+      };
     },
-    palettes: {
-      catalog: {
-        async get()
-        {
-          calls.push(['palettes.catalog.get', {}]);
-          return {
-            palettes: [
-              {
-                id: 'lw.rainbow',
-                displayName: 'Rainbow',
-                parameters: [{ id: 'stopCount', name: 'Stop count' }],
-              },
-            ],
-          };
-        },
-      },
+    async getPresetValue(payload)
+    {
+      calls.push(['getPresetValue', payload]);
+      const value = values.get(payload.presetKey);
+      return {
+        found: value !== undefined,
+        value: value ?? null,
+      };
+    },
+    async setPresetValue(payload)
+    {
+      calls.push(['setPresetValue', payload]);
+      values.set(payload.key, payload.value);
+      return { key: payload.key };
+    },
+    async removePresetValue(payload)
+    {
+      calls.push(['removePresetValue', payload]);
+      values.delete(payload.key);
+      return { key: payload.key };
+    },
+    async getPaletteCatalog()
+    {
+      calls.push(['getPaletteCatalog', {}]);
+      return {
+        palettes: [
+          {
+            id: 'lw.rainbow',
+            displayName: 'Rainbow',
+            parameters: [{ id: 'stopCount', name: 'Stop count' }],
+          },
+        ],
+      };
     },
     __calls: calls,
     __values: values,

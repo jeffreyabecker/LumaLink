@@ -20,9 +20,9 @@ function slugify(value)
 function cloneRuns(runs = [])
 {
   return runs.map((run) => ({
-    out: run?.out || '',
-    ps: Number.isFinite(Number(run?.ps)) ? Number(run.ps) : 0,
-    pl: Number.isFinite(Number(run?.pl)) ? Number(run.pl) : 0,
+    outputKey: String(run?.outputKey || ''),
+    pixelStart: Number.isFinite(Number(run?.pixelStart)) ? Number(run.pixelStart) : 0,
+    pixelLength: Number.isFinite(Number(run?.pixelLength)) ? Number(run.pixelLength) : 0,
   }));
 }
 
@@ -30,9 +30,9 @@ function normalizeOutputOptions(outputsSnapshot)
 {
   return Array.isArray(outputsSnapshot?.outputs)
     ? outputsSnapshot.outputs.map((output) => ({
-      id: String(output?.id || ''),
-      length: Number.isFinite(Number(output?.len)) ? Number(output.len) : null,
-      title: String(output?.id || output?.tp || 'Output'),
+      id: String(output?.outputKey || ''),
+      length: Number.isFinite(Number(output?.length)) ? Number(output.length) : null,
+      title: String(output?.outputKey || output?.type || 'Output'),
     })).filter((output) => output.id.length > 0)
     : [];
 }
@@ -44,16 +44,16 @@ function buildOutputMap(outputs)
 
 function summarizeRun(run)
 {
-  const start = Number.isFinite(Number(run?.ps)) ? Number(run.ps) : 0;
-  const length = Number.isFinite(Number(run?.pl)) ? Number(run.pl) : 0;
+  const start = Number.isFinite(Number(run?.pixelStart)) ? Number(run.pixelStart) : 0;
+  const length = Number.isFinite(Number(run?.pixelLength)) ? Number(run.pixelLength) : 0;
 
   if (length <= 0)
   {
-    return `${run?.out || 'unbound'} ${start}+0px`;
+    return `${run?.outputKey || 'unbound'} ${start}+0px`;
   }
 
   const end = start + length - 1;
-  return `${run?.out || 'unbound'} ${start}-${end} (${length}px)`;
+  return `${run?.outputKey || 'unbound'} ${start}-${end} (${length}px)`;
 }
 
 function summarizeCoverage(runs)
@@ -68,7 +68,7 @@ function summarizeCoverage(runs)
 
 function summarizeOutputs(runs)
 {
-  const outputKeys = [...new Set((runs || []).map((run) => String(run?.out || '')).filter(Boolean))];
+  const outputKeys = [...new Set((runs || []).map((run) => String(run?.outputKey || '')).filter(Boolean))];
   return outputKeys.length > 0 ? outputKeys.join(', ') : 'No output binding';
 }
 
@@ -121,13 +121,11 @@ function summarizeActiveState(activeState, pendingActive)
     return 'Library only. No committed render-state entry.';
   }
 
-  const modeLabel = toTitleCase(activeState.rm || activeState.renderMode || 'effect');
-  const enabledLabel = activeState.en === false || activeState.enabled === false ? 'Disabled' : 'Enabled';
-  const firstStage = Array.isArray(activeState.stg)
-    ? activeState.stg[0]
-    : (Array.isArray(activeState.effectStages) ? activeState.effectStages[0] : null);
-  const effectLabel = compactEffectLabel(firstStage?.eid || firstStage?.effectId || '');
-  const paletteLabel = compactPaletteLabel(activeState.pal || activeState.paletteSource || '');
+  const modeLabel = toTitleCase(activeState.renderMode || 'effect');
+  const enabledLabel = activeState.enabled === false ? 'Disabled' : 'Enabled';
+  const firstStage = Array.isArray(activeState.effectStages) ? activeState.effectStages[0] : null;
+  const effectLabel = compactEffectLabel(firstStage?.effectId || '');
+  const paletteLabel = compactPaletteLabel(activeState.paletteSource || '');
 
   return `${enabledLabel} | ${modeLabel} | ${effectLabel} | ${paletteLabel}`;
 }
@@ -150,13 +148,13 @@ function countPendingActivations(projectedSegments)
 function createDefaultRun(outputOptions, seed = {})
 {
   const firstOutput = outputOptions[0] ?? null;
-  const selectedOutput = outputOptions.find((output) => output.id === seed.out) ?? firstOutput;
+  const selectedOutput = outputOptions.find((output) => output.id === seed.outputKey) ?? firstOutput;
   const outputLength = selectedOutput?.length ?? 0;
 
   return {
-    out: seed.out || selectedOutput?.id || '',
-    ps: Number.isFinite(Number(seed.ps)) ? Number(seed.ps) : 0,
-    pl: Number.isFinite(Number(seed.pl)) ? Number(seed.pl) : outputLength,
+    outputKey: seed.outputKey || selectedOutput?.id || '',
+    pixelStart: Number.isFinite(Number(seed.pixelStart)) ? Number(seed.pixelStart) : 0,
+    pixelLength: Number.isFinite(Number(seed.pixelLength)) ? Number(seed.pixelLength) : outputLength,
   };
 }
 
@@ -202,8 +200,8 @@ export function createSegmentDraft(outputOptions = [], seed = {})
     : [createDefaultRun(outputOptions)];
 
   return {
-    ttl: String(seed?.ttl || ''),
-    id: String(seed?.id || ''),
+    title: String(seed?.title || ''),
+    segmentKey: String(seed?.segmentKey || ''),
     runs,
   };
 }
@@ -216,15 +214,15 @@ export function createSegmentDraftFromEntry(entry, outputOptions = [])
 export function createDuplicateSegmentDraft(entry, existingEntries = [], outputOptions = [])
 {
   const sourceSegment = entry?.definition || entry?.segment || {};
-  const existingKeys = existingEntries.map((item) => item?.definition?.id || item?.segment?.id || item?.key || '');
-  const existingTitles = existingEntries.map((item) => item?.definition?.ttl || item?.segment?.ttl || item?.title || '');
-  const baseTitle = `${sourceSegment.ttl || sourceSegment.id || 'Segment'} Copy`;
+  const existingKeys = existingEntries.map((item) => item?.definition?.segmentKey || item?.segment?.segmentKey || item?.key || '');
+  const existingTitles = existingEntries.map((item) => item?.definition?.title || item?.segment?.title || item?.title || '');
+  const baseTitle = `${sourceSegment.title || sourceSegment.segmentKey || 'Segment'} Copy`;
   const duplicateTitle = nextDuplicateTitle(baseTitle, existingTitles);
-  const duplicateKey = nextUniqueKey(`${sourceSegment.id || sourceSegment.ttl || 'segment'}-copy`, existingKeys);
+  const duplicateKey = nextUniqueKey(`${sourceSegment.segmentKey || sourceSegment.title || 'segment'}-copy`, existingKeys);
 
   return createSegmentDraft(outputOptions, {
-    ttl: duplicateTitle,
-    id: duplicateKey,
+    title: duplicateTitle,
+    segmentKey: duplicateKey,
     runs: sourceSegment.runs,
   });
 }
@@ -236,13 +234,13 @@ export function validateSegmentDraft(draft)
     return 'Segment draft is missing.';
   }
 
-  if (String(draft.id || '').trim().length === 0)
+  if (String(draft.segmentKey || '').trim().length === 0)
   {
     return 'Segment key is required.';
   }
 
   const validRuns = Array.isArray(draft.runs)
-    ? draft.runs.filter((run) => String(run?.out || '').trim().length > 0)
+    ? draft.runs.filter((run) => String(run?.outputKey || '').trim().length > 0)
     : [];
 
   if (validRuns.length === 0)
@@ -252,8 +250,8 @@ export function validateSegmentDraft(draft)
 
   for (const run of validRuns)
   {
-    const start = Number(run.ps);
-    const length = Number(run.pl);
+    const start = Number(run.pixelStart);
+    const length = Number(run.pixelLength);
 
     if (!Number.isInteger(start) || start < 0)
     {
@@ -273,15 +271,15 @@ export function buildSegmentDefinitionPayload(draft)
 {
   return {
     segment: {
-      ttl: String(draft?.ttl || '').trim() || String(draft?.id || '').trim(),
-      id: String(draft?.id || '').trim(),
+      title: String(draft?.title || '').trim() || String(draft?.segmentKey || '').trim(),
+      segmentKey: String(draft?.segmentKey || '').trim(),
       runs: (Array.isArray(draft?.runs) ? draft.runs : [])
         .map((run) => ({
-          out: String(run?.out || '').trim(),
-          ps: Number(run?.ps || 0),
-          pl: Number(run?.pl || 0),
+          outputKey: String(run?.outputKey || '').trim(),
+          pixelStart: Number(run?.pixelStart || 0),
+          pixelLength: Number(run?.pixelLength || 0),
         }))
-        .filter((run) => run.out.length > 0),
+        .filter((run) => run.outputKey.length > 0),
     },
   };
 }
@@ -295,8 +293,8 @@ export function buildSegmentsManagementViewModel(overviewSnapshot, outputsSnapsh
 
   const segments = rawSegments.map((entry) => {
     const definition = entry?.segment || {};
-    const key = String(definition.id || '');
-    const title = String(definition.ttl || key || 'Untitled segment');
+    const key = String(definition.segmentKey || '');
+    const title = String(definition.title || key || 'Untitled segment');
     const runs = cloneRuns(definition.runs || []);
     const committedActive = Boolean(entry?.active);
     const pendingActive = pendingMap.has(key) ? Boolean(pendingMap.get(key)) : null;
@@ -306,15 +304,15 @@ export function buildSegmentsManagementViewModel(overviewSnapshot, outputsSnapsh
     const coverageSummary = summarizeCoverage(runs);
     const activeSummary = summarizeActiveState(entry?.activeState || null, pendingActive);
     const outputWarnings = runs
-      .filter((run) => !outputsByKey.has(run.out))
-      .map((run) => `${run.out} is unavailable`);
+      .filter((run) => !outputsByKey.has(run.outputKey))
+      .map((run) => `${run.outputKey} is unavailable`);
 
     return {
       key,
       title,
       definition: {
-        ttl: title,
-        id: key,
+        title,
+        segmentKey: key,
         runs,
         outputSummary,
         coverageSummary,

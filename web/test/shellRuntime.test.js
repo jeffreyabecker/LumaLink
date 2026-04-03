@@ -221,6 +221,7 @@ function createDocumentStub()
   };
 
   const shellNodes = {
+    statusGroup: makeTextNode(),
     compactSummary: makeTextNode(),
     connectionState: makeTextNode(),
     runtimeHealth: makeTextNode(),
@@ -335,6 +336,10 @@ function createDocumentStub()
       if (selector === '[data-shell-nav-dismiss]')
       {
         return navigationDismiss;
+      }
+      if (selector === '[data-shell-status-group]')
+      {
+        return shellNodes.statusGroup;
       }
       if (selector === '[data-shell-compact-summary]')
       {
@@ -668,7 +673,9 @@ test('applyShellChromeState updates shell header and control strip nodes', () =>
   assert.equal(shellNodes.connectionState.hidden, 'hidden');
   assert.equal(shellNodes.runtimeHealth.hidden, 'hidden');
   assert.equal(shellNodes.controlAuthority.hidden, 'hidden');
+  assert.equal(shellNodes.statusGroup.hidden, undefined);
   assert.equal(context.shellRoot.attrs['data-shell-status-level'], 'healthy');
+  assert.equal(context.shellRoot.attrs['data-shell-has-status-summary'], 'true');
   assert.equal(shellNodes.powerToggleLabel.textContent, 'On');
   assert.equal(shellNodes.dockPowerLabel.textContent, 'On');
   assert.equal(shellNodes.powerToggle.attrs['data-power'], 'on');
@@ -691,15 +698,36 @@ test('applyShellChromeState exposes a compact shell summary on phone breakpoints
   const context = enhanceShell(document);
   applyShellChromeState(context, {
     connectionLabel: 'Connected',
+    connectionTone: 'success',
     runtimeLabel: 'Runtime ready',
+    runtimeTone: 'success',
     power: 'on',
     brightness: 128,
     brightnessMax: 255,
   });
 
-  assert.equal(shellNodes.compactSummary.hidden, undefined);
+  assert.equal(shellNodes.compactSummary.hidden, 'hidden');
   assert.match(shellNodes.compactSummary.textContent, /Connected/);
   assert.match(shellNodes.compactSummary.textContent, /On 50%/);
+  assert.equal(shellNodes.statusGroup.hidden, 'hidden');
+  assert.equal(context.shellRoot.attrs['data-shell-has-status-summary'], 'false');
+});
+
+
+test('applyShellChromeState marks dock status toggle when shell status is degraded', () => {
+  const { document, shellNodes } = createDocumentStub();
+  const context = enhanceShell(document);
+
+  applyShellChromeState(context, {
+    connectionLabel: 'Disconnected',
+    connectionTone: 'danger',
+    runtimeLabel: 'Runtime faulted',
+    runtimeTone: 'danger',
+  });
+
+  assert.equal(shellNodes.dockStatusToggle.attrs['data-status-level'], 'critical');
+  assert.equal(shellNodes.dockStatusToggle.attrs['data-status-alert'], 'true');
+  assert.equal(shellNodes.dockStatusValue.textContent, 'Alert');
 });
 
 
@@ -781,7 +809,7 @@ test('bindShellChromeEnhancement binds shell-owned control handlers', () => {
 test('hydrateShellChrome applies fetched runtime and global light state', async () => {
   const originalFetch = global.fetch;
   global.fetch = async (url) => {
-    if (String(url).endsWith('/system/runtime/status'))
+    if (String(url).endsWith('/system/runtime'))
     {
       return {
         ok: true,
@@ -834,24 +862,21 @@ test('bindShellFrameEnhancement toggles navigation on phone layouts', () => {
 });
 
 
-test('bindShellFrameEnhancement toggles the dock menu panel and closes it from the backdrop', () => {
-  const { document, phoneMoreToggle, phoneMoreBackdrop, phoneMoreSurface, dockPanelMenu } = createDocumentStub();
+test('bindShellFrameEnhancement routes the phone menu button to the navigation drawer', () => {
+  const { document, phoneMoreToggle, navigationToggle } = createDocumentStub();
   document.defaultView.innerWidth = 640;
 
   const context = enhanceShell(document);
   bindShellFrameEnhancement(context);
 
   phoneMoreToggle.listeners.click();
-  assert.equal(context.shellRoot.attrs['data-shell-more-open'], 'true');
-  assert.equal(context.shellRoot.attrs['data-shell-dock-panel'], 'menu');
+  assert.equal(context.shellRoot.attrs['data-shell-nav-open'], 'true');
   assert.equal(phoneMoreToggle.attrs['aria-expanded'], 'true');
-  assert.equal(phoneMoreSurface.hidden, undefined);
-  assert.equal(dockPanelMenu.hidden, undefined);
+  assert.equal(navigationToggle.attrs['aria-expanded'], 'true');
 
-  phoneMoreBackdrop.listeners.click();
-  assert.equal(context.shellRoot.attrs['data-shell-more-open'], 'false');
+  phoneMoreToggle.listeners.click();
+  assert.equal(context.shellRoot.attrs['data-shell-nav-open'], 'false');
   assert.equal(phoneMoreToggle.attrs['aria-expanded'], 'false');
-  assert.equal(phoneMoreSurface.hidden, 'hidden');
 });
 
 
@@ -880,8 +905,8 @@ test('menu destination clicks prevent redundant navigation for the current desti
 
 
 test('bindShellFrameEnhancement toggles brightness and status dock panels on compact breakpoints', () => {
-  const { document, shellNodes, dockPanelBrightness, dockPanelStatus } = createDocumentStub();
-  document.defaultView.innerWidth = 960;
+  const { document, shellNodes, dockPanelBrightness, dockPanelStatus, phoneMoreSurface } = createDocumentStub();
+  document.defaultView.innerWidth = 640;
 
   const context = enhanceShell(document);
   bindShellFrameEnhancement(context);
@@ -889,10 +914,29 @@ test('bindShellFrameEnhancement toggles brightness and status dock panels on com
   shellNodes.dockBrightnessToggle.listeners.click();
   assert.equal(context.shellRoot.attrs['data-shell-dock-panel'], 'brightness');
   assert.equal(dockPanelBrightness.hidden, undefined);
+  assert.equal(phoneMoreSurface.hidden, undefined);
 
   shellNodes.dockStatusToggle.listeners.click();
   assert.equal(context.shellRoot.attrs['data-shell-dock-panel'], 'status');
   assert.equal(dockPanelStatus.hidden, undefined);
+  assert.equal(phoneMoreSurface.hidden, undefined);
+});
+
+
+test('bindShellFrameEnhancement opens the brightness dock panel at tablet-sized compact breakpoints', () => {
+  const { document, shellNodes, dockPanelBrightness, phoneMoreSurface } = createDocumentStub();
+  document.defaultView.innerWidth = 960;
+
+  const context = enhanceShell(document);
+  bindShellFrameEnhancement(context);
+
+  shellNodes.dockBrightnessToggle.listeners.click();
+
+  assert.equal(context.shellRoot.attrs['data-shell-breakpoint'], 'tablet');
+  assert.equal(context.shellRoot.attrs['data-shell-status-density'], 'compact');
+  assert.equal(context.shellRoot.attrs['data-shell-dock-panel'], 'brightness');
+  assert.equal(dockPanelBrightness.hidden, undefined);
+  assert.equal(phoneMoreSurface.hidden, undefined);
 });
 
 
@@ -905,7 +949,7 @@ test('bindShellFrameEnhancement closes constrained navigation on escape and resi
   assert.equal(context.shellRoot.attrs['data-shell-nav-open'], 'true');
   phoneMoreToggle.listeners.click();
   assert.equal(context.shellRoot.attrs['data-shell-nav-open'], 'false');
-  assert.equal(context.shellRoot.attrs['data-shell-more-open'], 'true');
+  assert.equal(context.shellRoot.attrs['data-shell-more-open'], 'false');
 
   document.listeners.keydown({ key: 'Escape' });
   assert.equal(context.shellRoot.attrs['data-shell-nav-open'], 'false');

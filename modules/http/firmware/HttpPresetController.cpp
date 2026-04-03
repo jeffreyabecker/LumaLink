@@ -173,12 +173,39 @@ bool HttpPresetController::registerOpenApi(IHttpOpenApiAccessor* accessor) const
     JsonObject keysGet = keysRoot["get"].to<JsonObject>();
     keysGet["operationId"] = "getPresetKeys";
     keysGet["summary"] = "List preset keys.";
+    JsonArray keysParameters = keysGet["parameters"].to<JsonArray>();
+    JsonObject startsWithParam = keysParameters.add<JsonObject>();
+    startsWithParam["name"] = "startsWith";
+    startsWithParam["in"] = "query";
+    startsWithParam["required"] = false;
+    startsWithParam["schema"].to<JsonObject>()["type"] = "string";
 
     JsonDocument valueDoc;
     JsonObject valueRoot = valueDoc.to<JsonObject>();
     JsonObject valueGet = valueRoot["get"].to<JsonObject>();
     valueGet["operationId"] = "getPresetValue";
     valueGet["summary"] = "Get a preset value by key.";
+    JsonArray valueGetParameters = valueGet["parameters"].to<JsonArray>();
+    JsonObject presetKeyParam = valueGetParameters.add<JsonObject>();
+    presetKeyParam["name"] = "presetKey";
+    presetKeyParam["in"] = "query";
+    presetKeyParam["required"] = true;
+    presetKeyParam["schema"].to<JsonObject>()["type"] = "string";
+
+    JsonObject valuePut = valueRoot["put"].to<JsonObject>();
+    valuePut["operationId"] = "setPresetValue";
+    valuePut["summary"] = "Set a preset value by key.";
+    valuePut["requestBody"].to<JsonObject>()["required"] = true;
+
+    JsonObject valueDelete = valueRoot["delete"].to<JsonObject>();
+    valueDelete["operationId"] = "removePresetValue";
+    valueDelete["summary"] = "Remove a preset value by key.";
+    JsonArray valueDeleteParameters = valueDelete["parameters"].to<JsonArray>();
+    JsonObject deleteKeyParam = valueDeleteParameters.add<JsonObject>();
+    deleteKeyParam["name"] = "key";
+    deleteKeyParam["in"] = "query";
+    deleteKeyParam["required"] = true;
+    deleteKeyParam["schema"].to<JsonObject>()["type"] = "string";
 
     const bool keysOk = accessor->registerRoute("/api/presets/keys", keysDoc);
     const bool valueOk = accessor->registerRoute("/api/presets/value", valueDoc);

@@ -66,7 +66,7 @@ std::string HttpOpenApiAccessorImpl::getComposedOpenApiDocument() const
         contribLen += kv.second.size();
     }
 
-    size_t cap = baseLen + contribLen * 2 + 2048;
+    size_t cap = (baseLen + contribLen) * 8 + 4096;
     DynamicJsonDocument doc(cap);
 
     DeserializationError err = deserializeJson(doc, baseDocument);
@@ -90,8 +90,14 @@ std::string HttpOpenApiAccessorImpl::getComposedOpenApiDocument() const
             DynamicJsonDocument tmp(value.size() + 256);
             if (deserializeJson(tmp, value) == DeserializationError::Ok)
             {
-                JsonVariant target = components[name];
-                target.set(tmp.as<JsonVariant>());
+                JsonObject target = components[name.c_str()].is<JsonObject>()
+                    ? components[name.c_str()].as<JsonObject>()
+                    : components[name.c_str()].to<JsonObject>();
+                JsonObjectConst source = tmp.as<JsonObjectConst>();
+                for (JsonPairConst item : source)
+                {
+                    target[item.key()] = item.value();
+                }
             }
         }
         else
@@ -99,8 +105,14 @@ std::string HttpOpenApiAccessorImpl::getComposedOpenApiDocument() const
             DynamicJsonDocument tmp(value.size() + 256);
             if (deserializeJson(tmp, value) == DeserializationError::Ok)
             {
-                JsonVariant target = paths[key];
-                target.set(tmp.as<JsonVariant>());
+                JsonObject target = paths[key.c_str()].is<JsonObject>()
+                    ? paths[key.c_str()].as<JsonObject>()
+                    : paths[key.c_str()].to<JsonObject>();
+                JsonObjectConst source = tmp.as<JsonObjectConst>();
+                for (JsonPairConst item : source)
+                {
+                    target[item.key()] = item.value();
+                }
             }
         }
     }
@@ -112,6 +124,44 @@ std::string HttpOpenApiAccessorImpl::getComposedOpenApiDocument() const
 
 bool HttpOpenApiAccessorImpl::registerRoute(const std::string& route, const JsonDocument& doc)
 {
+    auto existing = contributions_.find(route);
+    if (existing != contributions_.end())
+    {
+        DynamicJsonDocument merged(existing->second.size() + measureJson(doc) + 512);
+        if (deserializeJson(merged, existing->second) != DeserializationError::Ok)
+        {
+            contributions_.erase(existing);
+        }
+        else
+        {
+            JsonObject targetRoot = merged.as<JsonObject>();
+            JsonObjectConst sourceRoot = doc.as<JsonObjectConst>();
+            for (JsonPairConst item : sourceRoot)
+            {
+                if (item.value().is<JsonObjectConst>())
+                {
+                    JsonObject targetMethod = targetRoot[item.key()].is<JsonObject>()
+                        ? targetRoot[item.key()].as<JsonObject>()
+                        : targetRoot[item.key()].to<JsonObject>();
+                    JsonObjectConst sourceMethod = item.value().as<JsonObjectConst>();
+                    for (JsonPairConst methodField : sourceMethod)
+                    {
+                        targetMethod[methodField.key()] = methodField.value();
+                    }
+                }
+                else
+                {
+                    targetRoot[item.key()] = item.value();
+                }
+            }
+
+            std::string out;
+            serializeJson(merged, out);
+            existing->second = std::move(out);
+            return true;
+        }
+    }
+
     std::string out;
     serializeJson(doc, out);
     return registerPathContribution(route, out);

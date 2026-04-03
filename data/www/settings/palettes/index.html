@@ -4,10 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="picoled:shell-template" content="app-shell"><meta name="picoled:nav-root" content="root.settings"><meta name="picoled:current-page" content="settings.palettes"><meta name="picoled:nav-label" content="Palettes"><meta name="picoled:nav-order" content="40"><title>Palettes</title><link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Ctext x=%2250%25%22 y=%2250%25%22 dominant-baseline=%22central%22 text-anchor=%22middle%22 font-size=%2252%22%3E%F0%9F%8C%A0%3C/text%3E%3C/svg%3E" data-shell-default-icon="shooting-star">
-  <script type="module" crossorigin src="/assets/settings/palettes/index-CjAw67kh.js"></script>
-  <link rel="modulepreload" crossorigin href="/assets/shellRuntime-PdkYRW6T.js">
-  <link rel="modulepreload" crossorigin href="/assets/catalog.api-spec-DBEfk2hq.js">
-  <link rel="stylesheet" crossorigin href="/assets/shellRuntime-DMoLaezv.css">
+  <script type="module" crossorigin src="/assets/settings/palettes/index-sndfsH4T.js"></script>
+  <link rel="modulepreload" crossorigin href="/assets/shellRuntime-eyjE7I4s.js">
+  <link rel="stylesheet" crossorigin href="/assets/shellRuntime-BnGWZwmt.css">
   <link rel="stylesheet" crossorigin href="/assets/index-Dsh2Fbef.css">
 </head>
 <body>
@@ -31,7 +30,7 @@
       </header>
       <section class="picoled-shell__control-strip" aria-label="Global controls and shell status" data-shell-control-strip="">
         <div class="picoled-shell__control-strip-main">
-          <div class="picoled-shell__control-group picoled-shell__control-group--status">
+          <div class="picoled-shell__control-group picoled-shell__control-group--status" data-shell-status-group="">
             <div class="picoled-shell__status-pills">
               <p class="picoled-shell__status-pill" data-tone="loading" data-shell-connection-state="">Connecting</p>
               <p class="picoled-shell__status-pill" data-tone="loading" data-shell-runtime-health="">Syncing runtime</p>
@@ -232,15 +231,18 @@
         <span class="picoled-shell__dock-action-label" data-shell-dock-power-label="">Power</span>
       </button>
       <button class="picoled-shell__dock-action" type="button" aria-controls="picoled-shell-phone-more-surface" aria-expanded="false" aria-label="Open brightness controls" data-shell-dock-brightness-toggle="">
-        <span class="picoled-shell__dock-action-label">Brightness</span>
+        <span class="picoled-shell__dock-action-icon picoled-shell__dock-action-icon--brightness" aria-hidden="true"></span>
+        <span class="picoled-shell__sr-only">Brightness</span>
         <span class="picoled-shell__dock-action-value" data-shell-dock-brightness-value="">0%</span>
       </button>
-      <button class="picoled-shell__dock-action" type="button" aria-controls="picoled-shell-phone-more-surface" aria-expanded="false" aria-label="Open status panel" data-shell-dock-status-toggle="">
-        <span class="picoled-shell__dock-action-label">Status</span>
+      <button class="picoled-shell__dock-action picoled-shell__dock-action--status" type="button" aria-controls="picoled-shell-phone-more-surface" aria-expanded="false" aria-label="Open status panel" data-shell-dock-status-toggle="">
+        <span class="picoled-shell__dock-action-icon picoled-shell__dock-action-icon--status" aria-hidden="true"></span>
+        <span class="picoled-shell__sr-only">Status</span>
         <span class="picoled-shell__dock-action-value" data-shell-dock-status-value="">Connecting</span>
       </button>
-      <button class="picoled-shell__dock-action picoled-shell__phone-more-toggle" type="button" aria-controls="picoled-shell-phone-more-surface" aria-expanded="false" aria-label="Open menu" data-shell-more-toggle="">
-        <span class="picoled-shell__dock-action-label">Menu</span>
+      <button class="picoled-shell__dock-action picoled-shell__phone-more-toggle" type="button" aria-controls="picoled-shell-navigation" aria-expanded="false" aria-label="Open navigation menu" data-shell-more-toggle="">
+        <span class="picoled-shell__dock-action-icon picoled-shell__dock-action-icon--menu" aria-hidden="true"></span>
+        <span class="picoled-shell__sr-only">Menu</span>
       </button>
     </nav>
     <button class="picoled-shell__phone-more-backdrop" type="button" aria-label="Close more destinations" hidden="" data-shell-more-backdrop=""></button>

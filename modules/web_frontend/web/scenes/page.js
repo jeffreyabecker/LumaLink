@@ -1,7 +1,7 @@
 import '@shell/styles.css';
 import '@modules/web_frontend/scenes/page.css';
 
-import { createApi } from '@shell/api/http-api.js';
+import { createApi } from '@shell/api/index.js';
 import { resolveLookupChoices } from '@modules/web_frontend/composite-parser/builtins.js';
 import { createEffectCatalogIndex } from '@modules/web_frontend/composite-parser/validation.js';
 import { serializeResolvedStagesForPayload } from '@modules/web_frontend/composite-parser/resolver.js';
@@ -760,7 +760,7 @@ async function refreshFromDevice(state, selectionHint = state.selectedEntryId)
 {
   const [sceneSnapshot, effectSnapshot] = await Promise.all([
     loadSceneManagementSnapshot(state.api),
-    state.api.effects.catalog.get(),
+    state.api.getEffectCatalog(),
   ]);
 
   state.effects = normalizeEffects(effectSnapshot);

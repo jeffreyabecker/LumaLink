@@ -1,5 +1,5 @@
 import '@shell/styles.css';
-import { createApi } from '@shell/api/http-api.js';
+import { createApi } from '@shell/api/index.js';
 import {
   createDefaultAbstractValues,
   resolveCompositeSpec,
@@ -672,14 +672,14 @@ function createApplyPanel(state)
         effectStages: serializeResolvedStagesForPayload(state.resolvedStages),
       };
 
-      await state.api.rendering.segmentState.upsert({ segmentKey });
-      await state.api.rendering.segmentState.renderMode.set({ segmentKey, renderMode: 'effect' });
-      await state.api.rendering.segmentState.effectStages.set(payload);
+      await state.api.upsertRenderingSegmentState({ segmentKey });
+      await state.api.setRenderingSegmentRenderMode({ segmentKey, renderMode: 'effect' });
+      await state.api.replaceRenderingSegmentEffectStages(payload);
       state.lastAppliedPayload = payload;
 
       try
       {
-        state.lastAppliedSnapshot = await state.api.rendering.segmentState.get({ segmentKey });
+        state.lastAppliedSnapshot = await state.api.getRenderingSegmentState({ segmentKey });
       }
       catch
       {
@@ -927,7 +927,7 @@ export async function renderCompositeStudioPage(root)
   try
   {
     const api = await createApi();
-    const payload = await api.effects.catalog.get();
+    const payload = await api.getEffectCatalog();
     const effects = Array.isArray(payload?.effects) ? payload.effects.map(normalizeEffect) : [];
     const loadedEntries = await loadCompositeSpecEntries(api);
     const state = createInitialState(root, api, effects, loadedEntries.entries, loadedEntries.issues);

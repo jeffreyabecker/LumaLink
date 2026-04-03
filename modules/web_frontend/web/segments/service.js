@@ -1,5 +1,50 @@
 import { buildSegmentsManagementViewModel } from '@modules/web_frontend/segments/model.js';
 
+async function getSegmentsOverview(api)
+{
+  return api.getRenderingSegmentsOverview();
+}
+
+async function getRenderingOutputs(api)
+{
+  return api.getRenderingOutputs();
+}
+
+async function getSegmentStates(api)
+{
+  return api.getRenderingSegmentStates();
+}
+
+async function addSegmentDefinition(api, payload)
+{
+  return api.addRenderingSegmentDefinition(payload);
+}
+
+async function deleteSegmentDefinition(api, segmentKey)
+{
+  return api.removeRenderingSegmentDefinition({ segmentKey });
+}
+
+async function upsertSegmentState(api, segmentKey)
+{
+  return api.upsertRenderingSegmentState({ segmentKey });
+}
+
+async function removeSegmentState(api, segmentKey)
+{
+  return api.removeRenderingSegmentState({ segmentKey });
+}
+
+async function applyRenderingDraft(api)
+{
+  return api.applyRenderingDraft({});
+}
+
+async function discardRenderingDraft(api)
+{
+  return api.discardRenderingDraft({});
+}
+
 function isSegmentStateNotFoundError(error)
 {
   return error?.status === 404 || error?.code === 'RENDERING_SEGMENT_STATE_NOT_FOUND';
@@ -32,9 +77,9 @@ export function projectSegmentManagementViewModel(snapshot, pendingActivations =
 export async function loadSegmentManagementSnapshot(api, pendingActivations = new Map())
 {
   const [overviewSnapshot, outputsSnapshot, segmentStatesSnapshot] = await Promise.all([
-    api.rendering.segments.overview.get(),
-    api.rendering.outputs.get(),
-    api.rendering.segmentStates.get(),
+    getSegmentsOverview(api),
+    getRenderingOutputs(api),
+    getSegmentStates(api),
   ]);
 
   return {
@@ -49,26 +94,26 @@ export async function loadSegmentManagementSnapshot(api, pendingActivations = ne
 
 export async function saveSegmentDefinition(api, payload)
 {
-  await api.rendering.segmentDefinition.add(payload);
+  await addSegmentDefinition(api, payload);
   return payload;
 }
 
 export async function removeSegmentDefinition(api, segmentKey)
 {
-  await api.rendering.segmentDefinition.remove({ segmentKey });
+  await deleteSegmentDefinition(api, segmentKey);
 }
 
 export async function stageSegmentActivation(api, segmentKey, active)
 {
   if (active)
   {
-    await api.rendering.segmentState.upsert({ segmentKey });
+    await upsertSegmentState(api, segmentKey);
     return;
   }
 
   try
   {
-    await api.rendering.segmentState.remove({ segmentKey });
+    await removeSegmentState(api, segmentKey);
   }
   catch (error)
   {
@@ -87,13 +132,13 @@ export async function setSegmentActive(api, segmentKey, active)
 
   try
   {
-    await api.rendering.apply({});
+    await applyRenderingDraft(api);
   }
   catch (error)
   {
     try
     {
-      await api.rendering.discard({});
+      await discardRenderingDraft(api);
     }
     catch
     {
@@ -108,9 +153,9 @@ export async function commitSegmentActivationDraft(api, discardOnly = false)
 {
   if (discardOnly)
   {
-    await api.rendering.discard({});
+    await discardRenderingDraft(api);
     return;
   }
 
-  await api.rendering.apply({});
+  await applyRenderingDraft(api);
 }

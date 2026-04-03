@@ -17,28 +17,29 @@ function createOverviewSnapshot()
     segments: [
       {
         segment: {
-          ttl: 'Front rail',
-          id: 'front',
+          title: 'Front rail',
+          segmentKey: 'front',
           runs: [
-            { out: 'main', ps: 0, pl: 30 },
+            { outputKey: 'main', pixelStart: 0, pixelLength: 30 },
           ],
         },
         active: true,
         activeState: {
-          en: true,
-          rm: 'effect',
-          pal: 'palettes/stops/sunset',
-          stg: [
-            { eid: 'effects.test.wave', en: true, prm: [] },
+          segmentKey: 'front',
+          enabled: true,
+          renderMode: 'effect',
+          paletteSource: 'palettes/stops/sunset',
+          effectStages: [
+            { effectId: 'effects.test.wave', enabled: true, parameters: [] },
           ],
         },
       },
       {
         segment: {
-          ttl: 'Accent',
-          id: 'accent',
+          title: 'Accent',
+          segmentKey: 'accent',
           runs: [
-            { out: 'accent', ps: 10, pl: 12 },
+            { outputKey: 'accent', pixelStart: 10, pixelLength: 12 },
           ],
         },
         active: false,
@@ -53,8 +54,8 @@ function createOutputsSnapshot()
   return {
     stateVersion: 4,
     outputs: [
-      { id: 'main', len: 60, tp: 'print' },
-      { id: 'accent', len: 20, tp: 'print' },
+      { outputKey: 'main', length: 60, type: 'print' },
+      { outputKey: 'accent', length: 20, type: 'print' },
     ],
   };
 }
@@ -67,7 +68,7 @@ test('buildSegmentsManagementViewModel projects counts and active summaries', ()
   assert.equal(viewModel.inactiveCount, 1);
   assert.equal(viewModel.pendingActivationCount, 0);
   assert.equal(viewModel.segments[0].key, 'front');
-  assert.equal(viewModel.segments[0].definition.id, 'front');
+  assert.equal(viewModel.segments[0].definition.segmentKey, 'front');
   assert.equal(viewModel.segments[0].renderState.active, true);
   assert.equal(viewModel.segments[0].renderState.committedActive, true);
   assert.match(viewModel.segments[0].renderState.summary, /Enabled/);
@@ -100,10 +101,10 @@ test('createSegmentDraft seeds a first run from configured outputs', () => {
   const draft = createSegmentDraft([{ id: 'main', length: 48 }]);
 
   assert.deepEqual(draft, {
-    ttl: '',
-    id: '',
+    title: '',
+    segmentKey: '',
     runs: [
-      { out: 'main', ps: 0, pl: 48 },
+      { outputKey: 'main', pixelStart: 0, pixelLength: 48 },
     ],
   });
 });
@@ -112,7 +113,7 @@ test('createDuplicateSegmentDraft generates a unique title and key', () => {
   const existingEntries = createOverviewSnapshot().segments.map((entry) => ({
     definition: entry.segment,
   }));
-  existingEntries.push({ definition: { ttl: 'Front rail Copy', id: 'front-copy', runs: [] } });
+  existingEntries.push({ definition: { title: 'Front rail Copy', segmentKey: 'front-copy', runs: [] } });
 
   const duplicate = createDuplicateSegmentDraft(
     { definition: createOverviewSnapshot().segments[0].segment },
@@ -120,32 +121,32 @@ test('createDuplicateSegmentDraft generates a unique title and key', () => {
     [{ id: 'main', length: 60 }]
   );
 
-  assert.equal(duplicate.ttl, 'Front rail Copy 2');
-  assert.equal(duplicate.id, 'front-copy-2');
-  assert.equal(duplicate.runs[0].out, 'main');
+  assert.equal(duplicate.title, 'Front rail Copy 2');
+  assert.equal(duplicate.segmentKey, 'front-copy-2');
+  assert.equal(duplicate.runs[0].outputKey, 'main');
 });
 
 test('validateSegmentDraft rejects empty ids and zero-length runs', () => {
-  assert.equal(validateSegmentDraft({ ttl: 'Front', id: '', runs: [{ out: 'main', ps: 0, pl: 10 }] }), 'Segment key is required.');
-  assert.equal(validateSegmentDraft({ ttl: 'Front', id: 'front', runs: [{ out: 'main', ps: 0, pl: 0 }] }), 'Run length must be greater than zero.');
+  assert.equal(validateSegmentDraft({ title: 'Front', segmentKey: '', runs: [{ outputKey: 'main', pixelStart: 0, pixelLength: 10 }] }), 'Segment key is required.');
+  assert.equal(validateSegmentDraft({ title: 'Front', segmentKey: 'front', runs: [{ outputKey: 'main', pixelStart: 0, pixelLength: 0 }] }), 'Run length must be greater than zero.');
 });
 
 test('buildSegmentDefinitionPayload normalizes strings and numeric run fields', () => {
   const payload = buildSegmentDefinitionPayload({
-    ttl: 'Front rail',
-    id: 'front',
+    title: 'Front rail',
+    segmentKey: 'front',
     runs: [
-      { out: 'main', ps: '10', pl: '20' },
-      { out: '', ps: '0', pl: '12' },
+      { outputKey: 'main', pixelStart: '10', pixelLength: '20' },
+      { outputKey: '', pixelStart: '0', pixelLength: '12' },
     ],
   });
 
   assert.deepEqual(payload, {
     segment: {
-      ttl: 'Front rail',
-      id: 'front',
+      title: 'Front rail',
+      segmentKey: 'front',
       runs: [
-        { out: 'main', ps: 10, pl: 20 },
+        { outputKey: 'main', pixelStart: 10, pixelLength: 20 },
       ],
     },
   });

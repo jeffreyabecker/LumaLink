@@ -11,6 +11,7 @@
 #include "HostFsFixture.h"
 #include "modules/http/firmware/HttpCatalogController.h"
 #include "modules/http/firmware/HttpCatalogService.h"
+#include "modules/http/firmware/HttpOpenApiAccessorImpl.h"
 #include "modules/http/firmware/HttpOpenApiController.h"
 #include "modules/http/firmware/HttpPresetController.h"
 #include "modules/http/firmware/HttpPresetService.h"
@@ -24,6 +25,7 @@ using PicoLED::App;
 using PicoLED::AppDependencies;
 using PicoLED::HttpCatalogController;
 using PicoLED::HttpCatalogService;
+using PicoLED::HttpOpenApiAccessorImpl;
 using PicoLED::HttpOpenApiController;
 using PicoLED::HttpPresetController;
 using PicoLED::HttpPresetService;
@@ -132,6 +134,19 @@ JsonObjectConst parseResponseRoot(const HttpResponse& response, JsonDocument& st
     return storage.as<JsonObjectConst>();
 }
 
+JsonObjectConst parseDocumentRoot(const std::string& document, JsonDocument& storage)
+{
+    const DeserializationError error = deserializeJson(storage, document);
+    TEST_ASSERT_FALSE(error);
+    return storage.as<JsonObjectConst>();
+}
+
+void assertPathMethodRegistered(JsonObjectConst paths, const char* path, const char* method)
+{
+    TEST_ASSERT_TRUE(paths[path].is<JsonObjectConst>());
+    TEST_ASSERT_TRUE(paths[path][method].is<JsonObjectConst>());
+}
+
 static void localSetUp()
 {
     ActiveFixture = std::make_unique<HttpNonRenderingTestFixture>();
@@ -223,12 +238,67 @@ void test_http_openapi_route_returns_emitted_contract_document()
     TEST_ASSERT_TRUE(root["paths"]["/api/system/runtime"].is<JsonObjectConst>());
 }
 
+void test_http_openapi_accessor_merges_methods_and_components_into_composed_document()
+{
+    HttpOpenApiAccessorImpl accessor;
+
+    JsonDocument getRoute;
+    getRoute["get"].to<JsonObject>()["operationId"] = "testGet";
+    TEST_ASSERT_TRUE(accessor.registerRoute("/api/test", getRoute));
+
+    JsonDocument postRoute;
+    postRoute["post"].to<JsonObject>()["operationId"] = "testPost";
+    TEST_ASSERT_TRUE(accessor.registerRoute("/api/test", postRoute));
+
+    JsonDocument component;
+    component["type"] = "object";
+    component["properties"].to<JsonObject>()["name"].to<JsonObject>()["type"] = "string";
+    TEST_ASSERT_TRUE(accessor.registerComponent("schemas", component));
+
+    JsonDocument json;
+    JsonObjectConst root = parseDocumentRoot(accessor.getComposedOpenApiDocument(), json);
+    JsonObjectConst paths = root["paths"].as<JsonObjectConst>();
+    assertPathMethodRegistered(paths, "/api/test", "get");
+    assertPathMethodRegistered(paths, "/api/test", "post");
+    TEST_ASSERT_TRUE(root["components"]["schemas"].is<JsonObjectConst>());
+    TEST_ASSERT_EQUAL_STRING("string", root["components"]["schemas"]["properties"]["name"]["type"] | "");
+}
+
+void test_non_rendering_openapi_registrations_cover_all_routes()
+{
+    HttpOpenApiAccessorImpl accessor;
+    TEST_ASSERT_TRUE(ActiveFixture->catalogController().registerOpenApi(&accessor));
+    TEST_ASSERT_TRUE(ActiveFixture->presetController().registerOpenApi(&accessor));
+    TEST_ASSERT_TRUE(ActiveFixture->systemController().registerOpenApi(&accessor));
+
+    JsonDocument json;
+    JsonObjectConst root = parseDocumentRoot(accessor.getComposedOpenApiDocument(), json);
+    JsonObjectConst paths = root["paths"].as<JsonObjectConst>();
+
+    assertPathMethodRegistered(paths, "/api/openapi.json", "get");
+    assertPathMethodRegistered(paths, "/api/system/runtime", "get");
+    assertPathMethodRegistered(paths, "/api/system/runtime/shutdown", "post");
+    assertPathMethodRegistered(paths, "/api/system/reboot", "post");
+    assertPathMethodRegistered(paths, "/api/system/global-light", "get");
+    assertPathMethodRegistered(paths, "/api/system/global-light/power", "put");
+    assertPathMethodRegistered(paths, "/api/system/global-light/brightness", "put");
+    assertPathMethodRegistered(paths, "/api/system/hardware", "get");
+    assertPathMethodRegistered(paths, "/api/effects", "get");
+    assertPathMethodRegistered(paths, "/api/palettes", "get");
+    assertPathMethodRegistered(paths, "/api/presets/keys", "get");
+    assertPathMethodRegistered(paths, "/api/presets/value", "get");
+    assertPathMethodRegistered(paths, "/api/presets/value", "put");
+    assertPathMethodRegistered(paths, "/api/presets/value", "delete");
+}
+
 static int runUnitySuite()
 {
     UNITY_BEGIN();
     RUN_TEST(test_http_system_global_light_routes_return_committed_snapshot_and_accept_idempotent_writes);
     RUN_TEST(test_http_catalog_and_preset_routes_expose_expected_shapes);
     RUN_TEST(test_http_openapi_route_returns_emitted_contract_document);
+    RUN_TEST(test_http_openapi_accessor_merges_methods_and_components_into_composed_document);
+    RUN_TEST(test_non_rendering_openapi_registrations_cover_all_routes);
     return UNITY_END();
 }
 

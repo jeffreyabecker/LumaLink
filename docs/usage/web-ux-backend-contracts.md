@@ -33,7 +33,7 @@ This document complements:
 Current implementation note:
 
 - Do not add a dedicated `home.overview.get` backend read while the shell can compose the required shared-chrome projection from existing reads.
-- The current shell overview source is a frontend-owned projection built from `system.runtime.status.get` and `system.global-light.get`.
+- The current shell overview source is a frontend-owned projection built from `/api/system/runtime` and `/api/system/global-light`.
 - Keep the shape of that shell overview source aligned with the compact model below so a later backend aggregation pass stays optional rather than mandatory.
 - The compact control strip now derives device identity from browser context, scope summary from shell page metadata, control status from `globalLight`, authority state from diagnostics summary, and shell notifications from partial-hydration or control-update outcomes without introducing shell-only backend fields.
 - Phase C keeps that frontend-owned composition path. The repo should not add a dedicated compact status read until the existing runtime and global-light reads can no longer support healthy-state collapse plus stale-state escalation.
@@ -134,7 +134,7 @@ Ownership:
 
 Required UX-facing contracts:
 
-- Read: `system.global-light.get`
+- Read: `GET /api/system/global-light`
 - Power write: keep the existing power mutation path, with the long-term target of returning the same read-model shape as the read contract.
 - Brightness write: `system.global-brightness.set`
 
@@ -161,7 +161,7 @@ Rules:
 Current implementation note:
 
 - Do not add a dedicated `system.override-diagnostics.get` backend read while the shell banner can be driven from existing diagnostics inputs.
-- The current shell diagnostics projection is frontend-owned and derives banner state from `system.runtime.status.get` degraded reasons plus availability of `system.global-light.get`.
+- The current shell diagnostics projection is frontend-owned and derives banner state from `/api/system/runtime` degraded reasons plus availability of `/api/system/global-light`.
 - If a later backend diagnostics read is introduced, it should only replace this frontend composition when it adds non-duplicative information.
 - The shared shell now uses that same diagnostics summary as the always-visible authority pill inside the compact control strip while reserving the separate override banner for active detailed messaging.
 
@@ -277,7 +277,7 @@ Mutation rules:
 
 Output-add rule:
 
-- `rendering.output.add` automatically creates a matching segment definition for the new output and seeds one default configured segment-state entry with `enabled = false`.
+- `POST /api/rendering/outputs` automatically creates a matching segment definition for the new output and seeds one default configured segment-state entry with `enabled = false`.
 - That automatic seed keeps the output discoverable to the UX without treating the new segment as actively rendering.
 
 Delete rule:
@@ -297,7 +297,7 @@ Rules:
 The following ids are the intended stable names for the next implementation phase:
 
 - `home.overview.get`
-- `system.global-light.get`
+- `GET /api/system/global-light`
 - `system.global-brightness.set`
 - `system.override-diagnostics.get`
 - `rendering.apply`

@@ -82,7 +82,7 @@ function parseSceneStorageKey(storageKey, prefix)
 async function loadSceneRecordsForPrefix(api, prefix, sourceLabel)
 {
   const issues = [];
-  const response = await api.presets.keys.get({ startsWith: prefix });
+  const response = await api.getPresetKeys({ startsWith: prefix });
   const keys = Array.isArray(response?.keys) ? response.keys : [];
 
   const records = await Promise.all(keys.map(async (storageKey) => {
@@ -94,7 +94,7 @@ async function loadSceneRecordsForPrefix(api, prefix, sourceLabel)
 
     try
     {
-      const snapshot = await api.presets.value.get({ presetKey: storageKey });
+      const snapshot = await api.getPresetValue({ presetKey: storageKey });
       if (!snapshot?.found)
       {
         return null;
@@ -169,13 +169,13 @@ export async function loadSavedScenes(api)
 
 export async function loadSceneCuration(api)
 {
-  const primarySnapshot = await api.presets.value.get({ presetKey: SceneCurationPresetKey });
+  const primarySnapshot = await api.getPresetValue({ presetKey: SceneCurationPresetKey });
   if (primarySnapshot?.found)
   {
     return normalizeSceneCuration(parsePresetJsonValue(primarySnapshot.value));
   }
 
-  const legacySnapshot = await api.presets.value.get({ presetKey: LegacySceneCurationPresetKey });
+  const legacySnapshot = await api.getPresetValue({ presetKey: LegacySceneCurationPresetKey });
   if (legacySnapshot?.found)
   {
     return normalizeSceneCuration(parsePresetJsonValue(legacySnapshot.value));
@@ -222,7 +222,7 @@ export async function saveScene(api, spec, options = {})
   const previousId = String(options?.previousId || '').trim();
   const legacyId = String(options?.legacyId || '').trim();
 
-  await api.presets.value.set({
+  await api.setPresetValue({
     key: buildScenePresetKey(normalizedSpec.id),
     value: prettyJson(normalizedSpec),
   });
@@ -242,7 +242,7 @@ export async function saveScene(api, spec, options = {})
     keysToRemove.add(buildLegacyScenePresetKey(normalizedSpec.id));
   }
 
-  await Promise.all([...keysToRemove].map((key) => api.presets.value.remove({ key }).catch(() => undefined)));
+  await Promise.all([...keysToRemove].map((key) => api.removePresetValue({ key }).catch(() => undefined)));
 
   return normalizedSpec;
 }
@@ -259,13 +259,13 @@ export async function deleteScene(api, sceneId, legacyId = '')
     keysToRemove.add(buildLegacyScenePresetKey(sceneId));
   }
 
-  await Promise.all([...keysToRemove].map((key) => api.presets.value.remove({ key }).catch(() => undefined)));
+  await Promise.all([...keysToRemove].map((key) => api.removePresetValue({ key }).catch(() => undefined)));
 }
 
 export async function saveSceneCuration(api, curation)
 {
   const normalized = normalizeSceneCuration(curation);
-  await api.presets.value.set({
+  await api.setPresetValue({
     key: SceneCurationPresetKey,
     value: prettyJson(normalized),
   });

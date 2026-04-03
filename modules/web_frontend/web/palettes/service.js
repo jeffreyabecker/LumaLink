@@ -95,7 +95,7 @@ export function buildStoppedPalettePresetKey(paletteId)
 export async function loadSavedStoppedPalettes(api)
 {
   const issues = [];
-  const response = await api.presets.keys.get({ startsWith: StoppedPalettePresetKeyPrefix });
+  const response = await api.getPresetKeys({ startsWith: StoppedPalettePresetKeyPrefix });
   const keys = Array.isArray(response?.keys) ? response.keys : [];
 
   const records = await Promise.all(keys.map(async (storageKey) => {
@@ -107,7 +107,7 @@ export async function loadSavedStoppedPalettes(api)
 
     try
     {
-      const snapshot = await api.presets.value.get({ presetKey: storageKey });
+      const snapshot = await api.getPresetValue({ presetKey: storageKey });
       if (!snapshot?.found)
       {
         return null;
@@ -130,7 +130,7 @@ export async function loadSavedStoppedPalettes(api)
 
 export async function loadBuiltInPalettes(api)
 {
-  const snapshot = await api.palettes.catalog.get();
+  const snapshot = await api.getPaletteCatalog();
   const palettes = Array.isArray(snapshot?.palettes) ? snapshot.palettes : [];
 
   return palettes
@@ -141,7 +141,7 @@ export async function loadBuiltInPalettes(api)
 
 export async function loadPaletteCuration(api)
 {
-  const snapshot = await api.presets.value.get({ presetKey: PaletteCurationPresetKey });
+  const snapshot = await api.getPresetValue({ presetKey: PaletteCurationPresetKey });
   if (!snapshot?.found)
   {
     return normalizePaletteCuration();
@@ -195,7 +195,7 @@ export async function saveStoppedPalette(api, record, previousId = null)
 {
   const normalized = normalizeStoppedPaletteRecord(record);
 
-  await api.presets.value.set({
+  await api.setPresetValue({
     key: buildStoppedPalettePresetKey(normalized.id),
     value: prettyJson(normalized),
   });
@@ -203,7 +203,7 @@ export async function saveStoppedPalette(api, record, previousId = null)
   const previous = String(previousId || '').trim();
   if (previous && previous !== normalized.id)
   {
-    await api.presets.value.remove({ key: buildStoppedPalettePresetKey(previous) });
+    await api.removePresetValue({ key: buildStoppedPalettePresetKey(previous) });
   }
 
   return normalized;
@@ -211,14 +211,14 @@ export async function saveStoppedPalette(api, record, previousId = null)
 
 export async function deleteStoppedPalette(api, paletteId)
 {
-  await api.presets.value.remove({ key: buildStoppedPalettePresetKey(paletteId) });
+  await api.removePresetValue({ key: buildStoppedPalettePresetKey(paletteId) });
 }
 
 export async function savePaletteCuration(api, curation)
 {
   const normalized = normalizePaletteCuration(curation);
 
-  await api.presets.value.set({
+  await api.setPresetValue({
     key: PaletteCurationPresetKey,
     value: prettyJson(normalized),
   });

@@ -9,6 +9,7 @@
 
 #include "App.h"
 #include "HostFsFixture.h"
+#include "modules/http/firmware/HttpOpenApiAccessorImpl.h"
 #include "modules/http/firmware/HttpRenderingMutationController.h"
 #include "modules/http/firmware/HttpRenderingReadController.h"
 #include "modules/http/firmware/HttpRenderingServices.h"
@@ -20,6 +21,7 @@
 
 using PicoLED::App;
 using PicoLED::AppDependencies;
+using PicoLED::HttpOpenApiAccessorImpl;
 using PicoLED::HttpRenderingMutationController;
 using PicoLED::HttpRenderingReadController;
 using PicoLED::Logger;
@@ -42,8 +44,8 @@ class HttpRenderingTestFixture
 {
   public:
     HttpRenderingTestFixture()
-        : logger_(), app_(AppDependencies{logger_, hostFs_.filesystem(), hostFs_.configRoot().c_str(), &taskRuntime_,
-                                          nullptr, 0}),
+        : logger_(),
+          app_(AppDependencies{logger_, hostFs_.filesystem(), hostFs_.configRoot().c_str(), &taskRuntime_, nullptr, 0}),
           readService_(nullptr), mutationService_(nullptr), readController_(nullptr), mutationController_(nullptr)
     {
         logger_.setSink(PicoLED::nilLogSink);
@@ -54,7 +56,8 @@ class HttpRenderingTestFixture
         TEST_ASSERT_TRUE(hostFs_.filesystem().mkdir(hostFs_.configRoot()));
         app_.setUp();
         seedRenderingTopology();
-        readService_ = std::make_unique<PicoLED::HttpRenderingReadService>(app_.renderingManager(), app_.outputFactory());
+        readService_ =
+            std::make_unique<PicoLED::HttpRenderingReadService>(app_.renderingManager(), app_.outputFactory());
         mutationService_ = std::make_unique<PicoLED::HttpRenderingMutationService>(app_.renderingManager());
         readController_ = std::make_unique<HttpRenderingReadController>(*readService_);
         mutationController_ = std::make_unique<HttpRenderingMutationController>(*mutationService_);
@@ -81,7 +84,6 @@ class HttpRenderingTestFixture
     }
 
   private:
-
     void seedRenderingTopology()
     {
         TEST_ASSERT_TRUE(app_.renderingManager().addOutput(PicoLED::Test::makeStripOutputDefinition(StripOutputOptions{
@@ -139,6 +141,19 @@ JsonObjectConst parseResponseRoot(const HttpResponse& response, JsonDocument& st
     const DeserializationError error = deserializeJson(storage, response.body);
     TEST_ASSERT_FALSE(error);
     return storage.as<JsonObjectConst>();
+}
+
+JsonObjectConst parseDocumentRoot(const std::string& document, JsonDocument& storage)
+{
+    const DeserializationError error = deserializeJson(storage, document);
+    TEST_ASSERT_FALSE(error);
+    return storage.as<JsonObjectConst>();
+}
+
+void assertPathMethodRegistered(JsonObjectConst paths, const char* path, const char* method)
+{
+    TEST_ASSERT_TRUE(paths[path].is<JsonObjectConst>());
+    TEST_ASSERT_TRUE(paths[path][method].is<JsonObjectConst>());
 }
 
 static void localSetUp()
@@ -208,20 +223,23 @@ void test_http_rendering_segment_state_delete_is_idempotent_for_known_topology_k
     JsonObjectConst deleteRoot = parseResponseRoot(deleteResponse, deleteJson);
     TEST_ASSERT_EQUAL_STRING("deleted", deleteRoot["outcome"] | "");
 
-    const HttpResponse missingKnownResponse = captureResponse(ActiveFixture->mutationController().deleteSegmentState("main"));
+    const HttpResponse missingKnownResponse =
+        captureResponse(ActiveFixture->mutationController().deleteSegmentState("main"));
     TEST_ASSERT_EQUAL_INT(200, missingKnownResponse.statusCode);
 
     JsonDocument missingKnownJson;
     JsonObjectConst missingKnownRoot = parseResponseRoot(missingKnownResponse, missingKnownJson);
     TEST_ASSERT_EQUAL_STRING("noChange", missingKnownRoot["outcome"] | "");
 
-    const HttpResponse unknownKeyResponse = captureResponse(ActiveFixture->mutationController().deleteSegmentState("unknown"));
+    const HttpResponse unknownKeyResponse =
+        captureResponse(ActiveFixture->mutationController().deleteSegmentState("unknown"));
     TEST_ASSERT_EQUAL_INT(404, unknownKeyResponse.statusCode);
 }
 
 void test_http_rendering_apply_delete_and_render_mode_routes_preserve_committed_state()
 {
-    TEST_ASSERT_EQUAL_INT(200, captureResponse(ActiveFixture->mutationController().upsertSegmentState("main")).statusCode);
+    TEST_ASSERT_EQUAL_INT(200,
+                          captureResponse(ActiveFixture->mutationController().upsertSegmentState("main")).statusCode);
 
     JsonDocument renderModeBody;
     renderModeBody["renderMode"] = "off";
@@ -280,12 +298,48 @@ void test_http_rendering_apply_delete_and_render_mode_routes_preserve_committed_
     TEST_ASSERT_EQUAL_STRING("noChange", noDraftDiscardRoot["outcome"] | "");
 }
 
+void test_rendering_openapi_registrations_cover_all_routes()
+{
+    HttpOpenApiAccessorImpl accessor;
+    TEST_ASSERT_TRUE(ActiveFixture->readController().registerOpenApi(&accessor));
+    TEST_ASSERT_TRUE(ActiveFixture->mutationController().registerOpenApi(&accessor));
+
+    JsonDocument json;
+    JsonObjectConst root = parseDocumentRoot(accessor.getComposedOpenApiDocument(), json);
+    JsonObjectConst paths = root["paths"].as<JsonObjectConst>();
+
+    assertPathMethodRegistered(paths, "/api/rendering/output-capabilities", "get");
+    assertPathMethodRegistered(paths, "/api/rendering/outputs", "get");
+    assertPathMethodRegistered(paths, "/api/rendering/outputs", "post");
+    assertPathMethodRegistered(paths, "/api/rendering/outputs/{outputKey}", "get");
+    assertPathMethodRegistered(paths, "/api/rendering/outputs/{outputKey}", "delete");
+    assertPathMethodRegistered(paths, "/api/rendering/segment-definitions", "post");
+    assertPathMethodRegistered(paths, "/api/rendering/segment-definitions/{segmentKey}", "get");
+    assertPathMethodRegistered(paths, "/api/rendering/segment-definitions/{segmentKey}", "delete");
+    assertPathMethodRegistered(paths, "/api/rendering/segment-states", "get");
+    assertPathMethodRegistered(paths, "/api/rendering/segments/overview", "get");
+    assertPathMethodRegistered(paths, "/api/rendering/segment-states/{segmentKey}", "get");
+    assertPathMethodRegistered(paths, "/api/rendering/segment-states/{segmentKey}", "put");
+    assertPathMethodRegistered(paths, "/api/rendering/segment-states/{segmentKey}", "delete");
+    assertPathMethodRegistered(paths, "/api/rendering/segment-states/{segmentKey}/render-mode", "put");
+    assertPathMethodRegistered(paths, "/api/rendering/segment-states/{segmentKey}/enabled", "put");
+    assertPathMethodRegistered(paths, "/api/rendering/segment-states/{segmentKey}/palette", "put");
+    assertPathMethodRegistered(paths, "/api/rendering/segment-states/{segmentKey}/display", "put");
+    assertPathMethodRegistered(paths, "/api/rendering/segment-states/{segmentKey}/effect-stages", "put");
+    assertPathMethodRegistered(paths, "/api/rendering/segment-states/{segmentKey}/effect-stages/{stageIndex}", "put");
+    assertPathMethodRegistered(paths, "/api/rendering/segment-states/{segmentKey}/effect-stages/{stageIndex}",
+                               "delete");
+    assertPathMethodRegistered(paths, "/api/rendering/draft/apply", "post");
+    assertPathMethodRegistered(paths, "/api/rendering/draft/discard", "post");
+}
+
 static int runUnitySuite()
 {
     UNITY_BEGIN();
     RUN_TEST(test_http_rendering_segment_state_routes_use_staged_projection_and_discard_semantics);
     RUN_TEST(test_http_rendering_segment_state_delete_is_idempotent_for_known_topology_keys);
     RUN_TEST(test_http_rendering_apply_delete_and_render_mode_routes_preserve_committed_state);
+    RUN_TEST(test_rendering_openapi_registrations_cover_all_routes);
     return UNITY_END();
 }
 

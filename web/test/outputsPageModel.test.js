@@ -3,12 +3,14 @@ import assert from 'node:assert/strict';
 
 import {
   buildOutputManagementViewModel,
+  buildOutputMutationPayload,
   buildOutputPayload,
   classifyCapabilityAvailability,
   createDraftForCapability,
   ensureDraftIdentity,
   getCapabilityTitle,
   getVisibleCapabilityFields,
+  normalizeOutputDefinition,
   projectCapabilityFields,
 } from '@modules/web_frontend/settings/outputs/model.js';
 
@@ -123,6 +125,45 @@ test('buildOutputPayload converts typed raw values into an output config', () =>
   });
 });
 
+test('normalizeOutputDefinition flattens runtime output snapshots into the page draft shape', () => {
+  const normalized = normalizeOutputDefinition({
+    outputKey: 'main',
+    type: 'print',
+    length: 24,
+    config: {
+      en: true,
+    },
+  });
+
+  assert.deepEqual(normalized, {
+    outputKey: 'main',
+    id: 'main',
+    type: 'print',
+    tp: 'print',
+    length: 24,
+    len: 24,
+    en: true,
+  });
+});
+
+test('buildOutputMutationPayload translates page drafts into the runtime output contract', () => {
+  const payload = buildOutputMutationPayload({
+    id: 'main',
+    tp: 'print',
+    len: 24,
+    en: true,
+  });
+
+  assert.deepEqual(payload, {
+    outputKey: 'main',
+    type: 'print',
+    length: 24,
+    config: {
+      en: true,
+    },
+  });
+});
+
 test('buildOutputManagementViewModel separates configured outputs from capability availability', () => {
   const capabilitiesSnapshot = {
     capabilityVersion: 3,
@@ -146,7 +187,7 @@ test('buildOutputManagementViewModel separates configured outputs from capabilit
   const outputsSnapshot = {
     stateVersion: 9,
     outputs: [
-      { id: 'console', tp: 'print', len: 16, en: true },
+      { outputKey: 'console', type: 'print', length: 16, config: { en: true } },
     ],
   };
   const hardwareSnapshot = {

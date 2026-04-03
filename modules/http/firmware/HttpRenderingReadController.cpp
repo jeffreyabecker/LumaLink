@@ -212,12 +212,56 @@ bool HttpRenderingReadController::registerOpenApi(IHttpOpenApiAccessor* accessor
 
     JsonDocument outputItemDoc;
     JsonObject outputItemRoot = outputItemDoc.to<JsonObject>();
-    outputItemRoot["get"].to<JsonObject>()["operationId"] = "getRenderingOutput";
+    JsonObject outputItemGet = outputItemRoot["get"].to<JsonObject>();
+    outputItemGet["operationId"] = "getRenderingOutput";
+    JsonArray outputItemParameters = outputItemGet["parameters"].to<JsonArray>();
+    JsonObject outputKeyParameter = outputItemParameters.add<JsonObject>();
+    outputKeyParameter["name"] = "outputKey";
+    outputKeyParameter["in"] = "path";
+    outputKeyParameter["required"] = true;
+    outputKeyParameter["schema"].to<JsonObject>()["type"] = "string";
+
+    JsonDocument segmentDefinitionsItemDoc;
+    JsonObject segmentDefinitionsItemRoot = segmentDefinitionsItemDoc.to<JsonObject>();
+    JsonObject segmentDefinitionsItemGet = segmentDefinitionsItemRoot["get"].to<JsonObject>();
+    segmentDefinitionsItemGet["operationId"] = "getRenderingSegmentDefinition";
+    JsonArray segmentDefinitionParameters = segmentDefinitionsItemGet["parameters"].to<JsonArray>();
+    JsonObject segmentDefinitionKeyParameter = segmentDefinitionParameters.add<JsonObject>();
+    segmentDefinitionKeyParameter["name"] = "segmentKey";
+    segmentDefinitionKeyParameter["in"] = "path";
+    segmentDefinitionKeyParameter["required"] = true;
+    segmentDefinitionKeyParameter["schema"].to<JsonObject>()["type"] = "string";
+
+    JsonDocument segmentStatesDoc;
+    JsonObject segmentStatesRoot = segmentStatesDoc.to<JsonObject>();
+    segmentStatesRoot["get"].to<JsonObject>()["operationId"] = "getRenderingSegmentStates";
+
+    JsonDocument segmentsOverviewDoc;
+    JsonObject segmentsOverviewRoot = segmentsOverviewDoc.to<JsonObject>();
+    segmentsOverviewRoot["get"].to<JsonObject>()["operationId"] = "getRenderingSegmentsOverview";
+
+    JsonDocument segmentStateItemDoc;
+    JsonObject segmentStateItemRoot = segmentStateItemDoc.to<JsonObject>();
+    JsonObject segmentStateItemGet = segmentStateItemRoot["get"].to<JsonObject>();
+    segmentStateItemGet["operationId"] = "getRenderingSegmentState";
+    JsonArray segmentStateParameters = segmentStateItemGet["parameters"].to<JsonArray>();
+    JsonObject segmentStateKeyParameter = segmentStateParameters.add<JsonObject>();
+    segmentStateKeyParameter["name"] = "segmentKey";
+    segmentStateKeyParameter["in"] = "path";
+    segmentStateKeyParameter["required"] = true;
+    segmentStateKeyParameter["schema"].to<JsonObject>()["type"] = "string";
 
     const bool capabilitiesOk = accessor->registerRoute("/api/rendering/output-capabilities", capabilitiesDoc);
     const bool outputsOk = accessor->registerRoute("/api/rendering/outputs", outputsDoc);
     const bool outputItemOk = accessor->registerRoute("/api/rendering/outputs/{outputKey}", outputItemDoc);
-    return capabilitiesOk && outputsOk && outputItemOk;
+    const bool segmentDefinitionsItemOk =
+        accessor->registerRoute("/api/rendering/segment-definitions/{segmentKey}", segmentDefinitionsItemDoc);
+    const bool segmentStatesOk = accessor->registerRoute("/api/rendering/segment-states", segmentStatesDoc);
+    const bool segmentsOverviewOk = accessor->registerRoute("/api/rendering/segments/overview", segmentsOverviewDoc);
+    const bool segmentStateItemOk =
+        accessor->registerRoute("/api/rendering/segment-states/{segmentKey}", segmentStateItemDoc);
+    return capabilitiesOk && outputsOk && outputItemOk && segmentDefinitionsItemOk && segmentStatesOk &&
+           segmentsOverviewOk && segmentStateItemOk;
 }
 
 } // namespace PicoLED

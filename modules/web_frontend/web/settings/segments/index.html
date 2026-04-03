@@ -23,7 +23,10 @@
               <h2 class="section-title">Segment library</h2>
               <p class="segments-inline-note">Definitions and active membership stay on one list so a segment render-state entry is controlled directly from the checkbox.</p>
             </div>
-            <button class="segments-button is-primary" type="button" data-action="start-create">Add segment</button>
+            <button class="segments-button segments-button--action is-primary" type="button" data-action="start-create" aria-label="Add segment">
+              <span class="segments-button__icon segments-button__icon--add" aria-hidden="true"></span>
+              <span class="segments-button__label">Add</span>
+            </button>
           </div>
           <div class="segments-list" data-region="segments-list"></div>
         </section>
@@ -34,18 +37,17 @@
               <h2 class="section-title" data-inspector="title">Select a segment</h2>
               <p class="segments-inline-note" data-inspector="subtitle">Definition edits save to the catalog immediately. Active means the definition has a corresponding render-state entry.</p>
             </div>
-            <span class="segments-state-chip" data-inspector="state-chip" data-tone="inactive">Inactive</span>
           </div>
 
-          <form data-role="segment-form">
+          <form data-role="segment-form" hidden>
             <div class="segments-form-grid">
               <label class="field">
                 <span>Title</span>
-                <input type="text" name="ttl" data-field="title" maxlength="64" />
+                <input type="text" name="title" data-field="title" maxlength="64" />
               </label>
               <label class="field">
                 <span>Key</span>
-                <input type="text" name="id" data-field="key" maxlength="64" />
+                <input type="text" name="segmentKey" data-field="key" maxlength="64" />
               </label>
             </div>
 
@@ -54,16 +56,31 @@
                 <h3 class="section-title">Output runs</h3>
                 <p class="segments-inline-note">Topology stays here; effect and palette authoring stays on its owning pages.</p>
               </div>
-              <button class="segments-button" type="button" data-action="add-run">Add run</button>
+              <button class="segments-button" type="button" data-action="add-run" aria-label="Add output run">
+                <span class="segments-button__icon segments-button__icon--add" aria-hidden="true"></span>
+                <span class="segments-button__label">Add run</span>
+              </button>
             </div>
 
             <div class="segments-run-list" data-region="runs"></div>
 
             <div class="segments-inspector-actions">
-              <button class="segments-button is-primary" type="submit" data-action="save">Save definition</button>
-              <button class="segments-button" type="button" data-action="reset">Reset</button>
-              <button class="segments-button" type="button" data-action="duplicate">Duplicate</button>
-              <button class="segments-button is-danger" type="button" data-action="remove">Delete definition</button>
+              <button class="segments-button is-primary" type="submit" data-action="save" aria-label="Save segment definition">
+                <span class="segments-button__icon segments-button__icon--save" aria-hidden="true"></span>
+                <span class="segments-button__label">Save</span>
+              </button>
+              <button class="segments-button" type="button" data-action="reset" aria-label="Reset unsaved edits">
+                <span class="segments-button__icon segments-button__icon--reset" aria-hidden="true"></span>
+                <span class="segments-button__label">Reset</span>
+              </button>
+              <button class="segments-button" type="button" data-action="duplicate" aria-label="Duplicate segment definition">
+                <span class="segments-button__icon segments-button__icon--duplicate" aria-hidden="true"></span>
+                <span class="segments-button__label">Duplicate</span>
+              </button>
+              <button class="segments-button is-danger" type="button" data-action="remove" aria-label="Delete segment definition">
+                <span class="segments-button__icon segments-button__icon--remove" aria-hidden="true"></span>
+                <span class="segments-button__label">Delete</span>
+              </button>
             </div>
           </form>
 
@@ -90,7 +107,6 @@
         </div>
       </div>
       <div class="segments-card-body">
-        <span class="segments-state-chip" data-field="state-chip" data-tone="inactive"></span>
         <div class="segments-card-metrics">
           <div>
             <strong>Outputs</strong>
@@ -108,7 +124,10 @@
         <div class="segments-warning-list" data-field="warnings" hidden></div>
       </div>
       <div class="segments-card-footer">
-        <button class="segments-button is-subtle" type="button" data-action="inspect">Inspect</button>
+        <button class="segments-button is-subtle" type="button" data-action="inspect" aria-label="Inspect segment definition">
+          <span class="segments-button__icon segments-button__icon--inspect" aria-hidden="true"></span>
+          <span class="segments-button__label">Inspect</span>
+        </button>
       </div>
     </article>
   </template>
@@ -117,17 +136,20 @@
     <div class="segments-run-row">
       <label class="field">
         <span>Output</span>
-        <select data-run-field="out"></select>
+        <select data-run-field="outputKey"></select>
       </label>
       <label class="field">
         <span>Start</span>
-        <input type="number" min="0" step="1" data-run-field="ps" />
+        <input type="number" min="0" step="1" data-run-field="pixelStart" />
       </label>
       <label class="field">
         <span>Length</span>
-        <input type="number" min="1" step="1" data-run-field="pl" />
+        <input type="number" min="1" step="1" data-run-field="pixelLength" />
       </label>
-      <button class="segments-button is-danger" type="button" data-action="remove-run">Remove</button>
+      <button class="segments-button is-danger" type="button" data-action="remove-run" aria-label="Remove output run">
+        <span class="segments-button__icon segments-button__icon--remove" aria-hidden="true"></span>
+        <span class="segments-button__label">Remove</span>
+      </button>
     </div>
   </template>
 

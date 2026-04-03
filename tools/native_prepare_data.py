@@ -11,6 +11,7 @@ project_dir = Path(env.subst("$PROJECT_DIR"))
 src = project_dir / "data"
 dest = project_dir / ".app_runtime_data"
 required_runtime_dirs = ("config", "logs", "cache", "runtime", "www")
+obsolete_runtime_files = ("catalog.json",)
 
 
 def sync_runtime_data(source: Path, destination: Path) -> None:
@@ -29,6 +30,12 @@ def sync_runtime_data(source: Path, destination: Path) -> None:
 
     for directory_name in required_runtime_dirs:
         (destination / directory_name).mkdir(parents=True, exist_ok=True)
+
+    for file_name in obsolete_runtime_files:
+        obsolete_path = destination / file_name
+        if obsolete_path.exists():
+            obsolete_path.unlink()
+            print(f"[native-prepare] removed obsolete runtime artifact: {obsolete_path}")
 
 print(f"[native-prepare] project dir: {project_dir}")
 if not src.exists() or not src.is_dir():

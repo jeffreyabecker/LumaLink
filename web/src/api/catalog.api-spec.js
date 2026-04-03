@@ -14,79 +14,47 @@ const catalogApiManifest = {
   },
   "getSystemRuntimeStatus": {
     "operationId": "getSystemRuntimeStatus",
-    "proxyPath": "system.runtime.status.get",
+    "proxyPath": "getSystemRuntimeStatus",
     "bindingKind": "rest.GET",
     "addressTemplate": "/api/system/runtime",
     "parameters": [],
     "hasBody": false
   },
-  "requestSystemRuntimeShutdown": {
-    "operationId": "requestSystemRuntimeShutdown",
-    "proxyPath": "system.runtime.shutdown",
-    "bindingKind": "rest.POST",
-    "addressTemplate": "/api/system/runtime/shutdown",
-    "parameters": [],
-    "hasBody": false
-  },
-  "requestSystemReboot": {
-    "operationId": "requestSystemReboot",
-    "proxyPath": "system.reboot",
-    "bindingKind": "rest.POST",
-    "addressTemplate": "/api/system/reboot",
-    "parameters": [],
-    "hasBody": false
-  },
-  "getSystemGlobalLight": {
-    "operationId": "getSystemGlobalLight",
-    "proxyPath": "system.globalLight.get",
-    "bindingKind": "rest.GET",
-    "addressTemplate": "/api/system/global-light",
-    "parameters": [],
-    "hasBody": false
-  },
-  "setSystemGlobalLightPower": {
-    "operationId": "setSystemGlobalLightPower",
-    "proxyPath": "system.globalLightState.set",
-    "bindingKind": "rest.PUT",
-    "addressTemplate": "/api/system/global-light/power",
-    "parameters": [],
-    "hasBody": true
-  },
-  "setSystemGlobalBrightness": {
-    "operationId": "setSystemGlobalBrightness",
-    "proxyPath": "system.globalBrightness.set",
-    "bindingKind": "rest.PUT",
-    "addressTemplate": "/api/system/global-light/brightness",
-    "parameters": [],
-    "hasBody": true
-  },
   "getSystemHardware": {
     "operationId": "getSystemHardware",
-    "proxyPath": "system.hardware.get",
+    "proxyPath": "getSystemHardware",
     "bindingKind": "rest.GET",
     "addressTemplate": "/api/system/hardware",
     "parameters": [],
     "hasBody": false
   },
-  "getEffectCatalog": {
-    "operationId": "getEffectCatalog",
-    "proxyPath": "effects.catalog.get",
-    "bindingKind": "rest.GET",
-    "addressTemplate": "/api/effects",
+  "setSystemGlobalBrightness": {
+    "operationId": "setSystemGlobalBrightness",
+    "proxyPath": "setSystemGlobalBrightness",
+    "bindingKind": "rest.PUT",
+    "addressTemplate": "/api/system/global-light/brightness",
+    "parameters": [],
+    "hasBody": true
+  },
+  "requestSystemReboot": {
+    "operationId": "requestSystemReboot",
+    "proxyPath": "requestSystemReboot",
+    "bindingKind": "rest.POST",
+    "addressTemplate": "/api/system/reboot",
     "parameters": [],
     "hasBody": false
   },
-  "getPaletteCatalog": {
-    "operationId": "getPaletteCatalog",
-    "proxyPath": "palettes.catalog.get",
-    "bindingKind": "rest.GET",
-    "addressTemplate": "/api/palettes",
+  "requestSystemRuntimeShutdown": {
+    "operationId": "requestSystemRuntimeShutdown",
+    "proxyPath": "requestSystemRuntimeShutdown",
+    "bindingKind": "rest.POST",
+    "addressTemplate": "/api/system/runtime/shutdown",
     "parameters": [],
     "hasBody": false
   },
   "getPresetKeys": {
     "operationId": "getPresetKeys",
-    "proxyPath": "presets.keys.get",
+    "proxyPath": "getPresetKeys",
     "bindingKind": "rest.GET",
     "addressTemplate": "/api/presets/keys",
     "parameters": [
@@ -98,247 +66,33 @@ const catalogApiManifest = {
     ],
     "hasBody": false
   },
-  "getPresetValue": {
-    "operationId": "getPresetValue",
-    "proxyPath": "presets.value.get",
+  "getPaletteCatalog": {
+    "operationId": "getPaletteCatalog",
+    "proxyPath": "getPaletteCatalog",
     "bindingKind": "rest.GET",
-    "addressTemplate": "/api/presets/value",
-    "parameters": [
-      {
-        "sourceKind": "query",
-        "sourceName": "presetKey",
-        "payloadField": "presetKey"
-      }
-    ],
-    "hasBody": false
-  },
-  "setPresetValue": {
-    "operationId": "setPresetValue",
-    "proxyPath": "presets.value.set",
-    "bindingKind": "rest.PUT",
-    "addressTemplate": "/api/presets/value",
-    "parameters": [],
-    "hasBody": true
-  },
-  "removePresetValue": {
-    "operationId": "removePresetValue",
-    "proxyPath": "presets.value.remove",
-    "bindingKind": "rest.DELETE",
-    "addressTemplate": "/api/presets/value",
-    "parameters": [
-      {
-        "sourceKind": "query",
-        "sourceName": "key",
-        "payloadField": "key"
-      }
-    ],
-    "hasBody": false
-  },
-  "getRenderingOutputCapabilities": {
-    "operationId": "getRenderingOutputCapabilities",
-    "proxyPath": "rendering.outputCapabilities.get",
-    "bindingKind": "rest.GET",
-    "addressTemplate": "/api/rendering/output-capabilities",
+    "addressTemplate": "/api/palettes",
     "parameters": [],
     "hasBody": false
   },
-  "getRenderingOutputs": {
-    "operationId": "getRenderingOutputs",
-    "proxyPath": "rendering.outputs.get",
-    "bindingKind": "rest.GET",
-    "addressTemplate": "/api/rendering/outputs",
-    "parameters": [],
-    "hasBody": false
-  },
-  "addRenderingOutput": {
-    "operationId": "addRenderingOutput",
-    "proxyPath": "rendering.output.add",
+  "discardRenderingDraft": {
+    "operationId": "discardRenderingDraft",
+    "proxyPath": "discardRenderingDraft",
     "bindingKind": "rest.POST",
-    "addressTemplate": "/api/rendering/outputs",
+    "addressTemplate": "/api/rendering/draft/discard",
     "parameters": [],
-    "hasBody": true
-  },
-  "getRenderingOutput": {
-    "operationId": "getRenderingOutput",
-    "proxyPath": "rendering.output.get",
-    "bindingKind": "rest.GET",
-    "addressTemplate": "/api/rendering/outputs/{outputKey}",
-    "parameters": [
-      {
-        "sourceKind": "path",
-        "sourceName": "outputKey",
-        "payloadField": "outputKey"
-      }
-    ],
     "hasBody": false
   },
-  "removeRenderingOutput": {
-    "operationId": "removeRenderingOutput",
-    "proxyPath": "rendering.output.remove",
-    "bindingKind": "rest.DELETE",
-    "addressTemplate": "/api/rendering/outputs/{outputKey}",
-    "parameters": [
-      {
-        "sourceKind": "path",
-        "sourceName": "outputKey",
-        "payloadField": "outputKey"
-      }
-    ],
-    "hasBody": false
-  },
-  "addRenderingSegmentDefinition": {
-    "operationId": "addRenderingSegmentDefinition",
-    "proxyPath": "rendering.segmentDefinition.add",
+  "applyRenderingDraft": {
+    "operationId": "applyRenderingDraft",
+    "proxyPath": "applyRenderingDraft",
     "bindingKind": "rest.POST",
-    "addressTemplate": "/api/rendering/segment-definitions",
-    "parameters": [],
-    "hasBody": true
-  },
-  "getRenderingSegmentDefinition": {
-    "operationId": "getRenderingSegmentDefinition",
-    "proxyPath": "rendering.segmentDefinition.get",
-    "bindingKind": "rest.GET",
-    "addressTemplate": "/api/rendering/segment-definitions/{segmentKey}",
-    "parameters": [
-      {
-        "sourceKind": "path",
-        "sourceName": "segmentKey",
-        "payloadField": "segmentKey"
-      }
-    ],
-    "hasBody": false
-  },
-  "removeRenderingSegmentDefinition": {
-    "operationId": "removeRenderingSegmentDefinition",
-    "proxyPath": "rendering.segmentDefinition.remove",
-    "bindingKind": "rest.DELETE",
-    "addressTemplate": "/api/rendering/segment-definitions/{segmentKey}",
-    "parameters": [
-      {
-        "sourceKind": "path",
-        "sourceName": "segmentKey",
-        "payloadField": "segmentKey"
-      }
-    ],
-    "hasBody": false
-  },
-  "getRenderingSegmentStates": {
-    "operationId": "getRenderingSegmentStates",
-    "proxyPath": "rendering.segmentStates.get",
-    "bindingKind": "rest.GET",
-    "addressTemplate": "/api/rendering/segment-states",
+    "addressTemplate": "/api/rendering/draft/apply",
     "parameters": [],
     "hasBody": false
-  },
-  "getRenderingSegmentsOverview": {
-    "operationId": "getRenderingSegmentsOverview",
-    "proxyPath": "rendering.segments.overview.get",
-    "bindingKind": "rest.GET",
-    "addressTemplate": "/api/rendering/segments/overview",
-    "parameters": [],
-    "hasBody": false
-  },
-  "getRenderingSegmentState": {
-    "operationId": "getRenderingSegmentState",
-    "proxyPath": "rendering.segmentState.get",
-    "bindingKind": "rest.GET",
-    "addressTemplate": "/api/rendering/segment-states/{segmentKey}",
-    "parameters": [
-      {
-        "sourceKind": "path",
-        "sourceName": "segmentKey",
-        "payloadField": "segmentKey"
-      }
-    ],
-    "hasBody": false
-  },
-  "upsertRenderingSegmentState": {
-    "operationId": "upsertRenderingSegmentState",
-    "proxyPath": "rendering.segmentState.upsert",
-    "bindingKind": "rest.PUT",
-    "addressTemplate": "/api/rendering/segment-states/{segmentKey}",
-    "parameters": [
-      {
-        "sourceKind": "path",
-        "sourceName": "segmentKey",
-        "payloadField": "segmentKey"
-      }
-    ],
-    "hasBody": false
-  },
-  "removeRenderingSegmentState": {
-    "operationId": "removeRenderingSegmentState",
-    "proxyPath": "rendering.segmentState.remove",
-    "bindingKind": "rest.DELETE",
-    "addressTemplate": "/api/rendering/segment-states/{segmentKey}",
-    "parameters": [
-      {
-        "sourceKind": "path",
-        "sourceName": "segmentKey",
-        "payloadField": "segmentKey"
-      }
-    ],
-    "hasBody": false
-  },
-  "setRenderingSegmentRenderMode": {
-    "operationId": "setRenderingSegmentRenderMode",
-    "proxyPath": "rendering.segmentState.renderMode.set",
-    "bindingKind": "rest.PUT",
-    "addressTemplate": "/api/rendering/segment-states/{segmentKey}/render-mode",
-    "parameters": [
-      {
-        "sourceKind": "path",
-        "sourceName": "segmentKey",
-        "payloadField": "segmentKey"
-      }
-    ],
-    "hasBody": true
-  },
-  "setRenderingSegmentEnabled": {
-    "operationId": "setRenderingSegmentEnabled",
-    "proxyPath": "rendering.segmentState.enabled.set",
-    "bindingKind": "rest.PUT",
-    "addressTemplate": "/api/rendering/segment-states/{segmentKey}/enabled",
-    "parameters": [
-      {
-        "sourceKind": "path",
-        "sourceName": "segmentKey",
-        "payloadField": "segmentKey"
-      }
-    ],
-    "hasBody": true
-  },
-  "setRenderingSegmentPalette": {
-    "operationId": "setRenderingSegmentPalette",
-    "proxyPath": "rendering.segmentState.palette.set",
-    "bindingKind": "rest.PUT",
-    "addressTemplate": "/api/rendering/segment-states/{segmentKey}/palette",
-    "parameters": [
-      {
-        "sourceKind": "path",
-        "sourceName": "segmentKey",
-        "payloadField": "segmentKey"
-      }
-    ],
-    "hasBody": true
-  },
-  "replaceRenderingSegmentEffectStages": {
-    "operationId": "replaceRenderingSegmentEffectStages",
-    "proxyPath": "rendering.segmentState.effectStages.set",
-    "bindingKind": "rest.PUT",
-    "addressTemplate": "/api/rendering/segment-states/{segmentKey}/effect-stages",
-    "parameters": [
-      {
-        "sourceKind": "path",
-        "sourceName": "segmentKey",
-        "payloadField": "segmentKey"
-      }
-    ],
-    "hasBody": true
   },
   "setRenderingSegmentEffectStage": {
     "operationId": "setRenderingSegmentEffectStage",
-    "proxyPath": "rendering.segmentState.effectStage.set",
+    "proxyPath": "setRenderingSegmentEffectStage",
     "bindingKind": "rest.PUT",
     "addressTemplate": "/api/rendering/segment-states/{segmentKey}/effect-stages/{stageIndex}",
     "parameters": [
@@ -357,7 +111,7 @@ const catalogApiManifest = {
   },
   "removeRenderingSegmentEffectStage": {
     "operationId": "removeRenderingSegmentEffectStage",
-    "proxyPath": "rendering.segmentState.effectStage.remove",
+    "proxyPath": "removeRenderingSegmentEffectStage",
     "bindingKind": "rest.DELETE",
     "addressTemplate": "/api/rendering/segment-states/{segmentKey}/effect-stages/{stageIndex}",
     "parameters": [
@@ -374,9 +128,271 @@ const catalogApiManifest = {
     ],
     "hasBody": false
   },
+  "replaceRenderingSegmentEffectStages": {
+    "operationId": "replaceRenderingSegmentEffectStages",
+    "proxyPath": "replaceRenderingSegmentEffectStages",
+    "bindingKind": "rest.PUT",
+    "addressTemplate": "/api/rendering/segment-states/{segmentKey}/effect-stages",
+    "parameters": [
+      {
+        "sourceKind": "path",
+        "sourceName": "segmentKey",
+        "payloadField": "segmentKey"
+      }
+    ],
+    "hasBody": true
+  },
+  "getRenderingOutputs": {
+    "operationId": "getRenderingOutputs",
+    "proxyPath": "getRenderingOutputs",
+    "bindingKind": "rest.GET",
+    "addressTemplate": "/api/rendering/outputs",
+    "parameters": [],
+    "hasBody": false
+  },
+  "addRenderingOutput": {
+    "operationId": "addRenderingOutput",
+    "proxyPath": "addRenderingOutput",
+    "bindingKind": "rest.POST",
+    "addressTemplate": "/api/rendering/outputs",
+    "parameters": [],
+    "hasBody": true
+  },
+  "getRenderingOutput": {
+    "operationId": "getRenderingOutput",
+    "proxyPath": "getRenderingOutput",
+    "bindingKind": "rest.GET",
+    "addressTemplate": "/api/rendering/outputs/{outputKey}",
+    "parameters": [
+      {
+        "sourceKind": "path",
+        "sourceName": "outputKey",
+        "payloadField": "outputKey"
+      }
+    ],
+    "hasBody": false
+  },
+  "removeRenderingOutput": {
+    "operationId": "removeRenderingOutput",
+    "proxyPath": "removeRenderingOutput",
+    "bindingKind": "rest.DELETE",
+    "addressTemplate": "/api/rendering/outputs/{outputKey}",
+    "parameters": [
+      {
+        "sourceKind": "path",
+        "sourceName": "outputKey",
+        "payloadField": "outputKey"
+      }
+    ],
+    "hasBody": false
+  },
+  "getRenderingSegmentState": {
+    "operationId": "getRenderingSegmentState",
+    "proxyPath": "getRenderingSegmentState",
+    "bindingKind": "rest.GET",
+    "addressTemplate": "/api/rendering/segment-states/{segmentKey}",
+    "parameters": [
+      {
+        "sourceKind": "path",
+        "sourceName": "segmentKey",
+        "payloadField": "segmentKey"
+      }
+    ],
+    "hasBody": false
+  },
+  "upsertRenderingSegmentState": {
+    "operationId": "upsertRenderingSegmentState",
+    "proxyPath": "upsertRenderingSegmentState",
+    "bindingKind": "rest.PUT",
+    "addressTemplate": "/api/rendering/segment-states/{segmentKey}",
+    "parameters": [
+      {
+        "sourceKind": "path",
+        "sourceName": "segmentKey",
+        "payloadField": "segmentKey"
+      }
+    ],
+    "hasBody": false
+  },
+  "removeRenderingSegmentState": {
+    "operationId": "removeRenderingSegmentState",
+    "proxyPath": "removeRenderingSegmentState",
+    "bindingKind": "rest.DELETE",
+    "addressTemplate": "/api/rendering/segment-states/{segmentKey}",
+    "parameters": [
+      {
+        "sourceKind": "path",
+        "sourceName": "segmentKey",
+        "payloadField": "segmentKey"
+      }
+    ],
+    "hasBody": false
+  },
+  "getEffectCatalog": {
+    "operationId": "getEffectCatalog",
+    "proxyPath": "getEffectCatalog",
+    "bindingKind": "rest.GET",
+    "addressTemplate": "/api/effects",
+    "parameters": [],
+    "hasBody": false
+  },
+  "setRenderingSegmentRenderMode": {
+    "operationId": "setRenderingSegmentRenderMode",
+    "proxyPath": "setRenderingSegmentRenderMode",
+    "bindingKind": "rest.PUT",
+    "addressTemplate": "/api/rendering/segment-states/{segmentKey}/render-mode",
+    "parameters": [
+      {
+        "sourceKind": "path",
+        "sourceName": "segmentKey",
+        "payloadField": "segmentKey"
+      }
+    ],
+    "hasBody": true
+  },
+  "getRenderingOutputCapabilities": {
+    "operationId": "getRenderingOutputCapabilities",
+    "proxyPath": "getRenderingOutputCapabilities",
+    "bindingKind": "rest.GET",
+    "addressTemplate": "/api/rendering/output-capabilities",
+    "parameters": [],
+    "hasBody": false
+  },
+  "getRenderingSegmentDefinition": {
+    "operationId": "getRenderingSegmentDefinition",
+    "proxyPath": "getRenderingSegmentDefinition",
+    "bindingKind": "rest.GET",
+    "addressTemplate": "/api/rendering/segment-definitions/{segmentKey}",
+    "parameters": [
+      {
+        "sourceKind": "path",
+        "sourceName": "segmentKey",
+        "payloadField": "segmentKey"
+      }
+    ],
+    "hasBody": false
+  },
+  "removeRenderingSegmentDefinition": {
+    "operationId": "removeRenderingSegmentDefinition",
+    "proxyPath": "removeRenderingSegmentDefinition",
+    "bindingKind": "rest.DELETE",
+    "addressTemplate": "/api/rendering/segment-definitions/{segmentKey}",
+    "parameters": [
+      {
+        "sourceKind": "path",
+        "sourceName": "segmentKey",
+        "payloadField": "segmentKey"
+      }
+    ],
+    "hasBody": false
+  },
+  "getPresetValue": {
+    "operationId": "getPresetValue",
+    "proxyPath": "getPresetValue",
+    "bindingKind": "rest.GET",
+    "addressTemplate": "/api/presets/value",
+    "parameters": [
+      {
+        "sourceKind": "query",
+        "sourceName": "presetKey",
+        "payloadField": "presetKey"
+      }
+    ],
+    "hasBody": false
+  },
+  "setPresetValue": {
+    "operationId": "setPresetValue",
+    "proxyPath": "setPresetValue",
+    "bindingKind": "rest.PUT",
+    "addressTemplate": "/api/presets/value",
+    "parameters": [],
+    "hasBody": true
+  },
+  "removePresetValue": {
+    "operationId": "removePresetValue",
+    "proxyPath": "removePresetValue",
+    "bindingKind": "rest.DELETE",
+    "addressTemplate": "/api/presets/value",
+    "parameters": [
+      {
+        "sourceKind": "query",
+        "sourceName": "key",
+        "payloadField": "key"
+      }
+    ],
+    "hasBody": false
+  },
+  "setRenderingSegmentPalette": {
+    "operationId": "setRenderingSegmentPalette",
+    "proxyPath": "setRenderingSegmentPalette",
+    "bindingKind": "rest.PUT",
+    "addressTemplate": "/api/rendering/segment-states/{segmentKey}/palette",
+    "parameters": [
+      {
+        "sourceKind": "path",
+        "sourceName": "segmentKey",
+        "payloadField": "segmentKey"
+      }
+    ],
+    "hasBody": true
+  },
+  "getRenderingSegmentStates": {
+    "operationId": "getRenderingSegmentStates",
+    "proxyPath": "getRenderingSegmentStates",
+    "bindingKind": "rest.GET",
+    "addressTemplate": "/api/rendering/segment-states",
+    "parameters": [],
+    "hasBody": false
+  },
+  "getRenderingSegmentsOverview": {
+    "operationId": "getRenderingSegmentsOverview",
+    "proxyPath": "getRenderingSegmentsOverview",
+    "bindingKind": "rest.GET",
+    "addressTemplate": "/api/rendering/segments/overview",
+    "parameters": [],
+    "hasBody": false
+  },
+  "setSystemGlobalLightPower": {
+    "operationId": "setSystemGlobalLightPower",
+    "proxyPath": "setSystemGlobalLightPower",
+    "bindingKind": "rest.PUT",
+    "addressTemplate": "/api/system/global-light/power",
+    "parameters": [],
+    "hasBody": true
+  },
+  "addRenderingSegmentDefinition": {
+    "operationId": "addRenderingSegmentDefinition",
+    "proxyPath": "addRenderingSegmentDefinition",
+    "bindingKind": "rest.POST",
+    "addressTemplate": "/api/rendering/segment-definitions",
+    "parameters": [],
+    "hasBody": true
+  },
+  "setRenderingSegmentEnabled": {
+    "operationId": "setRenderingSegmentEnabled",
+    "proxyPath": "setRenderingSegmentEnabled",
+    "bindingKind": "rest.PUT",
+    "addressTemplate": "/api/rendering/segment-states/{segmentKey}/enabled",
+    "parameters": [
+      {
+        "sourceKind": "path",
+        "sourceName": "segmentKey",
+        "payloadField": "segmentKey"
+      }
+    ],
+    "hasBody": true
+  },
+  "getSystemGlobalLight": {
+    "operationId": "getSystemGlobalLight",
+    "proxyPath": "getSystemGlobalLight",
+    "bindingKind": "rest.GET",
+    "addressTemplate": "/api/system/global-light",
+    "parameters": [],
+    "hasBody": false
+  },
   "setRenderingSegmentDisplay": {
     "operationId": "setRenderingSegmentDisplay",
-    "proxyPath": "rendering.segmentState.display.set",
+    "proxyPath": "setRenderingSegmentDisplay",
     "bindingKind": "rest.PUT",
     "addressTemplate": "/api/rendering/segment-states/{segmentKey}/display",
     "parameters": [
@@ -387,22 +403,6 @@ const catalogApiManifest = {
       }
     ],
     "hasBody": true
-  },
-  "applyRenderingDraft": {
-    "operationId": "applyRenderingDraft",
-    "proxyPath": "rendering.apply",
-    "bindingKind": "rest.POST",
-    "addressTemplate": "/api/rendering/draft/apply",
-    "parameters": [],
-    "hasBody": false
-  },
-  "discardRenderingDraft": {
-    "operationId": "discardRenderingDraft",
-    "proxyPath": "rendering.discard",
-    "bindingKind": "rest.POST",
-    "addressTemplate": "/api/rendering/draft/discard",
-    "parameters": [],
-    "hasBody": false
   }
 };
 

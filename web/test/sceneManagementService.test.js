@@ -14,37 +14,31 @@ function createPresetApi(initialEntries = {})
   return {
     store,
     api: {
-      presets: {
-        keys: {
-          async get({ startsWith })
-          {
-            return {
-              keys: [...store.keys()].filter((key) => key.startsWith(startsWith)),
-            };
-          },
-        },
-        value: {
-          async get({ presetKey })
-          {
-            if (!store.has(presetKey))
-            {
-              return { found: false };
-            }
+      async getPresetKeys({ startsWith })
+      {
+        return {
+          keys: [...store.keys()].filter((key) => key.startsWith(startsWith)),
+        };
+      },
+      async getPresetValue({ presetKey })
+      {
+        if (!store.has(presetKey))
+        {
+          return { found: false };
+        }
 
-            return {
-              found: true,
-              value: store.get(presetKey),
-            };
-          },
-          async set({ key, value })
-          {
-            store.set(key, value);
-          },
-          async remove({ key })
-          {
-            store.delete(key);
-          },
-        },
+        return {
+          found: true,
+          value: store.get(presetKey),
+        };
+      },
+      async setPresetValue({ key, value })
+      {
+        store.set(key, value);
+      },
+      async removePresetValue({ key })
+      {
+        store.delete(key);
       },
     },
   };

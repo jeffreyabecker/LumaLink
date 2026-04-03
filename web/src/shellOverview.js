@@ -1,10 +1,11 @@
-const RuntimeStatusEndpoint = '/api/system/runtime/status';
-const GlobalLightEndpoint = '/api/system/global-light';
+import { createApi } from './api/index.js';
 import {
   readExpiringSnapshotCache,
   writeExpiringSnapshotCache,
 } from './storageSnapshotCache.js';
 
+const RuntimeStatusEndpoint = '/api/system/runtime';
+const GlobalLightEndpoint = '/api/system/global-light';
 const ShellGlobalLightCacheKey = 'picoled:shell:global-light:v1';
 const ShellGlobalLightCacheTtlMs = 30 * 1000;
 
@@ -31,22 +32,14 @@ export function writeCachedShellGlobalLight(snapshot, storage = globalThis.sessi
   writeExpiringSnapshotCache(ShellGlobalLightCacheKey, ShellGlobalLightCacheTtlMs, snapshot, isValidGlobalLightSnapshot, storage, now);
 }
 
-async function requestJson(endpoint, init, fetchImpl = fetch)
+async function getRuntimeStatus(api)
 {
-  const response = await fetchImpl(endpoint, {
-    headers: {
-      Accept: 'application/json',
-      ...(init?.body ? { 'Content-Type': 'application/json' } : {}),
-    },
-    ...init,
-  });
+  return api.getSystemRuntimeStatus();
+}
 
-  if (!response.ok)
-  {
-    throw new Error(`${init?.method ?? 'GET'} ${endpoint} -> HTTP ${response.status}`);
-  }
-
-  return response.status === 204 ? null : response.json();
+async function getGlobalLight(api)
+{
+  return api.getSystemGlobalLight();
 }
 
 export function deriveShellDiagnostics({ runtimeStatus = null, runtimeError = null, globalLight = null, globalLightError = null } = {})
@@ -62,7 +55,7 @@ export function deriveShellDiagnostics({ runtimeStatus = null, runtimeError = nu
       tone: 'warning',
       summary: 'Runtime degraded',
       detail: degradedReasons.join(' ') || 'One or more runtime surfaces need attention.',
-      sources: ['system.runtime.status.get'],
+      sources: [RuntimeStatusEndpoint],
       reasons: degradedReasons,
       affectedScopes: ['global'],
       localWritesAllowed: true,
@@ -76,7 +69,7 @@ export function deriveShellDiagnostics({ runtimeStatus = null, runtimeError = nu
       tone: 'danger',
       summary: 'Shell control unavailable',
       detail: 'Runtime status and global light surfaces are both unavailable.',
-      sources: ['system.runtime.status.get', 'system.global-light.get'],
+      sources: [RuntimeStatusEndpoint, GlobalLightEndpoint],
       reasons: ['Runtime status unavailable', 'Global light unavailable'],
       affectedScopes: ['global'],
       localWritesAllowed: false,
@@ -90,7 +83,7 @@ export function deriveShellDiagnostics({ runtimeStatus = null, runtimeError = nu
       tone: 'warning',
       summary: 'Runtime status unavailable',
       detail: 'The shell could not refresh runtime status. Control state may be stale.',
-      sources: ['system.runtime.status.get'],
+      sources: [RuntimeStatusEndpoint],
       reasons: ['Runtime status unavailable'],
       affectedScopes: ['global'],
       localWritesAllowed: !!globalLight,
@@ -104,7 +97,7 @@ export function deriveShellDiagnostics({ runtimeStatus = null, runtimeError = nu
       tone: 'warning',
       summary: 'Global controls unavailable',
       detail: 'The shell could not refresh global power and brightness state.',
-      sources: ['system.global-light.get'],
+      sources: [GlobalLightEndpoint],
       reasons: ['Global light unavailable'],
       affectedScopes: ['global'],
       localWritesAllowed: false,
@@ -156,14 +149,15 @@ export function createShellOverview({ runtimeStatus = null, runtimeError = null,
 
 export async function readShellOverview(fetchImpl = fetch, options = {})
 {
+  const api = await createApi({ fetchImpl });
   const storage = options?.storage ?? globalThis.sessionStorage;
   const cachedGlobalLight = readCachedShellGlobalLight(storage);
   const globalLightRequest = cachedGlobalLight
     ? Promise.resolve(cachedGlobalLight)
-    : requestJson(GlobalLightEndpoint, undefined, fetchImpl);
+    : getGlobalLight(api);
 
   const [runtimeResult, globalLightResult] = await Promise.allSettled([
-    requestJson(RuntimeStatusEndpoint, undefined, fetchImpl),
+    getRuntimeStatus(api),
     globalLightRequest,
   ]);
 

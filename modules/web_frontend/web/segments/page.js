@@ -1,7 +1,7 @@
 import '@shell/styles.css';
 import '@modules/web_frontend/segments/page.css';
 
-import { createApi } from '@shell/api/http-api.js';
+import { createApi } from '@shell/api/index.js';
 import {
   buildSegmentDefinitionPayload,
   createDuplicateSegmentDraft,
@@ -43,7 +43,6 @@ function getPageElements(root)
     startCreate: qs(root, '[data-action="start-create"]'),
     inspectorTitle: qs(root, '[data-inspector="title"]'),
     inspectorSubtitle: qs(root, '[data-inspector="subtitle"]'),
-    inspectorStateChip: qs(root, '[data-inspector="state-chip"]'),
     form: qs(root, '[data-role="segment-form"]'),
     emptyEditor: qs(root, '[data-editor="empty"]'),
     titleInput: qs(root, '[data-field="title"]'),
@@ -67,7 +66,6 @@ function validatePageElements(elements)
     ['startCreate', elements.startCreate],
     ['inspectorTitle', elements.inspectorTitle],
     ['inspectorSubtitle', elements.inspectorSubtitle],
-    ['inspectorStateChip', elements.inspectorStateChip],
     ['form', elements.form],
     ['emptyEditor', elements.emptyEditor],
     ['titleInput', elements.titleInput],
@@ -162,7 +160,7 @@ function syncRunField(state, index, field, value)
 
       return {
         ...run,
-        [field]: field === 'out' ? value : Number(value),
+        [field]: field === 'outputKey' ? value : Number(value),
       };
     }),
   };
@@ -171,9 +169,9 @@ function syncRunField(state, index, field, value)
 function addRun(state)
 {
   const nextRun = {
-    out: state.viewModel.outputs[0]?.id || '',
-    ps: 0,
-    pl: state.viewModel.outputs[0]?.length || 1,
+    outputKey: state.viewModel.outputs[0]?.id || '',
+    pixelStart: 0,
+    pixelLength: state.viewModel.outputs[0]?.length || 1,
   };
 
   state.draft = {
@@ -187,7 +185,7 @@ function removeRun(state, index)
   const nextRuns = state.draft.runs.filter((_, runIndex) => runIndex !== index);
   state.draft = {
     ...state.draft,
-    runs: nextRuns.length > 0 ? nextRuns : [{ out: state.viewModel.outputs[0]?.id || '', ps: 0, pl: 1 }],
+    runs: nextRuns.length > 0 ? nextRuns : [{ outputKey: state.viewModel.outputs[0]?.id || '', pixelStart: 0, pixelLength: 1 }],
   };
 }
 
@@ -252,21 +250,6 @@ function renderSegmentsList(state)
     setText(qs(card, '[data-field="coverage"]'), segment.definition.coverageSummary);
     setText(qs(card, '[data-field="active-summary"]'), segment.renderState.summary);
 
-    const stateChip = qs(card, '[data-field="state-chip"]');
-    if (stateChip)
-    {
-      if (segment.renderState.active)
-      {
-        stateChip.dataset.tone = 'active';
-        stateChip.textContent = 'Active';
-      }
-      else
-      {
-        stateChip.dataset.tone = 'inactive';
-        stateChip.textContent = 'Inactive';
-      }
-    }
-
     const warnings = qs(card, '[data-field="warnings"]');
     if (warnings)
     {
@@ -318,18 +301,14 @@ function renderInspector(state)
   {
     state.elements.inspectorTitle.textContent = 'Select a segment';
     state.elements.inspectorSubtitle.textContent = 'Choose a library entry or start a new definition.';
-    state.elements.inspectorStateChip.dataset.tone = 'inactive';
-    state.elements.inspectorStateChip.textContent = 'Inactive';
     return;
   }
 
   state.elements.inspectorTitle.textContent = isEditing ? `Edit ${selectedEntry.title}` : 'Create segment';
   state.elements.inspectorSubtitle.textContent = 'Definition edits save to the catalog immediately. Active means the definition has a corresponding render-state entry.';
-  state.elements.inspectorStateChip.dataset.tone = selectedEntry?.renderState.active ? 'active' : 'inactive';
-  state.elements.inspectorStateChip.textContent = selectedEntry?.renderState.active ? 'Active' : 'Inactive';
 
-  state.elements.titleInput.value = state.draft.ttl;
-  state.elements.keyInput.value = state.draft.id;
+  state.elements.titleInput.value = state.draft.title;
+  state.elements.keyInput.value = state.draft.segmentKey;
   state.elements.keyInput.readOnly = isEditing;
 
   state.elements.runs.replaceChildren();
@@ -342,22 +321,22 @@ function renderInspector(state)
     }
 
     row.dataset.runIndex = String(index);
-    const outputSelect = qs(row, '[data-run-field="out"]');
-    const startInput = qs(row, '[data-run-field="ps"]');
-    const lengthInput = qs(row, '[data-run-field="pl"]');
+    const outputSelect = qs(row, '[data-run-field="outputKey"]');
+    const startInput = qs(row, '[data-run-field="pixelStart"]');
+    const lengthInput = qs(row, '[data-run-field="pixelLength"]');
     const removeButton = qs(row, '[data-action="remove-run"]');
 
     if (outputSelect)
     {
-      renderRunOptions(state, outputSelect, run.out);
+      renderRunOptions(state, outputSelect, run.outputKey);
     }
     if (startInput)
     {
-      startInput.value = String(run.ps);
+      startInput.value = String(run.pixelStart);
     }
     if (lengthInput)
     {
-      lengthInput.value = String(run.pl);
+      lengthInput.value = String(run.pixelLength);
     }
     if (removeButton)
     {
@@ -384,7 +363,12 @@ function render(state)
 async function refreshState(state)
 {
   state.snapshots = await loadSegmentManagementSnapshot(state.api);
-  state.viewModel = state.snapshots.viewModel;
+
+  const nextViewModel = state.snapshots?.viewModel ?? {};
+  state.viewModel = {
+    outputs: Array.isArray(nextViewModel.outputs) ? nextViewModel.outputs : [],
+    segments: Array.isArray(nextViewModel.segments) ? nextViewModel.segments : [],
+  };
 
   if (state.selectedSegmentKey && !state.viewModel.segments.some((segment) => segment.key === state.selectedSegmentKey))
   {
@@ -438,10 +422,10 @@ async function saveDefinition(state)
     const payload = buildSegmentDefinitionPayload(state.draft);
     await saveSegmentDefinition(state.api, payload);
     state.notice = state.editorMode === 'edit'
-      ? `Saved segment definition ${payload.segment.id}.`
-      : `Created segment definition ${payload.segment.id}.`;
+      ? `Saved segment definition ${payload.segment.segmentKey}.`
+      : `Created segment definition ${payload.segment.segmentKey}.`;
     state.error = '';
-    state.selectedSegmentKey = payload.segment.id;
+    state.selectedSegmentKey = payload.segment.segmentKey;
     state.editorMode = 'edit';
     await refreshState(state);
     render(state);
@@ -566,11 +550,11 @@ function wireEvents(state)
   });
 
   state.elements.titleInput.addEventListener('input', (event) => {
-    syncDraftField(state, 'ttl', event.target.value);
+    syncDraftField(state, 'title', event.target.value);
   });
 
   state.elements.keyInput.addEventListener('input', (event) => {
-    syncDraftField(state, 'id', event.target.value);
+    syncDraftField(state, 'segmentKey', event.target.value);
   });
 
   state.elements.addRun.addEventListener('click', () => {
@@ -592,17 +576,17 @@ function wireEvents(state)
       return;
     }
 
-    if (target.matches('[data-run-field="out"]'))
+    if (target.matches('[data-run-field="outputKey"]'))
     {
-      syncRunField(state, runIndex, 'out', target.value);
+      syncRunField(state, runIndex, 'outputKey', target.value);
     }
-    else if (target.matches('[data-run-field="ps"]'))
+    else if (target.matches('[data-run-field="pixelStart"]'))
     {
-      syncRunField(state, runIndex, 'ps', target.value);
+      syncRunField(state, runIndex, 'pixelStart', target.value);
     }
-    else if (target.matches('[data-run-field="pl"]'))
+    else if (target.matches('[data-run-field="pixelLength"]'))
     {
-      syncRunField(state, runIndex, 'pl', target.value);
+      syncRunField(state, runIndex, 'pixelLength', target.value);
     }
   });
 

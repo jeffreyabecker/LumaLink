@@ -144,7 +144,7 @@ Phase C status policy should be:
 
 Phase C freshness policy should be:
 
-- The current shell may continue to compose status from `system.runtime.status.get` and `system.global-light.get`; a dedicated compact status projection is not required yet.
+- The current shell may continue to compose status from `/api/system/runtime` and `/api/system/global-light`; a dedicated compact status projection is not required yet.
 - Cached global-light state is acceptable only as a short-lived startup bridge and must expire quickly enough that the shell cannot silently present old healthy state as live truth.
 - First-pass shell freshness should use targeted refresh after local power and brightness writes plus lightweight polling for runtime and global-light reads while the shell is active.
 - When refresh fails, the shell should preserve the last known values but promote the status surface into an explicit stale state instead of continuing to render a healthy summary.
@@ -953,7 +953,7 @@ Status labels:
 
 | Capability | Needed For | Status | Current Surface | Gap Or Decision |
 |---|---|---|---|---|
-| Runtime status read | Shell header, home hero, degraded banner | available | `GET /api/system/runtime/status` | Good baseline, but not sufficient on its own |
+| Runtime status read | Shell header, home hero, degraded banner | available | `GET /api/system/runtime` | Good baseline, but not sufficient on its own |
 | Effect catalog read | Effects page, launcher population | available | `GET /api/effects` | Good baseline |
 | Palette catalog read | Effect summaries, future palette browsing | available | `GET /api/palettes` | Good baseline |
 | Curated effect collection read | Home launcher, Effects curation | missing | none visible in current generated API | Add explicit curated collection read or a stable frontend-owned source |

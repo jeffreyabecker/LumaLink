@@ -16,74 +16,60 @@ function createApi()
   const calls = [];
   const api = {
     calls,
-    rendering: {
-      segments: {
-        overview: {
-          get: async () => ({
-            schemaVersion: 1,
-            stateVersion: 7,
-            segments: [
-              {
-                segment: {
-                  ttl: 'Front',
-                  id: 'front',
-                  runs: [{ out: 'main', ps: 0, pl: 12 }],
-                },
-                active: true,
-                activeState: { seg: 'front', en: true, rm: 'effect', pal: 'palettes/stops/sunset', stg: [] },
-              },
-              {
-                segment: {
-                  ttl: 'Accent',
-                  id: 'accent',
-                  runs: [{ out: 'accent', ps: 4, pl: 8 }],
-                },
-                active: false,
-                activeState: null,
-              },
-            ],
-          }),
+    getRenderingSegmentsOverview: async () => ({
+      schemaVersion: 1,
+      stateVersion: 7,
+      segments: [
+        {
+          segment: {
+            title: 'Front',
+            segmentKey: 'front',
+            runs: [{ outputKey: 'main', pixelStart: 0, pixelLength: 12 }],
+          },
+          active: true,
+          activeState: { segmentKey: 'front', enabled: true, renderMode: 'effect', paletteSource: 'palettes/stops/sunset', effectStages: [] },
         },
-      },
-      outputs: {
-        get: async () => ({
-          outputs: [
-            { id: 'main', len: 24, tp: 'print' },
-            { id: 'accent', len: 12, tp: 'print' },
-          ],
-        }),
-      },
-      segmentStates: {
-        get: async () => ({
-          schemaVersion: 1,
-          stateVersion: 8,
-          segments: [
-            { seg: 'front', en: true, rm: 'effect', pal: 'palettes/stops/sunset', stg: [] },
-          ],
-        }),
-      },
-      segmentDefinition: {
-        add: async ({ segment }) => {
-          calls.push(['add-definition', segment]);
+        {
+          segment: {
+            title: 'Accent',
+            segmentKey: 'accent',
+            runs: [{ outputKey: 'accent', pixelStart: 4, pixelLength: 8 }],
+          },
+          active: false,
+          activeState: null,
         },
-        remove: async ({ segmentKey }) => {
-          calls.push(['remove-definition', segmentKey]);
-        },
-      },
-      segmentState: {
-        upsert: async ({ segmentKey }) => {
-          calls.push(['activate', segmentKey]);
-        },
-        remove: async ({ segmentKey }) => {
-          calls.push(['deactivate', segmentKey]);
-        },
-      },
-      apply: async () => {
-        calls.push(['apply']);
-      },
-      discard: async () => {
-        calls.push(['discard']);
-      },
+      ],
+    }),
+    getRenderingOutputs: async () => ({
+      outputs: [
+        { outputKey: 'main', length: 24, type: 'print' },
+        { outputKey: 'accent', length: 12, type: 'print' },
+      ],
+    }),
+    getRenderingSegmentStates: async () => ({
+      schemaVersion: 1,
+      stateVersion: 8,
+      segments: [
+        { segmentKey: 'front', enabled: true, renderMode: 'effect', paletteSource: 'palettes/stops/sunset', effectStages: [] },
+      ],
+    }),
+    addRenderingSegmentDefinition: async ({ segment }) => {
+      calls.push(['add-definition', segment]);
+    },
+    removeRenderingSegmentDefinition: async ({ segmentKey }) => {
+      calls.push(['remove-definition', segmentKey]);
+    },
+    upsertRenderingSegmentState: async ({ segmentKey }) => {
+      calls.push(['activate', segmentKey]);
+    },
+    removeRenderingSegmentState: async ({ segmentKey }) => {
+      calls.push(['deactivate', segmentKey]);
+    },
+    applyRenderingDraft: async () => {
+      calls.push(['apply']);
+    },
+    discardRenderingDraft: async () => {
+      calls.push(['discard']);
     },
   };
 
@@ -94,10 +80,10 @@ test('loadSegmentManagementSnapshot exposes segment definitions and committed re
   const snapshot = await loadSegmentManagementSnapshot(createApi());
 
   assert.equal(snapshot.segmentDefinitions.length, 2);
-  assert.equal(snapshot.segmentDefinitions[0].id, 'front');
+  assert.equal(snapshot.segmentDefinitions[0].segmentKey, 'front');
   assert.equal(snapshot.committedRenderStates.length, 1);
-  assert.equal(snapshot.committedRenderStates[0].seg, 'front');
-  assert.equal(snapshot.viewModel.segments[0].definition.id, 'front');
+  assert.equal(snapshot.committedRenderStates[0].segmentKey, 'front');
+  assert.equal(snapshot.viewModel.segments[0].definition.segmentKey, 'front');
   assert.equal(snapshot.viewModel.segments[0].renderState.committedActive, true);
 });
 
@@ -113,7 +99,7 @@ test('projectSegmentManagementViewModel applies pending activation state over th
 test('segment service mutation helpers route page actions through the service seam', async () => {
   const api = createApi();
 
-  await saveSegmentDefinition(api, { segment: { id: 'front', ttl: 'Front', runs: [] } });
+  await saveSegmentDefinition(api, { segment: { segmentKey: 'front', title: 'Front', runs: [] } });
   await removeSegmentDefinition(api, 'front');
   await stageSegmentActivation(api, 'front', true);
   await stageSegmentActivation(api, 'front', false);
@@ -121,7 +107,7 @@ test('segment service mutation helpers route page actions through the service se
   await commitSegmentActivationDraft(api, true);
 
   assert.deepEqual(api.calls, [
-    ['add-definition', { id: 'front', ttl: 'Front', runs: [] }],
+    ['add-definition', { segmentKey: 'front', title: 'Front', runs: [] }],
     ['remove-definition', 'front'],
     ['activate', 'front'],
     ['deactivate', 'front'],
@@ -146,7 +132,7 @@ test('setSegmentActive commits the active toggle immediately', async () => {
 
 test('stageSegmentActivation treats missing segment state delete as already inactive', async () => {
   const api = createApi();
-  api.rendering.segmentState.remove = async ({ segmentKey }) => {
+  api.removeRenderingSegmentState = async ({ segmentKey }) => {
     api.calls.push(['deactivate', segmentKey]);
     const error = new Error('already inactive');
     error.status = 404;
