@@ -8,6 +8,7 @@ import {
   enqueueShellNotification,
 } from './shellChromeState.js';
 import { bindShellChromeEnhancement, hydrateShellChrome } from './shellChromeService.js';
+import { createShellStore } from './shellStore.js';
 import {
   bindNavigationEnhancement,
   bindPhoneDestinationEnhancement,
@@ -26,6 +27,7 @@ export {
   bindNavigationEnhancement,
   bindShellChromeEnhancement,
   bindShellFrameEnhancement,
+  createShellStore,
   createShellChromeState,
   enqueueShellNotification,
   hydrateShellChrome,
@@ -79,6 +81,7 @@ export function enhanceShell(documentRef = document)
   context.shellRoot.setAttribute('data-shell-enhanced', 'true');
   documentRef.documentElement.setAttribute('data-shell-template', context.shellTemplate);
   documentRef.documentElement.setAttribute('data-current-page', context.currentPage);
+  createShellStore(context);
   initializeShellNavigationState(context);
   bindNavigationEnhancement(context);
   bindPhoneDestinationEnhancement(context);

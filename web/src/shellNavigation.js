@@ -1,5 +1,5 @@
 import { resolvePhoneNavPlacement, resolveShellArea } from './shellRoots.js';
-import { applyShellChromeState, createShellChromeState } from './shellChromeState.js';
+import { dispatchShellAction } from './shellStore.js';
 
 export function resolveShellBreakpoint(windowRef)
 {
@@ -24,16 +24,13 @@ export function resolveShellBreakpoint(windowRef)
 
 function resolveShellFrameMode(context)
 {
-  return context.shellRoot.getAttribute('data-shell-frame-mode') || 'closed';
+  return context.shellStore.state.frameMode ?? 'closed';
 }
 
 export function setShellFrameMode(context, nextMode)
 {
   const mode = ['closed', 'nav', 'brightness', 'status'].includes(nextMode) ? nextMode : 'closed';
-
-  context.shellRoot.setAttribute('data-shell-frame-mode', mode);
-  context.navigationToggle?.setAttribute('aria-expanded', mode === 'nav' ? 'true' : 'false');
-  context.compactDock?.setFrameMode(mode);
+  return dispatchShellAction(context, 'setFrameMode', mode);
 }
 
 function isCompactBreakpoint(breakpoint)
@@ -47,98 +44,37 @@ function syncResponsiveShellState(context)
   const shellArea = resolveShellArea(context.navRoot);
   const phoneNavPlacement = resolvePhoneNavPlacement(context.navRoot);
   const statusDensity = isCompactBreakpoint(breakpoint) ? 'compact' : 'full';
-  context.shellRoot.setAttribute('data-shell-breakpoint', breakpoint);
-  context.shellRoot.setAttribute('data-shell-area', shellArea);
-  context.shellRoot.setAttribute('data-shell-phone-nav-placement', phoneNavPlacement);
-  context.shellRoot.setAttribute('data-shell-status-density', statusDensity);
-  context.documentRef.documentElement.setAttribute('data-shell-breakpoint', breakpoint);
-  context.documentRef.documentElement.setAttribute('data-shell-area', shellArea);
-  context.documentRef.documentElement.setAttribute('data-shell-phone-nav-placement', phoneNavPlacement);
-  context.documentRef.documentElement.setAttribute('data-shell-status-density', statusDensity);
+  let frameMode = resolveShellFrameMode(context);
 
   if (!isCompactBreakpoint(breakpoint))
   {
-    setShellFrameMode(context, 'closed');
+    frameMode = 'closed';
   }
 
-  if (breakpoint === 'tablet' && resolveShellFrameMode(context) === 'nav')
+  if (breakpoint === 'tablet' && frameMode === 'nav')
   {
-    setShellFrameMode(context, 'closed');
+    frameMode = 'closed';
   }
+
+  dispatchShellAction(context, 'syncResponsiveState', {
+    breakpoint,
+    shellArea,
+    phoneNavPlacement,
+    statusDensity,
+    frameMode,
+  });
 
   return breakpoint;
 }
 
-function getNavigationLinks(context)
-{
-  return Array.from(context.navigationRoot?.querySelectorAll('[data-nav-id]') ?? []);
-}
-
-function getDestinationLinks(context)
-{
-  return context.compactDock?.getDestinationLinks?.() ?? [];
-}
-
 export function clearPendingNavigationState(context)
 {
-  for (const link of getNavigationLinks(context))
-  {
-    link.classList.toggle('is-pending', false);
-  }
-
-  context.shellRoot.removeAttribute('data-shell-nav-pending');
-  context.pageRoot?.removeAttribute('aria-busy');
-}
-
-function refineNavigationState(context)
-{
-  for (const link of getNavigationLinks(context))
-  {
-    const isCurrent = link.getAttribute('data-nav-id') === context.currentPage;
-    link.classList.toggle('is-current', isCurrent);
-    if (isCurrent)
-    {
-      link.setAttribute('aria-current', 'page');
-    }
-    else
-    {
-      link.removeAttribute('aria-current');
-    }
-  }
+  dispatchShellAction(context, 'clearNavigationPending');
 }
 
 function setPendingNavigationState(context, nextPageId)
 {
-  for (const link of getNavigationLinks(context))
-  {
-    const isPending = link.getAttribute('data-nav-id') === nextPageId;
-    link.classList.toggle('is-pending', isPending);
-  }
-
-  context.shellRoot.setAttribute('data-shell-nav-pending', nextPageId);
-  context.pageRoot?.setAttribute('aria-busy', 'true');
-}
-
-export function refineDestinationState(context)
-{
-  const currentDestinationId = context.shellRoot.getAttribute('data-shell-destination-id') ?? '';
-  const currentPhonePlacement = context.shellRoot.getAttribute('data-shell-phone-nav-placement') ?? 'none';
-
-  for (const link of getDestinationLinks(context))
-  {
-    const isCurrent = link.getAttribute('data-shell-destination-id') === currentDestinationId;
-    link.classList?.toggle?.('is-current', isCurrent);
-    if (isCurrent)
-    {
-      link.setAttribute?.('aria-current', 'page');
-    }
-    else
-    {
-      link.removeAttribute?.('aria-current');
-    }
-  }
-
-  context.compactDock?.setMoreCurrent?.(currentPhonePlacement === 'more');
+  dispatchShellAction(context, 'setNavigationPending', nextPageId);
 }
 
 export function bindPhoneDestinationEnhancement(context)
@@ -221,7 +157,6 @@ export function bindShellFrameEnhancement(context)
 
   context.shellRoot.setAttribute('data-shell-frame-bound', 'true');
   syncResponsiveShellState(context);
-  refineDestinationState(context);
 
   context.navigationToggle?.addEventListener?.('click', () => {
     const breakpoint = syncResponsiveShellState(context);
@@ -286,13 +221,11 @@ export function bindShellFrameEnhancement(context)
 
   context.windowRef?.addEventListener?.('resize', () => {
     syncResponsiveShellState(context);
-    applyShellChromeState(context, context.shellState ?? createShellChromeState());
   });
 }
 
 export function initializeShellNavigationState(context)
 {
+  syncResponsiveShellState(context);
   clearPendingNavigationState(context);
-  refineNavigationState(context);
-  refineDestinationState(context);
 }

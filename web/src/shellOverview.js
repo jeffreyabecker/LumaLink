@@ -1,12 +1,10 @@
 import { createApi } from './api/index.js';
-import {
-  readExpiringSnapshotCache,
-  writeExpiringSnapshotCache,
-} from './storageSnapshotCache.js';
+import { StorageCache } from './storageCache.js';
 
 const RuntimeStatusEndpoint = '/api/system/runtime';
 const GlobalLightEndpoint = '/api/system/global-light';
-const ShellGlobalLightCacheKey = 'picoled:shell:global-light:v1';
+const ShellGlobalLightCachePrefix = 'picoled:shell';
+const ShellGlobalLightCacheEntryKey = 'global-light:v1';
 const ShellGlobalLightCacheTtlMs = 30 * 1000;
 
 function isValidGlobalLightSnapshot(snapshot)
@@ -24,12 +22,24 @@ function isValidGlobalLightSnapshot(snapshot)
 
 export function readCachedShellGlobalLight(storage = globalThis.sessionStorage, now = Date.now())
 {
-  return readExpiringSnapshotCache(ShellGlobalLightCacheKey, isValidGlobalLightSnapshot, storage, now);
+  const cache = new StorageCache(storage, ShellGlobalLightCachePrefix, {
+    ttlMs: ShellGlobalLightCacheTtlMs,
+    validator: isValidGlobalLightSnapshot,
+    getCurrentTime: () => now,
+  });
+
+  return cache.get(ShellGlobalLightCacheEntryKey);
 }
 
 export function writeCachedShellGlobalLight(snapshot, storage = globalThis.sessionStorage, now = Date.now())
 {
-  writeExpiringSnapshotCache(ShellGlobalLightCacheKey, ShellGlobalLightCacheTtlMs, snapshot, isValidGlobalLightSnapshot, storage, now);
+  const cache = new StorageCache(storage, ShellGlobalLightCachePrefix, {
+    ttlMs: ShellGlobalLightCacheTtlMs,
+    validator: isValidGlobalLightSnapshot,
+    getCurrentTime: () => now,
+  });
+
+  cache.set(ShellGlobalLightCacheEntryKey, snapshot);
 }
 
 async function getRuntimeStatus(api)

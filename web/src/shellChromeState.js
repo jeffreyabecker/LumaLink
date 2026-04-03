@@ -251,19 +251,18 @@ export function createShellChromeState()
   };
 }
 
-export function applyShellChromeState(context, nextState)
+export function renderShellChromeState(context, state)
 {
-  const mergedState = {
-    ...(context.shellState ?? createShellChromeState()),
-    ...(nextState ?? {}),
+  const resolvedState = {
+    ...createShellChromeState(),
+    ...(state ?? {}),
   };
 
-  mergedState.statusLevel = resolveStatusLevel(mergedState);
-  mergedState.statusSummary = resolveFullStatusSummary(mergedState);
-  context.shellState = mergedState;
+  resolvedState.statusLevel = resolveStatusLevel(resolvedState);
+  resolvedState.statusSummary = resolveFullStatusSummary(resolvedState);
+  context.shellState = resolvedState;
 
-  const state = context.shellState;
-  const projection = createShellChromeProjection(context, state);
+  const projection = createShellChromeProjection(context, resolvedState);
   setElementText(context.connectionState, projection.connection.label);
   setTone(context.connectionState, projection.connection.tone);
   setHidden(context.connectionState, !projection.connection.visible);
@@ -285,17 +284,21 @@ export function applyShellChromeState(context, nextState)
   setHidden(context.compactSummary, !projection.status.compactVisible);
   setHidden(context.statusGroup, !projection.status.groupVisible);
   context.shellRoot.setAttribute('data-shell-status-level', projection.status.level);
-  context.shellRoot.setAttribute('data-shell-freshness-level', state.freshnessLevel);
+  context.shellRoot.setAttribute('data-shell-freshness-level', resolvedState.freshnessLevel);
   context.shellRoot.setAttribute('data-shell-status-summary', projection.status.summary);
   context.shellRoot.setAttribute('data-shell-has-status-summary', projection.status.hasSummary ? 'true' : 'false');
   context.globalLightControls?.applyProjection(projection);
-  context.notificationsHost?.setNotifications(state.notifications ?? []);
-  context.compactDock?.applyProjection(projection, state.notifications ?? []);
-  return state;
+  context.notificationsHost?.setNotifications(resolvedState.notifications ?? []);
+  context.compactDock?.applyProjection(projection, resolvedState.notifications ?? []);
+  return resolvedState;
+}
+
+export function applyShellChromeState(context, nextState)
+{
+  return context.shellStore.dispatch('applyChromeState', nextState ?? {});
 }
 
 export function enqueueShellNotification(context, notification)
 {
-  const notifications = [...(context.shellState?.notifications ?? []), notification].slice(-4);
-  return applyShellChromeState(context, { notifications });
+  return context.shellStore.dispatch('enqueueNotification', notification);
 }

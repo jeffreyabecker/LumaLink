@@ -15,6 +15,10 @@ function createStorageStub()
   const values = new Map();
 
   return {
+    get length()
+    {
+      return values.size;
+    },
     getItem(key)
     {
       return values.has(key) ? values.get(key) : null;
@@ -26,6 +30,10 @@ function createStorageStub()
     removeItem(key)
     {
       values.delete(key);
+    },
+    key(index)
+    {
+      return [...values.keys()][index] ?? null;
     },
   };
 }

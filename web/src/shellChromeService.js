@@ -47,7 +47,7 @@ export async function hydrateShellChrome(context)
 {
   if (!shouldHydrateShell(context))
   {
-    return context.shellState ?? createShellChromeState();
+    return context.shellStore?.state ?? context.shellState ?? createShellChromeState();
   }
 
   const overview = await readShellOverview();
@@ -82,7 +82,7 @@ export async function hydrateShellChrome(context)
     enqueueShellNotification(context, createNotification(notification.level, notification.message));
   }
 
-  return context.shellState;
+  return context.shellStore?.state ?? context.shellState;
 }
 
 async function refreshGlobalLightState(context)
@@ -131,7 +131,7 @@ function bindShellStatusRefresh(context)
     return;
   }
 
-  const intervalMs = Math.max(5000, Number(context.shellState?.refreshIntervalMs ?? 15000));
+  const intervalMs = Math.max(5000, Number(context.shellStore?.state?.refreshIntervalMs ?? context.shellState?.refreshIntervalMs ?? 15000));
   context.refreshTimerId = context.windowRef.setInterval(() => {
     refreshGlobalLightState(context).catch(() => {
       // Refresh failures are reflected in shell state and notifications.
@@ -141,7 +141,8 @@ function bindShellStatusRefresh(context)
 
 async function submitGlobalPowerToggle(context, closeShellFrame)
 {
-  const nextPower = context.shellState?.power === 'on' ? 'off' : 'on';
+  const currentPower = context.shellStore?.state?.power ?? context.shellState?.power;
+  const nextPower = currentPower === 'on' ? 'off' : 'on';
   try
   {
     const api = await getShellApi();

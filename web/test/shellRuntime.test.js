@@ -14,6 +14,7 @@ import {
   resolveShellArea,
   resolveShellBreakpoint,
 } from '../src/shellRuntime.js';
+import { ActionDispatchEvent } from '../src/stateManager.js';
 
 
 function createDocumentStub()
@@ -722,6 +723,7 @@ test('enhanceShell reads baked shell context and refines nav state', () => {
 
   assert.equal(context?.currentPage, 'home.overview');
   assert.equal(context?.shellTemplate, 'app-shell');
+  assert.ok(context?.shellStore);
   assert.equal(currentLink['aria-current'], 'page');
   assert.equal(otherLink['aria-current'], undefined);
   assert.equal(otherLink.classList.state.has('is-current'), false);
@@ -730,8 +732,32 @@ test('enhanceShell reads baked shell context and refines nav state', () => {
   assert.equal(context.shellRoot.attrs['data-shell-breakpoint'], 'desktop');
   assert.equal(context.shellRoot.attrs['data-shell-status-density'], 'full');
   assert.equal(context.shellRoot.attrs['data-shell-frame-mode'], 'closed');
+  assert.equal(context.shellStore.state.breakpoint, 'desktop');
   assert.equal(navigationToggle.attrs['aria-expanded'], 'false');
   assert.equal(phoneHomeLink['aria-current'], undefined);
+});
+
+
+test('shell store emits typed dispatch events for shell subscribers', () => {
+  const { document } = createDocumentStub();
+  const context = enhanceShell(document);
+  let receivedEvent = null;
+  context.shellStore.addListener((event) => {
+    if (event.actionKey === 'applyChromeState')
+    {
+      receivedEvent = event;
+    }
+  });
+
+  applyShellChromeState(context, {
+    connectionLabel: 'Connected',
+    connectionTone: 'success',
+  });
+
+  assert.ok(receivedEvent instanceof ActionDispatchEvent);
+  assert.equal(receivedEvent?.actionKey, 'applyChromeState');
+  assert.equal(receivedEvent?.payload?.connectionLabel, 'Connected');
+  assert.equal(context.shellStore.state.connectionLabel, 'Connected');
 });
 
 
