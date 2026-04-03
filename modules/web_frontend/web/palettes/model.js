@@ -32,6 +32,22 @@ function nextUniqueId(baseId, existingIds)
   return `${normalizedBase}-${suffix}`;
 }
 
+export function suggestStoppedPaletteId(displayName, existingEntries = [], currentId = '')
+{
+  const existingIds = existingEntries
+    .map((value) => String(value?.id || value || '').trim())
+    .filter(Boolean)
+    .filter((value) => value !== String(currentId || '').trim());
+
+  const source = String(displayName || '').trim();
+  if (!source)
+  {
+    return '';
+  }
+
+  return nextUniqueId(source, existingIds);
+}
+
 function nextDuplicateDisplayName(baseName, existingNames)
 {
   const names = new Set(existingNames.map((value) => String(value || '').trim()).filter(Boolean));
@@ -198,13 +214,11 @@ export function createStoppedPaletteDraftFromEntry(entry)
 
 export function createDuplicateStoppedPaletteDraft(entry, existingEntries = [])
 {
-  const existingIds = existingEntries.map((candidate) => candidate?.id || '');
   const existingNames = existingEntries.map((candidate) => candidate?.displayName || '');
   const duplicateName = nextDuplicateDisplayName(`${entry?.displayName || entry?.id || 'Palette'} Copy`, existingNames);
-  const duplicateId = nextUniqueId(`${entry?.id || entry?.displayName || 'palette'}-copy`, existingIds);
 
   return createStoppedPaletteDraft({
-    id: duplicateId,
+    id: '',
     displayName: duplicateName,
     stops: entry?.stops || '0,000000|255,FFFFFF',
     curated: false,
@@ -221,11 +235,6 @@ export function validateStoppedPaletteDraft(draft)
   if (String(draft.displayName || '').trim().length === 0)
   {
     return 'Palette name is required.';
-  }
-
-  if (String(draft.id || '').trim().length === 0)
-  {
-    return 'Palette key is required.';
   }
 
   const parsed = parsePaletteStops(draft.stops);

@@ -8,6 +8,7 @@ import {
   createDuplicateStoppedPaletteDraft,
   parsePaletteStops,
   validateStoppedPaletteDraft,
+  suggestStoppedPaletteId,
 } from '@modules/web_frontend/palettes/model.js';
 
 function createSavedPalettes()
@@ -81,13 +82,25 @@ test('createDuplicateStoppedPaletteDraft creates unique ids and names', () => {
   );
 
   assert.equal(duplicate.displayName, 'Sunset Copy 2');
-  assert.equal(duplicate.id, 'sunset-copy-2');
+  assert.equal(duplicate.id, '');
+});
+
+test('suggestStoppedPaletteId derives a unique key from the name', () => {
+  assert.equal(suggestStoppedPaletteId('Sunset', createSavedPalettes()), 'sunset-2');
+  assert.equal(suggestStoppedPaletteId('Mint Wash', createSavedPalettes(), 'mint'), 'mint-wash');
 });
 
 test('validateStoppedPaletteDraft rejects malformed stops', () => {
   assert.equal(
     validateStoppedPaletteDraft({ id: 'bad', displayName: 'Bad', stops: '12,GGGGGG' }),
     "Stop '12,GGGGGG' has an invalid color. Use 6-digit or 8-digit hex without #."
+  );
+});
+
+test('validateStoppedPaletteDraft allows first-save drafts without an explicit key', () => {
+  assert.equal(
+    validateStoppedPaletteDraft({ id: '', displayName: 'Sunset Copy', stops: '0,000000|255,FFFFFF' }),
+    ''
   );
 });
 

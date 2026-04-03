@@ -14,6 +14,7 @@ import {
   createStoppedPaletteDraft,
   createStoppedPaletteDraftFromEntry,
   parsePaletteStops,
+  suggestStoppedPaletteId,
   validateStoppedPaletteDraft,
 } from '@modules/web_frontend/palettes/model.js';
 import {
@@ -45,7 +46,7 @@ function getPageElements(root)
     page: qs(root, '[data-palettes-page]'),
     savedCount: qs(root, '[data-summary="saved"]'),
     builtInCount: qs(root, '[data-summary="builtin"]'),
-    curatedCount: qs(root, '[data-summary="curated"]'),
+    availableCount: qs(root, '[data-summary="available"]'),
     notice: qs(root, '[data-banner="notice"]'),
     error: qs(root, '[data-banner="error"]'),
     savedList: qs(root, '[data-region="saved-list"]'),
@@ -59,9 +60,10 @@ function getPageElements(root)
     emptyEditor: qs(root, '[data-editor="empty"]'),
     readonlyPanel: qs(root, '[data-editor="readonly"]'),
     nameInput: qs(root, '[data-field="display-name"]'),
-    keyInput: qs(root, '[data-field="id"]'),
-    stopsInput: qs(root, '[data-field="stops"]'),
-    curatedInput: qs(root, '[data-field="curated"]'),
+    draftKey: qs(root, '[data-editor="draft-key"]'),
+    stopList: qs(root, '[data-region="stops"]'),
+    addStop: qs(root, '[data-action="add-stop"]'),
+    availableInput: qs(root, '[data-field="available"]'),
     preview: qs(root, '[data-editor="preview"]'),
     stopsHint: qs(root, '[data-editor="stops-hint"]'),
     save: qs(root, '[data-action="save"]'),
@@ -107,6 +109,147 @@ function setBanner(element, value)
   element.textContent = value || '';
 }
 
+function normalizeStopRowColor(value)
+{
+  return String(value || '').replace(/^#/, '').trim().toUpperCase();
+}
+
+function defaultStopRows()
+{
+  return [
+    { index: '0', color: '000000' },
+    { index: '255', color: 'FFFFFF' },
+  ];
+}
+
+function buildStopRowsFromStops(stops)
+{
+  const parsed = parsePaletteStops(stops);
+  if (!parsed.ok || parsed.stops.length === 0)
+  {
+    return defaultStopRows();
+  }
+
+  return parsed.stops.map((stop) => ({
+    index: String(stop.index),
+    color: stop.encodedColor,
+  }));
+}
+
+function serializeStopRows(stopRows)
+{
+  return stopRows
+    .map((stop) => `${String(stop?.index ?? '').trim()},${normalizeStopRowColor(stop?.color)}`)
+    .join('|');
+}
+
+function previewColorValue(encodedColor)
+{
+  const normalized = normalizeStopRowColor(encodedColor);
+  const rgb = normalized.slice(0, 6).padEnd(6, '0') || '000000';
+  return `#${rgb}`;
+}
+
+function buildDraftKeyLabel(state, currentId = '')
+{
+  const existing = currentId
+    ? state.savedPalettes.filter((entry) => entry.id !== currentId)
+    : state.savedPalettes;
+  const suggested = suggestStoppedPaletteId(state.draft.displayName, existing, currentId);
+  if (state.draft.id)
+  {
+    return state.draft.id;
+  }
+
+  return suggested || 'Generated on save';
+}
+
+function syncDraftStopsFromRows(state)
+{
+  state.draft = {
+    ...state.draft,
+    stops: serializeStopRows(state.draftStopRows),
+  };
+}
+
+function updateDraftPreview(state)
+{
+  const parsed = parsePaletteStops(state.draft.stops);
+  updatePreview(state.elements.preview, buildPaletteGradient(state.draft.stops));
+
+  setText(
+    state.elements.stopsHint,
+    parsed.ok
+      ? `${parsed.stops.length} stop${parsed.stops.length === 1 ? '' : 's'} • ${parsed.normalized}`
+      : parsed.error
+  );
+
+  const selected = getSelectedEntry(state);
+  setText(state.elements.draftKey, buildDraftKeyLabel(state, selected?.kind === 'saved' ? selected.id : ''));
+}
+
+function createNextStopRow(stopRows)
+{
+  if (!Array.isArray(stopRows) || stopRows.length === 0)
+  {
+    return { index: '0', color: 'FFFFFF' };
+  }
+
+  const last = stopRows[stopRows.length - 1];
+  const lastIndex = Number.parseInt(String(last.index || '0'), 10);
+  const nextIndex = Number.isInteger(lastIndex)
+    ? String(Math.min(lastIndex + (lastIndex < 255 ? 32 : 0), 255))
+    : '255';
+
+  return {
+    index: nextIndex,
+    color: normalizeStopRowColor(last.color) || 'FFFFFF',
+  };
+}
+
+function renderStopRows(state)
+{
+  state.elements.stopList.replaceChildren();
+
+  for (const [index, stop] of state.draftStopRows.entries())
+  {
+    const row = cloneTemplate(state.documentRef, 'palette-stop-template');
+    if (!row)
+    {
+      continue;
+    }
+
+    row.dataset.stopIndex = String(index);
+
+    const indexInput = qs(row, '[data-stop-field="index"]');
+    const colorPicker = qs(row, '[data-stop-field="color-picker"]');
+    const colorInput = qs(row, '[data-stop-field="color"]');
+    const removeButton = qs(row, '[data-action="remove-stop"]');
+
+    if (indexInput)
+    {
+      indexInput.value = String(stop.index || '');
+    }
+
+    if (colorPicker)
+    {
+      colorPicker.value = previewColorValue(stop.color);
+    }
+
+    if (colorInput)
+    {
+      colorInput.value = normalizeStopRowColor(stop.color);
+    }
+
+    if (removeButton)
+    {
+      removeButton.hidden = state.draftStopRows.length <= 1;
+    }
+
+    state.elements.stopList.appendChild(row);
+  }
+}
+
 function updatePreview(previewElement, gradient, generated = false)
 {
   if (!previewElement)
@@ -147,6 +290,7 @@ function syncViewModel(state)
     else if (selected.kind === 'saved' && state.editorMode === 'edit')
     {
       state.draft = createStoppedPaletteDraftFromEntry(selected);
+      state.draftStopRows = buildStopRowsFromStops(state.draft.stops);
     }
   }
 }
@@ -216,7 +360,7 @@ function renderSummary(state)
 {
   setText(state.elements.savedCount, String(state.viewModel.savedCount));
   setText(state.elements.builtInCount, String(state.viewModel.builtInCount));
-  setText(state.elements.curatedCount, String(state.viewModel.curatedCount));
+  setText(state.elements.availableCount, String(state.viewModel.curatedCount));
   setBanner(state.elements.notice, state.notice);
   setBanner(state.elements.error, state.error);
 }
@@ -266,7 +410,7 @@ function renderPaletteCards(state, entries, targetList, emptyText)
     if (kindChip)
     {
       kindChip.dataset.kind = entry.kind;
-      kindChip.textContent = entry.kind === 'saved' ? 'Stopped' : 'Animated';
+      kindChip.textContent = entry.kind === 'saved' ? 'Saved' : 'Animated';
     }
 
     const curatedToggle = qs(card, '[data-action="toggle-curated"]');
@@ -288,7 +432,7 @@ function renderLists(state)
     state,
     state.viewModel.savedPalettes,
     state.elements.savedList,
-    'No saved stopped palettes yet. Add one to start building the curated palette set.'
+    'No saved palettes yet. Add one to start building the available set.'
   );
   renderPaletteCards(
     state,
@@ -306,29 +450,20 @@ function renderSavedInspector(state, selected)
   state.elements.readonlyPanel.hidden = true;
   state.elements.emptyEditor.hidden = true;
 
-  setText(state.elements.inspectorTitle, isEditing ? selected.displayName : 'Create a stopped palette');
+  setText(state.elements.inspectorTitle, isEditing ? selected.displayName : 'Create a palette');
   setText(
     state.elements.inspectorSubtitle,
     isEditing
-      ? 'Stopped palettes save through the presets store. Their curation flag controls whether Home can surface them later.'
-      : 'Author a saved stopped palette with explicit stops. Live preview or apply wiring lands separately from this management screen.'
+      ? 'Saved palettes write through the presets store. Available controls whether Home can surface them later.'
+      : 'Build a saved palette by editing ordered stops directly.'
   );
   state.elements.inspectorStateChip.dataset.tone = 'saved';
-  state.elements.inspectorStateChip.textContent = 'Stopped palette';
+  state.elements.inspectorStateChip.textContent = 'Saved';
 
   state.elements.nameInput.value = state.draft.displayName;
-  state.elements.keyInput.value = state.draft.id;
-  state.elements.stopsInput.value = state.draft.stops;
-  state.elements.curatedInput.checked = Boolean(state.draft.curated);
-  updatePreview(state.elements.preview, buildPaletteGradient(state.draft.stops));
-
-  const parsed = parsePaletteStops(state.draft.stops);
-  setText(
-    state.elements.stopsHint,
-    parsed.ok
-      ? `${parsed.stops.length} stop${parsed.stops.length === 1 ? '' : 's'} • ${parsed.normalized}`
-      : parsed.error
-  );
+  state.elements.availableInput.checked = Boolean(state.draft.curated);
+  renderStopRows(state);
+  updateDraftPreview(state);
 
   state.elements.remove.hidden = !isEditing;
   state.elements.duplicate.hidden = !isEditing;
@@ -343,10 +478,10 @@ function renderBuiltInInspector(state, selected)
   setText(state.elements.inspectorTitle, selected.displayName);
   setText(
     state.elements.inspectorSubtitle,
-    'Built-in animated palettes come from the startup-owned palette catalog. They are browseable and curatable here, but not editable presets-store records.'
+    'Built-in animated palettes come from the startup-owned palette catalog. They are browseable and available here, but not editable presets-store records.'
   );
   state.elements.inspectorStateChip.dataset.tone = 'builtin';
-  state.elements.inspectorStateChip.textContent = 'Animated catalog';
+  state.elements.inspectorStateChip.textContent = 'Animated';
 
   setText(state.elements.readonlyName, selected.displayName);
   setText(state.elements.readonlyKey, selected.id);
@@ -392,7 +527,7 @@ function renderInspector(state)
   state.elements.readonlyPanel.hidden = true;
   state.elements.emptyEditor.hidden = false;
   setText(state.elements.inspectorTitle, 'Select a palette');
-  setText(state.elements.inspectorSubtitle, 'Saved stopped palettes are editable here. Built-in animated palettes are browseable and curatable only.');
+  setText(state.elements.inspectorSubtitle, 'Saved palettes are editable here. Animated palettes are browseable and available only.');
   state.elements.inspectorStateChip.dataset.tone = 'empty';
   state.elements.inspectorStateChip.textContent = 'No selection';
 }
@@ -459,13 +594,13 @@ async function handleCuratedToggle(state, entryId, curated)
     await savePaletteCuration(state.api, buildNextCuration(state, entry, curated));
     await refreshFromDevice(state, entryId);
     state.notice = curated
-      ? `${entry.displayName} is now curated for Home.`
-      : `${entry.displayName} was removed from the curated palette set.`;
+      ? `${entry.displayName} is now available on Home.`
+      : `${entry.displayName} was removed from the available palette set.`;
     state.error = '';
   }
   catch (error)
   {
-    state.error = error instanceof Error ? error.message : 'Unable to update palette curation.';
+    state.error = error instanceof Error ? error.message : 'Unable to update palette availability.';
     state.notice = '';
   }
 
@@ -485,7 +620,10 @@ async function handleSave(state)
 
   const selected = getSelectedEntry(state);
   const previousId = selected?.kind === 'saved' ? selected.id : null;
-  const payload = buildStoppedPaletteRecordPayload(state.draft);
+  const payload = buildStoppedPaletteRecordPayload({
+    ...state.draft,
+    id: state.draft.id || suggestStoppedPaletteId(state.draft.displayName, state.savedPalettes, previousId || ''),
+  });
 
   try
   {
@@ -583,7 +721,7 @@ function wireEvents(state)
 
   state.elements.form.addEventListener('input', (event) => {
     const target = event.target;
-    if (!(target instanceof state.windowRef.HTMLInputElement) && !(target instanceof state.windowRef.HTMLTextAreaElement))
+    if (!(target instanceof state.windowRef.HTMLInputElement))
     {
       return;
     }
@@ -591,26 +729,62 @@ function wireEvents(state)
     if (target === state.elements.nameInput)
     {
       state.draft = { ...state.draft, displayName: target.value };
+      updateDraftPreview(state);
     }
-    else if (target === state.elements.keyInput)
+    else if (target.hasAttribute('data-stop-field'))
     {
-      state.draft = { ...state.draft, id: target.value };
-    }
-    else if (target === state.elements.stopsInput)
-    {
-      state.draft = { ...state.draft, stops: target.value };
-    }
+      const row = target.closest('[data-stop-index]');
+      const rowIndex = Number.parseInt(row?.getAttribute('data-stop-index') || '', 10);
+      if (!Number.isInteger(rowIndex) || !state.draftStopRows[rowIndex])
+      {
+        return;
+      }
 
-    renderInspector(state);
+      const stopField = target.getAttribute('data-stop-field');
+      const nextStop = { ...state.draftStopRows[rowIndex] };
+
+      if (stopField === 'index')
+      {
+        nextStop.index = target.value;
+      }
+      else if (stopField === 'color')
+      {
+        nextStop.color = normalizeStopRowColor(target.value);
+        const colorPicker = qs(row, '[data-stop-field="color-picker"]');
+        if (colorPicker)
+        {
+          colorPicker.value = previewColorValue(nextStop.color);
+        }
+      }
+      else if (stopField === 'color-picker')
+      {
+        const alphaSuffix = String(nextStop.color || '').slice(6);
+        nextStop.color = `${normalizeStopRowColor(target.value).slice(0, 6)}${alphaSuffix}`;
+        const colorInput = qs(row, '[data-stop-field="color"]');
+        if (colorInput)
+        {
+          colorInput.value = nextStop.color;
+        }
+      }
+
+      state.draftStopRows[rowIndex] = nextStop;
+      syncDraftStopsFromRows(state);
+      updateDraftPreview(state);
+    }
   });
 
   state.elements.form.addEventListener('change', (event) => {
     const target = event.target;
-    if (target === state.elements.curatedInput)
+    if (target === state.elements.availableInput)
     {
       state.draft = { ...state.draft, curated: Boolean(target.checked) };
-      renderInspector(state);
     }
+  });
+
+  state.elements.addStop.addEventListener('click', () => {
+    state.draftStopRows = [...state.draftStopRows, createNextStopRow(state.draftStopRows)];
+    syncDraftStopsFromRows(state);
+    renderInspector(state);
   });
 
   state.elements.reset.addEventListener('click', () => {
@@ -618,10 +792,12 @@ function wireEvents(state)
     if (selected?.kind === 'saved')
     {
       state.draft = createStoppedPaletteDraftFromEntry(selected);
+      state.draftStopRows = buildStopRowsFromStops(state.draft.stops);
     }
     else
     {
       state.draft = createStoppedPaletteDraft();
+      state.draftStopRows = buildStopRowsFromStops(state.draft.stops);
     }
     state.notice = '';
     state.error = '';
@@ -638,6 +814,7 @@ function wireEvents(state)
     state.editorMode = 'create';
     state.selectedEntryId = '';
     state.draft = createDuplicateStoppedPaletteDraft(selected, state.savedPalettes);
+    state.draftStopRows = buildStopRowsFromStops(state.draft.stops);
     state.notice = `Duplicating '${selected.displayName}' into a new draft.`;
     state.error = '';
     render(state);
@@ -689,6 +866,25 @@ function wireEvents(state)
 
     await handleCuratedToggle(state, entryId, toggle.checked);
   });
+
+  state.elements.page.addEventListener('click', (event) => {
+    const button = event.target instanceof Element ? event.target.closest('[data-action="remove-stop"]') : null;
+    const row = event.target instanceof Element ? event.target.closest('[data-stop-index]') : null;
+    if (!button || !row)
+    {
+      return;
+    }
+
+    const rowIndex = Number.parseInt(row.getAttribute('data-stop-index') || '', 10);
+    if (!Number.isInteger(rowIndex) || !state.draftStopRows[rowIndex])
+    {
+      return;
+    }
+
+    state.draftStopRows = state.draftStopRows.filter((_, index) => index !== rowIndex);
+    syncDraftStopsFromRows(state);
+    renderInspector(state);
+  });
 }
 
 async function initializePalettePage(documentRef = document)
@@ -714,6 +910,7 @@ async function initializePalettePage(documentRef = document)
     selectedEntryId: '',
     editorMode: 'create',
     draft: createStoppedPaletteDraft(),
+    draftStopRows: buildStopRowsFromStops(createStoppedPaletteDraft().stops),
     notice: '',
     error: '',
   };
