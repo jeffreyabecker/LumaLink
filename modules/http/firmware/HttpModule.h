@@ -13,6 +13,8 @@ namespace PicoLED
 class Logger;
 class Tasks;
 class ITransportFactory;
+class RenderingManager;
+class OutputFactory;
 
 class HttpModule : public Module
 {
@@ -37,9 +39,12 @@ class HttpModule : public Module
     ITransportFactory* transportFactory_ = nullptr;
     Tasks* tasks_ = nullptr;
     uint16_t* listenPort_ = nullptr;
+    RenderingManager* renderingManager_ = nullptr;
+    OutputFactory* outputFactory_ = nullptr;
     std::unique_ptr<FriendlyHttpServer> server_{};
     bool taskRegistered_ = false;
     bool serverStarted_ = false;
+    bool renderingRoutesRegistered_ = false;
 };
 
 } // namespace PicoLED

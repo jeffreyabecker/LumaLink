@@ -147,6 +147,9 @@ Implementation structure guidance:
 - Treat the previous giant-file HTTP implementation as a failure mode to avoid during the rebuild.
 - Keep files small enough that route ownership, DTO shape, and service behavior remain locally understandable without scrolling through unrelated domains.
 - Organize rebuilt HTTP code into clear seams such as `routes/`, `dto/`, `services/`, `openapi/`, or similar domain-focused groupings when practical.
+- Prefer small controller-style route owners or similarly scoped handler classes when one route family would otherwise accumulate many endpoints in a single registrar file.
+- Split route ownership by coherent resource family such as outputs, segment definitions, segment states, draft actions, system, palettes, or presets rather than centralizing all endpoints for a domain in one translation unit.
+- A route-registration file should normally wire handlers together and delegate to focused owners; it should not become the place where every request parser, response mapper, and mutation rule for an entire domain lives.
 - If a file starts collecting multiple route families or multiple unrelated responsibilities, split it before it becomes the new bottleneck for maintenance or coding-tool effectiveness.
 - Apply the same discipline to generated outputs: prefer readable, scoped artifacts that support incremental regeneration and review instead of one monolithic generated file.
 
@@ -173,14 +176,14 @@ Implementation structure guidance:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| HTTP-04 | todo | Finalize the draft rendering contract set and normalized path mappings | HTTP-01 | The selected draft OpenAPI artifact defines the rendering route set, normalized path mappings, request or response DTO shapes, and status semantics for the rendering surface |
-| HTTP-04A | todo | Lock the rendering read-versus-staged semantics against the current manager behavior | HTTP-04 | The backlog records which rendering endpoints reflect committed state, which reflect staged projections, and how `apply` or `discard` behave when no staged draft exists so implementation and tests target one agreed semantic model |
-| HTTP-05 | todo | Implement handwritten rendering routes in the rebuilt `http` module for the draft API | HTTP-03A, HTTP-04 | Rendering routes are implemented only at the selected draft paths inside the rebuilt `http` module, are no longer generated from msgbus metadata, and do not preserve or emulate the deleted generalized rendering route surface |
-| HTTP-05A | todo | Publish rebuilt `http` module server and route-config services for downstream modules | HTTP-03B | The rebuilt `http` module publishes `HttpServer` plus `HttpServerConfig` services in the form expected by dependent modules and leaves route registration ready for handwritten draft handlers |
-| HTTP-05B | todo | Implement rendering read routes at the draft path families | HTTP-04A, HTTP-05A | Read handlers for rendering capabilities, outputs, segment definitions, segment states, and overview are registered only at the draft route set and use explicit draft-shaped response bodies |
-| HTTP-05C | todo | Implement rendering mutation routes with explicit path-parameter handlers | HTTP-04A, HTTP-05A | Rendering mutation handlers use explicit route registration, `ParameterizedUri` where path state is required, and route-owned request parsing rather than generic wrapper behavior |
+| HTTP-04 | done | Finalize the draft rendering contract set and normalized path mappings | HTTP-01 | The selected draft OpenAPI artifact defines the rendering route set, normalized path mappings, request or response DTO shapes, and status semantics for the rendering surface |
+| HTTP-04A | done | Lock the rendering read-versus-staged semantics against the current manager behavior | HTTP-04 | The backlog records which rendering endpoints reflect committed state, which reflect staged projections, and how `apply` or `discard` behave when no staged draft exists so implementation and tests target one agreed semantic model |
+| HTTP-05 | done | Implement handwritten rendering routes in the rebuilt `http` module for the draft API | HTTP-03A, HTTP-04 | Rendering routes are implemented only at the selected draft paths inside the rebuilt `http` module, are no longer generated from msgbus metadata, and do not preserve or emulate the deleted generalized rendering route surface |
+| HTTP-05A | done | Publish rebuilt `http` module server and route-config services for downstream modules | HTTP-03B | The rebuilt `http` module publishes `HttpServer` plus `HttpServerConfig` services in the form expected by dependent modules and leaves route registration ready for handwritten draft handlers |
+| HTTP-05B | done | Implement rendering read routes at the draft path families | HTTP-04A, HTTP-05A | Read handlers for rendering capabilities, outputs, segment definitions, segment states, and overview are registered only at the draft route set and use explicit draft-shaped response bodies |
+| HTTP-05C | done | Implement rendering mutation routes with explicit path-parameter handlers | HTTP-04A, HTTP-05A | Rendering mutation handlers use explicit route registration, `ParameterizedUri` where path state is required, and route-owned request parsing rather than generic wrapper behavior |
 | HTTP-06 | todo | Add rendering HTTP-domain service seams with normalized outcomes | HTTP-05 | HTTP handlers call explicit rendering-facing service seams that return HTTP-ready outcome categories defined by the draft contract rather than relying on generic envelope translation or wrapper-era behavior |
-| HTTP-06A | todo | Add rendering HTTP boundary DTO and JSON mapping helpers | HTTP-04A | The rebuilt HTTP layer has focused helpers for draft rendering request and response shapes so handlers do not depend directly on msgbus DTOs or ad hoc JSON assembly spread across route lambdas |
+| HTTP-06A | done | Add rendering HTTP boundary DTO and JSON mapping helpers | HTTP-04A | The rebuilt HTTP layer has focused helpers for draft rendering request and response shapes so handlers do not depend directly on msgbus DTOs or ad hoc JSON assembly spread across route lambdas |
 | HTTP-06B | todo | Normalize rendering manager results into HTTP-ready outcome categories | HTTP-05B, HTTP-05C, HTTP-06A | The rendering HTTP adapter distinguishes `not_found`, `conflict`, `invalid_request`, `updated`, `created`, `deleted`, and `noChange` outcomes from current manager behavior instead of treating all failed mutations as one generic error |
 | HTTP-07 | todo | Add direct HTTP integration tests for draft rendering semantics | HTTP-05, HTTP-06 | Tests exercise only the normalized draft rendering routes via HTTP requests and assert status code, body shape, path-parameter behavior, and committed-versus-staged state semantics for activation, deactivation, apply, discard, and missing-key cases |
 | HTTP-07A | todo | Add a native direct-HTTP integration harness for the rebuilt module | HTTP-03B | Native tests can boot the rebuilt HTTP module, issue real HTTP requests through the current `HttpServerAdvanced` transport stack, and shut the server down deterministically without relying on removed generated API scaffolding |
@@ -194,6 +197,10 @@ Implementation structure guidance:
 - Overview and item reads must document whether they reflect committed state only or include staged projections.
 - Request-shape handling must be explicit for each route; DELETE routes must not inherit generic merge behavior by accident.
 - Normalized rendering resource paths must use path parameters where the draft specifies them.
+- Output and segment-definition reads reflect committed configuration state only.
+- Segment-state list, segment-state item, and overview reads reflect the effective state projection, which means staged state when a draft exists and committed state otherwise.
+- Segment-state delete returns `noChange` for an already inactive known segment key, but returns `not_found` when the key is outside the current rendering topology.
+- Draft apply and draft discard return `noChange` when no staged draft exists.
 
 ### Phase B Notes
 
@@ -202,6 +209,7 @@ Implementation structure guidance:
 - Rendering integration tests should target the new draft endpoints only.
 - Before closing rendering-route work, verify that route patterns, parameter extraction, and handler signatures match the current `HttpServerAdvanced` library implementation rather than stale assumptions.
 - Keep the current Phase B blocker split across three explicit seams: server lifecycle ownership in the rebuilt `http` module, rendering boundary or outcome adapters, and the native direct-HTTP test harness. Do not let those concerns collapse back into one oversized implementation task.
+- For rendering in particular, prefer separate controller-style owners such as outputs, segment-definitions, segment-states, and draft-actions rather than one `HttpRenderingRoutes.cpp` file that owns the full vertical slice end to end.
 
 ## Phase C - System, Catalog, Preset, and Output Migration
 

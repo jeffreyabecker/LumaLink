@@ -5,9 +5,12 @@
 #include <thread>
 
 #include "kernel/Tasks.h"
+#include "kernel/RenderingManager.h"
+#include "modules/http/firmware/HttpRenderingRoutes.h"
 #include "observability/Logger.h"
 #include "platform/IHttpServer.h"
 #include "platform/ITransportFactory.h"
+#include "render/OutputFactory.h"
 
 #if PICOLED_PLATFORM_ARDUINO
 #include <FreeRTOS.h>
@@ -69,6 +72,17 @@ bool HttpModule::configure(ServiceRegistry& services)
         return false;
     }
 
+    if (!renderingRoutesRegistered_)
+    {
+        if (renderingManager_ == nullptr || outputFactory_ == nullptr ||
+            !registerRenderingHttpRoutes(services, server_->cfg()))
+        {
+            return false;
+        }
+
+        renderingRoutesRegistered_ = true;
+    }
+
     publishServices(services);
     return true;
 }
@@ -113,6 +127,7 @@ void HttpModule::shutdown(ServiceRegistry& services)
     }
 
     server_.reset();
+    renderingRoutesRegistered_ = false;
     publishServices(services);
 }
 
@@ -172,6 +187,8 @@ void HttpModule::refreshDependencies(ServiceRegistry& services)
     transportFactory_ = services.find<ITransportFactory>(ServiceRegistry::NetworkTransportFactoryServiceTag);
     tasks_ = services.find<Tasks>(ServiceRegistry::TasksServiceTag);
     listenPort_ = services.find<uint16_t>(ServiceRegistry::HttpListenPortServiceTag);
+    renderingManager_ = services.find<RenderingManager>(ServiceRegistry::RenderingManagerServiceTag);
+    outputFactory_ = services.find<OutputFactory>(ServiceRegistry::OutputFactoryServiceTag);
 }
 
 void HttpModule::publishServices(ServiceRegistry& services)
