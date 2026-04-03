@@ -92,7 +92,7 @@ This backlog does not own:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| OAS-04 | todo | Update `tools/gen_http_openapi.py` and firmware outputs to support the accessor seam | OAS-01 | Generated firmware artifacts provide the data or implementation needed by the new accessor contract rather than only a controller-facing header constant |
+| OAS-04 | doing | Remove `tools/gen_http_openapi.py` and migrate OpenAPI fragment emission into controllers and modules | OAS-01 | Each HTTP controller exposes a `registerOpenApi(const std::string& route, JsonDocument&&)` (or equivalent) and `registerComponent(const std::string& name, JsonDocument&&)` method; controllers register their paths/components with the `IHttpOpenApiAccessor` during module setup so the composed document is produced at runtime. The generator script is removed and browser tooling adapts to consume the composed emitted document or an equivalent build artifact. |
 | OAS-05 | todo | Publish the OpenAPI accessor service from `HttpModule` | OAS-02, OAS-04 | `HttpModule::publishServices()` publishes the OpenAPI accessor alongside `HttpServer` and `HttpServerConfig` |
 | OAS-06 | todo | Refactor `HttpOpenApiController` to consume the published accessor service | OAS-04, OAS-05 | The controller no longer includes or references the generated document header directly and serves the route through the module-owned service seam |
 
