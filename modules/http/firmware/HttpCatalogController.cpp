@@ -93,26 +93,21 @@ bool HttpCatalogController::registerOpenApi(IHttpOpenApiAccessor* accessor) cons
         return false;
     }
 
-    DynamicJsonDocument doc(512);
-    JsonObject root = doc.to<JsonObject>();
-    JsonObject paths = root.createNestedObject("paths");
-
-    JsonObject effects = paths.createNestedObject("/api/effects");
-    JsonObject effectsGet = effects.createNestedObject("get");
+    JsonDocument effectsDoc;
+    JsonObject effectsRoot = effectsDoc.to<JsonObject>();
+    JsonObject effectsGet = effectsRoot["get"].to<JsonObject>();
     effectsGet["operationId"] = "getEffectCatalog";
     effectsGet["summary"] = "Get effect catalog.";
 
-    JsonObject palettes = paths.createNestedObject("/api/palettes");
-    JsonObject palettesGet = palettes.createNestedObject("get");
+    JsonDocument palettesDoc;
+    JsonObject palettesRoot = palettesDoc.to<JsonObject>();
+    JsonObject palettesGet = palettesRoot["get"].to<JsonObject>();
     palettesGet["operationId"] = "getPaletteCatalog";
     palettesGet["summary"] = "Get palette catalog.";
 
-    String out;
-    serializeJson(doc, out);
-    bool ok = accessor->registerRoute("/api/effects", out.c_str());
-    // Also register palettes under its own key
-    accessor->registerRoute("/api/palettes", out.c_str());
-    return ok;
+    const bool effectsOk = accessor->registerRoute("/api/effects", effectsDoc);
+    const bool palettesOk = accessor->registerRoute("/api/palettes", palettesDoc);
+    return effectsOk && palettesOk;
 }
 
 } // namespace PicoLED

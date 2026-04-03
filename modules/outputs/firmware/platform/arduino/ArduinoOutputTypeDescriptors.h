@@ -4,9 +4,9 @@
 #include <vector>
 
 #include "module/OutputTypeDescriptor.h"
-#include "modules/platform_arduino/firmware/ArduinoClockedOutputTypeDescriptors.h"
-#include "modules/platform_arduino/firmware/ArduinoLightOutputTypeDescriptors.h"
-#include "modules/platform_arduino/firmware/ArduinoOneWireOutputTypeDescriptors.h"
+#include "modules/outputs/firmware/platform/arduino/ArduinoClockedOutputTypeDescriptors.h"
+#include "modules/outputs/firmware/platform/arduino/ArduinoLightOutputTypeDescriptors.h"
+#include "modules/outputs/firmware/platform/arduino/ArduinoOneWireOutputTypeDescriptors.h"
 
 namespace PicoLED
 {

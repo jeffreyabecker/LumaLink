@@ -2,6 +2,8 @@
 
 Purpose: consolidate `platform_arduino` and `platform_native` output-type registration into one dedicated `outputs` module that owns built-in output descriptor registration and uses platform compile guards to include only the output types supported by the active build target.
 
+Overall status: `done`
+
 Status legend:
 - `todo`: not started
 - `doing`: active
@@ -17,16 +19,21 @@ Status legend:
 - `docs/usage/app-state-ownership.md`
 - `docs/backlog/task-lists/996-hardware-manager-integration-backlog.md`
 - `modules.json`
-- `modules/platform_arduino/module.json`
-- `modules/platform_native/module.json`
-- `modules/platform_arduino/firmware/ArduinoModule.cpp`
-- `modules/platform_native/firmware/NativeModule.cpp`
-- `modules/platform_arduino/firmware/ArduinoOutputTypeDescriptors.h`
-- `modules/platform_native/firmware/NativeOutputTypeDescriptors.h`
+- `modules/outputs/module.json`
+- `modules/outputs/firmware/OutputsModule.cpp`
+- `modules/outputs/firmware/OutputsModule.h`
+- `modules/outputs/firmware/registration/OutputsRegistration.h`
+- `modules/outputs/firmware/registration/OutputDescriptorVector.h`
+- `modules/outputs/firmware/platform/arduino/ArduinoOutputTypeDescriptors.h`
+- `modules/outputs/firmware/platform/native/NativeOutputTypeDescriptors.h`
 - `src/render/OutputFactory.h`
 - `src/render/OutputFactory.cpp`
 - `src/platform/arduino/ArduinoRuntimeBootstrap.cpp`
 - `src/platform/native/NativeRuntimeBootstrap.cpp`
+
+Historical implementation context:
+
+- `modules/platform_arduino/` and `modules/platform_native/` were the retired pre-consolidation module owners for built-in output registration.
 
 ## Intent
 
@@ -124,22 +131,24 @@ Recommended layout direction:
 
 The exact tree may change, but the ownership rule should remain: shared registration entrypoint, small platform-scoped contributor files, and no giant mixed-responsibility descriptor headers.
 
-## Current Audit Summary
+## Landed Result Summary
 
-- `platform_arduino` and `platform_native` each exist as rank-70 modules whose active job is output-type registration.
-- Both modules look up `OutputFactory` and register descriptor instances during initialization.
-- `modules/platform_arduino/firmware/ArduinoOutputTypeDescriptors.h` aggregates multiple descriptor families.
-- `modules/platform_native/firmware/NativeOutputTypeDescriptors.h` contains native descriptor logic inline in a large header.
-- The runtime already uses platform compile guards elsewhere, including bootstrap code under `src/platform/arduino/` and `src/platform/native/`.
-- There is currently no dedicated `outputs` module that owns built-in output registration directly.
+- `modules/outputs/` now owns built-in output registration directly.
+- `modules.json` selects the consolidated `outputs` module and no longer includes `platform_arduino` or `platform_native`.
+- `src/module/ModuleRegistry.h` now registers `PicoLED::OutputsModule`.
+- Arduino and native descriptor contributions are split under `modules/outputs/firmware/platform/arduino/` and `modules/outputs/firmware/platform/native/`.
+- Registration assembly is centralized in `modules/outputs/firmware/registration/OutputsRegistration.h` instead of being spread across thin platform modules.
+- The retired `modules/platform_arduino/` and `modules/platform_native/` registration modules were removed.
+- Platform runtime bootstrap remains under `src/platform/arduino/` and `src/platform/native/`, so the consolidation did not blur ownership between output registration and platform runtime wiring.
+- Native coverage and target build validation passed after the consolidation, confirming that built-in registration still works through the existing `OutputFactory` seam.
 
 ## Phase A - Ownership Lock And Module Skeleton
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| OUT-01 | todo | Lock the ownership decision that built-in output registration belongs to a dedicated `outputs` module | none | This backlog and related docs treat `modules/outputs/` as the long-term owner of built-in output descriptor registration instead of the current platform modules |
-| OUT-02 | todo | Add an `outputs` module skeleton with no behavior change beyond hosting the new ownership seam | OUT-01 | A new `modules/outputs/` module exists with only the minimum structure needed to own output registration and future split files |
-| OUT-03 | todo | Define the target internal file layout with explicit small-file boundaries before moving descriptor code | OUT-01 | The backlog or module-local design notes identify the intended split between shared helpers, registration assembly, and platform-specific contributor files so the migration does not collapse into a giant file |
+| OUT-01 | done | Lock the ownership decision that built-in output registration belongs to a dedicated `outputs` module | none | This backlog and related docs treat `modules/outputs/` as the long-term owner of built-in output descriptor registration instead of the current platform modules |
+| OUT-02 | done | Add an `outputs` module skeleton with no behavior change beyond hosting the new ownership seam | OUT-01 | A new `modules/outputs/` module exists with only the minimum structure needed to own output registration and future split files |
+| OUT-03 | done | Define the target internal file layout with explicit small-file boundaries before moving descriptor code | OUT-01 | The backlog or module-local design notes identify the intended split between shared helpers, registration assembly, and platform-specific contributor files so the migration does not collapse into a giant file |
 
 ### Phase A Notes
 
@@ -147,14 +156,19 @@ The exact tree may change, but the ownership rule should remain: shared registra
 - Do not copy current platform descriptor headers into one larger combined file as a temporary step unless that step is immediately split in the same change.
 - Keep the new module small and boring at first; the point is to give the migration a clean landing zone.
 
+Phase A completion notes:
+
+- `modules/outputs/` was added as the dedicated owner for built-in output registration.
+- The landed layout follows the intended split between module entrypoint, registration assembly, and platform-scoped descriptor files.
+
 ## Phase B - Registration Consolidation
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| OUT-04 | todo | Move Arduino built-in descriptor registration behind `PICOLED_PLATFORM_ARDUINO` contribution seams owned by the new `outputs` module | OUT-02, OUT-03 | Arduino output types are registered through `modules/outputs/` and no longer require `platform_arduino` to perform registration |
-| OUT-05 | todo | Move native built-in descriptor registration behind `PICOLED_PLATFORM_NATIVE` contribution seams owned by the new `outputs` module | OUT-02, OUT-03 | Native output types are registered through `modules/outputs/` and no longer require `platform_native` to perform registration |
-| OUT-06 | todo | Keep shared parsing, validation, and metadata helpers narrowly scoped while migrating descriptor families | OUT-04, OUT-05 | Shared helpers are extracted only where justified and platform-specific logic remains easy to locate without creating a generic catch-all utility layer |
-| OUT-07 | todo | Add compile-time guarded registration assembly that selects only the descriptor families supported by the active platform build | OUT-04, OUT-05 | One registration entrypoint builds the active descriptor list using platform define guards without runtime platform branching or duplicate module selection |
+| OUT-04 | done | Move Arduino built-in descriptor registration behind `PICOLED_PLATFORM_ARDUINO` contribution seams owned by the new `outputs` module | OUT-02, OUT-03 | Arduino output types are registered through `modules/outputs/` and no longer require `platform_arduino` to perform registration |
+| OUT-05 | done | Move native built-in descriptor registration behind `PICOLED_PLATFORM_NATIVE` contribution seams owned by the new `outputs` module | OUT-02, OUT-03 | Native output types are registered through `modules/outputs/` and no longer require `platform_native` to perform registration |
+| OUT-06 | done | Keep shared parsing, validation, and metadata helpers narrowly scoped while migrating descriptor families | OUT-04, OUT-05 | Shared helpers are extracted only where justified and platform-specific logic remains easy to locate without creating a generic catch-all utility layer |
+| OUT-07 | done | Add compile-time guarded registration assembly that selects only the descriptor families supported by the active platform build | OUT-04, OUT-05 | One registration entrypoint builds the active descriptor list using platform define guards without runtime platform branching or duplicate module selection |
 
 ### Phase B Notes
 
@@ -162,27 +176,50 @@ The exact tree may change, but the ownership rule should remain: shared registra
 - The Arduino and native paths should remain easy to inspect independently.
 - Prefer explicit contributor functions over generic registration magic.
 
+Phase B completion notes:
+
+- Arduino descriptor families were split into focused files for one-wire, clocked, and light outputs.
+- Native descriptor logic was moved into small native-scoped files, including a narrow print-output descriptor seam.
+- `OutputsRegistration.h` now owns the compile-time selection of active platform contributions.
+
 ## Phase C - Module Retirement And Build Graph Cleanup
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| OUT-08 | todo | Switch `modules.json` from platform registration modules to the consolidated `outputs` module | OUT-07 | `modules.json` enables `outputs` and no longer relies on `platform_arduino` or `platform_native` for output registration |
-| OUT-09 | todo | Remove the retired platform registration modules once their responsibilities are fully replaced | OUT-08 | `modules/platform_arduino/` and `modules/platform_native/` are deleted or reduced only if they still own some clearly documented non-output responsibility |
-| OUT-10 | todo | Update generated module metadata and any registration tests affected by the module graph change | OUT-08, OUT-09 | Module discovery, generated registries, and tests all reflect the new ownership model cleanly |
+| OUT-08 | done | Switch `modules.json` from platform registration modules to the consolidated `outputs` module | OUT-07 | `modules.json` enables `outputs` and no longer relies on `platform_arduino` or `platform_native` for output registration |
+| OUT-09 | done | Remove the retired platform registration modules once their responsibilities are fully replaced | OUT-08 | `modules/platform_arduino/` and `modules/platform_native/` are deleted or reduced only if they still own some clearly documented non-output responsibility |
+| OUT-10 | done | Update generated module metadata and any registration tests affected by the module graph change | OUT-08, OUT-09 | Module discovery, generated registries, and tests all reflect the new ownership model cleanly |
 
 ### Phase C Notes
 
 - If either platform module still has a real non-output responsibility by the time retirement happens, document that explicitly and rename or reshape it rather than leaving a misleading module in place.
 - Do not leave dormant registration code behind in the retired modules.
 
+Phase C completion notes:
+
+- `modules.json` now enables `outputs` directly.
+- The retired platform registration modules were removed instead of being left behind as misleading wrappers.
+- Generated module registration and native tests were updated to construct `OutputsModule`.
+
 ## Phase D - Validation, Documentation, And Hardening
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| OUT-11 | todo | Add native and target-appropriate coverage proving the consolidated module registers the expected output types per platform | OUT-07, OUT-08 | Tests prove the active build exposes the right built-in descriptors and does not leak descriptors from the wrong platform |
-| OUT-12 | todo | Update architecture docs to describe `outputs` as the built-in output registration owner | OUT-08 | Relevant docs no longer describe `platform_arduino` or `platform_native` as the module-owned registration point for output types |
-| OUT-13 | todo | Document the file-size and split expectations inside the new module so future output work preserves readability | OUT-03, OUT-12 | The repo has durable guidance stating that output descriptor work should remain split by concern and should not regress into giant mixed-responsibility files |
-| OUT-14 | todo | Verify that hardware-claim and output-capability flows still align with the `HardwareManager` integration backlog after consolidation | OUT-11 | The consolidation does not sever the assumptions already captured in `996-hardware-manager-integration-backlog.md`, and any follow-on dependency is documented rather than silently changed |
+| OUT-11 | done | Add native and target-appropriate coverage proving the consolidated module registers the expected output types per platform | OUT-07, OUT-08 | Tests prove the active build exposes the right built-in descriptors and does not leak descriptors from the wrong platform |
+| OUT-12 | done | Update architecture docs to describe `outputs` as the built-in output registration owner | OUT-08 | Relevant docs no longer describe `platform_arduino` or `platform_native` as the module-owned registration point for output types |
+| OUT-13 | done | Document the file-size and split expectations inside the new module so future output work preserves readability | OUT-03, OUT-12 | The repo has durable guidance stating that output descriptor work should remain split by concern and should not regress into giant mixed-responsibility files |
+| OUT-14 | done | Verify that hardware-claim and output-capability flows still align with the `HardwareManager` integration backlog after consolidation | OUT-11 | The consolidation does not sever the assumptions already captured in `996-hardware-manager-integration-backlog.md`, and any follow-on dependency is documented rather than silently changed |
+
+### Phase D Notes
+
+- Native validation passed after the consolidation, including the output-related native test coverage.
+- The `pico2w` target build passed with the consolidated module in place.
+- The consolidation preserved the existing `OutputFactory` seam, so hardware-claim and output-capability flows continue to pass through the same rendering/runtime ownership path tracked by the `HardwareManager` backlog.
+
+Validation snapshot:
+
+- `PIO Test native_tests`: passed with `170` test cases succeeded.
+- `PIO Build pico2w`: passed.
 
 ## Success Criteria
 

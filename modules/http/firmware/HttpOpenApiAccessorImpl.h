@@ -3,7 +3,7 @@
 #include "modules/http/firmware/HttpOpenApiAccessor.h"
 #include <string>
 #include <unordered_map>
-#include <mutex>
+
 #include <ArduinoJson.h>
 
 namespace PicoLED
@@ -28,7 +28,6 @@ class HttpOpenApiAccessorImpl : public IHttpOpenApiAccessor
     bool registerComponent(const std::string& name, const JsonDocument& doc) override;
 
   private:
-    mutable std::mutex mtx_;
     std::unordered_map<std::string, std::string> contributions_;
 };
 

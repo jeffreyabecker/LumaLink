@@ -408,19 +408,17 @@ bool HttpRenderingMutationController::registerOpenApi(IHttpOpenApiAccessor* acce
         return false;
     }
 
-    DynamicJsonDocument doc(1024);
-    JsonObject root = doc.to<JsonObject>();
-    JsonObject paths = root.createNestedObject("paths");
+    JsonDocument addOutputDoc;
+    JsonObject addOutputRoot = addOutputDoc.to<JsonObject>();
+    addOutputRoot["post"].to<JsonObject>()["operationId"] = "addRenderingOutput";
 
-    paths.createNestedObject("/api/rendering/outputs").createNestedObject("post")["operationId"] = "addRenderingOutput";
-    paths.createNestedObject("/api/rendering/outputs/{outputKey}").createNestedObject("delete")["operationId"] =
-        "removeRenderingOutput";
+    JsonDocument removeOutputDoc;
+    JsonObject removeOutputRoot = removeOutputDoc.to<JsonObject>();
+    removeOutputRoot["delete"].to<JsonObject>()["operationId"] = "removeRenderingOutput";
 
-    String out;
-    serializeJson(doc, out);
-    accessor->registerRoute("/api/rendering/outputs", out.c_str());
-    accessor->registerRoute("/api/rendering/outputs/{outputKey}", out.c_str());
-    return true;
+    const bool addOk = accessor->registerRoute("/api/rendering/outputs", addOutputDoc);
+    const bool removeOk = accessor->registerRoute("/api/rendering/outputs/{outputKey}", removeOutputDoc);
+    return addOk && removeOk;
 }
 
 } // namespace PicoLED

@@ -5,6 +5,7 @@
 #include <stop_token>
 
 #include "module/Module.h"
+#include "modules/http/firmware/HttpOpenApiAccessor.h"
 #include "platform/IHttpServer.h"
 #include "platform/ITransportFactory.h"
 

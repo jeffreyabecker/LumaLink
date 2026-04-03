@@ -275,18 +275,13 @@ bool HttpSystemController::registerOpenApi(IHttpOpenApiAccessor* accessor) const
         return false;
     }
 
-    DynamicJsonDocument doc(512);
-    JsonObject root = doc.to<JsonObject>();
-    JsonObject paths = root.createNestedObject("paths");
-
-    JsonObject getRuntime = paths.createNestedObject("/api/system/runtime");
-    JsonObject getRuntimeGet = getRuntime.createNestedObject("get");
+    JsonDocument routeDoc;
+    JsonObject root = routeDoc.to<JsonObject>();
+    JsonObject getRuntimeGet = root["get"].to<JsonObject>();
     getRuntimeGet["operationId"] = "getSystemRuntimeStatus";
     getRuntimeGet["summary"] = "Get runtime status.";
 
-    String out;
-    serializeJson(doc, out);
-    return accessor->registerRoute("/api/system/runtime", out.c_str());
+    return accessor->registerRoute("/api/system/runtime", routeDoc);
 }
 
 } // namespace PicoLED

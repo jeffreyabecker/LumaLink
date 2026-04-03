@@ -24,10 +24,10 @@
 #include "protocols/Lpd6803Protocol.h"
 #include "protocols/Lpd8806Protocol.h"
 #include "protocols/P9813Protocol.h"
-#include "render/RenderingJsonSupport.h"
 #include "protocols/Tm1814Protocol.h"
 #include "protocols/Ws2801Protocol.h"
 #include "protocols/Ws2812xProtocol.h"
+#include "render/RenderingJsonSupport.h"
 #include "transports/Transports.h"
 
 namespace PicoLED
@@ -197,9 +197,8 @@ parseStripConfig(JsonObjectConst config, const std::string_view expectedType)
     const std::string_view type = config[OutputJsonKeys::Type] | "";
     if (type != expectedType)
     {
-        return std::unexpected(
-            MessageDispatchError::failed(0, std::string(OutputErrorCode::BuilderNotFound),
-                                         "No Arduino strip descriptor matches the configured type"));
+        return std::unexpected(MessageDispatchError::failed(0, std::string(OutputErrorCode::BuilderNotFound),
+                                                            "No Arduino strip descriptor matches the configured type"));
     }
 
     BuiltinStripConfig parsed;
@@ -244,13 +243,13 @@ parseStripConfig(JsonObjectConst config, const std::string_view expectedType)
     if (parsed.key.empty())
     {
         return std::unexpected(MessageDispatchError::failed(0, std::string(OutputErrorCode::DescriptorInvalid),
-                                    "Output key must not be empty"));
+                                                            "Output key must not be empty"));
     }
 
     if (parsed.length == 0)
     {
         return std::unexpected(MessageDispatchError::failed(0, std::string(OutputErrorCode::DescriptorInvalid),
-                                    "Strip outputs require length > 0"));
+                                                            "Strip outputs require length > 0"));
     }
 
     return parsed;
@@ -274,7 +273,7 @@ parsePwmLightConfig(JsonObjectConst config, const std::string_view expectedDrive
     if (parsed.key.empty())
     {
         return std::unexpected(MessageDispatchError::failed(0, std::string(OutputErrorCode::DescriptorInvalid),
-                                    "Output key must not be empty"));
+                                                            "Output key must not be empty"));
     }
 
     const JsonObjectConst channelPins = config[OutputJsonKeys::ChannelPins].as<JsonObjectConst>();
@@ -304,9 +303,8 @@ parsePwmLightConfig(JsonObjectConst config, const std::string_view expectedDrive
 
     if (!foundChannel)
     {
-        return std::unexpected(
-            MessageDispatchError::failed(0, std::string(OutputErrorCode::DescriptorInvalid),
-                                         "Light output requires at least one mapped channel pin"));
+        return std::unexpected(MessageDispatchError::failed(0, std::string(OutputErrorCode::DescriptorInvalid),
+                                                            "Light output requires at least one mapped channel pin"));
     }
 
     return parsed;

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "modules/http/firmware/HttpOpenApiAccessor.h"
 #include "modules/http/firmware/HttpPresetService.h"
 #include "platform/IHttpServer.h"
 

@@ -8,7 +8,7 @@
 #include <string_view>
 #include <vector>
 
-#include "modules/platform_arduino/firmware/ArduinoOutputTypeDescriptorCommon.h"
+#include "modules/outputs/firmware/platform/arduino/ArduinoOutputTypeDescriptorCommon.h"
 
 namespace PicoLED
 {
@@ -33,7 +33,7 @@ parseClockedStripConfig(JsonObjectConst config, const std::string_view expectedT
     if (stableColorOrderCString(*parsed) == nullptr)
     {
         return std::unexpected(MessageDispatchError::failed(0, std::string(OutputErrorCode::DescriptorInvalid),
-                                    "Strip output requires a valid color order"));
+                                                            "Strip output requires a valid color order"));
     }
 
     return parsed;
@@ -50,9 +50,8 @@ validateClockedStripConstraints(const BuiltinStripConfig& config)
 
     if (config.protocolColorModel != "rgb")
     {
-        return MessageDispatchError::failed(
-            0, std::string(OutputErrorCode::DescriptorInvalid),
-            "Clocked strip built-ins currently support rgb protocolColorModel only");
+        return MessageDispatchError::failed(0, std::string(OutputErrorCode::DescriptorInvalid),
+                                            "Clocked strip built-ins currently support rgb protocolColorModel only");
     }
 
 #if defined(ARDUINO_ARCH_RP2040)

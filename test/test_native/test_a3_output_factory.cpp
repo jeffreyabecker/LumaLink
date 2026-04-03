@@ -6,7 +6,7 @@
 #include <string_view>
 
 #include "module/ServiceRegistry.h"
-#include "modules/platform_native/firmware/NativeModule.h"
+#include "modules/outputs/firmware/OutputsModule.h"
 #include "render/OutputFactory.h"
 #include "test/support/include/OutputTestBuilders.h"
 
@@ -47,8 +47,8 @@ void test_output_factory_rejects_invalid_descriptors_with_stable_codes()
     PicoLED::ServiceRegistry services;
     services.set(PicoLED::ServiceRegistry::OutputFactoryServiceTag, &outputFactory);
 
-    PicoLED::NativeModule nativeModule;
-    TEST_ASSERT_TRUE(nativeModule.initialize(services));
+    PicoLED::OutputsModule outputsModule;
+    TEST_ASSERT_TRUE(outputsModule.initialize(services));
 
     const auto issue = outputFactory.validateConfig(PicoLED::Test::makeStripOutputDefinition(StripOutputOptions{
                                                                                                  .key = "",
@@ -98,8 +98,8 @@ void test_output_factory_builds_native_print_output_after_module_registration()
     PicoLED::ServiceRegistry services;
     services.set(PicoLED::ServiceRegistry::OutputFactoryServiceTag, &outputFactory);
 
-    PicoLED::NativeModule nativeModule;
-    TEST_ASSERT_TRUE(nativeModule.initialize(services));
+    PicoLED::OutputsModule outputsModule;
+    TEST_ASSERT_TRUE(outputsModule.initialize(services));
 
     std::unique_ptr<lw::IPixelBus<PicoLED::Color>> stripBus =
         outputFactory.buildBus(stripDocument.document.as<JsonObjectConst>());
@@ -117,8 +117,8 @@ void test_output_factory_accepts_native_print_with_protocol_specific_fields_pres
     OutputFactory outputFactory;
     services.set(PicoLED::ServiceRegistry::OutputFactoryServiceTag, &outputFactory);
 
-    PicoLED::NativeModule nativeModule;
-    TEST_ASSERT_TRUE(nativeModule.initialize(services));
+    PicoLED::OutputsModule outputsModule;
+    TEST_ASSERT_TRUE(outputsModule.initialize(services));
 
     const auto issue =
         outputFactory.validateConfig(PicoLED::Test::makeStripOutputDefinition(StripOutputOptions{

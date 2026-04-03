@@ -11,7 +11,7 @@
 #include "modules/http/firmware/HttpModule.h"
 #include "modules/web_frontend/firmware/WebFrontendModule.h"
 #include "modules/render_stream/firmware/RenderStreamModule.h"
-#include "modules/platform_native/firmware/NativeModule.h"
+#include "modules/outputs/firmware/OutputsModule.h"
 
 namespace PicoLED
 {
@@ -48,7 +48,7 @@ namespace PicoLED
         return false;
     }
 
-    if (!moduleManager.add(ModuleRegistration::create<PicoLED::NativeModule>()))
+    if (!moduleManager.add(ModuleRegistration::create<PicoLED::OutputsModule>()))
     {
         return false;
     }

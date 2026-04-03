@@ -7,7 +7,7 @@
 #include <string_view>
 #include <vector>
 
-#include "modules/platform_arduino/firmware/ArduinoOutputTypeDescriptorCommon.h"
+#include "modules/outputs/firmware/platform/arduino/ArduinoOutputTypeDescriptorCommon.h"
 
 namespace PicoLED
 {

@@ -18,7 +18,7 @@
 #include "modules/effects_core/firmware/EffectsCoreModule.h"
 #include "modules/effects_core/firmware/IntensityInSpaceOverlay.h"
 #include "modules/effects_core/firmware/IntensityInTimeOverlay.h"
-#include "modules/platform_native/firmware/NativeModule.h"
+#include "modules/outputs/firmware/OutputsModule.h"
 #include "render/BaseEffect.h"
 #include "platform/native/InMemoryRenderCommandQueue.h"
 #include "render/FillEffect.h"
@@ -36,10 +36,10 @@ using PicoLED::ConfiguredRenderSegmentState;
 using PicoLED::EffectManager;
 using PicoLED::EffectsCoreModule;
 using PicoLED::InMemoryRenderCommandQueue;
-using PicoLED::NativeModule;
 using PicoLED::OutputDefinition;
 using PicoLED::OutputFactory;
 using PicoLED::OutputsConfig;
+using PicoLED::OutputsModule;
 using PicoLED::PaletteCatalogStore;
 using PicoLED::PixelView;
 using PicoLED::RenderCommandBatch;
@@ -1358,12 +1358,12 @@ void test_rendering_manager_emits_self_sufficient_runtime_mutation_commands()
     RenderQueueFixture renderQueue(renderingManager);
     OutputFactory outputFactory;
     ServiceRegistry services;
-    NativeModule nativeModule;
+    OutputsModule outputsModule;
 
     TEST_ASSERT_TRUE(configurationManager.begin());
     TEST_ASSERT_TRUE(paletteManager.begin());
     services.set(ServiceRegistry::OutputFactoryServiceTag, &outputFactory);
-    TEST_ASSERT_TRUE(nativeModule.initialize(services));
+    TEST_ASSERT_TRUE(outputsModule.initialize(services));
     renderingManager.bindOutputFactory(outputFactory);
     TEST_ASSERT_TRUE(renderingManager.begin());
     addOutputs(renderingManager, makeOutputsConfig("main", 4));
@@ -1465,12 +1465,12 @@ void test_render_pipeline_consumes_external_display_during_queue_drain()
     RenderQueueFixture renderQueue(renderingManager);
     OutputFactory outputFactory;
     ServiceRegistry services;
-    NativeModule nativeModule;
+    OutputsModule outputsModule;
 
     TEST_ASSERT_TRUE(configurationManager.begin());
     TEST_ASSERT_TRUE(paletteManager.begin());
     services.set(ServiceRegistry::OutputFactoryServiceTag, &outputFactory);
-    TEST_ASSERT_TRUE(nativeModule.initialize(services));
+    TEST_ASSERT_TRUE(outputsModule.initialize(services));
     renderingManager.bindOutputFactory(outputFactory);
     TEST_ASSERT_TRUE(renderingManager.begin());
     addOutputs(renderingManager, makeOutputsConfig("main", 4));
@@ -1510,12 +1510,12 @@ void test_render_pipeline_renders_output_backed_segment_after_explicit_activatio
     RenderQueueFixture renderQueue(renderingManager);
     OutputFactory outputFactory;
     ServiceRegistry services;
-    NativeModule nativeModule;
+    OutputsModule outputsModule;
 
     TEST_ASSERT_TRUE(configurationManager.begin());
     TEST_ASSERT_TRUE(paletteManager.begin());
     services.set(ServiceRegistry::OutputFactoryServiceTag, &outputFactory);
-    TEST_ASSERT_TRUE(nativeModule.initialize(services));
+    TEST_ASSERT_TRUE(outputsModule.initialize(services));
     renderingManager.bindOutputFactory(outputFactory);
     TEST_ASSERT_TRUE(renderingManager.begin());
     addOutputs(renderingManager, makeOutputsConfig("main", 3));
@@ -1588,11 +1588,11 @@ void test_render_pipeline_clears_pixels_when_mapped_segment_definition_is_remove
     RenderQueueFixture renderQueue(renderingManager);
     OutputFactory outputFactory;
     ServiceRegistry services;
-    NativeModule nativeModule;
+    OutputsModule outputsModule;
 
     TEST_ASSERT_TRUE(configurationManager.begin());
     services.set(ServiceRegistry::OutputFactoryServiceTag, &outputFactory);
-    TEST_ASSERT_TRUE(nativeModule.initialize(services));
+    TEST_ASSERT_TRUE(outputsModule.initialize(services));
     renderingManager.bindOutputFactory(outputFactory);
     TEST_ASSERT_TRUE(renderingManager.begin());
     addOutputs(renderingManager, makeMappedOutputsConfig());
@@ -1654,11 +1654,11 @@ void test_render_pipeline_concatenates_segment_runs_into_external_surface()
     RenderQueueFixture renderQueue(renderingManager);
     OutputFactory outputFactory;
     ServiceRegistry services;
-    NativeModule nativeModule;
+    OutputsModule outputsModule;
 
     TEST_ASSERT_TRUE(configurationManager.begin());
     services.set(ServiceRegistry::OutputFactoryServiceTag, &outputFactory);
-    TEST_ASSERT_TRUE(nativeModule.initialize(services));
+    TEST_ASSERT_TRUE(outputsModule.initialize(services));
     renderingManager.bindOutputFactory(outputFactory);
     TEST_ASSERT_TRUE(renderingManager.begin());
     addOutputs(renderingManager, makeMappedOutputsConfig());
@@ -1712,11 +1712,11 @@ void test_render_pipeline_rejects_overlapping_segment_runs()
     RenderQueueFixture renderQueue(renderingManager);
     OutputFactory outputFactory;
     ServiceRegistry services;
-    NativeModule nativeModule;
+    OutputsModule outputsModule;
 
     TEST_ASSERT_TRUE(configurationManager.begin());
     services.set(ServiceRegistry::OutputFactoryServiceTag, &outputFactory);
-    TEST_ASSERT_TRUE(nativeModule.initialize(services));
+    TEST_ASSERT_TRUE(outputsModule.initialize(services));
     renderingManager.bindOutputFactory(outputFactory);
     TEST_ASSERT_TRUE(renderingManager.begin());
     addOutputs(renderingManager, makeOutputsConfig("main", 8));

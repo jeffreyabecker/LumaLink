@@ -202,22 +202,22 @@ bool HttpRenderingReadController::registerOpenApi(IHttpOpenApiAccessor* accessor
         return false;
     }
 
-    DynamicJsonDocument doc(1024);
-    JsonObject root = doc.to<JsonObject>();
-    JsonObject paths = root.createNestedObject("paths");
+    JsonDocument capabilitiesDoc;
+    JsonObject capabilitiesRoot = capabilitiesDoc.to<JsonObject>();
+    capabilitiesRoot["get"].to<JsonObject>()["operationId"] = "getRenderingOutputCapabilities";
 
-    paths.createNestedObject("/api/rendering/output-capabilities").createNestedObject("get")["operationId"] =
-        "getRenderingOutputCapabilities";
-    paths.createNestedObject("/api/rendering/outputs").createNestedObject("get")["operationId"] = "getRenderingOutputs";
-    paths.createNestedObject("/api/rendering/outputs/{outputKey}").createNestedObject("get")["operationId"] =
-        "getRenderingOutput";
+    JsonDocument outputsDoc;
+    JsonObject outputsRoot = outputsDoc.to<JsonObject>();
+    outputsRoot["get"].to<JsonObject>()["operationId"] = "getRenderingOutputs";
 
-    String out;
-    serializeJson(doc, out);
-    accessor->registerRoute("/api/rendering/output-capabilities", out.c_str());
-    accessor->registerRoute("/api/rendering/outputs", out.c_str());
-    accessor->registerRoute("/api/rendering/outputs/{outputKey}", out.c_str());
-    return true;
+    JsonDocument outputItemDoc;
+    JsonObject outputItemRoot = outputItemDoc.to<JsonObject>();
+    outputItemRoot["get"].to<JsonObject>()["operationId"] = "getRenderingOutput";
+
+    const bool capabilitiesOk = accessor->registerRoute("/api/rendering/output-capabilities", capabilitiesDoc);
+    const bool outputsOk = accessor->registerRoute("/api/rendering/outputs", outputsDoc);
+    const bool outputItemOk = accessor->registerRoute("/api/rendering/outputs/{outputKey}", outputItemDoc);
+    return capabilitiesOk && outputsOk && outputItemOk;
 }
 
 } // namespace PicoLED

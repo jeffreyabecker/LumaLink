@@ -8,7 +8,7 @@
 #include <string_view>
 #include <vector>
 
-#include "modules/platform_arduino/firmware/ArduinoOutputTypeDescriptorCommon.h"
+#include "modules/outputs/firmware/platform/arduino/ArduinoOutputTypeDescriptorCommon.h"
 
 namespace PicoLED
 {
@@ -67,15 +67,14 @@ parseOneWireStripConfig(JsonObjectConst config, const std::string_view expectedT
         parsed->timing.t1lNs == 0 || parsed->timing.resetNs == 0 ||
         (parsed->timing.cadence != 3 && parsed->timing.cadence != 4))
     {
-        return std::unexpected(
-            MessageDispatchError::failed(0, std::string(OutputErrorCode::DescriptorInvalid),
-                                         "One-wire strip outputs require a valid timing object"));
+        return std::unexpected(MessageDispatchError::failed(0, std::string(OutputErrorCode::DescriptorInvalid),
+                                                            "One-wire strip outputs require a valid timing object"));
     }
 
     if (stableColorOrderCString(*parsed) == nullptr)
     {
         return std::unexpected(MessageDispatchError::failed(0, std::string(OutputErrorCode::DescriptorInvalid),
-                                    "Strip output requires a valid color order"));
+                                                            "Strip output requires a valid color order"));
     }
 
     return parsed;
@@ -93,13 +92,13 @@ validateOneWireStripConstraints(const BuiltinStripConfig& config, const std::str
     if (type == "Tm1814" && (config.protocolColorModel != "rgbw" || config.colorOrder != "WRGB" || !config.idleHigh))
     {
         return MessageDispatchError::failed(0, std::string(OutputErrorCode::DescriptorInvalid),
-                            "Tm1814 requires rgbw, WRGB, and idleHigh=true");
+                                            "Tm1814 requires rgbw, WRGB, and idleHigh=true");
     }
 
     if (type == "Tm1829" && (config.protocolColorModel != "rgb" || !config.idleHigh))
     {
         return MessageDispatchError::failed(0, std::string(OutputErrorCode::DescriptorInvalid),
-                            "Tm1829 requires rgb and idleHigh=true");
+                                            "Tm1829 requires rgb and idleHigh=true");
     }
 
     return std::nullopt;

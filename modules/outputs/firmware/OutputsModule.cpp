@@ -1,19 +1,19 @@
-#include "modules/platform_native/firmware/NativeModule.h"
+#include "modules/outputs/firmware/OutputsModule.h"
 
-#include "modules/platform_native/firmware/NativeOutputTypeDescriptors.h"
+#include "modules/outputs/firmware/registration/OutputsRegistration.h"
 #include "render/OutputFactory.h"
 
 namespace PicoLED
 {
 
-NativeModule::NativeModule() : Module(ModuleName, StartupRequiredRank, true)
+OutputsModule::OutputsModule() : Module(ModuleName, StartupRequiredRank, true)
 {
-    descriptors_ = NativeOutputTypeDescriptors::makeNativeOutputTypeDescriptors();
+    descriptors_ = OutputsRegistration::makeBuiltInOutputTypeDescriptors();
 }
 
-NativeModule::~NativeModule() = default;
+OutputsModule::~OutputsModule() = default;
 
-bool NativeModule::initialize(ServiceRegistry& services)
+bool OutputsModule::initialize(ServiceRegistry& services)
 {
     if (registered_)
     {
@@ -35,7 +35,7 @@ bool NativeModule::initialize(ServiceRegistry& services)
     return registered_;
 }
 
-bool NativeModule::configure(ServiceRegistry& services)
+bool OutputsModule::configure(ServiceRegistry& services)
 {
     (void)services;
     return registered_;

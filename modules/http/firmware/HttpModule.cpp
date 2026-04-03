@@ -219,21 +219,31 @@ bool HttpModule::ensureRenderingRoutes(ServiceRegistry& services)
         renderingMutationController_ = std::make_unique<HttpRenderingMutationController>(*renderingMutationService_);
     }
 
+    if (openApiAccessor_ == nullptr)
+    {
+        openApiAccessor_ = std::make_unique<HttpOpenApiAccessorImpl>();
+    }
+
     if (!registerRenderingHttpRoutes(*renderingReadController_, *renderingMutationController_, server_->cfg()))
     {
         return false;
     }
 
     renderingRoutesRegistered_ = true;
-    // Allow rendering controllers to register OpenAPI fragments
     if (renderingReadController_ != nullptr)
     {
-        renderingReadController_->registerOpenApi(openApiAccessor_.get());
+        if (!renderingReadController_->registerOpenApi(openApiAccessor_.get()))
+        {
+            return false;
+        }
     }
 
     if (renderingMutationController_ != nullptr)
     {
-        renderingMutationController_->registerOpenApi(openApiAccessor_.get());
+        if (!renderingMutationController_->registerOpenApi(openApiAccessor_.get()))
+        {
+            return false;
+        }
     }
     return true;
 }
@@ -295,17 +305,26 @@ bool HttpModule::ensureNonRenderingRoutes(ServiceRegistry& services)
     // Let controllers register their OpenAPI fragments with the accessor.
     if (catalogController_ != nullptr)
     {
-        catalogController_->registerOpenApi(openApiAccessor_.get());
+        if (!catalogController_->registerOpenApi(openApiAccessor_.get()))
+        {
+            return false;
+        }
     }
 
     if (presetController_ != nullptr)
     {
-        presetController_->registerOpenApi(openApiAccessor_.get());
+        if (!presetController_->registerOpenApi(openApiAccessor_.get()))
+        {
+            return false;
+        }
     }
 
     if (systemController_ != nullptr)
     {
-        systemController_->registerOpenApi(openApiAccessor_.get());
+        if (!systemController_->registerOpenApi(openApiAccessor_.get()))
+        {
+            return false;
+        }
     }
 
     if (!openApiController_->registerRoutes(server_->cfg()) || !systemController_->registerRoutes(server_->cfg()) ||

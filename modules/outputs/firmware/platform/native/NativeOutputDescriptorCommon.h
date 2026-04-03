@@ -11,22 +11,14 @@
 #include <string_view>
 #include <type_traits>
 #include <utility>
-#include <vector>
 
 #include "buses/ReferenceBus.h"
 #include "colors/Color.h"
-#include "module/OutputTypeDescriptor.h"
 #include "protocols/Ws2812xProtocol.h"
 #include "render/RenderingJsonSupport.h"
 #include "transports/Transports.h"
 
-namespace PicoLED
-{
-
-namespace NativeOutputTypeDescriptors
-{
-
-namespace Detail
+namespace PicoLED::NativeOutputTypeDescriptors::Detail
 {
 
 using OneWireRgbcwProtocol = lw::protocols::Ws2812xProtocol<Color, lw::Rgbcw8Color>;
@@ -202,9 +194,8 @@ parseNativePrintStripConfig(JsonObjectConst config, const std::string_view expec
     const std::string_view type = config[OutputJsonKeys::Type] | "";
     if (type != expectedType)
     {
-        return std::unexpected(
-            MessageDispatchError::failed(0, std::string(OutputErrorCode::BuilderNotFound),
-                                         "No native strip descriptor matches the configured type"));
+        return std::unexpected(MessageDispatchError::failed(0, std::string(OutputErrorCode::BuilderNotFound),
+                                                            "No native strip descriptor matches the configured type"));
     }
 
     NativePrintStripConfig parsed;
@@ -214,13 +205,13 @@ parseNativePrintStripConfig(JsonObjectConst config, const std::string_view expec
     if (parsed.key.empty())
     {
         return std::unexpected(MessageDispatchError::failed(0, std::string(OutputErrorCode::DescriptorInvalid),
-                                    "Output key must not be empty"));
+                                                            "Output key must not be empty"));
     }
 
     if (parsed.length == 0)
     {
         return std::unexpected(MessageDispatchError::failed(0, std::string(OutputErrorCode::DescriptorInvalid),
-                                    "Strip outputs require length > 0"));
+                                                            "Strip outputs require length > 0"));
     }
 
     return parsed;
@@ -252,69 +243,4 @@ makeNativePrintStripBus(const NativePrintStripConfig& config, typename TProtocol
     return makeNativePrintStripBus<OneWireRgbcwProtocol>(config, makeWs2812xSettings());
 }
 
-inline constexpr std::array<OutputTypePropertyMetadata, 3> NativePrintStripProperties = {{
-    {"id", OutputTypePropertyKind::String, true, "Output ID", "Unique key used to identify this output configuration."},
-    {"tp",
-     OutputTypePropertyKind::String,
-     true,
-     "Output Type",
-     "Registered output type identifier for this configuration.",
-     std::nullopt,
-     std::nullopt,
-     {},
-     "print"},
-    {"len", OutputTypePropertyKind::Integer, true, "Strip Length", "Number of addressable pixels on this output.", 1},
-}};
-
-class NativePrintOutputTypeDescriptor final : public OutputTypeDescriptor
-{
-  public:
-    NativePrintOutputTypeDescriptor()
-        : OutputTypeDescriptor(
-              OutputTypeMetadata{"print",
-                                 "Native console print strip output",
-                                 std::span<const OutputTypePropertyMetadata>{NativePrintStripProperties},
-                                 {}})
-    {
-    }
-
-    [[nodiscard]] bool matches(JsonObjectConst config) const override
-    {
-        return (config[RenderingJson::Detail::OutputJsonKeys::Type] | "") == type();
-    }
-
-    std::unique_ptr<lw::IPixelBus<Color>> build(JsonObjectConst config) const override
-    {
-        const auto parsed = parseNativePrintStripConfig(config, type());
-        if (!parsed.has_value())
-        {
-            return nullptr;
-        }
-
-        return buildPrintStripOutput(*parsed);
-    }
-
-    [[nodiscard]] std::optional<MessageDispatchError> validate(JsonObjectConst config) const override
-    {
-        const auto parsed = parseNativePrintStripConfig(config, type());
-        if (!parsed.has_value())
-        {
-            return parsed.error();
-        }
-
-        return std::nullopt;
-    }
-};
-
-} // namespace Detail
-
-[[nodiscard]] inline std::vector<std::unique_ptr<OutputTypeDescriptor>> makeNativeOutputTypeDescriptors()
-{
-    std::vector<std::unique_ptr<OutputTypeDescriptor>> descriptors;
-    descriptors.push_back(std::make_unique<Detail::NativePrintOutputTypeDescriptor>());
-    return descriptors;
-}
-
-} // namespace NativeOutputTypeDescriptors
-
-} // namespace PicoLED
+} // namespace PicoLED::NativeOutputTypeDescriptors::Detail

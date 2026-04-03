@@ -1,5 +1,6 @@
 #pragma once
 
+#include "modules/http/firmware/HttpOpenApiAccessor.h"
 #include "platform/IHttpServer.h"
 
 namespace PicoLED

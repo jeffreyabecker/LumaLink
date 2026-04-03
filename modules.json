@@ -27,20 +27,9 @@
       "enabled": true
     },
     {
-      "name": "platform_arduino",
-      "path": "modules/platform_arduino",
-      "enabled": true,
-      "targets": {
-        "include": ["pico2w"]
-      }
-    },
-    {
-      "name": "platform_native",
-      "path": "modules/platform_native",
-      "enabled": true,
-      "targets": {
-        "include": ["native_app", "native_tests"]
-      }
+      "name": "outputs",
+      "path": "modules/outputs",
+      "enabled": true
     },
     {
       "name": "web_frontend",

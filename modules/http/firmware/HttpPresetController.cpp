@@ -168,25 +168,21 @@ bool HttpPresetController::registerOpenApi(IHttpOpenApiAccessor* accessor) const
         return false;
     }
 
-    DynamicJsonDocument doc(512);
-    JsonObject root = doc.to<JsonObject>();
-    JsonObject paths = root.createNestedObject("paths");
-
-    JsonObject keys = paths.createNestedObject("/api/presets/keys");
-    JsonObject keysGet = keys.createNestedObject("get");
+    JsonDocument keysDoc;
+    JsonObject keysRoot = keysDoc.to<JsonObject>();
+    JsonObject keysGet = keysRoot["get"].to<JsonObject>();
     keysGet["operationId"] = "getPresetKeys";
     keysGet["summary"] = "List preset keys.";
 
-    JsonObject value = paths.createNestedObject("/api/presets/value");
-    JsonObject valueGet = value.createNestedObject("get");
+    JsonDocument valueDoc;
+    JsonObject valueRoot = valueDoc.to<JsonObject>();
+    JsonObject valueGet = valueRoot["get"].to<JsonObject>();
     valueGet["operationId"] = "getPresetValue";
     valueGet["summary"] = "Get a preset value by key.";
 
-    String out;
-    serializeJson(doc, out);
-    accessor->registerRoute("/api/presets/keys", out.c_str());
-    accessor->registerRoute("/api/presets/value", out.c_str());
-    return true;
+    const bool keysOk = accessor->registerRoute("/api/presets/keys", keysDoc);
+    const bool valueOk = accessor->registerRoute("/api/presets/value", valueDoc);
+    return keysOk && valueOk;
 }
 
 } // namespace PicoLED

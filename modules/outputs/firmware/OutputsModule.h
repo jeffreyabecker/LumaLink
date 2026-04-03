@@ -10,16 +10,16 @@ namespace PicoLED
 
 class OutputTypeDescriptor;
 
-class NativeModule : public Module
+class OutputsModule : public Module
 {
   public:
-    static constexpr std::string_view ModuleName = "platform.native";
+    static constexpr std::string_view ModuleName = "outputs";
 
-    NativeModule();
-    ~NativeModule() override;
+    OutputsModule();
+    ~OutputsModule() override;
 
     bool initialize(ServiceRegistry& services) override;
-    bool configure(ServiceRegistry& services);
+    bool configure(ServiceRegistry& services) override;
 
   private:
     bool registered_ = false;
