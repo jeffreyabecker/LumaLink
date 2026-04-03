@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1,
+  "kind": "stopped-palette",
+  "id": "wled-35-fire",
+  "displayName": "WLED Fire",
+  "stops": "0,000000|46,120000|96,710000|108,8E0301|119,AF1101|146,D52C02|174,FF5204|188,FF7304|202,FF9C04|218,FFCB04|234,FFFF04|244,FFFF47|255,FFFFFF"
+}

@@ -179,6 +179,10 @@ PicoLED does not ship a `palettes.json` config file in the current model.
 
 Current runtime behavior:
 
+- The startup catalog still ships only built-in generator registrations plus module startup contributions.
+- App data may also seed browser-managed saved stopped palettes through preset-store records under `data/preset-store/palettes/stops/`.
+- The current repo seeds WLED-derived gradient stopped palettes into app data using `tools/seed_wled_stopped_palettes.py`, which writes one presets-store record per seeded palette.
+
 1. `PaletteCatalogStore::begin()` registers the built-in generator-backed palettes in RAM.
 2. Optional modules may contribute additional palette factories during startup.
 3. Runtime palette creation resolves either inline stop strings or a registered palette id.

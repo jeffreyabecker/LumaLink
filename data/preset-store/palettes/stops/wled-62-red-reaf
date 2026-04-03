@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1,
+  "kind": "stopped-palette",
+  "id": "wled-62-red-reaf",
+  "displayName": "WLED Red Reaf",
+  "stops": "0,030D2B|104,4E8DF0|188,FF0000|255,1C0101"
+}

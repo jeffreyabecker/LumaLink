@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1,
+  "kind": "stopped-palette",
+  "id": "wled-43-yelblu",
+  "displayName": "WLED Yelblu",
+  "stops": "0,0000FF|63,0037FF|127,00FFFF|191,2AFF2D|255,FFFF00"
+}

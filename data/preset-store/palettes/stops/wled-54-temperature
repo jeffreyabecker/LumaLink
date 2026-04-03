@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1,
+  "kind": "stopped-palette",
+  "id": "wled-54-temperature",
+  "displayName": "WLED Temperature",
+  "stops": "0,011B69|14,01287F|28,0146A8|42,015CC5|56,0177DD|70,038297|84,179C95|99,43B670|113,79C934|127,8ECB0B|141,E0DF01|155,FCBB02|170,F79301|184,ED5701|198,E52B01|226,AB0202|240,500303|255,500303"
+}

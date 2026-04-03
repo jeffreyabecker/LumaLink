@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1,
+  "kind": "stopped-palette",
+  "id": "wled-70-candy2",
+  "displayName": "WLED Candy2",
+  "stops": "0,272122|25,04060F|48,311D16|73,E0AD01|89,B12305|130,04060F|163,FF7206|186,E0AD01|211,272122|255,010101"
+}

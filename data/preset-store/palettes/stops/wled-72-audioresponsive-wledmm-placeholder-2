@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1,
+  "kind": "stopped-palette",
+  "id": "wled-72-audioresponsive-wledmm-placeholder-2",
+  "displayName": "WLED AudioResponsive WLEDMM Placeholder 2",
+  "stops": "0,FF0000|125,00FF00|255,0000FF"
+}

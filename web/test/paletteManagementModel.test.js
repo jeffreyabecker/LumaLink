@@ -50,6 +50,16 @@ test('parsePaletteStops validates and normalizes stop strings', () => {
   assert.equal(parsed.stops[1].color, '#AA00FF');
 });
 
+test('parsePaletteStops preserves duplicate indices for hard transitions', () => {
+  const parsed = parsePaletteStops('0,000000 | 68,161609 | 68,EF7C08 | 255,000134');
+
+  assert.equal(parsed.ok, true);
+  assert.equal(parsed.normalized, '0,000000|68,161609|68,EF7C08|255,000134');
+  assert.equal(parsed.stops.length, 4);
+  assert.equal(parsed.stops[1].index, 68);
+  assert.equal(parsed.stops[2].index, 68);
+});
+
 test('buildPaletteManagementViewModel merges saved and built-in curation state', () => {
   const viewModel = buildPaletteManagementViewModel(createSavedPalettes(), createBuiltInPalettes(), {
     curatedSavedPaletteIds: ['sunset'],

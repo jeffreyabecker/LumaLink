@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1,
+  "kind": "stopped-palette",
+  "id": "wled-41-magred",
+  "displayName": "WLED Magred",
+  "stops": "0,000000|63,2A002D|127,FF00FF|191,FF002D|255,FF0000"
+}

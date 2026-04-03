@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1,
+  "kind": "stopped-palette",
+  "id": "wled-65-lite-light",
+  "displayName": "WLED Lite Light",
+  "stops": "0,000000|9,010101|40,050506|66,050506|101,0A010C|255,000000"
+}

@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1,
+  "kind": "stopped-palette",
+  "id": "wled-22-beech",
+  "displayName": "WLED Beech",
+  "stops": "0,FFFCD6|12,FFFCD6|22,FFFCD6|26,BEBF73|28,898D34|28,70FFCD|50,33F6D6|71,11EBE2|93,02C1C7|120,009CAE|133,016573|136,013B47|136,0783AA|208,015A97|255,003885"
+}

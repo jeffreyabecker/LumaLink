@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1,
+  "kind": "stopped-palette",
+  "id": "wled-55-aurora-2",
+  "displayName": "WLED Aurora 2",
+  "stops": "0,11B10D|64,79F205|128,19AD79|192,FA4D7F|255,AB65DD"
+}

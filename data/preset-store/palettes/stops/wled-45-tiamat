@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1,
+  "kind": "stopped-palette",
+  "id": "wled-45-tiamat",
+  "displayName": "WLED Tiamat",
+  "stops": "0,01020E|33,020523|100,0D875C|120,2BFFC1|140,F707F9|160,C111D0|180,27FF9A|200,04D5EC|220,27FC87|240,C1D5FD|255,FFF9FF"
+}

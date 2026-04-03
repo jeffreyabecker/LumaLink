@@ -84,9 +84,9 @@ export function parsePaletteStops(stopsString)
       return { ok: false, error: `Stop '${part}' has an invalid index. Use integers from 0 to 255.`, stops: [], normalized: '' };
     }
 
-    if (index <= previousIndex)
+    if (index < previousIndex)
     {
-      return { ok: false, error: 'Stop indices must be strictly increasing.', stops: [], normalized: '' };
+      return { ok: false, error: 'Stop indices must be non-decreasing.', stops: [], normalized: '' };
     }
 
     const normalizedColor = normalizeStopColor(colorPart);

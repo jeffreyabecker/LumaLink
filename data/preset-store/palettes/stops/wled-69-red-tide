@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1,
+  "kind": "stopped-palette",
+  "id": "wled-69-red-tide",
+  "displayName": "WLED Red Tide",
+  "stops": "0,F70500|28,FF4301|43,EA580B|58,EAB033|84,E51C01|114,710C01|140,FFE12C|168,710C01|196,F4D158|216,FF1C01|255,350101"
+}
