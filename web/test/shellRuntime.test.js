@@ -11,9 +11,7 @@ import {
   hydrateChrome as hydrateShellChrome,
 } from '../src/shell/service.js';
 import {
-  applyState as applyShellChromeState,
   createState as createShellChromeState,
-  enqueueNotification as enqueueShellNotification,
 } from '../src/shell/state.js';
 import { enhance as enhanceShell } from '../src/shell/index.js';
 import { ActionDispatchEvent } from '../src/stateManager.js';
@@ -753,7 +751,7 @@ test('shell store emits typed dispatch events for shell subscribers', () => {
     }
   });
 
-  applyShellChromeState(context, {
+  context.store.dispatch('applyChromeState', {
     connectionLabel: 'Connected',
     connectionTone: 'success',
   });
@@ -835,7 +833,7 @@ test('applyShellChromeState updates shell header and control strip nodes', () =>
   const { document, shellNodes } = createDocumentStub();
   const context = enhanceShell(document);
 
-  applyShellChromeState(context, {
+  context.store.dispatch('applyChromeState', {
     connectionLabel: 'Connected',
     connectionTone: 'success',
     runtimeLabel: 'Runtime ready',
@@ -882,7 +880,7 @@ test('applyShellChromeState exposes a compact shell summary on phone breakpoints
   document.defaultView.innerWidth = 640;
 
   const context = enhanceShell(document);
-  applyShellChromeState(context, {
+  context.store.dispatch('applyChromeState', {
     connectionLabel: 'Connected',
     connectionTone: 'success',
     runtimeLabel: 'Runtime ready',
@@ -904,7 +902,7 @@ test('applyShellChromeState marks dock status toggle when shell status is degrad
   const { document, shellNodes } = createDocumentStub();
   const context = enhanceShell(document);
 
-  applyShellChromeState(context, {
+  context.store.dispatch('applyChromeState', {
     connectionLabel: 'Disconnected',
     connectionTone: 'danger',
     runtimeLabel: 'Runtime faulted',
@@ -921,7 +919,7 @@ test('applyShellChromeState expands shell status pills for degraded state', () =
   const { document, shellNodes } = createDocumentStub();
   const context = enhanceShell(document);
 
-  applyShellChromeState(context, {
+  context.store.dispatch('applyChromeState', {
     connectionLabel: 'Stale',
     connectionTone: 'warning',
     runtimeLabel: 'Runtime degraded',
@@ -942,9 +940,9 @@ test('enqueueShellNotification keeps a bounded shell notification list', () => {
   const { document, shellNodes } = createDocumentStub();
   const context = enhanceShell(document);
 
-  applyShellChromeState(context, createShellChromeState(context));
-  enqueueShellNotification(context, { level: 'info', message: 'One' });
-  enqueueShellNotification(context, { level: 'info', message: 'Two' });
+  context.store.dispatch('applyChromeState', createShellChromeState(context));
+  context.store.dispatch('enqueueNotification', { level: 'info', message: 'One' });
+  context.store.dispatch('enqueueNotification', { level: 'info', message: 'Two' });
 
   assert.equal(shellNodes.notificationsList.items.length, 2);
   assert.equal(shellNodes.dockNotificationsList.items.length, 2);
@@ -956,7 +954,7 @@ test('applyShellChromeState collapses empty shell notifications', () => {
   const { document, shellNodes } = createDocumentStub();
   const context = enhanceShell(document);
 
-  applyShellChromeState(context, createShellChromeState(context));
+  context.store.dispatch('applyChromeState', createShellChromeState(context));
 
   assert.equal(shellNodes.notificationsRegion.hidden, 'hidden');
 });
@@ -966,7 +964,7 @@ test('applyShellChromeState shows the shell override banner when control status 
   const { document, shellNodes } = createDocumentStub();
   const context = enhanceShell(document);
 
-  applyShellChromeState(context, {
+  context.store.dispatch('applyChromeState', {
     overrideVisible: true,
     overrideTone: 'warning',
     overrideSummary: 'Shell state may be stale',
@@ -1021,7 +1019,8 @@ test('hydrateShellChrome applies fetched runtime and global light state', async 
     assert.equal(shellNodes.runtimeHealth.textContent, 'Runtime ready');
     assert.equal(shellNodes.powerToggle.attrs['data-power'], 'on');
     assert.equal(shellNodes.brightnessValue.textContent, '25%');
-    assert.equal(context.refreshTimerId, 1);
+    assert.equal(context.pollingManager.timerId, 1);
+    assert.equal(context.pollingManager.intervalMs, 15000);
     assert.equal(document.defaultView.intervalMs, 15000);
   }
   finally

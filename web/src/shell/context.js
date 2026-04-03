@@ -1,3 +1,4 @@
+import { PollingManager } from '../pollingManager.js';
 import { connectDockHost } from './components/compactDock.js';
 import { connectGlobalLightControlsHost } from './components/globalLightControls.js';
 import { connectNotificationsHost } from './components/notifications.js';
@@ -14,6 +15,8 @@ export function readContext(documentRef = document)
   {
     return null;
   }
+
+  const windowRef = documentRef.defaultView ?? (typeof window !== 'undefined' ? window : null);
 
   const globalLightControls = connectGlobalLightControlsHost(shellRoot.querySelector('[data-shell-global-light-controls]'));
   const notificationsHost = connectNotificationsHost(shellRoot.querySelector('[data-shell-notifications="desktop"]'), documentRef);
@@ -39,8 +42,8 @@ export function readContext(documentRef = document)
     notificationsHost,
     globalLightControls,
     compactDock,
-    refreshTimerId: null,
-    windowRef: documentRef.defaultView ?? (typeof window !== 'undefined' ? window : null),
+    pollingManager: new PollingManager(windowRef),
+    windowRef,
     documentRef,
   };
 }

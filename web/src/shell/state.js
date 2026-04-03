@@ -292,13 +292,3 @@ export function renderState(context, state)
   context.compactDock?.applyProjection(projection, resolvedState.notifications ?? []);
   return resolvedState;
 }
-
-export function applyState(context, nextState)
-{
-  return context.store.dispatch('applyChromeState', nextState ?? {});
-}
-
-export function enqueueNotification(context, notification)
-{
-  return context.store.dispatch('enqueueNotification', notification);
-}

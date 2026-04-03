@@ -1,4 +1,3 @@
-import { createApi } from '../api/index.js';
 import { StorageCache } from '../storageCache.js';
 
 const RuntimeStatusEndpoint = '/api/system/runtime';
@@ -40,16 +39,6 @@ export function writeCachedGlobalLight(snapshot, storage = globalThis.sessionSto
   });
 
   cache.set(GlobalLightCacheEntryKey, snapshot);
-}
-
-async function getRuntimeStatus(api)
-{
-  return api.getSystemRuntimeStatus();
-}
-
-async function getGlobalLight(api)
-{
-  return api.getSystemGlobalLight();
 }
 
 export function deriveDiagnostics({ runtimeStatus = null, runtimeError = null, globalLight = null, globalLightError = null } = {})
@@ -155,33 +144,4 @@ export function createOverview({ runtimeStatus = null, runtimeError = null, glob
     notifications,
     partial,
   };
-}
-
-export async function readOverview(fetchImpl = fetch, options = {})
-{
-  const api = await createApi({ fetchImpl });
-  const [runtimeResult, globalLightResult] = await Promise.allSettled([
-    getRuntimeStatus(api),
-    getGlobalLight(api),
-  ]);
-
-  const globalLight = globalLightResult.status === 'fulfilled' ? globalLightResult.value : null;
-  const storage = options?.storage ?? globalThis.sessionStorage;
-  if (globalLight)
-  {
-    writeCachedGlobalLight(globalLight, storage);
-  }
-
-  return createOverview({
-    runtimeStatus: runtimeResult.status === 'fulfilled' ? runtimeResult.value : null,
-    runtimeError: runtimeResult.status === 'rejected' ? runtimeResult.reason : null,
-    globalLight,
-    globalLightError: globalLightResult.status === 'rejected' ? globalLightResult.reason : null,
-  });
-}
-
-export async function readDiagnostics(fetchImpl = fetch)
-{
-  const overview = await readOverview(fetchImpl);
-  return overview.diagnostics;
 }

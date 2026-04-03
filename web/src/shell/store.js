@@ -9,12 +9,11 @@ import {
 
 export function createStore(context)
 {
-  const store = new StateManager(createInitialState(context), createActions());
+  const store = new StateManager(createInitialState(context), createActions(context));
 
   bindRendering(store, context, renderActions, normalizeFrameMode);
-
-  render(context, store.state, normalizeFrameMode);
   context.store = store;
+  store.dispatch('bootstrap');
   return store;
 }
 

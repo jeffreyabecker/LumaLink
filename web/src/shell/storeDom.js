@@ -81,6 +81,11 @@ function renderFrameState(context, state, normalizeFrameMode)
 
 export function render(context, state, normalizeFrameMode)
 {
+  context.shellRoot.setAttribute('data-shell-enhanced', 'true');
+  context.documentRef.documentElement.setAttribute('data-shell-template', context.shellTemplate);
+  context.documentRef.documentElement.setAttribute('data-current-page', context.currentPage);
+  context.documentRef.documentElement.setAttribute('data-shell-area', context.shellArea);
+  context.documentRef.documentElement.setAttribute('data-shell-phone-nav-placement', context.phoneNavPlacement);
   context.state = state;
   renderResponsiveState(context, state);
   renderFrameState(context, state, normalizeFrameMode);
