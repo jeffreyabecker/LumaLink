@@ -11,7 +11,7 @@ import sys
 
 
 SPEC_PATH = Path("web/build-generated/http-openapi.json")
-GENERATED_CLIENT_PATH = Path("web/src/api/generated-client.js")
+GENERATED_CLIENT_PATH = Path("web/src/api/generated-client.ts")
 LEGACY_MANIFEST_PATH = Path("web/src/api/generated-manifest.js")
 LEGACY_OUTPUT_PATH = Path("web/src/api/catalog.api-spec.js")
 
@@ -107,7 +107,7 @@ def _schema_to_jsdoc_type(schema: dict | None, schemas: dict) -> str:
         return schema_name
 
     if not isinstance(resolved, dict):
-        return "*"
+        return "unknown"
 
     if "const" in resolved:
         return _literal_type(resolved["const"])
@@ -118,7 +118,7 @@ def _schema_to_jsdoc_type(schema: dict | None, schemas: dict) -> str:
     union_key = "oneOf" if "oneOf" in resolved else "anyOf" if "anyOf" in resolved else None
     if union_key:
         types = [_schema_to_jsdoc_type(item, schemas) for item in resolved.get(union_key, [])]
-        return "(" + "|".join(type_name for type_name in types if type_name) + ")" if types else "*"
+        return "(" + "|".join(type_name for type_name in types if type_name) + ")" if types else "unknown"
 
     if "type" in resolved and isinstance(resolved["type"], list):
         return "(" + "|".join(_schema_to_jsdoc_type({"type": item}, schemas) for item in resolved["type"]) + ")"
@@ -130,12 +130,12 @@ def _schema_to_jsdoc_type(schema: dict | None, schemas: dict) -> str:
     if schema_type == "object":
         additional = resolved.get("additionalProperties")
         if isinstance(additional, dict):
-            return f"Object<string, {_schema_to_jsdoc_type(additional, schemas)}>"
+            return f"Record<string, {_schema_to_jsdoc_type(additional, schemas)}>"
         if additional is True:
-            return "Object<string, *>"
+            return "Record<string, unknown>"
         return "object"
 
-    return PRIMITIVE_TYPES.get(schema_type, "*")
+    return PRIMITIVE_TYPES.get(schema_type, "unknown")
 
 
 def _property_path(name: str, required: bool) -> str:
@@ -148,26 +148,24 @@ def _emit_typedef(name: str, schema: dict | None, schemas: dict) -> str:
 
     if resolved.get("type") == "object" and isinstance(resolved.get("properties"), dict):
         required = set(resolved.get("required") or [])
-        lines = ["/**", f" * @typedef {{object}} {name}"]
-        description = resolved.get("description")
-        if isinstance(description, str) and description:
-            lines.append(f" * {description}")
+        lines = [f"export interface {name} {{"]
 
         for property_name, property_schema in resolved.get("properties", {}).items():
             property_type = _schema_to_jsdoc_type(property_schema, schemas)
-            lines.append(f" * @property {{{property_type}}} {_property_path(property_name, property_name in required)}")
+            optional_marker = "" if property_name in required else "?"
+            lines.append(f"  {property_name}{optional_marker}: {property_type};")
 
         additional = resolved.get("additionalProperties")
         if isinstance(additional, dict):
             additional_type = _schema_to_jsdoc_type(additional, schemas)
-            lines.append(f" * @property {{Object<string, {additional_type}>}} [additionalProperties]")
+            lines.append(f"  [key: string]: {additional_type};")
         elif additional is True:
-            lines.append(" * @property {Object<string, *>} [additionalProperties]")
+            lines.append("  [key: string]: unknown;")
 
-        lines.append(" */")
+        lines.append("}")
         return "\n".join(lines)
 
-    return f"/** @typedef {{{_schema_to_jsdoc_type(resolved, schemas)}}} {name} */"
+    return f"export type {name} = {_schema_to_jsdoc_type(resolved, schemas)};"
 
 
 def _resolve_parameters(path_item: dict, operation: dict, components: dict, schemas: dict) -> list[dict]:
@@ -301,19 +299,18 @@ def _emit_operation_request_typedef(operation: dict, schemas: dict) -> str:
     typedef_name = operation["requestTypedef"]
 
     if not operation["hasPayload"]:
-        return f"/** @typedef {{undefined}} {typedef_name} */"
+        return f"export type {typedef_name} = undefined;"
 
     if not parameters and request_body and request_body.get("schemaName"):
-        return f"/** @typedef {{{request_body['schemaName']}}} {typedef_name} */"
+        return f"export type {typedef_name} = {request_body['schemaName']};"
 
     if not parameters and request_body:
-        return f"/** @typedef {{{request_body['jsdocType']}}} {typedef_name} */"
+        return f"export type {typedef_name} = {request_body['jsdocType']};"
 
-    lines = ["/**", f" * @typedef {{object}} {typedef_name}"]
+    lines = [f"export interface {typedef_name} {{"]
     for parameter in parameters:
-        lines.append(
-            f" * @property {{{parameter['jsdocType']}}} {_property_path(parameter['payloadField'], parameter['required'])}"
-        )
+        optional_marker = "" if parameter["required"] else "?"
+        lines.append(f"  {parameter['payloadField']}{optional_marker}: {parameter['jsdocType']};")
 
     if request_body and isinstance(request_body.get("schema"), dict):
         schema = request_body["schema"]
@@ -321,11 +318,12 @@ def _emit_operation_request_typedef(operation: dict, schemas: dict) -> str:
             required = set(schema.get("required") or [])
             for property_name, property_schema in schema.get("properties", {}).items():
                 property_type = _schema_to_jsdoc_type(property_schema, schemas)
-                lines.append(f" * @property {{{property_type}}} {_property_path(property_name, property_name in required)}")
+                optional_marker = "" if property_name in required else "?"
+                lines.append(f"  {property_name}{optional_marker}: {property_type};")
         else:
-            lines.append(f" * @property {{{request_body['jsdocType']}}} body")
+            lines.append(f"  body: {request_body['jsdocType']};")
 
-    lines.append(" */")
+    lines.append("}")
     return "\n".join(lines)
 
 
@@ -333,9 +331,9 @@ def _emit_operation_response_typedef(operation: dict) -> str:
     response = operation["successResponse"]
     typedef_name = operation["responseTypedef"]
     if response.get("schemaName"):
-        return f"/** @typedef {{{response['schemaName']}}} {typedef_name} */"
+        return f"export type {typedef_name} = {response['schemaName']};"
 
-    return f"/** @typedef {{{response['jsdocType']}}} {typedef_name} */"
+    return f"export type {typedef_name} = {response['jsdocType']};"
 
 
 def _json_literal(value) -> str:
@@ -344,31 +342,22 @@ def _json_literal(value) -> str:
 
 def _emit_operation_method(operation: dict) -> str:
     operation_id = operation["operationId"]
-    summary = operation["summary"].strip() or operation_id
-    description = (operation["description"] or "").strip()
     request_typedef = operation["requestTypedef"]
     response_typedef = operation["responseTypedef"]
     has_payload = operation["hasPayload"]
     required_payload = bool(operation["requiredFields"])
-    payload_signature = "payload" if required_payload else "payload = {}"
+    payload_signature = f"payload: {request_typedef}" if required_payload else f"payload: {request_typedef} | undefined = undefined"
 
-    lines = ["  /**", f"   * {summary}"]
-    if description and description != summary:
-        lines.append(f"   * {description}")
-    if has_payload:
-        param_name = "payload" if required_payload else "[payload={}]"
-        lines.append(f"   * @param {{{request_typedef}}} {param_name}")
-    lines.append(f"   * @returns {{Promise<{response_typedef}>}}")
-    lines.append("   */")
+    lines = []
     if has_payload:
         lines.append(f"  async {operation_id}({payload_signature})")
         lines.append("  {")
-        lines.append(f"    return this._invokeOperation(operationCatalog.{operation_id}, payload);")
+        lines.append(f"    return this._invokeOperation<{response_typedef}, {request_typedef}>(operationCatalog.{operation_id}, payload);")
         lines.append("  }")
     else:
         lines.append(f"  async {operation_id}()")
         lines.append("  {")
-        lines.append(f"    return this._invokeOperation(operationCatalog.{operation_id});")
+        lines.append(f"    return this._invokeOperation<{response_typedef}>(operationCatalog.{operation_id});")
         lines.append("  }")
 
     return "\n".join(lines)
@@ -410,9 +399,29 @@ def _build_client_module(spec: dict) -> str:
     return (
         "// AUTO-GENERATED API CLIENT. DO NOT EDIT.\n"
         "// Generated from web/build-generated/http-openapi.json.\n\n"
-        f"const operationCatalog = {_json_literal(operation_catalog)};\n\n"
+        "export type OperationParameterSourceKind = 'path' | 'query';\n\n"
+        "export interface OperationParameterDescriptor\n"
+        "{\n"
+        "  sourceKind: OperationParameterSourceKind;\n"
+        "  sourceName: string;\n"
+        "  payloadField: string;\n"
+        "}\n\n"
+        "export interface OperationDescriptor\n"
+        "{\n"
+        "  operationId: string;\n"
+        "  proxyPath: string;\n"
+        "  bindingKind: string;\n"
+        "  addressTemplate: string;\n"
+        "  parameters: OperationParameterDescriptor[];\n"
+        "  bodyFields: string[];\n"
+        "}\n\n"
+        "export interface GeneratedApiClientOptions\n"
+        "{\n"
+        "  fetchImpl?: typeof fetch;\n"
+        "}\n\n"
+        f"export const operationCatalog = {_json_literal(operation_catalog)} as const satisfies Record<string, OperationDescriptor>;\n\n"
         f"{typedef_section}\n\n"
-        "function buildUrl(addressTemplate, parameters, payload)\n"
+        "function buildUrl(addressTemplate: string, parameters: readonly OperationParameterDescriptor[], payload: unknown)\n"
         "{\n"
         "  const values = payload && typeof payload === 'object' ? payload : {};\n"
         "  const pathParameters = (parameters || []).filter((parameter) => parameter?.sourceKind === 'path');\n"
@@ -438,7 +447,7 @@ def _build_client_module(spec: dict) -> str:
         "  const query = search.toString();\n"
         "  return query ? `${path}?${query}` : path;\n"
         "}\n\n"
-        "function buildRequestBody(operation, payload)\n"
+        "function buildRequestBody(operation: OperationDescriptor, payload: unknown)\n"
         "{\n"
         "  if (!operation?.bodyFields?.length)\n"
         "  {\n"
@@ -454,7 +463,7 @@ def _build_client_module(spec: dict) -> str:
         "  }\n"
         "  return body;\n"
         "}\n\n"
-        "async function readResponse(response)\n"
+        "async function readResponse(response: Response): Promise<unknown>\n"
         "{\n"
         "  if (response.status === 204)\n"
         "  {\n"
@@ -467,7 +476,7 @@ def _build_client_module(spec: dict) -> str:
         "  }\n\n"
         "  return response.text();\n"
         "}\n\n"
-        "function assignOperation(root, proxyPath, invoker)\n"
+        "function assignOperation(root: Record<string, unknown>, proxyPath: string, invoker: (...args: unknown[]) => Promise<unknown>)\n"
         "{\n"
         "  const segments = String(proxyPath || '').split('.').filter(Boolean);\n"
         "  if (segments.length === 0)\n"
@@ -485,7 +494,8 @@ def _build_client_module(spec: dict) -> str:
         "}\n\n"
         "export class GeneratedApiClient\n"
         "{\n"
-        "  constructor(options = {})\n"
+        "  readonly fetchImpl: typeof fetch;\n\n"
+        "  constructor(options: GeneratedApiClientOptions = {})\n"
         "  {\n"
         "    this.fetchImpl = options.fetchImpl || globalThis.fetch?.bind(globalThis);\n"
         "    if (typeof this.fetchImpl !== 'function')\n"
@@ -497,7 +507,7 @@ def _build_client_module(spec: dict) -> str:
         "      assignOperation(this, operation.proxyPath, this[operation.operationId].bind(this));\n"
         "    }\n"
         "  }\n\n"
-        "  async _invokeOperation(operation, payload = {})\n"
+        "  async _invokeOperation<TResponse, TPayload = undefined>(operation: OperationDescriptor, payload?: TPayload)\n"
         "  {\n"
         "    const method = String(operation.bindingKind || 'rest.GET').split('.').pop() || 'GET';\n"
         "    const url = buildUrl(operation.addressTemplate, operation.parameters, payload);\n"
@@ -529,15 +539,14 @@ def _build_client_module(spec: dict) -> str:
         "      error.status = response.status;\n"
         "      throw error;\n"
         "    }\n\n"
-        "    return readResponse(response);\n"
+        "    return readResponse(response) as Promise<TResponse>;\n"
         "  }\n\n"
         f"{methods}\n"
         "}\n\n"
-        "export async function createGeneratedApi(options = {})\n"
+        "export async function createGeneratedApi(options: GeneratedApiClientOptions = {})\n"
         "{\n"
         "  return new GeneratedApiClient(options);\n"
         "}\n\n"
-        "export { operationCatalog };\n"
         "export default { GeneratedApiClient, createGeneratedApi, operationCatalog };\n"
     )
 

@@ -1,9 +1,43 @@
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const testRoot = path.dirname(fileURLToPath(import.meta.url));
 const webRoot = path.resolve(testRoot, '..');
 const repoRoot = path.resolve(webRoot, '..');
+
+function resolveExistingPath(basePath)
+{
+  const candidates = [
+    basePath,
+    `${basePath}.ts`,
+    `${basePath}.js`,
+    path.resolve(basePath, 'index.ts'),
+    path.resolve(basePath, 'index.js'),
+  ];
+
+  for (const candidate of candidates)
+  {
+    if (!candidate || !path.isAbsolute(candidate) || candidate.endsWith('.css'))
+    {
+      continue;
+    }
+
+    try
+    {
+      if (fs.existsSync(candidate) && fs.statSync(candidate).isFile())
+      {
+        return candidate;
+      }
+    }
+    catch
+    {
+      continue;
+    }
+  }
+
+  return basePath;
+}
 
 function resolveShellSpecifier(specifier)
 {
@@ -40,7 +74,8 @@ function resolveModuleSpecifier(specifier)
 
 export async function resolve(specifier, context, defaultResolve)
 {
-  const resolvedPath = resolveShellSpecifier(specifier) ?? resolveModuleSpecifier(specifier);
+  const aliasedPath = resolveShellSpecifier(specifier) ?? resolveModuleSpecifier(specifier);
+  const resolvedPath = aliasedPath === null ? null : await resolveExistingPath(aliasedPath);
   if (resolvedPath !== null)
   {
     return {
