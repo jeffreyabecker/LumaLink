@@ -9,6 +9,47 @@ import {
   validateCompositeSpec,
 } from '@modules/web_frontend/composite-parser/validation.js';
 
+/** @typedef {import('./types.js').AbstractParameterDescriptor} AbstractParameterDescriptor */
+/** @typedef {import('./types.js').CompositeEffectSpec} CompositeEffectSpec */
+/** @typedef {import('./types.js').CompositeLiteralValue} CompositeLiteralValue */
+
+/**
+ * @typedef {{ id?: string, valueType?: 'integer' | 'float' | 'boolean' | 'enum' | 'color', minValue?: number, maxValue?: number }} EffectParameterDescriptor
+ */
+
+/**
+ * @typedef {{
+ *   id: string,
+ *   tags: Array<string>,
+ *   tagsSet: Set<string>,
+ *   stageKind: string,
+ *   parameterMap: Map<string, EffectParameterDescriptor>,
+ *   parameters?: Array<EffectParameterDescriptor>
+ * }} EffectCatalogEntry
+ */
+
+/**
+ * @typedef {{
+ *   stageIndex: number,
+ *   effectId: string,
+ *   parameters: Record<string, CompositeLiteralValue>
+ * }} ResolvedStage
+ */
+
+/**
+ * @typedef {{
+ *   effectsById?: Map<string, EffectCatalogEntry>,
+ *   effects?: Array<object>,
+ *   msPerTick?: number
+ * }} ResolveCompositeOptions
+ */
+
+/** @typedef {Record<string, unknown>} AbstractValueMap */
+
+/**
+ * @param {AbstractParameterDescriptor | null | undefined} parameter
+ * @returns {unknown}
+ */
 function readDefaultValue(parameter)
 {
   switch (parameter?.type)
@@ -40,6 +81,11 @@ function readDefaultValue(parameter)
   }
 }
 
+/**
+ * @param {AbstractParameterDescriptor | null | undefined} parameter
+ * @param {unknown} value
+ * @returns {number}
+ */
 function getNumericAbstractValue(parameter, value)
 {
   switch (parameter?.type)
@@ -56,6 +102,11 @@ function getNumericAbstractValue(parameter, value)
   }
 }
 
+/**
+ * @param {number} value
+ * @param {EffectParameterDescriptor | null | undefined} descriptor
+ * @returns {number}
+ */
 function clampNumber(value, descriptor)
 {
   if (!Number.isFinite(value))
@@ -77,6 +128,11 @@ function clampNumber(value, descriptor)
   return nextValue;
 }
 
+/**
+ * @param {unknown} value
+ * @param {EffectParameterDescriptor | null | undefined} descriptor
+ * @returns {CompositeLiteralValue}
+ */
 function coerceResolvedValue(value, descriptor)
 {
   if (!descriptor)
@@ -104,8 +160,15 @@ function coerceResolvedValue(value, descriptor)
   }
 }
 
+/**
+ * @param {CompositeEffectSpec} spec
+ * @param {AbstractValueMap} abstractValues
+ * @param {number} msPerTick
+ * @returns {Record<string, number>}
+ */
 function buildExpressionContext(spec, abstractValues, msPerTick)
 {
+  /** @type {Record<string, number>} */
   const context = { ms_per_tick: Number(msPerTick) };
 
   for (const parameter of spec.abstractParameters ?? [])
@@ -121,6 +184,11 @@ function buildExpressionContext(spec, abstractValues, msPerTick)
   return context;
 }
 
+/**
+ * @param {AbstractParameterDescriptor} parameter
+ * @param {unknown} rawValue
+ * @returns {string | number}
+ */
 function resolveLookupValue(parameter, rawValue)
 {
   const choices = resolveLookupChoices(parameter) ?? [];
@@ -134,8 +202,13 @@ function resolveLookupValue(parameter, rawValue)
   return choice.value;
 }
 
+/**
+ * @param {CompositeEffectSpec} spec
+ * @returns {AbstractValueMap}
+ */
 export function createDefaultAbstractValues(spec)
 {
+  /** @type {AbstractValueMap} */
   const values = {};
   for (const parameter of spec?.abstractParameters ?? [])
   {
@@ -150,8 +223,14 @@ export function createDefaultAbstractValues(spec)
   return values;
 }
 
+/**
+ * @param {AbstractValueMap | null | undefined} currentValues
+ * @param {CompositeEffectSpec} spec
+ * @returns {AbstractValueMap}
+ */
 export function synchronizeAbstractValues(currentValues, spec)
 {
+  /** @type {AbstractValueMap} */
   const nextValues = {};
   for (const parameter of spec?.abstractParameters ?? [])
   {
@@ -168,6 +247,12 @@ export function synchronizeAbstractValues(currentValues, spec)
   return nextValues;
 }
 
+/**
+ * @param {CompositeEffectSpec} spec
+ * @param {AbstractValueMap} abstractValues
+ * @param {ResolveCompositeOptions=} options
+ * @returns {Array<ResolvedStage>}
+ */
 export function resolveCompositeSpec(spec, abstractValues, options = {})
 {
   const effectsById = options.effectsById instanceof Map
@@ -188,6 +273,7 @@ export function resolveCompositeSpec(spec, abstractValues, options = {})
     .map((stage) =>
     {
       const effect = effectsById.get(stage.effectId);
+      /** @type {Record<string, CompositeLiteralValue>} */
       const resolvedParameters = {};
 
       for (const [parameterId, parameterValue] of Object.entries(stage.parameters ?? {}))
@@ -227,6 +313,10 @@ export function resolveCompositeSpec(spec, abstractValues, options = {})
     });
 }
 
+/**
+ * @param {Array<ResolvedStage>} stages
+ * @returns {Array<{ eid: string, en: true, prm: Array<{ id: string, val: CompositeLiteralValue }> }>}
+ */
 export function serializeResolvedStagesForPayload(stages)
 {
   return stages.map((stage) => ({

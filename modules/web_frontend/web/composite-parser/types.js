@@ -93,4 +93,8 @@
  * @property {Array<StageSpec>} stages
  */
 
+/**
+ * This module only provides shared typedefs for the composite parser.
+ * @returns {void}
+ */
 export {};

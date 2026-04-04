@@ -8,36 +8,6 @@ import {
   normalizeOutputDefinition,
 } from '@modules/web_frontend/settings/outputs/model.js';
 
-async function getOutputCapabilities(api)
-{
-  return api.getRenderingOutputCapabilities();
-}
-
-async function getRenderingOutputs(api)
-{
-  return api.getRenderingOutputs();
-}
-
-async function getSystemHardware(api)
-{
-  return api.getSystemHardware();
-}
-
-async function getSegmentsOverview(api)
-{
-  return api.getRenderingSegmentsOverview();
-}
-
-async function addRenderingOutput(api, output)
-{
-  return api.addRenderingOutput({ output });
-}
-
-async function removeRenderingOutput(api, outputKey)
-{
-  return api.removeRenderingOutput({ outputKey });
-}
-
 function buildCompanionSegmentsByOutputKey(segmentsOverviewSnapshot)
 {
   const segments = Array.isArray(segmentsOverviewSnapshot?.segments) ? segmentsOverviewSnapshot.segments : [];
@@ -79,16 +49,16 @@ export async function loadOutputManagementSnapshot(api)
   const cachedCapabilitiesSnapshot = readCachedOutputCapabilities();
   const capabilitiesPromise = cachedCapabilitiesSnapshot
     ? Promise.resolve(cachedCapabilitiesSnapshot)
-    : getOutputCapabilities(api).then((snapshot) => {
+    : api.getRenderingOutputCapabilities().then((snapshot) => {
       writeCachedOutputCapabilities(snapshot);
       return snapshot;
     });
 
   const [outputsSnapshot, capabilitiesSnapshot, hardwareSnapshot, segmentsOverviewSnapshot] = await Promise.all([
-    getRenderingOutputs(api),
+    api.getRenderingOutputs(),
     capabilitiesPromise,
-    getSystemHardware(api),
-    getSegmentsOverview(api),
+    api.getSystemHardware(),
+    api.getRenderingSegmentsOverview(),
   ]);
   const normalizedOutputsSnapshot = {
     ...outputsSnapshot,
@@ -116,11 +86,11 @@ export async function loadOutputManagementSnapshot(api)
 
 export async function saveOutputDefinition(api, output)
 {
-  await addRenderingOutput(api, buildOutputMutationPayload(output));
+  await api.addRenderingOutput({ output: buildOutputMutationPayload(output) });
   return output;
 }
 
 export async function removeOutputDefinition(api, outputKey)
 {
-  await removeRenderingOutput(api, outputKey);
+  await api.removeRenderingOutput({ outputKey });
 }

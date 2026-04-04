@@ -2,6 +2,7 @@ import '@shell/styles.css';
 import '@modules/web_frontend/settings/outputs/page.css';
 
 import { createApi } from '@shell/api/index.js';
+import { WorkflowActionKeys } from '../../workflow.js';
 import {
   getCapabilityTitle,
   getVisibleCapabilityFields,
@@ -9,7 +10,7 @@ import {
 } from '@modules/web_frontend/settings/outputs/model.js';
 import {
   createEmptyOutputManagementViewModel,
-  createOutputManagementController,
+  createOutputManagementStore,
   findOutputCapabilityCard,
   getSelectedOutputEntry,
   resolvePreferredOutputCapabilityCard,
@@ -139,7 +140,7 @@ function validatePageElements(elements)
 
 function getWorkflowState(state)
 {
-  return state.controller.state;
+  return state.store.state;
 }
 
 function getViewModel(state)
@@ -466,7 +467,7 @@ function renderEditor(state)
 function renderPage(state)
 {
   state.elements.page.hidden = false;
-  state.root.setAttribute('aria-busy', state.controller.store.status === 'processing' ? 'true' : 'false');
+  state.root.setAttribute('aria-busy', state.store.status === 'processing' ? 'true' : 'false');
   renderHero(state);
   renderConfiguredOutputs(state);
   renderEditor(state);
@@ -498,13 +499,13 @@ function bindEvents(state)
       return;
     }
 
-    void state.controller.dispatch('selectEntry', { selectionKey: card.dataset.outputKey });
+    void state.store.dispatch(WorkflowActionKeys.SELECT_ENTRY, { selectionKey: card.dataset.outputKey });
   });
 
   state.elements.startCreateButton.addEventListener('click', () =>
   {
     const capabilityCard = getCurrentCapabilityCard(state) ?? getViewModel(state).capabilityCards[0] ?? null;
-    void state.controller.dispatch('startCreate', {
+    void state.store.dispatch(WorkflowActionKeys.START_CREATE, {
       type: capabilityCard?.type,
       seed: { title: getWorkflowState(state).draft?.title || '' },
     });
@@ -518,14 +519,14 @@ function bindEvents(state)
       return;
     }
 
-    void state.controller.dispatch('startCreate', {
+    void state.store.dispatch(WorkflowActionKeys.START_CREATE, {
       type: nextType,
       seed: { title: getWorkflowState(state).draft?.title || '' },
     });
   });
 
   state.elements.titleInput.addEventListener('input', (event) => {
-    void state.controller.dispatch('patchDraft', { title: event.target.value });
+    void state.store.dispatch(WorkflowActionKeys.PATCH_DRAFT, { title: event.target.value });
   });
 
   state.elements.fieldGrid.addEventListener('input', (event) => {
@@ -547,7 +548,7 @@ function bindEvents(state)
       return;
     }
 
-    void state.controller.dispatch('patchDraft', {
+    void state.store.dispatch(WorkflowActionKeys.PATCH_DRAFT, {
       [field.key]: normalizeDraftFieldValue(field, input),
     });
   });
@@ -555,17 +556,17 @@ function bindEvents(state)
   state.elements.form.addEventListener('submit', (event) =>
   {
     event.preventDefault();
-    void state.controller.dispatch('saveDraft');
+    void state.store.dispatch(WorkflowActionKeys.SAVE_DRAFT);
   });
 
   state.elements.resetButton.addEventListener('click', () =>
   {
-    void state.controller.dispatch('resetDraft');
+    void state.store.dispatch(WorkflowActionKeys.RESET_DRAFT);
   });
 
   state.elements.removeButton.addEventListener('click', () =>
   {
-    void state.controller.dispatch('deleteSelection');
+    void state.store.dispatch(WorkflowActionKeys.DELETE_SELECTION);
   });
 }
 
@@ -584,19 +585,19 @@ async function bootstrapOutputManagementPage(documentRef = document)
     const api = await createApi();
     const elements = getPageElements(root);
     validatePageElements(elements);
-    const controller = createOutputManagementController(api);
+    const store = createOutputManagementStore(api);
     const state = {
       root,
       documentRef,
       elements,
-      controller,
+      store,
     };
 
-    controller.store.addStartListener(() => renderPage(state));
-    controller.store.addListener(() => renderPage(state));
+    store.addStartListener(() => renderPage(state));
+    store.addListener(() => renderPage(state));
     bindEvents(state);
     renderPage(state);
-    await controller.dispatch('loadSnapshot');
+    await store.dispatch(WorkflowActionKeys.LOAD_SNAPSHOT);
     renderPage(state);
     root.removeAttribute('aria-busy');
   }

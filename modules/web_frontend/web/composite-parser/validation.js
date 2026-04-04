@@ -6,13 +6,48 @@ import {
   parseCompositeExpression,
 } from '@modules/web_frontend/composite-parser/expression.js';
 
+/** @typedef {import('./types.js').AbstractParameterDescriptor} AbstractParameterDescriptor */
+/** @typedef {import('./types.js').CompositeEffectSpec} CompositeEffectSpec */
+/** @typedef {import('./types.js').StageSpec} StageSpec */
+
+/** @typedef {{ path: string, message: string }} ValidationIssue */
+
+/**
+ * @typedef {{
+ *   id?: string,
+ *   tags?: Array<string> | string,
+ *   stageKind?: string,
+ *   parameters?: Array<{ id?: string }>
+ * }} EffectDescriptor
+ */
+
+/**
+ * @typedef {{
+ *   id?: string,
+ *   tags: Array<string>,
+ *   tagsSet: Set<string>,
+ *   stageKind: string,
+ *   parameterMap: Map<string, { id?: string }>
+ * }} IndexedEffectDescriptor
+ */
+
+/** @typedef {{ valid: boolean, issues: Array<ValidationIssue> }} ValidationResult */
+
 const DeviceConstantIdentifiers = new Set(['ms_per_tick']);
 
+/**
+ * @param {unknown} value
+ * @returns {value is Record<string, unknown>}
+ */
 function isPlainObject(value)
 {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
+/**
+ * @param {Array<string> | string | null | undefined} tags
+ * @returns {Array<string>}
+ */
 function normalizeTagList(tags)
 {
   if (Array.isArray(tags))
@@ -28,21 +63,38 @@ function normalizeTagList(tags)
   return [];
 }
 
+/**
+ * @param {string} path
+ * @param {string} message
+ * @returns {ValidationIssue}
+ */
 function createIssue(path, message)
 {
   return { path, message };
 }
 
+/**
+ * @param {unknown} value
+ * @returns {value is { expr: string }}
+ */
 function isExpressionValue(value)
 {
   return isPlainObject(value) && typeof value.expr === 'string';
 }
 
+/**
+ * @param {unknown} value
+ * @returns {value is { ref: string }}
+ */
 function isRefValue(value)
 {
   return isPlainObject(value) && typeof value.ref === 'string';
 }
 
+/**
+ * @param {EffectDescriptor | null | undefined} effect
+ * @returns {string}
+ */
 function descriptorKind(effect)
 {
   if (typeof effect?.stageKind === 'string' && effect.stageKind.length > 0)
@@ -57,6 +109,13 @@ function descriptorKind(effect)
   return tags.includes('overlay') ? 'filter' : 'source';
 }
 
+/**
+ * @param {AbstractParameterDescriptor | unknown} parameter
+ * @param {Map<string, AbstractParameterDescriptor>} parameterById
+ * @param {Array<ValidationIssue>} issues
+ * @param {string} path
+ * @returns {void}
+ */
 function validateAbstractParameter(parameter, parameterById, issues, path)
 {
   if (!isPlainObject(parameter))
@@ -156,6 +215,14 @@ function validateAbstractParameter(parameter, parameterById, issues, path)
   }
 }
 
+/**
+ * @param {StageSpec | Record<string, unknown>} stage
+ * @param {string} path
+ * @param {Map<string, AbstractParameterDescriptor>} parameterById
+ * @param {IndexedEffectDescriptor | undefined} effect
+ * @param {Array<ValidationIssue>} issues
+ * @returns {void}
+ */
 function validateStageParameters(stage, path, parameterById, effect, issues)
 {
   if (!isPlainObject(stage.parameters))
@@ -227,8 +294,13 @@ function validateStageParameters(stage, path, parameterById, effect, issues)
   }
 }
 
+/**
+ * @param {Array<EffectDescriptor>=} effects
+ * @returns {Map<string, IndexedEffectDescriptor>}
+ */
 export function createEffectCatalogIndex(effects)
 {
+  /** @type {Map<string, IndexedEffectDescriptor>} */
   const effectsById = new Map();
 
   for (const effect of effects ?? [])
@@ -260,10 +332,17 @@ export function createEffectCatalogIndex(effects)
   return effectsById;
 }
 
+/**
+ * @param {CompositeEffectSpec | unknown} spec
+ * @param {{ effectsById?: Map<string, IndexedEffectDescriptor> }=} options
+ * @returns {ValidationResult}
+ */
 export function validateCompositeSpec(spec, options = {})
 {
+  /** @type {Array<ValidationIssue>} */
   const issues = [];
   const effectsById = options.effectsById instanceof Map ? options.effectsById : new Map();
+  /** @type {Map<string, AbstractParameterDescriptor>} */
   const parameterById = new Map();
 
   if (!isPlainObject(spec))
@@ -366,6 +445,11 @@ export function validateCompositeSpec(spec, options = {})
   };
 }
 
+/**
+ * @param {CompositeEffectSpec | unknown} spec
+ * @param {string} identifier
+ * @returns {boolean}
+ */
 export function compositeSpecUsesDeviceConstant(spec, identifier)
 {
   if (!Array.isArray(spec?.stages))

@@ -6,7 +6,7 @@ import {
   createManagementInvalidationChannel,
   publishManagementInvalidation,
 } from '../src/management/invalidation.js';
-import { createManagementWorkflowController } from '../src/management/workflowController.js';
+import { createManagementWorkflowController, WorkflowStore } from '../src/management/workflowController.js';
 
 function cloneValue(value)
 {
@@ -160,6 +160,20 @@ test('management workflow controller keeps cached hydration and an explicit empt
   assert.equal(harness.loadCount, 1);
 
   harness.controller.destroy();
+});
+
+test('management workflow controller compatibility factory returns the shared workflow store base class', () => {
+  const controller = createManagementWorkflowController({
+    loadSnapshot: async () => ({ entries: [] }),
+    getEntries: (snapshot) => snapshot?.entries ?? [],
+    createDraftForCreate: () => ({ id: '' }),
+    createDraftForSelection: ({ entry }) => ({ id: entry.id }),
+  });
+
+  assert.equal(controller instanceof WorkflowStore, true);
+  assert.equal(controller.store, controller);
+
+  controller.destroy();
 });
 
 test('management workflow controller resets drafts, reconciles save/delete, and refreshes on typed invalidation signals', async () => {

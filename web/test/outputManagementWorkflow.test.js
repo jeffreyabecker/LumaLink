@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { createOutputManagementController } from '@modules/web_frontend/settings/outputs/workflow.js';
+import { WorkflowActionKeys } from '@modules/web_frontend/workflow.js';
+import { createOutputManagementStore } from '@modules/web_frontend/settings/outputs/workflow.js';
 
 function createApi()
 {
@@ -67,43 +68,43 @@ function createApi()
 }
 
 test('output management workflow keeps the detail pane empty until the user selects or creates a record', async () => {
-  const controller = createOutputManagementController(createApi());
+  const store = createOutputManagementStore(createApi());
 
-  await controller.dispatch('loadSnapshot');
+  await store.dispatch(WorkflowActionKeys.LOAD_SNAPSHOT);
 
-  assert.equal(controller.state.mode, 'empty');
-  assert.equal(controller.state.selectionKey, '');
-  assert.equal(controller.state.draft, null);
-  assert.equal(controller.state.viewModel.outputs.length, 1);
+  assert.equal(store.state.mode, 'empty');
+  assert.equal(store.state.selectionKey, '');
+  assert.equal(store.state.draft, null);
+  assert.equal(store.state.viewModel.outputs.length, 1);
 
-  controller.destroy();
+  store.destroy();
 });
 
 test('output management workflow creates, selects, and saves output drafts through typed actions', async () => {
   const api = createApi();
-  const controller = createOutputManagementController(api);
+  const store = createOutputManagementStore(api);
 
-  await controller.dispatch('loadSnapshot');
-  controller.dispatch('startCreate', { type: 'print' });
+  await store.dispatch(WorkflowActionKeys.LOAD_SNAPSHOT);
+  store.dispatch(WorkflowActionKeys.START_CREATE, { type: 'print' });
 
-  assert.equal(controller.state.mode, 'create');
-  assert.equal(controller.state.draft.tp, 'print');
+  assert.equal(store.state.mode, 'create');
+  assert.equal(store.state.draft.tp, 'print');
 
-  controller.dispatch('patchDraft', {
+  store.dispatch(WorkflowActionKeys.PATCH_DRAFT, {
     id: 'out1',
     title: 'Output One',
     len: '24',
     en: true,
   });
 
-  await controller.dispatch('saveDraft');
+  await store.dispatch(WorkflowActionKeys.SAVE_DRAFT);
 
-  assert.equal(controller.state.selectionKey, 'out1');
-  assert.equal(controller.state.mode, 'edit');
-  assert.equal(controller.state.notice, "Added 'Output One'.");
+  assert.equal(store.state.selectionKey, 'out1');
+  assert.equal(store.state.mode, 'edit');
+  assert.equal(store.state.notice, "Added 'Output One'.");
   assert.deepEqual(api.calls, [
     ['add', { outputKey: 'out1', title: 'Output One', type: 'print', length: 24, config: { en: true } }],
   ]);
 
-  controller.destroy();
+  store.destroy();
 });

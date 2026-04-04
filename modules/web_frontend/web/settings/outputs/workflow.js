@@ -1,4 +1,4 @@
-import { createManagementWorkflowController } from '@shell/management/workflowController.js';
+import { createWorkflowStore } from '../../workflow.js';
 import {
   buildOutputPayload,
   createDraftForCapability,
@@ -86,9 +86,9 @@ export function buildCreateDraftForCapabilityCard(snapshot, card, seed = null)
   return ensureDraftIdentity(card.capability, createDraftForCapability(card.capability, seed), existingOutputs);
 }
 
-export function createOutputManagementController(api, options = {})
+export function createOutputManagementStore(api, options = {})
 {
-  return createManagementWorkflowController({
+  return createWorkflowStore({
     initialState: {
       viewModel: createEmptyOutputManagementViewModel(),
     },

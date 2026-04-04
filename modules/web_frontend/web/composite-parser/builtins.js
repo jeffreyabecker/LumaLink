@@ -1,4 +1,5 @@
 /** @typedef {import('./types.js').LookupChoice} LookupChoice */
+/** @typedef {{ choices?: Array<LookupChoice>, builtInType?: string }} LookupDescriptor */
 
 const BuiltInLookupChoices = Object.freeze({
   waveform: Object.freeze([
@@ -10,6 +11,10 @@ const BuiltInLookupChoices = Object.freeze({
   ]),
 });
 
+/**
+ * @param {LookupChoice} choice
+ * @returns {LookupChoice}
+ */
 function cloneChoice(choice)
 {
   return {
@@ -18,11 +23,18 @@ function cloneChoice(choice)
   };
 }
 
+/**
+ * @returns {Array<string>}
+ */
 export function listBuiltInLookupTypes()
 {
   return Object.keys(BuiltInLookupChoices);
 }
 
+/**
+ * @param {LookupDescriptor | null | undefined} descriptor
+ * @returns {Array<LookupChoice> | null}
+ */
 export function resolveLookupChoices(descriptor)
 {
   if (Array.isArray(descriptor?.choices))

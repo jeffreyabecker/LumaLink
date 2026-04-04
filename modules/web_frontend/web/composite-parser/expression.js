@@ -1,20 +1,69 @@
+/**
+ * @typedef {{ kind: 'number' | 'identifier' | '+' | '-' | '*' | '/' | '(' | ')' | ',', value: string }} ExpressionToken
+ */
+
+/**
+ * @typedef {{ type: 'number', value: number }} NumberExpressionNode
+ */
+
+/**
+ * @typedef {{ type: 'identifier', name: string }} IdentifierExpressionNode
+ */
+
+/**
+ * @typedef {{ type: 'unary', operator: '-', operand: ExpressionNode }} UnaryExpressionNode
+ */
+
+/**
+ * @typedef {{ type: 'binary', operator: '+' | '-' | '*' | '/', left: ExpressionNode, right: ExpressionNode }} BinaryExpressionNode
+ */
+
+/**
+ * @typedef {{ type: 'call', name: string, args: Array<ExpressionNode> }} CallExpressionNode
+ */
+
+/**
+ * @typedef {NumberExpressionNode | IdentifierExpressionNode | UnaryExpressionNode | BinaryExpressionNode | CallExpressionNode} ExpressionNode
+ */
+
+/**
+ * @typedef {Record<string, number>} ExpressionContext
+ */
+
+/**
+ * @param {string} character
+ * @returns {boolean}
+ */
 function isDigit(character)
 {
   return character >= '0' && character <= '9';
 }
 
+/**
+ * @param {string} character
+ * @returns {boolean}
+ */
 function isIdentifierStart(character)
 {
   return /[A-Za-z_]/.test(character);
 }
 
+/**
+ * @param {string} character
+ * @returns {boolean}
+ */
 function isIdentifierPart(character)
 {
   return /[A-Za-z0-9_]/.test(character);
 }
 
+/**
+ * @param {string} expression
+ * @returns {Array<ExpressionToken>}
+ */
 function tokenizeExpression(expression)
 {
+  /** @type {Array<ExpressionToken>} */
   const tokens = [];
   let index = 0;
 
@@ -90,12 +139,20 @@ function tokenizeExpression(expression)
 
 class ExpressionParser
 {
+  /**
+   * @param {Array<ExpressionToken>} tokens
+   */
   constructor(tokens)
   {
+    /** @type {Array<ExpressionToken>} */
     this.tokens = tokens;
+    /** @type {number} */
     this.index = 0;
   }
 
+  /**
+   * @returns {ExpressionNode}
+   */
   parse()
   {
     const expression = this.parseAdditive();
@@ -107,8 +164,12 @@ class ExpressionParser
     return expression;
   }
 
+  /**
+   * @returns {ExpressionNode}
+   */
   parseAdditive()
   {
+    /** @type {ExpressionNode} */
     let node = this.parseMultiplicative();
 
     while (this.match('+', '-'))
@@ -121,8 +182,12 @@ class ExpressionParser
     return node;
   }
 
+  /**
+   * @returns {ExpressionNode}
+   */
   parseMultiplicative()
   {
+    /** @type {ExpressionNode} */
     let node = this.parseUnary();
 
     while (this.match('*', '/'))
@@ -135,6 +200,9 @@ class ExpressionParser
     return node;
   }
 
+  /**
+   * @returns {ExpressionNode}
+   */
   parseUnary()
   {
     if (this.match('-'))
@@ -149,6 +217,9 @@ class ExpressionParser
     return this.parsePrimary();
   }
 
+  /**
+   * @returns {ExpressionNode}
+   */
   parsePrimary()
   {
     if (this.match('number'))
@@ -198,6 +269,10 @@ class ExpressionParser
     throw new Error('Expected a number, identifier, or parenthesized expression.');
   }
 
+  /**
+   * @param {...ExpressionToken['kind']} kinds
+   * @returns {boolean}
+   */
   match(...kinds)
   {
     if (!this.check(...kinds))
@@ -209,6 +284,10 @@ class ExpressionParser
     return true;
   }
 
+  /**
+   * @param {...ExpressionToken['kind']} kinds
+   * @returns {boolean}
+   */
   check(...kinds)
   {
     if (this.isAtEnd())
@@ -219,6 +298,11 @@ class ExpressionParser
     return kinds.includes(this.peek().kind);
   }
 
+  /**
+   * @param {ExpressionToken['kind']} kind
+   * @param {string} message
+   * @returns {ExpressionToken}
+   */
   consume(kind, message)
   {
     if (this.check(kind))
@@ -230,22 +314,36 @@ class ExpressionParser
     throw new Error(message);
   }
 
+  /**
+   * @returns {boolean}
+   */
   isAtEnd()
   {
     return this.index >= this.tokens.length;
   }
 
+  /**
+   * @returns {ExpressionToken}
+   */
   peek()
   {
     return this.tokens[this.index];
   }
 
+  /**
+   * @returns {ExpressionToken}
+   */
   previous()
   {
     return this.tokens[this.index - 1];
   }
 }
 
+/**
+ * @param {string} name
+ * @param {Array<number>} args
+ * @returns {number}
+ */
 function callBuiltIn(name, args)
 {
   switch (name)
@@ -287,6 +385,11 @@ function callBuiltIn(name, args)
   }
 }
 
+/**
+ * @param {ExpressionNode} node
+ * @param {ExpressionContext} context
+ * @returns {number}
+ */
 function evaluateExpressionNode(node, context)
 {
   switch (node.type)
@@ -328,6 +431,11 @@ function evaluateExpressionNode(node, context)
   }
 }
 
+/**
+ * @param {ExpressionNode} node
+ * @param {Set<string>} into
+ * @returns {void}
+ */
 function collectIdentifiers(node, into)
 {
   switch (node.type)
@@ -354,11 +462,19 @@ function collectIdentifiers(node, into)
   }
 }
 
+/**
+ * @param {string} expression
+ * @returns {ExpressionNode}
+ */
 export function parseCompositeExpression(expression)
 {
   return new ExpressionParser(tokenizeExpression(String(expression ?? ''))).parse();
 }
 
+/**
+ * @param {ExpressionNode} expressionTree
+ * @returns {Set<string>}
+ */
 export function collectExpressionIdentifiers(expressionTree)
 {
   const identifiers = new Set();
@@ -366,6 +482,11 @@ export function collectExpressionIdentifiers(expressionTree)
   return identifiers;
 }
 
+/**
+ * @param {string} expression
+ * @param {ExpressionContext=} context
+ * @returns {number}
+ */
 export function evaluateCompositeExpression(expression, context = {})
 {
   return evaluateExpressionNode(parseCompositeExpression(expression), context);
