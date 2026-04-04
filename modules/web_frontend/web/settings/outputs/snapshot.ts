@@ -1,12 +1,5 @@
-import {
-  readCachedOutputCapabilities,
-  writeCachedOutputCapabilities,
-} from '@modules/web_frontend/settings/outputs/capabilitiesCache';
-import {
-  buildOutputManagementViewModel,
-  buildOutputMutationPayload,
-  normalizeOutputDefinition,
-} from '@modules/web_frontend/settings/outputs/model';
+import { buildOutputManagementViewModel } from '@modules/web_frontend/settings/outputs/viewModel';
+import { normalizeOutputDefinition } from '@modules/web_frontend/settings/outputs/drafts';
 
 function buildCompanionSegmentsByOutputKey(segmentsOverviewSnapshot)
 {
@@ -25,9 +18,9 @@ function buildCompanionSegmentsByOutputKey(segmentsOverviewSnapshot)
     }
 
     const run = runs[0];
-  const outputKey = String(run?.outputKey || '').trim();
-  const physicalStart = Number(run?.pixelStart ?? -1);
-  const physicalLength = Number(run?.pixelLength ?? -1);
+    const outputKey = String(run?.outputKey || '').trim();
+    const physicalStart = Number(run?.pixelStart ?? -1);
+    const physicalLength = Number(run?.pixelLength ?? -1);
     if (!outputKey || physicalStart !== 0 || physicalLength < 0)
     {
       continue;
@@ -46,17 +39,9 @@ function buildCompanionSegmentsByOutputKey(segmentsOverviewSnapshot)
 
 export async function loadOutputManagementSnapshot(api)
 {
-  const cachedCapabilitiesSnapshot = readCachedOutputCapabilities();
-  const capabilitiesPromise = cachedCapabilitiesSnapshot
-    ? Promise.resolve(cachedCapabilitiesSnapshot)
-    : api.getRenderingOutputCapabilities().then((snapshot) => {
-      writeCachedOutputCapabilities(snapshot);
-      return snapshot;
-    });
-
   const [outputsSnapshot, capabilitiesSnapshot, hardwareSnapshot, segmentsOverviewSnapshot] = await Promise.all([
     api.getRenderingOutputs(),
-    capabilitiesPromise,
+    api.getRenderingOutputCapabilities(),
     api.getSystemHardware(),
     api.getRenderingSegmentsOverview(),
   ]);
@@ -82,15 +67,4 @@ export async function loadOutputManagementSnapshot(api)
     companionSegmentsByOutputKey,
     viewModel,
   };
-}
-
-export async function saveOutputDefinition(api, output)
-{
-  await api.addRenderingOutput({ output: buildOutputMutationPayload(output) });
-  return output;
-}
-
-export async function removeOutputDefinition(api, outputKey)
-{
-  await api.removeRenderingOutput({ outputKey });
 }

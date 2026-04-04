@@ -3,29 +3,23 @@ import {
   buildOutputPayload,
   createDraftForCapability,
   ensureDraftIdentity,
+} from '@modules/web_frontend/settings/outputs/drafts';
+import {
   getCapabilityTitle,
   projectCapabilityFields,
-} from '@modules/web_frontend/settings/outputs/model';
+} from '@modules/web_frontend/settings/outputs/capabilities';
 import {
-  loadOutputManagementSnapshot,
+  createEmptyOutputManagementViewModel,
+} from '@modules/web_frontend/settings/outputs/viewModel';
+import {
   removeOutputDefinition,
   saveOutputDefinition,
-} from '@modules/web_frontend/settings/outputs/service';
+} from '@modules/web_frontend/settings/outputs/commands';
+import {
+  loadOutputManagementSnapshot,
+} from '@modules/web_frontend/settings/outputs/snapshot';
 
-export function createEmptyOutputManagementViewModel()
-{
-  return {
-    stateVersion: 0,
-    capabilityVersion: 0,
-    hardwareStateVersion: 0,
-    outputs: [],
-    capabilityCards: [],
-    supportedCount: 0,
-    configuredCount: 0,
-  };
-}
-
-export function findOutputCapabilityCard(snapshot, type)
+function findOutputCapabilityCard(snapshot, type)
 {
   const source = Array.isArray(snapshot?.viewModel?.capabilityCards)
     ? snapshot.viewModel.capabilityCards
@@ -36,7 +30,7 @@ export function findOutputCapabilityCard(snapshot, type)
   return source.find((card) => card?.type === String(type || '').trim()) ?? null;
 }
 
-export function getSelectedOutputEntry(snapshot, selectionKey)
+function getSelectedOutputEntry(snapshot, selectionKey)
 {
   const key = String(selectionKey || '').trim();
   if (!key)
@@ -53,12 +47,12 @@ export function getSelectedOutputEntry(snapshot, selectionKey)
   return outputs.find((entry) => entry?.key === key) ?? null;
 }
 
-export function resolveDraftCapabilityType(draft = {})
+function resolveDraftCapabilityType(draft = {})
 {
-  return String(draft?.type || draft?.tp || draft?.drv || '').trim();
+  return String(draft?.type || '').trim();
 }
 
-export function resolvePreferredOutputCapabilityCard(snapshot, preferredType = '')
+function resolvePreferredOutputCapabilityCard(snapshot, preferredType = '')
 {
   const preferred = findOutputCapabilityCard(snapshot, preferredType);
   if (preferred)
@@ -75,7 +69,7 @@ export function resolvePreferredOutputCapabilityCard(snapshot, preferredType = '
     ?? null;
 }
 
-export function buildCreateDraftForCapabilityCard(snapshot, card, seed = null)
+function createDraftForCapabilityCard(snapshot, card, seed = null)
 {
   if (!card?.capability)
   {
@@ -105,11 +99,11 @@ export function createOutputManagementStore(api, options = {})
         ?? '';
       const card = resolvePreferredOutputCapabilityCard(snapshot, preferredType);
       const seed = payload?.seed && typeof payload.seed === 'object' ? payload.seed : null;
-      return buildCreateDraftForCapabilityCard(snapshot, card, seed);
+      return createDraftForCapabilityCard(snapshot, card, seed);
     },
     rebaseCreateDraft: ({ draft, snapshot }) => {
       const card = resolvePreferredOutputCapabilityCard(snapshot, resolveDraftCapabilityType(draft));
-      return buildCreateDraftForCapabilityCard(snapshot, card, draft);
+      return createDraftForCapabilityCard(snapshot, card, draft);
     },
     createDraftForSelection: ({ entry, snapshot }) => {
       if (!entry?.capability)
@@ -128,7 +122,7 @@ export function createOutputManagementStore(api, options = {})
       }
 
       const payload = buildOutputPayload(projectCapabilityFields(card.capability), draft ?? {});
-      const nextId = String(payload.id || payload.outputKey || draft?.id || '').trim();
+      const nextId = String(payload.id || draft?.id || '').trim();
       payload.title = String(draft?.title || nextId || getCapabilityTitle(card.capability)).trim();
 
       await saveOutputDefinition(api, payload);

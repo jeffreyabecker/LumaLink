@@ -1,4 +1,14 @@
+import type {
+  GeneratedApiClient,
+  GlobalLightSnapshot,
+} from '../api/generated-client';
+
 import { createChromeSnapshot } from './chromeSnapshot';
+
+type ShellChromeTransport = Pick<
+  GeneratedApiClient,
+  'getSystemRuntimeStatus' | 'getSystemGlobalLight' | 'setSystemGlobalLightPower' | 'setSystemGlobalBrightness'
+>;
 
 function createFallbackGlobalLight(state)
 {
@@ -14,6 +24,12 @@ function createFallbackGlobalLight(state)
 
 export class ShellChromeService
 {
+  api: ShellChromeTransport;
+  cache: {
+    readGlobalLight: () => GlobalLightSnapshot | null;
+    writeGlobalLight: (snapshot: GlobalLightSnapshot) => boolean;
+  } | null;
+
   constructor({ api, cache } = {})
   {
     this.api = api;
@@ -24,8 +40,8 @@ export class ShellChromeService
   {
     const cachedGlobalLight = this.cache?.readGlobalLight() ?? null;
     const [runtimeResult, globalLightResult] = await Promise.allSettled([
-      this.api.getRuntimeStatus(),
-      this.api.getGlobalLight(),
+      this.api.getSystemRuntimeStatus(),
+      this.api.getSystemGlobalLight(),
     ]);
 
     const liveGlobalLight = globalLightResult.status === 'fulfilled' ? globalLightResult.value : null;
@@ -46,13 +62,13 @@ export class ShellChromeService
 
   async setGlobalPower(nextPower, state)
   {
-    await this.api.setGlobalPower(nextPower);
+    await this.api.setSystemGlobalLightPower({ state: nextPower });
     return this.readChromeSnapshot(state);
   }
 
   async setGlobalBrightness(brightness, state)
   {
-    await this.api.setGlobalBrightness(brightness);
+    await this.api.setSystemGlobalBrightness({ brightness });
     return this.readChromeSnapshot(state);
   }
 }

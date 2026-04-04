@@ -1,6 +1,22 @@
-import type { OutputCapabilitiesResponse } from '../../../web/src/api/generated-client';
+import type {
+	EffectCatalogResponse,
+	GeneratedApiClient,
+	HardwareSnapshotResponse,
+	MutationEnvelope,
+	OutputCapabilitiesResponse,
+	OutputDefinition,
+	PaletteCatalogResponse,
+	PresetKeysResponse,
+	PresetMutationResponse,
+	PresetValueResponse,
+	SegmentDefinition,
+	SegmentStatesResponse,
+	SegmentsOverviewResponse,
+	OutputsResponse,
+	UpsertRenderingSegmentStateRequest,
+} from '@shell/api/generated-client';
 
-import { StorageCache } from '../../../web/src/storageCache';
+import { StorageCache } from '@shell/storageCache';
 
 /**
  * Centralized frontend data seam for management pages.
@@ -13,15 +29,10 @@ import { StorageCache } from '../../../web/src/storageCache';
  * draft creation, or workflow rules.
  */
 
-export const FrontendDataCacheKeys = Object.freeze({
-	OUTPUT_CAPABILITIES: 'outputs.capabilities',
-	PALETTE_MANAGEMENT: 'palettes.management',
-	SCENE_MANAGEMENT: 'scenes.management',
-});
-
 const DefaultOutputCapabilitiesCacheTtlMs = 12 * 60 * 60 * 1000;
 const DefaultPaletteManagementCacheTtlMs = 24 * 60 * 60 * 1000;
 const DefaultSceneManagementCacheTtlMs = 24 * 60 * 60 * 1000;
+const StaticFrontendSnapshotCacheTtlMs = 100 * 365 * 24 * 60 * 60 * 1000;
 
 /**
  * Browser-authored management snapshots still live outside the generated transport surface.
@@ -30,7 +41,31 @@ export interface FrontendPaletteRecord
 {
 	id: string;
 	displayName: string;
-	stops: string;
+	stops: FrontendPaletteStop[];
+}
+
+export interface FrontendPaletteStop
+{
+	index: number;
+	color: string; // hex RGBW16
+}
+
+export function serializeFrontendPaletteStopsForBackend(stops: FrontendPaletteStop[]): string
+{
+	return stops.map((stop) => {
+		const index = Number.isFinite(stop?.index) ? Math.trunc(stop.index) : 0;
+		const color = String(stop?.color ?? '').trim().replace(/^#/, '').toUpperCase();
+		return `${index},${color}`;
+	}).join('|');
+}
+
+export function serializeFrontendPaletteRecordForBackend(record: FrontendPaletteRecord)
+{
+	return {
+		id: record.id,
+		displayName: record.displayName,
+		stops: serializeFrontendPaletteStopsForBackend(record.stops),
+	};
 }
 
 export interface FrontendPaletteCuration
@@ -68,369 +103,419 @@ export interface SceneManagementSnapshot
 	curation: FrontendSceneCuration;
 }
 
-interface FrontendDataCacheDefinition<TSnapshot>
+type FrontendTransportApi = Pick<
+	GeneratedApiClient,
+	| 'getSystemHardware'
+	| 'getEffectCatalog'
+	| 'getPaletteCatalog'
+	| 'getPresetKeys'
+	| 'getPresetValue'
+	| 'setPresetValue'
+	| 'removePresetValue'
+	| 'getRenderingOutputs'
+	| 'getRenderingOutputCapabilities'
+	| 'addRenderingOutput'
+	| 'removeRenderingOutput'
+	| 'getRenderingSegmentsOverview'
+	| 'getRenderingSegmentStates'
+	| 'addRenderingSegmentDefinition'
+	| 'removeRenderingSegmentDefinition'
+	| 'upsertRenderingSegmentState'
+	| 'removeRenderingSegmentState'
+	| 'applyRenderingDraft'
+	| 'discardRenderingDraft'
+>;
+
+interface FrontendDataApiOptions
 {
-	name: string;
-	keyPrefix: string;
-	entryKey: string;
-	ttlMs: number;
+	storage?: Storage | null;
+	getCurrentTime?: () => number;
 }
 
-type FrontendDataCacheAdapter<TSnapshot> = {
-	name: string;
-	keyPrefix: string;
-	entryKey: string;
-	ttlMs: number;
-	read: (storageOverride?: Storage | null | undefined) => TSnapshot | null;
-	write: (snapshot: TSnapshot, storageOverride?: Storage | null | undefined) => boolean;
-	delete: (storageOverride?: Storage | null | undefined) => boolean;
-	clear: (storageOverride?: Storage | null | undefined) => boolean;
-};
+interface RenderingOutputCapabilitiesOptions
+{
+	useCache?: boolean;
+	force?: boolean;
+}
+
+interface RenderingOutputsOptions
+{
+	useStorage?: boolean;
+	force?: boolean;
+}
 
 function defaultNow()
 {
 	return Date.now();
 }
 
-function validateRawApi(rawApi)
-{
-	if (!rawApi || typeof rawApi !== 'object')
-	{
-		throw new TypeError('FrontendDataApi requires a raw API object.');
-	}
-}
-
-function validateCacheName(name)
-{
-	const normalized = String(name || '').trim();
-if (!normalized)
-	{
-		throw new TypeError('FrontendDataApi cache name must be a non-empty string.');
-	}
-
-	return normalized;
-}
-
-function validateCacheConfig(config)
-{
-	if (!config || typeof config !== 'object')
-	{
-		throw new TypeError('FrontendDataApi cache config must be an object.');
-	}
-
-	if (typeof config.keyPrefix !== 'string' || config.keyPrefix.trim().length === 0)
-	{
-		throw new TypeError('FrontendDataApi cache config requires keyPrefix.');
-	}
-
-	if (typeof config.entryKey !== 'string' || config.entryKey.trim().length === 0)
-	{
-		throw new TypeError('FrontendDataApi cache config requires entryKey.');
-	}
-}
-
-function createCacheAdapter<TSnapshot>(storage, getCurrentTime, config: FrontendDataCacheDefinition<TSnapshot> & { name: string }): FrontendDataCacheAdapter<TSnapshot>
-{
-	validateCacheConfig(config);
-
-	const cache = new StorageCache<TSnapshot>(storage, config.keyPrefix, {
-		ttlMs: config.ttlMs,
-		getCurrentTime,
-	});
-
-	return {
-		name: config.name,
-		keyPrefix: config.keyPrefix,
-		entryKey: config.entryKey,
-		ttlMs: config.ttlMs,
-		read(storageOverride = storage)
-		{
-			return cache.get(config.entryKey);
-		},
-		write(snapshot, storageOverride = storage)
-		{
-			if (storageOverride !== storage)
-			{
-				return new StorageCache<TSnapshot>(storageOverride, config.keyPrefix, {
-					ttlMs: config.ttlMs,
-					getCurrentTime,
-				}).set(config.entryKey, snapshot);
-			}
-
-			return cache.set(config.entryKey, snapshot);
-		},
-		delete(storageOverride = storage)
-		{
-			if (storageOverride !== storage)
-			{
-				return new StorageCache<TSnapshot>(storageOverride, config.keyPrefix, {
-					ttlMs: config.ttlMs,
-					getCurrentTime,
-				}).delete(config.entryKey);
-			}
-
-			return cache.delete(config.entryKey);
-		},
-		clear(storageOverride = storage)
-		{
-			if (storageOverride !== storage)
-			{
-				return new StorageCache<TSnapshot>(storageOverride, config.keyPrefix, {
-					ttlMs: config.ttlMs,
-					getCurrentTime,
-				}).clear();
-			}
-
-			return cache.clear();
-		},
-	};
-}
-
-export function createDefaultFrontendDataCacheDefinitions(): Array<
-	| FrontendDataCacheDefinition<OutputCapabilitiesResponse>
-	| FrontendDataCacheDefinition<PaletteManagementSnapshot>
-	| FrontendDataCacheDefinition<SceneManagementSnapshot>
->
-{
-	return [
-		{
-			name: FrontendDataCacheKeys.OUTPUT_CAPABILITIES,
-			keyPrefix: 'picoled:settings:outputs',
-			entryKey: 'capabilities:v1',
-			ttlMs: DefaultOutputCapabilitiesCacheTtlMs,
-		},
-		{
-			name: FrontendDataCacheKeys.PALETTE_MANAGEMENT,
-			keyPrefix: 'picoled:settings:palettes',
-			entryKey: 'snapshot:v1',
-			ttlMs: DefaultPaletteManagementCacheTtlMs,
-		},
-		{
-			name: FrontendDataCacheKeys.SCENE_MANAGEMENT,
-			keyPrefix: 'picoled:settings:scenes',
-			entryKey: 'snapshot:v1',
-			ttlMs: DefaultSceneManagementCacheTtlMs,
-		},
-	];
-}
-
 export class FrontendDataApi
 {
-	constructor(rawApi, options = {})
-	{
-		validateRawApi(rawApi);
+	private rawApi: FrontendTransportApi;
+	private storage: Storage | null;
+	private getCurrentTime: () => number;
+	private cachedSystemHardware: HardwareSnapshotResponse | null;
+	private cachedEffectCatalog: EffectCatalogResponse | null;
+	private cachedPaletteCatalog: PaletteCatalogResponse | null;
+	private systemHardwareStorage: StorageCache<HardwareSnapshotResponse>;
+	private effectCatalogStorage: StorageCache<EffectCatalogResponse>;
+	private paletteCatalogStorage: StorageCache<PaletteCatalogResponse>;
+	private renderingOutputsStorage: StorageCache<OutputsResponse>;
+	private outputCapabilitiesStorage: StorageCache<OutputCapabilitiesResponse>;
+	private paletteManagementStorage: StorageCache<PaletteManagementSnapshot>;
+	private sceneManagementStorage: StorageCache<SceneManagementSnapshot>;
 
+	constructor(rawApi: FrontendTransportApi, options: FrontendDataApiOptions = {})
+	{
 		this.rawApi = rawApi;
 		this.storage = options.storage ?? globalThis.localStorage;
-		this.getCurrentTime = typeof options.getCurrentTime === 'function' ? options.getCurrentTime : defaultNow;
-		this.caches = new Map();
+		this.getCurrentTime = options.getCurrentTime ?? defaultNow;
+		this.cachedSystemHardware = null;
+		this.cachedEffectCatalog = null;
+		this.cachedPaletteCatalog = null;
 
-		const cacheDefinitions = Array.isArray(options.cacheDefinitions)
-			? options.cacheDefinitions
-			: createDefaultFrontendDataCacheDefinitions();
+		this.systemHardwareStorage = new StorageCache<HardwareSnapshotResponse>(this.storage, 'picoled:static:system-hardware', {
+			ttlMs: StaticFrontendSnapshotCacheTtlMs,
+			getCurrentTime: this.getCurrentTime,
+		});
 
-		cacheDefinitions.forEach((definition) => {
-			this.registerCache(definition.name, definition);
+		this.effectCatalogStorage = new StorageCache<EffectCatalogResponse>(this.storage, 'picoled:static:effect-catalog', {
+			ttlMs: StaticFrontendSnapshotCacheTtlMs,
+			getCurrentTime: this.getCurrentTime,
+		});
+
+		this.paletteCatalogStorage = new StorageCache<PaletteCatalogResponse>(this.storage, 'picoled:static:palette-catalog', {
+			ttlMs: StaticFrontendSnapshotCacheTtlMs,
+			getCurrentTime: this.getCurrentTime,
+		});
+
+		this.renderingOutputsStorage = new StorageCache<OutputsResponse>(this.storage, 'picoled:settings:outputs', {
+			ttlMs: DefaultOutputCapabilitiesCacheTtlMs,
+			getCurrentTime: this.getCurrentTime,
+		});
+
+		this.outputCapabilitiesStorage = new StorageCache<OutputCapabilitiesResponse>(this.storage, 'picoled:settings:outputs', {
+			ttlMs: DefaultOutputCapabilitiesCacheTtlMs,
+			getCurrentTime: this.getCurrentTime,
+		});
+
+		this.paletteManagementStorage = new StorageCache<PaletteManagementSnapshot>(this.storage, 'picoled:settings:palettes', {
+			ttlMs: DefaultPaletteManagementCacheTtlMs,
+			getCurrentTime: this.getCurrentTime,
+		});
+
+		this.sceneManagementStorage = new StorageCache<SceneManagementSnapshot>(this.storage, 'picoled:settings:scenes', {
+			ttlMs: DefaultSceneManagementCacheTtlMs,
+			getCurrentTime: this.getCurrentTime,
 		});
 	}
 
-	registerCache(name, config)
+	private readStoredSystemHardware()
 	{
-		const normalizedName = validateCacheName(name);
-		const adapter = createCacheAdapter(this.storage, this.getCurrentTime, {
-			...config,
-			name: normalizedName,
-		});
-		this.caches.set(normalizedName, adapter);
-		return adapter;
+		return this.systemHardwareStorage.get('snapshot:v1');
 	}
 
-	hasCache(name)
+	private writeStoredSystemHardware(snapshot: HardwareSnapshotResponse)
 	{
-		return this.caches.has(validateCacheName(name));
+		this.cachedSystemHardware = snapshot;
+		return this.systemHardwareStorage.set('snapshot:v1', snapshot);
 	}
 
-	getCache(name)
+	private readStoredEffectCatalog()
 	{
-		const normalizedName = validateCacheName(name);
-		const cache = this.caches.get(normalizedName);
-		if (!cache)
+		return this.effectCatalogStorage.get('snapshot:v1');
+	}
+
+	private writeStoredEffectCatalog(snapshot: EffectCatalogResponse)
+	{
+		this.cachedEffectCatalog = snapshot;
+		return this.effectCatalogStorage.set('snapshot:v1', snapshot);
+	}
+
+	private readStoredPaletteCatalog()
+	{
+		return this.paletteCatalogStorage.get('snapshot:v1');
+	}
+
+	private writeStoredPaletteCatalog(snapshot: PaletteCatalogResponse)
+	{
+		this.cachedPaletteCatalog = snapshot;
+		return this.paletteCatalogStorage.set('snapshot:v1', snapshot);
+	}
+
+	private readStoredRenderingOutputs()
+	{
+		return this.renderingOutputsStorage.get('outputs:v1');
+	}
+
+	private writeStoredRenderingOutputs(snapshot: OutputsResponse)
+	{
+		return this.renderingOutputsStorage.set('outputs:v1', snapshot);
+	}
+
+	private deleteStoredRenderingOutputs()
+	{
+		return this.renderingOutputsStorage.delete('outputs:v1');
+	}
+
+	private clearStoredRenderingOutputs()
+	{
+		return this.renderingOutputsStorage.clear();
+	}
+
+	private readStoredOutputCapabilities()
+	{
+		return this.outputCapabilitiesStorage.get('capabilities:v1');
+	}
+
+	private writeStoredOutputCapabilities(snapshot: OutputCapabilitiesResponse)
+	{
+		return this.outputCapabilitiesStorage.set('capabilities:v1', snapshot);
+	}
+
+	private deleteStoredOutputCapabilities()
+	{
+		return this.outputCapabilitiesStorage.delete('capabilities:v1');
+	}
+
+	private clearStoredOutputCapabilities()
+	{
+		return this.outputCapabilitiesStorage.clear();
+	}
+
+	private readStoredPaletteManagement()
+	{
+		return this.paletteManagementStorage.get('snapshot:v1');
+	}
+
+	private writeStoredPaletteManagement(snapshot: PaletteManagementSnapshot)
+	{
+		return this.paletteManagementStorage.set('snapshot:v1', snapshot);
+	}
+
+	private deleteStoredPaletteManagement()
+	{
+		return this.paletteManagementStorage.delete('snapshot:v1');
+	}
+
+	private clearStoredPaletteManagement()
+	{
+		return this.paletteManagementStorage.clear();
+	}
+
+	private readStoredSceneManagement()
+	{
+		return this.sceneManagementStorage.get('snapshot:v1');
+	}
+
+	private writeStoredSceneManagement(snapshot: SceneManagementSnapshot)
+	{
+		return this.sceneManagementStorage.set('snapshot:v1', snapshot);
+	}
+
+	private deleteStoredSceneManagement()
+	{
+		return this.sceneManagementStorage.delete('snapshot:v1');
+	}
+
+	private clearStoredSceneManagement()
+	{
+		return this.sceneManagementStorage.clear();
+	}
+
+	private async refreshStoredRenderingOutputs(): Promise<OutputsResponse>
+	{
+		const snapshot = await this.rawApi.getRenderingOutputs();
+		this.writeStoredRenderingOutputs(snapshot);
+		return snapshot;
+	}
+
+	async getSystemHardware(): Promise<HardwareSnapshotResponse>
+	{
+		if (this.cachedSystemHardware)
 		{
-			throw new Error(`FrontendDataApi cache '${normalizedName}' is not registered.`);
+			return this.cachedSystemHardware;
 		}
 
-		return cache;
-	}
-
-	readCache(name)
-	{
-		return this.getCache(name).read();
-	}
-
-	writeCache(name, snapshot)
-	{
-		return this.getCache(name).write(snapshot);
-	}
-
-	deleteCache(name)
-	{
-		return this.getCache(name).delete();
-	}
-
-	clearCache(name)
-	{
-		return this.getCache(name).clear();
-	}
-
-	async readThroughCache(name, loader, options = {})
-	{
-		if (typeof loader !== 'function')
+		const storedSnapshot = this.readStoredSystemHardware();
+		if (storedSnapshot)
 		{
-			throw new TypeError('FrontendDataApi.readThroughCache requires a loader function.');
+			this.cachedSystemHardware = storedSnapshot;
+			return storedSnapshot;
 		}
 
-		const force = options.force === true;
-		if (!force)
+		const liveSnapshot = await this.rawApi.getSystemHardware();
+		this.writeStoredSystemHardware(liveSnapshot);
+		return liveSnapshot;
+	}
+
+	async getEffectCatalog(): Promise<EffectCatalogResponse>
+	{
+		if (this.cachedEffectCatalog)
 		{
-			const cachedSnapshot = this.readCache(name);
-			if (cachedSnapshot)
+			return this.cachedEffectCatalog;
+		}
+
+		const storedSnapshot = this.readStoredEffectCatalog();
+		if (storedSnapshot)
+		{
+			this.cachedEffectCatalog = storedSnapshot;
+			return storedSnapshot;
+		}
+
+		const liveSnapshot = await this.rawApi.getEffectCatalog();
+		this.writeStoredEffectCatalog(liveSnapshot);
+		return liveSnapshot;
+	}
+
+	async getPaletteCatalog(): Promise<PaletteCatalogResponse>
+	{
+		if (this.cachedPaletteCatalog)
+		{
+			return this.cachedPaletteCatalog;
+		}
+
+		const storedSnapshot = this.readStoredPaletteCatalog();
+		if (storedSnapshot)
+		{
+			this.cachedPaletteCatalog = storedSnapshot;
+			return storedSnapshot;
+		}
+
+		const liveSnapshot = await this.rawApi.getPaletteCatalog();
+		this.writeStoredPaletteCatalog(liveSnapshot);
+		return liveSnapshot;
+	}
+
+	async getPresetKeys(startsWith: string | undefined): Promise<PresetKeysResponse>
+	{
+		return await this.rawApi.getPresetKeys({ startsWith });
+	}
+
+	async getPresetValue(presetKey: string): Promise<PresetValueResponse>
+	{
+		return await this.rawApi.getPresetValue({ presetKey });
+	}
+
+	async setPresetValue(key: string, value: unknown): Promise<PresetMutationResponse>
+	{
+		return await this.rawApi.setPresetValue({ key, value });
+	}
+
+	async removePresetValue(key: string): Promise<PresetMutationResponse>
+	{
+		return await this.rawApi.removePresetValue({ key });
+	}
+
+	async getRenderingOutputs(options: RenderingOutputsOptions = {}): Promise<OutputsResponse>
+	{
+		if (options.useStorage !== false && options.force !== true)
+		{
+			const storedSnapshot = this.readStoredRenderingOutputs();
+			if (storedSnapshot)
 			{
-				return {
-					snapshot: cachedSnapshot,
-					source: 'cache',
-				};
+				return storedSnapshot;
 			}
 		}
 
-		const liveSnapshot = await loader();
-		if (options.write !== false)
-		{
-			this.writeCache(name, liveSnapshot);
-		}
-
-		return {
-			snapshot: liveSnapshot,
-			source: 'live',
-		};
+		return await this.refreshStoredRenderingOutputs();
 	}
 
-	invoke(operation, payload)
-	{
-		const method = this.rawApi?.[operation];
-		if (typeof method !== 'function')
-		{
-			throw new Error(`FrontendDataApi raw operation '${operation}' is not available.`);
-		}
-
-		return payload === undefined ? method.call(this.rawApi) : method.call(this.rawApi, payload);
-	}
-
-	getSystemHardware()
-	{
-		return this.invoke('getSystemHardware');
-	}
-
-	getEffectCatalog()
-	{
-		return this.invoke('getEffectCatalog');
-	}
-
-	getPaletteCatalog()
-	{
-		return this.invoke('getPaletteCatalog');
-	}
-
-	getPresetKeys(startsWith)
-	{
-		return this.invoke('getPresetKeys', { startsWith });
-	}
-
-	getPresetValue(presetKey)
-	{
-		return this.invoke('getPresetValue', { presetKey });
-	}
-
-	setPresetValue(key, value)
-	{
-		return this.invoke('setPresetValue', { key, value });
-	}
-
-	removePresetValue(key)
-	{
-		return this.invoke('removePresetValue', { key });
-	}
-
-	getRenderingOutputs()
-	{
-		return this.invoke('getRenderingOutputs');
-	}
-
-	getRenderingOutputCapabilities(options = {})
+	async getRenderingOutputCapabilities(options: RenderingOutputCapabilitiesOptions = {}): Promise<OutputCapabilitiesResponse>
 	{
 		if (options.useCache === false)
 		{
-			return this.invoke('getRenderingOutputCapabilities');
+			return await this.rawApi.getRenderingOutputCapabilities();
 		}
 
-		return this.readThroughCache(
-			FrontendDataCacheKeys.OUTPUT_CAPABILITIES,
-			() => this.invoke('getRenderingOutputCapabilities'),
-			{ force: options.force === true }
-		).then((result) => result.snapshot);
+		if (options.force !== true)
+		{
+			const cachedSnapshot = this.readStoredOutputCapabilities();
+			if (cachedSnapshot)
+			{
+				return cachedSnapshot;
+			}
+		}
+
+		const liveSnapshot = await this.rawApi.getRenderingOutputCapabilities();
+		this.writeStoredOutputCapabilities(liveSnapshot);
+		return liveSnapshot;
 	}
 
-	addRenderingOutput(output)
+	async addRenderingOutput(output: OutputDefinition): Promise<MutationEnvelope>
 	{
-		return this.invoke('addRenderingOutput', { output });
+		const response = await this.rawApi.addRenderingOutput({ output });
+
+		try
+		{
+			await this.refreshStoredRenderingOutputs();
+		}
+		catch
+		{
+			this.deleteStoredRenderingOutputs();
+		}
+
+		return response;
 	}
 
-	removeRenderingOutput(outputKey)
+	async removeRenderingOutput(outputKey: string): Promise<MutationEnvelope>
 	{
-		return this.invoke('removeRenderingOutput', { outputKey });
+		const response = await this.rawApi.removeRenderingOutput({ outputKey });
+
+		try
+		{
+			await this.refreshStoredRenderingOutputs();
+		}
+		catch
+		{
+			this.deleteStoredRenderingOutputs();
+		}
+
+		return response;
 	}
 
-	getRenderingSegmentsOverview()
+	async getRenderingSegmentsOverview(): Promise<SegmentsOverviewResponse>
 	{
-		return this.invoke('getRenderingSegmentsOverview');
+		return await this.rawApi.getRenderingSegmentsOverview();
 	}
 
-	getRenderingSegmentStates()
+	async getRenderingSegmentStates(): Promise<SegmentStatesResponse>
 	{
-		return this.invoke('getRenderingSegmentStates');
+		return await this.rawApi.getRenderingSegmentStates();
 	}
 
-	addRenderingSegmentDefinition(segment)
+	async addRenderingSegmentDefinition(segment: SegmentDefinition): Promise<MutationEnvelope>
 	{
-		return this.invoke('addRenderingSegmentDefinition', { segment });
+		return await this.rawApi.addRenderingSegmentDefinition({ segment });
 	}
 
-	removeRenderingSegmentDefinition(segmentKey)
+	async removeRenderingSegmentDefinition(segmentKey: string): Promise<MutationEnvelope>
 	{
-		return this.invoke('removeRenderingSegmentDefinition', { segmentKey });
+		return await this.rawApi.removeRenderingSegmentDefinition({ segmentKey });
 	}
 
-	upsertRenderingSegmentState(payload)
+	async upsertRenderingSegmentState(payload: UpsertRenderingSegmentStateRequest): Promise<MutationEnvelope>
 	{
-		return this.invoke('upsertRenderingSegmentState', payload);
+		return await this.rawApi.upsertRenderingSegmentState(payload);
 	}
 
-	removeRenderingSegmentState(segmentKey)
+	async removeRenderingSegmentState(segmentKey: string): Promise<MutationEnvelope>
 	{
-		return this.invoke('removeRenderingSegmentState', { segmentKey });
+		return await this.rawApi.removeRenderingSegmentState({ segmentKey });
 	}
 
-	applyRenderingDraft()
+	async applyRenderingDraft(): Promise<MutationEnvelope>
 	{
-		return this.invoke('applyRenderingDraft');
+		return await this.rawApi.applyRenderingDraft();
 	}
 
-	discardRenderingDraft()
+	async discardRenderingDraft(): Promise<MutationEnvelope>
 	{
-		return this.invoke('discardRenderingDraft');
+		return await this.rawApi.discardRenderingDraft();
 	}
 }
 
-export function createFrontendDataApi(rawApi, options = {})
+export function createFrontendDataApi(rawApi: FrontendTransportApi, options: FrontendDataApiOptions = {})
 {
 	return new FrontendDataApi(rawApi, options);
 }

@@ -65,17 +65,17 @@ test('classifyCapabilityAvailability distinguishes unsupported and unavailable r
 test('projectCapabilityFields preserves required flags and const projections', () => {
   const fields = projectCapabilityFields(createCapability());
 
-  assert.deepEqual(fields.map((field) => field.key), ['id', 'tp', 'len', 'en']);
+  assert.deepEqual(fields.map((field) => field.key), ['id', 'type', 'length', 'en']);
   assert.equal(fields.find((field) => field.key === 'id')?.description, 'Output key');
-  assert.equal(fields.find((field) => field.key === 'tp')?.constValue, 'print');
-  assert.equal(fields.find((field) => field.key === 'len')?.required, true);
+  assert.equal(fields.find((field) => field.key === 'type')?.constValue, 'print');
+  assert.equal(fields.find((field) => field.key === 'length')?.required, true);
   assert.equal(fields.find((field) => field.key === 'en')?.description, 'Toggle en.');
 });
 
 test('getVisibleCapabilityFields omits hidden identity and type fields', () => {
   const fields = getVisibleCapabilityFields(createCapability());
 
-  assert.deepEqual(fields.map((field) => field.key), ['len', 'en']);
+  assert.deepEqual(fields.map((field) => field.key), ['length', 'en']);
 });
 
 test('getCapabilityTitle prefers schema titles and falls back to the type label', () => {
@@ -88,8 +88,8 @@ test('createDraftForCapability seeds const and typed defaults', () => {
 
   assert.deepEqual(draft, {
     id: '',
-    tp: 'print',
-    len: 1,
+    type: 'print',
+    length: 1,
     en: false,
   });
 });
@@ -98,13 +98,13 @@ test('ensureDraftIdentity preserves existing ids and auto-generates new ids by t
   const capability = createCapability();
 
   assert.deepEqual(
-    ensureDraftIdentity(capability, { id: 'existing-output', tp: 'print' }, []),
-    { id: 'existing-output', title: 'existing-output', tp: 'print' }
+    ensureDraftIdentity(capability, { id: 'existing-output', type: 'print' }, []),
+    { id: 'existing-output', title: 'existing-output', type: 'print' }
   );
 
   assert.deepEqual(
-    ensureDraftIdentity(capability, { tp: 'print', len: 8 }, [{ output: { id: 'print' } }, { output: { id: 'print-2' } }]),
-    { id: 'print-3', title: 'print-3', tp: 'print', len: 8 }
+    ensureDraftIdentity(capability, { type: 'print', length: 8 }, [{ output: { id: 'print' } }, { output: { id: 'print-2' } }]),
+    { id: 'print-3', title: 'print-3', type: 'print', length: 8 }
   );
 });
 
@@ -112,15 +112,15 @@ test('buildOutputPayload converts typed raw values into an output config', () =>
   const fields = projectCapabilityFields(createCapability());
   const payload = buildOutputPayload(fields, {
     id: 'main',
-    tp: 'print',
-    len: '24',
+    type: 'print',
+    length: '24',
     en: true,
   });
 
   assert.deepEqual(payload, {
     id: 'main',
-    tp: 'print',
-    len: 24,
+    type: 'print',
+    length: 24,
     en: true,
   });
 });
@@ -137,13 +137,10 @@ test('normalizeOutputDefinition flattens runtime output snapshots into the page 
   });
 
   assert.deepEqual(normalized, {
-    outputKey: 'main',
     id: 'main',
     title: 'Main Strip',
     type: 'print',
-    tp: 'print',
     length: 24,
-    len: 24,
     en: true,
   });
 });
@@ -152,8 +149,8 @@ test('buildOutputMutationPayload translates page drafts into the runtime output 
   const payload = buildOutputMutationPayload({
     id: 'main',
     title: 'Main Strip',
-    tp: 'print',
-    len: 24,
+    type: 'print',
+    length: 24,
     en: true,
   });
 
@@ -210,7 +207,7 @@ test('buildOutputManagementViewModel separates configured outputs from capabilit
   assert.equal(viewModel.outputs[0].title, 'Console Output');
   assert.equal(viewModel.outputs[0].capabilityTitle, 'Print');
   assert.equal(viewModel.outputs[0].availability.status, 'available');
-  assert.deepEqual(viewModel.capabilityCards.find((card) => card.type === 'print')?.fields.map((field) => field.key), ['len', 'en']);
+  assert.deepEqual(viewModel.capabilityCards.find((card) => card.type === 'print')?.fields.map((field) => field.key), ['length', 'en']);
   assert.equal(viewModel.capabilityCards.find((card) => card.type === 'onewire')?.availability.status, 'unavailable');
 });
 
@@ -218,8 +215,8 @@ test('createDraftForCapability preserves an existing output title', () => {
   const draft = createDraftForCapability(createCapability(), {
     id: 'main',
     title: 'Main Strip',
-    tp: 'print',
-    len: 24,
+    type: 'print',
+    length: 24,
     en: true,
   });
 

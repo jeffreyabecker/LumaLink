@@ -45,7 +45,7 @@ function createApi()
       stateVersion: 4,
       resourcePools: [],
     }),
-    addRenderingOutput: async ({ output }) => {
+    addRenderingOutput: async (output) => {
       calls.push(['add', output]);
       const existingIndex = outputs.findIndex((entry) => entry.outputKey === output.outputKey);
       if (existingIndex >= 0)
@@ -56,7 +56,7 @@ function createApi()
 
       outputs.push(output);
     },
-    removeRenderingOutput: async ({ outputKey }) => {
+    removeRenderingOutput: async (outputKey) => {
       calls.push(['remove', outputKey]);
       const index = outputs.findIndex((entry) => entry.outputKey === outputKey);
       if (index >= 0)
@@ -88,12 +88,12 @@ test('output management workflow creates, selects, and saves output drafts throu
   store.dispatch(WorkflowActionKeys.START_CREATE, { type: 'print' });
 
   assert.equal(store.state.mode, 'create');
-  assert.equal(store.state.draft.tp, 'print');
+  assert.equal(store.state.draft.type, 'print');
 
   store.dispatch(WorkflowActionKeys.PATCH_DRAFT, {
     id: 'out1',
     title: 'Output One',
-    len: '24',
+    length: '24',
     en: true,
   });
 

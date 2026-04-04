@@ -1,6 +1,6 @@
+import { createApi } from '../api/index';
 import { PollingManager } from '../pollingManager';
 import { createShellStore } from './store';
-import { ShellChromeApi } from './chromeApi';
 import { ShellChromeCache } from './chromeCache';
 import { ShellChromeService } from './chromeService';
 import { connectDockHost } from './components/compactDock';
@@ -84,7 +84,7 @@ export class ShellApp
   async getChromeService()
   {
     this.shellChromeServicePromise ??= (async () => new ShellChromeService({
-      api: await ShellChromeApi.create(),
+      api: await createApi(),
       cache: new ShellChromeCache(this.getStorage()),
     }))();
 

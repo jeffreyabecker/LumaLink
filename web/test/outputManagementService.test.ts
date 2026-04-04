@@ -2,10 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-  loadOutputManagementSnapshot,
   removeOutputDefinition,
   saveOutputDefinition,
-} from '@modules/web_frontend/settings/outputs/service';
+} from '@modules/web_frontend/settings/outputs/commands';
+import {
+  loadOutputManagementSnapshot,
+} from '@modules/web_frontend/settings/outputs/snapshot';
 
 function createApi()
 {
@@ -66,10 +68,10 @@ function createApi()
       stateVersion: 4,
       resourcePools: [],
     }),
-    addRenderingOutput: async ({ output }) => {
+    addRenderingOutput: async (output) => {
       calls.push(['add', output]);
     },
-    removeRenderingOutput: async ({ outputKey }) => {
+    removeRenderingOutput: async (outputKey) => {
       calls.push(['remove', outputKey]);
     },
   };
@@ -93,7 +95,7 @@ test('loadOutputManagementSnapshot keeps output definitions separate from derive
 test('saveOutputDefinition and removeOutputDefinition delegate through the output service seam', async () => {
   const api = createApi();
 
-  await saveOutputDefinition(api, { id: 'out1', title: 'Output One', tp: 'print', len: 24 });
+  await saveOutputDefinition(api, { id: 'out1', title: 'Output One', type: 'print', length: 24 });
   await removeOutputDefinition(api, 'out1');
 
   assert.deepEqual(api.calls, [
