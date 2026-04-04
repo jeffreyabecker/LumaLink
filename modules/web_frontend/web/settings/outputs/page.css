@@ -58,6 +58,11 @@
   gap: 0.75rem;
 }
 
+picoled-output-list,
+picoled-output-editor {
+  display: block;
+}
+
 .outputs-card,
 .resource-card {
   border: 1px solid rgba(148, 163, 184, 0.16);

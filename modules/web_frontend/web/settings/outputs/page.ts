@@ -1,10 +1,10 @@
 import '@shell/styles.css';
 import '@modules/web_frontend/settings/outputs/page.css';
+import '@modules/web_frontend/settings/outputs/components';
 
 import { createApi } from '@shell/api/index';
 import { createFrontendDataApi } from '@modules/web_frontend/frontend-api';
 import { WorkflowActionKeys } from '../../workflow';
-import { projectCapabilityFields } from '@modules/web_frontend/settings/outputs/capabilities';
 import {
   createOutputManagementStore,
 } from '@modules/web_frontend/settings/outputs/workflow';
@@ -18,21 +18,9 @@ import {
 
 function bindEvents(state)
 {
-  state.elements.outputsList.addEventListener('click', (event) =>
+  state.elements.outputsList.addEventListener('output-select', (event) =>
   {
-    const target = event.target;
-    if (!(target instanceof Element))
-    {
-      return;
-    }
-
-    const card = target.closest('[data-output-key]');
-    if (!card)
-    {
-      return;
-    }
-
-    void state.store.dispatch(WorkflowActionKeys.SELECT_ENTRY, { selectionKey: card.dataset.outputKey });
+    void state.store.dispatch(WorkflowActionKeys.SELECT_ENTRY, { selectionKey: event.detail?.selectionKey });
   });
 
   state.elements.startCreateButton.addEventListener('click', () =>
@@ -44,9 +32,9 @@ function bindEvents(state)
     });
   });
 
-  state.elements.typeSelect.addEventListener('change', (event) =>
+  state.elements.editorSurface.addEventListener('output-type-change', (event) =>
   {
-    const nextType = event.target.value;
+    const nextType = event.detail?.type;
     if (!nextType)
     {
       return;
@@ -58,47 +46,19 @@ function bindEvents(state)
     });
   });
 
-  state.elements.titleInput.addEventListener('input', (event) => {
-    void state.store.dispatch(WorkflowActionKeys.PATCH_DRAFT, { title: event.target.value });
+  state.elements.editorSurface.addEventListener('output-draft-patch', (event) => {
+    void state.store.dispatch(WorkflowActionKeys.PATCH_DRAFT, event.detail ?? {});
   });
 
-  state.elements.fieldGrid.addEventListener('input', (event) => {
-    const input = event.target;
-    if (!(input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement || input instanceof HTMLSelectElement))
-    {
-      return;
-    }
-
-    const { capabilityCard } = readPageState(state);
-    if (!capabilityCard?.capability || !input.name)
-    {
-      return;
-    }
-
-    const field = projectCapabilityFields(capabilityCard.capability).find((entry) => entry.key === input.name);
-    if (!field)
-    {
-      return;
-    }
-
-    void state.store.dispatch(WorkflowActionKeys.PATCH_DRAFT, {
-      [field.key]: field.type === 'boolean' ? input.checked : input.value,
-    });
-  });
-
-  state.elements.form.addEventListener('submit', (event) =>
-  {
-    event.preventDefault();
+  state.elements.editorSurface.addEventListener('output-save', () => {
     void state.store.dispatch(WorkflowActionKeys.SAVE_DRAFT);
   });
 
-  state.elements.resetButton.addEventListener('click', () =>
-  {
+  state.elements.editorSurface.addEventListener('output-reset', () => {
     void state.store.dispatch(WorkflowActionKeys.RESET_DRAFT);
   });
 
-  state.elements.removeButton.addEventListener('click', () =>
-  {
+  state.elements.editorSurface.addEventListener('output-delete', () => {
     void state.store.dispatch(WorkflowActionKeys.DELETE_SELECTION);
   });
 }

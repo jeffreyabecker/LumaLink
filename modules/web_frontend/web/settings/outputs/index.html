@@ -48,91 +48,15 @@
               <span class="outputs-button__label">Add</span>
             </button>
           </div>
-          <div class="outputs-list" data-region="outputs-list"></div>
+          <picoled-output-list class="outputs-list" data-region="outputs-list"></picoled-output-list>
         </section>
 
         <section class="outputs-editor">
-          <div class="outputs-editor-header">
-            <div>
-              <h2 class="section-title" data-editor="title">Select an output</h2>
-              <p class="outputs-note outputs-optional-note" data-editor="subtitle">Choose a record from the list or start a new draft.</p>
-            </div>
-            <span class="outputs-state-chip" data-editor="state-chip" data-tone="default">Empty</span>
-          </div>
-          <label class="field outputs-type-field" data-editor="type-field">
-            <span data-editor="type-label">Type</span>
-            <span class="outputs-note outputs-optional-note" data-editor="type-description">Choose the output type before editing its settings.</span>
-            <select data-editor="type-select"></select>
-          </label>
-          <div data-editor="availability"></div>
-          <div class="resource-list" data-region="resource-list"></div>
-          <form data-role="output-form" hidden>
-            <label class="field">
-              <span>Title</span>
-              <span class="outputs-note outputs-optional-note">This is the user-facing label. The key stays the stable identity.</span>
-              <input type="text" name="title" data-editor="title-input" maxlength="64" />
-            </label>
-            <div class="field-grid" data-region="field-grid"></div>
-            <div class="outputs-inspector-actions editor-actions">
-              <button class="outputs-button is-primary" type="submit" data-action="save-output" aria-label="Save output">
-                <span class="outputs-button__icon outputs-button__icon--save" aria-hidden="true"></span>
-                <span class="outputs-button__label" data-action-label="save-output">Save</span>
-              </button>
-              <button class="outputs-button" type="button" data-action="reset-draft" aria-label="Reset output draft">
-                <span class="outputs-button__icon outputs-button__icon--reset" aria-hidden="true"></span>
-                <span class="outputs-button__label">Reset</span>
-              </button>
-              <button class="outputs-button is-danger" type="button" data-action="remove-output" aria-label="Remove output" hidden>
-                <span class="outputs-button__icon outputs-button__icon--remove" aria-hidden="true"></span>
-                <span class="outputs-button__label">Remove</span>
-              </button>
-            </div>
-          </form>
-          <div class="outputs-empty" data-editor="empty">Select an output from the list or start a new one.</div>
+          <picoled-output-editor data-region="editor-surface"></picoled-output-editor>
         </section>
       </div>
     </div>
   </main>
-
-  <template id="outputs-empty-template">
-    <div class="outputs-empty"></div>
-  </template>
-
-  <template id="outputs-status-chip-template">
-    <span class="status-chip"></span>
-  </template>
-
-  <template id="outputs-card-template">
-    <article class="outputs-card">
-      <div class="outputs-card-topline">
-        <div class="outputs-card-heading">
-          <h3 data-field="title"></h3>
-          <p class="outputs-inline-note" data-field="capability"></p>
-        </div>
-      </div>
-      <p class="outputs-meta" data-field="summary"></p>
-      <div class="outputs-card-footer outputs-actions">
-        <button class="outputs-button is-subtle" type="button" data-action="inspect" aria-label="Open output inspector">
-          <span class="outputs-button__icon outputs-button__icon--inspect" aria-hidden="true"></span>
-          <span class="outputs-button__label">Open</span>
-        </button>
-      </div>
-    </article>
-  </template>
-
-  <template id="outputs-resource-template">
-    <article class="resource-card">
-      <strong data-field="resource-type"></strong>
-      <p class="outputs-note" data-field="resource-summary"></p>
-    </article>
-  </template>
-
-  <template id="outputs-field-template">
-    <label class="field">
-      <span data-field="label"></span>
-      <span class="outputs-note outputs-optional-note" data-field="description" hidden></span>
-    </label>
-  </template>
 
   <script type="module">
     import '@modules/web_frontend/settings/outputs';
