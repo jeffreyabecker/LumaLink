@@ -1,210 +1,288 @@
-import {
-  applyGlobalLightProjectionToTarget,
-  bindGlobalLightTarget,
-  createGlobalLightControlTarget,
-} from './globalLightControls';
-import { connectNotificationsHost } from './notifications';
+import type { ShellFrameMode, ShellNotification, ShellState } from '../state';
+import { connectNotificationsHost, type ShellNotificationsHost } from './notifications';
 
-const CompactDockElementBase = globalThis.HTMLElement ?? class {};
-
-function setElementText(element, value)
+export interface CompactDockHandlers
 {
-  if (!element)
-  {
-    return;
-  }
-
-  element.textContent = value;
+    onPowerToggle?: () => void;
+    onBrightnessPreview?: (brightness: number, max: number) => void;
+    onBrightnessCommit?: (brightness: number, max: number) => void;
+    onFrameModeChange?: (mode: ShellFrameMode) => void;
+    onClose?: () => void;
 }
 
-function setHidden(element, hidden)
+export interface CompactDockHost extends HTMLElement
 {
-  if (!element)
-  {
-    return;
-  }
-
-  if (hidden)
-  {
-    element.setAttribute?.('hidden', 'hidden');
-    return;
-  }
-
-  element.removeAttribute?.('hidden');
+    applyState(state: ShellState, notifications?: ShellNotification[]): void;
+    setFrameMode(mode: ShellFrameMode): void;
+    setMoreCurrent(current: boolean): void;
+    setHandlers(handlers: CompactDockHandlers): void;
+    getDestinationLinks(): HTMLAnchorElement[];
 }
 
-function setTone(element, tone)
+function formatBrightnessPercent(brightness: number, max: number): string
 {
-  element?.setAttribute?.('data-tone', tone);
+    if (!Number.isFinite(brightness) || !Number.isFinite(max) || max <= 0)
+    {
+        return '0%';
+    }
+
+    return `${Math.round((brightness / max) * 100)}%`;
 }
 
-function resolvePanelTitle(mode)
+function readBrightnessValue(input: HTMLInputElement): { brightness: number; max: number }
 {
-  if (mode === 'brightness')
-  {
-    return 'Brightness';
-  }
+    const brightness = Number.parseInt(input.value, 10);
+    const max = Number.parseInt(input.max || '255', 10);
 
-  if (mode === 'status')
-  {
-    return 'Status';
-  }
-
-  return 'Menu';
+    return {
+        brightness: Number.isFinite(brightness) ? brightness : 0,
+        max: Number.isFinite(max) && max > 0 ? max : 255,
+    };
 }
 
-export function connectDockHost(host, documentRef = globalThis.document)
+export function connectDockHost(host: HTMLElement | null): CompactDockHost | null
 {
-  if (!host)
-  {
-    return null;
-  }
+    if (!(host instanceof HTMLElement))
+    {
+        return null;
+    }
 
-  if (!host.compactDockState)
-  {
-    host.compactDockState = {
-      phoneNav: host.querySelector?.('[data-shell-phone-nav]') ?? null,
-      brightnessToggle: host.querySelector?.('[data-shell-dock-brightness-toggle]') ?? null,
-      statusToggle: host.querySelector?.('[data-shell-dock-status-toggle]') ?? null,
-      statusValue: host.querySelector?.('[data-shell-dock-status-value]') ?? null,
-      statusSummary: host.querySelector?.('[data-shell-dock-status-summary]') ?? null,
-      connectionState: host.querySelector?.('[data-shell-dock-connection-state]') ?? null,
-      runtimeHealth: host.querySelector?.('[data-shell-dock-runtime-health]') ?? null,
-      controlAuthority: host.querySelector?.('[data-shell-dock-control-authority]') ?? null,
-      moreToggle: host.querySelector?.('[data-shell-more-toggle]') ?? null,
-      backdrop: host.querySelector?.('[data-shell-more-backdrop]') ?? null,
-      surface: host.querySelector?.('[data-shell-phone-more-surface]') ?? null,
-      dismiss: host.querySelector?.('[data-shell-more-dismiss]') ?? null,
-      panelTitle: host.querySelector?.('[data-shell-dock-panel-title]') ?? null,
-      dockPanels: Array.from(host.querySelectorAll?.('[data-shell-dock-panel]') ?? []),
-      notificationsHost: connectNotificationsHost(host.querySelector?.('[data-shell-notifications="compact"]') ?? null, documentRef),
-      globalLightTarget: createGlobalLightControlTarget(host, {
-        powerToggleSelector: '[data-shell-dock-power-toggle]',
-        powerLabelSelector: '[data-shell-dock-power-label]',
-        brightnessInputSelector: '[data-shell-dock-brightness-input]',
-        brightnessValueSelectors: ['[data-shell-dock-brightness-value]', '[data-shell-dock-brightness-panel-value]'],
-        brightnessTitleSelectors: ['[data-shell-dock-brightness-toggle]'],
-      }),
+    const powerToggle = host.querySelector('[data-shell-dock-power-toggle]');
+    const powerLabel = host.querySelector('[data-shell-dock-power-label]');
+    const brightnessToggle = host.querySelector('[data-shell-dock-brightness-toggle]');
+    const brightnessValue = host.querySelector('[data-shell-dock-brightness-value]');
+    const brightnessInput = host.querySelector('[data-shell-dock-brightness-input]');
+    const brightnessPanelValue = host.querySelector('[data-shell-dock-brightness-panel-value]');
+    const statusToggle = host.querySelector('[data-shell-dock-status-toggle]');
+    const statusValue = host.querySelector('[data-shell-dock-status-value]');
+    const statusSummary = host.querySelector('[data-shell-dock-status-summary]');
+    const connectionState = host.querySelector('[data-shell-dock-connection-state]');
+    const runtimeHealth = host.querySelector('[data-shell-dock-runtime-health]');
+    const controlAuthority = host.querySelector('[data-shell-dock-control-authority]');
+    const moreToggle = host.querySelector('[data-shell-more-toggle]');
+    const moreBackdrop = host.querySelector('[data-shell-more-backdrop]');
+    const moreDismiss = host.querySelector('[data-shell-more-dismiss]');
+    const phoneMoreSurface = host.querySelector('[data-shell-phone-more-surface]');
+    const panelTitle = host.querySelector('[data-shell-dock-panel-title]');
+    const brightnessPanel = host.querySelector('[data-shell-dock-panel="brightness"]');
+    const statusPanel = host.querySelector('[data-shell-dock-panel="status"]');
+    const menuPanel = host.querySelector('[data-shell-dock-panel="menu"]');
+    const notificationsHost = connectNotificationsHost(host.querySelector('[data-shell-notifications="compact"]'));
+
+    if (!(powerToggle instanceof HTMLButtonElement)
+        || !(brightnessToggle instanceof HTMLButtonElement)
+        || !(statusToggle instanceof HTMLButtonElement)
+        || !(moreToggle instanceof HTMLButtonElement)
+        || !(brightnessInput instanceof HTMLInputElement)
+        || !(phoneMoreSurface instanceof HTMLElement)
+        || !(moreBackdrop instanceof HTMLButtonElement))
+    {
+        return null;
+    }
+
+    let handlers: CompactDockHandlers = {};
+
+    const setFrameMode = (mode: ShellFrameMode) => {
+        const isBrightness = mode === 'brightness';
+        const isStatus = mode === 'status';
+
+        brightnessToggle.setAttribute('aria-expanded', isBrightness ? 'true' : 'false');
+        statusToggle.setAttribute('aria-expanded', isStatus ? 'true' : 'false');
+        moreToggle.setAttribute('aria-expanded', mode === 'nav' ? 'true' : 'false');
+        phoneMoreSurface.hidden = !(isBrightness || isStatus);
+        moreBackdrop.hidden = !(isBrightness || isStatus);
+
+        if (brightnessPanel instanceof HTMLElement)
+        {
+            brightnessPanel.hidden = !isBrightness;
+        }
+
+        if (statusPanel instanceof HTMLElement)
+        {
+            statusPanel.hidden = !isStatus;
+        }
+
+        if (menuPanel instanceof HTMLElement)
+        {
+            menuPanel.hidden = true;
+        }
+
+        if (panelTitle instanceof HTMLElement)
+        {
+            panelTitle.textContent = isBrightness ? 'Brightness' : isStatus ? 'Status' : 'Menu';
+        }
     };
-  }
 
-  if (typeof host.setFrameMode !== 'function')
-  {
-    host.setFrameMode = (mode) => {
-      const normalizedMode = ['closed', 'nav', 'brightness', 'status'].includes(mode) ? mode : 'closed';
-      const activePanel = normalizedMode === 'brightness' || normalizedMode === 'status' ? normalizedMode : '';
-      const state = host.compactDockState;
-
-      state.moreToggle?.setAttribute('aria-expanded', normalizedMode === 'nav' ? 'true' : 'false');
-      state.brightnessToggle?.setAttribute('aria-expanded', normalizedMode === 'brightness' ? 'true' : 'false');
-      state.statusToggle?.setAttribute('aria-expanded', normalizedMode === 'status' ? 'true' : 'false');
-      setHidden(state.surface, activePanel.length === 0);
-      setHidden(state.backdrop, activePanel.length === 0);
-      setElementText(state.panelTitle, resolvePanelTitle(normalizedMode));
-
-      for (const panel of state.dockPanels)
-      {
-        const isActive = panel.getAttribute?.('data-shell-dock-panel') === activePanel;
-        setHidden(panel, !isActive);
-      }
+    const toggleFrameMode = (mode: ShellFrameMode) => {
+        const nextMode = host.getAttribute('data-frame-mode') === mode ? 'closed' : mode;
+        handlers.onFrameModeChange?.(nextMode as ShellFrameMode);
     };
-  }
 
-  if (typeof host.applyProjection !== 'function')
-  {
-    host.applyProjection = (projection, notifications = []) => {
-      const state = host.compactDockState;
-      applyGlobalLightProjectionToTarget(state.globalLightTarget, projection);
-      setElementText(state.statusValue, projection.status.dockValue);
-      setElementText(state.statusSummary, projection.status.summary);
-      setElementText(state.connectionState, projection.connection.label);
-      setTone(state.connectionState, projection.connection.tone);
-      setElementText(state.runtimeHealth, projection.runtime.label);
-      setTone(state.runtimeHealth, projection.runtime.tone);
-      setElementText(state.controlAuthority, projection.authority.label);
-      setTone(state.controlAuthority, projection.authority.tone);
-      state.statusToggle?.setAttribute('data-status-level', projection.status.level);
-      state.statusToggle?.setAttribute('data-status-alert', projection.status.alert ? 'true' : 'false');
-      state.statusToggle?.setAttribute('title', projection.status.dockTitle);
-      state.notificationsHost?.setNotifications(notifications);
+    powerToggle.addEventListener('click', () => {
+        handlers.onPowerToggle?.();
+    });
+
+    brightnessToggle.addEventListener('click', () => {
+        toggleFrameMode('brightness');
+    });
+
+    statusToggle.addEventListener('click', () => {
+        toggleFrameMode('status');
+    });
+
+    moreToggle.addEventListener('click', () => {
+        toggleFrameMode('nav');
+    });
+
+    moreBackdrop.addEventListener('click', () => {
+        handlers.onClose?.();
+    });
+
+    if (moreDismiss instanceof HTMLButtonElement)
+    {
+        moreDismiss.addEventListener('click', () => {
+            handlers.onClose?.();
+        });
+    }
+
+    brightnessInput.addEventListener('input', () => {
+        const { brightness, max } = readBrightnessValue(brightnessInput);
+        const text = formatBrightnessPercent(brightness, max);
+        if (brightnessValue instanceof HTMLElement)
+        {
+            brightnessValue.textContent = text;
+        }
+        if (brightnessPanelValue instanceof HTMLElement)
+        {
+            brightnessPanelValue.textContent = text;
+        }
+        handlers.onBrightnessPreview?.(brightness, max);
+    });
+
+    brightnessInput.addEventListener('change', () => {
+        const { brightness, max } = readBrightnessValue(brightnessInput);
+        handlers.onBrightnessCommit?.(brightness, max);
+    });
+
+    const dockHost = host as CompactDockHost;
+    dockHost.applyState = (state, notifications = []) => {
+        const brightnessText = formatBrightnessPercent(state.brightness, state.brightnessMax);
+        const statusLevel = state.statusLevel;
+        const powerText = state.power === 'on' ? 'On' : state.power === 'off' ? 'Off' : 'Power';
+
+        powerToggle.setAttribute('data-power', state.power);
+        powerToggle.disabled = state.power !== 'on' && state.power !== 'off';
+        if (powerLabel instanceof HTMLElement)
+        {
+            powerLabel.textContent = powerText;
+        }
+
+        brightnessInput.min = String(state.brightnessMin);
+        brightnessInput.max = String(state.brightnessMax);
+        brightnessInput.value = String(state.brightness);
+        brightnessInput.disabled = !state.brightnessEnabled;
+
+        if (brightnessValue instanceof HTMLElement)
+        {
+            brightnessValue.textContent = brightnessText;
+        }
+
+        if (brightnessPanelValue instanceof HTMLElement)
+        {
+            brightnessPanelValue.textContent = brightnessText;
+        }
+
+        if (statusValue instanceof HTMLElement)
+        {
+            statusValue.textContent = statusLevel === 'healthy' ? 'Ready' : 'Alert';
+        }
+
+        if (statusToggle instanceof HTMLButtonElement)
+        {
+            statusToggle.setAttribute('data-status-level', statusLevel);
+            statusToggle.setAttribute('data-status-alert', statusLevel === 'warning' || statusLevel === 'critical' ? 'true' : 'false');
+        }
+
+        if (statusSummary instanceof HTMLElement)
+        {
+            statusSummary.textContent = state.statusSummary;
+        }
+
+        if (connectionState instanceof HTMLElement)
+        {
+            connectionState.textContent = state.connectionLabel;
+            connectionState.setAttribute('data-tone', state.connectionTone);
+            connectionState.hidden = statusLevel === 'healthy' && state.connectionTone === 'success';
+        }
+
+        if (runtimeHealth instanceof HTMLElement)
+        {
+            runtimeHealth.textContent = state.runtimeLabel;
+            runtimeHealth.setAttribute('data-tone', state.runtimeTone);
+            runtimeHealth.hidden = statusLevel === 'healthy' && state.runtimeTone === 'success';
+        }
+
+        if (controlAuthority instanceof HTMLElement)
+        {
+            controlAuthority.textContent = state.overrideSummary;
+            controlAuthority.setAttribute('data-tone', state.overrideVisible ? state.overrideTone : 'success');
+            controlAuthority.hidden = statusLevel === 'healthy' && !state.overrideVisible;
+        }
+
+        notificationsHost?.setNotifications(notifications);
     };
-  }
 
-  if (typeof host.bindGlobalLightHandlers !== 'function')
-  {
-    host.bindGlobalLightHandlers = (handlers) => {
-      bindGlobalLightTarget(host.compactDockState.globalLightTarget, handlers);
+    dockHost.setFrameMode = (mode) => {
+        host.setAttribute('data-frame-mode', mode);
+        setFrameMode(mode);
     };
-  }
 
-  if (typeof host.bindFrameHandlers !== 'function')
-  {
-    host.bindFrameHandlers = (handlers = {}) => {
-      const state = host.compactDockState;
-      if (state.frameHandlersBound === true)
-      {
-        return;
-      }
-
-      state.frameHandlersBound = true;
-      state.brightnessToggle?.addEventListener?.('click', handlers.onBrightnessToggle);
-      state.statusToggle?.addEventListener?.('click', handlers.onStatusToggle);
-      state.moreToggle?.addEventListener?.('click', handlers.onMenuToggle);
-      state.backdrop?.addEventListener?.('click', handlers.onBackdropDismiss);
-      state.dismiss?.addEventListener?.('click', handlers.onDismiss);
+    dockHost.setMoreCurrent = (current) => {
+        moreToggle.classList.toggle('is-current', current);
+        moreToggle.setAttribute('data-current', current ? 'true' : 'false');
     };
-  }
 
-  if (typeof host.bindDestinationHandler !== 'function')
-  {
-    host.bindDestinationHandler = (handler) => {
-      const state = host.compactDockState;
-      if (state.destinationHandlerBound === true)
-      {
-        return;
-      }
-
-      state.destinationHandlerBound = true;
-      state.phoneNav?.addEventListener?.('click', handler);
-      state.surface?.addEventListener?.('click', handler);
+    dockHost.setHandlers = (nextHandlers) => {
+        handlers = nextHandlers;
     };
-  }
 
-  if (typeof host.getDestinationLinks !== 'function')
-  {
-    host.getDestinationLinks = () => {
-      return Array.from(host.compactDockState.surface?.querySelectorAll?.('[data-shell-destination-id]') ?? []);
+    dockHost.getDestinationLinks = () => {
+        return Array.from(host.querySelectorAll('.picoled-shell__destination-link'));
     };
-  }
 
-  if (typeof host.setMoreCurrent !== 'function')
-  {
-    host.setMoreCurrent = (isCurrent) => {
-      const moreToggle = host.compactDockState.moreToggle;
-      moreToggle?.classList?.toggle?.('is-current', isCurrent);
-      if (isCurrent)
-      {
-        moreToggle?.setAttribute?.('data-current', 'true');
-      }
-      else
-      {
-        moreToggle?.removeAttribute?.('data-current');
-      }
-    };
-  }
-
-  return host;
+    setFrameMode('closed');
+    return dockHost;
 }
 
-class PicoLedShellCompactDockElement extends CompactDockElementBase
+export class PicoLedShellCompactDockElement extends HTMLElement
 {
-  connectedCallback()
-  {
-    connectDockHost(this, this.ownerDocument ?? globalThis.document);
-  }
+    applyState(state: ShellState, notifications: ShellNotification[] = []): void
+    {
+        connectDockHost(this)?.applyState(state, notifications);
+    }
+
+    setFrameMode(mode: ShellFrameMode): void
+    {
+        connectDockHost(this)?.setFrameMode(mode);
+    }
+
+    setMoreCurrent(current: boolean): void
+    {
+        connectDockHost(this)?.setMoreCurrent(current);
+    }
+
+    setHandlers(handlers: CompactDockHandlers): void
+    {
+        connectDockHost(this)?.setHandlers(handlers);
+    }
+
+    getDestinationLinks(): HTMLAnchorElement[]
+    {
+        return connectDockHost(this)?.getDestinationLinks() ?? [];
+    }
 }
 
 if (typeof customElements !== 'undefined' && !customElements.get('picoled-shell-compact-dock'))
 {
-  customElements.define('picoled-shell-compact-dock', PicoLedShellCompactDockElement);
+    customElements.define('picoled-shell-compact-dock', PicoLedShellCompactDockElement);
 }

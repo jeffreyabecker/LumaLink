@@ -301,7 +301,7 @@ Example page entry:
 <body>
   <main data-shell-slot="page"></main>
   <script type="module">
-    import '@modules/web_frontend/settings/outputs/page.js';
+    import '@modules/web_frontend/landingPage';
   </script>
 </body>
 </html>
@@ -464,7 +464,7 @@ Generated aliases make build-selected module frontend code importable from the s
 Example import style:
 
 ```js
-import '@modules/web_frontend/settings/outputs/page.js';
+import '@modules/web_frontend/landingPage';
 import { createRenderStreamClient } from '@modules/render_stream/renderStreamClient.js';
 ```
 

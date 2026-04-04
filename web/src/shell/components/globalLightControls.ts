@@ -1,158 +1,124 @@
-const GlobalLightControlsElementBase = globalThis.HTMLElement ?? class {};
+import type { ShellState } from '../state';
 
-function setElementText(element, value)
+export interface GlobalLightControlHandlers
 {
-  if (!element)
-  {
-    return;
-  }
-
-  element.textContent = value;
+    onPowerToggle?: () => void;
+    onBrightnessPreview?: (brightness: number, max: number) => void;
+    onBrightnessCommit?: (brightness: number, max: number) => void;
 }
 
-function formatBrightnessPreview(value, max)
+export interface GlobalLightControlsHost extends HTMLElement
 {
-  if (typeof value !== 'number' || typeof max !== 'number' || max <= 0)
-  {
-    return '0%';
-  }
-
-  return `${Math.round((value / max) * 100)}%`;
+    applyState(state: ShellState): void;
+    setHandlers(handlers: GlobalLightControlHandlers): void;
 }
 
-export function createGlobalLightControlTarget(host, selectors)
+function formatBrightnessPercent(brightness: number, max: number): string
 {
-  if (!host)
-  {
-    return null;
-  }
-
-  return {
-    powerToggle: host.querySelector?.(selectors.powerToggleSelector) ?? null,
-    powerLabel: selectors.powerLabelSelector ? host.querySelector?.(selectors.powerLabelSelector) ?? null : null,
-    brightnessInput: host.querySelector?.(selectors.brightnessInputSelector) ?? null,
-    brightnessValueElements: (selectors.brightnessValueSelectors ?? [])
-      .map((selector) => host.querySelector?.(selector) ?? null)
-      .filter(Boolean),
-    brightnessTitleElements: (selectors.brightnessTitleSelectors ?? [])
-      .map((selector) => host.querySelector?.(selector) ?? null)
-      .filter(Boolean),
-  };
-}
-
-export function applyGlobalLightProjectionToTarget(target, projection)
-{
-  if (!target || !projection)
-  {
-    return;
-  }
-
-  if (target.powerToggle)
-  {
-    target.powerToggle.setAttribute('data-power', projection.power.state);
-    target.powerToggle.disabled = projection.power.disabled;
-    target.powerToggle.setAttribute('aria-label', projection.power.ariaLabel);
-    target.powerToggle.setAttribute('title', projection.power.title);
-  }
-
-  setElementText(target.powerLabel, projection.power.label);
-
-  if (target.brightnessInput)
-  {
-    target.brightnessInput.min = projection.brightness.min;
-    target.brightnessInput.max = projection.brightness.max;
-    target.brightnessInput.value = projection.brightness.value;
-    target.brightnessInput.disabled = projection.brightness.disabled;
-  }
-
-  for (const element of target.brightnessValueElements ?? [])
-  {
-    setElementText(element, projection.brightness.text);
-  }
-
-  for (const element of target.brightnessTitleElements ?? [])
-  {
-    element.setAttribute?.('title', projection.brightness.dockTitle);
-  }
-}
-
-export function bindGlobalLightTarget(target, handlers = {})
-{
-  if (!target || target.isBound === true)
-  {
-    return;
-  }
-
-  target.isBound = true;
-
-  target.powerToggle?.addEventListener?.('click', async () => {
-    await handlers.onPowerToggle?.();
-  });
-
-  target.brightnessInput?.addEventListener?.('input', (event) => {
-    const value = Number(event?.target?.value ?? 0);
-    const max = Number(target.brightnessInput?.max ?? 255);
-    const brightnessText = formatBrightnessPreview(value, max);
-
-    for (const element of target.brightnessValueElements ?? [])
+    if (!Number.isFinite(brightness) || !Number.isFinite(max) || max <= 0)
     {
-      setElementText(element, brightnessText);
+        return '0%';
     }
 
-    handlers.onBrightnessPreview?.(value, max);
-  });
-
-  target.brightnessInput?.addEventListener?.('change', async (event) => {
-    const brightness = Number(event?.target?.value ?? 0);
-    const max = Number(target.brightnessInput?.max ?? 255);
-    await handlers.onBrightnessCommit?.(brightness, max);
-  });
+    return `${Math.round((brightness / max) * 100)}%`;
 }
 
-export function connectGlobalLightControlsHost(host)
+function readBrightnessValue(input: HTMLInputElement): { brightness: number; max: number }
 {
-  if (!host)
-  {
-    return null;
-  }
+    const brightness = Number.parseInt(input.value, 10);
+    const max = Number.parseInt(input.max || '255', 10);
 
-  if (!host.globalLightTarget)
-  {
-    host.globalLightTarget = createGlobalLightControlTarget(host, {
-      powerToggleSelector: '[data-shell-power-toggle]',
-      powerLabelSelector: '[data-shell-power-toggle-label]',
-      brightnessInputSelector: '[data-shell-brightness-input]',
-      brightnessValueSelectors: ['[data-shell-brightness-value]'],
-      brightnessTitleSelectors: [],
+    return {
+        brightness: Number.isFinite(brightness) ? brightness : 0,
+        max: Number.isFinite(max) && max > 0 ? max : 255,
+    };
+}
+
+export function connectGlobalLightControlsHost(host: HTMLElement | null): GlobalLightControlsHost | null
+{
+    if (!(host instanceof HTMLElement))
+    {
+        return null;
+    }
+
+    const powerToggle = host.querySelector('[data-shell-power-toggle]');
+    const powerLabel = host.querySelector('[data-shell-power-toggle-label]');
+    const brightnessInput = host.querySelector('[data-shell-brightness-input]');
+    const brightnessValues = Array.from(host.querySelectorAll('[data-shell-brightness-value]'));
+
+    if (!(powerToggle instanceof HTMLButtonElement) || !(brightnessInput instanceof HTMLInputElement))
+    {
+        return null;
+    }
+
+    let handlers: GlobalLightControlHandlers = {};
+
+    const updateBrightnessText = (brightness: number, max: number) => {
+        const text = formatBrightnessPercent(brightness, max);
+        for (const valueElement of brightnessValues)
+        {
+            if (valueElement instanceof HTMLElement)
+            {
+                valueElement.textContent = text;
+            }
+        }
+    };
+
+    powerToggle.addEventListener('click', () => {
+        handlers.onPowerToggle?.();
     });
-  }
 
-  if (typeof host.applyProjection !== 'function')
-  {
-    host.applyProjection = (projection) => {
-      applyGlobalLightProjectionToTarget(host.globalLightTarget, projection);
+    brightnessInput.addEventListener('input', () => {
+        const { brightness, max } = readBrightnessValue(brightnessInput);
+        updateBrightnessText(brightness, max);
+        handlers.onBrightnessPreview?.(brightness, max);
+    });
+
+    brightnessInput.addEventListener('change', () => {
+        const { brightness, max } = readBrightnessValue(brightnessInput);
+        handlers.onBrightnessCommit?.(brightness, max);
+    });
+
+    const controlsHost = host as GlobalLightControlsHost;
+    controlsHost.applyState = (state) => {
+        powerToggle.setAttribute('data-power', state.power);
+        powerToggle.disabled = state.power !== 'on' && state.power !== 'off';
+        powerToggle.title = state.power === 'on' ? 'Turn off global power' : 'Turn on global power';
+        powerToggle.setAttribute('aria-label', powerToggle.title);
+
+        if (powerLabel instanceof HTMLElement)
+        {
+            powerLabel.textContent = state.power === 'on' ? 'On' : state.power === 'off' ? 'Off' : 'Power';
+        }
+
+        brightnessInput.min = String(state.brightnessMin);
+        brightnessInput.max = String(state.brightnessMax);
+        brightnessInput.value = String(state.brightness);
+        brightnessInput.disabled = !state.brightnessEnabled;
+        updateBrightnessText(state.brightness, state.brightnessMax);
     };
-  }
 
-  if (typeof host.bindHandlers !== 'function')
-  {
-    host.bindHandlers = (handlers) => {
-      bindGlobalLightTarget(host.globalLightTarget, handlers);
+    controlsHost.setHandlers = (nextHandlers) => {
+        handlers = nextHandlers;
     };
-  }
 
-  return host;
+    return controlsHost;
 }
 
-class PicoLedGlobalLightControlsElement extends GlobalLightControlsElementBase
+export class PicoLedGlobalLightControlsElement extends HTMLElement
 {
-  connectedCallback()
-  {
-    connectGlobalLightControlsHost(this);
-  }
+    applyState(state: ShellState): void
+    {
+        connectGlobalLightControlsHost(this)?.applyState(state);
+    }
+
+    setHandlers(handlers: GlobalLightControlHandlers): void
+    {
+        connectGlobalLightControlsHost(this)?.setHandlers(handlers);
+    }
 }
 
 if (typeof customElements !== 'undefined' && !customElements.get('picoled-global-light-controls'))
 {
-  customElements.define('picoled-global-light-controls', PicoLedGlobalLightControlsElement);
+    customElements.define('picoled-global-light-controls', PicoLedGlobalLightControlsElement);
 }

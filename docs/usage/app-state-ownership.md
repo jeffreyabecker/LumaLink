@@ -188,8 +188,8 @@ The browser now has a meaningful but still non-authoritative state layer for cor
 | Durable browser cache of Scene records loaded from presets | Browser storage plus in-memory page cache | Browser Scene service as cache owner; persisted truth remains `PresetValueStore` | Scene manager pages, tests | browser service hydrates cache from presets queries, serves warm-start projections, then reconciles with live refresh | Browser-local only; never treated as authoritative saved truth |
 | Durable browser cache of stopped-palette records and palette curation metadata loaded from presets | Browser storage plus in-memory page cache | Browser palette-management service as cache owner; persisted truth remains `PresetValueStore` for saved palettes | palette management pages, tests | browser service hydrates cache from presets queries, merges live refresh, and exposes one list model for saved plus built-in palette entries | Browser-local only; never treated as authoritative saved truth |
 | Browser-only projection of baked animated palette inventory | Browser RAM, possibly bundled static asset payload | `web_frontend` browser code as projection owner over immutable built-in descriptors | palette management pages, tests | static import or query-time projection merged with service-managed stopped palette records | Browser-local projection over immutable program-text or API-exposed descriptors |
-| Shared shell chrome, responsive frame mode, hydration status, and notification flow | Browser RAM | shared shell-local `StateManager` store rooted in `web/src/shell/store.js` | shell runtime, shell chrome effects, shell navigation helpers, tests | shared shell modules dispatch typed store actions and subscribe through typed action lifecycle events; shell API reads, cache refresh, polling, and global-light writes are owned by store actions, while shell DOM updates happen only through store listeners | Browser-local only; projection state for the current page shell, never a persisted source of truth |
-| Shared management-page workflow state for selection, explicit empty-detail state, draft lifecycle, banner state, save/delete refresh, cache hydration status, and typed invalidation reaction | Browser RAM | page-local workflow store rooted in `modules/web_frontend/web/workflow.js`; device truth remains owned by the page service seam | outputs, segments, scenes, palettes pages and tests | management pages dispatch typed workflow actions through the shared workflow store, load through service-owned snapshot functions, read/write browser cache only through the shared snapshot-cache API, and react only to narrow typed invalidation events rather than a generic browser event bus | Browser-local only; per-page projection and draft state, never persisted truth and never a cross-page global store |
+| Shared shell chrome, responsive frame mode, hydration status, and notification flow | Browser RAM | delete-first rewrite gap during backlog `010`; replacement shell-local owner not landed yet | none during Phase 1; future shell runtime, chrome effects, and navigation helpers after rebuild | the legacy shell `StateManager` store was deleted first; replacement ownership returns only when the rewritten shell runtime is implemented | Browser-local only; projection state for the current page shell, never a persisted source of truth |
+| Shared management-page workflow state for selection, explicit empty-detail state, draft lifecycle, banner state, save/delete refresh, cache hydration status, and typed invalidation reaction | Browser RAM | delete-first rewrite gap; each rewritten page owns its own local store until a replacement shared primitive is justified | rewritten outputs, segments, scenes, and palettes pages | the legacy shared workflow store in `modules/web_frontend/web/workflow.ts` was deleted first; rewrites now prefer page-local flat state and direct async mutation functions | Browser-local only; per-page projection and draft state, never persisted truth and never a cross-page global store |
 | In-progress Scene editor working copy, stage ordering, selected preview output, selected preview palette, and unsaved Scene spec edits | Browser RAM | Scene manager page/editor workflow | Scene builder UI only | page-local state plus shared browser service helpers for live apply | Browser-local draft only; save required before presets-store mutation |
 | In-progress stopped-palette editor working copy and selected preview output | Browser RAM | Palette management page/editor workflow | palette editor UI only | page-local state plus shared browser service helpers for live apply | Browser-local draft only; save required before presets-store mutation |
 
@@ -199,64 +199,19 @@ Notes:
 - Browser-managed draft edit state must remain separate from both the durable browser cache and the device-side presets store.
 - Unsaved browser drafts must never be mistaken for committed render-state truth or persisted preset truth.
 - Built-in animated palettes are immutable inventory, not presets-store records; browser management flows may curate their visibility, but should not model them as editable saved palettes.
-- The shared shell store is intentionally local to one browser page shell instance. It may coordinate chrome rendering, frame mode, refresh state, and shell-local notifications, but it must not become a cross-page application truth store for management-page data.
-- The shared management workflow store is intentionally page-scoped. It standardizes redux-like action flow for selection, draft reset, save/delete reconciliation, cache hydration, and typed invalidation refresh, but it must not absorb page-specific persistence rules or replace the page service seam as the owner of device writes.
-- Typed invalidation for management pages should stay narrow and semantic, such as `outputs saved`, `segment deleted`, `scene curated`, or `palette saved`; it should not degrade into an open-ended browser-global pub-sub channel.
+- During backlog `010` Phase 1, the old shared shell store and shared management workflow store are intentionally absent. New page rewrites should not recreate them by default; each rewrite should justify any shared primitive with at least a second concrete consumer.
+- The replacement shell runtime may coordinate chrome rendering, frame mode, refresh state, and shell-local notifications, but it must not become a cross-page application truth store for management-page data.
+- Any future invalidation mechanism for management pages should stay narrow and semantic, such as `outputs saved`, `segment deleted`, `scene curated`, or `palette saved`; it should not degrade into an open-ended browser-global pub-sub channel.
 
-### Management workflow store state machine
+### Delete-First Rewrite Transition
 
-The shared management workflow store in `modules/web_frontend/web/workflow.js` owns one page-local state machine for Settings-style primary/detail editors. The compatibility factory in `web/src/management/workflowController.js` now delegates to that base store so existing page wrappers can keep their current imports. The state machine is best understood as one visible detail-mode machine plus several smaller status tracks that move alongside it.
+The legacy shared management workflow store and shell store described in earlier revisions of this document have been intentionally deleted as part of backlog `010` Phase 1.
 
-Visible detail-mode machine:
+Until the rewritten shell and rewritten settings pages land:
 
-- `empty`: no record is selected and no create flow is active. The detail pane should show an explicit empty state and no bound editor draft.
-- `create`: the page is in a new-record flow. This maps to the UI guidance's `draft` state. `selectionKey` is empty and `draft` is created through the page's `createDraftForCreate(...)` hook.
-- `edit`: a mutable existing record is selected. `selectionKey` resolves to a live entry in the current snapshot and `draft` is derived from that selected entry.
-- `readonly`: an existing record is selected but the page has declared it non-editable through `deriveSelectionMode(...)`. `selectionKey` still resolves to a live entry, but the page should render an inspection surface rather than a normal edit form.
-
-The store starts in `empty` with no snapshot loaded yet.
-
-Primary transitions:
-
-- `hydrateFromCache`: does not force selection by itself. It loads a cached snapshot when available, but unless the page explicitly opts into `selectFirstEntry`, the controller remains in `empty` after hydration.
-- `loadSnapshot`: refreshes the live snapshot, then reconciles the visible mode against the refreshed entry set.
-- `startCreate`: moves to `create`, clears `selectionKey`, and seeds a new draft.
-- `selectEntry(selectionKey)`: if the key resolves in the current snapshot, moves to `edit` or `readonly` depending on `deriveSelectionMode(...)`, and replaces the draft from the selected entry.
-- `patchDraft(...)` and `replaceDraft(...)`: stay within the current visible mode and only mutate the working draft.
-- `resetDraft`: in `create`, regenerates the create draft; in `edit` or `readonly`, re-derives the draft from the currently selected entry; if the selection no longer exists, falls back to `empty`.
-- `saveDraft`: calls the page save hook, reloads the live snapshot, then typically lands in `edit` on the saved record if a post-save selection key is available. If no selection key is resolved after save, the controller stays in `create`.
-- `deleteSelection`: calls the page delete hook, clears selection and draft, reloads the live snapshot, and then lands in `empty` unless the page's snapshot reconciliation explicitly selects another record.
-- `handleInvalidation`: records the invalidation event, optionally reloads the snapshot, and then re-runs the same snapshot reconciliation rules used by `loadSnapshot`.
-
-Snapshot reconciliation rules:
-
-- If the controller is already in `create` when a snapshot arrives, it stays in `create` and the draft may be rebased through `rebaseCreateDraft(...)`.
-- Otherwise, if the current `selectionKey` still resolves, the controller stays on that record and derives `edit` or `readonly` from the live entry.
-- Otherwise, if `selectFirstEntry === true` and the snapshot has entries, the first entry becomes selected.
-- Otherwise, the controller falls back to `empty` with no draft.
-
-This means snapshot refresh is not a separate visible mode. Loading and invalidation do not create a special "refreshing editor" state; they preserve or reconcile the visible mode around the latest snapshot.
-
-Orthogonal status tracks carried with the visible mode:
-
-- `snapshotStatus`: `idle` -> `loading` -> `ready` or `error`. This tracks live snapshot reads and is independent of whether the visible mode is `empty`, `create`, `edit`, or `readonly`.
-- `mutation.saveStatus`: `idle`, `saving`, `saved`, or `error`.
-- `mutation.deleteStatus`: `idle`, `deleting`, `deleted`, or `error`.
-- `cache`: whether browser cache hydration has happened, whether the last source was `none`, `miss`, `cache`, `live`, or `invalidation`, and whether the latest live snapshot write updated browser cache.
-- `invalidation`: monotonically increasing invalidation count plus the last typed invalidation event seen by this controller.
-- `notice` and `error`: transient banner state cleared by most user-driven transitions that materially change selection or draft content.
-
-In practice, each management page should treat the workflow store as the owner of browser-local workflow state only:
-
-- visible detail mode,
-- selected record identity,
-- current draft,
-- refresh and mutation status,
-- transient banners,
-- cache hydration metadata,
-- typed invalidation reaction.
-
-The workflow store does not own persisted truth. Page service seams still own live reads and writes, while page-specific hooks decide how entries are listed, how drafts are derived, and whether a selected record is editable or read-only.
+- there is no shared browser workflow engine in `modules/web_frontend/web/workflow.ts`,
+- there is no compatibility layer in `web/src/management/workflowController.ts`, and
+- rewritten pages should model browser-local state with flat page-local stores and plain async functions rather than rebuilding the deleted abstractions by habit.
 
 ## Access Modes
 

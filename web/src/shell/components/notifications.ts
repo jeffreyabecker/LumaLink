@@ -1,94 +1,85 @@
-const NotificationsElementBase = globalThis.HTMLElement ?? class {};
+import type { ShellNotification } from '../state';
 
-function setHidden(element, hidden)
+export interface ShellNotificationsHost extends HTMLElement
 {
-  if (!element)
-  {
-    return;
-  }
-
-  if (hidden)
-  {
-    element.setAttribute?.('hidden', 'hidden');
-    return;
-  }
-
-  element.removeAttribute?.('hidden');
+    setNotifications(notifications: ShellNotification[]): void;
 }
 
-function clearList(node)
-{
-  if (!node?.removeChild || !node.firstChild)
-  {
-    return;
-  }
+const notificationTemplate = (() => {
+    const template = document.createElement('template');
+    template.innerHTML = '<li class="picoled-shell__notification-item"><span class="picoled-shell__notification-text"></span></li>';
+    return template;
+})();
 
-  while (node.firstChild)
-  {
-    node.removeChild(node.firstChild);
-  }
+function ensureList(host: HTMLElement): HTMLUListElement | null
+{
+    const existingList = host.querySelector('[data-shell-notifications-list]');
+    if (existingList instanceof HTMLUListElement)
+    {
+        return existingList;
+    }
+
+    const list = document.createElement('ul');
+    list.className = 'picoled-shell__notifications-list';
+    list.hidden = true;
+    list.setAttribute('data-shell-notifications-list', '');
+    host.append(list);
+    return list;
 }
 
-function renderNotifications(host, notifications, documentRef)
+export function connectNotificationsHost(host: HTMLElement | null): ShellNotificationsHost | null
 {
-  const items = Array.isArray(notifications) ? notifications : [];
-  const list = host?.querySelector?.('[data-shell-notifications-list]') ?? null;
+    if (!(host instanceof HTMLElement))
+    {
+        return null;
+    }
 
-  setHidden(host, items.length === 0);
-  setHidden(list, items.length === 0);
+    const list = ensureList(host);
 
-  if (!list)
-  {
-    return;
-  }
+    const notificationsHost = host as ShellNotificationsHost;
+    notificationsHost.setNotifications = (notifications) => {
+        if (!(list instanceof HTMLUListElement))
+        {
+            return;
+        }
 
-  clearList(list);
-  if (!documentRef?.createElement)
-  {
-    list.items = items;
-    return;
-  }
+        list.replaceChildren();
 
-  for (const notification of items)
-  {
-    const item = documentRef.createElement('li');
-    item.className = 'picoled-shell__notification-item';
-    item.setAttribute('data-level', notification.level);
+        for (const notification of notifications)
+        {
+            const item = notificationTemplate.content.firstElementChild?.cloneNode(true);
+            if (!(item instanceof HTMLLIElement))
+            {
+                continue;
+            }
 
-    const text = documentRef.createElement('p');
-    text.className = 'picoled-shell__notification-text';
-    text.textContent = notification.message;
-    item.appendChild(text);
-    list.appendChild(item);
-  }
-}
+            item.setAttribute('data-level', notification.level);
+            const text = item.querySelector('.picoled-shell__notification-text');
+            if (text instanceof HTMLElement)
+            {
+                text.textContent = notification.message;
+            }
 
-export function connectNotificationsHost(host, documentRef = globalThis.document)
-{
-  if (!host)
-  {
-    return null;
-  }
+            list.append(item);
+        }
 
-  if (typeof host.setNotifications !== 'function')
-  {
-    host.setNotifications = (notifications) => {
-      renderNotifications(host, notifications, documentRef);
+        const hasNotifications = notifications.length > 0;
+        host.hidden = !hasNotifications;
+        list.hidden = !hasNotifications;
     };
-  }
 
-  return host;
+    return notificationsHost;
 }
 
-class PicoLedShellNotificationsElement extends NotificationsElementBase
+export class PicoLedShellNotificationsElement extends HTMLElement
 {
-  connectedCallback()
-  {
-    connectNotificationsHost(this, this.ownerDocument ?? globalThis.document);
-  }
+    setNotifications(notifications: ShellNotification[]): void
+    {
+        connectNotificationsHost(this)?.setNotifications(notifications);
+    }
 }
 
 if (typeof customElements !== 'undefined' && !customElements.get('picoled-shell-notifications'))
 {
-  customElements.define('picoled-shell-notifications', PicoLedShellNotificationsElement);
+    customElements.define('picoled-shell-notifications', PicoLedShellNotificationsElement);
 }

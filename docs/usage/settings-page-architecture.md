@@ -134,8 +134,8 @@ async function load(api) {
 }
 ```
 
-Durably cached API calls (capabilities, hardware catalogs) are handled by `FrontendDataApi`'s existing `StorageCache` layer.
-The page does not manage its own cache TTL or staleness tracking.
+During the delete-first frontend rewrite, pages should not depend on a shared `FrontendDataApi` or `StorageCache` abstraction.
+If a page needs browser caching before a second real consumer exists, keep it explicit and page-local until a replacement primitive is justified by repeated use.
 
 ## Mutations
 

@@ -1,21 +1,26 @@
 import '../styles.css';
 
+import './components/globalLightControls';
+import './components/notifications';
+import './components/compactDock';
+
 import { ShellApp } from './app';
 
 export { ShellApp } from './app';
 
-export function enhance(documentRef = document)
+export async function enhance(documentRef: Document = document): Promise<ShellApp | null>
 {
-  const app = ShellApp.fromDocument(documentRef);
-  if (!app)
-  {
-    return null;
-  }
+    const app = ShellApp.fromDocument(documentRef);
+    if (!app)
+    {
+        return null;
+    }
 
-  return app.initialize();
+    await app.initialize();
+    return app;
 }
 
 if (typeof document !== 'undefined')
 {
-  enhance(document);
+    void enhance(document);
 }

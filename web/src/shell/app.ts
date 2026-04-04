@@ -1,139 +1,217 @@
-import { createApi } from '../api/index';
-import { PollingManager } from '../pollingManager';
-import { createShellStore } from './store';
-import { ShellChromeCache } from './chromeCache';
-import { ShellChromeService } from './chromeService';
-import { connectDockHost } from './components/compactDock';
-import { connectGlobalLightControlsHost } from './components/globalLightControls';
-import { connectNotificationsHost } from './components/notifications';
-import {
-  bindShellDestinationNavigation,
-  bindShellFrameController,
-  bindShellNavigation,
-  initializeShellNavigationState,
-} from './components/navigationController';
+import { createApi, type ApiClient } from '../api';
+import { commitBrightness, hydrateChrome, refreshChrome, stopChromeRefreshPolling, toggleGlobalPower, type ShellActionEnvironment } from './actions';
+import { connectDockHost, type CompactDockHost } from './components/compactDock';
+import { connectGlobalLightControlsHost, type GlobalLightControlsHost } from './components/globalLightControls';
+import { bindShellFrameController, bindShellNavigation, resolveShellArea, syncResponsiveState } from './components/navigationController';
+import { connectNotificationsHost, type ShellNotificationsHost } from './components/notifications';
+import { getState, registerRenderCallback, resetState, setState } from './state';
+import { renderShellView } from './view';
 
-function readPolicyValue(root, name, fallback)
+function getMetaContent(name: string, documentRef: Document): string
 {
-  return root?.getAttribute?.(name) ?? fallback;
+    return documentRef.querySelector(`meta[name="${name}"]`)?.getAttribute('content') ?? '';
 }
 
-export class ShellApp
+function findElement<TElement extends Element>(documentRef: Document, selector: string): TElement | null
 {
-  constructor(properties)
-  {
-    Object.assign(this, properties);
-    this.store = null;
-    this.shellChromeServicePromise = null;
-  }
+    const element = documentRef.querySelector(selector);
+    return element instanceof Element ? element as TElement : null;
+}
 
-  static fromDocument(documentRef = document)
-  {
-    const shellRoot = documentRef.querySelector('[data-shell-template][data-nav-root][data-current-page]');
-    if (!shellRoot)
+export class ShellApp implements ShellActionEnvironment
+{
+    readonly documentRef: Document;
+    readonly windowRef: Window;
+    readonly shellTemplate: string;
+    readonly navRoot: string;
+    readonly currentPage: string;
+    readonly navLabel: string;
+    readonly shellArea: string;
+    readonly shellRoot: HTMLElement;
+    readonly pageRoot: HTMLElement;
+    readonly navigationRoot: HTMLElement;
+    readonly phoneMoreNavigation: HTMLElement | null;
+    readonly titleElement: HTMLElement | null;
+    readonly compactSummary: HTMLElement | null;
+    readonly settingsEntry: HTMLAnchorElement | null;
+    readonly navigationToggle: HTMLButtonElement | null;
+    readonly navigationDismiss: HTMLButtonElement | null;
+    readonly statusGroup: HTMLElement | null;
+    readonly connectionState: HTMLElement | null;
+    readonly runtimeHealth: HTMLElement | null;
+    readonly controlAuthority: HTMLElement | null;
+    readonly compactDockPanelTitle: HTMLElement | null;
+    readonly globalLightControls: GlobalLightControlsHost | null;
+    readonly notificationsHost: ShellNotificationsHost | null;
+    readonly compactDock: CompactDockHost | null;
+
+    api: ApiClient | null = null;
+
+    #disposeRender: (() => void) | null = null;
+    #disposeFrameController: (() => void) | null = null;
+
+    constructor(args: {
+        documentRef: Document;
+        windowRef: Window;
+        shellTemplate: string;
+        navRoot: string;
+        currentPage: string;
+        navLabel: string;
+        shellArea: string;
+        shellRoot: HTMLElement;
+        pageRoot: HTMLElement;
+        navigationRoot: HTMLElement;
+        phoneMoreNavigation: HTMLElement | null;
+        titleElement: HTMLElement | null;
+        compactSummary: HTMLElement | null;
+        settingsEntry: HTMLAnchorElement | null;
+        navigationToggle: HTMLButtonElement | null;
+        navigationDismiss: HTMLButtonElement | null;
+        statusGroup: HTMLElement | null;
+        connectionState: HTMLElement | null;
+        runtimeHealth: HTMLElement | null;
+        controlAuthority: HTMLElement | null;
+        compactDockPanelTitle: HTMLElement | null;
+        globalLightControls: GlobalLightControlsHost | null;
+        notificationsHost: ShellNotificationsHost | null;
+        compactDock: CompactDockHost | null;
+    })
     {
-      return null;
+        this.documentRef = args.documentRef;
+        this.windowRef = args.windowRef;
+        this.shellTemplate = args.shellTemplate;
+        this.navRoot = args.navRoot;
+        this.currentPage = args.currentPage;
+        this.navLabel = args.navLabel;
+        this.shellArea = args.shellArea;
+        this.shellRoot = args.shellRoot;
+        this.pageRoot = args.pageRoot;
+        this.navigationRoot = args.navigationRoot;
+        this.phoneMoreNavigation = args.phoneMoreNavigation;
+        this.titleElement = args.titleElement;
+        this.compactSummary = args.compactSummary;
+        this.settingsEntry = args.settingsEntry;
+        this.navigationToggle = args.navigationToggle;
+        this.navigationDismiss = args.navigationDismiss;
+        this.statusGroup = args.statusGroup;
+        this.connectionState = args.connectionState;
+        this.runtimeHealth = args.runtimeHealth;
+        this.controlAuthority = args.controlAuthority;
+        this.compactDockPanelTitle = args.compactDockPanelTitle;
+        this.globalLightControls = args.globalLightControls;
+        this.notificationsHost = args.notificationsHost;
+        this.compactDock = args.compactDock;
     }
 
-    const windowRef = documentRef.defaultView ?? (typeof window !== 'undefined' ? window : null);
-    const globalLightControls = connectGlobalLightControlsHost(shellRoot.querySelector('[data-shell-global-light-controls]'));
-    const notificationsHost = connectNotificationsHost(shellRoot.querySelector('[data-shell-notifications="desktop"]'), documentRef);
-    const compactDock = connectDockHost(shellRoot.querySelector('[data-shell-compact-dock]'), documentRef);
+    static fromDocument(documentRef: Document = document): ShellApp | null
+    {
+        const shellRoot = findElement<HTMLElement>(documentRef, '[data-shell-root]');
+        const pageRoot = findElement<HTMLElement>(documentRef, '[data-shell-template-slot="page"]');
+        const navigationRoot = findElement<HTMLElement>(documentRef, '[data-shell-navigation]');
 
-    return new ShellApp({
-      shellRoot,
-      shellTemplate: shellRoot.getAttribute('data-shell-template') ?? '',
-      navRoot: shellRoot.getAttribute('data-nav-root') ?? '',
-      currentPage: shellRoot.getAttribute('data-current-page') ?? '',
-      pageRoot: documentRef.querySelector('[data-shell-slot="page"]'),
-      shellArea: readPolicyValue(shellRoot, 'data-shell-area', 'unknown'),
-      phoneNavPlacement: readPolicyValue(shellRoot, 'data-shell-phone-nav-placement', 'none'),
-      navigationRoot: shellRoot.querySelector('[data-shell-navigation]'),
-      navigationFrame: shellRoot.querySelector('[data-shell-nav-frame]'),
-      navigationToggle: shellRoot.querySelector('[data-shell-nav-toggle]'),
-      navigationDismiss: shellRoot.querySelector('[data-shell-nav-dismiss]'),
-      statusGroup: shellRoot.querySelector('[data-shell-status-group]'),
-      compactSummary: shellRoot.querySelector('[data-shell-compact-summary]'),
-      connectionState: shellRoot.querySelector('[data-shell-connection-state]'),
-      runtimeHealth: shellRoot.querySelector('[data-shell-runtime-health]'),
-      controlAuthority: shellRoot.querySelector('[data-shell-control-authority]'),
-      notificationsHost,
-      globalLightControls,
-      compactDock,
-      pollingManager: new PollingManager(windowRef),
-      windowRef,
-      documentRef,
-    });
-  }
+        if (!shellRoot || !pageRoot || !navigationRoot || typeof window === 'undefined')
+        {
+            return null;
+        }
 
-  ensureStore()
-  {
-    return this.store ?? createShellStore(this);
-  }
+        const currentPage = getMetaContent('picoled:current-page', documentRef);
+        const shellTemplate = getMetaContent('picoled:shell-template', documentRef) || 'app-shell';
+        const navRoot = getMetaContent('picoled:nav-root', documentRef);
+        const navLabel = getMetaContent('picoled:nav-label', documentRef) || documentRef.title || 'PicoLED';
+        const shellArea = resolveShellArea(currentPage);
 
-  dispatch(actionKey, payload)
-  {
-    return this.ensureStore().dispatch(actionKey, payload);
-  }
+        return new ShellApp({
+            documentRef,
+            windowRef: window,
+            shellTemplate,
+            navRoot,
+            currentPage,
+            navLabel,
+            shellArea,
+            shellRoot,
+            pageRoot,
+            navigationRoot,
+            phoneMoreNavigation: findElement<HTMLElement>(documentRef, '[data-shell-template-slot="phone-more-navigation"]'),
+            titleElement: findElement<HTMLElement>(documentRef, '[data-shell-template-slot="title"]'),
+            compactSummary: findElement<HTMLElement>(documentRef, '[data-shell-compact-summary]'),
+            settingsEntry: findElement<HTMLAnchorElement>(documentRef, '[data-shell-settings-entry]'),
+            navigationToggle: findElement<HTMLButtonElement>(documentRef, '[data-shell-nav-toggle]'),
+            navigationDismiss: findElement<HTMLButtonElement>(documentRef, '[data-shell-nav-dismiss]'),
+            statusGroup: findElement<HTMLElement>(documentRef, '[data-shell-status-group]'),
+            connectionState: findElement<HTMLElement>(documentRef, '[data-shell-connection-state]'),
+            runtimeHealth: findElement<HTMLElement>(documentRef, '[data-shell-runtime-health]'),
+            controlAuthority: findElement<HTMLElement>(documentRef, '[data-shell-control-authority]'),
+            compactDockPanelTitle: findElement<HTMLElement>(documentRef, '[data-shell-dock-panel-title]'),
+            globalLightControls: connectGlobalLightControlsHost(findElement<HTMLElement>(documentRef, '[data-shell-global-light-controls]')),
+            notificationsHost: connectNotificationsHost(findElement<HTMLElement>(documentRef, '[data-shell-notifications="desktop"]')),
+            compactDock: connectDockHost(findElement<HTMLElement>(documentRef, '[data-shell-compact-dock]')),
+        });
+    }
 
-  getStorage()
-  {
-    return this.windowRef?.sessionStorage ?? globalThis.sessionStorage;
-  }
+    async initialize(): Promise<ShellApp>
+    {
+        this.api = await createApi();
 
-  async getChromeService()
-  {
-    this.shellChromeServicePromise ??= (async () => new ShellChromeService({
-      api: await createApi(),
-      cache: new ShellChromeCache(this.getStorage()),
-    }))();
+        if (this.titleElement)
+        {
+            this.titleElement.textContent = this.navLabel;
+        }
 
-    return this.shellChromeServicePromise;
-  }
+        if (this.settingsEntry)
+        {
+            this.settingsEntry.href = '/settings/';
+            this.settingsEntry.hidden = false;
+        }
 
-  initialize()
-  {
-    this.ensureStore();
-    initializeShellNavigationState(this);
-    bindShellNavigation(this);
-    bindShellDestinationNavigation(this);
-    bindShellFrameController(this);
-    bindChromeEnhancement(this);
-    void hydrateChrome(this);
-    return this;
-  }
-}
+        this.#disposeRender = registerRenderCallback((state) => {
+            renderShellView(this, state);
+        });
 
-export async function hydrateChrome(app)
-{
-  try
-  {
-    return await app.dispatch('hydrateChrome');
-  }
-  catch
-  {
-    return app.dispatch('hydrationFailed');
-  }
-}
+        resetState({
+            shellArea: this.shellArea,
+            frameMode: 'closed',
+            navPendingPageId: '',
+        });
 
-export function bindChromeEnhancement(app)
-{
-  if (app.shellRoot.getAttribute('data-shell-chrome-bound') === 'true')
-  {
-    return;
-  }
+        syncResponsiveState(this);
+        bindShellNavigation(this);
+        this.#disposeFrameController = bindShellFrameController(this);
 
-  app.shellRoot.setAttribute('data-shell-chrome-bound', 'true');
+        this.globalLightControls?.setHandlers({
+            onPowerToggle: () => {
+                void toggleGlobalPower(this);
+            },
+            onBrightnessCommit: (brightness, max) => {
+                void commitBrightness(this, brightness, max);
+            },
+        });
 
-  const controlHandlers = {
-    onPowerToggle: async () => {
-      await app.dispatch('toggleGlobalPower');
-    },
-    onBrightnessCommit: async (brightness, max) => {
-      await app.dispatch('commitBrightness', { brightness, max });
-    },
-  };
+        this.compactDock?.setHandlers({
+            onPowerToggle: () => {
+                void toggleGlobalPower(this);
+            },
+            onBrightnessCommit: (brightness, max) => {
+                void commitBrightness(this, brightness, max);
+            },
+            onFrameModeChange: (mode) => {
+                setState({ frameMode: mode });
+            },
+            onClose: () => {
+                setState({ frameMode: 'closed' });
+            },
+        });
 
-  app.globalLightControls?.bindHandlers(controlHandlers);
-  app.compactDock?.bindGlobalLightHandlers(controlHandlers);
+        renderShellView(this, getState());
+        await hydrateChrome(this);
+        return this;
+    }
+
+    destroy(): void
+    {
+        this.#disposeRender?.();
+        this.#disposeRender = null;
+        this.#disposeFrameController?.();
+        this.#disposeFrameController = null;
+        stopChromeRefreshPolling(this);
+    }
 }
