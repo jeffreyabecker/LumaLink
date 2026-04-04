@@ -26,12 +26,16 @@ The current Outputs page is functional but uses far more conceptual layers than 
 - Components do their own state derivation (calling capability-analysis and schema-projection functions during render) instead of receiving pre-computed props.
 - The codebase contains trivial helpers that rename standard operations and runtime type-shape validators that check types the code path already guarantees.
 
+This backlog starts from the assumption that the old hand-authored frontend JavaScript has already been deleted.
+`docs/backlog/task-lists/010-web-shell-simplification-backlog.md` owns deleting the legacy `web/src/` shell/runtime code, leaving only the generated API layer as stable shared frontend infrastructure.
 All old outputs frontend code is deleted before this backlog begins.
 The rewrite builds from an empty `modules/web_frontend/web/settings/outputs/` directory using the flat-store, plain-function, colocated architecture from `settings-page-architecture.md`.
 No old code is migrated, adapted, or preserved.
 
 ## Precondition
 
+Phase 1 of `docs/backlog/task-lists/010-web-shell-simplification-backlog.md` is complete.
+All legacy hand-authored `web/src/` JavaScript is gone except `web/src/api/` and any newly rebuilt primitives created after that delete.
 All existing files in `modules/web_frontend/web/settings/outputs/` have been deleted before any task in this backlog starts.
 This includes `workflow.ts`, `snapshot.ts`, `commands.ts`, `viewModel.ts`, `drafts.ts`, `pageView.ts`, `model.ts`, `capabilities.ts`, `components.ts`, `types.ts`, `page.ts`, `page.css`, `index.ts`, and `index.html`.
 The directory is empty.
@@ -51,7 +55,7 @@ This backlog does not own:
 - Backend output contracts, hardware availability, or output capability discovery APIs.
 - Shell navigation or shared shell chrome behavior.
 - Deletion of the old code — that is a precondition, not a task in this backlog.
-- Removal of the shared `WorkflowStore` or `StateManager` primitives — other pages may still reference them until they are rewritten.
+- Removal of the legacy shared shell/runtime abstractions in `web/src/` — that is owned by backlog `010` and is assumed complete before this rewrite starts.
 - Extraction of shared cross-page primitives beyond the store — those happen when a second page consumer is ready.
 - Other settings pages (segments, palettes, scenes) — those get their own backlogs after outputs validates the pattern.
 

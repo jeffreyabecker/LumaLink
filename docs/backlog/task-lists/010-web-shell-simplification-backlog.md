@@ -20,6 +20,7 @@ Status legend:
 The existing `web/src/` shell uses ~15 source files across 4 directories to manage ~20 flat scalar state properties for a status bar, navigation frame, and global power/brightness controls. The dispatch chain for a single user action traverses 12+ function hops through cloned state, custom Event subclasses, DeepReadonly proxies, intermediate snapshot objects, projection view-models, and generic scheduler interfaces — none of which are justified by the shell's actual complexity.
 
 The shared abstractions that the old shell also exported — `StateManager`, `StorageCache`, `management/invalidation`, `management/workflowController` — had external consumers in the `web_frontend` module pages (workflow.ts, frontend-api.ts, segments/scenes/palettes workflow files). Those consumers are all being rewritten under parallel backlogs (`002`, `005`, `008`, `009`), so none of those shared classes need to survive. A clean delete-and-rebuild is the simplest path.
+This backlog is therefore the delete-first prerequisite for the rest of the frontend rewrite work: the repo should assume the old hand-authored frontend JavaScript is gone before page rewrites proceed.
 
 Key problems in the old code:
 
@@ -56,6 +57,8 @@ The following backlogs are rewriting the `web_frontend` module pages that previo
 - `005` — Palettes frontend rewrite
 - `008` — Segments frontend rewrite
 - `009` — Scenes frontend rewrite
+
+Each of those backlogs should be read as starting after Phase 1 here is complete.
 
 ## Phases
 

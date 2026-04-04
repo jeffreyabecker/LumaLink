@@ -22,10 +22,14 @@ Status legend:
 The current Scenes settings folder contains three stub files (`index.html`, `index.ts`, `workflow.ts`).
 The `workflow.ts` stub wires into the generic `createManagementWorkflowController` with imports to `scenes/model`, `scenes/service`, and `scenes/cache` modules that do not yet exist.
 The stub also contains local normalization functions for effects and curation state that are examples of the over-abstraction and runtime shape validation this rewrite eliminates.
+This backlog starts from the assumption that the old hand-authored frontend JavaScript has already been deleted.
+`docs/backlog/task-lists/010-web-shell-simplification-backlog.md` owns deleting the legacy `web/src/` shell/runtime code, leaving only the generated API layer and newly rebuilt shared primitives.
 This is effectively greenfield work — the old stubs will be deleted and everything will be written from scratch.
 
 ## Precondition
 
+- Phase 1 of `docs/backlog/task-lists/010-web-shell-simplification-backlog.md` is complete.
+- All legacy hand-authored `web/src/` JavaScript is gone except `web/src/api/` and any newly rebuilt primitives created after that delete.
 - All existing files in `modules/web_frontend/web/settings/scenes/` have been deleted before any task in this backlog starts.
 - The shared `web/src/store.ts` reactive-store primitive exists (created by the Outputs rewrite backlog, OFS-01).
 
@@ -41,6 +45,7 @@ This backlog does not own:
 - Backend scene APIs, effect catalog, or palette catalog.
 - Shell navigation or shared shell chrome behavior.
 - Deletion of the old stubs — that is a precondition, not a task in this backlog.
+- Deletion of the legacy shared shell/runtime abstractions in `web/src/` — that is owned by backlog `010` and is assumed complete before this rewrite starts.
 - The shared `web/src/store.ts` primitive — that is owned by the Outputs rewrite backlog.
 - Shared cross-page component extraction — only extract when a second consumer is ready.
 
