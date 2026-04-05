@@ -36,19 +36,19 @@ The rewrite replaces the entire frontend with **Vue 3** (Composition API + `<scr
 1. **Correct, maintainable UI.** Vue's reactivity system eliminates manual subscribe-render-bind loops. Template compilation catches binding errors at build time.
 2. **Preserve embedded constraints.** Total frontend payload (gzipped) stays under ~200 KB per page. Vue 3's tree-shaking and the existing Vite bundler make this achievable.
 3. **Preserve backend contracts.** The REST API, OpenAPI spec, msgpack WebSocket stream, and all backend state ownership rules defined in `app-state-ownership.md` and `web-ux-backend-contracts.md` are unchanged.
-4. **Preserve multi-page architecture.** PicoLED serves static HTML pages from LittleFS. Each page is a separate Vite entry point that mounts its own Vue app. There is no client-side router.
+4. **Adopt client-side routing with Vue Router.** Replace the multi-page HTML-per-page model with a single-page application using `vue-router`. The device serves one `index.html` entry point; all page navigation is handled client-side. This eliminates per-page HTML entries, removes the per-page Vue app bootstrap overhead, and enables shared runtime state across navigation transitions.
 5. **Redesign the build pipeline.** Replace the posthtml shell-injection system and the multi-stage HTML transformation pipeline with straightforward Vite + Vue SFC compilation. Keep metadata generation (navigation, page inputs, module aliases, OpenAPI client) as pre-build steps.
-6. **Preserve module contribution model.** Modules still own page source under `modules/<name>/web/`. Page discovery, alias generation, and navigation manifest generation still run as pre-build steps.
+6. **Redesign module contribution model.** Modules contribute **route definitions and page components** instead of HTML entry files. Route discovery, alias generation, and navigation manifest generation still run as pre-build steps, but modules no longer declare `index.html` pages with `<meta>` tag metadata.
 7. **Improve developer experience.** Vue devtools, SFC hot-module-replacement, component-level Vitest tests, and `vue-tsc` for type checking.
 
 ## Non-Goals
 
-- Client-side routing (`vue-router`). Each page is a separate static HTML entry.
 - Server-side rendering. The device serves static files only.
-- Pinia or Vuex for cross-page global state. Each page mounts its own Vue app; page state does not survive navigation.
+- Pinia or Vuex for global state management (initially). Vue Router + composable-scoped `ref()` is sufficient. Pinia can be added later if a concrete cross-page shared state need appears.
 - TypeScript strict mode (initially). Enable incrementally; start with `strict: false` and tighten over time.
 - Changing the backend REST API surface, msgbus contracts, or firmware state ownership.
 - Preserving any existing frontend source file, component, or build artifact.
+- Lazy-loaded route chunks (initially). All routes are bundled into the main entry. Code-splitting can be introduced later if payload budget requires it.
 
 ---
 
@@ -86,14 +86,14 @@ Everything under these paths is deleted before new work starts:
 | `web/src/api/index.ts` | API barrel export |
 | `tools/gen_web_http_api.py` | OpenAPI client generator |
 | `tools/gen_web_module_aliases.py` | Module alias metadata generator |
-| `tools/gen_web_navigation.py` | Navigation manifest generator |
-| `tools/gen_web_page_inputs.py` | Page input discovery (may need minor adaptation for new HTML entry format) |
+| `tools/gen_web_navigation.py` | Navigation manifest generator — will be replaced by `gen_web_routes.py` |
+| `tools/gen_web_page_inputs.py` | Page input discovery — will be replaced by `gen_web_routes.py` |
 | `tools/run_web_vite.py` | Vite orchestrator (may need minor adaptation) |
 | `tools/build_web_ui.py` | PlatformIO pre-build hook |
 | `web/build-generated/http-openapi.json` | Fetched OpenAPI spec |
 | `web/build-generated/module-aliases.generated.json` | Generated aliases |
-| `web/build-generated/navigation.generated.json` | Generated navigation manifest |
-| `web/build-generated/page-inputs.generated.json` | Generated page metadata |
+| `web/build-generated/navigation.generated.json` | Generated navigation manifest — will be replaced by route-table-derived data |
+| `web/build-generated/page-inputs.generated.json` | Generated page metadata — will be replaced by `routes.generated.ts` |
 
 ### What Gets Rewritten
 
@@ -210,12 +210,15 @@ Shell state fields:
 
 #### R1.8 Navigation Behavior
 
-- Page navigation is full-page (no client-side routing).
-- Navigation links are standard `<a>` tags.
-- On click: set `navPendingPageId` in state (triggers pending visual), close any open frame, browser navigates.
-- Each page reads `<meta name="picoled:current-page">` to determine active nav entry.
-- Shell area (`primary` / `settings`) derived from page ID prefix.
+- Page navigation is **client-side** via Vue Router (HTML5 history mode).
+- Navigation links use `<router-link>` instead of plain `<a>` tags. No full-page reloads.
+- Active link detection uses vue-router's automatic `router-link-active` / `router-link-exact-active` CSS classes.
+- Shell state (connection, brightness, notifications) **persists across navigation** because the Vue app instance stays alive.
+- Page-level state resets naturally when route components unmount.
+- Shell area (`primary` / `settings`) derived from current route's `meta.navRoot`.
 - Phone nav placement determined by root definition (`bottom` for Home, `more` for Settings/Tools).
+- Browser back/forward navigation works via Vue Router's history mode.
+- Deep linking / bookmarks work because the device serves `index.html` for all unmatched paths (SPA catch-all), and Vue Router resolves the path client-side.
 
 ### R2. Home Page
 
@@ -228,9 +231,86 @@ Shell state fields:
 
 ### R3. Settings Overview Page
 
-- URL: `/settings/`
-- Shell-generated landing page linking to all settings sub-pages.
-- Owned by the shell build (not a module page).
+- URL: `/settings`
+- **Shell-owned** route and page component — not a module contribution.
+- Registered directly in `web/src/router/index.ts`, not via any module's `routes.ts`.
+- Source: `web/src/shell/pages/SettingsOverview.vue`.
+
+#### R3.1 Purpose
+
+The Settings Overview is the landing page for the settings area. It provides a navigable index of all settings sub-pages contributed by modules. When a user clicks "Settings" in the nav rail or compact dock, they land here.
+
+**This route must exist and render correctly.** Without it, navigating to `/settings` produces a 404 or blank page because no module contributes a route for that exact path — modules contribute sub-routes like `/settings/outputs`, `/settings/segments`, etc.
+
+#### R3.2 Content
+
+- Page title: "Settings".
+- Card grid layout listing every module-contributed route under `root.settings`, sorted by `navOrder`.
+- Each card shows: page label (from route `meta.navLabel`), a `<router-link>` to the sub-page path, and optionally a short description.
+- The card list is derived dynamically from the route table at render time — no hard-coded page list.
+
+```vue
+<!-- SettingsOverview.vue (sketch) -->
+<script setup lang="ts">
+import { useRouter } from 'vue-router';
+
+const router = useRouter();
+
+const settingsPages = router.getRoutes()
+  .filter(r => r.meta.navRoot === 'root.settings' && r.meta.pageId !== 'settings')
+  .sort((a, b) => (a.meta.navOrder as number) - (b.meta.navOrder as number))
+  .map(r => ({
+    label: r.meta.navLabel as string,
+    path: r.path,
+  }));
+</script>
+
+<template>
+  <div class="settings-overview">
+    <h1>Settings</h1>
+    <div class="settings-card-grid">
+      <router-link
+        v-for="page in settingsPages"
+        :key="page.path"
+        :to="page.path"
+        class="settings-card"
+      >
+        <h2>{{ page.label }}</h2>
+      </router-link>
+    </div>
+  </div>
+</template>
+```
+
+#### R3.3 Ownership Rules
+
+- The settings overview **must remain shell-owned** even when all settings pages are module-backed.
+- Modules contribute pages *under* the `root.settings` navigation branch via their `routes.ts`, but they do not own or replace the `/settings` landing route itself.
+- The shell header's "Settings" link and the nav rail's settings root entry both navigate to `/settings` (this route).
+- If no module-contributed settings sub-pages exist in the build, the overview page renders an empty state ("No settings pages available").
+
+#### R3.4 Route Registration
+
+The settings route is registered in the router setup alongside the SPA catch-all, not via the module route contribution pipeline:
+
+```ts
+// In web/src/router/index.ts
+
+// Shell-owned settings landing page
+routes.push({
+  path: '/settings',
+  component: () => import('@shell/pages/SettingsOverview.vue'),
+  meta: {
+    pageId: 'settings',
+    navRoot: 'root.settings',
+    navLabel: 'Settings',
+    navOrder: 10,
+    title: 'PicoLED — Settings',
+  },
+});
+```
+
+This ensures the route is always present regardless of which modules are selected for the build.
 
 ### R4. Outputs Settings Page
 
@@ -503,25 +583,18 @@ These steps run before Vite, in order:
 1. **Fetch OpenAPI spec** from running device or local override → `http-openapi.json`.
 2. **Generate HTTP API client** from spec → `generated-client.ts`.
 3. **Generate module aliases** from `modules.json` + `module.json` → `module-aliases.generated.json`.
-4. **Generate page inputs** by discovering `index.html` in module web directories, parsing `<meta>` tags → `page-inputs.generated.json`. Copies pages to `build-generated/pages/`.
-5. **Generate navigation manifest** by validating page inputs against shell roots → `navigation.generated.json`.
+4. **Generate route table** by discovering `routes.ts` in module web directories, parsing route metadata, validating constraints → `routes.generated.ts`.
 
-#### R10.2 Page Metadata Contract
+#### R10.2 Route Contribution Contract
 
-Each page `index.html` declares identity via `<meta>` tags:
-
-```html
-<meta name="picoled:shell-template" content="app-shell" />
-<meta name="picoled:nav-root" content="root.settings" />
-<meta name="picoled:current-page" content="settings.outputs" />
-<meta name="picoled:nav-label" content="Outputs" />
-<meta name="picoled:nav-order" content="20" />
-```
+Each module that contributes pages provides `modules/<module-name>/web/routes.ts` exporting a `ModuleRouteContribution` object. Route metadata includes `path`, `pageId`, `navRoot`, `navLabel`, `navOrder`, `title`, and a lazy component import.
 
 Rules:
-- No duplicate `currentPage` IDs across all pages.
+- No duplicate `pageId` across all modules.
+- No duplicate `path` across all modules.
 - No duplicate `navOrder` within the same `navRoot`.
-- Landing page (`index.html` at root) must come from `web_frontend`.
+- All `navRoot` values must reference a valid shell root.
+- The `web_frontend` module must contribute the `/` (home) route.
 
 #### R10.3 Navigation Roots
 
@@ -533,11 +606,11 @@ Rules:
 
 #### R10.4 Module Alias Contract
 
-Modules contributing web content get a Vite alias: `@modules/<name>` → `modules/<name>/web/`. The shell gets `@shell` → `web/src/shell/` and `@src` → `web/src/`.
+Modules contributing web content get a Vite alias: `@modules/<name>` → `modules/<name>/web/`. The shell gets `@shell` → `web/src/shell/`, `@src` → `web/src/`, and `@build-generated` → `web/build-generated/`.
 
 #### R10.5 Build Output
 
-Vite emits static assets to `data/www/`. Post-build syncs to `.app_runtime_data/www/` for native app runtime.
+Vite emits static assets to `data/www/`. A single `index.html` plus hashed JS/CSS chunks. Post-build syncs to `.app_runtime_data/www/` for native app runtime.
 
 ### R11. Accessibility Requirements
 
@@ -557,41 +630,43 @@ Vite emits static assets to `data/www/`. Post-build syncs to `.app_runtime_data/
 | Concern | Choice | Rationale |
 |---|---|---|
 | Framework | Vue 3.5+ | Small runtime (~16 KB gzipped), excellent tree-shaking, Composition API for logic reuse, first-class Vite support |
+| Routing | Vue Router 4 (history mode) | Client-side routing with HTML5 history API. Eliminates per-page HTML entries and per-page Vue app bootstrap. Shell state persists across navigation |
 | Component style | `<script setup>` SFCs | Least boilerplate, compiler optimizations, single-file colocation of template + logic + styles |
-| State (per-page) | `ref()` / `reactive()` composables | Vue's built-in reactivity replaces `createStore()`. No external state library needed for page-scoped state |
-| State (shell) | Composables with `ref()` | Shell state (connection, brightness, notifications) shared via composable imports within the shell app instance |
+| State (page) | `ref()` / `reactive()` composables | Vue's built-in reactivity replaces `createStore()`. Page composables reset naturally when route components unmount |
+| State (shell) | Composables with module-scope `ref()` | Shell state (connection, brightness, notifications) persists across navigation because the Vue app instance stays alive |
 | Styling | Scoped `<style scoped>` + shared CSS custom properties | Scoped styles replace the light-DOM styling concern. CSS custom properties preserve the existing dark theme tokens |
 | API client | Generated OpenAPI client (existing) | Keep `web/src/api/generated-client.ts` and its generation pipeline unchanged |
 | Real-time | Existing msgpack WebSocket client | Keep `renderStreamClient.ts` pattern; wrap in a Vue composable |
 | Testing | Vitest + @vue/test-utils | Native Vite test runner, component mounting, snapshot testing |
 | Linting | eslint + eslint-plugin-vue | Enforces Vue best practices and catches template errors at lint time |
-| Build | Vite (existing) with `@vitejs/plugin-vue` | Drop posthtml shell injection; Vue SFC compilation replaces it |
+| Build | Vite (existing) with `@vitejs/plugin-vue` | Drop posthtml shell injection; Vue SFC compilation replaces it. Single SPA entry replaces multi-page entry map |
 
 ---
 
 ## Architecture Overview
 
-### Multi-Page App Model
+### Single-Page Application with Vue Router
 
-PicoLED's frontend is a **multi-page application (MPA)**. Each URL is a separate HTML document served as a static file from LittleFS. There is no client-side router. Page transitions are full browser navigations.
+PicoLED's frontend is a **single-page application (SPA)**. The device serves one `index.html` entry point from LittleFS. All page navigation is handled client-side by `vue-router` in **HTML5 history mode** with a catch-all fallback so the device serves `index.html` for every unmatched path.
 
-Each page document:
+The application:
 
-1. Mounts a **Vue app instance** that renders the shell chrome (header, navigation, control strip / compact dock, notifications).
-2. Renders a **page-specific component** in the content slot of the shell layout.
-3. Loads only the JavaScript and CSS needed for that page (tree-shaken by Vite).
+1. Mounts **one Vue app instance** that renders the shell chrome (header, navigation, control strip / compact dock, notifications) and a `<router-view>` content slot.
+2. All page transitions are **client-side route changes** — no full-page reloads.
+3. Shell state (connection, brightness, notifications, breakpoint) **persists across navigation** because the Vue app instance stays alive.
+4. Page-level state resets naturally via Vue's component lifecycle when a route component unmounts.
 
 The shell is a Vue component, not a build-time HTML injection. This eliminates the posthtml pipeline and the 50+ `data-shell-*` attribute bindings that the old system required.
 
 ### App Mounting Strategy
 
-One Vue app per page. The shell `App.vue` is the root component. The page-specific component is passed as a prop and rendered via `<component :is>`:
+One Vue app for the entire session. The shell `App.vue` is the root component. Vue Router renders the active page component inside `<router-view>`:
 
 ```
-index.html → entry.ts → createApp(App, { page: HomePage }) → mount('#app')
+index.html → main.ts → createApp(App) → app.use(router) → mount('#app')
 ```
 
-Shell composables (global light, breakpoint, notifications, shell state) use **module-scope reactive refs**. Because each page mounts a fresh app, these refs re-initialize on every page load — which is the correct behavior for a multi-page app served from an embedded device.
+Shell composables (global light, breakpoint, notifications, shell state) use **module-scope reactive refs**. Because the app instance survives navigation, shell state (connection polling, brightness cache, notification queue) is maintained continuously. Page composables reset when the route component unmounts (standard Vue lifecycle).
 
 ```
 ┌─────────────────────────────────────────────────────────┐
@@ -608,7 +683,8 @@ Shell composables (global light, breakpoint, notifications, shell state) use **m
 │                    Browser Runtime                       │
 │                                                         │
 │  ┌─────────────────────────────────────────────────┐    │
-│  │          Vue App (per page, from entry.ts)       │    │
+│  │    Vue App (single instance, mounted once)       │    │
+│  │             + Vue Router (history mode)           │    │
 │  │                                                  │    │
 │  │  ┌──────────────────────────────────────────┐   │    │
 │  │  │         App.vue (Shell Layout)           │   │    │
@@ -616,8 +692,8 @@ Shell composables (global light, breakpoint, notifications, shell state) use **m
 │  │  │  │ AppHeader  │  │    ControlStrip     ││   │    │
 │  │  │  └────────────┘  └─────────────────────┘│   │    │
 │  │  │  ┌────────────┐  ┌─────────────────────┐│   │    │
-│  │  │  │  NavRail   │  │  <component :is>    ││   │    │
-│  │  │  │ (desktop)  │  │  (page component)   ││   │    │
+│  │  │  │  NavRail   │  │   <router-view>     ││   │    │
+│  │  │  │ (desktop)  │  │   (page component)  ││   │    │
 │  │  │  └────────────┘  └─────────────────────┘│   │    │
 │  │  │  ┌──────────────────────────────────────┐│   │    │
 │  │  │  │        MobileDock (phone/tablet)     ││   │    │
@@ -625,6 +701,18 @@ Shell composables (global light, breakpoint, notifications, shell state) use **m
 │  │  └──────────────────────────────────────────┘   │    │
 │  └─────────────────────────────────────────────────┘    │
 └─────────────────────────────────────────────────────────┘
+```
+
+### Server-Side Catch-All
+
+Because the SPA uses HTML5 history mode, the device HTTP server must serve `index.html` for any `GET` request that does not match a static asset, API route, or WebSocket path. This allows vue-router to handle the path client-side. The firmware HTTP module needs a catch-all handler:
+
+```
+GET /api/*          → REST API handlers (unchanged)
+GET /ws/*           → WebSocket upgrade (unchanged)
+GET /assets/*       → Static file from LittleFS
+GET /favicon.ico    → Static file
+GET /*              → Serve index.html (SPA fallback)
 ```
 
 ---
@@ -639,7 +727,9 @@ web/
 │   │   └── index.ts                  # (keep — API barrel)
 │   │
 │   ├── shell/                         # Shell layer (Vue)
-│   │   ├── App.vue                    # Root shell layout
+│   │   ├── App.vue                    # Root shell layout with <router-view>
+│   │   ├── pages/
+│   │   │   └── SettingsOverview.vue   # Shell-owned /settings landing page
 │   │   ├── composables/
 │   │   │   ├── useShellState.ts       # Connection, runtime, freshness
 │   │   │   ├── useGlobalLight.ts      # Power, brightness, polling
@@ -652,7 +742,11 @@ web/
 │   │   │   ├── MobileDock.vue         # Phone/tablet compact dock
 │   │   │   ├── NotificationToast.vue  # Single notification
 │   │   │   └── StatusPill.vue         # Colored status indicator
-│   │   └── navigation.ts             # Load and resolve navigation manifest
+│   │   └── navigation.ts             # Resolve navigation from route metadata
+│   │
+│   ├── router/                        # Vue Router setup
+│   │   ├── index.ts                   # createRouter(), history mode, guard setup
+│   │   └── routes.generated.ts        # Build-generated merged route table
 │   │
 │   ├── composables/                   # Shared cross-page composables
 │   │   ├── useApiClient.ts           # Typed API client accessor
@@ -673,130 +767,48 @@ web/
 │   │
 │   ├── types/                         # Shared TypeScript types
 │   │   ├── api.ts                    # API response types (from OpenAPI)
-│   │   └── shell.ts                  # Shell state types
+│   │   ├── shell.ts                  # Shell state types
+│   │   └── routes.ts                 # Route metadata types
 │   │
-│   └── main.ts                       # Per-page entry bootstrap (see below)
+│   └── main.ts                       # App bootstrap: createApp + router + mount
 │
 ├── build/                             # Build system (adapt existing)
-│   ├── pageInputs.ts                 # (adapt — page discovery)
 │   └── roots.ts                      # (keep — shell root definitions)
 │
 ├── build-generated/                   # (keep — generated metadata)
 │   ├── http-openapi.json
 │   ├── module-aliases.generated.json
-│   ├── navigation.generated.json
-│   └── page-inputs.generated.json
+│   └── routes.generated.ts           # Build-generated route table from module contributions
 │
-├── vite.config.ts                    # (adapt — add @vitejs/plugin-vue)
+├── vite.config.ts                    # (adapt — add @vitejs/plugin-vue, single entry)
 ├── tsconfig.json                     # (adapt — add Vue SFC support)
-└── package.json                      # (adapt — add Vue dependencies)
+├── package.json                      # (adapt — add Vue + vue-router dependencies)
+└── index.html                        # Single SPA entry point
 
-modules/<module>/web/                  # Module-owned pages (Vue SFCs)
-├── settings/
-│   ├── outputs/
-│   │   ├── index.html                # Page HTML entry
-│   │   ├── entry.ts                  # Page entry (mounts Vue app)
-│   │   ├── OutputsPage.vue           # Page root component
-│   │   ├── OutputList.vue            # Primary list
-│   │   ├── OutputEditor.vue          # Detail editor
-│   │   └── composables/
-│   │       └── useOutputs.ts         # Page state + mutations
-│   ├── segments/
-│   │   ├── index.html
-│   │   ├── entry.ts
-│   │   ├── SegmentsPage.vue
-│   │   ├── SegmentList.vue
-│   │   ├── SegmentEditor.vue
-│   │   └── composables/
-│   │       └── useSegments.ts
-│   ├── palettes/
-│   │   ├── ...                       # Same pattern
-│   └── scenes/
-│       ├── ...                       # Same pattern
-├── index.html                        # Home page entry
-├── entry.ts
-├── HomePage.vue
-└── tools/
-    └── render-stream/
-        ├── index.html
-        ├── entry.ts
-        ├── RenderStreamPage.vue
-        └── composables/
-            └── useRenderStream.ts
+modules/<module>/web/                  # Module-owned pages (Vue SFCs + route defs)
+├── routes.ts                          # Module route contribution file (well-known entry)
+├── pages/
+│   ├── HomePage.vue                   # Route component for /
+│   ├── OutputsPage.vue               # Route component for /settings/outputs
+│   ├── SegmentsPage.vue              # Route component for /settings/segments
+│   ├── PalettesPage.vue              # Route component for /settings/palettes
+│   ├── ScenesPage.vue                # Route component for /settings/scenes
+│   └── ...
+├── composables/
+│   ├── useOutputs.ts
+│   ├── useSegments.ts
+│   ├── usePalettes.ts
+│   └── useScenes.ts
+└── components/                        # Module-local shared components
+    └── ...
+
+modules/render_stream/web/
+├── routes.ts                          # Route contribution for /tools/render-stream
+├── pages/
+│   └── RenderStreamPage.vue
+└── composables/
+    └── useRenderStream.ts
 ```
-
----
-
-## Page Entry & Bootstrap
-
-Each page has its own `entry.ts` that creates and mounts a Vue app:
-
-```ts
-// modules/web_frontend/web/settings/outputs/entry.ts
-import { createApp } from 'vue';
-import App from '@shell/App.vue';
-import OutputsPage from './OutputsPage.vue';
-
-const app = createApp(App, { page: OutputsPage });
-app.mount('#app');
-```
-
-The shell `App.vue` accepts a `page` prop (a component) and renders it in the content area:
-
-```vue
-<!-- web/src/shell/App.vue -->
-<script setup lang="ts">
-import { type Component } from 'vue';
-import AppHeader from './components/AppHeader.vue';
-import ControlStrip from './components/ControlStrip.vue';
-import NavRail from './components/NavRail.vue';
-import MobileDock from './components/MobileDock.vue';
-import { useShellState } from './composables/useShellState';
-import { useBreakpoint } from './composables/useBreakpoint';
-
-const props = defineProps<{ page: Component }>();
-
-const shell = useShellState();
-const breakpoint = useBreakpoint();
-</script>
-
-<template>
-  <div class="shell" :data-breakpoint="breakpoint.current">
-    <AppHeader />
-    <ControlStrip />
-    <div class="shell-body">
-      <NavRail v-if="breakpoint.isDesktop" />
-      <main id="page-content">
-        <component :is="page" />
-      </main>
-    </div>
-    <MobileDock v-if="!breakpoint.isDesktop" />
-  </div>
-</template>
-```
-
-### HTML Entry Template
-
-Each page's `index.html` is minimal:
-
-```html
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PicoLED — Outputs</title>
-  <meta name="picoled:nav-root" content="root.settings" />
-  <meta name="picoled:current-page" content="settings.outputs" />
-</head>
-<body>
-  <div id="app"></div>
-  <script type="module" src="./entry.ts"></script>
-</body>
-</html>
-```
-
-The posthtml shell injection plugin is **removed**. The shell chrome is now rendered by Vue.
 
 ---
 
@@ -947,9 +959,9 @@ export function useOutputs() {
 
 ### Why Not Pinia?
 
-Pinia is excellent for SPAs where stores persist across route changes. PicoLED pages are separate HTML documents — each page load creates a fresh Vue app instance, so there is no cross-page store to manage. Composable-scoped `ref()` is sufficient and avoids an unnecessary dependency.
+Pinia is excellent for complex SPAs with deeply shared state. PicoLED's state model is simple: shell state (connection, brightness, notifications) is long-lived, and page state (list items, drafts, selections) resets on navigation. Composable-scoped `ref()` handles both patterns directly. Shell composables use module-scope refs that persist because the Vue app instance stays alive. Page composables use function-scope refs that reset naturally when the route component unmounts and remounts.
 
-If a future requirement demands cross-page shared state (e.g., a persistent WebSocket connection), Pinia can be added later as an incremental upgrade without architectural changes.
+If a future requirement demands more sophisticated cross-page shared state (e.g., optimistic updates visible across pages), Pinia can be added later as an incremental upgrade without architectural changes.
 
 ---
 
@@ -1089,7 +1101,7 @@ The existing breakpoint thresholds are preserved:
 | `tablet` | 721–1024px | Mobile dock, medium density |
 | `desktop` | > 1024px | Left nav rail, full control strip, side-by-side primary/detail |
 
-The `useBreakpoint()` composable uses `matchMedia` listeners (not resize polling) and exposes reactive `current`, `isPhone`, `isTablet`, `isDesktop` refs.
+The `useBreakpoint()` composable uses `matchMedia` listeners (not resize polling) and exposes reactive `current`, `isPhone`, `isTablet`, `isDesktop` refs. Because the Vue app instance stays alive across navigation, the breakpoint composable does not need to re-initialize on page changes.
 
 ### Layout
 
@@ -1103,7 +1115,7 @@ The `useBreakpoint()` composable uses `matchMedia` listeners (not resize polling
 
 The old build pipeline had five stages: Python metadata generation → page HTML copy → posthtml shell injection → Vite bundling → asset emission. The posthtml stage is the most complex and the most brittle — it parses shell HTML templates, merges page heads, injects chrome markup, and stamps navigation into 200+ lines of server-rendered-style HTML.
 
-The new pipeline has three stages: Python metadata generation → Vite + Vue SFC compilation → asset emission.
+The new pipeline has three stages: Python metadata generation → Vite + Vue SFC compilation → asset emission. The SPA model further simplifies this: there is one HTML entry point, one Vue app, and one Vite build entry.
 
 ### What Is Removed
 
@@ -1111,10 +1123,13 @@ The new pipeline has three stages: Python metadata generation → Vite + Vue SFC
 |---|---|---|
 | `web/build/shellHtml.ts` | Posthtml plugin: parsed `app-shell.html`, merged page `<head>`, injected chrome markup into every page | Vue renders the shell at runtime. No build-time HTML injection needed |
 | `web/include/app-shell.html` | 200+ line master HTML template with 50+ data-attribute targets | Replaced by `App.vue` and Vue components |
-| `web/build/pageInputs.ts` | Page discovery, dev server middleware, production asset rewriting, multi-route resolution | Replaced by simplified page-input loader that produces Vite entry map from `page-inputs.generated.json` |
+| `web/build/pageInputs.ts` | Page discovery, dev server middleware, production asset rewriting, multi-route resolution | Replaced by route discovery from module `routes.ts` files |
 | `web/build/shell/roots.ts` | Shell root definitions, phone placement helpers | Moved into Vue shell composable or navigation module |
-| `web/build-generated/pages/` | Intermediate copy of HTML pages for posthtml processing | Not needed; Vite resolves module HTML entries directly |
-| `web/build-generated/shell-pages/` | Build-time synthesized settings overview | Generated as a minimal HTML entry with a Vue mount point |
+| `web/build-generated/pages/` | Intermediate copy of HTML pages for posthtml processing | Not needed; single SPA entry point |
+| `web/build-generated/shell-pages/` | Build-time synthesized settings overview | Settings overview is now a shell-owned Vue route component |
+| `web/build-generated/page-inputs.generated.json` | Per-page metadata from HTML `<meta>` tags | Replaced by `routes.generated.ts` from module `routes.ts` files |
+| `tools/gen_web_page_inputs.py` | HTML page discovery and validation | Replaced by `tools/gen_web_routes.py` |
+| `tools/gen_web_navigation.py` | Navigation manifest from page metadata | Navigation data is now embedded in route metadata; `gen_web_routes.py` handles validation |
 | PostHTML dependency | Build-time HTML transformation engine | No longer needed |
 | PostCSS + Autoprefixer | CSS post-processing | Vue `<style scoped>` with Vite handles this; autoprefixer can be optionally retained if needed |
 
@@ -1128,24 +1143,22 @@ export default defineConfig({
   plugins: [
     vue(),
     // Keep existing module alias plugin
-    // Keep existing page input discovery plugin
     // Remove posthtml shell-html plugin (shell is now Vue-rendered)
+    // Remove page input discovery plugin (single SPA entry)
   ],
   resolve: {
     alias: {
       '@src': resolve(__dirname, 'src'),
       '@shell': resolve(__dirname, 'src/shell'),
+      '@build-generated': resolve(__dirname, 'build-generated'),
       // Module aliases from generated metadata (existing)
     },
   },
   build: {
     rollupOptions: {
-      input: {
-        // Generated from page-inputs.generated.json (existing pattern)
-      },
+      input: resolve(__dirname, 'index.html'),  // Single SPA entry
     },
     outDir: '../data/www',
-    // Target modern browsers that support ES modules
     target: 'es2022',
   },
   server: {
@@ -1165,6 +1178,7 @@ New dependencies:
 {
   "dependencies": {
     "vue": "^3.5.0",
+    "vue-router": "^4.5.0",
     "@msgpack/msgpack": "^3.1.2"
   },
   "devDependencies": {
@@ -1203,36 +1217,106 @@ These tools are **unchanged**:
 
 - `tools/gen_web_http_api.py` → OpenAPI client generation
 - `tools/gen_web_module_aliases.py` → module alias metadata
-- `tools/gen_web_navigation.py` → navigation manifest
-- `tools/gen_web_page_inputs.py` → page input discovery
 
-The only build change is:
+These tools are **replaced**:
+
+- `tools/gen_web_page_inputs.py` → **replaced by** `tools/gen_web_routes.py` (discovers module `routes.ts` files, validates route metadata, emits `routes.generated.ts`)
+- `tools/gen_web_navigation.py` → **subsumed by** `tools/gen_web_routes.py` (navigation data is now embedded in route metadata)
+
+The key build change is:
 
 - **Remove** the posthtml-based `shellHtml.ts` plugin and `app-shell.html` template. Vue renders the shell.
-- **Adapt** the page input plugin to resolve `entry.ts` alongside `index.html` for Vite entry points.
+- **Remove** per-page HTML entry discovery. The SPA has one entry point (`web/index.html`).
+- **Add** `tools/gen_web_routes.py` to discover module `routes.ts` files and produce `routes.generated.ts`.
 
 ---
 
 ## Navigation
 
-The generated `navigation.generated.json` manifest is loaded at shell startup and drives `NavRail` / `MobileDock`:
+Navigation is driven by **vue-router route metadata** rather than file-based navigation manifests. The route table contains all the information needed to render navigation UI.
+
+### Route-Based Navigation Resolution
 
 ```ts
 // web/src/shell/navigation.ts
-import navData from '@build-generated/navigation.generated.json';
+import { useRouter } from 'vue-router';
 
-export interface NavEntry { id: string; label: string; parentId: string; order: number; }
-export interface NavRoot { id: string; label: string; order: number; shellArea: string; }
+export interface NavRoot {
+  id: string;
+  label: string;
+  order: number;
+  shellArea: 'primary' | 'settings';
+  phoneNav: 'bottom' | 'more';
+}
 
-export const roots: NavRoot[] = navData.roots;
-export const entries: NavEntry[] = navData.entries;
+// Shell-owned root definitions (cannot be extended by modules)
+export const roots: NavRoot[] = [
+  { id: 'root.home', label: 'Home', order: 10, shellArea: 'primary', phoneNav: 'bottom' },
+  { id: 'root.settings', label: 'Settings', order: 20, shellArea: 'settings', phoneNav: 'more' },
+  { id: 'root.tools', label: 'Tools', order: 30, shellArea: 'primary', phoneNav: 'more' },
+];
 
-export function getEntriesForRoot(rootId: string): NavEntry[] {
-  return entries.filter(e => e.parentId === rootId).sort((a, b) => a.order - b.order);
+export function useNavigation() {
+  const router = useRouter();
+
+  function getEntriesForRoot(rootId: string) {
+    return router.getRoutes()
+      .filter(r => r.meta.navRoot === rootId)
+      .sort((a, b) => (a.meta.navOrder as number) - (b.meta.navOrder as number))
+      .map(r => ({
+        pageId: r.meta.pageId as string,
+        label: r.meta.navLabel as string,
+        path: r.path,
+        order: r.meta.navOrder as number,
+      }));
+  }
+
+  return { roots, getEntriesForRoot };
 }
 ```
 
-Page identity is read from `<meta>` tags in the HTML head (same as today). The shell reads `picoled:current-page` to highlight the active nav entry.
+### Navigation Links
+
+Navigation components use `<router-link>` instead of plain `<a>` tags. This provides:
+
+- **Client-side navigation** — no full-page reload.
+- **Active link detection** — vue-router automatically applies `router-link-active` and `router-link-exact-active` CSS classes.
+- **Programmatic navigation** — `router.push()` for mutations that navigate after success.
+
+```vue
+<!-- NavRail.vue (sketch) -->
+<template>
+  <nav class="nav-rail" aria-label="Main navigation">
+    <div v-for="root in activeRoots" :key="root.id" class="nav-section">
+      <h3 class="nav-section-label">{{ root.label }}</h3>
+      <router-link
+        v-for="entry in getEntriesForRoot(root.id)"
+        :key="entry.pageId"
+        :to="entry.path"
+        class="nav-link"
+        :aria-current="isCurrentPage(entry.pageId) ? 'page' : undefined"
+      >
+        {{ entry.label }}
+      </router-link>
+    </div>
+  </nav>
+</template>
+```
+
+### Page Identity
+
+The current page identity is derived from `router.currentRoute.value.meta.pageId` instead of reading `<meta name="picoled:current-page">` from the HTML head. Shell area (`primary` / `settings`) is resolved by looking up the current route's `navRoot` in the roots table.
+
+### Navigation Behavior Changes (MPA → SPA)
+
+| Behavior | Old (MPA) | New (SPA) |
+|---|---|---|
+| Page transition | Full browser navigation | Client-side route change (no reload) |
+| Shell state on navigation | Re-initialized from scratch | Preserved (app stays alive) |
+| Active link detection | `<meta>` tag + manual class binding | `router-link-active` class (automatic) |
+| Pending navigation indicator | `navPendingPageId` in shell state | Vue Router navigation guards + loading state |
+| Browser back/forward | Standard browser history | Vue Router history mode (same UX, faster transitions) |
+| Deep linking / bookmarks | Works (separate HTML files) | Works (SPA catch-all serves index.html, router resolves path) |
 
 ---
 
@@ -1319,32 +1403,37 @@ This is a from-scratch build, not an incremental migration. The old frontend is 
 | Task | Description |
 |---|---|
 | Delete all old frontend source | Remove every file listed in "What Gets Deleted" above |
-| Add Vue dependencies | `vue`, `@vitejs/plugin-vue`, `vue-tsc`, `vitest`, `@vue/test-utils`, `eslint-plugin-vue` |
+| Add Vue + Vue Router dependencies | `vue`, `vue-router`, `@vitejs/plugin-vue`, `vue-tsc`, `vitest`, `@vue/test-utils`, `eslint-plugin-vue` |
 | Remove old dependencies | Drop `posthtml`, `posthtml-*`, any unused dev dependencies |
-| Rewrite `vite.config.ts` | Vue plugin, alias resolution from generated metadata, page input map, dev proxy |
+| Rewrite `vite.config.ts` | Vue plugin, alias resolution from generated metadata, single SPA entry, dev proxy |
+| Create `web/index.html` | Single SPA entry point with `<div id="app">` and `<script type="module" src="/src/main.ts">` |
 | Rewrite `tsconfig.json` | Vue SFC support, path aliases |
 | Rewrite `package.json` scripts | `dev`, `build`, `test`, `check:types` |
 | Create `tokens.css`, `base.css`, `layout.css` | Extract design tokens and shell layout from old `styles.css` (reference only — write from scratch) |
-| Adapt `tools/gen_web_page_inputs.py` | Handle new HTML entry format (minimal mount-point pages instead of full-content pages) |
-| Verify empty build works | Vite builds with Vue plugin, produces valid empty shell |
+| Create `tools/gen_web_routes.py` | Discovers module `routes.ts` files, parses route metadata, validates constraints, emits `routes.generated.ts` |
+| Remove `tools/gen_web_page_inputs.py` | Replaced by `gen_web_routes.py` |
+| Remove `tools/gen_web_navigation.py` | Subsumed by `gen_web_routes.py` |
+| Create route types | `web/src/types/routes.ts` with `RouteContribution` and `ModuleRouteContribution` interfaces |
+| Add firmware SPA catch-all | HTTP module serves `index.html` for any `GET` that doesn't match `/api/*`, `/ws/*`, or a static asset |
+| Verify empty build works | Vite builds with Vue plugin, produces valid SPA shell |
 
 ### Phase 1 — Shell
 
 | Task | Description |
 |---|---|
-| `App.vue` | Root shell layout: header, control strip, nav rail (desktop), page content slot, mobile dock |
-| `useShellState.ts` | Composable: connection, runtime, freshness, status level, status summary, frame mode, breakpoint, shell area |
-| `useGlobalLight.ts` | Composable: power, brightness, polling, caching, mutations |
+| `App.vue` | Root shell layout: header, control strip, nav rail (desktop), `<router-view>` content slot, mobile dock |
+| `useShellState.ts` | Composable: connection, runtime, freshness, status level, status summary, frame mode, breakpoint, shell area. Module-scope refs persist across navigation |
+| `useGlobalLight.ts` | Composable: power, brightness, polling, caching, mutations. Polling survives navigation |
 | `useNotifications.ts` | Composable: toast queue, FIFO eviction, add/dismiss |
 | `useBreakpoint.ts` | Composable: `matchMedia` listeners, reactive breakpoint/isPhone/isTablet/isDesktop |
 | `AppHeader.vue` | Title, settings link, menu toggle, compact summary |
 | `ControlStrip.vue` | Status pills (connection, runtime, authority), power toggle, brightness slider, notifications |
-| `NavRail.vue` | Desktop sidebar navigation from `navigation.generated.json` |
-| `MobileDock.vue` | Phone/tablet bottom dock: power, brightness, status, menu buttons |
+| `NavRail.vue` | Desktop sidebar navigation from route table metadata, `<router-link>` for all entries |
+| `MobileDock.vue` | Phone/tablet bottom dock: power, brightness, status, menu buttons. Menu uses `<router-link>` |
 | `DockPanel.vue` | "More surface" modal: brightness panel, status panel, menu panel |
 | `StatusPill.vue` | Tone-colored status indicator |
 | `NotificationToast.vue` | Single notification item |
-| `navigation.ts` | Load and resolve navigation manifest, compute entries for current root |
+| `navigation.ts` | Load and resolve navigation entries from route table metadata, compute entries per root |
 | Shell tests | Composable unit tests, component render tests |
 | Verify shell on all breakpoints | Desktop, tablet, phone — all controls functional |
 
@@ -1372,28 +1461,29 @@ For each domain:
 | List component | `<Domain>List.vue` — props: items, selectedKey. Emits: select, create |
 | Editor component | `<Domain>Editor.vue` — props: draft, mode, domain-specific data. Emits: patch, save, delete, discard |
 | Domain-specific sub-components | Dynamic schema fields (Outputs), stop editor (Palettes), abstract parameter + stage editors (Scenes), runs editor (Segments) |
-| Page entry | `entry.ts` + `index.html` with meta tags |
+| Route contribution | Add route entry to owning module's `routes.ts` with path, pageId, navRoot, navLabel, navOrder, title, and lazy component import |
 | Tests | Composable tests, component render tests |
 
 ### Phase 4 — Home Page and Tools
 
 | Task | Description |
 |---|---|
-| `HomePage.vue` | Hero, launch card grid, direction section, quick links |
-| `RenderStreamPage.vue` | WebSocket msgpack client, connection display, segment list |
+| `HomePage.vue` | Hero, launch card grid, direction section, quick links. Route: `/` |
+| `RenderStreamPage.vue` | WebSocket msgpack client, connection display, segment list. Route: `/tools/render-stream` |
 | `useRenderStream.ts` | Composable wrapping WebSocket client with reactive connection state |
-| Settings overview | Generated or static `/settings/index.html` linking to sub-pages |
+| Settings overview | Shell-owned `SettingsOverview.vue` route component at `/settings` linking to module-contributed settings sub-pages |
 
 ### Phase 5 — Verification and Cleanup
 
 | Task | Description |
 |---|---|
-| Full smoke test | Every page loads, renders, and functions on all breakpoints |
+| Full smoke test | Every route loads, renders, and functions on all breakpoints. Client-side navigation between all pages. Browser back/forward. Deep link / bookmark. |
 | API integration test | All CRUD flows work against running device/native app |
-| Payload audit | Verify gzipped size per page stays under 200 KB budget |
-| Update documentation | Revise `web-ui-authoring-guidance.md`, `settings-page-architecture.md`, `web-ui-module-integration-architecture.md` to reflect Vue patterns |
-| Update Python tools | Ensure all generators work with new page entry format |
-| Delete orphaned generated files | Clean `build-generated/pages/`, `build-generated/shell-pages/` |
+| Payload audit | Verify gzipped size stays under 200 KB budget |
+| SPA catch-all verification | Firmware HTTP server correctly serves `index.html` for all non-API, non-asset paths |
+| Update documentation | Revise `web-ui-authoring-guidance.md`, `settings-page-architecture.md`, `web-ui-module-integration-architecture.md` to reflect Vue SPA + module route contribution patterns |
+| Update Python tools | Ensure `gen_web_routes.py` and `gen_web_module_aliases.py` work with new module structure |
+| Delete orphaned generated files | Clean `build-generated/pages/`, `build-generated/shell-pages/`, `page-inputs.generated.json`, `navigation.generated.json` |
 
 ---
 
@@ -1476,20 +1566,21 @@ The following REST endpoints are consumed by the frontend (from the generated Op
 
 ## Payload Budget
 
-Target: total gzipped JS + CSS under **200 KB** per page load.
+Target: total gzipped JS + CSS under **200 KB** for the SPA bundle.
 
 Estimated breakdown:
 
 | Asset | Gzip size |
 |---|---|
 | Vue 3 runtime | ~16 KB |
+| Vue Router | ~4 KB |
 | Shell JS (header, nav, controls, composables) | ~8 KB |
-| Page JS (composable + components) | ~5–10 KB per page |
-| CSS (tokens + base + layout + scoped) | ~4 KB |
+| All page JS (composables + components) | ~25–35 KB |
+| CSS (tokens + base + layout + scoped) | ~5 KB |
 | API client | ~3 KB |
-| **Total per page** | **~36–41 KB** |
+| **Total SPA bundle** | **~61–71 KB** |
 
-This is well within the 200 KB budget and substantially smaller than frameworks like React. The multi-page architecture means each page only loads its own code, not the entire application.
+This is well within the 200 KB budget. The SPA model means all page code is included in one bundle, but Vue's tree-shaking and the relatively small page component set keep the total manageable. If the budget becomes tight in the future, route-level code splitting with lazy `() => import()` (already used in route contributions) enables Vite to produce per-route chunks that load on demand.
 
 ---
 
@@ -1497,12 +1588,13 @@ This is well within the 200 KB budget and substantially smaller than frameworks 
 
 | Risk | Mitigation |
 |---|---|
-| Vue runtime adds weight to embedded LittleFS | Vue 3 is ~16 KB gzip. Current vanilla JS shell + all page code is already ~15 KB+. Net increase is negligible after tree-shaking |
-| Delete-first approach means no working UI during build-out | Shell (Phase 1) is the first deliverable. Once the shell mounts and renders, individual pages can be added incrementally. Each phase produces a testable artifact |
-| Multi-page model means no shared Vue state across navigations | Intentional. Matches the embedded constraint. Shell composables re-hydrate on each page load, same as the old system |
-| Module contributors must learn Vue SFC syntax | Vue SFCs are simpler than the old manual DOM + template-cloning + custom-element lifecycle + data-attribute binding pattern |
+| Vue runtime + Vue Router adds weight to embedded LittleFS | Vue 3 is ~16 KB gzip, Vue Router ~4 KB. Current vanilla JS shell + all page code is already ~15 KB+. Net increase is modest after tree-shaking. SPA model actually reduces total LittleFS usage by eliminating duplicate HTML shell markup across pages |
+| SPA catch-all requires firmware HTTP change | Simple change: serve `index.html` for any `GET` that doesn't match `/api/*`, `/ws/*`, or a static asset. Low risk, clearly bounded |
+| Delete-first approach means no working UI during build-out | Shell (Phase 1) is the first deliverable. Once the shell mounts and renders with router-view, individual pages can be added incrementally. Each phase produces a testable artifact |
+| SPA model means all page code in one bundle | Total estimated bundle is ~65 KB gzipped, well under budget. Lazy `() => import()` in route contributions enables code-splitting later if needed |
+| Module contributors must learn Vue SFC syntax + route contribution pattern | Vue SFCs are simpler than the old manual DOM + template-cloning + custom-element lifecycle + data-attribute binding + `<meta>` tag pattern. Route contribution is a single typed object export |
 | Some old functionality may be missed during from-scratch rebuild | The functional requirements catalog (R1–R11) in this document is the acceptance checklist. Each requirement must be verified before the phase is complete |
-| Python generation tools may need adaptation | Adaptation is scoped: `gen_web_page_inputs.py` needs to handle minimal Vue entry HTMLs. Other generators are unaffected |
+| Python generation tools need replacement for route discovery | `gen_web_routes.py` replaces `gen_web_page_inputs.py` and `gen_web_navigation.py`. Static analysis of TypeScript object literals is straightforward — no runtime evaluation needed |
 
 ---
 
@@ -1512,13 +1604,14 @@ This is well within the 200 KB budget and substantially smaller than frameworks 
 |---|---|
 | **Delete-first, from-scratch** | The old code's manual DOM wiring is the root cause of bugs. Incremental migration would preserve the broken patterns. Clean break is faster and produces better results |
 | **Vue 3, not React/Preact/Svelte** | Smallest runtime for a full-featured framework (~16 KB gzip). Native Vite support. Composition API maps cleanly onto the page-state composable pattern. `<script setup>` SFCs provide the best authoring ergonomics with no boilerplate |
-| **Multi-page, not SPA** | Static file serving from LittleFS. No client-side router. Each page is independently cacheable. Matches the embedded device model |
-| **Composables, not Pinia** | Page state does not survive navigation. Module-scope refs in composables are sufficient. Pinia can be added later if a concrete cross-page state need appears |
+| **SPA with Vue Router, not multi-page** | Eliminates per-page HTML entries, per-page Vue app bootstrap, and the `<meta>` tag metadata contract. Shell state persists across navigation (connection polling, brightness cache, notifications survive page changes). Module integration moves from file-system HTML discovery to explicit route contribution files. Client-side routing provides faster page transitions. The device HTTP server adds a simple catch-all fallback for history-mode support |
+| **Module route contributions, not module HTML pages** | Modules export typed route definitions from a well-known `routes.ts` file instead of owning HTML pages with `<meta>` tag metadata. This is more explicit, type-checkable, and eliminates the HTML parsing step in the build pipeline. Route metadata lives next to the code that implements the page |
+| **Composables, not Pinia** | Shell composables use module-scope refs that persist because the app stays alive. Page composables reset naturally on route change. Pinia can be added later if a concrete cross-page shared state need appears |
 | **Scoped styles, not CSS modules** | Simpler authoring in SFCs. CSS custom properties bridge shared tokens. No extra build config needed beyond the Vue plugin |
 | **Drop posthtml, render shell in Vue** | The old posthtml pipeline generated 200+ lines of chrome HTML at build time, then JavaScript bound behavior onto it via data attributes. Vue components render the same chrome at runtime with reactive data binding, HMR, and type-checked templates. The build pipeline becomes simpler |
 | **Keep OpenAPI generation pipeline** | Proven, working, framework-agnostic. The generated client is plain TypeScript functions returning promises. No changes needed |
 | **Vitest, not Jest** | Native Vite integration, faster execution, compatible with Vue SFC imports |
-| **Keep Python generation tools** | They produce JSON metadata consumed by the frontend build. The metadata format is stable. Only `gen_web_page_inputs.py` needs minor adaptation for the new HTML entry format |
+| **Keep remaining Python generation tools** | `gen_web_http_api.py` and `gen_web_module_aliases.py` produce JSON metadata consumed by the frontend build. The metadata format is stable. `gen_web_page_inputs.py` and `gen_web_navigation.py` are replaced by `gen_web_routes.py` |
 
 ---
 
@@ -1528,7 +1621,7 @@ This document **supersedes**:
 
 - `docs/usage/settings-page-architecture.md` — the page patterns (flat state, load/mutate/render, primary/detail layout, composable derivations) carry forward, but expressed as Vue composables + SFCs instead of `createStore()` + custom elements + `subscribe()`.
 - `docs/usage/web-ui-authoring-guidance.md` — the UX rules (labels, action groups, primary/detail record editing, component model) carry forward. The component model section changes from "custom elements in light DOM" to "Vue SFCs with scoped styles."
-- `docs/usage/web-ui-module-integration-architecture.md` — the build-time module contribution model is preserved, but the posthtml shell injection pipeline is replaced. Module pages are still discovered from `modules/<name>/web/` and compiled into the build. Shell rendering is now Vue-owned, not HTML-template-owned.
+- `docs/usage/web-ui-module-integration-architecture.md` — the build-time module contribution model is preserved conceptually, but the mechanism changes fundamentally. Modules contribute typed route definitions from `routes.ts` files instead of HTML pages with `<meta>` tag metadata. The posthtml shell injection pipeline is removed. Shell rendering is Vue-owned. Route discovery replaces HTML page discovery.
 - `docs/backlog/task-lists/002-outputs-frontend-rewrite-backlog.md` — Outputs will be rewritten as part of this Vue rewrite.
 - `docs/backlog/task-lists/005-palettes-frontend-rewrite-backlog.md` — Palettes will be rewritten as part of this Vue rewrite.
 - `docs/backlog/task-lists/008-segments-frontend-rewrite-backlog.md` — Segments will be rewritten as part of this Vue rewrite.
