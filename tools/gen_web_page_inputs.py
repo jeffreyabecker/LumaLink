@@ -6,7 +6,6 @@ from __future__ import annotations
 import argparse
 import json
 import re
-import shutil
 import sys
 from pathlib import Path
 
@@ -34,56 +33,8 @@ def _fail(
 
 
 _META_TAG_PATTERN = re.compile(r"<meta\s+[^>]*name=(['\"])(?P<name>[^'\"]+)\1[^>]*content=(['\"])(?P<content>[^'\"]*)\3[^>]*>", re.IGNORECASE)
-
-
-def _create_shell_settings_page_html() -> str:
-    return """<!doctype html>
-<html lang=\"en\">
-<head>
-  <meta name=\"picoled:shell-template\" content=\"app-shell\" />
-  <meta name=\"picoled:shell-title\" content=\"Settings\" />
-  <meta name=\"picoled:nav-root\" content=\"root.settings\" />
-  <meta name=\"picoled:current-page\" content=\"settings.overview\" />
-    <meta name=\"picoled:nav-label\" content=\"Settings\" />
-    <meta name=\"picoled:nav-order\" content=\"10\" />
-  <title>PicoLED Settings</title>
-</head>
-<body>
-  <main id=\"app\" data-shell-slot=\"page\"></main>
-</body>
-</html>
-"""
-
-
-def _append_shell_page_entries(repo_root: Path, entries: list[dict], output_paths: dict[str, dict]) -> None:
-    settings_output_path = "settings/index.html"
-    existing = output_paths.get(settings_output_path)
-    if existing is not None:
-        _fail(
-            "duplicate-page-output",
-            "Duplicate emitted page path "
-            f"'{settings_output_path}' declared by modules '{existing['sourceModule']}' and the shell",
-            source_module=existing["sourceModule"],
-            page_path=repo_root / existing["sourcePath"],
-        )
-
-    shell_source_root = repo_root / "web" / "build-generated" / "shell-pages"
-    shell_source_path = shell_source_root / "settings" / "index.html"
-    shell_source_path.parent.mkdir(parents=True, exist_ok=True)
-    shell_source_path.write_text(_create_shell_settings_page_html(), encoding="utf-8")
-
-    entry = {
-        "sourceModule": "shell",
-        "sourcePath": shell_source_path.relative_to(repo_root).as_posix(),
-        "outputPath": settings_output_path,
-        "shellTemplate": "app-shell",
-        "navRoot": "root.settings",
-        "currentPage": "settings.overview",
-        "navLabel": "Settings",
-        "navOrder": 10,
-    }
-    entries.append(entry)
-    output_paths[settings_output_path] = entry
+_MODULE_SCRIPT_PATTERN = re.compile(r"<script\s+[^>]*type=(['\"])module\1[^>]*src=(['\"])(?P<src>[^'\"]+)\2[^>]*>\s*</script>", re.IGNORECASE)
+_APP_MOUNT_PATTERN = re.compile(r"<div\s+[^>]*id=(['\"])app\1[^>]*>\s*</div>", re.IGNORECASE)
 
 
 def _parse_nav_order(content: str, page_path: Path) -> int:
@@ -135,6 +86,45 @@ def _parse_page_metadata(page_path: Path) -> dict[str, str | int | None]:
     return metadata
 
 
+def _extract_entry_script_path(page_path: Path) -> Path:
+    html = page_path.read_text(encoding="utf-8")
+    if not _APP_MOUNT_PATTERN.search(html):
+        _fail(
+            "missing-app-mount",
+            f"Page {page_path} must contain a <div id=\"app\"></div> mount point",
+            page_path=page_path,
+        )
+
+    script_match = _MODULE_SCRIPT_PATTERN.search(html)
+    if script_match is None:
+        _fail(
+            "missing-entry-script",
+            f"Page {page_path} must declare a module entry script",
+            page_path=page_path,
+            field="script[type='module']",
+        )
+
+    raw_src = script_match.group("src").strip()
+    if raw_src.startswith("/") or "://" in raw_src:
+        _fail(
+            "invalid-entry-script",
+            f"Page {page_path} must use a relative module entry path, got '{raw_src}'",
+            page_path=page_path,
+            field="script[type='module']",
+        )
+
+    entry_path = (page_path.parent / raw_src).resolve()
+    if not entry_path.exists():
+        _fail(
+            "missing-entry-file",
+            f"Page {page_path} references missing module entry '{entry_path}'",
+            page_path=page_path,
+            field="script[type='module']",
+        )
+
+    return entry_path
+
+
 def _collect_page_entries(repo_root: Path, target: str | None) -> list[dict]:
     _, selected_modules = load_selected_modules(repo_root, target)
     entries: list[dict] = []
@@ -166,6 +156,7 @@ def _collect_page_entries(repo_root: Path, target: str | None) -> list[dict]:
             relative_page_path = page_path.relative_to(web_root).as_posix()
             output_path = relative_page_path
             page_metadata = _parse_page_metadata(page_path)
+            entry_path = _extract_entry_script_path(page_path)
 
             existing = output_paths.get(output_path)
             if existing is not None:
@@ -182,6 +173,8 @@ def _collect_page_entries(repo_root: Path, target: str | None) -> list[dict]:
                 "sourceModule": spec.name,
                 "sourcePath": page_path.relative_to(repo_root).as_posix(),
                 "outputPath": output_path,
+                "inputPath": page_path.relative_to(repo_root).as_posix(),
+                "entryPath": entry_path.relative_to(repo_root).as_posix(),
                 "shellTemplate": page_metadata["shellTemplate"],
                 "navRoot": page_metadata["navRoot"],
                 "currentPage": page_metadata["currentPage"],
@@ -190,8 +183,6 @@ def _collect_page_entries(repo_root: Path, target: str | None) -> list[dict]:
             }
             entries.append(entry)
             output_paths[output_path] = entry
-
-    _append_shell_page_entries(repo_root, entries, output_paths)
 
     landing_page = output_paths.get("index.html")
     if landing_page is None:
@@ -213,26 +204,11 @@ def _collect_page_entries(repo_root: Path, target: str | None) -> list[dict]:
     return sorted(entries, key=lambda entry: (entry["outputPath"], entry["sourceModule"]))
 
 
-def _write_generated_page_inputs(repo_root: Path, pages: list[dict]) -> None:
-    generated_pages_root = repo_root / "web" / "build-generated" / "pages"
-    if generated_pages_root.exists():
-        shutil.rmtree(generated_pages_root)
-    generated_pages_root.mkdir(parents=True, exist_ok=True)
-
-    for page in pages:
-        source_path = repo_root / page["sourcePath"]
-        generated_input_path = generated_pages_root / Path(page["outputPath"])
-        generated_input_path.parent.mkdir(parents=True, exist_ok=True)
-        generated_input_path.write_text(source_path.read_text(encoding="utf-8"), encoding="utf-8")
-        page["inputPath"] = generated_input_path.relative_to(repo_root).as_posix()
-
-
 def generate_page_inputs_file(repo_root: Path, target: str | None = None) -> tuple[Path, bool]:
     resolved_target, web_frontend_selected = has_selected_module(repo_root, "web_frontend", target)
     pages: list[dict] = []
     if web_frontend_selected:
         pages = _collect_page_entries(repo_root, resolved_target)
-        _write_generated_page_inputs(repo_root, pages)
     else:
         generated_pages_root = repo_root / "web" / "build-generated" / "pages"
         generated_shell_pages_root = repo_root / "web" / "build-generated" / "shell-pages"

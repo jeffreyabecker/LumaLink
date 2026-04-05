@@ -1,0 +1,16 @@
+:root {
+  --bg: #111113;
+  --paper: rgba(255 255 255 / 0.06);
+  --paper-strong: rgba(255 255 255 / 0.10);
+  --ink: #e8e6e3;
+  --muted: rgba(255 255 255 / 0.5);
+  --accent: #6ec1e4;
+  --warm: #f5a623;
+  --danger: #e74c3c;
+  --success: #2ecc71;
+  --line: rgba(255 255 255 / 0.08);
+  --shadow: 12px;
+  --radius: 24px;
+  --shell-gap: 20px;
+  --shell-pad: 24px;
+}

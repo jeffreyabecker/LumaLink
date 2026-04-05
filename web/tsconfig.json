@@ -3,7 +3,8 @@
     "target": "ES2022",
     "useDefineForClassFields": true,
     "module": "ESNext",
-    "moduleResolution": "Bundler",
+    "moduleResolution": "bundler",
+    "jsx": "preserve",
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "allowJs": false,
     "checkJs": false,
@@ -12,16 +13,20 @@
     "noEmit": true,
     "isolatedModules": true,
     "verbatimModuleSyntax": true,
+    "allowSyntheticDefaultImports": true,
+    "ignoreDeprecations": "5.0",
     "baseUrl": ".",
+    "types": ["vite/client", "node"],
     "paths": {
-      "@shell/*": ["src/*"]
+      "@src/*": ["src/*"],
+      "@shell/*": ["src/shell/*"]
     }
   },
   "include": [
     "vite.config.ts",
-    "build/**/*.ts",
-    "src/**/*.ts",
-    "test/**/*.ts",
-    "../modules/**/web/**/*.ts"
+    "src/vite-env.d.ts",
+    "src/entries/**/*.ts",
+    "src/**/*.vue",
+    "../modules/*/web/**/*.vue"
   ]
 }

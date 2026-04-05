@@ -37,6 +37,32 @@ def write_compatibility_asset_aliases(repo_root: Path) -> None:
         print(f"[run-web-vite] wrote compatibility asset alias: {alias_path.name} -> {active_bundle.name}")
 
 
+def normalize_vite_html_outputs(repo_root: Path) -> None:
+    source_root = repo_root / "data" / "www"
+    staged_html_root = source_root / "build-generated" / "vite-pages"
+    if not staged_html_root.exists() or not staged_html_root.is_dir():
+        return
+
+    for html_path in staged_html_root.rglob("*.html"):
+        relative_html_path = html_path.relative_to(staged_html_root)
+        destination_path = source_root / relative_html_path
+        destination_path.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(html_path, destination_path)
+        print(f"[run-web-vite] normalized html output: {relative_html_path.as_posix()}")
+
+    shutil.rmtree(staged_html_root)
+
+    build_generated_root = source_root / "build-generated"
+    if build_generated_root.exists() and not any(build_generated_root.iterdir()):
+        build_generated_root.rmdir()
+
+
+def cleanup_vite_build_inputs(repo_root: Path) -> None:
+    build_input_root = repo_root / "web" / "build-generated" / "vite-pages"
+    if build_input_root.exists() and build_input_root.is_dir():
+        shutil.rmtree(build_input_root)
+
+
 def sync_runtime_web_assets(repo_root: Path) -> None:
     source_root = repo_root / "data" / "www"
     runtime_root = repo_root / ".app_runtime_data"
@@ -125,6 +151,8 @@ def main() -> int:
 
     completed = subprocess.run(command, cwd=str(repo_root / "web"), env=build_env)
     if completed.returncode == 0 and args.command == "build":
+        normalize_vite_html_outputs(repo_root)
+        cleanup_vite_build_inputs(repo_root)
         write_compatibility_asset_aliases(repo_root)
         sync_runtime_web_assets(repo_root)
 
