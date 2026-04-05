@@ -13,34 +13,39 @@ const emit = defineEmits<{
 
 <template>
   <header class="app-header">
-    <div class="header-copy">
-      <p class="header-kicker">PicoLED shell</p>
-      <h1 class="header-title">{{ title }}</h1>
-      <p v-if="showSummary" class="header-summary">{{ summary }}</p>
+    <div class="header-top-row">
+      <div class="header-copy">
+        <p class="header-kicker">PicoLED shell</p>
+        <h1 class="header-title">{{ title }}</h1>
+        <p v-if="showSummary" class="header-summary">{{ summary }}</p>
+      </div>
+
+      <div class="header-actions">
+        <a class="header-link" href="/settings/">Settings</a>
+        <button
+          class="menu-button"
+          type="button"
+          :aria-expanded="menuExpanded"
+          aria-label="Toggle navigation menu"
+          @click="emit('toggleMenu')"
+        >
+          Menu
+        </button>
+      </div>
     </div>
 
-    <div class="header-actions">
-      <a class="header-link" href="/settings/">Settings</a>
-      <button
-        class="menu-button"
-        type="button"
-        :aria-expanded="menuExpanded"
-        aria-label="Toggle navigation menu"
-        @click="emit('toggleMenu')"
-      >
-        Menu
-      </button>
+    <div v-if="$slots.default" class="header-strip-slot">
+      <slot />
     </div>
   </header>
 </template>
 
 <style scoped>
 .app-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 18px;
-  padding: 22px 24px;
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  padding: 10px 14px;
   border: 1px solid var(--line);
   border-radius: calc(var(--radius) + 2px);
   background:
@@ -48,10 +53,17 @@ const emit = defineEmits<{
     linear-gradient(180deg, rgba(255 255 255 / 0.08), rgba(255 255 255 / 0.04));
 }
 
+.header-top-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
 .header-copy {
   min-width: 0;
   display: grid;
-  gap: 6px;
+  gap: 2px;
 }
 
 .header-kicker {
@@ -65,23 +77,23 @@ const emit = defineEmits<{
 
 .header-title {
   margin: 0;
-  font-size: clamp(1.8rem, 3vw, 2.7rem);
-  line-height: 0.95;
+  font-size: clamp(1.25rem, 2.2vw, 1.8rem);
+  line-height: 0.92;
 }
 
 .header-summary {
   margin: 0;
   color: var(--muted);
   max-width: 42ch;
-  font-size: 0.95rem;
-  line-height: 1.4;
+  font-size: 0.82rem;
+  line-height: 1.2;
 }
 
 .header-actions {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 10px;
+  gap: 8px;
 }
 
 .header-link,
@@ -89,8 +101,8 @@ const emit = defineEmits<{
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 42px;
-  padding: 0 14px;
+  min-height: 32px;
+  padding: 0 10px;
   border: 1px solid var(--line);
   border-radius: 999px;
   background: rgba(255 255 255 / 0.05);
@@ -99,18 +111,21 @@ const emit = defineEmits<{
   font-weight: 600;
 }
 
+.header-strip-slot {
+  min-width: 0;
+}
+
 .menu-button {
   cursor: pointer;
 }
 
 @media (max-width: 720px) {
   .app-header {
-    align-items: center;
-    padding: 18px 18px 16px;
+    padding: 10px 10px 8px;
   }
 
-  .header-actions {
-    width: auto;
+  .header-top-row {
+    align-items: center;
   }
 
   .header-link {

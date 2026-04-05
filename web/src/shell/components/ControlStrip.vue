@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 
 import type { ShellNotification } from '@shell/composables/useNotifications';
 
@@ -30,6 +30,16 @@ const emit = defineEmits<{
 
 const sliderValue = ref(props.brightness);
 
+const summaryPills = computed(() => {
+  return [
+    { label: props.connectionLabel, tone: props.connectionTone },
+    { label: props.runtimeLabel, tone: props.runtimeTone },
+    { label: props.authorityLabel, tone: props.authorityTone },
+  ].filter((item) => item.tone !== 'success');
+});
+
+const exceptionalNotifications = computed(() => props.notifications.filter((notification) => notification.tone !== 'success'));
+
 watch(() => props.brightness, (nextBrightness) => {
   sliderValue.value = nextBrightness;
 });
@@ -42,13 +52,16 @@ function commitBrightness()
 
 <template>
   <section class="control-strip" aria-label="Shell controls">
-    <div class="strip-summary">
-      <StatusPill :label="connectionLabel" :tone="connectionTone" />
-      <StatusPill :label="runtimeLabel" :tone="runtimeTone" />
-      <StatusPill :label="authorityLabel" :tone="authorityTone" />
-    </div>
-
     <div class="strip-controls">
+      <div v-if="summaryPills.length > 0" class="strip-summary">
+        <StatusPill
+          v-for="status in summaryPills"
+          :key="`${status.label}-${status.tone}`"
+          :label="status.label"
+          :tone="status.tone"
+        />
+      </div>
+
       <button
         class="power-toggle"
         type="button"
@@ -57,11 +70,15 @@ function commitBrightness()
         :data-active="power === 'on'"
         @click="emit('togglePower')"
       >
-        {{ power === 'on' ? 'Power on' : power === 'off' ? 'Power off' : 'Power unknown' }}
+        <span class="control-icon" aria-hidden="true">⏻</span>
+        <span>{{ power === 'on' ? 'Power on' : power === 'off' ? 'Power off' : 'Power unknown' }}</span>
       </button>
 
       <label class="brightness-control">
-        <span class="brightness-label">Brightness</span>
+        <span class="brightness-label">
+          <span class="control-icon" aria-hidden="true">☼</span>
+          <span>Brightness</span>
+        </span>
         <input
           v-model="sliderValue"
           class="brightness-slider"
@@ -76,9 +93,9 @@ function commitBrightness()
       <output class="brightness-output">{{ Math.round((Number(sliderValue) / Math.max(brightnessMax, 1)) * 100) }}%</output>
     </div>
 
-    <div v-if="notifications.length > 0" class="strip-notifications">
+    <div v-if="exceptionalNotifications.length > 0" class="strip-notifications">
       <NotificationToast
-        v-for="notification in notifications"
+        v-for="notification in exceptionalNotifications"
         :key="notification.id"
         :notification="notification"
         @dismiss="emit('dismissNotification', $event)"
@@ -90,28 +107,31 @@ function commitBrightness()
 <style scoped>
 .control-strip {
   display: grid;
-  gap: 16px;
-  padding: 18px 20px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: rgba(255 255 255 / 0.05);
+  gap: 6px;
+  padding: 2px 0 0;
 }
 
-.strip-summary,
 .strip-controls {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
+  justify-content: flex-start;
 }
 
-.strip-controls {
-  justify-content: space-between;
+.strip-summary {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
 }
 
 .power-toggle {
-  min-height: 44px;
-  padding: 0 16px;
+  min-height: 34px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
   border: 1px solid var(--line);
   border-radius: 999px;
   background: rgba(255 255 255 / 0.06);
@@ -126,17 +146,29 @@ function commitBrightness()
 }
 
 .brightness-control {
-  flex: 1 1 280px;
+  flex: 1 1 220px;
   display: grid;
-  gap: 8px;
+  gap: 2px;
 }
 
 .brightness-label {
-  font-size: 0.78rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.74rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--muted);
+}
+
+.control-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1em;
+  font-size: 1rem;
+  line-height: 1;
 }
 
 .brightness-slider {
@@ -144,14 +176,15 @@ function commitBrightness()
 }
 
 .brightness-output {
-  min-width: 54px;
+  min-width: 48px;
   color: var(--ink);
   font-weight: 700;
   text-align: right;
 }
 
 .strip-notifications {
-  display: grid;
-  gap: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 </style>

@@ -4,11 +4,11 @@ import { computed, type Component } from 'vue';
 import AppHeader from '@shell/components/AppHeader.vue';
 import ControlStrip from '@shell/components/ControlStrip.vue';
 import MobileDock from '@shell/components/MobileDock.vue';
-import NavRail from '@shell/components/NavRail.vue';
 import {
   getCurrentPageIdentity,
   getEntriesForRoot,
   getRootById,
+  roots,
 } from '@shell/navigation';
 
 import { useShellState } from './composables/useShellState';
@@ -30,6 +30,7 @@ function readMetaContent(name: string)
 const pageIdentity = getCurrentPageIdentity();
 const currentRoot = computed(() => getRootById(shellState.navRoot.value || pageIdentity.navRoot));
 const currentEntries = computed(() => getEntriesForRoot(shellState.navRoot.value || pageIdentity.navRoot));
+const navigationRoots = computed(() => [...roots].sort((left, right) => left.order - right.order));
 const pageTitle = computed(() => readMetaContent('picoled:nav-label') || currentRoot.value?.label || 'PicoLED');
 const authorityLabel = computed(() => shellState.overrideVisible.value ? shellState.overrideSummary.value : 'Local control');
 </script>
@@ -42,36 +43,29 @@ const authorityLabel = computed(() => shellState.overrideVisible.value ? shellSt
       :show-summary="shellState.isPhone.value"
       :menu-expanded="shellState.frameMode.value === 'nav'"
       @toggle-menu="shellState.toggleFrameMode('nav')"
-    />
-
-    <ControlStrip
-      v-if="!shellState.isPhone.value"
-      :connection-label="shellState.connectionLabel.value"
-      :connection-tone="shellState.connectionTone.value"
-      :runtime-label="shellState.runtimeLabel.value"
-      :runtime-tone="shellState.runtimeTone.value"
-      :authority-label="authorityLabel"
-      :authority-tone="shellState.overrideTone.value"
-      :power="shellState.power.value"
-      :brightness="shellState.brightness.value"
-      :brightness-min="shellState.brightnessRange.value.min"
-      :brightness-max="shellState.brightnessRange.value.max"
-      :brightness-enabled="shellState.brightnessEnabled.value"
-      :loading="shellState.globalLightLoading.value"
-      :notifications="shellState.notifications.value"
-      @toggle-power="shellState.setPower(shellState.power.value === 'on' ? 'off' : 'on')"
-      @commit-brightness="shellState.setBrightness($event)"
-      @dismiss-notification="shellState.dismissNotification($event)"
-    />
+    >
+      <ControlStrip
+        v-if="!shellState.isPhone.value"
+        :connection-label="shellState.connectionLabel.value"
+        :connection-tone="shellState.connectionTone.value"
+        :runtime-label="shellState.runtimeLabel.value"
+        :runtime-tone="shellState.runtimeTone.value"
+        :authority-label="authorityLabel"
+        :authority-tone="shellState.overrideTone.value"
+        :power="shellState.power.value"
+        :brightness="shellState.brightness.value"
+        :brightness-min="shellState.brightnessRange.value.min"
+        :brightness-max="shellState.brightnessRange.value.max"
+        :brightness-enabled="shellState.brightnessEnabled.value"
+        :loading="shellState.globalLightLoading.value"
+        :notifications="shellState.notifications.value"
+        @toggle-power="shellState.setPower(shellState.power.value === 'on' ? 'off' : 'on')"
+        @commit-brightness="shellState.setBrightness($event)"
+        @dismiss-notification="shellState.dismissNotification($event)"
+      />
+    </AppHeader>
 
     <div class="shell-body">
-      <NavRail
-        v-if="shellState.isDesktop.value"
-        :root-label="currentRoot?.label ?? 'Navigation'"
-        :entries="currentEntries"
-        :current-page="shellState.currentPage.value"
-      />
-
       <main class="shell-main" aria-label="Page content">
         <component :is="props.page" />
       </main>
@@ -94,7 +88,9 @@ const authorityLabel = computed(() => shellState.overrideVisible.value ? shellSt
       :runtime-tone="shellState.runtimeTone.value"
       :authority-label="authorityLabel"
       :authority-tone="shellState.overrideTone.value"
+      :roots="navigationRoots"
       :root-label="currentRoot?.label ?? 'Navigation'"
+      :current-root-id="shellState.navRoot.value"
       :entries="currentEntries"
       :current-page="shellState.currentPage.value"
       :notifications="shellState.notifications.value"
@@ -111,29 +107,22 @@ const authorityLabel = computed(() => shellState.overrideVisible.value ? shellSt
 .app-shell {
   min-height: 100vh;
   display: grid;
-  gap: 18px;
+  grid-template-rows: auto 1fr;
+  align-content: start;
+  gap: 10px;
 }
 
 .shell-body {
-  display: grid;
-  grid-template-columns: 280px minmax(0, 1fr);
-  align-items: start;
-  gap: var(--shell-gap);
+  display: block;
 }
 
 .shell-main {
   min-width: 0;
 }
 
-@media (max-width: 1024px) {
-  .shell-body {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
 @media (max-width: 720px) {
   .app-shell {
-    gap: 14px;
+    gap: 8px;
     padding-bottom: 112px;
   }
 }
