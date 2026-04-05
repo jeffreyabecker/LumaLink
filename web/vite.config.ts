@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 
 import vue from '@vitejs/plugin-vue';
 import { defineConfig } from 'vite';
+import type { OutputAsset, OutputChunk } from 'rollup';
 
 const webRoot = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(webRoot, '..');
@@ -167,13 +168,13 @@ function createHtmlOutputPathPlugin(pageInputs)
 
         const normalizedKey = normalizeSlashes(bundleKey);
         const outputPath = [...outputPaths].find((candidate) => normalizedKey.endsWith(candidate));
-        if (!outputPath || outputPath === normalizedKey)
+        if (typeof outputPath !== 'string' || outputPath === normalizedKey)
         {
           continue;
         }
 
         delete bundle[bundleKey];
-        entry.fileName = outputPath;
+        (entry as OutputAsset | OutputChunk).fileName = outputPath;
         bundle[outputPath] = entry;
       }
     }

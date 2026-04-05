@@ -11,6 +11,7 @@
     "strict": false,
     "skipLibCheck": true,
     "noEmit": true,
+    "resolveJsonModule": true,
     "isolatedModules": true,
     "verbatimModuleSyntax": true,
     "allowSyntheticDefaultImports": true,
@@ -26,6 +27,7 @@
     "vite.config.ts",
     "src/vite-env.d.ts",
     "src/entries/**/*.ts",
+    "src/**/*.test.ts",
     "src/**/*.vue",
     "../modules/*/web/**/*.vue"
   ]

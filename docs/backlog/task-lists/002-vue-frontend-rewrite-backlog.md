@@ -11,7 +11,7 @@ Status legend:
 
 ## Implementation Status
 
-Current status: Phase 0 complete. Phase 1A in progress.
+Current status: Phase 0 complete. Phase 1A complete. Phase 1B ready.
 
 ## Scope
 
@@ -76,15 +76,15 @@ This backlog supersedes the following task lists whose scope is now subsumed by 
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| VUE-030 | doing | Implement `web/src/shell/composables/useBreakpoint.ts`: `matchMedia` listeners for phone (≤720), tablet (721–1024), desktop (>1024); reactive `current`, `isPhone`, `isTablet`, `isDesktop` refs; auto-close callback on breakpoint change | VUE-022 | Composable returns correct breakpoint on mount; updates reactively on resize |
-| VUE-031 | doing | Implement `web/src/shell/composables/useGlobalLight.ts`: `power` (on/off/unknown), `brightness` (0–255), `brightnessRange` (min/max), `brightnessEnabled`, `loading` refs; `refresh()` fetches `GET /api/system/global-light`; `setPower()` sends `PUT /api/system/global-light/power` then refreshes; `setBrightness()` sends `PUT /api/system/global-light/brightness` then refreshes; sessionStorage cache with 30s TTL (`picoled:shell:global-light:v1`) | VUE-022 | Composable hydrates on call; mutations round-trip; cache fallback works when fetch fails |
-| VUE-032 | doing | Implement `web/src/shell/composables/useNotifications.ts`: reactive `notifications` array (max 4 FIFO); `notify({ tone, message })` pushes to front and evicts oldest; `dismiss(id)` removes by id | VUE-022 | Notifications accumulate up to 4 and evict correctly |
-| VUE-033 | doing | Implement `web/src/shell/composables/useShellState.ts`: `connectionLabel`, `connectionTone`, `runtimeLabel`, `runtimeTone`, `runtimeLifecycleState` from `GET /api/system/runtime`; computed `statusLevel` (loading/healthy/warning/critical), `statusSummary`, `statusDensity`; `freshnessLevel`/`freshnessSummary` (stale after 30s no-response); override banner fields (`overrideVisible`, `overrideTone`, `overrideSummary`); `frameMode` (closed/nav/brightness/status); `shellArea` derived from `<meta name="picoled:current-page">`; auto-polling every 15s; parallel hydration of runtime + global-light on init; post-mutation refresh | VUE-030, VUE-031, VUE-032 | Shell state hydrates on init; polls; computes correct statusLevel/statusSummary; marks stale after timeout; resolves diagnostics into override summary |
-| VUE-034 | doing | Implement `web/src/shell/navigation.ts`: load `navigation.generated.json`; export `roots`, `entries`, `getEntriesForRoot(rootId)`; read page identity from `<meta name="picoled:current-page">` and `<meta name="picoled:nav-root">` | VUE-022 | Navigation entries resolve correctly for each root; current page identification works |
-| VUE-035 | todo | Unit tests for `useBreakpoint` | VUE-030 | Tests pass with mocked `matchMedia` |
-| VUE-036 | todo | Unit tests for `useGlobalLight` | VUE-031 | Tests pass with mocked API; cache behavior verified |
-| VUE-037 | todo | Unit tests for `useNotifications` | VUE-032 | Tests pass; FIFO eviction verified |
-| VUE-038 | todo | Unit tests for `useShellState` | VUE-033 | Tests pass; status resolution, staleness, override logic verified |
+| VUE-030 | done | Implement `web/src/shell/composables/useBreakpoint.ts`: `matchMedia` listeners for phone (≤720), tablet (721–1024), desktop (>1024); reactive `current`, `isPhone`, `isTablet`, `isDesktop` refs; auto-close callback on breakpoint change | VUE-022 | Composable returns correct breakpoint on mount; updates reactively on resize |
+| VUE-031 | done | Implement `web/src/shell/composables/useGlobalLight.ts`: `power` (on/off/unknown), `brightness` (0–255), `brightnessRange` (min/max), `brightnessEnabled`, `loading` refs; `refresh()` fetches `GET /api/system/global-light`; `setPower()` sends `PUT /api/system/global-light/power` then refreshes; `setBrightness()` sends `PUT /api/system/global-light/brightness` then refreshes; sessionStorage cache with 30s TTL (`picoled:shell:global-light:v1`) | VUE-022 | Composable hydrates on call; mutations round-trip; cache fallback works when fetch fails |
+| VUE-032 | done | Implement `web/src/shell/composables/useNotifications.ts`: reactive `notifications` array (max 4 FIFO); `notify({ tone, message })` pushes to front and evicts oldest; `dismiss(id)` removes by id | VUE-022 | Notifications accumulate up to 4 and evict correctly |
+| VUE-033 | done | Implement `web/src/shell/composables/useShellState.ts`: `connectionLabel`, `connectionTone`, `runtimeLabel`, `runtimeTone`, `runtimeLifecycleState` from `GET /api/system/runtime`; computed `statusLevel` (loading/healthy/warning/critical), `statusSummary`, `statusDensity`; `freshnessLevel`/`freshnessSummary` (stale after 30s no-response); override banner fields (`overrideVisible`, `overrideTone`, `overrideSummary`); `frameMode` (closed/nav/brightness/status); `shellArea` derived from `<meta name="picoled:current-page">`; auto-polling every 15s; parallel hydration of runtime + global-light on init; post-mutation refresh | VUE-030, VUE-031, VUE-032 | Shell state hydrates on init; polls; computes correct statusLevel/statusSummary; marks stale after timeout; resolves diagnostics into override summary |
+| VUE-034 | done | Implement `web/src/shell/navigation.ts`: load `navigation.generated.json`; export `roots`, `entries`, `getEntriesForRoot(rootId)`; read page identity from `<meta name="picoled:current-page">` and `<meta name="picoled:nav-root">` | VUE-022 | Navigation entries resolve correctly for each root; current page identification works |
+| VUE-035 | done | Unit tests for `useBreakpoint` | VUE-030 | Tests pass with mocked `matchMedia` |
+| VUE-036 | done | Unit tests for `useGlobalLight` | VUE-031 | Tests pass with mocked API; cache behavior verified |
+| VUE-037 | done | Unit tests for `useNotifications` | VUE-032 | Tests pass; FIFO eviction verified |
+| VUE-038 | done | Unit tests for `useShellState` | VUE-033 | Tests pass; status resolution, staleness, override logic verified |
 
 ### 1B — Shell Components
 

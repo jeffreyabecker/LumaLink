@@ -915,6 +915,9 @@ export interface SetRenderingSegmentDisplayRequest {
 
 export type SetRenderingSegmentDisplayResponse = MutationEnvelope;
 
+type MutableRecord = Record<string, unknown>;
+type OperationInvoker = (...args: unknown[]) => Promise<unknown>;
+
 function buildUrl(addressTemplate: string, parameters: readonly OperationParameterDescriptor[], payload: unknown)
 {
   const values = payload && typeof payload === 'object' ? payload : {};
@@ -953,12 +956,13 @@ function buildRequestBody(operation: OperationDescriptor, payload: unknown)
     return payload ?? {};
   }
 
-  const body = {};
+  const values = payload && typeof payload === 'object' ? (payload as MutableRecord) : {};
+  const body: MutableRecord = {};
   for (const fieldName of operation.bodyFields)
   {
-    if (payload && Object.prototype.hasOwnProperty.call(payload, fieldName))
+    if (Object.prototype.hasOwnProperty.call(values, fieldName))
     {
-      body[fieldName] = payload[fieldName];
+      body[fieldName] = values[fieldName];
     }
   }
   return body;
@@ -980,7 +984,7 @@ async function readResponse(response: Response): Promise<unknown>
   return response.text();
 }
 
-function assignOperation(root: Record<string, unknown>, proxyPath: string, invoker: (...args: unknown[]) => Promise<unknown>)
+function assignOperation(root: MutableRecord, proxyPath: string, invoker: OperationInvoker)
 {
   const segments = String(proxyPath || '').split('.').filter(Boolean);
   if (segments.length === 0)
@@ -992,8 +996,13 @@ function assignOperation(root: Record<string, unknown>, proxyPath: string, invok
   for (let index = 0; index < segments.length - 1; index += 1)
   {
     const segment = segments[index];
-    cursor[segment] = cursor[segment] || {};
-    cursor = cursor[segment];
+    const nextCursor = cursor[segment];
+    if (!nextCursor || typeof nextCursor !== 'object')
+    {
+      cursor[segment] = {};
+    }
+
+    cursor = cursor[segment] as MutableRecord;
   }
 
   cursor[segments[segments.length - 1]] = invoker;
@@ -1013,7 +1022,8 @@ export class GeneratedApiClient
 
     for (const operation of Object.values(operationCatalog))
     {
-      assignOperation(this, operation.proxyPath, this[operation.operationId].bind(this));
+      const operationInvoker = (this as unknown as Record<string, OperationInvoker>)[operation.operationId];
+      assignOperation(this as MutableRecord, operation.proxyPath, operationInvoker.bind(this));
     }
   }
 
@@ -1021,7 +1031,7 @@ export class GeneratedApiClient
   {
     const method = String(operation.bindingKind || 'rest.GET').split('.').pop() || 'GET';
     const url = buildUrl(operation.addressTemplate, operation.parameters, payload);
-    const init = {
+    const init: RequestInit = {
       method,
       headers: {
         Accept: 'application/json',
@@ -1048,7 +1058,7 @@ export class GeneratedApiClient
         detail = '';
       }
 
-      const error = new Error(`${method} ${url} -> HTTP ${response.status}${detail ? `: ${detail}` : ''}`);
+      const error = new Error(`${method} ${url} -> HTTP ${response.status}${detail ? `: ${detail}` : ''}`) as Error & { status?: number };
       error.status = response.status;
       throw error;
     }
