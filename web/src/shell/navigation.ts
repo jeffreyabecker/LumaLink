@@ -58,6 +58,28 @@ export function getEntryById(entryId: string)
     return entries.find((entry) => entry.id === entryId) ?? null;
 }
 
+export function getEntryHref(entry: ShellNavigationEntry)
+{
+    const normalizedSourcePath = entry.sourcePath.replace(/\\/g, '/');
+    const webRootMarker = '/web/';
+    const markerIndex = normalizedSourcePath.indexOf(webRootMarker);
+    const relativePath = markerIndex >= 0
+        ? normalizedSourcePath.slice(markerIndex + webRootMarker.length)
+        : normalizedSourcePath;
+
+    if (relativePath === 'index.html')
+    {
+        return '/';
+    }
+
+    if (relativePath.endsWith('/index.html'))
+    {
+        return `/${relativePath.slice(0, -'index.html'.length)}`;
+    }
+
+    return `/${relativePath}`;
+}
+
 export function getCurrentPageIdentity(documentRef: Document | null = typeof document === 'undefined' ? null : document): PageIdentity
 {
     return {
