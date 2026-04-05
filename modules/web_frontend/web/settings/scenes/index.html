@@ -59,7 +59,7 @@
             </div>
           </div>
 
-          <div class="scenes-list" data-region="scene-list"></div>
+          <picoled-scene-list class="scenes-list" data-region="scene-list"></picoled-scene-list>
         </section>
 
         <section class="scenes-inspector">
@@ -71,128 +71,7 @@
             <span class="scenes-state-chip" data-inspector="state-chip" data-tone="default">Empty</span>
           </div>
 
-          <p class="scenes-warning" data-editor="legacy-note" hidden></p>
-          <div class="scenes-empty" data-inspector="empty">Select a Scene from the library or start a new draft.</div>
-
-          <form class="scenes-editor-form" data-role="scene-form" hidden>
-            <div class="scenes-form-grid">
-              <label class="field">
-                <span>Name</span>
-                <input type="text" maxlength="80" data-field="display-name" />
-              </label>
-              <label class="field">
-                <span>Key</span>
-                <input type="text" maxlength="80" data-field="id" />
-              </label>
-            </div>
-
-            <label class="field">
-              <span>Description</span>
-              <textarea data-field="description" spellcheck="false"></textarea>
-            </label>
-
-            <div class="scenes-form-grid">
-              <label class="field">
-                <span>Tags</span>
-                <input type="text" data-field="tags" placeholder="ambient, color, rhythm" />
-              </label>
-              <label class="scenes-curation-toggle">
-                <input type="checkbox" data-field="curated" />
-                <span>Curate this Scene for Home</span>
-              </label>
-            </div>
-
-            <section class="scenes-section">
-              <div class="scenes-section-header">
-                <div>
-                  <h3>Abstract controls</h3>
-                  <p class="scenes-inline-note scenes-optional-note">These are the runtime-facing controls the Scene spec exposes.</p>
-                </div>
-                <button class="scenes-button" type="button" data-action="add-parameter" aria-label="Add abstract control">
-                  <span class="scenes-button__icon scenes-button__icon--add" aria-hidden="true"></span>
-                  <span class="scenes-button__label">Add</span>
-                </button>
-              </div>
-              <div class="scenes-stack" data-region="parameter-list"></div>
-            </section>
-
-            <section class="scenes-section">
-              <div class="scenes-section-header">
-                <div>
-                  <h3>Ordered stages</h3>
-                  <p class="scenes-inline-note scenes-optional-note">Stage 0 must be a source effect. Later stages must use filter or overlay-style effects.</p>
-                </div>
-                <button class="scenes-button" type="button" data-action="add-stage" aria-label="Add stage">
-                  <span class="scenes-button__icon scenes-button__icon--add" aria-hidden="true"></span>
-                  <span class="scenes-button__label">Add</span>
-                </button>
-              </div>
-              <div class="scenes-stack" data-region="stage-list"></div>
-            </section>
-
-            <div class="scenes-actions">
-              <button class="scenes-button is-primary" type="submit" data-action="save" aria-label="Save Scene">
-                <span class="scenes-button__icon scenes-button__icon--save" aria-hidden="true"></span>
-                <span class="scenes-button__label">Save</span>
-              </button>
-              <button class="scenes-button" type="button" data-action="reset" aria-label="Reset Scene draft">
-                <span class="scenes-button__icon scenes-button__icon--reset" aria-hidden="true"></span>
-                <span class="scenes-button__label">Reset</span>
-              </button>
-              <button class="scenes-button" type="button" data-action="duplicate" aria-label="Copy Scene" hidden>
-                <span class="scenes-button__icon scenes-button__icon--copy" aria-hidden="true"></span>
-                <span class="scenes-button__label">Copy</span>
-              </button>
-              <button class="scenes-button is-danger" type="button" data-action="remove" aria-label="Remove Scene" hidden>
-                <span class="scenes-button__icon scenes-button__icon--remove" aria-hidden="true"></span>
-                <span class="scenes-button__label">Remove</span>
-              </button>
-            </div>
-          </form>
-
-          <div class="scenes-derived-grid" data-inspector="derived" hidden>
-            <section class="scenes-callout">
-              <div class="scenes-section-header">
-                <div>
-                  <h3>Validation</h3>
-                  <p class="scenes-inline-note scenes-optional-note">Builder edits compile into a Scene spec and validate against the live effect catalog.</p>
-                </div>
-                <span class="scenes-state-chip" data-preview="validation-chip" data-tone="warm">Needs attention</span>
-              </div>
-              <div data-region="validation"></div>
-            </section>
-
-            <section class="scenes-callout">
-              <div class="scenes-section-header">
-                <div>
-                  <h3>Runtime controls preview</h3>
-                  <p class="scenes-inline-note scenes-optional-note">This shows the controls the generated Scene spec will expose at runtime using default values.</p>
-                </div>
-              </div>
-              <div class="scenes-preview-grid" data-region="runtime-controls"></div>
-            </section>
-
-            <section class="scenes-callout">
-              <div class="scenes-section-header">
-                <div>
-                  <h3>Scene spec JSON</h3>
-                  <p class="scenes-inline-note scenes-optional-note">The saved preset payload remains an opaque Scene spec document.</p>
-                </div>
-              </div>
-              <pre class="scenes-code" data-preview="scene-spec"></pre>
-            </section>
-
-            <section class="scenes-callout">
-              <div class="scenes-section-header">
-                <div>
-                  <h3>Resolved effect payload</h3>
-                  <p class="scenes-inline-note scenes-optional-note">Default abstract values resolve into the normal rendering effect-stages payload.</p>
-                </div>
-              </div>
-              <p class="scenes-inline-note" data-preview="resolution-note"></p>
-              <pre class="scenes-code" data-preview="payload"></pre>
-            </section>
-          </div>
+          <picoled-scene-editor data-region="editor-surface"></picoled-scene-editor>
         </section>
       </div>
     </div>
@@ -222,6 +101,133 @@
         </button>
       </div>
     </article>
+  </template>
+
+  <template id="scene-editor-template">
+    <div class="scenes-editor-surface">
+      <p class="scenes-warning" data-editor="legacy-note" hidden></p>
+      <div class="scenes-empty" data-editor="empty">Select a Scene from the library or start a new draft.</div>
+
+      <form class="scenes-editor-form" data-role="scene-form" hidden>
+        <div class="scenes-form-grid">
+          <label class="field">
+            <span>Name</span>
+            <input type="text" maxlength="80" data-field="display-name" />
+          </label>
+          <label class="field">
+            <span>Key</span>
+            <input type="text" maxlength="80" data-field="id" />
+          </label>
+        </div>
+
+        <label class="field">
+          <span>Description</span>
+          <textarea data-field="description" spellcheck="false"></textarea>
+        </label>
+
+        <div class="scenes-form-grid">
+          <label class="field">
+            <span>Tags</span>
+            <input type="text" data-field="tags" placeholder="ambient, color, rhythm" />
+          </label>
+          <label class="scenes-curation-toggle">
+            <input type="checkbox" data-field="curated" />
+            <span>Curate this Scene for Home</span>
+          </label>
+        </div>
+
+        <section class="scenes-section">
+          <div class="scenes-section-header">
+            <div>
+              <h3>Abstract controls</h3>
+              <p class="scenes-inline-note scenes-optional-note">These are the runtime-facing controls the Scene spec exposes.</p>
+            </div>
+            <button class="scenes-button" type="button" data-action="add-parameter" aria-label="Add abstract control">
+              <span class="scenes-button__icon scenes-button__icon--add" aria-hidden="true"></span>
+              <span class="scenes-button__label">Add</span>
+            </button>
+          </div>
+          <div class="scenes-stack" data-region="parameter-list"></div>
+        </section>
+
+        <section class="scenes-section">
+          <div class="scenes-section-header">
+            <div>
+              <h3>Ordered stages</h3>
+              <p class="scenes-inline-note scenes-optional-note">Stage 0 should be a source effect. Later stages should be overlays or filters.</p>
+            </div>
+            <button class="scenes-button" type="button" data-action="add-stage" aria-label="Add stage">
+              <span class="scenes-button__icon scenes-button__icon--add" aria-hidden="true"></span>
+              <span class="scenes-button__label">Add</span>
+            </button>
+          </div>
+          <div class="scenes-stack" data-region="stage-list"></div>
+        </section>
+
+        <div class="scenes-actions">
+          <button class="scenes-button is-primary" type="submit" data-action="save" aria-label="Save Scene">
+            <span class="scenes-button__icon scenes-button__icon--save" aria-hidden="true"></span>
+            <span class="scenes-button__label">Save</span>
+          </button>
+          <button class="scenes-button" type="button" data-action="reset" aria-label="Reset Scene draft">
+            <span class="scenes-button__icon scenes-button__icon--reset" aria-hidden="true"></span>
+            <span class="scenes-button__label">Reset</span>
+          </button>
+          <button class="scenes-button" type="button" data-action="duplicate" aria-label="Copy Scene">
+            <span class="scenes-button__icon scenes-button__icon--copy" aria-hidden="true"></span>
+            <span class="scenes-button__label">Copy</span>
+          </button>
+          <button class="scenes-button is-danger" type="button" data-action="remove" aria-label="Remove Scene">
+            <span class="scenes-button__icon scenes-button__icon--remove" aria-hidden="true"></span>
+            <span class="scenes-button__label">Remove</span>
+          </button>
+        </div>
+      </form>
+
+      <div class="scenes-derived-grid" data-editor="derived" hidden>
+        <section class="scenes-callout">
+          <div class="scenes-section-header">
+            <div>
+              <h3>Validation</h3>
+              <p class="scenes-inline-note scenes-optional-note">Builder edits compile into a Scene spec and validate against the live effect catalog.</p>
+            </div>
+            <span class="scenes-state-chip" data-preview="validation-chip" data-tone="warm">Needs attention</span>
+          </div>
+          <div class="scenes-stack" data-region="validation"></div>
+        </section>
+
+        <section class="scenes-callout">
+          <div class="scenes-section-header">
+            <div>
+              <h3>Runtime controls preview</h3>
+              <p class="scenes-inline-note scenes-optional-note">This shows the controls the generated Scene spec will expose at runtime using default values.</p>
+            </div>
+          </div>
+          <div class="scenes-preview-grid" data-region="runtime-controls"></div>
+        </section>
+
+        <section class="scenes-callout">
+          <div class="scenes-section-header">
+            <div>
+              <h3>Scene spec JSON</h3>
+              <p class="scenes-inline-note scenes-optional-note">The saved preset payload remains an opaque Scene spec document.</p>
+            </div>
+          </div>
+          <pre class="scenes-code" data-preview="scene-spec"></pre>
+        </section>
+
+        <section class="scenes-callout">
+          <div class="scenes-section-header">
+            <div>
+              <h3>Resolved effect payload</h3>
+              <p class="scenes-inline-note scenes-optional-note">Default abstract values resolve into the normal rendering effect-stages payload.</p>
+            </div>
+          </div>
+          <p class="scenes-inline-note" data-preview="resolution-note"></p>
+          <pre class="scenes-code" data-preview="payload"></pre>
+        </section>
+      </div>
+    </div>
   </template>
 
   <template id="scene-parameter-template">
@@ -320,5 +326,24 @@
       </label>
     </article>
   </template>
+
+  <template id="scene-validation-template">
+    <article class="scenes-preview-card">
+      <span class="scenes-kind-chip" data-field="tone"></span>
+      <p class="scenes-meta" data-field="text"></p>
+    </article>
+  </template>
+
+  <template id="scene-runtime-control-template">
+    <article class="scenes-preview-card">
+      <strong data-field="label"></strong>
+      <span class="scenes-key" data-field="value"></span>
+      <p class="scenes-inline-note scenes-optional-note" data-field="meta"></p>
+    </article>
+  </template>
+
+  <script type="module">
+    import '@modules/web_frontend/settings/scenes';
+  </script>
 </body>
 </html>

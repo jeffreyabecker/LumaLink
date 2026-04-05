@@ -77,7 +77,7 @@ test('representative settings pages keep add CTAs in the primary region and expo
     /<section class="scenes-library">[\s\S]*data-action="start-create"[\s\S]*<section class="scenes-inspector">/
   );
   assert.match(scenesPage, /<form class="scenes-editor-form" data-role="scene-form" hidden>/);
-  assert.match(scenesPage, /data-inspector="empty">Select a Scene from the library or start a new draft\.<\/div>/);
+  assert.match(scenesPage, /data-editor="empty">Select a Scene from the library or start a new draft\.<\/div>/);
   assert.match(scenesPage, />Add<\/span>/);
   assert.match(scenesPage, />Save<\/span>/);
   assert.match(scenesPage, />Copy<\/span>/);

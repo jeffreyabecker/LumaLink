@@ -149,7 +149,7 @@ export function createGeneratedPageOutputPlugin({ pageInputs, outputRoot })
     {
       for (const pageInput of pageInputs)
       {
-        const generatedFileName = normalizeSlashes(`generated/pages/${pageInput.outputPath}`);
+        const generatedFileName = normalizeSlashes(`build-generated/pages/${pageInput.outputPath}`);
         const generatedFilePath = path.resolve(outputRoot, generatedFileName);
         if (!fs.existsSync(generatedFilePath))
         {
@@ -166,13 +166,13 @@ export function createGeneratedPageOutputPlugin({ pageInputs, outputRoot })
         fs.unlinkSync(generatedFilePath);
       }
 
-      const generatedPagesRoot = path.resolve(outputRoot, 'generated/pages');
+      const generatedPagesRoot = path.resolve(outputRoot, 'build-generated/pages');
       if (fs.existsSync(generatedPagesRoot))
       {
         fs.rmSync(generatedPagesRoot, { recursive: true, force: true });
       }
 
-      const generatedRoot = path.resolve(outputRoot, 'generated');
+      const generatedRoot = path.resolve(outputRoot, 'build-generated');
       if (fs.existsSync(generatedRoot) && fs.readdirSync(generatedRoot).length === 0)
       {
         fs.rmSync(generatedRoot, { recursive: true, force: true });

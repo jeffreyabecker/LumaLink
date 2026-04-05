@@ -54,6 +54,24 @@ def sync_runtime_web_assets(repo_root: Path) -> None:
     print(f"[run-web-vite] synced web assets to {destination_root}")
 
 
+def run_generation_steps(repo_root: Path, target: str | None) -> None:
+    commands = [
+        [sys.executable, str(repo_root / "tools" / "fetch_runtime_openapi.py"), "--root", str(repo_root)],
+        [sys.executable, str(repo_root / "tools" / "gen_web_module_aliases.py")],
+        [sys.executable, str(repo_root / "tools" / "gen_web_page_inputs.py")],
+        [sys.executable, str(repo_root / "tools" / "gen_web_navigation.py")],
+    ]
+
+    if target is not None:
+        for command in commands[1:]:
+            command.extend(["--target", target])
+
+    for command in commands:
+        completed = subprocess.run(command, cwd=str(repo_root))
+        if completed.returncode != 0:
+            raise SystemExit(completed.returncode)
+
+
 def _parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=("build", "dev"))
@@ -102,6 +120,8 @@ def main() -> int:
     build_env = dict(os.environ)
     if resolved_target is not None:
         build_env["PICOLED_BUILD_TARGET"] = resolved_target
+
+    run_generation_steps(repo_root, resolved_target)
 
     completed = subprocess.run(command, cwd=str(repo_root / "web"), env=build_env)
     if completed.returncode == 0 and args.command == "build":

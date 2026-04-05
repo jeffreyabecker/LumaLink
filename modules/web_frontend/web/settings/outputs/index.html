@@ -57,5 +57,100 @@
       </div>
     </div>
   </main>
+
+  <template id="outputs-list-empty-template">
+    <div class="outputs-empty"></div>
+  </template>
+
+  <template id="outputs-card-template">
+    <article class="outputs-card" tabindex="0" role="button">
+      <div class="outputs-card-topline">
+        <div class="outputs-card-heading">
+          <h3 data-field="title"></h3>
+          <p class="outputs-meta" data-field="meta"></p>
+        </div>
+        <span class="status-chip" data-field="availability" data-tone="neutral"></span>
+      </div>
+      <p class="outputs-note" data-field="summary"></p>
+      <div class="outputs-card-footer">
+        <button class="outputs-button" type="button" data-action="inspect" aria-label="Open output">
+          <span class="outputs-button__icon outputs-button__icon--inspect" aria-hidden="true"></span>
+          <span class="outputs-button__label">Open</span>
+        </button>
+      </div>
+    </article>
+  </template>
+
+  <template id="outputs-editor-template">
+    <div class="outputs-empty" data-editor="empty">Select an output from the list or start a new one.</div>
+
+    <form data-role="output-form" hidden>
+      <section class="outputs-editor-header">
+        <div>
+          <h2 data-editor="title">Select an output</h2>
+          <p class="outputs-note" data-editor="subtitle">Choose a configured output or start a new draft.</p>
+        </div>
+        <div class="outputs-actions">
+          <span class="outputs-state-chip" data-editor="state-chip" data-tone="saved">Idle</span>
+          <span class="status-chip" data-editor="availability-chip" data-tone="neutral">Ready</span>
+        </div>
+      </section>
+
+      <div class="outputs-type-field">
+        <div>
+          <strong>Type</strong>
+          <p class="outputs-note" data-editor="capability-description">Select a supported type to configure its fields.</p>
+        </div>
+        <label class="field">
+          <span>Output type</span>
+          <select data-field="type"></select>
+        </label>
+      </div>
+
+      <div class="field-list">
+        <label class="field">
+          <span>Title</span>
+          <input type="text" data-field="title" maxlength="80" />
+        </label>
+        <label class="field">
+          <span>Key</span>
+          <input type="text" data-field="outputKey" maxlength="80" />
+        </label>
+        <label class="field">
+          <span>Length</span>
+          <input type="number" min="1" step="1" data-field="length" />
+        </label>
+      </div>
+
+      <div class="field-list" data-region="fields"></div>
+
+      <div class="editor-actions">
+        <button class="outputs-button outputs-button--action is-primary" type="submit" data-action="save" aria-label="Save output">
+          <span class="outputs-button__icon outputs-button__icon--save" aria-hidden="true"></span>
+          <span class="outputs-button__label">Save</span>
+        </button>
+        <button class="outputs-button outputs-button--action" type="button" data-action="reset" aria-label="Reset output draft">
+          <span class="outputs-button__icon outputs-button__icon--reset" aria-hidden="true"></span>
+          <span class="outputs-button__label">Reset</span>
+        </button>
+        <button class="outputs-button outputs-button--action is-danger" type="button" data-action="delete" aria-label="Delete output">
+          <span class="outputs-button__icon outputs-button__icon--remove" aria-hidden="true"></span>
+          <span class="outputs-button__label">Remove</span>
+        </button>
+      </div>
+    </form>
+  </template>
+
+  <template id="outputs-field-template">
+    <label class="field">
+      <span data-field="label"></span>
+      <span class="outputs-note outputs-optional-note" data-field="description"></span>
+      <div data-field="control"></div>
+    </label>
+  </template>
+
+  <script type="module">
+    import '@modules/web_frontend/settings/outputs';
+  </script>
 </body>
 </html>

@@ -13,78 +13,46 @@
 <body>
   <main id="app" data-shell-slot="page">
     <div class="app-shell segments-page" data-segments-page hidden>
-      <p class="segments-note" data-banner="notice" hidden></p>
-      <p class="segments-error" data-banner="error" hidden></p>
+      <section class="segments-hero">
+        <div class="segments-hero-copy">
+          <h1>Segments</h1>
+          <p class="segments-note">Manage the segment library and active render membership together so output ranges stay easy to scan and activate.</p>
+        </div>
+        <div class="segments-summary">
+          <article class="segments-stat">
+            <span class="segments-inline-note">Defined</span>
+            <strong data-summary="defined">0</strong>
+          </article>
+          <article class="segments-stat">
+            <span class="segments-inline-note">Active</span>
+            <strong data-summary="active">0</strong>
+          </article>
+          <article class="segments-stat">
+            <span class="segments-inline-note">Inactive</span>
+            <strong data-summary="inactive">0</strong>
+          </article>
+        </div>
+        <p class="segments-note" data-banner="notice" hidden></p>
+        <p class="segments-error" data-banner="error" hidden></p>
+      </section>
 
       <div class="segments-grid">
-        <section>
+        <section class="segments-library">
           <div class="segments-section-header">
             <div>
               <h2 class="section-title">Segments</h2>
-              <p class="segments-inline-note segments-optional-note">Definitions and active membership stay on one list so activation remains controlled directly from the checkbox.</p>
+              <p class="segments-inline-note segments-optional-note">Select a definition to edit its output mapping and lightweight render assignment.</p>
             </div>
             <button class="segments-button segments-button--action is-primary" type="button" data-action="start-create" aria-label="Add segment">
               <span class="segments-button__icon segments-button__icon--add" aria-hidden="true"></span>
               <span class="segments-button__label">Add</span>
             </button>
           </div>
-          <div class="segments-list" data-region="segments-list"></div>
+          <picoled-segment-list class="segments-list" data-region="segments-list"></picoled-segment-list>
         </section>
 
         <section class="segments-inspector">
-          <div class="segments-inspector-header">
-            <div>
-              <h2 class="section-title" data-inspector="title">Select a segment</h2>
-              <p class="segments-inline-note" data-inspector="subtitle">Choose a library entry or start a new definition.</p>
-            </div>
-          </div>
-
-          <form data-role="segment-form" hidden>
-            <div class="segments-form-grid">
-              <label class="field">
-                <span>Title</span>
-                <input type="text" name="title" data-field="title" maxlength="64" />
-              </label>
-              <label class="field">
-                <span>Key</span>
-                <input type="text" name="segmentKey" data-field="key" maxlength="64" />
-              </label>
-            </div>
-
-            <div class="segments-run-toolbar">
-              <div>
-                <h3 class="section-title">Output runs</h3>
-                <p class="segments-inline-note segments-optional-note">Topology stays here; effect and palette authoring stays on their own pages.</p>
-              </div>
-              <button class="segments-button" type="button" data-action="add-run" aria-label="Add output run">
-                <span class="segments-button__icon segments-button__icon--add" aria-hidden="true"></span>
-                <span class="segments-button__label">Add run</span>
-              </button>
-            </div>
-
-            <div class="segments-run-list" data-region="runs"></div>
-
-            <div class="segments-inspector-actions">
-              <button class="segments-button is-primary" type="submit" data-action="save" aria-label="Save segment definition">
-                <span class="segments-button__icon segments-button__icon--save" aria-hidden="true"></span>
-                <span class="segments-button__label">Save</span>
-              </button>
-              <button class="segments-button" type="button" data-action="reset" aria-label="Reset unsaved edits">
-                <span class="segments-button__icon segments-button__icon--reset" aria-hidden="true"></span>
-                <span class="segments-button__label">Reset</span>
-              </button>
-              <button class="segments-button" type="button" data-action="duplicate" aria-label="Duplicate segment definition">
-                <span class="segments-button__icon segments-button__icon--duplicate" aria-hidden="true"></span>
-                <span class="segments-button__label">Copy</span>
-              </button>
-              <button class="segments-button is-danger" type="button" data-action="remove" aria-label="Delete segment definition">
-                <span class="segments-button__icon segments-button__icon--remove" aria-hidden="true"></span>
-                <span class="segments-button__label">Delete</span>
-              </button>
-            </div>
-          </form>
-
-          <div class="segments-empty" data-editor="empty">Select a segment from the library or start a new definition.</div>
+          <picoled-segment-editor data-region="editor-surface"></picoled-segment-editor>
         </section>
       </div>
     </div>
@@ -107,7 +75,7 @@
         </div>
       </div>
       <div class="segments-card-body">
-        <p class="segments-meta" data-field="summary"></p>
+        <p class="segments-meta" data-field="outputs"></p>
         <div class="segments-card-chips">
           <span class="segments-meta-chip" data-field="coverage-chip"></span>
           <span class="segments-meta-chip segments-meta-chip--warning" data-field="warnings-chip" hidden></span>
@@ -121,6 +89,98 @@
         </button>
       </div>
     </article>
+  </template>
+
+  <template id="segments-editor-empty-template">
+    <div class="segments-empty" data-editor="empty">Select a segment from the library or start a new definition.</div>
+  </template>
+
+  <template id="segments-editor-template">
+    <div class="segments-editor-surface">
+      <div class="segments-inspector-header">
+        <div>
+          <div class="segments-state-row">
+            <h2 class="section-title" data-editor="title">New segment</h2>
+            <span class="segments-state-chip" data-editor="mode-chip">New draft</span>
+          </div>
+          <p class="segments-inline-note" data-editor="subtitle">Define the output mapping and keep the render assignment lightweight.</p>
+        </div>
+      </div>
+
+      <form data-role="segment-form" hidden>
+        <div class="segments-form-grid">
+          <label class="field">
+            <span>Title</span>
+            <input type="text" name="title" data-field="title" maxlength="64" />
+          </label>
+          <label class="field">
+            <span>Key</span>
+            <input type="text" name="segmentKey" data-field="segmentKey" maxlength="64" />
+          </label>
+        </div>
+
+        <div class="segments-run-toolbar">
+          <div>
+            <h3 class="section-title">Output runs</h3>
+            <p class="segments-inline-note segments-optional-note">Map this segment to one or more output ranges.</p>
+          </div>
+          <button class="segments-button" type="button" data-action="add-run" aria-label="Add output run">
+            <span class="segments-button__icon segments-button__icon--add" aria-hidden="true"></span>
+            <span class="segments-button__label">Add run</span>
+          </button>
+        </div>
+
+        <div class="segments-run-list" data-region="runs"></div>
+
+        <div class="segments-form-grid segments-form-grid--state">
+          <label class="field field--toggle">
+            <span>Active</span>
+            <input type="checkbox" data-field="active" />
+          </label>
+          <label class="field field--toggle">
+            <span>Enabled</span>
+            <input type="checkbox" data-field="enabled" />
+          </label>
+          <label class="field">
+            <span>Render mode</span>
+            <select data-field="renderMode">
+              <option value="effect">Effect</option>
+              <option value="off">Off</option>
+              <option value="external">External</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Palette</span>
+            <input type="text" data-field="paletteSource" maxlength="128" placeholder="palettes/stops/..." />
+          </label>
+          <label class="field">
+            <span>Effect</span>
+            <input type="text" data-field="effectId" maxlength="128" placeholder="effects.module.id" />
+          </label>
+        </div>
+
+        <p class="segments-inline-note" data-editor="summary"></p>
+
+        <div class="segments-inspector-actions">
+          <button class="segments-button is-primary" type="submit" data-action="save" aria-label="Save segment definition">
+            <span class="segments-button__icon segments-button__icon--save" aria-hidden="true"></span>
+            <span class="segments-button__label">Save</span>
+          </button>
+          <button class="segments-button" type="button" data-action="reset" aria-label="Reset unsaved edits">
+            <span class="segments-button__icon segments-button__icon--reset" aria-hidden="true"></span>
+            <span class="segments-button__label">Reset</span>
+          </button>
+          <button class="segments-button" type="button" data-action="duplicate" aria-label="Duplicate segment definition">
+            <span class="segments-button__icon segments-button__icon--duplicate" aria-hidden="true"></span>
+            <span class="segments-button__label">Copy</span>
+          </button>
+          <button class="segments-button is-danger" type="button" data-action="remove" aria-label="Delete segment definition">
+            <span class="segments-button__icon segments-button__icon--remove" aria-hidden="true"></span>
+            <span class="segments-button__label">Delete</span>
+          </button>
+        </div>
+      </form>
+    </div>
   </template>
 
   <template id="segments-run-template">
@@ -143,5 +203,9 @@
       </button>
     </div>
   </template>
+
+  <script type="module">
+    import '@modules/web_frontend/settings/segments';
+  </script>
 </body>
 </html>

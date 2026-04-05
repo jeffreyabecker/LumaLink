@@ -1,0 +1,246 @@
+# Vue Frontend Rewrite Backlog
+
+Purpose: sequence the complete from-scratch rewrite of the PicoLED browser frontend from vanilla JavaScript + Web Components to Vue 3 + Composition API SFCs, as specified in `docs/backlog/plan/architecture/vue-frontend-rewrite.md`.
+
+Status legend:
+- `todo`: not started
+- `doing`: active
+- `done`: completed
+- `blocked`: waiting on dependency
+- `deferred`: intentionally postponed
+
+## Implementation Status
+
+Current status: not started.
+
+## Scope
+
+This backlog covers:
+- Deleting all existing frontend source, build plugins, HTML templates, and tests
+- Scaffolding the Vue 3 + Vite project from scratch
+- Rebuilding the shell chrome (header, navigation, control strip, compact dock, notifications)
+- Rebuilding every settings page (Outputs, Segments, Palettes, Scenes)
+- Rebuilding the Home page and Render Stream tool
+- Verification, payload audit, and documentation updates
+
+## Non-Goals
+
+- Changing backend REST API, msgbus contracts, or firmware state ownership
+- Client-side routing or SPA conversion
+- Pinia or Vuex state management
+- Shadow DOM usage
+- Shipped presets or new features beyond functional parity with the old frontend
+
+## Supersedes
+
+This backlog supersedes the following task lists whose scope is now subsumed by this rewrite:
+- `002-outputs-frontend-rewrite-backlog.md` (if it exists)
+- `005-palettes-frontend-rewrite-backlog.md` (if it exists)
+- `008-segments-frontend-rewrite-backlog.md` (if it exists)
+- `009-scenes-frontend-rewrite-backlog.md` (if it exists)
+- `010-web-shell-simplification-backlog.md` (if it exists)
+
+---
+
+## Phase 0 — Delete and Scaffold
+
+| ID | Status | Task | Depends On | Definition of Done |
+|---|---|---|---|---|
+| VUE-001 | todo | Delete `web/src/shell/` (shell app, state machine, view, chrome, actions, all shell custom elements) | none | Directory removed, no orphan imports remain |
+| VUE-002 | todo | Delete `web/src/store.ts` | none | File removed |
+| VUE-003 | todo | Delete `web/src/styles.css` | none | File removed |
+| VUE-004 | todo | Delete `web/src/components/` and `web/src/management/` | none | Directories removed |
+| VUE-005 | todo | Delete `web/build/shellHtml.ts` (posthtml shell injection plugin) | none | File removed |
+| VUE-006 | todo | Delete `web/build/pageInputs.ts` (old page discovery plugin) | none | File removed |
+| VUE-007 | todo | Delete `web/build/shell/roots.ts` (old shell root definitions) | none | File removed |
+| VUE-008 | todo | Delete `web/include/app-shell.html` (master shell HTML template) | none | File removed |
+| VUE-009 | todo | Delete `web/build-generated/pages/` and `web/build-generated/shell-pages/` | none | Directories removed |
+| VUE-010 | todo | Delete all module page scripts, components, CSS, and HTML under `modules/web_frontend/web/` | none | All `.ts`, `.css`, `.html` files under `modules/web_frontend/web/` removed |
+| VUE-011 | todo | Delete all render stream page files under `modules/render_stream/web/` | none | All `.ts`, `.css`, `.html` files under `modules/render_stream/web/` removed |
+| VUE-012 | todo | Delete `web/test/` (all existing frontend tests) | none | Directory removed |
+| VUE-013 | todo | Delete `web/postcss.config.cjs` | none | File removed |
+| VUE-014 | todo | Delete `data/www/` built output | none | Directory emptied or removed |
+| VUE-015 | todo | Update `web/package.json`: add `vue`, `@vitejs/plugin-vue`, `vue-tsc`, `vitest`, `@vue/test-utils`, `eslint-plugin-vue`; remove `posthtml`, `posthtml-*`, and any unused dev dependencies | VUE-001 through VUE-014 | `npm install` succeeds with no old dependencies remaining |
+| VUE-016 | todo | Rewrite `web/vite.config.ts`: Vue plugin, alias resolution (`@src`, `@shell`, module aliases from generated metadata), page input map from `page-inputs.generated.json`, dev server proxy, remove posthtml/shell-html plugin references | VUE-015 | Vite config valid; `vite build` runs without errors (even if no pages exist yet) |
+| VUE-017 | todo | Rewrite `web/tsconfig.json`: target ES2022, module ESNext, moduleResolution bundler, jsx preserve, path aliases (`@src/*`, `@shell/*`), include `src/**/*.ts`, `src/**/*.vue`, `modules/*/web/**/*.ts`, `modules/*/web/**/*.vue` | VUE-015 | `vue-tsc --noEmit` runs without config errors |
+| VUE-018 | todo | Create `web/src/styles/tokens.css`: all CSS custom properties (`--bg`, `--paper`, `--ink`, `--accent`, etc.) from R9.1 | VUE-015 | Token file exists with all documented properties |
+| VUE-019 | todo | Create `web/src/styles/base.css`: reset, typography, utility classes (sr-only, tone-driven styling) | VUE-018 | Base styles applied when imported |
+| VUE-020 | todo | Create `web/src/styles/layout.css`: shell grid, responsive breakpoint media queries, max-width centering, gap/padding scaling | VUE-018 | Layout classes usable by shell components |
+| VUE-021 | todo | Adapt `tools/gen_web_page_inputs.py` to handle new minimal HTML entry format (mount-point pages with `<div id="app">` + `<script type="module" src="./entry.ts">`) | VUE-016 | Generator discovers new-format pages and produces valid `page-inputs.generated.json` |
+| VUE-022 | todo | Create a single minimal test page (`index.html` + `entry.ts` with stub `App.vue`) to verify end-to-end build | VUE-016, VUE-017, VUE-018 | `vite build` produces valid output in `data/www/`; `vite dev` serves the stub page |
+| VUE-023 | todo | Verify native app and PlatformIO build hooks work with new scaffold | VUE-022 | `tools/build_web_ui.py` completes; `tools/run_web_vite.py` starts dev server; `.app_runtime_data/www/` is populated |
+
+## Phase 1 — Shell
+
+### 1A — Shell Composables
+
+| ID | Status | Task | Depends On | Definition of Done |
+|---|---|---|---|---|
+| VUE-030 | todo | Implement `web/src/shell/composables/useBreakpoint.ts`: `matchMedia` listeners for phone (≤720), tablet (721–1024), desktop (>1024); reactive `current`, `isPhone`, `isTablet`, `isDesktop` refs; auto-close callback on breakpoint change | VUE-022 | Composable returns correct breakpoint on mount; updates reactively on resize |
+| VUE-031 | todo | Implement `web/src/shell/composables/useGlobalLight.ts`: `power` (on/off/unknown), `brightness` (0–255), `brightnessRange` (min/max), `brightnessEnabled`, `loading` refs; `refresh()` fetches `GET /api/system/global-light`; `setPower()` sends `PUT /api/system/global-light/power` then refreshes; `setBrightness()` sends `PUT /api/system/global-light/brightness` then refreshes; sessionStorage cache with 30s TTL (`picoled:shell:global-light:v1`) | VUE-022 | Composable hydrates on call; mutations round-trip; cache fallback works when fetch fails |
+| VUE-032 | todo | Implement `web/src/shell/composables/useNotifications.ts`: reactive `notifications` array (max 4 FIFO); `notify({ tone, message })` pushes to front and evicts oldest; `dismiss(id)` removes by id | VUE-022 | Notifications accumulate up to 4 and evict correctly |
+| VUE-033 | todo | Implement `web/src/shell/composables/useShellState.ts`: `connectionLabel`, `connectionTone`, `runtimeLabel`, `runtimeTone`, `runtimeLifecycleState` from `GET /api/system/runtime`; computed `statusLevel` (loading/healthy/warning/critical), `statusSummary`, `statusDensity`; `freshnessLevel`/`freshnessSummary` (stale after 30s no-response); override banner fields (`overrideVisible`, `overrideTone`, `overrideSummary`); `frameMode` (closed/nav/brightness/status); `shellArea` derived from `<meta name="picoled:current-page">`; auto-polling every 15s; parallel hydration of runtime + global-light on init; post-mutation refresh | VUE-030, VUE-031, VUE-032 | Shell state hydrates on init; polls; computes correct statusLevel/statusSummary; marks stale after timeout; resolves diagnostics into override summary |
+| VUE-034 | todo | Implement `web/src/shell/navigation.ts`: load `navigation.generated.json`; export `roots`, `entries`, `getEntriesForRoot(rootId)`; read page identity from `<meta name="picoled:current-page">` and `<meta name="picoled:nav-root">` | VUE-022 | Navigation entries resolve correctly for each root; current page identification works |
+| VUE-035 | todo | Unit tests for `useBreakpoint` | VUE-030 | Tests pass with mocked `matchMedia` |
+| VUE-036 | todo | Unit tests for `useGlobalLight` | VUE-031 | Tests pass with mocked API; cache behavior verified |
+| VUE-037 | todo | Unit tests for `useNotifications` | VUE-032 | Tests pass; FIFO eviction verified |
+| VUE-038 | todo | Unit tests for `useShellState` | VUE-033 | Tests pass; status resolution, staleness, override logic verified |
+
+### 1B — Shell Components
+
+| ID | Status | Task | Depends On | Definition of Done |
+|---|---|---|---|---|
+| VUE-040 | todo | Implement `web/src/shell/components/StatusPill.vue`: props `label` (string), `tone` (success/warning/danger/loading); renders colored pill with text; `data-tone` driven background | VUE-018 | Component renders with correct tone styling |
+| VUE-041 | todo | Implement `web/src/shell/components/NotificationToast.vue`: props `notification` (tone, message, id); close button emitting `dismiss`; `aria-live="polite"` wrapper | VUE-040 | Toast renders, dismiss emits correctly |
+| VUE-042 | todo | Implement `web/src/shell/components/AppHeader.vue`: page title (from page metadata), settings link (`/settings/`), hamburger menu toggle emitting frame-mode change, compact summary text (visible on phone only) | VUE-033, VUE-034 | Header renders on all breakpoints; menu toggle toggles frame mode; compact summary shows on phone |
+| VUE-043 | todo | Implement `web/src/shell/components/ControlStrip.vue`: connection/runtime/authority `StatusPill` instances; power toggle button (sends setPower, aria-label reflects state, disabled when unknown); brightness slider (range 0–255, live percentage preview during drag, commit on release via setBrightness, disabled when power off/unknown); brightness percentage display; notifications area (list of `NotificationToast`, hidden when empty) | VUE-033, VUE-040, VUE-041 | Control strip fully functional on desktop/tablet; power toggle round-trips; brightness slider commits on release; notifications render and dismiss |
+| VUE-044 | todo | Implement `web/src/shell/components/NavRail.vue`: left sidebar; section header from current root label; navigation links from `getEntriesForRoot()`; `is-current` class + `aria-current="page"` on active link; `is-pending` class on nav-pending link; standard `<a>` tags for full-page navigation | VUE-034 | Nav rail renders correct links for current root; active link highlighted; pending link styled |
+| VUE-045 | todo | Implement `web/src/shell/components/MobileDock.vue`: bottom dock bar with four action buttons: power toggle (same behavior as control strip), brightness button (opens brightness panel, shows percentage), status button (opens status panel, alert indicator on warning/critical), menu button (opens nav panel); only visible on phone/tablet | VUE-033, VUE-034 | Dock renders on phone/tablet; each button opens correct panel; power toggle works |
+| VUE-046 | todo | Implement dock panel surfaces (brightness panel, status panel, menu panel): backdrop dismissal, close button in header, escape key dismisses; brightness panel has slider + percentage + power echo; status panel has connection/runtime/authority pills + summary + notifications; menu panel has navigation links for current root; only one panel open at a time | VUE-045 | Each panel opens/closes correctly; only one at a time; escape dismisses; backdrop click dismisses |
+| VUE-047 | todo | Implement `web/src/shell/App.vue`: root shell layout; accepts `page` prop (Component); renders `AppHeader`, `ControlStrip` (all breakpoints), shell-body with `NavRail` (v-if desktop) + `<main>` with `<component :is="page">`, `MobileDock` (v-if not desktop); `data-breakpoint` attribute on root; imports shell composables | VUE-042, VUE-043, VUE-044, VUE-045, VUE-046 | Shell layout renders correctly on all three breakpoints; page component renders in content slot |
+| VUE-048 | todo | Component render tests for `StatusPill`, `NotificationToast`, `AppHeader`, `ControlStrip`, `NavRail`, `MobileDock`, dock panels, `App.vue` | VUE-047 | All component tests pass with mounted components; correct DOM output verified |
+| VUE-049 | todo | Create shell entry bootstrap pattern: `entry.ts` template that imports `createApp`, `App.vue`, page component, mounts to `#app` | VUE-047 | Entry file pattern works; app mounts and shell renders |
+
+### 1C — Shell Integration Verification
+
+| ID | Status | Task | Depends On | Definition of Done |
+|---|---|---|---|---|
+| VUE-050 | todo | Manual smoke test: shell renders on desktop (nav rail, control strip, header, page slot) | VUE-049 | Visual confirmation on desktop viewport |
+| VUE-051 | todo | Manual smoke test: shell renders on tablet (control strip, compact dock, no nav rail) | VUE-049 | Visual confirmation on tablet viewport |
+| VUE-052 | todo | Manual smoke test: shell renders on phone (compact dock, compact header summary, no control strip, no nav rail) | VUE-049 | Visual confirmation on phone viewport |
+| VUE-053 | todo | Verify shell chrome hydration: power state, brightness, connection status, runtime status load from live API | VUE-049 | Chrome data populates from running device or native app |
+| VUE-054 | todo | Verify polling: shell refreshes chrome state every 15s; staleness warning appears after timeout | VUE-053 | Polling observable in dev tools; stale notification appears when API is unreachable |
+| VUE-055 | todo | Verify post-mutation refresh: power toggle and brightness commit trigger immediate chrome re-fetch | VUE-053 | State updates immediately after mutation |
+
+## Phase 2 — Shared Components
+
+| ID | Status | Task | Depends On | Definition of Done |
+|---|---|---|---|---|
+| VUE-060 | todo | Implement `web/src/components/PrimaryDetailLayout.vue`: two-panel responsive layout with `#primary` and `#detail` named slots; desktop = side-by-side; tablet = stacked or collapsed primary; phone = single-panel with back navigation between list and detail | VUE-020, VUE-030 | Layout renders correctly on all breakpoints; slot content displayed in correct regions |
+| VUE-061 | todo | Implement `web/src/components/EmptyState.vue`: props `status` (loading/error/empty), `message` (string), optional `error` (string); loading = spinner, error = message + retry slot, empty = message + optional action slot | VUE-018 | Component renders correct variant for each status |
+| VUE-062 | todo | Implement `web/src/components/ActionGroup.vue`: flex-wrap button cluster; accepts default slot for action buttons; responsive: collapses gracefully on narrow viewports | VUE-018 | Buttons wrap correctly on narrow viewports; matches existing action-group UX rules |
+| VUE-063 | todo | Implement `web/src/components/DraftBadge.vue`: props `mode` (create/edit/null); renders "New draft" / "Saved" / "Editing" indicator with appropriate tone | VUE-018 | Badge renders correct text and tone for each mode |
+| VUE-064 | todo | Implement `web/src/composables/useApiClient.ts`: thin wrapper providing singleton API client instance from `@src/api` | VUE-022 | Composable returns typed API client; importable from any component or composable |
+| VUE-065 | todo | Implement `web/src/composables/usePageData.ts`: generic load-with-status composable; manages `status` (loading/ready/error), `error`, and `load()` pattern reusable across page composables | VUE-022 | Composable manages lifecycle correctly; status transitions verified in tests |
+| VUE-066 | todo | Unit tests for `PrimaryDetailLayout`, `EmptyState`, `ActionGroup`, `DraftBadge` | VUE-060 through VUE-063 | Tests pass with correct rendered output |
+| VUE-067 | todo | Unit tests for `useApiClient`, `usePageData` | VUE-064, VUE-065 | Tests pass with mocked API |
+
+## Phase 3 — Settings Pages
+
+### 3A — Outputs Page
+
+| ID | Status | Task | Depends On | Definition of Done |
+|---|---|---|---|---|
+| VUE-070 | todo | Implement `modules/web_frontend/web/settings/outputs/composables/useOutputs.ts`: reactive refs for `outputs`, `capabilities`, `hardware`, `status`, `error`, `selectedKey`, `draft`, `draftMode`; computed `selectedOutput`; async `load()` (parallel fetch `getRenderingOutputs`, `getRenderingOutputCapabilities`, `getSystemHardware`); `save()`, `remove(key)`, `select(key)`, `startCreate()`, `discard()`, `patchDraft(patch)` | VUE-064, VUE-065 | Composable loads data, manages selection/draft lifecycle, round-trips mutations |
+| VUE-071 | todo | Implement `OutputList.vue`: props `outputs`, `selectedKey`; emits `select`, `create`; card per output showing title, type + length, summary, availability chip; selected card highlighted; "Add Output" button | VUE-060, VUE-061 | List renders output cards; selection emits; add button emits |
+| VUE-072 | todo | Implement `OutputEditor.vue`: props `draft`, `mode`, `capabilities`, `hardware`; emits `patch`, `save`, `delete`, `discard`; title input, key field (readonly in edit), type dropdown from capabilities, length input; **dynamic schema fields** regenerated from selected capability's JSON Schema when type changes (text, number, select, checkbox, textarea); state badge (DraftBadge); availability chip; action group (Save, Reset, Delete); validation (required fields, length > 0); type change resets dynamic fields to defaults | VUE-062, VUE-063, VUE-070 | Editor renders all fields; dynamic fields regenerate on type change; validation prevents invalid save; actions emit correctly |
+| VUE-073 | todo | Implement `OutputsPage.vue`: `PrimaryDetailLayout` with `OutputList` in primary, `OutputEditor` or `EmptyState` in detail; wires `useOutputs` composable; `onMounted(() => load())` | VUE-070, VUE-071, VUE-072 | Page renders list + editor; full CRUD flow works |
+| VUE-074 | todo | Create `modules/web_frontend/web/settings/outputs/index.html` + `entry.ts`: minimal HTML with picoled meta tags (`nav-root: root.settings`, `current-page: settings.outputs`, `nav-label: Outputs`, `nav-order: 20`); entry mounts `App` with `OutputsPage` | VUE-073, VUE-049 | Page discoverable by gen_web_page_inputs.py; mounts Vue app with shell + outputs page |
+| VUE-075 | todo | Unit tests for `useOutputs` composable | VUE-070 | Tests pass with mocked API; load/save/delete/select/create/discard flows verified |
+| VUE-076 | todo | Component tests for `OutputList`, `OutputEditor`, `OutputsPage` | VUE-073 | Tests pass; rendered output correct; event flows verified |
+| VUE-077 | todo | Manual smoke test: Outputs page loads, lists outputs, CRUD operations work against running device/native app | VUE-074 | All R4 requirements verified |
+
+### 3B — Segments Page
+
+| ID | Status | Task | Depends On | Definition of Done |
+|---|---|---|---|---|
+| VUE-080 | todo | Implement `modules/web_frontend/web/settings/segments/composables/useSegments.ts`: reactive refs for `segments`, `outputs` (for run binding), `status`, `error`, `selectedKey`, `draft`, `draftMode`; async `load()` (parallel `getRenderingSegmentsOverview`, `getRenderingOutputs`); `save()` (definition + optional state upsert), `remove(key)`, `select(key)`, `startCreate()`, `discard()`, `patchDraft(patch)`; `toggleEnabled(key, enabled)` via `setRenderingSegmentEnabled`; `setRenderMode(key, mode)` via `setRenderingSegmentRenderMode`; `setPalette(key, source, params)` via `setRenderingSegmentPalette`; `replaceEffectStages(key, stages)` via `replaceRenderingSegmentEffectStages` | VUE-064, VUE-065 | Composable manages full segment lifecycle including state mutations |
+| VUE-081 | todo | Implement `SegmentList.vue`: props `segments`, `selectedKey`; emits `select`, `create`; card per segment showing title, key, output binding summary, pixel coverage, active state summary ("Active · effect" or "Library only"); selected card highlighted; "Add Segment" button | VUE-060, VUE-061 | List renders segment cards with correct summaries |
+| VUE-082 | todo | Implement `SegmentEditor.vue`: title + key inputs; **runs editor** (list of output runs: output select dropdown, pixel start, pixel length, add/remove run); active checkbox, enabled checkbox (shown when active), render mode select (off/effect/external); palette source input (stops string format); effect ID input; summary line ("X run(s) · Y px"); action group (Save, Reset, Delete); validation (key + title required, at least one valid run) | VUE-062, VUE-063, VUE-080 | Editor renders all fields including dynamic runs list; validation prevents invalid save |
+| VUE-083 | todo | Implement `SegmentsPage.vue`: `PrimaryDetailLayout` with `SegmentList` in primary, `SegmentEditor` or `EmptyState` in detail; wires `useSegments`; `onMounted(() => load())` | VUE-080, VUE-081, VUE-082 | Page renders list + editor; full CRUD flow works |
+| VUE-084 | todo | Create `modules/web_frontend/web/settings/segments/index.html` + `entry.ts`: meta tags (`current-page: settings.segments`, `nav-label: Segments`, `nav-order: 30`) | VUE-083, VUE-049 | Page discoverable; mounts with shell |
+| VUE-085 | todo | Unit tests for `useSegments` composable | VUE-080 | Tests pass; all mutation paths verified |
+| VUE-086 | todo | Component tests for `SegmentList`, `SegmentEditor`, `SegmentsPage` | VUE-083 | Tests pass |
+| VUE-087 | todo | Manual smoke test: Segments page full CRUD against running device/native app | VUE-084 | All R5 requirements verified |
+
+### 3C — Palettes Page
+
+| ID | Status | Task | Depends On | Definition of Done |
+|---|---|---|---|---|
+| VUE-090 | todo | Implement `modules/web_frontend/web/settings/palettes/composables/usePalettes.ts`: reactive refs for `savedPalettes`, `builtinPalettes`, `curation`, `status`, `error`, `selectedKey`, `selectedTab` (saved/animated), `draft`, `draftMode`; `load()` fetches palette catalog + applied palette records + curation; `save()` via `applyPaletteRecord`; `remove(key)` via `removeAppliedPaletteRecord`; `duplicate(source)` creates new saved palette from source; `toggleCuration(key)`; auto-generate ID from display name slug with conflict suffix | VUE-064, VUE-065 | Composable manages dual-tab palette lifecycle |
+| VUE-091 | todo | Implement `PaletteList.vue`: tabbed primary region (Saved / Animated tabs); saved tab: card per palette with kind chip "Saved", curated badge, title, key, stop count, CSS gradient preview; animated tab: card per palette with kind chip "Animated", curated badge, title, key, parameter count, preview gradient; "Add Palette" button (saved tab only) | VUE-060, VUE-061 | Tabbed list renders both tabs with correct card content and gradient previews |
+| VUE-092 | todo | Implement `PaletteEditor.vue` (saved): display name input; available checkbox (curation toggle); **stop list editor** (each stop: index 0–255 number input, color picker + hex text input, add/remove stop); live CSS gradient preview; auto-sort stops by index; action group (Save, Duplicate, Delete); validation (display name required, ≥1 stop, valid indices 0–255, valid 6-digit hex) | VUE-062, VUE-063, VUE-090 | Editor renders with stop list; gradient preview updates live; validation works |
+| VUE-093 | todo | Implement `PaletteViewer.vue` (built-in, readonly): name, key, preview gradient, summary; available checkbox (curation toggle); parameter list (readonly); duplicate button | VUE-090 | Viewer renders readonly built-in palette; duplicate creates new saved draft |
+| VUE-094 | todo | Implement `PalettesPage.vue`: `PrimaryDetailLayout` with `PaletteList` in primary; detail shows `PaletteEditor` (saved selection), `PaletteViewer` (animated selection), or `EmptyState`; wires `usePalettes`; `onMounted(() => load())` | VUE-090 through VUE-093 | Page renders tabbed list + appropriate detail; full CRUD works |
+| VUE-095 | todo | Create `modules/web_frontend/web/settings/palettes/index.html` + `entry.ts`: meta tags (`current-page: settings.palettes`, `nav-label: Palettes`, `nav-order: 40`) | VUE-094, VUE-049 | Page discoverable; mounts with shell |
+| VUE-096 | todo | Unit tests for `usePalettes` composable | VUE-090 | Tests pass; slug generation, conflict suffix, curation toggle verified |
+| VUE-097 | todo | Component tests for `PaletteList`, `PaletteEditor`, `PaletteViewer`, `PalettesPage` | VUE-094 | Tests pass |
+| VUE-098 | todo | Manual smoke test: Palettes page full CRUD + curation + duplicate against running device/native app | VUE-095 | All R6 requirements verified |
+
+### 3D — Scenes Page
+
+| ID | Status | Task | Depends On | Definition of Done |
+|---|---|---|---|---|
+| VUE-100 | todo | Implement `modules/web_frontend/web/settings/scenes/composables/useScenes.ts`: reactive refs for `scenes`, `effectCatalog`, `paletteCatalog`, `status`, `error`, `selectedKey`, `draft`, `draftMode`; `load()` fetches effect catalog + palette catalog + applied scene records (+ legacy composite_effects prefix); `save()` via `applySceneRecord`; `remove(key)` via `removeAppliedSceneRecord`; `duplicate(source)` creates new scene from source; `toggleCuration(key)`; ID generation from display name slug with conflict suffix | VUE-064, VUE-065 | Composable manages full scene lifecycle including legacy record loading |
+| VUE-101 | todo | Implement `SceneList.vue`: card per scene showing title, description, tag chips, stage count, curated badge; "Add Scene" button | VUE-060, VUE-061 | List renders scene cards with tags and stage counts |
+| VUE-102 | todo | Implement abstract parameters sub-editor: add/remove parameters; each parameter: key input, label input, type select (Slider/Toggle/Lookup/Select), type-specific constraint fields (min/max/default for Slider, choices for Select, etc.) | VUE-062 | Parameter editor renders dynamic constraint fields based on type selection |
+| VUE-103 | todo | Implement stages sub-editor: add/remove stages; each stage: effect select dropdown (from effect catalog), parameter bindings editor (map each effect parameter to literal value input or abstract parameter reference select) | VUE-062, VUE-102 | Stage editor renders effect selection and parameter binding with source type toggle (literal/abstract) |
+| VUE-104 | todo | Implement `SceneEditor.vue`: display name input, description textarea, tags editor (comma-separated → canonical set); abstract parameters sub-editor (VUE-102); stages sub-editor (VUE-103); validation diagnostics with resolution notes; action group (Save, Duplicate, Delete); curation toggle | VUE-063, VUE-100, VUE-102, VUE-103 | Full scene editor renders; validation catches missing bindings and invalid parameters |
+| VUE-105 | todo | Implement `ScenesPage.vue`: `PrimaryDetailLayout` with `SceneList` primary, `SceneEditor` or `EmptyState` detail; wires `useScenes`; `onMounted(() => load())` | VUE-100, VUE-101, VUE-104 | Page renders list + editor; full CRUD works |
+| VUE-106 | todo | Create `modules/web_frontend/web/settings/scenes/index.html` + `entry.ts`: meta tags (`current-page: settings.scenes`, `nav-label: Scenes`, `nav-order: 10`) | VUE-105, VUE-049 | Page discoverable; mounts with shell |
+| VUE-107 | todo | Unit tests for `useScenes` composable | VUE-100 | Tests pass; abstract parameter + stage lifecycle verified |
+| VUE-108 | todo | Component tests for `SceneList`, `SceneEditor`, abstract parameter and stage sub-editors, `ScenesPage` | VUE-105 | Tests pass |
+| VUE-109 | todo | Manual smoke test: Scenes page full CRUD + abstract parameters + stages + duplicate against running device/native app | VUE-106 | All R7 requirements verified |
+
+## Phase 4 — Home Page and Tools
+
+### 4A — Home Page
+
+| ID | Status | Task | Depends On | Definition of Done |
+|---|---|---|---|---|
+| VUE-110 | todo | Implement `modules/web_frontend/web/HomePage.vue`: hero section (title "Overview", descriptive text, three primary action links: Scenes, Palettes, Segments); launch card grid (four cards: Scenes, Palettes, Segments, Outputs — each with title + description); direction section (design philosophy checklist); quick links (Settings index, Render Stream) | VUE-049 | Home page renders all sections with correct links |
+| VUE-111 | todo | Create `modules/web_frontend/web/index.html` + `entry.ts`: meta tags (`nav-root: root.home`, `current-page: home`, `nav-label: Home`, `nav-order: 10`) | VUE-110 | Home page is the root landing page at `/` |
+| VUE-112 | todo | Manual smoke test: Home page renders on all breakpoints, all links navigate correctly | VUE-111 | All R2 requirements verified |
+
+### 4B — Settings Overview
+
+| ID | Status | Task | Depends On | Definition of Done |
+|---|---|---|---|---|
+| VUE-115 | todo | Implement settings overview page at `/settings/`: links to all settings sub-pages (Outputs, Segments, Palettes, Scenes); minimal `SettingsOverviewPage.vue` | VUE-049 | Settings overview renders with links to all sub-pages |
+| VUE-116 | todo | Create `modules/web_frontend/web/settings/index.html` + `entry.ts`: meta tags (`nav-root: root.settings`, `current-page: settings.overview`, `nav-label: Settings`, `nav-order: 10`) | VUE-115 | Settings landing page discoverable and renders |
+
+### 4C — Render Stream Tool
+
+| ID | Status | Task | Depends On | Definition of Done |
+|---|---|---|---|---|
+| VUE-120 | todo | Implement `web/src/composables/useRenderStream.ts`: WebSocket client connecting to `ws://<host>/api/ws/render-state`; msgpack binary frame parsing (`{ type, sequence, segments: [{ segmentKey, nextEligibleFrameIndex, pixels: Uint8Array }] }`); auto-reconnect with 1s delay; reactive `connected`, `sequence`, `segments` refs; disconnect on composable cleanup | VUE-064 | Composable connects, parses frames, reconnects on disconnect |
+| VUE-121 | todo | Implement `modules/render_stream/web/tools/render-stream/RenderStreamPage.vue`: connection state display (connected/disconnected), frame sequence number, segment count, segment list (each: segment key, next frame index, pixel byte count); disconnect on `beforeunload` | VUE-120 | Page renders live render stream data |
+| VUE-122 | todo | Create `modules/render_stream/web/tools/render-stream/index.html` + `entry.ts`: meta tags (`nav-root: root.tools`, `current-page: tools.render-stream`, `nav-label: Render Stream`, `nav-order: 10`) | VUE-121, VUE-049 | Render stream page mounts with shell |
+| VUE-123 | todo | Unit tests for `useRenderStream` composable | VUE-120 | Tests pass with mocked WebSocket |
+| VUE-124 | todo | Manual smoke test: Render stream page connects to live device, shows frame data | VUE-122 | All R8 requirements verified |
+
+## Phase 5 — Verification and Cleanup
+
+| ID | Status | Task | Depends On | Definition of Done |
+|---|---|---|---|---|
+| VUE-130 | todo | Full smoke test: every page loads, renders, and is functional on all three breakpoints (desktop, tablet, phone) | VUE-077, VUE-087, VUE-098, VUE-109, VUE-112, VUE-116, VUE-124 | All pages verified on all breakpoints |
+| VUE-131 | todo | API integration test: all CRUD flows work against running device and/or native app for every settings page | VUE-130 | Every mutation round-trips correctly |
+| VUE-132 | todo | Payload audit: verify gzipped JS + CSS per page is under 200 KB budget | VUE-130 | `vite build` output analyzed; every page entry under 200 KB gzipped |
+| VUE-133 | todo | Accessibility audit: verify aria labels on power toggle, brightness slider label association, `aria-current="page"` on nav, `aria-expanded` on dock toggles, `aria-live="polite"` on notifications, sr-only utility on icon-only buttons, escape key dismisses panels | VUE-130 | All R11 requirements verified |
+| VUE-134 | todo | Update `docs/usage/web-ui-authoring-guidance.md` to reflect Vue SFC component model, scoped styles, composable patterns | VUE-130 | Document accurately describes Vue authoring patterns |
+| VUE-135 | todo | Update `docs/usage/settings-page-architecture.md` to reflect Vue composable + SFC page pattern | VUE-130 | Document accurately describes Vue settings page architecture |
+| VUE-136 | todo | Update `docs/usage/web-ui-module-integration-architecture.md` to reflect removed posthtml pipeline, Vue-owned shell rendering, updated page entry format | VUE-130 | Document accurately describes new module integration model |
+| VUE-137 | todo | Verify all Python generation tools work with new page entry format (`gen_web_page_inputs.py`, `gen_web_navigation.py`, `gen_web_module_aliases.py`, `gen_web_http_api.py`) | VUE-130 | All generators produce valid output; no regressions |
+| VUE-138 | todo | Clean up orphaned generated files: remove any leftover `build-generated/pages/`, `build-generated/shell-pages/` if not already deleted in Phase 0 | VUE-130 | No orphaned build artifacts remain |
+| VUE-139 | todo | Final `vue-tsc --noEmit` type check passes with zero errors | VUE-130 | Type check clean |
+| VUE-140 | todo | Full `vitest run` passes with zero failures | VUE-130 | All tests green |
+
+---
+
+## Sequencing Notes
+
+- Phase 0 must complete entirely before any Vue code is written. No partial deletions — the old frontend is removed as a unit.
+- Phase 1 (Shell) is the foundation. No page work begins until the shell renders on all breakpoints.
+- Phase 2 (Shared Components) is extracted from anticipated Phase 3 needs. If a shared component turns out to be unnecessary, skip it and build page-local instead.
+- Phase 3 settings pages are ordered **Outputs → Segments → Palettes → Scenes** (increasing domain complexity). Each page is independently testable once complete.
+- Phase 4 (Home + Tools) has lower complexity and can proceed in parallel with late Phase 3 work if desired.
+- Phase 5 is the integration gate. All functional requirements (R1–R11) must be verified before the rewrite is considered complete.
+- At any point during implementation, if a shared composable or component is needed by two or more consumers, extract it immediately rather than duplicating.
+
+## Source References
+
+- [../plan/architecture/vue-frontend-rewrite.md](../plan/architecture/vue-frontend-rewrite.md) — architecture and specification document
+- [../../usage/settings-page-architecture.md](../../usage/settings-page-architecture.md) — page pattern reference (superseded by Vue patterns)
+- [../../usage/web-ui-authoring-guidance.md](../../usage/web-ui-authoring-guidance.md) — UX rules reference (superseded by Vue patterns)
+- [../../usage/web-ux-backend-contracts.md](../../usage/web-ux-backend-contracts.md) — backend contracts (unchanged)
+- [../../usage/app-state-ownership.md](../../usage/app-state-ownership.md) — state ownership (unchanged)
