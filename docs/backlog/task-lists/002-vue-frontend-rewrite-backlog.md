@@ -11,7 +11,7 @@ Status legend:
 
 ## Implementation Status
 
-Current status: not started.
+Current status: Phase 0 complete. Phase 1A in progress.
 
 ## Scope
 
@@ -46,29 +46,29 @@ This backlog supersedes the following task lists whose scope is now subsumed by 
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| VUE-001 | todo | Delete `web/src/shell/` (shell app, state machine, view, chrome, actions, all shell custom elements) | none | Directory removed, no orphan imports remain |
-| VUE-002 | todo | Delete `web/src/store.ts` | none | File removed |
-| VUE-003 | todo | Delete `web/src/styles.css` | none | File removed |
-| VUE-004 | todo | Delete `web/src/components/` and `web/src/management/` | none | Directories removed |
-| VUE-005 | todo | Delete `web/build/shellHtml.ts` (posthtml shell injection plugin) | none | File removed |
-| VUE-006 | todo | Delete `web/build/pageInputs.ts` (old page discovery plugin) | none | File removed |
-| VUE-007 | todo | Delete `web/build/shell/roots.ts` (old shell root definitions) | none | File removed |
-| VUE-008 | todo | Delete `web/include/app-shell.html` (master shell HTML template) | none | File removed |
-| VUE-009 | todo | Delete `web/build-generated/pages/` and `web/build-generated/shell-pages/` | none | Directories removed |
-| VUE-010 | todo | Delete all module page scripts, components, CSS, and HTML under `modules/web_frontend/web/` | none | All `.ts`, `.css`, `.html` files under `modules/web_frontend/web/` removed |
-| VUE-011 | todo | Delete all render stream page files under `modules/render_stream/web/` | none | All `.ts`, `.css`, `.html` files under `modules/render_stream/web/` removed |
-| VUE-012 | todo | Delete `web/test/` (all existing frontend tests) | none | Directory removed |
-| VUE-013 | todo | Delete `web/postcss.config.cjs` | none | File removed |
-| VUE-014 | todo | Delete `data/www/` built output | none | Directory emptied or removed |
-| VUE-015 | todo | Update `web/package.json`: add `vue`, `@vitejs/plugin-vue`, `vue-tsc`, `vitest`, `@vue/test-utils`, `eslint-plugin-vue`; remove `posthtml`, `posthtml-*`, and any unused dev dependencies | VUE-001 through VUE-014 | `npm install` succeeds with no old dependencies remaining |
-| VUE-016 | todo | Rewrite `web/vite.config.ts`: Vue plugin, alias resolution (`@src`, `@shell`, module aliases from generated metadata), page input map from `page-inputs.generated.json`, dev server proxy, remove posthtml/shell-html plugin references | VUE-015 | Vite config valid; `vite build` runs without errors (even if no pages exist yet) |
-| VUE-017 | todo | Rewrite `web/tsconfig.json`: target ES2022, module ESNext, moduleResolution bundler, jsx preserve, path aliases (`@src/*`, `@shell/*`), include `src/**/*.ts`, `src/**/*.vue`, `modules/*/web/**/*.ts`, `modules/*/web/**/*.vue` | VUE-015 | `vue-tsc --noEmit` runs without config errors |
-| VUE-018 | todo | Create `web/src/styles/tokens.css`: all CSS custom properties (`--bg`, `--paper`, `--ink`, `--accent`, etc.) from R9.1 | VUE-015 | Token file exists with all documented properties |
-| VUE-019 | todo | Create `web/src/styles/base.css`: reset, typography, utility classes (sr-only, tone-driven styling) | VUE-018 | Base styles applied when imported |
-| VUE-020 | todo | Create `web/src/styles/layout.css`: shell grid, responsive breakpoint media queries, max-width centering, gap/padding scaling | VUE-018 | Layout classes usable by shell components |
-| VUE-021 | todo | Adapt `tools/gen_web_page_inputs.py` to handle new minimal HTML entry format (mount-point pages with `<div id="app">` + `<script type="module" src="./entry.ts">`) | VUE-016 | Generator discovers new-format pages and produces valid `page-inputs.generated.json` |
-| VUE-022 | todo | Create a single minimal test page (`index.html` + `entry.ts` with stub `App.vue`) to verify end-to-end build | VUE-016, VUE-017, VUE-018 | `vite build` produces valid output in `data/www/`; `vite dev` serves the stub page |
-| VUE-023 | todo | Verify native app and PlatformIO build hooks work with new scaffold | VUE-022 | `tools/build_web_ui.py` completes; `tools/run_web_vite.py` starts dev server; `.app_runtime_data/www/` is populated |
+| VUE-001 | done | Delete `web/src/shell/` (shell app, state machine, view, chrome, actions, all shell custom elements) | none | Directory removed, no orphan imports remain |
+| VUE-002 | done | Delete `web/src/store.ts` | none | File removed |
+| VUE-003 | done | Delete `web/src/styles.css` | none | File removed |
+| VUE-004 | done | Delete `web/src/components/` and `web/src/management/` | none | Directories removed |
+| VUE-005 | done | Delete `web/build/shellHtml.ts` (posthtml shell injection plugin) | none | File removed |
+| VUE-006 | done | Delete `web/build/pageInputs.ts` (old page discovery plugin) | none | File removed |
+| VUE-007 | done | Delete `web/build/shell/roots.ts` (old shell root definitions) | none | File removed |
+| VUE-008 | done | Delete `web/include/app-shell.html` (master shell HTML template) | none | File removed |
+| VUE-009 | done | Delete `web/build-generated/pages/` and `web/build-generated/shell-pages/` | none | Directories removed |
+| VUE-010 | done | Delete all module page scripts, components, CSS, and HTML under `modules/web_frontend/web/` | none | All `.ts`, `.css`, `.html` files under `modules/web_frontend/web/` removed |
+| VUE-011 | done | Delete all render stream page files under `modules/render_stream/web/` | none | All `.ts`, `.css`, `.html` files under `modules/render_stream/web/` removed |
+| VUE-012 | done | Delete `web/test/` (all existing frontend tests) | none | Directory removed |
+| VUE-013 | done | Delete `web/postcss.config.cjs` | none | File removed |
+| VUE-014 | done | Delete `data/www/` built output | none | Directory emptied or removed |
+| VUE-015 | done | Update `web/package.json`: add `vue`, `@vitejs/plugin-vue`, `vue-tsc`, `vitest`, `@vue/test-utils`, `eslint-plugin-vue`; remove `posthtml`, `posthtml-*`, and any unused dev dependencies | VUE-001 through VUE-014 | `npm install` succeeds with no old dependencies remaining |
+| VUE-016 | done | Rewrite `web/vite.config.ts`: Vue plugin, alias resolution (`@src`, `@shell`, module aliases from generated metadata), page input map from `page-inputs.generated.json`, dev server proxy, remove posthtml/shell-html plugin references | VUE-015 | Vite config valid; `vite build` runs without errors (even if no pages exist yet) |
+| VUE-017 | done | Rewrite `web/tsconfig.json`: target ES2022, module ESNext, moduleResolution bundler, jsx preserve, path aliases (`@src/*`, `@shell/*`), include `src/**/*.ts`, `src/**/*.vue`, `modules/*/web/**/*.ts`, `modules/*/web/**/*.vue` | VUE-015 | `vue-tsc --noEmit` runs without config errors |
+| VUE-018 | done | Create `web/src/styles/tokens.css`: all CSS custom properties (`--bg`, `--paper`, `--ink`, `--accent`, etc.) from R9.1 | VUE-015 | Token file exists with all documented properties |
+| VUE-019 | done | Create `web/src/styles/base.css`: reset, typography, utility classes (sr-only, tone-driven styling) | VUE-018 | Base styles applied when imported |
+| VUE-020 | done | Create `web/src/styles/layout.css`: shell grid, responsive breakpoint media queries, max-width centering, gap/padding scaling | VUE-018 | Layout classes usable by shell components |
+| VUE-021 | done | Adapt `tools/gen_web_page_inputs.py` to handle new minimal HTML entry format (mount-point pages with `<div id="app">` + `<script type="module" src="./entry.ts">`) | VUE-016 | Generator discovers new-format pages and produces valid `page-inputs.generated.json` |
+| VUE-022 | done | Create a single minimal test page (`index.html` + `entry.ts` with stub `App.vue`) to verify end-to-end build | VUE-016, VUE-017, VUE-018 | `vite build` produces valid output in `data/www/`; `vite dev` serves the stub page |
+| VUE-023 | done | Verify native app and PlatformIO build hooks work with new scaffold | VUE-022 | `tools/build_web_ui.py` completes; `tools/run_web_vite.py` starts dev server; `.app_runtime_data/www/` is populated |
 
 ## Phase 1 — Shell
 
@@ -76,11 +76,11 @@ This backlog supersedes the following task lists whose scope is now subsumed by 
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| VUE-030 | todo | Implement `web/src/shell/composables/useBreakpoint.ts`: `matchMedia` listeners for phone (≤720), tablet (721–1024), desktop (>1024); reactive `current`, `isPhone`, `isTablet`, `isDesktop` refs; auto-close callback on breakpoint change | VUE-022 | Composable returns correct breakpoint on mount; updates reactively on resize |
-| VUE-031 | todo | Implement `web/src/shell/composables/useGlobalLight.ts`: `power` (on/off/unknown), `brightness` (0–255), `brightnessRange` (min/max), `brightnessEnabled`, `loading` refs; `refresh()` fetches `GET /api/system/global-light`; `setPower()` sends `PUT /api/system/global-light/power` then refreshes; `setBrightness()` sends `PUT /api/system/global-light/brightness` then refreshes; sessionStorage cache with 30s TTL (`picoled:shell:global-light:v1`) | VUE-022 | Composable hydrates on call; mutations round-trip; cache fallback works when fetch fails |
-| VUE-032 | todo | Implement `web/src/shell/composables/useNotifications.ts`: reactive `notifications` array (max 4 FIFO); `notify({ tone, message })` pushes to front and evicts oldest; `dismiss(id)` removes by id | VUE-022 | Notifications accumulate up to 4 and evict correctly |
-| VUE-033 | todo | Implement `web/src/shell/composables/useShellState.ts`: `connectionLabel`, `connectionTone`, `runtimeLabel`, `runtimeTone`, `runtimeLifecycleState` from `GET /api/system/runtime`; computed `statusLevel` (loading/healthy/warning/critical), `statusSummary`, `statusDensity`; `freshnessLevel`/`freshnessSummary` (stale after 30s no-response); override banner fields (`overrideVisible`, `overrideTone`, `overrideSummary`); `frameMode` (closed/nav/brightness/status); `shellArea` derived from `<meta name="picoled:current-page">`; auto-polling every 15s; parallel hydration of runtime + global-light on init; post-mutation refresh | VUE-030, VUE-031, VUE-032 | Shell state hydrates on init; polls; computes correct statusLevel/statusSummary; marks stale after timeout; resolves diagnostics into override summary |
-| VUE-034 | todo | Implement `web/src/shell/navigation.ts`: load `navigation.generated.json`; export `roots`, `entries`, `getEntriesForRoot(rootId)`; read page identity from `<meta name="picoled:current-page">` and `<meta name="picoled:nav-root">` | VUE-022 | Navigation entries resolve correctly for each root; current page identification works |
+| VUE-030 | doing | Implement `web/src/shell/composables/useBreakpoint.ts`: `matchMedia` listeners for phone (≤720), tablet (721–1024), desktop (>1024); reactive `current`, `isPhone`, `isTablet`, `isDesktop` refs; auto-close callback on breakpoint change | VUE-022 | Composable returns correct breakpoint on mount; updates reactively on resize |
+| VUE-031 | doing | Implement `web/src/shell/composables/useGlobalLight.ts`: `power` (on/off/unknown), `brightness` (0–255), `brightnessRange` (min/max), `brightnessEnabled`, `loading` refs; `refresh()` fetches `GET /api/system/global-light`; `setPower()` sends `PUT /api/system/global-light/power` then refreshes; `setBrightness()` sends `PUT /api/system/global-light/brightness` then refreshes; sessionStorage cache with 30s TTL (`picoled:shell:global-light:v1`) | VUE-022 | Composable hydrates on call; mutations round-trip; cache fallback works when fetch fails |
+| VUE-032 | doing | Implement `web/src/shell/composables/useNotifications.ts`: reactive `notifications` array (max 4 FIFO); `notify({ tone, message })` pushes to front and evicts oldest; `dismiss(id)` removes by id | VUE-022 | Notifications accumulate up to 4 and evict correctly |
+| VUE-033 | doing | Implement `web/src/shell/composables/useShellState.ts`: `connectionLabel`, `connectionTone`, `runtimeLabel`, `runtimeTone`, `runtimeLifecycleState` from `GET /api/system/runtime`; computed `statusLevel` (loading/healthy/warning/critical), `statusSummary`, `statusDensity`; `freshnessLevel`/`freshnessSummary` (stale after 30s no-response); override banner fields (`overrideVisible`, `overrideTone`, `overrideSummary`); `frameMode` (closed/nav/brightness/status); `shellArea` derived from `<meta name="picoled:current-page">`; auto-polling every 15s; parallel hydration of runtime + global-light on init; post-mutation refresh | VUE-030, VUE-031, VUE-032 | Shell state hydrates on init; polls; computes correct statusLevel/statusSummary; marks stale after timeout; resolves diagnostics into override summary |
+| VUE-034 | doing | Implement `web/src/shell/navigation.ts`: load `navigation.generated.json`; export `roots`, `entries`, `getEntriesForRoot(rootId)`; read page identity from `<meta name="picoled:current-page">` and `<meta name="picoled:nav-root">` | VUE-022 | Navigation entries resolve correctly for each root; current page identification works |
 | VUE-035 | todo | Unit tests for `useBreakpoint` | VUE-030 | Tests pass with mocked `matchMedia` |
 | VUE-036 | todo | Unit tests for `useGlobalLight` | VUE-031 | Tests pass with mocked API; cache behavior verified |
 | VUE-037 | todo | Unit tests for `useNotifications` | VUE-032 | Tests pass; FIFO eviction verified |
