@@ -88,7 +88,7 @@ Everything under these paths is deleted before new work starts:
 | `tools/gen_web_module_aliases.py` | Module alias metadata generator |
 | `tools/gen_web_navigation.py` | Navigation manifest generator — will be replaced by `gen_web_routes.py` |
 | `tools/gen_web_page_inputs.py` | Page input discovery — will be replaced by `gen_web_routes.py` |
-| `tools/run_web_vite.py` | Vite orchestrator (may need minor adaptation) |
+| `tools/run_web_vite.py` | Frontend build/watch orchestrator (adapted so `native_app` debug updates `.app_runtime_data/www/` instead of using Vite as the HTTP server) |
 | `tools/build_web_ui.py` | PlatformIO pre-build hook |
 | `web/build-generated/http-openapi.json` | Fetched OpenAPI spec |
 | `web/build-generated/module-aliases.generated.json` | Generated aliases |
@@ -610,7 +610,7 @@ Modules contributing web content get a Vite alias: `@modules/<name>` → `module
 
 #### R10.5 Build Output
 
-Vite emits static assets to `data/www/`. A single `index.html` plus hashed JS/CSS chunks. Post-build syncs to `.app_runtime_data/www/` for native app runtime.
+Vite emits static assets to `data/www/` for normal builds. For `native_app` debug/watch flows, the frontend toolchain writes watched build output directly into `.app_runtime_data/www/`, and the native HTTP runtime serves those refreshed assets itself.
 
 ### R11. Accessibility Requirements
 
@@ -679,28 +679,28 @@ Shell composables (global light, breakpoint, notifications, shell state) use **m
          │                │                  │
          │ static files   │ JSON             │ binary frames
          ▼                ▼                  ▼
-┌─────────────────────────────────────────────────────────┐
-│                    Browser Runtime                       │
-│                                                         │
-│  ┌─────────────────────────────────────────────────┐    │
-│  │    Vue App (single instance, mounted once)       │    │
-│  │             + Vue Router (history mode)           │    │
-│  │                                                  │    │
-│  │  ┌──────────────────────────────────────────┐   │    │
-│  │  │         App.vue (Shell Layout)           │   │    │
+┌────────────────────────────────────────────────────────┐
+│                    Browser Runtime                     │
+│                                                        │
+│  ┌────────────────────────────────────────────────┐    │
+│  │    Vue App (single instance, mounted once)     │    │
+│  │             + Vue Router (history mode)        │    │
+│  │                                                │    │
+│  │  ┌─────────────────────────────────────────┐   │    │
+│  │  │         App.vue (Shell Layout)          │   │    │
 │  │  │  ┌────────────┐  ┌─────────────────────┐│   │    │
 │  │  │  │ AppHeader  │  │    ControlStrip     ││   │    │
 │  │  │  └────────────┘  └─────────────────────┘│   │    │
-│  │  │  ┌────────────┐  ┌─────────────────────┐│   │    │
-│  │  │  │  NavRail   │  │   <router-view>     ││   │    │
-│  │  │  │ (desktop)  │  │   (page component)  ││   │    │
-│  │  │  └────────────┘  └─────────────────────┘│   │    │
-│  │  │  ┌──────────────────────────────────────┐│   │    │
-│  │  │  │        MobileDock (phone/tablet)     ││   │    │
-│  │  │  └──────────────────────────────────────┘│   │    │
-│  │  └──────────────────────────────────────────┘   │    │
-│  └─────────────────────────────────────────────────┘    │
-└─────────────────────────────────────────────────────────┘
+│  │  │  ┌─────────────────────────────────────┐│   │    │
+│  │  │  │      <router-view>                  ││   │    │
+│  │  │  │      (page component)               ││   │    │
+│  │  │  └─────────────────────────────────────┘│   │    │
+│  │  │  ┌──────────────────────────────────────┐│  │    │
+│  │  │  │        MobileDock (phone/tablet)     ││  │    │
+│  │  │  └──────────────────────────────────────┘│  │    │
+│  │  └──────────────────────────────────────────┘  │    │
+│  └────────────────────────────────────────────────┘    │
+└────────────────────────────────────────────────────────┘
 ```
 
 ### Server-Side Catch-All
@@ -1228,6 +1228,7 @@ The key build change is:
 - **Remove** the posthtml-based `shellHtml.ts` plugin and `app-shell.html` template. Vue renders the shell.
 - **Remove** per-page HTML entry discovery. The SPA has one entry point (`web/index.html`).
 - **Add** `tools/gen_web_routes.py` to discover module `routes.ts` files and produce `routes.generated.ts`.
+- **Use static watch builds for native runtime debugging.** When targeting `native_app`, frontend debug mode writes rebuilt assets into `.app_runtime_data/www/` so the native HTTP server remains the only server in the loop.
 
 ---
 

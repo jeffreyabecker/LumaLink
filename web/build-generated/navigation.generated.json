@@ -1,7 +1,7 @@
 {
   "contractVersion": 1,
   "generatedBy": "tools/gen_web_navigation.py",
-  "target": "pico2w",
+  "target": "native_app",
   "roots": [
     {
       "id": "root.home",

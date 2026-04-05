@@ -88,7 +88,7 @@ describe('App shell', () => {
 
     expect(wrapper.find('.page-stub').exists()).toBe(true);
     expect(wrapper.text()).toContain('Page body');
-    expect(wrapper.find('.nav-rail').exists()).toBe(true);
+    expect(wrapper.find('.nav-rail').exists()).toBe(false);
     expect(wrapper.find('.control-strip').exists()).toBe(true);
     expect(wrapper.attributes('data-breakpoint')).toBe('desktop');
   });

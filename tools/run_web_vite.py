@@ -8,6 +8,7 @@ import os
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 from module_config import has_selected_module
@@ -18,8 +19,16 @@ SEGMENTS_COMPATIBILITY_ALIASES = (
 )
 
 
-def write_compatibility_asset_aliases(repo_root: Path) -> None:
-    segments_assets_root = repo_root / "data" / "www" / "assets" / "settings" / "segments"
+def resolve_output_root(repo_root: Path, build_env: dict[str, str]) -> Path:
+    configured_out_dir = build_env.get("PICOLED_WEB_OUT_DIR")
+    if configured_out_dir:
+        return Path(configured_out_dir)
+
+    return repo_root / "data" / "www"
+
+
+def write_compatibility_asset_aliases(output_root: Path) -> None:
+    segments_assets_root = output_root / "assets" / "settings" / "segments"
     if not segments_assets_root.exists() or not segments_assets_root.is_dir():
         return
 
@@ -37,8 +46,8 @@ def write_compatibility_asset_aliases(repo_root: Path) -> None:
         print(f"[run-web-vite] wrote compatibility asset alias: {alias_path.name} -> {active_bundle.name}")
 
 
-def normalize_vite_html_outputs(repo_root: Path) -> None:
-    source_root = repo_root / "data" / "www"
+def normalize_vite_html_outputs(output_root: Path) -> None:
+    source_root = output_root
     staged_html_root = source_root / "build-generated" / "vite-pages"
     if not staged_html_root.exists() or not staged_html_root.is_dir():
         return
@@ -63,8 +72,7 @@ def cleanup_vite_build_inputs(repo_root: Path) -> None:
         shutil.rmtree(build_input_root)
 
 
-def sync_runtime_web_assets(repo_root: Path) -> None:
-    source_root = repo_root / "data" / "www"
+def sync_runtime_web_assets(source_root: Path, repo_root: Path) -> None:
     runtime_root = repo_root / ".app_runtime_data"
     destination_root = runtime_root / "www"
 
@@ -78,6 +86,43 @@ def sync_runtime_web_assets(repo_root: Path) -> None:
 
     shutil.copytree(source_root, destination_root)
     print(f"[run-web-vite] synced web assets to {destination_root}")
+
+
+def run_watch_build(command: list[str], cwd: Path, build_env: dict[str, str], output_root: Path) -> int:
+    watched_root = output_root.resolve()
+    last_snapshot: dict[str, tuple[int, int]] | None = None
+
+    process = subprocess.Popen(command, cwd=str(cwd), env=build_env)
+
+    try:
+        while True:
+            if watched_root.exists():
+                current_snapshot: dict[str, tuple[int, int]] = {}
+                for path in watched_root.rglob("*"):
+                    if not path.is_file():
+                        continue
+
+                    stat = path.stat()
+                    relative_path = path.relative_to(watched_root).as_posix()
+                    current_snapshot[relative_path] = (stat.st_mtime_ns, stat.st_size)
+
+                if current_snapshot != last_snapshot:
+                    normalize_vite_html_outputs(watched_root)
+                    write_compatibility_asset_aliases(watched_root)
+                    last_snapshot = current_snapshot
+
+            poll_result = process.poll()
+            if poll_result is not None:
+                return poll_result
+
+            time.sleep(0.5)
+    except KeyboardInterrupt:
+        process.terminate()
+        try:
+            return process.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            return process.wait(timeout=5)
 
 
 def run_generation_steps(repo_root: Path, target: str | None) -> None:
@@ -135,26 +180,40 @@ def main() -> int:
         print("[run-web-vite] npm is not available", file=sys.stderr)
         return 1
 
-    script_name = f"{args.command}:raw"
+    is_native_runtime_debug = args.command == "dev" and resolved_target == "native_app"
+
+    script_name = "build:raw" if is_native_runtime_debug else f"{args.command}:raw"
     command = [npm_executable, "run", script_name]
     passthrough_args = list(args.vite_args)
     if passthrough_args and passthrough_args[0] == "--":
         passthrough_args = passthrough_args[1:]
+
+    if is_native_runtime_debug:
+        passthrough_args = ["--watch", *passthrough_args]
+
     if passthrough_args:
         command.extend(["--", *passthrough_args])
 
     build_env = dict(os.environ)
     if resolved_target is not None:
         build_env["PICOLED_BUILD_TARGET"] = resolved_target
+    if is_native_runtime_debug:
+        build_env["PICOLED_WEB_OUT_DIR"] = str((repo_root / ".app_runtime_data" / "www").resolve())
 
     run_generation_steps(repo_root, resolved_target)
 
+    output_root = resolve_output_root(repo_root, build_env)
+
+    if is_native_runtime_debug:
+        print(f"[run-web-vite] native_app debug mode: watch-building static assets into {output_root}")
+        return run_watch_build(command, repo_root / "web", build_env, output_root)
+
     completed = subprocess.run(command, cwd=str(repo_root / "web"), env=build_env)
     if completed.returncode == 0 and args.command == "build":
-        normalize_vite_html_outputs(repo_root)
+        normalize_vite_html_outputs(output_root)
         cleanup_vite_build_inputs(repo_root)
-        write_compatibility_asset_aliases(repo_root)
-        sync_runtime_web_assets(repo_root)
+        write_compatibility_asset_aliases(output_root)
+        sync_runtime_web_assets(output_root, repo_root)
 
     return completed.returncode
 

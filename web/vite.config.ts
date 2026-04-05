@@ -8,6 +8,12 @@ import type { OutputAsset, OutputChunk } from 'rollup';
 
 const webRoot = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(webRoot, '..');
+const configuredOutDir = process.env.PICOLED_WEB_OUT_DIR;
+const buildOutDir = configuredOutDir
+  ? path.isAbsolute(configuredOutDir)
+    ? configuredOutDir
+    : path.resolve(repoRoot, configuredOutDir)
+  : path.resolve(repoRoot, 'data/www');
 
 function loadModuleAliases()
 {
@@ -193,7 +199,7 @@ export default defineConfig({
     alias: loadModuleAliases()
   },
   build: {
-    outDir: '../data/www',
+    outDir: buildOutDir,
     emptyOutDir: true,
     target: 'es2022',
     rollupOptions: {

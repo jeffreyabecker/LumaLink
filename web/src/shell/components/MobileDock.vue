@@ -2,11 +2,11 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 
 import type { ShellNotification } from '@shell/composables/useNotifications';
-import type { ShellNavigationEntry } from '@shell/navigation';
+import type { ShellNavigationEntry, ShellNavigationRoot } from '@shell/navigation';
 
 import NotificationToast from './NotificationToast.vue';
 import StatusPill from './StatusPill.vue';
-import { getEntryHref } from '@shell/navigation';
+import { getEntryHref, getRootHref } from '@shell/navigation';
 
 const props = defineProps<{
   frameMode: 'closed' | 'nav' | 'brightness' | 'status';
@@ -24,7 +24,9 @@ const props = defineProps<{
   runtimeTone: 'success' | 'warning' | 'danger' | 'loading';
   authorityLabel: string;
   authorityTone: 'success' | 'warning' | 'danger' | 'loading';
+  roots: ReadonlyArray<ShellNavigationRoot>;
   rootLabel: string;
+  currentRootId: string;
   entries: ReadonlyArray<ShellNavigationEntry>;
   currentPage: string;
   notifications: ReadonlyArray<ShellNotification>;
@@ -46,6 +48,7 @@ watch(() => props.brightness, (nextBrightness) => {
 
 const alertVisible = computed(() => props.statusLevel === 'warning' || props.statusLevel === 'critical');
 const brightnessPercent = computed(() => Math.round((Number(sliderValue.value) / Math.max(props.brightnessMax, 1)) * 100));
+const orderedRoots = computed(() => [...props.roots].sort((left, right) => left.order - right.order));
 const orderedEntries = computed(() => [...props.entries].sort((left, right) => left.order - right.order));
 
 function handleKeydown(event: KeyboardEvent)
@@ -112,6 +115,19 @@ onBeforeUnmount(() => {
       </div>
 
       <nav v-else class="dock-panel-body dock-nav" aria-label="Menu navigation">
+        <div class="dock-root-links">
+          <a
+            v-for="root in orderedRoots"
+            :key="root.id"
+            class="dock-root-link"
+            :class="{ 'is-current': root.id === currentRootId }"
+            :href="getRootHref(root)"
+            :aria-current="root.id === currentRootId ? 'page' : undefined"
+          >
+            {{ root.label }}
+          </a>
+        </div>
+
         <a
           v-for="entry in orderedEntries"
           :key="entry.id"
@@ -129,29 +145,35 @@ onBeforeUnmount(() => {
       <button
         type="button"
         class="dock-button"
+        :title="power === 'on' ? 'Power on' : power === 'off' ? 'Power off' : 'Power unavailable'"
         :data-active="power === 'on'"
         :disabled="loading || power === 'unknown'"
         @click="emit('togglePower')"
       >
-        <span class="dock-button-label">{{ power === 'on' ? 'On' : 'Off' }}</span>
+        <span class="dock-button-icon" aria-hidden="true">⏻</span>
+        <span class="dock-button-label sr-only">{{ power === 'on' ? 'Power on' : power === 'off' ? 'Power off' : 'Power unavailable' }}</span>
         <span class="dock-button-copy">Power</span>
       </button>
 
-      <button type="button" class="dock-button" :data-open="frameMode === 'brightness'" @click="emit('togglePanel', 'brightness')">
-        <span class="dock-button-label">{{ Math.round((brightness / Math.max(brightnessMax, 1)) * 100) }}%</span>
+      <button type="button" class="dock-button" :title="`Brightness ${Math.round((brightness / Math.max(brightnessMax, 1)) * 100)}%`" :data-open="frameMode === 'brightness'" @click="emit('togglePanel', 'brightness')">
+        <span class="dock-button-icon" aria-hidden="true">☼</span>
+        <span class="dock-button-label sr-only">Brightness {{ Math.round((brightness / Math.max(brightnessMax, 1)) * 100) }}%</span>
+        <span class="dock-button-metric">{{ Math.round((brightness / Math.max(brightnessMax, 1)) * 100) }}%</span>
         <span class="dock-button-copy">Brightness</span>
       </button>
 
-      <button type="button" class="dock-button" :data-open="frameMode === 'status'" @click="emit('togglePanel', 'status')">
-        <span class="dock-button-label">
-          {{ statusLevel }}
+      <button type="button" class="dock-button" :title="`Status ${statusLevel}`" :data-open="frameMode === 'status'" @click="emit('togglePanel', 'status')">
+        <span class="dock-button-icon" aria-hidden="true">!</span>
+        <span class="dock-button-label sr-only">
+          Status {{ statusLevel }}
           <span v-if="alertVisible" class="dock-alert-dot" aria-hidden="true" />
         </span>
         <span class="dock-button-copy">Status</span>
       </button>
 
-      <button type="button" class="dock-button" :data-open="frameMode === 'nav'" @click="emit('togglePanel', 'nav')">
-        <span class="dock-button-label">{{ rootLabel }}</span>
+      <button type="button" class="dock-button" :title="`${rootLabel} menu`" :data-open="frameMode === 'nav'" @click="emit('togglePanel', 'nav')">
+        <span class="dock-button-icon" aria-hidden="true">≡</span>
+        <span class="dock-button-label sr-only">{{ rootLabel }} menu</span>
         <span class="dock-button-copy">Menu</span>
       </button>
     </nav>
@@ -206,14 +228,19 @@ onBeforeUnmount(() => {
 .dock-panel-close {
   padding: 0;
   border: 0;
-  background: none;
-  color: var(--ink);
-  font-weight: 700;
+  background: transparent;
+  color: var(--accent);
 }
 
 .dock-panel-body {
   display: grid;
   gap: 14px;
+}
+
+.dock-root-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .dock-pill-row,
@@ -223,6 +250,7 @@ onBeforeUnmount(() => {
   gap: 10px;
 }
 
+.dock-root-link,
 .dock-nav-link {
   display: block;
   padding: 12px 14px;
@@ -232,6 +260,7 @@ onBeforeUnmount(() => {
   text-decoration: none;
 }
 
+.dock-root-link.is-current,
 .dock-nav-link.is-current {
   border-color: color-mix(in srgb, var(--accent) 38%, transparent);
   background: color-mix(in srgb, var(--accent) 14%, rgba(255 255 255 / 0.04));
@@ -265,12 +294,21 @@ onBeforeUnmount(() => {
   color: var(--ink);
 }
 
-.dock-button-label {
+.dock-button-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.2rem;
+  line-height: 1;
+}
+
+.dock-button-label,
+.dock-button-metric {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  font-size: 0.86rem;
+  font-size: 0.78rem;
   font-weight: 700;
   text-transform: capitalize;
 }
@@ -294,6 +332,18 @@ onBeforeUnmount(() => {
 
 @media (min-width: 1025px) {
   .mobile-dock-wrap {
+    display: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .dock-button {
+    min-height: 62px;
+    padding: 8px 6px;
+  }
+
+  .dock-button-copy,
+  .dock-button-metric {
     display: none;
   }
 }

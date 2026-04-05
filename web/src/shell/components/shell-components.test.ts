@@ -55,10 +55,14 @@ describe('AppHeader', () => {
         showSummary: true,
         menuExpanded: false,
       },
+      slots: {
+        default: '<div class="header-slot-stub">Slot body</div>',
+      },
     });
 
     expect(wrapper.text()).toContain('Home');
     expect(wrapper.text()).toContain('Ready');
+    expect(wrapper.find('.header-slot-stub').exists()).toBe(true);
 
     await wrapper.get('button').trigger('click');
 
@@ -67,7 +71,7 @@ describe('AppHeader', () => {
 });
 
 describe('ControlStrip', () => {
-  it('renders pills and emits power, brightness, and notification actions', async () => {
+  it('filters healthy statuses, shows exceptional notifications, and emits actions', async () => {
     const wrapper = mount(ControlStrip, {
       props: {
         connectionLabel: 'Connected',
@@ -88,13 +92,22 @@ describe('ControlStrip', () => {
             tone: 'danger',
             message: 'Alert',
           },
+          {
+            id: 3,
+            tone: 'success',
+            message: 'Saved',
+          },
         ],
       },
     });
 
-    expect(wrapper.text()).toContain('Connected');
-    expect(wrapper.text()).toContain('Runtime ready');
-    expect(wrapper.text()).toContain('Local control');
+    expect(wrapper.text()).not.toContain('Connected');
+    expect(wrapper.text()).not.toContain('Runtime ready');
+    expect(wrapper.text()).not.toContain('Local control');
+    expect(wrapper.text()).toContain('Alert');
+    expect(wrapper.text()).not.toContain('Saved');
+    expect(wrapper.find('.power-toggle .control-icon').text()).toBe('⏻');
+    expect(wrapper.find('.brightness-label .control-icon').text()).toBe('☼');
 
     await wrapper.get('.power-toggle').trigger('click');
     await wrapper.get('.brightness-slider').setValue(200);
@@ -151,7 +164,26 @@ describe('MobileDock', () => {
         runtimeTone: 'warning',
         authorityLabel: 'Global controls unavailable',
         authorityTone: 'warning',
+        roots: [
+          {
+            id: 'root.home',
+            destinationId: 'home',
+            label: 'Home',
+            order: 10,
+            shellArea: 'primary',
+            phoneNav: 'bottom',
+          },
+          {
+            id: 'root.settings',
+            destinationId: 'settings',
+            label: 'Settings',
+            order: 20,
+            shellArea: 'settings',
+            phoneNav: 'more',
+          },
+        ],
         rootLabel: 'Home',
+        currentRootId: 'root.home',
         entries: [
           {
             id: 'home',
@@ -184,6 +216,54 @@ describe('MobileDock', () => {
     expect(wrapper.emitted('closePanel')).toHaveLength(1);
   });
 
+  it('renders root links including Settings in the nav panel', () => {
+    const wrapper = mount(MobileDock, {
+      props: {
+        frameMode: 'nav',
+        power: 'on',
+        brightness: 120,
+        brightnessMin: 0,
+        brightnessMax: 255,
+        brightnessEnabled: true,
+        loading: false,
+        statusLevel: 'warning',
+        statusSummary: 'Runtime degraded',
+        connectionLabel: 'Connected',
+        connectionTone: 'success',
+        runtimeLabel: 'Runtime degraded',
+        runtimeTone: 'warning',
+        authorityLabel: 'Global controls unavailable',
+        authorityTone: 'warning',
+        roots: [
+          {
+            id: 'root.home',
+            destinationId: 'home',
+            label: 'Home',
+            order: 10,
+            shellArea: 'primary',
+            phoneNav: 'bottom',
+          },
+          {
+            id: 'root.settings',
+            destinationId: 'settings',
+            label: 'Settings',
+            order: 20,
+            shellArea: 'settings',
+            phoneNav: 'more',
+          },
+        ],
+        rootLabel: 'Home',
+        currentRootId: 'root.home',
+        entries: [],
+        currentPage: 'home',
+        notifications: [],
+      },
+    });
+
+    expect(wrapper.text()).toContain('Settings');
+    expect(wrapper.find('.dock-root-link[href="/settings/"]').exists()).toBe(true);
+  });
+
   it('emits panel toggles, power, brightness, and escape-close actions', async () => {
     const wrapper = mount(MobileDock, {
       props: {
@@ -202,7 +282,26 @@ describe('MobileDock', () => {
         runtimeTone: 'success',
         authorityLabel: 'Local control',
         authorityTone: 'success',
+        roots: [
+          {
+            id: 'root.home',
+            destinationId: 'home',
+            label: 'Home',
+            order: 10,
+            shellArea: 'primary',
+            phoneNav: 'bottom',
+          },
+          {
+            id: 'root.settings',
+            destinationId: 'settings',
+            label: 'Settings',
+            order: 20,
+            shellArea: 'settings',
+            phoneNav: 'more',
+          },
+        ],
         rootLabel: 'Home',
+        currentRootId: 'root.home',
         entries: [],
         currentPage: 'home',
         notifications: [],
@@ -224,5 +323,7 @@ describe('MobileDock', () => {
     expect(wrapper.emitted('togglePanel')).toEqual([['brightness'], ['status'], ['nav']]);
     expect(wrapper.emitted('commitBrightness')).toEqual([[90]]);
     expect(wrapper.emitted('closePanel')).toHaveLength(1);
+    expect(dockButtons[0].attributes('title')).toContain('Power');
+    expect(dockButtons[1].attributes('title')).toContain('Brightness');
   });
 });

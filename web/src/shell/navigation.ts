@@ -80,6 +80,16 @@ export function getEntryHref(entry: ShellNavigationEntry)
     return `/${relativePath}`;
 }
 
+export function getRootHref(root: ShellNavigationRoot)
+{
+    if (root.destinationId === 'home')
+    {
+        return '/';
+    }
+
+    return `/${root.destinationId}/`;
+}
+
 export function getCurrentPageIdentity(documentRef: Document | null = typeof document === 'undefined' ? null : document): PageIdentity
 {
     return {
