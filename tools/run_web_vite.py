@@ -129,8 +129,6 @@ def run_generation_steps(repo_root: Path, target: str | None) -> None:
     commands = [
         [sys.executable, str(repo_root / "tools" / "fetch_runtime_openapi.py"), "--root", str(repo_root)],
         [sys.executable, str(repo_root / "tools" / "gen_web_module_aliases.py")],
-        [sys.executable, str(repo_root / "tools" / "gen_web_page_inputs.py")],
-        [sys.executable, str(repo_root / "tools" / "gen_web_navigation.py")],
     ]
 
     if target is not None:

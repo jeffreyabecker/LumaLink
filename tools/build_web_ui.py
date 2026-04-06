@@ -12,7 +12,6 @@ import shutil
 import subprocess
 
 from gen_web_module_aliases import generate_alias_file
-from gen_web_navigation import generate_navigation_file
 from module_config import has_selected_module
 
 Import("env")
@@ -33,7 +32,6 @@ else:
     resolved_target, web_frontend_selected = _resolve_web_frontend_gate()
     if not web_frontend_selected:
         generate_alias_file(root, resolved_target)
-        generate_navigation_file(root, resolved_target)
         print(f"[web-ui] web_frontend is not selected for target '{target}', skipping web build")
     elif shutil.which("npm") is None:
         print("[web-ui] npm not available, skipping web build")

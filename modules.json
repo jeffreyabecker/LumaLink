@@ -46,6 +46,14 @@
       "targets": {
         "include": ["pico2w", "native_app"]
       }
+    },
+    {
+      "name": "scene_management",
+      "path": "modules/scene_management",
+      "enabled": true,
+      "targets": {
+        "include": ["pico2w", "native_app"]
+      }
     }
   ]
 }

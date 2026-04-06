@@ -8,8 +8,8 @@ import ControlStrip from '@shell/components/ControlStrip.vue';
 import MobileDock from '@shell/components/MobileDock.vue';
 import {
   createShellNavigationEntries,
+  createRouteNavigationRoots,
   getRootById,
-  roots,
 } from '@shell/navigation';
 import { router } from '@src/router';
 
@@ -34,7 +34,7 @@ const resolvedRoute = computed(() => {
 const currentRoot = computed(() => getRootById(shellState.navRoot.value || String(resolvedRoute.value.meta.navRoot ?? '')));
 const routeEntries = computed(() => createShellNavigationEntries(router.getRoutes()));
 const currentEntries = computed(() => routeEntries.value.filter((entry) => entry.parentId === (shellState.navRoot.value || String(resolvedRoute.value.meta.navRoot ?? ''))));
-const navigationRoots = computed(() => [...roots].sort((left, right) => left.order - right.order));
+const navigationRoots = computed(() => createRouteNavigationRoots(router.getRoutes()));
 const pageTitle = computed(() => String(resolvedRoute.value.meta.navLabel ?? currentRoot.value?.label ?? 'PicoLED'));
 const authorityLabel = computed(() => shellState.overrideVisible.value ? shellState.overrideSummary.value : 'Local control');
 const showHeaderMenu = computed(() => !shellState.isPhone.value && shellState.frameMode.value === 'nav');

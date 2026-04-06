@@ -20,6 +20,7 @@ This backlog covers:
 - reducing the frontend-facing segment render-state API surface
 - moving granular segment render-state mutation endpoints behind an internal-only contract boundary
 - simplifying browser segment-management state so it no longer models palette/effect/render-mode editing
+- ensuring output and segment-definition topology edits are treated as direct descriptor mutations rather than render-draft operations once browser cleanup lands
 - preserving current `RenderingManager`, `ConfiguredRenderStateStore`, and `render-state.msgpack` internals
 
 ## Non-Goals
@@ -38,6 +39,8 @@ This backlog covers:
 - Treat granular segment render-state mutation APIs as firmware-internal after the facade lands.
 - Frontend settings pages should operate on intent-level concepts first: topology, activation, and Scene assignment.
 - Do not widen browser-side draft state when Scene apply can express the mutation more directly.
+- Do not treat output or segment-definition edits as buffered render-draft operations.
+- Once browser topology flows are definition-only, topology writes must not return `409` solely because a render-intent draft exists; the backend should bypass, invalidate, or deterministically rebase draft state instead of blocking descriptor CRUD.
 
 ## Work Phases
 
@@ -71,14 +74,16 @@ This backlog covers:
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
+| FACADE-12A | todo | Decouple topology mutation endpoints from render-draft conflict handling after frontend cleanup makes Outputs and Segments definition-only | FACADE-09, FACADE-10 | `POST` or `DELETE` topology mutations for outputs and segment definitions no longer fail only because a staged render-intent draft exists; any draft invalidation or rebase behavior is explicit, deterministic, and covered by tests |
 | FACADE-12 | todo | Update `docs/usage/app-state-ownership.md` to describe the facade boundary clearly: frontend uses Scene apply, backend still owns granular configured render state | FACADE-09 | Ownership notes accurately describe the supported frontend contract and retained backend internals |
 | FACADE-13 | todo | Update relevant web or contract guidance docs to remove any expectation of browser-driven per-property render-state editing | FACADE-09 | Documentation matches the simplified frontend responsibilities |
-| FACADE-14 | todo | Run native and frontend validation covering Scene apply, activation toggles, and regression-free existing render-state persistence | FACADE-07, FACADE-11, FACADE-12 | Tests and smoke flows confirm the facade change did not alter persisted configured render behavior |
+| FACADE-14 | todo | Run native and frontend validation covering Scene apply, activation toggles, topology CRUD without draft-driven `409` conflicts, and regression-free existing render-state persistence | FACADE-07, FACADE-11, FACADE-12A, FACADE-12 | Tests and smoke flows confirm the facade change did not alter persisted configured render behavior and that topology edits are no longer blocked by unrelated render drafts |
 
 ## Sequencing Notes
 
 - Land the contract boundary before simplifying browser state so frontend work has a stable target.
 - Keep backward-compatible firmware internals until all browser workflows are off the granular mutation surface.
+- Land the browser cleanup that makes Outputs and Segments definition-only before removing topology or render-draft coupling, so the backend no longer needs to preserve accidental draft-era behavior for topology edits.
 - Prefer route or handler gating over deleting advanced endpoints immediately.
 - Treat this backlog as the prerequisite baseline for the deeper persistence rewrite in `004-scene-assignment-render-state-refactor-backlog.md`.
 

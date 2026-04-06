@@ -1,6 +1,8 @@
 import { createMemoryHistory, createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router';
 
 import { routes as paletteManagementRoutes } from '../../../modules/palette_management/web/routes';
+import { routes as sceneManagementRoutes } from '../../../modules/scene_management/web/routes';
+import { routes as renderStreamRoutes } from '../../../modules/render_stream/web/routes';
 import { routes as webFrontendRoutes } from '../../../modules/web_frontend/web/routes';
 import HomePage from '@src/pages/HomePage.vue';
 import SettingsOverview from '@shell/pages/SettingsOverview.vue';
@@ -41,6 +43,8 @@ const routes: RouteRecordRaw[] = [
         },
     },
     ...paletteManagementRoutes,
+    ...sceneManagementRoutes,
+    ...renderStreamRoutes,
     ...webFrontendRoutes,
 ];
 

@@ -1,4 +1,3 @@
-import navigationManifest from '../../build-generated/navigation.generated.json';
 import type { RouteRecordNormalized } from 'vue-router';
 
 export interface ShellNavigationRoot
@@ -40,17 +39,34 @@ export interface PageIdentity
     navRoot: string;
 }
 
-export const roots = Object.freeze((navigationManifest.roots ?? []) as Array<ShellNavigationRoot>);
-export const entries = Object.freeze((navigationManifest.entries ?? []) as Array<ShellNavigationEntry>);
+export const roots = Object.freeze([
+    {
+        id: 'root.home',
+        destinationId: 'home',
+        label: 'Home',
+        order: 10,
+        shellArea: 'home',
+        phoneNav: 'home',
+    },
+    {
+        id: 'root.tools',
+        destinationId: 'tools',
+        label: 'Tools',
+        order: 20,
+        shellArea: 'tools',
+        phoneNav: 'tools',
+    },
+    {
+        id: 'root.settings',
+        destinationId: 'settings',
+        label: 'Settings',
+        order: 30,
+        shellArea: 'settings',
+        phoneNav: 'settings',
+    },
+] as Array<ShellNavigationRoot>);
 
-const entriesByRoot = new Map<string, Array<ShellNavigationEntry>>();
-for (const entry of entries)
-{
-    const existingEntries = entriesByRoot.get(entry.parentId) ?? [];
-    existingEntries.push(entry);
-    existingEntries.sort((left, right) => left.order - right.order || left.id.localeCompare(right.id));
-    entriesByRoot.set(entry.parentId, existingEntries);
-}
+export const entries = Object.freeze([] as Array<ShellNavigationEntry>);
 
 function readMetaContent(name: string, documentRef: Document | null)
 {
@@ -59,7 +75,7 @@ function readMetaContent(name: string, documentRef: Document | null)
 
 export function getEntriesForRoot(rootId: string)
 {
-    return entriesByRoot.get(rootId) ?? [];
+    return entries.filter((entry) => entry.parentId === rootId);
 }
 
 export function getRootById(rootId: string)
@@ -149,6 +165,41 @@ export function createRouteNavigationEntries(routes: ReadonlyArray<RouteRecordNo
 
     return routeEntries
         .filter((entry): entry is NonNullable<typeof entry> => entry !== null)
+        .sort((left, right) => left.order - right.order || left.id.localeCompare(right.id));
+}
+
+export function createRouteNavigationRoots(routes: ReadonlyArray<RouteRecordNormalized>)
+{
+    const mergedRoots = new Map<string, ShellNavigationRoot>();
+
+    for (const root of roots)
+    {
+        mergedRoots.set(root.id, root);
+    }
+
+    for (const route of routes)
+    {
+        const meta = (route.meta ?? {}) as RouteNavigationMeta;
+        const navRoot = typeof meta.navRoot === 'string' ? meta.navRoot : '';
+        const navLabel = typeof meta.navLabel === 'string' ? meta.navLabel : '';
+        const navOrder = typeof meta.navOrder === 'number' ? meta.navOrder : Number(meta.navOrder ?? Number.NaN);
+        if (!navRoot || !navLabel || Number.isNaN(navOrder) || mergedRoots.has(navRoot))
+        {
+            continue;
+        }
+
+        const destinationId = navRoot.startsWith('root.') ? navRoot.slice('root.'.length) : navRoot;
+        mergedRoots.set(navRoot, {
+            id: navRoot,
+            destinationId,
+            label: navLabel,
+            order: navOrder,
+            shellArea: destinationId,
+            phoneNav: destinationId,
+        });
+    }
+
+    return [...mergedRoots.values()]
         .sort((left, right) => left.order - right.order || left.id.localeCompare(right.id));
 }
 
