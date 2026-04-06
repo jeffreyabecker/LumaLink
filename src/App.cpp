@@ -30,9 +30,9 @@ App::App(const AppDependencies& dependencies)
     : logger_(&dependencies.logger), filesystem_(&dependencies.filesystem),
       runtimeControl_(dependencies.runtimeControl), httpListenPort_(dependencies.httpListenPort),
       configurationManager_(dependencies.filesystem, dependencies.configPath), hardwareManager_(configurationManager_),
-        paletteManager_(dependencies.filesystem), presetValueStore_(dependencies.filesystem), effectManager_(),
-            renderingManager_(configurationManager_),
-            systemControlService_(renderingManager_, hardwareManager_, dependencies.runtimeControl), outputFactory_(logger_),
+      paletteManager_(dependencies.filesystem), sceneManager_(dependencies.filesystem),
+      presetValueStore_(dependencies.filesystem), effectManager_(), renderingManager_(configurationManager_),
+      systemControlService_(renderingManager_, hardwareManager_, dependencies.runtimeControl), outputFactory_(logger_),
       renderPipeline_(renderCommandQueue_, outputFactory_, &effectManager_, &paletteManager_, logger_),
       tasks_(dependencies.taskRuntime), moduleManager_()
 {
@@ -74,6 +74,7 @@ void App::setUp()
     (void)configurationManager_.begin();
     (void)hardwareManager_.begin();
     (void)paletteManager_.begin();
+    (void)sceneManager_.begin();
     (void)presetValueStore_.begin();
     (void)renderingManager_.begin();
 
@@ -179,6 +180,11 @@ PaletteCatalogStore& App::palettes()
     return paletteManager_;
 }
 
+SceneManager& App::scenes()
+{
+    return sceneManager_;
+}
+
 PresetValueStore& App::presetValueStore()
 {
     return presetValueStore_;
@@ -223,6 +229,7 @@ void App::refreshServices(ServiceRegistry& services) const
 {
     services.set(ServiceRegistry::EffectManagerServiceTag, const_cast<EffectManager*>(&effectManager_));
     services.set(ServiceRegistry::PaletteCatalogStoreServiceTag, const_cast<PaletteCatalogStore*>(&paletteManager_));
+    services.set(ServiceRegistry::SceneManagerServiceTag, const_cast<SceneManager*>(&sceneManager_));
     services.set(ServiceRegistry::PresetValueStoreServiceTag, const_cast<PresetValueStore*>(&presetValueStore_));
     services.set(ServiceRegistry::HardwareManagerServiceTag, const_cast<HardwareManager*>(&hardwareManager_));
     services.set(ServiceRegistry::RenderingManagerServiceTag, const_cast<RenderingManager*>(&renderingManager_));

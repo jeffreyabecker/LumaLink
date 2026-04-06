@@ -15,7 +15,7 @@ The purpose is to let a client present something like **"Temporal Rainbow Breath
 - **Resolved values use one shared grammar.** Stage parameters use JSON literals, arithmetic expressions, and Lookup refs rather than separate fixed-vs-binding shapes.
 - **A single abstract parameter may appear in multiple expressions.** A "Depth" control can simultaneously drive `maximum_level` upward and `minimum_level` downward by appearing in both parameters' expressions.
 - **Expression evaluation is client-side.** The device stores and transmits specs as authored; clients evaluate expressions at resolution time with the concrete abstract parameter values substituted.
-- **The spec is serializable as JSON** and can be hosted by the device's catalog or stored client-side in the A10 preset value store.
+- **The spec is serializable as JSON** and can be hosted by the device's Scene library or cached client-side.
 - **Scenes are palette-independent.** Applying a Scene leaves segment palette selection and palette settings untouched unless some separate control path changes them.
 
 ---
@@ -26,7 +26,7 @@ The purpose is to let a client present something like **"Temporal Rainbow Breath
 - Abstract parameter descriptors and types.
 - Stage parameter model and expression evaluation.
 - Stage specs within a Scene definition.
-- Storage via the A10 preset value store.
+- Storage via manager-owned Scene library documents.
 - Client-side resolution flow (spec → effect stage command path).
 - Worked example: Temporal Rainbow Breath Cycle.
 
@@ -280,9 +280,11 @@ The render pipeline receives fully-resolved configured render intent for stage u
 
 ## Storage and Catalog
 
-Scene specs have no dedicated device-side catalog. If a spec needs to be persisted on the device, it is stored as a value in the A10 preset value store, using a key path such as `scenes/temporal_rainbow_breath`. The device stores the spec as an opaque string; it has no awareness of the Scene format.
+Scene specs now have an explicit target device-side library owner: `SceneManager`.
 
-Clients own all Scene spec data and resolution logic. The device only ever receives the resulting resolved `effectStages[]` values through the normal segment render mutation command(s).
+If a Scene spec needs to be persisted on the device, it should be stored as one Scene-definition document under the manager-owned Scene library path described in [15-scene-library-and-storage.md](../../../vision-plan/15-scene-library-and-storage.md). The device should own the Scene document contract, validation rules, migration, curation state, and versioning through `SceneManager` rather than treating the spec as an opaque preset value.
+
+Clients still own Scene authoring UX and abstract-parameter resolution UX. The device-side apply path should read stored Scene definitions through `SceneManager`, resolve them through the control-side Scene application flow, and emit ordinary rendering mutations. The render pipeline still only receives the resulting resolved `effectStages[]` values through the normal segment render mutation command path.
 
 ---
 
@@ -329,5 +331,5 @@ Clients authoring or importing specs should validate:
 | `A4-segment-scene-stage-composition.md` | Defines the configured render-state target shape that Scene resolution updates: ordered `effectStages[]` on a segment that still owns palette selection independently |
 | `A4-effects-normalized-parameter-domains.md` | Authoritative reference for concrete parameter ids and backend integer domains |
 | `A4-rendering-domain-effects-and-palettes.md` | Rendering pipeline ownership model; unchanged by this spec |
-| `A10-client-preset-value-store.md` | Primary storage path for Scene specs on the device; specs are stored as opaque preset values |
+| `docs/vision-plan/15-scene-library-and-storage.md` | Target ownership and persisted storage model for Scene-definition records and homepage Scene curation |
 | `docs/vision-plan/06-rendering-and-effects.md` | Authoritative rendering pipeline; this spec requires no changes to it |

@@ -10,6 +10,7 @@
 #include "kernel/PaletteCatalogStore.h"
 #include "kernel/PresetValueStore.h"
 #include "kernel/RenderingManager.h"
+#include "kernel/SceneManager.h"
 #include "kernel/SystemControlService.h"
 #include "kernel/Tasks.h"
 #include "module/ModuleManager.h"
@@ -58,6 +59,7 @@ class App
     [[nodiscard]] ConfigurationManager& configurationManager();
     [[nodiscard]] HardwareManager& hardwareManager();
     [[nodiscard]] PaletteCatalogStore& palettes();
+    [[nodiscard]] SceneManager& scenes();
     [[nodiscard]] PresetValueStore& presetValueStore();
     [[nodiscard]] EffectManager& effects();
     [[nodiscard]] RenderingManager& renderingManager();
@@ -80,6 +82,7 @@ class App
     ConfigurationManager configurationManager_;
     HardwareManager hardwareManager_;
     PaletteCatalogStore paletteManager_;
+    SceneManager sceneManager_;
     PresetValueStore presetValueStore_;
     EffectManager effectManager_;
     RenderingManager renderingManager_;

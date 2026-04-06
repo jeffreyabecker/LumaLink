@@ -108,7 +108,7 @@ Phase D outcome:
 |---|---|---|---|---|
 | HTTP-SVC-13 | todo | Define the compiler-flag contract for including or excluding backend OpenAPI work and document the intended default behavior by build context | HTTP-SVC-11 | The repo has one agreed macro or compiler constant name, one default policy for development versus production-oriented builds, and one documented rule for which backend OpenAPI responsibilities the flag controls |
 | HTTP-SVC-14 | todo | Refactor OpenAPI backend registration and serving paths so they can be compiled out cleanly when the flag is disabled | HTTP-SVC-13 | The codebase can build without OpenAPI route registration, document generation, or related serving code when the flag is off, without leaving dead wiring or broken controller dependencies |
-| HTTP-SVC-15 | todo | Update build configuration and startup wiring so production-oriented firmware environments can disable OpenAPI work without ad hoc source edits | HTTP-SVC-13, HTTP-SVC-14 | The relevant PlatformIO environment or shared build configuration can disable backend OpenAPI work through a compiler flag following the project macro convention, andE the runtime wiring remains explicit |
+| HTTP-SVC-15 | todo | Update build configuration and startup wiring so production-oriented firmware environments can disable OpenAPI work without ad hoc source edits | HTTP-SVC-13, HTTP-SVC-14 | The relevant PlatformIO environment or shared build configuration can disable backend OpenAPI work through a compiler flag following the project macro convention, and the runtime wiring remains explicit |
 | HTTP-SVC-16 | todo | Add or update tests and docs to prove the backend still behaves correctly with OpenAPI both enabled and disabled | HTTP-SVC-14, HTTP-SVC-15 | There is enough coverage and documentation to show that HTTP APIs continue to work when OpenAPI is compiled out, and that developer-oriented builds still expose the expected OpenAPI behavior when enabled |
 
 ## Phase E - Make PaletteCatalogStore A Real Filesystem-Backed Manager
@@ -132,10 +132,17 @@ Phase E progress:
 
 ## Phase F - Add SceneManager And Scene Application Flow
 
+Phase F progress:
+
+- `HTTP-SVC-22` now defines `SceneManager` as the intended control-side owner for stored Scene-definition records and homepage Scene curation.
+- The persisted Scene library shape is now documented as one Scene-definition JSON document per Scene under `preset-store/scenes/library/<scene-id>` plus a separate homepage-curation document under `preset-store/scenes/curation/homepage`.
+- The Scene-definition spec and ownership notes now align on a manager-backed Scene library rather than opaque preset-store values.
+- `HTTP-SVC-23` now lands that ownership in code: `SceneManager` loads, validates, stores, updates, deletes, and curates Scene-definition records as a filesystem-backed control-side manager owned by `App`.
+
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| HTTP-SVC-22 | todo | Define a `SceneManager` ownership model and persisted library shape aligned with `A4-scene-definition.md` | HTTP-SVC-10 | The repo has one agreed owner for Scene definitions, one persisted document model for Scene-spec records and homepage curation state, and one rule set for validation, migration, and state versioning |
-| HTTP-SVC-23 | todo | Implement `SceneManager` as the control-side owner for Scene-definition library CRUD and homepage visibility curation | HTTP-SVC-22 | The backend exposes a real manager seam that loads, validates, stores, updates, deletes, and curates Scene-definition records independent of HTTP transport code |
+| HTTP-SVC-22 | done | Define a `SceneManager` ownership model and persisted library shape aligned with `A4-scene-definition.md` | HTTP-SVC-10 | The repo has one agreed owner for Scene definitions, one persisted document model for Scene-spec records and homepage curation state, and one rule set for validation, migration, and state versioning |
+| HTTP-SVC-23 | done | Implement `SceneManager` as the control-side owner for Scene-definition library CRUD and homepage visibility curation | HTTP-SVC-22 | The backend exposes a real manager seam that loads, validates, stores, updates, deletes, and curates Scene-definition records independent of HTTP transport code |
 | HTTP-SVC-24 | todo | Expose transport-neutral scene library queries, scene library mutations, and homepage curation operations | HTTP-SVC-23 | Scene CRUD and homepage-visibility control are available through neutral contracts that do not encode HTTP-specific naming or status behavior |
 | HTTP-SVC-25 | todo | Add HTTP APIs for scene library management and homepage curation | HTTP-SVC-24 | The `http` module exposes explicit routes for listing, fetching, creating, updating, deleting, and curating Scene definitions while remaining a thin adapter over `SceneManager` |
 | HTTP-SVC-26 | todo | Add an apply-scene-to-render-segment backend flow that accepts abstract Scene parameters, resolves the Scene-definition template into concrete render mutations, calculates the required changes, and applies them through the rendering system | HTTP-SVC-23 | The backend accepts a Scene id plus abstract parameter values, resolves ordered `effectStages[]` updates from the Scene definition, and applies the resulting rendering changes without pushing Scene-spec semantics into the render pipeline or coupling Scene application to palette selection |
