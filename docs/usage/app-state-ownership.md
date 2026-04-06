@@ -50,7 +50,7 @@ Compile-time constants, schemas, type ids, and static descriptors stored in prog
 
 Persistent configuration lives on the filesystem, but callers should not treat the filesystem as shared mutable state they can manipulate directly. Runtime code should go through `ConfigurationManager` or through a higher-level owner such as `PaletteCatalogStore`.
 
-Browser clients should follow the same rule for presets-backed UX data: they may project, cache, and stage edits locally, but they should treat the device-side presets store as the authoritative persisted owner for saved Scene and stopped-palette records.
+Browser clients should follow the same rule for manager-owned filesystem data: they may project, cache, and stage edits locally, but they should treat the device-side owner such as `SceneManager`, `PaletteCatalogStore`, or `PresetValueStore` as the authoritative persisted owner for each saved record domain.
 
 ### 5. PSRAM is not authoritative state
 
@@ -104,8 +104,8 @@ Notes:
 - Typed or trait-backed persistence helpers layered onto `ConfigurationManager` are deprecated and should not be used as an ownership shortcut; keep persistence as raw bytes plus domain-owned free codec functions.
 - The `ConfigurationManager.cpp` file already contains `//TODO: guard fs operations`; this is a real concurrency boundary, not a cosmetic note.
 - The preset store is intentionally a client-owned opaque value domain: the device persists and returns JSON-backed values, supports hierarchical `/`-separated keys, and clients still apply device state through the canonical CQRS command path.
-- Scene and stopped-palette management screens should therefore treat the presets store as the authoritative saved-record surface and keep browser durable cache state strictly as a read-acceleration and offline-hydration layer.
-- Curation metadata for which Scenes or palettes appear on the main screen should live alongside the corresponding presets-backed browser-managed record domain rather than being inferred from ad hoc UI-only state.
+- Scene and stopped-palette management screens should treat `SceneManager` and `PaletteCatalogStore` as the authoritative saved-record surfaces and keep browser durable cache state strictly as a read-acceleration and offline-hydration layer.
+- Curation metadata for which Scenes or palettes appear on the main screen should live alongside the corresponding manager-owned record domain rather than being inferred from ad hoc UI-only state.
 
 ### Runtime service and manager state in RAM
 
@@ -238,7 +238,7 @@ The following access modes should be treated as invalid design unless a dedicate
 - mutating any future shared control registration tables or adapter binding registries from multiple tasks at runtime,
 - writing render-owned output state directly from HTTP or serial ingress code,
 - treating browser durable cache entries for Scenes or palettes as authoritative persisted state,
-- writing live-preview edits into presets-backed saved records without an explicit save boundary,
+- writing live-preview edits into manager-owned saved records without an explicit save boundary,
 - bypassing `PaletteCatalogStore` or `SceneManager` to manipulate persisted library files directly.
 
 ## Core Ownership Model

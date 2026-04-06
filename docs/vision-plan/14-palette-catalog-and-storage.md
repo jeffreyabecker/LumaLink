@@ -6,6 +6,7 @@ This document defines the current palette model used by PicoLED after the palett
 
 - PicoLED keeps generator-backed startup registrations and a persisted stopped-palette library as distinct layers.
 - `PaletteCatalogStore` is the current owner for both the startup-visible palette catalog and the filesystem-backed stopped-palette library.
+- `PaletteCatalogStore` performs palette-library filesystem I/O directly against its managed document roots rather than routing those records through `PresetValueStore`.
 - The startup catalog is seeded by built-in registrations, optional module registrations during kernel startup, and persisted stopped-palette records loaded from the filesystem.
 - Runtime palette creation is centralized in `PaletteCatalogStore::createPalette(...)`.
 - `PaletteSourceConfig` supports only two shapes: inline `stops` or catalog `paletteId`.

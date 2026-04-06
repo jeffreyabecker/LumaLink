@@ -9,7 +9,6 @@
 #include <string>
 #include <unordered_set>
 
-#include "kernel/PresetValueStore.h"
 #include "platform/HttpServerAdvancedCompat.h"
 #include "render/PaletteDomainCompat.h"
 #include "colors/palette/Generators.h"
@@ -30,8 +29,6 @@ static constexpr std::string_view PaletteLibraryRoot = "preset-store/palettes";
 static constexpr std::string_view StoppedPaletteRoot = "preset-store/palettes/stops";
 static constexpr std::string_view PaletteCurationRoot = "preset-store/palettes/curation";
 static constexpr std::string_view HomepageCurationDocument = "preset-store/palettes/curation/homepage";
-static constexpr std::string_view StoppedPaletteStoreKeyPrefix = "palettes/stops/";
-static constexpr std::string_view HomepageCurationStoreKey = "palettes/curation/homepage";
 
 [[nodiscard]] bool isPaletteIdSeparator(const char value)
 {
@@ -252,8 +249,8 @@ bool PaletteCatalogStore::begin()
 
     if (filesystem_ != nullptr)
     {
-        PresetValueStore store(*filesystem_);
-        if (!store.begin() || !loadStoppedPalettes() || !loadHomepageCuration())
+        if (!ensureDirectory(PaletteLibraryRoot) || !ensureDirectory(StoppedPaletteRoot) ||
+            !ensureDirectory(PaletteCurationRoot) || !loadStoppedPalettes() || !loadHomepageCuration())
         {
             return false;
         }
@@ -469,13 +466,7 @@ bool PaletteCatalogStore::removeStoppedPalette(const std::string_view paletteId)
         return false;
     }
 
-    PresetValueStore store(*filesystem_);
-    if (!store.begin())
-    {
-        return false;
-    }
-
-    if (!store.removeValue(std::string(StoppedPaletteStoreKeyPrefix) + std::string(paletteId)))
+    if (!removeDocument(documentPathFor(StoppedPaletteRoot, paletteId)))
     {
         return false;
     }
@@ -699,6 +690,144 @@ bool PaletteCatalogStore::ensureParentDirectory(std::string_view filePath) const
     return ensureDirectory(normalizedPath.substr(0, separatorIndex));
 }
 
+std::vector<std::string> PaletteCatalogStore::listDocumentKeys(std::string_view rootPath) const
+{
+    std::vector<std::string> keys;
+    if (filesystem_ == nullptr)
+    {
+        return keys;
+    }
+
+    const std::string root = documentPathFor(rootPath, {});
+    if (!filesystem_->exists(root.c_str()))
+    {
+        return keys;
+    }
+
+    const bool listed = filesystem_->list(
+        root,
+        [&keys, &root](const DirectoryEntry& entry)
+        {
+            const std::string relativePath = relativeListedPath(root, entry.path);
+            if (!entry.isDirectory && !relativePath.empty())
+            {
+                keys.push_back(relativePath);
+            }
+
+            return true;
+        },
+        true);
+
+    if (!listed)
+    {
+        return {};
+    }
+
+    std::sort(keys.begin(), keys.end());
+    return keys;
+}
+
+std::optional<std::string> PaletteCatalogStore::readDocument(std::string_view documentPath) const
+{
+    if (filesystem_ == nullptr)
+    {
+        return std::nullopt;
+    }
+
+    const std::string normalizedPath = normalizePath(documentPath);
+    if (!filesystem_->exists(normalizedPath.c_str()))
+    {
+        return std::nullopt;
+    }
+
+    FileHandle file = filesystem_->open(normalizedPath, FileOpenMode::Read);
+    if (!file || file->isDirectory())
+    {
+        return std::nullopt;
+    }
+
+    std::vector<uint8_t> content;
+    const std::optional<std::size_t> fileSize = file->size();
+    if (fileSize.has_value())
+    {
+        content.resize(*fileSize);
+        if (*fileSize > 0U)
+        {
+            const std::size_t bytesRead = file->readBytes(content.data(), content.size());
+            content.resize(bytesRead);
+        }
+    }
+
+    file->close();
+    return std::string(content.begin(), content.end());
+}
+
+bool PaletteCatalogStore::writeDocument(std::string_view documentPath, std::string_view payload) const
+{
+    if (filesystem_ == nullptr)
+    {
+        return false;
+    }
+
+    const std::string finalPath = normalizePath(documentPath);
+    if (!ensureParentDirectory(finalPath))
+    {
+        return false;
+    }
+
+    const std::string tempPath = finalPath + ".tmp";
+    FileHandle tempFile = filesystem_->open(tempPath, FileOpenMode::Write);
+    if (!tempFile || tempFile->isDirectory())
+    {
+        return false;
+    }
+
+    const auto* bytes = reinterpret_cast<const uint8_t*>(payload.data());
+    const std::size_t bytesWritten = payload.empty()
+        ? 0U
+        : tempFile->write(HttpServerAdvanced::span<const uint8_t>(bytes, payload.size()));
+    const bool writeSucceeded = payload.empty() || bytesWritten == payload.size();
+
+    tempFile->flush();
+    tempFile->close();
+
+    if (!writeSucceeded)
+    {
+        (void)filesystem_->remove(tempPath.c_str());
+        return false;
+    }
+
+    if (filesystem_->exists(finalPath.c_str()) && !filesystem_->remove(finalPath.c_str()))
+    {
+        (void)filesystem_->remove(tempPath.c_str());
+        return false;
+    }
+
+    if (!filesystem_->rename(tempPath.c_str(), finalPath.c_str()))
+    {
+        (void)filesystem_->remove(tempPath.c_str());
+        return false;
+    }
+
+    return true;
+}
+
+bool PaletteCatalogStore::removeDocument(std::string_view documentPath) const
+{
+    if (filesystem_ == nullptr)
+    {
+        return false;
+    }
+
+    const std::string normalizedPath = normalizePath(documentPath);
+    if (!filesystem_->exists(normalizedPath.c_str()))
+    {
+        return true;
+    }
+
+    return filesystem_->remove(normalizedPath.c_str());
+}
+
 bool PaletteCatalogStore::loadStoppedPalettes()
 {
     if (filesystem_ == nullptr)
@@ -706,16 +835,10 @@ bool PaletteCatalogStore::loadStoppedPalettes()
         return true;
     }
 
-    PresetValueStore store(*filesystem_);
-    if (!store.begin())
-    {
-        return false;
-    }
-
-    const std::vector<std::string> keys = store.keys(std::string(StoppedPaletteStoreKeyPrefix));
+    const std::vector<std::string> keys = listDocumentKeys(StoppedPaletteRoot);
     for (const std::string& key : keys)
     {
-        const std::optional<std::string> content = store.getValue(key);
+        const std::optional<std::string> content = readDocument(documentPathFor(StoppedPaletteRoot, key));
         if (!content.has_value())
         {
             continue;
@@ -749,10 +872,7 @@ bool PaletteCatalogStore::loadStoppedPalettes()
             continue;
         }
 
-        const std::string_view keyView(key);
-        const std::string_view relativePath =
-            keyView.starts_with(StoppedPaletteStoreKeyPrefix) ? keyView.substr(StoppedPaletteStoreKeyPrefix.size()) : keyView;
-        if (relativePath != id || paletteIdExists(id))
+        if (std::string_view(key) != id || paletteIdExists(id))
         {
             continue;
         }
@@ -771,13 +891,7 @@ bool PaletteCatalogStore::loadHomepageCuration()
         return true;
     }
 
-    PresetValueStore store(*filesystem_);
-    if (!store.begin())
-    {
-        return false;
-    }
-
-    const std::optional<std::string> content = store.getValue(HomepageCurationStoreKey);
+    const std::optional<std::string> content = readDocument(HomepageCurationDocument);
     if (!content.has_value())
     {
         homepagePaletteIds_.clear();
@@ -825,12 +939,6 @@ bool PaletteCatalogStore::writeStoppedPaletteDocument(const StoppedPaletteRecord
         return false;
     }
 
-    PresetValueStore store(*filesystem_);
-    if (!store.begin())
-    {
-        return false;
-    }
-
     JsonDocument document;
     JsonObject root = document.to<JsonObject>();
     root["schemaVersion"] = 1;
@@ -843,18 +951,12 @@ bool PaletteCatalogStore::writeStoppedPaletteDocument(const StoppedPaletteRecord
     serializeJson(document, payload);
     payload.push_back('\n');
 
-    return store.setValue(std::string(StoppedPaletteStoreKeyPrefix) + record.id, payload);
+    return writeDocument(documentPathFor(StoppedPaletteRoot, record.id), payload);
 }
 
 bool PaletteCatalogStore::writeHomepageCurationDocument(const std::vector<std::string>& paletteIds) const
 {
     if (filesystem_ == nullptr)
-    {
-        return false;
-    }
-
-    PresetValueStore store(*filesystem_);
-    if (!store.begin())
     {
         return false;
     }
@@ -873,7 +975,7 @@ bool PaletteCatalogStore::writeHomepageCurationDocument(const std::vector<std::s
     serializeJson(document, payload);
     payload.push_back('\n');
 
-    return store.setValue(HomepageCurationStoreKey, payload);
+    return writeDocument(HomepageCurationDocument, payload);
 }
 
 void PaletteCatalogStore::rebuildVisibleCatalog()

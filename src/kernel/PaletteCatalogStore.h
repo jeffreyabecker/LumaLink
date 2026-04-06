@@ -57,6 +57,10 @@ class PaletteCatalogStore
     [[nodiscard]] static std::string documentPathFor(std::string_view rootPath, std::string_view key);
     [[nodiscard]] bool ensureDirectory(std::string_view directoryPath) const;
     [[nodiscard]] bool ensureParentDirectory(std::string_view filePath) const;
+    [[nodiscard]] std::vector<std::string> listDocumentKeys(std::string_view rootPath) const;
+    [[nodiscard]] std::optional<std::string> readDocument(std::string_view documentPath) const;
+    [[nodiscard]] bool writeDocument(std::string_view documentPath, std::string_view payload) const;
+    [[nodiscard]] bool removeDocument(std::string_view documentPath) const;
     [[nodiscard]] bool loadStoppedPalettes();
     [[nodiscard]] bool loadHomepageCuration();
     [[nodiscard]] bool writeStoppedPaletteDocument(const StoppedPaletteRecord& record) const;

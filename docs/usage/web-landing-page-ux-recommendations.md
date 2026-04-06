@@ -488,7 +488,7 @@ The landing page is status-heavy. Polling can work at first, but the shell ultim
 
 ### 5. Missing unified library model for playable items
 
-The effect catalog already exists, and Scene specs can already be stored through the preset value store, but the home page still needs a simple "things you can play" model.
+The effect catalog already exists, and Scene specs can already be stored through the Scene library owned by `SceneManager`, but the home page still needs a simple "things you can play" model.
 
 That model may be implemented in either of two ways:
 
