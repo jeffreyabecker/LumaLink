@@ -7,6 +7,7 @@
 #include <memory>
 #include <string>
 
+#include "PicoLedBuild.h"
 #include "App.h"
 #include "HostFsFixture.h"
 #include "modules/http/firmware/HttpOpenApiAccessorImpl.h"
@@ -101,10 +102,7 @@ class HttpRenderingTestFixture
         return *sceneController_;
     }
 
-    [[nodiscard]] App& app()
-    {
-        return app_;
-    }
+    [[nodiscard]] App& app() { return app_; }
 
     [[nodiscard]] SceneDefinitionRecord makeScene(const std::string_view id) const
     {
@@ -398,7 +396,8 @@ void test_http_rendering_output_title_round_trips_and_seeds_auto_segment_title()
 
 void test_http_scene_apply_route_updates_render_state_and_preserves_palette()
 {
-    TEST_ASSERT_TRUE(ActiveFixture->app().renderingManager().stageSegment(PicoLED::ConfiguredRenderSegmentState{.segmentKey = "main"}));
+    TEST_ASSERT_TRUE(ActiveFixture->app().renderingManager().stageSegment(
+        PicoLED::ConfiguredRenderSegmentState{.segmentKey = "main"}));
     TEST_ASSERT_TRUE(ActiveFixture->app().renderingManager().stageSegmentPalette("main", "lw.rainbow", {}));
     TEST_ASSERT_TRUE(ActiveFixture->app().renderingManager().applyStagedSegments());
     TEST_ASSERT_TRUE(ActiveFixture->app().scenes().upsertScene(ActiveFixture->makeScene("temporal-rainbow-breath")));
@@ -441,7 +440,8 @@ void test_http_scene_apply_route_updates_render_state_and_preserves_palette()
     JsonObject applyAgainWaveform = applyAgainParameters.add<JsonObject>();
     applyAgainWaveform["id"] = "waveform";
     applyAgainWaveform["value"] = "triangle";
-    const HttpResponse applyAgainResponse = captureResponse(ActiveFixture->sceneController().applyScene(std::move(applyAgainBody)));
+    const HttpResponse applyAgainResponse =
+        captureResponse(ActiveFixture->sceneController().applyScene(std::move(applyAgainBody)));
     TEST_ASSERT_EQUAL_INT(200, applyAgainResponse.statusCode);
     JsonDocument applyAgainJson;
     JsonObjectConst applyAgainRoot = parseResponseRoot(applyAgainResponse, applyAgainJson);
@@ -450,6 +450,10 @@ void test_http_scene_apply_route_updates_render_state_and_preserves_palette()
 
 void test_rendering_openapi_registrations_cover_all_routes()
 {
+#if !PICOLED_ENABLE_HTTP_OPENAPI
+    TEST_IGNORE_MESSAGE("Backend OpenAPI is compiled out for this build.");
+#endif
+
     HttpOpenApiAccessorImpl accessor;
     TEST_ASSERT_TRUE(ActiveFixture->readController().registerOpenApi(&accessor));
     TEST_ASSERT_TRUE(ActiveFixture->mutationController().registerOpenApi(&accessor));

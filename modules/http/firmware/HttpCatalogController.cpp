@@ -16,6 +16,28 @@ using JsonWithoutParams = HttpServerAdvanced::Json::InvocationWithoutParams;
 
 using namespace HttpCommonSerialization;
 
+constexpr const char* CatalogSchemasJson = R"json({
+    "EffectParameterOption": {"type": "object", "required": ["id", "displayName"], "properties": {"id": {"type": "string"}, "displayName": {"type": "string"}}},
+    "EffectParameterDescriptor": {"type": "object", "required": ["id", "displayName", "icon", "valueType", "controlType", "initialValue", "minValue", "maxValue", "options"], "properties": {"id": {"type": "string"}, "displayName": {"type": "string"}, "icon": {"type": "string"}, "valueType": {"type": "string"}, "controlType": {"type": "string"}, "initialValue": {"$ref": "#/components/schemas/ScalarValue"}, "minValue": {"$ref": "#/components/schemas/ScalarValue"}, "maxValue": {"$ref": "#/components/schemas/ScalarValue"}, "options": {"type": "array", "items": {"$ref": "#/components/schemas/EffectParameterOption"}}, "unit": {"type": "string"}}},
+    "EffectCatalogEntry": {"type": "object", "required": ["id", "displayName", "sourceModule", "description", "tags", "parameters"], "properties": {"id": {"type": "string"}, "displayName": {"type": "string"}, "sourceModule": {"type": "string"}, "description": {"type": "string"}, "tags": {"type": "array", "items": {"type": "string"}}, "parameters": {"type": "array", "items": {"$ref": "#/components/schemas/EffectParameterDescriptor"}}}},
+    "EffectCatalogResponse": {"type": "object", "required": ["schemaVersion", "stateVersion", "catalogVersion", "effects"], "properties": {"schemaVersion": {"type": "integer", "minimum": 1}, "stateVersion": {"type": "integer", "minimum": 0}, "catalogVersion": {"type": "integer", "minimum": 0}, "effects": {"type": "array", "items": {"$ref": "#/components/schemas/EffectCatalogEntry"}}}},
+    "PaletteCatalogEntry": {"type": "object", "required": ["id", "displayName", "parameters"], "properties": {"id": {"type": "string"}, "displayName": {"type": "string"}, "parameters": {"type": "array", "items": {"$ref": "#/components/schemas/EffectParameterDescriptor"}}}},
+    "PaletteCatalogResponse": {"type": "object", "required": ["schemaVersion", "stateVersion", "palettes"], "properties": {"schemaVersion": {"type": "integer", "minimum": 1}, "stateVersion": {"type": "integer", "minimum": 0}, "palettes": {"type": "array", "items": {"$ref": "#/components/schemas/PaletteCatalogEntry"}}}},
+    "StoppedPaletteRecord": {"type": "object", "required": ["id", "displayName", "stops"], "properties": {"id": {"type": "string"}, "displayName": {"type": "string"}, "stops": {"type": "string"}}},
+    "StoppedPaletteListResponse": {"type": "object", "required": ["schemaVersion", "stateVersion", "palettes"], "properties": {"schemaVersion": {"type": "integer", "minimum": 1}, "stateVersion": {"type": "integer", "minimum": 0}, "palettes": {"type": "array", "items": {"$ref": "#/components/schemas/StoppedPaletteRecord"}}}},
+    "StoppedPaletteItemResponse": {"type": "object", "required": ["schemaVersion", "stateVersion", "palette"], "properties": {"schemaVersion": {"type": "integer", "minimum": 1}, "stateVersion": {"type": "integer", "minimum": 0}, "palette": {"$ref": "#/components/schemas/StoppedPaletteRecord"}}},
+    "StoppedPaletteMutationRequest": {"type": "object", "required": ["id", "displayName", "stops"], "properties": {"id": {"type": "string"}, "displayName": {"type": "string"}, "stops": {"type": "string"}}},
+    "StoppedPaletteMutationResponse": {"type": "object", "required": ["schemaVersion", "stateVersion", "paletteId"], "properties": {"schemaVersion": {"type": "integer", "minimum": 1}, "stateVersion": {"type": "integer", "minimum": 0}, "paletteId": {"type": "string"}}},
+    "HomepagePaletteCurationRequest": {"type": "object", "required": ["paletteIds"], "properties": {"paletteIds": {"type": "array", "items": {"type": "string"}}}},
+    "HomepagePaletteCurationResponse": {"type": "object", "required": ["schemaVersion", "stateVersion", "paletteIds"], "properties": {"schemaVersion": {"type": "integer", "minimum": 1}, "stateVersion": {"type": "integer", "minimum": 0}, "paletteIds": {"type": "array", "items": {"type": "string"}}}}
+})json";
+
+[[nodiscard]] bool registerCatalogOpenApiSchemas(IHttpOpenApiAccessor& accessor)
+{
+    return HttpOpenApiSupport::registerCommonSchemas(accessor) &&
+           HttpOpenApiSupport::registerSchemaComponents(accessor, CatalogSchemasJson);
+}
+
 [[nodiscard]] std::string queryValue(const HttpRequestContext& context, const std::string_view key)
 {
     const std::optional<std::string> value = context.uriView().queryView().get(std::string(key));
@@ -291,8 +313,7 @@ bool HttpCatalogController::registerOpenApi(IHttpOpenApiAccessor* accessor) cons
         return false;
     }
 
-    const bool schemasOk =
-        HttpOpenApiSupport::registerCommonSchemas(*accessor) && HttpOpenApiSupport::registerCatalogSchemas(*accessor);
+    const bool schemasOk = registerCatalogOpenApiSchemas(*accessor);
 
     JsonDocument effectsDoc;
     JsonObject effectsRoot = effectsDoc.to<JsonObject>();

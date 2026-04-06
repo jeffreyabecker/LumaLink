@@ -15,6 +15,12 @@ Architecture rule:
 - REST routes should remain explicit and readable in the HTTP layer rather than being generated from hidden runtime metadata.
 - Prefer a static client shell built into `data/www`; the server should serve assets, APIs, websockets, and only minimal runtime bootstrap JSON when device-specific values are required.
 
+Backend OpenAPI rule:
+
+- `PICOLED_ENABLE_HTTP_OPENAPI` controls backend OpenAPI route registration, document composition, and in-firmware schema contribution wiring.
+- Development-oriented builds keep backend OpenAPI enabled by default.
+- Production-oriented firmware builds may disable backend OpenAPI entirely, which removes `/api/openapi.json` while leaving the ordinary REST routes intact.
+
 ---
 
 ## HTTP Server Architecture

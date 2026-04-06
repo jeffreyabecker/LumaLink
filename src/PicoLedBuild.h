@@ -51,3 +51,8 @@
 #if (PICOLED_ENTRY_ARDUINO + PICOLED_ENTRY_NATIVE_APP + PICOLED_ENTRY_NATIVE_TESTS) != 1
 #error "Exactly one PicoLED entry macro must be enabled."
 #endif
+
+#ifndef PICOLED_ENABLE_HTTP_OPENAPI
+#define PICOLED_ENABLE_HTTP_OPENAPI (1)
+#endif
+static constexpr bool HttpOpenApiEnabled = PICOLED_ENABLE_HTTP_OPENAPI != 0;

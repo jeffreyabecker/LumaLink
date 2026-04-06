@@ -434,10 +434,11 @@ Animated tab:
 
 #### R6.5 Palettes — Mutations
 
-- Save: `applyPaletteRecord(key, record)`. Reload list.
-- Delete: `removeAppliedPaletteRecord(key)`. Reload list.
+- Load palette-management data through the manager-owned HTTP API: `GET /api/palettes`, `GET /api/palettes/library`, and `GET /api/palettes/curation/homepage`.
+- Save stopped-palette library records through `PUT /api/palettes/library/item`. Reload list.
+- Delete stopped-palette library records through `DELETE /api/palettes/library/item`. Reload list.
 - Auto-generate ID from display name via slug. Auto-suffix on conflict (`palette-2`, `palette-3`).
-- Curation toggle updates curation record.
+- Curation toggle replaces homepage curation through `PUT /api/palettes/curation/homepage`.
 
 ### R7. Scenes Settings Page
 
@@ -446,11 +447,11 @@ Animated tab:
 
 #### R7.1 Scenes — Data Loading
 
-- Fetch: `getEffectCatalog()`, `getPaletteCatalog()`, `listAppliedSceneRecords(prefix)`.
+- Fetch: `getEffectCatalog()`, `getPaletteCatalog()`, `GET /api/scenes/library`, `GET /api/scenes/curation/homepage`, and `GET /api/scenes/lookups`.
 - Effects catalog: available effect definitions with parameter schemas.
 - Palette catalog: for palette parameter choices.
-- Scenes: stored scene records with spec version, abstract parameters, stages.
-- Legacy support: also loads from `composite_effects/` preset prefix.
+- Scenes: manager-owned Scene-definition records with spec version, abstract parameters, stages.
+- Built-in lookup metadata comes from the Scene management API rather than browser-owned hardcoding.
 
 #### R7.2 Scenes — Data Model
 
@@ -517,8 +518,9 @@ Stage parameter bindings should follow the canonical literal / `expr` / `ref` fo
 
 #### R7.5 Scenes — Mutations
 
-- Save: `applySceneRecord(key, record)`. Reload list.
-- Delete: `removeAppliedSceneRecord(key)`. Reload list.
+- Save Scene-definition records through `PUT /api/scenes/library/item`. Reload list.
+- Delete Scene-definition records through `DELETE /api/scenes/library/item`. Reload list.
+- Curation toggle replaces homepage Scene curation through `PUT /api/scenes/curation/homepage`.
 
 ### R8. Render Stream Tool
 

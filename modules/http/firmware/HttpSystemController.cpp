@@ -17,6 +17,23 @@ using JsonWithoutParams = HttpServerAdvanced::Json::InvocationWithoutParams;
 
 using namespace HttpCommonSerialization;
 
+constexpr const char* SystemSchemasJson = R"json({
+    "RuntimeStatusResponse": {"type": "object", "required": ["schemaVersion", "stateVersion", "lifecycleState", "ready", "degraded", "millisecondsPerTick", "degradedReasons"], "properties": {"schemaVersion": {"type": "integer", "minimum": 1}, "stateVersion": {"type": "integer", "minimum": 0}, "lifecycleState": {"type": "string"}, "ready": {"type": "boolean"}, "degraded": {"type": "boolean"}, "millisecondsPerTick": {"type": "integer", "minimum": 0}, "degradedReasons": {"type": "array", "items": {"type": "string"}}}},
+    "BrightnessRange": {"type": "object", "required": ["min", "max"], "properties": {"min": {"type": "integer", "minimum": 0}, "max": {"type": "integer", "minimum": 0}}},
+    "GlobalLightSnapshot": {"type": "object", "required": ["schemaVersion", "stateVersion", "power", "brightness", "brightnessRange"], "properties": {"schemaVersion": {"type": "integer", "minimum": 1}, "stateVersion": {"type": "integer", "minimum": 0}, "power": {"type": "string", "enum": ["on", "off"]}, "brightness": {"type": "integer", "minimum": 0, "maximum": 255}, "brightnessRange": {"$ref": "#/components/schemas/BrightnessRange"}}},
+    "GlobalLightPowerRequest": {"type": "object", "required": ["state"], "properties": {"state": {"type": "string", "enum": ["on", "off"]}}},
+    "GlobalBrightnessRequest": {"type": "object", "required": ["brightness"], "properties": {"brightness": {"type": "integer", "minimum": 0, "maximum": 255}}},
+    "HardwareResourcePool": {"type": "object", "required": ["resourceType", "totalCount", "allocatedCount", "availableCount", "individuallyAddressable"], "properties": {"resourceType": {"type": "string"}, "totalCount": {"type": "integer", "minimum": 0}, "allocatedCount": {"type": "integer", "minimum": 0}, "availableCount": {"type": "integer", "minimum": 0}, "individuallyAddressable": {"type": "boolean"}}},
+    "HardwareAllocation": {"type": "object", "required": ["resourceType", "index", "owner", "ownerKey", "purpose"], "properties": {"resourceType": {"type": "string"}, "index": {"type": "integer", "minimum": 0}, "owner": {"type": "string"}, "ownerKey": {"type": "string"}, "purpose": {"type": "string"}}},
+    "HardwareSnapshotResponse": {"type": "object", "required": ["schemaVersion", "stateVersion", "resourcePools", "allocations"], "properties": {"schemaVersion": {"type": "integer", "minimum": 1}, "stateVersion": {"type": "integer", "minimum": 0}, "resourcePools": {"type": "array", "items": {"$ref": "#/components/schemas/HardwareResourcePool"}}, "allocations": {"type": "array", "items": {"$ref": "#/components/schemas/HardwareAllocation"}}}}
+})json";
+
+[[nodiscard]] bool registerSystemOpenApiSchemas(IHttpOpenApiAccessor& accessor)
+{
+    return HttpOpenApiSupport::registerCommonSchemas(accessor) &&
+           HttpOpenApiSupport::registerSchemaComponents(accessor, SystemSchemasJson);
+}
+
 void writeGlobalLightSnapshot(JsonObject root, const SystemGlobalLightView& view)
 {
     root["schemaVersion"] = HttpApiSchemaVersion;
@@ -276,8 +293,7 @@ bool HttpSystemController::registerOpenApi(IHttpOpenApiAccessor* accessor) const
         return false;
     }
 
-    const bool schemasOk =
-        HttpOpenApiSupport::registerCommonSchemas(*accessor) && HttpOpenApiSupport::registerSystemSchemas(*accessor);
+    const bool schemasOk = registerSystemOpenApiSchemas(*accessor);
 
     JsonDocument runtimeDoc;
     JsonObject runtimeRoot = runtimeDoc.to<JsonObject>();

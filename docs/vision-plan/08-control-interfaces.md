@@ -171,6 +171,7 @@ Current implementation note:
 - System-oriented HTTP routes adapt over the kernel `SystemControlService` seam.
 - Rendering routes still use dedicated rendering read and mutation services because they normalize lookup and mutation outcomes in a transport-neutral way.
 - Catalog and preset HTTP routes now talk directly to their authoritative owners when an intermediate service would only forward calls.
+- Backend OpenAPI publication remains a developer-facing transport aid rather than a control-side ownership seam, so production-oriented firmware builds may compile it out through `PICOLED_ENABLE_HTTP_OPENAPI=0` without changing the underlying HTTP adapter semantics.
 
 Implementation note:
 

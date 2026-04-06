@@ -100,16 +100,16 @@ Phase C outcome:
 
 Phase D outcome:
 
-- production-oriented builds can exclude OpenAPI document generation and serving code with one explicit compiler flag,
-- OpenAPI registration and transport wiring compile out cleanly when disabled,
+- production-oriented builds can exclude OpenAPI document generation and serving code with `PICOLED_ENABLE_HTTP_OPENAPI`,
+- OpenAPI registration and transport wiring now compile out cleanly when disabled,
 - and builds that keep the flag enabled preserve the current developer-facing behavior.
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| HTTP-SVC-13 | todo | Define the compiler-flag contract for including or excluding backend OpenAPI work and document the intended default behavior by build context | HTTP-SVC-11 | The repo has one agreed macro or compiler constant name, one default policy for development versus production-oriented builds, and one documented rule for which backend OpenAPI responsibilities the flag controls |
-| HTTP-SVC-14 | todo | Refactor OpenAPI backend registration and serving paths so they can be compiled out cleanly when the flag is disabled | HTTP-SVC-13 | The codebase can build without OpenAPI route registration, document generation, or related serving code when the flag is off, without leaving dead wiring or broken controller dependencies |
-| HTTP-SVC-15 | todo | Update build configuration and startup wiring so production-oriented firmware environments can disable OpenAPI work without ad hoc source edits | HTTP-SVC-13, HTTP-SVC-14 | The relevant PlatformIO environment or shared build configuration can disable backend OpenAPI work through a compiler flag following the project macro convention, and the runtime wiring remains explicit |
-| HTTP-SVC-16 | todo | Add or update tests and docs to prove the backend still behaves correctly with OpenAPI both enabled and disabled | HTTP-SVC-14, HTTP-SVC-15 | There is enough coverage and documentation to show that HTTP APIs continue to work when OpenAPI is compiled out, and that developer-oriented builds still expose the expected OpenAPI behavior when enabled |
+| HTTP-SVC-13 | done | Define the compiler-flag contract for including or excluding backend OpenAPI work and document the intended default behavior by build context | HTTP-SVC-11 | `PICOLED_ENABLE_HTTP_OPENAPI` is the agreed backend OpenAPI compiler constant, development-oriented builds keep it enabled by default, and production-oriented firmware builds may disable backend OpenAPI explicitly |
+| HTTP-SVC-14 | done | Refactor OpenAPI backend registration and serving paths so they can be compiled out cleanly when the flag is disabled | HTTP-SVC-13 | `HttpModule` now skips backend OpenAPI route registration and fragment wiring entirely when the flag is off, and the shared OpenAPI helper layer compiles down to no-op schema registration in that mode |
+| HTTP-SVC-15 | done | Update build configuration and startup wiring so production-oriented firmware environments can disable OpenAPI work without ad hoc source edits | HTTP-SVC-13, HTTP-SVC-14 | The repo now includes a production-oriented `pico2w_prod` environment and a native verification environment that both disable backend OpenAPI through the shared compiler flag |
+| HTTP-SVC-16 | done | Add or update tests and docs to prove the backend still behaves correctly with OpenAPI both enabled and disabled | HTTP-SVC-14, HTTP-SVC-15 | Native HTTP tests still validate the enabled OpenAPI surface in the default test environment, while the no-OpenAPI native test environment proves the ordinary HTTP adapters continue to build and pass when backend OpenAPI is compiled out |
 
 ## Phase E - Make PaletteCatalogStore A Real Filesystem-Backed Manager
 

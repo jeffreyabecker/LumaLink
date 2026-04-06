@@ -1,3 +1,4 @@
+#include "PicoLedBuild.h"
 #include "modules/http/firmware/HttpModule.h"
 
 #include <chrono>
@@ -218,17 +219,18 @@ bool HttpModule::ensureRenderingRoutes(ServiceRegistry& services)
         renderingMutationController_ = std::make_unique<HttpRenderingMutationController>(*renderingMutationService_);
     }
 
-    if (openApiAccessor_ == nullptr)
-    {
-        openApiAccessor_ = std::make_unique<HttpOpenApiAccessorImpl>();
-    }
-
     if (!registerRenderingHttpRoutes(*renderingReadController_, *renderingMutationController_, server_->cfg()))
     {
         return false;
     }
 
     renderingRoutesRegistered_ = true;
+#if PICOLED_ENABLE_HTTP_OPENAPI
+    if (openApiAccessor_ == nullptr)
+    {
+        openApiAccessor_ = std::make_unique<HttpOpenApiAccessorImpl>();
+    }
+
     if (renderingReadController_ != nullptr)
     {
         if (!renderingReadController_->registerOpenApi(openApiAccessor_.get()))
@@ -244,6 +246,7 @@ bool HttpModule::ensureRenderingRoutes(ServiceRegistry& services)
             return false;
         }
     }
+#endif
     return true;
 }
 
@@ -282,6 +285,13 @@ bool HttpModule::ensureNonRenderingRoutes(ServiceRegistry& services)
         sceneController_ = std::make_unique<HttpSceneController>(*sceneManager_, *sceneApplicationService_);
     }
 
+    if (!systemController_->registerRoutes(server_->cfg()) || !catalogController_->registerRoutes(server_->cfg()) ||
+        !presetController_->registerRoutes(server_->cfg()) || !sceneController_->registerRoutes(server_->cfg()))
+    {
+        return false;
+    }
+
+#if PICOLED_ENABLE_HTTP_OPENAPI
     if (openApiAccessor_ == nullptr)
     {
         openApiAccessor_ = std::make_unique<HttpOpenApiAccessorImpl>();
@@ -325,12 +335,11 @@ bool HttpModule::ensureNonRenderingRoutes(ServiceRegistry& services)
         }
     }
 
-    if (!openApiController_->registerRoutes(server_->cfg()) || !systemController_->registerRoutes(server_->cfg()) ||
-        !catalogController_->registerRoutes(server_->cfg()) || !presetController_->registerRoutes(server_->cfg()) ||
-        !sceneController_->registerRoutes(server_->cfg()))
+    if (!openApiController_->registerRoutes(server_->cfg()))
     {
         return false;
     }
+#endif
 
     nonRenderingRoutesRegistered_ = true;
     return true;

@@ -15,6 +15,19 @@ using JsonWithoutParams = HttpServerAdvanced::Json::InvocationWithoutParams;
 
 using namespace HttpCommonSerialization;
 
+constexpr const char* PresetSchemasJson = R"json({
+    "PresetKeysResponse": {"type": "object", "required": ["schemaVersion", "stateVersion", "keys"], "properties": {"schemaVersion": {"type": "integer", "minimum": 1}, "stateVersion": {"type": "integer", "minimum": 0}, "keys": {"type": "array", "items": {"type": "string"}}}},
+    "PresetValueResponse": {"type": "object", "required": ["schemaVersion", "stateVersion", "key", "found", "value"], "properties": {"schemaVersion": {"type": "integer", "minimum": 1}, "stateVersion": {"type": "integer", "minimum": 0}, "key": {"type": "string"}, "found": {"type": "boolean"}, "value": {"oneOf": [{"type": "string"}, {"type": "null"}]}}},
+    "PresetMutationRequest": {"type": "object", "required": ["key", "value"], "properties": {"key": {"type": "string"}, "value": {"$ref": "#/components/schemas/ScalarValue"}}},
+    "PresetMutationResponse": {"type": "object", "required": ["schemaVersion", "stateVersion", "key"], "properties": {"schemaVersion": {"type": "integer", "minimum": 1}, "stateVersion": {"type": "integer", "minimum": 0}, "key": {"type": "string"}}}
+})json";
+
+[[nodiscard]] bool registerPresetOpenApiSchemas(IHttpOpenApiAccessor& accessor)
+{
+    return HttpOpenApiSupport::registerCommonSchemas(accessor) &&
+           HttpOpenApiSupport::registerSchemaComponents(accessor, PresetSchemasJson);
+}
+
 enum class HttpPresetMutationOutcome
 {
     Ok,
@@ -225,8 +238,7 @@ bool HttpPresetController::registerOpenApi(IHttpOpenApiAccessor* accessor) const
         return false;
     }
 
-    const bool schemasOk =
-        HttpOpenApiSupport::registerCommonSchemas(*accessor) && HttpOpenApiSupport::registerPresetSchemas(*accessor);
+    const bool schemasOk = registerPresetOpenApiSchemas(*accessor);
 
     JsonDocument keysDoc;
     JsonObject keysRoot = keysDoc.to<JsonObject>();

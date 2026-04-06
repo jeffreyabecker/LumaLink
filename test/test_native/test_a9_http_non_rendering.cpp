@@ -7,6 +7,7 @@
 #include <memory>
 #include <string>
 
+#include "PicoLedBuild.h"
 #include "App.h"
 #include "HostFsFixture.h"
 #include "modules/http/firmware/HttpCatalogController.h"
@@ -527,6 +528,10 @@ void test_http_scene_library_routes_reload_persisted_state_across_app_restart()
 
 void test_http_openapi_route_returns_emitted_contract_document()
 {
+#if !PICOLED_ENABLE_HTTP_OPENAPI
+    TEST_IGNORE_MESSAGE("Backend OpenAPI is compiled out for this build.");
+#endif
+
     const HttpOpenApiController controller;
     const HttpResponse response = captureResponse(controller.getOpenApiDocument());
     TEST_ASSERT_EQUAL_INT(200, response.statusCode);
@@ -541,6 +546,10 @@ void test_http_openapi_route_returns_emitted_contract_document()
 
 void test_http_openapi_accessor_merges_methods_and_components_into_composed_document()
 {
+#if !PICOLED_ENABLE_HTTP_OPENAPI
+    TEST_IGNORE_MESSAGE("Backend OpenAPI is compiled out for this build.");
+#endif
+
     HttpOpenApiAccessorImpl accessor;
 
     JsonDocument getRoute;
@@ -578,6 +587,10 @@ void test_http_openapi_accessor_merges_methods_and_components_into_composed_docu
 
 void test_non_rendering_openapi_registrations_cover_all_routes()
 {
+#if !PICOLED_ENABLE_HTTP_OPENAPI
+    TEST_IGNORE_MESSAGE("Backend OpenAPI is compiled out for this build.");
+#endif
+
     HttpOpenApiAccessorImpl accessor;
     TEST_ASSERT_TRUE(ActiveFixture->catalogController().registerOpenApi(&accessor));
     TEST_ASSERT_TRUE(ActiveFixture->sceneController().registerOpenApi(&accessor));

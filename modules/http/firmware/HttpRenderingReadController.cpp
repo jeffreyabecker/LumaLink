@@ -1,6 +1,7 @@
 #include "modules/http/firmware/HttpRenderingReadController.h"
 
 #include "modules/http/firmware/HttpOpenApiSupport.h"
+#include "modules/http/firmware/HttpRenderingOpenApi.h"
 #include "modules/http/firmware/HttpRenderingSerialization.h"
 
 #include <httpadv/v1/routing/HandlerMatcher.h>
@@ -203,8 +204,8 @@ bool HttpRenderingReadController::registerOpenApi(IHttpOpenApiAccessor* accessor
         return false;
     }
 
-    const bool schemasOk =
-        HttpOpenApiSupport::registerCommonSchemas(*accessor) && HttpOpenApiSupport::registerRenderingSchemas(*accessor);
+    const bool schemasOk = HttpOpenApiSupport::registerCommonSchemas(*accessor) &&
+                           registerRenderingOpenApiSchemas(*accessor);
 
     JsonDocument capabilitiesDoc;
     JsonObject capabilitiesRoot = capabilitiesDoc.to<JsonObject>();

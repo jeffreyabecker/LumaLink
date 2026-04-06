@@ -79,6 +79,7 @@ Additional selectors provided by `src/PicoLedBuild.h`:
 | Category | Define | Meaning |
 |---|---|---|
 | Modules | `PICOLED_ENABLE_MODULE_*` | Per-module compile-time include or exclude switch for built-in registry entries |
+| HTTP | `PICOLED_ENABLE_HTTP_OPENAPI` | Enable or disable backend OpenAPI route registration, document composition, and in-firmware schema contributions |
 
 Guidance:
 
@@ -87,6 +88,8 @@ Guidance:
 - Exactly one platform define and one entry define must be enabled for each compiled target.
 - `PICOLED_PLATFORM_ARDUINO` implies the FreeRTOS-backed Arduino platform bindings, including the task runtime and render command queue; `PICOLED_PLATFORM_NATIVE` implies the host-native runtime bindings.
 - Built-in modules may be removed from the compiled registry with flags such as `-DPICOLED_ENABLE_MODULE_HTTP=0` in the owning environment.
+- Backend OpenAPI stays enabled by default for development-oriented builds.
+- Production-oriented firmware environments may override `-DPICOLED_ENABLE_HTTP_OPENAPI=0` to remove `/api/openapi.json` and the in-firmware OpenAPI registration work.
 
 ### `pio/common.ini`
 
@@ -195,6 +198,28 @@ build_flags =
 ; Example module override:
 ;   -DPICOLED_ENABLE_MODULE_HTTP=0
 ; removes the http module from the compiled registry for this target.
+```
+
+OpenAPI-disabled verification variant:
+
+```ini
+[env:native_tests_no_openapi]
+extends = env:native_tests
+
+build_flags =
+    ${env:native_tests.build_flags}
+    -DPICOLED_ENABLE_HTTP_OPENAPI=0
+```
+
+Production-oriented firmware variant:
+
+```ini
+[env:pico2w_prod]
+extends = env:pico2w
+
+build_flags =
+    ${env:pico2w.build_flags}
+    -DPICOLED_ENABLE_HTTP_OPENAPI=0
 ```
 
 ---

@@ -60,6 +60,14 @@ export const operationCatalog = {
       "brightness"
     ]
   },
+  "getSystemGlobalLight": {
+    "operationId": "getSystemGlobalLight",
+    "proxyPath": "getSystemGlobalLight",
+    "bindingKind": "rest.GET",
+    "addressTemplate": "/api/system/global-light",
+    "parameters": [],
+    "bodyFields": []
+  },
   "requestSystemReboot": {
     "operationId": "requestSystemReboot",
     "proxyPath": "requestSystemReboot",
@@ -76,81 +84,96 @@ export const operationCatalog = {
     "parameters": [],
     "bodyFields": []
   },
-  "getPresetKeys": {
-    "operationId": "getPresetKeys",
-    "proxyPath": "getPresetKeys",
+  "applySceneDefinition": {
+    "operationId": "applySceneDefinition",
+    "proxyPath": "applySceneDefinition",
+    "bindingKind": "rest.POST",
+    "addressTemplate": "/api/scenes/apply",
+    "parameters": [],
+    "bodyFields": [
+      "sceneId",
+      "segmentKeys",
+      "abstractParameters"
+    ]
+  },
+  "addRenderingSegmentDefinition": {
+    "operationId": "addRenderingSegmentDefinition",
+    "proxyPath": "addRenderingSegmentDefinition",
+    "bindingKind": "rest.POST",
+    "addressTemplate": "/api/rendering/segment-definitions",
+    "parameters": [],
+    "bodyFields": [
+      "segment"
+    ]
+  },
+  "getRenderingSegmentsOverview": {
+    "operationId": "getRenderingSegmentsOverview",
+    "proxyPath": "getRenderingSegmentsOverview",
     "bindingKind": "rest.GET",
-    "addressTemplate": "/api/presets/keys",
+    "addressTemplate": "/api/rendering/segments/overview",
+    "parameters": [],
+    "bodyFields": []
+  },
+  "getRenderingSegmentStates": {
+    "operationId": "getRenderingSegmentStates",
+    "proxyPath": "getRenderingSegmentStates",
+    "bindingKind": "rest.GET",
+    "addressTemplate": "/api/rendering/segment-states",
+    "parameters": [],
+    "bodyFields": []
+  },
+  "getPresetValue": {
+    "operationId": "getPresetValue",
+    "proxyPath": "getPresetValue",
+    "bindingKind": "rest.GET",
+    "addressTemplate": "/api/presets/value",
     "parameters": [
       {
         "sourceKind": "query",
-        "sourceName": "startsWith",
-        "payloadField": "startsWith"
+        "sourceName": "presetKey",
+        "payloadField": "presetKey"
       }
     ],
     "bodyFields": []
   },
-  "discardRenderingDraft": {
-    "operationId": "discardRenderingDraft",
-    "proxyPath": "discardRenderingDraft",
-    "bindingKind": "rest.POST",
-    "addressTemplate": "/api/rendering/draft/discard",
-    "parameters": [],
-    "bodyFields": []
-  },
-  "applyRenderingDraft": {
-    "operationId": "applyRenderingDraft",
-    "proxyPath": "applyRenderingDraft",
-    "bindingKind": "rest.POST",
-    "addressTemplate": "/api/rendering/draft/apply",
-    "parameters": [],
-    "bodyFields": []
-  },
-  "setRenderingSegmentEffectStage": {
-    "operationId": "setRenderingSegmentEffectStage",
-    "proxyPath": "setRenderingSegmentEffectStage",
+  "setPresetValue": {
+    "operationId": "setPresetValue",
+    "proxyPath": "setPresetValue",
     "bindingKind": "rest.PUT",
-    "addressTemplate": "/api/rendering/segment-states/{segmentKey}/effect-stages/{stageIndex}",
-    "parameters": [
-      {
-        "sourceKind": "path",
-        "sourceName": "segmentKey",
-        "payloadField": "segmentKey"
-      },
-      {
-        "sourceKind": "path",
-        "sourceName": "stageIndex",
-        "payloadField": "stageIndex"
-      }
-    ],
+    "addressTemplate": "/api/presets/value",
+    "parameters": [],
     "bodyFields": [
-      "effectStage"
+      "key",
+      "value"
     ]
   },
-  "removeRenderingSegmentEffectStage": {
-    "operationId": "removeRenderingSegmentEffectStage",
-    "proxyPath": "removeRenderingSegmentEffectStage",
+  "removePresetValue": {
+    "operationId": "removePresetValue",
+    "proxyPath": "removePresetValue",
     "bindingKind": "rest.DELETE",
-    "addressTemplate": "/api/rendering/segment-states/{segmentKey}/effect-stages/{stageIndex}",
+    "addressTemplate": "/api/presets/value",
     "parameters": [
       {
-        "sourceKind": "path",
-        "sourceName": "segmentKey",
-        "payloadField": "segmentKey"
-      },
-      {
-        "sourceKind": "path",
-        "sourceName": "stageIndex",
-        "payloadField": "stageIndex"
+        "sourceKind": "query",
+        "sourceName": "key",
+        "payloadField": "key"
       }
     ],
     "bodyFields": []
   },
-  "replaceRenderingSegmentEffectStages": {
-    "operationId": "replaceRenderingSegmentEffectStages",
-    "proxyPath": "replaceRenderingSegmentEffectStages",
+  "getRenderingOutputCapabilities": {
+    "operationId": "getRenderingOutputCapabilities",
+    "proxyPath": "getRenderingOutputCapabilities",
+    "bindingKind": "rest.GET",
+    "addressTemplate": "/api/rendering/output-capabilities",
+    "parameters": [],
+    "bodyFields": []
+  },
+  "setRenderingSegmentRenderMode": {
+    "operationId": "setRenderingSegmentRenderMode",
+    "proxyPath": "setRenderingSegmentRenderMode",
     "bindingKind": "rest.PUT",
-    "addressTemplate": "/api/rendering/segment-states/{segmentKey}/effect-stages",
+    "addressTemplate": "/api/rendering/segment-states/{segmentKey}/render-mode",
     "parameters": [
       {
         "sourceKind": "path",
@@ -159,62 +182,72 @@ export const operationCatalog = {
       }
     ],
     "bodyFields": [
-      "effectStages"
+      "renderMode"
     ]
   },
-  "getPaletteCatalog": {
-    "operationId": "getPaletteCatalog",
-    "proxyPath": "getPaletteCatalog",
-    "bindingKind": "rest.GET",
-    "addressTemplate": "/api/palettes",
-    "parameters": [],
-    "bodyFields": []
-  },
-  "getRenderingOutputs": {
-    "operationId": "getRenderingOutputs",
-    "proxyPath": "getRenderingOutputs",
-    "bindingKind": "rest.GET",
-    "addressTemplate": "/api/rendering/outputs",
-    "parameters": [],
-    "bodyFields": []
-  },
-  "addRenderingOutput": {
-    "operationId": "addRenderingOutput",
-    "proxyPath": "addRenderingOutput",
-    "bindingKind": "rest.POST",
-    "addressTemplate": "/api/rendering/outputs",
+  "setSystemGlobalLightPower": {
+    "operationId": "setSystemGlobalLightPower",
+    "proxyPath": "setSystemGlobalLightPower",
+    "bindingKind": "rest.PUT",
+    "addressTemplate": "/api/system/global-light/power",
     "parameters": [],
     "bodyFields": [
-      "output"
+      "state"
     ]
   },
-  "getRenderingOutput": {
-    "operationId": "getRenderingOutput",
-    "proxyPath": "getRenderingOutput",
+  "getEffectCatalog": {
+    "operationId": "getEffectCatalog",
+    "proxyPath": "getEffectCatalog",
     "bindingKind": "rest.GET",
-    "addressTemplate": "/api/rendering/outputs/{outputKey}",
+    "addressTemplate": "/api/effects",
+    "parameters": [],
+    "bodyFields": []
+  },
+  "getRenderingSegmentDefinition": {
+    "operationId": "getRenderingSegmentDefinition",
+    "proxyPath": "getRenderingSegmentDefinition",
+    "bindingKind": "rest.GET",
+    "addressTemplate": "/api/rendering/segment-definitions/{segmentKey}",
     "parameters": [
       {
         "sourceKind": "path",
-        "sourceName": "outputKey",
-        "payloadField": "outputKey"
+        "sourceName": "segmentKey",
+        "payloadField": "segmentKey"
       }
     ],
     "bodyFields": []
   },
-  "removeRenderingOutput": {
-    "operationId": "removeRenderingOutput",
-    "proxyPath": "removeRenderingOutput",
+  "removeRenderingSegmentDefinition": {
+    "operationId": "removeRenderingSegmentDefinition",
+    "proxyPath": "removeRenderingSegmentDefinition",
     "bindingKind": "rest.DELETE",
-    "addressTemplate": "/api/rendering/outputs/{outputKey}",
+    "addressTemplate": "/api/rendering/segment-definitions/{segmentKey}",
     "parameters": [
       {
         "sourceKind": "path",
-        "sourceName": "outputKey",
-        "payloadField": "outputKey"
+        "sourceName": "segmentKey",
+        "payloadField": "segmentKey"
       }
     ],
     "bodyFields": []
+  },
+  "getHomepagePaletteCuration": {
+    "operationId": "getHomepagePaletteCuration",
+    "proxyPath": "getHomepagePaletteCuration",
+    "bindingKind": "rest.GET",
+    "addressTemplate": "/api/palettes/curation/homepage",
+    "parameters": [],
+    "bodyFields": []
+  },
+  "setHomepagePaletteCuration": {
+    "operationId": "setHomepagePaletteCuration",
+    "proxyPath": "setHomepagePaletteCuration",
+    "bindingKind": "rest.PUT",
+    "addressTemplate": "/api/palettes/curation/homepage",
+    "parameters": [],
+    "bodyFields": [
+      "paletteIds"
+    ]
   },
   "getRenderingSegmentState": {
     "operationId": "getRenderingSegmentState",
@@ -258,19 +291,119 @@ export const operationCatalog = {
     ],
     "bodyFields": []
   },
-  "getEffectCatalog": {
-    "operationId": "getEffectCatalog",
-    "proxyPath": "getEffectCatalog",
+  "getRenderingOutput": {
+    "operationId": "getRenderingOutput",
+    "proxyPath": "getRenderingOutput",
     "bindingKind": "rest.GET",
-    "addressTemplate": "/api/effects",
+    "addressTemplate": "/api/rendering/outputs/{outputKey}",
+    "parameters": [
+      {
+        "sourceKind": "path",
+        "sourceName": "outputKey",
+        "payloadField": "outputKey"
+      }
+    ],
+    "bodyFields": []
+  },
+  "removeRenderingOutput": {
+    "operationId": "removeRenderingOutput",
+    "proxyPath": "removeRenderingOutput",
+    "bindingKind": "rest.DELETE",
+    "addressTemplate": "/api/rendering/outputs/{outputKey}",
+    "parameters": [
+      {
+        "sourceKind": "path",
+        "sourceName": "outputKey",
+        "payloadField": "outputKey"
+      }
+    ],
+    "bodyFields": []
+  },
+  "getRenderingOutputs": {
+    "operationId": "getRenderingOutputs",
+    "proxyPath": "getRenderingOutputs",
+    "bindingKind": "rest.GET",
+    "addressTemplate": "/api/rendering/outputs",
     "parameters": [],
     "bodyFields": []
   },
-  "setRenderingSegmentRenderMode": {
-    "operationId": "setRenderingSegmentRenderMode",
-    "proxyPath": "setRenderingSegmentRenderMode",
+  "addRenderingOutput": {
+    "operationId": "addRenderingOutput",
+    "proxyPath": "addRenderingOutput",
+    "bindingKind": "rest.POST",
+    "addressTemplate": "/api/rendering/outputs",
+    "parameters": [],
+    "bodyFields": [
+      "output"
+    ]
+  },
+  "getSceneDefinition": {
+    "operationId": "getSceneDefinition",
+    "proxyPath": "getSceneDefinition",
+    "bindingKind": "rest.GET",
+    "addressTemplate": "/api/scenes/library/item",
+    "parameters": [
+      {
+        "sourceKind": "query",
+        "sourceName": "sceneId",
+        "payloadField": "sceneId"
+      }
+    ],
+    "bodyFields": []
+  },
+  "upsertSceneDefinition": {
+    "operationId": "upsertSceneDefinition",
+    "proxyPath": "upsertSceneDefinition",
     "bindingKind": "rest.PUT",
-    "addressTemplate": "/api/rendering/segment-states/{segmentKey}/render-mode",
+    "addressTemplate": "/api/scenes/library/item",
+    "parameters": [],
+    "bodyFields": [
+      "schemaVersion",
+      "kind",
+      "id",
+      "displayName",
+      "description",
+      "tags",
+      "version",
+      "abstractParameters",
+      "stages"
+    ]
+  },
+  "removeSceneDefinition": {
+    "operationId": "removeSceneDefinition",
+    "proxyPath": "removeSceneDefinition",
+    "bindingKind": "rest.DELETE",
+    "addressTemplate": "/api/scenes/library/item",
+    "parameters": [
+      {
+        "sourceKind": "query",
+        "sourceName": "sceneId",
+        "payloadField": "sceneId"
+      }
+    ],
+    "bodyFields": []
+  },
+  "listSceneBuiltInLookups": {
+    "operationId": "listSceneBuiltInLookups",
+    "proxyPath": "listSceneBuiltInLookups",
+    "bindingKind": "rest.GET",
+    "addressTemplate": "/api/scenes/lookups",
+    "parameters": [],
+    "bodyFields": []
+  },
+  "listStoppedPalettes": {
+    "operationId": "listStoppedPalettes",
+    "proxyPath": "listStoppedPalettes",
+    "bindingKind": "rest.GET",
+    "addressTemplate": "/api/palettes/library",
+    "parameters": [],
+    "bodyFields": []
+  },
+  "replaceRenderingSegmentEffectStages": {
+    "operationId": "replaceRenderingSegmentEffectStages",
+    "proxyPath": "replaceRenderingSegmentEffectStages",
+    "bindingKind": "rest.PUT",
+    "addressTemplate": "/api/rendering/segment-states/{segmentKey}/effect-stages",
     "parameters": [
       {
         "sourceKind": "path",
@@ -279,83 +412,8 @@ export const operationCatalog = {
       }
     ],
     "bodyFields": [
-      "renderMode"
+      "effectStages"
     ]
-  },
-  "getRenderingOutputCapabilities": {
-    "operationId": "getRenderingOutputCapabilities",
-    "proxyPath": "getRenderingOutputCapabilities",
-    "bindingKind": "rest.GET",
-    "addressTemplate": "/api/rendering/output-capabilities",
-    "parameters": [],
-    "bodyFields": []
-  },
-  "getRenderingSegmentDefinition": {
-    "operationId": "getRenderingSegmentDefinition",
-    "proxyPath": "getRenderingSegmentDefinition",
-    "bindingKind": "rest.GET",
-    "addressTemplate": "/api/rendering/segment-definitions/{segmentKey}",
-    "parameters": [
-      {
-        "sourceKind": "path",
-        "sourceName": "segmentKey",
-        "payloadField": "segmentKey"
-      }
-    ],
-    "bodyFields": []
-  },
-  "removeRenderingSegmentDefinition": {
-    "operationId": "removeRenderingSegmentDefinition",
-    "proxyPath": "removeRenderingSegmentDefinition",
-    "bindingKind": "rest.DELETE",
-    "addressTemplate": "/api/rendering/segment-definitions/{segmentKey}",
-    "parameters": [
-      {
-        "sourceKind": "path",
-        "sourceName": "segmentKey",
-        "payloadField": "segmentKey"
-      }
-    ],
-    "bodyFields": []
-  },
-  "getPresetValue": {
-    "operationId": "getPresetValue",
-    "proxyPath": "getPresetValue",
-    "bindingKind": "rest.GET",
-    "addressTemplate": "/api/presets/value",
-    "parameters": [
-      {
-        "sourceKind": "query",
-        "sourceName": "presetKey",
-        "payloadField": "presetKey"
-      }
-    ],
-    "bodyFields": []
-  },
-  "setPresetValue": {
-    "operationId": "setPresetValue",
-    "proxyPath": "setPresetValue",
-    "bindingKind": "rest.PUT",
-    "addressTemplate": "/api/presets/value",
-    "parameters": [],
-    "bodyFields": [
-      "key",
-      "value"
-    ]
-  },
-  "removePresetValue": {
-    "operationId": "removePresetValue",
-    "proxyPath": "removePresetValue",
-    "bindingKind": "rest.DELETE",
-    "addressTemplate": "/api/presets/value",
-    "parameters": [
-      {
-        "sourceKind": "query",
-        "sourceName": "key",
-        "payloadField": "key"
-      }
-    ],
-    "bodyFields": []
   },
   "setRenderingSegmentPalette": {
     "operationId": "setRenderingSegmentPalette",
@@ -374,41 +432,93 @@ export const operationCatalog = {
       "paletteParameters"
     ]
   },
-  "getRenderingSegmentStates": {
-    "operationId": "getRenderingSegmentStates",
-    "proxyPath": "getRenderingSegmentStates",
-    "bindingKind": "rest.GET",
-    "addressTemplate": "/api/rendering/segment-states",
-    "parameters": [],
-    "bodyFields": []
-  },
-  "getRenderingSegmentsOverview": {
-    "operationId": "getRenderingSegmentsOverview",
-    "proxyPath": "getRenderingSegmentsOverview",
-    "bindingKind": "rest.GET",
-    "addressTemplate": "/api/rendering/segments/overview",
-    "parameters": [],
-    "bodyFields": []
-  },
-  "setSystemGlobalLightPower": {
-    "operationId": "setSystemGlobalLightPower",
-    "proxyPath": "setSystemGlobalLightPower",
+  "setRenderingSegmentEffectStage": {
+    "operationId": "setRenderingSegmentEffectStage",
+    "proxyPath": "setRenderingSegmentEffectStage",
     "bindingKind": "rest.PUT",
-    "addressTemplate": "/api/system/global-light/power",
-    "parameters": [],
+    "addressTemplate": "/api/rendering/segment-states/{segmentKey}/effect-stages/{stageIndex}",
+    "parameters": [
+      {
+        "sourceKind": "path",
+        "sourceName": "segmentKey",
+        "payloadField": "segmentKey"
+      },
+      {
+        "sourceKind": "path",
+        "sourceName": "stageIndex",
+        "payloadField": "stageIndex"
+      }
+    ],
     "bodyFields": [
-      "state"
+      "effectStage"
     ]
   },
-  "addRenderingSegmentDefinition": {
-    "operationId": "addRenderingSegmentDefinition",
-    "proxyPath": "addRenderingSegmentDefinition",
-    "bindingKind": "rest.POST",
-    "addressTemplate": "/api/rendering/segment-definitions",
+  "removeRenderingSegmentEffectStage": {
+    "operationId": "removeRenderingSegmentEffectStage",
+    "proxyPath": "removeRenderingSegmentEffectStage",
+    "bindingKind": "rest.DELETE",
+    "addressTemplate": "/api/rendering/segment-states/{segmentKey}/effect-stages/{stageIndex}",
+    "parameters": [
+      {
+        "sourceKind": "path",
+        "sourceName": "segmentKey",
+        "payloadField": "segmentKey"
+      },
+      {
+        "sourceKind": "path",
+        "sourceName": "stageIndex",
+        "payloadField": "stageIndex"
+      }
+    ],
+    "bodyFields": []
+  },
+  "getStoppedPalette": {
+    "operationId": "getStoppedPalette",
+    "proxyPath": "getStoppedPalette",
+    "bindingKind": "rest.GET",
+    "addressTemplate": "/api/palettes/library/item",
+    "parameters": [
+      {
+        "sourceKind": "query",
+        "sourceName": "paletteId",
+        "payloadField": "paletteId"
+      }
+    ],
+    "bodyFields": []
+  },
+  "upsertStoppedPalette": {
+    "operationId": "upsertStoppedPalette",
+    "proxyPath": "upsertStoppedPalette",
+    "bindingKind": "rest.PUT",
+    "addressTemplate": "/api/palettes/library/item",
     "parameters": [],
     "bodyFields": [
-      "segment"
+      "id",
+      "displayName",
+      "stops"
     ]
+  },
+  "removeStoppedPalette": {
+    "operationId": "removeStoppedPalette",
+    "proxyPath": "removeStoppedPalette",
+    "bindingKind": "rest.DELETE",
+    "addressTemplate": "/api/palettes/library/item",
+    "parameters": [
+      {
+        "sourceKind": "query",
+        "sourceName": "paletteId",
+        "payloadField": "paletteId"
+      }
+    ],
+    "bodyFields": []
+  },
+  "applyRenderingDraft": {
+    "operationId": "applyRenderingDraft",
+    "proxyPath": "applyRenderingDraft",
+    "bindingKind": "rest.POST",
+    "addressTemplate": "/api/rendering/draft/apply",
+    "parameters": [],
+    "bodyFields": []
   },
   "setRenderingSegmentEnabled": {
     "operationId": "setRenderingSegmentEnabled",
@@ -426,11 +536,11 @@ export const operationCatalog = {
       "enabled"
     ]
   },
-  "getSystemGlobalLight": {
-    "operationId": "getSystemGlobalLight",
-    "proxyPath": "getSystemGlobalLight",
-    "bindingKind": "rest.GET",
-    "addressTemplate": "/api/system/global-light",
+  "discardRenderingDraft": {
+    "operationId": "discardRenderingDraft",
+    "proxyPath": "discardRenderingDraft",
+    "bindingKind": "rest.POST",
+    "addressTemplate": "/api/rendering/draft/discard",
     "parameters": [],
     "bodyFields": []
   },
@@ -448,6 +558,54 @@ export const operationCatalog = {
     ],
     "bodyFields": [
       "colors"
+    ]
+  },
+  "getPresetKeys": {
+    "operationId": "getPresetKeys",
+    "proxyPath": "getPresetKeys",
+    "bindingKind": "rest.GET",
+    "addressTemplate": "/api/presets/keys",
+    "parameters": [
+      {
+        "sourceKind": "query",
+        "sourceName": "startsWith",
+        "payloadField": "startsWith"
+      }
+    ],
+    "bodyFields": []
+  },
+  "getPaletteCatalog": {
+    "operationId": "getPaletteCatalog",
+    "proxyPath": "getPaletteCatalog",
+    "bindingKind": "rest.GET",
+    "addressTemplate": "/api/palettes",
+    "parameters": [],
+    "bodyFields": []
+  },
+  "listScenes": {
+    "operationId": "listScenes",
+    "proxyPath": "listScenes",
+    "bindingKind": "rest.GET",
+    "addressTemplate": "/api/scenes/library",
+    "parameters": [],
+    "bodyFields": []
+  },
+  "getHomepageSceneIds": {
+    "operationId": "getHomepageSceneIds",
+    "proxyPath": "getHomepageSceneIds",
+    "bindingKind": "rest.GET",
+    "addressTemplate": "/api/scenes/curation/homepage",
+    "parameters": [],
+    "bodyFields": []
+  },
+  "setHomepageSceneIds": {
+    "operationId": "setHomepageSceneIds",
+    "proxyPath": "setHomepageSceneIds",
+    "bindingKind": "rest.PUT",
+    "addressTemplate": "/api/scenes/curation/homepage",
+    "parameters": [],
+    "bodyFields": [
+      "sceneIds"
     ]
   }
 } as const satisfies Record<string, OperationDescriptor>;
@@ -649,6 +807,46 @@ export interface PaletteCatalogResponse {
   palettes: Array<PaletteCatalogEntry>;
 }
 
+export interface StoppedPaletteRecord {
+  id: string;
+  displayName: string;
+  stops: string;
+}
+
+export interface StoppedPaletteListResponse {
+  schemaVersion: number;
+  stateVersion: number;
+  palettes: Array<StoppedPaletteRecord>;
+}
+
+export interface StoppedPaletteItemResponse {
+  schemaVersion: number;
+  stateVersion: number;
+  palette: StoppedPaletteRecord;
+}
+
+export interface StoppedPaletteMutationRequest {
+  id: string;
+  displayName: string;
+  stops: string;
+}
+
+export interface StoppedPaletteMutationResponse {
+  schemaVersion: number;
+  stateVersion: number;
+  paletteId: string;
+}
+
+export interface HomepagePaletteCurationRequest {
+  paletteIds: Array<string>;
+}
+
+export interface HomepagePaletteCurationResponse {
+  schemaVersion: number;
+  stateVersion: number;
+  paletteIds: Array<string>;
+}
+
 export interface PresetKeysResponse {
   schemaVersion: number;
   stateVersion: number;
@@ -672,6 +870,102 @@ export interface PresetMutationResponse {
   schemaVersion: number;
   stateVersion: number;
   key: string;
+}
+
+export type SceneLookupChoiceValue = (string|number|number);
+
+export interface SceneLookupChoice {
+  displayName: string;
+  value: SceneLookupChoiceValue;
+}
+
+export interface SceneBuiltInLookupDefinition {
+  builtInType: string;
+  choices: Array<SceneLookupChoice>;
+}
+
+export interface SceneAbstractParameterDescriptor {
+  id: string;
+  displayName: string;
+  type: ('Slider'|'Toggle'|'Select'|'Lookup');
+  minValue?: number;
+  maxValue?: number;
+  defaultValue?: number;
+  choices?: Array<SceneLookupChoice>;
+  defaultChoice?: number;
+  builtInType?: string;
+  unit?: string;
+  icon?: string;
+}
+
+export interface SceneExpressionValue {
+  expr: string;
+}
+
+export interface SceneReferenceValue {
+  ref: string;
+}
+
+export type SceneStageParameterValue = (ScalarValue|SceneExpressionValue|SceneReferenceValue);
+
+export type SceneStageParameters = Record<string, SceneStageParameterValue>;
+
+export interface SceneStageRecord {
+  stageIndex: number;
+  effectId: string;
+  parameters: SceneStageParameters;
+}
+
+export interface SceneDefinitionRecord {
+  schemaVersion: number;
+  kind: 'scene-definition';
+  id: string;
+  displayName: string;
+  description: string;
+  tags: Array<string>;
+  version: number;
+  abstractParameters: Array<SceneAbstractParameterDescriptor>;
+  stages: Array<SceneStageRecord>;
+}
+
+export interface SceneLibraryListResponse {
+  schemaVersion: number;
+  stateVersion: number;
+  scenes: Array<SceneDefinitionRecord>;
+}
+
+export interface SceneLibraryItemResponse {
+  schemaVersion: number;
+  stateVersion: number;
+  scene: SceneDefinitionRecord;
+}
+
+export interface SceneMutationResponse {
+  schemaVersion: number;
+  stateVersion: number;
+  sceneId: string;
+}
+
+export interface SceneApplyRequest {
+  sceneId: string;
+  segmentKeys: Array<string>;
+  abstractParameters?: Array<NamedValue>;
+}
+
+export interface SceneBuiltInLookupListResponse {
+  schemaVersion: number;
+  stateVersion: number;
+  builtInLookups: Array<SceneBuiltInLookupDefinition>;
+}
+
+export interface HomepageSceneCurationRequest {
+  sceneIds: Array<string>;
+}
+
+export interface HomepageSceneCurationResponse {
+  schemaVersion: number;
+  stateVersion: number;
+  sceneIds: Array<string>;
 }
 
 export interface RuntimeStatusResponse {
@@ -744,6 +1038,10 @@ export type SetSystemGlobalBrightnessRequest = GlobalBrightnessRequest;
 
 export type SetSystemGlobalBrightnessResponse = GlobalLightSnapshot;
 
+export type GetSystemGlobalLightRequest = undefined;
+
+export type GetSystemGlobalLightResponse = GlobalLightSnapshot;
+
 export type RequestSystemRebootRequest = undefined;
 
 export type RequestSystemRebootResponse = AcceptedEnvelope;
@@ -752,65 +1050,76 @@ export type RequestSystemRuntimeShutdownRequest = undefined;
 
 export type RequestSystemRuntimeShutdownResponse = AcceptedEnvelope;
 
-export interface GetPresetKeysRequest {
-  startsWith?: string;
+export type ApplySceneDefinitionRequest = SceneApplyRequest;
+
+export type ApplySceneDefinitionResponse = MutationEnvelope;
+
+export type AddRenderingSegmentDefinitionRequest = SegmentDefinitionRequest;
+
+export type AddRenderingSegmentDefinitionResponse = MutationEnvelope;
+
+export type GetRenderingSegmentsOverviewRequest = undefined;
+
+export type GetRenderingSegmentsOverviewResponse = SegmentsOverviewResponse;
+
+export type GetRenderingSegmentStatesRequest = undefined;
+
+export type GetRenderingSegmentStatesResponse = SegmentStatesResponse;
+
+export interface GetPresetValueRequest {
+  presetKey: string;
 }
 
-export type GetPresetKeysResponse = PresetKeysResponse;
+export type GetPresetValueResponse = PresetValueResponse;
 
-export type DiscardRenderingDraftRequest = undefined;
+export type SetPresetValueRequest = PresetMutationRequest;
 
-export type DiscardRenderingDraftResponse = MutationEnvelope;
+export type SetPresetValueResponse = PresetMutationResponse;
 
-export type ApplyRenderingDraftRequest = undefined;
+export interface RemovePresetValueRequest {
+  key: string;
+}
 
-export type ApplyRenderingDraftResponse = MutationEnvelope;
+export type RemovePresetValueResponse = PresetMutationResponse;
 
-export interface SetRenderingSegmentEffectStageRequest {
+export type GetRenderingOutputCapabilitiesRequest = undefined;
+
+export type GetRenderingOutputCapabilitiesResponse = OutputCapabilitiesResponse;
+
+export interface SetRenderingSegmentRenderModeRequest {
   segmentKey: string;
-  stageIndex: number;
-  effectStage: ConfiguredRenderEffectStage;
+  renderMode: ('off'|'effect'|'external');
 }
 
-export type SetRenderingSegmentEffectStageResponse = MutationEnvelope;
+export type SetRenderingSegmentRenderModeResponse = MutationEnvelope;
 
-export interface RemoveRenderingSegmentEffectStageRequest {
+export type SetSystemGlobalLightPowerRequest = GlobalLightPowerRequest;
+
+export type SetSystemGlobalLightPowerResponse = GlobalLightSnapshot;
+
+export type GetEffectCatalogRequest = undefined;
+
+export type GetEffectCatalogResponse = EffectCatalogResponse;
+
+export interface GetRenderingSegmentDefinitionRequest {
   segmentKey: string;
-  stageIndex: number;
 }
 
-export type RemoveRenderingSegmentEffectStageResponse = MutationEnvelope;
+export type GetRenderingSegmentDefinitionResponse = SegmentDefinitionResponse;
 
-export interface ReplaceRenderingSegmentEffectStagesRequest {
+export interface RemoveRenderingSegmentDefinitionRequest {
   segmentKey: string;
-  effectStages: Array<ConfiguredRenderEffectStage>;
 }
 
-export type ReplaceRenderingSegmentEffectStagesResponse = MutationEnvelope;
+export type RemoveRenderingSegmentDefinitionResponse = MutationEnvelope;
 
-export type GetPaletteCatalogRequest = undefined;
+export type GetHomepagePaletteCurationRequest = undefined;
 
-export type GetPaletteCatalogResponse = PaletteCatalogResponse;
+export type GetHomepagePaletteCurationResponse = HomepagePaletteCurationResponse;
 
-export type GetRenderingOutputsRequest = undefined;
+export type SetHomepagePaletteCurationRequest = HomepagePaletteCurationRequest;
 
-export type GetRenderingOutputsResponse = OutputsResponse;
-
-export type AddRenderingOutputRequest = OutputDefinitionRequest;
-
-export type AddRenderingOutputResponse = MutationEnvelope;
-
-export interface GetRenderingOutputRequest {
-  outputKey: string;
-}
-
-export type GetRenderingOutputResponse = OutputResponse;
-
-export interface RemoveRenderingOutputRequest {
-  outputKey: string;
-}
-
-export type RemoveRenderingOutputResponse = MutationEnvelope;
+export type SetHomepagePaletteCurationResponse = HomepagePaletteCurationResponse;
 
 export interface GetRenderingSegmentStateRequest {
   segmentKey: string;
@@ -830,48 +1139,56 @@ export interface RemoveRenderingSegmentStateRequest {
 
 export type RemoveRenderingSegmentStateResponse = MutationEnvelope;
 
-export type GetEffectCatalogRequest = undefined;
+export interface GetRenderingOutputRequest {
+  outputKey: string;
+}
 
-export type GetEffectCatalogResponse = EffectCatalogResponse;
+export type GetRenderingOutputResponse = OutputResponse;
 
-export interface SetRenderingSegmentRenderModeRequest {
+export interface RemoveRenderingOutputRequest {
+  outputKey: string;
+}
+
+export type RemoveRenderingOutputResponse = MutationEnvelope;
+
+export type GetRenderingOutputsRequest = undefined;
+
+export type GetRenderingOutputsResponse = OutputsResponse;
+
+export type AddRenderingOutputRequest = OutputDefinitionRequest;
+
+export type AddRenderingOutputResponse = MutationEnvelope;
+
+export interface GetSceneDefinitionRequest {
+  sceneId: string;
+}
+
+export type GetSceneDefinitionResponse = SceneLibraryItemResponse;
+
+export type UpsertSceneDefinitionRequest = SceneDefinitionRecord;
+
+export type UpsertSceneDefinitionResponse = SceneMutationResponse;
+
+export interface RemoveSceneDefinitionRequest {
+  sceneId: string;
+}
+
+export type RemoveSceneDefinitionResponse = SceneMutationResponse;
+
+export type ListSceneBuiltInLookupsRequest = undefined;
+
+export type ListSceneBuiltInLookupsResponse = SceneBuiltInLookupListResponse;
+
+export type ListStoppedPalettesRequest = undefined;
+
+export type ListStoppedPalettesResponse = StoppedPaletteListResponse;
+
+export interface ReplaceRenderingSegmentEffectStagesRequest {
   segmentKey: string;
-  renderMode: ('off'|'effect'|'external');
+  effectStages: Array<ConfiguredRenderEffectStage>;
 }
 
-export type SetRenderingSegmentRenderModeResponse = MutationEnvelope;
-
-export type GetRenderingOutputCapabilitiesRequest = undefined;
-
-export type GetRenderingOutputCapabilitiesResponse = OutputCapabilitiesResponse;
-
-export interface GetRenderingSegmentDefinitionRequest {
-  segmentKey: string;
-}
-
-export type GetRenderingSegmentDefinitionResponse = SegmentDefinitionResponse;
-
-export interface RemoveRenderingSegmentDefinitionRequest {
-  segmentKey: string;
-}
-
-export type RemoveRenderingSegmentDefinitionResponse = MutationEnvelope;
-
-export interface GetPresetValueRequest {
-  presetKey: string;
-}
-
-export type GetPresetValueResponse = PresetValueResponse;
-
-export type SetPresetValueRequest = PresetMutationRequest;
-
-export type SetPresetValueResponse = PresetMutationResponse;
-
-export interface RemovePresetValueRequest {
-  key: string;
-}
-
-export type RemovePresetValueResponse = PresetMutationResponse;
+export type ReplaceRenderingSegmentEffectStagesResponse = MutationEnvelope;
 
 export interface SetRenderingSegmentPaletteRequest {
   segmentKey: string;
@@ -881,21 +1198,40 @@ export interface SetRenderingSegmentPaletteRequest {
 
 export type SetRenderingSegmentPaletteResponse = MutationEnvelope;
 
-export type GetRenderingSegmentStatesRequest = undefined;
+export interface SetRenderingSegmentEffectStageRequest {
+  segmentKey: string;
+  stageIndex: number;
+  effectStage: ConfiguredRenderEffectStage;
+}
 
-export type GetRenderingSegmentStatesResponse = SegmentStatesResponse;
+export type SetRenderingSegmentEffectStageResponse = MutationEnvelope;
 
-export type GetRenderingSegmentsOverviewRequest = undefined;
+export interface RemoveRenderingSegmentEffectStageRequest {
+  segmentKey: string;
+  stageIndex: number;
+}
 
-export type GetRenderingSegmentsOverviewResponse = SegmentsOverviewResponse;
+export type RemoveRenderingSegmentEffectStageResponse = MutationEnvelope;
 
-export type SetSystemGlobalLightPowerRequest = GlobalLightPowerRequest;
+export interface GetStoppedPaletteRequest {
+  paletteId: string;
+}
 
-export type SetSystemGlobalLightPowerResponse = GlobalLightSnapshot;
+export type GetStoppedPaletteResponse = StoppedPaletteItemResponse;
 
-export type AddRenderingSegmentDefinitionRequest = SegmentDefinitionRequest;
+export type UpsertStoppedPaletteRequest = StoppedPaletteMutationRequest;
 
-export type AddRenderingSegmentDefinitionResponse = MutationEnvelope;
+export type UpsertStoppedPaletteResponse = StoppedPaletteMutationResponse;
+
+export interface RemoveStoppedPaletteRequest {
+  paletteId: string;
+}
+
+export type RemoveStoppedPaletteResponse = StoppedPaletteMutationResponse;
+
+export type ApplyRenderingDraftRequest = undefined;
+
+export type ApplyRenderingDraftResponse = MutationEnvelope;
 
 export interface SetRenderingSegmentEnabledRequest {
   segmentKey: string;
@@ -904,9 +1240,9 @@ export interface SetRenderingSegmentEnabledRequest {
 
 export type SetRenderingSegmentEnabledResponse = MutationEnvelope;
 
-export type GetSystemGlobalLightRequest = undefined;
+export type DiscardRenderingDraftRequest = undefined;
 
-export type GetSystemGlobalLightResponse = GlobalLightSnapshot;
+export type DiscardRenderingDraftResponse = MutationEnvelope;
 
 export interface SetRenderingSegmentDisplayRequest {
   segmentKey: string;
@@ -914,6 +1250,28 @@ export interface SetRenderingSegmentDisplayRequest {
 }
 
 export type SetRenderingSegmentDisplayResponse = MutationEnvelope;
+
+export interface GetPresetKeysRequest {
+  startsWith?: string;
+}
+
+export type GetPresetKeysResponse = PresetKeysResponse;
+
+export type GetPaletteCatalogRequest = undefined;
+
+export type GetPaletteCatalogResponse = PaletteCatalogResponse;
+
+export type ListScenesRequest = undefined;
+
+export type ListScenesResponse = SceneLibraryListResponse;
+
+export type GetHomepageSceneIdsRequest = undefined;
+
+export type GetHomepageSceneIdsResponse = HomepageSceneCurationResponse;
+
+export type SetHomepageSceneIdsRequest = HomepageSceneCurationRequest;
+
+export type SetHomepageSceneIdsResponse = HomepageSceneCurationResponse;
 
 type MutableRecord = Record<string, unknown>;
 type OperationInvoker = (...args: unknown[]) => Promise<unknown>;
@@ -1086,6 +1444,11 @@ export class GeneratedApiClient
     return this._invokeOperation<SetSystemGlobalBrightnessResponse, SetSystemGlobalBrightnessRequest>(operationCatalog.setSystemGlobalBrightness, payload);
   }
 
+  async getSystemGlobalLight()
+  {
+    return this._invokeOperation<GetSystemGlobalLightResponse>(operationCatalog.getSystemGlobalLight);
+  }
+
   async requestSystemReboot()
   {
     return this._invokeOperation<RequestSystemRebootResponse>(operationCatalog.requestSystemReboot);
@@ -1096,99 +1459,24 @@ export class GeneratedApiClient
     return this._invokeOperation<RequestSystemRuntimeShutdownResponse>(operationCatalog.requestSystemRuntimeShutdown);
   }
 
-  async getPresetKeys(payload: GetPresetKeysRequest | undefined = undefined)
+  async applySceneDefinition(payload: ApplySceneDefinitionRequest)
   {
-    return this._invokeOperation<GetPresetKeysResponse, GetPresetKeysRequest>(operationCatalog.getPresetKeys, payload);
+    return this._invokeOperation<ApplySceneDefinitionResponse, ApplySceneDefinitionRequest>(operationCatalog.applySceneDefinition, payload);
   }
 
-  async discardRenderingDraft()
+  async addRenderingSegmentDefinition(payload: AddRenderingSegmentDefinitionRequest)
   {
-    return this._invokeOperation<DiscardRenderingDraftResponse>(operationCatalog.discardRenderingDraft);
+    return this._invokeOperation<AddRenderingSegmentDefinitionResponse, AddRenderingSegmentDefinitionRequest>(operationCatalog.addRenderingSegmentDefinition, payload);
   }
 
-  async applyRenderingDraft()
+  async getRenderingSegmentsOverview()
   {
-    return this._invokeOperation<ApplyRenderingDraftResponse>(operationCatalog.applyRenderingDraft);
+    return this._invokeOperation<GetRenderingSegmentsOverviewResponse>(operationCatalog.getRenderingSegmentsOverview);
   }
 
-  async setRenderingSegmentEffectStage(payload: SetRenderingSegmentEffectStageRequest)
+  async getRenderingSegmentStates()
   {
-    return this._invokeOperation<SetRenderingSegmentEffectStageResponse, SetRenderingSegmentEffectStageRequest>(operationCatalog.setRenderingSegmentEffectStage, payload);
-  }
-
-  async removeRenderingSegmentEffectStage(payload: RemoveRenderingSegmentEffectStageRequest)
-  {
-    return this._invokeOperation<RemoveRenderingSegmentEffectStageResponse, RemoveRenderingSegmentEffectStageRequest>(operationCatalog.removeRenderingSegmentEffectStage, payload);
-  }
-
-  async replaceRenderingSegmentEffectStages(payload: ReplaceRenderingSegmentEffectStagesRequest)
-  {
-    return this._invokeOperation<ReplaceRenderingSegmentEffectStagesResponse, ReplaceRenderingSegmentEffectStagesRequest>(operationCatalog.replaceRenderingSegmentEffectStages, payload);
-  }
-
-  async getPaletteCatalog()
-  {
-    return this._invokeOperation<GetPaletteCatalogResponse>(operationCatalog.getPaletteCatalog);
-  }
-
-  async getRenderingOutputs()
-  {
-    return this._invokeOperation<GetRenderingOutputsResponse>(operationCatalog.getRenderingOutputs);
-  }
-
-  async addRenderingOutput(payload: AddRenderingOutputRequest)
-  {
-    return this._invokeOperation<AddRenderingOutputResponse, AddRenderingOutputRequest>(operationCatalog.addRenderingOutput, payload);
-  }
-
-  async getRenderingOutput(payload: GetRenderingOutputRequest)
-  {
-    return this._invokeOperation<GetRenderingOutputResponse, GetRenderingOutputRequest>(operationCatalog.getRenderingOutput, payload);
-  }
-
-  async removeRenderingOutput(payload: RemoveRenderingOutputRequest)
-  {
-    return this._invokeOperation<RemoveRenderingOutputResponse, RemoveRenderingOutputRequest>(operationCatalog.removeRenderingOutput, payload);
-  }
-
-  async getRenderingSegmentState(payload: GetRenderingSegmentStateRequest)
-  {
-    return this._invokeOperation<GetRenderingSegmentStateResponse, GetRenderingSegmentStateRequest>(operationCatalog.getRenderingSegmentState, payload);
-  }
-
-  async upsertRenderingSegmentState(payload: UpsertRenderingSegmentStateRequest)
-  {
-    return this._invokeOperation<UpsertRenderingSegmentStateResponse, UpsertRenderingSegmentStateRequest>(operationCatalog.upsertRenderingSegmentState, payload);
-  }
-
-  async removeRenderingSegmentState(payload: RemoveRenderingSegmentStateRequest)
-  {
-    return this._invokeOperation<RemoveRenderingSegmentStateResponse, RemoveRenderingSegmentStateRequest>(operationCatalog.removeRenderingSegmentState, payload);
-  }
-
-  async getEffectCatalog()
-  {
-    return this._invokeOperation<GetEffectCatalogResponse>(operationCatalog.getEffectCatalog);
-  }
-
-  async setRenderingSegmentRenderMode(payload: SetRenderingSegmentRenderModeRequest)
-  {
-    return this._invokeOperation<SetRenderingSegmentRenderModeResponse, SetRenderingSegmentRenderModeRequest>(operationCatalog.setRenderingSegmentRenderMode, payload);
-  }
-
-  async getRenderingOutputCapabilities()
-  {
-    return this._invokeOperation<GetRenderingOutputCapabilitiesResponse>(operationCatalog.getRenderingOutputCapabilities);
-  }
-
-  async getRenderingSegmentDefinition(payload: GetRenderingSegmentDefinitionRequest)
-  {
-    return this._invokeOperation<GetRenderingSegmentDefinitionResponse, GetRenderingSegmentDefinitionRequest>(operationCatalog.getRenderingSegmentDefinition, payload);
-  }
-
-  async removeRenderingSegmentDefinition(payload: RemoveRenderingSegmentDefinitionRequest)
-  {
-    return this._invokeOperation<RemoveRenderingSegmentDefinitionResponse, RemoveRenderingSegmentDefinitionRequest>(operationCatalog.removeRenderingSegmentDefinition, payload);
+    return this._invokeOperation<GetRenderingSegmentStatesResponse>(operationCatalog.getRenderingSegmentStates);
   }
 
   async getPresetValue(payload: GetPresetValueRequest)
@@ -1206,19 +1494,14 @@ export class GeneratedApiClient
     return this._invokeOperation<RemovePresetValueResponse, RemovePresetValueRequest>(operationCatalog.removePresetValue, payload);
   }
 
-  async setRenderingSegmentPalette(payload: SetRenderingSegmentPaletteRequest)
+  async getRenderingOutputCapabilities()
   {
-    return this._invokeOperation<SetRenderingSegmentPaletteResponse, SetRenderingSegmentPaletteRequest>(operationCatalog.setRenderingSegmentPalette, payload);
+    return this._invokeOperation<GetRenderingOutputCapabilitiesResponse>(operationCatalog.getRenderingOutputCapabilities);
   }
 
-  async getRenderingSegmentStates()
+  async setRenderingSegmentRenderMode(payload: SetRenderingSegmentRenderModeRequest)
   {
-    return this._invokeOperation<GetRenderingSegmentStatesResponse>(operationCatalog.getRenderingSegmentStates);
-  }
-
-  async getRenderingSegmentsOverview()
-  {
-    return this._invokeOperation<GetRenderingSegmentsOverviewResponse>(operationCatalog.getRenderingSegmentsOverview);
+    return this._invokeOperation<SetRenderingSegmentRenderModeResponse, SetRenderingSegmentRenderModeRequest>(operationCatalog.setRenderingSegmentRenderMode, payload);
   }
 
   async setSystemGlobalLightPower(payload: SetSystemGlobalLightPowerRequest)
@@ -1226,9 +1509,129 @@ export class GeneratedApiClient
     return this._invokeOperation<SetSystemGlobalLightPowerResponse, SetSystemGlobalLightPowerRequest>(operationCatalog.setSystemGlobalLightPower, payload);
   }
 
-  async addRenderingSegmentDefinition(payload: AddRenderingSegmentDefinitionRequest)
+  async getEffectCatalog()
   {
-    return this._invokeOperation<AddRenderingSegmentDefinitionResponse, AddRenderingSegmentDefinitionRequest>(operationCatalog.addRenderingSegmentDefinition, payload);
+    return this._invokeOperation<GetEffectCatalogResponse>(operationCatalog.getEffectCatalog);
+  }
+
+  async getRenderingSegmentDefinition(payload: GetRenderingSegmentDefinitionRequest)
+  {
+    return this._invokeOperation<GetRenderingSegmentDefinitionResponse, GetRenderingSegmentDefinitionRequest>(operationCatalog.getRenderingSegmentDefinition, payload);
+  }
+
+  async removeRenderingSegmentDefinition(payload: RemoveRenderingSegmentDefinitionRequest)
+  {
+    return this._invokeOperation<RemoveRenderingSegmentDefinitionResponse, RemoveRenderingSegmentDefinitionRequest>(operationCatalog.removeRenderingSegmentDefinition, payload);
+  }
+
+  async getHomepagePaletteCuration()
+  {
+    return this._invokeOperation<GetHomepagePaletteCurationResponse>(operationCatalog.getHomepagePaletteCuration);
+  }
+
+  async setHomepagePaletteCuration(payload: SetHomepagePaletteCurationRequest)
+  {
+    return this._invokeOperation<SetHomepagePaletteCurationResponse, SetHomepagePaletteCurationRequest>(operationCatalog.setHomepagePaletteCuration, payload);
+  }
+
+  async getRenderingSegmentState(payload: GetRenderingSegmentStateRequest)
+  {
+    return this._invokeOperation<GetRenderingSegmentStateResponse, GetRenderingSegmentStateRequest>(operationCatalog.getRenderingSegmentState, payload);
+  }
+
+  async upsertRenderingSegmentState(payload: UpsertRenderingSegmentStateRequest)
+  {
+    return this._invokeOperation<UpsertRenderingSegmentStateResponse, UpsertRenderingSegmentStateRequest>(operationCatalog.upsertRenderingSegmentState, payload);
+  }
+
+  async removeRenderingSegmentState(payload: RemoveRenderingSegmentStateRequest)
+  {
+    return this._invokeOperation<RemoveRenderingSegmentStateResponse, RemoveRenderingSegmentStateRequest>(operationCatalog.removeRenderingSegmentState, payload);
+  }
+
+  async getRenderingOutput(payload: GetRenderingOutputRequest)
+  {
+    return this._invokeOperation<GetRenderingOutputResponse, GetRenderingOutputRequest>(operationCatalog.getRenderingOutput, payload);
+  }
+
+  async removeRenderingOutput(payload: RemoveRenderingOutputRequest)
+  {
+    return this._invokeOperation<RemoveRenderingOutputResponse, RemoveRenderingOutputRequest>(operationCatalog.removeRenderingOutput, payload);
+  }
+
+  async getRenderingOutputs()
+  {
+    return this._invokeOperation<GetRenderingOutputsResponse>(operationCatalog.getRenderingOutputs);
+  }
+
+  async addRenderingOutput(payload: AddRenderingOutputRequest)
+  {
+    return this._invokeOperation<AddRenderingOutputResponse, AddRenderingOutputRequest>(operationCatalog.addRenderingOutput, payload);
+  }
+
+  async getSceneDefinition(payload: GetSceneDefinitionRequest)
+  {
+    return this._invokeOperation<GetSceneDefinitionResponse, GetSceneDefinitionRequest>(operationCatalog.getSceneDefinition, payload);
+  }
+
+  async upsertSceneDefinition(payload: UpsertSceneDefinitionRequest)
+  {
+    return this._invokeOperation<UpsertSceneDefinitionResponse, UpsertSceneDefinitionRequest>(operationCatalog.upsertSceneDefinition, payload);
+  }
+
+  async removeSceneDefinition(payload: RemoveSceneDefinitionRequest)
+  {
+    return this._invokeOperation<RemoveSceneDefinitionResponse, RemoveSceneDefinitionRequest>(operationCatalog.removeSceneDefinition, payload);
+  }
+
+  async listSceneBuiltInLookups()
+  {
+    return this._invokeOperation<ListSceneBuiltInLookupsResponse>(operationCatalog.listSceneBuiltInLookups);
+  }
+
+  async listStoppedPalettes()
+  {
+    return this._invokeOperation<ListStoppedPalettesResponse>(operationCatalog.listStoppedPalettes);
+  }
+
+  async replaceRenderingSegmentEffectStages(payload: ReplaceRenderingSegmentEffectStagesRequest)
+  {
+    return this._invokeOperation<ReplaceRenderingSegmentEffectStagesResponse, ReplaceRenderingSegmentEffectStagesRequest>(operationCatalog.replaceRenderingSegmentEffectStages, payload);
+  }
+
+  async setRenderingSegmentPalette(payload: SetRenderingSegmentPaletteRequest)
+  {
+    return this._invokeOperation<SetRenderingSegmentPaletteResponse, SetRenderingSegmentPaletteRequest>(operationCatalog.setRenderingSegmentPalette, payload);
+  }
+
+  async setRenderingSegmentEffectStage(payload: SetRenderingSegmentEffectStageRequest)
+  {
+    return this._invokeOperation<SetRenderingSegmentEffectStageResponse, SetRenderingSegmentEffectStageRequest>(operationCatalog.setRenderingSegmentEffectStage, payload);
+  }
+
+  async removeRenderingSegmentEffectStage(payload: RemoveRenderingSegmentEffectStageRequest)
+  {
+    return this._invokeOperation<RemoveRenderingSegmentEffectStageResponse, RemoveRenderingSegmentEffectStageRequest>(operationCatalog.removeRenderingSegmentEffectStage, payload);
+  }
+
+  async getStoppedPalette(payload: GetStoppedPaletteRequest)
+  {
+    return this._invokeOperation<GetStoppedPaletteResponse, GetStoppedPaletteRequest>(operationCatalog.getStoppedPalette, payload);
+  }
+
+  async upsertStoppedPalette(payload: UpsertStoppedPaletteRequest)
+  {
+    return this._invokeOperation<UpsertStoppedPaletteResponse, UpsertStoppedPaletteRequest>(operationCatalog.upsertStoppedPalette, payload);
+  }
+
+  async removeStoppedPalette(payload: RemoveStoppedPaletteRequest)
+  {
+    return this._invokeOperation<RemoveStoppedPaletteResponse, RemoveStoppedPaletteRequest>(operationCatalog.removeStoppedPalette, payload);
+  }
+
+  async applyRenderingDraft()
+  {
+    return this._invokeOperation<ApplyRenderingDraftResponse>(operationCatalog.applyRenderingDraft);
   }
 
   async setRenderingSegmentEnabled(payload: SetRenderingSegmentEnabledRequest)
@@ -1236,14 +1639,39 @@ export class GeneratedApiClient
     return this._invokeOperation<SetRenderingSegmentEnabledResponse, SetRenderingSegmentEnabledRequest>(operationCatalog.setRenderingSegmentEnabled, payload);
   }
 
-  async getSystemGlobalLight()
+  async discardRenderingDraft()
   {
-    return this._invokeOperation<GetSystemGlobalLightResponse>(operationCatalog.getSystemGlobalLight);
+    return this._invokeOperation<DiscardRenderingDraftResponse>(operationCatalog.discardRenderingDraft);
   }
 
   async setRenderingSegmentDisplay(payload: SetRenderingSegmentDisplayRequest)
   {
     return this._invokeOperation<SetRenderingSegmentDisplayResponse, SetRenderingSegmentDisplayRequest>(operationCatalog.setRenderingSegmentDisplay, payload);
+  }
+
+  async getPresetKeys(payload: GetPresetKeysRequest | undefined = undefined)
+  {
+    return this._invokeOperation<GetPresetKeysResponse, GetPresetKeysRequest>(operationCatalog.getPresetKeys, payload);
+  }
+
+  async getPaletteCatalog()
+  {
+    return this._invokeOperation<GetPaletteCatalogResponse>(operationCatalog.getPaletteCatalog);
+  }
+
+  async listScenes()
+  {
+    return this._invokeOperation<ListScenesResponse>(operationCatalog.listScenes);
+  }
+
+  async getHomepageSceneIds()
+  {
+    return this._invokeOperation<GetHomepageSceneIdsResponse>(operationCatalog.getHomepageSceneIds);
+  }
+
+  async setHomepageSceneIds(payload: SetHomepageSceneIdsRequest)
+  {
+    return this._invokeOperation<SetHomepageSceneIdsResponse, SetHomepageSceneIdsRequest>(operationCatalog.setHomepageSceneIds, payload);
   }
 }
 

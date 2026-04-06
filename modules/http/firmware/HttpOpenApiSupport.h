@@ -14,11 +14,7 @@ void addJsonResponse(JsonObject operation, std::string_view statusCode, std::str
                      std::string_view schemaName);
 void addProblemResponse(JsonObject operation, std::string_view statusCode, std::string_view description);
 
+[[nodiscard]] bool registerSchemaComponents(IHttpOpenApiAccessor& accessor, const char* schemasJson);
 [[nodiscard]] bool registerCommonSchemas(IHttpOpenApiAccessor& accessor);
-[[nodiscard]] bool registerCatalogSchemas(IHttpOpenApiAccessor& accessor);
-[[nodiscard]] bool registerPresetSchemas(IHttpOpenApiAccessor& accessor);
-[[nodiscard]] bool registerSceneSchemas(IHttpOpenApiAccessor& accessor);
-[[nodiscard]] bool registerSystemSchemas(IHttpOpenApiAccessor& accessor);
-[[nodiscard]] bool registerRenderingSchemas(IHttpOpenApiAccessor& accessor);
 
 } // namespace PicoLED::HttpOpenApiSupport

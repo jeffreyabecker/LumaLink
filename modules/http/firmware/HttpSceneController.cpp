@@ -16,6 +16,32 @@ using JsonWithoutParams = HttpServerAdvanced::Json::InvocationWithoutParams;
 
 using namespace HttpCommonSerialization;
 
+constexpr const char* SceneSchemasJson = R"json({
+    "SceneLookupChoiceValue": {"oneOf": [{"type": "string"}, {"type": "integer"}, {"type": "number"}]},
+    "SceneLookupChoice": {"type": "object", "required": ["displayName", "value"], "properties": {"displayName": {"type": "string"}, "value": {"$ref": "#/components/schemas/SceneLookupChoiceValue"}}},
+    "SceneBuiltInLookupDefinition": {"type": "object", "required": ["builtInType", "choices"], "properties": {"builtInType": {"type": "string"}, "choices": {"type": "array", "items": {"$ref": "#/components/schemas/SceneLookupChoice"}}}},
+    "SceneAbstractParameterDescriptor": {"type": "object", "required": ["id", "displayName", "type"], "properties": {"id": {"type": "string"}, "displayName": {"type": "string"}, "type": {"type": "string", "enum": ["Slider", "Toggle", "Select", "Lookup"]}, "minValue": {"type": "integer"}, "maxValue": {"type": "integer"}, "defaultValue": {"type": "integer"}, "choices": {"type": "array", "items": {"$ref": "#/components/schemas/SceneLookupChoice"}}, "defaultChoice": {"type": "integer", "minimum": 0}, "builtInType": {"type": "string"}, "unit": {"type": "string"}, "icon": {"type": "string"}}},
+    "SceneExpressionValue": {"type": "object", "required": ["expr"], "properties": {"expr": {"type": "string"}}},
+    "SceneReferenceValue": {"type": "object", "required": ["ref"], "properties": {"ref": {"type": "string"}}},
+    "SceneStageParameterValue": {"oneOf": [{"$ref": "#/components/schemas/ScalarValue"}, {"$ref": "#/components/schemas/SceneExpressionValue"}, {"$ref": "#/components/schemas/SceneReferenceValue"}]},
+    "SceneStageParameters": {"type": "object", "additionalProperties": {"$ref": "#/components/schemas/SceneStageParameterValue"}},
+    "SceneStageRecord": {"type": "object", "required": ["stageIndex", "effectId", "parameters"], "properties": {"stageIndex": {"type": "integer", "minimum": 0}, "effectId": {"type": "string"}, "parameters": {"$ref": "#/components/schemas/SceneStageParameters"}}},
+    "SceneDefinitionRecord": {"type": "object", "required": ["schemaVersion", "kind", "id", "displayName", "description", "tags", "version", "abstractParameters", "stages"], "properties": {"schemaVersion": {"type": "integer", "minimum": 1}, "kind": {"type": "string", "const": "scene-definition"}, "id": {"type": "string"}, "displayName": {"type": "string"}, "description": {"type": "string"}, "tags": {"type": "array", "items": {"type": "string"}}, "version": {"type": "integer", "minimum": 1}, "abstractParameters": {"type": "array", "items": {"$ref": "#/components/schemas/SceneAbstractParameterDescriptor"}}, "stages": {"type": "array", "items": {"$ref": "#/components/schemas/SceneStageRecord"}}}},
+    "SceneLibraryListResponse": {"type": "object", "required": ["schemaVersion", "stateVersion", "scenes"], "properties": {"schemaVersion": {"type": "integer", "minimum": 1}, "stateVersion": {"type": "integer", "minimum": 0}, "scenes": {"type": "array", "items": {"$ref": "#/components/schemas/SceneDefinitionRecord"}}}},
+    "SceneLibraryItemResponse": {"type": "object", "required": ["schemaVersion", "stateVersion", "scene"], "properties": {"schemaVersion": {"type": "integer", "minimum": 1}, "stateVersion": {"type": "integer", "minimum": 0}, "scene": {"$ref": "#/components/schemas/SceneDefinitionRecord"}}},
+    "SceneMutationResponse": {"type": "object", "required": ["schemaVersion", "stateVersion", "sceneId"], "properties": {"schemaVersion": {"type": "integer", "minimum": 1}, "stateVersion": {"type": "integer", "minimum": 0}, "sceneId": {"type": "string"}}},
+    "SceneApplyRequest": {"type": "object", "required": ["sceneId", "segmentKeys"], "properties": {"sceneId": {"type": "string"}, "segmentKeys": {"type": "array", "minItems": 1, "items": {"type": "string"}}, "abstractParameters": {"type": "array", "items": {"$ref": "#/components/schemas/NamedValue"}}}},
+    "SceneBuiltInLookupListResponse": {"type": "object", "required": ["schemaVersion", "stateVersion", "builtInLookups"], "properties": {"schemaVersion": {"type": "integer", "minimum": 1}, "stateVersion": {"type": "integer", "minimum": 0}, "builtInLookups": {"type": "array", "items": {"$ref": "#/components/schemas/SceneBuiltInLookupDefinition"}}}},
+    "HomepageSceneCurationRequest": {"type": "object", "required": ["sceneIds"], "properties": {"sceneIds": {"type": "array", "items": {"type": "string"}}}},
+    "HomepageSceneCurationResponse": {"type": "object", "required": ["schemaVersion", "stateVersion", "sceneIds"], "properties": {"schemaVersion": {"type": "integer", "minimum": 1}, "stateVersion": {"type": "integer", "minimum": 0}, "sceneIds": {"type": "array", "items": {"type": "string"}}}}
+})json";
+
+[[nodiscard]] bool registerSceneOpenApiSchemas(IHttpOpenApiAccessor& accessor)
+{
+    return HttpOpenApiSupport::registerCommonSchemas(accessor) &&
+           HttpOpenApiSupport::registerSchemaComponents(accessor, SceneSchemasJson);
+}
+
 [[nodiscard]] std::string queryValue(const HttpRequestContext& context, const std::string_view key)
 {
     const std::optional<std::string> value = context.uriView().queryView().get(std::string(key));
@@ -430,8 +456,7 @@ bool HttpSceneController::registerOpenApi(IHttpOpenApiAccessor* accessor) const
         return false;
     }
 
-    const bool schemasOk =
-        HttpOpenApiSupport::registerCommonSchemas(*accessor) && HttpOpenApiSupport::registerSceneSchemas(*accessor);
+    const bool schemasOk = registerSceneOpenApiSchemas(*accessor);
 
     JsonDocument sceneLibraryDoc;
     JsonObject sceneLibraryRoot = sceneLibraryDoc.to<JsonObject>();
