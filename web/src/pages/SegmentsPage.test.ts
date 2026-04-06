@@ -25,7 +25,7 @@ const segmentsStateMock = {
         {
             outputKey: 'out0',
             title: 'Main output',
-            type: 'print',
+            type: 'debug-only',
             length: 64,
             config: {},
         },

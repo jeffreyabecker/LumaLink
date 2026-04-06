@@ -29,7 +29,7 @@ function createOutputsResponse(outputs: OutputsResponse['outputs'] = [])
     } satisfies OutputsResponse;
 }
 
-function createCapabilitiesResponse(types: Array<string> = ['print'])
+function createCapabilitiesResponse(types: Array<string> = ['debug-only'])
 {
     return {
         schemaVersion: 1,
@@ -77,7 +77,7 @@ describe('useOutputs', () => {
             {
                 outputKey: 'out0',
                 title: 'Main strip',
-                type: 'print',
+                type: 'debug-only',
                 length: 24,
                 config: { pin: 2 },
             },
@@ -96,7 +96,7 @@ describe('useOutputs', () => {
 
     it('starts and discards a create draft', async () => {
         apiMock.getRenderingOutputs.mockResolvedValue(createOutputsResponse());
-        apiMock.getRenderingOutputCapabilities.mockResolvedValue(createCapabilitiesResponse(['print', 'ws2812']));
+        apiMock.getRenderingOutputCapabilities.mockResolvedValue(createCapabilitiesResponse(['debug-only', 'ws2812']));
         apiMock.getSystemHardware.mockResolvedValue(createHardwareResponse());
 
         const store = useOutputs();
@@ -104,7 +104,7 @@ describe('useOutputs', () => {
         store.startCreate();
 
         expect(store.draftMode.value).toBe('create');
-        expect(store.draft.value?.type).toBe('print');
+        expect(store.draft.value?.type).toBe('debug-only');
 
         store.patchDraft({
             outputKey: 'draft0',
@@ -125,7 +125,7 @@ describe('useOutputs', () => {
                 {
                     outputKey: 'out1',
                     title: 'Desk strip',
-                    type: 'print',
+                    type: 'debug-only',
                     length: 60,
                     config: { pin: 12 },
                 },
@@ -150,7 +150,7 @@ describe('useOutputs', () => {
             output: {
                 outputKey: 'out1',
                 title: 'Desk strip',
-                type: 'print',
+                type: 'debug-only',
                 length: 60,
                 config: { pin: 12 },
             },
@@ -166,7 +166,7 @@ describe('useOutputs', () => {
                 {
                     outputKey: 'out0',
                     title: 'Main strip',
-                    type: 'print',
+                    type: 'debug-only',
                     length: 24,
                     config: { pin: 2 },
                 },

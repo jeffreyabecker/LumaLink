@@ -758,8 +758,7 @@ web/
 │   │
 │   ├── composables/                   # Shared cross-page composables
 │   │   ├── useApiClient.ts           # Typed API client accessor
-│   │   ├── usePageData.ts            # Generic load-with-status pattern
-│   │   └── useRenderStream.ts        # WebSocket msgpack stream composable
+│   │   └── usePageData.ts            # Generic load-with-status pattern
 │   │
 │   ├── components/                    # Shared components (earned by reuse)
 │   │   ├── PrimaryDetailLayout.vue   # Two-panel responsive layout
@@ -815,7 +814,7 @@ modules/render_stream/web/
 ├── pages/
 │   └── RenderStreamPage.vue
 └── composables/
-    └── useRenderStream.ts
+  └── useRenderStream.ts            # Module-owned WebSocket msgpack stream composable
 ```
 
 ---

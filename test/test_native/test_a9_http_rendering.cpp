@@ -152,7 +152,7 @@ class HttpRenderingTestFixture
     {
         TEST_ASSERT_TRUE(app_.renderingManager().addOutput(PicoLED::Test::makeStripOutputDefinition(StripOutputOptions{
             .key = "main",
-            .type = "print",
+            .type = "debug-only",
             .length = 8,
             .pin = 2,
             .colorOrder = "GRB",
@@ -369,7 +369,7 @@ void test_http_rendering_output_title_round_trips_and_seeds_auto_segment_title()
     JsonObject output = body["output"].to<JsonObject>();
     output["outputKey"] = "accent";
     output["title"] = "Accent Strip";
-    output["type"] = "print";
+    output["type"] = "debug-only";
     output["length"] = 6;
     output["config"].to<JsonObject>()["en"] = true;
 

@@ -65,7 +65,7 @@ class SceneApplicationFixture
 
         TEST_ASSERT_TRUE(app_.renderingManager().addOutput(PicoLED::Test::makeStripOutputDefinition(StripOutputOptions{
             .key = "main",
-            .type = "print",
+            .type = "debug-only",
             .length = 8,
             .pin = 2,
             .colorOrder = "GRB",

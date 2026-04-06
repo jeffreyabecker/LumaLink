@@ -9,15 +9,15 @@ const outputsStateMock = {
         {
             outputKey: 'out0',
             title: 'Main strip',
-            type: 'print',
+            type: 'debug-only',
             length: 24,
             config: { pin: 2 },
         },
     ]),
     capabilities: ref<Array<OutputCapability>>([
         {
-            type: 'print',
-            description: 'Console output',
+            type: 'debug-only',
+            description: 'Debug-only output',
             configSchema: {
                 type: 'object',
                 properties: {
@@ -52,14 +52,14 @@ const outputsStateMock = {
     selectedOutput: ref<OutputDefinition | null>({
         outputKey: 'out0',
         title: 'Main strip',
-        type: 'print',
+        type: 'debug-only',
         length: 24,
         config: { pin: 2 },
     }),
     draft: ref<OutputDefinition | null>({
         outputKey: 'out0',
         title: 'Main strip',
-        type: 'print',
+        type: 'debug-only',
         length: 24,
         config: { pin: 2, enabled: true },
     }),
@@ -101,7 +101,7 @@ describe('OutputList', () => {
         });
 
         expect(wrapper.text()).toContain('Main strip');
-        expect(wrapper.text()).toContain('print · 24 px');
+        expect(wrapper.text()).toContain('debug-only · 24 px');
         expect(wrapper.findAll('svg')).toHaveLength(1);
 
         await wrapper.get('.output-card').trigger('click');

@@ -78,7 +78,7 @@ describe('useSegments', () => {
             {
                 outputKey: 'out0',
                 title: 'Main output',
-                type: 'print',
+                type: 'debug-only',
                 length: 64,
                 config: {},
             },
@@ -103,7 +103,7 @@ describe('useSegments', () => {
             {
                 outputKey: 'out0',
                 title: 'Main output',
-                type: 'print',
+                type: 'debug-only',
                 length: 64,
                 config: {},
             },
@@ -146,7 +146,7 @@ describe('useSegments', () => {
             {
                 outputKey: 'out0',
                 title: 'Main output',
-                type: 'print',
+                type: 'debug-only',
                 length: 64,
                 config: {},
             },
@@ -203,7 +203,7 @@ describe('useSegments', () => {
             {
                 outputKey: 'out0',
                 title: 'Main output',
-                type: 'print',
+                type: 'debug-only',
                 length: 64,
                 config: {},
             },
@@ -237,7 +237,7 @@ describe('useSegments', () => {
             {
                 outputKey: 'out0',
                 title: 'Main output',
-                type: 'print',
+                type: 'debug-only',
                 length: 64,
                 config: {},
             },
@@ -260,7 +260,7 @@ describe('useSegments', () => {
             {
                 outputKey: 'out0',
                 title: 'Main output',
-                type: 'print',
+                type: 'debug-only',
                 length: 64,
                 config: {},
             },

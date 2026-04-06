@@ -433,7 +433,7 @@ OutputsConfig makeOutputsConfig(const char* key, const uint32_t length)
     OutputsConfig outputsConfig;
     outputsConfig.outputs.push_back(PicoLED::Test::makeStripOutputDefinition({
         .key = key,
-        .type = "print",
+        .type = "debug-only",
         .length = length,
         .pin = 2,
     }));
@@ -446,19 +446,19 @@ OutputsConfig makeMappedOutputsConfig()
 
     outputsConfig.outputs.push_back(PicoLED::Test::makeStripOutputDefinition({
         .key = "main",
-        .type = "print",
+        .type = "debug-only",
         .length = 8,
         .pin = 2,
     }));
     outputsConfig.outputs.push_back(PicoLED::Test::makeStripOutputDefinition({
         .key = "accent",
-        .type = "print",
+        .type = "debug-only",
         .length = 4,
         .pin = 3,
     }));
     outputsConfig.outputs.push_back(PicoLED::Test::makeStripOutputDefinition({
         .key = "lamp",
-        .type = "print",
+        .type = "debug-only",
         .length = 1,
         .pin = 4,
     }));

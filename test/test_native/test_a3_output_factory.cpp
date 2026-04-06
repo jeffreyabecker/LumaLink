@@ -52,7 +52,7 @@ void test_output_factory_rejects_invalid_descriptors_with_stable_codes()
 
     const auto issue = outputFactory.validateConfig(PicoLED::Test::makeStripOutputDefinition(StripOutputOptions{
                                                                                                  .key = "",
-                                                                                                 .type = "print",
+                                                                                                 .type = "debug-only",
                                                                                                  .length = 4,
                                                                                              })
                                                         .document.as<JsonObjectConst>());
@@ -77,11 +77,11 @@ void test_output_factory_reports_builder_not_found_for_unsupported_stock_type()
     TEST_ASSERT_TRUE(issueContains(issue, BuilderNotFound));
 }
 
-void test_output_factory_builds_native_print_output_after_module_registration()
+void test_output_factory_builds_debug_only_output_after_module_registration()
 {
     PicoLED::OutputDefinition stripDocument = PicoLED::Test::makeStripOutputDefinition(StripOutputOptions{
         .key = "main",
-        .type = "print",
+        .type = "debug-only",
         .length = 8,
         .pin = 2,
         .colorOrder = "GRB",
@@ -111,7 +111,7 @@ void test_output_factory_builds_native_print_output_after_module_registration()
     TEST_ASSERT_EQUAL_UINT32(8, stripBus->pixels().size());
 }
 
-void test_output_factory_accepts_native_print_with_protocol_specific_fields_present()
+void test_output_factory_accepts_debug_only_with_protocol_specific_fields_present()
 {
     PicoLED::ServiceRegistry services;
     OutputFactory outputFactory;
@@ -123,7 +123,7 @@ void test_output_factory_accepts_native_print_with_protocol_specific_fields_pres
     const auto issue =
         outputFactory.validateConfig(PicoLED::Test::makeStripOutputDefinition(StripOutputOptions{
                                                                                   .key = "main",
-                                                                                  .type = "print",
+                                                                                  .type = "debug-only",
                                                                                   .length = 8,
                                                                                   .pin = 2,
                                                                                   .colorOrder = "WRGB",
@@ -141,8 +141,8 @@ static int runUnitySuite()
     UNITY_BEGIN();
     RUN_TEST(test_output_factory_rejects_invalid_descriptors_with_stable_codes);
     RUN_TEST(test_output_factory_reports_builder_not_found_for_unsupported_stock_type);
-    RUN_TEST(test_output_factory_builds_native_print_output_after_module_registration);
-    RUN_TEST(test_output_factory_accepts_native_print_with_protocol_specific_fields_present);
+    RUN_TEST(test_output_factory_builds_debug_only_output_after_module_registration);
+    RUN_TEST(test_output_factory_accepts_debug_only_with_protocol_specific_fields_present);
     return UNITY_END();
 }
 

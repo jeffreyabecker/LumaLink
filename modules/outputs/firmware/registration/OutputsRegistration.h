@@ -3,6 +3,7 @@
 #include <memory>
 #include <vector>
 
+#include "modules/outputs/firmware/DebugOnlyOutputTypeDescriptor.h"
 #include "module/OutputTypeDescriptor.h"
 #include "modules/outputs/firmware/registration/OutputDescriptorVector.h"
 
@@ -20,6 +21,8 @@ namespace PicoLED::OutputsRegistration
 [[nodiscard]] inline std::vector<std::unique_ptr<OutputTypeDescriptor>> makeBuiltInOutputTypeDescriptors()
 {
     std::vector<std::unique_ptr<OutputTypeDescriptor>> descriptors;
+
+    descriptors.push_back(std::make_unique<DebugOnlyOutputTypeDescriptor>());
 
 #if PICOLED_PLATFORM_ARDUINO
     appendDescriptors(descriptors, ArduinoOutputTypeDescriptors::makeArduinoOutputTypeDescriptors());
