@@ -19,7 +19,8 @@ This backlog covers:
 - Deleting all existing frontend source, build plugins, HTML templates, and tests
 - Scaffolding the Vue 3 + Vite project from scratch
 - Rebuilding the shell chrome (header, navigation, control strip, compact dock, notifications)
-- Rebuilding every settings page (Outputs, Segments, Palettes, Scenes)
+- Rebuilding settings pages for Outputs and Segments
+- Rebuilding tool editors for Palettes, Scenes, and Render Stream
 - Rebuilding the Home page and Render Stream tool
 - Verification, payload audit, and documentation updates
 
@@ -157,7 +158,24 @@ This backlog supersedes the following task lists whose scope is now subsumed by 
 
 Note: on the Segments page, show-on-home is defined as the existence or non-existence of the segment render-state record for that segment. The page still does not expose any other runtime state fields.
 
-### 3C — Palettes Page
+## Phase 4 — Home Page and Tools
+
+### 4A — Home Page
+
+| ID | Status | Task | Depends On | Definition of Done |
+|---|---|---|---|---|
+| VUE-110 | todo | Implement `modules/web_frontend/web/pages/HomePage.vue`: hero section (title "Overview", descriptive text, three primary action links: Scenes, Palettes, Segments); launch card grid (four cards: Scenes, Palettes, Segments, Outputs — each with title + description); direction section (design philosophy checklist); quick links (Settings index, Tools index, Render Stream) | VUE-049 | Home page renders all sections with correct links |
+| VUE-111 | todo | Add Home route contribution to `modules/web_frontend/web/routes.ts`: path `/`, meta (`pageId: home`, `navRoot: root.home`, `navLabel: Home`, `navOrder: 10`, `title: PicoLED — Home`) | VUE-110 | Home page is the root landing page at `/`; navigates via router |
+| VUE-112 | todo | Manual smoke test: Home page renders on all breakpoints, all links navigate correctly | VUE-111 | All R2 requirements verified |
+
+### 4B — Tools Overview (Shell-Owned)
+
+| ID | Status | Task | Depends On | Definition of Done |
+|---|---|---|---|---|
+| VUE-113 | done | Implement `web/src/shell/pages/ToolsOverview.vue`: shell-owned landing page at `/tools`; dynamically lists all module-contributed `root.tools` routes from the combined shell navigation data sorted by `navOrder`; card grid layout with `<router-link>` per sub-page; empty state when no tool sub-pages exist | VUE-049 | Tools overview renders card grid linking to all tool sub-pages; updates automatically when modules add new tool routes |
+| VUE-114 | done | Register `/tools` route in `web/src/router/index.ts` as a shell-owned route (not via module route contribution pipeline): `{ path: '/tools', component: ToolsOverview, meta: { pageId: 'tools', navRoot: 'root.tools', navLabel: 'Tools', navOrder: 10 } }` | VUE-113 | Tools landing page always present regardless of module selection; navigating to `/tools` renders the overview |
+
+### 4C — Palettes Tool
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
@@ -165,13 +183,13 @@ Note: on the Segments page, show-on-home is defined as the existence or non-exis
 | VUE-091 | todo | Implement `modules/web_frontend/web/pages/PalettesPage/PaletteList.vue`: tabbed primary region (Saved / Animated tabs); saved tab: card per palette with kind chip "Saved", curated badge, title, key, stop count, CSS gradient preview; animated tab: card per palette with kind chip "Animated", curated badge, title, key, parameter count, preview gradient; "Add Palette" button (saved tab only) | VUE-060, VUE-061 | Tabbed list renders both tabs with correct card content and gradient previews |
 | VUE-092 | todo | Implement `modules/web_frontend/web/pages/PalettesPage/PaletteEditor.vue` (saved): display name input; available checkbox (curation toggle); **stop list editor** (each stop: index 0–255 number input, color picker + hex text input, add/remove stop); live CSS gradient preview; auto-sort stops by index; action group (Save, Duplicate, Delete); validation (display name required, ≥1 stop, valid indices 0–255, valid 6-digit hex) | VUE-062, VUE-063, VUE-090 | Editor renders with stop list; gradient preview updates live; validation works |
 | VUE-093 | todo | Implement `modules/web_frontend/web/pages/PalettesPage/PaletteViewer.vue` (built-in, readonly): name, key, preview gradient, summary; available checkbox (curation toggle); parameter list (readonly); duplicate button | VUE-090 | Viewer renders readonly built-in palette; duplicate creates new saved draft |
-| VUE-094 | todo | Implement `modules/web_frontend/web/pages/PalettesPage.vue`: `PrimaryDetailLayout` with `PaletteList` in primary; detail shows `PaletteEditor` (saved selection), `PaletteViewer` (animated selection), or `EmptyState`; wires `usePalettes`; `onMounted(() => load())` | VUE-090 through VUE-093 | Page renders tabbed list + appropriate detail; full CRUD works |
-| VUE-095 | todo | Add Palettes route contribution to `modules/web_frontend/web/routes.ts`: path `/settings/palettes`, meta (`pageId: settings.palettes`, `navLabel: Palettes`, `navOrder: 40`) | VUE-094, VUE-022 | Navigating to `/settings/palettes` renders Palettes page inside shell |
+| VUE-094 | todo | Implement `modules/web_frontend/web/pages/PalettesPage.vue`: `PrimaryDetailLayout` with `PaletteList` in primary; detail shows `PaletteEditor` (saved selection), `PaletteViewer` (animated selection), or `EmptyState`; wires `usePalettes`; `onMounted(() => load())` | VUE-090 through VUE-093 | Page renders tabbed list + appropriate detail as a tool workflow |
+| VUE-095 | todo | Add Palettes route contribution to `modules/web_frontend/web/routes.ts`: path `/tools/palettes`, meta (`pageId: tools.palettes`, `navRoot: root.tools`, `navLabel: Palettes`, `navOrder: 30`) | VUE-094, VUE-022 | Navigating to `/tools/palettes` renders Palettes page inside shell |
 | VUE-096 | todo | Unit tests for `usePalettes` composable | VUE-090 | Tests pass; slug generation, conflict suffix, curation toggle verified |
 | VUE-097 | todo | Component tests for `PaletteList`, `PaletteEditor`, `PaletteViewer`, `PalettesPage` | VUE-094 | Tests pass |
 | VUE-098 | todo | Manual smoke test: Palettes page full CRUD + curation + duplicate against running device/native app | VUE-095 | All R6 requirements verified |
 
-### 3D — Scenes Page
+### 4D — Scenes Tool
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
@@ -180,30 +198,20 @@ Note: on the Segments page, show-on-home is defined as the existence or non-exis
 | VUE-102 | todo | Implement abstract parameters sub-editor: add/remove parameters; each parameter: key input, label input, type select (Slider/Toggle/Lookup/Select), type-specific constraint fields (min/max/default for Slider, choices for Select, etc.) | VUE-062 | Parameter editor renders dynamic constraint fields based on type selection |
 | VUE-103 | todo | Implement stages sub-editor: add/remove stages; each stage: effect select dropdown (from effect catalog), parameter bindings editor (map each effect parameter to literal value input or abstract parameter reference select) | VUE-062, VUE-102 | Stage editor renders effect selection and parameter binding with source type toggle (literal/abstract) |
 | VUE-104 | todo | Implement `modules/web_frontend/web/pages/ScenesPage/SceneEditor.vue`: display name input, description textarea, tags editor (comma-separated → canonical set); abstract parameters sub-editor (VUE-102); stages sub-editor (VUE-103); validation diagnostics with resolution notes; action group (Save, Duplicate, Delete); curation toggle | VUE-063, VUE-100, VUE-102, VUE-103 | Full scene editor renders; validation catches missing bindings and invalid parameters |
-| VUE-105 | todo | Implement `modules/web_frontend/web/pages/ScenesPage.vue`: `PrimaryDetailLayout` with `SceneList` primary, `SceneEditor` or `EmptyState` detail; wires `useScenes`; `onMounted(() => load())` | VUE-100, VUE-101, VUE-104 | Page renders list + editor; full CRUD works |
-| VUE-106 | todo | Add Scenes route contribution to `modules/web_frontend/web/routes.ts`: path `/settings/scenes`, meta (`pageId: settings.scenes`, `navLabel: Scenes`, `navOrder: 10`) | VUE-105, VUE-022 | Navigating to `/settings/scenes` renders Scenes page inside shell |
+| VUE-105 | todo | Implement `modules/web_frontend/web/pages/ScenesPage.vue`: `PrimaryDetailLayout` with `SceneList` primary, `SceneEditor` or `EmptyState` detail; wires `useScenes`; `onMounted(() => load())` | VUE-100, VUE-101, VUE-104 | Page renders list + editor as a tool workflow |
+| VUE-106 | todo | Add Scenes route contribution to `modules/web_frontend/web/routes.ts`: path `/tools/scenes`, meta (`pageId: tools.scenes`, `navRoot: root.tools`, `navLabel: Scenes`, `navOrder: 20`) | VUE-105, VUE-022 | Navigating to `/tools/scenes` renders Scenes page inside shell |
 | VUE-107 | todo | Unit tests for `useScenes` composable | VUE-100 | Tests pass; abstract parameter + stage lifecycle verified |
 | VUE-108 | todo | Component tests for `SceneList`, `SceneEditor`, abstract parameter and stage sub-editors, `ScenesPage` | VUE-105 | Tests pass |
 | VUE-109 | todo | Manual smoke test: Scenes page full CRUD + abstract parameters + stages + duplicate against running device/native app | VUE-106 | All R7 requirements verified |
 
-## Phase 4 — Home Page and Tools
-
-### 4A — Home Page
-
-| ID | Status | Task | Depends On | Definition of Done |
-|---|---|---|---|---|
-| VUE-110 | todo | Implement `modules/web_frontend/web/pages/HomePage.vue`: hero section (title "Overview", descriptive text, three primary action links: Scenes, Palettes, Segments); launch card grid (four cards: Scenes, Palettes, Segments, Outputs — each with title + description); direction section (design philosophy checklist); quick links (Settings index, Render Stream) | VUE-049 | Home page renders all sections with correct links |
-| VUE-111 | todo | Add Home route contribution to `modules/web_frontend/web/routes.ts`: path `/`, meta (`pageId: home`, `navRoot: root.home`, `navLabel: Home`, `navOrder: 10`, `title: PicoLED — Home`) | VUE-110 | Home page is the root landing page at `/`; navigates via router |
-| VUE-112 | todo | Manual smoke test: Home page renders on all breakpoints, all links navigate correctly | VUE-111 | All R2 requirements verified |
-
-### 4B — Settings Overview (Shell-Owned)
+### 4E — Settings Overview (Shell-Owned)
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
 | VUE-115 | done | Implement `web/src/shell/pages/SettingsOverview.vue`: shell-owned landing page at `/settings`; dynamically lists all module-contributed `root.settings` routes from the router table sorted by `navOrder`; card grid layout with `<router-link>` per sub-page; empty state when no settings sub-pages exist | VUE-049 | Settings overview renders card grid linking to all settings sub-pages; updates automatically when modules add new settings routes |
 | VUE-116 | done | Register `/settings` route in `web/src/router/index.ts` as a shell-owned route (not via module route contribution pipeline): `{ path: '/settings', component: SettingsOverview, meta: { pageId: 'settings', navRoot: 'root.settings', navLabel: 'Settings', navOrder: 10 } }` | VUE-115 | Settings landing page always present regardless of module selection; navigating to `/settings` renders the overview |
 
-### 4C — Render Stream Tool
+### 4F — Render Stream Tool
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
@@ -237,8 +245,8 @@ Note: on the Segments page, show-on-home is defined as the existence or non-exis
 - Phase 0 must complete entirely before any Vue code is written. No partial deletions — the old frontend is removed as a unit.
 - Phase 1 (Shell) is the foundation. No page work begins until the shell renders on all breakpoints.
 - Phase 2 (Shared Components) is extracted from anticipated Phase 3 needs. If a shared component turns out to be unnecessary, skip it and build page-local instead.
-- Phase 3 settings pages are ordered **Outputs → Segments → Palettes → Scenes** (increasing domain complexity). Each page is independently testable once complete.
-- Phase 4 (Home + Tools) has lower complexity and can proceed in parallel with late Phase 3 work if desired.
+- Phase 3 settings pages are ordered **Outputs → Segments**. Phase 4 tool editors are ordered **Scenes → Palettes → Render Stream** or any other dependency-safe sequence the team prefers.
+- Phase 4 (Home + Tools) can proceed in parallel with late Phase 3 work if desired.
 - Phase 5 is the integration gate. All functional requirements (R1–R11) must be verified before the rewrite is considered complete.
 - At any point during implementation, if a shared composable or component is needed by two or more consumers, extract it immediately rather than duplicating.
 

@@ -45,12 +45,45 @@ def create_page_html(*, nav_root: str, current_page: str, nav_label: str | None,
             "  <title>Test Page</title>",
             "</head>",
             "<body>",
-            '  <main id="app" data-shell-slot="page"></main>',
+            '  <div id="app"></div>',
+            '  <script type="module" src="./entry.ts"></script>',
             "</body>",
             "</html>",
             "",
         ]
     )
+    return "\n".join(lines)
+
+
+def create_page_html_with_navigation_details(
+    *,
+    nav_root: str,
+    current_page: str,
+    nav_label: str,
+    nav_order: int,
+    nav_icon_path: str,
+    nav_description: str,
+) -> str:
+    lines = [
+        "<!doctype html>",
+        '<html lang="en">',
+        "<head>",
+        '  <meta name="picoled:shell-template" content="app-shell" />',
+        f'  <meta name="picoled:nav-root" content="{nav_root}" />',
+        f'  <meta name="picoled:current-page" content="{current_page}" />',
+        f'  <meta name="picoled:nav-label" content="{nav_label}" />',
+        f'  <meta name="picoled:nav-order" content="{nav_order}" />',
+        f'  <meta name="picoled:nav-icon-path" content="{nav_icon_path}" />',
+        f'  <meta name="picoled:nav-description" content="{nav_description}" />',
+        "  <title>Test Page</title>",
+        "</head>",
+        "<body>",
+        '  <div id="app"></div>',
+        '  <script type="module" src="./entry.ts"></script>',
+        "</body>",
+        "</html>",
+        "",
+    ]
     return "\n".join(lines)
 
 
@@ -118,6 +151,7 @@ class WebBuildContractTests(unittest.TestCase):
             self.repo_root / "modules" / "web_frontend" / "web" / "index.html",
             create_page_html(nav_root="root.home", current_page="home.overview", nav_label="Overview", nav_order=10),
         )
+        write_text(self.repo_root / "modules" / "web_frontend" / "web" / "entry.ts", "export {}\n")
 
         output_path, web_frontend_selected = generate_page_inputs_file(self.repo_root, "pico2w")
 
@@ -160,6 +194,40 @@ class WebBuildContractTests(unittest.TestCase):
             generate_navigation_file(self.repo_root, "pico2w")
 
         self.assertEqual(context.exception.code, "missing-navigation-label")
+
+    def test_navigation_contract_preserves_optional_icon_and_description(self) -> None:
+        self.write_modules_json(
+            [
+                {
+                    "name": "web_frontend",
+                    "path": "modules/web_frontend",
+                    "enabled": True,
+                }
+            ]
+        )
+        self.write_module_metadata("web_frontend", {"name": "web_frontend", "rank": 10, "dependencies": []})
+        write_text(
+            self.repo_root / "modules" / "web_frontend" / "web" / "index.html",
+            create_page_html_with_navigation_details(
+                nav_root="root.settings",
+                current_page="settings.outputs",
+                nav_label="Outputs",
+                nav_order=20,
+                nav_icon_path="/assets/settings-outputs.svg",
+                nav_description="Configure output transports.",
+            ),
+        )
+        write_text(self.repo_root / "modules" / "web_frontend" / "web" / "entry.ts", "export {}\n")
+
+        page_inputs_path, _ = generate_page_inputs_file(self.repo_root, "pico2w")
+        page_inputs = json.loads(page_inputs_path.read_text(encoding="utf-8"))
+        self.assertEqual(page_inputs["pages"][0]["navIconPath"], "/assets/settings-outputs.svg")
+        self.assertEqual(page_inputs["pages"][0]["navDescription"], "Configure output transports.")
+
+        navigation_path, _ = generate_navigation_file(self.repo_root, "pico2w")
+        navigation = json.loads(navigation_path.read_text(encoding="utf-8"))
+        self.assertEqual(navigation["entries"][0]["iconPath"], "/assets/settings-outputs.svg")
+        self.assertEqual(navigation["entries"][0]["description"], "Configure output transports.")
 
     def test_generate_navigation_rejects_conflicting_order_slots(self) -> None:
         self.write_modules_json(

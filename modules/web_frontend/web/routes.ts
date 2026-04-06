@@ -1,3 +1,5 @@
+import outputsSettingsIconPath from './assets/settings-outputs.svg';
+import segmentsSettingsIconPath from './assets/settings-segments.svg';
 import type { ModuleRouteContribution } from '@src/types/routes';
 
 export const routes: ModuleRouteContribution = [
@@ -9,6 +11,8 @@ export const routes: ModuleRouteContribution = [
             navRoot: 'root.settings',
             navLabel: 'Outputs',
             navOrder: 20,
+            navIconPath: outputsSettingsIconPath,
+            navDescription: 'Configure output transports, hardware wiring, and per-output behavior.',
             title: 'PicoLED - Outputs',
         },
     },
@@ -20,6 +24,8 @@ export const routes: ModuleRouteContribution = [
             navRoot: 'root.settings',
             navLabel: 'Segments',
             navOrder: 30,
+            navIconPath: segmentsSettingsIconPath,
+            navDescription: 'Define pixel runs and control which segments appear on the home screen.',
             title: 'PicoLED - Segments',
         },
     },

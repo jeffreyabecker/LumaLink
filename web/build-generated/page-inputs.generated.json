@@ -13,7 +13,9 @@
       "navRoot": "root.home",
       "currentPage": "home",
       "navLabel": "Home",
-      "navOrder": 10
+      "navOrder": 10,
+      "navIconPath": null,
+      "navDescription": null
     }
   ]
 }

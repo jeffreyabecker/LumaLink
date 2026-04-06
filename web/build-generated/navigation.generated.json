@@ -34,6 +34,8 @@
       "label": "Home",
       "parentId": "root.home",
       "order": 10,
+      "iconPath": null,
+      "description": null,
       "sourceModule": "web_frontend",
       "sourcePath": "modules/web_frontend/web/index.html"
     }

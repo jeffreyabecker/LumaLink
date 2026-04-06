@@ -15,7 +15,7 @@ const emit = defineEmits<{
   <header class="app-header">
     <div class="header-top-row">
       <div class="header-copy">
-        <p class="header-kicker">PicoLED shell</p>
+        <p class="header-kicker">PicoLED</p>
         <h1 class="header-title">{{ title }}</h1>
         <p v-if="showSummary" class="header-summary">{{ summary }}</p>
       </div>

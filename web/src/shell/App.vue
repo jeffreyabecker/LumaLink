@@ -7,7 +7,7 @@ import AppHeader from '@shell/components/AppHeader.vue';
 import ControlStrip from '@shell/components/ControlStrip.vue';
 import MobileDock from '@shell/components/MobileDock.vue';
 import {
-  createRouteNavigationEntries,
+  createShellNavigationEntries,
   getRootById,
   roots,
 } from '@shell/navigation';
@@ -32,7 +32,7 @@ const resolvedRoute = computed(() => {
 });
 
 const currentRoot = computed(() => getRootById(shellState.navRoot.value || String(resolvedRoute.value.meta.navRoot ?? '')));
-const routeEntries = computed(() => createRouteNavigationEntries(router.getRoutes()));
+const routeEntries = computed(() => createShellNavigationEntries(router.getRoutes()));
 const currentEntries = computed(() => routeEntries.value.filter((entry) => entry.parentId === (shellState.navRoot.value || String(resolvedRoute.value.meta.navRoot ?? ''))));
 const navigationRoots = computed(() => [...roots].sort((left, right) => left.order - right.order));
 const pageTitle = computed(() => String(resolvedRoute.value.meta.navLabel ?? currentRoot.value?.label ?? 'PicoLED'));
@@ -42,63 +42,65 @@ const showHeaderMenu = computed(() => !shellState.isPhone.value && shellState.fr
 
 <template>
   <div class="app-shell app-frame" :data-breakpoint="shellState.breakpoint.value">
-    <AppHeader
-      :title="pageTitle"
-      :summary="shellState.statusSummary.value"
-      :show-summary="shellState.isPhone.value"
-      :menu-expanded="shellState.frameMode.value === 'nav'"
-      @toggle-menu="shellState.toggleFrameMode('nav')"
-    >
-      <ControlStrip
-        v-if="!shellState.isPhone.value"
-        :connection-label="shellState.connectionLabel.value"
-        :connection-tone="shellState.connectionTone.value"
-        :runtime-label="shellState.runtimeLabel.value"
-        :runtime-tone="shellState.runtimeTone.value"
-        :authority-label="authorityLabel"
-        :authority-tone="shellState.overrideTone.value"
-        :power="shellState.power.value"
-        :brightness="shellState.brightness.value"
-        :brightness-min="shellState.brightnessRange.value.min"
-        :brightness-max="shellState.brightnessRange.value.max"
-        :brightness-enabled="shellState.brightnessEnabled.value"
-        :loading="shellState.globalLightLoading.value"
-        :notifications="shellState.notifications.value"
-        @toggle-power="shellState.setPower(shellState.power.value === 'on' ? 'off' : 'on')"
-        @commit-brightness="shellState.setBrightness($event)"
-        @dismiss-notification="shellState.dismissNotification($event)"
-      />
-    </AppHeader>
+    <div class="shell-header">
+      <AppHeader
+        :title="pageTitle"
+        :summary="shellState.statusSummary.value"
+        :show-summary="shellState.isPhone.value"
+        :menu-expanded="shellState.frameMode.value === 'nav'"
+        @toggle-menu="shellState.toggleFrameMode('nav')"
+      >
+        <ControlStrip
+          v-if="!shellState.isPhone.value"
+          :connection-label="shellState.connectionLabel.value"
+          :connection-tone="shellState.connectionTone.value"
+          :runtime-label="shellState.runtimeLabel.value"
+          :runtime-tone="shellState.runtimeTone.value"
+          :authority-label="authorityLabel"
+          :authority-tone="shellState.overrideTone.value"
+          :power="shellState.power.value"
+          :brightness="shellState.brightness.value"
+          :brightness-min="shellState.brightnessRange.value.min"
+          :brightness-max="shellState.brightnessRange.value.max"
+          :brightness-enabled="shellState.brightnessEnabled.value"
+          :loading="shellState.globalLightLoading.value"
+          :notifications="shellState.notifications.value"
+          @toggle-power="shellState.setPower(shellState.power.value === 'on' ? 'off' : 'on')"
+          @commit-brightness="shellState.setBrightness($event)"
+          @dismiss-notification="shellState.dismissNotification($event)"
+        />
+      </AppHeader>
 
-    <section v-if="showHeaderMenu" class="header-menu-panel" aria-label="Menu navigation">
-      <div class="header-menu-roots">
-        <RouterLink
-          v-for="root in navigationRoots"
-          :key="root.id"
-          class="header-menu-root"
-          :class="{ 'is-current': root.id === shellState.navRoot.value }"
-          :to="root.destinationId === 'home' ? '/' : `/${root.destinationId}/`"
-          :aria-current="root.id === shellState.navRoot.value ? 'page' : undefined"
-          @click="shellState.closeFrame()"
-        >
-          {{ root.label }}
-        </RouterLink>
-      </div>
+      <section v-if="showHeaderMenu" class="header-menu-panel" aria-label="Menu navigation">
+        <div class="header-menu-roots">
+          <RouterLink
+            v-for="root in navigationRoots"
+            :key="root.id"
+            class="header-menu-root"
+            :class="{ 'is-current': root.id === shellState.navRoot.value }"
+            :to="root.destinationId === 'home' ? '/' : `/${root.destinationId}/`"
+            :aria-current="root.id === shellState.navRoot.value ? 'page' : undefined"
+            @click="shellState.closeFrame()"
+          >
+            {{ root.label }}
+          </RouterLink>
+        </div>
 
-      <div v-if="currentEntries.length > 0" class="header-menu-entries">
-        <RouterLink
-          v-for="entry in currentEntries"
-          :key="entry.id"
-          class="header-menu-entry"
-          :class="{ 'is-current': entry.id === shellState.currentPage.value }"
-          :to="entry.path ?? '/'"
-          :aria-current="entry.id === shellState.currentPage.value ? 'page' : undefined"
-          @click="shellState.closeFrame()"
-        >
-          {{ entry.label }}
-        </RouterLink>
-      </div>
-    </section>
+        <div v-if="currentEntries.length > 0" class="header-menu-entries">
+          <RouterLink
+            v-for="entry in currentEntries"
+            :key="entry.id"
+            class="header-menu-entry"
+            :class="{ 'is-current': entry.id === shellState.currentPage.value }"
+            :to="entry.path ?? '/'"
+            :aria-current="entry.id === shellState.currentPage.value ? 'page' : undefined"
+            @click="shellState.closeFrame()"
+          >
+            {{ entry.label }}
+          </RouterLink>
+        </div>
+      </section>
+    </div>
 
     <div class="shell-body">
       <main class="shell-main" aria-label="Page content">
@@ -148,30 +150,42 @@ const showHeaderMenu = computed(() => !shellState.isPhone.value && shellState.fr
   gap: 10px;
 }
 
+.shell-header {
+  position: relative;
+}
+
 .header-menu-panel {
   display: grid;
-  gap: 12px;
+  gap: 10px;
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 20;
+  width: min(420px, calc(100vw - 24px));
   padding: 14px;
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  background: rgba(255 255 255 / 0.05);
+  background: rgba(20 22 27 / 0.96);
+  box-shadow: 0 20px 40px rgba(0 0 0 / 0.28);
 }
 
 .header-menu-roots,
 .header-menu-entries {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  justify-content: flex-start;
+  align-items: flex-start;
+  gap: 8px;
 }
 
 .header-menu-root,
 .header-menu-entry {
   display: inline-flex;
   align-items: center;
-  min-height: 38px;
-  padding: 0 14px;
+  min-height: 34px;
+  padding: 0 12px;
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: 12px;
   background: rgba(255 255 255 / 0.04);
   color: var(--ink);
   text-decoration: none;
@@ -196,6 +210,12 @@ const showHeaderMenu = computed(() => !shellState.isPhone.value && shellState.fr
   .app-shell {
     gap: 8px;
     padding-bottom: 112px;
+  }
+
+  .header-menu-panel {
+    position: static;
+    width: auto;
+    margin-top: 8px;
   }
 }
 </style>

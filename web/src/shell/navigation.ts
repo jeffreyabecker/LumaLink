@@ -17,6 +17,8 @@ export interface ShellNavigationEntry
     label: string;
     parentId: string;
     order: number;
+    iconPath?: string;
+    description?: string;
     sourceModule: string;
     sourcePath: string;
     path?: string;
@@ -28,6 +30,8 @@ interface RouteNavigationMeta
     navRoot?: unknown;
     navLabel?: unknown;
     navOrder?: unknown;
+    navIconPath?: unknown;
+    navDescription?: unknown;
 }
 
 export interface PageIdentity
@@ -122,6 +126,8 @@ export function createRouteNavigationEntries(routes: ReadonlyArray<RouteRecordNo
             const navRoot = typeof meta.navRoot === 'string' ? meta.navRoot : '';
             const navLabel = typeof meta.navLabel === 'string' ? meta.navLabel : '';
             const navOrder = typeof meta.navOrder === 'number' ? meta.navOrder : Number(meta.navOrder ?? Number.NaN);
+            const navIconPath = typeof meta.navIconPath === 'string' ? meta.navIconPath : undefined;
+            const navDescription = typeof meta.navDescription === 'string' ? meta.navDescription : undefined;
 
             if (!pageId || !navRoot || !navLabel || Number.isNaN(navOrder))
             {
@@ -133,6 +139,8 @@ export function createRouteNavigationEntries(routes: ReadonlyArray<RouteRecordNo
                 label: navLabel,
                 parentId: navRoot,
                 order: navOrder,
+                iconPath: navIconPath,
+                description: navDescription,
                 sourceModule: 'router',
                 sourcePath: route.path,
                 path: route.path,
@@ -142,4 +150,22 @@ export function createRouteNavigationEntries(routes: ReadonlyArray<RouteRecordNo
     return routeEntries
         .filter((entry): entry is NonNullable<typeof entry> => entry !== null)
         .sort((left, right) => left.order - right.order || left.id.localeCompare(right.id));
+}
+
+export function createShellNavigationEntries(routes: ReadonlyArray<RouteRecordNormalized>)
+{
+    const mergedEntries = new Map<string, ShellNavigationEntry>();
+
+    for (const entry of entries)
+    {
+        mergedEntries.set(entry.id, entry);
+    }
+
+    for (const entry of createRouteNavigationEntries(routes))
+    {
+        mergedEntries.set(entry.id, entry);
+    }
+
+    return [...mergedEntries.values()]
+        .sort((left, right) => left.parentId.localeCompare(right.parentId) || left.order - right.order || left.id.localeCompare(right.id));
 }

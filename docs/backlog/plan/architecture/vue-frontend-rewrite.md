@@ -459,23 +459,33 @@ Scene spec format:
 ```json
 {
   "version": 1,
+  "id": "temporal_rainbow_breath",
   "displayName": "...",
   "description": "...",
   "tags": ["..."],
+  "palette": {
+    "source": "lw.temporal-rainbow",
+    "parameters": {
+      "step_index": { "expr": "speed * 3" }
+    }
+  },
   "abstractParameters": [
     {
-      "key": "speed",
+      "id": "speed",
       "type": "Slider",
-      "label": "Speed",
-      "min": 0, "max": 255, "default": 128
+      "displayName": "Speed",
+      "minValue": 0,
+      "maxValue": 255,
+      "defaultValue": 128
     }
   ],
   "stages": [
     {
+      "stageIndex": 0,
       "effectId": "fire",
       "parameters": {
-        "speed": { "source": "abstract", "key": "speed" },
-        "intensity": { "source": "literal", "value": 200 }
+        "speed": { "expr": "speed" },
+        "intensity": 200
       }
     }
   ]
@@ -483,7 +493,8 @@ Scene spec format:
 ```
 
 Parameter types: `Slider` (min/max/default), `Toggle` (boolean), `Lookup` (keyed reference), `Select` (choices list).
-Parameter sources: `literal` (fixed value), `abstract` (bound to scene-level parameter).
+Palette source: optional scene-level palette selection plus palette parameter bindings.
+Bindings should follow the canonical literal / `expr` / `ref` forms defined in `A4-scene-definition.md`; this page should not introduce a divergent Scene value grammar.
 
 #### R7.3 Scenes — List (Primary Region)
 

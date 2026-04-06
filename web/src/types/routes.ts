@@ -6,6 +6,8 @@ export interface RouteContributionMeta
     navRoot: string;
     navLabel: string;
     navOrder: number;
+    navIconPath?: string;
+    navDescription?: string;
     title: string;
 }
 

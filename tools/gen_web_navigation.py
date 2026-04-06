@@ -201,6 +201,8 @@ def _collect_navigation_entries(repo_root: Path, target: str | None) -> list[dic
             "label": nav_label,
             "parentId": nav_root,
             "order": nav_order,
+            "iconPath": page.get("navIconPath"),
+            "description": page.get("navDescription"),
             "sourceModule": source_module,
             "sourcePath": source_path_value,
         }

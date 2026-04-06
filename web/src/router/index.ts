@@ -3,6 +3,7 @@ import { createMemoryHistory, createRouter, createWebHistory, type RouteRecordRa
 import { routes as webFrontendRoutes } from '../../../modules/web_frontend/web/routes';
 import HomePage from '@src/pages/HomePage.vue';
 import SettingsOverview from '@shell/pages/SettingsOverview.vue';
+import ToolsOverview from '@shell/pages/ToolsOverview.vue';
 
 const routes: RouteRecordRaw[] = [
     {
@@ -25,6 +26,17 @@ const routes: RouteRecordRaw[] = [
             navLabel: 'Settings',
             navOrder: 10,
             title: 'PicoLED - Settings',
+        },
+    },
+    {
+        path: '/tools',
+        component: ToolsOverview,
+        meta: {
+            pageId: 'tools',
+            navRoot: 'root.tools',
+            navLabel: 'Tools',
+            navOrder: 10,
+            title: 'PicoLED - Tools',
         },
     },
     ...webFrontendRoutes,

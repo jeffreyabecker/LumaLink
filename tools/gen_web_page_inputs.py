@@ -67,6 +67,8 @@ def _parse_page_metadata(page_path: Path) -> dict[str, str | int | None]:
         "currentPage": None,
         "navLabel": None,
         "navOrder": None,
+        "navIconPath": None,
+        "navDescription": None,
     }
 
     for match in _META_TAG_PATTERN.finditer(html):
@@ -82,6 +84,10 @@ def _parse_page_metadata(page_path: Path) -> dict[str, str | int | None]:
             metadata["navLabel"] = content.strip()
         elif name == "picoled:nav-order":
             metadata["navOrder"] = _parse_nav_order(content, page_path)
+        elif name == "picoled:nav-icon-path":
+            metadata["navIconPath"] = content.strip() or None
+        elif name == "picoled:nav-description":
+            metadata["navDescription"] = content.strip() or None
 
     return metadata
 
@@ -180,6 +186,8 @@ def _collect_page_entries(repo_root: Path, target: str | None) -> list[dict]:
                 "currentPage": page_metadata["currentPage"],
                 "navLabel": page_metadata["navLabel"],
                 "navOrder": page_metadata["navOrder"],
+                "navIconPath": page_metadata["navIconPath"],
+                "navDescription": page_metadata["navDescription"],
             }
             entries.append(entry)
             output_paths[output_path] = entry
