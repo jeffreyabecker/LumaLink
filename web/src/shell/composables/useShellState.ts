@@ -2,8 +2,7 @@ import { computed, effectScope, onScopeDispose, readonly, ref, type EffectScope 
 
 import { createApi, type ApiClient } from '@src/api';
 import type { RuntimeStatusResponse } from '@src/api/generated-client';
-
-import { getCurrentPageIdentity } from '@shell/navigation';
+import { router } from '@src/router';
 
 import { useBreakpoint, type ShellBreakpoint } from './useBreakpoint';
 import { useGlobalLight } from './useGlobalLight';
@@ -81,6 +80,16 @@ function deriveShellArea(currentPageId: string)
     return shellArea || 'unknown';
 }
 
+function readRouteMetaString(key: string, fallback = '')
+{
+    const currentRoute = router.currentRoute.value;
+    const rawValue = currentRoute.matched.length > 0 || Object.keys(currentRoute.meta).length > 0
+        ? currentRoute.meta[key]
+        : router.resolve(globalThis.location?.pathname ?? '/').meta[key];
+
+    return typeof rawValue === 'string' ? rawValue : fallback;
+}
+
 function formatBrightnessPercent(brightness: number, max: number)
 {
     if (!Number.isFinite(brightness) || !Number.isFinite(max) || max <= 0)
@@ -102,9 +111,8 @@ function createShellStateSingleton()
         const lastSuccessfulRefreshAt = ref<number | null>(null);
         const lastRefreshHadFailure = ref(false);
         const freshnessClock = ref(Date.now());
-        const pageIdentity = getCurrentPageIdentity();
-        const currentPage = ref(pageIdentity.currentPage);
-        const navRoot = ref(pageIdentity.navRoot);
+        const currentPage = computed(() => readRouteMetaString('pageId', 'home'));
+        const navRoot = computed(() => readRouteMetaString('navRoot', 'root.home'));
         const globalLight = useGlobalLight();
         const notifications = useNotifications();
         const breakpoint = useBreakpoint({

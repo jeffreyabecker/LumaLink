@@ -1,7 +1,7 @@
 {
   "contractVersion": 1,
   "generatedBy": "tools/gen_web_page_inputs.py",
-  "target": "native_app",
+  "target": "pico2w",
   "pages": [
     {
       "sourceModule": "web_frontend",

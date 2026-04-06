@@ -1,6 +1,7 @@
 import { mount } from '@vue/test-utils';
 import { defineComponent, markRaw, ref } from 'vue';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createMemoryHistory, createRouter } from 'vue-router';
 
 const shellStateMock = {
   breakpoint: ref<'desktop' | 'tablet' | 'phone'>('desktop'),
@@ -69,20 +70,39 @@ afterEach(() => {
 
 describe('App shell', () => {
   it('renders the page component inside the desktop shell', async () => {
-    document.head.innerHTML = `
-      <meta name="picoled:nav-root" content="root.home">
-      <meta name="picoled:current-page" content="home">
-      <meta name="picoled:nav-label" content="Home">
-    `;
-
     const App = (await import('./App.vue')).default;
     const page = markRaw(defineComponent({
       template: '<section class="page-stub">Page body</section>',
     }));
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [
+        {
+          path: '/',
+          component: page,
+          meta: {
+            pageId: 'home',
+            navRoot: 'root.home',
+            navLabel: 'Home',
+          },
+        },
+        {
+          path: '/settings',
+          component: page,
+          meta: {
+            pageId: 'settings',
+            navRoot: 'root.settings',
+            navLabel: 'Settings',
+          },
+        },
+      ],
+    });
+    await router.push('/');
+    await router.isReady();
 
     const wrapper = mount(App, {
-      props: {
-        page,
+      global: {
+        plugins: [router],
       },
     });
 
@@ -94,12 +114,6 @@ describe('App shell', () => {
   });
 
   it('renders the mobile dock and compact summary on phone layouts', async () => {
-    document.head.innerHTML = `
-      <meta name="picoled:nav-root" content="root.home">
-      <meta name="picoled:current-page" content="home">
-      <meta name="picoled:nav-label" content="Home">
-    `;
-
     shellStateMock.breakpoint.value = 'phone';
     shellStateMock.isPhone.value = true;
     shellStateMock.isDesktop.value = false;
@@ -108,10 +122,35 @@ describe('App shell', () => {
     const page = markRaw(defineComponent({
       template: '<section class="page-stub">Phone body</section>',
     }));
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [
+        {
+          path: '/',
+          component: page,
+          meta: {
+            pageId: 'home',
+            navRoot: 'root.home',
+            navLabel: 'Home',
+          },
+        },
+        {
+          path: '/settings',
+          component: page,
+          meta: {
+            pageId: 'settings',
+            navRoot: 'root.settings',
+            navLabel: 'Settings',
+          },
+        },
+      ],
+    });
+    await router.push('/');
+    await router.isReady();
 
     const wrapper = mount(App, {
-      props: {
-        page,
+      global: {
+        plugins: [router],
       },
     });
 

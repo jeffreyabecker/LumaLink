@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { RouterLink } from 'vue-router';
 
 import type { ShellNavigationEntry } from '@shell/navigation';
 import { getEntryHref } from '@shell/navigation';
@@ -17,7 +18,7 @@ const orderedEntries = computed(() => [...props.entries].sort((left, right) => l
 <template>
   <nav class="nav-rail" aria-label="Section navigation">
     <p class="nav-heading">{{ rootLabel }}</p>
-    <a
+    <RouterLink
       v-for="entry in orderedEntries"
       :key="entry.id"
       class="nav-link"
@@ -25,11 +26,11 @@ const orderedEntries = computed(() => [...props.entries].sort((left, right) => l
         'is-current': entry.id === currentPage,
         'is-pending': pendingPageId === entry.id,
       }"
-      :href="getEntryHref(entry)"
+      :to="getEntryHref(entry)"
       :aria-current="entry.id === currentPage ? 'page' : undefined"
     >
       {{ entry.label }}
-    </a>
+    </RouterLink>
   </nav>
 </template>
 

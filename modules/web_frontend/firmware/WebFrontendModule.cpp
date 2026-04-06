@@ -1,5 +1,8 @@
 #include "modules/web_frontend/firmware/WebFrontendModule.h"
 
+#include <string>
+#include <string_view>
+
 #include "platform/HttpServerAdvancedCompat.h"
 
 namespace PicoLED
@@ -9,6 +12,23 @@ namespace
 {
 
 constexpr uint16_t WebFrontendModuleRank = 12;
+
+bool shouldServeSpaFallback(std::string_view requestPath)
+{
+    if (requestPath.empty() || requestPath == "/")
+    {
+        return true;
+    }
+
+    if (requestPath.starts_with("/api/") || requestPath.starts_with("/ws/"))
+    {
+        return false;
+    }
+
+    const std::size_t lastSlash = requestPath.find_last_of('/');
+    const std::size_t lastDot = requestPath.find_last_of('.');
+    return lastDot == std::string_view::npos || (lastSlash != std::string_view::npos && lastDot < lastSlash);
+}
 
 } // namespace
 
@@ -73,6 +93,16 @@ bool WebFrontendModule::configureStaticServing()
                                                    {
                                                        builder.setRequestPathPrefixes("/", "/api/");
                                                        builder.setFilesystemContentRoot("/www");
+                                                       builder.setPathMapper(
+                                                           [](std::string_view requestPath)
+                                                           {
+                                                               if (shouldServeSpaFallback(requestPath))
+                                                               {
+                                                                   return std::string("/index.html");
+                                                               }
+
+                                                               return std::string(requestPath);
+                                                           });
                                                    }));
 
     return true;

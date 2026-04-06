@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { RouterLink } from 'vue-router';
+
 defineProps<{
   title: string;
   summary: string;
@@ -21,7 +23,7 @@ const emit = defineEmits<{
       </div>
 
       <div class="header-actions">
-        <a class="header-link" href="/settings/">Settings</a>
+        <RouterLink class="header-link" to="/settings">Settings</RouterLink>
         <button
           class="menu-button"
           type="button"

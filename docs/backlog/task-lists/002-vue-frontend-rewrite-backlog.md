@@ -11,7 +11,7 @@ Status legend:
 
 ## Implementation Status
 
-Current status: Phase 0 complete. Phase 1A complete. Phase 1B complete. Phase 1C ready.
+Current status: Phase 0 complete. Phase 1A complete. Phase 1B complete. Phase 1C complete. Phase 2 complete. Phase 3A ready.
 
 ## Scope
 
@@ -105,25 +105,25 @@ This backlog supersedes the following task lists whose scope is now subsumed by 
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| VUE-050 | todo | Manual smoke test: shell renders on desktop (nav rail, control strip, header, page slot) | VUE-049 | Visual confirmation on desktop viewport |
-| VUE-051 | todo | Manual smoke test: shell renders on tablet (control strip, compact dock, no nav rail) | VUE-049 | Visual confirmation on tablet viewport |
-| VUE-052 | todo | Manual smoke test: shell renders on phone (compact dock, compact header summary, no control strip, no nav rail) | VUE-049 | Visual confirmation on phone viewport |
-| VUE-053 | todo | Verify shell chrome hydration: power state, brightness, connection status, runtime status load from live API | VUE-049 | Chrome data populates from running device or native app |
-| VUE-054 | todo | Verify polling: shell refreshes chrome state every 15s; staleness warning appears after timeout | VUE-053 | Polling observable in dev tools; stale notification appears when API is unreachable |
-| VUE-055 | todo | Verify post-mutation refresh: power toggle and brightness commit trigger immediate chrome re-fetch | VUE-053 | State updates immediately after mutation |
+| VUE-050 | done | Manual smoke test: shell renders on desktop (nav rail, control strip, header, page slot) | VUE-049 | Visual confirmation on desktop viewport |
+| VUE-051 | done | Manual smoke test: shell renders on tablet (control strip, compact dock, no nav rail) | VUE-049 | Visual confirmation on tablet viewport |
+| VUE-052 | done | Manual smoke test: shell renders on phone (compact dock, compact header summary, no control strip, no nav rail) | VUE-049 | Visual confirmation on phone viewport |
+| VUE-053 | done | Verify shell chrome hydration: power state, brightness, connection status, runtime status load from live API | VUE-049 | Chrome data populates from running device or native app |
+| VUE-054 | done | Verify polling: shell refreshes chrome state every 15s; staleness warning appears after timeout | VUE-053 | Polling observable in dev tools; stale notification appears when API is unreachable |
+| VUE-055 | done | Verify post-mutation refresh: power toggle and brightness commit trigger immediate chrome re-fetch | VUE-053 | State updates immediately after mutation |
 
 ## Phase 2 — Shared Components
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| VUE-060 | todo | Implement `web/src/components/PrimaryDetailLayout.vue`: two-panel responsive layout with `#primary` and `#detail` named slots; desktop = side-by-side; tablet = stacked or collapsed primary; phone = single-panel with back navigation between list and detail | VUE-020, VUE-030 | Layout renders correctly on all breakpoints; slot content displayed in correct regions |
-| VUE-061 | todo | Implement `web/src/components/EmptyState.vue`: props `status` (loading/error/empty), `message` (string), optional `error` (string); loading = spinner, error = message + retry slot, empty = message + optional action slot | VUE-018 | Component renders correct variant for each status |
-| VUE-062 | todo | Implement `web/src/components/ActionGroup.vue`: flex-wrap button cluster; accepts default slot for action buttons; responsive: collapses gracefully on narrow viewports | VUE-018 | Buttons wrap correctly on narrow viewports; matches existing action-group UX rules |
-| VUE-063 | todo | Implement `web/src/components/DraftBadge.vue`: props `mode` (create/edit/null); renders "New draft" / "Saved" / "Editing" indicator with appropriate tone | VUE-018 | Badge renders correct text and tone for each mode |
-| VUE-064 | todo | Implement `web/src/composables/useApiClient.ts`: thin wrapper providing singleton API client instance from `@src/api` | VUE-022 | Composable returns typed API client; importable from any component or composable |
-| VUE-065 | todo | Implement `web/src/composables/usePageData.ts`: generic load-with-status composable; manages `status` (loading/ready/error), `error`, and `load()` pattern reusable across page composables | VUE-022 | Composable manages lifecycle correctly; status transitions verified in tests |
-| VUE-066 | todo | Unit tests for `PrimaryDetailLayout`, `EmptyState`, `ActionGroup`, `DraftBadge` | VUE-060 through VUE-063 | Tests pass with correct rendered output |
-| VUE-067 | todo | Unit tests for `useApiClient`, `usePageData` | VUE-064, VUE-065 | Tests pass with mocked API |
+| VUE-060 | done | Implement `web/src/components/PrimaryDetailLayout.vue`: two-panel responsive layout with `#primary` and `#detail` named slots; desktop = side-by-side; tablet = stacked or collapsed primary; phone = single-panel with back navigation between list and detail | VUE-020, VUE-030 | Layout renders correctly on all breakpoints; slot content displayed in correct regions |
+| VUE-061 | done | Implement `web/src/components/EmptyState.vue`: props `status` (loading/error/empty), `message` (string), optional `error` (string); loading = spinner, error = message + retry slot, empty = message + optional action slot | VUE-018 | Component renders correct variant for each status |
+| VUE-062 | done | Implement `web/src/components/ActionGroup.vue`: flex-wrap button cluster; accepts default slot for action buttons; responsive: collapses gracefully on narrow viewports | VUE-018 | Buttons wrap correctly on narrow viewports; matches existing action-group UX rules |
+| VUE-063 | done | Implement `web/src/components/DraftBadge.vue`: props `mode` (create/edit/null); renders "New draft" / "Saved" / "Editing" indicator with appropriate tone | VUE-018 | Badge renders correct text and tone for each mode |
+| VUE-064 | done | Implement `web/src/composables/useApiClient.ts`: thin wrapper providing singleton API client instance from `@src/api` | VUE-022 | Composable returns typed API client; importable from any component or composable |
+| VUE-065 | done | Implement `web/src/composables/usePageData.ts`: generic load-with-status composable; manages `status` (loading/ready/error), `error`, and `load()` pattern reusable across page composables | VUE-022 | Composable manages lifecycle correctly; status transitions verified in tests |
+| VUE-066 | done | Unit tests for `PrimaryDetailLayout`, `EmptyState`, `ActionGroup`, `DraftBadge` | VUE-060 through VUE-063 | Tests pass with correct rendered output |
+| VUE-067 | done | Unit tests for `useApiClient`, `usePageData` | VUE-064, VUE-065 | Tests pass with mocked API |
 
 ## Phase 3 — Settings Pages
 

@@ -1,4 +1,4 @@
-import { mount } from '@vue/test-utils';
+import { RouterLinkStub, mount } from '@vue/test-utils';
 import { nextTick } from 'vue';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -57,6 +57,11 @@ describe('AppHeader', () => {
       },
       slots: {
         default: '<div class="header-slot-stub">Slot body</div>',
+      },
+      global: {
+        stubs: {
+          RouterLink: RouterLinkStub,
+        },
       },
     });
 
@@ -136,10 +141,15 @@ describe('NavRail', () => {
           },
         ],
       },
+      global: {
+        stubs: {
+          RouterLink: RouterLinkStub,
+        },
+      },
     });
 
-    const link = wrapper.get('a');
-    expect(link.attributes('href')).toBe('/');
+    const link = wrapper.getComponent(RouterLinkStub);
+    expect(link.props('to')).toBe('/');
     expect(link.attributes('aria-current')).toBe('page');
     expect(wrapper.text()).toContain('Home');
   });
@@ -204,6 +214,11 @@ describe('MobileDock', () => {
         ],
       },
       attachTo: document.body,
+      global: {
+        stubs: {
+          RouterLink: RouterLinkStub,
+        },
+      },
     });
 
     expect(wrapper.text()).toContain('Runtime degraded');
@@ -258,10 +273,16 @@ describe('MobileDock', () => {
         currentPage: 'home',
         notifications: [],
       },
+      global: {
+        stubs: {
+          RouterLink: RouterLinkStub,
+        },
+      },
     });
 
     expect(wrapper.text()).toContain('Settings');
-    expect(wrapper.find('.dock-root-link[href="/settings/"]').exists()).toBe(true);
+    const rootLinks = wrapper.findAllComponents(RouterLinkStub);
+    expect(rootLinks.some((link) => link.props('to') === '/settings/')).toBe(true);
   });
 
   it('emits panel toggles, power, brightness, and escape-close actions', async () => {

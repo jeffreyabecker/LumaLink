@@ -1,37 +1,39 @@
 <script setup lang="ts">
 import { computed, type Component } from 'vue';
+import { RouterView } from 'vue-router';
 
 import AppHeader from '@shell/components/AppHeader.vue';
 import ControlStrip from '@shell/components/ControlStrip.vue';
 import MobileDock from '@shell/components/MobileDock.vue';
 import {
-  getCurrentPageIdentity,
   getEntriesForRoot,
   getRootById,
   roots,
 } from '@shell/navigation';
+import { router } from '@src/router';
 
 import { useShellState } from './composables/useShellState';
 
 const props = defineProps<{
-  page: Component;
+  page?: Component;
 }>();
 
 const shellState = useShellState();
 
-function readMetaContent(name: string)
-{
-  return document
-    .querySelector(`meta[name="${name}"]`)
-    ?.getAttribute('content')
-    ?.trim() ?? '';
-}
+const resolvedRoute = computed(() => {
+  const currentRoute = router.currentRoute.value;
+  if (currentRoute.matched.length > 0 || Object.keys(currentRoute.meta).length > 0)
+  {
+    return currentRoute;
+  }
 
-const pageIdentity = getCurrentPageIdentity();
-const currentRoot = computed(() => getRootById(shellState.navRoot.value || pageIdentity.navRoot));
-const currentEntries = computed(() => getEntriesForRoot(shellState.navRoot.value || pageIdentity.navRoot));
+  return router.resolve(globalThis.location?.pathname ?? '/');
+});
+
+const currentRoot = computed(() => getRootById(shellState.navRoot.value || String(resolvedRoute.value.meta.navRoot ?? '')));
+const currentEntries = computed(() => getEntriesForRoot(shellState.navRoot.value || String(resolvedRoute.value.meta.navRoot ?? '')));
 const navigationRoots = computed(() => [...roots].sort((left, right) => left.order - right.order));
-const pageTitle = computed(() => readMetaContent('picoled:nav-label') || currentRoot.value?.label || 'PicoLED');
+const pageTitle = computed(() => String(resolvedRoute.value.meta.navLabel ?? currentRoot.value?.label ?? 'PicoLED'));
 const authorityLabel = computed(() => shellState.overrideVisible.value ? shellState.overrideSummary.value : 'Local control');
 </script>
 
@@ -67,7 +69,8 @@ const authorityLabel = computed(() => shellState.overrideVisible.value ? shellSt
 
     <div class="shell-body">
       <main class="shell-main" aria-label="Page content">
-        <component :is="props.page" />
+        <component :is="props.page" v-if="props.page" />
+        <RouterView v-else />
       </main>
     </div>
 

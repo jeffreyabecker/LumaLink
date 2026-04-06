@@ -1,0 +1,54 @@
+import { createMemoryHistory, createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router';
+
+import HomePage from '@src/pages/HomePage.vue';
+import SettingsOverview from '@shell/pages/SettingsOverview.vue';
+
+const routes: RouteRecordRaw[] = [
+    {
+        path: '/',
+        component: HomePage,
+        meta: {
+            pageId: 'home',
+            navRoot: 'root.home',
+            navLabel: 'Home',
+            navOrder: 10,
+            title: 'PicoLED',
+        },
+    },
+    {
+        path: '/settings',
+        component: SettingsOverview,
+        meta: {
+            pageId: 'settings',
+            navRoot: 'root.settings',
+            navLabel: 'Settings',
+            navOrder: 10,
+            title: 'PicoLED - Settings',
+        },
+    },
+];
+
+function createHistory()
+{
+    if (typeof window === 'undefined' || typeof window.location === 'undefined')
+    {
+        return createMemoryHistory();
+    }
+
+    return createWebHistory();
+}
+
+export const router = createRouter({
+    history: createHistory(),
+    routes,
+});
+
+router.afterEach((to) => {
+    if (typeof document === 'undefined')
+    {
+        return;
+    }
+
+    const title = typeof to.meta.title === 'string' ? to.meta.title : 'PicoLED';
+    document.title = title;
+});

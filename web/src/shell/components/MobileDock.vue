@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { RouterLink } from 'vue-router';
 
 import type { ShellNotification } from '@shell/composables/useNotifications';
 import type { ShellNavigationEntry, ShellNavigationRoot } from '@shell/navigation';
@@ -116,28 +117,28 @@ onBeforeUnmount(() => {
 
       <nav v-else class="dock-panel-body dock-nav" aria-label="Menu navigation">
         <div class="dock-root-links">
-          <a
+          <RouterLink
             v-for="root in orderedRoots"
             :key="root.id"
             class="dock-root-link"
             :class="{ 'is-current': root.id === currentRootId }"
-            :href="getRootHref(root)"
+            :to="getRootHref(root)"
             :aria-current="root.id === currentRootId ? 'page' : undefined"
           >
             {{ root.label }}
-          </a>
+          </RouterLink>
         </div>
 
-        <a
+        <RouterLink
           v-for="entry in orderedEntries"
           :key="entry.id"
           class="dock-nav-link"
           :class="{ 'is-current': entry.id === currentPage }"
-          :href="getEntryHref(entry)"
+          :to="getEntryHref(entry)"
           :aria-current="entry.id === currentPage ? 'page' : undefined"
         >
           {{ entry.label }}
-        </a>
+        </RouterLink>
       </nav>
     </section>
 
