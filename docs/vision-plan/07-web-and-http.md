@@ -136,6 +136,12 @@ Preset note:
 | `POST` | `/api/state` | Update LED state |
 | `GET` | `/api/effects` | List of effects with full metadata |
 | `GET` | `/api/palettes` | List of palettes |
+| `GET` | `/api/palettes/library` | List persisted stopped-palette library records |
+| `GET` | `/api/palettes/library/item` | Read one persisted stopped palette by id |
+| `PUT` | `/api/palettes/library/item` | Create or update one persisted stopped palette |
+| `DELETE` | `/api/palettes/library/item` | Remove one persisted stopped palette |
+| `GET` | `/api/palettes/curation/homepage` | Read homepage palette curation ids |
+| `PUT` | `/api/palettes/curation/homepage` | Replace homepage palette curation ids |
 | `GET` | `/api/presets/keys` | List persisted preset-store keys |
 | `GET` | `/api/presets/value` | Read a preset-store value by key |
 | `PUT` | `/api/presets/value` | Create or update a preset-store value |

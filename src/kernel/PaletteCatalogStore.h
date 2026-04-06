@@ -1,5 +1,6 @@
 #pragma once
 
+#include <optional>
 #include <span>
 #include <cstdint>
 #include <cstddef>
@@ -8,16 +9,27 @@
 #include <unordered_map>
 #include <vector>
 
+#include "platform/IFileSystem.h"
 #include "render/PaletteDefinitions.h"
 #include "render/RuntimePaletteTypes.h"
 
 namespace PicoLED
 {
 
+struct StoppedPaletteRecord
+{
+    std::string id;
+    std::string displayName;
+    std::string stops;
+
+    [[nodiscard]] bool operator==(const StoppedPaletteRecord& other) const = default;
+};
+
 class PaletteCatalogStore
 {
   public:
     PaletteCatalogStore();
+    explicit PaletteCatalogStore(IFileSystem& filesystem);
     ~PaletteCatalogStore();
 
     bool begin();
@@ -25,19 +37,47 @@ class PaletteCatalogStore
     [[nodiscard]] std::span<const PaletteCatalogEntry> palettes() const;
     [[nodiscard]] const PaletteCatalogEntry* findPalette(std::string_view paletteId) const;
     [[nodiscard]] uint64_t catalogVersion() const;
+    [[nodiscard]] uint64_t libraryVersion() const;
+    [[nodiscard]] std::span<const StoppedPaletteRecord> stoppedPalettes() const;
+    [[nodiscard]] const StoppedPaletteRecord* findStoppedPalette(std::string_view paletteId) const;
+    [[nodiscard]] std::span<const std::string> homepagePaletteIds() const;
     [[nodiscard]] RuntimePaletteHandle createPalette(std::string_view source) const;
     bool registerPalette(std::string id, std::string displayName,
                          std::vector<Render::EffectParameterDescriptor> parameters, RuntimePaletteFactory factory);
+    bool upsertStoppedPalette(std::string id, std::string displayName, std::string stops);
+    bool removeStoppedPalette(std::string_view paletteId);
+    bool setHomepagePaletteIds(std::vector<std::string> paletteIds);
 
   private:
+    [[nodiscard]] static std::optional<std::string> validateStoppedPaletteId(std::string_view id);
+    [[nodiscard]] static std::optional<std::string> validateStoppedPaletteDisplayName(std::string_view displayName);
+    [[nodiscard]] static std::optional<std::string> validateStoppedPaletteStops(std::string_view stops);
+    [[nodiscard]] static std::string normalizePath(std::string_view path);
+    [[nodiscard]] static std::string relativeListedPath(std::string_view rootPath, std::string_view entryPath);
+    [[nodiscard]] static std::string documentPathFor(std::string_view rootPath, std::string_view key);
+    [[nodiscard]] bool ensureDirectory(std::string_view directoryPath) const;
+    [[nodiscard]] bool ensureParentDirectory(std::string_view filePath) const;
+    [[nodiscard]] bool loadStoppedPalettes();
+    [[nodiscard]] bool loadHomepageCuration();
+    [[nodiscard]] bool writeStoppedPaletteDocument(const StoppedPaletteRecord& record) const;
+    [[nodiscard]] bool writeHomepageCurationDocument(const std::vector<std::string>& paletteIds) const;
+    void rebuildVisibleCatalog();
+    void sortStoppedPalettes();
+    void normalizeHomepagePaletteIds(std::vector<std::string>& paletteIds) const;
+    [[nodiscard]] bool paletteIdExists(std::string_view paletteId) const;
     [[nodiscard]] bool registerPaletteInternal(std::string id, std::string displayName,
                                                std::vector<Render::EffectParameterDescriptor> parameters,
                                                RuntimePaletteFactory factory);
     [[nodiscard]] RuntimePaletteHandle createRegisteredPalette(std::string_view paletteId) const;
 
+    IFileSystem* filesystem_ = nullptr;
+    std::vector<PaletteCatalogEntry> registeredPalettes_{};
+    std::vector<StoppedPaletteRecord> stoppedPalettes_{};
+    std::vector<std::string> homepagePaletteIds_{};
     std::vector<PaletteCatalogEntry> palettes_{};
     std::unordered_map<std::string, RuntimePaletteFactory> paletteFactoryById_{};
     uint64_t catalogVersion_ = 0;
+    uint64_t libraryVersion_ = 0;
     bool initialized_ = false;
 };
 

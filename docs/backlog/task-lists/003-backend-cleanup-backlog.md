@@ -108,18 +108,27 @@ Phase D outcome:
 |---|---|---|---|---|
 | HTTP-SVC-13 | todo | Define the compiler-flag contract for including or excluding backend OpenAPI work and document the intended default behavior by build context | HTTP-SVC-11 | The repo has one agreed macro or compiler constant name, one default policy for development versus production-oriented builds, and one documented rule for which backend OpenAPI responsibilities the flag controls |
 | HTTP-SVC-14 | todo | Refactor OpenAPI backend registration and serving paths so they can be compiled out cleanly when the flag is disabled | HTTP-SVC-13 | The codebase can build without OpenAPI route registration, document generation, or related serving code when the flag is off, without leaving dead wiring or broken controller dependencies |
-| HTTP-SVC-15 | todo | Update build configuration and startup wiring so production-oriented firmware environments can disable OpenAPI work without ad hoc source edits | HTTP-SVC-13, HTTP-SVC-14 | The relevant PlatformIO environment or shared build configuration can disable backend OpenAPI work through a compiler flag following the project macro convention, and the runtime wiring remains explicit |
+| HTTP-SVC-15 | todo | Update build configuration and startup wiring so production-oriented firmware environments can disable OpenAPI work without ad hoc source edits | HTTP-SVC-13, HTTP-SVC-14 | The relevant PlatformIO environment or shared build configuration can disable backend OpenAPI work through a compiler flag following the project macro convention, andE the runtime wiring remains explicit |
 | HTTP-SVC-16 | todo | Add or update tests and docs to prove the backend still behaves correctly with OpenAPI both enabled and disabled | HTTP-SVC-14, HTTP-SVC-15 | There is enough coverage and documentation to show that HTTP APIs continue to work when OpenAPI is compiled out, and that developer-oriented builds still expose the expected OpenAPI behavior when enabled |
 
 ## Phase E - Make PaletteCatalogStore A Real Filesystem-Backed Manager
 
+Phase E progress:
+
+- `HTTP-SVC-17` is now defined around a manager-owned stopped-palette record under `preset-store/palettes/stops/<palette-id>` and a separate homepage-curation document under `preset-store/palettes/curation/homepage`.
+- `PaletteCatalogStore` is the agreed owner for loading, validation, migration, cached state, and persisted writes for that library data.
+- `HTTP-SVC-18` now lands that ownership in code: `PaletteCatalogStore` loads persisted stopped-palette records and homepage curation during `begin()`, tracks library state separately from catalog state, and persists stopped-palette writes back through the filesystem-backed preset-store path.
+- `HTTP-SVC-19` is intentionally deferred as redundant because `PaletteCatalogStore` already exposes a transport-neutral manager API and the HTTP adapter now calls it directly.
+- `HTTP-SVC-20` now adds direct HTTP palette-library CRUD and homepage-curation routes over `PaletteCatalogStore` without introducing another backend wrapper seam.
+- `HTTP-SVC-21` now covers manager persistence reload, homepage-curation reload, and HTTP-visible invalid-request plus restart-reload behavior for the palette-library routes.
+
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| HTTP-SVC-17 | todo | Define the persisted document model and ownership rules for stopped-palette library records and homepage curation state | HTTP-SVC-10 | The repo has one agreed persisted shape for stopped-palette records, one clear rule for how homepage-visible palette curation is stored, and one owner responsible for loading, validation, migration, and writes |
-| HTTP-SVC-18 | todo | Refactor `PaletteCatalogStore` into a real manager-style class backed by filesystem persistence rather than a startup-only catalog surface | HTTP-SVC-17 | `PaletteCatalogStore` or its renamed successor owns begin-time loading, cached mutable library state, persisted writes, state versioning, and manager-local validation for the stopped-palette library |
-| HTTP-SVC-19 | todo | Expose palette library CRUD operations and homepage curation queries or mutations through a transport-neutral manager or control seam | HTTP-SVC-18 | The backend can create, read, update, delete, and curate stopped-palette records without routing those semantics through HTTP-local wrappers |
-| HTTP-SVC-20 | todo | Add HTTP APIs and adapter wiring for palette library CRUD and homepage curation | HTTP-SVC-19 | The `http` module exposes explicit palette-management routes for library CRUD and homepage-visibility curation while remaining a thin adapter over the shared manager seam |
-| HTTP-SVC-21 | todo | Add persistence, manager, and HTTP tests for stopped-palette CRUD, curation, and restart reload behavior | HTTP-SVC-18, HTTP-SVC-20 | Native and adapter-level tests prove palette records persist correctly, homepage curation survives restart, and outward API behavior remains stable |
+| HTTP-SVC-17 | done | Define the persisted document model and ownership rules for stopped-palette library records and homepage curation state | HTTP-SVC-10 | The repo has one agreed persisted shape for stopped-palette records, one clear rule for how homepage-visible palette curation is stored, and one owner responsible for loading, validation, migration, and writes |
+| HTTP-SVC-18 | done | Refactor `PaletteCatalogStore` into a real manager-style class backed by filesystem persistence rather than a startup-only catalog surface | HTTP-SVC-17 | `PaletteCatalogStore` or its renamed successor owns begin-time loading, cached mutable library state, persisted writes, state versioning, and manager-local validation for the stopped-palette library |
+| HTTP-SVC-19 | deferred | Expose palette library CRUD operations and homepage curation queries or mutations through a transport-neutral manager or control seam | HTTP-SVC-18 | Deferred because `PaletteCatalogStore` itself now provides the transport-neutral manager API and a separate seam would only duplicate that surface |
+| HTTP-SVC-20 | done | Add HTTP APIs and adapter wiring for palette library CRUD and homepage curation | HTTP-SVC-18 | The `http` module exposes explicit palette-management routes for library CRUD and homepage-visibility curation while remaining a thin adapter over `PaletteCatalogStore` |
+| HTTP-SVC-21 | done | Add persistence, manager, and HTTP tests for stopped-palette CRUD, curation, and restart reload behavior | HTTP-SVC-18, HTTP-SVC-20 | Native and adapter-level tests prove palette records persist correctly, homepage curation survives restart, and outward API behavior remains stable |
 
 ## Phase F - Add SceneManager And Scene Application Flow
 

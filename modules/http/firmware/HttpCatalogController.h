@@ -11,17 +11,23 @@ namespace PicoLED
 class HttpCatalogController
 {
   public:
-    HttpCatalogController(const EffectManager& effectManager, const PaletteCatalogStore& paletteCatalogStore);
+    HttpCatalogController(const EffectManager& effectManager, PaletteCatalogStore& paletteCatalogStore);
 
     [[nodiscard]] HttpServerAdvanced::HandlerResult getEffects() const;
     [[nodiscard]] HttpServerAdvanced::HandlerResult getPalettes() const;
+    [[nodiscard]] HttpServerAdvanced::HandlerResult listStoppedPalettes() const;
+    [[nodiscard]] HttpServerAdvanced::HandlerResult getStoppedPalette(std::string_view paletteId) const;
+    [[nodiscard]] HttpServerAdvanced::HandlerResult upsertStoppedPalette(JsonDocument&& body) const;
+    [[nodiscard]] HttpServerAdvanced::HandlerResult removeStoppedPalette(std::string_view paletteId) const;
+    [[nodiscard]] HttpServerAdvanced::HandlerResult getHomepagePaletteIds() const;
+    [[nodiscard]] HttpServerAdvanced::HandlerResult setHomepagePaletteIds(JsonDocument&& body) const;
 
     [[nodiscard]] bool registerRoutes(HttpServerConfig& httpConfig);
     [[nodiscard]] bool registerOpenApi(IHttpOpenApiAccessor* accessor) const;
 
   private:
     const EffectManager& effectManager_;
-    const PaletteCatalogStore& paletteCatalogStore_;
+    PaletteCatalogStore& paletteCatalogStore_;
 };
 
 } // namespace PicoLED

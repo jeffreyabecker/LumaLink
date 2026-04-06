@@ -190,6 +190,45 @@ void test_http_catalog_and_preset_routes_expose_expected_shapes()
     JsonObjectConst palettesRoot = parseResponseRoot(palettes, palettesJson);
     TEST_ASSERT_TRUE(palettesRoot["palettes"].is<JsonArrayConst>());
 
+    const HttpResponse paletteLibrary = captureResponse(ActiveFixture->catalogController().listStoppedPalettes());
+    TEST_ASSERT_EQUAL_INT(200, paletteLibrary.statusCode);
+    JsonDocument paletteLibraryJson;
+    JsonObjectConst paletteLibraryRoot = parseResponseRoot(paletteLibrary, paletteLibraryJson);
+    TEST_ASSERT_TRUE(paletteLibraryRoot["palettes"].is<JsonArrayConst>());
+
+    JsonDocument palettePutBody;
+    palettePutBody["id"] = "custom-dawn";
+    palettePutBody["displayName"] = "Custom Dawn";
+    palettePutBody["stops"] = "0,010203|255,FDFCFB";
+    const HttpResponse palettePut =
+        captureResponse(ActiveFixture->catalogController().upsertStoppedPalette(std::move(palettePutBody)));
+    TEST_ASSERT_EQUAL_INT(200, palettePut.statusCode);
+
+    const HttpResponse paletteGet = captureResponse(ActiveFixture->catalogController().getStoppedPalette("custom-dawn"));
+    TEST_ASSERT_EQUAL_INT(200, paletteGet.statusCode);
+    JsonDocument paletteGetJson;
+    JsonObjectConst paletteGetRoot = parseResponseRoot(paletteGet, paletteGetJson);
+    TEST_ASSERT_EQUAL_STRING("Custom Dawn", paletteGetRoot["palette"]["displayName"] | "");
+
+    JsonDocument homepagePutBody;
+    JsonArray homepageIds = homepagePutBody["paletteIds"].to<JsonArray>();
+    homepageIds.add("custom-dawn");
+    homepageIds.add("lw.rainbow");
+    const HttpResponse homepagePut =
+        captureResponse(ActiveFixture->catalogController().setHomepagePaletteIds(std::move(homepagePutBody)));
+    TEST_ASSERT_EQUAL_INT(200, homepagePut.statusCode);
+    JsonDocument homepagePutJson;
+    JsonObjectConst homepagePutRoot = parseResponseRoot(homepagePut, homepagePutJson);
+    TEST_ASSERT_EQUAL_STRING("custom-dawn", homepagePutRoot["paletteIds"][0] | "");
+
+    const HttpResponse paletteRemove =
+        captureResponse(ActiveFixture->catalogController().removeStoppedPalette("custom-dawn"));
+    TEST_ASSERT_EQUAL_INT(200, paletteRemove.statusCode);
+
+    const HttpResponse paletteRemoveMissing =
+        captureResponse(ActiveFixture->catalogController().removeStoppedPalette("custom-dawn"));
+    TEST_ASSERT_EQUAL_INT(404, paletteRemoveMissing.statusCode);
+
     JsonDocument putBody;
     putBody["key"] = "rooms/living/movie-night";
     putBody["value"] = R"json({"scene":"movie-night"})json";
@@ -209,6 +248,93 @@ void test_http_catalog_and_preset_routes_expose_expected_shapes()
     const HttpResponse removeMissing =
         captureResponse(ActiveFixture->presetController().removeValue("rooms/living/movie-night"));
     TEST_ASSERT_EQUAL_INT(404, removeMissing.statusCode);
+}
+
+void test_http_palette_library_routes_reject_invalid_requests()
+{
+    const HttpResponse missingPaletteId = captureResponse(ActiveFixture->catalogController().getStoppedPalette(""));
+    TEST_ASSERT_EQUAL_INT(400, missingPaletteId.statusCode);
+
+    JsonDocument missingFieldsBody;
+    missingFieldsBody["displayName"] = "Missing Id";
+    missingFieldsBody["stops"] = "0,010203|255,FDFCFB";
+    const HttpResponse missingFields =
+        captureResponse(ActiveFixture->catalogController().upsertStoppedPalette(std::move(missingFieldsBody)));
+    TEST_ASSERT_EQUAL_INT(400, missingFields.statusCode);
+
+    JsonDocument invalidHomepageBody;
+    JsonArray invalidHomepageIds = invalidHomepageBody["paletteIds"].to<JsonArray>();
+    invalidHomepageIds.add("lw.rainbow");
+    invalidHomepageIds.add(17);
+    const HttpResponse invalidHomepage =
+        captureResponse(ActiveFixture->catalogController().setHomepagePaletteIds(std::move(invalidHomepageBody)));
+    TEST_ASSERT_EQUAL_INT(400, invalidHomepage.statusCode);
+
+    const HttpResponse missingDelete = captureResponse(ActiveFixture->catalogController().removeStoppedPalette("missing"));
+    TEST_ASSERT_EQUAL_INT(404, missingDelete.statusCode);
+}
+
+void test_http_palette_library_routes_reload_persisted_state_across_app_restart()
+{
+    HostFsFixture hostFs;
+    Logger logger;
+    logger.setSink(PicoLED::nilLogSink);
+    HttpNonRenderingTestFixture::RuntimeControlStub runtimeControl;
+
+    TEST_ASSERT_TRUE(hostFs.filesystem().mkdir(hostFs.configRoot()));
+
+    {
+        App app(AppDependencies{.logger = logger,
+                                .filesystem = hostFs.filesystem(),
+                                .configPath = hostFs.configRoot().c_str(),
+                                .runtimeControl = &runtimeControl});
+        app.setUp();
+        HttpCatalogController catalogController(app.effects(), app.palettes());
+
+        JsonDocument paletteBody;
+        paletteBody["id"] = "custom-dawn";
+        paletteBody["displayName"] = "Custom Dawn";
+        paletteBody["stops"] = "0,010203|255,FDFCFB";
+        const HttpResponse palettePut = captureResponse(catalogController.upsertStoppedPalette(std::move(paletteBody)));
+        TEST_ASSERT_EQUAL_INT(200, palettePut.statusCode);
+
+        JsonDocument homepageBody;
+        JsonArray homepageIds = homepageBody["paletteIds"].to<JsonArray>();
+        homepageIds.add("custom-dawn");
+        homepageIds.add("lw.rainbow");
+        const HttpResponse homepagePut =
+            captureResponse(catalogController.setHomepagePaletteIds(std::move(homepageBody)));
+        TEST_ASSERT_EQUAL_INT(200, homepagePut.statusCode);
+    }
+
+    {
+        App reloadedApp(AppDependencies{.logger = logger,
+                                        .filesystem = hostFs.filesystem(),
+                                        .configPath = hostFs.configRoot().c_str(),
+                                        .runtimeControl = &runtimeControl});
+        reloadedApp.setUp();
+        HttpCatalogController reloadedCatalogController(reloadedApp.effects(), reloadedApp.palettes());
+
+        const HttpResponse paletteGet = captureResponse(reloadedCatalogController.getStoppedPalette("custom-dawn"));
+        TEST_ASSERT_EQUAL_INT(200, paletteGet.statusCode);
+        JsonDocument paletteGetJson;
+        JsonObjectConst paletteGetRoot = parseResponseRoot(paletteGet, paletteGetJson);
+        TEST_ASSERT_EQUAL_STRING("Custom Dawn", paletteGetRoot["palette"]["displayName"] | "");
+        TEST_ASSERT_EQUAL_STRING("0,010203|255,FDFCFB", paletteGetRoot["palette"]["stops"] | "");
+
+        const HttpResponse homepageGet = captureResponse(reloadedCatalogController.getHomepagePaletteIds());
+        TEST_ASSERT_EQUAL_INT(200, homepageGet.statusCode);
+        JsonDocument homepageGetJson;
+        JsonObjectConst homepageGetRoot = parseResponseRoot(homepageGet, homepageGetJson);
+        TEST_ASSERT_EQUAL_STRING("custom-dawn", homepageGetRoot["paletteIds"][0] | "");
+        TEST_ASSERT_EQUAL_STRING("lw.rainbow", homepageGetRoot["paletteIds"][1] | "");
+
+        const HttpResponse libraryList = captureResponse(reloadedCatalogController.listStoppedPalettes());
+        TEST_ASSERT_EQUAL_INT(200, libraryList.statusCode);
+        JsonDocument libraryListJson;
+        JsonObjectConst libraryListRoot = parseResponseRoot(libraryList, libraryListJson);
+        TEST_ASSERT_EQUAL_STRING("custom-dawn", libraryListRoot["palettes"][0]["id"] | "");
+    }
 }
 
 void test_http_openapi_route_returns_emitted_contract_document()
@@ -283,6 +409,12 @@ void test_non_rendering_openapi_registrations_cover_all_routes()
     assertPathMethodRegistered(paths, "/api/system/hardware", "get");
     assertPathMethodRegistered(paths, "/api/effects", "get");
     assertPathMethodRegistered(paths, "/api/palettes", "get");
+    assertPathMethodRegistered(paths, "/api/palettes/library", "get");
+    assertPathMethodRegistered(paths, "/api/palettes/library/item", "get");
+    assertPathMethodRegistered(paths, "/api/palettes/library/item", "put");
+    assertPathMethodRegistered(paths, "/api/palettes/library/item", "delete");
+    assertPathMethodRegistered(paths, "/api/palettes/curation/homepage", "get");
+    assertPathMethodRegistered(paths, "/api/palettes/curation/homepage", "put");
     assertPathMethodRegistered(paths, "/api/presets/keys", "get");
     assertPathMethodRegistered(paths, "/api/presets/value", "get");
     assertPathMethodRegistered(paths, "/api/presets/value", "put");
@@ -306,8 +438,14 @@ void test_non_rendering_openapi_registrations_cover_all_routes()
         "#/components/schemas/PresetMutationRequest",
         paths["/api/presets/value"]["put"]["requestBody"]["content"]["application/json"]["schema"]["$ref"] | "");
     TEST_ASSERT_EQUAL_STRING(
+        "#/components/schemas/StoppedPaletteMutationRequest",
+        paths["/api/palettes/library/item"]["put"]["requestBody"]["content"]["application/json"]["schema"]["$ref"] | "");
+    TEST_ASSERT_EQUAL_STRING(
         "#/components/schemas/PresetMutationResponse",
         paths["/api/presets/value"]["put"]["responses"]["200"]["content"]["application/json"]["schema"]["$ref"] | "");
+    TEST_ASSERT_EQUAL_STRING(
+        "#/components/schemas/HomepagePaletteCurationResponse",
+        paths["/api/palettes/curation/homepage"]["put"]["responses"]["200"]["content"]["application/json"]["schema"]["$ref"] | "");
 }
 
 static int runUnitySuite()
@@ -315,6 +453,8 @@ static int runUnitySuite()
     UNITY_BEGIN();
     RUN_TEST(test_http_system_global_light_routes_return_committed_snapshot_and_accept_idempotent_writes);
     RUN_TEST(test_http_catalog_and_preset_routes_expose_expected_shapes);
+    RUN_TEST(test_http_palette_library_routes_reject_invalid_requests);
+    RUN_TEST(test_http_palette_library_routes_reload_persisted_state_across_app_restart);
     RUN_TEST(test_http_openapi_route_returns_emitted_contract_document);
     RUN_TEST(test_http_openapi_accessor_merges_methods_and_components_into_composed_document);
     RUN_TEST(test_non_rendering_openapi_registrations_cover_all_routes);

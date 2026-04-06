@@ -10,14 +10,28 @@ namespace
 {
 
 using HttpRequestContext = httpadv::v1::core::HttpRequestContext;
+using RouteParameters = httpadv::v1::handlers::RouteParameters;
 using GetWithoutParams = HttpServerAdvanced::GetRequest::InvocationWithoutParams;
+using JsonWithoutParams = HttpServerAdvanced::Json::InvocationWithoutParams;
 
 using namespace HttpCommonSerialization;
 
+[[nodiscard]] std::string queryValue(const HttpRequestContext& context, const std::string_view key)
+{
+    const std::optional<std::string> value = context.uriView().queryView().get(std::string(key));
+    return value.value_or(std::string{});
+}
+
+void writeStoppedPaletteRecord(JsonObject json, const StoppedPaletteRecord& record)
+{
+    json["id"] = record.id;
+    json["displayName"] = record.displayName;
+    json["stops"] = record.stops;
+}
+
 } // namespace
 
-HttpCatalogController::HttpCatalogController(const EffectManager& effectManager,
-                                             const PaletteCatalogStore& paletteCatalogStore)
+HttpCatalogController::HttpCatalogController(const EffectManager& effectManager, PaletteCatalogStore& paletteCatalogStore)
     : effectManager_(effectManager), paletteCatalogStore_(paletteCatalogStore)
 {
 }
@@ -75,6 +89,150 @@ HttpServerAdvanced::HandlerResult HttpCatalogController::getPalettes() const
     return jsonResponse(HttpServerAdvanced::HttpStatus::Ok(), std::move(response));
 }
 
+HttpServerAdvanced::HandlerResult HttpCatalogController::listStoppedPalettes() const
+{
+    JsonDocument response;
+    JsonObject root = response.to<JsonObject>();
+    root["schemaVersion"] = HttpApiSchemaVersion;
+    root["stateVersion"] = paletteCatalogStore_.libraryVersion();
+
+    JsonArray palettes = root["palettes"].to<JsonArray>();
+    for (const StoppedPaletteRecord& record : paletteCatalogStore_.stoppedPalettes())
+    {
+        JsonObject palette = palettes.add<JsonObject>();
+        writeStoppedPaletteRecord(palette, record);
+    }
+
+    return jsonResponse(HttpServerAdvanced::HttpStatus::Ok(), std::move(response));
+}
+
+HttpServerAdvanced::HandlerResult HttpCatalogController::getStoppedPalette(std::string_view paletteId) const
+{
+    if (paletteId.empty())
+    {
+        return problemResponse(HttpServerAdvanced::HttpStatus::BadRequest(), "invalid_request",
+                               "Query parameter 'paletteId' is required");
+    }
+
+    const StoppedPaletteRecord* record = paletteCatalogStore_.findStoppedPalette(paletteId);
+    if (record == nullptr)
+    {
+        return problemResponse(HttpServerAdvanced::HttpStatus::NotFound(), "not_found", "Stopped palette was not found");
+    }
+
+    JsonDocument response;
+    JsonObject root = response.to<JsonObject>();
+    root["schemaVersion"] = HttpApiSchemaVersion;
+    root["stateVersion"] = paletteCatalogStore_.libraryVersion();
+    writeStoppedPaletteRecord(root["palette"].to<JsonObject>(), *record);
+    return jsonResponse(HttpServerAdvanced::HttpStatus::Ok(), std::move(response));
+}
+
+HttpServerAdvanced::HandlerResult HttpCatalogController::upsertStoppedPalette(JsonDocument&& body) const
+{
+    const std::string id = body["id"] | "";
+    const std::string displayName = body["displayName"] | "";
+    const std::string stops = body["stops"] | "";
+    if (id.empty() || displayName.empty() || stops.empty())
+    {
+        return problemResponse(HttpServerAdvanced::HttpStatus::BadRequest(), "invalid_request",
+                               "Fields 'id', 'displayName', and 'stops' are required");
+    }
+
+    if (!paletteCatalogStore_.upsertStoppedPalette(id, displayName, stops))
+    {
+        return problemResponse(HttpServerAdvanced::HttpStatus::Conflict(), "conflict",
+                               "Stopped palette could not be persisted");
+    }
+
+    JsonDocument response;
+    JsonObject root = response.to<JsonObject>();
+    root["schemaVersion"] = HttpApiSchemaVersion;
+    root["stateVersion"] = paletteCatalogStore_.libraryVersion();
+    root["paletteId"] = id;
+    return jsonResponse(HttpServerAdvanced::HttpStatus::Ok(), std::move(response));
+}
+
+HttpServerAdvanced::HandlerResult HttpCatalogController::removeStoppedPalette(std::string_view paletteId) const
+{
+    if (paletteId.empty())
+    {
+        return problemResponse(HttpServerAdvanced::HttpStatus::BadRequest(), "invalid_request",
+                               "Query parameter 'paletteId' is required");
+    }
+
+    if (paletteCatalogStore_.findStoppedPalette(paletteId) == nullptr)
+    {
+        return problemResponse(HttpServerAdvanced::HttpStatus::NotFound(), "not_found", "Stopped palette was not found");
+    }
+
+    if (!paletteCatalogStore_.removeStoppedPalette(paletteId))
+    {
+        return problemResponse(HttpServerAdvanced::HttpStatus::Conflict(), "conflict",
+                               "Stopped palette could not be removed");
+    }
+
+    JsonDocument response;
+    JsonObject root = response.to<JsonObject>();
+    root["schemaVersion"] = HttpApiSchemaVersion;
+    root["stateVersion"] = paletteCatalogStore_.libraryVersion();
+    root["paletteId"] = std::string(paletteId);
+    return jsonResponse(HttpServerAdvanced::HttpStatus::Ok(), std::move(response));
+}
+
+HttpServerAdvanced::HandlerResult HttpCatalogController::getHomepagePaletteIds() const
+{
+    JsonDocument response;
+    JsonObject root = response.to<JsonObject>();
+    root["schemaVersion"] = HttpApiSchemaVersion;
+    root["stateVersion"] = paletteCatalogStore_.libraryVersion();
+    JsonArray paletteIds = root["paletteIds"].to<JsonArray>();
+    for (const std::string& paletteId : paletteCatalogStore_.homepagePaletteIds())
+    {
+        paletteIds.add(paletteId);
+    }
+
+    return jsonResponse(HttpServerAdvanced::HttpStatus::Ok(), std::move(response));
+}
+
+HttpServerAdvanced::HandlerResult HttpCatalogController::setHomepagePaletteIds(JsonDocument&& body) const
+{
+    if (!body["paletteIds"].is<JsonArrayConst>())
+    {
+        return problemResponse(HttpServerAdvanced::HttpStatus::BadRequest(), "invalid_request",
+                               "Field 'paletteIds' must be an array");
+    }
+
+    std::vector<std::string> paletteIds;
+    JsonArrayConst inputIds = body["paletteIds"].as<JsonArrayConst>();
+    paletteIds.reserve(inputIds.size());
+    for (JsonVariantConst value : inputIds)
+    {
+        if (!value.is<const char*>())
+        {
+            return problemResponse(HttpServerAdvanced::HttpStatus::BadRequest(), "invalid_request",
+                                   "Field 'paletteIds' must contain only strings");
+        }
+
+        const char* paletteId = value | "";
+        if (paletteId[0] == '\0')
+        {
+            return problemResponse(HttpServerAdvanced::HttpStatus::BadRequest(), "invalid_request",
+                                   "Field 'paletteIds' must not contain empty ids");
+        }
+
+        paletteIds.push_back(std::string(paletteId));
+    }
+
+    if (!paletteCatalogStore_.setHomepagePaletteIds(std::move(paletteIds)))
+    {
+        return problemResponse(HttpServerAdvanced::HttpStatus::Conflict(), "conflict",
+                               "Homepage palette curation could not be persisted");
+    }
+
+    return getHomepagePaletteIds();
+}
+
 bool HttpCatalogController::registerRoutes(HttpServerConfig& httpConfig)
 {
     httpConfig
@@ -86,6 +244,42 @@ bool HttpCatalogController::registerRoutes(HttpServerConfig& httpConfig)
         .on<HttpServerAdvanced::GetRequest>("/api/palettes",
                                             GetWithoutParams([this](HttpRequestContext&) { return getPalettes(); }))
         .allowMethods("GET");
+
+    httpConfig
+        .on<HttpServerAdvanced::GetRequest>("/api/palettes/library",
+                                            GetWithoutParams([this](HttpRequestContext&) { return listStoppedPalettes(); }))
+        .allowMethods("GET");
+
+    httpConfig
+        .on<HttpServerAdvanced::GetRequest>("/api/palettes/library/item",
+                                            [this](HttpRequestContext& context, RouteParameters&&)
+                                            { return getStoppedPalette(queryValue(context, "paletteId")); })
+        .allowMethods("GET");
+
+    httpConfig
+        .on<HttpServerAdvanced::Json>(
+            "/api/palettes/library/item",
+            JsonWithoutParams([this](HttpRequestContext&, JsonDocument&& body)
+                              { return upsertStoppedPalette(std::move(body)); }))
+        .allowMethods("PUT");
+
+    httpConfig
+        .on<HttpServerAdvanced::GetRequest>("/api/palettes/library/item",
+                                            [this](HttpRequestContext& context, RouteParameters&&)
+                                            { return removeStoppedPalette(queryValue(context, "paletteId")); })
+        .allowMethods("DELETE");
+
+    httpConfig
+        .on<HttpServerAdvanced::GetRequest>("/api/palettes/curation/homepage",
+                                            GetWithoutParams([this](HttpRequestContext&) { return getHomepagePaletteIds(); }))
+        .allowMethods("GET");
+
+    httpConfig
+        .on<HttpServerAdvanced::Json>(
+            "/api/palettes/curation/homepage",
+            JsonWithoutParams([this](HttpRequestContext&, JsonDocument&& body)
+                              { return setHomepagePaletteIds(std::move(body)); }))
+        .allowMethods("PUT");
 
     return true;
 }
@@ -114,9 +308,77 @@ bool HttpCatalogController::registerOpenApi(IHttpOpenApiAccessor* accessor) cons
     palettesGet["summary"] = "Get palette catalog.";
     HttpOpenApiSupport::addJsonResponse(palettesGet, "200", "Palette catalog response.", "PaletteCatalogResponse");
 
+    JsonDocument paletteLibraryDoc;
+    JsonObject paletteLibraryRoot = paletteLibraryDoc.to<JsonObject>();
+    JsonObject paletteLibraryGet = paletteLibraryRoot["get"].to<JsonObject>();
+    paletteLibraryGet["operationId"] = "listStoppedPalettes";
+    paletteLibraryGet["summary"] = "List persisted stopped palettes.";
+    HttpOpenApiSupport::addJsonResponse(paletteLibraryGet, "200", "Stopped palette library response.",
+                                        "StoppedPaletteListResponse");
+
+    JsonDocument paletteLibraryItemDoc;
+    JsonObject paletteLibraryItemRoot = paletteLibraryItemDoc.to<JsonObject>();
+    JsonObject paletteLibraryItemGet = paletteLibraryItemRoot["get"].to<JsonObject>();
+    paletteLibraryItemGet["operationId"] = "getStoppedPalette";
+    paletteLibraryItemGet["summary"] = "Get a stopped palette by id.";
+    JsonArray paletteLibraryItemGetParameters = paletteLibraryItemGet["parameters"].to<JsonArray>();
+    JsonObject paletteIdParam = paletteLibraryItemGetParameters.add<JsonObject>();
+    paletteIdParam["name"] = "paletteId";
+    paletteIdParam["in"] = "query";
+    paletteIdParam["required"] = true;
+    paletteIdParam["schema"].to<JsonObject>()["type"] = "string";
+    HttpOpenApiSupport::addJsonResponse(paletteLibraryItemGet, "200", "Stopped palette response.",
+                                        "StoppedPaletteItemResponse");
+    HttpOpenApiSupport::addProblemResponse(paletteLibraryItemGet, "400", "Invalid stopped palette lookup request.");
+    HttpOpenApiSupport::addProblemResponse(paletteLibraryItemGet, "404", "Stopped palette not found.");
+
+    JsonObject paletteLibraryItemPut = paletteLibraryItemRoot["put"].to<JsonObject>();
+    paletteLibraryItemPut["operationId"] = "upsertStoppedPalette";
+    paletteLibraryItemPut["summary"] = "Create or update a stopped palette.";
+    HttpOpenApiSupport::addJsonRequestBody(paletteLibraryItemPut, "StoppedPaletteMutationRequest");
+    HttpOpenApiSupport::addJsonResponse(paletteLibraryItemPut, "200", "Stopped palette mutation response.",
+                                        "StoppedPaletteMutationResponse");
+    HttpOpenApiSupport::addProblemResponse(paletteLibraryItemPut, "400", "Invalid stopped palette mutation request.");
+    HttpOpenApiSupport::addProblemResponse(paletteLibraryItemPut, "409", "Stopped palette mutation conflict.");
+
+    JsonObject paletteLibraryItemDelete = paletteLibraryItemRoot["delete"].to<JsonObject>();
+    paletteLibraryItemDelete["operationId"] = "removeStoppedPalette";
+    paletteLibraryItemDelete["summary"] = "Remove a stopped palette.";
+    JsonArray paletteLibraryItemDeleteParameters = paletteLibraryItemDelete["parameters"].to<JsonArray>();
+    JsonObject deletePaletteIdParam = paletteLibraryItemDeleteParameters.add<JsonObject>();
+    deletePaletteIdParam["name"] = "paletteId";
+    deletePaletteIdParam["in"] = "query";
+    deletePaletteIdParam["required"] = true;
+    deletePaletteIdParam["schema"].to<JsonObject>()["type"] = "string";
+    HttpOpenApiSupport::addJsonResponse(paletteLibraryItemDelete, "200", "Stopped palette removal response.",
+                                        "StoppedPaletteMutationResponse");
+    HttpOpenApiSupport::addProblemResponse(paletteLibraryItemDelete, "400", "Invalid stopped palette removal request.");
+    HttpOpenApiSupport::addProblemResponse(paletteLibraryItemDelete, "404", "Stopped palette not found.");
+    HttpOpenApiSupport::addProblemResponse(paletteLibraryItemDelete, "409", "Stopped palette removal conflict.");
+
+    JsonDocument homepageDoc;
+    JsonObject homepageRoot = homepageDoc.to<JsonObject>();
+    JsonObject homepageGet = homepageRoot["get"].to<JsonObject>();
+    homepageGet["operationId"] = "getHomepagePaletteCuration";
+    homepageGet["summary"] = "Get homepage palette curation.";
+    HttpOpenApiSupport::addJsonResponse(homepageGet, "200", "Homepage palette curation response.",
+                                        "HomepagePaletteCurationResponse");
+
+    JsonObject homepagePut = homepageRoot["put"].to<JsonObject>();
+    homepagePut["operationId"] = "setHomepagePaletteCuration";
+    homepagePut["summary"] = "Set homepage palette curation.";
+    HttpOpenApiSupport::addJsonRequestBody(homepagePut, "HomepagePaletteCurationRequest");
+    HttpOpenApiSupport::addJsonResponse(homepagePut, "200", "Homepage palette curation response.",
+                                        "HomepagePaletteCurationResponse");
+    HttpOpenApiSupport::addProblemResponse(homepagePut, "400", "Invalid homepage palette curation request.");
+    HttpOpenApiSupport::addProblemResponse(homepagePut, "409", "Homepage palette curation conflict.");
+
     const bool effectsOk = accessor->registerRoute("/api/effects", effectsDoc);
     const bool palettesOk = accessor->registerRoute("/api/palettes", palettesDoc);
-    return schemasOk && effectsOk && palettesOk;
+    const bool paletteLibraryOk = accessor->registerRoute("/api/palettes/library", paletteLibraryDoc);
+    const bool paletteLibraryItemOk = accessor->registerRoute("/api/palettes/library/item", paletteLibraryItemDoc);
+    const bool homepageOk = accessor->registerRoute("/api/palettes/curation/homepage", homepageDoc);
+    return schemasOk && effectsOk && palettesOk && paletteLibraryOk && paletteLibraryItemOk && homepageOk;
 }
 
 } // namespace PicoLED

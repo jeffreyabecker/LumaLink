@@ -251,6 +251,122 @@ constexpr const char* CatalogSchemasJson = R"json({
                 }
             }
         }
+    },
+    "StoppedPaletteRecord": {
+        "type": "object",
+        "required": ["id", "displayName", "stops"],
+        "properties": {
+            "id": {
+                "type": "string"
+            },
+            "displayName": {
+                "type": "string"
+            },
+            "stops": {
+                "type": "string"
+            }
+        }
+    },
+    "StoppedPaletteListResponse": {
+        "type": "object",
+        "required": ["schemaVersion", "stateVersion", "palettes"],
+        "properties": {
+            "schemaVersion": {
+                "type": "integer",
+                "minimum": 1
+            },
+            "stateVersion": {
+                "type": "integer",
+                "minimum": 0
+            },
+            "palettes": {
+                "type": "array",
+                "items": {
+                    "$ref": "#/components/schemas/StoppedPaletteRecord"
+                }
+            }
+        }
+    },
+    "StoppedPaletteItemResponse": {
+        "type": "object",
+        "required": ["schemaVersion", "stateVersion", "palette"],
+        "properties": {
+            "schemaVersion": {
+                "type": "integer",
+                "minimum": 1
+            },
+            "stateVersion": {
+                "type": "integer",
+                "minimum": 0
+            },
+            "palette": {
+                "$ref": "#/components/schemas/StoppedPaletteRecord"
+            }
+        }
+    },
+    "StoppedPaletteMutationRequest": {
+        "type": "object",
+        "required": ["id", "displayName", "stops"],
+        "properties": {
+            "id": {
+                "type": "string"
+            },
+            "displayName": {
+                "type": "string"
+            },
+            "stops": {
+                "type": "string"
+            }
+        }
+    },
+    "StoppedPaletteMutationResponse": {
+        "type": "object",
+        "required": ["schemaVersion", "stateVersion", "paletteId"],
+        "properties": {
+            "schemaVersion": {
+                "type": "integer",
+                "minimum": 1
+            },
+            "stateVersion": {
+                "type": "integer",
+                "minimum": 0
+            },
+            "paletteId": {
+                "type": "string"
+            }
+        }
+    },
+    "HomepagePaletteCurationRequest": {
+        "type": "object",
+        "required": ["paletteIds"],
+        "properties": {
+            "paletteIds": {
+                "type": "array",
+                "items": {
+                    "type": "string"
+                }
+            }
+        }
+    },
+    "HomepagePaletteCurationResponse": {
+        "type": "object",
+        "required": ["schemaVersion", "stateVersion", "paletteIds"],
+        "properties": {
+            "schemaVersion": {
+                "type": "integer",
+                "minimum": 1
+            },
+            "stateVersion": {
+                "type": "integer",
+                "minimum": 0
+            },
+            "paletteIds": {
+                "type": "array",
+                "items": {
+                    "type": "string"
+                }
+            }
+        }
     }
 })json";
 
