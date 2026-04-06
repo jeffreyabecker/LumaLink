@@ -19,6 +19,7 @@ class PaletteCatalogStore;
 class PresetValueStore;
 class RenderPipeline;
 class RenderingManager;
+class SystemControlService;
 class Tasks;
 class OutputFactory;
 class IRuntimeControlSurface;
@@ -32,6 +33,7 @@ struct ServiceRegistry
     static constexpr std::string_view RenderingManagerServiceTag = "rendering-manager";
     static constexpr std::string_view OutputFactoryServiceTag = "output-factory";
     static constexpr std::string_view RenderPipelineServiceTag = "render-pipeline";
+    static constexpr std::string_view SystemControlServiceTag = "system-control";
     static constexpr std::string_view TasksServiceTag = "tasks";
     static constexpr std::string_view LoggerServiceTag = "logger";
     static constexpr std::string_view FileSystemServiceTag = "filesystem";

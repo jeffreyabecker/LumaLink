@@ -15,15 +15,71 @@ using JsonWithoutParams = HttpServerAdvanced::Json::InvocationWithoutParams;
 
 using namespace HttpCommonSerialization;
 
+enum class HttpPresetMutationOutcome
+{
+    Ok,
+    InvalidRequest,
+    NotFound,
+    Conflict,
+};
+
+struct HttpPresetMutationResult
+{
+    HttpPresetMutationOutcome outcome = HttpPresetMutationOutcome::Conflict;
+    uint32_t stateVersion = 0;
+    std::string key{};
+};
+
 [[nodiscard]] std::string queryValue(const HttpRequestContext& context, const std::string_view key)
 {
     const std::optional<std::string> value = context.uriView().queryView().get(std::string(key));
     return value.value_or(std::string{});
 }
 
+[[nodiscard]] HttpPresetMutationResult setPresetValue(PresetValueStore& presetValueStore, std::string_view key,
+                                                      std::string_view value)
+{
+    if (PresetValueStore::validateKey(key).has_value() || value.size() > PresetValueStore::MaxValueBytes)
+    {
+        return HttpPresetMutationResult{HttpPresetMutationOutcome::InvalidRequest, presetValueStore.stateVersion(),
+                                        std::string(key)};
+    }
+
+    if (!presetValueStore.setValue(key, value))
+    {
+        return HttpPresetMutationResult{HttpPresetMutationOutcome::Conflict, presetValueStore.stateVersion(),
+                                        std::string(key)};
+    }
+
+    return HttpPresetMutationResult{HttpPresetMutationOutcome::Ok, presetValueStore.stateVersion(), std::string(key)};
+}
+
+[[nodiscard]] HttpPresetMutationResult removePresetValue(PresetValueStore& presetValueStore, std::string_view key)
+{
+    if (PresetValueStore::validateKey(key).has_value())
+    {
+        return HttpPresetMutationResult{HttpPresetMutationOutcome::InvalidRequest, presetValueStore.stateVersion(),
+                                        std::string(key)};
+    }
+
+    if (!presetValueStore.getValue(key).has_value())
+    {
+        return HttpPresetMutationResult{HttpPresetMutationOutcome::NotFound, presetValueStore.stateVersion(),
+                                        std::string(key)};
+    }
+
+    if (!presetValueStore.removeValue(key))
+    {
+        return HttpPresetMutationResult{HttpPresetMutationOutcome::Conflict, presetValueStore.stateVersion(),
+                                        std::string(key)};
+    }
+
+    return HttpPresetMutationResult{HttpPresetMutationOutcome::Ok, presetValueStore.stateVersion(), std::string(key)};
+}
+
 } // namespace
 
-HttpPresetController::HttpPresetController(const HttpPresetService& service) : service_(service)
+HttpPresetController::HttpPresetController(PresetValueStore& presetValueStore) : presetValueStore_(presetValueStore)
 {
 }
 
@@ -32,9 +88,9 @@ HttpServerAdvanced::HandlerResult HttpPresetController::listKeys(std::string_vie
     JsonDocument response;
     JsonObject root = response.to<JsonObject>();
     root["schemaVersion"] = HttpApiSchemaVersion;
-    root["stateVersion"] = service_.stateVersion();
+    root["stateVersion"] = presetValueStore_.stateVersion();
     JsonArray keys = root["keys"].to<JsonArray>();
-    for (const std::string& key : service_.keys(startsWith))
+    for (const std::string& key : presetValueStore_.keys(startsWith))
     {
         keys.add(key);
     }
@@ -44,7 +100,7 @@ HttpServerAdvanced::HandlerResult HttpPresetController::listKeys(std::string_vie
 
 HttpServerAdvanced::HandlerResult HttpPresetController::getValue(std::string_view key) const
 {
-    if (const std::optional<std::string> error = service_.validateKey(key); error.has_value())
+    if (const std::optional<std::string> error = PresetValueStore::validateKey(key); error.has_value())
     {
         return problemResponse(HttpServerAdvanced::HttpStatus::BadRequest(), "invalid_request", *error);
     }
@@ -52,9 +108,9 @@ HttpServerAdvanced::HandlerResult HttpPresetController::getValue(std::string_vie
     JsonDocument response;
     JsonObject root = response.to<JsonObject>();
     root["schemaVersion"] = HttpApiSchemaVersion;
-    root["stateVersion"] = service_.stateVersion();
+    root["stateVersion"] = presetValueStore_.stateVersion();
     root["key"] = std::string(key);
-    const std::optional<std::string> value = service_.getValue(key);
+    const std::optional<std::string> value = presetValueStore_.getValue(key);
     root["found"] = value.has_value();
     if (value.has_value())
     {
@@ -87,7 +143,7 @@ HttpServerAdvanced::HandlerResult HttpPresetController::setValue(JsonDocument&& 
         serializeJson(body["value"], value);
     }
 
-    const HttpPresetMutationResult result = service_.setValue(key, value);
+    const HttpPresetMutationResult result = setPresetValue(presetValueStore_, key, value);
     if (result.outcome == HttpPresetMutationOutcome::InvalidRequest)
     {
         return problemResponse(HttpServerAdvanced::HttpStatus::BadRequest(), "invalid_request",
@@ -110,7 +166,7 @@ HttpServerAdvanced::HandlerResult HttpPresetController::setValue(JsonDocument&& 
 
 HttpServerAdvanced::HandlerResult HttpPresetController::removeValue(std::string_view key) const
 {
-    const HttpPresetMutationResult result = service_.removeValue(key);
+    const HttpPresetMutationResult result = removePresetValue(presetValueStore_, key);
     if (result.outcome == HttpPresetMutationOutcome::InvalidRequest)
     {
         return problemResponse(HttpServerAdvanced::HttpStatus::BadRequest(), "invalid_request",

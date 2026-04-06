@@ -1,7 +1,8 @@
 #pragma once
 
+#include "kernel/EffectManager.h"
+#include "kernel/PaletteCatalogStore.h"
 #include "modules/http/firmware/HttpOpenApiAccessor.h"
-#include "modules/http/firmware/HttpCatalogService.h"
 #include "platform/IHttpServer.h"
 
 namespace PicoLED
@@ -10,7 +11,7 @@ namespace PicoLED
 class HttpCatalogController
 {
   public:
-    explicit HttpCatalogController(const HttpCatalogService& service);
+    HttpCatalogController(const EffectManager& effectManager, const PaletteCatalogStore& paletteCatalogStore);
 
     [[nodiscard]] HttpServerAdvanced::HandlerResult getEffects() const;
     [[nodiscard]] HttpServerAdvanced::HandlerResult getPalettes() const;
@@ -19,7 +20,8 @@ class HttpCatalogController
     [[nodiscard]] bool registerOpenApi(IHttpOpenApiAccessor* accessor) const;
 
   private:
-    const HttpCatalogService& service_;
+    const EffectManager& effectManager_;
+    const PaletteCatalogStore& paletteCatalogStore_;
 };
 
 } // namespace PicoLED

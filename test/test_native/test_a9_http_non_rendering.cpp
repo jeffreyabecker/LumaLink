@@ -10,13 +10,10 @@
 #include "App.h"
 #include "HostFsFixture.h"
 #include "modules/http/firmware/HttpCatalogController.h"
-#include "modules/http/firmware/HttpCatalogService.h"
 #include "modules/http/firmware/HttpOpenApiAccessorImpl.h"
 #include "modules/http/firmware/HttpOpenApiController.h"
 #include "modules/http/firmware/HttpPresetController.h"
-#include "modules/http/firmware/HttpPresetService.h"
 #include "modules/http/firmware/HttpSystemController.h"
-#include "modules/http/firmware/HttpSystemService.h"
 #include "observability/Logger.h"
 
 #include <httpadv/v1/transport/ByteStream.h>
@@ -24,13 +21,10 @@
 using PicoLED::App;
 using PicoLED::AppDependencies;
 using PicoLED::HttpCatalogController;
-using PicoLED::HttpCatalogService;
 using PicoLED::HttpOpenApiAccessorImpl;
 using PicoLED::HttpOpenApiController;
 using PicoLED::HttpPresetController;
-using PicoLED::HttpPresetService;
 using PicoLED::HttpSystemController;
-using PicoLED::HttpSystemService;
 using PicoLED::Logger;
 using PicoLED::Test::HostFsFixture;
 
@@ -82,13 +76,9 @@ class HttpNonRenderingTestFixture
     {
         TEST_ASSERT_TRUE(hostFs_.filesystem().mkdir(hostFs_.configRoot()));
         app_.setUp();
-        systemService_ =
-            std::make_unique<HttpSystemService>(app_.renderingManager(), app_.hardwareManager(), &runtimeControl_);
-        catalogService_ = std::make_unique<HttpCatalogService>(app_.effects(), app_.palettes());
-        presetService_ = std::make_unique<HttpPresetService>(app_.presetValueStore());
-        systemController_ = std::make_unique<HttpSystemController>(*systemService_);
-        catalogController_ = std::make_unique<HttpCatalogController>(*catalogService_);
-        presetController_ = std::make_unique<HttpPresetController>(*presetService_);
+        systemController_ = std::make_unique<HttpSystemController>(app_.systemControlService());
+        catalogController_ = std::make_unique<HttpCatalogController>(app_.effects(), app_.palettes());
+        presetController_ = std::make_unique<HttpPresetController>(app_.presetValueStore());
     }
 
     [[nodiscard]] HttpSystemController& systemController() const { return *systemController_; }
@@ -100,9 +90,6 @@ class HttpNonRenderingTestFixture
     HostFsFixture hostFs_;
     RuntimeControlStub runtimeControl_{};
     App app_;
-    std::unique_ptr<HttpSystemService> systemService_;
-    std::unique_ptr<HttpCatalogService> catalogService_;
-    std::unique_ptr<HttpPresetService> presetService_;
     std::unique_ptr<HttpSystemController> systemController_;
     std::unique_ptr<HttpCatalogController> catalogController_;
     std::unique_ptr<HttpPresetController> presetController_;

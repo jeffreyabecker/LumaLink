@@ -16,7 +16,9 @@ using namespace HttpCommonSerialization;
 
 } // namespace
 
-HttpCatalogController::HttpCatalogController(const HttpCatalogService& service) : service_(service)
+HttpCatalogController::HttpCatalogController(const EffectManager& effectManager,
+                                             const PaletteCatalogStore& paletteCatalogStore)
+    : effectManager_(effectManager), paletteCatalogStore_(paletteCatalogStore)
 {
 }
 
@@ -25,13 +27,14 @@ HttpServerAdvanced::HandlerResult HttpCatalogController::getEffects() const
     JsonDocument response;
     JsonObject root = response.to<JsonObject>();
     root["schemaVersion"] = HttpApiSchemaVersion;
-    root["stateVersion"] = service_.effects().size();
-    root["catalogVersion"] = service_.effects().size();
+    const std::span<const Render::EffectRegistration> effects = effectManager_.registrations();
+    root["stateVersion"] = effects.size();
+    root["catalogVersion"] = effects.size();
 
-    JsonArray effects = root["effects"].to<JsonArray>();
-    for (const Render::EffectRegistration& registration : service_.effects())
+    JsonArray effectsJson = root["effects"].to<JsonArray>();
+    for (const Render::EffectRegistration& registration : effects)
     {
-        JsonObject effect = effects.add<JsonObject>();
+        JsonObject effect = effectsJson.add<JsonObject>();
         effect["id"] = registration.id;
         effect["displayName"] = registration.displayName;
         effect["sourceModule"] = registration.sourceModule;
@@ -53,10 +56,10 @@ HttpServerAdvanced::HandlerResult HttpCatalogController::getPalettes() const
     JsonDocument response;
     JsonObject root = response.to<JsonObject>();
     root["schemaVersion"] = HttpApiSchemaVersion;
-    root["stateVersion"] = service_.paletteCatalogVersion();
+    root["stateVersion"] = paletteCatalogStore_.catalogVersion();
 
     JsonArray palettes = root["palettes"].to<JsonArray>();
-    for (const PaletteCatalogEntry& entry : service_.palettes())
+    for (const PaletteCatalogEntry& entry : paletteCatalogStore_.palettes())
     {
         JsonObject palette = palettes.add<JsonObject>();
         palette["id"] = entry.id;

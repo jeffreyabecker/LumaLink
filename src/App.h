@@ -10,6 +10,7 @@
 #include "kernel/PaletteCatalogStore.h"
 #include "kernel/PresetValueStore.h"
 #include "kernel/RenderingManager.h"
+#include "kernel/SystemControlService.h"
 #include "kernel/Tasks.h"
 #include "module/ModuleManager.h"
 #include "observability/Logger.h"
@@ -60,6 +61,7 @@ class App
     [[nodiscard]] PresetValueStore& presetValueStore();
     [[nodiscard]] EffectManager& effects();
     [[nodiscard]] RenderingManager& renderingManager();
+    [[nodiscard]] SystemControlService& systemControlService();
     [[nodiscard]] OutputFactory& outputFactory();
     [[nodiscard]] RenderPipeline& renderPipeline();
     [[nodiscard]] Tasks& tasks();
@@ -81,6 +83,7 @@ class App
     PresetValueStore presetValueStore_;
     EffectManager effectManager_;
     RenderingManager renderingManager_;
+    SystemControlService systemControlService_;
 #if PICOLED_PLATFORM_ARDUINO
     FreeRTOSRenderCommandQueue renderCommandQueue_{};
 #elif PICOLED_PLATFORM_NATIVE

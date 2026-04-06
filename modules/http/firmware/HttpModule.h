@@ -25,13 +25,11 @@ class HttpRenderingReadService;
 class HttpRenderingMutationService;
 class HttpRenderingReadController;
 class HttpRenderingMutationController;
-class HttpSystemService;
-class HttpCatalogService;
-class HttpPresetService;
 class HttpOpenApiController;
 class HttpSystemController;
 class HttpCatalogController;
 class HttpPresetController;
+class SystemControlService;
 
 class HttpModule : public Module
 {
@@ -62,6 +60,7 @@ class HttpModule : public Module
     RenderingManager* renderingManager_ = nullptr;
     OutputFactory* outputFactory_ = nullptr;
     HardwareManager* hardwareManager_ = nullptr;
+    SystemControlService* systemControlService_ = nullptr;
     EffectManager* effectManager_ = nullptr;
     PaletteCatalogStore* paletteCatalogStore_ = nullptr;
     PresetValueStore* presetValueStore_ = nullptr;
@@ -71,9 +70,6 @@ class HttpModule : public Module
     std::unique_ptr<HttpRenderingMutationService> renderingMutationService_{};
     std::unique_ptr<HttpRenderingReadController> renderingReadController_{};
     std::unique_ptr<HttpRenderingMutationController> renderingMutationController_{};
-    std::unique_ptr<HttpSystemService> systemService_{};
-    std::unique_ptr<HttpCatalogService> catalogService_{};
-    std::unique_ptr<HttpPresetService> presetService_{};
     std::unique_ptr<HttpOpenApiController> openApiController_{};
     std::unique_ptr<IHttpOpenApiAccessor> openApiAccessor_{};
     std::unique_ptr<HttpSystemController> systemController_{};

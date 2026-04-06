@@ -1,7 +1,7 @@
 #pragma once
 
+#include "kernel/SystemControlService.h"
 #include "modules/http/firmware/HttpOpenApiAccessor.h"
-#include "modules/http/firmware/HttpSystemService.h"
 #include "platform/IHttpServer.h"
 
 namespace PicoLED
@@ -10,7 +10,7 @@ namespace PicoLED
 class HttpSystemController
 {
   public:
-    explicit HttpSystemController(const HttpSystemService& service);
+    explicit HttpSystemController(const SystemControlService& service);
 
     [[nodiscard]] HttpServerAdvanced::HandlerResult getRuntimeStatus() const;
     [[nodiscard]] HttpServerAdvanced::HandlerResult requestShutdown() const;
@@ -25,7 +25,7 @@ class HttpSystemController
     [[nodiscard]] bool registerOpenApi(IHttpOpenApiAccessor* accessor) const;
 
   private:
-    const HttpSystemService& service_;
+    const SystemControlService& service_;
 };
 
 } // namespace PicoLED

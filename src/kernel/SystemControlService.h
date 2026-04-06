@@ -9,14 +9,14 @@
 namespace PicoLED
 {
 
-struct HttpSystemGlobalLightView
+struct SystemGlobalLightView
 {
     uint32_t stateVersion = 0;
     bool power = true;
     Color::ComponentType brightness = Color::MaxComponent;
 };
 
-enum class HttpSystemMutationOutcome
+enum class SystemControlMutationOutcome
 {
     Updated,
     Accepted,
@@ -24,29 +24,29 @@ enum class HttpSystemMutationOutcome
     Conflict,
 };
 
-struct HttpSystemMutationResult
+struct SystemControlMutationResult
 {
-    HttpSystemMutationOutcome outcome = HttpSystemMutationOutcome::Conflict;
+    SystemControlMutationOutcome outcome = SystemControlMutationOutcome::Conflict;
     uint32_t stateVersion = 0;
     std::optional<uint32_t> previousStateVersion = std::nullopt;
 };
 
-class HttpSystemService
+class SystemControlService
 {
   public:
-    HttpSystemService(RenderingManager& renderingManager, const HardwareManager& hardwareManager,
-                      IRuntimeControlSurface* runtimeControl);
+    SystemControlService(RenderingManager& renderingManager, const HardwareManager& hardwareManager,
+                         IRuntimeControlSurface* runtimeControl);
 
     [[nodiscard]] RuntimeControlSnapshot getRuntimeStatus() const;
-    [[nodiscard]] HttpSystemGlobalLightView getGlobalLight() const;
+    [[nodiscard]] SystemGlobalLightView getGlobalLight() const;
     [[nodiscard]] std::span<const HardwareResourcePool> resourcePools() const;
     [[nodiscard]] std::span<const HardwareAllocation> allocations() const;
     [[nodiscard]] uint16_t allocatedCount(HardwareResourceType type) const;
     [[nodiscard]] uint16_t availableCount(HardwareResourceType type) const;
-    [[nodiscard]] HttpSystemMutationResult setGlobalLightPower(bool enabled) const;
-    [[nodiscard]] HttpSystemMutationResult setGlobalBrightness(uint32_t brightness) const;
-    [[nodiscard]] HttpSystemMutationResult requestShutdown() const;
-    [[nodiscard]] HttpSystemMutationResult requestReboot() const;
+    [[nodiscard]] SystemControlMutationResult setGlobalLightPower(bool enabled) const;
+    [[nodiscard]] SystemControlMutationResult setGlobalBrightness(uint32_t brightness) const;
+    [[nodiscard]] SystemControlMutationResult requestShutdown() const;
+    [[nodiscard]] SystemControlMutationResult requestReboot() const;
 
   private:
     RenderingManager& renderingManager_;

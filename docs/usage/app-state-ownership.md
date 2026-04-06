@@ -119,6 +119,7 @@ Notes:
 | Query handler registry                                                               | RAM     | `QueryBus`                             | `Kernel`, modules, `ControlDispatcher`          | Startup registration plus `execute()` at runtime           | Registration on Core 0 startup; runtime execution may be invoked by ingress tasks but mutation should stop after startup |
 | Control request dispatch registrations                                               | RAM     | `ControlDispatcher`                    | Legacy control adapters                         | `registerCommand()`, `registerQuery()`, `dispatch()`       | Core 0; mutate at startup or controlled module activation points only                                    |
 | Runtime-owned global light state plus future power/brightness UX state               | RAM     | `RenderingManager` for committed control-side ownership; `RenderPipeline` for ordered render-side application | Command/query handlers, control adapters through the buses | `RenderingManager` mutation methods and render-command publication, plus render-side command apply | Core 0 authoritative writer for committed intent; Core 1 applies the handed-off render state |
+| Transport-neutral system query and mutation aggregation over runtime status, global light, and hardware diagnostics | RAM | `SystemControlService` as a kernel aggregation seam over existing authoritative owners | HTTP adapters, future transports, tests | `SystemControlService` methods plus service-registry publication | Core 0 kernel service layer; aggregates owner-local reads and commands without becoming the authoritative owner of the underlying state |
 | Log ring buffer, counters, dropped-event count, sink callback                        | RAM     | `Logger`                               | `App`, boot log sink, tests                     | `log()` and convenience level methods, `snapshot()`        | Core 0 today unless synchronized                                                                         |
 
 Notes:
@@ -128,6 +129,7 @@ Notes:
 - `ControlDispatcher` now uses the detailed command execution path so transport response envelopes can preserve the full validation-error vector while keeping the legacy top-level error code/message fields stable.
 - `Logger` is currently an in-memory ring buffer with no visible locking. That implies either single-task ownership or a future synchronization wrapper if multiple tasks will log concurrently.
 - The Phase A UX backend contract chooses one optional in-RAM render-edit draft owned by `RenderingManager` for apply-driven effect, palette, and Scene edits. That draft is not persisted, does not replace committed configured render state as the source of truth, and does not own global brightness.
+- `SystemControlService` is a kernel-level aggregation seam, not a new source of truth. `RenderingManager`, `HardwareManager`, and `IRuntimeControlSurface` remain the authoritative owners for global light intent, hardware diagnostics, and runtime lifecycle state respectively.
 
 ### Output and rendering state
 

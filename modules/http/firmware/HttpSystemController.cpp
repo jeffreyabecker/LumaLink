@@ -17,7 +17,7 @@ using JsonWithoutParams = HttpServerAdvanced::Json::InvocationWithoutParams;
 
 using namespace HttpCommonSerialization;
 
-void writeGlobalLightSnapshot(JsonObject root, const HttpSystemGlobalLightView& view)
+void writeGlobalLightSnapshot(JsonObject root, const SystemGlobalLightView& view)
 {
     root["schemaVersion"] = HttpApiSchemaVersion;
     root["stateVersion"] = view.stateVersion;
@@ -90,7 +90,7 @@ const char* hardwareOwnerName(const HardwareOwner owner)
 
 } // namespace
 
-HttpSystemController::HttpSystemController(const HttpSystemService& service) : service_(service)
+HttpSystemController::HttpSystemController(const SystemControlService& service) : service_(service)
 {
 }
 
@@ -116,8 +116,8 @@ HttpServerAdvanced::HandlerResult HttpSystemController::getRuntimeStatus() const
 
 HttpServerAdvanced::HandlerResult HttpSystemController::requestShutdown() const
 {
-    const HttpSystemMutationResult result = service_.requestShutdown();
-    if (result.outcome != HttpSystemMutationOutcome::Accepted)
+    const SystemControlMutationResult result = service_.requestShutdown();
+    if (result.outcome != SystemControlMutationOutcome::Accepted)
     {
         return problemResponse(HttpServerAdvanced::HttpStatus::Conflict(), "conflict",
                                "Runtime shutdown request was rejected");
@@ -128,8 +128,8 @@ HttpServerAdvanced::HandlerResult HttpSystemController::requestShutdown() const
 
 HttpServerAdvanced::HandlerResult HttpSystemController::requestReboot() const
 {
-    const HttpSystemMutationResult result = service_.requestReboot();
-    if (result.outcome != HttpSystemMutationOutcome::Accepted)
+    const SystemControlMutationResult result = service_.requestReboot();
+    if (result.outcome != SystemControlMutationOutcome::Accepted)
     {
         return problemResponse(HttpServerAdvanced::HttpStatus::Conflict(), "conflict",
                                "System reboot request was rejected");
@@ -154,8 +154,8 @@ HttpServerAdvanced::HandlerResult HttpSystemController::setGlobalLightPower(Json
                                "Field 'state' must be 'on' or 'off'");
     }
 
-    const HttpSystemMutationResult result = service_.setGlobalLightPower(requestedState == "on");
-    if (result.outcome == HttpSystemMutationOutcome::Conflict)
+    const SystemControlMutationResult result = service_.setGlobalLightPower(requestedState == "on");
+    if (result.outcome == SystemControlMutationOutcome::Conflict)
     {
         return problemResponse(HttpServerAdvanced::HttpStatus::Conflict(), "conflict",
                                "Global-light power update was rejected");
@@ -175,16 +175,16 @@ HttpServerAdvanced::HandlerResult HttpSystemController::setGlobalBrightness(Json
     }
 
     const int32_t brightness = body["brightness"] | -1;
-    const HttpSystemMutationResult result =
+    const SystemControlMutationResult result =
         service_.setGlobalBrightness(brightness < 0 ? 256U : static_cast<uint32_t>(brightness));
-    if (result.outcome == HttpSystemMutationOutcome::InvalidRequest)
+    if (result.outcome == SystemControlMutationOutcome::InvalidRequest)
     {
         const std::string message =
             "Field 'brightness' must be an integer from 0 to " + std::to_string(Color::MaxComponent);
         return problemResponse(HttpServerAdvanced::HttpStatus::BadRequest(), "invalid_request", message);
     }
 
-    if (result.outcome == HttpSystemMutationOutcome::Conflict)
+    if (result.outcome == SystemControlMutationOutcome::Conflict)
     {
         return problemResponse(HttpServerAdvanced::HttpStatus::Conflict(), "conflict",
                                "Global brightness update was rejected");
