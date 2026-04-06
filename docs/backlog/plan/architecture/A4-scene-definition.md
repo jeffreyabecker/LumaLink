@@ -65,6 +65,7 @@ An **Abstract Parameter Descriptor** defines one user-facing control:
 | `maxValue`      | _(Slider/Select only)_ Maximum value in the abstract domain |
 | `defaultValue`  | _(Slider/Select/Toggle)_ Default value in the abstract domain |
 | `choices`       | _(Lookup only)_ Ordered array of `LookupChoice` entries |
+| `builtInType`   | _(Lookup only)_ Optional built-in choice-set identifier expanded by the client (for example, `waveform`) |
 | `defaultChoice` | _(Lookup only)_ Index into `choices` for the default selection |
 | `unit`          | Optional display-unit label (e.g., `"bpm"`, `"%"`) |
 | `icon`          | Optional icon token hint for UI |

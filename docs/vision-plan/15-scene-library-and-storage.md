@@ -7,6 +7,7 @@ This document defines the control-side ownership and persisted storage model for
 - PicoLED keeps Scene-definition storage separate from the generic preset key or value store.
 - `SceneManager` is the control-side owner for Scene-definition library records and homepage Scene curation state.
 - Scene-definition records are persisted as one JSON document per Scene under a dedicated Scene library root.
+- `SceneManager` keeps structured Scene-definition records in memory rather than caching raw JSON blobs.
 - Homepage Scene curation is persisted separately as an ordered list of Scene ids.
 - Applying a Scene remains a control-side translation flow that resolves stored Scene specs into ordinary `effectStages[]` mutations through `RenderingManager`.
 - Scene application remains palette-independent: stored Scene specs do not own palette selection or palette settings.

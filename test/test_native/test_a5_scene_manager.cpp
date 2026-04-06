@@ -1,5 +1,7 @@
 #include "../support/include/ConsolidatedNativeSuite.h"
 
+#include <ArduinoJson.h>
+
 #include <string>
 
 #include <unity.h>
@@ -8,7 +10,12 @@
 #include "kernel/SceneManager.h"
 #include "platform/HttpServerAdvancedCompat.h"
 
+using PicoLED::SceneAbstractParameterDescriptor;
+using PicoLED::SceneDefinitionRecord;
 using PicoLED::SceneManager;
+using PicoLED::SceneScalarValue;
+using PicoLED::SceneStageParameter;
+using PicoLED::SceneStageRecord;
 using PicoLED::Test::HostFsFixture;
 
 namespace
@@ -77,6 +84,34 @@ std::string makeSceneDocument(const std::string_view id, const std::string_view 
            std::string(effectId) + "\",\"parameters\":{\"scale_palette\":false}}]}";
 }
 
+SceneDefinitionRecord makeSceneRecord(const std::string_view id, const std::string_view displayName,
+                                      const std::string_view effectId = "colorloop")
+{
+    SceneDefinitionRecord record;
+    record.id = std::string(id);
+    record.displayName = std::string(displayName);
+    record.description = "Demo scene";
+    record.tags = {"ambient"};
+    record.version = 1;
+
+    SceneAbstractParameterDescriptor speed;
+    speed.id = "speed";
+    speed.displayName = "Speed";
+    speed.type = PicoLED::SceneAbstractParameterType::Slider;
+    speed.minValue = 1;
+    speed.maxValue = 10;
+    speed.defaultValue = 5;
+    record.abstractParameters.push_back(std::move(speed));
+
+    SceneStageRecord stage;
+    stage.stageIndex = 0;
+    stage.effectId = std::string(effectId);
+    stage.parameters.push_back(SceneStageParameter{"scale_palette", SceneScalarValue{false}});
+    record.stages.push_back(std::move(stage));
+
+    return record;
+}
+
 } // namespace
 
 static void localSetUp()
@@ -100,7 +135,12 @@ void test_scene_manager_loads_persisted_scene_records_and_homepage_curation_on_b
     TEST_ASSERT_TRUE(sceneManager.begin());
     TEST_ASSERT_TRUE(sceneManager.ready());
     TEST_ASSERT_EQUAL_UINT32(1, sceneManager.scenes().size());
-    TEST_ASSERT_NOT_NULL(sceneManager.findScene("temporal_rainbow_breath"));
+    const SceneDefinitionRecord* scene = sceneManager.findScene("temporal_rainbow_breath");
+    TEST_ASSERT_NOT_NULL(scene);
+    TEST_ASSERT_EQUAL_UINT32(1, scene->abstractParameters.size());
+    TEST_ASSERT_EQUAL_UINT32(1, scene->stages.size());
+    TEST_ASSERT_EQUAL_STRING("speed", scene->abstractParameters[0].id.c_str());
+    TEST_ASSERT_EQUAL_STRING("colorloop", scene->stages[0].effectId.c_str());
     TEST_ASSERT_EQUAL_UINT32(1, sceneManager.homepageSceneIds().size());
     TEST_ASSERT_EQUAL_STRING("temporal_rainbow_breath", sceneManager.homepageSceneIds()[0].c_str());
 }
@@ -109,13 +149,25 @@ void test_scene_manager_rejects_invalid_scene_document_mutations()
 {
     HostFsFixture fixture;
     SceneManager sceneManager(fixture.filesystem());
+    JsonDocument document;
+    SceneDefinitionRecord record;
 
     TEST_ASSERT_TRUE(sceneManager.begin());
-    TEST_ASSERT_FALSE(sceneManager.upsertSceneDocument("not-json"));
-    TEST_ASSERT_FALSE(sceneManager.upsertSceneDocument(
-        R"json({"schemaVersion":1,"kind":"scene-definition","id":"Bad Id","displayName":"Bad","version":1,"abstractParameters":[],"stages":[]})json"));
-    TEST_ASSERT_FALSE(sceneManager.upsertSceneDocument(
-        R"json({"schemaVersion":1,"kind":"scene-definition","id":"good-id","displayName":"","version":1,"abstractParameters":[],"stages":[]})json"));
+    TEST_ASSERT_NOT_EQUAL(DeserializationError::Ok, deserializeJson(document, "not-json"));
+
+    TEST_ASSERT_TRUE(
+        deserializeJson(
+            document,
+            R"json({"schemaVersion":1,"kind":"scene-definition","id":"Bad Id","displayName":"Bad","version":1,"abstractParameters":[],"stages":[]})json") ==
+        DeserializationError::Ok);
+    TEST_ASSERT_FALSE(SceneManager::parseSceneDocument(document, record));
+
+    TEST_ASSERT_TRUE(
+        deserializeJson(
+            document,
+            R"json({"schemaVersion":1,"kind":"scene-definition","id":"good-id","displayName":"","version":1,"abstractParameters":[],"stages":[]})json") ==
+        DeserializationError::Ok);
+    TEST_ASSERT_FALSE(SceneManager::parseSceneDocument(document, record));
 }
 
 void test_scene_manager_persists_scene_upserts_and_reloads_library_state()
@@ -125,7 +177,7 @@ void test_scene_manager_persists_scene_upserts_and_reloads_library_state()
 
     TEST_ASSERT_TRUE(sceneManager.begin());
     TEST_ASSERT_EQUAL_UINT32(1, sceneManager.libraryVersion());
-    TEST_ASSERT_TRUE(sceneManager.upsertSceneDocument(makeSceneDocument("aurora_slow_rise", "Aurora Slow Rise")));
+    TEST_ASSERT_TRUE(sceneManager.upsertScene(makeSceneRecord("aurora_slow_rise", "Aurora Slow Rise")));
     TEST_ASSERT_EQUAL_UINT32(2, sceneManager.libraryVersion());
     TEST_ASSERT_NOT_NULL(sceneManager.findScene("aurora_slow_rise"));
 
@@ -134,6 +186,8 @@ void test_scene_manager_persists_scene_upserts_and_reloads_library_state()
     const auto* record = reloadedManager.findScene("aurora_slow_rise");
     TEST_ASSERT_NOT_NULL(record);
     TEST_ASSERT_EQUAL_STRING("Aurora Slow Rise", record->displayName.c_str());
+    TEST_ASSERT_EQUAL_UINT32(1, record->abstractParameters.size());
+    TEST_ASSERT_EQUAL_UINT32(1, record->stages.size());
 }
 
 void test_scene_manager_remove_prunes_homepage_curation_and_persists_result()
@@ -142,8 +196,8 @@ void test_scene_manager_remove_prunes_homepage_curation_and_persists_result()
     SceneManager sceneManager(fixture.filesystem());
 
     TEST_ASSERT_TRUE(sceneManager.begin());
-    TEST_ASSERT_TRUE(sceneManager.upsertSceneDocument(makeSceneDocument("aurora_slow_rise", "Aurora Slow Rise")));
-    TEST_ASSERT_TRUE(sceneManager.upsertSceneDocument(makeSceneDocument("sunset_wave", "Sunset Wave")));
+    TEST_ASSERT_TRUE(sceneManager.upsertScene(makeSceneRecord("aurora_slow_rise", "Aurora Slow Rise")));
+    TEST_ASSERT_TRUE(sceneManager.upsertScene(makeSceneRecord("sunset_wave", "Sunset Wave")));
     TEST_ASSERT_TRUE(
         sceneManager.setHomepageSceneIds({"aurora_slow_rise", "sunset_wave", "aurora_slow_rise", "missing"}));
     TEST_ASSERT_EQUAL_UINT32(2, sceneManager.homepageSceneIds().size());

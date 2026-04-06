@@ -452,6 +452,262 @@ constexpr const char* PresetSchemasJson = R"json({
     }
 })json";
 
+constexpr const char* SceneSchemasJson = R"json({
+    "SceneLookupChoiceValue": {
+        "oneOf": [
+            {
+                "type": "string"
+            },
+            {
+                "type": "integer"
+            },
+            {
+                "type": "number"
+            }
+        ]
+    },
+    "SceneLookupChoice": {
+        "type": "object",
+        "required": ["displayName", "value"],
+        "properties": {
+            "displayName": {
+                "type": "string"
+            },
+            "value": {
+                "$ref": "#/components/schemas/SceneLookupChoiceValue"
+            }
+        }
+    },
+    "SceneAbstractParameterDescriptor": {
+        "type": "object",
+        "required": ["id", "displayName", "type"],
+        "properties": {
+            "id": {
+                "type": "string"
+            },
+            "displayName": {
+                "type": "string"
+            },
+            "type": {
+                "type": "string",
+                "enum": ["Slider", "Toggle", "Select", "Lookup"]
+            },
+            "minValue": {
+                "type": "integer"
+            },
+            "maxValue": {
+                "type": "integer"
+            },
+            "defaultValue": {
+                "type": "integer"
+            },
+            "choices": {
+                "type": "array",
+                "items": {
+                    "$ref": "#/components/schemas/SceneLookupChoice"
+                }
+            },
+            "defaultChoice": {
+                "type": "integer",
+                "minimum": 0
+            },
+            "builtInType": {
+                "type": "string"
+            },
+            "unit": {
+                "type": "string"
+            },
+            "icon": {
+                "type": "string"
+            }
+        }
+    },
+    "SceneExpressionValue": {
+        "type": "object",
+        "required": ["expr"],
+        "properties": {
+            "expr": {
+                "type": "string"
+            }
+        }
+    },
+    "SceneReferenceValue": {
+        "type": "object",
+        "required": ["ref"],
+        "properties": {
+            "ref": {
+                "type": "string"
+            }
+        }
+    },
+    "SceneStageParameterValue": {
+        "oneOf": [
+            {
+                "$ref": "#/components/schemas/ScalarValue"
+            },
+            {
+                "$ref": "#/components/schemas/SceneExpressionValue"
+            },
+            {
+                "$ref": "#/components/schemas/SceneReferenceValue"
+            }
+        ]
+    },
+    "SceneStageParameters": {
+        "type": "object",
+        "additionalProperties": {
+            "$ref": "#/components/schemas/SceneStageParameterValue"
+        }
+    },
+    "SceneStageRecord": {
+        "type": "object",
+        "required": ["stageIndex", "effectId", "parameters"],
+        "properties": {
+            "stageIndex": {
+                "type": "integer",
+                "minimum": 0
+            },
+            "effectId": {
+                "type": "string"
+            },
+            "parameters": {
+                "$ref": "#/components/schemas/SceneStageParameters"
+            }
+        }
+    },
+    "SceneDefinitionRecord": {
+        "type": "object",
+        "required": ["schemaVersion", "kind", "id", "displayName", "description", "tags", "version", "abstractParameters", "stages"],
+        "properties": {
+            "schemaVersion": {
+                "type": "integer",
+                "minimum": 1
+            },
+            "kind": {
+                "type": "string",
+                "const": "scene-definition"
+            },
+            "id": {
+                "type": "string"
+            },
+            "displayName": {
+                "type": "string"
+            },
+            "description": {
+                "type": "string"
+            },
+            "tags": {
+                "type": "array",
+                "items": {
+                    "type": "string"
+                }
+            },
+            "version": {
+                "type": "integer",
+                "minimum": 1
+            },
+            "abstractParameters": {
+                "type": "array",
+                "items": {
+                    "$ref": "#/components/schemas/SceneAbstractParameterDescriptor"
+                }
+            },
+            "stages": {
+                "type": "array",
+                "items": {
+                    "$ref": "#/components/schemas/SceneStageRecord"
+                }
+            }
+        }
+    },
+    "SceneLibraryListResponse": {
+        "type": "object",
+        "required": ["schemaVersion", "stateVersion", "scenes"],
+        "properties": {
+            "schemaVersion": {
+                "type": "integer",
+                "minimum": 1
+            },
+            "stateVersion": {
+                "type": "integer",
+                "minimum": 0
+            },
+            "scenes": {
+                "type": "array",
+                "items": {
+                    "$ref": "#/components/schemas/SceneDefinitionRecord"
+                }
+            }
+        }
+    },
+    "SceneLibraryItemResponse": {
+        "type": "object",
+        "required": ["schemaVersion", "stateVersion", "scene"],
+        "properties": {
+            "schemaVersion": {
+                "type": "integer",
+                "minimum": 1
+            },
+            "stateVersion": {
+                "type": "integer",
+                "minimum": 0
+            },
+            "scene": {
+                "$ref": "#/components/schemas/SceneDefinitionRecord"
+            }
+        }
+    },
+    "SceneMutationResponse": {
+        "type": "object",
+        "required": ["schemaVersion", "stateVersion", "sceneId"],
+        "properties": {
+            "schemaVersion": {
+                "type": "integer",
+                "minimum": 1
+            },
+            "stateVersion": {
+                "type": "integer",
+                "minimum": 0
+            },
+            "sceneId": {
+                "type": "string"
+            }
+        }
+    },
+    "HomepageSceneCurationRequest": {
+        "type": "object",
+        "required": ["sceneIds"],
+        "properties": {
+            "sceneIds": {
+                "type": "array",
+                "items": {
+                    "type": "string"
+                }
+            }
+        }
+    },
+    "HomepageSceneCurationResponse": {
+        "type": "object",
+        "required": ["schemaVersion", "stateVersion", "sceneIds"],
+        "properties": {
+            "schemaVersion": {
+                "type": "integer",
+                "minimum": 1
+            },
+            "stateVersion": {
+                "type": "integer",
+                "minimum": 0
+            },
+            "sceneIds": {
+                "type": "array",
+                "items": {
+                    "type": "string"
+                }
+            }
+        }
+    }
+})json";
+
 constexpr const char* SystemSchemasJson = R"json({
     "RuntimeStatusResponse": {
         "type": "object",
@@ -1049,6 +1305,11 @@ bool registerCatalogSchemas(IHttpOpenApiAccessor& accessor)
 bool registerPresetSchemas(IHttpOpenApiAccessor& accessor)
 {
     return registerSchemas(accessor, PresetSchemasJson);
+}
+
+bool registerSceneSchemas(IHttpOpenApiAccessor& accessor)
+{
+    return registerSchemas(accessor, SceneSchemasJson);
 }
 
 bool registerSystemSchemas(IHttpOpenApiAccessor& accessor)

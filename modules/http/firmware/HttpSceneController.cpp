@@ -1,0 +1,313 @@
+#include "modules/http/firmware/HttpSceneController.h"
+
+#include "modules/http/firmware/HttpCommonSerialization.h"
+#include "modules/http/firmware/HttpOpenApiSupport.h"
+
+namespace PicoLED
+{
+
+namespace
+{
+
+using HttpRequestContext = httpadv::v1::core::HttpRequestContext;
+using RouteParameters = httpadv::v1::handlers::RouteParameters;
+using GetWithoutParams = HttpServerAdvanced::GetRequest::InvocationWithoutParams;
+using JsonWithoutParams = HttpServerAdvanced::Json::InvocationWithoutParams;
+
+using namespace HttpCommonSerialization;
+
+[[nodiscard]] std::string queryValue(const HttpRequestContext& context, const std::string_view key)
+{
+    const std::optional<std::string> value = context.uriView().queryView().get(std::string(key));
+    return value.value_or(std::string{});
+}
+
+[[nodiscard]] bool writeSceneDocument(JsonVariant target, const SceneDefinitionRecord& record)
+{
+    JsonDocument sceneDocument;
+    if (!SceneManager::serializeSceneDocument(record, sceneDocument))
+    {
+        return false;
+    }
+
+    return target.set(sceneDocument.as<JsonObjectConst>());
+}
+
+} // namespace
+
+HttpSceneController::HttpSceneController(SceneManager& sceneManager) : sceneManager_(sceneManager)
+{
+}
+
+HttpServerAdvanced::HandlerResult HttpSceneController::listScenes() const
+{
+    JsonDocument response;
+    JsonObject root = response.to<JsonObject>();
+    root["schemaVersion"] = HttpApiSchemaVersion;
+    root["stateVersion"] = sceneManager_.libraryVersion();
+
+    JsonArray scenes = root["scenes"].to<JsonArray>();
+    for (const SceneDefinitionRecord& record : sceneManager_.scenes())
+    {
+        JsonObject scene = scenes.add<JsonObject>();
+        if (!writeSceneDocument(scene, record))
+        {
+            return problemResponse(HttpServerAdvanced::HttpStatus::Conflict(), "conflict",
+                                   "Scene library response could not be serialized");
+        }
+    }
+
+    return jsonResponse(HttpServerAdvanced::HttpStatus::Ok(), std::move(response));
+}
+
+HttpServerAdvanced::HandlerResult HttpSceneController::getScene(const std::string_view sceneId) const
+{
+    if (sceneId.empty())
+    {
+        return problemResponse(HttpServerAdvanced::HttpStatus::BadRequest(), "invalid_request",
+                               "Query parameter 'sceneId' is required");
+    }
+
+    const SceneDefinitionRecord* record = sceneManager_.findScene(sceneId);
+    if (record == nullptr)
+    {
+        return problemResponse(HttpServerAdvanced::HttpStatus::NotFound(), "not_found",
+                               "Scene definition was not found");
+    }
+
+    JsonDocument response;
+    JsonObject root = response.to<JsonObject>();
+    root["schemaVersion"] = HttpApiSchemaVersion;
+    root["stateVersion"] = sceneManager_.libraryVersion();
+    JsonObject scene = root["scene"].to<JsonObject>();
+    if (!writeSceneDocument(scene, *record))
+    {
+        return problemResponse(HttpServerAdvanced::HttpStatus::Conflict(), "conflict",
+                               "Scene definition response could not be serialized");
+    }
+
+    return jsonResponse(HttpServerAdvanced::HttpStatus::Ok(), std::move(response));
+}
+
+HttpServerAdvanced::HandlerResult HttpSceneController::upsertScene(JsonDocument&& body) const
+{
+    SceneDefinitionRecord record;
+    if (!SceneManager::parseSceneDocument(body, record))
+    {
+        return problemResponse(HttpServerAdvanced::HttpStatus::BadRequest(), "invalid_request",
+                               "Request body must be a valid scene-definition document");
+    }
+
+    if (!sceneManager_.upsertScene(std::move(record)))
+    {
+        return problemResponse(HttpServerAdvanced::HttpStatus::Conflict(), "conflict",
+                               "Scene definition could not be persisted");
+    }
+
+    JsonDocument response;
+    JsonObject root = response.to<JsonObject>();
+    root["schemaVersion"] = HttpApiSchemaVersion;
+    root["stateVersion"] = sceneManager_.libraryVersion();
+    root["sceneId"] = std::string(body["id"] | "");
+    return jsonResponse(HttpServerAdvanced::HttpStatus::Ok(), std::move(response));
+}
+
+HttpServerAdvanced::HandlerResult HttpSceneController::removeScene(const std::string_view sceneId) const
+{
+    if (sceneId.empty())
+    {
+        return problemResponse(HttpServerAdvanced::HttpStatus::BadRequest(), "invalid_request",
+                               "Query parameter 'sceneId' is required");
+    }
+
+    if (sceneManager_.findScene(sceneId) == nullptr)
+    {
+        return problemResponse(HttpServerAdvanced::HttpStatus::NotFound(), "not_found",
+                               "Scene definition was not found");
+    }
+
+    if (!sceneManager_.removeScene(sceneId))
+    {
+        return problemResponse(HttpServerAdvanced::HttpStatus::Conflict(), "conflict",
+                               "Scene definition could not be removed");
+    }
+
+    JsonDocument response;
+    JsonObject root = response.to<JsonObject>();
+    root["schemaVersion"] = HttpApiSchemaVersion;
+    root["stateVersion"] = sceneManager_.libraryVersion();
+    root["sceneId"] = std::string(sceneId);
+    return jsonResponse(HttpServerAdvanced::HttpStatus::Ok(), std::move(response));
+}
+
+HttpServerAdvanced::HandlerResult HttpSceneController::getHomepageSceneIds() const
+{
+    JsonDocument response;
+    JsonObject root = response.to<JsonObject>();
+    root["schemaVersion"] = HttpApiSchemaVersion;
+    root["stateVersion"] = sceneManager_.libraryVersion();
+    JsonArray sceneIds = root["sceneIds"].to<JsonArray>();
+    for (const std::string& sceneId : sceneManager_.homepageSceneIds())
+    {
+        sceneIds.add(sceneId);
+    }
+
+    return jsonResponse(HttpServerAdvanced::HttpStatus::Ok(), std::move(response));
+}
+
+HttpServerAdvanced::HandlerResult HttpSceneController::setHomepageSceneIds(JsonDocument&& body) const
+{
+    if (!body["sceneIds"].is<JsonArrayConst>())
+    {
+        return problemResponse(HttpServerAdvanced::HttpStatus::BadRequest(), "invalid_request",
+                               "Field 'sceneIds' must be an array");
+    }
+
+    std::vector<std::string> sceneIds;
+    JsonArrayConst inputIds = body["sceneIds"].as<JsonArrayConst>();
+    sceneIds.reserve(inputIds.size());
+    for (JsonVariantConst value : inputIds)
+    {
+        if (!value.is<const char*>())
+        {
+            return problemResponse(HttpServerAdvanced::HttpStatus::BadRequest(), "invalid_request",
+                                   "Field 'sceneIds' must contain only strings");
+        }
+
+        const char* sceneId = value | "";
+        if (sceneId[0] == '\0')
+        {
+            return problemResponse(HttpServerAdvanced::HttpStatus::BadRequest(), "invalid_request",
+                                   "Field 'sceneIds' must not contain empty ids");
+        }
+
+        sceneIds.push_back(std::string(sceneId));
+    }
+
+    if (!sceneManager_.setHomepageSceneIds(std::move(sceneIds)))
+    {
+        return problemResponse(HttpServerAdvanced::HttpStatus::Conflict(), "conflict",
+                               "Homepage scene curation could not be persisted");
+    }
+
+    return getHomepageSceneIds();
+}
+
+bool HttpSceneController::registerRoutes(HttpServerConfig& httpConfig)
+{
+    httpConfig
+        .on<HttpServerAdvanced::GetRequest>("/api/scenes/library",
+                                            GetWithoutParams([this](HttpRequestContext&) { return listScenes(); }))
+        .allowMethods("GET");
+
+    httpConfig
+        .on<HttpServerAdvanced::GetRequest>("/api/scenes/library/item",
+                                            [this](HttpRequestContext& context, RouteParameters&&)
+                                            { return getScene(queryValue(context, "sceneId")); })
+        .allowMethods("GET");
+
+    httpConfig
+        .on<HttpServerAdvanced::Json>("/api/scenes/library/item",
+                                      JsonWithoutParams([this](HttpRequestContext&, JsonDocument&& body)
+                                                        { return upsertScene(std::move(body)); }))
+        .allowMethods("PUT");
+
+    httpConfig
+        .on<HttpServerAdvanced::GetRequest>("/api/scenes/library/item",
+                                            [this](HttpRequestContext& context, RouteParameters&&)
+                                            { return removeScene(queryValue(context, "sceneId")); })
+        .allowMethods("DELETE");
+
+    httpConfig
+        .on<HttpServerAdvanced::GetRequest>(
+            "/api/scenes/curation/homepage",
+            GetWithoutParams([this](HttpRequestContext&) { return getHomepageSceneIds(); }))
+        .allowMethods("GET");
+
+    httpConfig
+        .on<HttpServerAdvanced::Json>("/api/scenes/curation/homepage",
+                                      JsonWithoutParams([this](HttpRequestContext&, JsonDocument&& body)
+                                                        { return setHomepageSceneIds(std::move(body)); }))
+        .allowMethods("PUT");
+
+    return true;
+}
+
+bool HttpSceneController::registerOpenApi(IHttpOpenApiAccessor* accessor) const
+{
+    if (accessor == nullptr)
+    {
+        return false;
+    }
+
+    const bool schemasOk =
+        HttpOpenApiSupport::registerCommonSchemas(*accessor) && HttpOpenApiSupport::registerSceneSchemas(*accessor);
+
+    JsonDocument sceneLibraryDoc;
+    JsonObject sceneLibraryRoot = sceneLibraryDoc.to<JsonObject>();
+    JsonObject sceneLibraryGet = sceneLibraryRoot["get"].to<JsonObject>();
+    sceneLibraryGet["operationId"] = "listScenes";
+    sceneLibraryGet["summary"] = "List persisted scene definitions.";
+    HttpOpenApiSupport::addJsonResponse(sceneLibraryGet, "200", "Scene library response.", "SceneLibraryListResponse");
+
+    JsonDocument sceneItemDoc;
+    JsonObject sceneItemRoot = sceneItemDoc.to<JsonObject>();
+    JsonObject sceneItemGet = sceneItemRoot["get"].to<JsonObject>();
+    sceneItemGet["operationId"] = "getSceneDefinition";
+    sceneItemGet["summary"] = "Get a scene definition by id.";
+    JsonArray sceneItemGetParameters = sceneItemGet["parameters"].to<JsonArray>();
+    JsonObject sceneIdParam = sceneItemGetParameters.add<JsonObject>();
+    sceneIdParam["name"] = "sceneId";
+    sceneIdParam["in"] = "query";
+    sceneIdParam["required"] = true;
+    sceneIdParam["schema"].to<JsonObject>()["type"] = "string";
+    HttpOpenApiSupport::addJsonResponse(sceneItemGet, "200", "Scene definition response.", "SceneLibraryItemResponse");
+    HttpOpenApiSupport::addProblemResponse(sceneItemGet, "400", "Invalid scene lookup request.");
+    HttpOpenApiSupport::addProblemResponse(sceneItemGet, "404", "Scene definition not found.");
+
+    JsonObject sceneItemPut = sceneItemRoot["put"].to<JsonObject>();
+    sceneItemPut["operationId"] = "upsertSceneDefinition";
+    sceneItemPut["summary"] = "Create or update a scene definition.";
+    HttpOpenApiSupport::addJsonRequestBody(sceneItemPut, "SceneDefinitionRecord");
+    HttpOpenApiSupport::addJsonResponse(sceneItemPut, "200", "Scene mutation response.", "SceneMutationResponse");
+    HttpOpenApiSupport::addProblemResponse(sceneItemPut, "400", "Invalid scene mutation request.");
+    HttpOpenApiSupport::addProblemResponse(sceneItemPut, "409", "Scene mutation conflict.");
+
+    JsonObject sceneItemDelete = sceneItemRoot["delete"].to<JsonObject>();
+    sceneItemDelete["operationId"] = "removeSceneDefinition";
+    sceneItemDelete["summary"] = "Remove a scene definition.";
+    JsonArray sceneItemDeleteParameters = sceneItemDelete["parameters"].to<JsonArray>();
+    JsonObject deleteSceneIdParam = sceneItemDeleteParameters.add<JsonObject>();
+    deleteSceneIdParam["name"] = "sceneId";
+    deleteSceneIdParam["in"] = "query";
+    deleteSceneIdParam["required"] = true;
+    deleteSceneIdParam["schema"].to<JsonObject>()["type"] = "string";
+    HttpOpenApiSupport::addJsonResponse(sceneItemDelete, "200", "Scene removal response.", "SceneMutationResponse");
+    HttpOpenApiSupport::addProblemResponse(sceneItemDelete, "400", "Invalid scene removal request.");
+    HttpOpenApiSupport::addProblemResponse(sceneItemDelete, "404", "Scene definition not found.");
+    HttpOpenApiSupport::addProblemResponse(sceneItemDelete, "409", "Scene removal conflict.");
+
+    JsonDocument homepageDoc;
+    JsonObject homepageRoot = homepageDoc.to<JsonObject>();
+    JsonObject homepageGet = homepageRoot["get"].to<JsonObject>();
+    homepageGet["operationId"] = "getHomepageSceneIds";
+    homepageGet["summary"] = "Get homepage scene curation ids.";
+    HttpOpenApiSupport::addJsonResponse(homepageGet, "200", "Homepage scene curation response.",
+                                        "HomepageSceneCurationResponse");
+
+    JsonObject homepagePut = homepageRoot["put"].to<JsonObject>();
+    homepagePut["operationId"] = "setHomepageSceneIds";
+    homepagePut["summary"] = "Replace homepage scene curation ids.";
+    HttpOpenApiSupport::addJsonRequestBody(homepagePut, "HomepageSceneCurationRequest");
+    HttpOpenApiSupport::addJsonResponse(homepagePut, "200", "Homepage scene curation response.",
+                                        "HomepageSceneCurationResponse");
+    HttpOpenApiSupport::addProblemResponse(homepagePut, "400", "Invalid homepage scene curation request.");
+    HttpOpenApiSupport::addProblemResponse(homepagePut, "409", "Homepage scene curation conflict.");
+
+    const bool libraryOk = accessor->registerRoute("/api/scenes/library", sceneLibraryDoc);
+    const bool itemOk = accessor->registerRoute("/api/scenes/library/item", sceneItemDoc);
+    const bool homepageOk = accessor->registerRoute("/api/scenes/curation/homepage", homepageDoc);
+    return schemasOk && libraryOk && itemOk && homepageOk;
+}
+
+} // namespace PicoLED

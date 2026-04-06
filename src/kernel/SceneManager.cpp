@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <limits>
 #include <optional>
 #include <string_view>
 #include <unordered_set>
@@ -18,6 +19,52 @@ namespace
 
 static constexpr std::string_view SceneLibraryStoreKeyPrefix = "scenes/library/";
 static constexpr std::string_view HomepageSceneCurationStoreKey = "scenes/curation/homepage";
+
+[[nodiscard]] const char* sceneAbstractParameterTypeName(const SceneAbstractParameterType type)
+{
+    switch (type)
+    {
+        case SceneAbstractParameterType::Slider:
+            return "Slider";
+        case SceneAbstractParameterType::Toggle:
+            return "Toggle";
+        case SceneAbstractParameterType::Select:
+            return "Select";
+        case SceneAbstractParameterType::Lookup:
+            return "Lookup";
+    }
+
+    return "Slider";
+}
+
+[[nodiscard]] bool parseSceneAbstractParameterType(const std::string_view type, SceneAbstractParameterType& parsedType)
+{
+    if (type == "Slider")
+    {
+        parsedType = SceneAbstractParameterType::Slider;
+        return true;
+    }
+
+    if (type == "Toggle")
+    {
+        parsedType = SceneAbstractParameterType::Toggle;
+        return true;
+    }
+
+    if (type == "Select")
+    {
+        parsedType = SceneAbstractParameterType::Select;
+        return true;
+    }
+
+    if (type == "Lookup")
+    {
+        parsedType = SceneAbstractParameterType::Lookup;
+        return true;
+    }
+
+    return false;
+}
 
 [[nodiscard]] bool isSceneIdSeparator(const char value)
 {
@@ -66,6 +113,368 @@ static constexpr std::string_view HomepageSceneCurationStoreKey = "scenes/curati
     }
 
     return left.id < right.id;
+}
+
+[[nodiscard]] bool parseLookupChoiceValue(const JsonVariantConst valueJson, SceneLookupChoiceValue& value)
+{
+    if (valueJson.is<const char*>())
+    {
+        value = std::string(valueJson | "");
+        return true;
+    }
+
+    if (valueJson.is<float>() || valueJson.is<double>())
+    {
+        value = valueJson | 0.0;
+        return true;
+    }
+
+    if (valueJson.is<int>() || valueJson.is<long>() || valueJson.is<int32_t>())
+    {
+        value = static_cast<int32_t>(valueJson | 0);
+        return true;
+    }
+
+    return false;
+}
+
+void writeLookupChoiceValue(JsonVariant valueJson, const SceneLookupChoiceValue& value)
+{
+    if (std::holds_alternative<int32_t>(value))
+    {
+        valueJson.set(std::get<int32_t>(value));
+        return;
+    }
+
+    if (std::holds_alternative<double>(value))
+    {
+        valueJson.set(std::get<double>(value));
+        return;
+    }
+
+    valueJson.set(std::get<std::string>(value).c_str());
+}
+
+[[nodiscard]] bool parseStageParameterValue(const JsonVariantConst valueJson, SceneStageParameterValue& value)
+{
+    if (valueJson.is<JsonObjectConst>())
+    {
+        JsonObjectConst object = valueJson.as<JsonObjectConst>();
+        if (object.size() != 1)
+        {
+            return false;
+        }
+
+        if (object["expr"].is<const char*>())
+        {
+            const std::string expression = object["expr"] | "";
+            if (expression.empty())
+            {
+                return false;
+            }
+
+            value = SceneExpressionValue{expression};
+            return true;
+        }
+
+        if (object["ref"].is<const char*>())
+        {
+            const std::string parameterId = object["ref"] | "";
+            if (parameterId.empty())
+            {
+                return false;
+            }
+
+            value = SceneReferenceValue{parameterId};
+            return true;
+        }
+
+        return false;
+    }
+
+    if (valueJson.is<bool>())
+    {
+        value = SceneScalarValue{valueJson | false};
+        return true;
+    }
+
+    if (valueJson.is<const char*>())
+    {
+        value = SceneScalarValue{std::string(valueJson | "")};
+        return true;
+    }
+
+    if (valueJson.is<float>() || valueJson.is<double>())
+    {
+        value = SceneScalarValue{valueJson | 0.0};
+        return true;
+    }
+
+    if (valueJson.is<int>() || valueJson.is<long>() || valueJson.is<int32_t>())
+    {
+        value = SceneScalarValue{static_cast<int32_t>(valueJson | 0)};
+        return true;
+    }
+
+    return false;
+}
+
+void writeStageParameterValue(JsonVariant valueJson, const SceneStageParameterValue& value)
+{
+    if (std::holds_alternative<SceneScalarValue>(value))
+    {
+        const SceneScalarValue& scalar = std::get<SceneScalarValue>(value);
+        if (std::holds_alternative<int32_t>(scalar))
+        {
+            valueJson.set(std::get<int32_t>(scalar));
+            return;
+        }
+
+        if (std::holds_alternative<double>(scalar))
+        {
+            valueJson.set(std::get<double>(scalar));
+            return;
+        }
+
+        if (std::holds_alternative<bool>(scalar))
+        {
+            valueJson.set(std::get<bool>(scalar));
+            return;
+        }
+
+        valueJson.set(std::get<std::string>(scalar).c_str());
+        return;
+    }
+
+    if (std::holds_alternative<SceneExpressionValue>(value))
+    {
+        valueJson["expr"] = std::get<SceneExpressionValue>(value).expression;
+        return;
+    }
+
+    valueJson["ref"] = std::get<SceneReferenceValue>(value).parameterId;
+}
+
+[[nodiscard]] bool parseAbstractParameterDescriptor(const JsonObjectConst parameter,
+                                                    SceneAbstractParameterDescriptor& descriptor)
+{
+    const char* parameterId = parameter["id"] | "";
+    const char* parameterDisplayName = parameter["displayName"] | "";
+    const char* parameterTypeName = parameter["type"] | "";
+    if (parameterId[0] == '\0' || parameterDisplayName[0] == '\0' || parameterTypeName[0] == '\0')
+    {
+        return false;
+    }
+
+    SceneAbstractParameterType parsedType;
+    if (!parseSceneAbstractParameterType(parameterTypeName, parsedType))
+    {
+        return false;
+    }
+
+    descriptor = SceneAbstractParameterDescriptor{};
+    descriptor.id = parameterId;
+    descriptor.displayName = parameterDisplayName;
+    descriptor.type = parsedType;
+
+    if (!parameter["minValue"].isNull())
+    {
+        descriptor.minValue = static_cast<int32_t>(parameter["minValue"] | 0);
+    }
+
+    if (!parameter["maxValue"].isNull())
+    {
+        descriptor.maxValue = static_cast<int32_t>(parameter["maxValue"] | 0);
+    }
+
+    if (!parameter["defaultValue"].isNull())
+    {
+        descriptor.defaultValue = static_cast<int32_t>(parameter["defaultValue"] | 0);
+    }
+
+    if (!parameter["defaultChoice"].isNull())
+    {
+        descriptor.defaultChoice = parameter["defaultChoice"] | 0U;
+    }
+
+    if (parameter["builtInType"].is<const char*>())
+    {
+        const std::string builtInType = parameter["builtInType"] | "";
+        if (!builtInType.empty())
+        {
+            descriptor.builtInType = builtInType;
+        }
+    }
+
+    if (parameter["unit"].is<const char*>())
+    {
+        const std::string unit = parameter["unit"] | "";
+        if (!unit.empty())
+        {
+            descriptor.unit = unit;
+        }
+    }
+
+    if (parameter["icon"].is<const char*>())
+    {
+        const std::string icon = parameter["icon"] | "";
+        if (!icon.empty())
+        {
+            descriptor.icon = icon;
+        }
+    }
+
+    JsonArrayConst choices = parameter["choices"].as<JsonArrayConst>();
+    for (JsonVariantConst choiceVariant : choices)
+    {
+        JsonObjectConst choiceObject = choiceVariant.as<JsonObjectConst>();
+        if (choiceObject.isNull())
+        {
+            return false;
+        }
+
+        const char* choiceDisplayName = choiceObject["displayName"] | "";
+        if (choiceDisplayName[0] == '\0')
+        {
+            return false;
+        }
+
+        SceneLookupChoice choice;
+        choice.displayName = choiceDisplayName;
+        if (!parseLookupChoiceValue(choiceObject["value"], choice.value))
+        {
+            return false;
+        }
+
+        descriptor.choices.push_back(std::move(choice));
+    }
+
+    if (descriptor.type == SceneAbstractParameterType::Lookup)
+    {
+        const bool hasChoices = !descriptor.choices.empty();
+        const bool hasBuiltInType = descriptor.builtInType.has_value() && !descriptor.builtInType->empty();
+        if (hasChoices == hasBuiltInType || !descriptor.defaultChoice.has_value())
+        {
+            return false;
+        }
+
+        if (hasChoices && *descriptor.defaultChoice >= descriptor.choices.size())
+        {
+            return false;
+        }
+
+        return true;
+    }
+
+    if (descriptor.defaultChoice.has_value() || !descriptor.choices.empty() || descriptor.builtInType.has_value())
+    {
+        return false;
+    }
+
+    if (descriptor.type == SceneAbstractParameterType::Toggle)
+    {
+        return descriptor.defaultValue.has_value();
+    }
+
+    return descriptor.minValue.has_value() && descriptor.maxValue.has_value() && descriptor.defaultValue.has_value();
+}
+
+void writeAbstractParameterDescriptor(JsonObject json, const SceneAbstractParameterDescriptor& descriptor)
+{
+    json["id"] = descriptor.id;
+    json["displayName"] = descriptor.displayName;
+    json["type"] = sceneAbstractParameterTypeName(descriptor.type);
+
+    if (descriptor.minValue.has_value())
+    {
+        json["minValue"] = *descriptor.minValue;
+    }
+
+    if (descriptor.maxValue.has_value())
+    {
+        json["maxValue"] = *descriptor.maxValue;
+    }
+
+    if (descriptor.defaultValue.has_value())
+    {
+        json["defaultValue"] = *descriptor.defaultValue;
+    }
+
+    if (descriptor.defaultChoice.has_value())
+    {
+        json["defaultChoice"] = *descriptor.defaultChoice;
+    }
+
+    if (descriptor.builtInType.has_value())
+    {
+        json["builtInType"] = *descriptor.builtInType;
+    }
+
+    if (descriptor.unit.has_value())
+    {
+        json["unit"] = *descriptor.unit;
+    }
+
+    if (descriptor.icon.has_value())
+    {
+        json["icon"] = *descriptor.icon;
+    }
+
+    if (!descriptor.choices.empty())
+    {
+        JsonArray choices = json["choices"].to<JsonArray>();
+        for (const SceneLookupChoice& choice : descriptor.choices)
+        {
+            JsonObject choiceJson = choices.add<JsonObject>();
+            choiceJson["displayName"] = choice.displayName;
+            writeLookupChoiceValue(choiceJson["value"], choice.value);
+        }
+    }
+}
+
+[[nodiscard]] bool parseStageRecord(const JsonObjectConst stage, SceneStageRecord& stageRecord)
+{
+    const uint32_t stageIndex = stage["stageIndex"] | static_cast<uint32_t>(std::numeric_limits<uint32_t>::max());
+    const char* effectId = stage["effectId"] | "";
+    JsonObjectConst parameters = stage["parameters"].as<JsonObjectConst>();
+    if (stageIndex == std::numeric_limits<uint32_t>::max() || effectId[0] == '\0' || parameters.isNull())
+    {
+        return false;
+    }
+
+    stageRecord = SceneStageRecord{};
+    stageRecord.stageIndex = stageIndex;
+    stageRecord.effectId = effectId;
+    for (JsonPairConst parameter : parameters)
+    {
+        const char* parameterId = parameter.key().c_str();
+        if (parameterId == nullptr || parameterId[0] == '\0')
+        {
+            return false;
+        }
+
+        SceneStageParameter binding;
+        binding.parameterId = parameterId;
+        if (!parseStageParameterValue(parameter.value(), binding.value))
+        {
+            return false;
+        }
+
+        stageRecord.parameters.push_back(std::move(binding));
+    }
+
+    return true;
+}
+
+void writeStageRecord(JsonObject json, const SceneStageRecord& stage)
+{
+    json["stageIndex"] = stage.stageIndex;
+    json["effectId"] = stage.effectId;
+    JsonObject parameters = json["parameters"].to<JsonObject>();
+    for (const SceneStageParameter& binding : stage.parameters)
+    {
+        writeStageParameterValue(parameters[binding.parameterId], binding.value);
+    }
 }
 
 } // namespace
@@ -137,43 +546,37 @@ std::span<const std::string> SceneManager::homepageSceneIds() const
     return std::span<const std::string>(homepageSceneIds_.data(), homepageSceneIds_.size());
 }
 
-bool SceneManager::upsertSceneDocument(std::string documentJson)
+bool SceneManager::upsertScene(SceneDefinitionRecord scene)
 {
     if (!initialized_ || filesystem_ == nullptr)
     {
         return false;
     }
 
-    SceneDefinitionRecord record;
-    if (!parseSceneDocument(documentJson, record))
-    {
-        return false;
-    }
-
-    if (!writeSceneDocument(record))
+    if (!writeSceneDocument(scene))
     {
         return false;
     }
 
     for (SceneDefinitionRecord& existing : scenes_)
     {
-        if (existing.id != record.id)
+        if (existing.id != scene.id)
         {
             continue;
         }
 
-        if (existing == record)
+        if (existing == scene)
         {
             return true;
         }
 
-        existing = std::move(record);
+        existing = std::move(scene);
         sortScenes();
         ++libraryVersion_;
         return true;
     }
 
-    scenes_.push_back(std::move(record));
+    scenes_.push_back(std::move(scene));
     sortScenes();
     ++libraryVersion_;
     return true;
@@ -241,21 +644,10 @@ bool SceneManager::setHomepageSceneIds(std::vector<std::string> sceneIds)
     return true;
 }
 
-bool SceneManager::parseSceneDocument(const std::string_view documentJson, SceneDefinitionRecord& record)
+bool SceneManager::parseSceneDocument(const JsonDocument& document, SceneDefinitionRecord& record)
 {
-    JsonDocument document;
-    if (deserializeJson(document, documentJson) != DeserializationError::Ok)
-    {
-        return false;
-    }
-
     JsonObjectConst root = document.as<JsonObjectConst>();
-    if (root.isNull())
-    {
-        return false;
-    }
-
-    if ((root["schemaVersion"] | 0) != 1)
+    if (root.isNull() || (root["schemaVersion"] | 0) != 1)
     {
         return false;
     }
@@ -263,7 +655,6 @@ bool SceneManager::parseSceneDocument(const std::string_view documentJson, Scene
     const char* kind = root["kind"] | "";
     const char* id = root["id"] | "";
     const char* displayName = root["displayName"] | "";
-    const char* description = root["description"] | "";
     const uint32_t version = root["version"] | 0U;
     if (std::string_view(kind) != "scene-definition" || !validateSceneId(id) || displayName[0] == '\0' || version == 0)
     {
@@ -277,51 +668,12 @@ bool SceneManager::parseSceneDocument(const std::string_view documentJson, Scene
         return false;
     }
 
-    for (JsonVariantConst parameterVariant : abstractParameters)
-    {
-        JsonObjectConst parameter = parameterVariant.as<JsonObjectConst>();
-        if (parameter.isNull())
-        {
-            return false;
-        }
-
-        const char* parameterId = parameter["id"] | "";
-        const char* parameterDisplayName = parameter["displayName"] | "";
-        const char* parameterType = parameter["type"] | "";
-        if (parameterId[0] == '\0' || parameterDisplayName[0] == '\0' || parameterType[0] == '\0')
-        {
-            return false;
-        }
-    }
-
-    uint32_t expectedStageIndex = 0;
-    for (JsonVariantConst stageVariant : stages)
-    {
-        JsonObjectConst stage = stageVariant.as<JsonObjectConst>();
-        if (stage.isNull())
-        {
-            return false;
-        }
-
-        if ((stage["stageIndex"] | static_cast<uint32_t>(UINT32_MAX)) != expectedStageIndex)
-        {
-            return false;
-        }
-
-        const char* effectId = stage["effectId"] | "";
-        JsonObjectConst parameters = stage["parameters"].as<JsonObjectConst>();
-        if (effectId[0] == '\0' || parameters.isNull())
-        {
-            return false;
-        }
-
-        ++expectedStageIndex;
-    }
-
+    record = SceneDefinitionRecord{};
     record.id = id;
     record.displayName = displayName;
-    record.description = description;
-    record.tags.clear();
+    record.description = std::string(root["description"] | "");
+    record.version = version;
+
     JsonArrayConst tags = root["tags"].as<JsonArrayConst>();
     for (JsonVariantConst tagValue : tags)
     {
@@ -337,9 +689,89 @@ bool SceneManager::parseSceneDocument(const std::string_view documentJson, Scene
         }
     }
 
-    record.version = version;
-    record.documentJson.clear();
-    serializeJson(document, record.documentJson);
+    for (JsonVariantConst parameterVariant : abstractParameters)
+    {
+        JsonObjectConst parameter = parameterVariant.as<JsonObjectConst>();
+        if (parameter.isNull())
+        {
+            return false;
+        }
+
+        SceneAbstractParameterDescriptor descriptor;
+        if (!parseAbstractParameterDescriptor(parameter, descriptor))
+        {
+            return false;
+        }
+
+        record.abstractParameters.push_back(std::move(descriptor));
+    }
+
+    uint32_t expectedStageIndex = 0;
+    for (JsonVariantConst stageVariant : stages)
+    {
+        JsonObjectConst stage = stageVariant.as<JsonObjectConst>();
+        if (stage.isNull())
+        {
+            return false;
+        }
+
+        SceneStageRecord stageRecord;
+        if (!parseStageRecord(stage, stageRecord) || stageRecord.stageIndex != expectedStageIndex)
+        {
+            return false;
+        }
+
+        record.stages.push_back(std::move(stageRecord));
+        ++expectedStageIndex;
+    }
+
+    return true;
+}
+
+bool SceneManager::serializeSceneDocument(const SceneDefinitionRecord& record, JsonDocument& document)
+{
+    if (!validateSceneId(record.id) || record.displayName.empty() || record.version == 0 ||
+        record.abstractParameters.empty() || record.stages.empty())
+    {
+        return false;
+    }
+
+    document.clear();
+    JsonObject root = document.to<JsonObject>();
+    root["schemaVersion"] = 1;
+    root["kind"] = "scene-definition";
+    root["id"] = record.id;
+    root["displayName"] = record.displayName;
+    root["description"] = record.description;
+    root["version"] = record.version;
+
+    JsonArray tags = root["tags"].to<JsonArray>();
+    for (const std::string& tag : record.tags)
+    {
+        tags.add(tag);
+    }
+
+    JsonArray abstractParameters = root["abstractParameters"].to<JsonArray>();
+    for (const SceneAbstractParameterDescriptor& descriptor : record.abstractParameters)
+    {
+        JsonObject parameterJson = abstractParameters.add<JsonObject>();
+        writeAbstractParameterDescriptor(parameterJson, descriptor);
+    }
+
+    JsonArray stages = root["stages"].to<JsonArray>();
+    uint32_t expectedStageIndex = 0;
+    for (const SceneStageRecord& stage : record.stages)
+    {
+        if (stage.stageIndex != expectedStageIndex || stage.effectId.empty())
+        {
+            return false;
+        }
+
+        JsonObject stageJson = stages.add<JsonObject>();
+        writeStageRecord(stageJson, stage);
+        ++expectedStageIndex;
+    }
+
     return true;
 }
 
@@ -370,8 +802,14 @@ bool SceneManager::loadSceneDocuments()
             continue;
         }
 
+        JsonDocument document;
+        if (deserializeJson(document, *content) != DeserializationError::Ok)
+        {
+            continue;
+        }
+
         SceneDefinitionRecord record;
-        if (!parseSceneDocument(*content, record))
+        if (!parseSceneDocument(document, record))
         {
             continue;
         }
@@ -461,7 +899,14 @@ bool SceneManager::writeSceneDocument(const SceneDefinitionRecord& record) const
         return false;
     }
 
-    std::string payload = record.documentJson;
+    JsonDocument document;
+    if (!serializeSceneDocument(record, document))
+    {
+        return false;
+    }
+
+    std::string payload;
+    serializeJson(document, payload);
     payload.push_back('\n');
     return store.setValue(std::string(SceneLibraryStoreKeyPrefix) + record.id, payload);
 }

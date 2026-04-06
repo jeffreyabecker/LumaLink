@@ -20,6 +20,7 @@ class HardwareManager;
 class EffectManager;
 class PaletteCatalogStore;
 class PresetValueStore;
+class SceneManager;
 class IRuntimeControlSurface;
 class HttpRenderingReadService;
 class HttpRenderingMutationService;
@@ -29,6 +30,7 @@ class HttpOpenApiController;
 class HttpSystemController;
 class HttpCatalogController;
 class HttpPresetController;
+class HttpSceneController;
 class SystemControlService;
 
 class HttpModule : public Module
@@ -63,6 +65,7 @@ class HttpModule : public Module
     SystemControlService* systemControlService_ = nullptr;
     EffectManager* effectManager_ = nullptr;
     PaletteCatalogStore* paletteCatalogStore_ = nullptr;
+    SceneManager* sceneManager_ = nullptr;
     PresetValueStore* presetValueStore_ = nullptr;
     IRuntimeControlSurface* runtimeControl_ = nullptr;
     std::unique_ptr<FriendlyHttpServer> server_{};
@@ -75,6 +78,7 @@ class HttpModule : public Module
     std::unique_ptr<HttpSystemController> systemController_{};
     std::unique_ptr<HttpCatalogController> catalogController_{};
     std::unique_ptr<HttpPresetController> presetController_{};
+    std::unique_ptr<HttpSceneController> sceneController_{};
     bool taskRegistered_ = false;
     bool serverStarted_ = false;
     bool renderingRoutesRegistered_ = false;

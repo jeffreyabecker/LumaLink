@@ -13,6 +13,7 @@
 #include "modules/http/firmware/HttpOpenApiAccessorImpl.h"
 #include "modules/http/firmware/HttpOpenApiController.h"
 #include "modules/http/firmware/HttpPresetController.h"
+#include "modules/http/firmware/HttpSceneController.h"
 #include "modules/http/firmware/HttpSystemController.h"
 #include "observability/Logger.h"
 
@@ -24,8 +25,15 @@ using PicoLED::HttpCatalogController;
 using PicoLED::HttpOpenApiAccessorImpl;
 using PicoLED::HttpOpenApiController;
 using PicoLED::HttpPresetController;
+using PicoLED::HttpSceneController;
 using PicoLED::HttpSystemController;
 using PicoLED::Logger;
+using PicoLED::SceneAbstractParameterDescriptor;
+using PicoLED::SceneDefinitionRecord;
+using PicoLED::SceneManager;
+using PicoLED::SceneScalarValue;
+using PicoLED::SceneStageParameter;
+using PicoLED::SceneStageRecord;
 using PicoLED::Test::HostFsFixture;
 
 namespace
@@ -78,11 +86,13 @@ class HttpNonRenderingTestFixture
         app_.setUp();
         systemController_ = std::make_unique<HttpSystemController>(app_.systemControlService());
         catalogController_ = std::make_unique<HttpCatalogController>(app_.effects(), app_.palettes());
+        sceneController_ = std::make_unique<HttpSceneController>(app_.scenes());
         presetController_ = std::make_unique<HttpPresetController>(app_.presetValueStore());
     }
 
     [[nodiscard]] HttpSystemController& systemController() const { return *systemController_; }
     [[nodiscard]] HttpCatalogController& catalogController() const { return *catalogController_; }
+    [[nodiscard]] HttpSceneController& sceneController() const { return *sceneController_; }
     [[nodiscard]] HttpPresetController& presetController() const { return *presetController_; }
 
   private:
@@ -92,6 +102,7 @@ class HttpNonRenderingTestFixture
     App app_;
     std::unique_ptr<HttpSystemController> systemController_;
     std::unique_ptr<HttpCatalogController> catalogController_;
+    std::unique_ptr<HttpSceneController> sceneController_;
     std::unique_ptr<HttpPresetController> presetController_;
 };
 
@@ -126,6 +137,43 @@ JsonObjectConst parseDocumentRoot(const std::string& document, JsonDocument& sto
     const DeserializationError error = deserializeJson(storage, document);
     TEST_ASSERT_FALSE(error);
     return storage.as<JsonObjectConst>();
+}
+
+SceneDefinitionRecord makeSceneRecord(const std::string_view id, const std::string_view displayName,
+                                      const std::string_view effectId = "colorloop")
+{
+    SceneDefinitionRecord record;
+    record.id = std::string(id);
+    record.displayName = std::string(displayName);
+    record.description = "Demo scene";
+    record.tags = {"ambient"};
+    record.version = 1;
+
+    SceneAbstractParameterDescriptor speed;
+    speed.id = "speed";
+    speed.displayName = "Speed";
+    speed.type = PicoLED::SceneAbstractParameterType::Slider;
+    speed.minValue = 1;
+    speed.maxValue = 10;
+    speed.defaultValue = 5;
+    record.abstractParameters.push_back(std::move(speed));
+
+    SceneStageRecord stage;
+    stage.stageIndex = 0;
+    stage.effectId = std::string(effectId);
+    stage.parameters.push_back(SceneStageParameter{"scale_palette", SceneScalarValue{false}});
+    record.stages.push_back(std::move(stage));
+
+    return record;
+}
+
+JsonDocument makeSceneDocument(const std::string_view id, const std::string_view displayName,
+                               const std::string_view effectId = "colorloop")
+{
+    JsonDocument document;
+    const SceneDefinitionRecord record = makeSceneRecord(id, displayName, effectId);
+    TEST_ASSERT_TRUE(SceneManager::serializeSceneDocument(record, document));
+    return document;
 }
 
 void assertPathMethodRegistered(JsonObjectConst paths, const char* path, const char* method)
@@ -176,7 +224,7 @@ void test_http_system_global_light_routes_return_committed_snapshot_and_accept_i
     TEST_ASSERT_EQUAL(42, brightnessRoot["brightness"] | 0);
 }
 
-void test_http_catalog_and_preset_routes_expose_expected_shapes()
+void test_http_catalog_scene_and_preset_routes_expose_expected_shapes()
 {
     const HttpResponse effects = captureResponse(ActiveFixture->catalogController().getEffects());
     TEST_ASSERT_EQUAL_INT(200, effects.statusCode);
@@ -204,7 +252,8 @@ void test_http_catalog_and_preset_routes_expose_expected_shapes()
         captureResponse(ActiveFixture->catalogController().upsertStoppedPalette(std::move(palettePutBody)));
     TEST_ASSERT_EQUAL_INT(200, palettePut.statusCode);
 
-    const HttpResponse paletteGet = captureResponse(ActiveFixture->catalogController().getStoppedPalette("custom-dawn"));
+    const HttpResponse paletteGet =
+        captureResponse(ActiveFixture->catalogController().getStoppedPalette("custom-dawn"));
     TEST_ASSERT_EQUAL_INT(200, paletteGet.statusCode);
     JsonDocument paletteGetJson;
     JsonObjectConst paletteGetRoot = parseResponseRoot(paletteGet, paletteGetJson);
@@ -228,6 +277,41 @@ void test_http_catalog_and_preset_routes_expose_expected_shapes()
     const HttpResponse paletteRemoveMissing =
         captureResponse(ActiveFixture->catalogController().removeStoppedPalette("custom-dawn"));
     TEST_ASSERT_EQUAL_INT(404, paletteRemoveMissing.statusCode);
+
+    const HttpResponse sceneLibrary = captureResponse(ActiveFixture->sceneController().listScenes());
+    TEST_ASSERT_EQUAL_INT(200, sceneLibrary.statusCode);
+    JsonDocument sceneLibraryJson;
+    JsonObjectConst sceneLibraryRoot = parseResponseRoot(sceneLibrary, sceneLibraryJson);
+    TEST_ASSERT_TRUE(sceneLibraryRoot["scenes"].is<JsonArrayConst>());
+
+    JsonDocument scenePutBody = makeSceneDocument("aurora-slow-rise", "Aurora Slow Rise");
+    const HttpResponse scenePut =
+        captureResponse(ActiveFixture->sceneController().upsertScene(std::move(scenePutBody)));
+    TEST_ASSERT_EQUAL_INT(200, scenePut.statusCode);
+
+    const HttpResponse sceneGet = captureResponse(ActiveFixture->sceneController().getScene("aurora-slow-rise"));
+    TEST_ASSERT_EQUAL_INT(200, sceneGet.statusCode);
+    JsonDocument sceneGetJson;
+    JsonObjectConst sceneGetRoot = parseResponseRoot(sceneGet, sceneGetJson);
+    TEST_ASSERT_EQUAL_STRING("Aurora Slow Rise", sceneGetRoot["scene"]["displayName"] | "");
+    TEST_ASSERT_EQUAL_STRING("scene-definition", sceneGetRoot["scene"]["kind"] | "");
+
+    JsonDocument homepageScenePutBody;
+    JsonArray homepageSceneIds = homepageScenePutBody["sceneIds"].to<JsonArray>();
+    homepageSceneIds.add("aurora-slow-rise");
+    const HttpResponse homepageScenePut =
+        captureResponse(ActiveFixture->sceneController().setHomepageSceneIds(std::move(homepageScenePutBody)));
+    TEST_ASSERT_EQUAL_INT(200, homepageScenePut.statusCode);
+    JsonDocument homepageScenePutJson;
+    JsonObjectConst homepageScenePutRoot = parseResponseRoot(homepageScenePut, homepageScenePutJson);
+    TEST_ASSERT_EQUAL_STRING("aurora-slow-rise", homepageScenePutRoot["sceneIds"][0] | "");
+
+    const HttpResponse sceneRemove = captureResponse(ActiveFixture->sceneController().removeScene("aurora-slow-rise"));
+    TEST_ASSERT_EQUAL_INT(200, sceneRemove.statusCode);
+
+    const HttpResponse sceneRemoveMissing =
+        captureResponse(ActiveFixture->sceneController().removeScene("aurora-slow-rise"));
+    TEST_ASSERT_EQUAL_INT(404, sceneRemoveMissing.statusCode);
 
     JsonDocument putBody;
     putBody["key"] = "rooms/living/movie-night";
@@ -270,7 +354,39 @@ void test_http_palette_library_routes_reject_invalid_requests()
         captureResponse(ActiveFixture->catalogController().setHomepagePaletteIds(std::move(invalidHomepageBody)));
     TEST_ASSERT_EQUAL_INT(400, invalidHomepage.statusCode);
 
-    const HttpResponse missingDelete = captureResponse(ActiveFixture->catalogController().removeStoppedPalette("missing"));
+    const HttpResponse missingDelete =
+        captureResponse(ActiveFixture->catalogController().removeStoppedPalette("missing"));
+    TEST_ASSERT_EQUAL_INT(404, missingDelete.statusCode);
+}
+
+void test_http_scene_library_routes_reject_invalid_requests()
+{
+    const HttpResponse missingSceneId = captureResponse(ActiveFixture->sceneController().getScene(""));
+    TEST_ASSERT_EQUAL_INT(400, missingSceneId.statusCode);
+
+    JsonDocument invalidSceneBody;
+    invalidSceneBody["schemaVersion"] = 1;
+    invalidSceneBody["kind"] = "scene-definition";
+    invalidSceneBody["id"] = "Bad Id";
+    invalidSceneBody["displayName"] = "Bad";
+    invalidSceneBody["description"] = "Bad";
+    invalidSceneBody["version"] = 1;
+    invalidSceneBody["tags"].to<JsonArray>();
+    invalidSceneBody["abstractParameters"].to<JsonArray>();
+    invalidSceneBody["stages"].to<JsonArray>();
+    const HttpResponse invalidScenePut =
+        captureResponse(ActiveFixture->sceneController().upsertScene(std::move(invalidSceneBody)));
+    TEST_ASSERT_EQUAL_INT(400, invalidScenePut.statusCode);
+
+    JsonDocument invalidHomepageBody;
+    JsonArray invalidHomepageIds = invalidHomepageBody["sceneIds"].to<JsonArray>();
+    invalidHomepageIds.add("aurora-slow-rise");
+    invalidHomepageIds.add(17);
+    const HttpResponse invalidHomepage =
+        captureResponse(ActiveFixture->sceneController().setHomepageSceneIds(std::move(invalidHomepageBody)));
+    TEST_ASSERT_EQUAL_INT(400, invalidHomepage.statusCode);
+
+    const HttpResponse missingDelete = captureResponse(ActiveFixture->sceneController().removeScene("missing"));
     TEST_ASSERT_EQUAL_INT(404, missingDelete.statusCode);
 }
 
@@ -337,6 +453,63 @@ void test_http_palette_library_routes_reload_persisted_state_across_app_restart(
     }
 }
 
+void test_http_scene_library_routes_reload_persisted_state_across_app_restart()
+{
+    HostFsFixture hostFs;
+    Logger logger;
+    logger.setSink(PicoLED::nilLogSink);
+    HttpNonRenderingTestFixture::RuntimeControlStub runtimeControl;
+
+    TEST_ASSERT_TRUE(hostFs.filesystem().mkdir(hostFs.configRoot()));
+
+    {
+        App app(AppDependencies{.logger = logger,
+                                .filesystem = hostFs.filesystem(),
+                                .configPath = hostFs.configRoot().c_str(),
+                                .runtimeControl = &runtimeControl});
+        app.setUp();
+        HttpSceneController sceneController(app.scenes());
+
+        JsonDocument sceneBody = makeSceneDocument("aurora-slow-rise", "Aurora Slow Rise");
+        const HttpResponse scenePut = captureResponse(sceneController.upsertScene(std::move(sceneBody)));
+        TEST_ASSERT_EQUAL_INT(200, scenePut.statusCode);
+
+        JsonDocument homepageBody;
+        JsonArray homepageIds = homepageBody["sceneIds"].to<JsonArray>();
+        homepageIds.add("aurora-slow-rise");
+        const HttpResponse homepagePut = captureResponse(sceneController.setHomepageSceneIds(std::move(homepageBody)));
+        TEST_ASSERT_EQUAL_INT(200, homepagePut.statusCode);
+    }
+
+    {
+        App reloadedApp(AppDependencies{.logger = logger,
+                                        .filesystem = hostFs.filesystem(),
+                                        .configPath = hostFs.configRoot().c_str(),
+                                        .runtimeControl = &runtimeControl});
+        reloadedApp.setUp();
+        HttpSceneController reloadedSceneController(reloadedApp.scenes());
+
+        const HttpResponse sceneGet = captureResponse(reloadedSceneController.getScene("aurora-slow-rise"));
+        TEST_ASSERT_EQUAL_INT(200, sceneGet.statusCode);
+        JsonDocument sceneGetJson;
+        JsonObjectConst sceneGetRoot = parseResponseRoot(sceneGet, sceneGetJson);
+        TEST_ASSERT_EQUAL_STRING("Aurora Slow Rise", sceneGetRoot["scene"]["displayName"] | "");
+        TEST_ASSERT_EQUAL_STRING("colorloop", sceneGetRoot["scene"]["stages"][0]["effectId"] | "");
+
+        const HttpResponse homepageGet = captureResponse(reloadedSceneController.getHomepageSceneIds());
+        TEST_ASSERT_EQUAL_INT(200, homepageGet.statusCode);
+        JsonDocument homepageGetJson;
+        JsonObjectConst homepageGetRoot = parseResponseRoot(homepageGet, homepageGetJson);
+        TEST_ASSERT_EQUAL_STRING("aurora-slow-rise", homepageGetRoot["sceneIds"][0] | "");
+
+        const HttpResponse libraryList = captureResponse(reloadedSceneController.listScenes());
+        TEST_ASSERT_EQUAL_INT(200, libraryList.statusCode);
+        JsonDocument libraryListJson;
+        JsonObjectConst libraryListRoot = parseResponseRoot(libraryList, libraryListJson);
+        TEST_ASSERT_EQUAL_STRING("aurora-slow-rise", libraryListRoot["scenes"][0]["id"] | "");
+    }
+}
+
 void test_http_openapi_route_returns_emitted_contract_document()
 {
     const HttpOpenApiController controller;
@@ -392,6 +565,7 @@ void test_non_rendering_openapi_registrations_cover_all_routes()
 {
     HttpOpenApiAccessorImpl accessor;
     TEST_ASSERT_TRUE(ActiveFixture->catalogController().registerOpenApi(&accessor));
+    TEST_ASSERT_TRUE(ActiveFixture->sceneController().registerOpenApi(&accessor));
     TEST_ASSERT_TRUE(ActiveFixture->presetController().registerOpenApi(&accessor));
     TEST_ASSERT_TRUE(ActiveFixture->systemController().registerOpenApi(&accessor));
 
@@ -415,6 +589,12 @@ void test_non_rendering_openapi_registrations_cover_all_routes()
     assertPathMethodRegistered(paths, "/api/palettes/library/item", "delete");
     assertPathMethodRegistered(paths, "/api/palettes/curation/homepage", "get");
     assertPathMethodRegistered(paths, "/api/palettes/curation/homepage", "put");
+    assertPathMethodRegistered(paths, "/api/scenes/library", "get");
+    assertPathMethodRegistered(paths, "/api/scenes/library/item", "get");
+    assertPathMethodRegistered(paths, "/api/scenes/library/item", "put");
+    assertPathMethodRegistered(paths, "/api/scenes/library/item", "delete");
+    assertPathMethodRegistered(paths, "/api/scenes/curation/homepage", "get");
+    assertPathMethodRegistered(paths, "/api/scenes/curation/homepage", "put");
     assertPathMethodRegistered(paths, "/api/presets/keys", "get");
     assertPathMethodRegistered(paths, "/api/presets/value", "get");
     assertPathMethodRegistered(paths, "/api/presets/value", "put");
@@ -439,22 +619,33 @@ void test_non_rendering_openapi_registrations_cover_all_routes()
         paths["/api/presets/value"]["put"]["requestBody"]["content"]["application/json"]["schema"]["$ref"] | "");
     TEST_ASSERT_EQUAL_STRING(
         "#/components/schemas/StoppedPaletteMutationRequest",
-        paths["/api/palettes/library/item"]["put"]["requestBody"]["content"]["application/json"]["schema"]["$ref"] | "");
+        paths["/api/palettes/library/item"]["put"]["requestBody"]["content"]["application/json"]["schema"]["$ref"] |
+            "");
     TEST_ASSERT_EQUAL_STRING(
         "#/components/schemas/PresetMutationResponse",
         paths["/api/presets/value"]["put"]["responses"]["200"]["content"]["application/json"]["schema"]["$ref"] | "");
+    TEST_ASSERT_EQUAL_STRING("#/components/schemas/HomepagePaletteCurationResponse",
+                             paths["/api/palettes/curation/homepage"]["put"]["responses"]["200"]["content"]
+                                  ["application/json"]["schema"]["$ref"] |
+                                 "");
     TEST_ASSERT_EQUAL_STRING(
-        "#/components/schemas/HomepagePaletteCurationResponse",
-        paths["/api/palettes/curation/homepage"]["put"]["responses"]["200"]["content"]["application/json"]["schema"]["$ref"] | "");
+        "#/components/schemas/SceneDefinitionRecord",
+        paths["/api/scenes/library/item"]["put"]["requestBody"]["content"]["application/json"]["schema"]["$ref"] | "");
+    TEST_ASSERT_EQUAL_STRING("#/components/schemas/HomepageSceneCurationResponse",
+                             paths["/api/scenes/curation/homepage"]["put"]["responses"]["200"]["content"]
+                                  ["application/json"]["schema"]["$ref"] |
+                                 "");
 }
 
 static int runUnitySuite()
 {
     UNITY_BEGIN();
     RUN_TEST(test_http_system_global_light_routes_return_committed_snapshot_and_accept_idempotent_writes);
-    RUN_TEST(test_http_catalog_and_preset_routes_expose_expected_shapes);
+    RUN_TEST(test_http_catalog_scene_and_preset_routes_expose_expected_shapes);
     RUN_TEST(test_http_palette_library_routes_reject_invalid_requests);
+    RUN_TEST(test_http_scene_library_routes_reject_invalid_requests);
     RUN_TEST(test_http_palette_library_routes_reload_persisted_state_across_app_restart);
+    RUN_TEST(test_http_scene_library_routes_reload_persisted_state_across_app_restart);
     RUN_TEST(test_http_openapi_route_returns_emitted_contract_document);
     RUN_TEST(test_http_openapi_accessor_merges_methods_and_components_into_composed_document);
     RUN_TEST(test_non_rendering_openapi_registrations_cover_all_routes);

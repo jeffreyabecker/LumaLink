@@ -17,6 +17,7 @@ void addProblemResponse(JsonObject operation, std::string_view statusCode, std::
 [[nodiscard]] bool registerCommonSchemas(IHttpOpenApiAccessor& accessor);
 [[nodiscard]] bool registerCatalogSchemas(IHttpOpenApiAccessor& accessor);
 [[nodiscard]] bool registerPresetSchemas(IHttpOpenApiAccessor& accessor);
+[[nodiscard]] bool registerSceneSchemas(IHttpOpenApiAccessor& accessor);
 [[nodiscard]] bool registerSystemSchemas(IHttpOpenApiAccessor& accessor);
 [[nodiscard]] bool registerRenderingSchemas(IHttpOpenApiAccessor& accessor);
 

@@ -1,15 +1,89 @@
 #pragma once
 
+#include <ArduinoJson.h>
+
 #include <cstdint>
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
+#include <variant>
 #include <vector>
 
 #include "platform/IFileSystem.h"
 
 namespace PicoLED
 {
+
+enum class SceneAbstractParameterType : uint8_t
+{
+    Slider,
+    Toggle,
+    Select,
+    Lookup,
+};
+
+using SceneLookupChoiceValue = std::variant<int32_t, double, std::string>;
+
+struct SceneLookupChoice
+{
+    std::string displayName;
+    SceneLookupChoiceValue value;
+
+    [[nodiscard]] bool operator==(const SceneLookupChoice& other) const = default;
+};
+
+struct SceneAbstractParameterDescriptor
+{
+    std::string id;
+    std::string displayName;
+    SceneAbstractParameterType type = SceneAbstractParameterType::Slider;
+    std::optional<int32_t> minValue;
+    std::optional<int32_t> maxValue;
+    std::optional<int32_t> defaultValue;
+    std::vector<SceneLookupChoice> choices;
+    std::optional<uint32_t> defaultChoice;
+    std::optional<std::string> builtInType;
+    std::optional<std::string> unit;
+    std::optional<std::string> icon;
+
+    [[nodiscard]] bool operator==(const SceneAbstractParameterDescriptor& other) const = default;
+};
+
+using SceneScalarValue = std::variant<int32_t, double, bool, std::string>;
+
+struct SceneExpressionValue
+{
+    std::string expression;
+
+    [[nodiscard]] bool operator==(const SceneExpressionValue& other) const = default;
+};
+
+struct SceneReferenceValue
+{
+    std::string parameterId;
+
+    [[nodiscard]] bool operator==(const SceneReferenceValue& other) const = default;
+};
+
+using SceneStageParameterValue = std::variant<SceneScalarValue, SceneExpressionValue, SceneReferenceValue>;
+
+struct SceneStageParameter
+{
+    std::string parameterId;
+    SceneStageParameterValue value;
+
+    [[nodiscard]] bool operator==(const SceneStageParameter& other) const = default;
+};
+
+struct SceneStageRecord
+{
+    uint32_t stageIndex = 0;
+    std::string effectId;
+    std::vector<SceneStageParameter> parameters;
+
+    [[nodiscard]] bool operator==(const SceneStageRecord& other) const = default;
+};
 
 struct SceneDefinitionRecord
 {
@@ -18,7 +92,8 @@ struct SceneDefinitionRecord
     std::string description;
     std::vector<std::string> tags;
     uint32_t version = 0;
-    std::string documentJson;
+    std::vector<SceneAbstractParameterDescriptor> abstractParameters;
+    std::vector<SceneStageRecord> stages;
 
     [[nodiscard]] bool operator==(const SceneDefinitionRecord& other) const = default;
 };
@@ -36,12 +111,13 @@ class SceneManager
     [[nodiscard]] std::span<const SceneDefinitionRecord> scenes() const;
     [[nodiscard]] const SceneDefinitionRecord* findScene(std::string_view sceneId) const;
     [[nodiscard]] std::span<const std::string> homepageSceneIds() const;
-    bool upsertSceneDocument(std::string documentJson);
+    [[nodiscard]] static bool parseSceneDocument(const JsonDocument& document, SceneDefinitionRecord& record);
+    [[nodiscard]] static bool serializeSceneDocument(const SceneDefinitionRecord& record, JsonDocument& document);
+    bool upsertScene(SceneDefinitionRecord scene);
     bool removeScene(std::string_view sceneId);
     bool setHomepageSceneIds(std::vector<std::string> sceneIds);
 
   private:
-    [[nodiscard]] static bool parseSceneDocument(std::string_view documentJson, SceneDefinitionRecord& record);
     [[nodiscard]] static bool validateSceneId(std::string_view sceneId);
     [[nodiscard]] bool loadSceneDocuments();
     [[nodiscard]] bool loadHomepageCuration();

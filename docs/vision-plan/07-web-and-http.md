@@ -128,7 +128,7 @@ Current adapter rule:
 Preset note:
 
 - The current baseline HTTP surface includes a narrow presets key or value API backed by `PresetValueStore`.
-- Richer scene-library, homepage-curation, and higher-level preset-management flows remain separate backlog work and should not be conflated with the current low-level preset value endpoints.
+- Higher-level scene-apply and richer preset-management flows remain separate backlog work and should not be conflated with the current low-level preset value endpoints.
 
 | Method | Path | Description |
 |--------|------|-------------|
@@ -142,6 +142,12 @@ Preset note:
 | `DELETE` | `/api/palettes/library/item` | Remove one persisted stopped palette |
 | `GET` | `/api/palettes/curation/homepage` | Read homepage palette curation ids |
 | `PUT` | `/api/palettes/curation/homepage` | Replace homepage palette curation ids |
+| `GET` | `/api/scenes/library` | List persisted Scene-definition library records |
+| `GET` | `/api/scenes/library/item` | Read one persisted Scene definition by id |
+| `PUT` | `/api/scenes/library/item` | Create or update one persisted Scene definition |
+| `DELETE` | `/api/scenes/library/item` | Remove one persisted Scene definition |
+| `GET` | `/api/scenes/curation/homepage` | Read homepage Scene curation ids |
+| `PUT` | `/api/scenes/curation/homepage` | Replace homepage Scene curation ids |
 | `GET` | `/api/presets/keys` | List persisted preset-store keys |
 | `GET` | `/api/presets/value` | Read a preset-store value by key |
 | `PUT` | `/api/presets/value` | Create or update a preset-store value |

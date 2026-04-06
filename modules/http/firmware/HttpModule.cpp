@@ -10,6 +10,7 @@
 #include "kernel/PaletteCatalogStore.h"
 #include "kernel/PresetValueStore.h"
 #include "kernel/RenderingManager.h"
+#include "kernel/SceneManager.h"
 #include "kernel/SystemControlService.h"
 #include "modules/http/firmware/HttpCatalogController.h"
 #include "modules/http/firmware/HttpOpenApiController.h"
@@ -18,6 +19,7 @@
 #include "modules/http/firmware/HttpRenderingMutationController.h"
 #include "modules/http/firmware/HttpRenderingRoutes.h"
 #include "modules/http/firmware/HttpRenderingReadController.h"
+#include "modules/http/firmware/HttpSceneController.h"
 #include "modules/http/firmware/HttpRenderingServices.h"
 #include "modules/http/firmware/HttpSystemController.h"
 #include "observability/Logger.h"
@@ -147,6 +149,7 @@ void HttpModule::shutdown(ServiceRegistry& services)
     renderingReadService_.reset();
     presetController_.reset();
     catalogController_.reset();
+    sceneController_.reset();
     systemController_.reset();
     openApiController_.reset();
     server_.reset();
@@ -252,8 +255,8 @@ bool HttpModule::ensureNonRenderingRoutes(ServiceRegistry& services)
 
     refreshDependencies(services);
     if (server_ == nullptr || renderingManager_ == nullptr || hardwareManager_ == nullptr ||
-        systemControlService_ == nullptr ||
-        effectManager_ == nullptr || paletteCatalogStore_ == nullptr || presetValueStore_ == nullptr)
+        systemControlService_ == nullptr || effectManager_ == nullptr || paletteCatalogStore_ == nullptr ||
+        sceneManager_ == nullptr || presetValueStore_ == nullptr)
     {
         return false;
     }
@@ -271,6 +274,11 @@ bool HttpModule::ensureNonRenderingRoutes(ServiceRegistry& services)
     if (presetController_ == nullptr)
     {
         presetController_ = std::make_unique<HttpPresetController>(*presetValueStore_);
+    }
+
+    if (sceneController_ == nullptr)
+    {
+        sceneController_ = std::make_unique<HttpSceneController>(*sceneManager_);
     }
 
     if (openApiAccessor_ == nullptr)
@@ -300,6 +308,14 @@ bool HttpModule::ensureNonRenderingRoutes(ServiceRegistry& services)
         }
     }
 
+    if (sceneController_ != nullptr)
+    {
+        if (!sceneController_->registerOpenApi(openApiAccessor_.get()))
+        {
+            return false;
+        }
+    }
+
     if (systemController_ != nullptr)
     {
         if (!systemController_->registerOpenApi(openApiAccessor_.get()))
@@ -309,7 +325,8 @@ bool HttpModule::ensureNonRenderingRoutes(ServiceRegistry& services)
     }
 
     if (!openApiController_->registerRoutes(server_->cfg()) || !systemController_->registerRoutes(server_->cfg()) ||
-        !catalogController_->registerRoutes(server_->cfg()) || !presetController_->registerRoutes(server_->cfg()))
+        !catalogController_->registerRoutes(server_->cfg()) || !presetController_->registerRoutes(server_->cfg()) ||
+        !sceneController_->registerRoutes(server_->cfg()))
     {
         return false;
     }
@@ -354,6 +371,7 @@ void HttpModule::refreshDependencies(ServiceRegistry& services)
     systemControlService_ = services.find<SystemControlService>(ServiceRegistry::SystemControlServiceTag);
     effectManager_ = services.find<EffectManager>(ServiceRegistry::EffectManagerServiceTag);
     paletteCatalogStore_ = services.find<PaletteCatalogStore>(ServiceRegistry::PaletteCatalogStoreServiceTag);
+    sceneManager_ = services.find<SceneManager>(ServiceRegistry::SceneManagerServiceTag);
     presetValueStore_ = services.find<PresetValueStore>(ServiceRegistry::PresetValueStoreServiceTag);
     runtimeControl_ = services.find<IRuntimeControlSurface>(ServiceRegistry::RuntimeControlServiceTag);
 }
