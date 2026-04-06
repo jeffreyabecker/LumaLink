@@ -493,8 +493,8 @@ Scene spec format:
 ```
 
 Parameter types: `Slider` (min/max/default), `Toggle` (boolean), `Lookup` (keyed reference), `Select` (choices list).
-Palette source: optional scene-level palette selection plus palette parameter bindings.
-Bindings should follow the canonical literal / `expr` / `ref` forms defined in `A4-scene-definition.md`; this page should not introduce a divergent Scene value grammar.
+Scene definitions are palette-independent; palette selection remains an orthogonal segment control outside the Scene document.
+Stage parameter bindings should follow the canonical literal / `expr` / `ref` forms defined in `A4-scene-definition.md`; this page should not introduce a divergent Scene value grammar.
 
 #### R7.3 Scenes — List (Primary Region)
 

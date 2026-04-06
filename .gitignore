@@ -14,4 +14,4 @@ web/generated/pages/
 native-build.log
 .app_runtime_data/
 # Python cache directories
-tools/__pycache__/
+__pycache__/
