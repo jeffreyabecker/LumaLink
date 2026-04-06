@@ -296,6 +296,14 @@ void test_http_catalog_scene_and_preset_routes_expose_expected_shapes()
     TEST_ASSERT_EQUAL_STRING("Aurora Slow Rise", sceneGetRoot["scene"]["displayName"] | "");
     TEST_ASSERT_EQUAL_STRING("scene-definition", sceneGetRoot["scene"]["kind"] | "");
 
+    const HttpResponse sceneLookups = captureResponse(ActiveFixture->sceneController().listBuiltInLookups());
+    TEST_ASSERT_EQUAL_INT(200, sceneLookups.statusCode);
+    JsonDocument sceneLookupsJson;
+    JsonObjectConst sceneLookupsRoot = parseResponseRoot(sceneLookups, sceneLookupsJson);
+    TEST_ASSERT_TRUE(sceneLookupsRoot["builtInLookups"].is<JsonArrayConst>());
+    TEST_ASSERT_EQUAL_STRING("waveform", sceneLookupsRoot["builtInLookups"][0]["builtInType"] | "");
+    TEST_ASSERT_EQUAL_STRING("triangle", sceneLookupsRoot["builtInLookups"][0]["choices"][1]["value"] | "");
+
     JsonDocument homepageScenePutBody;
     JsonArray homepageSceneIds = homepageScenePutBody["sceneIds"].to<JsonArray>();
     homepageSceneIds.add("aurora-slow-rise");
@@ -593,6 +601,7 @@ void test_non_rendering_openapi_registrations_cover_all_routes()
     assertPathMethodRegistered(paths, "/api/scenes/library/item", "get");
     assertPathMethodRegistered(paths, "/api/scenes/library/item", "put");
     assertPathMethodRegistered(paths, "/api/scenes/library/item", "delete");
+    assertPathMethodRegistered(paths, "/api/scenes/lookups", "get");
     assertPathMethodRegistered(paths, "/api/scenes/curation/homepage", "get");
     assertPathMethodRegistered(paths, "/api/scenes/curation/homepage", "put");
     assertPathMethodRegistered(paths, "/api/presets/keys", "get");
@@ -631,10 +640,14 @@ void test_non_rendering_openapi_registrations_cover_all_routes()
     TEST_ASSERT_EQUAL_STRING(
         "#/components/schemas/SceneDefinitionRecord",
         paths["/api/scenes/library/item"]["put"]["requestBody"]["content"]["application/json"]["schema"]["$ref"] | "");
+    TEST_ASSERT_EQUAL_STRING(
+        "#/components/schemas/SceneBuiltInLookupListResponse",
+        paths["/api/scenes/lookups"]["get"]["responses"]["200"]["content"]["application/json"]["schema"]["$ref"] | "");
     TEST_ASSERT_EQUAL_STRING("#/components/schemas/HomepageSceneCurationResponse",
                              paths["/api/scenes/curation/homepage"]["put"]["responses"]["200"]["content"]
                                   ["application/json"]["schema"]["$ref"] |
                                  "");
+    TEST_ASSERT_TRUE(root["components"]["schemas"]["SceneBuiltInLookupDefinition"].is<JsonObjectConst>());
 }
 
 static int runUnitySuite()

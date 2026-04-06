@@ -19,6 +19,7 @@ class PaletteCatalogStore;
 class PresetValueStore;
 class RenderPipeline;
 class RenderingManager;
+class SceneApplicationService;
 class SceneManager;
 class SystemControlService;
 class Tasks;
@@ -30,6 +31,7 @@ struct ServiceRegistry
     static constexpr std::string_view EffectManagerServiceTag = "effect-manager";
     static constexpr std::string_view PaletteCatalogStoreServiceTag = "palette-catalog-store";
     static constexpr std::string_view SceneManagerServiceTag = "scene-manager";
+    static constexpr std::string_view SceneApplicationServiceTag = "scene-application";
     static constexpr std::string_view PresetValueStoreServiceTag = "preset-value-store";
     static constexpr std::string_view HardwareManagerServiceTag = "hardware-manager";
     static constexpr std::string_view RenderingManagerServiceTag = "rendering-manager";

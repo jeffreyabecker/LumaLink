@@ -33,6 +33,31 @@ using namespace HttpCommonSerialization;
     return target.set(sceneDocument.as<JsonObjectConst>());
 }
 
+void writeBuiltInLookupDefinition(JsonObject target, const SceneBuiltInLookupDefinition& definition)
+{
+    target["builtInType"] = std::string(definition.builtInType);
+    JsonArray choices = target["choices"].to<JsonArray>();
+    for (const SceneLookupChoice& choice : definition.choices)
+    {
+        JsonObject choiceJson = choices.add<JsonObject>();
+        choiceJson["displayName"] = choice.displayName;
+
+        if (std::holds_alternative<int32_t>(choice.value))
+        {
+            choiceJson["value"] = std::get<int32_t>(choice.value);
+            continue;
+        }
+
+        if (std::holds_alternative<double>(choice.value))
+        {
+            choiceJson["value"] = std::get<double>(choice.value);
+            continue;
+        }
+
+        choiceJson["value"] = std::get<std::string>(choice.value);
+    }
+}
+
 } // namespace
 
 HttpSceneController::HttpSceneController(SceneManager& sceneManager) : sceneManager_(sceneManager)
@@ -84,6 +109,23 @@ HttpServerAdvanced::HandlerResult HttpSceneController::getScene(const std::strin
     {
         return problemResponse(HttpServerAdvanced::HttpStatus::Conflict(), "conflict",
                                "Scene definition response could not be serialized");
+    }
+
+    return jsonResponse(HttpServerAdvanced::HttpStatus::Ok(), std::move(response));
+}
+
+HttpServerAdvanced::HandlerResult HttpSceneController::listBuiltInLookups() const
+{
+    JsonDocument response;
+    JsonObject root = response.to<JsonObject>();
+    root["schemaVersion"] = HttpApiSchemaVersion;
+    root["stateVersion"] = sceneManager_.libraryVersion();
+
+    JsonArray builtInLookups = root["builtInLookups"].to<JsonArray>();
+    for (const SceneBuiltInLookupDefinition& definition : SceneManager::builtInLookups())
+    {
+        JsonObject lookupJson = builtInLookups.add<JsonObject>();
+        writeBuiltInLookupDefinition(lookupJson, definition);
     }
 
     return jsonResponse(HttpServerAdvanced::HttpStatus::Ok(), std::move(response));
@@ -207,6 +249,11 @@ bool HttpSceneController::registerRoutes(HttpServerConfig& httpConfig)
         .allowMethods("GET");
 
     httpConfig
+        .on<HttpServerAdvanced::GetRequest>(
+            "/api/scenes/lookups", GetWithoutParams([this](HttpRequestContext&) { return listBuiltInLookups(); }))
+        .allowMethods("GET");
+
+    httpConfig
         .on<HttpServerAdvanced::Json>("/api/scenes/library/item",
                                       JsonWithoutParams([this](HttpRequestContext&, JsonDocument&& body)
                                                         { return upsertScene(std::move(body)); }))
@@ -287,6 +334,14 @@ bool HttpSceneController::registerOpenApi(IHttpOpenApiAccessor* accessor) const
     HttpOpenApiSupport::addProblemResponse(sceneItemDelete, "404", "Scene definition not found.");
     HttpOpenApiSupport::addProblemResponse(sceneItemDelete, "409", "Scene removal conflict.");
 
+    JsonDocument sceneLookupDoc;
+    JsonObject sceneLookupRoot = sceneLookupDoc.to<JsonObject>();
+    JsonObject sceneLookupGet = sceneLookupRoot["get"].to<JsonObject>();
+    sceneLookupGet["operationId"] = "listSceneBuiltInLookups";
+    sceneLookupGet["summary"] = "List built-in Scene lookup definitions and choices.";
+    HttpOpenApiSupport::addJsonResponse(sceneLookupGet, "200", "Built-in Scene lookup response.",
+                                        "SceneBuiltInLookupListResponse");
+
     JsonDocument homepageDoc;
     JsonObject homepageRoot = homepageDoc.to<JsonObject>();
     JsonObject homepageGet = homepageRoot["get"].to<JsonObject>();
@@ -306,8 +361,9 @@ bool HttpSceneController::registerOpenApi(IHttpOpenApiAccessor* accessor) const
 
     const bool libraryOk = accessor->registerRoute("/api/scenes/library", sceneLibraryDoc);
     const bool itemOk = accessor->registerRoute("/api/scenes/library/item", sceneItemDoc);
+    const bool lookupsOk = accessor->registerRoute("/api/scenes/lookups", sceneLookupDoc);
     const bool homepageOk = accessor->registerRoute("/api/scenes/curation/homepage", homepageDoc);
-    return schemasOk && libraryOk && itemOk && homepageOk;
+    return schemasOk && libraryOk && itemOk && lookupsOk && homepageOk;
 }
 
 } // namespace PicoLED

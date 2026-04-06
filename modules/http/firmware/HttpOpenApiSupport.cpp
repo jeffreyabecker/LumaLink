@@ -478,6 +478,21 @@ constexpr const char* SceneSchemasJson = R"json({
             }
         }
     },
+    "SceneBuiltInLookupDefinition": {
+        "type": "object",
+        "required": ["builtInType", "choices"],
+        "properties": {
+            "builtInType": {
+                "type": "string"
+            },
+            "choices": {
+                "type": "array",
+                "items": {
+                    "$ref": "#/components/schemas/SceneLookupChoice"
+                }
+            }
+        }
+    },
     "SceneAbstractParameterDescriptor": {
         "type": "object",
         "required": ["id", "displayName", "type"],
@@ -671,6 +686,26 @@ constexpr const char* SceneSchemasJson = R"json({
             },
             "sceneId": {
                 "type": "string"
+            }
+        }
+    },
+    "SceneBuiltInLookupListResponse": {
+        "type": "object",
+        "required": ["schemaVersion", "stateVersion", "builtInLookups"],
+        "properties": {
+            "schemaVersion": {
+                "type": "integer",
+                "minimum": 1
+            },
+            "stateVersion": {
+                "type": "integer",
+                "minimum": 0
+            },
+            "builtInLookups": {
+                "type": "array",
+                "items": {
+                    "$ref": "#/components/schemas/SceneBuiltInLookupDefinition"
+                }
             }
         }
     },

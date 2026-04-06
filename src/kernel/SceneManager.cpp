@@ -3,6 +3,7 @@
 #include <ArduinoJson.h>
 
 #include <algorithm>
+#include <array>
 #include <cctype>
 #include <limits>
 #include <optional>
@@ -10,6 +11,7 @@
 #include <unordered_set>
 
 #include "kernel/PresetValueStore.h"
+#include "render/effects/Waveform.h"
 
 namespace PicoLED
 {
@@ -19,6 +21,28 @@ namespace
 
 static constexpr std::string_view SceneLibraryStoreKeyPrefix = "scenes/library/";
 static constexpr std::string_view HomepageSceneCurationStoreKey = "scenes/curation/homepage";
+
+const std::array<SceneLookupChoice, 5>& waveformLookupChoices()
+{
+    static const std::array<SceneLookupChoice, 5> choices = {
+        SceneLookupChoice{"Sine", std::string(Render::EffectsHelper::WaveformSine)},
+        SceneLookupChoice{"Triangle", std::string(Render::EffectsHelper::WaveformTriangle)},
+        SceneLookupChoice{"Saw", std::string(Render::EffectsHelper::WaveformSaw)},
+        SceneLookupChoice{"Pulse", std::string(Render::EffectsHelper::WaveformPulse)},
+        SceneLookupChoice{"Eased Breathe", std::string(Render::EffectsHelper::WaveformEasedBreathe)},
+    };
+
+    return choices;
+}
+
+const std::array<SceneBuiltInLookupDefinition, 1>& builtInLookupDefinitions()
+{
+    static const std::array<SceneBuiltInLookupDefinition, 1> definitions = {
+        SceneBuiltInLookupDefinition{"waveform", std::span<const SceneLookupChoice>(waveformLookupChoices())},
+    };
+
+    return definitions;
+}
 
 [[nodiscard]] const char* sceneAbstractParameterTypeName(const SceneAbstractParameterType type)
 {
@@ -363,7 +387,56 @@ void writeStageParameterValue(JsonVariant valueJson, const SceneStageParameterVa
             return false;
         }
 
+        if (hasBuiltInType)
+        {
+            const std::span<const SceneLookupChoice> builtInChoices =
+                SceneManager::builtInLookupChoices(*descriptor.builtInType);
+            if (builtInChoices.empty() || *descriptor.defaultChoice >= builtInChoices.size())
+            {
+                return false;
+            }
+        }
+
         return true;
+    }
+
+    if (descriptor.defaultChoice.has_value() || !descriptor.choices.empty() || descriptor.builtInType.has_value())
+    {
+        return false;
+    }
+
+    if (descriptor.type == SceneAbstractParameterType::Toggle)
+    {
+        return descriptor.defaultValue.has_value();
+    }
+
+    return descriptor.minValue.has_value() && descriptor.maxValue.has_value() && descriptor.defaultValue.has_value();
+}
+
+[[nodiscard]] bool validateAbstractParameterDescriptorRecord(const SceneAbstractParameterDescriptor& descriptor)
+{
+    if (descriptor.id.empty() || descriptor.displayName.empty())
+    {
+        return false;
+    }
+
+    if (descriptor.type == SceneAbstractParameterType::Lookup)
+    {
+        const bool hasChoices = !descriptor.choices.empty();
+        const bool hasBuiltInType = descriptor.builtInType.has_value() && !descriptor.builtInType->empty();
+        if (hasChoices == hasBuiltInType || !descriptor.defaultChoice.has_value())
+        {
+            return false;
+        }
+
+        if (hasChoices)
+        {
+            return *descriptor.defaultChoice < descriptor.choices.size();
+        }
+
+        const std::span<const SceneLookupChoice> builtInChoices =
+            SceneManager::builtInLookupChoices(*descriptor.builtInType);
+        return !builtInChoices.empty() && *descriptor.defaultChoice < builtInChoices.size();
     }
 
     if (descriptor.defaultChoice.has_value() || !descriptor.choices.empty() || descriptor.builtInType.has_value())
@@ -544,6 +617,26 @@ const SceneDefinitionRecord* SceneManager::findScene(const std::string_view scen
 std::span<const std::string> SceneManager::homepageSceneIds() const
 {
     return std::span<const std::string>(homepageSceneIds_.data(), homepageSceneIds_.size());
+}
+
+std::span<const SceneBuiltInLookupDefinition> SceneManager::builtInLookups()
+{
+    const auto& definitions = builtInLookupDefinitions();
+    return std::span<const SceneBuiltInLookupDefinition>(definitions.data(), definitions.size());
+}
+
+std::span<const SceneLookupChoice> SceneManager::builtInLookupChoices(const std::string_view builtInType)
+{
+    const auto& definitions = builtInLookupDefinitions();
+    const auto iterator = std::find_if(definitions.begin(), definitions.end(),
+                                       [builtInType](const SceneBuiltInLookupDefinition& definition)
+                                       { return definition.builtInType == builtInType; });
+    if (iterator == definitions.end())
+    {
+        return {};
+    }
+
+    return iterator->choices;
 }
 
 bool SceneManager::upsertScene(SceneDefinitionRecord scene)
@@ -754,6 +847,11 @@ bool SceneManager::serializeSceneDocument(const SceneDefinitionRecord& record, J
     JsonArray abstractParameters = root["abstractParameters"].to<JsonArray>();
     for (const SceneAbstractParameterDescriptor& descriptor : record.abstractParameters)
     {
+        if (!validateAbstractParameterDescriptorRecord(descriptor))
+        {
+            return false;
+        }
+
         JsonObject parameterJson = abstractParameters.add<JsonObject>();
         writeAbstractParameterDescriptor(parameterJson, descriptor);
     }

@@ -168,6 +168,27 @@ void test_scene_manager_rejects_invalid_scene_document_mutations()
             R"json({"schemaVersion":1,"kind":"scene-definition","id":"good-id","displayName":"","version":1,"abstractParameters":[],"stages":[]})json") ==
         DeserializationError::Ok);
     TEST_ASSERT_FALSE(SceneManager::parseSceneDocument(document, record));
+
+    TEST_ASSERT_TRUE(
+        deserializeJson(
+            document,
+            R"json({"schemaVersion":1,"kind":"scene-definition","id":"good-id","displayName":"Good","version":1,"abstractParameters":[{"id":"waveform","displayName":"Waveform","type":"Lookup","builtInType":"missing","defaultChoice":0}],"stages":[{"stageIndex":0,"effectId":"colorloop","parameters":{"scale_palette":false}}]})json") ==
+        DeserializationError::Ok);
+    TEST_ASSERT_FALSE(SceneManager::parseSceneDocument(document, record));
+}
+
+void test_scene_manager_exposes_builtin_lookup_definitions()
+{
+    const std::span<const PicoLED::SceneBuiltInLookupDefinition> builtIns = SceneManager::builtInLookups();
+    TEST_ASSERT_EQUAL_UINT32(1, builtIns.size());
+    TEST_ASSERT_EQUAL_STRING("waveform", std::string(builtIns[0].builtInType).c_str());
+    TEST_ASSERT_EQUAL_UINT32(5, builtIns[0].choices.size());
+    TEST_ASSERT_EQUAL_STRING("Sine", builtIns[0].choices[0].displayName.c_str());
+    TEST_ASSERT_EQUAL_STRING("sine", std::get<std::string>(builtIns[0].choices[0].value).c_str());
+
+    const std::span<const PicoLED::SceneLookupChoice> waveformChoices = SceneManager::builtInLookupChoices("waveform");
+    TEST_ASSERT_EQUAL_UINT32(5, waveformChoices.size());
+    TEST_ASSERT_TRUE(SceneManager::builtInLookupChoices("missing").empty());
 }
 
 void test_scene_manager_persists_scene_upserts_and_reloads_library_state()
@@ -219,6 +240,7 @@ static int runUnitySuite()
     UNITY_BEGIN();
     RUN_TEST(test_scene_manager_loads_persisted_scene_records_and_homepage_curation_on_begin);
     RUN_TEST(test_scene_manager_rejects_invalid_scene_document_mutations);
+    RUN_TEST(test_scene_manager_exposes_builtin_lookup_definitions);
     RUN_TEST(test_scene_manager_persists_scene_upserts_and_reloads_library_state);
     RUN_TEST(test_scene_manager_remove_prunes_homepage_curation_and_persists_result);
     return UNITY_END();

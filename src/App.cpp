@@ -32,6 +32,7 @@ App::App(const AppDependencies& dependencies)
       configurationManager_(dependencies.filesystem, dependencies.configPath), hardwareManager_(configurationManager_),
       paletteManager_(dependencies.filesystem), sceneManager_(dependencies.filesystem),
       presetValueStore_(dependencies.filesystem), effectManager_(), renderingManager_(configurationManager_),
+      sceneApplicationService_(sceneManager_, effectManager_, renderingManager_, dependencies.runtimeControl),
       systemControlService_(renderingManager_, hardwareManager_, dependencies.runtimeControl), outputFactory_(logger_),
       renderPipeline_(renderCommandQueue_, outputFactory_, &effectManager_, &paletteManager_, logger_),
       tasks_(dependencies.taskRuntime), moduleManager_()
@@ -200,6 +201,11 @@ RenderingManager& App::renderingManager()
     return renderingManager_;
 }
 
+SceneApplicationService& App::sceneApplicationService()
+{
+    return sceneApplicationService_;
+}
+
 SystemControlService& App::systemControlService()
 {
     return systemControlService_;
@@ -233,6 +239,8 @@ void App::refreshServices(ServiceRegistry& services) const
     services.set(ServiceRegistry::PresetValueStoreServiceTag, const_cast<PresetValueStore*>(&presetValueStore_));
     services.set(ServiceRegistry::HardwareManagerServiceTag, const_cast<HardwareManager*>(&hardwareManager_));
     services.set(ServiceRegistry::RenderingManagerServiceTag, const_cast<RenderingManager*>(&renderingManager_));
+    services.set(ServiceRegistry::SceneApplicationServiceTag,
+                 const_cast<SceneApplicationService*>(&sceneApplicationService_));
     services.set(ServiceRegistry::SystemControlServiceTag, const_cast<SystemControlService*>(&systemControlService_));
     services.set(ServiceRegistry::OutputFactoryServiceTag, const_cast<OutputFactory*>(&outputFactory_));
     services.set(ServiceRegistry::RenderPipelineServiceTag, const_cast<RenderPipeline*>(&renderPipeline_));

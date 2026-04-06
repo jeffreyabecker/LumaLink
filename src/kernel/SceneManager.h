@@ -33,6 +33,12 @@ struct SceneLookupChoice
     [[nodiscard]] bool operator==(const SceneLookupChoice& other) const = default;
 };
 
+struct SceneBuiltInLookupDefinition
+{
+    std::string_view builtInType;
+    std::span<const SceneLookupChoice> choices;
+};
+
 struct SceneAbstractParameterDescriptor
 {
     std::string id;
@@ -111,6 +117,8 @@ class SceneManager
     [[nodiscard]] std::span<const SceneDefinitionRecord> scenes() const;
     [[nodiscard]] const SceneDefinitionRecord* findScene(std::string_view sceneId) const;
     [[nodiscard]] std::span<const std::string> homepageSceneIds() const;
+    [[nodiscard]] static std::span<const SceneBuiltInLookupDefinition> builtInLookups();
+    [[nodiscard]] static std::span<const SceneLookupChoice> builtInLookupChoices(std::string_view builtInType);
     [[nodiscard]] static bool parseSceneDocument(const JsonDocument& document, SceneDefinitionRecord& record);
     [[nodiscard]] static bool serializeSceneDocument(const SceneDefinitionRecord& record, JsonDocument& document);
     bool upsertScene(SceneDefinitionRecord scene);
