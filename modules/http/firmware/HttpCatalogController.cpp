@@ -136,8 +136,8 @@ HttpServerAdvanced::HandlerResult HttpCatalogController::getStoppedPalette(std::
                                "Query parameter 'paletteId' is required");
     }
 
-    const StoppedPaletteRecord* record = paletteCatalogStore_.findStoppedPalette(paletteId);
-    if (record == nullptr)
+    const std::optional<StoppedPaletteRecord> record = paletteCatalogStore_.findStoppedPalette(paletteId);
+    if (!record.has_value())
     {
         return problemResponse(HttpServerAdvanced::HttpStatus::NotFound(), "not_found", "Stopped palette was not found");
     }
@@ -183,7 +183,7 @@ HttpServerAdvanced::HandlerResult HttpCatalogController::removeStoppedPalette(st
                                "Query parameter 'paletteId' is required");
     }
 
-    if (paletteCatalogStore_.findStoppedPalette(paletteId) == nullptr)
+    if (!paletteCatalogStore_.findStoppedPalette(paletteId).has_value())
     {
         return problemResponse(HttpServerAdvanced::HttpStatus::NotFound(), "not_found", "Stopped palette was not found");
     }

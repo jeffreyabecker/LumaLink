@@ -19,9 +19,9 @@ namespace PicoLED
 namespace
 {
 
-static constexpr std::string_view SceneLibraryRoot = "preset-store/scenes/library";
-static constexpr std::string_view SceneCurationRoot = "preset-store/scenes/curation";
-static constexpr std::string_view HomepageSceneCurationDocument = "preset-store/scenes/curation/homepage";
+static constexpr std::string_view SceneLibraryRoot = "scenes/library";
+static constexpr std::string_view SceneCurationRoot = "scenes/curation";
+static constexpr std::string_view HomepageSceneCurationDocument = "scenes/curation/homepage";
 
 [[nodiscard]] bool isPathSeparator(const char value)
 {
@@ -249,9 +249,8 @@ static constexpr std::string_view HomepageSceneCurationDocument = "preset-store/
     }
 
     const auto* bytes = reinterpret_cast<const uint8_t*>(payload.data());
-    const std::size_t bytesWritten = payload.empty()
-        ? 0U
-        : tempFile->write(HttpServerAdvanced::span<const uint8_t>(bytes, payload.size()));
+    const std::size_t bytesWritten =
+        payload.empty() ? 0U : tempFile->write(HttpServerAdvanced::span<const uint8_t>(bytes, payload.size()));
     const bool writeSucceeded = payload.empty() || bytesWritten == payload.size();
 
     tempFile->flush();
@@ -404,6 +403,11 @@ const std::array<SceneBuiltInLookupDefinition, 1>& builtInLookupDefinitions()
     }
 
     return left.id < right.id;
+}
+
+void sortSceneDefinitions(std::vector<SceneDefinitionRecord>& scenes)
+{
+    std::sort(scenes.begin(), scenes.end(), sceneLess);
 }
 
 [[nodiscard]] bool parseLookupChoiceValue(const JsonVariantConst valueJson, SceneLookupChoiceValue& value)
@@ -834,7 +838,7 @@ bool SceneManager::begin()
         return true;
     }
 
-    scenes_.clear();
+    sceneIds_.clear();
     homepageSceneIds_.clear();
     libraryVersion_ = 0;
 
@@ -847,7 +851,6 @@ bool SceneManager::begin()
         }
     }
 
-    sortScenes();
     libraryVersion_ = 1;
     initialized_ = true;
     return true;
@@ -863,22 +866,28 @@ uint64_t SceneManager::libraryVersion() const
     return libraryVersion_;
 }
 
-std::span<const SceneDefinitionRecord> SceneManager::scenes() const
+std::vector<SceneDefinitionRecord> SceneManager::scenes() const
 {
-    return std::span<const SceneDefinitionRecord>(scenes_.data(), scenes_.size());
-}
-
-const SceneDefinitionRecord* SceneManager::findScene(const std::string_view sceneId) const
-{
-    for (const SceneDefinitionRecord& scene : scenes_)
+    std::vector<SceneDefinitionRecord> records;
+    records.reserve(sceneIds_.size());
+    for (const std::string& sceneId : sceneIds_)
     {
-        if (scene.id == sceneId)
+        const std::optional<SceneDefinitionRecord> record = loadSceneDocument(sceneId);
+        if (!record.has_value())
         {
-            return &scene;
+            continue;
         }
+
+        records.push_back(*record);
     }
 
-    return nullptr;
+    sortSceneDefinitions(records);
+    return records;
+}
+
+std::optional<SceneDefinitionRecord> SceneManager::findScene(const std::string_view sceneId) const
+{
+    return loadSceneDocument(sceneId);
 }
 
 std::span<const std::string> SceneManager::homepageSceneIds() const
@@ -913,31 +922,24 @@ bool SceneManager::upsertScene(SceneDefinitionRecord scene)
         return false;
     }
 
+    const bool alreadyIndexed = sceneIdExists(scene.id);
+    const std::optional<SceneDefinitionRecord> existing = alreadyIndexed ? loadSceneDocument(scene.id) : std::nullopt;
+    if (existing.has_value() && *existing == scene)
+    {
+        return true;
+    }
+
     if (!writeSceneDocument(scene))
     {
         return false;
     }
 
-    for (SceneDefinitionRecord& existing : scenes_)
+    if (!alreadyIndexed)
     {
-        if (existing.id != scene.id)
-        {
-            continue;
-        }
-
-        if (existing == scene)
-        {
-            return true;
-        }
-
-        existing = std::move(scene);
-        sortScenes();
-        ++libraryVersion_;
-        return true;
+        sceneIds_.push_back(scene.id);
+        std::sort(sceneIds_.begin(), sceneIds_.end());
     }
 
-    scenes_.push_back(std::move(scene));
-    sortScenes();
     ++libraryVersion_;
     return true;
 }
@@ -949,9 +951,8 @@ bool SceneManager::removeScene(const std::string_view sceneId)
         return false;
     }
 
-    auto iterator = std::find_if(scenes_.begin(), scenes_.end(),
-                                 [sceneId](const SceneDefinitionRecord& record) { return record.id == sceneId; });
-    if (iterator == scenes_.end())
+    auto iterator = std::find(sceneIds_.begin(), sceneIds_.end(), std::string(sceneId));
+    if (iterator == sceneIds_.end())
     {
         return true;
     }
@@ -969,7 +970,7 @@ bool SceneManager::removeScene(const std::string_view sceneId)
         return false;
     }
 
-    scenes_.erase(iterator);
+    sceneIds_.erase(iterator);
     homepageSceneIds_ = std::move(updatedHomepageIds);
     ++libraryVersion_;
     return true;
@@ -1172,11 +1173,39 @@ bool SceneManager::loadSceneDocuments()
             continue;
         }
 
-        scenes_.push_back(std::move(record));
+        sceneIds_.push_back(record.id);
     }
 
-    sortScenes();
+    std::sort(sceneIds_.begin(), sceneIds_.end());
     return true;
+}
+
+std::optional<SceneDefinitionRecord> SceneManager::loadSceneDocument(const std::string_view sceneId) const
+{
+    if (filesystem_ == nullptr || sceneId.empty())
+    {
+        return std::nullopt;
+    }
+
+    const std::optional<std::string> content = readDocument(*filesystem_, documentPathFor(SceneLibraryRoot, sceneId));
+    if (!content.has_value())
+    {
+        return std::nullopt;
+    }
+
+    JsonDocument document;
+    if (deserializeJson(document, *content) != DeserializationError::Ok)
+    {
+        return std::nullopt;
+    }
+
+    SceneDefinitionRecord record;
+    if (!parseSceneDocument(document, record) || record.id != sceneId)
+    {
+        return std::nullopt;
+    }
+
+    return record;
 }
 
 bool SceneManager::loadHomepageCuration()
@@ -1273,11 +1302,6 @@ bool SceneManager::writeHomepageCurationDocument(const std::vector<std::string>&
     return writeDocument(*filesystem_, HomepageSceneCurationDocument, payload);
 }
 
-void SceneManager::sortScenes()
-{
-    std::sort(scenes_.begin(), scenes_.end(), sceneLess);
-}
-
 void SceneManager::normalizeHomepageSceneIds(std::vector<std::string>& sceneIds) const
 {
     std::unordered_set<std::string> seen;
@@ -1296,9 +1320,9 @@ void SceneManager::normalizeHomepageSceneIds(std::vector<std::string>& sceneIds)
 
 bool SceneManager::sceneIdExists(const std::string_view sceneId) const
 {
-    for (const SceneDefinitionRecord& scene : scenes_)
+    for (const std::string& scene : sceneIds_)
     {
-        if (scene.id == sceneId)
+        if (scene == sceneId)
         {
             return true;
         }

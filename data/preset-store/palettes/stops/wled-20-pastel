@@ -1,7 +1,0 @@
-{
-  "schemaVersion": 1,
-  "kind": "stopped-palette",
-  "id": "wled-20-pastel",
-  "displayName": "Pastel",
-  "stops": "0,0A3E7B|36,388267|87,99E155|100,C7D944|107,FFCF36|115,F79839|120,EF6B3D|128,F79839|180,FFCF36|223,FFE330|255,FFF82A"
-}

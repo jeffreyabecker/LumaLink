@@ -1,7 +1,0 @@
-{
-  "schemaVersion": 1,
-  "kind": "stopped-palette",
-  "id": "wled-13-sunset",
-  "displayName": "Sunset",
-  "stops": "0,780000|22,B31600|51,FF6800|85,A71612|135,640067|198,100082|255,0000A0"
-}

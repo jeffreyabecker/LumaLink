@@ -734,8 +734,8 @@ SceneApplyMutationResult SceneApplicationService::applyScene(const SceneApplyReq
                               previousStateVersion, previousStateVersion);
     }
 
-    const SceneDefinitionRecord* scene = sceneManager_.findScene(request.sceneId);
-    if (scene == nullptr)
+    const std::optional<SceneDefinitionRecord> scene = sceneManager_.findScene(request.sceneId);
+    if (!scene.has_value())
     {
         return mutationResult(SceneApplyMutationOutcome::NotFound, previousStateVersion, previousStateVersion);
     }

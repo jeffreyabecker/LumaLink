@@ -7,7 +7,7 @@ This document defines the current palette model used by PicoLED after the palett
 - PicoLED keeps generator-backed startup registrations and a persisted stopped-palette library as distinct layers.
 - `PaletteCatalogStore` is the current owner for both the startup-visible palette catalog and the filesystem-backed stopped-palette library.
 - `PaletteCatalogStore` performs palette-library filesystem I/O directly against its managed document roots rather than routing those records through `PresetValueStore`.
-- The startup catalog is seeded by built-in registrations, optional module registrations during kernel startup, and persisted stopped-palette records loaded from the filesystem.
+- The startup catalog is seeded by built-in registrations, optional module registrations during kernel startup, and lightweight stopped-palette summaries loaded from the filesystem.
 - Runtime palette creation is centralized in `PaletteCatalogStore::createPalette(...)`.
 - `PaletteSourceConfig` supports only two shapes: inline `stops` or catalog `paletteId`.
 - Homepage palette curation is stored separately from individual palette records as an ordered document of palette ids.
@@ -24,13 +24,13 @@ Those entries are exposed through `PaletteCatalogStore::palettes()` and used by 
 - generator-backed startup registrations contributed by built-ins and modules,
 - stopped-palette library records loaded from persisted documents under the palette library root.
 
-Generator-backed startup registrations remain startup-owned and adapter-read-only after initialization. The stopped-palette library is manager-owned mutable state loaded at `begin()` time and written back through manager-controlled CRUD paths.
+Generator-backed startup registrations remain startup-owned and adapter-read-only after initialization. The stopped-palette library is manager-owned mutable state whose lightweight catalog entries load at `begin()` time, while full stopped-palette documents are read on demand for library fetches and runtime palette materialization.
 
 ## Persisted Stopped-Palette Documents
 
-Persisted stopped palettes live under `preset-store/palettes/stops/<palette-id>` as one JSON document per palette.
+Persisted stopped palettes live under `palettes/stops/<palette-id>` as one MessagePack document per palette.
 
-Recommended document shape:
+Logical document shape:
 
 ```json
 {
@@ -53,14 +53,14 @@ Field rules:
 Ownership rules:
 
 - `PaletteCatalogStore` owns loading, validation, normalization, migration, caching, insert, update, and delete behavior for these records.
-- Adapters and tools may author candidate JSON payloads, but they do not own the document contract.
+- Adapters and tools may author candidate payloads for `PaletteCatalogStore`, but they do not own the persisted document contract.
 - Module-contributed generator registrations do not persist through this format and are never mutated through stopped-palette CRUD.
 
 ## Homepage Curation State
 
-Homepage-visible palette curation is stored separately from the individual palette records under `preset-store/palettes/curation/homepage`.
+Homepage-visible palette curation is stored separately from the individual palette records under `palettes/curation/homepage`.
 
-Recommended document shape:
+Logical document shape:
 
 ```json
 {
@@ -239,7 +239,7 @@ PicoLED does not ship a monolithic `palettes.json` catalog file.
 Current runtime behavior:
 
 - The startup catalog ships built-in generator registrations plus optional module startup contributions.
-- App data may seed stopped-palette library records through `data/preset-store/palettes/stops/`.
+- App data may seed stopped-palette library records through `data/palettes/stops/`.
 - The current repo seeds WLED-derived gradient stopped palettes into app data using `tools/seed_wled_stopped_palettes.py`, which writes one stopped-palette record per seeded palette.
 
 1. `PaletteCatalogStore::begin()` registers the built-in generator-backed palettes in RAM.
@@ -302,9 +302,10 @@ Current guidance:
 
 1. Do not maintain a shipped monolithic palette-definition catalog beside the runtime registration model.
 2. Keep built-in and module-contributed generator registration centralized in startup code.
-3. Store manager-owned stopped-palette records under `preset-store/palettes/stops/` as one JSON document per palette.
-4. Store homepage curation under `preset-store/palettes/curation/homepage` as one ordered document of palette ids.
+3. Store manager-owned stopped-palette records under `palettes/stops/` as one MessagePack document per palette.
+4. Store homepage curation under `palettes/curation/homepage` as one ordered MessagePack document of palette ids.
 5. Treat `PaletteCatalogStore` as the sole owner of palette-library validation, migration, and persisted writes.
+6. Treat non-MessagePack palette-library documents as invalid input; `PaletteCatalogStore` reads and writes MessagePack only.
 
 ---
 

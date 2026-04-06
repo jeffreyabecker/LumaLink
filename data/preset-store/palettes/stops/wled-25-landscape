@@ -1,7 +1,0 @@
-{
-  "schemaVersion": 1,
-  "kind": "stopped-palette",
-  "id": "wled-25-landscape",
-  "displayName": "Landscape",
-  "stops": "0,000000|37,021901|76,0F7305|127,4FD501|128,7ED32F|130,BCD1F7|153,90B6CD|204,3B75FA|255,0125C0"
-}

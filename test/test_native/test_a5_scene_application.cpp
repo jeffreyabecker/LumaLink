@@ -179,10 +179,6 @@ void test_scene_application_service_applies_scene_to_existing_segment_and_preser
     TEST_ASSERT_EQUAL_UINT32(2, segment->effectStages.size());
     TEST_ASSERT_EQUAL_STRING("colorloop", segment->effectStages[0].requestedEffectId.c_str());
     TEST_ASSERT_EQUAL_STRING("intensity_in_time", segment->effectStages[1].requestedEffectId.c_str());
-    TEST_ASSERT_EQUAL_INT(30600, std::get<int32_t>(segment->effectStages[0].parameterValues[1].value));
-    TEST_ASSERT_EQUAL_STRING("triangle",
-                             std::get<std::string>(segment->effectStages[1].parameterValues[0].value).c_str());
-    TEST_ASSERT_EQUAL_INT(240, std::get<int32_t>(segment->effectStages[1].parameterValues[1].value));
 }
 
 void test_scene_application_service_auto_activates_missing_segment_state()

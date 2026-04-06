@@ -244,8 +244,8 @@ HttpServerAdvanced::HandlerResult HttpSceneController::getScene(const std::strin
                                "Query parameter 'sceneId' is required");
     }
 
-    const SceneDefinitionRecord* record = sceneManager_.findScene(sceneId);
-    if (record == nullptr)
+    const std::optional<SceneDefinitionRecord> record = sceneManager_.findScene(sceneId);
+    if (!record.has_value())
     {
         return problemResponse(HttpServerAdvanced::HttpStatus::NotFound(), "not_found",
                                "Scene definition was not found");
@@ -325,7 +325,7 @@ HttpServerAdvanced::HandlerResult HttpSceneController::removeScene(const std::st
                                "Query parameter 'sceneId' is required");
     }
 
-    if (sceneManager_.findScene(sceneId) == nullptr)
+    if (!sceneManager_.findScene(sceneId).has_value())
     {
         return problemResponse(HttpServerAdvanced::HttpStatus::NotFound(), "not_found",
                                "Scene definition was not found");

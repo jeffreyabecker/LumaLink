@@ -125,18 +125,18 @@ static void localTearDown()
 void test_scene_manager_loads_persisted_scene_records_and_homepage_curation_on_begin()
 {
     HostFsFixture fixture;
-    writeFile(fixture.filesystem(), "preset-store/scenes/library/temporal_rainbow_breath",
+    writeFile(fixture.filesystem(), "scenes/library/temporal_rainbow_breath",
               makeSceneDocument("temporal_rainbow_breath", "Temporal Rainbow Breath"));
     writeFile(
-        fixture.filesystem(), "preset-store/scenes/curation/homepage",
+        fixture.filesystem(), "scenes/curation/homepage",
         R"json({"schemaVersion":1,"kind":"scene-homepage-curation","sceneIds":["temporal_rainbow_breath","missing"]})json");
 
     SceneManager sceneManager(fixture.filesystem());
     TEST_ASSERT_TRUE(sceneManager.begin());
     TEST_ASSERT_TRUE(sceneManager.ready());
     TEST_ASSERT_EQUAL_UINT32(1, sceneManager.scenes().size());
-    const SceneDefinitionRecord* scene = sceneManager.findScene("temporal_rainbow_breath");
-    TEST_ASSERT_NOT_NULL(scene);
+    const std::optional<SceneDefinitionRecord> scene = sceneManager.findScene("temporal_rainbow_breath");
+    TEST_ASSERT_TRUE(scene.has_value());
     TEST_ASSERT_EQUAL_UINT32(1, scene->abstractParameters.size());
     TEST_ASSERT_EQUAL_UINT32(1, scene->stages.size());
     TEST_ASSERT_EQUAL_STRING("speed", scene->abstractParameters[0].id.c_str());
@@ -200,12 +200,12 @@ void test_scene_manager_persists_scene_upserts_and_reloads_library_state()
     TEST_ASSERT_EQUAL_UINT32(1, sceneManager.libraryVersion());
     TEST_ASSERT_TRUE(sceneManager.upsertScene(makeSceneRecord("aurora_slow_rise", "Aurora Slow Rise")));
     TEST_ASSERT_EQUAL_UINT32(2, sceneManager.libraryVersion());
-    TEST_ASSERT_NOT_NULL(sceneManager.findScene("aurora_slow_rise"));
+    TEST_ASSERT_TRUE(sceneManager.findScene("aurora_slow_rise").has_value());
 
     SceneManager reloadedManager(fixture.filesystem());
     TEST_ASSERT_TRUE(reloadedManager.begin());
-    const auto* record = reloadedManager.findScene("aurora_slow_rise");
-    TEST_ASSERT_NOT_NULL(record);
+    const auto record = reloadedManager.findScene("aurora_slow_rise");
+    TEST_ASSERT_TRUE(record.has_value());
     TEST_ASSERT_EQUAL_STRING("Aurora Slow Rise", record->displayName.c_str());
     TEST_ASSERT_EQUAL_UINT32(1, record->abstractParameters.size());
     TEST_ASSERT_EQUAL_UINT32(1, record->stages.size());
@@ -224,13 +224,13 @@ void test_scene_manager_remove_prunes_homepage_curation_and_persists_result()
     TEST_ASSERT_EQUAL_UINT32(2, sceneManager.homepageSceneIds().size());
 
     TEST_ASSERT_TRUE(sceneManager.removeScene("aurora_slow_rise"));
-    TEST_ASSERT_NULL(sceneManager.findScene("aurora_slow_rise"));
+    TEST_ASSERT_FALSE(sceneManager.findScene("aurora_slow_rise").has_value());
     TEST_ASSERT_EQUAL_UINT32(1, sceneManager.homepageSceneIds().size());
     TEST_ASSERT_EQUAL_STRING("sunset_wave", sceneManager.homepageSceneIds()[0].c_str());
 
     SceneManager reloadedManager(fixture.filesystem());
     TEST_ASSERT_TRUE(reloadedManager.begin());
-    TEST_ASSERT_NULL(reloadedManager.findScene("aurora_slow_rise"));
+    TEST_ASSERT_FALSE(reloadedManager.findScene("aurora_slow_rise").has_value());
     TEST_ASSERT_EQUAL_UINT32(1, reloadedManager.homepageSceneIds().size());
     TEST_ASSERT_EQUAL_STRING("sunset_wave", reloadedManager.homepageSceneIds()[0].c_str());
 }

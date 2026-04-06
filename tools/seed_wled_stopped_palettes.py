@@ -1,19 +1,37 @@
 from __future__ import annotations
 
 import argparse
-import json
 import re
 from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_SOURCE = ROOT / "docs" / "vendor" / "wled-builtin-gradient-palettes.md"
-DEFAULT_OUTPUT = ROOT / "data" / "preset-store" / "palettes" / "stops"
+DEFAULT_OUTPUT = ROOT / "data" / "palettes" / "stops"
 
 TABLE_ROW_PATTERN = re.compile(
     r"^\|\s*(?P<palette_id>\d+)\s*\|\s*(?P<gradient_index>\d+)\s*\|\s*(?P<label>.*?)\s*\|\s*`(?P<symbol>[^`]+)`\s*\|\s*(?P<stops>.*?)\s*\|$"
 )
 STOP_PATTERN = re.compile(r"\((?P<index>\d+):(?P<r>\d+),(?P<g>\d+),(?P<b>\d+)\)")
+
+
+def normalize_display_name(value: str) -> str:
+    normalized = value.strip()
+    normalized = re.sub(r"^wled\s+", "", normalized, flags=re.IGNORECASE)
+    return normalized
+
+
+def should_skip_palette(label: str, symbol: str) -> bool:
+    normalized_label = normalize_display_name(label)
+    normalized_symbol = symbol.strip().lower()
+
+    if normalized_label.lower().startswith("audioresponsive"):
+        return True
+
+    if normalized_symbol == "audio_responsive_gp":
+        return True
+
+    return False
 
 
 def slugify(value: str) -> str:
@@ -23,6 +41,52 @@ def slugify(value: str) -> str:
 
 def rgb_to_hex(red: int, green: int, blue: int) -> str:
     return f"{red:02X}{green:02X}{blue:02X}"
+
+
+def encode_msgpack(value: object) -> bytes:
+    if isinstance(value, dict):
+        items = list(value.items())
+        length = len(items)
+        if length >= 16:
+            raise ValueError("Only small maps are supported by the stopped-palette seeding tool")
+
+        payload = bytearray([0x80 | length])
+        for key, item_value in items:
+            payload.extend(encode_msgpack(str(key)))
+            payload.extend(encode_msgpack(item_value))
+        return bytes(payload)
+
+    if isinstance(value, list):
+        length = len(value)
+        if length >= 16:
+            raise ValueError("Only small arrays are supported by the stopped-palette seeding tool")
+
+        payload = bytearray([0x90 | length])
+        for item in value:
+            payload.extend(encode_msgpack(item))
+        return bytes(payload)
+
+    if isinstance(value, int):
+        if 0 <= value <= 0x7F:
+            return bytes([value])
+        if value <= 0xFF:
+            return bytes([0xCC, value])
+        if value <= 0xFFFF:
+            return bytes([0xCD]) + value.to_bytes(2, byteorder="big")
+        raise ValueError("Only non-negative integers up to uint16 are supported by the stopped-palette seeding tool")
+
+    if isinstance(value, str):
+        encoded = value.encode("utf-8")
+        length = len(encoded)
+        if length <= 31:
+            return bytes([0xA0 | length]) + encoded
+        if length <= 0xFF:
+            return bytes([0xD9, length]) + encoded
+        if length <= 0xFFFF:
+            return bytes([0xDA]) + length.to_bytes(2, byteorder="big") + encoded
+        raise ValueError("String too large for stopped-palette seeding tool")
+
+    raise TypeError(f"Unsupported value for msgpack encoding: {type(value)!r}")
 
 
 def parse_source_document(path: Path) -> list[dict[str, object]]:
@@ -35,10 +99,11 @@ def parse_source_document(path: Path) -> list[dict[str, object]]:
 
         palette_id = int(match.group("palette_id"))
         label = match.group("label").strip()
-        if label.startswith("AudioResponsive"):
+        symbol = match.group("symbol").strip()
+        if should_skip_palette(label, symbol):
             continue
 
-        symbol = match.group("symbol").strip()
+        display_name = normalize_display_name(label)
         stop_matches = list(STOP_PATTERN.finditer(match.group("stops")))
         if not stop_matches:
             continue
@@ -51,8 +116,8 @@ def parse_source_document(path: Path) -> list[dict[str, object]]:
         records.append(
             {
                 "palette_id": palette_id,
-                "display_name": label,
-                "id": f"wled-{palette_id:02d}-{slugify(label)}",
+                "display_name": display_name,
+                "id": f"wled-{palette_id:02d}-{slugify(display_name)}",
                 "symbol": symbol,
                 "stops": encoded_stops,
             }
@@ -78,7 +143,7 @@ def write_palette_records(records: list[dict[str, object]], output_dir: Path) ->
         }
 
         destination = output_dir / str(record["id"])
-        destination.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+        destination.write_bytes(encode_msgpack(payload))
 
 
 def parse_args() -> argparse.Namespace:

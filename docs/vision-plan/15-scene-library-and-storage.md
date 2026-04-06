@@ -8,14 +8,14 @@ This document defines the control-side ownership and persisted storage model for
 - `SceneManager` is the control-side owner for Scene-definition library records and homepage Scene curation state.
 - `SceneManager` performs Scene-library filesystem I/O directly against its managed document roots rather than routing Scene documents through `PresetValueStore`.
 - Scene-definition records are persisted as one JSON document per Scene under a dedicated Scene library root.
-- `SceneManager` keeps structured Scene-definition records in memory rather than caching raw JSON blobs.
+- `SceneManager` keeps lightweight Scene ids and homepage curation in memory and loads full Scene-definition records from the filesystem on demand.
 - Homepage Scene curation is persisted separately as an ordered list of Scene ids.
 - Applying a Scene remains a control-side translation flow that resolves stored Scene specs into ordinary `effectStages[]` mutations through `RenderingManager`.
 - Scene application remains palette-independent: stored Scene specs do not own palette selection or palette settings.
 
 ## Persisted Scene Documents
 
-Persisted Scene-definition records should live under `preset-store/scenes/library/<scene-id>` as one JSON document per Scene.
+Persisted Scene-definition records should live under `scenes/library/<scene-id>` as one JSON document per Scene.
 
 Recommended document shape:
 
@@ -73,7 +73,7 @@ Ownership rules:
 
 ## Homepage Scene Curation
 
-Homepage-visible Scene curation should live under `preset-store/scenes/curation/homepage` as one ordered JSON document.
+Homepage-visible Scene curation should live under `scenes/curation/homepage` as one ordered JSON document.
 
 Recommended document shape:
 

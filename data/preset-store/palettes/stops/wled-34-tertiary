@@ -1,7 +1,0 @@
-{
-  "schemaVersion": 1,
-  "kind": "stopped-palette",
-  "id": "wled-34-tertiary",
-  "displayName": "Tertiary",
-  "stops": "0,0001FF|63,03442D|127,17FF00|191,644401|255,FF0104"
-}

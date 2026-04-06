@@ -211,6 +211,29 @@ The cross-core queue remains the synchronization boundary between Core 0 (contro
 - External pixel pushes (`SetSegmentDisplayRenderCommand`) remain per-frame commands.
 - Creative-intent changes move from N per-property commands to 1 snapshot command per affected segment.
 
+#### B.7 — Resolved-Instance Render Commands (Remove Pipeline Service Dependencies)
+
+Today the render pipeline holds optional `const EffectManager*` and `const PaletteCatalogStore*` pointers, injected at construction. It uses them for exactly two things:
+
+- `resolvePalette(paletteSource)` → calls `paletteCatalogStore_->createPalette(...)` to turn a source string into a `RuntimePaletteHandle`.
+- `resolveEffect(effectId)` → calls `effectManager_->find(effectId)->createInstance()` to turn an effect ID into a `BaseEffectPtr`.
+
+Both are pure factory lookups that produce owned `std::unique_ptr` instances. With assignment-based persistence (B.1) and snapshot commands (B.6), the command producer (`RenderingManager` on Core 0) already resolves the full scene before publishing. Extending this to resolve palettes and instantiate effects at scene-apply time is a natural consequence of the snapshot model.
+
+**Change:** `AddSegmentRenderCommand` carries fully-resolved `RuntimePaletteHandle` and `std::vector<BaseEffectPtr>` (or an equivalent resolved stage list) instead of `paletteSource` strings and effect-stage ID strings. The pipeline moves the owned instances directly into `RenderSegmentState` rather than performing any lookup.
+
+**Pipeline impact:**
+- Remove `const EffectManager*` and `const PaletteCatalogStore*` constructor parameters and member fields from `RenderPipeline`.
+- Remove `#include "kernel/EffectManager.h"` and `#include "kernel/PaletteCatalogStore.h"` from `RenderPipeline.h` / `.cpp`.
+- Remove `resolvePalette()`, `resolveEffect()`, and the associated fallback logic from the pipeline entirely.
+- `addOrUpdateSegment()` becomes a pure move-assignment of already-resolved runtime state.
+
+**Fallback logic migration:**
+- The hardcoded `FillEffect` last-resort fallback in `resolveEffect()` and the black-to-white fallback in `resolvePalette()` both move to `RenderingManager` (or `SceneApplicationService`), where the full manager surface is available.
+- If an effect ID is invalid or a palette source is unresolvable, the control side resolves the fallback *before* publishing — the pipeline never sees an unresolved identifier.
+
+**Architectural benefit:** Core 1 becomes a pure render-tick loop with no service dependencies, no factory allocations, and no string lookups during frame time. All service-dependent resolution happens on Core 0 where the managers are owned and where startup reconciliation already runs. This also makes the pipeline trivially testable without any effect or palette infrastructure — just hand it pre-built instances.
+
 ### Pros
 
 - Single source of truth: scene assignment, not a sprawling per-property record.
@@ -218,6 +241,7 @@ The cross-core queue remains the synchronization boundary between Core 0 (contro
 - Eliminates ~10 staging methods and their mirrored HTTP endpoints.
 - Reduces render command vocabulary from 13 to 8 types; removes ~100 lines of per-property differential publishing logic.
 - Scene apply produces one snapshot command per segment instead of N per-property commands, improving queue atomicity and reducing intra-batch ordering concerns.
+- Render commands carry fully-resolved palette and effect instances; `RenderPipeline` has zero service dependencies (`EffectManager`, `PaletteCatalogStore` removed from its constructor), making Core 1 a pure render-tick loop with no factory allocations or string lookups at frame time.
 - Scene edits automatically propagate to all assigned segments on next apply or reboot.
 - Frontend contract is minimal and intent-driven by construction.
 
@@ -229,7 +253,7 @@ The cross-core queue remains the synchronization boundary between Core 0 (contro
 - Migration path required for existing `render-state.msgpack` documents.
 - `SegmentRenderMode` removal touches the render command vocabulary, `RenderSegmentState`, and pipeline eligibility logic in addition to the configured-state layer.
 - System scenes (`system:off`, `system:external`) add a small convention to the scene model that must be understood by the pipeline.
-- Individual snapshot commands are larger than individual property commands, though total queue traffic per apply is comparable or smaller.
+- Individual snapshot commands are larger than individual property commands and now carry owned runtime instances (palettes, effects), though total queue traffic per apply is comparable or smaller.
 
 ### Estimated Scope
 
@@ -255,6 +279,7 @@ The cross-core queue remains the synchronization boundary between Core 0 (contro
 | Risk | Low | Moderate |
 | `SegmentRenderMode` | Unchanged | Eliminated; replaced by system scenes |
 | Incremental delivery | Yes | Partially (can phase B.1→B.4) |
+| Pipeline service dependencies | Unchanged (`EffectManager*`, `PaletteCatalogStore*`) | Eliminated; pipeline receives pre-resolved instances |
 | Long-term maintenance burden | Unchanged | Reduced |
 
 ---

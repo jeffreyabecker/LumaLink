@@ -1,5 +1,8 @@
 #include "../support/include/ConsolidatedNativeSuite.h"
 
+#include <ArduinoJson.h>
+
+#include <span>
 #include <string>
 #include <vector>
 
@@ -44,7 +47,8 @@ void writeFile(PicoLED::IFileSystem& filesystem, const std::string_view path, co
         while (index < separatorIndex)
         {
             const std::size_t nextSeparator = fullPath.find('/', index);
-            const std::size_t endIndex = nextSeparator == std::string::npos ? separatorIndex : std::min(nextSeparator, separatorIndex);
+            const std::size_t endIndex =
+                nextSeparator == std::string::npos ? separatorIndex : std::min(nextSeparator, separatorIndex);
             const std::string_view segment(fullPath.data() + index, endIndex - index);
             if (!segment.empty())
             {
@@ -72,9 +76,116 @@ void writeFile(PicoLED::IFileSystem& filesystem, const std::string_view path, co
     PicoLED::FileHandle file = filesystem.open(fullPath, PicoLED::FileOpenMode::Write);
     TEST_ASSERT_TRUE(file != nullptr);
     const auto* bytes = reinterpret_cast<const uint8_t*>(content.data());
-    TEST_ASSERT_EQUAL_UINT32(content.size(), file->write(HttpServerAdvanced::span<const uint8_t>(bytes, content.size())));
+    TEST_ASSERT_EQUAL_UINT32(content.size(),
+                             file->write(HttpServerAdvanced::span<const uint8_t>(bytes, content.size())));
     file->flush();
     file->close();
+}
+
+void writeFile(PicoLED::IFileSystem& filesystem, const std::string_view path, const std::span<const uint8_t> content)
+{
+    const std::string fullPath(path);
+    const std::string::size_type separatorIndex = fullPath.find_last_of("/\\");
+    if (separatorIndex != std::string::npos)
+    {
+        std::string currentPath;
+        std::size_t index = fullPath.front() == '/' ? 1 : 0;
+        if (fullPath.front() == '/')
+        {
+            currentPath = "/";
+        }
+
+        while (index < separatorIndex)
+        {
+            const std::size_t nextSeparator = fullPath.find('/', index);
+            const std::size_t endIndex =
+                nextSeparator == std::string::npos ? separatorIndex : std::min(nextSeparator, separatorIndex);
+            const std::string_view segment(fullPath.data() + index, endIndex - index);
+            if (!segment.empty())
+            {
+                if (!currentPath.empty() && currentPath.back() != '/')
+                {
+                    currentPath.push_back('/');
+                }
+
+                currentPath.append(segment.begin(), segment.end());
+                if (!filesystem.exists(currentPath.c_str()))
+                {
+                    TEST_ASSERT_TRUE(filesystem.mkdir(currentPath.c_str()));
+                }
+            }
+
+            if (nextSeparator == std::string::npos || nextSeparator >= separatorIndex)
+            {
+                break;
+            }
+
+            index = nextSeparator + 1;
+        }
+    }
+
+    PicoLED::FileHandle file = filesystem.open(fullPath, PicoLED::FileOpenMode::Write);
+    TEST_ASSERT_TRUE(file != nullptr);
+    TEST_ASSERT_EQUAL_UINT32(content.size(),
+                             file->write(HttpServerAdvanced::span<const uint8_t>(content.data(), content.size())));
+    file->flush();
+    file->close();
+}
+
+[[nodiscard]] std::vector<uint8_t> readFile(PicoLED::IFileSystem& filesystem, const std::string_view path)
+{
+    const std::string fullPath(path);
+    PicoLED::FileHandle file = filesystem.open(fullPath, PicoLED::FileOpenMode::Read);
+    TEST_ASSERT_TRUE(file != nullptr);
+    const std::optional<std::size_t> fileSize = file->size();
+    TEST_ASSERT_TRUE(fileSize.has_value());
+
+    std::vector<uint8_t> content(*fileSize);
+    if (*fileSize > 0U)
+    {
+        const std::size_t bytesRead = file->readBytes(content.data(), content.size());
+        content.resize(bytesRead);
+    }
+
+    file->close();
+    return content;
+}
+
+[[nodiscard]] std::vector<uint8_t> makeMsgPackDocument(const JsonDocument& document)
+{
+    const std::size_t contentSize = measureMsgPack(document);
+    std::vector<uint8_t> content(contentSize);
+    const std::size_t bytesWritten = serializeMsgPack(document, content.data(), content.size());
+    TEST_ASSERT_EQUAL_UINT32(content.size(), bytesWritten);
+    return content;
+}
+
+[[nodiscard]] std::vector<uint8_t> makeStoppedPaletteDocument(const std::string_view id, const std::string_view displayName,
+                                                             const std::string_view stops)
+{
+    JsonDocument document;
+    JsonObject root = document.to<JsonObject>();
+    root["schemaVersion"] = 1;
+    root["kind"] = "stopped-palette";
+    root["id"] = id;
+    root["displayName"] = displayName;
+    root["stops"] = stops;
+    return makeMsgPackDocument(document);
+}
+
+[[nodiscard]] std::vector<uint8_t> makeHomepagePaletteCurationDocument(std::initializer_list<const char*> paletteIds)
+{
+    JsonDocument document;
+    JsonObject root = document.to<JsonObject>();
+    root["schemaVersion"] = 1;
+    root["kind"] = "palette-homepage-curation";
+    JsonArray ids = root["paletteIds"].to<JsonArray>();
+    for (const char* paletteId : paletteIds)
+    {
+        ids.add(paletteId);
+    }
+
+    return makeMsgPackDocument(document);
 }
 
 } // namespace
@@ -250,17 +361,21 @@ void test_palette_manager_accepts_inline_stop_sources_without_registration()
 void test_palette_manager_loads_persisted_stopped_palette_records_on_begin()
 {
     HostFsFixture fixture;
-    writeFile(fixture.filesystem(), "preset-store/palettes/stops/custom-sunrise",
-              R"json({"schemaVersion":1,"kind":"stopped-palette","id":"custom-sunrise","displayName":"Custom Sunrise","stops":"0,112233|255,AABBCC"})json");
-    writeFile(fixture.filesystem(), "preset-store/palettes/curation/homepage",
-              R"json({"schemaVersion":1,"kind":"palette-homepage-curation","paletteIds":["custom-sunrise","lw.rainbow","missing"]})json");
+    const std::vector<uint8_t> sunriseDocument =
+        makeStoppedPaletteDocument("custom-sunrise", "Custom Sunrise", "0,112233|255,AABBCC");
+    const std::vector<uint8_t> homepageDocument =
+        makeHomepagePaletteCurationDocument({"custom-sunrise", "lw.rainbow", "missing"});
+    writeFile(fixture.filesystem(), "palettes/stops/custom-sunrise",
+              std::span<const uint8_t>(sunriseDocument.data(), sunriseDocument.size()));
+    writeFile(fixture.filesystem(), "palettes/curation/homepage",
+              std::span<const uint8_t>(homepageDocument.data(), homepageDocument.size()));
 
     PaletteCatalogStore paletteManager(fixture.filesystem());
 
     TEST_ASSERT_TRUE(paletteManager.begin());
     TEST_ASSERT_EQUAL_UINT32(5, paletteManager.palettes().size());
     TEST_ASSERT_NOT_NULL(paletteManager.findPalette("custom-sunrise"));
-    TEST_ASSERT_NOT_NULL(paletteManager.findStoppedPalette("custom-sunrise"));
+    TEST_ASSERT_TRUE(paletteManager.findStoppedPalette("custom-sunrise").has_value());
     TEST_ASSERT_EQUAL_UINT32(2, paletteManager.homepagePaletteIds().size());
     TEST_ASSERT_EQUAL_STRING("custom-sunrise", paletteManager.homepagePaletteIds()[0].c_str());
     TEST_ASSERT_EQUAL_STRING("lw.rainbow", paletteManager.homepagePaletteIds()[1].c_str());
@@ -281,14 +396,69 @@ void test_palette_manager_persists_stopped_palette_upserts_and_reloads_library_s
     TEST_ASSERT_TRUE(paletteManager.upsertStoppedPalette("custom-dawn", "Custom Dawn", "0,010203|255,FDFCFB"));
     TEST_ASSERT_EQUAL_UINT32(2, paletteManager.catalogVersion());
     TEST_ASSERT_EQUAL_UINT32(2, paletteManager.libraryVersion());
-    TEST_ASSERT_NOT_NULL(paletteManager.findStoppedPalette("custom-dawn"));
+    TEST_ASSERT_TRUE(paletteManager.findStoppedPalette("custom-dawn").has_value());
 
     PaletteCatalogStore reloadedManager(fixture.filesystem());
     TEST_ASSERT_TRUE(reloadedManager.begin());
-    const auto* record = reloadedManager.findStoppedPalette("custom-dawn");
-    TEST_ASSERT_NOT_NULL(record);
+    const auto record = reloadedManager.findStoppedPalette("custom-dawn");
+    TEST_ASSERT_TRUE(record.has_value());
     TEST_ASSERT_EQUAL_STRING("Custom Dawn", record->displayName.c_str());
     TEST_ASSERT_EQUAL_STRING("0,010203|255,FDFCFB", record->stops.c_str());
+}
+
+void test_palette_manager_writes_msgpack_documents_for_palette_library_state()
+{
+    HostFsFixture fixture;
+    PaletteCatalogStore paletteManager(fixture.filesystem());
+
+    TEST_ASSERT_TRUE(paletteManager.begin());
+    TEST_ASSERT_TRUE(paletteManager.upsertStoppedPalette("custom-dawn", "Custom Dawn", "0,010203|255,FDFCFB"));
+    TEST_ASSERT_TRUE(paletteManager.setHomepagePaletteIds({"lw.rainbow", "custom-dawn"}));
+
+    const std::vector<uint8_t> paletteDocument = readFile(fixture.filesystem(), "palettes/stops/custom-dawn");
+    const std::vector<uint8_t> homepageDocument = readFile(fixture.filesystem(), "palettes/curation/homepage");
+
+    JsonDocument paletteJson;
+    TEST_ASSERT_FALSE(deserializeJson(paletteJson, paletteDocument.data(), paletteDocument.size()) ==
+                      DeserializationError::Ok);
+    TEST_ASSERT_TRUE(deserializeMsgPack(paletteJson, paletteDocument.data(), paletteDocument.size()) ==
+                     DeserializationError::Ok);
+    TEST_ASSERT_EQUAL_STRING("stopped-palette", paletteJson["kind"] | "");
+    TEST_ASSERT_EQUAL_STRING("custom-dawn", paletteJson["id"] | "");
+
+    JsonDocument homepageJson;
+    TEST_ASSERT_FALSE(deserializeJson(homepageJson, homepageDocument.data(), homepageDocument.size()) ==
+                      DeserializationError::Ok);
+    TEST_ASSERT_TRUE(deserializeMsgPack(homepageJson, homepageDocument.data(), homepageDocument.size()) ==
+                     DeserializationError::Ok);
+    TEST_ASSERT_EQUAL_STRING("palette-homepage-curation", homepageJson["kind"] | "");
+    TEST_ASSERT_EQUAL_STRING("lw.rainbow", homepageJson["paletteIds"][0] | "");
+    TEST_ASSERT_EQUAL_STRING("custom-dawn", homepageJson["paletteIds"][1] | "");
+}
+
+void test_palette_manager_ignores_json_documents_and_loads_msgpack_documents_on_begin()
+{
+    HostFsFixture fixture;
+    const std::vector<uint8_t> msgPackPaletteBytes =
+        makeStoppedPaletteDocument("custom-dusk", "Custom Dusk", "0,220044|255,FF66AA");
+    const std::vector<uint8_t> msgPackHomepageBytes =
+        makeHomepagePaletteCurationDocument({"custom-dusk", "lw.rainbow"});
+
+    writeFile(fixture.filesystem(), "palettes/stops/custom-sunrise",
+              R"json({"schemaVersion":1,"kind":"stopped-palette","id":"custom-sunrise","displayName":"Custom Sunrise","stops":"0,112233|255,AABBCC"})json");
+    writeFile(fixture.filesystem(), "palettes/stops/custom-dusk",
+              std::span<const uint8_t>(msgPackPaletteBytes.data(), msgPackPaletteBytes.size()));
+    writeFile(fixture.filesystem(), "palettes/curation/homepage",
+              std::span<const uint8_t>(msgPackHomepageBytes.data(), msgPackHomepageBytes.size()));
+
+    PaletteCatalogStore paletteManager(fixture.filesystem());
+
+    TEST_ASSERT_TRUE(paletteManager.begin());
+    TEST_ASSERT_FALSE(paletteManager.findStoppedPalette("custom-sunrise").has_value());
+    TEST_ASSERT_TRUE(paletteManager.findStoppedPalette("custom-dusk").has_value());
+    TEST_ASSERT_EQUAL_UINT32(2, paletteManager.homepagePaletteIds().size());
+    TEST_ASSERT_EQUAL_STRING("custom-dusk", paletteManager.homepagePaletteIds()[0].c_str());
+    TEST_ASSERT_EQUAL_STRING("lw.rainbow", paletteManager.homepagePaletteIds()[1].c_str());
 }
 
 void test_palette_manager_persists_homepage_curation_updates_across_reload()
@@ -344,13 +514,13 @@ void test_palette_manager_remove_prunes_homepage_curation_and_persists_result()
     TEST_ASSERT_TRUE(paletteManager.setHomepagePaletteIds({"custom-dusk", "lw.rainbow", "custom-dusk", "missing"}));
     TEST_ASSERT_EQUAL_UINT32(2, paletteManager.homepagePaletteIds().size());
     TEST_ASSERT_TRUE(paletteManager.removeStoppedPalette("custom-dusk"));
-    TEST_ASSERT_NULL(paletteManager.findStoppedPalette("custom-dusk"));
+    TEST_ASSERT_FALSE(paletteManager.findStoppedPalette("custom-dusk").has_value());
     TEST_ASSERT_EQUAL_UINT32(1, paletteManager.homepagePaletteIds().size());
     TEST_ASSERT_EQUAL_STRING("lw.rainbow", paletteManager.homepagePaletteIds()[0].c_str());
 
     PaletteCatalogStore reloadedManager(fixture.filesystem());
     TEST_ASSERT_TRUE(reloadedManager.begin());
-    TEST_ASSERT_NULL(reloadedManager.findStoppedPalette("custom-dusk"));
+    TEST_ASSERT_FALSE(reloadedManager.findStoppedPalette("custom-dusk").has_value());
     TEST_ASSERT_EQUAL_UINT32(1, reloadedManager.homepagePaletteIds().size());
     TEST_ASSERT_EQUAL_STRING("lw.rainbow", reloadedManager.homepagePaletteIds()[0].c_str());
 }
@@ -367,6 +537,8 @@ static int runUnitySuite()
     RUN_TEST(test_palette_manager_accepts_inline_stop_sources_without_registration);
     RUN_TEST(test_palette_manager_loads_persisted_stopped_palette_records_on_begin);
     RUN_TEST(test_palette_manager_persists_stopped_palette_upserts_and_reloads_library_state);
+    RUN_TEST(test_palette_manager_writes_msgpack_documents_for_palette_library_state);
+    RUN_TEST(test_palette_manager_ignores_json_documents_and_loads_msgpack_documents_on_begin);
     RUN_TEST(test_palette_manager_persists_homepage_curation_updates_across_reload);
     RUN_TEST(test_palette_manager_persists_reordered_homepage_curation_through_set_and_get);
     RUN_TEST(test_palette_manager_remove_prunes_homepage_curation_and_persists_result);

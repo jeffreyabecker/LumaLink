@@ -6,7 +6,6 @@
 #include <cstddef>
 #include <string>
 #include <string_view>
-#include <unordered_map>
 #include <vector>
 
 #include "platform/IFileSystem.h"
@@ -34,12 +33,12 @@ class PaletteCatalogStore
 
     bool begin();
     [[nodiscard]] bool ready() const;
-    [[nodiscard]] std::span<const PaletteCatalogEntry> palettes() const;
+    [[nodiscard]] std::vector<PaletteCatalogEntry> palettes() const;
     [[nodiscard]] const PaletteCatalogEntry* findPalette(std::string_view paletteId) const;
     [[nodiscard]] uint64_t catalogVersion() const;
     [[nodiscard]] uint64_t libraryVersion() const;
-    [[nodiscard]] std::span<const StoppedPaletteRecord> stoppedPalettes() const;
-    [[nodiscard]] const StoppedPaletteRecord* findStoppedPalette(std::string_view paletteId) const;
+    [[nodiscard]] std::vector<StoppedPaletteRecord> stoppedPalettes() const;
+    [[nodiscard]] std::optional<StoppedPaletteRecord> findStoppedPalette(std::string_view paletteId) const;
     [[nodiscard]] std::span<const std::string> homepagePaletteIds() const;
     [[nodiscard]] RuntimePaletteHandle createPalette(std::string_view source) const;
     bool registerPalette(std::string id, std::string displayName,
@@ -58,15 +57,14 @@ class PaletteCatalogStore
     [[nodiscard]] bool ensureDirectory(std::string_view directoryPath) const;
     [[nodiscard]] bool ensureParentDirectory(std::string_view filePath) const;
     [[nodiscard]] std::vector<std::string> listDocumentKeys(std::string_view rootPath) const;
-    [[nodiscard]] std::optional<std::string> readDocument(std::string_view documentPath) const;
-    [[nodiscard]] bool writeDocument(std::string_view documentPath, std::string_view payload) const;
+    [[nodiscard]] std::optional<std::vector<uint8_t>> readDocument(std::string_view documentPath) const;
+    [[nodiscard]] bool writeDocument(std::string_view documentPath, std::span<const uint8_t> payload) const;
     [[nodiscard]] bool removeDocument(std::string_view documentPath) const;
     [[nodiscard]] bool loadStoppedPalettes();
+    [[nodiscard]] std::optional<StoppedPaletteRecord> loadStoppedPaletteRecord(std::string_view paletteId) const;
     [[nodiscard]] bool loadHomepageCuration();
     [[nodiscard]] bool writeStoppedPaletteDocument(const StoppedPaletteRecord& record) const;
     [[nodiscard]] bool writeHomepageCurationDocument(const std::vector<std::string>& paletteIds) const;
-    void rebuildVisibleCatalog();
-    void sortStoppedPalettes();
     void normalizeHomepagePaletteIds(std::vector<std::string>& paletteIds) const;
     [[nodiscard]] bool paletteIdExists(std::string_view paletteId) const;
     [[nodiscard]] bool registerPaletteInternal(std::string id, std::string displayName,
@@ -74,12 +72,16 @@ class PaletteCatalogStore
                                                RuntimePaletteFactory factory);
     [[nodiscard]] RuntimePaletteHandle createRegisteredPalette(std::string_view paletteId) const;
 
+    struct RegisteredPaletteRecord
+    {
+      PaletteCatalogEntry entry;
+      RuntimePaletteFactory factory;
+    };
+
     IFileSystem* filesystem_ = nullptr;
-    std::vector<PaletteCatalogEntry> registeredPalettes_{};
-    std::vector<StoppedPaletteRecord> stoppedPalettes_{};
+    std::vector<RegisteredPaletteRecord> registeredPalettes_{};
+    std::vector<PaletteCatalogEntry> stoppedPaletteEntries_{};
     std::vector<std::string> homepagePaletteIds_{};
-    std::vector<PaletteCatalogEntry> palettes_{};
-    std::unordered_map<std::string, RuntimePaletteFactory> paletteFactoryById_{};
     uint64_t catalogVersion_ = 0;
     uint64_t libraryVersion_ = 0;
     bool initialized_ = false;

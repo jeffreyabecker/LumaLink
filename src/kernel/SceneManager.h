@@ -114,8 +114,8 @@ class SceneManager
     bool begin();
     [[nodiscard]] bool ready() const;
     [[nodiscard]] uint64_t libraryVersion() const;
-    [[nodiscard]] std::span<const SceneDefinitionRecord> scenes() const;
-    [[nodiscard]] const SceneDefinitionRecord* findScene(std::string_view sceneId) const;
+    [[nodiscard]] std::vector<SceneDefinitionRecord> scenes() const;
+    [[nodiscard]] std::optional<SceneDefinitionRecord> findScene(std::string_view sceneId) const;
     [[nodiscard]] std::span<const std::string> homepageSceneIds() const;
     [[nodiscard]] static std::span<const SceneBuiltInLookupDefinition> builtInLookups();
     [[nodiscard]] static std::span<const SceneLookupChoice> builtInLookupChoices(std::string_view builtInType);
@@ -128,15 +128,15 @@ class SceneManager
   private:
     [[nodiscard]] static bool validateSceneId(std::string_view sceneId);
     [[nodiscard]] bool loadSceneDocuments();
+    [[nodiscard]] std::optional<SceneDefinitionRecord> loadSceneDocument(std::string_view sceneId) const;
     [[nodiscard]] bool loadHomepageCuration();
     [[nodiscard]] bool writeSceneDocument(const SceneDefinitionRecord& record) const;
     [[nodiscard]] bool writeHomepageCurationDocument(const std::vector<std::string>& sceneIds) const;
-    void sortScenes();
     void normalizeHomepageSceneIds(std::vector<std::string>& sceneIds) const;
     [[nodiscard]] bool sceneIdExists(std::string_view sceneId) const;
 
     IFileSystem* filesystem_ = nullptr;
-    std::vector<SceneDefinitionRecord> scenes_{};
+    std::vector<std::string> sceneIds_{};
     std::vector<std::string> homepageSceneIds_{};
     uint64_t libraryVersion_ = 0;
     bool initialized_ = false;

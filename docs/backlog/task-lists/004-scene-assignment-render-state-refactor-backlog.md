@@ -24,6 +24,7 @@ This backlog covers:
 - simplifying command planning so that creative-intent changes produce one snapshot command per segment instead of N per-property commands
 - reducing render-command and runtime branching caused by mode-specific configured state
 - migrating existing persisted render-state data into the new assignment model
+- carrying fully-resolved palette and effect instances in render commands so `RenderPipeline` has zero service dependencies (`EffectManager`, `PaletteCatalogStore` removed from its constructor)
 - moving all concrete effect implementations and effect-authoring helpers out of `src/render/` into effect modules so the core compiles without any user effects
 
 ## Non-Goals
@@ -101,6 +102,8 @@ This means:
 | ASSIGN-14 | todo | Update `RenderSegmentState` and render-loop eligibility logic to rely on assignment presence, enable state, and resolved effect chains instead of mode branching | ASSIGN-10, ASSIGN-13 | The runtime loop no longer branches on `Off`, `Effect`, or `External` mode values |
 | ASSIGN-15 | todo | Implement `system:off` as a no-op Scene that performs no color mutation per render pass and `system:external` as the external-input passthrough Scene | ASSIGN-04, ASSIGN-14 | Both synthetic Scenes execute through the normal resolution and runtime path without reintroducing special-case public mode concepts |
 | ASSIGN-16 | todo | Remove obsolete pipeline apply methods for deleted command types | ASSIGN-12, ASSIGN-14 | `RenderPipeline` no longer has `setSegmentPalette()`, `setSegmentEffectStage()`, `deleteSegmentEffectStage()`, or `setSegmentRenderMode()` apply paths |
+| ASSIGN-16a | todo | Extend `AddSegmentRenderCommand` to carry fully-resolved `RuntimePaletteHandle` and `std::vector<BaseEffectPtr>` instead of `paletteSource` strings and effect-stage ID strings; update `RenderingManager` (or `SceneApplicationService`) to resolve palettes and instantiate effects on Core 0 before publishing | ASSIGN-13, ASSIGN-15 | Render commands carry owned runtime instances; the control side handles all factory lookups and fallback logic before enqueuing |
+| ASSIGN-16b | todo | Remove `const EffectManager*` and `const PaletteCatalogStore*` from `RenderPipeline` constructor, member fields, and includes; delete `resolvePalette()`, `resolveEffect()`, and associated fallback logic from the pipeline | ASSIGN-16a | `RenderPipeline` has zero `#include`s of kernel service headers; `addOrUpdateSegment()` move-assigns pre-resolved instances into `RenderSegmentState` |
 
 ## Phase 4 - HTTP and Frontend Contract Cleanup
 
@@ -118,7 +121,7 @@ This means:
 | ASSIGN-21 | todo | Add persistence round-trip tests for assignment documents including synthetic system Scene records | ASSIGN-05, ASSIGN-15 | Tests prove `render-state.msgpack` load and save behavior for normal and synthetic Scene assignments |
 | ASSIGN-22 | todo | Add startup reconciliation tests covering missing Scenes, invalid parameter inputs, `system:off`, and `system:external` | ASSIGN-10, ASSIGN-15 | Runtime startup behavior is deterministic across success and failure cases |
 | ASSIGN-23 | todo | Add tests proving segment activation and homepage availability are driven by assignment existence, including the default-assignment creation path for segments with no prior scene apply | ASSIGN-18 | Tests verify that the overview API reports `active` from assignment records and that the show-on-home flow creates and removes assignment records correctly |
-| ASSIGN-24 | todo | Add render-loop and render-command tests proving the runtime no longer depends on `SegmentRenderMode` branching or per-property mutation commands | ASSIGN-13, ASSIGN-14, ASSIGN-15, ASSIGN-16 | Tests verify assignment-driven runtime behavior with snapshot commands and no regressions in off or external-input flows |
+| ASSIGN-24 | todo | Add render-loop and render-command tests proving the runtime no longer depends on `SegmentRenderMode` branching, per-property mutation commands, or pipeline-side service lookups | ASSIGN-13, ASSIGN-14, ASSIGN-15, ASSIGN-16, ASSIGN-16b | Tests verify assignment-driven runtime behavior with snapshot commands carrying pre-resolved instances and no regressions in off or external-input flows |
 | ASSIGN-25 | todo | Remove obsolete compatibility code, deprecated docs language, and dead tests that assume per-property persisted render state or per-property render commands | ASSIGN-19, ASSIGN-21, ASSIGN-22, ASSIGN-23, ASSIGN-24 | The repo no longer describes or tests the old persisted shape or deleted command types as current behavior |
 
 ## Phase 6 - Effect Code Isolation into Modules
@@ -126,16 +129,16 @@ This means:
 With system scenes handling `off` and `external` natively, the render pipeline no longer needs any concrete effect implementation compiled into `src/`. This phase moves effect code out of the core so the app can compile with only system scenes and no user effects when effect modules are excluded.
 
 **Current state:** Several concrete effect types and effect-authoring helpers live in `src/render/` rather than in `modules/effects_core/`:
-- `FillEffect` (the default/fallback effect) is defined in `src/render/FillEffect.h` and hardcoded as a last-resort fallback in `RenderPipeline::resolveEffect()`.
+- `FillEffect` (the default/fallback effect) is defined in `src/render/FillEffect.h` and hardcoded as a last-resort fallback in `RenderingManager` (moved there from the pipeline by ASSIGN-16a/16b).
 - `EffectsHelper` (rate/cycle computation, `DynamicSettingsApplicator<T>`, common parameter IDs) lives in `src/render/EffectsHelper.h`.
 - `src/render/effects/` contains reusable authoring helpers: `BackgroundMode`, `BackgroundColorSampler`, `BlendMode`, `TravelMode`, `WrapMode`, `Waveform`, `FixedPoint`, `PixelViewSampler`, `EnumParserHelper`.
 
-**Target state:** `src/render/` retains only the abstract `BaseEffect` interface, `EffectParameterDescriptor` metadata types, and `EffectRegistration`. All concrete implementations and effect-authoring utilities move into `modules/effects_core/` (or a shared `include/` if multiple effect modules need them). `RenderPipeline` compiles and runs with zero registered effects — system scenes are the only built-in behavior.
+**Target state:** `src/render/` retains only the abstract `BaseEffect` interface, `EffectParameterDescriptor` metadata types, and `EffectRegistration`. All concrete implementations and effect-authoring utilities move into `modules/effects_core/` (or a shared `include/` if multiple effect modules need them). The render pipeline already has no service dependencies after Phase 3; this phase completes the picture by ensuring the pipeline has no concrete effect `#include`s either.
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| ASSIGN-26 | todo | Move `FillEffect` from `src/render/FillEffect.h` into `modules/effects_core/` and register it through the normal module effect registration path instead of hardcoding it as the pipeline fallback | ASSIGN-15 | `FillEffect` is no longer compiled into `src/`; it is discovered and instantiated through `EffectManager` like every other effect |
-| ASSIGN-27 | todo | Replace the hardcoded `FillEffect` fallback in `RenderPipeline::resolveEffect()` so that a missing or unknown effect ID results in a no-op render (segment renders black or retains last frame) rather than requiring a compiled-in concrete effect type | ASSIGN-26 | `RenderPipeline` has no `#include` of any concrete effect header; a build with no effect modules produces a functional app that can run system scenes only |
+| ASSIGN-26 | todo | Move `FillEffect` from `src/render/FillEffect.h` into `modules/effects_core/` and register it through the normal module effect registration path instead of hardcoding it as the control-side fallback | ASSIGN-16b | `FillEffect` is no longer compiled into `src/`; it is discovered and instantiated through `EffectManager` like every other effect |
+| ASSIGN-27 | todo | Ensure the control-side fallback for a missing or unknown effect ID results in a no-op render (segment renders black or retains last frame) rather than requiring a compiled-in concrete effect type | ASSIGN-26 | The control side can resolve any registered effect and gracefully handles unknown IDs; a build with no effect modules produces a functional app that can run system scenes only |
 | ASSIGN-28 | todo | Move `EffectsHelper` and the `src/render/effects/` authoring utilities (`BackgroundMode`, `BlendMode`, `TravelMode`, `WrapMode`, `Waveform`, `FixedPoint`, `BackgroundColorSampler`, `PixelViewSampler`, `EnumParserHelper`) out of `src/render/` into a shared effect-authoring include path or directly into `modules/effects_core/` | ASSIGN-26 | Effect-authoring helpers are no longer part of the core render compilation unit; `src/render/` contains only abstract interfaces and metadata types |
 | ASSIGN-29 | todo | Verify the app compiles and boots with `effects_core` and `fire` modules excluded, producing a minimal binary that supports only `system:off`, `system:external`, and segment enable/disable | ASSIGN-27, ASSIGN-28 | A PlatformIO build with those modules removed succeeds; the runtime starts, accepts assignments to system scenes, and renders without user effects |
 | ASSIGN-30 | todo | Update module documentation and `docs/vision-plan/03-module-system.md` to describe the effect-isolation boundary and the expectation that all concrete effects are module-contributed | ASSIGN-29 | Documentation states that the core render pipeline is effect-agnostic and that effect modules are opt-in compilation units |
@@ -148,6 +151,7 @@ With system scenes handling `off` and `external` natively, the render pipeline n
 - Keep system Scenes implementation-owned and out of normal Scene browsing and homepage curation.
 - Prefer shrinking public concepts first, then shrinking internal concepts once migration safety is in place.
 - Effect code isolation (Phase 6) depends on system scenes being functional but is otherwise independent of the HTTP and frontend cleanup phases; it can proceed in parallel with Phase 4 once Phase 3 is stable.
+- Resolved-instance render commands (ASSIGN-16a/16b) should land within Phase 3 after snapshot commands are working; this is the natural point where factory lookups migrate from Core 1 to Core 0.
 
 ## Source References
 
