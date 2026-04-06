@@ -13,6 +13,7 @@
 #include "modules/http/firmware/HttpRenderingMutationController.h"
 #include "modules/http/firmware/HttpRenderingReadController.h"
 #include "modules/http/firmware/HttpRenderingServices.h"
+#include "modules/http/firmware/HttpSceneController.h"
 #include "observability/Logger.h"
 #include "platform/native/NativeTaskRuntime.h"
 #include "test/support/include/OutputTestBuilders.h"
@@ -24,8 +25,16 @@ using PicoLED::AppDependencies;
 using PicoLED::HttpOpenApiAccessorImpl;
 using PicoLED::HttpRenderingMutationController;
 using PicoLED::HttpRenderingReadController;
+using PicoLED::HttpSceneController;
 using PicoLED::Logger;
 using PicoLED::NativeTaskRuntime;
+using PicoLED::SceneAbstractParameterDescriptor;
+using PicoLED::SceneDefinitionRecord;
+using PicoLED::SceneExpressionValue;
+using PicoLED::SceneReferenceValue;
+using PicoLED::SceneScalarValue;
+using PicoLED::SceneStageParameter;
+using PicoLED::SceneStageRecord;
 using PicoLED::SegmentDefinitionConfig;
 using PicoLED::SegmentRunConfig;
 using PicoLED::Test::HostFsFixture;
@@ -46,7 +55,8 @@ class HttpRenderingTestFixture
     HttpRenderingTestFixture()
         : logger_(),
           app_(AppDependencies{logger_, hostFs_.filesystem(), hostFs_.configRoot().c_str(), &taskRuntime_, nullptr, 0}),
-          readService_(nullptr), mutationService_(nullptr), readController_(nullptr), mutationController_(nullptr)
+          readService_(nullptr), mutationService_(nullptr), readController_(nullptr), mutationController_(nullptr),
+          sceneController_(nullptr)
     {
         logger_.setSink(PicoLED::nilLogSink);
     }
@@ -61,10 +71,12 @@ class HttpRenderingTestFixture
         mutationService_ = std::make_unique<PicoLED::HttpRenderingMutationService>(app_.renderingManager());
         readController_ = std::make_unique<HttpRenderingReadController>(*readService_);
         mutationController_ = std::make_unique<HttpRenderingMutationController>(*mutationService_);
+        sceneController_ = std::make_unique<HttpSceneController>(app_.scenes(), app_.sceneApplicationService());
     }
 
     void tearDown()
     {
+        sceneController_.reset();
         mutationController_.reset();
         readController_.reset();
         mutationService_.reset();
@@ -81,6 +93,60 @@ class HttpRenderingTestFixture
     {
         TEST_ASSERT_NOT_NULL(mutationController_.get());
         return *mutationController_;
+    }
+
+    [[nodiscard]] HttpSceneController& sceneController() const
+    {
+        TEST_ASSERT_NOT_NULL(sceneController_.get());
+        return *sceneController_;
+    }
+
+    [[nodiscard]] App& app()
+    {
+        return app_;
+    }
+
+    [[nodiscard]] SceneDefinitionRecord makeScene(const std::string_view id) const
+    {
+        SceneDefinitionRecord record;
+        record.id = std::string(id);
+        record.displayName = "Temporal Rainbow Breath";
+        record.description = "Demo";
+        record.tags = {"ambient"};
+        record.version = 1;
+
+        SceneAbstractParameterDescriptor speed;
+        speed.id = "speed";
+        speed.displayName = "Speed";
+        speed.type = PicoLED::SceneAbstractParameterType::Slider;
+        speed.minValue = 1;
+        speed.maxValue = 10;
+        speed.defaultValue = 5;
+        record.abstractParameters.push_back(std::move(speed));
+
+        SceneAbstractParameterDescriptor waveform;
+        waveform.id = "waveform";
+        waveform.displayName = "Waveform";
+        waveform.type = PicoLED::SceneAbstractParameterType::Lookup;
+        waveform.builtInType = std::string("waveform");
+        waveform.defaultChoice = 0U;
+        record.abstractParameters.push_back(std::move(waveform));
+
+        SceneStageRecord stage0;
+        stage0.stageIndex = 0;
+        stage0.effectId = "colorloop";
+        stage0.parameters.push_back(SceneStageParameter{"scale_palette", SceneScalarValue{false}});
+        stage0.parameters.push_back(SceneStageParameter{"phase_rate", SceneExpressionValue{"speed * -3800 + 42000"}});
+        record.stages.push_back(std::move(stage0));
+
+        SceneStageRecord stage1;
+        stage1.stageIndex = 1;
+        stage1.effectId = "intensity_in_time";
+        stage1.parameters.push_back(SceneStageParameter{"waveform", SceneReferenceValue{"waveform"}});
+        stage1.parameters.push_back(SceneStageParameter{"cycle_rate", SceneExpressionValue{"6000 / ms_per_tick"}});
+        record.stages.push_back(std::move(stage1));
+
+        return record;
     }
 
   private:
@@ -115,6 +181,7 @@ class HttpRenderingTestFixture
     std::unique_ptr<PicoLED::HttpRenderingMutationService> mutationService_;
     std::unique_ptr<HttpRenderingReadController> readController_;
     std::unique_ptr<HttpRenderingMutationController> mutationController_;
+    std::unique_ptr<HttpSceneController> sceneController_;
 };
 
 std::unique_ptr<HttpRenderingTestFixture> ActiveFixture;
@@ -329,6 +396,58 @@ void test_http_rendering_output_title_round_trips_and_seeds_auto_segment_title()
     TEST_ASSERT_EQUAL_STRING("Accent Strip", segmentRoot["segment"]["title"] | "");
 }
 
+void test_http_scene_apply_route_updates_render_state_and_preserves_palette()
+{
+    TEST_ASSERT_TRUE(ActiveFixture->app().renderingManager().stageSegment(PicoLED::ConfiguredRenderSegmentState{.segmentKey = "main"}));
+    TEST_ASSERT_TRUE(ActiveFixture->app().renderingManager().stageSegmentPalette("main", "lw.rainbow", {}));
+    TEST_ASSERT_TRUE(ActiveFixture->app().renderingManager().applyStagedSegments());
+    TEST_ASSERT_TRUE(ActiveFixture->app().scenes().upsertScene(ActiveFixture->makeScene("temporal-rainbow-breath")));
+
+    JsonDocument body;
+    body["sceneId"] = "temporal-rainbow-breath";
+    JsonArray segmentKeys = body["segmentKeys"].to<JsonArray>();
+    segmentKeys.add("main");
+    JsonArray abstractParameters = body["abstractParameters"].to<JsonArray>();
+    JsonObject speed = abstractParameters.add<JsonObject>();
+    speed["id"] = "speed";
+    speed["value"] = 3;
+    JsonObject waveform = abstractParameters.add<JsonObject>();
+    waveform["id"] = "waveform";
+    waveform["value"] = "triangle";
+
+    const HttpResponse applyResponse = captureResponse(ActiveFixture->sceneController().applyScene(std::move(body)));
+    TEST_ASSERT_EQUAL_INT(200, applyResponse.statusCode);
+    JsonDocument applyJson;
+    JsonObjectConst applyRoot = parseResponseRoot(applyResponse, applyJson);
+    TEST_ASSERT_EQUAL_STRING("applied", applyRoot["outcome"] | "");
+
+    const HttpResponse getResponse = captureResponse(ActiveFixture->readController().getSegmentState("main"));
+    TEST_ASSERT_EQUAL_INT(200, getResponse.statusCode);
+    JsonDocument getJson;
+    JsonObjectConst getRoot = parseResponseRoot(getResponse, getJson);
+    TEST_ASSERT_EQUAL_STRING("lw.rainbow", getRoot["segment"]["paletteSource"] | "");
+    TEST_ASSERT_EQUAL_STRING("effect", getRoot["segment"]["renderMode"] | "");
+    TEST_ASSERT_EQUAL_STRING("colorloop", getRoot["segment"]["effectStages"][0]["effectId"] | "");
+    TEST_ASSERT_EQUAL_STRING("intensity_in_time", getRoot["segment"]["effectStages"][1]["effectId"] | "");
+
+    JsonDocument applyAgainBody;
+    applyAgainBody["sceneId"] = "temporal-rainbow-breath";
+    JsonArray applyAgainKeys = applyAgainBody["segmentKeys"].to<JsonArray>();
+    applyAgainKeys.add("main");
+    JsonArray applyAgainParameters = applyAgainBody["abstractParameters"].to<JsonArray>();
+    JsonObject applyAgainSpeed = applyAgainParameters.add<JsonObject>();
+    applyAgainSpeed["id"] = "speed";
+    applyAgainSpeed["value"] = 3;
+    JsonObject applyAgainWaveform = applyAgainParameters.add<JsonObject>();
+    applyAgainWaveform["id"] = "waveform";
+    applyAgainWaveform["value"] = "triangle";
+    const HttpResponse applyAgainResponse = captureResponse(ActiveFixture->sceneController().applyScene(std::move(applyAgainBody)));
+    TEST_ASSERT_EQUAL_INT(200, applyAgainResponse.statusCode);
+    JsonDocument applyAgainJson;
+    JsonObjectConst applyAgainRoot = parseResponseRoot(applyAgainResponse, applyAgainJson);
+    TEST_ASSERT_EQUAL_STRING("noChange", applyAgainRoot["outcome"] | "");
+}
+
 void test_rendering_openapi_registrations_cover_all_routes()
 {
     HttpOpenApiAccessorImpl accessor;
@@ -390,6 +509,7 @@ static int runUnitySuite()
     RUN_TEST(test_http_rendering_segment_state_delete_is_idempotent_for_known_topology_keys);
     RUN_TEST(test_http_rendering_apply_delete_and_render_mode_routes_preserve_committed_state);
     RUN_TEST(test_http_rendering_output_title_round_trips_and_seeds_auto_segment_title);
+    RUN_TEST(test_http_scene_apply_route_updates_render_state_and_preserves_palette);
     RUN_TEST(test_rendering_openapi_registrations_cover_all_routes);
     return UNITY_END();
 }

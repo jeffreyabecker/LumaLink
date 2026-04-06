@@ -10,6 +10,7 @@
 #include "kernel/PaletteCatalogStore.h"
 #include "kernel/PresetValueStore.h"
 #include "kernel/RenderingManager.h"
+#include "kernel/SceneApplicationService.h"
 #include "kernel/SceneManager.h"
 #include "kernel/SystemControlService.h"
 #include "modules/http/firmware/HttpCatalogController.h"
@@ -256,7 +257,7 @@ bool HttpModule::ensureNonRenderingRoutes(ServiceRegistry& services)
     refreshDependencies(services);
     if (server_ == nullptr || renderingManager_ == nullptr || hardwareManager_ == nullptr ||
         systemControlService_ == nullptr || effectManager_ == nullptr || paletteCatalogStore_ == nullptr ||
-        sceneManager_ == nullptr || presetValueStore_ == nullptr)
+        sceneManager_ == nullptr || sceneApplicationService_ == nullptr || presetValueStore_ == nullptr)
     {
         return false;
     }
@@ -278,7 +279,7 @@ bool HttpModule::ensureNonRenderingRoutes(ServiceRegistry& services)
 
     if (sceneController_ == nullptr)
     {
-        sceneController_ = std::make_unique<HttpSceneController>(*sceneManager_);
+        sceneController_ = std::make_unique<HttpSceneController>(*sceneManager_, *sceneApplicationService_);
     }
 
     if (openApiAccessor_ == nullptr)
@@ -372,6 +373,7 @@ void HttpModule::refreshDependencies(ServiceRegistry& services)
     effectManager_ = services.find<EffectManager>(ServiceRegistry::EffectManagerServiceTag);
     paletteCatalogStore_ = services.find<PaletteCatalogStore>(ServiceRegistry::PaletteCatalogStoreServiceTag);
     sceneManager_ = services.find<SceneManager>(ServiceRegistry::SceneManagerServiceTag);
+    sceneApplicationService_ = services.find<SceneApplicationService>(ServiceRegistry::SceneApplicationServiceTag);
     presetValueStore_ = services.find<PresetValueStore>(ServiceRegistry::PresetValueStoreServiceTag);
     runtimeControl_ = services.find<IRuntimeControlSurface>(ServiceRegistry::RuntimeControlServiceTag);
 }

@@ -58,9 +58,134 @@ void writeBuiltInLookupDefinition(JsonObject target, const SceneBuiltInLookupDef
     }
 }
 
+[[nodiscard]] HttpServerAdvanced::HandlerResult mutationEnvelopeResponse(
+    const std::string_view outcome, const uint32_t stateVersion,
+    const std::optional<uint32_t> previousStateVersion = std::nullopt)
+{
+    JsonDocument response;
+    JsonObject root = response.to<JsonObject>();
+    root["schemaVersion"] = HttpApiSchemaVersion;
+    root["outcome"] = std::string(outcome);
+    root["stateVersion"] = stateVersion;
+    if (previousStateVersion.has_value())
+    {
+        root["previousStateVersion"] = *previousStateVersion;
+    }
+
+    return jsonResponse(HttpServerAdvanced::HttpStatus::Ok(), std::move(response));
+}
+
+[[nodiscard]] HttpServerAdvanced::HandlerResult sceneApplyMutationResponse(const SceneApplyMutationResult& result)
+{
+    switch (result.outcome)
+    {
+        case SceneApplyMutationOutcome::Applied:
+            return mutationEnvelopeResponse("applied", result.stateVersion, result.previousStateVersion);
+        case SceneApplyMutationOutcome::NoChange:
+            return mutationEnvelopeResponse("noChange", result.stateVersion, result.previousStateVersion);
+        case SceneApplyMutationOutcome::InvalidRequest:
+            return problemResponse(HttpServerAdvanced::HttpStatus::BadRequest(), "invalid_request",
+                                   "Scene apply request was invalid");
+        case SceneApplyMutationOutcome::NotFound:
+            return problemResponse(HttpServerAdvanced::HttpStatus::NotFound(), "not_found",
+                                   "Scene definition or target segment was not found");
+        case SceneApplyMutationOutcome::Conflict:
+            return problemResponse(HttpServerAdvanced::HttpStatus::Conflict(), "conflict",
+                                   "Scene apply request could not be applied");
+    }
+
+    return problemResponse(HttpServerAdvanced::HttpStatus::Conflict(), "conflict",
+                           "Scene apply request could not be applied");
+}
+
+[[nodiscard]] bool parseSceneApplyRequestBody(JsonDocument& body, SceneApplyRequest& request, std::string& error)
+{
+    const std::string sceneId = body["sceneId"] | "";
+    if (sceneId.empty())
+    {
+        error = "Field 'sceneId' is required";
+        return false;
+    }
+
+    JsonArrayConst segmentKeysJson = body["segmentKeys"].as<JsonArrayConst>();
+    if (segmentKeysJson.isNull() || segmentKeysJson.size() == 0)
+    {
+        error = "Field 'segmentKeys' must be a non-empty array";
+        return false;
+    }
+
+    request = SceneApplyRequest{};
+    request.sceneId = sceneId;
+    request.segmentKeys.reserve(segmentKeysJson.size());
+    for (JsonVariantConst value : segmentKeysJson)
+    {
+        if (!value.is<const char*>())
+        {
+            error = "Field 'segmentKeys' must contain only strings";
+            return false;
+        }
+
+        const std::string segmentKey = value | "";
+        if (segmentKey.empty())
+        {
+            error = "Field 'segmentKeys' must not contain empty keys";
+            return false;
+        }
+
+        request.segmentKeys.push_back(segmentKey);
+    }
+
+    JsonArrayConst parametersJson = body["abstractParameters"].as<JsonArrayConst>();
+    request.abstractParameters.reserve(parametersJson.size());
+    for (JsonVariantConst parameterValue : parametersJson)
+    {
+        JsonObjectConst parameterObject = parameterValue.as<JsonObjectConst>();
+        if (parameterObject.isNull())
+        {
+            error = "Field 'abstractParameters' must contain objects with 'id' and 'value'";
+            return false;
+        }
+
+        const std::string parameterId = parameterObject["id"] | "";
+        if (parameterId.empty() || parameterObject["value"].isNull())
+        {
+            error = "Each abstract parameter must contain 'id' and 'value'";
+            return false;
+        }
+
+        SceneAbstractParameterInput input;
+        input.id = parameterId;
+
+        const JsonVariantConst inputValue = parameterObject["value"];
+        if (inputValue.is<bool>())
+        {
+            input.value = inputValue | false;
+        }
+        else if (inputValue.is<int>() || inputValue.is<long>() || inputValue.is<int32_t>())
+        {
+            input.value = static_cast<int32_t>(inputValue | 0);
+        }
+        else if (inputValue.is<const char*>())
+        {
+            input.value = std::string(inputValue | "");
+        }
+        else
+        {
+            error = "Abstract parameter values must be integer, boolean, or string";
+            return false;
+        }
+
+        request.abstractParameters.push_back(std::move(input));
+    }
+
+    return true;
+}
+
 } // namespace
 
-HttpSceneController::HttpSceneController(SceneManager& sceneManager) : sceneManager_(sceneManager)
+HttpSceneController::HttpSceneController(SceneManager& sceneManager,
+                                         const SceneApplicationService& sceneApplicationService)
+    : sceneManager_(sceneManager), sceneApplicationService_(sceneApplicationService)
 {
 }
 
@@ -129,6 +254,18 @@ HttpServerAdvanced::HandlerResult HttpSceneController::listBuiltInLookups() cons
     }
 
     return jsonResponse(HttpServerAdvanced::HttpStatus::Ok(), std::move(response));
+}
+
+HttpServerAdvanced::HandlerResult HttpSceneController::applyScene(JsonDocument&& body) const
+{
+    SceneApplyRequest request;
+    std::string error;
+    if (!parseSceneApplyRequestBody(body, request, error))
+    {
+        return problemResponse(HttpServerAdvanced::HttpStatus::BadRequest(), "invalid_request", std::move(error));
+    }
+
+    return sceneApplyMutationResponse(sceneApplicationService_.applyScene(request));
 }
 
 HttpServerAdvanced::HandlerResult HttpSceneController::upsertScene(JsonDocument&& body) const
@@ -254,6 +391,12 @@ bool HttpSceneController::registerRoutes(HttpServerConfig& httpConfig)
         .allowMethods("GET");
 
     httpConfig
+        .on<HttpServerAdvanced::Json>(
+            "/api/scenes/apply",
+            JsonWithoutParams([this](HttpRequestContext&, JsonDocument&& body) { return applyScene(std::move(body)); }))
+        .allowMethods("POST");
+
+    httpConfig
         .on<HttpServerAdvanced::Json>("/api/scenes/library/item",
                                       JsonWithoutParams([this](HttpRequestContext&, JsonDocument&& body)
                                                         { return upsertScene(std::move(body)); }))
@@ -342,6 +485,17 @@ bool HttpSceneController::registerOpenApi(IHttpOpenApiAccessor* accessor) const
     HttpOpenApiSupport::addJsonResponse(sceneLookupGet, "200", "Built-in Scene lookup response.",
                                         "SceneBuiltInLookupListResponse");
 
+    JsonDocument sceneApplyDoc;
+    JsonObject sceneApplyRoot = sceneApplyDoc.to<JsonObject>();
+    JsonObject sceneApplyPost = sceneApplyRoot["post"].to<JsonObject>();
+    sceneApplyPost["operationId"] = "applySceneDefinition";
+    sceneApplyPost["summary"] = "Apply a Scene definition to one or more render segments.";
+    HttpOpenApiSupport::addJsonRequestBody(sceneApplyPost, "SceneApplyRequest");
+    HttpOpenApiSupport::addJsonResponse(sceneApplyPost, "200", "Scene apply mutation response.", "MutationEnvelope");
+    HttpOpenApiSupport::addProblemResponse(sceneApplyPost, "400", "Invalid scene apply request.");
+    HttpOpenApiSupport::addProblemResponse(sceneApplyPost, "404", "Scene definition or target segment not found.");
+    HttpOpenApiSupport::addProblemResponse(sceneApplyPost, "409", "Scene apply conflict.");
+
     JsonDocument homepageDoc;
     JsonObject homepageRoot = homepageDoc.to<JsonObject>();
     JsonObject homepageGet = homepageRoot["get"].to<JsonObject>();
@@ -362,8 +516,9 @@ bool HttpSceneController::registerOpenApi(IHttpOpenApiAccessor* accessor) const
     const bool libraryOk = accessor->registerRoute("/api/scenes/library", sceneLibraryDoc);
     const bool itemOk = accessor->registerRoute("/api/scenes/library/item", sceneItemDoc);
     const bool lookupsOk = accessor->registerRoute("/api/scenes/lookups", sceneLookupDoc);
+    const bool applyOk = accessor->registerRoute("/api/scenes/apply", sceneApplyDoc);
     const bool homepageOk = accessor->registerRoute("/api/scenes/curation/homepage", homepageDoc);
-    return schemasOk && libraryOk && itemOk && lookupsOk && homepageOk;
+    return schemasOk && libraryOk && itemOk && lookupsOk && applyOk && homepageOk;
 }
 
 } // namespace PicoLED

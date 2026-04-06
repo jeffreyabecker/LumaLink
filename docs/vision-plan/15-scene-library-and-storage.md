@@ -113,7 +113,7 @@ This separates authored Scene-spec versioning from manager-owned cache and curat
 
 - `SceneManager` owns stored Scene-definition documents and homepage Scene curation state.
 - `RenderingManager` remains the authoritative owner for committed render-state mutations, including `effectStages[]` updates.
-- Future Scene apply flows should read one Scene-definition record from `SceneManager`, resolve it against abstract parameter input, then call the existing rendering mutation seam rather than bypassing it.
+- `SceneApplicationService` now reads one Scene-definition record from `SceneManager`, resolves it against abstract parameter input, and applies the result through the existing rendering mutation seam rather than bypassing it.
 
 ## Browser Implication
 

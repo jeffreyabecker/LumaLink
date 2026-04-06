@@ -147,6 +147,7 @@ Preset note:
 | `PUT` | `/api/scenes/library/item` | Create or update one persisted Scene definition |
 | `DELETE` | `/api/scenes/library/item` | Remove one persisted Scene definition |
 | `GET` | `/api/scenes/lookups` | List built-in Scene lookup types and their concrete choices |
+| `POST` | `/api/scenes/apply` | Apply one Scene definition to one or more render segments |
 | `GET` | `/api/scenes/curation/homepage` | Read homepage Scene curation ids |
 | `PUT` | `/api/scenes/curation/homepage` | Replace homepage Scene curation ids |
 | `GET` | `/api/presets/keys` | List persisted preset-store keys |

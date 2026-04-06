@@ -21,6 +21,7 @@ class EffectManager;
 class PaletteCatalogStore;
 class PresetValueStore;
 class SceneManager;
+class SceneApplicationService;
 class IRuntimeControlSurface;
 class HttpRenderingReadService;
 class HttpRenderingMutationService;
@@ -66,6 +67,7 @@ class HttpModule : public Module
     EffectManager* effectManager_ = nullptr;
     PaletteCatalogStore* paletteCatalogStore_ = nullptr;
     SceneManager* sceneManager_ = nullptr;
+    SceneApplicationService* sceneApplicationService_ = nullptr;
     PresetValueStore* presetValueStore_ = nullptr;
     IRuntimeControlSurface* runtimeControl_ = nullptr;
     std::unique_ptr<FriendlyHttpServer> server_{};

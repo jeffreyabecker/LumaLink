@@ -689,6 +689,28 @@ constexpr const char* SceneSchemasJson = R"json({
             }
         }
     },
+    "SceneApplyRequest": {
+        "type": "object",
+        "required": ["sceneId", "segmentKeys"],
+        "properties": {
+            "sceneId": {
+                "type": "string"
+            },
+            "segmentKeys": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                    "type": "string"
+                }
+            },
+            "abstractParameters": {
+                "type": "array",
+                "items": {
+                    "$ref": "#/components/schemas/NamedValue"
+                }
+            }
+        }
+    },
     "SceneBuiltInLookupListResponse": {
         "type": "object",
         "required": ["schemaVersion", "stateVersion", "builtInLookups"],

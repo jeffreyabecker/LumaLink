@@ -86,7 +86,7 @@ class HttpNonRenderingTestFixture
         app_.setUp();
         systemController_ = std::make_unique<HttpSystemController>(app_.systemControlService());
         catalogController_ = std::make_unique<HttpCatalogController>(app_.effects(), app_.palettes());
-        sceneController_ = std::make_unique<HttpSceneController>(app_.scenes());
+        sceneController_ = std::make_unique<HttpSceneController>(app_.scenes(), app_.sceneApplicationService());
         presetController_ = std::make_unique<HttpPresetController>(app_.presetValueStore());
     }
 
@@ -396,6 +396,13 @@ void test_http_scene_library_routes_reject_invalid_requests()
 
     const HttpResponse missingDelete = captureResponse(ActiveFixture->sceneController().removeScene("missing"));
     TEST_ASSERT_EQUAL_INT(404, missingDelete.statusCode);
+
+    JsonDocument invalidApplyBody;
+    invalidApplyBody["sceneId"] = "aurora-slow-rise";
+    invalidApplyBody["segmentKeys"].to<JsonArray>().add("main");
+    invalidApplyBody["abstractParameters"].to<JsonArray>().add(12);
+    const HttpResponse invalidApply = captureResponse(ActiveFixture->sceneController().applyScene(std::move(invalidApplyBody)));
+    TEST_ASSERT_EQUAL_INT(400, invalidApply.statusCode);
 }
 
 void test_http_palette_library_routes_reload_persisted_state_across_app_restart()
@@ -476,7 +483,7 @@ void test_http_scene_library_routes_reload_persisted_state_across_app_restart()
                                 .configPath = hostFs.configRoot().c_str(),
                                 .runtimeControl = &runtimeControl});
         app.setUp();
-        HttpSceneController sceneController(app.scenes());
+        HttpSceneController sceneController(app.scenes(), app.sceneApplicationService());
 
         JsonDocument sceneBody = makeSceneDocument("aurora-slow-rise", "Aurora Slow Rise");
         const HttpResponse scenePut = captureResponse(sceneController.upsertScene(std::move(sceneBody)));
@@ -495,7 +502,7 @@ void test_http_scene_library_routes_reload_persisted_state_across_app_restart()
                                         .configPath = hostFs.configRoot().c_str(),
                                         .runtimeControl = &runtimeControl});
         reloadedApp.setUp();
-        HttpSceneController reloadedSceneController(reloadedApp.scenes());
+        HttpSceneController reloadedSceneController(reloadedApp.scenes(), reloadedApp.sceneApplicationService());
 
         const HttpResponse sceneGet = captureResponse(reloadedSceneController.getScene("aurora-slow-rise"));
         TEST_ASSERT_EQUAL_INT(200, sceneGet.statusCode);
@@ -602,6 +609,7 @@ void test_non_rendering_openapi_registrations_cover_all_routes()
     assertPathMethodRegistered(paths, "/api/scenes/library/item", "put");
     assertPathMethodRegistered(paths, "/api/scenes/library/item", "delete");
     assertPathMethodRegistered(paths, "/api/scenes/lookups", "get");
+    assertPathMethodRegistered(paths, "/api/scenes/apply", "post");
     assertPathMethodRegistered(paths, "/api/scenes/curation/homepage", "get");
     assertPathMethodRegistered(paths, "/api/scenes/curation/homepage", "put");
     assertPathMethodRegistered(paths, "/api/presets/keys", "get");
@@ -643,11 +651,18 @@ void test_non_rendering_openapi_registrations_cover_all_routes()
     TEST_ASSERT_EQUAL_STRING(
         "#/components/schemas/SceneBuiltInLookupListResponse",
         paths["/api/scenes/lookups"]["get"]["responses"]["200"]["content"]["application/json"]["schema"]["$ref"] | "");
+    TEST_ASSERT_EQUAL_STRING(
+        "#/components/schemas/SceneApplyRequest",
+        paths["/api/scenes/apply"]["post"]["requestBody"]["content"]["application/json"]["schema"]["$ref"] | "");
+    TEST_ASSERT_EQUAL_STRING(
+        "#/components/schemas/MutationEnvelope",
+        paths["/api/scenes/apply"]["post"]["responses"]["200"]["content"]["application/json"]["schema"]["$ref"] | "");
     TEST_ASSERT_EQUAL_STRING("#/components/schemas/HomepageSceneCurationResponse",
                              paths["/api/scenes/curation/homepage"]["put"]["responses"]["200"]["content"]
                                   ["application/json"]["schema"]["$ref"] |
                                  "");
     TEST_ASSERT_TRUE(root["components"]["schemas"]["SceneBuiltInLookupDefinition"].is<JsonObjectConst>());
+    TEST_ASSERT_TRUE(root["components"]["schemas"]["SceneApplyRequest"].is<JsonObjectConst>());
 }
 
 static int runUnitySuite()
