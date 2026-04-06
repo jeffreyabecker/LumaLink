@@ -58,16 +58,13 @@ describe('AppHeader', () => {
       slots: {
         default: '<div class="header-slot-stub">Slot body</div>',
       },
-      global: {
-        stubs: {
-          RouterLink: RouterLinkStub,
-        },
-      },
     });
 
     expect(wrapper.text()).toContain('Home');
     expect(wrapper.text()).toContain('Ready');
     expect(wrapper.find('.header-slot-stub').exists()).toBe(true);
+    expect(wrapper.find('.menu-button-icon svg').exists()).toBe(true);
+    expect(wrapper.text()).not.toContain('Settings');
 
     await wrapper.get('button').trigger('click');
 

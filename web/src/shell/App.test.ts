@@ -95,6 +95,15 @@ describe('App shell', () => {
             navLabel: 'Settings',
           },
         },
+        {
+          path: '/tools/',
+          component: page,
+          meta: {
+            pageId: 'tools',
+            navRoot: 'root.tools',
+            navLabel: 'Tools',
+          },
+        },
       ],
     });
     await router.push('/');
@@ -111,6 +120,12 @@ describe('App shell', () => {
     expect(wrapper.find('.nav-rail').exists()).toBe(false);
     expect(wrapper.find('.control-strip').exists()).toBe(true);
     expect(wrapper.attributes('data-breakpoint')).toBe('desktop');
+
+    await wrapper.get('.menu-button').trigger('click');
+
+    expect(shellStateMock.toggleFrameMode).toHaveBeenCalledWith('nav');
+    expect(wrapper.find('.header-menu-panel').exists()).toBe(true);
+    expect(wrapper.text()).toContain('Settings');
   });
 
   it('renders the mobile dock and compact summary on phone layouts', async () => {
@@ -141,6 +156,15 @@ describe('App shell', () => {
             pageId: 'settings',
             navRoot: 'root.settings',
             navLabel: 'Settings',
+          },
+        },
+        {
+          path: '/tools/',
+          component: page,
+          meta: {
+            pageId: 'tools',
+            navRoot: 'root.tools',
+            navLabel: 'Tools',
           },
         },
       ],

@@ -49,6 +49,13 @@ class HttpResult:
     json_body: JsonValue | None
 
 
+def expect_status(result: HttpResult, expected_status: int) -> None:
+    if result.status != expected_status:
+        raise ExerciseError(
+            f"{result.method} {result.url} returned HTTP {result.status}; expected HTTP {expected_status}"
+        )
+
+
 @dataclass
 class ExerciseContext:
     base_url: str
@@ -285,16 +292,11 @@ def prepare_context(context: ExerciseContext) -> None:
     context.current_power_state = str((global_light_result.json_body or {}).get("power") or "on")
     context.current_brightness = int((global_light_result.json_body or {}).get("brightness") or 0)
 
-    if effects:
-        first_effect = effects[0]
-        if isinstance(first_effect, dict):
-            effect_id = first_effect.get("id")
-            if isinstance(effect_id, str) and effect_id:
-                context.effect_stage = {
-                    "effectId": effect_id,
-                    "enabled": True,
-                    "parameters": build_named_parameters(first_effect.get("parameters") if isinstance(first_effect.get("parameters"), list) else None),
-                }
+    context.effect_stage = {
+        "effectId": "smoke.unknown-effect",
+        "enabled": True,
+        "parameters": [],
+    }
 
     if palettes:
         first_palette = palettes[0]
@@ -303,7 +305,7 @@ def prepare_context(context: ExerciseContext) -> None:
             if isinstance(palette_id, str) and palette_id:
                 context.palette_request = {
                     "paletteSource": palette_id,
-                    "paletteParameters": build_named_parameters(first_palette.get("parameters") if isinstance(first_palette.get("parameters"), list) else None),
+                    "paletteParameters": [],
                 }
 
     _ = capabilities
@@ -376,14 +378,14 @@ def exercise_mutations(context: ExerciseContext) -> None:
     request_json(context, "getRenderingSegmentDefinition", path_params={"segmentKey": context.temp_segment_key}, require_success=True)
 
     request_json(context, "upsertRenderingSegmentState", path_params={"segmentKey": context.temp_segment_key}, require_success=True)
-    segment_state_result = request_json(
+    staged_state_result = request_json(
         context,
         "getRenderingSegmentState",
         path_params={"segmentKey": context.temp_segment_key},
         require_success=True,
     )
 
-    segment_state = (segment_state_result.json_body or {}).get("segment") or {}
+    segment_state = (staged_state_result.json_body or {}).get("segment") or {}
     current_enabled = bool(segment_state.get("enabled", True))
     current_mode = str(segment_state.get("renderMode") or "off")
 
@@ -449,8 +451,65 @@ def exercise_mutations(context: ExerciseContext) -> None:
         path_params={"segmentKey": context.temp_segment_key, "stageIndex": 0},
         require_success=True,
     )
+
+    discarded_state_result = request_json(context, "discardRenderingDraft", require_success=True)
+    expect_status(discarded_state_result, 200)
+    segment_state_after_discard = request_json(
+        context,
+        "getRenderingSegmentState",
+        path_params={"segmentKey": context.temp_segment_key},
+    )
+    expect_status(segment_state_after_discard, 404)
+
+    request_json(context, "upsertRenderingSegmentState", path_params={"segmentKey": context.temp_segment_key}, require_success=True)
+    request_json(
+        context,
+        "setRenderingSegmentRenderMode",
+        path_params={"segmentKey": context.temp_segment_key},
+        body={"renderMode": "effect"},
+        require_success=True,
+    )
+    request_json(
+        context,
+        "setRenderingSegmentPalette",
+        path_params={"segmentKey": context.temp_segment_key},
+        body=context.palette_request,
+        require_success=True,
+    )
+    request_json(
+        context,
+        "replaceRenderingSegmentEffectStages",
+        path_params={"segmentKey": context.temp_segment_key},
+        body={"effectStages": [context.effect_stage]},
+        require_success=True,
+    )
+
+    applied_state_result = request_json(context, "applyRenderingDraft", require_success=True)
+    expect_status(applied_state_result, 200)
+    request_json(
+        context,
+        "getRenderingSegmentState",
+        path_params={"segmentKey": context.temp_segment_key},
+        require_success=True,
+    )
+
     request_json(context, "removeRenderingSegmentState", path_params={"segmentKey": context.temp_segment_key}, require_success=True)
+    staged_removed_state_result = request_json(
+        context,
+        "getRenderingSegmentState",
+        path_params={"segmentKey": context.temp_segment_key},
+    )
+    expect_status(staged_removed_state_result, 404)
     request_json(context, "discardRenderingDraft", require_success=True)
+
+    request_json(context, "removeRenderingSegmentState", path_params={"segmentKey": context.temp_segment_key}, require_success=True)
+    request_json(context, "applyRenderingDraft", require_success=True)
+    removed_state_result = request_json(
+        context,
+        "getRenderingSegmentState",
+        path_params={"segmentKey": context.temp_segment_key},
+    )
+    expect_status(removed_state_result, 404)
 
     request_json(context, "removeRenderingSegmentDefinition", path_params={"segmentKey": context.temp_segment_key}, require_success=True)
     context.temp_segment_created = False
@@ -458,8 +517,6 @@ def exercise_mutations(context: ExerciseContext) -> None:
     context.temp_output_created = False
     request_json(context, "removePresetValue", query={"key": context.temp_preset_key}, require_success=True)
     context.temp_preset_created = False
-
-    request_json(context, "applyRenderingDraft", require_success=True)
 
 
 def cleanup(context: ExerciseContext) -> None:

@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import { RouterLink } from 'vue-router';
-
 defineProps<{
   title: string;
   summary: string;
@@ -23,7 +21,6 @@ const emit = defineEmits<{
       </div>
 
       <div class="header-actions">
-        <RouterLink class="header-link" to="/settings">Settings</RouterLink>
         <button
           class="menu-button"
           type="button"
@@ -31,7 +28,14 @@ const emit = defineEmits<{
           aria-label="Toggle navigation menu"
           @click="emit('toggleMenu')"
         >
-          Menu
+          <span class="menu-button-icon" aria-hidden="true">
+            <svg viewBox="0 0 20 20" focusable="false">
+              <path d="M3.5 5.5h13" />
+              <path d="M3.5 10h13" />
+              <path d="M3.5 14.5h13" />
+            </svg>
+          </span>
+          <span class="sr-only">Menu</span>
         </button>
       </div>
     </div>
@@ -98,18 +102,17 @@ const emit = defineEmits<{
   gap: 8px;
 }
 
-.header-link,
 .menu-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   min-height: 32px;
-  padding: 0 10px;
+  min-width: 32px;
+  padding: 0 8px;
   border: 1px solid var(--line);
   border-radius: 999px;
   background: rgba(255 255 255 / 0.05);
   color: var(--ink);
-  text-decoration: none;
   font-weight: 600;
 }
 
@@ -121,6 +124,36 @@ const emit = defineEmits<{
   cursor: pointer;
 }
 
+.menu-button-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+}
+
+.menu-button-icon svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 @media (max-width: 720px) {
   .app-header {
     padding: 10px 10px 8px;
@@ -128,10 +161,6 @@ const emit = defineEmits<{
 
   .header-top-row {
     align-items: center;
-  }
-
-  .header-link {
-    display: none;
   }
 }
 </style>

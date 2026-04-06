@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, type Component } from 'vue';
 import { RouterView } from 'vue-router';
+import { RouterLink } from 'vue-router';
 
 import AppHeader from '@shell/components/AppHeader.vue';
 import ControlStrip from '@shell/components/ControlStrip.vue';
@@ -36,6 +37,7 @@ const currentEntries = computed(() => routeEntries.value.filter((entry) => entry
 const navigationRoots = computed(() => [...roots].sort((left, right) => left.order - right.order));
 const pageTitle = computed(() => String(resolvedRoute.value.meta.navLabel ?? currentRoot.value?.label ?? 'PicoLED'));
 const authorityLabel = computed(() => shellState.overrideVisible.value ? shellState.overrideSummary.value : 'Local control');
+const showHeaderMenu = computed(() => !shellState.isPhone.value && shellState.frameMode.value === 'nav');
 </script>
 
 <template>
@@ -67,6 +69,36 @@ const authorityLabel = computed(() => shellState.overrideVisible.value ? shellSt
         @dismiss-notification="shellState.dismissNotification($event)"
       />
     </AppHeader>
+
+    <section v-if="showHeaderMenu" class="header-menu-panel" aria-label="Menu navigation">
+      <div class="header-menu-roots">
+        <RouterLink
+          v-for="root in navigationRoots"
+          :key="root.id"
+          class="header-menu-root"
+          :class="{ 'is-current': root.id === shellState.navRoot.value }"
+          :to="root.destinationId === 'home' ? '/' : `/${root.destinationId}/`"
+          :aria-current="root.id === shellState.navRoot.value ? 'page' : undefined"
+          @click="shellState.closeFrame()"
+        >
+          {{ root.label }}
+        </RouterLink>
+      </div>
+
+      <div v-if="currentEntries.length > 0" class="header-menu-entries">
+        <RouterLink
+          v-for="entry in currentEntries"
+          :key="entry.id"
+          class="header-menu-entry"
+          :class="{ 'is-current': entry.id === shellState.currentPage.value }"
+          :to="entry.path ?? '/'"
+          :aria-current="entry.id === shellState.currentPage.value ? 'page' : undefined"
+          @click="shellState.closeFrame()"
+        >
+          {{ entry.label }}
+        </RouterLink>
+      </div>
+    </section>
 
     <div class="shell-body">
       <main class="shell-main" aria-label="Page content">
@@ -114,6 +146,42 @@ const authorityLabel = computed(() => shellState.overrideVisible.value ? shellSt
   grid-template-rows: auto 1fr;
   align-content: start;
   gap: 10px;
+}
+
+.header-menu-panel {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: rgba(255 255 255 / 0.05);
+}
+
+.header-menu-roots,
+.header-menu-entries {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.header-menu-root,
+.header-menu-entry {
+  display: inline-flex;
+  align-items: center;
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(255 255 255 / 0.04);
+  color: var(--ink);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.header-menu-root.is-current,
+.header-menu-entry.is-current {
+  border-color: color-mix(in srgb, var(--accent) 38%, transparent);
+  background: color-mix(in srgb, var(--accent) 14%, rgba(255 255 255 / 0.04));
 }
 
 .shell-body {
