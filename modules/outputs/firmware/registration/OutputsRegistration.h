@@ -11,10 +11,6 @@
 #include "modules/outputs/firmware/platform/arduino/ArduinoOutputTypeDescriptors.h"
 #endif
 
-#if PICOLED_PLATFORM_NATIVE
-#include "modules/outputs/firmware/platform/native/NativeOutputTypeDescriptors.h"
-#endif
-
 namespace PicoLED::OutputsRegistration
 {
 
@@ -26,10 +22,6 @@ namespace PicoLED::OutputsRegistration
 
 #if PICOLED_PLATFORM_ARDUINO
     appendDescriptors(descriptors, ArduinoOutputTypeDescriptors::makeArduinoOutputTypeDescriptors());
-#endif
-
-#if PICOLED_PLATFORM_NATIVE
-    appendDescriptors(descriptors, NativeOutputTypeDescriptors::makeNativeOutputTypeDescriptors());
 #endif
 
     return descriptors;
