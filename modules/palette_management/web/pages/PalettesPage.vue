@@ -20,7 +20,8 @@ const {
     status,
     error,
     selectedKey,
-  selectedFilters,
+    selectedFilters,
+    selectedVisibilityFilter,
     selectedSavedPalette,
     selectedBuiltinPalette,
     draft,
@@ -30,12 +31,14 @@ const {
     remove,
     select,
     toggleFilter,
+    setVisibilityFilter,
     startCreate,
     discard,
     patchDraft,
     duplicate,
     toggleCuration,
     moveHomepagePalette,
+    reorderHomepagePalette,
     homepagePosition,
     isCurated,
 } = usePalettes();
@@ -166,8 +169,11 @@ onMounted(() => {
         :homepage-palette-ids="homepagePaletteIds"
         :selected-key="selectedKey"
         :selected-filters="selectedFilters"
+        :selected-visibility-filter="selectedVisibilityFilter"
         @select="handleSelect"
         @toggle-filter="toggleFilter"
+        @set-visibility-filter="setVisibilityFilter"
+        @reorder-home="reorderHomepagePalette"
         @create="handleCreate"
       />
     </template>

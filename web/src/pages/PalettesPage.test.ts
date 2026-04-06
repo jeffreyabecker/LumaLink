@@ -24,6 +24,7 @@ const palettesStateMock = {
     error: ref<string | null>(null),
     selectedKey: ref<string | null>('custom-dawn'),
     selectedFilters: ref<Array<'saved' | 'animated'>>(['saved', 'animated']),
+    selectedVisibilityFilter: ref<'all' | 'curated' | 'hidden'>('all'),
     selectedSavedPalette: ref<StoppedPaletteRecord | null>({
         id: 'custom-dawn',
         displayName: 'Custom Dawn',
@@ -45,12 +46,14 @@ const palettesStateMock = {
     remove: vi.fn(async () => undefined),
     select: vi.fn(),
     toggleFilter: vi.fn(),
+    setVisibilityFilter: vi.fn(),
     startCreate: vi.fn(),
     discard: vi.fn(),
     patchDraft: vi.fn(),
     duplicate: vi.fn(),
     toggleCuration: vi.fn(async () => undefined),
     moveHomepagePalette: vi.fn(async () => undefined),
+    reorderHomepagePalette: vi.fn(async () => undefined),
     homepagePosition: vi.fn((id: string) => ['custom-dawn'].indexOf(id)),
     isCurated: vi.fn((id: string) => ['custom-dawn'].includes(id)),
 };
@@ -81,22 +84,120 @@ describe('PaletteList', () => {
                 homepagePaletteIds: palettesStateMock.homepagePaletteIds.value,
                 selectedKey: 'custom-dawn',
                 selectedFilters: ['saved', 'animated'],
+                selectedVisibilityFilter: 'all',
             },
         });
 
         expect(wrapper.text()).toContain('Custom Dawn');
-        expect(wrapper.text()).toContain('Saved');
-        expect(wrapper.text()).toContain('Animated');
+    expect(wrapper.text()).toContain('Saved');
+    expect(wrapper.text()).toContain('Animated');
         expect(wrapper.text()).toContain('Featured');
         expect(wrapper.find('.button-icon').exists()).toBe(true);
+        expect(wrapper.find('.palette-drag-handle').exists()).toBe(true);
 
         await wrapper.get('.palette-card').trigger('click');
         await wrapper.get('.palette-list-create').trigger('click');
         await wrapper.findAll('.palette-tab')[1]!.trigger('click');
+        await wrapper.findAll('.palette-tab')[2]!.trigger('click');
 
         expect(wrapper.emitted('select')).toEqual([['custom-dawn']]);
         expect(wrapper.emitted('create')).toHaveLength(1);
         expect(wrapper.emitted('toggleFilter')).toEqual([['animated']]);
+        expect(wrapper.emitted('setVisibilityFilter')).toEqual([['curated']]);
+    });
+
+    it('emits home-order reorder events from drag and drop', async () => {
+        const wrapper = mount(PaletteList, {
+            props: {
+                savedPalettes: palettesStateMock.savedPalettes.value,
+                builtinPalettes: palettesStateMock.builtinPalettes.value,
+                homepagePaletteIds: ['custom-dawn', 'lw.rainbow'],
+                selectedKey: null,
+                selectedFilters: ['saved', 'animated'],
+                selectedVisibilityFilter: 'all',
+            },
+        });
+
+        const cards = wrapper.findAll('.palette-card');
+        await wrapper.get('.palette-drag-handle').trigger('dragstart');
+        await cards[1]!.trigger('drop');
+
+        expect(wrapper.emitted('reorderHome')).toEqual([['custom-dawn', 1]]);
+    });
+
+    it('renders curated palettes only once in the normal list', () => {
+        const wrapper = mount(PaletteList, {
+            props: {
+                savedPalettes: palettesStateMock.savedPalettes.value,
+                builtinPalettes: palettesStateMock.builtinPalettes.value,
+                homepagePaletteIds: ['custom-dawn'],
+                selectedKey: null,
+                selectedFilters: ['saved', 'animated'],
+                selectedVisibilityFilter: 'curated',
+            },
+        });
+
+        expect(wrapper.findAll('.palette-card')).toHaveLength(1);
+        expect(wrapper.text()).not.toContain('Home order');
+    });
+
+    it('shows an empty state when the curated filter hides all palettes', () => {
+        const wrapper = mount(PaletteList, {
+            props: {
+                savedPalettes: palettesStateMock.savedPalettes.value,
+                builtinPalettes: palettesStateMock.builtinPalettes.value,
+                homepagePaletteIds: [],
+                selectedKey: null,
+                selectedFilters: ['saved', 'animated'],
+                selectedVisibilityFilter: 'curated',
+            },
+        });
+
+        expect(wrapper.text()).toContain('No curated palettes match the current type filters.');
+        expect(wrapper.findAll('.palette-card')).toHaveLength(0);
+    });
+
+    it('orders one combined list by homepage position first, then alphabetically', () => {
+        const wrapper = mount(PaletteList, {
+            props: {
+                savedPalettes: [
+                    {
+                        id: 'alpha-glow',
+                        displayName: 'Alpha Glow',
+                        stops: '0,111111|255,EEEEEE',
+                    },
+                    {
+                        id: 'custom-dawn',
+                        displayName: 'Custom Dawn',
+                        stops: '0,010203|255,FDFCFB',
+                    },
+                    {
+                        id: 'zenith-bloom',
+                        displayName: 'Zenith Bloom',
+                        stops: '0,112233|255,CCDDEE',
+                    },
+                ],
+                builtinPalettes: [
+                    {
+                        id: 'beta-wave',
+                        displayName: 'Beta Wave',
+                        parameters: [],
+                    },
+                    {
+                        id: 'lw.rainbow',
+                        displayName: 'Rainbow',
+                        parameters: [],
+                    },
+                ],
+                homepagePaletteIds: ['lw.rainbow', 'custom-dawn'],
+                selectedKey: null,
+                selectedFilters: ['saved', 'animated'],
+                selectedVisibilityFilter: 'all',
+            },
+        });
+
+        const labels = wrapper.findAll('.palette-card h3').map((entry) => entry.text());
+        expect(labels).toEqual(['Rainbow', 'Custom Dawn', 'Alpha Glow', 'Beta Wave', 'Zenith Bloom']);
     });
 });
 
@@ -188,5 +289,19 @@ describe('PalettesPage', () => {
         await moveButtons[1]!.trigger('click');
 
         expect(palettesStateMock.moveHomepagePalette).toHaveBeenCalledWith('custom-dawn', 1);
+    });
+
+    it('wires list drag reorder events to the palettes store', async () => {
+        palettesStateMock.homepagePaletteIds.value = ['custom-dawn', 'lw.rainbow'];
+        palettesStateMock.selectedKey.value = null;
+        palettesStateMock.draft.value = null;
+        palettesStateMock.selectedBuiltinPalette.value = null;
+
+        const wrapper = mount(PalettesPage);
+        const cards = wrapper.findAll('.palette-card');
+        await wrapper.get('.palette-drag-handle').trigger('dragstart');
+        await cards[1]!.trigger('drop');
+
+        expect(palettesStateMock.reorderHomepagePalette).toHaveBeenCalledWith('custom-dawn', 1);
     });
 });

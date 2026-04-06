@@ -190,6 +190,33 @@ describe('usePalettes', () => {
         expect(store.homepagePosition('custom-dawn')).toBe(1);
     });
 
+    it('reorders homepage palettes to an explicit target index', async () => {
+        apiMock.getPaletteCatalog.mockResolvedValue({
+            schemaVersion: 1,
+            stateVersion: 1,
+            palettes: [
+                { id: 'lw.rainbow', displayName: 'Rainbow', parameters: [] },
+                { id: 'lw.random-cycle', displayName: 'Random Cycle', parameters: [] },
+            ],
+        });
+        apiMock.listStoppedPalettes.mockResolvedValue({
+            schemaVersion: 1,
+            stateVersion: 1,
+            palettes: [{ id: 'custom-dawn', displayName: 'Custom Dawn', stops: '0,010203|255,FDFCFB' }],
+        });
+        apiMock.getHomepagePaletteCuration.mockResolvedValue(createHomepageResponse(['custom-dawn', 'lw.rainbow', 'lw.random-cycle']));
+        apiMock.setHomepagePaletteCuration.mockResolvedValue(createHomepageResponse(['lw.rainbow', 'lw.random-cycle', 'custom-dawn']));
+
+        const store = usePalettes();
+        await store.load();
+        await store.reorderHomepagePalette('custom-dawn', 2);
+
+        expect(apiMock.setHomepagePaletteCuration).toHaveBeenCalledWith({
+            paletteIds: ['lw.rainbow', 'lw.random-cycle', 'custom-dawn'],
+        });
+        expect(store.homepagePaletteIds.value).toEqual(['lw.rainbow', 'lw.random-cycle', 'custom-dawn']);
+    });
+
     it('treats saved and animated as additive filters', async () => {
         apiMock.getPaletteCatalog.mockResolvedValue(createPaletteCatalogResponse());
         apiMock.listStoppedPalettes.mockResolvedValue(createStoppedPaletteResponse());
@@ -211,5 +238,32 @@ describe('usePalettes', () => {
 
         store.toggleFilter('animated');
         expect(store.selectedFilters.value).toEqual(['animated']);
+    });
+
+    it('applies curated hidden all visibility filtering to selection state', async () => {
+        apiMock.getPaletteCatalog.mockResolvedValue(createPaletteCatalogResponse());
+        apiMock.listStoppedPalettes.mockResolvedValue(createStoppedPaletteResponse());
+        apiMock.getHomepagePaletteCuration.mockResolvedValue(createHomepageResponse(['custom-dawn']));
+
+        const store = usePalettes();
+        await store.load();
+
+        store.select('custom-dawn');
+        expect(store.selectedKey.value).toBe('custom-dawn');
+
+        store.setVisibilityFilter('hidden');
+        expect(store.selectedVisibilityFilter.value).toBe('hidden');
+        expect(store.selectedKey.value).toBeNull();
+
+        store.select('lw.rainbow');
+        expect(store.selectedKey.value).toBe('lw.rainbow');
+
+        store.setVisibilityFilter('curated');
+        expect(store.selectedKey.value).toBeNull();
+
+        store.setVisibilityFilter('all');
+        expect(store.selectedVisibilityFilter.value).toBe('all');
+        expect(store.matchesVisibilityFilter('custom-dawn')).toBe(true);
+        expect(store.matchesVisibilityFilter('lw.rainbow')).toBe(true);
     });
 });

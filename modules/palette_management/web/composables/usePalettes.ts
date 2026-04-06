@@ -11,7 +11,17 @@ import { useApiClient } from '@src/composables/useApiClient';
 import { usePageData } from '@src/composables/usePageData';
 
 export type PaletteFilter = 'saved' | 'animated';
+export type PaletteVisibilityFilter = 'all' | 'curated' | 'hidden';
 export type PaletteDraftMode = 'create' | 'edit' | null;
+
+export interface HomepagePaletteListItem
+{
+    id: string;
+    displayName: string;
+    kind: 'saved' | 'animated';
+    previewStops: Array<PaletteStop>;
+    parameterCount: number;
+}
 
 export interface PaletteStop
 {
@@ -225,6 +235,7 @@ export function usePalettes()
     const homepagePaletteIds = ref<Array<string>>([]);
     const selectedKey = ref<string | null>(null);
     const selectedFilters = ref<Array<PaletteFilter>>(['saved', 'animated']);
+    const selectedVisibilityFilter = ref<PaletteVisibilityFilter>('all');
     const draft = ref<PaletteDraft | null>(null);
     const draftMode = ref<PaletteDraftMode>(null);
     const baselineDraft = ref<PaletteDraft | null>(null);
@@ -244,6 +255,40 @@ export function usePalettes()
     function homepagePosition(id: string)
     {
         return homepagePaletteIds.value.indexOf(id);
+    }
+
+    function matchesVisibilityFilter(id: string)
+    {
+        if (selectedVisibilityFilter.value === 'all')
+        {
+            return true;
+        }
+
+        const curated = isCurated(id);
+        return selectedVisibilityFilter.value === 'curated' ? curated : !curated;
+    }
+
+    function syncSelectionVisibility()
+    {
+        if (!selectedKey.value)
+        {
+            return;
+        }
+
+        if (selectedSavedPalette.value && !savedFilterEnabled.value)
+        {
+            selectedKey.value = null;
+        }
+
+        if (selectedBuiltinPalette.value && !animatedFilterEnabled.value)
+        {
+            selectedKey.value = null;
+        }
+
+        if (selectedKey.value && !matchesVisibilityFilter(selectedKey.value))
+        {
+            selectedKey.value = null;
+        }
     }
 
     function syncDraftFromSelection()
@@ -284,20 +329,12 @@ export function usePalettes()
             builtinPalettes.value = (paletteCatalogResponse.palettes ?? []).filter((palette) => !savedPaletteIds.has(palette.id));
             homepagePaletteIds.value = ensurePaletteIds(homepageResponse.paletteIds ?? []);
 
-            if (selectedKey.value && selectedSavedPalette.value && !savedFilterEnabled.value)
-            {
-                selectedKey.value = null;
-            }
-
-            if (selectedKey.value && selectedBuiltinPalette.value && !animatedFilterEnabled.value)
-            {
-                selectedKey.value = null;
-            }
-
             if (selectedKey.value && !selectedSavedPalette.value && !selectedBuiltinPalette.value)
             {
                 selectedKey.value = null;
             }
+
+            syncSelectionVisibility();
 
             syncDraftFromSelection();
         },
@@ -325,16 +362,14 @@ export function usePalettes()
             selectedFilters.value = [...selectedFilters.value, filter];
         }
 
-        if (selectedKey.value && selectedSavedPalette.value && !selectedFilters.value.includes('saved'))
-        {
-            selectedKey.value = null;
-        }
+        syncSelectionVisibility();
+        syncDraftFromSelection();
+    }
 
-        if (selectedKey.value && selectedBuiltinPalette.value && !selectedFilters.value.includes('animated'))
-        {
-            selectedKey.value = null;
-        }
-
+    function setVisibilityFilter(filter: PaletteVisibilityFilter)
+    {
+        selectedVisibilityFilter.value = filter;
+        syncSelectionVisibility();
         syncDraftFromSelection();
     }
 
@@ -498,6 +533,9 @@ export function usePalettes()
                 stops: clonePaletteStops(baselineDraft.value.stops),
             } : null;
         }
+
+        syncSelectionVisibility();
+        syncDraftFromSelection();
     }
 
     async function moveHomepagePalette(key: string, direction: -1 | 1)
@@ -528,6 +566,28 @@ export function usePalettes()
         }
     }
 
+    async function reorderHomepagePalette(key: string, toIndex: number)
+    {
+        const fromIndex = homepagePosition(key);
+        if (fromIndex < 0 || toIndex < 0 || toIndex >= homepagePaletteIds.value.length || fromIndex === toIndex)
+        {
+            return;
+        }
+
+        const nextIds = moveArrayItem(homepagePaletteIds.value, fromIndex, toIndex);
+        const api = await useApiClient();
+        await api.setHomepagePaletteCuration({ paletteIds: nextIds });
+        homepagePaletteIds.value = nextIds;
+
+        if (draft.value && draft.value.id === key)
+        {
+            draft.value = {
+                ...draft.value,
+                stops: clonePaletteStops(draft.value.stops),
+            };
+        }
+    }
+
     return {
         savedPalettes,
         builtinPalettes,
@@ -536,6 +596,7 @@ export function usePalettes()
         error: pageData.error,
         selectedKey,
         selectedFilters,
+        selectedVisibilityFilter,
         savedFilterEnabled,
         animatedFilterEnabled,
         selectedSavedPalette,
@@ -547,13 +608,16 @@ export function usePalettes()
         remove,
         select,
         toggleFilter,
+        setVisibilityFilter,
         startCreate,
         discard,
         patchDraft,
         duplicate,
         toggleCuration,
         moveHomepagePalette,
+        reorderHomepagePalette,
         homepagePosition,
         isCurated,
+        matchesVisibilityFilter,
     };
 }

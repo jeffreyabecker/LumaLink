@@ -1,33 +1,144 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 
 import type { PaletteCatalogEntry, StoppedPaletteRecord } from '@src/api/generated-client';
 
+import type { PaletteVisibilityFilter } from '../../composables/usePalettes';
 import { createBuiltinPaletteGradient, createPaletteGradient, parsePaletteStops } from '../../composables/usePalettes';
+
+type PaletteListItem = {
+  id: string;
+  displayName: string;
+  kind: 'saved' | 'animated';
+  previewStyle: string;
+  detail: string;
+};
 
 const props = defineProps<{
     savedPalettes: ReadonlyArray<StoppedPaletteRecord>;
     builtinPalettes: ReadonlyArray<PaletteCatalogEntry>;
     homepagePaletteIds: ReadonlyArray<string>;
     selectedKey: string | null;
-  selectedFilters: ReadonlyArray<'saved' | 'animated'>;
+    selectedFilters: ReadonlyArray<'saved' | 'animated'>;
+    selectedVisibilityFilter: PaletteVisibilityFilter;
 }>();
 
 const emit = defineEmits<{
-  select: [key: string];
-  toggleFilter: [filter: 'saved' | 'animated'];
+    select: [key: string];
+    toggleFilter: [filter: 'saved' | 'animated'];
+    setVisibilityFilter: [filter: PaletteVisibilityFilter];
+    reorderHome: [key: string, toIndex: number];
     create: [];
 }>();
 
-const orderedSavedPalettes = computed(() => [...props.savedPalettes].sort((left, right) => left.displayName.localeCompare(right.displayName) || left.id.localeCompare(right.id)));
-const orderedBuiltinPalettes = computed(() => [...props.builtinPalettes].sort((left, right) => left.displayName.localeCompare(right.displayName) || left.id.localeCompare(right.id)));
 const savedFilterEnabled = computed(() => props.selectedFilters.includes('saved'));
 const animatedFilterEnabled = computed(() => props.selectedFilters.includes('animated'));
+const visibilityFilterOptions = [
+    { label: 'Curated', value: 'curated' },
+    { label: 'Hidden', value: 'hidden' },
+    { label: 'All', value: 'all' },
+] as const;
 
 function isCurated(id: string)
 {
     return props.homepagePaletteIds.includes(id);
 }
+
+function comparePaletteNames(left: { id: string; displayName: string }, right: { id: string; displayName: string })
+{
+  return left.displayName.localeCompare(right.displayName) || left.id.localeCompare(right.id);
+}
+
+function homepagePosition(id: string)
+{
+  const index = props.homepagePaletteIds.indexOf(id);
+  return index >= 0 ? index : Number.MAX_SAFE_INTEGER;
+}
+
+function comparePaletteOrder(left: { id: string; displayName: string }, right: { id: string; displayName: string })
+{
+  const leftCurated = isCurated(left.id);
+  const rightCurated = isCurated(right.id);
+
+  if (leftCurated && rightCurated)
+  {
+    return homepagePosition(left.id) - homepagePosition(right.id) || comparePaletteNames(left, right);
+  }
+
+  if (leftCurated !== rightCurated)
+  {
+    return leftCurated ? -1 : 1;
+  }
+
+  return comparePaletteNames(left, right);
+}
+
+function matchesVisibilityFilter(id: string)
+{
+    if (props.selectedVisibilityFilter === 'all')
+    {
+        return true;
+    }
+
+    const curated = isCurated(id);
+    return props.selectedVisibilityFilter === 'curated' ? curated : !curated;
+}
+
+const visiblePalettes = computed<PaletteListItem[]>(() => {
+  const items: PaletteListItem[] = [];
+
+  if (savedFilterEnabled.value)
+  {
+    items.push(...props.savedPalettes.map((palette) => ({
+      id: palette.id,
+      displayName: palette.displayName,
+      kind: 'saved' as const,
+      previewStyle: createPaletteGradient(parsePaletteStops(palette.stops)),
+      detail: savedPaletteStopCount(palette),
+    })));
+  }
+
+  if (animatedFilterEnabled.value)
+  {
+    items.push(...props.builtinPalettes.map((palette) => ({
+      id: palette.id,
+      displayName: palette.displayName,
+      kind: 'animated' as const,
+      previewStyle: createBuiltinPaletteGradient(palette.id),
+      detail: builtinPaletteParameterCount(palette),
+    })));
+  }
+
+  return items
+    .filter((palette) => matchesVisibilityFilter(palette.id))
+    .sort(comparePaletteOrder);
+});
+const anyVisiblePalettes = computed(() => visiblePalettes.value.length > 0);
+const draggedHomepageId = ref<string | null>(null);
+
+const emptyMessage = computed(() => {
+    if (props.selectedVisibilityFilter === 'curated')
+    {
+        return 'No curated palettes match the current type filters.';
+    }
+
+    if (props.selectedVisibilityFilter === 'hidden')
+    {
+        return 'No hidden palettes match the current type filters.';
+    }
+
+    if (savedFilterEnabled.value && !animatedFilterEnabled.value)
+    {
+        return 'No saved palettes yet.';
+    }
+
+    if (!savedFilterEnabled.value && animatedFilterEnabled.value)
+    {
+        return 'No animated palettes are available.';
+    }
+
+    return 'No palettes match the current filters.';
+});
 
 function savedPaletteStopCount(palette: StoppedPaletteRecord)
 {
@@ -37,6 +148,48 @@ function savedPaletteStopCount(palette: StoppedPaletteRecord)
 function builtinPaletteParameterCount(palette: PaletteCatalogEntry)
 {
     return `${palette.parameters.length} params`;
+}
+
+function handlePaletteDragStart(event: DragEvent, id: string)
+{
+    if (!isCurated(id))
+    {
+        return;
+    }
+
+    event.dataTransfer?.setData('text/plain', id);
+    if (event.dataTransfer)
+    {
+        event.dataTransfer.effectAllowed = 'move';
+    }
+
+    draggedHomepageId.value = id;
+}
+
+function handlePaletteDrop(targetId: string)
+{
+    if (!draggedHomepageId.value || !isCurated(targetId))
+    {
+        return;
+    }
+
+    const targetIndex = props.homepagePaletteIds.indexOf(targetId);
+    if (targetIndex >= 0)
+    {
+        emit('reorderHome', draggedHomepageId.value, targetIndex);
+    }
+
+    draggedHomepageId.value = null;
+}
+
+function handlePaletteDragEnd()
+{
+    draggedHomepageId.value = null;
+}
+
+function handleHandlePointerDown(event: PointerEvent)
+{
+    event.stopPropagation();
 }
 </script>
 
@@ -58,73 +211,73 @@ function builtinPaletteParameterCount(palette: PaletteCatalogEntry)
       </button>
     </header>
 
-    <div class="palette-tabs" role="group" aria-label="Palette filters">
+    <div class="palette-tabs" role="group" aria-label="Palette type filters">
       <button type="button" class="palette-tab" :data-active="savedFilterEnabled" @click="emit('toggleFilter', 'saved')">Saved</button>
       <button type="button" class="palette-tab" :data-active="animatedFilterEnabled" @click="emit('toggleFilter', 'animated')">Animated</button>
     </div>
 
-    <p v-if="savedFilterEnabled && orderedSavedPalettes.length === 0" class="palette-list-empty">No saved palettes yet.</p>
-    <p v-if="animatedFilterEnabled && orderedBuiltinPalettes.length === 0" class="palette-list-empty">No animated palettes are available.</p>
-
-    <section v-if="savedFilterEnabled" class="palette-group">
-      <header class="palette-group-header">
-        <p class="palette-group-title">Saved</p>
-      </header>
-
+    <div class="palette-visibility-tabs" role="group" aria-label="Palette visibility filters">
       <button
-        v-for="palette in orderedSavedPalettes"
+        v-for="option in visibilityFilterOptions"
+        :key="option.value"
+        type="button"
+        class="palette-tab"
+        :data-active="selectedVisibilityFilter === option.value"
+        @click="emit('setVisibilityFilter', option.value)"
+      >
+        {{ option.label }}
+      </button>
+    </div>
+
+    <p v-if="!anyVisiblePalettes" class="palette-list-empty">{{ emptyMessage }}</p>
+
+    <div v-if="visiblePalettes.length > 0" class="palette-items">
+      <button
+        v-for="palette in visiblePalettes"
         :key="palette.id"
         type="button"
         class="palette-card"
         :data-selected="palette.id === selectedKey"
+        :data-dragging="draggedHomepageId === palette.id"
         @click="emit('select', palette.id)"
+        @dragover.prevent="isCurated(palette.id)"
+        @drop.prevent="handlePaletteDrop(palette.id)"
       >
         <div class="palette-card-topline">
           <div class="palette-card-copy">
             <div class="palette-card-heading">
               <h3>{{ palette.displayName }}</h3>
-              <span class="palette-kind">Saved</span>
+              <span class="palette-kind">{{ palette.kind === 'saved' ? 'Saved' : 'Animated' }}</span>
               <span v-if="isCurated(palette.id)" class="palette-curated">Featured</span>
             </div>
             <p>{{ palette.id }}</p>
           </div>
 
-          <span class="palette-card-count">{{ savedPaletteStopCount(palette) }}</span>
-        </div>
-
-        <div class="palette-preview" :style="{ backgroundImage: createPaletteGradient(parsePaletteStops(palette.stops)) }" />
-      </button>
-    </section>
-
-    <section v-if="animatedFilterEnabled" class="palette-group">
-      <header class="palette-group-header">
-        <p class="palette-group-title">Animated</p>
-      </header>
-
-      <button
-        v-for="palette in orderedBuiltinPalettes"
-        :key="palette.id"
-        type="button"
-        class="palette-card"
-        :data-selected="palette.id === selectedKey"
-        @click="emit('select', palette.id)"
-      >
-        <div class="palette-card-topline">
-          <div class="palette-card-copy">
-            <div class="palette-card-heading">
-              <h3>{{ palette.displayName }}</h3>
-              <span class="palette-kind">Animated</span>
-              <span v-if="isCurated(palette.id)" class="palette-curated">Featured</span>
-            </div>
-            <p>{{ palette.id }}</p>
+          <div class="palette-home-order-meta">
+            <span
+              v-if="isCurated(palette.id)"
+              class="palette-drag-handle"
+              draggable="true"
+              aria-label="Drag to reorder homepage palette"
+              title="Drag to reorder homepage palette"
+              @pointerdown="handleHandlePointerDown($event)"
+              @dragstart.stop="handlePaletteDragStart($event, palette.id)"
+              @dragend.stop="handlePaletteDragEnd"
+            >
+              <span class="button-icon" aria-hidden="true">
+                <svg viewBox="0 0 16 16" focusable="false">
+                  <path d="M5.25 3.5h.01M5.25 8h.01M5.25 12.5h.01M10.75 3.5h.01M10.75 8h.01M10.75 12.5h.01" />
+                </svg>
+              </span>
+            </span>
+            <span v-if="isCurated(palette.id)" class="palette-home-order-position">#{{ props.homepagePaletteIds.indexOf(palette.id) + 1 }}</span>
+            <span class="palette-card-count">{{ palette.detail }}</span>
           </div>
-
-          <span class="palette-card-count">{{ builtinPaletteParameterCount(palette) }}</span>
         </div>
 
-        <div class="palette-preview" :style="{ backgroundImage: createBuiltinPaletteGradient(palette.id) }" />
+        <div class="palette-preview" :style="{ backgroundImage: palette.previewStyle }" />
       </button>
-    </section>
+    </div>
   </section>
 </template>
 
@@ -134,30 +287,16 @@ function builtinPaletteParameterCount(palette: PaletteCatalogEntry)
   gap: 14px;
 }
 
-.palette-group {
+.palette-items {
   display: grid;
   gap: 10px;
-}
-
-.palette-group-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.palette-group-title {
-  margin: 0;
-  color: var(--muted);
-  font-size: 0.82rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
 .palette-list-header,
 .palette-card-topline,
 .palette-card-heading,
-.palette-tabs {
+.palette-tabs,
+.palette-visibility-tabs {
   display: flex;
 }
 
@@ -188,8 +327,10 @@ function builtinPaletteParameterCount(palette: PaletteCatalogEntry)
   font-size: clamp(1.4rem, 2.3vw, 2rem);
 }
 
-.palette-tabs {
+.palette-tabs,
+.palette-visibility-tabs {
   gap: 10px;
+  flex-wrap: wrap;
 }
 
 .palette-tab,
@@ -242,6 +383,10 @@ function builtinPaletteParameterCount(palette: PaletteCatalogEntry)
   text-align: left;
 }
 
+.palette-card[data-dragging='true'] {
+  opacity: 0.55;
+}
+
 .palette-card[data-selected='true'] {
   border-color: color-mix(in srgb, var(--accent) 38%, transparent);
   background: color-mix(in srgb, var(--accent) 12%, rgba(255 255 255 / 0.04));
@@ -250,6 +395,33 @@ function builtinPaletteParameterCount(palette: PaletteCatalogEntry)
 .palette-card-copy {
   display: grid;
   gap: 4px;
+}
+
+.palette-home-order-meta {
+  display: grid;
+  justify-items: end;
+  align-content: start;
+  gap: 8px;
+}
+
+.palette-drag-handle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  min-width: 30px;
+  height: 30px;
+  padding: 0;
+  margin-left: auto;
+  border: 1px dashed color-mix(in srgb, var(--accent) 40%, var(--line));
+  border-radius: 999px;
+  background: rgba(255 255 255 / 0.04);
+  color: var(--muted);
+  cursor: grab;
+}
+
+.palette-drag-handle:active {
+  cursor: grabbing;
 }
 
 .palette-card-heading {
@@ -266,6 +438,7 @@ function builtinPaletteParameterCount(palette: PaletteCatalogEntry)
 
 .palette-kind,
 .palette-curated,
+.palette-home-order-position,
 .palette-card-count {
   display: inline-flex;
   align-items: center;
@@ -285,6 +458,10 @@ function builtinPaletteParameterCount(palette: PaletteCatalogEntry)
 .palette-curated {
   background: color-mix(in srgb, var(--success) 30%, rgba(255 255 255 / 0.08));
   color: #09150d;
+}
+
+.palette-home-order-position {
+  background: rgba(255 255 255 / 0.08);
 }
 
 .palette-preview {
