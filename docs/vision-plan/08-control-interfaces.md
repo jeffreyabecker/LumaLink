@@ -165,6 +165,13 @@ Domain + Services
 
 Adapters should remain thin and never duplicate domain rules, but they should still be owned and surfaced by modules for lifecycle, discovery, and capability reporting.
 
+Current implementation note:
+
+- The `http` module now follows that adapter rule more directly than the earlier controller plus service split implied.
+- System-oriented HTTP routes adapt over the kernel `SystemControlService` seam.
+- Rendering routes still use dedicated rendering read and mutation services because they normalize lookup and mutation outcomes in a transport-neutral way.
+- Catalog and preset HTTP routes now talk directly to their authoritative owners when an intermediate service would only forward calls.
+
 Implementation note:
 
 - The old `src/msgbus/` path is gone from the shipped architecture.

@@ -122,11 +122,13 @@ Current adapter rule:
 
 - The shipped repo no longer generates REST routes from msgbus metadata.
 - The `http` module owns the explicit baseline API routes that remain in-tree and should continue to mount them under the shared `/api` prefix.
+- The current in-tree structure keeps controllers as the HTTP adapter boundary while routing system behavior through the kernel `SystemControlService`, rendering behavior through rendering-owned service seams, and catalog or preset reads and writes directly through their authoritative owners where a separate service seam would only forward calls.
 - Browser callers should depend on checked-in HTTP API clients or generated manifests, not runtime control-catalog discovery.
 
 Preset note:
 
-- Preset endpoints are intentionally out of the current core HTTP surface until preset work is explicitly scheduled. The first-pass REST surface should focus on live state, effect metadata, palette metadata, and module enumeration.
+- The current baseline HTTP surface includes a narrow presets key or value API backed by `PresetValueStore`.
+- Richer scene-library, homepage-curation, and higher-level preset-management flows remain separate backlog work and should not be conflated with the current low-level preset value endpoints.
 
 | Method | Path | Description |
 |--------|------|-------------|
@@ -134,6 +136,10 @@ Preset note:
 | `POST` | `/api/state` | Update LED state |
 | `GET` | `/api/effects` | List of effects with full metadata |
 | `GET` | `/api/palettes` | List of palettes |
+| `GET` | `/api/presets/keys` | List persisted preset-store keys |
+| `GET` | `/api/presets/value` | Read a preset-store value by key |
+| `PUT` | `/api/presets/value` | Create or update a preset-store value |
+| `DELETE` | `/api/presets/value` | Remove a preset-store value |
 | `GET` | `/api/modules` | List of build-selected modules with endpoint prefixes |
 
 ### Module Endpoint Convention

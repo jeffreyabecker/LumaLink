@@ -82,12 +82,19 @@ Phase B outcome:
 
 ## Phase C - Service Registry, Documentation, And Follow-On Reuse
 
+Phase C outcome:
+
+- `App` publishes `SystemControlService` through `ServiceRegistry` and the `http` module consumes it as a concrete adapter dependency,
+- the ownership documentation now describes `SystemControlService` as a kernel aggregation seam rather than a new source of truth,
+- the web and control-interface docs now reflect the thinner HTTP adapter structure,
+- and the existing non-rendering HTTP native tests cover the catalog, preset, and system controller surfaces after the wrapper collapse and system-service extraction.
+
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| HTTP-SVC-09 | todo | Publish the neutral system control seam through `ServiceRegistry` if another adapter or module actually needs it | HTTP-SVC-07 | Shared publication exists only when there is a concrete consumer and does not introduce speculative service-registry clutter |
-| HTTP-SVC-10 | todo | Update `app-state-ownership.md` to reflect the final boundary between authoritative system owners, the shared system control seam, and HTTP adapters | HTTP-SVC-07, HTTP-SVC-08 | The ownership doc clearly states which components own state, which aggregate cross-owner queries or commands, and which remain transport adapters only |
-| HTTP-SVC-11 | todo | Update `07-web-and-http.md` and `08-control-interfaces.md` if needed so the documented adapter model matches the implemented controller and service structure | HTTP-SVC-02, HTTP-SVC-07 | The docs no longer imply HTTP-local service seams where the implementation has intentionally collapsed or extracted them |
-| HTTP-SVC-12 | todo | Add or update tests around catalog, preset, and system controller behavior so boundary simplification does not change outward API semantics | HTTP-SVC-02, HTTP-SVC-03, HTTP-SVC-07 | Controller-level behavior and system control semantics are covered well enough to refactor internals without transport-visible regressions |
+| HTTP-SVC-09 | done | Publish the neutral system control seam through `ServiceRegistry` if another adapter or module actually needs it | HTTP-SVC-07 | Shared publication exists only when there is a concrete consumer and does not introduce speculative service-registry clutter |
+| HTTP-SVC-10 | done | Update `app-state-ownership.md` to reflect the final boundary between authoritative system owners, the shared system control seam, and HTTP adapters | HTTP-SVC-07, HTTP-SVC-08 | The ownership doc clearly states which components own state, which aggregate cross-owner queries or commands, and which remain transport adapters only |
+| HTTP-SVC-11 | done | Update `07-web-and-http.md` and `08-control-interfaces.md` if needed so the documented adapter model matches the implemented controller and service structure | HTTP-SVC-02, HTTP-SVC-07 | The docs no longer imply HTTP-local service seams where the implementation has intentionally collapsed or extracted them |
+| HTTP-SVC-12 | done | Add or update tests around catalog, preset, and system controller behavior so boundary simplification does not change outward API semantics | HTTP-SVC-02, HTTP-SVC-03, HTTP-SVC-07 | Controller-level behavior and system control semantics are covered well enough to refactor internals without transport-visible regressions |
 
 ## Phase D - Gate OpenAPI Backend Work Behind A Compiler Flag
 
