@@ -12,4 +12,15 @@ export const routes: ModuleRouteContribution = [
             title: 'PicoLED - Outputs',
         },
     },
+    {
+        path: '/settings/segments',
+        component: () => import('./pages/SegmentsPage.vue'),
+        meta: {
+            pageId: 'settings.segments',
+            navRoot: 'root.settings',
+            navLabel: 'Segments',
+            navOrder: 30,
+            title: 'PicoLED - Segments',
+        },
+    },
 ];

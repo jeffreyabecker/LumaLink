@@ -334,9 +334,9 @@ bool HttpRenderingMutationController::registerRoutes(HttpServerConfig& httpConfi
         .allowMethods("POST");
 
     httpConfig
-        .on<HttpServerAdvanced::Json>(ParameterizedUri("/api/rendering/segment-states/:segmentKey"),
-                                      [this](HttpRequestContext&, RouteParameters&& params, JsonDocument&&)
-                                      { return upsertSegmentState(params.at("segmentKey")); })
+        .on<HttpServerAdvanced::GetRequest>(ParameterizedUri("/api/rendering/segment-states/:segmentKey"),
+                                            [this](HttpRequestContext&, RouteParameters&& params)
+                                            { return upsertSegmentState(params.at("segmentKey")); })
         .allowMethods("PUT");
 
     httpConfig

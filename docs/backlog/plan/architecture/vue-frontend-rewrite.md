@@ -360,13 +360,12 @@ This ensures the route is always present regardless of which modules are selecte
 #### R5.1 Segments — Data Loading
 
 - Parallel fetch: `getRenderingSegmentsOverview()`, `getRenderingOutputs()`.
-- Segments: overview items with `segmentKey`, `title`, output bindings, pixel range, active state, enabled flag, render mode.
+- Segments: overview items with `segmentKey`, `title`, and output bindings. Runtime state may appear in the overview payload, but this page should treat it as read-only context rather than editable form state.
 - Outputs: available output definitions for run binding.
 
 #### R5.2 Segments — List (Primary Region)
 
-- Card per segment showing: title, key, output binding summary, pixel coverage, active state.
-- Active summary: "Active · effect" or "Library only".
+- Card per segment showing: title, key, output binding summary, pixel coverage.
 - Selected card highlighted.
 - "Add Segment" button.
 - Click card → select for editing.
@@ -375,24 +374,20 @@ This ensures the route is always present regardless of which modules are selecte
 
 - Title and key inputs.
 - **Runs editor:** List of output runs. Each run has: output select dropdown (from available outputs), pixel start number input, pixel length number input. Add run / remove run buttons.
-- Active checkbox (creates/removes segment active state).
-- Enabled checkbox (only when active; toggles `setRenderingSegmentEnabled`).
-- Render mode select: `off` / `effect` / `external`.
-- Palette source text input (stops string format: `"index,HEX|index,HEX|..."`).
-- Effect ID text input.
+- One show-on-home flag maps only to whether the segment currently has a render-state record. The page must not expose or edit any other runtime-state fields on that record.
 - Summary: "X run(s) · Y px" or "No output runs yet".
 - Actions: Save, Reset, Delete.
 - Validation: key + title required, at least one valid run.
 
 #### R5.4 Segments — Mutations
 
-- Save definition: `addRenderingSegmentDefinition({ segment })`. If active, also `upsertRenderingSegmentState()`.
+- Save definition: `addRenderingSegmentDefinition({ segment })`.
 - Delete: `removeRenderingSegmentDefinition({ segmentKey })`.
-- Toggle enabled: `setRenderingSegmentEnabled({ segmentKey, enabled })`.
-- Set render mode: `setRenderingSegmentRenderMode({ segmentKey, renderMode })`.
-- Set palette: `setRenderingSegmentPalette({ segmentKey, paletteSource, paletteParameters })`.
-- Replace effects: `replaceRenderingSegmentEffectStages({ segmentKey, effectStages })`.
 - Reload list after every mutation.
+
+Current contract note:
+
+- For the Segments page, show-on-home is defined narrowly as render-state record existence. Do not expand that checkbox into palette, effect, or render-mode editing on this page.
 
 ### R6. Palettes Settings Page
 

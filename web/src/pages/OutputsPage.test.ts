@@ -102,6 +102,7 @@ describe('OutputList', () => {
 
         expect(wrapper.text()).toContain('Main strip');
         expect(wrapper.text()).toContain('print · 24 px');
+        expect(wrapper.findAll('svg')).toHaveLength(1);
 
         await wrapper.get('.output-card').trigger('click');
         await wrapper.get('.output-list-create').trigger('click');
@@ -124,6 +125,7 @@ describe('OutputEditor', () => {
 
         expect(wrapper.text()).toContain('Main strip');
         expect(wrapper.text()).toContain('Delete');
+        expect(wrapper.findAll('svg')).toHaveLength(3);
 
         await wrapper.findAll('input[type="text"]')[0]!.setValue('Desk strip');
         await wrapper.find('input[type="number"]')!.setValue('12');

@@ -38,7 +38,12 @@ function getAvailability(output: OutputDefinition)
       </div>
 
       <button type="button" class="output-list-create" @click="emit('create')">
-        Add Output
+        <span class="button-icon" aria-hidden="true">
+          <svg viewBox="0 0 16 16" focusable="false">
+            <path d="M8 3.25v9.5M3.25 8h9.5" />
+          </svg>
+        </span>
+        <span>Add Output</span>
       </button>
     </header>
 
@@ -109,9 +114,30 @@ function getAvailability(output: OutputDefinition)
 }
 
 .output-list-create {
-  min-height: 38px;
-  padding: 0 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 0 16px;
   font-weight: 700;
+}
+
+.button-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+}
+
+.button-icon svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.6;
 }
 
 .output-card {

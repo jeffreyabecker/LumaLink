@@ -256,9 +256,37 @@ function handleTypeChange(event: Event)
     </div>
 
     <ActionGroup>
-      <button type="button" class="editor-action editor-action-primary" :disabled="!isValid" @click="emit('save')">Save</button>
-      <button type="button" class="editor-action" @click="emit('discard')">Reset</button>
-      <button v-if="mode === 'edit'" type="button" class="editor-action editor-action-danger" @click="emit('delete')">Delete</button>
+      <button type="button" class="editor-action editor-action-primary" :disabled="!isValid" @click="emit('save')">
+        <span class="button-icon" aria-hidden="true">
+          <svg viewBox="0 0 16 16" focusable="false">
+            <path d="M3 12.5h10" />
+            <path d="M4 3.5h6.5L13 6v6.5H4z" />
+            <path d="M6 3.5v3h4v-3" />
+          </svg>
+        </span>
+        <span>Save</span>
+      </button>
+      <button type="button" class="editor-action" @click="emit('discard')">
+        <span class="button-icon" aria-hidden="true">
+          <svg viewBox="0 0 16 16" focusable="false">
+            <path d="M13 8A5 5 0 1 1 8 3" />
+            <path d="M8 1.75v2.5h2.5" />
+          </svg>
+        </span>
+        <span>Reset</span>
+      </button>
+      <button v-if="mode === 'edit'" type="button" class="editor-action editor-action-danger" @click="emit('delete')">
+        <span class="button-icon" aria-hidden="true">
+          <svg viewBox="0 0 16 16" focusable="false">
+            <path d="M3.5 4.5h9" />
+            <path d="M6 2.75h4" />
+            <path d="M5 4.5v8h6v-8" />
+            <path d="M6.75 6.5v4" />
+            <path d="M9.25 6.5v4" />
+          </svg>
+        </span>
+        <span>Delete</span>
+      </button>
     </ActionGroup>
   </section>
 </template>
@@ -314,6 +342,24 @@ function handleTypeChange(event: Event)
   line-height: 1.5;
 }
 
+.button-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+}
+
+.button-icon svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.6;
+}
+
 .output-editor-fields {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
@@ -337,6 +383,13 @@ function handleTypeChange(event: Event)
   border-radius: 12px;
   background: rgba(15 18 24 / 0.72);
   color: var(--ink);
+}
+
+.editor-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
 }
 
 .output-field input[type='checkbox'] {
