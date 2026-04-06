@@ -2,6 +2,6 @@
   "schemaVersion": 1,
   "kind": "stopped-palette",
   "id": "wled-21-sunset2",
-  "displayName": "WLED Sunset2",
+  "displayName": "Sunset2",
   "stops": "0,6E310B|29,37220A|68,161609|68,EF7C08|97,DC9C1B|124,CBC13D|178,213538|255,000134"
 }

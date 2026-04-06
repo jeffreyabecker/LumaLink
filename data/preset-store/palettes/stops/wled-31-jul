@@ -2,6 +2,6 @@
   "schemaVersion": 1,
   "kind": "stopped-palette",
   "id": "wled-31-jul",
-  "displayName": "WLED Jul",
+  "displayName": "Jul",
   "stops": "0,C20101|94,011D12|132,39831C|255,710101"
 }

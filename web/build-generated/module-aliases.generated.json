@@ -7,6 +7,7 @@
     "effects_core": "modules/effects_core/web",
     "fire": "modules/fire/web",
     "render_stream": "modules/render_stream/web",
-    "web_frontend": "modules/web_frontend/web"
+    "web_frontend": "modules/web_frontend/web",
+    "palette_management": "modules/palette_management/web"
   }
 }

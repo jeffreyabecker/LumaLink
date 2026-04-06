@@ -2,6 +2,6 @@
   "schemaVersion": 1,
   "kind": "stopped-palette",
   "id": "wled-52-c9-2",
-  "displayName": "WLED C9 2",
+  "displayName": "C9 2",
   "stops": "0,067E02|45,067E02|45,041E72|90,041E72|90,FF0500|135,FF0500|135,C43902|180,C43902|180,895502|255,895502"
 }

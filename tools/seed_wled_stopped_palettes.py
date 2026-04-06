@@ -35,6 +35,9 @@ def parse_source_document(path: Path) -> list[dict[str, object]]:
 
         palette_id = int(match.group("palette_id"))
         label = match.group("label").strip()
+        if label.startswith("AudioResponsive"):
+            continue
+
         symbol = match.group("symbol").strip()
         stop_matches = list(STOP_PATTERN.finditer(match.group("stops")))
         if not stop_matches:
@@ -48,7 +51,7 @@ def parse_source_document(path: Path) -> list[dict[str, object]]:
         records.append(
             {
                 "palette_id": palette_id,
-                "display_name": f"WLED {label}",
+                "display_name": label,
                 "id": f"wled-{palette_id:02d}-{slugify(label)}",
                 "symbol": symbol,
                 "stops": encoded_stops,

@@ -310,6 +310,30 @@ void test_palette_manager_persists_homepage_curation_updates_across_reload()
     TEST_ASSERT_EQUAL_STRING("custom-dawn", reloadedManager.homepagePaletteIds()[1].c_str());
 }
 
+void test_palette_manager_persists_reordered_homepage_curation_through_set_and_get()
+{
+    HostFsFixture fixture;
+    PaletteCatalogStore paletteManager(fixture.filesystem());
+
+    TEST_ASSERT_TRUE(paletteManager.begin());
+    TEST_ASSERT_TRUE(paletteManager.upsertStoppedPalette("custom-dawn", "Custom Dawn", "0,010203|255,FDFCFB"));
+    TEST_ASSERT_TRUE(paletteManager.upsertStoppedPalette("custom-dusk", "Custom Dusk", "0,220044|255,FF66AA"));
+    TEST_ASSERT_TRUE(paletteManager.setHomepagePaletteIds({"custom-dawn", "lw.rainbow", "custom-dusk"}));
+    TEST_ASSERT_TRUE(paletteManager.setHomepagePaletteIds({"custom-dusk", "custom-dawn", "lw.rainbow"}));
+
+    TEST_ASSERT_EQUAL_UINT32(3, paletteManager.homepagePaletteIds().size());
+    TEST_ASSERT_EQUAL_STRING("custom-dusk", paletteManager.homepagePaletteIds()[0].c_str());
+    TEST_ASSERT_EQUAL_STRING("custom-dawn", paletteManager.homepagePaletteIds()[1].c_str());
+    TEST_ASSERT_EQUAL_STRING("lw.rainbow", paletteManager.homepagePaletteIds()[2].c_str());
+
+    PaletteCatalogStore reloadedManager(fixture.filesystem());
+    TEST_ASSERT_TRUE(reloadedManager.begin());
+    TEST_ASSERT_EQUAL_UINT32(3, reloadedManager.homepagePaletteIds().size());
+    TEST_ASSERT_EQUAL_STRING("custom-dusk", reloadedManager.homepagePaletteIds()[0].c_str());
+    TEST_ASSERT_EQUAL_STRING("custom-dawn", reloadedManager.homepagePaletteIds()[1].c_str());
+    TEST_ASSERT_EQUAL_STRING("lw.rainbow", reloadedManager.homepagePaletteIds()[2].c_str());
+}
+
 void test_palette_manager_remove_prunes_homepage_curation_and_persists_result()
 {
     HostFsFixture fixture;
@@ -344,6 +368,7 @@ static int runUnitySuite()
     RUN_TEST(test_palette_manager_loads_persisted_stopped_palette_records_on_begin);
     RUN_TEST(test_palette_manager_persists_stopped_palette_upserts_and_reloads_library_state);
     RUN_TEST(test_palette_manager_persists_homepage_curation_updates_across_reload);
+    RUN_TEST(test_palette_manager_persists_reordered_homepage_curation_through_set_and_get);
     RUN_TEST(test_palette_manager_remove_prunes_homepage_curation_and_persists_result);
     return UNITY_END();
 }

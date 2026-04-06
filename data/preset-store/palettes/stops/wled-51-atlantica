@@ -2,6 +2,6 @@
   "schemaVersion": 1,
   "kind": "stopped-palette",
   "id": "wled-51-atlantica",
-  "displayName": "WLED Atlantica",
+  "displayName": "Atlantica",
   "stops": "0,001C70|50,2060FF|100,00F32D|150,0C5F52|200,19BE5F|255,28AA50"
 }

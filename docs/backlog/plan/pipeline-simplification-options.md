@@ -157,11 +157,67 @@ The current `SegmentRenderMode` enum (`Off`, `Effect`, `External`) is a render-p
 
 **Impact:** `SegmentRenderMode` is removed from `ConfiguredRenderSegmentState`, `RenderSegmentState`, the render command vocabulary, and the HTTP contract. The pipeline's per-segment eligibility check simplifies to: *does this segment have a scene assignment and is it enabled?* Mode-specific branching in the render loop collapses into the scene's resolved effect chain (which may be empty or no-op).
 
+#### B.6 — Render Command Vocabulary Simplification
+
+The current render command vocabulary has **13 command types**. Several of these exist solely because the control side can mutate individual configured-state properties in isolation. With assignment-based persistence, the unit of creative change is always *whole segment replaced via resolved scene*, which makes most per-property commands unnecessary.
+
+**Command reduction table:**
+
+| Current Command | Status in Option B | Rationale |
+|---|---|---|
+| `AddOutputRenderCommand` | **Keep** | Output topology is independent of scene assignments |
+| `DeleteOutputRenderCommand` | **Keep** | Same |
+| `AddSegmentRenderCommand` | **Keep — becomes the sole creative-intent command** | Scene resolution always produces a complete segment snapshot; this command already carries the full `ConfiguredRenderSegmentState` + optional topology |
+| `DeleteSegmentRenderCommand` | **Keep** | Segment removal is still a distinct topology event |
+| `SetGlobalLightStateRenderCommand` | **Keep** | Global power is not scene-scoped |
+| `SetGlobalBrightnessRenderCommand` | **Keep** | Global brightness is not scene-scoped |
+| `SetSegmentEnabledRenderCommand` | **Keep** | Enable/disable is a lightweight toggle that doesn't require full segment re-resolution |
+| `SetSegmentRenderModeRenderCommand` | **Remove** | `SegmentRenderMode` is eliminated; mode is implicit in the resolved scene |
+| `SetSegmentPaletteRenderCommand` | **Remove** | Palette is always resolved as part of the scene snapshot; no independent palette mutation path |
+| `SetSegmentEffectStageRenderCommand` | **Remove** | Effect stages are always resolved as part of the scene snapshot; no per-stage mutation path |
+| `DeleteSegmentEffectStageRenderCommand` | **Remove** | Same |
+| `SetSegmentDisplayRenderCommand` | **Keep** | External pixel data still arrives frame-by-frame from DDP/E1.31; `system:external` scene assignment opens the gate, but pixel pushes remain a separate command |
+
+**Result: 13 commands → 8 commands.** Five per-property segment mutation commands are absorbed by the existing `AddSegmentRenderCommand`, which already carries a full segment snapshot.
+
+**Impact on differential publishing:**
+
+Today, `RenderingManager::publishConfiguredSegmentChanges()` detects individual property changes (enabled, render mode, palette, effect stages) and emits the narrowest possible command for each. This diff logic is ~100 lines and is one of the more complex parts of command planning.
+
+With assignment-based persistence, scene apply always produces a full resolved segment snapshot. The differential publishing logic simplifies to:
+
+1. Segment added → `AddSegmentRenderCommand` (full snapshot, same as today).
+2. Segment removed → `DeleteSegmentRenderCommand`.
+3. Segment assignment changed (different scene or different parameter inputs) → `AddSegmentRenderCommand` (full snapshot replacement).
+4. Segment enabled/disabled → `SetSegmentEnabledRenderCommand` (lightweight toggle).
+
+Per-property diffing for palette, effect stages, and render mode disappears entirely. The planning code no longer needs to walk the effect-stage list looking for insertions, deletions, or parameter changes — it just sends a snapshot.
+
+**Sending larger state structures across the queue:**
+
+Because creative changes are no longer decomposed into many small per-property messages, each scene-apply mutation can cross the queue as a single `AddSegmentRenderCommand` carrying the complete resolved projection. This has several benefits:
+
+- **Atomicity:** The render side never observes a half-applied creative change (e.g. new palette but old effect stages). Today this is mitigated by batch-atomic publication, but the batch itself contains multiple dependent commands whose ordering matters. A single snapshot command eliminates intra-batch ordering concerns for creative changes.
+- **Simpler pipeline apply:** `RenderPipeline::applyCommand()` no longer needs the `setSegmentPalette()`, `setSegmentEffectStage()`, `deleteSegmentEffectStage()`, or `setSegmentRenderMode()` apply paths. The only creative-intent apply path is `addOrUpdateSegment()`, which already handles full segment construction.
+- **Reduced queue pressure:** A Scene apply to N segments produces N snapshot commands instead of up to N × (1 mode + 1 palette + M effect-stage) commands. For a 3-stage scene applied to 4 segments, the current worst case is ~20 commands; the new model sends 4.
+- **Payload size trade-off:** Individual snapshot commands are larger than individual property commands, but the total bytes crossing the queue per apply operation are comparable or smaller because there are fewer commands and no redundant segment-key repetition across per-property messages.
+
+**What stays message-driven:**
+
+The cross-core queue remains the synchronization boundary between Core 0 (control) and Core 1 (render). Commands are still enqueued as batches and drained at frame boundaries. The change is in *granularity*, not in the fundamental message-passing architecture:
+
+- Topology events (output add/delete, segment add/delete) remain individual commands.
+- Global light state remains individual commands.
+- External pixel pushes (`SetSegmentDisplayRenderCommand`) remain per-frame commands.
+- Creative-intent changes move from N per-property commands to 1 snapshot command per affected segment.
+
 ### Pros
 
 - Single source of truth: scene assignment, not a sprawling per-property record.
 - Persistence is smaller and more meaningful (scene ID + inputs vs. full resolved state).
 - Eliminates ~10 staging methods and their mirrored HTTP endpoints.
+- Reduces render command vocabulary from 13 to 8 types; removes ~100 lines of per-property differential publishing logic.
+- Scene apply produces one snapshot command per segment instead of N per-property commands, improving queue atomicity and reducing intra-batch ordering concerns.
 - Scene edits automatically propagate to all assigned segments on next apply or reboot.
 - Frontend contract is minimal and intent-driven by construction.
 
@@ -173,6 +229,7 @@ The current `SegmentRenderMode` enum (`Off`, `Effect`, `External`) is a render-p
 - Migration path required for existing `render-state.msgpack` documents.
 - `SegmentRenderMode` removal touches the render command vocabulary, `RenderSegmentState`, and pipeline eligibility logic in addition to the configured-state layer.
 - System scenes (`system:off`, `system:external`) add a small convention to the scene model that must be understood by the pipeline.
+- Individual snapshot commands are larger than individual property commands, though total queue traffic per apply is comparable or smaller.
 
 ### Estimated Scope
 
@@ -192,6 +249,8 @@ The current `SegmentRenderMode` enum (`Off`, `Effect`, `External`) is a render-p
 | Backend code change | Minimal | Significant |
 | Frontend simplification | High | High |
 | Persistence simplification | None | High |
+| Render command types | 13 (unchanged) | 8 (5 per-property commands removed) |
+| Command planning complexity | Unchanged | Simplified; no per-property diffing |
 | Scene propagation on edit | Manual re-apply | Automatic on resolution |
 | Risk | Low | Moderate |
 | `SegmentRenderMode` | Unchanged | Eliminated; replaced by system scenes |

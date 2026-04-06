@@ -2,6 +2,6 @@
   "schemaVersion": 1,
   "kind": "stopped-palette",
   "id": "wled-57-candy",
-  "displayName": "WLED Candy",
+  "displayName": "Candy",
   "stops": "0,E5E301|15,E36503|142,280150|198,11014F|255,00002D"
 }

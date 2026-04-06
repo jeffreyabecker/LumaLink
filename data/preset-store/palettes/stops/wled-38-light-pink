@@ -2,6 +2,6 @@
   "schemaVersion": 1,
   "kind": "stopped-palette",
   "id": "wled-38-light-pink",
-  "displayName": "WLED Light Pink",
+  "displayName": "Light Pink",
   "stops": "0,130227|25,1A042D|51,210634|76,443E7D|102,76BBF0|109,A3D7F7|114,D9F4FF|122,9F95DD|149,714EBC|183,80399B|255,92287B"
 }

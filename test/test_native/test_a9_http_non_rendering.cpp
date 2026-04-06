@@ -264,12 +264,29 @@ void test_http_catalog_scene_and_preset_routes_expose_expected_shapes()
     JsonArray homepageIds = homepagePutBody["paletteIds"].to<JsonArray>();
     homepageIds.add("custom-dawn");
     homepageIds.add("lw.rainbow");
+    homepageIds.add("lw.random-cycle");
     const HttpResponse homepagePut =
         captureResponse(ActiveFixture->catalogController().setHomepagePaletteIds(std::move(homepagePutBody)));
     TEST_ASSERT_EQUAL_INT(200, homepagePut.statusCode);
     JsonDocument homepagePutJson;
     JsonObjectConst homepagePutRoot = parseResponseRoot(homepagePut, homepagePutJson);
     TEST_ASSERT_EQUAL_STRING("custom-dawn", homepagePutRoot["paletteIds"][0] | "");
+    TEST_ASSERT_EQUAL_STRING("lw.rainbow", homepagePutRoot["paletteIds"][1] | "");
+    TEST_ASSERT_EQUAL_STRING("lw.random-cycle", homepagePutRoot["paletteIds"][2] | "");
+
+    JsonDocument homepageReorderBody;
+    JsonArray reorderedHomepageIds = homepageReorderBody["paletteIds"].to<JsonArray>();
+    reorderedHomepageIds.add("lw.random-cycle");
+    reorderedHomepageIds.add("custom-dawn");
+    reorderedHomepageIds.add("lw.rainbow");
+    const HttpResponse homepageReorder =
+        captureResponse(ActiveFixture->catalogController().setHomepagePaletteIds(std::move(homepageReorderBody)));
+    TEST_ASSERT_EQUAL_INT(200, homepageReorder.statusCode);
+    JsonDocument homepageReorderJson;
+    JsonObjectConst homepageReorderRoot = parseResponseRoot(homepageReorder, homepageReorderJson);
+    TEST_ASSERT_EQUAL_STRING("lw.random-cycle", homepageReorderRoot["paletteIds"][0] | "");
+    TEST_ASSERT_EQUAL_STRING("custom-dawn", homepageReorderRoot["paletteIds"][1] | "");
+    TEST_ASSERT_EQUAL_STRING("lw.rainbow", homepageReorderRoot["paletteIds"][2] | "");
 
     const HttpResponse paletteRemove =
         captureResponse(ActiveFixture->catalogController().removeStoppedPalette("custom-dawn"));
@@ -432,6 +449,7 @@ void test_http_palette_library_routes_reload_persisted_state_across_app_restart(
 
         JsonDocument homepageBody;
         JsonArray homepageIds = homepageBody["paletteIds"].to<JsonArray>();
+        homepageIds.add("lw.random-cycle");
         homepageIds.add("custom-dawn");
         homepageIds.add("lw.rainbow");
         const HttpResponse homepagePut =
@@ -458,8 +476,9 @@ void test_http_palette_library_routes_reload_persisted_state_across_app_restart(
         TEST_ASSERT_EQUAL_INT(200, homepageGet.statusCode);
         JsonDocument homepageGetJson;
         JsonObjectConst homepageGetRoot = parseResponseRoot(homepageGet, homepageGetJson);
-        TEST_ASSERT_EQUAL_STRING("custom-dawn", homepageGetRoot["paletteIds"][0] | "");
-        TEST_ASSERT_EQUAL_STRING("lw.rainbow", homepageGetRoot["paletteIds"][1] | "");
+        TEST_ASSERT_EQUAL_STRING("lw.random-cycle", homepageGetRoot["paletteIds"][0] | "");
+        TEST_ASSERT_EQUAL_STRING("custom-dawn", homepageGetRoot["paletteIds"][1] | "");
+        TEST_ASSERT_EQUAL_STRING("lw.rainbow", homepageGetRoot["paletteIds"][2] | "");
 
         const HttpResponse libraryList = captureResponse(reloadedCatalogController.listStoppedPalettes());
         TEST_ASSERT_EQUAL_INT(200, libraryList.statusCode);

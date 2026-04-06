@@ -1,0 +1,8 @@
+{
+  "$schema": "../../docs/schemas/module.schema.json",
+  "name": "palette_management",
+  "displayName": "Palette Management",
+  "description": "Browser-side palettes management tool routes and UI.",
+  "rank": 80,
+  "dependencies": ["web_frontend"]
+}

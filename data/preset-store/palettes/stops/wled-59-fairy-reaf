@@ -2,6 +2,6 @@
   "schemaVersion": 1,
   "kind": "stopped-palette",
   "id": "wled-59-fairy-reaf",
-  "displayName": "WLED Fairy Reaf",
+  "displayName": "Fairy Reaf",
   "stops": "0,B80180|160,01C1B6|219,99E3BE|255,FFFFFF"
 }

@@ -1,0 +1,89 @@
+# Rendering Scene Facade Backlog
+
+Purpose: sequence the low-risk facade refactor that makes Scenes the primary frontend-facing render-intent contract while keeping the current backend render-state and staging internals largely intact.
+
+Status legend:
+- `todo`: not started
+- `doing`: active
+- `done`: completed
+- `blocked`: waiting on dependency
+- `deferred`: intentionally postponed
+
+## Implementation Status
+
+Current status: not started.
+
+## Scope
+
+This backlog covers:
+- making Scene apply the primary creative-control workflow for browser clients
+- reducing the frontend-facing segment render-state API surface
+- moving granular segment render-state mutation endpoints behind an internal-only contract boundary
+- simplifying browser segment-management state so it no longer models palette/effect/render-mode editing
+- preserving current `RenderingManager`, `ConfiguredRenderStateStore`, and `render-state.msgpack` internals
+
+## Non-Goals
+
+- redesigning persisted render-state shape
+- removing `ConfiguredRenderSegmentState`
+- removing `SegmentRenderMode`
+- replacing the current render command vocabulary
+- changing render-loop behavior or render-pipeline ownership
+- introducing shipped default Scenes or presets
+
+## Architectural Rules
+
+- Keep `SceneManager` as the persisted owner of Scene definitions and homepage Scene curation.
+- Keep `RenderingManager` as the owner of committed configured render state during this phase.
+- Treat granular segment render-state mutation APIs as firmware-internal after the facade lands.
+- Frontend settings pages should operate on intent-level concepts first: topology, activation, and Scene assignment.
+- Do not widen browser-side draft state when Scene apply can express the mutation more directly.
+
+## Work Phases
+
+## Phase 1 - Contract and Ownership Alignment
+
+| ID | Status | Task | Depends On | Definition of Done |
+|---|---|---|---|---|
+| FACADE-01 | todo | Confirm the facade target contract against `docs/backlog/plan/pipeline-simplification-options.md` and `docs/usage/app-state-ownership.md` | none | The backlog and ownership notes agree that Scene apply is the primary frontend creative-control contract while configured render state remains manager-owned backend truth |
+| FACADE-02 | todo | Define the frontend-supported render API surface as `segments/overview`, `segment-state enabled`, `Scene apply`, and read-only segment-state queries | FACADE-01 | A stable list of public endpoints is documented and all displaced granular endpoints are identified as internal-only |
+| FACADE-03 | todo | Define the internal-only status of granular segment-state mutation endpoints for palette, effect stages, render mode, and display | FACADE-02 | Firmware-only endpoints have a documented routing or visibility rule and no frontend page depends on them |
+
+## Phase 2 - Firmware HTTP Facade
+
+| ID | Status | Task | Depends On | Definition of Done |
+|---|---|---|---|---|
+| FACADE-04 | todo | Add or finalize the primary Scene-apply HTTP endpoint for multi-segment apply with abstract parameter inputs | FACADE-03 | Browser clients can apply one Scene to one or more target segments without calling per-property render-state endpoints |
+| FACADE-05 | todo | Gate granular render-state mutation handlers behind an internal-only route prefix or equivalent non-public contract boundary | FACADE-03 | Existing advanced handlers remain available for diagnostics and tooling but are no longer part of the supported browser contract |
+| FACADE-06 | todo | Preserve read-only configured render-state queries for diagnostics and advanced inspection | FACADE-05 | Current state remains observable without implying that the frontend should mutate it directly |
+| FACADE-07 | todo | Add controller and contract tests proving Scene apply is sufficient for browser-side creative assignment workflows | FACADE-04, FACADE-06 | Tests cover successful Scene apply, validation failures, and read-after-write visibility |
+
+## Phase 3 - Frontend Simplification
+
+| ID | Status | Task | Depends On | Definition of Done |
+|---|---|---|---|---|
+| FACADE-08 | todo | Update browser render-intent flows to use Scene apply instead of granular palette/effect/render-mode mutation calls | FACADE-04 | Frontend creative assignment code calls the Scene-apply contract only |
+| FACADE-09 | todo | Simplify the segment-management composable and page state to model topology, activation, and Scene assignment rather than property-level render-state edits | FACADE-08 | The browser no longer holds local state for palette source, effect stages, or render mode on settings pages |
+| FACADE-10 | todo | Remove or isolate generated-client operations that remain firmware-internal after the facade change | FACADE-05, FACADE-08 | The browser-facing API client surface reflects the supported contract and internal-only operations are no longer part of normal page workflows |
+| FACADE-11 | todo | Add browser tests covering Scene apply, activation toggles, and segment overview refresh flows | FACADE-09, FACADE-10 | Frontend tests prove the simplified intent-driven workflows and no page requires granular mutation endpoints |
+
+## Phase 4 - Documentation and Validation
+
+| ID | Status | Task | Depends On | Definition of Done |
+|---|---|---|---|---|
+| FACADE-12 | todo | Update `docs/usage/app-state-ownership.md` to describe the facade boundary clearly: frontend uses Scene apply, backend still owns granular configured render state | FACADE-09 | Ownership notes accurately describe the supported frontend contract and retained backend internals |
+| FACADE-13 | todo | Update relevant web or contract guidance docs to remove any expectation of browser-driven per-property render-state editing | FACADE-09 | Documentation matches the simplified frontend responsibilities |
+| FACADE-14 | todo | Run native and frontend validation covering Scene apply, activation toggles, and regression-free existing render-state persistence | FACADE-07, FACADE-11, FACADE-12 | Tests and smoke flows confirm the facade change did not alter persisted configured render behavior |
+
+## Sequencing Notes
+
+- Land the contract boundary before simplifying browser state so frontend work has a stable target.
+- Keep backward-compatible firmware internals until all browser workflows are off the granular mutation surface.
+- Prefer route or handler gating over deleting advanced endpoints immediately.
+- Treat this backlog as the prerequisite baseline for the deeper persistence rewrite in `004-scene-assignment-render-state-refactor-backlog.md`.
+
+## Source References
+
+- [../plan/pipeline-simplification-options.md](../plan/pipeline-simplification-options.md)
+- [../../usage/app-state-ownership.md](../../usage/app-state-ownership.md)
+- [../../usage/render-runtime-rewrite-boundary.md](../../usage/render-runtime-rewrite-boundary.md)

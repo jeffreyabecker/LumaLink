@@ -2,6 +2,6 @@
   "schemaVersion": 1,
   "kind": "stopped-palette",
   "id": "wled-32-grintage",
-  "displayName": "WLED Grintage",
+  "displayName": "Grintage",
   "stops": "0,020101|53,120100|104,451D01|153,A7870A|255,2E3804"
 }

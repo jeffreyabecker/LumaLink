@@ -2,6 +2,6 @@
   "schemaVersion": 1,
   "kind": "stopped-palette",
   "id": "wled-17-yellowout",
-  "displayName": "WLED Yellowout",
+  "displayName": "Yellowout",
   "stops": "0,BC8701|255,2E0701"
 }

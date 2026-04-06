@@ -38,6 +38,14 @@
       "targets": {
         "include": ["pico2w", "native_app"]
       }
+    },
+    {
+      "name": "palette_management",
+      "path": "modules/palette_management",
+      "enabled": true,
+      "targets": {
+        "include": ["pico2w", "native_app"]
+      }
     }
   ]
 }

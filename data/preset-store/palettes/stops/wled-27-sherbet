@@ -2,6 +2,6 @@
   "schemaVersion": 1,
   "kind": "stopped-palette",
   "id": "wled-27-sherbet",
-  "displayName": "WLED Sherbet",
+  "displayName": "Sherbet",
   "stops": "0,FF2104|43,FF4419|86,FF0719|127,FF5267|170,FFFFF2|209,2AFF16|255,57FF41"
 }
