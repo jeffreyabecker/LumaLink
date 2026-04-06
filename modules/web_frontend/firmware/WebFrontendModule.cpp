@@ -1,5 +1,6 @@
 #include "modules/web_frontend/firmware/WebFrontendModule.h"
 
+#include <optional>
 #include <string>
 #include <string_view>
 
@@ -15,6 +16,12 @@ constexpr uint16_t WebFrontendModuleRank = 12;
 
 bool shouldServeSpaFallback(std::string_view requestPath)
 {
+    const std::size_t queryIndex = requestPath.find('?');
+    if (queryIndex != std::string_view::npos)
+    {
+        requestPath = requestPath.substr(0, queryIndex);
+    }
+
     if (requestPath.empty() || requestPath == "/")
     {
         return true;
@@ -88,22 +95,23 @@ bool WebFrontendModule::configureStaticServing()
         return false;
     }
 
-    webServer->use(HttpServerAdvanced::StaticFiles(*filesystem_,
-                                                   [](HttpServerAdvanced::StaticFilesBuilder& builder)
-                                                   {
-                                                       builder.setRequestPathPrefixes("/", "/api/");
-                                                       builder.setFilesystemContentRoot("/www");
-                                                       builder.setPathMapper(
-                                                           [](std::string_view requestPath)
-                                                           {
-                                                               if (shouldServeSpaFallback(requestPath))
-                                                               {
-                                                                   return std::string("/index.html");
-                                                               }
+    webServer->use(HttpServerAdvanced::StaticFiles(
+        *filesystem_,
+        [](HttpServerAdvanced::StaticFilesBuilder& builder)
+        {
+            builder.setRequestPathPrefixes("/", "/api/");
+            builder.setFilesystemContentRoot("/www");
+            builder.onNotFound(
+                [](HttpServerAdvanced::core::HttpRequestContext& context) -> std::optional<std::string>
+                {
+                    if (shouldServeSpaFallback(context.urlView()))
+                    {
+                        return std::string("/index.html");
+                    }
 
-                                                               return std::string(requestPath);
-                                                           });
-                                                   }));
+                    return std::nullopt;
+                });
+        }));
 
     return true;
 }

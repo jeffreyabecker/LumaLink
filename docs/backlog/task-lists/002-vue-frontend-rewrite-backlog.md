@@ -11,7 +11,7 @@ Status legend:
 
 ## Implementation Status
 
-Current status: Phase 0 complete. Phase 1A complete. Phase 1B complete. Phase 1C complete. Phase 2 complete. Phase 3A ready.
+Current status: Phase 0 complete. Phase 1A complete. Phase 1B complete. Phase 1C complete. Phase 2 complete. Phase 3A implementation complete; manual smoke pending.
 
 ## Scope
 
@@ -131,13 +131,13 @@ This backlog supersedes the following task lists whose scope is now subsumed by 
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| VUE-070 | todo | Implement `modules/web_frontend/web/composables/useOutputs.ts`: reactive refs for `outputs`, `capabilities`, `hardware`, `status`, `error`, `selectedKey`, `draft`, `draftMode`; computed `selectedOutput`; async `load()` (parallel fetch `getRenderingOutputs`, `getRenderingOutputCapabilities`, `getSystemHardware`); `save()`, `remove(key)`, `select(key)`, `startCreate()`, `discard()`, `patchDraft(patch)` | VUE-064, VUE-065 | Composable loads data, manages selection/draft lifecycle, round-trips mutations |
-| VUE-071 | todo | Implement `modules/web_frontend/web/pages/OutputsPage/OutputList.vue`: props `outputs`, `selectedKey`; emits `select`, `create`; card per output showing title, type + length, summary, availability chip; selected card highlighted; "Add Output" button | VUE-060, VUE-061 | List renders output cards; selection emits; add button emits |
-| VUE-072 | todo | Implement `modules/web_frontend/web/pages/OutputsPage/OutputEditor.vue`: props `draft`, `mode`, `capabilities`, `hardware`; emits `patch`, `save`, `delete`, `discard`; title input, key field (readonly in edit), type dropdown from capabilities, length input; **dynamic schema fields** regenerated from selected capability's JSON Schema when type changes (text, number, select, checkbox, textarea); state badge (DraftBadge); availability chip; action group (Save, Reset, Delete); validation (required fields, length > 0); type change resets dynamic fields to defaults | VUE-062, VUE-063, VUE-070 | Editor renders all fields; dynamic fields regenerate on type change; validation prevents invalid save; actions emit correctly |
-| VUE-073 | todo | Implement `modules/web_frontend/web/pages/OutputsPage.vue`: `PrimaryDetailLayout` with `OutputList` in primary, `OutputEditor` or `EmptyState` in detail; wires `useOutputs` composable; `onMounted(() => load())` | VUE-070, VUE-071, VUE-072 | Page renders list + editor; full CRUD flow works |
-| VUE-074 | todo | Create `modules/web_frontend/web/routes.ts` route contribution for Outputs: path `/settings/outputs`, meta (`pageId: settings.outputs`, `navRoot: root.settings`, `navLabel: Outputs`, `navOrder: 20`, `title: PicoLED — Outputs`), lazy component import of `OutputsPage.vue` | VUE-073, VUE-022 | Route discoverable by `gen_web_routes.py`; navigating to `/settings/outputs` renders Outputs page inside shell |
-| VUE-075 | todo | Unit tests for `useOutputs` composable | VUE-070 | Tests pass with mocked API; load/save/delete/select/create/discard flows verified |
-| VUE-076 | todo | Component tests for `OutputList`, `OutputEditor`, `OutputsPage` | VUE-073 | Tests pass; rendered output correct; event flows verified |
+| VUE-070 | done | Implement `modules/web_frontend/web/composables/useOutputs.ts`: reactive refs for `outputs`, `capabilities`, `hardware`, `status`, `error`, `selectedKey`, `draft`, `draftMode`; computed `selectedOutput`; async `load()` (parallel fetch `getRenderingOutputs`, `getRenderingOutputCapabilities`, `getSystemHardware`); `save()`, `remove(key)`, `select(key)`, `startCreate()`, `discard()`, `patchDraft(patch)` | VUE-064, VUE-065 | Composable loads data, manages selection/draft lifecycle, round-trips mutations |
+| VUE-071 | done | Implement `modules/web_frontend/web/pages/OutputsPage/OutputList.vue`: props `outputs`, `selectedKey`; emits `select`, `create`; card per output showing title, type + length, summary, availability chip; selected card highlighted; "Add Output" button | VUE-060, VUE-061 | List renders output cards; selection emits; add button emits |
+| VUE-072 | done | Implement `modules/web_frontend/web/pages/OutputsPage/OutputEditor.vue`: props `draft`, `mode`, `capabilities`, `hardware`; emits `patch`, `save`, `delete`, `discard`; title input, key field (readonly in edit), type dropdown from capabilities, length input; **dynamic schema fields** regenerated from selected capability's JSON Schema when type changes (text, number, select, checkbox, textarea); state badge (DraftBadge); availability chip; action group (Save, Reset, Delete); validation (required fields, length > 0); type change resets dynamic fields to defaults | VUE-062, VUE-063, VUE-070 | Editor renders all fields; dynamic fields regenerate on type change; validation prevents invalid save; actions emit correctly |
+| VUE-073 | done | Implement `modules/web_frontend/web/pages/OutputsPage.vue`: `PrimaryDetailLayout` with `OutputList` in primary, `OutputEditor` or `EmptyState` in detail; wires `useOutputs` composable; `onMounted(() => load())` | VUE-070, VUE-071, VUE-072 | Page renders list + editor; full CRUD flow works |
+| VUE-074 | done | Create `modules/web_frontend/web/routes.ts` route contribution for Outputs: path `/settings/outputs`, meta (`pageId: settings.outputs`, `navRoot: root.settings`, `navLabel: Outputs`, `navOrder: 20`, `title: PicoLED — Outputs`), lazy component import of `OutputsPage.vue` | VUE-073, VUE-022 | Route discoverable by `gen_web_routes.py`; navigating to `/settings/outputs` renders Outputs page inside shell |
+| VUE-075 | done | Unit tests for `useOutputs` composable | VUE-070 | Tests pass with mocked API; load/save/delete/select/create/discard flows verified |
+| VUE-076 | done | Component tests for `OutputList`, `OutputEditor`, `OutputsPage` | VUE-073 | Tests pass; rendered output correct; event flows verified |
 | VUE-077 | todo | Manual smoke test: Outputs page loads, lists outputs, CRUD operations work against running device/native app | VUE-074 | All R4 requirements verified |
 
 ### 3B — Segments Page
@@ -196,8 +196,8 @@ This backlog supersedes the following task lists whose scope is now subsumed by 
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| VUE-115 | todo | Implement `web/src/shell/pages/SettingsOverview.vue`: shell-owned landing page at `/settings`; dynamically lists all module-contributed `root.settings` routes from the router table sorted by `navOrder`; card grid layout with `<router-link>` per sub-page; empty state when no settings sub-pages exist | VUE-049 | Settings overview renders card grid linking to all settings sub-pages; updates automatically when modules add new settings routes |
-| VUE-116 | todo | Register `/settings` route in `web/src/router/index.ts` as a shell-owned route (not via module route contribution pipeline): `{ path: '/settings', component: SettingsOverview, meta: { pageId: 'settings', navRoot: 'root.settings', navLabel: 'Settings', navOrder: 10 } }` | VUE-115 | Settings landing page always present regardless of module selection; navigating to `/settings` renders the overview |
+| VUE-115 | done | Implement `web/src/shell/pages/SettingsOverview.vue`: shell-owned landing page at `/settings`; dynamically lists all module-contributed `root.settings` routes from the router table sorted by `navOrder`; card grid layout with `<router-link>` per sub-page; empty state when no settings sub-pages exist | VUE-049 | Settings overview renders card grid linking to all settings sub-pages; updates automatically when modules add new settings routes |
+| VUE-116 | done | Register `/settings` route in `web/src/router/index.ts` as a shell-owned route (not via module route contribution pipeline): `{ path: '/settings', component: SettingsOverview, meta: { pageId: 'settings', navRoot: 'root.settings', navLabel: 'Settings', navOrder: 10 } }` | VUE-115 | Settings landing page always present regardless of module selection; navigating to `/settings` renders the overview |
 
 ### 4C — Render Stream Tool
 

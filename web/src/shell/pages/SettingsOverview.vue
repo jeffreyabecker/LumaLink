@@ -3,10 +3,11 @@ import { computed } from 'vue';
 import { RouterLink } from 'vue-router';
 
 import EmptyState from '@src/components/EmptyState.vue';
-import { entries, getEntryHref } from '@shell/navigation';
+import { router } from '@src/router';
+import { createRouteNavigationEntries, getEntryHref } from '@shell/navigation';
 
-const settingsEntries = computed(() => entries
-    .filter((entry) => entry.parentId === 'root.settings')
+const settingsEntries = computed(() => createRouteNavigationEntries(router.getRoutes())
+  .filter((entry) => entry.parentId === 'root.settings' && entry.id !== 'settings')
     .sort((left, right) => left.order - right.order));
 </script>
 

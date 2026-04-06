@@ -19,8 +19,12 @@
     "baseUrl": ".",
     "types": ["vite/client", "node"],
     "paths": {
+      "@vue/test-utils": ["node_modules/@vue/test-utils"],
       "@src/*": ["src/*"],
-      "@shell/*": ["src/shell/*"]
+      "@shell/*": ["src/shell/*"],
+      "@modules/*": ["../modules/*/web"],
+      "vitest": ["node_modules/vitest"],
+      "vue": ["node_modules/vue"]
     }
   },
   "include": [
@@ -28,7 +32,9 @@
     "src/vite-env.d.ts",
     "src/entries/**/*.ts",
     "src/**/*.test.ts",
+    "src/**/*.ts",
     "src/**/*.vue",
+    "../modules/web_frontend/web/**/*.ts",
     "../modules/*/web/**/*.vue"
   ]
 }

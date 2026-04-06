@@ -3,7 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import vue from '@vitejs/plugin-vue';
-import { defineConfig } from 'vite';
+import { defineConfig } from 'vitest/config';
 import type { OutputAsset, OutputChunk } from 'rollup';
 
 const webRoot = path.dirname(fileURLToPath(import.meta.url));
@@ -220,5 +220,11 @@ export default defineConfig({
         ws: true,
       }
     }
+  },
+  test: {
+    include: [
+      'src/**/*.test.ts',
+      '../modules/*/web/**/*.test.ts',
+    ],
   }
 });

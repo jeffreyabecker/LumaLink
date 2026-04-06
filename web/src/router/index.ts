@@ -1,5 +1,6 @@
 import { createMemoryHistory, createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router';
 
+import { routes as webFrontendRoutes } from '../../../modules/web_frontend/web/routes';
 import HomePage from '@src/pages/HomePage.vue';
 import SettingsOverview from '@shell/pages/SettingsOverview.vue';
 
@@ -26,6 +27,7 @@ const routes: RouteRecordRaw[] = [
             title: 'PicoLED - Settings',
         },
     },
+    ...webFrontendRoutes,
 ];
 
 function createHistory()

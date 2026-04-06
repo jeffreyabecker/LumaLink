@@ -1,4 +1,5 @@
 import navigationManifest from '../../build-generated/navigation.generated.json';
+import type { RouteRecordNormalized } from 'vue-router';
 
 export interface ShellNavigationRoot
 {
@@ -18,6 +19,15 @@ export interface ShellNavigationEntry
     order: number;
     sourceModule: string;
     sourcePath: string;
+    path?: string;
+}
+
+interface RouteNavigationMeta
+{
+    pageId?: unknown;
+    navRoot?: unknown;
+    navLabel?: unknown;
+    navOrder?: unknown;
 }
 
 export interface PageIdentity
@@ -60,6 +70,11 @@ export function getEntryById(entryId: string)
 
 export function getEntryHref(entry: ShellNavigationEntry)
 {
+    if (typeof entry.path === 'string' && entry.path.length > 0)
+    {
+        return entry.path;
+    }
+
     const normalizedSourcePath = entry.sourcePath.replace(/\\/g, '/');
     const webRootMarker = '/web/';
     const markerIndex = normalizedSourcePath.indexOf(webRootMarker);
@@ -96,4 +111,35 @@ export function getCurrentPageIdentity(documentRef: Document | null = typeof doc
         currentPage: readMetaContent('picoled:current-page', documentRef),
         navRoot: readMetaContent('picoled:nav-root', documentRef),
     };
+}
+
+export function createRouteNavigationEntries(routes: ReadonlyArray<RouteRecordNormalized>)
+{
+    const routeEntries = routes
+        .map((route) => {
+            const meta = (route.meta ?? {}) as RouteNavigationMeta;
+            const pageId = typeof meta.pageId === 'string' ? meta.pageId : '';
+            const navRoot = typeof meta.navRoot === 'string' ? meta.navRoot : '';
+            const navLabel = typeof meta.navLabel === 'string' ? meta.navLabel : '';
+            const navOrder = typeof meta.navOrder === 'number' ? meta.navOrder : Number(meta.navOrder ?? Number.NaN);
+
+            if (!pageId || !navRoot || !navLabel || Number.isNaN(navOrder))
+            {
+                return null;
+            }
+
+            return {
+                id: pageId,
+                label: navLabel,
+                parentId: navRoot,
+                order: navOrder,
+                sourceModule: 'router',
+                sourcePath: route.path,
+                path: route.path,
+            } satisfies ShellNavigationEntry;
+        });
+
+    return routeEntries
+        .filter((entry): entry is NonNullable<typeof entry> => entry !== null)
+        .sort((left, right) => left.order - right.order || left.id.localeCompare(right.id));
 }

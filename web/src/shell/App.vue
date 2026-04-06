@@ -6,7 +6,7 @@ import AppHeader from '@shell/components/AppHeader.vue';
 import ControlStrip from '@shell/components/ControlStrip.vue';
 import MobileDock from '@shell/components/MobileDock.vue';
 import {
-  getEntriesForRoot,
+  createRouteNavigationEntries,
   getRootById,
   roots,
 } from '@shell/navigation';
@@ -31,7 +31,8 @@ const resolvedRoute = computed(() => {
 });
 
 const currentRoot = computed(() => getRootById(shellState.navRoot.value || String(resolvedRoute.value.meta.navRoot ?? '')));
-const currentEntries = computed(() => getEntriesForRoot(shellState.navRoot.value || String(resolvedRoute.value.meta.navRoot ?? '')));
+const routeEntries = computed(() => createRouteNavigationEntries(router.getRoutes()));
+const currentEntries = computed(() => routeEntries.value.filter((entry) => entry.parentId === (shellState.navRoot.value || String(resolvedRoute.value.meta.navRoot ?? ''))));
 const navigationRoots = computed(() => [...roots].sort((left, right) => left.order - right.order));
 const pageTitle = computed(() => String(resolvedRoute.value.meta.navLabel ?? currentRoot.value?.label ?? 'PicoLED'));
 const authorityLabel = computed(() => shellState.overrideVisible.value ? shellState.overrideSummary.value : 'Local control');
