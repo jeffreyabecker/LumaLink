@@ -46,11 +46,11 @@ using core::HttpStatus;
 using handlers::GetRequest;
 using handlers::HandlerResult;
 using handlers::IHttpHandler;
-#if HTTPSERVER_ADVANCED_ENABLE_ARDUINO_JSON == 1
+#if LUMALINK_HTTP_ENABLE_ARDUINO_JSON == 1
 using handlers::Json;
 #endif
 
-#if HTTPSERVER_ADVANCED_ENABLE_ARDUINO_JSON == 1
+#if LUMALINK_HTTP_ENABLE_ARDUINO_JSON == 1
 using response::JsonResponse;
 #endif
 using response::StringResponse;
