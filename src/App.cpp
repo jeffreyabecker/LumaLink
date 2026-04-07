@@ -31,7 +31,7 @@ App::App(const AppDependencies& dependencies)
     : logger_(&dependencies.logger), filesystem_(&dependencies.filesystem),
       runtimeControl_(dependencies.runtimeControl), httpListenPort_(dependencies.httpListenPort),
       configurationManager_(dependencies.filesystem, dependencies.configPath), hardwareManager_(configurationManager_),
-      paletteManager_(dependencies.filesystem), sceneManager_(configurationManager_),
+      paletteManager_(configurationManager_), sceneManager_(configurationManager_),
       presetValueStore_(dependencies.filesystem), effectManager_(), renderingManager_(configurationManager_),
       sceneApplicationService_(sceneManager_, effectManager_, renderingManager_, dependencies.runtimeControl),
       systemControlService_(renderingManager_, hardwareManager_, dependencies.runtimeControl), outputFactory_(logger_),

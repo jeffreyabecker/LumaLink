@@ -9,7 +9,7 @@
 #include <string>
 #include <unordered_set>
 
-#include <LumaLinkPlatform.h>
+#include "kernel/ConfigurationManager.h"
 #include "render/PaletteDomainCompat.h"
 #include "colors/palette/Generators.h"
 #include "colors/palette/Sampling.h"
@@ -67,11 +67,6 @@ static constexpr std::string_view HomepageCurationDocument = "palettes/curation/
     }
 
     return true;
-}
-
-[[nodiscard]] bool isPathSeparator(const char value)
-{
-    return value == '/' || value == '\\';
 }
 
 [[nodiscard]] RuntimePaletteHandle buildStopPalette(const std::string_view stops)
@@ -237,8 +232,7 @@ void sortPalettes(std::vector<PaletteCatalogEntry>& palettes)
 
 PaletteCatalogStore::PaletteCatalogStore() = default;
 
-PaletteCatalogStore::PaletteCatalogStore(lumalink::platform::filesystem::IFileSystem& filesystem)
-    : filesystem_(&filesystem)
+PaletteCatalogStore::PaletteCatalogStore(ConfigurationManager& configManager) : configManager_(&configManager)
 {
 }
 
@@ -269,10 +263,9 @@ bool PaletteCatalogStore::begin()
         return false;
     }
 
-    if (filesystem_ != nullptr)
+    if (configManager_ != nullptr)
     {
-        if (!ensureDirectory(PaletteLibraryRoot) || !ensureDirectory(StoppedPaletteRoot) ||
-            !ensureDirectory(PaletteCurationRoot) || !loadStoppedPalettes() || !loadHomepageCuration())
+        if (!loadStoppedPalettes() || !loadHomepageCuration())
         {
             return false;
         }
@@ -341,7 +334,7 @@ uint64_t PaletteCatalogStore::libraryVersion() const
 std::vector<StoppedPaletteRecord> PaletteCatalogStore::stoppedPalettes() const
 {
     std::vector<StoppedPaletteRecord> records;
-    if (filesystem_ == nullptr)
+    if (configManager_ == nullptr)
     {
         return records;
     }
@@ -434,7 +427,7 @@ bool PaletteCatalogStore::registerPalette(std::string id, std::string displayNam
 
 bool PaletteCatalogStore::upsertStoppedPalette(std::string id, std::string displayName, std::string stops)
 {
-    if (!initialized_ || filesystem_ == nullptr)
+    if (!initialized_ || configManager_ == nullptr)
     {
         return false;
     }
@@ -488,7 +481,7 @@ bool PaletteCatalogStore::upsertStoppedPalette(std::string id, std::string displ
 
 bool PaletteCatalogStore::removeStoppedPalette(const std::string_view paletteId)
 {
-    if (!initialized_ || filesystem_ == nullptr)
+    if (!initialized_ || configManager_ == nullptr)
     {
         return false;
     }
@@ -522,7 +515,7 @@ bool PaletteCatalogStore::removeStoppedPalette(const std::string_view paletteId)
 
 bool PaletteCatalogStore::setHomepagePaletteIds(std::vector<std::string> paletteIds)
 {
-    if (!initialized_ || filesystem_ == nullptr)
+    if (!initialized_ || configManager_ == nullptr)
     {
         return false;
     }
@@ -583,64 +576,10 @@ std::optional<std::string> PaletteCatalogStore::validateStoppedPaletteStops(cons
     return std::nullopt;
 }
 
-std::string PaletteCatalogStore::normalizePath(std::string_view path)
-{
-    std::string normalized(path.begin(), path.end());
-    std::replace(normalized.begin(), normalized.end(), '\\', '/');
-    return normalized;
-}
-
-std::string PaletteCatalogStore::relativeListedPath(std::string_view rootPath, std::string_view entryPath)
-{
-    std::string normalizedRoot = normalizePath(rootPath);
-    while (!normalizedRoot.empty() && normalizedRoot.back() == '/')
-    {
-        normalizedRoot.pop_back();
-    }
-
-    std::string normalizedEntry = normalizePath(entryPath);
-    if (!normalizedRoot.empty())
-    {
-        std::size_t rootIndex = std::string::npos;
-        std::size_t searchIndex = 0;
-        while (true)
-        {
-            const std::size_t candidateIndex = normalizedEntry.find(normalizedRoot, searchIndex);
-            if (candidateIndex == std::string::npos)
-            {
-                break;
-            }
-
-            const std::size_t candidateEnd = candidateIndex + normalizedRoot.size();
-            const bool beforeBoundary = candidateIndex == 0 || normalizedEntry[candidateIndex - 1] == '/';
-            const bool afterBoundary = candidateEnd == normalizedEntry.size() || normalizedEntry[candidateEnd] == '/';
-            if (beforeBoundary && afterBoundary)
-            {
-                rootIndex = candidateIndex;
-                break;
-            }
-
-            searchIndex = candidateIndex + 1;
-        }
-
-        if (rootIndex != std::string::npos)
-        {
-            normalizedEntry.erase(0, rootIndex + normalizedRoot.size());
-        }
-
-        while (!normalizedEntry.empty() && normalizedEntry.front() == '/')
-        {
-            normalizedEntry.erase(normalizedEntry.begin());
-        }
-    }
-
-    return normalizedEntry;
-}
-
 std::string PaletteCatalogStore::documentPathFor(std::string_view rootPath, std::string_view key)
 {
     std::string documentKey(rootPath.begin(), rootPath.end());
-    while (!documentKey.empty() && isPathSeparator(documentKey.back()))
+    while (!documentKey.empty() && documentKey.back() == '/')
     {
         documentKey.pop_back();
     }
@@ -658,220 +597,55 @@ std::string PaletteCatalogStore::documentPathFor(std::string_view rootPath, std:
     return documentKey;
 }
 
-bool PaletteCatalogStore::ensureDirectory(std::string_view directoryPath) const
-{
-    if (filesystem_ == nullptr)
-    {
-        return false;
-    }
-
-    const std::string normalizedPath = normalizePath(directoryPath);
-    if (normalizedPath.empty() || filesystem_->exists(normalizedPath.c_str()))
-    {
-        return true;
-    }
-
-    std::string currentPath;
-    std::size_t index = 0;
-    if (normalizedPath.size() >= 2 && normalizedPath[1] == ':')
-    {
-        currentPath = normalizedPath.substr(0, 2);
-        index = 2;
-        if (index < normalizedPath.size() && isPathSeparator(normalizedPath[index]))
-        {
-            currentPath.push_back(normalizedPath[index]);
-            ++index;
-        }
-    }
-    else if (!normalizedPath.empty() && isPathSeparator(normalizedPath.front()))
-    {
-        currentPath = "/";
-        index = 1;
-    }
-
-    while (index <= normalizedPath.size())
-    {
-        const std::size_t separatorIndex = normalizedPath.find('/', index);
-        const std::size_t segmentEnd = separatorIndex == std::string::npos ? normalizedPath.size() : separatorIndex;
-        const std::string_view segment(normalizedPath.data() + index, segmentEnd - index);
-        if (!segment.empty())
-        {
-            if (!currentPath.empty() && currentPath.back() != '/')
-            {
-                currentPath.push_back('/');
-            }
-
-            currentPath.append(segment.begin(), segment.end());
-            if (!filesystem_->exists(currentPath.c_str()) && !filesystem_->mkdir(currentPath.c_str()))
-            {
-                return false;
-            }
-        }
-
-        if (separatorIndex == std::string::npos)
-        {
-            break;
-        }
-
-        index = separatorIndex + 1;
-    }
-
-    return true;
-}
-
-bool PaletteCatalogStore::ensureParentDirectory(std::string_view filePath) const
-{
-    const std::string normalizedPath = normalizePath(filePath);
-    const std::string::size_type separatorIndex = normalizedPath.find_last_of('/');
-    if (separatorIndex == std::string::npos)
-    {
-        return true;
-    }
-
-    return ensureDirectory(normalizedPath.substr(0, separatorIndex));
-}
-
 std::vector<std::string> PaletteCatalogStore::listDocumentKeys(std::string_view rootPath) const
 {
-    std::vector<std::string> keys;
-    if (filesystem_ == nullptr)
-    {
-        return keys;
-    }
-
-    const std::string root = documentPathFor(rootPath, {});
-    if (!filesystem_->exists(root.c_str()))
-    {
-        return keys;
-    }
-
-    const bool listed = filesystem_->list(
-        root,
-        [&keys, &root](const lumalink::platform::filesystem::DirectoryEntry& entry)
-        {
-            const std::string relativePath = relativeListedPath(root, entry.path);
-            if (!entry.isDirectory && !relativePath.empty())
-            {
-                keys.push_back(relativePath);
-            }
-
-            return true;
-        },
-        true);
-
-    if (!listed)
+    if (configManager_ == nullptr)
     {
         return {};
     }
 
-    std::sort(keys.begin(), keys.end());
-    return keys;
+    return configManager_->listDocuments(rootPath);
 }
 
 std::optional<std::vector<uint8_t>> PaletteCatalogStore::readDocument(std::string_view documentPath) const
 {
-    if (filesystem_ == nullptr)
+    if (configManager_ == nullptr)
     {
         return std::nullopt;
     }
 
-    const std::string normalizedPath = normalizePath(documentPath);
-    if (!filesystem_->exists(normalizedPath.c_str()))
+    ConfigDocument document = configManager_->readDocument(documentPath);
+    if (!document.exists)
     {
         return std::nullopt;
     }
 
-    lumalink::platform::filesystem::FileHandle file =
-        filesystem_->open(normalizedPath, lumalink::platform::filesystem::FileOpenMode::Read);
-    if (!file || file->isDirectory())
-    {
-        return std::nullopt;
-    }
-
-    std::vector<uint8_t> content;
-    const std::optional<std::size_t> fileSize = file->size();
-    if (fileSize.has_value())
-    {
-        content.resize(*fileSize);
-        if (*fileSize > 0U)
-        {
-            const std::size_t bytesRead = file->readBytes(content.data(), content.size());
-            content.resize(bytesRead);
-        }
-    }
-
-    file->close();
-    return content;
+    return std::move(document.content);
 }
 
 bool PaletteCatalogStore::writeDocument(std::string_view documentPath, std::span<const uint8_t> payload) const
 {
-    if (filesystem_ == nullptr)
+    if (configManager_ == nullptr)
     {
         return false;
     }
 
-    const std::string finalPath = normalizePath(documentPath);
-    if (!ensureParentDirectory(finalPath))
-    {
-        return false;
-    }
-
-    const std::string tempPath = finalPath + ".tmp";
-    lumalink::platform::filesystem::FileHandle tempFile =
-        filesystem_->open(tempPath, lumalink::platform::filesystem::FileOpenMode::Write);
-    if (!tempFile || tempFile->isDirectory())
-    {
-        return false;
-    }
-
-    const std::size_t bytesWritten =
-        payload.empty() ? 0U : tempFile->write(lumalink::span<const uint8_t>(payload.data(), payload.size()));
-    const bool writeSucceeded = payload.empty() || bytesWritten == payload.size();
-
-    tempFile->flush();
-    tempFile->close();
-
-    if (!writeSucceeded)
-    {
-        (void)filesystem_->remove(tempPath.c_str());
-        return false;
-    }
-
-    if (filesystem_->exists(finalPath.c_str()) && !filesystem_->remove(finalPath.c_str()))
-    {
-        (void)filesystem_->remove(tempPath.c_str());
-        return false;
-    }
-
-    if (!filesystem_->rename(tempPath.c_str(), finalPath.c_str()))
-    {
-        (void)filesystem_->remove(tempPath.c_str());
-        return false;
-    }
-
-    return true;
+    return configManager_->writeDocument(documentPath, payload);
 }
 
 bool PaletteCatalogStore::removeDocument(std::string_view documentPath) const
 {
-    if (filesystem_ == nullptr)
+    if (configManager_ == nullptr)
     {
         return false;
     }
 
-    const std::string normalizedPath = normalizePath(documentPath);
-    if (!filesystem_->exists(normalizedPath.c_str()))
-    {
-        return true;
-    }
-
-    return filesystem_->remove(normalizedPath.c_str());
+    return configManager_->removeDocument(documentPath);
 }
 
 bool PaletteCatalogStore::loadStoppedPalettes()
 {
-    if (filesystem_ == nullptr)
+    if (configManager_ == nullptr)
     {
         return true;
     }
@@ -935,7 +709,7 @@ bool PaletteCatalogStore::loadStoppedPalettes()
 std::optional<StoppedPaletteRecord>
 PaletteCatalogStore::loadStoppedPaletteRecord(const std::string_view paletteId) const
 {
-    if (filesystem_ == nullptr || paletteId.empty())
+    if (configManager_ == nullptr || paletteId.empty())
     {
         return std::nullopt;
     }
@@ -980,7 +754,7 @@ PaletteCatalogStore::loadStoppedPaletteRecord(const std::string_view paletteId) 
 
 bool PaletteCatalogStore::loadHomepageCuration()
 {
-    if (filesystem_ == nullptr)
+    if (configManager_ == nullptr)
     {
         return true;
     }
@@ -1028,7 +802,7 @@ bool PaletteCatalogStore::loadHomepageCuration()
 
 bool PaletteCatalogStore::writeStoppedPaletteDocument(const StoppedPaletteRecord& record) const
 {
-    if (filesystem_ == nullptr)
+    if (configManager_ == nullptr)
     {
         return false;
     }
@@ -1053,7 +827,7 @@ bool PaletteCatalogStore::writeStoppedPaletteDocument(const StoppedPaletteRecord
 
 bool PaletteCatalogStore::writeHomepageCurationDocument(const std::vector<std::string>& paletteIds) const
 {
-    if (filesystem_ == nullptr)
+    if (configManager_ == nullptr)
     {
         return false;
     }

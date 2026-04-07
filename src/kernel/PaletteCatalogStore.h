@@ -8,7 +8,7 @@
 #include <string_view>
 #include <vector>
 
-#include <LumaLinkPlatform.h>
+#include "kernel/ConfigurationManager.h"
 #include "render/PaletteDefinitions.h"
 #include "render/RuntimePaletteTypes.h"
 
@@ -28,7 +28,7 @@ class PaletteCatalogStore
 {
   public:
     PaletteCatalogStore();
-    explicit PaletteCatalogStore(lumalink::platform::filesystem::IFileSystem& filesystem);
+    explicit PaletteCatalogStore(ConfigurationManager& configManager);
     ~PaletteCatalogStore();
 
     bool begin();
@@ -51,11 +51,7 @@ class PaletteCatalogStore
     [[nodiscard]] static std::optional<std::string> validateStoppedPaletteId(std::string_view id);
     [[nodiscard]] static std::optional<std::string> validateStoppedPaletteDisplayName(std::string_view displayName);
     [[nodiscard]] static std::optional<std::string> validateStoppedPaletteStops(std::string_view stops);
-    [[nodiscard]] static std::string normalizePath(std::string_view path);
-    [[nodiscard]] static std::string relativeListedPath(std::string_view rootPath, std::string_view entryPath);
     [[nodiscard]] static std::string documentPathFor(std::string_view rootPath, std::string_view key);
-    [[nodiscard]] bool ensureDirectory(std::string_view directoryPath) const;
-    [[nodiscard]] bool ensureParentDirectory(std::string_view filePath) const;
     [[nodiscard]] std::vector<std::string> listDocumentKeys(std::string_view rootPath) const;
     [[nodiscard]] std::optional<std::vector<uint8_t>> readDocument(std::string_view documentPath) const;
     [[nodiscard]] bool writeDocument(std::string_view documentPath, std::span<const uint8_t> payload) const;
@@ -74,11 +70,11 @@ class PaletteCatalogStore
 
     struct RegisteredPaletteRecord
     {
-      PaletteCatalogEntry entry;
-      RuntimePaletteFactory factory;
+        PaletteCatalogEntry entry;
+        RuntimePaletteFactory factory;
     };
 
-    lumalink::platform::filesystem::IFileSystem* filesystem_ = nullptr;
+    ConfigurationManager* configManager_ = nullptr;
     std::vector<RegisteredPaletteRecord> registeredPalettes_{};
     std::vector<PaletteCatalogEntry> stoppedPaletteEntries_{};
     std::vector<std::string> homepagePaletteIds_{};

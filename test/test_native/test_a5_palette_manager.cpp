@@ -10,10 +10,12 @@
 #include <unity.h>
 
 #include "HostFsFixture.h"
+#include "kernel/ConfigurationManager.h"
 #include "kernel/PaletteCatalogStore.h"
 #include "render/PaletteDefinitions.h"
 #include "TestPaletteFactories.h"
 
+using lumalink::ConfigurationManager;
 using lumalink::PaletteCatalogStore;
 using lumalink::RuntimePaletteHandle;
 using lumalink::test::HostFsFixture;
@@ -29,6 +31,18 @@ std::string makeCatalogSource(std::string_view paletteId)
 std::string makeStopsSource(std::string_view stops)
 {
     return std::string(stops);
+}
+
+std::string configDocumentPath(const HostFsFixture& fixture, std::string_view relativePath)
+{
+    std::string path = fixture.configRoot();
+    if (!path.empty() && path.back() != '/')
+    {
+        path.push_back('/');
+    }
+
+    path.append(relativePath.begin(), relativePath.end());
+    return path;
 }
 
 void writeFile(lumalink::platform::filesystem::IFileSystem& filesystem, const std::string_view path,
@@ -366,16 +380,18 @@ void test_palette_manager_accepts_inline_stop_sources_without_registration()
 void test_palette_manager_loads_persisted_stopped_palette_records_on_begin()
 {
     HostFsFixture fixture;
+    ConfigurationManager configManager(fixture.filesystem(), fixture.configRoot().c_str());
     const std::vector<uint8_t> sunriseDocument =
         makeStoppedPaletteDocument("custom-sunrise", "Custom Sunrise", "0,112233|255,AABBCC");
     const std::vector<uint8_t> homepageDocument =
         makeHomepagePaletteCurationDocument({"custom-sunrise", "lw.rainbow", "missing"});
-    writeFile(fixture.filesystem(), "palettes/stops/custom-sunrise",
+    writeFile(fixture.filesystem(), configDocumentPath(fixture, "palettes/stops/custom-sunrise"),
               std::span<const uint8_t>(sunriseDocument.data(), sunriseDocument.size()));
-    writeFile(fixture.filesystem(), "palettes/curation/homepage",
+    writeFile(fixture.filesystem(), configDocumentPath(fixture, "palettes/curation/homepage"),
               std::span<const uint8_t>(homepageDocument.data(), homepageDocument.size()));
 
-    PaletteCatalogStore paletteManager(fixture.filesystem());
+    TEST_ASSERT_TRUE(configManager.begin());
+    PaletteCatalogStore paletteManager(configManager);
 
     TEST_ASSERT_TRUE(paletteManager.begin());
     TEST_ASSERT_EQUAL_UINT32(5, paletteManager.palettes().size());
@@ -393,7 +409,10 @@ void test_palette_manager_loads_persisted_stopped_palette_records_on_begin()
 void test_palette_manager_persists_stopped_palette_upserts_and_reloads_library_state()
 {
     HostFsFixture fixture;
-    PaletteCatalogStore paletteManager(fixture.filesystem());
+    ConfigurationManager configManager(fixture.filesystem(), fixture.configRoot().c_str());
+
+    TEST_ASSERT_TRUE(configManager.begin());
+    PaletteCatalogStore paletteManager(configManager);
 
     TEST_ASSERT_TRUE(paletteManager.begin());
     TEST_ASSERT_EQUAL_UINT32(1, paletteManager.catalogVersion());
@@ -403,7 +422,9 @@ void test_palette_manager_persists_stopped_palette_upserts_and_reloads_library_s
     TEST_ASSERT_EQUAL_UINT32(2, paletteManager.libraryVersion());
     TEST_ASSERT_TRUE(paletteManager.findStoppedPalette("custom-dawn").has_value());
 
-    PaletteCatalogStore reloadedManager(fixture.filesystem());
+    ConfigurationManager reloadedConfigManager(fixture.filesystem(), fixture.configRoot().c_str());
+    TEST_ASSERT_TRUE(reloadedConfigManager.begin());
+    PaletteCatalogStore reloadedManager(reloadedConfigManager);
     TEST_ASSERT_TRUE(reloadedManager.begin());
     const auto record = reloadedManager.findStoppedPalette("custom-dawn");
     TEST_ASSERT_TRUE(record.has_value());
@@ -414,14 +435,19 @@ void test_palette_manager_persists_stopped_palette_upserts_and_reloads_library_s
 void test_palette_manager_writes_msgpack_documents_for_palette_library_state()
 {
     HostFsFixture fixture;
-    PaletteCatalogStore paletteManager(fixture.filesystem());
+    ConfigurationManager configManager(fixture.filesystem(), fixture.configRoot().c_str());
+
+    TEST_ASSERT_TRUE(configManager.begin());
+    PaletteCatalogStore paletteManager(configManager);
 
     TEST_ASSERT_TRUE(paletteManager.begin());
     TEST_ASSERT_TRUE(paletteManager.upsertStoppedPalette("custom-dawn", "Custom Dawn", "0,010203|255,FDFCFB"));
     TEST_ASSERT_TRUE(paletteManager.setHomepagePaletteIds({"lw.rainbow", "custom-dawn"}));
 
-    const std::vector<uint8_t> paletteDocument = readFile(fixture.filesystem(), "palettes/stops/custom-dawn");
-    const std::vector<uint8_t> homepageDocument = readFile(fixture.filesystem(), "palettes/curation/homepage");
+    const std::vector<uint8_t> paletteDocument =
+        readFile(fixture.filesystem(), configDocumentPath(fixture, "palettes/stops/custom-dawn"));
+    const std::vector<uint8_t> homepageDocument =
+        readFile(fixture.filesystem(), configDocumentPath(fixture, "palettes/curation/homepage"));
 
     JsonDocument paletteJson;
     TEST_ASSERT_FALSE(deserializeJson(paletteJson, paletteDocument.data(), paletteDocument.size()) ==
@@ -444,20 +470,22 @@ void test_palette_manager_writes_msgpack_documents_for_palette_library_state()
 void test_palette_manager_ignores_json_documents_and_loads_msgpack_documents_on_begin()
 {
     HostFsFixture fixture;
+    ConfigurationManager configManager(fixture.filesystem(), fixture.configRoot().c_str());
     const std::vector<uint8_t> msgPackPaletteBytes =
         makeStoppedPaletteDocument("custom-dusk", "Custom Dusk", "0,220044|255,FF66AA");
     const std::vector<uint8_t> msgPackHomepageBytes =
         makeHomepagePaletteCurationDocument({"custom-dusk", "lw.rainbow"});
 
     writeFile(
-        fixture.filesystem(), "palettes/stops/custom-sunrise",
+        fixture.filesystem(), configDocumentPath(fixture, "palettes/stops/custom-sunrise"),
         R"json({"schemaVersion":1,"kind":"stopped-palette","id":"custom-sunrise","displayName":"Custom Sunrise","stops":"0,112233|255,AABBCC"})json");
-    writeFile(fixture.filesystem(), "palettes/stops/custom-dusk",
+    writeFile(fixture.filesystem(), configDocumentPath(fixture, "palettes/stops/custom-dusk"),
               std::span<const uint8_t>(msgPackPaletteBytes.data(), msgPackPaletteBytes.size()));
-    writeFile(fixture.filesystem(), "palettes/curation/homepage",
+    writeFile(fixture.filesystem(), configDocumentPath(fixture, "palettes/curation/homepage"),
               std::span<const uint8_t>(msgPackHomepageBytes.data(), msgPackHomepageBytes.size()));
 
-    PaletteCatalogStore paletteManager(fixture.filesystem());
+    TEST_ASSERT_TRUE(configManager.begin());
+    PaletteCatalogStore paletteManager(configManager);
 
     TEST_ASSERT_TRUE(paletteManager.begin());
     TEST_ASSERT_FALSE(paletteManager.findStoppedPalette("custom-sunrise").has_value());
@@ -470,7 +498,10 @@ void test_palette_manager_ignores_json_documents_and_loads_msgpack_documents_on_
 void test_palette_manager_persists_homepage_curation_updates_across_reload()
 {
     HostFsFixture fixture;
-    PaletteCatalogStore paletteManager(fixture.filesystem());
+    ConfigurationManager configManager(fixture.filesystem(), fixture.configRoot().c_str());
+
+    TEST_ASSERT_TRUE(configManager.begin());
+    PaletteCatalogStore paletteManager(configManager);
 
     TEST_ASSERT_TRUE(paletteManager.begin());
     TEST_ASSERT_TRUE(paletteManager.upsertStoppedPalette("custom-dawn", "Custom Dawn", "0,010203|255,FDFCFB"));
@@ -479,7 +510,9 @@ void test_palette_manager_persists_homepage_curation_updates_across_reload()
     TEST_ASSERT_EQUAL_STRING("lw.rainbow", paletteManager.homepagePaletteIds()[0].c_str());
     TEST_ASSERT_EQUAL_STRING("custom-dawn", paletteManager.homepagePaletteIds()[1].c_str());
 
-    PaletteCatalogStore reloadedManager(fixture.filesystem());
+    ConfigurationManager reloadedConfigManager(fixture.filesystem(), fixture.configRoot().c_str());
+    TEST_ASSERT_TRUE(reloadedConfigManager.begin());
+    PaletteCatalogStore reloadedManager(reloadedConfigManager);
     TEST_ASSERT_TRUE(reloadedManager.begin());
     TEST_ASSERT_EQUAL_UINT32(2, reloadedManager.homepagePaletteIds().size());
     TEST_ASSERT_EQUAL_STRING("lw.rainbow", reloadedManager.homepagePaletteIds()[0].c_str());
@@ -489,7 +522,10 @@ void test_palette_manager_persists_homepage_curation_updates_across_reload()
 void test_palette_manager_persists_reordered_homepage_curation_through_set_and_get()
 {
     HostFsFixture fixture;
-    PaletteCatalogStore paletteManager(fixture.filesystem());
+    ConfigurationManager configManager(fixture.filesystem(), fixture.configRoot().c_str());
+
+    TEST_ASSERT_TRUE(configManager.begin());
+    PaletteCatalogStore paletteManager(configManager);
 
     TEST_ASSERT_TRUE(paletteManager.begin());
     TEST_ASSERT_TRUE(paletteManager.upsertStoppedPalette("custom-dawn", "Custom Dawn", "0,010203|255,FDFCFB"));
@@ -502,7 +538,9 @@ void test_palette_manager_persists_reordered_homepage_curation_through_set_and_g
     TEST_ASSERT_EQUAL_STRING("custom-dawn", paletteManager.homepagePaletteIds()[1].c_str());
     TEST_ASSERT_EQUAL_STRING("lw.rainbow", paletteManager.homepagePaletteIds()[2].c_str());
 
-    PaletteCatalogStore reloadedManager(fixture.filesystem());
+    ConfigurationManager reloadedConfigManager(fixture.filesystem(), fixture.configRoot().c_str());
+    TEST_ASSERT_TRUE(reloadedConfigManager.begin());
+    PaletteCatalogStore reloadedManager(reloadedConfigManager);
     TEST_ASSERT_TRUE(reloadedManager.begin());
     TEST_ASSERT_EQUAL_UINT32(3, reloadedManager.homepagePaletteIds().size());
     TEST_ASSERT_EQUAL_STRING("custom-dusk", reloadedManager.homepagePaletteIds()[0].c_str());
@@ -513,7 +551,10 @@ void test_palette_manager_persists_reordered_homepage_curation_through_set_and_g
 void test_palette_manager_remove_prunes_homepage_curation_and_persists_result()
 {
     HostFsFixture fixture;
-    PaletteCatalogStore paletteManager(fixture.filesystem());
+    ConfigurationManager configManager(fixture.filesystem(), fixture.configRoot().c_str());
+
+    TEST_ASSERT_TRUE(configManager.begin());
+    PaletteCatalogStore paletteManager(configManager);
 
     TEST_ASSERT_TRUE(paletteManager.begin());
     TEST_ASSERT_TRUE(paletteManager.upsertStoppedPalette("custom-dusk", "Custom Dusk", "0,220044|255,FF66AA"));
@@ -524,7 +565,9 @@ void test_palette_manager_remove_prunes_homepage_curation_and_persists_result()
     TEST_ASSERT_EQUAL_UINT32(1, paletteManager.homepagePaletteIds().size());
     TEST_ASSERT_EQUAL_STRING("lw.rainbow", paletteManager.homepagePaletteIds()[0].c_str());
 
-    PaletteCatalogStore reloadedManager(fixture.filesystem());
+    ConfigurationManager reloadedConfigManager(fixture.filesystem(), fixture.configRoot().c_str());
+    TEST_ASSERT_TRUE(reloadedConfigManager.begin());
+    PaletteCatalogStore reloadedManager(reloadedConfigManager);
     TEST_ASSERT_TRUE(reloadedManager.begin());
     TEST_ASSERT_FALSE(reloadedManager.findStoppedPalette("custom-dusk").has_value());
     TEST_ASSERT_EQUAL_UINT32(1, reloadedManager.homepagePaletteIds().size());
