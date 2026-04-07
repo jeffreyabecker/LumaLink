@@ -86,7 +86,7 @@ This backlog is complete only when:
 |---|---|---|---|---|
 | PALIAS-04 | done | Remove or inline the `IByteStream` alias family by replacing any remaining or future uses with direct `lumalink::platform::buffers::*` symbols | PALIAS-02 | `src/platform/IByteStream.h` was deleted because it had no repo-owned consumers outside the wrapper itself |
 | PALIAS-05 | todo | Replace wrapper-only transport aliases `IServerTransport`, `IClientTransport`, `IPeerTransport`, and `PlatformTransportFactory` with their direct canonical symbols | PALIAS-02, PALIAS-03 | No repo-owned code depends on those transport aliases and the wrapper header no longer exists only to rename dependency types |
-| PALIAS-06 | todo | Inline or remove `createPlatformTransportFactory()` at the actual owning composition root | PALIAS-03, PALIAS-05 | Factory creation is expressed directly where ownership belongs and no wrapper-only helper remains |
+| PALIAS-06 | done | Inline or remove `createPlatformTransportFactory()` at the actual owning composition root | PALIAS-03, PALIAS-05 | Factory construction now happens directly in `modules/network/firmware/NetworkModule.cpp` and the helper was removed from `src/platform/ITransportFactory.h` |
 
 ## Phase 2 - Transport And HTTP Wiring Cutover
 

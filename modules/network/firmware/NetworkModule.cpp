@@ -18,7 +18,7 @@ bool NetworkModule::initialize(ServiceRegistry& services)
 {
     if (transportFactory_ == nullptr)
     {
-        transportFactory_ = createPlatformTransportFactory();
+        transportFactory_ = std::make_unique<lumalink::platform::TransportFactory>();
         if (transportFactory_ == nullptr)
         {
             return false;
@@ -33,7 +33,7 @@ bool NetworkModule::configure(ServiceRegistry& services)
 {
     if (transportFactory_ == nullptr)
     {
-        transportFactory_ = createPlatformTransportFactory();
+        transportFactory_ = std::make_unique<lumalink::platform::TransportFactory>();
         if (transportFactory_ == nullptr)
         {
             return false;

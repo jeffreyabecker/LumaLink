@@ -239,8 +239,8 @@ Use this table as the mechanical replacement map for the project-owned alias hea
 | `src/platform/ITransportFactory.h` | `IServerTransport` | `lumalink::platform::transport::IServer` | wrapper-only today | No repo-owned call sites found outside the wrapper header. Replace directly if future uses appear. |
 | `src/platform/ITransportFactory.h` | `IClientTransport` | `lumalink::platform::transport::IClient` | wrapper-only today | No repo-owned call sites found outside the wrapper header. Replace directly if future uses appear. |
 | `src/platform/ITransportFactory.h` | `IPeerTransport` | `lumalink::platform::transport::IPeer` | wrapper-only today | No repo-owned call sites found outside the wrapper header. Replace directly if future uses appear. |
-| `src/platform/ITransportFactory.h` | `PlatformTransportFactory` | `lumalink::platform::TransportFactory` | wrapper-local today | Used through `createPlatformTransportFactory()` rather than directly at call sites. |
-| `src/platform/ITransportFactory.h` | `createPlatformTransportFactory()` | `std::make_unique<lumalink::platform::TransportFactory>()` or an equivalent direct construction at the owning composition root | wrapper-local today | This is a helper function rather than a type alias, but it must be removed or inlined during alias cutover. |
+| `src/platform/ITransportFactory.h` | `PlatformTransportFactory` | `lumalink::platform::TransportFactory` | wrapper-local today | Alias remains wrapper-local and should be removed when PALIAS-05 lands. |
+| `src/platform/ITransportFactory.h` | `createPlatformTransportFactory()` | `std::make_unique<lumalink::platform::TransportFactory>()` at `modules/network/firmware/NetworkModule.cpp` | removed | Helper removed after inlining direct construction at the owning composition root. |
 
 ### Platform Alias Replacement Hotspots
 
