@@ -10,7 +10,7 @@ export const routes: ModuleRouteContribution = [
             navLabel: 'Render Stream',
             navOrder: 10,
             navDescription: 'Inspect live render snapshots and websocket payload timing.',
-            title: 'PicoLED - Render Stream',
+            title: 'LumaLink - Render Stream',
         },
     },
 ];

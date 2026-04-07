@@ -6,7 +6,6 @@
 
 static void setUp()
 {
-    lumalink::platform_bootstrap::installTimeProvider();
     lumalink::platform_bootstrap::prepareAppStartup(lumalink::app.logger());
     lumalink::app.setUp();
 }

@@ -15,18 +15,9 @@
 #include <string>
 
 #include "App.h"
-#include "util/Time.h"
 
 namespace
 {
-
-uint32_t nativeTimeProvider()
-{
-    using Clock = std::chrono::steady_clock;
-    const auto now = Clock::now();
-    static const auto Start = now;
-    return static_cast<uint32_t>(std::chrono::duration_cast<std::chrono::milliseconds>(now - Start).count());
-}
 
 const std::filesystem::path DefaultDataRoot = std::filesystem::temp_directory_path() / "picoled-native-app";
 constexpr const char* DefaultConfigRoot = "/config";
@@ -35,7 +26,8 @@ lumalink::platform::windows::WindowsFs DefaultFileSystem(DefaultDataRoot.generic
 #else
 lumalink::platform::posix::PosixFS DefaultFileSystem(DefaultDataRoot.generic_string());
 #endif
-lumalink::Logger DefaultLogger(lumalink::currentTimeMs);
+lumalink::platform::MonotonicClock DefaultMonotonicClock;
+lumalink::Logger DefaultLogger([]() { return static_cast<uint32_t>(DefaultMonotonicClock.monotonicNow().value); });
 
 } // namespace
 
@@ -46,11 +38,6 @@ App app(DefaultLogger, DefaultFileSystem, DefaultConfigRoot);
 
 namespace platform_bootstrap
 {
-
-void installTimeProvider()
-{
-    setTimeProvider(nativeTimeProvider);
-}
 
 void prepareAppStartup(Logger& logger)
 {

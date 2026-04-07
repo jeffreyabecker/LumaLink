@@ -14,7 +14,7 @@ using GetWithoutParams = lumalink::http::handlers::GetRequest::InvocationWithout
 constexpr std::string_view EmptyOpenApiDocumentJson = R"json({
     "openapi": "3.1.0",
     "info": {
-        "title": "PicoLED HTTP API",
+        "title": "LumaLink HTTP API",
         "version": "0.1.0"
     },
     "paths": {
@@ -54,9 +54,8 @@ bool HttpOpenApiController::registerRoutes(lumalink::http::server::WebServerConf
 {
     httpConfig
         .on<lumalink::http::handlers::GetRequest>(
-            "/api/openapi.json",
-            GetWithoutParams{[this](HttpRequestContext&) -> lumalink::http::handlers::HandlerResult
-                             { return this->getOpenApiDocument(); }})
+            "/api/openapi.json", GetWithoutParams{[this](HttpRequestContext&) -> lumalink::http::handlers::HandlerResult
+                                                  { return this->getOpenApiDocument(); }})
         .allowMethods("GET");
 
     return true;

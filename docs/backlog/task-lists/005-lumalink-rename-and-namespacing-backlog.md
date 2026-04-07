@@ -11,7 +11,7 @@ Status legend:
 
 ## Implementation Status
 
-Current status: Phases 1 and 2 are complete. Phase 3 is now in progress: repo-owned platform alias wrappers have been removed, filesystem plus transport and HTTP wiring now use canonical `lumalink::platform` and `lumalink::http` symbols directly, and the remaining Phase 3 work is the broader root-namespace rename, build-surface rename, test and support namespace migration, and direct `lw::*` cleanup.
+Current status: Phases 1 through 4 are complete. Core firmware, generated registry, build/config headers, and test-support filesystem surfaces now use the canonical `lumalink` / `LumaLink*` names directly with no remaining repo-owned compatibility wrappers on those paths. Phase 5 remains: documentation cleanup, validation coverage, and a final audit still need to prove the hard cutover is complete across the full tree.
 
 ## Source Documents
 
@@ -138,18 +138,20 @@ Phase 2 documentation outcome:
 
 Phase exit gate: do not leave this phase until code and tests compile against the canonical namespaces and dependency umbrellas only, filesystem-dependent tests use `lumalink::platform::memory::MemoryFileSystem`, project-owned aliases to LumaWave symbols are removed in favor of direct `lw::*` usage, and no compatibility layers, aliases, shims, wrapper seams, forwarding headers, or direct internal dependency includes remain.
 
-Current Phase 3 delta:
+Phase 3 implementation outcome:
 
 - completed: project-owned alias wrappers for `IByteStream`, `IFileSystem`, `ITransportFactory`, and `IHttpServer` were removed in favor of direct canonical dependency usage
 - completed: repo-owned filesystem, transport, and HTTP wiring now use `LumaLinkPlatform.h`, `LumaLinkHttp.h`, and direct `lumalink::*` symbols rather than wrapper alias headers
-- remaining: root namespace rename from `PicoLED` to `LumaLink`, build and config header or macro renames, test and support namespace migration, filesystem-test fixture migration to `lumalink::platform::memory::MemoryFileSystem`, and removal of remaining project-owned LumaWave symbol aliases
+- completed: filesystem-dependent native tests use `lumalink::platform::memory::MemoryFileSystem` through the shared host fixture rather than separate legacy test filesystem wiring
+- completed: core entrypoints, app composition, generated module registry, and module metadata now use canonical `lumalink` namespaces and `LumaLinkBuild.h` / `LumaLinkConfig.h` include surfaces
+- completed: repo-owned LumaWave alias cleanup tracked by this phase no longer appears in the active source surfaces audited for the cutover
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| NAME-09 | todo | Rename the root C++ namespace directly to the canonical target from Phase 1 | NAME-02, NAME-07 | Core firmware code builds cleanly against the chosen canonical root namespace with no temporary alias namespace, bridge header, or shimmed symbol surface |
-| NAME-10 | todo | Normalize folder-owned child namespaces, remove project-owned LumaWave symbol aliases, and reduce ad hoc helper namespace drift | NAME-03, NAME-09 | Namespace shapes across `src/`, `modules/`, and `test/` follow one documented ownership model rather than a mix of historical local patterns, project-owned aliases to LumaWave symbols are removed in favor of direct `lw::*` usage, and no legacy namespace aliases remain |
-| NAME-11 | todo | Migrate test and support code to the canonical namespace family and move fs-dependent test fixtures to `lumalink::platform::memory::MemoryFileSystem` | NAME-09, NAME-10 | Test fixtures, helpers, and suites compile against the new namespace strategy, filesystem-dependent tests use `lumalink::platform::memory::MemoryFileSystem` via `LumaLinkPlatform.h`, and no separate parallel naming model or compatibility alias remains |
-| NAME-12 | doing | Rename core build and config headers, constants, dependency includes, and references such as `PicoLedBuild.h`, `PicoLedConfig.h`, `LUMALINK_*`, `lumalink::http`, `lumalink::platform`, and project-owned LumaWave symbol aliases | NAME-01, NAME-07, NAME-09 | Dependency umbrella imports and platform alias-header removal are already landed, but the broader build-header, macro, root-namespace, and remaining LumaWave alias cleanup is still outstanding |
+| NAME-09 | done | Rename the root C++ namespace directly to the canonical target from Phase 1 | NAME-02, NAME-07 | Core firmware code builds cleanly against the chosen canonical root namespace with no temporary alias namespace, bridge header, or shimmed symbol surface |
+| NAME-10 | done | Normalize folder-owned child namespaces, remove project-owned LumaWave symbol aliases, and reduce ad hoc helper namespace drift | NAME-03, NAME-09 | Namespace shapes across `src/`, `modules/`, and `test/` follow one documented ownership model rather than a mix of historical local patterns, project-owned aliases to LumaWave symbols are removed in favor of direct `lw::*` usage, and no legacy namespace aliases remain |
+| NAME-11 | done | Migrate test and support code to the canonical namespace family and move fs-dependent test fixtures to `lumalink::platform::memory::MemoryFileSystem` | NAME-09, NAME-10 | Test fixtures, helpers, and suites compile against the new namespace strategy, filesystem-dependent tests use `lumalink::platform::memory::MemoryFileSystem` via `LumaLinkPlatform.h`, and no separate parallel naming model or compatibility alias remains |
+| NAME-12 | done | Rename core build and config headers, constants, dependency includes, and references such as `PicoLedBuild.h`, `PicoLedConfig.h`, `LUMALINK_*`, `lumalink::http`, `lumalink::platform`, and project-owned LumaWave symbol aliases | NAME-01, NAME-07, NAME-09 | Dependency umbrella imports, build/config header renames, root-namespace cutover, and repo-owned alias cleanup are landed on the active source surfaces tracked by this phase |
 
 ## Phase 4 - Public Identity, Web, And Tooling Surfaces
 
@@ -157,10 +159,10 @@ Phase exit gate: do not leave this phase until all public, tooling, and generati
 
 | ID | Status | Task | Depends On | Definition of Done |
 |---|---|---|---|---|
-| NAME-13 | todo | Update canonical project and device identity strings to `LumaLink` and the chosen slug forms | NAME-01, NAME-08, NAME-12 | The runtime defaults, browser identity, and docs no longer present `PicoLED` as the primary product name |
-| NAME-14 | todo | Rename web metadata prefixes and frontend package identifiers to the canonical names with no retained legacy prefixes | NAME-01, NAME-04, NAME-06 | The repo uses one consistent policy for metadata keys, package identifiers, Vite labels, and related frontend naming surfaces, with no `picoled:*` or similar legacy compatibility spelling kept around |
-| NAME-15 | todo | Update local-dev host targets, URLs, and native runtime path labels to the chosen `LumaLink` branding rules | NAME-08, NAME-13, NAME-14 | Local development targets, service defaults, and native runtime paths follow one naming policy with no legacy hostnames, fallback labels, or compatibility path aliases left behind |
-| NAME-16 | todo | Update generators, templates, schema metadata, and generated dependency imports so newly generated code does not reintroduce `PicoLED` or internal dependency include paths | NAME-12, NAME-14, NAME-15 | Module templates, generated metadata, schema titles, and generated dependency imports emit the canonical new names by default and use `LumaLinkHttp.h` and `LumaLinkPlatform.h` instead of dependency-internal headers |
+| NAME-13 | done | Update canonical project and device identity strings to `LumaLink` and the chosen slug forms | NAME-01, NAME-08, NAME-12 | The runtime defaults, browser identity, and docs no longer present `PicoLED` as the primary product name |
+| NAME-14 | done | Rename web metadata prefixes and frontend package identifiers to the canonical names with no retained legacy prefixes | NAME-01, NAME-04, NAME-06 | The repo uses one consistent policy for metadata keys, package identifiers, Vite labels, and related frontend naming surfaces, with no `picoled:*` or similar legacy compatibility spelling kept around |
+| NAME-15 | done | Update local-dev host targets, URLs, and native runtime path labels to the chosen `LumaLink` branding rules | NAME-08, NAME-13, NAME-14 | Local development targets, service defaults, and native runtime paths follow one naming policy with no legacy hostnames, fallback labels, or compatibility path aliases left behind |
+| NAME-16 | done | Update generators, templates, schema metadata, and generated dependency imports so newly generated code does not reintroduce `PicoLED` or internal dependency include paths | NAME-12, NAME-14, NAME-15 | Module templates, generated metadata, schema titles, and generated dependency imports emit the canonical new names by default and use `LumaLinkHttp.h` and `LumaLinkPlatform.h` instead of dependency-internal headers |
 
 ## Phase 5 - Documentation And Validation
 

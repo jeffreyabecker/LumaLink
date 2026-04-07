@@ -68,11 +68,11 @@ export default defineConfig({
     },
     proxy: {
       '/api': {
-        target: 'http://picoled.local',
+        target: 'http://lumalink.local',
         changeOrigin: true,
       },
       '/ws': {
-        target: 'ws://picoled.local',
+        target: 'ws://lumalink.local',
         ws: true,
       }
     }

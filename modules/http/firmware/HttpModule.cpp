@@ -181,6 +181,7 @@ bool HttpModule::ensureServer(ServiceRegistry& services)
 
     server_ = std::make_unique<lumalink::http::server::FriendlyWebServer<lumalink::http::server::HttpServerBase>>(
         std::move(transport));
+    server_->setClock(serverClock_);
     publishServices(services);
     return true;
 }
@@ -371,8 +372,8 @@ bool HttpModule::ensureServerTask()
 void HttpModule::refreshDependencies(ServiceRegistry& services)
 {
     logger_ = services.find<Logger>(ServiceRegistry::LoggerServiceTag);
-    transportFactory_ =
-        services.find<lumalink::platform::transport::ITransportFactory>(ServiceRegistry::NetworkTransportFactoryServiceTag);
+    transportFactory_ = services.find<lumalink::platform::transport::ITransportFactory>(
+        ServiceRegistry::NetworkTransportFactoryServiceTag);
     tasks_ = services.find<Tasks>(ServiceRegistry::TasksServiceTag);
     listenPort_ = services.find<uint16_t>(ServiceRegistry::HttpListenPortServiceTag);
     renderingManager_ = services.find<RenderingManager>(ServiceRegistry::RenderingManagerServiceTag);
@@ -392,8 +393,7 @@ void HttpModule::publishServices(ServiceRegistry& services)
     services.set(ServiceRegistry::HttpServerServiceTag,
                  static_cast<lumalink::http::server::HttpServerBase*>(server_.get()));
     services.set(ServiceRegistry::HttpServerConfigServiceTag,
-                 server_ == nullptr ? static_cast<lumalink::http::server::WebServerConfig*>(nullptr)
-                                   : &server_->cfg());
+                 server_ == nullptr ? static_cast<lumalink::http::server::WebServerConfig*>(nullptr) : &server_->cfg());
     // Publish OpenAPI accessor service if available
     services.set(ServiceRegistry::HttpOpenApiAccessorServiceTag,
                  openApiAccessor_ == nullptr ? static_cast<IHttpOpenApiAccessor*>(nullptr) : openApiAccessor_.get());

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "./module.schema.json",
-  "title": "PicoLED Module Metadata",
+  "title": "LumaLink Module Metadata",
   "description": "Per-module metadata consumed by code generation for firmware and web builds.",
   "type": "object",
   "additionalProperties": false,

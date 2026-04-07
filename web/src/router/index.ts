@@ -17,7 +17,7 @@ const routes: RouteRecordRaw[] = [
             navRoot: 'root.home',
             navLabel: 'Home',
             navOrder: 10,
-            title: 'PicoLED',
+            title: 'LumaLink',
         },
     },
     {
@@ -28,7 +28,7 @@ const routes: RouteRecordRaw[] = [
             navRoot: 'root.settings',
             navLabel: 'Settings',
             navOrder: 10,
-            title: 'PicoLED - Settings',
+            title: 'LumaLink - Settings',
         },
     },
     {
@@ -39,7 +39,7 @@ const routes: RouteRecordRaw[] = [
             navRoot: 'root.tools',
             navLabel: 'Tools',
             navOrder: 10,
-            title: 'PicoLED - Tools',
+            title: 'LumaLink - Tools',
         },
     },
     ...paletteManagementRoutes,
@@ -69,6 +69,6 @@ router.afterEach((to) => {
         return;
     }
 
-    const title = typeof to.meta.title === 'string' ? to.meta.title : 'PicoLED';
+    const title = typeof to.meta.title === 'string' ? to.meta.title : 'LumaLink';
     document.title = title;
 });

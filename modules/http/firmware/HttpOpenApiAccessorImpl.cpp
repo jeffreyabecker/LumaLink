@@ -14,7 +14,7 @@ namespace
 constexpr const char* BaseOpenApiDocumentJson = R"json({
     "openapi": "3.1.0",
     "info": {
-        "title": "PicoLED HTTP API",
+        "title": "LumaLink HTTP API",
         "version": "0.1.0"
     },
     "paths": {

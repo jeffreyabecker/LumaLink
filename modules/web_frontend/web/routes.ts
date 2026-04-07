@@ -13,7 +13,7 @@ export const routes: ModuleRouteContribution = [
             navOrder: 20,
             navIconPath: outputsSettingsIconPath,
             navDescription: 'Configure output transports, hardware wiring, and per-output behavior.',
-            title: 'PicoLED - Outputs',
+            title: 'LumaLink - Outputs',
         },
     },
     {
@@ -26,7 +26,7 @@ export const routes: ModuleRouteContribution = [
             navOrder: 30,
             navIconPath: segmentsSettingsIconPath,
             navDescription: 'Define pixel runs and control which segments appear on the home screen.',
-            title: 'PicoLED - Segments',
+            title: 'LumaLink - Segments',
         },
     },
 ];

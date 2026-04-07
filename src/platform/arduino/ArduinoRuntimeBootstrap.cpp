@@ -8,20 +8,33 @@
 #include <ArduinoJson.h>
 #include <LittleFS.h>
 #include <LumaLinkPlatform.h>
+#include <lumalink/platform/buffers/Availability.h>
+#include <lumalink/platform/filesystem/FileSystem.h>
+
+namespace lumalink::platform::arduino
+{
+using lumalink::platform::buffers::AvailableBytes;
+using lumalink::platform::buffers::AvailableResult;
+using lumalink::platform::buffers::ErrorResult;
+using lumalink::platform::buffers::ExhaustedResult;
+using lumalink::platform::buffers::TemporarilyUnavailableResult;
+using lumalink::platform::filesystem::DirectoryEntry;
+using lumalink::platform::filesystem::DirectoryEntryCallback;
+using lumalink::platform::filesystem::FileHandle;
+using lumalink::platform::filesystem::FileOpenMode;
+using lumalink::platform::filesystem::IFile;
+using lumalink::platform::filesystem::IFileSystem;
+} // namespace lumalink::platform::arduino
+
+#include <lumalink/platform/arduino/ArduinoFileAdapter.h>
 
 #include "App.h"
 #include "observability/BootLog.h"
 #include "platform/arduino/ArduinoBoardIndicator.h"
 #include "platform/arduino/FreeRTOSTaskRuntime.h"
-#include "util/Time.h"
 
 namespace
 {
-
-uint32_t arduinoTimeProvider()
-{
-    return static_cast<uint32_t>(millis());
-}
 
 void serialBootLogSink(const lumalink::LogEvent& event)
 {
@@ -42,8 +55,9 @@ void serialBootLogSink(const lumalink::LogEvent& event)
 }
 
 lumalink::platform::arduino::ArduinoFS DefaultFileSystem(LittleFS);
-lumalink::Logger DefaultLogger(lumalink::currentTimeMs);
-lumalink::arduinoBoardIndicator DefaultBoardIndicator;
+lumalink::platform::MonotonicClock DefaultMonotonicClock;
+lumalink::Logger DefaultLogger([]() { return static_cast<uint32_t>(DefaultMonotonicClock.monotonicNow().value); });
+lumalink::ArduinoBoardIndicator DefaultBoardIndicator;
 lumalink::FreeRTOSTaskRuntime DefaultTaskRuntime;
 
 } // namespace
@@ -55,11 +69,6 @@ App app(AppDependencies{DefaultLogger, DefaultFileSystem, "/config", &DefaultTas
 
 namespace platform_bootstrap
 {
-
-void installTimeProvider()
-{
-    setTimeProvider(arduinoTimeProvider);
-}
 
 void prepareAppStartup(Logger& logger)
 {

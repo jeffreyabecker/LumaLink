@@ -8,6 +8,6 @@
   "firmware": {
     "header": "ExampleModule.h",
     "className": "ExampleModule",
-    "namespace": "PicoLED"
+    "namespace": "lumalink"
   }
 }

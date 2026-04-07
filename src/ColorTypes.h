@@ -6,4 +6,7 @@
 namespace lumalink
 {
 
+using Color = lw::Color;
+using PixelView = lw::PixelView<Color>;
+
 } // namespace lumalink

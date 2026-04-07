@@ -3,7 +3,6 @@
 
 #include "../support/include/TimeTestSupport.h"
 #include "LumaLinkBuild.h"
-#include "util/Time.h"
 
 #if LUMALINK_ENTRY_NATIVE_TESTS && defined(UNIT_TEST)
 
@@ -69,8 +68,6 @@ extern "C" void tearDown()
 
 int main(int, char**)
 {
-    lumalink::setTimeProvider(lumalink::test::testTimeProvider);
-
     static constexpr std::array<SuiteRunner, 30> Suites = {
         {{"test_a1_hardware_manager_resources", run_test_a1_hardware_manager_resources},
          {"test_a2_configuration_manager_defaults", run_test_a2_configuration_manager_defaults},

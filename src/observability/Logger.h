@@ -48,10 +48,10 @@ static constexpr std::size_t LogRingMaxCapacity = LUMALINK_LOG_RING_MAX_CAPACITY
 class Logger
 {
   public:
-    using TimestampProvider = uint32_t (*)();
+    using TimestampProvider = std::function<uint32_t()>;
     using SinkCallback = std::function<void(const LogEvent& event)>;
 
-    explicit Logger(TimestampProvider timestampProvider = nullptr, std::size_t capacity = LogRingMaxCapacity);
+    explicit Logger(TimestampProvider timestampProvider = {}, std::size_t capacity = LogRingMaxCapacity);
 
     void setTimestampProvider(TimestampProvider timestampProvider);
     void setSink(SinkCallback sinkCallback);
@@ -83,7 +83,7 @@ class Logger
     [[nodiscard]] uint32_t timestampNow() const;
     static constexpr std::size_t levelIndex(LogLevel level) { return static_cast<std::size_t>(level); }
 
-    TimestampProvider timestampProvider_ = nullptr;
+    TimestampProvider timestampProvider_{};
     SinkCallback sinkCallback_{};
     LogLevel minLevel_ = LogLevel::Info;
     std::size_t capacity_ = LogRingMaxCapacity;

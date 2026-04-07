@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "./modules.schema.json",
-  "title": "PicoLED Modules Config",
+  "title": "LumaLink Modules Config",
   "description": "Top-level module enablement and source configuration.",
   "type": "object",
   "additionalProperties": false,

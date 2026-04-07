@@ -71,6 +71,7 @@ class HttpModule : public Module
     SceneApplicationService* sceneApplicationService_ = nullptr;
     PresetValueStore* presetValueStore_ = nullptr;
     IRuntimeControlSurface* runtimeControl_ = nullptr;
+    lumalink::platform::MonotonicClock serverClock_{};
     std::unique_ptr<lumalink::http::server::FriendlyWebServer<lumalink::http::server::HttpServerBase>> server_{};
     std::unique_ptr<HttpRenderingReadService> renderingReadService_{};
     std::unique_ptr<HttpRenderingMutationService> renderingMutationService_{};

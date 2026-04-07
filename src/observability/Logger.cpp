@@ -190,7 +190,7 @@ bool Logger::shouldLog(LogLevel level) const
 
 uint32_t Logger::timestampNow() const
 {
-    if (timestampProvider_ == nullptr)
+    if (!timestampProvider_)
     {
         return 0;
     }

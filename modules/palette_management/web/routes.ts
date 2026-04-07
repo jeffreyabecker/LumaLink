@@ -10,7 +10,7 @@ export const routes: ModuleRouteContribution = [
             navLabel: 'Palettes',
             navOrder: 30,
             navDescription: 'Manage saved stopped palettes, browse built-in palettes, and curate homepage visibility.',
-            title: 'PicoLED - Palettes',
+            title: 'LumaLink - Palettes',
         },
     },
 ];

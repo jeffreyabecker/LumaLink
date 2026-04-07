@@ -18,7 +18,7 @@ from urllib.error import URLError, HTTPError
 
 
 def fetch_openapi(url: str) -> str:
-    req = Request(url, headers={"User-Agent": "picoled-openapi-fetcher/1.0"})
+    req = Request(url, headers={"User-Agent": "lumalink-openapi-fetcher/1.0"})
     with urlopen(req, timeout=10) as resp:
         return resp.read().decode("utf-8")
 

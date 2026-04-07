@@ -10,7 +10,7 @@ export const routes: ModuleRouteContribution = [
             navLabel: 'Scenes',
             navOrder: 20,
             navDescription: 'Manage scene definitions, abstract parameters, and homepage curation order.',
-            title: 'PicoLED - Scenes',
+            title: 'LumaLink - Scenes',
         },
     },
 ];

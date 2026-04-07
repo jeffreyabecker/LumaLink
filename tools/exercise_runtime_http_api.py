@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exercise the running PicoLED HTTP API against the live OpenAPI document.
+"""Exercise the running LumaLink HTTP API against the live OpenAPI document.
 
 This smoke test fetches /api/openapi.json from a running app, verifies that the
 script covers every advertised operation, and then exercises each non-disruptive

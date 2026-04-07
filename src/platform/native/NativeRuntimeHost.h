@@ -131,6 +131,7 @@ class NativeRuntimeHost : public IRuntimeControlSurface
     lumalink::platform::posix::PosixFS filesystem_{};
 #endif
     NativeTaskRuntime taskRuntime_{};
+    lumalink::platform::MonotonicClock monotonicClock_{};
     Logger logger_{};
     std::string configPath_{};
     App app_;

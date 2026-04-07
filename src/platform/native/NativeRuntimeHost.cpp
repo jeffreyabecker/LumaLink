@@ -17,7 +17,6 @@
 #include <cstdlib>
 
 #include "platform/RuntimeBootstrap.h"
-#include "util/Time.h"
 
 namespace
 {
@@ -127,13 +126,13 @@ std::filesystem::path defaultDataRootForMode(const lumalink::NativeRunMode mode)
         const char* progData = std::getenv("PROGRAMDATA");
         if (progData && *progData)
         {
-            return std::filesystem::path(progData) / "PicoLED" / ".app_runtime_data";
+            return std::filesystem::path(progData) / "LumaLink" / ".app_runtime_data";
         }
-        return std::filesystem::path("C:/ProgramData") / "PicoLED" / ".app_runtime_data";
+        return std::filesystem::path("C:/ProgramData") / "LumaLink" / ".app_runtime_data";
 #elif defined(__APPLE__)
-        return std::filesystem::path("/Library/Application Support/PicoLED/.app_runtime_data");
+        return std::filesystem::path("/Library/Application Support/LumaLink/.app_runtime_data");
 #else
-        return std::filesystem::path("/var/lib/picoled/.app_runtime_data");
+        return std::filesystem::path("/var/lib/lumalink/.app_runtime_data");
 #endif
     }
 
@@ -142,33 +141,33 @@ std::filesystem::path defaultDataRootForMode(const lumalink::NativeRunMode mode)
     const char* localAppData = std::getenv("LOCALAPPDATA");
     if (localAppData && *localAppData)
     {
-        return std::filesystem::path(localAppData) / "PicoLED" / ".app_runtime_data";
+        return std::filesystem::path(localAppData) / "LumaLink" / ".app_runtime_data";
     }
     const char* appData = std::getenv("APPDATA");
     if (appData && *appData)
     {
-        return std::filesystem::path(appData) / "PicoLED" / ".app_runtime_data";
+        return std::filesystem::path(appData) / "LumaLink" / ".app_runtime_data";
     }
     return std::filesystem::current_path() / ".app_runtime_data";
 #elif defined(__APPLE__)
     const char* home = std::getenv("HOME");
     if (home && *home)
     {
-        return std::filesystem::path(home) / "Library" / "Application Support" / "PicoLED" / ".app_runtime_data";
+        return std::filesystem::path(home) / "Library" / "Application Support" / "LumaLink" / ".app_runtime_data";
     }
     return std::filesystem::current_path() / ".app_runtime_data";
 #else
     const char* xdgDataHome = std::getenv("XDG_DATA_HOME");
     if (xdgDataHome && *xdgDataHome)
     {
-        return std::filesystem::path(xdgDataHome) / "picoled" / ".app_runtime_data";
+        return std::filesystem::path(xdgDataHome) / "lumalink" / ".app_runtime_data";
     }
     const char* home = std::getenv("HOME");
     if (home && *home)
     {
-        return std::filesystem::path(home) / ".local" / "share" / "picoled" / ".app_runtime_data";
+        return std::filesystem::path(home) / ".local" / "share" / "lumalink" / ".app_runtime_data";
     }
-    return std::filesystem::path("/var/lib/picoled/.app_runtime_data");
+    return std::filesystem::path("/var/lib/lumalink/.app_runtime_data");
 #endif
 }
 
@@ -305,7 +304,8 @@ std::string NativeRuntimeHost::helpText(const char* programName)
 
 NativeRuntimeHost::NativeRuntimeHost(NativeAppOptions options)
     : options_(std::move(options)), paths_(resolvePaths(options_.dataRoot)),
-      filesystem_(paths_.dataRoot.generic_string()), logger_(currentTimeMs), configPath_("/config"),
+      filesystem_(paths_.dataRoot.generic_string()),
+      logger_([this]() { return static_cast<uint32_t>(monotonicClock_.monotonicNow().value); }), configPath_("/config"),
       app_(AppDependencies{logger_, filesystem_, configPath_.c_str(), &taskRuntime_, this, options_.httpListenPort})
 {
 }
@@ -315,7 +315,6 @@ NativeRuntimeReport NativeRuntimeHost::start()
     state_.store(NativeLifecycleState::Configuring);
     runtimeStateVersion_.fetch_add(1);
     installLogSink();
-    platform_bootstrap::installTimeProvider();
 
     std::vector<std::string> diagnostics;
     if (!ensureDataDirectories(diagnostics))

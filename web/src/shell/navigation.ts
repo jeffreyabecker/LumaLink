@@ -128,8 +128,8 @@ export function getRootHref(root: ShellNavigationRoot)
 export function getCurrentPageIdentity(documentRef: Document | null = typeof document === 'undefined' ? null : document): PageIdentity
 {
     return {
-        currentPage: readMetaContent('picoled:current-page', documentRef),
-        navRoot: readMetaContent('picoled:nav-root', documentRef),
+        currentPage: readMetaContent('lumalink:current-page', documentRef),
+        navRoot: readMetaContent('lumalink:nav-root', documentRef),
     };
 }
 

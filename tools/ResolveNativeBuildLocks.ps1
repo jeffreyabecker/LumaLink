@@ -9,14 +9,14 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
-if (-not ("PicoLed.NativeBuildLocks.RestartManager" -as [type]))
+if (-not ("LumaLink.NativeBuildLocks.RestartManager" -as [type]))
 {
     Add-Type -Language CSharp @"
 using System;
 using System.Runtime.InteropServices;
 using FILETIME = System.Runtime.InteropServices.ComTypes.FILETIME;
 
-namespace PicoLed.NativeBuildLocks
+namespace LumaLink.NativeBuildLocks
 {
     public enum RmAppType
     {
@@ -136,7 +136,7 @@ function Get-LockingProcesses
 
     $sessionHandle = 0
     $sessionKey = [Guid]::NewGuid().ToString()
-    $startResult = [PicoLed.NativeBuildLocks.RestartManager]::RmStartSession([ref]$sessionHandle, 0, $sessionKey)
+    $startResult = [LumaLink.NativeBuildLocks.RestartManager]::RmStartSession([ref]$sessionHandle, 0, $sessionKey)
 
     if ($startResult -ne 0)
     {
@@ -145,7 +145,7 @@ function Get-LockingProcesses
 
     try
     {
-        $registerResult = [PicoLed.NativeBuildLocks.RestartManager]::RmRegisterResources(
+        $registerResult = [LumaLink.NativeBuildLocks.RestartManager]::RmRegisterResources(
             $sessionHandle,
             [uint32]$resourcePaths.Count,
             $resourcePaths,
@@ -162,14 +162,14 @@ function Get-LockingProcesses
         $needed = [uint32]0
         $count = [uint32]0
         $rebootReasons = [uint32]0
-        $result = [PicoLed.NativeBuildLocks.RestartManager]::RmGetList(
+        $result = [LumaLink.NativeBuildLocks.RestartManager]::RmGetList(
             $sessionHandle,
             [ref]$needed,
             [ref]$count,
             $null,
             [ref]$rebootReasons)
 
-        if ($result -ne 0 -and $result -ne [PicoLed.NativeBuildLocks.RestartManager]::ErrorMoreData)
+        if ($result -ne 0 -and $result -ne [LumaLink.NativeBuildLocks.RestartManager]::ErrorMoreData)
         {
             throw "RmGetList failed with error code $result."
         }
@@ -179,9 +179,9 @@ function Get-LockingProcesses
             return @()
         }
 
-        $processInfo = New-Object PicoLed.NativeBuildLocks.RmProcessInfo[] $needed
+        $processInfo = New-Object LumaLink.NativeBuildLocks.RmProcessInfo[] $needed
         $count = $needed
-        $result = [PicoLed.NativeBuildLocks.RestartManager]::RmGetList(
+        $result = [LumaLink.NativeBuildLocks.RestartManager]::RmGetList(
             $sessionHandle,
             [ref]$needed,
             [ref]$count,
@@ -239,7 +239,7 @@ function Get-LockingProcesses
     }
     finally
     {
-        [void][PicoLed.NativeBuildLocks.RestartManager]::RmEndSession($sessionHandle)
+        [void][LumaLink.NativeBuildLocks.RestartManager]::RmEndSession($sessionHandle)
     }
 }
 

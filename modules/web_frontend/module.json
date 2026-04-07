@@ -8,6 +8,6 @@
   "firmware": {
     "header": "WebFrontendModule.h",
     "className": "WebFrontendModule",
-    "namespace": "LumaLink"
+    "namespace": "lumalink"
   }
 }

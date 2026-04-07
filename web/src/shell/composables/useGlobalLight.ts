@@ -12,7 +12,7 @@ interface CachedGlobalLightRecord
     expiresAt: number;
 }
 
-const CacheKey = 'picoled:shell:global-light:v1';
+const CacheKey = 'lumalink:shell:global-light:v1';
 const CacheTtlMs = 30_000;
 
 const DefaultBrightnessRange: BrightnessRange = {
